@@ -125,6 +125,10 @@ func TestPackageClassPathAgreesWithTheImportAlias(t *testing.T) {
 		{"gopkg.in/yaml.v3", "yaml", "gopkg.in/yaml.v3/yaml"},     // name.vN: keeps the version segment
 		{"math/rand/v2", "rand", "math/rand/v2/rand"},             // /vN: keeps the version segment
 		{"github.com/json-iterator/go", "jsoniter", "github.com/json-iterator/go/jsoniter"},
+
+		// An ordinary package's name may end in _test, with its folder's or alone.
+		{"example.com/app/fake_test", "fake_test", "example.com/app/fake_test"},
+		{"example.com/app/named", "named_test", "example.com/app/named/named_test"},
 	}
 
 	for _, test := range tests {

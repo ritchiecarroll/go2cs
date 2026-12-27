@@ -1455,7 +1455,7 @@ internal static void push⁔<T>(/*this*/ ref queue<T> q, T value) {
     if (q.end - q.start == len(q.buf)) {
         q.grow();
     }
-    q.buf[q.end % len(q.buf)] = value.ΔCopy();
+    assign(ref q.buf[q.end % len(q.buf)], value);
     q.end++;
 }
 
@@ -1487,7 +1487,7 @@ internal static (T, bool) pop⁔<T>(/*this*/ ref queue<T> q) {
     }
     var elem = Ꮡ(q.buf, q.start % len(q.buf));
     var value = elem.ValueSlot.ΔCopy();
-    elem.ValueSlot = @new<T>().ValueSlot; // Clear the entry before returning, so we don't hold onto old tables.
+    assign(ref elem.ValueSlot, @new<T>().ValueSlot); // Clear the entry before returning, so we don't hold onto old tables.
     q.start++;
     return (value, true);
 }

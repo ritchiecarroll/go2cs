@@ -16,6 +16,7 @@ import (
 	"go/types"
 	"math"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -118,15 +119,15 @@ func (v *Visitor) convSliceExpr(sliceExpr *ast.SliceExpr) string {
 			low, high, max := "0", "", ""
 
 			if sliceExpr.Low != nil {
-				low = v.convExpr(sliceExpr.Low, nil)
+				low = v.sliceBoundOperand(sliceExpr.Low)
 			}
 
 			if sliceExpr.High != nil {
-				high = v.convExpr(sliceExpr.High, nil)
+				high = v.sliceBoundOperand(sliceExpr.High)
 			}
 
 			if sliceExpr.Max != nil {
-				max = v.convExpr(sliceExpr.Max, nil)
+				max = v.sliceBoundOperand(sliceExpr.Max)
 			}
 
 			elemType := convertToCSTypeName(v.getAliasQualifiedTypeName(sliceType.Elem(), false))
@@ -280,14 +281,14 @@ func (v *Visitor) convSliceExpr(sliceExpr *ast.SliceExpr) string {
 	// as "omitted" only because the method it called treated a RUNTIME -1 the same way, which let
 	// `s[neg:2:5]` slice silently. The method takes nint, so a High/Max bound of a wide integer
 	// (uintptr/uint/…) is cast to nint (CS1503 otherwise — runtime/mprof `stk[:b.nstk:b.nstk]` with a
-	// uintptr b.nstk); see castWideIntegerToNint for why nint and not int.
+	// uintptr b.nstk); see sliceBoundOperand.
 	if sliceExpr.Low == nil && sliceExpr.High != nil && sliceExpr.Slice3 {
-		return ident + ".slice(0, " + v.castWideIntegerToNint(sliceExpr.High) + ", " + v.castWideIntegerToNint(sliceExpr.Max) + ")"
+		return ident + ".slice(0, " + v.sliceBoundOperand(sliceExpr.High) + ", " + v.sliceBoundOperand(sliceExpr.Max) + ")"
 	}
 
 	// sliceExpr[Low:High:Max] => sliceExpr.slice(Low, High, Max)
 	if sliceExpr.Low != nil && sliceExpr.High != nil && sliceExpr.Slice3 {
-		return ident + ".slice(" + v.castWideIntegerToNint(sliceExpr.Low) + ", " + v.castWideIntegerToNint(sliceExpr.High) + ", " + v.castWideIntegerToNint(sliceExpr.Max) + ")"
+		return ident + ".slice(" + v.sliceBoundOperand(sliceExpr.Low) + ", " + v.sliceBoundOperand(sliceExpr.High) + ", " + v.sliceBoundOperand(sliceExpr.Max) + ")"
 	}
 
 	expr := v.getPrintedNode(sliceExpr)
@@ -307,7 +308,7 @@ func (v *Visitor) convSliceExpr(sliceExpr *ast.SliceExpr) string {
 // reparse buffer viewed through unsafe.Pointer. The methods ask the box for its native window first
 // and slice that, checked against the array's length with Go's array texts ("with length"); every
 // other box is dereferenced exactly as before. Each bound is nint at its full value, as the
-// sentinel-free slice methods take it (castWideIntegerToNint), so a constant bound no longer travels
+// sentinel-free slice methods take it (sliceBoundOperand), so a constant bound no longer travels
 // as an int Range. A receiver that is not a primary expression (a C# cast, a unary or binary operand)
 // is parenthesized, which the `(~p)` wrapper used to do for it (sliceReceiver).
 func (v *Visitor) anonymousArrayBoxSlice(ident string, sliceExpr *ast.SliceExpr) string {
@@ -315,14 +316,14 @@ func (v *Visitor) anonymousArrayBoxSlice(ident string, sliceExpr *ast.SliceExpr)
 	low := "0"
 
 	if sliceExpr.Low != nil {
-		low = v.castWideIntegerToNint(sliceExpr.Low)
+		low = v.sliceBoundOperand(sliceExpr.Low)
 	}
 
 	switch {
 	case sliceExpr.Slice3:
-		return fmt.Sprintf("%s.slice(%s, %s, %s)", ident, low, v.castWideIntegerToNint(sliceExpr.High), v.castWideIntegerToNint(sliceExpr.Max))
+		return fmt.Sprintf("%s.slice(%s, %s, %s)", ident, low, v.sliceBoundOperand(sliceExpr.High), v.sliceBoundOperand(sliceExpr.Max))
 	case sliceExpr.High != nil:
-		return fmt.Sprintf("%s.slice(%s, %s)", ident, low, v.castWideIntegerToNint(sliceExpr.High))
+		return fmt.Sprintf("%s.slice(%s, %s)", ident, low, v.sliceBoundOperand(sliceExpr.High))
 	case sliceExpr.Low != nil:
 		return fmt.Sprintf("%s.slice(%s)", ident, low)
 	default:
@@ -541,9 +542,8 @@ func (v *Visitor) int32ConstantBound(bound ast.Expr) (int64, bool) {
 
 // sliceMethodCall renders a 2-index slice expression as golib's sentinel-free slice method when
 // sliceBoundsNeedMethod says so: `x.slice(lo)` for `x[lo:]`, `x.slice(lo, hi)` for `x[lo:hi]`, and
-// `x.slice(0, hi)` for `x[:hi]`, since Go's omitted low IS 0. Each bound is nint at its full value
-// (castWideIntegerToNint; ruling U1 takes an unsigned bound through (nint), so one at or above 2^63 panics
-// with a negative number in its text). A constant bound past int32 already renders as nint
+// `x.slice(0, hi)` for `x[:hi]`, since Go's omitted low IS 0. Each bound travels at its full value
+// (sliceBoundOperand). A constant bound past int32 already renders as nint
 // (`unchecked((nint)4294967301L)`), which the method takes as it is; the Range could not (CS0029).
 func (v *Visitor) sliceMethodCall(ident string, sliceExpr *ast.SliceExpr) (string, bool) {
 	if sliceExpr.Slice3 || (sliceExpr.Low == nil && sliceExpr.High == nil) || !v.sliceBoundsNeedMethod(sliceExpr) {
@@ -553,14 +553,14 @@ func (v *Visitor) sliceMethodCall(ident string, sliceExpr *ast.SliceExpr) (strin
 	low := "0"
 
 	if sliceExpr.Low != nil {
-		low = v.castWideIntegerToNint(sliceExpr.Low)
+		low = v.sliceBoundOperand(sliceExpr.Low)
 	}
 
 	if sliceExpr.High == nil {
 		return fmt.Sprintf("%s.slice(%s)", ident, low), true
 	}
 
-	return fmt.Sprintf("%s.slice(%s, %s)", ident, low, v.castWideIntegerToNint(sliceExpr.High)), true
+	return fmt.Sprintf("%s.slice(%s, %s)", ident, low, v.sliceBoundOperand(sliceExpr.High)), true
 }
 
 func (v *Visitor) getRangeIndexer(expr ast.Expr) string {
@@ -576,30 +576,47 @@ func (v *Visitor) getRangeIndexer(expr ast.Expr) string {
 // takes the same one cast, `(int)(x)`. A named numeric without those operators (one written over
 // another package's named type, see namedNumericConvertsDirectly) converts only to its own base, so
 // it casts through the underlying first: `(int)(nuint)(x)`.
-// castWideIntegerToNint converts a 3-index slice's bound for the golib `.slice(low, high, max)`
-// method, which takes `nint`. Go `int` (→ C# nint) and the small integer kinds bind directly and are
-// left uncast; an unsigned 32-bit-or-wider or a 64-bit value (uint/uint32/uint64/uintptr/int64) does
-// not convert implicitly (CS1503) and is cast to `nint` (through its underlying for a named numeric).
-// It was cast to `int`, which TRUNCATED a bound past 2^31: `s[0:w:w]` with w = 1<<32+5 read
-// `len 5 cap 5` where Go panics. `nint` is exact below 2^63; an unsigned bound at or above it reads
-// negative and panics with a signed bound in the text (a stated residual: the three bounds can mix
-// kinds, so no single unsigned overload set binds them).
-func (v *Visitor) castWideIntegerToNint(expr ast.Expr) string {
+// sliceBoundOperand converts a slice bound for golib's `.slice(low, high, max)` methods, which check it at its full
+// value. Go `int` (C# nint) and the small integer kinds bind the methods over nint and are left uncast; a uint32 or an
+// int64 does not convert implicitly (CS1503) and is cast to `nint`, which holds every value of either.
+//
+// A uint, uint64 or uintptr is passed as it is: `s.slice(0, n)`. It binds the overloads over golib's SliceBound, which
+// keep a value at or above 2^63 apart from the negative number the same bits are, so the panic names Go's number
+// (goPanicSliceAcapU). A named numeric is converted to its basic type first. The two kinds mix in one expression, since
+// each bound converts by itself. A constant bound fits int, by Go's own rule.
+func (v *Visitor) sliceBoundOperand(expr ast.Expr) string {
 	converted := v.convExpr(expr, nil)
+	exprType := v.getType(expr, false)
 
-	if exprType := v.getType(expr, false); exprType != nil {
-		if basic, ok := exprType.Underlying().(*types.Basic); ok {
-			switch basic.Kind() {
-			case types.Uint, types.Uint32, types.Uint64, types.Uintptr, types.Int64:
+	if exprType == nil {
+		return converted
+	}
+
+	if basic, ok := exprType.Underlying().(*types.Basic); ok {
+		switch basic.Kind() {
+		case types.Uint, types.Uint64, types.Uintptr:
+			if tv := v.info.Types[expr]; tv.Value != nil {
 				return v.numericCastOperand(expr, converted, "nint")
 			}
-		}
 
-		// An integer TYPE PARAMETER bound (klauspost/compress's `b[i:]` over `I Indexer`) has no
-		// conversion to nint at all (CS1503); it takes the ConvertToUInt64 bridge an index takes.
-		if tp, ok := types.Unalias(exprType).(*types.TypeParam); ok && typeParamIsInteger(tp) {
+			if _, isBasic := types.Unalias(exprType).(*types.Basic); isBasic {
+				return converted
+			}
+
+			return v.numericCastOperand(expr, converted, "uint64")
+		case types.Uint32, types.Int64:
 			return v.numericCastOperand(expr, converted, "nint")
 		}
+	}
+
+	// An integer TYPE PARAMETER bound (klauspost/compress's `b[i:]` over `I Indexer`) has no conversion of its own
+	// (CS1503). One that can be a wide unsigned type asks golib, which knows the type argument's sign.
+	if tp, ok := types.Unalias(exprType).(*types.TypeParam); ok && typeParamIsInteger(tp) {
+		if typeSetHasWideUnsigned(tp) {
+			return "global::go.golib.SliceBound.Of(" + converted + ")"
+		}
+
+		return v.numericCastOperand(expr, converted, "nint")
 	}
 
 	return converted
@@ -733,50 +750,146 @@ func (v *Visitor) unaliasedSliceViewRefusal(sliceExpr *ast.SliceExpr, conversion
 // predicate below reads one population. A term that is itself an INTERFACE, written in a union (`interface{
 // Integer | Float }`, golang.org/x/exp/constraints' spelling) or embedded alone (`interface{ Ints }`), gives its
 // own terms, recursively; an embedded interface with none (a method set, `comparable`) gives nothing. The type
-// set of several embedded elements is their intersection, and a predicate that holds for every term listed here
-// holds for that intersection too. A UNION with an unrestricted term (`any | string`) admits every type, so it gives
-// nothing either: a predicate answered from the terms beside the `any` would refuse what Go takes.
+// set of several embedded elements is their INTERSECTION: `interface{ ~complex128 | ~string; Cplx }` holds the complex
+// type alone. A UNION with an unrestricted term (`any | string`) admits every type, so it gives nothing either: a
+// predicate answered from the terms beside the `any` would refuse what Go takes.
 func constraintTermTypes(iface *types.Interface) []types.Type {
-	return appendConstraintTermTypes(nil, iface, 0)
+	terms := constraintTerms(iface, 0)
+	result := make([]types.Type, 0, len(terms))
+
+	for _, term := range terms {
+		result = append(result, term.typ)
+	}
+
+	return result
 }
 
-func appendConstraintTermTypes(terms []types.Type, iface *types.Interface, depth int) []types.Type {
+// constraintTerm is one type of a type set, `~T` where tilde is set.
+type constraintTerm struct {
+	typ   types.Type
+	tilde bool
+}
+
+func constraintTerms(iface *types.Interface, depth int) []constraintTerm {
 	if depth > 16 {
-		return terms
+		return nil
 	}
 
-	termsOf := func(t types.Type) []types.Type {
+	termsOf := func(t types.Type, tilde bool) []constraintTerm {
 		if inner, ok := t.Underlying().(*types.Interface); ok {
-			return appendConstraintTermTypes(nil, inner, depth+1)
+			return constraintTerms(inner, depth+1)
 		}
 
-		return []types.Type{t}
+		return []constraintTerm{{t, tilde}}
 	}
 
+	var terms []constraintTerm
+
 	for i := range iface.NumEmbeddeds() {
+		var element []constraintTerm
+
 		switch et := iface.EmbeddedType(i).(type) {
 		case *types.Union:
-			var union []types.Type
-
 			for j := range et.Len() {
 				// An interface in a union has no methods (the spec forbids it), so one without terms is `any`.
-				term := termsOf(et.Term(j).Type())
+				term := termsOf(et.Term(j).Type(), et.Term(j).Tilde())
 
 				if len(term) == 0 {
-					union = nil
+					element = nil
 					break
 				}
 
-				union = append(union, term...)
+				element = append(element, term...)
 			}
-
-			terms = append(terms, union...)
 		default:
-			terms = append(terms, termsOf(et)...)
+			element = termsOf(et, false)
+		}
+
+		if len(terms) == 0 {
+			terms = element
+		} else if len(element) > 0 {
+			terms = intersectConstraintTerms(terms, element)
 		}
 	}
 
 	return terms
+}
+
+// narrowedConstraintTerms is the terms of an interface that several of its lines restrict together, nil for any other.
+func narrowedConstraintTerms(iface *types.Interface) []constraintTerm {
+	restricting := 0
+
+	for i := range iface.NumEmbeddeds() {
+		if len(constraintTerms(types.NewInterfaceType(nil, []types.Type{iface.EmbeddedType(i)}), 0)) > 0 {
+			restricting++
+		}
+	}
+
+	if restricting < 2 {
+		return nil
+	}
+
+	return constraintTerms(iface, 0)
+}
+
+// constraintNarrowedTo is the interface of the embedded elements an interface literal lists up to and including last, nil where
+// no two of them restrict one another.
+func (v *Visitor) constraintNarrowedTo(interfaceType *ast.InterfaceType, last *ast.Field) *types.Interface {
+	iface, ok := v.info.TypeOf(interfaceType).(*types.Interface)
+
+	if !ok {
+		return nil
+	}
+
+	var elements []types.Type
+
+	for _, field := range interfaceType.Methods.List {
+		if len(field.Names) > 0 {
+			continue
+		}
+
+		if len(elements) == iface.NumEmbeddeds() {
+			return nil
+		}
+
+		elements = append(elements, iface.EmbeddedType(len(elements)))
+
+		if field == last {
+			break
+		}
+	}
+
+	if narrowed := types.NewInterfaceType(nil, elements); narrowedConstraintTerms(narrowed) != nil {
+		return narrowed
+	}
+
+	return nil
+}
+
+// intersectConstraintTerms is the types both lists admit: `~T` and `T` have T in common, `~T` and `~T` the whole `~T`. Two
+// lists with nothing in common are a type set no type argument meets, so the function is never called; they stay side by
+// side, for no terms at all would read as a constraint that admits every type.
+func intersectConstraintTerms(left, right []constraintTerm) []constraintTerm {
+	var common []constraintTerm
+
+	for _, l := range left {
+		for _, r := range right {
+			switch {
+			case types.Identical(l.typ, r.typ):
+				common = append(common, constraintTerm{l.typ, l.tilde && r.tilde})
+			case l.tilde && !r.tilde && types.Identical(l.typ.Underlying(), r.typ.Underlying()):
+				common = append(common, r)
+			case r.tilde && !l.tilde && types.Identical(l.typ.Underlying(), r.typ.Underlying()):
+				common = append(common, l)
+			}
+		}
+	}
+
+	if len(common) == 0 {
+		return append(slices.Clone(left), right...)
+	}
+
+	return common
 }
 
 // typeParamTermTypes is constraintTermTypes over a type parameter's constraint; nil when it has none.
@@ -824,6 +937,21 @@ func typeParamIsInteger(tp *types.TypeParam) bool {
 	}
 
 	return len(terms) > 0
+}
+
+// typeSetHasWideUnsigned reports whether a type argument can be a uint, a uint64 or a uintptr, whose value need not fit
+// an int.
+func typeSetHasWideUnsigned(tp *types.TypeParam) bool {
+	for _, term := range typeParamTermTypes(tp) {
+		if basic, ok := term.Underlying().(*types.Basic); ok {
+			switch basic.Kind() {
+			case types.Uint, types.Uint64, types.Uintptr:
+				return true
+			}
+		}
+	}
+
+	return false
 }
 
 // typeParamIsNumericWithFloat reports whether every term of the type parameter's constraint type-set has a
@@ -1016,6 +1144,33 @@ func typeParamChanCore(tp *types.TypeParam) *types.Chan {
 	}
 
 	return core
+}
+
+// typeParamMixesNilableKinds reports whether a type parameter's set holds two terms with different underlying types. Where
+// Go lets such a parameter be compared with nil every term has a nil, but no family interface covers them all.
+func typeParamMixesNilableKinds(tp *types.TypeParam) bool {
+	terms := typeParamTermTypes(tp)
+
+	for _, term := range terms {
+		if !types.Identical(term.Underlying(), terms[0].Underlying()) {
+			return true
+		}
+	}
+
+	return false
+}
+
+// typeParamIsComplex reports whether every term of the type parameter's constraint is a complex type.
+func typeParamIsComplex(tp *types.TypeParam) bool {
+	terms := typeParamTermTypes(tp)
+
+	for _, term := range terms {
+		if basic, ok := term.Underlying().(*types.Basic); !ok || basic.Info()&types.IsComplex == 0 {
+			return false
+		}
+	}
+
+	return len(terms) > 0
 }
 
 // typeChanCore returns t's channel core: its underlying channel, or a type parameter's channel core

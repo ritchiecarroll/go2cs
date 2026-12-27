@@ -1633,7 +1633,7 @@ private static readonly @string progToPointerMaskˢᵇ = "progToPointerMask: ove
 // The resulting bitvector will have no more than size/goarch.PtrSize bits.
 internal static bitvector progToPointerMask(ж<byte> prog, uintptr size) {
     var n = (size / (uintptr)goarch.PtrSize + 7) / 8;
-    var x = @unsafe.Pointer.View<byte>(persistentalloc(n + 1, 1, Ꮡmemstats.Ꮡbuckhash_sys), 0, (nint)(n + 1), 1073741824);
+    var x = @unsafe.Pointer.View<byte>(persistentalloc(n + 1, 1, Ꮡmemstats.Ꮡbuckhash_sys), 0, n + 1, 1073741824);
     x[len(x) - 1] = 0xa1; // overflow check sentinel
     n = runGCProg(prog, Ꮡ(x, 0));
     if (x[len(x) - 1] != 0xa1) {

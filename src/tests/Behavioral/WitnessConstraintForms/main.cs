@@ -65,7 +65,7 @@ partial struct steps<T, M, MΔsteps_M>
 internal static partial T step<T, M, MΔsteps_M>(this ref steps<T, M, MΔsteps_M> s)
     where MΔsteps_M : struct, steps_MΔshape<M, T>
 {
-    s.v = MΔsteps_M.Move(s.m, s.v);
+    assign(ref s.v, MΔsteps_M.Move(s.m, s.v));
     return s.v.ΔCopy();
 }
 
@@ -85,7 +85,7 @@ internal partial interface grow_T /*dyn*/ {
 internal static slice<T> grow<T>(slice<T> xs, T x) {
     x = x.ΔCopy();
 
-    xs[0] = x.ΔCopy();
+    assign(ref xs[0], x);
     return append(xs, x.ΔCopy());
 }
 

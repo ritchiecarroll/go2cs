@@ -87,7 +87,8 @@ namespace go;
     }
 
     // Closes a registered open adapter over the type arguments of the struct a box points to, and registers the result.
-    // Under Native AOT an instantiation the program never compiled is a miss, as it is for the run-time shells.
+    // The struct's own source names the closed adapter (IGoPointerAdapterSource). A package built before structs had one is
+    // answered by reflection, for which Native AOT has the code only where the program converts such a pointer itself.
     [UnconditionalSuppressMessage("AOT", "IL3050", Justification = GoTypeRegistry.AotGuardedJustification)]
     private static bool TryCloseAdapter(Type boxType, Type interfaceType, [NotNullWhen(true)] out Func<object, object>? factory)
     {
@@ -100,6 +101,12 @@ namespace go;
 
         if (!structType.IsConstructedGenericType || !s_openAdapters.TryGetValue((structType.GetGenericTypeDefinition(), interfaceType), out OpenAdapter? open))
             return false;
+
+        if (GoTypeOps.Uninitialized(structType) is go.golib.IGoPointerAdapterSource source && source.PointerAdapter(interfaceType) is { } named)
+        {
+            Register(boxType, interfaceType, named);
+            return s_factories.TryGetValue((boxType, interfaceType), out factory);
+        }
 
         try
         {

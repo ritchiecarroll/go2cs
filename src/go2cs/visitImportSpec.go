@@ -908,6 +908,20 @@ func globalQualifyRooted(rooted string) string {
 	return "global::" + rooted
 }
 
+// rootedNameRegex matches the root of every name in a rendered type that starts at it: the type's own and each type
+// argument's.
+var rootedNameRegex = regexp.MustCompile(`(^|[^\p{L}\p{N}_.:@])` + RootNamespace + `\.`)
+
+// globalQualifyRootedNames is globalQualifyRooted for a whole type: `go.main_package.Lookup<go.@string, nint>` names the
+// root twice, and beside a `go.go` namespace each of the two needs the escape.
+func globalQualifyRootedNames(typeName string) string {
+	if !rootNamespaceShadowed() {
+		return typeName
+	}
+
+	return rootedNameRegex.ReplaceAllString(typeName, "${1}global::"+RootNamespace+".")
+}
+
 // rootQualifyIfAmbiguous prefixes an imported namespace with the root namespace ("go.") when its
 // leading segment also appears in the current package's namespace path. Without this, C# relative
 // name resolution binds the leading segment to the closer (current-namespace) match instead of the
@@ -1234,6 +1248,14 @@ func (v *Visitor) collectMethodNamespaceUsings(file *ast.File) {
 			}
 		}
 	}
+
+	for _, typeSpec := range v.localTypeSpecs(file) {
+		for _, method := range v.definedTypeEntryMethods(typeSpec, v.getIdentType(typeSpec.Name)) {
+			if namespace, ok := v.methodPackageNamespace(method.Pkg()); ok {
+				v.methodNamespaceUsings.Add(namespace)
+			}
+		}
+	}
 }
 
 // collectTransitiveUsingAliases records, before a file's body is visited, the canonical alias of every
@@ -1290,6 +1312,12 @@ func (v *Visitor) collectTransitiveUsingAliases(file *ast.File) {
 					}
 				}
 			}
+		}
+	}
+
+	for _, typeSpec := range v.localTypeSpecs(file) {
+		for _, method := range v.definedTypeEntryMethods(typeSpec, v.getIdentType(typeSpec.Name)) {
+			v.walkTypePackages(method.Type(), seen, paths.Add)
 		}
 	}
 
@@ -1490,11 +1518,9 @@ func packageClassPath(pkgPath string, pkgName string) string {
 // differ only by case, so the parent cannot hold a second such sibling.
 //
 // `package main` never moves either: it emits as its own executable and is never referenced. An
-// external test package is decided by the name of the package it tests (`foo_test` → `foo`), so it
-// stays in its production package's namespace.
+// external test package stays in its production package's namespace: its project asks for the package it
+// tests. So a name that ends in _test is here an ordinary package's own, and is read whole.
 func packageKeepsDirectorySegment(tail, name string) bool {
-	name = strings.TrimSuffix(name, "_test")
-
 	switch {
 	case name == "" || name == tail || name == "main":
 		return false

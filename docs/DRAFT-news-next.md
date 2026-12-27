@@ -1090,3 +1090,38 @@ No changes yet.
   `return (p)` and `(p) == q` did not build (`CS1503`, `CS0029`, `CS0019`). hugo's `common/hugio` tests write `qt.New((t))`.
   <!-- converter parenPointerNames.go; row ParenthesizedPointer; TestAParenthesizedPointerNameEmitsAsThePlainOne. In
        1.26.11.1 too. -->
+- SEAT claude/h-i116-promoted-method-source — **Fixed: under Native AOT, a type assertion could panic for a method that a
+  generic struct promotes from an embedded field.** With `type cache[K comparable, V any] struct { sync.Mutex; … }`,
+  `any(&c).(sync.Locker)` stopped with "cannot close method Lock"; a generic struct that embeds `time.Time` did so in
+  `fmt.Println` and `json.Marshal`, and one that embeds an interface when another interface asked for its method. The JIT
+  was right. 1.26.12.1 and earlier have it.
+  <!-- go2cs-gen MethodSource (PromotedArms), MethodSet.Forwarders, ImplementGenerator.EmitPromotedMethodSources; golib
+       IGoPromotedMethodSource; GenTests GoMethodSourceTests, GolibTests GenericMethodSourceTests; row
+       EmbeddedGenericPromotion. Issue 159. -->
+- SEAT claude/h-i66-header-over-bytes — **Fixed: on Windows, a program that watches files with fsnotify v1.5 to v1.9
+  stopped at the first change.** It panicked with `slice header not committed`. fsnotify builds the file's name by
+  storing the address of a byte into the header of a `[]uint16`, and go2cs refused a slice of one element type over an
+  array of another. Such a slice now shares the array's memory, as in Go. fsnotify v1.10 already worked in 1.26.12.1.
+  <!-- SEAT claude/h-i66-header-over-view adds the address of a field of a struct laid over the bytes, taken in a program that
+       took no other of that buffer (PinnedRuns.RememberSource). golib SliceHeaderBox.OnHeaderStore; GolibTests HeaderWriteThroughTests, behavioral HeaderStoreCommits. With
+       1.26.11.1 it stopped with another panic, and v1.10 too. Known issues: on-windows-fsnotify-v19-or-older-stops-at-its-first-event. -->
+- SEAT claude/h-i118-aot-init-order — **Fixed: on Windows, a Native AOT program stopped at its start when an imported package
+  made a callback while it initialized.** `syscall.NewCallback` panicked with "no native code for callback type" in an `init`
+  function or a package variable's initializer; `modernc.org/libc` has one, so programs with `modernc.org/sqlite` were hit.
+  On every platform, a Native AOT program now initializes its packages in Go's order before `main`, as on the JIT.
+  1.26.12.1 and earlier have the defect; a program converted by 1.26.12.1 needs only the new packages.
+  <!-- golib builtin.initLibrary, runProgramInit; row WindowsCallbackInInit; GolibTests InitProgramTests;
+       TestSyscallNewCallbackNativeAot. Issue 161. -->
+- SEAT claude/h-i117-generic-adapter-source — **Fixed: under Native AOT, an assertion to another package's interface with an
+  unexported method could panic for a pointer to a generic struct.** With `type box[T any] struct { lib.V; value T }`,
+  `any(&box[string]{}).(lib.Sealed)` stopped with "holds no compiled code for the types this operation needs". The JIT was
+  right. 1.26.12.1 and earlier have it.
+  <!-- golib IGoPointerAdapterSource, AdapterRegistry.TryCloseAdapter; go2cs-gen ImplementGenerator
+       (EmitPointerAdapterSources); GenTests OpenMarkerAdapterTests, GolibTests OpenAdapterSourceTests; row
+       SealedInterfaceThroughEmbed. Issue 160. -->
+- SEAT claude/h-j416-callback-pointer — **Fixed: a Windows callback that takes a pointer got a wrong one.** A func given to
+  `syscall.NewCallback` (or `windows.NewCallback`) with a `*T` or `unsafe.Pointer` parameter could read it as `nil`, and any
+  other use of it ended the program. 1.26.12.1 and earlier have it. A parameter that cannot be made, such as a pointer to an
+  array, is now refused by name.
+  <!-- syscall_windows_callback_impl.cs GoCallbackPointer; go2cs-gen NewCallbackShapeGenerator; row WindowsNewCallback,
+       GolibTests CallbackPointerRefusalTests, GenTests NewCallbackShapeGeneratorTests. J416. -->

@@ -51,6 +51,8 @@ internal static partial void main() {
     var t = lib.ᏑTable;
     t.ValueSlot = append(t.ValueSlot, (nint)4);
     fmt.Println("lazy slice:", len(lib.Table), lib.Table);
+
+    references();
 }
 
 } // end main_package

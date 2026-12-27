@@ -199,10 +199,10 @@ partial class windows_package
         name->Length = managedName.Length;
         name->MaximumLength = managedName.MaximumLength;
 
-        // uint16 is blittable, so THIS box has a pinnable slot and `(uintptr)` answers a real
-        // address rather than an order token -- which is why the door fires at argument 2 and not
-        // through it. The caller keeps the box alive across the call.
-        name->Buffer = text == nil ? (nuint)0 : (nuint)(uintptr)text;
+        // A uint16 has an address, which is why the door fires at argument 2 and not through this one.
+        // `(void*)` and not `(uintptr)`: the number of a uint16 field in a struct that holds references
+        // is its place there and no address (golib FieldPlaces.cs). The caller keeps the box alive.
+        name->Buffer = text == nil ? (nuint)0 : (nuint)(void*)text;
 
         native->ObjectName = (nuint)name;
 

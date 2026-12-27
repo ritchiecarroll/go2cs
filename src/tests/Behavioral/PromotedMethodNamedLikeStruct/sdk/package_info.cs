@@ -10,6 +10,7 @@
 // importing type aliases at a namespace level.
 
 // <ImportedTypeAliases>
+using embedded = go.PromotedMethodNamedLikeStruct.embedded_package;
 using trace = go.PromotedMethodNamedLikeStruct.trace_package;
 // </ImportedTypeAliases>
 
@@ -31,6 +32,7 @@ using System.Runtime.CompilerServices;
 // when referenced.
 
 // <ExportedTypeAliases>
+[assembly: GoDynamicTypeLift("696e746572666163657b52656164282920737472696e677d", "Hidden_byValue")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -40,7 +42,17 @@ using System.Runtime.CompilerServices;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<TracerProvider, go.PromotedMethodNamedLikeStruct.embedded_package.TracerProvider>]
+[assembly: GoImplement<byOrdinary, go.PromotedMethodNamedLikeStruct.embedded_package.TracerProvider>]
+[assembly: GoImplement<byPointer, go.PromotedMethodNamedLikeStruct.embedded_package.TracerProvider>(Pointer = true)]
+[assembly: GoImplement<byPointer, go.PromotedMethodNamedLikeStruct.embedded_package.TracerProvider>(Promoted = true)]
+[assembly: GoImplement<inner, reader>(Promoted = true)]
+[assembly: GoImplement<mixed, Hidden_byValue>(Pointer = true)]
+[assembly: GoImplement<mixed, Hidden_byValue>]
+[assembly: GoImplement<namedField, go.PromotedMethodNamedLikeStruct.embedded_package.TracerProvider>(Promoted = true)]
 [assembly: GoImplement<providerCore, go.PromotedMethodNamedLikeStruct.embedded_package.TracerProvider>(Promoted = true)]
+[assembly: GoImplement<reads, reader>(Promoted = true)]
+[assembly: GoImplement<source, reader>]
 [assembly: GoImplement<span, go.PromotedMethodNamedLikeStruct.embedded_package.Span>(Promoted = true)]
 [assembly: GoImplement<span, go.PromotedMethodNamedLikeStruct.trace_package.Span>(Pointer = true)]
 [assembly: GoImplement<tracer, go.PromotedMethodNamedLikeStruct.embedded_package.Tracer>(Promoted = true)]
@@ -52,6 +64,10 @@ using System.Runtime.CompilerServices;
 // <ImplicitConversions>
 // </ImplicitConversions>
 
+// The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
+// go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(byPointer))]
+
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
 // can name the GO file and line a frame was converted from rather than the emitted C# one.
@@ -60,12 +76,13 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("sdk.go", "sdk.cs", "AA4g7gAKFJSYgoKCgoKCgoI=")]
+[assembly: GoPositionMap("sdk.go", "sdk.cs", "AA8k7gAKFJSYgoKCgoKCgoIANj7WgoKCgpSCgpS4goKC")]
 // </GoSourcePositionMaps>
 
 namespace go.PromotedMethodNamedLikeStruct;
 
 using static go.PromotedMethodNamedLikeStruct.sdk_package;
+using embedded = go.PromotedMethodNamedLikeStruct.embedded_package;
 using trace = go.PromotedMethodNamedLikeStruct.trace_package;
 
 [GoPackage("sdk")]
@@ -78,10 +95,20 @@ public static partial class sdk_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial interface Hidden_byValue {}
+    internal partial interface reader {}
+    internal partial struct byOrdinary {}
+    internal partial struct byPointer {}
+    internal partial struct inner {}
+    internal partial struct mixed {}
+    internal partial struct namedField {}
     internal partial struct providerCore {}
+    internal partial struct reads {}
+    internal partial struct source {}
     internal partial struct span {}
     internal partial struct tracer {}
     internal partial struct tracerProvider {}
+    public partial struct TracerProvider {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -91,6 +118,8 @@ public static partial class sdk_package
     // item of the project guarantees.
 
     // <ImportInitializers>
+    [GoInit] internal static void initᴛᴛimportꓸPromotedMethodNamedLikeStructꓸnoop() => builtin.initPackage(typeof(go.PromotedMethodNamedLikeStruct.noop_package));
+    [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
     // </ImportInitializers>
 }
 
@@ -101,6 +130,10 @@ public static partial class sdk_package
 // in Go's declaration order.
 
 // <MethodHolders>
+[GoMethodHost(typeof(sdk_package.TracerProvider)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class sdkᴛTracerProvider;
+[GoMethodHost(typeof(sdk_package.byOrdinary)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class sdkᴛbyOrdinary;
+[GoMethodHost(typeof(sdk_package.mixed)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class sdkᴛmixed;
+[GoMethodHost(typeof(sdk_package.source)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class sdkᴛsource;
 [GoMethodHost(typeof(sdk_package.span)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class sdkᴛspan;
 [GoMethodHost(typeof(sdk_package.tracer)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class sdkᴛtracer;
 [GoMethodHost(typeof(sdk_package.tracerProvider)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class sdkᴛtracerProvider;
@@ -111,6 +144,18 @@ public static partial class sdk_package
 // forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
 // the body's frame as the Go method.
 // <MethodForwarders>
+partial class sdkᴛTracerProvider {
+    [global::go.GoPromoted(Depth = 3)] [global::go.golib.GoPromotedFrom(typeof(global::go.PromotedMethodNamedLikeStruct.embedded_package.TracerProvider))] [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining), global::System.Diagnostics.StackTraceHidden, global::System.Diagnostics.DebuggerStepThrough] internal static void tracerProvider(this TracerProvider recvᴛ) => sdk_package.tracerProvider⁔(recvᴛ);
+}
+partial class sdkᴛbyOrdinary {
+    [global::go.GoPromoted(Depth = 3)] [global::go.golib.GoPromotedFrom(typeof(global::go.PromotedMethodNamedLikeStruct.embedded_package.TracerProvider))] [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining), global::System.Diagnostics.StackTraceHidden, global::System.Diagnostics.DebuggerStepThrough] internal static void tracerProvider(this byOrdinary recvᴛ) => sdk_package.tracerProvider⁔(recvᴛ);
+}
+partial class sdkᴛmixed {
+    [global::go.GoPromoted(Depth = 3)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string Read(this mixed recvᴛ) => sdk_package.Read⁔(recvᴛ);
+}
+partial class sdkᴛsource {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string Read(this source s) => sdk_package.Read⁔(s);
+}
 partial class sdkᴛspan {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string Name(this ref span s) => sdk_package.Name⁔(ref s);
 }

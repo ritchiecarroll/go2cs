@@ -15,7 +15,7 @@ internal static void swap(ref nint a, ref nint b) { (a, b) = ((b), (a)); }
 
 internal static void swapPlain(ref nint a, ref nint b) { (a, b) = (b, a); }
 
-internal static void swapAny<T>(ref T a, ref T b) { (a, b) = (b, a); }
+internal static void swapAny<T>(ref T a, ref T b) { builtin.swap(ref a, ref b); }
 
 internal static (nint, nint) pair() { return (7, 8); }
 
@@ -63,7 +63,8 @@ internal static void variables() {
     _ = c;
     (_, b) = pair();
     fmt.Println("blank", a, b);
-    (a, p.Value) = pair();
+    var (ᴛ1, ᴛ2) = pair();
+    (a, p.Value) = (ᴛ1, ᴛ2);
     fmt.Println("results", a, p.Value);
     (a, b) = (1, 1);
     foreach (var _ᴛ1 in range(5)) {

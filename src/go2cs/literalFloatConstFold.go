@@ -105,6 +105,11 @@ func (v *Visitor) foldedFloatConstComparison(expr *ast.BinaryExpr) string {
 
 	goResult := constant.BoolVal(tv.Value)
 
+	// C# has no operand to compare for a constant past float64 (constPastFloat64.go).
+	if v.usesConstPastFloat64(expr) {
+		return fmt.Sprintf("/* %s */ %t", strings.TrimSpace(v.getPrintedNode(expr)), goResult)
+	}
+
 	if isComplexType(left.Type) || isComplexType(right.Type) {
 		if v.complexConstComparisonAgrees(expr, goResult) {
 			return ""
@@ -282,7 +287,7 @@ func compareFloats(op token.Token, l, r float64) bool {
 func (v *Visitor) foldedInexactLiteralFloatConst(expr *ast.BinaryExpr) string {
 	tv, ok := v.info.Types[expr]
 
-	if !ok || tv.Value == nil || tv.Value.Kind() != constant.Float || !isLiteralConstArithmetic(expr) || v.keptLiteralFloatConsts[expr] {
+	if !ok || tv.Value == nil || tv.Value.Kind() != constant.Float || !isLiteralConst(expr, true) || v.keptLiteralFloatConsts[expr] {
 		return ""
 	}
 
@@ -299,8 +304,8 @@ func (v *Visitor) foldedInexactLiteralFloatConst(expr *ast.BinaryExpr) string {
 	stepped, ok := v.steppedLiteralOperation(expr, isFloat32)
 
 	// Compared by bit pattern: a Go constant has no negative zero, so a step that lands on -0 (`-0.0 * 1`) differs
-	// from Go's 0 though the two compare equal as floats.
-	if !ok || math.Float64bits(stepped) == math.Float64bits(roundedConstFloat(tv.Value, isFloat32)) {
+	// from Go's 0 though the two compare equal as floats. An expression whose steps are not modelled always folds.
+	if ok && math.Float64bits(stepped) == math.Float64bits(roundedConstFloat(tv.Value, isFloat32)) {
 		v.keepNestedLiteralFloatConsts(expr)
 		return ""
 	}
@@ -331,17 +336,25 @@ func (v *Visitor) keepNestedLiteralFloatConsts(expr *ast.BinaryExpr) {
 
 // isLiteralConstArithmetic reports whether expr is +, -, * or / over integer and float literals only.
 func isLiteralConstArithmetic(expr ast.Expr) bool {
+	return isLiteralConst(expr, false)
+}
+
+// isLiteralConst reports whether expr is +, -, * or / over integer and float literals only, and with integerOperations
+// also the operators Go defines for integers alone: `0.1 * (1 << 3) * 0.3`.
+func isLiteralConst(expr ast.Expr, integerOperations bool) bool {
 	switch e := expr.(type) {
 	case *ast.BasicLit:
 		return e.Kind == token.INT || e.Kind == token.FLOAT
 	case *ast.ParenExpr:
-		return isLiteralConstArithmetic(e.X)
+		return isLiteralConst(e.X, integerOperations)
 	case *ast.UnaryExpr:
-		return (e.Op == token.SUB || e.Op == token.ADD) && isLiteralConstArithmetic(e.X)
+		return (e.Op == token.SUB || e.Op == token.ADD || integerOperations && e.Op == token.XOR) && isLiteralConst(e.X, integerOperations)
 	case *ast.BinaryExpr:
 		switch e.Op {
 		case token.ADD, token.SUB, token.MUL, token.QUO:
-			return isLiteralConstArithmetic(e.X) && isLiteralConstArithmetic(e.Y)
+			return isLiteralConst(e.X, integerOperations) && isLiteralConst(e.Y, integerOperations)
+		case token.SHL, token.SHR, token.REM, token.AND, token.OR, token.XOR, token.AND_NOT:
+			return integerOperations && isLiteralConst(e.X, true) && isLiteralConst(e.Y, true)
 		}
 	}
 
@@ -367,6 +380,10 @@ func (v *Visitor) steppedLiteralValue(expr ast.Expr, isFloat32 bool) (float64, b
 	case *ast.ParenExpr:
 		return v.steppedLiteralValue(e.X, isFloat32)
 	case *ast.UnaryExpr:
+		if e.Op == token.XOR {
+			return 0, false
+		}
+
 		value, ok := v.steppedLiteralValue(e.X, isFloat32)
 
 		if e.Op == token.SUB {
@@ -482,7 +499,22 @@ func isFloat64Type(t types.Type) bool {
 }
 
 // steppedLiteralOperation applies the expression's own operator to its operands' stepped values.
+// A shift or a remainder is C# integer arithmetic (or a literal, where the shift overflows int), exact until it meets a
+// float operand. A bit operation is not modelled: it can render through UntypedFloat, whose steps are double steps.
 func (v *Visitor) steppedLiteralOperation(e *ast.BinaryExpr, isFloat32 bool) (float64, bool) {
+	switch e.Op {
+	case token.SHL, token.SHR, token.REM:
+		tv, ok := v.info.Types[e]
+
+		if !ok || tv.Value == nil {
+			return 0, false
+		}
+
+		return roundedConstFloat(tv.Value, isFloat32), true
+	case token.AND, token.OR, token.XOR, token.AND_NOT:
+		return 0, false
+	}
+
 	left, right := v.info.Types[e.X].Value, v.info.Types[e.Y].Value
 
 	if left == nil || right == nil {

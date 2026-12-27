@@ -5,6 +5,7 @@
 // that can be found in the LICENSE file.
 
 using System;
+using System.Reflection;
 using System.Runtime.InteropServices;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using go;
@@ -64,5 +65,22 @@ public class LinuxRawSyscallR2Tests
         Assert.AreEqual((nuint)Environment.ProcessId, (nuint)r1, "r1 is getpid's result");
         Assert.AreEqual((nuint)GoR2, (nuint)r2,
             $"r2 on {RuntimeInformation.ProcessArchitecture}: Go returns 0x{(ulong)(nuint)GoR2:x}, the converted call returned 0x{(ulong)(nuint)r2:x}");
+    }
+
+    // Go's rawSyscallNoError has no errno: for a call that fails it returns the kernel's own answer, the negated errno,
+    // and the second register, which still holds its argument.
+    [TestMethod]
+    public void RawSyscallNoErrorReturnsTheNegatedErrnoOfACallThatFails()
+    {
+        if (!OperatingSystem.IsLinux())
+            Assert.Inconclusive("the Linux kernel's answer to a failed call; this host is not Linux");
+
+        MethodInfo raw = typeof(syscall).GetMethod("rawSyscallNoError", BindingFlags.NonPublic | BindingFlags.Static)!;
+        uintptr badDescriptor = unchecked((nuint)(-1));
+
+        var (r1, r2) = ((uintptr, uintptr))raw.Invoke(null, [(uintptr)syscall.SYS_CLOSE, badDescriptor, A2, A3])!;
+
+        Assert.AreEqual(-(int)(nuint)(uintptr)syscall.EBADF, (int)(nint)(nuint)r1, "r1 is -EBADF");
+        Assert.AreEqual((nuint)GoR2, (nuint)r2, $"r2 on {RuntimeInformation.ProcessArchitecture}");
     }
 }

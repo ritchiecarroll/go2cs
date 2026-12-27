@@ -326,6 +326,20 @@ public readonly struct @string :
         return new @string(m_value ?? [], m_offset + (int)low, (int)(high - low));
     }
 
+    // The pair for an unsigned bound: SliceBound keeps the number Go's panic names.
+    [EditorBrowsable(EditorBrowsableState.Never)] public @string slice(SliceBound low)
+    {
+        return slice(low, m_length);
+    }
+
+    [EditorBrowsable(EditorBrowsableState.Never)] public @string slice(SliceBound low, SliceBound high)
+    {
+        if (low.PastInt | high.PastInt)
+            throw RuntimeErrorPanic.LengthSliceBoundsOutOfRangeU(low, high, m_length);
+
+        return slice(low.Value, high.Value);
+    }
+
     // IByteSeq<@string, byte> — models Go's `string | []byte` union constraint. The byte indexer
     // (this[nint]) implicitly implements IByteSeq<byte>.this[nint], and the @string range indexer
     // above implicitly implements IByteSeq<@string, byte>.this[Range] — self-referential, so a

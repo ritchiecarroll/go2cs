@@ -75,7 +75,7 @@ public static partial class main_package
     [GoLocalName("Ints", Underlying = typeof(global::go.go.gilib_package.TypedLimiter<nint>))] public partial interface Intsᴅ {}
     [GoLocalName("Local", Underlying = typeof(global::go.go.gilib_package.TypedLimiter<object>))] public partial interface Localᴅ {}
     public partial interface Lookup<K, V> {}
-    [GoLocalName("Names", Underlying = typeof(global::go.main_package.Lookup<go.@string, nint>))] public partial interface Namesᴅ {}
+    [GoLocalName("Names", Underlying = typeof(global::go.main_package.Lookup<global::go.@string, nint>))] public partial interface Namesᴅ {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

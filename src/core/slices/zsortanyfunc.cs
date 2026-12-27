@@ -10,7 +10,7 @@ partial class slices_package {
 internal static void insertionSortCmpFunc<E>(slice<E> data, nint a, nint b, Func<E, E, nint> cmp) {
     for (nint i = a + 1; i < b; i++) {
         for (nint j = i; j > a && (cmp(data[j], data[j - 1]) < 0); j--) {
-            (data[j], data[j - 1]) = (data[j - 1], data[j]);
+            swap(ref data[j], ref data[j - 1]);
         }
     }
 }
@@ -30,7 +30,7 @@ internal static void siftDownCmpFunc<E>(slice<E> data, nint lo, nint hi, nint fi
         if (!(cmp(data[first + root], data[first + child]) < 0)) {
             return;
         }
-        (data[first + root], data[first + child]) = (data[first + child], data[first + root]);
+        swap(ref data[first + root], ref data[first + child]);
         root = child;
     }
 }
@@ -47,7 +47,7 @@ internal static void heapSortCmpFunc<E>(slice<E> data, nint a, nint b, Func<E, E
 
     // Pop elements, largest first, into end of data.
     for (nint i = hi - 1; i >= 0; i--) {
-        (data[first], data[first + i]) = (data[first + i], data[first]);
+        swap(ref data[first], ref data[first + i]);
         siftDownCmpFunc(data, lo, i, first, cmp);
     }
 }
@@ -132,7 +132,7 @@ internal static void pdqsortCmpFunc<E>(slice<E> data, nint a, nint b, nint limit
 // Moves elements in data[a:b] around, so that data[i]<p and data[j]>=p for i<newpivot and j>newpivot.
 // On return, data[newpivot] = p
 internal static (nint newpivot, bool alreadyPartitioned) partitionCmpFunc<E>(slice<E> data, nint a, nint b, nint pivot, Func<E, E, nint> cmp) {
-    (data[a], data[pivot]) = (data[pivot], data[a]);
+    swap(ref data[a], ref data[pivot]);
     nint i = a + 1;
     nint j = b - 1; // i and j are inclusive of the elements remaining to be partitioned
 
@@ -143,10 +143,10 @@ internal static (nint newpivot, bool alreadyPartitioned) partitionCmpFunc<E>(sli
         j--;
     }
     if (i > j) {
-        (data[j], data[a]) = (data[a], data[j]);
+        swap(ref data[j], ref data[a]);
         return (j, true);
     }
-    (data[i], data[j]) = (data[j], data[i]);
+    swap(ref data[i], ref data[j]);
     i++;
     j--;
 
@@ -160,18 +160,18 @@ internal static (nint newpivot, bool alreadyPartitioned) partitionCmpFunc<E>(sli
         if (i > j) {
             break;
         }
-        (data[i], data[j]) = (data[j], data[i]);
+        swap(ref data[i], ref data[j]);
         i++;
         j--;
     }
-    (data[j], data[a]) = (data[a], data[j]);
+    swap(ref data[j], ref data[a]);
     return (j, false);
 }
 
 // partitionEqualCmpFunc partitions data[a:b] into elements equal to data[pivot] followed by elements greater than data[pivot].
 // It assumed that data[a:b] does not contain elements smaller than the data[pivot].
 internal static nint /*newpivot*/ partitionEqualCmpFunc<E>(slice<E> data, nint a, nint b, nint pivot, Func<E, E, nint> cmp) {
-    (data[a], data[pivot]) = (data[pivot], data[a]);
+    swap(ref data[a], ref data[pivot]);
     nint i = a + 1;
     nint j = b - 1; // i and j are inclusive of the elements remaining to be partitioned
 
@@ -185,7 +185,7 @@ internal static nint /*newpivot*/ partitionEqualCmpFunc<E>(slice<E> data, nint a
         if (i > j) {
             break;
         }
-        (data[i], data[j]) = (data[j], data[i]);
+        swap(ref data[i], ref data[j]);
         i++;
         j--;
     }
@@ -210,7 +210,7 @@ internal static bool partialInsertionSortCmpFunc<E>(slice<E> data, nint a, nint 
             return false;
         }
 
-        (data[i], data[i - 1]) = (data[i - 1], data[i]);
+        swap(ref data[i], ref data[i - 1]);
 
         // Shift the smaller one to the left.
         if (i - a >= 2) {
@@ -218,7 +218,7 @@ internal static bool partialInsertionSortCmpFunc<E>(slice<E> data, nint a, nint 
                 if (!(cmp(data[jΔ1], data[jΔ1 - 1]) < 0)) {
                     break;
                 }
-                (data[jΔ1], data[jΔ1 - 1]) = (data[jΔ1 - 1], data[jΔ1]);
+                swap(ref data[jΔ1], ref data[jΔ1 - 1]);
             }
         }
         // Shift the greater one to the right.
@@ -227,7 +227,7 @@ internal static bool partialInsertionSortCmpFunc<E>(slice<E> data, nint a, nint 
                 if (!(cmp(data[jΔ2], data[jΔ2 - 1]) < 0)) {
                     break;
                 }
-                (data[jΔ2], data[jΔ2 - 1]) = (data[jΔ2 - 1], data[jΔ2]);
+                swap(ref data[jΔ2], ref data[jΔ2 - 1]);
             }
         }
     }
@@ -247,7 +247,7 @@ internal static void breakPatternsCmpFunc<E>(slice<E> data, nint a, nint b, Func
             if (other >= length) {
                 other -= length;
             }
-            (data[idx], data[a + other]) = (data[a + other], data[idx]);
+            swap(ref data[idx], ref data[a + other]);
         }
     }
 }
@@ -317,7 +317,7 @@ internal static void reverseRangeCmpFunc<E>(slice<E> data, nint a, nint b, Func<
     nint i = a;
     nint j = b - 1;
     while (i < j) {
-        (data[i], data[j]) = (data[j], data[i]);
+        swap(ref data[i], ref data[j]);
         i++;
         j--;
     }
@@ -325,7 +325,7 @@ internal static void reverseRangeCmpFunc<E>(slice<E> data, nint a, nint b, Func<
 
 internal static void swapRangeCmpFunc<E>(slice<E> data, nint a, nint b, nint n, Func<E, E, nint> cmp) {
     for (nint i = 0; i < n; i++) {
-        (data[a + i], data[b + i]) = (data[b + i], data[a + i]);
+        swap(ref data[a + i], ref data[b + i]);
     }
 }
 
@@ -393,7 +393,7 @@ internal static void symMergeCmpFunc<E>(slice<E> data, nint a, nint m, nint b, F
         }
         // Swap values until data[a] reaches the position before i.
         for (nint k = a; k < i - 1; k++) {
-            (data[k], data[k + 1]) = (data[k + 1], data[k]);
+            swap(ref data[k], ref data[k + 1]);
         }
         return;
     }
@@ -417,7 +417,7 @@ internal static void symMergeCmpFunc<E>(slice<E> data, nint a, nint m, nint b, F
         }
         // Swap values until data[m] reaches the position i.
         for (nint k = m; k > i; k--) {
-            (data[k], data[k - 1]) = (data[k - 1], data[k]);
+            swap(ref data[k], ref data[k - 1]);
         }
         return;
     }

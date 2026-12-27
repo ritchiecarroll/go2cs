@@ -191,7 +191,8 @@ public class NamedSliceArrayClaimedMemberTests
 
     // s[low:], s[low:high] and s[low:high:max] by a bound that a C# Range cannot carry are each a member of the wrapper.
     // Without one the call binds golib's extension for any enumerable, which copies the elements: the full slice expression
-    // of a defined slice type shared nothing with s (row SliceAliasing).
+    // of a defined slice type shared nothing with s (row SliceAliasing). Each is there twice: by signed bounds, and by
+    // golib's SliceBound, which keeps an unsigned one as it is (row UnsignedSliceBounds).
     [TestMethod]
     public void EveryWrapperHasTheThreeSliceMethods()
     {
@@ -201,9 +202,14 @@ public class NamedSliceArrayClaimedMemberTests
 
             Assert.AreEqual(0, errors.Length, $"{kind}: the plain wrapper does not compile:\n{string.Join("\n", errors)}");
 
-            int[] parameters = type.GetMembers("slice").OfType<IMethodSymbol>().Select(method => method.Parameters.Length).Order().ToArray();
+            foreach (string bound in (string[])["nint", "SliceBound"])
+            {
+                int[] parameters = type.GetMembers("slice").OfType<IMethodSymbol>()
+                    .Where(method => method.Parameters.All(parameter => parameter.Type.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat) == bound))
+                    .Select(method => method.Parameters.Length).Order().ToArray();
 
-            CollectionAssert.AreEqual(new[] { 1, 2, 3 }, parameters, kind);
+                CollectionAssert.AreEqual(new[] { 1, 2, 3 }, parameters, $"{kind} by {bound}");
+            }
         }
     }
 

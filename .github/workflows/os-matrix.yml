@@ -114,7 +114,7 @@ on:
           - linux
           - darwin
       stage:
-        description: 'What to run: census (compile the corpus flavor), behavioral-smoke (harness proof), behavioral-full (the whole enumeration, one slice per shard job, one verdict job), sweep-shard (filtered validated sweep), behavioral-stderr (run named projects directly and keep their WHOLE stderr — the runner quotes one line per death), release-smoke (pack every go.* package on windows, then consume that ONE feed on all five shipped RIDs; goos is ignored), aot-smoke (the same pack, then ONE Native AOT publish and run of a hand-written package consumer on all five RIDs; long -- each publish compiles the whole go.* closure), nugetgo-behavior (one sample row per shipped RID for a nugetgo package, each run on its own OS: the sample program run with go, and converted against the package and run with dotnet. A module with no Go tests ships the rows as its proof; a module with Go tests, beside its test proof. goos is ignored), golib-tests (build and run src/tests/GolibTests for this GOOS on each of its runners; filter is an MSTest --filter expression, blank runs the whole suite, and may end ;jit=PATTERN), gen-tests (build and run src/tests/GenTests, the go2cs-gen analyzer suite, for this GOOS on each of its runners; filter is an MSTest --filter expression, blank runs the whole suite. Until this stage no hosted leg ran GenTests off windows, so batch 290 landed a linux-only GenTests red that no gate saw), solution-build (dotnet build src/go2cs.slnx, every member of the converter-dev workspace, for this GOOS on each of its runners; filter is the configuration, Release (blank) or Debug. Nothing else builds the solution whole, so a member broken against it went unseen: a Release build failed in the thousands until the test trees pinned go2csPath), stack-probe (OPT-IN diagnostic: filter is ROW;test=REGEX[;at=S,S] -- one row swept with -TestFilter REGEX while dotnet-stack dumps its converted test host at the at= offsets; proves the instrument on a deliberately hung program first; never banks), converter-cgo (OPT-IN: go test of the converter in src/go2cs on each runner of this GOOS, where a C compiler lets go list run cmd/cgo; filter is a go test -run regex, blank runs ^Test.*Cgo|^TestRealLoad, and may end ;cc=zig|llvm-mingw[;sha=HEX], a pinned C toolchain the leg downloads, refuses unless its sha256 matches, and hands go as CC; the summary names the C compiler go would use. No other hosted stage gives the converter tests one: until this stage, TestRealLoadRefusesOnlyASelectedCgoFile had never run on a hosted runner, and cgo Phase 1 has its exit gate here), cgo-nuget-e2e (OPT-IN: cgo against go.* INC 4''s hosted proof, never scheduled -- J1 is release-smoke''s own windows pack of every go.* package; J2 packs github.com/mattn/go-pointer v0.0.1 with nugetgo-pack -Cgo -LocalClosure against that pack on linux and reads R-c, master without -cgo converting it as go builds it under CGO_ENABLED=0; J3 consumes it on all five shipped RIDs, each against go run on its own OS, with R-b (on osx-arm64 a doctored copy without runtimes/osx-arm64 refused NUGETGOCGO001) and R-a (win-x64 refusing a doctored runtime at load, A6). Nothing leaves the run''s artifacts, each named with the run''s rehearsal suffix. goos and filter are ignored), reconvert-footprint (a converter change''s corpus footprint on this GOOS: two -stdlib reconverts, by the converter at base= and at changed=, both seeded from base, diffed against each other; filter is ;base=SHA;changed=SHA, both 40 hex digits; one leg per GOOS, and on linux arch arm64 measures linux/arm64, both the two), mn-platform (the M:N platform read: src/tools/mnspike2/run-q1-kit.sh, the Q1 kit''s twin, plain and ifhall builds with each twin run compared to its plain run, then run-mn-closure.sh, MnHttpClosure built with twins and compared with go run; one leg per GOOS, darwin on osx-arm64; filter is extra MSBuild properties for the closure build, -p:Name=value separated by spaces; the standard library under it is twinned by default, and a dispatch that wants it plain sets GoStdlibTwins false there), tests-cnr (the -tests twin of check-no-regression: re-convert every validated row''s Go tests with this tree''s converter into a scratch root seeded by git archive, and fail on any difference from the COMMITTED -tests emission; goos windows only, since every row''s committed flavour is windows/amd64; filter is a comma-separated row list, a diagnostic that is not the gate)'
+        description: 'What to run: census (compile the corpus flavor), behavioral-smoke (harness proof), behavioral-full (the whole enumeration, one slice per shard job, one verdict job), behavioral-trim (publish the ~270 behavioral programs a full trim can break with TrimMode=full, under the JIT and with Native AOT, and compare each with Go; windows only, 12 jobs, six at a time, 1.5 to 3 hours each), sweep-shard (filtered validated sweep), behavioral-stderr (run named projects directly and keep their WHOLE stderr — the runner quotes one line per death), release-smoke (pack every go.* package on windows, then consume that ONE feed on all five shipped RIDs; goos is ignored), aot-smoke (the same pack, then ONE Native AOT publish and run of a hand-written package consumer on all five RIDs; long -- each publish compiles the whole go.* closure), nugetgo-behavior (one sample row per shipped RID for a nugetgo package, each run on its own OS: the sample program run with go, and converted against the package and run with dotnet. A module with no Go tests ships the rows as its proof; a module with Go tests, beside its test proof. goos is ignored), golib-tests (build and run src/tests/GolibTests for this GOOS on each of its runners; filter is an MSTest --filter expression, blank runs the whole suite, and may end ;jit=PATTERN), gen-tests (build and run src/tests/GenTests, the go2cs-gen analyzer suite, for this GOOS on each of its runners; filter is an MSTest --filter expression, blank runs the whole suite. Until this stage no hosted leg ran GenTests off windows, so batch 290 landed a linux-only GenTests red that no gate saw), solution-build (dotnet build src/go2cs.slnx, every member of the converter-dev workspace, for this GOOS on each of its runners; filter is the configuration, Release (blank) or Debug. Nothing else builds the solution whole, so a member broken against it went unseen: a Release build failed in the thousands until the test trees pinned go2csPath), stack-probe (OPT-IN diagnostic: filter is ROW;test=REGEX[;at=S,S] -- one row swept with -TestFilter REGEX while dotnet-stack dumps its converted test host at the at= offsets; proves the instrument on a deliberately hung program first; never banks), converter-cgo (OPT-IN: go test of the converter in src/go2cs on each runner of this GOOS, where a C compiler lets go list run cmd/cgo; filter is a go test -run regex, blank runs ^Test.*Cgo|^TestRealLoad, and may end ;cc=zig|llvm-mingw[;sha=HEX], a pinned C toolchain the leg downloads, refuses unless its sha256 matches, and hands go as CC; the summary names the C compiler go would use. No other hosted stage gives the converter tests one: until this stage, TestRealLoadRefusesOnlyASelectedCgoFile had never run on a hosted runner, and cgo Phase 1 has its exit gate here), cgo-nuget-e2e (OPT-IN: cgo against go.* INC 4''s hosted proof, never scheduled -- J1 is release-smoke''s own windows pack of every go.* package; J2 packs github.com/mattn/go-pointer v0.0.1 with nugetgo-pack -Cgo -LocalClosure against that pack on linux and reads R-c, master without -cgo converting it as go builds it under CGO_ENABLED=0; J3 consumes it on all five shipped RIDs, each against go run on its own OS, with R-b (on osx-arm64 a doctored copy without runtimes/osx-arm64 refused NUGETGOCGO001) and R-a (win-x64 refusing a doctored runtime at load, A6). Nothing leaves the run''s artifacts, each named with the run''s rehearsal suffix. goos and filter are ignored), reconvert-footprint (a converter change''s corpus footprint on this GOOS: two -stdlib reconverts, by the converter at base= and at changed=, both seeded from base, diffed against each other; filter is ;base=SHA;changed=SHA, both 40 hex digits; one leg per GOOS, and on linux arch arm64 measures linux/arm64, both the two), mn-platform (the M:N platform read: src/tools/mnspike2/run-q1-kit.sh, the Q1 kit''s twin, plain and ifhall builds with each twin run compared to its plain run, then run-mn-closure.sh, MnHttpClosure built with twins and compared with go run; one leg per GOOS, darwin on osx-arm64; filter is extra MSBuild properties for the closure build, -p:Name=value separated by spaces; the standard library under it is twinned by default, and a dispatch that wants it plain sets GoStdlibTwins false there), tests-cnr (the -tests twin of check-no-regression: re-convert every validated row''s Go tests with this tree''s converter into a scratch root seeded by git archive, and fail on any difference from the COMMITTED -tests emission; goos windows only, since every row''s committed flavour is windows/amd64; filter is a comma-separated row list, a diagnostic that is not the gate)'
         type: choice
         required: true
         default: census
@@ -138,6 +138,7 @@ on:
           - reconvert-footprint
           - tests-cnr
           - mn-platform
+          - behavioral-trim
       filter:
         description: 'Shard filter — comma-separated EXACT roster package names for sweep-shard ("sort" sweeps sort and never internal/fmtsort), project substring for behavioral-smoke. IGNORED by behavioral-full, which runs the whole enumeration in slices. Blank takes the stage default. Comma-separated project NAMES for behavioral-stderr. The configuration for solution-build: Release (blank) or Debug. golib-tests and stack-probe take options after the filter as ;key=value pairs (no ; inside a value): golib-tests ;jit=PATTERN (a DOTNET_JitDisasm pattern, e.g. p256Mul p384Mul; with tiering off, each matching method''s JIT listing is printed to the job log), stack-probe ROW;test=REGEX (required: the -TestFilter regex, both sides of the compare);at=S,S (seconds after the test host starts at which dotnet-stack dumps it; blank takes 120,870, the per-test deadline being 900 s), reconvert-footprint ;base=SHA;changed=SHA (both required, full 40-digit SHAs, with nothing before the first ;), behavioral-smoke ;mn=1 (M:N mode) and ;reps=N (with mn=1: MnMixedStorm''s twinned n=100,000 arm N more times, the storm gate). Options on any other stage are refused.'
         type: string
@@ -637,6 +638,9 @@ jobs:
               $targets = @($targets | Select-Object -First 1)
               Write-Host "tests-cnr: one leg, $($targets[0].rid)"
           }
+          # behavioral-trim reads the full trim on windows first (COORD, 2026-12-26); another GOOS is refused by name until windows
+          # is green, because the script's plan and its verdict job read the windows population.
+          if ($env:INPUT_STAGE -eq 'behavioral-trim' -and $env:INPUT_GOOS -ne 'windows') { throw "behavioral-trim runs on goos windows only for now; got goos '$($env:INPUT_GOOS)'." }
           # mn-platform reads the M:N kit and closure on linux/amd64 and osx-arm64 (G's row 15): the first leg of each.
           if ($env:INPUT_STAGE -eq 'mn-platform') {
               $targets = @($targets | Select-Object -First 1)
@@ -756,6 +760,10 @@ jobs:
                                          # converts one after another: about 30 min sequential on a lane box (G, about
                                          # 7 s a row). Hosted ESTIMATE about 2x that; PROVISIONAL until the first hosted
                                          # run (H, 2026-12-11).
+              'behavioral-trim'  = 300   # ONE shard of twelve (i9, 2026-12-26): about 23 programs, each published twice with a full
+                                         # trim. Measured on a lane box held to 4 cores: 34-45 s a JIT publish, 177-195 s a
+                                         # Native AOT one, 8.3 GB at the native compiler's peak. The script starts no program
+                                         # after 265 minutes, so the summary and the artifact fit. PROVISIONAL until the first run.
               'mn-platform'      = 150   # the Q1 kit (22 Release builds of small programs, one at a time, about 20 min on a
                                          # 4-core cloud box) then the closure: one converter go build, a -recurse
                                          # conversion and a twinned build of its ~186-package standard library closure
@@ -793,6 +801,9 @@ jobs:
 
           # behavioral-full's shard count (below, and the verdict job reads it back from this matrix).
           $bfShards = 4
+
+          # behavioral-trim's: about 23 programs a job, two publishes each. The run job's max-parallel holds it to six at a time.
+          $trimShards = 12
 
           $entries = foreach ($t in $targets) {
               $minutes = $baseTimeout[$env:INPUT_STAGE]
@@ -834,12 +845,13 @@ jobs:
               # verdict job reads them back as one. Only these entries carry shard/shards, so every other stage derives the
               # matrix it derived before. The count is the serial leg's slice count: a slice is about 10 GB of build output
               # on a runner with about 14 free, which is why the leg was sliced at all, so fewer shards would not fit.
-              if ($env:INPUT_STAGE -eq 'behavioral-full') {
-                  for ($s = 1; $s -le $bfShards; $s++) {
+              $shardCount = @{ 'behavioral-full' = $bfShards; 'behavioral-trim' = $trimShards }[$env:INPUT_STAGE]
+              if ($shardCount) {
+                  for ($s = 1; $s -le $shardCount; $s++) {
                       $shard = [ordered]@{}
                       foreach ($k in $entry.Keys) { $shard[$k] = $entry[$k] }
                       $shard.shard = $s
-                      $shard.shards = $bfShards
+                      $shard.shards = $shardCount
                       [pscustomobject]$shard
                   }
               }
@@ -1189,6 +1201,9 @@ jobs:
       # A darwin leg that walls must not cancel its sibling: the whole point is to see BOTH
       # architectures' walls in one dispatch.
       fail-fast: false
+      # behavioral-trim's twelve jobs run for hours each, so six at a time leave runners for everybody else (COORD,
+      # 2026-12-26). 256 is the most jobs a matrix can have, so every other stage is not held back.
+      max-parallel: ${{ needs.plan.outputs.stage == 'behavioral-trim' && 6 || 256 }}
       matrix:
         include: ${{ fromJson(needs.plan.outputs.matrix) }}
     env:
@@ -1209,7 +1224,7 @@ jobs:
       STAGE: ${{ needs.plan.outputs.stage }}
       # true on a linux-arm64 leg before the linux/arm64 flavour exists: it builds the linux/amd64 flavour (plan, arch).
       CALIBRATION: ${{ matrix.calibration }}
-      # behavioral-full only (plan, $bfShards): which slice of the enumeration this job runs, and of how many. EMPTY on
+      # behavioral-full (plan, $bfShards) and behavioral-trim ($trimShards): which slice this job runs, of how many. EMPTY on
       # every other stage.
       BF_SHARD: ${{ matrix.shard }}
       BF_SHARDS: ${{ matrix.shards }}
@@ -1613,6 +1628,31 @@ jobs:
 
           if ($rc -ne 0 -or $shardExit -ne 0) { exit 1 }
           exit 0
+
+      # -------------------------------------------------------------------------------------
+      # behavioral-trim — the behavioral programs a full trim can break, published with TrimMode=full and compared with Go
+      # (i9, 2026-12-26). The script's own help says which programs, what a red row means and how it proves itself. It writes
+      # one line per arm as it goes, into the shard-evidence folder, which is uploaded whether the job ends or is stopped; the
+      # step's limit is under the job's, so the upload has its time. Shard 1 carries the proof: a golib without its keep marks
+      # must go red.
+      # -------------------------------------------------------------------------------------
+      - name: Behavioral trim — publish with a full trim, compare with Go
+        if: needs.plan.outputs.stage == 'behavioral-trim'
+        timeout-minutes: 290
+        shell: pwsh
+        env:
+          GOTOOLCHAIN: local
+        run: |
+          $dir = Join-Path $PWD 'artifacts/bf-shard'
+          $arguments = @('-Shard', "$($env:BF_SHARD)/$($env:BF_SHARDS)", '-OutDir', $dir)
+          if ($env:BF_SHARD -eq '1') { $arguments += '-ProveRed' }
+          & pwsh -NoProfile -File src/tests/Behavioral/check-full-trim.ps1 @arguments
+          $rc = $LASTEXITCODE
+          $lines = @(Get-Content -LiteralPath (Join-Path $dir 'summary.md') -ErrorAction SilentlyContinue)
+          if ($lines.Count -eq 0) { $lines = @("the script stopped before its summary (exit $rc); results.tsv in the artifact holds what it read") }
+          Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value (@("## Full trim, shard $($env:BF_SHARD)/$($env:BF_SHARDS)", '', '```') + $lines + @('```'))
+          & ./.github/annotate-summary.ps1 -Title "behavioral-trim shard $($env:BF_SHARD)/$($env:BF_SHARDS)" -Lines $lines
+          exit $rc
 
       # -------------------------------------------------------------------------------------
       # golib-tests' cgo probe library (docs/phase4/DESIGN-cgo-phase2-pinvoke.md §11.10, increment 4d): the exit-gate
@@ -3467,7 +3507,7 @@ jobs:
           $summary = @(
               "## Release smoke -- GOOS=$goos ($rid)"
               ''
-              "exit ``$smokeExit`` (A, B, C, G and H gate; D $(if ($gateWalkthrough) { 'gates here' } else { 'is measured only here' }))"
+              "exit ``$smokeExit`` (A, B, C, F, G and H gate; D $(if ($gateWalkthrough) { 'gates here' } else { 'is measured only here' }))"
               ''
               '```'
           ) + @(Get-Content -LiteralPath $log | Where-Object { $_ -match '^(release smoke:|PASS|FAIL|MEASURED)' }) + @('```')
@@ -3713,6 +3753,7 @@ jobs:
           retention-days: 7
           if-no-files-found: warn
 
+      # behavioral-trim's evidence takes the same folder and artifact name: its plan, its result lines and its red arms' logs.
       # behavioral-full's shard evidence (bf-verdict.ps1 -Shard): this shard's lists and, once its slice finished, its
       # result. Its own small artifact, so the verdict job downloads kilobytes, not logs. The attempt is in the name: a
       # rerun shard uploads beside its first attempt and the verdict reads the latest. A shard killed before the step
@@ -3774,4 +3815,37 @@ jobs:
           $lines = @(Get-Content verdict.md -ErrorAction SilentlyContinue)
           $lines | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
           & ./.github/annotate-summary.ps1 -Title 'behavioral-full verdict' -Lines $lines
+          exit $rc
+
+  # ---------------------------------------------------------------------------------------------
+  # behavioral-trim verdict -- the twelve shards read as one, against the plan this job derives itself, so a shard that left
+  # nothing is its programs counted NOT REACHED by name (i9, 2026-12-26).
+  # ---------------------------------------------------------------------------------------------
+  trim-verdict:
+    needs: [plan, run]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.stage == 'behavioral-trim' }}
+    name: behavioral-trim verdict
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Verdict -- every shard against the whole plan
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.run_id }}
+          REPO: ${{ github.repository }}
+        run: |
+          & pwsh -NoProfile -File src/tests/Behavioral/check-full-trim.ps1 -SelfTest
+          if ($LASTEXITCODE -ne 0) { Write-Host '::error::check-full-trim.ps1 failed its own self-test: no verdict is read from it'; exit 1 }
+          New-Item -ItemType Directory -Force -Path trim | Out-Null
+          & gh run download $env:RUN_ID --repo $env:REPO --pattern 'bf-shard-*' --dir trim
+          Write-Host "gh run download exit $LASTEXITCODE; shard artifacts: $(@(Get-ChildItem trim -Directory).Count)"
+          & pwsh -NoProfile -File src/tests/Behavioral/check-full-trim.ps1 -Merge trim -Goos windows -Goarch amd64 -OutDir verdict
+          $rc = $LASTEXITCODE
+          $lines = @(Get-Content verdict/summary.md -ErrorAction SilentlyContinue)
+          Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value (@('## Full trim, all shards', '', '```') + $lines + @('```'))
+          & ./.github/annotate-summary.ps1 -Title 'behavioral-trim verdict' -Lines $lines
           exit $rc

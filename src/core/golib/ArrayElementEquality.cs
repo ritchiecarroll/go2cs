@@ -78,8 +78,9 @@ internal static class ArrayElementEquality<T>
             return hash.ToHashCode();
         }
 
+        // HashCode.Of is the element's own hash, but for a NaN.
         foreach (T element in span)
-            hash.Add(element);
+            hash.Add(go.golib.HashCode.Of(element));
 
         return hash.ToHashCode();
     }

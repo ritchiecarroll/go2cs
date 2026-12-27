@@ -70,6 +70,9 @@ internal static class GoBoxTables
     /// <summary>A field accessor's displacement (<c>FieldRefBox&lt;T&gt;</c>).</summary>
     internal static readonly ConditionalWeakTable<Delegate, FieldDisplacement> DisplacementsByAccessor = new();
 
+    /// <summary>The pointer to another package's variable, by the static lambda of the site that names it (<c>builtin.Ꮡvar</c>).</summary>
+    internal static readonly ConditionalWeakTable<Delegate, object> VariableAddresses = new();
+
     /// <summary>The root a native-backed slice's anchor array keeps (<c>NativeSliceAnchors&lt;T&gt;</c>).</summary>
     internal static readonly ConditionalWeakTable<Array, object> SliceRoots = new();
 

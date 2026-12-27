@@ -64,6 +64,10 @@ target), a local `var x T = …`, a func literal's return, a multi-result return
 builtin's argument, and a generic call's argument, where C# would infer the element type and an untyped `1` would
 infer `System.Int32` where Go's `[]int` is `nint`. The builtin's `T` is always written for the same reason.
 
+Of literals that stand in each other, every 32nd takes the builtin too, `slice<…>([[…slice<…>([[…]])…]])`: the C# compiler
+does not come back from more than about 63 bare collection expressions in one another. (Guarded by the `NestedSliceLiterals`
+behavioral test.)
+
 Either form keeps Go's literal semantics. It is never nil (`[]int{}` → `[]` or `slice<nint>([])` is empty and not
 nil, over the shared zero-length array, with no allocation), `len == cap`, and two evaluations of one literal share
 no elements. Neither backing is charged to `testing.AllocsPerRun`'s counter, like the `new T[]{…}` array the earlier
@@ -763,7 +767,7 @@ Go's `len` is an `int`, and a bare C# literal is Go's `int32`: `9.Lsh(40)` is 0,
 `%T`. So the constant takes an `nint` cast, except where its place already makes it one, such as a comparison with an
 `int` or an index:
 
-<!-- source: src/tests/Behavioral/ArrayLengthUnevaluated/main.cs.target:288 -->
+<!-- source: src/tests/Behavioral/ArrayLengthUnevaluated/main.cs.target:289 -->
 ```csharp
     fmt.Println(x, (/* len(p) */ (nint)9).Lsh(sh), /* len(p) */ 9 * big, -(/* len(p) */ (nint)9) * big, /* len(p) */ 9 * /* len(p) */ 9 * big);
 ```
@@ -802,14 +806,30 @@ returns, channel sends, append elements — are covered by the follow-up section
 
 An assignment into an EXISTING location whose type owns array storage copies in place instead of swapping in a
 clone (`valueAssignMethod`): a concrete array takes `a[1].Assign(z)`, a struct holding one `h.AssignFrom(k)`, and a type
-parameter's array takes golib's `GoValueAssign.CopyInto(ref a[1], z)`, a static call because a type argument declares no
+parameter's array takes golib's `assign(ref a[1], z)`, a function because a type argument declares no
 member to call on the location.
 
-A generic struct over any other type parameter, `hold[E any]`, is replaced by a copy, `x = y.ΔClone()`, as a value of the
-parameter itself is: its type argument may be an array, but the generic code has no slice of it and no pointer into it.
+A type parameter that is NOT constrained to an array may still be one (`T any` with `[2]int`), and so may a field of a
+generic struct. A store of such a value copies in place wherever code outside the function can reach the location: through a
+pointer, a slice element, a field behind either, or a local whose address was taken (`valueAssignMethodAt`,
+`storeReachesOutside`). The caller may hold a slice of that array from before the call:
+
+<!-- source: src/tests/Behavioral/GenericArrayStores/main.cs.target:23-25 -->
+```csharp
+internal static void set<T>(ref T p, T v) { assign(ref p, v); }
+internal static void exchange<T>(ref T p, ref T q) { swap(ref p, ref q); }
+internal static void swapAt<T>(slice<T> s, nint i, nint j) { swap(ref s[i], ref s[j]); }
+```
+
+Both calls compile to the plain store and the plain swap for a type argument that owns no array storage. A swap is one call,
+because the tuple form would copy both values; an array of plain elements exchanges them and allocates nothing.
+
+A store into the function's own local, `x = y`, replaces the value by a copy instead, `x = y.ΔCopy()` or `x = y.ΔClone()`:
+the generic code has no slice of it and no pointer into it, and neither has anyone else.
 That matters to the copies generic code leaves out (`genericBindUnobservable`, `genericParamOnlyRead`): after `o := x`, a
 later `x = y` gives `x` a storage of its own, and `o` keeps its value. Where the assignment is made in place, it counts as a
-write into what `o` was copied from, and `o` takes the copy. (Guarded by `GenericBodyArrayCopies`, `wholeassign.go`.)
+write into what `o` was copied from, and `o` takes the copy: the analysis asks `valueAssignMethodAt` too, so the two cannot
+drift apart. (Guarded by `GenericArrayStores` and `GenericBodyArrayCopies`, `wholeassign.go`.)
 
 ## Array VALUE-COPY at every transfer site (range, composite, return, send, append) — DEEP for nested arrays
 
@@ -1242,6 +1262,14 @@ an automatically admitted type out. Guarded by `InlineArrayFields` (the `mreqn` 
 output-compared vs `go run`. <!-- P6 x/net roots, 2026-12-11 (atlas rank 9, x/net v0.58.0): ipv4's sys_asmreqn.go
 stores `mreqn.Multiaddr = [4]byte{…}` into x/sys/unix's admitted IPMreqn; the in-place copy read CS1929. COORD 204118Z:
 non-literal stores stay unspelled; the x/net closure has none (26 .Assign stores, one into an admitted field). -->
+
+A slice may outlive the call, so it holds the struct still. A struct with no reference in it is pinned; one that also
+holds a string, a slice, a map, an interface or a pointer cannot be, and is held by the same `FieldHold` that
+`unsafe.Slice` over such a field uses.
+
+`fmt`, `reflect` and `encoding/binary` see an inline array as a Go `[N]T`: golib reads it as an `array<T>` copy, and
+writes and addresses it in the struct. The address of an element of an array of arrays is refused by name there. Guarded by
+GolibTests' `InlineArrayReflectionTests` and `InlineSliceStorageTests`.
 
 ## Nil-vs-empty slice identity (`s == nil` is representation nilness, not emptiness)
 Go distinguishes a **nil** slice (nil backing pointer) from a **non-nil empty** slice (a real backing
@@ -2312,7 +2340,7 @@ element dims from the slice descriptor, and records those dims on the new backin
 hand still reads them. It records the key dims of the first map the element chain reaches the same way, the record
 the converter's own slice creations make. `MakeSizedArray` applies the same factory at its innermost level:
 
-<!-- source: src/core/reflect/value_impl.cs:2462-2477 -->
+<!-- source: src/core/reflect/value_impl.cs:2500-2515 -->
 ```csharp
 object made = GoReflect.MakeContainer(st, len, cap);
 GoReflect.FillElementZeros(made, arrayDimsOfReflectType(typ.Elem()));
@@ -2486,7 +2514,7 @@ emitted both public; the CS0111 held fmt's (63 verdicts) and archive/tar's (97) 
 
 The non-generic overload is explicit —
 
-<!-- source: src/gen/go2cs-gen/Templates/InheritedType/ISliceTypeTemplate.cs:169 -->
+<!-- source: src/gen/go2cs-gen/Templates/InheritedType/ISliceTypeTemplate.cs:171 -->
 ```csharp
 ISlice? ISlice.Append(object[] elems) => ((ISlice)m_value).Append(elems);
 ```

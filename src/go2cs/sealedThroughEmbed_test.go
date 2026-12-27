@@ -69,7 +69,7 @@ type sealedEmbedImporter struct {
 }
 
 func (i sealedEmbedImporter) Import(path string) (*types.Package, error) {
-	if path == "lib" {
+	if path == i.lib.Path() {
 		return i.lib, nil
 	}
 
@@ -148,6 +148,47 @@ func TestSealedPairsThroughEmbed(t *testing.T) {
 			for _, pair := range sealedPairsThroughEmbed(pkg.Scope().Lookup("T").Type().(*types.Named), pkg) {
 				_, isPointer := pair.source.(*types.Pointer)
 				got = append(got, fmt.Sprintf("%s%s", map[bool]string{true: "*"}[isPointer], pair.target.Obj().Name()))
+			}
+
+			if text := strings.Join(got, " "); text != c.want {
+				t.Errorf("recorded %q, want %q", text, c.want)
+			}
+		})
+	}
+}
+
+// TestSealedPairsOfOtherPackages: the interfaces of the packages between lib and main are recorded too, whether main imports
+// them (mid) or one of its imports does (far, which mid2 imports). A package that has nothing of lib's adds none.
+func TestSealedPairsOfOtherPackages(t *testing.T) {
+	imports := types.Importer(sealedEmbedImporter{sealedEmbedPackage(t, "lib", sealedEmbedLib, importer.Default()), importer.Default()})
+
+	for _, pkg := range []struct{ path, source string }{
+		{"far", `package far; import "lib"; type Far interface { lib.Sealed; Far() }; type hidden interface{ lib.Sealed }`},
+		{"mid2", `package mid2; import "far"; type Mid2 interface{ far.Far }; type Plain interface{ Decode() string }`},
+		{"mid", `package mid; import "lib"; type Mid interface { lib.Sealed; Name() string }`},
+		{"other", `package other; type Sealed interface { Decode() string; seal() string }`},
+	} {
+		imports = sealedEmbedImporter{sealedEmbedPackage(t, pkg.path, pkg.source, imports), imports}
+	}
+
+	for _, c := range []struct {
+		name, source, want string
+	}{
+		{"a struct's method", `type T struct{ lib.V }; func (T) Name() string { return "" }`, "lib.Sealed *lib.Sealed mid.Mid *mid.Mid"},
+		{"a pointer method beside it", `type T struct{ lib.V }; func (*T) Name() string { return "" }`, "lib.Sealed *lib.Sealed *mid.Mid"},
+		{"through an import's import", `type T struct{ lib.V }; func (T) Far() {}`, "far.Far *far.Far lib.Sealed *lib.Sealed mid2.Mid2 *mid2.Mid2"},
+		{"the embedded interface", `type T struct{ mid.Mid }`, ""},
+		{"the embedded interface beside an own method", `type T struct{ mid.Mid }; func (T) seal() int { return 0 }`, "lib.Sealed *lib.Sealed mid.Mid *mid.Mid"},
+		{"the same one struct down", `type U struct{ mid.Mid }; type T struct{ U }; func (*T) seal() string { return "" }`, "lib.Sealed *lib.Sealed mid.Mid *mid.Mid"},
+		{"the same beside another embed's method", `type U struct{ mid.Mid }; type own struct{}; func (own) seal() {}; type T struct { U; own }`, "lib.Sealed *lib.Sealed mid.Mid *mid.Mid"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			pkg := sealedEmbedPackage(t, "main", "package main\nimport (\"lib\"; \"mid\"; _ \"mid2\"; _ \"other\")\nvar _ lib.V\nvar _ mid.Mid\n"+c.source+"\nfunc main() {}\n", imports)
+			var got []string
+
+			for _, pair := range sealedPairsThroughEmbed(pkg.Scope().Lookup("T").Type().(*types.Named), pkg) {
+				_, isPointer := pair.source.(*types.Pointer)
+				got = append(got, fmt.Sprintf("%s%s", map[bool]string{true: "*"}[isPointer], pair.target))
 			}
 
 			if text := strings.Join(got, " "); text != c.want {

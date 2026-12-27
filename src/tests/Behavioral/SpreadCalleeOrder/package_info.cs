@@ -14,6 +14,9 @@
 
 using go;
 using static go.main_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // For encountered type alias declarations, e.g., `type Table = map[string]int`,
 // go2cs code converter will generate a `global using` statement for the alias in
@@ -54,7 +57,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("deferreceiver.go", "deferreceiver.cs", "ABQcoKSAgKKAgKKAgKKAgKKAgICioICigICkgpKgooCAopKAgMiCgoKmgoCggoCwgoCggoCggoCggoDAgoCggoCggoDAgoDQgoCwgoDAgoDQgoCQgoCggoCggoCAoICCgoK0goKCopSCgrK4gpLCgvKC0oLigoKQgJKS", "40-40:1;41-41:2;42-42:3;43-43:4;44-44:5;45-45:6;46-46:7;47-47:8;48-48:9;49-49:10;50-50:11;51-51:12;52-52:13;53-53:14;54-54:15;55-55:16;56-56:17;57-61:18;62-66:19;67-71:20;85-85:1", "", "", "98:27,104:31,109:27,114:27,119:27,126:27,131:27,136:27,143:27,151:35,157:27,164:27,172:27,176:27,192:27,199:31,206:29,214:29")]
+[assembly: GoPositionMap("deferreceiver.go", "deferreceiver.cs", "ABQcoKSAgKKAgKKAgKKAgKKAgICioICigICkgpKgooCAopKAgMiCgoKmgoCggoCwgoCggoCggoCggoDAgoCggoCggoDAgoDQgoCwgoDAgoDQgoCQgoCggoCggoCAoICCgoK0goKCopSCgrK4gpLCggAJAoLSguKCgpCAkpI=", "40-40:1;41-41:2;42-42:3;43-43:4;44-44:5;45-45:6;46-46:7;47-47:8;48-48:9;49-49:10;50-50:11;51-51:12;52-52:13;53-53:14;54-54:15;55-55:16;56-56:17;57-61:18;62-66:19;67-71:20;85-85:1", "", "", "98:27,104:31,109:27,114:27,119:27,126:27,131:27,136:27,143:27,151:35,157:27,164:27,172:27,176:27,192:27,199:31,206:29,214:29")]
 [assembly: GoPositionMap("main.go", "main.cs", "AAoclIKCpoKCpoKCpoKCpoKCpoKCpoKCpoKCkLaCgqaCgpD6lJSCgqaCguqCgqaCgqaCgoC2goKQtriEopSilKKUopSilKKUopailKKWkpSSlIKUgpaCkLKUgoCSooKWgqKClIKAkpKClIKCgoKCgoI=", "38-38:1;43-43:1;48-48:1;53-53:1;63-63:1;96-96:1;101-101:1;153-153:1;156-160:2;157-157:2.1;168-172:3;169-169:3.1", "", "189=Invoke/1/1/4;206=Invoke/1/1/4", "195:21,202:15,211:21", "190:46,191:13,207:46,208:13")]
 [assembly: GoPositionMap("pkglevel.go", "pkglevel.cs", "AAkalIKCpoKC6pSCgqi0toKCppS05JTUuqLI1IKCyoKCgg==", "22-22:1")]
 [assembly: GoPositionMap("shortcircuit.go", "shortcircuit.cs", "AAkalIKCpoKCpoKCpoKC6oKCpoKCpqKCprKCpoKCpriSlIKSlIKClJSClJSClIKUgpSUgpSUgpSClIKUkpSCgpSUlLS0lJS0tJSCgJKCgg==", "134-137:1;135-135:1.1", "", "149=Invoke/1/1/3", "", "150:69,151:17")]
@@ -65,6 +68,8 @@ using static go.main_package;
 // </GoSourcePositionMaps>
 
 namespace go;
+
+using static go.main_package;
 
 [GoPackage("main")]
 [GoTestMatchingConsoleOutput]
@@ -111,3 +116,24 @@ public static partial class main_package
     [GoInit] internal static void initᴛᴛimportꓸstrings() => builtin.initPackage(typeof(strings_package));
     // </ImportInitializers>
 }
+
+// A Go method is an extension method on its receiver type. The methods of one type are
+// in a class of their own beside the package class, so that a method and a package-level
+// type, constant or variable can share a name as they do in Go. Each class is declared
+// below with the type it holds the methods of; its blocks are in the converted sources,
+// in Go's declaration order.
+
+// <MethodHolders>
+[GoMethodHost(typeof(main_package.pacc)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class mainᴛpacc;
+// </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class mainᴛpacc {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static nint add(this pacc a, nint x, nint y) => main_package.add⁔(a, x, y);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, nint) swap(this pacc a, nint x, nint y) => main_package.swap⁔(a, x, y);
+}
+// </MethodForwarders>

@@ -290,7 +290,9 @@ public static (Func<(V, bool)> next, Action stop) Pull<V>(Seq<V> seq) {
                 throw panic("iter.Pull: yield called again before next");
             }
             Ꮡpull.Value.yieldNext = false;
-            (Ꮡpull.Value.v, Ꮡpull.Value.ok) = (v1.ΔCopy(), true);
+            ref var pullᴛ1 = ref Ꮡpull.Value.v;
+            (var pullᴛ2, Ꮡpull.Value.ok) = (v1.ΔCopy(), true);
+            assign(ref pullᴛ1, pullᴛ2);
             race.Release(@unsafe.Pointer.FromPinnedBox(Ꮡpull.of(Pull_pull<V>.Ꮡracer)));
             coroswitch(cΔ1);
             race.Acquire(@unsafe.Pointer.FromPinnedBox(Ꮡpull.of(Pull_pull<V>.Ꮡracer)));
@@ -308,7 +310,9 @@ public static (Func<(V, bool)> next, Action stop) Pull<V>(Seq<V> seq) {
         }, ref ᒐ);
         seq(yield);
         V v0 = builtin.GoZero<V>();
-        (Ꮡpull.Value.v, Ꮡpull.Value.ok) = (v0.ΔCopy(), false);
+        ref var pullᴛ3 = ref Ꮡpull.Value.v;
+        (var pullᴛ4, Ꮡpull.Value.ok) = (v0.ΔCopy(), false);
+        assign(ref pullᴛ3, pullᴛ4);
         Ꮡpull.Value.seqDone = true;
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     var cʗ1 = c;
@@ -417,7 +421,11 @@ public static (Func<(K, V, bool)> next, Action stop) Pull2<K, V>(Seq2<K, V> seq)
                 throw panic("iter.Pull2: yield called again before next");
             }
             Ꮡpull.Value.yieldNext = false;
-            (Ꮡpull.Value.k, Ꮡpull.Value.v, Ꮡpull.Value.ok) = (k1.ΔCopy(), v1.ΔCopy(), true);
+            ref var pullᴛ1 = ref Ꮡpull.Value.k;
+            ref var pullᴛ3 = ref Ꮡpull.Value.v;
+            (var pullᴛ2, var pullᴛ4, Ꮡpull.Value.ok) = (k1.ΔCopy(), v1.ΔCopy(), true);
+            assign(ref pullᴛ1, pullᴛ2);
+            assign(ref pullᴛ3, pullᴛ4);
             race.Release(@unsafe.Pointer.FromPinnedBox(Ꮡpull.of(Pull2_pull<K, V>.Ꮡracer)));
             coroswitch(cΔ1);
             race.Acquire(@unsafe.Pointer.FromPinnedBox(Ꮡpull.of(Pull2_pull<K, V>.Ꮡracer)));
@@ -436,7 +444,11 @@ public static (Func<(K, V, bool)> next, Action stop) Pull2<K, V>(Seq2<K, V> seq)
         seq(yield);
         K k0 = builtin.GoZero<K>();
         V v0 = builtin.GoZero<V>();
-        (Ꮡpull.Value.k, Ꮡpull.Value.v, Ꮡpull.Value.ok) = (k0.ΔCopy(), v0.ΔCopy(), false);
+        ref var pullᴛ5 = ref Ꮡpull.Value.k;
+        ref var pullᴛ7 = ref Ꮡpull.Value.v;
+        (var pullᴛ6, var pullᴛ8, Ꮡpull.Value.ok) = (k0.ΔCopy(), v0.ΔCopy(), false);
+        assign(ref pullᴛ5, pullᴛ6);
+        assign(ref pullᴛ7, pullᴛ8);
         Ꮡpull.Value.seqDone = true;
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     var cʗ1 = c;

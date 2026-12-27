@@ -253,6 +253,7 @@ internal static void main() {
     });
     one(Ꮡ(new nint[]{}.array(9)), 40, unchecked((nint)(1099511627776L)));
     one(ж<array<nint>>.NilBoxOfDims(9L), 3, 5);
+    behindCalls();
 }
 
 internal static T id<T>(T v) {

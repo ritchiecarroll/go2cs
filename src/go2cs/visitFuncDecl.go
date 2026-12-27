@@ -3745,7 +3745,7 @@ func (v *Visitor) writeLinknameForwarder(signature *types.Signature, alias strin
 		args[i] = name
 	}
 
-	if len(forward.bridges) > 0 || forward.dropResults > 0 {
+	if len(forward.bridges) > 0 || forward.r2OnError > 0 {
 		v.writeAdaptedForwarder(signature, alias, targetFunc, forward, args, locals)
 		return
 	}
@@ -3851,7 +3851,12 @@ func (v *Visitor) writeAdaptedForwarder(signature *types.Signature, alias string
 	}
 
 	results := signature.Results()
-	targetResults := results.Len() + forward.dropResults
+	targetResults := results.Len()
+
+	if forward.r2OnError > 0 {
+		targetResults++ // errno
+	}
+
 	names := make([]string, targetResults)
 
 	for i := range names {
@@ -3889,7 +3894,14 @@ func (v *Visitor) writeAdaptedForwarder(signature *types.Signature, alias string
 			bridged[i] = v.bridgeLinknameResult(names[i], results.At(i).Type())
 		}
 
-		body.WriteString(fmt.Sprintf("%s%sreturn (%s);", v.newline, bodyIndent, strings.Join(bridged, ", ")))
+		result := fmt.Sprintf("(%s)", strings.Join(bridged, ", "))
+
+		if forward.r2OnError > 0 {
+			errno := "(uintptr)" + names[targetResults-1]
+			result = fmt.Sprintf("%s == 0 ? %s : ((uintptr)0 - %s, %s)", errno, result, errno, locals[forward.r2OnError])
+		}
+
+		body.WriteString(fmt.Sprintf("%s%sreturn %s;", v.newline, bodyIndent, result))
 	}
 
 	body.WriteString(v.newline)

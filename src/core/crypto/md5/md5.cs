@@ -197,9 +197,9 @@ internal static /*[16]*/ array<byte> checkSum⁔(/*this*/ ж<digest> Ꮡd) {
     //
     // 1 byte end marker :: 0-63 padding bytes :: 8 byte length
     var tmp = array<byte>(72, [0x80]);
-    var pad = (55 - d.len) % 64;                                   // calculate number of padding bytes
-    byteorder.LEPutUint64(tmp.slice((nint)(1 + pad)), d.len << 3); // append length in bits
-    Ꮡd.Write(tmp.slice(0, (nint)(1 + pad + 8)));
+    var pad = (55 - d.len) % 64;                           // calculate number of padding bytes
+    byteorder.LEPutUint64(tmp.slice(1 + pad), d.len << 3); // append length in bits
+    Ꮡd.Write(tmp.slice(0, 1 + pad + 8));
 
     // The previous write ensures that a whole number of
     // blocks (i.e. a multiple of 64 bytes) have been hashed.

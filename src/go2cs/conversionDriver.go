@@ -448,13 +448,6 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 			return refusePackage(options, diagnosticForeignUnexportedPromotionRefused, refusal)
 		}
 
-		// ...and an untyped constant compared with a type parameter that admits a complex type and lists one that is
-		// not numeric, which would answer false where Go answers true (complexConstantComparisonRefusal.go).
-		if refusal := refuseComplexConstantComparisons(pkg); refusal != nil {
-			refusal.report()
-			return refusePackage(options, diagnosticComplexConstantComparisonRefused, refusal)
-		}
-
 		// ...and a struct .NET cannot load, one reaching itself through another struct and a generic struct, which
 		// would throw TypeLoadException the first time the package loads (structLoadCycleRefusal.go).
 		if refusal := refuseStructLoadCycles(pkg); refusal != nil {

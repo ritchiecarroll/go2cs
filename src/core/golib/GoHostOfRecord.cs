@@ -13,7 +13,7 @@ namespace go;
 /// <summary>
 /// Announces, once, when a converted program is running a build of the standard library that was
 /// made for a different operating system than the one it is running on, or, for the linux build, for a
-/// different architecture.
+/// different architecture; and when the program itself was built for one (<see cref="DescribeProgram"/>).
 /// </summary>
 /// <remarks>
 /// <para>
@@ -64,7 +64,12 @@ namespace go;
     /// <param name="bakedGOARCH">The compile-time <c>runtime.GOARCH</c> constant of the calling assembly.</param>
     public static void Verify(@string bakedGOOS, @string bakedGOARCH)
     {
-        string? message = Describe(bakedGOOS.ToString(), bakedGOARCH.ToString(), HostGOOS(), RuntimeInformation.ProcessArchitecture);
+        string hostGOOS = HostGOOS();
+        Architecture processArchitecture = RuntimeInformation.ProcessArchitecture;
+
+        // The library first: where its build does not describe the host, the program's does not matter any more.
+        string? message = Describe(bakedGOOS.ToString(), bakedGOARCH.ToString(), hostGOOS, processArchitecture) ??
+                          DescribeProgram(AppContext.GetData(ProgramPlatformKey) as string, AppContext.TryGetSwitch(ProgramConvertedKey, out bool converted) && converted, hostGOOS, processArchitecture);
 
         if (message is null || Interlocked.Exchange(ref s_announced, 1) != 0)
         {
@@ -126,6 +131,69 @@ namespace go;
             $"  wrong or will fail. Publish for a supported runtime identifier, or build the corpus from\n" +
             $"  source with -p:GoTargetOS={hostGOOS}.";
     }
+
+    // The runtimeconfig.json properties go.lib.targets writes: the runtime identifier the program was built for, and whether a
+    // conversion chose it.
+    private const string ProgramPlatformKey = "go2cs.BuildRuntimeIdentifier";
+    private const string ProgramConvertedKey = "go2cs.BuildRuntimeIdentifierConverted";
+
+    /// <summary>
+    /// The warning for a PROGRAM built for <paramref name="buildRid"/> running on <paramref name="hostGOOS"/> with
+    /// <paramref name="processArchitecture"/>, or <see langword="null"/> when there is nothing to say.
+    /// </summary>
+    /// <remarks>
+    /// A portable build runs on every platform the packages ship, and .NET loads that platform's library beside it. The
+    /// program's own code does not follow: C# copies a constant's value into the code that uses it, so <c>os.O_CREATE</c> of a
+    /// program built on macOS is 512, which Linux reads as <c>O_TRUNC</c>, and a converted module has the files of the platform
+    /// it was converted for. The architecture is left out: the constants (os.O_APPEND, O_CREATE, O_EXCL, O_SYNC and O_TRUNC are
+    /// the only public ones that differ by platform) are the same on each architecture of one operating system, and a program
+    /// built on linux-x64 and run on linux-arm64, as in a container, is no mistake. Between Windows and Linux the flags for
+    /// opening files are the same but for <c>O_SYNC</c>, so only a converted module, which has the files of one system, is named.
+    /// </remarks>
+    /// <param name="buildRid">The runtime identifier the program was built for; <see langword="null"/> when it records none.</param>
+    /// <param name="converted">Whether that is the platform a go2cs conversion chose, and not the building machine's.</param>
+    /// <param name="hostGOOS">The running operating system named as Go names it; empty when it is not recognized.</param>
+    /// <param name="processArchitecture">The running process's architecture, for the platform the message names.</param>
+    public static string? DescribeProgram(string? buildRid, bool converted, string hostGOOS, Architecture processArchitecture)
+    {
+        string buildGOOS = GoosOf(buildRid ?? "");
+
+        if (buildGOOS.Length == 0 || hostGOOS.Length == 0 || string.Equals(buildGOOS, hostGOOS, StringComparison.Ordinal))
+        {
+            return null;
+        }
+
+        string hostRid = (hostGOOS switch { "windows" => "win", "darwin" => "osx", _ => hostGOOS }) +
+                         (processArchitecture is Architecture.Arm64 ? "-arm64" : "-x64");
+        string convert = $"go2cs -platforms {hostGOOS}/{GoArchOf(processArchitecture)}";
+        string build = $"dotnet build -r {hostRid}";
+
+        if (buildGOOS == "darwin" || hostGOOS == "darwin")
+        {
+            // The flag that empties a file that exists: macOS's O_CREATE is O_TRUNC elsewhere, and elsewhere's O_APPEND is macOS's.
+            string flag = hostGOOS == "darwin" ? "os.O_APPEND" : "os.O_CREATE";
+
+            return
+                $"go2cs: WARNING - files opened with {flag} can be emptied: this program was built for \"{buildGOOS}\"\n" +
+                $"  and is running on \"{hostGOOS}\", which reads its flags for opening files as other ones.\n" +
+                (converted
+                    ? $"  Convert it for this system, {convert}, and build it with {build}."
+                    : $"  Build it for this system: {build}.");
+        }
+
+        return converted
+            ? $"go2cs: WARNING - this program was converted for \"{buildGOOS}\" and is running on \"{hostGOOS}\".\n" +
+              $"  It has the files its Go module has for \"{buildGOOS}\", so what they do can be wrong or fail here.\n" +
+              $"  Convert it for this system, {convert}, and build it with {build}."
+            : null;
+    }
+
+    // A runtime identifier's operating system as Go names it, "" for one the packages do not ship. Every Linux family starts with
+    // `linux` (linux-musl-x64), and an older Windows identifier has its version (win10-x64).
+    private static string GoosOf(string rid) =>
+        rid.StartsWith("win", StringComparison.Ordinal) ? "windows" :
+        rid.StartsWith("osx", StringComparison.Ordinal) ? "darwin" :
+        rid.StartsWith("linux", StringComparison.Ordinal) ? "linux" : "";
 
     /// <summary>
     /// A process architecture named as Go's GOARCH names it, or <c>""</c> when there is no single name for it.

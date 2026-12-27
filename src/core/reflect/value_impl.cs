@@ -882,6 +882,11 @@ public static nint Copy(Value dst, Value src) {
 // its storage on first use, and a zero one read out of its box would make it in the copy, where the variable never sees
 // what is stored. Taking an element's address makes it in the variable first, as Value.Index does.
 internal static object? addressedArray(Value v, System.Type? elemType) {
+    // Elements that are not golib's array (native memory, an array held inline in its struct): v.live is a copy of them,
+    // and a slice of the variable shares them.
+    if (elemType is not null && v.addrBox is not null && GoReflect.ArrayWindowOfBox(v.addrBox, elemType) is {} window) {
+        return window;
+    }
     object? live = v.live;
     if (elemType is null || v.addrBox is null || live is not IArray { Length: > 0 } || !GoReflect.TryBoxPointee(v.addrBox.GetType(), out _)) {
         return live;
@@ -898,7 +903,7 @@ internal static object? addressedArray(Value v, System.Type? elemType) {
 // array type (`type hash [4]byte`) is a wrapper around one.
 internal static object? arrayStorage(Value v, System.Type? elemType) {
     object? live = addressedArray(v, elemType);
-    if (live is not IArray || live.GetType() is { IsGenericType: true } type && type.GetGenericTypeDefinition() == typeof(array<>)) {
+    if (live is not IArray or ISlice || live.GetType() is { IsGenericType: true } type && type.GetGenericTypeDefinition() == typeof(array<>)) {
         return live;
     }
     return GoReflect.TryUnwrapWrapperValue(live, out object? storage) ? storage : live;
@@ -1564,7 +1569,7 @@ public static Value Field(this Value v, nint i) {
     // indistinguishable through this projection.
     flag ro = (flag)((flag)(v.flag & flagStickyRO) | (f.Exported ? default : f.Embedded ? flagEmbedRO : flagStickyRO));
     if (v.addrBox is not null) {
-        var elem = makeTypedValue(null, f.DescriptorSelf ?? f.Type, f.ArrayDims ?? f.ChanCargo?.ElemDims, ro, f.ChanCargo?.DirChain, f.KeyDims);
+        var elem = makeTypedValue(null, f.DescriptorSelf ?? f.GoType, f.ArrayDims ?? f.ChanCargo?.ElemDims, ro, f.ChanCargo?.DirChain, f.KeyDims);
         elem.flag |= flagAddr | flagIndir;
         elem.addrBox = GoReflect.FieldAliasBox(v.addrBox, f);
         return elem;
@@ -1584,7 +1589,7 @@ public static Value Field(this Value v, nint i) {
     if (cur is null) {
         throw panic(Ꮡ(new ValueError("reflect.Value.Field", v.kind())));
     }
-    return makeTypedValue(f.Read(cur), f.DescriptorSelf ?? f.Type, f.ArrayDims ?? f.ChanCargo?.ElemDims, ro, f.ChanCargo?.DirChain, f.KeyDims);
+    return makeTypedValue(f.Read(cur), f.DescriptorSelf ?? f.GoType, f.ArrayDims ?? f.ChanCargo?.ElemDims, ro, f.ChanCargo?.DirChain, f.KeyDims);
 }
 
 // UnsafePointer returns v's value as an unsafe.Pointer (v must be a Chan, Func, Map, Pointer, or
@@ -1592,6 +1597,10 @@ public static Value Field(this Value v, nint i) {
 // object-identity token for a non-nil pointer (opaque, like the guintptr manual model) and 0 for nil —
 // fmt uses it only to test nil-ness (`f.UnsafePointer() != nil`) and to print an address for %p.
 public static @unsafe.Pointer UnsafePointer(this Value v) {
+    // A slice or a string answers the element it starts at, which the pointer carries (firstElementPointer).
+    if (firstElementPointer(unwrapAdapters(v.live)) is { } element) {
+        return element;
+    }
     uintptr token = reflectPointerToken(v);
     // An unsafe.Pointer value IS the answer, as in Go. Its number alone drops the storage it retains: rebuilt from the
     // number, a pointer to a pointer variable had only native memory to read (`**(**int)(v.UnsafePointer())`).
@@ -1615,6 +1624,10 @@ public static uintptr Pointer(this Value v) {
 // NewAt resolves EXACT ONLY through the token table (ruled 2026-10-04), so a pinned address plus a field offset would
 // miss it and fall to a zero box, which is go-cmp's unexported-field read. The cost is the disclosed residual: for
 // reference-free storage, UnsafeAddr differs from uintptr(unsafe.Pointer(&field)).
+//
+// The address was tried again once NewAt resolved it (2026-12-27, issue 82), and it is not the answer. It is x's own only
+// while a pointer pins x, and a program keeps UnsafeAddr as a key for longer: of 6,000 live []struct whose first element was
+// asked with collections between, over 2,000 got the number another one had been given. The token gave each its own.
 public static uintptr UnsafeAddr(this Value v) {
     if (v.typ() == nil) {
         throw panic(Ꮡ(new ValueError("reflect.Value.UnsafeAddr"u8, Invalid)));
@@ -1731,11 +1744,8 @@ private static uintptr delegateMethodToken(Delegate d) {
     return ((uintptr)ManagedPointerTokens.IdentityToken(ManagedPointerTokens.MethodKey(method)));
 }
 
-// asNumber: whether a pointer answers its own number (ManagedPointerTokens.PointerNumber: what unsafe.Pointer(p) carries,
-// so `%p` agrees with it) or its order token (UnsafeAddr, for NewAt's exact resolve). Every other kind answers the same
-// either way.
-internal static uintptr reflectPointerToken(Value v, bool asNumber = true) {
-    object? cur = v.live;
+// The value in the interface adapters it is held in.
+internal static object? unwrapAdapters(object? cur) {
     while (cur is IInterfaceAdapter { Value: not null } interfaceAdapter) {
         cur = interfaceAdapter.Value;
     }
@@ -1743,11 +1753,36 @@ internal static uintptr reflectPointerToken(Value v, bool asNumber = true) {
         cur = pointerAdapter.Box;
     }
     // A value-sourced adapter wrapping a NIL delegate (a named func type crossing a foreign
-    // interface boundary) has a non-null SHELL around a null wrapped value — unwrap before the
-    // nilness test below, or the shell's own identity hash stands in for a nil func's address.
+    // interface boundary) has a non-null SHELL around a null wrapped value — unwrap before a
+    // nilness test, or the shell's own identity hash stands in for a nil func's address.
     if (cur is IValueAdapter valueAdapter) {
         cur = valueAdapter.Value;
     }
+    return cur;
+}
+
+// The pointer to the storage of a slice or a string: `&s[0]`, or for a slice of length 0 the first element of the storage behind
+// it, as in Go. The pointer carries the element's box, so NewAt, unsafe.Add and `(*T)(p)` read and write the element, and the
+// box keeps the storage alive, as it does for `unsafe.Pointer(&s[0])`. Null for every other value, for a slice of capacity 0 and
+// for an empty string, which have no element.
+internal static @unsafe.Pointer? firstElementPointer(object? cur) {
+    if (cur is ISlice slice) {
+        return slice.Capacity > 0 && GoReflect.ElementType(cur.GetType()) is { } elem
+            ? @unsafe.Pointer.FromFirstElement(GoReflect.ElementAliasBoxOfValue(GoReflect.SliceWindow(cur, elem, 0, 1), elem, 0))
+            : null;
+    }
+    if (cur is null || cur is not @string && GoReflect.KindOf(cur.GetType()) != GoReflect.String) {
+        return null;
+    }
+    object? text = cur is @string || !GoReflect.TryUnwrapWrapperValue(cur, out object? unwrapped) ? cur : unwrapped;
+    return text is @string { Length: > 0 } s ? @unsafe.Pointer.FromFirstElement(@unsafe.StringData(s)) : null;
+}
+
+// asNumber: whether a pointer answers its own number (ManagedPointerTokens.PointerNumber: what unsafe.Pointer(p) carries,
+// so `%p` agrees with it) or its order token (UnsafeAddr, for NewAt's exact resolve). Every other kind answers the same
+// either way.
+internal static uintptr reflectPointerToken(Value v, bool asNumber = true) {
+    object? cur = unwrapAdapters(v.live);
     // A defined unsafe.Pointer (`type P unsafe.Pointer`) is a wrapper struct over the pointer whose address is asked for.
     cur = unsafePointerOf(cur) ?? cur;
     // A nil CHANNEL (or any other golib container struct whose zero value is Go's nil — a boxed
@@ -1763,6 +1798,9 @@ internal static uintptr reflectPointerToken(Value v, bool asNumber = true) {
     // replaces without narrowing any existing answer.
     if (cur is null || GoReflect.IsNilGoValue(cur)) {
         return 0;
+    }
+    if (firstElementPointer(cur) is { } element) {
+        return ((uintptr)element);
     }
     // A TYPE DESCRIPTOR pointer has a number of its own that follows the type's name — see typeDescriptorNumber.
     if (typeDescriptorNumber(cur) is {} descriptorNumber) {
@@ -2571,10 +2609,11 @@ private static object pointerAt(Type t, @unsafe.Pointer p) {
 // numbers golib registered, so it misses one computed from them: element i of a slice, reflect2's UnsafeGetIndex
 // (Data + i*size). Such a pointer still carries what it was computed from (unsafe.Pointer.Moved): a byte view at the
 // address where the element holds no reference, or the slice's own element beside an order token where it does. Go's
-// (*T)(p) reaches the element from either, or refuses by name.
+// (*T)(p) reaches the element from either, or refuses by name. A pointer still at its source's own token was not moved.
 private static object? steppedPointerAt(Type t, @unsafe.Pointer p) {
     return p is { RetainedSource: { } carried } &&
-           (carried is ж<byte> { IsNative: true } || ManagedPointerTokens.IsTaggedToken((nuint)(uintptr)p))
+           (carried is ж<byte> { IsNative: true } ||
+            (nuint)(uintptr)p is var number && ManagedPointerTokens.IsTaggedToken(number) && (carried as INilPointer)?.PointerOrderToken != number)
         ? pointerAt(t, p)
         : null;
 }
@@ -4382,7 +4421,7 @@ private static ж<abi.Type> structFieldDescriptor(GoReflect.GoFieldInfo f) {
     // function's own header gives: the identity walk and the abi.StructType a caller reads are
     // built from ONE rule, and a carrier applied to only one of them would make two descriptors
     // for one field disagree about its name.
-    return abi.synthType(f.DescriptorSelf ?? f.Type, dims, null, fieldChain, keyDims);
+    return abi.synthType(f.DescriptorSelf ?? f.GoType, dims, null, fieldChain, keyDims);
 }
 
 // PointerTo returns the pointer type with element t — the managed ж<T> pointer form,

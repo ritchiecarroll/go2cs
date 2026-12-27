@@ -54,8 +54,8 @@ public class DescriptorCarrierStorageTests
     [TestMethod]
     public void ANewPointerHoldsTheInterface()
     {
-        Assert.IsInstanceOfType<ж<object>>(GoReflect.NewPointerBox(typeof(Anyᴅ), null));
-        Assert.IsInstanceOfType<ж<IRead>>(GoReflect.NewPointerBox(typeof(Rdᴅ), null));
+        Assert.IsInstanceOfType(GoReflect.NewPointerBox(typeof(Anyᴅ), null), typeof(ж<object>));
+        Assert.IsInstanceOfType(GoReflect.NewPointerBox(typeof(Rdᴅ), null), typeof(ж<IRead>));
     }
 
     [TestMethod]

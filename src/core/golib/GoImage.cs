@@ -90,6 +90,25 @@ namespace go;
         return new GoImage<S>(m_box, m_low + low, m_low + high);
     }
 
+    // The three forms for an unsigned bound: SliceBound keeps the number Go's panic names.
+    [EditorBrowsable(EditorBrowsableState.Never)] public GoImage<S> slice(SliceBound low) => slice(low, Length);
+
+    [EditorBrowsable(EditorBrowsableState.Never)] public GoImage<S> slice(SliceBound low, SliceBound high)
+    {
+        if (low.PastInt | high.PastInt)
+            throw RuntimeErrorPanic.LengthSliceBoundsOutOfRangeU(low, high, Length);
+
+        return slice(low.Value, high.Value);
+    }
+
+    [EditorBrowsable(EditorBrowsableState.Never)] public GoImage<S> slice(SliceBound low, SliceBound high, SliceBound max)
+    {
+        if (low.PastInt | high.PastInt | max.PastInt)
+            throw RuntimeErrorPanic.SliceBoundsOutOfRangeU(low, high, max, Length);
+
+        return slice(low.Value, high.Value, max.Value);
+    }
+
     /// <summary>The converter's constant-bound form of a slice expression, <c>p[2..10]</c>.</summary>
     public GoImage<S> this[Range range]
     {

@@ -114,6 +114,8 @@ public class ArrayFamilyGeneratorTests
         }
 
         Assert.AreEqual("", Compile("s.Fa[3] = 1; s.Fa[(nint)4] += s.Fa[3]; int n = array201<sbyte>.Length; bool same = s.Fa == s.Fa; uint u = 2; byte b = 1; ushort h = 0; long l = 6; s.Fa[u] = s.Fa[b]; s.Fa[h] = s.Fa[5ul]; s.Fa[(nint)l] = 0; go.uintptr p = 3u; s.Fa[p] = 1;"), "the analysed faces compile, by every index width the converter emits");
+        Assert.AreEqual("", Compile("go.array<sbyte> a = new(201); s.Fa = a; S22 t = new S22 { Fa = a }; go.golib.GoInlineArrayDoor door = ((go.golib.IGoInlineArray)s.Fa).Door;"), "a Go array value stored into the field, by an assignment and by a literal, and the face reflection takes");
+        Assert.AreEqual("CS0029", Compile("go.array<sbyte> a = s.Fa;"), "no conversion back: a read of the whole array is spelled as its copy");
         Assert.AreEqual("CS0029", Compile("Span<sbyte> span = s.Fa;"), "no Span conversion");
         Assert.AreEqual("CS0029", Compile("ReadOnlySpan<sbyte> span = s.Fa;"), "no ReadOnlySpan conversion");
         Assert.AreNotEqual("", Compile("var part = s.Fa[1..3];"), "no slicing");

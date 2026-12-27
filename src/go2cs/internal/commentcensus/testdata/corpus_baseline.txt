@@ -6,7 +6,7 @@ body:extra:after-lowered-switch	95
 body:extra:after-named-result-locals	262
 body:extra:after-param-prelude	179
 body:extra:unexplained	2373
-body:go-blank-cs-none	1831
+body:go-blank-cs-none	1830
 body:go-blank-unmapped	2043
 eol:cs-ragged-run	78
 eol:missing	3

@@ -54,12 +54,14 @@
 // os.Getuid → NotImplementedException at the top of os/user.Current (poisoning its sync.Once, so
 // every later call NREs — archive/tar's whole uid→name path), time.interrupt's Kill(Getpid()) in
 // TestSleep, and os/exec's test host dying in init before a single verdict. The body is the
-// keystone binding once more: RawSyscall6 minus the errno, which is exactly what the asm returns.
+// keystone binding once more: RawSyscall6 with the errno folded into r1, which is what the asm returns.
 //
 // This file has no `<name>.go` counterpart, so a -stdlib reconvert never emits over it; the module
 // marker states the ownership explicitly and matches the other hand-owned files in this package.
 // It lives in linux/ rather than flat because the declarations it implements are linux-only
 // (syscall_linux.go): a flat implementing part would have no defining declaration on Windows.
+
+using System.Runtime.InteropServices;
 
 [module: go.GoManualConversion]
 
@@ -85,12 +87,13 @@ internal static partial void runtime_exitsyscall() {
 }
 
 // rawSyscallNoError: asm_linux_amd64.s's `SYSCALL; MOVQ AX, r1; MOVQ DX, r2` — the keystone
-// binding with the errno word dropped. The callers are the generated "NoError" family (getpid,
-// getuid, … — syscalls that cannot fail), so the dropped errno is not a swallowed error; it is the
-// contract. No enter/exitsyscall bracket, exactly as Go's raw path has none.
+// binding with the errno folded back into the kernel's answer: a call that fails gives -errno, and the
+// argument that the second result register still holds (a3 on amd64, a2 on arm64). The callers are the
+// generated "NoError" family (getpid, getuid, … — syscalls that cannot fail). No enter/exitsyscall
+// bracket, exactly as Go's raw path has none.
 internal static partial (uintptr r1, uintptr r2) rawSyscallNoError(uintptr trap, uintptr a1, uintptr a2, uintptr a3) {
-    var (r1, r2, _) = @internal.runtime.syscall.linux_package.Syscall6(trap, a1, a2, a3, 0, 0, 0);
-    return (r1, r2);
+    var (r1, r2, errno) = @internal.runtime.syscall.linux_package.Syscall6(trap, a1, a2, a3, 0, 0, 0);
+    return errno == 0 ? (r1, r2) : ((uintptr)0 - errno, RuntimeInformation.ProcessArchitecture is Architecture.X64 ? a3 : a2);
 }
 
 // AllThreadsSyscall's kernel half. Go's contract: the runtime stops the world and replays the

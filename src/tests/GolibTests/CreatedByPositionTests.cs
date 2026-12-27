@@ -32,7 +32,7 @@ public class CreatedByPositionTests
         string parentId = Regex.Match(parent, @"^goroutine (\d+) \[").Groups[1].Value;
         Assert.AreNotEqual("", parentId, parent);
 
-        Match createdBy = Regex.Match(child, @"\ncreated by (\S+) in goroutine (\d+)\n\t(.+):(\d+)\n$");
+        Match createdBy = Regex.Match(child, @"\ncreated by (\S+) in goroutine (\d+)\n\t(.+):(\d+) \+0x[0-9a-f]+\n$");
         Assert.IsTrue(createdBy.Success, "the child's block must end with created by and a position line: " + child);
         Assert.AreEqual("tracebackdeco.spawn", createdBy.Groups[1].Value, child);
         Assert.AreEqual(parentId, createdBy.Groups[2].Value, child);

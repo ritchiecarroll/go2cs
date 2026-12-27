@@ -32,6 +32,30 @@ func take(v ...name)             { fmt.Println(len(v), v) }
 func arg(s name)                 { fmt.Println(s) }
 func mixed(n int, v ...name)     { fmt.Println(n, v) }
 
+type keeper struct{ n int }
+
+func (k keeper) all(v ...name) int  { return k.n + len(v) }
+func (k *keeper) ptr(v ...name) int { return k.n + len(v) }
+
+type taker interface{ all(v ...name) int }
+
+func same[T ~string](v ...T) int { return len(v) }
+
+// The empty literal among the values of a variadic parameter.
+func empties() {
+	take("x", "")
+	take("", "x")
+	take("", "", "a"+"b", (""))
+	mixed(1, "x", "")
+	k := keeper{3}
+	var t taker = k
+	f, g := take, keeper.all
+	f("x", "", "a"+"b")
+	fmt.Println(k.all("x", ""), k.ptr("x", "", "a"+"b"), t.all("x", "a"+"b", ""), g(k, "x", ""))
+	fmt.Println(same(name("x"), "", "a"+"b"), same[name]("x", "", "a"+"b"))
+	defer take("last", "", "a"+"b")
+}
+
 func positions() {
 	fmt.Println(one())
 	fmt.Println(two())
@@ -92,4 +116,5 @@ func main() {
 		fmt.Println("if")
 	}
 	func(p ...name) { fmt.Println(p) }("a"+"b", "c")
+	empties()
 }

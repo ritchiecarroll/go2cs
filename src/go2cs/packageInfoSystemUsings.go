@@ -96,7 +96,7 @@ func packageInfoTypeScopes(pkg *types.Package) []*types.Scope {
 
 	scopes := []*types.Scope{pkg.Scope()}
 
-	if tested, isExternalTest := strings.CutSuffix(pkg.Path(), "_test"); isExternalTest {
+	if tested := testedPackagePath(pkg); tested != pkg.Path() {
 		for _, imported := range pkg.Imports() {
 			if imported.Path() == tested {
 				scopes = append(scopes, imported.Scope())

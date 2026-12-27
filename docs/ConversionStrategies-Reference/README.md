@@ -66,6 +66,7 @@ Each topic is its own page. The summary, [Conversion Strategies](../ConversionSt
 - **[Compiled Library versus Source Code](compiled-library-vs-source.md)**
 - **[Constant Values](constants.md)**
   - [A constant C# cannot declare `const` is a get-only PROPERTY, not a `static readonly` field](constants.md#a-constant-c-cannot-declare-const-is-a-get-only-property-not-a-static-readonly-field)
+  - [A constant past `float64` is a comment](constants.md#a-constant-past-float64-is-a-comment)
   - [A complex constant emits a complex VALUE, rendered from its two exact halves](constants.md#a-complex-constant-emits-a-complex-value-rendered-from-its-two-exact-halves)
   - [`string()` of an untyped constant reference hops through the default type](constants.md#string-of-an-untyped-constant-reference-hops-through-the-default-type)
   - [A `:=` from a named untyped constant materializes the default type](constants.md#a--from-a-named-untyped-constant-materializes-the-default-type)
@@ -456,6 +457,7 @@ Each topic is its own page. The summary, [Conversion Strategies](../ConversionSt
   - [A pointer to a DEFINED type over `unsafe.Pointer` converts to `*unsafe.Pointer` by aliasing its storage](pointers.md#a-pointer-to-a-defined-type-over-unsafepointer-converts-to-unsafepointer-by-aliasing-its-storage)
   - [A func value carried as a number — one word per static function, through `GoFuncCookie`](pointers.md#a-func-value-carried-as-a-number--one-word-per-static-function-through-gofunccookie)
   - [A pointer `reflect` handed out as an `unsafe.Pointer` must convert BACK — the order token is remembered, not redefined](pointers.md#a-pointer-reflect-handed-out-as-an-unsafepointer-must-convert-back--the-order-token-is-remembered-not-redefined)
+  - [The number of a number field beside a reference is its place in the variable — `uintptr(unsafe.Pointer(&t.n))`](pointers.md#the-number-of-a-number-field-beside-a-reference-is-its-place-in-the-variable--uintptrunsafepointertn)
   - [An OPAQUE `*struct{}` conversion mints a recoverable token — `syscall.Pointer(unsafe.Pointer(p))` keeps its referent](pointers.md#an-opaque-struct-conversion-mints-a-recoverable-token--syscallpointerunsafepointerp-keeps-its-referent)
   - [Pointer DISPLAY never dereferences out-of-range; `unsafe.StringData("")` is nil](pointers.md#pointer-display-never-dereferences-out-of-range-unsafestringdata-is-nil)
   - [Reinterpreting a pointer to a defined type with identical underlying — `(*Base)(p)`](pointers.md#reinterpreting-a-pointer-to-a-defined-type-with-identical-underlying--basep)

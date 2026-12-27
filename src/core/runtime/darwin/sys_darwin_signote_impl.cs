@@ -97,20 +97,22 @@ partial class runtime_package
     // read(2). Go: `read(fd int32, p unsafe.Pointer, n int32) int32`, the count or -errno.
     internal static int32 read(int32 fd, @unsafe.Pointer p, int32 n)
     {
-        nint buf = (nint)(nuint)(uintptr)p;
+        nint buf = (nint)AddressOf(p, out object? hold);
         nint got = signote_read(fd, buf, n);
         int32 ret = got < 0 ? (int32)(-Marshal.GetLastPInvokeError()) : (int32)got;
         KeepAlive(p);
+        KeepAlive(hold);
         return ret;
     }
 
     // write(2). Go: `write1(fd uintptr, p unsafe.Pointer, n int32) int32`, the count or -errno.
     internal static int32 write1(uintptr fd, @unsafe.Pointer p, int32 n)
     {
-        nint buf = (nint)(nuint)(uintptr)p;
+        nint buf = (nint)AddressOf(p, out object? hold);
         nint put = signote_write((int)(nuint)fd, buf, n);
         int32 ret = put < 0 ? (int32)(-Marshal.GetLastPInvokeError()) : (int32)put;
         KeepAlive(p);
+        KeepAlive(hold);
         return ret;
     }
 }

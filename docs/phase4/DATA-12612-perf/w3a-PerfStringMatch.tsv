@@ -1,0 +1,11 @@
+program	arm	round	wall_ms	inner_ms	peak_bytes
+PerfStringMatch	go	0	193.032	166.669	5873664
+PerfStringMatch	1.26.12.1	0	1509.087	1310.881	88023040
+PerfStringMatch	1.26.12.1	1	1510.868	1309.881	88002560
+PerfStringMatch	go	1	192.071	167.588	5865472
+PerfStringMatch	go	2	212.131	186.187	5783552
+PerfStringMatch	1.26.12.1	2	1483.471	1283.429	88010752
+PerfStringMatch	1.26.12.1	3	1486.469	1281.392	87539712
+PerfStringMatch	go	3	195.784	170.583	5779456
+PerfStringMatch	go	4	200.555	175.385	5820416
+PerfStringMatch	1.26.12.1	4	1496.377	1296.901	88027136
