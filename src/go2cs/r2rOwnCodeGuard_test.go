@@ -48,10 +48,10 @@ func TestReadyToRunPublishLeavesTheProgramsOwnCodeILOnly(t *testing.T) {
 	}
 
 	rendered := renderCsprojTemplate("Exe", "", "")
-	target := regexp.MustCompile(`(?s)  <Target Name="GoKeepOwnCodeOutOfReadyToRun".*?</Target>`).FindString(rendered)
+	target := regexp.MustCompile(`(?s)  <Target Name="GoKeepOwnCodeOutOfReadyToRun".*?<Target Name="GoKeepOwnAssemblyInPublish".*?</Target>`).FindString(rendered)
 
 	if target == "" {
-		t.Fatal("the rendered template has no GoKeepOwnCodeOutOfReadyToRun target")
+		t.Fatal("the rendered template has no GoKeepOwnCodeOutOfReadyToRun target, followed by GoKeepOwnAssemblyInPublish")
 	}
 
 	framework := regexp.MustCompile(`<TargetFramework Condition="[^"]*">([^<]+)</TargetFramework>`).FindStringSubmatch(rendered)
@@ -142,9 +142,10 @@ func TestReadyToRunPublishLeavesTheProgramsOwnCodeILOnly(t *testing.T) {
 	check("GoReadyToRunUserCode=true", publish("all", "-p:GoReadyToRunUserCode=true"),
 		map[string]bool{"r2rguard.dll": true, "modlib.dll": true, "corelib.dll": true})
 
-	// Arm 3, one composite image of the whole program (J457): the SDK takes the main assembly out of the publish whether
-	// or not the image holds it, so the target puts it back. The publish succeeds either way; only the program's own
-	// start shows the loss.
+	// Arm 3, one composite image of the whole program (J457). SDK 11.0.101 takes the main assembly out of the publish
+	// whether or not the image holds it: the publish succeeds and the program does not start. SDK 10.0.404 leaves it in,
+	// so a second one stops the publish (NETSDK1152), and does not read PublishReadyToRunExclude for a composite image.
+	// Run this test with both.
 	composite := publish("composite", "-p:PublishReadyToRunComposite=true")
 
 	if _, err := os.Stat(filepath.Join(composite, "r2rguard.dll")); err != nil {
@@ -155,6 +156,10 @@ func TestReadyToRunPublishLeavesTheProgramsOwnCodeILOnly(t *testing.T) {
 
 	if _, err := os.Stat(filepath.Join(composite, "r2rguard.r2r.dll")); err != nil {
 		t.Errorf("R2R guard (composite arm): no composite image was made, so the arm shows nothing: %v", err)
+	}
+
+	if output, err := exec.Command(filepath.Join(composite, "r2rguard")).CombinedOutput(); err != nil || strings.TrimSpace(string(output)) != "18" {
+		t.Errorf("R2R guard (composite arm): the published program printed %q (%v), want 18", lastLines(string(output), 5), err)
 	}
 
 	// The crossgen pack is the target framework's, pinned exactly: no floating version.
