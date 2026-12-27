@@ -88,8 +88,8 @@ func normalizeDerefFieldAddressOperandsInLoad(loaded []*packages.Package) pendin
 }
 
 // normalizeLoadSyntax runs the load-time rewrites of the syntax, in the one order every driver shares, before anything
-// reads a function body or a declaration: `type PX (lib.ID[int])` loses its parentheses (parenTypeSpec.go), and so does
-// an assignment's target, `(*p), y = y, (*p)` (parenTargets.go; first, since the rewrites below read and make targets),
+// reads a function body or a declaration: `type PX (lib.ID[int])` and `box[(int)]` lose their parentheses (parenTypeSpec.go),
+// and so does an assignment's target, `(*p), y = y, (*p)` (parenTargets.go; first, since the rewrites below read and make targets),
 // and a variable that holds a pointer, `x := (p)` (parenPointerNames.go),
 // `&(*r).c` becomes `&r.c` (normalizeDerefFieldAddressOperandsInLoad), range-over-func loops direct calls
 // (rangeFuncLowering.go), a parenthesized method call `(o.Read)()` is `o.Read()` in each of parenRoots
