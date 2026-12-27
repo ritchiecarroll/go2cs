@@ -38,6 +38,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"unicode"
 	"unicode/utf8"
 
@@ -178,11 +179,63 @@ func recordShapeWitnessMethodNamespace(pkg *types.Package) {
 // and `PT Setter[T]`. Filled by the selection, which has a visitor to ask.
 var shapeWitnessInlineConstraints = map[*types.TypeParam]*types.Named{}
 
+// shapeWitnessAliasViews holds shapeWitnessAliasView's answer for each alias, so that every type parameter under one alias has
+// one named constraint.
+var (
+	shapeWitnessAliasViews     = map[*types.TypeName]*types.Named{}
+	shapeWitnessAliasViewsLock sync.Mutex
+)
+
+// shapeWitnessAliasView is the named view of a constraint that is an alias of an interface without a name, `type Messager =
+// interface{ Message() string }`: an interface with the alias's own declaration for its name, so its witness is
+// `MessagerΔshape`. The C# interface behind the alias gets a name of its own while its file is written (`Messagerᴛ1`), and
+// nothing of a witness spells it. Nil for any other constraint, an alias with type parameters or one declared in a function.
+func shapeWitnessAliasView(constraint types.Type) *types.Named {
+	alias, ok := constraint.(*types.Alias)
+
+	for ok {
+		next, again := alias.Rhs().(*types.Alias)
+
+		if !again {
+			break
+		}
+
+		alias = next
+	}
+
+	if !ok || alias.TypeArgs().Len() > 0 || alias.TypeParams().Len() > 0 {
+		return nil
+	}
+
+	obj := alias.Obj()
+	iface, isInterface := alias.Rhs().(*types.Interface)
+
+	if !isInterface || iface.NumMethods() == 0 || obj.Pkg() == nil || obj.Parent() != obj.Pkg().Scope() {
+		return nil
+	}
+
+	shapeWitnessAliasViewsLock.Lock()
+	defer shapeWitnessAliasViewsLock.Unlock()
+
+	view := shapeWitnessAliasViews[obj]
+
+	if view == nil {
+		view = types.NewNamed(obj, iface, nil)
+		shapeWitnessAliasViews[obj] = view
+	}
+
+	return view
+}
+
 // shapeWitnessNamedConstraint is the named interface a witness is built from: the constraint itself when it is named,
-// else the registered lift view of one written in place, else nil.
+// the view of an alias of one that is not, else the registered lift view of one written in place, else nil.
 func shapeWitnessNamedConstraint(tp *types.TypeParam) *types.Named {
 	if named, ok := types.Unalias(tp.Constraint()).(*types.Named); ok {
 		return named
+	}
+
+	if view := shapeWitnessAliasView(tp.Constraint()); view != nil {
+		return view
 	}
 
 	return shapeWitnessInlineConstraints[tp]
@@ -580,9 +633,9 @@ func shapeWitnessConstraint(tp *types.TypeParam) bool {
 // generic that appends to a []T it is handed and returns it was refused (GO2CS2006): the widening copy the proxy route
 // takes would lose the write the caller sees through its own backing array.
 func shapeWitnessForeignConstraint(tp *types.TypeParam) bool {
-	named, ok := types.Unalias(tp.Constraint()).(*types.Named)
+	named := shapeWitnessNamedConstraint(tp)
 
-	if !ok || tp.Obj().Pkg() == nil {
+	if named == nil || tp.Obj().Pkg() == nil {
 		return false
 	}
 
@@ -2585,7 +2638,7 @@ func (v *Visitor) shapeWitnessMintsInterface(iface *types.Named) bool {
 		}
 
 		for _, tp := range decl.tps {
-			if named, ok := types.Unalias(tp.Constraint()).(*types.Named); ok && named.Origin().Obj() == obj {
+			if named := shapeWitnessNamedConstraint(tp); named != nil && named.Origin().Obj() == obj {
 				return true
 			}
 		}
@@ -6078,7 +6131,7 @@ func shapeWitnessProductionDeclaredInterfaces(pkg *packages.Package) map[*types.
 			// shape on its own. Both readers of this set sit past recordShapeWitnessInterface's early return, which a
 			// foreign interface passes only when this package mints it, and a published family is never minted; so
 			// with the test dropped the set grows by families nothing reads (every TestShapeWitness* holds).
-			if named, ok := types.Unalias(tp.Constraint()).(*types.Named); ok && types.IsInterface(named) {
+			if named := shapeWitnessNamedConstraint(tp); named != nil && types.IsInterface(named) {
 				obj := named.Origin().Obj()
 
 				if obj.Pkg() == nil && isPredeclaredError(named) || obj.Pkg() != nil && obj.Pkg().Path() != pkg.Types.Path() && !shapeWitnessPublishedAtHome(obj) {
