@@ -1069,7 +1069,7 @@ public class ImplementGenerator : ISourceGenerator
                             if (ResolveValueEmbedType(type, embedName) is not { TypeKind: TypeKind.Struct } embedType)
                                 continue;
 
-                            string embedTypeName = embedTypeSyntax.ToString();
+                            string embedTypeName = DeclarationIndex.Of(declCompilation).TypeText(embedTypeSyntax);
 
                             if (embedTypeName.StartsWith($"{PointerPrefix}<", StringComparison.Ordinal))
                                 continue;
