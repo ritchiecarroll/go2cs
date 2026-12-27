@@ -1877,11 +1877,16 @@ Tracked in [#168](https://github.com/ritchiecarroll/go2cs/issues/168).
      :25 shape: 5k/10k/20k/40k pins 20/181/881/1434 ms with no collection, 100/60/120/237 ms with runtime.GC() every
      1000; Go 0-5 ms. Cost of the cure with i9 (COORD 2026-12-20; the registry change is i9's G2, 6f01027bdf).
      2026-12-21: the part that grew with each pin is cured (i9, claude/i9-pin-resolve-scan and its follow-ups): the test
-     above passes, at 23.6 s of its 30 at b0f574444d, and the cost of one pin no longer depends on the pins before it. -->
+     above passes, at 23.6 s of its 30 at b0f574444d, and the cost of one pin no longer depends on the pins before it.
+     2026-12-27 (C3, issue 167): ж.SharedPin.cs, SharedPinTests. linux-x64, Release JIT, a busy box: one pin 2,055 ns before,
+     68 after; masking 4,096 bytes 603 us and 197 us; Go 1.5 ns and 0.18 us. -->
 Converting the address of a slice or array element to a number, as in `uintptr(unsafe.Pointer(&b[0]))`, pins the
 element so that .NET cannot move it. Go does nothing there, and a pin costs far more than reading the element. A hot
 loop that does this once per word, such as `gorilla/websocket`'s frame masking, makes a program that writes many
 frames many times slower than in Go. It finishes, but a test with a short deadline can fail.
+
+In the release after 1.26.12.1, pointers to one element share one pin while any of them is in use, and masking a frame of
+4,096 bytes takes a third of the time it takes with 1.26.12.1.
 
 Tracked in [#167](https://github.com/ritchiecarroll/go2cs/issues/167).
 
