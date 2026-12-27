@@ -7107,6 +7107,36 @@ These issues are fixed and affect only the releases each entry names.
      at nuget-1.26.11.1, line 236 of that tag's Limitations page) and cured on master, so the sentence now says what every entry here
      shares. -->
 
+## <a id="on-linux-arm64-x-sys-unix-getpid-stops-the-program"></a>With go2cs 1.26.12.1 or earlier, `Getpid` and similar calls of `golang.org/x/sys/unix` stop a Linux arm64 program {#on-linux-arm64-x-sys-unix-getpid-stops-the-program}
+
+**Symptom.** A program converted for `linux/arm64` builds, and ends with a `NotImplementedException` that names `RawSyscallNoError`
+or `SyscallNoError` where it, or a module it uses, calls one of the functions of `golang.org/x/sys/unix` that cannot fail:
+`Getpid`, `Getppid`, `Getuid`, `Geteuid`, `Getgid`, `Getegid`, `Getresuid`, `Getresgid`, `Gettid`, `Umask`, `Sync` and `Exit`. The conversion warns of both names with
+`GO2CS2012`. On `linux/amd64` the calls work.
+
+**Fix.** Re-convert with a later go2cs.
+
+**Workaround on 1.26.12.1.** Call the standard library's: `os.Getpid()`, `os.Getuid()`, `syscall.Umask(mask)` and the others of
+those names in `os` and `syscall`.
+<!-- 2026-12-26 (P1, claude/p1-jan-arm64-noerror). x/sys v0.36.0, unix/asm_linux_arm64.s: the two functions issue SVC themselves,
+     and only amd64's form was known (asmRawSyscallNoErrorBlocks, src/go2cs/asmTrampolines.go). Seen as the warning of a conversion
+     for linux/arm64 at a6dc9887b8; held by TestAsmNoErrorBlocksForwardOnArm64. -->
+
+## <a id="rawsyscallnoerror-of-a-call-that-fails-gives-minus-one"></a>With go2cs 1.26.12.1 or earlier, `RawSyscallNoError` of `golang.org/x/sys/unix` gives another number for a call that fails {#rawsyscallnoerror-of-a-call-that-fails-gives-minus-one}
+
+**Symptom.** A program that calls `unix.RawSyscallNoError` or `unix.SyscallNoError` itself, with a system call that fails, reads the
+first result -1 and the second 0, with no error. Go gives the kernel's answer: `r1, r2 := unix.RawSyscallNoError(unix.SYS_CLOSE,
+^uintptr(0), 0x77, 0x88)` is -9, the negated error number, and 0x88 on `linux/amd64` or 0x77 on `linux/arm64`. A call that succeeds
+is right, and so are the functions of `unix` that use the two, such as `Getpid`.
+
+**Fix.** Re-convert with a later go2cs.
+
+**Workaround.** Call `unix.RawSyscall` or `unix.Syscall`, and read the error from the third result.
+<!-- 2026-12-26 (P1, claude/p1-jan-noerror-failure; J402, found by the A reviewer of claude/p1-jan-arm64-noerror by reading). The
+     forwarder dropped the errno (writeAdaptedForwarder, src/go2cs/visitFuncDecl.go). Guards: TestAsmTrampolinesForwardByShape and
+     TestAsmNoErrorBlocksForwardOnArm64; GolibTests LinuxRawSyscallR2Tests for syscall's own rawSyscallNoError. arm64's 0x77 is
+     the reviewer's reading of the kernel's registers; no program ran there. -->
+
 ## <a id="a-type-with-thousands-of-methods-takes-the-c-compiler-very-long"></a>With go2cs 1.26.11.1 or earlier, a type with thousands of methods takes the C# compiler very long {#a-type-with-thousands-of-methods-takes-the-c-compiler-very-long}
 
 **Symptom.** The build of a converted module seems to hang on one project, with the C# compiler busy on one processor core
