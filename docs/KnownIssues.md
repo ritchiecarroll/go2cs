@@ -6397,7 +6397,7 @@ These issues are fixed and affect only the releases each entry names.
      at nuget-1.26.11.1, line 236 of that tag's Limitations page) and cured on master, so the sentence now says what every entry here
      shares. -->
 
-## <a id="a-generic-function-given-a-func-that-returns-its-type-parameter-may-not-build-at-a-pointer"></a>With go2cs 1.26.12.1 or earlier, a generic function given a func that returns its type parameter may not build at a pointer {#a-generic-function-given-a-func-that-returns-its-type-parameter-may-not-build-at-a-pointer}
+## <a id="a-generic-function-given-a-func-that-returns-its-type-parameter-may-not-build-at-a-pointer"></a>With go2cs 1.26.12.2 or earlier, a generic function given a func that returns its type parameter may not build at a pointer {#a-generic-function-given-a-func-that-returns-its-type-parameter-may-not-build-at-a-pointer}
 
 **Symptom.** A generic function takes a func whose result is a type parameter, the constraint has a method, and the type argument is a
 pointer. The build fails with CS1503, `cannot convert from 'method group' to 'slice<...>'`:
@@ -6425,9 +6425,9 @@ It depends on the func's parameters and results:
 With a type argument that is not a pointer, the failing forms build too. The restic backup program has the form with
 several parameters, in its local and SFTP backends.
 
-**Fix.** Fixed in the release after go2cs 1.26.12.1; convert again with it, and build with its packages.
+**Fix.** Fixed in the release after go2cs 1.26.12.2; convert again with it, and build with its packages.
 
-**Workaround on 1.26.12.1.** Give the function a func literal that returns the interface. It fits every form:
+**Workaround.** Give the function a func literal that returns the interface. It fits every form:
 
 ```go
 f := Wrap(func(n string) Backend { return Create(n) })
