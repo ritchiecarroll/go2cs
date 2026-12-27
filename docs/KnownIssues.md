@@ -9216,15 +9216,15 @@ new one. It then compared the element with itself, and a func that is not nil is
      require.Equal. Run on linux with packages 1.26.11.1 and 1.26.12.1-ci.51687992725: false in both, and proto.Equal
      true. Guard: behavioral row DeepEqual, the lines over infoAt and nans, red at 1e78772c53. -->
 
-## <a id="append-of-a-defined-slice-of-unnamed-structs-does-not-build"></a>With go2cs 1.26.12.1 or earlier, spreading a defined slice of unnamed structs into `append` or a variadic function does not build {#append-of-a-defined-slice-of-unnamed-structs-does-not-build}
+## <a id="append-of-a-defined-slice-of-unnamed-structs-does-not-build"></a>With go2cs 1.26.12.2 or earlier, spreading a defined slice of unnamed structs into `append` or a variadic function does not build {#append-of-a-defined-slice-of-unnamed-structs-does-not-build}
 
 **Symptom.** With `type Rows []struct{ F int }`, `x = append(x, x...)` does not build: CS1061, "'Rows' does not contain a definition
 for 'F'", in a generated file. The same holds for a slice of pointers to an unnamed struct, and for `sum(x...)` with
 `func sum(rows ...struct{ F int })`.
 
-**Fixed in the release after 1.26.12.1.**
+**Fixed in the release after 1.26.12.2.**
 
-**Workaround on 1.26.12.1 or earlier.** Give the element a name, `type Row struct{ F int }` and `type Rows []Row`, or append in a loop.
+**Workaround on 1.26.12.2 or earlier.** Give the element a name, `type Row struct{ F int }` and `type Rows []Row`, or append in a loop.
 <!-- 2026-12-27 (C1, claude/c1-jan-spread-defined-slice): found by random programs on 2026-12-25, in no entry before. Run beside go run at
      1.26.12 on linux/amd64: CS1061 with 1.26.12.1, and with 1.26.11.1. The converter recorded a conversion from the slice type to the
      element's type. Guard: behavioral row AppendSpreadDefinedSlice. -->
