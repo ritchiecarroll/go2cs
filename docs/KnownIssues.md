@@ -2965,17 +2965,6 @@ With `type loc struct{ n int }` declared inside `main`, `%T` of `G[loc]{}` print
 Tracked in [#49](https://github.com/ritchiecarroll/go2cs/issues/49).
 <!-- 2026-12-23 (C4, truth pass): truth pass finding N3. Measured on linux/amd64 beside go run at 1.26.12. -->
 
-## <a id="a-map-with-interface-keys-that-holds-many-nan-keys-is-slow"></a>A map with interface keys that holds many NaN keys is slow {#a-map-with-interface-keys-that-holds-many-nan-keys-is-slow}
-
-A NaN key is equal to no other, so each `m[any(math.NaN())] = v` adds an entry, as in Go. In a map with interface keys all of
-them have one hash value in the converted program, so each insert walks the earlier ones: 20,000 inserts took 1.1 seconds and
-40,000 took 3.5, where Go takes milliseconds. A `map[float64]V` is fast. **Workaround:** test the value with `math.IsNaN`
-before you store it, or key the map by `float64`.
-
-Tracked in [#166](https://github.com/ritchiecarroll/go2cs/issues/166).
-<!-- 2026-12-23 (C4, truth pass): Go's test/maplinear.go. The cause is the hash GoEqualityComparer gives a double in an
-     interface, which is .NET's and the same for every NaN. Measured on linux/amd64 beside go run at 1.26.12. -->
-
 ## <a id="a-struct-that-embeds-astlabeledstmt-does-not-build"></a>A struct that embeds `*ast.LabeledStmt` does not build {#a-struct-that-embeds-astlabeledstmt-does-not-build}
 
 **Symptom.** `type marked struct{ *ast.LabeledStmt; n int }` stops the C# build with `CS1061` for `stmtNode`; go2cs 1.26.11.1 built it.
@@ -9318,6 +9307,23 @@ new one. It then compared the element with itself, and a func that is not nil is
      TestUnstableRestore and TestUnstableNextSnapshot/1 compare a raftpb.Snapshot with its proto.Clone through
      require.Equal. Run on linux with packages 1.26.11.1 and 1.26.12.1-ci.51687992725: false in both, and proto.Equal
      true. Guard: behavioral row DeepEqual, the lines over infoAt and nans, red at 1e78772c53. -->
+
+## <a id="a-map-with-interface-keys-that-holds-many-nan-keys-is-slow"></a>With the go.* 1.26.12.1 packages or earlier, a map with interface keys that holds many NaN keys is slow {#a-map-with-interface-keys-that-holds-many-nan-keys-is-slow}
+
+A NaN key is equal to no other, so each `m[any(math.NaN())] = v` adds an entry, as in Go. In a map with interface keys all of
+them have one hash value in the converted program, so each insert walks the earlier ones: 20,000 inserts took 1.1 seconds and
+40,000 took 3.5, where Go takes milliseconds. A `map[float64]V` is fast. The same holds for a key that is a defined float
+(`type F float64`), and for a struct or an array with a NaN in it.
+
+**Fixed in the release after 1.26.12.1.** Take its `go.*` packages.
+
+**Workaround on 1.26.12.1.** Test the value with `math.IsNaN` before you store it, or key the map by `float64`.
+
+Tracked in [#166](https://github.com/ritchiecarroll/go2cs/issues/166).
+<!-- 2026-12-23 (C4, truth pass): Go's test/maplinear.go. The cause is the hash GoEqualityComparer gives a double in an
+     interface, which is .NET's and the same for every NaN. Measured on linux/amd64 beside go run at 1.26.12.
+     2026-12-26 (C3, issue 166): 18 kinds of key, 40,000 each, 4 to 44 ms now. Guards: behavioral row
+     MapKeyUpdateAndHashPanic, NestedUnhashableKeyTests.NaNsInsideAKeyDoNotShareAHash. -->
 
 ## <a id="with-go2cs-126121-or-earlier-the-left-side-of-an-assignment-from-a-call-is-read-before-the-call"></a>With go2cs 1.26.12.1 or earlier, the left side of an assignment from a call is read before the call {#with-go2cs-126121-or-earlier-the-left-side-of-an-assignment-from-a-call-is-read-before-the-call}
 
