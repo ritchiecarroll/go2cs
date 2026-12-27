@@ -874,6 +874,28 @@ Tracked in [#181](https://github.com/ritchiecarroll/go2cs/issues/181).
      and packages; the workaround equals Go with both. s_finalizerRegistry in src/core/runtime/mfinal.cs keeps the entry after
      GoFinalizerSentinel ran. The two tuners were read, not run. -->
 
+## <a id="unique-make-takes-a-value-that-go-cannot-hash-and-slows-down-with-each-new-one"></a>`unique.Make` takes a value that Go cannot hash, and slows down with each new one {#unique-make-takes-a-value-that-go-cannot-hash-and-slows-down-with-each-new-one}
+
+**Symptom.** Two, with one cause.
+- A value that holds a slice, a map or a func in an interface gets a handle, with no message. Go panics:
+
+  ```go
+  unique.Make[any]([]int{1}) // panic: runtime error: hash of unhashable type []int
+  ```
+
+- Each new value takes longer than the one before. The first 10,000 different ints take about 20 seconds; Go makes 100,000 in
+  a fifth of a second. A few hundred different values take a fraction of a second.
+
+**Cause.** The map behind `unique` gives every value the same hash, so it looks through all of them, and never asks whether the
+value can be hashed.
+
+**Workaround.** Where there are many values, keep them in a map of your own: `m[v]`, with `m` a `map[T]*T`, gives one pointer for
+equal values, and a map refuses what Go cannot hash. Unlike `unique`, it keeps a value until you delete it.
+<!-- 2026-12-27 (C3). Run on linux-x64 beside go1.26.12 with the released converters and packages of 1.26.11.1 and 1.26.12.1, the loop of
+     10,000 with the union of 1.26.12.2 at 96f2d87eba. 1.26.11.1 panics for [1]any{func() {}}, with another message. Handles are right for
+     equal and unequal values, zeros, NaN and structs. Cause, read: the Hasher that synthesizeMapType installs in
+     src/core/internal/abi/type_impl.cs answers the seed. Go's unique has a map of its own (canonmap.go), which uses it. -->
+
 ## <a id="a-finalizer-can-run-while-a-slice-of-its-objects-array-is-in-use"></a>A finalizer can run while a slice of its object's array is still in use {#a-finalizer-can-run-while-a-slice-of-its-objects-array-is-in-use}
 
 **Symptom.** An object has an array as a field and a finalizer. The program keeps only a slice of that array, or a pointer to
