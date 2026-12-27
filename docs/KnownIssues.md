@@ -10001,3 +10001,31 @@ copy that Go makes, and the type that `reflect.StructOf` built had none.
      workaround and a declared type equal Go with 1.26.12.1. Setting the whole array before each Interface() does not help.
      2026-12-27 (C3): cured. GoStructSynthesis emits IGoValueClone, IGoValueAssign and IGoZeroConstructed for a minted struct that
      holds an array, by go2cs-gen's rule. Guard: row ReflectStructOfArrays. -->
+
+## <a id="with-go2cs-126122-or-earlier-reflect-value-convert-shares-the-arrays-of-the-value-it-converts"></a>With go2cs 1.26.12.2 or earlier, `reflect.Value.Convert` shares the arrays of the value it converts {#with-go2cs-126122-or-earlier-reflect-value-convert-shares-the-arrays-of-the-value-it-converts}
+
+**Symptom.** `v.Convert(t)` of an array, or of a struct that holds one, gives a value that shares the array with `v`, with no message:
+
+```go
+type Rec struct{ ID [3]int }
+type Row struct{ ID [3]int }
+r := Rec{[3]int{1, 2, 3}}
+d := reflect.ValueOf(&r).Elem().Convert(reflect.TypeFor[Row]())
+r.ID[0] = 9 // d has 9 as well; in Go it keeps 1
+```
+
+It is so for every pair of types, a conversion to the type itself and to an interface included, where `v` is addressable (`Elem()` of a
+pointer, or a field or an element of such a value). A `[][2]int` converted to a `[2][2]int` shares the rows. A conversion written in
+the program, `Row(r)`, is right. So are `Set`, `Append`, `SetMapIndex` and `Call`.
+
+A nil pointer converted to an interface type lost its type as well: `reflect.ValueOf(&p).Elem().Convert(anyType)` answered an empty
+interface, where Go answers one that holds a nil `*T`.
+
+**Cause.** `Convert` gave the C# value of `v` another type. An array in a C# struct is a small struct over storage of its own, so
+the copy that C# makes shares the storage.
+
+**Fixed in the release after 1.26.12.2.**
+
+**Workaround on 1.26.12.2 or earlier.** Convert a value that is not addressable: `reflect.ValueOf(v.Interface()).Convert(t)`.
+<!-- 2026-12-27 (C3, J489). Found as "a StructOf value converted to a twin type shares its arrays"; it was every struct and array.
+     Run on linux-x64 beside go1.26.12 with the released converter and packages of 1.26.12.1. Guard: row ReflectConvertCopies. -->
