@@ -37,6 +37,9 @@ func (n *node) chain()   { _ = n.next.v }
 func value(n node)       { _ = n.v }
 func two(p, q *node)     { _ = p.v + q.v }
 func shadow(p *node)     { _ = p.v; { p := &node{}; _ = p.v } }
+func empty(p *node)      { switch p.v {}; switch p.v { default: println(1) }; if p.v > 0 {} }
+func cases(p *node)      { switch p.v { case 1: } }
+func decides(p *node)    { switch p.v { case 1: println(1) }; if p.v > 0 {} else { println(2) } }
 
 func main() {
 	n := &node{next: &node{}}
@@ -51,6 +54,9 @@ func main() {
 	value(*n)
 	two(n, n)
 	shadow(n)
+	empty(n)
+	cases(n)
+	decides(n)
 }
 `
 
@@ -77,13 +83,15 @@ func main() {
 		"chain":  "builtin.nonnil(ref n).next",
 		"two":    "_ = builtin.nonnil(ref p).v + builtin.nonnil(ref q).v;",
 		"shadow": "_ = builtin.nonnil(ref p).v;",
+		"empty":  "switch (builtin.nonnil(ref p).v) {",
+		"cases":  "builtin.nonnil(ref p).v",
 	} {
 		if emitted := body(name); !strings.Contains(emitted, want) {
 			t.Errorf("%s: want %q:\n%s", name, want, emitted)
 		}
 	}
 
-	for name, count := range map[string]int{"used": 0, "value": 0, "sum": 1, "two": 2, "shadow": 1} {
+	for name, count := range map[string]int{"used": 0, "value": 0, "sum": 1, "two": 2, "shadow": 1, "empty": 3, "cases": 1, "decides": 0} {
 		if emitted := body(name); strings.Count(emitted, "nonnil") != count {
 			t.Errorf("%s: want %d checks:\n%s", name, count, emitted)
 		}

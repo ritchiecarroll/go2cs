@@ -28,7 +28,8 @@ import (
 // thrown away the pointer is checked in words, `_ = builtin.nonnil(ref n);`.
 
 // markDiscardedDereferences finds the pointer parameters and receivers that body dereferences for a value it does not
-// use: on the right of `_ =`, or as the value of a local variable that nothing but `_ =` reads.
+// use: on the right of `_ =`, as the value of a local variable that nothing but `_ =` reads, or in the head of an `if` or
+// a `switch` that decides nothing.
 func (v *Visitor) markDiscardedDereferences(body *ast.BlockStmt) {
 	v.discardedDereferences = nil
 
@@ -80,10 +81,32 @@ func (v *Visitor) markDiscardedDereferences(body *ast.BlockStmt) {
 					}
 				}
 			}
+		case *ast.IfStmt:
+			if len(stmt.Body.List) == 0 && stmt.Else == nil {
+				v.markDiscardedValue(stmt.Cond, nil)
+			}
+		case *ast.SwitchStmt:
+			if stmt.Tag != nil && decidesNothing(stmt) {
+				v.markDiscardedValue(stmt.Tag, nil)
+			}
 		}
 
 		return true
 	})
+}
+
+// decidesNothing reports whether the switch does the same whatever its tag is: `switch p.v {}`, one with a default alone,
+// or one whose cases are all empty.
+func decidesNothing(stmt *ast.SwitchStmt) bool {
+	compares, runs := false, false
+
+	for _, clause := range stmt.Body.List {
+		clause := clause.(*ast.CaseClause)
+		compares = compares || clause.List != nil
+		runs = runs || len(clause.Body) != 0
+	}
+
+	return !compares || !runs
 }
 
 // localsRead returns the variables that body reads anywhere but alone on the right of `_ =`. An assignment to a
