@@ -80,8 +80,8 @@ public static error Keep<T>(this ref Box<T> b, /*[2]*/ array<T> args, ж<T> Ꮡr
     args = args.Clone();
     ref var reply = ref Ꮡreply.DerefOrNull();
 
-    b.last = args[1].ΔCopy();
-    reply = b.last.ΔCopy();
+    assign(ref b.last, args[1]);
+    assign(ref reply, b.last);
     return default;
 }
 

@@ -728,7 +728,7 @@ emission casts it to its delegate type, and the cast and the lambda each take th
 ```go
 fmt.Println((func() string)(r.Name)(), (func() string)(b.Name)(), (func() string)(s.Name)())
 ```
-<!-- source: src/tests/Behavioral/WitnessMethodValue/main.cs:229-230 -->
+<!-- source: src/tests/Behavioral/WitnessMethodValue/main.cs:231-232 -->
 ```csharp
 var rʗ4 = r.ΔClone();
 fmt.Println(((Func<@string>)(() => rʗ4.Name()))(), ((Func<@string>)(b.Name))(), ((Func<@string>)(s.Name))());

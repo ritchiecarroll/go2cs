@@ -131,7 +131,7 @@ internal static void recvDeferWhole<T>(T x, T y)
     y = y.ΔCopy();
 
     defer(x.ΔCopy().show, (@string)"recvDeferWhole", ref ᒐ);
-    global::go.golib.GoValueAssign.CopyInto(ref x, y);
+    assign(ref x, y);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void recvDeferField<T>(recvKeep<T> k)
@@ -240,7 +240,7 @@ internal static partial @string recvGoWhole<T>(T x, T y)
 
     var (c, w) = (new channel<@string>(0), new channel<bool>(0));
     goǃ(x.ΔCopy().send, c.AsSendOnly(), w);
-    global::go.golib.GoValueAssign.CopyInto(ref x, y);
+    assign(ref x, y);
     close(w);
     return ᐸꟷ(c);
 }

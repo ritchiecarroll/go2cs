@@ -292,6 +292,7 @@ append
 appendꓸꓸꓸ
 AreEqual
 array
+assign
 bitcast
 BoolToType
 ByteSeqToType
@@ -371,6 +372,7 @@ StringToType
 structcast
 subslice
 subslice3
+swap
 tmpstring
 ToUTF8Bytes
 trySelect
@@ -662,6 +664,7 @@ go.builtin :: method static System.Void RemAssign(ref System.IntPtr, System.IntP
 go.builtin :: method static System.Void RemAssign<TKey>(go.IMap<TKey, System.Int32>, TKey, System.Int32)
 go.builtin :: method static System.Void RemAssign<TKey>(go.IMap<TKey, System.Int64>, TKey, System.Int64)
 go.builtin :: method static System.Void RemAssign<TKey>(go.IMap<TKey, System.IntPtr>, TKey, System.IntPtr)
+go.builtin :: method static System.Void assign<T>(ref T, in T)
 go.builtin :: method static System.Void clear<T>(System.Span<T>)
 go.builtin :: method static System.Void clear<T>(go.ISlice<T>)
 go.builtin :: method static System.Void clear<T>(go.slice<T>)
@@ -775,6 +778,7 @@ go.builtin :: method static System.Void goǃ<T>(System.Action<T>, T, go.GoStack,
 go.builtin :: method static System.Void initPackage(System.Type)
 go.builtin :: method static System.Void print(params System.Object[])
 go.builtin :: method static System.Void println(params System.Object[])
+go.builtin :: method static System.Void swap<T>(ref T, ref T)
 go.builtin :: method static T ConvertToType<T>(System.Double)
 go.builtin :: method static T ConvertToType<T>(System.Int64)
 go.builtin :: method static T ConvertToType<T>(System.UInt64)

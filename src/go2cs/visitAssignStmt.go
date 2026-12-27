@@ -216,7 +216,7 @@ func (v *Visitor) cloneValueCopy(lhs ast.Expr, rhs ast.Expr, rhsExpr string) str
 	// (valueAssignMethod: an array, a type parameter's array, a struct holding or possibly holding either) is copied
 	// into storage another operand still reads, so its operand takes the copy. Asking that same function keeps the two
 	// decisions from drifting apart.
-	if v.assignIsPermutation && valueAssignMethod(v.getExprType(rhs)) == "" {
+	if v.assignIsPermutation && v.valueAssignMethodAt(rhs) == "" {
 		return rhsExpr
 	}
 
@@ -1166,6 +1166,22 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 		}
 	}
 
+	// `s[i], s[j] = s[j], s[i]` with a type parameter's elements is one call of golib's (typeParamSwap).
+	if swap, isSwap := v.typeParamSwap(assignStmt, format); isSwap {
+		if hoistBuf.Len() > 0 {
+			v.outputBuilder.WriteString(hoistBuf.String())
+		} else {
+			v.outputBuilder.WriteString(v.newline)
+		}
+
+		if format.useIndent {
+			v.outputBuilder.WriteString(v.indent(v.indentLevel))
+		}
+
+		v.outputBuilder.WriteString(swap)
+		return
+	}
+
 	// `*p = v` with p a *unsafe.Pointer is the word door's store (W2); with p a **C.T, cgoPointerDoor.go's.
 	if store, isStore := v.pointerWordDoorStore(assignStmt); isStore {
 		result.WriteString(store)
@@ -1760,6 +1776,7 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 		// the right side, so the targets' operands are read after the call and ahead of every store (see tupleConverted
 		// below).
 		tupleElementConversions := map[int]func(string) string{}
+
 		tupleOfVariables := v.onlyVariables(lhsExprs)
 
 		// Go's partial redeclaration `a, b := f()` reuses any already-declared LHS variable and
@@ -1996,15 +2013,15 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 			if lhsLen == 1 && rhsLen == 1 && assignStmt.Tok == token.ASSIGN && v.valueAssignInPlace(assignStmt, lhs) {
 				lhsExpr = v.valueAssignTarget(lhs, v.info.TypeOf(lhs), lhsExpr)
 
-				if valueAssignMethod(v.info.TypeOf(lhs)) == typeParamValueAssign {
-					lhsExpr = typeParamValueAssign + "(ref " + lhsExpr
+				if v.valueAssignMethodAt(lhs) == typeParamValueAssign {
+					lhsExpr = v.golibCall(typeParamValueAssign) + "(ref " + lhsExpr
 				}
 			}
 
 			// A tuple operand that takes the in-place copy (P5's C5) becomes a temporary in the deconstruction, and its
 			// Assign follows the statement, left to right. Go evaluates the left side's index and pointer operands before
 			// any assignment, so a location that is not a plain identifier is taken first, as a `ref` local (or, for a
-			// box's own Assign, the box), ahead of the right side.
+			// box's own Assign, the box): see writeTupleLocations.
 			tupleTemp, tupleTempType := "", "var"
 
 			if lhsLen > 1 && tupleInPlaceOK && v.valueAssignInPlace(assignStmt, lhs) {
@@ -2025,7 +2042,7 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 				}
 
 				tupleTemp = v.getTempVarName(root)
-				tupleInPlaceAssigns = append(tupleInPlaceAssigns, valueAssignCall(valueAssignMethod(lhsType), target, tupleTemp))
+				tupleInPlaceAssigns = append(tupleInPlaceAssigns, v.valueAssignCall(v.valueAssignMethodAt(lhs), target, tupleTemp))
 
 				if tupleInForPost {
 					tupleLocations = append(tupleLocations, fmt.Sprintf("%s %s", v.getCSharpTypeName(lhsType), tupleTemp))
@@ -2153,7 +2170,7 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 		inPlace := lhsLen == 1 && rhsLen == 1 && assignStmt.Tok == token.ASSIGN && v.valueAssignInPlace(assignStmt, lhsExprs[0])
 
 		if inPlace {
-			if method := valueAssignMethod(v.info.TypeOf(lhsExprs[0])); method == typeParamValueAssign {
+			if method := v.valueAssignMethodAt(lhsExprs[0]); method == typeParamValueAssign {
 				result.WriteString(", ")
 			} else {
 				result.WriteString("." + method + "(")
@@ -2939,7 +2956,7 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 				}
 
 				if inPlace {
-					result.WriteString(valueAssignOpen(valueAssignMethod(v.info.TypeOf(lhs)), target))
+					result.WriteString(v.valueAssignOpen(v.valueAssignMethodAt(lhs), target))
 				} else {
 					result.WriteString(target + operator)
 				}
@@ -3042,7 +3059,7 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 					inPlace := v.valueAssignInPlace(assignStmt, lhs)
 
 					if inPlace {
-						result.WriteString(valueAssignOpen(valueAssignMethod(v.info.TypeOf(lhs)), target))
+						result.WriteString(v.valueAssignOpen(v.valueAssignMethodAt(lhs), target))
 					} else {
 						result.WriteString(target + operator)
 					}

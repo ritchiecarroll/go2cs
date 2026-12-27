@@ -460,6 +460,20 @@ var (ᴛ1, ᴛ2) = moves(1);
 (cells[row], cells[2]) = (ᴛ1, ᴛ2);
 ```
 
+A target that stores in place, an array or a value of a type parameter, has its location taken as a `ref` local. It follows the call for the same reason: here the call replaces `p`.
+
+<!-- source: src/tests/Behavioral/GenericArrayStores/main.go:159 -->
+```go
+p.K, p.N = f()
+```
+<!-- source: src/tests/Behavioral/GenericArrayStores/main.cs.target:224-227 -->
+```csharp
+var (ᴛ5, ᴛ6) = f();
+ref var pᴛ1 = ref p.K;
+(var pᴛ2, p.N) = (ᴛ5, ᴛ6);
+pᴛ1.Assign(pᴛ2);
+```
+
 A target that calls something itself runs that call before the right side, as in Go, so it moves ahead as an `evalᴛN` temp: `n, cells[mark("at", row)] = moves(40)` runs `mark`, then `moves`, then reads `cells`. A statement whose targets read nothing the call can write, such as `x, a[i] = f()` over plain locals, stays a C# tuple assignment. (Guarded by `TupleTargetOrder`.)
 
 The temps are numbered per function, never from the file's tuple counter, so a hoist renumbers no other temp; a func literal shares its enclosing function's counter. The multi-value return spill above is the narrower case of this rule and composes with it: a call this rule moved renders as its temp, so the return spill sees an operand with no call in it.
