@@ -738,6 +738,58 @@ Tracked in [#70](https://github.com/ritchiecarroll/go2cs/issues/70).
      (1.26.11.1: an element pinned so was wrong all the same). The A reviewer (COORD 164946Z), eight goroutines with collections: two
      numbers of one pointer variable differed 14 times of 672,000. -->
 
+## <a id="a-finalizer-that-sets-itself-again-ends-the-program"></a>A finalizer that sets itself again ends the program {#a-finalizer-that-sets-itself-again-ends-the-program}
+
+**Symptom.** The program ends with `fatal error: runtime.SetFinalizer: finalizer already set` and exit code 2, after its first
+garbage collection, where a finalizer sets a finalizer on its own object again:
+
+```go
+func (t *tick) ran() {
+	t.count.Add(1)
+	runtime.SetFinalizer(t, (*tick).ran)
+}
+```
+
+Go programs do this to be told of every collection. The memory tuners of `github.com/bytedance/gopkg` (`util/gctuner`) and of
+TiDB (`pkg/util/gctuner`) hold this code. No `recover` catches the error.
+
+**Cause.** Go forgets an object's finalizer when it runs it. go2cs keeps it on record, and takes the new one for a second.
+
+**Workaround.** Clear it first: `runtime.SetFinalizer(t, nil)` on the line before.
+<!-- 2026-12-27 (C3, J437). The same with go2cs 1.26.11.1 and 1.26.12.1, run on linux-x64 beside go1.26.12 with the released converters
+     and packages; the workaround equals Go with both. s_finalizerRegistry in src/core/runtime/mfinal.cs keeps the entry after
+     GoFinalizerSentinel ran. The two tuners were read, not run. -->
+
+## <a id="a-finalizer-can-run-while-a-slice-of-its-objects-array-is-in-use"></a>A finalizer can run while a slice of its object's array is still in use {#a-finalizer-can-run-while-a-slice-of-its-objects-array-is-in-use}
+
+**Symptom.** An object has an array as a field and a finalizer. The program keeps only a slice of that array, or a pointer to
+one of its elements. In Go either keeps the whole object. In the converted program a garbage collection can take the object
+for dead and run its finalizer, with no message:
+
+```go
+type buf struct {
+	data [64]byte
+	name string
+}
+
+b := &buf{}
+runtime.SetFinalizer(b, func(b *buf) { clear(b.data[:]) })
+return b.data[:6] // zeros after a collection
+```
+
+A function given to `runtime.AddCleanup` can run too early in the same way, and a `weak.Pointer` to the object can give nil.
+A pointer to a field, `&b.name` or `&b.data`, does keep the object. An object with neither a finalizer, a cleanup nor a weak
+pointer is not affected.
+
+**Cause.** An array field has memory of its own in C#, and the slice holds that memory, not the object around it.
+
+**Workaround.** Keep the object beside the slice, as in `struct { owner *buf; b []byte }`, or call `runtime.KeepAlive(b)` after
+the last use of the slice.
+<!-- 2026-12-27 (C3, J438). The same with go2cs 1.26.11.1 and 1.26.12.1, run on linux-x64 beside go1.26.12 with the released converters
+     and packages: the finalizer over the slice, and weak.Pointer over a slice, an element and an element of a nested struct.
+     AddCleanup was seen on master's code in a list whose last node was held by an element: 10 calls, Go 9. Both
+     workarounds equal Go with 1.26.12.1. -->
+
 ## <a id="a-large-array-pointer-over-a-slice-of-another-type-kept-in-a-variable-cannot-be-sliced"></a>A large array pointer over a slice of another type, kept in a variable, cannot be sliced {#a-large-array-pointer-over-a-slice-of-another-type-kept-in-a-variable-cannot-be-sliced}
 
 **Symptom.** For `data` a `[]byte`, `p := (*[1 << 29]uint16)(unsafe.Pointer(&data[0]))` converts, and `p[:n]` then panics
@@ -3958,6 +4010,32 @@ Tracked in [#104](https://github.com/ritchiecarroll/go2cs/issues/104).
      non-nil forms, the named array and the struct element match Go. Growth of a slice that is not nil is covered by
      AppendSpareArrayElements. -->
 
+## <a id="values-of-a-struct-type-made-by-reflect-structof-share-its-array-fields"></a>Values of a struct type made by `reflect.StructOf` share its array fields {#values-of-a-struct-type-made-by-reflect-structof-share-its-array-fields}
+
+**Symptom.** A struct type is built at run time with an array as a field, such as a `[16]byte` for a UUID. A copy of a value of
+that type shares the array with the original, with no message:
+
+```go
+id := reflect.StructField{Name: "ID", Type: reflect.TypeFor[[16]byte]()}
+st := reflect.StructOf([]reflect.StructField{id})
+n, m := reflect.New(st).Elem(), reflect.New(st).Elem()
+n.Field(0).Index(0).SetUint(1)
+m.Set(n)
+n.Field(0).Index(0).SetUint(2) // m has 2 as well; in Go it keeps 1
+```
+
+It is so for `Set`, for `Interface()` and for `reflect.Append`. A program that fills one value again and again and collects
+`row.Interface()` gets the last array in every row. Where a field is a struct of your own that holds an array, `Index` on that
+array panics with `reflect: array index out of range` in a new value. With 1.26.11.1 the first form panics too. The struct
+types that your program declares, slices as fields, and `reflect.ArrayOf` are right.
+
+**Workaround.** Make a new value for each copy, `m := reflect.New(st).Elem()`, and copy it field by field:
+`for i := range n.NumField() { m.Field(i).Set(n.Field(i)) }`. Where you know the fields, declare the struct type.
+<!-- 2026-12-27 (C3, J440). Run on linux-x64 beside go1.26.12 with the released converters and packages of 1.26.12.1 and 1.26.11.1; the
+     workaround and a declared type equal Go with 1.26.12.1. Setting the whole array before each Interface() does not help. The
+     cause is not read in the code yet: the type made at run time seems to lack the copy and the zero value that the
+     generator writes for a declared struct. -->
+
 ## <a id="reflection-refuses-the-length-of-an-unnamed-array-type-built-without-a-value"></a>Reflection refuses the length of an unnamed array type built without a value {#reflection-refuses-the-length-of-an-unnamed-array-type-built-without-a-value}
 
 **Symptom.** A program panics with a runtime error such as
@@ -5165,6 +5243,34 @@ Tracked in [#157](https://github.com/ritchiecarroll/go2cs/issues/157).
      1.26.11.1 did not build the program of the first row (CS0266). By read: funcResultWidening (constraintOperations.go)
      has a form for func() (B, error) and for func(A) (B, error), and writes A as declared; every other func gets the
      two-argument builtin.widen, which fits func() B. The programs: branch claude/r-probe-programs. -->
+
+## <a id="a-generic-type-does-not-build-where-its-constraint-embeds-another-packages-interface"></a>A generic type can fail to build where its constraint embeds another package's interface {#a-generic-type-does-not-build-where-its-constraint-embeds-another-packages-interface}
+
+**Symptom.** With 1.26.12.1 the C# build stops with `CS0314`, `The type 'EΔEntity' cannot be used as type parameter 'SΔStringer'`.
+The constraint of a generic type embeds an interface of another package, such as `fmt.Stringer`. A method of the type hands
+its `[]E` or its `E` to a generic function whose constraint is that interface alone, and the type is used with a pointer:
+
+```go
+type Entity interface {
+	ID() int
+	fmt.Stringer
+}
+
+func (s *Store[E]) String() string { return join(s.items) } // type Store[E Entity] struct{ items []E }
+
+func join[S fmt.Stringer](xs []S) string { … }
+```
+
+With 1.26.11.1 the conversion stops at such a type with `GO2CS2005`.
+
+**Cause.** The type's constraint is handed on through a small C# interface, which left out the embedded one.
+
+**Workaround.** Write the method in the constraint in place of the interface: `String() string` for `fmt.Stringer`. Or give the
+embedded interface a name in your package, `type text interface{ fmt.Stringer }`, and use it in both places.
+
+The release after 1.26.12.1 builds it as it is written.
+<!-- 2026-12-27 (C3). Run on linux-x64 with the released converter and packages of 1.26.12.1: both workarounds equal Go. The cure is
+     claude/c3-witness-of-a-foreign-embed, in the union of 1.26.12.2. -->
 
 ## <a id="generic-named-pointer-refused"></a>A generic named pointer type is refused {#generic-named-pointer-refused}
 
