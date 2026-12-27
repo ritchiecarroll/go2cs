@@ -160,6 +160,8 @@ internal static void main() {
     fmt.Printf("%T %T %T %T\n"u8, boxed<Pair>(), boxed<array<nint>>(), boxedE<Pair>(), boxedE<array<nint>>());
     var (_, ok) = boxedE<array<nint>>()._<array<nint>>(ᐧ, 2);
     fmt.Println(ok, AreEqual(boxedE<array<nint>>(), ((any)new nint[]{}.array(2))), AreEqual(boxed<array<nint>>(), ((any)array<nint>([5, 6]))));
+
+    arrayConversions();
 }
 
 } // end main_package

@@ -88,4 +88,6 @@ func main() {
 	fmt.Printf("%T %T %T %T\n", boxed[Pair](), boxed[[2]int](), boxedE[Pair](), boxedE[[2]int]())
 	_, ok := boxedE[[2]int]().([2]int)
 	fmt.Println(ok, boxedE[[2]int]() == any([2]int{}), boxed[[2]int]() == any([2]int{5, 6}))
+
+	arrayConversions()
 }
