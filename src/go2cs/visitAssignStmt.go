@@ -1979,6 +1979,16 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 			if _, lhsIsIndex := lhs.(*ast.IndexExpr); lhsIsIndex {
 				indexContext := DefaultIndexExprContext()
 				indexContext.isAssignmentTarget = true
+
+				// C# reads the map of a tuple element `m[k]` when it stores the element, after the stores ahead of it.
+				if lhsLen > 1 && tupleInPlaceOK && v.earlierTargetStoresMap(lhsExprs[:i], lhs) {
+					indexContext.takeContainer = func(container string) string {
+						captured := v.getTempVarName("m")
+						tupleLocations = append(tupleLocations, fmt.Sprintf("var %s = %s", captured, container))
+						return captured
+					}
+				}
+
 				lhsElemContexts = append(lhsElemContexts, indexContext)
 			}
 

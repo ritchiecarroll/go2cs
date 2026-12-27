@@ -682,6 +682,19 @@ Go takes a target's index and pointer operands before it stores anything. Where 
     aᴛ12 = aᴛ13;
 ```
 
+A map element is no location, and C# reads the map of `m["k"]` when it stores the element, after the targets ahead of it. Where one of those can store the map itself, the map is taken first, so the entry goes into the map that was there before, as in Go:
+
+<!-- source: src/tests/Behavioral/WholeValueAndItsParts/main.go:245 -->
+```go
+	m, m["k"] = fresh(), 10
+```
+<!-- source: src/tests/Behavioral/WholeValueAndItsParts/main.cs.target:447-449 -->
+```csharp
+    var evalᴛ1 = fresh();
+    var mᴛ1 = m;
+    (m, mᴛ1["k"]) = (evalᴛ1, 10);
+```
+
 `tupleTargetOverlap.go` decides which targets can overlap. Each target is read as a variable and the steps from it: a field, an index, a pointer. Two targets are apart when their steps name different fields or different constant indexes, or when neither type can hold the other; everything else counts as overlapping. A target that is apart from every earlier in-place one stays in the tuple, so `h.a, h.n = d, 10` keeps its form. In `rows[idx], n = f()`, whose results go through temporaries, the location is taken after the call, since `f` can change `idx`.
 
 A target that panics still stores nothing before it ([Known issues](../KnownIssues.md#a-multiple-assignment-that-panics-can-leave-other-values-than-in-go)). (Guarded by the `WholeValueAndItsParts` behavioral test and by `TestTargetsThatOverlapAreStoredInOrder`.)

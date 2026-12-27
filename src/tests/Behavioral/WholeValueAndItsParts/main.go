@@ -210,4 +210,87 @@ func main() {
 		k := 5
 		a, a[k] = [3]int{1, 1, 1}, 10
 	}()
+	maps()
+}
+
+type table map[string]int
+
+type page struct {
+	rows table
+	a    [2]int
+}
+
+var shared map[string]int
+
+func fresh() map[string]int { return map[string]int{"k": 2} }
+
+func both() (map[string]int, int) { return fresh(), 10 }
+
+// replace also changes the map that its caller's targets name.
+func replace() (map[string]int, int) {
+	shared = map[string]int{"k": 5}
+	return fresh(), 10
+}
+
+func replaced[K comparable, V any, T ~map[K]V](m, with T, k K, v V) (T, T) {
+	old := m
+	m, m[k] = with, v
+	return old, m
+}
+
+// maps stores a map and an entry of it in one statement: the entry goes into the map that was there before.
+func maps() {
+	m := map[string]int{"k": 1}
+	old := m
+	m, m["k"] = fresh(), 10
+	fmt.Println("map", old, m)
+	m["k"], m = 11, map[string]int{}
+	fmt.Println("entry first", m)
+	m = fresh()
+	old = m
+	m, m["k"], m["j"] = fresh(), 12, 13
+	fmt.Println("two entries", old, m)
+	old = m
+	m, m["k"] = both()
+	fmt.Println("call", old, m)
+	k := "k"
+	k, m[k] = "z", 14
+	fmt.Println("key", m, k)
+	shared = map[string]int{"k": 1}
+	old = shared
+	shared, shared["k"] = fresh(), 10
+	fmt.Println("global", old, shared)
+	old = shared
+	shared, shared["k"] = replace()
+	fmt.Println("global call", old, shared)
+	p := &page{rows: table{"k": 1}}
+	rows := p.rows
+	p.rows, p.rows["k"] = table{"k": 2}, 10
+	fmt.Println("field", rows, *p)
+	rows = p.rows
+	*p, p.rows["k"] = page{rows: table{"k": 3}}, 11
+	fmt.Println("whole struct", rows, *p)
+	pm := &m
+	old = m
+	*pm, m["k"] = fresh(), 15
+	fmt.Println("pointer", old, m)
+	s := []map[string]int{{"k": 1}, {"k": 3}}
+	old = s[0]
+	s[0], s[0]["k"], s[1]["k"] = fresh(), 10, 16
+	fmt.Println("element", old, s)
+	x, y := map[string]int{"k": 1}, map[string]int{"k": 2}
+	x, y, x["k"], y["k"] = y, x, 10, 20
+	fmt.Println("swap", x, y)
+	old = m
+	for i := 0; i < 2; i, m, m["k"] = i+1, fresh(), 20+i {
+	}
+	fmt.Println("for", old, m)
+	old = m
+	if m, m["k"] = fresh(), 17; m["k"] == 2 {
+		fmt.Println("if", old, m)
+	}
+	fmt.Println(replaced(table{"k": 1}, table{"k": 2}, "k", 10))
+	defer func() { fmt.Println("nil map", recover(), len(m)) }()
+	m = nil
+	m, m["k"] = fresh(), 10
 }

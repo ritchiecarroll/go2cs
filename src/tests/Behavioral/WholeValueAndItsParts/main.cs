@@ -409,6 +409,123 @@ internal static void main() {
         Ꮡa.Value.Assign(aᴛ50);
         Ꮡa.Value[k] = aᴛ51;
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
+    maps();
 }
+
+partial struct table /*map[@string, nint]*/;
+
+partial struct page {
+    internal table rows;
+    internal array<nint> a = new(2);
+}
+
+internal static map<@string, nint> shared;
+
+internal static map<@string, nint> fresh() { return new map<@string, nint>{["k"] = 2}; }
+
+internal static (map<@string, nint>, nint) both() { return (fresh(), 10); }
+
+internal static (map<@string, nint>, nint) replace() {
+    shared = new map<@string, nint>{["k"] = 5};
+    return (fresh(), 10);
+}
+
+internal static (T, T) replaced<K, V, T>(T m, T with, K k, V v)
+    where T : /* ~map[K]V */ IMap<K, V>, ISupportMake<T>, new()
+{
+    k = k.ΔCopy();
+
+    var old = m;
+    var mᴛ1 = m;
+    (m, mᴛ1[k]) = (with, v.ΔCopy());
+    return (old, m);
+}
+
+internal static void maps() { GoFrame ᒐ = default; try {
+    ref var m = ref heap<map<@string, nint>>(new map<@string, nint>{["k"] = 1}, out var Ꮡm);
+    var old = m;
+    var evalᴛ1 = fresh();
+    var mᴛ1 = m;
+    (m, mᴛ1["k"]) = (evalᴛ1, 10);
+    fmt.Println("map", old, m);
+    (m["k"], m) = (11, new map<@string, nint>{});
+    fmt.Println("entry first", m);
+    m = fresh();
+    old = m;
+    var evalᴛ2 = fresh();
+    var mᴛ2 = m;
+    var mᴛ3 = m;
+    (m, mᴛ2["k"], mᴛ3["j"]) = (evalᴛ2, 12, 13);
+    fmt.Println("two entries", old, m);
+    old = m;
+    var (ᴛ11, ᴛ12) = both();
+    var mᴛ4 = m;
+    (m, mᴛ4["k"]) = (ᴛ11, ᴛ12);
+    fmt.Println("call", old, m);
+    @string k = "k";
+    (k, m[k]) = ("z", 14);
+    fmt.Println("key", m, k);
+    shared = new map<@string, nint>{["k"] = 1};
+    old = shared;
+    var evalᴛ3 = fresh();
+    var mᴛ5 = shared;
+    (shared, mᴛ5["k"]) = (evalᴛ3, 10);
+    fmt.Println("global", old, shared);
+    old = shared;
+    var (ᴛ13, ᴛ14) = replace();
+    var mᴛ6 = shared;
+    (shared, mᴛ6["k"]) = (ᴛ13, ᴛ14);
+    fmt.Println("global call", old, shared);
+    var p = Ꮡ(new page(rows: new table(new map<@string, nint>{["k"] = 1})));
+    var rows = p.rows;
+    var mᴛ7 = p.rows;
+    (p.rows, mᴛ7["k"]) = (new table(new map<@string, nint>{["k"] = 2}), 10);
+    fmt.Println("field", rows, p.Value);
+    rows = p.rows;
+    ref var pᴛ1 = ref p.Value;
+    var mᴛ8 = p.rows;
+    (var pᴛ2, mᴛ8["k"]) = (new page(rows: new table(new map<@string, nint>{["k"] = 3})), 11);
+    pᴛ1.AssignFrom(pᴛ2);
+    fmt.Println("whole struct", rows, p.Value);
+    var pm = Ꮡm;
+    old = m;
+    var evalᴛ4 = fresh();
+    var mᴛ9 = m;
+    (pm.ValueSlot, mᴛ9["k"]) = (evalᴛ4, 15);
+    fmt.Println("pointer", old, m);
+    var s = slice<map<@string, nint>>([new map<@string, nint>{["k"] = 1}, new map<@string, nint>{["k"] = 3}]);
+    old = s[0];
+    var evalᴛ5 = fresh();
+    var mᴛ10 = s[0];
+    (s[0], mᴛ10["k"], s[1]["k"]) = (evalᴛ5, 10, 16);
+    fmt.Println("element", old, s);
+    var (x, y) = (new map<@string, nint>{["k"] = 1}, new map<@string, nint>{["k"] = 2});
+    var mᴛ11 = x;
+    var mᴛ12 = y;
+    (x, y, mᴛ11["k"], mᴛ12["k"]) = (y, x, 10, 20);
+    fmt.Println("swap", x, y);
+    old = m;
+    for (nint i = 0; i < 2; ) {
+        var evalᴛ6 = fresh();
+        var mᴛ13 = m;
+        (i, m, mᴛ13["k"]) = (i + 1, evalᴛ6, 20 + i);
+    }
+    fmt.Println("for", old, m);
+    old = m;
+    var evalᴛ7 = fresh();
+    var mᴛ14 = m;
+    (m, mᴛ14["k"]) = (evalᴛ7, 17); if (m["k"] == 2) {
+        fmt.Println("if", old, m);
+    }
+    var (ᴛ15, ᴛ16) = replaced<@string, nint, table>(new table(new map<@string, nint>{["k"] = 1}), new table(new map<@string, nint>{["k"] = 2}), (@string)"k", 10);
+    fmt.Println(ᴛ15, ᴛ16);
+    defer([GoFunc("maps.func1")] () => {
+        fmt.Println("nil map", recover(), len(Ꮡm.ValueSlot));
+    }, ref ᒐ);
+    m = default;
+    var evalᴛ8 = fresh();
+    var mᴛ15 = m;
+    (m, mᴛ15["k"]) = (evalᴛ8, 10);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 } // end main_package

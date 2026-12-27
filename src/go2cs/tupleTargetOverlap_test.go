@@ -42,6 +42,9 @@ func within(h *holder, d [3]int, rows [2][3]int, k int) {
 	rows[k], rows[1][0] = d, 16
 	h.a[0], h.a = 17, d
 	rows[idx], k = f()
+	var m, n map[string]int
+	m, m["a"], n["b"] = n, 18, 19
+	m["c"], m = 20, n
 }
 
 func main() {
@@ -76,6 +79,8 @@ func main() {
 		{"= (d.Clone(), 16);", ".Assign(", "rows[1][0] = "},
 		{"(h.a[0], ", "= (17, d.Clone());", ".Assign("},
 		{"= f();", "ref rows[idx];", ".Assign("},
+		{"var mᴛ1 = m;", "(m, mᴛ1[\"a\"], n[\"b\"]) = "},
+		{"(m[\"c\"], m) = (20, "},
 	} {
 		rest := within
 

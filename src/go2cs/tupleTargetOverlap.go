@@ -159,6 +159,20 @@ func (v *Visitor) isMapElement(target ast.Expr) bool {
 	return isMap || isTypeParamMap(base)
 }
 
+// earlierTargetStoresMap reports whether target is a map element and one of the targets ahead of it can store the map
+// itself, `m, m["k"] = t, 10`: Go reads the map before it stores anything, so the element goes into the old map.
+func (v *Visitor) earlierTargetStoresMap(earlier []ast.Expr, target ast.Expr) bool {
+	if !v.isMapElement(target) {
+		return false
+	}
+
+	container := ast.Unparen(target).(*ast.IndexExpr).X
+
+	return slices.ContainsFunc(earlier, func(other ast.Expr) bool {
+		return v.targetsCanOverlap(other, container)
+	})
+}
+
 func isTypeParamMap(t types.Type) bool {
 	typeParam, isTypeParam := types.Unalias(t).(*types.TypeParam)
 	return isTypeParam && typeParamMapCore(typeParam) != nil

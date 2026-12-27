@@ -44,6 +44,7 @@ using static go.main_package;
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
 [assembly: GoFieldAccess(typeof(holder))]
+[assembly: GoFieldAccess(typeof(page))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -53,7 +54,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABw2koCAooKCkoCAooCAooCApKKCoqaigqKCsoKygrKmoqKmorLmgoCSopaCgoKigpKCsoKigoKigrKCsoKCooKCooKygsKCsoKigoLCgtKCsoKigsKCsoKigqKCgoKygoLSgoKCgpKCgoKCgoKCgsKCsoKygoKygoLCgsKCsoKCsoKCsoKCwoLCgsKCoqKCgoKCgoKSkLKCgoKhloKilIKCgoKygoKigqKigqKCsoKCwoKCooKCgJKCog==", "65-65:1;176-176:1;208-212:2;209-209:2.1", "", "403=Invoke/1/1/4", "", "114:42,115:9,404:46,405:13")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABw2koCAooKCkoCAooCAooCApKKCoqaigqKCsoKygrKmoqKmorLmgoCSopaCgoKigpKCsoKigoKigrKCsoKCooKCooKygsKCsoKigoLCgtKCsoKigsKCsoKigqKCgoKygoLSgoKCgpKCgoKCgoKCgsKCsoKygoKygoLCgsKCsoKCsoKCsoKCwoLCgsKCoqKCgoKCgoKSkLKCgoKhloKilIKCgoKygoKigqKigqKCsoKCwoKCooKCgJKCooIACxiUloKCpsKCkqiCgoKigoKCgoKygoKigoKCgoKCooKCooKCgpKCgrKCgoKigoKCooKCooKCoJSCgqKUkoCSgqI=", "65-65:1;176-176:1;208-212:2;209-209:2.1;293-293:1", "", "403=Invoke/1/1/4", "", "114:42,115:9,404:46,405:13,522:40,523:9")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -73,7 +74,9 @@ public static partial class main_package
     [GoBoxViews] [GoValueClone("a")] internal partial struct holder {}
     [GoValueClone("a")] internal partial struct nested {}
     [GoValueClone("h", "rows")] internal partial struct outer {}
+    [GoValueClone("a")] internal partial struct page {}
     internal partial struct plain {}
+    internal partial struct table {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

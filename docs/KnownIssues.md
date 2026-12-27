@@ -8817,8 +8817,15 @@ The converted program stored the element first and then the whole array over it,
 A related assignment stored into the wrong place: in `rows[i], n = f()`, where the rows are arrays and `f` changes the
 package variable `i`, Go stores into the row that the new `i` names. The converted program stored into the old one.
 
+A map stored together with one of its entries went wrong the other way: with `old := m` before it, `m, m["k"] = t, 10`
+stores the 10 into the old map in Go. The converted program stored it into `t`.
+
+Still so: in `a, p[0] = d, 10` with `p` a nil `*[3]int`, Go has stored `a` when the panic comes, and the converted
+program has not ([its own entry](#a-multiple-assignment-that-panics-can-leave-other-values-than-in-go)).
+
 **Fixed in the release after 1.26.12.1.** On an older release write two statements, `a = d` and then `a[0] = 10`, or
-`r, n := f()` and then `rows[i] = r`. With the element first, `a[0], a = 10, d`, the result was Go's.
+`r, n := f()` and then `rows[i] = r`. For a map, write the entry first: `m["k"], m = 10, t`. With the element first,
+`a[0], a = 10, d`, the result was Go's.
 
 Tracked in [#45](https://github.com/ritchiecarroll/go2cs/issues/45).
 <!-- 2026-12-22, C1 claude/c1-func-type-folds; COORD's ruling of the same day: an entry and no cure, because the
@@ -8827,4 +8834,6 @@ Tracked in [#45](https://github.com/ritchiecarroll/go2cs/issues/45).
      here was run beside go1.26.12: ten forms, eight wrong, the element-first one and the two-statement one as Go.
      2026-12-26, cured by claude/p5-i2-whole-value-and-part: only a target that can overlap one stored after the tuple is
      moved behind it (src/go2cs/tupleTargetOverlap.go), so the other statements that assign an array read as before.
+     2026-12-27: the map (J421) and the nil pointer (J422) were found by the reviewer of that branch. The map: 38 forms
+     beside go1.26.12, 26 of the first 33 wrong before the cure, none after (earlierTargetStoresMap).
      Guard: behavioral row WholeValueAndItsParts. -->
