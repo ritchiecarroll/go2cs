@@ -743,9 +743,9 @@ func (v *Visitor) emitFuncDecl(funcDecl *ast.FuncDecl) {
 
 	// Analyze function variables for reassignments and redeclarations (variable shadows).
 	v.performVariableAnalysis(funcDecl, signature)
+	v.markDiscardedDereferences(funcDecl.Body)
 
-	// Record the function-local untyped consts whose declaration tightens to a single
-	// concrete basic type (the declaration and every wrapper-keyed cast site consult it).
+	// Record the untyped consts whose declaration tightens to one basic type, for it and every wrapper-keyed cast site.
 	v.performUntypedConstAnalysis(funcDecl)
 
 	// Scope defer/recover to THIS function's own body: a `defer`/`recover` inside a nested

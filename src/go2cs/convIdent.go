@@ -43,6 +43,11 @@ func (v *Visitor) exprIsUniverseNil(expr ast.Expr) bool {
 }
 
 func (v *Visitor) convIdent(ident *ast.Ident, context IdentContext) string {
+	// A pointer dereferenced for a value nothing takes is checked for nil in words (discardedDereference.go).
+	if v.discardedDereferences[ident] {
+		return v.checkedDereference(ident, context)
+	}
+
 	// A lowered range-over-func loop's `return true`/`return false` stands for a RangeFuncState call
 	// (rangeFuncLowering.go).
 	if ident.Name == "true" || ident.Name == "false" {

@@ -590,6 +590,8 @@
     <Project Path="tests/Behavioral/NestedMapElementUpdate/NestedMapElementUpdate.csproj" />
     <Project Path="tests/Behavioral/NestedMapStore/NestedMapStore.csproj" />
     <Project Path="tests/Behavioral/NestedUnhashableKey/NestedUnhashableKey.csproj" />
+    <Project Path="tests/Behavioral/NilDereferenceOfUnusedValue/NilDereferenceOfUnusedValue.csproj" />
+    <Project Path="tests/Behavioral/NilEmbeddedPointerAddress/NilEmbeddedPointerAddress.csproj" />
     <Project Path="tests/Behavioral/NilIntoAnyTuples/NilIntoAnyTuples.csproj" />
     <Project Path="tests/Behavioral/NilSliceArrayLength/NilSliceArrayLength.csproj" />
     <Project Path="tests/Behavioral/NilUnsafePointerInClosures/NilUnsafePointerInClosures.csproj" />

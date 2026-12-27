@@ -48,6 +48,7 @@ using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 using System.Threading;
+using go.golib;
 
 namespace go;
 
@@ -166,7 +167,10 @@ public abstract partial class ж<T>
         if (this is NativeBox<T> && nativeRootField<TElem>(fieldRefFunc) is { } native)
             return native;
 
-        if (m_isNull || FieldViewCache.Disabled)
+        if (m_isNull)
+            throw RuntimeErrorPanic.NilPointerDereference();
+
+        if (FieldViewCache.Disabled)
             return new FieldRefBox<TElem>(this, fieldRefFunc);
 
         if (tryFindView(fieldRefFunc, out ж<TElem>? found))
@@ -243,7 +247,12 @@ public abstract partial class ж<T>
         if (this is NativeBox<T> && nativeRootField<TElem>(fieldRefFunc) is { } native)
             return native;
 
-        if (m_isNull || FieldViewCache.Disabled)
+        // Go dereferences p at `&p.f`: a nil p panics where the address is taken, used or not. The hit path above does not
+        // ask, since a nil box never holds a view.
+        if (m_isNull)
+            throw RuntimeErrorPanic.NilPointerDereference();
+
+        if (FieldViewCache.Disabled)
             return new FieldRefBox<TElem>(this, FieldRefWrappers<TElem>.For(fieldRefFunc), fieldRefFunc);
 
         if (tryFindView(fieldRefFunc, out ж<TElem>? found))
