@@ -3178,23 +3178,23 @@ Tracked in [#115](https://github.com/ritchiecarroll/go2cs/issues/115).
      (chan int)(c) form both CS0030 on `(/*<-*/channel<nint>)(c)` / `(channel<nint>)(c)`; the workaround emits
      `(((any)c)._<channel<nint>>()).AsRecvOnly()` and prints go run's "<-chan int". -->
 
-## <a id="struct-load-cycle-refused"></a>A struct that reaches itself through a generic type of its own package is refused {#struct-load-cycle-refused}
+## <a id="struct-load-cycle-refused"></a>A struct that reaches itself through an embedded generic type is refused {#struct-load-cycle-refused}
 
 **Symptom.** Converting a package stops with error `GO2CS2021`, naming the types in a cycle and the field that closes
 it. The package declares a struct that holds, by value, another struct, which holds the first one, and the field that
-closes the cycle has a generic type the package itself declares, instantiated with a type in the cycle:
+closes the cycle EMBEDS a generic type, of the package or of another one, instantiated with a type in the cycle:
 
 ```go
 type Wrap[T any] struct{ items []T }
 
 type A struct{ b B }
-type B struct{ kids Wrap[A] }
+type B struct{ Wrap[A] }
 ```
 
-A generic named slice held in such a field (`kids List[A]` with `type List[T any] []T`) is the same shape. A blank
-field that closes the cycle (`type B struct{ _ []A }`) is refused too: go2cs never stores a blank field apart.
+A named field, `kids Wrap[A]`, converts. It is refused only where the generic type's constraints admit no other type in place of
+`A`: one that names another type parameter (`[S ~[]E, E any]`), or the parameter itself (`[T Less[T]]`).
 
-Every other such cycle converts: go2cs stores the slice, array, map or channel that closes it in a form .NET loads,
+Every other such cycle converts: go2cs stores the slice, array, map, channel or generic type that closes it in a form .NET loads,
 and the value reads, writes, copies, compares and reflects as Go's does. That covers a named field of any struct
 (named, generic or anonymous; one named like its own struct too) and the value of a named slice or channel type, so
 the ordinary tree converts:
@@ -3219,8 +3219,9 @@ A struct that reaches only itself loads, so `type Node struct{ kids []Node }`, a
 and neither is a cycle through a pointer, an interface or a function. A named map or array type is not affected
 either: go2cs already holds a named array's value, and a named map whose value holds the map itself, by reference.
 
-The generic type of the package's own differs from every shape above: .NET refuses the field's declared type,
-`Wrap<A>`, itself, so no storage of the value cures it.
+Of a generic type .NET refuses the field's declared type, `Wrap<A>`, itself. go2cs stores a named field as the same generic type
+over another type, which has the same layout. An embedded field keeps its own type, since the methods and fields that Go promotes
+are generated from it.
 
 Only a true cycle is refused. Each instantiation of a generic struct is its own type to .NET's loader, so a package
 that holds one generic struct at several unrelated instantiations, with no type reaching itself, converts:
@@ -3238,10 +3239,16 @@ type Fields struct{ Content Expected[Options] }
      Pinned by the UnrelatedInstantiationsLoad behavioral row (Output compared with Go) and TestStructLoadCycleRefused's
      three admitted and two refused generic-instantiation cases. -->
 
-**Workaround.** Make one link of the cycle a pointer (`kids *Wrap[A]`), or hold the slice in the struct directly
-(`kids []A` in place of `Wrap[A]`). A later release lifts the refusal for this shape too. Give a blank field a name.
+**Workaround.** Give the embedded field a name, `kids Wrap[A]`, and select through it. Or make one link of the cycle a pointer
+(`*Wrap[A]`), or hold the slice in the struct directly (`kids []A` in place of `Wrap[A]`).
 
 Tracked in [#149](https://github.com/ritchiecarroll/go2cs/issues/149).
+
+<!-- 2026-12-27 (C4, claude/c4-fix-struct-load-cycle): a named field of a generic type is stored over a stand-in, Wrap<EmptyStruct>
+     for Wrap<A> (structStandIn.go, GoTwin.Shape), and a blank field as a twin. A C# probe on .NET 10, linux/amd64, one shape beside
+     the other: Wrap<A> throws, the stand-in loads, with the same size and field offsets, under Native AOT as well; reading and
+     copying cost the same. An embed was tried and taken out: the interface adapters, the pointer accessors and the promotion through
+     another package's struct each look for a field of the embed's own type. Row StructLoadCycleGeneric. -->
 
 <!-- 2026-12-10 (G, O2 restack fold of P3's read of 332abce09a, COORD's ruling (b)): a blank field closing the cycle
      was counted as a twin by the refusal's simulation (twinEligible) while emission never twins it (structFieldTwin),
@@ -6909,6 +6916,33 @@ These issues are fixed and affect only the releases each entry names.
      releases before 1.26.11.1". The named-context shift entry below is in 1.26.11.1 itself (its Limitations bullet is
      at nuget-1.26.11.1, line 236 of that tag's Limitations page) and cured on master, so the sentence now says what every entry here
      shares. -->
+
+## <a id="a-named-field-of-a-generic-type-that-closes-a-struct-cycle-is-refused"></a>With go2cs 1.26.12.1 or earlier, a struct that reaches itself through a named field of a generic type is refused {#a-named-field-of-a-generic-type-that-closes-a-struct-cycle-is-refused}
+
+**Symptom.** Converting a package stops with error `GO2CS2021` where a struct holds another by value and that one has a field of a
+generic type over the first, `type B struct{ kids Wrap[A] }` with `type A struct{ b B }`, or a blank field that closes the cycle,
+`_ []A`.
+
+Fixed on master after go2cs 1.26.12.1, in the converter, the generator and the runtime: take the next release of all three. An
+embedded field is [still refused](#struct-load-cycle-refused).
+
+**Workaround on 1.26.12.1.** Make one link of the cycle a pointer (`kids *Wrap[A]`), or hold the slice directly (`kids []A`). Give a
+blank field a name.
+
+## <a id="a-field-promoted-from-another-packages-struct-that-reaches-itself-is-missing"></a>With go2cs 1.26.12.1 or earlier, a field promoted from another package's struct that reaches itself is missing {#a-field-promoted-from-another-packages-struct-that-reaches-itself-is-missing}
+
+**Symptom.** Package `lib` declares `type PubIn struct{ Kids []Pub }` and `type Pub struct{ In PubIn }`, and your struct embeds
+`lib.PubIn`. `e.Kids` fails to build with CS1061, and `&e.Kids` with CS0117.
+
+**Cause.** `Kids` closes a cycle that .NET cannot load, so go2cs stores it in another form, and the generator did not know that form
+in another package's struct when it wrote the promoted fields.
+
+Fixed on master after go2cs 1.26.12.1, in the generator.
+
+**Workaround on 1.26.12.1.** Select through the embedded struct, `e.PubIn.Kids`.
+
+<!-- 2026-12-27 (C4, claude/c4-fix-struct-load-cycle, found beside issue 149): run with the published 1.26.12.1 on linux/amd64. The
+     promoted accessor goes through the struct's own, `PubIn.ᏑKids` (TwinFields.Of). Row StructLoadCycleGeneric, packages.go. -->
 
 ## <a id="a-defined-func-type-converted-to-an-alias-of-a-func-type-does-not-build"></a>With go2cs 1.26.12.1 or earlier, a defined func type converted to an alias of a func type does not build {#a-defined-func-type-converted-to-an-alias-of-a-func-type-does-not-build}
 

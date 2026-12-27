@@ -4340,6 +4340,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckStructLoadCycleFieldTwins() => CheckTarget("StructLoadCycleFieldTwins");
 
     [TestMethod]
+    public void CheckStructLoadCycleGeneric() => CheckTarget("StructLoadCycleGeneric");
+
+    [TestMethod]
     public void CheckStructPointerPromotionWithInterface() => CheckTarget("StructPointerPromotionWithInterface");
 
     [TestMethod]

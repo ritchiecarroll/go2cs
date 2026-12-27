@@ -4411,6 +4411,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckStructLoadCycleFieldTwins() => CheckTarget("StructLoadCycleFieldTwins");
 
     [TestMethod]
+    public void CheckStructLoadCycleGeneric() => CheckTarget("StructLoadCycleGeneric");
+
+    [TestMethod]
     public void CheckStructPointerPromotionWithInterface() => CheckTarget("StructPointerPromotionWithInterface");
 
     [TestMethod]

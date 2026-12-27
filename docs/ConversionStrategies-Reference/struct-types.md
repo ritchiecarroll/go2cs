@@ -2962,7 +2962,7 @@ As plain C# structs, `Messages` holds a `slice<Message>` while `Message` is bein
 refuses that: a value type may not reach itself through another value type and a generic struct, whatever the generic
 struct holds (dotnet/runtime#130068; a struct reaching only itself, `struct{ kids []S }`, loads). go2cs chooses the
 fields that close such cycles, each a field of a named, non-generic struct whose type is a slice, array, map or
-channel, and stores each as golib's non-generic LAYOUT TWIN of its type (`GoSliceCell`, `GoArrayCell`, `GoMapCell`,
+channel, a blank one too, and stores each as golib's non-generic LAYOUT TWIN of its type (`GoSliceCell`, `GoArrayCell`, `GoMapCell`,
 `GoChanCell`: the generic struct's own fields, in its own order, so the two layouts are one), reached under the field's
 C# name as a get/set property:
 
@@ -3008,12 +3008,31 @@ writes it as the field it replaces. golib's readers of a wrapper's value find th
 named map needs no twin: a cycle through it returns through its value, so go2cs-gen already holds that map by
 reference. A named array's wrapper always holds its value in a class, so it is no by-value link at all.
 
-What no twin can cure stays refused at conversion (`GO2CS2021`, see
-[Known issues](../KnownIssues.md#struct-load-cycle-refused)): a field whose type is a generic type of the package's own
-(`kids Wrap[A]`), since .NET refuses the field's declared instantiation itself, and a blank field (`_ []A`), which go2cs
-never stores apart. (Guarded by the
-`StructLoadCycleFieldTwins` and `NamedWrapperLoadCycle` behavioral tests, Output compared with Go,
-`TestStructTwinFieldsChosen` and `TestNamedWrapperTwinEmission`.)
+A field whose type is a generic type of Go's own, `type Wrap[T any]` as `kids Wrap[A]`, is stored as the same type over a type
+outside the cycle, and read as what it is:
+
+<!-- source: src/tests/Behavioral/StructLoadCycleGeneric/main.cs.target:25-31 -->
+```csharp
+partial struct B {
+    [global::go.golib.GoTwinField(typeof(Wrap<A>), "kids")] internal Wrap<EmptyStruct> ᵂkids;
+    [global::System.Diagnostics.CodeAnalysis.UnscopedRef] internal readonly ref Wrap<A> kids => ref global::go.golib.GoTwin.Shape<Wrap<EmptyStruct>, Wrap<A>>(ref global::System.Runtime.CompilerServices.Unsafe.AsRef(in ᵂkids));
+    [global::go.golib.GoTwinField(typeof(List<A>), "List")] internal List<EmptyStruct> ᵂList;
+    [global::System.Diagnostics.CodeAnalysis.UnscopedRef] public readonly ref List<A> List => ref global::go.golib.GoTwin.Shape<List<EmptyStruct>, List<A>>(ref global::System.Runtime.CompilerServices.Unsafe.AsRef(in ᵂList));
+    internal @string s;
+}
+```
+
+.NET refuses the declared type `Wrap<A>` itself, whatever `Wrap` stores, and `Wrap<EmptyStruct>` names no type of the cycle. The two
+have one layout, since `Wrap` cannot hold an `A` by value there: `A` would hold itself, and Go refuses that. Where a constraint has
+methods, its interface stands in for the argument (`Con<Namer>` for a `Con<A>`), and of several arguments only those in the cycle are
+replaced. This property returns a reference, because Go writes into such a field and calls pointer methods on it
+(`b.kids.items = append(…)`); Go refuses both on a struct that a call returned, so no converted code writes to a temporary copy.
+
+What neither can cure stays refused at conversion (`GO2CS2021`, see
+[Known issues](../KnownIssues.md#struct-load-cycle-refused)): an embedded field of a generic type, and a type argument for which no
+type stands in, as with `[S ~[]E, E any]`. (Guarded by the `StructLoadCycleFieldTwins`, `NamedWrapperLoadCycle` and
+`StructLoadCycleGeneric` behavioral tests, Output compared with Go, `TestStructLoadCycleRefused`, `TestStructTwinFieldsChosen`,
+`TestNamedWrapperTwinEmission`, and golib's `ShapeIsTheGenericStructOverAStandIn`.)
 <!-- 2026-12-06 (G, O2a of W9, claude/g-clr-struct-twin-fields). The value-property choice was probed: an instance
      [UnscopedRef] ref property compiled a write, a ref local and a ref-receiver call on a struct a call returned (the
      plain field: CS1612 each); a C# 14 extension property with a ref receiver refused all three (CS1510) but also

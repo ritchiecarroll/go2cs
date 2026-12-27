@@ -321,7 +321,7 @@ internal class StructTypeTemplate : TemplateBase
                         continue;
 
                     string blankAccessor = $"goref_{csName}";
-                    string blankTarget = ReadOnlyZeroSizeMembers.Contains(memberName) ? ZeroSizeSlotRef(typeName) : $"ref (({PointerPrefix}<{StructName}>)box).ValueSlot.{memberName}";
+                    string blankTarget = ReadOnlyZeroSizeMembers.Contains(memberName) ? ZeroSizeSlotRef(typeName) : $"ref {TwinFields.RefTo($"(({PointerPrefix}<{StructName}>)box).ValueSlot", memberName, OwnTwins)}";
 
                     accessors.Append($"\r\n{TypeElemIndent}private static ref {typeName} {blankAccessor}(object box) => {blankTarget};");
                     arms.Append($"\r\n{TypeElemIndent}    {SymbolDisplay.FormatLiteral(csName, true)} => (({PointerPrefix}<{StructName}>)parentBox).of({blankAccessor}),");
@@ -808,7 +808,7 @@ internal class StructTypeTemplate : TemplateBase
             return TwinFields.Of(declaration, compilation.GetSemanticModel(declaration.SyntaxTree));
 
         return Context.Compilation.FindTypeSymbol(structTypeName) is { } symbol ?
-            TwinFields.Of(symbol) :
+            TwinFields.Of(symbol, Context.Compilation) :
             new Dictionary<string, (string door, string storage)>();
     }
 
@@ -1022,7 +1022,19 @@ internal class StructTypeTemplate : TemplateBase
             // accessor scope introduces.
             foreach (IFieldSymbol fieldSymbol in typeSymbol.GetMembers().OfType<IFieldSymbol>())
             {
-                if (fieldSymbol.IsStatic || fieldSymbol.IsImplicitlyDeclared || !PromotesFromMetadata(fieldSymbol, embedGoPackage))
+                if (fieldSymbol.IsStatic || fieldSymbol.IsImplicitlyDeclared)
+                    continue;
+
+                // A layout twin is the Go field it stores, reached through its struct's accessor (TwinFields.Of).
+                if (TwinFields.TryGet(fieldSymbol, out ITypeSymbol? twinType, out string twinGoName, out string twinMember))
+                {
+                    if (char.IsUpper(twinGoName[0]) || PromotesFromMetadata(fieldSymbol, embedGoPackage))
+                        yield return (twinType!.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat), EscapeCsKeyword(twinMember), null, 0, false);
+
+                    continue;
+                }
+
+                if (!PromotesFromMetadata(fieldSymbol, embedGoPackage))
                     continue;
 
                 if (GetSimpleName(fieldSymbol.Name) == "_")
@@ -1047,7 +1059,7 @@ internal class StructTypeTemplate : TemplateBase
             // from its GeneratorArgs. Ranked beside ObjectMeta's, that one tied it and neither was promoted (CS1929).
             foreach (IPropertySymbol property in typeSymbol.GetMembers().OfType<IPropertySymbol>())
             {
-                if (property.IsStatic || !property.ReturnsByRef || !PromotesFromMetadata(property, embedGoPackage))
+                if (property.IsStatic || !property.ReturnsByRef || TwinFields.IsTwinProperty(property) || !PromotesFromMetadata(property, embedGoPackage))
                     continue;
 
                 if (property.IsIndexer || GetSimpleName(property.Name) == "_")
@@ -2438,7 +2450,7 @@ internal class StructTypeTemplate : TemplateBase
             if (member.IsStatic || member.IsImplicitlyDeclared)
                 continue;
 
-            if (member is IPropertySymbol { ReturnsByRef: true, IsIndexer: false } property)
+            if (member is IPropertySymbol { ReturnsByRef: true, IsIndexer: false } property && !TwinFields.IsTwinProperty(property))
             {
                 if (PromotesFromMetadata(property, package))
                     accessors.Add(FieldKey(property.Name));
@@ -2450,11 +2462,12 @@ internal class StructTypeTemplate : TemplateBase
                 continue;
 
             bool legacyInline = fieldSymbol.Name.StartsWith("ʗ", StringComparison.Ordinal);
-            string name = FieldKey(legacyInline ? fieldSymbol.Name[1..] : fieldSymbol.Name);
+            (string ownName, bool? twinExported) = TwinFields.NameOf(fieldSymbol);
+            string name = FieldKey(legacyInline ? fieldSymbol.Name[1..] : ownName);
 
             held.Add(name);
 
-            if (legacyInline || RanksFromMetadata(fieldSymbol, package))
+            if (legacyInline || twinExported == true || RanksFromMetadata(fieldSymbol, package))
                 RecordField(name, depth);
 
             if (!legacyInline && !MemberMarkers.IsGoEmbedded(fieldSymbol))
@@ -2512,7 +2525,7 @@ internal class StructTypeTemplate : TemplateBase
 
                     bool legacyInline = field.Name.StartsWith("ʗ", StringComparison.Ordinal);
 
-                    if (FieldKey(legacyInline ? field.Name[1..] : field.Name) == key)
+                    if (FieldKey(legacyInline ? field.Name[1..] : TwinFields.NameOf(field).name) == key)
                         return below;
 
                     if (!legacyInline && !MemberMarkers.IsGoEmbedded(field))

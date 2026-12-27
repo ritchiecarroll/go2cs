@@ -1119,6 +1119,7 @@
     <None Include="$(MSBuildThisFileDirectory)structFieldEmission_test.go" />
     <None Include="$(MSBuildThisFileDirectory)structLoadCycleRefusal.go" />
     <None Include="$(MSBuildThisFileDirectory)structLoadCycleRefusal_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)structStandIn.go" />
     <None Include="$(MSBuildThisFileDirectory)structTwinEmission.go" />
     <None Include="$(MSBuildThisFileDirectory)structTwinEmission_test.go" />
     <None Include="$(MSBuildThisFileDirectory)genericNamedPointerRefusal.go" />

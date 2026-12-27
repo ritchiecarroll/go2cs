@@ -546,7 +546,7 @@ public class FieldAccessGenerator : ISourceGenerator
         // Embedded structs, by their ref accessors (see the remarks).
         foreach (IPropertySymbol property in type.GetMembers().OfType<IPropertySymbol>())
         {
-            if (property.IsStatic || !property.ReturnsByRef || property.IsIndexer || property.IsImplicitlyDeclared)
+            if (property.IsStatic || !property.ReturnsByRef || property.IsIndexer || property.IsImplicitlyDeclared || TwinFields.IsTwinProperty(property))
                 continue;
 
             string name = property.Name;

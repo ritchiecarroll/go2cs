@@ -116,9 +116,7 @@ public static class StructDeclarationSyntaxExtensions
 
         // A layout twin's Go field is listed once, as the twin (below). The converter also declares a by-value property
         // under the Go name beside the twin's storage; that property IS the twin, so it is not listed a second time
-        // (a defined type over the struct forwarded it twice, CS0102). A ref-only listing never sees it.
-        Dictionary<string, (string door, string storage)>? twins = filterToRefProperties ? null : TwinFields.Of(structDeclaration, semanticModel);
-
+        // (a defined type over the struct forwarded it twice, CS0102).
         foreach (MemberDeclarationSyntax member in structDeclaration.Members)
         {
             if (member.Modifiers.Any(SyntaxKind.StaticKeyword))
@@ -131,7 +129,7 @@ public static class StructDeclarationSyntaxExtensions
                         if (filterToRefProperties && propertyDeclaration.Type.Kind() != SyntaxKind.RefType)
                             continue;
 
-                        if (twins is not null && twins.ContainsKey(propertyDeclaration.Identifier.ValueText))
+                        if (TwinFields.IsTwinProperty(propertyDeclaration))
                             continue;
 
                         TypeSyntax propertyType = propertyDeclaration.Type is RefTypeSyntax refType ? refType.Type : propertyDeclaration.Type;
@@ -599,7 +597,7 @@ public static class StructDeclarationSyntaxExtensions
                 // Only a REF-RETURNING, non-indexer property is a converted struct's member surface
                 // (the embed accessor and its promoted field accessors); a by-value property is
                 // generator scaffolding (`Value` on a wrapper) and must not be forwarded.
-                IPropertySymbol { ReturnsByRef: true, IsIndexer: false } property => property.Type,
+                IPropertySymbol { ReturnsByRef: true, IsIndexer: false } property when !TwinFields.IsTwinProperty(property) => property.Type,
                 _ => null
             };
 
