@@ -4538,8 +4538,30 @@ Tracked in [#104](https://github.com/ritchiecarroll/go2cs/issues/104).
 
 ## <a id="two-reflecttype-values-of-one-go-type-differ-where-one-does-not-know-an-arrays-length"></a>Two `reflect.Type` values of one Go type differ where one does not know an array's length {#two-reflecttype-values-of-one-go-type-differ-where-one-does-not-know-an-arrays-length}
 
-**Symptom.** `reflect.TypeOf(v) == want` is false, `AssignableTo` is false, and a `map[reflect.Type]…` has no entry, with no
-error, where `v` is one of these:
+**Symptom.** New in go2cs 1.26.12.1, and silent: two `reflect.Type` values that are one type in Go are not equal,
+`AssignableTo` is false, and a `map[reflect.Type]…` has no entry. The first program to meet it makes a type from `T` inside a
+generic function and compares it with the same type written outside:
+
+```go
+func typeOf[T any]() reflect.Type { return reflect.TypeFor[T]() }
+
+names := map[reflect.Type]string{reflect.TypeFor[[3]int](): "vec"}
+t := typeOf[[3]int]()
+fmt.Println(t, t == reflect.TypeFor[[3]int](), names[t])
+// Go: [3]int true vec    go2cs: [?]int false
+```
+
+One of the two types has an unnamed array in it (`[3]int`, `[][3]int`, `*[3]string`) and comes by one of these ways:
+
+- `reflect.TypeFor[T]()`, `(*T)(nil)`, `[]T(nil)`, a struct, a func or a channel made from `T`, in a generic function or
+  in a method of a generic type;
+- `In` or `Out` of a func or a method whose parameter or result is a slice, a map, a channel or a func with an array in it,
+  `reflect.TypeOf(func([][3]int) {}).In(0)`; an array and a pointer to one are right;
+- the type of a result of `reflect.Value.Call`, an array too;
+- `Elem` of a channel type with a slice, a map or a pointer to an array in it (`chan [][3]int`, `chan *[3]int`; `chan [3]int` is
+  right), and of an array type with a slice, a map or a channel in it (`[1][][3]int`).
+
+It also happens where `v` is one of these and the type is `reflect.TypeOf(v)`:
 
 - a nil pointer, map or channel with an unnamed array in its type (`*[3]string`) that `reflect` read out of a slice or a map;
   a pointer or a channel also out of a struct field;
@@ -4557,8 +4579,8 @@ a, b := [2]*[3]string{}, [2]*[3]string{new([3]string)}
 fmt.Println(reflect.TypeOf(a) == reflect.TypeOf(b)) // Go: true    go2cs: false
 ```
 
-go2cs 1.26.11.1 answered true here: it knew the length in neither type, and so it also answered true for `*[3]string` and
-`*[4]string`.
+go2cs 1.26.11.1 answered true in nearly all these places, since it knew the length in neither type. So it also answered true for
+`*[3]string` and `*[4]string`.
 
 **`reflect.DeepEqual` is right for two of these values of one type**: a length that one side does not know is no difference. So
 it is also true where the two types differ in that length only, `*[3]string` and `*[4]string`, and both values are nil or
@@ -4568,11 +4590,17 @@ them. Where the lengths are known, and for arrays with elements, it compares the
 **Cause.** As in the entry above, a C# type does not say an array's length. A type takes it from a live array or from the
 place in the program that made it, and these values have neither. The type prints with a `?` for the length.
 
-**Workaround.** Ask for the declared type and not for the type of the value: `reflect.ValueOf(r).Field(0).Type()` in place of
+**Workaround.** Give the array a type of its own, `type Vec [3]int`: `typeOf[Vec]()`, `func([]Vec)`, `chan []Vec`, `[1][]Vec` and a
+result of `Call` are then right in every place above. Where the type has to stay, take the `reflect.Type` from outside the generic
+function as an argument, or fill the map by the same generic function that reads it (`names[typeOf[[3]int]()] = "vec"`). For a
+value, ask for the declared type and not for the type of the value: `reflect.ValueOf(r).Field(0).Type()` in place of
 `reflect.TypeOf(v)`, and `reflect.TypeFor[[2]*[3]string]()` for the array. A type assertion or a type switch, `v.(*[3]string)`,
 accepts the value too, but it also accepts it as a `*[4]string`. A slice that is not nil, `[][3]int{}`, has its type everywhere.
 
 Tracked in [#90](https://github.com/ritchiecarroll/go2cs/issues/90).
+<!-- 2026-12-27, P5, COORD 20261227T015829Z: the generic, func, Call, channel and array routes, found by a probe of 40 types by 63
+     routes, docs/phase4/DATA-array-length-routes.md; 588 of its 2,400 marks were true in 1.26.11.1 and are false in 1.26.12.1.
+     Each example and workaround was run beside go run on go1.26.12 and the published 1.26.11.1, linux-x64. -->
 <!-- 2026-12-25, P6 (J335). Found with random programs: 40 and 60 ways to make a value of a random type, compared with ==, as
      map[any] keys, by DeepEqual, type switch, assertion and TypeOf, beside go run on go1.26.12 and the published 1.26.11.1,
      linux-x64. DeepEqual was false too until the same change (sameType in src/core/reflect/deepequal_impl.cs); guard: the
