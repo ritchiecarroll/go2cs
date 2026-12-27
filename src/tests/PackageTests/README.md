@@ -283,7 +283,7 @@ runs fifteen arms:
   as the host resolves it at run time.
 - WIN-ARM64: `-r win-arm64` must build, with warning `GO2CS3004` naming it.
 - OTHER-PLATFORM: a program compiled for another shipped platform (`-p:GoCompileRuntimeIdentifier=osx-arm64` on Linux, which gives
-  the build a Mac makes) must run and warn on standard error that it was built for that one. With
+  the build a Mac makes) must run and warn on standard error that files can be emptied. With
   `-p:GoAllowReferenceFlavor=true` as well, and built for its host, it must not warn.
 - SPLIT-HOOK: a `nugetgo.*` package whose Windows build alone declares a package initializer, as cobra's does, is imported
   by a program that is built AND RUN. The build is clean either way; without the swap the program stops at start. The

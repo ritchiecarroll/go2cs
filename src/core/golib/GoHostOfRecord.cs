@@ -69,7 +69,7 @@ namespace go;
 
         // The library first: where its build does not describe the host, the program's does not matter any more.
         string? message = Describe(bakedGOOS.ToString(), bakedGOARCH.ToString(), hostGOOS, processArchitecture) ??
-                          DescribeProgram(AppContext.GetData(ProgramPlatformKey) as string, hostGOOS, processArchitecture);
+                          DescribeProgram(AppContext.GetData(ProgramPlatformKey) as string, AppContext.TryGetSwitch(ProgramConvertedKey, out bool converted) && converted, hostGOOS, processArchitecture);
 
         if (message is null || Interlocked.Exchange(ref s_announced, 1) != 0)
         {
@@ -132,8 +132,10 @@ namespace go;
             $"  source with -p:GoTargetOS={hostGOOS}.";
     }
 
-    // The runtimeconfig.json property go.lib.targets writes: the runtime identifier the program was built for.
+    // The runtimeconfig.json properties go.lib.targets writes: the runtime identifier the program was built for, and whether a
+    // conversion chose it.
     private const string ProgramPlatformKey = "go2cs.BuildRuntimeIdentifier";
+    private const string ProgramConvertedKey = "go2cs.BuildRuntimeIdentifierConverted";
 
     /// <summary>
     /// The warning for a PROGRAM built for <paramref name="buildRid"/> running on <paramref name="hostGOOS"/> with
@@ -145,12 +147,14 @@ namespace go;
     /// program built on macOS is 512, which Linux reads as <c>O_TRUNC</c>, and a converted module has the files of the platform
     /// it was converted for. The architecture is left out: the constants (os.O_APPEND, O_CREATE, O_EXCL, O_SYNC and O_TRUNC are
     /// the only public ones that differ by platform) are the same on each architecture of one operating system, and a program
-    /// built on linux-x64 and run on linux-arm64, as in a container, is no mistake.
+    /// built on linux-x64 and run on linux-arm64, as in a container, is no mistake. Between Windows and Linux the flags for
+    /// opening files are the same but for <c>O_SYNC</c>, so only a converted module, which has the files of one system, is named.
     /// </remarks>
     /// <param name="buildRid">The runtime identifier the program was built for; <see langword="null"/> when it records none.</param>
+    /// <param name="converted">Whether that is the platform a go2cs conversion chose, and not the building machine's.</param>
     /// <param name="hostGOOS">The running operating system named as Go names it; empty when it is not recognized.</param>
     /// <param name="processArchitecture">The running process's architecture, for the platform the message names.</param>
-    public static string? DescribeProgram(string? buildRid, string hostGOOS, Architecture processArchitecture)
+    public static string? DescribeProgram(string? buildRid, bool converted, string hostGOOS, Architecture processArchitecture)
     {
         string buildGOOS = GoosOf(buildRid ?? "");
 
@@ -161,13 +165,27 @@ namespace go;
 
         string hostRid = (hostGOOS switch { "windows" => "win", "darwin" => "osx", _ => hostGOOS }) +
                          (processArchitecture is Architecture.Arm64 ? "-arm64" : "-x64");
+        string convert = $"go2cs -platforms {hostGOOS}/{GoArchOf(processArchitecture)}";
+        string build = $"dotnet build -r {hostRid}";
 
-        return
-            $"go2cs: WARNING - this program was built for \"{buildGOOS}\" and is running on \"{hostGOOS}\".\n" +
-            $"  Constants such as os.O_CREATE have the values of \"{buildGOOS}\" in it, so opening a file can do\n" +
-            "  something else than the code says, empty it for one. Build the program for this platform:\n" +
-            $"  dotnet build -r {hostRid}. A module that go2cs converted for \"{buildGOOS}\" has to be converted\n" +
-            $"  for this platform first: go2cs -platforms {hostGOOS}/{GoArchOf(processArchitecture)}.";
+        if (buildGOOS == "darwin" || hostGOOS == "darwin")
+        {
+            // The flag that empties a file that exists: macOS's O_CREATE is O_TRUNC elsewhere, and elsewhere's O_APPEND is macOS's.
+            string flag = hostGOOS == "darwin" ? "os.O_APPEND" : "os.O_CREATE";
+
+            return
+                $"go2cs: WARNING - files opened with {flag} can be emptied: this program was built for \"{buildGOOS}\"\n" +
+                $"  and is running on \"{hostGOOS}\", which reads its flags for opening files as other ones.\n" +
+                (converted
+                    ? $"  Convert it for this system, {convert}, and build it with {build}."
+                    : $"  Build it for this system: {build}.");
+        }
+
+        return converted
+            ? $"go2cs: WARNING - this program was converted for \"{buildGOOS}\" and is running on \"{hostGOOS}\".\n" +
+              $"  It has the files its Go module has for \"{buildGOOS}\", so what they do can be wrong or fail here.\n" +
+              $"  Convert it for this system, {convert}, and build it with {build}."
+            : null;
     }
 
     // A runtime identifier's operating system as Go names it, "" for one the packages do not ship. Every Linux family starts with

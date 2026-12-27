@@ -27,7 +27,7 @@
                  operating system.
       OTHER-PLATFORM
                  a portable program compiled for another shipped platform must run and warn on standard error
-                 that it was built for that one; with -p:GoAllowReferenceFlavor=true, and built for its host,
+                 that files can be emptied; with -p:GoAllowReferenceFlavor=true, and built for its host,
                  it must not.
       SPLIT-HOOK a nugetgo.* package whose Windows build alone declares a package initializer (cobra's shape,
                  made here from SplitHook/Package) is imported by a program that is BUILT AND RUN: it must
@@ -223,7 +223,7 @@ function Invoke-OtherPlatformArm([string] $Name, [string[]] $Extra, [bool] $Expe
     if ($runCode -ne 0 -or -not ($run -match 'RID-COMPILE-ASSET: O_CREAT is ')) { return "FAIL ($Name): the fixture did not run clean (exit $runCode)" }
     # -TargetsFile brings the working tree's targets and not its golib, which prints the warning: read the record alone.
     $config = Get-Content -Raw (Join-Path $work 'bin/Debug/net10.0/RidCompileAsset.runtimeconfig.json')
-    $said = if ($TargetsFile) { $config -match "go2cs.BuildRuntimeIdentifier.*$other" } else { [bool]($run -match 'WARNING - this program was built for ') }
+    $said = if ($TargetsFile) { $config -match "go2cs.BuildRuntimeIdentifier.*$other" } else { [bool]($run -match 'WARNING - files opened with os.O_') }
     if ($said -ne $ExpectWarning) { return "FAIL ($Name): $(if ($ExpectWarning) { 'no warning' } else { 'an unexpected warning' }) at start-up" }
     return "PASS ($Name)"
 }

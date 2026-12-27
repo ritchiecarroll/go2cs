@@ -1111,6 +1111,62 @@ in the module before you convert it: with v1.64.0, and the libc v1.80.1 it bring
      sqlite/lib <- libc largeIntegerᴛ1 need=true have=false (valueclone record), so sqlite/lib kept its own lift.
      The seed's end-to-end arm is TestAdmittedUnionByValueCrossingWithTheSeedReadsAsGo (libc's union verbatim). -->
 
+## <a id="a-program-built-on-a-mac-and-run-elsewhere-can-empty-files"></a>A program built on a Mac and run on Linux or Windows, or the other way round, can empty files {#a-program-built-on-a-mac-and-run-elsewhere-can-empty-files}
+
+**Symptom.** You build a program on macOS without naming a platform, copy the output to Linux and run it there with
+`dotnet app.dll`. It starts, with no warning, but opens files in another way than the code says. A file that exists loses its content.
+On Linux, a program built on macOS does this:
+
+| The flags of `os.OpenFile` | What happens |
+|---|---|
+| `os.O_RDWR` or `os.O_WRONLY` with `os.O_CREATE`, the file exists | the file is **emptied** |
+| the same with `os.O_APPEND`, as for a log | the file is **emptied**, and then written |
+| `os.O_APPEND` without `os.O_CREATE` | the new text **overwrites** the start of the file |
+| `os.O_CREATE`, the file does not exist | error: no such file or directory |
+| `os.O_CREATE` with `os.O_EXCL`, the file exists | no error, and the file is **emptied** |
+
+`os.Create`, `os.ReadFile` and `os.WriteFile` are right, because the library itself opens the file there.
+
+**Which platforms.**
+
+| Built on, or for | Run on | Files |
+|---|---|---|
+| macOS | Linux or Windows | wrong |
+| Linux or Windows | macOS | wrong: there `os.O_APPEND` empties a file |
+| Windows | Linux, and the other way round | right, but for `os.O_SYNC` |
+| one system | the same system with another processor (`linux-x64` and `linux-arm64`) | right |
+
+A C# project of your own that uses `go.os` has the same fault as a converted program.
+
+**Cause.** C# copies the value of a constant into the program when it compiles it, and these constants of `os` have other values on
+macOS: `os.O_CREATE` is 512 there, which Linux and Windows read as `os.O_TRUNC`. The five are `O_APPEND`, `O_CREATE`, `O_EXCL`,
+`O_SYNC` and `O_TRUNC`. At run time .NET loads the right `go.*` packages for the system, but the program keeps the values it was
+built with. A constant that your module computes from Go's keeps its value too, `const flags = syscall.O_CREAT | syscall.O_EXCL`
+for one. `runtime.GOOS` is not affected, nor are the names of `syscall`: they are no constants in C# and are read when the program runs.
+
+**Workaround.** Build or publish for the system the program will run on: `dotnet build -r linux-x64`, or
+`dotnet publish -r linux-x64`. A module that go2cs converted has to be converted for that system first, `go2cs -platforms linux/amd64`,
+because the conversion also chooses the files your module has for one system, `store_linux.go` or `store_darwin.go`. The other
+names are `win-x64` with `windows/amd64`, `linux-arm64` with `linux/arm64`, and `osx-x64` and `osx-arm64` with `darwin/amd64` and
+`darwin/arm64`.
+
+**From 1.26.12.2 on the program warns you.** When it starts on such a system it prints a warning on standard error, once, that files
+can be emptied, with the command to build it right. A converted program built for Windows and run on Linux, or the other way
+round, says that it was converted for the other system. The program runs on after the warning. The packages before 1.26.12.2 print
+nothing. If you know that your program opens no files by these flags, build with `-p:GoAllowReferenceFlavor=true`: it then says
+nothing. That property also lets a build for a platform the packages do not ship go through, and it counts only on the command line.
+
+Tracked in [#64](https://github.com/ritchiecarroll/go2cs/issues/64).
+<!-- 2026-12-27 (C5), the warning: go.lib.targets writes the build's runtime identifier into the program's runtimeconfig.json
+     (go2cs.BuildRuntimeIdentifier) and golib compares it with the host (GoHostOfRecord.DescribeProgram). Gates: GolibTests
+     HostOfRecordTests; the OTHER-PLATFORM arms of src/tests/PackageTests/RidCompileAsset/test-rid-compile-asset.ps1. -->
+<!-- 2026-12-27 (C5): the first table and the rows of Windows and linux-arm64 were measured on linux-x64 with go.* 1.26.12.1 from
+     nuget.org: one program, compiled against each platform's build of the packages (-p:GoCompileRuntimeIdentifier=osx-arm64,
+     win-x64, linux-arm64, linux-x64) and run there. A build on a Mac was not used. Runs on macOS and on Windows were not measured:
+     their rows are read from the values in src/core/os/<system>/file.cs and src/core/syscall (1024, O_APPEND of Linux and
+     Windows, is O_TRUNC on macOS). O_SYNC is 4096 on Windows and 1052672 on Linux. 1.26.11.1 has the same constants (read, not
+     run). The other public constants of the library with a value by platform: none, counted over src/core. -->
+
 ## Platforms the packages do not ship
 
 The go.* packages ship `win-x64`, `linux-x64`, `linux-arm64`, `osx-x64` and `osx-arm64`. A package
@@ -1132,33 +1188,13 @@ the Windows build (a test harness that never runs the program, say), passes `-p:
 program then runs the Windows build wherever it runs. The property counts only on the command line: set in a
 project file it changes nothing, so a library cannot switch the check off for the projects that build it.
 
-A portable app built on a shipped platform and then RUN on a platform the packages do not ship is out of the build's sight.
-At start-up it prints a warning on standard error instead: for another operating system, and for the Linux build on another
-architecture.
+A portable app built on a shipped platform and then RUN on another one is out of the build's sight. At start-up
+it prints a warning on standard error instead: for another operating system, and for the Linux build on another
+architecture (`linux-x64` run on `linux-arm64`).
 
-**Name the platform (`-r <rid>`) when the program will run on another one**, even when both are shipped. A program built
-without it starts on every shipped platform, and .NET loads that platform's `go.*` packages beside it, but the program's own
-code stays the build platform's in two ways:
+**Name the platform (`-r <rid>`) when the program will run on another operating system**, even when both are shipped:
+[a program built on a Mac and run elsewhere can empty files](#a-program-built-on-a-mac-and-run-elsewhere-can-empty-files).
 
-- **It keeps five constants of `os`:** `O_APPEND`, `O_CREATE`, `O_EXCL`, `O_SYNC` and `O_TRUNC`. C# copies a constant's value
-  into the code that uses it. `os.O_CREATE` is 512 in a program built on macOS, and Linux reads 512 as `O_TRUNC`:
-  `os.OpenFile(name, os.O_RDWR|os.O_CREATE, 0644)` then empties a file that exists. A constant that your module computes from Go's,
-  `const flags = syscall.O_CREAT | syscall.O_EXCL`, keeps its value too. `runtime.GOOS` and the names of `syscall` themselves are no
-  constants in C#, so they are right wherever the program runs.
-- **It has the files your module has for that platform.** go2cs converts for one platform, so a module with `store_linux.go` and
-  `store_darwin.go` has one of the two. Convert for the other platform with `-platforms`, `linux/amd64` for one.
-
-When the program starts on another operating system, it says so: it prints a warning on standard error, once, that names both
-systems and the build command. A C# project of your own that references the `go.*` packages does the same. If the difference is
-meant, build with `-p:GoAllowReferenceFlavor=true`, and the program says nothing. The 1.26.12 packages and earlier ones print no
-warning.
-
-Tracked in [#64](https://github.com/ritchiecarroll/go2cs/issues/64).
-<!-- 2026-12-27 (C5): the warning. go.lib.targets writes the build's runtime identifier into the program's runtimeconfig.json
-     (go2cs.BuildRuntimeIdentifier) and golib compares it with the host (GoHostOfRecord.DescribeProgram). Measured on linux-x64
-     with go.* 1.26.12.1 from nuget.org, compiled against the osx-arm64 build (-p:GoCompileRuntimeIdentifier=osx-arm64): the
-     existing file came out empty with no message; with the new go.lib the warning came first. Gates: GolibTests
-     HostOfRecordTests; the OTHER-PLATFORM arms of src/tests/PackageTests/RidCompileAsset/test-rid-compile-asset.ps1. -->
 <!-- Source: DESIGN-linux-arm64-flavour.md section 0 (lane G, claude/g-la64-design 7831a23193), SEAT 0, cut by C2 as
      claude/c2-la64-seat0 on master 0c553534df, with REVIEW-linux-arm64-flavour.md F4 folded in (COORD ruling R2,
      2026-11-09: its own target, RID-split by runtimes/ presence, RID-graph aware, win-arm64 a warning, the run-time
@@ -1228,6 +1264,31 @@ Tracked in [#165](https://github.com/ritchiecarroll/go2cs/issues/165).
 <!-- Source: C1's run 42497561630 (claude/c1-darwin-threadcap a85e0cf11), on GitHub-hosted macOS runners: osx-arm64
      (macOS 15.8.2, kern.num_taskthreads 2048, first failure at 2,027 live goroutines) and osx-x64 (macOS 15.7.9, 3072,
      first failure at 3,051). The figures and their provenance sit beside the Limitations bullet. -->
+
+## <a id="on-macos-a-system-call-by-its-number-ends-the-program"></a>On macOS, a system call by its number ends the program {#on-macos-a-system-call-by-its-number-ends-the-program}
+
+**Symptom.** On macOS the program ends with exit code 139 and no message at
+
+```go
+_, _, errno := syscall.Syscall(syscall.SYS_IOCTL, fd, request, arg)
+```
+
+The same for `Syscall6`, `Syscall9`, `RawSyscall` and `RawSyscall6`, with any number, and for the functions of these names in
+`golang.org/x/sys/unix`. `pty.Open` and `pty.Start` of `github.com/creack/pty` make such a call. Linux is not affected.
+
+**Cause.** On macOS go2cs reaches the system through the C library, and these functions take the number for the address of a C
+function.
+
+**Workaround.** Call the function that has the system call's name: `syscall.Kill(pid, sig)` for `SYS_KILL`, and for `SYS_IOCTL`
+the ones of `golang.org/x/sys/unix`, such as `unix.IoctlGetTermios(fd, unix.TIOCGETA)`. Those go to the C library by name.
+<!-- 2026-12-27 (P1, J432; COORD 20261227T041312Z). Found by the row UnixChildAttributes of claude/p1-i14-macos-signals, whose first
+     step is an ioctl by number: exit code 139 with no output on osx-x64 (run 52052332504). The cause is read in
+     src/core/syscall/darwin/syscall_darwin_impl.cs, `call(trap, ...)`; go2cs 1.26.11.1 has the same lines, read, not run. The
+     relatives, x/sys/unix's names (its assembly jumps to syscall's) and creack/pty v1.1.18 (ioctl.go:14, pty_darwin.go) are read
+     too. The workaround: the README walkthrough's program asks unix.IoctlGetTermios through fatih/color, and release-smoke ran
+     it with the packages of 1.26.12.1 on osx-x64 and osx-arm64, equal to go run (run 51875726870, arm D-walkthrough);
+     syscall.Kill is what os.Process.Signal calls there. The cure is written on that branch, for the release after
+     1.26.12.2. -->
 
 ## On Linux, a program with more than about 16,000 goroutines alive ends
 
