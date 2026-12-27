@@ -1399,6 +1399,43 @@ A pointer parameter that the method dereferences is emitted the same way. Only a
 
 Guarded by: `TestPointerArithmeticFormEmitsUnsafeAdd`; `TestReceiverPointerEmitsItsBoxAtEveryUse`; `TestInteriorPointerMintCensus` (any converted method that emits `FromRef`, by name); `InteriorPointerRootTests` (`AMovedPointerEqualsAPointerAtTheSameAddress`, `EqualPointersHashAlikeAndFindEachOtherInAMap`, `AddOverANilPointerAnswersTheOffset`); the behavioral programs `InteriorPointerShapes` (reads and writes at a computed address inside a variable, a slice and an array field, and an interior pointer held across a collection as the only reference), `UnsafeOperations`, `UintptrUnsafePointerIdiom`, `FuncVsMethodOverload`, `UnsafePointerKeywordParam`, `ReflectNewAtField` and `UnsafePointerReceiverOutlives` (a receiver's pointer stored in a struct, returned and handed on, read after a collection).
 
+## A number at an offset from an element is `unsafe.At` — `*(*uintptr)(unsafe.Pointer(uintptr(unsafe.Pointer(&b[0])) + i))` needs no pointer
+
+A program that works through its bytes a word at a time reads and writes each word through a pointer it makes for that
+one expression: gorilla/websocket masks a frame so, and hash packages read their input so. As pointers in C# each word costs several objects and a
+pin. No one ever sees the pointer, so the converter names the place instead:
+
+<!-- source: src/tests/Behavioral/NumberAtElementPlace/main.go:39 -->
+```go
+*(*uintptr)(unsafe.Pointer(uintptr(unsafe.Pointer(&b[0])) + uintptr(i))) ^= kw
+```
+<!-- source: src/tests/Behavioral/NumberAtElementPlace/main.cs.target:38 -->
+```csharp
+@unsafe.At<byte, uintptr>(b, 0, (uintptr)i) ^= kw;
+```
+
+`@unsafe.At<T, U>(s, i, n)` is the `U` that begins `n` bytes after `s[i]`, `s` a slice or an array of `T`. It answers by reference, so it can be read, assigned, and
+changed in place (`^=`, `++`).
+
+**The form.** `*(*U)(P)`, read or written in the same expression, where all three hold:
+
+- `P` is the arithmetic form above, or `unsafe.Add`, directly over `unsafe.Pointer(&s[i])`;
+- `s` is a slice or an array whose elements are Go's own integers or floats, not a defined slice or array type and not a pointer to an array;
+- `U` is one of Go's own integer or float types.
+
+Every other form keeps its pointers: a pointer that is stored, returned or has its address taken again, a struct or a defined number read there, a
+rounded address, and an `unsafe.Pointer` whose origin the converter does not see.
+
+**At the ends.** `s[i]` is checked as in Go, and panics alike. Where the `U` lies in the array whole, `At` answers that
+memory, beyond the slice's own end too, as in Go. Where it does not, before the array, past it or across an end, the
+pointers answer as they do for the form written in two steps: over an array the read or write is refused by name, and over C memory it goes on.
+
+Guarded by: `NumberAtElementPlace`, output-compared with Go; `TestNumberAtAnElementPlace`, each form and each control;
+`UnsafeAtTests`, every offset around three slices against the pointers.
+<!-- 2026-12-27 (C3, issue 167, elementPlace.go). linux-x64, Release JIT: gorilla's maskBytes over 4,096 bytes takes 2.1 to 3.1 us once
+     compiled, up to 20 us in its first calls, 197 us through pointers that share their pin, 603 us with 1.26.12.1; Go 0.15 us. The
+     standard library has no such site. -->
+
 ## A numeric value pun READ is a bitcast — `*(*uint64)(unsafe.Pointer(&f))` boxes nothing
 
 Go's `math.Float64bits` is one line, `return *(*uint64)(unsafe.Pointer(&f))`, and Go compiles it to a
