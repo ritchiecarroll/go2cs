@@ -314,6 +314,22 @@ Tracked in [#103](https://github.com/ritchiecarroll/go2cs/issues/103).
 <!-- 2026-12-23 (C4, truth pass): the pointer field through a selector, read and stored, panicked before and is now right.
      Measured on linux/amd64 beside go run at 1.26.12. -->
 
+## <a id="the-first-word-of-a-struct-read-as-an-unsafe-pointer-is-its-address"></a>The first word of a struct or an array, read as an `unsafe.Pointer`, is its address {#the-first-word-of-a-struct-read-as-an-unsafe-pointer-is-its-address}
+
+**Symptom.** With `type S struct { P *int; N int }` and an `s` of it, `*(*unsafe.Pointer)(unsafe.Pointer(&s))` is `s.P` in Go. Here it
+is the address of `s`, **with no message**. It is the same for an array of pointers, and for a struct that begins with a map. The
+program compares or keeps a wrong pointer, and panics only when it reads through it. go2cs 1.26.11.1 does the same.
+
+The same load is right through a variable or a parameter of type `unsafe.Pointer`: `p := unsafe.Pointer(&s)`, then
+`*(*unsafe.Pointer)(p)`.
+
+**Workaround.** Name the field: `*(*unsafe.Pointer)(unsafe.Pointer(&s.P))`, or `unsafe.Pointer(s.P)`.
+
+Tracked in [#177](https://github.com/ritchiecarroll/go2cs/issues/177).
+<!-- 2026-12-27 (C5): the entry that the issue links to had not reached the page. Run beside go1.26.12 on linux/amd64 with the published
+     1.26.12.1: the struct and the array false, the field's address, a parameter and a variable true. The map and 1.26.11.1 are the
+     issue's words, not run here. -->
+
 ## <a id="unsafe-pointer-slot-write"></a>A write through `(*unsafe.Pointer)(unsafe.Pointer(&p))` does not reach every `p` {#unsafe-pointer-slot-write}
 
 `(*unsafe.Pointer)(unsafe.Pointer(&p))`, where `p` is a variable of another type than `unsafe.Pointer`, reads `p` as
@@ -1311,6 +1327,19 @@ type request struct {
      typed one and ends with "status is 3" after recovering the other; claude/p2-j400-refused-syscall goes on after it. The
      mark is taken off in golib's NativeStructMarshal.Call (GoNativeCall.Refused); guard: GolibTests
      ARefusedArgumentLeavesTheSystemCall. The refusal itself is open. -->
+
+## <a id="on-linux-readv-and-writev-over-an-array-of-iovec-give-bad-address"></a>On Linux, `readv` and `writev` over an array of `syscall.Iovec` give `bad address` {#on-linux-readv-and-writev-over-an-array-of-iovec-give-bad-address}
+
+**Symptom.** With `in := [2]syscall.Iovec{…}`,
+`syscall.Syscall(syscall.SYS_READV, fd, uintptr(unsafe.Pointer(&in)), 2)` returns -1 and `bad address` (`EFAULT`), where Go reads
+the bytes. `SYS_WRITEV` does the same. It takes the address of a whole array whose elements are structs with pointers. A slice of
+them is right, and so are an array with no pointer in it and a struct that holds the elements.
+
+**Workaround.** Give the address of the first element: `unsafe.Pointer(&in[0])`.
+
+Tracked in [#192](https://github.com/ritchiecarroll/go2cs/issues/192).
+<!-- 2026-12-27 (C5), beside go1.26.12 on linux/amd64 with the published 1.26.12.1: readv and writev over &in of a [2]syscall.Iovec
+     fail, over &in[0] of a slice both are right. The other two right forms are the issue's words. -->
 
 ## <a id="on-linux-reading-a-socket-address-through-golang-org-x-sys-panics"></a>On Linux, reading a socket address through golang.org/x/sys panics {#on-linux-reading-a-socket-address-through-golang-org-x-sys-panics}
 
@@ -5996,6 +6025,18 @@ Tracked in [#195](https://github.com/ritchiecarroll/go2cs/issues/195).
      MarshalJSON and the package-level type as a native program on win-x64 with 1.26.12.1: the first two equal Go, the third panics.
      InheritedTypeTemplate.FieldBoxNames left out the embeds. -->
 
+## <a id="under-native-aot-reflect-cannot-read-the-methods-of-a-generic-type-defined-over-a-function"></a>Under Native AOT, `reflect` cannot read the methods of a generic type defined over a function {#under-native-aot-reflect-cannot-read-the-methods-of-a-generic-type-defined-over-a-function}
+
+**Symptom.** With `type Fn[V any] func(V)` that has a method `Fun`, `reflect.TypeOf(new(Fn[int])).Method(0)` panics in a Native AOT
+executable: `go2cs: cannot close method Fun of main.Fn[int] over its type arguments`. Go and the JIT run it. Generic types defined
+over a struct, a number, a string, an array, a slice, a map or a channel have their methods there.
+
+**Workaround.** Put the function into a struct, `type Fn[V any] struct{ f func(V) }`, or publish without Native AOT.
+
+Tracked in [#196](https://github.com/ritchiecarroll/go2cs/issues/196).
+<!-- 2026-12-27 (C5), linux-x64 with the published 1.26.12.1: a program with Fn and a Box over a struct, published with PublishAot: Box
+     answers, Fn panics with this text; under the JIT both answer as go1.26.12. The other kinds are the issue's words. -->
+
 ## <a id="under-native-aot-a-generic-decode-reflectnew-and-json-iterator-can-panic-for-a-slice-of-your-own-type"></a>Under Native AOT, a decode in a generic function, `reflect.New` and json-iterator can panic for a slice, map or array of your own type {#under-native-aot-a-generic-decode-reflectnew-and-json-iterator-can-panic-for-a-slice-of-your-own-type}
 
 **Symptom.** In a Native AOT executable (`PublishAot`), this program panics where Go and the JIT run it:
@@ -6299,7 +6340,7 @@ to the caller's slice after the copy is made does not reach it.
 **Workaround.** Declare the parameter as `[]*T`, so the caller's slice is passed as it is, or copy the slice
 explicitly before the call, so that in Go too the write does not reach what the callee reads.
 
-Tracked in [#80](https://github.com/ritchiecarroll/go2cs/issues/80).
+Tracked in [#80](https://github.com/ritchiecarroll/go2cs/issues/80), and under the constraint `error` in [#179](https://github.com/ritchiecarroll/go2cs/issues/179).
 <!-- 2026-12-16 (C1, cut A fold, COORD 20261216T191243Z ruling (b), 20261216T195622Z direct): measured at a07c4dd647 with a probe whose callee
      calls a func parameter that writes items[0] (Apply(items, f), ApplyV(f, items...)): Go printed z, the converted
      program x. The callback that the callee itself calls is now refused by name (callbackBeforeRead,
@@ -7256,6 +7297,8 @@ the call `o.Tag()` builds and the method value `f := o.Tag` does not (CS1061).
 **Fix.** Fixed in go2cs 1.26.12.1; convert the module again and build with its packages.
 
 **Workaround on 1.26.11.1.** Name the embed: `o.Gen.Get()`, `f := o.Gen.Tag`.
+
+Tracked in [#139](https://github.com/ritchiecarroll/go2cs/issues/139).
 <!-- 2026-12-23 (account A's reviewer): sixteen small programs, windows/amd64, with the generator of row 314 and at the tag
      nuget-1.26.11.1 beside go1.26.12, the workarounds and the forms that build too. Found by the generator of embeds over
      three packages: 43 of its 48 selectors that do not build are of this kind. For the release after 1.26.12.1. -->
@@ -7278,6 +7321,8 @@ build of the same package.
 
 **Workaround on 1.26.12.1.** Name the platform: `dotnet build -r linux-x64`, or `dotnet run -r linux-x64`. A `dotnet publish` of a
 converted program names it by itself, and its lines are right.
+
+Tracked in [#178](https://github.com/ritchiecarroll/go2cs/issues/178).
 <!-- 2026-12-27 (P2, issue 178, found by P3: a frame of syscall.Syscall at line 1405 of the Windows build's syscall_windows.cs). A program that
      prints the frames above a callback of os.Expand, filepath.WalkDir, io.WriteString, time.AfterFunc, net/http and io.Copy, beside
      go run at 1.26.12 on linux/amd64 with the published 1.26.12.1: os.Expand, os.genericWriteTo and os.(*File).WriteTo wrong; with
