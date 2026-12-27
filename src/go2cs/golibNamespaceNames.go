@@ -256,6 +256,7 @@ var golibFriendAssemblies = nameSet(
 	"GolibTests",
 	"go.internal.sync",
 	"go.runtime",
+	"go.unique",
 	"go.unsafe",
 )
 

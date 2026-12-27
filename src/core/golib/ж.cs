@@ -15,7 +15,7 @@ using go.golib;
 [assembly:InternalsVisibleTo("go.unsafe")]
 [assembly:InternalsVisibleTo("GolibTests")]
 [assembly:InternalsVisibleTo("go.runtime")] // runtime.Gosched delegates to golib's GoschedBackoff escalation
-[assembly:InternalsVisibleTo("go.internal.sync")] // for one use: the hand-owned HashTrieMap (sync.Map) takes map's own key comparer, GoEqualityComparer.ForKeys
+[assembly:InternalsVisibleTo("go.internal.sync"), InternalsVisibleTo("go.unique")] // for one use each: the hand-owned HashTrieMap (sync.Map) and unique's newCanonMap take map's own key comparer, GoEqualityComparer.ForKeys
 
 namespace go;
 

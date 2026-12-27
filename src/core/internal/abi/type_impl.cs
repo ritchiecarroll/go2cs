@@ -994,8 +994,8 @@ public static ChanDir ChanDir(this ж<Type> Ꮡt) {
 // ⚠ WHAT THE PROJECTION HONORS, AND WHAT IT DOES NOT. Key and Elem are REAL -- they come from the
 // same hand-owned accessors reflect already reads, so a caller walking the map's types gets Go's
 // answer. HASHER IS A FUNCTION OF THE SEED ALONE, which is the honest maximum here and not a
-// shortcut: Go's Hasher means "the key's bytes are AT this address", and the only caller of an
-// installed hook in this corpus invokes it with a NIL pointer and discards the key
+// shortcut: Go's Hasher means "the key's bytes are AT this address", and the one caller of an
+// installed hook in this corpus (unique's map has a hash of its own, canonmap_impl.cs) invokes it with a NIL pointer and discards the key
 // (internal/sync/hashtriemap.cs:234, over noAddress at :554) because a managed address names no
 // value. That file's own taxonomy classes an address-IGNORING hook as the honorable kind (:132) and
 // states at :136-139 that every honorable hook here is a function of the seed alone -- so honoring
