@@ -23,7 +23,7 @@ namespace go;
 /// <para>
 /// Every Go type is therefore REGISTERED: go2cs-gen emits, in each package class, an empty module initializer
 /// carrying one <see cref="DynamicDependencyAttribute"/> per Go type it generates for (<see cref="StructMembers"/>,
-/// <see cref="WrapperMembers"/> or <see cref="InterfaceMembers"/>), and <see cref="RegisterGolibTypes"/> below lists
+/// <see cref="WrapperMembers"/> or <see cref="InterfaceMembers"/>) and per other struct of that class, and <see cref="RegisterGolibTypes"/> below lists
 /// golib's own. Both trimmers honor a dynamic dependency of a kept method, and a module initializer is always kept, so
 /// nothing executes at run time. An interface adapter registers itself on its CONSTRUCTOR (its wrapped field and its
 /// constructors, the two things golib reads of one), so an adapter a program never builds costs nothing. An attribute
@@ -32,9 +32,9 @@ namespace go;
 /// <para>
 /// golib's reflection sites carry <c>UnconditionalSuppressMessage</c> with <see cref="RegisteredTypeJustification"/>
 /// or <see cref="RegisteredGenericJustification"/>. What keeps the justification true: GenTests' registry guard (every
-/// type the generator generates for is registered), GolibTests' corpus guard (every Go type and adapter in a loaded
+/// type the generator generates for is registered), GolibTests' corpus guard (every Go type, struct and adapter in a loaded
 /// converted assembly is registered), and at run time <see cref="GoFieldMetadata"/>, which refuses by name a struct
-/// whose fields are missing. An assembly with no registration (the hand-owned go.weak, or one built before it) is trimmed
+/// whose fields are missing. An assembly with no registration (one built before it) is trimmed
 /// like the others if it carries the IsTrimmable mark, and a struct of it that lost its fields is refused by that tripwire.
 /// </para>
 /// </remarks>

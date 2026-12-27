@@ -27,12 +27,19 @@ public sealed class GoTypeDeclarationFinder(string attributeFullName) : ISyntaxC
 {
     public List<(BaseTypeDeclarationSyntax targetSyntax, List<AttributeSyntax> attributes, bool byRule)> Targets = [];
 
-    public bool HasTargets => Targets.Count > 0;
+    // Every struct declared directly in a package class, whoever wrote it. A hand-written one that is no target gets
+    // nothing generated, but golib reflects over it like any other, so TypeGenerator registers it for trimming.
+    public List<StructDeclarationSyntax> PackageStructs = [];
+
+    public bool HasTargets => Targets.Count > 0 || PackageStructs.Count > 0;
 
     public void OnVisitSyntaxNode(GeneratorSyntaxContext context)
     {
         if (context.Node is not BaseTypeDeclarationSyntax targetSyntax)
             return;
+
+        if (targetSyntax is StructDeclarationSyntax structSyntax && structSyntax.IsInPackageClass())
+            PackageStructs.Add(structSyntax);
 
         List<AttributeSyntax> attributes = [];
 
