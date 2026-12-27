@@ -200,7 +200,10 @@ writes it on the first pack (see *Customizing the package page* below). Its gene
 whose module path links the Go source at its version, a badge row, and the license line. There is no "PROOF:" in it
 or in the description (owner review, 2026-10-10). VALIDATION.md is packed beside it as a file the README links.
 `-LicenseSpdx` names the upstream license for that line (for example `MIT` or `BSD-3-Clause`): the caller states it,
-and the pack never infers it. The icon defaults to the go2cs icon the conversion carries. The README's links into the
+and the pack never infers it. A module's `NOTICE` file is packed beside its license, whatever the license is, and the pack
+reads the package back and refuses one that lacks either file or carries another text. A module it depends on is
+named with `-ThirdPartyPackage <module>=<ID>@<PV>`, and the pack refuses a package of another version than the one the
+conversion compiled; only its revision may differ. The icon defaults to the go2cs icon the conversion carries. The README's links into the
 conversion repository name the tag `nuget-<PV>` (COORD ruling, 2026-10-10; section 4, step 5); a rehearsal package
 names its release's tag, because a rehearsal version is never tagged.
 
@@ -370,7 +373,8 @@ COORD rules sections 1-3 green before this step. The owner works this step from 
      left them;
    - `PR`'s root `Directory.Build.props` and `Directory.Build.targets`. Without the root `Directory.Build.props` the
      project does not restore (NU1015), because `GoStdLibVersion` is set there;
-   - the module's LICENSE verbatim (B6), a README (for a third-party conversion, ending with the maintainers section:
+   - the module's LICENSE verbatim (B6) and its `NOTICE` where it has one (Apache-2.0 section 4(d); COORD ruling
+     2026-12-26), both as the package carries them, a README (for a third-party conversion, ending with the maintainers section:
      section 2, "The conversion repository's README"), and a `.gitignore` for the build output (`.artifacts/`);
    - the packed VALIDATION.md and its per-package proof pages, byte for byte as the package carries them;
    - when a packed project references another converted module (a `ProjectReference` into `PR/pkg/`), the referenced
@@ -404,7 +408,9 @@ COORD rules sections 1-3 green before this step. The owner works this step from 
    package that references more (cobra/doc: go-md2man, blackfriday, yaml.v3) does not build from the repository, and the
    README says so.
 
-   Before pushing, build a fresh copy with `dotnet build -c Release -p:GoStdLibVersion=R`. For hashset (2026-10-09)
+   Before pushing, run `src/tools/nugetgo/Assert-NugetgoConversionRepository.ps1 <ID>.<PV>.nupkg <folder>`, which refuses a
+   folder without a license or NOTICE file of the package, and build a fresh copy with
+   `dotnet build -c Release -p:GoStdLibVersion=R`. For hashset (2026-10-09)
    the dll it built carried the same version and copyright attributes as the packed one, which is what lets a rebuild
    from the repository reproduce the package's assembly attributes.
 

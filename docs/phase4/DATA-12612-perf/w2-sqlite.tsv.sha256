@@ -1,0 +1,8 @@
+sqlite-perf-min	go	4a9f0b72ebfee1a7fc7434c7ba963e95dd17129d3a0089d0dd9c56fa1d9f8443	60	exit 0	verify-run wall 752 ms
+sqlite-perf-min	jit	4a9f0b72ebfee1a7fc7434c7ba963e95dd17129d3a0089d0dd9c56fa1d9f8443	60	exit 0	verify-run wall 6262 ms
+sqlite-old-min	go	52b2ac01cf76b5913cda0ee88f56c67e9c63eb870d8e0ec4a4c47d027951bf82	66	exit 0	verify-run wall 41 ms
+sqlite-old-min	jit	52b2ac01cf76b5913cda0ee88f56c67e9c63eb870d8e0ec4a4c47d027951bf82	66	exit 0	verify-run wall 2849 ms
+sqlite-perf	go	e282e6d9910aaab09a91380357862ab5b60d4c16ad104512e3a929eddd895933	90	exit 0	verify-run wall 1634 ms
+sqlite-perf	jit	e282e6d9910aaab09a91380357862ab5b60d4c16ad104512e3a929eddd895933	90	exit 0	verify-run wall 100540 ms
+sqlite-old	go	80e42482ba627e0454a24a53aaafc82b513c8068ce706bfc6732c8e884d4c46b	105	exit 0	verify-run wall 1090 ms
+sqlite-old	jit	80e42482ba627e0454a24a53aaafc82b513c8068ce706bfc6732c8e884d4c46b	105	exit 0	verify-run wall 53871 ms

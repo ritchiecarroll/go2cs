@@ -1,0 +1,178 @@
+**Environment:** AMD Ryzen 5 PRO 6650U with Radeon Graphics · Microsoft Windows 10.0.26300 · .NET SDK 10.0.400 · 2026-12-26
+
+Columns (RID and shape): Go = `windows/amd64`, default `GOAMD64`; C# (JIT) = framework-dependent, `win-x64` apphost; C# (ReadyToRun) = `win-x64`, self-contained, partial trim, ReadyToRun (the converter template's own `dotnet publish -c Release -r win-x64`); C# (Native AOT) = `win-x64`, self-contained, partial trim, default instruction set, published on another box and admitted by its manifest. Diagnostic arms: Tc0 = the JIT binary with `DOTNET_TieredCompilation=0`; Fd1 = `win-x64`, framework-dependent, untrimmed, ReadyToRun. Median of 5 runs (11 for the review rows), 1 discarded warmup, legs interleaved. Workload time is in-program; the Startup row is process wall time.
+
+### Leg go1.26.12.1: go.* 1.26.12.1
+
+Template default: the version the converter writes floats to the newest matching release on the feed, which resolved to 1.26.12.1.
+
+C# (ReadyToRun) in this leg, as published: own code IL-only, golib ReadyToRun.
+
+| Benchmark | Go | C# (JIT) | C# (ReadyToRun) | C# (Native AOT) |
+|---|---:|---:|---:|---:|
+| Startup | 25.0 | 588.1 (23.51×) | 437.9 (17.51×) | n/a |
+| Fib | 114.4 | 96.6 (0.84×) | 100.8 (0.88×) | n/a |
+| Sieve | 61.3 | 138.3 (2.25×) | 129.3 (2.11×) | n/a |
+| MatMul | 115.5 | 216.3 (1.87×) | 219.9 (1.90×) | n/a |
+| String | 103.5 | 271.3 (2.62×) | 269.5 (2.60×) | n/a |
+| StringView | 9.4 | 22.3 (2.36×) | 22.3 (2.36×) | n/a |
+| StringMatch | 168.2 | 660.5 (3.93×) | 764.7 (4.55×) | n/a |
+| Map | 646.1 | 243.9 (0.38×) | 240.1 (0.37×) | n/a |
+| Sort | 135.0 | 254.8 (1.89×) | 254.5 (1.89×) | n/a |
+| Channel | 40.1 | 89.4 (2.23×) | 107.9 (2.69×) | n/a |
+| IfaceCall | 184.2 | 383.0 (2.08×) | 395.5 (2.15×) | n/a |
+| Iface | 83.6 | 387.4 (4.63×) | 383.6 (4.59×) | n/a |
+| IfaceShell | 22.7 | 549.7 (24.20×) | 544.7 (23.98×) | n/a |
+| IfaceShellChurn | 36.9 | 875.2 (23.74×) | 940.2 (25.51×) | n/a |
+| DeferPanic | 69.0 | 780.3 (11.32×) | 791.4 (11.48×) | n/a |
+| FieldView | 40.6 | 1,074.4 (26.46×) | 1,039.8 (25.60×) | n/a |
+| FuncConv | 81.1 | 563.9 (6.95×) | 566.4 (6.98×) | n/a |
+| RefLower | 240.5 | 499.9 (2.08×) | 526.4 (2.19×) | n/a |
+| TlsHandshake | 189.4 | 1,636.0 (8.64×) | 1,673.1 (8.84×) | n/a |
+
+### Leg go1.26.11.1: go.* 1.26.11.1
+
+Pinned: every build and publish of this leg sets `-p:GoStdLibVersion=1.26.11.1`, as the converted Directory.Build.props tells a consumer to, because the version it writes floats to a later release on the feed.
+
+C# (ReadyToRun) in this leg, as published: own code IL-only, golib ReadyToRun.
+
+| Benchmark | Go | C# (JIT) | C# (ReadyToRun) | C# (Native AOT) |
+|---|---:|---:|---:|---:|
+| Startup | 25.5 | 515.0 (20.21×) | 387.6 (15.21×) | n/a |
+| Fib | 115.2 | 97.3 (0.84×) | 100.5 (0.87×) | n/a |
+| Sieve | 61.2 | 135.5 (2.21×) | 130.0 (2.13×) | n/a |
+| MatMul | 113.7 | 213.1 (1.87×) | 213.3 (1.88×) | n/a |
+| String | 103.4 | 358.4 (3.47×) | 1,679.1 (16.24×) | n/a |
+| StringView | 9.4 | 22.5 (2.38×) | 21.9 (2.32×) | n/a |
+| StringMatch | 170.2 | 700.3 (4.11×) | 775.2 (4.55×) | n/a |
+| Map | 646.0 | 244.9 (0.38×) | 240.5 (0.37×) | n/a |
+| Sort | 139.8 | 255.5 (1.83×) | 254.8 (1.82×) | n/a |
+| Channel | 40.0 | 83.9 (2.10×) | 103.8 (2.60×) | n/a |
+| IfaceCall | 181.8 | 360.1 (1.98×) | 397.9 (2.19×) | n/a |
+| Iface | 82.8 | 379.0 (4.58×) | 375.9 (4.54×) | n/a |
+| IfaceShell | 21.8 | 518.2 (23.78×) | 517.7 (23.76×) | n/a |
+| IfaceShellChurn | 36.8 | 1,001.4 (27.18×) | 1,026.3 (27.86×) | n/a |
+| DeferPanic | 65.3 | 764.0 (11.70×) | 759.5 (11.63×) | n/a |
+| FieldView | 41.4 | 1,910.8 (46.15×) | 2,044.6 (49.38×) | n/a |
+| FuncConv | 79.6 | 11,113.8 (139.56×) | 11,115.1 (139.58×) | n/a |
+| RefLower | 239.7 | 503.0 (2.10×) | 526.8 (2.20×) | n/a |
+| TlsHandshake | 126.2 | 1,098.5 (8.71×) | 1,095.1 (8.68×) | n/a |
+
+### Diagnostics (record only)
+
+| Benchmark | Leg | Arm | Median | Min..Max | Runs |
+|---|---|---|---:|---:|---:|
+| Startup | go1.26.12.1 | Go | 25.0 | 23.2..28.0 | 11 |
+| Startup | go1.26.12.1 | Jit | 588.1 | 582.0..600.0 | 11 |
+| Startup | go1.26.12.1 | ReadyToRun | 437.9 | 433.9..441.8 | 11 |
+| Startup | go1.26.11.1 | Go | 25.5 | 23.6..29.1 | 11 |
+| Startup | go1.26.11.1 | Jit | 515.0 | 507.3..524.7 | 11 |
+| Startup | go1.26.11.1 | ReadyToRun | 387.6 | 379.4..402.0 | 11 |
+| Fib | go1.26.12.1 | Go | 114.4 | 113.7..122.8 | 5 |
+| Fib | go1.26.12.1 | Jit | 96.6 | 95.0..102.8 | 5 |
+| Fib | go1.26.12.1 | ReadyToRun | 100.8 | 99.5..416.9 | 5 |
+| Fib | go1.26.11.1 | Go | 115.2 | 113.4..117.8 | 5 |
+| Fib | go1.26.11.1 | Jit | 97.3 | 97.0..99.9 | 5 |
+| Fib | go1.26.11.1 | ReadyToRun | 100.5 | 98.8..101.9 | 5 |
+| Sieve | go1.26.12.1 | Go | 61.3 | 59.9..63.1 | 5 |
+| Sieve | go1.26.12.1 | Jit | 138.3 | 135.4..139.7 | 5 |
+| Sieve | go1.26.12.1 | ReadyToRun | 129.3 | 127.0..134.1 | 5 |
+| Sieve | go1.26.11.1 | Go | 61.2 | 51.3..62.0 | 5 |
+| Sieve | go1.26.11.1 | Jit | 135.5 | 132.3..139.6 | 5 |
+| Sieve | go1.26.11.1 | ReadyToRun | 130.0 | 127.7..133.1 | 5 |
+| MatMul | go1.26.12.1 | Go | 115.5 | 113.7..124.3 | 5 |
+| MatMul | go1.26.12.1 | Jit | 216.3 | 213.9..220.0 | 5 |
+| MatMul | go1.26.12.1 | ReadyToRun | 219.9 | 213.9..220.9 | 5 |
+| MatMul | go1.26.11.1 | Go | 113.7 | 113.5..134.0 | 5 |
+| MatMul | go1.26.11.1 | Jit | 213.1 | 210.9..219.2 | 5 |
+| MatMul | go1.26.11.1 | ReadyToRun | 213.3 | 210.9..219.2 | 5 |
+| String | go1.26.12.1 | Go | 103.5 | 103.1..105.7 | 5 |
+| String | go1.26.12.1 | Jit | 271.3 | 269.1..417.5 | 5 |
+| String | go1.26.12.1 | ReadyToRun | 269.5 | 264.1..403.7 | 5 |
+| String | go1.26.11.1 | Go | 103.4 | 103.2..105.9 | 5 |
+| String | go1.26.11.1 | Jit | 358.4 | 310.2..485.8 | 5 |
+| String | go1.26.11.1 | ReadyToRun | 1,679.1 | 1,326.5..2,342.8 | 5 |
+| StringView | go1.26.12.1 | Go | 9.4 | 9.4..9.9 | 5 |
+| StringView | go1.26.12.1 | Jit | 22.3 | 20.0..22.8 | 5 |
+| StringView | go1.26.12.1 | ReadyToRun | 22.3 | 21.7..22.9 | 5 |
+| StringView | go1.26.11.1 | Go | 9.4 | 9.3..10.0 | 5 |
+| StringView | go1.26.11.1 | Jit | 22.5 | 22.2..23.1 | 5 |
+| StringView | go1.26.11.1 | ReadyToRun | 21.9 | 19.9..22.1 | 5 |
+| StringMatch | go1.26.12.1 | Go | 168.2 | 167.3..187.4 | 5 |
+| StringMatch | go1.26.12.1 | Jit | 660.5 | 638.4..722.8 | 5 |
+| StringMatch | go1.26.12.1 | ReadyToRun | 764.7 | 719.1..781.7 | 5 |
+| StringMatch | go1.26.11.1 | Go | 170.2 | 165.6..180.4 | 5 |
+| StringMatch | go1.26.11.1 | Jit | 700.3 | 687.2..723.2 | 5 |
+| StringMatch | go1.26.11.1 | ReadyToRun | 775.2 | 652.2..792.6 | 5 |
+| Map | go1.26.12.1 | Go | 646.1 | 634.1..654.0 | 5 |
+| Map | go1.26.12.1 | Jit | 243.9 | 240.6..245.9 | 5 |
+| Map | go1.26.12.1 | ReadyToRun | 240.1 | 233.2..246.6 | 5 |
+| Map | go1.26.11.1 | Go | 646.0 | 639.1..652.9 | 5 |
+| Map | go1.26.11.1 | Jit | 244.9 | 243.1..248.9 | 5 |
+| Map | go1.26.11.1 | ReadyToRun | 240.5 | 230.8..247.6 | 5 |
+| Sort | go1.26.12.1 | Go | 135.0 | 132.9..143.9 | 11 |
+| Sort | go1.26.12.1 | Jit | 254.8 | 253.1..265.5 | 11 |
+| Sort | go1.26.12.1 | ReadyToRun | 254.5 | 252.1..260.5 | 11 |
+| Sort | go1.26.11.1 | Go | 139.8 | 133.0..144.7 | 11 |
+| Sort | go1.26.11.1 | Jit | 255.5 | 250.9..259.9 | 11 |
+| Sort | go1.26.11.1 | ReadyToRun | 254.8 | 250.6..257.9 | 11 |
+| Channel | go1.26.12.1 | Go | 40.1 | 38.9..44.3 | 11 |
+| Channel | go1.26.12.1 | Jit | 89.4 | 79.0..97.3 | 11 |
+| Channel | go1.26.12.1 | ReadyToRun | 107.9 | 77.6..122.5 | 11 |
+| Channel | go1.26.11.1 | Go | 40.0 | 38.7..43.5 | 11 |
+| Channel | go1.26.11.1 | Jit | 83.9 | 76.9..105.9 | 11 |
+| Channel | go1.26.11.1 | ReadyToRun | 103.8 | 76.8..123.9 | 11 |
+| IfaceCall | go1.26.12.1 | Go | 184.2 | 177.7..189.1 | 11 |
+| IfaceCall | go1.26.12.1 | Jit | 383.0 | 346.1..404.3 | 11 |
+| IfaceCall | go1.26.12.1 | ReadyToRun | 395.5 | 337.4..412.1 | 11 |
+| IfaceCall | go1.26.11.1 | Go | 181.8 | 177.0..187.9 | 11 |
+| IfaceCall | go1.26.11.1 | Jit | 360.1 | 322.3..400.1 | 11 |
+| IfaceCall | go1.26.11.1 | ReadyToRun | 397.9 | 355.8..416.8 | 11 |
+| Iface | go1.26.12.1 | Go | 83.6 | 80.9..89.4 | 11 |
+| Iface | go1.26.12.1 | Jit | 387.4 | 355.0..433.6 | 11 |
+| Iface | go1.26.12.1 | ReadyToRun | 383.6 | 377.2..509.2 | 11 |
+| Iface | go1.26.11.1 | Go | 82.8 | 81.7..92.0 | 11 |
+| Iface | go1.26.11.1 | Jit | 379.0 | 372.6..401.3 | 11 |
+| Iface | go1.26.11.1 | ReadyToRun | 375.9 | 349.9..475.4 | 11 |
+| IfaceShell | go1.26.12.1 | Go | 22.7 | 21.6..23.8 | 5 |
+| IfaceShell | go1.26.12.1 | Jit | 549.7 | 536.7..559.0 | 5 |
+| IfaceShell | go1.26.12.1 | ReadyToRun | 544.7 | 538.3..894.0 | 5 |
+| IfaceShell | go1.26.11.1 | Go | 21.8 | 21.6..22.7 | 5 |
+| IfaceShell | go1.26.11.1 | Jit | 518.2 | 517.0..524.2 | 5 |
+| IfaceShell | go1.26.11.1 | ReadyToRun | 517.7 | 512.0..531.0 | 5 |
+| IfaceShellChurn | go1.26.12.1 | Go | 36.9 | 33.9..37.3 | 5 |
+| IfaceShellChurn | go1.26.12.1 | Jit | 875.2 | 852.7..1,044.9 | 5 |
+| IfaceShellChurn | go1.26.12.1 | ReadyToRun | 940.2 | 877.1..1,094.0 | 5 |
+| IfaceShellChurn | go1.26.11.1 | Go | 36.8 | 35.1..39.8 | 5 |
+| IfaceShellChurn | go1.26.11.1 | Jit | 1,001.4 | 982.4..1,141.6 | 5 |
+| IfaceShellChurn | go1.26.11.1 | ReadyToRun | 1,026.3 | 1,013.0..1,366.7 | 5 |
+| DeferPanic | go1.26.12.1 | Go | 69.0 | 61.1..71.5 | 5 |
+| DeferPanic | go1.26.12.1 | Jit | 780.3 | 769.1..790.7 | 5 |
+| DeferPanic | go1.26.12.1 | ReadyToRun | 791.4 | 777.7..1,115.0 | 5 |
+| DeferPanic | go1.26.11.1 | Go | 65.3 | 61.6..70.9 | 5 |
+| DeferPanic | go1.26.11.1 | Jit | 764.0 | 757.4..859.9 | 5 |
+| DeferPanic | go1.26.11.1 | ReadyToRun | 759.5 | 750.7..793.6 | 5 |
+| FieldView | go1.26.12.1 | Go | 40.6 | 40.1..46.9 | 5 |
+| FieldView | go1.26.12.1 | Jit | 1,074.4 | 1,058.4..1,097.4 | 5 |
+| FieldView | go1.26.12.1 | ReadyToRun | 1,039.8 | 1,035.0..1,059.7 | 5 |
+| FieldView | go1.26.11.1 | Go | 41.4 | 40.1..44.7 | 5 |
+| FieldView | go1.26.11.1 | Jit | 1,910.8 | 1,868.0..2,345.6 | 5 |
+| FieldView | go1.26.11.1 | ReadyToRun | 2,044.6 | 2,022.3..2,067.5 | 5 |
+| FuncConv | go1.26.12.1 | Go | 81.1 | 77.6..82.9 | 5 |
+| FuncConv | go1.26.12.1 | Jit | 563.9 | 555.2..584.3 | 5 |
+| FuncConv | go1.26.12.1 | ReadyToRun | 566.4 | 555.3..800.1 | 5 |
+| FuncConv | go1.26.11.1 | Go | 79.6 | 77.9..81.7 | 5 |
+| FuncConv | go1.26.11.1 | Jit | 11,113.8 | 11,050.1..11,207.0 | 5 |
+| FuncConv | go1.26.11.1 | ReadyToRun | 11,115.1 | 10,961.4..11,288.9 | 5 |
+| RefLower | go1.26.12.1 | Go | 240.5 | 237.7..247.0 | 11 |
+| RefLower | go1.26.12.1 | Jit | 499.9 | 498.0..544.1 | 11 |
+| RefLower | go1.26.12.1 | ReadyToRun | 526.4 | 519.4..529.2 | 11 |
+| RefLower | go1.26.11.1 | Go | 239.7 | 238.1..244.7 | 11 |
+| RefLower | go1.26.11.1 | Jit | 503.0 | 496.6..537.9 | 11 |
+| RefLower | go1.26.11.1 | ReadyToRun | 526.8 | 518.7..557.1 | 11 |
+| TlsHandshake | go1.26.12.1 | Go | 189.4 | 187.8..195.2 | 5 |
+| TlsHandshake | go1.26.12.1 | Jit | 1,636.0 | 1,610.9..1,650.0 | 5 |
+| TlsHandshake | go1.26.12.1 | ReadyToRun | 1,673.1 | 1,653.5..1,678.8 | 5 |
+| TlsHandshake | go1.26.11.1 | Go | 126.2 | 125.1..128.1 | 5 |
+| TlsHandshake | go1.26.11.1 | Jit | 1,098.5 | 1,086.5..1,133.1 | 5 |
+| TlsHandshake | go1.26.11.1 | ReadyToRun | 1,095.1 | 1,090.1..1,107.0 | 5 |

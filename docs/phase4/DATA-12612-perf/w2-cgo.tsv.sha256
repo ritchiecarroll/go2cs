@@ -1,0 +1,4 @@
+cgo-perf-min	go	4a9f0b72ebfee1a7fc7434c7ba963e95dd17129d3a0089d0dd9c56fa1d9f8443	60	exit 0	verify-run wall 686 ms
+cgo-perf-min	jit	4a9f0b72ebfee1a7fc7434c7ba963e95dd17129d3a0089d0dd9c56fa1d9f8443	60	exit 0	verify-run wall 2279 ms
+cgo-perf	go	e282e6d9910aaab09a91380357862ab5b60d4c16ad104512e3a929eddd895933	90	exit 0	verify-run wall 1163 ms
+cgo-perf	jit	e282e6d9910aaab09a91380357862ab5b60d4c16ad104512e3a929eddd895933	90	exit 0	verify-run wall 3097 ms

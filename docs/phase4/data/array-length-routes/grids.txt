@@ -1,0 +1,217 @@
+2503 marks under Go, 2400 of them in every arm. Each cell: equal as in Go / equal and named as in Go.
+
+| route | marks | 1.26.11.1 | 1.26.12.1 | 9aeaf3ee74 |
+|:--|--:|--:|--:|--:|
+| `TypeFor[T]()` written out | 39 | 39 / 7 | 39 / 30 | 39 / 32 |
+| `TypeOf` of a value, a zero value, `&v`, `(*T)(nil)` | 156 | 110 / 27 | 140 / 115 | 150 / 125 |
+| `Elem`, `Key` of a slice, array or map type | 235 | 201 / 43 | 206 / 162 | 200 / 166 |
+| `Elem` of a channel type | 78 | 60 / 14 | 38 / 30 | 78 / 64 |
+| `Field(0).Type` of a struct, `Value.Field` | 195 | 105 / 35 | 179 / 144 | 190 / 155 |
+| `In`, `Out` of a func or a method | 156 | 125 / 28 | 68 / 64 | 68 / 64 |
+| `Value.Elem`, `Index`, `MapIndex` | 117 | 107 / 21 | 106 / 83 | 108 / 87 |
+| `Value.Call` | 78 | 68 / 14 | 33 / 25 | 36 / 28 |
+| `New`, `Zero`, `SliceOf`, `PointerTo` | 234 | 195 / 38 | 218 / 170 | 222 / 180 |
+| a type of `T` inside `f[T]`, beside the caller's | 429 | 377 / 76 | 172 / 130 | 325 / 260 |
+| a type of `T` inside a method of `box[T]`, beside the caller's | 234 | 186 / 41 | 119 / 96 | 129 / 102 |
+| a type of `T` inside `f[T]`, beside `TypeFor[T]()` there | 449 | 383 / 80 | 361 / 81 | 320 / 247 |
+| **all** | **2,400** | **1,956 / 424** | **1,679 / 1,130** | **1,865 / 1,510** |
+
+types, in order: arr arr0 bytes arrany arrarr arr3 parr pparr parr0 arrparr slarr slslarr slparr pslarr charr sendarr recvarr chparr slsend slrecv mapval mapkey mapboth mapparr maprecv mapmap slmap mapslmap fnin fnout fnptr stc named namednest namedsl namedst gen genptr plain plainptr
+
+1.26.11.1
+TypeFor                        ttttttttttttttttttttttttttttttt.....?t..
+TypeOf(value)                  eeeeeeetexettteeettteeetttttxtx...e.?t..
+TypeOf(zero value)             eeeeeetttxtttteeetttttttttttttt.....?t..
+TypeOf(&value).Elem            eeeeeetttxtttteeetttttttttttttt.....?t..
+TypeOf((*T)(nil)).Elem         eeeeeetttxttttttttttttttttttttt.....?t..
+nil slice Elem                 ttttttttttttttttttttttttttttttt.....?t..
+slice Elem                     eeeeeeetexttttttttttttttttttttt.....?t..
+array Elem                     eeeeeetttxttttttttttttttttttttt.....?t..
+nil map Elem                   ttttttttttttttttttttttttttttttt.....?t..
+map Elem                       eeeeeeetexttttttttttttttttttttt.....?t..
+nil map Key                    tttttttttt   ttttt             ...  ?t .
+map Key                        eeeeeeetex   ttttt             ...  ?t .
+chan Elem                      eeeeeetttxtttttxxtttttttttttttt.....?t..
+nil chan<- Elem                eeeeeetttxtttttxxtttttttttttttt.....?t..
+struct Field                   eeeeeeeeexeteeeeeetteeetttttttt.....?t..
+named struct Field             eeeeeeeeexeteeeeeetteeetttttttt.....?t..
+func In                        eeeeeeetexttttttttttttttttttttt.....?t..
+nil func In                    ????????????????????????????????????????
+func Out                       ttttttttttttttttttttttttttttttt.....?t..
+method In                      eeeeeeetextttttxxtttttttttttttt.....?t..
+interface method In            eeeeeeetextttttxxtttttttttttttt.....?t..
+ValueOf(&value).Elem           eeeeeetttxtttteeetttttttttttttt.....?t..
+Value.Field                    eeeeeeeeexeteeeeeetteeetttttttt.....?t..
+Value.Field zero               eeeeeeeeexeteeeeeetteeetttttttt.....?t..
+Value.Index                    ttttttttttttttttttttttttttttttt.....?t..
+Value.MapIndex                 ttttttttttttttttttttttttttttttt.....?t..
+Value.Interface of zero field  eeeeeetttxtttteeetttttttttttttt.....?t..
+Value.Call                     ttttttttttttttttttttttttttttttt.....?t..
+Value.Call zero, Interface     eeeeeetttxtttteeetttttttttttttt.....?t..
+New(T).Elem                    xexxtttttxttttttttttttttttttttt.....?t..
+New(T).Interface               xexxtttttxttttttttttttttttttttt.....?t..
+Zero(T).Interface              xexxtttttxttttttttttttttttttttt.....?t..
+SliceOf(T).Elem                ttttttttttttttttttttttttttttttt.....?t..
+SliceOf(T) is []T              eeeeeetttxtttteeetttttttttttttt.xx..?t..
+PointerTo(T) is *T             eeeeeetttxtttteeetttttttttttttt.xx..?t..
+generic TypeFor                ttttttttttttttttttttttttttttttt.....?t..
+generic TypeOf(value)          eeeeeeetexettteeettteeetttttxtx...e.?t..
+generic TypeOf(zero)           eeeeeetttxtttteeetttttttttttttt.....?t..
+generic (*T)(nil)              ttttttttttttttttttttttttttttttt.....?t..
+generic slice                  eeeeeeetexttttttttttttttttttttt.....?t..
+generic nil slice              ttttttttttttttttttttttttttttttt.....?t..
+generic struct Field           xexxtttttxttttttttttttttttttttt.....?t..
+generic func In                ttttttttttttttttttttttttttttttt.....?t..
+generic nil func Out           ttttttttttttttttttttttttttttttt.....?t..
+generic map Elem               eeeeeeetexttttttttttttttttttttt.....?t..
+generic chan Elem              ttttttttttttttttttttttttttttttt.....?t..
+generic type, value            eeeeeeetexettteeettteeetttttxtx...e.?t..
+generic type, zero             xexxtttttxttttttttttttttttttttt.....?t..
+generic type, TypeFor          ttttttttttttttttttttttttttttttt.....?t..
+generic type, slice            eeeeeeetexttttttttttttttttttttt.....?t..
+generic type, pointer          eeeeeetttxtttteeetttttttttttttt.....?t..
+generic type, Field            xexxtttttxttttttttttttttttttttt.....?t..
+inside Value                   eeeeeeetexettteeettteeetttttxtx...e.?t..
+inside Pointer                 eeeeeetttxtttteeetttttttttttttt.....?t..
+inside NilPtr                  ttttttttttttttttttttttttttttttt.....?t..
+inside Slice                   eeeeeeetexttttttttttttttttttttt.....?t..
+inside NilSlice                ttttttttttttttttttttttttttttttt.....?t..
+inside Struct                  xexxtttttxttttttttttttttttttttt.....?t..
+inside FuncIn                  ttttttttttttttttttttttttttttttt.....?t..
+inside FuncOut                 ttttttttttttttttttttttttttttttt.....?t..
+inside MapValue                eeeeeeetexttttttttttttttttttttt.....?t..
+inside MapKey                  eeeeeeetex   ttttt             ...  ?t .
+inside Chan                    ttttttttttttttttttttttttttttttt.....?t..
+inside Box                     xexxtttttxttttttttttttttttttttt.....?t..
+
+1.26.12.1
+TypeFor                        ...............tt.tt....t...ttt.....tt..
+TypeOf(value)                  .........x.....eexxx....t...eex.....tt..
+TypeOf(zero value)             .........x.....eextt....t...ttt.....tt..
+TypeOf(&value).Elem            .........x.....ee.tt....t...ttt.....tt..
+TypeOf((*T)(nil)).Elem         ...............tt.tt....t...ttt.....tt..
+nil slice Elem                 ...............tt.tt.xx.t...ttt.....tt..
+slice Elem                     ..............xxxxtt....t...ttt.....tt..
+array Elem                     .......x.xxxxxxxxxxxx.xxxxxxttt.....tt..
+nil map Elem                   ...............tt.tt.xx.t...ttt.....tt..
+map Elem                       ...............tt.tt.xx.t...ttt.....tt..
+nil map Key                    ..........   ..tt.             ...  tt .
+map Key                        ..........   ..tt.             ...  tt .
+chan Elem                      ......xxx.xxxxxxxxxxx.xxxxxxttt.....tt..
+nil chan<- Elem                ......xxx.xxxxxxxxxxx.xxxxxxttt.....tt..
+struct Field                   ...............ee.tt....t...ttt.....tt..
+named struct Field             ...............ee.tt....t...ttt.....tt..
+func In                        .......x..xxxxxxxxxxxxxxxxxxeex.....tt..
+nil func In                    xxxxxxxxxxxxxxxxxxxxxxxxxxxxttt.....tt..
+func Out                       .......x..xxxxxxxxxxxxxxxxxxeex.....tt..
+method In                      .......x..xxxxxxxxxxxxxxxxxxeex.....tt..
+interface method In            .......x..xxxxxxxxxxxxxxxxxxeex.....tt..
+ValueOf(&value).Elem           .........x.....ee.tt....t...ttt.....tt..
+Value.Field                    ...............ee.tt....t...ttt.....tt..
+Value.Field zero               ...............ee.tt....t...ttt.....tt..
+Value.Index                    ..............xxxxtt.xx.t...ttt.....tt..
+Value.MapIndex                 ...............tt.tt.xx.t...ttt.....tt..
+Value.Interface of zero field  ......xxxx...x.eextt....t...ttt.....tt..
+Value.Call                     xxxxxxxxxxxxxxxxxxxxxxxxxxxxttt.....tt..
+Value.Call zero, Interface     .........xxxx..eexxxxxxxxxxxttt.....tt..
+New(T).Elem                    ...............tt.tt....t...ttt.....tt..
+New(T).Interface               .........x.....tt.tt....t...ttt.....tt..
+Zero(T).Interface              .........x....xxxxtt....t...ttt.....tt..
+SliceOf(T).Elem                ...............tt.tt....t...ttt.....tt..
+SliceOf(T) is []T              .........x.....eextt.xx.t...ttt.....tt..
+PointerTo(T) is *T             .........x.....eextt....t...ttt.....tt..
+generic TypeFor                xxxxxxxxxxxxxxxxxxxxxxxxxxxxttt.....tt..
+generic TypeOf(value)          .........x.....eexxx....t...eex.....tt..
+generic TypeOf(zero)           .........xxxx..eexxxxxxxxxxxttt.....tt..
+generic (*T)(nil)              xxxxxxxxxxxxxxxxxxxxxxxxxxxxttt.....tt..
+generic slice                  .........xxxx.xxxxxxx.xxxxxxttt.....tt..
+generic nil slice              xxxxxxxxxxxxxxxxxxxxxxxxxxxxttt.....tt..
+generic struct Field           xxxxxxxxxxxxxxxxxxxxxxxxxxxxttt.....tt..
+generic func In                xxxxxxxxxxxxxxxxxxxxxxxxxxxxttt.....tt..
+generic nil func Out           xxxxxxxxxxxxxxxxxxxxxxxxxxxxttt.....tt..
+generic map Elem               .........xxxx.xxxxxxxxxxxxxxttt.....tt..
+generic chan Elem              xxxxxxxxxxxxxxxxxxxxxxxxxxxxttt.....tt..
+generic type, value            .........x.....eexxx....t...eex.....tt..
+generic type, zero             x.xxxxxxxxxxxxxxxxxxxxxxxxxxttt.....tt..
+generic type, TypeFor          xxxxxxxxxxxxxxxxxxxxxxxxxxxxttt.....tt..
+generic type, slice            .........xxxx.xxxxxxx.xxxxxxttt.....tt..
+generic type, pointer          .........x.....eexxx....t...ttt.....tt..
+generic type, Field            xxxxxxxxxxxxxxxxxxxxxxxxxxxxttt.....tt..
+inside Value                   eeeeeeeeexeeeeeeettteeeexeeeeex.....tt..
+inside Pointer                 eeeeeeeeexeeeeeeettteeeexeeettt.....tt..
+inside NilPtr                  ttttttttttttttttttttttttttttttt.....tt..
+inside Slice                   eeeeeeeeextttetttttttextttttttt.....tt..
+inside NilSlice                ttttttttttttttttttttttttttttttt.....tt..
+inside Struct                  ttttttttttttttttttttttttttttttt.....tt..
+inside FuncIn                  ttttttttttttttttttttttttttttttt.....tt..
+inside FuncOut                 ttttttttttttttttttttttttttttttt.....tt..
+inside MapValue                eeeeeeeeextttettttttttttttttttt.....tt..
+inside MapKey                  eeeeeeeeex   etttt             ...  tt .
+inside Chan                    ttttttttttttttttttttttttttttttt.....tt..
+inside Box                     ttttttttttttttttttttttttttttttt.....tt..
+
+9aeaf3ee74
+TypeFor                        ..................tt....t...ttt.....tt..
+TypeOf(value)                  .........x........tt....t...eex.....tt..
+TypeOf(zero value)             .........x........tt....t...ttt.....tt..
+TypeOf(&value).Elem            .........x........tt....t...ttt.....tt..
+TypeOf((*T)(nil)).Elem         ..................tt....t...ttt.....tt..
+nil slice Elem                 ...............xx.tt....t...ttt.....tt..
+slice Elem                     ...............xx.tt....t...ttt.....tt..
+array Elem                     .......x.xxxxxxxxxxxx.xxxxxxttt.....tt..
+nil map Elem                   ...............xx.tt.xx.t...ttt.....tt..
+map Elem                       ...............xx.tt.xx.t...ttt.....tt..
+nil map Key                    ..........   ..xx.             ...  tt .
+map Key                        ..........   ..xx.             ...  tt .
+chan Elem                      ..................tt....t...ttt.....tt..
+nil chan<- Elem                ..................tt....t...ttt.....tt..
+struct Field                   ..................tt....t...ttt.....tt..
+named struct Field             ..................tt....t...ttt.....tt..
+func In                        .......x..xxxxxxxxxxxxxxxxxxeex.....tt..
+nil func In                    xxxxxxxxxxxxxxxxxxxxxxxxxxxxttt.....tt..
+func Out                       .......x..xxxxxxxxxxxxxxxxxxeex.....tt..
+method In                      .......x..xxxxxxxxxxxxxxxxxxeex.....tt..
+interface method In            .......x..xxxxxxxxxxxxxxxxxxeex.....tt..
+ValueOf(&value).Elem           .........x........tt....t...ttt.....tt..
+Value.Field                    ..................tt....t...ttt.....tt..
+Value.Field zero               ..................tt....t...ttt.....tt..
+Value.Index                    ...............xx.tt.xx.t...ttt.....tt..
+Value.MapIndex                 ...............xx.tt.xx.t...ttt.....tt..
+Value.Interface of zero field  ......xxxx...x....tt....t...ttt.....tt..
+Value.Call                     xxxxxxxxxxxxxxxxxxxxxxxxxxxxttt.....tt..
+Value.Call zero, Interface     .........xxxx.....xxxxxxxxxxttt.....tt..
+New(T).Elem                    ..................tt....t...ttt.....tt..
+New(T).Interface               .........x........tt....t...ttt.....tt..
+Zero(T).Interface              .........x....xxxxtt....t...ttt.....tt..
+SliceOf(T).Elem                ...............xx.tt....t...ttt.....tt..
+SliceOf(T) is []T              .........x.....xx.tt....t...ttt.....tt..
+PointerTo(T) is *T             .........x........tt....t...ttt.....tt..
+generic TypeFor                ...............xx.tt....t...ttt.....tt..
+generic TypeOf(value)          .........x........tt....t...eex.....tt..
+generic TypeOf(zero)           .........x........tt....t...ttt.....tt..
+generic (*T)(nil)              ...............xx.tt....t...ttt.....tt..
+generic slice                  .........x.....xx.tt....t...ttt.....tt..
+generic nil slice              ...............xx.tt....t...ttt.....tt..
+generic struct Field           xxxxxxxxxxxxxxxxxxxxxxxxxxxxttt.....tt..
+generic func In                xxxxxxxxxxxxxxxxxxxxxxxxxxxxttt.....tt..
+generic nil func Out           xxxxxxxxxxxxxxxxxxxxxxxxxxxxttt.....tt..
+generic map Elem               ...............xx.tt.xx.t...ttt.....tt..
+generic chan Elem              ...............xx.tt....t...ttt.....tt..
+generic type, value            .........x........tt....t...eex.....tt..
+generic type, zero             x.xxxxxxxxxxxxxxxxxxxxxxxxxxttt.....tt..
+generic type, TypeFor          xxxxxxxxxxxxxxxxxxxxxxxxxxxxttt.....tt..
+generic type, slice            .........xxxx.xxxxxxx.xxxxxxttt.....tt..
+generic type, pointer          .........x........tt....t...ttt.....tt..
+generic type, Field            xxxxxxxxxxxxxxxxxxxxxxxxxxxxttt.....tt..
+inside Value                   .........x.....ee.tt....t...eex.....tt..
+inside Pointer                 .........x.....ee.tt....t...ttt.....tt..
+inside NilPtr                  ...............tt.tt....t...ttt.....tt..
+inside Slice                   .........x.....tt.tt....t...ttt.....tt..
+inside NilSlice                ...............tt.tt....t...ttt.....tt..
+inside Struct                  xxxxxxxxxxxxxxxxxxxxxxxxxxxxttt.....tt..
+inside FuncIn                  xxxxxxxxxxxxxxxxxxxxxxxxxxxxttt.....tt..
+inside FuncOut                 xxxxxxxxxxxxxxxxxxxxxxxxxxxxttt.....tt..
+inside MapValue                ...............tt.tt.xx.t...ttt.....tt..
+inside MapKey                  .........x   .xxxx             ...  tt .
+inside Chan                    ...............tt.tt....t...ttt.....tt..
+inside Box                     xxxxxxxxxxxxxxxxxxxxxxxxxxxxttt.....tt..

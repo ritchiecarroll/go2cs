@@ -1,0 +1,17 @@
+parsedemo-min	go	560ccc4a36171feea06fd91f4b4e09692b9e5be8355faf63a7c057063877b357	70	exit 0	verify-run wall 161 ms
+parsedemo-min	jit	560ccc4a36171feea06fd91f4b4e09692b9e5be8355faf63a7c057063877b357	70	exit 0	verify-run wall 4868 ms
+checkdemo-min	go	68a0c11e8c5c6ef4c400cac66e647ce2cd754319d4721cdc6f3ac710ba990249	35	exit 0	verify-run wall 143 ms
+checkdemo-min	jit	68a0c11e8c5c6ef4c400cac66e647ce2cd754319d4721cdc6f3ac710ba990249	35	exit 0	verify-run wall 6300 ms
+emitdemo-min	go	bcb391f7877d5ca72f11023c340876f4bc15d1c847ebbec6f46b80fb100dd28c	176	exit 0	verify-run wall 157 ms
+emitdemo-min	jit	bcb391f7877d5ca72f11023c340876f4bc15d1c847ebbec6f46b80fb100dd28c	176	exit 0	verify-run wall 3846 ms
+mfdemo-min	go	0adc516a51853730006f20e9630ea943309b683a2c964e262cdfdf05c9b7abde	274	exit 0	verify-run wall 106 ms
+mfdemo-min	jit	0adc516a51853730006f20e9630ea943309b683a2c964e262cdfdf05c9b7abde	274	exit 0	verify-run wall 2587 ms
+parse-corpus	go	098ec1ba7a084ea95abdc50f04bfaebc955127c2d7a3e17c72117cdf7161408a	1341167	exit 0	verify-run wall 144043 ms
+parse-corpus	jit	098ec1ba7a084ea95abdc50f04bfaebc955127c2d7a3e17c72117cdf7161408a	1341167	exit 0	verify-run wall 20823 ms
+check-101	go	3eb1134a0d5bff024ae2d7e685eff88d19016a83248add611feb2d46b501c0f9	23896	exit 0	verify-run wall 3216 ms
+check-101	jit	3eb1134a0d5bff024ae2d7e685eff88d19016a83248add611feb2d46b501c0f9	23896	exit 0	verify-run wall 35484 ms
+check-101	jit-wks	3eb1134a0d5bff024ae2d7e685eff88d19016a83248add611feb2d46b501c0f9	23896	exit 0	verify-run wall 58790 ms
+emit-101	go	c32236fdcb9b60da1297820aa600af71028b6ea457c194628502259efde548f3	142914	exit 0	verify-run wall 3038 ms
+emit-101	jit	c32236fdcb9b60da1297820aa600af71028b6ea457c194628502259efde548f3	142914	exit 0	verify-run wall 33678 ms
+multi-file	go	137a39c5686c3a3682732ea18075cc52c3c3d8854bd9215b45e3844cdc548c81	16200	exit 0	verify-run wall 649 ms
+multi-file	jit	137a39c5686c3a3682732ea18075cc52c3c3d8854bd9215b45e3844cdc548c81	16200	exit 0	verify-run wall 10703 ms
