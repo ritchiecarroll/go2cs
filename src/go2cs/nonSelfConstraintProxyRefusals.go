@@ -184,8 +184,10 @@ func refuseNonSelfConstraintProxies(pkg *packages.Package) *nonSelfProxyRefusal 
 				refuse(position, "%s: %s shares the element's storage in Go, and go2cs passes each pointer in a C# wrapper object of its own, so the call cannot convert it without a copy. %s", subject, where, advice)
 			}
 
+			holding, _ := siblingHolding(signature, typeParam)
+
 			for j := range signature.TypeParams().Len() {
-				if sibling := signature.TypeParams().At(j); j != i && constraintMentionsTypeParam(sibling.Constraint(), typeParam) {
+				if sibling := signature.TypeParams().At(j); j != i && (sibling == holding || constraintMentionsTypeParam(sibling.Constraint(), typeParam)) {
 					refuse(position, "%s: the sibling type parameter %s %s mentions %s, and its type argument would hold the pointer where go2cs passes its C# wrapper. %s", subject, sibling.Obj().Name(), sibling.Constraint(), typeParam.Obj().Name(), advice)
 				}
 			}

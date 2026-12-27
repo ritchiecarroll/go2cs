@@ -4312,6 +4312,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckSlicedLiteralStringSlots() => CheckTarget("SlicedLiteralStringSlots");
 
     [TestMethod]
+    public void CheckSlicesOfPointersToGenerics() => CheckTarget("SlicesOfPointersToGenerics");
+
+    [TestMethod]
     public void CheckSockaddrRoundTrip() => CheckTarget("SockaddrRoundTrip");
 
     [TestMethod]
