@@ -92,12 +92,20 @@ internal static void shapes() {
     ref var back = ref heap(new F(), out var Ꮡback);
     fmt.Println(json.Unmarshal(b, Ꮡback), reflect.DeepEqual(f, back), back.M.Value.Back.Value[1].N);
 
-    var x = new G1<@string>(X: "x");
+    ref var x = ref heap<G1<@string>>(new G1<@string>(X: "x"), out var Ꮡx);
     x.B.A.V = append(x.B.A.V, new G1<@string>(X: "y"));
     var h = new H1<@string>(X: "h");
     h.B.A.V = append(h.B.A.V, new H1<nint>(X: 4));
     fmt.Println(x.B.A.V[0].X, h.B.A.V[0].X, x, h);
     fmt.Printf("%T %T\n"u8, x.B.A, h.B.A);
+    var pa = Ꮡx.ᏑB.ᏑA;
+    pa.V = append(pa.V, new G1<@string>(X: "z"));
+    var ra = reflect.ValueOf(Ꮡx.ᏑB).Elem().Field(0).Addr().Interface()._<ж<E1<G1<@string>>>>();
+    var evalᴛ1 = len(x.B.A.V);
+    var evalᴛ2 = pa == ra;
+    var evalᴛ3 = reflect.TypeOf(x.B);
+    var evalᴛ4 = evalᴛ3.Field(0);
+    fmt.Println(evalᴛ1, evalᴛ2, ra.V[1].X, evalᴛ4.Name);
 
     ref var n = ref heap<Node>(new Node(Name: "root"), out var Ꮡn);
     n.L.P = new Pair<nint, Node>(Key: 5, Vals: [new(Name: "a")], M: new map<nint, Node>{[1] = new(Name: "m")});
@@ -114,9 +122,9 @@ internal static void shapes() {
     var m = n.ΔClone();
     m.L.D.Z[1] = 8;
     m.L.P.Key++;
-    var evalᴛ1 = n.L.D.F(n);
-    var evalᴛ2 = ᐸꟷ(m.L.C.c);
-    fmt.Println(n.L.D.Z.Clone(), m.L.D.Z.Clone(), n.L.P.Key, m.L.P.Key, evalᴛ1, n.L.D.A[0].Name, (evalᴛ2).L.P.Vals[0].Name, m.L.C.m["q"][0].L.P.M[1].Name);
+    var evalᴛ5 = n.L.D.F(n);
+    var evalᴛ6 = ᐸꟷ(m.L.C.c);
+    fmt.Println(n.L.D.Z.Clone(), m.L.D.Z.Clone(), n.L.P.Key, m.L.P.Key, evalᴛ5, n.L.D.A[0].Name, (evalᴛ6).L.P.Vals[0].Name, m.L.C.m["q"][0].L.P.M[1].Name);
     var arr = array<Node>([n.ΔClone(), m.ΔClone()]);
     arr[0].L.D.Z[0] = 1;
     fmt.Println(n.L.D.Z, arr[0].L.D.Z, arr[1].L.D.Z);
@@ -131,15 +139,15 @@ internal static void shapes() {
     }
     var rv = reflect.ValueOf(Ꮡn).Elem().FieldByName("L").FieldByName("P");
     rv.FieldByName("Key").SetInt(42);
-    var evalᴛ3 = rv.FieldByName("Vals");
-    var evalᴛ4 = evalᴛ3.Len();
-    var evalᴛ5 = rv.Type();
-    var evalᴛ6 = rv.CanSet();
-    fmt.Println(n.L.P.Key, evalᴛ4, evalᴛ5, evalᴛ6);
+    var evalᴛ7 = rv.FieldByName("Vals");
+    var evalᴛ8 = evalᴛ7.Len();
+    var evalᴛ9 = rv.Type();
+    var evalᴛ10 = rv.CanSet();
+    fmt.Println(n.L.P.Key, evalᴛ8, evalᴛ9, evalᴛ10);
     rv.Set(reflect.ValueOf(new Pair<nint, Node>(Key: 1)));
-    var evalᴛ7 = len(n.L.P.Vals);
-    var evalᴛ8 = reflect.DeepEqual(n.L.P, m.L.P);
-    fmt.Println(n.L.P.Key, evalᴛ7, evalᴛ8);
+    var evalᴛ11 = len(n.L.P.Vals);
+    var evalᴛ12 = reflect.DeepEqual(n.L.P, m.L.P);
+    fmt.Println(n.L.P.Key, evalᴛ11, evalᴛ12);
 }
 
 } // end main_package

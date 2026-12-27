@@ -85,6 +85,10 @@ func shapes() {
 	h.B.A.V = append(h.B.A.V, H1[int]{X: 4})
 	fmt.Println(x.B.A.V[0].X, h.B.A.V[0].X, x, h)
 	fmt.Printf("%T %T\n", x.B.A, h.B.A)
+	pa := &x.B.A
+	pa.V = append(pa.V, G1[string]{X: "z"})
+	ra := reflect.ValueOf(&x.B).Elem().Field(0).Addr().Interface().(*E1[G1[string]])
+	fmt.Println(len(x.B.A.V), pa == ra, ra.V[1].X, reflect.TypeOf(x.B).Field(0).Name)
 
 	n := Node{Name: "root"}
 	n.L.P = Pair[int, Node]{Key: 5, Vals: []Node{{Name: "a"}}, M: map[int]Node{1: {Name: "m"}}}

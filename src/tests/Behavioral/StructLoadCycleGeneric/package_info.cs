@@ -49,7 +49,10 @@ using static go.main_package;
 [assembly: GoFieldAccess(typeof(A))]
 [assembly: GoFieldAccess(typeof(B))]
 [assembly: GoFieldAccess(typeof(Doc))]
+[assembly: GoFieldAccess(typeof(E1<>))]
 [assembly: GoFieldAccess(typeof(Emb))]
+[assembly: GoFieldAccess(typeof(G1<>))]
+[assembly: GoFieldAccess(typeof(G2<>))]
 [assembly: GoFieldAccess(typeof(ListEmb))]
 [assembly: GoFieldAccess(typeof(Node))]
 [assembly: GoFieldAccess(typeof(Wrap<>))]
@@ -69,7 +72,7 @@ using static go.main_package;
 [assembly: GoPositionMap("constraints.go", "constraints.cs", "ABAckILCgpQAFh4AEx6CgoKCgoKCgoKCgoKCgoKC")]
 [assembly: GoPositionMap("main.go", "main.cs", "AAwagICAogAOGpSCgoKCgoKmgoKCgoKCgoKCgoKCgoKigoKCgoKC")]
 [assembly: GoPositionMap("packages.go", "packages.cs", "ABgugoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoLCgoKCgoKC", "51-51:1")]
-[assembly: GoPositionMap("shapes.go", "shapes.cs", "AFGKAYKCgoKCgoKCgoKClIKCgoKClIKCgoKQkoKCgoKCgoKigoKUgoKUgoKUgoLCgg==", "93-93:1")]
+[assembly: GoPositionMap("shapes.go", "shapes.cs", "AFGKAYKCgoKCgoKCgoKClIKCgoKCgoKCgtSCgoKCkJKCgoKCgoKCooKClIKClIKClIKCwoI=", "97-97:1")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -104,8 +107,8 @@ public static partial class main_package
     [GoBoxViews] public partial struct Emb {}
     [GoValueClone("Value")] public partial struct Expected<T> {}
     public partial struct F {}
-    [GoValueClone("X")] public partial struct G1<T> {}
-    public partial struct G2<T> {}
+    [GoBoxViews] [GoValueClone("X")] public partial struct G1<T> {}
+    [GoBoxViews] public partial struct G2<T> {}
     [GoValueClone("X")] public partial struct H1<T> {}
     public partial struct H2<T> {}
     public partial struct KB {}

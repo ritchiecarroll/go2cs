@@ -74,7 +74,7 @@ public static class TwinFields
 
             logicalType = owner.Members.OfType<PropertyDeclarationSyntax>()
                 .FirstOrDefault(property => property.Identifier.ValueText == name) is { } property ?
-                semanticModel.GetTypeInfo(property.Type).Type :
+                semanticModel.GetTypeInfo(property.Type is RefTypeSyntax reference ? reference.Type : property.Type).Type :
                 null;
         }
 
