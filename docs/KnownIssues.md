@@ -5573,6 +5573,23 @@ Tracked in [#195](https://github.com/ritchiecarroll/go2cs/issues/195).
      workaround. InheritedTypeTemplate.FieldBoxNames left out the embeds.
      Cured by claude/h-j445-embed-field-box; row AotDecodeStructValues, groups 18 and 19, GenTests DefinedTypeOverEmbedTests. -->
 
+## <a id="a-publish-with-a-composite-readytorun-image-leaves-out-the-programs-own-dll"></a>With go2cs 1.26.12.1 or earlier, a publish with a composite ReadyToRun image leaves out the program's own dll {#a-publish-with-a-composite-readytorun-image-leaves-out-the-programs-own-dll}
+
+**Symptom.** `dotnet publish -p:PublishReadyToRunComposite=true` of a converted program reports success, and the program
+does not start: `The application to execute does not exist: '...\<program>.dll'`. A single file says `Failed to locate
+managed application`. A publish without that switch is not affected.
+
+**Fix.** Fixed in the release after 1.26.12.1; convert again with it.
+
+**Workaround on 1.26.12.1.** Add `-p:GoReadyToRunUserCode=true`. The program's own code is then compiled ahead of time
+too, which can make its loops slower ([Tuning](Tuning.md)).
+<!-- Cured 2026-12-27 (R, J457). The project's GoKeepOwnCodeOutOfReadyToRun target excludes the program's assembly, and for a
+     composite image the SDK's PrepareReadyToRunFiles still removes the main assembly from ResolvedFileToPublish
+     (Microsoft.NET.CrossGen.targets, SDK 11.0.101: Remove="@(_ReadyToRunCompileList)", whose one entry is the main
+     assembly). The target now adds it to _ReadyToRunFilesToPublish. Guard: the composite arm of
+     TestReadyToRunPublishLeavesTheProgramsOwnCodeILOnly. By hand on win-x64: self-contained, framework-dependent and
+     single file, each red before and running after. -->
+
 ## <a id="a-constant-expression-inside-complex-can-differ-from-go"></a>With go2cs 1.26.12.2 or earlier, a constant expression inside `complex(...)` can have a slightly different value from Go {#a-constant-expression-inside-complex-can-differ-from-go}
 
 **Symptom.** Where the parts of a call of `complex` are written as constant expressions, a part can come out other than in Go.
