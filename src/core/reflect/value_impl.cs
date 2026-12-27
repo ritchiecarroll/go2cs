@@ -3028,7 +3028,7 @@ internal static bool marshalIntoSlot(Value arg, System.Type want, out object? ma
 // The type of a field's Value. One of a struct that StructOf made has the type StructOf was given, []main.Any too. A
 // declared struct's field of type Any reads as interface {} here (Known issues): its values are the program's own.
 internal static System.Type valueFieldType(System.Type owner, GoReflect.GoFieldInfo f) =>
-    f.DescriptorSelf is { } self && owner.Assembly.IsDynamic ? self : f.Type;
+    f.DescriptorSelf is { } self && owner.Assembly.IsDynamic ? self : f.GoType;
 
 // The func type that a call of v goes by: the delegate's own, or v's where that one names a defined interface type,
 // func(main.Any), which the delegate has as object.
