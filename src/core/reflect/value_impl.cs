@@ -488,7 +488,12 @@ internal static object? transferDatum(Value x, System.Type slotType, GoChanDir s
 // the held value only, so a zeroer holding a Stringer was stored into a Stringer slot, and an any holding an int into an
 // int slot, where Go panics.
 internal static bool refusesInterfaceSource(Value x, System.Type slotType) {
-    if (x.kind() != Interface || x.typ_.Value.sysType is not { } declared || declared == slotType || slotType == typeof(object)) {
+    if (x.kind() != Interface || x.typ_.Value.sysType is not { } declared) {
+        return false;
+    }
+    declared = GoReflect.StoredTypeOf(declared);
+    slotType = GoReflect.StoredTypeOf(slotType);
+    if (declared == slotType || slotType == typeof(object)) {
         return false;
     }
     return !slotType.IsInterface || !GoReflect.GoImplements(slotType, declared);
@@ -1343,6 +1348,12 @@ public static Value Elem(this Value v) {
         // A MAP pointee's KEY dims descend from the descriptor: abi.TypeOf filled them from the carrier
         // or, for a live pointer, from the map itself (GoReflect.PointeeMapKeyDims).
         nint[]? pointeeKeyDims = v.typ_ == nil ? null : v.typ_.Value.keyDims;
+        // The box holds a value of `type Any interface{}` as an object; only the descriptor has the type's own name, in a
+        // descriptor carrier. reflect.New(t).Elem().Type() is t.
+        if (v.typ_ != nil && v.typ_.Value.sysType is { } stated && stated != cur.GetType() &&
+            GoReflect.TryPointerBoxElement(stated, out System.Type? named) && named != pointee && GoReflect.StoredTypeOf(named) == pointee) {
+            pointee = named;
+        }
         var t = abi.synthType(pointee, dims, null, pointeeDir, pointeeKeyDims);
         var elem = new Value(t, default!, ((flag)(uintptr)(uint8)GoReflect.KindOf(pointee)) | flagAddr | flagIndir | ((flag)(v.flag & flagRO)));
         // The pointee's address box is the ж<T> itself, never a named-pointer wrapper around it:
@@ -3119,6 +3130,13 @@ internal static System.Type? sysTypeOfReflectType(Type typ) {
     return ok && rt != nil ? rt.Value.t.sysType : null;
 }
 
+// storedTypeOfReflectType is the managed type that holds a value of typ. It is sysTypeOfReflectType's, but for a type
+// that keeps its Go name in a descriptor carrier (`type Any interface{}` read from a struct field): there it is the type
+// a variable of it is emitted with. A type constructor builds over this one, so that SliceOf(Any) is the []Any that the
+// program declares, and MakeSlice of it makes that slice.
+internal static System.Type? storedTypeOfReflectType(Type typ) =>
+    sysTypeOfReflectType(typ) is { } st ? GoReflect.StoredTypeOf(st) : null;
+
 // arrayDimsOfReflectType recovers the descriptor's carried array dims (non-identity cargo).
 internal static nint[]? arrayDimsOfReflectType(Type typ) {
     var (rt, ok) = typ._<ж<rtype>>(ᐧ);
@@ -4467,7 +4485,7 @@ public static Type ArrayOf(nint length, Type elem) {
     if (length < 0) {
         throw panic("reflect: negative length passed to ArrayOf");
     }
-    System.Type? st = sysTypeOfReflectType(elem);
+    System.Type? st = storedTypeOfReflectType(elem);
     if (st is null) {
         throw panic("reflect: ArrayOf of non-synthesized type");
     }
@@ -4505,7 +4523,7 @@ public static Type ArrayOf(nint length, Type elem) {
 // what a declared [][3]byte reads back today — the cargo model's residual (a slice type has no dims
 // slot of its own), not this constructor's, and the r39d rule says record it rather than invent one.
 public static Type SliceOf(Type t) {
-    System.Type? st = sysTypeOfReflectType(t);
+    System.Type? st = storedTypeOfReflectType(t);
     if (st is null) {
         throw panic("reflect: SliceOf of non-synthesized type");
     }
@@ -4621,11 +4639,11 @@ public static Type FuncOf(slice<Type> @in, slice<Type> @out, bool variadic) {
     }
     System.Type[] ins = new System.Type[len(@in)];
     for (nint i = 0; i < len(@in); i++) {
-        ins[i] = sysTypeOfReflectType(@in[i]) ?? throw panic("reflect.FuncOf: non-synthesized argument type");
+        ins[i] = storedTypeOfReflectType(@in[i]) ?? throw panic("reflect.FuncOf: non-synthesized argument type");
     }
     System.Type[] outs = new System.Type[len(@out)];
     for (nint i = 0; i < len(@out); i++) {
-        outs[i] = sysTypeOfReflectType(@out[i]) ?? throw panic("reflect.FuncOf: non-synthesized result type");
+        outs[i] = storedTypeOfReflectType(@out[i]) ?? throw panic("reflect.FuncOf: non-synthesized result type");
     }
     System.Type ft;
     try {
@@ -4682,7 +4700,7 @@ public static Type ChanOf(ChanDir dir, Type t) {
     if (dir != RecvDir && dir != SendDir && dir != BothDir) {
         throw panic("reflect.ChanOf: invalid dir");
     }
-    System.Type? st = sysTypeOfReflectType(t);
+    System.Type? st = storedTypeOfReflectType(t);
     if (st is null) {
         throw panic("reflect: ChanOf of non-synthesized type");
     }
@@ -4721,8 +4739,8 @@ public static Type MapOf(Type key, Type elem) {
     if (!key.Comparable()) {
         throw panic("reflect.MapOf: invalid key type " + key.String());
     }
-    System.Type? kst = sysTypeOfReflectType(key);
-    System.Type? est = sysTypeOfReflectType(elem);
+    System.Type? kst = storedTypeOfReflectType(key);
+    System.Type? est = storedTypeOfReflectType(elem);
     if (kst is null || est is null) {
         throw panic("reflect: MapOf of non-synthesized type");
     }

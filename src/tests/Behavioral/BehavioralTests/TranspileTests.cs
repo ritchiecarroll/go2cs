@@ -3979,6 +3979,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckReflectDefinedFuncResultDims() => CheckTarget("ReflectDefinedFuncResultDims");
 
     [TestMethod]
+    public void CheckReflectDefinedInterfaceSlot() => CheckTarget("ReflectDefinedInterfaceSlot");
+
+    [TestMethod]
     public void CheckReflectEmptyContainerIdentity() => CheckTarget("ReflectEmptyContainerIdentity");
 
     [TestMethod]

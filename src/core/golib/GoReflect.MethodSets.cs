@@ -841,7 +841,12 @@ public static partial class GoReflect
     // (R10); the EMPTY interface (`any` is object) has no methods.
     private static GoMethodSetEntry[] GoMethodTable(Type? t)
     {
-        if (t is null || t == typeof(object))
+        if (t is null)
+            return [];
+
+        t = StoredTypeOf(t);
+
+        if (t == typeof(object))
             return [];
 
         if (TryAdapterWrappedType(t, out Type? adapterWrapped, out bool adapterPointerSourced))

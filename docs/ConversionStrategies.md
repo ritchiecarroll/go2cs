@@ -10683,7 +10683,7 @@ Go's rule that any fitting value can be assigned without a conversion. A type de
 An alias leaves nothing in compiled code, so `reflect` alone could not recover the name `eface`. The
 converter therefore also declares an empty interface named with a `ᴅ` suffix, the *carrier*, in the
 project's generated `package_info.cs` ([Package Conversion](#package-conversion)). Nothing ever implements it;
-its `[GoLocalName]` only holds the Go name. A struct field of the aliased type carries no mark of its own: the
+its `[GoLocalName]` holds the Go name and the type that stores a value (`Stored`). A struct field of the aliased type carries no mark of its own: the
 struct's record in the same file names the field and its carrier, and that points `reflect` at it.
 The comments in the test name the two shapes that gain a carrier, class (i) and (ii), and the controls
 that must not:

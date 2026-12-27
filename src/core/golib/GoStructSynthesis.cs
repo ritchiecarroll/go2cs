@@ -396,7 +396,7 @@ namespace go;
         Type[] named = new Type[fields.Length];
 
         for (int i = 0; i < named.Length; i++)
-            named[i] = fields[i].Type;
+            named[i] = GoReflect.StoredTypeOf(fields[i].Type);
 
         ModuleBuilder module = SharedModuleFor(named);
 
@@ -442,10 +442,17 @@ namespace go;
 
         foreach (GoSynthField field in fields)
         {
-            FieldBuilder fb = tb.DefineField(clrFieldName(field, ref blanks), field.Type, FieldAttributes.Public);
+            // A field of a type that a descriptor carrier names (`type Any interface{}`) is declared as a converted struct
+            // declares it: with the type that stores its value, and the carrier beside it for the name.
+            Type stored = GoReflect.StoredTypeOf(field.Type);
+            FieldBuilder fb = tb.DefineField(clrFieldName(field, ref blanks), stored, FieldAttributes.Public);
 
-            if (field.Embedded)
-                (embedded ??= []).Add((fb, field.Type));
+            if (stored != field.Type && field.Type.IsInterface)
+                fb.SetCustomAttribute(new CustomAttributeBuilder(s_goDescriptorTypeCtor, [], [s_goDescriptorTypeSelf], [field.Type]));
+
+            // The empty interface, which is object, has no method to promote.
+            if (field.Embedded && stored != typeof(object))
+                (embedded ??= []).Add((fb, stored));
 
             if (field.Tag.Length > 0)
                 fb.SetCustomAttribute(new CustomAttributeBuilder(s_goTagCtor, new object[] { field.Tag }));
@@ -879,6 +886,8 @@ namespace go;
     private static readonly ConstructorInfo s_ignoresAccessChecksToCtor = typeof(System.Runtime.CompilerServices.IgnoresAccessChecksToAttribute).GetConstructor([typeof(string)])!;
     private static readonly ConstructorInfo s_goTagCtor = typeof(GoTagAttribute).GetConstructor([typeof(string)])!;
     private static readonly ConstructorInfo s_goArrayDimsCtor = typeof(GoArrayDimsAttribute).GetConstructor([typeof(long[])])!;
+    private static readonly ConstructorInfo s_goDescriptorTypeCtor = typeof(GoDescriptorTypeAttribute).GetConstructor([])!;
+    private static readonly PropertyInfo s_goDescriptorTypeSelf = typeof(GoDescriptorTypeAttribute).GetProperty(nameof(GoDescriptorTypeAttribute.Self))!;
     private static readonly ConstructorInfo s_goMapKeyDimsCtor = typeof(GoMapKeyDimsAttribute).GetConstructor([typeof(int[])])!;
     private static readonly MethodInfo s_goZeroNew = typeof(IGoZeroConstructed).GetMethod(nameof(IGoZeroConstructed.GoZeroNew))!;
     private static readonly MethodInfo s_clone = typeof(ICloneable).GetMethod(nameof(ICloneable.Clone))!;

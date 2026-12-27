@@ -212,6 +212,9 @@ public static partial class GoReflect
         if (ifaceType is null || valueType is null)
             return false;
 
+        ifaceType = StoredTypeOf(ifaceType);
+        valueType = StoredTypeOf(valueType);
+
         if (!ifaceType.IsInterface && ifaceType != typeof(object))
             return false;
 
@@ -352,6 +355,7 @@ public static partial class GoReflect
                                             GoChanDir dstChanDir = GoChanDir.Unstamped)
     {
         marshalled = null;
+        dstType = StoredTypeOf(dstType);
 
         // `any` destination — Go's EMPTY interface holds the value DIRECTLY, and every type is
         // assignable to it. System.Object reports IsInterface false (the same trap KindOf and
@@ -717,6 +721,8 @@ public static partial class GoReflect
     [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("Trimming", "IL2067", Justification = GoTypeRegistry.RegisteredTypeJustification)]
     public static object? ZeroValueOf(Type t, nint[]? arrayDims = null, GoChanDir chanDir = GoChanDir.Unstamped)
     {
+        t = StoredTypeOf(t);
+
         switch (KindOf(t))
         {
             case UnsafePointer when t.IsValueType:
@@ -934,7 +940,7 @@ public static partial class GoReflect
     /// <remarks>Through the pointee's operations (trim stage 3c-2b: GoTypeOps, named by compiled code).</remarks>
     public static object NewPointerBox(Type pointeeType, object? value)
     {
-        return GoTypeOps.Of(pointeeType).NewBox(value);
+        return GoTypeOps.Of(StoredTypeOf(pointeeType)).NewBox(value);
     }
 
     /// <summary>
@@ -953,7 +959,7 @@ public static partial class GoReflect
         if (dims is not { Length: > 0 } && keyDims is not { Length: > 0 })
             return NewPointerBox(pointeeType, value);
 
-        if (GoTypeOps.Of(pointeeType) is not GoTypeOps.IDimsBox ops)
+        if (GoTypeOps.Of(StoredTypeOf(pointeeType)) is not GoTypeOps.IDimsBox ops)
             return NewPointerBox(pointeeType, value);
 
         return ops.NewBoxOfDims(value,
@@ -1087,6 +1093,7 @@ public static partial class GoReflect
     public static bool TryConvertTo(object? src, Type dstType, out object? result)
     {
         result = null;
+        dstType = StoredTypeOf(dstType);
 
         // `any` destination: everything (including nil) passes through unchanged.
         if (dstType == typeof(object))

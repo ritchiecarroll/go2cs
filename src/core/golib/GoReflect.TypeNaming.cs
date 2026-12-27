@@ -495,7 +495,7 @@ public static partial class GoReflect
             if (i > 0)
                 builder.Append("; ");
 
-            string fieldType = GoTypeName(fields[i].Type, fields[i].ArrayDims);
+            string fieldType = GoTypeName(fields[i].DescriptorSelf ?? fields[i].Type, fields[i].ArrayDims);
 
             // An ordinary field may have the name of its type (`struct{ Inner Inner }`), and an embed's name may differ from
             // the type's text (`struct{ byte }` prints uint8), so only the field's own mark tells the two apart.
