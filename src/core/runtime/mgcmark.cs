@@ -449,7 +449,7 @@ internal static void markrootSpans(ж<gcWork> gcw, nint shard) {
     nuint arenaPage = (nuint)((uintptr)shard * (uintptr)pagesPerSpanRoot % (uintptr)pagesPerArena);
 
     // Construct slice of bitmap which we'll iterate over.
-    var specialsbits = ha.pageSpecials.slice((nint)(arenaPage / 8));
+    var specialsbits = ha.pageSpecials.slice(arenaPage / 8);
     specialsbits = specialsbits[..(int)(pagesPerSpanRoot / 8)];
     foreach (var i in range(len(specialsbits))) {
         // Find set bits, which correspond to spans with specials.

@@ -700,7 +700,7 @@ internal static (nint count, error err) ptracePeek(nint req, nint pid, uintptr a
         if (err != nil) {
             return (0, err);
         }
-        n += copy(@out, buf.slice((nint)(addr % (uintptr)sizeofPtr)));
+        n += copy(@out, buf.slice(addr % (uintptr)sizeofPtr));
         @out = @out.slice(n);
     }
 
@@ -742,7 +742,7 @@ internal static (nint count, error err) ptracePoke(nint pokeReq, nint peekReq, n
         if (err != nil) {
             return (0, err);
         }
-        n += copy(buf.slice((nint)(addr % (uintptr)sizeofPtr)), data);
+        n += copy(buf.slice(addr % (uintptr)sizeofPtr), data);
         var word = (Ꮡbuf.at<byte>(0).Reinterpret<byte, uintptr>()).Value;
         err = ptrace(pokeReq, pid, addr - addr % (uintptr)sizeofPtr, word);
         if (err != nil) {

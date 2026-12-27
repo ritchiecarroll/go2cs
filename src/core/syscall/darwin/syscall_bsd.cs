@@ -324,7 +324,7 @@ public static (@string value, error err) Sysctl(@string name) {
     if (n > 0 && buf[n - 1] == '\x00') {
         n--;
     }
-    return ((@string)(buf.slice(0, (nint)(n))), default);
+    return ((@string)(buf.slice(0, n)), default);
 }
 
 public static (uint32 value, error err) SysctlUint32(@string name) {

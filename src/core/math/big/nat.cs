@@ -507,7 +507,7 @@ internal static nuint sticky⁔(/*this*/ nat x, nuint i) {
         return 1;
     }
     // 0 <= j < len(x)
-    foreach (var (_, xΔ1) in range<Word>(x.slice(0, (nint)(j)))) {
+    foreach (var (_, xΔ1) in range<Word>(x.slice(0, j))) {
         if (xΔ1 != 0) {
             return 1;
         }
