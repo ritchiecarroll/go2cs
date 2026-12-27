@@ -221,10 +221,16 @@ partial struct libHidden {
     /*embed*/ public PromotedForwarderDepth.lib_package.Hidden Hidden;
     /*embed*/ internal v2 v2;
 }
+
+// Go method set entry for the promoted 'v2.Decode()'
+[global::go.GoPromoted(Depth = 3)] internal static @string Decode(this libHidden recvᴛ) => recvᴛ.v2.Decode();
 partial struct libAboveHidden {
     /*embed*/ public PromotedForwarderDepth.lib_package.Hidden Hidden;
     /*embed*/ internal v1 v1;
 }
+
+// Go method set entry for the promoted 'v1.Decode()'
+[global::go.GoPromoted(Depth = 2)] internal static @string Decode(this libAboveHidden recvᴛ) => recvᴛ.v1.Decode();
 partial struct libHiddenBelow {
     /*embed*/ public PromotedForwarderDepth.lib_package.Hidden Hidden;
     /*embed*/ internal v4 v4;
