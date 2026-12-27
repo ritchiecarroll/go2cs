@@ -48,10 +48,7 @@ public static class ArrayOwners
     }
 
     /// <summary>How many arrays one registration on an element ties of the slice's other elements.</summary>
-    internal const int Share = 1024;
-
-    // The arrays that this thread looked at to tie, for the share and for the test that counts them (ArrayOwnersTests).
-    [ThreadStatic] internal static long t_visited;
+    internal const int Share = 8192;
 
     private static readonly ConcurrentDictionary<Type, bool> s_holdsArrays = new();
 
@@ -61,31 +58,32 @@ public static class ArrayOwners
     /// Ties the storage of every array in the object that <paramref name="pointer"/> points into to that object: a variable's box, or
     /// the storage of a slice or an array.
     /// </summary>
-    public static void Tie(INilPointer pointer)
+    public static void Tie(INilPointer pointer) => TieCounted(pointer);
+
+    /// <summary>
+    /// <see cref="Tie"/>, answering how many arrays it looked at, as each method below does: the share is counted in arrays, and so
+    /// does the test (ArrayOwnersTests).
+    /// </summary>
+    internal static long TieCounted(INilPointer pointer)
     {
         object owner = pointer.ReferentObject;
 
-        if (owner is Array storage)
-        {
-            tiePlace(owner, pointer);
-            tieShare(storage);
-            return;
-        }
-
-        tiePlace(owner, owner);
+        return owner is Array storage ? tiePlace(owner, pointer) + tieShare(storage) : tiePlace(owner, owner);
     }
 
     // By place and not by value: an array that has no storage yet (a field of a defined array type) gets it there, in the program's
     // own variable, through the gate that every other first use of it takes.
-    private static void tiePlace(object owner, object place)
+    private static long tiePlace(object owner, object place)
     {
         if (place is not IGoReflectBox { IsNilPointer: false } box || PointeeTypeOfValue(place) is not { } type || !holdsArrays(type))
-            return;
+            return 0;
+
+        long visited = 0;
 
         if (KindOf(type) == GoReflect.Array)
         {
             object? array = box.ReadBoxSlotPublished();
-            tieArray(owner, array);
+            visited = tieArray(owner, array);
 
             if (array is IArray { Source: { } storage } elements and IGoReflectSequence sequence && holdsArrays(sequence.ReflectElementType))
             {
@@ -96,86 +94,87 @@ public static class ArrayOwners
                 for (int i = 0; i < elements.Length; i++)
                 {
                     // A row that has its storage needs no pointer of its own.
-                    if (rows && storage.GetValue(low + i) is IArray { Source: not null } row)
-                        tieValue(owner, row, element);
-                    else
+                    visited += rows && storage.GetValue(low + i) is IArray { Source: not null } row ? tieValue(owner, row, element) :
                         tiePlace(owner, sequence.ReflectElementAlias(i));
                 }
             }
 
-            return;
+            return visited;
         }
 
         foreach (GoFieldInfo field in arrayFields(type))
         {
-            if (TryFieldAliasBox(place, field, out object? alias))
-                tiePlace(owner, alias);
-            else
+            visited += TryFieldAliasBox(place, field, out object? alias) ? tiePlace(owner, alias) :
                 tieValue(owner, field.Read(box.ReadBoxSlot()!), field.Type);
         }
+
+        return visited;
     }
 
-    private static void tieValue(object owner, object? value, Type type)
+    private static long tieValue(object owner, object? value, Type type)
     {
         if (value is null || !holdsArrays(type))
-            return;
+            return 0;
 
         if (KindOf(type) == GoReflect.Array)
-        {
-            tieArray(owner, value);
+            return tieArray(owner, value) + (value is IArray { Source: { } storage } ? tieElements(owner, storage) : 0);
 
-            if (value is IArray { Source: { } storage })
-                tieElements(owner, storage);
-
-            return;
-        }
+        long visited = 0;
 
         foreach (GoFieldInfo field in arrayFields(type))
-            tieValue(owner, field.Read(value), field.Type);
+            visited += tieValue(owner, field.Read(value), field.Type);
+
+        return visited;
     }
 
     // Ties the next share of a slice's elements to the slice's storage.
-    private static void tieShare(Array storage)
+    private static long tieShare(Array storage)
     {
         if (storage.Rank != 1 || storage.GetType().GetElementType() is not { } element || !holdsArrays(element))
-            return;
+            return 0;
 
         Progress progress = s_progress.GetValue(storage, static _ => new Progress());
 
         if (Volatile.Read(ref progress.Next) >= storage.Length)
-            return;
+            return 0;
 
         lock (progress)
         {
             int next = progress.Next;
+            long visited = 0;
 
-            for (long end = t_visited + Share; next < storage.Length && t_visited < end; next++)
-                tieValue(storage, storage.GetValue(next), element);
+            for (; next < storage.Length && visited < Share; next++)
+                visited += tieValue(storage, storage.GetValue(next), element);
 
             Volatile.Write(ref progress.Next, next);
+            return visited;
         }
     }
 
-    private static void tieElements(object owner, Array storage)
+    private static long tieElements(object owner, Array storage)
     {
         if (storage.Rank != 1 || storage.GetType().GetElementType() is not { } element || !holdsArrays(element))
-            return;
+            return 0;
+
+        long visited = 0;
 
         for (int i = 0; i < storage.Length; i++)
-            tieValue(owner, storage.GetValue(i), element);
+            visited += tieValue(owner, storage.GetValue(i), element);
+
+        return visited;
     }
 
     // An array of length zero is left out: all of one element type share one storage, which lives as long as the process, and with
     // it would the object that was tied to it last. A slice of such an array names nothing in the object.
-    private static void tieArray(object owner, object? array)
+    private static long tieArray(object owner, object? array)
     {
-        t_visited++;
-
-        if (array is not IArray { Source: { Length: > 0 } storage } || ReferenceEquals(storage, owner))
-            return;
-
-        if (!s_owners.TryGetValue(storage, out object? tied) || !ReferenceEquals(tied, owner))
+        if (array is IArray { Source: { Length: > 0 } storage } && !ReferenceEquals(storage, owner) &&
+            (!s_owners.TryGetValue(storage, out object? tied) || !ReferenceEquals(tied, owner)))
+        {
             s_owners.AddOrUpdate(storage, owner);
+        }
+
+        return 1;
     }
 
     private static GoFieldInfo[] arrayFields(Type type) =>
