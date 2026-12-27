@@ -183,7 +183,7 @@ try {
             # NOT PASSED ON
             $alone = Join-Path $app 'alone'
             New-Item -ItemType Directory -Path $alone | Out-Null
-            Set-Content (Join-Path $alone 'alone.cs') 'System.Console.WriteLine(go.example.com.localrefsplatform.greet_package.Greeting());'
+            Set-Content (Join-Path $alone 'alone.cs') 'System.Console.WriteLine(typeof(go.example.com.localrefsplatform.greet_package).GetMethod("Greeting").Invoke(null, null));'
             Set-Content (Join-Path $alone 'alone.csproj') @"
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
