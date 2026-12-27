@@ -3870,7 +3870,7 @@ method of a generic type or an exported generic function of a package another im
 - of an empty literal of a type parameter that stands for an unnamed array, `A{}` with `[A ~[2]T]`, except where it is assigned
   to an array that exists (`b.a = A{}`), whose elements keep their length. One that lists elements
   is right or refused by name: `A{x}` gives the elements that it leaves out the length of `x`, and a literal in which no element
-  has the length (`A{{}, {}}` with `[A ~[2][2]T]`), or that leaves out a struct or a named generic array holding a `T`, panics
+  has the length (`A{ {}, {} }` with `[A ~[2][2]T]`), or that leaves out a struct or a named generic array holding a `T`, panics
   with the message above, in any generic function;
 
 whether it is read by index, through its address (`&xs[1]`) or by a range. So is the zero value of
