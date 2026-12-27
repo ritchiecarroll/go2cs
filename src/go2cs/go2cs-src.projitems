@@ -182,6 +182,7 @@
     <None Include="$(MSBuildThisFileDirectory)slicedLiteralSpread_test.go" />
     <None Include="$(MSBuildThisFileDirectory)solutionProjectPaths_test.go" />
     <None Include="$(MSBuildThisFileDirectory)syscallKeepAliveAnalysis.go" />
+    <None Include="$(MSBuildThisFileDirectory)syscallPointerArgument_test.go" />
     <None Include="$(MSBuildThisFileDirectory)tailCalledFuncValue_test.go" />
     <None Include="$(MSBuildThisFileDirectory)targetScope_test.go" />
     <None Include="$(MSBuildThisFileDirectory)tempNamedAfterIdentifier_test.go" />
