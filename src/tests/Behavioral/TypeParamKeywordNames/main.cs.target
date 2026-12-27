@@ -161,6 +161,7 @@ internal static void main() {
     fmt.Println(a, b, cap(c), d);
     var (ᴛ11, ᴛ12) = w9<@string, nint>((@string)"x", 1);
     fmt.Println(ᴛ11, ᴛ12);
+    words();
 }
 
 } // end main_package

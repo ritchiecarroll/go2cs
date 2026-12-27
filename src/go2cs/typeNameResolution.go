@@ -1463,7 +1463,34 @@ func getAliasedTypeName(typeName string) string {
 		}
 	}
 
-	return typeName
+	return foreignRenamedTypeName(typeName)
+}
+
+// foreignRenamedTypeName gives typeName, `lib.not<nint>`, the name the declaring package writes where that package renames the
+// type for C# and publishes no alias of it: an UNEXPORTED type named by a contextual keyword (csReservedTypeNames) or a word the
+// emitter writes itself (emitterSpelledTypeNames), which another package reaches through an exported alias (`type Not[T any] =
+// not[T]`) or a result, `lib.Δnot<nint>`. An exported type is never so named.
+func foreignRenamedTypeName(typeName string) string {
+	head := typeName
+
+	if start := genericArgumentListStart(typeName); start >= 0 {
+		head = typeName[:start]
+	}
+
+	dot := strings.LastIndex(head, ".")
+
+	if dot < 0 || head[:dot] == RootNamespace {
+		return typeName
+	}
+
+	// A name that came through its package's import path has the '@' of a namespace element by now (`lib_package.@not`).
+	member := strings.TrimPrefix(head[dot+1:], "@")
+
+	if !csReservedTypeNames.Contains(member) && !emitterSpelledTypeNames[member] {
+		return typeName
+	}
+
+	return typeName[:dot+1] + ShadowVarMarker + strings.TrimPrefix(typeName[dot+1:], "@")
 }
 
 // explicitAliasRenamedTypeMember returns the C# member name a published TYPE alias entry gives the
