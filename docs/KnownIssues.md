@@ -7538,7 +7538,7 @@ table of these methods beside each generic struct. The methods that Go promotes 
 another step and were missing from that table. A struct that is not generic is not affected.
 
 **Fix.** Fixed in 1.26.12.2, whose table has the promoted methods too. Convert again and build with
-its packages.
+its packages. One form still panics so: a pointer to a generic struct that embeds a pointer to a generic type, `struct{ *box[T] }`.
 
 **Workaround on 1.26.12.1.** Use one of these:
 - Declare the promoted methods on the generic struct yourself, each calling the embedded field's. Declare every one that
