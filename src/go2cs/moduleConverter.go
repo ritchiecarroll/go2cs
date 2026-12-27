@@ -1035,9 +1035,9 @@ func recurseGo2CSPathPin(options Options) string {
 //
 // Under -recurse=nuget the props instead defaults GoStdLibVersion — the version every emitted go.*
 // PackageReference resolves — to the converter's Go minor, floating on the patch and revision (e.g.
-// 1.26.*), so a freshly converted project restores the newest release of that minor from nuget.org. A
-// consumer value (editing this file, a higher Directory.Build.props, or a -p:GoStdLibVersion global)
-// overrides it via the Condition to pin exactly.
+// 1.26.*), so a freshly converted project restores the newest release of that minor from nuget.org; a
+// tree that references a module's own package takes the converter's release exactly (goStdLibVersionDefault). A
+// consumer value (this file, a higher Directory.Build.props, a -p:GoStdLibVersion global) overrides it via the Condition.
 //
 // Generated-file output has to be redirected from the .TARGETS rather than the .props, because the
 // csproj TEMPLATE sets CompilerGeneratedFilesOutputPath in the project body and a props import loses to
@@ -1102,13 +1102,12 @@ func (m *ModuleConverter) generateRecurseBuildFiles() {
 	// Default GoStdLibVersion to the converter's Go minor, floating on the patch and revision. Omitted if the
 	// Go version can't be resolved (then a consumer must define GoStdLibVersion for restore to succeed).
 	if m.options.nugetRefs {
-		if float := goStdLibVersionFloat(goVersion()); float != "" {
+		if version, comment := m.goStdLibVersionDefault(); version != "" {
+			propsLines = append(propsLines, "")
+			propsLines = append(propsLines, comment...)
 			propsLines = append(propsLines,
-				"",
-				"  <!-- Default the go2cs NuGet package version to the newest release for the converter's Go minor.",
-				"       Pin exactly by setting GoStdLibVersion here (or a -p: global) before build. -->",
 				"  <PropertyGroup Condition=\"'$(GoStdLibVersion)' == ''\">",
-				fmt.Sprintf("    <GoStdLibVersion>%s</GoStdLibVersion>", float),
+				fmt.Sprintf("    <GoStdLibVersion>%s</GoStdLibVersion>", version),
 				"  </PropertyGroup>",
 			)
 		}
@@ -1329,5 +1328,27 @@ func compileRuntimeIdentifierForTarget(targetPlatform string) string {
 		return "osx-arm64"
 	default:
 		return ""
+	}
+}
+
+// goStdLibVersionDefault is the $(GoStdLibVersion) default of a -recurse=nuget tree, with the comment written over it.
+// It floats on the Go minor (goStdLibVersionFloat) unless the tree references a module's own package (-nuget-map): that
+// package was built for exactly this converter's release (qualifyNuGetPackage), and every go.* package pins the ones it
+// needs to its own version, so beside a later release's go.* packages the restore stops with NU1107. Such a tree takes this
+// release exactly, and keeps building when a later one is published.
+func (m *ModuleConverter) goStdLibVersionDefault() (string, []string) {
+	for _, decision := range m.nugetDecisions {
+		if decision.applied {
+			return corpusRelease(), []string{
+				"  <!-- The go2cs NuGet packages of exactly the release this tree was converted for: a module here is referenced",
+				"       as its own package, which was built for that release and does not restore beside a later one's.",
+				"       To take a later release, convert again with it. -->",
+			}
+		}
+	}
+
+	return goStdLibVersionFloat(goVersion()), []string{
+		"  <!-- Default the go2cs NuGet package version to the newest release for the converter's Go minor.",
+		"       Pin exactly by setting GoStdLibVersion here (or a -p: global) before build. -->",
 	}
 }
