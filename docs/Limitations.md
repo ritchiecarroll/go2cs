@@ -1076,7 +1076,7 @@ verdict, by full test name. That's a real bar, and narrower than the word sounds
   the Go release in [Requirements](README.md#requirements). A fix Go issues later reaches you when go2cs
   converts and publishes that patch. A project converted with `-recurse=nuget` takes it on its next
   restore, because its `GoStdLibVersion` is the Go minor with a float, such as `1.26.*`
-  ([Roadmap](Roadmap.md#go-releases)).
+  ([Roadmap](Roadmap.md#go-releases)). One that references a module's own `nugetgo` package takes it when you convert it again.
   <!-- The float: src/go2cs/toolchainResolution.go:525 `return strings.TrimPrefix(minor, "go") + ".*"`; the release
        lines: docs/PLAN-version-lines.md (master carries the current Go line with patch hops). -->
 * **One Go release, built for .NET 10.** Convert with the Go release in

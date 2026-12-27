@@ -251,6 +251,11 @@ moved by arithmetic to a pointer field beside it is not recognized: the load ans
 .NET reference, both **with no message**, and NewAt over the number of a field beside a pointer reads a zero, **with no message**.
 go2cs 1.26.11.1 also reads a wrong map through such a pointer **with no message**.
 
+In 1.26.12.1 the pointer that reflect answers for a slice or a string carries its number only, so
+`reflect.NewAt(v.Type().Elem(), v.UnsafePointer())` reads a zero element and loses a write, both **with no message**. On that
+version take the element's own pointer, `v.Index(0).Addr().UnsafePointer()`. From 1.26.12.2 on, `v.UnsafePointer()` reads and
+writes the element.
+
 Tracked in [#70](https://github.com/ritchiecarroll/go2cs/issues/70).
 <!-- 2026-12-24 (P5, 20261224T041626Z, linux/amd64 at f335ab415f): Go 7; 1.26.11.1 panics by name; here 140065337509224. A refusal
      by the block of the heap (b5a190eace) was left out: the A reviewer measured that it refuses 12 of 18 loads and stores that
@@ -1616,7 +1621,8 @@ the same way, and so does one built on 1.26.12.1 beside those of 1.26.12.2. A pr
 with no change of its own: it takes the newest `go.*` packages of its Go minor, and names the old revision.
 
 A new conversion does not meet it: go2cs takes a module's `nugetgo.*` package only where it was built for go2cs's own release, and
-converts the module otherwise, with a warning.
+converts the module otherwise, with a warning. A program that go2cs 1.26.12.2 or later converts with such a package names that
+release exactly, so it does not take later `go.*` packages by itself.
 
 **Cause.** Each `go.*` package pins the `go.*` packages it depends on to its own exact version. A `nugetgo.*`
 revision built on 1.26.11.1 accepts any `go.*` version from 1.26.11.1 up to 1.27.0. When nothing else in the project
@@ -6969,6 +6975,54 @@ embedded interface a name in your package, `type text interface{ fmt.Stringer }`
 <!-- 2026-12-27 (C3). Run on linux-x64 with the released converter and packages of 1.26.12.1: both workarounds equal Go. The cure is
      claude/c3-witness-of-a-foreign-embed, in the union of 1.26.12.2. -->
 
+## <a id="a-struct-named-as-its-embedded-interface-embedded-through-an-alias"></a>With go2cs 1.26.12.1 or earlier, a struct that has the name of the interface it embeds, embedded in another package through an alias, can give the wrong method {#a-struct-named-as-its-embedded-interface-embedded-through-an-alias}
+
+**Symptom.** A call goes to a deeper embed of the same interface, and nothing reports it:
+
+```go
+// package lib
+type ReadWriter struct{ io.ReadWriter }
+type Other struct{ io.ReadWriter }
+
+// package main
+type Alias = lib.ReadWriter
+type T1 struct{ lib.Other }
+
+func (T1) Write(p []byte) (int, error) { return len(p), nil }
+
+type T struct {
+	Alias
+	T1
+}
+
+t := T{Alias{near}, T1{lib.Other{deep}}}
+t.Read(p) // Go reads near, go2cs reads deep
+```
+
+An assertion of the T to an interface with `Read` finds the wrong one as well. Where there is no deeper embed of the interface
+(`type T struct { Alias; W }`, W with a `Write`), the program does not build (CS1061, `'T' does not contain a definition for
+'ReadWriter'`).
+
+It takes all of it: another package's struct with the name of the interface it embeds, a way to embed it under another name, and a
+second embed or method of yours that supplies some of the interface's methods, but not all. The other name can come from
+
+- an alias, `type Alias = lib.ReadWriter`;
+- a type defined over the struct, `type def lib.ReadWriter`, or a chain of such types and aliases.
+
+It is the same for another package's generic struct with a type parameter that has the name of the interface it embeds:
+`gen.Wrap[string]`, with `type Wrap[Speaker any] struct { lib.Speaker; V Speaker }`.
+
+**Fixed in 1.26.12.2.** Convert again with it.
+
+**Workaround on 1.26.12.1.** Embed the struct by its own name, `lib.ReadWriter` in place of `Alias`.
+<!-- 2026-12-27 (C4, claude/c4-ki-j469; J469). Found by a generator of structs that reach one struct of another package by two paths.
+     Run on linux/amd64 beside go1.26.12 with the converter and packages of 1.26.12.1 from nuget.org, and with b097a82c07 from
+     source: the program (`f10`, claude/c4-probe-programs), the one without the deeper embed (`f1`), and the workaround. The
+     forwarder names the field `ReadWriter`; go2cs-gen has the near one as ΔReadWriter, since its struct has that name.
+     2026-12-27 (C5): the wider forms are the A reviewer's. A program with an alias, a defined type, a chain and Wrap[string], each
+     beside a deeper embed, on linux/amd64 beside go1.26.12: all four call the deeper one with the published 1.26.12.1, and all four
+     are as in Go with the converter of the union fbcdb32b6e. The cure: 89b8a3f010, row PromotedMethodNamedLikeStruct. -->
+
 ## <a id="on-linux-a-nul-in-a-childs-name-arguments-environment-or-directory-cuts-the-text-off"></a>With go2cs 1.26.12.1 or earlier, on Linux a NUL in a child's name, arguments, environment or directory cuts the text off {#on-linux-a-nul-in-a-childs-name-arguments-environment-or-directory-cuts-the-text-off}
 
 **Symptom.** On Linux, `os.StartProcess`, `exec.Cmd` and `syscall.ForkExec` start a program whose name, argument, environment
@@ -9986,11 +10040,11 @@ whether a module has one, list its packages: `go list ./...` prints the import p
      Guard: testFolderPackages_test.go, red on 5540164f97. The A reviewer then found two more, a struct that embeds a type of
      `package fake_test` in a folder fake_test (CS0234) and the PkgPath above: claude/g-i113-test-names reads go list's ID for the
      package being converted, and an ordinary package's name whole. -->
+
+Tracked in [#113](https://github.com/ritchiecarroll/go2cs/issues/113).
 <!-- 2026-12-27 (P4, C2): client-go's kubernetes_test is such a folder. Read again with the published 1.26.12.1, linux/amd64, in a module of
      seven packages with tests: -tests -recurse ran four suites and named none of the other three. A package with only tests in a
      folder of any other name is right. -->
-
-Tracked in [#113](https://github.com/ritchiecarroll/go2cs/issues/113).
 
 ## <a id="with-go2cs-126121-or-earlier-a-test-that-starts-a-copy-of-its-own-program-can-fail"></a>With go2cs 1.26.12.1 or earlier, a test that starts a copy of its own program can fail {#with-go2cs-126121-or-earlier-a-test-that-starts-a-copy-of-its-own-program-can-fail}
 

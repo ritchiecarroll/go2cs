@@ -170,7 +170,8 @@ public static partial class GoReflect
         // The number names a variable or a field that holds a pointer, or one beside a pointer: read as if the pointer carried it.
         source ??= global::go.golib.FieldPlaces.NamedBy(number);
 
-        if (source is null && (ManagedPointerTokens.IsTaggedToken(number) || go.golib.GoHeapNumbers.IsReference(number)))
+        // Not the number of a slice, map, channel or func (the identity band): it is no variable's.
+        if (source is null && (ManagedPointerTokens.IsTaggedToken(number) && !ManagedPointerTokens.IsIdentityToken(number) || go.golib.GoHeapNumbers.IsReference(number)))
             throw new PanicException($"go2cs: reflect.NewAt: the number of a variable that holds a pointer read as *{GoTypeName(target)}: nothing holds that variable still, so the read is refused rather than answered with a zero value");
 
         if (!sourceNamesOffsetZero(source, number))
