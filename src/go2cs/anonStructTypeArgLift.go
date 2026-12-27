@@ -297,12 +297,16 @@ func (v *Visitor) liftComposedAnonTypes(typeExpr ast.Expr) {
 func collectSharedAnonTypes(files []FileEntry, info *types.Info, pkg *types.Package) {
 	shared := map[string]bool{}
 
-	record := func(typeExpr ast.Expr) {
+	record := func(typeExpr ast.Expr, besides ...ast.Expr) {
 		if tv, ok := info.Types[typeExpr]; !ok || !tv.IsType() {
 			return
 		}
 
 		literals := composedAnonTypes(typeExpr)
+
+		// An unnamed type that is a whole type argument, `Box[struct{ N int }]`, or beside another one in a map: the
+		// literal that a function writes for it is the same type.
+		literals = append(literals, besides...)
 
 		// An assertion to a struct literal itself carries its fields across (GoReflect.CopyAnonymousStruct), which it
 		// cannot do for a slice or a pointer over a type that has another lift: the types inside the fields are shared.
@@ -343,6 +347,24 @@ func collectSharedAnonTypes(files []FileEntry, info *types.Info, pkg *types.Pack
 		}
 	}
 
+	// The unnamed types of a func that a map, slice, array or channel holds, `type FN map[string]func(int) struct{ Y int }`:
+	// the func literal that goes into it writes them again.
+	recordFuncElement := func(element ast.Expr) {
+		if funcType, isFunc := ast.Unparen(element).(*ast.FuncType); isFunc {
+			record(funcType)
+		}
+	}
+
+	var asserted []types.Type
+
+	assert := func(typeExpr ast.Expr) {
+		record(typeExpr)
+
+		for _, literal := range composedAnonTypes(typeExpr) {
+			asserted = append(asserted, info.TypeOf(literal))
+		}
+	}
+
 	for _, entry := range files {
 		if entry.file == nil {
 			continue
@@ -352,22 +374,32 @@ func collectSharedAnonTypes(files []FileEntry, info *types.Info, pkg *types.Pack
 			switch node := node.(type) {
 			case *ast.TypeAssertExpr:
 				if node.Type != nil {
-					record(node.Type)
+					assert(node.Type)
 				}
 			case *ast.TypeSwitchStmt:
 				for _, stmt := range node.Body.List {
 					if clause, ok := stmt.(*ast.CaseClause); ok {
 						for _, caseType := range clause.List {
-							record(caseType)
+							assert(caseType)
 						}
 					}
 				}
 			case *ast.IndexExpr:
-				record(node.Index)
+				record(node.Index, node.Index)
 			case *ast.IndexListExpr:
 				for _, index := range node.Indices {
-					record(index)
+					record(index, index)
 				}
+			case *ast.MapType:
+				if literals := composedAnonTypes(node); len(literals) > 1 {
+					record(node)
+				}
+
+				recordFuncElement(node.Value)
+			case *ast.ArrayType:
+				recordFuncElement(node.Elt)
+			case *ast.ChanType:
+				recordFuncElement(node.Value)
 			}
 
 			return true
@@ -395,6 +427,7 @@ func collectSharedAnonTypes(files []FileEntry, info *types.Info, pkg *types.Pack
 
 	packageLock.Lock()
 	packageSharedAnonTypes = shared
+	packageAssertedAnonTypes = asserted
 	packageLock.Unlock()
 }
 

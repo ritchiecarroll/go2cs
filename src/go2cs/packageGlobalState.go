@@ -554,7 +554,8 @@ var (
 // packageGenericStructLifts holds the unnamed structs that name a type parameter in this conversion's package-level
 // generic struct declarations (collectGenericStructLifts), by the expression that declares each; Shapes, the first of
 // each shape, for a struct written elsewhere; and Fields, by the declared fields, for an instantiated copy, whose fields
-// keep them as their origins. All guarded by packageLock.
+// keep them as their origins. The three are written before the visit and only read during it, so a reader needs no lock; a
+// lift's name, which the visit writes, is guarded by packageLock.
 var (
 	packageGenericStructLifts      map[*ast.StructType]*genericStructLift
 	packageGenericStructLiftShapes map[string]*genericStructLift
@@ -572,6 +573,10 @@ var packageConversionOnlyInterfaceLiterals map[string]bool
 // name one C# type. The value is true when an exported declaration names the type too, so that its one lift has to be
 // public. Guarded by packageLock.
 var packageSharedAnonTypes map[string]bool
+
+// packageAssertedAnonTypes holds the unnamed types that the package's assertions and type switches are written with,
+// `v.([]struct{ V T })` (collectSharedAnonTypes).
+var packageAssertedAnonTypes []types.Type
 
 // packagePublicMemberAnonTypes holds every anonymous struct and interface that a public member of this package names
 // (collectPublicMemberAnonTypes), under its identity: a []types.Type, since an interface that embeds another and one that writes its

@@ -7,7 +7,7 @@ using ꓸꓸꓸfmtꓸStringer = variadic<fmt_package.Stringer>;
 
 partial class main_package {
 
-partial interface holder_E /*dyn*/ {
+public partial interface holder_E /*dyn*/ {
     @string Error();
 }
 

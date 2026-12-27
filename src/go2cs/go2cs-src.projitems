@@ -24,7 +24,6 @@
     <None Include="$(MSBuildThisFileDirectory)addressOfParenOperand_test.go" />
     <None Include="$(MSBuildThisFileDirectory)addressReceiverOffExplicitAddress_test.go" />
     <None Include="$(MSBuildThisFileDirectory)addressTakenPredicates_test.go" />
-    <None Include="$(MSBuildThisFileDirectory)aliasAnonStructArgPin_test.go" />
     <None Include="$(MSBuildThisFileDirectory)aliasArrayFieldZero_test.go" />
     <None Include="$(MSBuildThisFileDirectory)aliasDirectionalChan_test.go" />
     <None Include="$(MSBuildThisFileDirectory)aliasDocComments_test.go" />
@@ -89,6 +88,7 @@
     <None Include="$(MSBuildThisFileDirectory)arrayDimsNilCargo_test.go" />
     <None Include="$(MSBuildThisFileDirectory)assertedArrayDims.go" />
     <None Include="$(MSBuildThisFileDirectory)assertedArrayDims_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)assertedUnnamedPins_test.go" />
     <None Include="$(MSBuildThisFileDirectory)arrayElementBoxReceiver_test.go" />
     <None Include="$(MSBuildThisFileDirectory)arrayLengthFold.go" />
     <None Include="$(MSBuildThisFileDirectory)arrayPointerDoorAnonStructElement_test.go" />
@@ -294,6 +294,7 @@
     <None Include="$(MSBuildThisFileDirectory)typeForArrayDims_test.go" />
     <None Include="$(MSBuildThisFileDirectory)unionNonOperatorMember_test.go" />
     <None Include="$(MSBuildThisFileDirectory)unionWithAny_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)unplacedAnonTypes.go" />
     <None Include="$(MSBuildThisFileDirectory)unsafePointerWordDoor.go" />
     <None Include="$(MSBuildThisFileDirectory)unsafePointerWordDoor_test.go" />
     <None Include="$(MSBuildThisFileDirectory)unsafeSlotWrite.go" />
@@ -368,7 +369,6 @@
     <None Include="$(MSBuildThisFileDirectory)deferredMarkers_test.go" />
     <None Include="$(MSBuildThisFileDirectory)definedContainerDims_test.go" />
     <None Include="$(MSBuildThisFileDirectory)definedAliasTypeExpr.go" />
-    <None Include="$(MSBuildThisFileDirectory)definedComponentLiftPins_test.go" />
     <None Include="$(MSBuildThisFileDirectory)definedFuncTypeStore_test.go" />
     <None Include="$(MSBuildThisFileDirectory)definedOverAliasTargetRefusal.go" />
     <None Include="$(MSBuildThisFileDirectory)definedOverAliasTargetRefusal_test.go" />

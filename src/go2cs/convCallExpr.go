@@ -564,15 +564,14 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 				// of its own, so the cast below rendered the raw Go signature (rc 1, unresolved dynamic type). Lift it
 				// here, as a type assertion naming a literal does (convInterfaceType), before the witness is recorded. A
 				// literal any other site writes, or another registry (production's, another package's) already names,
-				// keeps that site's lift (collectConversionOnlyInterfaceLiterals). A literal that mentions a type
-				// parameter (`interface{ Get() T }(b)` in a generic function) is not lifted: the lift is non-generic and
-				// would name an unbound T (CS0246), so the literal stays raw and the conversion refuses it by name.
+				// keeps that site's lift (collectConversionOnlyInterfaceLiterals). One over a type parameter, `interface{
+				// Get() T }(b)` in a generic function, is lifted where its name is rendered (liftFunctionAnonLiteral).
 				if iface, ok := ifaceType.(*types.Interface); ok && conversionOnlyInterfaceLiteral(liftSignature(iface)) &&
 					!literalMentionsTypeParam(iface) && !v.liftedTypeExists(ifaceLit) && lookupAnyDynamicTypeName(liftSignature(iface)) == "" {
 					v.convInterfaceType(ifaceLit, DefaultIdentContext())
 				}
 
-				converted = v.convertToInterfaceType(ifaceType, argType, v.convExpr(callExpr.Args[0], nil))
+				converted = v.convertToInterfaceType(ifaceType, argType, v.convExpr(v.pointerOperand(callExpr.Args[0]), v.pointerOperandContexts(callExpr.Args[0], nil)))
 			}
 
 			// A STRING CONSTANT renders as a u8 literal, a ReadOnlySpan<byte> that cannot box, so the
@@ -1109,10 +1108,12 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 				}
 
 				if argType := v.getType(arg, false); argType != nil {
-					if named, ok := types.Unalias(argType).(*types.Named); ok && !types.IsInterface(named) {
-						if pkg := named.Obj().Pkg(); pkg != nil {
-							return fmt.Sprintf("((%s)%s)", targetTypeName, v.convertToInterfaceType(callTargetType, argType, ifaceOperandCopy(v.convExpr(arg, nil))))
-						}
+					named, isNamed := types.Unalias(argType).(*types.Named)
+					declared := isNamed && !types.IsInterface(named) && named.Obj().Pkg() != nil
+
+					// An unnamed struct has the methods of what it embeds: `Namer(struct{ Dog }{d})`.
+					if _, unnamed := types.Unalias(argType).(*types.Struct); declared || unnamed {
+						return fmt.Sprintf("((%s)%s)", targetTypeName, v.convertToInterfaceType(callTargetType, argType, ifaceOperandCopy(v.convExpr(arg, nil))))
 					}
 				}
 			}

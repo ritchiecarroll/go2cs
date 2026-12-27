@@ -2534,15 +2534,15 @@ A conversion whose literal has no other site and no name of its own takes the fu
 name, as a lifted type assertion target does. A defined type declared over the same literal,
 `type adder interface{ Sum() int }`, is no such site: it declares `adder` and lifts nothing. An empty literal, `interface{}(x)`, is `any` and never
 lifts; a literal passed as a call argument was already lifted under the parameter's name. A literal
-that names a type parameter, `interface{ Get() T }(b)` in a generic function, does not lift: the lift
-would be a non-generic interface over an unbound `T`, so the conversion refuses the literal by name
-instead (see [Known issues](../KnownIssues.md#an-anonymous-struct-or-interface-over-a-type-parameter-is-refused)).
+that names a type parameter, `interface{ Get() T }(b)` in a generic function, lifts to a generic interface of that
+function, `gv_type<T>`; where the package asserts to an unnamed interface with the same methods, the conversion refuses the
+literal by name (see [Known issues](../KnownIssues.md#an-anonymous-struct-or-interface-over-a-type-parameter-is-refused)).
 
 Guarded by: `ConversionOnlyInterfaceLiteral` (a selector and a type assertion on a conversion-only
 literal, and the shared-literal control, output-compared with Go), `AnonInterfaceConversion`
 (unchanged: its declared literals keep their names), the converter test
-`TestNamedMapAndConversionOnlyInterfaceLiteralsLift`, and the refusal pin
-`TestKnownIssueDefinedComponentLiftRefusalsPinned`.
+`TestNamedMapAndConversionOnlyInterfaceLiteralsLift`, `UnnamedTypesInTypes` (the generic function's literal), and the
+refusal pin `TestKnownIssueAssertedUnnamedTypesAreRefusedPinned`.
 <!-- 2026-12-15, P6 item D (G's shape). Red at 6d105ec583: the guard project fails conversion with 1 unresolved dynamic
      type. A first cut that lifted at every conversion renamed AnonInterfaceConversion's main_d to main_type, which is
      why the conversion-only pre-scan exists. Census over std (with tests) and 58 atlas modules on three GOOS: the only

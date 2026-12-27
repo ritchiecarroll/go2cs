@@ -661,6 +661,40 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 			}
 		}
 
+		// The other literals of a type that names several, `m map[struct{ K T }]struct{ V T }`, and those of an embedded
+		// one, `Box[struct{ V T }]`, where they are over the struct's own type parameters: only its declaration can name
+		// those. liftUnplacedAnonTypes declares the rest.
+		for _, literal := range composedAnonTypes(field.Type) {
+			literalType := v.getType(literal, false)
+
+			if v.liftedTypeExists(literal) || !mentionsTypeParam(literalType, map[types.Type]bool{}) || assertedUnnamed(literalType) {
+				continue
+			}
+
+			liftName := fmt.Sprintf("%s_%s", structTypeName, declaredFieldName(field))
+			prefixLen := 0
+
+			if structPrefix != nil {
+				prefixLen = structPrefix.Len()
+			}
+
+			v.indentLevel += indentOffset
+
+			switch literal := literal.(type) {
+			case *ast.StructType:
+				v.visitStructType(literal, literalType, liftName, field.Comment, true, structPrefix)
+			case *ast.InterfaceType:
+				v.visitInterfaceType(literal, literalType, liftName, field.Comment, true, structPrefix)
+			}
+
+			v.indentLevel -= indentOffset
+
+			// One that takes an earlier declaration's lift (reusableGenericStructLift) writes nothing.
+			if structPrefix != nil && structPrefix.Len() > prefixLen {
+				structPrefix.WriteString(v.newline)
+			}
+		}
+
 		fieldType := v.getType(field.Type, false)
 		goTypeName := v.getAliasQualifiedTypeName(fieldType, false)
 		goFullTypeName := v.getFullyQualifiedTypeName(fieldType, false)
@@ -2075,6 +2109,34 @@ func pastHiddenEmbeds(path []*types.Var, from *types.Package) []*types.Var {
 	}
 
 	return append(slices.Clone(path[:hidden]), field)
+}
+
+// declaredFieldName returns the name of a declared field, an embedded one's being that of its type.
+func declaredFieldName(field *ast.Field) string {
+	if len(field.Names) > 0 {
+		return field.Names[0].Name
+	}
+
+	expr := field.Type
+
+	for {
+		switch typed := expr.(type) {
+		case *ast.StarExpr:
+			expr = typed.X
+		case *ast.ParenExpr:
+			expr = typed.X
+		case *ast.IndexExpr:
+			expr = typed.X
+		case *ast.IndexListExpr:
+			expr = typed.X
+		case *ast.SelectorExpr:
+			return typed.Sel.Name
+		case *ast.Ident:
+			return typed.Name
+		default:
+			return "field"
+		}
+	}
 }
 
 // embedPathAccess spells the value that a promoted forwarder of structType calls a method on, path being the embeds that lead
