@@ -220,13 +220,31 @@ func addressTakenPointerParams(funcDecl *ast.FuncDecl, info *types.Info, isPoint
 		return nil
 	}
 
+	result := addressTakenPointers(funcDecl.Body, candidates, info)
+
+	for obj := range candidates {
+		if headerStoredThroughParam(funcDecl.Body, obj, info) {
+			if result == nil {
+				result = map[types.Object]bool{}
+			}
+
+			result[obj] = true
+		}
+	}
+
+	return result
+}
+
+// addressTakenPointers returns the candidates, pointer variables, whose own address body takes, `&p`, a func literal inside it
+// included; nil for none.
+func addressTakenPointers(body *ast.BlockStmt, candidates map[types.Object]bool, info *types.Info) map[types.Object]bool {
 	// An address handed straight to unsafe.Pointer, or printed, is never written through as a `**T`: the unsafe layer's
 	// own conventions (libcCall argument frames, FromBox, a func value reinterpreted from its word) are built on the
 	// pointer-parameter form, and the runtime and syscall sites that take one (tracetype, newosproc, the darwin
 	// pthread wrappers, callCleanup) compile and run as they are. Those addresses keep the form.
 	unsafeOrPrinted := map[*ast.UnaryExpr]bool{}
 
-	ast.Inspect(funcDecl.Body, func(node ast.Node) bool {
+	ast.Inspect(body, func(node ast.Node) bool {
 		call, ok := node.(*ast.CallExpr)
 
 		if !ok {
@@ -256,7 +274,7 @@ func addressTakenPointerParams(funcDecl *ast.FuncDecl, info *types.Info, isPoint
 
 	var result map[types.Object]bool
 
-	ast.Inspect(funcDecl.Body, func(node ast.Node) bool {
+	ast.Inspect(body, func(node ast.Node) bool {
 		unary, ok := node.(*ast.UnaryExpr)
 
 		if !ok || unary.Op != token.AND || unsafeOrPrinted[unary] {
@@ -276,17 +294,26 @@ func addressTakenPointerParams(funcDecl *ast.FuncDecl, info *types.Info, isPoint
 		return true
 	})
 
-	for obj := range candidates {
-		if headerStoredThroughParam(funcDecl.Body, obj, info) {
-			if result == nil {
-				result = map[types.Object]bool{}
-			}
+	return result
+}
 
-			result[obj] = true
-		}
+// literalPointerParamIsBoxedLocal reports whether param, a pointer parameter of the func literal whose body is given, has its
+// own address taken there. It is a variable the literal declares at entry, as a declaration's is (addressTakenPointerParams):
+// `ref var p = ref heap(pʗp, out var Ꮡp)`.
+func (v *Visitor) literalPointerParamIsBoxedLocal(param types.Object, body ast.Node) bool {
+	if boxed, found := v.literalPointerParamCache[param]; found {
+		return boxed
 	}
 
-	return result
+	block, isBlock := body.(*ast.BlockStmt)
+	boxed := isBlock && addressTakenPointers(block, map[types.Object]bool{param: true}, v.info)[param]
+
+	if v.literalPointerParamCache == nil {
+		v.literalPointerParamCache = map[types.Object]bool{}
+	}
+
+	v.literalPointerParamCache[param] = boxed
+	return boxed
 }
 
 // pointerParamIsBoxedLocal reports whether obj is a pointer parameter or receiver of the current declaration whose
