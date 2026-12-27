@@ -52,7 +52,7 @@ public class PinRegistryRaceTests
                     for (int i = 0; i < PerThread; i++)
                     {
                         mine[i] = Ꮡ(buffer, 0);
-                        addresses[me] = (uintptr)mine[i];
+                        addresses[me] = ManagedPointerTokenRunningCountTests.registered(mine[i]);
                     }
 
                     boxes[me] = mine;

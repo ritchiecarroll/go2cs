@@ -850,8 +850,8 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
         get => m_pin is { NamedByNumber: true };
         set
         {
-            if (m_pin is { } pin)
-                pin.NamedByNumber = value;
+            if (m_pin is not null)
+                ownPin().NamedByNumber = value;
         }
     }
 
@@ -1700,6 +1700,10 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
             return (uintptr)token;
         }
 
+        // Another pointer to this element is registered and holds it still: share its pin (ж.SharedPin.cs).
+        if (value.trySharePin(out nuint shared))
+            return (uintptr)shared;
+
         // Hold the storage still BEFORE reading its address: `fixed` pins only for its own
         // statement, and the address outlives that statement by definition.
         value.EnsureStableAddress();
@@ -1766,6 +1770,9 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
             ManagedPointerTokens.Register(token, value);
             return (void*)token;
         }
+
+        if (value.trySharePin(out nuint shared))
+            return (void*)shared;
 
         value.EnsureStableAddress();
 

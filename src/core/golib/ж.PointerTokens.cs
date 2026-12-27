@@ -843,6 +843,10 @@ namespace go;
             Sweep();
     }
 
+    /// <summary>The live box registered last at <paramref name="address"/>, whatever holds it still, or null.</summary>
+    internal static object? LatestAt(nuint address) =>
+        s_table.TryGetValue(address, out WeakReference<object>? latest) && latest.TryGetTarget(out object? box) ? box : null;
+
     /// <summary>
     /// Converts a Go pointer to the opaque pointer-to-empty-struct form (Go's
     /// <c>type Pointer *struct{}</c>, e.g. <c>syscall.Pointer</c>) that Windows type definitions
