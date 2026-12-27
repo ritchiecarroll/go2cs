@@ -96,3 +96,36 @@ with `partial` and `full` are those of
 [the publish-cost record](DATA-aot-publish-cost-1-26-12-1.md), with the same packages. Library versions: Newtonsoft.Json 13.0.3,
 YamlDotNet 16.3.0, Dapper 2.1.66, Microsoft.Data.Sqlite and Microsoft.Extensions.DependencyInjection 10.0.0. Memory and running
 speed were not measured.
+
+## Added 2026-12-27: the mark, measured
+
+The open points above, read on `claude/i9-trimmable-packages` (win-x64, .NET SDK 10.0.405, 4 of 24 CPUs), except the last.
+Sizes are bytes without `.pdb`.
+
+**The `IsTrimmable` mark inside the packages gives what the target gave.** The last column is the switch that turns it off,
+`GoTrimPackages=false`.
+
+| Program and publish | not marked | marked | `full` | marked, switched off |
+|---|---|---|---|---|
+| A, default (ReadyToRun) | 106,695,913 | 95,159,292 | 94,545,636 | 105,819,369 |
+| A, Native AOT | 263,602,688 | 209,231,872 | 207,012,864 | 263,727,104 |
+| B, default (ReadyToRun) | 95,734,377 | 90,287,343 | 90,228,836 | 94,902,889 |
+| B, Native AOT | 213,932,032 | 168,753,664 | not measured | 214,072,832 |
+
+Every program printed what Go prints. Program B here is built from the source tree, so its first column is not the one in
+"The gain". Switched off, no `go.*` assembly lost a type, method, field or property.
+
+**The mark alone cost traceback frames.** With the async twins in use, a native traceback lost the frames of the twins'
+state machines. An annotation on golib's goroutine builder keeps them; the figures of program A include it.
+
+**.NET libraries over types of `go.*` packages: no row broke.** `src/tests/TrimLibraries` holds 17 rows. Newtonsoft.Json
+writes and reads a Go struct, reflection lists its fields, a container creates one, and one is created by its name.
+Trimmed, all rows are equal to the untrimmed build. With Native AOT all are equal but Dapper, which generates code at run
+time.
+
+**A correction to the method.** ILLink does not run again when only a property changed, so two publishes of one project
+into the same `obj` folder can give the first one twice. The hosted run 52024785469 had one such reading among its 26
+comparisons with `partial`: `DefinedPointerStorageReinterpret` under the JIT. Published again from a clean folder, it
+differs from Go in the same line with golib and the `go.*` packages whole, so that run's verdict stands.
+
+**Still open:** the behavioral programs with `go-only`, on Windows, Linux and macOS (hosted runs, asked for).
