@@ -123,6 +123,11 @@ Write-Host "converted: $(Split-Path -Leaf $project) references $id [$PackageVers
 
 # ---- 3. build for this RID, against the package -------------------------------------------------------------------------
 $feedValue = if (Test-Path -LiteralPath $Feed -PathType Container) { [System.IO.Path]::GetFullPath($Feed) } else { $Feed }
+# nuget.org as -Feed is one source, not two: NuGet takes two names of one URL for the same source, so a mapping of
+# nugetgo.* to the second name finds no package (NU1100). The nuget.org row's own `*` pattern then serves it.
+$ownFeed = $feedValue.TrimEnd('/') -ine 'https://api.nuget.org/v3/index.json'
+$feedSource = if ($ownFeed) { "`n    <add key=`"nugetgo`" value=`"$([System.Security.SecurityElement]::Escape($feedValue))`" />" } else { '' }
+$feedMapping = if ($ownFeed) { "`n    <packageSource key=`"nugetgo`"><package pattern=`"nugetgo.*`" /></packageSource>" } else { '' }
 $closureSource = if ($ClosureFeed) { "`n    <add key=`"go-closure`" value=`"$([System.Security.SecurityElement]::Escape([System.IO.Path]::GetFullPath($ClosureFeed)))`" />" } else { '' }
 $closureMapping = if ($ClosureFeed) { "`n    <packageSource key=`"go-closure`"><package pattern=`"go.*`" /></packageSource>" } else { '' }
 [System.IO.File]::WriteAllText((Join-Path (Split-Path $project) 'nuget.config'), @"
@@ -130,11 +135,9 @@ $closureMapping = if ($ClosureFeed) { "`n    <packageSource key=`"go-closure`"><
 <configuration>
   <packageSources>
     <clear />
-    <add key="nuget.org" value="https://api.nuget.org/v3/index.json" />
-    <add key="nugetgo" value="$([System.Security.SecurityElement]::Escape($feedValue))" />$closureSource
+    <add key="nuget.org" value="https://api.nuget.org/v3/index.json" />$feedSource$closureSource
   </packageSources>
-  <packageSourceMapping>
-    <packageSource key="nugetgo"><package pattern="nugetgo.*" /></packageSource>$closureMapping
+  <packageSourceMapping>$feedMapping$closureMapping
     <packageSource key="nuget.org"><package pattern="*" /></packageSource>
   </packageSourceMapping>
 </configuration>

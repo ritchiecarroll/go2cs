@@ -138,11 +138,11 @@ For a project that references `go.*` or `nugetgo.*` packages:
 |:--|:--|:--|
 | `GoConsumerUsings` | on | The global `using go;` and `using static go.builtin;`, and each directly referenced package's namespace. `false` turns them off. |
 | `GoGlobalPackageAliases` | off | Also a global alias per referenced package, named for the Go package (`hex` for `go.encoding.hex_package`). |
-| `GoAllowBelowBreakFloor` | off | Builds against a package below the break floor, with a warning instead of [`GO2CS3002`](DiagnosticCodes.md). |
+| `GoAllowBelowBreakFloor` | off | Builds against a package below the break floor, or a project converted below it, with a warning instead of [`GO2CS3002`](DiagnosticCodes.md) or [`GO2CS3005`](DiagnosticCodes.md). |
 | `GoBreakFloor` | the release's floor | The break floor itself. A `Directory.Build.targets` can lower it; the project file cannot. |
 | `GoCompileRuntimeIdentifier` | the build's RID, else the host's | The platform whose build of a platform-split package the project compiles against. |
 | `GoRidCompileAssets` | on | Compiles against that platform's build. `false` compiles against `lib/` (Windows). |
-| `GoAllowReferenceFlavor` | off | As a global property only (`-p:`): runs the Windows build on a platform the packages do not ship, instead of `GO2CS3003`/`GO2CS3004`. |
+| `GoAllowReferenceFlavor` | off | As a global property only (`-p:`): runs the Windows build on a platform the packages do not ship, instead of `GO2CS3003`/`GO2CS3004`. The program does not warn at start-up that it was built for another platform. |
 | `GoCopyPackageSymbols` | on | Copies the packages' `.pdb` files to the output, so a Go traceback prints file and line. |
 | `GoKeepSymbolsLoose` | on | Keeps those `.pdb` files beside a single-file publish. |
 | `GoInternalPackageWarning` | on | Warning [`GO2CS0022`](DiagnosticCodes.md) where C# names a type of a Go `internal` or `vendor` package. `false` turns it off. |
@@ -150,7 +150,9 @@ For a project that references `go.*` or `nugetgo.*` packages:
 For a converted project that builds against a local standard library: `GoTargetOS` (`windows`, `linux` or `darwin`)
 and `GoTargetArch` (`amd64` or `arm64`) pick the platform build of each package. Together they name one of the
 targets the standard library is laid out for: `windows/amd64`, `linux/amd64`, `darwin/amd64`, `linux/arm64` or
-`darwin/arm64`.
+`darwin/arm64`. `GoCopyReferencesToLibraryOutput` (on, .NET's default) copies everything a converted library
+references into the library's output folder; `false` leaves the copies out
+([ConvertingAModule.md](ConvertingAModule.md#less-disk-for-a-build)).
 
 Other properties go.lib sets are internal and can change.
 

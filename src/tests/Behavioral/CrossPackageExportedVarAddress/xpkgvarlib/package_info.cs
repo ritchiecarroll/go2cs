@@ -39,10 +39,16 @@ using System.Runtime.CompilerServices;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<Node, Namer>(Pointer = true)]
+[assembly: GoImplement<Node, Namer>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
 // </ImplicitConversions>
+
+// The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
+// go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(Node))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -53,6 +59,7 @@ using System.Runtime.CompilerServices;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("lib.go", "lib.cs", "AAoYggARHqaW")]
+[assembly: GoPositionMap("refs.go", "refs.cs", "AAoQ3KaClIKSlpaW")]
 // </GoSourcePositionMaps>
 
 namespace go.go;
@@ -69,9 +76,18 @@ public static partial class xpkgvar_package
     // via declarations below.
 
     // <TypeAccessibility>
+    public partial interface Namer {}
     public partial struct Counter {}
     public partial struct Holder {}
+    public partial struct Node {}
     // </TypeAccessibility>
+
+    // This package initializes from ᴛᴛinit (package_init.cs). A program's entry point runs
+    // it before main; with no Go main to do that (a library used from C#, a test host), this runs it.
+
+    // <PackageInitializers>
+    [GoInit] internal static void initᴛᴛpackage() => builtin.initLibrary(ᴛᴛinit);
+    // </PackageInitializers>
 
     // Go initializes an imported package before the importing package, for every import
     // form - not only the blank one. .NET would never load an assembly nothing has touched
@@ -80,6 +96,7 @@ public static partial class xpkgvar_package
     // item of the project guarantees.
 
     // <ImportInitializers>
+    [GoInit] internal static void initᴛᴛimportꓸerrors() => builtin.initPackage(typeof(errors_package));
     [GoInit] internal static void initᴛᴛimportꓸsync() => builtin.initPackage(typeof(sync_package));
     // </ImportInitializers>
 }
@@ -92,6 +109,7 @@ public static partial class xpkgvar_package
 
 // <MethodHolders>
 [GoMethodHost(typeof(xpkgvar_package.Counter)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class xpkgvarᴛCounter;
+[GoMethodHost(typeof(xpkgvar_package.Node)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class xpkgvarᴛNode;
 // </MethodHolders>
 
 // A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
@@ -102,5 +120,8 @@ public static partial class xpkgvar_package
 partial class xpkgvarᴛCounter {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Inc(this ref Counter c) => xpkgvar_package.Inc⁔(ref c);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Value(this Counter c) => xpkgvar_package.Value⁔(c);
+}
+partial class xpkgvarᴛNode {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Name(this Node n) => xpkgvar_package.Name⁔(n);
 }
 // </MethodForwarders>

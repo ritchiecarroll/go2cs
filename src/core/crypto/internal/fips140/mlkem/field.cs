@@ -191,7 +191,7 @@ internal static (T, error) polyByteDecode<T>(slice<byte> b)
     where T : /* ~[256]crypto/internal/fips140/mlkem.fieldElement */ IArray<fieldElement>, new()
 {
     if (len(b) != encodingSize12) {
-        return (new T{}, errors.New(mlkemInvalidEncodingˢ));
+        return (builtin.ArrayToType<T, fieldElement>(new fieldElement[]{}.array(256)), errors.New(mlkemInvalidEncodingˢ));
     }
     T f = builtin.GoZero<T>();
     for (nint i = 0; i < n; i += 2) {
@@ -199,10 +199,10 @@ internal static (T, error) polyByteDecode<T>(slice<byte> b)
         const uint32 mask12 = 0b1111_1111_1111;
         error err = default;
         (f[i], err) = fieldCheckReduced((uint16)((uint32)(d & mask12))); if (err != nil) {
-            return (new T{}, errors.New(mlkemInvalidPolynomialˢ));
+            return (builtin.ArrayToType<T, fieldElement>(new fieldElement[]{}.array(256)), errors.New(mlkemInvalidPolynomialˢ));
         }
         (f[i + 1], err) = fieldCheckReduced((uint16)(d >> 12)); if (err != nil) {
-            return (new T{}, errors.New(mlkemInvalidPolynomialˢ));
+            return (builtin.ArrayToType<T, fieldElement>(new fieldElement[]{}.array(256)), errors.New(mlkemInvalidPolynomialˢ));
         }
         b = b[3..];
     }

@@ -14,6 +14,7 @@
 package main
 
 import (
+	"go/types"
 	"strings"
 	"testing"
 )
@@ -51,8 +52,9 @@ func main() {}
 // takes the shape witness, which leaves T the box: through a constraint with more methods than the target (`zero`), one
 // that embeds it (`zeroE`), one whose T only a []T reaches (`zeroS`), one written in place (`zeroI`), a slice's spare
 // capacity that a reslice shows (`zeroCap`, `zeroLen`), and a constraint closed over T itself (`selfZero`, `selfLess`, `selfCap`).
-// `pick` only returns the zero value, `sum` makes no zero T, `pop` reslices within the length, and `smaller` reaches a
-// self-constrained T without one, so each keeps its route.
+// `pick` only returns the zero value and `smaller` reaches a self-constrained T without one, so each keeps its route.
+// `sum` makes no zero T and `pop` reslices within the length, so neither counts here; each takes the witness for the []T
+// it makes (shapeWitnessMakesContainer).
 func TestTypeParamZeroValueTakesTheShapeWitness(t *testing.T) {
 	source := `package main
 
@@ -133,9 +135,17 @@ func main() {
 	}
 
 	for name, want := range map[string]bool{"zero": true, "zeroE": true, "zeroS": true, "zeroI": true, "zeroCap": true, "zeroLen": true, "selfZero": true,
-		"selfLess": true, "selfCap": true, "pick": false, "sum": false, "pop": false, "smaller": false} {
+		"selfLess": true, "selfCap": true, "pick": false, "sum": true, "pop": true, "smaller": false} {
 		if got := shapeWitnessed(pkg.Types.Scope().Lookup(name), 0); got != want {
 			t.Errorf("%s takes the shape witness: %v, want %v", name, got, want)
+		}
+	}
+
+	for _, name := range []string{"sum", "pop"} {
+		_, decl := declaredGenericFunc(pkg, pkg.Types.Scope().Lookup(name).(*types.Func))
+
+		if tp := pkg.Types.Scope().Lookup(name).Type().(*types.Signature).TypeParams().At(0); shapeWitnessZeroObserved(decl, pkg.TypesInfo, tp) {
+			t.Errorf("%s counts as a function that uses a zero T", name)
 		}
 	}
 

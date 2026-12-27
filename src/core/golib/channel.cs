@@ -170,6 +170,18 @@ internal interface IGoReflectChannel
         ChanRecv(out object value, out bool ok, block: true);
         return (value is null ? builtin.GoZero<T>() : (T)value, ok);
     }
+
+    /// <summary>
+    /// This channel as golib's concrete <see cref="channel{T}"/>: Go's <c>(chan E)(c)</c>, and the operand of a
+    /// <c>select</c>, for a value of a type parameter <c>C ~chan E</c>. It is the same channel.
+    /// </summary>
+    /// <remarks>
+    /// A default, as <see cref="IMap{TKey, TValue}.AsMap"/> is: a generated named-channel wrapper in an assembly built before
+    /// the member still loads. go2cs-gen's IChannelTypeTemplate implements it as the channel it wraps. Any other implementer
+    /// holds no golib channel, so it refuses by name.
+    /// </remarks>
+    channel<T> AsChannel() => this is channel<T> self ? self :
+        throw new InvalidOperationException($"{GetType().FullName} implements IChannel<{typeof(T).Name}> without AsChannel: it holds no golib channel to share");
 }
 
 /// <summary>

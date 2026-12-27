@@ -1,5 +1,7 @@
 using System;
+using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using go.testing_runtime;
 
@@ -127,6 +129,61 @@ public class HelperSandboxContainmentTests
 
         // A path that does not exist resolves to nothing and answers through the lexical test alone.
         Assert.IsFalse(TestHost.IsWithinCanonical(Path.Combine(realParent, "missing", "x"), root.LogicalRun), "an unresolvable path is not contained");
+    }
+
+    // A helper that is a COPY of the host, in a directory of the test's own and with an environment the test wrote,
+    // sees neither the variable nor the marker file (testscript.Main, hugo's 55 scripts). It is recognized by its
+    // parent process: the marker beside an ancestor's executable that names that very ancestor.
+    [TestMethod]
+    public void AHelperIsRecognizedByItsRunningParent()
+    {
+        string home = Directory.CreateTempSubdirectory("g2cs-parent-").FullName;
+
+        try
+        {
+            string runRoot = Path.Combine(home, "run");
+            string host = Path.Combine(home, "host");
+            string other = Path.Combine(home, "other");
+            Directory.CreateDirectory(runRoot);
+            Directory.CreateDirectory(host);
+            Directory.CreateDirectory(other);
+            File.WriteAllText(Path.Combine(host, ".go2cs-test-sandbox"), $"4242\nhost\n{runRoot}\n");
+
+            Assert.AreEqual(runRoot, TestHost.InheritedSandboxFromParent([(4242, host)]), "the host is the parent");
+            Assert.AreEqual(runRoot, TestHost.InheritedSandboxFromParent([(7, other), (4242, host)]), "the host is the parent's parent");
+            Assert.IsNull(TestHost.InheritedSandboxFromParent([(4243, host)]), "another run of the same executable owns the marker");
+            Assert.IsNull(TestHost.InheritedSandboxFromParent([(4242, other)]), "no marker beside the parent");
+            Assert.IsNull(TestHost.InheritedSandboxFromParent([]), "no parent");
+
+            Directory.Delete(runRoot);
+            Assert.IsNull(TestHost.InheritedSandboxFromParent([(4242, host)]), "the run is over");
+        }
+        finally
+        {
+            Directory.Delete(home, recursive: true);
+        }
+    }
+
+    // The walk against a real child: the child's nearest ancestor is this process, with this executable's directory.
+    [TestMethod]
+    public void AChildsParentIsThisProcess()
+    {
+        ProcessStartInfo start = OperatingSystem.IsWindows() ? new("cmd.exe", "/c pause") : new("/bin/cat");
+        start.RedirectStandardInput = true;
+        start.RedirectStandardOutput = true;
+        using Process child = Process.Start(start)!;
+
+        try
+        {
+            Assert.AreEqual(Environment.ProcessId, ParentProcesses.ParentOf(child.Id));
+        }
+        finally
+        {
+            child.StandardInput.Close();
+            child.WaitForExit();
+        }
+
+        Assert.IsTrue(ParentProcesses.Ancestors().Any(), "this process was started by one that still runs");
     }
 
     // THE SAME CLASS, ONE PACKAGE OVER: PackageAncestry's staged-toolchain composer starts a `go` child that

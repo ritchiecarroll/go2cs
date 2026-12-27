@@ -91,6 +91,104 @@ func (v *Visitor) appendNilArrayDimsContext(base []ExprContext, rhs ast.Expr, lh
 	return v.appendNilArrayDimsTypeContext(base, rhs, v.getExprType(lhs))
 }
 
+// onlyVariables reports whether every target of an assignment is a plain variable, which holds no operand to read.
+func (v *Visitor) onlyVariables(targets []ast.Expr) bool {
+	return !slices.ContainsFunc(targets, func(target ast.Expr) bool {
+		_, isIdent := ast.Unparen(target).(*ast.Ident)
+		return !isIdent
+	})
+}
+
+// tupleResultsComeFirst reports whether the results of a multi-value expression are taken into temporaries ahead of an
+// assignment to more than plain variables. A target that reads an operand the right side can write asks for it, `p.a,
+// p.b = f()` with a p that f replaces: Go reads it after the call. So does an element that converts: an interface target
+// that takes an adapter, or one that takes a func of another type, a type parameter's core type or a channel that gains
+// a direction.
+func (v *Visitor) tupleResultsComeFirst(targets, values []ast.Expr) bool {
+	if len(targets) < 2 || len(values) != 1 {
+		return false
+	}
+
+	tuple, ok := v.info.TypeOf(values[0]).(*types.Tuple)
+
+	if !ok || tuple.Len() != len(targets) {
+		return false
+	}
+
+	right := ast.Unparen(values[0])
+	_, runs := right.(*ast.CallExpr)
+
+	if receive, isUnary := right.(*ast.UnaryExpr); isUnary && receive.Op == token.ARROW {
+		runs = true
+	}
+
+	if runs {
+		walk := &operandOrderWalk{v: v}
+
+		for _, target := range targets {
+			walk.walkStore(target)
+		}
+
+		// A read inside a target's own call runs with that call.
+		if slices.ContainsFunc(walk.events, func(event operandOrderEvent) bool {
+			return event.kind == operandOrderRead && len(event.ancestors) == 0
+		}) {
+			return true
+		}
+	}
+
+	if v.onlyVariables(targets) {
+		return false
+	}
+
+	for i, target := range targets {
+		declared, actual := v.info.TypeOf(target), tuple.At(i).Type()
+
+		if declared == nil || types.Identical(declared, actual) {
+			continue
+		}
+
+		if isIface, isEmpty := isInterface(declared); isIface && !isEmpty {
+			if v.tupleElementNeedsInterfaceConversion(declared, actual) {
+				return true
+			}
+
+			continue
+		}
+
+		if v.tupleElementConverts(target, declared, actual) {
+			return true
+		}
+	}
+
+	return false
+}
+
+// tupleElementConverts reports whether one result of a multi-value expression, of type actual, converts where it is
+// stored into target, of type declared: into a func of another type, between a type parameter and its core type, into a
+// channel that gains a direction, or into the empty interface, where a nil pointer or func keeps its type (`x, err =
+// f()` with an x of type any and an f that returns a nil *T: Go's x is not nil). C# tuple deconstruction does none.
+func (v *Visitor) tupleElementConverts(target ast.Expr, declared, actual types.Type) bool {
+	if _, isFunc := v.funcConversion(target, declared, nil, actual); isFunc {
+		return true
+	}
+
+	return v.convertedTupleElement(declared, actual, "x") != "" || isEmptyInterfaceTarget(declared) && v.spreadResultForParam(declared, actual, "x") != "x"
+}
+
+// convertTupleElement renders the conversion that tupleElementConverts reports, of the result that name holds.
+func (v *Visitor) convertTupleElement(target ast.Expr, declared, actual types.Type, name string) string {
+	if targetName, isFunc := v.funcConversion(target, declared, nil, actual); isFunc {
+		return v.nilSafeDelegateCopy(targetName, name)
+	}
+
+	if converted := v.convertedTupleElement(declared, actual, name); converted != "" {
+		return converted
+	}
+
+	return v.spreadResultForParam(declared, actual, name)
+}
+
 func (v *Visitor) cloneValueCopy(lhs ast.Expr, rhs ast.Expr, rhsExpr string) string {
 	if lhs != nil {
 		if ident := getIdentifier(lhs); ident != nil && ident.Name == "_" {
@@ -118,7 +216,7 @@ func (v *Visitor) cloneValueCopy(lhs ast.Expr, rhs ast.Expr, rhsExpr string) str
 	// (valueAssignMethod: an array, a type parameter's array, a struct holding or possibly holding either) is copied
 	// into storage another operand still reads, so its operand takes the copy. Asking that same function keeps the two
 	// decisions from drifting apart.
-	if v.assignIsPermutation && valueAssignMethod(v.getExprType(rhs)) == "" {
+	if v.assignIsPermutation && v.valueAssignMethodAt(rhs) == "" {
 		return rhsExpr
 	}
 
@@ -848,6 +946,8 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 		}
 	}
 
+	resultsComeFirst := false
+
 	// Go reads the statement's operands, its left side's included, after its calls (operandOrder.go).
 	if lhsLen == rhsLen {
 		var stores []ast.Expr
@@ -864,12 +964,17 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 	} else {
 		// A comma-ok form orders the calls of its operands as a single-value read does, and a multi-value call
 		// (`a, b = f(x, g())`) its arguments. An assignment's left side is ordered with them, as the arm above orders it
-		// (`arr[li()], ok = m[f(g())]` runs li first), but it is still evaluated before the multi-value call itself (a
-		// named limit).
+		// (`arr[li()], ok = m[f(g())]` runs li first).
 		var stores []ast.Expr
 
 		if assignStmt.Tok != token.DEFINE {
 			stores = lhsExprs
+		}
+
+		// Where the results are taken ahead of the assignment, every call of the targets moves ahead of the right side too
+		// (tupleConverted, below).
+		if resultsComeFirst = v.tupleResultsComeFirst(stores, rhsExprs); resultsComeFirst {
+			v.operandOrderAhead = stores[lhsLen-1].End()
 		}
 
 		endOperandOrder := v.beginOperandOrder(stores, false, v.tupleOperands(lhsLen, rhsExprs)...)
@@ -1059,6 +1164,22 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 			v.outputBuilder.WriteString(result.String())
 			return
 		}
+	}
+
+	// `s[i], s[j] = s[j], s[i]` with a type parameter's elements is one call of golib's (typeParamSwap).
+	if swap, isSwap := v.typeParamSwap(assignStmt, format); isSwap {
+		if hoistBuf.Len() > 0 {
+			v.outputBuilder.WriteString(hoistBuf.String())
+		} else {
+			v.outputBuilder.WriteString(v.newline)
+		}
+
+		if format.useIndent {
+			v.outputBuilder.WriteString(v.indent(v.indentLevel))
+		}
+
+		v.outputBuilder.WriteString(swap)
+		return
 	}
 
 	// `*p = v` with p a *unsafe.Pointer is the word door's store (W2); with p a **C.T, cgoPointerDoor.go's.
@@ -1631,6 +1752,33 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 		tupleInPlaceOK := v.hoistedDecls != nil && (tupleStatementPos || format.forInit || v.inForPost)
 		var tupleInPlaceAssigns []string
 
+		// The locations those calls store to, taken as Go takes a target's operands: after the right side where its results
+		// come first, else ahead of it (writeTupleLocations). The targets stored after the statement so far are kept for
+		// targetsCanOverlap.
+		var tupleLocations []string
+		var tupleStoredAfter []ast.Expr
+
+		writeTupleLocations := func() {
+			for _, location := range tupleLocations {
+				// The hoist buffer replaces the statement's own leading newline (see its flush below), so the first entry
+				// opens with one and every entry ends with one: consecutive locations stay adjacent.
+				if v.hoistedDecls.Len() == 0 {
+					v.hoistedDecls.WriteString(v.newline)
+				}
+
+				v.hoistedDecls.WriteString(v.indent(v.indentLevel) + location + ";" + v.newline)
+			}
+
+			tupleLocations = nil
+		}
+
+		// The conversions of tuple elements, by element, where a target is not a plain variable: they are applied within
+		// the right side, so the targets' operands are read after the call and ahead of every store (see tupleConverted
+		// below).
+		tupleElementConversions := map[int]func(string) string{}
+
+		tupleOfVariables := v.onlyVariables(lhsExprs)
+
 		// Go's partial redeclaration `a, b := f()` reuses any already-declared LHS variable and
 		// declares only the new ones. A single blanket `var` prefix would re-declare the reused
 		// variable (CS0136, and its earlier uses become "before declaration" CS0841), so for a
@@ -1831,6 +1979,16 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 			if _, lhsIsIndex := lhs.(*ast.IndexExpr); lhsIsIndex {
 				indexContext := DefaultIndexExprContext()
 				indexContext.isAssignmentTarget = true
+
+				// C# reads the map of a tuple element `m[k]` when it stores the element, after the stores ahead of it.
+				if lhsLen > 1 && tupleInPlaceOK && v.earlierTargetStoresMap(lhsExprs[:i], lhs) {
+					indexContext.takeContainer = func(container string) string {
+						captured := v.getTempVarName("m")
+						tupleLocations = append(tupleLocations, fmt.Sprintf("var %s = %s", captured, container))
+						return captured
+					}
+				}
+
 				lhsElemContexts = append(lhsElemContexts, indexContext)
 			}
 
@@ -1865,15 +2023,15 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 			if lhsLen == 1 && rhsLen == 1 && assignStmt.Tok == token.ASSIGN && v.valueAssignInPlace(assignStmt, lhs) {
 				lhsExpr = v.valueAssignTarget(lhs, v.info.TypeOf(lhs), lhsExpr)
 
-				if valueAssignMethod(v.info.TypeOf(lhs)) == typeParamValueAssign {
-					lhsExpr = typeParamValueAssign + "(ref " + lhsExpr
+				if v.valueAssignMethodAt(lhs) == typeParamValueAssign {
+					lhsExpr = v.golibCall(typeParamValueAssign) + "(ref " + lhsExpr
 				}
 			}
 
 			// A tuple operand that takes the in-place copy (P5's C5) becomes a temporary in the deconstruction, and its
 			// Assign follows the statement, left to right. Go evaluates the left side's index and pointer operands before
 			// any assignment, so a location that is not a plain identifier is taken first, as a `ref` local (or, for a
-			// box's own Assign, the box), ahead of the right side.
+			// box's own Assign, the box): see writeTupleLocations.
 			tupleTemp, tupleTempType := "", "var"
 
 			if lhsLen > 1 && tupleInPlaceOK && v.valueAssignInPlace(assignStmt, lhs) {
@@ -1884,30 +2042,20 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 				if _, isIdent := ast.Unparen(lhs).(*ast.Ident); !isIdent {
 					captured := v.getTempVarName(root)
 
-					// The hoist buffer replaces the statement's own leading newline (see its flush below), so the
-					// first entry opens with one and every entry ends with one: consecutive captures stay adjacent.
-					if v.hoistedDecls.Len() == 0 {
-						v.hoistedDecls.WriteString(v.newline)
-					}
-
 					if target != lhsExpr {
-						v.hoistedDecls.WriteString(fmt.Sprintf("%svar %s = %s;%s", v.indent(v.indentLevel), captured, target, v.newline))
+						tupleLocations = append(tupleLocations, fmt.Sprintf("var %s = %s", captured, target))
 					} else {
-						v.hoistedDecls.WriteString(fmt.Sprintf("%sref var %s = ref %s;%s", v.indent(v.indentLevel), captured, target, v.newline))
+						tupleLocations = append(tupleLocations, fmt.Sprintf("ref var %s = ref %s", captured, target))
 					}
 
 					target = captured
 				}
 
 				tupleTemp = v.getTempVarName(root)
-				tupleInPlaceAssigns = append(tupleInPlaceAssigns, valueAssignCall(valueAssignMethod(lhsType), target, tupleTemp))
+				tupleInPlaceAssigns = append(tupleInPlaceAssigns, v.valueAssignCall(v.valueAssignMethodAt(lhs), target, tupleTemp))
 
 				if tupleInForPost {
-					if v.hoistedDecls.Len() == 0 {
-						v.hoistedDecls.WriteString(v.newline)
-					}
-
-					v.hoistedDecls.WriteString(fmt.Sprintf("%s%s %s;%s", v.indent(v.indentLevel), v.getCSharpTypeName(lhsType), tupleTemp, v.newline))
+					tupleLocations = append(tupleLocations, fmt.Sprintf("%s %s", v.getCSharpTypeName(lhsType), tupleTemp))
 				}
 			}
 
@@ -1924,11 +2072,7 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 						typeArg = v.headerStoreTypeArg(v.info.TypeOf(lhs), tuple.At(i).Type())
 					}
 
-					if v.hoistedDecls.Len() == 0 {
-						v.hoistedDecls.WriteString(v.newline)
-					}
-
-					v.hoistedDecls.WriteString(fmt.Sprintf("%svar %s = %s;%s", v.indent(v.indentLevel), captured, box, v.newline))
+					tupleLocations = append(tupleLocations, fmt.Sprintf("var %s = %s", captured, box))
 
 					tupleTemp = v.getTempVarName(valueAssignTempRoot(lhs))
 					tupleInPlaceAssigns = append(tupleInPlaceAssigns, fmt.Sprintf("%s.%s%s(%s, %s)", headerStoreClass, headerStoreMethod(v.info.TypeOf(lhs)), typeArg, captured, tupleTemp))
@@ -1939,7 +2083,7 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 					}
 
 					if tupleInForPost {
-						v.hoistedDecls.WriteString(fmt.Sprintf("%s%s %s;%s", v.indent(v.indentLevel), v.getCSharpTypeName(v.info.TypeOf(lhs)), tupleTemp, v.newline))
+						tupleLocations = append(tupleLocations, fmt.Sprintf("%s %s", v.getCSharpTypeName(v.info.TypeOf(lhs)), tupleTemp))
 					}
 				}
 			}
@@ -1947,34 +2091,56 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 			// A tuple element a call delivers as one func type, assigned to an existing variable of another
 			// (`ctx, cancel = context.WithTimeout(…)` with `var cancel func()`): C# tuple deconstruction converts
 			// no delegate, so the element deconstructs into a temporary and is assigned, converted, after the
-			// statement, as an in-place element is (funcConversion).
+			// statement, as an in-place element is (funcConversion). Go reads the operands of an index, a selector or an
+			// indirection on the left after the call and before it stores anything (`fs[i], i = next()`), so a statement
+			// with such a target keeps its targets, and its elements convert on the right (tupleElementConversions).
 			if tupleTemp == "" && lhsLen > 1 && rhsLen == 1 && tupleInPlaceOK {
 				if tuple, ok := v.info.TypeOf(assignStmt.Rhs[0]).(*types.Tuple); ok && i < tuple.Len() {
 					if lhsType := v.info.TypeOf(lhs); lhsType != nil {
-						targetName, isFunc := v.funcConversion(lhs, lhsType, nil, tuple.At(i).Type())
+						// A type parameter and its core type, a channel that takes a direction and a nil pointer into `any` go
+						// the same way (tupleElementConverts).
+						converts := v.tupleElementConverts(lhs, lhsType, tuple.At(i).Type())
 
-						// A type parameter and its core type take the same route (typeParamTupleElement).
-						if isFunc || v.typeParamTupleElement(lhsType, tuple.At(i).Type(), "x") != "" {
+						if converts && !tupleOfVariables {
+							tupleElementConversions[i] = func(element string) string {
+								return v.convertTupleElement(lhs, lhsType, tuple.At(i).Type(), element)
+							}
+						} else if converts {
 							tupleTemp = v.getTempVarName(valueAssignTempRoot(lhs))
 
-							converted := v.typeParamTupleElement(lhsType, tuple.At(i).Type(), tupleTemp)
-
-							if isFunc {
-								converted = v.nilSafeDelegateCopy(targetName, tupleTemp)
-							}
-
-							tupleInPlaceAssigns = append(tupleInPlaceAssigns, fmt.Sprintf("%s = %s", lhsExpr, converted))
+							tupleInPlaceAssigns = append(tupleInPlaceAssigns, fmt.Sprintf("%s = %s", lhsExpr, v.convertTupleElement(lhs, lhsType, tuple.At(i).Type(), tupleTemp)))
 
 							if tupleInForPost {
-								if v.hoistedDecls.Len() == 0 {
-									v.hoistedDecls.WriteString(v.newline)
-								}
-
-								v.hoistedDecls.WriteString(fmt.Sprintf("%s%s %s;%s", v.indent(v.indentLevel), v.getCSharpTypeName(tuple.At(i).Type()), tupleTemp, v.newline))
+								tupleLocations = append(tupleLocations, fmt.Sprintf("%s %s", v.getCSharpTypeName(tuple.At(i).Type()), tupleTemp))
 							}
 						}
 					}
 				}
+			}
+
+			// A later target that lies within one that is stored after the statement, or holds it, is stored after it too, in
+			// Go's order: `a, a[0] = d, 10` leaves 10 in the first element. Its location is taken ahead of the stores where they
+			// can move it, `h, h.p.x = …` through a pointer that h holds.
+			if tupleTemp == "" && len(tupleStoredAfter) > 0 && slices.ContainsFunc(tupleStoredAfter, func(earlier ast.Expr) bool {
+				return v.targetsCanOverlap(earlier, lhs)
+			}) {
+				lhsType, target := v.getCSharpTypeName(v.info.TypeOf(lhs)), lhsExpr
+
+				if !v.targetKeepsItsLocation(lhs, lhsExprs) {
+					target = v.getTempVarName(valueAssignTempRoot(lhs))
+					tupleLocations = append(tupleLocations, fmt.Sprintf("ref var %s = ref %s", target, lhsExpr))
+				}
+
+				tupleTemp, tupleTempType = v.getTempVarName(valueAssignTempRoot(lhs)), lhsType
+				tupleInPlaceAssigns = append(tupleInPlaceAssigns, fmt.Sprintf("%s = %s", target, tupleTemp))
+
+				if tupleInForPost {
+					tupleLocations = append(tupleLocations, fmt.Sprintf("%s %s", lhsType, tupleTemp))
+				}
+			}
+
+			if tupleTemp != "" {
+				tupleStoredAfter = append(tupleStoredAfter, lhs)
 			}
 
 			// Per-element `var` for the newly-declared members of a mixed redeclaration tuple. An
@@ -2014,7 +2180,7 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 		inPlace := lhsLen == 1 && rhsLen == 1 && assignStmt.Tok == token.ASSIGN && v.valueAssignInPlace(assignStmt, lhsExprs[0])
 
 		if inPlace {
-			if method := valueAssignMethod(v.info.TypeOf(lhsExprs[0])); method == typeParamValueAssign {
+			if method := v.valueAssignMethodAt(lhsExprs[0]); method == typeParamValueAssign {
 				result.WriteString(", ")
 			} else {
 				result.WriteString("." + method + "(")
@@ -2033,7 +2199,7 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 
 		if rhsLen == 1 && lhsLen > 1 && v.hoistedDecls != nil {
 			if tuple, ok := v.getType(rhsExprs[0], false).(*types.Tuple); ok && tuple.Len() == lhsLen {
-				needsConversion := false
+				needsConversion := resultsComeFirst || len(tupleElementConversions) > 0
 
 				for i := range tuple.Len() {
 					if !lhsTypeIsInterface[i] {
@@ -2072,10 +2238,13 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 					// function's switch temps, which share the spelling (tempNumbering.go).
 					tempNames := v.reserveStatementTemps(lhsLen)
 
+					// The targets' calls run first (they moved ahead, tupleResultsComeFirst), then the right side, then the
+					// targets' plain operands are read, then the stores happen, as in Go.
 					v.hoistedDecls.WriteString(v.newline)
 					v.hoistedDecls.WriteString(v.indent(v.indentLevel))
 					v.hoistedDecls.WriteString(fmt.Sprintf("var (%s) = %s;", strings.Join(tempNames, ", "), callExpr))
 					v.hoistedDecls.WriteString(v.newline)
+					writeTupleLocations()
 
 					result.WriteRune('(')
 
@@ -2091,6 +2260,9 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 						if lhsTypeIsInterface[i] && declared != nil && !types.Identical(declared, actual) && v.tupleElementNeedsInterfaceConversion(declared, actual) {
 							result.WriteString(v.convertToInterfaceType(declared, actual, tempNames[i]))
 							converted = true
+						} else if convert, ok := tupleElementConversions[i]; ok {
+							result.WriteString(convert(tempNames[i]))
+							converted = true
 						}
 
 						if !converted {
@@ -2099,10 +2271,13 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 					}
 
 					result.WriteRune(')')
+
 					tupleConverted = true
 				}
 			}
 		}
+
+		writeTupleLocations()
 
 		// Thread the statement's hoist buffer into the RHS conversion so an inner MULTI-VALUE call
 		// spread into the enclosing call's parameters is deconstructed into temps and passed
@@ -2778,7 +2953,7 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 				}
 
 				if inPlace {
-					result.WriteString(valueAssignOpen(valueAssignMethod(v.info.TypeOf(lhs)), target))
+					result.WriteString(v.valueAssignOpen(v.valueAssignMethodAt(lhs), target))
 				} else {
 					result.WriteString(target + operator)
 				}
@@ -2881,7 +3056,7 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 					inPlace := v.valueAssignInPlace(assignStmt, lhs)
 
 					if inPlace {
-						result.WriteString(valueAssignOpen(valueAssignMethod(v.info.TypeOf(lhs)), target))
+						result.WriteString(v.valueAssignOpen(v.valueAssignMethodAt(lhs), target))
 					} else {
 						result.WriteString(target + operator)
 					}

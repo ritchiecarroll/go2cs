@@ -672,7 +672,6 @@ func Bounds(hi int) (ran bool, recovered bool) {
 
 import (
 	"fmt"
-	"os"
 
 	"example.com/inlinereview/guid"
 	"example.com/inlinereview/win"
@@ -688,13 +687,10 @@ type P struct {
 }
 
 func main() {
-	if len(os.Args) > 1 && os.Args[1] == "refroot" {
-		p := P{name: "beside"}
-		s := p.ID.Data4[:2]
-		s[0] = 1
-		fmt.Println(p.ID.Data4[0], p.name)
-		return
-	}
+	p := P{name: "beside"}
+	r := p.ID.Data4[:2]
+	r[0] = 1
+	fmt.Println("refroot", p.ID.Data4[0], p.name)
 
 	s := mainID.Data4[:]
 	s[0] = 1
@@ -772,15 +768,6 @@ func TestInlineArrayForeignSliceReviewShapes(t *testing.T) {
 
 	if got != want || want == "" {
 		t.Fatalf("the two runs differ, or printed nothing:\n   go:\n%s\ngo2cs:\n%s", want, got)
-	}
-
-	// 3b, DISCLOSED (COORD's ruling 3b): a root holding a managed reference cannot be pinned, so slicing an inline array
-	// inside it panics by name. Go slices it. Docs/Limitations.md names it; the cure is a .5 BOARD row.
-	projects, _ := filepath.Glob(filepath.Join(out, "*.csproj"))
-	refRoot, err := exec.Command(dotnet, recurseBuiltProgram(t, out, projects[0]), "refroot").CombinedOutput()
-
-	if err == nil || !strings.Contains(string(refRoot), "cannot be held still, so it cannot be sliced") {
-		t.Errorf("a slice of an inline array inside a reference-bearing root must panic by name; exit %v:\n%s", err, refRoot)
 	}
 }
 

@@ -101,7 +101,7 @@ func main() {
 		`builtin.MapRef(m["x"])["a"]++;`,
 		`builtin.MapRef(m["x"])["b"] += 2;`,
 		`["c"]++;`,
-		`(builtin.MapRef(m["x"])["d"], ok) = pair();`,
+		`(builtin.MapRef(m["x"])["d"], ok) = (`,
 		`m["x"].Set("e", 3);`,
 		`i < 2; m["x"].Set("p", i)) {`,
 		`for (m["x"].Set("f", 0); m["x"]["f"] < 2; builtin.MapRef(m["x"])["f"]++) {`,

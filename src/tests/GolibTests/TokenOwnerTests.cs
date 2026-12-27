@@ -104,7 +104,7 @@ public class TokenOwnerTests
         ж<object> first = m.of(message.Ꮡfirst);
         nuint name = (nuint)(uintptr)first + 16;
 
-        Assert.IsNull(GoReflect.ResolveNewAtPointee(name, typeof(@string)), "the premise: the table names the view alone");
+        Assert.IsTrue(GoReflect.ResolveNewAtPointee(name, typeof(@string)) as ж<@string> == m.of(message.Ꮡname), "a field's number remembers its struct (FieldPlaces.cs)");
 
         ж<@string>? found = GoReflect.ResolveNewAtCarried(first, name, typeof(@string)) as ж<@string>;
         Assert.IsTrue(found == m.of(message.Ꮡname));

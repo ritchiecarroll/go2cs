@@ -17,8 +17,8 @@
 //     view of the interface variable itself, which Go reads as the interface's two words. Beside the field word view,
 //     a string field and a slice field each read as *unsafe.Pointer are served, and a store of a pointer the field
 //     cannot hold stops by name. A map field's word, of a map or a named map type, is stored from another map
-//     variable's, and still stops when it is held in a variable and read back through reflect.NewAt (with the converted
-//     reflect's nil dereference). json-iterator does not: it hands the word to the map pulls, which ReflectMapLinknamePull runs over a named map field;
+//     variable's, and still stops when it is held in a variable and read back through reflect.NewAt, which names the two
+//     types. json-iterator does not: it hands the word to the map pulls, which ReflectMapLinknamePull runs over a named map field;
 //   - reflect2's UnsafeStructField.Set calls reflect.typedmemmove, and its map support calls reflect.makemap and
 //     reflect.mapiterinit, all through //go:linkname, whose bodies Go's runtime pushes. All three are forwarded to
 //     bridges in reflect, and the golden pins the forwards; ReflectMapLinknamePull runs the map pulls. The three
@@ -200,7 +200,7 @@ func main() {
 	// json-iterator's OptionalEncoder, OptionalDecoder and map encoders reach it.
 	const arithmetic = "unsafe pointer arithmetic on a managed pointer with no address"
 	const variableStore = "unsafe.Pointer store: the stored pointer names no live Go object"
-	const nilDeref = "invalid memory address or nil pointer dereference"
+	const anotherType = "the two types have no one representation in managed storage"
 	rt := reflect.TypeOf(recFields{})
 	rv := reflect.New(rt)
 	rp := rv.Interface().(*recFields)
@@ -221,11 +221,11 @@ func main() {
 	})
 	// A loaded map word held in a variable and read back as the map stops for an unnamed map field too, so a named one is
 	// pinned beside it. A map word loaded from another variable is stored at the field.
-	pin("map word read back through reflect.NewAt", nilDeref, func() (any, any) {
+	pin("map word read back through reflect.NewAt", anotherType, func() (any, any) {
 		w, mf := *fieldWord("M"), rt.Field(2)
 		return fmt.Sprint(mf.Type, reflect.NewAt(mf.Type, unsafe.Pointer(&w)).Elem().Len()), "map[string]int 1"
 	})
-	pin("named map word read back through reflect.NewAt", nilDeref, func() (any, any) {
+	pin("named map word read back through reflect.NewAt", anotherType, func() (any, any) {
 		w, lf := *fieldWord("L"), rt.Field(3)
 		return fmt.Sprint(lf.Type, reflect.NewAt(lf.Type, unsafe.Pointer(&w)).Elem().Len()), "main.Labels 1"
 	})

@@ -198,6 +198,22 @@ public static partial class builtin
         return wrapper.FromComplex(value, complex64Value);
     }
 
+    /// <summary>
+    /// Go's <c>complex128(v)</c> of a type-parameter value whose type set holds only COMPLEX members
+    /// (<c>T ~complex64 | ~complex128</c>). A <c>complex64</c> widens exactly, so <c>complex64(v)</c> and a conversion to
+    /// another complex type parameter go through it too. A defined complex type is a struct whose one field is the value.
+    /// </summary>
+    [EditorBrowsable(EditorBrowsableState.Never)] public static complex128 ConvertToComplex128<T>(T value) where T : new()
+    {
+        if (typeof(T) == typeof(complex128)) return (complex128)(object)value!;
+        if (typeof(T) == typeof(complex64)) return (complex64)(object)value!;
+
+        if (ComplexWrapperOf<T>.Instance is null)
+            throw new PanicException($"go2cs: ConvertToComplex128: no complex wrapper surface on {typeof(T)}");
+
+        return Unsafe.SizeOf<T>() == Unsafe.SizeOf<complex64>() ? Unsafe.As<T, complex64>(ref value) : Unsafe.As<T, complex128>(ref value);
+    }
+
     private static class ComplexWrapperOf<T>
     {
         internal static readonly IGoComplexWrapper<T>? Instance = default(T) as IGoComplexWrapper<T>;

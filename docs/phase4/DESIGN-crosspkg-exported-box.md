@@ -279,6 +279,22 @@ All of these are red on master and green on the seat. Each is planted back and r
 - **OQ-1: value kind only**, as the owner priced it. Interface-kind vars (the `io.EOF` class) keep a NAMED
   limitation. The seat amends `docs/Limitations.md` and `docs/KnownIssues.md` so the remaining case is stated exactly:
   taking the address of another package's exported INTERFACE-typed variable binds a copy.
+  **2026-12-26 (issue 69; COORD's ruling on C3's page): the pointer and the interface kind are reached by a REFERENCE, made
+  at the site that takes the address.** `&io.EOF` is `Ꮡvar(static () => ref io.EOF)`: golib's `builtin.VariableAddress.cs`
+  answers one pointer for each variable, a field reference over the owner's static field. It extends the ruling above and
+  does not turn it round: the value kinds keep their box. Section 3 set a field-backed box aside for them because native
+  pins and interior views need the storage, and a pointer or an interface cannot be pinned, so that reason is absent. No
+  declaration of the library changes, there is no binary break, and `err == io.EOF` costs what it did. (The page also said
+  that it cures code against packages that are public already. It does not: `Ꮡvar` is golib's, and the `go.*` packages pin
+  each other's exact version, OQ-2.) Beside the page:
+  - the function is `Ꮡvar` and not an overload of `Ꮡ`, which made `Ꮡ<T>(default!)` ambiguous (CS0121). `var` is a keyword
+    in Go, so no variable's box has the name;
+  - a pointer variable whose own package takes its address has a box already, and the importer binds it (`lib.ᏑOwn`);
+  - `runtime.MemProfileRate` (`externalStorageVars`) is a `ref` property and takes the reference too;
+  - a variable that forwards (`linknameForwardVars`) is a property with get and set, with nothing to refer to. It keeps the
+    copy, and a write through its address stays lost, for every type;
+  - a hand-owned variable that is no field and no `ref` property would stop the build (CS8156). None is known: each of the 406
+    exported pointer and interface variables of the public packages on linux/amd64 was written through its address.
 - **OQ-2: exact go.* inter-package version ranges at pack.** A mixed 1.26.10.1/1.26.10.2 go.* graph then fails at
   restore instead of throwing `MissingFieldException` at run time. The change is a known breaking change, acceptable
   before the loud announcement (the owner's standing ruling). The 1.26.10.2 NEWS and release notes state it. The

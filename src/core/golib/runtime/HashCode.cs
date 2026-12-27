@@ -58,12 +58,26 @@ namespace go.golib;
             System.HashCode.Combine(Part(value1), Part(value2), Part(value3), Part(value4), Part(value5), Part(value6), Part(value7), Part(value8)) :
             System.HashCode.Combine(value1, value2, value3, value4, value5, value6, value7, value8);
 
-    // Whether T is an interface type (a Go interface, or `any`): a JIT-time constant for a value-type T.
-    private static bool Any<T>() => typeof(T).IsInterface || typeof(T) == typeof(object);
+    // Whether T's own hash is not Go's: an interface type (a Go interface, or `any`), or a float or a complex, whose NaN has
+    // one hash in .NET (Of). A JIT-time constant for a value-type T.
+    private static bool Any<T>() => typeof(T).IsInterface || typeof(T) == typeof(object) || GoEqualityComparer.HoldsNaN<T>();
 
-    // One field's hash: an interface part through Go's interface hash, any other with its own.
+    // One field's hash: an interface part through Go's interface hash, a float's through Of, any other with its own.
     private static int Part<T>(T value) =>
-        Any<T>() ? GoEqualityComparer.InterfacePartHash(value) : value is null ? 0 : EqualityComparer<T>.Default.GetHashCode(value);
+        typeof(T).IsInterface || typeof(T) == typeof(object) ? GoEqualityComparer.InterfacePartHash(value) : Of(value);
+
+    /// <summary>
+    /// The hash of one value that is no interface: its own, but for a float or a complex that is a NaN. Go gives each NaN
+    /// a random one (runtime.f64hash), since it equals no key: with .NET's one hash for all of them a map's NaN keys share
+    /// a chain, and storing n takes time in n squared. A generated defined float hashes through here.
+    /// </summary>
+    public static int Of<T>(T value)
+    {
+        if (GoEqualityComparer.HoldsNaN<T>() && GoEqualityComparer.IsNaN(value))
+            return GoEqualityComparer.NaNHash();
+
+        return value is null ? 0 : EqualityComparer<T>.Default.GetHashCode(value);
+    }
 
     /// <summary>
     /// Combines all values into a single hash code.

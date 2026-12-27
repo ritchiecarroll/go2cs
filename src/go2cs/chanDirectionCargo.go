@@ -284,6 +284,19 @@ func (v *Visitor) chanDirNarrowedValue(dst, src types.Type, rendered string) str
 	// An unnamed SOURCE must be a bidirectional channel: one that already carries the destination's
 	// direction is not a narrowing (it was stamped at birth or narrowed upstream).
 	srcResolved := types.Unalias(src)
+
+	// A type parameter over a channel gives the channel it stands for, whatever direction that has, and the copy is stamped:
+	// `c.AsChannel().AsRecvOnly()`.
+	if tp, isTypeParam := srcResolved.(*types.TypeParam); isTypeParam {
+		core := typeParamChanCore(tp)
+
+		if core == nil {
+			return ""
+		}
+
+		return v.chanDirNarrowedValue(dst, types.NewChan(types.SendRecv, core.Elem()), rendered+".AsChannel()")
+	}
+
 	srcChan, isChan := srcResolved.Underlying().(*types.Chan)
 	_, isNamed := srcResolved.(*types.Named)
 

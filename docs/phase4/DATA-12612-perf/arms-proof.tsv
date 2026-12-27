@@ -1,0 +1,29 @@
+parsedemo-min	go	C:/go2cs/proof/work/native/parsedemo-go.exe	C:/go2cs/ts/min		empty.ts
+parsedemo-min	jit	C:/go2cs/proof/typescript-go-cs/.artifacts/bin/6d7124518ee2/Release/net10.0/parsedemo.exe	C:/go2cs/ts/min		empty.ts
+checkdemo-min	go	C:/go2cs/proof/work/native/checkdemo-go.exe	C:/go2cs/ts/min		empty.ts
+checkdemo-min	jit	C:/go2cs/proof/typescript-go-cs/.artifacts/bin/538abe619327/Release/net10.0/checkdemo.exe	C:/go2cs/ts/min		empty.ts
+emitdemo-min	go	C:/go2cs/proof/work/native/emitdemo-go.exe	C:/go2cs/ts/min		empty.ts
+emitdemo-min	jit	C:/go2cs/proof/typescript-go-cs/.artifacts/bin/d711cd902c39/Release/net10.0/emitdemo.exe	C:/go2cs/ts/min		empty.ts
+mfdemo-min	go	C:/go2cs/proof/work/native/mfdemo-go.exe	C:/go2cs/ts/min		emptyproj
+mfdemo-min	jit	C:/go2cs/proof/typescript-go-cs/.artifacts/bin/b8f08c708c70/Release/net10.0/mfdemo.exe	C:/go2cs/ts/min		emptyproj
+parse-corpus	go	C:/go2cs/proof/work/native/parsedemo-go.exe	C:/go2cs/ts/min		-corpus C:/go2cs/ts/corpus
+parse-corpus	jit	C:/go2cs/proof/typescript-go-cs/.artifacts/bin/6d7124518ee2/Release/net10.0/parsedemo.exe	C:/go2cs/ts/min		-corpus C:/go2cs/ts/corpus
+check-101	go	C:/go2cs/proof/work/native/checkdemo-go.exe	C:/go2cs/ts/min		@C:/go2cs/ts/units-101.args
+check-101	jit	C:/go2cs/proof/typescript-go-cs/.artifacts/bin/538abe619327/Release/net10.0/checkdemo.exe	C:/go2cs/ts/min		@C:/go2cs/ts/units-101.args
+check-101	jit-wks	C:/go2cs/proof/typescript-go-cs/.artifacts/bin/538abe619327/Release/net10.0/checkdemo.exe	C:/go2cs/ts/min	DOTNET_gcServer=0	@C:/go2cs/ts/units-101.args
+emit-101	go	C:/go2cs/proof/work/native/emitdemo-go.exe	C:/go2cs/ts/min		@C:/go2cs/ts/units-101.args
+emit-101	jit	C:/go2cs/proof/typescript-go-cs/.artifacts/bin/d711cd902c39/Release/net10.0/emitdemo.exe	C:/go2cs/ts/min		@C:/go2cs/ts/units-101.args
+multi-file	go	C:/go2cs/proof/work/native/mfdemo-go.exe	C:/go2cs/proof/typescript-go-cs/samples/projects		shop legacy
+multi-file	jit	C:/go2cs/proof/typescript-go-cs/.artifacts/bin/b8f08c708c70/Release/net10.0/mfdemo.exe	C:/go2cs/proof/typescript-go-cs/samples/projects		shop legacy
+cgo-perf-min	go	C:/go2cs/proof/work/native/cgo-perf-go.exe	C:/go2cs/proof/work/kit		-rows 0
+cgo-perf-min	jit	C:/go2cs/proof/work/out-cgo/.artifacts/bin/b196cc80fc7e/Release/net10.0/perf.exe	C:/go2cs/proof/work/kit		-rows 0
+sqlite-perf-min	go	C:/go2cs/proof/work/native/sqlite-perf-go.exe	C:/go2cs/proof/work/kit		-rows 0
+sqlite-perf-min	jit	C:/go2cs/proof/work/out-sqlite/.artifacts/bin/d18c91a21a25/Release/net10.0/perf.exe	C:/go2cs/proof/work/kit		-rows 0
+sqlite-old-min	go	C:/go2cs/proof/work/native/sqlite-old-go.exe	C:/go2cs/proof/work/kit		0
+sqlite-old-min	jit	C:/go2cs/proof/work/out-sqlite/.artifacts/bin/95a522e961bb/Release/net10.0/sqlbench.exe	C:/go2cs/proof/work/kit		0
+cgo-perf	go	C:/go2cs/proof/work/native/cgo-perf-go.exe	C:/go2cs/proof/work/kit		-rows 100000
+cgo-perf	jit	C:/go2cs/proof/work/out-cgo/.artifacts/bin/b196cc80fc7e/Release/net10.0/perf.exe	C:/go2cs/proof/work/kit		-rows 100000
+sqlite-perf	go	C:/go2cs/proof/work/native/sqlite-perf-go.exe	C:/go2cs/proof/work/kit		-rows 100000
+sqlite-perf	jit	C:/go2cs/proof/work/out-sqlite/.artifacts/bin/d18c91a21a25/Release/net10.0/perf.exe	C:/go2cs/proof/work/kit		-rows 100000
+sqlite-old	go	C:/go2cs/proof/work/native/sqlite-old-go.exe	C:/go2cs/proof/work/kit		100000
+sqlite-old	jit	C:/go2cs/proof/work/out-sqlite/.artifacts/bin/95a522e961bb/Release/net10.0/sqlbench.exe	C:/go2cs/proof/work/kit		100000

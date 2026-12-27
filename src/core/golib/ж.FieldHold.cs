@@ -22,6 +22,8 @@ public abstract partial class ж<T> : IFieldHolder
 
     object? IFieldHolder.FieldSource => FieldSource;
 
+    bool IFieldHolder.NumberIsItsPlace => NumberIsItsPlace;
+
     private protected virtual object? FieldSource => null;
 
     unsafe void IFieldHolder.Slot(out nuint start, out nuint end)
@@ -32,6 +34,14 @@ public abstract partial class ж<T> : IFieldHolder
 
     FieldHold? IFieldHolder.HoldField(object pointer) => HoldField(pointer);
 
+    // Whether uintptr(unsafe.Pointer(p)) is the pointer's place in Go's layout of the variable it is into, though its bytes
+    // have an address: a number field of a value that holds references (FieldRefBox), and a pointer derived from one
+    // while it was held still (NativeBox, a window or an element cut over a FieldHold). See FieldPlaces.cs.
+    private protected virtual bool NumberIsItsPlace => false;
+
+    // That number, with what it names registered under it.
+    private protected virtual nuint registerPlace() => MemoryAddress(this);
+
     // Only a field view has one: a variable or an element with no reference in it is in storage GCHandle pins.
     private protected virtual FieldHold? HoldField(object pointer) => null;
 }
@@ -41,6 +51,12 @@ public sealed partial class FieldRefBox<T>
     private protected override bool RootHoldsReferences => m_source is IFieldHolder { RootHoldsReferences: true };
 
     private protected override object? FieldSource => m_source;
+
+    private protected override bool NumberIsItsPlace => (IdentityFacts & FactHeldField) != 0;
+
+    private protected override nuint registerPlace() => IsNativeRootedView
+        ? unchecked(((INilPointer)m_source).Number() + (nuint)GoFieldOffsetOf(m_source, m_token))
+        : FieldPlaces.Register(PointerOrderToken, this);
 
     private protected override FieldHold? HoldField(object pointer)
     {

@@ -59,6 +59,7 @@ func resetPackageState(pkg *packages.Package) {
 	cgoRouteExportFuncs = nil
 	cgoCheckClosures = nil
 	currentPackagePath = pkg.PkgPath
+	currentPackageIsExternalTest = isExternalTestPackage(pkg)
 	invalidTypeCurrentPackage = pkg
 	packageInfoSystemClashes = systemUsingClashes(pkg.Types)
 	packageSystemCollidingTypeNames = declaredSystemCollidingTypeNames(pkg.Types)

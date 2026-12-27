@@ -35,7 +35,7 @@ func (v *Visitor) rangePairStores(rangeStmt *ast.RangeStmt, keyStore, valueStore
 // A range over a function is not asked: there the Go compiler itself stores the key, then evaluates the value's target
 // (its rangefunc rewrite makes two statements), as the emitted body does.
 func (v *Visitor) rangeValueStoredFirst(rangeStmt *ast.RangeStmt) bool {
-	if rangeStmt.Key == nil || rangeStmt.Value == nil || v.exprHasCallOrReceive(rangeStmt.Key) {
+	if rangeStmt.Key == nil || rangeStmt.Value == nil || v.exprRunsCallOrReceive(rangeStmt.Key) {
 		return false
 	}
 
@@ -73,7 +73,7 @@ func (v *Visitor) rangeValueStoredFirst(rangeStmt *ast.RangeStmt) bool {
 	}
 
 	for _, operand := range operands {
-		if v.exprHasCallOrReceive(operand) {
+		if v.exprRunsCallOrReceive(operand) {
 			return true
 		}
 

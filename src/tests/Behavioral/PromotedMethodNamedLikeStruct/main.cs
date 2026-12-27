@@ -30,6 +30,9 @@ internal static void main() {
 
     var (_, isTracer) = ((any)t)._<embedded.Tracer>(ᐧ);
     fmt.Println(isTracer, sdk.Checks());
+    fmt.Println(sdk.Hidden());
+
+    aliased();
 }
 
 } // end main_package

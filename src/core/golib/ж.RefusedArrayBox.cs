@@ -72,6 +72,10 @@ internal sealed class RefusedArrayBox<T> : ж<T>, IGoReflectBox, IReinterpretVie
 
     nuint IPointerNumberForwarder.ForwardedNumber() => ((INilPointer)m_source).StableAddress();
 
+    private protected override bool NumberIsItsPlace => m_source is IFieldHolder { NumberIsItsPlace: true };
+
+    private protected override nuint registerPlace() => ((INilPointer)m_source).Number();
+
     /// <inheritdoc/>
     public override PointerStorage StorageKind => PointerStorage.None;
 

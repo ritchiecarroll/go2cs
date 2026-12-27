@@ -272,7 +272,7 @@ public static S DeleteFunc<S, E>(S s, Func<E, bool> del)
     // Don't start copying elements until we find one to delete.
     for (nint j = i + 1; j < len(s); j++) {
         var v = s[j].ΔCopy(); if (!del(v)) {
-            s[i] = v.ΔCopy();
+            assign(ref s[i], v);
             i++;
         }
     }
@@ -411,7 +411,7 @@ public static S Compact<S, E>(S s)
             var s2 = builtin.subslice<S, E>(s, k);
             for (nint k2 = 1; k2 < len(s2); k2++) {
                 if (!AreEqual(s2[k2], s2[k2 - 1])) {
-                    s[k] = s2[k2].ΔCopy();
+                    assign(ref s[k], s2[k2]);
                     k++;
                 }
             }
@@ -438,7 +438,7 @@ public static S CompactFunc<S, E>(S s, Func<E, E, bool> eq)
             var s2 = builtin.subslice<S, E>(s, k);
             for (nint k2 = 1; k2 < len(s2); k2++) {
                 if (!eq(s2[k2], s2[k2 - 1])) {
-                    s[k] = s2[k2].ΔCopy();
+                    assign(ref s[k], s2[k2]);
                     k++;
                 }
             }
@@ -511,7 +511,7 @@ public static void Reverse<S, E>(S s)
     where S : /* ~[]E */ ISlice<E>, ISupportMake<S>, ISliceWrap<S, E>, new()
 {
     for ((nint i, nint j) = (0, len(s) - 1); i < j; (i, j) = (i + 1, j - 1)) {
-        (s[i], s[j]) = (s[j], s[i]);
+        swap(ref s[i], ref s[j]);
     }
 }
 

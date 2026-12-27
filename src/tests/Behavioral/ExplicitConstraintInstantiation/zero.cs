@@ -116,15 +116,15 @@ internal static T pick<T>(T _) {
     return z;
 }
 
-internal static slice<@string> /*out*/ names<T>(slice<T> xs)
-    where T : namer
+internal static slice<@string> /*out*/ names<T, TΔnamer>(slice<T> xs)
+    where TΔnamer : struct, namerΔshape<T>
 {
     slice<@string> @out = default;
 
     var ys = new slice<T>(0, len(xs));
     ys = appendꓸꓸꓸ(ys, xs);
     foreach (var (_, y) in range(ys)) {
-        @out = append(@out, y.Name());
+        @out = append(@out, TΔnamer.Name(y));
     }
     return @out;
 }
@@ -260,7 +260,7 @@ internal static partial void zeroValues() {
     show(slot(ps).ꓸꓸꓸ);
     show(slot(vs).ꓸꓸꓸ);
     show(send<ж<pod>, podжnamerΔshape>(ps), send<val, namerΔshapeOf<val>>(vs));
-    fmt.Println(missing<ж<pod>, podжnamerΔshape>(ps), missing<val, namerΔshapeOf<val>>(vs), made<ж<pod>, podжnamerΔshape>(ps), made<val, namerΔshapeOf<val>>(vs), names(builtin.widen<ж<pod>, namer>(ps, elemᴛ0 => new podжnamer(elemᴛ0))), names(vs));
+    fmt.Println(missing<ж<pod>, podжnamerΔshape>(ps), missing<val, namerΔshapeOf<val>>(vs), made<ж<pod>, podжnamerΔshape>(ps), made<val, namerΔshapeOf<val>>(vs), names<ж<pod>, podжnamerΔshape>(ps), names<val, namerΔshapeOf<val>>(vs));
     show(zero<ж<pod>, podжbothΔshape>(), zero<val, bothΔshapeOf<val>>(), zeroE<ж<pod>, podжembedsΔshape>(ps[0]), zeroE<val, embedsΔshapeOf<val>>(vs[0]));
     show(orElse<ж<pod>, podжbothΔshape>(ps[0], true), orElse<ж<pod>, podжbothΔshape>(ps[0], false), orElse<val, bothΔshapeOf<val>>((val)(@string)"q", false));
     fmt.Println(zero<ж<pod>, podжbothΔshape>() == nil, zeroE<ж<pod>, podжembedsΔshape>(ps[1]) == nil, send<ж<pod>, podжnamerΔshape>(ps) != nil);

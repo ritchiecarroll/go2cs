@@ -2,23 +2,13 @@
 
 > **Measured on:** the results below were measured on a laptop with an AMD Ryzen 5 PRO 6650U running
 > Windows 11. The C# columns are Windows x64 (`win-x64`): each program is converted by go2cs from
-> Go 1.26.10 and references the published `go.*` 1.26.10.2 packages from nuget.org, and it runs on
-> .NET 10 (SDK 10.0.400, runtime 10.0.11). The Go column is the same programs built by Go 1.26.10 for
-> `windows/amd64`. The `win-x64` Native AOT images were compiled on a second machine (SDK 10.0.403,
-> ILC 10.0.14) and timed on the laptop. The tables under History were measured on the same
+> Go 1.26.12 and references the published `go.*` 1.26.12.1 packages from nuget.org, and it runs on
+> .NET 10 (SDK 10.0.400, runtime 10.0.11). The Go column is the same programs built by Go 1.26.12 for
+> `windows/amd64`. The `win-x64` Native AOT images were compiled on a second machine (SDK 10.0.400,
+> ILC 10.0.11) and timed on the laptop. The tables under History were measured on the same
 > `win-x64` machine, and each names its own toolchain.
 
-> **The Native AOT column predates the Native AOT work** that shipped in 1.26.10.3 and 1.26.11.1
-> ([November 8](https://github.com/ritchiecarroll/go2cs/blob/master/docs/NEWS.md#november-8-2026--faster-native-aot-and-a-release-standard-library-from-source) and
-> [November 19](https://github.com/ritchiecarroll/go2cs/blob/master/docs/NEWS.md#november-19-2026--go-12611-cgo-conversion-linux-arm64-packages-and-typescripts-compiler-and-sqlite-in-c)).
-> It is re-measured after 1.26.12.1.
-<!-- 2026-11-23 .5 docs pass (P1), UX-6, at master 97cca467a2: the tables were measured on the 1.26.10.2 packages
-     (the "Measured on" note above; DATA-hop126-perf.md section 1); the Native AOT changes since are NEWS.md's
-     November 8 (1.26.10.3) and November 19 (1.26.11.1) entries. The re-measure is scheduled after .5 (owner's
-     release-readiness item UX-6, relayed by COORD 2026-11-22 083506Z). -->
-
-<!-- Source: docs/phase4/DATA-hop126-perf.md section 1 (host, toolchain, RID per line, the legs) and section 3 (the
-     table). Runner 226cd9a25d (master ce5072e657). -->
+<!-- Source: docs/phase4/DATA-12612-perf.md sections 1 (host, toolchain, legs) and 2 (the table). -->
 
 A small, targeted benchmark suite answering the question people ask first: **how fast is transpiled
 C# compared to the original Go?** — startup time and run time, under the normal JIT runtime, a
@@ -62,6 +52,7 @@ writes, the way a user would. The [fairness notes](#methodology--fairness-notes)
 | **RefLower** | A pointer-heavy hot loop: pointer parameters passed on to pointer parameters, address-taken locals and field addresses — the shapes the converter's ref-lowering turns from heap boxes into native C# `ref`s. |
 | **FieldView** | Field addresses that stay boxed: methods on `*element` taking `*element` operands and returning the receiver (crypto/internal/fiat's P-256 shape), every operand an `&p.f` and its own call site, over a pointer and over `&pts[i]`. Measures the field-view cache (golib `ж.Views.cs`) matching each site to its field's one view, on a pointer's box and on fresh element boxes. |
 | **FuncConv** | A func value converted to a defined func type once per tree node, the way a binder walks a syntax tree with its stored visitor (`n.forEachChild(Visitor(b.bindFunc))`): 400 walks of an 87,381-node tree. Go's conversion is free; the converted C# makes a delegate of the defined type at every conversion (a copy of the function's delegate, `new Visitor(fnᴛ1)`), so this row prices that construction, under Native AOT above all. |
+| **DeferPanic** | 5M calls with a deferred func literal that writes the named result, 5M with a deferred method value, and 200,000 panics that a deferred function recovers: what a converted `defer` costs per call. |
 | **TlsHandshake** | 64 full TLS 1.3 handshakes over loopback, one fresh connection each, after one warm-up handshake; the certificate is parsed before the clock starts. Isolates the handshake latency that `net/http`'s h2 write-deadline tests bound only indirectly. |
 
 Every benchmark prints a deterministic **checksum** (verified byte-identical across Go, C# JIT, and
@@ -102,27 +93,18 @@ separately by the Startup row.
   way a Go CLI actually runs. The JIT and ReadyToRun columns deliberately include in-process tiered-JIT warmup inside
   the workload; long-running server workloads would look better for them than these numbers do.
 - **Peak memory** is the process peak working set, polled while it runs. Both wall time and in-program
-  workload time are captured; tables report workload time (Startup row: wall). The current table reports time only;
-  the Go 1.23.1 tables under History report peak memory too.
+  workload time are captured; tables report workload time (Startup row: wall). The current table's peak
+  memory comes from 5 further runs of the same binaries.
 - Benchmarks avoid nondeterminism (no `math/rand`; inline xorshift/LCG generators), so outputs are
   byte-comparable, and print timing on a filtered `elapsed_ns:` line.
 - **Published tables come from a single designated host per era** — the Environment line names the
   part — so the History section's cross-toolchain comparisons (e.g., .NET 9 → 10) are always
   same-machine. Ratios from different hardware are not comparable and are never mixed.
 - **The AOT column's numbers are runtime numbers; producing them is expensive, and we say so.**
-  Each Native AOT publish compiles the entire converted-stdlib closure whole-program, which is also
-  exactly what buys the column's lean images and runtime memory wins. For the current table each
-  publish took about 9 to 10 minutes on the second machine that compiled the images (Windows, `win-x64` target),
-  with the compiler peaking at 12.4 to 13.5 GB, and TlsHandshake's took about 26 minutes at a 24 GB peak. The
+  Each Native AOT publish compiles the entire converted-stdlib closure whole-program. The
   full disclosure, the reasoning, and the compile-farm mitigation live in the suite README's
   ["What the AOT column costs to produce"](https://github.com/ritchiecarroll/go2cs/blob/master/src/tests/Performance/README.md#what-the-aot-column-costs-to-produce--the-honesty-footnote)
-  section. Most of that compile time is one pass: ILC folding identical method bodies, which the .NET SDK does by default. Turning it off (`IlcFoldIdenticalMethodBodies=false`) cut ILC's time about 4.5 times on one
-  measured publish (PerfStartup, `win-x64`, on a different machine from the one that ran the timed table), for an
-  executable about 15% larger and a larger symbol table. The table's images were published before go2cs turned folding
-  off by default for a converted program's own publish, so they are folded, and smaller than that publish now produces
-  (the suite's own publish takes the same defaults);
-  [Tuning converted code](https://github.com/ritchiecarroll/go2cs/blob/master/docs/Tuning.md#native-aot-method-body-folding) says how
-  to choose.
+  section.
 
 ## Running it
 
@@ -160,11 +142,368 @@ silently report a benchmark that computes something different in C#.
 
 ## Results
 
-The table below has the 17 programs the suite held when it was measured (`PerfDeferPanic` joined after), measured against the published `go.*` 1.26.10.2
-packages. The same programs measured in the same session against `go.*` 1.24.13.7 are
-[under History](#go-124137-measured-in-the-same-session), with the older tables.
+The table below has all 19 programs of the suite, measured against the published `go.*` 1.26.12.1 packages. The same
+programs measured in the same session against `go.*` 1.26.11.1 are
+[under History](#go-126111-measured-in-the-same-session), and [what changed since 1.26.11.1](#what-changed-since-126111)
+compares the two.
 
 <!-- PERF-RESULTS:BEGIN -->
+
+**Environment:** AMD Ryzen 5 PRO 6650U with Radeon Graphics · Microsoft Windows 10.0.26300 · go1.26.12 · .NET SDK 10.0.400, runtime 10.0.11 · `go.*` 1.26.12.1 · 2026-12-26
+
+**Columns**, one RID and shape each:
+
+- **Go:** `windows/amd64`, default `GOAMD64`, built by Go 1.26.12.
+- **C# (JIT):** `win-x64`, framework-dependent `Release` build with its apphost, on .NET runtime 10.0.11.
+- **C# (ReadyToRun):** `win-x64`, the converted project's own `dotnet publish -c Release -r win-x64`: self-contained,
+  partial trim, with golib and the `go.*` packages compiled ReadyToRun and the program's own code left IL-only, so the
+  JIT compiles it as it runs.
+- **C# (Native AOT):** `win-x64`, the same publish with `-p:PublishAot=true`: self-contained, partial trim, the
+  default instruction set. Compiled on a second machine (.NET SDK 10.0.400, ILC 10.0.11) and timed on the laptop once
+  its SHA-256 matched.
+
+Median of 5 runs (11 for Startup, Sort, Channel, IfaceCall, Iface and RefLower, and for FieldView under Native AOT),
+1 discarded warmup. Workload time is measured in-program and excludes process startup; the Startup row is pure
+process wall time. Ratios are relative to Go: the JIT and ReadyToRun ratios to the Go column, timed in the same
+window, and the Native AOT ratio to the same Go binaries timed again in the Native AOT window.
+
+**Execution time** (milliseconds -- lower is better):
+
+| Benchmark | Go | C# (JIT) | C# (ReadyToRun) | C# (Native AOT) |
+|---|---:|---:|---:|---:|
+| Startup | 25.0 | 588.1 (23.51×) | 437.9 (17.51×) | 203.8 (8.48×) |
+| Fib | 114.4 | 96.6 (0.84×) | 100.8 (0.88×) | 179.4 (1.55×) |
+| Sieve | 61.3 | 138.3 (2.25×) | 129.3 (2.11×) | 130.0 (2.53×) |
+| MatMul | 115.5 | 216.3 (1.87×) | 219.9 (1.90×) | 211.8 (1.77×) |
+| String | 103.5 | 271.3 (2.62×) | 269.5 (2.60×) | 1,055.6 (10.23×) |
+| StringView | 9.4 | 22.3 (2.36×) | 22.3 (2.36×) | 19.4 (1.96×) |
+| StringMatch | 168.2 | 660.5 (3.93×) | 764.7 (4.55×) | 1,296.9 (7.60×) |
+| Map | 646.1 | 243.9 (0.38×) | 240.1 (0.37×) | 282.3 (0.43×) |
+| Sort | 135.0 | 254.8 (1.89×) | 254.5 (1.89×) | 279.1 (2.06×) |
+| Channel | 40.1 | 89.4 (2.23×) | 107.9 (2.69×) | 115.4 (2.73×) |
+| IfaceCall | 184.2 | 383.0 (2.08×) | 395.5 (2.15×) | 347.7 (1.92×) |
+| Iface | 83.6 | 387.4 (4.63×) | 383.6 (4.59×) | 422.8 (4.99×) |
+| IfaceShell | 22.7 | 549.7 (24.20×) | 544.7 (23.98×) | 734.3 (33.08×) |
+| IfaceShellChurn | 36.9 | 875.2 (23.74×) | 940.2 (25.51×) | 1,248.3 (34.82×) |
+| DeferPanic | 69.0 | 780.3 (11.32×) | 791.4 (11.48×) | 575.5 (8.22×) |
+| FieldView | 40.6 | 1,074.4 (26.46×) | 1,039.8 (25.60×) | 1,114.9 (26.33×) |
+| FuncConv | 81.1 | 563.9 (6.95×) | 566.4 (6.98×) | 939.1 (11.40×) |
+| RefLower | 240.5 | 499.9 (2.08×) | 526.4 (2.19×) | 635.5 (2.62×) |
+| TlsHandshake | 189.4 | 1,636.0 (8.64×) | 1,673.1 (8.84×) | 2,309.0 (12.34×) |
+
+**Peak memory** (working set, MB -- lower is better). Median of 5 further runs of the same binaries:
+
+| Benchmark | Go | C# (JIT) | C# (ReadyToRun) | C# (Native AOT) |
+|---|---:|---:|---:|---:|
+| Startup | 2.6 | 64.1 | 51.4 | 81.5 |
+| Fib | 5.6 | 64.3 | 51.5 | 82.1 |
+| Sieve | 35.3 | 83.8 | 71.6 | 92.3 |
+| MatMul | 10.3 | 70.5 | 58.0 | 88.3 |
+| String | 5.5 | 72.9 | 61.1 | 90.8 |
+| StringView | 5.5 | 64.2 | 51.5 | 83.1 |
+| StringMatch | 5.5 | 64.5 | 56.4 | 83.7 |
+| Map | 101.6 | 181.0 | 168.8 | 193.9 |
+| Sort | 21.7 | 80.1 | 71.5 | 97.8 |
+| Channel | 5.6 | 69.3 | 60.6 | 87.6 |
+| IfaceCall | 5.6 | 64.6 | 52.3 | 83.4 |
+| Iface | 5.6 | 64.6 | 52.6 | 83.5 |
+| IfaceShell | 5.6 | 76.4 | 67.0 | 92.7 |
+| IfaceShellChurn | 11.6 | 77.1 | 67.3 | 95.5 |
+| DeferPanic | 5.5 | 77.6 | 70.0 | 90.9 |
+| FieldView | 5.5 | 73.7 | 64.3 | 91.1 |
+| FuncConv | 10.2 | 83.6 | 71.0 | 224.8 |
+| RefLower | 5.5 | 64.4 | 55.7 | 83.3 |
+| TlsHandshake | 13.7 | 121.9 | 119.4 | 212.0 |
+
+**Notes on this table:**
+
+- **The package version floats.** A converted project asks for the newest matching release (`GoStdLibVersion`
+  `1.26.*`), so this table's builds resolved `go.*` 1.26.12.1, the newest on the day. To reproduce it after a later
+  1.26 release publishes, pin the version on every build and publish: `-p:GoStdLibVersion=1.26.12.1`.
+- **The ReadyToRun column's shape.** A converted program publishes its own code IL-only and golib and the packages
+  ReadyToRun.
+- **Calls are counted from the start.** The converted project sets a call-counting delay of 0
+  (`GoCallCountingDelayMs`), so under the JIT and ReadyToRun the runtime starts optimizing hot methods at once. That
+  buys a faster steady state at the cost of a slightly longer ReadyToRun start, measured at about 30 ms on this
+  machine. `<GoCallCountingDelayMs>runtime</GoCallCountingDelayMs>` restores .NET's own default
+  ([Tuning converted code](https://github.com/ritchiecarroll/go2cs/blob/master/docs/Tuning.md#net-runtime-settings)).
+  Native AOT has no tiers, so the setting does not reach it.
+- **TlsHandshake does more work than it did.** Go 1.26.12's TLS client makes a second key, a P-384 one, for the first
+  message of every connection, so Go's own time in this row is 50% higher than with Go 1.26.11, and the converted
+  program does the same extra work.
+- **Sieve's Go time jumps** between about 51 and 70 ms from one stretch of runs to the next, for the same binary, so compare
+  the times in that row rather than the ratios.
+
+<!-- Sources, docs/phase4/DATA-12612-perf.md: the table, section 2 (ratios are the runner's own, which divide the
+     unrounded medians). TlsHandshake: section 4 (go1.26.11 125.3, go1.26.12 188.4, go1.26.12 with
+     GODEBUG=tlsdemote256ecc=0 125.7 ms); the second key: go1.26.12 crypto/tls/handshake_client.go, clientKeyShares
+     (p384Fallback). The ReadyToRun start cost of the delay: docs/Tuning.md's source comment (seat #53, PerfStartup
+     312.6 -> 342.3 ms, ReadyToRun publish, default against GoCallCountingDelayMs=runtime). -->
+
+<!-- PERF-RESULTS:END -->
+
+### What changed since 1.26.11.1
+
+**Three rows are slower.** TlsHandshake takes 37% to 53% longer than at 1.26.11.1, and most of that is Go's own change. Startup
+takes 13% to 29% longer. Channel takes 7% longer under the JIT and 15% under ReadyToRun. StringMatch also reads 10% slower, under
+Native AOT only, but that is chance in the two builds and not the release. **Three rows are much faster in every column:** FuncConv,
+FieldView and String.
+
+Both releases were measured on the same machine with the same programs, their runs alternating: the JIT and ReadyToRun in one
+session, Native AOT in another. The rows below moved by more than 5% and by more than their own spread in at least one
+column; each figure is 1.26.12.1's time against 1.26.11.1's.
+
+| Benchmark | C# (JIT) | C# (ReadyToRun) | C# (Native AOT) | |
+|---|---:|---:|---:|---|
+| TlsHandshake | +49% | +53% | +37% | slower; Go itself +50% |
+| Startup | +14% | +13% | +29% | slower |
+| StringMatch | −6% | −1% | +10% | chance in the two builds, not the release |
+| Channel | +7% | +15% | 0% * | slower, but not under Native AOT |
+| FuncConv | −95% | −95% | −99.8% | faster: about 20 times, 480 under Native AOT |
+| FieldView | −44% | −49% | −56% | faster |
+| String | −24% | −84% | −19% | faster |
+| Iface | +2% | +2% | −14% | faster under Native AOT |
+| IfaceShellChurn | −13% | −8% | −9% | faster |
+| IfaceShell | +4% | +3% | −7% | a little slower, but faster under Native AOT |
+
+\* Smaller than the difference between two builds. Native AOT images of one and the same source differed by up to 1.5% in
+time, measured on two programs published twice for each release. Fib, MatMul, StringView and RefLower also changed by less
+than that under Native AOT, so they show no change.
+
+- **TlsHandshake:** Go 1.26.12's TLS client makes a second key for every connection, and Go's own time rose by half. With
+  that change switched off (`GODEBUG=tlsdemote256ecc=0`), the converted program is still 6% slower than at 1.26.11.1 under the
+  JIT and 7% slower under ReadyToRun, and that part is go2cs's own. Under Native AOT less than 1% is left, which is smaller than
+  the difference between two builds.
+- **Startup** is slower by about 73 ms under the JIT, 50 ms under ReadyToRun and 47 ms under Native AOT.
+- **StringMatch** under Native AOT goes from 1,176 to 1,298 ms. The figure stands as measured, but it does not say that the release
+  is slower: both programs run the same instructions in the loop that lost the time. A string literal is looked up in a table by its
+  address each time it is used, and a literal whose place is taken needs a longer search, so where a build puts its literals moves
+  this row, in either release. Other builds of the program took 1,080 to 1,220 ms with 1.26.11.1 and 1,170 to 1,340 ms with
+  1.26.12.1. A program converted with [`-hoist-literals`](https://github.com/ritchiecarroll/go2cs/blob/master/docs/Tuning.md#string-literals) avoids the lookup for the literals it names. Under the JIT the 6% gain
+  is within the row's own spread.
+- **Native AOT programs are larger:** an executable grew from 138 to 187 MB (TlsHandshake from 231 to 321 MB), and most
+  programs hold about 10 MB more memory at their peak. Part of the size is
+  [method-body folding](https://github.com/ritchiecarroll/go2cs/blob/master/docs/Tuning.md#native-aot-method-body-folding),
+  which a publish now leaves out: that made the programs measured there 11% to 15% larger, and these grew by 35%. In return,
+  publishing one takes about a third of the time it did.
+- **Channel** varies much from run to run, so its JIT and ReadyToRun figures come from a longer comparison of 41 runs of each
+  build.
+- **FuncConv** needed more than seven minutes for one run as a Native AOT program at 1.26.11.1, and needs less than a second now.
+- **String** under the JIT jumps between two speeds from run to run: measured again, 3 of 11 runs took about three times
+  as long as the others, and 1.26.11.1's runs were at the slow speed that time. So the 24% above is only a rough figure;
+  ReadyToRun and Native AOT are steady.
+- **IfaceShellChurn**, measured again with 11 runs, takes 10% less time under the JIT and 7% less under ReadyToRun.
+- **IfaceShell** reads 6% and 5% slower under the JIT and ReadyToRun in the table's session. The figures above are from a second
+  measurement with 11 runs of each build: small, but real.
+- **IfaceCall** reads 6% slower under the JIT in this session, and no slower when measured again with 11 runs.
+- The other rows moved by less than 5%, or by less than their own spread.
+
+<!-- Sources, docs/phase4/DATA-12612-perf.md: section 2 (both legs) for the JIT and ReadyToRun, but Channel and IfaceShell are
+     section 4's. Channel, 41 runs: JIT 81.6 -> 87.7, +7.5% [+3.9, +12.1]; ReadyToRun 92.6 -> 106.4, +14.8% [+6.5, +28.6].
+     IfaceShell, 11 runs: +4.4% / +3.3%. Startup 515.0 -> 588.1 and 387.6 -> 437.9. TlsHandshake with the old order: 1,095.0 ->
+     1,164.7 (+6.4%) and 1,097.3 -> 1,178.2 (+7.4%). Not listed: IfaceCall +6.4% under the JIT in the table's window, -3.8%
+     [holds 0] when measured again with 11 runs; StringMatch -5.7% under the JIT, inside its own spread.
+     Native AOT: section 6, window 3b, both releases' images in turn. TlsHandshake 1,666.1 -> 2,282.8; 11 runs again after it,
+     1,684.0 -> 2,290.1 (+36.0%), and 1,696.5 with the old order (+0.7% [+0.2, +1.3]). Startup 161.4 -> 208.2. Channel -0.4%.
+     Two builds of one source: Iface +1.5% and 0.0%, RefLower +0.5% and -0.2%. The current table's Native AOT column is
+     window 3's, so its Startup (203.8) is not window 3b's 208.2. Publish times: aot-manifest.tsv. StringMatch's cause and its
+     other builds: section 7 (J446). -->
+
+### Reading the results
+
+- **Startup:** Go wins cold process start decisively. The JIT pays runtime load plus
+  assembly-loading and Go package initialization for the full converted-stdlib closure the binary
+  references. ReadyToRun precompiles golib and the packages and starts in about three quarters of
+  the JIT's time. **Native AOT removes the JIT-on-the-fly cost and starts about three times faster
+  than the JIT**, but still runs the same package initializers, so a gap to Go remains. For CLI-shaped
+  programs AOT is the deployment story on time. Under the JIT and ReadyToRun, one setting moves the Startup row:
+  the table runs with the converter's call-counting delay of 0, which suits long-running work; a short-lived tool
+  starts sooner with a delay, by a quarter of its run on one CPU. See
+  [start-up or steady state](https://github.com/ritchiecarroll/go2cs/blob/master/docs/Tuning.md#start-up-or-steady-state-the-call-counting-delay).
+- **ReadyToRun against the JIT:** past start-up, the ReadyToRun column runs within about a tenth of
+  the JIT on most rows, because the program's own code is compiled by the JIT in both. StringMatch and Channel are the
+  exceptions, at about 1.2 times the JIT's time.
+- **Native AOT against the JIT:** past start-up, Native AOT is faster than the JIT or within a tenth of it on 8 of the 18
+  rows. It is far behind on String, and takes about twice the JIT's time on StringMatch and Fib. The other seven take
+  between 1.2 and 1.7 times the JIT's time.
+- **Memory:** every C# column sits far above Go, because each carries the .NET runtime and the converted standard
+  library. Native AOT's peak is the highest of the four on every row, by 8 to 19 MB over the JIT on most of them and
+  by much more on FuncConv and TlsHandshake; ReadyToRun's is the lowest of the C# columns. That is the reverse of the Go 1.23.1 table under History, where Native AOT stayed
+  below the JIT on every row.
+- **Function calls / integers (Fib):** the closest compute workload: faster than Go under the JIT
+  and ReadyToRun, and about 1.6× Go under Native AOT.
+- **Slices & floats (Sieve, MatMul):** the gap is `slice<T>` header emulation and bounds checks the
+  JIT can't always elide, compounded on nested `[][]float64` access. **Native AOT keeps pace with the
+  JIT on both rows.**
+- **String:** the price of materialization — every `[]byte`→`string` round-trip is an allocation +
+  copy through the `@string` emulation, versus Go's `append` chain inlining to a few instructions. This
+  benchmark's conversions are all **ineligible** for the stack-string optimization (its `s` is a
+  concat operand and its buffer is mutated), so they stay `@string` — see StringView for the eligible case. Native AOT
+  is at its weakest here against the JIT, at 3.9 times its time.
+- **StringView:** the same `[]byte`→`string` cost, but for the subset the converter proves
+  non-escaping and read/compare-only, where it emits a zero-copy stack string (`sstring`) instead of
+  `@string` (see the [strings reference](https://github.com/ritchiecarroll/go2cs/blob/master/docs/ConversionStrategies-Reference/strings.md#a-non-escaping-stringbyte-local-emits-the-stack-string-sstring)).
+  The converter hoists one `sstring` view per call rather than re-materializing it per comparison,
+  since the JIT won't lift a `ref struct` view out of a loop on its own. **Runs at about 2.4× Go under the JIT and
+  ReadyToRun, and 2.0× under Native AOT.**
+  <!-- Design detail: [DESIGN-string-literal-allocation.md](https://github.com/ritchiecarroll/go2cs/blob/master/docs/phase4/DESIGN-string-literal-allocation.md)
+       (an internal record; visible link removed 2026-10-26, OQ-1). -->
+- **StringMatch:** literal-heavy hot paths — switch-on-string dispatch, `strings.HasPrefix` against
+  a literal prefix, literal returns, literal map-key counters. The instrument for the same
+  literal-comparison optimizations StringView exercises (span operators, `u8` casts, hoisted
+  literals). A program that spends its time this way can convert with `-hoist-literals`
+  ([string literals](https://github.com/ritchiecarroll/go2cs/blob/master/docs/Tuning.md#string-literals)).
+  <!-- Design detail: [DESIGN-string-literal-allocation.md](https://github.com/ritchiecarroll/go2cs/blob/master/docs/phase4/DESIGN-string-literal-allocation.md)
+       (an internal record; visible link removed 2026-10-26, OQ-1). -->
+- **Map:** transpiled C# is *faster than Go* in every C# column — `map<K,V>` rides .NET's
+  heavily-optimized `Dictionary`, and the JIT and ReadyToRun builds win by the widest margin on this
+  insert/lookup/delete churn.
+- **Sort:** the runtime's `sort.Interface` shim (`Interface<T>`) binds `Len`/`Less`/`Swap` via
+  reflection-created delegates — cached, but a delegate hop per comparison.
+- **Channel:** `channel<T>` + goroutine emulation over managed threading vs Go's runtime scheduler —
+  real unbuffered rendezvous, single-fire select, operand-once hoisting. About 2× to 3× Go on
+  this producer→consumer churn: the rendezvous rides managed synchronization primitives where Go's
+  scheduler hands off directly. Notably machine-sensitive — measure on your own hardware before drawing conclusions.
+  Every column runs each goroutine on its own OS thread, go2cs's default; the opt-in M:N scheduler
+  ([Async twins](https://github.com/ritchiecarroll/go2cs/blob/master/docs/AsyncTwins.md)) is not measured here.
+  <!-- Pre-2026-10-26 wording: "a cost the cooperative-scheduler arc
+       ([DESIGN-cooperative-scheduler.md](https://github.com/ritchiecarroll/go2cs/blob/master/docs/phase4/DESIGN-cooperative-scheduler.md))
+       owns" (an internal record; visible link removed under OQ-1). -->
+- **IfaceCall:** pure interface method dispatch — no asserts, no shell construction, just calling
+  through an interface value built once, in a megamorphic hot loop. The floor for what *calling*
+  through an interface costs, distinct from *obtaining* one (the two rows below).
+- **Iface — the everyday interface story:** dispatch through statically-known interface values, a
+  comma-ok assertion, and a type switch over a closed set, all resolved by generated adapters and
+  ordinary casts — the compile-time (nominal) machinery, with no runtime shell construction.
+  <!-- Mechanism notes: [DESIGN-iface-shell-caching.md](https://github.com/ritchiecarroll/go2cs/blob/master/docs/phase4/DESIGN-iface-shell-caching.md)
+       (an internal record; visible link removed 2026-10-26, OQ-1). -->
+- **IfaceShell — the one operation C# has no native answer for:** satisfying an interface
+  **structurally at run time**. Go resolves this with a cached itab lookup — two machine words, a
+  nanosecond hash probe. C# has no two-word interface value, so go2cs constructs a wrapper ("shell")
+  that forwards to the concrete value on every assertion; the ratio is the price of that
+  construction plus, on the value-typed tier, a reflective forwarded call. An assertion the
+  converter can resolve at compile time (the Iface row above) skips this path via a generated
+  adapter instead. Native AOT is slower than the JIT here, by about a third: its generic shell tier can degrade to
+  the reflective object shell, and AOT's reflective invokers can't emit IL stubs.
+  <!-- Optimization directions: [DESIGN-iface-shell-caching.md](https://github.com/ritchiecarroll/go2cs/blob/master/docs/phase4/DESIGN-iface-shell-caching.md)
+       (an internal record; visible link removed 2026-10-26, OQ-1). -->
+- **RefLower:** the ж-bound hot path — pointer parameters feeding pointer parameters, address-taken
+  locals, field addresses — after the converter's ref-lowering replaced its heap boxes with native `ref`. Native AOT
+  takes about 1.3 times the JIT's time here.
+  <!-- Pre-2026-10-26 wording: "after the ref-lowering arc ... before that arc ... a priced open question for the
+       arc's next phase ([DESIGN-zh-box-reduction.md](https://github.com/ritchiecarroll/go2cs/blob/master/docs/phase4/DESIGN-zh-box-reduction.md))"
+       (an internal record; visible link removed under OQ-1). -->
+- **IfaceShellChurn:** the same duck-typed asserts as IfaceShell, but every assert sees a new
+  dynamic value, so no shell is reused. It runs at about 24× Go under the JIT, 26× under ReadyToRun and
+  34.8× under Native AOT.
+- **DeferPanic:** a converted `defer` makes a delegate and runs the function's body inside a `try` block, and a recovered
+  panic is a .NET exception. The row runs at about 11× Go under the JIT and ReadyToRun, and 8.2× under Native AOT.
+- **FieldView:** field addresses that stay boxed, each `&p.f` operand matched to its field's one
+  view. With IfaceShell and IfaceShellChurn, one of the three highest ratios in the table: about 26× Go under the JIT and
+  ReadyToRun, and 26.3× under Native AOT.
+- **FuncConv:** a function value converted to a defined func type once per tree node. Go does it for free; the converted C#
+  makes a delegate each time. About 7× Go under the JIT and ReadyToRun, and 11.4× under Native AOT.
+- **TlsHandshake:** 64 full TLS 1.3 handshakes over loopback, at about 9× Go under the JIT and
+  ReadyToRun. Native AOT takes about 1.4 times the JIT's time here.
+
+<!-- The ratios in Reading the results are read from the table above (docs/phase4/DATA-12612-perf.md section 2): Startup
+     ReadyToRun/JIT 437.9/588.1 = 0.74; ReadyToRun within a tenth of the JIT on 16 of the 18 workload rows, the two outside
+     it being StringMatch 764.7/660.5 = 1.16 and Channel 107.9/89.4 = 1.21 (1.21 again over 41 runs, 106.4/87.7). -->
+
+### What the AOT column costs to produce — the honesty footnote
+
+The table above shows what a Native AOT binary does at **run time**. It does not show what that
+binary costs to **build**, and the cost is large enough that omitting it would mislead:
+
+- **Build time.** Each benchmark is its own self-contained publish, and ILC compiles the **entire
+  converted-stdlib closure** (~three hundred packages) into it, largely single-threaded. For the current table,
+  each publish took about 5 to 6.5 minutes on the second machine that compiled the images (Windows, `win-x64`
+  target), and TlsHandshake's took about 12 minutes. With 1.26.11.1 the same machine took 17 to 23 minutes for each, and 57
+  for TlsHandshake.
+  A program that references fewer packages publishes faster: a
+  31-package consumer publishes in under four minutes on a hosted Linux runner
+  ([Known issues](https://github.com/ritchiecarroll/go2cs/blob/master/docs/KnownIssues.md#a-native-aot-publish-of-a-program-that-references-the-packages-is-slow-and-large)).
+  One pass, ILC folding identical method bodies, which the .NET SDK does by default, used to take most of that time.
+  Since 1.26.12.1 a converted program's publish turns it off, for an executable that is larger;
+  [Tuning converted code](https://github.com/ritchiecarroll/go2cs/blob/master/docs/Tuning.md#native-aot-method-body-folding) says how
+  to choose.
+  <!-- Measured figures and the run series: [DATA-hopN-perf.md](https://github.com/ritchiecarroll/go2cs/blob/master/docs/phase4/DATA-hopN-perf.md)
+       (an internal record; visible link removed 2026-10-26, OQ-1). -->
+- **Build memory.** For the 1.26.10.2 table, whose publishes still folded, the compiler peaked at **12.4 to 13.5 GB
+  working set** per publish, and at 24 GB for TlsHandshake; concurrent publishes need that much *each*.
+  The compiler's memory was not measured for the current table. Its images are 187 to 189 MB self-contained (321 MB for
+  TlsHandshake), sized by the closure rather than the benchmark. The peak memory
+  table shows what the same binaries use when they **run**.
+  <!-- The current table's publish times and sizes: docs/phase4/DATA-12612-perf/aot-manifest.tsv (308 to 391 s, TlsHandshake
+       729; 186,764,288 to 188,882,432 bytes, TlsHandshake 320,532,992; at 1.26.11.1 1,028 to 1,374 s, TlsHandshake 3,425). -->
+  <!-- The 1.26.10.2 figures: docs/phase4/DATA-hop126-perf/aot-manifest-i9-1262.tsv, the 17 go1.26.10.2 lines (the template-default
+       drop): wall_s 541-572 (TlsHandshake 1,534), peak_ws_gb (ilc.exe) 12.40-13.48 (TlsHandshake 23.97), size
+       181,559,296-183,959,552 bytes (TlsHandshake 323,766,784). Build host -m:4, affinity 0xF, serial. -->
+- **Why it is this way.** ILC is a **whole-program** compiler: reachability, the generic
+  instantiation closure, cross-assembly inlining and tree-shaking are all computed per-application
+  from that application's roots. Nothing is reusable between applications and there is no
+  incremental mode — which is also precisely what pays for the AOT column's wins (the dead-code-free
+  images and the runtime working-set reductions the memory row shows). The compile cost and the
+  lean output are two ends of one design choice, so quoting the wins without the costs would be
+  quoting half the trade.
+- **Contrast, and a future direction.** Go's toolchain compiles packages **separately into
+  reusable, cached per-package objects** and links quickly, so its equivalent of this table's
+  whole column rebuilds in seconds — the model a future ILC-side improvement would want (a
+  persistent compilation cache, or per-assembly pre-optimized inputs; ReadyToRun is today's
+  cacheable cousin, at materially weaker optimization). Until something like that exists, the
+  working mitigation here is a **compile farm**: publishes parallelized across a high-memory
+  machine, binaries adopted onto the measuring host only after measurement-identity is proven —
+  hashes cannot certify AOT builds, which are size-deterministic but not byte-deterministic
+  (fresh module IDs each rebuild).
+
+## History
+
+Prior tables live here so cross-release and cross-toolchain comparisons stay honest: same
+benchmarks, same methodology, same host. Each table names its toolchain and says what else differed
+from the current one.
+
+### `go.*` 1.26.11.1, measured in the same session
+
+The same 19 programs, each converted by the go2cs release that shipped `go.*` 1.26.11.1 and referencing those packages
+from nuget.org, timed in the same session and on the same `win-x64` machine as the current table, the two releases
+alternating run by run. Go is Go 1.26.11. Milliseconds, median, with the current table's run counts. The Native AOT column was
+timed the next day, its runs alternating with 1.26.12.1's images.
+
+| Benchmark | Go | C# (JIT) | C# (ReadyToRun) | C# (Native AOT) |
+|---|---:|---:|---:|---:|
+| Startup | 25.5 | 515.0 | 387.6 | 161.4 |
+| Fib | 115.2 | 97.3 | 100.5 | 176.9 |
+| Sieve | 61.2 | 135.5 | 130.0 | 131.9 |
+| MatMul | 113.7 | 213.1 | 213.3 | 213.9 |
+| String | 103.4 | 358.4 | 1,679.1 | 1,311.4 |
+| StringView | 9.4 | 22.5 | 21.9 | 19.5 |
+| StringMatch | 170.2 | 700.3 | 775.2 | 1,175.8 |
+| Map | 646.0 | 244.9 | 240.5 | 283.2 |
+| Sort | 139.8 | 255.5 | 254.8 | 273.0 |
+| Channel | 40.0 | 83.9 | 103.8 | 113.7 |
+| IfaceCall | 181.8 | 360.1 | 397.9 | 360.0 |
+| Iface | 82.8 | 379.0 | 375.9 | 487.0 |
+| IfaceShell | 21.8 | 518.2 | 517.7 | 818.0 |
+| IfaceShellChurn | 36.8 | 1,001.4 | 1,026.3 | 1,405.2 |
+| DeferPanic | 65.3 | 764.0 | 759.5 | 562.5 |
+| FieldView | 41.4 | 1,910.8 | 2,044.6 | 2,508.4 |
+| FuncConv | 79.6 | 11,113.8 | 11,115.1 | 443,713.1 |
+| RefLower | 239.7 | 503.0 | 526.8 | 637.4 |
+| TlsHandshake | 126.2 | 1,098.5 | 1,095.1 | 1,666.1 |
+
+This release ships the same converter defaults as the current one: plain string literals, a call-counting delay of 0, and
+the ReadyToRun shape that leaves the program's own code IL-only. Two Native AOT builds of one source differ by up to 1.5% in
+time, so a smaller difference from the current table is not a change.
+
+<!-- Source: docs/phase4/DATA-12612-perf.md section 2, the go1.26.11.1 leg; Native AOT, section 6.
+     The ReadyToRun shape: the runner's own per-leg
+     line in w1-runner-report.txt. -->
+
+### `go.*` 1.26.10.2 — 2026-11-04/05
+
+The page's previous table: 17 programs (DeferPanic and FuncConv joined the suite after it), converted from Go 1.26.10. Its
+Native AOT column predates the Native AOT work that shipped in 1.26.10.3 and later, and its images were published before
+go2cs turned method body folding off by default.
 
 **Environment:** AMD Ryzen 5 PRO 6650U with Radeon Graphics · Microsoft Windows 10.0.26300 · go1.26.10 · .NET SDK 10.0.400, runtime 10.0.11 · `go.*` 1.26.10.2 · 2026-11-04/05
 
@@ -235,161 +574,12 @@ window, and the Native AOT ratio to the same Go binaries timed again in the Nati
      comment (seat #53, PerfStartup 312.6 -> 342.3 ms, ReadyToRun publish, default against
      GoCallCountingDelayMs=runtime). -->
 
-<!-- PERF-RESULTS:END -->
-
-### Reading the results
-
-- **Startup:** Go wins cold process start decisively. The JIT pays runtime load plus
-  assembly-loading and Go package initialization for the full converted-stdlib closure the binary
-  references. ReadyToRun precompiles golib and the packages and starts in about three quarters of
-  the JIT's time; **Native AOT removes the JIT-on-the-fly cost and starts about three times faster
-  than the JIT**, but still runs the same package initializers, so a gap to Go remains. For CLI-shaped
-  programs AOT is the deployment story on time. Under the JIT and ReadyToRun, one setting moves the Startup row:
-  the table runs with the converter's call-counting delay of 0, which suits long-running work; a short-lived tool
-  starts sooner with a delay, by a quarter of its run on one CPU. See
-  [start-up or steady state](https://github.com/ritchiecarroll/go2cs/blob/master/docs/Tuning.md#start-up-or-steady-state-the-call-counting-delay).
-- **ReadyToRun against the JIT:** past start-up, the ReadyToRun column runs within about a tenth of
-  the JIT on most rows, because the program's own code is compiled by the JIT in both. String is the
-  exception, at about twice the JIT's time.
-- **Memory:** the Go 1.23.1 tables under History report peak memory. Both C# columns there carry the
-  cost of the full converted standard library, so they sit well above Go on every row but Map. The
-  JIT column's floor is the .NET runtime plus loaded assemblies; under .NET 10 the AOT column's floor
-  is lower than the JIT's on every row. Reducing both floors is optimization surface (trimming
-  eligibility, lazy package init), not a semantic cost.
-- **Function calls / integers (Fib):** the closest compute workload: faster than Go under the JIT
-  and ReadyToRun, and about 1.5× Go under Native AOT.
-- **Slices & floats (Sieve, MatMul):** the gap is `slice<T>` header emulation and bounds checks the
-  JIT can't always elide, compounded on nested `[][]float64` access. **AOT is *slower* than the JIT
-  here** — ILC lacks the JIT's dynamic PGO/OSR loop optimizations, trading tight-loop throughput for
-  AOT's startup and memory wins.
-- **String:** the price of materialization — every `[]byte`→`string` round-trip is an allocation +
-  copy through the `@string` emulation, versus Go's `append` chain inlining to a few instructions. This
-  benchmark's conversions are all **ineligible** for the stack-string optimization (its `s` is a
-  concat operand and its buffer is mutated), so they stay `@string` — see StringView for the eligible case.
-- **StringView:** the same `[]byte`→`string` cost, but for the subset the converter proves
-  non-escaping and read/compare-only, where it emits a zero-copy stack string (`sstring`) instead of
-  `@string` (see the [strings reference](https://github.com/ritchiecarroll/go2cs/blob/master/docs/ConversionStrategies-Reference/strings.md#a-non-escaping-stringbyte-local-emits-the-stack-string-sstring)).
-  The converter hoists one `sstring` view per call rather than re-materializing it per comparison,
-  since the JIT won't lift a `ref struct` view out of a loop on its own. **Runs at about 2× Go in
-  every C# column, fastest under Native AOT.**
-  <!-- Design detail: [DESIGN-string-literal-allocation.md](https://github.com/ritchiecarroll/go2cs/blob/master/docs/phase4/DESIGN-string-literal-allocation.md)
-       (an internal record; visible link removed 2026-10-26, OQ-1). -->
-- **StringMatch:** literal-heavy hot paths — switch-on-string dispatch, `strings.HasPrefix` against
-  a literal prefix, literal returns, literal map-key counters. The instrument for the same
-  literal-comparison optimizations StringView exercises (span operators, `u8` casts, hoisted
-  literals).
-  <!-- Design detail: [DESIGN-string-literal-allocation.md](https://github.com/ritchiecarroll/go2cs/blob/master/docs/phase4/DESIGN-string-literal-allocation.md)
-       (an internal record; visible link removed 2026-10-26, OQ-1). -->
-- **Map:** transpiled C# is *faster than Go* in every C# column — `map<K,V>` rides .NET's
-  heavily-optimized `Dictionary`, and the JIT and ReadyToRun builds win by the widest margin on this
-  insert/lookup/delete churn.
-- **Sort:** the runtime's `sort.Interface` shim (`Interface<T>`) binds `Len`/`Less`/`Swap` via
-  reflection-created delegates — cached, but a delegate hop per comparison.
-- **Channel:** `channel<T>` + goroutine emulation over managed threading vs Go's runtime scheduler —
-  real unbuffered rendezvous, single-fire select, operand-once hoisting. About 2× to 2.6× Go on
-  this producer→consumer churn: the rendezvous rides managed synchronization primitives where Go's
-  scheduler hands off directly. Notably machine-sensitive — measure on your own hardware before drawing conclusions.
-  Every column runs each goroutine on its own OS thread, go2cs's default; the opt-in M:N scheduler
-  ([Async twins](https://github.com/ritchiecarroll/go2cs/blob/master/docs/AsyncTwins.md)) is not measured here.
-  <!-- Pre-2026-10-26 wording: "a cost the cooperative-scheduler arc
-       ([DESIGN-cooperative-scheduler.md](https://github.com/ritchiecarroll/go2cs/blob/master/docs/phase4/DESIGN-cooperative-scheduler.md))
-       owns" (an internal record; visible link removed under OQ-1). -->
-- **IfaceCall:** pure interface method dispatch — no asserts, no shell construction, just calling
-  through an interface value built once, in a megamorphic hot loop. The floor for what *calling*
-  through an interface costs, distinct from *obtaining* one (the two rows below).
-- **Iface — the everyday interface story:** dispatch through statically-known interface values, a
-  comma-ok assertion, and a type switch over a closed set, all resolved by generated adapters and
-  ordinary casts — the compile-time (nominal) machinery, with no runtime shell construction.
-  <!-- Mechanism notes: [DESIGN-iface-shell-caching.md](https://github.com/ritchiecarroll/go2cs/blob/master/docs/phase4/DESIGN-iface-shell-caching.md)
-       (an internal record; visible link removed 2026-10-26, OQ-1). -->
-- **IfaceShell — the one operation C# has no native answer for:** satisfying an interface
-  **structurally at run time**. Go resolves this with a cached itab lookup — two machine words, a
-  nanosecond hash probe. C# has no two-word interface value, so go2cs constructs a wrapper ("shell")
-  that forwards to the concrete value on every assertion; the ratio is the price of that
-  construction plus, on the value-typed tier, a reflective forwarded call. An assertion the
-  converter can resolve at compile time (the Iface row above) skips this path via a generated
-  adapter instead. AOT can be *slower* here, unlike Startup: its generic shell tier can degrade to
-  the reflective object shell, and AOT's reflective invokers can't emit IL stubs.
-  <!-- Optimization directions: [DESIGN-iface-shell-caching.md](https://github.com/ritchiecarroll/go2cs/blob/master/docs/phase4/DESIGN-iface-shell-caching.md)
-       (an internal record; visible link removed 2026-10-26, OQ-1). -->
-- **RefLower:** the ж-bound hot path — pointer parameters feeding pointer parameters, address-taken
-  locals, field addresses — after the converter's ref-lowering replaced its heap boxes with native `ref`. Native AOT
-  trails the JIT here by about a quarter.
-  <!-- Pre-2026-10-26 wording: "after the ref-lowering arc ... before that arc ... a priced open question for the
-       arc's next phase ([DESIGN-zh-box-reduction.md](https://github.com/ritchiecarroll/go2cs/blob/master/docs/phase4/DESIGN-zh-box-reduction.md))"
-       (an internal record; visible link removed under OQ-1). -->
-- **IfaceShellChurn:** the same duck-typed asserts as IfaceShell, but every assert sees a new
-  dynamic value, so no shell is reused. It runs at about 29× Go under the JIT and ReadyToRun and
-  about 47× under Native AOT.
-- **FieldView:** field addresses that stay boxed, each `&p.f` operand matched to its field's one
-  view. The highest ratio in the table: about 41× Go under the JIT, 46× under ReadyToRun and 58×
-  under Native AOT.
-- **TlsHandshake:** 64 full TLS 1.3 handshakes over loopback, at about 8× Go under the JIT and
-  ReadyToRun. Native AOT takes about 2.4 times the JIT's time here.
-
-<!-- The ratios in Reading the results are read from the table above (docs/phase4/DATA-hop126-perf.md section 3):
-     Startup ReadyToRun/JIT 371.4/506.4 = 0.73, JIT/AOT 506.4/158.8 = 3.19; ReadyToRun within ~10% of the JIT on 14 of
-     the 16 workload rows, the two outside it being String 655.7/340.1 = 1.93 and FieldView 1,911.4/1,725.3 = 1.108; RefLower
-     AOT/JIT 644.5/510.2 = 1.26; TlsHandshake AOT/JIT 2,534.2/1,057.9 = 2.40 (section 6 item 7). Section 6 item 7's
-     "the only row where AOT trails JIT by more than 2x" does not hold against section 3 (Sieve 2.20, MatMul 3.35,
-     String 4.11), so the page does not repeat it. -->
-
-### What the AOT column costs to produce — the honesty footnote
-
-The table above shows what a Native AOT binary does at **run time**. It does not show what that
-binary costs to **build**, and the cost is large enough that omitting it would mislead:
-
-- **Build time.** Each benchmark is its own self-contained publish, and ILC compiles the **entire
-  converted-stdlib closure** (~three hundred packages) into it, largely single-threaded. For the current table,
-  each publish took about 9 to 10 minutes on the second machine that compiled the images (Windows, `win-x64`
-  target), and TlsHandshake's took about 26 minutes. A program that references fewer packages publishes faster: a
-  31-package consumer publishes in under four minutes on a hosted Linux runner
-  ([Known issues](https://github.com/ritchiecarroll/go2cs/blob/master/docs/KnownIssues.md#a-native-aot-publish-of-a-program-that-references-the-packages-is-slow-and-large)).
-  Most of that compile time is one pass: ILC folding identical method bodies, which the .NET SDK does by default. Turning it off (`IlcFoldIdenticalMethodBodies=false`) cut ILC's time about 4.5 times on one
-  measured publish (PerfStartup, `win-x64`, on a different machine from the one that ran the timed table), for an
-  executable about 15% larger and a larger symbol table. The table's images were published before go2cs turned folding
-  off by default for a converted program's own publish, so they are folded, and smaller than that publish now produces
-  (the suite's own publish takes the same defaults);
-  [Tuning converted code](https://github.com/ritchiecarroll/go2cs/blob/master/docs/Tuning.md#native-aot-method-body-folding) says how
-  to choose.
-  <!-- Measured figures and the run series: [DATA-hopN-perf.md](https://github.com/ritchiecarroll/go2cs/blob/master/docs/phase4/DATA-hopN-perf.md)
-       (an internal record; visible link removed 2026-10-26, OQ-1). -->
-- **Build memory.** On the same machine, the compiler peaked at **12.4 to 13.5 GB working set** per publish,
-  and at 24 GB for TlsHandshake; concurrent publishes need that much *each*. The produced images are about
-  182 to 184 MB self-contained (324 MB for TlsHandshake), sized by the closure rather than the benchmark, while
-  the same binaries **run** in tens of megabytes.
-  <!-- Source: docs/phase4/DATA-hop126-perf/aot-manifest-i9-1262.tsv, the 17 go1.26.10.2 lines (the template-default
-       drop): wall_s 541-572 (TlsHandshake 1,534), peak_ws_gb (ilc.exe) 12.40-13.48 (TlsHandshake 23.97), size
-       181,559,296-183,959,552 bytes (TlsHandshake 323,766,784). Build host -m:4, affinity 0xF, serial. -->
-- **Why it is this way.** ILC is a **whole-program** compiler: reachability, the generic
-  instantiation closure, cross-assembly inlining and tree-shaking are all computed per-application
-  from that application's roots. Nothing is reusable between applications and there is no
-  incremental mode — which is also precisely what pays for the AOT column's wins (the dead-code-free
-  images and the runtime working-set reductions the memory row shows). The compile cost and the
-  lean output are two ends of one design choice, so quoting the wins without the costs would be
-  quoting half the trade.
-- **Contrast, and a future direction.** Go's toolchain compiles packages **separately into
-  reusable, cached per-package objects** and links quickly, so its equivalent of this table's
-  whole column rebuilds in seconds — the model a future ILC-side improvement would want (a
-  persistent compilation cache, or per-assembly pre-optimized inputs; ReadyToRun is today's
-  cacheable cousin, at materially weaker optimization). Until something like that exists, the
-  working mitigation here is a **compile farm**: publishes parallelized across a high-memory
-  machine, binaries adopted onto the measuring host only after measurement-identity is proven —
-  hashes cannot certify AOT builds, which are size-deterministic but not byte-deterministic
-  (fresh module IDs each rebuild).
-
-## History
-
-Prior tables live here so cross-release and cross-toolchain comparisons stay honest: same
-benchmarks, same methodology, same host. Each table names its toolchain and says what else differed
-from the current one.
-
 ### `go.*` 1.24.13.7, measured in the same session
 
 The same 17 programs, each converted by the go2cs release that shipped `go.*` 1.24.13.7 and
 referencing those packages from nuget.org, timed in the same session and on the same `win-x64`
-machine as the current table, the two releases alternating run by run. Milliseconds, median, with
-the current table's run counts; compare each cell with the current table's C# column of the same
+machine as the 1.26.10.2 table above, the two releases alternating run by run. Milliseconds, median, with
+that table's run counts; compare each cell with that table's C# column of the same
 name.
 
 | Benchmark | C# (JIT) | C# (ReadyToRun) | C# (Native AOT, folding off) |
@@ -412,7 +602,7 @@ name.
 | RefLower | 636.8 | 660.0 | 1,875.5 |
 | TlsHandshake | 2,405.6 | 1,680.2 | n/a (LNK1183) |
 
-How this table differs from the current one:
+How this table differs from the 1.26.10.2 table:
 
 - **Converter defaults.** That release hoisted the string literals in a program's own code into named
   fields, and left .NET's own call-counting delay in place.
@@ -421,7 +611,7 @@ How this table differs from the current one:
 - **The Native AOT column is published with folding off.** With the 1.24.13.7 packages, a Native AOT
   publish needs `IlcFoldIdenticalMethodBodies=false` to finish at all
   ([Known issues](https://github.com/ritchiecarroll/go2cs/blob/master/docs/KnownIssues.md#with-the-go-124137-packages-or-earlier-a-native-aot-publish-can-take-hours-or-not-finish)).
-  The current table's Native AOT column was published by the suite before its publish took golib's defaults
+  The 1.26.10.2 table's Native AOT column was published by the suite before its publish took golib's defaults
   (2026-12-13), so it keeps the .NET SDK's folding; a converted program's publish turns folding off.
 - **TlsHandshake has no Native AOT cell.** Even with folding off, that program's publish fails at link
   (`LNK1183`): the compiler's object file passes the COFF format's 4 GiB limit.

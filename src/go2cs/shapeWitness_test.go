@@ -457,13 +457,13 @@ func TestShapeWitnessLiftsNonSelfRefusals(t *testing.T) {
 		}
 	}
 
-	for _, marker := range []string{"REFUSED named", "REFUSED aliasing", "REFUSED aliasing-result", "REFUSED zero-call", "REFUSED zero-any"} {
+	for _, marker := range []string{"REFUSED named", "REFUSED aliasing", "REFUSED aliasing-result", "REFUSED zero-call", "REFUSED zero-any", "REFUSED sibling"} {
 		if line := nonSelfFixtureLine(t, marker); refused[line] {
 			t.Errorf("line %d (%s) is still refused; the shape witness carries it", line, marker)
 		}
 	}
 
-	for _, marker := range []string{"REFUSED union", "REFUSED sibling", "REFUSED onward", "REFUSED onward-any"} {
+	for _, marker := range []string{"REFUSED union", "REFUSED onward", "REFUSED onward-any"} {
 		if line := nonSelfFixtureLine(t, marker); !refused[line] {
 			t.Errorf("line %d (%s) is no longer refused; the shape witness does not select it", line, marker)
 		}
@@ -650,6 +650,88 @@ func TestShapeWitnessForeignInstantiations(t *testing.T) {
 
 	if !foreign.pairs[shapeWitnessForeignPair{elem: item, iface: elem}] || len(foreign.pairs) != 1 {
 		t.Errorf("package a emits exactly the pair for its own *Item under Elem; got %v", foreign.pairs)
+	}
+}
+
+const shapeWitnessErrorRoot = `package swe
+
+import "example/swe/a"
+
+type failure struct{ s string }
+
+func (f *failure) Error() string { return f.s }
+
+type code int
+
+func (code) Error() string { return "" }
+
+var _ a.Box[*failure]
+
+var _ a.Box[*a.Failed]
+
+var _ a.Box[code]
+
+var _ = a.Zero[*failure]()
+
+type Cache[E error] struct{ b a.Box[E] }
+
+func (c *Cache[E]) Text() string { return c.b.Text() }
+
+var _ Cache[*failure]
+`
+
+const shapeWitnessErrorLib = `package a
+
+type Failed struct{ n int }
+
+func (f *Failed) Error() string { return "" }
+
+type Box[E error] struct{ err E }
+
+func (b *Box[E]) Text() string { return b.err.Error() }
+
+var _ Box[*Failed]
+
+func Zero[E error]() string { var e E; return e.Error() }
+`
+
+// TestShapeWitnessPredeclaredError: a generic under Go's own `error` takes the witness as one under a named interface
+// does. No package declares error, so each package declares the witnesses for its own generics, and an importer names
+// the ones of the package that declares the generic.
+func TestShapeWitnessPredeclaredError(t *testing.T) {
+	dir := t.TempDir()
+
+	writeModuleFiles(t, dir, map[string]string{
+		"go.mod": "module example/swe\n\ngo 1.23\n",
+		"swe.go": shapeWitnessErrorRoot,
+		"a/a.go": shapeWitnessErrorLib,
+	})
+
+	t.Cleanup(resetShapeWitnessState)
+	t.Cleanup(func() { shapeWitnessForeign = map[string]*shapeWitnessForeignPackage{} })
+
+	pkg := loadProductionForDir(t, dir)
+
+	if refusal := prepareShapeWitness(pkg); refusal != nil {
+		t.Errorf("want no refusal under the constraint error, got %+v", refusal.sites)
+	}
+
+	cache, ok := pkg.Types.Scope().Lookup("Cache").(*types.TypeName)
+
+	if decl := shapeWitnessDecls[cache]; !ok || decl == nil || !decl.carrier || decl.tps[0] == nil {
+		t.Errorf("Cache hands its own E to a's Box and must carry a witness of its own; got %+v", decl)
+	}
+
+	a := pkg.Imports["example/swe/a"].Types
+	foreign := shapeWitnessForeignLoad(a)
+	predeclared, failed := types.Universe.Lookup("error"), a.Scope().Lookup("Failed")
+
+	if !foreign.interfaces[predeclared] {
+		t.Error("package a keeps its exported generics Box and Zero under error, so it publishes error's witnesses")
+	}
+
+	if !foreign.pairs[shapeWitnessForeignPair{elem: failed, iface: predeclared}] || len(foreign.pairs) != 1 {
+		t.Errorf("package a emits exactly the pair for its own *Failed under error; got %v", foreign.pairs)
 	}
 }
 
@@ -1916,6 +1998,53 @@ func TestShapeWitnessDeclarationsArePartial(t *testing.T) {
 	}
 }
 
+const shapeWitnessEmbeddedInterfaceFixture = `package lib
+
+type Namer interface{ Name() string }
+
+type Item struct{}
+
+func (*Item) Name() string { return "item" }
+
+type direct struct{ Namer }
+
+type below struct{ *direct }
+
+type over struct{ Namer }
+
+func (o *over) Name() string { return "over " + o.Namer.Name() }
+
+func grow[T Namer](xs []T, x T) []T {
+	x.Name()
+	return append(xs, x)
+}
+
+func Run() int {
+	n := &Item{}
+	return len(grow(nil, &direct{n})) + len(grow(nil, &below{&direct{n}})) + len(grow(nil, &over{n}))
+}
+`
+
+// TestShapeWitnessCallsAnEmbeddedInterface: a pointer's pair witness calls a method Go promotes from an embedded interface
+// on the field that holds it, since the pointer has no such method in C# (CS1929), and a method the struct declares itself
+// on the pointer.
+func TestShapeWitnessCallsAnEmbeddedInterface(t *testing.T) {
+	isolateConverterPathGlobals(t)
+	t.Cleanup(resetShapeWitnessState)
+
+	info := convertRootAttributeFixture(t, t.TempDir(), shapeWitnessEmbeddedInterfaceFixture)
+
+	for _, want := range []string{
+		"Name(ж<direct> self) => self.Value.Namer.Name();",
+		"Name(ж<below> self) => self.Value.direct.Value.Namer.Name();",
+		"Name(ж<over> self) => self.Name();",
+	} {
+		if !strings.Contains(info, want) {
+			t.Errorf("package_info.cs lacks %q:\n%s", want, info)
+		}
+	}
+}
+
 // TestShapeWitnessMergeTakesThePartialSpelling: a merging write (a single-file conversion, the -tests path) over a
 // package_info.cs an earlier converter wrote keeps that file's witness lines. Kept as written, the old line beside the
 // new one declared the witness twice (CS0101); the old line takes the current spelling, so the union holds it once.
@@ -2263,5 +2392,98 @@ func main() { println(channel[*queue]{&queue{}}.drain(), door[*queue]{&queue{}}.
 		if !strings.Contains(info, want) {
 			t.Errorf("package_info.cs must hold %q:\n%s", want, info)
 		}
+	}
+}
+
+const shapeWitnessContainerFixture = `package main
+
+import "fmt"
+
+type Named interface{ Name() string }
+type Equal[T any] interface{ Equal(T) bool }
+type Outer[T any] interface{ Out() T }
+type item struct{}
+
+func (*item) Name() string       { return "" }
+func (*item) Equal(o *item) bool { return o == nil }
+
+func builds[T Named](x T) any              { x.Name(); return []T{x} }
+func address[T Named](x T) any             { x.Name(); return &x }
+func closes[T Named](x T) any              { x.Name(); return func(T) {} }
+func asserts[T Named](x T, a any) bool     { x.Name(); _, ok := a.(*T); return ok }
+func assertsOuter[T Named](x T, a any) bool { x.Name(); _, ok := a.(Outer[T]); return ok }
+func switches[T Named](x T, a any) bool {
+	x.Name()
+	switch a.(type) {
+	case func(T):
+		return true
+	}
+	return false
+}
+func hands[T Named](x T) any       { x.Name(); return wrap(x) }
+func wrap[E any](x E) any          { return []E{x} }
+func selfBuilds[T Equal[T]](x T) any { x.Equal(x); return []T{x} }
+func sibling[S ~[]E, E Named](s S) string { return s[0].Name() }
+func siblings[D ~[]S, S ~[]E, E Named](d D) string { return d[0][0].Name() }
+func selfSibling[S ~[]E, E Equal[E]](s S) bool { return s[0].Equal(s[0]) }
+
+type SliceOf[E any] interface{ ~[]E }
+type holderOf[E any] interface{ Item() E }
+
+func (x *item) Item() *item { return x }
+
+func namedSibling[S SliceOf[E], E Named](s S) string { return s[0].Name() }
+func methodSibling[E Named, D holderOf[E]](d D) string { return d.Item().Name() } // NOT: D holds no E, it returns one
+
+func plain[T Named](x T) string               { return x.Name() }                                     // NOT
+func boxed[T Named](x T) any                  { x.Name(); return x }                                  // NOT
+func prints[T Named](x T)                     { x.Name(); fmt.Println(x) }                            // NOT
+func selfPlain[T Equal[T]](x, y T) bool       { return x.Equal(y) }                                   // NOT
+func nominal[T Named](x T) any                { x.Name(); return []T{x} }                             // NOT: no pointer
+
+type value struct{}
+
+func (value) Name() string { return "" }
+
+func main() {
+	x := &item{}
+	builds(x)
+	address(x)
+	closes(x)
+	asserts(x, nil)
+	assertsOuter(x, nil)
+	switches(x, nil)
+	hands(x)
+	selfBuilds(x)
+	sibling([]*item{x})
+	siblings([][]*item{{x}})
+	selfSibling([]*item{x})
+	namedSibling([]*item{x})
+	methodSibling(x)
+	plain(x)
+	boxed(x)
+	prints(x)
+	selfPlain(x, x)
+	nominal(value{})
+}
+`
+
+// TestShapeWitnessContainerSelection: a function of a program whose body builds a container of its type parameter, shows
+// one as an interface or asks for one in an assertion takes the witness where a pointer instantiates it, so the container
+// is Go's own type; under the proxy `list(&x).([]*T)` was false (issue 85), and errors.As(err, &e) panicked (issue 110). A
+// body that uses T alone keeps the proxy. A sibling type parameter that holds E, `S ~[]E`, asks for the pointer itself too.
+func TestShapeWitnessContainerSelection(t *testing.T) {
+	selection := computeShapeWitnessSelection(loadShapeWitnessFixture(t, "containers", shapeWitnessContainerFixture))
+
+	var got []string
+
+	for object := range selection {
+		got = append(got, object.Name())
+	}
+
+	sort.Strings(got)
+
+	if want := "address asserts assertsOuter builds closes hands namedSibling selfBuilds selfSibling sibling siblings switches"; strings.Join(got, " ") != want {
+		t.Fatalf("selected %s\nwant     %s", strings.Join(got, " "), want)
 	}
 }

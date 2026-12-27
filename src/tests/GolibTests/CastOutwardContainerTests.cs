@@ -251,21 +251,21 @@ public class CastOutwardContainerTests
     }
 
     [TestMethod]
-    public void ADescriptorsFirstFieldReadAsItsMapTypePanicsWhereNewAtAnswers()
+    public void ADescriptorsFirstFieldReadAsItsMapTypeIsTheDescriptorsMapType()
     {
-        // Disclosed (docs/KnownIssues.md), never reached by a real idiom: no Go source takes &t.Size_ to read it as the
-        // map descriptor. In Go, (*abi.MapType)(unsafe.Pointer(&t.Size_)) is t's MapType. The package's projection is keyed
-        // on abi.Type, so NewAt, which steps out to t first, answers t.MapType(); the cast is keyed on the field's uintptr,
-        // finds no container that holds a MapType, and panics by name. Pinned as today's answer.
+        // In Go, (*abi.MapType)(unsafe.Pointer(&t.Size_)) is t's MapType. The package's projection is keyed on abi.Type, so
+        // the cast steps out from the field to t and asks it there, as NewAt does. It panicked by name up to 1.26.12.1.
         ж<abi.Type> t = abi.TypeFor<map<nint, nint>>();
         ж<abi.MapType> mt = t.MapType();
         Assert.IsNotNull(mt, "t.MapType() answers for a map descriptor");
 
         ж<uintptr> size = t.of(AbiTypeFields.ᏑSize_);
 
-        PanicException cast = Assert.ThrowsException<PanicException>(() => size.Reinterpret<uintptr, abi.MapType>(),
-            "PINNED, Go answers t's MapType: (*abi.MapType)(unsafe.Pointer(&t.Size_))");
-        StringAssert.Contains(cast.Message, "invalid prefix downcast", "the cast's own refusal");
+        Assert.AreEqual(mt, size.Reinterpret<uintptr, abi.MapType>(), "the cast's answer: t's own MapType");
+
+        // A descriptor of another kind has no MapType: the cast keeps its refusal by name.
+        ж<uintptr> other = abi.TypeFor<nint>().of(AbiTypeFields.ᏑSize_);
+        StringAssert.Contains(Assert.ThrowsException<PanicException>(() => other.Reinterpret<uintptr, abi.MapType>()).Message, "invalid prefix downcast");
 
         reflect.Value newAt = reflect.NewAt(reflect.TypeOf(new abi.MapType()), @unsafe.Pointer.FromPinnedBox(size));
         Assert.AreEqual(mt, newAt.Interface(), "the door's answer: t's own MapType, as in Go");

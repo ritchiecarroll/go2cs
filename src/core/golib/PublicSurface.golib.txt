@@ -257,6 +257,7 @@ go.NilFuncValue
 go.PackageLevelStorage
 go.PointerExtensions
 go.PointerStorage
+go.PrefixProjection`1
 go.PrefixProjection`2
 go.RangeOverInt`1
 go.RawStringLiteral
@@ -292,14 +293,18 @@ append
 appendꓸꓸꓸ
 AreEqual
 array
+ArrayToType
+assign
 bitcast
 BoolToType
 ByteSeqToType
 cap
+ChanToType
 clear
 close
 complex
 ConvertNumeric
+ConvertToComplex128
 ConvertToFloat32
 ConvertToFloat64
 ConvertToRunes
@@ -360,6 +365,7 @@ range
 real
 recover
 recoverChecked
+RefuseUnsized
 rem
 RemAssign
 RunesToString
@@ -371,6 +377,7 @@ StringToType
 structcast
 subslice
 subslice3
+swap
 tmpstring
 ToUTF8Bytes
 trySelect
@@ -385,6 +392,7 @@ zero
 ж
 Ꮡ
 Ꮡelem
+Ꮡvar
 ᐧ
 ᐧᐧ
 ᐸꟷ
@@ -662,6 +670,7 @@ go.builtin :: method static System.Void RemAssign(ref System.IntPtr, System.IntP
 go.builtin :: method static System.Void RemAssign<TKey>(go.IMap<TKey, System.Int32>, TKey, System.Int32)
 go.builtin :: method static System.Void RemAssign<TKey>(go.IMap<TKey, System.Int64>, TKey, System.Int64)
 go.builtin :: method static System.Void RemAssign<TKey>(go.IMap<TKey, System.IntPtr>, TKey, System.IntPtr)
+go.builtin :: method static System.Void assign<T>(ref T, in T)
 go.builtin :: method static System.Void clear<T>(System.Span<T>)
 go.builtin :: method static System.Void clear<T>(go.ISlice<T>)
 go.builtin :: method static System.Void clear<T>(go.slice<T>)
@@ -775,6 +784,7 @@ go.builtin :: method static System.Void goǃ<T>(System.Action<T>, T, go.GoStack,
 go.builtin :: method static System.Void initPackage(System.Type)
 go.builtin :: method static System.Void print(params System.Object[])
 go.builtin :: method static System.Void println(params System.Object[])
+go.builtin :: method static System.Void swap<T>(ref T, ref T)
 go.builtin :: method static T ConvertToType<T>(System.Double)
 go.builtin :: method static T ConvertToType<T>(System.Int64)
 go.builtin :: method static T ConvertToType<T>(System.UInt64)
@@ -801,6 +811,7 @@ go.builtin :: method static go.ElementAddress<T> Ꮡelem<T>(go.array<T>, System.
 go.builtin :: method static go.ElementAddress<T> Ꮡelem<T>(go.slice<T>, System.Int32)
 go.builtin :: method static go.ElementAddress<T> Ꮡelem<T>(go.slice<T>, System.IntPtr)
 go.builtin :: method static go.ElementAddress<T> Ꮡelem<T>(go.slice<T>, System.UInt64)
+go.builtin :: method static go.ж<T> Ꮡvar<T>(go.golib.VariableRef<T>)
 go.builtin :: method static go.PanicException panic(System.Object)
 go.builtin :: method static go.RangeOverInt<System.IntPtr> range(System.Int32)
 go.builtin :: method static go.RangeOverInt<System.IntPtr> range(System.IntPtr)

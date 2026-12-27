@@ -54,7 +54,7 @@ internal static class DerivedPlaces
 
     /// <summary>
     /// The order token of the place a native pointer names, for <c>unsafe.Pointer</c>'s identity, which has one number for a
-    /// struct and its first field: a pointer into an array field counts from the field, as the field's own token does.
+    /// struct and its first field, and for an array and its first element (GoReflect.ArrayPlaceToken).
     /// </summary>
     internal static bool TryToken(object native, nuint address, out nuint token)
     {
@@ -63,7 +63,7 @@ internal static class DerivedPlaces
         if (!TrySource(native, out _, out INilPointer source, out nuint number))
             return false;
 
-        token = unchecked(source.PointerOrderToken + (address - number));
+        token = GoReflect.ArrayPlaceToken(source, unchecked(address - number));
         return true;
     }
 

@@ -222,11 +222,14 @@ public class UintptrReinterpretViewTests
 
         // `unsafe.Add(unsafe.Pointer(&r), offset)` read as another type: no box answers for the number, and the interior
         // walk stops on the opcode node, which the size-equal pun answers (the arithmetic refusal before the owner's
-        // ruling). Half a word into the same field is still refused by the arithmetic name.
+        // ruling). Half a word into the same field, its other half can be read, and a whole word is past its end.
         ж<nint> asInt = (ж<nint>)(uintptr)(rootToken + offset);
 
         Assert.AreEqual((nint)11, asInt.Value);
-        Assert.ThrowsException<PanicException>(() => (ж<nint>)(uintptr)(rootToken + offset + 4), "an offset inside a scalar");
+        Assert.ThrowsException<PanicException>(() => ((ж<nint>)(uintptr)(rootToken + offset + 4)).Value, "an offset inside a scalar");
+
+        ((ж<int>)(uintptr)(rootToken + offset + 4)).Value = 1;
+        Assert.AreEqual(((nint)1 << 32) + 11, asInt.Value, "the upper half, as in Go");
         GC.KeepAlive(root);
     }
 

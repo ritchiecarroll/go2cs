@@ -4123,8 +4123,8 @@ func valuePromotedValuePath(sel *types.Selection) bool {
 // An interface over its struct's own type parameters (`wrap[T]{ Getter[T] }`) is walked to from a value as well: the
 // struct cannot implement `Getter<T>` by a record, so it has the promoted method as an extension (visitStructType's
 // ownTypeParamEmbed), and an extension of a value type makes no method group (CS1113). So does any other struct that has the
-// method as a forwarder (takesForwarders): `d.Read` with `Doc struct{ Reader }` over `Reader struct{ io.Reader }`. Nil for
-// any other selection.
+// method as a forwarder (takesForwarders): `d.Read` with `Doc struct{ Reader }` over `Reader struct{ io.Reader }`, and a type
+// defined over a struct (`type D Doc`), whose method set entry is one. Nil for any other selection.
 func (v *Visitor) pointerPromotedInterfacePath(sel *types.Selection) []*types.Var {
 	sig := methodValueSignature(sel)
 
@@ -4134,7 +4134,8 @@ func (v *Visitor) pointerPromotedInterfacePath(sel *types.Selection) []*types.Va
 
 	path, crossesPointer := promotedPath(sel)
 
-	if crossesPointer || len(path) > 0 && typeContainsTypeParams(path[len(path)-1].Origin().Type()) || v.hasMethodAsForwarder(sel) {
+	if crossesPointer || len(path) > 0 && typeContainsTypeParams(path[len(path)-1].Origin().Type()) || v.hasMethodAsForwarder(sel) ||
+		v.promotedEntryReceiver(sel.Recv(), sel.Obj().(*types.Func)) {
 		return path
 	}
 

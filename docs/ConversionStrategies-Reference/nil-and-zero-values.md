@@ -550,12 +550,38 @@ return (ᴛ1.OrTypedNil(), ᴛ2);               // NOT (~ᴛ1, ᴛ2) — that bo
 
 `crypto/x509`'s `parsePublicKey` and `parsePKCS8PrivateKey` are the corpus sites — the only two, and
 the deref is what made `%T`, `reflect.TypeOf` and every `case *ecdh.PublicKey` type-switch arm on the
-result disagree with Go, since `case ж<ecdhꓸPublicKey>` can never match a boxed value. The
-ASSIGNMENT sibling of this arm (`c, err = sd.dialTCP(…)`) is not affected: its target list is
-screened for *non-empty* interfaces only, so an `any` target never reaches the conversion machinery
-there at all. (Guarded by the `MultiValueReturnOrder` behavioral test's identity half — a
+result disagree with Go, since `case ж<ecdhꓸPublicKey>` can never match a boxed value.
+(Guarded by the `MultiValueReturnOrder` behavioral test's identity half — a
 `(*thing, error)` call forwarded into `(any, error)`, then read back through a type switch and both
 assertions; before the fix the switch takes the `case thing` arm and the `*thing` assertion panics.)
+
+A **MULTI-VALUE ASSIGNMENT** is the same slot. C# deconstructs `(key, err) = f()` and converts the element to `object`,
+which keeps a null box null, so the element takes a temporary and crosses at its own store. A target with operands of its
+own takes the results first, as a [func value](struct-types.md) does there:
+
+<!-- source: src/tests/Behavioral/NilIntoAnyTuples/main.go:28 -->
+```go
+key, err = f()
+```
+<!-- source: src/tests/Behavioral/NilIntoAnyTuples/main.cs.target:33-34 -->
+```csharp
+(var keyᴛ1, err) = f();
+key = keyᴛ1.OrTypedNil();
+```
+
+<!-- source: src/tests/Behavioral/NilIntoAnyTuples/main.go:36 -->
+```go
+b.v, b.e = f()
+```
+<!-- source: src/tests/Behavioral/NilIntoAnyTuples/main.cs.target:43-44 -->
+```csharp
+var (ᴛ5, ᴛ6) = f();
+(b.v, b.e) = (ᴛ5.OrTypedNil(), ᴛ6);
+```
+
+The comma-ok forms and a `range` clause that assigns existing variables (`for _, v = range ps`) cross the same way.
+(Guarded by `NilIntoAnyTuples`, compared with Go: every kind of result, in statements, `for`, `if` and `switch` clauses,
+func literals and generic functions.)
 
 The scope of this arm is a genuine `*T` (a `types.Pointer`). `unsafe.Pointer` and a NAMED pointer
 type are classes whose zero value is a null reference too, so each crosses through its own canonical
@@ -693,9 +719,9 @@ A name whose declaration has a different head starts a new run, so the merge nev
 a package-level `StaticBox` pair) stands alone, and a name declared over several lines, such as a lifted
 anonymous struct or a func literal with a body, is left as written. The merge reads only the text the spec itself
 wrote: the post-pass first checks that the output ahead of the spec is unchanged, and declines otherwise.
-<!-- The merge: src/go2cs/visitValueSpec.go:2175
+<!-- The merge: src/go2cs/visitValueSpec.go:2179
      `func (v *Visitor) mergeMultiNameDeclarations(guard string, starts []int, names []string, commentAt int) {`;
-     the line it accepts: src/go2cs/visitValueSpec.go:2121
+     the line it accepts: src/go2cs/visitValueSpec.go:2125
      `func parseMultiNameDeclaration(segment, indent, name string, commentAt int) multiNameDeclaration {`.
      Guard: src/tests/Behavioral/MultiNameVarSpec (Tour visual-parity item 2). -->
 

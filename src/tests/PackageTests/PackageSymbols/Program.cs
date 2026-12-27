@@ -9,8 +9,14 @@ using static go.builtin;
 // comes from the PACKAGE's symbol file and nowhere else, so this is what a NuGet consumer's traceback can show.
 public static class Program
 {
-    public static int Main()
+    public static int Main(string[] args)
     {
+    #if PLATFORM_SYMBOLS
+        // The panic of a callback of os.Expand, uncaught: its text gives the frame of os.Expand its line (J420).
+        if (args.Length == 1 && args[0] == "panic")
+            os_package.Expand("$A"u8, _ => throw panic("in a callback of os.Expand"));
+    #endif
+
         slice<nint> s = new nint[] { 3, 1, 2 }.slice();
         string found = "none";
 
@@ -29,11 +35,41 @@ public static class Program
         });
 
         System.Console.WriteLine("PACKAGE-SYMBOLS: " + found);
+    #if PLATFORM_SYMBOLS
+        System.Console.WriteLine("PLATFORM-SYMBOLS: " + PlatformFrame());
+    #endif
         System.Console.WriteLine("STRUCTURAL-ASSERT: " + StructuralAssert());
         System.Console.WriteLine("GENERIC-ASSERT: " + genericassert_package.Read());
         System.Console.WriteLine("GOSCHED-ESCALATION: " + MeasureGoschedEscalation());
         return 0;
     }
+
+#if PLATFORM_SYMBOLS
+    // The line of the os.Expand frame above its callback, through runtime.CallersFrames. go.os has a build for each
+    // platform, so its symbol file is the running platform's or the line is another function's (J420).
+    private static string PlatformFrame()
+    {
+        string found = "none";
+
+        os_package.Expand("$A"u8, _ =>
+        {
+            slice<uintptr> pcs = new uintptr[16].slice();
+            var frames = runtime_package.CallersFrames(pcs[..(int)runtime_package.Callers(0, pcs)]);
+
+            for (bool more = true; more;)
+            {
+                (runtime_package.Frame frame, more) = frames.Next();
+
+                if (frame.Function.ToString() == "os.Expand")
+                    found = $"{System.IO.Path.GetFileName(frame.File.ToString())}:{frame.Line}";
+            }
+
+            return "";
+        });
+
+        return found;
+    }
+#endif
 
     // Two type assertions the runtime settles from the value's method set, as a Go program's v.(I) does whenever the
     // value's managed type does not declare I (P2, 2026-11-21, COORD ruling for train 2). In Go:

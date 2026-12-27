@@ -214,7 +214,13 @@ func computeImportAliasRenames(files []FileEntry, pkg *types.Package, packageNS 
 		// class (CS0426 on net.IP). The declaring namespace and the class name are what the class
 		// is emitted with, so they key it whatever the graph knows. An external test package is
 		// keyed by the package it tests, whose class is the one in this namespace.
-		packageQualifiedNamespaces[packageNS+"."+getSanitizedImport(strings.TrimSuffix(pkg.Name(), "_test")+PackageSuffix)] = true
+		ownName := pkg.Name()
+
+		if currentPackageIsExternalTest {
+			ownName = strings.TrimSuffix(ownName, "_test")
+		}
+
+		packageQualifiedNamespaces[packageNS+"."+getSanitizedImport(ownName+PackageSuffix)] = true
 	}
 
 	// Two kinds of name collide wherever they are bound. Every `interface{}` is emitted as `any`, so an import named

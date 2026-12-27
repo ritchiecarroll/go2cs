@@ -207,6 +207,8 @@ internal static partial void main() {
     fmt.Println(frames.Frame()());
     fmt.Println(frames.ValueFrame()());
     fmt.Println(frames.ChainFrame()());
+
+    embeds();
 }
 
 internal static partial @string here() {

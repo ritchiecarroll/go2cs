@@ -88,14 +88,20 @@ partial class syscall_package
 
     // A native word -> a parameter of type T, over the word's OWN low sizeof(T) bytes. No conversion
     // is asked of the type system, which is why a struct parameter works here and could not work
-    // through a cast.
+    // through a cast. A Go pointer is a .NET object, so its word is an address and no reference: the pointer is
+    // made from it, as `(*T)(unsafe.Pointer(arg))` makes it (issue J416).
     private static T goCallbackFromWord<T>(nuint word) =>
-        Unsafe.ReadUnaligned<T>(ref Unsafe.As<nuint, byte>(ref word));
+        RuntimeHelpers.IsReferenceOrContainsReferences<T>()
+            ? GoCallbackPointer<T>.FromWord!(word)
+            : Unsafe.ReadUnaligned<T>(ref Unsafe.As<nuint, byte>(ref word));
 
     // The result, zero-extended back into a word: Go's result is uintptr-sized or smaller, and the
     // zeroed local is what supplies the extension.
     private static nuint goCallbackToWord<T>(T value)
     {
+        if (RuntimeHelpers.IsReferenceOrContainsReferences<T>())
+            return GoCallbackPointer<T>.ToWord!(value);
+
         nuint word = 0;
         Unsafe.WriteUnaligned(ref Unsafe.As<nuint, byte>(ref word), value);
         return word;
@@ -107,12 +113,67 @@ partial class syscall_package
     {
         if (Unsafe.SizeOf<T>() > Unsafe.SizeOf<nuint>())
             throw panic("compileCallback: argument size is larger than uintptr");
+
+        goCallbackCheckPointer<T>("a parameter", "declare the parameter");
     }
 
     private static void goCallbackCheckResult<T>()
     {
         if (Unsafe.SizeOf<T>() != Unsafe.SizeOf<nuint>())
             throw panic("compileCallback: expected function with one uintptr-sized result");
+
+        goCallbackCheckPointer<T>("a result", "declare the result");
+    }
+
+    // The conversions between a word and a Go pointer type, set once per type before a shim over it is bound. Null for a
+    // type that is no pointer.
+    private static class GoCallbackPointer<T>
+    {
+        internal static Func<nuint, T>? FromWord;
+        internal static Func<T, nuint>? ToWord;
+    }
+
+    // The conversions of a pointer type P over T, for the reflective path: *T itself, or a type declared over it.
+    private static class GoCallbackPointerOf<P, T> where P : ICorePointer<P, T>
+    {
+        public static void Register() =>
+            GoNewCallbackShapes.Pointer(static word => P.FromBox((ж<T>)(uintptr)word), static (P value) => (uintptr)value.Box);
+    }
+
+    // A type that holds a .NET reference passes only with a conversion: *T, a type declared over one (`type PWSTR *uint16`)
+    // and unsafe.Pointer have one. The rest is refused here, where NewCallback is called: a pointer to an array (its length
+    // is not in the type), a struct around a pointer, a map, a func, a channel; under Native AOT also a pointer type of a
+    // package built with an older go2cs-gen. A go2cs limit, said as one, never Go's text.
+    private static void goCallbackCheckPointer<T>(string place, string advice)
+    {
+        if (!RuntimeHelpers.IsReferenceOrContainsReferences<T>() || GoCallbackPointer<T>.FromWord is not null)
+            return;
+
+        if (typeof(T) == typeof(unsafe_package.Pointer))
+        {
+            GoCallbackPointer<unsafe_package.Pointer>.ToWord = static value => (uintptr)value;
+            GoCallbackPointer<unsafe_package.Pointer>.FromWord = static word => new unsafe_package.Pointer((uintptr)word);
+            return;
+        }
+
+        // go2cs-gen registers the pointer types of the callbacks it sees; this is the reflective path. *T and a type declared
+        // over one both name their pointee in ICorePointer<TSelf, T>.
+        if (RuntimeFeature.IsDynamicCodeSupported)
+        {
+            Type? pointee = typeof(T).GetInterfaces()
+                .FirstOrDefault(static face => face.IsGenericType && face.GetGenericTypeDefinition() == typeof(ICorePointer<,>) &&
+                                               face.GetGenericArguments()[0] == typeof(T))?.GetGenericArguments()[1];
+
+            if (pointee is not null && (!pointee.IsGenericType || pointee.GetGenericTypeDefinition() != typeof(array<>)))
+            {
+                typeof(GoCallbackPointerOf<,>).MakeGenericType(typeof(T), pointee) // AOT-CONSTRUCT: guarded -- under dynamic code only
+                    .GetMethod("Register", BindingFlags.Public | BindingFlags.Static)!.Invoke(null, null);
+                return;
+            }
+        }
+
+        throw panic("compileCallback: go2cs cannot pass " + place + " of type " + typeof(T) + " between Windows and Go; " +
+                    advice + " as uintptr, and convert it with unsafe.Pointer inside the function");
     }
 
     // ---- the shim delegate types: NON-GENERIC, one per arity, a native word per argument ----
@@ -674,6 +735,15 @@ partial class syscall_package
         {
             lock (s_lock)
                 return s_shapes.GetValueOrDefault(funcType);
+        }
+
+        /// <summary>Registers the conversions of a pointer type that a callback takes or returns: a <c>*T</c>, or a type
+        /// declared over one.</summary>
+        // The word is a bare number: Windows hands back an address, and no Go pointer it came from is in reach.
+        public static void Pointer<P>(Func<nuint, P> fromWord, Func<P, nuint> toWord)
+        {
+            GoCallbackPointer<P>.ToWord = toWord;
+            GoCallbackPointer<P>.FromWord = fromWord;
         }
 
         /// <summary>Registers a no-argument callback shape.</summary>

@@ -2501,7 +2501,7 @@ func (v *Visitor) convertToHeapTypeDecl(ident *ast.Ident, createNew bool) string
 }
 
 // isBoxedPointerLocal reports whether ident is a box-ref LOCAL of an inherently heap-allocated type
-// (pointer/slice/map/chan/interface/func) — exactly the case convertToHeapTypeDecl heap-boxes as a
+// (pointer/slice/map/chan/interface/func), or of unsafe.Pointer: exactly the case convertToHeapTypeDecl heap-boxes as a
 // `ж<ж<T>>` because its address is taken inside a capturing closure. For such a box, `Ꮡm.Value` reads the
 // HELD reference value (which may legitimately be nil), so emission must use `.ValueSlot` (no nil-deref
 // panic) rather than the strict `.Value`. A deref'd pointer PARAMETER is excluded: its box wraps the
@@ -2522,7 +2522,14 @@ func (v *Visitor) isBoxedPointerLocal(ident *ast.Ident) bool {
 		return false
 	}
 
-	return isInherentlyHeapAllocatedType(v.getIdentType(ident))
+	return boxHoldsReference(v.getIdentType(ident))
+}
+
+// boxHoldsReference reports whether the heap box of a variable of type typ holds a C# reference that nil leaves null, so
+// that reading the variable through its box is no dereference and takes `.ValueSlot`. Besides the inherently
+// heap-allocated types that is unsafe.Pointer itself, a C# class; a defined type over it is a struct.
+func boxHoldsReference(typ types.Type) bool {
+	return isInherentlyHeapAllocatedType(typ) || isExactUnsafePointer(typ)
 }
 
 // isInherentlyHeapAllocatedType checks if the type is inherently heap allocated,
