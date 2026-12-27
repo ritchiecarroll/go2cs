@@ -101,6 +101,7 @@ func (v *Visitor) visitDeferStmt(deferStmt *ast.DeferStmt) {
 		}
 	} else {
 		v.dropLateCalleeBoxCapture(deferStmt, deferStmt.Call)
+		v.dropThunkCalleeCapture(deferStmt)
 		v.dropInterfaceGroupCapture(deferStmt, deferStmt.Call)
 		v.prepareStmtCaptures(deferStmt)
 
@@ -283,8 +284,9 @@ func (v *Visitor) visitDeferStmt(deferStmt *ast.DeferStmt) {
 	// an element, a dereference, a package-level variable -- is read at the statement in Go: it takes the `ᴛ0` slot as
 	// a spread's func value does (`defer(ᴛ0 => ᴛ0(), getv(), ref ᒐ)` at arity zero). The method-group form, and the
 	// arity-0 trim to a group, already evaluate it at the statement; a multi-value spread's callee is
-	// spreadLateOperand's.
-	if !recvSnapshot && v.calleeIsLateValue(deferStmt.Call) {
+	// spreadLateOperand's. A local variable the statement copies is one too: the slot shows golib the function that is
+	// deferred, which a thunk that captures it (`() => hʗ1()`) hides from a `recover` further down (GoFrame.RegisteredCall).
+	if !recvSnapshot && (v.calleeIsLateValue(deferStmt.Call) || v.calleeIsCopiedValue(deferStmt.Call)) {
 		if paramCount > 0 && renderLambdaParams || paramCount == 0 && (hasResults || namedFuncType || variadicCallee) {
 			recvSnapshot, spreadCallee = true, true
 		}
@@ -451,8 +453,16 @@ func (v *Visitor) visitDeferStmt(deferStmt *ast.DeferStmt) {
 		deferTarget = fmt.Sprintf(", ref %s, recovers: true);", v.goFrameName())
 	}
 
+	// golib compares the function that asks for the mark with the one the defer names, so a marked func value is handed to it
+	// as a delegate and not in a thunk's slot, which looks as the thunk of a named function with a func argument does.
+	directCallee := ""
+
+	if paramCount == 0 && spreadCallee && recvArg != "" && !variadicCallee && packageDeferRecoverMarks[deferStmt] {
+		directCallee = v.deferredFuncValue(deferStmt.Call.Fun, recvArg)
+	}
+
 	if paramCount == 0 {
-		if (interfaceGroup || resultLiteral != nil) && hasResults {
+		if (interfaceGroup || resultLiteral != nil || directCallee != "") && hasResults {
 			result.WriteString("defer" + FuncValueMarker + "(") // golib's form for a func with a result
 		} else {
 			result.WriteString("defer(")
@@ -481,7 +491,9 @@ func (v *Visitor) visitDeferStmt(deferStmt *ast.DeferStmt) {
 		// and let the lambda arm below wrap it.
 		variadicLit := v.variadicFuncLitCallee(deferStmt.Call) != nil
 
-		if recvArg != "" {
+		if directCallee != "" {
+			callExpr = directCallee
+		} else if recvArg != "" {
 			callExpr = fmt.Sprintf("%s%d => %s%s, %s", TempVarMarker, 0, v.thunkBodySentinel(), callExpr, recvArg)
 		} else if recvSnapshot {
 			callExpr = "() => " + v.thunkBodySentinel() + callExpr
@@ -1664,6 +1676,65 @@ func (v *Visitor) dropLateCalleeBoxCapture(stmt ast.Stmt, call *ast.CallExpr) {
 	if box := v.addressedLateReceiverBox(call); box != nil {
 		delete(v.lambdaCapture.stmtCaptures[stmt], box)
 	}
+}
+
+// dropThunkCalleeCapture removes a deferred local func variable from the statement's capture copies when a thunk calls it: a
+// func of a defined type, one with results or a variadic one. The thunk's `ᴛ0` slot reads the variable at the statement
+// (`defer(ᴛ0 => ᴛ0(), cancel, ref ᒐ)`), so a copy of it has no use.
+func (v *Visitor) dropThunkCalleeCapture(deferStmt *ast.DeferStmt) {
+	ident, ok := ast.Unparen(deferStmt.Call.Fun).(*ast.Ident)
+
+	if !ok || !v.calleeIsVariable(ident) {
+		return
+	}
+
+	funcType := v.info.TypeOf(ident)
+	signature, ok := funcType.Underlying().(*types.Signature)
+
+	if !ok {
+		return
+	}
+
+	_, defined := types.Unalias(funcType).(*types.Named)
+
+	if signature.Variadic() || len(deferStmt.Call.Args) == 0 && (defined || signature.Results().Len() > 0) {
+		delete(v.lambdaCapture.stmtCaptures[deferStmt], ident)
+	}
+}
+
+// deferredFuncValue is a deferred func value as the plain delegate golib's `defer` and `deferᶠ` take, or "" where its type
+// has no name in scope. One of a defined func type converts to that delegate, and a nil one stays nil.
+func (v *Visitor) deferredFuncValue(fun ast.Expr, rendered string) string {
+	funcType := v.getType(fun, false)
+
+	if funcType == nil {
+		return ""
+	}
+
+	signature, ok := funcType.Underlying().(*types.Signature)
+
+	if !ok || signatureMentionsTypeParams(signature) && !v.typeParamsDeclaredByCurrentFunc(signature) {
+		return ""
+	}
+
+	if _, defined := types.Unalias(funcType).(*types.Named); !defined {
+		return rendered
+	}
+
+	return v.nilSafeDelegateCopy(v.getCSharpTypeName(signature), rendered)
+}
+
+// calleeIsCopiedValue reports whether a deferred call's callee is a local func variable that the statement copies.
+func (v *Visitor) calleeIsCopiedValue(call *ast.CallExpr) bool {
+	ident, ok := ast.Unparen(call.Fun).(*ast.Ident)
+
+	return ok && v.multiValueSpreadArity(call) < 2 && v.calleeIsVariable(ident)
+}
+
+func (v *Visitor) calleeIsVariable(callee *ast.Ident) bool {
+	_, isVar := v.info.ObjectOf(callee).(*types.Var)
+
+	return isVar
 }
 
 // calleeHasCaptureCopy reports whether the go or defer statement being converted copies callee into a capture variable

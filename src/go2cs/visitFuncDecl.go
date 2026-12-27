@@ -1412,6 +1412,8 @@ func (v *Visitor) emitFuncDecl(funcDecl *ast.FuncDecl) {
 		// take it: Go's direct-call rule (recoverForms.go).
 		if local, ok := packageRecovererFlagNames[funcDecl]; ok {
 			blockPrefix += fmt.Sprintf("%s%svar %s = GoFrame.TakeDeferredCall(); // Go: is this call the deferred one?", v.newline, v.indent(v.indentLevel+1), local)
+		} else if packageMarkClearers[funcDecl] {
+			blockPrefix += fmt.Sprintf("%s%sGoFrame.TakeDeferredCall(); // Go: a recover further down is not the deferred call's", v.newline, v.indent(v.indentLevel+1))
 		}
 
 		blockPrefix += resultParameters.String()
