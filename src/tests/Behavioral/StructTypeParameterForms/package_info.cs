@@ -28,7 +28,7 @@ using static go.main_package;
 
 // <ExportedTypeAliases>
 [assembly: GoDynamicTypeLift("7374727563747b496e205b325d737472696e677d", "grid_N")]
-[assembly: GoDynamicTypeLift("7374727563747b5820696e743b205920696e747d", "backTo_R0")]
+[assembly: GoDynamicTypeLift("7374727563747b5820696e743b205920696e747d", "backTo_type")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -43,6 +43,7 @@ using static go.main_package;
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
+[assembly: GoImplicitConv<backTo_type, farther_type>]
 // </ImplicitConversions>
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
@@ -77,7 +78,7 @@ public static partial class main_package
     internal partial struct anon {}
     internal partial struct anon2 {}
     [GoValueClone("A")] internal partial struct arr_type {}
-    internal partial struct backTo_R0 {}
+    internal partial struct backTo_type {}
     [GoValueClone("Value")] internal partial struct board {}
     internal partial struct emb {}
     internal partial struct embedded_type {}

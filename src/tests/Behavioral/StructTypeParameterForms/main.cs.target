@@ -38,22 +38,22 @@ internal static T b<T>(point p)
 { return builtin.structcast<point, T>(p); }
 internal static T c<T>()
     where T : /* ~struct{X int; Y int} */ new()
-{ return builtin.structcast<backTo_R0, T>(new backTo_R0(X: 5)); }
+{ return builtin.structcast<backTo_type, T>(new backTo_type(X: 5)); }
 internal static T d<T>()
     where T : /* ~struct{X int; Y int} */ new()
-{ return builtin.structcast<backTo_R0, T>(new backTo_R0(1, 2)); }
+{ return builtin.structcast<backTo_type, T>(new backTo_type(1, 2)); }
 
 internal static nint e<T>(T v)
     where T : /* ~struct{X int; Y int} */ new()
 {
     v = v.ΔCopy();
 
-    return builtin.structcast<T, backTo_R0>(v).Y;
+    return builtin.structcast<T, backTo_type>(v).Y;
 }
 
 internal static T f<T>()
     where T : /* ~struct{X int; Y int} */ new()
-{ return builtin.structcast<backTo_R0, T>(new backTo_R0(1, 2)); }
+{ return builtin.structcast<backTo_type, T>(new backTo_type(1, 2)); }
 
 internal static cells g<T>(T v)
     where T : /* ~struct{Cells [3]int} */ new()

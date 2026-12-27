@@ -129,7 +129,10 @@ func (v *Visitor) typeParamStructNode(tp *types.TypeParam, pos token.Pos) *ast.S
 	var found *ast.StructType
 
 	for expr, tv := range v.info.Types {
-		if structType, ok := expr.(*ast.StructType); ok && types.Identical(tv.Type, core) && (found == nil || structType.Pos() < found.Pos()) {
+		structType, ok := expr.(*ast.StructType)
+
+		// By file name and line: the files are parsed side by side, so the order of their positions differs from run to run.
+		if ok && types.Identical(tv.Type, core) && (found == nil || positionLess(v.fset.Position(structType.Pos()), v.fset.Position(found.Pos()))) {
 			found = structType
 		}
 	}

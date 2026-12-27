@@ -78,10 +78,10 @@ internal static (nint, T) unnamed<T>(T v)
 {
     v = v.ΔCopy();
 
-    var u = builtin.structcast<T, backTo_R0>(v);
+    var u = builtin.structcast<T, backTo_type>(v);
     u.X = 10;
-    var w = builtin.structcast<backTo_R0, T>(u);
-    return (builtin.structcast<T, backTo_R0>(w).X, builtin.structcast<backTo_R0, T>(new backTo_R0(Y: 9)));
+    var w = builtin.structcast<backTo_type, T>(u);
+    return (builtin.structcast<T, backTo_type>(w).X, builtin.structcast<backTo_type, T>(new backTo_type(Y: 9)));
 }
 
 internal static T bound<T>(T v)
@@ -89,9 +89,9 @@ internal static T bound<T>(T v)
 {
     v = v.ΔCopy();
 
-    var p = builtin.structcast<T, backTo_R0>(v);
+    var p = builtin.structcast<T, backTo_type>(v);
     p.Y++;
-    return builtin.structcast<backTo_R0, T>(p);
+    return builtin.structcast<backTo_type, T>(p);
 }
 
 internal static T either<T>(T v)

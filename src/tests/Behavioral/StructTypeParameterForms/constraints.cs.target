@@ -40,16 +40,16 @@ internal static T embedded<T>(nint x)
     return builtin.structcast<embedded_type, T>(new embedded_type(@in: new @in(x), pt: Ꮡ(new pt(x, x)), Q: [new(1, 2)]));
 }
 
-internal partial struct backTo_R0 /*dyn*/ {
+internal partial struct backTo_type /*dyn*/ {
     public nint X, Y;
 }
 
-internal static backTo_R0 backTo<T>(T v)
+internal static farther_type backTo<T>(T v)
     where T : /* lib.XY */ new()
 {
     v = v.ΔCopy();
 
-    return builtin.structcast<T, backTo_R0>(v);
+    return builtin.structcast<T, backTo_type>(v);
 }
 
 internal partial struct nested_type<T> /*dyn*/ {
@@ -75,7 +75,7 @@ internal static bool eq<T>(T v)
 internal static partial nint calls<T>(Func<T, nint> f)
     where T : /* ~struct{X int; Y int} */ new()
 {
-    return f(builtin.structcast<farther_type, T>(new farther_type(X: 3))) + f(builtin.structcast<backTo_R0, T>(new backTo_R0(4, 0)));
+    return f(builtin.structcast<farther_type, T>(new farther_type(X: 3))) + f(builtin.structcast<backTo_type, T>(new backTo_type(4, 0)));
 }
 
 partial interface M<ΔT> {
@@ -87,7 +87,7 @@ partial interface M<ΔT> {
 public static nint Sum(this pt p) { return p.X + p.Y; }
 internal static partial nint meth<T>(nint x)
     where T : M<T>, new()
-{ return builtin.structcast<farther_type, T>(new farther_type(X: x, Y: 1)).Sum() + builtin.structcast<backTo_R0, T>(new backTo_R0(x, 1)).Sum(); }
+{ return builtin.structcast<farther_type, T>(new farther_type(X: x, Y: 1)).Sum() + builtin.structcast<backTo_type, T>(new backTo_type(x, 1)).Sum(); }
 
 internal static void constraints() {
     var evalᴛ1 = farther<pt>(1);
@@ -103,7 +103,7 @@ internal static void constraints() {
     fmt.Println(e.V, e.pt.Value, e.Q, evalᴛ7, evalᴛ8);
     fmt.Println(nested<pt, nest>(new pt(5, 5)), eq(new pt(1, 2)), eq(new lib.Pt(2, 2)));
     fmt.Println(calls([GoFunc("constraints.func1")] (pt p) => p.X), meth<pt>(4));
-    fmt.Println(farther<backTo_R0>(1), backTo(new backTo_R0(3, 3)), eq(new backTo_R0(1, 2)));
+    fmt.Println(farther<backTo_type>(1), backTo(new backTo_type(3, 3)), eq(new backTo_type(1, 2)));
 }
 
 } // end main_package
