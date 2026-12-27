@@ -3526,13 +3526,31 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 		// for an operand that is neither, no candidate is strictly better and the ambiguity simply
 		// moves (docs/phase4/BOARD-next-validation-candidates.md, gob root 7).
 		if ident.Name == "complex" && len(callExpr.Args) == 2 {
-			if elementType := v.complexCallElementType(callExpr); elementType != nil &&
-				(v.containsUntypedNamedConstRef(callExpr.Args[0]) || v.containsUntypedNamedConstRef(callExpr.Args[1])) {
+			elementType, folded := v.complexCallElementType(callExpr), [2]string{}
+
+			if elementType != nil {
+				for i, arg := range callExpr.Args {
+					folded[i] = v.foldedComplexArgument(arg, elementType.Kind() == types.Float32)
+				}
+			}
+
+			if elementType != nil && (folded[0] != "" || folded[1] != "" ||
+				v.containsUntypedNamedConstRef(callExpr.Args[0]) || v.containsUntypedNamedConstRef(callExpr.Args[1])) {
 				elementCS := v.getCSharpTypeName(elementType)
 				args := make([]string, len(callExpr.Args))
 
 				for i, arg := range callExpr.Args {
+					if folded[i] != "" {
+						args[i] = folded[i]
+						continue
+					}
+
 					args[i] = v.convExpr(arg, nil)
+
+					// Beside a folded part, a literal carries its width in its suffix.
+					if !v.containsUntypedNamedConstRef(callExpr.Args[0]) && !v.containsUntypedNamedConstRef(callExpr.Args[1]) {
+						continue
+					}
 
 					// Only an UNTYPED argument is unpinned; one that already has a Go type
 					// renders at that width and needs nothing (and pinning either operand is
