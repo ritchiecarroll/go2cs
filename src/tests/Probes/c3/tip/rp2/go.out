@@ -1,0 +1,29 @@
+field A *int true true true false
+field B *string true true true false
+field in *main.inner true true true false
+field C **int true true true false
+field f *func() int true true true false
+field a *interface {} true true true false
+field ar *[3]string true true true false
+field ch *chan int true true true false
+set in ok
+set a ok
+set ar ok
+set f ok
+{new [] map[]} text [1 2 3] 10
+nested deep
+map [true true true true false]
+map newat 2
+chan [true true true]
+func [true true true true]
+string [true true true]
+string newat string
+empty string ok
+pointer [6 true true]
+unsafe pointer [true true true]
+nil pointers [0 true true]
+header [4 4 true]
+slice at [100 2 3 4 5]
+slice at [100 2 3]
+strings at [q R s]
+walk 001122

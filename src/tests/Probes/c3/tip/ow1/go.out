@@ -1,0 +1,36 @@
+slice held: 0 0 false value: hello hello
+slice dropped: 1 1 true
+element held: 0 0 false value: 101 101
+element dropped: 1 1 true
+field held: 0 0 false value: n n
+field dropped: 1 1 true
+array held: 0 0 false value: 104 104
+array dropped: 1 1 true
+embedded held: 0 0 false value: 22 22
+embedded dropped: 1 1 true
+embedded itself held: 0 0 false value: 22 22
+embedded itself dropped: 1 1 true
+array of structs held: 0 0 false value: 33 33
+array of structs dropped: 1 1 true
+array in an array held: 0 0 false value: 33 33
+array in an array dropped: 1 1 true
+grid row held: 0 0 false value: 44 44
+grid row dropped: 1 1 true
+grid rows held: 0 0 false value: 44 44
+grid rows dropped: 1 1 true
+defined array held: 0 0 false value: 55 55
+defined array dropped: 1 1 true
+whole array held: 0 0 false value: 7 7
+whole array dropped: 1 1 true
+of a slice held: 0 0 false value: x x
+of a slice dropped: 1 1 true
+zero held: 0 0 false value: 0 0
+zero dropped: 1 1 true
+assigned later held: 0 0 false value: Q Q
+assigned later dropped: 1 1 true
+stored whole held: 0 0 false value: R R
+stored whole dropped: 1 1 true
+stored from another held: 0 0 false value: jello jello
+stored from another dropped: 1 1 true
+nothing taken held: 1 1 true value: 1 1
+nothing taken dropped: 1 1 true

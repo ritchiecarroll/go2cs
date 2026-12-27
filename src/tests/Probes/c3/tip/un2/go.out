@@ -1,0 +1,10 @@
+any slice panic: runtime error: hash of unhashable type []int
+any map panic: runtime error: hash of unhashable type map[string]int
+struct with a slice panic: runtime error: hash of unhashable type []int
+array with a func panic: runtime error: hash of unhashable type func()
+map key panic: runtime error: hash of unhashable type []int
+any int true
+any kinds false
+zeros true
+nan false
+structs true

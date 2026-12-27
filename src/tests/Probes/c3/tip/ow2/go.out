@@ -1,0 +1,52 @@
+untouched row held: 0 0 false value: 0 0
+untouched row dropped: 1 1 true
+untouched words held: 0 0 false value: 0 0
+untouched words dropped: 1 1 true
+untouched defined held: 0 0 false value: 0 0
+untouched defined dropped: 1 1 true
+local held: 0 0 false value: 0 0
+local dropped: 1 1 true
+reflect.New held: 0 0 false value: 0 0
+reflect.New dropped: 1 1 true
+element of a slice held: 0 0 false value: 0 0
+element of a slice dropped: 1 1 true
+whole grid held: 0 0 false value: 0 0
+whole grid dropped: 1 1 true
+array of structs, whole held: 0 0 false value: 0 0
+array of structs, whole dropped: 1 1 true
+row stored held: 0 0 false value: 9 9
+row stored dropped: 1 1 true
+grid stored held: 0 0 false value: 8 8
+grid stored dropped: 1 1 true
+struct of the list stored held: 0 0 false value: 7 7
+struct of the list stored dropped: 1 1 true
+list stored held: 0 0 false value: 6 6
+list stored dropped: 1 1 true
+embed stored held: 0 0 false value: 5 5
+embed stored dropped: 1 1 true
+defined stored held: 0 0 false value: 4 4
+defined stored dropped: 1 1 true
+whole stored held: 0 0 false value: 44 44
+whole stored dropped: 1 1 true
+zero stored held: 0 0 false value: 0 0
+zero stored dropped: 1 1 true
+swapped held: 0 0 false value: 2 2
+swapped dropped: 1 1 true
+by reflect held: 0 0 false value: 44 44
+by reflect dropped: 1 1 true
+by copy held: 0 0 false value: 3 3
+by copy dropped: 1 1 true
+through a pointer held: 0 0 false value: 2 2
+through a pointer dropped: 1 1 true
+by range held: 0 0 false value: 2 2
+by range dropped: 1 1 true
+generic held: 0 0 false value: 11 11
+generic dropped: 1 1 true
+generic arrays held: 0 0 false value: 12 12
+generic arrays dropped: 1 1 true
+another's array held: 1 1 true value: 0 0
+another's array dropped: 1 1 true
+copied out held: 1 1 true value: 44 44
+copied out dropped: 1 1 true
+copied whole held: 1 1 true value: 44 44
+copied whole dropped: 1 1 true

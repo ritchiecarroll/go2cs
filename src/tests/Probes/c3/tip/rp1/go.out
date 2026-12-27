@@ -1,0 +1,164 @@
+int pointer [true true false false]
+int elem true
+int number true
+int newat number true
+int second true
+int newat *int true true
+int newat array *[3]int 3 true
+int sub true
+byte pointer [true true false false]
+byte elem true
+byte number true
+byte newat number true
+byte second true
+byte newat *uint8 true true
+byte newat array *[3]uint8 3 true
+byte sub true
+string pointer [true true false false]
+string elem true
+string number true
+string newat number true
+string second true
+string newat *string true true
+string newat array *[2]string 2 true
+string sub true
+struct pointer [true true false false]
+struct elem true
+struct number true
+struct newat number true
+struct second true
+struct newat *main.st true true
+struct newat array *[2]main.st 2 true
+struct sub true
+flat pointer [true true false false]
+flat elem true
+flat number true
+flat newat number true
+flat second true
+flat newat *main.flat true true
+flat newat array *[2]main.flat 2 true
+flat sub true
+pointer pointer [true true false false]
+pointer elem true
+pointer number true
+pointer newat number true
+pointer second true
+pointer newat **int true true
+pointer newat array *[2]*int 2 true
+pointer sub true
+any pointer [true true false false]
+any elem true
+any number true
+any newat number true
+any second true
+any newat *interface {} true true
+any newat array *[3]interface {} 3 true
+any sub true
+iface pointer [true true false false]
+iface elem true
+iface number true
+iface newat number true
+iface second true
+iface newat *main.face true true
+iface newat array *[2]main.face 2 true
+iface sub true
+slice pointer [true true false false]
+slice elem true
+slice number true
+slice newat number true
+slice second true
+slice newat *[]int true true
+slice newat array *[3][]int 3 true
+slice sub true
+map pointer [true true false false]
+map elem true
+map number true
+map newat number true
+map second true
+map newat *map[string]int true true
+map newat array *[2]map[string]int 2 true
+map sub true
+array pointer [true true false false]
+array elem true
+array number true
+array newat number true
+array second true
+array newat *[2]string true true
+array newat array *[2][2]string 2 true
+array sub true
+arrayflat pointer [true true false false]
+arrayflat elem true
+arrayflat number true
+arrayflat newat number true
+arrayflat second true
+arrayflat newat *[2]int32 true true
+arrayflat newat array *[2][2]int32 2 true
+arrayflat sub true
+bool pointer [true true false false]
+bool elem true
+bool number true
+bool newat number true
+bool second true
+bool newat *bool true true
+bool newat array *[2]bool 2 true
+bool sub true
+float pointer [true true false false]
+float elem true
+float number true
+float newat number true
+float second true
+float newat *float64 true true
+float newat array *[2]float64 2 true
+float sub true
+named pointer [true true false false]
+named elem true
+named number true
+named newat number true
+named second true
+named newat *string true true
+named newat array *[1]string 1 true
+named sub true
+empty int pointer [true true false false]
+empty int newat *int
+empty int newat array *[0]int 0 true
+empty int sub true
+empty string pointer [true true false false]
+empty string newat *string
+empty string newat array *[0]string 0 true
+empty string sub true
+empty struct type pointer [true true false false]
+empty struct type elem true
+empty struct type number true
+empty struct type newat number true
+empty struct type second true
+empty struct type newat *struct {} true true
+empty struct type newat array *[2]struct {} 2 true
+empty struct type sub true
+empty cap pointer [true true false false]
+empty cap newat *main.st
+empty cap newat array *[0]main.st 0 true
+empty cap sub true
+nil int pointer [true true true true]
+nil int newat *int
+nil int newat array PANIC reflect: call of reflect.Value.Len on zero Value
+nil int sub true
+nil pointers pointer [true true true true]
+nil pointers newat **main.st
+nil pointers newat array PANIC reflect: call of reflect.Value.Len on zero Value
+nil pointers sub true
+chan pointer [true true false false]
+chan elem true
+chan number true
+chan newat number true
+chan second true
+chan newat *chan int true true
+chan newat array *[2]chan int 2 true
+chan sub true
+unsafe pointer [true true false false]
+unsafe elem true
+unsafe number true
+unsafe newat number true
+unsafe second true
+unsafe newat *unsafe.Pointer true true
+unsafe newat array *[2]unsafe.Pointer 2 true
+unsafe sub true

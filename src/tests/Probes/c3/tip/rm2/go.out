@@ -1,0 +1,9 @@
+2 errno 0 az
+2 errno 0 bz
+2 errno 0 cz
+1 320
+errno 0 true
+errno 0 true
+errno 0 true
+bad file descriptor true
+1
