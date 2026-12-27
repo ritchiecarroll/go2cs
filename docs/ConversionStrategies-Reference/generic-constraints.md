@@ -2354,9 +2354,9 @@ reaches it in its package; an exported one of a library always, so its C# arity 
      could show the difference (GO2CS2006); what it could not see converted and was wrong with no message. The design of
      2026-12-16 for a view in golib (claude/c1-widen-view-design) is not needed: a view would have made the proxy a struct. -->
 
-**Two constraints keep the copy**: `error`, which no package declares, so that there is none to put the witness in, and an alias
-of an interface that has no name (`type Messager = interface{ Message() string }`). There the call projects the slice through
-the adapter:
+**One constraint keeps the copy**: an alias of an interface that has no name (`type Messager = interface{ Message() string }`).
+The interface gets its C# name only while its file is written, too late for a witness to be named after it. There the call
+projects the slice through the adapter:
 
 <!-- source: src/tests/Behavioral/ConstraintAliases/aliaspointer.go:58 -->
 ```go

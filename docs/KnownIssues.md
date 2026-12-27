@@ -6456,10 +6456,10 @@ Tracked in [#81](https://github.com/ritchiecarroll/go2cs/issues/81).
      v0.37.0 list json-iterator as an indirect dependency, whose run-time reach is not measured, so the entry does
      not name them. The scheduled cures are P5's T34 items; the W1 text is amended when they land. -->
 
-## <a id="a-generic-callee-can-miss-a-write-made-to-a-widened-slice-during-the-call"></a>A generic function over `error` can miss a write made to a `[]*T` during the call {#a-generic-callee-can-miss-a-write-made-to-a-widened-slice-during-the-call}
+## <a id="a-generic-callee-can-miss-a-write-made-to-a-widened-slice-during-the-call"></a>A generic function whose constraint is an alias can miss a write made to a `[]*T` during the call {#a-generic-callee-can-miss-a-write-made-to-a-widened-slice-during-the-call}
 
-**Symptom.** A generic function whose type parameter `N` is constrained by `error`, or by an alias of an interface that has no
-name (`type Messager = interface{ Message() string }`), calls a method on `N`, declares a `[]N` or `...N` parameter, and
+**Symptom.** A generic function whose type parameter `N` is constrained by an alias of an interface that has no
+name (`type Messager = interface{ Message() string }`) calls a method on `N`, declares a `[]N` or `...N` parameter, and
 is called with a `[]*T`. During the call something writes an element of the caller's slice, and the function then reads
 that element: Go reads the new element, the converted program the old one, with no diagnostic.
 
@@ -6472,13 +6472,12 @@ also takes in some calls that cannot differ from Go.
 **Cause.** go2cs passes such an argument as an element-wise copy. Each element of the copy is an adapter over the caller's
 pointer, so a method call reaches the same object, but the copy is a new slice.
 
-**Workaround.** Give the constraint a name of your own: `type failure interface{ error }` and `func f[N failure](xs []N)`. The
+**Workaround.** Give the interface a name: `type Messager interface{ Message() string }`, without the `=`. The
 function then has the caller's slice, as under every other constraint with methods.
 
-Tracked in [#80](https://github.com/ritchiecarroll/go2cs/issues/80).
-<!-- 2026-12-27 (C3, issue 80): what is left of the entry below, "With go2cs 1.26.12.1 or earlier, a generic function can miss a
-     write". No package declares error, so there is none to declare its shape witness; an alias's interface has no name for one.
-     The workaround run beside go run. -->
+Tracked in [#179](https://github.com/ritchiecarroll/go2cs/issues/179).
+<!-- 2026-12-27 (C3, issues 80 and 179): what is left of the entry below, "With go2cs 1.26.12.1 or earlier, a generic function
+     can miss a write". The alias's interface gets its C# name (Messagerᴛ1) while its file is written, after the witnesses are chosen. -->
 
 ## <a id="a-pointer-into-an-array-element-follows-it-through-a-generic-sort"></a>After a generic function moves the elements of a slice of arrays, a pointer into one follows the array, not the slot {#a-pointer-into-an-array-element-follows-it-through-a-generic-sort}
 
@@ -9486,8 +9485,8 @@ converts and is right.
 
 ## <a id="with-go2cs-126121-or-earlier-a-generic-function-can-miss-a-write-made-to-a-slice-during-the-call"></a>With go2cs 1.26.12.1 or earlier, a generic function can miss a write made to a `[]*T` during the call {#with-go2cs-126121-or-earlier-a-generic-function-can-miss-a-write-made-to-a-slice-during-the-call}
 
-**Symptom.** A generic function that calls a method on `N` declares a `[]N` or `...N` parameter, `N` constrained, and
-is called with a `[]*T`. During the call something writes an element of the caller's slice, and the function then reads
+**Symptom.** A generic function that calls a method on `N` declares a `[]N` or `...N` parameter, `N` constrained by an
+interface with methods (`error` among them), and is called with a `[]*T`. During the call something writes an element of the caller's slice, and the function then reads
 that element: Go reads the new element, the converted program the old one, with no diagnostic. A visitor that replaces
 `n.List[i]` during `ast.Walk` is one case; a callback handed on to another function, a write by an element's own method,
 through a package variable or by another goroutine are others. Where go2cs sees that the function can show the difference, it
@@ -9495,7 +9494,7 @@ refuses the call with [`GO2CS2006`](DiagnosticCodes.md).
 
 **Cause.** The function was given a copy of the slice, made of adapters over the caller's pointers. It has the caller's slice now.
 
-**Fixed in the release after 1.26.12.1**, but for a constraint that is `error` or an alias of an unnamed interface
+**Fixed in the release after 1.26.12.1**, but for a constraint that is an alias of an unnamed interface
 ([Known issues](#a-generic-callee-can-miss-a-write-made-to-a-widened-slice-during-the-call)). Re-convert your own code with it, and take its `go.*` packages for `ast.Walk`. A program that was
 converted with 1.26.12.1 or earlier stops with `CS0305` against a library converted with the new release where it calls such a
 function of the library: convert the program again.

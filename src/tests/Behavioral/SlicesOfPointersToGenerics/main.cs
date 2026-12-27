@@ -190,6 +190,7 @@ internal static partial void main() {
     fmt.Println();
 
     values();
+    errorsToo();
 }
 
 } // end main_package
