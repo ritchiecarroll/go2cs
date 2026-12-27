@@ -81,7 +81,7 @@ internal static partial void main() {
     var value = ((Func<cgo.Handle, any>)(global::go.runtime.cgoᴛHandle.Value));
     
     var oʗ1 = o;
-    var bound = () => oʗ1.Handle.Value();
+    var bound = [GoWrapper("Handle.Value-fm", "runtime/cgo")] () => oʗ1.Handle.Value();
     fmt.Println(v.Value(), value(o.Handle), bound(), o.name);
 
     var byHandle = new map<cgo.Handle, @string>{[b] = "b", [o.Handle] = "o"};

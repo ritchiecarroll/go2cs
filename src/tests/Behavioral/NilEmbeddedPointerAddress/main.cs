@@ -115,7 +115,7 @@ internal static void main() {
     });
     @try("methodvalue3", [GoFunc("main.func9")] () => {
         var recvʗ1 = Ꮡh.Value.c;
-        var fΔ3 = () => recvʗ1.get();
+        var fΔ3 = [GoWrapper("counter.get-fm")] () => recvʗ1.get();
         _ = fΔ3;
     });
     @try("promoted ptr method", [GoFunc("main.func10")] () => {
@@ -126,7 +126,7 @@ internal static void main() {
     @try("promoted val method", [GoFunc("main.func11")] () => {
         var hʗ1 = Ꮡh.Value;
         var recvʗ3 = Ꮡh.Value.session.conn.Value.ΔClone();
-        var fΔ5 = () => recvʗ3.val();
+        var fΔ5 = [GoWrapper("conn.val-fm")] () => recvʗ3.val();
         fmt.Println(fΔ5 != nil);
     });
     @try("arg", [GoFunc("main.func12")] () => {
@@ -270,7 +270,7 @@ internal static void main() {
     var hʗ2 = h;
     var recvʗ5 = h.session.conn.Value.ΔClone();
     var add = recvʗ4.add;
-    var val = () => recvʗ5.val();
+    var val = [GoWrapper("conn.val-fm")] () => recvʗ5.val();
     h.conn = b;
     add();
     var evalᴛ5 = val();

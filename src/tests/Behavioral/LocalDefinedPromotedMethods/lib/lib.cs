@@ -153,7 +153,7 @@ public static partial @string Generic<K, V>(K k, V v) {
     var recvʗ1 = l.ΔClone();
     
     var lʗ1 = l;
-    var g = () => recvʗ1.Len();
+    var g = [GoWrapper("inner.Len-fm")] () => recvʗ1.Len();
     sizer s = l.ΔClone();
     var evalᴛ1 = g();
     var evalᴛ2 = s.Len();

@@ -224,7 +224,7 @@ internal static void parameters() {
     show(one<Backend>(builtin.widenResult<@string, ж<Local>, Backend>(Create, elemᴛ0 => new LocalжBackend(elemᴛ0))));
     show(one(builtin.widenResult<@string, ж<Local>, Backend>([GoFunc("parameters.func1")] ж<Local> (@string n) => Ꮡ(new Local(n + "!"u8)), elemᴛ0 => new LocalжBackend(elemᴛ0))));
     show(one([GoFunc("parameters.func2")] Val (@string n) => new Val(len(n))));
-    show(one<Backend>(builtin.widenResult<@string, ж<Local>, Backend>((@string p1) => new factory("m").Make(p1), elemᴛ0 => new LocalжBackend(elemᴛ0))));
+    show(one<Backend>(builtin.widenResult<@string, ж<Local>, Backend>([GoWrapper("factory.Make-fm")] (@string p1) => new factory("m").Make(p1), elemᴛ0 => new LocalжBackend(elemᴛ0))));
     show(three(builtin.widenResult<@string, nint, map<@string, nint>, ж<Local>, Backend>([GoFunc("parameters.func3")] ж<Local> (@string n, nint k, map<@string, nint> m) => Ꮡ(new Local(fmt.Sprint(n, k, m == nil))), elemᴛ0 => new LocalжBackend(elemᴛ0))));
     show(nine(builtin.widenResult<nint, nint, nint, nint, nint, nint, nint, nint, nint, ж<Local>, Backend>([GoFunc("parameters.func4")] ж<Local> (nint a, nint bΔ1, nint c, nint d, nint e, nint g, nint h, nint i, nint j) => Ꮡ(new Local(fmt.Sprint(a + bΔ1 + c + d + e + g + h + i, j))), elemᴛ0 => new LocalжBackend(elemᴛ0))));
     show(variadic(builtin.widenVariadicResult<@string, ж<Local>, Backend>([GoFunc("parameters.func5")] ж<Local> (params ꓸꓸꓸstring nʗp) => {

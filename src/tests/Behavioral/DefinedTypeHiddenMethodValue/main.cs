@@ -105,7 +105,7 @@ internal static partial void call(@string name, Func<@string> f, Funcꓸꓸꓸ<n
     fmt.Println(name, f(), g(1, 2, 3));
 }
 
-internal static Func<@string> ret(S s) { return ((Func<DH, Func<@string>>)(recvᴛ => () => recvᴛ.Decode()))(s.DH); }
+internal static Func<@string> ret(S s) { return builtin.nonnilEmbed((lib.Handle)(s.DH), "holder", "decoderI").Decode; }
 
 internal static partial void main() {
     ref var a = ref heap<lib.Handle>(out var Ꮡa);
@@ -113,87 +113,87 @@ internal static partial void main() {
     var b = lib.NewHandle("b");
     {
         var dh = (DH)a;
-        var f = ((Func<DH, Func<@string>>)(recvᴛ => () => recvᴛ.Decode()))(dh);
-        Funcꓸꓸꓸ<nint, nint, nint> g = ((Func<DH, Funcꓸꓸꓸ<nint, nint, nint>>)(recvᴛ => (nint p1, params ꓸꓸꓸnint p2) => recvᴛ.Add(p1, p2)))(dh);
+        var f = builtin.nonnilEmbed((lib.Handle)(dh), "holder", "decoderI").Decode;
+        Funcꓸꓸꓸ<nint, nint, nint> g = builtin.nonnilEmbed((lib.Handle)(dh), "holder", "decoderI").Add;
         dh = (DH)b;
         call("dh", f, g);
-        call("dh arg", ((Func<DH, Func<@string>>)(recvᴛ => () => recvᴛ.Decode()))(dh), ((Func<DH, Funcꓸꓸꓸ<nint, nint, nint>>)(recvᴛ => (nint p1, params ꓸꓸꓸnint p2) => recvᴛ.Add(p1, p2)))(dh));
+        call("dh arg", builtin.nonnilEmbed((lib.Handle)(dh), "holder", "decoderI").Decode, builtin.nonnilEmbed((lib.Handle)(dh), "holder", "decoderI").Add);
     }
     {
         ref var dh = ref heap<DH>((DH)a, out var Ꮡdh);
         var p = Ꮡdh;
-        var f = ((Func<DH, Func<@string>>)(recvᴛ => () => recvᴛ.Decode()))(p.Value);
+        var f = builtin.nonnilEmbed((lib.Handle)(p.Value), "holder", "decoderI").Decode;
         p.Value = (DH)b;
         fmt.Println("*dh", f(), (~p).Decode());
-        call("*dh arg", ((Func<DH, Func<@string>>)(recvᴛ => () => recvᴛ.Decode()))(p.Value), ((Func<DH, Funcꓸꓸꓸ<nint, nint, nint>>)(recvᴛ => (nint p1, params ꓸꓸꓸnint p2) => recvᴛ.Add(p1, p2)))(p.Value));
+        call("*dh arg", builtin.nonnilEmbed((lib.Handle)(p.Value), "holder", "decoderI").Decode, builtin.nonnilEmbed((lib.Handle)(p.Value), "holder", "decoderI").Add);
     }
     {
         ref var dd = ref heap<DD>((DD)lib.NewDirect("a"), out var Ꮡdd);
         var p = Ꮡdd;
-        var f = ((Func<DD, Func<@string>>)(recvᴛ => () => recvᴛ.Decode()))(dd);
-        var h = ((Func<DD, Func<@string>>)(recvᴛ => () => recvᴛ.Decode()))(p.Value);
+        var f = builtin.nonnilEmbed((lib.Direct)(dd), "decoderI").Decode;
+        var h = builtin.nonnilEmbed((lib.Direct)(p.Value), "decoderI").Decode;
         dd = (DD)lib.NewDirect("b");
         fmt.Println("dd", f(), h());
-        call("dd arg", ((Func<DD, Func<@string>>)(recvᴛ => () => recvᴛ.Decode()))(dd), ((Func<DD, Funcꓸꓸꓸ<nint, nint, nint>>)(recvᴛ => (nint p1, params ꓸꓸꓸnint p2) => recvᴛ.Add(p1, p2)))(p.Value));
+        call("dd arg", builtin.nonnilEmbed((lib.Direct)(dd), "decoderI").Decode, builtin.nonnilEmbed((lib.Direct)(p.Value), "decoderI").Add);
     }
     {
         ref var s = ref heap<S>(new S((DH)a), out var Ꮡs);
         var p = Ꮡs;
-        var f = ((Func<DH, Func<@string>>)(recvᴛ => () => recvᴛ.Decode()))(s.DH);
-        var h = ((Func<DH, Func<@string>>)(recvᴛ => () => recvᴛ.Decode()))(p.Value.DH);
+        var f = builtin.nonnilEmbed((lib.Handle)(s.DH), "holder", "decoderI").Decode;
+        var h = builtin.nonnilEmbed((lib.Handle)(p.Value.DH), "holder", "decoderI").Decode;
         s.DH = (DH)b;
         fmt.Println("s", f(), h(), ret(s)());
-        call("s arg", ((Func<DH, Func<@string>>)(recvᴛ => () => recvᴛ.Decode()))(s.DH), ((Func<DH, Funcꓸꓸꓸ<nint, nint, nint>>)(recvᴛ => (nint p1, params ꓸꓸꓸnint p2) => recvᴛ.Add(p1, p2)))(p.Value.DH));
+        call("s arg", builtin.nonnilEmbed((lib.Handle)(s.DH), "holder", "decoderI").Decode, builtin.nonnilEmbed((lib.Handle)(p.Value.DH), "holder", "decoderI").Add);
     }
     {
         ref var dh = ref heap<DH>((DH)a, out var Ꮡdh);
         ref var s = ref heap<P>(new P(Ꮡdh), out var Ꮡs);
         var p = Ꮡs;
-        var f = ((Func<DH, Func<@string>>)(recvᴛ => () => recvᴛ.Decode()))(s.DH.Value);
-        var h = ((Func<DH, Func<@string>>)(recvᴛ => () => recvᴛ.Decode()))(p.Value.DH.Value);
+        var f = builtin.nonnilEmbed((lib.Handle)(s.DH.Value), "holder", "decoderI").Decode;
+        var h = builtin.nonnilEmbed((lib.Handle)(p.Value.DH.Value), "holder", "decoderI").Decode;
         s.DH.Value = (DH)b;
         fmt.Println("p", f(), h());
-        call("p arg", ((Func<DH, Func<@string>>)(recvᴛ => () => recvᴛ.Decode()))(s.DH.Value), ((Func<DH, Funcꓸꓸꓸ<nint, nint, nint>>)(recvᴛ => (nint p1, params ꓸꓸꓸnint p2) => recvᴛ.Add(p1, p2)))(p.Value.DH.Value));
+        call("p arg", builtin.nonnilEmbed((lib.Handle)(s.DH.Value), "holder", "decoderI").Decode, builtin.nonnilEmbed((lib.Handle)(p.Value.DH.Value), "holder", "decoderI").Add);
     }
     {
         ref var s = ref heap<F>(new F(lib.NewLH("a")), out var Ꮡs);
         var p = Ꮡs;
-        var f = ((Func<lib.LH, Func<@string>>)(recvᴛ => () => recvᴛ.Decode()))(s.LH);
-        var h = ((Func<lib.LH, Func<@string>>)(recvᴛ => () => recvᴛ.Decode()))(p.Value.LH);
+        var f = builtin.nonnilEmbed(s.LH, "holder", "decoderI").Decode;
+        var h = builtin.nonnilEmbed(p.Value.LH, "holder", "decoderI").Decode;
         s.LH = lib.NewLH("b");
         fmt.Println("f", f(), h());
-        call("f arg", ((Func<lib.LH, Func<@string>>)(recvᴛ => () => recvᴛ.Decode()))(s.LH), ((Func<lib.LH, Funcꓸꓸꓸ<nint, nint, nint>>)(recvᴛ => (nint p1, params ꓸꓸꓸnint p2) => recvᴛ.Add(p1, p2)))(p.Value.LH));
+        call("f arg", builtin.nonnilEmbed(s.LH, "holder", "decoderI").Decode, builtin.nonnilEmbed(p.Value.LH, "holder", "decoderI").Add);
     }
     {
         ref var l = ref heap<lib.LH>(lib.NewLH("a"), out var Ꮡl);
         var s = new FP(Ꮡl);
-        var f = ((Func<lib.LH, Func<@string>>)(recvᴛ => () => recvᴛ.Decode()))(s.LH.Value);
-        var h = ((Func<lib.LH, Func<@string>>)(recvᴛ => () => recvᴛ.Decode()))(l);
+        var f = builtin.nonnilEmbed(s.LH.Value, "holder", "decoderI").Decode;
+        var h = builtin.nonnilEmbed(l, "holder", "decoderI").Decode;
         s.LH.Value = lib.NewLH("b");
         fmt.Println("fp", f(), h());
-        call("fp arg", ((Func<lib.LH, Func<@string>>)(recvᴛ => () => recvᴛ.Decode()))(s.LH.Value), ((Func<lib.LH, Funcꓸꓸꓸ<nint, nint, nint>>)(recvᴛ => (nint p1, params ꓸꓸꓸnint p2) => recvᴛ.Add(p1, p2)))(l));
+        call("fp arg", builtin.nonnilEmbed(s.LH.Value, "holder", "decoderI").Decode, builtin.nonnilEmbed(l, "holder", "decoderI").Add);
     }
     {
         ref var dd = ref heap<DD>((DD)lib.NewDirect("a"), out var Ꮡdd);
         var s = new SD(dd);
         var q = new PD(Ꮡdd);
-        var f = ((Func<DD, Func<@string>>)(recvᴛ => () => recvᴛ.Decode()))(s.DD);
-        var h = ((Func<DD, Func<@string>>)(recvᴛ => () => recvᴛ.Decode()))(q.DD.Value);
+        var f = builtin.nonnilEmbed((lib.Direct)(s.DD), "decoderI").Decode;
+        var h = builtin.nonnilEmbed((lib.Direct)(q.DD.Value), "decoderI").Decode;
         (s.DD, q.DD.Value) = ((DD)lib.NewDirect("b"), (DD)lib.NewDirect("c"));
         fmt.Println("sd", f(), h());
-        call("sd arg", ((Func<DD, Func<@string>>)(recvᴛ => () => recvᴛ.Decode()))(s.DD), ((Func<DD, Funcꓸꓸꓸ<nint, nint, nint>>)(recvᴛ => (nint p1, params ꓸꓸꓸnint p2) => recvᴛ.Add(p1, p2)))(q.DD.Value));
+        call("sd arg", builtin.nonnilEmbed((lib.Direct)(s.DD), "decoderI").Decode, builtin.nonnilEmbed((lib.Direct)(q.DD.Value), "decoderI").Add);
     }
     {
         var s = new SH(a);
         var q = new PH(Ꮡa);
         var d = (DSH)s;
-        var f = s.Handle.Decode;
-        var h = q.Handle.Value.Decode;
-        var i = d.Handle.Decode;
+        var f = builtin.nonnilEmbed(s.Handle, "holder", "decoderI").Decode;
+        var h = builtin.nonnilEmbed(q.Handle.Value, "holder", "decoderI").Decode;
+        var i = builtin.nonnilEmbed(d.Handle, "holder", "decoderI").Decode;
         (s.Handle, q.Handle.Value, d.Handle) = (b, b, b);
         fmt.Println("sh", f(), h(), i());
-        call("sh arg", s.Handle.Decode, q.Handle.Value.Add);
-        call("dsh arg", d.Handle.Decode, d.Handle.Add);
+        call("sh arg", builtin.nonnilEmbed(s.Handle, "holder", "decoderI").Decode, builtin.nonnilEmbed(q.Handle.Value, "holder", "decoderI").Add);
+        call("dsh arg", builtin.nonnilEmbed(d.Handle, "holder", "decoderI").Decode, builtin.nonnilEmbed(d.Handle, "holder", "decoderI").Add);
     }
 }
 

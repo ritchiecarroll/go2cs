@@ -36,7 +36,7 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
-[assembly: GoImplement<Local, Backend>(ConstraintProxy = true)]
+[assembly: GoImplement<Local, Backend>(ConstraintProxy = true, ProxyName = "LocalжBackendᴾ")]
 [assembly: GoImplement<Local, Backend>(Pointer = true)]
 [assembly: GoImplement<Other, Backend>(Pointer = true)]
 [assembly: GoImplement<Val, Backend>(Pointer = true)]

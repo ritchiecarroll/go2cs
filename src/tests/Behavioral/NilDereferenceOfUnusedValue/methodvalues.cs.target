@@ -49,7 +49,7 @@ internal static Action inVar = [GoFunc("init.func1")] () => {
         _ = f;
     }; }
 
-internal static void toParameter(Speaker s, Func<@string> f) { f = s.Speak; }
+internal static void toParameter(Speaker s, Func<@string> f) { f = builtin.nonnil(s).Speak; }
 internal static Func<@string> /*f*/ named(Speaker s) { Func<@string> f = default; GoFrame ᒐ = default; try {
     defer([GoFunc("named.func1")] () => {
         fmt.Println("named result", recover(), f == nil);
@@ -179,7 +179,7 @@ internal static void methodValues() {
     @try("used", [GoFunc("methodValues.func16")] () => {
         
         var sʗ20 = sʗ19;
-        var f = sʗ20.Speak;
+        var f = builtin.nonnil(sʗ20).Speak;
         fmt.Println(f != nil);
     });
     var sʗ21 = s;
@@ -268,7 +268,7 @@ internal static void methodValues() {
         const bool debug = false;
         
         var sʗ27 = sʗ26;
-        var f = sʗ27.Speak;
+        var f = builtin.nonnil(sʗ27).Speak;
         if (debug) {
             fmt.Println(f());
         }
@@ -301,7 +301,7 @@ internal static void methodValues() {
         var recvʗ1 = ~nʗ1;
         
         var nʗ2 = nʗ1;
-        var f = () => recvʗ1.Get();
+        var f = [GoWrapper("Num.Get-fm")] () => recvʗ1.Get();
         _ = f;
     });
     var nʗ3 = n;
@@ -317,7 +317,7 @@ internal static void methodValues() {
         var recvʗ2 = ~spʗ1;
         
         var spʗ2 = spʗ1;
-        var f = () => recvʗ2.Sum();
+        var f = [GoWrapper("S.Sum-fm")] () => recvʗ2.Sum();
         _ = f;
     });
     ref var ep = ref heap(new EP(), out var Ꮡep);
@@ -325,13 +325,13 @@ internal static void methodValues() {
     var epʗ1 = ep;
     @try("promoted value method", [GoFunc("methodValues.func37")] () => {
         var recvʗ3 = epʗ1.S.Value;
-        var f = () => recvʗ3.Sum();
+        var f = [GoWrapper("S.Sum-fm")] () => recvʗ3.Sum();
         _ = f;
     });
     var eʗ3 = e;
     @try("promoted through nil", [GoFunc("methodValues.func38")] () => {
         var recvʗ4 = eʗ3.Value.S;
-        var f = () => recvʗ4.Sum();
+        var f = [GoWrapper("S.Sum-fm")] () => recvʗ4.Sum();
         _ = f;
     });
     var spʗ3 = sp;
@@ -339,7 +339,7 @@ internal static void methodValues() {
         var recvʗ5 = ~spʗ3;
         
         var spʗ4 = spʗ3;
-        _ = (Func<nint>)(() => recvʗ5.Sum());
+        _ = (Func<nint>)([GoWrapper("S.Sum-fm")] () => recvʗ5.Sum());
     });
 }
 

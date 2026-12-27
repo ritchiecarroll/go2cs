@@ -55,7 +55,7 @@ internal static partial Action<nint> value(this ж<plain> Ꮡp, nint v) {
 
 internal static Func<nint> valueGet(this ref plain p) {
     var recvʗ1 = (p);
-    return () => recvʗ1.Get();
+    return [GoWrapper("plain.Get-fm")] () => recvʗ1.Get();
 }
 
 internal static partial void valueKeep(this ж<plain> Ꮡp, nint v) {
@@ -80,7 +80,7 @@ internal static void promotedCall(this ref plain p, nint v) { (p).SetW(v); }
 
 internal static Func<nint> promotedGet(this ref plain p) {
     var recvʗ1 = (p);
-    return () => recvʗ1.GetW();
+    return [GoWrapper("inner.GetW-fm")] () => recvʗ1.GetW();
 }
 
 internal static partial void field(this ж<plain> Ꮡp, nint v) {
@@ -178,7 +178,7 @@ internal static nint Len(this list l) { return len(l); }
 
 internal static partial nint length(this ref list l) {
     var recvʗ1 = (l);
-    var f = () => recvʗ1.Len();
+    var f = [GoWrapper("list.Len-fm")] () => recvʗ1.Len();
     l = default;
     return f();
 }

@@ -136,7 +136,7 @@ internal static void nilInterface() { GoFrame ᒐ = default; try {
         fmt.Println("taken from a nil interface:", recover() != nil);
     }, ref ᒐ);
     kennel k = default;
-    var f = k.SpeakCloser.Speak;
+    var f = builtin.nonnil(k.SpeakCloser).Speak;
     fmt.Println("not reached", f != nil);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
