@@ -2688,6 +2688,8 @@ reads false too. A field with that name does no harm.
 
 **Workaround.** Give your method another name, or name each conversion once in the package that declares the struct, and the
 assertions find it: `var _ trace.Span = (*Over)(nil)` for the pointer, and `var _ trace.Span = Over{}` for the value.
+
+Tracked in [#176](https://github.com/ritchiecarroll/go2cs/issues/176).
 <!-- 2026-12-27 (A's reviewer, J415; P1): nine structs, value and pointer, an assertion, a type switch and Implements, beside
      go1.26.12, linux/amd64, converter of a6dc9887b8 over master d8482508bf: 9 of 18 read false; with the nine conversions
      all 18 are equal to Go. The converter leaves out the forwarder for the other package's method where C# has no room for a second
@@ -5361,6 +5363,8 @@ func (w W) Decode(x int) string { return w.Decoder.Decode(x) }
 
 With it `lib.Box[W]`, `lib.Box[*W]` and the generic functions give Go's output, and so does the struct that has the interface
 from an embedded struct.
+
+Tracked in [#175](https://github.com/ritchiecarroll/go2cs/issues/175).
 
 <!-- 2026-12-27 (P3, J414, COORD 20261227T011058Z; found reading the first seats for the next release). Run on linux/amd64 with
      the converter of 591e2f7899 and the published 1.26.12.1 packages, and with the published 1.26.11.1, beside go1.26.12,
