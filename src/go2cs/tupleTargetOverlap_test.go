@@ -45,6 +45,13 @@ func within(h *holder, d [3]int, rows [2][3]int, k int) {
 	var m, n map[string]int
 	m, m["a"], n["b"] = n, 18, 19
 	m["c"], m = 20, n
+	s := d[:]
+	d, s[0] = h.b, 21
+}
+
+func generic[T any](s []T, v T, ok bool) bool {
+	s[0], ok = v, true
+	return ok
 }
 
 func main() {
@@ -81,6 +88,8 @@ func main() {
 		{"= f();", "ref rows[idx];", ".Assign("},
 		{"var mᴛ1 = m;", "(m, mᴛ1[\"a\"], n[\"b\"]) = "},
 		{"(m[\"c\"], m) = (20, "},
+		{", nint sᴛ2) = (h.b.Clone(), 21);", "d.Assign(", " = sᴛ2;"},
+		{"static bool generic<", ", ok) = (", "assign(ref "},
 	} {
 		rest := within
 

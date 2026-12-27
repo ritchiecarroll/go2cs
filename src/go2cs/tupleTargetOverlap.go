@@ -133,6 +133,10 @@ func (v *Visitor) targetsCanOverlap(first, second ast.Expr) bool {
 		return false
 	}
 
+	if v.isOutOfReach(firstPath) || v.isOutOfReach(secondPath) {
+		return false
+	}
+
 	firstType, secondType := v.info.TypeOf(first), v.info.TypeOf(second)
 
 	if firstType == nil || secondType == nil {
@@ -140,6 +144,22 @@ func (v *Visitor) targetsCanOverlap(first, second ast.Expr) bool {
 	}
 
 	return typeHoldsValueOf(firstType, secondType) || typeHoldsValueOf(secondType, firstType)
+}
+
+// isUnboxedLocal reports whether object is a local variable or a parameter whose address nothing holds.
+func (v *Visitor) isUnboxedLocal(object *types.Var) bool {
+	return object.Parent() != nil && object.Pkg() != nil && object.Parent() != object.Pkg().Scope() && !v.identEscapesHeap[object]
+}
+
+// isOutOfReach reports whether a target that goes through a pointer or a slice cannot lie in this one: a local variable
+// that has no box and is no array or struct. A slice of a local array points into it, box or no box.
+func (v *Visitor) isOutOfReach(path targetPath) bool {
+	if len(path.steps) > 0 || path.root == nil || !v.isUnboxedLocal(path.root) || v.hasArrayCore(path.root.Type()) {
+		return false
+	}
+
+	_, isStruct := path.root.Type().Underlying().(*types.Struct)
+	return !isStruct
 }
 
 func (v *Visitor) isMapElement(target ast.Expr) bool {
@@ -226,11 +246,7 @@ func (v *Visitor) targetKeepsItsLocation(target ast.Expr, targets []ast.Expr) bo
 	}
 
 	keepsValue := func(object *types.Var) bool {
-		if object.Parent() == nil || object.Pkg() == nil || object.Parent() == object.Pkg().Scope() || v.identEscapesHeap[object] {
-			return false
-		}
-
-		return !slices.ContainsFunc(targets, func(other ast.Expr) bool {
+		return v.isUnboxedLocal(object) && !slices.ContainsFunc(targets, func(other ast.Expr) bool {
 			ident, isIdent := ast.Unparen(other).(*ast.Ident)
 			return isIdent && v.info.ObjectOf(ident) == object
 		})
