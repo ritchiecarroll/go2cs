@@ -7602,9 +7602,10 @@ func run(s *Station, l *Line) {
 ```
 
 It is the same for a local, a parameter or a package variable in place of the pointer, for a field of a field, for an
-element of an array field, with arguments, and for `p := &s.P; go p.Stop()`. It takes a method without a result that go2cs can
-prove does not recurse, as most short methods are. Not affected are a field that is a pointer (`P *lib.Pump`), an element of a
-slice, a variable of the type itself, a method that returns a value, a method of your own package, and `defer`.
+element of an array field, with arguments, and for `p := &s.P; go p.Stop()`. It takes a method that go2cs can
+prove does not recurse, as most short methods are. A method that returns a value can stop the build too, but not every one
+does: with a field `n atomic.Int64`, `go s.n.Add(1)` and `go s.n.Load()` do, and `go s.n.Swap(3)` does not. Not affected are a field that is a pointer
+(`P *lib.Pump`), an element of a slice, a variable of the type itself, a method of your own package, and `defer`.
 
 **Workaround.** Put the call in a function literal, and give it the arguments that must be read now:
 
@@ -7624,7 +7625,12 @@ Tracked in [#138](https://github.com/ritchiecarroll/go2cs/issues/138).
      which a sibling generator adds, and then looks for methods of that name in scope (MethodsNamedReturnValue). There are none
      when the type is another package's. So a method of the calling package with the same name and no result hides the fault,
      and one with a result changes the message ("0 unmarked rungs could bind"). The converter knows whether the method has a
-     result; the record could carry it. -->
+     result; the record could carry it.
+     2026-12-27 (R): "a method that returns a value" stood under Not affected, from the one method measured, Halt() bool. On
+     win-x64, with the converter and library of claude/r-i23-waitgroup-value (85488a7e8d), a field of a pointer parameter, all
+     with a record in package_info.cs. Red: atomic.Int64 Add (also a field of a field, and embedded) and Load, atomic.Bool Load,
+     strings.Builder WriteString and String. Right: atomic.Int64 Swap and CompareAndSwap, atomic.Bool Swap, strings.Builder Len,
+     Cap, WriteByte and WriteRune. Why these and not those was not looked into. -->
 
 ## <a id="address-of-a-field-behind-an-embedded-pointer-in-an-array-element"></a>The address of a field behind an embedded pointer, in an element of a local array, does not build {#address-of-a-field-behind-an-embedded-pointer-in-an-array-element}
 
