@@ -6586,7 +6586,7 @@ These issues are fixed and affect only the releases each entry names.
      at nuget-1.26.11.1, line 236 of that tag's Limitations page) and cured on master, so the sentence now says what every entry here
      shares. -->
 
-## <a id="leak-checkers-that-read-goroutine-dumps"></a>With go2cs 1.26.12.1 or earlier, a leak checker that reads goroutine dumps, such as goleak, fails {#leak-checkers-that-read-goroutine-dumps}
+## <a id="leak-checkers-that-read-goroutine-dumps"></a>With go2cs 1.26.12.2 or earlier, a leak checker that reads goroutine dumps, such as goleak, fails {#leak-checkers-that-read-goroutine-dumps}
 
 **Symptom.** A converted test that calls `goleak.VerifyNone` or `goleak.VerifyTestMain` (`go.uber.org/goleak`) panics with
 `Failed to parse stack trace`, even when it leaks nothing.
@@ -6595,12 +6595,12 @@ These issues are fixed and affect only the releases each entry names.
 goroutine only. For every other one it printed the line `[stack unavailable: go2cs does not capture another goroutine's
 frames]`, which a program that takes the dump apart cannot read.
 
-**Fix.** Fixed in the release after go2cs 1.26.12.1: under each header stands the function that the goroutine started in, in
+**Fix.** Fixed in the release after go2cs 1.26.12.2: under each header stands the function that the goroutine started in, in
 Go's form, and goleak's checks answer as in Go. The calls in progress are still missing, so a filter on a function in the
 middle of another goroutine's stack, such as `goleak.IgnoreAnyFunction` with one, does not find it
 ([Limitations](Limitations.md)).
 
-**Workaround on 1.26.12.1.** Do not call goleak's checks in the converted tests.
+**Workaround.** Do not call goleak's checks in the converted tests.
 <!-- 2026-12-20 lane G: client-go v0.37.0 tools/record, TestBroadcasterShutdown and
      TestStartEventWatcherExitsOnDirectShutdown, linux-x64 at 16358a5f47: goleak v1.3.0 VerifyNone panics "Failed to
      parse stack trace: parse function: no function found" on the placeholder line (runtime ForeignStackPlaceholder,
