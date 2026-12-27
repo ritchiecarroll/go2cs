@@ -1229,9 +1229,9 @@ func (m *ModuleConverter) generateRecurseBuildFiles() {
 // recurseTargetPlatformLines renders the output root's default for GoTargetOS and GoTargetArch under local project
 // references: the corpus flavour of the platform this tree was converted FOR (corpusFlavourOf, so darwin/arm64 builds
 // the darwin/amd64 layout it was converted against). Every L3 package of the standard library compiles exactly one
-// per-GOOS (and per-GOARCH) folder and, left unset, takes windows/amd64, the corpus reference target: before this
-// default a linux conversion built on linux compiled the WINDOWS runtime and died at start on kernel32.dll, and a
-// linux/arm64 runner asked the layout for windows/arm64, which it refuses.
+// per-GOOS (and per-GOARCH) folder and, left unset, takes the target of the machine that builds it (GoHostTarget.props,
+// issue 140). It took windows/amd64 everywhere before: a linux conversion built on linux compiled the WINDOWS runtime and
+// died at start on kernel32.dll, and a linux/arm64 runner asked the layout for windows/arm64, which it refuses.
 //
 // The properties are set in the converted projects and handed to every project they reference through
 // AdditionalProperties: the standard library's projects live under the runtime root, outside this output root, so
@@ -1241,11 +1241,13 @@ func (m *ModuleConverter) generateRecurseBuildFiles() {
 // AdditionalProperties then pass that value on. The arch is pinned with the OS, never left to the build host: an
 // unpinned arch was half of the windows/arm64 refusal.
 //
-// windows/amd64 is not handed on, since it is what the standard library builds with nothing named. A C# project of the
-// user's that references a converted one gets the library as transitive references of its own, without the properties;
-// MSBuild takes a project with and without them for two, and built each library twice at once into one folder. On
-// Windows most first builds of such a project stopped there (CS2012, src/tests/CSharpConsumer, 5 of 6; 0 of 5 without
-// the hand-down, 2026-12-23).
+// A target that is the building machine's own is not handed on, since it is what the standard library builds with nothing
+// named. A C# project of the user's that references a converted one gets the library as transitive references of its own,
+// without the properties; MSBuild takes a project with and without them for two, and built each library twice at once into
+// one folder. On Windows most first builds of such a project stopped there (CS2012, src/tests/CSharpConsumer, 5 of 6; 0 of 5
+// without the hand-down, 2026-12-23), and on Linux and macOS, where the library's default was Windows, every one did
+// (NETSDK1004, issue 140). The machine's own is read from the runtime root when the tree is built, not written here: the
+// tree may be built on another machine, and a root of an older go2cs, which has no such file, still defaults to windows/amd64.
 func recurseTargetPlatformLines(targetPlatform string) []string {
 	flavour := corpusFlavourOf(corpusLattice(), targetPlatform)
 	goos, goarch := goosOfTarget(flavour), archOfTarget(flavour)
@@ -1257,11 +1259,12 @@ func recurseTargetPlatformLines(targetPlatform string) []string {
 	return []string{
 		"",
 		"  <!-- The platform this tree was converted for. The standard library compiles one per-GOOS and per-GOARCH",
-		"       folder of each platform-varying package, and an unset build takes windows/amd64; these defaults pick",
-		"       the flavour the conversion read, and the ProjectReference metadata hands it to the referenced runtime",
-		"       projects, which do not read this file. Their own default is not handed to them: naming it would make it",
-		"       another build of the same project. A -p:GoTargetOS / -p:GoTargetArch global still wins; change it",
-		"       only together with a re-conversion for that platform. -->",
+		"       folder of each platform-varying package, and an unset build takes the building machine's own; these",
+		"       defaults pick the flavour the conversion read, and the ProjectReference metadata hands it to the",
+		"       referenced runtime projects, which do not read this file. Their own default, GoHostTarget, is not handed",
+		"       to them: naming it would make it another build of the same project. A runtime root older than that file",
+		"       defaults to windows/amd64. A -p:GoTargetOS / -p:GoTargetArch global still wins; change it only together",
+		"       with a re-conversion for that platform. -->",
 		"  <PropertyGroup Condition=\"'$(GoTargetOS)' == ''\">",
 		fmt.Sprintf("    <GoTargetOS>%s</GoTargetOS>", goos),
 		"  </PropertyGroup>",
@@ -1270,7 +1273,13 @@ func recurseTargetPlatformLines(targetPlatform string) []string {
 		fmt.Sprintf("    <GoTargetArch>%s</GoTargetArch>", goarch),
 		"  </PropertyGroup>",
 		"",
-		"  <ItemDefinitionGroup Condition=\"'$(GoTargetOS)/$(GoTargetArch)' != 'windows/amd64'\">",
+		"  <Import Project=\"$(go2csPath)core/GoHostTarget.props\" Condition=\"'$(GoHostTarget)' == '' and Exists('$(go2csPath)core/GoHostTarget.props')\" />",
+		"",
+		"  <PropertyGroup Condition=\"'$(GoHostTarget)' == ''\">",
+		"    <GoHostTarget>windows/amd64</GoHostTarget>",
+		"  </PropertyGroup>",
+		"",
+		"  <ItemDefinitionGroup Condition=\"'$(GoTargetOS)/$(GoTargetArch)' != '$(GoHostTarget)'\">",
 		"    <ProjectReference>",
 		"      <AdditionalProperties>GoTargetOS=$(GoTargetOS);GoTargetArch=$(GoTargetArch)</AdditionalProperties>",
 		"    </ProjectReference>",

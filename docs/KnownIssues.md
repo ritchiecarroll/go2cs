@@ -1637,64 +1637,6 @@ converted tree in a directory that is not reached through a link.
      goroutine-limit entries, and "one directory short" made general, per P6's docs read 20261130T091656Z.
      BOARD 2026-11-30, i9. -->
 
-## <a id="a-c-project-that-references-a-local-conversion-can-build-the-standard-library-twice"></a>On Linux and macOS, a C# project that references a local conversion must name the platform {#a-c-project-that-references-a-local-conversion-can-build-the-standard-library-twice}
-
-*Symptom.* This concerns a C# project of your own that references, as a project, a module converted for Linux or macOS by
-go2cs 1.26.12.1 with plain `-recurse` (references to a local standard library). A build that does not name its platform
-stops with `error NETSDK1004: Assets file '…/project.assets.json' not found`, naming packages that only Windows has. With
-the platform named only in the environment (`GoTargetOS=linux`), each standard-library project is compiled twice, at the
-same time and into the same folder, and now and then the build stops with `error MSB4018: The "GenerateDepsFile" task
-failed unexpectedly`; building again succeeds. A solution file that lists the converted projects or the standard library's
-compiles those twice in the same way, and its build can also stop with `CS0234` or `CS0246` in the library's C#. With
-.NET 10, `dotnet sln add MyApp.csproj` makes such a file: it adds every project that yours references.
-
-A module converted for Windows on x64 is not affected, and neither is a project that uses the `go.*` packages from NuGet
-or a conversion made with `-recurse=nuget`. Building the converted program itself is not affected either.
-
-*Cause.* The converted tree's `Directory.Build.props` names its platform in every reference it makes to the standard
-library, whose own default is Windows on x64. Your project is outside that tree, and .NET also gives it a direct reference
-to each of those libraries, without the platform. MSBuild takes the two as different builds of one project.
-
-*Workaround.* Name the platform for the whole build, the same one the converted tree's `Directory.Build.props` names:
-
-```shell
-dotnet build MyApp.csproj -c Release -p:GoTargetOS=linux -p:GoTargetArch=amd64
-```
-
-Or, for Visual Studio, put it in your `.csproj`, which makes your project's references match the converted tree's:
-
-```xml
-<ItemDefinitionGroup>
-  <ProjectReference>
-    <AdditionalProperties>GoTargetOS=linux;GoTargetArch=amd64</AdditionalProperties>
-  </ProjectReference>
-</ItemDefinitionGroup>
-```
-
-`GoTargetOS` is `windows`, `linux` or `darwin`, and `GoTargetArch` is `amd64` or `arm64`. The two flags also work for a
-solution. The `.csproj` setting helps a solution only when it lists just your own projects: add them with
-`dotnet sln add MyApp.csproj --include-references false`.
-
-Tracked in [#140](https://github.com/ritchiecarroll/go2cs/issues/140).
-<!-- 2026-12-23 (P1): found when src/tests/CSharpConsumer failed once at 35cdde844d on linux-x64 (4 cores): MSB4018 in
-     GenerateDepsFile for crypto/sha1, go.crypto.internal.fips140.aes.gcm.dll not found; 0 compile errors. The binary
-     log names the two callers of crypto.sha1.csproj: CSharpConsumer.csproj, with no platform property, and
-     github.com.google.uuid.csproj, with GoTargetOS=linux;GoTargetArch=amd64 from the output root's
-     Directory.Build.props (473e3de289, 2026-11-25; not in 1.26.11.1). CSharpConsumer.csproj names only uuid and hashset:
-     its references to the library are the SDK's transitive project references.
-     Measured with that program, 115 projects, `dotnet build --no-incremental -c Release`, another run beside it:
-     GoTargetOS=linux in the environment (what the test does): 113 projects twice, rc 0, 192 s; the two -p: flags: 115
-     once, 129 s; the ItemDefinitionGroup and nothing in the environment: 115 once, 128 s; the program then prints
-     "checks: 69 ok, 0 failed" after each. Nothing named at all: rc 1, NETSDK1004 for structs,
-     internal/syscall/windows/sysdll and internal/runtime/syscall/windows. The
-     converted uuid built by itself with nothing named: 114 projects once, rc 0. Not run on Windows or macOS.
-     How often, builds from nothing on that box without the workaround: 2 of 9 failed, the second in GenerateDepsFile for
-     internal/runtime/syscall/linux (golib.dll not found); a build again after that failure passed. The script itself at
-     35cdde844d: 1 of 4 failed.
-     The test script still builds with the variable alone; naming both flags there is on the list after the release.
-     Windows, H, 2026-12-23: 5 of 6 first builds stopped (CS2012, "used by another process") while a windows/amd64 tree
-     named its platform too; since row 313 it does not, and 5 of 5 pass, no library built twice. -->
-
 ## Ubuntu's packaged .NET 10 can end a converted program early
 
 On Ubuntu's own build of .NET 10 (the `dotnet` installed with `apt`, runtime identifier `ubuntu.*-x64`), a
@@ -10738,3 +10680,59 @@ Tracked in [#185](https://github.com/ritchiecarroll/go2cs/issues/185) and
      with 1.26.12.1: Base{3} for the field 3 and Base{4} for 4; CS1503 for a string and for a pointer. The constructors name golib's
      nil in full where the struct has, or promotes, a field of that name (StructTypeTemplate.NilArgument). Guard: the row
      PredeclaredNameShadows, nilFields in foreignkeys.go. -->
+
+## <a id="a-c-project-that-references-a-local-conversion-can-build-the-standard-library-twice"></a>With go2cs 1.26.12.2 or earlier, a C# project that references a local conversion must name the platform on Linux and macOS {#a-c-project-that-references-a-local-conversion-can-build-the-standard-library-twice}
+
+**Symptom.** This concerned a C# project of your own that referenced, as a project, a module converted for Linux or macOS with plain
+`-recurse` (references to a local standard library). A build that did not name its platform stopped with
+`error NETSDK1004: Assets file '…/project.assets.json' not found`, naming packages that only Windows has. With the platform
+named only in the environment, or in a solution that listed the converted projects or the standard library's, each
+standard-library project was compiled twice, at the same time and into the same folder, and now and then the build stopped with
+`error MSB4018: The "GenerateDepsFile" task failed unexpectedly`, or with `CS0234` or `CS0246` in the library's C#.
+Windows on x64, the `go.*` packages from NuGet and a conversion made with `-recurse=nuget` were not affected.
+
+**Cause.** The converted tree named its platform in every reference it made to the standard library, whose own default was Windows
+on x64 on every machine. .NET also gives your project a direct reference to each of those libraries, without the platform, and
+MSBuild took the two for different builds of one project.
+
+**Workaround.** Name the platform for the whole build, the same one the converted tree's `Directory.Build.props` names:
+
+```shell
+dotnet build MyApp.csproj -c Release -p:GoTargetOS=linux -p:GoTargetArch=amd64
+```
+
+Or put it in your `.csproj`:
+
+```xml
+<ItemDefinitionGroup>
+  <ProjectReference>
+    <AdditionalProperties>GoTargetOS=linux;GoTargetArch=amd64</AdditionalProperties>
+  </ProjectReference>
+</ItemDefinitionGroup>
+```
+
+`GoTargetOS` is `windows`, `linux` or `darwin`, and `GoTargetArch` is `amd64` or `arm64`.
+
+**Fixed in the release after 1.26.12.2.** The local standard library is built for the machine's own platform where none is named.
+Convert the module again with that release, against its standard library. Both workarounds still work, and a tree converted for
+another platform than the machine's still needs one of them.
+<!-- Issue 140 (C2, claude/c2-i97-library-default-is-the-host, 2026-12-27; COORD 20261227T072503Z). src/core/GoHostTarget.props. The
+     gate is the os-matrix stage csharp-consumer. -->
+<!-- 2026-12-23 (P1): found when src/tests/CSharpConsumer failed once at 35cdde844d on linux-x64 (4 cores): MSB4018 in
+     GenerateDepsFile for crypto/sha1, go.crypto.internal.fips140.aes.gcm.dll not found; 0 compile errors. The binary
+     log names the two callers of crypto.sha1.csproj: CSharpConsumer.csproj, with no platform property, and
+     github.com.google.uuid.csproj, with GoTargetOS=linux;GoTargetArch=amd64 from the output root's
+     Directory.Build.props (473e3de289, 2026-11-25; not in 1.26.11.1). CSharpConsumer.csproj names only uuid and hashset:
+     its references to the library are the SDK's transitive project references.
+     Measured with that program, 115 projects, `dotnet build --no-incremental -c Release`, another run beside it:
+     GoTargetOS=linux in the environment (what the test does): 113 projects twice, rc 0, 192 s; the two -p: flags: 115
+     once, 129 s; the ItemDefinitionGroup and nothing in the environment: 115 once, 128 s; the program then prints
+     "checks: 69 ok, 0 failed" after each. Nothing named at all: rc 1, NETSDK1004 for structs,
+     internal/syscall/windows/sysdll and internal/runtime/syscall/windows. The
+     converted uuid built by itself with nothing named: 114 projects once, rc 0. Not run on Windows or macOS.
+     How often, builds from nothing on that box without the workaround: 2 of 9 failed, the second in GenerateDepsFile for
+     internal/runtime/syscall/linux (golib.dll not found); a build again after that failure passed. The script itself at
+     35cdde844d: 1 of 4 failed.
+     The test script still builds with the variable alone; naming both flags there is on the list after the release.
+     Windows, H, 2026-12-23: 5 of 6 first builds stopped (CS2012, "used by another process") while a windows/amd64 tree
+     named its platform too; since row 313 it does not, and 5 of 5 pass, no library built twice. -->

@@ -36,6 +36,10 @@
       NOT PASSED ON  a program with DisableTransitiveProjectReferences=true that references the library alone: the build
                  warns and names what is missing; no warning, and the program runs, without the property.
 
+      OLDER      the DEFAULT tree over a runtime root without core/GoHostTarget.props, as every go2cs before issue 140 has it:
+                 that root builds windows/amd64 where nothing is named, so the tree still names its own platform;
+                 `dotnet build` and `dotnet run` with no flags build and run, output equal to go run's.
+
     Before the restore half (release-smoke 45729437375, both linux legs) DEFAULT stopped on NETSDK1004 for each
     project the runtime references only on linux; before the platform default, a linux build compiled the windows
     runtime and died at start on kernel32.dll. Before the IN-PLACE guard the targets' generator-output path read two
@@ -302,6 +306,40 @@ try {
                 $verdicts += Get-SwitchedOutputVerdict 'IN-PLACE' (Join-Path $work 'build-inplace-alone.log') $expected @($deploy)
             } finally { Pop-Location }
         }
+    }
+
+    # OLDER: the same tree, and a runtime root as it was before the library's default became the machine's own. Last, since
+    # it changes the runtime root the other arms read.
+    if (Test-Path $app) {
+        Remove-Item (Join-Path $runtimeRoot 'core/GoHostTarget.props')
+        foreach ($props in 'Directory.Build.props', 'core/Directory.Build.props') {
+            $path = Join-Path $runtimeRoot $props
+            $text = [System.IO.File]::ReadAllText($path)
+            $older = [regex]::Replace($text, '(?m)^\s*<Import Project="[^"]*GoHostTarget\.props"[^>]*/>\r?\n', '')
+            if ($older -eq $text) { throw "$props does not import GoHostTarget.props: the OLDER arm has no older root" }
+            [System.IO.File]::WriteAllText($path, $older)
+        }
+
+        # What the other arms built would hide a build at another platform.
+        Get-ChildItem -Path $runtimeRoot -Recurse -Directory -Include bin, obj, Generated | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
+        Remove-Item -Recurse -Force (Join-Path $converted '.artifacts') -ErrorAction SilentlyContinue
+
+        $default = "$(& dotnet msbuild (Join-Path $runtimeRoot 'core/os/os.csproj') -getProperty:GoTargetOS -nologo)".Trim()
+        Push-Location $app
+        try {
+            $code = Invoke-Logged (Join-Path $work 'build-older.log') { & dotnet build -c Debug -nologo -v:m }
+            if ($default -ne 'windows') {
+                $verdicts += "FAIL (OLDER): the older root's own default reads '$default', not windows: the arm proves nothing"
+            } elseif ($code -ne 0) {
+                $verdicts += "FAIL (OLDER): dotnet build exited $code$(Get-FirstError (Join-Path $work 'build-older.log'))"
+            } else {
+                $actual = (& dotnet run -c Debug --no-build 2>&1 | ForEach-Object { "$_" }) -join "`n"
+                $runCode = $LASTEXITCODE
+                if ($runCode -ne 0 -or $actual -ne $expected) {
+                    $verdicts += "FAIL (OLDER): dotnet run exited $runCode, printed '$actual', want '$expected'"
+                } else { $verdicts += "PASS (OLDER): over a root whose default is windows/amd64, no flags, printed what go run prints ($hostOS)" }
+            }
+        } finally { Pop-Location }
     }
 } finally {
     $verdicts | ForEach-Object { Write-Host $_ }

@@ -678,10 +678,14 @@ Such a package's `.csproj` gains exactly two blocks — the selector, and the in
 [An import forces the imported package's `init` to run](#an-import-forces-the-imported-packages-init-to-run).)
 The include must follow `<Compile Remove="**/*.cs" />`, which would otherwise remove it — MSBuild evaluates
 items in document order. The property may sit anywhere (properties are evaluated in an earlier pass) but is
-declared above the item that reads it. `windows` is the default because Windows is the corpus's reference
-target (the first target of the `-platforms` run below), so a plain `dotnet build` builds the Windows flavor
-and `-p:GoTargetOS=windows` produces the same assembly as the property absent; `-p:GoTargetOS=linux` or
-`-p:GoTargetOS=darwin` selects another flavor. <!-- history: when L3 landed, the plain build was verified
+declared above the item that reads it. With nothing named, a build takes the machine's own target: `src/core/GoHostTarget.props`, which
+`src/core/Directory.Build.props` imports ahead of every project, sets `GoTargetOS` and `GoTargetArch` to it on Linux
+and macOS. On Windows it sets nothing, and the `windows` above, the corpus's reference target (the first target of the
+`-platforms` run below), holds: there a plain `dotnet build` and `-p:GoTargetOS=windows` produce the same assembly.
+`-p:GoTargetOS=windows`, `linux` or `darwin` selects a flavor on any machine. A tree that `go2cs -recurse` wrote hands
+its platform to the library only where it is not the machine's own, so that MSBuild does not take one library project for
+two. <!-- 2026-12-27 (C2, issue 140): until then a plain build was the Windows flavor on every machine, and a C# project
+that referenced a converted module on Linux or macOS had to name the platform. --> <!-- history: when L3 landed, the plain build was verified
 byte-identical to the single-platform Windows package the layout replaced. -->
 
 **Only a package that varies gets the blocks.** The design measures the varying set as a small minority of
