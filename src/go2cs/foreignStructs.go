@@ -65,7 +65,7 @@ func collectForeignStructs(files []*ast.File, info *types.Info, pkg *types.Packa
 			}
 
 			for _, arg := range call.Args {
-				if outer, isPointer := pointerArgumentType(info, arg).(*types.Pointer); isPointer {
+				if outer, isPointer := types.Unalias(pointerArgumentType(info, arg)).(*types.Pointer); isPointer {
 					if inner, isPointer := types.Unalias(outer.Elem()).(*types.Pointer); isPointer {
 						mark(inner.Elem())
 					}
@@ -97,7 +97,7 @@ func pointerArgumentType(info *types.Info, arg ast.Expr) types.Type {
 		return nil
 	}
 
-	return types.Unalias(info.TypeOf(conversion.Args[0]))
+	return info.TypeOf(conversion.Args[0])
 }
 
 // isForeignStruct reports whether t is one of packageForeignStructs.
