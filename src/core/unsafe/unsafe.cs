@@ -1033,6 +1033,102 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
         return ElementRef<uintptr>(p, i, length);
     }
 
+    // The doors for an unsigned bound or index. At or above 2^63 it is out of range over every array, and Go's panic
+    // names it as the number it is (golib's SliceBound).
+    [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
+    public static slice<E> View<E>(Pointer? p, SliceBound lo, SliceBound hi, long length)
+    {
+        RequireArrayBounds(p, lo, hi, length);
+
+        return View<E>(p, (long)lo.Value, (long)hi.Value, length);
+    }
+
+    [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
+    public static slice<E> View<E>(Pointer? p, SliceBound lo, SliceBound hi, SliceBound max, long length)
+    {
+        if (lo.PastInt | hi.PastInt | max.PastInt)
+        {
+            RequireArrayPointer(p);
+            throw RuntimeErrorPanic.LengthSliceBoundsOutOfRangeU(lo, hi, max, length);
+        }
+
+        return View<E>(p, (long)lo.Value, (long)hi.Value, (long)max.Value, length);
+    }
+
+    [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
+    public static slice<E> View<E>(Pointer? p, SliceBound lo, long length)
+    {
+        RequireArrayBounds(p, lo, length, length);
+
+        return View<E>(p, (long)lo.Value, length);
+    }
+
+    [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
+    public static nint CopyInto<E>(Pointer? p, SliceBound lo, long length, in slice<E> src)
+    {
+        RequireArrayBounds(p, lo, length, length);
+
+        return CopyInto(p, (long)lo.Value, length, src);
+    }
+
+    [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
+    public static nint CopyInto(Pointer? p, SliceBound lo, long length, in @string src)
+    {
+        RequireArrayBounds(p, lo, length, length);
+
+        return CopyInto(p, (long)lo.Value, length, src);
+    }
+
+    [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
+    public static nint CopyFrom<E>(in slice<E> dst, Pointer? p, SliceBound lo, long length)
+    {
+        RequireArrayBounds(p, lo, length, length);
+
+        return CopyFrom(dst, p, (long)lo.Value, length);
+    }
+
+    [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
+    public static ж<E> Element<E>(Pointer? p, ulong i, long length)
+    {
+        RequireArrayIndex(p, i, length);
+
+        return Element<E>(p, (long)i, length);
+    }
+
+    [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
+    public static ref E ElementRef<E>(Pointer? p, ulong i, long length)
+    {
+        RequireArrayIndex(p, i, length);
+
+        return ref ElementRef<E>(p, (long)i, length);
+    }
+
+    [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
+    public static uintptr ElementValue(Pointer? p, ulong i, long length)
+    {
+        RequireArrayIndex(p, i, length);
+
+        return ElementValue(p, (long)i, length);
+    }
+
+    private static void RequireArrayBounds(Pointer? p, SliceBound lo, SliceBound hi, long length)
+    {
+        if (!(lo.PastInt | hi.PastInt))
+            return;
+
+        RequireArrayPointer(p);
+        throw RuntimeErrorPanic.LengthSliceBoundsOutOfRangeU(lo, hi, length);
+    }
+
+    private static void RequireArrayIndex(Pointer? p, ulong i, long length)
+    {
+        if (i < (ulong)length)
+            return;
+
+        RequireArrayPointer(p);
+        throw RuntimeErrorPanic.IndexOutOfRange(i, length);
+    }
+
     // The number of word i of the interface variable p points to.
     private static bool TryInterfaceWordNumber(Pointer? p, long i, out uintptr number)
     {

@@ -755,6 +755,11 @@ internal class InheritedTypeTemplate : TemplateBase
 
                 public {{ObjectName}} slice(nint low, nint high) => new {{ObjectName}}({{Value}}.slice(low, high));
 
+                // The same for an unsigned bound: SliceBound keeps the number Go's panic names.
+                [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public {{ObjectName}} slice(global::go.golib.SliceBound low) => new {{ObjectName}}({{Value}}.slice(low));
+
+                [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public {{ObjectName}} slice(global::go.golib.SliceBound low, global::go.golib.SliceBound high) => new {{ObjectName}}({{Value}}.slice(low, high));
+
                 {{StringClaimed("Length", $"public nint Length => {Value}.Length;", $"nint IByteSeq.Length => {Value}.Length;")}}
 
                 // The read-only spread: Go's `append(buf, p...)` emits `append(buf, p.ꓸꓸꓸ)`, as @string's own does, so it is

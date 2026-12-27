@@ -118,6 +118,24 @@ namespace go;
     TSelf slice(nint low);
 
     TSelf slice(nint low, nint high);
+
+    // The pair for an unsigned bound. A bound no value has panics as the type's own slice does: with the capacity for
+    // a []byte, with the length for a string.
+    TSelf slice(SliceBound low)
+    {
+        if (low.PastInt)
+            throw RuntimeErrorPanic.LengthSliceBoundsOutOfRangeU(low, Length, Length);
+
+        return slice(low.Value);
+    }
+
+    TSelf slice(SliceBound low, SliceBound high)
+    {
+        if (low.PastInt | high.PastInt)
+            throw this is ISlice bytes ? RuntimeErrorPanic.SliceBoundsOutOfRangeU(low, high, bytes.Capacity) : RuntimeErrorPanic.LengthSliceBoundsOutOfRangeU(low, high, Length);
+
+        return slice(low.Value, high.Value);
+    }
 }
 
 // The `[]byte(s)` and `string(s)` CONVERSIONS of a union-constrained value, which the converter

@@ -2192,7 +2192,7 @@ public readonly partial struct slice<T> : ISlice<T>, IList<T>, IReadOnlyList<T>,
     }
 }
 
-[EditorBrowsable(EditorBrowsableState.Never)] public static class SliceExtensions
+[EditorBrowsable(EditorBrowsableState.Never)] public static partial class SliceExtensions
 {
     // slice of a slice helper function — bounds are RELATIVE to the slice (Go semantics; the source
     // slice may itself be an offset view over its backing array), and the result SHARES the backing array:

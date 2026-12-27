@@ -4981,6 +4981,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckUnsignedNamedNumeric() => CheckTarget("UnsignedNamedNumeric");
 
     [TestMethod]
+    public void CheckUnsignedSliceBounds() => CheckTarget("UnsignedSliceBounds");
+
+    [TestMethod]
     public void CheckUntypedConstAppendAny() => CheckTarget("UntypedConstAppendAny");
 
     [TestMethod]
