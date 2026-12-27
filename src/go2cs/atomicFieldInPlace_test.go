@@ -79,7 +79,10 @@ type server struct {
 
 type embeds struct{ stats }
 
+type serverPointer *server
+
 var global server
+var defined serverPointer = &server{}
 
 func (s *server) receiver()    { s.stats.hits.Add(1); s.mu.Lock(); s.mu.Unlock() }
 func (s *server) mixedField()  { s.mixed.uses.Add(20) }
@@ -110,6 +113,7 @@ func kept(p *server) {
 	s.mu.Unlock()
 	fmt.Println(s.own.Load())
 	s.mixed.uses.Add(22)
+	defined.stats.hits.Add(24)
 	add := s.stats.hits.Add
 	add(13)
 }
@@ -175,7 +179,7 @@ func main() {
 	body := funcBody(t, cs, "void kept(")
 
 	for _, want := range []string{AddressPrefix + "hits.Add(10);", AddressPrefix + "hits.Add(11);", AddressPrefix + "hits).Add(12);",
-		AddressPrefix + "cur.Store(", AddressPrefix + "mu.Lock()", AddressPrefix + "mu.Unlock()", AddressPrefix + "own.Load()", AddressPrefix + "hits.Add;", AddressPrefix + "uses.Add(22);"} {
+		AddressPrefix + "cur.Store(", AddressPrefix + "mu.Lock()", AddressPrefix + "mu.Unlock()", AddressPrefix + "own.Load()", AddressPrefix + "hits.Add;", AddressPrefix + "uses.Add(22);", AddressPrefix + "hits.Add(24);"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("this form must keep the field's object (want %q):\n%s", want, body)
 		}

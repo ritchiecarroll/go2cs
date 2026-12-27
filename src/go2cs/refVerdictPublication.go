@@ -613,6 +613,10 @@ func (v *Visitor) atomicFieldInPlace(expr ast.Expr) (string, bool) {
 				return "", false
 			}
 
+			if _, isPointer := variable.Type().Underlying().(*types.Pointer); isPointer {
+				return "", false // of a defined pointer type: the path goes through a pointer after all
+			}
+
 			return v.convExpr(path[0], nil), true
 		}
 
