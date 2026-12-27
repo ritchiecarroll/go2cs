@@ -5053,6 +5053,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckWaitGroupReuse() => CheckTarget("WaitGroupReuse");
 
     [TestMethod]
+    public void CheckWaitGroupValue() => CheckTarget("WaitGroupValue");
+
+    [TestMethod]
     public void CheckWideConstMaskInt() => CheckTarget("WideConstMaskInt");
 
     [TestMethod]

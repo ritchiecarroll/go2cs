@@ -362,3 +362,22 @@ of more than a tenth in any shape goes to COORD with the numbers before the seat
    64-waiter shape loses, or is that for the numbers to say first?
 3. The fatal of two bubbles was read at `wgAddBubble`, because the process exits on it. With Go's code there is no such method. A
    child process per fatal, or is `SyncTestAssociations`' own answer enough beside one child row for each of the two texts?
+
+### 9.8 2026-12-27: G's read (20261227T094654Z), and what the code does
+
+GO, with two MUSTs and a wider timing gate. As built:
+
+- **MUST 1, a refused twin leaves a permit behind.** 9.4 was wrong to say that a refused park only has to leave the queue: the
+  waiter is in `state` by then. `Waitꞏtwin` now asks `GoScheduler.RequireParkable` before the CompareAndSwap, with the same two
+  refusals as `ParkPending`, so nothing has to be undone. The row `twin-refused-park-leaves-no-waiter` uses the group again; with
+  the question asked after the count it fails: "the next, correct Wait after a refused twin threw ... reused".
+- **MUST 2, the name.** The awaitable acquire is `RuntimeSemaphore.AcquireParked`, which the twin generator does not match.
+- **Question 1**: one queue. A twin that is handed a permit sets `Resumed`, as a plain waiter does. **Question 2**: `Release` once per
+  waiter. **Question 3**: one child process for each of the three fatal calls, and each child records that its first `Add` passed.
+- **The rows that held `Gate`** write the interleaving: with K waiters parked, the next writer's word goes into `state` and `sema` is
+  released K times. U9's "asleep or not" went with the hand-written spin it was about; in its place a waiter is released as soon as
+  it is counted, 2,000 times. `Add`'s first misuse panic has a row (`state` = 1, then `Add(1)`). Its second is a race between two
+  of `Add`'s own instructions and has none.
+- **Seen red**, each restored byte-identical: the question after the count; neither `Wait` reading the state again; `Add` without the
+  bubble half and without the misuse panic.
+- **Section 6's position limit** has ended. The struct is sixteen bytes; reflect, `==`, `%+v` and `DeepEqual` read Go's fields.

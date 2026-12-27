@@ -2463,6 +2463,7 @@
     <Project Path="tests/Behavioral/VersionedImportSiblings/ylib2/ylib.v2.csproj" />
     <Project Path="tests/Behavioral/VersionedImportSiblings/ylib3/ylib.v3.csproj" />
     <Project Path="tests/Behavioral/WaitGroupReuse/WaitGroupReuse.csproj" />
+    <Project Path="tests/Behavioral/WaitGroupValue/WaitGroupValue.csproj" />
     <Project Path="tests/Behavioral/WideConstMaskInt/WideConstMaskInt.csproj" />
     <Project Path="tests/Behavioral/WindowsIocpAsyncBufferLifetime/WindowsIocpAsyncBufferLifetime.csproj" />
     <Project Path="tests/Behavioral/WindowsIocpContainerOf/WindowsIocpContainerOf.csproj" />

@@ -270,8 +270,8 @@ public class PointerNilPredicateTests
     // (crypto/tls's TestCloneNonFuncFields is the measured case). The behavioral half is guarded by
     // the DeepEqual test's `guarded` struct; the classification itself is guarded here.
 
-    // A stand-in for a hand-owned shim's backing object — sync.WaitGroup's WaitGroupState today, and
-    // sync.Mutex's SemaphoreSlim gate and sync.RWMutex's RWState until each took Go's layout. A plain
+    // A stand-in for a hand-owned shim's backing object — sync.Pool's poolState today, and
+    // one each in sync.Mutex, sync.RWMutex and sync.WaitGroup until they took Go's layout. A plain
     // managed class: no ж<T>, no IPointer<T>, nothing to read.
     private sealed class opaqueHandle
     {

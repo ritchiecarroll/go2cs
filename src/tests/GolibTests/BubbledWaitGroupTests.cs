@@ -1,6 +1,9 @@
 using System;
-using System.Reflection;
+using System.Diagnostics;
+using System.IO;
 using System.Threading;
+using System.Threading.Tasks;
+using Microsoft.Win32.SafeHandles;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using go;
 using go.golib;
@@ -10,7 +13,7 @@ using sync = go.sync_package;
 namespace GolibTests;
 
 /// <summary>
-/// Go 1.26's WaitGroup inside a synctest bubble (sync/waitgroup.go, hand-owned as sync/waitgroup.cs): an
+/// Go 1.26's WaitGroup inside a synctest bubble (sync/waitgroup.go): an
 /// Add from a bubble associates the WaitGroup with it, so a Wait from that bubble parks durably with
 /// Go's <c>sync.WaitGroup.Wait (durable)</c> and counts idle, while a WaitGroup added outside the bubble
 /// does not; the two fatal texts of a WaitGroup used across bubbles; the zero-count Wait that
@@ -163,89 +166,113 @@ public class BubbledWaitGroupTests
         AssertNoFailure(escaped);
     }
 
-    // Go's two fatals end the process (FatalReport.Fatal exits), so they are read at the decision.
-    private delegate string? AddBubble(SyncTestBubble? caller, ref SyncTestBubble? bubble, ref bool flag, bool busy, out bool bubbled);
+    // Add's three fatals end the process, so each runs in a CHILD: the parent re-runs this assembly's test host on one
+    // method, and reads the report from a crash-output file (BackstopCrashOutputTests says why not from stderr).
+    private const string FatalVariable = "GO2CS_TEST_WGBUBBLE_FATAL";
+    private const string FatalFileVariable = "GO2CS_TEST_WGBUBBLE_FILE";
 
-    // Resolved where it is used, so a missing decision fails its own test and not the class.
-    private static AddBubble AddBubbleDecision() => typeof(sync)
-        .GetMethod("wgAddBubble", BindingFlags.Static | BindingFlags.NonPublic)!
-        .CreateDelegate<AddBubble>();
+    // The crash output's handle, rooted for the child's life.
+    private static SafeFileHandle? s_crashOutput;
 
-    private static SyncTestBubble BubbleOf()
-    {
-        SyncTestBubble? captured = null;
-        AssertNoFailure(InBubble(() => captured = SyncTestBubble.Current));
-        return captured!;
-    }
-
+    // The CHILD. Run on its own it does nothing.
     [TestMethod]
-    public void TheAddDecisionSaysGosFatalWords()
+    public void ChildAddsToAWaitGroupAcrossBubbles()
     {
-        AddBubble addBubble = AddBubbleDecision();
-        SyncTestBubble a = BubbleOf();
-        SyncTestBubble b = BubbleOf();
-        Assert.AreNotSame(a, b);
+        string? kind = Environment.GetEnvironmentVariable(FatalVariable);
 
-        // Outside any bubble, a WaitGroup no bubble touched: nothing to say, nothing recorded.
-        SyncTestBubble? bubble = null;
-        bool flag = false;
-        Assert.IsNull(addBubble(null, ref bubble, ref flag, busy: true, out bool bubbled));
-        Assert.IsFalse(bubbled);
-        Assert.IsNull(bubble);
-        Assert.IsFalse(flag);
+        if (string.IsNullOrEmpty(kind))
+            return;
 
-        // The first Add from a bubble associates the WaitGroup and sets the flag.
-        Assert.IsNull(addBubble(a, ref bubble, ref flag, busy: false, out bubbled));
-        Assert.IsTrue(bubbled);
-        Assert.AreSame(a, bubble);
-        Assert.IsTrue(flag);
+        s_crashOutput = File.OpenHandle(Environment.GetEnvironmentVariable(FatalFileVariable)!, FileMode.Create, FileAccess.Write, FileShare.ReadWrite);
+        CrashReport.SetCrashOutputFd(unchecked((nuint)(nint)s_crashOutput.DangerousGetHandle()));
 
-        // Again from the same bubble, now busy: still fine, the flag was already set.
-        Assert.IsNull(addBubble(a, ref bubble, ref flag, busy: true, out bubbled));
+        ж<sync.WaitGroup> wg = NewWaitGroup();
+        Action add = () => wg.Add(1);
 
-        // From another bubble.
-        Assert.AreEqual(MultipleBubbles, addBubble(b, ref bubble, ref flag, busy: true, out _));
-
-        // From outside, on a WaitGroup a bubble added to.
-        Assert.AreEqual(InsideAndOutside, addBubble(null, ref bubble, ref flag, busy: true, out _));
-
-        // From a bubble, on a WaitGroup already counting from outside (unflagged and busy).
-        SyncTestBubble? fresh = null;
-        bool unflagged = false;
-        Assert.AreEqual(InsideAndOutside, addBubble(a, ref fresh, ref unflagged, busy: true, out _));
+        // The first Add must pass: a fatal there would give the parent the right text for the wrong call.
+        AssertNoFailure(kind == "outside-then-inside" ? OnGoroutine(add) : InBubble(add));
+        RandomAccess.Write(s_crashOutput, "first Add passed\n"u8, 0);
+        RandomAccess.FlushToDisk(s_crashOutput);
+        Exception? escaped = kind == "inside-then-outside" ? OnGoroutine(add) : InBubble(add);
+        Assert.Fail($"the second Add did not end the process: {escaped}");
     }
 
-    private static object? StateOf(ж<sync.WaitGroup> wg) =>
-        typeof(sync.WaitGroup).GetField("st", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(wg.Value);
+    // From a second bubble, whether or not the first has ended.
+    [TestMethod]
+    public void AnAddFromASecondBubbleIsFatal() => AssertFatal("two-bubbles", MultipleBubbles);
 
-    private static SyncTestBubble? BubbleRecordOf(ж<sync.WaitGroup> wg)
+    // From outside, on a WaitGroup a bubble added to: the flag is set and the caller is in no bubble.
+    [TestMethod]
+    public void AnAddFromOutsideAfterOneInABubbleIsFatal() => AssertFatal("inside-then-outside", InsideAndOutside);
+
+    // From a bubble, on a WaitGroup already counting from outside: the state was not zero and had no flag.
+    [TestMethod]
+    public void AnAddInABubbleAfterOneFromOutsideIsFatal() => AssertFatal("outside-then-inside", InsideAndOutside);
+
+    private static void AssertFatal(string kind, string text)
     {
-        object state = StateOf(wg)!;
-        return (SyncTestBubble?)state.GetType().GetField("Bubble", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(state);
+        string path = Path.Combine(Path.GetTempPath(), $"go2cs-wgbubble-{Guid.NewGuid():N}.out");
+        string filter = $"FullyQualifiedName={typeof(BubbledWaitGroupTests).FullName}.{nameof(ChildAddsToAWaitGroupAcrossBubbles)}";
+
+        ProcessStartInfo start = new("dotnet", ["test", typeof(BubbledWaitGroupTests).Assembly.Location, "--filter", filter])
+        {
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            UseShellExecute = false
+        };
+
+        start.Environment[FatalVariable] = kind;
+        start.Environment[FatalFileVariable] = path;
+
+        try
+        {
+            using Process process = Process.Start(start)!;
+            Task<string> stdout = process.StandardOutput.ReadToEndAsync();
+            Task<string> stderr = process.StandardError.ReadToEndAsync();
+
+            if (!process.WaitForExit(180_000))
+            {
+                process.Kill(entireProcessTree: true);
+                Assert.Fail("the child did not finish in 180 s");
+            }
+
+            string child = stdout.Result + stderr.Result;
+            string report = File.Exists(path) ? File.ReadAllText(path) : "";
+            Assert.AreNotEqual(0, process.ExitCode, $"the second Add should have ended the process:\n{child}");
+            StringAssert.StartsWith(report, "first Add passed", $"the child:\n{child}");
+            StringAssert.Contains(report, $"fatal error: {text}", $"the child:\n{child}");
+        }
+        finally
+        {
+            File.Delete(path);
+        }
     }
+
+    // Whether wg is associated with the calling goroutine's bubble.
+    private static bool AssociatedHere(ж<sync.WaitGroup> wg) => SyncTestAssociations.IsAssociated(wg, SyncTestBubble.Current!);
 
     [TestMethod]
     public void AZeroCountWaitInTheBubbleDisassociates()
     {
         ж<sync.WaitGroup> kept = NewWaitGroup();
         ж<sync.WaitGroup> released = NewWaitGroup();
-        SyncTestBubble? keptBy = null, releasedBy = null;
+        bool keptHere = false, releasedHere = true;
 
         AssertNoFailure(InBubble(() =>
         {
             kept.Add(1);
             kept.Done();
-            keptBy = BubbleRecordOf(kept);
+            keptHere = AssociatedHere(kept);
 
             released.Add(1);
             released.Done();
             released.Wait();   // zero count, no waiter: Go 1.26 disassociates here
-            releasedBy = BubbleRecordOf(released);
+            releasedHere = AssociatedHere(released);
         }));
 
         // The control: without the Wait the association outlives the count, as Go's special does.
-        Assert.IsNotNull(keptBy, "an Add from a bubble recorded no association");
-        Assert.IsNull(releasedBy, "a zero-count Wait left the WaitGroup associated");
+        Assert.IsTrue(keptHere, "an Add from a bubble recorded no association");
+        Assert.IsFalse(releasedHere, "a zero-count Wait left the WaitGroup associated");
 
         // And it can be reused from another bubble without Go's fatal.
         AssertNoFailure(InBubble(() => { released.Add(1); released.Done(); }));
@@ -258,24 +285,24 @@ public class BubbledWaitGroupTests
     public void AZeroCountWaitTwinInTheBubbleDisassociates()
     {
         ж<sync.WaitGroup> released = NewWaitGroup();
-        SyncTestBubble? before = null, after = null;
+        bool before = false, after = true;
         bool completed = false;
 
         AssertNoFailure(InBubble(() =>
         {
             released.Add(1);
             released.Done();
-            before = BubbleRecordOf(released);
+            before = AssociatedHere(released);
 
             GoTask task = released.Waitꞏtwin();   // zero count, no waiter
             completed = task.GetAwaiter().IsCompleted;
             task.GetAwaiter().GetResult();
-            after = BubbleRecordOf(released);
+            after = AssociatedHere(released);
         }));
 
-        Assert.IsNotNull(before, "an Add from a bubble recorded no association");
+        Assert.IsTrue(before, "an Add from a bubble recorded no association");
         Assert.IsTrue(completed, "a zero count returns a completed task");
-        Assert.IsNull(after, "a zero-count Wait twin left the WaitGroup associated");
+        Assert.IsFalse(after, "a zero-count Wait twin left the WaitGroup associated");
         AssertNoFailure(InBubble(() => { released.Add(1); released.Done(); }));
     }
 
@@ -311,14 +338,15 @@ public class BubbledWaitGroupTests
     private static void AssertUnbubbled(ж<sync.WaitGroup> wg, string what)
     {
         WaitReason parkedWith = default;
-        SyncTestBubble? recorded = null;
+        bool recorded = true, flagged = true;
         bool parked = false;
 
         AssertNoFailure(InBubble(() =>
         {
             Goroutine? waiter = null;
             wg.Add(1);
-            recorded = BubbleRecordOf(wg);
+            recorded = AssociatedHere(wg);
+            flagged = (WaitGroupWords.State(wg) & WaitGroupWords.BubbleFlag) != 0;
 
             Goroutine.Start(() =>
             {
@@ -337,9 +365,9 @@ public class BubbledWaitGroupTests
         }));
 
         Assert.IsTrue(parked, $"{what}: the waiter never parked");
-        Assert.IsNull(recorded, $"{what} was associated with the bubble; Go leaves it Unbubbled");
+        Assert.IsFalse(recorded || flagged, $"{what} was associated with the bubble; Go leaves it Unbubbled");
         Assert.AreEqual(WaitReason.SyncWaitGroupWait, parkedWith, $"{what}: its Wait parked as durable inside the bubble; Go's is not");
-        Assert.IsNull(BubbleRecordOf(wg), $"{what} is associated after its count drained");
+        Assert.AreEqual(0UL, WaitGroupWords.State(wg), $"{what}: its state word is zero after its count drained");
     }
 
     [TestMethod]

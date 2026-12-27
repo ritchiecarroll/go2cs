@@ -287,7 +287,7 @@ internal sealed class HandleBox<T> : StandardBox<T>
 /// <para>
 /// Measured against Go 1.26's runtime, five questions branch on heap-ness. Only one is observable here:
 /// synctest's association (<c>getOrSetBubbleSpecial</c>, runtime/synctest.go, answers Unbubbled for a
-/// package variable), which <c>sync.WaitGroup</c> reads. The other four come out as Go's without asking,
+/// package variable; <c>SyncTestAssociations</c>). The other four come out as Go's without asking,
 /// because a static box is rooted for the life of the process: a cleanup (<c>AddCleanup</c>) or finalizer
 /// (<c>SetFinalizer</c>) on a global never runs, a weak pointer to one never clears (<c>weak.Make</c>'s
 /// immortal handle), and pinning one has nothing to hold (<c>Pinner</c>).
