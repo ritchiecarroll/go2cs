@@ -829,8 +829,8 @@ func extractPositionAndThunkSentinels(text string) (string, []positionEntry, []t
 				continue
 			}
 
-			if lineText == BoundedGoSentinelMark {
-				bounded = append(bounded, boundedGoSite{csLine: index + 1, column: len(utf16.Encode([]rune(rebuilt.String()))) + 1})
+			if result, isBounded := boundedGoMarkResult(lineText); isBounded {
+				bounded = append(bounded, boundedGoSite{csLine: index + 1, column: len(utf16.Encode([]rune(rebuilt.String()))) + 1, result: result})
 				continue
 			}
 

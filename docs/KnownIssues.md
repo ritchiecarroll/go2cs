@@ -6230,55 +6230,6 @@ Tracked in [#79](https://github.com/ritchiecarroll/go2cs/issues/79).
      each still differs. The four matches Go refuses are so in one package too. Measured on linux/amd64 beside go run
      at 1.26.12. -->
 
-## <a id="go-with-another-packages-pointer-method-on-a-field-or-an-embed-can-fail-to-build"></a>`go` with another package's pointer method, on a field or an embedded struct, can fail to build {#go-with-another-packages-pointer-method-on-a-field-or-an-embed-can-fail-to-build}
-
-**Symptom.** A `go` statement calls a pointer method of another package's struct, and the struct is a field of your own
-struct, or embedded in it by value. The conversion passes and the build stops with GO2CS0010, "lands on a goǃ call whose
-goroutine function cannot be read as returning a value or not here". go2cs 1.26.11.1 does the same:
-
-```go
-// package lib: type Pump struct{ N int }, with the method func (p *Pump) Stop() { p.N++ }
-
-type Station struct{ P lib.Pump }
-type Line struct{ lib.Pump }
-
-func run(s *Station, l *Line) {
-    go s.P.Stop() // GO2CS0010
-    go l.Stop()   // GO2CS0010
-}
-```
-
-It is the same for a local, a parameter or a package variable in place of the pointer, for a field of a field, for an
-element of an array field, with arguments, and for `p := &s.P; go p.Stop()`. It takes a method that go2cs can
-prove does not recurse, as most short methods are. A method that returns a value can stop the build too, but not every one
-does: with a field `n atomic.Int64`, `go s.n.Add(1)` and `go s.n.Load()` do, and `go s.n.Swap(3)` does not. Not affected are a field that is a pointer
-(`P *lib.Pump`), an element of a slice, a variable of the type itself, a method of your own package, and `defer`.
-
-**Workaround.** Put the call in a function literal, and give it the arguments that must be read now:
-
-```go
-go func() { s.P.Stop() }()
-go func(n int) { s.P.StopAfter(n) }(n)
-```
-
-Tracked in [#138](https://github.com/ritchiecarroll/go2cs/issues/138).
-<!-- 2026-12-26 (P6, COORD 20261225T234514Z; the cure is J364, January). Built and run on linux/amd64, Release, beside go1.26.12,
-     with the converter of 8ac818ac80 and with 1.26.11.1, 35 spellings, the same lines red in both. Red:
-     h.P.Stop() for h a pointer, a pointer receiver, a local, a parameter and a package variable; StopN(5); h.O.In.Stop();
-     h.I.P.Stop() with I an unnamed struct; h.A[i].Stop(); an embed by value, h.Stop() and h.Pump.Stop(); (*lib.Pump).Stop(&h.P);
-     p := &h.P; go p.Stop(). Right: the literal in all of them, `var p *lib.Pump = &h.P; go p.Stop()`, `f := h.P.Stop; go f()`
-     (CS1503 with 1.26.11.1), a method that go2cs does not prove (one that prints), Halt() bool. Cause:
-     BoundedGoroutineInterceptorGenerator reads the method group `h.ᏑP.Stop` in a compilation without the field's box property,
-     which a sibling generator adds, and then looks for methods of that name in scope (MethodsNamedReturnValue). There are none
-     when the type is another package's. So a method of the calling package with the same name and no result hides the fault,
-     and one with a result changes the message ("0 unmarked rungs could bind"). The converter knows whether the method has a
-     result; the record could carry it.
-     2026-12-27 (R): "a method that returns a value" stood under Not affected, from the one method measured, Halt() bool. On
-     win-x64, with the converter and library of claude/r-i23-waitgroup-value (85488a7e8d), a field of a pointer parameter, all
-     with a record in package_info.cs. Red: atomic.Int64 Add (also a field of a field, and embedded) and Load, atomic.Bool Load,
-     strings.Builder WriteString and String. Right: atomic.Int64 Swap and CompareAndSwap, atomic.Bool Swap, strings.Builder Len,
-     Cap, WriteByte and WriteRune. Why these and not those was not looked into. -->
-
 ## <a id="address-of-a-field-behind-an-embedded-pointer-in-an-array-element"></a>The address of a field behind an embedded pointer, in an element of a local array, does not build {#address-of-a-field-behind-an-embedded-pointer-in-an-array-element}
 
 **Symptom.** For `type Base struct{ n int }`, `type Mid struct{ *Base }`, `type Item struct{ mid Mid }` and a local variable
@@ -10728,3 +10679,46 @@ Tracked in [#182](https://github.com/ritchiecarroll/go2cs/issues/182).
      2026-12-27 (C3): cured. SetFinalizer, AddCleanup and weak.Make tie the storage of each array in the object to it (ArrayOwners.cs).
      The form left has no storage before its first store, and nothing says its length: `new(gen[[64]byte])`, run. Guard: row
      ArraySliceKeepsItsObject. -->
+
+## <a id="go-with-another-packages-pointer-method-on-a-field-or-an-embed-can-fail-to-build"></a>With go2cs 1.26.12.2 or earlier, `go` with another package's pointer method, on a field or an embedded struct, can fail to build {#go-with-another-packages-pointer-method-on-a-field-or-an-embed-can-fail-to-build}
+
+**Symptom.** A `go` statement called a pointer method of another package's struct, and the struct was a field of your own
+struct, or embedded in it by value. The conversion passed and the build stopped with GO2CS0010, "lands on a goǃ call whose
+goroutine function cannot be read as returning a value or not here":
+
+```go
+// package lib: type Pump struct{ N int }, with the method func (p *Pump) Stop() { p.N++ }
+
+type Station struct{ P lib.Pump }
+type Line struct{ lib.Pump }
+
+func run(s *Station, l *Line) {
+    go s.P.Stop() // GO2CS0010
+    go l.Stop()   // GO2CS0010
+}
+```
+
+It was the same for a local, a parameter or a package variable in place of the pointer, for a field of a field, for an
+element of an array field, with arguments, and for `p := &s.P; go p.Stop()`. It took a method that go2cs can prove does not
+recurse, as most short methods are. Where your own package had a method of the same name, the build could stop with other
+words, or with `CS9177` in a generated file.
+
+**Workaround.** Put the call in a function literal, and give it the arguments that must be read now:
+
+```go
+go func() { s.P.Stop() }()
+go func(n int) { s.P.StopAfter(n) }(n)
+```
+
+**Fixed in the release after 1.26.12.2.** The converter records whether the method returns a value, which the generator
+cannot read there. Convert again with that release.
+
+Tracked in [#138](https://github.com/ritchiecarroll/go2cs/issues/138).
+<!-- Issue 138, J364 (C2, claude/c2-i95-go-foreign-method, 2026-12-27; found by P6, COORD 20261225T234514Z). 35 spellings were
+     read on linux/amd64 with the converter of 8ac818ac80 and with 1.26.11.1, the same lines red in both: h.P.Stop() for h a
+     pointer, a pointer receiver, a local, a parameter and a package variable; StopN(5); h.O.In.Stop(); h.I.P.Stop() with I an
+     unnamed struct; h.A[i].Stop(); an embed by value, h.Stop() and h.Pump.Stop(); (*lib.Pump).Stop(&h.P); p := &h.P;
+     go p.Stop(). BoundedGoroutineInterceptorGenerator reads the method group `h.ᏑP.Stop` in a compilation without the field's
+     box property, which a sibling generator adds. The cure: the fifth argument of GoBoundedGoroutine, written for every
+     method of another package. Guards: the row GoForeignMethodThroughField, and GenTests
+     AMethodOfAnotherPackageIsInterceptedByWhatItsRecordSays. -->
