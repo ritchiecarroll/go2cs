@@ -713,12 +713,12 @@ A VALUE-receiver method value (`t.valueMethod`, Go `main.T.valueMethod-fm`) is t
 ```csharp
 var f = [GoWrapper("T.valueMethod-fm")] () => tʗ1.valueMethod();
 var g = [GoWrapper("Label.Text-fm", "example.com/other")] () => lʗ1.Text();                 // another package's method
-var h = [GoWrapper("cell[...].Get-fm", Receiver = typeof(cell<nint>))] () => cʗ1.Get();      // a generic receiver
+var h = [GoWrapper("cell[...].Get-fm", TypeArguments = "[3]int")] () => cʗ1.Get();          // a generic receiver
 ```
 
-Go spells the wrapper by the method's **declaring** receiver, so a promoted `s.M` of an embedded `E` is `main.E.M-fm`. A generic receiver is `G[...]` for every instantiation, so its type goes with the name. In a generic function, a method value whose receiver depends on a type parameter is an ordinary closure of that function in Go, and its lambda has no attribute.
+Go spells the wrapper by the method's **declaring** receiver, so a promoted `s.M` of an embedded `E` is `main.E.M-fm`. A generic receiver is `G[...]` for every instantiation, so its type arguments go with the name, as Go writes them: C# has one type for `cell[[3]int]` and `cell[[4]int]`, and cannot name another package's unexported type. In a generic function, a method value whose receiver depends on a type parameter is an ordinary closure of that function in Go, and its lambda has no attribute.
 
-The name does three things. `reflect.ValueOf(t.M).Pointer()` and `%p` give one number for every method value of a method: the lambdas have their name, package and receiver type in common, and that is their key (`ManagedPointerTokens.WrapperKey`), under the JIT and Native AOT alike. The lambda of an interface's method expression, `[GoWrapper("I.M")]`, is keyed the same way, and a method value promoted from an embedded field takes the number of the field type's method. The runtime names the function from it, with no PDB. And Go **hides** the wrapper's frame, so `runtime.Callers` and a panic's traceback pass the lambda by. (Guarded by the `FuncPointerIdentity` and `MethodValueFmRecord` behavioral tests and by `TestMethodValueLambdaCarriesTheWrappersName`.)
+The name does three things. `reflect.ValueOf(t.M).Pointer()` and `%p` give one number for every method value of a method: the lambdas have their name, package and type arguments in common, and that is their key (`ManagedPointerTokens.WrapperKey`), under the JIT and Native AOT alike. The lambda of an interface's method expression, `[GoWrapper("I.M")]`, is keyed the same way, and a method value promoted from an embedded field takes the number of the field type's method. The runtime names the function from it, with no PDB. And Go **hides** the wrapper's frame, so `runtime.Callers` and a panic's traceback pass the lambda by. (Guarded by the `FuncPointerIdentity` and `MethodValueFmRecord` behavioral tests and by `TestMethodValueLambdaCarriesTheWrappersName`.)
 
 The file's `GoPositionMap` record still takes a fifth argument, `<goLine>=<pkg.Recv.Method>` per method value. It named these lambdas before the attribute did, and the runtime reads it for a package converted by an older go2cs.
 

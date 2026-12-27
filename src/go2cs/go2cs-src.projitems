@@ -458,6 +458,7 @@
     <None Include="$(MSBuildThisFileDirectory)fractionalIntConst_test.go" />
     <None Include="$(MSBuildThisFileDirectory)funcLitCollection_test.go" />
     <None Include="$(MSBuildThisFileDirectory)funcLitGoNames.go" />
+    <None Include="$(MSBuildThisFileDirectory)goTypeIdentity.go" />
     <None Include="$(MSBuildThisFileDirectory)funcLitGoNames_test.go" />
     <None Include="$(MSBuildThisFileDirectory)funcLitNamedNumericLiteralArm_test.go" />
     <None Include="$(MSBuildThisFileDirectory)funcNamedMain_test.go" />

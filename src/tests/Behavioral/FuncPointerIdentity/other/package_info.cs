@@ -52,7 +52,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("other.go", "other.cs", "7JSgprqUgA==", "", "18=FuncPointerIdentity/other.Label.Text")]
+[assembly: GoPositionMap("other.go", "other.cs", "/JSgptjIAAwalIA=", "", "34=FuncPointerIdentity/other.Label.Text")]
 // </GoSourcePositionMaps>
 
 namespace go.FuncPointerIdentity;
@@ -69,7 +69,11 @@ public static partial class other_package
     // via declarations below.
 
     // <TypeAccessibility>
+    [GoValueClone("V")] internal partial struct hidden<X> {}
+    internal partial struct plain {}
     public partial struct Label {}
+    public partial struct Pub {}
+    public partial struct Second {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -91,6 +95,8 @@ public static partial class other_package
 
 // <MethodHolders>
 [GoMethodHost(typeof(other_package.Label)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class otherᴛLabel;
+[GoMethodHost(typeof(other_package.hidden<>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class otherᴛhidden;
+[GoMethodHost(typeof(other_package.plain)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class otherᴛplain;
 // </MethodHolders>
 
 // A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
@@ -100,5 +106,11 @@ public static partial class other_package
 // <MethodForwarders>
 partial class otherᴛLabel {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Text(this Label l) => other_package.Text⁔(l);
+}
+partial class otherᴛhidden {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static nint H<X>(this hidden<X> h) => other_package.H⁔<X>(h);
+}
+partial class otherᴛplain {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static nint Plain(this plain _) => other_package.Plain⁔(_);
 }
 // </MethodForwarders>
