@@ -420,7 +420,6 @@
     <Project Path="tests/Behavioral/CallerLineLiteralArgs/CallerLineLiteralArgs.csproj" />
     <Project Path="tests/Behavioral/CallersBelowMain/CallersBelowMain.csproj" />
     <Project Path="tests/Behavioral/CaseLabelFuncLiteral/CaseLabelFuncLiteral.csproj" />
-    <Project Path="tests/Behavioral/ChildProcessAttributes/ChildProcessAttributes.csproj" />
     <Project Path="tests/Behavioral/ClauseFuncLiterals/ClauseFuncLiterals.csproj" />
     <Project Path="tests/Behavioral/ClosedChannelArrayElem/ClosedChannelArrayElem.csproj" />
     <Project Path="tests/Behavioral/ComplexConstCompare/ComplexConstCompare.csproj" />
@@ -552,7 +551,6 @@
     <Project Path="tests/Behavioral/InferredInterfaceArgument/InferredInterfaceArgument.csproj" />
     <Project Path="tests/Behavioral/InferredInterfaceArgument/seq/InferredInterfaceArgument.seq.csproj" />
     <Project Path="tests/Behavioral/IncDecIndexOrder/IncDecIndexOrder.csproj" />
-    <Project Path="tests/Behavioral/InheritedSignalDispositions/InheritedSignalDispositions.csproj" />
     <Project Path="tests/Behavioral/IntegerTypeParamSizes/IntegerTypeParamSizes.csproj" />
     <Project Path="tests/Behavioral/InterfaceAsTypeArgument/InterfaceAsTypeArgument.csproj" />
     <Project Path="tests/Behavioral/InterfaceAsTypeArgument/errsink/InterfaceAsTypeArgument.errsink.csproj" />
@@ -2026,7 +2024,6 @@
     <Project Path="tests/Behavioral/SelfConstraintValues/lib/SelfConstraintValues.lib.csproj" />
     <Project Path="tests/Behavioral/SelfConstraintValues/meet/SelfConstraintValues.meet.csproj" />
     <Project Path="tests/Behavioral/SelfRefGenerics/SelfRefGenerics.csproj" />
-    <Project Path="tests/Behavioral/SignalDeliveryByNumber/SignalDeliveryByNumber.csproj" />
     <Project Path="tests/Behavioral/SignedBigConstants/SignedBigConstants.csproj" />
     <Project Path="tests/Behavioral/SliceIntoTypeParameter/SliceIntoTypeParameter.csproj" />
     <Project Path="tests/Behavioral/SliceTypeParamConversion/SliceTypeParamConversion.csproj" />
@@ -2322,8 +2319,6 @@
     <Project Path="tests/Behavioral/UnionBoolConstraint/UnionBoolConstraint.csproj" />
     <Project Path="tests/Behavioral/UnionElementArrayDoor/UnionElementArrayDoor.csproj" />
     <Project Path="tests/Behavioral/UnionMethodConstraint/UnionMethodConstraint.csproj" />
-    <Project Path="tests/Behavioral/UnixChildAttributes/UnixChildAttributes.csproj" />
-    <Project Path="tests/Behavioral/UnixSignalState/UnixSignalState.csproj" />
     <Project Path="tests/Behavioral/UnsafePointerSlotWrite/UnsafePointerSlotWrite.csproj" />
     <Project Path="tests/Behavioral/UnsafePointerWordRead/UnsafePointerWordRead.csproj" />
     <Project Path="tests/Behavioral/UntypedConstNamedFloat/UntypedConstNamedFloat.csproj" />
