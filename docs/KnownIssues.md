@@ -6975,12 +6975,15 @@ func (e *Event) UnmarshalJSON(b []byte) error {
 
 The compiler refuses the conversion when a field is added to one of the two structs and not to the other. Or publish without
 Native AOT.
+
+Tracked in [#195](https://github.com/ritchiecarroll/go2cs/issues/195).
 <!-- 2026-12-27 (H, J445; COORD 20261227T064717Z saw the panic in a native program on win-x64, with 1.26.12.1). Run by H on win-x64 with the
      released converters and packages of 1.26.12.1 and 1.26.11.1, beside go1.26.12: on the JIT, and on the JIT with
      System.Runtime.CompilerServices.RuntimeFeature.IsDynamicCodeSupported set to false, which takes golib's Native AOT
      routes. There the local and the package-level type panic with the message above, and the workaround equals Go, through
-     the pointer and through a value (`p := plain(*e)`), and MarshalJSON equals Go. Not run as a native program: the
-     workaround. InheritedTypeTemplate.FieldBoxNames left out the embeds. -->
+     the pointer and through a value (`p := plain(*e)`), and MarshalJSON equals Go. COORD ran the workaround,
+     MarshalJSON and the package-level type as a native program on win-x64 with 1.26.12.1: the first two equal Go, the third panics.
+     InheritedTypeTemplate.FieldBoxNames left out the embeds. -->
 
 ## <a id="under-native-aot-a-generic-decode-reflectnew-and-json-iterator-can-panic-for-a-slice-of-your-own-type"></a>Under Native AOT, a decode in a generic function, `reflect.New` and json-iterator can panic for a slice, map or array of your own type {#under-native-aot-a-generic-decode-reflectnew-and-json-iterator-can-panic-for-a-slice-of-your-own-type}
 
