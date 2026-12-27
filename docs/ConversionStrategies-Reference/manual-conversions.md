@@ -4783,7 +4783,9 @@ frames itself, in Go's shape (`<pkg>.<Func>()` then a tab-indented `<file>:<line
 `go.<a>.<b>_package` → `<a>/<b>` (Go names a package by its import path, which the namespace mirrors)
 and a closure's `<Outer>b__N` on its display class → `Outer.funcN`, Go's own spelling for a function
 literal. A frame that is **not** converted Go code — golib, the BCL, the test host — keeps its .NET
-name rather than being given an invented Go one, and Go's `+0x<offset>` PC deltas are omitted.
+name rather than being given an invented Go one. Go ends each position with the call's offset in its
+function's machine code (`main.go:28 +0x1d`), and so does `Stack`: the offset is the one into the code the
+.NET JIT compiler made, so the number is not Go's. As in Go, an inlined frame has none.
 
 **Frames that already unwound.** Go keeps a panicking goroutine's frames physically on the stack until
 the panic completes, so a `debug.Stack()` inside a deferred function shows the panic site; a CLR
