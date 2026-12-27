@@ -25,13 +25,11 @@ const sliceWideningReverseRepro = `package main
 
 import "fmt"
 
-type Named interface{ Name() string }
-
 type item struct{ n string }
 
-func (i *item) Name() string { return i.n }
+func (i *item) Error() string { return i.n }
 
-func reverse[N Named](ns []N) {
+func reverse[N error](ns []N) {
 	for i, j := 0, len(ns)-1; i < j; i, j = i+1, j-1 {
 		ns[i], ns[j] = ns[j], ns[i]
 	}
@@ -41,7 +39,7 @@ func main() {
 	all := []*item{{"a"}, {"b"}, {"c"}}
 	reverse(all)
 	for _, x := range all {
-		fmt.Print(x.Name())
+		fmt.Print(x.Error())
 	}
 	fmt.Println()
 }
@@ -71,15 +69,13 @@ const sliceWideningCallbackRepro = `package main
 
 import "fmt"
 
-type Named interface{ Name() string }
-
 type item struct{ n string }
 
-func (i *item) Name() string { return i.n }
+func (i *item) Error() string { return i.n }
 
-func then[N Named](ns []N, f func()) string {
+func then[N error](ns []N, f func()) string {
 	f()
-	return ns[0].Name()
+	return ns[0].Error()
 }
 
 func main() {
@@ -108,7 +104,38 @@ func TestSliceWideningWriteRefusedThroughTheCommandLine(t *testing.T) {
 		t.Errorf("the human-readable refusal line is missing\nstderr:\n%s", stderr)
 	}
 
-	requireStderrLine(t, stderr, dir, "repro.go", "(18,19): error GO2CS2006: then(...) receives all as []N; then runs code its caller supplies and then reads the copy, which a write that code makes to all does not reach: it calls f at repro.go:12 before it reads the slice at repro.go:13")
+	requireStderrLine(t, stderr, dir, "repro.go", "(16,19): error GO2CS2006: then(...) receives all as []N; then runs code its caller supplies and then reads the copy, which a write that code makes to all does not reach: it calls f at repro.go:10 before it reads the slice at repro.go:11")
+}
+
+// TestASliceOfPointersGoesInAsItIs: under a constraint that a package declares, or one written in place, the same program
+// converts, and the callee is given the caller's slice: its type parameter takes a shape witness (issue 80). The error
+// interface, which no package declares, is the constraint the fixtures here keep the copy with.
+func TestASliceOfPointersGoesInAsItIs(t *testing.T) {
+	for _, constraint := range []string{"Named", "interface{ Error() string }", "fmt.Stringer"} {
+		source := strings.NewReplacer("[N error]", "[N "+constraint+"]", "type item struct", "type Named interface{ Error() string }\n\ntype item struct").Replace(sliceWideningCallbackRepro)
+
+		if constraint == "fmt.Stringer" {
+			source = strings.ReplaceAll(source, "Error()", "String()")
+		}
+
+		dir := t.TempDir()
+		writeModuleFiles(t, dir, map[string]string{"go.mod": "module example/repro\n\ngo 1.24\n", "repro.go": source})
+		out := t.TempDir()
+
+		if output, exit := runCLIExit(t, dir, "-go2cspath", t.TempDir(), dir, out); exit != 0 {
+			t.Fatalf("%s: exit %d; want the program converted\n%s", constraint, exit, output)
+		}
+
+		emitted, err := os.ReadFile(filepath.Join(out, "repro.cs"))
+
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if text := string(emitted); strings.Contains(text, "widen<") || !strings.Contains(text, "then<ж<item>, item") || !strings.Contains(text, "Δshape>(all, ") {
+			t.Errorf("%s: the callee is not given the caller's slice as it is:\n%s", constraint, text)
+		}
+	}
 }
 
 // TestSliceWideningReadOnlyCalleeStillConverts: the same program with a callee that only ranges over the slice
@@ -116,7 +143,7 @@ func TestSliceWideningWriteRefusedThroughTheCommandLine(t *testing.T) {
 func TestSliceWideningReadOnlyCalleeStillConverts(t *testing.T) {
 	dir := t.TempDir()
 
-	readOnly := strings.Replace(sliceWideningReverseRepro, "ns[i], ns[j] = ns[j], ns[i]", "_, _ = ns[i].Name(), ns[j].Name()", 1)
+	readOnly := strings.Replace(sliceWideningReverseRepro, "ns[i], ns[j] = ns[j], ns[i]", "_, _ = ns[i].Error(), ns[j].Error()", 1)
 
 	writeModuleFiles(t, dir, map[string]string{
 		"go.mod":   "module example/repro\n\ngo 1.24\n",
@@ -136,13 +163,11 @@ const sliceWideningFuncValueRepro = `package main
 
 import "fmt"
 
-type Named interface{ Name() string }
-
 type item struct{ n string }
 
-func (i *item) Name() string { return i.n }
+func (i *item) Error() string { return i.n }
 
-func reverse[N Named](ns []N) {
+func reverse[N error](ns []N) {
 	for i, j := 0, len(ns)-1; i < j; i, j = i+1, j-1 {
 		ns[i], ns[j] = ns[j], ns[i]
 	}
@@ -153,7 +178,7 @@ func main() {
 	f := reverse[*item]
 	f(all)
 	for _, x := range all {
-		fmt.Print(x.Name())
+		fmt.Print(x.Error())
 	}
 	fmt.Println()
 }
@@ -176,7 +201,7 @@ func TestSliceWideningFuncValueWriteRefused(t *testing.T) {
 		t.Fatalf("then reads the widened slice after a call its caller supplies; a func value of it must be refused with a non-zero exit\nstderr:\n%s", stderr)
 	}
 
-	requireStderrLine(t, stderr, dir, "repro.go", "(18,7): error GO2CS2006: then used as a func value receives its ns argument as []N at every call through it; then runs code its caller supplies and then reads the copy, which a write that code makes to the caller's slice does not reach: it calls f at repro.go:12 before it reads the slice at repro.go:13")
+	requireStderrLine(t, stderr, dir, "repro.go", "(16,7): error GO2CS2006: then used as a func value receives its ns argument as []N at every call through it; then runs code its caller supplies and then reads the copy, which a write that code makes to the caller's slice does not reach: it calls f at repro.go:10 before it reads the slice at repro.go:11")
 }
 
 // The same write under a SELF-referential constraint. The type argument there is the proxy, not the constraint, so no
@@ -223,7 +248,7 @@ func TestSelfReferentialFuncValueIsNoSliceWidening(t *testing.T) {
 func TestSliceWideningFuncValueReadOnlyConverts(t *testing.T) {
 	dir := t.TempDir()
 
-	readOnly := strings.Replace(sliceWideningFuncValueRepro, "ns[i], ns[j] = ns[j], ns[i]", "_, _ = ns[i].Name(), ns[j].Name()", 1)
+	readOnly := strings.Replace(sliceWideningFuncValueRepro, "ns[i], ns[j] = ns[j], ns[i]", "_, _ = ns[i].Error(), ns[j].Error()", 1)
 
 	writeModuleFiles(t, dir, map[string]string{
 		"go.mod":   "module example/repro\n\ngo 1.24\n",
@@ -255,7 +280,7 @@ func TestSliceWideningFuncValueReadOnlyConverts(t *testing.T) {
 	}
 
 	// One delegate per instantiation (golib GoFuncValue), named as Go names the function: a value's identity is Go's.
-	if want := `var f = global::go.golib.GoFuncValue.Of<Action<slice<ж<item>>>>("example/repro.reverse[*example/repro.item]", [GoWrapper("reverse[...]")] (slice<ж<item>> ᴛ0) => reverse<Named>(builtin.widen<ж<item>, Named>(ᴛ0, elemᴛ0 => new itemжNamed(elemᴛ0))));`; !bytes.Contains(emitted, []byte(want)) {
+	if want := `var f = global::go.golib.GoFuncValue.Of<Action<slice<ж<item>>>>("example/repro.reverse[*example/repro.item]", [GoWrapper("reverse[...]")] (slice<ж<item>> ᴛ0) => reverse<error>(builtin.widen<ж<item>, error>(ᴛ0, elemᴛ0 => new itemжerror(elemᴛ0))));`; !bytes.Contains(emitted, []byte(want)) {
 		t.Errorf("the func value is not the shared widening lambda; want %q in\n%s", want, emitted)
 	}
 }
@@ -692,11 +717,9 @@ var sliceWideningAgreementFixture = map[string]string{
 	"go.mod": "module example/agree\n\ngo 1.24\n",
 	"a/a.go": `package a
 
-type Named interface{ Name() string }
-
-func Walk[N Named](ns []N) {
+func Walk[N error](ns []N) {
 	for _, x := range ns {
-		_ = x.Name()
+		_ = x.Error()
 	}
 }
 `,
@@ -706,9 +729,9 @@ import "example/agree/a"
 
 type item struct{ n string }
 
-func (i *item) Name() string { return i.n }
+func (i *item) Error() string { return i.n }
 
-func walk[N a.Named](ns []N) int {
+func walk[N error](ns []N) int {
 	n := 0
 	for range ns {
 		n++

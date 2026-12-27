@@ -610,14 +610,12 @@ func shapeWitnessRefusedAcross(tps map[int]*types.TypeParam) bool {
 }
 
 // shapeWitnessAliasingReach reports whether t, a parameter or result of the signature, carries the type parameter where
-// today's routes refuse it. A plain []T PARAMETER is class B's position and does not count.
-func shapeWitnessAliasingReach(t types.Type, tp *types.TypeParam, isParam bool) bool {
+// the proxy or the interface form would be of another type than the caller's. A []T parameter is one (issue 80): the caller's
+// slice was widened, an element-wise copy that saw no write made to the slice during the call, and it was refused where the
+// body could show the difference (GO2CS2006). With a witness T is the pointer, and the slice goes in as it is.
+func shapeWitnessAliasingReach(t types.Type, tp *types.TypeParam) bool {
 	switch x := types.Unalias(t).(type) {
 	case *types.Slice:
-		if elem, ok := types.Unalias(x.Elem()).(*types.TypeParam); ok && elem == tp && isParam {
-			return false
-		}
-
 		return typeMentionsTypeParam(x.Elem(), tp, map[types.Type]bool{})
 	case *types.Map, *types.Chan, *types.Pointer, *types.Array, *types.Struct:
 		return typeMentionsTypeParam(x, tp, map[types.Type]bool{})
@@ -628,54 +626,84 @@ func shapeWitnessAliasingReach(t types.Type, tp *types.TypeParam, isParam bool) 
 	return false
 }
 
-// shapeWitnessSiblingHolds reports whether another type parameter of the function is constrained to a type that holds tp,
-// `[S ~[]E, E Named]`: the type argument for S holds the pointer itself, so the one for E must be the pointer too. A
-// constraint whose METHODS name tp holds none (`[E key, D keyHolder[E]]`): D's argument is widened over key's interface form,
-// which a witnessed E would leave behind (crypto/mlkem's testRoundTrip, CS0311).
-func shapeWitnessSiblingHolds(sig *types.Signature, tp *types.TypeParam) bool {
-	var termHolds func(t types.Type) bool
+// siblingHolding returns another type parameter of the function that is constrained to a type that holds tp, `[S ~[]E, E Named]`:
+// the type argument for S holds the pointer itself, so the one for E must be the pointer too. A constraint whose METHODS
+// name tp holds none (`[E key, D keyHolder[E]]`): D's argument is widened over key's interface form, which a witnessed E would
+// leave behind (crypto/mlkem's testRoundTrip, CS0311). placed is false where a witness for tp would not compile: S has methods
+// of its own beside the term (its C# interface is closed over the constraint, CS0315), or the term is a struct with a field of
+// tp (S and the struct it converts to are two C# types, CS0030).
+func siblingHolding(sig *types.Signature, tp *types.TypeParam) (sibling *types.TypeParam, placed bool) {
+	var holds func(t types.Type) (held, isStruct bool)
 
-	termHolds = func(t types.Type) bool {
+	holds = func(t types.Type) (held, isStruct bool) {
 		if union, ok := types.Unalias(t).(*types.Union); ok {
 			for i := range union.Len() {
-				if termHolds(union.Term(i).Type()) {
-					return true
+				if held, isStruct = holds(union.Term(i).Type()); held {
+					return
 				}
 			}
 
-			return false
+			return false, false
 		}
 
-		iface, ok := t.Underlying().(*types.Interface)
+		_, isTypeParam := types.Unalias(t).(*types.TypeParam)
 
-		if _, isTypeParam := types.Unalias(t).(*types.TypeParam); !ok || isTypeParam {
-			return typeMentionsTypeParam(t, tp, map[types.Type]bool{})
-		}
-
-		for i := range iface.NumEmbeddeds() {
-			if termHolds(iface.EmbeddedType(i)) {
-				return true
+		if iface, ok := t.Underlying().(*types.Interface); ok && !isTypeParam {
+			for i := range iface.NumEmbeddeds() {
+				if held, isStruct = holds(iface.EmbeddedType(i)); held {
+					return
+				}
 			}
+
+			return false, false
 		}
 
-		return false
+		if fields, ok := types.Unalias(t).(*types.Struct); ok {
+			for i := range fields.NumFields() {
+				if typeMentionsTypeParam(fields.Field(i).Type(), tp, map[types.Type]bool{}) {
+					return true, true
+				}
+			}
+
+			return false, true
+		}
+
+		return typeMentionsTypeParam(t, tp, map[types.Type]bool{}), false
 	}
 
 	for i := range sig.TypeParams().Len() {
-		if sibling := sig.TypeParams().At(i); sibling != tp && termHolds(sibling.Constraint()) {
-			return true
+		other := sig.TypeParams().At(i)
+
+		if other == tp {
+			continue
+		}
+
+		if held, isStruct := holds(other.Constraint()); held {
+			iface, ok := other.Constraint().Underlying().(*types.Interface)
+			placed = !isStruct && !(ok && iface.NumMethods() > 0)
+
+			if sibling = other; !placed {
+				return sibling, false
+			}
 		}
 	}
 
-	return false
+	return sibling, placed
 }
 
-// shapeWitnessSliceKept reports whether parameter j of fn is a plain []T over tp that fn's body may write or keep (zap's
-// Objects, which converts its values to a slice type and stores it): class B's element-wise copy would lose Go's
-// aliasing there, and GO2CS2006 refuses it, so the position is witnessed instead and the caller's slice binds as it is.
-// A body proven read-only for the slice keeps class B's copy, which no write can tell apart.
-func shapeWitnessSliceKept(writes *sliceWriteAnalysis, fn *types.Func, j int, tp *types.TypeParam) bool {
-	return typeParamIsSliceParameter(fn.Type().(*types.Signature).Params().At(j).Type(), tp) && writes.sliceArgWrite(fn, j) != ""
+// shapeWitnessSiblingHolds reports whether another type parameter holds tp in a form that asks for a witness and takes one.
+func shapeWitnessSiblingHolds(sig *types.Signature, tp *types.TypeParam) bool {
+	sibling, placed := siblingHolding(sig, tp)
+
+	return sibling != nil && placed
+}
+
+// shapeWitnessUnplaced reports whether another type parameter holds tp in a form no witness is placed for. The function keeps
+// the constraint proxy, which refuses a pointer there by name (refuseNonSelfConstraintProxies).
+func shapeWitnessUnplaced(sig *types.Signature, tp *types.TypeParam) bool {
+	sibling, placed := siblingHolding(sig, tp)
+
+	return sibling != nil && !placed
 }
 
 // shapeWitnessZeroObserved reports whether decl's body makes a zero value of tp and uses a value of tp as a method
@@ -1043,7 +1071,6 @@ func computeShapeWitnessSelectionFiles(pkg *packages.Package, include func(*ast.
 
 	// makesContainer is each function whose body makes a container of T (shapeWitnessMakesContainer).
 	makesContainer := map[types.Object]bool{}
-	writes := newSliceWriteAnalysis(pkg)
 
 	// A value type argument no C# clause admits selects the generic it instantiates (shapeWitnessValuePair.go).
 	valueDemand := shapeWitnessValueDemand(pkg, files)
@@ -1117,15 +1144,21 @@ func computeShapeWitnessSelectionFiles(pkg *packages.Package, include func(*ast.
 					}
 
 					for j := range sig.Params().Len() {
-						if shapeWitnessAliasingReach(sig.Params().At(j).Type(), tp, true) || shapeWitnessSliceKept(writes, fn, j, tp) {
+						if shapeWitnessAliasingReach(sig.Params().At(j).Type(), tp) {
 							tps[i] = tp
 						}
 					}
 
 					for j := range sig.Results().Len() {
-						if shapeWitnessAliasingReach(sig.Results().At(j).Type(), tp, false) {
+						if shapeWitnessAliasingReach(sig.Results().At(j).Type(), tp) {
 							tps[i] = tp
 						}
+					}
+				}
+
+				for i, tp := range tps {
+					if _, pointerMethod := pointerMethodCore(tp); !pointerMethod && shapeWitnessUnplaced(sig, tp) {
+						delete(tps, i)
 					}
 				}
 
@@ -1275,7 +1308,7 @@ func computeShapeWitnessSelectionFiles(pkg *packages.Package, include func(*ast.
 									continue
 								}
 
-								if isFunc && !v.methodSetConstraintNeeded(fn, i) {
+								if isFunc && (!v.methodSetConstraintNeeded(fn, i) || shapeWitnessUnplaced(fn.Type().(*types.Signature), typeParams.At(i))) {
 									continue
 								}
 

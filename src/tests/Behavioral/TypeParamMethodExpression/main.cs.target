@@ -35,10 +35,10 @@ partial struct Box {
 
 public static nint Size(this Box b, nint scale) { return b.w * scale; }
 
-public static slice<@string> Names<T>(slice<T> xs)
-    where T : Stringer
+public static slice<@string> Names<T, TΔStringer>(slice<T> xs)
+    where TΔStringer : struct, StringerΔshape<T>
 {
-    var f = ((Func<T, @string>)((p0) => p0.String()));
+    var f = ((Func<T, @string>)((p0) => TΔStringer.String(p0)));
     var @out = new slice<@string>(0, len(xs));
     foreach (var (_, x) in range(xs)) {
         @out = append(@out, f(x));
@@ -83,7 +83,7 @@ internal static @string First⁔<T, TΔStringer>(/*this*/ Bag<T, TΔStringer> b)
 { return ((Func<T, @string>)((p0) => TΔStringer.String(p0)))(b.xs[0]); }
 
 internal static void main() {
-    fmt.Println(Names(slice<ID>([1, 2])), Names(slice<Name>([new("a")])), Names(builtin.widen<ж<Ref>, Stringer>(slice<ж<Ref>>([Ꮡ(new Ref(3))]), elemᴛ0 => new RefжStringer(elemᴛ0))));
+    fmt.Println(Names<ID, StringerΔshapeOf<ID>>(slice<ID>([1, 2])), Names<Name, StringerΔshapeOf<Name>>(slice<Name>([new("a")])), Names<ж<Ref>, RefжStringerΔshape>(slice<ж<Ref>>([Ꮡ(new Ref(3))])));
     fmt.Println(Apply((ID)7), Apply(new Name("b")), Apply<fmt.Stringer>((ID)8));
     fmt.Println(Total(slice<Box>([new(2), new(3)]), 10));
     var refs = new Bag<ж<Ref>, RefжStringerΔshape>([Ꮡ(new Ref(4)), Ꮡ(new Ref(5))]);
