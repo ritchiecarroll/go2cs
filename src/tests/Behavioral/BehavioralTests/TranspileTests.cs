@@ -4321,6 +4321,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckStackAppendBackingStore() => CheckTarget("StackAppendBackingStore");
 
     [TestMethod]
+    public void CheckStackPositionOffsets() => CheckTarget("StackPositionOffsets");
+
+    [TestMethod]
     public void CheckStatLayoutTruth() => CheckTarget("StatLayoutTruth");
 
     [TestMethod]

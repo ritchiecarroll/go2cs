@@ -97,8 +97,8 @@
 //     recovered for the case that matters: while a panic is in flight, golib's snapshot of the
 //     panic's origin is appended below the live frames — where Go's traceback also shows them,
 //     since a deferred call runs on top of gopanic. Frames that are not converted Go code (golib,
-//     the BCL, the test host) keep their .NET names rather than being given invented Go ones, and
-//     Go's `+0x<offset>` PC deltas are omitted.
+//     the BCL, the test host) keep their .NET names rather than being given invented Go ones. Go's
+//     `+0x<offset>` PC delta is the call's offset in the machine code the JIT made.
 //   - Stack(all=true) enumerates EVERY live goroutine — golib's registry, in goid order, as Go
 //     dumps them — with a truthful header per goroutine: the id the registry minted, and the wait
 //     reason the park accounting recorded (Go's own waitReasonStrings; see golib's WaitReason).
@@ -262,7 +262,7 @@ partial class runtime_package
 
         // A panic a deferred call raised while an older one was handled: its own frames, then Go's `panic(...)`, above
         // the older panic's, which PanicTrace already holds (crashChainPrefix). Any other panic prints as it always has.
-        List<(string name, string file, int line, bool inlined)>? prefix = crashChainPrefix(panic);
+        List<(string name, string file, int line, bool inlined, int offset)>? prefix = crashChainPrefix(panic);
 
         // The origin's frames, and under them the frames below its first deferring frame, where the crash can still see
         // them (crashTail). Above that frame a chain's panic was caught once more, when its deferred function caught its
@@ -331,14 +331,14 @@ partial class runtime_package
     // activation on one thread, the ownership splicePanic checks against the Run it walks. Any link that fails leaves the
     // report exactly as it was: a frame may still be missing, but none is wrong. Go's printer hides the runtime fault
     // frames (panicmem, sigpanic, panicdivide, panicwrap) in a crash, so only the `panic` lines are added.
-    private static List<(string name, string file, int line, bool inlined)>? crashChainPrefix(PanicException panic)
+    private static List<(string name, string file, int line, bool inlined, int offset)>? crashChainPrefix(PanicException panic)
     {
         if (panic.Beneath is null || panic.SiteOwner == 0 || panic.SiteOwnerThread is null)
             return null;
 
         long owner = panic.SiteOwner;
         object thread = panic.SiteOwnerThread;
-        List<(string name, string file, int line, bool inlined)> prefix = [];
+        List<(string name, string file, int line, bool inlined, int offset)> prefix = [];
         HashSet<PanicException> visited = new(ReferenceEqualityComparer.Instance);
         PanicException link = panic;
 
@@ -351,7 +351,10 @@ partial class runtime_package
                 return null;
 
             prefix.AddRange(collectGoFrames(accepted.site, link));
-            prefix.Add(("panic", rootFrameFile("runtime/panic.go"), GopanicCallsDeferredLine, false));
+
+            // The link ends at the Run, so the Run is the last of its raw frames: the call whose place the line names.
+            prefix.Add(("panic", rootFrameFile("runtime/panic.go"), GopanicCallsDeferredLine, false,
+                accepted.raw is [.., StackFrame run] ? run.GetNativeOffset() : 0));
             link = beneath;
         }
 
@@ -2107,7 +2110,7 @@ partial class runtime_package
     // and for a host-entered thread, exactly as Go prints none for goroutine 1.
     //
     // The position is resolved HERE, at print time, from the IL offset captured at the `go`
-    // statement (Goroutine.CreatorILOffset), through the same PDB reader and the same Go position
+    // statement (Goroutine.CreatorOffset), through the same PDB reader and the same Go position
     // map every frame line reads (goCreatorPosition). Where no position can be named (no portable
     // PDB beside the assembly or embedded, as under native AOT) the line is Go's own spelling for an
     // unknown PC, `?:0` (funcline1), rather than omitted: a created-by with no line beneath it is a
@@ -2122,9 +2125,10 @@ partial class runtime_package
         if (goroutine.ParentId != 0)
             trace.Append(" in goroutine ").Append(goroutine.ParentId);
 
-        (string file, int line) = goCreatorPosition(creator, goroutine.CreatorILOffset);
+        (string file, int line) = goCreatorPosition(creator, goroutine.CreatorOffset.IL);
 
-        trace.Append("\n\t").Append(file).Append(':').Append(line).Append('\n');
+        trace.Append('\n');
+        appendPosition(trace, file, line, line > 0 ? goroutine.CreatorOffset.Native : 0);
     }
 
     // The `go` statement's position: the sequence point at or before the captured IL offset in the
@@ -2301,9 +2305,9 @@ partial class runtime_package
     // The live frames of the calling goroutine as the lines Go prints, with each running panic's frames where Go's stack
     // holds them. The Run frames pair with golib's sequences as captureCallers pairs them. inFlight is set to null when its
     // frames were placed, and is left for the caller to print otherwise.
-    private static List<(string name, string file, int line, bool inlined)> collectLiveFrames(StackFrame[] live, ref PanicException? inFlight)
+    private static List<(string name, string file, int line, bool inlined, int offset)> collectLiveFrames(StackFrame[] live, ref PanicException? inFlight)
     {
-        List<(string name, string file, int line, bool inlined)> printed = [];
+        List<(string name, string file, int line, bool inlined, int offset)> printed = [];
         int start = 0, sequencesMet = 0;
 
         for (int i = 0; i < live.Length; i++)
@@ -2328,7 +2332,7 @@ partial class runtime_package
     // splicePanic for a printed stack: the lines from the gopanic that runs the deferred call to the deferring function, and in
     // below the index of the live frame that follows it, or null when a link is refused. Go's printer hides the runtime frames
     // between `panic(...)` and the site, so a panic raised through one that is not modelled is placed as well.
-    private static List<(string name, string file, int line, bool inlined)>? splicePanicLines(PanicException panic, long activation, StackFrame[] live, int runIndex, out int below)
+    private static List<(string name, string file, int line, bool inlined, int offset)>? splicePanicLines(PanicException panic, long activation, StackFrame[] live, int runIndex, out int below)
     {
         below = runIndex + 1;
 
@@ -2339,7 +2343,7 @@ partial class runtime_package
             return null;
 
         System.Reflection.MethodBase? owner = live[below++].GetMethod();
-        List<(string name, string file, int line, bool inlined)> lines = [];
+        List<(string name, string file, int line, bool inlined, int offset)> lines = [];
         HashSet<PanicException> visited = new(ReferenceEqualityComparer.Instance);
 
         for (PanicException? link = panic; link is not null; link = link.Beneath)
@@ -2348,7 +2352,7 @@ partial class runtime_package
                 spliceableSite(link, printed: true) is not { } accepted)
                 return null;
 
-            lines.Add(("panic", rootFrameFile("runtime/panic.go"), GopanicCallsDeferredLine, false));
+            lines.Add(("panic", rootFrameFile("runtime/panic.go"), GopanicCallsDeferredLine, false, live[runIndex].GetNativeOffset()));
             lines.AddRange(collectGoFrames(accepted.raw, link, asCallers: true));
 
             if (!link.SiteEndsAtRun)
@@ -2378,10 +2382,10 @@ partial class runtime_package
     // frame's IL offset can fall short of its call (see goCallOffset), and is moved to it.
     // asCallers positions each frame as runtime.Callers does for the same stack: every frame but one that faulted is at the
     // call it made, which the frame above it names; above is the frame above the first of them.
-    private static List<(string name, string file, int line, bool inlined)> collectGoFrames(IEnumerable<StackFrame> frames, PanicException? site, bool atCalls = false, bool asCallers = false, StackFrame? above = null)
+    private static List<(string name, string file, int line, bool inlined, int offset)> collectGoFrames(IEnumerable<StackFrame> frames, PanicException? site, bool atCalls = false, bool asCallers = false, StackFrame? above = null)
     {
         System.Reflection.MethodBase? callee = above?.GetMethod();
-        List<(string name, string file, int line, bool inlined)> printed = [];
+        List<(string name, string file, int line, bool inlined, int offset)> printed = [];
         bool calledGo = false;
         bool first = true;
 
@@ -2399,7 +2403,7 @@ partial class runtime_package
                 foreach ((System.Reflection.MethodBase inlinedMethod, int ilOffset) in inlined)
                 {
                     (string inlinedFile, int inlinedLine) = goILPosition(inlinedMethod, ilOffset);
-                    printed.Add((goFrameName(inlinedMethod, ilOffset, out _), inlinedFile, inlinedLine, true));
+                    printed.Add((goFrameName(inlinedMethod, ilOffset, out _), inlinedFile, inlinedLine, true, 0));
                 }
 
                 calledGo = true;
@@ -2428,7 +2432,7 @@ partial class runtime_package
             else
             {
                 if (stackRootOf(method) is GoStackRootAttribute root)
-                    printed.Add((root.Function, rootFrameFile(root.File), root.Line, false));
+                    printed.Add((root.Function, rootFrameFile(root.File), root.Line, false, frame.GetNativeOffset()));
 
                 continue;
             }
@@ -2445,7 +2449,7 @@ partial class runtime_package
                 : atCalls
                     ? goILPosition(method, goCallOffset(method, frame.GetILOffset()))
                     : goFramePosition(method, frame);
-            printed.Add((frameName, file, line, false));
+            printed.Add((frameName, file, line, false, frame.GetNativeOffset()));
         }
 
         return printed;
@@ -2455,7 +2459,7 @@ partial class runtime_package
         callerFrameRecord(pc) is { } record ? (record.File, (int)record.Line) : (string.Empty, 0);
 
     // appendGoFrames' second half: prints the lines, with Go's elision.
-    private static void printGoFrames(StringBuilder trace, List<(string name, string file, int line, bool inlined)> printed)
+    private static void printGoFrames(StringBuilder trace, List<(string name, string file, int line, bool inlined, int offset)> printed)
     {
         // Go's elision (traceback1): a stack deeper than tracebackInnerFrames + tracebackOuterFrames
         // prints its innermost and outermost frames and one line counting the ones between.
@@ -2472,12 +2476,25 @@ partial class runtime_package
             }
 
             // Go prints an inlined frame's call as `(...)`: its arguments are not on the stack.
-            (string name, string file, int line, bool inlined) = printed[i];
+            (string name, string file, int line, bool inlined, int offset) = printed[i];
             trace.Append(name).Append(inlined ? "(...)\n" : "()\n");
 
             if (!string.IsNullOrEmpty(file))
-                trace.Append('\t').Append(file).Append(':').Append(line).Append('\n');
+                appendPosition(trace, file, line, offset);
         }
+    }
+
+    // A position's line, `\t<file>:<line> +0x<offset>`. The offset is the call's in its function's machine code, as Go's
+    // is, and so another number than Go's; readers of a traceback take the line apart at ` +0x`. Go prints none for an
+    // inlined frame, and neither does this for a frame whose offset is not known.
+    private static void appendPosition(StringBuilder trace, string file, int line, int offset)
+    {
+        trace.Append('\t').Append(file).Append(':').Append(line);
+
+        if (offset > 0)
+            trace.Append(" +0x").Append(offset.ToString("x"));
+
+        trace.Append('\n');
     }
 
     // `go.sync_test_package.onceFuncPanic` -> `sync_test.onceFuncPanic`;

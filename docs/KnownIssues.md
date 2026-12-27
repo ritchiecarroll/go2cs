@@ -2447,21 +2447,6 @@ Tracked in [#97](https://github.com/ritchiecarroll/go2cs/issues/97).
      its go-deadlock is switched off outside debug mode. 1.26.11.1 gives the same GO2CS2012 warning for goid.getg; the probe was not
      run there, for go-deadlock does not build with it (CS0120). -->
 
-## <a id="runtime-stack-leaves-out-the-offset-after-the-line"></a>`runtime.Stack` leaves out the offset after the line {#runtime-stack-leaves-out-the-offset-after-the-line}
-
-**Symptom.** Go ends each position in the text of `runtime.Stack` and `debug.Stack` with the offset of the call in its
-function: `main.go:28 +0x1d`. A converted program writes `main.go:28`. Code that takes a line apart at ` +0x`, and requires
-it, does not find the position.
-
-**Cause.** The offset is one into Go's machine code, which a converted program does not have.
-
-**Workaround.** Take the line apart at the last `:`, and cut at a space if there is one. `runtime.Callers` with
-`runtime.CallersFrames` gives the file and the line without any text.
-
-Tracked in [#189](https://github.com/ritchiecarroll/go2cs/issues/189).
-<!-- 2026-12-26 (R): from Go's test/fixedbugs (docs/phase4/DATA-fixedbugs-conformance-2026-12-23.md); measured at 41428c7ddc,
-     windows/amd64, JIT. -->
-
 ## <a id="leak-checkers-that-read-goroutine-dumps"></a>A leak checker that reads goroutine dumps, such as goleak, fails {#leak-checkers-that-read-goroutine-dumps}
 
 <!-- 2026-12-20 lane G: client-go v0.37.0 tools/record, TestBroadcasterShutdown and
@@ -7704,6 +7689,18 @@ These issues are fixed and affect only the releases each entry names.
      releases before 1.26.11.1". The named-context shift entry below is in 1.26.11.1 itself (its Limitations bullet is
      at nuget-1.26.11.1, line 236 of that tag's Limitations page) and cured on master, so the sentence now says what every entry here
      shares. -->
+
+## <a id="runtime-stack-leaves-out-the-offset-after-the-line"></a>With go2cs 1.26.12.2 or earlier, `runtime.Stack` leaves out the offset after the line {#runtime-stack-leaves-out-the-offset-after-the-line}
+
+Go ends each position in the text of `runtime.Stack`, `debug.Stack` and a crash with the offset of the call in its function:
+`main.go:28 +0x1d`. These versions write `main.go:28`, so code that takes a line apart at ` +0x`, and requires it, does not find
+the position. Later versions write the offset of the call in the .NET code of the function: it is there wherever Go has one, but the
+number is not Go's.
+
+**Workaround.** Take the line apart at the last `:`, and cut at a space if there is one. `runtime.Callers` with
+`runtime.CallersFrames` gives the file and the line without any text.
+<!-- 2026-12-26 (R): from Go's test/fixedbugs (docs/phase4/DATA-fixedbugs-conformance-2026-12-23.md); measured at 41428c7ddc,
+     windows/amd64, JIT. 2026-12-27 (P1): cured in appendPosition of src/core/runtime/managed_impl.cs; row StackPositionOffsets. -->
 
 ## <a id="a-type-with-thousands-of-methods-takes-the-c-compiler-very-long"></a>With go2cs 1.26.11.1 or earlier, a type with thousands of methods takes the C# compiler very long {#a-type-with-thousands-of-methods-takes-the-c-compiler-very-long}
 
