@@ -1,6 +1,6 @@
 # One form for the pages of the conversion repositories
 
-Drafts of 2026-12-27. Each folder has two texts for one repository: `README.md` is the repository's main page, and
+Drafts of 2026-12-27. Each folder has the texts for one repository: `README.md` is the repository's main page, and
 `package-README.md` is the page inside its NuGet package (`nuget/README.md` in the repository). The package's text goes
 into the next version of the package, because a published one cannot change.
 
@@ -42,5 +42,13 @@ All on linux/amd64 on 2026-12-27, with go2cs 1.26.12.1 from nuget.org.
 
 - Every example was taken out of the finished page, built and run, and its output compared with the page's. The nine
   packages on nuget.org were used from there; the thirteen others from the source in their repositories.
-- Every recipe in "Convert it yourself" was run, and what it wrote was built.
+- Every recipe in "Convert it yourself" of the 22 was run, and what it wrote was built.
 - `Test-NugetgoConversionReadme`, `Test-NugetgoReadme` and `Test-NugetgoReadmeFence` accept every page.
+
+The four big proofs have no package, so they have one page each. It is their own text, moved into the order above, with the
+four missing badges, a sentence on installing, the versions as a table and the thanks added; their own sections follow.
+
+- The demos of sqlite-cs and go-sqlite3-cs and the type checker of typescript-go-cs were built from the published trees and
+  run, and the pages show that output.
+- The demo of client-go-cs was not repeated: it needs 33 minutes and 3.3 GB. Its page has the readings it had. The
+  conversions of the four were not repeated either.
