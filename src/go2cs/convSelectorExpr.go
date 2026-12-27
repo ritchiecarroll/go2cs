@@ -3500,12 +3500,20 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 	// assembly and the call would be CS1929.
 	//
 	// Only a base that renders as a ref LVALUE qualifies: the current method's deref-aliased receiver, or
-	// a deref-aliased pointer parameter, and for sync/atomic every base of fieldRendersAsRef. Anything else
+	// a deref-aliased pointer parameter, and for sync/atomic every base of atomicFieldInPlace. Anything else
 	// falls through to the box arms below unchanged.
-	if context.isCallExpr && v.calleePublishesRefPrimary(selectorExpr) && (v.fieldOfRefAlias(selectorExpr.X) ||
-		v.calleeIsSyncAtomic(selectorExpr) && v.fieldRendersAsRef(selectorExpr.X)) {
-		return v.aliasResolvedSelector(selectorExpr, fmt.Sprintf("%s.%s", v.convExpr(selectorExpr.X, nil),
-			v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr))))
+	if context.isCallExpr && v.calleePublishesRefPrimary(selectorExpr) {
+		field, inPlace := "", false
+
+		if v.calleeIsSyncAtomic(selectorExpr) {
+			field, inPlace = v.atomicFieldInPlace(selectorExpr.X)
+		} else if v.fieldOfRefAlias(selectorExpr.X) {
+			field, inPlace = v.convExpr(selectorExpr.X, nil), true
+		}
+
+		if inPlace {
+			return v.aliasResolvedSelector(selectorExpr, fmt.Sprintf("%s.%s", field, v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr))))
+		}
 	}
 
 	if context.isCallExpr && v.isCaptureModeMethod(selectorExpr) && v.exprIsCaptureModeFieldBase(selectorExpr.X) {

@@ -549,9 +549,7 @@ internal static void declareTrailer⁔(/*this*/ ref response w, @string k) {
 // requestTooLarge is called by maxBytesReader when too much input has
 // been read from the client.
 internal static void requestTooLarge⁔(/*this*/ ж<response> Ꮡw) {
-    ref var w = ref Ꮡw.DerefOrNull();
-
-    w.requestBodyLimitHit.Store(true);
+    Ꮡw.requestBodyLimitHit.Store(true);
 }
 
 // disableWriteContinue stops Request.Body.Read from sending an automatic 100-Continue.
@@ -560,7 +558,7 @@ internal static void disableWriteContinue⁔(/*this*/ ж<response> Ꮡw) {
     ref var w = ref Ꮡw.DerefOrNull();
 
     w.writeContinueMu.Lock();
-    w.canWriteContinue.Store(false);
+    Ꮡw.canWriteContinue.Store(false);
     w.writeContinueMu.Unlock();
 }
 
@@ -956,7 +954,7 @@ private static readonly @string http11100Continueˢᵇ = "HTTP/1.1 100 Continue\
 internal static (nint n, error err) Read⁔(/*this*/ ж<expectContinueReader> Ꮡecr, slice<byte> p) {
     ref var ecr = ref Ꮡecr.DerefOrNull();
 
-    if (ecr.closed.Load()) {
+    if (Ꮡecr.closed.Load()) {
         return (0, ErrBodyReadAfterClose);
     }
     var w = ecr.resp;
@@ -975,7 +973,7 @@ internal static (nint n, error err) Read⁔(/*this*/ ж<expectContinueReader> �
 internal static error Close⁔(/*this*/ ж<expectContinueReader> Ꮡecr) {
     ref var ecr = ref Ꮡecr.DerefOrNull();
 
-    ecr.closed.Store(true);
+    Ꮡecr.closed.Store(true);
     return ecr.readCloser.Close();
 }
 
@@ -1710,7 +1708,7 @@ internal static (nint n, error err) write⁔(/*this*/ ж<response> Ꮡw, nint le
         return (0, ErrHijacked);
     }
 
-    if (w.canWriteContinue.Load()) {
+    if (Ꮡw.canWriteContinue.Load()) {
         // Body reader wants to write 100 Continue but hasn't yet. Tell it not to.
         Ꮡw.disableWriteContinue();
     }
@@ -1739,7 +1737,7 @@ internal static (nint n, error err) write⁔(/*this*/ ж<response> Ꮡw, nint le
 internal static void finishRequest⁔(/*this*/ ж<response> Ꮡw) {
     ref var w = ref Ꮡw.DerefOrNull();
 
-    w.handlerDone.Store(true);
+    Ꮡw.handlerDone.Store(true);
 
     if (!w.wroteHeader) {
         Ꮡw.WriteHeader(StatusOK);
@@ -1769,7 +1767,7 @@ internal static void finishRequest⁔(/*this*/ ж<response> Ꮡw) {
 internal static bool shouldReuseConnection⁔(/*this*/ ж<response> Ꮡw) {
     ref var w = ref Ꮡw.DerefOrNull();
 
-    if (w.closeAfterReply || w.requestBodyLimitHit.Load()) {
+    if (w.closeAfterReply || Ꮡw.requestBodyLimitHit.Load()) {
         // The request or something set while executing the
         // handler indicated we shouldn't reuse this
         // connection.
@@ -1924,7 +1922,7 @@ internal static void setState⁔(/*this*/ ж<conn> Ꮡc, net.Conn nc, ConnState 
         throw panic("internal error");
     }
     var packedState = (uint64)(time.Now().Unix() << 8) | (uint64)state;
-    c.curState.Store(packedState);
+    Ꮡc.curState.Store(packedState);
     if (!runHook) {
         return;
     }
@@ -1934,9 +1932,7 @@ internal static void setState⁔(/*this*/ ж<conn> Ꮡc, net.Conn nc, ConnState 
 }
 
 internal static (ConnState state, int64 unixSec) getState⁔(/*this*/ ж<conn> Ꮡc) {
-    ref var c = ref Ꮡc.DerefOrNull();
-
-    var packedState = c.curState.Load();
+    var packedState = Ꮡc.curState.Load();
     return ((ConnState)(nint)((packedState & 0xff)), (int64)(packedState >> 8));
 }
 
@@ -2358,7 +2354,7 @@ internal static void sendExpectationFailed⁔(/*this*/ ж<response> Ꮡw) {
 internal static (net.Conn rwc, ж<bufio.ReadWriter> buf, error err) Hijack⁔(/*this*/ ж<response> Ꮡw) { net.Conn rwc = default; ж<bufio.ReadWriter> buf = default; error err = default; GoFrame ᒐ = default; try {
     ref var w = ref Ꮡw.DerefOrNull();
 
-    if (w.handlerDone.Load()) {
+    if (Ꮡw.handlerDone.Load()) {
         throw panic("net/http: Hijack called after ServeHTTP finished");
     }
     Ꮡw.disableWriteContinue();
@@ -2385,7 +2381,7 @@ internal static /*<-*/channel<bool> CloseNotify⁔(/*this*/ ж<response> Ꮡw) {
 
     w.lazyCloseNotifyMu.Lock();
     /* defer w.lazyCloseNotifyMu.Unlock() */ ᒐd1 = true;
-    if (w.handlerDone.Load()) {
+    if (Ꮡw.handlerDone.Load()) {
         throw panic("net/http: CloseNotify called after ServeHTTP finished");
     }
     if (w.closeNotifyCh == nil) {
@@ -3258,7 +3254,7 @@ partial struct Server {
 internal static error Close⁔(/*this*/ ж<Server> Ꮡs) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
     ref var s = ref Ꮡs.DerefOrNull();
 
-    s.inShutdown.Store(true);
+    Ꮡs.inShutdown.Store(true);
     s.mu.Lock();
     /* defer s.mu.Unlock() */ ᒐd1 = true;
     var err = s.closeListenersLocked();
@@ -3310,7 +3306,7 @@ internal static time.Duration shutdownPollIntervalMax => /* 500 * time.Milliseco
 internal static partial error Shutdown⁔(/*this*/ ж<Server> Ꮡs, context.Context ctx) { GoFrame ᒐ = default; try {
     ref var s = ref Ꮡs.DerefOrNull();
 
-    s.inShutdown.Store(true);
+    Ꮡs.inShutdown.Store(true);
 
     s.mu.Lock();
     var lnerr = s.closeListenersLocked();
@@ -3818,15 +3814,11 @@ internal static time.Duration readHeaderTimeout⁔(/*this*/ ref Server s) {
 }
 
 internal static bool doKeepAlives⁔(/*this*/ ж<Server> Ꮡs) {
-    ref var s = ref Ꮡs.DerefOrNull();
-
-    return !s.disableKeepAlives.Load() && !Ꮡs.shuttingDown();
+    return !Ꮡs.disableKeepAlives.Load() && !Ꮡs.shuttingDown();
 }
 
 internal static bool shuttingDown⁔(/*this*/ ж<Server> Ꮡs) {
-    ref var s = ref Ꮡs.DerefOrNull();
-
-    return s.inShutdown.Load();
+    return Ꮡs.inShutdown.Load();
 }
 
 // SetKeepAlivesEnabled controls whether HTTP keep-alives are enabled.
@@ -3834,13 +3826,11 @@ internal static bool shuttingDown⁔(/*this*/ ж<Server> Ꮡs) {
 // resource-constrained environments or servers in the process of
 // shutting down should disable them.
 internal static void SetKeepAlivesEnabled⁔(/*this*/ ж<Server> Ꮡs, bool v) {
-    ref var s = ref Ꮡs.DerefOrNull();
-
     if (v) {
-        s.disableKeepAlives.Store(false);
+        Ꮡs.disableKeepAlives.Store(false);
         return;
     }
-    s.disableKeepAlives.Store(true);
+    Ꮡs.disableKeepAlives.Store(true);
 
     // Close idle HTTP/1 conns:
     Ꮡs.closeIdleConns();

@@ -5,6 +5,7 @@ import (
 	"runtime"
 	"sync"
 	"sync/atomic"
+	"unsafe"
 )
 
 // A call of an atomic's method on a field reads and writes that field: through a receiver, a parameter, a pointer local,
@@ -18,7 +19,12 @@ type counters struct {
 	word  atomic.Uint32
 	big   atomic.Uint64
 	ptr   atomic.Uintptr
-	any   atomic.Value
+}
+
+// mixed holds a managed field beside its counter.
+type mixed struct {
+	any  atomic.Value
+	uses atomic.Int64
 }
 
 type server struct {
@@ -26,6 +32,8 @@ type server struct {
 	stats counters
 	next  *server
 	mu    sync.Mutex
+	any   atomic.Value
+	mixed mixed
 }
 
 type embeds struct {
@@ -87,7 +95,7 @@ func roots() {
 }
 
 func kinds() {
-	c := &counters{}
+	c, v := &counters{}, &mixed{}
 	c.on.Store(true)
 	fmt.Println(c.on.Load(), c.on.Swap(false), c.on.CompareAndSwap(false, true), c.on.Load())
 	fmt.Println(c.small.Add(-3), c.small.And(12), c.small.Or(2), c.small.Load())
@@ -95,8 +103,8 @@ func kinds() {
 	fmt.Println(c.big.Add(1<<40), c.big.Swap(5), c.big.CompareAndSwap(5, 6), c.big.CompareAndSwap(5, 7), c.big.Load())
 	c.ptr.Store(77)
 	fmt.Println(c.ptr.Load(), c.ptr.Add(1))
-	fmt.Println(c.any.Load(), c.any.CompareAndSwap(nil, "first"), c.any.Swap("second"), c.any.Load())
-	recovered("another type:", func() { c.any.Store(1) })
+	fmt.Println(v.any.Load(), v.any.CompareAndSwap(nil, "first"), v.any.Swap("second"), v.any.Load())
+	recovered("another type:", func() { v.any.Store(1) })
 }
 
 func later() {
@@ -124,7 +132,7 @@ func later() {
 	go func() { defer wg.Done(); s.stats.hits.Add(1000) }()
 	wg.Wait()
 	done := make(chan bool)
-	s.stats.any.Store(1)
+	s.any.Store(1)
 	grow := s.stats.hits.Add
 	go grow(10000)
 	s = second
@@ -204,6 +212,78 @@ func allocations() {
 	fmt.Println("total", total)
 }
 
+// A struct laid over bytes has its fields where Go puts them. One with a pointer in it has another layout in C#, so
+// neither it nor a struct value of that kind on the way to the counter can be read as a whole there.
+type inner struct {
+	small atomic.Int32
+	p     unsafe.Pointer
+	n     atomic.Int64
+	last  atomic.Uint32
+}
+
+type plain struct {
+	flag bool
+	n    atomic.Int64
+	m    atomic.Int32
+}
+
+type outer struct {
+	k  int32
+	in inner
+	z  atomic.Int32
+	q  plain
+}
+
+type flat struct {
+	k int32
+	z atomic.Int32
+	q plain
+}
+
+func (o *outer) one()       { o.z.Add(1) }
+func (o *outer) two()       { o.in.n.Add(2); o.in.last.Store(3) }
+func (o *outer) twoPlain()  { o.q.n.Add(4); o.q.m.Store(5) }
+func (o *outer) it() *outer { return o }
+func (f *flat) all()        { f.z.Add(6); f.q.n.Add(7); f.k++ }
+func one(o *outer)          { o.z.Add(10) }
+func two(o *outer)          { o.in.n.Add(20); o.in.small.Store(30) }
+func twoPlain(o *outer)     { o.q.n.Add(40) }
+func flatOnly(f *flat)      { f.q.m.Add(8) }
+
+func overBytes() {
+	words := make([]uint64, 20)
+	o := (*outer)(unsafe.Pointer(&words[0]))
+	o.one()
+	o.two()
+	o.twoPlain()
+	one(o)
+	two(o)
+	twoPlain(o)
+	l := o.it()
+	l.z.Add(100)
+	l.in.n.Add(200)
+	l.q.n.Add(400)
+	fmt.Println("over bytes", l.z.Load(), l.in.n.Load(), l.q.n.Load())
+
+	f := (*flat)(unsafe.Pointer(&words[14]))
+	f.all()
+	flatOnly(f)
+
+	for i, word := range words {
+		if word != 0 {
+			fmt.Print(i, "=", word, " ")
+		}
+	}
+
+	fmt.Println()
+}
+
+func mixedFields(s *server) {
+	s.any.Store("value")
+	s.mixed.any.Store(1)
+	fmt.Println("mixed", s.any.Load(), s.mixed.any.Load(), s.mixed.uses.Add(3), s.mixed.uses.Load())
+}
+
 func main() {
 	roots()
 	kinds()
@@ -212,4 +292,6 @@ func main() {
 	closures(newServer("shared"))
 	nils()
 	allocations()
+	overBytes()
+	mixedFields(newServer("mixed"))
 }

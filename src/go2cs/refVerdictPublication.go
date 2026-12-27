@@ -16,7 +16,7 @@
 // DESIGN-zh-box-reduction.md); this record replaces that closure argument with a published verdict
 // for the cross-package case.
 //
-// The call sites consume the records through calleePublishesRefPrimary and fieldRendersAsRef below. The
+// The call sites consume the records through calleePublishesRefPrimary, fieldOfRefAlias and atomicFieldInPlace below. The
 // section is OMITTED when it would be empty, so a
 // conversion with the dual-recv flags off (the corpus default) emits a package_info.cs byte-identical
 // to today's; and only a declaration a FOREIGN package can bind is published (an exported method on
@@ -566,51 +566,104 @@ func (v *Visitor) calleeIsSyncAtomic(selectorExpr *ast.SelectorExpr) bool {
 	return callee != nil && callee.Pkg() != nil && refCanonicalPkgPath(callee.Pkg().Path()) == "sync/atomic"
 }
 
-// fieldRendersAsRef reports whether expr is a VALUE field whose Go text the converter renders as the field itself, a C#
-// ref, so a `[GoRecv] this ref T` method called on that text works on the field and not on a copy. It walks direct value
-// fields (`x.a.b`) down to one of:
-//   - a pointer the body holds as a ref alias: the receiver, or a pointer parameter (`fd.l`);
-//   - any other pointer to a struct whose generated field property serves the selection (`w.canWriteContinue`,
-//     `cr.conn.curState`): the property returns `ref p.Value.f`, with Value's own nil check;
+// atomicFieldInPlace renders expr, the receiver of a sync/atomic call, as a C# ref to the field itself, so that the method's
+// `[GoRecv] this ref T` form works on the field without an object for its address. expr must be a path of direct value
+// fields (`x.a.b`) from one of:
+//   - a pointer to a struct (`w.canWriteContinue`, `cr.conn.curState`);
 //   - a package variable (`ctrl.total`).
 //
-// A LOCAL struct variable is left to the box arms: its box exists already, and in a closure its name may be a copy.
-func (v *Visitor) fieldRendersAsRef(expr ast.Expr) bool {
+// ok is false for any other expr, which keeps the box arms. A LOCAL struct variable is one of them: its box exists
+// already, and in a closure its name may be a copy.
+//
+// The pointer may point into C memory, where a field lies at its GO offset. The generated field property answers the first
+// field there; a ref to the whole struct, and any step inside a struct value, use the C# layout. That one is Go's only for
+// a struct without a managed field (csManagedField). So a struct value the path goes THROUGH must have none, and a receiver
+// or parameter is read through its ref alias (`rw.readerCount`) only when its own struct has none, else through its box
+// (`Ꮡs.hits`; a function that needs no alias spells its box parameter by the Go name, `s.hits`).
+func (v *Visitor) atomicFieldInPlace(expr ast.Expr) (string, bool) {
+	path := []*ast.SelectorExpr{}
+
 	for {
 		sel, ok := expr.(*ast.SelectorExpr)
 
 		if !ok {
-			return false
+			return "", false
 		}
 
 		selection := v.info.Selections[sel]
 
 		if selection == nil || selection.Kind() != types.FieldVal || len(selection.Index()) != 1 {
-			return false
+			return "", false
 		}
 
 		if _, isPointer := types.Unalias(selection.Type()).Underlying().(*types.Pointer); isPointer {
-			return false
+			return "", false
 		}
 
-		baseType := types.Unalias(v.info.TypeOf(sel.X))
+		path = append(path, sel)
 
-		if pointer, isPointer := baseType.(*types.Pointer); isPointer {
-			if v.exprIsCurrentDirectBoxReceiver(sel.X) || v.exprIsDerefAliasedPointer(sel.X) {
-				return true
-			}
-
-			return v.fieldAccessLocal(sel.X) == nil && v.fieldPropertyServesSelection(sel, pointer.Elem())
+		if pointer, isPointer := types.Unalias(v.info.TypeOf(sel.X)).(*types.Pointer); isPointer {
+			return v.atomicFieldThroughPointer(path, pointer.Elem())
 		}
 
 		if ident, isIdent := sel.X.(*ast.Ident); isIdent {
 			variable, isVar := v.info.ObjectOf(ident).(*types.Var)
 
-			return isVar && variable.Pkg() != nil && variable.Parent() == variable.Pkg().Scope()
+			if !isVar || variable.Pkg() == nil || variable.Parent() != variable.Pkg().Scope() {
+				return "", false
+			}
+
+			return v.convExpr(path[0], nil), true
 		}
 
 		expr = sel.X
 	}
+}
+
+// atomicFieldThroughPointer renders atomicFieldInPlace's path, listed from its end to the field selected through a pointer
+// to pointee.
+func (v *Visitor) atomicFieldThroughPointer(path []*ast.SelectorExpr, pointee types.Type) (string, bool) {
+	first := path[len(path)-1]
+	aliased := v.exprIsCurrentDirectBoxReceiver(first.X) || v.exprIsDerefAliasedPointer(first.X)
+
+	if aliased && !csManagedField(pointee, 0) {
+		return v.convExpr(path[0], nil), true
+	}
+
+	if v.fieldAccessLocal(first.X) != nil || !v.fieldPropertyServesSelection(first, pointee) {
+		return "", false
+	}
+
+	for _, through := range path[1:] {
+		if csManagedField(v.info.TypeOf(through), 0) {
+			return "", false
+		}
+	}
+
+	if !aliased {
+		return v.convExpr(path[0], nil), true
+	}
+
+	if !v.exprIsCurrentDirectBoxReceiver(first.X) && !v.exprIsDerefdPointerParam(first.X) {
+		return "", false // a `this ref T` receiver has no box
+	}
+
+	name := v.convExpr(first.X, nil)
+	text := v.identBoxExpr(first.X.(*ast.Ident))
+
+	for i := len(path) - 1; i >= 0; i-- {
+		field := v.convIdent(path[i].Sel, v.getSelIdentContext(path[i]))
+
+		if field == name {
+			return "", false // the scan for a use of the alias would take the field for one, and keep the alias
+		}
+
+		text += "." + field
+	}
+
+	v.recordFieldAccessType(pointee)
+
+	return text, true
 }
 
 // calleePublishesRefPrimary reports whether the method a selector calls is one an IMPORTED package

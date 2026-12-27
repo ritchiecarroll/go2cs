@@ -87,7 +87,7 @@ internal static uint64 pack⁔(/*this*/ ref poolDequeue d, uint32 head, uint32 t
 internal static bool pushHead⁔(/*this*/ ж<poolDequeue> Ꮡd, any val) {
     ref var d = ref Ꮡd.DerefOrNull();
 
-    var ptrs = d.headTail.Load();
+    var ptrs = Ꮡd.of(poolDequeue.ᏑheadTail).Load();
     var (head, tail) = d.unpack(ptrs);
     if (((tail + (uint32)len(d.vals)) & (uint32)(4294967296L - 1)) == head) {
         // Queue is full.
@@ -111,7 +111,7 @@ internal static bool pushHead⁔(/*this*/ ж<poolDequeue> Ꮡd, any val) {
 
     // Increment head. This passes ownership of slot to popTail
     // and acts as a store barrier for writing the slot.
-    d.headTail.Add((uint64)1 << (int)(dequeueBits));
+    Ꮡd.of(poolDequeue.ᏑheadTail).Add((uint64)1 << (int)(dequeueBits));
     return true;
 }
 
@@ -123,7 +123,7 @@ internal static (any, bool) popHead⁔(/*this*/ ж<poolDequeue> Ꮡd) {
 
     ж<eface> slot = default;
     for (;;) {
-        var ptrs = d.headTail.Load();
+        var ptrs = Ꮡd.of(poolDequeue.ᏑheadTail).Load();
         var (head, tail) = d.unpack(ptrs);
         if (tail == head) {
             // Queue is empty.
@@ -135,7 +135,7 @@ internal static (any, bool) popHead⁔(/*this*/ ж<poolDequeue> Ꮡd) {
         // slot.
         head--;
         var ptrs2 = d.pack(head, tail);
-        if (d.headTail.CompareAndSwap(ptrs, ptrs2)) {
+        if (Ꮡd.of(poolDequeue.ᏑheadTail).CompareAndSwap(ptrs, ptrs2)) {
             // We successfully took back slot.
             slot = Ꮡ(d.vals, (head & (uint32)(len(d.vals) - 1)));
             break;
@@ -160,7 +160,7 @@ internal static (any, bool) popTail⁔(/*this*/ ж<poolDequeue> Ꮡd) {
 
     ж<eface> slot = default;
     for (;;) {
-        var ptrs = d.headTail.Load();
+        var ptrs = Ꮡd.of(poolDequeue.ᏑheadTail).Load();
         var (head, tail) = d.unpack(ptrs);
         if (tail == head) {
             // Queue is empty.
@@ -171,7 +171,7 @@ internal static (any, bool) popTail⁔(/*this*/ ж<poolDequeue> Ꮡd) {
         // above) and increment tail. If this succeeds, then
         // we own the slot at tail.
         var ptrs2 = d.pack(head, tail + 1);
-        if (d.headTail.CompareAndSwap(ptrs, ptrs2)) {
+        if (Ꮡd.of(poolDequeue.ᏑheadTail).CompareAndSwap(ptrs, ptrs2)) {
             // Success.
             slot = Ꮡ(d.vals, (tail & (uint32)(len(d.vals) - 1)));
             break;

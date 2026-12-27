@@ -4,6 +4,7 @@ using fmt = fmt_package;
 using runtime = runtime_package;
 using Δsync = sync_package;
 using atomic = go.sync.atomic_package;
+using @unsafe = unsafe_package;
 using go.sync;
 
 partial class main_package {
@@ -15,7 +16,11 @@ partial struct counters {
     internal atomic.Uint32 word;
     internal atomic.Uint64 big;
     internal atomic.Uintptr ptr;
+}
+
+partial struct mixed {
     internal atomic.Value any;
+    internal atomic.Int64 uses;
 }
 
 partial struct server {
@@ -23,6 +28,8 @@ partial struct server {
     internal counters stats;
     internal ж<server> next;
     internal Δsync.Mutex mu;
+    internal atomic.Value any;
+    internal mixed mixed;
 }
 
 partial struct embeds {
@@ -44,7 +51,7 @@ partial struct box<T> {
 internal static T get<T>(this ж<box<T>> Ꮡb) {
     ref var b = ref Ꮡb.DerefOrNull();
 
-    b.uses.Add(1);
+    Ꮡb.uses.Add(1);
     return b.value.ΔCopy();
 }
 
@@ -54,20 +61,9 @@ internal static int64 hit(this ж<counters> Ꮡc) {
     return c.hits.Add(1);
 }
 
-internal static int64 hit(this ж<server> Ꮡs) {
-    ref var s = ref Ꮡs.DerefOrNull();
-
-    return s.stats.hits.Add(1);
-}
-
+internal static int64 hit(this ж<server> Ꮡs) { return Ꮡs.stats.hits.Add(1); }
 internal static int64 hitNext(this ref server s) { return s.next.stats.hits.Add(1); }
-
-internal static int64 through(ж<server> Ꮡs) {
-    ref var s = ref Ꮡs.DerefOrNull();
-
-    return s.stats.hits.Add(1);
-}
-
+internal static int64 through(ж<server> s) { return s.stats.hits.Add(1); }
 internal static ж<server> newServer(@string name) { return Ꮡ(new server(name: name)); }
 internal static ж<server> self(this ж<server> Ꮡs) { return Ꮡs; }
 
@@ -121,7 +117,7 @@ private static readonly object firstˢ = (@string)"first"u8;
 private static readonly object secondˢ = (@string)"second"u8;
 
 internal static void kinds() {
-    var c = Ꮡ(new counters());
+    var (c, v) = (Ꮡ(new counters()), Ꮡ(new mixed()));
     c.on.Store(true);
     fmt.Println(c.on.Load(), c.on.Swap(false), c.on.CompareAndSwap(false, true), c.on.Load());
     fmt.Println(c.small.Add(-3), c.small.And(12), c.small.Or(2), c.small.Load());
@@ -129,10 +125,10 @@ internal static void kinds() {
     fmt.Println(c.big.Add((uint64)1 << 40), c.big.Swap(5), c.big.CompareAndSwap(5, 6), c.big.CompareAndSwap(5, 7), c.big.Load());
     c.ptr.Store(77);
     fmt.Println(c.ptr.Load(), c.ptr.Add(1));
-    fmt.Println(c.any.Load(), c.any.CompareAndSwap(default, firstˢ), c.any.Swap(secondˢ), c.any.Load());
-    var cʗ1 = c;
+    fmt.Println(v.any.Load(), v.any.CompareAndSwap(default, firstˢ), v.any.Swap(secondˢ), v.any.Load());
+    var vʗ1 = v;
     recovered("another type:", [GoFunc("kinds.func1")] () => {
-        cʗ1.any.Store((nint)1);
+        vʗ1.any.Store((nint)1);
     });
 }
 
@@ -168,7 +164,7 @@ internal static partial void later() {
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     Ꮡwg.Wait();
     var done = new channel<bool>(0);
-    s.stats.any.Store((nint)1);
+    s.any.Store((nint)1);
     var grow = s.Ꮡstats.Ꮡhits.Add;
     var growʗ1 = grow;
     goǃ(ᴛ1 => growʗ1(ᴛ1), (int64)10000);
@@ -236,18 +232,16 @@ internal static partial void arguments() {
     fmt.Println(evalᴛ11, s.name, evalᴛ12);
 }
 
-internal static void closures(ж<server> Ꮡs) {
-    ref var s = ref Ꮡs.DerefOrNull();
-
+internal static void closures(ж<server> s) {
     ref var value = ref heap(new server(), out var Ꮡvalue);
     ref var wg = ref heap(new Δsync.WaitGroup(), out var Ꮡwg);
-    var local = Ꮡs;
+    var local = s;
 
     foreach (var _ᴛ1 in range(8)) {
         var localʗ1 = local;
         Ꮡwg.Go([GoFunc("closures.func1")] () => {
             foreach (var _ᴛ2 in range(1000)) {
-                Ꮡs.Value.stats.hits.Add(1);
+                s.stats.hits.Add(1);
                 localʗ1.stats.small.Add(1);
                 Ꮡvalue.Ꮡstats.Ꮡhits.Add(1);
                 global.stats.big.Add(1);
@@ -293,6 +287,106 @@ internal static void allocations() {
     fmt.Println("total", total);
 }
 
+partial struct inner {
+    internal atomic.Int32 small;
+    internal @unsafe.Pointer p;
+    internal atomic.Int64 n;
+    internal atomic.Uint32 last;
+}
+
+partial struct plain {
+    internal bool flag;
+    internal atomic.Int64 n;
+    internal atomic.Int32 m;
+}
+
+partial struct outer {
+    internal int32 k;
+    internal inner @in;
+    internal atomic.Int32 z;
+    internal plain q;
+}
+
+partial struct flat {
+    internal int32 k;
+    internal atomic.Int32 z;
+    internal plain q;
+}
+
+internal static void one⁔(/*this*/ ж<outer> Ꮡo) { Ꮡo.z.Add(1); }
+
+internal static void two⁔(/*this*/ ж<outer> Ꮡo) {
+    Ꮡo.Ꮡin.Ꮡn.Add(2);
+    Ꮡo.Ꮡin.Ꮡlast.Store(3);
+}
+
+internal static void twoPlain⁔(/*this*/ ж<outer> Ꮡo) {
+    Ꮡo.q.n.Add(4);
+    Ꮡo.q.m.Store(5);
+}
+
+internal static ж<outer> it⁔(/*this*/ ж<outer> Ꮡo) { return Ꮡo; }
+
+internal static void all(this ж<flat> Ꮡf) {
+    ref var f = ref Ꮡf.DerefOrNull();
+
+    f.z.Add(6);
+    f.q.n.Add(7);
+    f.k++;
+}
+
+internal static void one(ж<outer> o) { o.z.Add(10); }
+
+internal static void two(ж<outer> o) {
+    o.Ꮡin.Ꮡn.Add(20);
+    o.Ꮡin.Ꮡsmall.Store(30);
+}
+
+internal static void twoPlain(ж<outer> o) { o.q.n.Add(40); }
+
+internal static void flatOnly(ж<flat> Ꮡf) {
+    ref var f = ref Ꮡf.DerefOrNull();
+
+    f.q.m.Add(8);
+}
+
+internal static void overBytes() {
+    var words = new slice<uint64>(20);
+    var o = Ꮡ(words, 0).Reinterpret<uint64, outer>();
+    o.one();
+    o.two();
+    o.twoPlain();
+    one(o);
+    two(o);
+    twoPlain(o);
+    var l = o.it();
+    l.z.Add(100);
+    l.Ꮡin.Ꮡn.Add(200);
+    l.q.n.Add(400);
+    fmt.Println("over bytes", l.z.Load(), l.Ꮡin.Ꮡn.Load(), l.q.n.Load());
+
+    var f = Ꮡ(words, 14).Reinterpret<uint64, flat>();
+    f.all();
+    flatOnly(f);
+
+    foreach (var (i, word) in range(words)) {
+        if (word != 0) {
+            fmt.Print(i, "=", word, " ");
+        }
+    }
+
+    fmt.Println();
+}
+
+// Hoisted @string literals (single allocation; Go keeps these in RODATA)
+private static readonly object valueˢ = (@string)"value"u8;
+
+internal static void mixedFields(ж<server> s) {
+    s.any.Store(valueˢ);
+    s.Ꮡmixed.Ꮡany.Store((nint)1);
+    fmt.Println("mixed", s.any.Load(), s.Ꮡmixed.Ꮡany.Load(), s.Ꮡmixed.Ꮡuses.Add(3), s.Ꮡmixed.Ꮡuses.Load());
+}
+
 internal static void main() {
     roots();
     kinds();
@@ -301,6 +395,8 @@ internal static void main() {
     closures(newServer("shared"));
     nils();
     allocations();
+    overBytes();
+    mixedFields(newServer("mixed"));
 }
 
 } // end main_package

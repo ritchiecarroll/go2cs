@@ -828,23 +828,22 @@ For the **receiver-root** case, the enclosing method only *becomes* direct-ж th
 
 The methods of `sync/atomic`'s `Bool`, `Int32`, `Int64`, `Uint32`, `Uint64`, `Uintptr` and `Value` have a second form that takes the value by `ref`, and none of them keeps its receiver. So a call of one on a field needs no address object: it is written as in Go, and works on the field itself.
 
-<!-- source: src/tests/Behavioral/AtomicFieldInPlace/main.go:50-51 -->
+<!-- source: src/tests/Behavioral/AtomicFieldInPlace/main.go:58-60 -->
 ```go
 func (s *server) hit() int64          { return s.stats.hits.Add(1) }
 func (s *server) hitNext() int64      { return s.next.stats.hits.Add(1) }
+func through(s *server) int64         { return s.stats.hits.Add(1) }
 ```
-<!-- source: src/tests/Behavioral/AtomicFieldInPlace/main.cs.target:57-63 -->
+<!-- source: src/tests/Behavioral/AtomicFieldInPlace/main.cs.target:64-66 -->
 ```csharp
-internal static int64 hit(this ж<server> Ꮡs) {
-    ref var s = ref Ꮡs.DerefOrNull();
-
-    return s.stats.hits.Add(1);
-}
-
+internal static int64 hit(this ж<server> Ꮡs) { return Ꮡs.stats.hits.Add(1); }
 internal static int64 hitNext(this ref server s) { return s.next.stats.hits.Add(1); }
+internal static int64 through(ж<server> s) { return s.stats.hits.Add(1); }
 ```
 
-The field may hang off a receiver, a pointer parameter, a pointer (a local, a field or a call result) or a package variable, through any number of direct value fields. The box stays for a local struct variable, a slice or array element and a promoted field; for a method value and for a `go` or `defer` of the method, which outlive the statement; and for `atomic.Pointer[T]`. `Mutex` takes the field in place only behind a receiver or a pointer parameter, because `Lock` can park. (Guarded by the `AtomicFieldInPlace` behavioral test and by `TestAtomicFieldCallTakesTheFieldInPlace`.)
+The field may hang off a pointer (a receiver, a parameter, a local, a field or a call result) or a package variable, through any number of direct value fields. The first field is the generated property on the pointer, which answers it at Go's offset even where the pointer points into C memory. The rest of the path uses the C# layout of the struct values it goes through, so one with a managed field in it (a string, a pointer, a map) keeps the address object: `Ꮡs.Ꮡmixed.Ꮡuses.Add(1)`. A receiver or a parameter is read through its ref alias, `rw.readerCount.Add(1)`, when its own struct has no managed field.
+
+The object also stays for a local struct variable, a slice or array element and a promoted field; for a method value and for a `go` or `defer` of the method, which outlive the statement; and for `atomic.Pointer[T]`. `Mutex` takes the field in place only behind a receiver or a pointer parameter, because `Lock` can park. (Guarded by the `AtomicFieldInPlace` behavioral test and by `TestAtomicFieldCallTakesTheFieldInPlace`.)
 
 ## `unsafe.Alignof` / `unsafe.Offsetof` name a TYPE, resolved through `go/types`
 Go defines `Sizeof`, `Alignof` and `Offsetof` against the **static type** of their operand — and never

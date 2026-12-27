@@ -1323,7 +1323,7 @@ partial struct DBStats {
 internal static DBStats Stats⁔(/*this*/ ж<DB> Ꮡdb) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
     ref var db = ref Ꮡdb.DerefOrNull();
 
-    var wait = db.waitDuration.Load();
+    var wait = Ꮡdb.waitDuration.Load();
 
     db.mu.Lock();
     /* defer db.mu.Unlock() */ ᒐd1 = true;
@@ -1499,7 +1499,7 @@ internal static (ж<driverConn>, error) conn⁔(/*this*/ ж<DB> Ꮡdb, context.C
             var deleted = db.connRequests.Delete(delHandle);
             db.mu.Unlock();
 
-            db.waitDuration.Add((int64)time.Since(waitStart));
+            Ꮡdb.waitDuration.Add((int64)time.Since(waitStart));
 
             // If we failed to delete it, that means either the DB was closed or
             // something else grabbed it and is about to send on it.
@@ -1525,7 +1525,7 @@ internal static (ж<driverConn>, error) conn⁔(/*this*/ ж<DB> Ꮡdb, context.C
             return (default, ctx.Err());
         }
         case 1 when reqᴛ1.ꟷᐳ(out var ret, out var ok): {
-            db.waitDuration.Add((int64)time.Since(waitStart));
+            Ꮡdb.waitDuration.Add((int64)time.Since(waitStart));
 
             if (!ok) {
                 return (default, errDBClosed);
@@ -1776,8 +1776,6 @@ internal static (ж<Stmt>, error) prepare⁔(/*this*/ ж<DB> Ꮡdb, context.Cont
 // returning. When cg == nil it implies that a connection pool is used, and
 // when cg != nil only a single driver connection is used.
 internal static (ж<Stmt>, error) prepareDC⁔(/*this*/ ж<DB> Ꮡdb, context.Context ctx, ж<driverConn> dc, Action<error> release, stmtConnGrabber cg, @string query) { GoFrame ᒐ = default; try {
-    ref var db = ref Ꮡdb.DerefOrNull();
-
     ref var ds = ref heap<ж<driverStmt>>(out var Ꮡds);
     ref var err = ref heap<error>(out var Ꮡerr);
     defer([GoFunc("(*DB).prepareDC.func1")] () => {
@@ -1801,7 +1799,7 @@ internal static (ж<Stmt>, error) prepareDC⁔(/*this*/ ж<DB> Ꮡdb, context.Co
     // the DB.
     if (cg == nil) {
         stmt.css = [new(dc, ds)];
-        stmt.lastNumClosed = db.numClosed.Load();
+        stmt.lastNumClosed = Ꮡdb.numClosed.Load();
         Ꮡdb.addDep(new StmtжfinalCloser(stmt), stmt.OrTypedNil());
     }
     return (stmt, default);
@@ -2182,7 +2180,7 @@ partial struct Conn {
 internal static (ж<driverConn>, releaseConn, error) grabConn⁔(/*this*/ ж<Conn> Ꮡc, context.Context _) {
     ref var c = ref Ꮡc.DerefOrNull();
 
-    if (c.done.Load()) {
+    if (Ꮡc.done.Load()) {
         return (default, default, ErrConnDone);
     }
     Ꮡc.ᏑreleaseConnOnce.Do([GoFunc("(*Conn).grabConn.func1")] () => {
@@ -2329,7 +2327,7 @@ internal static context.Context txCtx⁔(/*this*/ ref Conn c) {
 internal static error close⁔(/*this*/ ж<Conn> Ꮡc, error err) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
     ref var c = ref Ꮡc.DerefOrNull();
 
-    if (!c.done.CompareAndSwap(false, true)) {
+    if (!Ꮡc.done.CompareAndSwap(false, true)) {
         return ErrConnDone;
     }
 
@@ -2418,9 +2416,7 @@ internal static void awaitDone⁔(/*this*/ ж<Tx> Ꮡtx) {
 }
 
 internal static bool isDone⁔(/*this*/ ж<Tx> Ꮡtx) {
-    ref var tx = ref Ꮡtx.DerefOrNull();
-
-    return tx.done.Load();
+    return Ꮡtx.done.Load();
 }
 
 // ErrTxDone is returned by any operation that is performed on a transaction
@@ -2498,7 +2494,7 @@ internal static error Commit⁔(/*this*/ ж<Tx> Ꮡtx) {
     var selᴛ19 = tx.ctx.Done();
     switch (builtin.trySelect(ᐸꟷ(selᴛ19, ꓸꓸꓸ))) {
     case 0 when selᴛ19.ꟷᐳ(out _): {
-        if (tx.done.Load()) {
+        if (Ꮡtx.done.Load()) {
             return ErrTxDone;
         }
         return tx.ctx.Err();
@@ -2506,7 +2502,7 @@ internal static error Commit⁔(/*this*/ ж<Tx> Ꮡtx) {
     default: {
         break;
     }}
-    if (!tx.done.CompareAndSwap(false, true)) {
+    if (!Ꮡtx.done.CompareAndSwap(false, true)) {
         return ErrTxDone;
     }
 
@@ -2536,7 +2532,7 @@ internal static Action rollbackHook;
 internal static error rollback⁔(/*this*/ ж<Tx> Ꮡtx, bool discardConn) {
     ref var tx = ref Ꮡtx.DerefOrNull();
 
-    if (!tx.done.CompareAndSwap(false, true)) {
+    if (!Ꮡtx.done.CompareAndSwap(false, true)) {
         return ErrTxDone;
     }
 

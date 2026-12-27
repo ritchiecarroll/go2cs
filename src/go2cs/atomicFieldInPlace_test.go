@@ -6,7 +6,7 @@
 // version 3 only, which can be found in the LICENSE file.
 // Additional permission for emitted output: see LICENSE-EXCEPTION (AGPL section 7).
 
-// Guards the in-place call of a hand-owned `ref` method on a field (fieldRendersAsRef in refVerdictPublication.go).
+// Guards the in-place call of a hand-owned `ref` method on a field (atomicFieldInPlace in refVerdictPublication.go).
 
 package main
 
@@ -19,8 +19,8 @@ import (
 )
 
 // TestAtomicFieldCallTakesTheFieldInPlace requires a call of an atomic's method on a field to read as Go spells it, for
-// every base fieldRendersAsRef admits, and every other form to keep the field's object: a local struct, an element, a
-// promoted field, atomic.Pointer, a method value and defer. A Mutex keeps it behind a pointer that is no receiver or
+// every base atomicFieldInPlace admits, and every other form to keep the field's object: a local struct, an element, a
+// promoted field, a path through a struct value with a managed field, atomic.Pointer, a method value and defer. A Mutex keeps it behind a pointer that is no receiver or
 // parameter, since its Lock can park (calleeIsSyncAtomic). A package of the module named atomic, with a Bool whose
 // Load keeps its receiver, must not be taken for sync/atomic.
 func TestAtomicFieldCallTakesTheFieldInPlace(t *testing.T) {
@@ -53,8 +53,24 @@ type stats struct {
 	on   atomic.Bool
 }
 
+type named struct {
+	uses atomic.Int64
+	text string
+}
+
+type numbers struct {
+	busy int
+	n    atomic.Int32
+}
+
+type mixed struct {
+	name string
+	uses atomic.Int64
+}
+
 type server struct {
 	stats stats
+	mixed mixed
 	next  *server
 	mu    sync.Mutex
 	cur   atomic.Pointer[stats]
@@ -66,8 +82,11 @@ type embeds struct{ stats }
 var global server
 
 func (s *server) receiver()    { s.stats.hits.Add(1); s.mu.Lock(); s.mu.Unlock() }
+func (s *server) mixedField()  { s.mixed.uses.Add(20) }
+func (n *numbers) onlyNumbers() { n.busy++; n.n.Add(21) }
 func parameter(s *server)      { s.stats.hits.Add(2) }
 func call(s *server) *server   { return s }
+func sameName(uses *named)     { uses.uses.Add(23) }
 
 func inPlace(p *server) {
 	s := call(p)
@@ -90,6 +109,7 @@ func kept(p *server) {
 	s.mu.Lock()
 	s.mu.Unlock()
 	fmt.Println(s.own.Load())
+	s.mixed.uses.Add(22)
 	add := s.stats.hits.Add
 	add(13)
 }
@@ -103,7 +123,10 @@ func deferred(p *server) {
 func main() {
 	s := &server{next: &server{}}
 	s.receiver()
+	s.mixedField()
+	(&numbers{}).onlyNumbers()
 	parameter(s)
+	sameName(&named{})
 	inPlace(s)
 	kept(s)
 	deferred(s)
@@ -130,8 +153,9 @@ func main() {
 	cs := readGenerated(t, filepath.Join(options.go2csPath, "src", "example.com", "inplace", "main.cs"))
 
 	for function, wants := range map[string][]string{
-		"void receiver(":  {"s.stats.hits.Add(1);", "s.mu.Lock();", "s.mu.Unlock();"},
-		"void parameter(": {"s.stats.hits.Add(2);"},
+		"void receiver(":    {AddressPrefix + "s.stats.hits.Add(1);", "s.mu.Lock();", "s.mu.Unlock();"},
+		"void onlyNumbers(": {" n.n.Add(21);"},
+		"void parameter(":   {"s.stats.hits.Add(2);"},
 		"void inPlace(": {"s.stats.hits.Add(3);", "s.next.stats.hits.Add(4);", "call(s).stats.on.Store(true);", "global.stats.hits.Add(5);",
 			"stats.hits.Add(6);"},
 	} {
@@ -151,10 +175,18 @@ func main() {
 	body := funcBody(t, cs, "void kept(")
 
 	for _, want := range []string{AddressPrefix + "hits.Add(10);", AddressPrefix + "hits.Add(11);", AddressPrefix + "hits).Add(12);",
-		AddressPrefix + "cur.Store(", AddressPrefix + "mu.Lock()", AddressPrefix + "mu.Unlock()", AddressPrefix + "own.Load()", AddressPrefix + "hits.Add;"} {
+		AddressPrefix + "cur.Store(", AddressPrefix + "mu.Lock()", AddressPrefix + "mu.Unlock()", AddressPrefix + "own.Load()", AddressPrefix + "hits.Add;", AddressPrefix + "uses.Add(22);"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("this form must keep the field's object (want %q):\n%s", want, body)
 		}
+	}
+
+	if body := funcBody(t, cs, "void sameName("); !strings.Contains(body, "uses."+AddressPrefix+"uses.Add(23);") || strings.Contains(body, "DerefOrNull") {
+		t.Errorf("a field named like its parameter must keep its object, and the function must take no alias:\n%s", body)
+	}
+
+	if body := funcBody(t, cs, "void mixedField("); !strings.Contains(body, AddressPrefix+"mixed."+AddressPrefix+"uses.Add(20);") {
+		t.Errorf("a path through a struct value with a string must keep the field's object:\n%s", body)
 	}
 
 	if body := funcBody(t, cs, "void deferred("); !strings.Contains(body, AddressPrefix+"hits.Add, (int64)14") {
