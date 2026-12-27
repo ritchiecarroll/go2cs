@@ -88,9 +88,6 @@ with the other system's flags, and can empty a file that exists. It says so now 
 **Faster:** taking the address of a slice's element through `unsafe`, as WebSocket libraries do for every message, takes about a
 third of the time.
 
-**Less disk for a large module:** a build can leave out gigabytes of copies that no program reads. The switch is for modules that
-bring no `golang.org/x` packages of their own ([Less disk for a build](ConvertingAModule.md#less-disk-for-a-build)).
-
 Nothing public was removed from the `go.*` packages, so your own C# code over them keeps building. If you come from a release
 before 1.26.12.1, read
 [what 1.26.12.1 changed](#december-26-2026--many-programs-that-gave-wrong-results-with-no-error-now-match-go-and-start-and-stop-as-go-programs-do)
