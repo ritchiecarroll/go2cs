@@ -80,26 +80,34 @@ runs. Read the publish's own result, its `error` lines and its exit status, befo
 
 Which wins depends on what the program spends its time on. The `win-x64` comparisons below come from the
 performance comparison's current table, measured on one Windows machine (an AMD Ryzen 5 PRO 6650U) against the
-`go.*` 1.26.10.2 packages; a bullet that uses another source names it.
+`go.*` 1.26.12.1 packages; a bullet that uses another source names it.
 
 - **Start time.** On `win-x64`, a Native AOT program started in about a third of the time the same program took
   under the JIT, though still slower than Go, and a ReadyToRun publish started in about three quarters of the JIT's
   time. On `linux-x64`, ReadyToRun cut a converted program's median start time by about a third against the JIT.
-- **Tight loops.** On `win-x64`, the JIT ran slice-indexing and floating-point loops faster than Native AOT, which
-  took about 2.2 and 3.3 times as long. On a pointer-heavy loop, Native AOT took about a quarter longer than the JIT.
-  Native AOT has no dynamic profile-guided optimization or on-stack replacement to tune a hot loop as it runs.
+- **Tight loops.** On `win-x64`, slice-indexing and floating-point loops ran as fast under Native AOT as under the JIT. On a
+  pointer-heavy loop, Native AOT took about a quarter longer than the JIT, and on recursive function calls nearly twice as
+  long. Native AOT has no dynamic profile-guided optimization or on-stack replacement to tune a hot loop as it runs.
+- **Strings.** On `win-x64`, a loop that builds and converts strings took about 4 times as long under Native AOT as under
+  the JIT, and one that matches string literals about twice as long.
 - **Maps.** On `win-x64`, converted map code ran faster than Go under the JIT, ReadyToRun and Native AOT, and fastest
   under the JIT and ReadyToRun.
-- **Interfaces.** On `win-x64`, calling interface methods and asserting to concrete types took about 1.5 to 1.7 times
-  as long under Native AOT as under the JIT. The one interface path with no compile-time answer, asserting a value to
-  an interface it satisfies only structurally, took about twice as long under Native AOT as under the JIT.
-- **Memory.** On `win-x64`, in the performance comparison's Go 1.23.1 table under History, a Native AOT program's
-  peak working set was lower than the JIT's on every benchmark. The current table reports time only.
+- **Interfaces.** On `win-x64`, calling interface methods and asserting to concrete types took about as long under Native
+  AOT as under the JIT. The one interface path with no compile-time answer, asserting a value to an interface it satisfies
+  only structurally, took about 1.3 to 1.4 times as long under Native AOT as under the JIT.
+- **Memory.** On `win-x64`, a Native AOT program's peak working set was higher than the JIT's on every benchmark, by 8
+  to 19 MB on most of them, and a ReadyToRun publish's was lower than the JIT's.
 - **Build cost.** A Native AOT publish compiles every converted package the program references, so it is slow and the
   executable is large. [Known issues](KnownIssues.md#a-native-aot-publish-of-a-program-that-references-the-packages-is-slow-and-large)
   has the measured cost and its platform.
 
-<!-- Sources from 2026-11-09. The start-time, tight-loop, map and interface bullets: Performance.md's current table
+<!-- Sources from 2026-12-26. The win-x64 bullets: Performance.md's current table (go.* 1.26.12.1,
+     docs/phase4/DATA-12612-perf.md sections 2 and 3). Startup JIT 588.1, ReadyToRun 437.9 (0.74), AOT 203.8 ms (0.35; Go
+     25.0); Sieve JIT 138.3 vs AOT 130.0 (0.94), MatMul 216.3 vs 211.8 (0.98), RefLower 499.9 vs 635.5 (1.27), Fib 96.6 vs
+     179.4 (1.86); String 271.3 vs 1,055.6 (3.89), StringMatch 660.5 vs 1,296.9 (1.96); Map Go 646.1, JIT 243.9, ReadyToRun
+     240.1, AOT 282.3; IfaceCall 383.0 vs 347.7 (0.91), Iface 387.4 vs 422.8 (1.09), IfaceShell 549.7 vs 734.3 (1.34),
+     IfaceShellChurn 875.2 vs 1,248.3 (1.43); peak working set: section 3's memory table. -->
+<!-- The bullets' values before that, from 2026-11-09. The start-time, tight-loop, map and interface bullets: Performance.md's current table
      (G-LAPTOP, AMD Ryzen 5 PRO 6650U, Windows 10.0.26300, win-x64, SDK 10.0.400 / runtime 10.0.11, go.* 1.26.10.2,
      2026-11-04/05). Startup JIT 506.4, ReadyToRun 371.4 (0.73), AOT 158.8 ms (0.31; Go 26.1); Sieve JIT 134.0 vs AOT
      295.0 (2.20), MatMul 217.0 vs 726.8 (3.35), RefLower 510.2 vs 644.5 (1.26); Map Go 661.7, JIT 251.0, ReadyToRun

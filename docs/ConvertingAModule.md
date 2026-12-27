@@ -39,13 +39,14 @@ a genuine dependency graph:
 mkdir colordemo
 cd colordemo
 go mod init example.com/colordemo
-go mod edit -go=1.26
+go mod edit "-go=1.26"
 ```
 
 `go mod init` can write the version of the Go you have installed into `go.mod`, and go2cs refuses a module whose `go`
-line names a newer Go than the one it converts with. The last command sets that line to Go 1.26.
+line names a newer Go than the one it converts with. The last command sets that line to Go 1.26; without the
+quotes, PowerShell splits its argument at the dot. <!-- H, 2026-12-26, go2cs 1.26.12.1: unquoted, PowerShell 7.6.7 and 5.1 pass `-go=1` and `.26`, and go refuses it. -->
 <!-- C5, 2026-12-21, linux-x64, Go 1.27.5: `go mod init` wrote `go 1.27.5` and the conversion was refused; with
-     `go mod edit -go=1.26` steps 1-4 passed (5 of 5 packages, build 0 warnings, run output as expected). -->
+     `go mod edit -go=1.26` (bash) steps 1-4 passed (5 of 5 packages, build 0 warnings, run output as expected). -->
 
 Create `main.go` with this content (`go mod tidy` needs a real source file — with none present it
 reports `warning: "all" matched no packages`):
@@ -60,7 +61,8 @@ func main() {
 }
 ```
 
-To create the file from the command line, paste one of these. Each writes exactly the program above:
+To create the file from the command line, paste one of these. Each writes the program above, with
+spaces for its tab, because a shell can take a pasted tab for a request to complete a word:
 
 ```powershell
 @'
@@ -233,7 +235,8 @@ To ship the app, `dotnet publish -c Release -r <runtime>` produces a self-contai
 program ([Tuning converted code](Tuning.md#choosing-a-deployment) compares it with the JIT and Native AOT). A converted project trims in partial mode: the .NET framework is trimmed, while golib, the
 converted packages and the app itself are kept whole, so the members they reach by reflection survive the
 publish. A project may set its own `TrimMode`. The publish prints IL2104 trim warnings, and the program still runs
-([Limitations](Limitations.md#what-works-but-costs-you-something) says what they mean).
+([Limitations](Limitations.md#what-works-but-costs-you-something) says what they mean). If you add C# code of your own that
+uses `System.Text.Json`, it needs [one property](ConsumingGoFromCSharp.md#good-to-know) in the project.
 
 _Expected output:_
 
@@ -434,8 +437,15 @@ converted and published each third-party module. A mapped module is **referenced
 exact-pinned `PackageReference` per module. A mapping applies only when a published version describes itself (in
 `go2cs/source-metadata.txt`) as that module, at exactly the version your build selects, and was built for this
 go2cs release; the highest such revision wins. Anything else converts locally, and the end-of-run table says why.
-A module supplied by a `replace` directive is never mapped. A mapped package that itself depends on another
-third-party package is not yet tested end to end.
+A module supplied by a `replace` directive is never mapped.
+
+A mapped package that itself requires a third-party module applies only when your build selects the version of that
+module that the package was built against. For example, the package for `github.com/spf13/cobra` v1.10.2 was built
+against `github.com/spf13/pflag` v1.0.9, which `go get github.com/spf13/cobra@v1.10.2` selects. If your `go.mod` selects
+pflag v1.0.10, go2cs converts cobra from source instead, and a warning says why. The program works both ways.
+`go list -m all` shows the versions your build selects.
+<!-- 2026-12-27: run with go2cs 1.26.12.1 against nuget.org, a cobra program with each of the two versions of pflag: both build,
+     and both print what Go prints. The rule is closeNuGetSubstitutions in src/go2cs/nugetSubstitution.go. -->
 
 The choices are pinned, with each package's SHA-512, in `go2cs.nuget.lock` in the output root. A later run reuses
 the pin offline, warns if a source now disagrees, and refuses a package whose bytes no longer match.

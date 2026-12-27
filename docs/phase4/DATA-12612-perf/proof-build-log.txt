@@ -1,0 +1,20 @@
+start 2026-12-26 15:08:26 go version go1.26.12 windows/amd64 dotnet 10.0.400
+ts-tree rc=0 33s errors=0 free=49G
+go-parsedemo rc=0 30s errors=0 free=47G
+go-checkdemo rc=0 56s errors=0 free=48G
+go-emitdemo rc=0 5s errors=0 free=48G
+go-mfdemo rc=0 4s errors=0 free=48G
+go-sqlite-perf rc=0 56s errors=0 free=48G
+go-sqlite-old rc=0 1s errors=0 free=48G
+go-cgo-perf rc=0 28s errors=0 free=48G
+conv-cgo-perf rc=0 57s errors=0 free=48G
+conv-sqlite-perf rc=0 93s errors=0 free=48G
+conv-sqlite-old rc=0 92s errors=0 free=48G
+cs-parsedemo rc=0 147s errors=0 free=48G
+cs-checkdemo rc=0 98s errors=0 free=47G
+cs-emitdemo rc=0 18s errors=0 free=47G
+cs-mfdemo rc=0 17s errors=0 free=47G
+cs-cgo-perf rc=0 7s errors=0 free=47G
+cs-sqlite-perf rc=0 286s errors=0 free=47G
+cs-sqlite-old rc=0 14s errors=0 free=47G
+end 2026-12-26 15:25:53

@@ -1,0 +1,40 @@
+process Process(6520) pid 6520 traced span 3176 ms (session 3184 ms)
+GC: 34 collections, pause total 14 ms, max pause 3.9 ms, allocated 0.28 GB, peak heap 11 MB, gen2 0
+GC pause share of the traced span: 0.4%
+JIT: 0 methods compiled, 0 ms compiling (thread time)
+AllocationTick bytes: 0.27 GB over 99 types; top 25 by bytes:
+    8.0%         22 MB  Root
+    7.5%         21 MB  go.ElemRefBox`1[go.database.sql.driver_package+NamedValue]
+    7.4%         21 MB  System.Object[]
+    5.1%         14 MB  go.slice`1[System.Byte]
+    4.8%         13 MB  go.StandardBox`1[go.github.com.mattn.go_sqlite3.sqlite3ꓸC_package+longlong]
+    4.4%         12 MB  NamedValue[]
+    3.7%         10 MB  <>c__DisplayClass683_0
+    3.6%         10 MB  buffer
+    3.6%         10 MB  System.Action
+    3.6%         10 MB  Root[]
+    2.9%          8 MB  <>c__DisplayClass278_0
+    2.7%          8 MB  System.Action`1[go.error]
+    2.7%          7 MB  System.Collections.Generic.List`1[go.golib.GoCgoImages+Root]
+    2.6%          7 MB  releaseConn
+    2.6%          7 MB  System.IntPtr
+    2.4%          7 MB  System.Func`2[go.database.sql_package+connReuseStrategy,go.error]
+    2.4%          7 MB  <>c__DisplayClass285_0
+    2.3%          7 MB  go.StandardBox`1[go.github.com.mattn.go_sqlite3.sqlite3_package+SQLiteResult]
+    2.3%          6 MB  go.FieldRefBox`1[go.github.com.mattn.go_sqlite3.sqlite3ꓸC_package+char]
+    2.1%          6 MB  go.ElemRefBox`1[System.Byte]
+    1.8%          5 MB  go.StandardBox`1[go.database.sql_package+Result]
+    1.5%          4 MB  go.SelectOp
+    1.3%          4 MB  longlong[]
+    1.2%          3 MB  SQLiteResult[]
+    1.2%          3 MB  go.SlottedStandardBox`1[go.database.sql_package+Rows]
+    1.1%          3 MB  driverResult
+    1.1%          3 MB  System.Int64
+    1.1%          3 MB  backgroundCtx
+    0.9%          2 MB  go.SelectOp[]
+    0.8%          2 MB  System.Double
+    0.8%          2 MB  System.Type[]
+    0.7%          2 MB  System.Byte[]
+    0.6%          2 MB  go.StandardBox`1[go.error]
+    0.5%          2 MB  go.string
+    0.5%          1 MB  StmtжfinalCloser
