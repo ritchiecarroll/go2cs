@@ -18,13 +18,13 @@ their full text.
 is still converted from Go 1.26.12. Most of the fixes are in the converter, so update the `go2cs` tool and convert your program
 again to get them.
 
-<!-- COORD: this paragraph is for a release with the nugetgo packages rebuilt for it. Measured by C5 on 2026-12-27 with the packages of
-     run 52103295315: uuid and cobra, converted by the public 1.26.12.1, stop with NU1107; so do 20 of the 22 published packages in
-     a C# project beside go.fmt. Converted again with a rebuilt revision, or built with the version named, they are right. -->
+<!-- COORD: not needed if the release goes out as a prerelease version. Measured by C5 on 2026-12-27 with the packages of run
+     52103295315: uuid and cobra, converted by the public 1.26.12.1, stop with NU1107; so do 20 of the 22 published packages in a C#
+     project beside go.fmt. Converted again, or built with the version named, the programs are right. -->
 **Convert again before you build, if your program uses a module that go2cs takes as a NuGet package,** such as `google/uuid` or
 `spf13/cobra`. A program that you converted with 1.26.12.1 takes the new `go.*` packages by itself, and restore then stops with
-`NU1107`, a version conflict. To stay on the old release, name it: `dotnet build -p:GoStdLibVersion=1.26.12.1`. In a C# project, move
-each `nugetgo.*` reference to its newest revision together with the `go.*` ones
+`NU1107`, a version conflict. To stay on the old release, name it: `dotnet build -p:GoStdLibVersion=1.26.12.1`. In a C# project, keep
+the `go.*` references at 1.26.12.1 until the `nugetgo.*` package has a revision for the new release
 ([Known issues](KnownIssues.md#a-nugetgo-package-built-on-126103-beside-the-go-126111-packages-fails-at-restore)).
 
 **Three faults that came with 1.26.12.1 are gone:**
