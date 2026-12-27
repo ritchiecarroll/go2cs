@@ -37,15 +37,17 @@ type converterPathGlobals struct {
 	packageName                  string
 	currentPackageGorootVendored bool
 	currentPackageOutsideGoroot  bool
+	currentPackageIsExternalTest bool
 }
 
 func snapshotConverterPathGlobals() converterPathGlobals {
-	return converterPathGlobals{currentPackagePath, packageName, currentPackageGorootVendored, currentPackageOutsideGoroot}
+	return converterPathGlobals{currentPackagePath, packageName, currentPackageGorootVendored, currentPackageOutsideGoroot, currentPackageIsExternalTest}
 }
 
 func (g converterPathGlobals) restore() {
 	currentPackagePath, packageName, currentPackageGorootVendored = g.currentPackagePath, g.packageName, g.currentPackageGorootVendored
 	currentPackageOutsideGoroot = g.currentPackageOutsideGoroot
+	currentPackageIsExternalTest = g.currentPackageIsExternalTest
 }
 
 // isolateConverterPathGlobals restores the package-identity globals to their present values when the
@@ -78,6 +80,10 @@ func leakedConverterPathGlobals() string {
 		leaked = append(leaked, "currentPackageOutsideGoroot=true")
 	}
 
+	if currentPackageIsExternalTest {
+		leaked = append(leaked, "currentPackageIsExternalTest=true")
+	}
+
 	return strings.Join(leaked, ", ")
 }
 
@@ -95,6 +101,7 @@ func TestLeakedConverterPathGlobalsNamesEachLeakedValue(t *testing.T) {
 	isolateConverterPathGlobals(t)
 
 	currentPackagePath, packageName, currentPackageGorootVendored, currentPackageOutsideGoroot = "", "", false, false
+	currentPackageIsExternalTest = false
 
 	if leaked := leakedConverterPathGlobals(); leaked != "" {
 		t.Fatalf("zero values read as leaked: %s", leaked)
@@ -104,10 +111,11 @@ func TestLeakedConverterPathGlobalsNamesEachLeakedValue(t *testing.T) {
 	packageName = "leak"
 	currentPackageGorootVendored = true
 	currentPackageOutsideGoroot = true
+	currentPackageIsExternalTest = true
 
 	leaked := leakedConverterPathGlobals()
 
-	for _, want := range []string{`currentPackagePath="example.com/leak"`, `packageName="leak"`, "currentPackageGorootVendored=true", "currentPackageOutsideGoroot=true"} {
+	for _, want := range []string{`currentPackagePath="example.com/leak"`, `packageName="leak"`, "currentPackageGorootVendored=true", "currentPackageOutsideGoroot=true", "currentPackageIsExternalTest=true"} {
 		if !strings.Contains(leaked, want) {
 			t.Fatalf("leak report must name %s, got %q", want, leaked)
 		}

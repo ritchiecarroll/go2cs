@@ -3680,7 +3680,8 @@ internal static error ServeTLS⁔(/*this*/ ж<Server> Ꮡs, net.Listener l, @str
     if (!configHasCert || certFile != ""u8 || keyFile != ""u8) {
         error err = default;
         config.Certificates = new slice<tls.Certificate>(1);
-        (config.Certificates[0], err) = tls.LoadX509KeyPair(certFile, keyFile);
+        var (ᴛ1, ᴛ2) = tls.LoadX509KeyPair(certFile, keyFile);
+        (config.Certificates[0], err) = (ᴛ1, ᴛ2);
         if (err != nil) {
             return err;
         }

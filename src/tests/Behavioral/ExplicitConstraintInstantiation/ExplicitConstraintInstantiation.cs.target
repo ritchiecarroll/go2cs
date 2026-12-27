@@ -12,11 +12,11 @@ partial struct item {
 
 internal static @string Name(this ref item i) { return i.s; }
 
-internal static @string viaGeneric<T>()
-    where T : lib.Namer
+internal static @string viaGeneric<T, TΔNamer>()
+    where TΔNamer : struct, lib.NamerΔshape<T>
 {
     slice<T> z = default;
-    return lib.Walk(z) + "|via|"u8 + fmt.Sprintf("%T"u8, z);
+    return lib.Walk<lib.Namer>(builtin.widen<T, lib.Namer>(z, elemᴛ0 => ((any)(elemᴛ0).OrTypedNilOf())?._<lib.Namer>())) + "|via|"u8 + fmt.Sprintf("%T"u8, z);
 }
 
 public partial struct Anon_R0 /*dyn*/ {
@@ -50,8 +50,8 @@ internal static partial void main() {
 
     fmt.Println(lib.One<itemжNamerᴾ>(xs[0]));
 
-    fmt.Println(viaGeneric<itemжNamerᴾ>());
-    var f = global::go.golib.GoFuncValue.Of<Func<@string>>("ExplicitConstraintInstantiation.viaGeneric[*ExplicitConstraintInstantiation.item]", [GoWrapper("viaGeneric[...]")] () => viaGeneric<itemжNamerᴾ>());
+    fmt.Println(viaGeneric<ж<item>, lib.NamerΔshapeDyn<ж<item>>>());
+    var f = viaGeneric<ж<item>, lib.NamerΔshapeDyn<ж<item>>>;
     fmt.Println(f());
 
     fmt.Println(Anon().X);

@@ -63,6 +63,12 @@ func (v *Visitor) unsizedZeroParams(t types.Type) (params []*types.TypeParam, is
 		return nil, false
 	}
 
+	return unsizedParamsHeld(t), false
+}
+
+// unsizedParamsHeld returns the type parameters t holds by value, through nested structs and arrays, whose type argument
+// can be an unnamed array.
+func unsizedParamsHeld(t types.Type) (params []*types.TypeParam) {
 	seen := map[types.Type]bool{}
 
 	var walk func(types.Type)
@@ -96,7 +102,7 @@ func (v *Visitor) unsizedZeroParams(t types.Type) (params []*types.TypeParam, is
 
 	walk(t)
 
-	return params, false
+	return params
 }
 
 // typeParamMayBeUnnamedArray reports whether an unnamed array can be typeParam's type argument: its constraint declares

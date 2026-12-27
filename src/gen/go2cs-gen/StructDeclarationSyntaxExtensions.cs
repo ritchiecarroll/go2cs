@@ -711,8 +711,9 @@ public static class StructDeclarationSyntaxExtensions
         string? packageClass = PackageClass(structDeclaration);
 
         // Get all extension method declarations in the compilation
-        IEnumerable<MethodDeclarationSyntax> extensions = DeclarationIndex.Of(compilation).StaticMethods
-            .Where(method => method.IsExtensionMethodForStruct(structName, packageClass) || RenamedReceiverParameters(method, structDeclaration, isBox: false) is not null);
+        DeclarationIndex index = DeclarationIndex.Of(compilation);
+        IEnumerable<MethodDeclarationSyntax> extensions = index.StaticMethods
+            .Where(method => method.IsExtensionMethodForStruct(structName, packageClass, index) || RenamedReceiverParameters(method, structDeclaration, isBox: false) is not null);
 
         return extensions.Select(method => GetReceiverMethodInfo(method, structDeclaration, compilation, isBox: false));
     }
@@ -734,15 +735,16 @@ public static class StructDeclarationSyntaxExtensions
     {
         string boxType = WithoutWhitespace($"{PointerPrefix}<{DeclaredTypeText(structDeclaration)}>");
         string? packageClass = PackageClass(structDeclaration);
+        DeclarationIndex index = DeclarationIndex.Of(compilation);
 
-        return DeclarationIndex.Of(compilation).StaticMethods
+        return index.StaticMethods
             .Where(method =>
             {
                 ParameterSyntax? firstParam = method.ParameterList.Parameters.FirstOrDefault();
 
                 return firstParam is not null &&
                        firstParam.Modifiers.Any(m => m.IsKind(SyntaxKind.ThisKeyword)) &&
-                       ReceiverIs(firstParam, boxType, packageClass) ||
+                       ReceiverIs(firstParam, boxType, packageClass, index) ||
                        RenamedReceiverParameters(method, structDeclaration, isBox: true) is not null;
             })
             .Select(method => GetReceiverMethodInfo(method, structDeclaration, compilation, isBox: true));
@@ -820,9 +822,13 @@ public static class StructDeclarationSyntaxExtensions
     // had no methods of its own: an interface it embeds answered for the methods it overrides, and a struct it embeds
     // promoted them beside its own (CS0121). Another class's type of the same name stays another type: a test assembly
     // holds both `gob_package.Point` and `gob_test_package.Point`.
-    private static bool ReceiverIs(ParameterSyntax receiver, string typeText, string? packageClass)
+    // A method declared through an alias of the type (`type alias = over`, `this alias o`) is the type's as well.
+    private static bool ReceiverIs(ParameterSyntax receiver, string typeText, string? packageClass, DeclarationIndex index)
     {
         string text = receiver.Type?.ToString() ?? "";
+
+        if (text != typeText && receiver.Type is not null)
+            text = index.TypeText(receiver.Type);
 
         if (packageClass is not null && text != typeText)
             text = WithoutClass(text, packageClass);
@@ -859,10 +865,11 @@ public static class StructDeclarationSyntaxExtensions
     public static List<(string Name, string TypeName)> GetEmbeddedPointerHopNames(this StructDeclarationSyntax structDeclaration, Compilation compilation)
     {
         List<(string, string)> hops = [];
+        DeclarationIndex index = DeclarationIndex.Of(compilation);
 
         foreach ((string name, TypeSyntax type) in structDeclaration.EmbedDeclarations(compilation))
         {
-            string typeText = type.ToString();
+            string typeText = index.TypeText(type);
 
             if (typeText.StartsWith("ж<") && typeText.EndsWith(">"))
                 hops.Add((name, typeText.Substring(2, typeText.Length - 3)));
@@ -912,15 +919,17 @@ public static class StructDeclarationSyntaxExtensions
     public static List<(string Name, string TypeName)> GetEmbeddedValueHopNames(this StructDeclarationSyntax structDeclaration, Compilation compilation)
     {
         List<(string, string)> hops = [];
+        DeclarationIndex index = DeclarationIndex.Of(compilation);
 
         foreach ((string name, TypeSyntax type) in structDeclaration.EmbedDeclarations(compilation))
         {
-            string typeText = type.ToString();
+            string typeText = index.TypeText(type);
 
             if (typeText.StartsWith("ж<") || typeText.Contains('<'))
                 continue;
 
-            string simpleTypeName = typeText;
+            // The embed has the name its type is written with, which for an alias is the alias's.
+            string simpleTypeName = type.ToString();
             int lastDot = simpleTypeName.LastIndexOf('.');
 
             if (lastDot >= 0)
@@ -947,7 +956,7 @@ public static class StructDeclarationSyntaxExtensions
         return structDeclaration.EmbedDeclarations(compilation).Any(embed => !embed.Type.ToString().StartsWith("ж<") && !listed.Contains(embed.Name));
     }
 
-    private static bool IsExtensionMethodForStruct(this MethodDeclarationSyntax method, string structName, string? packageClass)
+    private static bool IsExtensionMethodForStruct(this MethodDeclarationSyntax method, string structName, string? packageClass, DeclarationIndex index)
     {
         ParameterSyntax? firstParam = method.ParameterList.Parameters.FirstOrDefault();
 
@@ -955,7 +964,7 @@ public static class StructDeclarationSyntaxExtensions
             return false;
 
         // `ref`, `in` and `ref readonly` are modifiers of the parameter, not of its type.
-        return ReceiverIs(firstParam, structName, packageClass);
+        return ReceiverIs(firstParam, structName, packageClass, index);
     }
 
     /// <summary>
@@ -984,15 +993,16 @@ public static class StructDeclarationSyntaxExtensions
     {
         string boxType = WithoutWhitespace($"ж<{typeName}>");
         GenericNameSyntax? genericType = SyntaxFactory.ParseTypeName(typeName) as GenericNameSyntax;
+        DeclarationIndex index = DeclarationIndex.Of(compilation);
 
-        return new HashSet<string>(DeclarationIndex.Of(compilation).StaticMethods
+        return new HashSet<string>(index.StaticMethods
             .Where(method =>
             {
                 ParameterSyntax? firstParam = method.ParameterList.Parameters.FirstOrDefault();
 
                 return firstParam is not null &&
                        firstParam.Modifiers.Any(m => m.IsKind(SyntaxKind.ThisKeyword)) &&
-                       ReceiverIs(firstParam, boxType, packageClass) ||
+                       ReceiverIs(firstParam, boxType, packageClass, index) ||
                        genericType is not null && ReceiverParameterNames(method, genericType.Identifier.Text, genericType.Arity, isBox: true, packageClass) is not null;
             })
             .Select(method => method.Identifier.Text), StringComparer.Ordinal);
@@ -1023,13 +1033,14 @@ public static class StructDeclarationSyntaxExtensions
     {
         string boxType = WithoutWhitespace($"ж<{typeName}>");
         Dictionary<string, string> returnTypes = new(StringComparer.Ordinal);
+        DeclarationIndex index = DeclarationIndex.Of(compilation);
 
-        foreach (MethodDeclarationSyntax method in DeclarationIndex.Of(compilation).StaticMethods)
+        foreach (MethodDeclarationSyntax method in index.StaticMethods)
         {
             ParameterSyntax? firstParam = method.ParameterList.Parameters.FirstOrDefault();
 
             if (firstParam is null || !firstParam.Modifiers.Any(modifier => modifier.IsKind(SyntaxKind.ThisKeyword)) ||
-                !ReceiverIs(firstParam, boxType, packageClass))
+                !ReceiverIs(firstParam, boxType, packageClass, index))
                 continue;
 
             ITypeSymbol? returnSymbol = compilation.GetSemanticModel(method.SyntaxTree).GetTypeInfo(method.ReturnType).Type;

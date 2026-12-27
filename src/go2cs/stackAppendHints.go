@@ -18,7 +18,6 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
-	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -802,37 +801,16 @@ var stackAppendUnitHeader = regexp.MustCompile(`^# (\S+)(?: \[(\S+)\.test\])?$`)
 
 // stackAppendExpectedUnits is the compile units a harvest must report: the ones that compile a candidate site. A unit
 // the compiler runs on prints the -d=variablemakehash line of every slice local, so a unit that compiles a candidate
-// always has output.
-func stackAppendExpectedUnits(subset []FileEntry, sites []*appendSite, fset *token.FileSet, tests bool) []string {
-	if !tests {
+// always has output. A conversion holds the files of one test variant, so its test sites are all of one unit.
+func stackAppendExpectedUnits(tests bool) []string {
+	switch {
+	case !tests:
 		return []string{stackAppendUnitPackage}
+	case currentPackageIsExternalTest:
+		return []string{stackAppendUnitExternalTest}
 	}
 
-	external := map[string]bool{}
-
-	for _, entry := range subset {
-		external[filepath.Base(entry.filePath)] = strings.HasSuffix(entry.file.Name.Name, "_test")
-	}
-
-	var units []string
-
-	for _, site := range sites {
-		if !site.candidate {
-			continue
-		}
-
-		unit := stackAppendUnitInternalTest
-
-		if external[filepath.Base(fset.Position(site.call.Pos()).Filename)] {
-			unit = stackAppendUnitExternalTest
-		}
-
-		if !slices.Contains(units, unit) {
-			units = append(units, unit)
-		}
-	}
-
-	return units
+	return []string{stackAppendUnitInternalTest}
 }
 
 // missingStackAppendUnits is the units of want for which output carries no header, so no compiler output.
@@ -982,7 +960,7 @@ func collectStackAppendHints(files []FileEntry, fset *token.FileSet, pkg *types.
 
 		var perTarget []map[*appendSite]stackAppendStatus
 		var verdicts []*appendVerdicts
-		units := stackAppendExpectedUnits(subset, sites, fset, tests)
+		units := stackAppendExpectedUnits(tests)
 
 		for _, target := range stackAppendHarvestTargets {
 			output := stackAppendHarvestAnswer(dir, tests, target, options, units)

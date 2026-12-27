@@ -277,44 +277,159 @@ public unsafe class NativeStructMarshalDeepTests
     }
 
     [TestMethod]
-    public void AnEarlierElementCannotJoinARunAlreadyCopied()
+    public void AnEarlierElementTakesTheRunFromItsOwnPlace()
     {
+        // recvmmsg with message 0 over &iov[1] and message 1 over &iov[0]: one buffer list, one copy, whichever comes first.
         slice<ExplicitAccess> entries = new slice<ExplicitAccess>(3);
         ж<ExplicitAccess> e0 = new ElemRefBox<ExplicitAccess>(entries, 0);
         ж<ExplicitAccess> e1 = new ElemRefBox<ExplicitAccess>(entries, 1);
-        Probe probe = new() { Body = _ => 0 };
+        ж<ExplicitAccess> e2 = new ElemRefBox<ExplicitAccess>(entries, 2);
+        entries[2].Mode = 5;
 
-        PanicException refused = Assert.ThrowsException<PanicException>(() => call(probe, token(e1), token(e0)));
+        Probe probe = new()
+        {
+            Body = args =>
+            {
+                Assert.AreEqual(args[2] + 2 * 48, args[0]);
+                Assert.AreEqual(args[2] + 48, args[1]);
+                Assert.AreEqual(5, *(int*)((byte*)args[0] + 4));
 
-        StringAssert.Contains(refused.Message, "argument 1");
-        StringAssert.Contains(refused.Message, "element 0");
-        Assert.IsFalse(probe.Invoked, "the call must not run");
+                *(int*)((byte*)args[1] + 4) = 6;
+                *(int*)((byte*)args[2] + 4) = 7;
+                return 0;
+            }
+        };
+
+        call(probe, token(e2), token(e1), token(e0));
+
+        Assert.AreEqual(7, entries[0].Mode);
+        Assert.AreEqual(6, entries[1].Mode);
+        Assert.AreEqual(5, entries[2].Mode);
     }
 
     [TestMethod]
-    public void AFieldViewAfterItsStructsBoxIsRefusedByName()
+    public void AFieldViewLiesInsideItsStructsCopy_WhicheverComesFirst()
     {
-        heap(new Holder(), out ж<Holder> root);
-        ж<Trustee> second = root.of(ᏑSecond);
-        Probe probe = new() { Body = _ => 0 };
+        foreach (bool structFirst in new[] { true, false })
+        {
+            heap(new Holder(), out ж<Holder> root);
+            root.Value.First.Form = 3;
+            nuint whole = token(root), field = token(root.of(ᏑSecond));
+            Assert.AreEqual(whole + 32, field, "precondition: the field's number is its struct's plus its Go offset");
 
-        PanicException refused = Assert.ThrowsException<PanicException>(() => call(probe, token(root), token(second)));
+            Probe probe = new()
+            {
+                Body = args =>
+                {
+                    byte* start = (byte*)args[structFirst ? 0 : 1], second = (byte*)args[structFirst ? 1 : 0];
+                    Assert.AreEqual((nuint)(start + 32), (nuint)second, "the field is inside the struct's copy");
+                    Assert.AreEqual(3, *(int*)(start + 12));
 
-        StringAssert.Contains(refused.Message, "argument 1 aliases argument 0's storage");
-        Assert.IsFalse(probe.Invoked, "the call must not run");
+                    *(int*)(start + 16) = 8;
+                    *(int*)(second + 16) = 9;
+                    return 0;
+                }
+            };
+
+            call(probe, structFirst ? whole : field, structFirst ? field : whole);
+
+            Assert.AreEqual(8, root.Value.First.Type);
+            Assert.AreEqual(9, root.Value.Second.Type);
+        }
+    }
+
+    // A message header beside its buffer list in one struct, as `type reader struct { iov Iovec; msg Msghdr }`: Head points
+    // at Data's place, and the header's own first field points back at the list.
+    public struct Reader
+    {
+        public Buf List;
+        public Head Header;
+        public int Reads;
+    }
+
+    // The same beside a field with no native image, so the struct cannot be copied whole.
+    public struct NamedReader
+    {
+        public Buf List;
+        public Head Header;
+        public @string Name;
+    }
+
+    public struct Head
+    {
+        public ж<Buf> List;
+        public int Flags;
+    }
+
+    private static ref Buf ᏑList(object p) => ref ((ж<Reader>)p).Value.List;
+
+    private static ref Head ᏑHeader(object p) => ref ((ж<Reader>)p).Value.Header;
+
+    private static class Named2
+    {
+        public static ref Buf ᏑList(object p) => ref ((ж<NamedReader>)p).Value.List;
+
+        public static ref Head ᏑHeader(object p) => ref ((ж<NamedReader>)p).Value.Header;
     }
 
     [TestMethod]
-    public void AStructsBoxAfterOneOfItsFieldViewsIsRefusedByName()
+    public void AHeaderBesideTheListItNamesCrosses()
     {
-        heap(new Holder(), out ж<Holder> root);
-        ж<Trustee> second = root.of(ᏑSecond);
-        Probe probe = new() { Body = _ => 0 };
+        heap(new Reader(), out ж<Reader> root);
+        root.Value.Reads = 1;
+        root.Value.List.Len = 11;
+        root.Value.Header.List = root.of(ᏑList);
 
-        PanicException refused = Assert.ThrowsException<PanicException>(() => call(probe, 0, token(second), token(root)));
+        Probe probe = new()
+        {
+            Body = args =>
+            {
+                byte* header = (byte*)args[0];
+                Assert.AreEqual((nuint)(header - 16), *(nuint*)header, "the header names the list at its place in the struct");
+                Assert.AreEqual(11u, *(uint*)*(nuint*)header);
 
-        StringAssert.Contains(refused.Message, "argument 2 aliases argument 1's storage");
-        Assert.IsFalse(probe.Invoked, "the call must not run");
+                // Another goroutine writes a field the callee was not given.
+                root.Value.Reads = 2;
+                *(int*)(header + 8) = 0x20;
+                return 0;
+            }
+        };
+
+        call(probe, token(root.of(ᏑHeader)));
+
+        Assert.AreEqual(0x20, root.Value.Header.Flags);
+        Assert.AreEqual(2, root.Value.Reads);
+        Assert.AreEqual(11u, root.Value.List.Len);
+        Assert.IsTrue(root.Value.Header.List == root.of(ᏑList), "the header still names the list");
+    }
+
+    [TestMethod]
+    public void AHeaderBesideTheListItNamesCrosses_InAStructThatIsNotCopied()
+    {
+        heap(new NamedReader(), out ж<NamedReader> root);
+        root.Value.Name = "reader"u8;
+        root.Value.List.Len = 11;
+        root.Value.Header.List = root.of(Named2.ᏑList);
+
+        Probe probe = new()
+        {
+            Body = args =>
+            {
+                byte* header = (byte*)args[0];
+                Assert.AreEqual(11u, *(uint*)*(nuint*)header);
+                Assert.AreEqual(*(nuint*)header, args[1], "the list has one copy");
+
+                *(int*)(header + 8) = 0x20;
+                *(uint*)*(nuint*)header = 12;
+                return 0;
+            }
+        };
+
+        call(probe, token(root.of(Named2.ᏑHeader)), token(root.of(Named2.ᏑList)));
+
+        Assert.AreEqual(0x20, root.Value.Header.Flags);
+        Assert.AreEqual(12u, root.Value.List.Len);
+        Assert.AreEqual("reader", root.Value.Name.ToString());
     }
 
     [TestMethod]
@@ -347,18 +462,6 @@ public unsafe class NativeStructMarshalDeepTests
 
         Assert.AreEqual(8, root.Value.First.Type);
         Assert.AreEqual(9, root.Value.Second.Type);
-    }
-
-    [TestMethod]
-    public void TwoFieldViewsOfOneStructAreRefusedByName()
-    {
-        heap(new Holder(), out ж<Holder> root);
-        Probe probe = new() { Body = _ => 0 };
-
-        PanicException refused = Assert.ThrowsException<PanicException>(() => call(probe, token(root.of(ᏑFirst)), token(root.of(ᏑSecond))));
-
-        StringAssert.Contains(refused.Message, "argument 1 aliases argument 0's storage");
-        Assert.IsFalse(probe.Invoked, "the call must not run");
     }
 
     [TestMethod]

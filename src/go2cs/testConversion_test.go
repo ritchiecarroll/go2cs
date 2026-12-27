@@ -3838,6 +3838,7 @@ func TestMergedStaleGoImplementSpellingCollapses(t *testing.T) {
 	}
 
 	resetPackageState(&packages.Package{})
+	currentPackageIsExternalTest = true
 	packageName = "heap_test"
 	packageNamespace = "go.container"
 
@@ -3982,6 +3983,7 @@ func TestWriteExternalVariantMetadataSplitsAnchors(t *testing.T) {
 	}
 
 	resetPackageState(&packages.Package{})
+	currentPackageIsExternalTest = true
 	packageName = "value_test"
 	packageNamespace = "go"
 	interfaceImplementations["value_package.Interface"] = hashset.NewHashSet([]string{
@@ -4047,6 +4049,7 @@ func TestWriteExternalVariantMetadataSplitsAnchors(t *testing.T) {
 	}
 
 	resetPackageState(&packages.Package{})
+	currentPackageIsExternalTest = true
 	packageName = "value_test"
 	packageNamespace = "go"
 	interfaceImplementations["value_package.Interface"] = hashset.NewHashSet([]string{"value_package.IntSlice"})
@@ -5974,6 +5977,8 @@ func TestHandOwnHostBridgedNameTheHostDeclaresIsNotGone(t *testing.T) {
 // panicWriter, failed to build at the first -tests regen under the method-holder rule. The
 // production holder already in package_test_info.cs (written by the production-model pass) stays.
 func TestExternalVariantHoldersAreDeclaredOnlyInTheExternalUnit(t *testing.T) {
+	isolateConverterPathGlobals(t)
+
 	dir := t.TempDir()
 	testInfoPath := filepath.Join(dir, testPackageInfoFileName)
 	productionHolder := methodHolderLine("valueᴛWriter", "value_package.Writer")
@@ -6011,6 +6016,7 @@ func TestExternalVariantHoldersAreDeclaredOnlyInTheExternalUnit(t *testing.T) {
 	}
 
 	resetPackageState(&packages.Package{})
+	currentPackageIsExternalTest = true
 	packageName = "value_test"
 	packageNamespace = "go"
 	interfaceImplementations["io.Writer"] = hashset.NewHashSet([]string{"buffer"}) // bare => test anchor
@@ -6055,6 +6061,7 @@ func TestExternalVariantHoldersAreDeclaredOnlyInTheExternalUnit(t *testing.T) {
 	}
 
 	resetPackageState(&packages.Package{})
+	currentPackageIsExternalTest = true
 	packageName = "value_test"
 	packageNamespace = "go"
 	packageMethodHolders["value_testᴛbuffer"] = "value_test_package.buffer"

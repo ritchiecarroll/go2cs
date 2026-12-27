@@ -359,7 +359,7 @@ internal static slice<T> /*out*/ substList<T>(slice<T> @in, Func<T, T> subst) {
                 @out = new slice<T>(len(@in));
                 copy(@out, @in);
             }
-            @out[i] = u.ΔCopy();
+            builtin.assign(ref @out[i], u);
         }
     }
     return @out;

@@ -170,6 +170,8 @@ func main() {
 	fmt.Println(frames.Frame()())
 	fmt.Println(frames.ValueFrame()())
 	fmt.Println(frames.ChainFrame()())
+
+	embeds()
 }
 
 // A function literal in a method declared through the alias is named for the type the alias denotes,

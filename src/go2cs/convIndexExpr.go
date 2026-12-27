@@ -440,6 +440,10 @@ func (v *Visitor) convIndexExpr(indexExpr *ast.IndexExpr, context IndexExprConte
 		baseExpr = v.convExpr(indexExpr.X, xContexts)
 	}
 
+	if context.takeContainer != nil {
+		baseExpr = context.takeContainer(baseExpr)
+	}
+
 	// A type-CONVERSION base renders as a C# cast, and postfix binds tighter than a cast — both
 	// the pointer auto-deref `.Value` and the index itself would re-bind onto the cast's INNER
 	// operand: Go malloc.go's `(*[2]uint64)(x)[0] = 0` emitted

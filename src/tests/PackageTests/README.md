@@ -135,7 +135,7 @@ SDK then writes `rollForward` twice), `WinExe` WINEXE, and the `OutputType` clau
 # `LocalRefsPlatform`: a local-reference conversion builds its own platform, from a clean tree
 
 `test-local-refs-platform.ps1` converts a small module with plain `go2cs -recurse` against a runtime root extracted
-from git (tracked files only, so no `bin`/`obj` can hide a skipped restore) and runs three arms:
+from git (tracked files only, so no `bin`/`obj` can hide a skipped restore) and runs these arms:
 
 - DEFAULT: `dotnet build` and `dotnet run` with no flags build the program and print what `go run` prints. The output
   root's props default `GoTargetOS`/`GoTargetArch` to the platform the tree was converted for, and its targets hand the
@@ -149,6 +149,18 @@ from git (tracked files only, so no `bin`/`obj` can hide a skipped restore) and 
   writes only its targets, so the platform default is the one deploy-core recorded; `dotnet build` and `dotnet run`
   with no flags build the program and print what `go run` prints.
 
+With no flags a library's build folder holds .NET's copies of what it references, and the DEFAULT and the IN-PLACE arm
+check it. TWIN is about a program that needs them: a second fixture, `vendored`, brings its own
+`golang.org/x/net/dns/dnsmessage` (a local `replace`, so nothing is downloaded) beside `net`, which imports the standard
+library's copy of that package. The program and its `-tests` host run and pass. The host's project names one package for one
+import path, the module's, and gets the other from the copies.
+
+Three arms read the switch `GoCopyReferencesToLibraryOutput=false` (golib's `go.lib.output.targets`), which leaves the copies
+out. OUTPUT, for both trees: built from deleted folders, each library's folder holds its own assembly and no copy, and the
+program runs. OLD COPIES: where a build without the switch left copies in a library's folder and one is out of date, the build
+warns, names the folder and deletes nothing. NOT PASSED ON: a program with `DisableTransitiveProjectReferences=true` gets a
+warning that names what it will miss.
+
 ```text
 pwsh src/tests/PackageTests/LocalRefsPlatform/test-local-refs-platform.ps1 [-Converter <go2cs>] [-Repository <clone>]
 ```
@@ -159,7 +171,7 @@ OVERRIDE still passes; with it, both arms PASS. IN-PLACE read red-first on linux
 `CS2021` for `deploy/core/internal/godebugs/gen/`, because the targets' generator-output path read two properties only
 the converter's own props defines; with the guard all three arms PASS. With no flags, IN-PLACE read red at
 148d7a8f68, whose deploy-core recorded no platform (the linux build compiled the windows runtime); green once
-deploy-core records it.
+deploy-core records it. TWIN read red on linux-x64 at b097a82c07, where the switch's rule was the default.
 
 # `BreakFloor`: a package built below the go.* break floor fails the build
 
@@ -264,7 +276,7 @@ Linux, `DLLError` on Windows, `Kevent_t` on macOS, where `osx-x64` and `osx-arm6
 build). The flavour is chosen from the prefix of the SDK's PORTABLE RID (`win`, `linux`, `osx`), as `go.lib.targets`
 reads it: an SDK that reports a distro RID as its own (`ubuntu.24.04-x64` for Ubuntu's packaged SDK) reports
 `linux-x64` as its portable one. `test-rid-compile-asset.ps1` restores it from ONE feed into a fresh package cache and
-runs twelve arms:
+runs fifteen arms:
 
 - a RID-less build and run;
 - the same with `-r <host rid>`;
@@ -282,6 +294,9 @@ runs twelve arms:
 - ALPINE: `-r linux-musl-x64` must build against the linux surface. It resolves to `linux-x64` through the RID graph,
   as the host resolves it at run time.
 - WIN-ARM64: `-r win-arm64` must build, with warning `GO2CS3004` naming it.
+- OTHER-PLATFORM: a program compiled for another shipped platform (`-p:GoCompileRuntimeIdentifier=osx-arm64` on Linux, which gives
+  the build a Mac makes) must run and warn on standard error that files can be emptied. With
+  `-p:GoAllowReferenceFlavor=true` as well, and built for its host, it must not warn.
 - SPLIT-HOOK: a `nugetgo.*` package whose Windows build alone declares a package initializer, as cobra's does, is imported
   by a program that is built AND RUN. The build is clean either way; without the swap the program stops at start. The
   script makes the package itself, from two builds of `SplitHook/Package`.
@@ -341,9 +356,12 @@ with the symbols, `none` without. `test-package-symbols.ps1` restores it into a 
 feed under test ONLY and everything else (the runtime and ILCompiler packs a publish needs) from nuget.org:
 
 - RUN: `dotnet run` resolves the frame, and every dependency assembly in the build output has its `.pdb` beside it
-  with the matching debug id (the RID-specific packages' assemblies included);
+  with the matching debug id, and so has every assembly under `runtimes/<this platform>/`, the ones that run of a
+  platform-split package;
 - PUBLISH: a single-file, self-contained publish for the host's RID, twice into one folder, resolves it both times;
-- FDD: a framework-dependent publish that is not single-file resolves it, the `.pdb` matching as in RUN;
+- FDD: a framework-dependent publish that is not single-file resolves it, the `.pdb` matching as in RUN. It names the
+  platform, so it holds one build of each package, and the frame of `os.Expand` must have the same line there and in
+  RUN, through `runtime.CallersFrames` and in the text of a panic;
 - OFF: with `-p:GoCopyPackageSymbols=false` the output is today's (`none`, no dependency `.pdb`): the off switch,
   and the proof the arms above can fail;
 - AOT (`-Aot`, or `-AotOnly` for this arm alone; needs the ILCompiler packages and the native toolchain): a Native AOT
@@ -377,7 +395,7 @@ TIMEOUT on this arm is the same defect in its other shape;
 way, gating only with `-GateWalkthrough` and MEASURED without it; the `release-smoke` stage passes it on every
 leg; (E) `PublishSymbols` above, the guard and its AOT control against the same feed, MEASURED and never gating
 until it has read green on two trains; (F) `PackageSymbols` above (its AOT arm excepted: that is the `aot-smoke` stage), the
-packages' own symbol files, MEASURED and never gating on the same terms, its frame lines carried into the verdict. (X), on Linux only, converts
+packages' own symbol files, its frame lines carried into the verdict; it gates for a folder feed and for a published version above 1.26.12.1, and is MEASURED against a published version at or below it, whose platform-split packages have no symbol file beside the assembly that runs. (X), on Linux only, converts
 `XSysCpuStart` and `XSysNoErrorCalls`, two programs over `golang.org/x/sys`, the same way: go2cs forwards that module's
 assembly, whose text differs per architecture, so the arm64 leg is what runs the arm64 forms. (L) reads the `go.lib` arm B restored and requires `NOTICE` at its root, equal to `src/core/golib/NOTICE`; it gates for a folder feed and for a published version above 1.26.11.1, and is MEASURED against a published version at or below it. It exits 0 when the gating arms pass. The `release-smoke` stage of
 `.github/workflows/os-matrix.yml` packs the feed on Windows and runs this on all four shipped RIDs.

@@ -42,6 +42,16 @@ public class ManagedPointerTokenRunningCountTests
 
     private static uintptr s_sink;
 
+    // An element pointer's number, with the pointer registered at it whatever is registered there already. The conversion
+    // alone shares the pin of a live pointer to the element and registers nothing (issue 167, SharedPinTests); several
+    // registrants of one address, which these tests are about, are pointers of several types, or a pin taken as here.
+    internal static uintptr registered(ж<byte> box)
+    {
+        uintptr number = (uintptr)box;
+        ManagedPointerTokens.RegisterPinned((nuint)number, box);
+        return number;
+    }
+
     [TestMethod]
     public void AFreshBoxConversionStaysUnderAMicrosecondAfterTwentyThousandRegistrations()
     {
@@ -85,8 +95,7 @@ public class ManagedPointerTokenRunningCountTests
     [TestMethod]
     public void AnOverwrittenEntryStillResolvesAndTheCountNeverReadsBelowTheTable()
     {
-        // One element address, registered again and again by FRESH boxes: the wrapper shape
-        // (`var ᴋ = Ꮡ(buf, 0); (uintptr)ᴋ`), where every registration overwrites a live entry.
+        // One element address, registered again and again by FRESH boxes, where every registration overwrites a live entry.
         slice<byte> buffer = new(16);
         ж<byte> last = Ꮡ(buffer, 0);
         uintptr address = last;
@@ -100,7 +109,7 @@ public class ManagedPointerTokenRunningCountTests
         for (int i = 0; i < overwrites; i++)
         {
             last = Ꮡ(buffer, 0);
-            uintptr again = last;
+            uintptr again = registered(last);
             Assert.AreEqual(address, again, "the same element must answer the same address");
         }
 
@@ -136,7 +145,7 @@ public class ManagedPointerTokenRunningCountTests
             {
                 ж<byte> box = Ꮡ(at, 0);
                 held.Add(box);
-                s_sink = box;
+                s_sink = registered(box);
             }
         }
 
@@ -180,7 +189,7 @@ public class ManagedPointerTokenRunningCountTests
         slice<byte> buffer = new(16);
         ж<byte> first = Ꮡ(buffer, 0), second = Ꮡ(buffer, 0);
         uintptr address = first;
-        Assert.AreEqual(address, (uintptr)second);
+        Assert.AreEqual(address, registered(second));
 
         for (int i = 0; i < Batch; i++)
             ManagedPointerTokens.RegisterPinned((nuint)address, i % 2 == 0 ? first : second);
@@ -204,7 +213,7 @@ public class ManagedPointerTokenRunningCountTests
     {
         slice<byte> buffer = new(16);
         List<ж<byte>?> boxes = pinBoxes(buffer, 64);
-        uintptr address = boxes[0]!;
+        uintptr address = registered(boxes[0]!);
         Console.WriteLine($"READING Compacting: pinned {boxes.Count}, offered {offered((nuint)address).Count}, kept {keptBeside((nuint)address)}");
 
         // Some are pinned again, so the list holds a box twice; every third dies.
@@ -234,7 +243,7 @@ public class ManagedPointerTokenRunningCountTests
         {
             ж<byte> box = Ꮡ(buffer, 0);
             added.Add(box);
-            Assert.AreEqual(address, (uintptr)box, "a pin of the element reports its address");
+            Assert.AreEqual(address, registered(box), "a pin of the element reports its address");
             int now = keptBeside((nuint)address);
             compacted = now < seen;
             seen = now;
@@ -283,7 +292,7 @@ public class ManagedPointerTokenRunningCountTests
         Assert.AreSame(boxes[4], (ж<byte>)address, "a read promotes the newest live box kept beside the latest");
 
         ж<byte> next = Ꮡ(buffer, 0);
-        Assert.AreEqual(address, (uintptr)next, "a pin of the element reports its address");
+        Assert.AreEqual(address, registered(next), "a pin of the element reports its address");
         List<object> order = offered((nuint)address);
         object[] expected = [next, boxes[4]!, boxes[3]!, boxes[2]!, boxes[1]!, boxes[0]!];
         Assert.AreEqual(expected.Length, order.Count, "after a promotion a reader is offered every live box once");
@@ -316,7 +325,7 @@ public class ManagedPointerTokenRunningCountTests
             {
                 ж<byte> box = Ꮡ(at, 0);
                 held.Add(box);
-                address = box;
+                address = registered(box);
             }
 
             return address;
@@ -374,7 +383,7 @@ public class ManagedPointerTokenRunningCountTests
         {
             ж<byte> box = Ꮡ(elements, 0);
             held.Add(box);
-            Assert.AreEqual(address, (uintptr)box, "the array's pointer and its first element's share the address");
+            Assert.AreEqual(address, registered(box), "the array's pointer and its first element's share the address");
 
             if (i == 50)
             {
@@ -409,7 +418,7 @@ public class ManagedPointerTokenRunningCountTests
         {
             ж<byte> box = Ꮡ(elements, 0);
             held.Add(box);
-            uintptr address = box;
+            uintptr address = registered(box);
 
             if (i == 8)
                 Assert.AreEqual(address, (uintptr)whole, "the array's pointer and its first element's share the address");
@@ -461,12 +470,12 @@ public class ManagedPointerTokenRunningCountTests
         GC.KeepAlive(one);
     }
 
-    // Drops the newest `count` boxes and answers their address, read from the latest: converting a box to a number pins it
-    // again and makes it the latest. In its own frame, so a Debug build's temporaries keep none of them alive.
+    // Drops the newest `count` boxes and answers their address, read from the latest: registering a box again
+    // makes it the latest. In its own frame, so a Debug build's temporaries keep none of them alive.
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     private static uintptr dropNewest(List<ж<byte>?> boxes, int count)
     {
-        uintptr address = boxes[^1]!;
+        uintptr address = registered(boxes[^1]!);
 
         for (int i = boxes.Count - count; i < boxes.Count; i++)
             boxes[i] = null;

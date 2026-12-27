@@ -10,6 +10,7 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
+using static go2cs.Symbols;
 
 namespace go;
 
@@ -472,13 +473,10 @@ internal interface IFirstFieldView
 
         return s_goArrayDims.GetOrAdd((structType, fieldName), static key =>
         {
-            foreach (GoReflect.GoFieldInfo field in GoReflect.GoFields(key.Item1))
-            {
-                if (field.Name == key.Item2)
-                    return field.Path.Length == 1 && field.ArrayDims is { Length: > 0 } dims ? dims : null;
-            }
+            GoReflect.GoFieldInfo[] fields = GoReflect.GoFields(key.Item1);
+            int index = IndexOfAccessorField(fields, fields.Length, key.Item2);
 
-            return null;
+            return index >= 0 && fields[index].Path.Length == 1 && fields[index].ArrayDims is { Length: > 0 } dims ? dims : null;
         });
     }
 
@@ -539,7 +537,7 @@ internal interface IFirstFieldView
     // uintptr(&rdb.header) == uintptr(&rdb) as in Go), and the windows funnel's deep form copies the whole root at Go's
     // layout and decodes it back (NativeStructMarshal.WidestAtSameAddress).
     // Managed reads through the view are untouched; only the number handed out changes. Kept narrow on purpose: a DIRECT
-    // field pointer keeps its raw address (an overlapped word is written by the kernel after the call returns, so it must
+    // field pointer crosses as its raw address, whatever its number is (an overlapped word is written by the kernel after the call returns, so it must
     // stay the caller's memory, never a copy freed at return), as does a root with no native image (the Sysfd repair) and
     // a reference-free root, whose CLR layout is Go's.
     public override PointerStorage StorageKind =>
@@ -594,7 +592,7 @@ internal interface IFirstFieldView
     // The identity facts, computed on first use and kept in m_identityFacts (ж.cs). Each is a pure function of this view's
     // source and field, both immutable, and of its source's own facts, so a chain computes each hop once rather than
     // re-walking every hop below it on every compare. A racing first read computes the same byte twice, harmlessly.
-    private const byte FactsKnown = 1, FactNativeRooted = 2, FactExact = 4, FactManagedExact = 8;
+    private const byte FactsKnown = 1, FactNativeRooted = 2, FactExact = 4, FactManagedExact = 8, FactHeldField = 16;
 
     private byte IdentityFacts => m_identityFacts != 0 ? m_identityFacts : m_identityFacts = ComputeIdentityFacts();
 
@@ -623,6 +621,16 @@ internal interface IFirstFieldView
             })
         {
             facts |= FactManagedExact;
+        }
+
+        // A field with no reference in it, of a variable or an element that holds one: its number is its place there
+        // (FieldPlaces.cs). So is that of a field of a view cut over such a field while it was held still.
+        if (exact && (nativeRooted
+                ? m_source is golib.IFieldHolder { NumberIsItsPlace: true }
+                : !RuntimeHelpers.IsReferenceOrContainsReferences<T>() && RootHoldsReferences && StorageKind is not PointerStorage.None &&
+                  m_source is not INativeIdentity { NativeIdentityOrZero: not 0 }))
+        {
+            facts |= FactHeldField;
         }
 
         return facts;
@@ -701,10 +709,11 @@ internal interface IFirstFieldView
                     continue;
 
                 GoReflect.GoFieldInfo[] fields = GoReflect.GoFields(type);
+                int index = IndexOfAccessorField(fields, offsets.Length, fieldName);
 
                 for (int i = 0; i < fields.Length && i < offsets.Length; i++)
                 {
-                    if (fields[i].Name == fieldName)
+                    if (i == index)
                     {
                         found = baseOffset + offsets[i];
                         matches++;
@@ -723,6 +732,27 @@ internal interface IFirstFieldView
         }
 
         return -1;
+    }
+
+    // The Go field an accessor's name stands for, -1 when there is none. The accessor has the name of the C# member, which
+    // is Δ-led where the converter renamed the field (`ᏑΔT` for the field T of `Own[T any]`, `ᏑΔNode` for the field Node of
+    // Node), and also where Go's own name starts with Δ. The Go fields have their Go names, so the name as it is comes first.
+    private static int IndexOfAccessorField(GoReflect.GoFieldInfo[] fields, int count, string accessorName)
+    {
+        int index = indexOf(accessorName);
+
+        return index < 0 && accessorName.StartsWith(ShadowVarMarker, StringComparison.Ordinal) ? indexOf(accessorName[ShadowVarMarker.Length..]) : index;
+
+        int indexOf(string goName)
+        {
+            for (int i = 0; i < fields.Length && i < count; i++)
+            {
+                if (fields[i].Name == goName)
+                    return i;
+            }
+
+            return -1;
+        }
     }
 
     // The type a source box points AT: `ж<S>` → S — the shared base-chain walk, so it answers for

@@ -40,9 +40,13 @@ public static unsafe partial class NativeStructMarshal
     ///   </description></item>
     ///   <item><description>
     ///     A COPY IS DEEP AND IDENTITY-MAPPED. Each token pointee is encoded once per call at Go's layout; a
-    ///     second pointer to it (an alias, or a cycle) stores the same native address. A token that names an
+    ///     second pointer to it (an alias, or a cycle) stores the same native address, and a pointer INTO it (a field, a
+    ///     later element) the address at its Go offset. A token that names an
     ///     ELEMENT of an array or slice copies the contiguous run from that element to the end of its backing,
-    ///     because a callee given <c>&amp;entries[0]</c> and a count reads <c>count</c> entries.
+    ///     because a callee given <c>&amp;entries[0]</c> and a count reads <c>count</c> entries. Two fields of one
+    ///     struct that has no native image are two copies: each writes back only what the callee changed in it. Where
+    ///     the wider of two pointers comes second (<c>&amp;r.iov</c>, then <c>&amp;r</c>; element 2, then element 0), the
+    ///     encode starts over with the wider one copied first.
     ///   </description></item>
     ///   <item><description>
     ///     EVERY COPY COMES BACK. After the call, success or failure, each field and array element the callee
@@ -53,8 +57,8 @@ public static unsafe partial class NativeStructMarshal
     ///   </description></item>
     ///   <item><description>
     ///     WHAT HAS NO NATIVE IMAGE IS REFUSED BY NAME: a string, slice, map, channel, func, interface or
-    ///     non-nil unsafe.Pointer anywhere inside a copied pointee, a layout this class cannot prove, and a box
-    ///     that is another VIEW (a field view beside its struct's box, either order) of storage already copied.
+    ///     non-nil unsafe.Pointer anywhere inside a copied pointee, a layout this class cannot prove, and a second
+    ///     view of storage already copied whose offset in it is not known.
     ///   </description></item>
     /// </list>
     /// <para>
@@ -73,8 +77,28 @@ public static unsafe partial class NativeStructMarshal
     /// each <c>Buf</c> until the completion is harvested, so every argument they pass is already an address.
     /// </para>
     /// </remarks>
-    public static TResult CallDeep<TState, TResult>(ReadOnlySpan<nuint> args, TState state, delegate*<TState, ReadOnlySpan<nuint>, TResult> invoke) =>
-        callDeep(args, keepUnprovable: false, state, invoke);
+    public static TResult CallDeep<TState, TResult>(ReadOnlySpan<nuint> args, TState state, delegate*<TState, ReadOnlySpan<nuint>, TResult> invoke)
+    {
+        Span<nuint> given = stackalloc nuint[args.Length];
+        args.CopyTo(given);
+        object? holds = golib.FieldPlaces.HoldArguments(given);
+
+        TResult result = callDeep(given, keepUnprovable: false, state, invoke);
+        GC.KeepAlive(holds);
+        return result;
+    }
+
+    /// <summary>
+    /// Puts the address of the field in the place of each number in <paramref name="args"/> that names a number field of a value
+    /// that holds references, and says in <paramref name="anyToken"/> whether an argument is left that must cross as a copy. The
+    /// caller keeps the answer alive (<see cref="GC.KeepAlive"/>) until the call has returned.
+    /// </summary>
+    public static object? HoldFields(Span<nuint> args, out bool anyToken)
+    {
+        object? holds = golib.FieldPlaces.HoldArguments(args);
+        anyToken = AnyToken(args);
+        return holds;
+    }
 
     // keepUnprovable is the linux keystone's rule for an ARGUMENT this class cannot carry and cannot name a field of: a
     // token that resolves to nothing, or a layout that cannot be proven, stays a token and the kernel answers EFAULT, as
@@ -88,13 +112,17 @@ public static unsafe partial class NativeStructMarshal
 
         try
         {
-            for (int i = 0; i < marshalled.Length; i++)
+            do
             {
-                if (!ManagedPointerTokens.IsTaggedToken(marshalled[i]) || keepUnprovable && isUnprovable(marshalled[i]))
-                    continue;
+                call.Begin();
 
-                marshalled[i] = call.AddressOf(marshalled[i], $"argument {i}");
+                for (int i = 0; i < marshalled.Length; i++)
+                {
+                    if (ManagedPointerTokens.IsTaggedToken(args[i]) && !(keepUnprovable && isUnprovable(args[i])))
+                        marshalled[i] = call.AddressOf(args[i], $"argument {i}");
+                }
             }
+            while (call.StartsOver);
 
             call.Snapshot();
             TResult result = invoke(state, marshalled);
@@ -145,6 +173,10 @@ public static unsafe partial class NativeStructMarshal
 
         return box;
     }
+
+    // Whether a pointer with no address crosses to native code as a copy of what it names.
+    internal static bool Crosses(object box) =>
+        PointeeTypeOfValue(WidestAtSameAddress(box)) is { } type && (shapeOf(type, nilPointersAsZero: true).Marshallable || HasDeepImage(type));
 
     // DeepRefusal walks the type and allocates; the widening walk asks on every ж -> uintptr of a reinterpret view, so
     // the answer, a pure function of the type, is kept per type.
@@ -224,11 +256,17 @@ public static unsafe partial class NativeStructMarshal
     private sealed class DeepCopy
     {
         public required Type Type { get; init; }
-        public required nint Buffer { get; init; }
+        public required nint Buffer { get; set; }
         public required nuint Stride { get; init; }
         public required string Where { get; init; }
 
-        // Exactly one of the two sources: a box (Count == 1), or a backing array and the run's first index.
+        // The Go address of the first byte: the source's order token, an allocation's base plus the offset in it.
+        public required nuint Place { get; init; }
+
+        // Whether that offset is known.
+        public required bool Exact { get; init; }
+
+        // The source: a box (Count == 1), or the box of an element, its backing array and the run's first index.
         public object? Box { get; init; }
 
         // The first-field view the token resolved to, when Box is the struct it was widened to; else Box itself.
@@ -240,8 +278,15 @@ public static unsafe partial class NativeStructMarshal
 
         public nuint Size => Stride * (nuint)Count;
 
+        // The pointers into this copy that the call was given, each at its offset: a store that one of them holds is made
+        // through it.
+        public List<(object Box, nuint Offset, nuint Size)>? Views { get; set; }
+
         // The bytes the callee was given: the second half of the allocation at Buffer (DeepCall.Snapshot).
         public byte* Given => (byte*)Buffer + Size;
+
+        // Whether the callee changed any byte before `start` or after the `length` bytes there.
+        public bool ChangedOutside(nuint start, nuint length) => changed((byte*)Buffer, Given, start) || Changed(0, start + length);
 
         // Whether the callee changed any byte of record `index` from `from` on.
         public bool Changed(int index, nuint from = 0) => from < Stride && changed((byte*)Buffer + (nuint)index * Stride + from, Given + (nuint)index * Stride + from, Stride - from);
@@ -277,18 +322,51 @@ public static unsafe partial class NativeStructMarshal
     /// <summary>The per-call state: the identity map, the copies in encode order, and every word written.</summary>
     private sealed class DeepCall
     {
-        private readonly Dictionary<object, DeepCopy> m_byBox = new(ReferenceEqualityComparer.Instance);
-        private readonly Dictionary<Array, DeepCopy> m_byBacking = new(ReferenceEqualityComparer.Instance);
-
-        // The storage each copy was taken from (ManagedPointerTokens.AllocationIdOf, which every view of one
-        // allocation shares), so a second box that is a VIEW of storage already copied is caught: two
-        // independent copies of one storage would come back last-writer-wins.
-        private readonly Dictionary<ulong, DeepCopy> m_byAllocation = new();
+        // The copies by the allocation they were taken from, the high half of an order token, which every view of one
+        // allocation shares.
+        private readonly Dictionary<nuint, List<DeepCopy>> m_byAllocation = new();
         private readonly List<DeepCopy> m_copies = new();
 
         // A native word's address -> the value the encode wrote there, so the decode can tell a word the
         // callee changed from one it left alone.
         private readonly Dictionary<nint, nuint> m_words = new();
+
+        // The pointers found to be wider than one already copied, widest last found: they are copied first.
+        private readonly List<(object Box, string Where)> m_wider = new();
+
+        /// <summary>Whether a pointer turned out to hold storage already copied, so the encode has to start over.</summary>
+        public bool StartsOver { get; private set; }
+
+        /// <summary>Starts the encode, or starts it over with the wider pointers copied first.</summary>
+        public void Begin()
+        {
+            StartsOver = false;
+
+            if (m_wider.Count == 0)
+                return;
+
+            FreeAll();
+            m_byAllocation.Clear();
+            m_words.Clear();
+
+            // All of them have their place before the first is encoded, since one can point into another.
+            List<DeepCopy> reserved = new();
+
+            for (int i = m_wider.Count - 1; i >= 0; i--)
+            {
+                (object box, string where) = m_wider[i];
+                DeepCopy shape = shapeOf(box, box, where);
+
+                if (holding(shape, out _) is null)
+                    reserved.Add(allocate(shape));
+            }
+
+            foreach (DeepCopy copy in reserved)
+                encode(copy);
+        }
+
+        // What keeps the fields still that pointer words in the copies name.
+        private object? m_holds;
 
         /// <summary>
         /// The native address a token stands for in this call: its copy's buffer (created on first sight),
@@ -302,12 +380,32 @@ public static unsafe partial class NativeStructMarshal
                             "value, so it has no native image to pass");
             }
 
-            object narrow = box;
-            box = WidestAtSameAddress(box);
+            if (StartsOver)
+                return 0;
 
-            if (m_byBox.TryGetValue(box, out DeepCopy? known))
-                return (nuint)known.Buffer;
+            DeepCopy shape = shapeOf(WidestAtSameAddress(box), box, where);
 
+            if (holding(shape, out nuint offset) is { } copied)
+            {
+                if (shape.Backing is null && shape.Size < copied.Size)
+                    (copied.Views ??= new()).Add((shape.Box!, offset, shape.Size));
+
+                return (nuint)copied.Buffer + offset;
+            }
+
+            if (StartsOver)
+                return 0;
+
+            DeepCopy copy = allocate(shape);
+            encode(copy);
+
+            return (nuint)copy.Buffer;
+        }
+
+        // What a pointer is copied as, with no memory yet: the box's own value, or the run from an element to the end of
+        // its backing.
+        private static DeepCopy shapeOf(object box, object narrow, string where)
+        {
             if (box is IElementRun run)
             {
                 if (run.RunBacking is not { } backing)
@@ -316,7 +414,14 @@ public static unsafe partial class NativeStructMarshal
                                 "backing array, so the run of elements a native callee reads from it has no copy");
                 }
 
-                return addressInRun(box, backing, (int)run.RunIndex, where);
+                Type element = backing.GetType().GetElementType()!;
+                refuseUnlessDeep(element, where);
+
+                return new DeepCopy
+                {
+                    Type = element, Buffer = 0, Stride = (nuint)GoSizeOf(element), Where = where, Place = placeOf(box), Exact = true,
+                    Box = box, Backing = backing, Start = (int)run.RunIndex, Count = backing.Length - (int)run.RunIndex
+                };
             }
 
             if (PointeeTypeOfValue(box) is not { } type)
@@ -324,66 +429,79 @@ public static unsafe partial class NativeStructMarshal
 
             refuseUnlessDeep(type, where);
 
-            ulong allocation = ManagedPointerTokens.AllocationIdOf(box);
-            refuseViewAlias(allocation, where);
-
-            nuint stride = (nuint)GoSizeOf(type);
-            DeepCopy copy = allocate(new DeepCopy { Type = type, Buffer = 0, Stride = stride, Where = where, Box = box, Narrow = narrow }, stride);
-            m_byBox[box] = copy;
-            m_byAllocation[allocation] = copy;
-
-            object? value = ReadPointerSlot(box);
-            encodeValue(value, type, (byte*)copy.Buffer);
-
-            return (nuint)copy.Buffer;
+            return new DeepCopy
+            {
+                Type = type, Buffer = 0, Stride = (nuint)GoSizeOf(type), Where = where, Place = placeOf(box),
+                Exact = box is not IExactOrderToken { OrderTokenIsExact: false }, Box = box, Narrow = narrow
+            };
         }
 
-        private nuint addressInRun(object box, Array backing, int index, string where)
+        // An array's own pointer and its first element are one address, the backing's. A field view keeps its place in the
+        // struct, which is what the struct's copy holds.
+        private static nuint placeOf(object box) =>
+            box is not IFirstFieldView && box is golib.IArrayPointer { ArrayToken: var array and not 0 } ? array : ((INilPointer)box).PointerOrderToken;
+
+        private static nuint allocationOf(nuint place) => place & ~(nuint)0xFFFF_FFFFu;
+
+        // The copy that holds `shape` and the offset of `shape` in it, or null where nothing of it is copied yet. A copy that
+        // `shape` holds in turn was made too early: the encode starts over.
+        private DeepCopy? holding(DeepCopy shape, out nuint offset)
         {
-            if (m_byBacking.TryGetValue(backing, out DeepCopy? run))
+            offset = 0;
+
+            if (!m_byAllocation.TryGetValue(allocationOf(shape.Place), out List<DeepCopy>? copies))
+                return null;
+
+            nuint end = shape.Place + shape.Size;
+
+            foreach (DeepCopy copy in copies)
             {
-                // An alias into a run already copied: the same native element.
-                if (index >= run.Start && index < run.Start + run.Count)
-                    return (nuint)run.Buffer + (nuint)(index - run.Start) * run.Stride;
+                nuint copyEnd = copy.Place + copy.Size;
 
-                throw panic($"syscall: {where} points to element {index} of an array whose run from element " +
-                            $"{run.Start} is already being passed; an earlier element cannot join it");
-            }
+                if (ReferenceEquals(copy.Box, shape.Box))
+                    return copy;
 
-            Type type = backing.GetType().GetElementType()!;
-            refuseUnlessDeep(type, where);
+                if (copy.Exact && shape.Exact)
+                {
+                    if (shape.Place >= copy.Place && end <= copyEnd)
+                    {
+                        offset = shape.Place - copy.Place;
+                        return copy;
+                    }
 
-            ulong allocation = ManagedPointerTokens.AllocationIdOf(box);
-            refuseViewAlias(allocation, where);
+                    if (end <= copy.Place || shape.Place >= copyEnd)
+                        continue;
 
-            nuint stride = (nuint)GoSizeOf(type);
-            int count = backing.Length - index;
-            DeepCopy copy = allocate(new DeepCopy { Type = type, Buffer = 0, Stride = stride, Where = where, Backing = backing, Start = index, Count = count }, stride * (nuint)count);
+                    if (shape.Place <= copy.Place && end >= copyEnd && !m_wider.Exists(wider => ReferenceEquals(wider.Box, shape.Box)))
+                    {
+                        m_wider.Add((shape.Box!, shape.Where));
+                        StartsOver = true;
+                        return null;
+                    }
+                }
 
-            m_byBacking[backing] = copy;
-            m_byBox[box] = copy;
-            m_byAllocation[allocation] = copy;
-
-            for (int i = 0; i < count; i++)
-                encodeValue(backing.GetValue(index + i), type, (byte*)copy.Buffer + (nuint)i * stride);
-
-            return (nuint)copy.Buffer;
-        }
-
-        // A box that is a different VIEW of storage already copied (a field view beside its struct's own box,
-        // either order, or two field views of one struct): refused by name rather than copied twice.
-        private void refuseViewAlias(ulong allocation, string where)
-        {
-            if (m_byAllocation.TryGetValue(allocation, out DeepCopy? earlier))
-            {
-                throw panic($"syscall: {where} aliases {earlier.Where}'s storage (a field or element view of " +
+                throw panic($"syscall: {shape.Where} aliases {copy.Where}'s storage (a field or element view of " +
                             "the same Go value), so the two cannot be copied to native memory independently");
             }
+
+            return null;
+        }
+
+        private void encode(DeepCopy copy)
+        {
+            if (copy.Backing is not { } backing)
+            {
+                encodeValue(ReadPointerSlot(copy.Box!), copy.Type, (byte*)copy.Buffer);
+                return;
+            }
+
+            for (int i = 0; i < copy.Count; i++)
+                encodeValue(backing.GetValue(copy.Start + i), copy.Type, (byte*)copy.Buffer + (nuint)i * copy.Stride);
         }
 
         private static void refuseUnlessDeep(Type type, string where)
         {
-            if (DeepRefusal(type) is { } field)
+            if (!HasDeepImage(type) && DeepRefusal(type) is { } field)
             {
                 throw panic($"syscall: {where} points to a Go {type.Name} whose field {field} has no native " +
                             "image (a string, slice, map, channel, func or interface, or a layout that cannot " +
@@ -391,20 +509,22 @@ public static unsafe partial class NativeStructMarshal
             }
         }
 
-        private DeepCopy allocate(DeepCopy shape, nuint size)
+        private DeepCopy allocate(DeepCopy shape)
         {
-            nuint bytes = size == 0 ? 1 : size * 2;
+            nuint bytes = shape.Size == 0 ? 1 : shape.Size * 2;
             nint buffer = (nint)NativeMemory.AlignedAlloc(bytes, 16);
             NativeMemory.Clear((void*)buffer, bytes);
 
-            DeepCopy copy = new()
-            {
-                Type = shape.Type, Buffer = buffer, Stride = shape.Stride, Where = shape.Where,
-                Box = shape.Box, Narrow = shape.Narrow, Backing = shape.Backing, Start = shape.Start, Count = shape.Count
-            };
+            shape.Buffer = buffer;
+            m_copies.Add(shape);
 
-            m_copies.Add(copy);
-            return copy;
+            nuint allocation = allocationOf(shape.Place);
+
+            if (!m_byAllocation.TryGetValue(allocation, out List<DeepCopy>? copies))
+                m_byAllocation[allocation] = copies = new();
+
+            copies.Add(shape);
+            return shape;
         }
 
         // ---- encode ----
@@ -470,10 +590,20 @@ public static unsafe partial class NativeStructMarshal
 
             if (pointer is IGoReflectBox { IsNilPointer: false } box)
             {
-                word = box.NativeArgumentAddress();
+                // A number field beside a reference is held where it is until the call has returned: the callee reads or
+                // writes through this word.
+                if (golib.FieldPlaces.HoldOf(box) is { } hold)
+                {
+                    m_holds = m_holds is null ? hold : (m_holds, hold);
+                    word = hold.Address;
+                }
+                else
+                {
+                    word = box.NativeArgumentAddress();
 
-                if (ManagedPointerTokens.IsTaggedToken(word))
-                    word = AddressOf(word, "a pointer field");
+                    if (ManagedPointerTokens.IsTaggedToken(word))
+                        word = AddressOf(word, "a pointer field");
+                }
             }
 
             *(nuint*)at = word;
@@ -519,17 +649,18 @@ public static unsafe partial class NativeStructMarshal
                 if (!copy.Changed(0))
                     continue;
 
-                object box = narrowestHolding(copy);
+                (object box, nuint at) = narrowestHolding(copy);
                 object? value = ReadPointerSlot(box);
 
-                if (decodeValue(ref value, PointeeTypeOfValue(box)!, now, copy.Given))
+                if (decodeValue(ref value, PointeeTypeOfValue(box)!, now + at, copy.Given + at))
                     WritePointerSlot(box, value);
             }
         }
 
         // The store below is of a whole value, read and written back in one step, so it is made through the smallest
         // struct at the copy's address that holds every changed byte: the header itself, and not the connection it is in.
-        private static object narrowestHolding(DeepCopy copy)
+        // Where that is the whole copy, one of the pointers into it that the call was given can still hold them all.
+        private static (object Box, nuint Offset) narrowestHolding(DeepCopy copy)
         {
             object narrowest = copy.Box!;
             object? view = copy.Narrow;
@@ -548,7 +679,18 @@ public static unsafe partial class NativeStructMarshal
                 view = parent ?? (view as IFirstFieldView)?.FirstFieldParent;
             }
 
-            return narrowest;
+            if (!ReferenceEquals(narrowest, copy.Box) || copy.Views is null)
+                return (narrowest, 0);
+
+            nuint offset = 0, size = copy.Size;
+
+            foreach ((object box, nuint start, nuint length) in copy.Views)
+            {
+                if (length < size && !copy.ChangedOutside(start, length))
+                    (narrowest, offset, size) = (box, start, length);
+            }
+
+            return (narrowest, offset);
         }
 
         // Decodes into `value` what the callee changed, and answers whether it changed anything: a struct is decoded into
@@ -669,7 +811,7 @@ public static unsafe partial class NativeStructMarshal
                 if (now < (nuint)copy.Buffer || now >= (nuint)copy.Buffer + copy.Size)
                     continue;
 
-                if (copy.Box is { } box && now == (nuint)copy.Buffer)
+                if (copy is { Backing: null, Box: { } box } && now == (nuint)copy.Buffer)
                     return box;
 
                 throw panic($"syscall: native code left a pointer word naming the inside of a Go {copy.Type.Name} " +
@@ -685,6 +827,7 @@ public static unsafe partial class NativeStructMarshal
                 NativeMemory.AlignedFree((void*)copy.Buffer);
 
             m_copies.Clear();
+            GC.KeepAlive(m_holds);
         }
     }
 

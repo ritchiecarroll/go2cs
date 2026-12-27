@@ -92,7 +92,7 @@ public static partial class lib_package
 
     // <ShapeWitnesses>
     public interface apiꓸObjectΔshape<T> { static abstract @string GetName(T self); }
-    public interface namedΔshape<T> { static abstract @string GetName(T self); }
+    public interface namedΔshape<T> : apiꓸObjectΔshape<T> {  }
     public readonly partial struct apiꓸObjectΔshapeDyn<T> : apiꓸObjectΔshape<T> { static global::System.Func<T, @string> ᴛGetName; public static @string GetName(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛGetName, typeof(T), "GetName")(self); }
     public readonly partial struct apiꓸObjectΔshapeOf<T> : apiꓸObjectΔshape<T> where T : go.WitnessKeptBody.api_package.Object { public static @string GetName(T self) => self.GetName(); }
     public readonly partial struct apiꓸPodжapiꓸObjectΔshape : apiꓸObjectΔshape<ж<global::go.WitnessKeptBody.api_package.Pod>> { public static @string GetName(ж<global::go.WitnessKeptBody.api_package.Pod> self) => self.GetName(); }

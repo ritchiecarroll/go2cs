@@ -152,7 +152,7 @@ internal static void main() {
         f.p = x;
         var fʗ6 = f;
         var qʗ4 = qΔ1;
-        sure("compare and swap", [GoFunc("main.func20")] () => atomic.CompareAndSwapPointer(qʗ4, Ꮡx.Value, nil) && fʗ6.p == nil);
+        sure("compare and swap", [GoFunc("main.func20")] () => atomic.CompareAndSwapPointer(qʗ4, Ꮡx.ValueSlot, nil) && fʗ6.p == nil);
         f.p = x;
         collect();
         var evalᴛ1 = value(f.p);
@@ -164,7 +164,7 @@ internal static void main() {
         return value(@unsafe.Pointer.LoadWord(@unsafe.Pointer.To<@unsafe.Pointer>(pΔ9))) == 11;
     });
     sure("the old array of a grown slice", [GoFunc("main.func22")] () => {
-        var xs = slice<@unsafe.Pointer>([Ꮡx.Value, @unsafe.Pointer.FromPinnedBox(Ꮡa2)]);
+        var xs = slice<@unsafe.Pointer>([Ꮡx.ValueSlot, @unsafe.Pointer.FromPinnedBox(Ꮡa2)]);
         var (u, old) = ((uintptr)@unsafe.Pointer.FromBox(Ꮡ(xs, 1)), xs);
         xs = append(xs, (@unsafe.Pointer)(nil), (@unsafe.Pointer)(nil));
         @unsafe.Pointer.StoreWord(@unsafe.Pointer.To<@unsafe.Pointer>((@unsafe.Pointer)u), default);

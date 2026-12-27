@@ -50,7 +50,7 @@ namespace go;
 /// at all, so a materializing box could never observe the finished header. go2cs-gen's FieldAccessGenerator therefore
 /// gives a HEADER-SHAPED struct's fields GET/SET accessors on <c>ж&lt;H&gt;</c> rather than <c>ref</c> ones, and the
 /// setter calls <see cref="ж{T}.OnHeaderStore"/> after the store. Here that commits the header's words into the slice
-/// variable whenever they name a slice Go could build (<see cref="OnHeaderStore"/> lists the four), so every step of a
+/// variable whenever they name a slice Go could build (<see cref="OnHeaderStore"/> lists the five), so every step of a
 /// field-by-field build reaches the variable in Go's order. Three limits, stated rather than hidden:
 /// <list type="bullet">
 /// <item>(L1) A store that bypasses the setter, through <c>&amp;hdr.Len</c> or a <c>ref</c> to the field, commits
@@ -62,8 +62,8 @@ namespace go;
 /// header consistent. Go shows the broken words in the variable too; a read of the variable in between differs from
 /// Go. The runtime's addrRanges stores Cap before Data, and its writers stay hand-owned at the write
 /// (<c>runtime/mranges_impl.cs</c>, re-basing over <see cref="slice{T}.OverNativeMemory(nuint, nint, nint)"/>).</item>
-/// <item>(L3) A Data that names neither a run of the slice's own element type nor native memory (a heap box, a field,
-/// an array of another element type, an order token) is refused by name at the store, never approximated.</item>
+/// <item>(L3) A Data that names neither an array's element nor native memory (a heap box, a field, an order token), or an
+/// element of another type where either type holds references, is refused by name at the store, never approximated.</item>
 /// </list>
 /// The header→slice direction is the mirror box, <see cref="HeaderSliceBox{T, TDst}"/>.
 /// </para>
@@ -363,6 +363,36 @@ internal static class HeaderData
     /// <summary>The number <paramref name="owner"/> stands for, which <paramref name="word"/> may lie some elements from.</summary>
     internal static nuint MintNumber(object? owner, Kind kind, nuint word) =>
         owner is null ? 0 : kind == Kind.Run ? ((INilPointer)owner).StableAddress() : word;
+
+    /// <summary>
+    /// Whether the memory of <paramref name="backing"/> can be read as a slice of <paramref name="sliceType"/>, whose
+    /// element type is another one. An array of references has no memory to read, and a reference no number to be read from.
+    /// </summary>
+    internal static bool CanViewAs(Array backing, Type sliceType) =>
+        backing.GetType().GetElementType() is { } from && sliceType.GetGenericArguments()[0] is var to && from != to &&
+        !NativeStructMarshal.ContainsReferences(from) && !NativeStructMarshal.ContainsReferences(to);
+
+    /// <summary>
+    /// The address of <c>backing[index]</c>, held still by <paramref name="holder"/>, a box of an element of the same array,
+    /// and the bytes from there to the array's end.
+    /// </summary>
+    internal static bool TryAddressOf(object? holder, Array backing, nint index, out nuint address, out nuint room)
+    {
+        (address, room) = (0, 0);
+
+        if (holder is not IElementRun { RunBacking: { } run } element || !ReferenceEquals(run, backing))
+            return false;
+
+        nuint start = ((INilPointer)holder).StableAddress();
+
+        if (start == 0 || ManagedPointerTokens.IsTaggedToken(start))
+            return false;
+
+        nint stride = RuntimeHelpers.SizeOf(backing.GetType().GetElementType()!.TypeHandle);
+        address = start + (nuint)((index - element.RunIndex) * stride);
+        room = (nuint)((backing.Length - index) * stride);
+        return true;
+    }
 
     /// <summary>
     /// P3's code read, fix 1: a stored word INSIDE the run a header minted its number from (<c>h.Data += k</c>, the
@@ -752,6 +782,9 @@ internal sealed class SliceHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier, IHead
     /// <item>Data at element i of a backing <c>X[]</c> of the slice's own element type, with
     /// <c>0 &lt;= Len &lt;= Cap &lt;= len(backing) - i</c>, is that backing's <c>[i:i+Len:i+Cap]</c>, SHARING it as Go's
     /// alias does;</item>
+    /// <item>Data at an element of a backing of ANOTHER element type, neither type holding a reference, is the slice over
+    /// that array's memory, which the element's box holds still: it shares the array, and its Cap ends where the array
+    /// does;</item>
     /// <item>the zerobase with Len and Cap 0 is an empty non-nil slice;</item>
     /// <item>a native Data is the slice over that memory (an unmanaged element type only, as
     /// <see cref="slice{T}.OverNativeMemory(nuint, nint, nint)"/> requires).</item>
@@ -826,7 +859,16 @@ internal sealed class SliceHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier, IHead
                 break;
 
             case HeaderData.Kind.Run:
-                if (shape && cap <= backing!.Length - index)
+                object? holder = s_dataIsNumber ? keep : (data as IUnsafePointer)?.RetainedSource;
+
+                // Another element type, fsnotify's `sh.Data = uintptr(unsafe.Pointer(&raw.FileName))` over a []uint16 with the
+                // name in a []byte: the array's memory, viewed in place and held still by the box the slice keeps.
+                if (HeaderData.CanViewAs(backing!, m_sliceType) && HeaderData.TryAddressOf(holder, backing!, index, out nuint at, out nuint room))
+                {
+                    if (shape && (nuint)cap <= room / (nuint)RuntimeHelpers.SizeOf(m_sliceType.GetGenericArguments()[0].TypeHandle))
+                        rebuilt = nilSlice.ReflectOverNativeMemory(at, len, cap, holder);
+                }
+                else if (shape && cap <= backing!.Length - index)
                     rebuilt = nilSlice.ReflectRebase(backing!, index, index + len, index + cap) ?? throw Refusal(data!, $"its Data names an element of a {backing.GetType().Name}");
                 else if (nilSlice.ReflectRebase(backing!, 0, 0, 0) is null)
                     throw Refusal(data!, $"its Data names an element of a {backing!.GetType().Name}");

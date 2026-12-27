@@ -142,6 +142,24 @@ importer can name: `g := lib.V.Bump`, with `Bump` a pointer-receiver method of `
 `var g = Ꮡ(lib.V).Bump;`, and `Ꮡ(value)` boxes a **copy** of `lib.V`, so `g()` does not change `lib.V`
 where Go's `(&lib.V).Bump` does. The same holds when the method value is passed as an argument.
 
+**The receiver written as `(*p)` is the same receiver.** Inside a pointer method, `f := (*p).Set` and `(*p).Keep(v)`, with a
+`Keep` that stores its receiver, ask for the box of `p` as `p.Set` and `p.Keep(v)` do, so the enclosing method takes the box
+form for them too (`receiverOperand` in `captureModeOperations.go`, which reads `p`, `(p)`, `(*p)` and `(&(*p))` alike):
+
+<!-- source: src/tests/Behavioral/MethodValueDerefReceiver/main.cs.target:50-54, 68 -->
+```csharp
+internal static partial Action<nint> value(this ж<plain> Ꮡp, nint v) {
+    var f = Ꮡp.nilcheck().Set;
+    f(v);
+    return f;
+}
+…
+internal static void keep(this ж<plain> Ꮡp, nint v) { Ꮡp.nilcheck().Keep(v); }
+```
+
+Read for the bare `p` alone, the method took `this ref plain p`, and `p.nilcheck()` bound nothing on it (CS0411). (Guarded by
+`MethodValueDerefReceiver`, output-compared against `go run`, and by `TestDerefReceiverTakesTheBoxForm`.)
+
 ## A VALUE-receiver method value snapshots its receiver in EVERY position
 The receiver snapshot above exists because Go binds a value receiver by **copy at evaluation** — `x.M`
 saves the receiver when the method value is created, not when the resulting func is called. The two
@@ -728,7 +746,7 @@ emission casts it to its delegate type, and the cast and the lambda each take th
 ```go
 fmt.Println((func() string)(r.Name)(), (func() string)(b.Name)(), (func() string)(s.Name)())
 ```
-<!-- source: src/tests/Behavioral/WitnessMethodValue/main.cs:229-230 -->
+<!-- source: src/tests/Behavioral/WitnessMethodValue/main.cs:231-232 -->
 ```csharp
 var rʗ4 = r.ΔClone();
 fmt.Println(((Func<@string>)(() => rʗ4.Name()))(), ((Func<@string>)(b.Name))(), ((Func<@string>)(s.Name))());

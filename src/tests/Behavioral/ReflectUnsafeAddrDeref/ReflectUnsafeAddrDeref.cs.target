@@ -2,6 +2,7 @@ namespace go;
 
 using fmt = fmt_package;
 using reflect = reflect_package;
+using runtime = runtime_package;
 using @unsafe = unsafe_package;
 
 partial class main_package {
@@ -72,6 +73,52 @@ internal static void main() {
     @try("int as *uint", [GoFunc("main.func10")] () => ~@unsafe.Pointer.To<nuint>((@unsafe.Pointer)bvʗ1.Field(0).UnsafeAddr()));
     var bvʗ2 = bv;
     @try("float64 as *uint64", [GoFunc("main.func11")] () => ~@unsafe.Pointer.To<uint64>((@unsafe.Pointer)bvʗ2.Field(1).UnsafeAddr()));
+
+    oneNumberEach();
+}
+
+partial struct rec {
+    internal nint a, b;
+}
+
+internal static slice<slice<byte>> junk;
+
+internal static partial uintptr addressOf(slice<rec> sʗp) {
+    ref var s = ref heap(sʗp, out var Ꮡs);
+
+    return reflect.ValueOf(Ꮡs).Elem().Index(0).UnsafeAddr();
+}
+
+internal static void oneNumberEach() {
+    var (live, seen) = (slice<slice<rec>>([]), new map<uintptr, nint>{});
+    nint twice = 0;
+    nint changed = 0;
+    foreach (var i in range(3000)) {
+        foreach (var _ᴛ1 in range(6)) {
+            junk = append(junk, new slice<byte>(40 + i % 200));
+        }
+        live = append(live, slice<rec>([new(i, i)]));
+        var n = addressOf(live[i]);
+        var (_, ok) = seen[n, ꟷ]; if (ok) {
+            twice++;
+        }
+        seen[n] = i;
+        if (i % 500 == 499) {
+            foreach (var j in range(len(junk))) {
+                if (j % 2 == 0) {
+                    junk[j] = default;
+                }
+            }
+            junk = junk.slice(len(junk) / 2);
+            runtime.GC();
+        }
+    }
+    foreach (var (n, i) in seen) {
+        if (addressOf(live[i]) != n) {
+            changed++;
+        }
+    }
+    fmt.Println("one number each:", len(seen), twice, changed);
 }
 
 } // end main_package

@@ -45,7 +45,6 @@ using static go.main_package;
 // <InterfaceImplementations>
 [assembly: GoImplement<item, go.ExplicitConstraintInstantiation.lib_package.Namer>(ConstraintProxy = true)]
 [assembly: GoImplement<item, go.ExplicitConstraintInstantiation.lib_package.Namer>(Pointer = true)]
-[assembly: GoImplement<pod, namer>(Pointer = true)]
 [assembly: GoImplement<steps, count_T>(Pointer = true)]
 [assembly: GoImplement<steps, go.ExplicitConstraintInstantiation.lib_package.Count_T>(Pointer = true)]
 [assembly: GoImplement<steps, go.ExplicitConstraintInstantiation.lib_package.Mover<item>>(Pointer = true)]

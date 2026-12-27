@@ -263,6 +263,13 @@ public static class TestHost
         if (string.IsNullOrEmpty(inheritedSandbox))
             inheritedSandbox = InheritedSandboxFromMarkerFile(previousDirectory);
 
+        // Neither reaches a helper that is a COPY of this program in a directory of the test's own, started with an
+        // environment the test wrote and in another such directory: testscript.Main (rogpeppe/go-internal) makes its
+        // commands so, and hugo's 55 scripts all stopped at "GO2CS_MODULE_ROOT is not set". Its parent process is still
+        // the host, or a process the host started, and the host's marker file is beside the host's executable.
+        if (string.IsNullOrEmpty(inheritedSandbox))
+            inheritedSandbox = InheritedSandboxFromParent(ParentProcesses.Ancestors());
+
         bool helperReExec = !string.IsNullOrEmpty(inheritedSandbox);
 
         // The isolated run directory reproduces the SHAPE `go test` gives a package, not just a
@@ -941,6 +948,23 @@ public static class TestHost
         {
             return null;
         }
+    }
+
+    /// <summary>
+    /// The run root of the nearest ancestor process that is a running test host, or null. The marker file beside an
+    /// ancestor's executable has to name that very process as its owner: a file another run of the same executable wrote
+    /// names another id, and a run started by hand or by the pipeline has no host above it, so it sandboxes as before.
+    /// </summary>
+    internal static string? InheritedSandboxFromParent(IEnumerable<(int id, string directory)> ancestors)
+    {
+        foreach ((int id, string directory) in ancestors)
+        {
+            if (TryReadMarker(Path.Combine(directory, SandboxMarkerFileName), out int ownerId, out _, out string runRoot) &&
+                ownerId == id && Directory.Exists(runRoot))
+                return runRoot;
+        }
+
+        return null;
     }
 
     // Reads the marker's three lines. Every malformed shape answers false, because a marker that

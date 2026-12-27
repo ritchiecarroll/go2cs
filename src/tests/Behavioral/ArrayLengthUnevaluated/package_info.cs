@@ -43,6 +43,7 @@ using static go.main_package;
 
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(grid))]
 [assembly: GoFieldAccess(typeof(hdr))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
@@ -53,7 +54,8 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABw4lKKClKiigoKmgpSCgpSUgoKCgpSSgoKClqKCgpSCgqiigpSCpqKClKa4gICkgoKCpoLEgoKCgoKCgoKCgpCSkoKUlJKCgpSClIKUgpSUkoKClIKUlJCSkJKQkpCSkJKQkoCSgoKUlJKClJSQkpCSgoKCgoSCgoKCgpSCoJKwkoCSgoKCgoKAkoKmoKKgooKUpKTMgoKCgoKCgoKCgoKCgoKCgoKSgoKCgoKClLSClIKCgoKCgg==", "39-43:1;53-53:2;79-79:1;82-82:2;99-103:1;117-117:1;118-123:2;124-139:3;140-149:4;150-150:5;151-151:6;152-152:7;153-153:8;154-154:9;155-155:10;156-156:11;157-162:12;163-168:13;169-169:14;170-170:15;185-185:16;186-186:17;187-187:18;193-193:19;227-227:1;228-228:2", "", "", "323:17", "43:41,44:9,111:39,112:9")]
+[assembly: GoPositionMap("calls.go", "calls.cs", "AAwYuICQpIKCgoKmgoKUgoKQopCikKKQopCikLKQwqDAkpCiopKUlA==", "20-24:1;31-31:1;32-32:2;33-33:3;34-34:4;35-35:5;36-36:6;37-37:7;38-38:8;39-39:9;40-45:10;46-46:11", "", "", "", "25:45,26:9")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABw4lKKClKiigoKmgpSCgpSUgoKCgpSSgoKClqKCgpSCgqiigpSCpqKClKa4gICkgoKCpoLEgoKCgoKCgoKCgpCSkoKUlJKCgpSClIKUgpSUkoKClIKUlJCSkJKQkpCSkJKQkoCSgoKUlJKClJSQkpCSgoKCgoSCgoKCgpSCoJKwkoCSgoKCgoKAkoKCpqCioKKClKSkzIKCgoKCgoKCgoKCgoKCgoKCkoKCgoKCgpS0gpSCgoKCgoI=", "39-43:1;53-53:2;79-79:1;82-82:2;99-103:1;117-117:1;118-123:2;124-139:3;140-149:4;150-150:5;151-151:6;152-152:7;153-153:8;154-154:9;155-155:10;156-156:11;157-162:12;163-168:13;169-169:14;170-170:15;185-185:16;186-186:17;187-187:18;193-193:19;228-228:1;229-229:2", "", "", "324:17", "43:41,44:9,111:39,112:9")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -73,6 +75,7 @@ public static partial class main_package
     internal partial struct count {}
     internal partial struct emb {}
     [GoValueClone("g")] internal partial struct gen<T> {}
+    [GoValueClone("m", "ps")] internal partial struct grid {}
     [GoValueClone("a", "@in", "m", "nam")] internal partial struct hdr {}
     [GoValueClone("b")] internal partial struct inner {}
     [GoLocalName("local")] internal partial struct main_local {}

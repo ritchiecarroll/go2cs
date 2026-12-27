@@ -94,6 +94,35 @@ public class OutsideItsArrayTests
         Assert.AreEqual((ushort)10, Moved<nint, ushort>(n, 0).Value);
     }
 
+    private struct pair
+    {
+        internal @string name;
+        internal nint a, b;
+
+        internal static ref nint Ꮡa(ref pair instance) => ref instance.a;
+        internal static ref nint Ꮡb(ref pair instance) => ref instance.b;
+    }
+
+    // Where the struct's layout in Go is known, the pointer moved off the field is the field that Go has there. It was the first
+    // field again for a while, in silence, where the two have one type (issue 72).
+    [TestMethod]
+    public void FromAFieldBesideAReferenceItReachesTheNextField()
+    {
+        ж<pair> t = new StandardBox<pair>(new pair { name = "s", a = 1, b = 2 });
+        ж<nint> a = t.of(pair.Ꮡa), b = t.of(pair.Ꮡb);
+
+        Assert.AreEqual((nint)2, Moved<nint, nint>(a, 8).Value);
+        Assert.AreEqual((nint)1, Moved<nint, nint>(b, -8).Value);
+        Moved<nint, nint>(b, -8).Value = 7;
+        Assert.AreEqual((nint)7, t.Value.a);
+        Assert.IsTrue(Moved<nint, nint>(a, 8) == b);
+
+        foreach (int by in new[] { -16, -8, 4, 12, 16, 24 })
+            Assert.ThrowsException<PanicException>(() => Moved<nint, nint>(a, by).Value, by.ToString());
+
+        Refused(Moved<nint, nint>(b, 8)); // the end of the struct: a pointer a loop compares with, which only a load refuses
+    }
+
     // A view whose bytes cross the end, and the words of the atomics.
     [TestMethod]
     public void AViewThatCrossesTheEndIsRefused()

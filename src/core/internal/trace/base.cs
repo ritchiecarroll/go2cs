@@ -163,7 +163,7 @@ internal static void compactify⁔<EI, E>(/*this*/ ref dataTable<EI, E> d)
     d.present = new slice<uint8>((size + 7) / 8);
     d.dense = new slice<E>(size);
     foreach (var (id, data) in d.sparse) {
-        d.dense[(nint)(builtin.ConvertToUInt64<EI>(id))] = data.ΔCopy();
+        assign(ref d.dense[(nint)(builtin.ConvertToUInt64<EI>(id))], data);
         d.present[(nint)(builtin.ConvertToUInt64<EI>(id / builtin.ConvertToType<EI>(8)))] |= (uint8)((uint8)((uint8)1 << (int)(builtin.ConvertToUInt64<EI>((id % builtin.ConvertToType<EI>(8))))));
     }
     d.sparse = default;

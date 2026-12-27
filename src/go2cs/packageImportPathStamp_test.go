@@ -84,6 +84,7 @@ func TestConvergeGoPackageStampsGivesEachTestVariantItsGoPath(t *testing.T) {
 	// The EXTERNAL variant writes package_test_info.cs, which also carries the production class and
 	// the internal-test bridge: each class keeps its own Go path.
 	withPackage(t, "dotted_test", "example.com/dotted/v2_test")
+	currentPackageIsExternalTest = true
 
 	lines := []string{
 		`[GoPackage("dotted")]`, "public static partial class dotted_package",

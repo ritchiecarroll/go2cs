@@ -148,7 +148,7 @@ public static partial class TypeExtensions
     private static readonly ConcurrentDictionary<Assembly, bool> s_handOwnedPackages = [];
     private static readonly ConcurrentDictionary<(Type element, bool isPointer), GoMethodSetEntry[]> s_goMethodSetEntries = [];
     private static readonly ConcurrentDictionary<Type, GoMethodSetEntry[]> s_goInterfaceMethodEntries = [];
-    private static readonly ConcurrentDictionary<Type, IGoMethodSource?> s_goMethodSources = [];
+    private static readonly ConcurrentDictionary<Type, object?> s_goMethodSources = [];
 
     /// <summary>
     /// Determines, by Go DUCK-TYPING (structural) rules, whether the method set of
@@ -530,8 +530,9 @@ public static partial class TypeExtensions
 
     // Closes the OPEN Go method `open` of a generic type over the type arguments of `valueElement`, a constructed
     // instance of the same definition (G's design, 2026-10-19). Three routes, in order:
-    //   1. The type's generated method source (IGoMethodSource, go2cs-gen): a method compiled code closed over the
-    //      type's own parameters, which is the only route Native AOT can always answer.
+    //   1. The type's generated method source (IGoMethodSource, go2cs-gen, and IGoPromotedMethodSource for a method
+    //      promoted from an embedded interface): a method compiled code closed over the type's own parameters, which is
+    //      the only route Native AOT can always answer.
     //   2. With dynamic code: unify the receiver with the value's element type and MakeGenericMethod. A Go method
     //      cannot declare type parameters of its own, so every type parameter of the emitted method appears in its
     //      receiver, and the unification determines all of them.
@@ -541,10 +542,18 @@ public static partial class TypeExtensions
     [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("AOT", "IL3050", Justification = global::go.GoTypeRegistry.AotGuardedJustification)]
     private static MethodInfo? CloseGoMethod(MethodInfo open, Type receiverElement, bool pointerReceiver, Type valueElement)
     {
-        if (GoMethodSource(valueElement)?.GoMethod(open.Name, pointerReceiver) is { IsGenericMethod: true } closed &&
+        object? source = GoMethodSource(valueElement);
+
+        if ((source as IGoMethodSource)?.GoMethod(open.Name, pointerReceiver) is { IsGenericMethod: true } closed &&
             closed.GetGenericMethodDefinition() == open)
         {
             return closed;
+        }
+
+        if (open.DeclaringType is { } host && (source as IGoPromotedMethodSource)?.PromotedGoMethod(host, open.Name) is { IsGenericMethod: true } promoted &&
+            promoted.GetGenericMethodDefinition() == open)
+        {
+            return promoted;
         }
 
         if (IsDynamicCodeSupported && UnifyReceiver(open, receiverElement, valueElement) is { } typeArguments)
@@ -607,8 +616,8 @@ public static partial class TypeExtensions
 
     // The generated method source of a constructed generic value type, reached through its zero value (as
     // GoReflect.FieldAliasBox reaches IGoFieldBoxSource), or null when the type carries none.
-    private static IGoMethodSource? GoMethodSource(Type valueElement) =>
-        s_goMethodSources.GetOrAdd(valueElement, static type => GoTypeOps.Uninitialized(type) as IGoMethodSource);
+    private static object? GoMethodSource(Type valueElement) =>
+        s_goMethodSources.GetOrAdd(valueElement, static type => GoTypeOps.Uninitialized(type) is { } zero and (IGoMethodSource or IGoPromotedMethodSource) ? zero : null);
 
     // The emitted method's type arguments, read off the receiver: its element is the generic definition over the
     // method's own type parameters (`Pair<K, V>`), and the value's element is the same definition constructed

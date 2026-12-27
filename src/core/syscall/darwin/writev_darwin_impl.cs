@@ -77,7 +77,7 @@ partial class syscall_package
                 // A nil base crosses as 0, which is what libc reads for a nil pointer. Any other
                 // base is the pinned address of the caller's buffer for as long as its box is
                 // reachable, which is why the slice is kept alive across the call below.
-                native[i].Base = (byte*)(nint)(uintptr)iovecs[i].Base;
+                native[i].Base = (byte*)(void*)iovecs[i].Base;
                 native[i].Len = (nuint)iovecs[i].Len;
             }
 

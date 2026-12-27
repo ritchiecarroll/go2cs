@@ -73,11 +73,11 @@ internal interface IArrayElementStep
 /// </summary>
 internal static class ElementStorages
 {
-    private sealed class Entry(Array backing, nuint stride, Func<Array, nint, object> element)
+    private sealed class Entry(object backing, nuint stride, Func<Array, nint, object>? element)
     {
-        internal readonly WeakReference<Array> Backing = new(backing);
+        internal readonly WeakReference<object> Backing = new(backing);
         internal readonly nuint Stride = stride;
-        internal readonly Func<Array, nint, object> Element = element;
+        internal readonly Func<Array, nint, object>? Element = element; // null for a variable, which is its own only element
     }
 
     private static readonly ConcurrentDictionary<nuint, Entry> s_bases = new();
@@ -89,18 +89,33 @@ internal static class ElementStorages
     /// Remembers <paramref name="backing"/> under <paramref name="allocationBase"/>: the steady state is one lookup and
     /// no allocation, because a backing's tokens are registered again and again.
     /// </summary>
-    internal static void Remember(nuint allocationBase, Array backing, nuint stride, Func<Array, nint, object> element)
+    internal static void Remember(nuint allocationBase, Array backing, nuint stride, Func<Array, nint, object> element) =>
+        remember(allocationBase, backing, stride, element);
+
+    /// <summary>
+    /// Remembers <paramref name="variable"/>, the box of a variable that holds references, when the number of one of its
+    /// fields is made (FieldPlaces.cs): a number moved from that field to another one names the variable by its base.
+    /// </summary>
+    internal static void RememberVariable(nuint allocationBase, object variable) => remember(allocationBase, variable, uint.MaxValue, null);
+
+    private static void remember(nuint allocationBase, object backing, nuint stride, Func<Array, nint, object>? element)
     {
         if (allocationBase == 0 || stride == 0)
             return;
 
         if (s_bases.TryGetValue(allocationBase, out Entry? existing) &&
-            existing.Backing.TryGetTarget(out Array? remembered) && ReferenceEquals(remembered, backing))
+            existing.Backing.TryGetTarget(out object? remembered) && ReferenceEquals(remembered, backing))
         {
             return;
         }
 
-        Entry fresh = new(backing, stride, element);
+        store(allocationBase, new Entry(backing, stride, element));
+    }
+
+    // Apart, for its lambdas: their closure is made where the method that holds them starts, so an address taken twice
+    // allocated for a backing it already remembered.
+    private static void store(nuint allocationBase, Entry fresh)
+    {
         bool added = false;
 
         // The factory that ran last decides: AddOrUpdate retries as an add when a concurrent prune removes the key
@@ -121,8 +136,8 @@ internal static class ElementStorages
     }
 
     /// <summary>
-    /// The element box a tagged <paramref name="number"/> names inside a remembered backing array, and the byte offset
-    /// left inside that element in <paramref name="remainder"/>; or <c>null</c> when no remembered backing answers.
+    /// The element box a tagged <paramref name="number"/> names inside a remembered backing array, or the box of the
+    /// remembered variable it names a place in, and the byte offset left inside that element in <paramref name="remainder"/>; or <c>null</c> when no remembered backing answers.
     /// </summary>
     internal static object? Element(nuint number, out nuint remainder)
     {
@@ -133,7 +148,7 @@ internal static class ElementStorages
 
         nuint allocationBase = number & ~(nuint)0xFFFFFFFFu;
 
-        if (!s_bases.TryGetValue(allocationBase, out Entry? entry) || !entry.Backing.TryGetTarget(out Array? backing))
+        if (!s_bases.TryGetValue(allocationBase, out Entry? entry) || !entry.Backing.TryGetTarget(out object? backing))
             return null;
 
         // The id is the table's, and ids wrap: a base that names another allocation now is not this backing's.
@@ -143,12 +158,12 @@ internal static class ElementStorages
         nuint displacement = number - allocationBase;
         nuint index = displacement / entry.Stride;
 
-        if (index >= (nuint)backing.Length)
+        if (index >= (nuint)(backing is Array array ? array.Length : 1))
             return null;
 
         remainder = displacement - index * entry.Stride;
 
-        return entry.Element(backing, (nint)index);
+        return entry.Element?.Invoke((Array)backing, (nint)index) ?? backing;
     }
 
     // Drops entries whose backing has been collected, at most once per collection, and lets the table grow to twice

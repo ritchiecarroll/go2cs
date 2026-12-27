@@ -136,6 +136,145 @@ public class GoMethodSourceTests
         Assert.AreEqual("z=5 26 5 False ж`1 True True", probe.Invoke(null, null));
     }
 
+    // A generic struct over an embedded one: Go's methods of `cache` are its own Size, and Lock, Name and seal of `gate`.
+    private const string EmbedPackage =
+        """
+        namespace go;
+
+        [GoPackage("etest")]
+        public static partial class etest_package
+        {
+            public partial struct gate { internal nint n; }
+
+            public static void Lock(this ref gate g) => g.n++;
+            public static @string Name(this gate g, params ReadOnlySpan<nint> more) => "gate"u8;
+            internal static nint seal(this ж<gate> Ꮡg) => 1;
+
+            public partial struct cache<K, V> {
+                internal partial ref gate gate { get; }
+                public V v;
+            }
+
+            public static nint Size<K, V>(this cache<K, V> c) => 1;
+
+            // Declared on the type, so the embed's Name of this one is hidden.
+            public partial struct named<T> {
+                internal partial ref gate gate { get; }
+            }
+
+            public static nint Name<T>(this named<T> c) => 2;
+        }
+        """;
+
+    /// <summary>
+    /// The methods a generic struct promotes from an embedded field are written by the type's own generated part, not by the
+    /// converter, and the source answers them too: `any(&amp;c).(sync.Locker)` of a cache[K, V] that embeds a sync.Mutex
+    /// panicked under Native AOT ("cannot close method Lock ... over its type arguments").
+    /// </summary>
+    [TestMethod]
+    public void AMethodPromotedFromAnEmbeddedFieldIsInTheSource()
+    {
+        CSharpParseOptions options = new(LanguageVersion.Preview);
+
+        CSharpCompilation compilation = CSharpCompilation.Create("etest",
+            [CSharpSyntaxTree.ParseText(EmbedPackage, options, path: @"C:\go2cs\src\core\etest\etest.cs"), CSharpSyntaxTree.ParseText(TemplateUsings, options, path: @"C:\go2cs\src\core\etest\obj\etest.GlobalUsings.g.cs")],
+            References(),
+            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, allowUnsafe: true));
+
+        CSharpGeneratorDriver.Create(new TypeGenerator(), new RecvGenerator())
+            .WithUpdatedParseOptions(options)
+            .RunGeneratorsAndUpdateCompilation(compilation, out Compilation output, out _);
+
+        SyntaxTree[] generated = [.. output.SyntaxTrees.Except(compilation.SyntaxTrees)];
+        string part(string type) => string.Join("\n", generated.Where(tree => tree.FilePath.Contains(type) && !tree.FilePath.Contains(".Method")).Select(tree => tree.ToString()));
+        string source(string type) => generated.SingleOrDefault(tree => tree.FilePath.Contains(type) && tree.FilePath.EndsWith(".MethodSource.g.cs", StringComparison.Ordinal))?.ToString() ?? "";
+
+        string cache = source("cache");
+        string shown = $"\nthe source:\n{cache}\nthe type's part:\n{part("cache")}";
+
+        StringAssert.Contains(cache, "(\"Size\", false) =>", "its own method" + shown);
+        StringAssert.Contains(cache, "(\"Lock\", true) =>", "the embed's pointer method" + shown);
+        StringAssert.Contains(cache, "(\"Name\", false) =>", "the embed's value method" + shown);
+        StringAssert.Contains(cache, "(\"seal\", true) =>", "an unexported one, which an interface of the package can ask for" + shown);
+        Assert.IsFalse(cache.Contains("(\"Lock\", false)"), "a pointer method is not in the value's set" + shown);
+        Assert.IsFalse(cache.Contains("(\"Name\", true)"), "a value method is one candidate, its own form" + shown);
+
+        string named = source("named");
+        Assert.AreEqual(2, named.Split("(\"Name\", false) =>").Length, "one Name, the type's own:\n" + named);
+        StringAssert.Contains(named, "etest_package.Name<T>).Method", "the type's own:\n" + named);
+
+        // The delegates and the method groups bind: no error lies in a method source. (GenTests' Roslyn has no partial
+        // properties, so the embeds' own declarations report errors, as in GenericPointerEmbedPromotionTests.)
+        Diagnostic[] errors = [.. output.GetDiagnostics().Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error &&
+            diagnostic.Location.SourceTree?.FilePath.EndsWith(".MethodSource.g.cs", StringComparison.Ordinal) == true)];
+
+        Assert.AreEqual(0, errors.Length, string.Join("\n", errors.Take(5)) + shown);
+    }
+
+    // Generic structs over embedded INTERFACES: `both` promotes two, one with a method of its own name and a constraint on
+    // its parameter; `plain` is not generic.
+    private const string InterfacePackage =
+        """
+        using go;
+
+        [assembly: GoImplement(typeof(go.itest_package.both<>), typeof(go.itest_package.Reader), Promoted = true)]
+        [assembly: GoImplement(typeof(go.itest_package.both<>), typeof(go.itest_package.Namer), Promoted = true)]
+        [assembly: GoImplement<go.itest_package.plain, go.itest_package.Namer>(Promoted = true)]
+
+        namespace go;
+
+        [GoPackage("itest")]
+        public static partial class itest_package
+        {
+            public interface Reader { (nint n, error err) Read(slice<byte> p); void Skip(nint @in, params ReadOnlySpan<nint> more); }
+            public interface Namer { @string Name(); }
+
+            [GoType] public partial struct both<T> where T : struct { public Reader Reader; public Namer Namer; public T v; }
+            [GoType] public partial struct plain { public Namer Namer; }
+
+            public static nint Size<T>(this both<T> b) where T : struct => 1;
+        }
+        """;
+
+    /// <summary>
+    /// The methods a generic struct promotes from an embedded INTERFACE are ImplementGenerator's, one class for each
+    /// interface; each class answers its own, and the struct asks the class golib names (IGoPromotedMethodSource).
+    /// </summary>
+    [TestMethod]
+    public void AMethodPromotedFromAnEmbeddedInterfaceIsInItsClasssSource()
+    {
+        CSharpParseOptions options = new(LanguageVersion.Preview);
+
+        CSharpCompilation compilation = CSharpCompilation.Create("itest",
+            [CSharpSyntaxTree.ParseText(InterfacePackage, options, path: @"C:\go2cs\src\core\itest\package_info.cs"), CSharpSyntaxTree.ParseText(TemplateUsings, options, path: @"C:\go2cs\src\core\itest\obj\itest.GlobalUsings.g.cs")],
+            References(),
+            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, allowUnsafe: true));
+
+        CSharpGeneratorDriver.Create(new TypeGenerator(), new RecvGenerator(), new ImplementGenerator())
+            .WithUpdatedParseOptions(options)
+            .RunGeneratorsAndUpdateCompilation(compilation, out Compilation output, out _);
+
+        SyntaxTree[] generated = [.. output.SyntaxTrees.Except(compilation.SyntaxTrees)];
+        string shown = "\n" + string.Join("\n", generated.Where(tree => tree.FilePath.Contains("ImplementGenerator")).Select(tree => $"{tree.FilePath}\n{tree}"));
+
+        string part = generated.Single(tree => tree.FilePath.EndsWith(".PromotedMethodSource.g.cs", StringComparison.Ordinal)).ToString();
+        StringAssert.Contains(part, "partial struct both<T> : global::go.golib.IGoPromotedMethodSource", "one part, and none for plain" + shown);
+        StringAssert.Contains(part, "host == typeof(global::go.itestᴛbothᴛReaderᴛpromoted) ? global::go.itestᴛbothᴛReaderᴛpromoted.ᴛGoMethod<T>(name) :", shown);
+        StringAssert.Contains(part, "host == typeof(global::go.itestᴛbothᴛNamerᴛpromoted) ? global::go.itestᴛbothᴛNamerᴛpromoted.ᴛGoMethod<T>(name) :", shown);
+
+        string hosts = string.Join("\n", generated.Where(tree => tree.FilePath.Contains("both<T>-") || tree.FilePath.Contains("both_T_-")).Select(tree => tree.ToString()));
+
+        foreach (string name in (string[])["Read", "Skip", "Name"])
+            StringAssert.Contains(hosts, $"\"{name}\" => ((ᴛGoMethod", shown);
+
+        Assert.IsFalse(generated.Any(tree => tree.FilePath.Contains("plain") && tree.ToString().Contains("ᴛGoMethod")), "plain is not generic" + shown);
+
+        Diagnostic[] errors = [.. output.GetDiagnostics().Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error &&
+            diagnostic.Location.SourceTree?.FilePath.Contains("ImplementGenerator") == true)];
+
+        Assert.AreEqual(0, errors.Length, string.Join("\n", errors.Take(5)) + shown);
+    }
+
     [TestMethod]
     public void ANonGenericTypeCarriesNoSource()
     {

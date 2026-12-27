@@ -113,6 +113,26 @@ namespace go.golib;
             DrainCallbackPanic(goroutine);
     }
 
+    /// <summary>
+    /// Leaves the system call the calling goroutine is in, status and transition both. The runtime sets it; <see cref="Refused"/>
+    /// calls it.
+    /// </summary>
+    internal static Action? LeaveSystemCall { get; set; }
+
+    /// <summary>
+    /// The call <see cref="Enter"/> opened cannot be made: golib refuses one of its arguments. The goroutine leaves the system
+    /// call before the panic unwinds, because its deferred functions may make system calls of their own.
+    /// </summary>
+    /// <remarks>
+    /// Go's <c>syscall.Syscall</c> has no deferred <c>exitsyscall</c>, as its assembly cannot panic. A call made outside a
+    /// transition (<c>RawSyscall</c>) leaves nothing.
+    /// </remarks>
+    internal static void Refused()
+    {
+        if (Goroutine.Current is { } goroutine && (goroutine.m_nativeDepth & 1) != 0)
+            LeaveSystemCall?.Invoke();
+    }
+
     /// <summary>Native code calls back into Go: <c>cgocallbackg</c>'s <c>exitsyscall</c>.</summary>
     public static void ReenterManaged()
     {

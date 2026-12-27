@@ -1,0 +1,107 @@
+start 2026-12-26 16:47:51 manifest 5033efc388b1c8e4ec193381c8022868fee9dbf72963416dacd7ae5290a4576c
+images checked 19 bad=0
+== box start 2026-12-26 16:48:04
+Power Scheme GUID: 381b4222-f694-41f0-9685-ff5bb260df2e  (Balanced)AC=True
+build/toolchain processes: 0
+census rc=0 free=42G
+== warm-DISCARDED 16:48:05
+PerfFib: verified 1 arms, output equal
+PerfFib: 11 rounds done
+PerfSieve: verified 1 arms, output equal
+PerfSieve: 11 rounds done
+== warm-null-DISCARDED 16:48:09
+NullJit: verified 2 arms, output equal
+NullJit: 11 rounds done
+NullAot: verified 2 arms, output equal
+NullAot: 11 rounds done
+== control-start 16:48:45
+PerfFib: verified 1 arms, output equal
+PerfFib: 11 rounds done
+PerfSieve: verified 1 arms, output equal
+PerfSieve: 11 rounds done
+== null-start 16:48:48
+NullJit: verified 2 arms, output equal
+NullJit: 11 rounds done
+NullAot: verified 2 arms, output equal
+NullAot: 11 rounds done
+== PerfDeferPanic 16:49:23
+VERIFY FAIL PerfDeferPanic/1.26.12.1: output differs
+PerfDeferPanic FAILED
+== PerfFib 16:49:25
+PerfFib: verified 2 arms, output equal
+PerfFib: 5 rounds done
+== PerfFuncConv 16:49:29
+PerfFuncConv: verified 2 arms, output equal
+PerfFuncConv: 5 rounds done
+== PerfIfaceShell 16:49:38
+PerfIfaceShell: verified 2 arms, output equal
+PerfIfaceShell: 5 rounds done
+== PerfIfaceShellChurn 16:49:46
+PerfIfaceShellChurn: verified 2 arms, output equal
+PerfIfaceShellChurn: 5 rounds done
+== PerfMap 16:49:57
+PerfMap: verified 2 arms, output equal
+PerfMap: 5 rounds done
+== PerfMatMul 16:50:06
+PerfMatMul: verified 2 arms, output equal
+PerfMatMul: 5 rounds done
+== PerfSieve 16:50:10
+PerfSieve: verified 2 arms, output equal
+PerfSieve: 5 rounds done
+== PerfString 16:50:14
+PerfString: verified 2 arms, output equal
+PerfString: 5 rounds done
+== PerfStringMatch 16:50:24
+PerfStringMatch: verified 2 arms, output equal
+PerfStringMatch: 5 rounds done
+== PerfStringView 16:50:36
+PerfStringView: verified 2 arms, output equal
+PerfStringView: 5 rounds done
+== PerfTlsHandshake 16:50:38
+PerfTlsHandshake: verified 2 arms, output equal
+PerfTlsHandshake: 5 rounds done
+== PerfChannel 16:51:00
+PerfChannel: verified 2 arms, output equal
+PerfChannel: 11 rounds done
+== PerfFieldView 16:51:06
+PerfFieldView: verified 2 arms, output equal
+PerfFieldView: 11 rounds done
+== PerfIface 16:51:24
+PerfIface: verified 2 arms, output equal
+PerfIface: 11 rounds done
+== PerfIfaceCall 16:51:34
+PerfIfaceCall: verified 2 arms, output equal
+PerfIfaceCall: 11 rounds done
+== PerfRefLower 16:51:44
+PerfRefLower: verified 2 arms, output equal
+PerfRefLower: 11 rounds done
+== PerfSort 16:51:59
+PerfSort: verified 2 arms, output equal
+PerfSort: 11 rounds done
+== PerfStartup 16:52:08
+PerfStartup: verified 2 arms, output equal
+PerfStartup: 11 rounds done
+== again-rows 16:52:12
+PerfString-jit: verified 2 arms, output equal
+PerfString-jit: 11 rounds done
+PerfString-r2r: verified 2 arms, output equal
+PerfString-r2r: 11 rounds done
+PerfIfaceShellChurn-jit: verified 2 arms, output equal
+PerfIfaceShellChurn-jit: 11 rounds done
+PerfIfaceShellChurn-r2r: verified 2 arms, output equal
+PerfIfaceShellChurn-r2r: 11 rounds done
+== control-end 16:54:41
+PerfFib: verified 1 arms, output equal
+PerfFib: 11 rounds done
+PerfSieve: verified 1 arms, output equal
+PerfSieve: 11 rounds done
+== null-end 16:54:44
+NullJit: verified 2 arms, output equal
+NullJit: 11 rounds done
+NullAot: verified 2 arms, output equal
+NullAot: 11 rounds done
+== box end 2026-12-26 16:55:19
+Power Scheme GUID: 381b4222-f694-41f0-9685-ff5bb260df2e  (Balanced)AC=True
+build/toolchain processes: 0
+census rc=0 free=42G
+end 2026-12-26 16:55:20 rc=0

@@ -1519,6 +1519,11 @@ func (v *Visitor) convUnaryExprCore(unaryExpr *ast.UnaryExpr, context UnaryExprC
 			}
 		}
 
+		// Another package's variable: its owner's box, or a reference to the variable (`&io.EOF`).
+		if address := v.foreignVariableAddress(unaryExpr.X); address != "" {
+			return address
+		}
+
 		// Check if unary target is a pointer to a pointer. `Ꮡ(value)` boxes a COPY of the
 		// pointer — acceptable only when no identity box exists. An ADDRESSED GLOBAL (or a
 		// heap-escaped local) of pointer type has one (`Ꮡallm`, a ж<ж<m>>), and the copy form
@@ -1539,35 +1544,6 @@ func (v *Visitor) convUnaryExprCore(unaryExpr *ast.UnaryExpr, context UnaryExprC
 
 			if !identityBoxed {
 				return fmt.Sprintf("%s(%s)", AddressPrefix, v.convExpr(unaryExpr.X, nil))
-			}
-		}
-
-		// A package-QUALIFIED selector naming ANOTHER package's package-level VALUE var — `&pkg.V`,
-		// written or synthesized for a pointer-receiver call (`syscall.ForkLock.RLock()`). The copy
-		// wrap below (`Ꮡ(pkg.V)`, golib's Ꮡ<T>(T) = new StandardBox<T>(target)) boxes a COPY, so a
-		// lock taken through one fresh box is released through another: measured on darwin as
-		// os.Pipe's `fatal error: sync: RUnlock of unlocked RWMutex` (2026-09-03), and hidden on
-		// every other platform by the hand-owned mutex's lazily shared state — a copy taken AFTER the
-		// real var's first use shares it. Bind the OWNER's box when the owner's emission declares one
-		// (importedGlobalIsBoxed: the owner's own predicate over the owner's own syntax), exactly as
-		// the same-package path binds `ᏑForkLock`. A var the owner leaves unboxed keeps the render
-		// below; the owner arm (markExportedBoxOnlyGlobals) makes that a var whose methods all have
-		// a `ref T` primary, for which the box-free call is the in-place one.
-		if selectorExpr, ok := unaryExpr.X.(*ast.SelectorExpr); ok && v.selectorBasePackageObj(selectorExpr) != nil {
-			if varObj, ok := v.info.ObjectOf(selectorExpr.Sel).(*types.Var); ok && varObj.Pkg() != nil && varObj.Parent() == varObj.Pkg().Scope() {
-				if _, isPtr := types.Unalias(varObj.Type()).(*types.Pointer); !isPtr && importedGlobalIsBoxed(varObj) {
-					// The owner declares the box beside the var under the var's DECLARED name, so a var the owner
-					// collision-renamed (`var Tid` beside `func (*T) Tid()`, declared `ΔTid`) is boxed `ᏑΔTid`: take the
-					// renamed member from the owner's published `const:` record, as a value reference does (W13's
-					// importer arm; `lib.ᏑTid` was CS0117).
-					member := strings.TrimPrefix(getSanitizedIdentifier(varObj.Name()), "@")
-
-					if renamed, ok := v.foreignRenamedValueMember(varObj); ok {
-						member = renamed
-					}
-
-					return fmt.Sprintf("%s.%s%s", v.convExpr(selectorExpr.X, nil), AddressPrefix, member)
-				}
 			}
 		}
 

@@ -34,10 +34,8 @@ internal static P /*r*/ sameLoop<P, Pᴀ>(slice<P> s, P y)
         var q = vᴛ1.ΔCopy();
 
         var o = at(slice<P>([y.ΔCopy()]), 0);
-        (var oᴛ1, var qᴛ1) = (q.ΔCopy(), o.ΔCopy());
-        global::go.golib.GoValueAssign.CopyInto(ref o, oᴛ1);
-        global::go.golib.GoValueAssign.CopyInto(ref q, qᴛ1);
-        global::go.golib.GoValueAssign.CopyInto(ref r, q);
+        swap(ref o, ref q);
+        assign(ref r, q);
     }
     return r;
 }
@@ -50,10 +48,8 @@ internal static P /*r*/ sameLine<P, Pᴀ>(P q, P y)
     q = q.ΔCopy();
 
     var o = at(slice<P>([y.ΔCopy()]), 0);
-    (var oᴛ1, var qᴛ1) = (q.ΔCopy(), o.ΔCopy());
-    global::go.golib.GoValueAssign.CopyInto(ref o, oᴛ1);
-    global::go.golib.GoValueAssign.CopyInto(ref q, qᴛ1);
-    global::go.golib.GoValueAssign.CopyInto(ref r, q);
+    swap(ref o, ref q);
+    assign(ref r, q);
     return r;
 }
 
@@ -63,9 +59,7 @@ internal static partial P sameRet<P>(P q, Func<P> mk)
     q = q.ΔCopy();
 
     var o = mk();
-    (var oᴛ1, var qᴛ1) = (q.ΔCopy(), o.ΔCopy());
-    global::go.golib.GoValueAssign.CopyInto(ref o, oᴛ1);
-    global::go.golib.GoValueAssign.CopyInto(ref q, qᴛ1);
+    swap(ref o, ref q);
     return q;
 }
 
@@ -75,9 +69,7 @@ internal static partial P sameRetOther<P>(P q, Func<P> mk)
     q = q.ΔCopy();
 
     var o = mk();
-    (var qᴛ1, var oᴛ1) = (o.ΔCopy(), q.ΔCopy());
-    global::go.golib.GoValueAssign.CopyInto(ref q, qᴛ1);
-    global::go.golib.GoValueAssign.CopyInto(ref o, oᴛ1);
+    swap(ref q, ref o);
     return q;
 }
 
@@ -89,9 +81,9 @@ internal static partial (P, P) sameThree<P>(P q, Func<P> mk)
     var o = mk();
     var t = mk();
     (var oᴛ1, var tᴛ1, var qᴛ1) = (q.ΔCopy(), o.ΔCopy(), t.ΔCopy());
-    global::go.golib.GoValueAssign.CopyInto(ref o, oᴛ1);
-    global::go.golib.GoValueAssign.CopyInto(ref t, tᴛ1);
-    global::go.golib.GoValueAssign.CopyInto(ref q, qᴛ1);
+    assign(ref o, oᴛ1);
+    assign(ref t, tᴛ1);
+    assign(ref q, qᴛ1);
     return (q, t);
 }
 
@@ -102,9 +94,7 @@ internal static P sameFromVar<P>(P q, P y)
     y = y.ΔCopy();
 
     var o = y;
-    (var oᴛ1, var qᴛ1) = (q.ΔCopy(), o.ΔCopy());
-    global::go.golib.GoValueAssign.CopyInto(ref o, oᴛ1);
-    global::go.golib.GoValueAssign.CopyInto(ref q, qᴛ1);
+    swap(ref o, ref q);
     return q;
 }
 
@@ -112,10 +102,7 @@ internal static partial slice<P> sameElem<P>(slice<P> s, Func<P> mk)
     where P : /* triple */ IArray<nint>, new()
 {
     var o = mk();
-    ref var sᴛ1 = ref s[0];
-    (var oᴛ1, var sᴛ2) = (s[0].ΔCopy(), o.ΔCopy());
-    global::go.golib.GoValueAssign.CopyInto(ref o, oᴛ1);
-    global::go.golib.GoValueAssign.CopyInto(ref sᴛ1, sᴛ2);
+    swap(ref o, ref s[0]);
     return s;
 }
 
@@ -124,10 +111,7 @@ internal static P sameRotate<P>(slice<P> s)
 {
     var prev = s[len(s) - 1].ΔCopy();
     foreach (var i in range(len(s))) {
-        ref var sᴛ1 = ref s[i];
-        (var prevᴛ1, var sᴛ2) = (s[i].ΔCopy(), prev.ΔCopy());
-        global::go.golib.GoValueAssign.CopyInto(ref prev, prevᴛ1);
-        global::go.golib.GoValueAssign.CopyInto(ref sᴛ1, sᴛ2);
+        swap(ref prev, ref s[i]);
     }
     return s[0].ΔCopy();
 }
@@ -166,7 +150,7 @@ internal static partial (P, P) sameRedeclare<P>(P q, Func<P> mk)
     q = q.ΔCopy();
 
     var a = q.ΔCopy();
-    global::go.golib.GoValueAssign.CopyInto(ref q, mk());
+    assign(ref q, mk());
     return (a, q);
 }
 
@@ -181,9 +165,9 @@ internal static partial slice<P> /*r*/ sameRedeclareIn<P>(P q, Func<P> mk)
         r = append(r, w.ΔCopy());
     }
     var a = q;
-    global::go.golib.GoValueAssign.CopyInto(ref w, mk());
+    assign(ref w, mk());
     var b = w.ΔCopy();
-    global::go.golib.GoValueAssign.CopyInto(ref w, a);
+    assign(ref w, a);
     r = append(r, a.ΔCopy(), b.ΔCopy(), w.ΔCopy());
     return r;
 }
@@ -195,7 +179,7 @@ internal static partial (P, P) sameDefineBoth<P>(P q, Func<P> mk)
 
     var w = mk();
     var a = w.ΔCopy();
-    global::go.golib.GoValueAssign.CopyInto(ref w, q);
+    assign(ref w, q);
     return (a, w);
 }
 
@@ -207,7 +191,7 @@ internal static partial (any, P) sameBoxed<P>(P q, Func<P> mk)
     any i = default;
     var o = mk();
     (var oᴛ1, i) = (q, o.ΔCopy());
-    global::go.golib.GoValueAssign.CopyInto(ref o, oᴛ1);
+    assign(ref o, oᴛ1);
     return (i, o);
 }
 
@@ -219,7 +203,7 @@ internal static partial any sameBoxedLast<P>(P q, Func<P> mk)
     any i = default;
     var o = mk();
     (var oᴛ1, i) = (q, o.ΔCopy());
-    global::go.golib.GoValueAssign.CopyInto(ref o, oᴛ1);
+    assign(ref o, oᴛ1);
     return i;
 }
 
@@ -230,7 +214,7 @@ internal static partial P sameElemFirst<P>(P q, Func<P> mk)
 
     var o = mk();
     (o[0], var qᴛ1) = (9, o.ΔCopy());
-    global::go.golib.GoValueAssign.CopyInto(ref q, qᴛ1);
+    assign(ref q, qᴛ1);
     return q;
 }
 
@@ -252,10 +236,7 @@ internal static partial P sameHolderField<P>(tray<P> q, Func<P> mk)
     q = q.ΔClone();
 
     var o = mk();
-    ref var qᴛ1 = ref q.v;
-    (var oᴛ1, var qᴛ2) = (q.v.ΔCopy(), o.ΔCopy());
-    global::go.golib.GoValueAssign.CopyInto(ref o, oᴛ1);
-    global::go.golib.GoValueAssign.CopyInto(ref qᴛ1, qᴛ2);
+    swap(ref o, ref q.v);
     return q.v.ΔCopy();
 }
 
@@ -265,9 +246,7 @@ internal static partial P sameParen<P>(P q, Func<P> mk)
     q = q.ΔCopy();
 
     var o = mk();
-    (var oᴛ1, var qᴛ1) = (q.ΔCopy(), o.ΔCopy());
-    global::go.golib.GoValueAssign.CopyInto(ref o, oᴛ1);
-    global::go.golib.GoValueAssign.CopyInto(ref q, qᴛ1);
+    swap(ref o, ref q);
     return q;
 }
 
@@ -276,7 +255,7 @@ internal static P sameSelf<P>(P q)
 {
     q = q.ΔCopy();
 
-    global::go.golib.GoValueAssign.CopyInto(ref q, q);
+    assign(ref q, q);
     return q;
 }
 
@@ -289,8 +268,8 @@ internal static slice<P> /*r*/ sameLoopVar<P, Pᴀ>(slice<P> s)
     for ((nint i, var o) = (0, s[0].ΔCopy()); i < 2; i++) {
         P q = GoArrayZero.Of<P, Pᴀ>();
         (var oᴛ1, var qᴛ1) = (s[1].ΔCopy(), o.ΔCopy());
-        global::go.golib.GoValueAssign.CopyInto(ref o, oᴛ1);
-        global::go.golib.GoValueAssign.CopyInto(ref q, qᴛ1);
+        assign(ref o, oᴛ1);
+        assign(ref q, qᴛ1);
         r = append(r, q.ΔCopy());
     }
     return r;
@@ -302,9 +281,7 @@ internal static P sameInLiteral<P>(P q, Func<P> mk)
     [GoFunc("sameInLiteral[...].func1")] P f(P qΔ1) {
         qΔ1 = qΔ1.ΔCopy();
         var o = mk();
-        (var oᴛ1, var qᴛ1) = (qΔ1.ΔCopy(), o.ΔCopy());
-        global::go.golib.GoValueAssign.CopyInto(ref o, oᴛ1);
-        global::go.golib.GoValueAssign.CopyInto(ref qΔ1, qᴛ1);
+        swap(ref o, ref qΔ1);
         return qΔ1;
     }
     return f(q);
@@ -319,9 +296,7 @@ internal static P sameInSwitch<P, Pᴀ>(any v, P q)
     switch (v.type()) {
     case {} Δo when Δo._<P>(out var o, Pᴀ.Dims): {
         o = o.ΔCopy();
-        (var oᴛ1, var qᴛ1) = (q.ΔCopy(), o.ΔCopy());
-        global::go.golib.GoValueAssign.CopyInto(ref o, oᴛ1);
-        global::go.golib.GoValueAssign.CopyInto(ref q, qᴛ1);
+        swap(ref o, ref q);
         return q;
     }}
     return q;
