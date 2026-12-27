@@ -41,7 +41,10 @@ fmt.Println(shout, len(shout));     // HELLO, GOPHER 13
 read like Go. `@string` is Go's string type ([Strings](#strings)), and the packages bring `@string` and Go's
 built-ins such as `len` into scope for you ([Imports](#imports)).
 
-A published Go module works the same way. `github.com/google/uuid` is `nugetgo.github.com.google.uuid`:
+A published Go module works the same way. `github.com/google/uuid` is `nugetgo.github.com.google.uuid`. Take the revision
+that was built on the `go.*` release you use, which its README names: an older one does not restore beside newer `go.*`
+packages, and the restore stops with `NU1107`
+([why, and what to do](KnownIssues.md#a-nugetgo-package-built-on-126103-beside-the-go-126111-packages-fails-at-restore)).
 
 ```shell
 dotnet add package nugetgo.github.com.google.uuid
@@ -56,10 +59,6 @@ using uuid = go.github.com.google.uuid_package;
 uuid.UUID id = uuid.New();
 @string text = id.String();
 ```
-
-A `nugetgo.*` package does not restore beside `go.*` packages of a newer release than the one it was built on (`NU1107`).
-Its next revision does; until that is out, keep the `go.*` packages at the release it names
-([why, and what to do](KnownIssues.md#a-nugetgo-package-built-on-126103-beside-the-go-126111-packages-fails-at-restore)).
 
 ## Getting a converted package
 
@@ -99,10 +98,13 @@ parameter the C# form `go.variadic<T>` and every defined func type a delegate of
 an earlier release* in the release notes)<!-- 2026-12-04 (G), the .5 release day pass: the release notes' section is
 "Upgrading from an earlier release" (NEWS.md, the 1.26.11.2 entry). -->; the floor before it, 1.26.11.1, moved promoted-method forwarders into classes of their own and
 renamed the standard-library assemblies. A package built below it, such as a `nugetgo.*` revision built against
-`go.*` 1.26.11.1, still restores
-beside the newer `go.*` packages, and then fails at run time with `MissingMethodException`. So the build stops before
+`go.*` 1.26.11.1, mostly does not get this far: it does not restore beside the newer `go.*` packages (`NU1107`,
+[above](#a-five-minute-start)). It does restore when your project itself references, at the newer release, the `go.*`
+packages it needs, and it would then fail at run time with `MissingMethodException`. So the build stops before
 compiling anything, with [`GO2CS3002`](DiagnosticCodes.md): one error for each such package, naming it and the release
 it was built on, and one more saying the build stops.
+<!-- 2026-12-27 (C5), linux/amd64, nuget.org only: uuid's revision 4 (built on 1.26.11.1) beside go.fmt 1.26.12.1 stopped with
+     NU1107 on go.unicode.utf16; its revision 5 (built on 1.26.12.1) restored without a warning and the example ran. -->
 <!-- 2026-12-03 (H), .5 visitor pass (b), windows: the floor read 1.26.11.1 here while the .5 go.lib.targets sets
      GoBreakFloor 1.26.11.2 (its own comment names the .5 breaks). Measured: nugetgo.github.com.google.uuid 1.6.0.4,
      built on 1.26.11.1, failed with GO2CS3002 against the 1.26.11.2 RC packages, and with GoAllowBelowBreakFloor=true

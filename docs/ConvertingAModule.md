@@ -61,7 +61,8 @@ func main() {
 }
 ```
 
-To create the file from the command line, paste one of these. Each writes exactly the program above:
+To create the file from the command line, paste one of these. Each writes the program above, with
+spaces for its tab, because a shell can take a pasted tab for a request to complete a word:
 
 ```powershell
 @'
