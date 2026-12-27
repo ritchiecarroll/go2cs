@@ -32,6 +32,7 @@ import (
 //     func returned by another package, a func through a package that takes any as x/sys/windows does, a method
 //     value), each with a word type no other line names, so each line proves its own registration, and one func type
 //     registered by two packages;
+//   - a callback that another package's init makes, before the program's entry point under Native AOT;
 //   - a func already in an any: the JIT binds it by reflection, Native AOT refuses it by name;
 //   - Go's refusals, which must read the same under both runtimes.
 // Go and the JIT print the same lines but arity 17, which go2cs refuses as its own limit (it binds 0 to 16); Native
@@ -239,6 +240,7 @@ func main() {
 	w := &window{base: 9}
 	line("method value", func() string { return call1(syscall.NewCallback(w.wndProc)) })
 	line("registered by two packages", func() string { return call1(cbpkg.Pointer()) })
+	line("made in another package's init", func() string { return call1(cbpkg.Early) })
 	pr := &proc{}
 	line("pointer-receiver forwarder", func() string {
 		return call1(pr.NewCallback(func(v prW) uintptr { return uintptr(v) + 10 }))
@@ -274,6 +276,13 @@ func Make() func(p Word) uintptr { return func(p Word) uintptr { return uintptr(
 
 // Pointer makes its own callback of a func type main also passes, so two assemblies register one type.
 func Pointer() uintptr { return syscall.NewCallback(func(p uintptr) uintptr { return p + 8 }) }
+
+type earlyW uintptr
+
+// Early is the callback init makes, as modernc.org/libc's init does.
+var Early uintptr
+
+func init() { Early = syscall.NewCallback(func(p earlyW) uintptr { return uintptr(p) + 13 }) }
 `
 
 const callbackAotFwd = `package fwd
@@ -311,6 +320,7 @@ var callbackAotCommon = []string{
 	"through a forwarder = 47",
 	"method value = 50",
 	"registered by two packages = 49",
+	"made in another package's init = 54",
 	"pointer-receiver forwarder = 51",
 	"generic pointer-receiver forwarder = 52",
 	"generic method value = 53",
@@ -323,7 +333,7 @@ var callbackAotCommon = []string{
 }
 
 const (
-	callbackAotAnyAt      = 28 // the through-any line follows the common lines before it
+	callbackAotAnyAt      = 29 // the through-any line follows the common lines before it
 	callbackAotAnyJit     = "through any = 48"
 	callbackAotAnyAot     = "through any panics: compileCallback: no native code for callback type "
 	callbackAotArity17Go  = "arity 17 = 12345679012345677"

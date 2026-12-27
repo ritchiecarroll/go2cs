@@ -5056,6 +5056,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckWideConstMaskInt() => CheckTarget("WideConstMaskInt");
 
     [TestMethod]
+    public void CheckWindowsCallbackInInit() => CheckTarget("WindowsCallbackInInit");
+
+    [TestMethod]
     public void CheckWindowsIocpAsyncBufferLifetime() => CheckTarget("WindowsIocpAsyncBufferLifetime");
 
     [TestMethod]

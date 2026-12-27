@@ -1105,3 +1105,10 @@ No changes yet.
   <!-- SEAT claude/h-i66-header-over-view adds the address of a field of a struct laid over the bytes, taken in a program that
        took no other of that buffer (PinnedRuns.RememberSource). golib SliceHeaderBox.OnHeaderStore; GolibTests HeaderWriteThroughTests, behavioral HeaderStoreCommits. With
        1.26.11.1 it stopped with another panic, and v1.10 too. Known issues: on-windows-fsnotify-v19-or-older-stops-at-its-first-event. -->
+- SEAT claude/h-i118-aot-init-order — **Fixed: on Windows, a Native AOT program stopped at its start when an imported package
+  made a callback while it initialized.** `syscall.NewCallback` panicked with "no native code for callback type" in an `init`
+  function or a package variable's initializer; `modernc.org/libc` has one, so programs with `modernc.org/sqlite` were hit.
+  On every platform, a Native AOT program now initializes its packages in Go's order before `main`, as on the JIT.
+  1.26.12.1 and earlier have the defect; a program converted by 1.26.12.1 needs only the new packages.
+  <!-- golib builtin.initLibrary, runProgramInit; row WindowsCallbackInInit; GolibTests InitProgramTests;
+       TestSyscallNewCallbackNativeAot. Issue 161. -->
