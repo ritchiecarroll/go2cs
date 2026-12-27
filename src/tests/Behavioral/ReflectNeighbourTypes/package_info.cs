@@ -49,7 +49,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAskgoKCpoKWgoKCgpQAECaCgoKClJKCgpTMgoKCgoKCgpSCgpSSgpQACBCigoKCgpSUAAgOgoKClIKCuIKCgpSCgoKCgpSCgpSCgpSCgoKC", "19-23:1;59-59:1;83-83:1;116-120:1;122-126:2;127-133:3;134-137:4;135-135:4.1;138-141:5;142-147:6", "", "", "", "13:39,14:9")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAskgoKCpoKWgoKCgpQAECaCgoKClJKCgpTMgoKCgoKCgpSCgpSSgpQACBCigoKCgpSUqIKCgoKCpoKmABEggoKClIKCuIKCgpSCgoKCgpSCgpSCgpSCgoKClIKCgg==", "19-23:1;59-59:1;83-83:1;141-145:1;147-151:2;152-158:3;159-162:4;160-160:4.1;163-166:5;167-172:6;173-177:7", "", "", "", "13:39,14:9")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -65,12 +65,15 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial struct city {}
+    internal partial struct grade {}
     internal partial struct host {}
     internal partial struct keyValue {}
     internal partial struct people {}
     internal partial struct port {}
     internal partial struct rank {}
     internal partial struct reading {}
+    internal partial struct seat {}
+    internal partial struct shelf {}
     public partial struct celsius {}
     public partial struct label {}
     // </TypeAccessibility>
