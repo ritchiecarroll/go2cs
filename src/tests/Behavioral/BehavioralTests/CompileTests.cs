@@ -1273,6 +1273,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckFileNameBuildConstraints() => CheckTarget("FileNameBuildConstraints");
 
     [TestMethod]
+    public void CheckFinalizerSetsItselfAgain() => CheckTarget("FinalizerSetsItselfAgain");
+
+    [TestMethod]
     public void CheckFindFirstFileData() => CheckTarget("FindFirstFileData");
 
     [TestMethod]

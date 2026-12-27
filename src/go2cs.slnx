@@ -464,6 +464,7 @@
     <Project Path="tests/Behavioral/ErrorConstraintEmbedAndClosure/ErrorConstraintEmbedAndClosure.csproj" />
     <Project Path="tests/Behavioral/ErrorConstraintEmbedAndClosure/lib/ErrorConstraintEmbedAndClosure.lib.csproj" />
     <Project Path="tests/Behavioral/FieldNumberPlaces/FieldNumberPlaces.csproj" />
+    <Project Path="tests/Behavioral/FinalizerSetsItselfAgain/FinalizerSetsItselfAgain.csproj" />
     <Project Path="tests/Behavioral/ForeignAdapterNameCollision/ForeignAdapterNameCollision.csproj" />
     <Project Path="tests/Behavioral/ForeignAdapterNameCollision/kinds/ForeignAdapterNameCollision.kinds.csproj" />
     <Project Path="tests/Behavioral/ForeignAdapterNameCollision/meta/ForeignAdapterNameCollision.meta.csproj" />

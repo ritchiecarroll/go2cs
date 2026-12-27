@@ -1273,6 +1273,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckFileNameBuildConstraints() => CheckTarget("FileNameBuildConstraints");
 
     [TestMethod]
+    public void CheckFinalizerSetsItselfAgain() => CheckTarget("FinalizerSetsItselfAgain");
+
+    [TestMethod]
     public void CheckFindFirstFileData() => CheckTarget("FindFirstFileData");
 
     [TestMethod]

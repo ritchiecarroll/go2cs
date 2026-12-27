@@ -258,9 +258,13 @@ private static Cleanup addCleanup<T, S>(ж<T> Ꮡptr, Action<S> cleanup, S argʗ
     lock (s_cleanupFinalizerLink) {
         GoCleanupSet set = s_cleanupRegistry.GetValue(referent, static _ => new GoCleanupSet());
 
-        set.Gate = s_finalizerRegistry.TryGetValue(referent, out GoFinalizerSentinel? finalizer) && finalizer.Gate.IsPending
-            ? finalizer.Gate
-            : null;
+        // A finalizer that is running now is no longer in the table, and the object's other cleanups still wait on it.
+        if (s_finalizerRegistry.TryGetValue(referent, out GoFinalizerSentinel? finalizer) && finalizer.Gate.IsPending) {
+            set.Gate = finalizer.Gate;
+        }
+        else if (set.Gate is not { IsPending: true }) {
+            set.Gate = null;
+        }
 
         set.Add(sentinel);
     }

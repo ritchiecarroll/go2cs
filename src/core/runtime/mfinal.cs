@@ -615,6 +615,18 @@ public static void SetFinalizer(any obj, any finalizer) {
     }
 }
 
+// Ends the association of an object with the finalizer that is about to run, unless another has taken its place. The
+// object's cleanups keep their link to that finalizer's gate, which holds them until it has run.
+private static void ForgetFinalizer(object target, GoFinalizerSentinel ran) {
+    object referent = ReferentOf(target);
+
+    lock (s_cleanupFinalizerLink) {
+        if (s_finalizerRegistry.TryGetValue(referent, out GoFinalizerSentinel? registered) && ReferenceEquals(registered, ran)) {
+            s_finalizerRegistry.Remove(referent);
+        }
+    }
+}
+
 // The object whose lifetime is the Go allocation obj references - see INilPointer.ReferentObject.
 // A non-pointer obj (or a named-pointer wrapper, which keeps the interface default) is its own
 // referent.
@@ -658,6 +670,11 @@ private sealed class GoFinalizerSentinel
     {
         if (m_cancelled)
             return;
+
+        // Go clears the association before it calls the finalizer, so the finalizer may set one on its object again, as a
+        // program does that wants to be told of every collection (J437). The table's entry outlives the object's
+        // resurrection, so without this the second SetFinalizer was "finalizer already set".
+        ForgetFinalizer(m_target, this);
 
         // HAND OFF, never invoke here. Running the Go finalizer inline on the CLR finalizer thread
         // is what deadlocked runtime/pprof's TestGoroutineCounts — see GoFinalizerQueue below.
@@ -746,8 +763,9 @@ internal sealed class GoFinalizerGate
 
     // Whether a cleanup registered now still has this finalizer to wait for. A ConditionalWeakTable
     // entry OUTLIVES its key's resurrection (measured: the entry is still found through the object a
-    // finalizer resurrected), so after the finalizer ran the registry still names this gate, and a
-    // set linked to it would be held again at every later death.
+    // finalizer resurrected), so the object's cleanup set still names this gate after the finalizer
+    // ran, and a set linked to it would be held again at every later death. (The finalizer's own
+    // entry is taken out before it runs: ForgetFinalizer.)
     internal bool IsPending
     {
         get
