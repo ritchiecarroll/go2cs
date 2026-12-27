@@ -131,6 +131,7 @@ namespace go;
 
 using go.PromotedInterfaceDepth;
 
+[GoTestMatchingConsoleOutput]
 [GoPackage("main")]
 public static partial class main_package
 {

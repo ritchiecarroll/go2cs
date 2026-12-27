@@ -4,7 +4,13 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // Use of this source code is governed by a BSD-style license
 // that can be found in the LICENSE file.
-
+//
+// Parts of this file are derived from Go, whose notice they carry (license of record: LICENSES/BSD-3-Clause.txt):
+//
+// Copyright 2025 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+//
 // PROVENANCE, part by part:
 // - newCanonMap: DERIVED FROM src/unique/canonmap.go, Go 1.26.12, func newCanonMap.
 // - runtime_rand, keyHash: original go2cs code.

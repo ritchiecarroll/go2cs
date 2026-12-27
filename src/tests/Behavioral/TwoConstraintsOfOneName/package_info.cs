@@ -59,6 +59,7 @@ namespace go;
 using go.TwoConstraintsOfOneName.a;
 using go.TwoConstraintsOfOneName.b;
 
+[GoTestMatchingConsoleOutput]
 [GoPackage("main")]
 public static partial class main_package
 {
