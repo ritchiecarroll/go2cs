@@ -54,7 +54,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABEkgoL8gpaUoKqAgIC2lJSWoOiCAAoSgLiCooLCAAwCxNIACwKC8sSilIKCAAsGgpKClIKCgpSClJSCgpSClIKUgoKUAAgEgoKCgpSUlJSClIKUlII=", "37-37:1;40-40:1", "61=main.server.Name;68=main.server.Name;69=main.server.Name;70=main.server.Name;73=main.cell[...].Get;75=main.cell[...].Get;75=main.server.Name;76=main.server.Name;78=main.server.Name;83=FuncPointerIdentity/other.Label.Text;83=time.Duration.String")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABQkgoL8gpaUoKqAgIC2lJSWoOiCAAoSgLiCooLCAAwCxNIACwKC8sSilIKCABMetIKEAAkGgoSW5oKEAAsKgoKUgpSUlIKCgoKUgqIAEQaCkoKUgoKClIKUgpSCgpSClIKUgoKUAAgEgoKCgpSUlJSClIKUlII=", "37-37:1;40-40:1", "61=main.server.Name;68=main.server.Name;69=main.server.Name;70=main.server.Name;73=main.cell[...].Get;75=main.cell[...].Get;75=main.server.Name;76=main.server.Name;78=main.server.Name;83=FuncPointerIdentity/other.Label.Text;83=time.Duration.String;103=main.cell[...].Get;110=main.cell[...].Get;112=main.cell[...].Get;118=main.cell[...].Get;124=main.tag[...].Get;125=main.tag[...].Get;126=main.tag[...].Get;127=main.tag[...].Get;128=main.tag[...].Get;129=main.cell[...].Get;130=main.tag[...].Get;131=main.tag[...].Get;132=main.tag[...].Get;141=FuncPointerIdentity/other.hidden[...].H;142=FuncPointerIdentity/other.hidden[...].H;142=FuncPointerIdentity/other.plain.Plain", "212=pc/7/8/1,pc/8/8/1;215=pc/7/8/1,pc/8/8/1;217=pc/5/6/1,pc/6/6/1")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -70,11 +70,20 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    [GoLocalName("anything")] internal partial interface anythingᴅ {}
     internal partial interface namer {}
     internal partial interface opener {}
     [GoValueClone("x")] internal partial struct cell<X> {}
+    [GoLocalName("key")] [GoValueClone("x")] internal partial struct inside_key<T> {}
+    internal partial struct instances_type {}
+    internal partial struct instances_typeᴛ1 {}
+    [GoLocalName("key")] internal partial struct localA_key {}
+    [GoLocalName("key")] internal partial struct localB_key {}
+    [GoLocalName("key")] internal partial struct localB_keyᴛ1 {}
     [GoBoxViews] internal partial struct node {}
+    internal partial struct pair {}
     internal partial struct server {}
+    internal partial struct tag<X> {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

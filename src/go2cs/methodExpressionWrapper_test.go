@@ -212,7 +212,7 @@ func main() { values(T{}, E{}, T{}, G[int]{}, 1); inside(G[int]{}) }
 		`[GoWrapper("T.M-fm")] () => tʗ`,
 		`take([GoWrapper("T.M-fm")] () => eʗ`,
 		`takeAdd([GoWrapper("T.Add-fm")] (nint p1) => tʗ`,
-		`take([GoWrapper("G[...].Get-fm", Receiver = typeof(G<nint>))] () => gʗ`,
+		`take([GoWrapper("G[...].Get-fm", TypeArguments = "int")] () => gʗ`,
 		`take([GoWrapper("L.Get-fm", "example.com/methodvalue/lib")] () => lʗ`,
 		"take(i.M);",
 		"take(Ꮡt.P);",

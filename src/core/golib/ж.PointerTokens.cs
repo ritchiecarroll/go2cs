@@ -198,10 +198,10 @@ namespace go;
 
     // A VALUE-receiver method value is a lambda over a copy of the receiver, one at each place it is written, and so is a
     // method expression with no C# method to name (`I.M`). The converter marks each with the name of Go's one wrapper
-    // (GoWrapperAttribute, `T.M-fm`, `I.M`). The name with its package, and the receiver type where the name does not say
+    // (GoWrapperAttribute, `T.M-fm`, `I.M`). The name with its package, and the type arguments where the name does not say
     // it, is what those lambdas have in common, so it is their key.
     private static readonly ConcurrentDictionary<System.Reflection.MethodInfo, object?> s_wrapperKeys = new();
-    private static readonly ConcurrentDictionary<(string Package, string Name, Type? Receiver), object> s_wrapperNameKeys = new();
+    private static readonly ConcurrentDictionary<(string Package, string Name, string? TypeArguments), object> s_wrapperNameKeys = new();
 
     /// <summary>
     /// The identity the lambda of a method value or a method expression tokens by, one object per wrapper of Go's, or
@@ -216,7 +216,7 @@ namespace go;
         return s_wrapperKeys.GetOrAdd(method, static method =>
         {
             if (method.GetCustomAttributes(typeof(GoWrapperAttribute), inherit: false) is not [GoWrapperAttribute wrapper] ||
-                wrapper.Receiver is null && wrapper.GoName.Contains("[...]", StringComparison.Ordinal))
+                wrapper.TypeArguments is null && wrapper.GoName.Contains("[...]", StringComparison.Ordinal))
                 return null;
 
             Type packageClass = method.DeclaringType!;
@@ -226,7 +226,7 @@ namespace go;
 
             string package = wrapper.PackagePath ?? GoReflect.GoPackageClassPath(packageClass);
 
-            return s_wrapperNameKeys.GetOrAdd((package, wrapper.GoName, wrapper.Receiver), static _ => new object());
+            return s_wrapperNameKeys.GetOrAdd((package, wrapper.GoName, wrapper.TypeArguments), static _ => new object());
         });
     }
 

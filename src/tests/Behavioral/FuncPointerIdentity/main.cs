@@ -1,3 +1,6 @@
+global using anything = object;
+global using @short = go.map<go.@string, go.FuncPointerIdentity.other_package.Label>;
+
 namespace go;
 
 using fmt = fmt_package;
@@ -111,26 +114,26 @@ internal static partial void methodValues() {
     ref var u = ref heap<cell<@string>>(out var Ꮡu);
     u = new cell<@string>("s");
     var sʗ1 = s;
-    var evalᴛ8 = pc([GoWrapper("cell[...].Get-fm", Receiver = typeof(cell<nint>))] () => sʗ1.Get());
+    var evalᴛ8 = pc([GoWrapper("cell[...].Get-fm", TypeArguments = "int")] () => sʗ1.Get());
     var tʗ1 = t;
-    var evalᴛ9 = evalᴛ8 == pc([GoWrapper("cell[...].Get-fm", Receiver = typeof(cell<nint>))] () => tʗ1.Get());
+    var evalᴛ9 = evalᴛ8 == pc([GoWrapper("cell[...].Get-fm", TypeArguments = "int")] () => tʗ1.Get());
     var nʗ2 = n;
-    var evalᴛ10 = pc([GoWrapper("cell[...].Get-fm", Receiver = typeof(cell<nint>))] () => nʗ2.Get());
+    var evalᴛ10 = pc([GoWrapper("cell[...].Get-fm", TypeArguments = "int")] () => nʗ2.Get());
     var sʗ2 = s;
-    var evalᴛ11 = evalᴛ10 == pc([GoWrapper("cell[...].Get-fm", Receiver = typeof(cell<nint>))] () => sʗ2.Get());
+    var evalᴛ11 = evalᴛ10 == pc([GoWrapper("cell[...].Get-fm", TypeArguments = "int")] () => sʗ2.Get());
     var sʗ3 = s;
-    var evalᴛ12 = pc([GoWrapper("cell[...].Get-fm", Receiver = typeof(cell<nint>))] () => sʗ3.Get());
+    var evalᴛ12 = pc([GoWrapper("cell[...].Get-fm", TypeArguments = "int")] () => sʗ3.Get());
     var uʗ1 = u;
-    fmt.Println("generic:", evalᴛ9, evalᴛ11, evalᴛ12 == pc([GoWrapper("cell[...].Get-fm", Receiver = typeof(cell<@string>))] () => uʗ1.Get()), pc(Ꮡs.Reset) == pc(Ꮡt.Reset), pc(Ꮡs.Reset) == pc(Ꮡu.Reset));
+    fmt.Println("generic:", evalᴛ9, evalᴛ11, evalᴛ12 == pc([GoWrapper("cell[...].Get-fm", TypeArguments = "string")] () => uʗ1.Get()), pc(Ꮡs.Reset) == pc(Ꮡt.Reset), pc(Ꮡs.Reset) == pc(Ꮡu.Reset));
     fmt.Println("expression:", pc(((Func<namer, @string>)([GoWrapper("namer.Name")] (p0) => builtin.wrapperRecv(p0).Name()))) == pc(((Func<namer, @string>)([GoWrapper("namer.Name")] (p0) => builtin.wrapperRecv(p0).Name()))), pc(((Func<ж<server>, @string>)([GoWrapper("(*server).Name")] (p0) => main_package.Name(builtin.panicwrapRecv(p0, "value method main.server.Name called using nil *server pointer").Value)))) == pc(((Func<ж<server>, @string>)([GoWrapper("(*server).Name")] (p0) => main_package.Name(builtin.panicwrapRecv(p0, "value method main.server.Name called using nil *server pointer").Value)))), pc(((Func<ж<server>, @string>)([GoWrapper("(*server).Name")] (p0) => main_package.Name(builtin.panicwrapRecv(p0, "value method main.server.Name called using nil *server pointer").Value)))) == pc(((Func<server, @string>)(main_package.Name))), pc(((Func<cell<nint>, nint>)(main_package.Get))) == pc(((Func<cell<@string>, @string>)(main_package.Get))));
     var aʗ8 = a;
     var evalᴛ13 = name([GoWrapper("server.Name-fm")] () => aʗ8.Name());
     var nʗ3 = n;
     var evalᴛ14 = name([GoWrapper("server.Name-fm")] () => nʗ3.Name());
     var sʗ4 = s;
-    var evalᴛ15 = name([GoWrapper("cell[...].Get-fm", Receiver = typeof(cell<nint>))] () => sʗ4.Get());
+    var evalᴛ15 = name([GoWrapper("cell[...].Get-fm", TypeArguments = "int")] () => sʗ4.Get());
     var uʗ2 = u;
-    fmt.Println("names:", evalᴛ13, evalᴛ14, evalᴛ15, name([GoWrapper("cell[...].Get-fm", Receiver = typeof(cell<@string>))] () => uʗ2.Get()), name(((Func<namer, @string>)([GoWrapper("namer.Name")] (p0) => builtin.wrapperRecv(p0).Name()))));
+    fmt.Println("names:", evalᴛ13, evalᴛ14, evalᴛ15, name([GoWrapper("cell[...].Get-fm", TypeArguments = "string")] () => uʗ2.Get()), name(((Func<namer, @string>)([GoWrapper("namer.Name")] (p0) => builtin.wrapperRecv(p0).Name()))));
     var aʗ9 = a;
     var evalᴛ16 = fmt.Sprintf("%p"u8, [GoWrapper("server.Name-fm")] () => aʗ9.Name());
     var bʗ2 = b;
@@ -155,6 +158,94 @@ internal static partial void methodValues() {
     fmt.Println("another package's:", evalᴛ18, evalᴛ19, evalᴛ20, name([GoWrapper("Label.Text-fm", "FuncPointerIdentity/other")] () => gʗ2.Text()));
 }
 
+partial struct pair {
+    /*embed*/ internal cell<byte> cell;
+    /*embed*/ public FuncPointerIdentity.other_package.Pub Pub;
+}
+
+partial struct tag<X> {
+}
+
+internal static void Get<X>(this tag<X> _) { }
+
+internal partial struct localA_key /*num:nint*/;
+
+internal static (uintptr, uintptr) localA() {
+    var (k, l) = (new cell<localA_key>(1), new cell<localA_key>(2));
+    var kʗ1 = k;
+    var evalᴛ1 = pc([GoWrapper("cell[...].Get-fm", TypeArguments = "FuncPointerIdentity.localA_key")] () => kʗ1.Get());
+    var lʗ1 = l;
+    return (evalᴛ1, pc([GoWrapper("cell[...].Get-fm", TypeArguments = "FuncPointerIdentity.localA_key")] () => lʗ1.Get()));
+}
+
+internal partial struct localB_key /*num:nint*/;
+
+internal partial struct localB_keyᴛ1 /*num:nint*/;
+
+internal static uintptr localB(bool nested) {
+    if (nested) {
+        return pc([GoWrapper("cell[...].Get-fm", TypeArguments = "FuncPointerIdentity.localB_keyᴛ1")] () => new cell<localB_keyᴛ1>(1).Get());
+    }
+    return pc([GoWrapper("cell[...].Get-fm", TypeArguments = "FuncPointerIdentity.localB_key")] () => new cell<localB_key>(1).Get());
+}
+
+internal partial struct inside_key<T> /*dyn*/ {
+    internal T x;
+}
+
+internal static (uintptr, @string) inside<T>(T x) {
+    var c = new cell<inside_key<T>>(new inside_key<T>(x.ΔCopy()));
+    var cʗ1 = c.ΔClone();
+    return (pc(() => cʗ1.Get()), fmt.Sprint(c.Get()));
+}
+
+internal partial struct instances_type /*dyn*/ {
+    internal nint a;
+}
+
+internal partial struct instances_typeᴛ1 /*dyn*/ {
+    internal nint b;
+}
+
+internal static partial void instances() {
+    fmt.Println("arrays:", pc([GoWrapper("tag[...].Get-fm", TypeArguments = "[3]int")] () => new tag<array<nint>>().Get()) == pc([GoWrapper("tag[...].Get-fm", TypeArguments = "[4]int")] () => new tag<array<nint>>().Get()), pc([GoWrapper("tag[...].Get-fm", TypeArguments = "[3]int")] () => new tag<array<nint>>().Get()) == pc([GoWrapper("tag[...].Get-fm", TypeArguments = "[3]int")] () => new tag<array<nint>>().Get()), pc([GoWrapper("tag[...].Get-fm", TypeArguments = "*[3]int")] () => new tag<ж<array<nint>>>().Get()) == pc([GoWrapper("tag[...].Get-fm", TypeArguments = "*[4]int")] () => new tag<ж<array<nint>>>().Get()));
+    fmt.Println("channels:", pc([GoWrapper("tag[...].Get-fm", TypeArguments = "chan int")] () => new tag<channel<nint>>().Get()) == pc([GoWrapper("tag[...].Get-fm", TypeArguments = "<-chan int")] () => new tag</*<-*/channel<nint>>().Get()), pc([GoWrapper("tag[...].Get-fm", TypeArguments = "chan int")] () => new tag<channel<nint>>().Get()) == pc([GoWrapper("tag[...].Get-fm", TypeArguments = "chan<- int")] () => new tag<channel/*<-*/<nint>>().Get()), pc([GoWrapper("tag[...].Get-fm", TypeArguments = "<-chan int")] () => new tag</*<-*/channel<nint>>().Get()) == pc([GoWrapper("tag[...].Get-fm", TypeArguments = "<-chan int")] () => new tag</*<-*/channel<nint>>().Get()),
+        pc([GoWrapper("tag[...].Get-fm", TypeArguments = "chan (<-chan int)")] () => new tag<channel</*<-*/channel<nint>>>().Get()) == pc([GoWrapper("tag[...].Get-fm", TypeArguments = "chan<- chan int")] () => new tag<channel/*<-*/<channel<nint>>>().Get()));
+    fmt.Println("empty interfaces:", pc([GoWrapper("tag[...].Get-fm", TypeArguments = "interface {}")] () => new tag<any>().Get()) == pc([GoWrapper("tag[...].Get-fm", TypeArguments = "FuncPointerIdentity.anything")] () => new tag<anything>().Get()), pc([GoWrapper("tag[...].Get-fm", TypeArguments = "interface {}")] () => new tag<any>().Get()) == pc([GoWrapper("tag[...].Get-fm", TypeArguments = "interface {}")] () => new tag<any>().Get()));
+    fmt.Println("two spellings:", pc([GoWrapper("tag[...].Get-fm", TypeArguments = "uint8")] () => new tag<byte>().Get()) == pc([GoWrapper("tag[...].Get-fm", TypeArguments = "uint8")] () => new tag<uint8>().Get()), pc([GoWrapper("tag[...].Get-fm", TypeArguments = "[]int32")] () => new tag<slice<rune>>().Get()) == pc([GoWrapper("tag[...].Get-fm", TypeArguments = "[]int32")] () => new tag<slice<int32>>().Get()), pc([GoWrapper("tag[...].Get-fm", TypeArguments = "map[string]FuncPointerIdentity/other.Label")] () => new tag<@short>().Get()) == pc([GoWrapper("tag[...].Get-fm", TypeArguments = "map[string]FuncPointerIdentity/other.Label")] () => new tag<map<@string, other.Label>>().Get()),
+        pc([GoWrapper("cell[...].Get-fm", TypeArguments = "uint8")] () => new pair().Get()) == pc([GoWrapper("cell[...].Get-fm", TypeArguments = "uint8")] () => new cell<uint8>().Get()));
+    fmt.Println("funcs:", pc([GoWrapper("tag[...].Get-fm", TypeArguments = "func(int) error")] () => new tag<Func<nint, error>>().Get()) == pc([GoWrapper("tag[...].Get-fm", TypeArguments = "func(int) error")] () => new tag<Func<nint, error>>().Get()), pc([GoWrapper("tag[...].Get-fm", TypeArguments = "func(...int)")] () => new tag<Actionꓸꓸꓸ<nint>>().Get()) == pc([GoWrapper("tag[...].Get-fm", TypeArguments = "func([]int)")] () => new tag<Action<slice<nint>>>().Get()),
+        pc([GoWrapper("tag[...].Get-fm", TypeArguments = "func([3]int)")] () => new tag<Action<array<nint>>>().Get()) == pc([GoWrapper("tag[...].Get-fm", TypeArguments = "func([4]int)")] () => new tag<Action<array<nint>>>().Get()));
+    fmt.Println("structs:", pc([GoWrapper("tag[...].Get-fm", TypeArguments = "struct { FuncPointerIdentity.a int }")] () => new tag<instances_type>().Get()) == pc([GoWrapper("tag[...].Get-fm", TypeArguments = "struct { FuncPointerIdentity.a int }")] () => new tag<instances_type>().Get()), pc([GoWrapper("tag[...].Get-fm", TypeArguments = "struct { FuncPointerIdentity.a int }")] () => new tag<instances_type>().Get()) == pc([GoWrapper("tag[...].Get-fm", TypeArguments = "struct { FuncPointerIdentity.b int }")] () => new tag<instances_typeᴛ1>().Get()), pc([GoWrapper("tag[...].Get-fm", TypeArguments = "FuncPointerIdentity.tag[[3]int]")] () => new tag<tag<array<nint>>>().Get()) == pc([GoWrapper("tag[...].Get-fm", TypeArguments = "FuncPointerIdentity.tag[[4]int]")] () => new tag<tag<array<nint>>>().Get()));
+
+    var (a, b) = localA();
+    fmt.Println("local types:", a == b, a == localB(false), localB(false) == localB(true), localB(true) == localB(true));
+    var (_, x) = inside<nint>(1);
+    var (_, y) = inside((@string)"s");
+    fmt.Println("a generic function's local type:", x, y);
+
+    var (p, q) = (new other.Pub(), new pair());
+    
+    var pʗ1 = p;
+    var h = [GoWrapper("hidden[...].H-fm", "FuncPointerIdentity/other", TypeArguments = "int")] () => pʗ1.H();
+    var evalᴛ1 = h();
+    var pʗ2 = p;
+    var evalᴛ2 = pc([GoWrapper("hidden[...].H-fm", "FuncPointerIdentity/other", TypeArguments = "int")] () => pʗ2.H());
+    var qʗ1 = q;
+    var evalᴛ3 = evalᴛ2 == pc([GoWrapper("hidden[...].H-fm", "FuncPointerIdentity/other", TypeArguments = "int")] () => qʗ1.Pub.H());
+    var pʗ3 = p;
+    var evalᴛ4 = pc([GoWrapper("hidden[...].H-fm", "FuncPointerIdentity/other", TypeArguments = "int")] () => pʗ3.H()) == pc([GoWrapper("hidden[...].H-fm", "FuncPointerIdentity/other", TypeArguments = "string")] () => new other.Second().H());
+    var pʗ4 = p;
+    var evalᴛ5 = pc([GoWrapper("plain.Plain-fm", "FuncPointerIdentity/other")] () => pʗ4.Plain());
+    var qʗ2 = q;
+    var evalᴛ6 = evalᴛ5 == pc([GoWrapper("plain.Plain-fm", "FuncPointerIdentity/other")] () => qʗ2.Pub.Plain());
+    var evalᴛ7 = q.Pub.Plain();
+    var pʗ5 = p;
+    var evalᴛ8 = name([GoWrapper("hidden[...].H-fm", "FuncPointerIdentity/other", TypeArguments = "int")] () => pʗ5.H());
+    var pʗ6 = p;
+    fmt.Println("another package's unexported type:", evalᴛ1, evalᴛ3, evalᴛ4, evalᴛ6, evalᴛ7, evalᴛ8, name([GoWrapper("plain.Plain-fm", "FuncPointerIdentity/other")] () => pʗ6.Plain()));
+}
+
 internal static void main() {
     var f = start;
     var g = start;
@@ -170,6 +261,7 @@ internal static void main() {
     fmt.Println("through an interface:", pc(i.Open) == pc(j.Open));
 
     methodValues();
+    instances();
 
     var (open, inst) = other.Taken();
     fmt.Println("another package:", pc((open).OrTypedNilFunc()) == pc(other.Open), pc(strings.ToUpper) == pc(strings.ToUpper), pc(strings.ToUpper) == pc(strings.ToLower));

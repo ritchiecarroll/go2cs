@@ -42,8 +42,8 @@ namespace go;
     public string? PackagePath { get; } = packagePath;
 
     /// <summary>
-    /// The receiver type of a method value over a generic type, or <c>null</c>: Go names the wrappers of all
-    /// instantiations alike, <c>G[...].M-fm</c>, and gives each a function of its own.
+    /// The type arguments of a method value's generic receiver as Go writes them, or <c>null</c>: Go names the
+    /// wrappers of all instantiations alike, <c>G[...].M-fm</c>, and gives each a function of its own.
     /// </summary>
-    public Type? Receiver { get; init; }
+    public string? TypeArguments { get; init; }
 }

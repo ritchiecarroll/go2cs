@@ -1,6 +1,7 @@
 namespace go.FuncPointerIdentity;
 
 using reflect = reflect_package;
+using System.Runtime.InteropServices;
 
 partial class other_package {
 
@@ -13,6 +14,26 @@ public static T Same<T>(T x) {
 }
 
 public static (Func<@string>, Func<nint, nint>) Taken() { return (Open, Same<nint>); }
+
+partial struct hidden<X> {
+    public X V;
+}
+
+internal static nint H⁔<X>(/*this*/ hidden<X> h) { return 7; }
+
+partial struct plain {
+}
+
+internal static nint Plain⁔(/*this*/ plain _) { return 8; }
+
+[StructLayout(LayoutKind.Explicit, Size = 16)] partial struct Pub {
+    [FieldOffset(0)] /*embed*/ internal hidden<nint> hidden;
+    [FieldOffset(8)] /*embed*/ internal readonly plain plain;
+}
+
+partial struct Second {
+    /*embed*/ internal hidden<@string> hidden;
+}
 
 partial struct Label /*@string*/;
 
