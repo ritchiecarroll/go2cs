@@ -1329,7 +1329,7 @@ namespace BehavioralRunner
                 else if (!string.Equals(cs.StdOut, go.StdOut, StringComparison.Ordinal))
                 {
                     results[p].Phases[Phase.Output] = Status.Fail;
-                    results[p].Messages.Add("stdout mismatch C# vs Go");
+                    results[p].Messages.Add($"stdout mismatch C# vs Go, first at {FirstDifference(cs.StdOut, go.StdOut)}");
                     failed++;
                 }
                 else if (!string.Equals(FirstLine(cs.StdErr), FirstLine(go.StdErr), StringComparison.Ordinal))
@@ -2017,6 +2017,21 @@ namespace BehavioralRunner
             int index = text.IndexOf('\n');
 
             return (index < 0 ? text : text[..index]).TrimEnd('\r');
+        }
+
+        // The first line that differs, from both sides: a run whose output varies cannot be asked again for what it printed.
+        private static string FirstDifference(string cs, string go)
+        {
+            string[] csLines = cs.Split('\n'), goLines = go.Split('\n');
+            int line = 0;
+
+            while (line < csLines.Length && line < goLines.Length && csLines[line] == goLines[line])
+                line++;
+
+            string csLine = line < csLines.Length ? Truncate(csLines[line]) : "(no line)";
+            string goLine = line < goLines.Length ? Truncate(goLines[line]) : "(no line)";
+
+            return $"line {line + 1}: C# \"{csLine}\", Go \"{goLine}\"";
         }
 
         /// <summary>
