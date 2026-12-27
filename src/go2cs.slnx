@@ -523,6 +523,7 @@
     <Project Path="tests/Behavioral/ForeignPairStructConversion/lib/ForeignPairStructConversion.lib.csproj" />
     <Project Path="tests/Behavioral/ForeignPairStructConversion/other/ForeignPairStructConversion.other.csproj" />
     <Project Path="tests/Behavioral/ForeignTermMethodConstraint/ForeignTermMethodConstraint.csproj" />
+    <Project Path="tests/Behavioral/ForeignTermMethodConstraint/arr/ForeignTermMethodConstraint.arr.csproj" />
     <Project Path="tests/Behavioral/ForeignTermMethodConstraint/dec/ForeignTermMethodConstraint.dec.csproj" />
     <Project Path="tests/Behavioral/ForeignTermMethodConstraint/num/ForeignTermMethodConstraint.num.csproj" />
     <Project Path="tests/Behavioral/ForeignTwinNameConversion/ForeignTwinNameConversion.csproj" />

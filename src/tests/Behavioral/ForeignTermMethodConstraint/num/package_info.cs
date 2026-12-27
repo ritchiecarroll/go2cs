@@ -39,6 +39,8 @@ using System.Runtime.CompilerServices;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<Day, Stepper<Day>>]
+[assembly: GoImplement<Week, Stepper<Week>>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -52,7 +54,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("num.go", "num.cs", "AAoQgoKCgso=")]
+[assembly: GoPositionMap("num.go", "num.cs", "AAoQgoKCgsrYgoI=")]
 // </GoSourcePositionMaps>
 
 namespace go.ForeignTermMethodConstraint;
@@ -69,8 +71,11 @@ public static partial class num_package
     // via declarations below.
 
     // <TypeAccessibility>
+    public partial interface Stepper<T> {}
+    public partial interface Steps<ΔT> {}
     public partial struct Day {}
     public partial struct Num {}
+    public partial struct Week {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -93,6 +98,7 @@ public static partial class num_package
 // <MethodHolders>
 [GoMethodHost(typeof(num_package.Day)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class numᴛDay;
 [GoMethodHost(typeof(num_package.Num)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class numᴛNum;
+[GoMethodHost(typeof(num_package.Week)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class numᴛWeek;
 // </MethodHolders>
 
 // A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
@@ -102,10 +108,15 @@ public static partial class num_package
 // <MethodForwarders>
 partial class numᴛDay {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Text(this Day d) => num_package.Text⁔(d);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static Day Next(this Day d, nint n) => num_package.Next⁔(d, n);
 }
 partial class numᴛNum {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static Num Add(this Num n, Num o) => num_package.Add⁔(n, o);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static bool Less(this Num n, Num o) => num_package.Less⁔(n, o);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string ΔToString(this Num n, int32 s) => num_package.ΔToString⁔(n, s);
+}
+partial class numᴛWeek {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Text(this Week w) => num_package.Text⁔(w);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static Week Next(this Week w, nint n) => num_package.Next⁔(w, n);
 }
 // </MethodForwarders>

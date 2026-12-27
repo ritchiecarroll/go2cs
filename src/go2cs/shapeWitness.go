@@ -2369,7 +2369,7 @@ func (v *Visitor) shapeWitnessMintsInterface(iface *types.Named) bool {
 		}
 
 		for _, tp := range decl.tps {
-			if named, ok := types.Unalias(tp.Constraint()).(*types.Named); ok && named.Origin().Obj() == obj {
+			if named := shapeWitnessNamedConstraint(tp); named != nil && named.Origin().Obj() == obj {
 				return true
 			}
 		}
@@ -5810,7 +5810,7 @@ func shapeWitnessProductionDeclaredInterfaces(pkg *packages.Package) map[*types.
 			// shape on its own. Both readers of this set sit past recordShapeWitnessInterface's early return, which a
 			// foreign interface passes only when this package mints it, and a published family is never minted; so
 			// with the test dropped the set grows by families nothing reads (every TestShapeWitness* holds).
-			if named, ok := types.Unalias(tp.Constraint()).(*types.Named); ok && types.IsInterface(named) {
+			if named := shapeWitnessNamedConstraint(tp); named != nil && types.IsInterface(named) {
 				obj := named.Origin().Obj()
 
 				if obj.Pkg() == nil && isPredeclaredError(named) || obj.Pkg() != nil && obj.Pkg().Path() != pkg.Types.Path() && !shapeWitnessPublishedAtHome(obj) {

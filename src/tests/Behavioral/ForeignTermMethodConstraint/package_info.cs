@@ -60,6 +60,8 @@ using System.Runtime.CompilerServices;
 [assembly: GoImplement<go.ForeignTermMethodConstraint.dec_package.D64, go.ForeignTermMethodConstraint.dec_package.Num<go.ForeignTermMethodConstraint.dec_package.D64>>]
 [assembly: GoImplement<go.ForeignTermMethodConstraint.dec_package.Pair, go.ForeignTermMethodConstraint.dec_package.All<go.ForeignTermMethodConstraint.dec_package.Pair>>]
 [assembly: GoImplement<go.ForeignTermMethodConstraint.dec_package.Pair, go.ForeignTermMethodConstraint.dec_package.Num<go.ForeignTermMethodConstraint.dec_package.Pair>>]
+[assembly: GoImplement<go.ForeignTermMethodConstraint.num_package.Day, go.ForeignTermMethodConstraint.num_package.Stepper<go.ForeignTermMethodConstraint.num_package.Day>>]
+[assembly: GoImplement<go.ForeignTermMethodConstraint.num_package.Week, go.ForeignTermMethodConstraint.num_package.Stepper<go.ForeignTermMethodConstraint.num_package.Week>>]
 [assembly: GoImplement<main_package.meters, main_package.sum<main_package.meters>>]
 [assembly: GoImplement<span, sum<span>>]
 // </InterfaceImplementations>
@@ -81,7 +83,7 @@ using System.Runtime.CompilerServices;
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("local.go", "local.cs", "ABgggoKC2AAIFMiCgqaQlMKClKbYgoKmqoKCgoI=")]
 [assembly: GoPositionMap("main.go", "main.cs", "AAoYgoL+yKbCgpSoyoKmqKa4goKUppCUkOqoAAgUwMiCgoKCgoKCgoKCgoKCgg==")]
-[assembly: GoPositionMap("third.go", "third.cs", "ABEmsoKClKagABASlNKClKbokqKClAAICOiCgqYADxSwtLCApIKSkoKCgqKCgoKCgoI=")]
+[assembly: GoPositionMap("third.go", "third.cs", "ABIosoKClKagABASlNKClKbokqKClAAICOiCgqYADxSwtLCApIKSkoKCgqKCgoKCgoKCgoKCgg==")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -121,6 +123,14 @@ public static partial class main_package
     public partial struct Own {}
     // </TypeAccessibility>
 
+    // Go initializes the packages of a program, then runs main. This program's packages initialize from
+    // ᴛᴛinit (package_init.cs), which the entry point runs before main, outside every
+    // module initializer. Registering it here, first, tells the imported packages that it will.
+
+    // <PackageInitializers>
+    [GoInit] internal static void initᴛᴛprogram() => builtin.initProgram(ᴛᴛinit);
+    // </PackageInitializers>
+
     // Go initializes an imported package before the importing package, for every import
     // form - not only the blank one. .NET would never load an assembly nothing has touched
     // yet, so each import that initializes anything is forced below: once per assembly, and
@@ -128,6 +138,7 @@ public static partial class main_package
     // item of the project guarantees.
 
     // <ImportInitializers>
+    [GoInit] internal static void initᴛᴛimportꓸForeignTermMethodConstraintꓸarr() => builtin.initPackage(typeof(ForeignTermMethodConstraint.arr_package));
     [GoInit] internal static void initᴛᴛimportꓸForeignTermMethodConstraintꓸdec() => builtin.initPackage(typeof(ForeignTermMethodConstraint.dec_package));
     [GoInit] internal static void initᴛᴛimportꓸForeignTermMethodConstraintꓸnum() => builtin.initPackage(typeof(ForeignTermMethodConstraint.num_package));
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));

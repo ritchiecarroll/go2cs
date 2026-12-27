@@ -1,6 +1,7 @@
 namespace go;
 
 using fmt = fmt_package;
+using arr = ForeignTermMethodConstraint.arr_package;
 using dec = ForeignTermMethodConstraint.dec_package;
 using num = ForeignTermMethodConstraint.num_package;
 using ForeignTermMethodConstraint;
@@ -128,7 +129,7 @@ internal static bool Has<T, TΔtexter>(this ref shelf<T, TΔtexter> s, T v)
     return ok && AreEqual(v, v + builtin.ConvertToType<T>(0));
 }
 
-internal static void third() {
+internal static partial void third() {
     var (ᴛ1, ᴛ2) = total<num.Day, numꓸDayᴠtotal_TΔshape>(1, 2, 3);
     fmt.Println(ᴛ1, ᴛ2);
     var (ᴛ3, ᴛ4) = total<stamp, total_TΔshapeOf<stamp>>((stamp)3, (stamp)9);
@@ -146,6 +147,11 @@ internal static void third() {
     fmt.Println(new days<num.Day, numꓸDayᴠdays_TΔshape>([4, 5]).All(), new days<stamp, days_TΔshapeOf<stamp>>([6]).All());
     fmt.Println(dec.Max<dec.D32, dec.NumberΔshapeOf<dec.D32, dec.D32>>((dec.D32)4, (dec.D32)3), dec.Max<num.Num, dec.NumberΔshapeDyn<num.Num, num.Num>>(num.New(1), num.New(2)), apply<num.Num, dec.NumberΔshapeDyn<num.Num, num.Num>>(num.New(1), num.New(5)), apply<dec.D32, dec.NumberΔshapeOf<dec.D32, dec.D32>>((dec.D32)1, (dec.D32)2, (dec.D32)3));
     fmt.Println(dec.Print<dec.D32, dec.PrintedΔshapeOf<dec.D32>>((dec.D32)1), dec.PrintTwice<num.Num, dec.PrintedΔshapeDyn<num.Num>>(num.New(2)), dec.PrintTwice<dec.D32, dec.PrintedΔshapeOf<dec.D32>>((dec.D32)3), dec.Keep(num.New(4)), dec.Keep((dec.D32)5));
+    var days = arr.NewDays(1, 2);
+    fmt.Println(days.Text(), days.At(1), arr.NewWeeks(new num.Week(1, 2)).Text());
+    var built = arr.NewDayBuilder();
+    built.Append((num.Day)3);
+    fmt.Println(built.Last(), built.Text() == ""u8);
 }
 
 } // end main_package

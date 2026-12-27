@@ -15,3 +15,17 @@ func (n Num) ToString(s int32) string {
 type Day int32
 
 func (d Day) Text() string { return "day " + strconv.Itoa(int(d)) }
+
+type Week struct{ Days, Weeks int }
+
+func (w Week) Text() string    { return "week " + strconv.Itoa(w.Weeks) + "+" + strconv.Itoa(w.Days) }
+func (w Week) Next(n int) Week { return Week{w.Days, w.Weeks + n} }
+func (d Day) Next(n int) Day   { return d + Day(n) }
+
+type Steps interface{ Day | Week }
+
+// Stepper constrains nothing in this package.
+type Stepper[T Steps] interface {
+	Next(int) T
+	Text() string
+}

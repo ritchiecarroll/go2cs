@@ -19,4 +19,23 @@ partial struct Day /*num:int32*/;
 
 internal static @string Text⁔(/*this*/ Day d) { return "day "u8 + strconv.Itoa((nint)d); }
 
+partial struct Week {
+    public nint Days, Weeks;
+}
+
+internal static @string Text⁔(/*this*/ Week w) { return "week "u8 + strconv.Itoa(w.Weeks) + "+"u8 + strconv.Itoa(w.Days); }
+internal static Week Next⁔(/*this*/ Week w, nint n) { return new Week(w.Days, w.Weeks + n); }
+internal static Day Next⁔(/*this*/ Day d, nint n) { return d + ((Day)(int32)n); }
+
+partial interface Steps<ΔT> {
+    //  Type constraints: Day | Week
+    // Derived operators: none
+}
+
+partial interface Stepper<T> 
+    where T : /* Steps = Day | Week */ new(){
+    T Next(nint _);
+    @string Text();
+}
+
 } // end num_package

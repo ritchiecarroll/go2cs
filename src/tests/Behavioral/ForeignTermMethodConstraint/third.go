@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 
+	"ForeignTermMethodConstraint/arr"
 	"ForeignTermMethodConstraint/dec"
 	"ForeignTermMethodConstraint/num"
 )
@@ -92,4 +93,9 @@ func third() {
 	fmt.Println(days[num.Day]{[]num.Day{4, 5}}.All(), days[stamp]{[]stamp{6}}.All())
 	fmt.Println(dec.Max(dec.D32(4), 3), dec.Max(num.New(1), num.New(2)), apply(num.New(1), num.New(5)), apply(dec.D32(1), 2, 3))
 	fmt.Println(dec.Print(dec.D32(1)), dec.PrintTwice(num.New(2)), dec.PrintTwice(dec.D32(3)), dec.Keep(num.New(4)), dec.Keep(dec.D32(5)))
+	days := arr.NewDays(1, 2)
+	fmt.Println(days.Text(), days.At(1), arr.NewWeeks(num.Week{1, 2}).Text())
+	built := arr.NewDayBuilder()
+	built.Append(3)
+	fmt.Println(built.Last(), built.Text() == "")
 }
