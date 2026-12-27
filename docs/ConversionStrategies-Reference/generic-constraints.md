@@ -1711,6 +1711,9 @@ against `func Read[S io.Reader](s S)`.
 A caller in another package names a parameter that such a function gains, so C# code that writes the type arguments of an
 exported one names the witness with them, as above.
 
+The standard library's functions keep the C# signature of the published `go.*` packages, so none gains a witness this way:
+`crypto/hkdf`'s `Extract` takes a `func() H` and calls it at `hash.Hash`.
+
 Such a function used as a VALUE is a func value that makes the same call. The key gives every use of one instantiation one
 func value, as in Go:
 

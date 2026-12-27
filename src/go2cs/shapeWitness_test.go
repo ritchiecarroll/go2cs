@@ -346,6 +346,29 @@ var _ = Arg[W64](1)
 	}
 }
 
+// TestShapeWitnessStandardLibraryKeepsItsSignature: an exported function over a func that returns T takes the witness in a
+// module and not in the standard library, whose packages are published (crypto/hkdf's Extract).
+func TestShapeWitnessStandardLibraryKeepsItsSignature(t *testing.T) {
+	pkg := loadShapeWitnessFixture(t, "sws", `package sws
+
+type Hash interface{ Size() int }
+
+func Extract[H Hash](h func() H) int { return h().Size() }
+`)
+
+	extract := pkg.Types.Scope().Lookup("Extract")
+
+	if decl := computeShapeWitnessSelectionFiles(pkg, nil)[extract]; decl == nil || decl.tps[0] == nil {
+		t.Errorf("in a module: want a witness for H, got %+v", decl)
+	}
+
+	pkg.Dir = filepath.Join(build.Default.GOROOT, "src", "sws")
+
+	if decl := computeShapeWitnessSelectionFiles(pkg, nil)[extract]; decl != nil {
+		t.Errorf("in the standard library: want none, got %+v", decl)
+	}
+}
+
 // TestShapeWitnessSelection: the narrow selection takes exactly the SELECTED declarations -- an aliasing result, a
 // generic named type, the closure's forwarder, an unexported declaration a pointer instantiates, a helper a selected body
 // hands its T to (DOWNWARD), a self-referential constraint, named or in place, where a value of T is held in storage the

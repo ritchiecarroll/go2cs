@@ -30,6 +30,7 @@ import (
 	"cmp"
 	"fmt"
 	"go/ast"
+	"go/build"
 	"go/constant"
 	"go/token"
 	"go/types"
@@ -1035,6 +1036,7 @@ func computeShapeWitnessSelectionFiles(pkg *packages.Package, include func(*ast.
 	// another package's type does here, and where a witnessed declaration forwards into it or takes its T.
 	plain := map[types.Object]bool{}
 	library := pkg.Name != "main"
+	standard := isGoRootSourceDir(pkg.Dir, build.Default.GOROOT)
 
 	// makesContainer is each function of a library whose body makes a slice, map or channel of T.
 	makesContainer := map[types.Object]bool{}
@@ -1118,8 +1120,9 @@ func computeShapeWitnessSelectionFiles(pkg *packages.Package, include func(*ast.
 
 					// A call from another package with a type that has no C# interface over the constraint takes the interface
 					// form (foreignGenericValueCall.go). Where the function would tell the two apart, it takes the witness, unless
-					// that would refuse the function here.
-					if library && fn.Exported() && decl.Body != nil && (!foreignValuePositionConverts(sig, tp) || !v.foreignValueBodyAgrees(fn, i, tp.Constraint(), map[methodSetNeedKey]bool{})) && !v.shapeWitnessHandsToKeptClause(pkg, decl, tp) {
+					// that would refuse the function here. The standard library's functions keep the C# signature they are
+					// published with.
+					if library && !standard && fn.Exported() && decl.Body != nil && (!foreignValuePositionConverts(sig, tp) || !v.foreignValueBodyAgrees(fn, i, tp.Constraint(), map[methodSetNeedKey]bool{})) && !v.shapeWitnessHandsToKeptClause(pkg, decl, tp) {
 						tps[i] = tp
 					}
 
