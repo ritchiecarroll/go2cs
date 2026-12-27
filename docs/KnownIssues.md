@@ -6833,6 +6833,15 @@ arguments for method 'PointerExtensions.OrTypedNil<T>(ж<T>?)' cannot be inferre
 <!-- 2026-12-27 (P1), found with #150: `(ж<pair>)(p).OrTypedNil()` calls the method on p. Cured in typedNilInterfaceBoxing.go, rendersAsCast.
      Row DefinedNamedPointer, line 14. The same with the converters of 1.26.12.1 and 9cd44078ba. -->
 
+## <a id="a-var-of-an-unnamed-interface-with-a-constant-of-a-named-type-stops-the-conversion"></a>With go2cs 1.26.12.2 or earlier, a `var` of an unnamed interface type with a constant of a named type stops the conversion {#a-var-of-an-unnamed-interface-with-a-constant-of-a-named-type-stops-the-conversion}
+
+With `type getter int` and a method `Get` on it, `var g interface{ Get() int } = getter(7)` stops the conversion with "unresolved dynamic
+type(s) were emitted as raw Go source, which cannot compile", at package level and in a function. A value that is no constant converts.
+
+**Workaround.** Name the interface, `type hasGet interface{ Get() int }`, and declare the variable with it.
+<!-- 2026-12-27 (P1; J496, COORD 20261227T202325Z), found with #150. The same with the converter of 1.26.12.1. The arm of visitValueSpec.go for a
+     constant did not lift the declared interface; liftDeclaredValueType does. Row AnonymousInterfaces. -->
+
 ## <a id="two-unnamed-structs-that-embed-local-aliases-of-one-name-are-one-type"></a>With go2cs 1.26.12.2 or earlier, two unnamed structs that embed local aliases of one name are one type {#two-unnamed-structs-that-embed-local-aliases-of-one-name-are-one-type}
 
 One function declares `type C = int32` in one block and `type C = uint32` in another, and writes `struct{ C }{}` in both. Go
