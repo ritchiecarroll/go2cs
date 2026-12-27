@@ -758,8 +758,8 @@ func TestShapeWitnessPredeclaredError(t *testing.T) {
 }
 
 // The pair's home when the element is another package's (client-go's tools/cache over *metav1.ObjectMeta): this package
-// names an exported foreign E, so it mints the pair; an unexported one it cannot name, and a second package of the same
-// name declaring the same type name would share the pair, so both stay refused. Wrapped holds a carrier over its own T
+// names an exported foreign E, so it mints the pair; an unexported one that dep hands out as well. A second package of
+// that name declaring the same type name would share the pair, so its type takes the dynamic witness. Wrapped holds a carrier over its own T
 // and is instantiated only with a value: it is kept because the carrier is (carrier propagation).
 const shapeWitnessForeignPointerRoot = `package fph
 

@@ -35,9 +35,11 @@ than a refusal with a code. A change to the way a constraint is written should e
 
 ## What the states mean
 
+`last-reading.txt` has only `SAME`. The other states are those of the readings before it:
+
 - `REFUSED` with `GO2CS2006`: go2cs copies the slice for the call, and the program could see that
   ([issue 80](https://github.com/ritchiecarroll/go2cs/issues/80), and [issue 179](https://github.com/ritchiecarroll/go2cs/issues/179)
-  for what is left: an alias).
+  for an alias).
 - `REFUSED` with `GO2CS2013`: one of the two functions takes a shape witness, and the other cannot.
 - `NOBUILD` with `CS0314`: the outer constraint does not embed the inner one. Go compares the methods, C# the names.
 - `DIFF`: a slice of values that go2cs copies, of a type from a third package. `GO2CS2006` does not look at these, so the program

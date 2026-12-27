@@ -1,5 +1,6 @@
 global using Messager = go.AliasConstraintHandedOn.lib_package.Messagerᴛ1;
 global using Wide = go.AliasConstraintHandedOn.lib_package.Wideᴛ1;
+global using Again = go.AliasConstraintHandedOn.lib_package.Messagerᴛ1;
 
 namespace go.AliasConstraintHandedOn;
 
@@ -24,6 +25,27 @@ partial interface Entity :
 }
 partial interface Named {
     @string Message();
+}
+// type Holder[T any] = interface{ Get() T }
+
+partial interface Spelled {
+    nint ID();
+    @string Message();
+}
+
+public static partial @string Written<E, EΔSpelled>(slice<E> xs, Action f)
+    where EΔSpelled : struct, SpelledΔshape<E>
+{
+    @string s = Join<E, MessagerΔshapeViaSpelled<E, EΔSpelled>>(xs);
+    f();
+    return s + "|"u8 + Join<E, MessagerΔshapeViaSpelled<E, EΔSpelled>>(xs);
+}
+
+public static partial T Get<T, H, HΔHolder>(slice<H> hs, Action f)
+    where HΔHolder : struct, HolderΔshape<H, T>
+{
+    f();
+    return HΔHolder.Get(hs[len(hs) - 1]);
 }
 
 public static @string Join<S, SΔMessager>(slice<S> xs)

@@ -234,10 +234,10 @@ func TestShapeWitnessesOfTypesWithoutAName(t *testing.T) {
 
 	writeModuleFiles(t, root, map[string]string{
 		"go.mod":       "module example.com/app\n\ngo 1.24\n",
-		"lib/lib.go":   "package lib\n\ntype Namer interface{ Name() string }\n\ntype plain struct{ n string }\n\nfunc (p *plain) Name() string { return p.n }\n\ntype small int\n\nfunc (s small) Name() string { return \"\" }\n\nfunc Plains() []*plain { return nil }\nfunc Smalls() []small { return nil }\n\nfunc Join[T Namer](s []T) string { return s[0].Name() }\n",
+		"lib/lib.go":   "package lib\n\ntype Namer interface{ Name() string }\n\ntype plain struct{ n string }\n\nfunc (p *plain) Name() string { return p.n }\n\ntype small int\n\nfunc (s small) Name() string { return \"\" }\n\nfunc Plains() []*plain { return nil }\nfunc Smalls() []small { return nil }\n\nfunc Join[T Namer](s []T) string { return s[0].Name() }\n\ntype Sealed interface {\n\tName() string\n\tsealed()\n}\ntype Close = interface {\n\tName() string\n\tsealed()\n}\n\nfunc Closes() []Close { return nil }\nfunc Place() []interface {\n\tName() string\n\tsealed()\n} {\n\treturn nil\n}\n\nfunc Seal[T Sealed](s []T) string { return s[0].Name() }\nfunc Shut[T Close](s []T) string { return s[0].Name() }\n",
 		"other/lib.go": "package lib\n\ntype Meta struct{}\n\nfunc (*Meta) Name() string { return \"\" }\n",
 		"more/lib.go":  "package lib\n\ntype Meta struct{}\n\nfunc (*Meta) Name() string { return \"\" }\n",
-		"main.go":      "package main\n\nimport (\n\t\"example.com/app/lib\"\n\tmore \"example.com/app/more\"\n\tother \"example.com/app/other\"\n)\n\ntype Named interface{ Name() string }\n\nfunc own[T Named](s []T) string { return s[0].Name() }\n\nfunc main() {\n\tprintln(lib.Join(lib.Plains()), lib.Join(lib.Smalls()))\n\tprintln(lib.Join([]struct{ lib.Namer }{}), lib.Join([]*struct{ lib.Namer }{}))\n\tprintln(own([]*other.Meta{}), own([]*more.Meta{}))\n}\n",
+		"main.go":      "package main\n\nimport (\n\t\"example.com/app/lib\"\n\tmore \"example.com/app/more\"\n\tother \"example.com/app/other\"\n)\n\ntype Named interface{ Name() string }\n\nfunc own[T Named](s []T) string { return s[0].Name() }\n\nfunc main() {\n\tprintln(lib.Join(lib.Plains()), lib.Join(lib.Smalls()))\n\tprintln(lib.Join([]struct{ lib.Namer }{}), lib.Join([]*struct{ lib.Namer }{}))\n\tprintln(own([]*other.Meta{}), own([]*more.Meta{}))\n\tprintln(lib.Seal([]struct{ lib.Sealed }{}), lib.Seal([]*struct{ lib.Sealed }{}), lib.Shut(lib.Closes()))\n}\n",
 	})
 
 	out := t.TempDir()
@@ -260,7 +260,38 @@ func TestShapeWitnessesOfTypesWithoutAName(t *testing.T) {
 		}
 	}
 
+	for _, want := range []string{"SealedΔshapeOf<", "SealedΔshapeDyn<ж<", "lib.CloseΔshapeDyn<"} {
+		if !strings.Contains(emitted, want) {
+			t.Errorf("main.cs lacks %q, a witness of a constraint with an unexported method:\n%s", want, emitted)
+		}
+	}
+
 	if count := strings.Count(emitted, "NamedΔshapeDyn<ж<"); count != 1 || strings.Contains(emitted, "widen<") {
 		t.Errorf("%d of the two types of one name take the dynamic witness, want 1, and no slice is copied:\n%s", count, emitted)
+	}
+}
+
+// TestASliceOfAnotherPackagesUnnamedSealedInterfaceIsRefused: an interface with an unexported method that another package writes in
+// place has no name here, in Go or in C#, so a witness of a slice of it cannot be spelled. The call is refused by name
+// (docs/KnownIssues.md), and the same call inside that package converts.
+func TestASliceOfAnotherPackagesUnnamedSealedInterfaceIsRefused(t *testing.T) {
+	module := t.TempDir()
+
+	writeModuleFiles(t, module, map[string]string{
+		"go.mod":     "module example.com/app\n\ngo 1.24\n",
+		"lib/lib.go": "package lib\n\ntype Sealed = interface {\n\tName() string\n\tsealed()\n}\n\nfunc Place() []interface {\n\tName() string\n\tsealed()\n} {\n\treturn nil\n}\n\nfunc Join[T Sealed](s []T) string { return s[0].Name() }\n\nfunc Inner() string { return Join(Place()) }\n",
+		"main.go":    "package main\n\nimport \"example.com/app/lib\"\n\nfunc main() { println(lib.Join(lib.Place()), lib.Inner()) }\n",
+	})
+
+	output, exit := runCLIExit(t, module, "-recurse=module", "-go2cspath", t.TempDir(), ".", t.TempDir())
+
+	if exit == 0 {
+		t.Errorf("exit 0; want nonzero, since a package was refused\n%s", output)
+	}
+
+	for _, want := range []string{"main.go(5,27): error GO2CS2013", "satisfies Sealed only structurally, and Sealed has an unexported method", "1 site(s)"} {
+		if !strings.Contains(output, want) {
+			t.Errorf("output does not contain %q\n%s", want, output)
+		}
 	}
 }

@@ -68,6 +68,31 @@ internal static partial @string watch<P, PΔperson>(slice<P> ps, Action f)
     return PΔperson.Message(ps[0]);
 }
 
+internal static partial @string pass<M, MΔMessager>(slice<M> xs, Action f)
+    where MΔMessager : struct, lib.MessagerΔshape<M>
+{
+    f();
+    return lib.Join<M, MΔMessager>(xs);
+}
+
+internal static partial @string written<E, EΔSpelled, EΔspeaker>(slice<E> xs, Action f)
+    where EΔSpelled : struct, lib.SpelledΔshape<E>
+    where EΔspeaker : struct, speakerΔshape<E>
+{
+    @string s = say<E, EΔspeaker>(xs);
+    f();
+    return s + say<E, EΔspeaker>(xs);
+}
+internal static nint Get(this val v) { return (nint)v; }
+internal static @string Get(this ref user u) { return "g"u8 + u.Message(); }
+
+internal static partial nint one<H, HΔHolder>(H h)
+    where HΔHolder : struct, lib.HolderΔshape<H, nint>
+{
+    return lib.Get<nint, H, HΔHolder>(slice<H>([h.ΔCopy(), h]), [GoFunc("one[...].func1")] () => {
+    });
+}
+
 internal static void main() {
     var (us, vs) = (slice<ж<user>>([Ꮡ(new user(1)), Ꮡ(new user(2))]), slice<val>([3, 4]));
     fmt.Println(people<ж<user>, userжpersonΔshape>(us), people<val, personΔshapeOf<val>>(vs), people<person, personΔshapeOf<person>>(slice<person>([new userжperson(us[1]), vs[1]])));
@@ -83,6 +108,40 @@ internal static void main() {
         usʗ1[0] = Ꮡ(new user(7));
     }), watch<ж<user>, userжpersonΔshape>(us, [GoFunc("main.func2")] () => {
         usʗ2[0] = Ꮡ(new user(8));
+    }));
+    var usʗ3 = us;
+
+    var vsʗ1 = vs;
+
+    var vsʗ2 = vs;
+    fmt.Println(pass<ж<user>, lib.MessagerΔshapeDyn<ж<user>>>(us, [GoFunc("main.func3")] () => {
+        usʗ3[1] = Ꮡ(new user(9));
+    }), pass<val, lib.MessagerΔshapeDyn<val>>(vs, [GoFunc("main.func4")] () => {
+        vsʗ1[1] = 5;
+    }), written<val, lib.SpelledΔshapeDyn<val>, speakerΔshapeOf<val>>(vs, [GoFunc("main.func5")] () => {
+        vsʗ2[0] = 6;
+    }));
+    var usʗ4 = us;
+
+    var vsʗ3 = vs;
+    fmt.Println(lib.Written<ж<user>, lib.SpelledΔshapeDyn<ж<user>>>(us, [GoFunc("main.func6")] () => {
+        usʗ4[0] = Ꮡ(new user(10));
+    }), lib.Written<val, lib.SpelledΔshapeDyn<val>>(vs, [GoFunc("main.func7")] () => {
+        vsʗ3[0] = 7;
+    }));
+    var usʗ5 = us;
+
+    var vsʗ4 = vs;
+    fmt.Println(lib.Get<@string, ж<user>, lib.HolderΔshapeDyn<ж<user>, @string>>(us, [GoFunc("main.func8")] () => {
+        usʗ5[1] = usʗ5[0];
+    }), lib.Get<nint, val, lib.HolderΔshapeDyn<val, nint>>(vs, [GoFunc("main.func9")] () => {
+        vsʗ4[1] = 8;
+    }), one<val, lib.HolderΔshapeDyn<val, nint>>(vs[0]));
+    var ms = slice<libꓸMessager>([new userжMessagerᴛ1(us[0]), vs[0]]);
+    var msʗ1 = ms;
+    var vsʗ5 = vs;
+    fmt.Println(lib.Join<libꓸMessager, lib.MessagerΔshapeDyn<libꓸMessager>>(ms), say<libꓸMessager, speakerΔshapeDyn<libꓸMessager>>(ms), pass<libꓸMessager, lib.MessagerΔshapeDyn<libꓸMessager>>(ms, [GoFunc("main.func10")] () => {
+        msʗ1[0] = vsʗ5[1];
     }));
 }
 

@@ -58,7 +58,6 @@ using static go.main_package;
 [assembly: GoImplement<Deg, Shower>(Pointer = true)]
 [assembly: GoImplement<box, Getter<nint>>]
 [assembly: GoImplement<label, go.fmt_package.Stringer>(ConstraintProxy = true)]
-[assembly: GoImplement<note, Messagerᴛ1>(ConstraintProxy = true)]
 [assembly: GoImplement<note, Messagerᴛ1>(Pointer = true)]
 [assembly: GoImplement<note, Setterᴛ1>(ConstraintProxy = true)]
 [assembly: GoImplement<word, Messagerᴛ1>]

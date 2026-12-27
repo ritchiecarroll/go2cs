@@ -5,7 +5,7 @@ import (
 	"strings"
 )
 
-// Messager and Wide are aliases of interfaces without a name, for which no witness is written.
+// Messager, Wide and Holder are aliases of interfaces without a name.
 type Messager = interface{ Message() string }
 type Wide = interface {
 	Named
@@ -17,6 +17,26 @@ type Entity interface {
 	Messager
 }
 type Named interface{ Message() string }
+type Again = Messager
+type Holder[T any] = interface{ Get() T }
+
+// Spelled has Messager's method without embedding it: Go compares the methods, a C# clause the names.
+type Spelled interface {
+	ID() int
+	Message() string
+}
+
+func Written[E Spelled](xs []E, f func()) string {
+	s := Join(xs)
+	f()
+	return s + "|" + Join(xs)
+}
+
+// Get returns the last element's value, after f.
+func Get[T any, H Holder[T]](hs []H, f func()) T {
+	f()
+	return hs[len(hs)-1].Get()
+}
 
 func Join[S Messager](xs []S) string {
 	var ss []string
@@ -47,7 +67,7 @@ func Aliased[E Wide](xs []E) string {
 	return fmt.Sprint(xs[0].ID(), " ", Names(xs))
 }
 
-// Watch is joined to none of them: it has the caller's slice, and sees what f writes to it.
+// Watch sees what f writes to the slice.
 func Watch[E Entity](xs []E, f func()) string {
 	s := first(xs)
 	f()

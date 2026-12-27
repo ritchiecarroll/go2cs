@@ -10,6 +10,7 @@
 // importing type aliases at a namespace level.
 
 // <ImportedTypeAliases>
+global using libꓸMessager = go.AliasConstraintHandedOn.lib_package.Messagerᴛ1;
 // </ImportedTypeAliases>
 
 using go;
@@ -38,6 +39,7 @@ using static go.main_package;
 
 // <InterfaceImplementations>
 [assembly: GoImplement<user, go.AliasConstraintHandedOn.lib_package.Entity>(Pointer = true)]
+[assembly: GoImplement<user, go.AliasConstraintHandedOn.lib_package.Messagerᴛ1>(Pointer = true)]
 [assembly: GoImplement<user, person>(Pointer = true)]
 [assembly: GoImplement<val, go.AliasConstraintHandedOn.lib_package.Entity>]
 [assembly: GoImplement<val, go.AliasConstraintHandedOn.lib_package.Messagerᴛ1>]
@@ -55,7 +57,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AA8cgriCgoIADBjCgpSUwoKUlJCCkJSigqaCgoKCgoKCgrCQ", "62-62:1;62-62:2")]
+[assembly: GoPositionMap("main.go", "main.cs", "AA8cgriCgoIADBjCgpSUwoKUlJCCkJSigqaigqiygoKUgpKgtIKCgoKCgoKCsJCS0JCQkrCQkrCQkoKg", "67-67:1;77-77:1;77-77:2;78-78:3;78-78:4;78-78:5;79-79:6;79-79:7;80-80:8;80-80:9;82-82:10")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -98,6 +100,7 @@ public static partial class main_package
     internal interface speakerΔshape<T> { static abstract @string Message(T self); }
     internal interface wideΔshape<T> : personΔshape<T> { static abstract @string String(T self); }
     internal readonly partial struct personΔshapeOf<T> : personΔshape<T> where T : person { public static nint ID(T self) => self.ID(); public static @string Message(T self) => self.Message(); }
+    internal readonly partial struct speakerΔshapeDyn<T> : speakerΔshape<T> { static global::System.Func<T, @string> ᴛMessage; public static @string Message(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛMessage, typeof(T), "Message")(self); }
     internal readonly partial struct speakerΔshapeOf<T> : speakerΔshape<T> where T : speaker { public static @string Message(T self) => self.Message(); }
     internal readonly partial struct speakerΔshapeViaperson<T, W> : speakerΔshape<T> where W : struct, personΔshape<T> { public static @string Message(T self) => W.Message(self); }
     internal readonly partial struct userжpersonΔshape : personΔshape<ж<user>> { public static nint ID(ж<user> self) => self.ID(); public static @string Message(ж<user> self) => self.Message(); }
