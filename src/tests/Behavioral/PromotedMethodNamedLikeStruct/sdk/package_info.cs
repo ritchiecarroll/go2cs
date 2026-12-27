@@ -95,7 +95,6 @@ public static partial class sdk_package
     // via declarations below.
 
     // <TypeAccessibility>
-    internal partial interface Hidden_byValue {}
     internal partial interface reader {}
     internal partial struct byOrdinary {}
     internal partial struct byPointer {}
@@ -108,6 +107,7 @@ public static partial class sdk_package
     internal partial struct span {}
     internal partial struct tracer {}
     internal partial struct tracerProvider {}
+    public partial interface Hidden_byValue {}
     public partial struct TracerProvider {}
     // </TypeAccessibility>
 

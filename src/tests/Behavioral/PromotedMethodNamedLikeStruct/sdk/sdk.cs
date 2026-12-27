@@ -100,7 +100,7 @@ internal static @string Read⁔(/*this*/ mixed recvᴛ) => recvᴛ.reads.Read();
 
 internal static @string Read⁔(/*this*/ source s) { return "read "u8 + s.text; }
 
-internal partial interface Hidden_byValue /*dyn*/ {
+public partial interface Hidden_byValue /*dyn*/ {
     @string Read();
 }
 

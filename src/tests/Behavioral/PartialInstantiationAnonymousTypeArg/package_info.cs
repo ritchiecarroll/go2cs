@@ -28,9 +28,8 @@ using static go.main_package;
 
 // <ExportedTypeAliases>
 [assembly: GoDynamicTypeLift("696e746572666163657b4128297d", "main_type")]
-[assembly: GoDynamicTypeLift("696e746572666163657b4d28297d", "main_typeᴛ1")]
-[assembly: GoDynamicTypeLift("696e746572666163657b537472696e67282920737472696e677d", "main_typeᴛ2")]
-[assembly: GoDynamicTypeLift("7374727563747b5820696e743b205920696e747d", "main_typeᴛ3")]
+[assembly: GoDynamicTypeLift("696e746572666163657b537472696e67282920737472696e677d", "main_typeᴛ1")]
+[assembly: GoDynamicTypeLift("7374727563747b5820696e743b205920696e747d", "main_typeᴛ2")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -53,7 +52,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("PartialInstantiationAnonymousTypeArg.go", "PartialInstantiationAnonymousTypeArg.cs", "AAoYgpSiggASBoKCgoKClA==")]
+[assembly: GoPositionMap("PartialInstantiationAnonymousTypeArg.go", "PartialInstantiationAnonymousTypeArg.cs", "AAoYgpSiggAOBoKCgoKClA==")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -71,8 +70,7 @@ public static partial class main_package
     // <TypeAccessibility>
     internal partial interface main_type {}
     internal partial interface main_typeᴛ1 {}
-    internal partial interface main_typeᴛ2 {}
-    internal partial struct main_typeᴛ3 {}
+    internal partial struct main_typeᴛ2 {}
     internal partial struct withM {}
     // </TypeAccessibility>
 

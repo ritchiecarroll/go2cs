@@ -23,23 +23,19 @@ internal partial interface main_type /*dyn*/ {
 }
 
 internal partial interface main_typeᴛ1 /*dyn*/ {
-    void M();
-}
-
-internal partial interface main_typeᴛ2 /*dyn*/ {
     @string String();
 }
 
-internal partial struct main_typeᴛ3 /*dyn*/ {
+internal partial struct main_typeᴛ2 /*dyn*/ {
     public nint X, Y;
 }
 
 internal static partial void main() {
     var (_, okA) = assertAs<main_type, withM>(new withM("x"));
     var (_, okAPtr) = assertAs<main_type, ж<withM>>(Ꮡ(new withM("y")));
-    var (m, okM) = assertAs<main_typeᴛ1, withM>(new withM("z"));
-    var (s, okS) = assertAs<main_typeᴛ2, withM>(new withM("w"));
-    var (p, okP) = assertAs<main_typeᴛ3, main_typeᴛ3>(new main_typeᴛ3(1, 2));
+    var (m, okM) = assertAs<reflect_package.packIfaceValueIntoEmptyIface_type, withM>(new withM("z"));
+    var (s, okS) = assertAs<main_typeᴛ1, withM>(new withM("w"));
+    var (p, okP) = assertAs<main_typeᴛ2, main_typeᴛ2>(new main_typeᴛ2(1, 2));
 
     fmt.Println(okA, okAPtr, okM, m != nil, okS, s.String(), okP, p.X + p.Y);
 }
