@@ -3604,6 +3604,7 @@ func convertTestVariant(pkg *packages.Package, testEntries []FileEntry, outputPa
 
 	var compileNames []string // emitted test .cs basenames — the csproj's compile items
 	var resolveNames []string // every emission (incl. .cs.auto review siblings) for marker resolution
+	var visitedFiles []*visitedFile
 	var warningFacts []fileWarningFacts
 
 	convert := func(entry FileEntry) (err error) {
@@ -3647,6 +3648,7 @@ func convertTestVariant(pkg *packages.Package, testEntries []FileEntry, outputPa
 		projectImports.UnionWithSet(visitor.importQueue)
 		compileNames = append(compileNames, filepath.Base(outputName))
 		resolveNames = append(resolveNames, outputName)
+		visitedFiles = append(visitedFiles, &visitedFile{visitor, entry.file, outputName})
 		warningFacts = append(warningFacts, visitor.collectFileWarningFacts(filepath.Base(outputName), entry.file))
 		return nil
 	}
@@ -3696,6 +3698,7 @@ func convertTestVariant(pkg *packages.Package, testEntries []FileEntry, outputPa
 		compileNames = append(compileNames, initFileName)
 	}
 
+	liftUnplacedAnonTypes(visitedFiles)
 	resolveDynamicTypeMarkers(resolveNames)
 	resolveDynamicInterfaceBases(resolveNames)
 	replayDeferredConstraintRecords()

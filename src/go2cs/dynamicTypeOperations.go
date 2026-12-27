@@ -99,6 +99,10 @@ func (v *Visitor) deferredDynamicTypeName(t types.Type) string {
 		return name
 	}
 
+	if name := v.liftFunctionAnonLiteral(t, signature); name != "" {
+		return name
+	}
+
 	return dynamicTypeMarker(signature)
 }
 
@@ -1151,7 +1155,7 @@ func (v *Visitor) importedStructLift(st *types.Struct) string {
 // package's: `type IA = interface{ IsDir() bool }` in a package whose import declares the same alias reused the
 // import's IAᴛ1, and the RHS read `go.main_package.lib_package.IAᴛ1` (CS0426) until the interface arm recorded it too.
 func importedLiftCodeName(pkg *types.Package, name string) string {
-	qualified := getSanitizedImport(packageClassPath(pkg.Path(), pkg.Name())+PackageSuffix) + "." + name
+	qualified := getSanitizedImport(packageClassPath(trimGo2CSModulePrefix(pkg.Path()), pkg.Name())+PackageSuffix) + "." + name
 	codeName := convertToCSTypeName(qualified)
 
 	packageLock.Lock()

@@ -320,8 +320,8 @@ per allocation, func literal values, and an address taken before a var's first r
      the floor :48 (`const lazyPackageVarNodeFloor = 20`), the eager cases :154 (`candidate.reason = "its declaration is hand-owned"`),
      :164 (`candidate.reason = "its address is taken where the converter keeps no box for it"`),
      :195 (`candidate.reason = fmt.Sprintf("it copies the var %s, whose storage a slice aliases", dep.Name())`);
-     the list :38 (`var lazyPackageVars = map[string]map[string]bool{`). The refusals: src/go2cs/visitValueSpec.go:914
-     (`cannot be built on its first read: %s`), :934 (`its initializer spills a hoisted holder`). The reader's gate, at
+     the list :38 (`var lazyPackageVars = map[string]map[string]bool{`). The refusals: src/go2cs/visitValueSpec.go:922
+     (`cannot be built on its first read: %s`), :942 (`its initializer spills a hoisted holder`). The reader's gate, at
      go1.26.10: GOROOT/src/runtime/malloc.go:1039 (`const sizeSpecializedMallocEnabled = goexperiment.SizeSpecializedMalloc`).
      package_init.cs: src/go2cs/initOrderOperations.go:579 (`func retireStalePackageInitFile(outputDir string) error {`),
      src/go2cs/platformEmit.go:1796 (`func retireUnemittedPackageInitFiles(coreDir string, targets []string, emissions []*platformEmission, emitted map[string]bool) (int, error) {`).

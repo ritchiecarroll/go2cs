@@ -821,6 +821,7 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 		preloadImportedTypeAliases(files, options)
 
 		var outputFileNames []string
+		var visitedFiles []*visitedFile
 		var warningFacts []fileWarningFacts
 
 		// Convert files SEQUENTIALLY, in the deterministic pkg.Syntax (sorted filename) order. Files
@@ -958,6 +959,8 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 				// A hand-owned file's warnings are its own (a pragma in the file); the facts are
 				// for the files this conversion writes.
 				if !fileEntry.manualConversion {
+					visitedFiles = append(visitedFiles, &visitedFile{visitor, fileEntry.file, outputFileName})
+
 					if relPath, ok := warningEntryRelPath(warningEntriesDir(packageOutputPath, outputFileName, isDir), outputFileName); ok {
 						warningFacts = append(warningFacts, visitor.collectFileWarningFacts(relPath, fileEntry.file))
 					}
@@ -994,6 +997,7 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 
 		// Resolve any deferred cross-file dynamic (anonymous struct) type references
 		// now that every file's lifted names are registered in the shared registry.
+		liftUnplacedAnonTypes(visitedFiles)
 		resolveDynamicTypeMarkers(outputFileNames)
 		resolveDynamicInterfaceBases(outputFileNames)
 
