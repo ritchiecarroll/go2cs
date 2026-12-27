@@ -589,21 +589,9 @@ Tracked in [#102](https://github.com/ritchiecarroll/go2cs/issues/102).
 `(*int)(unsafe.Add(unsafe.Pointer(&t.arr[3]), 8))` is `&t.n`. Here a read or a write through it panics with
 `a *int that pointer arithmetic moved outside the Go array or variable it was made from cannot be read or written`. So does a
 pointer moved the other way, from `&t.n` down into `t.arr`, and one moved from field to field in a struct that holds an array,
-a string, a slice, a map or a pointer. The pointer itself can be moved on and moved back in, as in Go.
-
-Some comparisons are wrong, and **they are silent**. Each of these is false where Go says true:
-- a pointer moved out of the array from a pointer to an element: `unsafe.Add(unsafe.Pointer(&t.arr[3]), 8)` against
-  `unsafe.Pointer(&t.n)`;
-- from the last element of one row to the first of the next, `unsafe.Add(unsafe.Pointer(&g[0][1]), 4)` against
-  `unsafe.Pointer(&g[1][0])`, for `g` a `[2][2]int32` or a `[][2]int32`;
-- from a field to the next element of a slice or an array, with no pointer to an array in sight, when the struct begins with an
-  array: `unsafe.Add(unsafe.Pointer(&s[0].n), 4)` against `unsafe.Pointer(&s[1])`, for `s` a `[]struct{ a [2]int32; n int32 }`.
-  So is a pointer moved back from `&s[0].n` to `s[0].a`;
-- from anywhere in the last element of an array field to the field after the array: `unsafe.Add(unsafe.Pointer(&o.rows[1].n), 4)`
-  against `unsafe.Pointer(&o.tail)`, for `o` a `struct{ rows [2]row; tail int32 }`, also when `row` holds no array.
-
-Moved from the array's own pointer, `unsafe.Add(unsafe.Pointer(&t.arr), 32)` or `unsafe.Add(unsafe.Pointer(&g[0]), 8)`, the pointer
-is equal to that of the place it reaches in the same struct or slice, as in Go.
+a string, a slice, a map or a pointer. The pointer itself works as in Go: it is compared, moved on and moved back in. Against
+the pointer of the field that it has reached it is unequal, in silence: see
+[the next entry](#a-pointer-moved-past-the-end-of-an-array-is-unequal-to-the-pointer-of-what-lies-beside-it).
 
 The commonest case is a matrix walked flat. For `var m [3][4]int`, `*(*int)(unsafe.Add(unsafe.Pointer(&m[0][0]), i*8))` is
 refused from `i` 4 on, since each row is an array with storage of its own.
@@ -630,6 +618,69 @@ Tracked in [#101](https://github.com/ritchiecarroll/go2cs/issues/101).
      2026-12-27 (P6, on COORD's note N1 to issue 71): the row-to-row, field-to-next-element and field-after-the-array forms. Two
      probes, 41 comparisons: 19 false where Go says true with issue 71 cured. A struct that does not begin with an array answers
      right from a field to the next element. -->
+
+## <a id="a-pointer-moved-past-the-end-of-an-array-is-unequal-to-the-pointer-of-what-lies-beside-it"></a>A pointer moved past the end of an array is unequal to the pointer of what lies beside it {#a-pointer-moved-past-the-end-of-an-array-is-unequal-to-the-pointer-of-what-lies-beside-it}
+
+**Symptom.** A pointer is made from an element of an array and moved with `unsafe.Add` past the array's last element. In Go
+it then equals the pointer of the field that follows the array. Here the two are unequal. **It is silent**, and a map or a
+visited set keyed by `unsafe.Pointer` misses it:
+
+```go
+type rec struct {
+	A [4]int32
+	B [2]string
+	N int64
+}
+
+var v rec
+end := unsafe.Add(unsafe.Pointer(&v.A[0]), 16) // one past A's last element
+fmt.Println(end == unsafe.Pointer(&v.B), end == unsafe.Pointer(&v.B[0])) // Go: true true, go2cs: false false
+```
+
+The same holds for:
+- a pointer moved from the last element: `unsafe.Add(unsafe.Pointer(&v.A[3]), 4)` against `unsafe.Pointer(&v.B)`;
+- an array of any element type, and a field that is no array: `unsafe.Add(unsafe.Pointer(&v.B[0]), 32)` against
+  `unsafe.Pointer(&v.N)`;
+- the rows of an array of arrays: for `var aa [2][3]int16`, `unsafe.Add(unsafe.Pointer(&aa[0][0]), 8)` against
+  `unsafe.Pointer(&aa[1][1])`, and `unsafe.Add(unsafe.Pointer(&aa[0][2]), 2)` against `unsafe.Pointer(&aa[1][0])`;
+- the elements of a slice of arrays: for `xs` a `[][3]int16`, `unsafe.Add(unsafe.Pointer(&xs[0][0]), 6)` against
+  `unsafe.Pointer(&xs[1][0])` and against `unsafe.Pointer(&xs[1])`;
+- a pointer moved from a field to the next element, where the struct begins with an array: `unsafe.Add(unsafe.Pointer(&s[0].n), 4)`
+  against `unsafe.Pointer(&s[1])`, for `s` a `[]struct{ a [2]int32; n int32 }`. So is one moved back from `&s[0].n` to `s[0].a`;
+- a pointer moved from anywhere in the last element of an array field to the field after the array:
+  `unsafe.Add(unsafe.Pointer(&o.rows[1].n), 4)` against `unsafe.Pointer(&o.tail)`, for `o` a `struct{ rows [2]row; tail int32 }`,
+  also when `row` holds no array.
+
+A pointer moved from the array field or from the struct is equal as in Go:
+`unsafe.Add(unsafe.Pointer(&v.A), 16) == unsafe.Pointer(&v.B)` and `unsafe.Add(unsafe.Pointer(&v), 48) == unsafe.Pointer(&v.N)`.
+So is one row against the next, `unsafe.Add(unsafe.Pointer(&aa[0]), 6) == unsafe.Pointer(&aa[1])`, from go2cs 1.26.12.1 on.
+The moved pointer also comes back as in Go: `unsafe.Add(end, -4) == unsafe.Pointer(&v.A[3])`.
+
+A read or a write through the moved pointer is not silent. It panics by name, as
+[the entry above](#a-pointer-moved-from-an-array-to-the-field-beside-it-cannot-be-read-or-written) says.
+
+**Cause.** go2cs keeps an array's elements in storage of their own, outside the struct or the array that holds it. A pointer
+made from an element is a place in that storage. Moved past the last element it is a place behind that storage, and not the
+place of the next field in the struct.
+
+**Workaround.** Make the pointer from the struct, or from the array field:
+
+```go
+unsafe.Add(unsafe.Pointer(&v), unsafe.Offsetof(v.B))   // equals unsafe.Pointer(&v.B)
+unsafe.Add(unsafe.Pointer(&v.A), unsafe.Sizeof(v.A))   // equals unsafe.Pointer(&v.B)
+```
+
+Both can be read and written through as well: `(*[2]string)(unsafe.Add(unsafe.Pointer(&v), unsafe.Offsetof(v.B)))` is
+`&v.B`. In an array of arrays, move from one row to the next and not from an element.
+<!-- 2026-12-27 (P3, J476, COORD 20261227T135215Z; found in the last hunt before 1.26.12.2, with programs for issue 71).
+     Run on linux/amd64 beside go1.26.12, three runs each, with the published 1.26.12.1 and 1.26.11.1 packages and with the
+     source of b097a82c07: one program of nine lines holds every form of this entry. Lines 01 to 04 (the forms listed as
+     unequal) are false where Go says true on all three; the forms listed as equal, the way back and the workaround with
+     its read and write are Go's on all three, but for the row against the next row, which is false on 1.26.11.1.
+     On b097a82c07 `unsafe.Add(unsafe.Pointer(&aa), 8) == unsafe.Pointer(&aa[1][1])` is true as well (issue 71's cure);
+     on 1.26.12.1 it is false, which the entry for issue 71 above covers. On 1.26.11.1 a write through the moved pointer
+     went to another place in silence; from 1.26.12.1 on it panics by name.
+     The two last forms of the list were in the entry above (P6, 2026-12-27, measured there with issue 71 cured). -->
 
 ## <a id="the-distance-between-two-addresses-in-a-struct-that-holds-a-pointer-can-be-wrong"></a>The number of an array field's address is not the struct's plus the offset {#the-distance-between-two-addresses-in-a-struct-that-holds-a-pointer-can-be-wrong}
 
@@ -2486,6 +2537,32 @@ Go holds the old one. A `return m["k"], f()` of a function literal does the same
 `x := pick(g, b)` reads `g` after the call in both languages.
 
 Tracked in [#75](https://github.com/ritchiecarroll/go2cs/issues/75).
+
+## <a id="a-condition-with-and-or-or-reads-a-variable-before-the-call-beside-it"></a>In a condition with `&&` or `||`, a variable read beside a call can have its value from before the call {#a-condition-with-and-or-or-reads-a-variable-before-the-call-beside-it}
+
+**Symptom.** One side of an `&&` or `||` reads a variable or a field and also calls a function that changes it. The converted
+program uses the value from before the call, where Go uses the one from after it, and nothing reports it:
+
+```go
+c := &counter{}               // c.next() adds one to c.n and returns it
+if c.n == c.next() && ready { // Go compares 1 with 1, go2cs 0 with 1
+```
+
+It is the same in the condition of a `for`, in a `return`, in an assignment (`same := c.n == c.next() && ready`) and in an
+argument, and on the right side, `ready && c.n == c.next()`. A read that panics, `len(t.rows[f(i)]) > 4 && ready` with `t`
+nil, panics before `f` runs. The comparison is right where it has no `&&` or `||` around it, `if c.n == c.next() {`, and where
+the call is on the left, `c.next() == c.n && ready`.
+
+**Cause.** Go's compiler runs the calls of each side before it reads that side's variables, and C# reads from left to right.
+go2cs moves the calls of a statement ahead of it, but leaves an `&&` or `||` that holds a call in one piece.
+
+**Workaround.** Make the call its own statement first: `v := c.next()`, then `if c.n == v && ready {`. On the right side, put
+the call in an `if` of its own: `if ready { v := c.next(); if c.n == v {`.
+<!-- 2026-12-27 (P5, claude/p5-ki-first-operand; J480, the A reviewer's find with the nil pointer, COORD 20261227T143014Z and
+     20261227T144624Z). Run on linux/amd64 beside go1.26.12: the converter of the tag nuget-1.26.12.1 with the packages of
+     1.26.12.1 from nuget.org, and 1.26.11.1 the same way: the if, the for, the return, the assignment, the argument, the right
+     side and the forms named right. The cures wait for the release after 1.26.12.2: the right side with claude/p5-i32-case-and-package-order
+     (6393a0d9d1), the left side with claude/p5-left-operand-order. -->
 
 ## <a id="a-multiple-assignment-that-panics-can-leave-other-values-than-in-go"></a>An assignment that panics can leave other values than in Go {#a-multiple-assignment-that-panics-can-leave-other-values-than-in-go}
 
@@ -6470,9 +6547,10 @@ func run(s *Station, l *Line) {
 ```
 
 It is the same for a local, a parameter or a package variable in place of the pointer, for a field of a field, for an
-element of an array field, with arguments, and for `p := &s.P; go p.Stop()`. It takes a method without a result that go2cs can
-prove does not recurse, as most short methods are. Not affected are a field that is a pointer (`P *lib.Pump`), an element of a
-slice, a variable of the type itself, a method that returns a value, a method of your own package, and `defer`.
+element of an array field, with arguments, and for `p := &s.P; go p.Stop()`. It takes a method that go2cs can
+prove does not recurse, as most short methods are. A method that returns a value can stop the build too, but not every one
+does: with a field `n atomic.Int64`, `go s.n.Add(1)` and `go s.n.Load()` do, and `go s.n.Swap(3)` does not. Not affected are a field that is a pointer
+(`P *lib.Pump`), an element of a slice, a variable of the type itself, a method of your own package, and `defer`.
 
 **Workaround.** Put the call in a function literal, and give it the arguments that must be read now:
 
@@ -6492,7 +6570,12 @@ Tracked in [#138](https://github.com/ritchiecarroll/go2cs/issues/138).
      which a sibling generator adds, and then looks for methods of that name in scope (MethodsNamedReturnValue). There are none
      when the type is another package's. So a method of the calling package with the same name and no result hides the fault,
      and one with a result changes the message ("0 unmarked rungs could bind"). The converter knows whether the method has a
-     result; the record could carry it. -->
+     result; the record could carry it.
+     2026-12-27 (R): "a method that returns a value" stood under Not affected, from the one method measured, Halt() bool. On
+     win-x64, with the converter and library of claude/r-i23-waitgroup-value (85488a7e8d), a field of a pointer parameter, all
+     with a record in package_info.cs. Red: atomic.Int64 Add (also a field of a field, and embedded) and Load, atomic.Bool Load,
+     strings.Builder WriteString and String. Right: atomic.Int64 Swap and CompareAndSwap, atomic.Bool Swap, strings.Builder Len,
+     Cap, WriteByte and WriteRune. Why these and not those was not looked into. -->
 
 ## <a id="address-of-a-field-behind-an-embedded-pointer-in-an-array-element"></a>The address of a field behind an embedded pointer, in an element of a local array, does not build {#address-of-a-field-behind-an-embedded-pointer-in-an-array-element}
 
