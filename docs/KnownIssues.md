@@ -1232,7 +1232,8 @@ work in Go end the program with a panic:
 - **Two headers name elements of one buffer list, and a later header names an earlier element**, as when message 0 uses
   `&iov[2]` and message 1 uses `&iov[0]`. The message ends "an earlier element cannot join it".
 
-Do not rely on `recover` here: a program that recovers the panic can end at its next system call.
+In 1.26.12.1 and earlier, do not rely on `recover` here: a program that recovers the panic can end at its next system call
+([why](#a-recovered-refusal-of-a-system-calls-argument-ends-the-program-at-the-next-one)).
 
 **To avoid it**, allocate the header and the buffer list as separate variables, and give the messages of one call their
 buffer lists in ascending order. The standard library's own network calls, and those of `golang.org/x/net`, do neither. In
@@ -1241,7 +1242,37 @@ buffer lists in ascending order. The standard library's own network calls, and t
 Tracked in [#94](https://github.com/ritchiecarroll/go2cs/issues/94).
 <!-- Source: R's review of claude/p5-linux-message-arguments (COORD 20261222T195412Z-R.md), eight programs on the real
      kernel. golib NativeStructMarshal.Deep.cs: refuseViewAlias and addressInRun. The panic is raised after
-     runtime.entersyscall, so the recovered goroutine is still marked as in a system call ("status is 3"). -->
+     runtime.entersyscall, so the recovered goroutine is still marked as in a system call ("status is 3"), until J400. -->
+
+## <a id="a-recovered-refusal-of-a-system-calls-argument-ends-the-program-at-the-next-one"></a>On Linux, a refused argument of a system call ends the program at the next call {#a-recovered-refusal-of-a-system-calls-argument-ends-the-program-at-the-next-one}
+
+**In 1.26.12.1 and earlier**, a goroutine whose system call go2cs refused stays marked as inside the call, also when the
+program recovers the panic. A deferred function that closes a file, or the first system call after the `recover`, then ends
+the program with a text that does not name the cause: `runtime: entersyscall on goroutine 1 whose status is 3, not
+_Grunning (2)`. In later versions the goroutine leaves the call first, so the program reports the refusal, or goes on
+where it recovers it.
+
+**In every version**, `syscall.Syscall`, `unix.Syscall` and the functions over them refuse a struct that has a field of the
+type `unsafe.Pointer` that is not nil:
+
+> `syscall: the Go request passed to native code holds a non-nil unsafe.Pointer in field data, which has no native image`
+
+In `golang.org/x/sys/unix`, `IoctlGetEthtoolDrvinfo` and `IoctlGetEthtoolTsInfo` end this way.
+
+**To avoid it**, declare the field with the type it points at. go2cs then copies the struct behind it for the call and back:
+
+```go
+type request struct {
+	name [16]byte
+	data *drvinfo // not unsafe.Pointer
+	_    [16]byte
+}
+```
+<!-- 2026-12-26, P2 (J400): x/sys v0.47.0's own tests with the published 1.26.12.1, linux/amd64, and a program that asks the
+     ethtool ioctl for eth0's driver with both forms of the field. Go prints the driver for both; 1.26.12.1 prints it for the
+     typed one and ends with "status is 3" after recovering the other; claude/p2-j400-refused-syscall goes on after it. The
+     mark is taken off in golib's NativeStructMarshal.Call (GoNativeCall.Refused); guard: GolibTests
+     ARefusedArgumentLeavesTheSystemCall. The refusal itself is open. -->
 
 ## <a id="on-linux-reading-a-socket-address-through-golang-org-x-sys-panics"></a>On Linux, reading a socket address through golang.org/x/sys panics {#on-linux-reading-a-socket-address-through-golang-org-x-sys-panics}
 
