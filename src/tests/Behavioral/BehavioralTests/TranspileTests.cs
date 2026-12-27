@@ -661,6 +661,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckConstantOperandKinds() => CheckTarget("ConstantOperandKinds");
 
     [TestMethod]
+    public void CheckConstantsPastFloat64() => CheckTarget("ConstantsPastFloat64");
+
+    [TestMethod]
     public void CheckConstComplementFloatContext() => CheckTarget("ConstComplementFloatContext");
 
     [TestMethod]

@@ -66,6 +66,7 @@ Each topic is its own page. The summary, [Conversion Strategies](../ConversionSt
 - **[Compiled Library versus Source Code](compiled-library-vs-source.md)**
 - **[Constant Values](constants.md)**
   - [A constant C# cannot declare `const` is a get-only PROPERTY, not a `static readonly` field](constants.md#a-constant-c-cannot-declare-const-is-a-get-only-property-not-a-static-readonly-field)
+  - [A constant past `float64` is a comment](constants.md#a-constant-past-float64-is-a-comment)
   - [A complex constant emits a complex VALUE, rendered from its two exact halves](constants.md#a-complex-constant-emits-a-complex-value-rendered-from-its-two-exact-halves)
   - [`string()` of an untyped constant reference hops through the default type](constants.md#string-of-an-untyped-constant-reference-hops-through-the-default-type)
   - [A `:=` from a named untyped constant materializes the default type](constants.md#a--from-a-named-untyped-constant-materializes-the-default-type)

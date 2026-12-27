@@ -156,7 +156,7 @@ internal static UntypedFloat D => -7.05306122448979611050e-01;
 internal static UntypedFloat folded => /* 19.0 / 35.0 */ 0.5428571428571428;
 ```
 
-A beyond-float64 value still routes to the `GoBigConst` (BigInteger) overflow path unchanged. (Guarded by the `UntypedConstDefine` behavioral test — package-level and function-local high-precision consts printed and compared against Go, which fails with the truncated `0.542857` emission; `SortArrayType` additionally locks the verbatim forms `1.0f`/`3.14e100`.)
+A value past `float64` has no declaration in the C# ([below](#a-constant-past-float64-is-a-comment)). (Guarded by the `UntypedConstDefine` behavioral test — package-level and function-local high-precision consts printed and compared against Go, which fails with the truncated `0.542857` emission; `SortArrayType` additionally locks the verbatim forms `1.0f`/`3.14e100`.)
 
 **A FUNCTION-BODY float const referencing a named untyped-float const folds the same way.**<!-- 2026-07-18 --> The exact-emission above is a *declaration* rule; the identical double-rounding hazard exists for a compile-time float constant computed in a FUNCTION body that references a named untyped-float const (`math.Pi`, `math.Ln10` — each emitted as a golib `UntypedFloat` wrapper already rounded to float64). Left as runtime C# arithmetic, `float64(100000 * Pi)` becomes `(float64)(100000D * Pi)` and rounds a SECOND time — 314159.2653589793, a ULP below Go's single arbitrary-precision fold 314159.26535897935 (`math`'s `TestLargeCos` was fed a −1-ULP argument; the trig algorithm itself is bit-exact), and `1 / Ln10` in `Log(x) * (1/Ln10)` the same. `foldedNamedFloatConstLiteral` emits the Go-folded value as a `/* <expr> */ <literal>` at the RESOLVED float width, at two sites: a `float64(…)`/`float32(…)` type CONVERSION (`convCallExpr`, restricted to a *basic* float target so a named float type keeps its generated wrapper path) and a computed-const OPERAND being cast to a concrete float in a binary expression (`convBinaryExprCore`, reusing the sibling's resolved type). The width is honored exactly — a float32 target rounds the exact constant STRAIGHT to float32 (`exactFloatText`'s `constant.Float32Val`), never through a float64 intermediate, which would double-round *differently* than Go's single round-to-float32. Gated to a COMPUTED float const that references a named untyped const: a bare named-const reference already renders as a single-rounded wrapper, and a pure-literal float const (`1.5 * 2.0`, no named ref) is the next rule's case. `math`'s `TestLargeCos/Sin/Tan/Sincos` and `TestLog10` depend on it, through folding sites across the sin/tan/atan/erf/jN/lgamma/pow families; the emission is a no-op on the behavioral corpus (nothing there exercises the pattern). (Guarded by the `NamedConstFloatFold` behavioral test — a `float64(100000*myPi)` conversion, its float32 counterpart, and a `1/myLn10` typed-float64 operand, output-compared vs Go.)
 
@@ -214,12 +214,43 @@ t *= G + F / (s + E + D / s);
 The guards are deliberately conservative — any doubt keeps today's `Untyped*` wrapper form:
 
 - **Function-local only** (package-level constants keep the wrapper: they are visible across functions whose contexts may differ, including from other files of the package).
-- **Untyped integer/rune/float/COMPLEX**, excluding any value on the `GoBigConst` (BigInteger) path. (Untyped complex was excluded while `complex128` had no non-`const` emission; a representable complex package-level const now emits a get-only property like `uintptr`, and the wrapper it replaces is actively *wrong* for it — see *A complex constant emits a complex VALUE* below. A complex use type tightens only an untyped-COMPLEX const: the converter never *widens* an untyped integer const to `complex128` because one use happens to be complex-typed.)
+- **Untyped integer/rune/float/COMPLEX**, excluding an integer past 64 bits (`GoBigConst`, a BigInteger) and a constant past `float64`. (Untyped complex was excluded while `complex128` had no non-`const` emission; a representable complex package-level const now emits a get-only property like `uintptr`, and the wrapper it replaces is actively *wrong* for it — see *A complex constant emits a complex VALUE* below. A complex use type tightens only an untyped-COMPLEX const: the converter never *widens* an untyped integer const to `complex128` because one use happens to be complex-typed.)
 - **Every use must record a concrete numeric basic type** in go/types' `Info.Types`, and all uses must agree on ONE basic kind. go/types records the implicit-conversion target for an untyped operand (`float64` for `C + x` with `x float64`), so a use that stays untyped (another constant's initializer), resolves to a NAMED type or type parameter, or records a non-numeric type (`string(c)`) disqualifies — as do mixed concrete types (`float64` and `float32` uses of one constant).
 - **No use may participate in constant folding**: an ancestor expression carrying a folded constant value (`uint64(B1) << 32` — cbrt's B1/B2 stay `UntypedInt`) disqualifies. Go folds untyped constant expressions at arbitrary precision; re-expressing an operand at a concrete C# type could change the folded result (or re-fold it in C#'s checked int32 arithmetic).
 - The exact value is re-checked representable in the resolved type (belt-and-braces — go/types already validated each use's conversion).
 
 A tightened constant composes with the exact-float emission above (the cbrt literals round-trip to their documented bit patterns, e.g. `C` ↔ `0x3FE15F15F15F15F1`), with the `iota` initializer (a position-0 `= iota` tightened to nint emits golib's constant bare — see the bare-iota rule below; any other tightened type keeps the folded value with the `/* iota */` comment), and with a float-KIND value under an INTEGER tightened type — `const infinity = 1e6` (go/printer; `1e6` lexes as a float literal) used only in int contexts emits the integer form `const nint infinity = 1000000;`, since a C# `1e6` double literal has no implicit conversion to nint and the tightening pass guaranteed integral representability. (Guarded by the `UntypedConstDefine` behavioral test's `tightenGuards` — single-type/append/defer/shift-operand uses tighten, mixed-type/const-feeding/folding uses keep the wrapper, and the narrow byte/int16/uint16 shifted consts keep the width retype (145, not 401), all output-compared vs Go — and by `BitwiseUntypedConst`, whose local `signBit = 1 << 63` now emits `const uint64` with the `(uint64)` operand casts dropped; `ConstShadowsParam` locks the shadow-rename interplay, its folded `int64(ns)` uses staying untightened.)
+
+## A constant past `float64` is a comment
+
+Go computes with constants larger than any `float64`, and only the value that is stored has to fit its type. No C# type holds such a
+constant, and the program can use it only as an operand of a constant expression. So go2cs leaves a comment in its place, and writes
+each expression that uses it as its value, a comparison and an argument of `complex` included:
+
+```go
+const (
+	n     = 1e1300
+	d     = 1e1299
+	big   = 1e400
+	third = big / 3
+)
+
+x := n / d
+fmt.Println(third > big)
+```
+<!-- illustration: adapted from src/tests/Behavioral/ConstantsPastFloat64/main.cs.target -->
+```csharp
+// const n = 1e1300; past float64: an expression that uses it is written as its value
+// const d = 1e1299; past float64: an expression that uses it is written as its value
+// const big = 1e400; past float64: an expression that uses it is written as its value
+// const third = big / 3; past float64: an expression that uses it is written as its value
+
+float64 x = /* n / d */ 10D;
+fmt.Println(/* third > big */ false);
+```
+
+A use that stayed a name would not compile, so a missing case cannot give a wrong value. (Guarded by the `ConstantsPastFloat64`
+behavioral test.)
 
 ## A complex constant emits a complex VALUE, rendered from its two exact halves
 

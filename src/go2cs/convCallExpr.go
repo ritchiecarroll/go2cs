@@ -3575,6 +3575,10 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 				args := make([]string, len(callExpr.Args))
 
 				for i, arg := range callExpr.Args {
+					if args[i] = v.foldedConstPart(arg, isFloat32Type(elementType)); args[i] != "" {
+						continue
+					}
+
 					args[i] = v.convExpr(arg, nil)
 
 					// Only an UNTYPED argument is unpinned; one that already has a Go type

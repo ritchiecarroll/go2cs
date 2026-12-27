@@ -647,9 +647,9 @@ func (v *Visitor) isUntypedNamedIntegerConstRef(expr ast.Expr) bool {
 }
 
 // isBigIntegerBackedConstRef reports whether the expression references an untyped numeric constant
-// whose value does not fit int64/uint64 (or float64) and is therefore emitted as `GoBigConst`
-// (= System.Numerics.BigInteger). Such a constant has no implicit operator with the built-in
-// numeric types, so it must be cast even in comparisons.
+// that no C# number holds: an integer past 64 bits, which is a `GoBigConst` (= System.Numerics.BigInteger)
+// with no implicit operator for the built-in numeric types, so it is cast even in comparisons, or a
+// constant past float64, which is not declared at all (constPastFloat64.go).
 func (v *Visitor) isBigIntegerBackedConstRef(expr ast.Expr) bool {
 	if !v.isUntypedNamedConstRef(expr) {
 		return false
