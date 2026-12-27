@@ -276,8 +276,14 @@ func proofVerdictNames(comparison testComparison) []string {
 func proofDisclosedNames(comparison testComparison, names []string, disclosures map[string]testDisclosure) []string {
 	disclosed := make([]string, 0, len(comparison.Disclosed))
 
+	varied := hashset.HashSet[string]{}
+	for _, pair := range comparison.NameVaries {
+		varied.Add(pair.Name)
+	}
+
 	for _, name := range names {
-		if comparison.Go[name] != comparison.CSharp[name] {
+		// Two equal verdicts under two names: disclosed, since the page must not claim one test matched by its name.
+		if comparison.Go[name] != comparison.CSharp[name] || varied.Contains(name) {
 			disclosed = append(disclosed, name)
 			continue
 		}
@@ -526,9 +532,18 @@ func renderValidationProofPage(provenance proofPageProvenance, comparison testCo
 			claim = "on which the two runtimes' verdicts differ for a stated reason"
 		}
 
+		// Where the only disclosures are names that vary, no verdict differs, and the page says what does.
+		if len(comparison.NameVaries) > 0 {
+			claim = "on which the two runs differ for a stated reason"
+		}
+
 		page.WriteString("\n## Disclosed divergences\n\n")
 
-		if hasPlatformSkip || hasGoSkip {
+		if len(comparison.NameVaries) > 0 {
+			fmt.Fprintf(&page, "A disclosed divergence is a specific Go assertion %s — never\n", claim)
+			page.WriteString("a tolerance, and never a test skipped to make a row pass. Each one is pinned, by the exact text of its\n")
+			page.WriteString("failure or by its two names, in the package's\n")
+		} else if hasPlatformSkip || hasGoSkip {
 			fmt.Fprintf(&page, "A disclosed divergence is a specific Go assertion %s — never\n", claim)
 			page.WriteString("a tolerance, and never a test skipped to make a row pass. Each one is pinned by exact signature in the package's\n")
 		} else {
@@ -656,6 +671,20 @@ func renderValidationProofPage(provenance proofPageProvenance, comparison testCo
 				"suite reports **skip**. Both sides build and run the same native Go program, which decides the\n"+
 				"verdict, and on this run the converted side's run of it hit Go's own skip. It is pinned to Go's own\n"+
 				"skip message, so the row moves to a hard mismatch if the skip text changes or either side fails.\n", proofCodeSpan(name))
+		}
+
+		// A pair of varying names: both names, so a reader sees what was compared with what.
+		for _, pair := range comparison.NameVaries {
+			if pair.Fixed {
+				fmt.Fprintf(&page, "\n%s is **one subtest with two names**: go2cs names it differently, for the reason above. Each\n"+
+					"name stands on its own side alone, and both runs report **%s**:\n\n- `go test`: %s\n- go2cs: %s\n",
+					proofCodeSpan(pair.Name), pair.Verdict, proofCodeSpan(pair.Go), proofCodeSpan(pair.CSharp))
+				continue
+			}
+
+			fmt.Fprintf(&page, "\n%s is **one subtest with two names**: its name changes from run to run, so the two runs name it\n"+
+				"differently. Exactly one name of each side has the form the disclosure states, and both runs report\n"+
+				"**%s**:\n\n- `go test`: %s\n- go2cs: %s\n", proofCodeSpan(pair.Name), pair.Verdict, proofCodeSpan(pair.Go), proofCodeSpan(pair.CSharp))
 		}
 
 		// A host-conditional row's own note, modeled on the roster's internal/zstd row: name the
