@@ -447,7 +447,7 @@ internal static error checkForResumption⁔(/*this*/ ref serverHandshakeStateTLS
         }
 
         var recvʗ1 = hs.suite.hash;
-        hs.earlySecret = tls13.NewEarlySecret<hash.Hash>(() => recvʗ1.New(), sessionState.secret);
+        hs.earlySecret = tls13.NewEarlySecret<hash.Hash>([GoWrapper("Hash.New-fm", "crypto")] () => recvʗ1.New(), sessionState.secret);
         var binderKey = hs.earlySecret.ResumptionBinderKey();
         // Clone the transcript in case a HelloRetryRequest was recorded.
         var transcript = cloneHash(hs.transcript, hs.suite.hash);
@@ -641,7 +641,7 @@ internal static (ж<keyShare>, error) doHelloRetryRequest⁔(/*this*/ ref server
             return (default, errΔ2);
         }
         var recvʗ1 = hs.suite.hash;
-        var h = () => recvʗ1.New();
+        var h = [GoWrapper("Hash.New-fm", "crypto")] () => recvʗ1.New();
         var (prf, errΔ3) = hkdf.Extract(h, hs.clientHello.random, default);
         if (errΔ3 != nil) {
             c.sendAlert(alertInternalError);
@@ -788,7 +788,7 @@ internal static error sendServerParameters⁔(/*this*/ ref serverHandshakeStateT
         }
         // compute the acceptance message
         var recvʗ1 = hs.suite.hash;
-        var h = () => recvʗ1.New();
+        var h = [GoWrapper("Hash.New-fm", "crypto")] () => recvʗ1.New();
         var (prk, errΔ2) = hkdf.Extract(h, hs.clientHello.random, default);
         if (errΔ2 != nil) {
             c.sendAlert(alertInternalError);
@@ -813,7 +813,7 @@ internal static error sendServerParameters⁔(/*this*/ ref serverHandshakeStateT
     var earlySecret = hs.earlySecret;
     if (earlySecret == nil) {
         var recvʗ2 = hs.suite.hash;
-        earlySecret = tls13.NewEarlySecret<hash.Hash>(() => recvʗ2.New(), default);
+        earlySecret = tls13.NewEarlySecret<hash.Hash>([GoWrapper("Hash.New-fm", "crypto")] () => recvʗ2.New(), default);
     }
     hs.handshakeSecret = earlySecret.HandshakeSecret(hs.sharedKey);
 
@@ -1052,7 +1052,7 @@ internal static error sendSessionTicket⁔(/*this*/ ж<Conn> Ꮡc, bool earlyDat
     // zero because we only ever send one ticket per connection.
     var evalᴛ1 = suite.hash.Size();
     var recvʗ1 = suite.hash;
-    var psk = tls13.ExpandLabel<hash.Hash>(() => recvʗ1.New(), c.resumptionSecret, resumptionˢ,
+    var psk = tls13.ExpandLabel<hash.Hash>([GoWrapper("Hash.New-fm", "crypto")] () => recvʗ1.New(), c.resumptionSecret, resumptionˢ,
         default, evalᴛ1);
 
     var m = @new<newSessionTicketMsgTLS13>();

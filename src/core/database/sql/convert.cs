@@ -185,7 +185,7 @@ internal static (slice<driver.NamedValue>, error) driverArgsConnLocked(driver.Co
         }
         case {} when cci != nil: {
             var ccʗ1 = cc;
-                        checker = (ж<driver.NamedValue> p1) => ccʗ1.CheckNamedValue(p1);
+                        checker = [GoWrapper("ccChecker.CheckNamedValue-fm")] (ж<driver.NamedValue> p1) => ccʗ1.CheckNamedValue(p1);
             break;
         }}
 
@@ -206,7 +206,7 @@ nextCheck:
             if (nextCC) {
                 nextCC = false;
                 var ccʗ2 = cc;
-                                checker = (ж<driver.NamedValue> p1) => ccʗ2.CheckNamedValue(p1);
+                                checker = [GoWrapper("ccChecker.CheckNamedValue-fm")] (ж<driver.NamedValue> p1) => ccʗ2.CheckNamedValue(p1);
             } else {
                 checker = defaultCheckNamedValue;
             }

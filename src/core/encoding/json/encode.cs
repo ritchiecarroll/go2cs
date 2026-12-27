@@ -627,8 +627,8 @@ internal static void encode⁔(/*this*/ floatEncoder bits, ж<encodeState> Ꮡe,
     Ꮡe.of(encodeState.ᏑBuffer).Write(b);
 }
 
-internal static Action<ж<encodeState>, reflect.Value, encOpts> float32Encoder = (ж<encodeState> p1, reflect.Value p2, encOpts p3) => (((floatEncoder)32)).encode(p1, p2, p3);
-internal static Action<ж<encodeState>, reflect.Value, encOpts> float64Encoder = (ж<encodeState> p1, reflect.Value p2, encOpts p3) => (((floatEncoder)64)).encode(p1, p2, p3);
+internal static Action<ж<encodeState>, reflect.Value, encOpts> float32Encoder = [GoWrapper("floatEncoder.encode-fm")] (ж<encodeState> p1, reflect.Value p2, encOpts p3) => (((floatEncoder)32)).encode(p1, p2, p3);
+internal static Action<ж<encodeState>, reflect.Value, encOpts> float64Encoder = [GoWrapper("floatEncoder.encode-fm")] (ж<encodeState> p1, reflect.Value p2, encOpts p3) => (((floatEncoder)64)).encode(p1, p2, p3);
 
 internal static void stringEncoder(ж<encodeState> Ꮡe, reflect.Value v, encOpts opts) {
     ref var e = ref Ꮡe.DerefOrNull();
@@ -786,7 +786,7 @@ break_FieldLoop:;
 internal static encoderFunc newStructEncoder(reflect.Type t) {
     var se = new structEncoder(fields: cachedTypeFields(t));
     var seʗ1 = se;
-    return (ж<encodeState> p1, reflect.Value p2, encOpts p3) => seʗ1.encode(p1, p2, p3);
+    return [GoWrapper("structEncoder.encode-fm")] (ж<encodeState> p1, reflect.Value p2, encOpts p3) => seʗ1.encode(p1, p2, p3);
 }
 
 partial struct mapEncoder {
@@ -851,7 +851,7 @@ internal static encoderFunc newMapEncoder(reflect.Type t) {
     }}
     var me = new mapEncoder(typeEncoder(t.Elem()));
     var meʗ1 = me;
-    return (ж<encodeState> p1, reflect.Value p2, encOpts p3) => meʗ1.encode(p1, p2, p3);
+    return [GoWrapper("mapEncoder.encode-fm")] (ж<encodeState> p1, reflect.Value p2, encOpts p3) => meʗ1.encode(p1, p2, p3);
 }
 
 internal static void encodeByteSlice(ж<encodeState> e, reflect.Value v, encOpts _) {
@@ -915,7 +915,7 @@ internal static encoderFunc newSliceEncoder(reflect.Type t) {
     }
     var enc = new sliceEncoder(newArrayEncoder(t));
     var encʗ1 = enc;
-    return (ж<encodeState> p1, reflect.Value p2, encOpts p3) => encʗ1.encode(p1, p2, p3);
+    return [GoWrapper("sliceEncoder.encode-fm")] (ж<encodeState> p1, reflect.Value p2, encOpts p3) => encʗ1.encode(p1, p2, p3);
 }
 
 partial struct arrayEncoder {
@@ -937,7 +937,7 @@ internal static void encode⁔(/*this*/ arrayEncoder ae, ж<encodeState> e, refl
 internal static encoderFunc newArrayEncoder(reflect.Type t) {
     var enc = new arrayEncoder(typeEncoder(t.Elem()));
     var encʗ1 = enc;
-    return (ж<encodeState> p1, reflect.Value p2, encOpts p3) => encʗ1.encode(p1, p2, p3);
+    return [GoWrapper("arrayEncoder.encode-fm")] (ж<encodeState> p1, reflect.Value p2, encOpts p3) => encʗ1.encode(p1, p2, p3);
 }
 
 partial struct ptrEncoder {
@@ -970,7 +970,7 @@ internal static void encode⁔(/*this*/ ptrEncoder pe, ж<encodeState> Ꮡe, ref
 internal static encoderFunc newPtrEncoder(reflect.Type t) {
     var enc = new ptrEncoder(typeEncoder(t.Elem()));
     var encʗ1 = enc;
-    return (ж<encodeState> p1, reflect.Value p2, encOpts p3) => encʗ1.encode(p1, p2, p3);
+    return [GoWrapper("ptrEncoder.encode-fm")] (ж<encodeState> p1, reflect.Value p2, encOpts p3) => encʗ1.encode(p1, p2, p3);
 }
 
 partial struct condAddrEncoder {
@@ -990,7 +990,7 @@ internal static void encode⁔(/*this*/ condAddrEncoder ce, ж<encodeState> e, r
 internal static encoderFunc newCondAddrEncoder(encoderFunc canAddrEnc, encoderFunc elseEnc) {
     var enc = new condAddrEncoder(canAddrEnc: canAddrEnc, elseEnc: elseEnc);
     var encʗ1 = enc;
-    return (ж<encodeState> p1, reflect.Value p2, encOpts p3) => encʗ1.encode(p1, p2, p3);
+    return [GoWrapper("condAddrEncoder.encode-fm")] (ж<encodeState> p1, reflect.Value p2, encOpts p3) => encʗ1.encode(p1, p2, p3);
 }
 
 internal static bool isValidTag(@string s) {

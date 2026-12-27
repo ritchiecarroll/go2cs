@@ -578,7 +578,7 @@ internal static (ж<SessionState> session, ж<tls13.EarlySecret> earlySecret, sl
 
     // Compute the PSK binders. See RFC 8446, Section 4.2.11.2.
     var recvʗ1 = cipherSuite.hash;
-    earlySecret = tls13.NewEarlySecret<hash.Hash>(() => recvʗ1.New(), session.secret);
+    earlySecret = tls13.NewEarlySecret<hash.Hash>([GoWrapper("Hash.New-fm", "crypto")] () => recvʗ1.New(), session.secret);
     binderKey = earlySecret.ResumptionBinderKey();
     var transcript = cipherSuite.hash.New();
     {
