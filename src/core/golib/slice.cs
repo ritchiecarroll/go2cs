@@ -542,7 +542,9 @@ public readonly partial struct slice<T> : ISlice<T>, IList<T>, IReadOnlyList<T>,
         m_capacity = m_array.Length;
     }
 
-    public slice(array<T> array) : this((T[])array) { }
+    // A slice of an array shares its elements, also of one that is a window over part of a longer backing: `(*[8]byte)(b[40:])`
+    // behind a pointer (array<T>.Alias). Its conversion to T[] copies such a window, and a write through the slice was lost.
+    public slice(array<T> array) => this = array.Slice2(0, array.Length);
 
     /// <summary>
     /// A <c>slice&lt;T&gt;</c> ALIASING <paramref name="source"/>'s backing storage, with the
@@ -693,7 +695,7 @@ public readonly partial struct slice<T> : ISlice<T>, IList<T>, IReadOnlyList<T>,
         m_capacity = array.Length - low;
     }
 
-    public slice(array<T> array, nint low = 0, nint high = -1) : this((T[])array, low, high) { }
+    public slice(array<T> array, nint low = 0, nint high = -1) => this = array.Slice2(low, high == -1 ? array.Length : high);
 
     // Full-slice-expression view (Go s[low:high:max] over an existing backing array): max bounds the
     // CAPACITY (cap = max - low), which can end before the backing array does. The view SHARES the array.
