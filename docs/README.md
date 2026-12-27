@@ -137,10 +137,9 @@ More of it: [files of the Go standard library beside their Go](Features.md#real-
 
 ## 📰 NEWS
 
-<!-- HELD for release day with the NEWS.md entry: "December XX" and the anchor both name the publish date. This block quotes no roster figure
-     (check-roster-format 2e). -->
-**December XX, 2026, NuGet 1.26.12.2:** a small release that repairs three faults of 1.26.12.1, and more programs that ran and gave
-another answer than Go. [What is new, and what to do if you come from an earlier release](NEWS.md#december-xx-2026--a-small-release-repairs-three-faults-of-126121-and-more-wrong-results-that-gave-no-error).
+<!-- The date and the anchor are those of the NEWS.md entry. This block quotes no roster figure (check-roster-format 2e). -->
+**December 28, 2026, NuGet 1.26.12.2:** a small release that repairs three faults of 1.26.12.1, and more programs that ran and gave
+another answer than Go. [What is new, and what to do if you come from an earlier release](NEWS.md#december-28-2026--a-small-release-repairs-three-faults-of-126121-and-more-wrong-results-that-gave-no-error).
 
 **➡ All announcements can be found in the [go2cs News Archive](NEWS.md).**
 
