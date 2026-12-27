@@ -313,7 +313,7 @@
             'github.com/stretchr/testify/assert' = @(588, 1)
             'github.com/stretchr/testify/assert/internal/unsafetests' = @(1, 0)
             'github.com/stretchr/testify/internal/difflib' = @(11, 0)
-            'github.com/stretchr/testify/internal/spew' = @(10, 0)
+            'github.com/stretchr/testify/internal/spew' = @(9, 0)
             'github.com/stretchr/testify/mock' = @(119, 0)
             'github.com/stretchr/testify/require' = @(116, 0)
             'github.com/stretchr/testify/suite' = @(59, 4)
