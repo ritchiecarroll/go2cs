@@ -722,6 +722,9 @@ by one, sees it.
 follow the variable. Go's own rules do not allow a `uintptr` kept in a variable to be converted back, and `go vet` reports
 it (`possible misuse of unsafe.Pointer`).
 
+From 1.26.12.2 on, a number whose pointer is gone changes more often in a program that converts the address of the same element
+again and again while collections run. Keep the pointer for as long as you use the number.
+
 **Workaround.** Keep the `unsafe.Pointer`: it follows the variable, and two of one variable are equal. Move it with
 `unsafe.Add(p, n)`, or in one expression, `unsafe.Pointer(uintptr(p) + n)`. Where the program needs the number itself, hold the
 variable with Go's `runtime.Pinner`: `var pin runtime.Pinner; pin.Pin(&a[3])`, and `pin.Unpin()` when the number is done with.
@@ -736,7 +739,10 @@ Tracked in [#70](https://github.com/ritchiecarroll/go2cs/issues/70).
      pointer's box lives). In a Debug build the box lives to the end of the function and all are right. Eight goroutines, one
      expression: int 0 of 800,000, uintptr 1 to 3. 0 of 200 with the unsafe.Pointer kept, and with runtime.Pinner at 5ec2ec8333
      (1.26.11.1: an element pinned so was wrong all the same). The A reviewer (COORD 164946Z), eight goroutines with collections: two
-     numbers of one pointer variable differed 14 times of 672,000. -->
+     numbers of one pointer variable differed 14 times of 672,000.
+     2026-12-27 (C3, issue 167): from 1.26.12.2 on, pointers to one element share one pin (ж.SharedPin.cs). Eight goroutines that convert one
+     address beside runtime.GC() in a loop, no pointer kept: the number changed in 23 of 60 runs, with the sharing switched
+     off in 0 of 60, with the released 1.26.12.1 in 1 of 24. With the pointer kept, 0 of 80 runs. -->
 
 ## <a id="a-finalizer-that-sets-itself-again-ends-the-program"></a>A finalizer that sets itself again ends the program {#a-finalizer-that-sets-itself-again-ends-the-program}
 
