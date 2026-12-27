@@ -189,7 +189,8 @@ var (
 // shapeWitnessAliasView is the named view of a constraint that is an alias of an interface without a name, `type Messager =
 // interface{ Message() string }`: an interface with the alias's own declaration for its name, so its witness is
 // `MessagerΔshape`. The C# interface behind the alias gets a name of its own while its file is written (`Messagerᴛ1`), and
-// nothing of a witness spells it. Nil for any other constraint, an alias with type parameters or one declared in a function.
+// nothing of a witness spells it. An alias with type parameters, `type Holder[T any] = interface{ Get() T }`, has a generic view,
+// and Holder[int] is an instance of it. Nil for any other constraint, and for an alias declared in a function.
 func shapeWitnessAliasView(constraint types.Type) *types.Named {
 	alias, ok := constraint.(*types.Alias)
 
@@ -203,7 +204,7 @@ func shapeWitnessAliasView(constraint types.Type) *types.Named {
 		alias = next
 	}
 
-	if !ok || alias.TypeArgs().Len() > 0 || alias.TypeParams().Len() > 0 {
+	if !ok {
 		return nil
 	}
 
@@ -220,11 +221,46 @@ func shapeWitnessAliasView(constraint types.Type) *types.Named {
 	view := shapeWitnessAliasViews[obj]
 
 	if view == nil {
-		view = types.NewNamed(obj, iface, nil)
+		view = types.NewNamed(obj, nil, nil)
+
+		origin := alias.Origin()
+		fresh := make([]*types.TypeParam, origin.TypeParams().Len())
+		mapping := make(map[*types.TypeParam]types.Type, len(fresh))
+
+		for i := range fresh {
+			declared := origin.TypeParams().At(i)
+			fresh[i] = types.NewTypeParam(types.NewTypeName(declared.Obj().Pos(), obj.Pkg(), declared.Obj().Name(), nil), nil)
+			mapping[declared] = fresh[i]
+		}
+
+		for i := range fresh {
+			fresh[i].SetConstraint(substituteTypeParams(origin.TypeParams().At(i).Constraint(), mapping))
+		}
+
+		view.SetTypeParams(fresh)
+		view.SetUnderlying(substituteTypeParams(types.Unalias(origin.Rhs()), mapping).Underlying())
 		shapeWitnessAliasViews[obj] = view
 	}
 
-	return view
+	if alias.TypeArgs().Len() == 0 {
+		return view
+	}
+
+	args := make([]types.Type, alias.TypeArgs().Len())
+
+	for i := range args {
+		args[i] = alias.TypeArgs().At(i)
+	}
+
+	instance, err := types.Instantiate(nil, view, args, false)
+
+	if err != nil {
+		return nil
+	}
+
+	named, _ := instance.(*types.Named)
+
+	return named
 }
 
 // shapeWitnessNamedConstraint is the named interface a witness is built from: the constraint itself when it is named,
@@ -1400,6 +1436,7 @@ func selectShapeWitnesses(pkg *packages.Package, include func(*ast.File) bool, w
 
 	// A value type argument no C# clause admits selects the generic it instantiates (shapeWitnessValuePair.go).
 	valueDemand := shapeWitnessValueDemand(pkg, files)
+	handoverDemand := shapeWitnessHandoverDemand(pkg, files, valueDemand)
 	var writes *sliceWriteAnalysis
 
 	// Declaration-level selection.
@@ -1828,6 +1865,13 @@ func selectShapeWitnesses(pkg *packages.Package, include func(*ast.File) bool, w
 
 	for object := range intrinsic {
 		kept[object] = true
+	}
+
+	// A hand-over that no C# clause admits needs both its ends witnessed, whatever they are instantiated with.
+	for object := range handoverDemand {
+		if selected[object] != nil {
+			kept[object] = true
+		}
 	}
 
 	// A declaration forwarding its own type parameter into ANOTHER package's kept carrier names that carrier's witness,
@@ -2998,6 +3042,9 @@ func (v *Visitor) shapeWitnessArg(arg types.Type, constraint types.Type, scope s
 	switch x := types.Unalias(arg).(type) {
 	case *types.Pointer:
 		return v.shapeWitnessPointerPair(x, iface, ifaceType, render, form)
+	case *types.Interface:
+		// One without a name, as in shapeWitnessForeignArg.
+		return v.shapeWitnessStructuralInterface(x, iface, ifaceType, render, form)
 	case *types.Named:
 		// An INTERFACE that is the constraint, or embeds it, implements it in C# wherever it is declared, so its generic
 		// witness serves it (tools/cache instantiating its own checkWatchListDataConsistencyIfRequested with
@@ -3087,7 +3134,7 @@ func (v *Visitor) shapeWitnessArg(arg types.Type, constraint types.Type, scope s
 // the same two (olekukonko/ll's rotating handler, refused before). It takes the constraint's DYNAMIC witness, whose
 // methods call x's own through the interface (GoShapeWitness.Bind), in a program as in a library, so that every package
 // names one C# type for it.
-func (v *Visitor) shapeWitnessStructuralInterface(x, iface *types.Named, ifaceType *types.Interface, render bool, form shapeWitnessForm) (string, string) {
+func (v *Visitor) shapeWitnessStructuralInterface(x types.Type, iface *types.Named, ifaceType *types.Interface, render bool, form shapeWitnessForm) (string, string) {
 	if reason := shapeWitnessUnheldInterface(x, iface, ifaceType); reason != "" {
 		return "", reason
 	}
@@ -3107,9 +3154,9 @@ func (v *Visitor) shapeWitnessStructuralInterface(x, iface *types.Named, ifaceTy
 // shapeWitnessUnheldInterface says why the dynamic witness of iface cannot serve the interface x that satisfies it by
 // its methods alone, or "". A constraint with an unexported method is called through a conversion to it, which needs a
 // record of the value's own type, and an interface does not name that type.
-func shapeWitnessUnheldInterface(x, iface *types.Named, ifaceType *types.Interface) string {
+func shapeWitnessUnheldInterface(x types.Type, iface *types.Named, ifaceType *types.Interface) string {
 	if shapeWitnessUnboundMethod(ifaceType) {
-		return fmt.Sprintf("the interface %s satisfies %s only structurally, and %s has an unexported method", x.Obj().Name(), iface.Obj().Name(), iface.Obj().Name())
+		return fmt.Sprintf("the interface %s satisfies %s only structurally, and %s has an unexported method", types.TypeString(x, (*types.Package).Name), iface.Obj().Name(), iface.Obj().Name())
 	}
 
 	return ""
@@ -3314,6 +3361,18 @@ func (v *Visitor) shapeWitnessForeignArg(arg types.Type, iface *types.Named, ifa
 
 			return witness(ShapeWitnessDynSuffix), ""
 		}
+	case *types.Interface:
+		// An interface without a name, `[]Messager` with `type Messager = interface{ Message() string }`, takes the dynamic
+		// witness everywhere, also under the alias itself: which C# interface it is depends on the package that spells it.
+		if reason := shapeWitnessUnheldInterface(x, iface, ifaceType); reason != "" {
+			return "", reason
+		}
+
+		if !render {
+			return ShapeWitnessDynSuffix, ""
+		}
+
+		return witness(ShapeWitnessDynSuffix), ""
 	}
 
 	// A VALUE type argument (zap's ExampleObjects handing a []addr to Objects) takes the home's dynamic witness: it binds
