@@ -754,7 +754,7 @@ issue on GitHub, where the work on it is followed. The order inside a group is n
 
 **Another result than Go, with no error**
 
-- [#64](https://github.com/ritchiecarroll/go2cs/issues/64): A portable build run on another platform keeps the build platform's constants (os.O\_CREATE is 512 on Linux) ([entry](KnownIssues.md#platforms-the-packages-do-not-ship))
+- [#64](https://github.com/ritchiecarroll/go2cs/issues/64): A portable build run on another platform keeps the build platform's constants (os.O\_CREATE is 512 on Linux) ([entry](KnownIssues.md#a-program-built-on-a-mac-and-run-elsewhere-can-empty-files))
 - [#65](https://github.com/ritchiecarroll/go2cs/issues/65): fmt.Println and %+v of a sync.Mutex, sync.Once, sync.WaitGroup, sync.Pool or sync.Map show other fields than Go ([entry](KnownIssues.md#printing-a-sync-type-shows-other-fields-than-go))
 - [#66](https://github.com/ritchiecarroll/go2cs/issues/66): A copy of a used sync.WaitGroup shares its count ([entry](KnownIssues.md#a-copy-of-a-used-waitgroup-shares-its-count))
 - [#67](https://github.com/ritchiecarroll/go2cs/issues/67): Writes through unsafe slice, string and interface headers are lost (reflect.SliceHeader, eface) ([entry](KnownIssues.md#an-interfaces-type-and-data-words-through-unsafe-have-four-limits))
