@@ -7632,6 +7632,7 @@ their unexported fields differ.
 | `sync.WaitGroup` | `{noCopy:{} state:{_:{} _:{} v:0} sema:0}` | `{st:<nil>}` |
 | `sync.Pool` | `{noCopy:{} local:<nil> localSize:0 victim:<nil> victimSize:0 New:<nil>}` | `{state:<nil> New:<nil>}` |
 | `sync.Map` | `{_:{} m:{inited:{_:{} v:0} …}}` | `{_:{} m:{store:<nil>}}` |
+| `weak.Pointer[T]` | `{_:[] u:<nil>}` | `{u:<nil>}` |
 
 `sync.Cond` and the types of `sync/atomic` print as in Go, except that `%#v` of an `atomic.Pointer[T]` names its field
 `(*T)(nil)`, where Go has `(unsafe.Pointer)(nil)`. `encoding/json` gives Go's answer for all of them.
@@ -7645,8 +7646,7 @@ Tracked in [#65](https://github.com/ritchiecarroll/go2cs/issues/65).
 <!-- 2026-12-23 (C5; COORD asked for it), linux/amd64, 906f4ea721 beside go1.26.12, one program with 25 values: %v, %+v, %#v,
      NumField with the field names, encoding/json and reflect's Size. The published 1.26.11.1 answers the same but for
      RWMutex, which prints {st:<nil>} there. Size through reflect is 8 for WaitGroup (Go 16), 16 for Pool (40) and 8 for Map
-     (48); unsafe.Sizeof is Go's. src/core/sync/mutex.cs, waitgroup.cs and pool.cs and internal/sync/hashtriemap.cs are
-     hand-written; mutex.cs says at its struct that it is one level flatter. -->
+     (48); unsafe.Sizeof is Go's. src/core/sync/mutex.cs, waitgroup.cs and pool.cs and internal/sync/hashtriemap.cs are hand-written; mutex.cs says at its struct that it is one level flatter. weak.Pointer (J468): 2026-12-27 (i9), win-x64, 363e78fe0e beside go1.26.12, %+v, NumField (1, Go 2), json and Size alike. -->
 
 ## <a id="a-copy-of-a-used-waitgroup-shares-its-count"></a>A copy of a used `sync.WaitGroup` shares its count {#a-copy-of-a-used-waitgroup-shares-its-count}
 
