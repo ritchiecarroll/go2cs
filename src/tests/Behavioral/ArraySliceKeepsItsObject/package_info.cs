@@ -44,6 +44,7 @@ using static go.main_package;
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
 [assembly: GoFieldAccess(typeof(deep))]
+[assembly: GoFieldAccess(typeof(hollow))]
 [assembly: GoFieldAccess(typeof(kept<,>))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
@@ -54,7 +55,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABkwgoKCppSCgoIACBSCkoKCgpCAkpSSgoCSgpSSgoCSlIKSlJCSgpC2lKCilIKCgoKCgoKCgpaAgJKAgKaAgJI=", "48-52:1;50-50:1.1;53-58:2;55-55:2.1;59-63:3;61-61:3.1;65-67:4;68-68:5;70-70:6;79-79:1;80-80:2;81-81:3;82-82:4;83-83:5;84-84:6;85-85:7;85-85:8;86-86:9;86-86:10;87-87:11;87-87:12;90-90:13;91-91:14;94-94:15;95-95:16;95-95:17")]
+[assembly: GoPositionMap("main.go", "main.cs", "ACFAgoKCppSCgoIACBSCkoKCgpCAkpSSgoCSgpSSgoCSlIKSlJCSgpC2lKCilIKCgoKCgoKCgpaAgJKAgKaCloCAkg==", "56-60:1;58-58:1.1;61-66:2;63-63:2.1;67-71:3;69-69:3.1;73-75:4;76-76:5;78-78:6;87-87:1;88-88:2;89-89:3;90-90:4;91-91:5;92-92:6;93-93:7;93-93:8;94-94:9;94-94:10;95-95:11;95-95:12;98-98:13;99-99:14;102-102:15;102-102:16;102-102:17;103-103:18;103-103:19;106-106:20;107-107:21;107-107:22")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -72,6 +73,7 @@ public static partial class main_package
     // <TypeAccessibility>
     [GoValueClone("words")] internal partial struct @in {}
     [GoBoxViews] [GoValueClone("data", "@in", "list", "grid", "def")] internal partial struct deep {}
+    [GoValueClone("rows", "data")] internal partial struct hollow {}
     [GoValueClone("k", "k2")] internal partial struct kept<T, K> {}
     internal partial struct key {}
     // </TypeAccessibility>

@@ -112,9 +112,11 @@ public static class ArrayOwners
             tieValue(owner, storage.GetValue(i), element);
     }
 
+    // An array of length zero is left out: all of one element type share one storage, which lives as long as the process, and with
+    // it would the object that was tied to it last. A slice of such an array names nothing in the object.
     private static void tieArray(object owner, object? array)
     {
-        if (array is IArray { Source: { } storage } && !ReferenceEquals(storage, owner))
+        if (array is IArray { Source: { Length: > 0 } storage } && !ReferenceEquals(storage, owner))
             s_owners.AddOrUpdate(storage, owner);
     }
 
