@@ -181,7 +181,7 @@ partial interface holder_T<K> /*dyn*/ {
 partial struct holder<K, T>
     where T : holder_T<K>, IArray<nint>, new()
 {
-    internal T v;
+    internal T v = builtin.ArrayZero<T, nint>(2);
 }
 
 internal static partial K key<K, T>(this holder<K, T> h)

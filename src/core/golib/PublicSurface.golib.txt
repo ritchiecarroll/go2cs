@@ -293,6 +293,7 @@ appendꓸꓸꓸ
 AreEqual
 array
 ArrayToType
+ArrayZero
 bitcast
 BoolToType
 ByteSeqToType

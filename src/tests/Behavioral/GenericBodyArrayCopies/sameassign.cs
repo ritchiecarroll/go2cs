@@ -14,7 +14,7 @@ partial struct trio /*[3]nint*/;
 partial struct tray<P>
     where P : /* triple */ IArray<nint>, new()
 {
-    internal P v;
+    internal P v = builtin.ArrayZero<P, nint>(3);
     internal nint n;
 }
 

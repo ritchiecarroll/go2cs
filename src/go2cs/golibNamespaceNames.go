@@ -342,6 +342,7 @@ var golibBuiltinMembers = nameSet(
 	"AdaptInterface",
 	"AreEqual",
 	"ArrayToType",
+	"ArrayZero",
 	"BoolToType",
 	"ByteSeqToType",
 	"ChanToType",

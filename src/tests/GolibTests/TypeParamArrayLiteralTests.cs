@@ -24,4 +24,26 @@ public class TypeParamArrayLiteralTests
         Assert.AreEqual((nint)1, result[0]);
         Assert.AreEqual((nint)0, result[2]);
     }
+
+    // builtin.ArrayZero<A, T>, the zero of a type parameter whose constraint states an array type (TypeParamArrayConstraint).
+    [TestMethod]
+    public void AnArrayInstancesZeroHasTheStatedLength()
+    {
+        array<nint> zero = ArrayZero<array<nint>, nint>(3);
+        zero[2] = 5;
+
+        Assert.AreEqual((nint)3, len(zero));
+        Assert.AreEqual((nint)0, ArrayZero<array<nint>, nint>(3)[2], "each zero has storage of its own");
+        Assert.AreEqual((nint)0, len(ArrayZero<array<nint>, nint>(0)));
+    }
+
+    [TestMethod]
+    public void ANestedArrayInstancesZeroBuildsItsElements()
+    {
+        array<array<nint>> zero = ArrayZero<array<array<nint>>, array<nint>>(2, () => new array<nint>(3));
+        zero[0][1] = 7;
+
+        Assert.AreEqual((nint)3, len(zero[1]));
+        Assert.AreEqual((nint)0, zero[1][1], "the elements share nothing");
+    }
 }
