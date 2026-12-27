@@ -1104,3 +1104,9 @@ No changes yet.
   <!-- go2cs-gen FuncMethodSourceGenerator, EscapeRegistryGenerator; golib GoFuncMethodSources; GenTests
        FuncMethodSourceTests, GolibTests GenericMethodSourceTests; rows GenericReceiversSameMethod and
        GenericDelegateAdapter. Issue 196. -->
+- SEAT claude/h-i120-neighbour-types — **Fixed in part: under Native AOT, a library that builds a slice, array or map type from
+  the type of your value could panic.** `reflect.New(reflect.ArrayOf(n, t.Elem()))` over a `[]T`, and `reflect.SliceOf` or
+  `reflect.MapOf(key, struct{})` over a `map[K]V`, stopped with "holds no compiled code for the types this operation needs".
+  testify, OpenTelemetry, go-cmp and `encoding/json/v2` do this. Other types built at run time are still open.
+  <!-- go2cs-gen EscapeRegistryGenerator NeighbourTypes; GenTests TheContainersALibraryBuildsFromATypeAreRegistered; row
+       ReflectNeighbourTypes. Part of issue 163. -->

@@ -24,7 +24,8 @@ namespace go2cs;
 /// operations are registered before reflect can answer for the value. Converted code is untouched. The same walk registers
 /// the variadic func signatures that escape, whose reflect Call and MakeFunc trampolines golib's GoReflect.VariadicRegistry.cs
 /// keeps (VariadicRegistration); a lookup that misses there runs the same queue, so both halves are registered before
-/// reflect answers from either.
+/// reflect answers from either. Beside each container stand the ones a library builds from it at run time with
+/// reflect.SliceOf, ArrayOf and MapOf (<see cref="NeighbourTypes"/>).
 /// </summary>
 /// <remarks>
 /// <para>
@@ -268,6 +269,33 @@ public class EscapeRegistryGenerator : ISourceGenerator
             Fields(compilation, package, named, registered, visited, depth, walkPerOS, exportedOnly);
     }
 
+    // The containers a library makes at run time from the type of a value it is given, which Native AOT has no code for
+    // unless compiled code names them (issue 163): an array of a slice's length or a slice of an array's elements (testify's
+    // ObjectsAreEqual, OpenTelemetry's attribute.Set, go-cmp's SortSlices), and a map's keys and values as slices and the
+    // set of its keys (encoding/json/v2). A slice or an array of a REFERENCE type (a pointer, an interface, a func) is not
+    // named: every such instantiation shares one body, which any program has.
+    private sealed class NeighbourTypes(Compilation compilation)
+    {
+        private readonly INamedTypeSymbol? m_slice = compilation.GetTypeByMetadataName("go.slice`1");
+        private readonly INamedTypeSymbol? m_array = compilation.GetTypeByMetadataName("go.array`1");
+        private readonly INamedTypeSymbol? m_map = compilation.GetTypeByMetadataName("go.map`2");
+        private readonly INamedTypeSymbol? m_emptyStruct = compilation.GetTypeByMetadataName("go.EmptyStruct");
+
+        public IEnumerable<ITypeSymbol> Of(INamedTypeSymbol container)
+        {
+            if (m_slice is null || m_array is null || m_map is null || m_emptyStruct is null)
+                return [];
+
+            return container switch
+            {
+                { Name: "slice" or "array", TypeArguments: [{ IsReferenceType: false } element] } => [m_array.Construct(element), m_slice.Construct(element)],
+                { Name: "map", TypeArguments: [var key, var value] } =>
+                    [.. new[] { key, value }.Where(type => !type.IsReferenceType).Select(type => m_slice.Construct(type)), m_map.Construct(key, m_emptyStruct)],
+                _ => []
+            };
+        }
+    }
+
     // A platform-NEUTRAL package never descends into a PER-OS assembly's struct fields: only those vary by OS (syscall's
     // windows flavor has fields of []WSABuf, and go.runtime.debug's registry picked up slice<syscall.WSABuf> through them
     // -- the 1.24.13 r6 release rehearsal, 2026-10-11), so the neutral registry is OS-invariant by construction. A neutral
@@ -429,17 +457,40 @@ public class EscapeRegistryGenerator : ISourceGenerator
         source.Append(DeferredRegistration.Initializer("EscapeRegistry", "EscapingContainers"));
         source.Append($"    private static void {TempVarMarker}RegisterEscapingContainers()\r\n    {{\r\n");
 
-        IEnumerable<string> lines = containers.SelectMany(type => type.TypeKind == TypeKind.Delegate
-            ? new[] { VariadicRegistration(compilation, package, type), FuncMethodSourceGenerator.Registration(compilation, package, type) }.OfType<string>()
-            : [$"global::go.GoTypeOps.Register(global::go.GoTypeOps<{type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)}>.Instance);"]);
+        HashSet<string> written = [];
 
-        foreach (string line in lines.Distinct().OrderBy(line => line, System.StringComparer.Ordinal))
-            source.Append($"        {line}\r\n");
+        Append(containers.SelectMany(type => type.TypeKind == TypeKind.Delegate
+            ? new[] { VariadicRegistration(compilation, package, type), FuncMethodSourceGenerator.Registration(compilation, package, type) }.OfType<string>()
+            : [Operations(type)]), "");
+
+        // Over the containers the walk found, and no further: a neighbour's own neighbours are not named. The JIT makes any
+        // of them when it is asked for, so only a program without dynamic code runs this part.
+        NeighbourTypes neighbours = new(compilation);
+        string[] built = [.. containers.OfType<INamedTypeSymbol>().Where(IsContainer).SelectMany(neighbours.Of).Select(Operations).Where(line => !written.Contains(line))];
+
+        if (built.Length > 0)
+        {
+            source.Append($"\r\n        {NeighboursComment}\r\n        if (!global::System.Runtime.CompilerServices.RuntimeFeature.IsDynamicCodeSupported)\r\n        {{\r\n");
+            Append(built, "    ");
+            source.Append("        }\r\n");
+        }
 
         source.Append("    }\r\n}\r\n");
 
         return source.ToString();
+
+        static string Operations(ITypeSymbol type) =>
+            $"global::go.GoTypeOps.Register(global::go.GoTypeOps<{type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)}>.Instance);";
+
+        void Append(IEnumerable<string> lines, string indent)
+        {
+            foreach (string line in lines.Where(written.Add).OrderBy(line => line, System.StringComparer.Ordinal))
+                source.Append($"        {indent}{line}\r\n");
+        }
     }
+
+    // Heads the neighbours in a registry (NeighbourTypes); the tests read the two parts apart by it.
+    internal const string NeighboursComment = "// What reflect.SliceOf, ArrayOf and MapOf make of these:";
 
     // The registration of a variadic func type's trampolines (golib's GoReflect.RegisterVariadicFunc/RegisterVariadicAction,
     // GoReflect.VariadicRegistry.cs), or null when the delegate is not one: its Invoke must end in a variadic<T> tail, take

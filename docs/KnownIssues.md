@@ -6264,8 +6264,19 @@ affected:
 - `reflect.MakeChan(reflect.ChanOf(dir, t), n)`, for a struct, string or defined element type;
 - `reflect.MakeMap(reflect.MapOf(k, v))`, for a struct or defined key or value type, or a pointer key.
 
-It happens when no compiled code in the program uses that pointer, array, slice, channel or map type itself. Building
-the type alone works: `reflect.PointerTo`, `ArrayOf`, `SliceOf`, `ChanOf` and `MapOf` return Go's answer, and
+It happens when no compiled code in the program uses that pointer, array, slice, channel or map type itself. go2cs writes
+some of these types for you. If the program converts a slice, an array or a map to an interface, as a call of `fmt.Println`,
+`json.Marshal` or `reflect.ValueOf` does, or converts a value that holds or points to one, then these also run:
+
+- for a `[]T` or a `[N]T`: every array of `T`, and `[]T`;
+- for a `map[K]V`: `[]K`, `[]V` and `map[K]struct{}`.
+
+That covers testify's `ObjectsAreEqual`, OpenTelemetry's `attribute.Set`, go-cmp's `SortSlices` and `encoding/json/v2`. It
+goes one step: from a `map[K]V`, no array of `K`. Still open are a set of a slice's elements, `map[T]struct{}` from a `[]T`
+(validator's `unique`), any other map, every channel, and every type over a `T` that the program never converts in a
+slice, an array or a map. With the go.* 1.26.12.2 packages or earlier, none of them are written.
+
+Building the type alone works: `reflect.PointerTo`, `ArrayOf`, `SliceOf`, `ChanOf` and `MapOf` return Go's answer, and
 `reflect.New(t)` of a struct type `t`, `reflect.NewAt`, `MakeSlice` of a struct element, `Append`, `Value.Slice` and
 `Value.Slice3` run. The same calls over an unnamed pointer type (`reflect.New` of a `*T`, an array or channel of
 `*T`, a map from string to `*T`) run.

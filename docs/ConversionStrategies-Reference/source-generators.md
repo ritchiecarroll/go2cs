@@ -51,7 +51,9 @@ Several Go semantics cannot be written directly in C#, so the converter emits co
   [Pointers](pointers.md#a-field-reached-through-a-pointer-reinterpreted-from-unsafepointer-reads-at-its-go-offset--the-field-property).
 * **`EscapeRegistryGenerator`** — registers, per package class, golib's operations for every closed container the
   compilation converts to an interface or reaches from a value it converts, so `reflect` reaches a container's
-  operations through a registry rather than through code on the generic container. The same walk registers the
+  operations through a registry rather than through code on the generic container. Beside each it names the
+  types a library builds from it with `reflect.SliceOf`, `ArrayOf` and `MapOf`: from `[]T` or `[N]T` the array and the
+  slice, from `map[K]V` the types `[]K`, `[]V` and `map[K]struct{}`; only Native AOT runs that part. The same walk registers the
   variadic func signatures that can reach `reflect`, whose `Call` and `MakeFunc` trampolines golib keeps
   ([Manually-Converted Declarations](manual-conversions.md#variadic-call-and-makefunc-under-native-aot)).
 * **`FuncMethodSourceGenerator`** — writes the `IGoMethodSource` of a generic func type with Go methods as a class beside
@@ -621,7 +623,7 @@ run.
      (`public static string Initializer(string registry, string name)`). Its callers:
      src/gen/go2cs-gen/ImplementGenerator.cs:2499 (`DeferredRegistration.Initializer("Adapters", "Adapters")`),
      src/gen/go2cs-gen/TypeGenerator.cs:956 (`DeferredRegistration.Initializer("ZeroFactories", "GoZeroFactories")`),
-     src/gen/go2cs-gen/EscapeRegistryGenerator.cs:429 (`DeferredRegistration.Initializer("EscapeRegistry", "EscapingContainers")`),
+     src/gen/go2cs-gen/EscapeRegistryGenerator.cs:457 (`DeferredRegistration.Initializer("EscapeRegistry", "EscapingContainers")`),
      src/gen/go2cs-gen/NativeArrayOpenerGenerator.cs:221
      (`DeferredRegistration.Initializer("NativeArrayOpeners", "NativeArrayOpeners")`),
      src/gen/go2cs-gen/FieldAccessGenerator.cs:310 (`DeferredRegistration.Initializer("SliceHeaderViews", "SliceHeaderViews")`).

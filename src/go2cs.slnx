@@ -1949,6 +1949,7 @@
     <Project Path="tests/Behavioral/ReflectMethodTableWalk/ReflectMethodTableWalk.csproj" />
     <Project Path="tests/Behavioral/ReflectNewAtSharedAddress/ReflectNewAtSharedAddress.csproj" />
     <Project Path="tests/Behavioral/ReflectNilArrayDimsThroughContainers/ReflectNilArrayDimsThroughContainers.csproj" />
+    <Project Path="tests/Behavioral/ReflectNeighbourTypes/ReflectNeighbourTypes.csproj" />
     <Project Path="tests/Behavioral/ReflectNilMapKey/ReflectNilMapKey.csproj" />
     <Project Path="tests/Behavioral/ReflectNilSliceDims/ReflectNilSliceDims.csproj" />
     <Project Path="tests/Behavioral/ReflectPointerToKeyedMap/ReflectPointerToKeyedMap.csproj" />
