@@ -1090,3 +1090,10 @@ No changes yet.
   `return (p)` and `(p) == q` did not build (`CS1503`, `CS0029`, `CS0019`). hugo's `common/hugio` tests write `qt.New((t))`.
   <!-- converter parenPointerNames.go; row ParenthesizedPointer; TestAParenthesizedPointerNameEmitsAsThePlainOne. In
        1.26.11.1 too. -->
+- SEAT claude/i9-trimmable-packages — **A published program is smaller, because the `go.*` packages are trimmed too.**
+  Until now a publish kept golib and every `go.*` package whole. On `win-x64` the README walkthrough's program is 11%
+  smaller as a ReadyToRun publish and 21% smaller as Native AOT. Your own code, your modules and other .NET libraries are
+  still kept whole. `GoTrimPackages=false` in the project file keeps the packages whole as before
+  ([what a trimmed publish removes](Tuning.md#what-a-trimmed-publish-removes)).
+  <!-- src/core/Directory.Build.props, src/core/golib/buildTransitive/go.lib.trim.targets. Release after 1.26.12.2 (COORD,
+       2026-12-27). Upgrade note: .NET code that looks up a go.* type or member by name at run time may need the switch. -->

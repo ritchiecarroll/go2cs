@@ -34,8 +34,8 @@ namespace go;
 /// or <see cref="RegisteredGenericJustification"/>. What keeps the justification true: GenTests' registry guard (every
 /// type the generator generates for is registered), GolibTests' corpus guard (every Go type and adapter in a loaded
 /// converted assembly is registered), and at run time <see cref="GoFieldMetadata"/>, which refuses by name a struct
-/// whose fields are missing. An assembly with no registration (hand-owned, or built before it) is kept whole under
-/// <c>TrimMode=partial</c> and is refused by that tripwire under a full trim, exactly as before.
+/// whose fields are missing. An assembly with no registration (the hand-owned go.weak, or one built before it) is trimmed
+/// like the others if it carries the IsTrimmable mark, and a struct of it that lost its fields is refused by that tripwire.
 /// </para>
 /// </remarks>
 [EditorBrowsable(EditorBrowsableState.Never)] public static class GoTypeRegistry

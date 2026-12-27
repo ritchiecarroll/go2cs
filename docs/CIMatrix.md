@@ -270,7 +270,8 @@ self-nesting generic instantiation) and `READ (IlcCompile ms)` (from MSBuild's p
 deterministic; IlcCompile is not (measured 2026-10-14: one tree read 7,001 s and 5,444 s on hosted linux, a 22% spread,
 and 6,340 s and 9,897 s on hosted windows, a 56% spread; runs 38555847362 and 38576996407), so a single-run IlcCompile
 comparison is read against its RID's band. A consumer takes
-go.lib's `TrimMode=partial` default, under which the publish compiles every referenced go.* assembly whole. For this
+go.lib's `TrimMode=partial` default, under which the publish compiled every referenced go.* assembly whole until the
+packages carried the IsTrimmable mark (after 1.26.12.2; not timed on the hosted RIDs yet). For this
 fixture's 31 assemblies that takes about 3 min on hosted linux and windows, 6 on osx-arm64 and 11 on osx-x64, with 0
 cycle cut-offs on every RID, since golib's generic-cycle fix (2026-10-14) broke ILC's generic cycle in golib (runs
 38575258530 and 38587876788).
