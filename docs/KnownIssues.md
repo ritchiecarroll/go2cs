@@ -6483,7 +6483,7 @@ those names in `os` and `syscall`.
      and only amd64's form was known (asmRawSyscallNoErrorBlocks, src/go2cs/asmTrampolines.go). Seen as the warning of a conversion
      for linux/arm64 at a6dc9887b8; held by TestAsmNoErrorBlocksForwardOnArm64. -->
 
-## <a id="unsafe-slice-of-arrays-panics"></a>With go2cs 1.26.12.1 or earlier, `unsafe.Slice` whose elements are arrays panics {#unsafe-slice-of-arrays-panics}
+## <a id="unsafe-slice-of-arrays-panics"></a>With go2cs 1.26.12.2 or earlier, `unsafe.Slice` whose elements are arrays panics {#unsafe-slice-of-arrays-panics}
 
 **Symptom.** `unsafe.Slice((*[2]uintptr)(unsafe.Pointer(&words[0])), n)`, with `words` a `[]uintptr`, and `unsafe.Slice(&a, 1)`, with
 `a` an array variable, panic with `elements that are arrays are viewed only in a Go slice or array of [?]uintptr here` (go2cs names
@@ -6501,7 +6501,7 @@ and arrays over C memory, a number, or a struct that go2cs holds inline.
      DESIGN-array-reassign-in-place.md every such store writes in place. Guards: the row UnsafeSliceOfArrays, GolibTests
      UnsafeSliceOneElementTests. Found in golang.org/x/sys/unix.Auxv. -->
 
-## <a id="unix-auxv-of-golang-org-x-sys-throws"></a>With go2cs 1.26.12.1 or earlier, `unix.Auxv` of `golang.org/x/sys` throws {#unix-auxv-of-golang-org-x-sys-throws}
+## <a id="unix-auxv-of-golang-org-x-sys-throws"></a>With go2cs 1.26.12.2 or earlier, `unix.Auxv` of `golang.org/x/sys` throws {#unix-auxv-of-golang-org-x-sys-throws}
 
 **Symptom.** A program that calls `unix.Auxv` ends with a `NotImplementedException` that names `runtime_getAuxv`. The conversion
 warns of that name with `GO2CS2012`, for a program that uses the module's `cpu` package too, which starts and runs.
