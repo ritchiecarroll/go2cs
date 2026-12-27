@@ -5343,59 +5343,6 @@ Tracked in [#132](https://github.com/ritchiecarroll/go2cs/issues/132).
      lines lack the @ (a package variable and a struct's field calling the promoted method, the address of a promoted field of a
      parameter); with the import renamed the program of eight shapes builds and equals go run. -->
 
-## <a id="a-field-named-nil-in-a-literal-with-its-type-left-out-inside-a-generic-slice-or-map-does-not-build"></a>A field named `nil`, in a literal with its type left out inside another package's generic slice or map type, does not build {#a-field-named-nil-in-a-literal-with-its-type-left-out-inside-a-generic-slice-or-map-does-not-build}
-
-**Symptom.** The build stops with CS1739, "The best overload for 'rec' does not have a parameter named 'Δnil'". Go
-builds the program, and so does go2cs 1.26.11.1:
-
-```go
-// package lib
-type List[T any] []T
-
-// package main
-type rec struct{ nil int }
-
-func main() {
-	nil := 3
-	a := lib.List[rec]{
-		{nil: nil},
-	}
-	fmt.Println(a[0].nil)
-}
-```
-
-It takes all of these: a struct field named `nil`, a variable named `nil` where the literal stands, a slice or map
-type with a type parameter that another package declares (`lib.List[rec]`, `lib.Dict[string, rec]` over
-`type Dict[K comparable, V any] map[K]V`), and an element whose type is left out. These build: the same element in
-a generic type that the package itself declares (`list[rec]`, `list[*rec]`, `dict[string, rec]`), in a `[]rec` or a
-`map[string]rec`, the element `{nil: 3}` with no variable of that name, and fields named `len`, `size` or `new`
-beside variables of those names.
-
-**Cause.** A variable named `nil` has another name in C#, `Δnil`. go2cs gives it that name before it has read the
-other package, so it cannot see that the element is a struct, and writes the field's name as it writes the
-variable's: `new(Δnil: Δnil)`.
-
-**Workaround.** Write the element's type: `lib.List[rec]{rec{nil: nil}}`,
-`lib.Dict[string, rec]{"k": rec{nil: nil}}`. Or give the variable another name.
-
-Tracked in [#136](https://github.com/ritchiecarroll/go2cs/issues/136).
-<!-- 2026-12-25 (P3, claude/p3-ki-j300; COORD 20261225T102905Z; the cure is J301, January). Found by the short look at
-     the final packages, cut from a larger program of mine. Run on linux/amd64, Release, three runs each beside
-     go1.26.12, with the converters of 90b6bccf64 and of 79df89493f and packages 1.26.12.1-ci.51720193366, and with the
-     converter and packages of 1.26.11.1: the program above, with the element on one line and on a line of its own
-     (CS1739; 1.26.11.1 prints Go's); the map and the pointer element (CS1739 x2; 1.26.11.1 prints Go's); the plain
-     slice, map and slice of pointers, the literal with no variable named nil, and the fields named len, size and
-     new, which print Go's; both workarounds for the three generic forms, which print Go's on the final packages. -->
-<!-- 2026-12-25 (P3, claude/p3-j301, COORD 20261225T173023Z: the cure of J301 for the package's own generic types). Until
-     this commit the entry named every generic slice or map type; the same element in `list[rec]`, `list[*rec]` and
-     `dict[string, rec]` of the package failed the same way at 094c687c2f and builds now (PredeclaredNameShadows,
-     genericKeys). Left is another package's generic type. Run on linux/amd64, Release, three runs each beside
-     go1.26.12, packages 1.26.12.1-ci.51720193366: the program above with the map form beside it, CS1739 x2 with the
-     converter of 094c687c2f and with this commit's, and the conversion says GO2CS1003, "unknown field Δnil in struct
-     literal of type rec", and goes on; converter and packages of 1.26.11.1 print Go's. Both workarounds, and the
-     element in a function whose variable has another name, print Go's on the three. Pinned by
-     TestKnownIssueForeignGenericElidedNilKeyIsRenamedPinned, which a cure turns red. -->
-
 ## <a id="two-local-structs-with-equal-unnamed-structs-inside-can-stop-the-conversion"></a>Two local structs with equal unnamed structs inside can stop the conversion {#two-local-structs-with-equal-unnamed-structs-inside-can-stop-the-conversion}
 
 **Symptom.** Converting a package fails when one function declares two variables of unnamed struct types that differ outside
@@ -6277,38 +6224,6 @@ Tracked in [#66](https://github.com/ritchiecarroll/go2cs/issues/66).
 <!-- 2026-12-23 (C5), linux/amd64, 906f4ea721 and the published 1.26.11.1 alike, beside go1.26.12: the struct copy's Done lets
      a.wg.Wait return within 300 ms, Go still waits. A WaitGroup here holds a reference to its state, made at its
      first use (src/core/sync/waitgroup.cs, WaitGroupState). A copied Mutex and RWMutex are locks of their own, as in Go. -->
-
-## <a id="a-struct-with-a-field-named-nil-gets-wrong-values-in-an-embedded-struct"></a>A struct with a field named `nil` gets wrong values in an embedded struct {#a-struct-with-a-field-named-nil-gets-wrong-values-in-an-embedded-struct}
-
-**Symptom.** A literal that gives a value to a field named `nil` gives it to the embedded struct too. **Nothing reports it.**
-For the program below Go prints `0`, and go2cs prints `3`:
-
-```go
-type Base struct{ N int }
-
-type rec struct {
-	nil int
-	Base
-}
-
-func main() { fmt.Println(rec{nil: 3}.Base.N) }
-```
-
-It takes a field named `nil` whose type is that of the embedded struct's first field. With a field `nil` of another type, such
-as a string or a pointer, the build stops with CS1503. It stops with CS0236 where a struct with a field named `nil`, its own or one
-of an embedded struct, has an array field of a struct that embeds another.
-
-**Cause.** The C# code builds the zero value of an embedded struct with the runtime library's `nil`, and the field hides that name.
-
-**Workaround.** Give the field another name.
-
-Tracked in [#185](https://github.com/ritchiecarroll/go2cs/issues/185) and
-[#186](https://github.com/ritchiecarroll/go2cs/issues/186).
-<!-- 2026-12-27 (C2, J443 and J444; COORD 20261227T063841Z). Met while curing issue 136, whose branch
-     claude/c2-i93-nil-key-in-foreign-generic holds the cure of the silent half. Run on linux/amd64 with 1.26.12.1 beside go1.26.12:
-     Base{3} for the field 3 and Base{4} for 4 through a pointer; CS1503 for a string and for a *Base; CS0236 for `h [1]hold`,
-     hold embedding Base, beside a field nil and beside an embed that has one, and with `h [1]hold` of a hold without an embed the
-     program is right. The constructor go2cs-gen writes builds an omitted embed by `new Base(nil)` under a parameter named nil. -->
 
 ## <a id="go-or-defer-of-a-generic-function-with-a-defined-slice-type-does-not-build"></a>`go` or `defer` of a generic function over `[]T` does not build with a slice of a defined type {#go-or-defer-of-a-generic-function-with-a-defined-slice-type-does-not-build}
 
@@ -10757,3 +10672,69 @@ that holds the array, with a `range` or `for` variable, a named result and a val
      receiver, named result, range and for. The address is taken on a copy of the last value before the pointer, which shares it,
      `Ꮡ(r[1].mid).of(Mid.Ꮡn)`, as an element's own field did already (convUnaryExpr.go). Guard: the row
      AddressThroughPointerHop, element_chain.go, red at 7032e0d300. -->
+
+## <a id="a-field-named-nil-in-a-literal-with-its-type-left-out-inside-a-generic-slice-or-map-does-not-build"></a>With go2cs 1.26.12.2 or earlier, a field named `nil`, in a literal with its type left out inside another package's generic slice or map type, does not build {#a-field-named-nil-in-a-literal-with-its-type-left-out-inside-a-generic-slice-or-map-does-not-build}
+
+**Symptom.** With go2cs 1.26.12.1 and 1.26.12.2 the build stopped with CS1739, "The best overload for 'rec' does not have a parameter
+named 'Δnil'". go2cs 1.26.11.1 built the program:
+
+```go
+// package lib
+type List[T any] []T
+
+// package main
+type rec struct{ nil int }
+
+func main() {
+	nil := 3
+	a := lib.List[rec]{
+		{nil: nil},
+	}
+	fmt.Println(a[0].nil)
+}
+```
+
+It took all of these: a struct field named `nil`, a variable named `nil` where the literal stands, a slice or map
+type with a type parameter that another package declares, and an element whose type is left out.
+
+**Cause.** A variable named `nil` has another name in C#, `Δnil`. go2cs gives it that name before it has read the
+other package, and wrote the field's name as it writes the variable's.
+
+**Workaround.** Write the element's type: `lib.List[rec]{rec{nil: nil}}`. Or give the variable another name.
+
+**Fixed in the release after 1.26.12.2.** Convert again with that release.
+<!-- Issue 136 (C2, claude/c2-i93-nil-key-in-foreign-generic, 2026-12-27); found by P3 (claude/p3-ki-j300, 2026-12-25), who cured the
+     package's own generic types (J301, claude/p3-j301). The type arguments stand in the literal's own type, and a struct with a field
+     named nil is this package's, so an elided literal is judged by them and by its keys and values (predeclaredShadows.go,
+     markForeign). Guards: TestElidedKeysInsideAnotherPackagesGenericType, and the row PredeclaredNameShadows, foreignkeys.go. -->
+
+## <a id="a-struct-with-a-field-named-nil-gets-wrong-values-in-an-embedded-struct"></a>With go2cs 1.26.12.2 or earlier, a struct with a field named `nil` gets wrong values in an embedded struct {#a-struct-with-a-field-named-nil-gets-wrong-values-in-an-embedded-struct}
+
+**Symptom.** A literal that gives a value to a field named `nil` gave it to the embedded struct too. **Nothing reported it.**
+For the program below Go prints `0`, and go2cs printed `3`:
+
+```go
+type Base struct{ N int }
+
+type rec struct {
+	nil int
+	Base
+}
+
+func main() { fmt.Println(rec{nil: 3}.Base.N) }
+```
+
+It took a field named `nil` whose type is that of the embedded struct's first field. With a field `nil` of another type, such
+as a string or a pointer, the build stopped with CS1503.
+
+**Workaround.** Give the field another name.
+
+**Fixed in the release after 1.26.12.2.** Convert again with that release.
+
+Tracked in [#185](https://github.com/ritchiecarroll/go2cs/issues/185) and
+[#186](https://github.com/ritchiecarroll/go2cs/issues/186).
+<!-- C2, claude/c2-i93-nil-key-in-foreign-generic, 2026-12-27; met while curing issue 136. The constructor go2cs-gen writes takes a
+     parameter named nil and built the omitted embed by `new Base(nil)`, which is golib's nil anywhere else. Run on linux/amd64
+     with 1.26.12.1: Base{3} for the field 3 and Base{4} for 4; CS1503 for a string and for a pointer. The constructors name golib's
+     nil in full where the struct has, or promotes, a field of that name (StructTypeTemplate.NilArgument). Guard: the row
+     PredeclaredNameShadows, nilFields in foreignkeys.go. -->

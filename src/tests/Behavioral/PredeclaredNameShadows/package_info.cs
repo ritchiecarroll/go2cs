@@ -43,6 +43,10 @@ using static go.main_package;
 // <ImplicitConversions>
 // </ImplicitConversions>
 
+// The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
+// go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(nilInt))]
+
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
 // can name the GO file and line a frame was converted from rather than the emitted C# one.
@@ -52,9 +56,10 @@ using static go.main_package;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("caseless.go", "caseless.cs", "AAwagoKU/LgAChKUupSCgoKCgoKCgoKCguqCgoIABxSCgoKCgoKmooKCgoK4goKCpg==", "93-97:1", "", "", "", "98:42,99:9")]
+[assembly: GoPositionMap("foreignkeys.go", "foreignkeys.cs", "ABMogoKCgoKCgoKCguoAKk6CgoKCgg==")]
 [assembly: GoPositionMap("guards.go", "guards.cs", "6oKUpLS4gpS0uIK0pJSmgoKCggAKDpSClKS0grSUpoKUxJSmgqSCgpSmgoI=", "84-84:1")]
 [assembly: GoPositionMap("main.go", "main.cs", "AA0ggoKCgg==")]
-[assembly: GoPositionMap("nils.go", "nils.cs", "AAgKgoKCpqCkooKUpoKCpoKCgpSAgqSAgICSgpSmgoKCgu6CgoKCggAPJoKCgoKCgoKChJbogqiCgoKmgpKCkpKCkpKCgg==", "33-33:1")]
+[assembly: GoPositionMap("nils.go", "nils.cs", "AAgKgoKCpqCkooKUpoKCpoKCgpSAgqSAgICSgpSmgoKCgu6CgoKCggAPJoKCgoKCgoKChJbogqiCgoKmgpKCkpKCkpKCgoKC", "33-33:1")]
 [assembly: GoPositionMap("typeparams.go", "typeparams.cs", "6rCioKKw+NKClAAHEJTugqaWlKKCgoKmoJSCkoKSgoKCgoKC", "42-42:1")]
 // </GoSourcePositionMaps>
 
@@ -77,6 +82,9 @@ public static partial class main_package
     internal partial struct elsewhere {}
     internal partial struct elsewhereList<T> {}
     internal partial struct elsewheres {}
+    internal partial struct fieldKey {}
+    internal partial struct fieldRec {}
+    internal partial struct fieldText {}
     [GoLocalName("localList")] internal partial struct genericKeys_localList<T> {}
     [GoValueClone("v")] internal partial struct holder<Δstring> {}
     internal partial struct keyed {}
@@ -87,6 +95,15 @@ public static partial class main_package
     [GoLocalName("nil")] internal partial struct localType_nil {}
     internal partial struct mixed {}
     internal partial struct name {}
+    internal partial struct nilBase {}
+    [GoValueClone("nil")] internal partial struct nilGeneric<T> {}
+    [GoValueClone("arr")] internal partial struct nilHold {}
+    [GoValueClone("h")] internal partial struct nilInt {}
+    [GoValueClone("Value")] internal partial struct nilNamed {}
+    internal partial struct nilPromoted {}
+    internal partial struct nilPtr {}
+    [GoValueClone("nilHold")] internal partial struct nilText {}
+    internal partial struct ownRows<T> {}
     [GoValueClone("error", "b")] internal partial struct pair<Δerror, Δnil> {}
     [GoValueClone("v")] internal partial struct 箱<T> {}
     public partial interface 話す {}
