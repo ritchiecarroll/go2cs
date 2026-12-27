@@ -6,6 +6,7 @@
 
 using System;
 using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.Reflection;
 using go.golib;
 
@@ -82,9 +83,11 @@ public static partial class GoReflect
     }
 
     /// <summary>Whether the walk from a struct, or a pointer to one, down its embedded fields ends at nil or passes a nil pointer.</summary>
-    internal static bool HoldsNilEmbed(object? value, string[] embeds)
+    internal static bool HoldsNilEmbed<T>(T source, string[] embeds)
     {
-        foreach (string embed in embeds)
+        object? value = source;
+
+        foreach ((FieldInfo? field, bool isTwin) in EmbedPath<T>.Of(embeds))
         {
             if (value is null or INilPointer { IsNilPointer: true })
                 return true;
@@ -92,13 +95,54 @@ public static partial class GoReflect
             if (value is INilPointer && ReadPointerSlot(value) is { } pointee)
                 value = pointee;
 
-            if (GoFieldNamed(value.GetType(), embed) is not { } field)
+            if (field is null)
                 return false;
 
-            value = GetGoFieldValue(field, value);
+            value = isTwin ? GetGoFieldValue(field, value) : field.GetValue(value);
         }
 
         return value is null;
+    }
+
+    // The fields of such a walk, found by name once for each struct type and list of embeds: a type has few of them, and the
+    // converter writes the names as literals, so the list is found by reference. A field that trimming removed ends the path
+    // with null.
+    private static class EmbedPath<T>
+    {
+        private static (string[] Embeds, (FieldInfo? Field, bool IsTwin)[] Fields)[] s_paths = [];
+
+        internal static (FieldInfo? Field, bool IsTwin)[] Of(string[] embeds)
+        {
+            foreach ((string[] known, (FieldInfo?, bool)[] fields) in s_paths)
+            {
+                if (known.AsSpan().SequenceEqual(embeds))
+                    return fields;
+            }
+
+            List<(FieldInfo?, bool)> path = [];
+            Type type = Pointee(typeof(T));
+
+            foreach (string embed in embeds)
+            {
+                FieldInfo? field = GoFieldNamed(type, embed);
+                path.Add((field, field is not null && TwinFieldOf(field) is not null));
+
+                if (field is null)
+                    break;
+
+                type = Pointee(GoFieldTypeOf(field));
+            }
+
+            (FieldInfo?, bool)[] found = [.. path];
+
+            // Two threads may each add a path, and one of them be lost: the next call finds it again.
+            s_paths = [.. s_paths, (embeds, found)];
+
+            return found;
+        }
+
+        private static Type Pointee(Type type) =>
+            TryBoxPointee(type, out Type? pointee) ? pointee : type;
     }
 
     /// <summary>The instance field of <paramref name="type"/> holding the Go field <paramref name="goName"/>, twin or not.</summary>
