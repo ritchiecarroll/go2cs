@@ -447,19 +447,48 @@ partial struct Tᴛ2 /*dyn*/ {
 partial struct T /*[]map<Tᴛ2, Tᴛ1>*/;
 ```
 
-**A literal that names a type parameter is not lifted.** A lift is a non-generic C# type, so
-`type G[T any] map[string]struct{ V T }`, or `type L map[string]struct{ V T }` inside a generic
-function, keeps the literal as Go text, and the conversion refuses it by name as an unresolved dynamic
-type rather than emit a type over an unbound `T`. **A func-typed component is not walked**: no lift is
-made for the anonymous struct in `type FN map[string]func(int) struct{ Y int }`, which is refused the
-same way. Both are listed in [Known issues](../KnownIssues.md#an-anonymous-struct-or-interface-over-a-type-parameter-is-refused).
+**A literal that names a type parameter lifts to a generic struct**, which the declaration names with its own parameters.
+Two declarations that write one struct share one lift, as they share one Go type:
+
+<!-- source: src/tests/Behavioral/UnnamedTypesInTypes/generic_containers.go:5-11 -->
+```go
+type G[T any] map[string]struct{ V T }
+
+type GS[T any] []map[string]struct{ V T }
+
+type GL[T any] []struct{ V T }
+
+type GA[T any] [2]struct{ W T }
+```
+
+<!-- source: src/tests/Behavioral/UnnamedTypesInTypes/generic_containers.cs.target:7-21 -->
+```csharp
+partial struct Gᴛ1<T> /*dyn*/ {
+    public T ΔV;
+}
+
+partial struct G<T> /*map[@string, Gᴛ1<T>]*/;
+
+partial struct GS<T> /*[]map<@string, Gᴛ1<T>>*/;
+
+partial struct GL<T> /*[]Gᴛ1<T>*/;
+
+partial struct GAᴛ1<T> /*dyn*/ {
+    public T W;
+}
+
+partial struct GA<T> /*[2]GAᴛ1<T>*/;
+```
+
+The literal stays refused where the package asserts to a type with an unnamed type of the same members (see
+[Known issues](../KnownIssues.md#an-anonymous-struct-or-interface-over-a-type-parameter-is-refused)).
 
 Guarded by: `NamedMapAnonElement` (a value, a key, both, a pointer value, an interface value, a
 function above the map and a function-local map; a slice of maps with a function above it, an array of
 pointers, a slice of slices and a slice of maps of an interface; a map and a slice of maps whose
 nested key and value are both anonymous structs; each read back and output-compared with Go), the
-converter test `TestNamedMapAndConversionOnlyInterfaceLiteralsLift`, and the refusal pins
-`TestKnownIssueDefinedComponentLiftRefusalsPinned` and `TestKnownIssueGenericLocalComponentEmissionPinned`.
+converter test `TestNamedMapAndConversionOnlyInterfaceLiteralsLift`, `UnnamedTypesInTypes` (the generic declarations, at
+package level and in a function), and the refusal pin `TestKnownIssueAssertedUnnamedTypesAreRefusedPinned`.
 <!-- 2026-12-15, P6 item D. Red at 6d105ec583: the guard project fails conversion with 7 unresolved dynamic types; a
      19-shape probe read rc 1 on every map shape. Census, both shapes, std (with tests) and 42 atlas module roots on
      linux/windows/darwin: 0 defined-map sites, so the stdlib -stdlib and -tests footprint is predicted 0.
@@ -533,6 +562,49 @@ signature (which already lifted), and no uncalled instantiation with a struct ty
 (1,795 files) it found 7 index hits, all in type positions that already lifted. Corpus population 0; the five-target
 two-seeded std footprint and CNR are recorded in the seat post. Red-first: with the walker returning nil, the guard's
 conversion refuses again, naming struct{B int}, struct{A int} and struct{C int} first. -->
+
+## An unnamed type that no site lifts is declared at the end of its file
+
+Each site above lifts the unnamed structs of the type it writes, and none looks everywhere: a type argument in a field,
+`Rows []Box[struct{ N int }]`, and the second struct of a map, `map[struct{ A int }]struct{ B string }`, are written with a
+deferred marker that no lift answers. After every file of the package is visited, the converter reads the markers that are
+left, finds where the package writes each type first, and declares it at the end of that file's class. The name follows the
+declaration that holds the type: the field (`Page_Index`), the variable, or the function (`packages_type`).
+
+<!-- source: src/tests/Behavioral/UnnamedTypesInTypes/lib/lib.go:8-12 -->
+```go
+type Page struct {
+	Rows  []Box[struct{ N int }]
+	Index map[struct{ A int }]struct{ B string }
+	Two   func(struct{ X int }, struct{ Y []struct{ Z int } }) (struct{ P int }, struct{ Q int })
+}
+```
+
+<!-- source: src/tests/Behavioral/UnnamedTypesInTypes/packages.go:68 -->
+```go
+	z := map[struct{ L local }]struct{ M local }{{local{1}}: {local{2}}}
+```
+
+<!-- source: src/tests/Behavioral/UnnamedTypesInTypes/packages.cs.target:112 -->
+```csharp
+    var z = new map<packages_typeᴛ5, packages_z>{[new(new packages_local(1))] = new(new packages_local(2))};
+```
+
+<!-- source: src/tests/Behavioral/UnnamedTypesInTypes/packages.cs.target:122-124 -->
+```csharp
+partial struct packages_typeᴛ5 /*dyn*/ {
+    public packages_local L;
+}
+```
+
+A type over a generic function's type parameter is declared by that function instead, where the marker would be written, as
+its own locals are. A package that asserts to a type with an unnamed type of the same members keeps the refusal: the two would
+be different C# types, and the assertion would answer false where Go answers true.
+
+Guarded by: the `UnnamedTypesInTypes` behavioral test (fields, parameters, results, literals, `make`, `new`, assertions, two
+packages, aliases, generic declarations and functions) and `TestKnownIssueAssertedUnnamedTypesAreRefusedPinned`.
+<!-- 2026-12-27, P2 (issue 174, J395 and J398). The converter of base 0975e76144 refuses the row: 7 types in lib, 34 in
+     main. -->
 
 ## A global addressed only by the package's own `_test.go` is still heap-boxed
 A Go pointer to a package-level var aliases that var's real storage, which in C# means the global

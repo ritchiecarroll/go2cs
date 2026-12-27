@@ -4852,6 +4852,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckUnnamedParams() => CheckTarget("UnnamedParams");
 
     [TestMethod]
+    public void CheckUnnamedTypesInTypes() => CheckTarget("UnnamedTypesInTypes");
+
+    [TestMethod]
     public void CheckUnnamedStructTargets() => CheckTarget("UnnamedStructTargets");
 
     [TestMethod]

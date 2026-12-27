@@ -3626,6 +3626,10 @@ Tracked in [#152](https://github.com/ritchiecarroll/go2cs/issues/152).
   `type pair = struct{ K K; V V }` inside `func f[K comparable, V any]`;
 - a value of an anonymous struct returned by a generic function passed where the same struct is spelled with
   concrete types: `plain(r[0])` with `r := pairs("a", 1)` and `func plain(e struct{ Key string; Val int })`;
+- a map, slice or generic type over an unnamed struct, written with concrete types and stored in a generic struct's field:
+  `g.M = map[string]struct{ E int }{}` with `type G[T any] struct{ M map[string]struct{ E T } }` and `var g G[int]`;
+- a slice or map of an unnamed interface over the type parameter, returned by one generic function and written again in
+  another: `func d[T any](v T) []interface{ Len() T } { return c(v) }` with the same result type in `c`;
 - a pointer to a generic struct's field of an unnamed struct type, or a slice, array or map of such structs, where the
   struct is written with concrete types: `var p *struct{ X int } = &u.F` with `type U[T any] struct{ F struct{ X T } }`
   and `var u U[int]`. The struct itself converts: `u.F = struct{ X int }{3}` builds.
@@ -3654,6 +3658,8 @@ Tracked in [#146](https://github.com/ritchiecarroll/go2cs/issues/146).
      read `go.example.com.main_package/swapped_pair<go.K, go.V>` (the path left in) and now reads
      `go.example.com.main_package.swapped_pair<go.K, go.V>`; it still names the function's parameters, so the shape
      still does not build and its line here stands.
+     2026-12-27 (P2, linux/amd64): the two shapes with a map or a slice read CS0029, `Box[struct{ X, Y int }]{…}` for a field
+     of type `Box[struct{ X, Y T }]` CS1503. 1.26.12.2 and earlier refuse the conversion of the two.
      2026-12-18 (P1, pair A fold 2 on claude/p1-pair-a): shape (3) is cured and its line retired. The field-rename
      walk (liftCapturedTypeParams, liftedTypeParams.go) now descends through a function-local named type, so outer's
      field K is renamed ΔK and the lift declares K once. CS0102 left the symptom list with it. Pin 3 is removed; the
@@ -5717,30 +5723,6 @@ Tracked in [#136](https://github.com/ritchiecarroll/go2cs/issues/136).
      element in a function whose variable has another name, print Go's on the three. Pinned by
      TestKnownIssueForeignGenericElidedNilKeyIsRenamedPinned, which a cure turns red. -->
 
-## <a id="alias-anonymous-struct-type-argument"></a>An alias of a generic type instantiated with an anonymous struct is refused {#alias-anonymous-struct-type-argument}
-
-**Symptom.** Converting a package that declares an alias whose target instantiates a generic type with an anonymous
-struct, such as `type BS = Box[struct{ X int }]`, fails: the converter reports that unresolved dynamic types were
-emitted as raw Go source (`struct{X int}`), names each file and line, and stops before the build.
-
-**Cause.** The alias becomes a `global using` whose target is rendered from Go's type text, and that rendering keeps
-the anonymous struct's Go text in place of the C# type the converter would lift for it. The converter's
-dynamic-type gate catches the raw text and refuses the package by name, so nothing builds silently wrong.
-
-**Workaround.** Name the struct and instantiate with the name: `type point struct{ X int }` and
-`type BS = Box[point]`. An anonymous struct as a type argument outside an alias target converts.
-
-Tracked in [#146](https://github.com/ritchiecarroll/go2cs/issues/146).
-
-<!-- 2026-12-09, P4-ALIAS-ANONSTRUCT-ARG (P3 FOUND 2 on seat 3c, COORD 20261209T000001Z item 3 and 004613Z item 2: a
-     census of 0 takes a Known issue plus a pin over the refusal). Measured at master 235de739d3: the refusal names
-     two sites, main.cs and package_info.cs, both `struct{X int}`; the named-struct form converts with no refusal.
-     Census at Go 1.26.11 (go/parser; a generic instantiation any of whose type arguments holds an anonymous struct,
-     inside an alias target): std 0 alias sites (894 dirs; 14 outside alias targets), module cache 0 (3570 dirs,
-     toolchain copies skipped; 13 outside alias targets). Pinned by
-     TestKnownIssueAliasAnonStructTypeArgumentRefusedPinned (aliasAnonStructArgPin_test.go), which asserts the refusal
-     and its control; a cure turns it red and retires this entry. -->
-
 ## <a id="two-local-structs-with-equal-unnamed-structs-inside-can-stop-the-conversion"></a>Two local structs with equal unnamed structs inside can stop the conversion {#two-local-structs-with-equal-unnamed-structs-inside-can-stop-the-conversion}
 
 **Symptom.** Converting a package fails when one function declares two variables of unnamed struct types that differ outside
@@ -5766,62 +5748,27 @@ Tracked in [#133](https://github.com/ritchiecarroll/go2cs/issues/133).
      1.26.11.1: both refuse; with the inner structs named both equal go run. With that one line of gh's C# corrected by hand
      all 894 projects build, and 37 commands against a local server equal Go's. -->
 
-## <a id="an-unnamed-struct-as-a-type-argument-or-beside-another-in-one-type-stops-the-conversion"></a>An unnamed struct as a type argument, or beside another one in one type, stops the conversion {#an-unnamed-struct-as-a-type-argument-or-beside-another-in-one-type-stops-the-conversion}
-
-**Symptom.** Converting a package fails when it writes an unnamed struct, or an unnamed interface, in one of these places. The
-converter reports that an unresolved dynamic type was emitted as raw Go source, names the file and line, and stops before the build:
-
-- as the type argument of a generic type that is a field, an embedded field, a parameter or a result:
-  `type Page struct{ Rows []Box[struct{ N int }] }`, `func f(b Box[struct{ N int }])`;
-- as the second unnamed struct in one written type, the key and the value of a map or two type arguments:
-  `m := map[struct{ A int }]struct{ B int }{}`, or a field `F Two[struct{ A int }, struct{ B int }]`. The map stops the
-  conversion as a variable, a field, a parameter, in `make`, in `new` and as a literal.
-
-A single unnamed struct in a map, slice, array, pointer or channel converts, and so does `type D map[struct{ A int }]struct{ B int }`.
-go2cs 1.26.11.1 stops in the same places.
-
-**Cause.** go2cs gives each unnamed struct a C# name where it converts the type that holds it. In these places it does not look
-inside the type arguments, or it stops at the first unnamed struct.
-
-**Workaround.** Name the types, `type row struct{ N int }` and `Rows []Box[row]`. Where the unnamed type has to stay, because
-another package's values are assigned to it, declare a package variable of each one: `var rowShape struct{ N int }`. The conversion
-then finds the name. The variable needs a name of its own; `var _ struct{ N int }` does not do.
-
-Tracked in [#174](https://github.com/ritchiecarroll/go2cs/issues/174).
-
-<!-- 2026-12-26 (P2, J395; COORD's yes 20261226T212118Z). 30 programs, one shape each, linux/amd64, converted at master
-     41428c7ddc: 27 refused, and the three others (the defined map, a field of a func type over such a map, a map with an unnamed
-     interface as its key) built with the published 1.26.12.1 and equal go run. Eight of the 27 with the converter of tag
-     nuget-1.26.11.1: refused too. Both workarounds built with 1.26.12.1 and equal go run, the map and the field. The cure of
-     #133 (claude/p2-i90-equal-inner-structs) does not change these. Places: the field loop of visitStructType.go, which does not
-     call liftDeclaredAnonStructTypeArgs, and extractStructType, which takes the first struct only. -->
-
-## <a id="an-anonymous-struct-or-interface-over-a-type-parameter-is-refused"></a>An anonymous struct or interface over a type parameter, or inside a func type in a defined map, is refused or does not build {#an-anonymous-struct-or-interface-over-a-type-parameter-is-refused}
+## <a id="an-anonymous-struct-or-interface-over-a-type-parameter-is-refused"></a>An unnamed struct or interface over a type parameter is refused in a type assertion and beside one {#an-anonymous-struct-or-interface-over-a-type-parameter-is-refused}
 
 **Symptom.** Converting a package with one of these shapes is refused by name (the converter reports that an unresolved
 dynamic type was emitted as raw Go source, names the file and line, and stops before the build):
 
-- a defined map, or a defined slice or array of maps, whose component is an anonymous struct that names a type
-  parameter, at package level (`type G[T any] map[string]struct{ V T }`, `type GS[T any] []map[string]struct{ V T }`)
-  or inside a generic function or a method of a generic type (`type L map[string]struct{ V T }`);
-- an anonymous interface that names a type parameter, written only as a conversion's target inside a generic
-  function or a method of a generic type: `interface{ Get() T }(b).Get()`;
 - a type assertion or a type-switch case whose type holds, inside a slice, map, pointer or another type, an
-  anonymous struct or interface that names a type parameter: `v.([]struct{ V T })`;
-- a defined map whose value is a func type returning an anonymous struct:
-  `type FN map[string]func(int) struct{ Y int }`.
+  unnamed struct or interface that names a type parameter: `v.([]struct{ V T })`;
+- a generic declaration or a generic function that writes an unnamed struct or interface over a type parameter inside another
+  type, `type G[T any] map[string]struct{ V T }` or `map[struct{ A T }]struct{ B T }{}`, in a package that also asserts a value
+  to a type with an unnamed type of the same field or method names, `x.(map[string]struct{ V int })`. Without the assertion it
+  converts and runs as in Go.
 
 A call that passes a defined struct for a parameter written as such a struct, `show(p)` with `func show[T any](v struct{ x, y T })`
 and `type pt struct{ x, y int }`, stops the C# build with CS1503; so does a result assigned to a `pt` (CS0029).
 
-**Cause.** go2cs gives an anonymous struct or interface a C# name of its own (a lift). A defined map's or a
-conversion's lift is a non-generic type, so a literal that names a type parameter is left as Go text, and the
-converter's dynamic-type gate refuses the package by name rather than emit a type over an unbound `T`. No lift is
-made for an anonymous struct inside a func type.
+**Cause.** Go has one type for `struct{ V T }` at `T = int` and `struct{ V int }`. In the converted program they are two C#
+types, so the assertion would answer false where Go answers true. The converter refuses the package rather than emit that.
 
 **Workaround.** Declare the struct or interface at package level as a named generic type (`type entry[T any]
-struct{ V T }`, `type getter[T any] interface{ Get() T }`) and use the name in place of the literal; for the func
-type, name its result (`type result struct{ Y int }`). With `type pair[T any] struct{ x, y T }` the call is `show(pair[int](p))`.
+struct{ V T }`, `type getter[T any] interface{ Get() T }`) and use the name in every place, the assertion too:
+`x.(map[string]entry[int])`. With `type pair[T any] struct{ x, y T }` the call is `show(pair[int](p))`.
 
 Tracked in [#146](https://github.com/ritchiecarroll/go2cs/issues/146).
 <!-- 2026-12-27 (C2, J451): the call with a defined struct, read with the published 1.26.12.1, linux/amd64; the workaround, for a call, a
@@ -5839,7 +5786,12 @@ Tracked in [#146](https://github.com/ritchiecarroll/go2cs/issues/146).
      2026-12-26 (G, 20261226T195738Z; beside go run at the converter of a6dc9887b8, windows/amd64, go1.26.12): the last
      shape of the list, a local `var d interface{ Get() T } = b`, builds and runs as in Go, from a generic struct by value and
      by pointer, assigned later, in a method of a generic type and from a parameter of the same interface; it is out. The
-     emission `gv_d<T> d = b;` did not move, so the second test stays green. -->
+     emission `gv_d<T> d = b;` did not move, so the second test stays green.
+     2026-12-27 (P2, claude/p2-j395-unnamed-struct-keys): cured and out of the list: the defined map, slice, array and channel,
+     at package level and in a generic function, the interface as a conversion's target, and the func type in a defined map.
+     The conversion of 1.26.12.2 and earlier refuses them. Row UnnamedTypesInTypes, generic_containers.go and aliases.go. What
+     is left is pinned by TestKnownIssueAssertedUnnamedTypesAreRefusedPinned (src/go2cs/assertedUnnamedPins_test.go), which
+     replaces the two tests above. -->
 
 ## <a id="a-struct-conversion-to-or-from-an-unnamed-struct-inside-a-generic-function-does-not-build"></a>A struct conversion to or from an unnamed struct inside a generic function does not build {#a-struct-conversion-to-or-from-an-unnamed-struct-inside-a-generic-function-does-not-build}
 
@@ -7011,6 +6963,67 @@ These issues are fixed and affect only the releases each entry names.
      releases before 1.26.11.1". The named-context shift entry below is in 1.26.11.1 itself (its Limitations bullet is
      at nuget-1.26.11.1, line 236 of that tag's Limitations page) and cured on master, so the sentence now says what every entry here
      shares. -->
+
+## <a id="an-unnamed-struct-as-a-type-argument-or-beside-another-in-one-type-stops-the-conversion"></a>With go2cs 1.26.12.2 or earlier, an unnamed struct as a type argument, or beside another one in one type, stops the conversion {#an-unnamed-struct-as-a-type-argument-or-beside-another-in-one-type-stops-the-conversion}
+
+**Symptom.** Converting a package fails when it writes an unnamed struct, or an unnamed interface, in one of these places. The
+converter reports that an unresolved dynamic type was emitted as raw Go source, names the file and line, and stops before the build:
+
+- as the type argument of a generic type that is a field, an embedded field, a parameter or a result:
+  `type Page struct{ Rows []Box[struct{ N int }] }`, `func f(b Box[struct{ N int }])`;
+- as the second unnamed struct in one written type, the key and the value of a map or two type arguments:
+  `m := map[struct{ A int }]struct{ B int }{}`, or a field `F Two[struct{ A int }, struct{ B int }]`. The map stops the
+  conversion as a variable, a field, a parameter, in `make`, in `new` and as a literal.
+
+A single unnamed struct in a map, slice, array, pointer or channel converts, and so does `type D map[struct{ A int }]struct{ B int }`.
+go2cs 1.26.11.1 stops in the same places.
+
+**Cause.** go2cs gives each unnamed struct a C# name where it converts the type that holds it. In these places it does not look
+inside the type arguments, or it stops at the first unnamed struct.
+
+**Fix.** Fixed in the release after go2cs 1.26.12.2; convert again with it.
+
+**Workaround.** Name the types, `type row struct{ N int }` and `Rows []Box[row]`. Where the unnamed type has to stay, because
+another package's values are assigned to it, declare a package variable of each one: `var rowShape struct{ N int }`. The conversion
+then finds the name. The variable needs a name of its own; `var _ struct{ N int }` does not do.
+
+Tracked in [#174](https://github.com/ritchiecarroll/go2cs/issues/174).
+
+<!-- 2026-12-26 (P2, J395; COORD's yes 20261226T212118Z). 30 programs, one shape each, linux/amd64, converted at master
+     41428c7ddc: 27 refused, and the three others (the defined map, a field of a func type over such a map, a map with an unnamed
+     interface as its key) built with the published 1.26.12.1 and equal go run. Eight of the 27 with the converter of tag
+     nuget-1.26.11.1: refused too. Both workarounds built with 1.26.12.1 and equal go run, the map and the field. The cure of
+     #133 (claude/p2-i90-equal-inner-structs) does not change these. Places: the field loop of visitStructType.go, which does not
+     call liftDeclaredAnonStructTypeArgs, and extractStructType, which takes the first struct only.
+     2026-12-27 (P2, claude/p2-j395-unnamed-struct-keys): cured, with the package that holds only `var _ = struct{ N int }{}` (J398, CS0102
+     before). The 30 programs convert, build and equal go run. Row UnnamedTypesInTypes. -->
+
+## <a id="alias-anonymous-struct-type-argument"></a>With go2cs 1.26.12.2 or earlier, an alias of a generic type instantiated with an anonymous struct is refused {#alias-anonymous-struct-type-argument}
+
+**Symptom.** Converting a package that declares an alias whose target instantiates a generic type with an anonymous
+struct, such as `type BS = Box[struct{ X int }]`, fails: the converter reports that unresolved dynamic types were
+emitted as raw Go source (`struct{X int}`), names each file and line, and stops before the build.
+
+**Cause.** The alias becomes a `global using` whose target is rendered from Go's type text, and that rendering keeps
+the anonymous struct's Go text in place of the C# type the converter would lift for it. The converter's
+dynamic-type gate catches the raw text and refuses the package by name, so nothing builds silently wrong.
+
+**Fix.** Fixed in the release after go2cs 1.26.12.2; convert again with it.
+
+**Workaround.** Name the struct and instantiate with the name: `type point struct{ X int }` and
+`type BS = Box[point]`. An anonymous struct as a type argument outside an alias target converts.
+
+Tracked in [#146](https://github.com/ritchiecarroll/go2cs/issues/146).
+
+<!-- 2026-12-09, P4-ALIAS-ANONSTRUCT-ARG (P3 FOUND 2 on seat 3c, COORD 20261209T000001Z item 3 and 004613Z item 2: a
+     census of 0 takes a Known issue plus a pin over the refusal). Measured at master 235de739d3: the refusal names
+     two sites, main.cs and package_info.cs, both `struct{X int}`; the named-struct form converts with no refusal.
+     Census at Go 1.26.11 (go/parser; a generic instantiation any of whose type arguments holds an anonymous struct,
+     inside an alias target): std 0 alias sites (894 dirs; 14 outside alias targets), module cache 0 (3570 dirs,
+     toolchain copies skipped; 13 outside alias targets). Pinned by
+     TestKnownIssueAliasAnonStructTypeArgumentRefusedPinned (aliasAnonStructArgPin_test.go), which asserts the refusal
+     and its control; a cure turns it red and retires this entry.
+     2026-12-27 (P2, claude/p2-j395-unnamed-struct-keys): cured, the pin is gone. Row UnnamedTypesInTypes, aliases.go. -->
 
 ## <a id="a-struct-that-embeds-an-interface-panics-in-another-packages-generic-type"></a>With go2cs 1.26.12.1, a struct that embeds an interface panics as the type argument of another package's generic type {#a-struct-that-embeds-an-interface-panics-in-another-packages-generic-type}
 

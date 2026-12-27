@@ -481,18 +481,26 @@ func (v *Visitor) visitValueSpec(valueSpec *ast.ValueSpec, doc, declDoc *ast.Com
 						v.outputBuilder.WriteString(v.newline)
 					}
 
+					// The lift of a blank package variable is named from Go's `_`, as for the other declarations below: the name
+					// given to its field is in no Go scope, so the type took it as well (CS0102).
+					liftName := goIDName
+
+					if v.inFunction {
+						liftName = csIDName
+					}
+
 					// Check if value spec type is a struct or a pointer to a struct
 					valueSpecType := valueSpec.Type
 
 					if subStructType, exprType := v.extractStructType(valueSpecType); subStructType != nil && !v.liftedTypeExists(subStructType) {
-						v.visitStructType(subStructType, exprType, csIDName, valueSpec.Comment, true, nil)
+						v.visitStructType(subStructType, exprType, liftName, valueSpec.Comment, true, nil)
 					}
 
 					// A type ARGUMENT of the declared type, `var seen Set[struct{…}]` (see liftDeclaredAnonStructTypeArgs).
-					v.liftDeclaredAnonStructTypeArgs(valueSpecType, csIDName)
+					v.liftDeclaredAnonStructTypeArgs(valueSpecType, liftName)
 
 					// A struct inside a FUNC type of the declared type, `var f func(struct{…})` (see liftFuncTypeAnonStructs).
-					v.liftFuncTypeAnonStructs(valueSpecType, csIDName, nil)
+					v.liftFuncTypeAnonStructs(valueSpecType, liftName, nil)
 
 					// This name's own type object takes the spec's lifts (see aliasPerNameLifts).
 					if v.inFunction && valueSpecType != nil {
@@ -760,7 +768,7 @@ func (v *Visitor) visitValueSpec(valueSpec *ast.ValueSpec, doc, declDoc *ast.Com
 							// name; without it the raw Go `struct{…}` syntax lands in the C# type and does not
 							// parse. Keyed element literals stay the target-typed `new(…)` ctor form.
 							if subStructType, exprType := v.extractStructType(compositeLit.Type); subStructType != nil && !v.liftedTypeExists(subStructType) {
-								v.visitStructType(subStructType, exprType, csIDName, valueSpec.Comment, true, nil)
+								v.visitStructType(subStructType, exprType, goIDName, valueSpec.Comment, true, nil)
 							}
 						} else if callExpr, ok := valueSpec.Values[i].(*ast.CallExpr); ok && len(callExpr.Args) == 1 {
 							// A builtin `new` over an anonymous struct — `var reserved =
@@ -784,7 +792,7 @@ func (v *Visitor) visitValueSpec(valueSpec *ast.ValueSpec, doc, declDoc *ast.Com
 							if funIdent, isIdent := callExpr.Fun.(*ast.Ident); isIdent && funIdent.Name == "new" && typeArg != nil && v.info.Types[typeArg].IsType() {
 								if _, isBuiltin := v.info.ObjectOf(funIdent).(*types.Builtin); isBuiltin {
 									if subStructType, exprType := v.extractStructType(typeArg); subStructType != nil && !v.liftedTypeExists(subStructType) {
-										v.visitStructType(subStructType, exprType, csIDName, valueSpec.Comment, true, nil)
+										v.visitStructType(subStructType, exprType, goIDName, valueSpec.Comment, true, nil)
 									}
 								}
 							}

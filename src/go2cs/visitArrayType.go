@@ -36,6 +36,12 @@ func (v *Visitor) visitArrayType(arrayType *ast.ArrayType, identType types.Type,
 
 		if !v.liftedTypeExists(structType) {
 			liftedName := v.visitStructType(structType, eltType, name, nil, true, nil)
+
+			// Over the declaration's type parameters the lift takes them as its arguments: `type Pair[T any] [2]struct{ V T }`.
+			if constructed, ok := v.liftedTypeMap[eltType]; ok {
+				liftedName = constructed
+			}
+
 			csTypeName = liftedName
 			goTypeName = liftedName
 		} else if ln, ok := v.liftedTypeMap[eltType]; ok {

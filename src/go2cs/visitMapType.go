@@ -49,8 +49,15 @@ func (v *Visitor) liftDefinedTypeComponent(component ast.Expr, name string) {
 	}) {
 		literalType := v.getType(literal, false)
 
-		if literalType == nil || literalMentionsTypeParam(literalType) || v.liftedTypeExists(literal) {
+		if literalType == nil || v.liftedTypeExists(literal) {
 			continue
+		}
+
+		// Over a type parameter, only a struct of a generic declaration has a lift that names it (genericStructLift.go).
+		if literalMentionsTypeParam(literalType) {
+			if structType, _ := literal.(*ast.StructType); genericStructLiftDeclaration(structType) == nil || assertedUnnamed(literalType) {
+				continue
+			}
 		}
 
 		switch typed := literal.(type) {
