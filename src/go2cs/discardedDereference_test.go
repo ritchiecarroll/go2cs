@@ -128,9 +128,11 @@ func main() {
 
 	text := readGenerated(t, filepath.Join(convertKnownIssueModule(t, "unusedvalue", map[string]string{"main.go": source}), "main.cs"))
 
+	// compared has the check although it reads the variable: droppedMethodValues.go counts a call, a store, an argument and a
+	// result as a read that keeps the delegate, and not a comparison with nil.
 	for name, count := range map[string]int{
 		"void local(": 1, "void typed(": 1, "void assigned(": 1, "void blank(": 1, "void parens(": 1, "string called(": 0,
-		"bool compared(": 0, "void generic<": 0, "global = ": 1,
+		"bool compared(": 1, "void generic<": 0, "global = ": 1,
 	} {
 		_, after, found := strings.Cut(text, name)
 
