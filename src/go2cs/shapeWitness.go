@@ -3994,6 +3994,14 @@ func (v *Visitor) shapeWitnessSignature(method *types.Func) (string, string, str
 	params := []string{}
 	args := []string{}
 
+	// An unnamed struct or interface in the signature of another package's method is that package's lift.
+	if pkg := method.Pkg(); pkg != nil && pkg != v.pkg {
+		saved := v.shapeWitnessAliasPackages
+		v.shapeWitnessAliasPackages = append(slices.Clone(saved), pkg)
+
+		defer func() { v.shapeWitnessAliasPackages = saved }()
+	}
+
 	for i := range sig.Params().Len() {
 		param := sig.Params().At(i)
 		name := param.Name()
@@ -4083,7 +4091,7 @@ func (v *Visitor) shapeWitnessAliasTarget(t types.Type, isUnderlying bool) strin
 	return v.getFullyQualifiedTypeName(types.Unalias(t), isUnderlying)
 }
 
-// shapeWitnessLift is the public lift that the innermost package of shapeWitnessAliasPackages uses for the unnamed struct
+// shapeWitnessLift is the public lift that the innermost package of shapeWitnessAliasPackages, whose alias or method spells t, uses for the unnamed struct
 // or interface t: one it declares, or one an exported alias of it names in a package it imports. "" for any other type,
 // and where no package publishes a lift.
 func (v *Visitor) shapeWitnessLift(t types.Type) string {

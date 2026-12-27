@@ -2456,6 +2456,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckKeywordPackageTypeAlias() => CheckTarget("KeywordPackageTypeAlias");
 
     [TestMethod]
+    public void CheckMethodsWithUnnamedTypes() => CheckTarget("MethodsWithUnnamedTypes");
+
+    [TestMethod]
     public void CheckMinIntDivide() => CheckTarget("MinIntDivide");
 
     [TestMethod]

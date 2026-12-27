@@ -2503,6 +2503,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckKeywordPackageTypeAlias() => CheckTarget("KeywordPackageTypeAlias");
 
     [TestMethod]
+    public void CheckMethodsWithUnnamedTypes() => CheckTarget("MethodsWithUnnamedTypes");
+
+    [TestMethod]
     public void CheckMinIntDivide() => CheckTarget("MinIntDivide");
 
     [TestMethod]

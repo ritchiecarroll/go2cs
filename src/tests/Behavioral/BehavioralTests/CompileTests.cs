@@ -2503,6 +2503,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckKeywordPackageTypeAlias() => CheckTarget("KeywordPackageTypeAlias");
 
     [TestMethod]
+    public void CheckMethodsWithUnnamedTypes() => CheckTarget("MethodsWithUnnamedTypes");
+
+    [TestMethod]
     public void CheckMinIntDivide() => CheckTarget("MinIntDivide");
 
     [TestMethod]

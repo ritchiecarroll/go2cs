@@ -295,3 +295,41 @@ func TestASliceOfAnotherPackagesUnnamedSealedInterfaceIsRefused(t *testing.T) {
 		}
 	}
 }
+
+// TestAWitnessNamesTheLiftOfAForeignMethod: a witness of another package's interface spells the signatures of its methods, and an
+// unnamed struct in one is that package's lift (J502). The importer finds it by the methods, as its own literals do. Where the
+// other package is not converted there is no name to find: the run fails, and no longer leaves a marker in package_info.cs
+// under exit code 0.
+func TestAWitnessNamesTheLiftOfAForeignMethod(t *testing.T) {
+	root := t.TempDir()
+
+	writeModuleFiles(t, root, map[string]string{
+		"go.mod":     "module example.com/app\n\ngo 1.24\n",
+		"lib/lib.go": "package lib\n\ntype Backend interface {\n\tEach(f func(struct{ N int }) int) int\n\tGrow(x interface{ Len() int }) int\n}\n\ntype Impl int\n\nfunc (i Impl) Each(f func(struct{ N int }) int) int { return f(struct{ N int }{int(i)}) }\nfunc (i Impl) Grow(x interface{ Len() int }) int { return x.Len() }\n",
+		"main.go":    "package main\n\nimport \"example.com/app/lib\"\n\ntype Box[T lib.Backend] struct{ V T }\n\nfunc (b Box[T]) Run() int { return b.V.Each(func(s struct{ N int }) int { return s.N }) }\n\nfunc main() {\n\ti := lib.Impl(1)\n\tprintln(Box[*lib.Impl]{&i}.Run())\n}\n",
+	})
+
+	out := t.TempDir()
+
+	if output, exit := runCLIExit(t, root, "-recurse=module", "-go2cspath", t.TempDir(), ".", out); exit != 0 {
+		t.Fatalf("exit %d; want the module converted\n%s", exit, output)
+	}
+
+	base := filepath.Join(out, "src", "example.com", "app")
+
+	for file, want := range map[string]string{"package_info.cs": "nint Each(T self, Func<go.example.com.app.lib_package.Each_f, nint> f)", "main.cs": "lib_package.Each_f s) =>"} {
+		contents, err := os.ReadFile(filepath.Join(base, file))
+
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if emitted := string(contents); strings.Contains(emitted, dynamicTypeMarkerPrefix) || !strings.Contains(emitted, want) {
+			t.Errorf("%s lacks %q, or holds a marker:\n%s", file, want, emitted)
+		}
+	}
+
+	if output, exit := runCLIExit(t, root, "-go2cspath", t.TempDir(), ".", t.TempDir()); exit == 0 || !strings.Contains(output, "package_info.cs") || !strings.Contains(output, "unresolved dynamic type") {
+		t.Errorf("exit %d; want an error that names package_info.cs, since lib is not converted\n%s", exit, output)
+	}
+}

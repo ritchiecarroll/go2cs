@@ -107,9 +107,11 @@ func (v *Visitor) visitInterfaceType(interfaceType *ast.InterfaceType, identType
 
 					// Check if the return type is an anonymous interface
 					if interfaceType, exprType := v.extractInterfaceType(resultField.Type); interfaceType != nil && !v.liftedTypeExists(interfaceType) {
-						v.indentLevel += indentOffset
+						// The declaration of an interface begins with its indent, which a package level one has none of to give up.
+						savedIndentLevel := v.indentLevel
+						v.indentLevel = max(savedIndentLevel+indentOffset, 0)
 						v.visitInterfaceType(interfaceType, exprType, fieldName, resultField.Comment, true, target)
-						v.indentLevel -= indentOffset
+						v.indentLevel = savedIndentLevel
 					}
 				}
 			}
@@ -127,9 +129,10 @@ func (v *Visitor) visitInterfaceType(interfaceType *ast.InterfaceType, identType
 
 						// Check if the parameter type is an anonymous interface
 						if interfaceType, exprType := v.extractInterfaceType(paramField.Type); interfaceType != nil && !v.liftedTypeExists(interfaceType) {
-							v.indentLevel += indentOffset
+							savedIndentLevel := v.indentLevel
+							v.indentLevel = max(savedIndentLevel+indentOffset, 0)
 							v.visitInterfaceType(interfaceType, exprType, fmt.Sprintf("%s_%s", name, paramName.Name), paramField.Comment, true, target)
-							v.indentLevel -= indentOffset
+							v.indentLevel = savedIndentLevel
 						}
 					}
 				}

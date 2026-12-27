@@ -1,0 +1,62 @@
+// A method takes and returns structs and interfaces that have no name: a method of another package's interface, called through the
+// interface, through a type parameter that it constrains and on the type itself, with literals that the caller writes.
+package main
+
+import (
+	"fmt"
+	"io"
+	"os"
+
+	"MethodsWithUnnamedTypes/lib"
+)
+
+type Box[T lib.Backend] struct{ V T }
+
+func (b Box[T]) Run() {
+	n := b.V.Each(func(s struct {
+		W io.Writer
+		F func(io.Writer) error
+	}) int {
+		if err := s.F(os.Stdout); err != nil || s.W != nil {
+			return -1
+		}
+		return len(b.V.Name())
+	})
+	rows, m := b.V.Rows(3)
+	rows = append(rows, struct{ N int }{9})
+	g := b.V.Grow(lib.List{1, 2})
+	fmt.Println(n, rows, m["k"].K, b.V.Add(struct{ K int }{1}, struct{ K int }{2}, *m["k"]), g.Len(), g.Cap(), b.V.Nest(lib.List{}))
+}
+
+func through(b lib.Backend) {
+	fmt.Println(b.Each(func(s struct {
+		W io.Writer
+		F func(io.Writer) error
+	}) int {
+		s.W = os.Stdout
+		if s.F(s.W) != nil {
+			return -1
+		}
+		return 1
+	}), b.Add(struct{ K int }{4}))
+}
+
+// Local is this package's own interface, and own has its methods.
+type Local interface {
+	Take(x interface{ Len() int }, s struct{ A, B int }) interface{ Len() int }
+}
+type own int
+
+func (o own) Take(x interface{ Len() int }, s struct{ A, B int }) interface{ Len() int } {
+	return make(lib.List, x.Len()*int(o)+s.A-s.B)
+}
+
+func main() {
+	i := &lib.Impl{N: "impl"}
+	Box[*lib.Impl]{i}.Run()
+	through(i)
+	rows, _ := i.Rows(1)
+	fmt.Println(rows[1].N, i.Add(struct{ K int }{5}), i.Grow(lib.List{1}).Cap())
+	var l Local = own(2)
+	fmt.Println(l.Take(lib.List{1, 2}, struct{ A, B int }{3, 1}).Len())
+}
