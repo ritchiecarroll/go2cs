@@ -373,6 +373,7 @@ subslice
 subslice3
 tmpstring
 ToUTF8Bytes
+trunc
 trySelect
 TryTypeAssert
 type
