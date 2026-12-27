@@ -3825,23 +3825,32 @@ Tracked in [#104](https://github.com/ritchiecarroll/go2cs/issues/104).
      (control: probe g27z reads 1; the same walk counts 59 non-zero array type arguments). Guards: ArrayTypeArgZeroRefusals, TestArrayTypeArgZero,
      GolibTests.GoZeroArrayRefusalTests. -->
 
-## <a id="generic-functions-constrained-by-two-interfaces-of-one-name-do-not-build"></a>Generic functions constrained by two interfaces of one name, from two packages of one name, do not build {#generic-functions-constrained-by-two-interfaces-of-one-name-do-not-build}
+## <a id="a-pointer-for-two-constraints-of-one-name-does-not-build"></a>A pointer used for two constraints of one name, from two packages, does not build {#a-pointer-for-two-constraints-of-one-name-does-not-build}
 
-**Symptom.** One package has two generic functions, one constrained by `Object` of `example/a/api` and one by `Object`
-of `example/b/api`, and each takes a generic func type of the same constraint, as in
-`func kindOf[T aapi.Object](list la.ListFunc[T]) string`. Go builds it. The converted project does not build: the
-compiler reports, for the second function, that a type `itemжapiꓸObjectΔshape` or `apiꓸObjectΔshape` lacks a method.
+**Symptom.** One package calls two generic functions with the same pointer type, and their constraints are interfaces of one
+name from two packages, whatever the packages are called:
 
-**Cause.** The helper types that stand for a constraint of another package are named from that package's name and the
-interface's name, not from its import path, so the two constraints share one name and only the first is declared.
+```go
+func one[T api.Object](t T) string  { return t.Namea() }
+func two[T meta.Object](t T) string { return t.Nameb() }
 
-**Workaround.** Declare the second constraint in the converting package, `type bObject interface{ bapi.Object }`, and
-constrain the function with it, or move one of the two functions to a package of its own.
+one(i) // i is an *item
+two(i)
+```
 
-Tracked in [#117](https://github.com/ritchiecarroll/go2cs/issues/117).
-<!-- 2026-12-22 (C2, COORD 20261220T193306Z item 4: loud, older, a KnownIssues line now and the cure post-.5). A measured
-     CS0535 x4 with both carriers in one test package. The recursive conversion reproduces it with the carriers in a
-     main package: package_info.cs declares apiꓸObjectΔshape once, with a/api's method alone. -->
+Go builds it. The converted project does not build: CS0102, "already contains a definition for 'itemжObjectᴾ'", with CS0111
+and CS0579 beside it. The functions may be another package's. A value type is right, and so is a pointer where the function
+takes the constraint through a slice or a func type. go2cs 1.26.12.1 fails the same way.
+
+**Cause.** The class that carries the pointer into such a function is named from the pointer's type and the interface's name,
+without the interface's package, so the two constraints share one class.
+
+**Workaround.** Where the function is yours, declare one of the constraints under a name of its own,
+`type metaObject interface{ meta.Object }`, and constrain the function with it.
+
+<!-- 2026-12-27 (C4): found beside issue 117 with one program of the shape above, on linux/amd64 beside go run at 1.26.12: fails with the
+     published 1.26.12.1 and with January's converter; the workaround and the value type print Go's answers with both. The name is
+     nonSelfConstraintProxyFor's (nonSelfConstraintProxy.go) and EmitConstraintProxy's (ImplementGenerator.cs). -->
 
 ## <a id="two-packages-of-one-name-one-under-another-name-can-fail-to-build"></a>Two packages of one name used by one package, one of them under another name or by a dot import, can fail to build {#two-packages-of-one-name-one-under-another-name-can-fail-to-build}
 
@@ -7182,6 +7191,27 @@ These issues are fixed and affect only the releases each entry names.
      releases before 1.26.11.1". The named-context shift entry below is in 1.26.11.1 itself (its Limitations bullet is
      at nuget-1.26.11.1, line 236 of that tag's Limitations page) and cured on master, so the sentence now says what every entry here
      shares. -->
+
+## <a id="generic-functions-constrained-by-two-interfaces-of-one-name-do-not-build"></a>With go2cs 1.26.12.1 or earlier, generic functions constrained by two interfaces of one name, from two packages of one name, do not build {#generic-functions-constrained-by-two-interfaces-of-one-name-do-not-build}
+
+**Symptom.** One package has two generic functions, one constrained by `Object` of `example/a/api` and one by `Object`
+of `example/b/api`, and each takes a generic func type of the same constraint, as in
+`func kindOf[T aapi.Object](list la.ListFunc[T]) string`. Go builds it. The converted project does not build: the
+compiler reports, for the second function, that a type `itemжapiꓸObjectΔshape` or `apiꓸObjectΔshape` lacks a method. For a pointer the conversion can stop first, with error `GO2CS2013`.
+
+**Cause.** The helper types that stand for a constraint of another package are named from that package's name and the
+interface's name, not from its import path, so the two constraints share one name and only the first is declared.
+
+Fixed on master after go2cs 1.26.12.1, in the converter: convert the module again.
+
+**Workaround on 1.26.12.1.** Declare the second constraint in the converting package, `type bObject interface{ bapi.Object }`, and
+constrain the function with it, or move one of the two functions to a package of its own.
+
+<!-- 2026-12-22 (C2, COORD 20261220T193306Z item 4: loud, older, a KnownIssues line now and the cure post-.5). A measured
+     CS0535 x4 with both carriers in one test package. The recursive conversion reproduces it with the carriers in a
+     main package: package_info.cs declares apiꓸObjectΔshape once, with a/api's method alone. -->
+<!-- 2026-12-27 (C4, claude/c4-fix-two-constraints-of-one-name; issue 117): where the package imports two packages of one name that
+     both declare the type, the import path stands for the package (shapeWitnessElemName). Row TwoConstraintsOfOneName. -->
 
 ## <a id="a-type-named-error-or-string-can-fail-to-build"></a>With go2cs 1.26.12.1 or earlier, a type named `error` or `string` can fail to build {#a-type-named-error-or-string-can-fail-to-build}
 

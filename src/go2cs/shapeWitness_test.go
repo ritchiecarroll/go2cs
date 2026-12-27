@@ -14,6 +14,7 @@ import (
 	"go/build"
 	"go/types"
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -672,7 +673,7 @@ var _ = collect(&dep.Meta{}) // ALLOWED foreign-exported
 
 var _ = collect(dep.Hidden()) // REFUSED foreign-unexported
 
-var _ = collect(&dep2.Meta{}) // REFUSED pair-clash
+var _ = collect(&dep2.Meta{}) // another package named dep: the import paths tell the pairs apart
 
 type Deleted[T Named] struct{ Obj T }
 
@@ -805,8 +806,8 @@ func TestShapeWitnessAliasedForeignValue(t *testing.T) {
 }
 
 // TestShapeWitnessForeignPointerHome: a pointer to an exported type of an imported package is witnessed in this package,
-// under a pair name that carries the element's package; an unexported element and a pair-name clash are refused on their
-// own lines; and a generic type holding a kept carrier over its own T is selected rather than refused for having no
+// under a pair name that carries the element's package, by its import path where two imported packages of one name declare
+// the type; an unexported element is refused on its own line; and a generic type holding a kept carrier over its own T is selected rather than refused for having no
 // witness in scope. At d9b1b9f4d5 every collect line and the Wrapped line are refused.
 func TestShapeWitnessForeignPointerHome(t *testing.T) {
 	dir := t.TempDir()
@@ -824,7 +825,7 @@ func TestShapeWitnessForeignPointerHome(t *testing.T) {
 	refusal := prepareShapeWitness(pkg)
 
 	if refusal == nil {
-		t.Fatal("no site was refused; the fixture holds an unexported foreign element and a pair-name clash")
+		t.Fatal("no site was refused; the fixture holds an unexported foreign element")
 	}
 
 	got := map[int]string{}
@@ -835,7 +836,6 @@ func TestShapeWitnessForeignPointerHome(t *testing.T) {
 
 	for marker, reason := range map[string]string{
 		"REFUSED foreign-unexported": "is not to a named type this package can name",
-		"REFUSED pair-clash":         "would share its pair witness with *example/fph/dep.Meta",
 	} {
 		line := shapeWitnessFixtureLine(t, shapeWitnessForeignPointerRoot, marker)
 
@@ -862,10 +862,14 @@ func TestShapeWitnessForeignPointerHome(t *testing.T) {
 		t.Errorf("selected %v\nwant     %v", selected, want)
 	}
 
+	owners := map[string]string{}
+
 	for key, owner := range shapeWitnessPairOwners {
-		if key.elem != "depꓸMeta" || owner.Pkg().Path() != "example/fph/dep" {
-			t.Errorf("pair %q is owned by %s.%s; want only depꓸMeta, owned by example/fph/dep", key.elem, owner.Pkg().Path(), owner.Name())
-		}
+		owners[key.elem] = owner.Pkg().Path()
+	}
+
+	if want := map[string]string{"example_fph_depꓸMeta": "example/fph/dep", "example_fph_otherꓸMeta": "example/fph/other"}; !maps.Equal(owners, want) {
+		t.Errorf("the pairs are owned by %v, want %v", owners, want)
 	}
 }
 

@@ -4549,6 +4549,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckTwinMapElemStore() => CheckTarget("TwinMapElemStore");
 
     [TestMethod]
+    public void CheckTwoConstraintsOfOneName() => CheckTarget("TwoConstraintsOfOneName");
+
+    [TestMethod]
     public void CheckTwoLevelDefinedStruct() => CheckTarget("TwoLevelDefinedStruct");
 
     [TestMethod]

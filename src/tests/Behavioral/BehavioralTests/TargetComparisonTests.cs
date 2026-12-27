@@ -4552,6 +4552,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckTwinMapElemStore() => CheckTarget("TwinMapElemStore");
 
     [TestMethod]
+    public void CheckTwoConstraintsOfOneName() => CheckTarget("TwoConstraintsOfOneName");
+
+    [TestMethod]
     public void CheckTwoLevelDefinedStruct() => CheckTarget("TwoLevelDefinedStruct");
 
     [TestMethod]

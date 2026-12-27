@@ -4478,6 +4478,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckTwinMapElemStore() => CheckTarget("TwinMapElemStore");
 
     [TestMethod]
+    public void CheckTwoConstraintsOfOneName() => CheckTarget("TwoConstraintsOfOneName");
+
+    [TestMethod]
     public void CheckTwoLevelDefinedStruct() => CheckTarget("TwoLevelDefinedStruct");
 
     [TestMethod]

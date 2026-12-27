@@ -2242,6 +2242,10 @@
     <Project Path="tests/Behavioral/TupleMixedDeclareReassign/TupleMixedDeclareReassign.csproj" />
     <Project Path="tests/Behavioral/TupleSpreadIntoCall/TupleSpreadIntoCall.csproj" />
     <Project Path="tests/Behavioral/TwinMapElemStore/TwinMapElemStore.csproj" />
+    <Project Path="tests/Behavioral/TwoConstraintsOfOneName/TwoConstraintsOfOneName.csproj" />
+    <Project Path="tests/Behavioral/TwoConstraintsOfOneName/a/api/TwoConstraintsOfOneName.a.api.csproj" />
+    <Project Path="tests/Behavioral/TwoConstraintsOfOneName/b/api/TwoConstraintsOfOneName.b.api.csproj" />
+    <Project Path="tests/Behavioral/TwoConstraintsOfOneName/use/TwoConstraintsOfOneName.use.csproj" />
     <Project Path="tests/Behavioral/TwoLevelDefinedStruct/TwoLevelDefinedStruct.csproj" />
     <Project Path="tests/Behavioral/TwoLevelPointerEmbedBoxPromotion/TwoLevelPointerEmbedBoxPromotion.csproj" />
     <Project Path="tests/Behavioral/TypeArgumentImportPath/TypeArgumentImportPath.csproj" />
