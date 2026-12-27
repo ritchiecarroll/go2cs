@@ -2245,6 +2245,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckLocalDefinedPromotedMethods() => CheckTarget("LocalDefinedPromotedMethods");
 
     [TestMethod]
+    public void CheckLocalExportedNameMethods() => CheckTarget("LocalExportedNameMethods");
+
+    [TestMethod]
     public void CheckLocalFuncTypeDeclarations() => CheckTarget("LocalFuncTypeDeclarations");
 
     [TestMethod]

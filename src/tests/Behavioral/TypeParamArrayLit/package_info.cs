@@ -58,7 +58,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABEcoKSQgpCCkIKQgpCCkIKQgpCCkIKQgpCCkIKQgqKCgpSUqJSigoKClKKCgpSQgpDCkPiQgpCUkIKQlIKCgoKCgoKCsoKSkoKSkqKCgoKSgoKSgoI=")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABEcoKSQgpCCkIKQgpCCkIKQgpCCkIKQgpCCkIKQgqKCgpSUqJSigoKClKKCgpSQgpDCkPiQgpCUkIKQlqCyoIKggqCS0ICyoIKQgqCCsIKggpCCkJLAgID4kLSChIKCgsKCgoKCgoKmgoKCgoKCgoKygpKSgpKSooKCgpKCgpKCgoI=", "70-70:1")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -78,6 +78,8 @@ public static partial class main_package
     // <TypeAccessibility>
     [GoValueClone("v")] internal partial struct holder<A, T> {}
     [GoValueClone("V")] internal partial struct inStruct_R0<A> {}
+    internal partial struct nest<A, T> {}
+    [GoLocalName("cells")] internal partial struct omitted_cells {}
     public partial struct Grid {}
     public partial struct Hash {}
     public partial struct Names {}
@@ -115,5 +117,7 @@ public static partial class main_package
 partial class mainᴛholder {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void set<A, T>(this ref holder<A, T> h, T x, T y) where A : /* ~[2]T */ IArray<T>, new() => main_package.set⁔<A, T>(ref h, x, y);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static A make<A, T>(this holder<A, T> h, T x) where A : /* ~[2]T */ IArray<T>, new() => main_package.make⁔<A, T>(h, x);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static A first<A, T>(this holder<A, T> h, T x) where A : /* ~[2]T */ IArray<T>, new() => main_package.first⁔<A, T>(h, x);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static A second<A, T>(this holder<A, T> h, T x) where A : /* ~[2]T */ IArray<T>, new() => main_package.second⁔<A, T>(h, x);
 }
 // </MethodForwarders>

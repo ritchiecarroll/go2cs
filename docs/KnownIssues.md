@@ -3650,6 +3650,11 @@ are all assigned before they are read is right, and so is every one of the liste
 function, which the length reaches, unless an exported function of an importable package calls it with its own type
 parameter: that caller has no length to hand on.
 
+A literal of a type parameter that stands for an array is right or refused by name. With `[A ~[2]T]`, `A{x}` gives the elements
+that it leaves out the length of `x`. A literal in which no element has the length (`A{}`, or `A{{}, {}}` with `[A ~[2][2]T]`), or
+that leaves out a struct or a named generic array holding a `T`, panics with the message above. An empty literal of those,
+`A{}` with `[A ~[2]Cell[T]]`, does not, and the array in each has length 0.
+
 In every generic function, that one included, these elements have length 0:
 
 - of an array of a type parameter in a struct declared in the function, `var s struct{ a [2]T }`;
@@ -9112,7 +9117,10 @@ such as `A{1, 2}`, `A{'x', 'y'}` or `A{ {v}, {v + 1} }`, does not build (CS1929 
 `A{}` builds. Where the type argument is an unnamed array it has length 0, in silence, until an index panics with
 `index out of range`.
 
-**Fixed in the release after 1.26.12.1.**
+**Fixed in the release after 1.26.12.1.** Where `T` is itself an unnamed array (`[2]int`), an element that the literal leaves out has
+its length. A literal that has the length nowhere, such as `A{}` in an exported function or a method, panics by name, as other zero
+values do there
+([The zero value of a type parameter whose type argument is an array](#the-zero-value-of-a-type-parameter-whose-type-argument-is-an-array)).
 
 **Workaround on 1.26.12.1 or earlier.** Declare the zero value and assign the elements: `var a A; a[0], a[1] = 1, 2`. It builds,
 and gives Go's values for a named or an unnamed array type argument.
@@ -9126,7 +9134,10 @@ Tracked in [#119](https://github.com/ritchiecarroll/go2cs/issues/119).
      wrap[A] form (p11d) in its first item and A{} (p11a) in its list of silent length-0 forms. -->
 <!-- 2026-12-26 (C1, claude/c1-i76-type-parameter-array-literal): cured, and moved here from the open entries, with A{} from the list
      of silent length-0 forms. The literal is written as the core type's, which has the constraint's length. Guard: behavioral
-     row TypeParamArrayLit, red with 1.26.12.1. -->
+     row TypeParamArrayLit, red with 1.26.12.1.
+     2026-12-27 (C1, on P3's 045316Z): with T an unnamed array the elements left out had length 0, in silence. They have their
+     length, or the literal is refused, `A{}` included, which built before and was wrong. Guards: the same row, TypeParamArrayLiteralTests and
+     TestArrayLiteralOfATypeParameterSizesOrRefusesWhatItLeavesOut. -->
 
 ## <a id="a-map-or-a-channel-assigned-to-a-type-parameter-over-it-does-not-compile"></a>With go2cs 1.26.12.1 or earlier, a map or a channel assigned to a type parameter over it does not compile {#a-map-or-a-channel-assigned-to-a-type-parameter-over-it-does-not-compile}
 

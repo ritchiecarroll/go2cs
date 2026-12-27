@@ -62,6 +62,41 @@ func (h holder[A, T]) make(x T) A  { return A{x, x} }
 func boxed[A ~[2]int]() any  { return A{5, 6} }
 func boxedE[A ~[2]int]() any { return A{} }
 
+// The elements that a literal leaves out, where the element is itself an array.
+func first[A ~[2]T, T any](x T) A            { return A{x} }
+func second[A ~[2]T, T any](x T) A           { return A{1: x} }
+func none[A ~[2]T, T any]() A                { return A{} }
+func forward[A ~[2]T, T any](x T) A          { return first[A](x) }
+func inFunc[A ~[2]T, T any](x T) A           { return func() A { return A{x} }() }
+func inPtrs[A ~[2]T, T any](x T) []*A        { return []*A{{x}} }
+func plainPtrs[T any](x T) []*[2]T           { return []*[2]T{{x}} }
+func inner[A ~[2][3]T, T any](x T) A         { return A{{x}} }
+func ofArray[A ~[2]T, T ~[2]int]() A         { return A{{1}} }
+func sliceOf[S ~[]T, T any](x T) S           { return S{2: x} }
+func (h holder[A, T]) first(x T) A           { return A{x} }
+func (h holder[A, T]) second(x T) A          { return A{1: x} }
+func write[A ~[2]T, T ~[2]int](x T, n int) A { a := A{x}; a[1][1] = n; return a }
+
+type nest[A ~[2][2]T, T any] struct{}
+
+func (nest[A, T]) lit(x T) A { return A{{x}} }
+
+func omitted() {
+	type cells [2][2]int
+	x := [2]int{1, 2}
+	fmt.Println(first[[2][2]int](x), second[[2][2]int](x), none[[2][2]int](), len(none[[2][2]int]()[1]))
+	fmt.Println(first[cells](x), second[cells](x), none[cells](), none[cells]() == cells{})
+	fmt.Println(first[[2]Pair](Pair{3, 4}), none[[2]Pair](), first[[2]*[2]int](&x)[1] == nil)
+	fmt.Println(forward[[2][2]int](x), inFunc[[2][2]int](x), *inPtrs[[2][2]int](x)[0], *plainPtrs(x)[0])
+	fmt.Println(inner[[2][3][2]int](x), ofArray[[2][2]int](), sliceOf[[][2]int](x), write[[2][2]int](x, 5))
+	fmt.Println(first[[2][2][3]int]([2][3]int{{7}}), none[[2][2][3]int]())
+	var h holder[[2][2]int, [2]int]
+	fmt.Println(h.first(x), h.second(x), len(h.first(x)[1]), h.first(x) == [2][2]int{x})
+	var c holder[cells, [2]int]
+	fmt.Println(c.first(x), c.second(x))
+	fmt.Println(nest[[2][2][2]int, [2]int]{}.lit(x))
+}
+
 func main() {
 	fmt.Println(pair[[2]int](1, 2), pair[Pair](3, 4).Sum(), pair[[2]string]("a", "b"))
 	fmt.Println(consts[Pair](), consts[[2]int](), consts[Same](), bytes4[Hash](), bytes4[[4]byte]())
@@ -88,4 +123,5 @@ func main() {
 	fmt.Printf("%T %T %T %T\n", boxed[Pair](), boxed[[2]int](), boxedE[Pair](), boxedE[[2]int]())
 	_, ok := boxedE[[2]int]().([2]int)
 	fmt.Println(ok, boxedE[[2]int]() == any([2]int{}), boxed[[2]int]() == any([2]int{5, 6}))
+	omitted()
 }

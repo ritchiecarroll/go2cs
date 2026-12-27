@@ -364,6 +364,7 @@ var golibBuiltinMembers = nameSet(
 	"NativeFieldArrayPointer",
 	"NilPanicValue",
 	"NilSafeDelegateConversion",
+	"RefuseUnsized",
 	"RunMainꞏtwin",
 	"RunesToString",
 	"StackAllocThreshold",
