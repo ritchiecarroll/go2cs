@@ -9215,3 +9215,34 @@ new one. It then compared the element with itself, and a func that is not nil is
      TestUnstableRestore and TestUnstableNextSnapshot/1 compare a raftpb.Snapshot with its proto.Clone through
      require.Equal. Run on linux with packages 1.26.11.1 and 1.26.12.1-ci.51687992725: false in both, and proto.Equal
      true. Guard: behavioral row DeepEqual, the lines over infoAt and nans, red at 1e78772c53. -->
+
+## <a id="a-type-named-like-a-c-keyword-below-an-embedded-pointer-does-not-build-in-an-interface"></a>With go2cs 1.26.12.2 or earlier, a type named like a C# keyword, embedded below an embedded pointer, does not build in an interface {#a-type-named-like-a-c-keyword-below-an-embedded-pointer-does-not-build-in-an-interface}
+
+**Symptom.** The build stopped with CS1003, CS0117, CS0119 or CS1929 in a generated file, where a struct embedded a pointer to
+a struct, that one embedded a type whose name is a C# keyword, and the first was used as an interface:
+
+```go
+type in struct{ n int }
+
+var last *in
+
+func (i *in) Name() string { last = i; return "in" }
+
+type mid struct{ in }
+type outer struct{ *mid }
+
+var n interface{ Name() string } = outer{&mid{}}
+```
+
+It took a method that keeps its pointer receiver, as `Name` does here. The names are those of C#, such as `in`, `out`, `is`,
+`event`, `object`, `params`, `base`, `lock`, `ref` and `fixed`. An embedded pointer to a struct with such a name, with another
+one below it, did not build either, nor did one to an alias with such a name of another package's type.
+
+**Workaround.** Give the type another name (`inner` for `in`).
+
+**Fixed in the release after 1.26.12.2.** Convert again with that release.
+<!-- J392 (C2, claude/c2-j392-keyword-embed, 2026-12-27; found by P6, COORD 20261226T195814Z). C# writes such a name with an @ in
+     a declaration, and Roslyn's symbols give it without. ImplementGenerator wrote the @ behind the box prefix (`mid.Ꮡ@in`),
+     and looked for the symbol of an embed by the name with the @. Run on linux/amd64 with 1.26.12.1: red, and the same program
+     with the names `inn` and `evt` equal to Go's. Guards: the row EmbedKeywordFieldName, and GenTests
+     AnAliasNamedLikeAKeywordIsFoundToo. -->

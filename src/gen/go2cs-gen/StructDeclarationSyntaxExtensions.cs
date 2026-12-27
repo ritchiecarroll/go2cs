@@ -1429,7 +1429,7 @@ public static class StructDeclarationSyntaxExtensions
 
                 // An alias ANOTHER package declares is a `global using` named with the package's qualifier, `midꓸIP`
                 // for `mid.IP`, and Go names the field after the last part, `IP`.
-                string? spelled = elementName?.Identifier.Text;
+                string? spelled = elementName?.Identifier.ValueText;
 
                 if (spelled is not null && spelled.Substring(spelled.LastIndexOf(TypeAliasDot, StringComparison.Ordinal) + 1) == member.Name)
                     return true;
