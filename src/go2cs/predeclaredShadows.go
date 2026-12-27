@@ -14,6 +14,7 @@ import (
 	"go/token"
 	"go/types"
 	"path/filepath"
+	"strings"
 )
 
 // Go lets a declaration take a predeclared name: `func pick[string any](s string) string` returns its own type
@@ -31,6 +32,21 @@ import (
 // Each takes the Δ prefix of any other rename, `Δstring` or `Δnil`, where the file is parsed and before go/types runs,
 // as a blank type parameter takes its name (blankTypeParams.go). Every later pass then sees an ordinary name. The
 // parser has already resolved each identifier within its function, so a rename reaches its own uses and no others.
+
+// pastFieldNil spells the start value of a field of structType so that it reaches golib's nil. A field named nil, the struct's
+// own or one that an embedded struct brings in, hides that name in the struct's body, so an array field's `new(1, () =>
+// new(nil))` read the field (CS0236, J444). The name through golib's class is seen past it.
+func (v *Visitor) pastFieldNil(structType types.Type, startValue string) string {
+	if structType == nil || !strings.Contains(startValue, "new(nil)") {
+		return startValue
+	}
+
+	if field, _, _ := types.LookupFieldOrMethod(structType, true, v.pkg, "nil"); field == nil {
+		return startValue
+	}
+
+	return strings.ReplaceAll(startValue, "new(nil)", "new(builtin.nil)")
+}
 
 // typeParamNameTaken reports whether a type parameter cannot keep this name in C#: Go predeclares it, C# has it as a keyword
 // anywhere or where a type stands (csReservedTypeNames), or golib has taken it (`slice`, reserved).

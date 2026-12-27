@@ -56,7 +56,7 @@ using static go.main_package;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("caseless.go", "caseless.cs", "AAwagoKU/LgAChKUupSCgoKCgoKCgoKCguqCgoIABxSCgoKCgoKmooKCgoK4goKCpg==", "93-97:1", "", "", "", "98:42,99:9")]
-[assembly: GoPositionMap("foreignkeys.go", "foreignkeys.cs", "ABMogoKCgoKCgoKCguoAKk6CgoKCgg==")]
+[assembly: GoPositionMap("foreignkeys.go", "foreignkeys.cs", "ABMogoKCgoKCgoKCguoANGSCgoKCgoKCgg==")]
 [assembly: GoPositionMap("guards.go", "guards.cs", "6oKUpLS4gpS0uIK0pJSmgoKCggAKDpSClKS0grSUpoKUxJSmgqSCgpSmgoI=", "84-84:1")]
 [assembly: GoPositionMap("main.go", "main.cs", "AA0ggoKCgg==")]
 [assembly: GoPositionMap("nils.go", "nils.cs", "AAgKgoKCpqCkooKUpoKCpoKCgpSAgqSAgICSgpSmgoKCgu6CgoKCggAPJoKCgoKCgoKChJbogqiCgoKmgpKCkpKCkpKCgoKC", "33-33:1")]
@@ -95,6 +95,8 @@ public static partial class main_package
     [GoLocalName("nil")] internal partial struct localType_nil {}
     internal partial struct mixed {}
     internal partial struct name {}
+    [GoValueClone("h")] internal partial struct nilArray {}
+    [GoValueClone("h")] internal partial struct nilArrayBelow {}
     internal partial struct nilBase {}
     [GoValueClone("nil")] internal partial struct nilGeneric<T> {}
     [GoValueClone("arr")] internal partial struct nilHold {}
