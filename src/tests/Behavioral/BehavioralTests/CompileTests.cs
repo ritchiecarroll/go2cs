@@ -286,6 +286,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckArrayPointerShorterView() => CheckTarget("ArrayPointerShorterView");
 
     [TestMethod]
+    public void CheckArraySliceKeepsItsObject() => CheckTarget("ArraySliceKeepsItsObject");
+
+    [TestMethod]
     public void CheckAssertExactType() => CheckTarget("AssertExactType");
 
     [TestMethod]

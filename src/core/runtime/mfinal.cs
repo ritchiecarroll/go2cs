@@ -605,6 +605,10 @@ public static void SetFinalizer(any obj, any finalizer) {
     // [ptr] has been finalized and becomes unreachable without an associated finalizer". It is linked
     // to the object's cleanup set, if one exists, under the lock AddCleanup links from the other side.
     GoFinalizerGate gate = new();
+    // A slice of an array in the object, or a pointer into one, keeps the object, as in Go.
+    if (obj is INilPointer pointer) {
+        global::go.golib.ArrayOwners.Tie(pointer);
+    }
 
     lock (s_cleanupFinalizerLink) {
         s_finalizerRegistry.Add(referent, new GoFinalizerSentinel(obj, (Delegate)finalizer, gate));

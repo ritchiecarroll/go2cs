@@ -744,36 +744,6 @@ Tracked in [#70](https://github.com/ritchiecarroll/go2cs/issues/70).
      address beside runtime.GC() in a loop, no pointer kept: the number changed in 23 of 60 runs, with the sharing switched
      off in 0 of 60, with the released 1.26.12.1 in 1 of 24. With the pointer kept, 0 of 80 runs. -->
 
-## <a id="a-finalizer-can-run-while-a-slice-of-its-objects-array-is-in-use"></a>A finalizer can run while a slice of its object's array is still in use {#a-finalizer-can-run-while-a-slice-of-its-objects-array-is-in-use}
-
-**Symptom.** An object has an array as a field and a finalizer. The program keeps only a slice of that array, or a pointer to
-one of its elements. In Go either keeps the whole object. In the converted program a garbage collection can take the object
-for dead and run its finalizer, with no message:
-
-```go
-type buf struct {
-	data [64]byte
-	name string
-}
-
-b := &buf{}
-runtime.SetFinalizer(b, func(b *buf) { clear(b.data[:]) })
-return b.data[:6] // zeros after a collection
-```
-
-A function given to `runtime.AddCleanup` can run too early in the same way, and a `weak.Pointer` to the object can give nil.
-A pointer to a field, `&b.name` or `&b.data`, does keep the object. An object with neither a finalizer, a cleanup nor a weak
-pointer is not affected.
-
-**Cause.** An array field has memory of its own in C#, and the slice holds that memory, not the object around it.
-
-**Workaround.** Keep the object beside the slice, as in `struct { owner *buf; b []byte }`, or call `runtime.KeepAlive(b)` after
-the last use of the slice.
-<!-- 2026-12-27 (C3, J438). The same with go2cs 1.26.11.1 and 1.26.12.1, run on linux-x64 beside go1.26.12 with the released converters
-     and packages: the finalizer over the slice, and weak.Pointer over a slice, an element and an element of a nested struct.
-     AddCleanup was seen on master's code in a list whose last node was held by an element: 10 calls, Go 9. Both
-     workarounds equal Go with 1.26.12.1. -->
-
 ## <a id="a-large-array-pointer-over-a-slice-of-another-type-kept-in-a-variable-cannot-be-sliced"></a>A large array pointer over a slice of another type, kept in a variable, cannot be sliced {#a-large-array-pointer-over-a-slice-of-another-type-kept-in-a-variable-cannot-be-sliced}
 
 **Symptom.** For `data` a `[]byte`, `p := (*[1 << 29]uint16)(unsafe.Pointer(&data[0]))` converts, and `p[:n]` then panics
@@ -10005,3 +9975,39 @@ TiDB (`pkg/util/gctuner`) hold this code. No `recover` catches the error.
      GoFinalizerSentinel ran. The two tuners were read, not run.
      2026-12-27 (C3): cured, the sentinel ends the registration before it hands the finalizer on (ForgetFinalizer). Guard: row
      FinalizerSetsItselfAgain. -->
+
+## <a id="with-go2cs-126122-or-earlier-a-finalizer-can-run-while-a-slice-of-its-objects-array-is-in-use"></a>With go2cs 1.26.12.2 or earlier, a finalizer can run while a slice of its object's array is still in use {#with-go2cs-126122-or-earlier-a-finalizer-can-run-while-a-slice-of-its-objects-array-is-in-use}
+
+**Symptom.** An object has an array as a field and a finalizer. The program keeps only a slice of that array, or a pointer to
+one of its elements. In Go either keeps the whole object. In the converted program a garbage collection can take the object
+for dead and run its finalizer, with no message:
+
+```go
+type buf struct {
+	data [64]byte
+	name string
+}
+
+b := &buf{}
+runtime.SetFinalizer(b, func(b *buf) { clear(b.data[:]) })
+return b.data[:6] // zeros after a collection
+```
+
+A function given to `runtime.AddCleanup` can run too early in the same way, and a `weak.Pointer` to the object can give nil.
+A pointer to a field, `&b.name` or `&b.data`, does keep the object. An object with neither a finalizer, a cleanup nor a weak
+pointer is not affected.
+
+**Cause.** An array field has memory of its own in C#, and the slice held that memory, not the object around it.
+
+**Fixed in the release after 1.26.12.2.** One form is left: a generic struct with an array of `T`, such as `vals [6]T`, where `T` is
+an array itself. An element that nothing was stored in before `SetFinalizer` does not keep the object. The workaround holds there.
+
+**Workaround on 1.26.12.2 or earlier.** Keep the object beside the slice, as in `struct { owner *buf; b []byte }`, or call `runtime.KeepAlive(b)` after
+the last use of the slice.
+<!-- 2026-12-27 (C3, J438). The same with go2cs 1.26.11.1 and 1.26.12.1, run on linux-x64 beside go1.26.12 with the released converters
+     and packages: the finalizer over the slice, and weak.Pointer over a slice, an element and an element of a nested struct.
+     AddCleanup was seen on master's code in a list whose last node was held by an element: 10 calls, Go 9. Both
+     workarounds equal Go with 1.26.12.1.
+     2026-12-27 (C3): cured. SetFinalizer, AddCleanup and weak.Make tie the storage of each array in the object to it (ArrayOwners.cs).
+     The form left has no storage before its first store, and nothing says its length: `new(gen[[64]byte])`, run. Guard: row
+     ArraySliceKeepsItsObject. -->
