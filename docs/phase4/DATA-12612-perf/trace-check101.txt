@@ -1,0 +1,40 @@
+process Process(7884) pid 7884 traced span 37051 ms (session 37059 ms)
+GC: 6 collections, pause total 2883 ms, max pause 1081.1 ms, allocated 7.52 GB, peak heap 5245 MB, gen2 2
+GC pause share of the traced span: 7.8%
+JIT: 0 methods compiled, 0 ms compiling (thread time)
+AllocationTick bytes: 8.56 GB over 558 types; top 25 by bytes:
+   12.4%       1091 MB  go.FieldRefBox`1[go.github.com.microsoft.TypeScript.tsc.internal.ast_package+NodeDefault]
+   12.2%       1072 MB  go.FieldRefBox`1[go.github.com.microsoft.TypeScript.tsc.internal.ast_package+Node]
+    8.6%        750 MB  go.ж`1[go.github.com.microsoft.TypeScript.tsc.internal.ast_package+Node][]
+    4.0%        352 MB  go.ElemRefBox`1[go.github.com.microsoft.TypeScript.tsc.internal.ast_package+Identifier]
+    3.9%        345 MB  go.ViewEntry
+    3.7%        326 MB  Symbol[]
+    3.7%        321 MB  Visitor
+    3.6%        315 MB  Identifier[]
+    3.2%        277 MB  Entry[go.string,go.ж`1[go.github.com.microsoft.TypeScript.tsc.internal.ast_package+Symbol]][]
+    3.0%        261 MB  go.FieldRefBox`1[go.github.com.microsoft.TypeScript.tsc.internal.ast_package+DeclarationBase]
+    2.8%        244 MB  go.ElemRefBox`1[go.github.com.microsoft.TypeScript.tsc.internal.ast_package+Symbol]
+    1.6%        142 MB  ParameterDeclaration[]
+    1.4%        124 MB  go.ElemRefBox`1[go.github.com.microsoft.TypeScript.tsc.internal.ast_package+NodeList]
+    1.3%        117 MB  go.ElemRefBox`1[go.github.com.microsoft.TypeScript.tsc.internal.ast_package+TypeReferenceNode]
+    1.3%        116 MB  IdentifierжnodeData
+    1.2%        107 MB  TypeReferenceNode[]
+    1.2%        101 MB  NodeList[]
+    1.1%        101 MB  NilKeyDictionary[go.string,go.ж`1[go.github.com.microsoft.TypeScript.tsc.internal.ast_package+Symbol]]
+    1.1%         99 MB  System.Byte[]
+    1.0%         92 MB  PropertySignatureDeclaration[]
+    1.0%         89 MB  go.FieldRefBox`1[go.github.com.microsoft.TypeScript.tsc.internal.ast_package+ModifiersBase]
+    1.0%         83 MB  go.ElemRefBox`1[go.github.com.microsoft.TypeScript.tsc.internal.ast_package+KeywordTypeNode]
+    0.9%         82 MB  go.ElemRefBox`1[go.github.com.microsoft.TypeScript.tsc.internal.ast_package+ParameterDeclaration]
+    0.8%         74 MB  go.FieldRefBox`1[go.github.com.microsoft.TypeScript.tsc.internal.ast_package+NodeBase]
+    0.8%         72 MB  KeywordTypeNode[]
+    0.8%         67 MB  System.Int32[]
+    0.8%         66 MB  go.ElemRefBox`1[go.github.com.microsoft.TypeScript.tsc.internal.ast_package+Token]
+    0.7%         61 MB  MethodSignatureDeclaration[]
+    0.7%         60 MB  go.ElemRefBox`1[go.github.com.microsoft.TypeScript.tsc.internal.ast_package+PropertySignatureDeclaration]
+    0.7%         60 MB  go.FieldRefBox`1[go.github.com.microsoft.TypeScript.tsc.internal.ast_package+SymbolTable]
+    0.7%         59 MB  go.ElemRefBox`1[go.ж`1[go.github.com.microsoft.TypeScript.tsc.internal.checker_package+ValueSymbolLinks]]
+    0.6%         55 MB  go.FieldRefBox`1[go.github.com.microsoft.TypeScript.tsc.internal.ast_package+LocalsContainerBase]
+    0.6%         49 MB  go.ElemRefBox`1[go.github.com.microsoft.TypeScript.tsc.internal.ast_package+FlowNode]
+    0.5%         47 MB  go.FieldRefBox`1[go.github.com.microsoft.TypeScript.tsc.internal.ast_package+FunctionLikeBase]
+    0.5%         44 MB  TypeReferenceNodeжnodeData
