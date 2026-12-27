@@ -12345,7 +12345,7 @@ ahead of time, so running it compiles nothing.
      The four queues: src/core/golib/GoDeferredRegistrations.cs:66
      (`NativeArrayOpeners = new()`), :69 (`ZeroFactories = new()`), :72 (`Adapters = new()`), :78
      (`EscapeRegistry = new()`). Each consumer runs the registrations that can name its key on a miss, then looks
-     again: src/core/golib/AdapterRegistry.cs:172 (`GoDeferredRegistrations.Adapters.RunFor(key.Item1, interfaceType)`),
+     again: src/core/golib/AdapterRegistry.cs:179 (`GoDeferredRegistrations.Adapters.RunFor(key.Item1, interfaceType)`),
      src/core/golib/builtin.cs:1809 (`GoDeferredRegistrations.ZeroFactories.RunFor(typeof(T))`),
      src/core/golib/GoTypeOps.cs:342 (`GoDeferredRegistrations.EscapeRegistry.RunFor(type)`),
      src/core/golib/NativeArrayOpeners.cs:57 (`GoDeferredRegistrations.NativeArrayOpeners.RunFor(element)`). -->

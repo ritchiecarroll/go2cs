@@ -1112,3 +1112,10 @@ No changes yet.
   1.26.12.1 and earlier have the defect; a program converted by 1.26.12.1 needs only the new packages.
   <!-- golib builtin.initLibrary, runProgramInit; row WindowsCallbackInInit; GolibTests InitProgramTests;
        TestSyscallNewCallbackNativeAot. Issue 161. -->
+- SEAT claude/h-i117-generic-adapter-source — **Fixed: under Native AOT, an assertion to another package's interface with an
+  unexported method could panic for a pointer to a generic struct.** With `type box[T any] struct { lib.V; value T }`,
+  `any(&box[string]{}).(lib.Sealed)` stopped with "holds no compiled code for the types this operation needs". The JIT was
+  right. 1.26.12.1 and earlier have it.
+  <!-- golib IGoPointerAdapterSource, AdapterRegistry.TryCloseAdapter; go2cs-gen ImplementGenerator
+       (EmitPointerAdapterSources); GenTests OpenMarkerAdapterTests, GolibTests OpenAdapterSourceTests; row
+       SealedInterfaceThroughEmbed. Issue 160. -->

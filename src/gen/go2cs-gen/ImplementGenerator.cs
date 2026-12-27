@@ -100,6 +100,7 @@ public class ImplementGenerator : ISourceGenerator
 
         // The classes of promoted methods of each GENERIC struct that hold a method source (EmitPromotedMethodSources).
         Dictionary<INamedTypeSymbol, (string packageNamespace, List<string> hosts)> promotedMethodSources = new(SymbolEqualityComparer.Default);
+        Dictionary<INamedTypeSymbol, (string packageNamespace, List<(string interfaceName, string adapterName)> adapters)> pointerAdapterSources = new(SymbolEqualityComparer.Default);
 
         // The POINTER-form sibling: two records can name one interface, by its own name and by another package's alias of
         // it (`type Tty = tty.Tty`: gocui's colorSchemeTty in lazygit), and a second adapter is the same class (CS0102).
@@ -2103,6 +2104,13 @@ public class ImplementGenerator : ISourceGenerator
                 {
                     string open = $"<{new string(',', structTypeParameters.Length - 1)}>";
                     registration = $"global::go.AdapterRegistry.RegisterOpen(typeof({EscapeCsRefusedTypeName(adapterBaseName)}{open}), typeof({interfaceName}), typeof({adapterTemplate.AdapterName}{open}));";
+
+                    INamedTypeSymbol adapterStruct = ((INamedTypeSymbol)structType).OriginalDefinition;
+
+                    if (!pointerAdapterSources.TryGetValue(adapterStruct, out (string packageNamespace, List<(string interfaceName, string adapterName)> adapters) adapterSources))
+                        pointerAdapterSources.Add(adapterStruct, adapterSources = (packageNamespace, []));
+
+                    adapterSources.adapters.Add((interfaceName, adapterTemplate.AdapterName));
                 }
 
                 if (registration is not null)
@@ -2480,6 +2488,7 @@ public class ImplementGenerator : ISourceGenerator
 
         EmitAdapterRegistrations(context, emittedHintNames, adapterRegistrations);
         EmitPromotedMethodSources(context, emittedHintNames, promotedMethodSources);
+        EmitPointerAdapterSources(context, emittedHintNames, pointerAdapterSources);
         foreignPromotions.Emit();
     }
 
@@ -2509,6 +2518,34 @@ public class ImplementGenerator : ISourceGenerator
 
             context.AddGeneratedSource(GeneratedPartials.HintName(emittedHintNames, entry.Value.packageNamespace, entry.Key, "PromotedMethodSource"),
                 GeneratedPartials.Source(entry.Value.packageNamespace, entry.Key, [], " : global::go.golib.IGoPromotedMethodSource", body.ToString()));
+        }
+    }
+
+    // golib's IGoPointerAdapterSource on each GENERIC struct with an adapter registered open: the adapter closed over the
+    // struct's own type arguments, which Native AOT then compiles with each instantiation of the struct.
+    private static void EmitPointerAdapterSources(GeneratorExecutionContext context, HashSet<string> emittedHintNames, Dictionary<INamedTypeSymbol, (string packageNamespace, List<(string interfaceName, string adapterName)> adapters)> pointerAdapterSources)
+    {
+        if (pointerAdapterSources.Count == 0 || context.Compilation.GetTypeByMetadataName("go.golib.IGoPointerAdapterSource") is null)
+            return;
+
+        foreach (KeyValuePair<INamedTypeSymbol, (string packageNamespace, List<(string interfaceName, string adapterName)> adapters)> entry in pointerAdapterSources)
+        {
+            if (!GeneratedPartials.CanReopen(entry.Key))
+                continue;
+
+            string typeArguments = $"<{string.Join(", ", entry.Key.TypeParameters.Select(typeParameter => typeParameter.Name))}>";
+            string structName = $"{EscapeCsRefusedTypeName(entry.Key.Name)}{typeArguments}";
+            StringBuilder body = new();
+
+            body.Append("    global::System.Func<object, object>? global::go.golib.IGoPointerAdapterSource.PointerAdapter(global::System.Type interfaceType) =>\r\n");
+
+            foreach ((string interfaceName, string adapterName) in entry.Value.adapters.Distinct())
+                body.Append($"        interfaceType == typeof({interfaceName}) ? static box => new {adapterName}{typeArguments}((global::go.ж<{structName}>)box) :\r\n");
+
+            body.Append("        null;\r\n");
+
+            context.AddGeneratedSource(GeneratedPartials.HintName(emittedHintNames, entry.Value.packageNamespace, entry.Key, "PointerAdapterSource"),
+                GeneratedPartials.Source(entry.Value.packageNamespace, entry.Key, [], " : global::go.golib.IGoPointerAdapterSource", body.ToString()));
         }
     }
 

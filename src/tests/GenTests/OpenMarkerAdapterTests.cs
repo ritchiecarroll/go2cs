@@ -106,5 +106,9 @@ public class OpenMarkerAdapterTests
         StringAssert.Contains(text, "AdapterRegistry.RegisterOpen(typeof(G<>), typeof(global::go.lib_package.Sealed), typeof(GжSealed<>));");
         StringAssert.Contains(text, "AdapterRegistry.RegisterOpen(typeof(Two<,>), typeof(global::go.lib_package.Sealed), typeof(TwoжSealed<,>));");
         Assert.IsFalse(text.Contains("RegisterOpen(typeof(G<>), typeof(global::go.lib_package.Open)", StringComparison.Ordinal), "golib resolves this interface by the struct's own method");
+
+        // Native AOT has no code for the adapter that golib would close by reflection, so the struct names it (issue 160).
+        StringAssert.Contains(text, "interfaceType == typeof(global::go.lib_package.Sealed) ? static box => new GжSealed<E>((global::go.ж<G<E>>)box) :");
+        StringAssert.Contains(text, "interfaceType == typeof(global::go.lib_package.Sealed) ? static box => new TwoжSealed<K, V>((global::go.ж<Two<K, V>>)box) :");
     }
 }
