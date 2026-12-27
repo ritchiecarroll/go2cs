@@ -179,6 +179,18 @@ internal sealed class InterfaceHeaderBox<TDst> : ж<TDst>
     /// <summary>The header of the variable <paramref name="source"/> names, whose type is the interface <paramref name="face"/> (<see cref="AppliesTo"/>).</summary>
     internal static ж<TDst> Mint(IGoReflectBox source, Type face) => new InterfaceHeaderBox<TDst>(source, face);
 
+    /// <summary>The header whose words name <paramref name="descriptor"/> and <paramref name="data"/>, as <see cref="InterfaceHeaders.WordSourcesOf"/> gives them.</summary>
+    internal static TDst HeaderOf(object? descriptor, object? data)
+    {
+        object boxed = default(TDst)!;
+        s_typeField!.SetValue(boxed, s_fromBox!.Invoke(null, [descriptor]));
+        s_dataField!.SetValue(boxed, s_fromBox.Invoke(null, [data]));
+        return (TDst)boxed;
+    }
+
+    /// <summary>Whether <typeparamref name="TDst"/> is the two bare words, with no itab in front.</summary>
+    internal static bool IsBare => Applies && s_itab is null;
+
     private readonly IGoReflectBox m_source;  // the interface variable's box, read and written through its untyped slot
     private readonly Type m_face;             // that variable's type
     private TDst m_value = default!;

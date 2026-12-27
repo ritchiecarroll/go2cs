@@ -271,17 +271,18 @@ internal static class HeaderData
         Other
     }
 
-    internal static Kind Resolve(object? data, out Array? backing, out nint index, out nuint address)
+    internal static Kind Resolve(object? data, out Array? backing, out nint index, out nuint address, out object? referent)
     {
         backing = null;
         index = 0;
         address = 0;
+        referent = null;
 
         if (data is not ж<uintptr> word || word.IsNull)
             return Kind.Nil;
 
         // The box the pointer was minted from (FromPinnedBox, FromBox) rides along as the referent.
-        return ResolveNumber(word.Value.Value, ((IUnsafePointer)data).RetainedSource, out backing, out index, out address, out _);
+        return ResolveNumber(word.Value.Value, ((IUnsafePointer)data).RetainedSource, out backing, out index, out address, out referent);
     }
 
     /// <summary>
@@ -812,7 +813,16 @@ internal sealed class SliceHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier, IHead
         }
         else
         {
-            kind = HeaderData.Resolve(data, out backing, out index, out address);
+            kind = HeaderData.Resolve(data, out backing, out index, out address, out owner);
+        }
+
+        // An array's address is its element 0's: the array reflect.New(reflect.ArrayOf(n, t)) made, or a whole `&arr`.
+        if (kind == HeaderData.Kind.Other && owner is IGoReflectBox { IsNilPointer: false, NativeAddress: 0 } && GoReflect.ElementType(m_sliceType) is { } elementType &&
+            GoReflect.ResolveNewAtSource(owner, s_dataIsNumber ? word : ((ж<uintptr>)data!).Value.Value, elementType) is IElementRun { RunBacking: { } first } start)
+        {
+            kind = HeaderData.Kind.Run;
+            backing = first;
+            index = start.RunIndex;
         }
 
         bool shape = 0 <= len && len <= cap;

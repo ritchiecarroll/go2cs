@@ -125,7 +125,12 @@ public static partial class GoReflect
     /// </remarks>
     public static object? ResolveNewAtSource(object? source, nuint number, Type target)
     {
-        return sourceNamesOffsetZero(source, number) ? ResolveInteriorAlias(source!, 0, target, out _) : null;
+        if (!sourceNamesOffsetZero(source, number))
+            return null;
+
+        // A header view of a slice or a string variable, `s := (*sliceHeader)(p)`, is that variable's address: read as the
+        // variable's own type it is the variable (segmentio/encoding's json grows a slice that way).
+        return ResolveInteriorAlias(source!, 0, target, out _) ?? (source is IHeaderView view ? ResolveInteriorAlias(view.Variable, 0, target, out _) : null);
     }
 
     /// <summary>
@@ -187,12 +192,54 @@ public static partial class GoReflect
     /// reflect2's UnsafeMakeMap answers <c>&amp;m</c> for the word makemap made, and MakeMap packs it under
     /// <c>*map[K]V</c>. In Go the variable's word IS the map; here it is the word that carries it.
     /// </remarks>
-    public static object? MapBoxOfWordSlot(object? source, Type target)
+    public static object? MapBoxOfWordSlot(object? source, Type target) => KindOf(target) == Map ? BoxOfWordSlot(source, target) : null;
+
+    /// <summary>
+    /// A box over the value of type <paramref name="target"/>, a map, a channel, a func, or a struct or array of one
+    /// pointer, whose word the live <c>unsafe.Pointer</c> variable <paramref name="source"/> points to holds; or <c>null</c>.
+    /// </summary>
+    /// <remarks>
+    /// In Go such a value is one word, and an interface holds that word itself. So <c>p</c>, the data word of an interface
+    /// that holds a map, is the map, and <c>*(*map[K]V)(unsafe.Pointer(&amp;p))</c> reads it (segmentio/encoding's json).
+    /// Here p carries the map, or the copy of the value the interface's data word names.
+    /// </remarks>
+    public static object? BoxOfWordSlot(object? source, Type target)
     {
-        return KindOf(target) == Map && source is IGoReflectBox { IsNilPointer: false, NativeAddress: 0 } slot &&
-               boxPointeeType(source.GetType()) is { IsClass: true } word && typeof(IUnsafePointer).IsAssignableFrom(word) &&
-               slot.ReadBoxSlot() is IUnsafePointer { RetainedSource: { } held } && target.IsInstanceOfType(held)
-            ? NewPointerBox(target, held)
+        if (source is not IGoReflectBox { IsNilPointer: false, NativeAddress: 0 } slot ||
+            boxPointeeType(source.GetType()) is not { IsClass: true } word || !typeof(IUnsafePointer).IsAssignableFrom(word))
+            return null;
+
+        int kind = KindOf(target);
+        bool isWord = kind == Map || kind == Chan || kind == Func;
+
+        if (!isWord && kind != Struct && kind != Array)
+            return null;
+
+        // A nil unsafe.Pointer is a null one, or one of number 0.
+        IUnsafePointer? held = slot.ReadBoxSlot() as IUnsafePointer;
+
+        // A struct of one pointer. An array's type says no length, so of an array only an interface's copy is read.
+        bool isOnePointer = kind == Struct && GoIsDirectIface(target, null);
+
+        if (held?.RetainedSource is not { } carried)
+            return (isWord || isOnePointer) && held is null or INilPointer { IsNilPointer: true } ? NewPointerBox(target, ZeroValueOf(target)) : null;
+
+        // The library reads a defined map type as the map: `(*map[string]string)` over a `type Labels map[string]string`.
+        if (carried is IMap or IChannel or Delegate)
+        {
+            return isWord ? golib.InterfaceHeaders.OneWordValueAs(carried, target) is { } same ? NewPointerBox(target, same) : null :
+                   isOnePointer ? golib.InterfaceHeaders.OnePointerBox(target, carried) : null;
+        }
+
+        // The copy of the value that an interface's data word names, or the pointer itself.
+        if (carried is not IGoReflectBox { IsNilPointer: false, NativeAddress: 0 } copy)
+            return null;
+
+        if (!isWord && golib.InterfaceHeaders.OnePointerIn(carried) is null)
+            return isOnePointer ? golib.InterfaceHeaders.OnePointerBox(target, carried) : null;
+
+        return copy.ReadBoxSlot() is { } value && (target.IsInstanceOfType(value) ? value : isWord ? golib.InterfaceHeaders.OneWordValueAs(value, target) : null) is { } typed
+            ? NewPointerBox(target, typed)
             : null;
     }
 

@@ -4867,6 +4867,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckUnsafeStringEmpty() => CheckTarget("UnsafeStringEmpty");
 
     [TestMethod]
+    public void CheckUnsafeWordHeaders() => CheckTarget("UnsafeWordHeaders");
+
+    [TestMethod]
     public void CheckUnsignedIndexPastIntRange() => CheckTarget("UnsignedIndexPastIntRange");
 
     [TestMethod]
