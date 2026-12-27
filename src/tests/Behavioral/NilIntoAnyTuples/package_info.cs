@@ -75,7 +75,7 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial struct box {}
-    [GoLocalName("Any")] public partial interface Anyᴅ {}
+    [GoLocalName("Any", Underlying = typeof(object))] public partial interface Anyᴅ {}
     public partial struct E {}
     public partial struct G<X> {}
     public partial struct M {}

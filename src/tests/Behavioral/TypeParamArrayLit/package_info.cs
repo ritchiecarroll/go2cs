@@ -79,7 +79,7 @@ public static partial class main_package
     [GoValueClone("v")] internal partial struct holder<A, T> {}
     [GoValueClone("V")] internal partial struct inStruct_R0<A> {}
     internal partial struct nest<A, T> {}
-    [GoLocalName("cells")] internal partial struct omitted_cells {}
+    [GoLocalName("cells", Number = 1)] internal partial struct omitted_cells {}
     public partial struct Grid {}
     public partial struct Hash {}
     public partial struct Names {}
