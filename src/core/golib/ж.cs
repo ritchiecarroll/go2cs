@@ -1673,7 +1673,10 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
         // managed storage, so there is nothing to pin and no copy to take.
         if (value is not null && value.NativeAddress != 0)
         {
-            PinnedRuns.RememberSource(value);
+            // C memory alone has no source to remember, and most pointers with an address are to C memory.
+            if (value is not NativeBox<T> { RetainedSource: null })
+                PinnedRuns.RememberSource(value);
+
             return value.NativeAddress;
         }
 
