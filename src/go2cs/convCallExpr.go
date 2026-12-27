@@ -393,6 +393,8 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 		}
 	}
 
+	v.markSystemCallPointers(callExpr)
+
 	// A call into the syscall funnel (Syscall/Syscall6/…/SyscallN) — see
 	// syscallKeepAliveAnalysis.go for why this reproduces Go's own uintptrkeepalive contract
 	// rather than every other call's ordinary argument rendering. Intercepted before anything
@@ -1310,6 +1312,11 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 					}
 
 					return fmt.Sprintf("%s.FromRef(ref %s)", pointerName, expr)
+				}
+
+				// A system call's argument: the box itself, whose number the call resolves (markSystemCallPointers).
+				if v.systemCallPointers[callExpr] && v.deadUnsafePointerBoxes[callExpr] {
+					return v.unsafePointerBoxEmission(callExpr, arg, expr, pointerName)
 				}
 
 				return fmt.Sprintf("%s.FromBox(%s)", pointerName, expr)

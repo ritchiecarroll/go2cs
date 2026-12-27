@@ -5071,6 +5071,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckWindowsNewCallback() => CheckTarget("WindowsNewCallback");
 
     [TestMethod]
+    public void CheckWindowsPointerOutArgument() => CheckTarget("WindowsPointerOutArgument");
+
+    [TestMethod]
     public void CheckWindowsSyscallFloatReturn() => CheckTarget("WindowsSyscallFloatReturn");
 
     [TestMethod]

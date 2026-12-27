@@ -824,29 +824,40 @@ Tracked in [#100](https://github.com/ritchiecarroll/go2cs/issues/100).
 ## <a id="a-pointer-variable-that-a-windows-call-fills-with-an-address-cannot-be-read"></a>A pointer variable that a Windows call fills with an address cannot be read {#a-pointer-variable-that-a-windows-call-fills-with-an-address-cannot-be-read}
 
 **Symptom.** Some Windows functions return a structure by storing its address in a variable of yours. With that variable a Go
-pointer, `var p *T` and `uintptr(unsafe.Pointer(&p))` as the argument, the call succeeds, but afterwards `p != nil` can be false,
-and reading `p.Field` ends the program: a nil dereference, or **the .NET runtime's `Fatal error. System.AccessViolationException`,
-which `recover` does not catch**. `github.com/danieljoos/wincred`, which `zalando/go-keyring` and the GitHub command line use to
-read a stored sign-in, does this. go2cs 1.26.11.1 does the same.
+pointer, `var p *T` and `uintptr(unsafe.Pointer(&p))` as the argument, the call works as in Go, and so does `p` for a `T`
+without pointers. Two cases do not:
 
-**Cause.** A Go pointer is a .NET object in converted code, and Windows stores a plain address over the reference to it.
+- `T` holds a Go pointer, `struct{ Name *uint16; Kind uint32 }`: the first read panics with `cannot read native memory as`.
+  `github.com/danieljoos/wincred`, which `zalando/go-keyring` and the GitHub command line use to read a stored sign-in, does
+  this.
+- The address of `p` was put in a variable before the call, `u := unsafe.Pointer(&p)`, or as a `uintptr`: afterwards
+  `p != nil` can be false, and reading `p.Field` ends the program, with a nil dereference or **the .NET runtime's `Fatal error.
+  System.AccessViolationException`, which `recover` does not catch**.
 
-**Workaround.** Receive the address in a `uintptr` and convert it after the call:
+With go2cs 1.26.12.1 and earlier the second is so for every such call, however the argument is written.
+
+**Cause.** A Go pointer is a .NET object in converted code. The call hands Windows a word of its own and makes a pointer of the
+address it finds there; a `T` that holds Go pointers has .NET objects where Windows wrote addresses. An address taken before
+the call is that of the .NET reference itself, and Windows stores a plain address over it.
+
+**Workaround.** Write `uintptr(unsafe.Pointer(&p))` in the call itself. For a `T` with pointers, receive the address in a
+`uintptr`, declare those fields as `uintptr` too, and convert each where you read it:
 
 ```go
 var addr uintptr
 r, _, _ := syscall.SyscallN(proc.Addr(), uintptr(unsafe.Pointer(name)), uintptr(unsafe.Pointer(&addr)))
 p := (*T)(unsafe.Pointer(addr))
+kind := (*uint16)(unsafe.Pointer(p.Name))
 ```
-
-`T` must hold no Go pointers, or the first read panics with `cannot read native memory as`. Declare those fields as `uintptr`
-too, and convert each where you read it: `(*uint16)(unsafe.Pointer(p.Name))`.
 
 Tracked in [#107](https://github.com/ritchiecarroll/go2cs/issues/107).
 <!-- 2026-12-25 (H, January): gh 2.100.0's `auth token` (wincred v1.2.3, sysCredRead) and three programs over
      ConvertStringSidToSidW (plain fields) and NetWkstaGetInfo level 100 (two pointer fields), windows/amd64, packages of
      1e78772c53 and of 1.26.11.1, equal in both: the pointer variable fails in both forms, the uintptr with a plain T and the
-     uintptr with uintptr fields equal go run, the uintptr with a pointer-holding T is refused by name. -->
+     uintptr with uintptr fields equal go run, the uintptr with a pointer-holding T is refused by name.
+     2026-12-26 (H, claude/h-i64-pointer-out-argument): the argument is now the variable's box, whose number is the token
+     NativeStructMarshal.CallDeep resolves (converter markSystemCallPointers), where unsafe.Pointer.FromBox gave the address of
+     the .NET reference. Row WindowsPointerOutArgument, TestSyscallPointerArgumentIsItsBox. Left: the two cases above, measured there. -->
 
 ## <a id="unsafe-slice-outside-a-slice-or-array-of-its-element-type-is-refused-for-some-elements"></a>`unsafe.Slice` outside a slice or array of its element type is refused for some elements {#unsafe-slice-outside-a-slice-or-array-of-its-element-type-is-refused-for-some-elements}
 

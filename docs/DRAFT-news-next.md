@@ -1090,3 +1090,9 @@ No changes yet.
   `return (p)` and `(p) == q` did not build (`CS1503`, `CS0029`, `CS0019`). hugo's `common/hugio` tests write `qt.New((t))`.
   <!-- converter parenPointerNames.go; row ParenthesizedPointer; TestAParenthesizedPointerNameEmitsAsThePlainOne. In
        1.26.11.1 too. -->
+- SEAT claude/h-i64-pointer-out-argument — **Fixed: a Go pointer that a Windows call fills with an address.** With `var p *T`
+  and `uintptr(unsafe.Pointer(&p))` as the argument, Windows stored the address over a .NET reference: `p` could read as nil,
+  and `p.Field` could end the program with an `AccessViolationException`. It is now a pointer to that memory, as in Go. A `T`
+  that holds pointers itself still panics by name when it is read. 1.26.12.1 and earlier have it.
+  <!-- converter markSystemCallPointers (syscallKeepAliveAnalysis.go); row WindowsPointerOutArgument,
+       TestSyscallPointerArgumentIsItsBox. Issue 107, first part. -->
