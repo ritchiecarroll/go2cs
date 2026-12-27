@@ -350,6 +350,8 @@
     <None Include="$(MSBuildThisFileDirectory)declaredNotImplemented_test.go" />
     <None Include="$(MSBuildThisFileDirectory)declaredNotImplementedFlavour_test.go" />
     <None Include="$(MSBuildThisFileDirectory)deepInterfaceFieldReach_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)defaultGorootStamp.go" />
+    <None Include="$(MSBuildThisFileDirectory)defaultGorootStamp_test.go" />
     <None Include="$(MSBuildThisFileDirectory)descriptorCompanion.go" />
     <None Include="$(MSBuildThisFileDirectory)descriptorCompanionCall_test.go" />
     <None Include="$(MSBuildThisFileDirectory)deterministicPrune_test.go" />
