@@ -1891,24 +1891,27 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
         if (variable is null && ManagedPointerTokens.CarriedAt(carried, number, out nuint within) is { } own)
             variable = PointerShapedNodeAt(own, within);
 
-        // A number further on in one of these: the view keeps the box, and a load reads the number there (TryNumberWord).
+        // A number further on in one of these: the view keeps the box and the place, and a load reads the number there.
         if (variable is null && ManagedPointerTokens.IsTokenArithmetic(number))
             variable = NumberHolderAt(number, carried);
 
         return variable is null ? null : new NativeBox<Pointer>(number, retainedSource: variable, aliasesAnOrderToken: true);
     }
 
-    private static object? NumberHolderAt(nuint number, object? carried)
+    private static NumberPlace? NumberHolderAt(nuint number, object? carried)
     {
         if (ManagedPointerTokens.CarriedAt(carried, number, out nuint within) is { } own && go.GoReflect.TryReadNumberWord(own, within, out _))
-            return own;
+            return new NumberPlace(own, within);
 
         if (ManagedPointerTokens.ResolveArithmeticBase(number, out nuint offset) is not null &&
             ManagedPointerTokens.ResolveWhere(number - offset, box => go.GoReflect.TryReadNumberWord(box, offset, out _) ? box : null) is { } holder)
-            return holder;
+            return new NumberPlace(holder, offset);
 
-        return ElementStorages.Element(number, out nuint remainder) is { } element && go.GoReflect.TryReadNumberWord(element, remainder, out _) ? element : null;
+        return ElementStorages.Element(number, out nuint remainder) is { } element && go.GoReflect.TryReadNumberWord(element, remainder, out _) ? new NumberPlace(element, remainder) : null;
     }
+
+    // What the view of a number inside a variable keeps: not the variable alone, whose own first word may be a pointer.
+    private sealed record NumberPlace(object Box, nuint Offset);
 
     // The alias box of the pointer-shaped node Go's layout puts exactly at base + offset, or null.
     private static object? PointerShapedNodeAt(object box, nuint offset) =>
@@ -1931,12 +1934,10 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
         if (p is not NativeBox<Pointer> { RetainedSource: { } carried } slot)
             return false;
 
-        nuint number = slot.NativeAddress;
+        if (carried is NumberPlace place)
+            return go.GoReflect.TryReadNumberWord(place.Box, place.Offset, out word);
 
-        if (ManagedPointerTokens.CarriedAt(carried, number, out nuint offset) is { } own)
-            return go.GoReflect.TryReadNumberWord(own, offset, out word);
-
-        return NamesAtOffsetZero(carried, number, out IGoReflectBox? variable) &&
+        return NamesAtOffsetZero(carried, slot.NativeAddress, out IGoReflectBox? variable) &&
                go.GoReflect.TryReadNumberWord(variable, 0, out word);
     }
 
