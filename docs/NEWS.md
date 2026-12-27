@@ -130,7 +130,10 @@ release.
   [More](news/release-1-26-12-1.md#go-code-that-did-not-build).
 - **Whole programs run with no change to the C#.** Small programs over more than 100 well-known modules, among them gin, gorm, cobra,
   viper, goldmark, cel-go and nats.go, print what they print in Go. hugo builds whole and writes the same site, and etcd's server
-  and the Caddy web server answer as Go's do. [The list](news/release-1-26-12-1.md#converting-and-testing-modules).
+  and the Caddy web server answer as Go's do. etcd needs [a smaller database limit](KnownIssues.md#mapping-over-2-gb) than its
+  default. [The list](news/release-1-26-12-1.md#converting-and-testing-modules).
+  <!-- 2026-12-27 (C5, COORD's yes of the day): the sentence on etcd's limit was added after publication. With its default etcd ends
+       at the start (the known entry); P2 ran the candidate of 1.26.12.2 with a quota of 970000000 bytes, equal to Go's. -->
   <!-- 2026-12-24 (COORD): the list by module, version, lane and state is in COORD's proof/libs-run.md; hugo is R's, etcd P1's,
        Caddy C2's (736 packages, 608 requests beside Go's). -->
 - **More wrong results with no error are fixed.** Copies of arrays, slice expressions with three indexes, constant
