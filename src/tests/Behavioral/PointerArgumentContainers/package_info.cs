@@ -31,6 +31,7 @@ using static go.main_package;
 [assembly: GoInlineConstraintLift("eqInline", 0, "eqInline_T")]
 [assembly: GoInlineConstraintLift("inline", 0, "inline_T")]
 [assembly: GoInlineConstraintLift("less", 0, "less_T")]
+[assembly: GoInlineConstraintLift("sorted", 1, "sorted_E")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -40,10 +41,20 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<p, equalLesser<p>>(ConstraintProxy = true)]
+[assembly: GoImplement<v, equalLesser<v>>]
+[assembly: GoImplement<v, go.PointerArgumentContainers.lib_package.Named>]
+[assembly: GoImplement<v, inline_T>]
+[assembly: GoImplement<v, namer>]
+[assembly: GoImplement<v, sorted_E<v>>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
 // </ImplicitConversions>
+
+// The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
+// go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(p))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -53,7 +64,8 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABMkgpKgoqAACw7CgqbAgKLAgOLAgOLSgpTkwICiwICisICiwICiwKKggKKggKLAgKLAgKLAgICAgKLCgoKCpMCAgICiwICAgICiwoCSgoKkwICAopKgosCAosCAopCSoICiwICiopSkpKSkwICAosCAoqKCgpSU0oKCgpQACxKClMKCgpTalKCAxIKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKSgoKSkoKCgoI=", "61-61:1;66-66:1;154-154:1", "", "", "", "230:49,231:9")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABMkgpKgoqAACw7CgqbAgKLAgOLAgOLSgpTkwICiwICisICiwICiwKKggKKggKLAgKLAgKLAgICAgKLCgoKCpMCAgICiwICAgICiwoCSgoKkwICAopKgosCAosCAopCSoICiwICiopSkpKSkwICAosCAoqKCgpSU0oKCgpQACxKClMKCgpTalKCAxIKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKSgoKSkoKCgoKU", "61-61:1;66-66:1;154-154:1", "", "", "", "230:49,231:9")]
+[assembly: GoPositionMap("siblings.go", "siblings.cs", "AAwcgriwgKKwgKLQgKKwgKLSopSUkIKQgqCCoNSygoKmlLKCooKmlKCC0oKU6oKCgoKCgoKCgoKCgvKCgsKCgoKCloKCgoKCgg==", "72-72:1")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -70,17 +82,21 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial interface eqInline_T<T> {}
+    internal partial interface equalLesser<T> {}
     internal partial interface equaler<T> {}
     internal partial interface failure {}
     internal partial interface inline_T {}
     internal partial interface less_T<T> {}
     internal partial interface namer {}
+    internal partial interface sorted_E<E> {}
     internal partial struct anyBox {}
     internal partial struct apiError {}
     internal partial struct holds {}
     internal partial struct lister<T> {}
     internal partial struct p {}
     internal partial struct pairs<K, T> {}
+    internal partial struct ps {}
+    internal partial struct v {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -90,6 +106,7 @@ public static partial class main_package
     // item of the project guarantees.
 
     // <ImportInitializers>
+    [GoInit] internal static void initᴛᴛimportꓸPointerArgumentContainersꓸlib() => builtin.initPackage(typeof(PointerArgumentContainers.lib_package));
     [GoInit] internal static void initᴛᴛimportꓸerrors() => builtin.initPackage(typeof(errors_package));
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
     [GoInit] internal static void initᴛᴛimportꓸio() => builtin.initPackage(typeof(io_package));
@@ -104,24 +121,30 @@ public static partial class main_package
 
     // <ShapeWitnesses>
     internal interface eqInline_TΔshape<TΔself, T> { static abstract bool Equal(TΔself self, T p0); }
+    internal interface equalLesserΔshape<TΔself, T> { static abstract bool Less(TΔself self, T p0); }
     internal interface equalerΔshape<TΔself, T> { static abstract bool Equal(TΔself self, T p0); }
     internal interface failureΔshape<T> { static abstract nint Code(T self); static abstract @string Error(T self); }
     internal interface inline_TΔshape<T> { static abstract @string Name(T self); }
     internal interface less_TΔshape<TΔself, T> { static abstract bool Less(TΔself self, T p0); }
     internal interface namerΔshape<T> { static abstract @string Name(T self); }
+    internal interface sorted_EΔshape<T, E> { static abstract bool Less(T self, E p0); }
     internal readonly partial struct apiErrorжfailureΔshape : failureΔshape<ж<apiError>> { public static nint Code(ж<apiError> self) => self.Code(); public static @string Error(ж<apiError> self) => self.Error(); }
     internal readonly partial struct eqInline_TΔshapeOf<TΔself, T> : eqInline_TΔshape<TΔself, T> where TΔself : eqInline_T<T> { public static bool Equal(TΔself self, T p0) => self.Equal(p0); }
+    internal readonly partial struct equalLesserΔshapeOf<TΔself, T> : equalLesserΔshape<TΔself, T> where TΔself : equalLesser<T> { public static bool Less(TΔself self, T p0) => self.Less(p0); }
     internal readonly partial struct equalerΔshapeOf<TΔself, T> : equalerΔshape<TΔself, T> where TΔself : equaler<T> { public static bool Equal(TΔself self, T p0) => self.Equal(p0); }
     internal readonly partial struct failureΔshapeOf<T> : failureΔshape<T> where T : failure { public static nint Code(T self) => self.Code(); public static @string Error(T self) => self.Error(); }
     internal readonly partial struct inline_TΔshapeOf<T> : inline_TΔshape<T> where T : inline_T { public static @string Name(T self) => self.Name(); }
     internal readonly partial struct less_TΔshapeOf<TΔself, T> : less_TΔshape<TΔself, T> where TΔself : less_T<T> { public static bool Less(TΔself self, T p0) => self.Less(p0); }
     internal readonly partial struct namerΔshapeOf<T> : namerΔshape<T> where T : namer { public static @string Name(T self) => self.Name(); }
     internal readonly partial struct pжeqInline_TΔshape : eqInline_TΔshape<ж<p>, ж<p>> { public static bool Equal(ж<p> self, ж<p> p0) => self.Equal(p0); }
+    internal readonly partial struct pжequalLesserΔshape : equalLesserΔshape<ж<p>, ж<p>> { public static bool Less(ж<p> self, ж<p> p0) => self.Less(p0); }
     internal readonly partial struct pжequalerΔshape : equalerΔshape<ж<p>, ж<p>> { public static bool Equal(ж<p> self, ж<p> p0) => self.Equal(p0); }
     internal readonly partial struct pжfmtꓸStringerΔshape : fmtꓸStringerΔshape<ж<p>> { public static @string String(ж<p> self) => self.String(); }
     internal readonly partial struct pжinline_TΔshape : inline_TΔshape<ж<p>> { public static @string Name(ж<p> self) => self.Name(); }
     internal readonly partial struct pжless_TΔshape : less_TΔshape<ж<p>, ж<p>> { public static bool Less(ж<p> self, ж<p> p0) => self.Less(p0); }
     internal readonly partial struct pжnamerΔshape : namerΔshape<ж<p>> { public static @string Name(ж<p> self) => self.Name(); }
+    internal readonly partial struct pжsorted_EΔshape : sorted_EΔshape<ж<p>, ж<p>> { public static bool Less(ж<p> self, ж<p> p0) => self.Less(p0); }
+    internal readonly partial struct sorted_EΔshapeOf<T, E> : sorted_EΔshape<T, E> where T : sorted_E<E> { public static bool Less(T self, E p0) => self.Less(p0); }
     public interface fmtꓸStringerΔshape<T> { static abstract @string String(T self); }
     public interface ioꓸReaderΔshape<T> { static abstract (nint, error) Read(T self, slice<byte> p); }
     public readonly partial struct fmtꓸStringerΔshapeOf<T> : fmtꓸStringerΔshape<T> where T : fmt_package.Stringer { public static @string String(T self) => self.String(); }

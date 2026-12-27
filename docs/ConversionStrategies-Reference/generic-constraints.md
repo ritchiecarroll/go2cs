@@ -3153,7 +3153,10 @@ and its `T` is the pointer itself:
 - it hands a value whose type holds `T`, such as `&x`, a `func(T)` or an `[1]T`, to an interface: a result, an argument, a
   field, a channel or a `panic`. `errors.As(err, &e)` is one;
 - it asks for such a type: `a.([]T)`, `case *T:`, or `a.(Outer[T])` with a generic interface;
-- it hands its `T` to a generic function that does one of them.
+- it hands its `T` to a generic function that does one of them;
+- another type parameter is constrained to a type that holds `T`, as `S` is in `func First[S ~[]E, E Namer](s S) S`. The
+  argument for `S` is the caller's `[]*item`, so the one for `E` is `*item`. This holds under a self-referential constraint
+  too (`func sorted[S ~[]E, E interface{ Less(E) bool }](s S) S`).
 
 <!-- source: src/tests/Behavioral/PointerArgumentContainers/main.go:28-31 -->
 ```go
@@ -3176,12 +3179,13 @@ internal static partial any list<T, TΔnamer>(T x)
 
 A body that uses `T` alone keeps the proxy: `return x` as an `any`, `fmt.Println(x)` and `a.(T)` unwrap it.
 
-Guarded by: `PointerArgumentContainers`, output-compared with Go, over 30 forms here and in another package, and by the
+Guarded by: `PointerArgumentContainers`, output-compared with Go, over 30 forms here and in another package (`siblings.go`
+for the last item), and by the
 converter's `TestShapeWitnessContainerSelection`.
 <!-- 2026-12-26 (C3, issues 85 and 110). The rule was there for a library's functions, for the interface another package's
      value takes (foreignGenericValueCall.go). It holds for a program's functions too, and for assertions and
      self-referential constraints. No file of the standard library changes: 569 of the 571 packages of the tree with
-     generic code convert to the same text, the other two are rows. -->
+     generic code convert to the same text, the other two are rows. The last item: C3, J410 and J411 of the review, 2026-12-27. -->
 
 ### A self-referential constraint takes a shape witness where a T is held
 

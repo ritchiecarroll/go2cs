@@ -9291,6 +9291,26 @@ program in the same way.
 
 Tracked in [#110](https://github.com/ritchiecarroll/go2cs/issues/110).
 
+## <a id="a-slice-of-pointers-given-to-a-generic-function-constrained-by-its-element-type"></a>With go2cs 1.26.12.1 or earlier, a slice of pointers does not convert, or does not build, where a generic function has `S ~[]E` {#a-slice-of-pointers-given-to-a-generic-function-constrained-by-its-element-type}
+
+**Symptom.** A generic function has a type parameter for the slice and one for its element, and the element's constraint has
+methods:
+
+```go
+func First[S ~[]E, E Namer](s S) S                          { fmt.Println(s[0].Name()); return s[:1] }
+func sorted[S ~[]E, E interface{ Less(E) bool }](s S) S     { /* calls s[j].Less(s[i]) */ }
+```
+
+Given a `[]*item`, the first stops the conversion with `GO2CS2005`, "the sibling type parameter S ~[]E mentions E". The second
+converts, and the C# build stops with `CS0315`. It is the same for `M ~map[K]V` and `F ~func(E) string`. A slice of values
+converts and is right.
+
+**Fixed in the release after 1.26.12.1.**
+
+**Workaround on 1.26.12.1.** Write the slice's type without a parameter of its own: `func First[E Namer](s []E) []E`.
+<!-- 2026-12-27 (C3, on J410 and J411 of the review of claude/c3-containers-of-pointer-type-args). Run beside go run on
+     linux/amd64 at 5540164f97, red, and with the cure, equal. Guard: row PointerArgumentContainers, siblings.go. -->
+
 ## <a id="a-maps-type-descriptor-read-from-its-first-fields-address-panics"></a>With the go.* 1.26.12.1 packages or earlier, a map's type descriptor, read from its first field's address, panics {#a-maps-type-descriptor-read-from-its-first-fields-address-panics}
 
 For `t` an `internal/abi` type descriptor of a map, `(*abi.MapType)(unsafe.Pointer(&t.Size_))` panics with `invalid prefix

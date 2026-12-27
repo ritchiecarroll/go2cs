@@ -634,6 +634,48 @@ func shapeWitnessAliasingReach(t types.Type, tp *types.TypeParam, isParam bool) 
 	return false
 }
 
+// shapeWitnessSiblingHolds reports whether another type parameter of the function is constrained to a type that holds tp,
+// `[S ~[]E, E Named]`: the type argument for S holds the pointer itself, so the one for E must be the pointer too. A
+// constraint whose METHODS name tp holds none (`[E key, D keyHolder[E]]`): D's argument is widened over key's interface form,
+// which a witnessed E would leave behind (crypto/mlkem's testRoundTrip, CS0311).
+func shapeWitnessSiblingHolds(sig *types.Signature, tp *types.TypeParam) bool {
+	var termHolds func(t types.Type) bool
+
+	termHolds = func(t types.Type) bool {
+		if union, ok := types.Unalias(t).(*types.Union); ok {
+			for i := range union.Len() {
+				if termHolds(union.Term(i).Type()) {
+					return true
+				}
+			}
+
+			return false
+		}
+
+		iface, ok := t.Underlying().(*types.Interface)
+
+		if _, isTypeParam := types.Unalias(t).(*types.TypeParam); !ok || isTypeParam {
+			return typeMentionsTypeParam(t, tp, map[types.Type]bool{})
+		}
+
+		for i := range iface.NumEmbeddeds() {
+			if termHolds(iface.EmbeddedType(i)) {
+				return true
+			}
+		}
+
+		return false
+	}
+
+	for i := range sig.TypeParams().Len() {
+		if sibling := sig.TypeParams().At(i); sibling != tp && termHolds(sibling.Constraint()) {
+			return true
+		}
+	}
+
+	return false
+}
+
 // shapeWitnessSliceKept reports whether parameter j of fn is a plain []T over tp that fn's body may write or keep (zap's
 // Objects, which converts its values to a slice type and stores it): class B's element-wise copy would lose Go's
 // aliasing there, and GO2CS2006 refuses it, so the position is witnessed instead and the caller's slice binds as it is.
@@ -1136,6 +1178,10 @@ func computeShapeWitnessSelectionFiles(pkg *packages.Package, include func(*ast.
 						makesContainer[fn] = true
 					}
 
+					if shapeWitnessSiblingHolds(sig, tp) {
+						tps[i] = tp
+					}
+
 					for j := range sig.Params().Len() {
 						if shapeWitnessAliasingReach(sig.Params().At(j).Type(), tp, true) || shapeWitnessSliceKept(writes, fn, j, tp) {
 							tps[i] = tp
@@ -1154,7 +1200,7 @@ func computeShapeWitnessSelectionFiles(pkg *packages.Package, include func(*ast.
 					plain[fn] = true
 
 					for _, tp := range tps {
-						if !shapeWitnessSelfReferential(tp) || !shapeWitnessSelfPlain(sig, tp) || decl.Body != nil &&
+						if !shapeWitnessSelfReferential(tp) || !shapeWitnessSelfPlain(sig, tp) || shapeWitnessSiblingHolds(sig, tp) || decl.Body != nil &&
 							(shapeWitnessZeroObserved(decl, pkg.TypesInfo, tp) || shapeWitnessMakesContainer(pkg, decl, tp, map[*types.TypeParam]bool{})) {
 							delete(plain, fn)
 						}

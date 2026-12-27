@@ -142,8 +142,8 @@ func TestWarnRefusesADisallowedCodeAtTheCommandLine(t *testing.T) {
 }
 
 // TestNonSelfProxyRefusalIsItsOwnCode: C35's non-self refusals report GO2CS2005, never GO2CS2002, so -warn GO2CS2002
-// cannot downgrade them (their downgraded sites are not loud). The site has a sibling type parameter whose constraint
-// names O, a shape the shape witness does not select (shapeWitness.go), so it still reaches GO2CS2005.
+// cannot downgrade them (their downgraded sites are not loud). The body hands O on to a function under another constraint,
+// a shape the shape witness does not select (shapeWitness.go), so it still reaches GO2CS2005.
 func TestNonSelfProxyRefusalIsItsOwnCode(t *testing.T) {
 	dir := writeWarnFixture(t, `package main
 
@@ -153,12 +153,15 @@ type impl struct{ n int }
 
 func (p *impl) Parse(s string) bool { p.n++; return s != "" }
 
-func sibling[O parser, S ~[]O](p O, s S) O {
+func other[E any](x E) {}
+
+func onward[O parser](p O) O {
 	p.Parse("p")
+	other(p)
 	return p
 }
 
-func main() { _ = sibling(&impl{}, []*impl{}) }
+func main() { _ = onward(&impl{}) }
 `)
 
 	for _, args := range [][]string{nil, {"-warn", diagnosticProxyRefused}} {

@@ -457,13 +457,13 @@ func TestShapeWitnessLiftsNonSelfRefusals(t *testing.T) {
 		}
 	}
 
-	for _, marker := range []string{"REFUSED named", "REFUSED aliasing", "REFUSED aliasing-result", "REFUSED zero-call", "REFUSED zero-any"} {
+	for _, marker := range []string{"REFUSED named", "REFUSED aliasing", "REFUSED aliasing-result", "REFUSED zero-call", "REFUSED zero-any", "REFUSED sibling"} {
 		if line := nonSelfFixtureLine(t, marker); refused[line] {
 			t.Errorf("line %d (%s) is still refused; the shape witness carries it", line, marker)
 		}
 	}
 
-	for _, marker := range []string{"REFUSED union", "REFUSED sibling", "REFUSED onward", "REFUSED onward-any"} {
+	for _, marker := range []string{"REFUSED union", "REFUSED onward", "REFUSED onward-any"} {
 		if line := nonSelfFixtureLine(t, marker); !refused[line] {
 			t.Errorf("line %d (%s) is no longer refused; the shape witness does not select it", line, marker)
 		}
@@ -2423,6 +2423,17 @@ func switches[T Named](x T, a any) bool {
 func hands[T Named](x T) any       { x.Name(); return wrap(x) }
 func wrap[E any](x E) any          { return []E{x} }
 func selfBuilds[T Equal[T]](x T) any { x.Equal(x); return []T{x} }
+func sibling[S ~[]E, E Named](s S) string { return s[0].Name() }
+func siblings[D ~[]S, S ~[]E, E Named](d D) string { return d[0][0].Name() }
+func selfSibling[S ~[]E, E Equal[E]](s S) bool { return s[0].Equal(s[0]) }
+
+type SliceOf[E any] interface{ ~[]E }
+type holderOf[E any] interface{ Item() E }
+
+func (x *item) Item() *item { return x }
+
+func namedSibling[S SliceOf[E], E Named](s S) string { return s[0].Name() }
+func methodSibling[E Named, D holderOf[E]](d D) string { return d.Item().Name() } // NOT: D holds no E, it returns one
 
 func plain[T Named](x T) string               { return x.Name() }                                     // NOT
 func boxed[T Named](x T) any                  { x.Name(); return x }                                  // NOT
@@ -2444,6 +2455,11 @@ func main() {
 	switches(x, nil)
 	hands(x)
 	selfBuilds(x)
+	sibling([]*item{x})
+	siblings([][]*item{{x}})
+	selfSibling([]*item{x})
+	namedSibling([]*item{x})
+	methodSibling(x)
 	plain(x)
 	boxed(x)
 	prints(x)
@@ -2455,7 +2471,7 @@ func main() {
 // TestShapeWitnessContainerSelection: a function of a program whose body builds a container of its type parameter, shows
 // one as an interface or asks for one in an assertion takes the witness where a pointer instantiates it, so the container
 // is Go's own type; under the proxy `list(&x).([]*T)` was false (issue 85), and errors.As(err, &e) panicked (issue 110). A
-// body that uses T alone keeps the proxy.
+// body that uses T alone keeps the proxy. A sibling type parameter that holds E, `S ~[]E`, asks for the pointer itself too.
 func TestShapeWitnessContainerSelection(t *testing.T) {
 	selection := computeShapeWitnessSelection(loadShapeWitnessFixture(t, "containers", shapeWitnessContainerFixture))
 
@@ -2467,7 +2483,7 @@ func TestShapeWitnessContainerSelection(t *testing.T) {
 
 	sort.Strings(got)
 
-	if want := "address asserts assertsOuter builds closes hands selfBuilds switches"; strings.Join(got, " ") != want {
+	if want := "address asserts assertsOuter builds closes hands namedSibling selfBuilds selfSibling sibling siblings switches"; strings.Join(got, " ") != want {
 		t.Fatalf("selected %s\nwant     %s", strings.Join(got, " "), want)
 	}
 }
