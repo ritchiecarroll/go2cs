@@ -6811,6 +6811,53 @@ Tracked in [#163](https://github.com/ritchiecarroll/go2cs/issues/163).
      recover missed it at that commit because RuntimeErrorPanic.TryAsPanic did not know NotSupportedException; since
      claude/c1-recoverable-refusals it does (the C1 note above). -->
 
+## <a id="under-native-aot-json-panics-for-a-type-defined-over-a-struct-with-an-embedded-struct"></a>Under Native AOT, decoding JSON can panic for a type defined over a struct with an embedded struct {#under-native-aot-json-panics-for-a-type-defined-over-a-struct-with-an-embedded-struct}
+
+**Symptom.** In a Native AOT executable (`PublishAot`), the usual `UnmarshalJSON` that decodes into a second type panics where
+the struct embeds another one. Go and the JIT run it:
+
+```go
+type Meta struct{ Source string }
+
+type Event struct {
+	Meta
+	Name string `json:"name"`
+}
+
+func (e *Event) UnmarshalJSON(b []byte) error {
+	type Alias Event
+	return json.Unmarshal(b, (*Alias)(e))
+}
+```
+
+The panic is `go2cs: reflect: a pointer to the field Meta of main.Alias needs an accessor generated at run time, which a
+Native AOT program cannot do`. A type declared at package level, `type alias Event`, panics in the same way. So does any
+other code that takes the address of the embedded field through `reflect`. `MarshalJSON` written this way works.
+
+**Cause.** `reflect` takes a pointer to a field from a table that is generated for each struct type. The table of a type
+defined over another struct leaves out the embedded structs.
+
+**Workaround.** Write the struct out in the method, with the same fields and tags. Go converts the pointer as before:
+
+```go
+func (e *Event) UnmarshalJSON(b []byte) error {
+	type plain struct {
+		Meta
+		Name string `json:"name"`
+	}
+	return json.Unmarshal(b, (*plain)(e))
+}
+```
+
+The compiler refuses the conversion when a field is added to one of the two structs and not to the other. Or publish without
+Native AOT.
+<!-- 2026-12-27 (H, J445; COORD 20261227T064717Z saw the panic in a native program on win-x64, with 1.26.12.1). Run by H on win-x64 with the
+     released converters and packages of 1.26.12.1 and 1.26.11.1, beside go1.26.12: on the JIT, and on the JIT with
+     System.Runtime.CompilerServices.RuntimeFeature.IsDynamicCodeSupported set to false, which takes golib's Native AOT
+     routes. There the local and the package-level type panic with the message above, and the workaround equals Go, through
+     the pointer and through a value (`p := plain(*e)`), and MarshalJSON equals Go. Not run as a native program: the
+     workaround. InheritedTypeTemplate.FieldBoxNames left out the embeds. -->
+
 ## <a id="under-native-aot-a-generic-decode-reflectnew-and-json-iterator-can-panic-for-a-slice-of-your-own-type"></a>Under Native AOT, a decode in a generic function, `reflect.New` and json-iterator can panic for a slice, map or array of your own type {#under-native-aot-a-generic-decode-reflectnew-and-json-iterator-can-panic-for-a-slice-of-your-own-type}
 
 **Symptom.** In a Native AOT executable (`PublishAot`), this program panics where Go and the JIT run it:
