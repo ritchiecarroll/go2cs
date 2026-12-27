@@ -4,6 +4,7 @@ package lib
 
 type Set[V any] interface {
 	Iter() <-chan V
+	Send() <-chan V
 	Pair([2]V) [2]V
 }
 
@@ -15,9 +16,39 @@ func Safe[V any](v ...V) Set[V] { return &safe[V]{v} }
 
 func Unsafe[V any](v ...V) Set[V] { return &unsafe[V]{v} }
 
-func (s *safe[V]) Iter() <-chan V { return send(s.v) }
+// Both send from a goroutine that holds the receiver, so each body takes its receiver as a box.
+func (s *safe[V]) Iter() <-chan V {
+	c := make(chan V)
 
-func (u *unsafe[V]) Iter() <-chan V { return send(u.v) }
+	go func() {
+		for _, e := range s.v {
+			c <- e
+		}
+
+		close(c)
+	}()
+
+	return c
+}
+
+func (u *unsafe[V]) Iter() <-chan V {
+	c := make(chan V)
+
+	go func() {
+		for _, e := range u.v {
+			c <- e
+		}
+
+		close(c)
+	}()
+
+	return c
+}
+
+// A body that takes its receiver by reference.
+func (s *safe[V]) Send() <-chan V { return send(s.v) }
+
+func (u *unsafe[V]) Send() <-chan V { return send(u.v) }
 
 func (s *safe[V]) Fill(c chan<- V, a [2]V) { c <- a[1] }
 
@@ -29,7 +60,7 @@ func (u *unsafe[V]) Pair(a [2]V) [2]V { return [2]V{a[1], a[0]} }
 
 // Exprs are the method expressions of both types.
 func Exprs[V any]() []any {
-	return []any{(*safe[V]).Iter, (*unsafe[V]).Iter, (*safe[V]).Fill, (*unsafe[V]).Fill, (*safe[V]).Pair, (*unsafe[V]).Pair}
+	return []any{(*safe[V]).Iter, (*unsafe[V]).Iter, (*safe[V]).Send, (*unsafe[V]).Send, (*safe[V]).Fill, (*unsafe[V]).Fill, (*safe[V]).Pair, (*unsafe[V]).Pair}
 }
 
 func send[V any](v []V) <-chan V {

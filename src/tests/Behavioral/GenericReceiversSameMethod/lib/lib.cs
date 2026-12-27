@@ -4,6 +4,7 @@ partial class lib_package {
 
 partial interface Set<V> {
     /*<-*/channel<V> Iter();
+    /*<-*/channel<V> Send();
     [return: GoSigDims("func()([2])")] array<V> Pair([GoArrayDims(2)] array<V> _);
 }
 
@@ -27,9 +28,43 @@ public static Set<V> Unsafe<V>(params variadic<V> vʗp) {
     return new unsafeжSet<V>(Ꮡ(new @unsafe<V>(v)));
 }
 
-internal static /*<-*/channel<V> Iter⁔<V>(/*this*/ ref Δsafe<V> s) { return send(s.v); }
+internal static partial /*<-*/channel<V> Iter⁔<V>(/*this*/ ж<Δsafe<V>> Ꮡs) {
+    var c = new channel<V>(0);
 
-internal static /*<-*/channel<V> Iter⁔<V>(/*this*/ ref @unsafe<V> u) { return send(u.v); }
+    var cʗ1 = c;
+    goǃ([GoFunc("(*safe[...]).Iter.func1")] () => {
+        foreach (var (_, vᴛ1) in range(Ꮡs.Value.v)) {
+            var e = vᴛ1.ΔCopy();
+
+            cʗ1.ᐸꟷ(e.ΔCopy());
+        }
+
+        close(cʗ1);
+    });
+
+    return c.AsRecvOnly();
+}
+
+internal static partial /*<-*/channel<V> Iter⁔<V>(/*this*/ ж<@unsafe<V>> Ꮡu) {
+    var c = new channel<V>(0);
+
+    var cʗ1 = c;
+    goǃ([GoFunc("(*unsafe[...]).Iter.func1")] () => {
+        foreach (var (_, vᴛ1) in range(Ꮡu.Value.v)) {
+            var e = vᴛ1.ΔCopy();
+
+            cʗ1.ᐸꟷ(e.ΔCopy());
+        }
+
+        close(cʗ1);
+    });
+
+    return c.AsRecvOnly();
+}
+
+internal static /*<-*/channel<V> Send⁔<V>(/*this*/ ref Δsafe<V> s) { return send(s.v); }
+
+internal static /*<-*/channel<V> Send⁔<V>(/*this*/ ref @unsafe<V> u) { return send(u.v); }
 
 internal static void Fill⁔<V>(/*this*/ ref Δsafe<V> s, channel/*<-*/<V> c, /*[2]*/ array<V> a) {
     a = a.Clone();
@@ -56,7 +91,7 @@ internal static /*[2]*/ array<V> Pair⁔<V>(/*this*/ ref @unsafe<V> u, /*[2]*/ a
 }
 
 public static slice<any> Exprs<V>() {
-    return [((Func<ж<Δsafe<V>>, /*<-*/channel<V>>)(libᴛΔsafe.Iter)), ((Func<ж<@unsafe<V>>, /*<-*/channel<V>>)(libᴛunsafe.Iter)), ((Action<ж<Δsafe<V>>, channel/*<-*/<V>, array<V>>)(libᴛΔsafe.Fill)), ((Action<ж<@unsafe<V>>, channel<V>, array<V>>)(libᴛunsafe.Fill)), ((Func<ж<Δsafe<V>>, array<V>, array<V>>)(libᴛΔsafe.Pair)), ((Func<ж<@unsafe<V>>, array<V>, array<V>>)(libᴛunsafe.Pair))];
+    return [((Func<ж<Δsafe<V>>, /*<-*/channel<V>>)(lib_package.Iter⁔)), ((Func<ж<@unsafe<V>>, /*<-*/channel<V>>)(lib_package.Iter⁔)), ((Func<ж<Δsafe<V>>, /*<-*/channel<V>>)(libᴛΔsafe.Send)), ((Func<ж<@unsafe<V>>, /*<-*/channel<V>>)(libᴛunsafe.Send)), ((Action<ж<Δsafe<V>>, channel/*<-*/<V>, array<V>>)(libᴛΔsafe.Fill)), ((Action<ж<@unsafe<V>>, channel<V>, array<V>>)(libᴛunsafe.Fill)), ((Func<ж<Δsafe<V>>, array<V>, array<V>>)(libᴛΔsafe.Pair)), ((Func<ж<@unsafe<V>>, array<V>, array<V>>)(libᴛunsafe.Pair))];
 }
 
 internal static /*<-*/channel<V> send<V>(slice<V> v) {
