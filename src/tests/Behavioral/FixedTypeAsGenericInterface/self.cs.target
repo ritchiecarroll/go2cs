@@ -34,7 +34,7 @@ public static partial bool Put<T, TΔI>(this ref Tree<T, TΔI> t, T v)
 {
     v = v.ΔCopy();
 
-    t.last = v.ΔCopy();
+    builtin.assign(ref t.last, v);
     return TΔI.Same(v, v);
 }
 

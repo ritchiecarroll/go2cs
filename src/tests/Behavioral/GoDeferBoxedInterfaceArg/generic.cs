@@ -29,7 +29,7 @@ internal static void tell(params ꓸꓸꓸany aʗp) {
 internal static void plainSlice(slice<@string> xs) { tell("plain", len(xs)); }
 
 internal static void overSlice<T>(slice<T> xs) {
-    (xs[0], xs[1]) = (xs[1], xs[0]);
+    swap(ref xs[0], ref xs[1]);
     tell("slice", len(xs), (xs[0].ΔCopy()).OrTypedNilOf());
 }
 

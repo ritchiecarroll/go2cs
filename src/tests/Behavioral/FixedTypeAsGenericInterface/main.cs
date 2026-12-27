@@ -76,7 +76,7 @@ partial struct box<T> {
 public static @string Name<T>(this Fn<T> f) { return "fn"; }
 public static partial @string Name(this FnI f) { return "fni "u8 + f(); }
 public static nint Get(this M m) { return m["a"]; }
-internal static void Set<T>(this ref box<T> b, T v) { b.v = v.ΔCopy(); }
+internal static void Set<T>(this ref box<T> b, T v) { builtin.assign(ref b.v, v); }
 internal static T Get<T>(this box<T> b) { return b.v.ΔCopy(); }
 
 internal static Option<T> nilPtr<T>() {
