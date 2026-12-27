@@ -114,6 +114,9 @@ internal interface IFirstFieldView
     // in the slot itself (ж.Views.cs) and matches it on this. On this interface, which only FieldRefBox implements,
     // rather than a new one: a further interface on every view lengthened what Native AOT's casts walk.
     Delegate ViewToken { get; }
+
+    // How this view, a pointer to a field of the struct `source` points to, reads the field (GoReflect.ArrayPlaces.cs), or null.
+    ArrayFieldStep? ArrayFieldStep(object source, nuint start, nuint size);
 }
 
 [EditorBrowsable(EditorBrowsableState.Never)] public sealed partial class FieldRefBox<T> : ж<T>, INativeRooted, IInteriorPointer, IExactOrderToken, IFirstFieldView, IReinterpretView, IPackageLevelStorage
@@ -137,6 +140,10 @@ internal interface IFirstFieldView
     internal Delegate ViewToken => m_token;
 
     Delegate IFirstFieldView.ViewToken => m_token;
+
+    // Only a typed accessor's wrapper reads the field of any box of its struct (ж<T>.FieldRefWrappers).
+    ArrayFieldStep? IFirstFieldView.ArrayFieldStep(object source, nuint start, nuint size) =>
+        ReferenceEquals(m_source, source) && !ReferenceEquals(m_token, m_accessor) ? new ArrayFieldStep<T>(m_accessor, m_token, start, size) : null;
 
     // Create a new reference to a field in a heap allocated struct. fieldIdentity carries the
     // original accessor delegate when fieldRefFunc is a per-call closure wrapper (see the typed

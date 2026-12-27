@@ -20,8 +20,12 @@ internal interface IArrayPointer
     // Whether the way into what the pointer names, at its first byte, enters such an array.
     bool StartsWithArray { get; }
 
-    // The order token of the place `offset` bytes into an array whose elements hold no array: the common case, with no walk.
+    // The order token of the place `offset` bytes into an array whose elements hold no array, or into a struct's field that a
+    // walk has been through: the common cases, with no walk. False says only that the walk decides.
     bool TryElementPlace(nuint offset, out nuint place);
+
+    // Remembers how `view`, this pointer's pointer to the field at those bytes, reads the field, for every pointer of this type.
+    void LearnArrayField(nuint start, nuint size, object view);
 }
 
 // The Go pointer type a box holds a pointer of, whichever class the box is: `*[4]int` for a variable's, a field's and an
