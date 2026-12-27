@@ -66,7 +66,7 @@ namespace go;
     object IGoReflectSequence.ReflectWindow(nint low, nint high, nint max) => this switch
     {
         slice<T> s => s.Reslice(low, high, max),
-        array<T> a => new slice<T>((T[])a, low, high, max),
+        array<T> a => a[..].Reslice(low, high, max),
         ISlice<T> view => new slice<T>(view).Reslice(low, high, max),
         _ => throw new PanicException($"go2cs: SliceWindow: unsupported container {GetType()}")
     };
