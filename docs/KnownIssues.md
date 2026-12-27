@@ -259,6 +259,11 @@ moved by arithmetic to a pointer field beside it is not recognized: the load ans
 .NET reference, both **with no message**, and NewAt over the number of a field beside a pointer reads a zero, **with no message**.
 go2cs 1.26.11.1 also reads a wrong map through such a pointer **with no message**.
 
+In 1.26.12.1 the pointer that reflect answers for a slice or a string carries its number only, so
+`reflect.NewAt(v.Type().Elem(), v.UnsafePointer())` reads a zero element and loses a write, both **with no message**. On that
+version take the element's own pointer, `v.Index(0).Addr().UnsafePointer()`. From 1.26.12.2 on, `v.UnsafePointer()` reads and
+writes the element.
+
 Tracked in [#70](https://github.com/ritchiecarroll/go2cs/issues/70).
 <!-- 2026-12-24 (P5, 20261224T041626Z, linux/amd64 at f335ab415f): Go 7; 1.26.11.1 panics by name; here 140065337509224. A refusal
      by the block of the heap (b5a190eace) was left out: the A reviewer measured that it refuses 12 of 18 loads and stores that
@@ -3058,6 +3063,43 @@ Tracked in [#148](https://github.com/ritchiecarroll/go2cs/issues/148).
      emission (no adapter for the pair implements buffersWriter; the test package records only testMockTCPConn -> net.Conn),
      not from a run. -->
 
+## <a id="a-struct-named-as-its-embedded-interface-embedded-through-an-alias"></a>A struct that has the name of the interface it embeds, embedded in another package through an alias, can give the wrong method {#a-struct-named-as-its-embedded-interface-embedded-through-an-alias}
+
+**Symptom.** With go2cs 1.26.12.1 or earlier a call goes to a deeper embed of the same interface, and nothing reports it:
+
+```go
+// package lib
+type ReadWriter struct{ io.ReadWriter }
+type Other struct{ io.ReadWriter }
+
+// package main
+type Alias = lib.ReadWriter
+type T1 struct{ lib.Other }
+
+func (T1) Write(p []byte) (int, error) { return len(p), nil }
+
+type T struct {
+	Alias
+	T1
+}
+
+t := T{Alias{near}, T1{lib.Other{deep}}}
+t.Read(p) // Go reads near, go2cs reads deep
+```
+
+An assertion of the T to an interface with `Read` finds the wrong one as well. From go2cs 1.26.12.2 on this does not build
+(CS1061, `'T' does not contain a definition for 'ReadWriter'`), and neither does it, in every release, where there is no deeper
+embed of the interface (`type T struct { Alias; W }`, W with a `Write`).
+
+It takes all of it: another package's struct with the name of the interface it embeds, an alias of another name through which
+your struct embeds it, and a second embed or method of yours that supplies some of the interface's methods, but not all.
+
+**Workaround.** Embed the struct by its own name, `lib.ReadWriter` in place of `Alias`.
+<!-- 2026-12-27 (C4, claude/c4-ki-j469; J469). Found by a generator of structs that reach one struct of another package by two paths.
+     Run on linux/amd64 beside go1.26.12 with the converter and packages of 1.26.12.1 from nuget.org, and with b097a82c07 from
+     source: the program (`f10`, claude/c4-probe-programs), the one without the deeper embed (`f1`), and the workaround. The
+     forwarder names the field `ReadWriter`; go2cs-gen has the near one as ΔReadWriter, since its struct has that name. -->
+
 ## <a id="an-interface-with-unexported-methods-of-one-name-from-two-packages-does-not-build"></a>An interface that embeds two interfaces with unexported methods of one name, from two packages, does not build {#an-interface-with-unexported-methods-of-one-name-from-two-packages-does-not-build}
 
 `type Both interface { lib.A; Sealer }`, where `lib.A` and your package's `Sealer` each declare an unexported `seal`, has two
@@ -3420,6 +3462,76 @@ Tracked in [#143](https://github.com/ritchiecarroll/go2cs/issues/143).
      2026-12-26 (G, 20261226T195738Z; beside go run at the converter of a6dc9887b8, windows/amd64, go1.26.12): without a call of
      a method of the constraint the first two forms build; the other forms call one by themselves (`util.Zero` was not run).
      With the call: CS0315; `lib.C(st, st)`: CS0311. -->
+
+## <a id="a-constraint-that-has-a-method-and-another-packages-type-does-not-build"></a>A constraint that has a method and a type of another package does not build {#a-constraint-that-has-a-method-and-another-packages-type-does-not-build}
+
+**Symptom.** A generic type or function whose constraint lists a type of another package, and also has a method, converts, and
+its C# build stops with `CS0315`, or with `CS0310` and `CS0311`. For example, with `D32` and `D64` of a package `dec`, each with the
+method `Add`, and `type Types interface{ D32 | D64 }` there:
+
+```go
+type column[T interface {
+	dec.Types
+	Add(T) T
+}] struct{ values []T }
+
+func (c column[T]) Sum() (sum T) {
+	for _, v := range c.values {
+		sum = sum.Add(v)
+	}
+	return
+}
+
+func main() {
+	fmt.Println(column[dec.D32]{[]dec.D32{1, 2}}.Sum())
+}
+```
+
+It is the same where the method comes from an interface of the other package, `dec.Number[T]`. The Azure Blob client from v1.8.1 on
+is written this way: it imports `github.com/apache/arrow-go`, which lists the types of its package `decimal` so.
+
+**Cause.** In C# a type has to name each interface it meets where it is declared, and `D32` is in a package that is compiled first.
+
+**Workaround.** Leave one of the two out of the constraint. With the method alone, declare `type adder[T any] interface{ Add(T) T }` and
+write `column[T adder[T]]`. With the types alone, write `column[T dec.Types]`, and keep the method beside the values as a func value,
+`dec.D32.Add`.
+<!-- 2026-12-27 (P6, J466; COORD 20261227T120442Z). go2cs 1.26.12.1 as published, linux-x64, go1.26.12: the program above, CS0315; the
+     same with dec.Number[T] in place of the method, CS0310 and CS0311. Both workarounds build and print what go run prints. -->
+
+## <a id="a-struct-that-embeds-a-pointer-to-a-generic-struct-of-another-packages-type-can-fail-to-build"></a>A struct that embeds a pointer to a generic struct of another package's type can fail to build {#a-struct-that-embeds-a-pointer-to-a-generic-struct-of-another-packages-type-can-fail-to-build}
+
+**Symptom.** The C# build stops in a generated file, with `CS0117` (`does not contain a definition for 'D32'`) and `CS1525`, for a
+struct converted to an interface when it embeds a pointer to a generic struct, one of the type arguments is a type of another
+package, and an interface method comes from a struct that the generic one embeds:
+
+```go
+type refs struct{ n atomic.Int64 }
+
+func (r *refs) Retain() { r.n.Add(1) }
+
+type base[T any] struct {
+	refs
+	values []T
+}
+
+type D32Builder struct{ *base[dec.D32] }
+
+type retainer interface{ Retain() }
+
+func main() {
+	var r retainer = D32Builder{&base[dec.D32]{}}
+	r.Retain()
+}
+```
+
+It takes a method that uses the address of one of its receiver's fields, as `r.n.Add(1)` does.
+
+**Cause.** The generated code cuts the name of the generic struct at the last dot, which is inside the type argument.
+
+**Workaround.** Declare the method on the outer struct: `func (b D32Builder) Retain() { b.base.Retain() }`. A type argument of your own
+package builds too.
+<!-- 2026-12-27 (P6), found behind J466 in github.com/apache/arrow-go's Decimal128Builder. go2cs 1.26.12.1 as published, linux-x64,
+     go1.26.12: the shape above, by value and by pointer, and with two type arguments; both ways round equal go run. -->
 
 ## <a id="an-interface-method-that-writes-an-unnamed-struct-out-does-not-build-in-every-package"></a>An interface method that writes an unnamed struct out can fail to build in another package {#an-interface-method-that-writes-an-unnamed-struct-out-does-not-build-in-every-package}
 
@@ -5741,6 +5853,9 @@ dynamic type was emitted as raw Go source, names the file and line, and stops be
 - a defined map whose value is a func type returning an anonymous struct:
   `type FN map[string]func(int) struct{ Y int }`.
 
+A call that passes a defined struct for a parameter written as such a struct, `show(p)` with `func show[T any](v struct{ x, y T })`
+and `type pt struct{ x, y int }`, stops the C# build with CS1503; so does a result assigned to a `pt` (CS0029).
+
 **Cause.** go2cs gives an anonymous struct or interface a C# name of its own (a lift). A defined map's or a
 conversion's lift is a non-generic type, so a literal that names a type parameter is left as Go text, and the
 converter's dynamic-type gate refuses the package by name rather than emit a type over an unbound `T`. No lift is
@@ -5748,9 +5863,11 @@ made for an anonymous struct inside a func type.
 
 **Workaround.** Declare the struct or interface at package level as a named generic type (`type entry[T any]
 struct{ V T }`, `type getter[T any] interface{ Get() T }`) and use the name in place of the literal; for the func
-type, name its result (`type result struct{ Y int }`).
+type, name its result (`type result struct{ Y int }`). With `type pair[T any] struct{ x, y T }` the call is `show(pair[int](p))`.
 
 Tracked in [#146](https://github.com/ritchiecarroll/go2cs/issues/146).
+<!-- 2026-12-27 (C2, J451): the call with a defined struct, read with the published 1.26.12.1, linux/amd64; the workaround, for a call, a
+     result and defer, equals Go. The pointer and slice forms of such a parameter do not build with an unnamed struct either. -->
 
 <!-- 2026-12-16, P6 item D fold (P3 SEAT READ D 015045Z SHOULD-FIX 1 and 2; COORD 015456Z: keep the refusal for a
      literal that mentions a type parameter, pin both shapes, disclose the older equal-emission CS0246 sites, pin and
@@ -6412,6 +6529,23 @@ see, and the program converts and differs:
 - a write made by an element's own method, or through a package variable that holds the caller's slice by any
   declared function the callee calls; and another goroutine writing it while the callee waits.
 
+A slice of values is passed the same way where a library's function gets a `[]T` of a type `T` that a third package
+declares. go2cs does not refuse that one, so here the function's own callback is missed too, with no message:
+
+```go
+package lib // main passes a []dep.T, and an f that changes its elements
+
+func Loop[E Named](xs []E, f func(int)) (r string) {
+	for i := range xs {
+		f(i)
+		r += xs[i].Name() // the name before the change
+	}
+	return
+}
+```
+
+A function that sorts, writes or keeps such a slice has the caller's own.
+
 The refusal also over-approximates, so some calls that cannot differ from Go are refused: a call that writes
 nothing, a deferred call (`defer f()`) that runs after every read, and a call through a func value whose code is in
 fact known. Copying the slice explicitly before the call converts all of these.
@@ -6439,7 +6573,10 @@ Tracked in [#80](https://github.com/ritchiecarroll/go2cs/issues/80).
      0 refused, client-go 0 sites, behavioral 16 sites 0 refused. Census of the reach, before the
      cut: std on 5 targets has 4 widened sites, all go/ast walkList, each reachable through Walk's v.Visit; client-go
      tools/cache has none. The cure, a view in golib in place of the copy, is queued after T38 as a design-first
-     seat. -->
+     seat.
+     2026-12-27 (C3): the slice of values. Run on linux-x64 beside go1.26.12 with the released 1.26.12.1: a callback between two
+     reads, in a loop, through an interface, and over a defined number type read the old element; sort.Slice, a store, a closure
+     and a goroutine that read later, and a spread are right. 1.26.11.1 does not build that program (CS0315). -->
 
 ## <a id="a-generic-function-value-over-an-anonymous-struct-is-two-functions-across-packages"></a>A generic function value over an anonymous struct is two functions across packages {#a-generic-function-value-over-an-anonymous-struct-is-two-functions-across-packages}
 
@@ -10002,8 +10139,6 @@ are converted with the package they belong to. A folder or a package of that nam
 
 **Workaround on 1.26.12.1 or earlier.** Copy the module and rename the folder, together with the imports of it. To see
 whether a module has one, list its packages: `go list ./...` prints the import paths, and none should end in `_test`.
-
-Tracked in [#113](https://github.com/ritchiecarroll/go2cs/issues/113).
 <!-- 2026-12-23, claude/g-test-suffix-entry (COORD's order). moduleConverter.go classify, strings.HasSuffix(pkgPath, "_test").
      Found when client-go's 1,919 test rows were counted at 65e2f23e4c: 11 belong to kubernetes_test, and with the folder
      renamed all 11 equal go test. A module of four packages, one of them a test-only folder and one an imported folder of
@@ -10013,6 +10148,11 @@ Tracked in [#113](https://github.com/ritchiecarroll/go2cs/issues/113).
      Guard: testFolderPackages_test.go, red on 5540164f97. The A reviewer then found two more, a struct that embeds a type of
      `package fake_test` in a folder fake_test (CS0234) and the PkgPath above: claude/g-i113-test-names reads go list's ID for the
      package being converted, and an ordinary package's name whole. -->
+
+Tracked in [#113](https://github.com/ritchiecarroll/go2cs/issues/113).
+<!-- 2026-12-27 (P4, C2): client-go's kubernetes_test is such a folder. Read again with the published 1.26.12.1, linux/amd64, in a module of
+     seven packages with tests: -tests -recurse ran four suites and named none of the other three. A package with only tests in a
+     folder of any other name is right. -->
 
 ## <a id="with-go2cs-126121-or-earlier-a-test-that-starts-a-copy-of-its-own-program-can-fail"></a>With go2cs 1.26.12.1 or earlier, a test that starts a copy of its own program can fail {#with-go2cs-126121-or-earlier-a-test-that-starts-a-copy-of-its-own-program-can-fail}
 

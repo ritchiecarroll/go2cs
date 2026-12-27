@@ -9466,8 +9466,20 @@ func typeIsPrimitiveAlias(t types.Type) bool {
 // its operand — except that function calls and channel receives inside the operand ARE evaluated
 // (spec, "Length and capacity"). Folding those away would drop a side effect, so the caller keeps
 // the evaluating emission for them and folds only the side-effect-free operands, which is every
-// instance the corpus and reflect's tests actually contain.
+// instance the corpus and reflect's tests actually contain. A call that moved into a temporary ahead of the statement counts
+// too: Go evaluates the whole operand because of it, so `len(t.m[f()])` panics where f's answer is past the end.
 func (v *Visitor) exprHasCallOrReceive(expr ast.Expr) bool {
+	return v.findCallOrReceive(expr, nil)
+}
+
+// exprRunsCallOrReceive reports whether a call or a receive in expr runs where expr is written: one that moved into a
+// temporary ahead of the statement does not (hoistOperand).
+func (v *Visitor) exprRunsCallOrReceive(expr ast.Expr) bool {
+	return v.findCallOrReceive(expr, v.operandTemps)
+}
+
+// findCallOrReceive looks for a call or a receive in expr, outside the operands that moved names a temporary for.
+func (v *Visitor) findCallOrReceive(expr ast.Expr, moved map[ast.Expr]string) bool {
 	found := false
 
 	ast.Inspect(expr, func(n ast.Node) bool {
@@ -9475,8 +9487,7 @@ func (v *Visitor) exprHasCallOrReceive(expr ast.Expr) bool {
 			return false
 		}
 
-		// A call that moved into a temporary ahead of the statement does not run here (hoistOperand).
-		if expr, isExpr := n.(ast.Expr); isExpr && v.operandTemps[expr] != "" {
+		if expr, isExpr := n.(ast.Expr); isExpr && moved[expr] != "" {
 			return false
 		}
 

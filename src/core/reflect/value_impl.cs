@@ -1586,6 +1586,10 @@ public static Value Field(this Value v, nint i) {
 // object-identity token for a non-nil pointer (opaque, like the guintptr manual model) and 0 for nil —
 // fmt uses it only to test nil-ness (`f.UnsafePointer() != nil`) and to print an address for %p.
 public static @unsafe.Pointer UnsafePointer(this Value v) {
+    // A slice or a string answers the element it starts at, which the pointer carries (firstElementPointer).
+    if (firstElementPointer(unwrapAdapters(v.live)) is { } element) {
+        return element;
+    }
     uintptr token = reflectPointerToken(v);
     // An unsafe.Pointer value IS the answer, as in Go. Its number alone drops the storage it retains: rebuilt from the
     // number, a pointer to a pointer variable had only native memory to read (`**(**int)(v.UnsafePointer())`).
@@ -1729,11 +1733,8 @@ private static uintptr delegateMethodToken(Delegate d) {
     return ((uintptr)ManagedPointerTokens.IdentityToken(ManagedPointerTokens.MethodKey(method)));
 }
 
-// asNumber: whether a pointer answers its own number (ManagedPointerTokens.PointerNumber: what unsafe.Pointer(p) carries,
-// so `%p` agrees with it) or its order token (UnsafeAddr, for NewAt's exact resolve). Every other kind answers the same
-// either way.
-internal static uintptr reflectPointerToken(Value v, bool asNumber = true) {
-    object? cur = v.live;
+// The value in the interface adapters it is held in.
+internal static object? unwrapAdapters(object? cur) {
     while (cur is IInterfaceAdapter { Value: not null } interfaceAdapter) {
         cur = interfaceAdapter.Value;
     }
@@ -1741,11 +1742,36 @@ internal static uintptr reflectPointerToken(Value v, bool asNumber = true) {
         cur = pointerAdapter.Box;
     }
     // A value-sourced adapter wrapping a NIL delegate (a named func type crossing a foreign
-    // interface boundary) has a non-null SHELL around a null wrapped value — unwrap before the
-    // nilness test below, or the shell's own identity hash stands in for a nil func's address.
+    // interface boundary) has a non-null SHELL around a null wrapped value — unwrap before a
+    // nilness test, or the shell's own identity hash stands in for a nil func's address.
     if (cur is IValueAdapter valueAdapter) {
         cur = valueAdapter.Value;
     }
+    return cur;
+}
+
+// The pointer to the storage of a slice or a string: `&s[0]`, or for a slice of length 0 the first element of the storage behind
+// it, as in Go. The pointer carries the element's box, so NewAt, unsafe.Add and `(*T)(p)` read and write the element, and the
+// box keeps the storage alive, as it does for `unsafe.Pointer(&s[0])`. Null for every other value, for a slice of capacity 0 and
+// for an empty string, which have no element.
+internal static @unsafe.Pointer? firstElementPointer(object? cur) {
+    if (cur is ISlice slice) {
+        return slice.Capacity > 0 && GoReflect.ElementType(cur.GetType()) is { } elem
+            ? @unsafe.Pointer.FromFirstElement(GoReflect.ElementAliasBoxOfValue(GoReflect.SliceWindow(cur, elem, 0, 1), elem, 0))
+            : null;
+    }
+    if (cur is null || cur is not @string && GoReflect.KindOf(cur.GetType()) != GoReflect.String) {
+        return null;
+    }
+    object? text = cur is @string || !GoReflect.TryUnwrapWrapperValue(cur, out object? unwrapped) ? cur : unwrapped;
+    return text is @string { Length: > 0 } s ? @unsafe.Pointer.FromFirstElement(@unsafe.StringData(s)) : null;
+}
+
+// asNumber: whether a pointer answers its own number (ManagedPointerTokens.PointerNumber: what unsafe.Pointer(p) carries,
+// so `%p` agrees with it) or its order token (UnsafeAddr, for NewAt's exact resolve). Every other kind answers the same
+// either way.
+internal static uintptr reflectPointerToken(Value v, bool asNumber = true) {
+    object? cur = unwrapAdapters(v.live);
     // A defined unsafe.Pointer (`type P unsafe.Pointer`) is a wrapper struct over the pointer whose address is asked for.
     cur = unsafePointerOf(cur) ?? cur;
     // A nil CHANNEL (or any other golib container struct whose zero value is Go's nil — a boxed
@@ -1761,6 +1787,9 @@ internal static uintptr reflectPointerToken(Value v, bool asNumber = true) {
     // replaces without narrowing any existing answer.
     if (cur is null || GoReflect.IsNilGoValue(cur)) {
         return 0;
+    }
+    if (firstElementPointer(cur) is { } element) {
+        return ((uintptr)element);
     }
     // A TYPE DESCRIPTOR pointer has a number of its own that follows the type's name — see typeDescriptorNumber.
     if (typeDescriptorNumber(cur) is {} descriptorNumber) {

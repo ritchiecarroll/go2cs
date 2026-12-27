@@ -219,6 +219,25 @@ itself, through `using go;`, always works and reads a little noisier:
 @string qualified = strings_package.ToUpper("gopher");  // using go;
 ```
 
+**An import for its side effect needs a line of code.** In Go, `import _ "github.com/lib/pq"` registers a database driver, and
+`import _ "image/png"` an image format. C# has no such import: a `using` or a package reference alone does not load the
+package, and nothing is registered. Use something of the package first:
+
+<!-- illustration: one line for each kind; they stand in no source of the repository -->
+```csharp
+_ = new pq.Driver();     // before sql.Open("postgres", ...)
+_ = new png.Encoder();   // before image.Decode
+_ = md5.New();           // before crypto.MD5.New()
+```
+
+Without the line, `sql.Open` returns `sql: unknown driver "postgres" (forgotten import?)`, `image.Decode` returns
+`image: unknown format`, and `crypto.MD5.New()` panics with `crypto: requested hash function #2 is unavailable`. A program that
+uses the package anyway needs no such line.
+<!-- 2026-12-27 (C5): measured on linux-x64 with the go.* 1.26.12.1 packages, each with the package referenced, once with the
+     using alone and once with the line. The drivers were lib/pq 1.12.3 and go-sql-driver/mysql 1.10.0. The registration is in the
+     package's module initializer, which .NET runs before the first use of anything in the assembly. A line later in the same
+     method is enough too: .NET loads the package when it compiles the method. That is why the line is given before the call. -->
+
 ### How a Go declaration appears in C#
 
 | Go | C# |

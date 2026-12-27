@@ -763,7 +763,7 @@ Go's `len` is an `int`, and a bare C# literal is Go's `int32`: `9.Lsh(40)` is 0,
 `%T`. So the constant takes an `nint` cast, except where its place already makes it one, such as a comparison with an
 `int` or an index:
 
-<!-- source: src/tests/Behavioral/ArrayLengthUnevaluated/main.cs.target:288 -->
+<!-- source: src/tests/Behavioral/ArrayLengthUnevaluated/main.cs.target:289 -->
 ```csharp
     fmt.Println(x, (/* len(p) */ (nint)9).Lsh(sh), /* len(p) */ 9 * big, -(/* len(p) */ (nint)9) * big, /* len(p) */ 9 * /* len(p) */ 9 * big);
 ```
@@ -2336,7 +2336,7 @@ element dims from the slice descriptor, and records those dims on the new backin
 hand still reads them. It records the key dims of the first map the element chain reaches the same way, the record
 the converter's own slice creations make. `MakeSizedArray` applies the same factory at its innermost level:
 
-<!-- source: src/core/reflect/value_impl.cs:2471-2486 -->
+<!-- source: src/core/reflect/value_impl.cs:2500-2515 -->
 ```csharp
 object made = GoReflect.MakeContainer(st, len, cap);
 GoReflect.FillElementZeros(made, arrayDimsOfReflectType(typ.Elem()));

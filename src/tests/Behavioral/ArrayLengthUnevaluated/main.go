@@ -193,6 +193,7 @@ func main() {
 	try("first", func() { fmt.Println(first(nil)) })
 	one(&[9]int{}, 40, 1<<40)
 	one(nil, 3, 5)
+	behindCalls()
 }
 
 func id[T any](v T) T     { return v }

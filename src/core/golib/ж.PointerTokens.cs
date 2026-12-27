@@ -441,9 +441,20 @@ namespace go;
     public static nuint? OneWordNumber(object? value) => value is Delegate fn ? GoFuncCookie.Of(fn) : MapOrChanNumber(value);
 
     // Whether number is the word of the map or channel that source, a box over one, holds: the number an interface's Data
-    // word carries beside its box (unsafe.Pointer.FromInterfaceWord), which names that box at offset 0.
+    // word carries beside its box (unsafe.Pointer.FromInterfaceWord), which names that box at offset 0. The number that
+    // reflect gives a slice names the element beside it in the same way (IsElementWord).
     internal static bool IsHeldWord(object? source, nuint number) =>
-        IsIdentityToken(number) && source is IGoReflectPointer box && MapOrChanNumber(box.ReadReflectSlot()) == number;
+        IsIdentityToken(number) && (IsElementWord(source, number) || source is IGoReflectPointer box && MapOrChanNumber(box.ReadReflectSlot()) == number);
+
+    // The number of a slice or string, reflect's Value.Pointer: the order token of the element it starts at, in the identity
+    // band. The band tells it from the number of a pointer variable or a field, which reflect.NewAt refuses where nothing holds
+    // the variable any more. An element with no token (native memory, the zerobase) answers its address.
+    internal static nuint ElementWord(INilPointer element) =>
+        element.PointerOrderToken is var token && IsTaggedToken(token) ? token | (nuint)IdentityBand : token;
+
+    // Whether number is the ElementWord of source.
+    internal static bool IsElementWord(object? source, nuint number) =>
+        IsIdentityToken(number) && source is INilPointer element and not IUnsafePointer && ElementWord(element) == number;
 
     // The next id of the ONE id space identity tokens and ж tokens share: 29 bits, never 0.
     internal static ulong NextIdentity()

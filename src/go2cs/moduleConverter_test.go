@@ -369,8 +369,9 @@ func TestRecurseLocalRefsImportTheRollForward(t *testing.T) {
 }
 
 // TestLibraryOutputHoldsTheLibraryAlone: .NET copies everything a library references into the library's own output, so
-// each package of a converted module held a copy of nearly the whole standard library. golib's go.lib.output.targets
-// ends that for a library, and each root a converted project can build under imports it: the output root of -recurse, the
+// each package of a converted module holds a copy of nearly the whole standard library. golib's go.lib.output.targets
+// ends that for a library where GoCopyReferencesToLibraryOutput=false asks for it, and only there: k8s.io/api's test
+// program needs the copies (J475). Each root a converted project can build under imports it: the output root of -recurse, the
 // repository's src and the root deploy-core.ps1 writes. Not go.lib.targets, which reaches a user's own C# library. The
 // build itself is read by src/tests/PackageTests/LocalRefsPlatform (OUTPUT).
 func TestLibraryOutputHoldsTheLibraryAlone(t *testing.T) {
@@ -385,7 +386,7 @@ func TestLibraryOutputHoldsTheLibraryAlone(t *testing.T) {
 		{filepath.Join("..", "Directory.Build.targets"), `<Import Project="$(MSBuildThisFileDirectory)` + file + `"`},
 		{filepath.Join("..", "deploy-core.ps1"), `<Import Project="$(MSBuildThisFileDirectory)` + file + `"`},
 		{filepath.Join("..", filepath.FromSlash(file)), "<GoLibOutputTargetsImported>true</GoLibOutputTargetsImported>"},
-		{filepath.Join("..", filepath.FromSlash(file)), `Condition="'$(OutputType)' == 'Library' and '$(GoCopyReferencesToLibraryOutput)' != 'true' and '$(EnableDynamicLoading)' != 'true'"`},
+		{filepath.Join("..", filepath.FromSlash(file)), `Condition="'$(OutputType)' == 'Library' and '$(GoCopyReferencesToLibraryOutput)' == 'false' and '$(EnableDynamicLoading)' != 'true'"`},
 		{filepath.Join("..", filepath.FromSlash(file)), `<ReferenceCopyLocalPaths Remove="@(_GoReferenceNotCopied)" />`},
 	} {
 		if text := readGenerated(t, check.file); !strings.Contains(text, check.text) {

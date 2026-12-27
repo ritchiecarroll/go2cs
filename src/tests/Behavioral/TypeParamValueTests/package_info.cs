@@ -94,7 +94,7 @@ public static partial class main_package
     // one witness per (pointer, constraint) pair are declared once here, so every use names the same type.
 
     // <ShapeWitnesses>
-    internal interface embΔshape<T> { static abstract @string Error(T self); }
+    internal interface embΔshape<T> : errorΔshape<T> {  }
     internal interface failureΔshape<T> { static abstract @string Error(T self); }
     internal readonly partial struct APIErrorжembΔshape : embΔshape<ж<APIError>> { public static @string Error(ж<APIError> self) => self.Error(); }
     internal readonly partial struct APIErrorжfailureΔshape : failureΔshape<ж<APIError>> { public static @string Error(ж<APIError> self) => self.Error(); }
