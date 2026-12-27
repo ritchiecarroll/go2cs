@@ -63,9 +63,9 @@ internal static void main() { GoFrame ᒐ = default; try {
     Func<time.Month, time.Month, (time.Month, @string)> two = global::go.golib.GoFuncValue.Of<Func<time.Month, time.Month, (time.Month, @string)>>("ForeignValueSlice/lib.Two[time.Month]", [GoWrapper("Two[...]", "ForeignValueSlice/lib")] (time.Month ᴛ0, time.Month ᴛ1) => (lib.Two<fmt.Stringer>(new time_MonthᴠStringer(ᴛ0), new time_MonthᴠStringer(ᴛ1)) switch { var ᴛr => (ᴛr.Item1._<time.Month>(), ᴛr.Item2) }));
     var (m, s) = two(time.May, time.June);
     fmt.Println(m, s);
-    var j = lib.Join<time.Month, lib.fmtꓸStringerΔshapeDyn<time.Month>>;
+    var j = global::go.golib.GoFuncValue.Of<Func<slice<time.Month>, @string>>("ForeignValueSlice/lib.Join[time.Month]", [GoWrapper("Join[...]", "ForeignValueSlice/lib")] (slice<time.Month> ᴛ0) => lib.Join<fmt.Stringer>(builtin.widen<time.Month, fmt.Stringer>(ᴛ0, elemᴛ0 => new time_MonthᴠStringer(elemᴛ0))));
     fmt.Println(j([1, 2]), j(default));
-    Funcꓸꓸꓸ<@string, time.Month, @string> many = lib.Many<time.Month, lib.fmtꓸStringerΔshapeDyn<time.Month>>;
+    Funcꓸꓸꓸ<@string, time.Month, @string> many = global::go.golib.GoFuncValue.Of<Funcꓸꓸꓸ<@string, time.Month, @string>>("ForeignValueSlice/lib.Many[time.Month]", [GoWrapper("Many[...]", "ForeignValueSlice/lib")] (@string ᴛ0, variadic<time.Month> ᴛ1) => lib.Many<fmt.Stringer>(ᴛ0, builtin.widen<time.Month, fmt.Stringer>(ᴛ1.slice(), elemᴛ1 => new time_MonthᴠStringer(elemᴛ1)).ꓸꓸꓸ));
     fmt.Println(many(","), many(",", 3, 4), many(";"u8, slice<time.Month>([5, 6]).ꓸꓸꓸ));
     var @do = global::go.golib.GoFuncValue.Of<Action<time.Duration>>("ForeignValueSlice/lib.Do[time.Duration]", [GoWrapper("Do[...]", "ForeignValueSlice/lib")] (time.Duration ᴛ0) => lib.Do<fmt.Stringer>(new time_DurationᴠStringer(ᴛ0)));
     @do(time.Second);

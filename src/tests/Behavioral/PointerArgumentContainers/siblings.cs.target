@@ -64,7 +64,7 @@ internal static M byName<M, V, VΔNamed>(M m, params variadic<V> xsʗp)
 }
 internal static @string through<T, TΔNamed>(T x)
     where TΔNamed : struct, lib.NamedΔshape<T>
-{ return lib.Join<T, TΔNamed>(lib.First<slice<T>, T, TΔNamed>(slice<T>([x.ΔCopy(), x]))); }
+{ return lib.Join<lib.Named>(builtin.widen<T, lib.Named>(lib.First<slice<T>, T, TΔNamed>(slice<T>([x.ΔCopy(), x])), elemᴛ0 => ((any)(elemᴛ0).OrTypedNilOf())?._<lib.Named>())); }
 internal static partial any throughAny<T, TΔNamed>(T x)
     where TΔNamed : struct, lib.NamedΔshape<T>
 { return lib.First<lib.List<T>, T, TΔNamed>(new lib.List<T>(new T[]{x.ΔCopy(), x}.slice())); }

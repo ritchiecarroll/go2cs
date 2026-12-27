@@ -15,13 +15,13 @@ partial interface Visitor {
     Visitor /*w*/ Visit(Node node);
 }
 
-internal static void walkList<N, NΔNode>(Visitor v, slice<N> list)
-    where NΔNode : struct, NodeΔshape<N>
+internal static void walkList<N>(Visitor v, slice<N> list)
+    where N : Node
 {
     foreach (var (_, vᴛ1) in range(list)) {
         var node = vᴛ1.ΔCopy();
 
-        Walk(v, ((any)(node).OrTypedNilOf())?._<Node>());
+        Walk(v, node);
     }
 }
 
@@ -48,14 +48,14 @@ public static void Walk(Visitor v, Node node) {
         break;
     }
     case ж<CommentGroup> n: {
-        walkList<ж<Comment>, CommentжNodeΔshape>(v, n.List);
+        walkList(v, builtin.widen<ж<Comment>, Node>(n.List, elemᴛ1 => new CommentжNode(elemᴛ1)));
         break;
     }
     case ж<Field> n: {
         if (n.Doc != nil) {
             Walk(v, new CommentGroupжNode(n.Doc));
         }
-        walkList<ж<Ident>, IdentжNodeΔshape>(v, n.Names);
+        walkList(v, builtin.widen<ж<Ident>, Node>(n.Names, elemᴛ1 => new IdentжNode(elemᴛ1)));
         if (n.Type != nil) {
             Walk(v, n.Type);
         }
@@ -68,7 +68,7 @@ public static void Walk(Visitor v, Node node) {
         break;
     }
     case ж<FieldList> n: {
-        walkList<ж<Field>, FieldжNodeΔshape>(v, n.List);
+        walkList(v, builtin.widen<ж<Field>, Node>(n.List, elemᴛ1 => new FieldжNode(elemᴛ1)));
         break;
     }
     // Expressions
@@ -94,7 +94,7 @@ public static void Walk(Visitor v, Node node) {
         if (n.Type != nil) {
             Walk(v, n.Type);
         }
-        walkList<Expr, NodeΔshapeOf<Expr>>(v, n.Elts);
+        walkList(v, n.Elts);
         break;
     }
     case ж<ParenExpr> n: {
@@ -113,7 +113,7 @@ public static void Walk(Visitor v, Node node) {
     }
     case ж<IndexListExpr> n: {
         Walk(v, n.X);
-        walkList<Expr, NodeΔshapeOf<Expr>>(v, n.Indices);
+        walkList(v, n.Indices);
         break;
     }
     case ж<SliceExpr> n: {
@@ -138,7 +138,7 @@ public static void Walk(Visitor v, Node node) {
     }
     case ж<CallExpr> n: {
         Walk(v, n.Fun);
-        walkList<Expr, NodeΔshapeOf<Expr>>(v, n.Args);
+        walkList(v, n.Args);
         break;
     }
     case ж<StarExpr> n: {
@@ -228,8 +228,8 @@ public static void Walk(Visitor v, Node node) {
         break;
     }
     case ж<AssignStmt> n: {
-        walkList<Expr, NodeΔshapeOf<Expr>>(v, n.Lhs);
-        walkList<Expr, NodeΔshapeOf<Expr>>(v, n.Rhs);
+        walkList(v, n.Lhs);
+        walkList(v, n.Rhs);
         break;
     }
     case ж<GoStmt> n: {
@@ -241,7 +241,7 @@ public static void Walk(Visitor v, Node node) {
         break;
     }
     case ж<ReturnStmt> n: {
-        walkList<Expr, NodeΔshapeOf<Expr>>(v, n.Results);
+        walkList(v, n.Results);
         break;
     }
     case ж<BranchStmt> n: {
@@ -251,7 +251,7 @@ public static void Walk(Visitor v, Node node) {
         break;
     }
     case ж<BlockStmt> n: {
-        walkList<Stmt, NodeΔshapeOf<Stmt>>(v, n.List);
+        walkList(v, n.List);
         break;
     }
     case ж<IfStmt> n: {
@@ -266,8 +266,8 @@ public static void Walk(Visitor v, Node node) {
         break;
     }
     case ж<CaseClause> n: {
-        walkList<Expr, NodeΔshapeOf<Expr>>(v, n.List);
-        walkList<Stmt, NodeΔshapeOf<Stmt>>(v, n.Body);
+        walkList(v, n.List);
+        walkList(v, n.Body);
         break;
     }
     case ж<SwitchStmt> n: {
@@ -292,7 +292,7 @@ public static void Walk(Visitor v, Node node) {
         if (n.Comm != nil) {
             Walk(v, n.Comm);
         }
-        walkList<Stmt, NodeΔshapeOf<Stmt>>(v, n.Body);
+        walkList(v, n.Body);
         break;
     }
     case ж<SelectStmt> n: {
@@ -341,11 +341,11 @@ public static void Walk(Visitor v, Node node) {
         if (n.Doc != nil) {
             Walk(v, new CommentGroupжNode(n.Doc));
         }
-        walkList<ж<Ident>, IdentжNodeΔshape>(v, n.Names);
+        walkList(v, builtin.widen<ж<Ident>, Node>(n.Names, elemᴛ1 => new IdentжNode(elemᴛ1)));
         if (n.Type != nil) {
             Walk(v, n.Type);
         }
-        walkList<Expr, NodeΔshapeOf<Expr>>(v, n.Values);
+        walkList(v, n.Values);
         if (n.Comment != nil) {
             Walk(v, new CommentGroupжNode(n.Comment));
         }
@@ -373,7 +373,7 @@ public static void Walk(Visitor v, Node node) {
         if (n.Doc != nil) {
             Walk(v, new CommentGroupжNode(n.Doc));
         }
-        walkList<Spec, NodeΔshapeOf<Spec>>(v, n.Specs);
+        walkList(v, n.Specs);
         break;
     }
     case ж<FuncDecl> n: {
@@ -396,7 +396,7 @@ public static void Walk(Visitor v, Node node) {
             Walk(v, new CommentGroupжNode(n.Doc));
         }
         Walk(v, new IdentжNode(n.Name));
-        walkList<Decl, NodeΔshapeOf<Decl>>(v, n.Decls);
+        walkList(v, n.Decls);
         // don't walk n.Comments - they have been
         // visited already through the individual
         // nodes

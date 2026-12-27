@@ -119,10 +119,7 @@ public static partial class lib_package
     // one witness per (pointer, constraint) pair are declared once here, so every use names the same type.
 
     // <ShapeWitnesses>
-    public interface KeyedΔshape<T, K, V> { static abstract (K, V) Entry(T self); }
     public interface MergerΔshape<T, E> { static abstract E Merge(T self, E a, E b); }
-    public readonly partial struct KeyedΔshapeDyn<T, K, V> : KeyedΔshape<T, K, V> { static global::System.Func<T, (K, V)> ᴛEntry; public static (K, V) Entry(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛEntry, typeof(T), "Entry")(self); }
-    public readonly partial struct KeyedΔshapeOf<T, K, V> : KeyedΔshape<T, K, V> where T : Keyed<K, V> { public static (K, V) Entry(T self) => self.Entry(); }
     public readonly partial struct MergerΔshapeDyn<T, E> : MergerΔshape<T, E> { static global::System.Func<T, E, E, E> ᴛMerge; public static E Merge(T self, E a, E b) => global::go.golib.GoShapeWitness.Bind(ref ᴛMerge, typeof(T), "Merge")(self, a, b); }
     public readonly partial struct MergerΔshapeOf<T, E> : MergerΔshape<T, E> where T : Merger<E> { public static E Merge(T self, E a, E b) => self.Merge(a, b); }
     // </ShapeWitnesses>

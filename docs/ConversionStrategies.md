@@ -234,7 +234,7 @@ means a [golib](#the-golib-runtime-library) type or function implements it at ru
   src/core/internal/strconv/atoi.cs:265#193b08 · src/tests/Behavioral/MapCommaOk/main.cs.target:10#dea2f1 ·
   src/tests/Behavioral/RangeStatements/RangeStatements.cs.target:8#407329 · src/tests/Behavioral/LocalStringConstHoist/main.cs.target:21#3af542 + src/core/internal/strconv/atoi.cs:261-262#a94661 ·
   src/tests/Behavioral/MapCommaOk/main.cs.target:8#440e42 · src/tests/Behavioral/GenericFuncDecl/GenericFuncDecl.cs.target:7#6d8518 +
-  src/tests/Behavioral/GenericInterfaceConstraint/GenericInterfaceConstraint.go:76#f60d65 + GenericInterfaceConstraint.cs.target:71#b015bf ·
+  src/tests/Behavioral/GenericInterfaceConstraint/GenericInterfaceConstraint.go:53#b41110 + GenericInterfaceConstraint.cs.target:47#b015bf ·
   src/tests/Behavioral/TypeConversionReturnType/TypeConversionReturnType.cs.target:1#b7a909 ·
   src/tests/Behavioral/PackageVarInitOrder/registry.cs.target:14#8dd9ca · src/tests/Behavioral/LambdaFunctions/LambdaFunctions.cs.target:49#afed8b +
   src/tests/Behavioral/LocalFunctionEmission/main.cs.target:15#a71e1d (local function only from a `name := func…` short declaration
@@ -5655,29 +5655,49 @@ and `AreEqual` need no class name ([Built-in Functions](#built-in-functions)).
 
 **A method-set interface constraint becomes a plain `where` clause** that names the converted interface.
 Calling the constraint's methods on the type parameter works as in Go. A generic function keeps the clause
-only where its body uses the parameter as that interface, as `One` does; otherwise the clause is left
-out, because it would refuse a pointer type argument (see *A pointer type argument* below):
+only where its body uses the parameter as that interface, as `totalArea` does; otherwise the clause is left
+out, because it would refuse a pointer type argument (see *A pointer type argument goes in through adapters*
+below):
 <!-- clause dropped when unneeded: src/go2cs/methodSetConstraintNeed.go:17-41 `So the clause is emitted only where the body NEEDS it`, read at src/go2cs/constraintOperations.go:1794 `!v.methodSetConstraintNeeded(fn, i)` -->
 
-<!-- source: src/tests/Behavioral/ExplicitConstraintInstantiation/lib/lib.go:3-15 -->
+<!-- source: src/tests/Behavioral/GenericInterfaceConstraint/GenericInterfaceConstraint.go:12-59 -->
 ```go
-type Namer interface{ Name() string }
+type Shape interface {
+	Area() float64
+	Name() string
+}
 …
-func One[T Namer](x T) string { return "one:" + x.Name() }
+func totalArea[S Shape](shapes []S) float64 {
+	var sum float64
+	for _, s := range shapes {
+		sum += s.Area()
+	}
+	return sum
+}
 ```
-<!-- source: src/tests/Behavioral/ExplicitConstraintInstantiation/lib/lib.cs:5-21 -->
+<!-- source: src/tests/Behavioral/GenericInterfaceConstraint/GenericInterfaceConstraint.cs.target:7-54 -->
 ```csharp
-partial interface Namer {
+partial interface Shape {
+    float64 Area();
     @string Name();
 }
 …
-public static partial @string One<T>(T x)
-    where T : Namer
-{ return "one:"u8 + x.Name(); }
+internal static float64 totalArea<S>(slice<S> shapes)
+    where S : Shape
+{
+    float64 sum = default;
+    foreach (var (_, s) in range(shapes)) {
+        sum += s.Area();
+    }
+    return sum;
+}
 ```
 
-A [source generator](#source-generators) completes each converted Go type. `@string` is Go's string
-([Strings](#strings-string-and-sstring)).
+A [source generator](#source-generators) completes each converted Go type. Go's `[]S`
+is golib's [`slice<S>`](#slices-and-arrays), `@string` is Go's string
+([Strings](#strings-string-and-sstring)), and `float64` is C# `double` under its Go name. `default` is
+the zero value ([Nil and Zero Values](#nil-and-zero-values)). A `range` loop becomes a `foreach` over
+`(index, value)` pairs ([Loops, Range and Labels](#loops-range-and-labels)).
 
 An inline constraint with methods has no name for the clause to use, so the converter lifts it to a named
 interface, `<declaration>_<parameter>`: `func Show[T interface{ Name() string }]` declares
@@ -5687,54 +5707,59 @@ type parameter, the witness that carries `T`'s methods: `Ord<T, TΔOrd_T>`
 ([Reference → Generic Constraints](ConversionStrategies-Reference/generic-constraints.md#method-set-interface-constraints-bind-the-interface-directly-pointer-instantiations-project-through-the-adapter)).
 <!-- src/tests/Behavioral/InlineConstraintLift/main.go:22 `func Show[T interface{ Name() string }](t T) string` -> main.cs.target:21 `public partial interface Show_T /*dyn*/ {` and :26 `where T : Show_T`; ord.go:7 `type Ord[T interface{ Less(T) bool }] struct{ v T }` -> ord.cs.target:10 `where TΔOrd_T : struct, Ord_TΔshape<T, T>`. Naming: src/go2cs/visitFuncDecl.go:504 `name = owner + "_" + name`. -->
 
-**A pointer type argument.** In C#, a Go pointer is golib's heap box `ж<Circle>` ([Pointers](#pointers)), and the box
-does not implement an interface. A generated adapter class does ([Interfaces](#interfaces)). Where the type parameter
-stands alone in the signature, as in `One`, the call passes an adapter: `lib.One<itemжNamerᴾ>(p)`.
+**A pointer type argument goes in through adapters.** In Go, `totalArea(circles)` with a `[]*Circle`
+simply infers `S = *Circle`. In C#, a Go pointer is golib's heap box `ж<Circle>` ([Pointers](#pointers)),
+and the box does not implement `Shape`. A generated adapter class, `CircleжShape`, does
+([Interfaces](#interfaces)). So the call passes the slice through golib's `widen`, which builds a
+`slice<Shape>` of adapters, and C# instantiates `S` as `Shape`:
 
-In `totalArea(circles)` with a `[]*Circle`, `S` stands in a slice, and the slice is the caller's own: a function that
-sorts it, or a callback that changes it during the call, has to reach the caller's elements. So `S` is the pointer itself,
-and the function gets a second type parameter, a **shape witness**: a small generated struct whose static methods call
-`Circle`'s:
-
-<!-- source: src/tests/Behavioral/GenericInterfaceConstraint/GenericInterfaceConstraint.go:53-109 -->
+<!-- source: src/tests/Behavioral/GenericInterfaceConstraint/GenericInterfaceConstraint.go:24-109 -->
 ```go
-func totalArea[S Shape](shapes []S) float64 {
-	var sum float64
-	for _, s := range shapes {
-		sum += s.Area()
-	}
-	return sum
+type Circle struct {
+	R float64
 }
+
+func (c *Circle) Area() float64 {
+	return 3.0 * c.R * c.R
+}
+…
+	circles := []*Circle{&Circle{R: 1}, &Circle{R: 2}} // pointer instantiation — adapter-projected
+…
+	shapes := []Shape{&Circle{R: 1}, &Square{S: 2}}    // interface instantiation — direct
 …
 	fmt.Printf("circles: %.2f\n", totalArea(circles))
 …
 	fmt.Printf("shapes: %.2f\n", totalArea(shapes))
 ```
-<!-- source: src/tests/Behavioral/GenericInterfaceConstraint/GenericInterfaceConstraint.cs.target:46-101 -->
+<!-- source: src/tests/Behavioral/GenericInterfaceConstraint/GenericInterfaceConstraint.cs.target:18-109 -->
 ```csharp
-internal static float64 totalArea<S, SΔShape>(slice<S> shapes)
-    where SΔShape : struct, ShapeΔshape<S>
-{
-    float64 sum = default;
-    foreach (var (_, s) in range(shapes)) {
-        sum += SΔShape.Area(s);
-    }
-    return sum;
+partial struct Circle {
+    public float64 R;
+}
+
+public static float64 Area(this ref Circle c) {
+    return 3.0D * c.R * c.R;
 }
 …
-    fmt.Printf("circles: %.2f\n"u8, totalArea<ж<Circle>, CircleжShapeΔshape>(circles));
+    var circles = slice<ж<Circle>>([Ꮡ(new Circle(R: 1D)), Ꮡ(new Circle(R: 2D))]);
 …
-    fmt.Printf("shapes: %.2f\n"u8, totalArea<Shape, ShapeΔshapeOf<Shape>>(shapes));
+    var shapes = slice<Shape>([new CircleжShape(Ꮡ(new Circle(R: 1D))), new SquareжShape(Ꮡ(new Square(S: 2D)))]);
+…
+    fmt.Printf("circles: %.2f\n"u8, totalArea(builtin.widen<ж<Circle>, Shape>(circles, elemᴛ0 => new CircleжShape(elemᴛ0))));
+…
+    fmt.Printf("shapes: %.2f\n"u8, totalArea(shapes));
 ```
 
-Go's `[]S` is golib's [`slice<S>`](#slices-and-arrays), and `float64` is C# `double` under its Go name. `default` is
-the zero value ([Nil and Zero Values](#nil-and-zero-values)). A `range` loop becomes a `foreach` over
-`(index, value)` pairs ([Loops, Range and Labels](#loops-range-and-labels)). The witness is part of the function's C#
-signature, so a call with a `[]Shape` names one too, `ShapeΔshapeOf<Shape>`, which calls through the interface.
-
-A function whose constraint is `error`, or an alias of an interface without a name, still gets a copy of the slice, made of
-adapters. go2cs refuses such a call by name with [`GO2CS2006`](DiagnosticCodes.md) where the function could show the
-difference.
+`this ref Circle` is the receiver of a pointer-receiver method ([Functions and Methods](#functions-and-methods)).
+`Ꮡ(…)` takes an address, as Go's `&` does, and `.slice()` turns a C# array into a golib slice
+([Slices and Arrays](#slices-and-arrays)). The ᴛ in `elemᴛ0` marks a name the converter makes up, here the
+adapter lambda's parameter ([Reading Converted Code](#reading-converted-code-names-and-glyphs)). Each
+adapter holds the original box, so a method called through it acts on the same `Circle`. The adapters
+sit in a new slice, though, so a callee that writes the slice itself (assigns an element, appends, sorts)
+would write the copy, and one that keeps it past the call (in a closure or a `go` statement), or a call a
+`defer` or `go` statement runs later, would read the copy after the caller's writes: go2cs refuses such a
+call by name with [`GO2CS2006`](DiagnosticCodes.md) instead of converting it. A `[]Shape`
+argument already satisfies the constraint, so `totalArea(shapes)` stays as Go writes it.
 
 **An operator type set becomes `System.Numerics` operator interfaces**, so `+`, `==` and `<` compile on
 the type parameter. A Go type set lists its allowed types with `|`. `~int` means any type whose underlying

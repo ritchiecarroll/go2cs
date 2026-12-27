@@ -54,10 +54,8 @@ public partial interface Pointers_PT<T> /*dyn*/ {
     @string String();
 }
 
-public static (@string, ж<T>) Pointers<T, PTΔPointers_PT, PTΔlibꓸStringer>(params variadic<T> vsʗp)
-    /* where PT : Pointers_PT<T> (erased: PT renders as ж<T>) */
-    where PTΔPointers_PT : struct, Pointers_PTΔshape<ж<T>, T>
-    where PTΔlibꓸStringer : struct, lib.fmtꓸStringerΔshape<ж<T>>
+public static (@string, ж<T>) Pointers<T>(params variadic<T> vsʗp)
+    /* where PT : *T (erased: PT renders as ж<T>) */
 {
     var vs = vsʗp.slice();
 
@@ -67,9 +65,9 @@ public static (@string, ж<T>) Pointers<T, PTΔPointers_PT, PTΔlibꓸStringer>(
         ps = append(ps, (ж<T>)(Ꮡ(vs, i)));
     }
 
-    var (n, last) = lib.Last<ж<T>, PTΔlibꓸStringer>(ps);
+    var (n, last) = (lib.Last<fmt.Stringer>(builtin.widen<ж<T>, fmt.Stringer>(ps, elemᴛ0 => ((any)(elemᴛ0).OrTypedNilOf())?._<fmt.Stringer>())) switch { var ᴛr => (ᴛr.Item1, ᴛr.Item2 switch { { } ᴛv => ᴛv._<ж<T>>(), _ => default! }) });
 
-    return (fmt.Sprint(n, lib.Variadic<ж<T>, PTΔlibꓸStringer>(ps.ꓸꓸꓸ), lib.Variadic<ж<T>, PTΔlibꓸStringer>(ps[0], ps[1])), last);
+    return (fmt.Sprint(n, lib.Variadic<fmt.Stringer>(builtin.widen<ж<T>, fmt.Stringer>(ps, elemᴛ0 => ((any)(elemᴛ0).OrTypedNilOf())?._<fmt.Stringer>()).ꓸꓸꓸ), lib.Variadic<fmt.Stringer>(((any)(ps[0]).OrTypedNilOf())?._<fmt.Stringer>(), ((any)(ps[1]).OrTypedNilOf())?._<fmt.Stringer>())), last);
 }
 
 public partial interface Written_S /*dyn*/ {
@@ -80,13 +78,12 @@ public static partial @string Written<S>(S s)
     where S : Written_S
 { return lib.Name<fmt.Stringer>(((any)(s).OrTypedNilOf())?._<fmt.Stringer>()); }
 
-public static @string Local<S, SΔstringish, SΔlibꓸStringer>(S s)
-    where SΔstringish : struct, stringishΔshape<S>
-    where SΔlibꓸStringer : struct, lib.fmtꓸStringerΔshape<S>
+public static @string Local<S>(S s)
+    where S : stringish
 {
     s = s.ΔCopy();
 
-    return lib.Name<fmt.Stringer>(((any)(s.ΔCopy()).OrTypedNilOf())?._<fmt.Stringer>()) + lib.Variadic<S, SΔlibꓸStringer>(s.ΔCopy(), s.ΔCopy());
+    return lib.Name<fmt.Stringer>(((any)(s.ΔCopy()).OrTypedNilOf())?._<fmt.Stringer>()) + lib.Variadic<fmt.Stringer>(((any)(s.ΔCopy()).OrTypedNilOf())?._<fmt.Stringer>(), ((any)(s.ΔCopy()).OrTypedNilOf())?._<fmt.Stringer>());
 }
 
 public static partial @string Wide<S>(S s)
@@ -109,10 +106,9 @@ public static @string Number<S>(S s)
     return fmt.Sprint(lib.Name<fmt.Stringer>(((any)(s).OrTypedNilOf())?._<fmt.Stringer>()), s + builtin.ConvertToType<S>(1));
 }
 
-public static partial S Back<S, SΔstringish, SΔlibꓸStringer>(slice<S> ss)
-    where SΔstringish : struct, stringishΔshape<S>
-    where SΔlibꓸStringer : struct, lib.fmtꓸStringerΔshape<S>
-{ return lib.First<S, SΔlibꓸStringer>(ss); }
+public static partial S Back<S>(slice<S> ss)
+    where S : stringish
+{ return (lib.First<fmt.Stringer>(builtin.widen<S, fmt.Stringer>(ss, elemᴛ0 => ((any)(elemᴛ0).OrTypedNilOf())?._<fmt.Stringer>())) switch { { } ᴛv => ᴛv._<S>(), _ => default! }); }
 
 public static Func<S, @string> Value<S, SΔstringish>()
     where SΔstringish : struct, stringishΔshape<S>

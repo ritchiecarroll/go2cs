@@ -78,7 +78,7 @@ func Plain[T Script](s T) string { return s.Text() } // NOT plain parameter
 
 func Reversed[T Script](xs []T) { xs[0], xs[1] = xs[1], xs[0]; xs[0].Text() } // SELECTED written []T parameter
 
-func ReadSlice[T Script](xs []T) string { return xs[0].Text() } // SELECTED []T parameter
+func ReadSlice[T Script](xs []T) string { return xs[0].Text() } // NOT read-only []T parameter
 
 func Sorted[T lesser[T]](xs []T) []T { xs[0].Less(xs[0]); return xs } // SELECTED self-referential, []T handed back
 
@@ -266,8 +266,8 @@ func shapeWitnessFixtureLine(t *testing.T, fixture, marker string) int {
 // generic named type, the closure's forwarder, an unexported declaration a pointer instantiates, a helper a selected body
 // hands its T to (DOWNWARD), a self-referential constraint, named or in place, where a value of T is held in storage the
 // proxy would replace, an EXPORTED declaration selected from its own source whatever instantiates it (COORD's
-// ruling (b)), a foreign constraint and one written in place included, and a []T parameter --
-// and none of the NOT ones: a plain parameter, a
+// ruling (b)), a foreign constraint and one written in place included, and a []T parameter the body may write or keep --
+// and none of the NOT ones: a plain parameter, a []T parameter the body only reads (class B's copy serves it), a
 // self-referential constraint over a T that is only passed and returned, or whose method names a type constrained the
 // same way (each EXPORTED, so the declaration-intrinsic keep holds it and only its own rule can exclude it), a function whose T sits inside a pointer that has a witness of its own (`Index[*cell[T]]`),
 // an unexported declaration of either constraint instantiated only nominally, a helper whose clause is
@@ -284,7 +284,7 @@ func TestShapeWitnessSelection(t *testing.T) {
 
 	sort.Strings(got)
 
-	want := []string{"ExportedNominal carrier=true", "GHolder carrier=false", "GIndex carrier=false", "Index carrier=true", "Outer carrier=true", "ReadSlice carrier=true", "Reversed carrier=true", "SelfChildren carrier=true", "SelfField carrier=false", "SelfPlain carrier=true", "Sorted carrier=true", "Span carrier=false", "Spans carrier=true",
+	want := []string{"ExportedNominal carrier=true", "GHolder carrier=false", "GIndex carrier=false", "Index carrier=true", "Outer carrier=true", "Reversed carrier=true", "SelfChildren carrier=true", "SelfField carrier=false", "SelfPlain carrier=true", "Sorted carrier=true", "Span carrier=false", "Spans carrier=true",
 		"ViaForeign carrier=true", "ViaInline carrier=true", "ViaInlineSelf carrier=true", "forward carrier=true", "helperText carrier=true", "keptByPointer carrier=true", "stringerHolder carrier=true", "viaForeignPointer carrier=true"}
 
 	if fmt.Sprint(got) != fmt.Sprint(want) {
@@ -457,13 +457,13 @@ func TestShapeWitnessLiftsNonSelfRefusals(t *testing.T) {
 		}
 	}
 
-	for _, marker := range []string{"REFUSED named", "REFUSED aliasing", "REFUSED aliasing-result", "REFUSED zero-call", "REFUSED zero-any", "REFUSED sibling", "REFUSED onward-any"} {
+	for _, marker := range []string{"REFUSED named", "REFUSED aliasing", "REFUSED aliasing-result", "REFUSED zero-call", "REFUSED zero-any", "REFUSED sibling"} {
 		if line := nonSelfFixtureLine(t, marker); refused[line] {
 			t.Errorf("line %d (%s) is still refused; the shape witness carries it", line, marker)
 		}
 	}
 
-	for _, marker := range []string{"REFUSED union", "REFUSED onward"} {
+	for _, marker := range []string{"REFUSED union", "REFUSED onward", "REFUSED onward-any"} {
 		if line := nonSelfFixtureLine(t, marker); !refused[line] {
 			t.Errorf("line %d (%s) is no longer refused; the shape witness does not select it", line, marker)
 		}
