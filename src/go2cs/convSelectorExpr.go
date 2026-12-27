@@ -4315,7 +4315,7 @@ func (v *Visitor) hoistPointerMethodFinalBox(selectorExpr *ast.SelectorExpr) str
 	}
 
 	if v.packageReceiverCopySink() {
-		return v.declarePackageReceiverCopy(pointerMethodFinalBoxType(sel, v.info.TypeOf(selectorExpr.X)), v.pointerMethodFinalBox(selectorExpr, true))
+		return v.declarePackageReceiverCopy(pointerMethodFinalBoxType(sel, v.info.TypeOf(selectorExpr.X)), v.nilCheckedFinalBox(selectorExpr, v.pointerMethodFinalBox(selectorExpr, true)))
 	}
 
 	var tempName, base string
@@ -4338,7 +4338,7 @@ func (v *Visitor) hoistPointerMethodFinalBox(selectorExpr *ast.SelectorExpr) str
 		return ""
 	}
 
-	v.declareReceiverCopy(tempName, box, nil)
+	v.declareReceiverCopy(tempName, v.nilCheckedFinalBox(selectorExpr, box), nil)
 
 	return tempName
 }
@@ -4489,7 +4489,7 @@ func (v *Visitor) deferGoPointerPromotedReceiver(call *ast.CallExpr) string {
 		liveRoot := isIdent && v.liveReceiverRootChanges(ident)
 
 		if box := v.pointerMethodFinalBox(selectorExpr, liveRoot); box != "" || !liveRoot {
-			return box
+			return v.nilCheckedFinalBox(selectorExpr, box)
 		}
 
 		// A pointer method called directly on a re-pointed pointer variable snapshots the pointer, its box: the call's

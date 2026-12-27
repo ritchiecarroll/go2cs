@@ -79,7 +79,7 @@ internal static void deferredAliasedPlaces(Second pʗp, ж<Link> q) { GoFrame �
         fmt.Println("places:", Ꮡp.Value.N, Ꮡmade.Value.N, listʗ1[0].N, listʗ1[1].N, fieldʗ1.l.N, Ꮡlocal.Value.l.N, Ꮡbundle.Value.N);
     }, ref ᒐ);
     defer(Ꮡp.Add, (nint)1, ref ᒐ);
-    defer(q.Add, (nint)2, ref ᒐ);
+    defer(q.nilcheck().Add, (nint)2, ref ᒐ);
     defer(Ꮡmade.Log, (@string)"made", ref ᒐ);
     var listʗ2 = list;
     defer(Ꮡ(listʗ2, i).Add, (nint)100, ref ᒐ);

@@ -846,7 +846,7 @@ func (v *Visitor) boxForwardsPastHiddenEmbed(selectorExpr *ast.SelectorExpr) boo
 // "" for any other selection, and where the walk still names such an embed: GO2CS2026 refuses that call.
 func (v *Visitor) pointerPromotedBoxGroup(selectorExpr *ast.SelectorExpr, methodSel string) string {
 	if box := v.pointerMethodFinalBox(selectorExpr, false); box != "" {
-		return box + methodSel
+		return v.nilCheckedFinalBox(selectorExpr, box) + methodSel
 	}
 
 	return ""
@@ -956,6 +956,18 @@ func (v *Visitor) pointerMethodFinalBoxFrom(selectorExpr *ast.SelectorExpr, base
 	}
 
 	return base
+}
+
+// nilCheckedFinalBox is box, the pointerMethodFinalBox of a selection, where the program binds the method and does not call
+// it at once: `var recvʗ1 = t.mid.nilcheck();` for `f := t.Show` over `type top struct{ *mid }`, `type mid struct{ midv }`
+// with Show on *midv. Go's receiver is the address of the value embed below the pointer, `&t.mid.midv`, which panics there
+// when the pointer is nil. A path that ends at the pointer itself binds a nil receiver, as Go does, and needs no check.
+func (v *Visitor) nilCheckedFinalBox(selectorExpr *ast.SelectorExpr, box string) string {
+	if path, _ := pointerMethodValueTail(v.info.Selections[selectorExpr]); path == nil || box == "" {
+		return box
+	}
+
+	return box + ".nilcheck()"
 }
 
 // pointerMethodFinalBoxType is the type of the box pointerMethodFinalBox renders for a selection.

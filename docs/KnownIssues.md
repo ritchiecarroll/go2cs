@@ -2991,6 +2991,18 @@ CS0111. **Workaround:** give the method in your package another name. Declaring 
 <!-- 2026-12-22 (C4, claude/c4-unexported-name-identity): measured on linux/amd64, before that seat and with it. A STRUCT with
      both methods is right (row UnexportedNameIdentity). -->
 
+## <a id="a-method-bound-on-a-nil-pointer-panics-at-the-call"></a>A method bound on a nil pointer to a struct that embeds the method's type panics at the call, not where it is bound {#a-method-bound-on-a-nil-pointer-panics-at-the-call}
+
+**Symptom.** With `type inner struct{ n int }`, `func (i *inner) Name() string` and `type outer struct{ inner }`, a nil
+`p` of type `*outer` and `f := p.Name`, Go panics with a nil pointer dereference at that line, because the method's
+receiver is the address of the field `p.inner`. The converted program binds `f` and panics when `f` is called. A program
+that binds the method and never calls it runs on. A direct call, a deferred call and a `go` statement panic where Go does.
+
+**Workaround.** Test `p != nil` before you bind the method.
+<!-- 2026-12-26 (P6, J378): `var f = () => pʗ1.Name();` for a plain pointer variable. A checked temporary in front of it would
+     stand before every `f := t.Errorf` on a *testing.T. A path through an embedded POINTER has the temporary already, and
+     takes the check there. -->
+
 ## <a id="method-value-past-unexported-embed-refused"></a>A method value bound past another package's unexported embed is refused {#method-value-past-unexported-embed-refused}
 
 **Symptom.** Converting a package stops with error `GO2CS2026` at a method value such as `read := p.Read`, a deferred
@@ -6598,6 +6610,23 @@ These issues are fixed and affect only the releases each entry names.
      releases before 1.26.11.1". The named-context shift entry below is in 1.26.11.1 itself (its Limitations bullet is
      at nuget-1.26.11.1, line 236 of that tag's Limitations page) and cured on master, so the sentence now says what every entry here
      shares. -->
+
+## <a id="the-address-of-a-field-behind-a-nil-pointer-does-not-panic"></a>With go2cs 1.26.12.1 or earlier, the address of a field behind a nil embedded pointer does not panic {#the-address-of-a-field-behind-a-nil-pointer-does-not-panic}
+
+**Symptom.** With `type leaf struct{ n int }`, `type branch struct{ leaf }` and `type tree struct{ *branch }`, a zero
+`tree` named `t` and `func (l *leaf) IsNil() bool { return l == nil }`, `t.IsNil()` is false. In Go the call panics with
+a nil pointer dereference, because the receiver is the address of a field behind the nil `t.branch`. It is silent where
+the method never reads its receiver. The same holds for `&t.leaf` and `&t.n`, for `f := t.IsNil`, for a method
+expression, and for a call through an interface that holds `&t`. `go t.IsNil()` panics in the new goroutine and not at
+the statement, so a `recover` around the statement does not see it.
+
+**Fix.** Fixed in the release after 1.26.12.1, except for [a method bound on a nil pointer
+variable](#a-method-bound-on-a-nil-pointer-panics-at-the-call).
+
+**Workaround on 1.26.12.1.** Test the embedded pointer, `t.branch != nil`, before the call or before you take the address.
+<!-- 2026-12-26 (P6, J378): a struct's constructor sets a nil pointer field to a box that is nil, and `of` gave a view of it.
+     `of` on such a box now panics, and a bound, deferred or spawned method takes `.nilcheck()` on the pointer its value embed
+     lies behind. Pinned by the row PromotedNilEmbedded, red at 41428c7ddc. -->
 
 ## <a id="reflect-gives-a-nil-unsafe-pointer-as-a-nil-interface"></a>With go2cs 1.26.12.1 or earlier, `reflect` gives a nil `unsafe.Pointer` as a nil interface {#reflect-gives-a-nil-unsafe-pointer-as-a-nil-interface}
 

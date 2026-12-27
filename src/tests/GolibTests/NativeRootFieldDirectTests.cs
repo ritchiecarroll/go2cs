@@ -146,13 +146,12 @@ public class NativeRootFieldDirectTests
     // ---- identity arms: each keeps today's route ----
 
     [TestMethod]
-    public void ANilNativeRootKeepsTodaysView()
+    public void ANilNativeRootHasNoField()
     {
         ж<NativeRootProbe> nilRoot = new NativeBox<NativeRootProbe>(0);
 
-        ж<uint16> field = nilRoot.of(ᏑPort);
-
-        Assert.IsInstanceOfType(field, typeof(FieldRefBox<uint16>), "a nil root has no address to answer from, so it keeps the view");
+        Assert.ThrowsException<PanicException>(() => nilRoot.of(ᏑPort), "Go's &p.port panics when p is nil");
+        Assert.ThrowsException<PanicException>(() => nilRoot.of(PortWithoutAGoName), "and so does a field with no known Go layout");
     }
 
     [TestMethod]
