@@ -386,6 +386,7 @@ zero
 ж
 Ꮡ
 Ꮡelem
+Ꮡvar
 ᐧ
 ᐧᐧ
 ᐸꟷ
@@ -802,6 +803,7 @@ go.builtin :: method static go.ElementAddress<T> Ꮡelem<T>(go.array<T>, System.
 go.builtin :: method static go.ElementAddress<T> Ꮡelem<T>(go.slice<T>, System.Int32)
 go.builtin :: method static go.ElementAddress<T> Ꮡelem<T>(go.slice<T>, System.IntPtr)
 go.builtin :: method static go.ElementAddress<T> Ꮡelem<T>(go.slice<T>, System.UInt64)
+go.builtin :: method static go.ж<T> Ꮡvar<T>(go.golib.VariableRef<T>)
 go.builtin :: method static go.PanicException panic(System.Object)
 go.builtin :: method static go.RangeOverInt<System.IntPtr> range(System.Int32)
 go.builtin :: method static go.RangeOverInt<System.IntPtr> range(System.IntPtr)

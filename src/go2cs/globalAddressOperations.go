@@ -399,6 +399,80 @@ func markExportedBoxOnlyGlobals(pkg *types.Package, files []*ast.File, into map[
 	}
 }
 
+// foreignVariableAddress renders the address of ANOTHER package's package-level variable, `&pkg.V`, written or synthesized
+// for a pointer-receiver call (`syscall.ForkLock.RLock()`). `Ꮡ(pkg.V)` boxes a COPY: a write through it was lost, and a lock
+// taken through one fresh box was released through another (darwin's os.Pipe, `fatal error: sync: RUnlock of unlocked
+// RWMutex`, 2026-09-03).
+//
+//   - Where the owner's emission declares a box (importedGlobalIsBoxed: every value kind, and a pointer or an interface
+//     whose own package takes its address), that box: `pkg.ᏑV`.
+//   - Where the owner keeps a plain field, because the type is a pointer or an interface (markExportedBoxOnlyGlobals), or
+//     keeps the storage elsewhere (externalStorageVars), a reference to the variable: `Ꮡvar(static () => ref io.EOF)`, one
+//     pointer for each variable (golib's builtin.VariableAddress.cs).
+//   - "" for every other operand, and for a variable that forwards to another symbol: a property with nothing to refer to,
+//     which keeps the copy.
+func (v *Visitor) foreignVariableAddress(expr ast.Expr) string {
+	var ident *ast.Ident
+	qualifier := ""
+
+	switch x := expr.(type) {
+	case *ast.Ident:
+		ident = x
+	case *ast.SelectorExpr:
+		if v.selectorBasePackageObj(x) == nil {
+			return ""
+		}
+
+		ident, qualifier = x.Sel, v.convExpr(x.X, nil)+"."
+	default:
+		return ""
+	}
+
+	varObj, ok := v.info.ObjectOf(ident).(*types.Var)
+
+	if !ok || varObj.Pkg() == nil || varObj.Pkg() == v.pkg || varObj.Parent() != varObj.Pkg().Scope() {
+		return ""
+	}
+
+	if importedGlobalIsBoxed(varObj) {
+		return qualifier + AddressPrefix + v.foreignVariableMember(varObj)
+	}
+
+	if importedForwards(varObj) {
+		return ""
+	}
+
+	return fmt.Sprintf("%svar(static () => ref %s)", AddressPrefix, v.convExpr(expr, nil))
+}
+
+// foreignVariableMember is the name another package's variable is declared under, which its box is named after: a variable
+// the owner renamed for a collision (`var Tid` beside `func (*T) Tid()`, declared `ΔTid`) is boxed `ᏑΔTid`, and the name is
+// in the owner's published `const:` record, as a value reference reads it (`lib.ᏑTid` was CS0117).
+func (v *Visitor) foreignVariableMember(varObj *types.Var) string {
+	if renamed, ok := v.foreignRenamedValueMember(varObj); ok {
+		return renamed
+	}
+
+	return strings.TrimPrefix(getSanitizedIdentifier(varObj.Name()), "@")
+}
+
+// importedForwards reports whether another package's variable is emitted as a property that forwards to another symbol's
+// storage (linknameForwardVars). A registered external storage (externalStorageVars) answers by reference and is none.
+func importedForwards(varObj *types.Var) bool {
+	owner := varObj.Pkg()
+
+	if _, external := externalStorageVars[owner.Path()+"."+varObj.Name()]; external || currentLoadedPackage == nil {
+		return false
+	}
+
+	packageLock.Lock()
+	defer packageLock.Unlock()
+
+	loaded := loadedPackageSource(currentLoadedPackage, owner)
+
+	return loaded != nil && linknameForwardVars(owner, loaded.Syntax)[varObj.Name()]
+}
+
 // linknameForwardVars names the package-level vars of `pkg` whose storage is ANOTHER symbol's, which
 // visitValueSpec emits as a forwarding property and never as a field of their own: a two-argument
 // `//go:linkname local remote` pull (varLinknamePull), and the inverted alias the registry records

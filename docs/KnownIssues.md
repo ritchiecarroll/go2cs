@@ -39,17 +39,6 @@ Issues fixed in 1.26.12.1 that remain only in earlier releases are at the end of
        silently; "Fix owed" restated as still open (the three golib projections are unchanged at 97cca467a2);
      - runtime.Caller: tests compiled unoptimized is master only (GoTestOptimize absent at the tag). -->
 
-## Writes through the address of another package's pointer or interface variable are lost
-
-Taking the address of a variable that another package exports gives a pointer to the variable itself when its
-type is a value type. When its type is a pointer or an interface (`&otherpkg.ErrMissing`, for an
-`ErrMissing error`), the pointer refers to a copy, and so does the address of `runtime.MemProfileRate` and of a
-variable declared with a two-argument `//go:linkname`.
-[Limitations](Limitations.md#what-converts-but-doesnt-behave-exactly-like-go) describes the cases and the
-workarounds.
-
-Tracked in [#69](https://github.com/ritchiecarroll/go2cs/issues/69).
-
 ## <a id="an-interfaces-type-and-data-words-through-unsafe-have-four-limits"></a>An interface's Type and Data words through `unsafe` have four limits {#an-interfaces-type-and-data-words-through-unsafe-have-four-limits}
 
 Reading an interface as Go's two words, `(*eface)(unsafe.Pointer(&i))`, and writing them back, whole or one at a time,
@@ -8804,7 +8793,7 @@ reports it. `Count += 2`, or an assignment beside a second use of the name, stop
 **Cause.** The converter took the name for a new variable and declared one, and the address was that of a copy.
 
 **Fix.** Fixed in go2cs 1.26.12.1; re-convert with it. The address of a variable whose type is a pointer or an interface
-[is still a copy](#writes-through-the-address-of-another-packages-pointer-or-interface-variable-are-lost), as it is for
+[is that of a copy up to 1.26.12.1](#writes-through-the-address-of-another-packages-pointer-or-interface-variable-are-lost), as it is for
 `lib.Count`. One form still does not build: a local variable declared with the same name after the function has used the
 imported one, `Count, k := 30, *p` below `fmt.Println(Count)` (CS0841). Give the local another name.
 
@@ -9192,6 +9181,29 @@ new one. It then compared the element with itself, and a func that is not nil is
      TestUnstableRestore and TestUnstableNextSnapshot/1 compare a raftpb.Snapshot with its proto.Clone through
      require.Equal. Run on linux with packages 1.26.11.1 and 1.26.12.1-ci.51687992725: false in both, and proto.Equal
      true. Guard: behavioral row DeepEqual, the lines over infoAt and nans, red at 1e78772c53. -->
+
+## <a id="writes-through-the-address-of-another-packages-pointer-or-interface-variable-are-lost"></a>With go2cs 1.26.12.1 or earlier, writes through the address of another package's pointer or interface variable are lost {#writes-through-the-address-of-another-packages-pointer-or-interface-variable-are-lost}
+
+**Symptom.** `p := &otherpkg.ErrMissing`, for an `ErrMissing error`, then `*p = err` leaves the variable as it was, and
+nothing reports it. It is so for every variable of another package whose type is a pointer or an interface, and for
+`runtime.MemProfileRate`: `&otherpkg.ErrMissing` was the address of a copy. Two such addresses were not equal either. The
+address of a variable of any other type is right.
+
+**Fixed in the release after 1.26.12.1.** Re-convert the code that takes the address, and take that release's `go.*`
+packages.
+
+One case is left: a variable that the other package declares with a two-argument `//go:linkname`, so that its storage is a
+third package's. Its address is still that of a copy, for every type
+([Limitations](Limitations.md#what-converts-but-doesnt-behave-exactly-like-go)).
+
+**Workaround on 1.26.12.1.** Take the address in the declaring package, or have it export an accessor. Reading the variable,
+assigning to it and calling its methods work.
+
+Tracked in [#69](https://github.com/ritchiecarroll/go2cs/issues/69).
+<!-- 2026-12-26 (C3, issue 69; COORD's ruling of that day, docs/phase4/DESIGN-crosspkg-exported-box.md, OQ-1). The site refers
+     to the variable: `Ꮡvar(static () => ref io.EOF)`, foreignVariableAddress in globalAddressOperations.go and golib's
+     builtin.VariableAddress.cs. Guard: row CrossPackageExportedVarAddress, refs.go. Every exported pointer and interface
+     variable of the standard library's public packages, 406 on linux/amd64, written through its address and restored. -->
 
 ## <a id="a-slice-a-generic-function-builds-of-a-pointer-type-argument-is-not-found-by-a-type-assertion"></a>With go2cs 1.26.12.1 or earlier, an assertion can miss a slice, map, func or pointer built of a generic function's pointer type argument {#a-slice-a-generic-function-builds-of-a-pointer-type-argument-is-not-found-by-a-type-assertion}
 

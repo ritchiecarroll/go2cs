@@ -284,24 +284,24 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
        process with System.AccessViolationException in slice<byte>'s constructor and the recover does not run;
        the three workaround forms print Go's lines. Census: 0 sites in the standard library on four targets and 0
        in the demo closures. DESIGN-array-pointer-doors.md 19.7. -->
-* **The address of another package's pointer- or interface-typed variable is the address of a copy.** An
-  exported variable with a value type has its own storage, so `&otherpkg.V`, `f := otherpkg.V.Reset`,
-  `flag.BoolVar(&otherpkg.Debug, ...)` and `&otherpkg.S.Field` reach the variable itself, as in Go. Two kinds are
-  still handed to another package as a copy when it takes their address, so a write through it never reaches the
-  variable: a variable whose type is a pointer or an interface (`&otherpkg.ErrMissing`), and a variable whose
-  storage lives somewhere else (`runtime.MemProfileRate`, or one declared with a two-argument `//go:linkname`).
-  Reading them, assigning to them and calling their methods work. Take the address in the declaring package, or
-  have it export an accessor
+* **The address of a variable that another package pulls with `//go:linkname` is the address of a copy.** `&otherpkg.V` is
+  the variable itself, as in Go, and so are `f := otherpkg.V.Reset`, `flag.BoolVar(&otherpkg.Debug, ...)` and
+  `&otherpkg.S.Field`. The exception is a `V` that `otherpkg` declares with a two-argument `//go:linkname`: its storage is a
+  third package's, and `otherpkg` only forwards to it, so a write through its address never reaches it. Reading it and
+  assigning to it work. Take the address in the package that has the storage, or have it export an accessor. Up to 1.26.12.1
+  the address of a variable whose type is a pointer or an interface was that of a copy too
   ([Known issues](KnownIssues.md#writes-through-the-address-of-another-packages-pointer-or-interface-variable-are-lost)).
   <!-- The fix of 1.26.10.2 (docs/phase4/DESIGN-crosspkg-exported-box.md, ACCEPTED; owner's option (b) of 2026-10-25,
        COORD's OQ-1 ruling value kind only). The owner boxes an exported value-kind var:
        src/go2cs/globalAddressOperations.go:365 (`func markExportedBoxOnlyGlobals(pkg *types.Package, files []*ast.File, into map[types.Object]bool) {`),
        skipping a pointer, an interface, `package main`, and a linkname forward or registered external-storage var:
-       :407 (`func linknameForwardVars(pkg *types.Package, files []*ast.File) map[string]bool {`) and
-       :442 (`var externalStorageVars = map[string]string{`). An importer runs the same predicate over the owner's
-       syntax, :479 (`func importedGlobalIsBoxed(varObj *types.Var) bool {`), and roots a field or element address on
-       the owner's box, :537 (`func (v *Visitor) rootsAtImportedBoxedGlobal(expr ast.Expr) bool {`).
+       :481 (`func linknameForwardVars(pkg *types.Package, files []*ast.File) map[string]bool {`) and
+       :516 (`var externalStorageVars = map[string]string{`). An importer runs the same predicate over the owner's
+       syntax, :553 (`func importedGlobalIsBoxed(varObj *types.Var) bool {`), and roots a field or element address on
+       the owner's box, :611 (`func (v *Visitor) rootsAtImportedBoxedGlobal(expr ast.Expr) bool {`).
        Behavioral guard: src/tests/Behavioral/CrossPackageExportedVarAddress (every shape above, against Go's output).
+       Since the release after 1.26.12.1 (C3, issue 69) a pointer or an interface, and a registered external-storage var, is
+       reached by a reference instead, :414 (`func (v *Visitor) foreignVariableAddress(expr ast.Expr) string {`).
        Before 1.26.10.2 every non-pointer exported var bound a copy unless its own package addressed it (diagnosed by
        lane R on windows/amd64 and linux/amd64 at 9b0269c2e8, 2026-10-25). -->
 * **Garbage collection is .NET's.** An object your function just stopped using may not be collectible

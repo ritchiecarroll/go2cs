@@ -68,7 +68,8 @@ func convertCrossPackageBoxFixture(t *testing.T) (libCs, mainCs string) {
 		"\te := &lib.Arr[1]\n"+
 		"\tpp := &lib.P\n"+
 		"\tee := &lib.E\n"+
-		"\tfmt.Println(*p, *q, *e, pp, ee, Debug, lib.Pulled, lib.Touch())\n"+
+		"\tfw := &lib.Pulled\n"+
+		"\tfmt.Println(*p, *q, *e, pp, ee, fw, Debug, lib.Pulled, lib.Touch())\n"+
 		"}\n")
 
 	goRoot := build.Default.GOROOT
@@ -153,6 +154,11 @@ func TestExportedValueVarIsBoxedAcrossPackages(t *testing.T) {
 		"lib.ᏑV.Inc",
 		"lib.ᏑS.ᏑN", // the field's address property (parity seat #32)
 		"lib.ᏑArr.at<nint>(1)",
+		// A pointer and an interface stay plain fields, which a reference reaches (issue 69).
+		"var pp = Ꮡvar(static () => ref lib.P);",
+		"var ee = Ꮡvar(static () => ref lib.E);",
+		// A forward is a property with nothing to refer to: its address is still that of a copy.
+		"var fw = Ꮡ(lib.Pulled);",
 	} {
 		if !strings.Contains(main, want) {
 			t.Errorf("the importer does not bind the library's box; want %q in:\n%s", want, main)

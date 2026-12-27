@@ -435,6 +435,7 @@ var golibBuiltinMembers = nameSet(
 	"ж",
 	"Ꮡ",
 	"Ꮡelem",
+	"Ꮡvar",
 	"ᐧ",
 	"ᐧᐧ",
 	"ᐸꟷ",
