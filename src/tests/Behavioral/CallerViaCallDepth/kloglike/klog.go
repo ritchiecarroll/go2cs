@@ -53,3 +53,46 @@ func Pong(logger logr.Logger, depth int, n int, msg string) {
 	}
 	infoS(logger, depth, msg)
 }
+
+// Handler is a function that logs an error; Handlers are the ones Report runs.
+type Handler func(logger logr.Logger, msg string, keysAndValues ...any)
+
+var Handlers = []Handler{logHandler}
+
+func logHandler(logger logr.Logger, msg string, keysAndValues ...any) {
+	logger.WithCallDepth(3).Info(msg, keysAndValues...)
+}
+
+func runHandlers(logger logr.Logger, msg string, keysAndValues ...any) {
+	for _, fn := range Handlers {
+		fn(logger, msg, keysAndValues...)
+	}
+}
+
+// Report reaches logHandler through a function value: no call names it.
+func Report(logger logr.Logger, msg string, keysAndValues ...any) {
+	runHandlers(logger, msg, keysAndValues...)
+}
+
+type writer interface {
+	write(logger logr.Logger, msg string, keysAndValues ...any)
+}
+
+type infoWriter struct{}
+
+func (infoWriter) write(logger logr.Logger, msg string, keysAndValues ...any) {
+	logger.WithCallDepth(3).Info(msg, keysAndValues...)
+}
+
+var writers = []writer{infoWriter{}}
+
+func runWriters(logger logr.Logger, msg string, keysAndValues ...any) {
+	for _, w := range writers {
+		w.write(logger, msg, keysAndValues...)
+	}
+}
+
+// Dispatch reaches write through an interface.
+func Dispatch(logger logr.Logger, msg string, keysAndValues ...any) {
+	runWriters(logger, msg, keysAndValues...)
+}

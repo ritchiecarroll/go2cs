@@ -10,6 +10,7 @@
 // importing type aliases at a namespace level.
 
 // <ImportedTypeAliases>
+using logr = go.github.com.go_logr.logr_package;
 // </ImportedTypeAliases>
 
 using go;
@@ -39,6 +40,7 @@ using System.Runtime.CompilerServices;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<infoWriter, writer>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -52,12 +54,13 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("klog.go", "klog.cs", "AA0YlKKClKiigrqigrqiqIKCgpSmgoKClA==")]
+[assembly: GoPositionMap("klog.go", "klog.cs", "AA0YlKKClKiigrqigrqiqIKCgpSmgoKClMykoqaigrqiAAkSoqaUooK6og==")]
 // </GoSourcePositionMaps>
 
 namespace go.CallerViaCallDepth;
 
 using static go.CallerViaCallDepth.kloglike_package;
+using logr = go.github.com.go_logr.logr_package;
 using ꓸꓸꓸany = variadic<any>;
 
 [GoPackage("kloglike")]
@@ -70,6 +73,8 @@ public static partial class kloglike_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial interface writer {}
+    internal partial struct infoWriter {}
     public partial struct Verbose {}
     // </TypeAccessibility>
 
@@ -91,6 +96,7 @@ public static partial class kloglike_package
 
 // <MethodHolders>
 [GoMethodHost(typeof(kloglike_package.Verbose)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class kloglikeᴛVerbose;
+[GoMethodHost(typeof(kloglike_package.infoWriter)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class kloglikeᴛinfoWriter;
 // </MethodHolders>
 
 // A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
@@ -101,5 +107,8 @@ public static partial class kloglike_package
 partial class kloglikeᴛVerbose {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void InfoS(this Verbose v, @string msg, params ꓸꓸꓸany keysAndValuesʗp) => kloglike_package.InfoS⁔(v, msg, keysAndValuesʗp);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void InfoSDepth(this Verbose v, nint depth, @string msg, params ꓸꓸꓸany keysAndValuesʗp) => kloglike_package.InfoSDepth⁔(v, depth, msg, keysAndValuesʗp);
+}
+partial class kloglikeᴛinfoWriter {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void write(this infoWriter _, logr.Logger logger, @string msg, params ꓸꓸꓸany keysAndValuesʗp) => kloglike_package.write⁔(_, logger, msg, keysAndValuesʗp);
 }
 // </MethodForwarders>

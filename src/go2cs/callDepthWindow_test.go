@@ -239,6 +239,80 @@ func Local(logger logr.Logger, msg string) string {
 	return out
 }
 
+// FUNCTION VALUE -- apimachinery's utilruntime shape: handle reaches logOne through a list of functions, so the 3
+// logOne skips counts logOne, handle and Report, though no call names logOne.
+type Handler func(logger logr.Logger, msg string)
+
+var Handlers = []Handler{logOne}
+
+func logOne(logger logr.Logger, msg string) {
+	if msg != "" {
+		logger.WithCallDepth(3).Info(msg)
+	}
+}
+
+func handle(logger logr.Logger, msg string) {
+	for _, fn := range Handlers {
+		fn(logger, msg)
+	}
+}
+
+func Report(logger logr.Logger, msg string) {
+	if msg != "" {
+		handle(logger, msg)
+	}
+}
+
+func callsReport(logger logr.Logger) {
+	if on {
+		Report(logger, "x")
+	}
+}
+
+// OTHER SIGNATURE -- a function value of another type cannot be logOne, so nothing here is counted.
+func otherSignature(fns []func(string), msg string) {
+	for _, fn := range fns {
+		fn(msg)
+	}
+}
+
+func callsOtherSignature(fns []func(string)) {
+	if on {
+		otherSignature(fns, "x")
+	}
+}
+
+// INTERFACE METHOD -- write's 3 counts write, dispatch and ReportVia, and dispatch names only the interface's write.
+type writer interface{ write(logger logr.Logger, msg string) }
+
+type fileWriter struct{}
+
+func (fileWriter) write(logger logr.Logger, msg string) {
+	if msg != "" {
+		logger.WithCallDepth(3).Info(msg)
+	}
+}
+
+func dispatch(ws []writer, logger logr.Logger, msg string) {
+	for _, w := range ws {
+		w.write(logger, msg)
+	}
+}
+
+func ReportVia(ws []writer, logger logr.Logger, msg string) {
+	if msg != "" {
+		dispatch(ws, logger, msg)
+	}
+}
+
+func callsReportVia(ws []writer, logger logr.Logger) {
+	if on {
+		ReportVia(ws, logger, "x")
+	}
+}
+
+var on = true
+
 // OFF PATH -- calls Info without a depth.
 func Plain(logger logr.Logger, msg string) string {
 	out := logger.Info(msg)
@@ -356,6 +430,17 @@ func TestCallDepthWindowSelectsModuleFrames(t *testing.T) {
 		"Passed":    true,
 		"emit":      false,
 		"Local":     false, // a depth in a local counts as 0
+		// Reached through a function value or an interface method of the package.
+		"logOne":              true,
+		"handle":              true,
+		"Report":              true,
+		"callsReport":         false, // the reported frame
+		"otherSignature":      false, // its values cannot be logOne
+		"callsOtherSignature": false,
+		"write":               true,
+		"dispatch":            true,
+		"ReportVia":           true,
+		"callsReportVia":      false, // the reported frame
 	})
 
 	assertMarked(t, markedPackage(t, dir, "./bridge", goRoot), map[string]bool{
@@ -462,4 +547,94 @@ func TestCallDepthCarrierCycleStopsAtTheCap(t *testing.T) {
 	if _, ok := offsets["reassigned"]; ok {
 		t.Errorf("reassigned: a reassigned depth is a carrier (all %v)", offsets)
 	}
+}
+
+// The same calls in front of runtime.Caller itself: a constant skip, and one a parameter carries. Each function on
+// the way holds a loop, so neither the thin-forwarder rule nor the small-body closure marks it; only the window does.
+const dynamicSkipFixture = `package skips
+
+import "runtime"
+
+var hooks = []func(int) int{lineOf}
+
+func lineOf(n int) int {
+	_, _, line, _ := runtime.Caller(2)
+	return line + n
+}
+
+func runHooks(n int) (out int) {
+	for _, hook := range hooks {
+		out += hook(n)
+	}
+	return out
+}
+
+func callsRunHooks() (out int) {
+	for i := 0; i < 2; i++ {
+		out += runHooks(i)
+	}
+	return out
+}
+
+type locator interface{ locate() int }
+
+type byParam struct{}
+
+func at(skip int) int {
+	_, _, line, _ := runtime.Caller(skip)
+	return line
+}
+
+func (*byParam) locate() (out int) {
+	for i := 0; i < 2; i++ {
+		out += at(3)
+	}
+	return out
+}
+
+func locateAll(ls []locator) (out int) {
+	for _, l := range ls {
+		out += l.locate()
+	}
+	return out
+}
+
+func callsLocateAll(ls []locator) (out int) {
+	for i := 0; i < 2; i++ {
+		out += locateAll(ls)
+	}
+	return out
+}
+`
+
+func TestRuntimeCallerWindowFollowsDynamicCalls(t *testing.T) {
+	root := t.TempDir()
+	module := filepath.Join(root, "module")
+	goRoot := filepath.Join(root, "goroot")
+	std := filepath.Join(goRoot, "src", "app")
+
+	for _, dir := range []string{module, std} {
+		writeModuleFiles(t, dir, map[string]string{
+			"go.mod":         "module example.com/app\n\ngo 1.23\n",
+			"skips/skips.go": dynamicSkipFixture,
+		})
+	}
+
+	assertMarked(t, markedPackage(t, module, "./skips", goRoot), map[string]bool{
+		"lineOf":         true,
+		"runHooks":       true, // reaches lineOf through a function value
+		"callsRunHooks":  false,
+		"at":             true,
+		"locate":         true,
+		"locateAll":      true, // reaches locate through an interface
+		"callsLocateAll": false,
+	})
+
+	// The standard library keeps the direct calls alone.
+	assertMarked(t, markedPackage(t, std, "./skips", goRoot), map[string]bool{
+		"lineOf":    true,
+		"runHooks":  false,
+		"locate":    true,
+		"locateAll": false,
+	})
 }

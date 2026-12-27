@@ -93,6 +93,18 @@ internal static void logExpr(logr.Logger logger) {
     }
 }
 
+internal static void logReport(logr.Logger logger) {
+    for (nint i = 0; i < 1; i++) {
+        kloglike.Report(logger, "report", "k", i);
+    }
+}
+
+internal static void logDispatch(logr.Logger logger) {
+    for (nint i = 0; i < 1; i++) {
+        kloglike.Dispatch(logger, "dispatch", "k", i);
+    }
+}
+
 internal static void run(Action f) {
     f();
     @string first = last;
@@ -136,6 +148,14 @@ internal static void main() {
     var loggerʗ7 = logger;
     run([GoFunc("main.func7")] () => {
         logExpr(loggerʗ7);
+    });
+    var loggerʗ8 = logger;
+    run([GoFunc("main.func8")] () => {
+        logReport(loggerʗ8);
+    });
+    var loggerʗ9 = logger;
+    run([GoFunc("main.func9")] () => {
+        logDispatch(loggerʗ9);
     });
 }
 
