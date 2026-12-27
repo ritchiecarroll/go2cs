@@ -358,21 +358,21 @@ $editableSites = @(
         Note = 'architecture row: the release the corpus on disk was converted from'
     }
     @{
-        File = 'docs/README.md'; Class = 'DOC-STATEMENT'
+        File = 'docs/Features.md'; Class = 'DOC-STATEMENT'
         Find = '\*\*Go {OLD}\*\* source'
         Replace = '**Go {NEW}** source'
         Expect = 1
         Note = 'side-by-side sample section lead-in'
     }
     @{
-        File = 'docs/README.md'; Class = 'DOC-STATEMENT'
+        File = 'docs/Features.md'; Class = 'DOC-STATEMENT'
         Find = '\| Package \| Go {OLD} source \|'
         Replace = '| Package | Go {NEW} source |'
         Expect = 1
         Note = 'side-by-side sample table header'
     }
     @{
-        File = 'docs/README.md'; Class = 'DOC-STATEMENT'
+        File = 'docs/Features.md'; Class = 'DOC-STATEMENT'
         Find = 'github\.com/golang/go/blob/go{OLD}/'
         Replace = 'github.com/golang/go/blob/go{NEW}/'
         Expect = 6
@@ -415,14 +415,14 @@ $editableSites = @(
     # which names the release in two sentences. The source-build link names the MINOR ("Go 1.26") and moves only at
     # a minor hop, so it is not anchored here.
     @{
-        File = 'docs/README.md'; Class = 'DOC-STATEMENT'
+        File = 'docs/DotnetTool.md'; Class = 'DOC-STATEMENT'
         Find = 'downloads the Go release it converts with, Go {OLD}, on first use'
         Replace = 'downloads the Go release it converts with, Go {NEW}, on first use'
         Expect = 1
         Note = 'the Requirements line -- the release the dotnet tool downloads (toolchainPins.go, generated from src/go2cs/go.mod)'
     }
     @{
-        File = 'docs/README.md'; Class = 'DOC-STATEMENT'
+        File = 'docs/DotnetTool.md'; Class = 'DOC-STATEMENT'
         Find = 'converted from, and validated on, Go {OLD}, and the'
         Replace = 'converted from, and validated on, Go {NEW}, and the'
         Expect = 1
