@@ -691,6 +691,10 @@ type Visitor struct {
 	// the position map can record the source identity Go itself would have baked for the same build
 	// (goSourceIdentity). Mirrors the file entry, which the driver does not hand back to the writer.
 	sourceFilePath string
+	// lineNames is the file's //line comments in order, nil until lineFileIndex first reads them, and lineFileNames the
+	// distinct file names they give, each at one less than its index in the position map.
+	lineNames     []lineName
+	lineFileNames []string
 	// cgoBindings mirrors the file entry's: this tree is cmd/cgo's types file, which no Go source of the package wrote.
 	cgoBindings bool
 	// namedReturnDeferMode is set when the current function has named return values AND uses

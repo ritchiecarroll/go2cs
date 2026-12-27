@@ -5209,6 +5209,15 @@ satisfies it. Without it, `log`'s `Lshortfile` prefix reads `log_test.cs:67: hel
 where Go produces `log_test.go:63: …`; that is not a disclosure candidate, because unlike
 `alloc-profile` or `codegen-liveness` it was satisfiable at a layer go2cs owns.
 
+**A `//line` comment names another file.** goyacc and other generators write `//line gram.y:123`, and Go then reports a frame
+below it as `gram.y:123`: the name as the comment writes it, joined to no directory. A comment without a name keeps the name
+in force when it gives a column (`//line :60:1`), and otherwise names no file, which Go reports as `??`. Go ignores a
+`//line` that does not start its line. `lineCommentFiles.go` reads the comments, and the file's `GoPositionMap` record
+carries the names in its ninth argument, with the C# line from which each is in force, so a file without such a comment
+has the record it had. An entry of the per-call list (the sixth argument) names the file too where a comment inside a
+statement puts a call in another file than the statement's. Pinned by the behavioral `LineCommentFiles` and by
+`lineCommentFiles_test.go`.
+
 A hand-owned (`[module: GoManualConversion]`) file is not converter output, so it gets no generated record and its
 frames report their `.cs` positions. The one exception is a goroutine's creator: each hand-owned file that starts a
 goroutine with `goǃ(` carries one hand-kept `GoPositionMap` record that maps each such line to the Go line of the `go`

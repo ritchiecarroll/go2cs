@@ -7345,17 +7345,6 @@ Tracked in [#134](https://github.com/ritchiecarroll/go2cs/issues/134).
      grids/address-chains and cases/addresses/ach-k8-embedded-pointer-under-element. The forms that build, and both
      workarounds, were converted, built and ran as go run does (go1.26.12, windows/amd64). -->
 
-## <a id="line-comment-names-another-file"></a>After a `//line` comment, `runtime.Caller` reports the real file with the comment's line number {#line-comment-names-another-file}
-
-Go's `//line gram.y:123` comment, which code generators such as goyacc write, renames the lines after it: a
-`runtime.Caller`, a stack trace or a panic there reads `gram.y:123`. The converted program takes the line number from the
-comment and keeps the name of the Go file it was converted from, `parser.go:123`. The program itself runs as in Go. Read
-the number against the file the comment names.
-
-Tracked in [#54](https://github.com/ritchiecarroll/go2cs/issues/54).
-<!-- 2026-12-22 (lane R; COORD 20261222T092610Z ruled it one line here): Go's test/fixedbugs/issue18149.go and
-     issue22662.go, at c166309560. The position map records one Go file per converted file. -->
-
 ## <a id="address-through-a-nil-embedded-pointer"></a>Taking an address through a nil embedded pointer panics at the first use {#address-through-a-nil-embedded-pointer}
 
 For `type handler struct{ session }` with `type session struct{ *conn }`, and `h` a variable whose `conn` is nil, Go
@@ -7568,6 +7557,20 @@ These issues are fixed and affect only the releases each entry names.
      releases before 1.26.11.1". The named-context shift entry below is in 1.26.11.1 itself (its Limitations bullet is
      at nuget-1.26.11.1, line 236 of that tag's Limitations page) and cured on master, so the sentence now says what every entry here
      shares. -->
+
+## <a id="line-comment-names-another-file"></a>With go2cs 1.26.12.1 or earlier, a position after a `//line` comment names the real file with the comment's line number {#line-comment-names-another-file}
+
+**Symptom.** Go's `//line gram.y:123` comment, which code generators such as goyacc write, renames the lines after it: a
+`runtime.Caller`, a stack trace or a panic there reads `gram.y:123`. The converted program takes the line number from the
+comment and keeps the name of the Go file it was converted from, `parser.go:123`. The program itself runs as in Go.
+
+**Fix.** Fixed in the release after 1.26.12.1; convert again with it.
+
+**Workaround on 1.26.12.1.** Read the number against the file the comment names.
+<!-- 2026-12-22 (lane R; COORD 20261222T092610Z ruled it one line here): Go's test/fixedbugs/issue18149.go and
+     issue22662.go, at c166309560. The position map records one Go file per converted file.
+     Cured 2026-12-27 (R, issue 54): the record's ninth argument, lineCommentFiles.go. Row LineCommentFiles, 23 of its 26
+     lines wrong before. -->
 
 ## <a id="a-type-with-thousands-of-methods-takes-the-c-compiler-very-long"></a>With go2cs 1.26.11.1 or earlier, a type with thousands of methods takes the C# compiler very long {#a-type-with-thousands-of-methods-takes-the-c-compiler-very-long}
 

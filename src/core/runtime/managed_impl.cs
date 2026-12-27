@@ -3448,8 +3448,9 @@ partial class runtime_package
     {
         (string? csFile, int csLine) = ilOffset >= 0 ? methodSourcePosition(method, ilOffset) : (null, 0);
         (string file, int line) = goSourcePosition(method, csFile, csLine);
+        (string? callFile, int delta) = goCallLineDelta(method, csFile, csLine, ilOffset);
 
-        return (file, line + goCallLineDelta(method, csFile, csLine, ilOffset));
+        return (callFile ?? file, line + delta);
     }
 
     // THE CALL'S OWN LINE inside a multi-line statement. Go answers a caller's line with the line of the
@@ -3462,22 +3463,23 @@ partial class runtime_package
     // one: the call's ordinal is its place among them. Only an entry whose ordinal AND total match
     // answers, so a statement the emission split or hoisted, whose IL counts differently, keeps its
     // statement line rather than naming another call's. 0 whenever anything is missing: no record, no
-    // entry for the statement, an offset that is not a call, no IL (Native AOT).
-    private static int goCallLineDelta(System.Reflection.MethodBase method, string? csFile, int csLine, int ilOffset)
+    // entry for the statement, an offset that is not a call, no IL (Native AOT). The file is null unless a //line comment
+    // inside the statement puts the call in another file.
+    private static (string? file, int delta) goCallLineDelta(System.Reflection.MethodBase method, string? csFile, int csLine, int ilOffset)
     {
         if (ilOffset < 0 || csLine <= 0)
-            return 0;
+            return (null, 0);
 
         string csPath = goSourcePath(csFile);
 
         if (csPath.Length == 0 || goPositionMapRecord(method, csPath) is not { } record || !record.HasCallsAt(csLine))
-            return 0;
+            return (null, 0);
 
         if (callSiteOffsets(method) is not { } calls || Array.BinarySearch(calls, ilOffset) < 0)
-            return 0;
+            return (null, 0);
 
         if (sequencePointOffsets(method) is not { Length: > 0 } statements || callTarget(method, ilOffset) is not { } target)
-            return 0;
+            return (null, 0);
 
         int index = Array.BinarySearch(statements, ilOffset);
 
@@ -3485,7 +3487,7 @@ partial class runtime_package
             index = ~index - 1;
 
         if (index < 0)
-            return 0;
+            return (null, 0);
 
         int start = statements[index];
         int end = index + 1 < statements.Length ? statements[index + 1] : int.MaxValue;
@@ -3503,7 +3505,7 @@ partial class runtime_package
                 ordinal++;
         }
 
-        return record.CallLineDelta(csLine, name, ordinal, total) ?? 0;
+        return record.CallPosition(csLine, name, ordinal, total, csPath) ?? (null, 0);
     }
 
     // The method a go2cs-gen literal interceptor stands in for, or target itself for any other method. Where a call passes a
@@ -3542,7 +3544,7 @@ partial class runtime_package
         if (goLine <= 0)
             return (csPath, csLine);
 
-        return (record.ResolveGoFile(csPath), goLine);
+        return (record.FileFor(csLine, csPath), goLine);
     }
 
     // A file no Go source stands behind: go2cs-gen's output, and the converter's package_init.cs and package_info.cs.
@@ -3592,7 +3594,7 @@ partial class runtime_package
             foreach (object attribute in assembly.GetCustomAttributes(typeof(GoPositionMapAttribute), false))
             {
                 if (attribute is GoPositionMapAttribute map && map.CsFile.Length > 0)
-                    records[map.CsFile] = new GoPositionMapRecord(map.GoFile, map.Table, map.FuncLits, map.MethodValues, map.Calls, map.Thunks, map.Closures);
+                    records[map.CsFile] = new GoPositionMapRecord(map.GoFile, map.Table, map.FuncLits, map.MethodValues, map.Calls, map.Thunks, map.Closures, map.LineFiles);
             }
         }
         catch (Exception)
@@ -3741,7 +3743,7 @@ partial class runtime_package
 
     // One converted file's recorded position map.
     private sealed class GoPositionMapRecord(string goFile, string table, string funcLits = "", string methodValues = "", string calls = "", string thunks = "",
-        string closures = "")
+        string closures = "", string lineFiles = "")
     {
         private Dictionary<int, string[]>? m_methodValues;
 
@@ -3788,8 +3790,8 @@ partial class runtime_package
             return decoded;
         }
 
-        // One later-line call of a statement (GoPositionMapAttribute.Calls).
-        private readonly record struct CallLine(string Name, int Ordinal, int Total, int Delta);
+        // One later-line call of a statement (GoPositionMapAttribute.Calls); File is null in the statement's own file.
+        private readonly record struct CallLine(string Name, int Ordinal, int Total, int Delta, int? File);
 
         private Dictionary<int, CallLine[]>? m_calls;
 
@@ -3797,12 +3799,12 @@ partial class runtime_package
         // nothing beyond this test.
         public bool HasCalls => calls.Length > 0;
 
-        // CallLineDelta answers the Go line, less the statement's, of the call recorded for the statement
+        // CallPosition answers the Go line, less the statement's, and the file where it is not the statement's, of the call recorded for the statement
         // whose sequence point starts on csLine under the callee `name` at `ordinal` of `total` same-name
         // calls, or null when no entry matches (a statement without later-line calls, a call on the
         // statement's own line, a count the IL disagrees with). A malformed entry drops the whole table:
         // the frame then keeps its statement's line, today's answer, rather than a plausible-but-wrong one.
-        public int? CallLineDelta(int csLine, string name, int ordinal, int total)
+        public (string? file, int delta)? CallPosition(int csLine, string name, int ordinal, int total, string csPath)
         {
             if (!decodedCalls().TryGetValue(csLine, out CallLine[]? recorded))
                 return null;
@@ -3810,7 +3812,7 @@ partial class runtime_package
             foreach (CallLine call in recorded)
             {
                 if (call.Ordinal == ordinal && call.Total == total && call.Name == name)
-                    return call.Delta;
+                    return (call.File is { } file ? fileAt(file, csPath) : null, call.Delta);
             }
 
             return null;
@@ -3842,15 +3844,16 @@ partial class runtime_package
                     {
                         string[] parts = entry.Split('/');
 
-                        if (parts.Length != 4 || parts[0].Length == 0 ||
+                        if (parts.Length is not (4 or 5) || parts[0].Length == 0 ||
                             !int.TryParse(parts[1], out int entryOrdinal) || !int.TryParse(parts[2], out int entryTotal) ||
-                            !int.TryParse(parts[3], out int delta) || entryOrdinal <= 0 || entryTotal < entryOrdinal)
+                            !int.TryParse(parts[3], out int delta) || entryOrdinal <= 0 || entryTotal < entryOrdinal ||
+                            !int.TryParse(parts.Length == 5 ? parts[4] : "0", out int file))
                         {
                             entries.Clear();
                             break;
                         }
 
-                        entries.Add(new CallLine(parts[0], entryOrdinal, entryTotal, delta));
+                        entries.Add(new CallLine(parts[0], entryOrdinal, entryTotal, delta, parts.Length == 5 ? file : null));
                     }
 
                     if (entries.Count == 0)
@@ -3936,6 +3939,63 @@ partial class runtime_package
         public string ResolveGoFile(string csPath)
         {
             return m_resolvedGoFile ??= remapModuleSource(resolveRecordedGoFile(goFile, csPath, defaultGOROOT.ToString()), GoModuleSourceRemap);
+        }
+
+        private (int csLine, int file)[]? m_lineFiles;
+        private string[] m_lineFileNames = [];
+
+        // FileFor answers the Go file of the construct the given emitted C# line was converted for: the name the last
+        // //line comment before it gives (GoPositionMapAttribute.LineFiles), or the converted Go file. A malformed list
+        // names no file, and every frame is then in the converted Go file.
+        public string FileFor(int csLine, string csPath)
+        {
+            int file = 0;
+
+            foreach ((int start, int named) in decodedLineFiles())
+            {
+                if (start > csLine)
+                    break;
+
+                file = named;
+            }
+
+            return fileAt(file, csPath);
+        }
+
+        private string fileAt(int file, string csPath)
+        {
+            decodedLineFiles();
+
+            return file > 0 && file <= m_lineFileNames.Length ? m_lineFileNames[file - 1] : ResolveGoFile(csPath);
+        }
+
+        private (int csLine, int file)[] decodedLineFiles()
+        {
+            if (m_lineFiles is not null)
+                return m_lineFiles;
+
+            string[] parts = lineFiles.Split(';');
+            List<(int, int)> decoded = [];
+
+            foreach (string run in parts[0].Split(',', StringSplitOptions.RemoveEmptyEntries))
+            {
+                int equals = run.IndexOf('=');
+
+                if (equals <= 0 || !int.TryParse(run.AsSpan(0, equals), out int start) ||
+                    !int.TryParse(run.AsSpan(equals + 1), out int file) || file < 0 || file >= parts.Length)
+                {
+                    decoded.Clear();
+                    break;
+                }
+
+                decoded.Add((start, file));
+            }
+
+            // The names first: a reader that sees the runs must find them.
+            m_lineFileNames = Array.ConvertAll(parts[1..], name => name.Replace("%3B", ";").Replace("%25", "%"));
+            Volatile.Write(ref m_lineFiles, decoded.ToArray());
+
+            return m_lineFiles;
         }
 
         // GoLineFor answers the Go line the given emitted C# line was converted for — a PREDECESSOR
@@ -4499,9 +4559,10 @@ partial class runtime_package
                     // A call on a later line of its statement: Go's line for it, from the position map's per-call table.
                     if (StampedCall != 0 && StampedCallee is { } callee && goSourcePath(csFile) is { Length: > 0 } csPath &&
                         goPositionMapRecord(Method, csPath) is { } record && record.HasCallsAt(StampedCsLine) &&
-                        record.CallLineDelta(StampedCsLine, callee, StampedCall >> 16, StampedCall & 0xFFFF) is { } delta)
+                        record.CallPosition(StampedCsLine, callee, StampedCall >> 16, StampedCall & 0xFFFF, csPath) is { } call)
                     {
-                        Line += delta;
+                        File = call.file ?? File;
+                        Line += call.delta;
                     }
                 }
                 else
@@ -6863,7 +6924,7 @@ partial class runtime_package
 
         int goLine = record.GoLineFor(csLine);
 
-        return goLine <= 0 ? (csPath, csLine) : (record.ResolveGoFile(csPath), goLine);
+        return goLine <= 0 ? (csPath, csLine) : (record.FileFor(csLine, csPath), goLine);
     }
 
     // ------- FuncForPC / Func.Name / Func.Entry / Func.FileLine: a *Func recovered from a token -------

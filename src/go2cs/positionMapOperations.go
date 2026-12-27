@@ -206,6 +206,7 @@ type thunkSite struct {
 type positionEntry struct {
 	csLine int
 	goLine int
+	file   int // the index of the file a //line comment names (lineFileIndex), 0 for the converted file
 	calls  string
 }
 
@@ -234,9 +235,9 @@ func (v *Visitor) writePositionSentinelCalls(goPos token.Pos, roots ...ast.Node)
 		return
 	}
 
-	content := strconv.Itoa(line)
+	content := v.positionSentinelLine(line, goPos)
 
-	if payload := v.laterLineCallPayload(line, roots...); payload != "" {
+	if payload := v.laterLineCallPayload(line, v.lineFileIndex(goPos), roots...); payload != "" {
 		content += ";" + payload
 	}
 
@@ -246,7 +247,8 @@ func (v *Visitor) writePositionSentinelCalls(goPos token.Pos, roots ...ast.Node)
 // laterLineCallPayload answers the entries for the calls under roots whose `(` is on a later Go line
 // than stmtLine, comma-joined, or "" when there are none or the statement cannot be described.
 //
-// An entry is `name/ordinal/total/delta`: the callee's Go name (the C# name the IL call names, less the
+// An entry is `name/ordinal/total/delta`, and `/file` after it when a //line comment inside the statement puts the
+// call in another file than the statement's (lineFileIndex): the callee's Go name (the C# name the IL call names, less the
 // converter's `@`/`Δ` decoration, which the runtime strips too; `Invoke` for a call of a func VALUE,
 // since that is a delegate invocation); the call's ordinal among the statement's calls to that name and
 // the total of them, both in EVALUATION order (a call's arguments before the call: post-order), which
@@ -261,7 +263,7 @@ func (v *Visitor) writePositionSentinelCalls(goPos token.Pos, roots ...ast.Node)
 // counted. An immediately invoked literal (`func() { … }()`) is counted as `Invoke`: the converted call
 // invokes the delegate its lambda becomes, and Go answers the literal's caller with the line of its
 // `}(`, which is the call's own `(`.
-func (v *Visitor) laterLineCallPayload(stmtLine int, roots ...ast.Node) string {
+func (v *Visitor) laterLineCallPayload(stmtLine int, stmtFile int, roots ...ast.Node) string {
 	if len(roots) == 0 || v.info == nil {
 		return ""
 	}
@@ -269,6 +271,7 @@ func (v *Visitor) laterLineCallPayload(stmtLine int, roots ...ast.Node) string {
 	type countedCall struct {
 		name string
 		line int
+		file int
 	}
 
 	var calls []countedCall
@@ -303,7 +306,7 @@ func (v *Visitor) laterLineCallPayload(stmtLine int, roots ...ast.Node) string {
 					if !ok {
 						describable = false
 					} else if counted {
-						calls = append(calls, countedCall{name: name, line: v.fset.Position(n.Lparen).Line})
+						calls = append(calls, countedCall{name: name, line: v.fset.Position(n.Lparen).Line, file: v.lineFileIndex(n.Lparen)})
 					}
 
 					return false
@@ -332,8 +335,14 @@ func (v *Visitor) laterLineCallPayload(stmtLine int, roots ...ast.Node) string {
 	for _, call := range calls {
 		seen[call.name]++
 
-		if call.line > stmtLine {
-			entries = append(entries, call.name+"/"+strconv.Itoa(seen[call.name])+"/"+strconv.Itoa(totals[call.name])+"/"+strconv.Itoa(call.line-stmtLine))
+		if call.line > stmtLine || call.file != stmtFile {
+			entry := call.name + "/" + strconv.Itoa(seen[call.name]) + "/" + strconv.Itoa(totals[call.name]) + "/" + strconv.Itoa(call.line-stmtLine)
+
+			if call.file != stmtFile {
+				entry += "/" + strconv.Itoa(call.file)
+			}
+
+			entries = append(entries, entry)
 		}
 	}
 
@@ -435,7 +444,7 @@ func (v *Visitor) positionSentinelText(goPos token.Pos) string {
 		return ""
 	}
 
-	return PositionSentinel + strconv.Itoa(line) + PositionSentinel
+	return PositionSentinel + v.positionSentinelLine(line, goPos) + PositionSentinel
 }
 
 // deferEpilogueEndPos is the Go position the frame-form epilogue (`finally { ᒐ.Run(); }`) is marked
@@ -630,7 +639,8 @@ func (v *Visitor) finalizePositionMap(outputFileName string) {
 	// and an older artifact without the argument simply answers the runtime's fallback derivation.
 	//
 	// The METHOD-VALUE half is the optional fifth argument, the PER-CALL half the optional sixth, the
-	// THUNK half the optional seventh and the DEFERRED-CLOSURE half the optional eighth, so a file that
+	// THUNK half the optional seventh, the DEFERRED-CLOSURE half the optional eighth and the LINE-COMMENT
+	// FILES the optional ninth (encodeLineFiles), so a file that
 	// records a later one passes an empty string for each earlier one it lacks; a file that records none
 	// keeps exactly the record it had.
 	optional := []string{
@@ -639,6 +649,7 @@ func (v *Visitor) finalizePositionMap(outputFileName string) {
 		encodePositionCalls(entries),
 		encodeThunkSites(thunks),
 		encodeThunkSites(closures),
+		encodeLineFiles(entries, v.lineFileNames),
 	}
 
 	for len(optional) > 0 && optional[len(optional)-1] == "" {
@@ -819,7 +830,9 @@ func extractPositionAndThunkSentinels(text string) (string, []positionEntry, []t
 
 			end += open + 1
 			lineText, calls, _ := strings.Cut(remainder[open+1:end], ";")
-			goLine, err := strconv.Atoi(lineText)
+			goLineText, fileText, _ := strings.Cut(lineText, "|")
+			goLine, err := strconv.Atoi(goLineText)
+			file, _ := strconv.Atoi(fileText)
 
 			rebuilt.WriteString(remainder[:open])
 			remainder = remainder[end+1:]
@@ -842,6 +855,7 @@ func extractPositionAndThunkSentinels(text string) (string, []positionEntry, []t
 			if err == nil {
 				marks = append(marks, positionMark{
 					goLine:  goLine,
+					file:    file,
 					ownLine: strings.TrimSpace(stripPositionSentinels(remainder)) != "",
 					calls:   calls,
 				})
@@ -869,7 +883,7 @@ func extractPositionAndThunkSentinels(text string) (string, []positionEntry, []t
 				// none, and its calls key to this line as the init's sequence point does. Only from the same
 				// Go line, whose deltas the payload counts from.
 				if last := len(entries) - 1; last >= 0 && entries[last].csLine == csLine &&
-					entries[last].goLine == mark.goLine && entries[last].calls == "" {
+					entries[last].goLine == mark.goLine && entries[last].file == mark.file && entries[last].calls == "" {
 					entries[last].calls = mark.calls
 				}
 
@@ -877,7 +891,7 @@ func extractPositionAndThunkSentinels(text string) (string, []positionEntry, []t
 			}
 
 			bound = csLine
-			entries = append(entries, positionEntry{csLine: csLine, goLine: mark.goLine, calls: mark.calls})
+			entries = append(entries, positionEntry{csLine: csLine, goLine: mark.goLine, file: mark.file, calls: mark.calls})
 		}
 	}
 
@@ -900,6 +914,7 @@ func encodeThunkSites(sites []thunkSite) string {
 // marks starts on that same emitted line or on the next one, and its later-line call payload.
 type positionMark struct {
 	goLine  int
+	file    int
 	ownLine bool
 	calls   string
 }

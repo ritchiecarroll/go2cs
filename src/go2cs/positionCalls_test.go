@@ -121,7 +121,7 @@ func TestLaterLineCallPayloadDescribesEachShape(t *testing.T) {
 	for index, stmt := range stmts {
 		line := visitor.fset.Position(stmt.Pos()).Line
 
-		if got := visitor.laterLineCallPayload(line, sentinelCallRoots(stmt)...); got != want[index] {
+		if got := visitor.laterLineCallPayload(line, 0, sentinelCallRoots(stmt)...); got != want[index] {
 			t.Errorf("statement %d (line %d): payload %q, want %q", index, line, got, want[index])
 		}
 	}

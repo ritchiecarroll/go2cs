@@ -112,6 +112,14 @@ namespace go;
 /// closure's chain and still refuse a thunk's. A file without the list (an older artifact, or no symbol file to
 /// read a lambda's position from) keeps the refusal.
 /// </para>
+/// <para>
+/// <paramref name="lineFiles"/> is the LINE-COMMENT FILE list, emitted only when a Go <c>//line gram.y:123</c> comment
+/// names a file: <c>&lt;csLine&gt;=&lt;file&gt;</c> for each mapped C# line from which another file is in force,
+/// comma-joined, then the names, each led by a <c>;</c> and with <c>%25</c> and <c>%3B</c> for a <c>%</c> or <c>;</c> of
+/// its own. File 0 is <paramref name="goFile"/>, and file n is the nth name, which a frame reports as the comment writes
+/// it, never rooted, as Go does. An entry of <paramref name="calls"/> whose call is in another file than its statement has
+/// that file's number as a fifth part.
+/// </para>
 /// </remarks>
 [AttributeUsage(AttributeTargets.Assembly, AllowMultiple = true)]
 [EditorBrowsable(EditorBrowsableState.Never)] public sealed class GoPositionMapAttribute : Attribute
@@ -146,9 +154,18 @@ namespace go;
     }
 
     /// <summary>
-    /// Initializes a record carrying a deferred-closure list.
+    /// Initializes a record carrying a deferred-closure list and no line-comment files. Kept as its own constructor for
+    /// the same reason as the five-argument one.
     /// </summary>
     public GoPositionMapAttribute(string goFile, string csFile, string table, string funcLits, string methodValues, string calls, string thunks, string closures)
+        : this(goFile, csFile, table, funcLits, methodValues, calls, thunks, closures, "")
+    {
+    }
+
+    /// <summary>
+    /// Initializes a record carrying the files its <c>//line</c> comments name.
+    /// </summary>
+    public GoPositionMapAttribute(string goFile, string csFile, string table, string funcLits, string methodValues, string calls, string thunks, string closures, string lineFiles)
     {
         GoFile = goFile;
         CsFile = csFile;
@@ -158,6 +175,7 @@ namespace go;
         Calls = calls;
         Thunks = thunks;
         Closures = closures;
+        LineFiles = lineFiles;
     }
 
     /// <summary>
@@ -202,4 +220,9 @@ namespace go;
     /// Gets the encoded deferred-closure list, or an empty string when the file defers no Go func literal.
     /// </summary>
     public string Closures { get; }
+
+    /// <summary>
+    /// Gets the encoded line-comment file list, or an empty string when no <c>//line</c> comment of the file names one.
+    /// </summary>
+    public string LineFiles { get; }
 }
