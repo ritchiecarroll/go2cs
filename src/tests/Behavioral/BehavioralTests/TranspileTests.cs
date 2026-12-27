@@ -712,6 +712,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckConstraintProxyEmbeddedInterface() => CheckTarget("ConstraintProxyEmbeddedInterface");
 
     [TestMethod]
+    public void CheckConstraintStructEmbeddedInterface() => CheckTarget("ConstraintStructEmbeddedInterface");
+
+    [TestMethod]
     public void CheckConstraints() => CheckTarget("Constraints");
 
     [TestMethod]

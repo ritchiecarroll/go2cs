@@ -58,6 +58,16 @@ func (v *Visitor) proxyElementRecord(elemNamed *types.Named) (record string, typ
 	return fullName, ""
 }
 
+// escapedLocalTypeRef is a constraint-proxy record's type reference with a bare name, one of this package's types, spelled as
+// its C# declaration is: a type named `is` or `lock` is `@is` or `@lock` there. The proxies are recorded by Go name.
+func escapedLocalTypeRef(ref string) string {
+	if keywords.Contains(ref) {
+		return "@" + ref
+	}
+
+	return ref
+}
+
 // overOwnTypeParams is a generic named type instantiated at its own type parameters (`box[T]` for `box[int]`), the form
 // one C# declaration serving every instantiation spells, and any other type as it is.
 func overOwnTypeParams(named *types.Named) *types.Named {
