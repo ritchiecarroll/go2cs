@@ -109,7 +109,7 @@ internal static void reverse<M, MΔmover>(slice<M> ms)
     where MΔmover : struct, moverΔshape<M>
 {
     for ((nint i, nint j) = (0, len(ms) - 1); i < j; (i, j) = (i + 1, j - 1)) {
-        (ms[i], ms[j]) = (ms[j], ms[i]);
+        swap(ref ms[i], ref ms[j]);
     }
     foreach (var (i, m) in range(ms)) {
         MΔmover.Move(m, i);
@@ -128,7 +128,7 @@ internal static slice<M> reversed<M, MΔmover>(params variadic<M> msʗp)
 internal static partial void store<M, MΔmover>(slice<M> ms, M m)
     where MΔmover : struct, moverΔshape<M>
 {
-    ms[0] = m.ΔCopy();
+    assign(ref ms[0], m);
     MΔmover.Move(ms[1], 1);
 }
 

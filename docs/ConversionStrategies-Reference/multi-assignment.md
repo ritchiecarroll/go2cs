@@ -460,6 +460,20 @@ var (ᴛ1, ᴛ2) = moves(1);
 (cells[row], cells[2]) = (ᴛ1, ᴛ2);
 ```
 
+A target that stores in place, an array or a value of a type parameter, has its location taken as a `ref` local. It follows the call for the same reason: here the call replaces `p`.
+
+<!-- source: src/tests/Behavioral/GenericArrayStores/main.go:159 -->
+```go
+p.K, p.N = f()
+```
+<!-- source: src/tests/Behavioral/GenericArrayStores/main.cs.target:224-227 -->
+```csharp
+var (ᴛ5, ᴛ6) = f();
+ref var pᴛ1 = ref p.K;
+(var pᴛ2, p.N) = (ᴛ5, ᴛ6);
+pᴛ1.Assign(pᴛ2);
+```
+
 A target that calls something itself runs that call before the right side, as in Go, so it moves ahead as an `evalᴛN` temp: `n, cells[mark("at", row)] = moves(40)` runs `mark`, then `moves`, then reads `cells`. A statement whose targets read nothing the call can write, such as `x, a[i] = f()` over plain locals, stays a C# tuple assignment. (Guarded by `TupleTargetOrder`.)
 
 The temps are numbered per function, never from the file's tuple counter, so a hoist renumbers no other temp; a func literal shares its enclosing function's counter. The multi-value return spill above is the narrower case of this rule and composes with it: a call this rule moved renders as its temp, so the return spill sees an operand with no call in it.
@@ -637,6 +651,53 @@ Go reads the parentheses of `(*p), y = y, (*p)` as grouping alone. The converter
 ```
 
 Before that, each decision saw the parentheses and none matched, so the statement was written as `(p.Value) = y; y = (p.Value);`, which loses a value, and a right side that panics left the first target stored. (Guarded by the `ParenthesizedTargets` behavioral test, and by `TestAParenthesizedTargetEmitsAsThePlainOne`, which converts one program with and without the parentheses and compares the text.)
+
+## A target within one that is stored after the statement is stored after it too
+
+A C# array or struct that a pointer may refer to is stored in place, `a.Assign(aᴛ1)`, after the tuple assignment. Go stores the targets from left to right, so a later target that lies within that array or struct has to follow it: it gets a temporary of its own type, and its store comes after the whole value's.
+
+<!-- source: src/tests/Behavioral/WholeValueAndItsParts/main.go:77 -->
+```go
+	a, a[0], a[1] = d, 10, 11
+```
+<!-- source: src/tests/Behavioral/WholeValueAndItsParts/main.cs.target:132-135 -->
+```csharp
+    (var aᴛ4, nint aᴛ5, nint aᴛ6) = (d.Clone(), 10, 11);
+    a.Assign(aᴛ4);
+    a[0] = aᴛ5;
+    a[1] = aᴛ6;
+```
+
+Go takes a target's index and pointer operands before it stores anything. Where one of the statement's own stores can change them, the location is taken ahead of the tuple assignment, as a `ref` local:
+
+<!-- source: src/tests/Behavioral/WholeValueAndItsParts/main.go:84 -->
+```go
+	a, i, a[i] = d, 2, 10
+```
+<!-- source: src/tests/Behavioral/WholeValueAndItsParts/main.cs.target:146-149 -->
+```csharp
+    ref var aᴛ12 = ref a[i];
+    (var aᴛ11, i, nint aᴛ13) = (d.Clone(), 2, 10);
+    a.Assign(aᴛ11);
+    aᴛ12 = aᴛ13;
+```
+
+A map element is no location, and C# reads the map of `m["k"]` when it stores the element, after the targets ahead of it. Where one of those can store the map itself, the map is taken first, so the entry goes into the map that was there before, as in Go:
+
+<!-- source: src/tests/Behavioral/WholeValueAndItsParts/main.go:245 -->
+```go
+	m, m["k"] = fresh(), 10
+```
+<!-- source: src/tests/Behavioral/WholeValueAndItsParts/main.cs.target:447-449 -->
+```csharp
+    var evalᴛ1 = fresh();
+    var mᴛ1 = m;
+    (m, mᴛ1["k"]) = (evalᴛ1, 10);
+```
+
+`tupleTargetOverlap.go` decides which targets can overlap. Each target is read as a variable and the steps from it: a field, an index, a pointer. Two targets are apart when their steps name different fields or different constant indexes, or when neither type can hold the other; everything else counts as overlapping. A target that is apart from every earlier in-place one stays in the tuple, so `h.a, h.n = d, 10` keeps its form. In `rows[idx], n = f()`, whose results go through temporaries, the location is taken after the call, since `f` can change `idx`.
+
+A target that panics still stores nothing before it ([Known issues](../KnownIssues.md#a-multiple-assignment-that-panics-can-leave-other-values-than-in-go)). (Guarded by the `WholeValueAndItsParts` behavioral test and by `TestTargetsThatOverlapAreStoredInOrder`.)
 
 ## A STAR-DEREF of a CALL result counts as a reassignment — the last shape of the classification gap
 

@@ -80,8 +80,12 @@ internal static void reset() {
 
 internal static nint mut() {
     (g, s, b, by, f, c) = (2, "two", false, 2, 2D, complex(2D, 2D));
-    (var arrᴛ1, sl[0], sl[1]) = (array<nint>([2, 2, 2]), 2, 2);
+    ref var slᴛ1 = ref sl[0];
+    ref var slᴛ3 = ref sl[1];
+    (var arrᴛ1, nint slᴛ2, nint slᴛ4) = (array<nint>([2, 2, 2]), 2, 2);
     arr.Assign(arrᴛ1);
+    slᴛ1 = slᴛ2;
+    slᴛ3 = slᴛ4;
     bs[0] = (byte)'t';
     (st, o1, i, ip, e) = (new pt(2, 2), new one(2), (nint)2, Ꮡ(new ptr(2)), fmt.Errorf("two"u8));
     p.n = 2;

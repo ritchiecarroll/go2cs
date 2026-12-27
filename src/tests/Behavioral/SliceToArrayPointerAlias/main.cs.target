@@ -157,8 +157,10 @@ internal static void written() {
     (Ꮡ((tag)array<byte>.Alias(b, 2))).set(11);
     (Ꮡ((tag)array<byte>.Alias(b[1..], 2))).set(21);
     var valᴛ1 = (Ꮡ(array<byte>.Alias(b[2..], 2)));
-    (var valᴛ2, b[4]) = (array<byte>([31, 41]), 51);
+    ref var bᴛ1 = ref b[4];
+    (var valᴛ2, byte bᴛ2) = (array<byte>([31, 41]), 51);
     valᴛ1.Assign(valᴛ2);
+    bᴛ1 = bᴛ2;
     foreach (var iᴛ1 in range<byte>(3)) {
         (Ꮡ(array<byte>.Alias(b, 8))).Value[7] = iᴛ1;
     }

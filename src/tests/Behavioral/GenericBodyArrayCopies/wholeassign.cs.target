@@ -169,7 +169,7 @@ internal static slice<E> wholeCore<E>(E x, E y)
     y = y.ΔCopy();
 
     var o = x.ΔCopy();
-    global::go.golib.GoValueAssign.CopyInto(ref x, y);
+    assign(ref x, y);
     return [o.ΔCopy(), x.ΔCopy()];
 }
 

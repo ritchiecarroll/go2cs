@@ -418,7 +418,7 @@ func (v *Visitor) visitRangeStmt(rangeStmt *ast.RangeStmt, target LabeledStmtCon
 	context.format.useNewLine = false
 
 	if rangeStmt.Key != nil {
-		keyExpr = v.convExpr(rangeStmt.Key, rangeTargetContexts(rangeStmt.Key))
+		keyExpr = v.convExpr(rangeStmt.Key, writtenTargetContexts(rangeStmt.Key))
 		assignVars = rangeStmt.Tok == token.ASSIGN || v.sharedVarRanges[rangeStmt]
 	}
 
@@ -427,7 +427,7 @@ func (v *Visitor) visitRangeStmt(rangeStmt *ast.RangeStmt, target LabeledStmtCon
 	}
 
 	if rangeStmt.Value != nil {
-		valExpr = v.convExpr(rangeStmt.Value, rangeTargetContexts(rangeStmt.Value))
+		valExpr = v.convExpr(rangeStmt.Value, writtenTargetContexts(rangeStmt.Value))
 	}
 
 	// A range ASSIGNMENT into a pointer parameter repoints it (`for _, n = range n.kids`), so it
@@ -1287,8 +1287,8 @@ func isYieldFunc(t types.Type) int {
 // (valueAssignMethod; DESIGN-array-reassign-in-place.md §8 C5), so a slice or a pointer taken from it before the loop
 // sees each element, as in Go; any other variable is stored, with the clone suffix the caller computed.
 func (v *Visitor) rangeAssignVar(rangeStmt *ast.RangeStmt, goExpr ast.Expr, rendered, temp, cloneSuffix string) string {
-	if method := valueAssignMethod(v.info.TypeOf(goExpr)); method != "" && !v.selectMapElementTarget(goExpr) {
-		return fmt.Sprintf("%s%s%s;", v.newline, v.indent(v.indentLevel+1), valueAssignCall(method, v.valueAssignTarget(goExpr, v.info.TypeOf(goExpr), rendered), temp))
+	if method := v.valueAssignMethodAt(goExpr); method != "" && !v.selectMapElementTarget(goExpr) {
+		return fmt.Sprintf("%s%s%s;", v.newline, v.indent(v.indentLevel+1), v.valueAssignCall(method, v.valueAssignTarget(goExpr, v.info.TypeOf(goExpr), rendered), temp))
 	}
 
 	// A value stored into an interface is copied first, and the copy converts (rangedFuncValue).
@@ -1410,17 +1410,25 @@ func rangeBoxSeed(heapDecl, name, value, lineIndent string) string {
 	return heapDecl + lineIndent + name + " = " + value + ";"
 }
 
-// rangeTargetContexts marks an index expression in a range clause (`for m[string(b)] = range s`) as the assignment
-// target it is, so a map stores its own copy of the key (see IndexExprContext.isAssignmentTarget).
-func rangeTargetContexts(target ast.Expr) []ExprContext {
-	if _, isIndex := target.(*ast.IndexExpr); !isIndex {
-		return nil
+// writtenTargetContexts returns the contexts that render a target a statement other than an assignment writes, a range
+// clause's (`for h.k = range s`) or a select receive's (`case h.k = <-ch:`), as the assignment target it is. A field of a
+// pointer to an unnamed struct writes through `h.Value.k`, where the read form `(~h).k` is a copy (CS0131, CS1510), and
+// a map stores its own copy of the key (see IndexExprContext.isAssignmentTarget).
+func writtenTargetContexts(target ast.Expr) []ExprContext {
+	lambdaContext := DefaultLambdaContext()
+	lambdaContext.isAssignment = true
+
+	switch ast.Unparen(target).(type) {
+	case *ast.SelectorExpr:
+		return []ExprContext{lambdaContext}
+	case *ast.IndexExpr:
+		indexContext := DefaultIndexExprContext()
+		indexContext.isAssignmentTarget = true
+
+		return []ExprContext{lambdaContext, indexContext}
 	}
 
-	indexContext := DefaultIndexExprContext()
-	indexContext.isAssignmentTarget = true
-
-	return []ExprContext{indexContext}
+	return nil
 }
 
 // yieldedVarCopy copies the temp a range over a function iterates into the clause's variable: an assignment where the

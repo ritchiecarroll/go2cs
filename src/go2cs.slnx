@@ -539,6 +539,7 @@
     <Project Path="tests/Behavioral/FuncLiteralAfterCallInSlice/FuncLiteralAfterCallInSlice.csproj" />
     <Project Path="tests/Behavioral/FuncNamedMain/FuncNamedMain.csproj" />
     <Project Path="tests/Behavioral/GeneratedSuffixGoFile/GeneratedSuffixGoFile.csproj" />
+    <Project Path="tests/Behavioral/GenericArrayStores/GenericArrayStores.csproj" />
     <Project Path="tests/Behavioral/GenericCallOfLiteralAddress/GenericCallOfLiteralAddress.csproj" />
     <Project Path="tests/Behavioral/GenericEmptyInterface/GenericEmptyInterface.csproj" />
     <Project Path="tests/Behavioral/GenericEmptyInterface/lib/GenericEmptyInterface.lib.csproj" />
@@ -2354,6 +2355,7 @@
     <Project Path="tests/Behavioral/UnionBoolConstraint/UnionBoolConstraint.csproj" />
     <Project Path="tests/Behavioral/UnionElementArrayDoor/UnionElementArrayDoor.csproj" />
     <Project Path="tests/Behavioral/UnionMethodConstraint/UnionMethodConstraint.csproj" />
+    <Project Path="tests/Behavioral/UnnamedStructTargets/UnnamedStructTargets.csproj" />
     <Project Path="tests/Behavioral/UnneededConstraintFuncResult/UnneededConstraintFuncResult.csproj" />
     <Project Path="tests/Behavioral/UnneededConstraintFuncResult/lib/UnneededConstraintFuncResult.lib.csproj" />
     <Project Path="tests/Behavioral/UnsafePointerSlotWrite/UnsafePointerSlotWrite.csproj" />
@@ -2501,6 +2503,7 @@
     <Project Path="tests/Behavioral/VersionedImportSiblings/ylib2/ylib.v2.csproj" />
     <Project Path="tests/Behavioral/VersionedImportSiblings/ylib3/ylib.v3.csproj" />
     <Project Path="tests/Behavioral/WaitGroupReuse/WaitGroupReuse.csproj" />
+    <Project Path="tests/Behavioral/WholeValueAndItsParts/WholeValueAndItsParts.csproj" />
     <Project Path="tests/Behavioral/WideConstMaskInt/WideConstMaskInt.csproj" />
     <Project Path="tests/Behavioral/WindowsIocpAsyncBufferLifetime/WindowsIocpAsyncBufferLifetime.csproj" />
     <Project Path="tests/Behavioral/WindowsIocpContainerOf/WindowsIocpContainerOf.csproj" />

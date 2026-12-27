@@ -216,7 +216,7 @@ func (v *Visitor) cloneValueCopy(lhs ast.Expr, rhs ast.Expr, rhsExpr string) str
 	// (valueAssignMethod: an array, a type parameter's array, a struct holding or possibly holding either) is copied
 	// into storage another operand still reads, so its operand takes the copy. Asking that same function keeps the two
 	// decisions from drifting apart.
-	if v.assignIsPermutation && valueAssignMethod(v.getExprType(rhs)) == "" {
+	if v.assignIsPermutation && v.valueAssignMethodAt(rhs) == "" {
 		return rhsExpr
 	}
 
@@ -1166,6 +1166,22 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 		}
 	}
 
+	// `s[i], s[j] = s[j], s[i]` with a type parameter's elements is one call of golib's (typeParamSwap).
+	if swap, isSwap := v.typeParamSwap(assignStmt, format); isSwap {
+		if hoistBuf.Len() > 0 {
+			v.outputBuilder.WriteString(hoistBuf.String())
+		} else {
+			v.outputBuilder.WriteString(v.newline)
+		}
+
+		if format.useIndent {
+			v.outputBuilder.WriteString(v.indent(v.indentLevel))
+		}
+
+		v.outputBuilder.WriteString(swap)
+		return
+	}
+
 	// `*p = v` with p a *unsafe.Pointer is the word door's store (W2); with p a **C.T, cgoPointerDoor.go's.
 	if store, isStore := v.pointerWordDoorStore(assignStmt); isStore {
 		result.WriteString(store)
@@ -1736,10 +1752,31 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 		tupleInPlaceOK := v.hoistedDecls != nil && (tupleStatementPos || format.forInit || v.inForPost)
 		var tupleInPlaceAssigns []string
 
+		// The locations those calls store to, taken as Go takes a target's operands: after the right side where its results
+		// come first, else ahead of it (writeTupleLocations). The targets stored after the statement so far are kept for
+		// targetsCanOverlap.
+		var tupleLocations []string
+		var tupleStoredAfter []ast.Expr
+
+		writeTupleLocations := func() {
+			for _, location := range tupleLocations {
+				// The hoist buffer replaces the statement's own leading newline (see its flush below), so the first entry
+				// opens with one and every entry ends with one: consecutive locations stay adjacent.
+				if v.hoistedDecls.Len() == 0 {
+					v.hoistedDecls.WriteString(v.newline)
+				}
+
+				v.hoistedDecls.WriteString(v.indent(v.indentLevel) + location + ";" + v.newline)
+			}
+
+			tupleLocations = nil
+		}
+
 		// The conversions of tuple elements, by element, where a target is not a plain variable: they are applied within
 		// the right side, so the targets' operands are read after the call and ahead of every store (see tupleConverted
 		// below).
 		tupleElementConversions := map[int]func(string) string{}
+
 		tupleOfVariables := v.onlyVariables(lhsExprs)
 
 		// Go's partial redeclaration `a, b := f()` reuses any already-declared LHS variable and
@@ -1942,6 +1979,16 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 			if _, lhsIsIndex := lhs.(*ast.IndexExpr); lhsIsIndex {
 				indexContext := DefaultIndexExprContext()
 				indexContext.isAssignmentTarget = true
+
+				// C# reads the map of a tuple element `m[k]` when it stores the element, after the stores ahead of it.
+				if lhsLen > 1 && tupleInPlaceOK && v.earlierTargetStoresMap(lhsExprs[:i], lhs) {
+					indexContext.takeContainer = func(container string) string {
+						captured := v.getTempVarName("m")
+						tupleLocations = append(tupleLocations, fmt.Sprintf("var %s = %s", captured, container))
+						return captured
+					}
+				}
+
 				lhsElemContexts = append(lhsElemContexts, indexContext)
 			}
 
@@ -1976,15 +2023,15 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 			if lhsLen == 1 && rhsLen == 1 && assignStmt.Tok == token.ASSIGN && v.valueAssignInPlace(assignStmt, lhs) {
 				lhsExpr = v.valueAssignTarget(lhs, v.info.TypeOf(lhs), lhsExpr)
 
-				if valueAssignMethod(v.info.TypeOf(lhs)) == typeParamValueAssign {
-					lhsExpr = typeParamValueAssign + "(ref " + lhsExpr
+				if v.valueAssignMethodAt(lhs) == typeParamValueAssign {
+					lhsExpr = v.golibCall(typeParamValueAssign) + "(ref " + lhsExpr
 				}
 			}
 
 			// A tuple operand that takes the in-place copy (P5's C5) becomes a temporary in the deconstruction, and its
 			// Assign follows the statement, left to right. Go evaluates the left side's index and pointer operands before
 			// any assignment, so a location that is not a plain identifier is taken first, as a `ref` local (or, for a
-			// box's own Assign, the box), ahead of the right side.
+			// box's own Assign, the box): see writeTupleLocations.
 			tupleTemp, tupleTempType := "", "var"
 
 			if lhsLen > 1 && tupleInPlaceOK && v.valueAssignInPlace(assignStmt, lhs) {
@@ -1995,30 +2042,20 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 				if _, isIdent := ast.Unparen(lhs).(*ast.Ident); !isIdent {
 					captured := v.getTempVarName(root)
 
-					// The hoist buffer replaces the statement's own leading newline (see its flush below), so the
-					// first entry opens with one and every entry ends with one: consecutive captures stay adjacent.
-					if v.hoistedDecls.Len() == 0 {
-						v.hoistedDecls.WriteString(v.newline)
-					}
-
 					if target != lhsExpr {
-						v.hoistedDecls.WriteString(fmt.Sprintf("%svar %s = %s;%s", v.indent(v.indentLevel), captured, target, v.newline))
+						tupleLocations = append(tupleLocations, fmt.Sprintf("var %s = %s", captured, target))
 					} else {
-						v.hoistedDecls.WriteString(fmt.Sprintf("%sref var %s = ref %s;%s", v.indent(v.indentLevel), captured, target, v.newline))
+						tupleLocations = append(tupleLocations, fmt.Sprintf("ref var %s = ref %s", captured, target))
 					}
 
 					target = captured
 				}
 
 				tupleTemp = v.getTempVarName(root)
-				tupleInPlaceAssigns = append(tupleInPlaceAssigns, valueAssignCall(valueAssignMethod(lhsType), target, tupleTemp))
+				tupleInPlaceAssigns = append(tupleInPlaceAssigns, v.valueAssignCall(v.valueAssignMethodAt(lhs), target, tupleTemp))
 
 				if tupleInForPost {
-					if v.hoistedDecls.Len() == 0 {
-						v.hoistedDecls.WriteString(v.newline)
-					}
-
-					v.hoistedDecls.WriteString(fmt.Sprintf("%s%s %s;%s", v.indent(v.indentLevel), v.getCSharpTypeName(lhsType), tupleTemp, v.newline))
+					tupleLocations = append(tupleLocations, fmt.Sprintf("%s %s", v.getCSharpTypeName(lhsType), tupleTemp))
 				}
 			}
 
@@ -2035,11 +2072,7 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 						typeArg = v.headerStoreTypeArg(v.info.TypeOf(lhs), tuple.At(i).Type())
 					}
 
-					if v.hoistedDecls.Len() == 0 {
-						v.hoistedDecls.WriteString(v.newline)
-					}
-
-					v.hoistedDecls.WriteString(fmt.Sprintf("%svar %s = %s;%s", v.indent(v.indentLevel), captured, box, v.newline))
+					tupleLocations = append(tupleLocations, fmt.Sprintf("var %s = %s", captured, box))
 
 					tupleTemp = v.getTempVarName(valueAssignTempRoot(lhs))
 					tupleInPlaceAssigns = append(tupleInPlaceAssigns, fmt.Sprintf("%s.%s%s(%s, %s)", headerStoreClass, headerStoreMethod(v.info.TypeOf(lhs)), typeArg, captured, tupleTemp))
@@ -2050,7 +2083,7 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 					}
 
 					if tupleInForPost {
-						v.hoistedDecls.WriteString(fmt.Sprintf("%s%s %s;%s", v.indent(v.indentLevel), v.getCSharpTypeName(v.info.TypeOf(lhs)), tupleTemp, v.newline))
+						tupleLocations = append(tupleLocations, fmt.Sprintf("%s %s", v.getCSharpTypeName(v.info.TypeOf(lhs)), tupleTemp))
 					}
 				}
 			}
@@ -2078,15 +2111,36 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 							tupleInPlaceAssigns = append(tupleInPlaceAssigns, fmt.Sprintf("%s = %s", lhsExpr, v.convertTupleElement(lhs, lhsType, tuple.At(i).Type(), tupleTemp)))
 
 							if tupleInForPost {
-								if v.hoistedDecls.Len() == 0 {
-									v.hoistedDecls.WriteString(v.newline)
-								}
-
-								v.hoistedDecls.WriteString(fmt.Sprintf("%s%s %s;%s", v.indent(v.indentLevel), v.getCSharpTypeName(tuple.At(i).Type()), tupleTemp, v.newline))
+								tupleLocations = append(tupleLocations, fmt.Sprintf("%s %s", v.getCSharpTypeName(tuple.At(i).Type()), tupleTemp))
 							}
 						}
 					}
 				}
+			}
+
+			// A later target that lies within one that is stored after the statement, or holds it, is stored after it too, in
+			// Go's order: `a, a[0] = d, 10` leaves 10 in the first element. Its location is taken ahead of the stores where they
+			// can move it, `h, h.p.x = …` through a pointer that h holds.
+			if tupleTemp == "" && len(tupleStoredAfter) > 0 && slices.ContainsFunc(tupleStoredAfter, func(earlier ast.Expr) bool {
+				return v.targetsCanOverlap(earlier, lhs)
+			}) {
+				lhsType, target := v.getCSharpTypeName(v.info.TypeOf(lhs)), lhsExpr
+
+				if !v.targetKeepsItsLocation(lhs, lhsExprs) {
+					target = v.getTempVarName(valueAssignTempRoot(lhs))
+					tupleLocations = append(tupleLocations, fmt.Sprintf("ref var %s = ref %s", target, lhsExpr))
+				}
+
+				tupleTemp, tupleTempType = v.getTempVarName(valueAssignTempRoot(lhs)), lhsType
+				tupleInPlaceAssigns = append(tupleInPlaceAssigns, fmt.Sprintf("%s = %s", target, tupleTemp))
+
+				if tupleInForPost {
+					tupleLocations = append(tupleLocations, fmt.Sprintf("%s %s", lhsType, tupleTemp))
+				}
+			}
+
+			if tupleTemp != "" {
+				tupleStoredAfter = append(tupleStoredAfter, lhs)
 			}
 
 			// Per-element `var` for the newly-declared members of a mixed redeclaration tuple. An
@@ -2126,7 +2180,7 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 		inPlace := lhsLen == 1 && rhsLen == 1 && assignStmt.Tok == token.ASSIGN && v.valueAssignInPlace(assignStmt, lhsExprs[0])
 
 		if inPlace {
-			if method := valueAssignMethod(v.info.TypeOf(lhsExprs[0])); method == typeParamValueAssign {
+			if method := v.valueAssignMethodAt(lhsExprs[0]); method == typeParamValueAssign {
 				result.WriteString(", ")
 			} else {
 				result.WriteString("." + method + "(")
@@ -2185,19 +2239,12 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 					tempNames := v.reserveStatementTemps(lhsLen)
 
 					// The targets' calls run first (they moved ahead, tupleResultsComeFirst), then the right side, then the
-					// targets' plain operands are read, then the stores happen, as in Go. A target whose call could not
-					// move (operandOrderCovers) keeps the right side in the assignment, after the left side's operands:
-					// `(names[at(i)], n) = next() is var (ᴛ1, ᴛ2) ? (…, ᴛ2) : default`. The pattern always matches.
-					inPlace := slices.ContainsFunc(lhsExprs, v.exprHasCallOrReceive)
-
-					if inPlace {
-						result.WriteString(fmt.Sprintf("%s is var (%s) ? ", callExpr, strings.Join(tempNames, ", ")))
-					} else {
-						v.hoistedDecls.WriteString(v.newline)
-						v.hoistedDecls.WriteString(v.indent(v.indentLevel))
-						v.hoistedDecls.WriteString(fmt.Sprintf("var (%s) = %s;", strings.Join(tempNames, ", "), callExpr))
-						v.hoistedDecls.WriteString(v.newline)
-					}
+					// targets' plain operands are read, then the stores happen, as in Go.
+					v.hoistedDecls.WriteString(v.newline)
+					v.hoistedDecls.WriteString(v.indent(v.indentLevel))
+					v.hoistedDecls.WriteString(fmt.Sprintf("var (%s) = %s;", strings.Join(tempNames, ", "), callExpr))
+					v.hoistedDecls.WriteString(v.newline)
+					writeTupleLocations()
 
 					result.WriteRune('(')
 
@@ -2225,14 +2272,12 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 
 					result.WriteRune(')')
 
-					if inPlace {
-						result.WriteString(" : default")
-					}
-
 					tupleConverted = true
 				}
 			}
 		}
+
+		writeTupleLocations()
 
 		// Thread the statement's hoist buffer into the RHS conversion so an inner MULTI-VALUE call
 		// spread into the enclosing call's parameters is deconstructed into temps and passed
@@ -2908,7 +2953,7 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 				}
 
 				if inPlace {
-					result.WriteString(valueAssignOpen(valueAssignMethod(v.info.TypeOf(lhs)), target))
+					result.WriteString(v.valueAssignOpen(v.valueAssignMethodAt(lhs), target))
 				} else {
 					result.WriteString(target + operator)
 				}
@@ -3011,7 +3056,7 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 					inPlace := v.valueAssignInPlace(assignStmt, lhs)
 
 					if inPlace {
-						result.WriteString(valueAssignOpen(valueAssignMethod(v.info.TypeOf(lhs)), target))
+						result.WriteString(v.valueAssignOpen(v.valueAssignMethodAt(lhs), target))
 					} else {
 						result.WriteString(target + operator)
 					}

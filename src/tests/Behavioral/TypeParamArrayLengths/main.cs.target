@@ -54,7 +54,7 @@ internal static (byte, T) reassigned<T>(T dʗp, T e)
     ref var d = ref heap(dʗp.ΔCopy(), out var Ꮡd);
 
     var p = Ꮡd.at<byte>(0);
-    global::go.golib.GoValueAssign.CopyInto(ref d, e);
+    assign(ref d, e);
     p.Value += 10;
     return (p.Value, e);
 }

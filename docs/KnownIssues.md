@@ -2325,8 +2325,7 @@ Tracked in [#75](https://github.com/ritchiecarroll/go2cs/issues/75).
 
 **Symptom.** An assignment panics part way, and the program recovers and then reads one of its targets, or returns one as
 a named result. It can find another value there than in Go, and nothing reports it. An assignment that does not panic is
-right, but for the one that has a whole value and then a part of it as its targets, `s, s.A = t, 9`
-([its own entry](#an-assignment-of-a-whole-array-and-one-of-its-elements)). There are three forms, with `x` a slice of three elements:
+right. There are three forms, with `x` a slice of three elements:
 
 - **A target panics.** In `x[1], x[3] = 4, 5` Go stores `x[1]` and then panics, so `x[1]` is 4. In the converted program
   `x[1]` keeps its old value. `v, x[3] = f()`, where `f` returns two results, loses the store to `v` in the same way, and so
@@ -2369,90 +2368,6 @@ Tracked in [#76](https://github.com/ritchiecarroll/go2cs/issues/76).
      The third form run again beside go run at d6674f77b3, bump a package function: late for a slice and an array with an
      index that is a plain local variable too, which the note above lists as right. As Go: a package-level slice or pointer,
      and bump a func literal in a local variable. -->
-
-## <a id="an-assignment-of-a-whole-array-and-one-of-its-elements"></a>An assignment of a whole array or struct and of one of its own elements or fields, in one statement, keeps the whole value {#an-assignment-of-a-whole-array-and-one-of-its-elements}
-
-In `a, a[0] = d, 10`, with `a` and `d` of type `[3]int`, Go assigns `a` first and then `a[0]`, so `a` starts with 10.
-The converted program stores the element first and then the whole array over it, so the 10 is lost: with
-`d := [3]int{7, 8, 9}`, `a` is `[7 8 9]` where Go has `[10 8 9]`. Nothing reports it. The same happens to
-
-- an array of a defined type, a field or a row that is an array (`h.a, h.a[0] = d, 10`), and the values of a call
-  (`a, a[0] = f()`);
-- an array through a pointer to it, `*p, p[0] = d, 10`, whether the array's type is defined or not;
-- a struct and one of its fields, `h, h.n = holder{}, 10`.
-
-With the element first, `a[0], a = 10, d`, the result is Go's. Workaround: write two statements, `a = d` and then
-`a[0] = 10`.
-
-Tracked in [#45](https://github.com/ritchiecarroll/go2cs/issues/45).
-<!-- 2026-12-22, C1 claude/c1-func-type-folds; COORD's ruling of the same day: an entry and no cure, because the
-     statement form that orders the stores costs readability in every tuple that assigns an array. The emission:
-     `(var aᴛ1, a[0]) = (d.Clone(), 10); a.Assign(aᴛ1);`, the whole value's in-place store after the tuple. Each form
-     here was run beside go1.26.12: ten forms, eight wrong, the element-first one and the two-statement one as Go. -->
-
-## <a id="a-func-result-stored-beside-the-index-it-uses-can-land-in-another-element"></a>With go2cs 1.26.12.1, a func result stored in one statement with the index it uses can land in another element {#a-func-result-stored-beside-the-index-it-uses-can-land-in-another-element}
-
-**Symptom.** One statement stores the results of a call in an element of a slice and in the element's own index, and the
-func value lands in the wrong element. With `type F func() int`, `f` a `[]F` and `fn` returning `(func() int, int)`,
-`f[i], i = fn()` stores the func in the element the new `i` names. Go uses the old `i`. Nothing reports it. The same happens
-to a map entry, `m[k], k = fn()`, and to a field through a pointer, `p.f, p = next(p)`, where the func lands in the next object.
-go2cs 1.26.11.1 is right here.
-
-It takes both of these:
-
-- **The two func types differ.** The call returns a plain `func() int` and the element is of a defined type such as `F`, or
-  the other way round. In a generic function, a value of a type parameter `S ~[]E` stored in an element of type `[]E`, or the
-  other way round, does the same (go2cs 1.26.11.1 does not build that).
-- **Another target of the statement changes the index or the pointer** that the element is found by. The usual
-  `s.ctx, s.cancel = context.WithCancel(ctx)` is right. A call inside the target, `f[next()], n = fn()`, stores in the right
-  element, but `next` runs after `fn`, where Go runs it first.
-
-**Cause.** C# converts no element of a tuple from one delegate type to another. go2cs therefore takes the func into a temporary
-and stores it, converted, after the rest of the statement, when `i` already has its new value.
-
-**Fixed in the release after 1.26.12.1.** A call inside a target runs before the call on the right side, as in Go.
-
-**Workaround on 1.26.12.1.** Assign to variables first, and then store: `g, n := fn()`, then `f[i] = g` and `i = n`.
-
-Tracked in [#62](https://github.com/ritchiecarroll/go2cs/issues/62).
-<!-- 2026-12-26 (P5, J384): COORD's ruling 20261226T133344Z, an entry in 1.26.12.1 and the cure after it. Run beside go run at
-     1.26.12 on linux/amd64, and by COORD on Windows: the slice, map and field forms differ, silently; the same three as Go
-     with 1.26.11.1. The arm is visitAssignStmt.go's "A tuple element a call delivers as one func type" (b76806abac), and
-     typeParamTupleElement beside it. The cure and its row TupleTargetOrder: claude/p5-day-tuple-target-order. -->
-
-## <a id="a-nil-pointer-from-a-call-with-several-results-can-become-a-nil-any"></a>With go2cs 1.26.12.1 or earlier, a nil pointer from a call with several results can become a nil `any` {#a-nil-pointer-from-a-call-with-several-results-can-become-a-nil-any}
-
-**Symptom.** A call returns several results, one of them a nil pointer, and an assignment stores it in a variable of type `any`.
-Go keeps the pointer's type, so the `any` is not nil. In the converted program it is nil, and nothing reports it. With an `f`
-that returns a nil `*T` and an error:
-
-```go
-var x any
-var err error
-x, err = f()
-fmt.Println(x == nil) // Go: false; the converted program: true
-fmt.Printf("%T\n", x) // Go: *main.T; the converted program: <nil>
-```
-
-A nil func does the same. So do a field, an element or a map entry of type `any`, the two-value forms `x, ok = m[k]` and
-`x, ok = <-c`, and a loop that assigns an existing variable, `for _, x = range ps`. A pointer that is not nil is right. So are
-`x = one()`, `return f()`, `use(f())` and `var x, e any = f()`. go2cs 1.26.11.1 does the same, and is wrong for the last two as
-well.
-
-A loop that assigns a pointer to an existing variable of another interface type, `for _, s = range ps` with `var s fmt.Stringer`,
-does not build (`CS0266`).
-
-**Cause.** go2cs gave a nil pointer its type where the pointer becomes an `any`, and did not do so for the results of a call that
-one assignment stores together.
-
-**Fixed in the release after 1.26.12.1.**
-
-**Workaround on 1.26.12.1 or earlier.** Take the result in a variable of its own type, and then assign: `p, err := f()`, then `x = p`.
-
-Tracked in [#63](https://github.com/ritchiecarroll/go2cs/issues/63).
-<!-- 2026-12-26 (P5, J388; COORD's yes 20261226T173834Z). Run beside go run at 1.26.12 on linux/amd64, with the packages of the
-     release candidate and with 1.26.11.1: the forms named wrong, right and the workaround. The cure and its row NilIntoAnyTuples:
-     claude/p5-jan-tuple-call-order. -->
 
 ## <a id="two-goroutines-writing-one-map-are-not-always-caught"></a>Two goroutines writing one map are not always caught {#two-goroutines-writing-one-map-are-not-always-caught}
 
@@ -3646,39 +3561,6 @@ same way. Every other type declared in a generic function is a type of its own f
 Tracked in [#50](https://github.com/ritchiecarroll/go2cs/issues/50).
 <!-- 2026-12-22 (C3, claude/c3-conformance-4): src/go2cs/liftedTypeParams.go localBoundTypeParams. Go's
      test/typeparam/nested.go. -->
-
-## <a id="a-generic-function-that-stores-an-array-leaves-an-earlier-slice-of-it-on-the-old-values"></a>A generic function that stores an array leaves an earlier slice of it on the old values {#a-generic-function-that-stores-an-array-leaves-an-earlier-slice-of-it-on-the-old-values}
-
-**Symptom.** `func set[T any](p *T, v T) { *p = v }` is called for an array, `T` being `[2]int`. A slice of that array, or
-a pointer to one of its elements, taken before the call keeps the old values, with no error:
-
-```go
-a := [2]int{1, 2}
-s := a[:]
-set(&a, [2]int{8, 9})
-fmt.Println(a, s) // Go: [8 9] [8 9]; converted: [8 9] [1 2]
-```
-
-It is so for every store through a type parameter that is not constrained to an array: `*p = v`, `s[i] = v`,
-`box.V = v`, a swap, and a struct that holds an array as the type argument. The functions of `slices` that store into a
-slice are among them: after `slices.Reverse(rows)` or `slices.SortFunc(rows, …)` on a `[][2]int`, a slice taken of
-`rows[0]` before the call keeps that row's old values.
-
-The array itself, and a pointer to the whole array, to the struct or to the variable, have the new values.
-
-**Cause.** An array value is a C# struct over its storage. Code that knows the type is an array copies the new elements
-into the storage that is there. A store through a type parameter puts the new value's storage in its place, and the
-earlier slice names the old one.
-
-**Workaround.** Take the slice or the element pointer after the store. For a generic function of your own, constrain the
-type parameter to the array, `func set[T ~[2]int](p *T, v T)`: that store copies into the array, as in Go.
-
-Tracked in [#74](https://github.com/ritchiecarroll/go2cs/issues/74).
-<!-- 2026-12-22 (C5, claude/c5-hidden-writes). Measured on linux/amd64 with two converted probes against go run: wrong for
-     T any and T comparable, by *p = v, p and q swapped, `var z T; *p = z`, *p = f(), `for _, *p = range`, s[0] = v, b.V = v
-     in a function and in a method, a local x := v whose address went out, S{K [2]int} and a defined array type; right for
-     T ~[2]int. slices.Reverse and slices.SortFunc wrong, slices.Insert within the capacity right. A pointer to the array, to a struct field that is the array and to the variable: right.
-     Pin: TestGenericArrayStoreReplacesTheStorage. -->
 
 ## <a id="the-zero-value-of-a-type-parameter-whose-type-argument-is-an-array"></a>The zero value of a type parameter whose type argument is an array {#the-zero-value-of-a-type-parameter-whose-type-argument-is-an-array}
 
@@ -6479,36 +6361,6 @@ Tracked in [#179](https://github.com/ritchiecarroll/go2cs/issues/179).
 <!-- 2026-12-27 (C3, issues 80 and 179): what is left of the entry below, "With go2cs 1.26.12.1 or earlier, a generic function
      can miss a write". The alias's interface gets its C# name (Messagerᴛ1) while its file is written, after the witnesses are chosen. -->
 
-## <a id="a-pointer-into-an-array-element-follows-it-through-a-generic-sort"></a>After a generic function moves the elements of a slice of arrays, a pointer into one follows the array, not the slot {#a-pointer-into-an-array-element-follows-it-through-a-generic-sort}
-
-`slices.SortFunc`, `slices.SortStableFunc`, `slices.Reverse` and any other generic function that swaps or stores
-elements of a type parameter leave the right values in the slice. But a pointer or a slice taken INTO one element
-before the call, when the element is an array or a struct holding one, follows the array that was moved. In Go it stays
-with the slot:
-
-```go
-rows := [][2]int{0: {3, 1}, 1: {1, 2}}
-first := rows[0][:]
-slices.SortFunc(rows, func(a, b [2]int) int { return a[0] - b[0] })
-fmt.Println(rows, first) // Go: [[1 2] [3 1]] [1 2]; here: [[1 2] [3 1]] [3 1]
-```
-
-**Workaround.** Take the pointer or the slice after the call, or sort with `sort.Slice` or `sort.SliceStable`, which keep
-it on the slot, as in Go. In 1.26.11.1 and earlier these two do the same as the functions above.
-
-Tracked in [#74](https://github.com/ritchiecarroll/go2cs/issues/74).
-
-<!-- 2026-12-23 (C2, COORD's order of that day, item 4): the sentence said "except in 1.26.12.1 and earlier". Run on
-     linux-x64, JIT, against go run, with 2 and with 20 elements: at the T39 tree sort.Slice, sort.SliceStable and
-     reflect.Swapper keep the slot for a [][2]int and for a slice of structs that hold an array, and a write through the
-     old slice or pointer reaches the slot; slices.SortFunc, SortStableFunc and Reverse do not. With the published
-     1.26.11.1 packages, converted by that release, the first three move the array for a [][2]int. -->
-
-<!-- 2026-12-21 (H, claude/h-array-storage-swap; COORD ruling 20261221T230940Z item 3(b)): the emission keeps Go's own
-     tuple swap, `(data[a], data[b]) = (data[b], data[a])`, which exchanges the two arrays' storages. An in-place swap
-     behind golib is what sort.Slice and reflect.Swapper take (IGoReflectSlice.ReflectSwap); in slices it would change
-     about 25 emitted lines and cost one malloc per swap of an array element. -->
-
 ## <a id="a-generic-function-value-over-an-anonymous-struct-is-two-functions-across-packages"></a>A generic function value over an anonymous struct is two functions across packages {#a-generic-function-value-over-an-anonymous-struct-is-two-functions-across-packages}
 
 **Symptom.** A function value of a generic function instantiated with a type argument that mentions an anonymous
@@ -8939,6 +8791,75 @@ new one. It then compared the element with itself, and a func that is not nil is
      require.Equal. Run on linux with packages 1.26.11.1 and 1.26.12.1-ci.51687992725: false in both, and proto.Equal
      true. Guard: behavioral row DeepEqual, the lines over infoAt and nans, red at 1e78772c53. -->
 
+## <a id="a-generic-function-that-stores-an-array-leaves-an-earlier-slice-of-it-on-the-old-values"></a>With go2cs 1.26.12.1 or earlier, a generic function that stores an array leaves an earlier slice of it on the old values {#a-generic-function-that-stores-an-array-leaves-an-earlier-slice-of-it-on-the-old-values}
+
+**Symptom.** `func set[T any](p *T, v T) { *p = v }` is called for an array, `T` being `[2]int`. A slice of that array, or
+a pointer to one of its elements, taken before the call keeps the old values, with no error:
+
+```go
+a := [2]int{1, 2}
+s := a[:]
+set(&a, [2]int{8, 9})
+fmt.Println(a, s) // Go: [8 9] [8 9]; 1.26.12.1: [8 9] [1 2]
+```
+
+It is so for every store through a type parameter that is not constrained to an array: `*p = v`, `s[i] = v`,
+`box.V = v`, a swap, and a struct that holds an array as the type argument. The functions of `slices` that store into a
+slice are among them: after `slices.Reverse(rows)` or `slices.SortFunc(rows, …)` on a `[][2]int`, a slice taken of
+`rows[0]` before the call keeps that row's old values.
+
+The array itself, and a pointer to the whole array, to the struct or to the variable, have the new values.
+
+**Cause.** An array value is a C# struct over its storage. Code that knows the type is an array copies the new elements
+into the storage that is there. A store through a type parameter puts the new value's storage in its place, and the
+earlier slice names the old one.
+
+**Fixed in the release after 1.26.12.1.** Re-convert your own code with it, and take its `go.*` packages for `slices`.
+
+**Workaround on 1.26.12.1.** Take the slice or the element pointer after the store. For a generic function of your own, constrain the
+type parameter to the array, `func set[T ~[2]int](p *T, v T)`: that store copies into the array, as in Go.
+
+Tracked in [#74](https://github.com/ritchiecarroll/go2cs/issues/74).
+<!-- 2026-12-22 (C5, claude/c5-hidden-writes). Measured on linux/amd64 with two converted probes against go run: wrong for
+     T any and T comparable, by *p = v, p and q swapped, `var z T; *p = z`, *p = f(), `for _, *p = range`, s[0] = v, b.V = v
+     in a function and in a method, a local x := v whose address went out, S{K [2]int} and a defined array type; right for
+     T ~[2]int. slices.Reverse and slices.SortFunc wrong, slices.Insert within the capacity right. A pointer to the array, to a struct field that is the array and to the variable: right.
+     The pin of that day, TestGenericArrayStoreReplacesTheStorage, is TestGenericArrayStoreWritesInPlace since the cure.
+     2026-12-26 (C3, issue 74): the store and the analysis that leaves copies out ask one question, valueAssignMethodAt.
+     Guard: behavioral row GenericArrayStores, and 180 random programs (gvfuzz.py on claude/c3-probe-programs). -->
+
+## <a id="a-pointer-into-an-array-element-follows-it-through-a-generic-sort"></a>With go2cs 1.26.12.1 or earlier, after a generic function moves the elements of a slice of arrays, a pointer into one follows the array, not the slot {#a-pointer-into-an-array-element-follows-it-through-a-generic-sort}
+
+`slices.SortFunc`, `slices.SortStableFunc`, `slices.Reverse` and any other generic function that swaps or stores
+elements of a type parameter leave the right values in the slice. But a pointer or a slice taken INTO one element
+before the call, when the element is an array or a struct holding one, follows the array that was moved. In Go it stays
+with the slot:
+
+```go
+rows := [][2]int{0: {3, 1}, 1: {1, 2}}
+first := rows[0][:]
+slices.SortFunc(rows, func(a, b [2]int) int { return a[0] - b[0] })
+fmt.Println(rows, first) // Go: [[1 2] [3 1]] [1 2]; 1.26.12.1: [[1 2] [3 1]] [3 1]
+```
+
+**Fixed in the release after 1.26.12.1**, with the entry above.
+
+**Workaround on 1.26.12.1.** Take the pointer or the slice after the call, or sort with `sort.Slice` or `sort.SliceStable`, which keep
+it on the slot, as in Go. In 1.26.11.1 and earlier these two do the same as the functions above.
+
+Tracked in [#74](https://github.com/ritchiecarroll/go2cs/issues/74).
+
+<!-- 2026-12-23 (C2, COORD's order of that day, item 4): the sentence said "except in 1.26.12.1 and earlier". Run on
+     linux-x64, JIT, against go run, with 2 and with 20 elements: at the T39 tree sort.Slice, sort.SliceStable and
+     reflect.Swapper keep the slot for a [][2]int and for a slice of structs that hold an array, and a write through the
+     old slice or pointer reaches the slot; slices.SortFunc, SortStableFunc and Reverse do not. With the published
+     1.26.11.1 packages, converted by that release, the first three move the array for a [][2]int. -->
+
+<!-- 2026-12-21 (H, claude/h-array-storage-swap; COORD ruling 20261221T230940Z item 3(b)): the emission keeps Go's own
+     tuple swap, `(data[a], data[b]) = (data[b], data[a])`, which exchanges the two arrays' storages. An in-place swap
+     behind golib is what sort.Slice and reflect.Swapper take (IGoReflectSlice.ReflectSwap); in slices it would change
+     about 25 emitted lines and cost one malloc per swap of an array element. -->
+
 ## <a id="an-integer-constant-beside-a-nil-argument-makes-a-type-parameter-int32"></a>With go2cs 1.26.12.1 or earlier, an integer constant beside a `nil` argument makes a type parameter `int32` {#an-integer-constant-beside-a-nil-argument-makes-a-type-parameter-int32}
 
 **Symptom.** A call of a generic function gives integer constants for a parameter of type `T` and a bare `nil` for one whose
@@ -9574,3 +9495,125 @@ variables first.
 **Workaround on 1.26.12.1 or earlier.** Take the results into variables yourself: `a, b := f()`, then `p.a, p.b = a, b`.
 <!-- 2026-12-26 (P5, claude/p5-jan-tuple-call-order): moved here from the list of "In a few statement forms, a variable read
      beside a call can see its value from before the call". Guard: behavioral row TupleTargetOrder, calls.go. -->
+
+## <a id="a-func-result-stored-beside-the-index-it-uses-can-land-in-another-element"></a>With go2cs 1.26.12.1, a func result stored in one statement with the index it uses can land in another element {#a-func-result-stored-beside-the-index-it-uses-can-land-in-another-element}
+
+**Symptom.** One statement stores the results of a call in an element of a slice and in the element's own index, and the
+func value lands in the wrong element. With `type F func() int`, `f` a `[]F` and `fn` returning `(func() int, int)`,
+`f[i], i = fn()` stores the func in the element the new `i` names. Go uses the old `i`. Nothing reports it. The same happens
+to a map entry, `m[k], k = fn()`, and to a field through a pointer, `p.f, p = next(p)`, where the func lands in the next object.
+go2cs 1.26.11.1 is right here.
+
+It takes both of these:
+
+- **The two func types differ.** The call returns a plain `func() int` and the element is of a defined type such as `F`, or
+  the other way round. In a generic function, a value of a type parameter `S ~[]E` stored in an element of type `[]E`, or the
+  other way round, does the same (go2cs 1.26.11.1 does not build that).
+- **Another target of the statement changes the index or the pointer** that the element is found by. The usual
+  `s.ctx, s.cancel = context.WithCancel(ctx)` is right. A call inside the target, `f[next()], n = fn()`, stores in the right
+  element, but `next` runs after `fn`, where Go runs it first.
+
+**Cause.** C# converts no element of a tuple from one delegate type to another. go2cs therefore takes the func into a temporary
+and stores it, converted, after the rest of the statement, when `i` already has its new value.
+
+**Fixed in the release after 1.26.12.1.** A call inside a target runs before the call on the right side, as in Go.
+
+**Workaround on 1.26.12.1.** Assign to variables first, and then store: `g, n := fn()`, then `f[i] = g` and `i = n`.
+
+Tracked in [#62](https://github.com/ritchiecarroll/go2cs/issues/62).
+<!-- 2026-12-26 (P5, J384): COORD's ruling 20261226T133344Z, an entry in 1.26.12.1 and the cure after it. Run beside go run at
+     1.26.12 on linux/amd64, and by COORD on Windows: the slice, map and field forms differ, silently; the same three as Go
+     with 1.26.11.1. The arm is visitAssignStmt.go's "A tuple element a call delivers as one func type" (b76806abac), and
+     typeParamTupleElement beside it. The cure and its row TupleTargetOrder: claude/p5-day-tuple-target-order. -->
+
+## <a id="a-nil-pointer-from-a-call-with-several-results-can-become-a-nil-any"></a>With go2cs 1.26.12.1 or earlier, a nil pointer from a call with several results can become a nil `any` {#a-nil-pointer-from-a-call-with-several-results-can-become-a-nil-any}
+
+**Symptom.** A call returns several results, one of them a nil pointer, and an assignment stores it in a variable of type `any`.
+Go keeps the pointer's type, so the `any` is not nil. In the converted program it is nil, and nothing reports it. With an `f`
+that returns a nil `*T` and an error:
+
+```go
+var x any
+var err error
+x, err = f()
+fmt.Println(x == nil) // Go: false; the converted program: true
+fmt.Printf("%T\n", x) // Go: *main.T; the converted program: <nil>
+```
+
+A nil func does the same. So do a field, an element or a map entry of type `any`, the two-value forms `x, ok = m[k]` and
+`x, ok = <-c`, and a loop that assigns an existing variable, `for _, x = range ps`. A pointer that is not nil is right. So are
+`x = one()`, `return f()`, `use(f())` and `var x, e any = f()`. go2cs 1.26.11.1 does the same, and is wrong for the last two as
+well.
+
+A loop that assigns a pointer to an existing variable of another interface type, `for _, s = range ps` with `var s fmt.Stringer`,
+does not build (`CS0266`).
+
+**Cause.** go2cs gave a nil pointer its type where the pointer becomes an `any`, and did not do so for the results of a call that
+one assignment stores together.
+
+**Fixed in the release after 1.26.12.1.**
+
+**Workaround on 1.26.12.1 or earlier.** Take the result in a variable of its own type, and then assign: `p, err := f()`, then `x = p`.
+
+Tracked in [#63](https://github.com/ritchiecarroll/go2cs/issues/63).
+<!-- 2026-12-26 (P5, J388; COORD's yes 20261226T173834Z). Run beside go run at 1.26.12 on linux/amd64, with the packages of the
+     release candidate and with 1.26.11.1: the forms named wrong, right and the workaround. The cure and its row NilIntoAnyTuples:
+     claude/p5-jan-tuple-call-order. -->
+
+## <a id="an-assignment-of-a-whole-array-and-one-of-its-elements"></a>With go2cs 1.26.12.1 or earlier, an assignment of a whole array or struct and of one of its own elements or fields, in one statement, keeps the whole value {#an-assignment-of-a-whole-array-and-one-of-its-elements}
+
+In `a, a[0] = d, 10`, with `a` and `d` of type `[3]int`, Go assigns `a` first and then `a[0]`, so `a` starts with 10.
+The converted program stored the element first and then the whole array over it, so the 10 was lost: with
+`d := [3]int{7, 8, 9}`, `a` was `[7 8 9]` where Go has `[10 8 9]`. Nothing reported it. The same happened to
+
+- an array of a defined type, a field or a row that is an array (`h.a, h.a[0] = d, 10`), and the values of a call
+  (`a, a[0] = f()`);
+- an array through a pointer to it, `*p, p[0] = d, 10`, whether the array's type is defined or not;
+- a struct and one of its fields, `h, h.n = holder{}, 10`.
+
+A related assignment stored into the wrong place: in `rows[i], n = f()`, where the rows are arrays and `f` changes the
+package variable `i`, Go stores into the row that the new `i` names. The converted program stored into the old one.
+
+A map stored together with one of its entries went wrong the other way: with `old := m` before it, `m, m["k"] = t, 10`
+stores the 10 into the old map in Go. The converted program stored it into `t`.
+
+Still so: in `a, p[0] = d, 10` with `p` a nil `*[3]int`, Go has stored `a` when the panic comes, and the converted
+program has not ([its own entry](#a-multiple-assignment-that-panics-can-leave-other-values-than-in-go)).
+
+**Fixed in the release after 1.26.12.1.** On an older release write two statements, `a = d` and then `a[0] = 10`, or
+`r, n := f()` and then `rows[i] = r`. For a map, write the entry first: `m["k"], m = 10, t`. With the element first,
+`a[0], a = 10, d`, the result was Go's.
+
+Tracked in [#45](https://github.com/ritchiecarroll/go2cs/issues/45).
+<!-- 2026-12-22, C1 claude/c1-func-type-folds; COORD's ruling of the same day: an entry and no cure, because the
+     statement form that orders the stores costs readability in every tuple that assigns an array. The emission:
+     `(var aᴛ1, a[0]) = (d.Clone(), 10); a.Assign(aᴛ1);`, the whole value's in-place store after the tuple. Each form
+     here was run beside go1.26.12: ten forms, eight wrong, the element-first one and the two-statement one as Go.
+     2026-12-26, cured by claude/p5-i2-whole-value-and-part: only a target that can overlap one stored after the tuple is
+     moved behind it (src/go2cs/tupleTargetOverlap.go), so the other statements that assign an array read as before.
+     2026-12-27: the map (J421) and the nil pointer (J422) were found by the reviewer of that branch. The map: 38 forms
+     beside go1.26.12, 26 of the first 33 wrong before the cure, none after (earlierTargetStoresMap).
+     Guard: behavioral row WholeValueAndItsParts. -->
+
+## <a id="a-range-loop-or-a-select-that-stores-through-a-pointer-to-an-unnamed-struct-does-not-build"></a>With go2cs 1.26.12.1 or earlier, a range loop or a `select` that stores through a pointer to an unnamed struct does not build {#a-range-loop-or-a-select-that-stores-through-a-pointer-to-an-unnamed-struct-does-not-build}
+
+**Symptom.** A range clause or a `select` receive stores into a field of a pointer to an unnamed struct, and the build stops with
+`CS0131`, or `CS1510` for the `select`:
+
+```go
+h := &struct{ k, v int }{}
+for h.k, h.v = range xs { // CS0131
+}
+select {
+case h.k = <-ch: // CS1510
+}
+```
+
+A pointer to a named struct builds, and so does the assignment `h.k, h.v = 1, 2`.
+
+**Cause.** go2cs wrote the field in the form that reads it, `(~h).k`, which is a copy, where a store needs `h.Value.k`.
+
+**Fixed in the release after 1.26.12.1.** On an older release, name the struct type, or take the value in a variable first:
+`for k, v := range xs { h.k, h.v = k, v }`.
+<!-- 2026-12-26 (P5, J394, found by the reviewer of claude/p5-jan-tuple-call-order). The select form was found with the cure.
+     Built with 1.26.11.1 and with master 41428c7ddc's converter. Guard: behavioral row UnnamedStructTargets. -->

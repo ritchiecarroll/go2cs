@@ -1573,6 +1573,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckGenericArrayConstraint() => CheckTarget("GenericArrayConstraint");
 
     [TestMethod]
+    public void CheckGenericArrayStores() => CheckTarget("GenericArrayStores");
+
+    [TestMethod]
     public void CheckGenericArrayTypeArgZero() => CheckTarget("GenericArrayTypeArgZero");
 
     [TestMethod]
@@ -4828,6 +4831,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckUnnamedParams() => CheckTarget("UnnamedParams");
 
     [TestMethod]
+    public void CheckUnnamedStructTargets() => CheckTarget("UnnamedStructTargets");
+
+    [TestMethod]
     public void CheckUnneededConstraintFuncResult() => CheckTarget("UnneededConstraintFuncResult");
 
     [TestMethod]
@@ -5126,6 +5132,9 @@ public class B2_CompileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckWaitGroupReuse() => CheckTarget("WaitGroupReuse");
+
+    [TestMethod]
+    public void CheckWholeValueAndItsParts() => CheckTarget("WholeValueAndItsParts");
 
     [TestMethod]
     public void CheckWideConstMaskInt() => CheckTarget("WideConstMaskInt");
