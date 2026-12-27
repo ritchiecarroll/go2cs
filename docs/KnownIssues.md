@@ -7203,6 +7203,8 @@ right.
 **Fix.** Fixed in the release after go2cs 1.26.12.1; convert again with it, and build with its packages.
 
 **Workaround on 1.26.12.1.** Name the field: `*(*unsafe.Pointer)(unsafe.Pointer(&s.P))`, or `unsafe.Pointer(s.P)`.
+
+Tracked in [#177](https://github.com/ritchiecarroll/go2cs/issues/177).
 <!-- 2026-12-27 (P2), found while writing the behavioral row UnsafeWordHeaders for issue 155. Read with 1.26.12.1, linux/amd64: a
      struct of a pointer, of a pointer and an int, a struct in a struct, a [2]*int, a struct of a map and one of an int, all wrong. The
      case is in 1.26.11.1's converter as well. convCallExpr.go, reinterpretManagedEmission. A struct that begins with a number and
