@@ -5,8 +5,10 @@
 // that can be found in the LICENSE file.
 
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO.Pipes;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -71,10 +73,9 @@ public class WaitSenseTests
         {
             blocked.Start();
 
-            // The wait may spin first (SemaphoreSlim, ManualResetEventSlim, Lock): read until it settles, then read again.
-            Assert.IsTrue(SeenWithin(blocked, 1000), $"{wait}: the blocked thread never read WaitSleepJoin ({blocked.ThreadState})");
-            Thread.Sleep(50);
-            Assert.IsTrue((blocked.ThreadState & System.Threading.ThreadState.WaitSleepJoin) != 0, $"{wait}: the second read was {blocked.ThreadState}");
+            // The wait may spin first (SemaphoreSlim, ManualResetEventSlim, Lock), and a thread that has yet to block can read
+            // WaitSleepJoin for a moment and then run on, so one such read is not the wait: the state has to stay.
+            Assert.IsTrue(StaysWithin(blocked, 50, 1000, out string seen), $"{wait}: the blocked thread never stayed WaitSleepJoin for 50 ms; {seen}");
         }
         finally
         {
@@ -123,6 +124,35 @@ public class WaitSenseTests
             server.WriteByte(1);
             running.Join(BlockMs * 2);
         }
+    }
+
+    // Whether every read of the thread's state over some stretch of stayMs, inside the first limitMs, is WaitSleepJoin. seen
+    // names the states that were read, how often each was, and the longest such stretch.
+    private static bool StaysWithin(Thread thread, int stayMs, int limitMs, out string seen)
+    {
+        Dictionary<System.Threading.ThreadState, int> reads = [];
+        Stopwatch watch = Stopwatch.StartNew();
+        long since = -1;
+        long longest = 0;
+
+        while (longest < stayMs && watch.ElapsedMilliseconds < limitMs)
+        {
+            System.Threading.ThreadState state = thread.ThreadState;
+            long now = watch.ElapsedMilliseconds;
+            reads[state] = reads.GetValueOrDefault(state) + 1;
+
+            if ((state & System.Threading.ThreadState.WaitSleepJoin) == 0)
+                since = -1;
+            else if (since < 0)
+                since = now;
+            else
+                longest = Math.Max(longest, now - since);
+
+            Thread.Sleep(1);
+        }
+
+        seen = $"read {string.Join(", ", reads.Select(read => $"[{read.Key}] {read.Value} times"))}; longest stay {longest} ms";
+        return longest >= stayMs;
     }
 
     private static bool SeenWithin(Thread thread, int ms)
