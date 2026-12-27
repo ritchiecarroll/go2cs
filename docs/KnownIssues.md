@@ -3833,32 +3833,6 @@ Tracked in [#104](https://github.com/ritchiecarroll/go2cs/issues/104).
      non-nil forms, the named array and the struct element match Go. Growth of a slice that is not nil is covered by
      AppendSpareArrayElements. -->
 
-## <a id="values-of-a-struct-type-made-by-reflect-structof-share-its-array-fields"></a>Values of a struct type made by `reflect.StructOf` share its array fields {#values-of-a-struct-type-made-by-reflect-structof-share-its-array-fields}
-
-**Symptom.** A struct type is built at run time with an array as a field, such as a `[16]byte` for a UUID. A copy of a value of
-that type shares the array with the original, with no message:
-
-```go
-id := reflect.StructField{Name: "ID", Type: reflect.TypeFor[[16]byte]()}
-st := reflect.StructOf([]reflect.StructField{id})
-n, m := reflect.New(st).Elem(), reflect.New(st).Elem()
-n.Field(0).Index(0).SetUint(1)
-m.Set(n)
-n.Field(0).Index(0).SetUint(2) // m has 2 as well; in Go it keeps 1
-```
-
-It is so for `Set`, for `Interface()` and for `reflect.Append`. A program that fills one value again and again and collects
-`row.Interface()` gets the last array in every row. Where a field is a struct of your own that holds an array, `Index` on that
-array panics with `reflect: array index out of range` in a new value. With 1.26.11.1 the first form panics too. The struct
-types that your program declares, slices as fields, and `reflect.ArrayOf` are right.
-
-**Workaround.** Make a new value for each copy, `m := reflect.New(st).Elem()`, and copy it field by field:
-`for i := range n.NumField() { m.Field(i).Set(n.Field(i)) }`. Where you know the fields, declare the struct type.
-<!-- 2026-12-27 (C3, J440). Run on linux-x64 beside go1.26.12 with the released converters and packages of 1.26.12.1 and 1.26.11.1; the
-     workaround and a declared type equal Go with 1.26.12.1. Setting the whole array before each Interface() does not help. The
-     cause is not read in the code yet: the type made at run time seems to lack the copy and the zero value that the
-     generator writes for a declared struct. -->
-
 ## <a id="reflection-refuses-the-length-of-an-unnamed-array-type-built-without-a-value"></a>Reflection refuses the length of an unnamed array type built without a value {#reflection-refuses-the-length-of-an-unnamed-array-type-built-without-a-value}
 
 **Symptom.** A program panics with a runtime error such as
@@ -9996,3 +9970,34 @@ A pointer to a named struct builds, and so does the assignment `h.k, h.v = 1, 2`
 `for k, v := range xs { h.k, h.v = k, v }`.
 <!-- 2026-12-26 (P5, J394, found by the reviewer of claude/p5-jan-tuple-call-order). The select form was found with the cure.
      Built with 1.26.11.1 and with master 41428c7ddc's converter. Guard: behavioral row UnnamedStructTargets. -->
+
+## <a id="with-go2cs-126122-or-earlier-values-of-a-struct-type-made-by-reflect-structof-share-its-array-fields"></a>With go2cs 1.26.12.2 or earlier, values of a struct type made by `reflect.StructOf` share its array fields {#with-go2cs-126122-or-earlier-values-of-a-struct-type-made-by-reflect-structof-share-its-array-fields}
+
+**Symptom.** A struct type is built at run time with an array as a field, such as a `[16]byte` for a UUID. A copy of a value of
+that type shares the array with the original, with no message:
+
+```go
+id := reflect.StructField{Name: "ID", Type: reflect.TypeFor[[16]byte]()}
+st := reflect.StructOf([]reflect.StructField{id})
+n, m := reflect.New(st).Elem(), reflect.New(st).Elem()
+n.Field(0).Index(0).SetUint(1)
+m.Set(n)
+n.Field(0).Index(0).SetUint(2) // m has 2 as well; in Go it keeps 1
+```
+
+It is so for `Set`, for `Interface()` and for `reflect.Append`. A program that fills one value again and again and collects
+`row.Interface()` gets the last array in every row. Where a field is a struct of your own that holds an array, `Index` on that
+array panics with `reflect: array index out of range` in a new value. With 1.26.11.1 the first form panics too. The struct
+types that your program declares, slices as fields, and `reflect.ArrayOf` are right.
+
+**Cause.** An array in a C# struct is a small struct over storage of its own. For the struct types of a program go2cs writes the
+copy that Go makes, and the type that `reflect.StructOf` built had none.
+
+**Fixed in the release after 1.26.12.2.**
+
+**Workaround on 1.26.12.2 or earlier.** Make a new value for each copy, `m := reflect.New(st).Elem()`, and copy it field by field:
+`for i := range n.NumField() { m.Field(i).Set(n.Field(i)) }`. Where you know the fields, declare the struct type.
+<!-- 2026-12-27 (C3, J440). Run on linux-x64 beside go1.26.12 with the released converters and packages of 1.26.12.1 and 1.26.11.1; the
+     workaround and a declared type equal Go with 1.26.12.1. Setting the whole array before each Interface() does not help.
+     2026-12-27 (C3): cured. GoStructSynthesis emits IGoValueClone, IGoValueAssign and IGoZeroConstructed for a minted struct that
+     holds an array, by go2cs-gen's rule. Guard: row ReflectStructOfArrays. -->

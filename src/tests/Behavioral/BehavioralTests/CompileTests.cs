@@ -3820,6 +3820,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckReflectPointerToKeyedMap() => CheckTarget("ReflectPointerToKeyedMap");
 
     [TestMethod]
+    public void CheckReflectStructOfArrays() => CheckTarget("ReflectStructOfArrays");
+
+    [TestMethod]
     public void CheckReflectStructOfUnexported() => CheckTarget("ReflectStructOfUnexported");
 
     [TestMethod]
