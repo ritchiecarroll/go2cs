@@ -600,12 +600,12 @@ internal static void dial⁔(/*this*/ ref http2dialCall c, context.Context ctx, 
     const bool singleUse = false; // shared conn
     (c.res, c.err) = c.p.t.dialClientConn(ctx, addr, singleUse);
 
-    c.p.mu.Lock();
+    c.p.Ꮡmu.Lock();
     delete(c.p.dialing, addr);
     if (c.err == nil) {
         c.p.addConnLocked(addr, c.res);
     }
-    c.p.mu.Unlock();
+    c.p.Ꮡmu.Unlock();
 
     close(c.done);
 }
@@ -661,7 +661,7 @@ internal static void run⁔(/*this*/ ref http2addConnCall c, ж<http2Transport> 
     var (cc, err) = t.NewClientConn(nc);
 
     var p = c.p;
-    p.mu.Lock();
+    p.Ꮡmu.Lock();
     if (err != nil) {
         c.err = err;
     } else {
@@ -669,7 +669,7 @@ internal static void run⁔(/*this*/ ref http2addConnCall c, ж<http2Transport> 
         p.addConnLocked(key, cc);
     }
     delete(p.addConnCalls, key);
-    p.mu.Unlock();
+    p.Ꮡmu.Unlock();
     close(c.done);
 }
 
@@ -7329,7 +7329,7 @@ internal static partial /*<-*/channel<bool> CloseNotify⁔(/*this*/ ref http2res
     if (rws == nil) {
         throw panic("CloseNotify called after Handler finished");
     }
-    rws.closeNotifierMu.Lock();
+    rws.ᏑcloseNotifierMu.Lock();
     var ch = rws.closeNotifierCh;
     if (ch == nil) {
         ch = new channel<bool>(1);
@@ -7342,7 +7342,7 @@ internal static partial /*<-*/channel<bool> CloseNotify⁔(/*this*/ ref http2res
             chʗ1.ᐸꟷ(true);
         });
     }
-    rws.closeNotifierMu.Unlock();
+    rws.ᏑcloseNotifierMu.Unlock();
     return ch.AsRecvOnly();
 }
 
@@ -8232,7 +8232,7 @@ internal static Func<nint, textproto.MIMEHeader, error> get1xxTraceFunc⁔(/*thi
 internal static void abortStream⁔(/*this*/ ж<http2clientStream> Ꮡcs, error err) { GoFrame ᒐ = default; try {
     ref var cs = ref Ꮡcs.DerefOrNull();
 
-    cs.cc.mu.Lock();
+    cs.cc.Ꮡmu.Lock();
     defer(Ꮡcs.Value.cc.Ꮡmu.Unlock, ref ᒐ);
     Ꮡcs.abortStreamLocked(err);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
@@ -8258,7 +8258,7 @@ internal static void abortRequestBodyWrite⁔(/*this*/ ж<http2clientStream> Ꮡ
     ref var cs = ref Ꮡcs.DerefOrNull();
 
     var cc = cs.cc;
-    cc.mu.Lock();
+    cc.Ꮡmu.Lock();
     var ccʗ1 = cc;
     defer(ccʗ1.Ꮡmu.Unlock, ref ᒐ);
     if (cs.reqBody != nil && cs.reqBodyClosed == nil) {
@@ -9286,9 +9286,9 @@ internal static partial (ж<Response>, error) roundTrip⁔(/*this*/ ж<http2Clie
     }
 
     [GoFunc("(*http2ClientConn).roundTrip.func3")] error cancelRequest(ж<http2clientStream> csΔ1, error err) {
-        csΔ1.cc.mu.Lock();
+        csΔ1.cc.Ꮡmu.Lock();
         var bodyClosed = csΔ1.reqBodyClosed;
-        csΔ1.cc.mu.Unlock();
+        csΔ1.cc.Ꮡmu.Unlock();
         // Wait for the request body to be closed.
         //
         // If nothing closed the body before now, abortStreamLocked
@@ -9421,13 +9421,13 @@ internal static error /*err*/ writeRequest⁔(/*this*/ ж<http2clientStream> Ꮡ
         err = ctx.Err(); goto ᒐdone;
     }}
 
-    cc.mu.Lock();
+    cc.Ꮡmu.Lock();
     if (cc.idleTimer != nil) {
         cc.idleTimer.Stop();
     }
     cc.decrStreamReservationsLocked();
     var errΔ1 = cc.awaitOpenSlotForStreamLocked(Ꮡcs); if (errΔ1 != nil) {
-        cc.mu.Unlock();
+        cc.Ꮡmu.Unlock();
         ᐸꟷ(cc.reqHeaderMu);
         err = errΔ1; goto ᒐdone;
     }
@@ -9435,7 +9435,7 @@ internal static error /*err*/ writeRequest⁔(/*this*/ ж<http2clientStream> Ꮡ
     if (http2isConnectionCloseRequest(ref (Ꮡreq).DerefOrNull())) {
         cc.doNotReuse = true;
     }
-    cc.mu.Unlock();
+    cc.Ꮡmu.Unlock();
 
     if (streamf != nil) {
         streamf(Ꮡcs);
@@ -9563,7 +9563,7 @@ internal static error encodeAndWriteHeaders⁔(/*this*/ ж<http2clientStream> �
     var cc = cs.cc;
     var ctx = cs.ctx;
 
-    cc.wmu.Lock();
+    cc.Ꮡwmu.Lock();
     var ccʗ1 = cc;
     defer(ccʗ1.Ꮡwmu.Unlock, ref ᒐ);
 
@@ -9646,7 +9646,7 @@ internal static void cleanupWriteRequest⁔(/*this*/ ж<http2clientStream> Ꮡcs
     // Request.Body is closed by the Transport,
     // and in multiple cases: server replies <=299 and >299
     // while still writing request body
-    cc.mu.Lock();
+    cc.Ꮡmu.Lock();
     var mustCloseBody = false;
     if (cs.reqBody != nil && cs.reqBodyClosed == nil) {
         mustCloseBody = true;
@@ -9656,7 +9656,7 @@ internal static void cleanupWriteRequest⁔(/*this*/ ж<http2clientStream> Ꮡcs
     var closeOnIdle = cc.singleUse || cc.doNotReuse || cc.t.disableKeepAlives() || cc.goAway != nil;
     // Have we read any frames from the connection since sending this request?
     var readSinceStream = cc.readBeforeStreamID > cs.ID;
-    cc.mu.Unlock();
+    cc.Ꮡmu.Unlock();
     if (mustCloseBody) {
         cs.reqBody.Close();
         close(bodyClosed);
@@ -9708,7 +9708,7 @@ internal static void cleanupWriteRequest⁔(/*this*/ ж<http2clientStream> Ꮡcs
                 // we get the ping response.
                 var ping = false;
                 if (!closeOnIdle && !readSinceStream) {
-                    cc.mu.Lock();
+                    cc.Ꮡmu.Lock();
                     // rstStreamPingsBlocked works around a gRPC behavior:
                     // see comment on the field for details.
                     if (!cc.rstStreamPingsBlocked) {
@@ -9717,7 +9717,7 @@ internal static void cleanupWriteRequest⁔(/*this*/ ж<http2clientStream> Ꮡcs
                         }
                         cc.pendingResets++;
                     }
-                    cc.mu.Unlock();
+                    cc.Ꮡmu.Unlock();
                 }
                 cc.writeStreamReset(cs.ID, http2ErrCodeCancel, ping, err);
             }
@@ -9733,9 +9733,9 @@ internal static void cleanupWriteRequest⁔(/*this*/ ж<http2clientStream> Ꮡcs
         cc.forgetStreamID(cs.ID);
     }
 
-    cc.wmu.Lock();
+    cc.Ꮡwmu.Lock();
     var werr = cc.werr;
-    cc.wmu.Unlock();
+    cc.Ꮡwmu.Unlock();
     if (werr != nil) {
         cc.Close();
     }
@@ -9872,9 +9872,9 @@ internal static error /*err*/ writeRequestBody⁔(/*this*/ ж<http2clientStream>
     var remainLen = cs.reqBodyContentLength;
     var hasContentLen = remainLen != -1;
 
-    cc.mu.Lock();
+    cc.Ꮡmu.Lock();
     nint maxFrameSize = (nint)cc.maxFrameSize;
-    cc.mu.Unlock();
+    cc.Ꮡmu.Unlock();
 
     // Scratch buffer for reading into & writing from.
     nint scratchLen = cs.frameScratchBufferLen(maxFrameSize);
@@ -9914,9 +9914,9 @@ internal static error /*err*/ writeRequestBody⁔(/*this*/ ж<http2clientStream>
             }
         }
         if (errΔ1 != nil) {
-            cc.mu.Lock();
+            cc.Ꮡmu.Lock();
             var bodyClosed = cs.reqBodyClosed != nil;
-            cc.mu.Unlock();
+            cc.Ꮡmu.Unlock();
             switch (ᐧ) {
             case {} when bodyClosed: {
                 err = http2errStopReqBodyWrite; goto ᒐdone;
@@ -9938,7 +9938,7 @@ internal static error /*err*/ writeRequestBody⁔(/*this*/ ж<http2clientStream>
             if (errΔ1 != nil) {
                 err = errΔ1; goto ᒐdone;
             }
-            cc.wmu.Lock();
+            cc.Ꮡwmu.Lock();
             var data = remain.slice(0, allowed);
             remain = remain.slice(allowed);
             sentEnd = sawEOF && len(remain) == 0 && !hasTrailers;
@@ -9952,7 +9952,7 @@ internal static error /*err*/ writeRequestBody⁔(/*this*/ ж<http2clientStream>
                 // If we change this, see comment below.
                 errΔ1 = cc.bw.Flush();
             }
-            cc.wmu.Unlock();
+            cc.Ꮡwmu.Unlock();
         }
         if (errΔ1 != nil) {
             err = errΔ1; goto ᒐdone;
@@ -9969,15 +9969,15 @@ internal static error /*err*/ writeRequestBody⁔(/*this*/ ж<http2clientStream>
     // Since the RoundTrip contract permits the caller to "mutate or reuse"
     // a request after the Response's Body is closed, verify that this hasn't
     // happened before accessing the trailers.
-    cc.mu.Lock();
+    cc.Ꮡmu.Lock();
     var trailer = req.Trailer;
     err = cs.abortErr;
-    cc.mu.Unlock();
+    cc.Ꮡmu.Unlock();
     if (err != nil) {
         goto ᒐdone;
     }
 
-    cc.wmu.Lock();
+    cc.Ꮡwmu.Lock();
     var ccʗ1 = cc;
     defer(ccʗ1.Ꮡwmu.Unlock, ref ᒐ);
     slice<byte> trls = default;
@@ -10009,7 +10009,7 @@ internal static (int32 taken, error err) awaitFlowControl⁔(/*this*/ ж<http2cl
 
     var cc = cs.cc;
     var ctx = cs.ctx;
-    cc.mu.Lock();
+    cc.Ꮡmu.Lock();
     var ccʗ1 = cc;
     defer(ccʗ1.Ꮡmu.Unlock, ref ᒐ);
     for (;;) {
@@ -10201,7 +10201,7 @@ internal static void cleanup⁔(/*this*/ ж<http2clientConnReadLoop> Ꮡrl) { Go
     // TODO: also do this if we've written the headers but not
     // gotten a response yet.
     var err = cc.readerErr;
-    cc.mu.Lock();
+    cc.Ꮡmu.Lock();
     if (cc.goAway != nil && http2isEOFOrNetReadError(err)) {
         err = new http2GoAwayError(
             LastStreamID: cc.goAway.LastStreamID,
@@ -10230,9 +10230,9 @@ internal static void cleanup⁔(/*this*/ ж<http2clientConnReadLoop> Ꮡrl) { Go
             ccʗ2.t.connPool().MarkDead(ccʗ2);
         });
     } else {
-        cc.mu.Unlock(); // avoid any deadlocks in MarkDead
+        cc.Ꮡmu.Unlock(); // avoid any deadlocks in MarkDead
         cc.t.connPool().MarkDead(cc);
-        cc.mu.Lock();
+        cc.Ꮡmu.Lock();
     }
 
     foreach (var (_, cs) in cc.streams) {
@@ -10249,7 +10249,7 @@ internal static void cleanup⁔(/*this*/ ж<http2clientConnReadLoop> Ꮡrl) { Go
         }}
     }
     cc.cond.Broadcast();
-    cc.mu.Unlock();
+    cc.Ꮡmu.Unlock();
 
     if (!cc.seenSettings) {
         // If we have a pending request that wants extended CONNECT,
@@ -10714,16 +10714,16 @@ internal static (nint n, error err) Read⁔(/*this*/ http2transportResponseBody 
         goto ᒐdone;
     }
 
-    cc.mu.Lock();
+    cc.Ꮡmu.Lock();
     var connAdd = cc.Ꮡinflow.add(n);
     int32 streamAdd = default;
     if (err == nil) { // No need to refresh if the stream is over or failed.
         streamAdd = cs.Ꮡinflow.add(n);
     }
-    cc.mu.Unlock();
+    cc.Ꮡmu.Unlock();
 
     if (connAdd != 0 || streamAdd != 0) {
-        cc.wmu.Lock();
+        cc.Ꮡwmu.Lock();
         var ccʗ1 = cc;
         defer(ccʗ1.Ꮡwmu.Unlock, ref ᒐ);
         if (connAdd != 0) {
@@ -10749,20 +10749,20 @@ internal static error Close⁔(/*this*/ http2transportResponseBody b) {
 
     nint unread = cs.ᏑbufPipe.Len();
     if (unread > 0) {
-        cc.mu.Lock();
+        cc.Ꮡmu.Lock();
         // Return connection-level flow control.
         var connAdd = cc.Ꮡinflow.add(unread);
-        cc.mu.Unlock();
+        cc.Ꮡmu.Unlock();
 
         // TODO(dneil): Acquiring this mutex can block indefinitely.
         // Move flow control return to a goroutine?
-        cc.wmu.Lock();
+        cc.Ꮡwmu.Lock();
         // Return connection-level flow control.
         if (connAdd > 0) {
             cc.fr.WriteWindowUpdate(0, (uint32)connAdd);
         }
         cc.bw.Flush();
-        cc.wmu.Unlock();
+        cc.Ꮡwmu.Unlock();
     }
 
     var selᴛ81 = cs.donec;
@@ -10792,9 +10792,9 @@ internal static error processData⁔(/*this*/ ж<http2clientConnReadLoop> Ꮡrl,
     var cs = Ꮡrl.streamByID(f.StreamID, http2headerOrDataFrame);
     var data = f.Data();
     if (cs == nil) {
-        cc.mu.Lock();
+        cc.Ꮡmu.Lock();
         var neverSent = cc.nextStreamID;
-        cc.mu.Unlock();
+        cc.Ꮡmu.Unlock();
         if (f.StreamID >= neverSent) {
             // We never asked for this.
             cc.logf("http2: Transport received unsolicited DATA frame; closing connection");
@@ -10807,18 +10807,18 @@ internal static error processData⁔(/*this*/ ж<http2clientConnReadLoop> Ꮡrl,
 
         // But at least return their flow control:
         if (f.Length > 0) {
-            cc.mu.Lock();
+            cc.Ꮡmu.Lock();
             var ok = cc.Ꮡinflow.take(f.Length);
             var connAdd = cc.Ꮡinflow.add((nint)f.Length);
-            cc.mu.Unlock();
+            cc.Ꮡmu.Unlock();
             if (!ok) {
                 return ((http2ConnectionError)(uint32)http2ErrCodeFlowControl);
             }
             if (connAdd > 0) {
-                cc.wmu.Lock();
+                cc.Ꮡwmu.Lock();
                 cc.fr.WriteWindowUpdate(0, (uint32)connAdd);
                 cc.bw.Flush();
-                cc.wmu.Unlock();
+                cc.Ꮡwmu.Unlock();
             }
         }
         return default;
@@ -10849,9 +10849,9 @@ internal static error processData⁔(/*this*/ ж<http2clientConnReadLoop> Ꮡrl,
             return default;
         }
         // Check connection-level flow control.
-        cc.mu.Lock();
+        cc.Ꮡmu.Lock();
         if (!http2takeInflows(ref (cc.Ꮡinflow).DerefOrNull(), ref (cs.Ꮡinflow).DerefOrNull(), f.Length)) {
-            cc.mu.Unlock();
+            cc.Ꮡmu.Unlock();
             return ((http2ConnectionError)(uint32)http2ErrCodeFlowControl);
         }
         // Return any padded flow control now, since we won't
@@ -10877,10 +10877,10 @@ internal static error processData⁔(/*this*/ ж<http2clientConnReadLoop> Ꮡrl,
         if (!didReset) {
             sendStream = cs.Ꮡinflow.add(refund);
         }
-        cc.mu.Unlock();
+        cc.Ꮡmu.Unlock();
 
         if (sendConn > 0 || sendStream > 0) {
-            cc.wmu.Lock();
+            cc.Ꮡwmu.Lock();
             if (sendConn > 0) {
                 cc.fr.WriteWindowUpdate(0, (uint32)sendConn);
             }
@@ -10888,7 +10888,7 @@ internal static error processData⁔(/*this*/ ж<http2clientConnReadLoop> Ꮡrl,
                 cc.fr.WriteWindowUpdate(cs.ID, (uint32)sendStream);
             }
             cc.bw.Flush();
-            cc.wmu.Unlock();
+            cc.Ꮡwmu.Unlock();
         }
 
         if (err != nil) {
@@ -10915,7 +10915,7 @@ internal static void endStream⁔(/*this*/ ж<http2clientConnReadLoop> Ꮡrl, ж
         // race condition: The caller can read io.EOF from Response.Body
         // and close the body before we close cs.peerClosed, causing
         // cleanupWriteRequest to send a RST_STREAM.
-        rl.cc.mu.Lock();
+        rl.cc.Ꮡmu.Lock();
         defer(Ꮡrl.Value.cc.Ꮡmu.Unlock, ref ᒐ);
         Ꮡcs.ᏑbufPipe.closeWithErrorAndCode(io.EOF, Ꮡcs.copyTrailers);
         close(cs.peerClosed);
@@ -10945,7 +10945,7 @@ internal const bool http2notHeaderOrDataFrame = false;
 internal static ж<http2clientStream> streamByID⁔(/*this*/ ж<http2clientConnReadLoop> Ꮡrl, uint32 id, bool headerOrData) { GoFrame ᒐ = default; try {
     ref var rl = ref Ꮡrl.DerefOrNull();
 
-    rl.cc.mu.Lock();
+    rl.cc.Ꮡmu.Lock();
     defer(Ꮡrl.Value.cc.Ꮡmu.Unlock, ref ᒐ);
     return rl.streamByIDLocked(id, headerOrData);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
@@ -10997,7 +10997,7 @@ internal static error processSettings⁔(/*this*/ ж<http2clientConnReadLoop> �
     var cc = rl.cc;
     // Locking both mu and wmu here allows frame encoding to read settings with only wmu held.
     // Acquiring wmu when f.IsAck() is unnecessary, but convenient and mostly harmless.
-    cc.wmu.Lock();
+    cc.Ꮡwmu.Lock();
     var ccʗ1 = cc;
     defer(ccʗ1.Ꮡwmu.Unlock, ref ᒐ);
 
@@ -11018,7 +11018,7 @@ internal static error processSettingsNoWrite⁔(/*this*/ ж<http2clientConnReadL
     var cc = rl.cc;
     var ccʗ1 = cc;
     defer(ccʗ1.maybeCallStateHook, ref ᒐ);
-    cc.mu.Lock();
+    cc.Ꮡmu.Lock();
     var ccʗ2 = cc;
     defer(ccʗ2.Ꮡmu.Unlock, ref ᒐ);
 
@@ -11106,7 +11106,7 @@ internal static error processWindowUpdate⁔(/*this*/ ж<http2clientConnReadLoop
     ref var f = ref Ꮡf.DerefOrNull();
 
     var cc = rl.cc;
-    cc.mu.Lock();
+    cc.Ꮡmu.Lock();
     var ccʗ1 = cc;
     defer(ccʗ1.Ꮡmu.Unlock, ref ᒐ);
     if (f.StreamID == 0) {
@@ -11224,7 +11224,7 @@ internal static error processPing⁔(/*this*/ ж<http2clientConnReadLoop> Ꮡrl,
         var ccΔ1 = rl.cc;
         var ccʗ1 = ccΔ1;
         defer(ccʗ1.maybeCallStateHook, ref ᒐ);
-        ccΔ1.mu.Lock();
+        ccΔ1.Ꮡmu.Lock();
         var ccʗ2 = ccΔ1;
         defer(ccʗ2.Ꮡmu.Unlock, ref ᒐ);
         // If ack, notify listener if any
@@ -11241,7 +11241,7 @@ internal static error processPing⁔(/*this*/ ж<http2clientConnReadLoop> Ꮡrl,
         return default;
     }
     var cc = rl.cc;
-    cc.wmu.Lock();
+    cc.Ꮡwmu.Lock();
     var ccʗ3 = cc;
     defer(ccʗ3.Ꮡwmu.Unlock, ref ᒐ);
     var err = cc.fr.WritePing(true, f.Data); if (err != nil) {
@@ -11536,7 +11536,7 @@ internal static ref readonly @string connectionClosedˢ => ref connectionClosed�
 private static readonly @string connectionClosedˢᵇ = "connection closed"u8;
 
 internal static error Err⁔(/*this*/ http2netHTTPClientConn cc) { GoFrame ᒐ = default; try {
-    cc.cc.mu.Lock();
+    cc.cc.Ꮡmu.Lock();
     var ccʗ1 = cc;
     defer(ccʗ1.cc.Ꮡmu.Unlock, ref ᒐ);
     if (cc.cc.closed) {
@@ -11548,7 +11548,7 @@ internal static error Err⁔(/*this*/ http2netHTTPClientConn cc) { GoFrame ᒐ =
 internal static error Reserve⁔(/*this*/ http2netHTTPClientConn cc) { GoFrame ᒐ = default; try {
     var ccʗ1 = cc;
     defer(ccʗ1.cc.maybeCallStateHook, ref ᒐ);
-    cc.cc.mu.Lock();
+    cc.cc.Ꮡmu.Lock();
     var ccʗ2 = cc;
     defer(ccʗ2.cc.Ꮡmu.Unlock, ref ᒐ);
     if (!cc.cc.canReserveLocked()) {
@@ -11561,7 +11561,7 @@ internal static error Reserve⁔(/*this*/ http2netHTTPClientConn cc) { GoFrame �
 internal static void Release⁔(/*this*/ http2netHTTPClientConn cc) { GoFrame ᒐ = default; try {
     var ccʗ1 = cc;
     defer(ccʗ1.cc.maybeCallStateHook, ref ᒐ);
-    cc.cc.mu.Lock();
+    cc.cc.Ꮡmu.Lock();
     var ccʗ2 = cc;
     defer(ccʗ2.cc.Ꮡmu.Unlock, ref ᒐ);
     // We don't complain if streamsReserved is 0.
@@ -11574,14 +11574,14 @@ internal static void Release⁔(/*this*/ http2netHTTPClientConn cc) { GoFrame �
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static nint Available⁔(/*this*/ http2netHTTPClientConn cc) { GoFrame ᒐ = default; try {
-    cc.cc.mu.Lock();
+    cc.cc.Ꮡmu.Lock();
     var ccʗ1 = cc;
     defer(ccʗ1.cc.Ꮡmu.Unlock, ref ᒐ);
     return cc.cc.availableLocked();
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 internal static nint InFlight⁔(/*this*/ http2netHTTPClientConn cc) { GoFrame ᒐ = default; try {
-    cc.cc.mu.Lock();
+    cc.cc.Ꮡmu.Lock();
     var ccʗ1 = cc;
     defer(ccʗ1.cc.Ꮡmu.Unlock, ref ᒐ);
     return cc.cc.currentRequestCountLocked();

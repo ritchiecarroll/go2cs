@@ -3499,9 +3499,11 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 	// without it the box must stay, because an unpublished primary may simply not exist in the other
 	// assembly and the call would be CS1929.
 	//
-	// Only a field whose Go text renders as a ref LVALUE qualifies (fieldRendersAsRef). Anything else
+	// Only a base that renders as a ref LVALUE qualifies: the current method's deref-aliased receiver, or
+	// a deref-aliased pointer parameter, and for sync/atomic every base of fieldRendersAsRef. Anything else
 	// falls through to the box arms below unchanged.
-	if context.isCallExpr && v.calleePublishesRefPrimary(selectorExpr) && v.fieldRendersAsRef(selectorExpr.X) {
+	if context.isCallExpr && v.calleePublishesRefPrimary(selectorExpr) && (v.fieldOfRefAlias(selectorExpr.X) ||
+		v.calleeIsSyncAtomic(selectorExpr) && v.fieldRendersAsRef(selectorExpr.X)) {
 		return v.aliasResolvedSelector(selectorExpr, fmt.Sprintf("%s.%s", v.convExpr(selectorExpr.X, nil),
 			v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr))))
 	}

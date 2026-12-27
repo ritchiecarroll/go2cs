@@ -187,7 +187,7 @@ internal static (ж<ClientConn>, error) NewClientConn⁔(/*this*/ ж<Transport> 
     // Note that cc.maybeRunStateHook may have been called
     // in the short window between dialConn and now.
     // This is fine.
-    cc.stateHookMu.Lock();
+    cc.ᏑstateHookMu.Lock();
     var ccʗ1 = cc;
     defer(ccʗ1.ᏑstateHookMu.Unlock, ref ᒐ);
     if (pconn.alt != nil) {
@@ -450,7 +450,7 @@ internal static error Err⁔(/*this*/ http1ClientConn cc) {
 }
 
 internal static nint Available⁔(/*this*/ http1ClientConn cc) { GoFrame ᒐ = default; try {
-    cc.pconn.mu.Lock();
+    cc.pconn.Ꮡmu.Lock();
     var ccʗ1 = cc;
     defer(ccʗ1.pconn.Ꮡmu.Unlock, ref ᒐ);
     if (cc.pconn.closed != nil || cc.pconn.reserved || cc.pconn.inFlight) {
@@ -460,7 +460,7 @@ internal static nint Available⁔(/*this*/ http1ClientConn cc) { GoFrame ᒐ = d
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 internal static nint InFlight⁔(/*this*/ http1ClientConn cc) { GoFrame ᒐ = default; try {
-    cc.pconn.mu.Lock();
+    cc.pconn.Ꮡmu.Lock();
     var ccʗ1 = cc;
     defer(ccʗ1.pconn.Ꮡmu.Unlock, ref ᒐ);
     if (cc.pconn.closed == nil && (cc.pconn.reserved || cc.pconn.inFlight)) {
@@ -474,7 +474,7 @@ internal static ref readonly @string connectionIsUnavailableˢ => ref connection
 private static readonly @string connectionIsUnavailableˢᵇ = "connection is unavailable"u8;
 
 internal static error Reserve⁔(/*this*/ http1ClientConn cc) { GoFrame ᒐ = default; try {
-    cc.pconn.mu.Lock();
+    cc.pconn.Ꮡmu.Lock();
     var ccʗ1 = cc;
     defer(ccʗ1.pconn.Ꮡmu.Unlock, ref ᒐ);
     if (cc.pconn.closed != nil) {
@@ -493,7 +493,7 @@ internal static error Reserve⁔(/*this*/ http1ClientConn cc) { GoFrame ᒐ = de
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 internal static void Release⁔(/*this*/ http1ClientConn cc) { GoFrame ᒐ = default; try {
-    cc.pconn.mu.Lock();
+    cc.pconn.Ꮡmu.Lock();
     var ccʗ1 = cc;
     defer(ccʗ1.pconn.Ꮡmu.Unlock, ref ᒐ);
     if (cc.pconn.reserved) {

@@ -102,7 +102,7 @@ public static partial class context_package
     internal partial interface stringer {}
     [GoBoxViews] internal partial struct afterFuncCtx {}
     internal partial struct backgroundCtx {}
-    internal partial struct cancelCtx {}
+    [GoBoxViews] internal partial struct cancelCtx {}
     internal partial struct deadlineExceededError {}
     internal partial struct emptyCtx {}
     internal partial struct stopCtx {}

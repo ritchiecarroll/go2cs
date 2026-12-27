@@ -501,7 +501,7 @@ public static partial class http_package
     internal partial struct http2bufferedWriterTimeoutWriter {}
     internal partial struct http2chunkWriter {}
     internal partial struct http2clientConnIdleState {}
-    internal partial struct http2clientConnPool {}
+    [GoBoxViews] internal partial struct http2clientConnPool {}
     internal partial struct http2clientConnReadLoop {}
     [GoBoxViews] internal partial struct http2clientStream {}
     internal partial struct http2closeWaiter {}
@@ -544,7 +544,7 @@ public static partial class http_package
     [GoBoxViews] internal partial struct http2requestBody {}
     internal partial struct http2resAndError {}
     internal partial struct http2responseWriter {}
-    internal partial struct http2responseWriterState {}
+    [GoBoxViews] internal partial struct http2responseWriterState {}
     internal partial struct http2roundRobinWriteScheduler {}
     [GoBoxViews] [GoValueClone("sentPingData")] internal partial struct http2serverConn {}
     [GoBoxViews] internal partial struct http2serverInternalState {}

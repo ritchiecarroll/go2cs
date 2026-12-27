@@ -20,7 +20,8 @@ import (
 
 // TestAtomicFieldCallTakesTheFieldInPlace requires a call of an atomic's method on a field to read as Go spells it, for
 // every base fieldRendersAsRef admits, and every other form to keep the field's object: a local struct, an element, a
-// promoted field, atomic.Pointer, a method value, defer and go. A package of the module named atomic, with a Bool whose
+// promoted field, atomic.Pointer, a method value and defer. A Mutex keeps it behind a pointer that is no receiver or
+// parameter, since its Lock can park (calleeIsSyncAtomic). A package of the module named atomic, with a Bool whose
 // Load keeps its receiver, must not be taken for sync/atomic.
 func TestAtomicFieldCallTakesTheFieldInPlace(t *testing.T) {
 	isolateConverterPathGlobals(t)
@@ -74,8 +75,6 @@ func inPlace(p *server) {
 	s.next.stats.hits.Add(4)
 	call(s).stats.on.Store(true)
 	global.stats.hits.Add(5)
-	s.mu.Lock()
-	s.mu.Unlock()
 	func() { s.stats.hits.Add(6) }()
 }
 
@@ -88,6 +87,8 @@ func kept(p *server) {
 	e := &embeds{}
 	e.hits.Add(12)
 	s.cur.Store(nil)
+	s.mu.Lock()
+	s.mu.Unlock()
 	fmt.Println(s.own.Load())
 	add := s.stats.hits.Add
 	add(13)
@@ -132,7 +133,7 @@ func main() {
 		"void receiver(":  {"s.stats.hits.Add(1);", "s.mu.Lock();", "s.mu.Unlock();"},
 		"void parameter(": {"s.stats.hits.Add(2);"},
 		"void inPlace(": {"s.stats.hits.Add(3);", "s.next.stats.hits.Add(4);", "call(s).stats.on.Store(true);", "global.stats.hits.Add(5);",
-			"s.mu.Lock();", "s.mu.Unlock();", "stats.hits.Add(6);"},
+			"stats.hits.Add(6);"},
 	} {
 		body := funcBody(t, cs, function)
 
@@ -150,7 +151,7 @@ func main() {
 	body := funcBody(t, cs, "void kept(")
 
 	for _, want := range []string{AddressPrefix + "hits.Add(10);", AddressPrefix + "hits.Add(11);", AddressPrefix + "hits).Add(12);",
-		AddressPrefix + "cur.Store(", AddressPrefix + "own.Load()", AddressPrefix + "hits.Add;"} {
+		AddressPrefix + "cur.Store(", AddressPrefix + "mu.Lock()", AddressPrefix + "mu.Unlock()", AddressPrefix + "own.Load()", AddressPrefix + "hits.Add;"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("this form must keep the field's object (want %q):\n%s", want, body)
 		}

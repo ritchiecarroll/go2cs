@@ -549,6 +549,23 @@ func loadRefPrimaryLines(lines []string, importPath string) {
 	packageLock.Unlock()
 }
 
+// fieldOfRefAlias reports whether expr is a value field of a pointer the body holds as a ref alias: the current method's
+// receiver, or a pointer parameter (`fd.l`).
+func (v *Visitor) fieldOfRefAlias(expr ast.Expr) bool {
+	sel, ok := expr.(*ast.SelectorExpr)
+
+	return ok && v.exprIsCaptureModeFieldBase(expr) && (v.exprIsCurrentDirectBoxReceiver(sel.X) || v.exprIsDerefAliasedPointer(sel.X))
+}
+
+// calleeIsSyncAtomic reports whether the method a selector calls is one of sync/atomic's. They never park. A method that
+// can, as Mutex.Lock, takes the field in place only through fieldOfRefAlias: under the M:N model its call is awaited on
+// the field's box, which the twin generator finds behind a ref alias and not behind a pointer's field property.
+func (v *Visitor) calleeIsSyncAtomic(selectorExpr *ast.SelectorExpr) bool {
+	callee := v.info.ObjectOf(selectorExpr.Sel)
+
+	return callee != nil && callee.Pkg() != nil && refCanonicalPkgPath(callee.Pkg().Path()) == "sync/atomic"
+}
+
 // fieldRendersAsRef reports whether expr is a VALUE field whose Go text the converter renders as the field itself, a C#
 // ref, so a `[GoRecv] this ref T` method called on that text works on the field and not on a copy. It walks direct value
 // fields (`x.a.b`) down to one of:
@@ -606,7 +623,7 @@ func (v *Visitor) fieldRendersAsRef(expr ast.Expr) bool {
 // simply not exist in the other assembly, and binding it would be CS1929 at the call site.
 //
 // The key is composed exactly as the LOAD side composes it (refPrimaryRecordKey over the declaring
-// package's NAME), so the two cannot drift apart — the same single-spelling discipline the record
+// package's import PATH), so the two cannot drift apart — the same single-spelling discipline the record
 // key was introduced for.
 func (v *Visitor) calleePublishesRefPrimary(selectorExpr *ast.SelectorExpr) bool {
 	funcObj, ok := v.info.ObjectOf(selectorExpr.Sel).(*types.Func)

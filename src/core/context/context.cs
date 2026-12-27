@@ -318,9 +318,9 @@ public static error Cause(Context c) {
         return default;
     }
     var (cc, ok) = c.Value(ᏑcancelCtxKey)._<ж<cancelCtx>>(ᐧ); if (ok) {
-        cc.mu.Lock();
+        cc.Ꮡmu.Lock();
         var cause = cc.cause;
-        cc.mu.Unlock();
+        cc.Ꮡmu.Unlock();
         if (cause != nil) {
             return cause;
         }
@@ -441,11 +441,11 @@ internal static void removeChild(Context parent, canceler child) {
     if (!ok) {
         return;
     }
-    p.mu.Lock();
+    p.Ꮡmu.Lock();
     if (p.children != nil) {
         delete(p.children, child);
     }
-    p.mu.Unlock();
+    p.Ꮡmu.Unlock();
 }
 
 // A canceler is a context type that can be canceled directly. The
@@ -541,7 +541,7 @@ internal static partial void propagateCancel⁔(/*this*/ ж<cancelCtx> Ꮡc, Con
     {
         var (p, ok) = parentCancelCtx(parent); if (ok) {
             // parent is a *cancelCtx, or derives from one.
-            p.mu.Lock();
+            p.Ꮡmu.Lock();
             var err = p.err.Load(); if (err != nil) {
                 // parent has already been canceled
                 child.cancel(false, err._<error>(), p.cause);
@@ -551,7 +551,7 @@ internal static partial void propagateCancel⁔(/*this*/ ж<cancelCtx> Ꮡc, Con
                 }
                 p.children[child] = new EmptyStruct();
             }
-            p.mu.Unlock();
+            p.Ꮡmu.Unlock();
             return;
         }
     }
@@ -753,12 +753,12 @@ internal static void cancel⁔(/*this*/ ж<timerCtx> Ꮡc, bool removeFromParent
         // Remove this timerCtx from its parent cancelCtx's children.
         removeChild(c.cancelCtx.Context, new timerCtxжcanceler(Ꮡc));
     }
-    Ꮡc.of(timerCtx.Ꮡmu).Lock();
+    c.mu.Lock();
     if (c.timer != nil) {
         c.timer.Stop();
         c.timer = default;
     }
-    Ꮡc.of(timerCtx.Ꮡmu).Unlock();
+    c.mu.Unlock();
 }
 
 // WithTimeout returns WithDeadline(parent, time.Now().Add(timeout)).

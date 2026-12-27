@@ -151,7 +151,7 @@ public static partial class sql_package
     public partial interface Scanner {}
     public partial struct ColumnType {}
     [GoBoxViews] public partial struct Conn {}
-    public partial struct DB {}
+    [GoBoxViews] public partial struct DB {}
     public partial struct DBStats {}
     public partial struct IsolationLevel {}
     public partial struct NamedArg {}

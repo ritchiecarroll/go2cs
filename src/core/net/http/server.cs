@@ -961,13 +961,13 @@ internal static (nint n, error err) Read⁔(/*this*/ ж<expectContinueReader> �
     }
     var w = ecr.resp;
     if (w.canWriteContinue.Load()) {
-        w.writeContinueMu.Lock();
+        w.ᏑwriteContinueMu.Lock();
         if (w.canWriteContinue.Load()) {
             w.conn.bufw.WriteString(http11100Continueˢ);
             w.conn.bufw.Flush();
             w.canWriteContinue.Store(false);
         }
-        w.writeContinueMu.Unlock();
+        w.ᏑwriteContinueMu.Unlock();
     }
     return ecr.readCloser.Read(p);
 }
@@ -1457,7 +1457,7 @@ internal static void writeHeader⁔(/*this*/ ref chunkWriter cw, slice<byte> p) 
     // so it doesn't seem to be causing problems.
     if (w.req.ContentLength != 0 && w.reqBody != nil && !w.closeAfterReply && !w.fullDuplex) {
         bool discard = default, tooBig = default;
-        w.reqBody.mu.Lock();
+        w.reqBody.Ꮡmu.Lock();
         switch (ᐧ) {
         case {} when w.reqBody.closed: {
             if (!w.reqBody.sawEOF) {
@@ -1474,7 +1474,7 @@ internal static void writeHeader⁔(/*this*/ ref chunkWriter cw, slice<byte> p) 
             discard = true;
             break;
         }}
-        w.reqBody.mu.Unlock();
+        w.reqBody.Ꮡmu.Unlock();
 
         if (discard) {
             w.reqBody.Close();
@@ -2367,7 +2367,7 @@ internal static (net.Conn rwc, ж<bufio.ReadWriter> buf, error err) Hijack⁔(/*
     }
 
     var c = w.conn;
-    c.mu.Lock();
+    c.Ꮡmu.Lock();
     var cʗ1 = c;
     defer(cʗ1.Ꮡmu.Unlock, ref ᒐ);
 
@@ -4081,7 +4081,7 @@ internal static partial void ServeHTTP⁔(/*this*/ ж<timeoutHandler> Ꮡh, Resp
         break;
     }
     case 1 when doneᴛ1.ꟷᐳ(out _): {
-        tw.mu.Lock();
+        tw.Ꮡmu.Lock();
         var twʗ2 = tw;
         defer(twʗ2.Ꮡmu.Unlock, ref ᒐ);
         var dst = w.Header();
@@ -4094,7 +4094,7 @@ internal static partial void ServeHTTP⁔(/*this*/ ж<timeoutHandler> Ꮡh, Resp
         break;
     }
     case 2 when selᴛ93.ꟷᐳ(out _): {
-        tw.mu.Lock();
+        tw.Ꮡmu.Lock();
         var twʗ3 = tw;
         defer(twʗ3.Ꮡmu.Unlock, ref ᒐ);
         var err = ctx.Err();

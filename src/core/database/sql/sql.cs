@@ -724,10 +724,10 @@ internal static error Close⁔(/*this*/ ж<driverConn> Ꮡdc) {
     Ꮡdc.of(driverConn.ᏑMutex).Unlock(); // not defer; removeDep finalClose calls may need to lock
 
     // And now updates that require holding dc.mu.Lock.
-    dc.db.mu.Lock();
+    dc.db.Ꮡmu.Lock();
     dc.dbmuClosed = true;
     var fn = dc.db.removeDepLocked(new driverConnжfinalCloser(Ꮡdc), Ꮡdc.OrTypedNil());
-    dc.db.mu.Unlock();
+    dc.db.Ꮡmu.Unlock();
     return fn();
 }
 
@@ -755,10 +755,10 @@ internal static error finalClose⁔(/*this*/ ж<driverConn> Ꮡdc) {
         Ꮡdc.Value.ci = default;
     });
 
-    dc.db.mu.Lock();
+    dc.db.Ꮡmu.Lock();
     dc.db.numOpen--;
     dc.db.maybeOpenNewConnections();
-    dc.db.mu.Unlock();
+    dc.db.Ꮡmu.Unlock();
 
     dc.db.numClosed.Add(1);
     return err;
@@ -2275,11 +2275,11 @@ internal static error /*err*/ Raw⁔(/*this*/ ж<Conn> Ꮡc, Func<any, error> f)
         goto ᒐdone;
     }
     var fPanic = true;
-    dc.Mutex.Lock();
+    dc.ᏑMutex.Lock();
     var dcʗ1 = dc;
     var releaseʗ1 = release;
     defer([GoFunc("(*Conn).Raw.func1")] () => {
-        dcʗ1.Mutex.Unlock();
+        dcʗ1.ᏑMutex.Unlock();
 
         // If f panics fPanic will remain true.
         // Ensure an error is passed to release so the connection
@@ -2937,7 +2937,7 @@ internal static void removeClosedStmtLocked⁔(/*this*/ ref Stmt s) {
         return;
     }
 
-    s.db.mu.Lock();
+    s.db.Ꮡmu.Lock();
     for (nint i = 0; i < len(s.css); i++) {
         if (s.css[i].dc.dbmuClosed) {
             s.css[i] = s.css[len(s.css) - 1];
@@ -2947,7 +2947,7 @@ internal static void removeClosedStmtLocked⁔(/*this*/ ref Stmt s) {
             i--;
         }
     }
-    s.db.mu.Unlock();
+    s.db.Ꮡmu.Unlock();
     s.lastNumClosed = dbClosed;
 }
 

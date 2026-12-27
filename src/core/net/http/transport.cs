@@ -2378,7 +2378,7 @@ internal static void closeConnIfStillIdle⁔(/*this*/ ж<persistConn> Ꮡpc) { G
     ref var pc = ref Ꮡpc.DerefOrNull();
 
     var t = pc.t;
-    t.idleMu.Lock();
+    t.ᏑidleMu.Lock();
     var tʗ1 = t;
     defer(tʗ1.ᏑidleMu.Unlock, ref ᒐ);
     var (_, ok) = t.idleLRU.m[Ꮡpc, ꟷ]; if (!ok) {

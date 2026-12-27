@@ -269,7 +269,7 @@ internal static ref readonly @string goroutineleakˢ => ref goroutineleakˢᵇ;
 private static readonly @string goroutineleakˢᵇ = "goroutineleak"u8;
 
 internal static void lockProfiles() {
-    profiles.mu.Lock();
+    Ꮡprofiles.of(profilesᴛ1.Ꮡmu).Lock();
     if (profiles.m == nil) {
         // Initial built-in profiles.
         profiles.m = new map<@string, ж<Profile>>{
@@ -287,7 +287,7 @@ internal static void lockProfiles() {
 }
 
 internal static void unlockProfiles() {
-    profiles.mu.Unlock();
+    Ꮡprofiles.of(profilesᴛ1.Ꮡmu).Unlock();
 }
 
 // NewProfile creates a new profile with the given name.

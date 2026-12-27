@@ -114,7 +114,7 @@ public static partial class pprof_package
     internal partial struct profMap {}
     internal partial struct profMapEntry {}
     [GoBoxViews] [GoValueClone("pb")] internal partial struct profileBuilder {}
-    internal partial struct profilesᴛ1 {}
+    [GoBoxViews] internal partial struct profilesᴛ1 {}
     [GoValueClone("tmp")] internal partial struct protobuf {}
     internal partial struct runtimeProfile {}
     internal partial struct stackProfile {}
