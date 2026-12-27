@@ -338,14 +338,14 @@ public class FieldAccessGenerator : ISourceGenerator
 
     /// <summary>
     /// Whether <paramref name="type"/> is shaped as a Go interface header, as golib's InterfaceHeaderBox requires: an
-    /// <c>unsafe.Pointer</c> Type word, or a pointer to an itab or to a type (golib leaves an <c>*abi.Type</c> out), then an
-    /// <c>unsafe.Pointer</c> Data word. A blank field is left to golib, which knows whether its array is empty.
+    /// <c>unsafe.Pointer</c> or <c>uintptr</c> Type word, or a pointer to an itab or to a type (golib leaves an <c>*abi.Type</c>
+    /// out), then an <c>unsafe.Pointer</c> Data word. A blank field is left to golib, which knows whether its array is empty.
     /// </summary>
     internal static bool IsInterfaceHeaderShaped(INamedTypeSymbol type)
     {
         IFieldSymbol[] fields = InstanceFields(type).Where(field => field.Name.Trim('_').Length > 0).ToArray();
 
-        return fields.Length == 2 && IsPointerWord(fields[1].Type) && (IsPointerWord(fields[0].Type) || IsTypePointer(fields[0].Type));
+        return fields.Length == 2 && IsPointerWord(fields[1].Type) && (IsPointerWord(fields[0].Type) || IsNumberWord(fields[0].Type) || IsTypePointer(fields[0].Type));
     }
 
     // A ж<S>.
@@ -359,7 +359,7 @@ public class FieldAccessGenerator : ISourceGenerator
     private static bool IsPointerWord(ITypeSymbol type) =>
         type is INamedTypeSymbol { TypeKind: TypeKind.Class } word && word.AllInterfaces.Any(face => face.ToDisplayString() == "go.IUnsafePointer");
 
-    // golib's uintptr, the Data of reflect.SliceHeader and reflect.StringHeader.
+    // golib's uintptr, the Data of reflect.SliceHeader and reflect.StringHeader, and the Type word of xsync's iface.
     private static bool IsNumberWord(ITypeSymbol type) =>
         type is INamedTypeSymbol { Name: "uintptr", TypeKind: TypeKind.Struct } word && word.ContainingNamespace.ToDisplayString() == "go";
 

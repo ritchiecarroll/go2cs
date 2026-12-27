@@ -2286,7 +2286,7 @@ pointer, a layout-only first field and a second field refused) and the behaviora
 protobuf's protoreflect (`typeOf`, `valueOfIface`, `getIface`) and reflect2 (`unpackEFace`, `packEFace`) view an
 interface variable as Go's two words. An interface here is one object reference, so the address route refused the
 first read. golib's `InterfaceHeaderBox` serves `Reinterpret<I, H>` when `I` is an interface and `H` has exactly two
-non-blank fields, both `unsafe.Pointer` (or a non-empty interface's own shape, below), with any blank an EMPTY array
+non-blank fields, both `unsafe.Pointer` (or one of the two shapes below), with any blank an EMPTY array
 (protoreflect's `_ [0]any`), so the words sit at offsets 0 and 8. Go's own typed shapes (`abi.EmptyInterface`, runtime's `eface`) are not that shape and keep
 their emission. It materializes the header from the live interface on each access:
 
@@ -2415,6 +2415,11 @@ declared type's storage can be a view of the descriptor. The standard library's 
 made through a pointer that was kept or passed on reaches `h` at the pointer's next use, and the conversion warns there
 (`GO2CS2029`). Guards: GolibTests' `AHeaderReadsAsTheInterfaceItNames`, the converter's `TestInterfaceStoredIntoAHeaderIsWritten` and
 the behavioral `InterfaceFromHeader` (untyped, typed and itab headers; stores; a tuple; an element and a field; against Go).
+
+**A Type word declared `uintptr`.** `xsync` hashes a map's keys through `type iface struct { typ uintptr; word unsafe.Pointer }`.
+Over a variable of type `any`, `typ` is the number of the type word above, so one type has one number. A store commits as for
+the other shapes, and a number that names no type is refused by name. Over an interface type with methods Go's first word
+is an itab's address, and this shape is not served there. The behavioral `RuntimeLinknamePull` reads and stores it.
 
 **An interface reached through a pointer value.** `(*iface)(ptr)` over a field's address, or a cast to a defined pointer type,
 `efacePtr(unsafe.Pointer(&v))`, is not `Reinterpret` but a number or pointer conversion. golib compiles the header view for

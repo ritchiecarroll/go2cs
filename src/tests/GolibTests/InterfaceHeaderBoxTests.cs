@@ -26,7 +26,8 @@ namespace GolibTests;
 /// word identity across value and pointer kinds and nil; a pointer round trips to the same box and a value to a copy;
 /// a whole store commits; a field store is refused by name on the next access (L1); an unminted word and a value that
 /// does not implement the interface are refused by name; a store of one word at a time commits when the two name a value,
-/// through one view or two; only the two-unsafe.Pointer shape is admitted, and over a non-empty interface the itab shape.
+/// through one view or two; only the two-unsafe.Pointer shape is admitted, over a non-empty interface the itab shape,
+/// and over <c>any</c> the shape whose Type word is a uintptr.
 /// </remarks>
 [TestClass]
 public class InterfaceHeaderBoxTests
@@ -79,6 +80,13 @@ public class InterfaceHeaderBoxTests
     {
         public ж<long> Type;
         public @unsafe.Pointer Data;
+    }
+
+    // xsync's iface: the Type word as a number.
+    public struct NumberFirst
+    {
+        public uintptr typ;
+        public @unsafe.Pointer word;
     }
 
     // reflect2's iface: a pointer to an itab, whose second word is the type, then the Data word.
@@ -134,6 +142,45 @@ public class InterfaceHeaderBoxTests
     }
 
     private static nuint Number(@unsafe.Pointer word) => word.IsNull ? 0 : word.Value.Value;
+
+    [TestMethod]
+    public void ATypeWordDeclaredUintptrIsTheWordsNumber()
+    {
+        ref object a = ref builtin.heap<object>((nint)5, out ж<object> Ꮡa);
+        ref object b = ref builtin.heap<object>((@string)"text", out ж<object> Ꮡb);
+        ж<NumberFirst> number = Ꮡa.Reinterpret<object, NumberFirst>();
+
+        Assert.AreEqual((uintptr)Ꮡa.Reinterpret<object, Eface>().Value.rtype, number.Value.typ, "the number is the pointer word's");
+        Assert.AreNotEqual(number.Value.typ, Ꮡb.Reinterpret<object, NumberFirst>().Value.typ, "another type has another number");
+
+        HeaderStore.Store(number, Ꮡb.Reinterpret<object, NumberFirst>().Value);
+        Assert.AreEqual((@string)"text", a, "a whole store commits");
+
+        HeaderStore.Store(number, new NumberFirst());
+        Assert.IsNull(a, "two zero words are the nil interface");
+        Assert.AreEqual(default(uintptr), number.Value.typ, "whose Type word is 0");
+    }
+
+    [TestMethod]
+    public void ANumberThatNamesNoTypeIsRefusedByName()
+    {
+        ref object a = ref builtin.heap<object>((nint)5, out ж<object> Ꮡa);
+        ж<NumberFirst> number = Ꮡa.Reinterpret<object, NumberFirst>();
+        NumberFirst words = number.Value;
+        words.typ = (uintptr)(nuint)12345;
+
+        PanicException refused = Assert.ThrowsException<PanicException>(() => HeaderStore.Store(number, words));
+
+        StringAssert.Contains(refused.Message, "not a type descriptor");
+        Assert.AreEqual((nint)5, a, "the interface keeps its value");
+    }
+
+    [TestMethod]
+    public void ANumberFirstHeaderIsOfAnyAlone()
+    {
+        Assert.IsTrue(InterfaceHeaderBox<NumberFirst>.AppliesTo(typeof(object)));
+        Assert.IsFalse(InterfaceHeaderBox<NumberFirst>.AppliesTo(typeof(error)), "Go's first word there is an itab's address");
+    }
 
     [TestMethod]
     public void TheTypeWordIsOnePerDynamicType()

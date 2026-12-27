@@ -733,8 +733,9 @@ func (v *Visitor) interfaceHeaderStore(lhs ast.Expr, rhs ast.Expr) (string, bool
 // both unsafe.Pointer (Type, then Data), with any blank field an EMPTY array (protobuf's `_ [0]any`, which takes no
 // storage), so the two words sit at offsets 0 and 8. The first may instead be a pointer to a type of the program's own,
 // `struct{ typ *rtype; ptr unsafe.Pointer }`, or to an itab, a struct of exactly two unsafe.Pointer fields (reflect2's
-// `iface{itab *itab; data unsafe.Pointer}`), which heads an interface that has methods. The standard library's headers,
-// whose first word is an *abi.Type, are not among them. golib's InterfaceHeaderBox admits the same shapes.
+// `iface{itab *itab; data unsafe.Pointer}`), which heads an interface that has methods, or a uintptr, the Type word's
+// number (xsync's `iface{typ uintptr; word unsafe.Pointer}`), which heads an any. The standard library's headers, whose
+// first word is an *abi.Type, are not among them. golib's InterfaceHeaderBox admits the same shapes.
 func isInterfaceHeaderStruct(t types.Type) bool {
 	st, isStruct := t.Underlying().(*types.Struct)
 
@@ -756,7 +757,8 @@ func isInterfaceHeaderStruct(t types.Type) bool {
 		}
 
 		pointer, isPointer := types.Unalias(field.Type()).(*types.Pointer)
-		isTypeWord := words == 0 && isPointer && types.TypeString(pointer.Elem(), nil) != "internal/abi.Type"
+		isTypeWord := words == 0 && (isPointer && types.TypeString(pointer.Elem(), nil) != "internal/abi.Type" ||
+			isBasicKind(field.Type(), types.Uintptr))
 
 		if !isTypeWord && !isBasicKind(field.Type(), types.UnsafePointer) {
 			return false

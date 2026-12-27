@@ -76,6 +76,7 @@ namespace go;
 /// compiled once per header type. <typeparamref name="TDst"/> is a value type with
 /// exactly two non-blank instance fields, in declaration order Type then Data: both the <c>unsafe.Pointer</c> class; or,
 /// over a non-empty interface only, a pointer to a struct of exactly two <c>unsafe.Pointer</c> fields and an <c>unsafe.Pointer</c>;
+/// or, over <c>any</c> only, a <c>uintptr</c> and an <c>unsafe.Pointer</c> (puzpuzpuz/xsync's <c>iface</c>): the Type word's number;
 /// or a pointer to another type and an <c>unsafe.Pointer</c> (goccy/go-json's <c>typ *runtime.Type</c>), whose first word is one
 /// pointer per descriptor, to compare, keep and store. Over a non-empty interface, where Go has an itab, it is the type
 /// too, as an <c>unsafe.Pointer</c> first word is, and an itab's field read through it panics by name.
@@ -89,6 +90,7 @@ internal sealed class InterfaceHeaderBox<TDst> : ж<TDst>, IInterfaceHeader, IHe
     private static readonly FieldInfo? s_typeField;
     private static readonly FieldInfo? s_dataField;
     private static readonly MethodInfo? s_fromBox;
+    private static readonly bool s_typeIsNumber; // the Type word is declared uintptr
 
     // The itab header: the struct the first word points at, its type word, and the one pointer per (interface type,
     // descriptor) it reads as. Bounded by the program's types.
@@ -106,7 +108,7 @@ internal sealed class InterfaceHeaderBox<TDst> : ж<TDst>, IInterfaceHeader, IHe
 
     /// <summary>Whether a variable of the interface type <paramref name="face"/> reads as this header.</summary>
     internal static bool AppliesTo(Type face) =>
-        Applies && (face == typeof(object) ? s_itab is null : face.IsInterface);
+        Applies && (face == typeof(object) ? s_itab is null : face.IsInterface && !s_typeIsNumber);
 
     [DynamicDependency("FromInterfaceWord", "go.unsafe_package.Pointer", "go.unsafe")]
     [UnconditionalSuppressMessage("Trimming", "IL2075",
@@ -126,7 +128,8 @@ internal sealed class InterfaceHeaderBox<TDst> : ж<TDst>, IInterfaceHeader, IHe
 
         foreach (FieldInfo field in fields)
         {
-            if (typeof(IUnsafePointer).IsAssignableFrom(field.FieldType) && field.FieldType.IsClass || words.Count == 0 && PointeeOf(field.FieldType) is not null)
+            if (typeof(IUnsafePointer).IsAssignableFrom(field.FieldType) && field.FieldType.IsClass ||
+                words.Count == 0 && (field.FieldType == typeof(uintptr) || PointeeOf(field.FieldType) is not null))
                 words.Add(field);
             else if (field.Name.TrimStart('_').Length == 0 && typeof(IArray).IsAssignableFrom(field.FieldType))
                 blanks.Add(field);
@@ -143,9 +146,13 @@ internal sealed class InterfaceHeaderBox<TDst> : ж<TDst>, IInterfaceHeader, IHe
 
         // Without an itab a pointer is the type word itself. The standard library's own headers, whose first word is an
         // *abi.Type, are left to the code written by hand for them.
-        Type? typePointer = itab is null && words[0].FieldType != word ? words[0].FieldType : null;
+        bool typeIsNumber = words[0].FieldType == typeof(uintptr);
+        Type? typePointer = itab is null && !typeIsNumber && words[0].FieldType != word ? words[0].FieldType : null;
 
-        if (typePointer is not null ? PointeeOf(typePointer) is not { } pointee || pointee.FullName == "go.internal.abi_package+Type" : itabWords is null ? words[0].FieldType != word : itabWords[0].FieldType != word || itabWords[1].FieldType != word)
+        if (typePointer is not null && (PointeeOf(typePointer) is not { } pointee || pointee.FullName == "go.internal.abi_package+Type"))
+            return;
+
+        if (itabWords is not null && (itabWords[0].FieldType != word || itabWords[1].FieldType != word))
             return;
 
         // A blank array takes Go storage unless it is empty; the converter initializes it with its length.
@@ -170,6 +177,7 @@ internal sealed class InterfaceHeaderBox<TDst> : ж<TDst>, IInterfaceHeader, IHe
         s_fromBox = fromBox;
         s_typePointer = typePointer;
         s_typePointers = typePointer is null ? null : new ConcurrentDictionary<object, object>(ReferenceEqualityComparer.Instance);
+        s_typeIsNumber = typeIsNumber;
         s_itab = itab;
         s_itabFields = itabWords;
         s_itabs = itab is null ? null : new ConcurrentDictionary<(Type face, object descriptor), object>();
@@ -286,7 +294,8 @@ internal sealed class InterfaceHeaderBox<TDst> : ж<TDst>, IInterfaceHeader, IHe
     {
         object boxed = m_value!, handedOut = m_handedOut!;
         object? typeField = s_typeField!.GetValue(boxed), dataWord = s_dataField!.GetValue(boxed);
-        bool typeStored = !ReferenceEquals(typeField, s_typeField.GetValue(handedOut));
+        object? typeHandedOut = s_typeField.GetValue(handedOut);
+        bool typeStored = s_typeIsNumber ? !Equals(typeField, typeHandedOut) : !ReferenceEquals(typeField, typeHandedOut);
         bool dataStored = !ReferenceEquals(dataWord, s_dataField.GetValue(handedOut));
 
         // A tuple assignment through two views reads both before it stores through either, so the word this view did not
@@ -377,6 +386,10 @@ internal sealed class InterfaceHeaderBox<TDst> : ж<TDst>, IInterfaceHeader, IHe
         if (s_typePointer is not null)
             return s_fromBox!.Invoke(null, [field is IGoReflectBox { IsNilPointer: false } ? DescriptorIn(field) : null]);
 
+        // A number that names no descriptor stays a number, which Commit refuses.
+        if (s_typeIsNumber)
+            return InterfaceHeaders.DescriptorNamed(((uintptr)field!).Value) is { } named ? s_fromBox!.Invoke(null, [named]) : new StandardBox<uintptr>((uintptr)field);
+
         if (s_itab is null)
             return field;
 
@@ -393,6 +406,9 @@ internal sealed class InterfaceHeaderBox<TDst> : ж<TDst>, IInterfaceHeader, IHe
         }
 
         object? word = s_fromBox!.Invoke(null, [descriptor]);
+
+        if (s_typeIsNumber)
+            return word is ж<uintptr> { IsNull: false } number ? number.Value : default(uintptr);
 
         if (s_itab is null)
             return word;
