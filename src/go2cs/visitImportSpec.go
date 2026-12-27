@@ -908,6 +908,19 @@ func globalQualifyRooted(rooted string) string {
 	return "global::" + rooted
 }
 
+// nestedRootedName finds a rooted name inside a rendered type: a type argument or a tuple element.
+var nestedRootedName = regexp.MustCompile(`([<(,\s])` + RootNamespace + `\.`)
+
+// globalQualifyEveryRooted is globalQualifyRooted for a whole rendered type, whose arguments are rooted as well:
+// `go.lib_package.Lookup<go.@string, nint>`.
+func globalQualifyEveryRooted(rendered string) string {
+	if !rootNamespaceShadowed() {
+		return rendered
+	}
+
+	return globalQualifyRooted(nestedRootedName.ReplaceAllString(rendered, "${1}global::"+RootNamespace+"."))
+}
+
 // rootQualifyIfAmbiguous prefixes an imported namespace with the root namespace ("go.") when its
 // leading segment also appears in the current package's namespace path. Without this, C# relative
 // name resolution binds the leading segment to the closer (current-namespace) match instead of the

@@ -315,7 +315,10 @@ func (v *Visitor) visitTypeSpec(typeSpec *ast.TypeSpec, doc *ast.CommentGroup) {
 		if definedOverInterface && !v.inFunction {
 			carrierAccess := getGoAccess(typeSpec.Name.Name)
 			carrierName := aliasName + DescriptorCarrierSuffix
-			localNameAttr := fmt.Sprintf("[GoLocalName(\"%s\")] ", typeSpec.Name.Name)
+			// Stored is the type a variable of this one is emitted with, the alias's own target. The carrier has no
+			// members, so without it reflection cannot tell `type Any interface{}`, which every value fits, from
+			// `type Reader io.Reader`, and a slot it makes for either refuses every value.
+			localNameAttr := fmt.Sprintf("[GoLocalName(\"%s\", Stored = typeof(%s))] ", typeSpec.Name.Name, globalQualifyEveryRooted(typeName))
 
 			if v.typeAccessibilityAbsorbs(carrierName) {
 				v.recordTypeAccessibility("interface", carrierName, "", carrierAccess+" ", localNameAttr)

@@ -74,10 +74,10 @@ public static partial class ersatz_package
     // via declarations below.
 
     // <TypeAccessibility>
-    [GoLocalName("Any")] public partial interface Anyᴅ {}
+    [GoLocalName("Any", Stored = typeof(object))] public partial interface Anyᴅ {}
     public partial interface Named {}
-    [GoLocalName("Return")] public partial interface Returnᴅ {}
-    [GoLocalName("Token")] public partial interface Tokenᴅ {}
+    [GoLocalName("Return", Stored = typeof(object))] public partial interface Returnᴅ {}
+    [GoLocalName("Token", Stored = typeof(object))] public partial interface Tokenᴅ {}
     public partial struct Err {}
     public partial struct ID {}
     public partial struct List {}

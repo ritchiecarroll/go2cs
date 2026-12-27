@@ -495,7 +495,7 @@ public static partial class GoReflect
             if (i > 0)
                 builder.Append("; ");
 
-            string fieldType = GoTypeName(fields[i].Type, fields[i].ArrayDims);
+            string fieldType = GoTypeName(fields[i].DescriptorSelf ?? fields[i].Type, fields[i].ArrayDims);
 
             // Go names an EMBEDDED field after its type's unqualified name, and prints only the
             // type — so that coincidence is exactly how the embed is recognized here.

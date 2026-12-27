@@ -143,8 +143,8 @@ func TestLocalNamesAreRecordedOnTheType(t *testing.T) {
 	}
 
 	for _, want := range []string{
-		`[GoLocalName("Token")] public partial interface Tokenᴅ {}`,
-		`[GoLocalName("Named")] public partial interface Namedᴅ {}`,
+		`[GoLocalName("Token", Stored = typeof(object))] public partial interface Tokenᴅ {}`,
+		`[GoLocalName("Named", Stored = typeof(go.fmt_package.Stringer))] public partial interface Namedᴅ {}`,
 		`[GoLocalName("local")] internal partial struct main_local {}`,
 		`[GoLocalName("localMap")] internal partial struct main_localMap {}`,
 		`[GoLocalName("localNum")] internal partial struct main_localNum {}`,

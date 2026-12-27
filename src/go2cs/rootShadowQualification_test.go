@@ -92,6 +92,29 @@ func TestGlobalQualifyRootedForcesGlobalUnderRootShadow(t *testing.T) {
 	}
 }
 
+// TestGlobalQualifyEveryRootedReachesTheArguments: a rendered type names the root in its arguments too, and a `go.go`
+// namespace shadows each of them (Behavioral DefinedTypeOverGenericInterface, CS0234).
+func TestGlobalQualifyEveryRootedReachesTheArguments(t *testing.T) {
+	const rendered = "go.main_package.Lookup<go.@string, map<go.cargo.x_package.T, (go.@string, nint)>>"
+
+	for _, tc := range []struct {
+		name            string
+		childNamespaces map[string]bool
+		want            string
+	}{
+		{"no shadow", nil, rendered},
+		{"go/* in the import closure", map[string]bool{"go.go": true},
+			"global::go.main_package.Lookup<global::go.@string, map<global::go.cargo.x_package.T, (global::go.@string, nint)>>"},
+	} {
+		setShadowState(t, "go", tc.childNamespaces)
+
+		// The second pass finds nothing left to qualify.
+		if got := globalQualifyEveryRooted(globalQualifyEveryRooted(rendered)); got != tc.want {
+			t.Errorf("%s: %q, want %q", tc.name, got, tc.want)
+		}
+	}
+}
+
 // Blocker A(a): the shadow gate is computed from the import closure of the package being
 // converted. Where the PRODUCTION sources are recompiled into the test assembly
 // (testProjectRecompile), the gate has to see the union of the production and _test.go closures —
