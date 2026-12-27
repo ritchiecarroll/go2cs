@@ -24,16 +24,7 @@ partial struct canonMap<T> {
     internal uintptr seed;
 }
 
-internal static ж<canonMap<T>> newCanonMap<T>() {
-    var cm = @new<canonMap<T>>();
-    cm.Ꮡroot.Store(newIndirectNode<T>(nil));
-
-    map<T, EmptyStruct> m = default;
-    var mapType = abi.TypeOf(m).MapType();
-    cm.hash = mapType.Hasher;
-    cm.seed = (uintptr)runtime_rand();
-    return cm;
-}
+// go2cs generated this placeholder — func newCanonMap is hand-converted with managed semantics in the package's *_impl.cs ([module: GoManualConversion])
 
 internal static ж<T> Load⁔<T>(/*this*/ ж<canonMap<T>> Ꮡm, T keyʗp) {
     ref var m = ref Ꮡm.DerefOrNull();

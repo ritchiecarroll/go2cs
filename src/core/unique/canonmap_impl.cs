@@ -5,6 +5,14 @@
 // Use of this source code is governed by a BSD-style license
 // that can be found in the LICENSE file.
 
+// PROVENANCE: newCanonMap is DERIVED FROM src/unique/canonmap.go, Go 1.26.12, func newCanonMap. runtime_rand and keyHash are
+// original go2cs code.
+//
+// newCanonMap has a hash of its own. Go takes the one of the type descriptor of map[T]struct{}, which hashes the key at an address.
+// A descriptor here has no such function: its Hasher answers the seed for every key (MapType in internal/abi/type_impl.cs says
+// why). With that hash the whole map was one chain: a Make took time in proportion to the values made before it, and a value
+// that Go cannot hash (`unique.Make[any]([]int{1})`) got a handle where Go panics.
+//
 // Hand-written implementation of canonmap.go's //go:linkname runtime primitive (`runtime_rand`, new at
 // Go 1.26), which seeds each canonMap's hash. In Go, runtime.rand is the runtime's per-m ChaCha8
 // generator, seeded from OS entropy. go2cs emits the linkname as a bodyless `partial`; without a body here
@@ -17,6 +25,7 @@
 
 using System;
 using System.Buffers.Binary;
+using System.Collections.Generic;
 
 // Hand-owned (no canonmap_impl.go exists, so a reconvert never regenerates it); marked for consistency
 // with the other hand-owned companions.
@@ -26,6 +35,28 @@ namespace go;
 
 partial class unique_package
 {
+    internal static ж<canonMap<T>> newCanonMap<T>()
+    {
+        ж<canonMap<T>> cm = @new<canonMap<T>>();
+        cm.Value.Ꮡroot.Store(newIndirectNode<T>(nil));
+        cm.Value.hash = keyHash<T>;
+        cm.Value.seed = (uintptr)runtime_rand();
+        return cm;
+    }
+
+    // The hash of the key at p, by the comparer that a map[T] of the program has: equal keys hash alike, a NaN hashes at random,
+    // and a key that holds a slice, a map or a func is refused with Go's panic. The seed and the multiplications spread the 32
+    // bits it gives over all 64, since the map reads the highest first.
+    private static uintptr keyHash<T>(@unsafe.Pointer p, uintptr seed)
+    {
+        T key = @unsafe.Pointer.To<T>(p).Value;
+        ulong hash = key is null ? 0 : (uint)(GoEqualityComparer.ForKeys<T>() ?? EqualityComparer<T>.Default).GetHashCode(key);
+
+        hash = (hash ^ (ulong)seed) * 0x9E3779B97F4A7C15;
+        hash = (hash ^ hash >> 32) * 0xD6E8FEB86659FD93;
+        return (uintptr)(hash ^ hash >> 32);
+    }
+
     internal static partial uint64 runtime_rand()
     {
         Span<byte> bytes = stackalloc byte[8];
