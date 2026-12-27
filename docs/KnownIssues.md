@@ -969,16 +969,14 @@ It converts and runs as in Go. If another module of yours requires a later one, 
      over a transport of its own prints what go run prints. go list shows go-json for v1.8.1 and v1.8.4, not for v1.7.0 and v1.8.0.
      With 1.26.11.1 v1.8.0 does not build (CS1503). -->
 
-**Modules that convert and do not build.** `github.com/deckarep/golang-set/v2` stops the C# build with `GO2CS0003`, at its two methods
-`Iter`, each of which returns a one-way channel. Version 1 of the module, `github.com/deckarep/golang-set`, builds, and a small program over
-it prints what it prints in Go. `github.com/uptrace/bun` stops with `CS0311` in its package `migrate`. A program that does not
-import `bun/migrate` builds, but panics at its first model query: bun keeps its tables in the `MapOf` of
-`github.com/puzpuzpuz/xsync/v3`, which panics at its first use with a `dereference of a managed pointer with no address` (also with
-1.26.11.1).
+**`golang-set/v2`, `xsync/v3` and `bun`** convert, but do not build or run with 1.26.12.1:
+[the entry among the older versions](#golang-set-v2-and-the-mapof-of-xsync-v3-do-not-work).
 <!-- 2026-12-25: golang-set/v2 v2.9.0 and bun by P4 (20261224T225704Z, linux/amd64, packages of 2321e1c467), golang-set/v2 v2.9.0 again and
      golang-set v1.8.0 by COORD on windows/amd64 with the converter of 1e78772c53. Neither built with 1.26.11.1. The cures are J241 and J242.
      2026-12-25 (P4): bun v1.3.0 without migrate, and xsync/v3 v3.5.1 alone (int, string, struct and interface keys), linux/amd64,
-     packages of 1e78772c53 (51687992725) and 1.26.11.1: MapOf panics at its first use, the same in both. -->
+     packages of 1e78772c53 (51687992725) and 1.26.11.1: MapOf panics at its first use, the same in both.
+     2026-12-26 (P2, issue 155): these three are cured and have an entry of their own among the older versions; go-sdk and go-json
+     are open. -->
 
 **`ginkgo`.** A small program of three specs over `github.com/onsi/ginkgo/v2` v2.40.1, one of them failing, reports what it reports in
 Go.
@@ -7068,6 +7066,32 @@ These issues are fixed and affect only the releases each entry names.
      releases before 1.26.11.1". The named-context shift entry below is in 1.26.11.1 itself (its Limitations bullet is
      at nuget-1.26.11.1, line 236 of that tag's Limitations page) and cured on master, so the sentence now says what every entry here
      shares. -->
+
+## <a id="golang-set-v2-and-the-mapof-of-xsync-v3-do-not-work"></a>With go2cs 1.26.12.1 or earlier, golang-set/v2 does not build, and the `MapOf` of xsync/v3 panics, so `bun` does too {#golang-set-v2-and-the-mapof-of-xsync-v3-do-not-work}
+
+**Symptom.**
+
+- `github.com/deckarep/golang-set/v2` stops the C# build with `GO2CS0003`, at its two methods `Iter`, each of which returns a
+  one-way channel. So does any package in which two generic types have a method of one name that returns such a channel.
+- The `MapOf` of `github.com/puzpuzpuz/xsync/v3` panics at its first use with a `dereference of a managed pointer with no
+  address`. `github.com/uptrace/bun` keeps its tables in one, so it panics at its first model query.
+- `bun` also stops the build with `CS0311`, in its package `migrate`.
+
+**Fix.** Fixed in the release after go2cs 1.26.12.1; convert again with it, and build with its packages.
+
+**Workaround on 1.26.12.1.** Version 1 of golang-set, `github.com/deckarep/golang-set`, builds and runs. A `sync.Map` or a `map`
+under a `sync.RWMutex` takes the place of a `MapOf` of your own. For bun there is none.
+
+**What stays different.** A `MapOf` whose key type is an array, `MapOf[[3]string, V]`, panics by name when it is made
+([why](#the-zero-value-of-a-type-parameter-whose-type-argument-is-an-array)).
+
+Tracked in [#155](https://github.com/ritchiecarroll/go2cs/issues/155).
+<!-- 2026-12-26 (P2, issue 155, draft 112). golang-set: the generator took the method bodies of two generic receivers
+     (Iter⁔) for one key, since only the methods themselves are extension methods; GenTests ChanDirSigGeneratorTests and the row
+     GenericReceiversSameMethod. xsync: an interface header whose Type word is a uintptr (InterfaceHeaderBoxTests) and a forward for
+     runtime.typehash (RuntimeLinknamePull). Read on linux/amd64 beside go1.26.12: a program over MapOf with 19 key types,
+     and one over bun v1.3.0 with its Postgres dialect and migrate, print what go run prints. CS0311 in migrate was gone on
+     5540164f97 already. -->
 
 ## <a id="a-type-with-thousands-of-methods-takes-the-c-compiler-very-long"></a>With go2cs 1.26.11.1 or earlier, a type with thousands of methods takes the C# compiler very long {#a-type-with-thousands-of-methods-takes-the-c-compiler-very-long}
 

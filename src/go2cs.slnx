@@ -1196,6 +1196,7 @@
     <Project Path="tests/Behavioral/GenericPtrIfaceAdapter/GenericPtrIfaceAdapter.csproj" />
     <Project Path="tests/Behavioral/GenericReceiverFieldAddress/GenericReceiverFieldAddress.csproj" />
     <Project Path="tests/Behavioral/GenericReceiversSameMethod/GenericReceiversSameMethod.csproj" />
+    <Project Path="tests/Behavioral/GenericReceiversSameMethod/lib/GenericReceiversSameMethod.lib.csproj" />
     <Project Path="tests/Behavioral/GenericResultLambdaInfer/GenericResultLambdaInfer.csproj" />
     <Project Path="tests/Behavioral/GenericStringTypeArg/GenericStringTypeArg.csproj" />
     <Project Path="tests/Behavioral/GenericStructConversions/GenericStructConversions.csproj" />

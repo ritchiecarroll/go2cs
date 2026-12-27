@@ -48,6 +48,11 @@ public static class InterfaceHeaders
 
     internal static Type? SystemTypeOf(object descriptor) => Provider().SystemTypeOf(descriptor);
 
+    // The descriptor whose Type word has this number, or null. A program that keeps the word as a uintptr, xsync's iface,
+    // hands it back so.
+    internal static object? DescriptorNamed(nuint number) => ManagedPointerTokens.ResolveWhere(number, static box =>
+        ReinterpretAliasing.UltimateRoot(box) is { } root && SystemTypeOf(root) is not null ? root : null);
+
     // The zero value of a type Go stores directly in an interface, whose Data word is nil; null for any other type. Only the
     // descriptor knows an array's length.
     internal static object? OneWordZeroOf(object descriptor) => Provider().OneWordZeroOf(descriptor);

@@ -75,7 +75,8 @@ namespace go;
 /// SCOPE. The source is a variable of <c>any</c> or an interface type, known by its box and that type, so the header is
 /// compiled once per header type. <typeparamref name="TDst"/> is a value type with
 /// exactly two non-blank instance fields, in declaration order Type then Data: both the <c>unsafe.Pointer</c> class, or,
-/// over a non-empty interface only, a pointer to a struct of exactly two <c>unsafe.Pointer</c> fields and an <c>unsafe.Pointer</c>.
+/// over a non-empty interface only, a pointer to a struct of exactly two <c>unsafe.Pointer</c> fields and an <c>unsafe.Pointer</c>,
+/// or, over <c>any</c> only, a <c>uintptr</c> and an <c>unsafe.Pointer</c> (puzpuzpuz/xsync's <c>iface</c>): the Type word's number.
 /// A blank field is admitted only when it is an EMPTY array (protobuf's <c>_ [0]any</c>), so the two words sit at Go
 /// offsets 0 and 8. Go's own typed shapes (abi.EmptyInterface, runtime's eface: a <c>*abi.Type</c> first word) are not
 /// admitted, and nothing in the standard library reaches this box.
@@ -86,6 +87,7 @@ internal sealed class InterfaceHeaderBox<TDst> : ж<TDst>
     private static readonly FieldInfo? s_typeField;
     private static readonly FieldInfo? s_dataField;
     private static readonly MethodInfo? s_fromBox;
+    private static readonly bool s_typeIsNumber; // the Type word is declared uintptr
 
     // The itab header: the struct the first word points at, its type word, and the one pointer per (interface type,
     // descriptor) it reads as. Bounded by the program's types.
@@ -98,7 +100,7 @@ internal sealed class InterfaceHeaderBox<TDst> : ж<TDst>
 
     /// <summary>Whether a variable of the interface type <paramref name="face"/> reads as this header.</summary>
     internal static bool AppliesTo(Type face) =>
-        Applies && (face == typeof(object) ? s_itab is null : face.IsInterface);
+        Applies && (face == typeof(object) ? s_itab is null : face.IsInterface && !s_typeIsNumber);
 
     [DynamicDependency("FromInterfaceWord", "go.unsafe_package.Pointer", "go.unsafe")]
     [UnconditionalSuppressMessage("Trimming", "IL2075",
@@ -118,7 +120,8 @@ internal sealed class InterfaceHeaderBox<TDst> : ж<TDst>
 
         foreach (FieldInfo field in fields)
         {
-            if (typeof(IUnsafePointer).IsAssignableFrom(field.FieldType) && field.FieldType.IsClass || words.Count == 0 && ItabOf(field.FieldType) is not null)
+            if (typeof(IUnsafePointer).IsAssignableFrom(field.FieldType) && field.FieldType.IsClass ||
+                words.Count == 0 && (field.FieldType == typeof(uintptr) || ItabOf(field.FieldType) is not null))
                 words.Add(field);
             else if (field.Name.TrimStart('_').Length == 0 && typeof(IArray).IsAssignableFrom(field.FieldType))
                 blanks.Add(field);
@@ -133,7 +136,7 @@ internal sealed class InterfaceHeaderBox<TDst> : ж<TDst>
         Type? itab = ItabOf(words[0].FieldType);
         FieldInfo[]? itabWords = itab is null ? null : GoFieldMetadata.InstanceFields(itab);
 
-        if (itabWords is null ? words[0].FieldType != word : itabWords[0].FieldType != word || itabWords[1].FieldType != word)
+        if (itabWords is null ? words[0].FieldType != word && words[0].FieldType != typeof(uintptr) : itabWords[0].FieldType != word || itabWords[1].FieldType != word)
             return;
 
         // A blank array takes Go storage unless it is empty; the converter initializes it with its length.
@@ -156,6 +159,7 @@ internal sealed class InterfaceHeaderBox<TDst> : ж<TDst>
         s_typeField = words[0];
         s_dataField = words[1];
         s_fromBox = fromBox;
+        s_typeIsNumber = words[0].FieldType == typeof(uintptr);
         s_itab = itab;
         s_itabFields = itabWords;
         s_itabs = itab is null ? null : new ConcurrentDictionary<(Type face, object descriptor), object>();
@@ -253,7 +257,8 @@ internal sealed class InterfaceHeaderBox<TDst> : ж<TDst>
     {
         object boxed = m_value!, handedOut = m_handedOut!;
         object? typeField = s_typeField!.GetValue(boxed), dataWord = s_dataField!.GetValue(boxed);
-        bool typeStored = !ReferenceEquals(typeField, s_typeField.GetValue(handedOut));
+        object? typeHandedOut = s_typeField.GetValue(handedOut);
+        bool typeStored = s_typeIsNumber ? !Equals(typeField, typeHandedOut) : !ReferenceEquals(typeField, typeHandedOut);
         bool dataStored = !ReferenceEquals(dataWord, s_dataField.GetValue(handedOut));
 
         // A tuple assignment through two views reads both before it stores through either, so the word this view did not
@@ -341,6 +346,10 @@ internal sealed class InterfaceHeaderBox<TDst> : ж<TDst>
     // The type word of a header's first field: the field itself, or the type word of the itab it points at, null for a nil one.
     private static object? TypeWordOf(object? field)
     {
+        // A number that names no descriptor stays a number, which Commit refuses.
+        if (s_typeIsNumber)
+            return InterfaceHeaders.DescriptorNamed(((uintptr)field!).Value) is { } named ? s_fromBox!.Invoke(null, [named]) : new StandardBox<uintptr>((uintptr)field);
+
         if (s_itab is null)
             return field;
 
@@ -351,6 +360,9 @@ internal sealed class InterfaceHeaderBox<TDst> : ж<TDst>
     private object? TypeFieldOf(object? descriptor)
     {
         object? word = s_fromBox!.Invoke(null, [descriptor]);
+
+        if (s_typeIsNumber)
+            return word is ж<uintptr> { IsNull: false } number ? number.Value : default(uintptr);
 
         if (s_itab is null)
             return word;

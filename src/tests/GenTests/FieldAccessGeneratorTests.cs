@@ -717,12 +717,13 @@ public class FieldAccessGeneratorTests
         Assert.IsFalse(generated.Contains($"{Register}global::go.unsafeheader_package.typedHeader>"), "a typed pointer is not a word");
     }
 
-    // reflect2's two interface headers, and two shapes that are neither.
+    // reflect2's two interface headers, xsync's, and two shapes that are neither.
     private const string InterfaceHeaders = """
         namespace go;
 
         [GoFieldAccess(typeof(eface))]
         [GoFieldAccess(typeof(iface))]
+        [GoFieldAccess(typeof(numberFirst))]
         [GoFieldAccess(typeof(typedFirst))]
         [GoFieldAccess(typeof(longIface))]
         partial class iface_package
@@ -730,6 +731,7 @@ public class FieldAccessGeneratorTests
             public partial struct eface { public unsafe_package.Pointer rtype; public unsafe_package.Pointer data; }
             public partial struct itab { public unsafe_package.Pointer ignore; public unsafe_package.Pointer rtype; }
             public partial struct iface { public ж<itab> itab; public unsafe_package.Pointer data; }
+            public partial struct numberFirst { public uintptr typ; public unsafe_package.Pointer word; }
             public partial struct typedFirst { public ж<int> typ; public unsafe_package.Pointer data; }
             public partial struct longItab { public unsafe_package.Pointer ignore; public unsafe_package.Pointer rtype; public uint hash; }
             public partial struct longIface { public ж<longItab> itab; public unsafe_package.Pointer data; }
@@ -744,6 +746,7 @@ public class FieldAccessGeneratorTests
 
         StringAssert.Contains(generated, $"{Register}eface>();", "two unsafe.Pointer words");
         StringAssert.Contains(generated, $"{Register}iface>();", "a pointer to an itab, then a word");
+        StringAssert.Contains(generated, $"{Register}numberFirst>();", "the Type word's number, then a word");
         Assert.IsFalse(generated.Contains($"{Register}typedFirst>"), "a typed first word is not an itab");
         Assert.IsFalse(generated.Contains($"{Register}longIface>"), "nor is a pointer to a longer struct");
     }
