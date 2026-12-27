@@ -4,7 +4,7 @@
 // Use of this source code is governed by an MIT-style license
 // that can be found in the LICENSE file.
 
-using System.Collections.Concurrent;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
@@ -34,13 +34,15 @@ namespace go
 
         private static class VariableAddresses<T>
         {
-            private static readonly ConcurrentDictionary<VariableRef<T>, ж<T>> s_bySite = new();
-            private static readonly List<(VariableRef<T> Variable, ж<T> Box)> s_known = [];
+            // The variables of this type an address was asked of. Neither this nor the table by site names T in its type, so
+            // every T shares their code (GoBoxTables).
+            private static readonly List<(Delegate Variable, object Box)> s_known = [];
 
             internal static ж<T> Of(VariableRef<T> variable)
             {
-                if (s_bySite.TryGetValue(variable, out ж<T>? box))
-                    return box;
+                // A site is its static lambda, one object for as long as the program runs.
+                if (GoBoxTables.VariableAddresses.TryGetValue(variable, out object? found))
+                    return Unsafe.As<ж<T>>(found);
 
                 // Read ahead of the lock: the first reference to a variable can run its package's initializer, which can ask for
                 // an address of its own, on another thread too. The known ones have run theirs.
@@ -48,17 +50,20 @@ namespace go
 
                 lock (s_known)
                 {
-                    foreach ((VariableRef<T> known, ж<T> knownBox) in s_known)
+                    foreach ((Delegate known, object knownBox) in s_known)
                     {
-                        if (Unsafe.AreSame(ref known(), ref storage))
-                            return s_bySite.GetOrAdd(variable, knownBox);
+                        if (Unsafe.AreSame(ref Unsafe.As<VariableRef<T>>(known)(), ref storage))
+                        {
+                            GoBoxTables.VariableAddresses.TryAdd(variable, knownBox);
+                            return Unsafe.As<ж<T>>(knownBox);
+                        }
                     }
 
                     // A field reference whose source is package-level storage, so it counts as such (AddCleanup, synctest).
-                    box = new FieldRefBox<T>(new StaticBox<nint>(0), _ => ref variable());
+                    ж<T> box = new FieldRefBox<T>(new StaticBox<nint>(0), _ => ref variable());
                     s_known.Add((variable, box));
-
-                    return s_bySite.GetOrAdd(variable, box);
+                    GoBoxTables.VariableAddresses.TryAdd(variable, box);
+                    return box;
                 }
             }
         }
