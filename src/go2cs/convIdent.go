@@ -239,6 +239,15 @@ func (v *Visitor) convIdent(ident *ast.Ident, context IdentContext) string {
 			if aliased, ok := v.foreignAliasedTypeName(identType); ok {
 				return aliased
 			}
+
+			// A dot-imported type ALIAS (gomega's `type OmegaMatcher = types.GomegaMatcher`) has no declaration
+			// of its own for the bare name to bind: its `global using` belongs to the package that states it. It is
+			// named by the type it stands for, as the type-driven positions already name it.
+			if typeName, ok := v.info.Uses[ident].(*types.TypeName); ok && typeName.IsAlias() && typeName.Pkg() != nil && typeName.Pkg() != v.pkg {
+				if alias, isAlias := identType.(*types.Alias); !isAlias || alias.TypeParams().Len() == 0 {
+					return v.getCSharpTypeName(identType)
+				}
+			}
 		}
 
 		// A type the Go source declares is named as declared, even where its spelling is one the basic

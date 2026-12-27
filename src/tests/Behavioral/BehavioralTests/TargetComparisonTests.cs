@@ -976,6 +976,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckDefinedTypeEntryAliasedImport() => CheckTarget("DefinedTypeEntryAliasedImport");
 
     [TestMethod]
+    public void CheckDefinedTypeHiddenMethodValue() => CheckTarget("DefinedTypeHiddenMethodValue");
+
+    [TestMethod]
     public void CheckDefinedTypeOverEmbed() => CheckTarget("DefinedTypeOverEmbed");
 
     [TestMethod]
@@ -2150,6 +2153,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckKeywordPackageAliases() => CheckTarget("KeywordPackageAliases");
+
+    [TestMethod]
+    public void CheckKeywordPackageFieldPointers() => CheckTarget("KeywordPackageFieldPointers");
 
     [TestMethod]
     public void CheckKeywordTrueFalseIdent() => CheckTarget("KeywordTrueFalseIdent");
@@ -3569,6 +3575,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckPromotedInterfacePointerRecord() => CheckTarget("PromotedInterfacePointerRecord");
+
+    [TestMethod]
+    public void CheckPromotedInterfaceReceiver() => CheckTarget("PromotedInterfaceReceiver");
 
     [TestMethod]
     public void CheckPromotedMethodExpr() => CheckTarget("PromotedMethodExpr");

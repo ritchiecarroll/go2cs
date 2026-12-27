@@ -116,7 +116,7 @@ using static go.main_package;
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("definedtie.go", "definedtie.cs", "ADx+gtiCAENmgoKCgoKClIKUAAkGgoKCgoKCgoKCgoKCgoKCgoKCgoKClIKCgoKCgoQ=")]
 [assembly: GoPositionMap("generic.go", "generic.cs", "ADZ2goKSpoKCgoKCgoKCgoKCgoKCgoKCgoI=")]
-[assembly: GoPositionMap("ifacetie.go", "ifacetie.cs", "ABcwgIAAIkYAChCCgoKCgpS0goKC5KaCgoKCgoKCgoKCgoKCgoKCgoKi")]
+[assembly: GoPositionMap("ifacetie.go", "ifacetie.cs", "ABcwgIAAIkYAChCCgoKCgpS0goKC5KaCgoKCgoKCgoKCgoKCgoKCgoKC")]
 [assembly: GoPositionMap("main.go", "main.cs", "AFCwAQAfLACPAYICgpSCgqamggAMBoKCkoKCspSCgpKCgpKCgoKCgoKCgoSKiJSCgoKSlIKCgoKCkoKCgoKCgoKClIKCgoKClIKCgoKCgoKCgoKCgoKUgpKCgoKCgoKCgoKCgoKCgoKCgoKUgoKC", "", "259=PromotedForeignDepth/lib.near0.Decode")]
 [assembly: GoPositionMap("twonames.go", "twonames.cs", "AEVOgoKUgoKClAAIBIKmgoI=")]
 // </GoSourcePositionMaps>

@@ -185,8 +185,10 @@
 
   <ItemGroup>
     <ProjectReference Include="$(go2csPath)core/golib/golib.csproj" />
+    <ProjectReference Include="$(go2csPath)core/go.arrays/go.arrays.csproj" />
 
     <ProjectReference Include="$(go2csPath)core/fmt/fmt.csproj" />
+    <ProjectReference Include="$(go2csPath)core/unsafe/unsafe.csproj" />
     <ProjectReference Include="lib/go.example.org.lib.csproj" />
   </ItemGroup>
 

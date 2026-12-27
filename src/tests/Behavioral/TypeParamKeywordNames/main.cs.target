@@ -52,7 +52,7 @@ internal static Δobject @object<Δobject>(Δobject v) {
     return v;
 }
 
-internal static (when, where, var_, value) w1<when, where, var_, value>(when a, where b, var_ c, value d) {
+internal static (when, Δwhere, var_, value) w1<when, Δwhere, var_, value>(when a, Δwhere b, var_ c, value d) {
     a = a.ΔCopy();
     b = b.ΔCopy();
     c = c.ΔCopy();
@@ -68,7 +68,7 @@ internal static (dynamic, notnull, unmanaged, allows) w2<dynamic, notnull, unman
 
     return (a, b, c, d);
 }
-internal static slice<any> w3<partial, async, yield, get, set>(partial a, async b, yield c, get d, set e) {
+internal static slice<any> w3<Δpartial, async, yield, get, set>(Δpartial a, async b, yield c, get d, set e) {
     a = a.ΔCopy();
     b = b.ΔCopy();
     c = c.ΔCopy();
@@ -111,7 +111,7 @@ internal static slice<any> w7<System, go_, any_, Func, Action>(System a, go_ b, 
 
     return [(a).OrTypedNilOf(), (b).OrTypedNilOf(), (c).OrTypedNilOf(), (d).OrTypedNilOf(), (e).OrTypedNilOf()];
 }
-internal static slice<any> w8<field, args, add, remove, and, or, not, with, on, from>(field a, args b, add c, remove d, and e, or f, not g, with h, on i, from j) {
+internal static slice<any> w8<field, args, add, remove, and, or, Δnot, with, on, Δfrom>(field a, args b, add c, remove d, and e, or f, Δnot g, with h, on i, Δfrom j) {
     a = a.ΔCopy();
     b = b.ΔCopy();
     c = c.ΔCopy();

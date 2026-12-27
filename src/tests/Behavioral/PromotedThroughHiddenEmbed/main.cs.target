@@ -22,9 +22,7 @@ internal static partial nint forms(@string s) {
     ref var x = ref heap(new @string(), out var Ꮡx);
     (~d).MustDecode(Ꮡx);
     var value = d.Value;
-    
-    var valueʗ1 = value;
-    var f = valueʗ1.NumBytesRead;
+    var f = value.NumBytesRead;
     return f() + len(x);
 }
 
@@ -52,9 +50,7 @@ internal static partial (@string, nint, error) methodValuesTwoHops(@string s) {
         }
     }
     var value = h.Value;
-    
-    var valueʗ1 = value;
-    var count = valueʗ1.NumBytesRead;
+    var count = value.NumBytesRead;
     {
         var err = (~h).Decode(Ꮡy); if (err != nil) {
             return ("", 0, err);
