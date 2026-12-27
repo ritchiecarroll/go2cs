@@ -82,6 +82,19 @@ func (n *node) inSwitch() {
 	}
 	steps++
 }
+func (n *node) inSwitchDefault() {
+	switch n.v {
+	default:
+		steps++
+	}
+}
+func (n *node) inSwitchCases() {
+	switch n.v {
+	case 1:
+	case 2:
+	}
+	steps++
+}
 func (n *node) inFor() {
 	for i := n.v; i < 0; i++ {
 	}
@@ -160,6 +173,7 @@ func main() {
 		{"localLater", (*node).localLater}, {"blankVar", (*node).blankVar}, {"blankVar2", (*node).blankVar2},
 		{"tuple", (*node).tuple}, {"tupleMixed", (*node).tupleMixed}, {"tupleDefine", (*node).tupleDefine},
 		{"used", (*node).used}, {"inIf", (*node).inIf}, {"inIfInit", (*node).inIfInit}, {"inSwitch", (*node).inSwitch},
+		{"inSwitchDefault", (*node).inSwitchDefault}, {"inSwitchCases", (*node).inSwitchCases},
 		{"inFor", (*node).inFor}, {"closure", (*node).closure}, {"closureStar", (*node).closureStar},
 		{"deferred", (*node).deferred}, {"order", (*node).order}, {"addrReceiver", (*node).addrReceiver},
 	}

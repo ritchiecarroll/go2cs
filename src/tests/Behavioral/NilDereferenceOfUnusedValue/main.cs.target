@@ -202,7 +202,7 @@ internal static void used⁔(/*this*/ ref node n) {
 }
 
 internal static void inIf⁔(/*this*/ ref node n) {
-    if (n.v > 0) {
+    if (builtin.nonnil(ref n).v > 0) {
     }
     steps++;
 }
@@ -213,8 +213,27 @@ internal static void inIfInit⁔(/*this*/ ref node n) {
     }
 }
 internal static void inSwitch⁔(/*this*/ ref node n) {
-    switch (n.v) {
+    switch (builtin.nonnil(ref n).v) {
 }
+
+    steps++;
+}
+internal static void inSwitchDefault⁔(/*this*/ ref node n) {
+    switch (builtin.nonnil(ref n).v) {
+    default: {
+        steps++;
+        break;
+    }}
+
+}
+internal static void inSwitchCases⁔(/*this*/ ref node n) {
+    switch (builtin.nonnil(ref n).v) {
+    case 1: {
+        break;
+    }
+    case 2: {
+        break;
+    }}
 
     steps++;
 }
@@ -489,6 +508,7 @@ internal static void main() {
         new("localLater", ((Action<ж<node>>)(mainᴛnode.localLater))), new("blankVar", ((Action<ж<node>>)(mainᴛnode.blankVar))), new("blankVar2", ((Action<ж<node>>)(mainᴛnode.blankVar2))),
         new("tuple", ((Action<ж<node>>)(mainᴛnode.tuple))), new("tupleMixed", ((Action<ж<node>>)(mainᴛnode.tupleMixed))), new("tupleDefine", ((Action<ж<node>>)(mainᴛnode.tupleDefine))),
         new("used", ((Action<ж<node>>)(mainᴛnode.used))), new("inIf", ((Action<ж<node>>)(mainᴛnode.inIf))), new("inIfInit", ((Action<ж<node>>)(mainᴛnode.inIfInit))), new("inSwitch", ((Action<ж<node>>)(mainᴛnode.inSwitch))),
+        new("inSwitchDefault", ((Action<ж<node>>)(mainᴛnode.inSwitchDefault))), new("inSwitchCases", ((Action<ж<node>>)(mainᴛnode.inSwitchCases))),
         new("inFor", ((Action<ж<node>>)(mainᴛnode.inFor))), new("closure", ((Action<ж<node>>)(main_package.closure⁔))), new("closureStar", ((Action<ж<node>>)(main_package.closureStar⁔))),
         new("deferred", ((Action<ж<node>>)(main_package.deferred⁔))), new("order", ((Action<ж<node>>)(mainᴛnode.order))), new("addrReceiver", ((Action<ж<node>>)(main_package.addrReceiver⁔)))
     ]);
