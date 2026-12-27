@@ -2179,6 +2179,8 @@ type mover interface{ M(any) }
 
 func take(ms []interface{ M(any) }) []interface{ mover } { return ms }
 ```
+
+<!-- illustration: the lift of the Go lines above; the row's own program is LiteralTypeSpellings/embeds.go -->
 ```csharp
 internal partial interface take_R0 /*dyn*/ :
     mover
