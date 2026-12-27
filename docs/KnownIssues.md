@@ -1111,6 +1111,53 @@ in the module before you convert it: with v1.64.0, and the libc v1.80.1 it bring
      sqlite/lib <- libc largeIntegerᴛ1 need=true have=false (valueclone record), so sqlite/lib kept its own lift.
      The seed's end-to-end arm is TestAdmittedUnionByValueCrossingWithTheSeedReadsAsGo (libc's union verbatim). -->
 
+## <a id="a-program-built-on-a-mac-and-run-elsewhere-can-empty-files"></a>A program built on a Mac and run on Linux or Windows, or the other way round, can empty files {#a-program-built-on-a-mac-and-run-elsewhere-can-empty-files}
+
+**Symptom.** You build a program on macOS without naming a platform, copy the output to Linux and run it there with
+`dotnet app.dll`. It starts, with no warning, but opens files in another way than the code says. A file that exists loses its content.
+On Linux, a program built on macOS does this:
+
+| The flags of `os.OpenFile` | What happens |
+|---|---|
+| `os.O_RDWR` or `os.O_WRONLY` with `os.O_CREATE`, the file exists | the file is **emptied** |
+| the same with `os.O_APPEND`, as for a log | the file is **emptied**, and then written |
+| `os.O_APPEND` without `os.O_CREATE` | the new text **overwrites** the start of the file |
+| `os.O_CREATE`, the file does not exist | error: no such file or directory |
+| `os.O_CREATE` with `os.O_EXCL`, the file exists | no error, and the file is **emptied** |
+
+`os.Create`, `os.ReadFile` and `os.WriteFile` are right, because the library itself opens the file there.
+
+**Which platforms.**
+
+| Built on, or for | Run on | Files |
+|---|---|---|
+| macOS | Linux or Windows | wrong |
+| Linux or Windows | macOS | wrong: there `os.O_APPEND` empties a file |
+| Windows | Linux, and the other way round | right, but for `os.O_SYNC` |
+| one system | the same system with another processor (`linux-x64` and `linux-arm64`) | right |
+
+A C# project of your own that uses `go.os` has the same fault as a converted program.
+
+**Cause.** C# copies the value of a constant into the program when it compiles it, and these constants of `os` have other values on
+macOS: `os.O_CREATE` is 512 there, which Linux and Windows read as `os.O_TRUNC`. The five are `O_APPEND`, `O_CREATE`, `O_EXCL`,
+`O_SYNC` and `O_TRUNC`. At run time .NET loads the right `go.*` packages for the system, but the program keeps the values it was
+built with. A constant that your module computes from Go's keeps its value too, `const flags = syscall.O_CREAT | syscall.O_EXCL`
+for one. `runtime.GOOS` is not affected, nor are the names of `syscall`: they are no constants in C# and are read when the program runs.
+
+**Workaround.** Build or publish for the system the program will run on: `dotnet build -r linux-x64`, or
+`dotnet publish -r linux-x64`. A module that go2cs converted has to be converted for that system first, `go2cs -platforms linux/amd64`,
+because the conversion also chooses the files your module has for one system, `store_linux.go` or `store_darwin.go`. The other
+names are `win-x64` with `windows/amd64`, `linux-arm64` with `linux/arm64`, and `osx-x64` and `osx-arm64` with `darwin/amd64` and
+`darwin/arm64`.
+
+Tracked in [#64](https://github.com/ritchiecarroll/go2cs/issues/64).
+<!-- 2026-12-27 (C5): the first table and the rows of Windows and linux-arm64 were measured on linux-x64 with go.* 1.26.12.1 from
+     nuget.org: one program, compiled against each platform's build of the packages (-p:GoCompileRuntimeIdentifier=osx-arm64,
+     win-x64, linux-arm64, linux-x64) and run there. A build on a Mac was not used. Runs on macOS and on Windows were not measured:
+     their rows are read from the values in src/core/os/<system>/file.cs and src/core/syscall (1024, O_APPEND of Linux and
+     Windows, is O_TRUNC on macOS). O_SYNC is 4096 on Windows and 1052672 on Linux. 1.26.11.1 has the same constants (read, not
+     run). The other public constants of the library with a value by platform: none, counted over src/core. -->
+
 ## Platforms the packages do not ship
 
 The go.* packages ship `win-x64`, `linux-x64`, `linux-arm64`, `osx-x64` and `osx-arm64`. A package
@@ -1136,12 +1183,9 @@ A portable app built on a shipped platform and then RUN on another one is out of
 it prints a warning on standard error instead: for another operating system, and for the Linux build on another
 architecture (`linux-x64` run on `linux-arm64`).
 
-**Name the platform (`-r <rid>`) when the program will run on another one**, even when both are shipped. A portable
-build compiles against the platform it is built on. On another shipped platform .NET loads that platform's packages, so
-no warning is printed, but the constants are the build platform's: `os.O_CREATE` is 512 in a program built on macOS, and
-Linux reads 512 as `O_TRUNC`.
+**Name the platform (`-r <rid>`) when the program will run on another operating system**, even when both are shipped:
+[a program built on a Mac and run elsewhere can empty files](#a-program-built-on-a-mac-and-run-elsewhere-can-empty-files).
 
-Tracked in [#64](https://github.com/ritchiecarroll/go2cs/issues/64).
 <!-- Source: DESIGN-linux-arm64-flavour.md section 0 (lane G, claude/g-la64-design 7831a23193), SEAT 0, cut by C2 as
      claude/c2-la64-seat0 on master 0c553534df, with REVIEW-linux-arm64-flavour.md F4 folded in (COORD ruling R2,
      2026-11-09: its own target, RID-split by runtimes/ presence, RID-graph aware, win-arm64 a warning, the run-time
