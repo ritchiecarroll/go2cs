@@ -125,4 +125,27 @@
       <NativeDebugSymbols>false</NativeDebugSymbols>
     </PropertyGroup>
   </Target>
+  <!--
+    A PUBLISH WITHOUT THE .NET RUNTIME IS NOT TRIMMED. A converted program's project trims and compresses what it
+    publishes, which the SDK does only where the runtime is part of the publish: `dotnet publish` with
+    `self-contained false` stopped with NETSDK1102, and with a single file NETSDK1176. There is no framework in such a
+    publish to trim, so both are turned off for it, just before the SDK checks them. A publish that carries the runtime
+    (the default of these projects), a Native AOT publish, a build and `dotnet run` are unaffected.
+
+    Not Native AOT, though it is in this file: every project converted before this line imports the file already,
+    through go.lib.targets or its output root's Directory.Build.targets, and so gets this with the package alone.
+  -->
+  <!-- 2026-12-27 (P1; COORD 20261227T012021Z preferred this to a Known issues entry). A target and not a property: a
+       property here is read by a build too, where SelfContained is false, and changed the runtimeconfig.json that it
+       writes. Measured on linux-x64, SDK 10.0.404, with the template's executable group: a folder, a single file, a
+       portable publish and `dotnet msbuild -t:Publish`, with and without the runtime, all publish and run; the
+       runtimeconfig.json of a build is the same. Guard: TestFrameworkDependentPublishIsNotTrimmed. -->
+  <Target Name="_GoFrameworkDependentPublishUntrimmed"
+          BeforeTargets="PrepareForPublish"
+          Condition="'$(SelfContained)' == 'false' and '$(PublishAot)' != 'true' and '$(PublishTrimmed)' == 'true'">
+    <PropertyGroup>
+      <PublishTrimmed>false</PublishTrimmed>
+      <EnableCompressionInSingleFile>false</EnableCompressionInSingleFile>
+    </PropertyGroup>
+  </Target>
 </Project>
