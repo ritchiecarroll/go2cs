@@ -4735,6 +4735,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckTypeParamValueTests() => CheckTarget("TypeParamValueTests");
 
     [TestMethod]
+    public void CheckTypeParamWideIndex() => CheckTarget("TypeParamWideIndex");
+
+    [TestMethod]
     public void CheckTypeSwitch() => CheckTarget("TypeSwitch");
 
     [TestMethod]

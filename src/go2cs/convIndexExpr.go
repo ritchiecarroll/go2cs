@@ -347,8 +347,11 @@ func (v *Visitor) convIndexExpr(indexExpr *ast.IndexExpr, context IndexExprConte
 		// index type is left alone — its own conversion surface binds the indexer (a `(nint)` cast
 		// of a named-over-uintptr would chain two user conversions, CS0030 —
 		// SparseArrayNamedIntKey's errno keys).
-		switch indexedStorageType(baseType).(type) {
-		case *types.Slice, *types.Array:
+		//
+		// A base whose type is a TYPE PARAMETER over slices, arrays or strings (`S ~[]E`) takes the same
+		// casts: golib's IArray<T> and IByteSeq<T>, which its constraint names, have the same two
+		// indexers (TypeParamWideIndex).
+		if isIndexedStorage(baseType) {
 			idxType := types.Unalias(v.getType(indexExpr.Index, false))
 
 			if basic, isBasic := idxType.(*types.Basic); isBasic {
@@ -716,12 +719,36 @@ func (v *Visitor) derefdPointerConversion(expr ast.Expr) *ast.CallExpr {
 	return call
 }
 
-// indexedStorageType is the underlying type an index expression reads from: an array behind a pointer for `p[i]`, which
-// Go dereferences itself.
-func indexedStorageType(baseType types.Type) types.Type {
-	if pointer, ok := baseType.Underlying().(*types.Pointer); ok {
-		return pointer.Elem().Underlying()
+// isIndexedStorage reports whether an index into a value of baseType reads a position of a slice or an array, an array
+// behind a pointer for `p[i]`, which Go dereferences itself, included. A type parameter counts when every term of its type
+// set is such a type or a string: Go gives `s[i]` over it the meaning it has for each of them.
+func isIndexedStorage(baseType types.Type) bool {
+	if tp, ok := types.Unalias(baseType).(*types.TypeParam); ok {
+		terms := typeParamTermTypes(tp)
+
+		for _, term := range terms {
+			if basic, ok := term.Underlying().(*types.Basic); ok && basic.Info()&types.IsString != 0 {
+				continue
+			}
+
+			if !isIndexedStorage(term) {
+				return false
+			}
+		}
+
+		return len(terms) > 0
 	}
 
-	return baseType.Underlying()
+	underlying := baseType.Underlying()
+
+	if pointer, ok := underlying.(*types.Pointer); ok {
+		underlying = pointer.Elem().Underlying()
+	}
+
+	switch underlying.(type) {
+	case *types.Slice, *types.Array:
+		return true
+	}
+
+	return false
 }

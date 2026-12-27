@@ -1593,11 +1593,13 @@ public readonly partial struct slice<T> : ISlice<T>, IList<T>, IReadOnlyList<T>,
     // IByteSeq<slice<T>, T> — models Go's `string | []byte` union constraint. Length implicitly
     // implements IByteSeq.Length, and the public slice<T> range indexer implicitly implements the
     // self-referential IByteSeq<slice<T>, T>.this[Range] — so a generic body's sub-slice stays a
-    // slice<T> instead of boxing into the interface. Only the element indexer needs an explicit
+    // slice<T> instead of boxing into the interface. Only the element indexers need an explicit
     // form, to expose slice<T>'s `ref T` indexer as the interface's by-value read. The spread is
     // explicit too: the interface's is read-only (see IByteSeq<T>.ꓸꓸꓸ), while slice<T>'s own public
     // spread stays the writable Span<T> a Go []byte is.
     T IByteSeq<T>.this[nint index] => this[index];
+
+    T IByteSeq<T>.this[ulong index] => this[index];
 
     ReadOnlySpan<T> IByteSeq<T>.ꓸꓸꓸ => ToSpan();
 

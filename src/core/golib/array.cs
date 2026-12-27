@@ -45,6 +45,21 @@ namespace go;
 
     new ref T this[nint index] { get; }
 
+    // An UNSIGNED index into a value whose type is a type parameter, Go's `s[i]` over `S ~[]E` with a uint64 i: C#
+    // finds no conversion from ulong to the nint above (CS1503). Every slice, array and named wrapper has this indexer
+    // publicly, checking the full value, and it implements this member with no box. The default body is for a wrapper
+    // that go2cs-gen wrote before the member existed: without one the type would not load under this golib (CP0006).
+    ref T this[ulong index]
+    {
+        get
+        {
+            if (index >= (ulong)Length)
+                throw RuntimeErrorPanic.IndexOutOfRange(index, Length);
+
+            return ref this[(nint)index];
+        }
+    }
+
     Span<T> ꓸꓸꓸ { get; }
 
     Span<T> ToSpan();

@@ -5,6 +5,7 @@
 // that can be found in the LICENSE file.
 
 using System;
+using go.golib;
 
 namespace go;
 
@@ -29,6 +30,19 @@ namespace go;
     // Read-only element access (Go's s[i]). A ref-returning indexer (e.g. slice<T>'s) satisfies
     // this through an explicit implementation that reads the element by value.
     T this[nint index] { get; }
+
+    // The same read at an UNSIGNED index, checked at its full value (Go's s[i] with a uint64 i; C# has no conversion
+    // from ulong to nint, CS1503). It has a default body for the reason TryGetSlice below has one.
+    T this[ulong index]
+    {
+        get
+        {
+            if (index >= (ulong)Length)
+                throw RuntimeErrorPanic.IndexOutOfRange(index, Length);
+
+            return this[(nint)index];
+        }
+    }
 
     // Spread source (Go's s...). A `string | []byte`-constrained body may spread the value into a
     // variadic — `append(dst, src[lo:hi]...)` in encoding/json's generic appendString — where the
