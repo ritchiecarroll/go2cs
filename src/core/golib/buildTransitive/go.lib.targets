@@ -524,6 +524,12 @@
        local-reference mode imports the same file. -->
   <Import Project="$(MSBuildThisFileDirectory)go.lib.aot.targets" Condition="'$(GoLibAotTargetsImported)' != 'true'" />
 
+  <!-- A LIBRARY'S OUTPUT HOLDS THE LIBRARY ALONE (see the file). Named here and not imported: a consumer's own C# library
+       keeps .NET's default. The output root of a `go2cs -recurse=nuget` conversion imports it for the tree it holds. -->
+  <PropertyGroup>
+    <_GoLibOutputTargets>$(MSBuildThisFileDirectory)go.lib.output.targets</_GoLibOutputTargets>
+  </PropertyGroup>
+
   <!--
     GO INTERNAL PACKAGES. Go lets only code at or below an internal or vendored package's root import it; .NET has no
     such rule, so those packages stay public and their assemblies carry [assembly: GoInternalRoot(root)]. The consumer

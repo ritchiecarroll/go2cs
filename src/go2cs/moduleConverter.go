@@ -1139,6 +1139,16 @@ func (m *ModuleConverter) generateRecurseBuildFiles() {
 
 	propsLines = append(propsLines, "", "</Project>", "")
 
+	// Under package references the file is go.lib's. go.lib.targets, which NuGet imports before this root's targets, names
+	// it, and does not import it itself: that would reach a consumer's own C# library too.
+	outputTargetsImport := "  <Import Project=\"$(go2csPath)core/golib/buildTransitive/go.lib.output.targets\"\r\n" +
+		"          Condition=\"'$(GoLibOutputTargetsImported)' != 'true' and '$(go2csPath)' != '' and Exists('$(go2csPath)core/golib/buildTransitive/go.lib.output.targets')\" />"
+
+	if m.options.nugetRefs {
+		outputTargetsImport = "  <Import Project=\"$(_GoLibOutputTargets)\"\r\n" +
+			"          Condition=\"'$(GoLibOutputTargetsImported)' != 'true' and '$(_GoLibOutputTargets)' != ''\" />"
+	}
+
 	targetsLines := []string{
 		// TreatAsLocalProperty lets the library group below turn PublishAot off although the command line sets it. go.lib's
 		// GO2CS3005 also reads it, to tell a tree converted by 1.26.12.1 from an older one (convertedWith.go).
@@ -1184,11 +1194,10 @@ func (m *ModuleConverter) generateRecurseBuildFiles() {
 		"  <Import Project=\"$(go2csPath)core/golib/buildTransitive/go.lib.aot.targets\"",
 		"          Condition=\"'$(GoLibAotTargetsImported)' != 'true' and '$(go2csPath)' != '' and Exists('$(go2csPath)core/golib/buildTransitive/go.lib.aot.targets')\" />",
 		"",
-		"  <!-- GoCopyReferencesToLibraryOutput=false leaves a library's output with the library alone, without a copy of",
-		"       everything it references (golib's go.lib.output.targets): in a module of many packages the copies outweigh",
-		"       the packages many times over. Unset, .NET copies them. -->",
-		"  <Import Project=\"$(go2csPath)core/golib/buildTransitive/go.lib.output.targets\"",
-		"          Condition=\"'$(GoLibOutputTargetsImported)' != 'true' and '$(go2csPath)' != '' and Exists('$(go2csPath)core/golib/buildTransitive/go.lib.output.targets')\" />",
+		"  <!-- A library's output holds the library alone, without a copy of everything it references (golib's",
+		"       go.lib.output.targets): in a module of many packages the copies outweigh the packages many times over.",
+		"       GoCopyReferencesToLibraryOutput=true brings them back. -->",
+		outputTargetsImport,
 		"",
 		"  <!-- A converted library is not an application. Publishing one is publishing the program that references",
 		"       it; a 'dotnet publish -r <rid> -p:PublishAot=true' that reaches a library through a solution would",

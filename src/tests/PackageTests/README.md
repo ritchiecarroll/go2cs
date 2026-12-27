@@ -149,17 +149,19 @@ from git (tracked files only, so no `bin`/`obj` can hide a skipped restore) and 
   writes only its targets, so the platform default is the one deploy-core recorded; `dotnet build` and `dotnet run`
   with no flags build the program and print what `go run` prints.
 
-With no flags a library's build folder holds .NET's copies of what it references, and the DEFAULT and the IN-PLACE arm
-check it. TWIN is about a program that needs them: a second fixture, `vendored`, brings its own
-`golang.org/x/net/dns/dnsmessage` (a local `replace`, so nothing is downloaded) beside `net`, which imports the standard
-library's copy of that package. The program and its `-tests` host run and pass. The host's project names one package for one
-import path, the module's, and gets the other from the copies.
+Five more arms are about what a library's build folder holds (golib's `go.lib.output.targets`):
 
-Three arms read the switch `GoCopyReferencesToLibraryOutput=false` (golib's `go.lib.output.targets`), which leaves the copies
-out. OUTPUT, for both trees: built from deleted folders, each library's folder holds its own assembly and no copy, and the
-program runs. OLD COPIES: where a build without the switch left copies in a library's folder and one is out of date, the build
-warns, names the folder and deletes nothing. NOT PASSED ON: a program with `DisableTransitiveProjectReferences=true` gets a
-warning that names what it will miss.
+- OUTPUT, read after the DEFAULT and the IN-PLACE build: the folder of each library, the fixture's `greet` package and those
+  of the standard library, holds its own assembly and no copy of what it references;
+- COPIES: with `-p:GoCopyReferencesToLibraryOutput=true` the copies are there, as .NET makes them;
+- OLD COPIES: where such copies lie in a library's folder and one is out of date, the build warns, names the folder and
+  deletes nothing;
+- NOT PASSED ON: a program with `DisableTransitiveProjectReferences=true` that references a library alone gets what the
+  library references, and runs;
+- TWIN: a second fixture, `vendored`, brings its own `golang.org/x/net/dns/dnsmessage` (a local `replace`, so nothing is
+  downloaded) beside `net`, which imports the standard library's copy of that package. The program and its `-tests` host run
+  and pass: the host's project names both packages. They pass again with the standard library's package taken out of that
+  project, which is how go2cs 1.26.12.2 and earlier write it.
 
 ```text
 pwsh src/tests/PackageTests/LocalRefsPlatform/test-local-refs-platform.ps1 [-Converter <go2cs>] [-Repository <clone>]
@@ -171,7 +173,8 @@ OVERRIDE still passes; with it, both arms PASS. IN-PLACE read red-first on linux
 `CS2021` for `deploy/core/internal/godebugs/gen/`, because the targets' generator-output path read two properties only
 the converter's own props defines; with the guard all three arms PASS. With no flags, IN-PLACE read red at
 148d7a8f68, whose deploy-core recorded no platform (the linux build compiled the windows runtime); green once
-deploy-core records it. TWIN read red on linux-x64 at b097a82c07, where the switch's rule was the default.
+deploy-core records it. TWIN read red on linux-x64 at b097a82c07: the copies were gone, and nothing else
+brought the package that the project leaves out.
 
 # `BreakFloor`: a package built below the go.* break floor fails the build
 
@@ -397,7 +400,7 @@ leg; (E) `PublishSymbols` above, the guard and its AOT control against the same 
 until it has read green on two trains; (F) `PackageSymbols` above (its AOT arm excepted: that is the `aot-smoke` stage), the
 packages' own symbol files, its frame lines carried into the verdict; it gates for a folder feed and for a published version above 1.26.12.1, and is MEASURED against a published version at or below it, whose platform-split packages have no symbol file beside the assembly that runs. (X), on Linux only, converts
 `XSysCpuStart` and `XSysNoErrorCalls`, two programs over `golang.org/x/sys`, the same way: go2cs forwards that module's
-assembly, whose text differs per architecture, so the arm64 leg is what runs the arm64 forms. (L) reads the `go.lib` arm B restored and requires `NOTICE` at its root, equal to `src/core/golib/NOTICE`; it gates for a folder feed and for a published version above 1.26.11.1, and is MEASURED against a published version at or below it. It exits 0 when the gating arms pass. The `release-smoke` stage of
+assembly, whose text differs per architecture, so the arm64 leg is what runs the arm64 forms. (L) reads the `go.lib` arm B restored and requires `NOTICE` at its root, equal to `src/core/golib/NOTICE`; it gates for a folder feed and for a published version above 1.26.11.1, and is MEASURED against a published version at or below it. Each converting arm also requires that a library's output folder holds that library's assembly and symbols alone, where the feed's `go.lib` carries `go.lib.output.targets`. It exits 0 when the gating arms pass. The `release-smoke` stage of
 `.github/workflows/os-matrix.yml` packs the feed on Windows and runs this on all four shipped RIDs.
 `-Feed https://api.nuget.org/v3/index.json -Version <go.* version>` runs the same arms against a published
 release instead (a URL feed requires `-Version`; nuget.org is then the one source); the stage's `published_version`

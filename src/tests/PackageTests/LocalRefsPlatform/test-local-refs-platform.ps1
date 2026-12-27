@@ -20,21 +20,19 @@
                  Directory.Build.props and writes only its Directory.Build.targets, so the platform default is the one
                  deploy-core recorded; `dotnet build` and `dotnet run` with no flags build and run, output equal to
                  go run's.
-      COPIES     the DEFAULT and the IN-PLACE build, with no flags, leave .NET's copies beside a library, as a project
-                 without go2cs's build files does.
+      OUTPUT     after the DEFAULT and the IN-PLACE build, the output folder of each library, the converted one and those
+                 of the standard library, holds that library's assembly and no copy of what it references.
+      COPIES     with GoCopyReferencesToLibraryOutput=true the copies are beside the library, as .NET makes them.
+      OLD COPIES a library's output folder that holds such copies, and a reference that changed since: the next build
+                 warns that they are out of date, names the folder and deletes nothing. With the folder deleted, as the
+                 warning says, the next build writes the library alone, without a warning, and what loads the library from
+                 there is told that the reference is missing.
+      NOT PASSED ON  a program with DisableTransitiveProjectReferences=true that references the library alone: its build
+                 takes what the library references from where that is built, and the program runs.
       TWIN       a module that brings golang.org/x/net/dns/dnsmessage beside net, which imports the standard library's own
-                 copy of that package: with no flags the program and its -tests host run and pass. The host's project names
-                 the module's package alone, and has the standard library's from the copies (J475).
-      The switch, GoCopyReferencesToLibraryOutput=false, is read by three more:
-      OUTPUT     with the folders of the DEFAULT or the IN-PLACE build deleted and the switch given, the output folder of
-                 each library, the converted one and those of the standard library, holds that library's assembly and no
-                 copy of what it references; the program's own folder holds them all, and it runs from there.
-      OLD COPIES a library's output folder that holds copies from a build without the switch, and a reference that
-                 changed since: the next build with it warns that they are out of date, names the folder and deletes
-                 nothing. With the folder deleted, as the warning says, the next build writes the library alone, without
-                 a warning, and what loads the library from there is told that the reference is missing.
-      NOT PASSED ON  a program with DisableTransitiveProjectReferences=true that references the library alone: the build
-                 warns and names what is missing; no warning, and the program runs, without the property.
+                 copy of that package: the program and its -tests host run and pass, since the host's project names both
+                 packages (J475). So does the project that go2cs 1.26.12.2 and earlier write, which leaves out the
+                 standard library's: the build takes that one from where it is built.
 
       OLDER      the DEFAULT tree over a runtime root without core/GoHostTarget.props, as every go2cs before issue 140 has it:
                  that root builds windows/amd64 where nothing is named, so the tree still names its own platform;
@@ -72,7 +70,7 @@ New-Item -ItemType Directory -Path $work | Out-Null
 $env:DOTNET_CLI_TELEMETRY_OPTOUT = '1'
 $env:MSBUILDDISABLENODEREUSE = '1'
 $hostOS = if ($IsWindows) { 'windows' } elseif ($IsMacOS) { 'darwin' } else { 'linux' }
-$libraryAlone = '-p:GoCopyReferencesToLibraryOutput=false'
+$withCopies = '-p:GoCopyReferencesToLibraryOutput=true'
 $verdicts = @()
 
 function Invoke-Logged([string] $Log, [scriptblock] $Command) {
@@ -86,25 +84,7 @@ function Get-FirstError([string] $Log) {
     return ''
 }
 
-# OUTPUT: builds again from deleted output folders with the switch, runs the program, and reads the folders.
-function Get-SwitchedOutputVerdict([string] $Arm, [string] $Log, [string] $Expected, [string[]] $Roots) {
-    Get-ChildItem -Path $Roots -Recurse -Directory -Force -Filter 'net10.0' | Where-Object { $_.FullName -match '[\\/]bin[\\/]' } | Remove-Item -Recurse -Force
-    $code = Invoke-Logged $Log { & dotnet build -c Debug -nologo -v:m $libraryAlone }
-    if ($code -ne 0) { return "FAIL ($Arm): dotnet build $libraryAlone exited $code$(Get-FirstError $Log)" }
-    $actual = (& dotnet run -c Debug --no-build 2>&1 | ForEach-Object { "$_" }) -join "`n"
-    if ($LASTEXITCODE -ne 0 -or $actual -ne $Expected) { return "FAIL ($Arm): with $libraryAlone dotnet run exited $LASTEXITCODE, printed '$actual', want '$Expected'" }
-    return Get-OutputVerdict $Arm $Roots
-}
-
-# COPIES: with no flags, .NET's default: the library's folder holds what it references too.
-function Get-CopiesVerdict([string] $Arm, [string] $Project) {
-    $folder = "$(& dotnet msbuild $Project -getProperty:TargetDir -p:Configuration=Debug)".Trim()
-    $count = @(Get-ChildItem $folder -Filter *.dll).Count
-    if ($count -gt 1 -and (Test-Path (Join-Path $folder 'golib.dll'))) { return "PASS ($Arm): no flags, .NET's copies are beside the library ($count assemblies)" }
-    return "FAIL ($Arm): with no flags $folder holds $count assemblies, want the library and what it references"
-}
-
-# A build folder with no runtimeconfig.json is a library's. Its own assembly is the only one it may hold.
+# OUTPUT: a build folder with no runtimeconfig.json is a library's. Its own assembly is the only one it may hold.
 function Get-OutputVerdict([string] $Arm, [string[]] $Roots) {
     $libraries = 0
     $copies = 0
@@ -187,22 +167,23 @@ try {
             }
 
             $greet = @(Get-ChildItem -Path (Join-Path $app 'greet') -Filter *.csproj)[0].FullName
-            $verdicts += Get-CopiesVerdict 'DEFAULT' $greet
-            $verdicts += Get-SwitchedOutputVerdict 'DEFAULT' (Join-Path $work 'build-alone.log') $expected @((Join-Path $runtimeRoot 'core'), (Join-Path $converted '.artifacts/bin'))
+            $verdicts += Get-OutputVerdict 'DEFAULT' @((Join-Path $runtimeRoot 'core'), (Join-Path $converted '.artifacts/bin'))
 
-            # OLD COPIES: a build without the switch writes them.
+            # COPIES, then OLD COPIES: the switch writes them.
             $load = 'try { [Reflection.Assembly]::LoadFrom((Get-ChildItem $env:GREET_FOLDER -Filter *greet.dll).FullName).GetTypes().Where({ $_.Name -eq "greet_package" })[0].GetMethod("Greeting").Invoke($null, @()).ToString() } catch { "$_" }'
-            $code = Invoke-Logged (Join-Path $work 'old-copies.log') { & dotnet build $greet -c Debug -nologo -v:m }
+            $code = Invoke-Logged (Join-Path $work 'old-copies.log') { & dotnet build $greet -c Debug -nologo -v:m $withCopies }
             $env:GREET_FOLDER = "$(& dotnet msbuild $greet -getProperty:TargetDir -p:Configuration=Debug)".Trim()
             $before = & pwsh -NoProfile -Command $load
             $had = @(Get-ChildItem $env:GREET_FOLDER -Filter *.dll).Count
+            if ($code -eq 0 -and $had -gt 1 -and $before -eq 'GOOD DAY') { $verdicts += "PASS (COPIES): with $withCopies the library's folder holds $had assemblies, and the library loads from there" }
+            else { $verdicts += "FAIL (COPIES): with $withCopies the build exited $code, the folder holds $had assemblies, loaded: '$before'" }
             $voice = Join-Path $app 'greet/voice/voice.cs'
             [System.IO.File]::WriteAllText($voice, [System.IO.File]::ReadAllText($voice).Replace('good day', 'good evening'))
-            if ($code -eq 0) { $code = Invoke-Logged (Join-Path $work 'new-build.log') { & dotnet build $greet -c Debug -nologo -v:m $libraryAlone } }
+            if ($code -eq 0) { $code = Invoke-Logged (Join-Path $work 'new-build.log') { & dotnet build $greet -c Debug -nologo -v:m } }
             $told = Select-String -Path (Join-Path $work 'new-build.log') -Pattern 'warning.*greet.*out of date|warning.*out of date.*greet' -Quiet
             $kept = @(Get-ChildItem $env:GREET_FOLDER -Filter *.dll).Count
             Remove-Item -LiteralPath $env:GREET_FOLDER -Recurse -Force
-            if ($code -eq 0) { $code = Invoke-Logged (Join-Path $work 'folder-deleted.log') { & dotnet build $greet -c Debug -nologo -v:m $libraryAlone } }
+            if ($code -eq 0) { $code = Invoke-Logged (Join-Path $work 'folder-deleted.log') { & dotnet build $greet -c Debug -nologo -v:m } }
             $toldAgain = Select-String -Path (Join-Path $work 'folder-deleted.log') -SimpleMatch 'out of date' -Quiet
             $after = & pwsh -NoProfile -Command $load
             $left = @(Get-ChildItem $env:GREET_FOLDER -Filter *.dll).Count
@@ -224,15 +205,9 @@ try {
   <ItemGroup><ProjectReference Include="$greet" /></ItemGroup>
 </Project>
 "@
-            $code = Invoke-Logged (Join-Path $work 'alone.log') { & dotnet build $alone -c Debug -nologo -v:m $libraryAlone }
-            $warned = Select-String -Path (Join-Path $work 'alone.log') -Pattern 'warning.*DisableTransitiveProjectReferences.*voice' -Quiet
-            $project = Join-Path $alone 'alone.csproj'
-            [System.IO.File]::WriteAllText($project, ([System.IO.File]::ReadAllText($project) -replace '<Disable.*</Disable\w+>', ''))
-            $removed = Invoke-Logged (Join-Path $work 'alone-removed.log') { & dotnet run --project $alone -c Debug $libraryAlone }
-            $warnedRemoved = Select-String -Path (Join-Path $work 'alone-removed.log') -SimpleMatch 'DisableTransitiveProjectReferences' -Quiet
-            if ($code -eq 0 -and $warned -and $removed -eq 0 -and -not $warnedRemoved) {
-                $verdicts += "PASS (NOT PASSED ON): the build names the assemblies the program will miss; without the property it is silent and the program runs"
-            } else { $verdicts += "FAIL (NOT PASSED ON): the build exited $code and the run without the property $removed; warned: $([bool] $warned) and $([bool] $warnedRemoved)" }
+            $code = Invoke-Logged (Join-Path $work 'alone.log') { & dotnet run --project $alone -c Debug }
+            if ($code -eq 0) { $verdicts += "PASS (NOT PASSED ON): a program that references the library alone, with DisableTransitiveProjectReferences=true, runs with what the library references" }
+            else { $verdicts += "FAIL (NOT PASSED ON): the program that references the library alone exited $code$(Get-FirstError (Join-Path $work 'alone.log'))" }
 
             # OVERRIDE: a global property beats the default and reaches the referenced runtime projects.
             $code = Invoke-Logged (Join-Path $work 'override.log') { & dotnet build -c Debug -nologo -v:m -p:GoTargetArch=riscv64 }
@@ -263,9 +238,19 @@ try {
         } else {
             $env:GO2CS_MODULE_ROOT = $twin # the host runs in a copy of the module, as `go test` runs inside it
             $testsCode = Invoke-Logged (Join-Path $work 'twin-tests.log') { & dotnet run --project "$twinApp.tests.csproj" -c Debug --no-build -- '-test.v' }
-            Remove-Item Env:GO2CS_MODULE_ROOT
             $passed = Select-String -Path (Join-Path $work 'twin-tests.log') -SimpleMatch 'PASS: TestTwin' -Quiet
-            if ($actual -eq $want -and $testsCode -eq 0 -and $passed) { $verdicts += "PASS (TWIN): no flags, the program and its test host run with both packages of one import path" }
+
+            # The project as go2cs 1.26.12.2 and earlier write it, into a folder that does not hold the assembly yet.
+            $text = [System.IO.File]::ReadAllText("$twinApp.tests.csproj")
+            $older = $text -replace '(?m)^\s*<ProjectReference Include="[^"]*/vendor\.golang\.org\.x\.net\.dns\.dnsmessage\.csproj"[^\r\n]*\r?\n', ''
+            if ($older -eq $text) { throw "the TWIN test project does not name the standard library's dnsmessage" }
+            [System.IO.File]::WriteAllText("$twinApp.tests.csproj", $older)
+            $olderCode = Invoke-Logged (Join-Path $work 'twin-older.log') { & dotnet run --project "$twinApp.tests.csproj" -c Debug "-p:OutDir=$(Join-Path $work 'twin-older')/" -- '-test.v' }
+            $olderPassed = Select-String -Path (Join-Path $work 'twin-older.log') -SimpleMatch 'PASS: TestTwin' -Quiet
+            Remove-Item Env:GO2CS_MODULE_ROOT
+            if ($olderCode -eq 0 -and $olderPassed) { $verdicts += "PASS (TWIN): a test project that leaves out the standard library's package, as go2cs 1.26.12.2 wrote it, runs too" }
+            else { $verdicts += "FAIL (TWIN): the test project without the standard library's package exited $olderCode$(Get-FirstError (Join-Path $work 'twin-older.log'))" }
+            if ($actual -eq $want -and $testsCode -eq 0 -and $passed) { $verdicts += "PASS (TWIN): the program and its test host run with both packages of one import path" }
             else { $verdicts += "FAIL (TWIN): the program printed '$actual', want '$want'; the test host exited $testsCode$(if ($line = Select-String -Path (Join-Path $work 'twin-tests.log') -Pattern 'FileNotFoundException' | Select-Object -First 1) { ": $($line.Line.Trim())" })" }
         }
     } finally { Pop-Location }
@@ -302,8 +287,7 @@ try {
                         $verdicts += "FAIL (IN-PLACE): dotnet run exited $runCode, printed '$actual', want '$expected'"
                     } else { $verdicts += "PASS (IN-PLACE): no flags, converted inside a deploy-core root, built and printed what go run prints ($hostOS)" }
                 }
-                $verdicts += Get-CopiesVerdict 'IN-PLACE' @(Get-ChildItem -Path 'greet' -Filter *.csproj)[0].FullName
-                $verdicts += Get-SwitchedOutputVerdict 'IN-PLACE' (Join-Path $work 'build-inplace-alone.log') $expected @($deploy)
+                $verdicts += Get-OutputVerdict 'IN-PLACE' @($deploy)
             } finally { Pop-Location }
         }
     }
