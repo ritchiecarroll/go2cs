@@ -117,23 +117,18 @@ public class EscapeRegistryGeneratorTests
     // The containers a library makes from a value's type with reflect.SliceOf, ArrayOf and MapOf (issue 163), one step only:
     // a map's keys as a slice name no array of them.
     [TestMethod]
-    [DataRow("a slice", "object x = default(slice<uint>);", "array<uint>", "map<uint, EmptyStruct>")]
-    [DataRow("an array", "object x = default(array<uint>);", "map<uint, EmptyStruct>", "slice<uint>")]
-    [DataRow("a slice of slices", "object x = default(slice<slice<uint>>);", "array<slice<uint>>", "array<uint>", "map<uint, EmptyStruct>")]
-    [DataRow("a map", "object x = default(map<ulong, short>);", "map<short, EmptyStruct>", "map<ulong, EmptyStruct>", "slice<short>", "slice<ulong>")]
-    [DataRow("a map of structs", "object x = default(map<ulong, Point>);", "map<P.Point, EmptyStruct>", "map<ulong, EmptyStruct>", "slice<P.Point>", "slice<ulong>")]
-    [DataRow("a slice of pointers", "object x = default(slice<ж<Point>>);", "map<ж<P.Point>, EmptyStruct>")]
-    [DataRow("a map of pointers", "object x = default(map<ж<Point>, any>);", "map<ж<P.Point>, EmptyStruct>", "map<object, EmptyStruct>")]
-    [DataRow("a slice of structs that are no map's key", "object x = default(slice<Lines>);", "array<P.Lines>", "array<uint>", "map<uint, EmptyStruct>")]
-    [DataRow("a slice of arrays", "object x = default(slice<array<uint>>);",
-        "array<array<uint>>", "map<array<uint>, EmptyStruct>", "map<uint, EmptyStruct>", "slice<uint>")]
-    [DataRow("a slice of funcs", "object x = default(slice<Action>);")]
+    [DataRow("a slice", "object x = default(slice<uint>);", "array<uint>")]
+    [DataRow("an array", "object x = default(array<uint>);", "slice<uint>")]
+    [DataRow("a slice of slices", "object x = default(slice<slice<uint>>);", "array<slice<uint>>", "array<uint>")]
+    [DataRow("a map", "object x = default(map<ulong, short>);", "map<ulong, EmptyStruct>", "slice<short>", "slice<ulong>")]
+    [DataRow("a map of structs", "object x = default(map<ulong, Point>);", "map<ulong, EmptyStruct>", "slice<P.Point>", "slice<ulong>")]
+    [DataRow("a slice of pointers", "object x = default(slice<ж<Point>>);")]
+    [DataRow("a map of pointers", "object x = default(map<ж<Point>, any>);", "map<ж<P.Point>, EmptyStruct>")]
     [DataRow("a channel", "object x = default(channel<uint>);")]
     public void TheContainersALibraryBuildsFromATypeAreRegistered(string shape, string statements, params string[] expected)
     {
         (_, string[] generated, Diagnostic[] errors) = RunOn("neighbours", $$"""
             partial struct Point { internal nint x; }
-            partial struct Lines { internal slice<uint> all; }
 
             internal static void Use() { {{statements}} }
             """, null, false);

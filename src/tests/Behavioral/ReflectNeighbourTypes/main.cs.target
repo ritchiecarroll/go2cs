@@ -99,30 +99,6 @@ internal static any repeated(any m, params ꓸꓸꓸany keysʗp) {
     return default;
 }
 
-internal static @string distinct(any list) {
-    var v = reflect.ValueOf(list);
-    var set = reflect.MakeMap(reflect.MapOf(v.Type().Elem(), reflect.TypeOf(new EmptyStruct())));
-    if (v.Kind() == reflect.Map) {
-        for (var iter = v.MapRange(); iter.Next(); ) {
-            set.SetMapIndex(iter.Value(), reflect.ValueOf(new EmptyStruct()));
-        }
-    } else {
-        for (nint i = 0; i < v.Len(); i++) {
-            set.SetMapIndex(v.Index(i), reflect.ValueOf(new EmptyStruct()));
-        }
-    }
-    return fmt.Sprintf("%d of %d in %T"u8, set.Len(), v.Len(), set.Interface());
-}
-
-partial struct seat {
-    public nint Row;
-    public @string Side;
-}
-
-partial struct grade /*num:int8*/;
-
-partial struct shelf /*@string*/;
-
 partial struct port /*num:uint16*/;
 
 partial struct host {
@@ -165,11 +141,6 @@ internal static void main() {
         fmt.Println("5b", repeated(new map<host, bool>{}, new host("a"), new host("b"), new host("a")));
         var h = Ꮡ(new host("c"));
         fmt.Println("5c", repeated(new map<ж<host>, bool>{}, h.OrTypedNil(), Ꮡ(new host("c"))) == nil);
-    });
-    group("6 set of the elements", [GoFunc("main.func7")] () => {
-        fmt.Println("6a", distinct(slice<seat>([new(1, "a"), new(1, "b"), new(1, "a")])));
-        fmt.Println("6b", distinct(array<grade>([5, 5, 5])));
-        fmt.Println("6c", distinct(new map<@string, shelf>{["x"] = (@string)"top", ["y"] = (@string)"low", ["z"] = (@string)"top"}));
     });
 }
 

@@ -104,31 +104,6 @@ func repeated(m any, keys ...any) any {
 	return nil
 }
 
-// distinct counts the different elements of a slice, an array or a map: validator's unique.
-func distinct(list any) string {
-	v := reflect.ValueOf(list)
-	set := reflect.MakeMap(reflect.MapOf(v.Type().Elem(), reflect.TypeOf(struct{}{})))
-	if v.Kind() == reflect.Map {
-		for iter := v.MapRange(); iter.Next(); {
-			set.SetMapIndex(iter.Value(), reflect.ValueOf(struct{}{}))
-		}
-	} else {
-		for i := 0; i < v.Len(); i++ {
-			set.SetMapIndex(v.Index(i), reflect.ValueOf(struct{}{}))
-		}
-	}
-	return fmt.Sprintf("%d of %d in %T", set.Len(), v.Len(), set.Interface())
-}
-
-type seat struct {
-	Row  int
-	Side string
-}
-
-type grade int8
-
-type shelf string
-
 type port uint16
 
 type host struct{ Name string }
@@ -169,10 +144,5 @@ func main() {
 		fmt.Println("5b", repeated(map[host]bool{}, host{"a"}, host{"b"}, host{"a"}))
 		h := &host{"c"}
 		fmt.Println("5c", repeated(map[*host]bool{}, h, &host{"c"}) == nil)
-	})
-	group("6 set of the elements", func() {
-		fmt.Println("6a", distinct([]seat{{1, "a"}, {1, "b"}, {1, "a"}}))
-		fmt.Println("6b", distinct([3]grade{5, 5, 5}))
-		fmt.Println("6c", distinct(map[string]shelf{"x": "top", "y": "low", "z": "top"}))
 	})
 }

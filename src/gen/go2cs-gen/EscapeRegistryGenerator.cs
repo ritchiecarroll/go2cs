@@ -272,8 +272,7 @@ public class EscapeRegistryGenerator : ISourceGenerator
     // The containers a library makes at run time from the type of a value it is given, which Native AOT has no code for
     // unless compiled code names them (issue 163): an array of a slice's length or a slice of an array's elements (testify's
     // ObjectsAreEqual, OpenTelemetry's attribute.Set, go-cmp's SortSlices), and a map's keys and values as slices and the
-    // set of its keys (encoding/json/v2), and the set of a slice's, an array's or a map's elements (validator's unique), where
-    // Go lets the element be a map's key. A slice or an array of a REFERENCE type (a pointer, an interface, a func) is not
+    // set of its keys (encoding/json/v2). A slice or an array of a REFERENCE type (a pointer, an interface, a func) is not
     // named: every such instantiation shares one body, which any program has.
     private sealed class NeighbourTypes(Compilation compilation)
     {
@@ -289,32 +288,11 @@ public class EscapeRegistryGenerator : ISourceGenerator
 
             return container switch
             {
-                { Name: "slice" or "array", TypeArguments: [var element] } =>
-                    [.. element.IsReferenceType ? [] : new[] { m_array.Construct(element), m_slice.Construct(element) }, .. Set(element)],
+                { Name: "slice" or "array", TypeArguments: [{ IsReferenceType: false } element] } => [m_array.Construct(element), m_slice.Construct(element)],
                 { Name: "map", TypeArguments: [var key, var value] } =>
-                    [.. new[] { key, value }.Where(type => !type.IsReferenceType).Select(type => m_slice.Construct(type)), m_map.Construct(key, m_emptyStruct), .. Set(value)],
+                    [.. new[] { key, value }.Where(type => !type.IsReferenceType).Select(type => m_slice.Construct(type)), m_map.Construct(key, m_emptyStruct)],
                 _ => []
             };
-        }
-
-        private IEnumerable<ITypeSymbol> Set(ITypeSymbol element) =>
-            Comparable(element, 0) ? [m_map!.Construct(element, m_emptyStruct!)] : [];
-
-        // Whether Go lets a type be a map's key: no slice, map or func, itself or in a field or an array's elements. A field
-        // another assembly does not export is not seen, and then a set too many is named.
-        private static bool Comparable(ITypeSymbol type, int depth)
-        {
-            if (type.IsReferenceType)
-                return type.TypeKind != TypeKind.Delegate;
-
-            if (type is not INamedTypeSymbol named || depth > 16)
-                return false;
-
-            if (IsContainer(named))
-                return named.Name == "channel" || named.Name == "array" && Comparable(named.TypeArguments[0], depth + 1);
-
-            return named.SpecialType != SpecialType.None || named.ContainingAssembly?.Name == "golib" ||
-                named.GetMembers().OfType<IFieldSymbol>().Where(field => !field.IsStatic && !field.IsConst).All(field => Comparable(field.Type, depth + 1));
         }
     }
 

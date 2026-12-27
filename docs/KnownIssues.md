@@ -6268,13 +6268,14 @@ It happens when no compiled code in the program uses that pointer, array, slice,
 some of these types for you. If the program converts a slice, an array or a map to an interface, as a call of `fmt.Println`,
 `json.Marshal` or `reflect.ValueOf` does, or converts a value that holds or points to one, then these also run:
 
-- for a `[]T` or a `[N]T`: every array of `T`, `[]T` and `map[T]struct{}`;
-- for a `map[K]V`: `[]K`, `[]V`, `map[K]struct{}` and `map[V]struct{}`.
+- for a `[]T` or a `[N]T`: every array of `T`, and `[]T`;
+- for a `map[K]V`: `[]K`, `[]V` and `map[K]struct{}`.
 
-That covers testify's `ObjectsAreEqual`, OpenTelemetry's `attribute.Set`, go-cmp's `SortSlices`, `encoding/json/v2`, and
-validator's `unique` for elements that are not pointers. It goes one step: from a `map[K]V`, no array of `K`. Still open are
-any other map, every channel, and every type over a `T` that the program never converts in a slice, an array or a map.
-validator's `unique` over a `[]*T` is one of these: it makes a `map[T]struct{}`. With the go.* 1.26.12.2 packages or earlier, none of them are written.
+That covers testify's `ObjectsAreEqual`, OpenTelemetry's `attribute.Set`, go-cmp's `SortSlices` and `encoding/json/v2`. It
+goes one step: from a `map[K]V`, no array of `K`. Still open are a set of the elements, `map[T]struct{}` from a `[]T` or
+`map[V]struct{}` from a `map[K]V` (validator's `unique`), any other map, every channel, and every type over a `T` that the
+program never converts in a slice, an array or a map. The sets are left out because naming them all made a program 6 to 8
+percent larger; to use `unique` on a `[]Seat`, declare `var _ any = map[Seat]struct{}{}` once in your program. With the go.* 1.26.12.2 packages or earlier, none of them are written.
 
 Building the type alone works: `reflect.PointerTo`, `ArrayOf`, `SliceOf`, `ChanOf` and `MapOf` return Go's answer, and
 `reflect.New(t)` of a struct type `t`, `reflect.NewAt`, `MakeSlice` of a struct element, `Append`, `Value.Slice` and
@@ -6296,7 +6297,12 @@ somewhere in the program (`make(chan T)`, `map[K]V{}`), so the compiler has the 
 Tracked in [#163](https://github.com/ritchiecarroll/go2cs/issues/163).
 <!-- 2026-12-22, C1 (claude/c1-recoverable-refusals): a probe published Native AOT linux-x64 calls reflect.New of an
      ArrayOf struct, MakeChan of a struct and of a string, and MakeMap of struct to struct, each under a deferred recover:
-     all four recover a Go string with the text above, and the program goes on. RuntimeErrorPanic.TryAsPanic. -->
+     all four recover a Go string with the text above, and the program goes on. RuntimeErrorPanic.TryAsPanic.
+     2026-12-27, H and COORD (20261227T133210Z), issue 163: go2cs-gen EscapeRegistryGenerator NeighbourTypes names the types
+     listed above. Native win-x64, full trim, one build each: row ReflectNeighbourTypes red before, as Go after. Size in MB,
+     before / as listed / with the sets of the elements too: that row 150.1 / 153.8 / 162.7, row SealedInterfaceThroughEmbed
+     159.4 / 162.3 / 169.3. The limit was 3 percent. The line for `unique` was read in the
+     generated registry, which then names the map; `_ = map[Seat]struct{}{}` does not. It was not run as a native program. -->
 <!-- 2026-12-09, P5 (seat P5-AOT-DEEPEQUAL, COORD rulings 20261209T121551Z (b): a limitation line in this seat, pinned by
      the probe cases, Native AOT only). Measured at master 1053fcf9ce with a 21-case probe published Native AOT linux-x64
      (ILC from the .NET 10.0.400 SDK, partial trim), one case per process, every case equal to go run on the JIT. With
