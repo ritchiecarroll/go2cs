@@ -2353,6 +2353,7 @@
     <Project Path="tests/Behavioral/TypeParamSliceAppend/TypeParamSliceAppend.csproj" />
     <Project Path="tests/Behavioral/TypeParamSliceElementAddress/TypeParamSliceElementAddress.csproj" />
     <Project Path="tests/Behavioral/TypeParamUntypedConst/TypeParamUntypedConst.csproj" />
+    <Project Path="tests/Behavioral/TypeParamWideIndex/TypeParamWideIndex.csproj" />
     <Project Path="tests/Behavioral/TypeParamValueTests/TypeParamValueTests.csproj" />
     <Project Path="tests/Behavioral/TypeParamValueTests/lib/TypeParamValueTests.lib.csproj" />
     <Project Path="tests/Behavioral/TypeSwitch/TypeSwitch.csproj" />

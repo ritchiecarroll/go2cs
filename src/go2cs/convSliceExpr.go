@@ -116,18 +116,19 @@ func (v *Visitor) convSliceExpr(sliceExpr *ast.SliceExpr) string {
 			// exactly that, since `slices.Insert`/`Replace` open with `_ = s[i:]` / `_ = s[i:j]` as
 			// their bounds check. A three-index expression always carries its high bound (Go's
 			// grammar requires it), so subslice3 keeps three real arguments.
+			// The three take nint, so a bound of a wider type takes the cast it takes over a plain slice.
 			low, high, max := "0", "", ""
 
 			if sliceExpr.Low != nil {
-				low = v.convExpr(sliceExpr.Low, nil)
+				low = v.castWideIntegerToNint(sliceExpr.Low)
 			}
 
 			if sliceExpr.High != nil {
-				high = v.convExpr(sliceExpr.High, nil)
+				high = v.castWideIntegerToNint(sliceExpr.High)
 			}
 
 			if sliceExpr.Max != nil {
-				max = v.convExpr(sliceExpr.Max, nil)
+				max = v.castWideIntegerToNint(sliceExpr.Max)
 			}
 
 			elemType := convertToCSTypeName(v.getAliasQualifiedTypeName(sliceType.Elem(), false))
