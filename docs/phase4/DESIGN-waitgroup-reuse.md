@@ -381,3 +381,37 @@ GO, with two MUSTs and a wider timing gate. As built:
 - **Seen red**, each restored byte-identical: the question after the count; neither `Wait` reading the state again; `Add` without the
   bubble half and without the misuse panic.
 - **Section 6's position limit** has ended. The struct is sixteen bytes; reflect, `==`, `%+v` and `DeepEqual` read Go's fields.
+
+### 9.9 2026-12-27: the cost, measured, and the two losses
+
+New time divided by old time. The old arm is the library of 9.3's commit; 12 to 21 rounds, the arms alternating. Below one is
+faster.
+
+| Shape | Windows | Linux |
+|---|---|---|
+| 64 waiters, awake | 0.32 | 0.29 |
+| 64 waiters, asleep | 0.63 | 0.60 |
+| `Done` from 8 goroutines | 0.27 | 0.41 |
+| one waiter, awake | 1.07 | 1.04 |
+| one waiter, asleep | 1.00 | 1.00 |
+| 64 tasks | 1.03 | 1.06 |
+| `Add` and `Done`, nobody waits | 1.07 | 1.10 |
+| one task, main waits | 0.99, and 1.20 in a second run | 0.98 |
+| a fresh group each time | 1.24 and 1.22 | 1.04 |
+
+With the green goroutine model (`GO2CS_MN`), Windows and Linux: 64 waiters 0.26 and 0.25, 64 asleep 0.61 and 0.60, one waiter 1.06
+and 1.03. On Windows the same library against itself read 0.885 on that last shape, so its 1.06 decides nothing yet.
+
+**Loss 1, a fresh group: 26 ns** (125 to 151 ns on Windows) and 24 bytes (168 to 192). Each atomic call on `state` makes an object
+for the field's address. The same source with the field used in place reads 0.48 of the old time and 112 bytes; that is J465, a
+converter change of its own.
+
+**Loss 2, a waiter that sleeps: 288 bytes** (1,066 to 1,354): the semaphore's queue entry, its event and its table entry. `RWMutex`
+pays the same for each waiter already.
+
+**Lifetimes, C3's programs** (golib `WaitGroupLifetimeTests`): a waited group inside a slice that grows, in a struct that is copied
+after the wait, and unreachable while its bubble still runs. The same three in Go print the same lines. Each was seen red, with a
+record that keeps its variable and with a wait that is never durable. The WaitGroup, bubble and semaphore tests (82) also pass with
+one and with four processors, in .NET (`DOTNET_PROCESSOR_COUNT`) and in Go's count (`GOMAXPROCS`).
+
+**Go's own suites** on Windows, by the validated sweep: `sync` 48, `internal/synctest` 59, `testing/synctest` 18, all pass.
