@@ -1,0 +1,2 @@
+# module-path	nuget-id	status	source-repo	registered	contact
+github.com/BurntSushi/toml	nugetgo.github.com.BurntSushi.toml	community	https://github.com/ritchiecarroll/toml-cs	2026-12-26	ritchiecarroll

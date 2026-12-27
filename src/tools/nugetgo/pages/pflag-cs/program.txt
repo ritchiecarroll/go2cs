@@ -1,0 +1,10 @@
+using go;
+using go.github.com.spf13;
+using pflag = go.github.com.spf13.pflag_package;
+
+var flags = pflag.NewFlagSet("copy", pflag.ContinueOnError);
+var count = flags.IntP("count", "n", 1, "how many copies");
+var force = flags.BoolP("force", "f", false, "overwrite existing files");
+
+var err = flags.Parse(new @string[] { "-n", "3", "--force", "notes.txt" }.slice());
+Console.WriteLine(err == null ? $"{count.Value} copies, force {force.Value}, of {flags.Value.Args()[0]}" : err.Error());

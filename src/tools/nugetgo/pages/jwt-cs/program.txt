@@ -1,0 +1,14 @@
+using go;
+using go.github.com.golang_jwt.jwt.v5;
+using jwt = go.github.com.golang_jwt.jwt.v5.jwt_package;
+
+var secret = "a secret of the server"u8.ToArray().slice();
+var claims = new jwt.MapClaims(1) { ["sub"] = (@string)"ann" };
+var (text, err) = jwt.NewWithClaims(new jwt.SigningMethodHMACжSigningMethod(jwt.SigningMethodHS256), claims).Value.SignedString(secret);
+if (err != null) throw new Exception(err.Error());
+
+var (token, failure) = jwt.Parse(text, _ => (secret, default!), jwt.WithValidMethods(new @string[] { "HS256" }.slice()));
+Console.WriteLine(failure == null ? $"valid: {token.Value.Valid}" : failure.Error());
+
+(_, failure) = jwt.Parse(text, _ => ("another secret"u8.ToArray().slice(), default!));
+Console.WriteLine(failure.Error());
