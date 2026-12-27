@@ -485,7 +485,7 @@ internal class InheritedTypeTemplate : TemplateBase
     // read of a named array paid it: crypto/internal/fips140/nistec's fiat `p256Mul` reads 24 limbs of
     // its [4]uint64 wrappers per multiply. Now the getter is the reference load and the null test,
     // marked AggressiveInlining, and the first touch, which allocates and publishes exactly as above,
-    // is `materializeValue‿` (U+203F, which no Go type's name can hold: CS0542), marked NoInlining so its body never counts
+    // is `materialize‿` (U+203F, which no Go type's name can hold: CS0542), marked NoInlining so its body never counts
     // against a caller's budget.
     // The lazy backing's constructor arguments: the length alone when `default(element)` is already
     // the element's Go zero value, and the length plus a construction lambda when it is not. golib's
@@ -505,11 +505,11 @@ internal class InheritedTypeTemplate : TemplateBase
                       public {{TypeName}} {{ValueMember}}
                       {
                           [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-                          get => m_value is { } value ? value.Value : materializeValue‿();
+                          get => m_value is { } value ? value.Value : materialize‿();
                       }
 
                       [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
-                      private {{TypeName}} materializeValue‿()
+                      private {{TypeName}} materialize‿()
                       {
                           {{ValueFieldType}} created = new {{ValueFieldType}}(new {{TypeName}}({{LazyBackingArguments}}));
                           return (global::System.Threading.Interlocked.CompareExchange(ref m_value, created, null) ?? created).Value;

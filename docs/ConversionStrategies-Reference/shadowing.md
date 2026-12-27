@@ -1349,7 +1349,7 @@ Map and channel wrappers already move an interface member to its explicit implem
 or a Go method claims it; the slice and array wrappers do not yet. That is the explicit-interface fix, after
 1.26.10.3.
 
-The private members of an array wrapper have the same mark, `view‿` and `materializeValue‿`, so that a Go type may have
+The private members of an array wrapper have the same mark, `view‿` and `materialize‿`, so that a Go type may have
 these names. The field `m_value` of every wrapper keeps its name, and a Go name `m_value` becomes `Δm_value`. Guarded by the
 `TypeNamedAsWrapperMember` behavioral test.
 
