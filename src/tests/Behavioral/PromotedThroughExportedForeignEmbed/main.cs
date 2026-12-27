@@ -266,7 +266,7 @@ internal static partial void main() {
     var f = builtin.nonnilEmbed(o.Value.Handle, "holder", "decoderI").Decode;
     
     var ovʗ1 = ov;
-    var g = () => ovʗ1.Handle.N();
+    var g = [GoWrapper("holder.N-fm", "PromotedThroughExportedForeignEmbed/lib")] () => ovʗ1.Handle.N();
     var fv = builtin.nonnilEmbed(ov.Handle, "holder", "decoderI").Decode;
     o.Handle = lib.NewHandle("later");
     fmt.Println(f(), g(), fv(), o.Value.Handle.Decode());
@@ -327,7 +327,7 @@ internal static partial void main() {
     lib.Decoder shpd = new ShallowжDecoder(Ꮡsh);
     
     var shʗ1 = sh;
-    var shf = () => shʗ1.Decode();
+    var shf = [GoWrapper("X.Decode-fm")] () => shʗ1.Decode();
     fmt.Println(sh.Decode(), shd.Decode(), shpd.Decode(), shf());
 
     ref var h2 = ref heap<lib.Handle>(lib.NewHandle("w2"), out var Ꮡh2);
@@ -345,13 +345,13 @@ internal static partial void main() {
     lib.Decoder a9d = a9, a9pd = new A9жDecoder(Ꮡa9);
     
     var a3ʗ1 = a3;
-    var a3f = () => a3ʗ1.Decode();
+    var a3f = [GoWrapper("X.Decode-fm")] () => a3ʗ1.Decode();
     
     var a6ʗ1 = a6;
-    var a6f = () => a6ʗ1.Decode();
+    var a6f = [GoWrapper("X.Decode-fm")] () => a6ʗ1.Decode();
     
     var a9ʗ1 = a9;
-    var a9f = () => a9ʗ1.Decode();
+    var a9f = [GoWrapper("X.Decode-fm")] () => a9ʗ1.Decode();
     fmt.Println(a3.Decode(), a3d.Decode(), a3pd.Decode(), a3f());
     fmt.Println(a6.Decode(), a6d.Decode(), a6pd.Decode(), a6f());
     fmt.Println(a9.Decode(), a9d.Decode(), a9pd.Decode(), a9f());
@@ -367,13 +367,13 @@ internal static partial void main() {
     lib.Decoder axd = ax, axpd = new AXжDecoder(Ꮡax);
     
     var b4ʗ1 = b4;
-    var b4f = () => b4ʗ1.Decode();
+    var b4f = [GoWrapper("X.Decode-fm")] () => b4ʗ1.Decode();
     
     var b5ʗ1 = b5;
-    var b5f = () => b5ʗ1.Decode();
+    var b5f = [GoWrapper("X.Decode-fm")] () => b5ʗ1.Decode();
     
     var axʗ1 = ax;
-    var axf = () => axʗ1.Decode();
+    var axf = [GoWrapper("X.Decode-fm")] () => axʗ1.Decode();
     fmt.Println(b4.Decode(), b4d.Decode(), b4pd.Decode(), b4f());
     fmt.Println(b5.Decode(), b5d.Decode(), b5pd.Decode(), b5f());
     fmt.Println(ax.Decode(), axd.Decode(), axpd.Decode(), axf());

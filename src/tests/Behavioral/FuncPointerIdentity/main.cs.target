@@ -4,6 +4,7 @@ using fmt = fmt_package;
 using reflect = reflect_package;
 using runtime = runtime_package;
 using strings = strings_package;
+using time = time_package;
 using @unsafe = unsafe_package;
 using other = FuncPointerIdentity.other_package;
 using FuncPointerIdentity;
@@ -54,6 +55,106 @@ internal static uintptr word(Func<@string> fʗp) {
     return (uintptr)GoFuncCookie.Of(f);
 }
 
+partial struct cell<X> {
+    internal X x;
+}
+
+internal static X Get<X>(this cell<X> c) { return c.x.ΔCopy(); }
+internal static void Reset<X>(this ref cell<X> c) { }
+
+partial struct node {
+    /*embed*/ internal server server;
+    /*embed*/ internal cell<nint> cell;
+}
+
+partial interface namer {
+    @string Name();
+}
+
+internal static uintptr elsewhere(server s) {
+    var sʗ1 = s;
+    return pc([GoWrapper("server.Name-fm")] () => sʗ1.Name());
+}
+
+internal static partial void methodValues() {
+    ref var a = ref heap<server>(out var Ꮡa);
+    a = new server("a");
+    var b = new server("b");
+    ref var n = ref heap<node>(new node(a, new cell<nint>(1)), out var Ꮡn);
+    var aʗ2 = a;
+    var recvʗ1 = a;
+    
+    var aʗ1 = a;
+    var f = [GoWrapper("server.Name-fm")] () => recvʗ1.Name();
+    var aʗ3 = a;
+    var evalᴛ1 = pc([GoWrapper("server.Name-fm")] () => aʗ3.Name());
+    var aʗ4 = a;
+    var evalᴛ2 = evalᴛ1 == pc([GoWrapper("server.Name-fm")] () => aʗ4.Name());
+    var aʗ5 = a;
+    var evalᴛ3 = pc([GoWrapper("server.Name-fm")] () => aʗ5.Name());
+    var bʗ1 = b;
+    var evalᴛ4 = evalᴛ3 == pc([GoWrapper("server.Name-fm")] () => bʗ1.Name());
+    var evalᴛ5 = pc((f).OrTypedNilFunc()) == elsewhere(b);
+    var recvʗ2 = ~(Ꮡa);
+    var evalᴛ6 = pc([GoWrapper("server.Name-fm")] () => recvʗ2.Name()) == pc((f).OrTypedNilFunc());
+    var aʗ6 = a;
+    fmt.Println("value receiver:", evalᴛ2, evalᴛ4, evalᴛ5, evalᴛ6, pc([GoWrapper("server.Name-fm")] () => aʗ6.Name()) == pc(((Func<server, @string>)(main_package.Name))));
+    var nʗ1 = n;
+    var evalᴛ7 = pc([GoWrapper("server.Name-fm")] () => nʗ1.Name());
+    var aʗ7 = a;
+    fmt.Println("promoted:", evalᴛ7 == pc([GoWrapper("server.Name-fm")] () => aʗ7.Name()), pc(Ꮡn.Open) == pc(Ꮡa.Open), pc(Ꮡn.Open) == pc(Ꮡa.Close), pc(Ꮡn.Reset) == pc(Ꮡn.Ꮡcell.Reset));
+
+    ref var s = ref heap<cell<nint>>(out var Ꮡs);
+    s = new cell<nint>(1);
+    ref var t = ref heap<cell<nint>>(out var Ꮡt);
+    t = new cell<nint>(2);
+    ref var u = ref heap<cell<@string>>(out var Ꮡu);
+    u = new cell<@string>("s");
+    var sʗ1 = s;
+    var evalᴛ8 = pc([GoWrapper("cell[...].Get-fm", Receiver = typeof(cell<nint>))] () => sʗ1.Get());
+    var tʗ1 = t;
+    var evalᴛ9 = evalᴛ8 == pc([GoWrapper("cell[...].Get-fm", Receiver = typeof(cell<nint>))] () => tʗ1.Get());
+    var nʗ2 = n;
+    var evalᴛ10 = pc([GoWrapper("cell[...].Get-fm", Receiver = typeof(cell<nint>))] () => nʗ2.Get());
+    var sʗ2 = s;
+    var evalᴛ11 = evalᴛ10 == pc([GoWrapper("cell[...].Get-fm", Receiver = typeof(cell<nint>))] () => sʗ2.Get());
+    var sʗ3 = s;
+    var evalᴛ12 = pc([GoWrapper("cell[...].Get-fm", Receiver = typeof(cell<nint>))] () => sʗ3.Get());
+    var uʗ1 = u;
+    fmt.Println("generic:", evalᴛ9, evalᴛ11, evalᴛ12 == pc([GoWrapper("cell[...].Get-fm", Receiver = typeof(cell<@string>))] () => uʗ1.Get()), pc(Ꮡs.Reset) == pc(Ꮡt.Reset), pc(Ꮡs.Reset) == pc(Ꮡu.Reset));
+    fmt.Println("expression:", pc(((Func<namer, @string>)([GoWrapper("namer.Name")] (p0) => builtin.wrapperRecv(p0).Name()))) == pc(((Func<namer, @string>)([GoWrapper("namer.Name")] (p0) => builtin.wrapperRecv(p0).Name()))), pc(((Func<ж<server>, @string>)([GoWrapper("(*server).Name")] (p0) => main_package.Name(builtin.panicwrapRecv(p0, "value method main.server.Name called using nil *server pointer").Value)))) == pc(((Func<ж<server>, @string>)([GoWrapper("(*server).Name")] (p0) => main_package.Name(builtin.panicwrapRecv(p0, "value method main.server.Name called using nil *server pointer").Value)))), pc(((Func<ж<server>, @string>)([GoWrapper("(*server).Name")] (p0) => main_package.Name(builtin.panicwrapRecv(p0, "value method main.server.Name called using nil *server pointer").Value)))) == pc(((Func<server, @string>)(main_package.Name))), pc(((Func<cell<nint>, nint>)(main_package.Get))) == pc(((Func<cell<@string>, @string>)(main_package.Get))));
+    var aʗ8 = a;
+    var evalᴛ13 = name([GoWrapper("server.Name-fm")] () => aʗ8.Name());
+    var nʗ3 = n;
+    var evalᴛ14 = name([GoWrapper("server.Name-fm")] () => nʗ3.Name());
+    var sʗ4 = s;
+    var evalᴛ15 = name([GoWrapper("cell[...].Get-fm", Receiver = typeof(cell<nint>))] () => sʗ4.Get());
+    var uʗ2 = u;
+    fmt.Println("names:", evalᴛ13, evalᴛ14, evalᴛ15, name([GoWrapper("cell[...].Get-fm", Receiver = typeof(cell<@string>))] () => uʗ2.Get()), name(((Func<namer, @string>)([GoWrapper("namer.Name")] (p0) => builtin.wrapperRecv(p0).Name()))));
+    var aʗ9 = a;
+    var evalᴛ16 = fmt.Sprintf("%p"u8, [GoWrapper("server.Name-fm")] () => aʗ9.Name());
+    var bʗ2 = b;
+    fmt.Println("printed:", evalᴛ16 == fmt.Sprintf("%p"u8, [GoWrapper("server.Name-fm")] () => bʗ2.Name()), f(), n.Name(), t.Get());
+
+    var aʗ10 = a;
+    var bʗ3 = b;
+    var list = new Func<@string>[]{[GoWrapper("server.Name-fm")] () => aʗ10.Name(), [GoWrapper("server.Name-fm")] () => bʗ3.Name(), f}.slice();
+    fmt.Println("in a list:", pc((list[0]).OrTypedNilFunc()) == pc((list[1]).OrTypedNilFunc()), pc((list[0]).OrTypedNilFunc()) == pc((list[2]).OrTypedNilFunc()), list[0](), list[1]());
+
+    var (d, e) = (time.Second, time.Minute);
+    other.Label g = (other.Label)(@string)"x";
+    var dʗ1 = d;
+    var evalᴛ17 = pc([GoWrapper("Duration.String-fm", "time")] () => dʗ1.String());
+    var eʗ1 = e;
+    var evalᴛ18 = evalᴛ17 == pc([GoWrapper("Duration.String-fm", "time")] () => eʗ1.String());
+    var gʗ1 = g;
+    var evalᴛ19 = pc([GoWrapper("Label.Text-fm", "FuncPointerIdentity/other")] () => gʗ1.Text()) == other.TextOf((@string)"y");
+    var dʗ2 = d;
+    var evalᴛ20 = name([GoWrapper("Duration.String-fm", "time")] () => dʗ2.String());
+    var gʗ2 = g;
+    fmt.Println("another package's:", evalᴛ18, evalᴛ19, evalᴛ20, name([GoWrapper("Label.Text-fm", "FuncPointerIdentity/other")] () => gʗ2.Text()));
+}
+
 internal static void main() {
     var f = start;
     var g = start;
@@ -67,6 +168,8 @@ internal static void main() {
 
     opener i = new serverжopener(a), j = new serverжopener(b);
     fmt.Println("through an interface:", pc(i.Open) == pc(j.Open));
+
+    methodValues();
 
     var (open, inst) = other.Taken();
     fmt.Println("another package:", pc((open).OrTypedNilFunc()) == pc(other.Open), pc(strings.ToUpper) == pc(strings.ToUpper), pc(strings.ToUpper) == pc(strings.ToLower));

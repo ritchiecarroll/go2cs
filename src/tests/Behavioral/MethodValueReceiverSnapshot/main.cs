@@ -39,7 +39,7 @@ internal static void main() {
 
         var aʗ1 = a;
     var typed = new Func<@string>[]{
-        () => aʗ1.label(),
+        [GoWrapper("frame.label-fm")] () => aʗ1.label(),
         [GoFunc("main.func1")] () => Ꮡa.Value.Name
     }.slice();
 
@@ -51,7 +51,7 @@ internal static void main() {
 
         var bʗ1 = b;
     var boxed = new any[]{
-        () => bʗ1.label(),
+        [GoWrapper("frame.label-fm")] () => bʗ1.label(),
         [GoFunc("main.func2")] bool () => Ꮡb.Value.Inlined
     }.slice();
 
@@ -62,11 +62,11 @@ internal static void main() {
     var c = new frame(Name: "p");
     
     var cʗ1 = c;
-    var first = () => cʗ1.label();
+    var first = [GoWrapper("frame.label-fm")] () => cʗ1.label();
     c.Name = "q";
     
     var cʗ2 = c;
-    var second = () => cʗ2.label();
+    var second = [GoWrapper("frame.label-fm")] () => cʗ2.label();
     c.Name = "r";
 
     fmt.Println("distinct", first(), second(), c.label());
@@ -74,24 +74,24 @@ internal static void main() {
     var d = new frame(Name: "d");
     [GoFunc("main.func3")] @string call(Func<@string> f) => f();
     var dʗ1 = d;
-    @string got = call(() => dʗ1.label());
+    @string got = call([GoWrapper("frame.label-fm")] () => dʗ1.label());
     d.Name = "D";
 
     var dʗ2 = d;
-    fmt.Println("argument", got, call(() => dʗ2.label()));
+    fmt.Println("argument", got, call([GoWrapper("frame.label-fm")] () => dʗ2.label()));
 
     ref var e = ref heap<frame>(new frame(Name: "e"), out var Ꮡe);
     [GoFunc("main.func4")] @string watch() => Ꮡe.Value.Name;
     var eʗ1 = e;
     
-    var bound = () => eʗ1.label();
+    var bound = [GoWrapper("frame.label-fm")] () => eʗ1.label();
     e.Name = "E";
 
     fmt.Println("assign  ", bound(), watch());
 
     var h6 = new holder(f: new frame(Name: "f6"));
     var recvʗ1 = h6.f;
-    var chainV = () => recvʗ1.label();
+    var chainV = [GoWrapper("frame.label-fm")] () => recvʗ1.label();
     h6.f.Name = "F6";
 
     fmt.Println("chainV  ", chainV());
@@ -112,7 +112,7 @@ internal static void main() {
 
     frameCalls = 0;
     var recvʗ2 = makeFrame();
-    var callRecv = () => recvʗ2.label();
+    var callRecv = [GoWrapper("frame.label-fm")] () => recvʗ2.label();
     _ = callRecv();
     _ = callRecv();
 
@@ -121,7 +121,7 @@ internal static void main() {
     var s10 = new slice<frame>(1, 1);
     s10[0] = new frame(Name: "s10");
     var recvʗ3 = s10[0];
-    var idxV = () => recvʗ3.label();
+    var idxV = [GoWrapper("frame.label-fm")] () => recvʗ3.label();
     s10 = append(s10, new frame(Name: "grown"));
     s10[0].Name = "S10";
 
@@ -145,7 +145,7 @@ internal static void main() {
 
     var m13 = new map<@string, frame>{["k"] = new(Name: "m13")};
     var recvʗ4 = m13["k"];
-    var idxMapV = () => recvʗ4.label();
+    var idxMapV = [GoWrapper("frame.label-fm")] () => recvʗ4.label();
     m13["k"] = new frame(Name: "M13");
 
     fmt.Println("idxMapV ", idxMapV());
@@ -159,7 +159,7 @@ internal static void main() {
 
     var p15 = Ꮡ(new holder(f: new frame(Name: "p15")));
     var recvʗ5 = p15.f;
-    var chainPtrBase = () => recvʗ5.label();
+    var chainPtrBase = [GoWrapper("frame.label-fm")] () => recvʗ5.label();
     p15.f.Name = "P15";
 
     fmt.Println("chainPtr", chainPtrBase());

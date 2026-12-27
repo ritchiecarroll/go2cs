@@ -73,7 +73,7 @@ internal static partial void ownMethods() {
     var recvʗ1 = ~v;
     
     var vʗ2 = v;
-    var g = () => recvʗ1.Tag();
+    var g = [GoWrapper("B19.Tag-fm", "ForeignDefinedEmbedNames/own")] () => recvʗ1.Tag();
     fmt.Println(@out, g(), v.AD16.Kind, v.AD16.Tag);
     var b = own.NewBD18();
     var bʗ1 = b;
@@ -86,7 +86,7 @@ internal static partial void ownMethods() {
     fmt.Println(bb.Kind);
     var b20 = own.NewB20();
     var b20ʗ1 = b20;
-        f = () => b20ʗ1.Tag();
+        f = [GoWrapper("b20.Tag-fm", "ForeignDefinedEmbedNames/own")] () => b20ʗ1.Tag();
     fmt.Println(f(), b20.Tag());
 
     ref var m = ref heap<M23>(NewM23(), out var Ꮡm);

@@ -60,24 +60,24 @@ internal static slice<node> gs = [new(1)];
 internal static Func<nint> pkgIndex;
 internal static void initᴛpkgIndex() {
     var recvᴛ3 = gs[0];
-    pkgIndex = () => recvᴛ3.Val();
+    pkgIndex = [GoWrapper("node.Val-fm")] () => recvᴛ3.Val();
 }
 internal static N gb = 3;
 internal static Func<N> pkgBasic;
 internal static void initᴛpkgBasic() {
     var recvᴛ4 = gb;
-    pkgBasic = () => recvᴛ4.Get();
+    pkgBasic = [GoWrapper("N.Get-fm")] () => recvᴛ4.Get();
 }
 internal static W gw = new W(Ꮡ(new C(4)));
 internal static Func<nint> pkgPromoted;
 internal static void initᴛpkgPromoted() {
     var recvᴛ5 = gw.C.Value;
-    pkgPromoted = () => recvᴛ5.Get();
+    pkgPromoted = [GoWrapper("C.Get-fm")] () => recvᴛ5.Get();
 }
 internal static Func<nint> pkgForward;
 internal static void initᴛpkgForward() {
     var recvᴛ6 = later[0];
-    pkgForward = () => recvᴛ6.Val();
+    pkgForward = [GoWrapper("node.Val-fm")] () => recvᴛ6.Val();
 }
 internal static slice<node> later = [new(6)];
 
@@ -150,7 +150,7 @@ internal static nint bump(this buf b) {
 
 internal static Func<nint> retIndex(slice<node> s) {
     var recvʗ1 = s[0];
-    return () => recvʗ1.Val();
+    return [GoWrapper("node.Val-fm")] () => recvʗ1.Val();
 }
 
 internal static partial bool apply(Func<nint> f, ref node p) {
@@ -161,18 +161,18 @@ internal static partial bool apply(Func<nint> f, ref node p) {
 internal static partial void main() {
     N n = (N)1;
     var recvʗ1 = n;
-    var f = () => recvʗ1.Get();
+    var f = [GoWrapper("N.Get-fm")] () => recvʗ1.Get();
     n = 2;
     Func<N> g = default;
     N m = (N)3;
     var recvʗ2 = m;
-    g = () => recvʗ2.Get();
+    g = [GoWrapper("N.Get-fm")] () => recvʗ2.Get();
     m = 4;
     fmt.Println("basic", f(), g());
     N x = (N)10;
     for (nint i = 0; i < 2; i++) {
         var recvʗ3 = x;
-        var fx = () => recvʗ3.Get();
+        var fx = [GoWrapper("N.Get-fm")] () => recvʗ3.Get();
         x++;
         fmt.Println("basic loop", fx());
     }
@@ -182,9 +182,9 @@ internal static partial void main() {
     var recvʗ4 = fl;
     var recvʗ5 = bo;
     var recvʗ6 = st;
-    var ff = () => recvʗ4.Get();
-    var fb = () => recvʗ5.Get();
-    var fs = () => recvʗ6.Get();
+    var ff = [GoWrapper("F.Get-fm")] () => recvʗ4.Get();
+    var fb = [GoWrapper("B.Get-fm")] () => recvʗ5.Get();
+    var fs = [GoWrapper("S.Get-fm")] () => recvʗ6.Get();
     (fl, bo, st) = (2.5D, false, (@string)"b");
     fmt.Println("basic kinds", ff(), fb(), fs());
 
@@ -205,11 +205,11 @@ internal static partial void main() {
 
     ref var w = ref heap<W>(new W(Ꮡ(new C(1))), out var Ꮡw);
     var recvʗ7 = w.C.Value;
-    var wf = () => recvʗ7.Get();
+    var wf = [GoWrapper("C.Get-fm")] () => recvʗ7.Get();
     w.n = 9;
     var pv = Ꮡ(new V(new C(1)));
     var recvʗ8 = pv.Value.C;
-    var pf = () => recvʗ8.Get();
+    var pf = [GoWrapper("C.Get-fm")] () => recvʗ8.Get();
     pv.n = 9;
     fmt.Println("promoted", wf(), pf());
 
@@ -224,26 +224,26 @@ internal static partial void main() {
 
     trace = default;
     var recvʗ9 = mk();
-    nint t1 = twice(() => recvʗ9.Val());
+    nint t1 = twice([GoWrapper("node.Val-fm")] () => recvʗ9.Val());
     fmt.Println("call arg twice", t1, len(trace));
     trace = default;
     var recvʗ10 = mk();
-    never(() => recvʗ10.Val());
+    never([GoWrapper("node.Val-fm")] () => recvʗ10.Val());
     fmt.Println("call arg never", len(trace));
     var s = slice<node>([new(7)]);
     s[0].kind = 7;
     var recvʗ11 = s[0];
-    keep(() => recvʗ11.Val());
+    keep([GoWrapper("node.Val-fm")] () => recvʗ11.Val());
     s[0].kind = 9;
     fmt.Println("index arg", kept());
     var mp = new map<@string, node>{["k"] = new(3)};
     var recvʗ12 = mp["k"];
-    keep(() => recvʗ12.Val());
+    keep([GoWrapper("node.Val-fm")] () => recvʗ12.Val());
     mp["k"] = new node(4);
     fmt.Println("map arg", kept());
     any a = new node(5);
     var recvʗ13 = a._<node>();
-    keep(() => recvʗ13.Val());
+    keep([GoWrapper("node.Val-fm")] () => recvʗ13.Val());
     a = new node(6);
     fmt.Println("assert arg", kept());
     var nc = new channel<node>(3);
@@ -251,15 +251,15 @@ internal static partial void main() {
     nc.ᐸꟷ(new node(2));
     nc.ᐸꟷ(new node(3));
     var recvʗ14 = (ᐸꟷ(nc));
-    fmt.Println("recv arg", twice(() => recvʗ14.Val()), len(nc));
+    fmt.Println("recv arg", twice([GoWrapper("node.Val-fm")] () => recvʗ14.Val()), len(nc));
     var loc = new pair(new node(1), new node(2));
     var recvʗ15 = loc.b;
-    keep(() => recvʗ15.Val());
+    keep([GoWrapper("node.Val-fm")] () => recvʗ15.Val());
     loc.b.kind = 8;
     var pl = Ꮡ(new pair(new node(1), new node(2)));
     var k1 = kept;
     var recvʗ16 = pl.b;
-    keep(() => recvʗ16.Val());
+    keep([GoWrapper("node.Val-fm")] () => recvʗ16.Val());
     pl.b.kind = 8;
     fmt.Println("field arg", k1(), kept());
     s[0].kind = 7;
@@ -268,19 +268,19 @@ internal static partial void main() {
     fmt.Println("return", rf());
     s[0].kind = 7;
     var recvʗ17 = s[0];
-    var fs2 = slice<Func<nint>>([() => recvʗ17.Val()]);
+    var fs2 = new Func<nint>[]{[GoWrapper("node.Val-fm")] () => recvʗ17.Val()}.slice();
     var recvʗ18 = s[0];
-    var hs = new holder(f: () => recvʗ18.Val());
+    var hs = new holder(f: [GoWrapper("node.Val-fm")] () => recvʗ18.Val());
     var fc = new channel<Func<nint>>(1);
     var recvʗ19 = s[0];
-    fc.ᐸꟷ(() => recvʗ19.Val());
+    fc.ᐸꟷ([GoWrapper("node.Val-fm")] () => recvʗ19.Val());
     s[0].kind = 9;
     fmt.Println("literal send", fs2[0](), hs.f(), (ᐸꟷ(fc))());
 
     N vn = (N)1;
 
     var vnʗ1 = vn;
-    Func<N> fv = () => vnʗ1.Get();
+    Func<N> fv = [GoWrapper("N.Get-fm")] () => vnʗ1.Get();
     vn = 2;
     I iv = new node(5);
     
@@ -290,22 +290,22 @@ internal static partial void main() {
     ref var pn = ref heap<node>(new node(7), out var Ꮡpn);
     var fp = Ꮡpn.PVal;
     pn.kind = 8;
-    fmt.Println("near miss", fv(), fi(), fp(), callN(() => ((N)4).Get()));
+    fmt.Println("near miss", fv(), fi(), fp(), callN([GoWrapper("N.Get-fm")] () => ((N)4).Get()));
 
-    var evalᴛ1 = twice(() => new node(3).Val());
+    var evalᴛ1 = twice([GoWrapper("node.Val-fm")] () => new node(3).Val());
     var recvʗ20 = new buf(new nint[]{1}.slice());
-    fmt.Println("literal receivers", evalᴛ1, twice(() => recvʗ20.bump()));
+    fmt.Println("literal receivers", evalᴛ1, twice([GoWrapper("buf.bump-fm")] () => recvʗ20.bump()));
     
-    var fk = () => ((N)5).Get();
+    var fk = [GoWrapper("N.Get-fm")] () => ((N)5).Get();
     
-    var fl4 = () => new node(4).Val();
+    var fl4 = [GoWrapper("node.Val-fm")] () => new node(4).Val();
     fmt.Println("literal assign", fk(), fl4());
 
     s[0].kind = 7;
-    var ok = len(s) > 0 && (s[0] is var recvʗ21 && apply(() => recvʗ21.Val(), ref s[0]));
+    var ok = len(s) > 0 && (s[0] is var recvʗ21 && apply([GoWrapper("node.Val-fm")] () => recvʗ21.Val(), ref s[0]));
     s[0].kind = 7;
     nint c = 0;
-    while (c < 3 && (s[0] is var recvʗ22 && apply(() => recvʗ22.Val(), ref s[0]))) {
+    while (c < 3 && (s[0] is var recvʗ22 && apply([GoWrapper("node.Val-fm")] () => recvʗ22.Val(), ref s[0]))) {
         c++;
     }
     fmt.Println("operand loop", ok, c, s[0].kind);
@@ -318,7 +318,7 @@ internal static partial void main() {
 
     var recvʗ23 = gn;
     
-    var gf = () => recvʗ23.Get();
+    var gf = [GoWrapper("N.Get-fm")] () => recvʗ23.Get();
     goǃ((ᴛ0, ᴛ1, ᴛ2) => ᴛ0.send(ᴛ1, ᴛ2), gn, gate, ch);
     gn = 6;
     gate.ᐸꟷ(true);
@@ -395,24 +395,24 @@ internal static partial void leftCalls() {
     trace = default;
     var evalᴛ1 = hl();
     var recvʗ1 = mk();
-    nint r = useL(evalᴛ1, () => recvʗ1.Val());
+    nint r = useL(evalᴛ1, [GoWrapper("node.Val-fm")] () => recvʗ1.Val());
     var evalᴛ2 = hl();
     var recvʗ2 = mk();
     nint a = evalᴛ2;
-    var f = () => recvʗ2.Val();
+    var f = [GoWrapper("node.Val-fm")] () => recvʗ2.Val();
     nint x = default;
     Func<nint> k = default;
     var evalᴛ3 = hl();
     var recvʗ3 = mk();
-    (x, k) = (evalᴛ3, () => recvʗ3.Val());
+    (x, k) = (evalᴛ3, [GoWrapper("node.Val-fm")] () => recvʗ3.Val());
     var ch = new channel<node>(1);
     ch.ᐸꟷ(new node(2));
     var evalᴛ4 = hl();
     var recvʗ4 = (ᐸꟷ(ch));
-    nint q = useL(evalᴛ4, () => recvʗ4.Val());
+    nint q = useL(evalᴛ4, [GoWrapper("node.Val-fm")] () => recvʗ4.Val());
     var evalᴛ5 = hl();
     var recvʗ5 = mk();
-    var lit = new holder(f: useLf(evalᴛ5, () => recvʗ5.Val()));
+    var lit = new holder(f: useLf(evalᴛ5, [GoWrapper("node.Val-fm")] () => recvʗ5.Val()));
     fmt.Println("left calls", r, a, f(), x, k(), q, lit.f(), trace);
 }
 
@@ -422,11 +422,11 @@ internal static partial void leftCalls2() {
     trace = default;
     var evalᴛ1 = hl();
     var recvʗ1 = mk();
-    nint s = evalᴛ1 + twice(() => recvʗ1.Val());
+    nint s = evalᴛ1 + twice([GoWrapper("node.Val-fm")] () => recvʗ1.Val());
     var (ra, rf) = leftReturn();
     var evalᴛ2 = hl();
     var recvʗ2 = mk();
-    nint p = useP(evalᴛ2, (nint p1) => recvʗ2.Plus(p1));
+    nint p = useP(evalᴛ2, [GoWrapper("node.Plus-fm")] (nint p1) => recvʗ2.Plus(p1));
     leftDefer();
     fmt.Println("left calls 2", s, ra, rf(), p, trace);
 }
@@ -434,7 +434,7 @@ internal static partial void leftCalls2() {
 internal static (nint, Func<nint>) leftReturn() {
     var evalᴛ1 = hl();
     var recvʗ1 = mk();
-    return (evalᴛ1, () => recvʗ1.Val());
+    return (evalᴛ1, [GoWrapper("node.Val-fm")] () => recvʗ1.Val());
 }
 
 internal static partial nint useP(nint a, Func<nint, nint> f) { return f(a); }
@@ -442,7 +442,7 @@ internal static partial nint useP(nint a, Func<nint, nint> f) { return f(a); }
 internal static void leftDefer() { GoFrame ᒐ = default; try {
     var evalᴛ1 = hl();
     var recvʗ1 = mk();
-    defer(useL, evalᴛ1, () => recvʗ1.Val(), ref ᒐ);
+    defer(useL, evalᴛ1, [GoWrapper("node.Val-fm")] () => recvʗ1.Val(), ref ᒐ);
     trace = append(trace, (@string)"body");
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
@@ -460,16 +460,16 @@ internal static void valuePromoted() {
     trace = default;
     var evalᴛ1 = hl();
     var recvʗ1 = mkvn();
-    nint b = useL(evalᴛ1, () => recvʗ1.Val());
+    nint b = useL(evalᴛ1, [GoWrapper("node.Val-fm")] () => recvʗ1.Val());
     var recvʗ2 = mkvn();
-    nint t = twice(() => recvʗ2.Val());
+    nint t = twice([GoWrapper("node.Val-fm")] () => recvʗ2.Val());
     var vs = slice<VN>([new(new node(5))]);
     var recvʗ3 = vs[0];
-    var g = () => recvʗ3.Val();
+    var g = [GoWrapper("node.Val-fm")] () => recvʗ3.Val();
     var recvʗ4 = vs[0];
     var keep = func([GoFunc("valuePromoted.func1")] Func<nint> (Func<nint> fΔ1) => {
         return fΔ1;
-    })(() => recvʗ4.Val());
+    })([GoWrapper("node.Val-fm")] () => recvʗ4.Val());
     vs[0].kind = 9;
     var evalᴛ2 = hl();
     var recvʗ5 = mkpn();
@@ -510,21 +510,21 @@ internal static partial void copiedLeft() {
     CI c = default;
     var evalᴛ1 = c.Inc();
     var cʗ1 = c;
-    nint a = useL(evalᴛ1, () => cʗ1.Get());
+    nint a = useL(evalᴛ1, [GoWrapper("CI.Get-fm")] () => cʗ1.Get());
     var evalᴛ2 = bumpPci();
     var pciʗ1 = pci;
-    nint b = useL(evalᴛ2, () => pciʗ1.Get());
+    nint b = useL(evalᴛ2, [GoWrapper("CI.Get-fm")] () => pciʗ1.Get());
     var w = new WI(Ꮡ(new CI()));
     var evalᴛ3 = w.Inc();
     var recvʗ1 = w.CI.Value;
-    nint d = useL(evalᴛ3, () => recvʗ1.Get());
+    nint d = useL(evalᴛ3, [GoWrapper("CI.Get-fm")] () => recvʗ1.Get());
     var evalᴛ4 = writeTis();
     var recvʗ2 = tis[0];
-    nint e = useL(evalᴛ4, () => recvʗ2.Val());
+    nint e = useL(evalᴛ4, [GoWrapper("node.Val-fm")] () => recvʗ2.Val());
     tis[0].kind = 1;
     var evalᴛ5 = writeTis();
     var recvʗ3 = tis[0];
-    var m = new map<nint, Func<nint>>{[evalᴛ5] = () => recvʗ3.Val()};
+    var m = new map<nint, Func<nint>>{[evalᴛ5] = [GoWrapper("node.Val-fm")] () => recvʗ3.Val()};
     fmt.Println("copied left", a, b, d, e, m[0]());
 }
 
@@ -551,31 +551,31 @@ internal static void copiedRight() {
     var c = new CI(100);
     var evalᴛ1 = c.Inc();
     var cʗ1 = c;
-    nint a = use3(0, () => cʗ1.Get(), evalᴛ1);
+    nint a = use3(0, [GoWrapper("CI.Get-fm")] () => cʗ1.Get(), evalᴛ1);
     var v = new VI(new CI(100));
     var evalᴛ2 = v.CI.Inc();
     var vʗ1 = v;
-    nint b = use3(0, () => vʗ1.Get(), evalᴛ2);
+    nint b = use3(0, [GoWrapper("CI.Get-fm")] () => vʗ1.Get(), evalᴛ2);
     var m = new CI(100);
     var evalᴛ3 = m.Inc();
     var evalᴛ4 = m.Inc();
     var mʗ1 = m;
-    nint d = use3(evalᴛ3, () => mʗ1.Get(), evalᴛ4);
+    nint d = use3(evalᴛ3, [GoWrapper("CI.Get-fm")] () => mʗ1.Get(), evalᴛ4);
     var w = new WI(Ꮡ(new CI(100)));
     var evalᴛ5 = w.Inc();
     var recvʗ1 = w.CI.Value;
-    nint e = use3(0, () => recvʗ1.Get(), evalᴛ5);
+    nint e = use3(0, [GoWrapper("CI.Get-fm")] () => recvʗ1.Get(), evalᴛ5);
     var s = slice<CI>([new(100)]);
     var evalᴛ6 = s[0].Inc();
     var recvʗ2 = s[0];
-    nint g = use3(0, () => recvʗ2.Get(), evalᴛ6);
+    nint g = use3(0, [GoWrapper("CI.Get-fm")] () => recvʗ2.Get(), evalᴛ6);
     fmt.Println("copied right", a, b, d, e, g);
 }
 
 internal static void switchCopies() {
     var c = new CI(1);
     var cʗ1 = c;
-    switch (store(() => cʗ1.Get())) {
+    switch (store([GoWrapper("CI.Get-fm")] () => cʗ1.Get())) {
     case 0: {
         c.Inc();
         fmt.Println("switch tag", kept());
@@ -587,7 +587,7 @@ internal static void switchCopies() {
     case {} when d.n is > 5: {
         break;
     }
-    case {} when (d is var dʗ1 && store(() => dʗ1.Get()) is 0): {
+    case {} when (d is var dʗ1 && store([GoWrapper("CI.Get-fm")] () => dʗ1.Get()) is 0): {
         d.Inc();
         fmt.Println("switch label", kept());
         break;
@@ -595,7 +595,7 @@ internal static void switchCopies() {
 
     var e = new CI(3);
     var matchᴛ1 = false;
-    if ((e is var eʗ1 && store(() => eʗ1.Get()) is 0)) {
+    if ((e is var eʗ1 && store([GoWrapper("CI.Get-fm")] () => eʗ1.Get()) is 0)) {
         e.Inc();
         fallthrough = true;
     }
@@ -606,7 +606,7 @@ internal static void switchCopies() {
     var g = new CI(4);
     stores = 0;
     var gʗ1 = g;
-    var switchᴛ1 = ((any)store(() => gʗ1.Get()));
+    var switchᴛ1 = ((any)store([GoWrapper("CI.Get-fm")] () => gʗ1.Get()));
     switch (switchᴛ1.type()) {
     case nint _:
     case @string _: {
@@ -622,7 +622,7 @@ internal static void switchCopies() {
     nint r4 = 0;
     var evalᴛ1 = k.Inc();
     var kʗ1 = k;
-    var switchᴛ2 = ((any)use3(0, () => kʗ1.Get(), evalᴛ1));
+    var switchᴛ2 = ((any)use3(0, [GoWrapper("CI.Get-fm")] () => kʗ1.Get(), evalᴛ1));
     switch (switchᴛ2.type()) {
     case nint _:
     case int8 _: {
@@ -632,7 +632,7 @@ internal static void switchCopies() {
     }}
     var evalᴛ2 = k.Inc();
     var kʗ2 = k;
-    switch (((any)use3(0, () => kʗ2.Get(), evalᴛ2)).type()) {
+    switch (((any)use3(0, [GoWrapper("CI.Get-fm")] () => kʗ2.Get(), evalᴛ2)).type()) {
     case nint x: {
         r2 = x;
         break;
@@ -640,7 +640,7 @@ internal static void switchCopies() {
     var p = Ꮡ(new CI(100));
     var evalᴛ3 = p.Inc();
     var recvʗ1 = ~p;
-    switch (((any)use3(0, () => recvʗ1.Get(), evalᴛ3)).type()) {
+    switch (((any)use3(0, [GoWrapper("CI.Get-fm")] () => recvʗ1.Get(), evalᴛ3)).type()) {
     case nint x: {
         r3 = x;
         break;
@@ -660,24 +660,24 @@ internal static partial void tupleSnapshots() {
     var evalᴛ1 = d.Inc();
     
     var dʗ1 = d;
-    var fn = () => dʗ1.Get();
+    var fn = [GoWrapper("CI.Get-fm")] () => dʗ1.Get();
     nint a = evalᴛ1;
     var e = new CI(0);
     var evalᴛ2 = setCI(ref e, 7);
     
     var eʗ1 = e;
-    var fn2 = () => eʗ1.Get();
+    var fn2 = [GoWrapper("CI.Get-fm")] () => eʗ1.Get();
     nint a2 = evalᴛ2;
     ref var g = ref heap<CI>(new CI(3), out var Ꮡg);
     
     var gʗ1 = g;
-    var fn3 = () => gʗ1.Get();
+    var fn3 = [GoWrapper("CI.Get-fm")] () => gʗ1.Get();
     var p = Ꮡg;
     p.n = 30;
     ref var k = ref heap<CI>(new CI(4), out var Ꮡk);
     
     var kʗ1 = k;
-    var fn5 = () => kʗ1.Get();
+    var fn5 = [GoWrapper("CI.Get-fm")] () => kʗ1.Get();
     var fn6 = Ꮡk.Inc;
     fn6();
     var evalᴛ3 = fn();
@@ -713,13 +713,13 @@ internal static nint pkgRight;
 internal static void initᴛpkgRight() {
     var evalᴛ3 = pcc.Inc();
     var recvᴛ7 = pcc;
-    pkgRight = use3(0, () => recvᴛ7.Get(), evalᴛ3);
+    pkgRight = use3(0, [GoWrapper("CI.Get-fm")] () => recvᴛ7.Get(), evalᴛ3);
 }
 
 internal static void conditionCopies() {
     var b = new CI(100);
     switch (ᐧ) {
-    case {} when ((b.Inc()) is var evalᴛ1 && b is var bʗ1 && use3(0, () => bʗ1.Get(), evalᴛ1) is 101): {
+    case {} when ((b.Inc()) is var evalᴛ1 && b is var bʗ1 && use3(0, [GoWrapper("CI.Get-fm")] () => bʗ1.Get(), evalᴛ1) is 101): {
         fmt.Println("condition lone label case");
         break;
     }
@@ -730,7 +730,7 @@ internal static void conditionCopies() {
 
     var k = new CI(0);
     switch (ᐧ) {
-    case {} when (((k.Inc()) is var evalᴛ2 && k is var kʗ1 && use3(0, () => kʗ1.Get(), evalᴛ2) == 1)) || ((k is var kʗ2 && store(() => kʗ2.Get()) == 7)): {
+    case {} when (((k.Inc()) is var evalᴛ2 && k is var kʗ1 && use3(0, [GoWrapper("CI.Get-fm")] () => kʗ1.Get(), evalᴛ2) == 1)) || ((k is var kʗ2 && store([GoWrapper("CI.Get-fm")] () => kʗ2.Get()) == 7)): {
         fmt.Println("condition two labels case");
         break;
     }
@@ -740,7 +740,7 @@ internal static void conditionCopies() {
     }}
 
     var a = new CI(100);
-    if (len(trace) >= 0 && ((a.Inc()) is var evalᴛ3 && a is var aʗ1 && use3(0, () => aʗ1.Get(), evalᴛ3) == 101)) {
+    if (len(trace) >= 0 && ((a.Inc()) is var evalᴛ3 && a is var aʗ1 && use3(0, [GoWrapper("CI.Get-fm")] () => aʗ1.Get(), evalᴛ3) == 101)) {
         fmt.Println("condition and true");
     } else {
         fmt.Println("condition and false");
@@ -750,21 +750,21 @@ internal static void conditionCopies() {
     for (;;) {
         var evalᴛ4 = d.Inc();
         var dʗ1 = d;
-        if (!(use3(0, () => dʗ1.Get(), evalᴛ4) < 103 && n < 10)) break;
+        if (!(use3(0, [GoWrapper("CI.Get-fm")] () => dʗ1.Get(), evalᴛ4) < 103 && n < 10)) break;
         n++;
     }
     var e = Ꮡ(new CI(100));
     var evalᴛ5 = e.Inc();
     var recvʗ1 = ~e;
-    nint x = use3(0, () => recvʗ1.Get(), evalᴛ5);
+    nint x = use3(0, [GoWrapper("CI.Get-fm")] () => recvʗ1.Get(), evalᴛ5);
     var v = Ꮡ(new VI(new CI(100)));
     var evalᴛ6 = v.of(VI.ᏑCI).Inc();
     var recvʗ2 = v.Value.CI;
-    nint y = use3(0, () => recvʗ2.Get(), evalᴛ6);
+    nint y = use3(0, [GoWrapper("CI.Get-fm")] () => recvʗ2.Get(), evalᴛ6);
     nint z = 0;
     var evalᴛ7 = e.Inc();
     var recvʗ3 = ~e;
-    if (use3(0, () => recvʗ3.Get(), evalᴛ7) == 102) {
+    if (use3(0, [GoWrapper("CI.Get-fm")] () => recvʗ3.Get(), evalᴛ7) == 102) {
         z = 1;
     }
     fmt.Println("condition loop and pointee", n, d.n, x, y, z, pkgRight);
@@ -781,19 +781,19 @@ internal static void commaOkCopies() {
     var g = new CI(100);
     var evalᴛ1 = g.Inc();
     var gʗ1 = g;
-    var (v, isInt) = ((any)use3(0, () => gʗ1.Get(), evalᴛ1))._<nint>(ᐧ);
+    var (v, isInt) = ((any)use3(0, [GoWrapper("CI.Get-fm")] () => gʗ1.Get(), evalᴛ1))._<nint>(ᐧ);
     var m = new map<nint, @string>{[0] = "x"};
     var h = new CI(100);
     var evalᴛ2 = h.Inc();
     var hʗ1 = h;
-    var (w, has) = m[use3(0, () => hʗ1.Get(), evalᴛ2) - 101, ꟷ];
+    var (w, has) = m[use3(0, [GoWrapper("CI.Get-fm")] () => hʗ1.Get(), evalᴛ2) - 101, ꟷ];
     var chs = slice<channel<nint>>([new channel<nint>(1), new channel<nint>(1)]);
     chs[1].ᐸꟷ(7);
     var a = new CI(100);
     nint got = 0;
     var evalᴛ3 = a.Inc();
     var aʗ1 = a;
-    var selᴛ1 = chs[use3(0, () => aʗ1.Get(), evalᴛ3) - 100];
+    var selᴛ1 = chs[use3(0, [GoWrapper("CI.Get-fm")] () => aʗ1.Get(), evalᴛ3) - 100];
     switch (builtin.trySelect(ᐸꟷ(selᴛ1, ꓸꓸꓸ))) {
     case 0 when selᴛ1.ꟷᐳ(out var r): {
         got = r;

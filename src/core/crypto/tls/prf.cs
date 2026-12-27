@@ -132,7 +132,7 @@ internal static slice<byte> extMasterFromPreMasterSecret(uint16 version, ref cip
         // Use the FIPS 140-3 module only for TLS 1.2 with EMS, which is the
         // only TLS 1.0-1.2 approved mode per IG D.Q.
         var hashʗ1 = hash;
-        return tls12.MasterSecret<hash.Hash>(() => hashʗ1.New(), preMasterSecret, transcript);
+        return tls12.MasterSecret<hash.Hash>([GoWrapper("Hash.New-fm", "crypto")] () => hashʗ1.New(), preMasterSecret, transcript);
     }
     return prf(preMasterSecret, extendedMasterSecretLabel, transcript, masterSecretLength);
 }

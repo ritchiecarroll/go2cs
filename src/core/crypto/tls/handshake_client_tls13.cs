@@ -110,7 +110,7 @@ internal static error handshake⁔(/*this*/ ref clientHandshakeStateTLS13 hs) {
         confTranscript.Write(new slice<byte>(8));
         confTranscript.Write(hs.serverHello.original[38..]);
         var recvʗ1 = hs.suite.hash;
-        var h = () => recvʗ1.New();
+        var h = [GoWrapper("Hash.New-fm", "crypto")] () => recvʗ1.New();
         var (prk, err) = hkdf.Extract(h, hs.echContext.innerHello.random, default);
         if (err != nil) {
             c.sendAlert(alertInternalError);
@@ -332,7 +332,7 @@ internal static error processHelloRetryRequest⁔(/*this*/ ref clientHandshakeSt
             hrrHello = bytes.Replace(hrrHello, hs.serverHello.encryptedClientHello, new slice<byte>(8), 1);
             confTranscript.Write(hrrHello);
             var recvʗ1 = hs.suite.hash;
-            var h = () => recvʗ1.New();
+            var h = [GoWrapper("Hash.New-fm", "crypto")] () => recvʗ1.New();
             var (prk, errΔ2) = hkdf.Extract(h, hs.echContext.innerHello.random, default);
             if (errΔ2 != nil) {
                 c.sendAlert(alertInternalError);
@@ -571,7 +571,7 @@ internal static error establishHandshakeKeys⁔(/*this*/ ref clientHandshakeStat
     var earlySecret = hs.earlySecret;
     if (!hs.usingPSK) {
         var recvʗ1 = hs.suite.hash;
-        earlySecret = tls13.NewEarlySecret<hash.Hash>(() => recvʗ1.New(), default);
+        earlySecret = tls13.NewEarlySecret<hash.Hash>([GoWrapper("Hash.New-fm", "crypto")] () => recvʗ1.New(), default);
     }
 
     var handshakeSecret = earlySecret.HandshakeSecret(sharedKey);
@@ -995,7 +995,7 @@ internal static error handleNewSessionTicket⁔(/*this*/ ж<Conn> Ꮡc, ж<newSe
 
     var evalᴛ1 = cipherSuite.hash.Size();
     var recvʗ1 = cipherSuite.hash;
-    var psk = tls13.ExpandLabel<hash.Hash>(() => recvʗ1.New(), c.resumptionSecret, resumptionˢ,
+    var psk = tls13.ExpandLabel<hash.Hash>([GoWrapper("Hash.New-fm", "crypto")] () => recvʗ1.New(), c.resumptionSecret, resumptionˢ,
         msg.nonce, evalᴛ1);
 
     var session = c.sessionState();

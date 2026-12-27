@@ -561,7 +561,7 @@ internal static void main() {
         }), new("genericDeferred pointer", [GoFunc("main.func5")] () => {
         genericDeferred((ж<nint>)nil);
     }),
-        new("box int called", () => new box<nint>(1).called()), new("box pointer called", () => new box<ж<nint>>().called()),
+        new("box int called", [GoWrapper("box[...].called-fm", Receiver = typeof(box<nint>))] () => new box<nint>(1).called()), new("box pointer called", [GoWrapper("box[...].called-fm", Receiver = typeof(box<ж<nint>>))] () => new box<ж<nint>>().called()),
         new("throughNamed", throughNamed), new("storedCalled", storedCalled), new("storedDeferred", storedDeferred),
         new("deferRecoverCalled", deferRecoverCalled), new("deferRecoverDeferred", deferRecoverDeferred),
         new("nested", nested), new("second", second),

@@ -370,7 +370,7 @@ internal static slice<@string> table(slice<flag> fs) {
         var field = fs[i];
         var evalᴛ1 = flagName(fs, i);
         var fieldʗ1 = field;
-                names[evalᴛ1] = (bool p1) => fieldʗ1.show(p1);
+                names[evalᴛ1] = [GoWrapper("flag.show-fm")] (bool p1) => fieldʗ1.show(p1);
     }
     ref var @out = ref heap<slice<@string>>(out var Ꮡout);
     // for i := range count(len(fs))

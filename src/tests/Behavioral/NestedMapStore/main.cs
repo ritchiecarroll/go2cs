@@ -118,7 +118,7 @@ internal static void values() {
     var t = new tally(1);
     var calls = slice<map<@string, Func<nint>>>([new map<@string, Func<nint>>{}]);
     var tʗ1 = t;
-        calls[0].Set("get", () => tʗ1.get());
+        calls[0].Set("get", [GoWrapper("tally.get-fm")] () => tʗ1.get());
     t.n = 2;
 
     var receive = new map<@string, map<nint, /*<-*/channel<nint>>>{["x"] = new map<nint, /*<-*/channel<nint>>{}};

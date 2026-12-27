@@ -300,6 +300,9 @@ func (v *Visitor) litAttributePrefix(funcLit *ast.FuncLit) string {
 // Parentheses are read as an attribute's argument list and consumed whole, so a bracket inside them does not end the
 // list: `[k(a[0]), [GoFunc("f.func1")] (nint v) => v]` fails too, and so does a method expression's wrapped lambda ahead
 // of the literal. An element after the first that itself opens with `(` ends the attributes: no attribute starts there.
+//
+// A method value's lambda, `[GoWrapper("T.M-fm")] () => …`, is an element as a literal is. A method expression's stands
+// inside the parentheses of its cast.
 func attributedLiteralOpensCollection(elements string) bool {
 	depth, elementStart := 0, false
 
@@ -358,7 +361,7 @@ func attributedLiteralOpensCollection(elements string) bool {
 				return false
 			}
 		case rest[0] == '[':
-			if strings.HasPrefix(rest, "[GoFunc(") || strings.HasPrefix(rest, "[MethodImpl(") {
+			if strings.HasPrefix(rest, "[GoFunc(") || strings.HasPrefix(rest, "[MethodImpl(") || depth <= 0 && strings.HasPrefix(rest, "[GoWrapper(") {
 				return true
 			}
 

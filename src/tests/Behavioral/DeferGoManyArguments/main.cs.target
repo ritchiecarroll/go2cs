@@ -304,7 +304,7 @@ internal static partial void main() {
         var recvʗ1 = t.ΔClone();
         
         var tʗ4 = t;
-        var f = (@string p1, nint p2, nint p3, nint p4, nint p5, nint p6, nint p7, nint p8, nint p9, nint p10, nint p11, nint p12, nint p13, nint p14, nint p15, nint p16, nint p17, nint p18) => recvʗ1.V(p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11, p12, p13, p14, p15, p16, p17, p18);
+        var f = [GoWrapper("T.V-fm")] (@string p1, nint p2, nint p3, nint p4, nint p5, nint p6, nint p7, nint p8, nint p9, nint p10, nint p11, nint p12, nint p13, nint p14, nint p15, nint p16, nint p17, nint p18) => recvʗ1.V(p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11, p12, p13, p14, p15, p16, p17, p18);
         
         var g = ((Action<ж<T>, @string, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint>)(main_package.P));
         var fʗ2 = f;

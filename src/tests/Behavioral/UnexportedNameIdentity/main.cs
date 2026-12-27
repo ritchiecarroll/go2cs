@@ -220,7 +220,7 @@ internal static partial void main() {
     var recvʗ1 = o;
     
     var oʗ1 = o;
-    var bound = () => recvʗ1.seal();
+    var bound = [GoWrapper("own.seal-fm")] () => recvʗ1.seal();
     fmt.Println(o.seal(), (Ꮡo).seal(), bound(), ((Func<own, @string>)(main_package.seal))(o), ((sealer)o).seal(), ((sealer)new ownжsealer(Ꮡo)).seal());
     ref var p = ref heap<ownPointer>(new ownPointer(v), out var Ꮡp);
     show("ownPointer", p, new ownPointerжSealed(Ꮡp));

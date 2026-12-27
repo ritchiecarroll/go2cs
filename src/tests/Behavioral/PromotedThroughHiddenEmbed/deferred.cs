@@ -214,8 +214,8 @@ internal static partial void deferredStamps(Record r) { GoFrame ᒐ = default; t
     var recvʗ2 = b.R.ΔClone();
     
     var rʗ7 = r;
-    var show = () => recvʗ1.Stamp.Show();
-    var next = (nint p1) => recvʗ2.Stamp.Next(p1);
+    var show = [GoWrapper("Stamp.Show-fm", "PromotedThroughHiddenEmbed/codec")] () => recvʗ1.Stamp.Show();
+    var next = [GoWrapper("Stamp.Next-fm", "PromotedThroughHiddenEmbed/codec")] (nint p1) => recvʗ2.Stamp.Next(p1);
     (i, r.N, b.R.N, s[1].N) = (0, 300, 400, 500);
     show();
     next(6);
