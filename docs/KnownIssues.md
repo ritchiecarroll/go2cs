@@ -1404,7 +1404,7 @@ it**, work in chunks, or stream through an `io.Reader` and `io.Writer`.
      READING). Read at master 4e3850f0b8. make:
      src/core/golib/slice.cs:785 `if (length < 0 || length > Array.MaxLength)`
      and :788 `if (capacity > Array.MaxLength)`, after the zero-size exemption at
-     :762 `if (GoZeroSizeFacts<T>.IsZeroSize)`. append: :2148 `if (neededLength > Array.MaxLength)`.
+     :762 `if (GoZeroSizeFacts<T>.IsZeroSize)`. append: :2150 `if (neededLength > Array.MaxLength)`.
      A zero-size slice read as a span: :1221 `if (m_length > Array.MaxLength)`. String concatenation:
      src/core/golib/string.cs:857 `byte[] bytes = AllocationCounter.NewArray<byte>(sa.Length + sb.Length);`
      with no length check, and RuntimeErrorPanic.TryAsPanic adopts neither OutOfMemoryException nor
