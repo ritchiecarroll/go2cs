@@ -1114,7 +1114,21 @@ public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>,
 
     public bool Equals(array<T> other)
     {
-        return ArrayElementEquality<T>.Equal(ToSpan(), other.ToSpan());
+        // The second half is for a call from generic code only, and apart so that this one stays small enough to inline.
+        return ArrayElementEquality<T>.Equal(ToSpan(), other.ToSpan()) || m_length != other.m_length && EqualsUnsizedZero(other);
+    }
+
+    // Go compares two arrays of one type, so of one length. Where just one side is empty, it is the zero value of a type
+    // argument whose length generic code does not have (`x == A{}`, `o == Option[T]{}`), and the other side has it: that
+    // one is compared with the zero of its own shape, by Go's == (-0.0 is one).
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private bool EqualsUnsizedZero(array<T> other)
+    {
+        if (m_length != 0 && other.m_length != 0)
+            return false;
+
+        array<T> sized = m_length == 0 ? other : this;
+        return ArrayElementEquality<T>.Equal(sized.ToSpan(), ((array<T>)((IGoZeroShaped)sized).GoZeroLike()).ToSpan());
     }
 
     // The comparand's own elements: Source is the RAW backing, which for an Alias window is wider
@@ -1163,8 +1177,9 @@ public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>,
     }
 
     // array<T> to array<T> comparisons
-    // Go's == through an interface (builtin.AreEqual): this type's own operator, explicitly, so no member is added.
-    bool IGoEquatable.GoEquals(object? other) => other is array<T> value && this == value;
+    // Go's == through an interface (builtin.AreEqual): this type's own operator, explicitly, so no member is added. Two dynamic
+    // types can differ in the length alone, [0]int and [2]int, and are not equal then.
+    bool IGoEquatable.GoEquals(object? other) => other is array<T> value && m_length == value.m_length && this == value;
 
     public static bool operator ==(array<T> a, array<T> b)
     {

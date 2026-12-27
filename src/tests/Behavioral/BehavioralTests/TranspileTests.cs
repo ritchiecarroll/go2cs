@@ -349,6 +349,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckArrayWindowAddress() => CheckTarget("ArrayWindowAddress");
 
     [TestMethod]
+    public void CheckArrayZeroComparison() => CheckTarget("ArrayZeroComparison");
+
+    [TestMethod]
     public void CheckAssignThroughTypeAssert() => CheckTarget("AssignThroughTypeAssert");
 
     [TestMethod]
