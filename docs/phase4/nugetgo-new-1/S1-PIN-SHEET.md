@@ -3,7 +3,8 @@
 > **FILLED (C2, 2026-12-27), for the first round of new packages ([the plan](../../PLAN-nugetgo-new-modules.md); the owner's yes of 2026-12-26).**
 > The signer is the record commit of the release, `a2444c05cebf5dae77ee75b2a5904d65fea2784f`, whose `src/sign-nupkgs.ps1` signs and whose
 > `src/_nugetpush.ps1` pushes. Each kit is pinned to its full commit on its `claude/c2-nugetgo-new-<name>` ref.
-> `Test-SheetPaste.ps1` has read this copy. Block 1 refuses a kit ref that has moved since. **It waits for COORD's word to start.**
+> `Test-SheetPaste.ps1` has read this copy. Block 1 refuses a kit ref that has moved since. **COORD's word is given, 2026-12-27:** every kit
+> is read, the thirteen repositories stand with their tags, and what block 2 asks was asked once before, without the card: all fourteen answer.
 
 One `dotnet nuget sign` process (one PIN) over fourteen packages, pushed in the order below. Nothing is edited at the
 table. It follows the wave's sheet of 2026-12-26. What is new, because none of these package IDs exists yet:
@@ -170,7 +171,7 @@ license file and a NOTICE where there is one resolve at it; and VALIDATION.md is
         }
         $ours = @($Kits | Where-Object { $_.Id -eq $k.Id } | ForEach-Object { $_.PV })
         if (@($listed | Where-Object { $_ -notin $ours }).Count) { throw "nuget.org already has $($k.Id) $($listed -join ', '): the ID is not new. Stop and tell COORD" }
-        $license = @(Get-ChildItem "$($k.Dir)\conversion" -File | Where-Object { $_.Name -like 'LICENSE*' -or $_.Name -like 'COPYING*' })[0].Name
+        $license = @(Get-ChildItem "$($k.Dir)\conversion" -File | Where-Object { $_.Name -match '^(LICEN[CS]E|COPYING)' })[0].Name
         $legal = @($license) + @(Get-ChildItem "$($k.Dir)\conversion" -File | Where-Object { $_.Name -like 'NOTICE*' } | ForEach-Object { $_.Name })
         foreach ($f in @('VALIDATION.md') + $legal) {
             try { Invoke-WebRequest "https://raw.githubusercontent.com/$($k.CsRepo)/$tag/$f" -OutFile "$Pub\tag-$($k.Name)-$f" } catch {
