@@ -85,6 +85,33 @@ func dirtyBytes(len, cap int) (b []byte) {
 //go:linkname throw runtime.throw
 func throw(s string)
 
+type flag bool
+
+// bools moves and clears elements that are one byte in Go: a count of bytes is a count of elements.
+func bools() {
+	on := []bool{true, true, true, true, true, true, true, true}
+	off := make([]bool, 8)
+	memmove(unsafe.Pointer(&off[0]), unsafe.Pointer(&on[0]), 8)
+	fmt.Println("bools moved:", off)
+	memclrNoHeapPointers(unsafe.Pointer(&on[4]), 4)
+	fmt.Println("bools cleared:", on)
+	memmove(unsafe.Pointer(&on[5]), unsafe.Pointer(&on[0]), 3)
+	fmt.Println("three moved:", on)
+
+	flags := []flag{true, false, true, true}
+	memmove(unsafe.Pointer(&flags[1]), unsafe.Pointer(&flags[0]), 3)
+	fmt.Println("flags moved:", flags)
+	memclrNoHeapPointers(unsafe.Pointer(&flags[0]), 4)
+	fmt.Println("flags cleared:", flags)
+
+	words := []int16{1, 2, 3, 4}
+	memmove(unsafe.Pointer(&words[0]), unsafe.Pointer(&words[1]), 6)
+	fmt.Println("words moved:", words)
+	halves := []float32{1.5, 2.5, 3.5}
+	memmove(unsafe.Pointer(&halves[1]), unsafe.Pointer(&halves[0]), 8)
+	fmt.Println("floats moved:", halves)
+}
+
 func main() {
 	a, b := []byte("a key of the cache"), []byte("a key of the cache")
 	fmt.Println("equal bytes:", MemHash(a) == MemHash(b), "string:", MemHash(a) == MemHashString("a key of the cache"))
@@ -115,6 +142,8 @@ func main() {
 
 	memmove(unsafe.Pointer(&buf[0]), unsafe.Pointer(&buf[2]), 4)
 	fmt.Println("moved:", buf)
+
+	bools()
 
 	batch := New(0, 16)
 	batch = append(batch, "a write batch"...)

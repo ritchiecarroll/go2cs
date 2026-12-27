@@ -163,6 +163,11 @@ public class GoMethodSourceTests
             }
 
             public static nint Name<T>(this named<T> c) => 2;
+
+            // Through an embedded pointer, the embed's pointer methods are the struct's own value methods.
+            public partial struct held<T> {
+                internal partial ref ж<gate> gate { get; }
+            }
         }
         """;
 
@@ -202,6 +207,13 @@ public class GoMethodSourceTests
         string named = source("named");
         Assert.AreEqual(2, named.Split("(\"Name\", false) =>").Length, "one Name, the type's own:\n" + named);
         StringAssert.Contains(named, "etest_package.Name<T>).Method", "the type's own:\n" + named);
+
+        // golib asks a value of `held` for Lock by reference, and a pointer to one for the ж<T> form.
+        string held = source("held");
+        StringAssert.Contains(held, "(\"Lock\", false) =>", "a pointer embed's pointer method, of the value:\n" + held);
+        StringAssert.Contains(held, "(\"Lock\", true) =>", "and of a pointer to it:\n" + held + "\n" + part("held"));
+        StringAssert.Contains(held, "(\"Name\", false) =>", "a pointer embed's value method:\n" + held);
+        Assert.IsFalse(held.Contains("(\"Name\", true)"), "a value method is one candidate:\n" + held);
 
         // The delegates and the method groups bind: no error lies in a method source. (GenTests' Roslyn has no partial
         // properties, so the embeds' own declarations report errors, as in GenericPointerEmbedPromotionTests.)

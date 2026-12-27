@@ -173,7 +173,9 @@ internal static class MethodSource
 
     // The arms of the type's promoted methods. A forwarder is generic over parameters named as the type's own, so its types
     // read the same inside the type. golib asks for a pointer method's ж<T> form and for a value method's own (by value, or
-    // `this ref` with [GoCopyBound]); the ж<T> forwarder the template writes beside a value method is no candidate there.
+    // `this ref` with [GoCopyBound]). The ж<T> forwarder the template writes beside a method by value is no candidate there.
+    // Beside a [GoCopyBound] one, a pointer method promoted through an embedded POINTER, it is: golib asks a pointer to the
+    // struct for that form.
     private static IEnumerable<(string name, bool pointer, string signature, string method)> PromotedArms(INamedTypeSymbol type, string generatedPart)
     {
         bool handOwned = type.ContainingAssembly.IsHandOwnedPackage();
@@ -183,10 +185,14 @@ internal static class MethodSource
             .Where(forwarder => !forwarder.boxed && !forwarder.method.IsPointerSetMethod(handOwned))
             .Select(forwarder => forwarder.method.Identifier.ValueText)];
 
+        HashSet<string> byValue = [.. forwarders
+            .Where(forwarder => !forwarder.boxed && !forwarder.method.ParameterList.Parameters[0].Modifiers.Any(SyntaxKind.RefKeyword))
+            .Select(forwarder => forwarder.method.Identifier.ValueText)];
+
         foreach ((MethodDeclarationSyntax method, bool boxed) in forwarders)
         {
             if (method.TypeParameterList is not { } typeParameters || method.ReturnType is RefTypeSyntax || method.Parent is not ClassDeclarationSyntax owner ||
-                boxed == values.Contains(method.Identifier.ValueText) || !boxed && method.IsPointerSetMethod(handOwned))
+                (boxed ? byValue : values).Contains(method.Identifier.ValueText) == boxed || !boxed && method.IsPointerSetMethod(handOwned))
             {
                 continue;
             }

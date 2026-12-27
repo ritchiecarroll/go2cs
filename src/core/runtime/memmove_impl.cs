@@ -247,7 +247,8 @@ partial class runtime_package
 
     // Go's size for the element types a token can name. A reference-typed CLR element is a Go
     // POINTER-shaped word (ж<T>, a named pointer wrapper, a pointer-represented value), so it is
-    // PtrSize; a CLR primitive is its own width. Everything else answers 0 -- refused, not guessed.
+    // PtrSize; a CLR primitive is its own width, golib's one answer for it: Marshal.SizeOf gives a bool 4 bytes, the size
+    // of a C BOOL. Everything else answers 0 -- refused, not guessed.
     private static nuint GoSizeOf(Type? element)
     {
         if (element is null)
@@ -256,8 +257,7 @@ partial class runtime_package
         if (!element.IsValueType)
             return (nuint)IntPtr.Size;
 
-        // AOT-CONSTRUCT: closed-set -- IsPrimitive admits only the CLR primitive types, whose sizes the runtime carries
-        return element.IsPrimitive ? (nuint)System.Runtime.InteropServices.Marshal.SizeOf(element) : 0;
+        return element.IsPrimitive && GoReflect.TryGoSizeOf(element, null, out nuint size) ? size : 0;
     }
 
     private static Type? ElementTypeOf(IArray array) => array.Source?.GetType().GetElementType();

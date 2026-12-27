@@ -1125,3 +1125,13 @@ No changes yet.
   array, is now refused by name.
   <!-- syscall_windows_callback_impl.cs GoCallbackPointer; go2cs-gen NewCallbackShapeGenerator; row WindowsNewCallback,
        GolibTests CallbackPointerRefusalTests, GenTests NewCallbackShapeGeneratorTests. J416. -->
+- SEAT claude/h-j493-memmove-bool — **Fixed: `runtime.memmove` and `runtime.memclrNoHeapPointers`, pulled by a package with
+  `//go:linkname`, covered a quarter of a `[]bool`.** Eight elements moved were two, with no message. In a Native AOT
+  program a call over a slice of numbers could stop with "'System.Byte' is missing structure marshalling data".
+  1.26.12.1 and 1.26.12.2 have it.
+  <!-- runtime/memmove_impl.cs GoSizeOf; GolibTests RuntimeMemmoveTests.ABoolIsOneByte; row RuntimeLinknamePull. J493. -->
+- SEAT claude/h-j493-memmove-bool — **Fixed: under Native AOT, a type assertion could still panic for a pointer to a generic
+  struct that embeds a pointer to a generic type**, `struct{ *box[T] }`, the form of issue 159 that 1.26.12.2 left open.
+  `reflect.New` of `struct{}` could stop there too, and no longer does.
+  <!-- go2cs-gen MethodSource.PromotedArms, golib GoTypeOps; GenTests GoMethodSourceTests, GolibTests TrimStage3c2bTests; rows
+       AliasReceiverForms, InterfaceWordNumbers. Issue 159. -->
