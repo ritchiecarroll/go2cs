@@ -599,6 +599,12 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 		return converted
 	}
 
+	// A conversion of a defined func type to an ALIAS of the unnamed one, `lib.Handler(h)` with
+	// `type Handler = func(string) string` (delegateArgWrap.go).
+	if converted, ok := v.funcAliasConversion(callExpr); ok {
+		return converted
+	}
+
 	// A conversion between two struct types of OTHER packages, `lib.Pitch(o)` with o an `other.Pitch`:
 	// a call of the function go2cs-gen writes for the pair (foreignPairStructConversion.go).
 	if converted, ok := v.foreignPairStructConversion(callExpr); ok {

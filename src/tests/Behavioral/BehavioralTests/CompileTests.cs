@@ -1462,6 +1462,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckFrameFuncIdentity() => CheckTarget("FrameFuncIdentity");
 
     [TestMethod]
+    public void CheckFuncAliasConversion() => CheckTarget("FuncAliasConversion");
+
+    [TestMethod]
     public void CheckFuncConversionIdentity() => CheckTarget("FuncConversionIdentity");
 
     [TestMethod]
