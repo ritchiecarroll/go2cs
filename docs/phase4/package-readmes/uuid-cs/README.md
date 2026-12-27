@@ -1,0 +1,153 @@
+# uuid-cs
+
+[![converted by go2cs](https://cdn.jsdelivr.net/gh/ritchiecarroll/go2cs@master/docs/images/go2cs-badge.svg)](https://go2cs.net) [![Tests](https://img.shields.io/badge/Tests-53_matched_%2F_1_disclosed-brightgreen?logo=go)](https://github.com/ritchiecarroll/uuid-cs/blob/nuget-1.6.0.5/VALIDATION.md) [![C# Source](https://img.shields.io/badge/C%23_Source-@1.6.0.5-512BD4?logo=dotnet)](https://github.com/ritchiecarroll/uuid-cs/tree/nuget-1.6.0.5)
+[![Go module](https://img.shields.io/badge/Go_module-@v1.6.0-00ADD8?logo=go)](https://pkg.go.dev/github.com/google/uuid@v1.6.0) [![go2cs](https://img.shields.io/badge/go2cs-@1.26.12.1-512BD4?logo=dotnet)](https://github.com/ritchiecarroll/go2cs/tree/nuget-1.26.12.1)
+
+[github.com/google/uuid](https://github.com/google/uuid), Google's Go package for creating, parsing and formatting
+UUIDs, converted to C# by [go2cs](https://github.com/ritchiecarroll/go2cs) and published on NuGet as
+[nugetgo.github.com.google.uuid](https://www.nuget.org/packages/nugetgo.github.com.google.uuid).
+
+This conversion is unofficial: it is made by the go2cs project, and is not affiliated with or endorsed by Google Inc.
+or the Go project. Go programs should use the original.
+
+It is for Go code that was converted to C# and uses this module. New C# code has `System.Guid`, which makes version 4
+and version 7 identifiers.
+
+## Install
+
+```
+dotnet add package nugetgo.github.com.google.uuid
+```
+
+The package needs .NET 10. It brings the parts of the Go standard library it uses, as the `go.*` packages of go2cs.
+
+## Example
+
+A C# program that calls the package. In a new console project, replace `Program.cs` with it.
+
+```csharp
+using uuid = go.github.com.google.uuid_package;
+
+// The name of a web site always gives the same identifier.
+var site = uuid.NewSHA1(uuid.NameSpaceDNS, "example.com"u8.ToArray());
+Console.WriteLine(site);
+
+// Go returns the error beside the value; C# gets a tuple.
+var (id, err) = uuid.Parse("not-a-uuid");
+Console.WriteLine(err != null ? $"error: {err.Error()}" : $"{id}");
+```
+
+It prints (run on Linux on 2026-12-27, with the package 1.6.0.5 from nuget.org):
+
+```text
+cfbff0d1-9375-5685-968c-48ce8b15ae17
+error: invalid UUID length: 10
+```
+
+## What was tested
+
+Go's own tests of the module, converted to C# and compared test by test with `go test` on linux/amd64 on 2026-12-26,
+with go2cs 1.26.12.1: **53 matched, 1 disclosed**. A disclosed test is one that differs from Go for a known reason,
+which its proof page gives.
+
+The disclosed test, `TestVersion6`, depends on the clock: it passes in some runs and fails in others.
+
+[VALIDATION.md](VALIDATION.md) has the counts for each Go package and links the proof pages. Benchmarks and Go's
+runnable examples are not run. The tests have not been compared on Windows or macOS.
+
+## Versions
+
+| | |
+|:--|:--|
+| Go module | `github.com/google/uuid` v1.6.0 |
+| Checksum | `h1:NIvaJDMOsjHA8n1jAhLSgzrAzy1Hgr+hNrb57e+94F0=` |
+| NuGet package | 1.6.0.5, from the tag [nuget-1.6.0.5](https://github.com/ritchiecarroll/uuid-cs/tree/nuget-1.6.0.5) |
+| go2cs | 1.26.12.1 |
+| Go standard library | Go 1.26.12 |
+
+A rebuild of the same Go version adds a fourth, revision part: `1.6.0.N`, where N counts up from 1.
+
+## Differences and limits
+
+- `TestVersion6` fails in some runs. In uuid v1.6.0 two version 6 identifiers made right after each other can read as
+  if time ran backwards, in Go as well; in C# it happens more often. Use version 7 when the order matters.
+- The C# API is the Go API. Methods are extension methods, so the namespace that holds the package needs a `using` of
+  its own. A pointer is `ж<T>`, and `.Value` reads through it. A Go string is `@string`. A Go error is a result, not
+  an exception, so check it.
+- It is usually slower than the Go original ([why](https://go2cs.net/FAQ.html#is-converted-code-slower-than-go)). The
+  speed of this package has not been measured.
+- It is compiled against the `go.*` packages of go2cs 1.26.12.1. A later release can need a rebuild of this package.
+- The Go standard library in it is that of Go 1.26.12, without the security fixes that Go released later. Review it
+  before any use in production.
+
+[Consuming converted Go from C#](https://go2cs.net/ConsumingGoFromCSharp.html) shows how each part of Go looks in C#,
+and [Limitations](https://go2cs.net/Limitations.html) has the differences in general.
+
+## Convert it yourself
+
+You need Go 1.26 and the .NET 10 SDK.
+
+```
+dotnet tool install -g go2cs --version 1.26.12.1
+git clone --branch v1.6.0 https://github.com/google/uuid
+cd uuid
+go2cs -recurse=nuget . ../uuid-converted
+```
+
+The C# project is then under `src/github.com/google/uuid` in the output folder, and `dotnet build` builds it. It can
+differ from this repository in small things, such as the first lines of each file, which name the version of the
+module.
+
+## What is here
+
+| Path | What it is |
+|:--|:--|
+| `uuid/*.cs` | C# generated by go2cs from the Go source. Do not edit them: change the Go module and convert again. |
+| `uuid/github.com.google.uuid.csproj`, `.slnx` | the project go2cs generated |
+| `uuid/Directory.Build.targets` | written by the nugetgo pack: the assembly's copyright names the upstream holder |
+| `uuid/nuget/README.md` | the package's README on nuget.org: the nugetgo pack rewrites its generated block, and the rest is written by hand |
+| `Directory.Build.props`, `Directory.Build.targets` | the build settings go2cs generated; `GoStdLibVersion` is set here |
+| `LICENSE` | the upstream license, verbatim (BSD 3-Clause) |
+| `VALIDATION.md`, `index.md` | the validation summary the NuGet package ships, and its proof page(s), byte for byte as packed |
+
+The project sits one directory below the root build files on purpose: `uuid/Directory.Build.targets` imports the
+nearest `Directory.Build.targets` above its own directory, which is the root one.
+
+### Build this source
+
+```
+cd uuid
+dotnet build -c Release -p:GoStdLibVersion=1.26.12.1
+```
+
+The restore takes the `go.*` packages from nuget.org. `-p:GoStdLibVersion=1.26.12.1` pins the go2cs standard-library
+release the package was built against; without it the build takes the newest `1.26.*`.
+
+### How it was made
+
+Converted with `go2cs -recurse=nuget -platforms linux/amd64` at go2cs commit `a2444c05ce`: the go.* 1.26.12.1 release
+record with two tools commits on top (the binary-compatibility guard's break-floor rule and the go2cs badge's image
+address), whose runtime and source generators it carries unchanged. Built and packed with the .NET SDK 10.0.403. The
+module's Go tests were converted and compared at the same commit, in one unretried run: 53 matched, 1 disclosed. The
+package ships that report as `VALIDATION.md`.
+
+`TestVersion6` is disclosed as timing-sensitive. In uuid v1.6.0, `NewV6` writes the version over bits 12-15 of the
+timestamp, so two calls that straddle a 409.6 microsecond boundary read "time reversed". Measured on a linux/amd64
+host: the converted test fails 40 of 150 runs with tiered compilation off and about 64 of 150 with .NET's default
+tiering; Go fails 0 of 300 in full-suite runs and 262 of 1000 when the test runs alone. The cause of the converted
+side's wider gap between the two calls is undetermined. A run reads 53 matched and 1 disclosed when the converted test
+fails, as this one did, and 54 and 0 when it passes.
+
+## License and thanks
+
+The conversion is a derivative of the upstream source and carries its license. [LICENSE](LICENSE) is the upstream
+license, verbatim (BSD 3-Clause).
+
+The library is the work of Google Inc. and the contributors: [github.com/google/uuid](https://github.com/google/uuid).
+Thank you.
+
+## For the module's maintainers
+
+This conversion is published by the go2cs project, not by the maintainers of `github.com/google/uuid`. If you
+maintain github.com/google/uuid and would like to own it, open an issue here and we will gladly transfer this
+repository, and the NuGet package ID with it, to you.
