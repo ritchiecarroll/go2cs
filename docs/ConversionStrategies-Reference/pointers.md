@@ -2076,7 +2076,7 @@ Kubernetes' conversion-gen converts a slice by its header when the two element t
 		in := ConfigA{Env: live()}
 		out := *(*[]EnvB)(unsafe.Pointer(&in.Env))
 ```
-<!-- source: src/tests/Behavioral/UnsafeSliceElementView/main.cs.target:155-156 -->
+<!-- source: src/tests/Behavioral/UnsafeSliceElementView/main.cs.target:152-153 -->
 ```csharp
         ref var @in = ref heap<ConfigA>(new ConfigA(Env: live()), out var Ꮡin);
         var @out = ~Ꮡin.ᏑEnv.Reinterpret<slice<EnvA>, slice<EnvB>>();
@@ -3739,7 +3739,7 @@ spells them: `rec.Kind = x`, `rec.Off += 1`, `rec.In.X`. Such a pointer may alia
 the struct's CLR layout is not Go's (the CLR places the reference first), so neither the whole-value read
 `rec.Value` nor the field's CLR slot can serve the site.
 
-<!-- source: src/tests/Behavioral/FieldAccessReinterpret/main.go:36-86 -->
+<!-- source: src/tests/Behavioral/FieldAccessReinterpret/main.go:34-77 -->
 ```go
 type record struct {
 	Kind   uint32
@@ -3760,7 +3760,7 @@ type record struct {
 	n := copy(rec.Path[2:], []uint16{0x0c0d})
 	rec.B = 0x1112
 ```
-<!-- source: src/tests/Behavioral/FieldAccessReinterpret/main.cs.target:12-67 -->
+<!-- source: src/tests/Behavioral/FieldAccessReinterpret/main.cs.target:12-61 -->
 ```csharp
 partial class main_package {
 …
@@ -3771,22 +3771,9 @@ partial class main_package {
     rec.Length = 0x0506;
     rec.Off = 7;
     rec.Off += 1;
-    rec.Path[1] = 0x0a0b;
-    nint n = copy(ref rec.Path, 2, 4, slice<uint16>([0x0c0d]));
+    rec.of(main_package.Δrecord.ᏑPath).ElementRef(1) = 0x0a0b;
+    nint n = copy(rec.of(main_package.Δrecord.ᏑPath).slice(2), slice<uint16>([0x0c0d]));
     rec.tail.B = 0x1112;
-```
-
-`record` holds its array inline, because every use its package makes of `Path` allows it
-([inline arrays](slices-and-arrays.md#a-struct-read-from-native-memory-holds-its-arrays-inline-and-seeds-make-two-packages-agree)). A struct whose array stays outside,
-since the package keeps `&out.Path`, reaches the elements through a view of the field:
-
-<!-- source: src/tests/Behavioral/FieldAccessReinterpret/main.cs.target:76-80 -->
-```csharp
-    var @out = Ꮡ(other, 0).Reinterpret<byte, outside>();
-    var whole = @out.ᏑPath;
-    @out.Kind = 0x01020304;
-    @out.of(outside.ᏑPath).ElementRef(1) = 0x0a0b;
-    nint m = copy(@out.of(outside.ᏑPath).slice(2), slice<uint16>([0x0c0d]));
 ```
 
 `rec.Kind` is a C# 14 extension PROPERTY on `ж<Δrecord>` that go2cs-gen emits, a `ref` with `ж<T>.field`'s two
@@ -3841,8 +3828,7 @@ collision-named field.
   record to make them `internal`, so each is a private type nested in the package class, which the generated
   extension class cannot name. A field promoted into such a struct keeps the dereference.
 - **An element of an array field**, `p.arr[i]`, emits `p.of(T.Ꮡarr).ElementRef(i)`, and a slice of one,
-  `p.arr[lo:hi]`, emits `p.of(T.Ꮡarr).slice(lo, hi)`, where the struct keeps the array outside; an array held inline is
-  indexed as in Go, `p.arr[i]`. The field view is a native window over native memory
+  `p.arr[lo:hi]`, emits `p.of(T.Ꮡarr).slice(lo, hi)`: the field view is a native window over native memory
   ([An element pointer reinterpreted as an array pointer](#an-element-pointer-reinterpreted-as-an-array-pointer-aliases-the-elements-storage)).
 - **A field promoted through value embeds** walks them by name, `rec.tail.B` (Go's own explicit spelling of
   `rec.B`); the embed's property is its `ref` accessor's. A field promoted through a POINTER embed lives in
@@ -4015,7 +4001,7 @@ or a callee local whose every assignment is that form. This is os's `TestRootSym
 `readSymlinkReparseData` returns a `*windows.SymbolicLinkReparseBuffer` over the `[N]byte` that
 `DeviceIoControl` fills, and the caller reads `osRDB.Flags`.
 
-<!-- source: src/tests/Behavioral/FieldAccessReinterpret/main.go:61-114 -->
+<!-- source: src/tests/Behavioral/FieldAccessReinterpret/main.go:52-63, 90-97 -->
 ```go
 func readReparse(flags uint32, fail bool) (*reparse, error) {
 	var buf [64]byte
@@ -4039,7 +4025,7 @@ func readReparse(flags uint32, fail bool) (*reparse, error) {
 	runtime.GC()
 	fmt.Println("returned:", got.Flags, got.Path[0], err)
 ```
-<!-- source: src/tests/Behavioral/FieldAccessReinterpret/main.cs.target:88-95 -->
+<!-- source: src/tests/Behavioral/FieldAccessReinterpret/main.cs.target:74-81 -->
 ```csharp
     var (got, err) = readReparse(0x0201, false);
 

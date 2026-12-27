@@ -128,8 +128,8 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
   by value instead, `fmt.Println(s)`.
   <!-- docs/phase4/DESIGN-array-value-storage.md, 7.7 and its block of 2026-12-26. Until 1.26.12.1 every reflective use of
        such a struct panicked ("reflection does not read or address it"), and a slice of an array held inline panicked
-       when the struct around it held a reference too; both are cured with issue 100. Guards: GolibTests
-       InlineArrayReflectionTests and InlineSliceStorageTests, row InlineArrayWholeUses (reflected, nested). -->
+       when the struct around it held a reference too; golib cures both, whichever structs the converter holds inline.
+       Guards: GolibTests InlineArrayReflectionTests and InlineSliceStorageTests. -->
 * **By default, goroutines are operating-system threads** ([why](ConversionStrategies.md#goroutines)). A goroutine
   holds its thread for as long as it lives; when it ends, the thread runs the next `go` statement, so starting
   goroutines one after another is cheap and holding many alive at once is not. On Windows x64, ten thousand parked

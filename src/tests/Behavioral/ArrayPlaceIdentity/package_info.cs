@@ -39,19 +39,6 @@ using static go.main_package;
 // <InterfaceImplementations>
 // </InterfaceImplementations>
 
-// The struct types whose arrays this package holds inline (the go.arrays family), as the converter
-// admitted them: a `GoInlineArrayType` record per named type, a `GoInlineArrayKeys` record with the
-// count and a digest of every admitted type (anonymous ones included), a `GoInlineArrayAnonymous`
-// record per admitted anonymous type, a `GoInlineArraySeed` record per -inline-arrays seed, and a
-// `GoInlineArrays` record naming the rule when it is not the default. A -tests conversion applies the
-// same rule and seeds rather than deciding again, and refuses a production set that admits differently.
-// The section exists only while there is a record to hold.
-// <InlineArrays>
-[assembly: go.golib.GoInlineArrayAnonymous("224e7940aff713d1")]
-[assembly: go.golib.GoInlineArrayKeys(2, "992efdb651ddcf15")]
-[assembly: go.golib.GoInlineArrayType("F")]
-// </InlineArrays>
-
 // <ImplicitConversions>
 // </ImplicitConversions>
 
@@ -74,7 +61,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ADNWlKD6goKCgoKCgpSCgoKCpoKCgoKCgoKCgpSClIKUgqaCgoKCgoKmgoKClIKUgpSClIKUgqaCgoKCgg==")]
+[assembly: GoPositionMap("main.go", "main.cs", "ADBWlKD6goKCgoKCgpSCgoKCpoKCgoKCgoKCgpSClIKUgqaCgoKCgoKmgoKClIKUgpSClIKUgqaCgoKCgg==")]
 [assembly: GoPositionMap("stores.go", "stores.cs", "ABEolIKCgoKClIKCgpSCgoKCgoKCgoKUgoKCgoKCgqKUgoKCgoKCgpSUgoKCgoKCgpKCkJKCgg==", "75-75:1")]
 // </GoSourcePositionMaps>
 
@@ -93,12 +80,12 @@ public static partial class main_package
     // <TypeAccessibility>
     [GoBoxViews] internal partial struct slot {}
     [GoBoxViews] public partial struct E {}
-    [GoBoxViews] public partial struct F {}
-    [GoBoxViews] [GoValueClone("r")] public partial struct N {}
+    [GoBoxViews] [GoValueClone("arr")] public partial struct F {}
+    [GoBoxViews] [GoValueClone("F", "r")] public partial struct N {}
     [GoBoxViews] [GoValueClone("@in")] public partial struct O {}
     [GoBoxViews] [GoValueClone("arr", "ps", "ss")] public partial struct R {}
-    [GoBoxViews] [GoValueClone("arr", "m", "e")] public partial struct S {}
-    [GoBoxViews] public partial struct S_in {}
+    [GoBoxViews] [GoValueClone("arr", "m", "e", "@in")] public partial struct S {}
+    [GoBoxViews] [GoValueClone("arr")] public partial struct S_in {}
     [GoBoxViews] [GoValueClone("arr")] public partial struct T {}
     // </TypeAccessibility>
 

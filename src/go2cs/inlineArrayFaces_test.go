@@ -21,8 +21,8 @@ import (
 	"golang.org/x/tools/go/packages"
 )
 
-// facesFixture converts ten named structs whole (twelve types with the two anonymous element structs); five use their
-// array fields only through spelled faces, four each through one unspelled face, and one through a face only its
+// facesFixture converts ten named structs whole (twelve types with the two anonymous element structs); one uses its
+// array fields only through spelled faces, eight each through one unspelled face, and one through a face only its
 // _test.go file uses.
 const facesFixture = `package lib
 
@@ -62,8 +62,6 @@ func use(p unsafe.Pointer) {
 	s := (*Spelled)(p)
 	s.A[1] = 2
 	s.A[0] += 1
-	var boxed any = s.D[1]
-	_ = boxed
 	s.C[1].G = 4
 	fmt.Println(s.D[1])
 	_ = len(s.D[0])
@@ -90,8 +88,8 @@ func use(p unsafe.Pointer) {
 	_ = &na.M[1][2]
 
 	ns := (*NestedStored)(p)
-	var boxedWhole any = ns.M
-	_ = boxedWhole
+	var boxed any = ns.M[1]
+	_ = boxed
 
 	pa := (*Passed)(p)
 	_ = take(pa.A)
@@ -107,18 +105,22 @@ func use(p unsafe.Pointer) {
 // The automatic rule keeps out exactly the types whose array fields the package's non-test files use through an
 // unspelled face, each with a GO2CS2009 warning naming the face and the site; forced mode does not consult faces.
 func TestInlineArrayAdmissionKeepsOutAnUnspelledFace(t *testing.T) {
-	testFile := [2]string{"lib_test.go", "package lib\n\nfunc probe(x *TestOnly) *[4]int32 { return &x.A }\n"}
+	testFile := [2]string{"lib_test.go", "package lib\n\nfunc probe(x *TestOnly) []int32 { return x.A[:] }\n"}
 	a, _ := admitFixture(t, "", Options{}, [2]string{"lib.go", facesFixture}, testFile)
 
-	if got := admittedKeys(a); got != "anon:struct{G int32} example.com/lib.ElemAddr example.com/lib.Passed example.com/lib.Sliced example.com/lib.Spelled example.com/lib.Stored example.com/lib.TestOnly" {
-		t.Fatalf("admitted %q, want the five spelled types (Spelled with its element struct) and TestOnly", got)
+	if got := admittedKeys(a); got != "anon:struct{G int32} example.com/lib.Spelled example.com/lib.TestOnly" {
+		t.Fatalf("admitted %q, want Spelled (with its element struct) and TestOnly", got)
 	}
 
 	want := map[string]string{
+		"Sliced":       "field A is sliced (x.f[:]) at lib.go:",
 		"Addressed":    "field A is its address (&x.f) at lib.go:",
+		"ElemAddr":     "field A is an element's address (&x.f[i]) at lib.go:",
 		"BelowAddr":    "field A is an address below an element (&x.f[i].g, &x.f[i][j]) at lib.go:",
 		"NestedAddr":   "field M is an address below an element (&x.f[i].g, &x.f[i][j]) at lib.go:",
 		"NestedStored": "field M is a whole value (copied, stored, compared or returned) at lib.go:",
+		"Passed":       "field A is a whole value passed as an argument at lib.go:",
+		"Stored":       "field A is a whole value (copied, stored, compared or returned) at lib.go:",
 	}
 
 	if len(a.warnings) != len(want) {

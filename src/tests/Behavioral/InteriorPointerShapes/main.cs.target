@@ -3,9 +3,6 @@ namespace go;
 using fmt = fmt_package;
 using runtime = runtime_package;
 using @unsafe = unsafe_package;
-using System.Runtime.InteropServices;
-using go.arrays;
-using go.golib;
 
 partial class main_package {
 
@@ -20,9 +17,9 @@ partial struct pt {
     internal int64 x, y, z;
 }
 
-[global::go.golib.GoInlineLayout(Size = 20, Align = 4), StructLayout(LayoutKind.Explicit, Size = 20)] partial struct holder {
-    [FieldOffset(0)] internal int32 n;
-    [FieldOffset(4)] internal array4<uint32> arr;
+partial struct holder {
+    internal int32 n;
+    internal array<uint32> arr = new(4);
 }
 
 internal static readonly ж<methods> Ꮡtbl = new StaticBox<methods>(new methods(ver: 1));
@@ -101,9 +98,9 @@ internal static void main() {
     fmt.Println("6 slice write +4:", b);
     fmt.Println("6 slice read +2:", ~@unsafe.Pointer.To<uint16>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡ(b, 0)), 2)));
 
-    ref var h = ref heap<holder>(new holder(n: 7, arr: new array4<uint32>(10, 20, 30, 40)), out var Ꮡh);
-    (@unsafe.Pointer.To<uint32>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡh.Ꮡarr.ΔInlineArray<uint32>().at<uint32>(0)), 8))).Value = 33;
-    fmt.Println("7 array field write +8:", h.arr.ΔCopy());
+    ref var h = ref heap<holder>(new holder(n: 7, arr: array<uint32>([10, 20, 30, 40])), out var Ꮡh);
+    (@unsafe.Pointer.To<uint32>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡh.at(holder.Ꮡarr, 0)), 8))).Value = 33;
+    fmt.Println("7 array field write +8:", h.arr);
     fmt.Println("7 array field read via struct +12:", ~@unsafe.Pointer.To<uint32>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡh), 12)));
 
     var ip = interiorOfFresh();

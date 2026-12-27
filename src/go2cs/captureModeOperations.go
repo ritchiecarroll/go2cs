@@ -1636,17 +1636,6 @@ func bodyTakesReceiverFieldAddress(body *ast.BlockStmt, recvName string, recvObj
 			return true
 		}
 
-		// So is an element's address, `&v.f[i]`, of an array held inline (inlineArrayAddress). An element of golib's
-		// array<T> is boxed over the shared backing and needs none.
-		if array, ok := inlineArrayOfElement(addressed, info); ok {
-			if root, _, ok := inlineSliceStorageRoot(array, info); ok && root.Name == recvName && (recvObj == nil || info.ObjectOf(root) == recvObj) {
-				found = true
-				return false
-			}
-
-			return true
-		}
-
 		if receiverTypeParamArrayElement(addressed, recvName, recvObj, info) {
 			found = true
 			return false

@@ -3,9 +3,6 @@ namespace go;
 using fmt = fmt_package;
 using atomic = sync.atomic_package;
 using @unsafe = unsafe_package;
-using System.Runtime.InteropServices;
-using go.arrays;
-using go.golib;
 using sync;
 using ꓸꓸꓸany = variadic<any>;
 
@@ -15,9 +12,9 @@ partial struct E {
     internal nint a, b;
 }
 
-[global::go.golib.GoInlineLayout(Size = 8, Align = 2), StructLayout(LayoutKind.Explicit, Size = 8)] partial struct S_in /*dyn*/ {
-    [FieldOffset(0)] internal byte x;
-    [FieldOffset(2)] internal array3<uint16> arr;
+partial struct S_in /*dyn*/ {
+    internal byte x;
+    internal array<uint16> arr = new(3);
 }
 
 partial struct S {
@@ -28,9 +25,9 @@ partial struct S {
     internal S_in @in;
 }
 
-[global::go.golib.GoInlineLayout(Size = 40, Align = 8), StructLayout(LayoutKind.Explicit, Size = 40)] partial struct F {
-    [FieldOffset(0)] internal array4<nint> arr;
-    [FieldOffset(32)] internal nint n;
+partial struct F {
+    internal array<nint> arr = new(4);
+    internal nint n;
 }
 
 partial struct R {
@@ -85,15 +82,15 @@ internal static void fields() {
     line("add", @unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡx.Ꮡarr), 8) == @unsafe.Pointer.FromPinnedBox(Ꮡx.at(S.Ꮡarr, 1)), @unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡx), 8 + 24) == @unsafe.Pointer.FromPinnedBox(Ꮡx.at(S.Ꮡarr, 3)));
     line("typed", Ꮡ(array<nint>.Alias(x.arr[..], 4)) == Ꮡx.Ꮡarr, @unsafe.Pointer.To<nint>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡx.Ꮡarr), 8)) == Ꮡx.at(S.Ꮡarr, 1), Ꮡx.Ꮡarr.Reinterpret<array<nint>, nint>() == Ꮡx.at(S.Ꮡarr, 0));
     line("window", @unsafe.Pointer.FromPinnedBox(Ꮡ(array<nint>.Alias(x.arr[..], 4))) == @unsafe.Pointer.FromPinnedBox(Ꮡx.Ꮡarr), @unsafe.Pointer.FromPinnedBox(Ꮡ(array<nint>.Alias(x.arr[1..], 2))) == @unsafe.Pointer.FromPinnedBox(Ꮡx.at(S.Ꮡarr, 1)));
-    line("inner", @unsafe.Pointer.FromPinnedBox(Ꮡx.Ꮡin.of(S_in.Ꮡarr).ΔInlineArray<uint16>()) == @unsafe.Pointer.FromPinnedBox(Ꮡx.Ꮡin.of(S_in.Ꮡarr).ΔInlineArray<uint16>().at<uint16>(0)), @unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡx.Ꮡin), 2) == @unsafe.Pointer.FromPinnedBox(Ꮡx.Ꮡin.of(S_in.Ꮡarr).ΔInlineArray<uint16>().at<uint16>(0)));
+    line("inner", @unsafe.Pointer.FromPinnedBox(Ꮡx.Ꮡin.of(S_in.Ꮡarr)) == @unsafe.Pointer.FromPinnedBox(Ꮡx.Ꮡin.at(S_in.Ꮡarr, 0)), @unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡx.Ꮡin), 2) == @unsafe.Pointer.FromPinnedBox(Ꮡx.Ꮡin.at(S_in.Ꮡarr, 0)));
     line("structs", @unsafe.Pointer.FromPinnedBox(Ꮡx.Ꮡe) == @unsafe.Pointer.FromPinnedBox(Ꮡx.at(S.Ꮡe, 0)), @unsafe.Pointer.FromPinnedBox(Ꮡx.Ꮡe) == @unsafe.Pointer.FromPinnedBox(Ꮡx.at(S.Ꮡe, 0).Ꮡa), @unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡx.Ꮡe), 24) == @unsafe.Pointer.FromPinnedBox(Ꮡx.at(S.Ꮡe, 1).Ꮡb));
     line("nested", @unsafe.Pointer.FromPinnedBox(Ꮡx.Ꮡm) == @unsafe.Pointer.FromPinnedBox(Ꮡx.at(S.Ꮡm, 0)), @unsafe.Pointer.FromPinnedBox(Ꮡx.Ꮡm) == @unsafe.Pointer.FromPinnedBox(Ꮡx.at(S.Ꮡm, 0).at<int32>(0)), @unsafe.Pointer.FromPinnedBox(Ꮡx.at(S.Ꮡm, 1)) == @unsafe.Pointer.FromPinnedBox(Ꮡx.at(S.Ꮡm, 1).at<int32>(0)));
 
     ref var f = ref heap(new F(), out var Ꮡf);
-    line("first", @unsafe.Pointer.FromPinnedBox(Ꮡf) == @unsafe.Pointer.FromPinnedBox(Ꮡf.Ꮡarr.ΔInlineArray<nint>()), @unsafe.Pointer.FromPinnedBox(Ꮡf) == @unsafe.Pointer.FromPinnedBox(Ꮡf.Ꮡarr.ΔInlineArray<nint>().at<nint>(0)), @unsafe.Pointer.FromPinnedBox(Ꮡf.Ꮡarr.ΔInlineArray<nint>()) == @unsafe.Pointer.FromPinnedBox(Ꮡf.Ꮡarr.ΔInlineArray<nint>().at<nint>(0)));
+    line("first", @unsafe.Pointer.FromPinnedBox(Ꮡf) == @unsafe.Pointer.FromPinnedBox(Ꮡf.Ꮡarr), @unsafe.Pointer.FromPinnedBox(Ꮡf) == @unsafe.Pointer.FromPinnedBox(Ꮡf.at(F.Ꮡarr, 0)), @unsafe.Pointer.FromPinnedBox(Ꮡf.Ꮡarr) == @unsafe.Pointer.FromPinnedBox(Ꮡf.at(F.Ꮡarr, 0)));
 
     ref var n = ref heap(new N(), out var Ꮡn);
-    line("embed", @unsafe.Pointer.FromPinnedBox(Ꮡn) == @unsafe.Pointer.FromPinnedBox(Ꮡn.of(N.Ꮡarr).ΔInlineArray<nint>().at<nint>(0)), @unsafe.Pointer.FromPinnedBox(Ꮡn.ᏑF) == @unsafe.Pointer.FromPinnedBox(Ꮡn.of(N.Ꮡarr).ΔInlineArray<nint>()), @unsafe.Pointer.FromPinnedBox(Ꮡn.Ꮡr.Ꮡarr) == @unsafe.Pointer.FromPinnedBox(Ꮡn.Ꮡr.at(R.Ꮡarr, 0)));
+    line("embed", @unsafe.Pointer.FromPinnedBox(Ꮡn) == @unsafe.Pointer.FromPinnedBox(Ꮡn.at(N.Ꮡarr, 0)), @unsafe.Pointer.FromPinnedBox(Ꮡn.ᏑF) == @unsafe.Pointer.FromPinnedBox(Ꮡn.of(N.Ꮡarr)), @unsafe.Pointer.FromPinnedBox(Ꮡn.Ꮡr.Ꮡarr) == @unsafe.Pointer.FromPinnedBox(Ꮡn.Ꮡr.at(R.Ꮡarr, 0)));
 
     var r = Ꮡ(new R());
     line("refs", @unsafe.Pointer.FromPinnedBox(r.Ꮡarr) == @unsafe.Pointer.FromPinnedBox(r.at(R.Ꮡarr, 0)), @unsafe.Pointer.FromPinnedBox(r.Ꮡps) == @unsafe.Pointer.FromBox(r.at(R.Ꮡps, 0)), @unsafe.Pointer.FromPinnedBox(r.Ꮡss) == @unsafe.Pointer.FromPinnedBox(r.at(R.Ꮡss, 0)), @unsafe.Pointer.FromPinnedBox(r) == @unsafe.Pointer.FromPinnedBox(r.Ꮡs));

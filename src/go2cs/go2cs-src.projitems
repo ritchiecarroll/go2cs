@@ -588,8 +588,6 @@
     <None Include="$(MSBuildThisFileDirectory)inlineArrayLiftChain.go" />
     <None Include="$(MSBuildThisFileDirectory)inlineArrayLiftChain_test.go" />
     <None Include="$(MSBuildThisFileDirectory)inlineArrayOverCap_test.go" />
-    <None Include="$(MSBuildThisFileDirectory)inlineArrayPointerReads.go" />
-    <None Include="$(MSBuildThisFileDirectory)inlineArrayPointerReads_test.go" />
     <None Include="$(MSBuildThisFileDirectory)inlineArraySeed_test.go" />
     <None Include="$(MSBuildThisFileDirectory)inlineArrayStamp.go" />
     <None Include="$(MSBuildThisFileDirectory)inlineArrayValueRead.go" />
