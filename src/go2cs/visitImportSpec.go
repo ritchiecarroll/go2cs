@@ -908,6 +908,20 @@ func globalQualifyRooted(rooted string) string {
 	return "global::" + rooted
 }
 
+// rootedNameRegex matches the root of every name in a rendered type that starts at it: the type's own and each type
+// argument's.
+var rootedNameRegex = regexp.MustCompile(`(^|[^\p{L}\p{N}_.:@])` + RootNamespace + `\.`)
+
+// globalQualifyRootedNames is globalQualifyRooted for a whole type: `go.main_package.Lookup<go.@string, nint>` names the
+// root twice, and beside a `go.go` namespace each of the two needs the escape.
+func globalQualifyRootedNames(typeName string) string {
+	if !rootNamespaceShadowed() {
+		return typeName
+	}
+
+	return rootedNameRegex.ReplaceAllString(typeName, "${1}global::"+RootNamespace+".")
+}
+
 // rootQualifyIfAmbiguous prefixes an imported namespace with the root namespace ("go.") when its
 // leading segment also appears in the current package's namespace path. Without this, C# relative
 // name resolution binds the leading segment to the closer (current-namespace) match instead of the

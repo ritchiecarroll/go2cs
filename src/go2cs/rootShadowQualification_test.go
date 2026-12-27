@@ -40,6 +40,26 @@ func setShadowState(t *testing.T, namespace string, childNamespaces map[string]b
 	packageChildNamespaces = childNamespaces
 }
 
+// TestGlobalQualifyRootedNamesReachesEveryTypeArgument holds the escape of a whole type: each name that starts at the
+// root takes it, and a `go` further down a name, or one escaped already, does not.
+func TestGlobalQualifyRootedNamesReachesEveryTypeArgument(t *testing.T) {
+	const name = "go.main_package.Lookup<go.@string, nint, global::go.x_package.T<go.go.y_package.U[], Δgo.V>>"
+
+	setShadowState(t, "go", map[string]bool{"go.go": true})
+
+	const want = "global::go.main_package.Lookup<global::go.@string, nint, global::go.x_package.T<global::go.go.y_package.U[], Δgo.V>>"
+
+	if got := globalQualifyRootedNames(name); got != want {
+		t.Errorf("got  %s\nwant %s", got, want)
+	}
+
+	setShadowState(t, "go", map[string]bool{})
+
+	if got := globalQualifyRootedNames(name); got != name {
+		t.Errorf("with no `go.go` namespace the name stays as it is; got %s", got)
+	}
+}
+
 // Blocker A(b): a using-directive target composed DIRECTLY from packageNamespace (the -tests
 // production-class anchor and the test host's `using go.testing_runtime;`) bypassed rootQualified
 // entirely, so its leading `go` re-bound to the `go.go` namespace a go/* import contributes —

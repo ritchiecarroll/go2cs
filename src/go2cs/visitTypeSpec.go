@@ -317,13 +317,7 @@ func (v *Visitor) visitTypeSpec(typeSpec *ast.TypeSpec, doc *ast.CommentGroup) {
 		if definedOverInterface && !v.inFunction {
 			carrierAccess := getGoAccess(typeSpec.Name.Name)
 			carrierName := aliasName + DescriptorCarrierSuffix
-			underlying := typeName
-
-			if strings.HasPrefix(underlying, RootNamespace+".") {
-				underlying = globalQualifyRooted(underlying)
-			}
-
-			localNameAttr := fmt.Sprintf("[GoLocalName(\"%s\", Underlying = typeof(%s))] ", typeSpec.Name.Name, underlying)
+			localNameAttr := fmt.Sprintf("[GoLocalName(\"%s\", Underlying = typeof(%s))] ", typeSpec.Name.Name, globalQualifyRootedNames(typeName))
 
 			if v.typeAccessibilityAbsorbs(carrierName) {
 				v.recordTypeAccessibility("interface", carrierName, "", carrierAccess+" ", localNameAttr)
