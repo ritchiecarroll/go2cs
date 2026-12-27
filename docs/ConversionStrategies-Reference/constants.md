@@ -1007,7 +1007,7 @@ at a `^`, and its operand stays an integer that C# converts after the complement
     float64 b = ~0;
     float64 c = ~5 + 1D;
     float32 d = -(~0);
-    float64 e = ~0 * 2.5D;
+    float64 e = /* ^0 * 2.5 */ -2.5D;
 ```
 
 An operand past `int32` keeps the integer rendering it has elsewhere (`^0xFFFFFFFF` is
