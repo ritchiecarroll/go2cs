@@ -3076,6 +3076,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckNonSelfConstraintSliceArg() => CheckTarget("NonSelfConstraintSliceArg");
 
     [TestMethod]
+    public void CheckNumberAtElementPlace() => CheckTarget("NumberAtElementPlace");
+
+    [TestMethod]
     public void CheckOpenGenericPointerImplement() => CheckTarget("OpenGenericPointerImplement");
 
     [TestMethod]

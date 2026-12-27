@@ -146,9 +146,9 @@ internal static void moves() {
     }
     @unsafe.Pointer far = @unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡ(s, 3)), 400);
     var back = @unsafe.Pointer.To<int32>(@unsafe.Add(far, -400));
-    fmt.Println("a walk", n, back.Value, back == Ꮡ(s, 3), (uintptr)far - (uintptr)end, ~@unsafe.Pointer.To<int64>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡ(s, 0)), 8)));
+    fmt.Println("a walk", n, back.Value, back == Ꮡ(s, 3), (uintptr)far - (uintptr)end, @unsafe.At<int32, int64>(s, 0, 8));
     var c = s[..2];
-    fmt.Println("within the capacity", ~@unsafe.Pointer.To<int32>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡ(c, 0)), 12)));
+    fmt.Println("within the capacity", @unsafe.At<int32, int32>(c, 0, 12));
     ref var q = ref heap<three>(new three(1, 2, 3), out var Ꮡq);
     (@unsafe.Pointer.To<nint>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡq.Ꮡa), 16))).Value = 30;
     fmt.Println("a struct of numbers", q, ~@unsafe.Pointer.To<nint>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡq.Ꮡc), -8)));

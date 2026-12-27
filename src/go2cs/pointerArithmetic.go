@@ -125,10 +125,7 @@ func (v *Visitor) pointerArithmeticEmission(callExpr *ast.CallExpr) (string, boo
 		return "", false
 	}
 
-	saved := v.pointerArithmeticBase
-	v.pointerArithmeticBase = leaf
-	sum := v.convExpr(ast.Unparen(callExpr.Args[0]), nil)
-	v.pointerArithmeticBase = saved
+	sum := v.pointerArithmeticSum(callExpr, leaf)
 
 	if rounded {
 		if strings.Count(sum, pointerArithmeticSentinel) != 1 {
@@ -143,16 +140,9 @@ func (v *Visitor) pointerArithmeticEmission(callExpr *ast.CallExpr) (string, boo
 		return fmt.Sprintf("@unsafe.MoveTo(@unsafe.Number(%s, out var %s), %s)", v.convExpr(base, nil), number, strings.Replace(sum, pointerArithmeticSentinel, number, 1)), true
 	}
 
-	var offset string
+	offset, ok := pointerArithmeticOffset(sum)
 
-	switch {
-	case strings.HasPrefix(sum, pointerArithmeticSentinel+" + "):
-		offset = sum[len(pointerArithmeticSentinel)+3:]
-	case strings.HasPrefix(sum, pointerArithmeticSentinel+" - "):
-		offset = "(uintptr)0" + sum[len(pointerArithmeticSentinel):]
-	}
-
-	if offset == "" || strings.Contains(offset, pointerArithmeticSentinel) {
+	if !ok {
 		v.showWarning("@pointerArithmeticEmission - line %d: `unsafe.Pointer(uintptr(P) + n)` did not render with P first (got %q); the pointer is made from the number and keeps nothing", v.fset.Position(callExpr.Pos()).Line, sum)
 		return "", false
 	}
@@ -162,6 +152,30 @@ func (v *Visitor) pointerArithmeticEmission(callExpr *ast.CallExpr) (string, boo
 	v.markCarriedPointerConversion(base)
 
 	return fmt.Sprintf("@unsafe.Add(%s, %s)", v.convExpr(base, nil), offset), true
+}
+
+// pointerArithmeticSum renders the sum of an arithmetic form, with the sentinel in the place of its leaf.
+func (v *Visitor) pointerArithmeticSum(callExpr, leaf *ast.CallExpr) string {
+	saved := v.pointerArithmeticBase
+	v.pointerArithmeticBase = leaf
+	sum := v.convExpr(ast.Unparen(callExpr.Args[0]), nil)
+	v.pointerArithmeticBase = saved
+
+	return sum
+}
+
+// pointerArithmeticOffset is what the rendered sum adds to its leaf, or false where the leaf is not first in it, once.
+func pointerArithmeticOffset(sum string) (string, bool) {
+	var offset string
+
+	switch {
+	case strings.HasPrefix(sum, pointerArithmeticSentinel+" + "):
+		offset = sum[len(pointerArithmeticSentinel)+3:]
+	case strings.HasPrefix(sum, pointerArithmeticSentinel+" - "):
+		offset = "(uintptr)0" + sum[len(pointerArithmeticSentinel):]
+	}
+
+	return offset, offset != "" && !strings.Contains(offset, pointerArithmeticSentinel)
 }
 
 // markCarriedPointerArgument marks the first argument of unsafe.Add: golib receives it as a pointer.

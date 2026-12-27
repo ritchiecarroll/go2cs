@@ -1855,28 +1855,6 @@ another TLS test.
 
 Tracked in [#168](https://github.com/ritchiecarroll/go2cs/issues/168).
 
-## <a id="pinning-one-buffer-element-in-a-loop-is-slow"></a>Pinning the address of one buffer element in a loop is slow {#pinning-one-buffer-element-in-a-loop-is-slow}
-
-<!-- 2026-12-20 lane G: client-go v0.37.0 tools/remotecommand, TestWebSocketClient_MultipleWriteChannels, linux-x64 at
-     16358a5f47: Go passes in under half a second; converted fails at its own 30 s wait.ForeverTestTimeout, 2 of 2 runs,
-     and the package run completes. Stack: gorilla/websocket maskBytes (mask.go:25 once per call, :44 once per word)
-     -> unsafe.Pointer.FromPinnedBox -> ManagedPointerTokens.RegisterPinned -> KeepDisplaced -> KeepIn. Probe of the
-     :25 shape: 5k/10k/20k/40k pins 20/181/881/1434 ms with no collection, 100/60/120/237 ms with runtime.GC() every
-     1000; Go 0-5 ms. Cost of the cure with i9 (COORD 2026-12-20; the registry change is i9's G2, 6f01027bdf).
-     2026-12-21: the part that grew with each pin is cured (i9, claude/i9-pin-resolve-scan and its follow-ups): the test
-     above passes, at 23.6 s of its 30 at b0f574444d, and the cost of one pin no longer depends on the pins before it.
-     2026-12-27 (C3, issue 167): ж.SharedPin.cs, SharedPinTests. linux-x64, Release JIT, a busy box: one pin 2,055 ns before,
-     68 after; masking 4,096 bytes 603 us and 197 us; Go 1.5 ns and 0.18 us. -->
-Converting the address of a slice or array element to a number, as in `uintptr(unsafe.Pointer(&b[0]))`, pins the
-element so that .NET cannot move it. Go does nothing there, and a pin costs far more than reading the element. A hot
-loop that does this once per word, such as `gorilla/websocket`'s frame masking, makes a program that writes many
-frames many times slower than in Go. It finishes, but a test with a short deadline can fail.
-
-In the release after 1.26.12.1, pointers to one element share one pin while any of them is in use, and masking a frame of
-4,096 bytes takes a third of the time it takes with 1.26.12.1.
-
-Tracked in [#167](https://github.com/ritchiecarroll/go2cs/issues/167).
-
 ## A single-file publish with composite ReadyToRun runs out of memory
 
 A converted program's project turns ReadyToRun on for `dotnet publish`. When the publish is also a single file
@@ -8931,3 +8909,34 @@ new one. It then compared the element with itself, and a func that is not nil is
      TestUnstableRestore and TestUnstableNextSnapshot/1 compare a raftpb.Snapshot with its proto.Clone through
      require.Equal. Run on linux with packages 1.26.11.1 and 1.26.12.1-ci.51687992725: false in both, and proto.Equal
      true. Guard: behavioral row DeepEqual, the lines over infoAt and nans, red at 1e78772c53. -->
+
+## <a id="with-go2cs-126122-or-earlier-pinning-the-address-of-one-buffer-element-in-a-loop-is-slow"></a>With go2cs 1.26.12.2 or earlier, pinning the address of one buffer element in a loop is slow {#with-go2cs-126122-or-earlier-pinning-the-address-of-one-buffer-element-in-a-loop-is-slow}
+
+**Symptom.** A program that reads or writes a word of a buffer through its address, as in
+`*(*uintptr)(unsafe.Pointer(uintptr(unsafe.Pointer(&b[0])) + uintptr(i))) ^= key`, or that converts `&b[0]` to a number, once
+per word, runs many times slower than in Go. `gorilla/websocket`'s frame masking is such a loop: a message of 4,096 bytes
+sent and echoed takes about 2.6 ms with 1.26.12.1, and in Go 0.015 ms. The program finishes, but a test with a short deadline can fail.
+
+**Cause.** The address of an element pins the array, so that .NET cannot move it, and each word took a pin of its own. Go does
+nothing there.
+
+In 1.26.12.2 pointers to one element share one pin, and the masking itself takes a third of its time.
+
+**Fixed in the release after 1.26.12.2**: a word read or written in place needs no pointer. The echo above takes 0.12 to 0.28 ms. Converting an address to a number still costs 0.1 to 0.25 µs, where Go's costs
+almost nothing.
+
+**Workaround on 1.26.12.2 or earlier.** Convert with `-tags appengine` for `gorilla/websocket`: the package then masks byte by byte, with no pointer.
+In your own code, use `encoding/binary`: `binary.LittleEndian.PutUint64(b[i:], binary.LittleEndian.Uint64(b[i:]) ^ key)`.
+
+Tracked in [#167](https://github.com/ritchiecarroll/go2cs/issues/167).
+<!-- 2026-12-20 lane G: client-go v0.37.0 tools/remotecommand, TestWebSocketClient_MultipleWriteChannels, linux-x64 at
+     16358a5f47: Go passes in under half a second; converted fails at its own 30 s wait.ForeverTestTimeout, 2 of 2 runs,
+     and the package run completes. Stack: gorilla/websocket maskBytes (mask.go:25 once per call, :44 once per word)
+     -> unsafe.Pointer.FromPinnedBox -> ManagedPointerTokens.RegisterPinned -> KeepDisplaced -> KeepIn. Probe of the
+     :25 shape: 5k/10k/20k/40k pins 20/181/881/1434 ms with no collection, 100/60/120/237 ms with runtime.GC() every
+     1000; Go 0-5 ms. Cost of the cure with i9 (COORD 2026-12-20; the registry change is i9's G2, 6f01027bdf).
+     2026-12-21: the part that grew with each pin is cured (i9, claude/i9-pin-resolve-scan and its follow-ups): the test
+     above passes, at 23.6 s of its 30 at b0f574444d, and the cost of one pin no longer depends on the pins before it.
+     2026-12-27 (C3, issue 167): ж.SharedPin.cs, SharedPinTests. linux-x64, Release JIT, a busy box: one pin 2,055 ns before,
+     68 after; masking 4,096 bytes 603 us and 197 us; Go 1.5 ns and 0.18 us.
+     2026-12-27 (C3, issue 167): cured. elementPlace.go and unsafe.At; ж.SharedPin.cs. The echo run with gorilla/websocket v1.5.3 unmodified. -->
