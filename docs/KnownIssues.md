@@ -9999,8 +9999,10 @@ pointer is not affected.
 
 **Cause.** An array field has memory of its own in C#, and the slice held that memory, not the object around it.
 
-**Fixed in the release after 1.26.12.2.** One form is left: a generic struct with an array of `T`, such as `vals [6]T`, where `T` is
-an array itself. An element that nothing was stored in before `SetFinalizer` does not keep the object. The workaround holds there.
+**Fixed in the release after 1.26.12.2.** Two rare forms are left. One is a generic struct with an array of `T`, such as `vals [6]T`, where `T` is
+an array itself. An element that nothing was stored in before `SetFinalizer` does not keep the object. And where a cleanup is put on a few elements
+of a slice whose elements hold more than 1,024 arrays, a slice of an array far behind them does not keep it. The workaround holds
+in both.
 
 **Workaround on 1.26.12.2 or earlier.** Keep the object beside the slice, as in `struct { owner *buf; b []byte }`, or call `runtime.KeepAlive(b)` after
 the last use of the slice.
