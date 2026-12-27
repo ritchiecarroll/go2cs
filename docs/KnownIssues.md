@@ -738,28 +738,6 @@ Tracked in [#70](https://github.com/ritchiecarroll/go2cs/issues/70).
      (1.26.11.1: an element pinned so was wrong all the same). The A reviewer (COORD 164946Z), eight goroutines with collections: two
      numbers of one pointer variable differed 14 times of 672,000. -->
 
-## <a id="a-finalizer-that-sets-itself-again-ends-the-program"></a>A finalizer that sets itself again ends the program {#a-finalizer-that-sets-itself-again-ends-the-program}
-
-**Symptom.** The program ends with `fatal error: runtime.SetFinalizer: finalizer already set` and exit code 2, after its first
-garbage collection, where a finalizer sets a finalizer on its own object again:
-
-```go
-func (t *tick) ran() {
-	t.count.Add(1)
-	runtime.SetFinalizer(t, (*tick).ran)
-}
-```
-
-Go programs do this to be told of every collection. The memory tuners of `github.com/bytedance/gopkg` (`util/gctuner`) and of
-TiDB (`pkg/util/gctuner`) hold this code. No `recover` catches the error.
-
-**Cause.** Go forgets an object's finalizer when it runs it. go2cs keeps it on record, and takes the new one for a second.
-
-**Workaround.** Clear it first: `runtime.SetFinalizer(t, nil)` on the line before.
-<!-- 2026-12-27 (C3, J437). The same with go2cs 1.26.11.1 and 1.26.12.1, run on linux-x64 beside go1.26.12 with the released converters
-     and packages; the workaround equals Go with both. s_finalizerRegistry in src/core/runtime/mfinal.cs keeps the entry after
-     GoFinalizerSentinel ran. The two tuners were read, not run. -->
-
 ## <a id="a-finalizer-can-run-while-a-slice-of-its-objects-array-is-in-use"></a>A finalizer can run while a slice of its object's array is still in use {#a-finalizer-can-run-while-a-slice-of-its-objects-array-is-in-use}
 
 **Symptom.** An object has an array as a field and a finalizer. The program keeps only a slice of that array, or a pointer to
@@ -9806,3 +9784,29 @@ A pointer to a named struct builds, and so does the assignment `h.k, h.v = 1, 2`
 `for k, v := range xs { h.k, h.v = k, v }`.
 <!-- 2026-12-26 (P5, J394, found by the reviewer of claude/p5-jan-tuple-call-order). The select form was found with the cure.
      Built with 1.26.11.1 and with master 41428c7ddc's converter. Guard: behavioral row UnnamedStructTargets. -->
+
+## <a id="with-go2cs-126122-or-earlier-a-finalizer-that-sets-itself-again-ends-the-program"></a>With go2cs 1.26.12.2 or earlier, a finalizer that sets itself again ends the program {#with-go2cs-126122-or-earlier-a-finalizer-that-sets-itself-again-ends-the-program}
+
+**Symptom.** The program ends with `fatal error: runtime.SetFinalizer: finalizer already set` and exit code 2, after its first
+garbage collection, where a finalizer sets a finalizer on its own object again:
+
+```go
+func (t *tick) ran() {
+	t.count.Add(1)
+	runtime.SetFinalizer(t, (*tick).ran)
+}
+```
+
+Go programs do this to be told of every collection. The memory tuners of `github.com/bytedance/gopkg` (`util/gctuner`) and of
+TiDB (`pkg/util/gctuner`) hold this code. No `recover` catches the error.
+
+**Cause.** Go forgets an object's finalizer when it runs it. go2cs kept it on record, and took the new one for a second.
+
+**Fixed in the release after 1.26.12.2.**
+
+**Workaround on 1.26.12.2 or earlier.** Clear it first: `runtime.SetFinalizer(t, nil)` on the line before.
+<!-- 2026-12-27 (C3, J437). The same with go2cs 1.26.11.1 and 1.26.12.1, run on linux-x64 beside go1.26.12 with the released converters
+     and packages; the workaround equals Go with both. s_finalizerRegistry in src/core/runtime/mfinal.cs keeps the entry after
+     GoFinalizerSentinel ran. The two tuners were read, not run.
+     2026-12-27 (C3): cured, the sentinel ends the registration before it hands the finalizer on (ForgetFinalizer). Guard: row
+     FinalizerSetsItselfAgain. -->
