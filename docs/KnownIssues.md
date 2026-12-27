@@ -618,7 +618,9 @@ Tracked in [#71](https://github.com/ritchiecarroll/go2cs/issues/71).
 `(*int)(unsafe.Add(unsafe.Pointer(&t.arr[3]), 8))` is `&t.n`. Here a read or a write through it panics with
 `a *int that pointer arithmetic moved outside the Go array or variable it was made from cannot be read or written`. So does a
 pointer moved the other way, from `&t.n` down into `t.arr`, and one moved from field to field in a struct that holds an array,
-a string, a slice, a map or a pointer. The pointer itself works as in Go: it is compared, moved on and moved back in.
+a string, a slice, a map or a pointer. The pointer itself works as in Go: it is compared, moved on and moved back in. Against
+the pointer of the field that it has reached it is unequal, in silence: see
+[the next entry](#a-pointer-moved-past-the-end-of-an-array-is-unequal-to-the-pointer-of-what-lies-beside-it).
 
 The commonest case is a matrix walked flat. For `var m [3][4]int`, `*(*int)(unsafe.Add(unsafe.Pointer(&m[0][0]), i*8))` is
 refused from `i` 4 on, since each row is an array with storage of its own.
@@ -640,6 +642,63 @@ Tracked in [#101](https://github.com/ritchiecarroll/go2cs/issues/101).
      ruling: by name, and never the memory). Before, the read answered whatever lay there and the write damaged another object,
      in silence; GO2CS2009 warned at the conversion. golib NativeExtent; GolibTests OutsideItsArrayTests. Measured with a
      converted probe of 13 shapes against go run. -->
+
+## <a id="a-pointer-moved-past-the-end-of-an-array-is-unequal-to-the-pointer-of-what-lies-beside-it"></a>A pointer moved past the end of an array is unequal to the pointer of what lies beside it {#a-pointer-moved-past-the-end-of-an-array-is-unequal-to-the-pointer-of-what-lies-beside-it}
+
+**Symptom.** A pointer is made from an element of an array and moved with `unsafe.Add` past the array's last element. In Go
+it then equals the pointer of the field that follows the array. Here the two are unequal. **It is silent**, and a map or a
+visited set keyed by `unsafe.Pointer` misses it:
+
+```go
+type rec struct {
+	A [4]int32
+	B [2]string
+	N int64
+}
+
+var v rec
+end := unsafe.Add(unsafe.Pointer(&v.A[0]), 16) // one past A's last element
+fmt.Println(end == unsafe.Pointer(&v.B), end == unsafe.Pointer(&v.B[0])) // Go: true true, go2cs: false false
+```
+
+The same holds for:
+- a pointer moved from the last element: `unsafe.Add(unsafe.Pointer(&v.A[3]), 4)` against `unsafe.Pointer(&v.B)`;
+- an array of any element type, and a field that is no array: `unsafe.Add(unsafe.Pointer(&v.B[0]), 32)` against
+  `unsafe.Pointer(&v.N)`;
+- the rows of an array of arrays: for `var aa [2][3]int16`, `unsafe.Add(unsafe.Pointer(&aa[0][0]), 8)` against
+  `unsafe.Pointer(&aa[1][1])`, and `unsafe.Add(unsafe.Pointer(&aa[0][2]), 2)` against `unsafe.Pointer(&aa[1][0])`;
+- the elements of a slice of arrays: for `xs` a `[][3]int16`, `unsafe.Add(unsafe.Pointer(&xs[0][0]), 6)` against
+  `unsafe.Pointer(&xs[1][0])` and against `unsafe.Pointer(&xs[1])`.
+
+A pointer moved from the array field or from the struct is equal as in Go:
+`unsafe.Add(unsafe.Pointer(&v.A), 16) == unsafe.Pointer(&v.B)` and `unsafe.Add(unsafe.Pointer(&v), 48) == unsafe.Pointer(&v.N)`.
+So is one row against the next, `unsafe.Add(unsafe.Pointer(&aa[0]), 6) == unsafe.Pointer(&aa[1])`, from go2cs 1.26.12.1 on.
+The moved pointer also comes back as in Go: `unsafe.Add(end, -4) == unsafe.Pointer(&v.A[3])`.
+
+A read or a write through the moved pointer is not silent. It panics by name, as
+[the entry above](#a-pointer-moved-from-an-array-to-the-field-beside-it-cannot-be-read-or-written) says.
+
+**Cause.** go2cs keeps an array's elements in storage of their own, outside the struct or the array that holds it. A pointer
+made from an element is a place in that storage. Moved past the last element it is a place behind that storage, and not the
+place of the next field in the struct.
+
+**Workaround.** Make the pointer from the struct, or from the array field:
+
+```go
+unsafe.Add(unsafe.Pointer(&v), unsafe.Offsetof(v.B))   // equals unsafe.Pointer(&v.B)
+unsafe.Add(unsafe.Pointer(&v.A), unsafe.Sizeof(v.A))   // equals unsafe.Pointer(&v.B)
+```
+
+Both can be read and written through as well: `(*[2]string)(unsafe.Add(unsafe.Pointer(&v), unsafe.Offsetof(v.B)))` is
+`&v.B`. In an array of arrays, move from one row to the next and not from an element.
+<!-- 2026-12-27 (P3, J476, COORD 20261227T135215Z; found in the last hunt before 1.26.12.2, with programs for issue 71).
+     Run on linux/amd64 beside go1.26.12, three runs each, with the published 1.26.12.1 and 1.26.11.1 packages and with the
+     source of b097a82c07: one program of nine lines holds every form of this entry. Lines 01 to 04 (the forms listed as
+     unequal) are false where Go says true on all three; the forms listed as equal, the way back and the workaround with
+     its read and write are Go's on all three, but for the row against the next row, which is false on 1.26.11.1.
+     On b097a82c07 `unsafe.Add(unsafe.Pointer(&aa), 8) == unsafe.Pointer(&aa[1][1])` is true as well (issue 71's cure);
+     on 1.26.12.1 it is false, which the entry for issue 71 above covers. On 1.26.11.1 a write through the moved pointer
+     went to another place in silence; from 1.26.12.1 on it panics by name. -->
 
 ## <a id="the-distance-between-two-addresses-in-a-struct-that-holds-a-pointer-can-be-wrong"></a>In a struct that holds a pointer, the number of a field's address is not the struct's plus the offset {#the-distance-between-two-addresses-in-a-struct-that-holds-a-pointer-can-be-wrong}
 
