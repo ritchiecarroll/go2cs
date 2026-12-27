@@ -5732,7 +5732,7 @@ the zero value ([Nil and Zero Values](#nil-and-zero-values)). A `range` loop bec
 `(index, value)` pairs ([Loops, Range and Labels](#loops-range-and-labels)). The witness is part of the function's C#
 signature, so a call with a `[]Shape` names one too, `ShapeΔshapeOf<Shape>`, which calls through the interface.
 
-A function whose constraint is an alias of an interface without a name still gets a copy of the slice, made of
+A function whose constraint is `error`, or an alias of an interface without a name, still gets a copy of the slice, made of
 adapters. go2cs refuses such a call by name with [`GO2CS2006`](DiagnosticCodes.md) where the function could show the
 difference.
 

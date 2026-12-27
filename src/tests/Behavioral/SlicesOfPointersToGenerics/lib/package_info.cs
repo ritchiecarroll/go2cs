@@ -49,7 +49,6 @@ using static go.SlicesOfPointersToGenerics.lib_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("errors.go", "errors.cs", "yMKClKbCgg==")]
 [assembly: GoPositionMap("lib.go", "lib.cs", "AAgKoICiwICiwqKUgpSUooKClJTCgpQ=")]
 [assembly: GoPositionMap("values.go", "values.cs", "AAwcwKLAgKLCgpSU0oKUlKKCgpQ=")]
 // </GoSourcePositionMaps>
@@ -90,14 +89,11 @@ public static partial class lib_package
     // <ShapeWitnesses>
     public interface KeyedΔshape<T> { static abstract @string String(T self); }
     public interface NamerΔshape<T> { static abstract @string Name(T self); }
-    public interface errorΔshape<T> { static abstract @string Error(T self); }
     public interface fmtꓸStringerΔshape<T> { static abstract @string String(T self); }
     public readonly partial struct KeyedΔshapeDyn<T> : KeyedΔshape<T> { static global::System.Func<T, @string> ᴛString; public static @string String(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛString, typeof(T), "String")(self); }
     public readonly partial struct KeyedΔshapeOf<T> : KeyedΔshape<T> where T : Keyed { public static @string String(T self) => self.String(); }
     public readonly partial struct NamerΔshapeDyn<T> : NamerΔshape<T> { static global::System.Func<T, @string> ᴛName; public static @string Name(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛName, typeof(T), "Name")(self); }
     public readonly partial struct NamerΔshapeOf<T> : NamerΔshape<T> where T : Namer { public static @string Name(T self) => self.Name(); }
-    public readonly partial struct errorΔshapeDyn<T> : errorΔshape<T> { static global::System.Func<T, @string> ᴛError; public static @string Error(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛError, typeof(T), "Error")(self); }
-    public readonly partial struct errorΔshapeOf<T> : errorΔshape<T> where T : error { public static @string Error(T self) => self.Error(); }
     public readonly partial struct fmtꓸStringerΔshapeDyn<T> : fmtꓸStringerΔshape<T> { static global::System.Func<T, @string> ᴛString; public static @string String(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛString, typeof(T), "String")(self); }
     public readonly partial struct fmtꓸStringerΔshapeOf<T> : fmtꓸStringerΔshape<T> where T : fmt_package.Stringer { public static @string String(T self) => self.String(); }
     // </ShapeWitnesses>

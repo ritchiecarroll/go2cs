@@ -36,8 +36,6 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
-[assembly: GoImplement<code, error>]
-[assembly: GoImplement<failure, error>(Pointer = true)]
 [assembly: GoImplement<go.net.netip_package.Addr, go.SlicesOfPointersToGenerics.lib_package.Keyed>]
 [assembly: GoImplement<own, fmt_package.Stringer>]
 [assembly: GoImplement<own, go.SlicesOfPointersToGenerics.lib_package.Keyed>]
@@ -71,8 +69,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("errors.go", "errors.cs", "AA0YuJTCgoKUpqCUoraiggAJCrCApoKigoKQkqCQkqCSgoKCgoKQkoKgkoKg", "29-29:1;46-46:1;47-47:2;47-47:3;48-48:4;54-54:5;56-56:6;58-58:7")]
-[assembly: GoPositionMap("main.go", "main.cs", "ABAmgoKU6ti4lKCAoqCAosCAoqCAooKigoKUopCSgpSg+IKCgoK2poKCgpCkkoKCgoKCgoKCgoKCgoKCoICAkoKCgoKCgoKCkJKCwqSCgpSCgoKCkoCCpICCtICCpJSUgg==", "49-49:1;53-53:1;68-71:1;70-70:1.1;87-87:2;96-96:3;99-99:4;109-120:5", "", "", "", "82:49,83:9")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABAmgoKU6ti4lKCAoqCAosCAoqCAooKigoKUopCSgpSg+IKCgoK2poKCgpCkkoKCgoKCgoKCgoKCgoKCoICAkoKCgoKCgoKCkJKCwqSCgpSCgoKCkoCCpICCtICCpJSU", "49-49:1;53-53:1;68-71:1;70-70:1.1;87-87:2;96-96:3;99-99:4;109-120:5", "", "", "", "82:49,83:9")]
 [assembly: GoPositionMap("values.go", "values.cs", "AA4c2JaCgoKCgoKCgoKS")]
 // </GoSourcePositionMaps>
 
@@ -89,9 +86,6 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    internal partial struct code {}
-    internal partial struct failure {}
-    [GoTypeArgs("E")] internal partial struct group<E, EΔerror, EΔlibꓸerror> {}
     internal partial struct opts {}
     internal partial struct own {}
     internal partial struct p {}
@@ -109,22 +103,10 @@ public static partial class main_package
     // <ImportInitializers>
     [GoInit] internal static void initᴛᴛimportꓸSlicesOfPointersToGenericsꓸlib() => builtin.initPackage(typeof(SlicesOfPointersToGenerics.lib_package));
     [GoInit] internal static void initᴛᴛimportꓸbytes() => builtin.initPackage(typeof(bytes_package));
-    [GoInit] internal static void initᴛᴛimportꓸerrors() => builtin.initPackage(typeof(errors_package));
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
     [GoInit] internal static void initᴛᴛimportꓸgoꓸast() => builtin.initPackage(typeof(global::go.go.ast_package));
     [GoInit] internal static void initᴛᴛimportꓸgoꓸparser() => builtin.initPackage(typeof(global::go.go.parser_package));
     [GoInit] internal static void initᴛᴛimportꓸnetꓸnetip() => builtin.initPackage(typeof(net.netip_package));
     [GoInit] internal static void initᴛᴛimportꓸtime() => builtin.initPackage(typeof(time_package));
     // </ImportInitializers>
-
-    // A generic declaration under a non-self method-set constraint can take a SHAPE WITNESS: its type
-    // parameter stays the Go type itself, and a method call through it goes through a witness struct.
-    // Each constraint's witness interface, its generic witness for a type that implements it in C#, and
-    // one witness per (pointer, constraint) pair are declared once here, so every use names the same type.
-
-    // <ShapeWitnesses>
-    internal readonly partial struct failureжerrorΔshape : errorΔshape<ж<failure>> { public static @string Error(ж<failure> self) => self.Error(); }
-    public interface errorΔshape<T> { static abstract @string Error(T self); }
-    public readonly partial struct errorΔshapeOf<T> : errorΔshape<T> where T : error { public static @string Error(T self) => self.Error(); }
-    // </ShapeWitnesses>
 }
