@@ -2626,6 +2626,32 @@ Tracked in [#87](https://github.com/ritchiecarroll/go2cs/issues/87).
      fmt.Println with a String method; both workarounds with 1.26.12.1's state only. The method does not build with
      1.26.11.1 (CS0122). `var _ lib.Mer = T{}` for the embedded pointer does not build (CS1620). -->
 
+## <a id="an-assertion-misses-a-struct-with-a-method-of-its-own-named-like-an-interfaces-unexported-one"></a>An assertion misses a struct that has a method of its own with the name of the interface's unexported method {#an-assertion-misses-a-struct-with-a-method-of-its-own-named-like-an-interfaces-unexported-one}
+
+**Symptom.** An interface of another package has an unexported method, and your struct embeds it and has a method of the same
+name, as with go.opentelemetry.io's `trace.Span`, which has an unexported `span` from its package `embedded`:
+
+```go
+type Wrap struct{ trace.Span }
+type Over struct{ Wrap }
+
+func (Over) span() string { return "own" }
+```
+
+In Go the two `span` are different methods, since each belongs to its package, and an `Over` is a `trace.Span`. Here
+`_, ok := any(&Over{}).(trace.Span)` sets `ok` to false, **with no message**, a type switch takes its `default`, and
+`reflect`'s `Implements` answers false. This happens for the pointer, with any signature of your method, and also where the
+method comes from another struct that yours embeds or where yours embeds `trace.Span` itself. The value, `any(Over{})`, is
+right, except where the struct that `Over` embeds is named like the interface, `type Span struct{ trace.Span }`: then the value
+reads false too. A field with that name does no harm.
+
+**Workaround.** Give your method another name, or name each conversion once in the package that declares the struct, and the
+assertions find it: `var _ trace.Span = (*Over)(nil)` for the pointer, and `var _ trace.Span = Over{}` for the value.
+<!-- 2026-12-27 (A's reviewer, J415; P1): nine structs, value and pointer, an assertion, a type switch and Implements, beside
+     go1.26.12, linux/amd64, converter of a6dc9887b8 over master d8482508bf: 9 of 18 read false; with the nine conversions
+     all 18 are equal to Go. The converter leaves out the forwarder for the other package's method where C# has no room for a second
+     method of the name (promotedFromMark, src/go2cs/visitStructType.go). -->
+
 ## <a id="a-variadic-parameter-of-your-own-string-type-does-not-take-an-empty-string-after-the-first-value"></a>A variadic parameter of your own string type does not take an empty string or a constant expression after the first value {#a-variadic-parameter-of-your-own-string-type-does-not-take-an-empty-string-after-the-first-value}
 
 **Symptom.** With `type Name string` and `func all(v ...Name)`, `all("x", "")` and `all("x", "a"+"b")` do not build (CS1503, or
