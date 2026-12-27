@@ -30,6 +30,7 @@ using System.Runtime.CompilerServices;
 // when referenced.
 
 // <ExportedTypeAliases>
+[assembly: GoDynamicTypeLift("7374727563747b4572726e6f20696e7433323b20436f646520696e7433327d", "os_checkClonePidfd_sigInfo__")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -129,7 +130,6 @@ public static partial class syscall_package
     [GoValueClone("name")] internal partial struct iflags {}
     [GoBoxViews] internal partial struct mmapper {}
     [GoLocalName("sigInfo")] internal partial struct os_checkClonePidfd_sigInfo {}
-    internal partial struct os_checkClonePidfd_sigInfo__ {}
     internal partial struct pollFd {}
     [GoValueClone("X__val")] internal partial struct sigset_t {}
     public partial interface Conn {}
@@ -202,6 +202,7 @@ public static partial class syscall_package
     [GoValueClone("Sysname", "Nodename", "Release", "Version", "Machine", "Domainname")] public partial struct Utsname {}
     public partial struct WaitStatus {}
     public partial struct _Socklen {}
+    public partial struct os_checkClonePidfd_sigInfo__ {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

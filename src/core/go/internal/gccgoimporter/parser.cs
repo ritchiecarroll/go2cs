@@ -528,7 +528,7 @@ internal static ж<types.Const> parseConst⁔(/*this*/ ж<parser> Ꮡp, ж<types
 // which don't have their actual type yet. When the type map is updated,
 // the actual type must replace a reserved entry (or we have an internal
 // error). Used for self-verification only - not required for correctness.
-partial struct reservedᴛ1 /*dyn*/ {
+public partial struct reservedᴛ1 /*dyn*/ {
     /*embed*/ public global::go.go.types_package.Type Type;
 }
 internal static ж<reservedᴛ1> reserved = @new<reservedᴛ1>();

@@ -24,7 +24,7 @@ public static int32 RODATA; // set to 2 in asm.s
 // DATA needs to have both a pointer and an int so that _some_ of it gets
 // initialized at link time, so it is treated as DATA and not BSS.
 // The pointer is deferred to init time.
-partial struct DATAᴛ1 /*dyn*/ {
+public partial struct DATAᴛ1 /*dyn*/ {
     public ж<nint> P;
     public nint X;
 }

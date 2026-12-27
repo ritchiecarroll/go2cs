@@ -27,6 +27,7 @@ using static go.crypto.@internal.cryptotest_package;
 // when referenced.
 
 // <ExportedTypeAliases>
+[assembly: GoDynamicTypeLift("7374727563747b44697220737472696e677d", "FetchModule_j")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -92,7 +93,7 @@ public static partial class cryptotest_package
     // via declarations below.
 
     // <TypeAccessibility>
-    internal partial struct FetchModule_j {}
+    public partial struct FetchModule_j {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

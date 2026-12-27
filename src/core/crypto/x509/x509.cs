@@ -2147,7 +2147,7 @@ internal static (slice<pkix.Extension>, error) parseCSRExtensions(slice<asn1.Raw
     return (ret, default);
 }
 
-internal partial struct CreateCertificateRequest_attr /*dyn*/ {
+public partial struct CreateCertificateRequest_attr /*dyn*/ {
     public asn1.ObjectIdentifier Type;
     public slice<slice<pkix.Extension>> Value; /*`asn1:"set"`*/
 }

@@ -1280,7 +1280,7 @@ internal static bool CanInterface⁔(/*this*/ Value v) {
 
 // go2cs generated this placeholder — func TypeAssert is hand-converted with managed semantics in the package's *_impl.cs ([module: GoManualConversion])
 
-internal partial interface packIfaceValueIntoEmptyIface_type /*dyn*/ {
+public partial interface packIfaceValueIntoEmptyIface_type /*dyn*/ {
     void M();
 }
 

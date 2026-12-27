@@ -233,7 +233,7 @@ internal static bool ProtoAtLeast⁔(/*this*/ ref Response r, nint major, nint m
 internal static ref readonly @string contentLength0ˢ => ref contentLength0ˢᵇ;
 private static readonly @string contentLength0ˢᵇ = "Content-Length: 0\r\n"u8;
 
-internal partial struct Write_r1 /*dyn*/ {
+public partial struct Write_r1 /*dyn*/ {
     /*embed*/ public io_package.Reader Reader;
     /*embed*/ public io_package.Closer Closer;
 }

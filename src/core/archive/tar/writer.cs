@@ -609,7 +609,7 @@ internal static (nint n, error err) Write⁔(/*this*/ ref regFileWriter fw, slic
     }}
 }
 
-internal partial struct ReadFrom_dst /*dyn*/ {
+public partial struct ReadFrom_dst /*dyn*/ {
     /*embed*/ public io_package.Writer Writer;
 }
 

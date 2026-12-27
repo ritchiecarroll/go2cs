@@ -787,7 +787,7 @@ internal static (nint n, error err) Read⁔(/*this*/ ref regFileReader fr, slice
     }}
 }
 
-internal partial struct WriteTo_src /*dyn*/ {
+public partial struct WriteTo_src /*dyn*/ {
     /*embed*/ public io_package.Reader Reader;
 }
 

@@ -504,7 +504,6 @@ public static partial class runtime_package
 
     // <TypeAccessibility>
     internal partial interface floaty<ΔT> {}
-    internal partial interface ifaceHash_i {}
     internal partial interface stringer {}
     [GoLocalName("cgoSetTracebackFunctionsArg")] internal partial struct SetCgoTraceback_cgoSetTracebackFunctionsArg {}
     internal partial struct _typePair {}
@@ -899,6 +898,7 @@ public static partial class runtime_package
     [GoValueClone("Z0", "Z1", "Z2", "Z3", "Z4", "Z5", "Z6", "Z7", "Z8", "Z9", "Z10", "Z11", "Z12", "Z13", "Z14", "Z15", "Z16", "Z17", "Z18", "Z19", "Z20", "Z21", "Z22", "Z23", "Z24", "Z25", "Z26", "Z27", "Z28", "Z29", "Z30", "Z31")] internal partial struct xRegs {}
     [GoBoxViews] internal partial struct Δslice {}
     public partial interface Error {}
+    public partial interface ifaceHash_i {}
     [GoBoxViews] [GoValueClone("StackRecord")] public partial struct BlockProfileRecord {}
     public partial struct Frame {}
     [GoValueClone("frameStore")] public partial struct Frames {}

@@ -30,7 +30,7 @@ private static readonly @string downloadˢᵇ = "download"u8;
 private static ref readonly @string jsonˢ => ref jsonˢᵇ;
 private static readonly @string jsonˢᵇ = "-json"u8;
 
-internal partial struct FetchModule_j /*dyn*/ {
+public partial struct FetchModule_j /*dyn*/ {
     public @string Dir;
 }
 

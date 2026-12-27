@@ -94,8 +94,8 @@ public static partial class nettest_package
     // via declarations below.
 
     // <TypeAccessibility>
-    internal partial struct chunkedCopy_dst {}
-    internal partial struct chunkedCopy_src {}
+    public partial struct chunkedCopy_dst {}
+    public partial struct chunkedCopy_src {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

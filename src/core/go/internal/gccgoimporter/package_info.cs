@@ -113,11 +113,11 @@ public static partial class gccgoimporter_package
     internal partial struct importError {}
     [GoLocalName("typeOffset")] internal partial struct parseTypes_typeOffset {}
     internal partial struct parser {}
-    internal partial struct reservedᴛ1 {}
     internal partial struct seekerReadAt {}
     public partial struct GccgoInstallation {}
     public partial struct InitData {}
     public partial struct PackageInit {}
+    public partial struct reservedᴛ1 {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

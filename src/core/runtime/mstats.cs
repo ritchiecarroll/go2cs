@@ -43,7 +43,7 @@ partial struct mstats {
 internal static readonly ж<mstats> Ꮡmemstats = new StaticBox<mstats>(new mstats());
 internal static ref mstats memstats => ref ((StaticBox<mstats>)Ꮡmemstats).ValueSlot;
 
-partial struct MemStats_BySize /*dyn*/ {
+public partial struct MemStats_BySize /*dyn*/ {
     // Size is the maximum byte size of an object in this
     // size class.
     public uint32 Size;

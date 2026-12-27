@@ -58,6 +58,7 @@ using System.Runtime.CompilerServices;
 [assembly: GoDynamicTypeLift("6e65742f687474702e63616e63656c6572", "setRequestCancel_canceler")]
 [assembly: GoDynamicTypeLift("6e65742f687474702e636c6f736549646c6572", "CloseIdleConnections_closeIdler")]
 [assembly: GoDynamicTypeLift("6e65742f687474702e72657175657374546f6f4c6172676572", "Read_requestTooLarger")]
+[assembly: GoDynamicTypeLift("7374727563747b696f2e5265616465723b20696f2e436c6f7365727d", "Write_r1")]
 [assembly: GoDynamicTypeLift("7374727563747b696f2e5265616465723b20696f2e577269746572546f7d", "rᴛ1")]
 // </ExportedTypeAliases>
 
@@ -432,7 +433,6 @@ public static partial class http_package
     internal partial interface rwUnwrapper {}
     [GoLocalName("canceler")] internal partial interface setRequestCancel_canceler {}
     internal partial interface sniffSig {}
-    internal partial struct Write_r1 {}
     [GoBoxViews] internal partial struct body {}
     [GoBoxViews] internal partial struct bodyEOFSignal {}
     internal partial struct bodyLocked {}
@@ -598,7 +598,6 @@ public static partial class http_package
     internal partial struct routingIndex {}
     internal partial struct routingIndexKey {}
     [GoBoxViews] internal partial struct routingNode {}
-    internal partial struct rᴛ1 {}
     internal partial struct segment {}
     [GoBoxViews] internal partial struct serveMux121 {}
     internal partial struct serverHandler {}
@@ -658,6 +657,7 @@ public static partial class http_package
     [GoBoxViews] public partial struct ServeMux {}
     [GoBoxViews] public partial struct Server {}
     [GoBoxViews] public partial struct Transport {}
+    public partial struct Write_r1 {}
     public partial struct contextKey {}
     [GoBoxViews] public partial struct http2ClientConn {}
     public partial struct http2ClientConnState {}
@@ -670,6 +670,7 @@ public static partial class http_package
     public partial struct http2SettingID {}
     public partial struct noBody {}
     public partial struct readResult {}
+    public partial struct rᴛ1 {}
     public partial struct socksAuthMethod {}
     // </TypeAccessibility>
 

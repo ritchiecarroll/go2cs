@@ -558,11 +558,11 @@ internal static partial void resyncConn(ж<testing.T> t, net.Conn c) {
     }
 }
 
-internal partial struct chunkedCopy_dst /*dyn*/ {
+public partial struct chunkedCopy_dst /*dyn*/ {
     /*embed*/ public io_package.Writer Writer;
 }
 
-internal partial struct chunkedCopy_src /*dyn*/ {
+public partial struct chunkedCopy_src /*dyn*/ {
     /*embed*/ public io_package.Reader Reader;
 }
 

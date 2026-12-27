@@ -110,7 +110,6 @@ public static partial class reflect_package
     // via declarations below.
 
     // <TypeAccessibility>
-    internal partial interface packIfaceValueIntoEmptyIface_type {}
     [GoValueClone("inRegPtrs", "outRegPtrs")] internal partial struct abiDesc {}
     internal partial struct abiSeq {}
     internal partial struct abiStep {}
@@ -138,6 +137,7 @@ public static partial class reflect_package
     internal partial struct visibleFieldsWalker {}
     internal partial struct visit {}
     public partial interface Type {}
+    public partial interface packIfaceValueIntoEmptyIface_type {}
     public partial struct ChanDir {}
     public partial struct Kind {}
     public partial struct MapIter {}

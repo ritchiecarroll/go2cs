@@ -32,6 +32,7 @@ using static go.@internal.trace_package;
 // when referenced.
 
 // <ExportedTypeAliases>
+[assembly: GoDynamicTypeLift("696e746572666163657b52656164285b5d75696e7438292028696e742c206572726f72293b2052656164427974652829202875696e74382c206572726f72297d", "readBatch_r")]
 [assembly: GoDynamicTypeLift("696e746572666163657b696f2e5265616465723b20696f2e427974655265616465727d", "readBatch_r")]
 // </ExportedTypeAliases>
 
@@ -135,7 +136,6 @@ public static partial class trace_package
     // via declarations below.
 
     // <TypeAccessibility>
-    internal partial interface readBatch_r {}
     [GoLocalName("perP")] internal partial struct MutatorUtilizationV2_perP {}
     [GoLocalName("procsCount")] internal partial struct MutatorUtilizationV2_procsCount {}
     [GoLocalName("unblockEdge")] internal partial struct RelatedGoroutinesV2_unblockEdge {}
@@ -183,6 +183,7 @@ public static partial class trace_package
     internal partial struct userRegion {}
     internal partial struct utilHeap {}
     public partial interface EventDetails<ΔT> {}
+    public partial interface readBatch_r {}
     public partial struct ClockSnapshot {}
     [GoValueClone("@base")] public partial struct Event {}
     [GoValueClone("Details")] public partial struct EventConfig<T> {}

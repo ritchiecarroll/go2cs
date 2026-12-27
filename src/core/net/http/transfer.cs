@@ -1209,7 +1209,7 @@ internal static (nint n, error err) Read⁔(/*this*/ finishAsyncByteRead fr, sli
 }
 
 internal static reflect.Type nopCloserType = reflect.TypeOf(io.NopCloser(default));
-    partial struct rᴛ1 /*dyn*/ {
+    public partial struct rᴛ1 /*dyn*/ {
         /*embed*/ public io_package.Reader Reader;
         /*embed*/ public io_package.WriterTo WriterTo;
     }

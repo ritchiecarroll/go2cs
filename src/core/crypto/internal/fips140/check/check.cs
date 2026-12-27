@@ -34,7 +34,7 @@ public static ref bool Verified => ref ((StaticBox<bool>)ᏑVerified).ValueSlot;
 // See cmd/link/internal/ld/fips.go for details.
 //
 //go:linkname Linkinfo go:fipsinfo
-partial struct Linkinfoᴛ1_Sects /*dyn*/ {
+public partial struct Linkinfoᴛ1_Sects /*dyn*/ {
     // Note: These must be unsafe.Pointer, not uintptr,
     // or else checkptr panics about turning uintptrs
     // into pointers into the data segment during
@@ -43,7 +43,7 @@ partial struct Linkinfoᴛ1_Sects /*dyn*/ {
     public @unsafe.Pointer End;
 }
 
-partial struct Linkinfoᴛ1 /*dyn*/ {
+public partial struct Linkinfoᴛ1 /*dyn*/ {
     public array<byte> Magic = new(16);
     public array<byte> Sum = new(32);
     public uintptr Self;

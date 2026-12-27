@@ -825,7 +825,7 @@ internal static ref readonly @string cloneClonePidfdFailedToˢ => ref cloneClone
 private static readonly @string cloneClonePidfdFailedToˢᵇ = "clone(CLONE_PIDFD) failed to return pidfd"u8;
 
 // Two int32 fields, swapped on MIPS.
-internal partial struct os_checkClonePidfd_sigInfo__ /*dyn*/ {
+public partial struct os_checkClonePidfd_sigInfo__ /*dyn*/ {
     public int32 Errno;
     public int32 Code;
 }

@@ -45,6 +45,7 @@ using System.Runtime.CompilerServices;
 [assembly: GoDynamicTypeLift("696e746572666163657b71756572792863727970746f2f783530392e726663323832314d61696c626f78292028737472696e672c20626f6f6c297d", "newEmailConstraints_R0")]
 [assembly: GoDynamicTypeLift("696e746572666163657b7175657279286e65742e49502920282a6e65742e49504e65742c20626f6f6c297d", "newIPNetConstraints_R0")]
 [assembly: GoDynamicTypeLift("696e746572666163657b717565727928737472696e67292028737472696e672c20626f6f6c297d", "newDNSConstraints_R0")]
+[assembly: GoDynamicTypeLift("7374727563747b5479706520656e636f64696e672f61736e312e4f626a6563744964656e7469666965723b2056616c7565205b5d5b5d63727970746f2f783530392f706b69782e457874656e73696f6e202261736e313a5c227365745c22227d", "CreateCertificateRequest_attr")]
 [assembly: GoDynamicTypeLift("7374727563747b616c676f2063727970746f2f783530392e5369676e6174757265416c676f726974686d3b206e616d6520737472696e673b206f696420656e636f64696e672f61736e312e4f626a6563744964656e7469666965723b20706172616d7320656e636f64696e672f61736e312e52617756616c75653b207075624b6579416c676f2063727970746f2f783530392e5075626c69634b6579416c676f726974686d3b20686173682063727970746f2e486173683b20697352534150535320626f6f6c7d", "signatureAlgorithmDetailsᴛ1")]
 [assembly: GoDynamicTypeLift("7374727563747b6578744b657955736167652063727970746f2f783530392e4578744b657955736167653b206f696420656e636f64696e672f61736e312e4f626a6563744964656e7469666965727d", "extKeyUsageOIDsᴛ1")]
 // </ExportedTypeAliases>
@@ -157,7 +158,6 @@ public static partial class x509_package
     internal partial interface newEmailConstraints_R0 {}
     internal partial interface newIPNetConstraints_R0 {}
     [GoBoxViews] internal partial struct AppendCertsFromPEM_lazyCert {}
-    internal partial struct CreateCertificateRequest_attr {}
     internal partial struct authKeyId {}
     internal partial struct authorityInfoAccess {}
     internal partial struct basicConstraints {}
@@ -196,6 +196,7 @@ public static partial class x509_package
     public partial struct CertificateInvalidError {}
     [GoBoxViews] public partial struct CertificateRequest {}
     public partial struct ConstraintViolationError {}
+    public partial struct CreateCertificateRequest_attr {}
     public partial struct ExtKeyUsage {}
     public partial struct HostnameError {}
     public partial struct InsecureAlgorithmError {}

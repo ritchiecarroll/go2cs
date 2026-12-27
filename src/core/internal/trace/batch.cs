@@ -46,7 +46,7 @@ internal static bool isEndOfGeneration⁔(/*this*/ ref batch b) {
     return b.exp == tracev2.NoExperiment && len(b.data) > 0 && ((tracev2.EventType)b.data[0]) == tracev2.EvEndOfGeneration;
 }
 
-internal partial interface readBatch_r /*dyn*/ :
+public partial interface readBatch_r /*dyn*/ :
     io.Reader,
     io.ByteReader
 {
