@@ -56,7 +56,7 @@ internal static partial T gp<T>(ж<box<T>> Ꮡb) {
     ref var b = ref Ꮡb.DerefOrNull();
 
     var i = (gp_type<T>)(new boxжgp_type<T>(Ꮡb));
-    b.v = i.Get();
+    assign(ref b.v, i.Get());
     return i.Get();
 }
 
@@ -119,7 +119,7 @@ internal static partial T gr<T>(ж<box<T>> b) {
 
 internal static void getters() { fmt.Println(gq(Ꮡ(new box<nint>(1))), gr(Ꮡ(new box<nint>(2)))); }
 
-internal static void Set<T>(this ref box<T> b, T v) { b.v = v.ΔCopy(); }
+internal static void Set<T>(this ref box<T> b, T v) { assign(ref b.v, v); }
 
 internal partial interface ng_type /*dyn*/ {
     void Set(nint _);

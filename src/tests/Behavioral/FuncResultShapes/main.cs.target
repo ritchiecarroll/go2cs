@@ -90,47 +90,77 @@ internal static partial Backend inside<C, B>(slice<C> c, Func<slice<C>, map<@str
     where B : Backend
 { return f(c, default); }
 
-internal static partial (Backend, error) typedError<C, B>(C c, Func<C, (B, error)> f)
-    where B : Backend
-{ return f(c); }
+internal static partial (Backend, error) typedError<C, B, BΔBackend>(C c, Func<C, (B, error)> f)
+    where BΔBackend : struct, BackendΔshape<B>
+{
+    var (ᴛ1, ᴛ2) = f(c);
+    return (((any)(ᴛ1).OrTypedNilOf())?._<Backend>(), ᴛ2);
+}
 
-internal static partial (Backend, error) withError<B>(Func<@string, nint, (B, error)> f)
-    where B : Backend
-{ return f("err", 2); }
+internal static partial (Backend, error) withError<B, BΔBackend>(Func<@string, nint, (B, error)> f)
+    where BΔBackend : struct, BackendΔshape<B>
+{
+    var (ᴛ3, ᴛ4) = f("err", 2);
+    return (((any)(ᴛ3).OrTypedNilOf())?._<Backend>(), ᴛ4);
+}
 
-internal static partial (Backend, bool) withBool<B>(Func<@string, (B, bool)> f)
-    where B : Backend
-{ return f("bool"); }
+internal static partial (Backend, bool) withBool<B, BΔBackend>(Func<@string, (B, bool)> f)
+    where BΔBackend : struct, BackendΔshape<B>
+{
+    var (ᴛ5, ᴛ6) = f("bool");
+    return (((any)(ᴛ5).OrTypedNilOf())?._<Backend>(), ᴛ6);
+}
 
-internal static partial (Backend, bool) plainBool<B>(Func<(B, bool)> f)
-    where B : Backend
-{ return f(); }
+internal static partial (Backend, bool) plainBool<B, BΔBackend>(Func<(B, bool)> f)
+    where BΔBackend : struct, BackendΔshape<B>
+{
+    var (ᴛ7, ᴛ8) = f();
+    return (((any)(ᴛ7).OrTypedNilOf())?._<Backend>(), ᴛ8);
+}
 
-internal static partial (nint, Backend) second<B>(Func<(nint, B)> f)
-    where B : Backend
-{ return f(); }
+internal static partial (nint, Backend) second<B, BΔBackend>(Func<(nint, B)> f)
+    where BΔBackend : struct, BackendΔshape<B>
+{
+    var (ᴛ9, ᴛ10) = f();
+    return (ᴛ9, ((any)(ᴛ10).OrTypedNilOf())?._<Backend>());
+}
 
-internal static partial (error, Backend) errorFirst<B>(Func<@string, (error, B)> f)
-    where B : Backend
-{ return f("last"); }
+internal static partial (error, Backend) errorFirst<B, BΔBackend>(Func<@string, (error, B)> f)
+    where BΔBackend : struct, BackendΔshape<B>
+{
+    var (ᴛ11, ᴛ12) = f("last");
+    return (ᴛ11, ((any)(ᴛ12).OrTypedNilOf())?._<Backend>());
+}
 
-internal static partial (Backend, nint, error) triple<B>(Func<(B, nint, error)> f)
-    where B : Backend
-{ return f(); }
+internal static partial (Backend, nint, error) triple<B, BΔBackend>(Func<(B, nint, error)> f)
+    where BΔBackend : struct, BackendΔshape<B>
+{
+    var (ᴛ13, ᴛ14, ᴛ15) = f();
+    return (((any)(ᴛ13).OrTypedNilOf())?._<Backend>(), ᴛ14, ᴛ15);
+}
 
-internal static partial (Backend, Backend) twice<B>(Func<@string, (B, B)> f)
-    where B : Backend
-{ return f("twice"); }
+internal static partial (Backend, Backend) twice<B, BΔBackend>(Func<@string, (B, B)> f)
+    where BΔBackend : struct, BackendΔshape<B>
+{
+    var (ᴛ16, ᴛ17) = f("twice");
+    return (((any)(ᴛ16).OrTypedNilOf())?._<Backend>(), ((any)(ᴛ17).OrTypedNilOf())?._<Backend>());
+}
 
-internal static partial (Backend, nint, Backend) both<A, B>(Func<@string, (A, nint, B)> f)
-    where A : Backend
-    where B : Backend
-{ return f("both"); }
+internal static partial (Backend, nint, Backend) both<A, B, AΔBackend, BΔBackend>(Func<@string, (A, nint, B)> f)
+    where AΔBackend : struct, BackendΔshape<A>
+    where BΔBackend : struct, BackendΔshape<B>
+{
+    var (ᴛ18, ᴛ19, ᴛ20) = f("both");
+    return (((any)(ᴛ18).OrTypedNilOf())?._<Backend>(), ᴛ19, ((any)(ᴛ20).OrTypedNilOf())?._<Backend>());
+}
 
-internal static partial (Backend, Backend) mixed<A, B>(Func<(A, B)> f)
-    where A : Backend
-    where B : Backend
-{ return f(); }
+internal static partial (Backend, Backend) mixed<A, B, AΔBackend, BΔBackend>(Func<(A, B)> f)
+    where AΔBackend : struct, BackendΔshape<A>
+    where BΔBackend : struct, BackendΔshape<B>
+{
+    var (ᴛ21, ᴛ22) = f();
+    return (((any)(ᴛ21).OrTypedNilOf())?._<Backend>(), ((any)(ᴛ22).OrTypedNilOf())?._<Backend>());
+}
 
 internal static partial Backend through<B>(Func<B, B> f, B b)
     where B : Backend
@@ -212,41 +242,41 @@ internal static void parameters() {
     show(callback(builtin.widenResult<Func<nint, @string>, ж<Local>, Backend>([GoFunc("parameters.func8")] ж<Local> (Func<nint, @string> g) => Ꮡ(new Local(g(7))), elemᴛ0 => new LocalжBackend(elemᴛ0))));
     show(typed<@string, Backend>(typedˢ, builtin.widenResult<@string, ж<Local>, Backend>(Create, elemᴛ1 => new LocalжBackend(elemᴛ1))));
     show(inside(slice<nint>([1]), builtin.widenResult<slice<nint>, map<@string, nint>, ж<Local>, Backend>([GoFunc("parameters.func9")] ж<Local> (slice<nint> c, map<@string, nint> m) => Ꮡ(new Local(fmt.Sprint(c, m == nil))), elemᴛ1 => new LocalжBackend(elemᴛ1))));
-    var (b, err) = typedError(openˢ, builtin.widen<@string, ж<Local>, Backend>([GoFunc("parameters.func10")] (ж<Local>, error) (@string n) => (Ꮡ(new Local(n)), errors.New("e")), elemᴛ1 => new LocalжBackend(elemᴛ1)));
+    var (b, err) = typedError<@string, ж<Local>, LocalжBackendΔshape>(openˢ, [GoFunc("parameters.func10")] (ж<Local>, error) (@string n) => (Ꮡ(new Local(n)), errors.New("e")));
     show(b);
     fmt.Println(err);
-    (b, err) = typedError<ж<nint>, Backend>(nil, builtin.widen<ж<nint>, ж<Local>, Backend>([GoFunc("parameters.func11")] (ж<nint> n) => (Ꮡ(new Local(fmt.Sprint(n == nil))), default), elemᴛ1 => new LocalжBackend(elemᴛ1)));
+    (b, err) = typedError<ж<nint>, ж<Local>, LocalжBackendΔshape>(nil, [GoFunc("parameters.func11")] (ж<nint> n) => (Ꮡ(new Local(fmt.Sprint(n == nil))), default));
     show(b);
     fmt.Println(err);
 }
 
 internal static void results() {
-    var (b, err) = withError(builtin.widenResult<@string, nint, (ж<Local>, error), (Backend, error)>([GoFunc("results.func1")] (ж<Local>, error) (@string n, nint k) => (Ꮡ(new Local(fmt.Sprint(n, k))), errors.New("e")), elemᴛ0 => (new LocalжBackend(elemᴛ0.Item1), elemᴛ0.Item2)));
+    var (b, err) = withError<ж<Local>, LocalжBackendΔshape>([GoFunc("results.func1")] (ж<Local>, error) (@string n, nint k) => (Ꮡ(new Local(fmt.Sprint(n, k))), errors.New("e")));
     show(b);
     fmt.Println(err);
-    (b, var ok) = withBool(builtin.widenResult<@string, (ж<Local>, bool), (Backend, bool)>([GoFunc("results.func2")] (ж<Local>, bool) (@string n) => (Ꮡ(new Local(n)), true), elemᴛ0 => (new LocalжBackend(elemᴛ0.Item1), elemᴛ0.Item2)));
+    (b, var ok) = withBool<ж<Local>, LocalжBackendΔshape>([GoFunc("results.func2")] (ж<Local>, bool) (@string n) => (Ꮡ(new Local(n)), true));
     show(b);
     fmt.Println(ok);
-    (b, ok) = plainBool(builtin.widen<(ж<Local>, bool), (Backend, bool)>([GoFunc("results.func3")] (ж<Local>, bool) () => (Ꮡ(new Local("plain")), true), elemᴛ0 => (new LocalжBackend(elemᴛ0.Item1), elemᴛ0.Item2)));
+    (b, ok) = plainBool<ж<Local>, LocalжBackendΔshape>([GoFunc("results.func3")] (ж<Local>, bool) () => (Ꮡ(new Local("plain")), true));
     show(b);
     fmt.Println(ok);
-    (var i, b) = second(builtin.widen<(nint, ж<Local>), (nint, Backend)>([GoFunc("results.func4")] (nint, ж<Local>) () => (3, Ꮡ(new Local("second"))), elemᴛ0 => (elemᴛ0.Item1, new LocalжBackend(elemᴛ0.Item2))));
+    (var i, b) = second<ж<Local>, LocalжBackendΔshape>([GoFunc("results.func4")] (nint, ж<Local>) () => (3, Ꮡ(new Local("second"))));
     show(b);
     fmt.Println(i);
-    (err, b) = errorFirst(builtin.widenResult<@string, (error, ж<Local>), (error, Backend)>([GoFunc("results.func5")] (error, ж<Local>) (@string n) => (default, Ꮡ(new Local(n))), elemᴛ0 => (elemᴛ0.Item1, new LocalжBackend(elemᴛ0.Item2))));
+    (err, b) = errorFirst<ж<Local>, LocalжBackendΔshape>([GoFunc("results.func5")] (error, ж<Local>) (@string n) => (default, Ꮡ(new Local(n))));
     show(b);
     fmt.Println(err);
-    (b, i, err) = triple(builtin.widen<(ж<Local>, nint, error), (Backend, nint, error)>([GoFunc("results.func6")] (ж<Local>, nint, error) () => (Ꮡ(new Local("triple")), 4, default), elemᴛ0 => (new LocalжBackend(elemᴛ0.Item1), elemᴛ0.Item2, elemᴛ0.Item3)));
+    (b, i, err) = triple<ж<Local>, LocalжBackendΔshape>([GoFunc("results.func6")] (ж<Local>, nint, error) () => (Ꮡ(new Local("triple")), 4, default));
     show(b);
     fmt.Println(i, err);
-    (b, var c) = twice(builtin.widenResult<@string, (ж<Local>, ж<Local>), (Backend, Backend)>([GoFunc("results.func7")] (ж<Local>, ж<Local>) (@string n) => (Ꮡ(new Local(n)), Ꮡ(new Local(n + "2"u8))), elemᴛ0 => (new LocalжBackend(elemᴛ0.Item1), new LocalжBackend(elemᴛ0.Item2))));
+    (b, var c) = twice<ж<Local>, LocalжBackendΔshape>([GoFunc("results.func7")] (ж<Local>, ж<Local>) (@string n) => (Ꮡ(new Local(n)), Ꮡ(new Local(n + "2"u8))));
     show(b);
     show(c);
-    (b, i, c) = both(builtin.widenResult<@string, (ж<Local>, nint, ж<Other>), (Backend, nint, Backend)>([GoFunc("results.func8")] (ж<Local>, nint, ж<Other>) (@string n) => (Ꮡ(new Local(n)), 7, Ꮡ(new Other(len(n)))), elemᴛ0 => (new LocalжBackend(elemᴛ0.Item1), elemᴛ0.Item2, new OtherжBackend(elemᴛ0.Item3))));
+    (b, i, c) = both<ж<Local>, ж<Other>, LocalжBackendΔshape, OtherжBackendΔshape>([GoFunc("results.func8")] (ж<Local>, nint, ж<Other>) (@string n) => (Ꮡ(new Local(n)), 7, Ꮡ(new Other(len(n)))));
     show(b);
     fmt.Println(i);
     show(c);
-    (b, c) = mixed(builtin.widen<(Val, ж<Other>), (Val, Backend)>([GoFunc("results.func9")] (Val, ж<Other>) () => (new Val(1), Ꮡ(new Other(2))), elemᴛ0 => (elemᴛ0.Item1, new OtherжBackend(elemᴛ0.Item2))));
+    (b, c) = mixed<Val, ж<Other>, BackendΔshapeOf<Val>, OtherжBackendΔshape>([GoFunc("results.func9")] (Val, ж<Other>) () => (new Val(1), Ꮡ(new Other(2))));
     show(b);
     show(c);
     one(builtin.widenResult<@string, ж<Local>, Backend>([GoFunc("results.func10")] ж<Local> (@string n) => default, elemᴛ0 => new LocalжBackend(elemᴛ0)));

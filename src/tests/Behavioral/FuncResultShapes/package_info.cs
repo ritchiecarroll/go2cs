@@ -60,7 +60,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABMg2NjYlJSgpJiQlJCUoqaQlKKCppCUoqaQlJCUkJiQlJCUkJSQlJCUkJSQlKCUoJiQlKKCpqKCqpSUoqbCgriygqa4kNSCgoKCgoKCkJKQkoCAkoKCgoKCgoKCpoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCpoKCkJKQkpKAkoKUkoKUuIKCgoKCgoKCgoKCgoKAgJKC1oKCgoKCkLaCkoKCgoI=", "56-56:1;106-106:1;128-128:1;129-129:2;131-131:3;132-132:4;133-133:5;134-134:6;135-135:7;136-136:8;138-138:9;139-139:10;142-142:11;148-148:1;151-151:2;154-154:3;157-157:4;160-160:5;163-163:6;166-166:7;169-169:8;173-173:9;176-176:10;181-181:1;182-182:2;183-187:3;184-184:3.1;188-193:4;204-204:1;209-209:2;215-215:1;218-218:2;219-219:3", "130=main.factory.Make", "", "", "267:57,268:13")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABMg2NjYlJSgpJiQlJCUoqaQlKKCppCUoqaQlJCUoLigtKC0oLSgtKC0oLSgtLC0sLiQlKKCpqKCqpSUoqbCgriygqa4kNSCgoKCgoKCkJKQkoCAkoKCgoKCgoKCpoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCpoKCkJKQkpKAkoKUkoKUuIKCgoKCgoKCgoKCgoKAgJKC1oKCgoKCkLaCkoKCgoI=", "56-56:1;106-106:1;128-128:1;129-129:2;131-131:3;132-132:4;133-133:5;134-134:6;135-135:7;136-136:8;138-138:9;139-139:10;142-142:11;148-148:1;151-151:2;154-154:3;157-157:4;160-160:5;163-163:6;166-166:7;169-169:8;173-173:9;176-176:10;181-181:1;182-182:2;183-187:3;184-184:3.1;188-193:4;204-204:1;209-209:2;215-215:1;218-218:2;219-219:3", "130=main.factory.Make", "", "", "297:57,298:13")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -103,5 +103,6 @@ public static partial class main_package
     public interface BackendΔshape<T> { static abstract @string Name(T self); }
     public readonly partial struct BackendΔshapeOf<T> : BackendΔshape<T> where T : Backend { public static @string Name(T self) => self.Name(); }
     public readonly partial struct LocalжBackendΔshape : BackendΔshape<ж<Local>> { public static @string Name(ж<Local> self) => self.Name(); }
+    public readonly partial struct OtherжBackendΔshape : BackendΔshape<ж<Other>> { public static @string Name(ж<Other> self) => self.Name(); }
     // </ShapeWitnesses>
 }
