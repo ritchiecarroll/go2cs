@@ -139,7 +139,9 @@
        property here is read by a build too, where SelfContained is false, and changed the runtimeconfig.json that it
        writes. Measured on linux-x64, SDK 10.0.404, with the template's executable group: a folder, a single file, a
        portable publish and `dotnet msbuild -t:Publish`, with and without the runtime, all publish and run; the
-       runtimeconfig.json of a build is the same. Guard: TestFrameworkDependentPublishIsNotTrimmed. -->
+       runtimeconfig.json of a build is the same. On Windows `dotnet publish` does the same in its four forms, and `dotnet
+       msbuild -restore -t:Publish -p:SelfContained=false` needs a RuntimeIdentifier: without one it stops with NETSDK1094,
+       which is about ReadyToRun and not about this target (read by the seat's reviewer). Guard: TestFrameworkDependentPublishIsNotTrimmed. -->
   <Target Name="_GoFrameworkDependentPublishUntrimmed"
           BeforeTargets="PrepareForPublish"
           Condition="'$(SelfContained)' == 'false' and '$(PublishAot)' != 'true' and '$(PublishTrimmed)' == 'true'">
