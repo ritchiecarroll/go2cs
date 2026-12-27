@@ -540,7 +540,10 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
 
         // The number may come back as a pointer to a word, and the word may be a .NET reference (GoHeapNumbers).
         if (value.m_retainedSource is { } source)
+        {
             GoHeapNumbers.NoteNumber((nuint)number.Value, source);
+            PinnedRuns.RememberSource(source);
+        }
 
         return number;
     }

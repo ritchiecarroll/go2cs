@@ -1631,7 +1631,10 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
         // A native-backed pointer round-trips to the EXACT address it aliases — it is not
         // managed storage, so there is nothing to pin and no copy to take.
         if (value is not null && value.NativeAddress != 0)
+        {
+            PinnedRuns.RememberSource(value);
             return (uintptr)value.NativeAddress;
+        }
 
         // A NIL pointer's address is 0, matching Go (`uintptr(unsafe.Pointer(nil)) == 0`) — and
         // the syscall wrappers legitimately pass nil pointers whose numeric address is simply 0.

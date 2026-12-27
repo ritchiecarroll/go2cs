@@ -500,6 +500,27 @@ func fieldStores(data []byte) {
 		runtime.KeepAlive(buffer)
 		return fmt.Sprintf("%s %x %s %d %d", before, name, buffer[2:], len(name), cap(name))
 	})
+	try("field, a struct over the buffer", func() any {
+		type info struct {
+			Next, Action, Length uint32
+			Name                 uint16
+		}
+		var array [32]byte
+		texts := ""
+		for _, buffer := range [][]byte{make([]byte, 32), array[:]} {
+			copy(buffer[20:], "aabbcc")
+			raw := (*info)(unsafe.Pointer(&buffer[8]))
+			var name []uint16
+			sh := (*reflect.SliceHeader)(unsafe.Pointer(&name))
+			sh.Data = uintptr(unsafe.Pointer(&raw.Name))
+			sh.Len, sh.Cap = 3, 3
+			runtime.GC()
+			texts += fmt.Sprintf("%x ", name)
+			name[1], raw.Name = 0x2d2d, 0x2e2e
+			texts += fmt.Sprintf("%s ", buffer[20:26])
+		}
+		return texts
+	})
 	try("field, int32s as bytes", func() any {
 		numbers := []int32{0x01010101, 0x02020202, 0x03030303}
 		var b []byte
