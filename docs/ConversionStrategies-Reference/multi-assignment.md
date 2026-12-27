@@ -416,7 +416,34 @@ fmt.Println("printf comparison:", fmt.Sprintf("%v %d", h.got == 1, mut()))
 fmt.Println("printf comparison:", fmt.Sprintf("%v %d"u8, h.got == 1, mut()));
 ```
 
-An `&&` or `||` that holds a call moves whole or not at all, so its short circuit stands. A constant never moves.
+An `&&` or `||` that holds a call moves whole or not at all, so its short circuit stands. Its first operand always runs, so a call in it runs ahead of what that operand reads, in the prelude where the `&&` or `||` is all the statement has:
+
+<!-- source: src/tests/Behavioral/CaseAndPackageOperandOrder/first.go:30-32 -->
+```go
+if b.v == b.up() && b.ok {
+	r += "a"
+}
+```
+<!-- source: src/tests/Behavioral/CaseAndPackageOperandOrder/first.cs.target:61-64 -->
+```csharp
+var evalᴛ1 = b.up();
+if (b.v == evalᴛ1 && b.ok) {
+    r += "a"u8;
+}
+```
+
+Elsewhere the call is named inside the operand:
+
+<!-- source: src/tests/Behavioral/CaseAndPackageOperandOrder/first.go:76 -->
+```go
+func rets2(b *node) (bool, int) { return b.v == b.up() && b.ok, b.v }
+```
+<!-- source: src/tests/Behavioral/CaseAndPackageOperandOrder/first.cs.target:136 -->
+```csharp
+return (((b.up()) is var evalᴛ1 && b.v == evalᴛ1) && b.ok, b.v);
+```
+
+A constant never moves.
 
 **Where the prelude goes.** Before an expression statement, a send, a `return`, an assignment and a local `var` declaration; before an `if`, in the block form an init statement uses; for an `else if`, inside a braced `else`; for a loop condition or post, into the body, where the converter already spills them, so it runs on every pass; before a `range` loop and a `switch` tag (a tag holding a multi-value spread, `switch f(g())`, is evaluated there once into a temp, the spread's results just ahead of it, and the switch reads the temp); and for `go` and `defer`, into the capture block that holds the arguments until the call runs (only the calls among the function value and the arguments move, never the deferred call). A label stays first, so it lands on the first prelude line and a `goto` runs the prelude again:
 
@@ -492,7 +519,7 @@ internal static nint evalᴛ1ʗ = bump();
 internal static nint inCall = pick(g, evalᴛ1ʗ);
 ```
 
-In the other two places, which may not run at all, a pattern gives the call its name inside the condition:
+In the other two places, which may not run at all, a pattern gives the call its name inside the condition, and so it does for the first operand of an `&&` or `||` that is part of a larger expression:
 
 <!-- source: src/tests/Behavioral/CaseAndPackageOperandOrder/main.go:64 -->
 ```go

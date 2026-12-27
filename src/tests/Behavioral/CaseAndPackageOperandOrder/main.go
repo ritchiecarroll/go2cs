@@ -173,4 +173,14 @@ func main() {
 	conditions()
 	comparisons()
 	operations()
+	firstOperands()
 }
+
+// The first operand of an && or || (first.go). Its package variables are here, so that all of the package's are in one file
+// and stay fields with an initializer.
+var count = 1
+var counts = []int{1, 2, 3}
+
+var firstVar = count == raise() && count > 0
+var firstOr = count+raise() > 5 || count == 3
+var firstInCall = b2i(count == raise() && say("c")) + count

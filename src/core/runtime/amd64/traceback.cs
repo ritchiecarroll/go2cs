@@ -1385,7 +1385,8 @@ internal static void tracebacksomeothers(ж<g> me, Func<ж<g>, bool> showf) {
         // is stopped or frozen. This is also why it's safe to check syscallsp here,
         // and safe to take the goroutine's stack trace. The syscall path mutates
         // syscallsp only just before exiting the syscall.
-        if ((~gp).m != (~getg()).m && (readgstatus(gp) & ~(uint32)_Gscan) == _Grunning && (~gp).syscallsp == 0) {
+        var evalᴛ1 = getg();
+        if ((~gp).m != (~evalᴛ1).m && (readgstatus(gp) & ~(uint32)_Gscan) == _Grunning && (~gp).syscallsp == 0) {
             print((@string)"\tgoroutine running on other thread; stack unavailable\n");
             printcreatedby(gp);
         } else {

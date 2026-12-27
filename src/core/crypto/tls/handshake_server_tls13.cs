@@ -1168,7 +1168,8 @@ internal static error readClientCertificate⁔(/*this*/ ref serverHandshakeState
         // See RFC 8446, Section 4.4.3.
         // We don't use certReq.supportedSignatureAlgorithms because it would
         // require keeping the certificateRequestMsgTLS13 around in the hs.
-        if (!isSupportedSignatureAlgorithm(certVerify.signatureAlgorithm, supportedSignatureAlgorithms(c.vers)) || ((signatureSchemesForPublicKey(c.vers, c.peerCertificates[0].PublicKey)) is var evalᴛ3 && !isSupportedSignatureAlgorithm(certVerify.signatureAlgorithm, evalᴛ3))) {
+        var evalᴛ3 = supportedSignatureAlgorithms(c.vers);
+        if (!isSupportedSignatureAlgorithm(certVerify.signatureAlgorithm, evalᴛ3) || ((signatureSchemesForPublicKey(c.vers, c.peerCertificates[0].PublicKey)) is var evalᴛ4 && !isSupportedSignatureAlgorithm(certVerify.signatureAlgorithm, evalᴛ4))) {
             c.sendAlert(alertIllegalParameter);
             return errors.New(tlsClientCertificateUsedˢ);
         }
