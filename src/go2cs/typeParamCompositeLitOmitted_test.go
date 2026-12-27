@@ -15,7 +15,7 @@ import (
 
 // TestArrayLiteralOfATypeParameterSizesOrRefusesWhatItLeavesOut guards omittedArrayZeros. Such a literal did not build through
 // 1.26.12.1, so where it leaves out the zero of an unnamed array type argument, it must have the length or refuse by name:
-// a length-0 array in its place is a wrong answer in silence. An empty literal always built and is not refused.
+// a length-0 array in its place is a wrong answer in silence. So it was for an empty literal, which built.
 func TestArrayLiteralOfATypeParameterSizesOrRefusesWhatItLeavesOut(t *testing.T) {
 	mainCs := convertTypeParamArrayProbe(t, "omittedelements", `package main
 
@@ -73,7 +73,7 @@ func main() {
 		refuse   []string
 	}{
 		{"first", []string{sized}, []string{refuses}},
-		{"none", []string{sized}, []string{refuses}},
+		{"none", []string{sized, "refuseUnsized: Tᴀ.Dims.Length == 0)"}, nil},
 		// The companion is empty where an exported generic function calls this one with a parameter of its own.
 		{"listed", []string{sized, "refuseUnsized: Tᴀ.Dims.Length == 0)"}, nil},
 		{"structs", []string{held, ", true);"}, nil},
@@ -85,7 +85,7 @@ func main() {
 		// golib's ArrayToType gives the element that is left out the length of the one that is there.
 		{"part⁔", nil, []string{refuses, sized}},
 		{"nested⁔", nil, []string{refuses, sized}},
-		{"empty⁔", nil, []string{refuses, sized}},
+		{"empty⁔", []string{"refuseUnsized: true)"}, []string{sized}},
 		{"listed⁔", []string{"refuseUnsized: true)"}, []string{sized}},
 	} {
 		body := unitFunction(t, mainCs, arm.function)

@@ -137,7 +137,7 @@ internal static A second<A, T, Tᴀ>(T x)
 internal static A none<A, T, Tᴀ>()
     where A : /* ~[2]T */ IArray<T>, new()
     where Tᴀ : IGoArrayDims
-{ return builtin.ArrayToType<A, T>(new T[]{}.array(2, () => GoArrayZero.Of<T, Tᴀ>())); }
+{ return builtin.ArrayToType<A, T>(new T[]{}.array(2, () => GoArrayZero.Of<T, Tᴀ>()), refuseUnsized: Tᴀ.Dims.Length == 0); }
 internal static A forward<A, T, Tᴀ>(T x)
     where A : /* ~[2]T */ IArray<T>, new()
     where Tᴀ : IGoArrayDims

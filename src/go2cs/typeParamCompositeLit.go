@@ -64,14 +64,10 @@ type heldZero struct {
 
 // omittedArrayZeros walks literal, one of the array type core, and the elided literals in it. An element takes the length of one
 // that is there (golib's ArrayToType), or the one its parameter's array-dims companion has (elementSinkTypeParams), which is none
-// where an exported generic function calls this one with a parameter of its own. An empty literal is not refused: `A{}` always
-// built, and is as the plain `[2]T{}`.
+// where an exported generic function calls this one with a parameter of its own. An empty literal, which built before the others
+// did, is refused for its elements alone (COORD, 2026-12-27).
 func (v *Visitor) omittedArrayZeros(core *types.Array, literal *ast.CompositeLit) omittedZeros {
 	var result omittedZeros
-
-	if len(literal.Elts) == 0 {
-		return result
-	}
 
 	var bare []*types.TypeParam
 	present := map[*types.TypeParam]bool{}
@@ -203,6 +199,10 @@ func (v *Visitor) omittedArrayZeros(core *types.Array, literal *ast.CompositeLit
 	// An array nest has one element type at its bottom.
 	if len(bare) > 0 && !present[bare[0]] {
 		result.unsized = unsizedWhen(bare[0])
+	}
+
+	if len(literal.Elts) == 0 {
+		result.held = nil
 	}
 
 	return result
