@@ -2579,6 +2579,32 @@ Go holds the old one. A `return m["k"], f()` of a function literal does the same
 
 Tracked in [#75](https://github.com/ritchiecarroll/go2cs/issues/75).
 
+## <a id="a-condition-with-and-or-or-reads-a-variable-before-the-call-beside-it"></a>In a condition with `&&` or `||`, a variable read beside a call can have its value from before the call {#a-condition-with-and-or-or-reads-a-variable-before-the-call-beside-it}
+
+**Symptom.** One side of an `&&` or `||` reads a variable or a field and also calls a function that changes it. The converted
+program uses the value from before the call, where Go uses the one from after it, and nothing reports it:
+
+```go
+c := &counter{}               // c.next() adds one to c.n and returns it
+if c.n == c.next() && ready { // Go compares 1 with 1, go2cs 0 with 1
+```
+
+It is the same in the condition of a `for`, in a `return`, in an assignment (`same := c.n == c.next() && ready`) and in an
+argument, and on the right side, `ready && c.n == c.next()`. A read that panics, `len(t.rows[f(i)]) > 4 && ready` with `t`
+nil, panics before `f` runs. The comparison is right where it has no `&&` or `||` around it, `if c.n == c.next() {`, and where
+the call is on the left, `c.next() == c.n && ready`.
+
+**Cause.** Go's compiler runs the calls of each side before it reads that side's variables, and C# reads from left to right.
+go2cs moves the calls of a statement ahead of it, but leaves an `&&` or `||` that holds a call in one piece.
+
+**Workaround.** Make the call its own statement first: `v := c.next()`, then `if c.n == v && ready {`. On the right side, put
+the call in an `if` of its own: `if ready { v := c.next(); if c.n == v {`.
+<!-- 2026-12-27 (P5, claude/p5-ki-first-operand; J480, the A reviewer's find with the nil pointer, COORD 20261227T143014Z and
+     20261227T144624Z). Run on linux/amd64 beside go1.26.12: the converter of the tag nuget-1.26.12.1 with the packages of
+     1.26.12.1 from nuget.org, and 1.26.11.1 the same way: the if, the for, the return, the assignment, the argument, the right
+     side and the forms named right. The cures wait for the release after 1.26.12.2: the right side with claude/p5-i32-case-and-package-order
+     (6393a0d9d1), the left side with claude/p5-left-operand-order. -->
+
 ## <a id="a-multiple-assignment-that-panics-can-leave-other-values-than-in-go"></a>An assignment that panics can leave other values than in Go {#a-multiple-assignment-that-panics-can-leave-other-values-than-in-go}
 
 **Symptom.** An assignment panics part way, and the program recovers and then reads one of its targets, or returns one as
