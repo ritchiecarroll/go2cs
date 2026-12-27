@@ -317,8 +317,8 @@ public static error /*err*/ Exec(@string argv0, slice<@string> argv, slice<@stri
     }
     default: {
         var ᴋ0 = argv0p;
-        var ᴋ1 = @unsafe.Pointer.FromBox(Ꮡ(argvp, 0));
-        var ᴋ2 = @unsafe.Pointer.FromBox(Ꮡ(envvp, 0));
+        var ᴋ1 = Ꮡ(argvp, 0);
+        var ᴋ2 = Ꮡ(envvp, 0);
         
         var (ᴛ1, ᴛ2, ᴛ3) = RawSyscall(SYS_EXECVE, (uintptr)ᴋ0, (uintptr)ᴋ1, (uintptr)ᴋ2);
         (_, _, err1) = (ᴛ1, ᴛ2, ᴛ3);
