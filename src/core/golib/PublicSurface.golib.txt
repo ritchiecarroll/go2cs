@@ -661,6 +661,8 @@ go.builtin :: method static System.ValueTuple<T, System.Boolean> ᐸꟷ<T>(go.ch
 go.builtin :: method static System.Void QuoAssign(ref System.Int32, System.Int32)
 go.builtin :: method static System.Void QuoAssign(ref System.Int64, System.Int64)
 go.builtin :: method static System.Void QuoAssign(ref System.IntPtr, System.IntPtr)
+# The type parameter's QuoAssign and RemAssign (builtin.GenericDivisionAssign.cs, 2026-12-27) are emitted-code API: hidden,
+# tier 2, so they have no line here.
 go.builtin :: method static System.Void QuoAssign<TKey>(go.IMap<TKey, System.Int32>, TKey, System.Int32)
 go.builtin :: method static System.Void QuoAssign<TKey>(go.IMap<TKey, System.Int64>, TKey, System.Int64)
 go.builtin :: method static System.Void QuoAssign<TKey>(go.IMap<TKey, System.IntPtr>, TKey, System.IntPtr)

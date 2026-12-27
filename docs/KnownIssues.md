@@ -5047,23 +5047,6 @@ Tracked in [#173](https://github.com/ritchiecarroll/go2cs/issues/173).
      Go. Old: not a change of 1.26.12.1. literalFloatConstFold.go folds a scalar constant expression whose C# steps miss
      Go's value; the arguments of complex do not reach it. -->
 
-## <a id="in-generic-code-x--b-on-a-target-whose-index-is-a-call-can-divide-complex-values-by-nets-rule"></a>In generic code, `x /= b` on a target whose index is a call can divide complex values by .NET's rule {#in-generic-code-x--b-on-a-target-whose-index-is-a-call-can-divide-complex-values-by-nets-rule}
-**Symptom.** In a generic function whose type parameter allows `complex128`, `xs[next()] /= b` divides by .NET's
-rule for complex numbers, so a zero divisor gives `(NaN+NaNi)` where Go gives `(+Inf+NaNi)` for `(1+0i)/0`. A finite,
-non-zero divisor gives the same value in both.
-**Cause.** go2cs divides `complex128` values with a port of Go's runtime division
-([A complex128 division calls golib's `quo`](ConversionStrategies-Reference/native-and-narrow-integers.md#a-complex128-division-calls-golibs-quo-gos-runtime-division)).
-For `x /= b` on a type parameter it writes `x = quo(x, b)` where `x` can be read twice without repeating a call, a
-map element included. Any other target keeps C#'s `/=`, which takes .NET's operator. This is new in 1.26.12.1; in
-1.26.11.1 every `complex128` division takes .NET's operator.
-**Workaround.** Read the index once: `k := next()` and then `xs[k] /= b`.
-
-Tracked in [#51](https://github.com/ritchiecarroll/go2cs/issues/51).
-<!-- 2026-12-01, i9 (claude/i9-constant-fidelity, P3's early read 20261201T003704Z NIT 2): complexDivision.go's
-     complexCompoundAssign declines a type parameter's target that isSideEffectFreeLvalue rejects, because the
-     `ref this` QuoAssign twin needs a struct constraint on a type parameter. P3's probe: `xs[next()] /= b` over a
-     `T Cplx` emits `xs[next()] /= b;`. -->
-
 ## <a id="a-constant-past-float64-that-is-not-whole-or-is-very-large-ends-the-program"></a>An untyped constant past `float64` that is not whole, or is very large, ends the program {#a-constant-past-float64-that-is-not-whole-or-is-very-large-ends-the-program}
 
 **Symptom.** Go computes with constants larger than any `float64`, as long as the value that is stored fits. A converted program
@@ -7130,6 +7113,25 @@ These issues are fixed and affect only the releases each entry names.
      releases before 1.26.11.1". The named-context shift entry below is in 1.26.11.1 itself (its Limitations bullet is
      at nuget-1.26.11.1, line 236 of that tag's Limitations page) and cured on master, so the sentence now says what every entry here
      shares. -->
+
+## <a id="in-generic-code-x--b-on-a-target-whose-index-is-a-call-can-divide-complex-values-by-nets-rule"></a>With go2cs 1.26.12.2 or earlier, `x /= -1` in generic code can end the program {#in-generic-code-x--b-on-a-target-whose-index-is-a-call-can-divide-complex-values-by-nets-rule}
+
+**Symptom.** The program ends with .NET's `OverflowException`, which `recover` does not see. It happens in a generic
+function, at `x /= b` or `x %= b` on an `int`, `int32` or `int64` value of the type parameter, when the most negative value
+is divided by `-1` and the target contains a call, a pointer or a computed index, such as `xs[next()] /= b` or `*p /= b`.
+Go gives the same value back, and `0` for the remainder.
+
+On the same targets, a `complex128` divided by zero gives `(NaN+NaNi)` where Go gives `(+Inf+NaNi)` for `(1+0i)/0`. Every
+other division gives Go's value. In the same places a generic `x <<= n` or `x >>= n` can be a C# error, `CS1510`
+or `CS0206`: on a field of a call's result, and on an element of a map whose type is a type parameter.
+
+**Fix.** Fixed in the release after 1.26.12.2; convert again with it.
+
+**Workaround on 1.26.12.1.** Divide outside the assignment, reading the target once: `k := next()` and then
+`xs[k] = xs[k] / b`; for a pointer, `*p = *p / b`.
+<!-- 2026-12-01, i9 (claude/i9-constant-fidelity, P3's early read 20261201T003704Z NIT 2), for complex128. The integer half and
+     the shifts found and all cured 2026-12-27 (R, issue 51): golib's QuoAssign<T>(ref T, T), RemAssign and their map twins.
+     Rows MinIntDivide (the released converter's program dies at "generic compound"), ConstantFidelity, MapIndexShiftCount. -->
 
 ## <a id="generic-make-with-capacity-minus-one"></a>With go2cs 1.26.12.2 or earlier, `make(S, n, -1)` in a generic function does not panic {#generic-make-with-capacity-minus-one}
 
