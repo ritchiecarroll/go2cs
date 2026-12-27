@@ -264,11 +264,13 @@ partial class runtime_package
         // the older panic's, which PanicTrace already holds (crashChainPrefix). Any other panic prints as it always has.
         List<(string name, string file, int line, bool inlined)>? prefix = crashChainPrefix(panic);
 
-        // The origin's frames, and under them the frames below its first deferring frame, where the crash can still see
-        // them (crashTail). Above that frame a chain's panic was caught once more, when its deferred function caught its
-        // own panic first; the nil-func thunk, like a panic the frame raised itself, was not.
+        // The whole traceback where golib recorded every stretch of it (crashExtendedSite). Otherwise the origin's frames,
+        // and under them the frames below its first deferring frame, where the crash can still see them (crashTail). Above
+        // that frame a chain's panic was caught once more, when its deferred function caught its own panic first; the
+        // nil-func thunk, like a panic the frame raised itself, was not.
         int caughtAbove = prefix is not null && panic.SiteIsTheDeferredCall ? 1 : 0;
-        StackFrame[] frames = crashTail(panic, thrown, stack, caughtAbove) is { } below ? [.. stack.GetFrames(), .. below] : stack.GetFrames();
+        StackFrame[] frames = crashExtendedSite(panic, thrown) ??
+            (crashTail(panic, thrown, stack, caughtAbove) is { } below ? [.. stack.GetFrames(), .. below] : stack.GetFrames());
 
         if (prefix is not null)
         {
@@ -286,24 +288,56 @@ partial class runtime_package
         return trace.ToString();
     }
 
+    // EVERY DEFERRING FRAME (#59). A panic that goes from one deferring function to the next is caught and raised again at
+    // each, and golib records the stretch between the two (PanicException.ExtendSite), as runtime.Callers needs. So the
+    // site runs from the throw to the outermost deferring function, and the exception that reached the crash carries the
+    // rest, from that function down to the goroutine's root. Returns the two together, or null. ReRaisedBy is set only
+    // when the last Run to raise the panic owned its site, and ExtendSite adds a stretch only when the re-raise it read
+    // starts at that owner, so a stretch that is not known leaves the older report: a frame may be missing, none is wrong.
+    // A chain's frames are the oldest panic's (the one the deferred calls were raised beneath), which PanicTrace starts.
+    private static StackFrame[]? crashExtendedSite(PanicException panic, Exception thrown)
+    {
+        if (!ReferenceEquals(panic, thrown) || panic.ReRaisedBy == 0)
+            return null;
+
+        PanicException oldest = panic;
+
+        for (int links = 0; oldest.SiteEndsAtRun && oldest.Beneath is { } beneath && links < 64; links++)
+            oldest = beneath;
+
+        if (oldest.SiteEndsAtRun || oldest.SiteOwner != panic.SiteOwner || !ReferenceEquals(oldest.SiteTrace, panic.PanicTrace))
+            return null;
+
+        StackFrame[] site = oldest.SiteFrames();
+
+        return site.Length > 0 && framesBelow(thrown, site[^1].GetMethod()) is { } below ? [.. site, .. below] : null;
+    }
+
     // THE FRAMES BELOW THE FIRST DEFERRING FRAME (COORD 2026-10-24, S1). PanicTrace runs from the throw to the panic's
-    // FIRST catching frame, and that frame's Run re-raises the stored instance, which restarts its trace; so a crash
-    // stopped at the first deferring frame, where Go goes on down to the goroutine's root. The exception that reached the
-    // crash still carries the LAST stretch, from its last re-raise down. When that re-raise was the first catcher's own,
-    // the two stretches meet at that frame and together are Go's whole traceback: this returns the frames below it, or
-    // null. It is the first catcher's only when nothing below that frame caught the panic before the crash adopted it
-    // (Catches: the caughtAbove catches above the frame, then the frame's own and the crash's), and the re-raised trace's
-    // first Go frame is that frame's method. The re-raised trace names the catcher twice, its finally and then the frame
-    // itself at IL offset 0, so the frame is matched by method: no other activation of that method can sit below it
-    // uncounted, because an emitted function that defers catches in every activation. A panic that crossed a second
-    // deferring frame lost the stretch between the two, so it keeps the report it always had: the top of Go's, a frame
-    // missing but none wrong.
+    // FIRST catching frame, and that frame's Run re-raises the stored instance, which restarts its trace. The exception
+    // that reached the crash still carries the LAST stretch, from its last re-raise down. When that re-raise was the first
+    // catcher's own, the two stretches meet at that frame and together are Go's whole traceback: this returns the frames
+    // below it, or null. It is the first catcher's only when nothing below that frame caught the panic before the crash
+    // adopted it (Catches: the caughtAbove catches above the frame, then the frame's own and the crash's). This answers
+    // where the site was not owned (a catcher whose Run registered nothing to own it); crashExtendedSite answers the rest.
     private static StackFrame[]? crashTail(PanicException panic, Exception thrown, StackTrace origin, int caughtAbove)
     {
         if (!ReferenceEquals(panic, thrown) || panic.Catches != caughtAbove + 2 || panic.PanicTrace is null || origin.FrameCount == 0)
             return null;
 
         if (origin.GetFrame(origin.FrameCount - 1)?.GetMethod() is not { } catcher || !isGoSourceFrame(catcher))
+            return null;
+
+        return framesBelow(thrown, catcher);
+    }
+
+    // The frames of the last re-raise below the function that made it, or null when the re-raised trace's first Go frame is
+    // not catcher. The re-raised trace names the catcher twice, its finally and then the frame itself at IL offset 0, so
+    // the frame is matched by method: no other activation of that method can sit below it uncounted, because an emitted
+    // function that defers catches in every activation.
+    private static StackFrame[]? framesBelow(Exception thrown, System.Reflection.MethodBase? catcher)
+    {
+        if (catcher is null)
             return null;
 
         StackFrame[] reRaised = new StackTrace(thrown, fNeedFileInfo: false).GetFrames();
