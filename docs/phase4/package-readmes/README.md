@@ -53,3 +53,9 @@ four missing badges, a sentence on installing, the versions as a table and the t
 - The demo of client-go-cs was not repeated: it needs 33 minutes and 3.3 GB. Its page has the readings of lane P4, of
   2026-12-26 and 27. The
   conversions of the four were not repeated either.
+
+## The second set of packages
+
+`gorilla-websocket-cs/` and `pq-cs/` were made and checked like the 22, from the kits of 2026-12-26. pq's example was run
+without a server, and its page says what it needs. `mysql-cs/parts.md` has the example, the limit and the recipe for a kit that
+is still to come.

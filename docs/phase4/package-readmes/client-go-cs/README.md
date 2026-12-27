@@ -1,6 +1,6 @@
 # client-go-cs
 
-[![converted by go2cs](https://cdn.jsdelivr.net/gh/ritchiecarroll/go2cs@master/docs/images/go2cs-badge.svg)](https://go2cs.net) [![Tests](https://img.shields.io/badge/Tests-14,047_of_14,152_match,_client--go_not_run-yellow?logo=go)](TESTS.md) [![C# Source](https://img.shields.io/badge/C%23_Source-@master-512BD4?logo=dotnet)](https://github.com/ritchiecarroll/client-go-cs)
+[![converted by go2cs](https://cdn.jsdelivr.net/gh/ritchiecarroll/go2cs@master/docs/images/go2cs-badge.svg)](https://go2cs.net) [![Tests](https://img.shields.io/badge/Tests-15,940_of_16,062_match-brightgreen?logo=go)](TESTS.md) [![C# Source](https://img.shields.io/badge/C%23_Source-@master-512BD4?logo=dotnet)](https://github.com/ritchiecarroll/client-go-cs)
 [![Go module](https://img.shields.io/badge/Go_module-@v0.37.0-00ADD8?logo=go)](https://pkg.go.dev/k8s.io/client-go@v0.37.0) [![go2cs](https://img.shields.io/badge/go2cs-@1.26.12.1-512BD4?logo=dotnet)](https://github.com/ritchiecarroll/go2cs/tree/nuget-1.26.12.1)
 
 [k8s.io/client-go](https://pkg.go.dev/k8s.io/client-go), the Go client library for Kubernetes, converted to C# by
@@ -81,7 +81,7 @@ Kubernetes cluster was used.
 | C# build of the 686 libraries | **builds**, 0 errors |
 | C# build of the program that imports them all | **fails**, one name collision, see below |
 | [The demo](demo/), written by hand in C# | output **byte-identical** to the same program in Go |
-| [The modules' own tests](TESTS.md) | `api`: all 2,477 results match `go test`; `apimachinery`: 11,570 of 11,675 match, the rest are listed; `client-go`: not yet run |
+| [The modules' own tests](TESTS.md) | `api`: all 2,477 results match `go test`; `apimachinery`: 11,570 of 11,675 match, the rest are listed; `client-go`: 1,893 of 1,910 match, the rest are listed |
 | windows and darwin | not measured |
 
 ## Versions
@@ -94,8 +94,7 @@ Kubernetes cluster was used.
 
 ## Differences and limits
 
-- No Kubernetes cluster was used: the demo works with the fake clientset. Windows and macOS have not been measured,
-  and client-go's own tests have not been run.
+- No Kubernetes cluster was used: the demo works with the fake clientset. Windows and macOS have not been measured.
 - The Go standard library in it is that of Go 1.26.12, without the security fixes that Go released later.
 - Converted code is usually slower than Go ([why](https://go2cs.net/FAQ.html#is-converted-code-slower-than-go)). The
   speed of this conversion has not been measured.
