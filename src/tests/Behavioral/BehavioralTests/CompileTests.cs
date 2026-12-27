@@ -4036,6 +4036,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckRuntimeCallerFrames() => CheckTarget("RuntimeCallerFrames");
 
     [TestMethod]
+    public void CheckRuntimeCgoHandle() => CheckTarget("RuntimeCgoHandle");
+
+    [TestMethod]
     public void CheckRuntimeLinknamePull() => CheckTarget("RuntimeLinknamePull");
 
     [TestMethod]

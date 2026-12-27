@@ -3974,6 +3974,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckRuntimeCallerFrames() => CheckTarget("RuntimeCallerFrames");
 
     [TestMethod]
+    public void CheckRuntimeCgoHandle() => CheckTarget("RuntimeCgoHandle");
+
+    [TestMethod]
     public void CheckRuntimeLinknamePull() => CheckTarget("RuntimeLinknamePull");
 
     [TestMethod]

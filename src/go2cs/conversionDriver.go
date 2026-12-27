@@ -217,7 +217,7 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 	// ⚠ "each is already its own convert-set entry" is the clause that has to be READ rather than
 	// assumed. It holds for a GOPATH tree and for every package -stdlib queues, and it is FALSE for
 	// exactly the sub-packages `go list std` leaves out. At CGO_ENABLED=0 that is runtime/cgo —
-	// buildable when named, absent from `std`, never queued, and so never skipped either — so a
+	// buildable when named, absent from `std`, not queued then (stdLibPartialPackages), and so never skipped — so a
 	// subtree load CONVERTED it, and a package the convert set never had entered the corpus through
 	// a door meant only to RE-open one: nine .cs written under runtime's own conversion, out of
 	// dependency order, with nothing in the run log naming the package.
