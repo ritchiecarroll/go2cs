@@ -173,6 +173,11 @@ them, so a test that re-executes the host does not write into the parent's files
 deadline. An explicit `--result` or `--junit` argument still wins, which is how the in-process test tier
 passes them. `os.Args[0]` stays the real executable path, because tests re-execute themselves through it.
 
+A host that a test starts again runs in the directory and environment that test gave it, as Go's test binary does, and
+prepares no sandbox of its own. It recognizes itself by the environment variable `GO2CS_TEST_SANDBOX`; where the test
+gave it another environment, by the marker file beside its executable; and where it is a copy in another directory, by
+the marker file beside the executable of a process it descends from.
+
 ### 5.2 Isolation and fixtures
 
 Each package host shall run in its own process and an isolated working directory. The working tree shall
