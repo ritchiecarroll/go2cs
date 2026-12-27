@@ -61,6 +61,8 @@
     <None Include="$(MSBuildThisFileDirectory)complexConstOperand_test.go" />
     <None Include="$(MSBuildThisFileDirectory)corpusRelease.go" />
     <None Include="$(MSBuildThisFileDirectory)genericAllocCallerFrames_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)goroutineStartOperations.go" />
+    <None Include="$(MSBuildThisFileDirectory)goroutineStartOperations_test.go" />
     <None Include="$(MSBuildThisFileDirectory)genericArrayStorePin_test.go" />
     <None Include="$(MSBuildThisFileDirectory)anonIfaceIdentity_test.go" />
     <None Include="$(MSBuildThisFileDirectory)anonInterfaceParamPublic_test.go" />

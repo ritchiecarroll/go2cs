@@ -11,10 +11,9 @@
 //
 //   - A package variable whose initializer waits for a goroutine that reads the package: since the m17 seat the
 //     initializer relocates into ᴛᴛinit, out of the class's type initializer, so a program no longer hangs; a library
-//     or test host still runs ᴛᴛinit inside its module initializer, which the next arm pins. A goroutine started
-//     through an interface method is not followed and its initializer stays a field initializer, pinned here beside
-//     the standard-library calls that must not relocate (strings.Map, slices.SortFunc) and one that must
-//     (context.AfterFunc).
+//     or test host still runs ᴛᴛinit inside its module initializer, which the next arm pins. One
+//     started through an interface method relocates too, pinned here beside the standard-library calls that must not
+//     (strings.Map, slices.SortFunc) and one that must (context.AfterFunc). goroutineStartOperations_test.go has the rest.
 //   - Without a converted Go program, packages initialize in .NET's order: a library runs its ᴛᴛinit from its own
 //     module initializer (builtin.initLibrary), which runs when .NET loads it.
 //
@@ -66,11 +65,6 @@ func (chanStarter) start() bool {
 	return <-answer
 }
 
-var viaIface starter = chanStarter{}
-
-// Indirect starts its goroutine through an interface method, which the rule does not follow.
-var Indirect = viaIface.start()
-
 // Mapped and Sorted hand a function to a standard-library function that runs it on the caller's goroutine.
 var Mapped = strings.Map(func(r rune) rune { return r + rune(limit) }, "HAL")
 
@@ -81,6 +75,12 @@ func sorted() []int {
 	slices.SortFunc(values, func(a, b int) int { return a - b })
 	return values
 }
+
+var viaIface starter = chanStarter{}
+
+// Indirect starts its goroutine through an interface method. It stands below the two that stay: an initializer that can
+// be seen running relocates with the one before it.
+var Indirect = viaIface.start()
 
 // Stopped hands a function to context.AfterFunc, which runs it on a goroutine of its own.
 var Stopped = afterStop()
@@ -156,23 +156,26 @@ func main() {
 		t.Errorf("the initializer that waits for a goroutine is not relocated, so it runs inside the type initializer and hangs:\n%s", mainCs)
 	}
 
-	// The library's initializers (m17 review). A goroutine started through an interface method is not followed, so that
-	// initializer stays a field initializer and still hangs (the first limit); a function handed to strings.Map or
-	// slices.SortFunc runs on the caller's goroutine and stays; one handed to context.AfterFunc is a start and relocates.
+	// The library's initializers (m17 review). A function handed to strings.Map or slices.SortFunc runs on the caller's
+	// goroutine and stays; a goroutine started through an interface method, and a function handed to context.AfterFunc,
+	// are starts and relocate.
 	libCs := readGenerated(t, filepath.Join(libOut, "lib.cs"))
 	for _, stays := range []string{
-		"new StaticBox<bool>(viaIface.start());",
 		"new StaticBox<@string>(strings.Map(",
 		"new StaticBox<slice<nint>>(sorted());",
 	} {
 		if !strings.Contains(libCs, stays) {
-			t.Errorf("an initializer that must stay a field initializer (%s) moved; read the first limit and goroutineStartingStdFuncs again:\n%s", stays, libCs)
+			t.Errorf("an initializer that must stay a field initializer (%s) moved; read goroutineStartingStdFuncs again:\n%s", stays, libCs)
 		}
 	}
 
 	if !strings.Contains(libCs, "new StaticBox<bool>(default(bool));") ||
 		!strings.Contains(libCs, "internal static void initᴛStopped() { Stopped = afterStop(); }") {
 		t.Errorf("the initializer that hands a function to context.AfterFunc is not relocated:\n%s", libCs)
+	}
+
+	if !strings.Contains(libCs, "internal static void initᴛIndirect() { Indirect = viaIface.start(); }") {
+		t.Errorf("the initializer that starts a goroutine through an interface method is not relocated:\n%s", libCs)
 	}
 
 	// The library: its own module initializer runs its ᴛᴛinit unless a program registered.

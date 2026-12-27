@@ -605,6 +605,14 @@
     <Project Path="tests/Behavioral/PackageNameNotDirName/PackageNameNotDirName.csproj" />
     <Project Path="tests/Behavioral/PackageNameNotDirName/lib/PackageNameNotDirName.lib.csproj" />
     <Project Path="tests/Behavioral/PackageNameNotDirName/user/PackageNameNotDirName.user.csproj" />
+    <Project Path="tests/Behavioral/PackageVarGoroutineIndirectStart/PackageVarGoroutineIndirectStart.csproj" />
+    <Project Path="tests/Behavioral/PackageVarGoroutineIndirectStart/funcstart/PackageVarGoroutineIndirectStart.funcstart.csproj" />
+    <Project Path="tests/Behavioral/PackageVarGoroutineIndirectStart/ifacestart/PackageVarGoroutineIndirectStart.ifacestart.csproj" />
+    <Project Path="tests/Behavioral/PackageVarGoroutineIndirectStart/jobstart/PackageVarGoroutineIndirectStart.jobstart.csproj" />
+    <Project Path="tests/Behavioral/PackageVarGoroutineIndirectStart/returnedstart/PackageVarGoroutineIndirectStart.returnedstart.csproj" />
+    <Project Path="tests/Behavioral/PackageVarGoroutineIndirectStart/runner/PackageVarGoroutineIndirectStart.runner.csproj" />
+    <Project Path="tests/Behavioral/PackageVarGoroutineIndirectStart/taskstart/PackageVarGoroutineIndirectStart.taskstart.csproj" />
+    <Project Path="tests/Behavioral/PackageVarGoroutineIndirectStart/typestart/PackageVarGoroutineIndirectStart.typestart.csproj" />
     <Project Path="tests/Behavioral/PackageVarReadsChangedVar/PackageVarReadsChangedVar.csproj" />
     <Project Path="tests/Behavioral/PanicWhilePrintingPanic/PanicWhilePrintingPanic.csproj" />
     <Project Path="tests/Behavioral/ParenthesizedPointer/ParenthesizedPointer.csproj" />

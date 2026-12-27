@@ -3271,6 +3271,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckPackageVarGoroutineForeignStart() => CheckTarget("PackageVarGoroutineForeignStart");
 
     [TestMethod]
+    public void CheckPackageVarGoroutineIndirectStart() => CheckTarget("PackageVarGoroutineIndirectStart");
+
+    [TestMethod]
     public void CheckPackageVarGoroutineInit() => CheckTarget("PackageVarGoroutineInit");
 
     [TestMethod]

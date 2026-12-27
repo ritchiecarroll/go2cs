@@ -2971,25 +2971,6 @@ A package outside the standard library initializes as Go does: package `main`'s 
 initializes every package of the program in Go's order before `main`
 ([Package-Level Variable Initialization Order](ConversionStrategies-Reference/variable-initialization-order.md)).
 go2cs 1.26.11.1 initializes such a package when .NET first touches it. These limits remain.
-**A package variable whose initializer starts a goroutine indirectly, and waits for it, hangs.**
-*Symptom.* `var ready = start()`, where `start` reaches a goroutine only in one of the ways listed under Cause, and
-that goroutine reads another variable of the package while `start` waits for its answer, never returns.
-*Cause.* The converter moves an initializer out of the class's type initializer when it, or a function of the
-package it calls directly, holds a `go` statement, hands a function to a package outside the standard library, or
-hands one to a standard-library function that runs it on a goroutine (`sync.WaitGroup.Go`, `time.AfterFunc`,
-`context.AfterFunc`, `iter.Pull`, and a few more). It does not move an initializer that reaches the goroutine only
-through one of these:
-- a call through an interface method, or through a function variable;
-- a function handed to the other package inside another value: a struct field (`runner.Task{F: two}`), or a slice of
-  functions (`[]func() int{two}`);
-- a value of the package whose method the other package's goroutine calls (`runner.RunJob(job{})`);
-- a function that a call returns, called at once (`runner.Starter()(two)`).
-
-An initializer it does not move runs as a C# static field initializer,
-inside the type initializer, and a second thread that reads a static field of the class waits until the type
-initializer finishes. A goroutine that reads only its own arguments is not affected. *Workaround.* Do the work in an
-`init` function (`var ready bool` and `func init() { ready = start() }`): `init` functions run outside the type
-initializer. Or pass the goroutine the values it needs as arguments.
 **With tiered compilation off, a package whose `init` starts a goroutine and waits for it hangs.**
 *Symptom.* A program published or run with `DOTNET_TieredCompilation=0`, `DOTNET_TC_QuickJit=0`, or the same setting in its
 project file or `runtimeconfig.json`, prints nothing and never ends. It needs a package outside the standard library whose
@@ -3028,7 +3009,6 @@ compile into the test assembly, which runs their relocated initializers from its
 production package's initialization. *Workaround.* Have the `init` function read the variable through a function
 called later, or declare the variable in the file that reads it.
 
-Tracked in [#105](https://github.com/ritchiecarroll/go2cs/issues/105) and [#161](https://github.com/ritchiecarroll/go2cs/issues/161).
 Tracked in [#105](https://github.com/ritchiecarroll/go2cs/issues/105).
 <!-- 2026-11-30, P5 W1+W2 seat (claude/p5-package-var-init), COORD 230247Z term 5. The first limit is hunt program
      m17 (a var initializer whose goroutine reads `limit`): seat converter rc 124 (timeout) where Go prints and exits
@@ -3046,7 +3026,10 @@ Tracked in [#105](https://github.com/ritchiecarroll/go2cs/issues/105).
      fall outside the rule as COORD ruled it (a function-valued argument), so the interface-method pin covers the class.
      Since P3 MUST-FIX 1, a converted program's own test host and a C# host
      of a program run the program's initialization at once from its module initializer (initProgram), so the second
-     limit now covers them too, as its Symptom line says: .NET's order, and the goroutine that waits from `init`. -->
+     limit now covers them too, as its Symptom line says: .NET's order, and the goroutine that waits from `init`.
+     2026-12-27 (P1, claude/p1-i62-indirect-goroutine-init): the first limit, an initializer that reaches its goroutine
+     indirectly, is cured and stands at the end of the page, under 1.26.12.2 or earlier. What is left of it is the limit "Without a
+     converted Go program". -->
 
 ## <a id="another-packages-unexported-interface-method-met-through-an-embedded-struct-is-refused"></a>Another package's unexported interface method, met through an embedded struct, is refused {#another-packages-unexported-interface-method-met-through-an-embedded-struct-is-refused}
 
@@ -10538,3 +10521,30 @@ A pointer to a named struct builds, and so does the assignment `h.k, h.v = 1, 2`
 `for k, v := range xs { h.k, h.v = k, v }`.
 <!-- 2026-12-26 (P5, J394, found by the reviewer of claude/p5-jan-tuple-call-order). The select form was found with the cure.
      Built with 1.26.11.1 and with master 41428c7ddc's converter. Guard: behavioral row UnnamedStructTargets. -->
+
+## <a id="a-package-variable-whose-initializer-starts-a-goroutine-indirectly-hangs"></a>With go2cs 1.26.12.2 or earlier, a package variable whose initializer starts a goroutine indirectly, and waits for it, hangs {#a-package-variable-whose-initializer-starts-a-goroutine-indirectly-hangs}
+
+**Symptom.** `var ready = start()` never returns, and the program prints nothing, when `start` waits for a goroutine that reads
+another variable of the package, and reaches that goroutine in one of the ways listed under Cause.
+
+**Cause.** An initializer that starts a goroutine must run outside the C# class's type initializer, because a second thread
+that reads a static field of the class waits until the type initializer finishes. go2cs moves such an initializer out when
+it, or a function of the package that it calls directly, holds a `go` statement or hands a function to a function of another package. go2cs
+1.26.12.1 and 1.26.12.2 did not see these ways:
+
+- a call through an interface method, or through a function variable;
+- a function handed to the other package inside another value: a struct field (`runner.Task{F: two}`), or a slice of
+  functions (`[]func() int{two}`);
+- a value of the package whose method the other package's goroutine calls (`runner.RunJob(job{})`);
+- a function that a call returns, called at once (`runner.Starter()(two)`).
+
+A goroutine that reads only its own arguments was not affected.
+
+**Fix.** Convert again with a later release.
+
+**Workaround.** Do the work in an `init` function, `var ready bool` and `func init() { ready = start() }`: `init` functions run
+outside the type initializer. Or pass the goroutine the values it needs as arguments.
+<!-- 2026-12-27 (P1, claude/p1-i62-indirect-goroutine-init, issue 105): moved here from "Package initialization outside the
+     standard library: the limits", whose comment has its history. goroutineStartOperations.go asks whether an initializer may
+     start a goroutine that runs code of the package. Beside go1.26.12, GITALLY
+     Guards: the behavioral row PackageVarGoroutineIndirectStart, the converter test TestInitializerMayStartAGoroutine. -->
