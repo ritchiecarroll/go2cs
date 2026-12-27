@@ -129,6 +129,14 @@ internal static (nint pid, error err) forkExec(@string argv0, slice<@string> arg
         }
     }
 
+    // Go converts Chroot to C form with its other strings, and a NUL in it is EINVAL before anything starts.
+    if ((~sys).Chroot != ""u8) {
+        var (_, chrootErr) = BytePtrFromString((~sys).Chroot);
+        if (chrootErr != default!) {
+            return (0, chrootErr);
+        }
+    }
+
     // Both Setctty and Foreground use the Ctty field, but they give it slightly different meanings.
     // The texts are spelled here rather than referenced: the converter hoists a body's string
     // literals WITH the body, so forkExec's `…ˢ` hoists cease to exist the moment its body is
@@ -232,7 +240,7 @@ internal static (nint pid, error err) posixSpawnForkExec(@string argv0, slice<@s
     // allocations are the linux seam's sizes, generous over the 8 bytes darwin needs.
     IntPtr fileActions = IntPtr.Zero;
     IntPtr spawnAttr = IntPtr.Zero;
-    IntPtr sigsetEmpty = IntPtr.Zero;
+    IntPtr sigsetMask = IntPtr.Zero;
     IntPtr sigsetDefault = IntPtr.Zero;
     IntPtr pathz = IntPtr.Zero;
     IntPtr dirz = IntPtr.Zero;
@@ -342,14 +350,15 @@ internal static (nint pid, error err) posixSpawnForkExec(@string argv0, slice<@s
             }
         }
 
-        // Attributes: an EMPTY child signal mask (exec itself resets caught handlers to default, so
-        // the mask and any IGNORED disposition are the signal state that survives into the new image --
-        // an inherited CLR mask must not leak into a Go child; the ignored signals follow at the spawn),
-        // plus the billed pgid/sid requests.
-        sigsetEmpty = Marshal.AllocHGlobal(128);
-        sigemptyset(sigsetEmpty);
+        // Attributes: the child's signal mask is this thread's, as in Go (msigrestore). exec resets caught handlers to
+        // their default, so the mask and any IGNORED disposition are the signal state that survives into the new image; the
+        // ignored signals follow at the spawn. The CLR blocks no signal on the threads it runs managed code on. Then the
+        // billed pgid/sid requests.
+        sigsetMask = Marshal.AllocHGlobal(128);
+        sigemptyset(sigsetMask);
+        pthread_sigmask(SIG_BLOCK, IntPtr.Zero, sigsetMask);
         short flags = POSIX_SPAWN_SETSIGMASK;
-        rc = posix_spawnattr_setsigmask(spawnAttr, sigsetEmpty);
+        rc = posix_spawnattr_setsigmask(spawnAttr, sigsetMask);
         if (rc != 0) {
             return (0, (Errno)(uintptr)rc);
         }
@@ -476,8 +485,8 @@ internal static (nint pid, error err) posixSpawnForkExec(@string argv0, slice<@s
         return (childPid, default!);
     }
     finally {
-        if (sigsetEmpty != IntPtr.Zero) {
-            Marshal.FreeHGlobal(sigsetEmpty);
+        if (sigsetMask != IntPtr.Zero) {
+            Marshal.FreeHGlobal(sigsetMask);
         }
         if (sigsetDefault != IntPtr.Zero) {
             Marshal.FreeHGlobal(sigsetDefault);
@@ -557,7 +566,9 @@ public static error /*err*/ Exec(@string argv0, slice<@string> argv, slice<@stri
             for (int sig = 1; sig <= 31; sig++) {
                 if ((onlyIgnoredHere >> sig & 1) != 0) {
                     changed.Add((sig, Δruntime.GoSigactionQuery(sig)));
-                    Δruntime.GoSigactionInstall(sig, 0, 0, 0);
+                    // A handler that does nothing, C's abs, and not the default: until execve the rest of the program goes
+                    // on, and a write to a closed pipe would end it there. execve resets a caught signal.
+                    Δruntime.GoSigactionInstall(sig, (ulong)NativeLibrary.GetExport(NativeLibrary.GetMainProgramHandle(), "abs"), 0, SA_RESTARTʟ);
                 }
             }
             int rc = execve(argv0ʋ, argvʋ, envvʋ);
@@ -649,6 +660,7 @@ internal const short POSIX_SPAWN_SETSIGDEF = 0x0004;
 internal const short POSIX_SPAWN_SETSIGMASK = 0x0008;
 internal const short POSIX_SPAWN_SETSID = 0x0400;
 internal const int SIG_BLOCK = 1;
+internal const int SA_RESTARTʟ = 2;
 internal const int SIG_SETMASK = 3;
 
 private const string libSystemB = "/usr/lib/libSystem.B.dylib";

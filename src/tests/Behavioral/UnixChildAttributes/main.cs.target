@@ -122,6 +122,7 @@ internal static void main() {
         cΔ1.Dir = "/bin";
     });
     run("chroot nowhere", Ꮡ(new syscall.SysProcAttr(Chroot: "/nowhere")), "pwd");
+    run("chroot with a NUL", Ꮡ(new syscall.SysProcAttr(Chroot: "/\x00x")), "pwd");
     run("dir", Ꮡ(new syscall.SysProcAttr(Credential: me)), "pwd; "u8 + same, [GoFunc("main.func3")] (ж<exec.Cmd> cΔ2) => {
         cΔ2.Dir = "/usr/bin";
     });

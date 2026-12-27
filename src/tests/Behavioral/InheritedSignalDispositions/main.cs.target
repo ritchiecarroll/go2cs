@@ -4,10 +4,12 @@ using fmt = fmt_package;
 using Δos = os_package;
 using exec = go.os.exec_package;
 using signal = go.os.signal_package;
+using runtime = runtime_package;
 using strings = strings_package;
 using Δsync = sync_package;
 using syscall = syscall_package;
 using time = time_package;
+using @unsafe = unsafe_package;
 using go.os;
 
 partial class main_package {
@@ -20,6 +22,34 @@ internal static void child(@string name) {
         fmt.Printf("%s: %s %v\n"u8, name, strings.Fields((@string)@out)[1], err);
     }
 }
+
+internal static void blocked() { GoFrame ᒐ = default; try {
+    runtime.LockOSThread();
+    defer(runtime.UnlockOSThread, ref ᒐ);
+
+    uintptr setMask = 2;
+    ref var set = ref heap(new uint64(), out var Ꮡset);
+    set = (uint64)(1 << (int)(syscall.SIGUSR1 - 1) | 1 << (int)(syscall.SIGTERM - 1));
+    ref var old = ref heap(new uint64(), out var Ꮡold);
+    old = 0;
+    var ᴋ0 = Ꮡset;
+    var ᴋ1 = Ꮡold;
+        syscall.RawSyscall6(syscall.SYS_RT_SIGPROCMASK, setMask, (uintptr)ᴋ0, (uintptr)ᴋ1, 8, 0, 0);
+    System.GC.KeepAlive(ᴋ0);
+    System.GC.KeepAlive(ᴋ1);
+    defer([GoFunc("blocked.func1")] () => {
+        var ᴋ2 = Ꮡold;
+                syscall.RawSyscall6(syscall.SYS_RT_SIGPROCMASK, setMask, (uintptr)ᴋ2, 0, 8, 0, 0);
+        System.GC.KeepAlive(ᴋ2);
+    }, ref ᒐ);
+
+    foreach (var (_, sys) in range(slice<ж<syscall.SysProcAttr>>([default, Ꮡ(new syscall.SysProcAttr(Pdeathsig: syscall.SIGTERM))]))) {
+        var c = exec.Command("grep", "SigBlk", "/proc/self/status");
+        c.SysProcAttr = sys;
+        var (@out, err) = c.CombinedOutput();
+        fmt.Printf("blocked: %s %v\n"u8, strings.Fields((@string)@out)[1], err);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void startedIgnoring(syscall.Signal s) {
     fmt.Println("ignored:", signal.Ignored(new syscall_SignalᴠSignal(s)));
@@ -76,6 +106,7 @@ internal static partial void main() {
     }
 
     child("plain");
+    blocked();
 
     var (me, _) = Δos.Executable();
 

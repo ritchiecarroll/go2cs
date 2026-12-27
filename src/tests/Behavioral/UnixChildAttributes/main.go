@@ -115,6 +115,7 @@ func main() {
 	run("groups", &syscall.SysProcAttr{Credential: &syscall.Credential{Uid: 1, Gid: 1, Groups: []uint32{7, 1, 9}}}, "id -u; id -g")
 	run("chroot", &syscall.SysProcAttr{Chroot: "/usr"}, "", func(c *exec.Cmd) { c.Path = "/bin/pwd"; c.Args = []string{"pwd"}; c.Dir = "/bin" })
 	run("chroot nowhere", &syscall.SysProcAttr{Chroot: "/nowhere"}, "pwd")
+	run("chroot with a NUL", &syscall.SysProcAttr{Chroot: "/\x00x"}, "pwd")
 	run("dir", &syscall.SysProcAttr{Credential: me}, "pwd; "+same, func(c *exec.Cmd) { c.Dir = "/usr/bin" })
 	run("no such dir", &syscall.SysProcAttr{Credential: me}, "pwd", func(c *exec.Cmd) { c.Dir = "/nowhere" })
 	run("no such program", &syscall.SysProcAttr{Credential: me}, "", func(c *exec.Cmd) { c.Path = "/nowhere" })

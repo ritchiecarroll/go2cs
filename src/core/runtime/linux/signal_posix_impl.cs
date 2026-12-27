@@ -148,6 +148,10 @@ partial class runtime_package
         signal_ignored(sig) && sig != _SIGPROF && (sigtable[(nint)sig].flags & (int32)_SigNotify) != 0 ||
         ((s_notifiedMask >> (int)sig) & 1) == 0 && ((s_inheritedIgnoredMask >> (int)sig) & 1) != 0 && (sigKeepsInheritedIgnore(sig) || sigUntouchedAtStartup(sig));
 
+    // signal_handlersLock is held while a signal has a handler for a moment that is not its own: syscall gives one the kernel's
+    // SIG_IGN to start a child or to exec (setSignals). Neither a Notify here nor another start there may see that state.
+    public static object signal_handlersLock => s_sigPosixLock;
+
     // The signals this bridge itself set to the kernel SIG_IGN in sigignore (the CLR-FREE class
     // below). Consulted by installPosixSignal, which clears the disposition back to SIG_DFL before
     // .NET Creates a handler -- Create is a no-op over a live SIG_IGN -- so a Notify AFTER an Ignore

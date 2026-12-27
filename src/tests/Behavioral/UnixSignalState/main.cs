@@ -89,6 +89,44 @@ internal static void again(slice<@string> args) {
 
 }
 
+internal static partial void execWhileWriting() {
+    var (r, w, err) = Δos.Pipe();
+
+    if (err != nil) {
+        throw panic(err);
+    }
+
+    r.Close();
+    var (stop, stopped) = (new channel<bool>(0), new channel<error>(0));
+
+    var stopʗ1 = stop;
+    var stoppedʗ1 = stopped;
+    var wʗ1 = w;
+    goǃ([GoFunc("execWhileWriting.func1")] () => {
+        error errΔ1 = default;
+
+        for (;;) {
+            var stopᴛ1 = stopʗ1;
+            switch (builtin.trySelect(ᐸꟷ(stopᴛ1, ꓸꓸꓸ))) {
+            case 0 when stopᴛ1.ꟷᐳ(out _): {
+                stoppedʗ1.ᐸꟷ(errΔ1);
+                return;
+            }
+            default: {
+                (_, errΔ1) = wʗ1.Write(slice<byte>("x"u8));
+                break;
+            }}
+        }
+    });
+
+    foreach (var _ᴛ1 in range(3000)) {
+        err = syscall.Exec("/no/such/program", ["program"], default);
+    }
+
+    stop.ᐸꟷ(true);
+    fmt.Println("Exec beside writes to a closed pipe:", err, ᐸꟷ(stopped));
+}
+
 internal static void main() {
     if (len(Δos.Args) > 1) {
         again(Δos.Args[1..]);
@@ -96,6 +134,7 @@ internal static void main() {
     }
 
     child("plain");
+    execWhileWriting();
 
     foreach (var (_, n) in range(slice<@string>(["QUIT", "TERM", "SYS", "USR2"]))) {
         started(n, "die", n);

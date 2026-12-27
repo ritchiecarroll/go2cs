@@ -1356,7 +1356,7 @@ public static class GoScheduler
                     Interlocked.Increment(ref s_runNextSteps);
                     item = new Item(next, next.TakeReadyStep());
                 }
-                else if (stepped && Volatile.Read(ref s_surplus) > 0 && RetireSurplus())
+                else if (stepped && Volatile.Read(ref s_surplus) > 0 && !GoroutineThreadPool.t_keepThread && RetireSurplus())
                 {
                     return;
                 }

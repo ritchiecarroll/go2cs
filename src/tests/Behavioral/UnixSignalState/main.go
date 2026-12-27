@@ -79,6 +79,40 @@ func again(args []string) {
 	}
 }
 
+// execWhileWriting calls Exec for a program that is not there while another goroutine writes to a closed pipe. Each write
+// raises SIGPIPE, which must not end the program, before an Exec or during one.
+func execWhileWriting() {
+	r, w, err := os.Pipe()
+
+	if err != nil {
+		panic(err)
+	}
+
+	r.Close()
+	stop, stopped := make(chan bool), make(chan error)
+
+	go func() {
+		var err error
+
+		for {
+			select {
+			case <-stop:
+				stopped <- err
+				return
+			default:
+				_, err = w.Write([]byte("x"))
+			}
+		}
+	}()
+
+	for range 3000 {
+		err = syscall.Exec("/no/such/program", []string{"program"}, nil)
+	}
+
+	stop <- true
+	fmt.Println("Exec beside writes to a closed pipe:", err, <-stopped)
+}
+
 func main() {
 	if len(os.Args) > 1 {
 		again(os.Args[1:])
@@ -86,6 +120,7 @@ func main() {
 	}
 
 	child("plain")
+	execWhileWriting()
 
 	for _, n := range []string{"QUIT", "TERM", "SYS", "USR2"} {
 		started(n, "die", n)
