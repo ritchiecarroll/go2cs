@@ -35,7 +35,7 @@ Console.WriteLine(err.Error());
 Console.WriteLine(ReferenceEquals(errors.Cause(err), cause));
 ```
 
-It prints (run on Linux on 2026-12-27, with the source in this repository):
+It prints (run on Linux on 2026-12-27, with the package 0.9.1 from nuget.org):
 
 ```text
 reading the settings: no such file
