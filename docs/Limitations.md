@@ -497,6 +497,14 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
      closes the callback binder where Native AOT can see it; a type no call site shows (or one a module initializer
      cannot name) has no closed binder, and the JIT's reflective path is not available under Native AOT. Measured by
      TestSyscallNewCallbackNativeAot's "through any" line (2026-11-28). -->
+* **Under Native AOT on Windows, a panic in a callback cannot be recovered by the code that made the call.** When Windows
+  calls a func from `syscall.NewCallback` and that func panics, a deferred `recover` in the Go caller does not get the
+  panic: the program prints it and ends with exit code 2. Go, and go2cs without Native AOT, recover it. Call `recover` in
+  a `defer` inside the callback itself; that works.
+  <!-- J497, 2026-12-27 (i9), win-x64, Native AOT, go1.26.12 beside it: a callback of EnumTimeFormatsEx, converter and
+       packages 1.26.12.1 from nuget.org. Behavioral row WindowsNewCallback, line callback-panic-unwinds, shows it at
+       1.26.12.2 (master c0e9d4a44d) too. The suite runs the row under the JIT, where it is right. The cause was not
+       looked for in the code. -->
 * **On Windows, `syscall.NewCallback` takes a func of 0 to 16 arguments.** Go takes any number whose argument frame fits
   64 words. A func of 17 or more panics with "N-argument callbacks are not implemented in this port"; under Native
   AOT it panics with "no native code for callback type" instead, since a func of that many arguments has no type a
