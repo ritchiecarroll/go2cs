@@ -2409,7 +2409,9 @@ public class ImplementGenerator : ISourceGenerator
                 PromotedThroughStructEmbed = !structType.GetMembers().OfType<IFieldSymbol>()
                     .Any(field => !field.IsStatic && SymbolEqualityComparer.Default.Equals(field.Type, interfaceType) && MemberMarkers.IsGoEmbedded(field)),
                 HolderDeclaredMethods = structType is INamedTypeSymbol holderStruct ?
-                    new HashSet<string>(GoMethodHosts.MethodHolders(holderStruct).SelectMany(holder => holder.MemberNames), StringComparer.Ordinal) : [],
+                    new HashSet<string>(GoMethodHosts.MethodHolders(holderStruct).SelectMany(holder => holder.MemberNames)
+                        .Concat(methods.Select(method => GetSimpleName(method.Name)).Where(name => SelectsMethodBelow(holderStruct, name.TrimStart('@'), syntaxContext.SemanticModel.Compilation.Assembly))),
+                        StringComparer.Ordinal) : [],
                 StructTypeParameters = implTypeParameters,
                 StructConstraintClause = implConstraintClause,
                 Overrides = overrides,
@@ -3937,7 +3939,23 @@ public class ImplementGenerator : ISourceGenerator
     // defined type (`type D Gn[int]`, MethodInfo.EntryDepth) reads as a method of D, but Go reaches it Depth embeds
     // below D: the walk ranks it at that level, as a method declared there, where it ranked it at D's own level and
     // gave up the shallower foreign find to it.
+    //
+    // The struct can hold the answer itself: a method it declares, or the forwarder that the converter writes, from Go's own
+    // selection, for a method it ranks past another package's struct (its GoPromoted mark; unwrittenPromotions.go). The
+    // record then calls that one, and there is nothing to rank.
     private static string? ForeignInstanceMemberPath(INamedTypeSymbol structType, string member, IAssemblySymbol current, out string? rival)
+    {
+        string? path = RankedForeignMemberPath(structType, member, current, out rival);
+
+        if (rival is null || GoMethodEntryDepth(structType, member) is null)
+            return path;
+
+        rival = null;
+
+        return null;
+    }
+
+    private static string? RankedForeignMemberPath(INamedTypeSymbol structType, string member, IAssemblySymbol current, out string? rival)
     {
         List<(string Path, INamedTypeSymbol Type)> level = [("", structType)];
         HashSet<ISymbol> seen = new(SymbolEqualityComparer.Default) { structType };
@@ -4134,6 +4152,27 @@ public class ImplementGenerator : ISourceGenerator
                 return false;
 
             type = WalkEmbeds(type).FirstOrDefault(each => each.Path == selected || each.Path == $"{selected}.Value").Type;
+        }
+
+        return false;
+    }
+
+    // Whether Go selects structType's member through an embed that has it as a method, declared or marked, and not from an
+    // interface field alone. The type generator promotes such a method and writes its forms: over `type F lib.Wrap`, which has
+    // Speak by the converter's forwarder, `struct{ F }` got a pointer form from there and one from the promoted interface (CS0121).
+    private static bool SelectsMethodBelow(INamedTypeSymbol structType, string member, IAssemblySymbol current)
+    {
+        INamedTypeSymbol? type = structType;
+
+        for (int depth = 0; type is not null && depth < 32; depth++)
+        {
+            if (GoSelectedEmbed(type, member, current) is not (true, string selected))
+                return false;
+
+            type = WalkEmbeds(type).FirstOrDefault(each => each.Path == selected || each.Path == $"{selected}.Value").Type;
+
+            if (type is not null && GoMethodEntryDepth(type, member) is not null)
+                return true;
         }
 
         return false;

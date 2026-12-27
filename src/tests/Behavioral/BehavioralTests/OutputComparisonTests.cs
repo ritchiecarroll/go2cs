@@ -3515,6 +3515,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckPromotedImplFieldShadow() => CheckTarget("PromotedImplFieldShadow");
 
     [TestMethod]
+    public void CheckPromotedInterfaceDepth() => CheckTarget("PromotedInterfaceDepth");
+
+    [TestMethod]
     public void CheckPromotedInterfaceMethodExpr() => CheckTarget("PromotedInterfaceMethodExpr");
 
     [TestMethod]

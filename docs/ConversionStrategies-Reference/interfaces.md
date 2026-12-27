@@ -1037,8 +1037,10 @@ assembly cannot reach. `type H struct{ lib.Hidden }` over `Hidden{namer}` is the
 looks one level past the foreign struct before it forwards. In `struct{ lib.Handle; L }` with `L struct{ X }`, X's
 `Decode` is at depth 2 and `Handle`'s at 3, so Go calls X's, and the adapters do too. A method of the calling package
 two or more levels below the foreign struct cannot be ranked against the hidden depth, and neither can a second
-foreign struct's member, at the same level or further down; go2cs-gen refuses the record with GO2CS0003 rather than
-guess
+foreign struct's member, at the same level or further down. The converter knows Go's selection, and where the walk cannot
+rank it writes the struct a forwarder of its own, marked with its depth (`unwrittenPromotions.go`); the record calls that
+one, or a method the struct declares itself. A struct with neither, converted by an older go2cs, is refused with GO2CS0003
+rather than guessed at
 (see [Known issues](../KnownIssues.md#a-method-promoted-behind-another-packages-hidden-fields-beside-a-deeper-local-one-is-refused)).
 The walk reads each embed by its resolved type, so a generic embed (`struct{ lib.Handle; Gn[int] }` with
 `Gn[T] struct{ X }`) and an alias embed (`L6 struct{ XA }` with `XA = X`) rank the same way. A forward that assumes

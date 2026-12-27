@@ -2582,28 +2582,6 @@ Tracked in [#148](https://github.com/ritchiecarroll/go2cs/issues/148).
      (CS1501 in the adapter); both measured. Each half alone is pinned by the seat's rows,
      PromotedMethodNamedLikeStruct and PromotedThroughHiddenEmbed. -->
 
-## <a id="a-method-promoted-behind-another-packages-hidden-fields-beside-a-deeper-local-one-is-refused"></a>A method that another package's struct has from an interface behind an unexported embed is not ranked {#a-method-promoted-behind-another-packages-hidden-fields-beside-a-deeper-local-one-is-refused}
-
-**Symptom.** Package `lib` has `type held struct{ Decoder }` and `type Held struct{ held }`, so `Held` has the method
-`Decode` from an interface behind the unexported embed `held`. Your struct embeds `lib.Held` beside an embed that has its
-own `Decode` two or more fields further down: `type S struct{ lib.Held; N }`. A conversion of S to an interface with that
-method (`var d lib.Decoder = s`, by value or by pointer) does not build: go2cs-gen reports error GO2CS0003 at S's
-implementation record and names the method. Where the program only asserts the interface from an `any`, the assertion can
-fail or reach the deeper method.
-
-**Cause.** go2cs-gen writes the interface's forward for S, and cannot see how deep `Held`'s method sits: the field
-between them is internal to `lib`'s assembly, and an interface's method carries no depth. So it refuses the record. A
-method that a struct declares carries its depth, and is ranked as in Go.
-
-**Workaround.** Declare the method on S itself, calling the one Go selects:
-`func (s S) Decode() string { return s.Held.Decode() }`.
-
-Tracked in [#148](https://github.com/ritchiecarroll/go2cs/issues/148).
-<!-- 2026-12-23 (C4, truth pass): the refusals of declared methods are cured (claude/c4-promoted-depth-foreign, row
-     PromotedForeignDepth): `struct{ lib.Far; M }` beside a deeper local method, `struct{ lib.Far; lib.Far2 }`, and one of
-     them a field further down now convert and call Go's choice. The refusal is pinned by GenTests
-     ForeignHiddenDepthRankTests. Measured on linux/amd64 beside go run at 1.26.12. -->
-
 ## <a id="an-assertion-misses-a-struct-with-a-method-of-its-own-named-like-an-interfaces-unexported-one"></a>An assertion misses a struct that has a method of its own with the name of the interface's unexported method {#an-assertion-misses-a-struct-with-a-method-of-its-own-named-like-an-interfaces-unexported-one}
 
 **Symptom.** An interface of another package has an unexported method, and your struct embeds it and has a method of the same
@@ -7165,6 +7143,45 @@ These issues are fixed and affect only the releases each entry names.
      at nuget-1.26.11.1, line 236 of that tag's Limitations page) and cured on master, so the sentence now says what every entry here
      shares. -->
 
+## <a id="a-method-promoted-behind-another-packages-hidden-fields-beside-a-deeper-local-one-is-refused"></a>With go2cs 1.26.12.1 or earlier, a method that another package's struct has from an interface it embeds is not ranked {#a-method-promoted-behind-another-packages-hidden-fields-beside-a-deeper-local-one-is-refused}
+
+**Symptom.** Package `lib` has `type held struct{ Decoder }` and `type Held struct{ held }`, so `Held` has the method
+`Decode` from an interface behind the unexported embed `held`. Your struct embeds `lib.Held` beside an embed that has its
+own `Decode` two or more fields further down: `type S struct{ lib.Held; N }`. A conversion of S to an interface with that
+method (`var d lib.Decoder = s`, by value or by pointer) does not build: go2cs-gen reports error GO2CS0003 at S's
+implementation record and names the method. Where the program only asserts the interface from an `any`, the assertion can
+fail or reach the deeper method.
+
+The embed need not be unexported. With `type Open struct{ Decoder }` in `lib`, `type S struct{ lib.Open; N }` is refused the
+same way, and so is `struct{ *lib.Open; N }`; a generic function's call, `show(s)` over `func show[T lib.Decoder](x T)`, needs
+the same conversion. Over a type of your own that is defined as that struct, `type F lib.Open` and `struct{ F; N }`, the build
+stops with CS0121 instead. In these the assertion from an `any` is right.
+
+**Cause.** go2cs-gen writes the interface's forward for S, and does not know how deep the method of `Held` or `Open` sits: an
+interface's method carries no depth, and a field between them can be internal to `lib`'s assembly. So it refuses the record. A
+method that a struct declares carries its depth, and is ranked as in Go.
+
+Fixed on master after go2cs 1.26.12.1: the converter writes the struct a forwarder for the method that Go selects, with its depth,
+and go2cs-gen calls it, or a method that S declares itself. Convert the module again, with the new packages.
+
+**Workaround on 1.26.12.1.** Convert by an assertion, `var d lib.Decoder = any(s).(lib.Decoder)`. Or embed the package's struct through one
+of your own that declares the method: `type held struct{ lib.Held }` with
+`func (h held) Decode() string { return h.Held.Decode() }`, and `type S struct{ held; N }`. Declaring the method on S itself,
+as the error message advises, does not help: the record is refused all the same.
+
+<!-- 2026-12-23 (C4, truth pass): the refusals of declared methods are cured (claude/c4-promoted-depth-foreign, row
+     PromotedForeignDepth): `struct{ lib.Far; M }` beside a deeper local method, `struct{ lib.Far; lib.Far2 }`, and one of
+     them a field further down now convert and call Go's choice. The refusal is pinned by GenTests
+     ForeignHiddenDepthRankTests. Measured on linux/amd64 beside go run at 1.26.12. -->
+<!-- 2026-12-27 (C4, claude/c4-ki-148; found by A's reviewer, COORD): the exported embed. Six structs, each converted by value, by
+     pointer and through a constraint, beside go run at 1.26.12, linux/amd64, with the published 1.26.12.1 and with a converter of
+     January's: lib.Open by value and by pointer, an unexported embed and one beside a deeper interface are refused, a type
+     defined over lib.Open stops with CS0121, and one whose own method is nearer is not refused. By assertion alone all twelve
+     values are Go's. The entry's workaround until now, the method on S, was tried too, on lib.Held and lib.Open: refused. The two
+     above print Go's answers with 1.26.12.1. -->
+<!-- 2026-12-27 (C4, claude/c4-fix-unranked-promotion; issue 148): row PromotedInterfaceDepth; GenTests ForeignHiddenDepthRankTests
+     (AStructThatHoldsTheMemberItselfIsNotRefused). A struct without the converter's forwarder, converted by 1.26.12.1, stays refused. -->
+
 ## <a id="a-pointer-for-two-constraints-of-one-name-does-not-build"></a>With go2cs 1.26.12.1 or earlier, a pointer used for two constraints of one name, from two packages, does not build {#a-pointer-for-two-constraints-of-one-name-does-not-build}
 
 **Symptom.** One package calls two generic functions with the same pointer type, and their constraints are interfaces of one
@@ -7351,7 +7368,7 @@ the method Go selects sits behind another embed (`mine`), not in a struct that S
 **Workaround on 1.26.12.1.** Declare the method on S, `func (s S) Decode() string { return s.mine.Decode() }`, or put `lib.Far` in a struct
 of your own, `type far struct{ lib.Far }`, and embed that. Either one also makes the conversion build. If the struct with
 the interface sits behind an unexported embed, see also
-[the entry above](#a-method-promoted-behind-another-packages-hidden-fields-beside-a-deeper-local-one-is-refused).
+[the entry on such an interface](#a-method-promoted-behind-another-packages-hidden-fields-beside-a-deeper-local-one-is-refused).
 
 Tracked in [#83](https://github.com/ritchiecarroll/go2cs/issues/83).
 <!-- 2026-12-25 (R, claude/r-sealed-note; J268): found by claude/r-probe-programs cases/promotion/g14. Each form and both
@@ -7614,8 +7631,8 @@ runs as in Go.
 your own `M` has another `Dec` one field further down. `s.Dec()` is right, but `lib.Ask(s)`, which takes an interface with
 that method, calls the deeper one, **with no message**.
 
-**Fix.** Fixed in go2cs 1.26.12.1; re-convert with it. One form is left, and is refused: see
-[the open entry](#a-method-promoted-behind-another-packages-hidden-fields-beside-a-deeper-local-one-is-refused).
+**Fix.** Fixed in go2cs 1.26.12.1; re-convert with it. One form was left, and refused: see
+[its entry](#a-method-promoted-behind-another-packages-hidden-fields-beside-a-deeper-local-one-is-refused).
 
 **Workaround on 1.26.11.1.** Declare the method on S: `func (s S) Dec() string { return s.Far.Dec() }`.
 <!-- 2026-12-23 (C4, truth pass): row PromotedForeignDepth (claude/c4-promoted-depth-foreign). Each line was built and run

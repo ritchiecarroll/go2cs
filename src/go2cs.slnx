@@ -626,6 +626,9 @@
     <Project Path="tests/Behavioral/PromotedForwarderDepth/lib/PromotedForwarderDepth.lib.csproj" />
     <Project Path="tests/Behavioral/PromotedImplFieldShadow/PromotedImplFieldShadow.csproj" />
     <Project Path="tests/Behavioral/PromotedImplFieldShadow/emb/PromotedImplFieldShadow.emb.csproj" />
+    <Project Path="tests/Behavioral/PromotedInterfaceDepth/PromotedInterfaceDepth.csproj" />
+    <Project Path="tests/Behavioral/PromotedInterfaceDepth/lib/PromotedInterfaceDepth.lib.csproj" />
+    <Project Path="tests/Behavioral/PromotedInterfaceDepth/mid/PromotedInterfaceDepth.mid.csproj" />
     <Project Path="tests/Behavioral/PromotedInterfacePointerRecord/PromotedInterfacePointerRecord.csproj" />
     <Project Path="tests/Behavioral/PromotedInterfacePointerRecord/infoalias/PromotedInterfacePointerRecord.infoalias.csproj" />
     <Project Path="tests/Behavioral/PackageVarBlankImportInit/PackageVarBlankImportInit.csproj" />
