@@ -2,6 +2,7 @@ namespace go;
 
 using fmt = fmt_package;
 using syscall = syscall_package;
+using @unsafe = unsafe_package;
 
 partial class main_package {
 
@@ -33,6 +34,39 @@ internal static uintptr onTimeFormatPanics(uintptr timeFormatString, uintptr lpa
     throw panic(callbackPanicText);
 }
 
+partial struct pair {
+    internal uint32 a, b;
+}
+
+internal static void pointerParameters(ж<syscall.LazyProc> enumSystemLocalesW, ж<syscall.LazyProc> enumTimeFormatsEx) {
+    enumSystemLocalesW.Call(syscall.NewCallback([GoFunc("pointerParameters.func1")] uintptr (ж<uint16> name) => {
+        fmt.Println("text:", name != nil, name != nil && name.Value != 0);
+        return (uintptr)(0);
+    }), (uintptr)0x1);
+
+    var p = Ꮡ(new pair(1, 2));
+    [GoFunc("pointerParameters.func2")] void each(uintptr cb, @unsafe.Pointer arg) {
+        enumTimeFormatsEx.Call(cb, 0, 0, (uintptr)arg);
+    }
+    var pʗ1 = p;
+    each(syscall.NewCallback([GoFunc("pointerParameters.func3")] uintptr (ж<uint16> format, ж<pair> q) => {
+        fmt.Println("struct:", format.Value != 0, q.a, q == pʗ1);
+        q.b += 5;
+        return (uintptr)(0);
+    }), @unsafe.Pointer.FromPinnedBox(p));
+    var pʗ2 = p;
+    each(syscall.NewCallback([GoFunc("pointerParameters.func4")] uintptr (@unsafe.Pointer format, @unsafe.Pointer q) => {
+        fmt.Println("unsafe.Pointer:", ~@unsafe.Pointer.To<uint16>(format) != 0, (@unsafe.Pointer.To<pair>(q)).b, q == @unsafe.Pointer.FromPinnedBox(pʗ2));
+        (@unsafe.Pointer.To<pair>(q)).b += 5;
+        return (uintptr)(0);
+    }), @unsafe.Pointer.FromPinnedBox(p));
+    each(syscall.NewCallback([GoFunc("pointerParameters.func5")] @unsafe.Pointer (uintptr format, ж<pair> q) => {
+        fmt.Println("nil:", q == nil);
+        return default;
+    }), nil);
+    fmt.Println("written:", p.b);
+}
+
 internal static void main() {
     var kernel32 = syscall.NewLazyDLL("kernel32.dll");
     var enumSystemLocalesW = kernel32.NewProc("EnumSystemLocalesW");
@@ -53,6 +87,8 @@ internal static void main() {
     fmt.Printf("lparam-round-trip: %#x (want %#x)\n"u8, seenLParam, wantLParam);
 
     fmt.Println("nonconforming-refusal:", refusalText());
+
+    pointerParameters(enumSystemLocalesW, enumTimeFormatsEx);
 
     fmt.Println("callback-panic-unwinds:", panicUnwindText(enumTimeFormatsEx));
 }

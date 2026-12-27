@@ -165,6 +165,7 @@ public class NewCallbackShapeGenerator : ISourceGenerator
         while (grew);
 
         SortedDictionary<string, string> registrations = new(System.StringComparer.Ordinal);
+        SortedSet<string> pointers = new(System.StringComparer.Ordinal);
 
         // The arities the referenced syscall binds: one Register overload each, its type parameters the arguments
         // and the result. An older syscall has fewer; a shape past them is a refusal there, never a broken build.
@@ -175,7 +176,17 @@ public class NewCallbackShapeGenerator : ISourceGenerator
         {
             if (DelegateTypeOf(argument, model, compilation) is { } type &&
                 Registration(type, compilation, arities) is { } line)
+            {
                 registrations[type.ToDisplayString(s_format)] = line;
+
+                // The conversions of each *T the callback takes or returns: Native AOT needs them named. An older syscall
+                // has no such method.
+                if (shapes.GetMembers("Pointer").Length > 0)
+                {
+                    foreach (string pointee in PointeesOf(type.DelegateInvokeMethod!))
+                        pointers.Add("global::go.syscall_package.GoNewCallbackShapes.Pointer<" + pointee + ">();");
+                }
+            }
         }
 
         List<string> marks = local
@@ -201,13 +212,22 @@ public class NewCallbackShapeGenerator : ISourceGenerator
         text.Append("    [global::System.Runtime.CompilerServices.ModuleInitializer]\r\n");
         text.Append("    internal static void ᴛRegister()\r\n    {\r\n");
 
-        foreach (string line in registrations.Values)
+        foreach (string line in pointers.Concat(registrations.Values))
             text.Append("        ").Append(line).Append("\r\n");
 
         text.Append("    }\r\n}\r\n");
 
         return text.ToString();
     }
+
+    // The T of every parameter and result that is a `ж<T>`, a pointer to an array left out: the library refuses that one,
+    // since the type does not carry the array's length.
+    private static IEnumerable<string> PointeesOf(IMethodSymbol invoke) =>
+        invoke.Parameters.Select(parameter => parameter.Type).Append(invoke.ReturnType)
+            .OfType<INamedTypeSymbol>()
+            .Where(type => type is { Name: "ж", TypeArguments.Length: 1, ContainingNamespace: { Name: "go", ContainingNamespace.IsGlobalNamespace: true } } &&
+                           type.TypeArguments[0].Name != "array")
+            .Select(type => type.TypeArguments[0].ToDisplayString(s_format));
 
     private static string? CalledName(InvocationExpressionSyntax call) => call.Expression switch
     {

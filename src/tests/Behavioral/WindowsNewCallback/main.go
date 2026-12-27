@@ -4,7 +4,7 @@
 // `callbackasm`/`callbackasm1` are bodyless partials on every target here), so the linkname push was
 // DECLINED and the remedy is a managed body on the syscall side.
 //
-// WHAT IS GUARDED. Five properties, printed as six lines, each of which the seam can lose
+// WHAT IS GUARDED. Six properties, the first five printed as six lines, each of which the seam can lose
 // independently:
 //
 //   1. A REAL NATIVE CALLER CAN CALL BACK INTO GO. This is the whole capability. It exercises the
@@ -50,6 +50,10 @@
 //      the LAST line so the four properties above are already on stdout when it happens. If it fires,
 //      the remedy is to SPLIT this line into its own behavioral project so the finding does not hold
 //      the seam guard's seat -- never to weaken the assertion, and never to drop it.
+//   6. A POINTER PARAMETER IS THE POINTER WINDOWS PASSED: a text of kernel32's own (*uint16), and a Go struct passed
+//      as the LPARAM (*T and unsafe.Pointer), read, compared, written through, and nil. Printed before property 5.
+//      The C# library once took the word for a .NET reference: a comparison with nil could read wrong, and any other
+//      use ended the program (issue J416).
 //
 // ⚠ THE CALLERS ARE GO'S OWN CHOICES, NOT MINE, AND WHY EnumWindows IS NOT AMONG THEM. The
 // dispatch suggested EnumWindows or EnumThreadWindows for the lParam round-trip. Both enumerate
@@ -98,6 +102,7 @@ package main
 import (
 	"fmt"
 	"syscall"
+	"unsafe"
 )
 
 // The enumeration callback: one uintptr-sized argument, one uintptr-sized result -- the shape Go's
@@ -142,6 +147,37 @@ func onTimeFormatPanics(timeFormatString uintptr, lparam uintptr) uintptr {
 	panic(callbackPanicText)
 }
 
+// ---- property 6: callbacks that take a pointer ----
+
+type pair struct{ a, b uint32 }
+
+func pointerParameters(enumSystemLocalesW, enumTimeFormatsEx *syscall.LazyProc) {
+	enumSystemLocalesW.Call(syscall.NewCallback(func(name *uint16) uintptr {
+		fmt.Println("text:", name != nil, name != nil && *name != 0)
+		return 0
+	}), uintptr(0x1))
+
+	p := &pair{1, 2}
+	each := func(cb uintptr, arg unsafe.Pointer) {
+		enumTimeFormatsEx.Call(cb, 0, 0, uintptr(arg))
+	}
+	each(syscall.NewCallback(func(format *uint16, q *pair) uintptr {
+		fmt.Println("struct:", *format != 0, q.a, q == p)
+		q.b += 5
+		return 0
+	}), unsafe.Pointer(p))
+	each(syscall.NewCallback(func(format, q unsafe.Pointer) uintptr {
+		fmt.Println("unsafe.Pointer:", *(*uint16)(format) != 0, (*pair)(q).b, q == unsafe.Pointer(p))
+		(*pair)(q).b += 5
+		return 0
+	}), unsafe.Pointer(p))
+	each(syscall.NewCallback(func(format uintptr, q *pair) unsafe.Pointer {
+		fmt.Println("nil:", q == nil)
+		return nil
+	}), nil)
+	fmt.Println("written:", p.b)
+}
+
 func main() {
 	kernel32 := syscall.NewLazyDLL("kernel32.dll")
 	enumSystemLocalesW := kernel32.NewProc("EnumSystemLocalesW")
@@ -170,6 +206,9 @@ func main() {
 	// (3) THE REFUSAL. The TEXT, so the two sides compare strings rather than a boolean that can be
 	// false on both sides for different reasons.
 	fmt.Println("nonconforming-refusal:", refusalText())
+
+	// (6) POINTER PARAMETERS.
+	pointerParameters(enumSystemLocalesW, enumTimeFormatsEx)
 
 	// (5) THE PANIC UNWINDS. LAST, deliberately: see the header. Same text-not-boolean reasoning.
 	fmt.Println("callback-panic-unwinds:", panicUnwindText(enumTimeFormatsEx))

@@ -1090,3 +1090,9 @@ No changes yet.
   `return (p)` and `(p) == q` did not build (`CS1503`, `CS0029`, `CS0019`). hugo's `common/hugio` tests write `qt.New((t))`.
   <!-- converter parenPointerNames.go; row ParenthesizedPointer; TestAParenthesizedPointerNameEmitsAsThePlainOne. In
        1.26.11.1 too. -->
+- SEAT claude/h-j416-callback-pointer — **Fixed: a Windows callback that takes a pointer got a wrong one.** A func given to
+  `syscall.NewCallback` (or `windows.NewCallback`) with a `*T` or `unsafe.Pointer` parameter could read it as `nil`, and any
+  other use of it ended the program. 1.26.12.1 and earlier have it. A parameter that cannot be made, such as a pointer to an
+  array, is now refused by name.
+  <!-- syscall_windows_callback_impl.cs GoCallbackPointer; go2cs-gen NewCallbackShapeGenerator; row WindowsNewCallback,
+       GolibTests CallbackPointerRefusalTests, GenTests NewCallbackShapeGeneratorTests. J416. -->

@@ -49,6 +49,7 @@ const callbackAotMain = `package main
 import (
 	"fmt"
 	"syscall"
+	"unsafe"
 
 	"example.com/callbackaot/cbpkg"
 	"example.com/callbackaot/fwd"
@@ -258,6 +259,17 @@ func main() {
 	line("oversized argument", func() string { return fmt.Sprint(syscall.NewCallback(func(v big) uintptr { return 0 })) })
 	line("wrong-size result", func() string { return fmt.Sprint(syscall.NewCallback(func() uint32 { return 0 })) })
 	line("non-function", func() string { return fmt.Sprint(syscall.NewCallback(42)) })
+	at := &big{a: 5, b: 6}
+	line("pointer parameters", func() string {
+		cb := syscall.NewCallback(func(p *big, q unsafe.Pointer, word *uint16, none *big) uintptr {
+			p.b += uint64(*word)
+			return uintptr(p.a*100+(*big)(q).b*10) + uintptr(len(fmt.Sprint(none == nil, p == at)))
+		})
+		word := uint16(3)
+		r, _, _ := syscall.SyscallN(cb, uintptr(unsafe.Pointer(at)), uintptr(unsafe.Pointer(at)),
+			uintptr(unsafe.Pointer(&word)), 0)
+		return fmt.Sprint(r, at.b)
+	})
 	line("arity 17", func() string { return callN(syscall.NewCallback(seventeen), 17) })
 }
 `
@@ -320,6 +332,7 @@ var callbackAotCommon = []string{
 	"oversized argument panics: compileCallback: argument size is larger than uintptr",
 	"wrong-size result panics: compileCallback: expected function with one uintptr-sized result",
 	"non-function panics: compileCallback: expected function with one uintptr-sized result",
+	"pointer parameters = 599 9",
 }
 
 const (
