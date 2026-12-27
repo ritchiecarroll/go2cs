@@ -1090,3 +1090,10 @@ No changes yet.
   `return (p)` and `(p) == q` did not build (`CS1503`, `CS0029`, `CS0019`). hugo's `common/hugio` tests write `qt.New((t))`.
   <!-- converter parenPointerNames.go; row ParenthesizedPointer; TestAParenthesizedPointerNameEmitsAsThePlainOne. In
        1.26.11.1 too. -->
+- SEAT claude/h-i118-aot-init-order — **Fixed: on Windows, a Native AOT program stopped at its start when an imported package
+  made a callback while it initialized.** `syscall.NewCallback` panicked with "no native code for callback type" in an `init`
+  function or a package variable's initializer; `modernc.org/libc` has one, so programs with `modernc.org/sqlite` were hit.
+  On every platform, a Native AOT program now initializes its packages in Go's order before `main`, as on the JIT.
+  1.26.12.1 and earlier have the defect; a program converted by 1.26.12.1 needs only the new packages.
+  <!-- golib builtin.initLibrary, runProgramInit; row WindowsCallbackInInit; GolibTests InitProgramTests;
+       TestSyscallNewCallbackNativeAot. Issue 161. -->
