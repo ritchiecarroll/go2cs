@@ -777,7 +777,7 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 					}
 				}
 
-				fieldInitializer = fmt.Sprintf(" = new(%s)", v.arrayZeroValueArgs(lengthExpr, fieldType))
+				fieldInitializer = fmt.Sprintf(" = new(%s)", v.pastFieldNil(declaredStructType, v.arrayZeroValueArgs(lengthExpr, fieldType)))
 			}
 		} else if _, isAlias := fieldType.(*types.Alias); isAlias {
 			// The same field spelled through an ALIAS of an unnamed array (`FP TBF_key` with `type TBF_key =
@@ -786,7 +786,7 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 			// golib measured the field's dims as [0] (B2's probe: a decoded TBF_ctx with an empty FP). The length is
 			// the alias's constant. A DEFINED array type is a go2cs-gen wrapper holding its own length: not this.
 			if array, ok := types.Unalias(fieldType).(*types.Array); ok {
-				fieldInitializer = fmt.Sprintf(" = new(%s)", v.arrayZeroValueArgs(fmt.Sprintf("%d", array.Len()), fieldType))
+				fieldInitializer = fmt.Sprintf(" = new(%s)", v.pastFieldNil(declaredStructType, v.arrayZeroValueArgs(fmt.Sprintf("%d", array.Len()), fieldType)))
 			}
 		}
 

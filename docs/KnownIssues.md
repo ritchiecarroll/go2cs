@@ -9286,7 +9286,8 @@ func main() { fmt.Println(rec{nil: 3}.Base.N) }
 ```
 
 It took a field named `nil` whose type is that of the embedded struct's first field. With a field `nil` of another type, such
-as a string or a pointer, the build stopped with CS1503.
+as a string or a pointer, the build stopped with CS1503. It stopped with CS0236 where a struct with a field named `nil`, its own or
+one of an embedded struct, had an array field of a struct that embeds another.
 
 **Workaround.** Give the field another name.
 
@@ -9295,4 +9296,5 @@ as a string or a pointer, the build stopped with CS1503.
      parameter named nil and built the omitted embed by `new Base(nil)`, which is golib's nil anywhere else. Run on linux/amd64
      with 1.26.12.1: Base{3} for the field 3 and Base{4} for 4; CS1503 for a string and for a pointer. The constructors name golib's
      nil in full where the struct has, or promotes, a field of that name (StructTypeTemplate.NilArgument). Guard: the row
-     PredeclaredNameShadows, nilFields in foreignkeys.go. -->
+     PredeclaredNameShadows, nilFields in foreignkeys.go. J443 and issue 185; the CS0236 is J444 and issue 186
+     (claude/c2-j444-nil-beside-an-array-field): the converter wrote the array field's start value as `new(1, () => new(nil))`. -->

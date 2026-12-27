@@ -77,12 +77,25 @@ partial struct nilNamed /*nilInt*/;
 // Go method set entry for 'nilNamed.Inc()', which nilInt promotes from an embedded field; nilNamed is defined over it.
 [global::go.GoPromoted(Depth = 1)] internal static void Inc(this ref nilNamed recvᴛ) => global::System.Runtime.CompilerServices.Unsafe.As<nilNamed, nilInt>(ref recvᴛ).nilBase.Inc();
 
+partial struct nilArray {
+    internal nint nil;
+    internal array<nilHold> h = new(1, () => new(builtin.nil));
+}
+
+partial struct nilArrayBelow {
+    /*embed*/ internal fieldText fieldText;
+    internal array<nilHold> h = new(2, () => new(builtin.nil));
+}
+
 internal static void nilFields() {
     var r = new nilInt(nil: 3);
     r.nilBase.Inc();
     fmt.Println(r.nil, r.nilBase, r.h, r.c == nil, (Ꮡ(new nilInt(nil: 4))).nilBase);
     fmt.Println(new nilPtr(nil: Ꮡ(new nilBase(N: 7))).nilBase, new nilText(nil: "x"), new nilPromoted(fieldText: new fieldText("p")));
     fmt.Println(new nilGeneric<nint>(nil: 5), new nilGeneric<@string>(nil: "g"), new nilNamed(new nilInt(nil: 6)).nilBase, @new<nilText>().Value);
+    var (x, y) = (new nilArray(nil: 8), new nilArrayBelow(fieldText: new fieldText("q")));
+    x.h[0].nilBase.Inc();
+    fmt.Println(x, new nilArray(), y, len(new nilArrayBelow().h[1].arr));
 }
 
 } // end main_package

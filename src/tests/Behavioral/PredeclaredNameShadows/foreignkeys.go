@@ -70,6 +70,17 @@ type nilGeneric[T any] struct {
 
 type nilNamed nilInt
 
+// An array of a struct with an embed: its elements are built where the field is declared.
+type nilArray struct {
+	nil int
+	h   [1]nilHold
+}
+
+type nilArrayBelow struct {
+	fieldText
+	h [2]nilHold
+}
+
 // A field named nil leaves the other fields at their zero values: the embed was built from the field's value.
 func nilFields() {
 	r := nilInt{nil: 3}
@@ -77,4 +88,7 @@ func nilFields() {
 	fmt.Println(r.nil, r.nilBase, r.h, r.c == nil, (&nilInt{nil: 4}).nilBase)
 	fmt.Println(nilPtr{nil: &nilBase{N: 7}}.nilBase, nilText{nil: "x"}, nilPromoted{fieldText: fieldText{"p"}})
 	fmt.Println(nilGeneric[int]{nil: 5}, nilGeneric[string]{nil: "g"}, nilNamed{nil: 6}.nilBase, *new(nilText))
+	x, y := nilArray{nil: 8}, nilArrayBelow{fieldText: fieldText{"q"}}
+	x.h[0].Inc()
+	fmt.Println(x, nilArray{}, y, len(nilArrayBelow{}.h[1].arr))
 }
