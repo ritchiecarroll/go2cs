@@ -289,29 +289,14 @@ internal static class MethodSet
     // non-box form when it has one.
     private static IEnumerable<Shape> Promoted(INamedTypeSymbol type, string generatedPart)
     {
-        if (!generatedPart.Contains("static "))
-            yield break;
-
-        string typeName = type.Name + (type.TypeParameters.Length > 0 ? $"<{string.Join(",", type.TypeParameters.Select(parameter => parameter.Name))}>" : "");
         bool handOwned = type.ContainingAssembly.IsHandOwnedPackage();
         Dictionary<string, (MethodDeclarationSyntax method, bool boxed)> byName = new(System.StringComparer.Ordinal);
         List<string> order = [];
 
-        foreach (MethodDeclarationSyntax method in CSharpSyntaxTree.ParseText(generatedPart).GetRoot().DescendantNodes().OfType<MethodDeclarationSyntax>())
+        foreach ((MethodDeclarationSyntax method, bool boxed) in Forwarders(type, generatedPart))
         {
-            if (!method.Modifiers.Any(SyntaxKind.StaticKeyword) || method.ParameterList.Parameters.FirstOrDefault() is not { } receiver ||
-                !receiver.Modifiers.Any(SyntaxKind.ThisKeyword) || receiver.Type is null || method.Parent is not ClassDeclarationSyntax)
-            {
-                continue;
-            }
-
             // Unexported only with a variadic tail, as Declared reads it.
             if (!IsExported(method.Identifier.ValueText, Common.GetGoNameStamp(method.AttributeLists)) && !method.ParameterList.Parameters.Last().Modifiers.Any(SyntaxKind.ParamsKeyword))
-                continue;
-
-            string receiverText = Unqualified(receiver.Type.ToString(), out bool boxed);
-
-            if (receiverText != typeName)
                 continue;
 
             if (!byName.TryGetValue(method.Identifier.ValueText, out (MethodDeclarationSyntax method, bool boxed) kept))
@@ -374,27 +359,47 @@ internal static class MethodSet
             yield return new Shape(method.Identifier.ValueText, kind, $"{OwnerName(owner)}.{method.Identifier.Text}{method.TypeParameterList?.ToString() ?? ""}",
                 parameters, variadic, returns, Promoted: true, SpanTail: spanTail);
         }
+    }
 
-        // The forwarder's class, fully qualified: the package class, or the sibling class at namespace level.
-        string OwnerName(ClassDeclarationSyntax owner)
+    // The promoted-method forwarders of `type` in its generated part, each with whether its receiver is a ж<T> box: the
+    // static extension methods whose receiver is the type. MethodSource reads them too.
+    internal static IEnumerable<(MethodDeclarationSyntax method, bool boxed)> Forwarders(INamedTypeSymbol type, string generatedPart)
+    {
+        if (!generatedPart.Contains("static "))
+            yield break;
+
+        string typeName = type.Name + (type.TypeParameters.Length > 0 ? $"<{string.Join(",", type.TypeParameters.Select(parameter => parameter.Name))}>" : "");
+
+        foreach (MethodDeclarationSyntax method in CSharpSyntaxTree.ParseText(generatedPart).GetRoot().DescendantNodes().OfType<MethodDeclarationSyntax>())
         {
-            List<string> names = [];
-
-            for (SyntaxNode? node = owner; node is not null; node = node.Parent)
+            if (method.Modifiers.Any(SyntaxKind.StaticKeyword) && method.ParameterList.Parameters.FirstOrDefault() is { Type: not null } receiver &&
+                receiver.Modifiers.Any(SyntaxKind.ThisKeyword) && method.Parent is ClassDeclarationSyntax &&
+                Unqualified(receiver.Type.ToString(), out bool boxed) == typeName)
             {
-                switch (node)
-                {
-                    case ClassDeclarationSyntax declaration:
-                        names.Insert(0, declaration.Identifier.Text);
-                        break;
-                    case BaseNamespaceDeclarationSyntax space:
-                        names.Insert(0, space.Name.ToString());
-                        break;
-                }
+                yield return (method, boxed);
             }
-
-            return "global::" + string.Join(".", names);
         }
+    }
+
+    // A forwarder's class, fully qualified: the package class, or the sibling class at namespace level.
+    internal static string OwnerName(ClassDeclarationSyntax owner)
+    {
+        List<string> names = [];
+
+        for (SyntaxNode? node = owner; node is not null; node = node.Parent)
+        {
+            switch (node)
+            {
+                case ClassDeclarationSyntax declaration:
+                    names.Insert(0, declaration.Identifier.Text);
+                    break;
+                case BaseNamespaceDeclarationSyntax space:
+                    names.Insert(0, space.Name.ToString());
+                    break;
+            }
+        }
+
+        return "global::" + string.Join(".", names);
     }
 
     // The arms of one method: the *T arm for a pointer method and both for a value method. Each is the unbound func's

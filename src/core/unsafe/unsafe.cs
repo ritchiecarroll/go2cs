@@ -559,7 +559,10 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
         nuint number = Value.Value;
 
         if (m_retainedSource is { } source)
+        {
             GoHeapNumbers.NoteNumber(number, source);
+            PinnedRuns.RememberSource(source);
+        }
 
         return number;
     }

@@ -161,6 +161,9 @@ The bytes stay in place for the last four such headers a goroutine read, and a r
 a fifth header is read before the number is stored, or the goroutine ends, the oldest is let go, and a store of its number
 panics by name if a garbage collection ran in between.
 
+A slice of arrays read as a slice of another type, `rows := [][4]byte{...}` with `h.Data = uintptr(unsafe.Pointer(&rows[0]))` in
+the header of a `[]uint32`, panics by name: each `[4]byte` is an object of its own here. Keep the bytes in one flat `[]byte`.
+
 A slice stored through a pointer to a header the program built, `h := reflect.SliceHeader{...}`, then
 `p := (*[]byte)(unsafe.Pointer(&h)); *p = b`, stays with `p`: `h` keeps its words, and `h.Len` reads the old length with no
 error. The conversion warns (`GO2CS2029`) at the store, and where `p` goes on to code that may store through it: `set(p, b)`,
@@ -835,47 +838,6 @@ Tracked in [#107](https://github.com/ritchiecarroll/go2cs/issues/107).
      ConvertStringSidToSidW (plain fields) and NetWkstaGetInfo level 100 (two pointer fields), windows/amd64, packages of
      1e78772c53 and of 1.26.11.1, equal in both: the pointer variable fails in both forms, the uintptr with a plain T and the
      uintptr with uintptr fields equal go run, the uintptr with a pointer-holding T is refused by name. -->
-
-## <a id="a-windows-callback-that-takes-a-pointer-gets-a-wrong-one"></a>A Windows callback that takes a pointer gets a wrong one {#a-windows-callback-that-takes-a-pointer-gets-a-wrong-one}
-
-**Symptom.** On Windows, a func given to `syscall.NewCallback`, or to `NewCallback` of `golang.org/x/sys/windows`, has a parameter
-that is a pointer: `*uint16`, a pointer to a struct, or `unsafe.Pointer`. Go hands it the address that Windows passed:
-
-```go
-cb := syscall.NewCallback(func(name *uint16) uintptr {
-	if name == nil {
-		return 1 // Go does not come here, C# does
-	}
-	fmt.Println(*name)
-	return 1
-})
-enumSystemLocales.Call(cb, 1)
-```
-
-The program builds. A comparison with `nil` can give the wrong answer with no error, as here. Any other use of the parameter
-stops the program with "Fatal error. System.AccessViolationException", which `recover` cannot catch. A parameter of another
-kind, such as `uintptr`, `int32` or `windows.Handle`, is right.
-
-**Cause.** A Go pointer is an object in C#. The code that passes a callback's arguments on takes the address from Windows for a
-reference to such an object, which it is not.
-
-**Workaround.** Declare the parameter as `uintptr` and make the pointer inside:
-
-```go
-cb := syscall.NewCallback(func(arg uintptr) uintptr {
-	name := (*uint16)(unsafe.Pointer(arg))
-	fmt.Println(*name)
-	return 1
-})
-```
-
-<!-- 2026-12-27 (H, J416, COORD 20261227T011954Z; found while curing issue 161). Old: run on windows/amd64 beside go1.26.12 with the
-     published go2cs 1.26.11.1 and 1.26.12.1 and their packages, and with master d8482508bf, all three the same. Three
-     programs, exit 0 in Go: func(name *uint16) from EnumSystemLocalesW, where `name != nil` reads false and `*name` ends the
-     program; func(f uintptr, q *pair) from EnumTimeFormatsEx, whose q is a Go struct passed as the LPARAM: `q != nil` reads
-     true and `q.a` ends it; the same with q an unsafe.Pointer, where the comparison with nil ends it. The workaround equals
-     Go in a program with the first two, on all three. The cause is goCallbackFromWord in syscall_windows_callback_impl.cs:
-     Unsafe.ReadUnaligned<T> of the native word with T a class. -->
 
 ## <a id="unsafe-slice-outside-a-slice-or-array-of-its-element-type-is-refused-for-some-elements"></a>`unsafe.Slice` outside a slice or array of its element type is refused for some elements {#unsafe-slice-outside-a-slice-or-array-of-its-element-type-is-refused-for-some-elements}
 
@@ -2948,8 +2910,8 @@ as one taking the interface as a parameter that Go does not inline, prints the w
 <!-- P4, 2026-12-16, class N of the client-go unit-test scout (COORD 161940Z ruling 3, option c; revised COORD
      204548Z after the reviewer measured that a //go:noinline callee taking the interface prints panicwrap in Go 3 of 3,
      so the nil-pointer text needs the call devirtualized inside one function). All three routes follow the rule:
-     route 1, go2cs-gen ImplementGenerator's pointer adapter (ImplementGenerator.cs:1197 (`ValueMethodRecvCall`), and
-     :1309 (`ValueMethodRecvCall`) for a struct of another package, fold 2 after the reviewer's MUST-FIX 235126Z);
+     route 1, go2cs-gen ImplementGenerator's pointer adapter (ImplementGenerator.cs:1201 (`ValueMethodRecvCall`), and
+     :1313 (`ValueMethodRecvCall`) for a struct of another package, fold 2 after the reviewer's MUST-FIX 235126Z);
      route 2, InterfaceShellEmitter's typed shell; route 3, golib GoShellBinding.Invoke (the Native AOT tier); and
      golib error<T>. Measured with go1.26.12, 3 runs each: NilPointerValueReceiverCall's conversion and call in one
      closure prints the nil-pointer text under Go, so that arm prints only that the panic is a runtime.Error.
@@ -3007,23 +2969,6 @@ only one that a test file declares does. *Cause.* With no Go `main`, each packag
 own module initializer, and a module initializer holds a lock that the goroutine waits on. *Workaround.* Do not
 depend on the order of two packages that do not import each other; import the one that must come first. Start such
 a goroutine on first use rather than from `init`.
-**On Windows, a Native AOT program that makes a callback while a package initializes stops at its start.**
-
-*Symptom.* In a Native AOT executable, `syscall.NewCallback`, or `NewCallback` of `golang.org/x/sys/windows`, panics with
-"compileCallback: no native code for callback type" when an `init` function or a package variable's initializer of a package
-outside the standard library calls it. On the JIT it works, as in Go. `modernc.org/libc` makes such a callback in an `init`,
-so a program that uses `modernc.org/sqlite` stops at its start when it is published with Native AOT for Windows.
-*Cause.* A Native AOT executable runs each package's initialization from the package's own module initializer, before `main`'s
-entry point can, and the native code for the callback is registered by a later one. *Workaround.* Publish without Native AOT,
-or make the callback on first use rather than while the package initializes: a call from `main`, or from a function it calls,
-works.
-<!-- 2026-12-23 (COORD), win-x64, packages 1.26.12.1-ci.51355785113: ritchiecarroll/sqlite-cs's demo publishes (684 MB) and
-     exits 2 from modernc.org/libc.init.2. A small module, the callback in an init: exit 2; the same call from main: works,
-     and so do the order of three packages' init functions and a type assertion in one. go-sqlite3's demo, native with cgo,
-     prints what Go prints. golib's builtin.initLibrary runs a package at once when no program has registered yet, and ILC
-     runs the libraries' module initializers before the program's. 1.26.11.1 initializes from module initializers on the JIT
-     too. For the release after 1.26.12.1 (J66). -->
-
 **A dependency converted by an older go2cs initializes earlier than Go.**
 *Symptom.* A package converted by go2cs 1.26.11.1 or earlier, referenced by a program converted by 1.26.12.1, runs its
 `init` functions when the program's module initializers force it, before the program's other packages and so
@@ -3038,6 +2983,7 @@ production package's initialization. *Workaround.* Have the `init` function read
 called later, or declare the variable in the file that reads it.
 
 Tracked in [#105](https://github.com/ritchiecarroll/go2cs/issues/105) and [#161](https://github.com/ritchiecarroll/go2cs/issues/161).
+Tracked in [#105](https://github.com/ritchiecarroll/go2cs/issues/105).
 <!-- 2026-11-30, P5 W1+W2 seat (claude/p5-package-var-init), COORD 230247Z term 5. The first limit is hunt program
      m17 (a var initializer whose goroutine reads `limit`): seat converter rc 124 (timeout) where Go prints and exits
      0; the init-function form matches Go. The second is the library and -tests form of design B (hunt m21 and
@@ -6035,123 +5981,6 @@ Tracked in [#104](https://github.com/ritchiecarroll/go2cs/issues/104).
      struct field of `type HashFunc func([]byte) [32]byte` was not the type of its value (true in 1.26.11.1), since a
      value's descriptor had the length and the field's had none. The unnamed half has the same difference. -->
 
-## <a id="under-native-aot-a-type-assertion-can-panic-for-a-method-a-generic-struct-promotes"></a>Under Native AOT, a type assertion can panic for a method a generic struct promotes from an embedded field {#under-native-aot-a-type-assertion-can-panic-for-a-method-a-generic-struct-promotes}
-
-**Symptom.** In a Native AOT executable (`PublishAot`), take a generic struct that embeds a type with methods:
-
-```go
-type cache[K comparable, V any] struct {
-	sync.Mutex
-	M map[K]V
-}
-```
-
-Asking such a value at run time for one of the promoted methods panics: `any(&c).(sync.Locker)`, a type switch with that
-case, `reflect.Type.Implements`, or `reflect.Value.MethodByName("Lock")`. The panic reads "go2cs: cannot close method Lock
-of main.cache[string,int] over its type arguments: the type has no generated method source (IGoMethodSource) and this
-runtime cannot generate code", and `recover` can catch it. An embedded interface gives the same panic for an interface
-that is not the embedded one but asks for one of its methods. An assertion panics also where Go answers false, when the
-interface asks for a promoted method by name but with another signature. Calling `c.Lock()`, giving `&c` to a
-`sync.Locker` variable, and assertions to interfaces that ask for other methods work.
-
-`fmt` and `encoding/json` make such assertions themselves. `fmt.Println(&c)` and `json.Marshal(&c)` work for the struct
-above, because `sync.Mutex` has none of the methods they ask for. They panic when the embedded type has one, as
-`time.Time` has:
-
-```go
-type timed[T any] struct {
-	time.Time
-	Value T
-}
-```
-
-For a `timed[string]`, `fmt.Println` panics for the method `Format`, `json.Marshal` for `MarshalJSON` and
-`json.Unmarshal` for `UnmarshalJSON`. Under the JIT, and so with the default publish, all of it works.
-
-**Cause.** A .NET method of a generic type must be compiled for each type it is used with. For Native AOT, go2cs writes a
-table of these methods beside each generic struct. The methods that Go promotes from an embedded field are written by
-another step and are missing from that table. A struct that is not generic is not affected.
-
-**Workaround.** Use one of these:
-- Declare the promoted methods on the generic struct yourself, each calling the embedded field's. Declare every one that
-  the code or package asks for: for `timed`, `MarshalJSON` and `UnmarshalJSON` are enough for `encoding/json`, but
-  `fmt` needs `Format` as well as `String`.
-
-  ```go
-  func (t timed[T]) Format(layout string) string      { return t.Time.Format(layout) }
-  func (t timed[T]) String() string                   { return t.Time.String() }
-  func (t timed[T]) MarshalJSON() ([]byte, error)     { return t.Time.MarshalJSON() }
-  func (t *timed[T]) UnmarshalJSON(data []byte) error { return t.Time.UnmarshalJSON(data) }
-  ```
-
-- Pass the embedded field instead of the struct: `fmt.Println(v.Time)`, `json.Marshal(v.Time)`.
-- Convert the value to the interface in the code that knows its type (`var l sync.Locker = &c`) and call the methods
-  through that interface. This does not help with `fmt` or `encoding/json`, which ask the value again.
-- Use a struct without type parameters, or publish without Native AOT.
-
-Tracked in [#159](https://github.com/ritchiecarroll/go2cs/issues/159).
-<!-- 2026-12-23 (i9), found by the Native AOT pass: row GenericInterfaceBelowEmbeds. Measured at this
-     branch with one scratch program, 46 cases, one per process, against go1.26.12: the JIT is right in all; Native AOT
-     win-x64, and the JIT with RuntimeFeature.IsDynamicCodeSupported=false, stop in the same 5, each an assertion,
-     Implements or MethodByName that asks for the promoted method. A 47th, the workaround with sync.Locker, passes on
-     both JIT arms. Before this cure, which is
-     golib's (the refused method stays in the candidate list, open, and only its use refuses), any read of the method set
-     refused: 21 of 29 cases stopped at 3103e696db, fmt.Println and json.Marshal of the cache above among them. The declared
-     method is measured for an interface with one method. The cause: go2cs-gen MethodSource sees the converter's methods, not
-     the promoted ones ImplementGenerator writes. The cure in the generator is planned after 1.26.12.1 (COORD).
-     The time.Time part and the workarounds: one scratch program at 49aa7c3c2f, 32 cases, each struct a type of its own,
-     go1.26.12 and win-x64; the JIT is right in all. Native AOT stops in the 6 cases of the plain struct (Println of the
-     value and of its pointer, Marshal, Unmarshal, an assertion to fmt.Formatter, which Go answers false, and one to
-     fmt.Stringer), in Println and Marshal with only String declared, in Println with only the JSON pair declared, and in
-     json.Marshal(json.Marshaler(v)), json.Unmarshal(data, json.Unmarshaler(&v)) and Println(fmt.Stringer(v)). It is
-     right with all four declared (7 cases), with the JSON pair for encoding/json, with the field passed, with a named
-     field, with a struct that is not generic, and for String called through the converted interface. -->
-
-## <a id="under-native-aot-an-assertion-to-another-packages-sealed-interface-can-panic-for-a-pointer-to-a-generic-struct"></a>Under Native AOT, an assertion to another package's interface with an unexported method can panic for a pointer to a generic struct {#under-native-aot-an-assertion-to-another-packages-sealed-interface-can-panic-for-a-pointer-to-a-generic-struct}
-
-**Symptom.** Package `lib` has a type `V` with an unexported method and an interface `Sealed` that asks for it. Your
-generic struct embeds `V`:
-
-```go
-type box[T any] struct {
-	lib.V
-	value T
-}
-
-func isSealed(x any) bool {
-	_, ok := x.(lib.Sealed)
-	return ok
-}
-```
-
-In a Native AOT executable (`PublishAot`), `isSealed(&box[string]{})` panics with "go2cs: this Native AOT program holds no
-compiled code for the types this operation needs: 'go.main_package+boxжSealed`1[go.string]' is missing native code or
-metadata", where Go and the JIT answer true. A type switch with that case panics the same way, in your code or in `lib`.
-`recover` can catch it. It happens for a pointer to the generic struct, when its type argument is not a pointer and no code
-in the program converts `*box[string]` to `lib.Sealed`. A value `box[string]{}` works, and so do `fmt.Println` of the
-pointer and assertions to other interfaces. An assertion to an interface of a third package whose unexported method has the
-same name panics in the same way, where Go answers false.
-
-**Cause.** go2cs meets such an interface with a small generic adapter type, and .NET must compile it for each type argument
-that is not a pointer. A Native AOT image holds only the forms the program's code names; an assertion of an `any` names
-none.
-
-**Workaround.** Convert a pointer of that type to the interface once in the program's code, for each type argument:
-`var _ lib.Sealed = &box[string]{}` at package level, or `var s lib.Sealed = &box[string]{}` in a function that runs. Or
-publish without Native AOT.
-
-Tracked in [#160](https://github.com/ritchiecarroll/go2cs/issues/160).
-<!-- 2026-12-23 (i9): row SealedInterfaceThroughEmbed, native on win-x64 at 35cdde844d: exit 2 at its line "*box" after 27 of
-     65 lines. Measured beside it with a copy of the row that converts its four such pointers first, against go1.26.12: all
-     65 lines equal Go, natively and on the JIT. The workaround line itself, measured natively in a program of its own: a
-     package-level var _ and a local variable both cure their type, and a third type without either panics.
-     Eight more assertions in the copy of the row, over instantiations no code converts, each under a recover:
-     *box over int32, a defined string and []int, *twiceBox[int32] and *counterBox[int32] panic, on every try; *box[*int] and
-     the value box[int32] answer true, as Go does; fmt.Sprint(&box[int32]{}) and an assertion to error work. The adapter is
-     closed in AdapterRegistry.TryCloseAdapter (cfcabadd4e, 2026-12-22): MakeGenericType and GetConstructor succeed, and
-     constructor.Invoke has no code. Before that commit the same assertion was a silent miss. COORD, 2026-12-23: loud is the
-     better of the two; an entry for 1.26.12.1. -->
-
 ## <a id="under-native-aot-reflect-new-makechan-and-makemap-can-exit-for-a-type-built-at-run-time"></a>Under Native AOT, `reflect.New`, `MakeSlice`, `MakeChan` and `MakeMap` can panic for a type built at run time {#under-native-aot-reflect-new-makechan-and-makemap-can-exit-for-a-type-built-at-run-time}
 
 **Symptom.** In a Native AOT executable (`PublishAot`), these calls can panic with "go2cs: this Native AOT program holds
@@ -6867,6 +6696,143 @@ These issues are fixed and affect only the releases each entry names.
      at nuget-1.26.11.1, line 236 of that tag's Limitations page) and cured on master, so the sentence now says what every entry here
      shares. -->
 
+## <a id="under-native-aot-an-assertion-to-another-packages-sealed-interface-can-panic-for-a-pointer-to-a-generic-struct"></a>With go2cs 1.26.12.1 or earlier, under Native AOT, an assertion to another package's interface with an unexported method can panic for a pointer to a generic struct {#under-native-aot-an-assertion-to-another-packages-sealed-interface-can-panic-for-a-pointer-to-a-generic-struct}
+
+**Symptom.** Package `lib` has a type `V` with an unexported method and an interface `Sealed` that asks for it. Your
+generic struct embeds `V`:
+
+```go
+type box[T any] struct {
+	lib.V
+	value T
+}
+
+func isSealed(x any) bool {
+	_, ok := x.(lib.Sealed)
+	return ok
+}
+```
+
+In a Native AOT executable (`PublishAot`), `isSealed(&box[string]{})` panics with "go2cs: this Native AOT program holds no
+compiled code for the types this operation needs: 'go.main_package+boxжSealed`1[go.string]' is missing native code or
+metadata", where Go and the JIT answer true. A type switch with that case panics the same way, in your code or in `lib`.
+`recover` can catch it. It happens for a pointer to the generic struct, when its type argument is not a pointer and no code
+in the program converts `*box[string]` to `lib.Sealed`. A value `box[string]{}` works, and so do `fmt.Println` of the
+pointer and assertions to other interfaces. An assertion to an interface of a third package whose unexported method has the
+same name panics in the same way, where Go answers false.
+
+**Cause.** go2cs meets such an interface with a small generic adapter type, and .NET must compile it for each type argument
+that is not a pointer. A Native AOT image holds only the forms the program's code names; an assertion of an `any` named
+none.
+
+**Fix.** Fixed in the release after go2cs 1.26.12.1: each generic struct now names its own forms of the adapter. Build again with
+its packages.
+
+**Workaround on 1.26.12.1.** Convert a pointer of that type to the interface once in the program's code, for each type argument:
+`var _ lib.Sealed = &box[string]{}` at package level, or `var s lib.Sealed = &box[string]{}` in a function that runs. Or
+publish without Native AOT.
+
+Tracked in [#160](https://github.com/ritchiecarroll/go2cs/issues/160).
+<!-- 2026-12-23 (i9): row SealedInterfaceThroughEmbed, native on win-x64 at 35cdde844d: exit 2 at its line "*box" after 27 of
+     65 lines. Measured beside it with a copy of the row that converts its four such pointers first, against go1.26.12: all
+     65 lines equal Go, natively and on the JIT. The workaround line itself, measured natively in a program of its own: a
+     package-level var _ and a local variable both cure their type, and a third type without either panics.
+     Eight more assertions in the copy of the row, over instantiations no code converts, each under a recover:
+     *box over int32, a defined string and []int, *twiceBox[int32] and *counterBox[int32] panic, on every try; *box[*int] and
+     the value box[int32] answer true, as Go does; fmt.Sprint(&box[int32]{}) and an assertion to error work. The adapter is
+     closed in AdapterRegistry.TryCloseAdapter (cfcabadd4e, 2026-12-22): MakeGenericType and GetConstructor succeed, and
+     constructor.Invoke has no code. Before that commit the same assertion was a silent miss. COORD, 2026-12-23: loud is the
+     better of the two; an entry for 1.26.12.1.
+     2026-12-26 (H, claude/h-i117-generic-adapter-source): cured in go2cs-gen and golib. The struct implements golib's
+     go.golib.IGoPointerAdapterSource, which names each adapter registered open, closed over the struct's type arguments, and
+     AdapterRegistry.TryCloseAdapter asks it first. Moved here from the open issues with its id. GenTests
+     OpenMarkerAdapterTests, GolibTests OpenAdapterSourceTests; the row equals Go on the JIT. No Native AOT build was made
+     for it. -->
+
+## <a id="under-native-aot-a-type-assertion-can-panic-for-a-method-a-generic-struct-promotes"></a>With go2cs 1.26.12.1 or earlier, under Native AOT, a type assertion can panic for a method a generic struct promotes from an embedded field {#under-native-aot-a-type-assertion-can-panic-for-a-method-a-generic-struct-promotes}
+
+**Symptom.** In a Native AOT executable (`PublishAot`), take a generic struct that embeds a type with methods:
+
+```go
+type cache[K comparable, V any] struct {
+	sync.Mutex
+	M map[K]V
+}
+```
+
+Asking such a value at run time for one of the promoted methods panics: `any(&c).(sync.Locker)`, a type switch with that
+case, `reflect.Type.Implements`, or `reflect.Value.MethodByName("Lock")`. The panic reads "go2cs: cannot close method Lock
+of main.cache[string,int] over its type arguments: the type has no generated method source (IGoMethodSource) and this
+runtime cannot generate code", and `recover` can catch it. An embedded interface gives the same panic for an interface
+that is not the embedded one but asks for one of its methods. An assertion panics also where Go answers false, when the
+interface asks for a promoted method by name but with another signature. Calling `c.Lock()`, giving `&c` to a
+`sync.Locker` variable, and assertions to interfaces that ask for other methods work.
+
+`fmt` and `encoding/json` make such assertions themselves. `fmt.Println(&c)` and `json.Marshal(&c)` work for the struct
+above, because `sync.Mutex` has none of the methods they ask for. They panic when the embedded type has one, as
+`time.Time` has:
+
+```go
+type timed[T any] struct {
+	time.Time
+	Value T
+}
+```
+
+For a `timed[string]`, `fmt.Println` panics for the method `Format`, `json.Marshal` for `MarshalJSON` and
+`json.Unmarshal` for `UnmarshalJSON`. Under the JIT, and so with the default publish, all of it works.
+
+**Cause.** A .NET method of a generic type must be compiled for each type it is used with. For Native AOT, go2cs writes a
+table of these methods beside each generic struct. The methods that Go promotes from an embedded field are written by
+another step and were missing from that table. A struct that is not generic is not affected.
+
+**Fix.** Fixed in the release after go2cs 1.26.12.1, whose table has the promoted methods too. Convert again and build with
+its packages.
+
+**Workaround on 1.26.12.1.** Use one of these:
+- Declare the promoted methods on the generic struct yourself, each calling the embedded field's. Declare every one that
+  the code or package asks for: for `timed`, `MarshalJSON` and `UnmarshalJSON` are enough for `encoding/json`, but
+  `fmt` needs `Format` as well as `String`.
+
+  ```go
+  func (t timed[T]) Format(layout string) string      { return t.Time.Format(layout) }
+  func (t timed[T]) String() string                   { return t.Time.String() }
+  func (t timed[T]) MarshalJSON() ([]byte, error)     { return t.Time.MarshalJSON() }
+  func (t *timed[T]) UnmarshalJSON(data []byte) error { return t.Time.UnmarshalJSON(data) }
+  ```
+
+- Pass the embedded field instead of the struct: `fmt.Println(v.Time)`, `json.Marshal(v.Time)`.
+- Convert the value to the interface in the code that knows its type (`var l sync.Locker = &c`) and call the methods
+  through that interface. This does not help with `fmt` or `encoding/json`, which ask the value again.
+- Use a struct without type parameters, or publish without Native AOT.
+
+Tracked in [#159](https://github.com/ritchiecarroll/go2cs/issues/159).
+<!-- 2026-12-23 (i9), found by the Native AOT pass: row GenericInterfaceBelowEmbeds. Measured at this
+     branch with one scratch program, 46 cases, one per process, against go1.26.12: the JIT is right in all; Native AOT
+     win-x64, and the JIT with RuntimeFeature.IsDynamicCodeSupported=false, stop in the same 5, each an assertion,
+     Implements or MethodByName that asks for the promoted method. A 47th, the workaround with sync.Locker, passes on
+     both JIT arms. Before this cure, which is
+     golib's (the refused method stays in the candidate list, open, and only its use refuses), any read of the method set
+     refused: 21 of 29 cases stopped at 3103e696db, fmt.Println and json.Marshal of the cache above among them. The declared
+     method is measured for an interface with one method. The cause: go2cs-gen MethodSource sees the converter's methods, not
+     the promoted ones ImplementGenerator writes. The cure in the generator is planned after 1.26.12.1 (COORD).
+     The time.Time part and the workarounds: one scratch program at 49aa7c3c2f, 32 cases, each struct a type of its own,
+     go1.26.12 and win-x64; the JIT is right in all. Native AOT stops in the 6 cases of the plain struct (Println of the
+     value and of its pointer, Marshal, Unmarshal, an assertion to fmt.Formatter, which Go answers false, and one to
+     fmt.Stringer), in Println and Marshal with only String declared, in Println with only the JSON pair declared, and in
+     json.Marshal(json.Marshaler(v)), json.Unmarshal(data, json.Unmarshaler(&v)) and Println(fmt.Stringer(v)). It is
+     right with all four declared (7 cases), with the JSON pair for encoding/json, with the field passed, with a named
+     field, with a struct that is not generic, and for String called through the converted interface.
+     2026-12-26 (H, claude/h-i116-promoted-method-source): cured in go2cs-gen, whose MethodSource now reads the promoted
+     forwarders MethodSet reads (MethodSet.Forwarders); a method promoted from an embedded INTERFACE is ImplementGenerator's,
+     and its class answers for it through golib's IGoPromotedMethodSource. Moved here from the open issues with its id.
+     Held by GenTests' AMethodPromotedFromAnEmbeddedFieldIsInTheSource and AMethodPromotedFromAnEmbeddedInterfaceIsInItsClasssSource
+     and GolibTests' AMethodPromotedFromAnEmbeddedInterfaceClosesWithoutDynamicCode. The row EmbeddedGenericPromotion, and
+     a scratch program of 17 cases (an embedded sync.Mutex and time.Time, an embedded pointer, error and io.Reader, a
+     reader two embeds down, a generic interface embedded, a struct that embeds both kinds) equal go run on the JIT and with
+     RuntimeFeature.IsDynamicCodeSupported=false on it, where the row and 13 of the first 14 cases stopped before. No
+     Native AOT build was made for it. -->
+
 ## <a id="an-array-inside-a-struct-or-an-array-and-its-own-first-element-are-unequal-as-unsafe-pointer"></a>With go2cs 1.26.12.1 or earlier, an array inside a struct or an array, and its own first element, are unequal as `unsafe.Pointer` {#an-array-inside-a-struct-or-an-array-and-its-own-first-element-are-unequal-as-unsafe-pointer}
 
 **Symptom.** For `x` a struct with a `[4]int` field `arr`, `unsafe.Pointer(&x.arr) == unsafe.Pointer(&x.arr[0])` is
@@ -7142,6 +7108,84 @@ Tracked in [#109](https://github.com/ritchiecarroll/go2cs/issues/109).
      issues with its id. The program equals go run with v1.9.0 and with v1.10.1, five runs each, and so does one that writes
      300 files while another goroutine collects (names equal in five runs). Held by GolibTests' HeaderWriteThroughTests
      (ANumberInAnArrayOfBytesIsViewedAsUint16s, red before with the message above) and the row HeaderStoreCommits. -->
+
+## <a id="on-windows-a-native-aot-program-that-makes-a-callback-while-a-package-initializes-stops-at-its-start"></a>With go2cs 1.26.12.1 or earlier, on Windows, a Native AOT program that makes a callback while a package initializes stops at its start {#on-windows-a-native-aot-program-that-makes-a-callback-while-a-package-initializes-stops-at-its-start}
+
+**Symptom.** In a Native AOT executable, `syscall.NewCallback`, or `NewCallback` of `golang.org/x/sys/windows`, panics with
+"compileCallback: no native code for callback type" when an `init` function or a package variable's initializer of a package
+outside the standard library calls it. On the JIT it works, as in Go. `modernc.org/libc` makes such a callback in an `init`,
+so a program that uses `modernc.org/sqlite` stops at its start when it is published with Native AOT for Windows.
+
+**Cause.** A Native AOT executable ran each package's initialization from the package's own module initializer, before `main`'s
+entry point could, and the native code for the callback was registered by a later one.
+
+**Fix.** Fixed in the release after go2cs 1.26.12.1: the packages wait for the entry point, which initializes them in Go's order,
+as on the JIT. Build with its packages; what go2cs 1.26.12.1 converted need not be converted again.
+
+**Workaround on 1.26.12.1.** Publish without Native AOT, or make the callback on first use rather than while the package
+initializes: a call from `main`, or from a function it calls, works.
+
+Tracked in [#161](https://github.com/ritchiecarroll/go2cs/issues/161).
+<!-- 2026-12-23 (COORD), win-x64, packages 1.26.12.1-ci.51355785113: ritchiecarroll/sqlite-cs's demo publishes (684 MB) and
+     exits 2 from modernc.org/libc.init.2. A small module, the callback in an init: exit 2; the same call from main: works,
+     and so do the order of three packages' init functions and a type assertion in one. go-sqlite3's demo, native with cgo,
+     prints what Go prints. golib's builtin.initLibrary runs a package at once when no program has registered yet, and ILC
+     runs the libraries' module initializers before the program's. 1.26.11.1 initializes from module initializers on the JIT
+     too. For the release after 1.26.12.1 (J66).
+     2026-12-26 (H, claude/h-i118-aot-init-order): cured in golib, builtin.initLibrary, which now asks whether the entry
+     assembly holds a Go program (GoProgramAttribute, on it since 1.26.12.1) and then leaves the initialization to
+     runProgramInit. Moved here from the limits of package initialization. Row WindowsCallbackInInit, run on
+     the JIT with a startup hook that runs the imported package's module initializer first, as Native AOT does, and with
+     RuntimeFeature.IsDynamicCodeSupported=false: the panic above before the cure, Go's output after it. The native proof
+     is TestSyscallNewCallbackNativeAot's line "made in another package's init", which runs hosted only. -->
+
+## <a id="a-windows-callback-that-takes-a-pointer-gets-a-wrong-one"></a>With go2cs 1.26.12.1 or earlier, a Windows callback that takes a pointer gets a wrong one {#a-windows-callback-that-takes-a-pointer-gets-a-wrong-one}
+
+**Symptom.** On Windows, a func given to `syscall.NewCallback`, or to `NewCallback` of `golang.org/x/sys/windows`, has a parameter
+that is a pointer: `*uint16`, a pointer to a struct, or `unsafe.Pointer`. Go hands it the address that Windows passed:
+
+```go
+cb := syscall.NewCallback(func(name *uint16) uintptr {
+	if name == nil {
+		return 1 // Go does not come here, C# does
+	}
+	fmt.Println(*name)
+	return 1
+})
+enumSystemLocales.Call(cb, 1)
+```
+
+The program builds. A comparison with `nil` can give the wrong answer with no error, as here. Any other use of the parameter
+stops the program with "Fatal error. System.AccessViolationException", which `recover` cannot catch. A parameter of another
+kind, such as `uintptr`, `int32` or `windows.Handle`, is right.
+
+**Cause.** A Go pointer is an object in C#. The code that passes a callback's arguments on took the address from Windows for a
+reference to such an object, which it is not.
+
+**Fix.** Fixed in the release after go2cs 1.26.12.1: the pointer is made from the address, and a kind of parameter that cannot be
+made is refused by name where `NewCallback` is called. Build again with its packages.
+
+**Workaround on 1.26.12.1.** Declare the parameter as `uintptr` and make the pointer inside:
+
+```go
+cb := syscall.NewCallback(func(arg uintptr) uintptr {
+	name := (*uint16)(unsafe.Pointer(arg))
+	fmt.Println(*name)
+	return 1
+})
+```
+
+<!-- 2026-12-27 (H, J416, COORD 20261227T011954Z; found while curing issue 161). Old: run on windows/amd64 beside go1.26.12 with the
+     published go2cs 1.26.11.1 and 1.26.12.1 and their packages, and with master d8482508bf, all three the same. Three
+     programs, exit 0 in Go: func(name *uint16) from EnumSystemLocalesW, where `name != nil` reads false and `*name` ends the
+     program; func(f uintptr, q *pair) from EnumTimeFormatsEx, whose q is a Go struct passed as the LPARAM: `q != nil` reads
+     true and `q.a` ends it; the same with q an unsafe.Pointer, where the comparison with nil ends it. The workaround equals
+     Go in a program with the first two, on all three. The cause is goCallbackFromWord in syscall_windows_callback_impl.cs:
+     Unsafe.ReadUnaligned<T> of the native word with T a class.
+     2026-12-27 (H, claude/h-j416-callback-pointer): cured there (GoCallbackPointer<T>) and in go2cs-gen
+     (NewCallbackShapeGenerator, which names each pointee type for Native AOT). Moved here from the open issues with its id.
+     Row WindowsNewCallback, GolibTests CallbackPointerRefusalTests, TestSyscallNewCallbackNativeAot's "pointer parameters"
+     line. No Native AOT build was made for it. -->
 
 ## <a id="on-linux-arm64-x-sys-unix-getpid-stops-the-program"></a>With go2cs 1.26.12.1 or earlier, `Getpid` and similar calls of `golang.org/x/sys/unix` stop a Linux arm64 program {#on-linux-arm64-x-sys-unix-getpid-stops-the-program}
 

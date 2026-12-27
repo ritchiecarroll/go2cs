@@ -3889,6 +3889,8 @@ collision-named field.
   `Data` may point into an array of another element type, as in fsnotify v1.9, whose `[]uint16` header is given the address
   of a byte in a `[]byte`. The slice then views that array's memory, held in place while the slice lives, and shares it in
   both directions; a `Cap` past the array's end is not committed. Element types that hold references are refused by name.
+  The number may come from a struct laid over the bytes, `raw := (*info)(unsafe.Pointer(&buf[8]))` and
+  `uintptr(unsafe.Pointer(&raw.Name))`: taking it records the array that `raw` was made from (`PinnedRuns.RememberSource`).
 
   A header whose `Data` is a number passes only that number to the next one (`bh.Data = (*reflect.SliceHeader)(p).Data`),
   and the header it was read from is dead once it is read. golib's `HeaderNumberHold` keeps the element box behind the

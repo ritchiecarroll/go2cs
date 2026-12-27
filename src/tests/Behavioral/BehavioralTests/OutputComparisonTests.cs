@@ -5078,6 +5078,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckWideConstMaskInt() => CheckTarget("WideConstMaskInt");
 
     [TestMethod]
+    public void CheckWindowsCallbackInInit() => CheckTarget("WindowsCallbackInInit");
+
+    [TestMethod]
     public void CheckWindowsIocpAsyncBufferLifetime() => CheckTarget("WindowsIocpAsyncBufferLifetime");
 
     [TestMethod]

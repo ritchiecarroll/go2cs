@@ -338,12 +338,14 @@ var handOwnedNumberCasts = map[string][2]int{
 	"syscall/darwin/sockaddr_darwin_impl.cs":                           {1, 1},
 	"syscall/linux/sockaddr_linux_impl.cs":                             {2, 2},
 	"syscall/windows/security_windows.cs":                              {1, 1},
-	"syscall/windows/syscall_windows_impl.cs":                          {1, 0},
-	"syscall/windows/zsyscall_windows_addrinfo_impl.cs":                {1, 1},
-	"syscall/windows/zsyscall_windows_dnsrecord_impl.cs":               {0, 1},
-	"syscall/windows/zsyscall_windows_netdb_impl.cs":                   {1, 0},
-	"syscall/windows/zsyscall_windows_ptrout_impl.cs":                  {0, 1},
-	"syscall/windows/zsyscall_windows_startupinfo_impl.cs":             {0, 1},
+	// A word that Windows passes to a callback: a bare number, from no Go pointer in reach, so nothing is lost (J416).
+	"syscall/windows/syscall_windows_callback_impl.cs":     {0, 1},
+	"syscall/windows/syscall_windows_impl.cs":              {1, 0},
+	"syscall/windows/zsyscall_windows_addrinfo_impl.cs":    {1, 1},
+	"syscall/windows/zsyscall_windows_dnsrecord_impl.cs":   {0, 1},
+	"syscall/windows/zsyscall_windows_netdb_impl.cs":       {1, 0},
+	"syscall/windows/zsyscall_windows_ptrout_impl.cs":      {0, 1},
+	"syscall/windows/zsyscall_windows_startupinfo_impl.cs": {0, 1},
 	"time/tick.cs": {1, 0},
 }
 

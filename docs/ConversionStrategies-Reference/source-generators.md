@@ -6,7 +6,7 @@ Several Go semantics cannot be written directly in C#, so the converter emits co
 * **`TypeGenerator`** — driven by a converted type declaration: a `partial` struct, class or interface declared in a package class, with its definition, when it has one, in the comment after its name. Emits the body of a converted type: a struct's members and equality, a named numeric/slice/array/map/channel type's wrapper and operators (see [Named Numeric Types and Constant Contexts](named-numeric-types.md#named-numeric-types-and-constant-contexts) and [Slices and Arrays](slices-and-arrays.md#slices-and-arrays)), and struct-embedding field/method promotion. For a value type it also writes generated parts that re-open
   the type at its own type parameters (`partial struct Pair<K, V> : …`) for golib's reflection: golib's
   `IGoMethodSource` on a generic value type with Go methods, each method closed over the type's own
-  parameters by compiled code (`MethodSource.cs`), and `IGoMethodSet` on a value type with exported Go methods,
+  parameters by compiled code (`MethodSource.cs`; `ImplementGenerator` adds `IGoPromotedMethodSource` for those an embedded interface promotes), and `IGoMethodSet` on a value type with exported Go methods,
   the compiled method funcs and method values reflect hands out (`MethodSet.cs`). On a non-generic type's
   generated `ToString` it writes a `[DynamicDependency]` per Go method (`MethodSetKeep.cs`), so a fully
   trimmed publish keeps the methods golib's method-set scan reads. See
@@ -628,7 +628,7 @@ run.
      (`public void Defer(Action register)`); Run :159 (`internal bool Run()`); the keyed run :209
      (`internal bool RunFor(Type first, Type? second = null)`); Native AOT :52 (`Native AOT is unchanged`). Each
      consumer runs the registrations that can name its key on a miss, then looks again:
-     src/core/golib/AdapterRegistry.cs:172 (`GoDeferredRegistrations.Adapters.RunFor(key.Item1, interfaceType)`),
+     src/core/golib/AdapterRegistry.cs:179 (`GoDeferredRegistrations.Adapters.RunFor(key.Item1, interfaceType)`),
      src/core/golib/builtin.cs:1809 (`GoDeferredRegistrations.ZeroFactories.RunFor(typeof(T))`),
      src/core/golib/GoTypeOps.cs:342 (`GoDeferredRegistrations.EscapeRegistry.RunFor(type)`),
      src/core/golib/GoReflect.VariadicRegistry.cs:51 (`GoDeferredRegistrations.EscapeRegistry.RunFor(familyType)`),

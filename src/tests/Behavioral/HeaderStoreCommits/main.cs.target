@@ -466,6 +466,11 @@ internal partial struct fieldStores_type /*dyn*/ {
     internal nint n, c;
 }
 
+internal partial struct fieldStores_info /*dyn*/ {
+    public uint32 Next, Action, Length;
+    public uint16 Name;
+}
+
 internal static void fieldStores(slice<byte> dataʗp) {
     ref var data = ref heap(dataʗp, out var Ꮡdata);
 
@@ -783,7 +788,24 @@ internal static void fieldStores(slice<byte> dataʗp) {
         runtime.KeepAlive(buffer);
         return fmt.Sprintf("%s %x %s %d %d"u8, before, name, buffer[2..], len(name), cap(name));
     });
-    @try("field, int32s as bytes", [GoFunc("fieldStores.func46")] () => {
+    @try("field, a struct over the buffer", [GoFunc("fieldStores.func46")] () => {
+        array<byte> Δarray = new(32);
+        @string texts = "";
+        foreach (var (_, buffer) in range(slice<slice<byte>>([new slice<byte>(32), Δarray[..]]))) {
+            copy(buffer[20..], "aabbcc"u8);
+            var raw = Ꮡ(buffer, 8).Reinterpret<byte, fieldStores_info>();
+            ref var name = ref heap<slice<uint16>>(out var Ꮡname);
+            var sh = Ꮡname.Reinterpret<slice<uint16>, reflect.SliceHeader>();
+            sh.Data = (uintptr)raw.ᏑName;
+            (sh.Len, sh.Cap) = (3, 3);
+            runtime.GC();
+            texts += fmt.Sprintf("%x "u8, name);
+            (name[1], raw.Name) = (0x2d2d, 0x2e2e);
+            texts += fmt.Sprintf("%s "u8, buffer[20..26]);
+        }
+        return texts;
+    });
+    @try("field, int32s as bytes", [GoFunc("fieldStores.func47")] () => {
         ref var numbers = ref heap<slice<int32>>(slice<int32>([0x01010101, 0x02020202, 0x03030303]), out var Ꮡnumbers);
         ref var b = ref heap<slice<byte>>(out var Ꮡb);
         var (fromΔ1, to) = (Ꮡnumbers.Reinterpret<slice<int32>, reflect.SliceHeader>(), Ꮡb.Reinterpret<slice<byte>, reflect.SliceHeader>());
@@ -793,7 +815,7 @@ internal static void fieldStores(slice<byte> dataʗp) {
         to.Len--;
         return fmt.Sprintf("%x %x %d %d"u8, numbers, b, len(b), cap(b));
     });
-    @try("field, bytes in the middle of int32s", [GoFunc("fieldStores.func47")] () => {
+    @try("field, bytes in the middle of int32s", [GoFunc("fieldStores.func48")] () => {
         var numbers = slice<int32>([0x01010101, 0x02020202, 0x03030303]);
         ref var b = ref heap<slice<byte>>(out var Ꮡb);
         var h = header(Ꮡb);
@@ -802,7 +824,7 @@ internal static void fieldStores(slice<byte> dataʗp) {
         b = append(b, (byte)7, (byte)7, (byte)7, (byte)7);
         return fmt.Sprintf("%x %x"u8, numbers, b);
     });
-    @try("field, no view", [GoFunc("fieldStores.func48")] () => {
+    @try("field, no view", [GoFunc("fieldStores.func49")] () => {
         var h = Ꮡ(new numHeader());
         var p = h.ᏑLen;
         p.Value = 4;

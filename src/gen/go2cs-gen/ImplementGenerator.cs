@@ -98,6 +98,10 @@ public class ImplementGenerator : ISourceGenerator
         // The same for the method set entries of the members a promoted interface has.
         HashSet<string> emittedPromotedEntries = new(StringComparer.Ordinal);
 
+        // The classes of promoted methods of each GENERIC struct that hold a method source (EmitPromotedMethodSources).
+        Dictionary<INamedTypeSymbol, (string packageNamespace, List<string> hosts)> promotedMethodSources = new(SymbolEqualityComparer.Default);
+        Dictionary<INamedTypeSymbol, (string packageNamespace, List<(string interfaceName, string adapterName)> adapters)> pointerAdapterSources = new(SymbolEqualityComparer.Default);
+
         // The POINTER-form sibling: two records can name one interface, by its own name and by another package's alias of
         // it (`type Tty = tty.Tty`: gocui's colorSchemeTty in lazygit), and a second adapter is the same class (CS0102).
         HashSet<string> emittedPointerPairs = new(StringComparer.Ordinal);
@@ -2101,6 +2105,13 @@ public class ImplementGenerator : ISourceGenerator
                 {
                     string open = $"<{new string(',', structTypeParameters.Length - 1)}>";
                     registration = $"global::go.AdapterRegistry.RegisterOpen(typeof({EscapeCsRefusedTypeName(adapterBaseName)}{open}), typeof({interfaceName}), typeof({adapterTemplate.AdapterName}{open}));";
+
+                    INamedTypeSymbol adapterStruct = ((INamedTypeSymbol)structType).OriginalDefinition;
+
+                    if (!pointerAdapterSources.TryGetValue(adapterStruct, out (string packageNamespace, List<(string interfaceName, string adapterName)> adapters) adapterSources))
+                        pointerAdapterSources.Add(adapterStruct, adapterSources = (packageNamespace, []));
+
+                    adapterSources.adapters.Add((interfaceName, adapterTemplate.AdapterName));
                 }
 
                 if (registration is not null)
@@ -2377,7 +2388,7 @@ public class ImplementGenerator : ISourceGenerator
                 ? GoMethodHosts.PromotedHost(promotedHopType)
                 : null;
 
-            string generatedSource = new InterfaceImplTemplate
+            InterfaceImplTemplate implTemplate = new()
             {
                 PackageNamespace = packageNamespace,
                 PackageName = packageName,
@@ -2458,8 +2469,17 @@ public class ImplementGenerator : ISourceGenerator
                         (member, path, rival) => ReportUnrankedMember(context, attributeSyntax, instanceWalkType, member, path, rival, unrankedMembers))
                     : null,
                 UsingStatements = WithEmbedNamespaces(usingStatements, structType, packageNamespace)
+            };
+
+            string generatedSource = implTemplate.Generate();
+
+            if (implTemplate.PromotedMethodSourceHost is { } sourceHost && structType is INamedTypeSymbol { OriginalDefinition: { } sourceStruct })
+            {
+                if (!promotedMethodSources.TryGetValue(sourceStruct, out (string packageNamespace, List<string> hosts) sources))
+                    promotedMethodSources.Add(sourceStruct, sources = (packageNamespace, []));
+
+                sources.hosts.Add(sourceHost);
             }
-            .Generate();
 
             // Add the source code to the compilation. The hint name uses the same OPEN form the
             // declaration does, so a generic struct's one partial does not take its file name
@@ -2468,7 +2488,66 @@ public class ImplementGenerator : ISourceGenerator
         }
 
         EmitAdapterRegistrations(context, emittedHintNames, adapterRegistrations);
+        EmitPromotedMethodSources(context, emittedHintNames, promotedMethodSources);
+        EmitPointerAdapterSources(context, emittedHintNames, pointerAdapterSources);
         foreignPromotions.Emit();
+    }
+
+    // golib's IGoPromotedMethodSource on each GENERIC struct that promotes methods from an embedded interface: it asks the
+    // class that holds the entries for one of them, closed over the struct's type arguments. MethodSource cannot list them,
+    // for they are this generator's output, one class for each record; and one part answers for all, since a struct can
+    // implement the interface once. A golib without the interface gets none.
+    private static void EmitPromotedMethodSources(GeneratorExecutionContext context, HashSet<string> emittedHintNames, Dictionary<INamedTypeSymbol, (string packageNamespace, List<string> hosts)> promotedMethodSources)
+    {
+        if (promotedMethodSources.Count == 0 || context.Compilation.GetTypeByMetadataName("go.golib.IGoPromotedMethodSource") is null)
+            return;
+
+        foreach (KeyValuePair<INamedTypeSymbol, (string packageNamespace, List<string> hosts)> entry in promotedMethodSources)
+        {
+            if (!GeneratedPartials.CanReopen(entry.Key))
+                continue;
+
+            string typeParameters = string.Join(", ", entry.Key.TypeParameters.Select(typeParameter => typeParameter.Name));
+            StringBuilder body = new();
+
+            body.Append("    global::System.Reflection.MethodInfo? global::go.golib.IGoPromotedMethodSource.PromotedGoMethod(global::System.Type host, string name) =>\r\n");
+
+            foreach (string host in entry.Value.hosts)
+                body.Append($"        host == typeof({host}) ? {host}.{TempVarMarker}GoMethod<{typeParameters}>(name) :\r\n");
+
+            body.Append("        null;\r\n");
+
+            context.AddGeneratedSource(GeneratedPartials.HintName(emittedHintNames, entry.Value.packageNamespace, entry.Key, "PromotedMethodSource"),
+                GeneratedPartials.Source(entry.Value.packageNamespace, entry.Key, [], " : global::go.golib.IGoPromotedMethodSource", body.ToString()));
+        }
+    }
+
+    // golib's IGoPointerAdapterSource on each GENERIC struct with an adapter registered open: the adapter closed over the
+    // struct's own type arguments, which Native AOT then compiles with each instantiation of the struct.
+    private static void EmitPointerAdapterSources(GeneratorExecutionContext context, HashSet<string> emittedHintNames, Dictionary<INamedTypeSymbol, (string packageNamespace, List<(string interfaceName, string adapterName)> adapters)> pointerAdapterSources)
+    {
+        if (pointerAdapterSources.Count == 0 || context.Compilation.GetTypeByMetadataName("go.golib.IGoPointerAdapterSource") is null)
+            return;
+
+        foreach (KeyValuePair<INamedTypeSymbol, (string packageNamespace, List<(string interfaceName, string adapterName)> adapters)> entry in pointerAdapterSources)
+        {
+            if (!GeneratedPartials.CanReopen(entry.Key))
+                continue;
+
+            string typeArguments = $"<{string.Join(", ", entry.Key.TypeParameters.Select(typeParameter => typeParameter.Name))}>";
+            string structName = $"{EscapeCsRefusedTypeName(entry.Key.Name)}{typeArguments}";
+            StringBuilder body = new();
+
+            body.Append("    global::System.Func<object, object>? global::go.golib.IGoPointerAdapterSource.PointerAdapter(global::System.Type interfaceType) =>\r\n");
+
+            foreach ((string interfaceName, string adapterName) in entry.Value.adapters.Distinct())
+                body.Append($"        interfaceType == typeof({interfaceName}) ? static box => new {adapterName}{typeArguments}((global::go.ж<{structName}>)box) :\r\n");
+
+            body.Append("        null;\r\n");
+
+            context.AddGeneratedSource(GeneratedPartials.HintName(emittedHintNames, entry.Value.packageNamespace, entry.Key, "PointerAdapterSource"),
+                GeneratedPartials.Source(entry.Value.packageNamespace, entry.Key, [], " : global::go.golib.IGoPointerAdapterSource", body.ToString()));
+        }
     }
 
     // The registrations of a package class's pointer adapters (each adapter's own ᴛRegisterAdapter), called from ONE

@@ -515,6 +515,42 @@ public class HeaderWriteThroughTests
     }
 
     [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void ANumberInAStructLaidOverAnArrayIsInTheArray(bool throughPointer)
+    {
+        // fsnotify's own form: `raw := (*info)(unsafe.Pointer(&buf[2]))`, then `uintptr(unsafe.Pointer(&raw.Name))`, in a program
+        // that took no number of the buffer before, so that nothing else has recorded the array.
+        slice<byte> buffer = new slice<byte>(new byte[] { 0, 0, 0, 0, (byte)'a', 0, (byte)'.', 0 });
+        ref slice<ushort> name = ref heap(default(slice<ushort>), out ж<slice<ushort>> Ꮡname);
+        ж<NumberHeader> hdr = Ꮡname.Reinterpret<slice<ushort>, NumberHeader>();
+
+        StoreNumber(hdr, buffer, throughPointer);
+        hdr.Value.Len = 2;
+        hdr.OnHeaderStore();
+        hdr.Value.Cap = 2;
+        hdr.OnHeaderStore();
+
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect(2, GCCollectionMode.Forced, blocking: true, compacting: true);
+
+        CollectionAssert.AreEqual(new ushort[] { 'a', '.' }, name.ToArray());
+        name[0] = 'b';
+        Assert.AreEqual((byte)'b', buffer[4], "the slice shares the buffer");
+
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        static void StoreNumber(ж<NumberHeader> hdr, slice<byte> buffer, bool throughPointer)
+        {
+            ж<uint> raw = Ꮡ(buffer, 4).Reinterpret<byte, uint>();
+            Assert.AreNotEqual((nuint)0, ((IGoReflectBox)raw).NativeAddress, "the view is an address in the buffer");
+            hdr.Value.Data = throughPointer ? (uintptr)@unsafe.Pointer.FromBox(raw) : (uintptr)raw;
+            hdr.OnHeaderStore();
+            GC.KeepAlive(raw);
+        }
+    }
+
+    [TestMethod]
     public void AViewOfAnotherElementTypeEndsWithTheArray()
     {
         // 6 bytes from element 2 are 3 uint16s: a 4th is not the array's, so the store is held as one past an array of the
