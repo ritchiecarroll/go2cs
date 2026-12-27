@@ -1033,6 +1033,9 @@ public static ж<MapType> MapType(this ж<Type> Ꮡt) {
 [System.Runtime.CompilerServices.ModuleInitializer]
 internal static void registerMapTypeProjection() {
     PrefixProjection<Type, MapType>.Project = static box => box.MapType();
+
+    // The same, where the cast starts at the address of the descriptor's first field, `&t.Size_`.
+    PrefixProjection<MapType>.OfContainer = static container => container is ж<Type> box ? box.MapType() : null;
 }
 
 internal static ж<MapType> synthesizeMapType(ж<Type> Ꮡt) {
