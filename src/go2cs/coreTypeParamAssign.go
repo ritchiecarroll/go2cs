@@ -31,8 +31,8 @@ import (
 //     (`c.AsChannel().AsRecvOnly()`, chanDirNarrowedValue).
 // The positions are the ones chanDirNarrowedValue hooks: return, typed var, assignment and argument. The slice
 // ARGUMENT keeps its older route, convCallExpr's wrapArgWithNew, which already emits the same constructor; this
-// helper's argument arm takes only the map and channel suffixes. An element or field of a composite literal and the operand of a send
-// are recorded per file and converted by convExpr (sliceIntoTypeParamSlots).
+// helper's argument arm takes only the map and channel suffixes. An element or field of a composite literal and the operand
+// of a send are recorded per file and converted by convExpr (sliceIntoTypeParamSlots).
 
 // coreTypeParamValue returns rendered materialized as dst, or "" when the value is not a slice-, map- or channel-cored type
 // parameter or dst is not its core type. dst is the static target type, src the value's own type.
@@ -268,6 +268,10 @@ func (v *Visitor) sliceIntoTypeParamSlot(expr ast.Expr, contexts []ExprContext) 
 	delete(v.sliceIntoTypeParamSlots, expr)
 	rendered := v.convExpr(expr, contexts)
 	v.sliceIntoTypeParamSlots[expr] = dst
+
+	if value := v.coreTypeParamValue(dst, v.info.TypeOf(expr), rendered); value != "" {
+		return value, true
+	}
 
 	return v.intoTypeParam(dst, v.info.TypeOf(expr), rendered), true
 }
