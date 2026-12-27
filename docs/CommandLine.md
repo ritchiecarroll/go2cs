@@ -242,7 +242,7 @@ Override the detected Go path (GOPATH).
 
 Advanced option, converting.
 
-With `-recurse`: convert the module, and with `-tests` run its `go test` baseline, with the build tags `safe`, `purego` and `noasm`, so a library that ships a fallback for something converted code cannot do uses it: `safe` for unsafe pointer arithmetic into Go runtime internals, `purego` and `noasm` for hand-written assembly. On by default. `-module-safe-tag=false` converts and validates the module without them, using the files a plain `go build` selects; an explicit `-tags` overrides both. See [Build tags](ConvertingAModule.md#build-tags-for-a-module).
+With `-recurse`: convert the module, and with `-tests` run its `go test` baseline, with the build tags `safe`, `purego` and `noasm`, so a library that ships a fallback for something converted code cannot do uses it: `safe` for unsafe pointer arithmetic into Go runtime internals, `purego` and `noasm` for hand-written assembly. It also lets a module whose assembly no tag deselects convert from the Go files it ships for other processors. On by default. `-module-safe-tag=false` converts and validates the module without either, using the files a plain `go build` selects; an explicit `-tags` replaces the three tags. See [Build tags](ConvertingAModule.md#build-tags-for-a-module).
 
 #### <a id="option-convert-timeout"></a>`-convert-timeout <duration>`
 

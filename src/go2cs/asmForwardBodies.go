@@ -15,6 +15,7 @@ import (
 	"go/token"
 	"go/types"
 	"path/filepath"
+	"regexp"
 	"strings"
 
 	"golang.org/x/tools/go/packages"
@@ -69,6 +70,38 @@ var asmForwardBodies = map[string]asmForwardBody{
 	},
 	"github.com/zeebo/xxh3.accumNEON":      {sibling: "accumScalar"},
 	"github.com/zeebo/xxh3.accumBlockNEON": {sibling: "accumBlockScalar"},
+}
+
+// asmCpuInstructionBlocks are the two instructions many modules wrap in a function of their own, copied from
+// internal/cpu: the whole body, by its text, whatever the function and its arguments are called. A body that does
+// anything more keeps its stub. The rows are x/sys/cpu's.
+var asmCpuInstructionBlocks = []struct {
+	body *regexp.Regexp
+	row  string
+}{
+	{regexp.MustCompile(`^MOVL \w+\+0\(FP\), AX\nMOVL \w+\+4\(FP\), CX\nCPUID\n` +
+		`MOVL AX, \w+\+8\(FP\)\nMOVL BX, \w+\+12\(FP\)\nMOVL CX, \w+\+16\(FP\)\nMOVL DX, \w+\+20\(FP\)\nRET$`), "golang.org/x/sys/cpu.cpuid"},
+	{regexp.MustCompile(`^(?:MOVL \$0, CX|XORL CX, CX)\nXGETBV\nMOVL AX, \w+\+0\(FP\)\nMOVL DX, \w+\+4\(FP\)\nRET$`), "golang.org/x/sys/cpu.xgetbv"},
+}
+
+// asmCpuInstructionRow answers the golib body for a function of the package at dir whose assembly is one of
+// asmCpuInstructionBlocks.
+func asmCpuInstructionRow(dir string, name string, options Options) (asmForwardBody, bool) {
+	for _, source := range selectedAsmSources(dir, options.targetPlatform, options.buildTags) {
+		for _, block := range asmBlocks(source) {
+			if block.name != name {
+				continue
+			}
+
+			for _, known := range asmCpuInstructionBlocks {
+				if known.body.MatchString(strings.Join(block.instructions, "\n")) {
+					return asmForwardBodies[known.row], true
+				}
+			}
+		}
+	}
+
+	return asmForwardBody{}, false
 }
 
 // asmForwardSignatureOf spells a signature by its types alone, as asmForwardBodies' rows do.
@@ -143,6 +176,13 @@ func (v *Visitor) funcAsmBodyForward(funcDecl *ast.FuncDecl) (alias string, targ
 	}
 
 	row, listed, matches := asmForwardRowOf(funcDecl, currentPackagePath, v.info)
+
+	if !listed && funcDecl.Recv == nil {
+		if row, listed = asmCpuInstructionRow(packageSourceDir, funcDecl.Name.Name, v.options); listed {
+			funcObj, ok := v.info.Defs[funcDecl.Name].(*types.Func)
+			matches = ok && asmForwardSignatureOf(funcObj.Type().(*types.Signature)) == row.signature
+		}
+	}
 
 	if !listed || !matches {
 		return "", "", false

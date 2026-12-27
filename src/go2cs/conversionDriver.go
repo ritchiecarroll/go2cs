@@ -238,10 +238,13 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 		}
 	}
 
+	// A package that converts from its portable files is read from them, here and as a dependency (portableFiles.go).
+	portable := options.portableSelectionAt(inputFilePath)
+
 	if loadsPackageSubtree(inputFilePath, options) {
 		pkgs, err = packages.Load(cfg, "./...")
 	} else {
-		pkgs, err = packages.Load(cfg, loadPattern)
+		pkgs, err = loadWithPortableFiles(cfg, options, loadPattern)
 	}
 
 	// An import path resolves through the main module's version selection, so it MUST land on the
@@ -253,7 +256,7 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 
 		cfg.Dir = inputFilePath
 		cfg.Env = append(cfg.Env, "GOWORK=off")
-		pkgs, err = packages.Load(cfg, inputFilePath)
+		pkgs, err = loadWithPortableFiles(cfg, options, inputFilePath)
 	}
 
 	resetStructTwinFields()
@@ -559,8 +562,9 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 				// constraint re-check must agree with. A tree cmd/cgo wrote (the cgo route's) is not
 				// re-checked: go list selected its import "C" source under these constraints already,
 				// and on a real host its file is a build-cache name with no .go suffix, which the
-				// file-name check refuses, so the re-check would drop every one of them silently.
-				if pair.output == "" && !pair.bindings {
+				// file-name check refuses, so the re-check would drop every one of them silently. Nor is a
+				// portable file (portableFiles.go): the target's constraints are what it does not meet.
+				if pair.output == "" && !pair.bindings && portable == nil {
 					// A plain file a cgo-on load selected was selected under the cgo tag, so the re-check carries it:
 					// without it a file under //go:build cgo is dropped here with exit 0, and what it declares dangles.
 					// The key is the LOAD (cgoOnLoad), not the route: a package with no import "C" has such files too.

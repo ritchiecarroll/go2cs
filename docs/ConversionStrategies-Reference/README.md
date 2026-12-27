@@ -50,6 +50,7 @@ Each topic is its own page. The summary, [Conversion Strategies](../ConversionSt
   - [A C type or constant is a member of its package's C pseudo-package, `<pkg>ꓸC_package`](package-conversion.md#a-c-type-or-constant-is-a-member-of-its-packages-c-pseudo-package-pkgꓸc_package)
   - [Build constraints are parsed and evaluated by `go/build/constraint`](package-conversion.md#build-constraints-are-parsed-and-evaluated-by-gobuildconstraint)
   - [Default build tags: `purego` for the standard library, `safe`, `purego` and `noasm` for modules](package-conversion.md#default-build-tags-purego-for-the-standard-library-safe-purego-and-noasm-for-modules)
+  - [A module whose assembly no tag reaches converts from its portable Go files](package-conversion.md#a-module-whose-assembly-no-tag-reaches-converts-from-its-portable-go-files)
   - [An import forces the imported package's `init` to run](package-conversion.md#an-import-forces-the-imported-packages-init-to-run)
   - [A `-tests` production-reference project forces the package under test's own `init`](package-conversion.md#a--tests-production-reference-project-forces-the-package-under-tests-own-init)
   - [A NuGet-referenced standard library carries its exported metadata IN THE CONVERTER](package-conversion.md#a-nuget-referenced-standard-library-carries-its-exported-metadata-in-the-converter)

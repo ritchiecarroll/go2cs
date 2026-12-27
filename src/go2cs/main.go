@@ -610,6 +610,7 @@ func main() {
 		refCensusPath:       refCensusPath,
 		buildTags:           buildTags,
 		tagsExplicit:        tagsExplicit,
+		portableModuleFiles: *moduleSafeTagCmd,
 		indentSpaces:        *indentSpacesCmd,
 		hoistLiterals:       *hoistLiteralsCmd,
 		preferVarDecl:       *preferVarDeclCmd,
