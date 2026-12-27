@@ -31,7 +31,7 @@ internal static @string Tag⁔<T>(/*this*/ ref Gen<T> g) { return "tag "u8 + g.N
 internal static ж<Gen<T>> Put⁔<T>(/*this*/ ж<Gen<T>> Ꮡg, T v) {
     ref var g = ref Ꮡg.DerefOrNull();
 
-    g.Val = v.ΔCopy();
+    assign(ref g.Val, v);
     return Ꮡg;
 }
 
