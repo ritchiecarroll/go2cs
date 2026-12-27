@@ -4,10 +4,17 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // Use of this source code is governed by a BSD-style license
 // that can be found in the LICENSE file.
-
-// PROVENANCE: newCanonMap is DERIVED FROM src/unique/canonmap.go, Go 1.26.12, func newCanonMap. runtime_rand and keyHash are
-// original go2cs code.
 //
+// This file is derived from Go, whose notice it carries (license of record: LICENSES/BSD-3-Clause.txt):
+//
+// Copyright 2025 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+//
+// PROVENANCE:
+// - newCanonMap: DERIVED FROM src/unique/canonmap.go, Go 1.26.12, func newCanonMap. The converted body with a hash of its own.
+// - keyHash, runtime_rand: original go2cs code.
+
 // newCanonMap has a hash of its own. Go takes the one of the type descriptor of map[T]struct{}, which hashes the key at an address.
 // A descriptor here has no such function: its Hasher answers the seed for every key (MapType in internal/abi/type_impl.cs says
 // why). With that hash the whole map was one chain: a Make took time in proportion to the values made before it, and a value
