@@ -151,7 +151,9 @@ from git (tracked files only, so no `bin`/`obj` can hide a skipped restore) and 
 
 After the DEFAULT and the IN-PLACE build it also reads the build folder of each library, the fixture's `greet` package
 and those of the standard library: each holds its own assembly and no copy of what it references (golib's
-`go.lib.output.targets`).
+`go.lib.output.targets`). Two more arms are about that rule. OLD COPIES: copies that a build without the rule left in a
+library's folder are removed, a file of the user's own is not. NOT PASSED ON: a program with
+`DisableTransitiveProjectReferences=true` gets a warning that names what it will miss.
 
 ```text
 pwsh src/tests/PackageTests/LocalRefsPlatform/test-local-refs-platform.ps1 [-Converter <go2cs>] [-Repository <clone>]

@@ -23,6 +23,12 @@
       OUTPUT     after the DEFAULT and the IN-PLACE build, the output folder of each library, the converted one and
                  those of the standard library, holds that library's assembly and no copy of what it references; the
                  program's own folder still holds them all (it ran from there).
+      OLD COPIES a library's output folder that holds copies from a build by an earlier go2cs, and a reference that
+                 changed since: the next build of the library removes the copies and leaves a file of the user's own.
+                 What loads the library from that folder is told that the reference is missing; before, it went on with
+                 the old one, silently.
+      NOT PASSED ON  a program with DisableTransitiveProjectReferences=true that references the library alone: the build
+                 warns and names what is missing; no warning for the same program with every reference copied.
 
     Before the restore half (release-smoke 45729437375, both linux legs) DEFAULT stopped on NETSDK1004 for each
     project the runtime references only on linux; before the platform default, a linux build compiled the windows
@@ -152,6 +158,45 @@ try {
             }
 
             $verdicts += Get-OutputVerdict 'DEFAULT' @((Join-Path $runtimeRoot 'core'), (Join-Path $converted '.artifacts/bin'))
+
+            # OLD COPIES: GoCopyReferencesToLibraryOutput=true writes the folder as a go2cs without the rule left it.
+            $greet = @(Get-ChildItem -Path (Join-Path $app 'greet') -Filter *.csproj)[0].FullName
+            $load = 'try { [Reflection.Assembly]::LoadFrom((Get-ChildItem $env:GREET_FOLDER -Filter *greet.dll).FullName).GetTypes().Where({ $_.Name -eq "greet_package" })[0].GetMethod("Greeting").Invoke($null, @()).ToString() } catch { "$_" }'
+            $code = Invoke-Logged (Join-Path $work 'old-copies.log') { & dotnet build $greet -c Debug -nologo -v:m -p:GoCopyReferencesToLibraryOutput=true }
+            $env:GREET_FOLDER = "$(& dotnet msbuild $greet -getProperty:TargetDir -p:Configuration=Debug)".Trim()
+            $before = & pwsh -NoProfile -Command $load
+            $own = Join-Path $env:GREET_FOLDER 'own.txt'
+            Set-Content $own 'the user''s own file'
+            $voice = Join-Path $app 'greet/voice/voice.cs'
+            [System.IO.File]::WriteAllText($voice, [System.IO.File]::ReadAllText($voice).Replace('good day', 'good evening'))
+            if ($code -eq 0) { $code = Invoke-Logged (Join-Path $work 'new-build.log') { & dotnet build $greet -c Debug -nologo -v:m } }
+            $after = & pwsh -NoProfile -Command $load
+            $left = @(Get-ChildItem $env:GREET_FOLDER -Filter *.dll).Count
+            if ($code -eq 0 -and $before -eq 'GOOD DAY' -and $after -match 'Could not load file or assembly' -and $left -eq 1 -and (Test-Path $own)) {
+                $verdicts += "PASS (OLD COPIES): the build removed them and nothing else; a load from the folder names the assembly that is missing"
+            } else { $verdicts += "FAIL (OLD COPIES): build exited $code; before '$before', after '$after', $left assemblies left, own file kept: $(Test-Path $own)" }
+
+            # NOT PASSED ON
+            $alone = Join-Path $app 'alone'
+            New-Item -ItemType Directory -Path $alone | Out-Null
+            Set-Content (Join-Path $alone 'alone.cs') 'System.Console.WriteLine(typeof(go.example.com.localrefsplatform.greet_package));'
+            Set-Content (Join-Path $alone 'alone.csproj') @"
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <DisableTransitiveProjectReferences>true</DisableTransitiveProjectReferences>
+  </PropertyGroup>
+  <ItemGroup><ProjectReference Include="$greet" /></ItemGroup>
+</Project>
+"@
+            $code = Invoke-Logged (Join-Path $work 'alone.log') { & dotnet build $alone -c Debug -nologo -v:m }
+            $warned = Select-String -Path (Join-Path $work 'alone.log') -Pattern 'warning.*DisableTransitiveProjectReferences.*voice' -Quiet
+            $copied = Invoke-Logged (Join-Path $work 'alone-copied.log') { & dotnet build $alone -c Debug -nologo -v:m -p:GoCopyReferencesToLibraryOutput=true }
+            $warnedCopied = Select-String -Path (Join-Path $work 'alone-copied.log') -SimpleMatch 'DisableTransitiveProjectReferences' -Quiet
+            if ($code -eq 0 -and $warned -and $copied -eq 0 -and -not $warnedCopied) {
+                $verdicts += "PASS (NOT PASSED ON): the build names the assemblies the program will miss, and is silent when they are copied"
+            } else { $verdicts += "FAIL (NOT PASSED ON): builds exited $code and $copied; warned: $([bool] $warned); warned with the copies: $([bool] $warnedCopied)" }
 
             # OVERRIDE: a global property beats the default and reaches the referenced runtime projects.
             $code = Invoke-Logged (Join-Path $work 'override.log') { & dotnet build -c Debug -nologo -v:m -p:GoTargetArch=riscv64 }

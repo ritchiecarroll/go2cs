@@ -382,7 +382,7 @@ func TestLibraryOutputHoldsTheLibraryAlone(t *testing.T) {
 		{filepath.Join("..", "Directory.Build.targets"), `<Import Project="$(MSBuildThisFileDirectory)` + file + `"`},
 		{filepath.Join("..", "deploy-core.ps1"), `<Import Project="$(MSBuildThisFileDirectory)` + file + `"`},
 		{filepath.Join("..", filepath.FromSlash(file)), "<GoLibOutputTargetsImported>true</GoLibOutputTargetsImported>"},
-		{filepath.Join("..", filepath.FromSlash(file)), `Condition="'$(OutputType)' == 'Library' and '$(GoCopyReferencesToLibraryOutput)' != 'true'"`},
+		{filepath.Join("..", filepath.FromSlash(file)), `Condition="'$(OutputType)' == 'Library' and '$(GoCopyReferencesToLibraryOutput)' != 'true' and '$(EnableDynamicLoading)' != 'true'"`},
 		{filepath.Join("..", filepath.FromSlash(file)), `<ReferenceCopyLocalPaths Remove="@(ReferenceCopyLocalPaths)" />`},
 	} {
 		if text := readGenerated(t, check.file); !strings.Contains(text, check.text) {

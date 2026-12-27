@@ -428,8 +428,17 @@ converted for (the host, unless `-platforms` names another); a conversion by go2
 and needs the flags above.
 
 The output folder of a converted library holds that library's assembly alone, and a program's holds everything it
-needs. If something takes a library from its output folder instead of referencing its project, build it with
-`-p:GoCopyReferencesToLibraryOutput=true`, and the assemblies it references are copied beside it.
+needs. Copies that an earlier go2cs left in a library's folder are removed by the library's next build. In two cases the
+assemblies a library references have to be beside it, and `-p:GoCopyReferencesToLibraryOutput=true` copies them there:
+
+- something takes the library from its output folder instead of referencing its project, as a `Reference` with a `HintPath`
+  does;
+- a program with `DisableTransitiveProjectReferences=true` references the library and not what the library references. It
+  builds, and stops at its start with a `FileNotFoundException`. A program below the converted output root gets a build
+  warning that names the assemblies; one elsewhere, which does not read go2cs's build files, gets none. Removing the
+  property or referencing those projects too also cures it.
+
+A library with `EnableDynamicLoading=true`, .NET's property for a plugin, always gets the copies.
 <!-- src/core/golib/buildTransitive/go.lib.output.targets. .NET's default copies them for every library, which filled 9 GB
      beside 175 MB for a build of most of the standard library (P1, 2026-12-26, linux-x64). -->
 
