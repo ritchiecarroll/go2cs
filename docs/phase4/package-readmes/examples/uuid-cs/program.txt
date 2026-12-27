@@ -1,0 +1,9 @@
+using uuid = go.github.com.google.uuid_package;
+
+// The name of a web site always gives the same identifier.
+var site = uuid.NewSHA1(uuid.NameSpaceDNS, "example.com"u8.ToArray());
+Console.WriteLine(site);
+
+// Go returns the error beside the value; C# gets a tuple.
+var (id, err) = uuid.Parse("not-a-uuid");
+Console.WriteLine(err != null ? $"error: {err.Error()}" : $"{id}");

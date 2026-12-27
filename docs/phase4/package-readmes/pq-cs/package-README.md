@@ -70,7 +70,7 @@ The tests that need a server ran beside PostgreSQL 18.7, with Go and as C#.
 
 - The driver registers itself when the program first uses the package. A program that only names it, in `sql.Open("postgres", ...)`, gets the error `unknown driver "postgres" (forgotten import?)`. In the example, the line that makes a `pq.Driver` does what `import _ "github.com/lib/pq"` does in Go.
 - One test differs: it compares a type that only the test declares.
-- The C# API is the Go API. Methods are extension methods, so the namespace that holds the package needs a `using` of its own. A pointer is `ж<T>`, and `.Value` reads through it. A Go string is `@string`. A Go error is a result, not an exception, so check it.
+- The C# API is the Go API. Methods are extension methods: the package brings the `using` for its own, and the methods of another package need the `using` of its namespace. A pointer is `ж<T>`, and `.Value` reads through it. A Go string is `@string`. A Go error is a result, not an exception, so check it.
 - It is usually slower than the Go original ([why](https://go2cs.net/FAQ.html#is-converted-code-slower-than-go)). The speed of this package has not been measured.
 
 [Consuming converted Go from C#](https://go2cs.net/ConsumingGoFromCSharp.html) shows how each part of Go looks in C#, and [Limitations](https://go2cs.net/Limitations.html) has the differences in general.

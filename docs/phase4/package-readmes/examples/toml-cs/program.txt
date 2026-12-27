@@ -1,0 +1,14 @@
+using go;
+using static go.builtin;
+using toml = go.github.com.BurntSushi.toml_package;
+
+var settings = Ꮡ(new map<@string, object>());
+var err = toml.Unmarshal((slice<byte>)(@string)"""
+    title = "Books"
+    [server]
+    port = 8080
+    """, settings);
+if (err != null) throw new Exception(err.Error());
+
+var server = (map<@string, object>)settings.Value["server"];
+Console.WriteLine($"{settings.Value["title"]} on port {server["port"]}");

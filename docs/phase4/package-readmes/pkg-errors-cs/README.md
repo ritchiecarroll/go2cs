@@ -68,9 +68,9 @@ one assembly. Its builds are equal on every platform, so it carries one set.
 
 - 13 of the 44 tests fail in Go in the same way, so they show nothing: twelve look for the module in a folder of its
   own name, and one looks for a function name that Go 1.26 writes in another form.
-- The C# API is the Go API. Methods are extension methods, so the namespace that holds the package needs a `using` of
-  its own. A pointer is `ж<T>`, and `.Value` reads through it. A Go string is `@string`. A Go error is a result, not
-  an exception, so check it.
+- The C# API is the Go API. Methods are extension methods: the package brings the `using` for its own, and the methods
+  of another package need the `using` of its namespace. A pointer is `ж<T>`, and `.Value` reads through it. A Go
+  string is `@string`. A Go error is a result, not an exception, so check it.
 - It is usually slower than the Go original ([why](https://go2cs.net/FAQ.html#is-converted-code-slower-than-go)). The
   speed of this package has not been measured.
 - It is compiled against the `go.*` packages of go2cs 1.26.12.1. A later release can need a rebuild of this package.
