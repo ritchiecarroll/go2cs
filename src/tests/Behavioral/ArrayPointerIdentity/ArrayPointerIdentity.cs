@@ -193,8 +193,8 @@ internal static void maps() {
     fmt.Println("a field", f[Ꮡ(array<nint>.Alias(x.arr[..], 4)).OrTypedNil(4L)], f[Ꮡx.of(outer.Ꮡarr)], len(f));
 }
 
-internal partial struct unsafePointers_head /*dyn*/ {
-    internal array<nint> arr = new(4);
+[global::go.golib.GoInlineLayout(Size = 32, Align = 8), StructLayout(LayoutKind.Explicit, Size = 32)] internal partial struct unsafePointers_head /*dyn*/ {
+    [FieldOffset(0)] internal array4<nint> arr;
 }
 
 internal static void unsafePointers() {
@@ -216,7 +216,7 @@ internal static void unsafePointers() {
     fmt.Println("unsafe map", um[@unsafe.Pointer.FromPinnedBox(Ꮡa.at<nint>(0))], um[@unsafe.Pointer.FromPinnedBox(Ꮡ(s, 1))]);
     ref var first = ref heap<inner>(new inner(), out var Ꮡfirst);
     ref var head = ref heap<unsafePointers_head>(new unsafePointers_head(), out var Ꮡhead);
-    fmt.Println("struct", @unsafe.Pointer.FromPinnedBox(Ꮡfirst) == @unsafe.Pointer.FromPinnedBox(Ꮡfirst.Ꮡk), @unsafe.Pointer.FromPinnedBox(Ꮡhead) == @unsafe.Pointer.FromPinnedBox(Ꮡhead.of(unsafePointers_head.Ꮡarr)));
+    fmt.Println("struct", @unsafe.Pointer.FromPinnedBox(Ꮡfirst) == @unsafe.Pointer.FromPinnedBox(Ꮡfirst.Ꮡk), @unsafe.Pointer.FromPinnedBox(Ꮡhead) == @unsafe.Pointer.FromPinnedBox(Ꮡhead.of(unsafePointers_head.Ꮡarr).ΔInlineArray<nint>()));
     var bs = slice<byte>([1, 2, 3, 4, 5, 6, 7, 8]);
     var bw = Ꮡ(array<byte>.Alias(bs[4..], 4));
     fmt.Println("another type", @unsafe.Pointer.FromPinnedBox(bw.Reinterpret<array<byte>, uint32>()) == @unsafe.Pointer.FromPinnedBox(bw), @unsafe.Pointer.FromPinnedBox(bw.Reinterpret<array<byte>, uint32>()) == @unsafe.Pointer.FromPinnedBox(Ꮡ(bs, 4)));

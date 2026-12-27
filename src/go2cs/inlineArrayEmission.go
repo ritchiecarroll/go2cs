@@ -333,7 +333,107 @@ func (v *Visitor) inlineArraySliceBase(array ast.Expr) (string, bool) {
 		return "", false
 	}
 
+	return v.inlineArrayFieldAddress(array) + fmt.Sprintf(".ΔInlineSlice<%s>()", v.inlineArrayElementTypeName(arrayType)), true
+}
+
+// inlineArrayStoreSpelled reports whether lhs, one left operand of an `=`, is an inline array that takes its value by a
+// plain C# assignment. Another inline array is the member already, copied as any C# struct is. Any other value is
+// golib's array<T>, which the member's conversion copies in (go2cs-arrays-gen), a call's result in a tuple included. An
+// array of arrays has no such conversion, since its elements are members too, so only an inline one is stored into it.
+func (v *Visitor) inlineArrayStoreSpelled(assignStmt *ast.AssignStmt, lhs ast.Expr) bool {
+	if assignStmt.Tok != token.ASSIGN || !v.isInlineArrayExpr(lhs) {
+		return false
+	}
+
+	if inlineArrayIsPlain(v.info.TypeOf(lhs)) {
+		return true
+	}
+
+	if len(assignStmt.Lhs) != len(assignStmt.Rhs) {
+		return false
+	}
+
+	for i, operand := range assignStmt.Lhs {
+		if operand == lhs {
+			return v.isInlineArrayExpr(assignStmt.Rhs[i])
+		}
+	}
+
+	return false
+}
+
+// inlineArrayIsPlain reports whether t, the type of an inline array, is one whose stores, addresses and slices are
+// spelled: an array type with no name of its own, whose elements are not arrays.
+func inlineArrayIsPlain(t types.Type) bool {
+	array, ok := types.Unalias(t).(*types.Array)
+
+	if !ok || array.Len() == 0 {
+		return false
+	}
+
+	_, nested := array.Elem().Underlying().(*types.Array)
+
+	return !nested
+}
+
+// inlineArrayElementTypeName is the C# name of an inline array's element type.
+func (v *Visitor) inlineArrayElementTypeName(array *types.Array) string {
+	return convertToCSTypeName(v.getAliasQualifiedTypeName(array.Elem(), false))
+}
+
+// inlineArrayAddress renders the address of an inline array, `&x.f`, or of an element of one, `&x.f[i]`, over the
+// storage in the struct. &x.f is a pointer to an array<N><T>, which no *[N]T of Go is; ΔInlineArray makes the *[N]T
+// from it, over the same memory, and the element's address is taken from that. So what the pointer is converted to
+// through unsafe.Pointer (`(*T)(unsafe.Pointer(&x.f[0]))`) names the struct's own bytes.
+func (v *Visitor) inlineArrayAddress(operand ast.Expr) (string, bool) {
+	operand = ast.Unparen(operand)
+
+	if operand == v.inlineArrayFieldAddressOf {
+		v.inlineArrayFieldAddressOf = nil
+		return "", false
+	}
+
+	array, isElement := inlineArrayOfElement(operand, v.info)
+
+	if !isElement {
+		array = operand
+	}
+
+	if !v.isInlineArrayExpr(array) || !inlineArrayIsPlain(v.info.TypeOf(array)) {
+		return "", false
+	}
+
+	element := v.inlineArrayElementTypeName(types.Unalias(v.info.TypeOf(array)).(*types.Array))
+	address := fmt.Sprintf("%s.ΔInlineArray<%s>()", v.inlineArrayFieldAddress(array), element)
+
+	if isElement {
+		address = fmt.Sprintf("%s.at<%s>(%s)", address, element, v.convArrayIndex(operand.(*ast.IndexExpr).Index))
+	}
+
+	return address, true
+}
+
+// inlineArrayOfElement returns the inline array expr is an element of, `x.f` for `x.f[i]`, when that element's address
+// is spelled over the array's (inlineArrayAddress).
+func inlineArrayOfElement(expr ast.Expr, info *types.Info) (ast.Expr, bool) {
+	index, ok := ast.Unparen(expr).(*ast.IndexExpr)
+
+	if !ok || !isInlineArrayExprIn(index.X, info) || !inlineArrayIsPlain(info.TypeOf(index.X)) {
+		return nil, false
+	}
+
+	return index.X, true
+}
+
+// inlineArrayFieldAddress renders `&x.f`, x.f an inline array, as the field's own address, `Ꮡx.of(X.Ꮡf)`, ready to take
+// a member access.
+func (v *Visitor) inlineArrayFieldAddress(array ast.Expr) string {
+	array = v.unparenAddressChain(ast.Unparen(array))
+	v.inlineArrayFieldAddressOf = array
+
 	address := v.convUnaryExpr(&ast.UnaryExpr{OpPos: array.Pos(), Op: token.AND, X: array}, DefaultUnaryExprContext())
+
+	v.inlineArrayFieldAddressOf = nil
 
 	// P3's review, ruling 4 (COORD 2026-11-15): a slice cut from golib's one-argument Ꮡ(value) would alias a COPY of the
 	// operand, so every write through it would be lost with nothing said. That spelling means an address walk missed
@@ -342,7 +442,7 @@ func (v *Visitor) inlineArraySliceBase(array ast.Expr) (string, bool) {
 	// program printing a wrong answer.
 	if addressIsCopyBox(address) {
 		position := v.fset.Position(array.Pos())
-		panic(fmt.Sprintf("a slice of the inline array %s at %s:%d would be cut from a copy (%s), so its writes would be lost: no address walk boxed the variable that holds it",
+		panic(fmt.Sprintf("a slice or an address of the inline array %s at %s:%d would be taken of a copy (%s), so its writes would be lost: no address walk boxed the variable that holds it",
 			types.ExprString(array), filepath.Base(position.Filename), position.Line, address))
 	}
 
@@ -350,14 +450,15 @@ func (v *Visitor) inlineArraySliceBase(array ast.Expr) (string, bool) {
 		address = "(" + address + ")"
 	}
 
-	return fmt.Sprintf("%s.ΔInlineSlice<%s>()", address, convertToCSTypeName(v.getAliasQualifiedTypeName(arrayType.Elem(), false))), true
+	return address
 }
 
-// inlineSliceElementIsPlain reports whether an inline array of elem can be sliced as a native window: a numeric or
-// boolean element, whose C# form holds no managed reference.
+// inlineSliceElementIsPlain reports whether an inline array of elem can be sliced as a native window: any element but an
+// array, which is an inline array itself. An admitted struct's arrays hold no managed reference (their C# type
+// asks for an unmanaged element), so a struct element is its Go bytes too.
 func inlineSliceElementIsPlain(elem types.Type) bool {
-	basic, ok := elem.Underlying().(*types.Basic)
-	return ok && basic.Info()&(types.IsNumeric|types.IsBoolean) != 0
+	_, nested := elem.Underlying().(*types.Array)
+	return !nested
 }
 
 // addressIsCopyBox reports whether address, convUnaryExpr's spelling of &x, boxes a COPY of x: golib's one-argument

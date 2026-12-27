@@ -1996,6 +1996,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckInlineArrayFields() => CheckTarget("InlineArrayFields");
 
     [TestMethod]
+    public void CheckInlineArrayWholeUses() => CheckTarget("InlineArrayWholeUses");
+
+    [TestMethod]
     public void CheckInlineConstraintLift() => CheckTarget("InlineConstraintLift");
 
     [TestMethod]

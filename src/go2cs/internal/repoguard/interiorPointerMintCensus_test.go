@@ -151,6 +151,7 @@ var nativeMints = map[string]interiorMintRow{
 	mintGolib + "ж.HeaderSliceBox.cs|HeaderSliceBox":        {1, "carries: the root its caller resolved for the re-based header (design 4.5)"},
 	mintGolib + "ж.HeaderValueBox.cs|Build":                 {2, "carries: the box the header's Data word resolved to: NativeDerivation.Kept of it over native memory (nothing over C memory alone), and the element box itself where the array's bytes are viewed as another element type (design 4.5)"},
 	mintGolib + "ж.SliceHeaderBox.cs|OnHeaderStore":         {1, "carries: NativeDerivation.Kept of the root the header's Data word resolved to, for the re-based header (design 4.5); the box is minted per slice type, not per T, so the call sits in the commit itself"},
+	mintGolib + "ж.InlineSlice.cs|ΔInlineArray":             {1, "carries: NativeDerivation.Kept of the box itself, as ΔInlineSlice does, for the pointer to the whole array (#100)"},
 	mintGolib + "ж.InlineSlice.cs|ΔInlineSlice":             {1, "carries: the anchor for NativeDerivation.Kept of the box itself, which holds the pin its uintptr conversion took (go-winio Part 2, ruling (a))"},
 	mintGolib + "ж.NativeArrayBox.cs|Over":                  {1, "carries: the anchor for retainedSource"},
 	mintGolib + "ж.NativeArrayBox.cs|ReadBoxSlot":           {1, "carries: the box's own anchor; a native struct window over the box's own address, decoded by value at once (reflect's *p)"},

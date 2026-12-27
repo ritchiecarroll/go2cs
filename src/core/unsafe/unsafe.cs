@@ -2743,14 +2743,17 @@ private static slice<T> HeldSlice<T>(ж<T> ptr, int n) {
     object? holder = null;
     nuint address = 0;
 
+    // A view of an element of native memory, `(*byte)(unsafe.Pointer(&p[0]))` with p a *[N]int8, starts where the element does.
+    object place = ptr.NativeIdentity == 0 && ptr is IReinterpretView { ReinterpretRoot: not null } ? ReinterpretAliasing.UltimateRoot(ptr) : ptr;
+
     if (ptr.IsNative) {
         address = ptr.NativeAddress;
         holder = ManagedPointerTokens.IsTaggedToken(address) ? null : ManagedPointerTokens.Resolve(address);
     }
-    else if (ptr.NativeIdentity is var native and not 0) {
+    else if (place is INativeIdentity { NativeIdentityOrZero: var native and not 0 }) {
         // An element or a field of a view of native memory: `&p[0]`, p a *[N]T over a C block. A view cut over a Go value ends
         // where the value does, for a slice made from the view's own element too.
-        object? kept = NativeDerivation.Kept(ptr);
+        object? kept = NativeDerivation.Kept(place);
 
         if (NativeDerivation.HeldSource(kept) is { NamedByNumber: false } origin && HeldObject(origin, out nuint first, out nuint last) &&
             (native < first || native > last || last - native < (nuint)n * (nuint)System.Runtime.CompilerServices.Unsafe.SizeOf<T>()))

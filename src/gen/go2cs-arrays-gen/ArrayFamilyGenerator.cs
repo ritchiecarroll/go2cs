@@ -114,6 +114,9 @@ public sealed class ArrayFamilyGenerator : IIncrementalGenerator
         source.Append("        for (int i = 0; i < elements.Length; i++)\n");
         source.Append("            global::System.Runtime.CompilerServices.Unsafe.Add(ref global::System.Runtime.CompilerServices.Unsafe.As<Storage, T>(ref m_storage), i) = elements[i];\n");
         source.Append("    }\n\n");
+        source.Append("    /// <summary>A Go array value stored in this field, <c>x.f = y</c>: the elements, copied in. The value is golib's array wherever it is\n");
+        source.Append("    /// not a field of such a struct, so the store and a struct literal's field convert it.</summary>\n");
+        source.Append("    public static implicit operator ").Append(name).Append("<T>(global::go.array<T> value) => new(value.ToSpan());\n\n");
         source.Append("    /// <summary>The copy a Go <c>range</c> over this array iterates: Go ranges over a copy of an array value, so writes the loop\n");
         source.Append("    /// body makes to the array are not seen. A copy, never a view: nothing the caller holds aliases the inline storage.</summary>\n");
         source.Append("    public global::go.array<T> ΔRangeSnapshot() => new(global::System.Runtime.InteropServices.MemoryMarshal.CreateReadOnlySpan(ref global::System.Runtime.CompilerServices.Unsafe.As<Storage, T>(ref m_storage), ").Append(n).Append("));\n\n");
@@ -164,6 +167,7 @@ public sealed class ArrayFamilyGenerator : IIncrementalGenerator
         source.Append("    }\n\n");
         source.Append("    nint global::go.golib.IGoInlineArray.Length => ").Append(n).Append(";\n\n");
         source.Append("    object? global::go.golib.IGoInlineArray.this[nint index] => this[index];\n\n");
+        source.Append("    global::go.golib.GoInlineArrayDoor global::go.golib.IGoInlineArray.Door => global::go.golib.GoInlineArrayDoor<").Append(name).Append("<T>, T>.Instance;\n\n");
         source.Append("    public bool Equals(").Append(name).Append("<T> other) => global::go.arrays.InlineArrays.Equal(ref global::System.Runtime.CompilerServices.Unsafe.As<Storage, T>(ref m_storage), ref global::System.Runtime.CompilerServices.Unsafe.As<Storage, T>(ref other.m_storage), ").Append(n).Append(");\n\n");
         source.Append("    public override bool Equals(object? obj) => obj is ").Append(name).Append("<T> other && Equals(other);\n\n");
         source.Append("    bool global::go.IGoEquatable.GoEquals(object? other) => other is ").Append(name).Append("<T> value && Equals(value);\n\n");
