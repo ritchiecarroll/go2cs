@@ -1,0 +1,12 @@
+<Solution>
+  <Configurations>
+    <Platform Name="Any CPU" />
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Folder Name="/src/">
+    <Project Path="../../buffer/go.uber.org.zap.buffer.csproj" />
+    <Project Path="../pool/go.uber.org.zap.internal.pool.csproj" />
+    <Project Path="go.uber.org.zap.internal.bufferpool.csproj" DefaultStartup="true" />
+  </Folder>
+</Solution>
