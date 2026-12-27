@@ -1021,7 +1021,9 @@ func recurseGo2CSPathPin(options Options) string {
 // measured at a 13-character output root, the deepest package still landed a 309-character artifact.
 // A 12-hex-character hash of the project's output-root-relative directory is short, stable across
 // machines (the key is relative, so it does not move with the root), and collision-free in practice
-// (48 bits against a few thousand projects).
+// (48 bits against a few thousand projects). The -tests project of a package lies in the package's own directory, so
+// its key says that it is the test project (a "|" is in no import path): the two shared one obj and one bin until then,
+// where each writes an obj/<config>/<tfm>/apphost, and the next build of the program copied the tests' one as its own.
 //
 // Under local project references (the default), the props also defaults go2csPath — the MSBuild
 // property every emitted $(go2csPath)core\... / golib / analyzer reference composes from — to the
@@ -1055,13 +1057,16 @@ func (m *ModuleConverter) generateRecurseBuildFiles() {
 		"       tree mirrors Go import paths, which are unbounded, and Windows caps a path at 260",
 		"       characters; keeping MSBuild's artifacts out of the deep tree is what makes a deeply",
 		"       nested package buildable. The per-project token is a hash of the project's location",
-		"       relative to this file, so it is short, stable, and independent of where the tree sits. -->",
+		"       relative to this file, so it is short, stable, and independent of where the tree sits. A",
+		"       package's test project lies in the package's folder and has a token of its own: with one",
+		"       folder for both, the build of the tests made the program's executable start the tests. -->",
 		"  <PropertyGroup Condition=\"'$(Go2csArtifactsRoot)' == ''\">",
 		"    <Go2csArtifactsRoot>$(MSBuildThisFileDirectory).artifacts\\</Go2csArtifactsRoot>",
 		"  </PropertyGroup>",
 		"",
 		"  <PropertyGroup Condition=\"'$(Go2csArtifactToken)' == ''\">",
 		"    <Go2csProjectKey>$([MSBuild]::MakeRelative($(MSBuildThisFileDirectory), $(MSBuildProjectDirectory)))</Go2csProjectKey>",
+		"    <Go2csProjectKey Condition=\"$(MSBuildProjectName.EndsWith('.tests'))\">$(Go2csProjectKey)|tests</Go2csProjectKey>",
 		"    <Go2csProjectHash>$([MSBuild]::StableStringHash($(Go2csProjectKey), 'Sha256'))</Go2csProjectHash>",
 		"    <Go2csArtifactToken>$(Go2csProjectHash.Substring(0, 12))</Go2csArtifactToken>",
 		"  </PropertyGroup>",
