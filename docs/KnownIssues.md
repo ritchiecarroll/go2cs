@@ -7683,6 +7683,39 @@ Tracked in [#184](https://github.com/ritchiecarroll/go2cs/issues/184).
      go1.26.12: `go` and `defer`, each CS0123; the workaround for both, and the plain call, equal to Go. A function that is not
      generic is right (a []string, map, array, func, chan and pointer parameter, each with a defined type). -->
 
+## <a id="a-write-through-the-address-of-a-func-literals-pointer-parameter-is-lost"></a>A write through the address of a function literal's pointer parameter is lost {#a-write-through-the-address-of-a-func-literals-pointer-parameter-is-lost}
+
+**Symptom.** In a function literal with a pointer parameter `p`, a pointer stored through `&p` does not change `p`. **Nothing
+reports it.** For the program below Go prints `2`, and go2cs prints `1`:
+
+```go
+type node struct {
+	v    int
+	next *node
+}
+
+func main() {
+	skip := func(head *node, v int) *node {
+		for pp := &head; *pp != nil && (*pp).v == v; {
+			*pp = (*pp).next
+		}
+		return head
+	}
+	fmt.Println(skip(&node{1, &node{v: 2}}, 1).v)
+}
+```
+
+It is the same when a function that the literal calls writes through `&p`, as `json.Unmarshal(data, &p)` does for a nil `p`. A
+declared function or method, a parameter that is not a pointer, and the address of a field, `&p.next`, are right.
+
+**Cause.** `&p` makes a pointer to a copy of the parameter there.
+
+**Workaround.** Take the address of a local variable: `first := head`, then `&first`, and use `first` from there on.
+<!-- 2026-12-27 (P6, J460; COORD 20261227T103609Z). The same with 1.26.11.1 and 1.26.12.1, run on linux-x64 beside go run of the same Go
+     release (1.26.11.1 with the released converter and packages): stored in the literal, by a function it calls, by a literal inside it,
+     through unsafe, in a package variable's literal, and in a literal called at once, deferred or started by go: each lost. The
+     workaround equals Go. addressTakenPointerParams boxes such a parameter of a declaration only. -->
+
 ## <a id="issues-in-older-versions"></a>Issues in older versions {#issues-in-older-versions}
 
 These issues are fixed and affect only the releases each entry names.
