@@ -54,6 +54,9 @@ Several Go semantics cannot be written directly in C#, so the converter emits co
   operations through a registry rather than through code on the generic container. The same walk registers the
   variadic func signatures that can reach `reflect`, whose `Call` and `MakeFunc` trampolines golib keeps
   ([Manually-Converted Declarations](manual-conversions.md#variadic-call-and-makefunc-under-native-aot)).
+* **`FuncMethodSourceGenerator`** — writes the `IGoMethodSource` of a generic func type with Go methods as a class beside
+  its delegate, which can carry no table itself. `EscapeRegistryGenerator` registers it for each instantiation that a
+  package converts to an interface ([Interfaces](interfaces.md#every-eligible-interface-carries-runtime-duck-typing-shells--the-sole-resolver-of-a-structural-assert)).
 * **`NativeArrayOpenerGenerator`** — registers golib's native array openers for exactly the element types the
   compilation spells where code reaches a native array by an element type it holds only at run time: a foreign
   `*[N]*E` and the window over a native struct's `[N]X` field. An element nothing registered is a Go panic that
@@ -571,7 +574,7 @@ Some generated code must also be found at run time, through a lookup in a golib 
 |---|---|---|---|
 | `ImplementGenerator` | the pointer adapters a type assertion or type switch uses to wrap a box | `AdapterRegistry` | `Adapters` |
 | `TypeGenerator` | the factories that build a struct's Go zero value | `GoZeroFactory<T>` | `ZeroFactories` |
-| `EscapeRegistryGenerator` | the escaping containers' operations, and the variadic trampolines | `GoTypeOps`, `GoReflect` | `EscapeRegistry` |
+| `EscapeRegistryGenerator` | the escaping containers' operations, the variadic trampolines, and the method sources of generic func types | `GoTypeOps`, `GoReflect`, `GoFuncMethodSources` | `EscapeRegistry` |
 | `NativeArrayOpenerGenerator` | the native array openers | `NativeArrayOpeners` | `NativeArrayOpeners` |
 
 None of them fills its registry while the program starts. For each registry it fills, a package class gets one

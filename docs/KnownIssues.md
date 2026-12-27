@@ -7170,6 +7170,38 @@ Tracked in [#162](https://github.com/ritchiecarroll/go2cs/issues/162).
      function of the program's own package is cured too (go2cs-gen GenericCalls), and the one of another package that takes
      the type as its argument. Moved here from the open issues with its id; what is left has an entry of its own. -->
 
+## <a id="under-native-aot-an-assertion-panics-for-a-method-of-a-generic-func-type"></a>With the go.* 1.26.12.2 packages or earlier, under Native AOT, a type assertion panics for a method of a generic func type {#under-native-aot-an-assertion-panics-for-a-method-of-a-generic-func-type}
+
+**Symptom.** In a Native AOT executable (`PublishAot`), asking a value of a generic func type at run time for one of its
+methods panics. Go and the JIT run it:
+
+```go
+type Handler[T any] func(T) string
+
+func (h Handler[T]) Handle(v T) string { return h(v) }
+
+var v any = Handler[int](func(n int) string { return "int" })
+h, ok := v.(interface{ Handle(int) string })
+```
+
+The panic is `go2cs: cannot close method Handle of main.Handler[int] over its type arguments: the type has no generated
+method source (IGoMethodSource) and this runtime cannot generate code`. Calling `Handler[int](f).Handle(1)` works, and so does
+assigning it to a variable of the interface type, `var h handles = Handler[int](f)`.
+
+**Cause.** A .NET method of a generic type must be compiled for each type it is used with. For Native AOT, go2cs writes a
+table of these methods on each generic type, and a func type had none.
+
+**Fix.** Fixed in the release after 1.26.12.2.
+
+**Workaround on these versions.** Define the type over a struct that holds the func, `type Handler[T any] struct{ F func(T)
+string }`, or define it without a type parameter, `type IntHandler func(int) string`.
+<!-- 2026-12-27 (H, J448, issue 196; COORD 20261227T083624Z saw it in a native win-x64 program, row GenericReceiversSameMethod). Run by H
+     on win-x64 with the released 1.26.12.1, beside go1.26.12, on the JIT and on the JIT with
+     System.Runtime.CompilerServices.RuntimeFeature.IsDynamicCodeSupported set to false: the panic above for Handler[int], and
+     Go's output for the assignment and for both workarounds. Not run as a native program: the workarounds. Cured by
+     claude/h-j448-func-kind-source; rows GenericReceiversSameMethod and GenericDelegateAdapter, GenTests
+     FuncMethodSourceTests, GolibTests GenericMethodSourceTests. -->
+
 ## <a id="a-type-with-thousands-of-methods-takes-the-c-compiler-very-long"></a>With go2cs 1.26.11.1 or earlier, a type with thousands of methods takes the C# compiler very long {#a-type-with-thousands-of-methods-takes-the-c-compiler-very-long}
 
 **Symptom.** The build of a converted module seems to hang on one project, with the C# compiler busy on one processor core

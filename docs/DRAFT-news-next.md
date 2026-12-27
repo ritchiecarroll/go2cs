@@ -1097,3 +1097,10 @@ No changes yet.
   over its type parameter itself.
   <!-- P6's claude/p6-escape-registry-2 on master: go2cs-gen EscapeRegistryGenerator, GenericCalls, GeneratedSignatures;
        GenTests EscapeRegistryGeneratorTests. Part of issue 162. -->
+- SEAT claude/h-j448-func-kind-source — **Fixed: under Native AOT, a type assertion panicked for a method of a generic func
+  type.** With `type Handler[T any] func(T) string`, `any(h).(interface{ Handle(int) string })` stopped with "cannot close
+  method Handle of main.Handler[int]". The JIT was right. 1.26.12.2 and earlier have it. golib gains the public type
+  `go.golib.GoFuncMethodSources`, for generated code only.
+  <!-- go2cs-gen FuncMethodSourceGenerator, EscapeRegistryGenerator; golib GoFuncMethodSources; GenTests
+       FuncMethodSourceTests, GolibTests GenericMethodSourceTests; rows GenericReceiversSameMethod and
+       GenericDelegateAdapter. Issue 196. -->
