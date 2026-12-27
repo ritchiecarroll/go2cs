@@ -3811,6 +3811,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckReflectPointerToKeyedMap() => CheckTarget("ReflectPointerToKeyedMap");
 
     [TestMethod]
+    public void CheckReflectStructOfArrays() => CheckTarget("ReflectStructOfArrays");
+
+    [TestMethod]
     public void CheckReflectStructOfUnexported() => CheckTarget("ReflectStructOfUnexported");
 
     [TestMethod]
