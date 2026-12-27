@@ -9346,14 +9346,14 @@ new one. It then compared the element with itself, and a func that is not nil is
      require.Equal. Run on linux with packages 1.26.11.1 and 1.26.12.1-ci.51687992725: false in both, and proto.Equal
      true. Guard: behavioral row DeepEqual, the lines over infoAt and nans, red at 1e78772c53. -->
 
-## <a id="address-through-a-nil-embedded-pointer"></a>With go2cs 1.26.12.1 or earlier, taking an address through a nil embedded pointer panics at the first use {#address-through-a-nil-embedded-pointer}
+## <a id="address-through-a-nil-embedded-pointer"></a>With go2cs 1.26.12.2 or earlier, taking an address through a nil embedded pointer panics at the first use {#address-through-a-nil-embedded-pointer}
 
 For `type handler struct{ session }` with `type session struct{ *conn }`, and `h` a variable whose `conn` is nil, Go
 panics where the address of a promoted field is taken: at `p := &h.n`, or at the method value `f := h.hits.Add`. The
 converted program went on, and panicked with the same text when `p` or `f` was first used. If it was never used, nothing
 happened. A pointer, `h := &handler{}`, did the same.
 
-**Fixed in the release after 1.26.12.1**: the program panics where the address is taken. On an older release check the
+**Fixed in the release after 1.26.12.2**: the program panics where the address is taken. On an older release check the
 embedded pointer for nil before taking the address.
 
 Tracked in [#55](https://github.com/ritchiecarroll/go2cs/issues/55).
@@ -9362,10 +9362,10 @@ Tracked in [#55](https://github.com/ritchiecarroll/go2cs/issues/55).
      2026-12-26, cured by claude/p5-i12-i43-nil-dereference: the box of an embedded nil pointer refuses a field's address
      (src/core/golib/ж.Views.cs). Guard: behavioral row NilEmbeddedPointerAddress. -->
 
-## <a id="a-method-value-of-a-nil-interface-that-is-never-used-does-not-panic"></a>With go2cs 1.26.12.1 or earlier, a method value taken from a nil interface and never used does not panic {#a-method-value-of-a-nil-interface-that-is-never-used-does-not-panic}
+## <a id="a-method-value-of-a-nil-interface-that-is-never-used-does-not-panic"></a>With go2cs 1.26.12.2 or earlier, a method value taken from a nil interface and never used does not panic {#a-method-value-of-a-nil-interface-that-is-never-used-does-not-panic}
 
 **Symptom.** In Go, taking a method value from a nil interface panics where the value is taken. A program converted
-with go2cs 1.26.12.1 or earlier and built Release did not panic there when nothing read the value afterwards:
+with go2cs 1.26.12.2 or earlier and built Release did not panic there when nothing read the value afterwards:
 
 ```go
 type Speaker interface{ Speak() }
@@ -9383,7 +9383,7 @@ Go prints `panic: true`. The converted program printed `no panic at the bind` an
 interface in a struct field, `f := w.sp.Speak`, and for an embedded interface named by its field,
 `f := z.Speaker.Speak`. Where the program read the value, and in a Debug build, the panic came where Go's does.
 
-**Fixed in the release after 1.26.12.1**, except in a generic function that takes the method value from a type
+**Fixed in the release after 1.26.12.2**, except in a generic function that takes the method value from a type
 parameter's variable: `func bind[S Speaker](s S) { f := s.Speak; _ = f }`, called as `bind[Speaker](nil)`, still
 returns without the panic.
 
@@ -9412,7 +9412,7 @@ In the generic function the test is `if any(s) == nil`.
      nothing but `_ =` reads the local (src/go2cs/discardedDereference.go). Guard: behavioral row
      NilDereferenceOfUnusedValue, methodvalues.go. -->
 
-## <a id="a-nil-pointer-dereference-whose-value-is-not-used-does-not-panic"></a>With go2cs 1.26.12.1 or earlier, a nil pointer dereference whose value is not used does not panic {#a-nil-pointer-dereference-whose-value-is-not-used-does-not-panic}
+## <a id="a-nil-pointer-dereference-whose-value-is-not-used-does-not-panic"></a>With go2cs 1.26.12.2 or earlier, a nil pointer dereference whose value is not used does not panic {#a-nil-pointer-dereference-whose-value-is-not-used-does-not-panic}
 
 **Symptom.** Go panics wherever a nil pointer is dereferenced, also where the program does nothing with the value. The
 converted program did not panic in the two cases below, and nothing reported it. Every dereference whose value the
@@ -9436,7 +9436,7 @@ word `nil`: `f(nil)`, `f((*node)(nil))`, a field set in a struct literal (`holde
 conversion (`r := PT(nil)`). It was the same for `&p.in.v`, `&p.a` and a method value of a field, `p.in.bump`. Where the
 address was used, the program panicked at its first load or store, after the statements in between.
 
-**Fixed in the release after 1.26.12.1.** On an older release write the check out, `if n == nil { panic("nil node") }`,
+**Fixed in the release after 1.26.12.2.** On an older release write the check out, `if n == nil { panic("nil node") }`,
 ahead of the side effect or of the address. Or use the value that is read, `sink = n.v` for a package variable `sink`.
 
 Tracked in [#86](https://github.com/ritchiecarroll/go2cs/issues/86).
