@@ -246,6 +246,7 @@ public static partial class main_package
 // in Go's declaration order.
 
 // <MethodHolders>
+[GoMethodHost(typeof(main_package.keyed<,,>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class mainᴛkeyed;
 [GoMethodHost(typeof(main_package.shelf<,>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class mainᴛshelf;
 // </MethodHolders>
 
@@ -254,6 +255,9 @@ public static partial class main_package
 // forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
 // the body's frame as the Go method.
 // <MethodForwarders>
+partial class mainᴛkeyed {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static slice<A> /*r*/ swap<A, T, TΔPair>(this ref keyed<A, T, TΔPair> k, A a) where TΔPair : struct, libꓸPairΔshape<T, A> => main_package.swap⁔<A, T, TΔPair>(ref k, a);
+}
 partial class mainᴛshelf {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void print<T, TΔLogger>(this ref shelf<T, TΔLogger> s) where TΔLogger : struct, libꓸLoggerΔshape<T> => main_package.print⁔<T, TΔLogger>(ref s);
 }

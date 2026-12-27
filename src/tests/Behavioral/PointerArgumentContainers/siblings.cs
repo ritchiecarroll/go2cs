@@ -87,7 +87,7 @@ internal static S sorted<S, E, EΔsorted_E>(S s)
 {
     foreach (var i in range(len(s))) {
         for (nint j = i; j > 0 && EΔsorted_E.Less(s[j], s[j - 1]); j--) {
-            (s[j], s[j - 1]) = (s[j - 1], s[j]);
+            swap(ref s[j], ref s[j - 1]);
         }
     }
     return s;

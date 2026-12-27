@@ -59,7 +59,7 @@ public static partial void Set<S, E, EΔNamed>(S s, E x)
 {
     x = x.ΔCopy();
 
-    s[0] = x.ΔCopy();
+    assign(ref s[0], x);
     _ = EΔNamed.Name(x);
 }
 
@@ -116,7 +116,7 @@ public static S Sort<S, E, EΔLesser>(S s)
 {
     foreach (var i in range(len(s))) {
         for (nint j = i; j > 0 && EΔLesser.Less(s[j], s[j - 1]); j--) {
-            (s[j], s[j - 1]) = (s[j - 1], s[j]);
+            swap(ref s[j], ref s[j - 1]);
         }
     }
     return s;

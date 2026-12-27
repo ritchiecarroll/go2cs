@@ -57,7 +57,7 @@ internal static void Add⁔<E, EΔerror>(/*this*/ ref Box<E, EΔerror> b, E e)
 {
     e = e.ΔCopy();
 
-    b.Err = e.ΔCopy();
+    assign(ref b.Err, e);
     b.Seen = append(b.Seen, e.ΔCopy());
 }
 
@@ -106,7 +106,7 @@ public static error Join<E, EΔerror>(params variadic<E> esʗp)
 public static slice<E> Fill<E>(slice<E> es, E e) {
     e = e.ΔCopy();
 
-    es[0] = e.ΔCopy();
+    assign(ref es[0], e);
     return append(es, e.ΔCopy());
 }
 

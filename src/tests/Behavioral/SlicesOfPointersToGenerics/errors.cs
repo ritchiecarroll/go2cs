@@ -44,7 +44,7 @@ internal static (Func<@string>, error) first<E, EΔerror>(slice<E> es)
 internal static partial @string turn<E, EΔerror>(slice<E> es)
     where EΔerror : struct, errorΔshape<E>
 {
-    (es[0], es[1]) = (es[1], es[0]);
+    swap(ref es[0], ref es[1]);
     return EΔerror.Error(es[0]);
 }
 
