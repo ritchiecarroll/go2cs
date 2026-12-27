@@ -4345,6 +4345,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckSliceNilVsEmpty() => CheckTarget("SliceNilVsEmpty");
 
     [TestMethod]
+    public void CheckSliceOfATypeWithoutAName() => CheckTarget("SliceOfATypeWithoutAName");
+
+    [TestMethod]
     public void CheckSliceOfArrayTypeName() => CheckTarget("SliceOfArrayTypeName");
 
     [TestMethod]

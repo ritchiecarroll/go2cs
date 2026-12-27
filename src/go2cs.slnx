@@ -2066,6 +2066,8 @@
     <Project Path="tests/Behavioral/SelfRefGenerics/SelfRefGenerics.csproj" />
     <Project Path="tests/Behavioral/SignedBigConstants/SignedBigConstants.csproj" />
     <Project Path="tests/Behavioral/SliceIntoTypeParameter/SliceIntoTypeParameter.csproj" />
+    <Project Path="tests/Behavioral/SliceOfATypeWithoutAName/SliceOfATypeWithoutAName.csproj" />
+    <Project Path="tests/Behavioral/SliceOfATypeWithoutAName/lib/SliceOfATypeWithoutAName.lib.csproj" />
     <Project Path="tests/Behavioral/SliceTypeParamConversion/SliceTypeParamConversion.csproj" />
     <Project Path="tests/Behavioral/SStringElision/SStringElision.csproj" />
     <Project Path="tests/Behavioral/SStringTwinPilot/SStringTwinPilot.csproj" />

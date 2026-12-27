@@ -4348,6 +4348,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckSliceNilVsEmpty() => CheckTarget("SliceNilVsEmpty");
 
     [TestMethod]
+    public void CheckSliceOfATypeWithoutAName() => CheckTarget("SliceOfATypeWithoutAName");
+
+    [TestMethod]
     public void CheckSliceOfArrayTypeName() => CheckTarget("SliceOfArrayTypeName");
 
     [TestMethod]
