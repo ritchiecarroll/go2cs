@@ -1,0 +1,31 @@
+using go;
+using go.github.com.gorilla;
+using static go.builtin;
+using http = go.net.http_package;
+using websocket = go.github.com.gorilla.websocket_package;
+
+// The server: it sends back every message it gets.
+var upgrader = new websocket.Upgrader();
+http.HandleFunc("/echo", (w, r) =>
+{
+    var (conn, err) = upgrader.Upgrade(w, r, default!);
+    if (err != null) return;
+    while (true)
+    {
+        var (kind, message, failure) = conn.ReadMessage();
+        if (failure != null) break;
+        conn.WriteMessage(kind, message);
+    }
+    conn.Value.Close();
+});
+_ = Task.Run(() => http.ListenAndServe("127.0.0.1:8080", default!));
+await Task.Delay(500);
+
+// The client.
+var (client, _, dialError) = websocket.DefaultDialer.Dial("ws://127.0.0.1:8080/echo", default!);
+if (dialError != null) throw new Exception(dialError.Error());
+
+client.WriteMessage(websocket.TextMessage, (slice<byte>)(@string)"hello");
+var (_, answer, _) = client.ReadMessage();
+Console.WriteLine((@string)answer);
+client.Value.Close();

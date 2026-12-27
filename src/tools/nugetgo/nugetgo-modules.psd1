@@ -3,9 +3,9 @@
 # it never changes these counts. A count that moves is a finding, posted before any owner sees a sheet.
 #
 # Upstream, LicenseSpdx and UpstreamPublishes are read from the published packages' nuspecs (2026-10-14); cobra's, which
-# has none yet, from its source (the holder its files name, and LICENSE.txt). ConversionReadme names the root README a
-# pack checks with -ConversionReadme, as <owner/repo>@<tag>:<path> in its conversion repository; empty means the module
-# was packed without one. Kit names the kit the published package came from, for provenance. Expect is per package:
+# has none yet, from its source (the holder its files name, and LICENSE.txt). Maintainer names whom
+# the repository's page offers the repository to, where that is not the module path. The hand-written parts of a module's
+# pages are in pages/<conversion repository>/. Kit names the kit the published package came from, for provenance. Expect is per package:
 # matched, disclosed; re-read at go1.26.10 by P1 and P2 at 9dcf0bafe1 (2026-10-24), equal to the published counts.
 # cobra's are its 2026-10-14 non-root reading; cobra/doc is validated and excluded from the package (its imports,
 # go-md2man and yaml.v3, are not nugetgo packages). A module with no Go tests (mousetrap) has no Expect: NoGoTests is the
@@ -22,7 +22,6 @@
         UpstreamPublishes = $true
         LicenseSpdx       = 'MIT'
         ExcludePackage    = @()
-        ConversionReadme  = ''
         Kit               = 'claude/c2-nugetgo-hashset-rebuild-1'
         Expect            = @{ 'github.com/ritchiecarroll/hashset' = @(37, 0) }
     }
@@ -32,7 +31,6 @@
         UpstreamPublishes = $false
         LicenseSpdx       = 'BSD-3-Clause'
         ExcludePackage    = @()
-        ConversionReadme  = ''
         Kit               = 'claude/c2-nugetgo-uuid-1.6.0'
         # TestVersion6 is disclosed and timing-sensitive (COORD ruling 2026-10-26): a run reads 53 + 1 when the converted
         # side fails it, or 54 + 0 with the entry orphaned when it passes. Either is banked as read; nothing else is.
@@ -43,9 +41,9 @@
         RepositoryUrl     = 'https://github.com/ritchiecarroll/jwt-cs'
         Upstream          = 'the golang-jwt maintainers'
         UpstreamPublishes = $false
+        Maintainer        = 'golang-jwt'
         LicenseSpdx       = 'MIT'
         ExcludePackage    = @('github.com/golang-jwt/jwt/v5/test')
-        ConversionReadme  = ''
         Kit               = 'claude/c2-nugetgo-jwt-5.3.1'
         Expect            = @{ 'github.com/golang-jwt/jwt/v5' = @(186, 0); 'github.com/golang-jwt/jwt/v5/request' = @(3, 0) }
     }
@@ -55,7 +53,6 @@
         UpstreamPublishes = $false
         LicenseSpdx       = 'BSD-3-Clause'
         ExcludePackage    = @()
-        ConversionReadme  = 'ritchiecarroll/sync-cs@nuget-0.19.0:README.md'
         Kit               = 'claude/c2-nugetgo-xsync-0.19.0'
         Expect            = @{
             'golang.org/x/sync/errgroup' = @(5, 0); 'golang.org/x/sync/semaphore' = @(7, 1)
@@ -68,7 +65,6 @@
         UpstreamPublishes = $false
         LicenseSpdx       = 'BSD-3-Clause'
         ExcludePackage    = @()
-        ConversionReadme  = 'ritchiecarroll/pflag-cs@nuget-1.0.9:README.md'
         Kit               = 'claude/c2-nugetgo-pflag-1.0.9'
         Expect            = @{ 'github.com/spf13/pflag' = @(177, 0) }
     }
@@ -81,7 +77,6 @@
         UpstreamPublishes = $false
         LicenseSpdx       = 'Apache-2.0'
         ExcludePackage    = @()
-        ConversionReadme  = ''
         Kit               = 'claude/c2-nugetgo-1261003-mousetrap'
         NoGoTests         = 'mousetrap has no Go tests; its proof is the hosted behavior rows, run against this rehearsal package'
     }
@@ -92,7 +87,6 @@
         LicenseSpdx       = 'Apache-2.0'
         Copyright         = 'Copyright 2013-2023 The Cobra Authors'
         ExcludePackage    = @('github.com/spf13/cobra/doc')
-        ConversionReadme  = ''
         Kit               = ''
         Expect            = @{ 'github.com/spf13/cobra' = @(405, 0); 'github.com/spf13/cobra/doc' = @(19, 0) }
     }
@@ -105,7 +99,6 @@
         UpstreamPublishes = $false
         LicenseSpdx       = 'MIT'
         ExcludePackage    = @()
-        ConversionReadme  = ''
         Kit               = ''
         Expect            = @{ 'github.com/itchyny/timefmt-go' = @(417, 0) }
     }
@@ -123,7 +116,6 @@
         UpstreamPublishes = $false
         LicenseSpdx       = 'MIT'
         ExcludePackage    = @('github.com/itchyny/gojq/cli')
-        ConversionReadme  = ''
         Kit               = ''
         Expect            = @{ 'github.com/itchyny/gojq' = @(164, 0); 'github.com/itchyny/gojq/cli' = @(914, 0) }
     }
@@ -134,7 +126,6 @@
         UpstreamPublishes = $false
         LicenseSpdx       = 'MIT AND Apache-2.0'
         ExcludePackage    = @()
-        ConversionReadme  = ''
         Kit               = 'claude/c2-nugetgo-new-go-yaml-v3'
         Expect            = @{ 'go.yaml.in/yaml/v3' = @(704, 0) }
     }
@@ -144,7 +135,6 @@
         UpstreamPublishes = $false
         LicenseSpdx       = 'MIT'
         ExcludePackage    = @()
-        ConversionReadme  = ''
         Kit               = 'claude/c2-nugetgo-new-objx'
         Expect            = @{ 'github.com/stretchr/objx' = @(255, 0) }
     }
@@ -154,7 +144,6 @@
         UpstreamPublishes = $false
         LicenseSpdx       = 'BSD-2-Clause'
         ExcludePackage    = @()
-        ConversionReadme  = ''
         Kit               = 'claude/c2-nugetgo-new-pkg-errors'
         Expect            = @{ 'github.com/pkg/errors' = @(44, 0) }
     }
@@ -164,7 +153,6 @@
         UpstreamPublishes = $false
         LicenseSpdx       = 'BSD-3-Clause'
         ExcludePackage    = @()
-        ConversionReadme  = ''
         Kit               = 'claude/c2-nugetgo-new-time'
         Expect            = @{ 'golang.org/x/time/rate' = @(32, 0) }
     }
@@ -174,7 +162,6 @@
         UpstreamPublishes = $false
         LicenseSpdx       = 'MIT'
         ExcludePackage    = @()
-        ConversionReadme  = ''
         Kit               = 'claude/c2-nugetgo-new-godotenv'
         Expect            = @{ 'github.com/joho/godotenv' = @(43, 0) }
     }
@@ -184,7 +171,6 @@
         UpstreamPublishes = $false
         LicenseSpdx       = 'BSD-3-Clause'
         ExcludePackage    = @()
-        ConversionReadme  = ''
         Kit               = 'claude/c2-nugetgo-new-gorilla-mux'
         Expect            = @{ 'github.com/gorilla/mux' = @(320, 0) }
     }
@@ -194,7 +180,6 @@
         UpstreamPublishes = $false
         LicenseSpdx       = 'MIT'
         ExcludePackage    = @()
-        ConversionReadme  = ''
         Kit               = 'claude/c2-nugetgo-new-cors'
         Expect            = @{ 'github.com/rs/cors' = @(169, 0); 'github.com/rs/cors/internal' = @(5, 0) }
     }
@@ -204,7 +189,6 @@
         UpstreamPublishes = $false
         LicenseSpdx       = 'BSD-2-Clause'
         ExcludePackage    = @()
-        ConversionReadme  = ''
         Kit               = 'claude/c2-nugetgo-new-gorilla-websocket'
         Expect            = @{ 'github.com/gorilla/websocket' = @(60, 0) }
     }
@@ -214,7 +198,6 @@
         UpstreamPublishes = $false
         LicenseSpdx       = 'MIT'
         ExcludePackage    = @()
-        ConversionReadme  = ''
         Kit               = 'claude/c2-nugetgo-new-multierr'
         Expect            = @{ 'go.uber.org/multierr' = @(123, 0) }
     }
@@ -224,7 +207,6 @@
         UpstreamPublishes = $false
         LicenseSpdx       = 'BSD-3-Clause'
         ExcludePackage    = @()
-        ConversionReadme  = ''
         Kit               = 'claude/c2-nugetgo-new-edwards25519'
         Expect            = @{ 'filippo.io/edwards25519' = @(63, 2); 'filippo.io/edwards25519/field' = @(16, 0) }
     }
@@ -234,7 +216,6 @@
         UpstreamPublishes = $false
         LicenseSpdx       = 'MIT'
         ExcludePackage    = @('github.com/BurntSushi/toml/ossfuzz', 'github.com/BurntSushi/toml/internal/toml-test')
-        ConversionReadme  = ''
         Kit               = 'claude/c2-nugetgo-new-toml'
         Expect            = @{ 'github.com/BurntSushi/toml' = @(1174, 1) }
     }
@@ -244,7 +225,6 @@
         UpstreamPublishes = $false
         LicenseSpdx       = 'MIT AND Apache-2.0'
         ExcludePackage    = @()
-        ConversionReadme  = ''
         Kit               = 'claude/c2-nugetgo-new-gopkg-yaml-v3'
         Expect            = @{ 'gopkg.in/yaml.v3' = @(1, 0) }
     }
@@ -254,7 +234,6 @@
         UpstreamPublishes = $false
         LicenseSpdx       = 'MIT'
         ExcludePackage    = @()
-        ConversionReadme  = ''
         Kit               = 'claude/c2-nugetgo-new-zap'
         # zap's tests look for zap/config_test.go in a caller's path: four fail in Go itself in a folder named zap@v1.28.0.
         OwnFolder         = $true
@@ -280,7 +259,6 @@
         UpstreamPublishes = $false
         LicenseSpdx       = 'MIT'
         ExcludePackage    = @()
-        ConversionReadme  = ''
         Kit               = 'claude/c2-nugetgo-new-pq'
         # Read beside PostgreSQL 18.7 (os-matrix stage nugetgo-repack, run 52022010558).
         Expect            = @{
@@ -295,7 +273,6 @@
         UpstreamPublishes = $false
         LicenseSpdx       = 'MPL-2.0'
         ExcludePackage    = @()
-        ConversionReadme  = ''
         Kit               = 'claude/c2-nugetgo-new-mysql'
         ThirdPartyPackage = @('filippo.io/edwards25519=nugetgo.filippo.io.edwards25519@1.2.0')
         # Read beside MySQL 8.4.13 (os-matrix stage nugetgo-repack, run 52022013820).
@@ -307,7 +284,6 @@
         UpstreamPublishes = $false
         LicenseSpdx       = 'MIT'
         ExcludePackage    = @()
-        ConversionReadme  = ''
         Kit               = 'claude/c2-nugetgo-new-testify'
         ThirdPartyPackage = @('github.com/stretchr/objx=nugetgo.github.com.stretchr.objx@0.5.3', 'go.yaml.in/yaml/v3=nugetgo.go.yaml.in.yaml.v3@3.0.5')
         Expect            = @{
@@ -329,7 +305,6 @@
         UpstreamPublishes = $false
         LicenseSpdx       = 'MIT'
         ExcludePackage    = @()
-        ConversionReadme  = ''
         Kit               = 'claude/c2-nugetgo-new-multierr-1-10-0'
         Expect            = @{ 'go.uber.org/multierr' = @(112, 0) }
     }

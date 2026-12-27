@@ -1,0 +1,12 @@
+using go;
+using go.golang.org.x.sync;
+using static go.builtin;
+using errgroup = go.golang.org.x.sync.errgroup_package;
+using errors = go.errors_package;
+
+var group = Ꮡ(new errgroup.Group());
+foreach (var name in new[] { "first", "second", "third" })
+    group.Go(() => name == "second" ? errors.New($"{name} failed") : default!);
+
+var err = group.Wait();
+Console.WriteLine(err == null ? "all done" : err.Error());

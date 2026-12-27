@@ -3705,8 +3705,6 @@ jobs:
           $release = [System.IO.File]::ReadAllText((Join-Path $T 'src/go2cs/corpus-release.txt')).Trim()
           $work = Join-Path $env:RUNNER_TEMP 'nugetgo-work'
           $argv = @('-Module', $spec, '-Revision', '0', '-T', $T, '-Release', $release, '-Work', $work)
-          $page = "src/tests/ModuleBehavior/$spec/package.md"
-          if (Test-Path -LiteralPath $page) { $argv += @('-PackageReadme', $page) }
           & pwsh -NoProfile -File (Join-Path $T 'src/tools/nugetgo/Invoke-NugetgoRepack.ps1') @argv *>&1 | Tee-Object -FilePath (Join-Path $art 'repack.log')
           $exit = $LASTEXITCODE
 

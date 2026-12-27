@@ -140,8 +140,15 @@ param(
     # The package icon, PNG or JPEG up to 1 MB; the go2cs icon the conversion carries when not given. A module author
     # publishing their own module sets their own.
     [string]$Icon,
-    # The conversion repository's root README.md, checked against the description's form (Test-NugetgoConversionReadme).
+    # The conversion repository's root README.md, checked against the description's form (Test-NugetgoConversionReadme) and,
+    # for a -Release, the form of the pages (Test-NugetgoPageForm).
     [string]$ConversionReadme,
+    # The hand-written parts of the module's pages (NugetgoPages.psm1); pages/<conversion repository> beside this script when
+    # not given. A -Release without them is refused, and so is one whose example has no run on record.
+    [string]$PageParts,
+    # The record Invoke-NugetgoPageExample.ps1 wrote when it took the example out of the page and ran it; run.txt beside the
+    # parts when not given.
+    [string]$ExampleRun,
     # The go2cs that converted -RecurseRoot (the runbook's G). Each flavor is converted with it, so the flavors share its
     # GoInputDigest revision; when it is not given, the pack builds one from this tree.
     [string]$Converter,
@@ -179,6 +186,7 @@ Import-Module (Join-Path $PSScriptRoot 'NugetgoValidationBinding.psm1') -Force
 Import-Module (Join-Path $PSScriptRoot 'NugetgoLicense.psm1') -Force
 Import-Module (Join-Path $PSScriptRoot 'NugetgoHostPaths.psm1') -Force
 Import-Module (Join-Path $PSScriptRoot 'NugetgoReadme.psm1') -Force
+Import-Module (Join-Path $PSScriptRoot 'NugetgoPages.psm1') -Force
 Import-Module (Join-Path $PSScriptRoot 'NugetgoFlavors.psm1') -Force
 Import-Module (Join-Path $PSScriptRoot 'NugetgoCgo.psm1') -Force
 Import-Module (Join-Path $PSScriptRoot 'NugetgoBehaviorProof.psm1') -Force
@@ -334,6 +342,7 @@ if ($description.Contains('PROOF:')) { Refuse 'package description: it carries "
 if ($ConversionReadme) {
     if (-not (Test-Path -LiteralPath $ConversionReadme -PathType Leaf)) { Refuse "-ConversionReadme: no file at $ConversionReadme" }
     $conversionReasons = @(Test-NugetgoConversionReadme -Text ([System.IO.File]::ReadAllText($ConversionReadme)) -ModulePath $ModulePath -Author:$described.Author)
+    if ($Release) { $conversionReasons += @(Test-NugetgoPageForm -Text ([System.IO.File]::ReadAllText($ConversionReadme)) -Kind repository) }
     if ($conversionReasons.Count) { Refuse "the conversion repository's README ${ConversionReadme}: $($conversionReasons -join '; ')" }
     Write-Host "conversion README: $(if ($described.Author) { 'the author form, with no maintainers section' } else { 'ends with the offer to the module''s maintainers' })"
 }
@@ -428,7 +437,34 @@ else {
 # never taken for the release's.
 $facts = "package version $packageVersion, tag $repositoryTag"
 $utf8 = New-Object System.Text.UTF8Encoding($false)
-if (-not (Test-Path -LiteralPath $authorReadme -PathType Leaf)) {
+# The form (owner, 2026-12-27): the page is written from the module's hand-written parts and the pack's facts, on every pack.
+$partsDir = if ($PageParts) { $PageParts } else { Join-Path $PSScriptRoot "pages/$($RepositoryUrl.TrimEnd('/').Split('/')[-1])" }
+$writtenParts = $null
+if (Test-Path -LiteralPath $partsDir -PathType Container) {
+    $read = Read-NugetgoPageParts $partsDir
+    if ($read.Reasons.Count) { Refuse "the page parts of ${ModulePath}: $($read.Reasons -join '; ')" }
+    $writtenParts = $read.Parts
+}
+elseif ($Release -or $PageParts) { Refuse "no page parts in ${partsDir}: page.psd1, program.txt and output.txt are written by hand for each module (NugetgoPages.psm1)" }
+if ($writtenParts) {
+    $pageFacts = New-NugetgoPageFacts -Id $id.Id -ModulePath $ModulePath -GoVersion $(if ($GoVersion.StartsWith('v')) { $GoVersion } else { "v$GoVersion" }) `
+        -PackageVersion $packageVersion -ClosureVersion $ClosureVersion -StdLibGoVersion $goRelease -RepositoryUrl $RepositoryUrl -LicenseSpdx $LicenseSpdx `
+        -Upstream $Upstream -Author:$described.Author -Date 'the package page names no day' -BehaviorRids $(if ($blockArgs.BehaviorRids) { $blockArgs.BehaviorRids } else { 0 })
+    $readme = New-NugetgoPackagePage $pageFacts $writtenParts (Add-NugetgoReadmeFence (New-NugetgoGeneratedBlock @blockArgs))
+    New-Item -ItemType Directory -Force $pageDir | Out-Null
+    $same = (Test-Path -LiteralPath $authorReadme -PathType Leaf) -and ([System.IO.File]::ReadAllText($authorReadme)) -ceq $readme
+    if (-not $same) { [System.IO.File]::WriteAllText($authorReadme, $readme, $utf8) }
+    Write-Host "  readme: $authorReadme $(if ($same) { 'is current' } else { 'WRITTEN' }) from $partsDir ($facts)$(if (-not $same) { '. Commit it.' })"
+    $formReasons = @(Test-NugetgoPageForm -Text $readme -Kind package -Id $id.Id)
+    if ($formReasons.Count) { Refuse "the package page of ${ModulePath}: $($formReasons -join '; ')" }
+    if ($Release) {
+        $runRecord = Join-Path $partsDir 'run.txt'
+        if ($ExampleRun) { $runRecord = $ExampleRun } elseif (-not (Test-Path -LiteralPath $runRecord -PathType Leaf)) { $runRecord = '' }
+        $runReasons = @(Test-NugetgoExampleRun -Text $readme -Record $runRecord)
+        if ($runReasons.Count) { Refuse "the example of the package page: $($runReasons -join '; ')" }
+    }
+}
+elseif (-not (Test-Path -LiteralPath $authorReadme -PathType Leaf)) {
     # SEED: the synopsis of the module's root package, from its Go source. A module whose root package is not packed
     # has no one package to speak for it, and its README has no synopsis.
     $synopsis = ''

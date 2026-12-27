@@ -1,0 +1,10 @@
+using go.filippo.io;
+using edwards25519 = go.filippo.io.edwards25519_package;
+
+// The base point added to itself, and to that sum the base point again, in the two possible orders.
+var b = edwards25519.NewGeneratorPoint();
+var left = edwards25519.NewIdentityPoint().Add(edwards25519.NewIdentityPoint().Add(b, b), b);
+var right = edwards25519.NewIdentityPoint().Add(b, edwards25519.NewIdentityPoint().Add(b, b));
+
+Console.WriteLine(left.Equal(right) == 1);
+Console.WriteLine(Convert.ToHexString(b.Bytes().ToArray()));

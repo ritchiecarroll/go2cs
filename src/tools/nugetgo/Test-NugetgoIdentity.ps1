@@ -149,7 +149,7 @@ try {
     Check 'a module''s NOTICE files: found as the directory spells them, a Go file is none' ((@($found | ForEach-Object { Split-Path -Leaf $_ }) -join ',') -ceq 'NOTICE,Notice.txt') "got $($found -join ', ')"
     Check 'a module without one: none, and no error' (@(Find-NugetgoModuleNotices -ModuleDir $mdOnly).Count -eq 0) 'found one'
     $legal = @((Join-Path $up 'LICENSE')) + $found
-    $nupkg = Join-Path $licenseRoot 'fixture.nupkg'
+    $nupkg = Join-Path $licenseRoot 'fixture.1.0.0.nupkg'
     $stage = New-Item -ItemType Directory -Force (Join-Path $licenseRoot 'stage')
     Set-Content -LiteralPath (Join-Path $stage 'fixture.nuspec') -Value '<package><metadata><license type="file">LICENSE</license></metadata></package>'
     Set-Content -LiteralPath (Join-Path $stage 'README.md') -Value 'page'
@@ -163,8 +163,21 @@ try {
     $shell = (Get-Process -Id $PID).Path
     $repo = New-Item -ItemType Directory -Force (Join-Path $licenseRoot 'repo')
     foreach ($file in $legal) { Copy-Item -LiteralPath $file $repo }
+    # Its README.md in the form of the pages (owner, 2026-12-27; the form's own arms are Test-NugetgoPages.ps1's).
+    $badges = @('converted by go2cs', 'Tests', 'C# Source', 'Go module', 'go2cs' | ForEach-Object { "[![$_](https://example.com)](https://example.com)" }) -join ' '
+    $fence = '```'
+    $page = "# repo`n`n$badges`n`n## Install`n`n$fence`ndotnet add package fixture`n$fence`n`n## Example`n`n${fence}csharp`nx`n$fence`n`n${fence}text`ny`n$fence`n`n## What was tested`n`n## Versions`n`n" +
+        "| Checksum | ``h1:abc=`` |`n`n## Differences and limits`n`n## Convert it yourself`n`n## What is here`n`n## License and thanks`n"
+    Set-Content -LiteralPath (Join-Path $repo 'README.md') -Value $page
     $said = "$(& $shell -NoProfile -File $assert -Package $nupkg -Folder $repo)"
     Check 'a conversion repository that carries them all is accepted' ($LASTEXITCODE -eq 0 -and $said -like 'OK *') "exit ${LASTEXITCODE}: $said"
+    Set-Content -LiteralPath (Join-Path $repo 'README.md') -Value ($page -replace '## Versions', '## Other')
+    $said = "$(& $shell -NoProfile -File $assert -Package $nupkg -Folder $repo)"
+    Check 'a conversion repository whose README lacks a section of the form is refused by name' ($LASTEXITCODE -eq 1 -and $said -like "*REFUSED*README.md: the section 'Versions' is missing*") "exit ${LASTEXITCODE}: $said"
+    Remove-Item -LiteralPath (Join-Path $repo 'README.md')
+    $said = "$(& $shell -NoProfile -File $assert -Package $nupkg -Folder $repo)"
+    Check 'a conversion repository without a README is refused by name' ($LASTEXITCODE -eq 1 -and $said -like '*REFUSED*no README.md*') "exit ${LASTEXITCODE}: $said"
+    Set-Content -LiteralPath (Join-Path $repo 'README.md') -Value $page
     Remove-Item -LiteralPath (Join-Path $repo 'NOTICE')
     $said = "$(& $shell -NoProfile -File $assert -Package $nupkg -Folder $repo)"
     Check 'a conversion repository without the NOTICE is refused by name' ($LASTEXITCODE -eq 1 -and $said -like '*REFUSED*NOTICE is missing*') "exit ${LASTEXITCODE}: $said"
