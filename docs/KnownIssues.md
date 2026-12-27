@@ -9433,7 +9433,8 @@ func (n *node) set(v int) {
 With a nil `n`, Go panics before `steps++`. The converted program added one to `steps` and panicked at `n.v = v`.
 
 The same was lost for the read in `switch n.v { }` with no cases, but only in a program built with optimization, as
-Release is; seen on Linux. A Debug build panicked as in Go.
+Release is, by the C# compiler of the .NET 10 SDK (seen with 10.0.405). With SDK 11.0.101, and in a Debug build, it panicked
+as in Go.
 
 The address of a field that is never used: `x := &p.w` with `_ = x`, where `p` is nil and reached the function as the
 word `nil`: `f(nil)`, `f((*node)(nil))`, a field set in a struct literal (`holder{p: nil}`), or a variable set from a
@@ -9462,9 +9463,9 @@ Tracked in [#86](https://github.com/ritchiecarroll/go2cs/issues/86).
      2026-12-26, cured by claude/p5-i12-i43-nil-dereference: the read is written with its check, `_ = builtin.nonnil(ref n);`
      (src/go2cs/discardedDereference.go), and the box of a nil pointer refuses a field's address
      (src/core/golib/ж.Views.cs). Guard: behavioral row NilDereferenceOfUnusedValue.
-     2026-12-27 (P5; the A reviewer's question on hot.go): the empty switch is the C# compiler's doing. In a Release build on
-     linux/amd64 with SDK 10.0.405 the function's IL holds no load of the field, so the JIT's settings change nothing; with
-     -p:Optimize=false the program panics. The reviewer's Release build on Windows panicked; its IL is not read yet. -->
+     2026-12-27 (P5, and the A reviewer's readings): the empty switch is the C# compiler's doing, not the runtime's. The
+     same C#, `switch (n.v) { }`, built Release: SDK 10.0.405 (linux/amd64) writes no load, and no JIT setting changes that;
+     with -p:Optimize=false the program panics. SDK 11.0.101 (Windows) writes ldobj and pop, which faults on nil. -->
 
 ## <a id="a-nil-pointer-to-a-value-that-may-be-nil-is-read-and-written"></a>With go2cs 1.26.12.2 or earlier, a nil pointer to a slice, a map or a type parameter's type can be read and written {#a-nil-pointer-to-a-value-that-may-be-nil-is-read-and-written}
 
