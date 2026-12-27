@@ -592,9 +592,24 @@ internal interface IFirstFieldView
     // The identity facts, computed on first use and kept in m_identityFacts (ж.cs). Each is a pure function of this view's
     // source and field, both immutable, and of its source's own facts, so a chain computes each hop once rather than
     // re-walking every hop below it on every compare. A racing first read computes the same byte twice, harmlessly.
-    private const byte FactsKnown = 1, FactNativeRooted = 2, FactExact = 4, FactManagedExact = 8, FactHeldField = 16;
+    private const byte FactsKnown = 1, FactNativeRooted = 2, FactExact = 4, FactManagedExact = 8, FactHeldField = 16, FactHeldKnown = 32;
 
     private byte IdentityFacts => m_identityFacts != 0 ? m_identityFacts : m_identityFacts = ComputeIdentityFacts();
+
+    // Whether the field's number is its place, asked where a number is made and not by a compare, which would pay for it on
+    // every new view. A racing read that loses this answer computes it again.
+    private bool IsHeldField
+    {
+        get
+        {
+            byte facts = IdentityFacts;
+
+            if ((facts & FactHeldKnown) == 0)
+                m_identityFacts = facts |= (byte)(FactHeldKnown | (NamesHeldField() ? FactHeldField : 0));
+
+            return (facts & FactHeldField) != 0;
+        }
+    }
 
     private byte ComputeIdentityFacts()
     {
@@ -623,18 +638,16 @@ internal interface IFirstFieldView
             facts |= FactManagedExact;
         }
 
-        // A field with no reference in it, of a variable or an element that holds one: its number is its place there
-        // (FieldPlaces.cs). So is that of a field of a view cut over such a field while it was held still.
-        if (exact && (nativeRooted
-                ? m_source is golib.IFieldHolder { NumberIsItsPlace: true }
-                : !RuntimeHelpers.IsReferenceOrContainsReferences<T>() && RootHoldsReferences && StorageKind is not PointerStorage.None &&
-                  m_source is not INativeIdentity { NativeIdentityOrZero: not 0 }))
-        {
-            facts |= FactHeldField;
-        }
-
         return facts;
     }
+
+    // A field with no reference in it, of a variable or an element that holds one: its number is its place there
+    // (FieldPlaces.cs). So is that of a field of a view cut over such a field while it was held still.
+    private bool NamesHeldField() =>
+        OrderTokenIsExact && (IsNativeRootedView
+            ? m_source is golib.IFieldHolder { NumberIsItsPlace: true }
+            : !RuntimeHelpers.IsReferenceOrContainsReferences<T>() && RootHoldsReferences && StorageKind is not PointerStorage.None &&
+              m_source is not INativeIdentity { NativeIdentityOrZero: not 0 });
 
     // ---- identity helpers (unchanged bodies, relocated with their sole consumer) ----
 

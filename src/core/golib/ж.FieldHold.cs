@@ -52,7 +52,7 @@ public sealed partial class FieldRefBox<T>
 
     private protected override object? FieldSource => m_source;
 
-    private protected override bool NumberIsItsPlace => (IdentityFacts & FactHeldField) != 0;
+    private protected override bool NumberIsItsPlace => IsHeldField;
 
     private protected override nuint registerPlace() => IsNativeRootedView
         ? unchecked(((INilPointer)m_source).Number() + (nuint)GoFieldOffsetOf(m_source, m_token))
