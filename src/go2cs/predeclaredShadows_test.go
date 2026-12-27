@@ -247,6 +247,7 @@ func f(nil int) []any {
 		lib.Buckets[rec]{{nil: rec{nil: 1}}},
 		lib.Buckets[rec]{{nil: {nil: nil}}},
 		lib.Counts[rec]{{nil: nil}},
+		beside{{nil: {nil: nil}}},
 		lib.Rows[rec]{{nil: nil}},
 	}
 }
@@ -262,6 +263,11 @@ func f(nil int) []any {
 		"lib/list.go": "package lib\n\ntype List[T any] []T\n\ntype Dict[K comparable, V any] map[K]V\n\ntype AnyBuckets[T any] []map[any]T\n\n" +
 			"type Buckets[T any] []map[int]T\n\ntype Counts[T any] []map[int]int\n",
 		"deep-er/row.go": "package deeper\n\ntype Row[E any] []E\n",
+		// Files that this build leaves out, each with the name of a type as another kind.
+		"lib/zz_ignored.go": "//go:build ignore\n\npackage lib\n\ntype Buckets[T any] []T\n",
+		"lib/zz_plan9.go":   "package lib\n\ntype Counts[T any] []T\n",
+		"m/zz_ignored.go":   "//go:build ignore\n\npackage m\n\ntype own[T any] []map[int]T\n\ntype beside []rec\n",
+		"m/beside.go":       "package m\n\ntype beside []map[int]rec\n",
 	} {
 		writeModuleFile(t, filepath.Join(root, filepath.FromSlash(name)), text)
 	}
@@ -284,6 +290,7 @@ func f(nil int) []any {
 		"lib.Buckets[rec]{{Δnil: rec{nil: 1}}}",
 		"lib.Buckets[rec]{{Δnil: {nil: Δnil}}}",
 		"lib.Counts[rec]{{Δnil: Δnil}}",
+		"beside{{Δnil: {nil: Δnil}}}",
 		"lib.Rows[rec]{{nil: Δnil}}",
 		"lib.List[rec]{{nil: Δnil}}",
 		"lib.List[*rec]{{nil: Δnil, Base: lib.Base{}}}",

@@ -810,8 +810,8 @@ func processTestConversion(inputPath, outputPath string, options Options) (err e
 		Env: packageTestLoaderEnv(options,
 			fmt.Sprintf("GOOS=%s", targetParts[0]),
 			fmt.Sprintf("GOARCH=%s", targetParts[1])),
-		ParseFile: parseFileUnparenAddressOperands,
 	}
+	cfg.ParseFile = parseFor(cfg)
 
 	loaded, err := packages.Load(cfg, ".")
 	if err != nil {

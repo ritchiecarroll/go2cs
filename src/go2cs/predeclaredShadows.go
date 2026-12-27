@@ -13,10 +13,13 @@ import (
 	"go/parser"
 	"go/token"
 	"go/types"
-	"os/exec"
+	"maps"
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
+
+	"golang.org/x/tools/go/packages"
 )
 
 // Go lets a declaration take a predeclared name: `func pick[string any](s string) string` returns its own type
@@ -58,7 +61,7 @@ func typeParamNameTaken(name string) bool {
 
 // namePredeclaredShadows renames each type parameter whose name is taken (typeParamNameTaken), and each function-level
 // declaration named nil, with their uses. filename is the file's own, whose directory holds the package's other files.
-func namePredeclaredShadows(file *ast.File, filename string) {
+func namePredeclaredShadows(file *ast.File, filename string, reader *declarationReader) {
 	shadows := map[*ast.Object]bool{}
 	typeParams := map[*ast.Object]bool{}
 
@@ -126,7 +129,7 @@ func namePredeclaredShadows(file *ast.File, filename string) {
 	structKeys := map[*ast.Ident]bool{}
 
 	if nilKeys {
-		structKeys = structLiteralKeys(file, filename)
+		structKeys = structLiteralKeys(file, filename, reader)
 	}
 
 	ast.Inspect(file, func(node ast.Node) bool {
@@ -215,10 +218,21 @@ type boundType struct {
 
 // typeSource is one Go file as structLiteralKeys reads it: its imports, its directory, and the types its package declares.
 type typeSource struct {
-	file *ast.File
-	dir  string
+	file   *ast.File
+	dir    string
+	reader *declarationReader
 
 	declared map[string]declaredType // nil until a name is looked up in it
+}
+
+// declarationReader reads the type declarations of other files for one load, each package once. The parse runs inside
+// packages.Load, which hands it no package it has found and none it has parsed, so the reader asks the go command itself, in
+// the load's environment and with its build flags: a file that this build leaves out can declare the same name as another type.
+type declarationReader struct {
+	load *packages.Config
+
+	lock     sync.Mutex
+	packages map[string]*typeSource // by directory and pattern; nil where it was not found
 }
 
 // declaredType is a package-level type declaration and the file it stands in.
@@ -235,9 +249,9 @@ type declaredType struct {
 // `lib.List[rec]{{nil: nil}}` the same text is a map's key and a struct's field, and a key of type any reads Go's nil in silence
 // where the variable of that name is meant. A declaration that cannot be found leaves the key a use, which does not
 // type-check where it is a field.
-func structLiteralKeys(file *ast.File, filename string) map[*ast.Ident]bool {
+func structLiteralKeys(file *ast.File, filename string, reader *declarationReader) map[*ast.Ident]bool {
 	keys := map[*ast.Ident]bool{}
-	source := &typeSource{file: file, dir: filepath.Dir(filename)}
+	source := &typeSource{file: file, dir: filepath.Dir(filename), reader: reader}
 
 	// underlying answers the type literal the type names, through a pointer, parentheses, an instantiation, a type
 	// parameter that has its argument and any number of type declarations; no expression where a declaration is not found.
@@ -375,7 +389,13 @@ func (source *typeSource) lookup(name string) declaredType {
 	}
 
 	if source.declared == nil {
-		source.declared = declaredTypes(source.dir, source.file.Name.Name, source)
+		source.declared = map[string]declaredType{}
+
+		if beside := source.reader.read(source.dir, ".", source.file.Name.Name); beside != nil {
+			maps.Copy(source.declared, beside.declared)
+		}
+
+		source.declare(source)
 	}
 
 	if declaration, isDeclared := source.declared[name]; isDeclared {
@@ -417,48 +437,70 @@ func (source *typeSource) imported(spec *ast.ImportSpec) *typeSource {
 		return nil
 	}
 
-	cmd := exec.Command("go", "list", "-e", "-find", "-f", "{{.Dir}}\n{{.Name}}", "--", path)
-	cmd.Dir = source.dir
+	return source.reader.read(source.dir, path, "")
+}
 
-	out, err := cmd.Output()
-	dir, name, _ := strings.Cut(strings.TrimSpace(string(out)), "\n")
+// read returns the package that pattern names in dir, with the types its Go files of this build declare. name picks one of
+// the packages that share a directory, whose test files count then; it is empty for an import, which has none.
+func (reader *declarationReader) read(dir, pattern, name string) *typeSource {
+	reader.lock.Lock()
+	defer reader.lock.Unlock()
 
-	if err != nil || dir == "" || name == "" {
+	key := dir + "\n" + pattern + "\n" + name
+
+	if known, isKnown := reader.packages[key]; isKnown {
+		return known
+	}
+
+	if reader.packages == nil {
+		reader.packages = map[string]*typeSource{}
+	}
+
+	reader.packages[key] = nil
+
+	found, err := packages.Load(&packages.Config{
+		Mode:       packages.NeedName | packages.NeedFiles,
+		Dir:        dir,
+		Env:        reader.load.Env,
+		BuildFlags: reader.load.BuildFlags,
+		Tests:      name != "",
+	}, pattern)
+
+	if err != nil {
 		return nil
 	}
 
-	return &typeSource{dir: dir, file: &ast.File{Name: ast.NewIdent(name)}, declared: declaredTypes(dir, name, nil)}
-}
+	var whole *typeSource
 
-// declaredTypes returns the package-level types that the Go files of package name in dir declare, by name. own is the file
-// that is being read already, or nil. Files for other platforms count too: a type two of them declare is a struct in both
-// or in neither, in practice.
-func declaredTypes(dir, name string, own *typeSource) map[string]declaredType {
 	declared := map[string]declaredType{}
 
-	add := func(source *typeSource) {
-		for _, decl := range source.file.Decls {
-			if general, isGeneral := decl.(*ast.GenDecl); isGeneral {
-				for _, spec := range general.Specs {
-					if typeSpec, isType := spec.(*ast.TypeSpec); isType {
-						declared[typeSpec.Name.Name] = declaredType{typeSpec, source}
-					}
+	for _, pkg := range found {
+		for _, filename := range pkg.GoFiles {
+			file, _ := parser.ParseFile(token.NewFileSet(), filename, nil, parser.SkipObjectResolution)
+
+			if file == nil || name != "" && file.Name.Name != name {
+				continue
+			}
+
+			whole = &typeSource{file: file, dir: filepath.Dir(filename), reader: reader, declared: declared}
+			whole.declare(whole)
+		}
+	}
+
+	reader.packages[key] = whole
+
+	return whole
+}
+
+// declare adds the package-level types of file to those source's package declares.
+func (source *typeSource) declare(file *typeSource) {
+	for _, decl := range file.file.Decls {
+		if general, isGeneral := decl.(*ast.GenDecl); isGeneral {
+			for _, spec := range general.Specs {
+				if typeSpec, isType := spec.(*ast.TypeSpec); isType {
+					source.declared[typeSpec.Name.Name] = declaredType{typeSpec, file}
 				}
 			}
 		}
 	}
-
-	names, _ := filepath.Glob(filepath.Join(dir, "*.go"))
-
-	for _, filename := range names {
-		if file, _ := parser.ParseFile(token.NewFileSet(), filename, nil, parser.SkipObjectResolution); file != nil && file.Name.Name == name {
-			add(&typeSource{file: file, dir: dir, declared: declared})
-		}
-	}
-
-	if own != nil {
-		add(own)
-	}
-
-	return declared
 }
