@@ -10,6 +10,7 @@ package main
 
 import (
 	"go/build"
+	"go/types"
 	"path/filepath"
 	"regexp"
 	"runtime"
@@ -251,5 +252,67 @@ type Span struct{ Start struct{ Hz int } }
 				t.Errorf("%s: the emitted file reads %q, in:\n%s", name, absent, emitted)
 			}
 		}
+	}
+}
+
+// A suite that is compiled together with the package under test has that package's types in its own assembly, so one of
+// the two hosts an operator, and go2cs-gen writes no function. The converter called the function all the same (CS0103;
+// issue 118). The control is the reference model, where both types are closed and the function is written.
+func TestARecompiledSuiteConvertsThePackagesStructsByACast(t *testing.T) {
+	if testing.Short() {
+		t.Skip("integration test: loads a module fixture through go/packages")
+	}
+
+	for _, arm := range []struct {
+		model testProjectModel
+		want  string
+	}{
+		{testProjectRecompile, "(chk.Twin)n"},
+		{testProjectReference, "chkꓸTwin(n)"},
+	} {
+		t.Run(arm.model.String(), func(t *testing.T) {
+			isolateConverterPathGlobals(t)
+
+			dir := t.TempDir()
+
+			writeModuleFiles(t, dir, map[string]string{
+				"go.mod":      "module example/chk\n\ngo 1.23\n",
+				"chk.go":      "package chk\n\ntype Named struct{ V int }\n\ntype Twin struct{ V int }\n",
+				"chk_test.go": "package chk_test\n\nimport \"example/chk\"\n\nfunc twin(n chk.Named) chk.Twin { return chk.Twin(n) }\n",
+			})
+
+			_, external := loadBothTestVariantsForDir(t, dir)
+
+			if external == nil {
+				t.Fatal("the external test variant must load")
+			}
+
+			base := Options{indentSpaces: 4, preferVarDecl: true, useChannelOperators: true}
+
+			// Each model keeps the path of the package under test where packageUnderTestPath reads it.
+			if arm.model.referencesProduction() {
+				base.testProductionPath, base.testProductionName = "example/chk", "chk"
+				base.testMetadataAnchorName = getSanitizedImport("chk_test" + PackageSuffix)
+			} else {
+				base.testPackagePath = "example/chk"
+			}
+
+			testTypeRenames = make(map[types.Object]bool)
+			t.Cleanup(func() { testTypeRenames = nil })
+
+			outputPath := t.TempDir()
+
+			if _, _, err := convertTestVariant(external, testFileEntries(external), outputPath, "go", productionSeed{}, testVariantOptions(base, arm.model, true, "")); err != nil {
+				t.Fatal(err)
+			}
+
+			if cs := readConvertedTestFile(t, outputPath, "chk_test.cs"); !strings.Contains(cs, arm.want) {
+				t.Errorf("the conversion must read %s:\n%s", arm.want, cs)
+			}
+
+			if targets := implicitConversions["chk.Named"]; !targets.Contains("chk.Twin") {
+				t.Errorf("the pair must be recorded for go2cs-gen: %v", implicitConversions)
+			}
+		})
 	}
 }
