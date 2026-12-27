@@ -6816,63 +6816,6 @@ Tracked in [#184](https://github.com/ritchiecarroll/go2cs/issues/184).
      go1.26.12: `go` and `defer`, each CS0123; the workaround for both, and the plain call, equal to Go. A function that is not
      generic is right (a []string, map, array, func, chan and pointer parameter, each with a defined type). -->
 
-## <a id="a-write-through-the-address-of-a-func-literals-pointer-parameter-is-lost"></a>A write through the address of a function literal's pointer parameter is lost {#a-write-through-the-address-of-a-func-literals-pointer-parameter-is-lost}
-
-**Symptom.** In a function literal with a pointer parameter `p`, a pointer stored through `&p` does not change `p`. **Nothing
-reports it.** For the program below Go prints `2`, and go2cs prints `1`:
-
-```go
-type node struct {
-	v    int
-	next *node
-}
-
-func main() {
-	skip := func(head *node, v int) *node {
-		for pp := &head; *pp != nil && (*pp).v == v; {
-			*pp = (*pp).next
-		}
-		return head
-	}
-	fmt.Println(skip(&node{1, &node{v: 2}}, 1).v)
-}
-```
-
-It is the same when a function that the literal calls writes through `&p`, as `json.Unmarshal(data, &p)` does for a nil `p`. A
-declared function or method, a parameter that is not a pointer, and the address of a field, `&p.next`, are right.
-
-**Cause.** `&p` makes a pointer to a copy of the parameter there.
-
-**Workaround.** Take the address of a local variable: `first := head`, then `&first`, and use `first` from there on.
-<!-- 2026-12-27 (P6, J460; COORD 20261227T103609Z). The same with 1.26.11.1 and 1.26.12.1, run on linux-x64 beside go run of the same Go
-     release (1.26.11.1 with the released converter and packages): stored in the literal, by a function it calls, by a literal inside it,
-     through unsafe, in a package variable's literal, and in a literal called at once, deferred or started by go: each lost. The
-     workaround equals Go. addressTakenPointerParams boxes such a parameter of a declaration only. -->
-
-## <a id="reflects-slice-and-bytes-of-an-array-over-part-of-a-buffer-return-a-copy"></a>`reflect.Value.Slice` of an array over part of a buffer returns a copy {#reflects-slice-and-bytes-of-an-array-over-part-of-a-buffer-return-a-copy}
-
-**Symptom.** A write through `Slice` or `Bytes` of a `reflect.Value` does not reach the buffer, when the value is an array that a pointer
-conversion laid over part of a slice or of a larger array. **Nothing reports it.** For the program below Go prints `7`, and go2cs
-prints `0`:
-
-```go
-func main() {
-	buf := make([]byte, 64)
-	v := reflect.ValueOf((*[8]byte)(buf[40:])).Elem()
-	v.Slice(2, 5).Index(0).SetUint(7)
-	fmt.Println(buf[42])
-}
-```
-
-It is the same with `(*[8]byte)(unsafe.Pointer(&buf[40]))`, with `&buf[0]`, and with other element types. Reading is right, and so are
-`v.Index(2).SetUint(7)`, `v.Set`, `reflect.Copy`, an array that covers the whole buffer, an element of an array of arrays, and the same code
-without `reflect`.
-
-**Workaround.** Give `reflect` a slice, not the array: `reflect.ValueOf(buf[40:48]).Slice(2, 5)`.
-<!-- 2026-12-27 (J462, found by the A reviewer; P6's program, COORD 20261227T104952Z). The same with 1.26.11.1 and 1.26.12.1, run on
-     linux-x64 beside go run of the same Go release (1.26.11.1 with the released converter and packages): 17 forms, 8 of them lost.
-     Value.Slice takes the window from arrayStorage's array, a copy for a view; Index stores through the pointer. -->
-
 ## <a id="issues-in-older-versions"></a>Issues in older versions {#issues-in-older-versions}
 
 These issues are fixed and affect only the releases each entry names.
@@ -7497,7 +7440,7 @@ Tracked in [#131](https://github.com/ritchiecarroll/go2cs/issues/131).
      generics, since no package declares error (shapeWitness.go, nonSelfConstraintProxy.go). Row ErrorConstraint, red with the
      converter of a6dc9887b8. The entry moved here from the open ones, its cause left out. -->
 
-## <a id="the-address-of-a-field-behind-a-nil-pointer-does-not-panic"></a>With go2cs 1.26.12.1 or earlier, the address of a field behind a nil embedded pointer does not panic {#the-address-of-a-field-behind-a-nil-pointer-does-not-panic}
+## <a id="the-address-of-a-field-behind-a-nil-pointer-does-not-panic"></a>With go2cs 1.26.12.2 or earlier, the address of a field behind a nil embedded pointer does not panic {#the-address-of-a-field-behind-a-nil-pointer-does-not-panic}
 
 **Symptom.** With `type leaf struct{ n int }`, `type branch struct{ leaf }` and `type tree struct{ *branch }`, a zero
 `tree` named `t` and `func (l *leaf) IsNil() bool { return l == nil }`, `t.IsNil()` is false. In Go the call panics with
@@ -7506,28 +7449,28 @@ the method never reads its receiver. The same holds for `&t.leaf` and `&t.n`, fo
 expression, and for a call through an interface that holds `&t`. `go t.IsNil()` panics in the new goroutine and not at
 the statement, so a `recover` around the statement does not see it.
 
-**Fix.** Fixed in the release after 1.26.12.1, except for [a method bound on a nil pointer
+**Fix.** Fixed in the release after 1.26.12.2, except for [a method bound on a nil pointer
 variable](#a-method-bound-on-a-nil-pointer-panics-at-the-call).
 
-**Workaround on 1.26.12.1.** Test the embedded pointer, `t.branch != nil`, before the call or before you take the address.
+**Workaround on 1.26.12.2 or earlier.** Test the embedded pointer, `t.branch != nil`, before the call or before you take the address.
 <!-- 2026-12-26 (P6, J378): a struct's constructor sets a nil pointer field to a box that is nil, and `of` gave a view of it.
      `of` on such a box now panics, and a bound, deferred or spawned method takes `.nilcheck()` on the pointer its value embed
      lies behind. Pinned by the row PromotedNilEmbedded, red at 41428c7ddc. -->
 
-## <a id="reflect-gives-a-nil-unsafe-pointer-as-a-nil-interface"></a>With go2cs 1.26.12.1 or earlier, `reflect` gives a nil `unsafe.Pointer` as a nil interface {#reflect-gives-a-nil-unsafe-pointer-as-a-nil-interface}
+## <a id="reflect-gives-a-nil-unsafe-pointer-as-a-nil-interface"></a>With go2cs 1.26.12.2 or earlier, `reflect` gives a nil `unsafe.Pointer` as a nil interface {#reflect-gives-a-nil-unsafe-pointer-as-a-nil-interface}
 
 **Symptom.** `reflect.ValueOf([]unsafe.Pointer{nil}).Index(0).Interface() == nil` is true, and `%T` of the result prints
 `<nil>`. In Go the interface holds an `unsafe.Pointer` that is nil: the comparison is false, and `x.(unsafe.Pointer)`
 succeeds. It is silent. The same holds for a field, a map's value, `reflect.Zero`, the result of `Call`, and for a store
 by `reflect` of such a value into an interface. A defined type, `type handle unsafe.Pointer`, is right.
 
-**Fix.** Fixed in the release after 1.26.12.1.
+**Fix.** Fixed in the release after 1.26.12.2.
 
-**Workaround on 1.26.12.1.** Test `v.IsNil()` before `v.Interface()`, and use `any(unsafe.Pointer(nil))` where it is true.
+**Workaround on 1.26.12.2 or earlier.** Test `v.IsNil()` before `v.Interface()`, and use `any(unsafe.Pointer(nil))` where it is true.
 <!-- 2026-12-26 (P6, J377): GoReflect.CanonicalNilPointer looked for a NilInstance on the unsafe.Pointer class, which has none.
      Pinned by section 11 of the row ReflectTypedNilInterface, red at 41428c7ddc. -->
 
-## <a id="a-package-named-like-the-directory-below-it-is-taken-for-the-package-there"></a>With go2cs 1.26.12.1 or earlier, a package named like the directory below it is taken for the package there {#a-package-named-like-the-directory-below-it-is-taken-for-the-package-there}
+## <a id="a-package-named-like-the-directory-below-it-is-taken-for-the-package-there"></a>With go2cs 1.26.12.2 or earlier, a package named like the directory below it is taken for the package there {#a-package-named-like-the-directory-below-it-is-taken-for-the-package-there}
 
 **Symptom.** A program imports two packages, one in the directory of the other, and both have the inner directory's name. In
 `k8s.io/client-go`, `discovery/cached` is `package memory` and holds a directory `memory` that is `package memory` too. The build
@@ -7537,16 +7480,16 @@ program that imports one of the two builds.
 **Cause.** go2cs keeps the directory of a package named unlike it, so the outer package was the class `memory_package` in the
 namespace `discovery.cached`. That is where the inner one is.
 
-**Fix.** Fixed in the release after 1.26.12.1: the namespace of the outer package is marked, `discovery.cachedΔ`. C# code that names the
+**Fix.** Fixed in the release after 1.26.12.2: the namespace of the outer package is marked, `discovery.cachedΔ`. C# code that names the
 outer package has to say the new name. One case stays: an inner directory that is a Go module of its own, with its own `go.mod`,
 is not seen from the outer package, and the two still clash.
 
-**Workaround on 1.26.12.1.** Import one of the two in each program. Where the module is yours, rename one of the packages.
+**Workaround on 1.26.12.2 or earlier.** Import one of the two in each program. Where the module is yours, rename one of the packages.
 <!-- 2026-12-27 (P4 found it; P6, J412). client-go-cs, 55 modules, 1,107 packages: 28 are named unlike their directory, one of them
      has such a directory below, discovery/cached. The standard library has none. Guards: behavioral test ParentNamedAsChild,
      TestAPackageNamedLikeItsChildDirectoryIsMarked (which pins the module of its own). -->
 
-## <a id="a-program-that-imports-runtime-cgo-and-has-no-c-code-does-not-restore"></a>With go2cs 1.26.12.1 or earlier, a program that imports `runtime/cgo` and has no C code does not restore {#a-program-that-imports-runtime-cgo-and-has-no-c-code-does-not-restore}
+## <a id="a-program-that-imports-runtime-cgo-and-has-no-c-code-does-not-restore"></a>With go2cs 1.26.12.2 or earlier, a program that imports `runtime/cgo` and has no C code does not restore {#a-program-that-imports-runtime-cgo-and-has-no-c-code-does-not-restore}
 
 **Symptom.** A Go program without `import "C"` uses `cgo.NewHandle` to pass a Go value as a number. It converts, and `dotnet build`
 stops with `error NU1101: Unable to find package go.runtime.cgo`. A blank import, `import _ "runtime/cgo"`, does the same.
@@ -7555,10 +7498,10 @@ stops with `error NU1101: Unable to find package go.runtime.cgo`. A blank import
 package. Where the program has C code, go2cs says so itself and refuses it with `GO2CS2001`
 ([Limitations](Limitations.md#cgo)); without C code it did not check.
 
-**Fix.** Fixed in the release after 1.26.12.1, which has the package `go.runtime.cgo` with `cgo.Handle`. A program with C code is still
+**Fix.** Fixed in the release after 1.26.12.2, which has the package `go.runtime.cgo` with `cgo.Handle`. A program with C code is still
 refused with `GO2CS2001`.
 
-**Workaround on 1.26.12.1.** Remove a blank import. In place of a `cgo.Handle`, keep the values in a table of your own:
+**Workaround on 1.26.12.2 or earlier.** Remove a blank import. In place of a `cgo.Handle`, keep the values in a table of your own:
 
 ```go
 var (
@@ -7574,6 +7517,74 @@ func deleteHandle(h uintptr)  { handles.Delete(h) }
      of runtime, and the blank import, NU1101 each; the same with 1.26.11.1 (NewHandle). With import "C", GO2CS2001 with -cgo. The table was
      run beside Go. From a source tree (-go2cspath) the build fails too, CS0246 at `using cgo = runtime.cgo_package;`. 2026-12-26 (P6, issue 137): `-stdlib` converts
      runtime/cgo with handle.go alone (stdLibPartialPackages). Guard: behavioral test RuntimeCgoHandle. -->
+
+## <a id="a-write-through-the-address-of-a-func-literals-pointer-parameter-is-lost"></a>With go2cs 1.26.12.2 or earlier, a write through the address of a function literal's pointer parameter is lost {#a-write-through-the-address-of-a-func-literals-pointer-parameter-is-lost}
+
+**Symptom.** In a function literal with a pointer parameter `p`, a pointer stored through `&p` does not change `p`. **Nothing
+reports it.** For the program below Go prints `2`, and those versions print `1`:
+
+```go
+type node struct {
+	v    int
+	next *node
+}
+
+func main() {
+	skip := func(head *node, v int) *node {
+		for pp := &head; *pp != nil && (*pp).v == v; {
+			*pp = (*pp).next
+		}
+		return head
+	}
+	fmt.Println(skip(&node{1, &node{v: 2}}, 1).v)
+}
+```
+
+It is the same when a function that the literal calls writes through `&p`, as `json.Unmarshal(data, &p)` does for a nil `p`. A
+declared function or method, a parameter that is not a pointer, and the address of a field, `&p.next`, are right.
+
+**Cause.** `&p` made a pointer to a copy of the parameter there.
+
+**Fix.** Fixed in the release after 1.26.12.2; convert again with it.
+
+**Workaround on 1.26.12.2 or earlier.** Take the address of a local variable: `first := head`, then `&first`, and use `first` from there on.
+<!-- 2026-12-27 (P6, J460; COORD 20261227T103609Z). The same with 1.26.11.1 and 1.26.12.1, run on linux-x64 beside go run of the same Go
+     release (1.26.11.1 with the released converter and packages): stored in the literal, by a function it calls, by a literal inside it,
+     through unsafe, in a package variable's literal, and in a literal called at once, deferred or started by go: each lost. The
+     workaround equals Go. addressTakenPointerParams boxed such a parameter of a declaration only.
+     Cured the same day (P6, claude/p6-j460-literal-pointer-param): the literal declares a variable for it at entry, as a declaration
+     does. Row PointerParamAddressOf (literals.go), red before. -->
+
+Tracked in [#197](https://github.com/ritchiecarroll/go2cs/issues/197).
+
+## <a id="reflects-slice-and-bytes-of-an-array-over-part-of-a-buffer-return-a-copy"></a>With go2cs 1.26.12.2 or earlier, `reflect.Value.Slice` of an array over part of a buffer returns a copy {#reflects-slice-and-bytes-of-an-array-over-part-of-a-buffer-return-a-copy}
+
+**Symptom.** A write through `Slice` or `Bytes` of a `reflect.Value` does not reach the buffer, when the value is an array that a pointer
+conversion laid over part of a slice or of a larger array. **Nothing reports it.** For the program below Go prints `7`, and those
+versions print `0`:
+
+```go
+func main() {
+	buf := make([]byte, 64)
+	v := reflect.ValueOf((*[8]byte)(buf[40:])).Elem()
+	v.Slice(2, 5).Index(0).SetUint(7)
+	fmt.Println(buf[42])
+}
+```
+
+It is the same with `(*[8]byte)(unsafe.Pointer(&buf[40]))`, with `&buf[0]`, and with other element types. Reading is right, and so are
+`v.Index(2).SetUint(7)`, `v.Set`, `reflect.Copy`, an array that covers the whole buffer, an element of an array of arrays, and the same code
+without `reflect`.
+
+**Fix.** Fixed in the release after 1.26.12.2; build with its packages.
+
+**Workaround on 1.26.12.2 or earlier.** Give `reflect` a slice, not the array: `reflect.ValueOf(buf[40:48]).Slice(2, 5)`.
+<!-- 2026-12-27 (J462, found by the A reviewer; P6's program, COORD 20261227T104952Z). The same with 1.26.11.1 and 1.26.12.1, run on
+     linux-x64 beside go run of the same Go release (1.26.11.1 with the released converter and packages): 17 forms, 8 of them lost.
+     Cured the same day (P6, claude/p6-j462-array-window-slice): golib's slice of an array copied an array that is a window over a longer
+     backing, and now shares it. Row SliceToArrayPointerAlias (reflected.go), red before; GolibTests ArrayWindowSliceTests. -->
+
+Tracked in [#198](https://github.com/ritchiecarroll/go2cs/issues/198).
 
 ## <a id="a-type-with-thousands-of-methods-takes-the-c-compiler-very-long"></a>With go2cs 1.26.11.1 or earlier, a type with thousands of methods takes the C# compiler very long {#a-type-with-thousands-of-methods-takes-the-c-compiler-very-long}
 
