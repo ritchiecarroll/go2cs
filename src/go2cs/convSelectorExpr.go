@@ -3118,7 +3118,7 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 							// value-embed foreignUnexportedHop arm below does.
 							if len(sel.Index()) == 2 && !embedField.Exported() && embedField.Pkg() != nil && embedField.Pkg() != v.pkg {
 								if outer, isNamed := types.Unalias(recvType).(*types.Named); isNamed && outer.Obj().Pkg() == named.Obj().Pkg() {
-									return v.aliasResolvedSelector(selectorExpr, fmt.Sprintf("%s.%s", v.convExpr(selectorExpr.X, nil),
+									return v.aliasResolvedSelector(selectorExpr, fmt.Sprintf("%s.%s", v.hiddenPointerEmbedReceiver(selectorExpr.X),
 										v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr))))
 								}
 							}
@@ -3218,6 +3218,15 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 							}
 
 							if allValueTail && len(tailFields) > 0 {
+								// The pointer embed itself hidden from here, the single-level arm's case one hop deeper
+								// (`DayBuilder{*builder}`, `builder{Base}` of another package, `days.Add(1)`): the hops
+								// below would name the internal field (CS0122). The struct holding it has the promoted
+								// forwarders of its own package's generator, so the call stops there.
+								if outer, isNamed := types.Unalias(recvType).(*types.Named); isNamed && v.embedFieldHiddenFromHere(embedField) && outer.Obj().Pkg() == embedField.Pkg() {
+									return v.aliasResolvedSelector(selectorExpr, fmt.Sprintf("%s.%s", v.hiddenPointerEmbedReceiver(selectorExpr.X),
+										v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr))))
+								}
+
 								xExpr := v.convExpr(selectorExpr.X, nil)
 
 								// X itself may render as a raw BOX (a ж local rather than a
