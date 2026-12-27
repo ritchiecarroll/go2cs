@@ -1114,18 +1114,21 @@ public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>,
 
     public bool Equals(array<T> other)
     {
-        // Go compares two arrays of one type, so of one length. Where just one side is empty, it is the zero value of a type
-        // argument whose length generic code does not have (`x == A{}`, `o == Option[T]{}`), and the other side has it.
-        if ((m_length == 0) != (other.m_length == 0))
-            return m_length == 0 ? other.IsGoZero() : IsGoZero();
-
-        return ArrayElementEquality<T>.Equal(ToSpan(), other.ToSpan());
+        // The second half is for a call from generic code only, and apart so that this one stays small enough to inline.
+        return ArrayElementEquality<T>.Equal(ToSpan(), other.ToSpan()) || m_length != other.m_length && EqualsUnsizedZero(other);
     }
 
-    // Whether every element is the zero value of its type, by Go's == (-0.0 is one).
-    private bool IsGoZero()
+    // Go compares two arrays of one type, so of one length. Where just one side is empty, it is the zero value of a type
+    // argument whose length generic code does not have (`x == A{}`, `o == Option[T]{}`), and the other side has it: that
+    // one is compared with the zero of its own shape, by Go's == (-0.0 is one).
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private bool EqualsUnsizedZero(array<T> other)
     {
-        return ArrayElementEquality<T>.Equal(ToSpan(), ((array<T>)((IGoZeroShaped)this).GoZeroLike()).ToSpan());
+        if (m_length != 0 && other.m_length != 0)
+            return false;
+
+        array<T> sized = m_length == 0 ? other : this;
+        return ArrayElementEquality<T>.Equal(sized.ToSpan(), ((array<T>)((IGoZeroShaped)sized).GoZeroLike()).ToSpan());
     }
 
     // The comparand's own elements: Source is the RAW backing, which for an Alias window is wider

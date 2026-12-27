@@ -10284,4 +10284,4 @@ that release's `go.*` packages; nothing has to be converted again.
 <!-- 2026-12-27 (C1, claude/c1-empty-array-literal-refusal): found while looking for a refusal of A{} that stops no program that is
      right. Run beside go run at 1.26.12 on linux/amd64 with 1.26.12.1 and at b097a82c07. The cure is in golib's array equality
      (array.cs, Equals(array<T>)). In an interface the lengths belong to the dynamic types and are compared as before. Guard:
-     behavioral row ArrayZeroComparison; GolibTests ArrayUnsizedZeroEqualityTests. -->
+     behavioral row ArrayZeroComparison; GolibTests ArrayUnsizedZeroEqualityTests. Called J470 in the fleet's mail. -->
