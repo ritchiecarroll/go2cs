@@ -8,6 +8,91 @@ their full text.
 
 ---
 
+## December 28, 2026 — A small release repairs three faults of 1.26.12.1, and more wrong results that gave no error
+
+<!-- The date is the publish day; it was set on 2026-12-27, and another day changes it here, in the README block and in its anchor. 2026-12-27 (C5): COORD's draft
+     (019297baa1), each sentence read against its commit and run where a Linux machine can run it; what was run is in C5's
+     report. -->
+
+**NuGet 1.26.12.2** brings the fixes of the days after 1.26.12.1 to you now, before the next large release. The standard library
+is still converted from Go 1.26.12. Most of the fixes are in the converter, so update the `go2cs` tool and convert your program
+again to get them.
+
+<!-- Measured by C5 on 2026-12-27 with the packages of run
+     52103295315: uuid and cobra, converted by the public 1.26.12.1, stop with NU1107; so do 20 of the 22 published packages in a C#
+     project beside go.fmt. Converted again, or built with the version named, the programs are right. -->
+**`error NU1107: Version conflict detected`** in a program that built before? Convert it again with the new `go2cs`. It happens to a
+program that go2cs 1.26.12.1 converted and that uses a module which comes as a NuGet package, such as `google/uuid` or
+`spf13/cobra`: at its next restore the program takes the new `go.*` packages by itself, and the module's package was built for the
+old ones. To stay on the old release, name it: `dotnet build -p:GoStdLibVersion=1.26.12.1`. From 1.26.12.2 on this does not happen
+again: a program with such a package stays on the release that converted it. In a C# project of your own, keep the `go.*`
+references at 1.26.12.1 until the `nugetgo.*` package has a revision for the new release
+([Known issues](KnownIssues.md#a-nugetgo-package-built-on-126103-beside-the-go-126111-packages-fails-at-restore)).
+
+**Three faults that came with 1.26.12.1 are gone:**
+
+- **A returned function went into the wrong element, with no error.** In `handlers[i], i = next()`, where `next` returns a
+  `func()` and `handlers` holds a type of your own such as `Handler`, the function was stored at the new `i`. Go uses the old one.
+- **A struct that embeds an interface stopped the program** with a panic, `main.W has no method Decode in its generated method
+  set`, when it was the type argument of another package's generic type.
+- **An assertion to your own interface that embeds `testing.TB` answered no.** Test helpers and mocks do this. One to
+  `testing.TB` itself could answer no too, in earlier releases as well.
+
+One fault that came with 1.26.12.1 is still open: two `reflect.Type` values of one array type can differ when one of them was made
+inside a generic function. [Known issues](KnownIssues.md#two-reflecttype-values-of-one-go-type-differ-where-one-does-not-know-an-arrays-length)
+has the cases and the ways around it.
+
+**These gave another result than Go, with no error, and are right now:**
+
+- **A whole value stored together with a part of it.** `hits, hits[0] = fresh, 9` lost the 9, and a map entry went into the new
+  map, where Go puts it into the old one:
+
+  ```go
+  scores := map[string]int{"ann": 1}
+  before := scores
+  scores, scores["ann"] = map[string]int{}, 2
+  fmt.Println(before, scores) // Go: map[ann:2] map[]   1.26.12.1: map[ann:1] map[ann:2]
+  ```
+
+- **An assignment from a call that changes its own left side.** In `p.a, p.b = load()`, where `load` replaces `p`, the values went to
+  the old `p`.
+- **Arrays in generic code.** After `slices.Reverse`, `slices.SortFunc` or your own generic function had moved arrays, a slice of one,
+  or a pointer into one, that you took before kept the old values.
+- **The address of another package's variable.** Where the variable is a pointer or an interface, as in `&lib.ErrNotFound`, a write
+  through the address was lost.
+- **Methods of embedded types.** A struct that embeds a type through an alias could run a method of a deeper embed, and an
+  assertion could miss a struct that has a method named like the interface's unexported one.
+- **Linux, starting another program.** A zero byte in the program's name, an argument, the environment or the folder is refused
+  now, as in Go. Until now the text was cut off there, and the program started. If your program passes on text that it was given,
+  take this release.
+- **`reflect`'s pointer of a slice or a string,** `v.UnsafePointer()`. `reflect.NewAt`, `unsafe.Add` and `unsafe.Slice` read and write the
+  elements through it now. Before, a read gave zeros, and a write was lost.
+
+**A warning before files are emptied.** A program built on a Mac and run on Linux or Windows, or the other way round, opens files
+with the other system's flags, and can empty a file that exists. It says so now when it starts.
+[Which systems, and what to do](KnownIssues.md#a-program-built-on-a-mac-and-run-elsewhere-can-empty-files).
+
+**More Go code builds and runs:**
+
+- **Generic code:** a map, a channel or an array as a type parameter, `append` of another type to a slice of interfaces, a pointer
+  under the constraint `error`, method values of types declared in a function, and conversions to a generic alias.
+- **Conversion:** a package in a folder whose name ends in `_test` is no longer left out of `go2cs -recurse`.
+- **Linux:** `golang.org/x/sys/unix` sends and receives messages whose header and buffers share one struct, and on Arm64 its
+  `Getpid`, `Getuid` and the like work. The stack trace of a program built without a named platform gives the right lines of `os`,
+  `net` and `syscall`, on macOS too.
+- **Windows:** programs that use fsnotify 1.9 or older no longer stop at the first event, and a callback can have a pointer as
+  its parameter.
+- **Native AOT:** the methods that a generic struct has from a type it embeds are found, as `fmt` and `encoding/json` ask for them.
+  On Windows, a package can make a callback while it starts.
+
+**Faster:** taking the address of a slice's element through `unsafe`, as WebSocket libraries do for every message, takes about a
+third of the time.
+
+Nothing public was removed from the `go.*` packages, so your own C# code over them keeps building. If you come from a release
+before 1.26.12.1, read
+[what 1.26.12.1 changed](#december-26-2026--many-programs-that-gave-wrong-results-with-no-error-now-match-go-and-start-and-stop-as-go-programs-do)
+as well. [Known issues](KnownIssues.md#issues-in-older-versions) has every fault that is fixed here, with its ways around it.
+
 ## December 26, 2026 — Many programs that gave wrong results with no error now match Go, and start and stop as Go programs do
 
 <!-- Written ahead and HELD for release day (the .2 and .4 precedent, e665f4ea51 and 3f0edb682a): "December XX" is set
@@ -1245,7 +1330,7 @@ reported it abandoned instead of its own result. `t.Deadline()` now reports the 
      time"; GolibTests ProfilerOwnAllocationTests, child-process bound; found as an 84-minute hang of GolibTests Debug in
      batch 283's battery; no platform named). GOARCH: merge 26186c1739 (28cfcf657e darwin, 030725e30e windows: Windows on
      Arm UNMEASURED, no package ships for it; osx-arm64 debug/buildinfo 211, net/http/pprof 15, go/build 57, gcimporter
-     634 validate per the merge subject); KnownIssues.md:8828-8832#432991 already describes the behaviour (re-cited 2026-12-04 at the 1.26.11.2 release, and 2026-12-18 for the #43 move, where
+     634 validate per the merge subject); KnownIssues.md:9206-9210#432991 already describes the behaviour (re-cited 2026-12-04 at the 1.26.11.2 release, and 2026-12-18 for the #43 move, where
      the entry, condensed, moved under Issues in older versions); NEWS 1.26.10.3 (line
      229) called it planned work. FuncForPC: merge 40b021f8c4 (b20b20c5db; rows read as master on linux, darwin both
      RIDs and windows). os.Args: merge 813f55b5e8 (6a87a161f4: GolibTests WindowsCommandLineTests, windows/amd64; the

@@ -318,7 +318,7 @@ go2cs -tests -recurse -test-action all -go2cspath path/to/go2cs/src path/to/modu
 - **It needs a go2cs clone of the converter's own release.** The generated projects reference the converted standard
   library on disk, so `-go2cspath` names the `src` folder of a go2cs clone, as an absolute path (or set `GO2CSPATH`).
   A clone of another release is refused. `go2cs -version` prints the release, and its tag is `nuget-` and that
-  version: `git clone --branch nuget-1.26.12.1 https://github.com/ritchiecarroll/go2cs.git`.
+  version: `git clone --branch nuget-1.26.12.2 https://github.com/ritchiecarroll/go2cs.git`.
 - **The first run takes several minutes**, because it builds the part of the standard library the module uses.
 - **The output root sits outside the module's own source tree.**
 - **The Go release must match.** A module that needs a newer Go than the converted standard library is refused,
@@ -441,6 +441,12 @@ and needs the flags above.
 each of them reaches most of the standard library, so a build of a large module fills gigabytes with copies that no program
 reads. `dotnet build -p:GoCopyReferencesToLibraryOutput=false` leaves them out: the output folder of a converted library then
 holds that library's assembly alone, and a program's holds everything it needs, as before.
+
+**It works where the tree builds against a [local standard library](#optional-build-against-a-local-standard-library)**, as plain
+`-recurse` converts it. In a tree of `-recurse=nuget` it changes nothing: the rule is not in the packages.
+<!-- 2026-12-27 (C5), linux-x64, the packages of 1.26.12.2 (run 52125478698): fatih/color's program, 219 MB in its bin folders with the
+     switch and without. The caddy server, 736 packages: 13.8 GB in them with the switch, when the disk was full. The file is imported
+     through go2csPath alone (moduleConverter.go), and go.lib does not carry it. -->
 
 The switch is for a tree **whose modules bring no `golang.org/x` packages of their own**. The standard library holds a copy of
 some of them (`golang.org/x/net`, `x/text`, `x/crypto` and `x/sys`). Where a module requires them too, the test program of
