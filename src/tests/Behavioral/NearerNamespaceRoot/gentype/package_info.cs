@@ -93,7 +93,7 @@ public static partial class gentype_package
 
     // <ShapeWitnesses>
     public interface metaꓸObjectΔshape<T> { static abstract @string GetName(T self); }
-    public interface objectWithMetaΔshape<T> { static abstract @string GetName(T self); }
+    public interface objectWithMetaΔshape<T> : metaꓸObjectΔshape<T> {  }
     public readonly partial struct metaꓸObjectΔshapeDyn<T> : metaꓸObjectΔshape<T> { static global::System.Func<T, @string> ᴛGetName; public static @string GetName(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛGetName, typeof(T), "GetName")(self); }
     public readonly partial struct metaꓸObjectΔshapeOf<T> : metaꓸObjectΔshape<T> where T : go.NearerNamespaceRoot.meta_package.Object { public static @string GetName(T self) => self.GetName(); }
     public readonly partial struct objectWithMetaΔshapeDyn<T> : objectWithMetaΔshape<T> { static global::System.Func<T, @string> ᴛGetName; public static @string GetName(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛGetName, typeof(T), "GetName")(self); }

@@ -68,6 +68,7 @@ public class NewCallbackShapeGeneratorTests
                     System.Func<System.Delegate, System.Func<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14, T15, TR>> f) { }
                 public static void Register<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14, T15, T16, TR>(System.Type t,
                     System.Func<System.Delegate, System.Func<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14, T15, T16, TR>> f) { }
+                public static void Pointer<P>(System.Func<nuint, P> from, System.Func<P, nuint> to) { }
                 public static void Refusal(System.Type t, int arity, bool hasResult, bool floatResult,
                     bool floatArgument) { }
             }
@@ -631,6 +632,74 @@ public class NewCallbackShapeGeneratorTests
         AssertCompiles(errors);
         Assert.IsNull(generated, "a type parameter, a compiler-made type and an inaccessible type register nothing: " +
                                  generated);
+    }
+
+    // A Go pointer is a .NET object, so the library makes it from the word Windows passes. Native AOT has the conversion
+    // of a pointee type only where it is named. A pointer to an array is left out: the library refuses it (J416).
+    [TestMethod]
+    public void EachPointeeOfACallbackRegistersItsConversion()
+    {
+        (string? generated, string[] errors) = Run(
+            """
+            namespace go;
+
+            using syscall = syscall_package;
+
+            public static partial class main_package
+            {
+                internal partial struct pair { public uint a; }
+                [GoType("ж<pair>")] internal partial struct pairPtr;
+                [GoType("ж<array<byte>>")] internal partial struct bytesPtr;
+
+                // go2cs-gen writes these in the part it generates.
+                partial struct pairPtr
+                {
+                    public static implicit operator pairPtr(uintptr value) => default;
+                    public static implicit operator uintptr(pairPtr value) => default;
+                }
+
+                internal static void main()
+                {
+                    syscall.NewCallback(uintptr (ж<pair> p, uintptr q) => q);
+                    syscall.NewCallback(ж<ushort> (uintptr q, ж<pair> p) => null!);
+                    syscall.NewCallback(uintptr (ж<array<byte>> p) => default);
+                    syscall.NewCallback(uintptr (pairPtr p) => default);
+                    syscall.NewCallback(uintptr (bytesPtr p) => default);
+                }
+            }
+            """);
+
+        Assert.IsNotNull(generated);
+        AssertCompiles(errors);
+        string[] pointers = [.. generated.Split('\n').Where(line => line.Contains("GoNewCallbackShapes.Pointer(")).Select(line => line.Trim())];
+        CollectionAssert.AreEquivalent(new[]
+        {
+            Conversion("global::go.main_package.pairPtr"),
+            Conversion("global::go.ж<global::go.main_package.pair>"),
+            Conversion("global::go.ж<global::System.UInt16>")
+        }, pointers, string.Join("\r\n", pointers));
+
+        static string Conversion(string type) =>
+            $"global::go.syscall_package.GoNewCallbackShapes.Pointer(static word => ({type})(global::go.uintptr)word, static ({type} value) => (global::go.uintptr)value);";
+    }
+
+    // The packages of 1.26.12.1 and earlier have GoNewCallbackShapes without Pointer.
+    [TestMethod]
+    public void ASyscallWithoutPointerConversionsGetsNoCallOfThem()
+    {
+        (string? generated, string[] errors) = Run(
+            """
+            namespace go;
+
+            public static partial class main_package
+            {
+                internal static void main() => syscall_package.NewCallback(uintptr (ж<uint> p) => default);
+            }
+            """, SyscallStub.Replace("public static void Pointer<P>(System.Func<nuint, P> from, System.Func<P, nuint> to) { }", ""));
+
+        Assert.IsNotNull(generated);
+        AssertCompiles(errors);
+        Assert.IsFalse(generated.Contains("Shapes.Pointer", StringComparison.Ordinal), generated);
     }
 
     [TestMethod]

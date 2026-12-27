@@ -98,6 +98,10 @@ public class ImplementGenerator : ISourceGenerator
         // The same for the method set entries of the members a promoted interface has.
         HashSet<string> emittedPromotedEntries = new(StringComparer.Ordinal);
 
+        // The classes of promoted methods of each GENERIC struct that hold a method source (EmitPromotedMethodSources).
+        Dictionary<INamedTypeSymbol, (string packageNamespace, List<string> hosts)> promotedMethodSources = new(SymbolEqualityComparer.Default);
+        Dictionary<INamedTypeSymbol, (string packageNamespace, List<(string interfaceName, string adapterName)> adapters)> pointerAdapterSources = new(SymbolEqualityComparer.Default);
+
         // The POINTER-form sibling: two records can name one interface, by its own name and by another package's alias of
         // it (`type Tty = tty.Tty`: gocui's colorSchemeTty in lazygit), and a second adapter is the same class (CS0102).
         HashSet<string> emittedPointerPairs = new(StringComparer.Ordinal);
@@ -1065,7 +1069,7 @@ public class ImplementGenerator : ISourceGenerator
                             if (ResolveValueEmbedType(type, embedName) is not { TypeKind: TypeKind.Struct } embedType)
                                 continue;
 
-                            string embedTypeName = embedTypeSyntax.ToString();
+                            string embedTypeName = DeclarationIndex.Of(declCompilation).TypeText(embedTypeSyntax);
 
                             if (embedTypeName.StartsWith($"{PointerPrefix}<", StringComparison.Ordinal))
                                 continue;
@@ -1720,7 +1724,8 @@ public class ImplementGenerator : ISourceGenerator
                 {
                     // A same-name interface promoted from below a struct embed is the struct's `ΔName` member, which the
                     // value form reads too (ResolveEmbedFieldName): x/net's ipv4/ipv6 PacketConn.
-                    string interfaceFieldName = GetDeltaLedGoName(interfaceType) ??
+                    // One behind a shallower field of its name has no accessor on the struct, and is read at its path.
+                    string interfaceFieldName = HiddenEmbedPath(structType, interfaceType) ?? GetDeltaLedGoName(interfaceType) ??
                         (ResolveEmbedFieldName(structType, interfaceType) is { } resolved && PromotesFieldThroughStructEmbeds(structType, interfaceType) ? resolved : null) ??
                         AliasEmbedFieldName(structType, interfaceType) ??
                         // The field of an embedded `Asks[int]` is Asks.
@@ -2100,6 +2105,13 @@ public class ImplementGenerator : ISourceGenerator
                 {
                     string open = $"<{new string(',', structTypeParameters.Length - 1)}>";
                     registration = $"global::go.AdapterRegistry.RegisterOpen(typeof({EscapeCsRefusedTypeName(adapterBaseName)}{open}), typeof({interfaceName}), typeof({adapterTemplate.AdapterName}{open}));";
+
+                    INamedTypeSymbol adapterStruct = ((INamedTypeSymbol)structType).OriginalDefinition;
+
+                    if (!pointerAdapterSources.TryGetValue(adapterStruct, out (string packageNamespace, List<(string interfaceName, string adapterName)> adapters) adapterSources))
+                        pointerAdapterSources.Add(adapterStruct, adapterSources = (packageNamespace, []));
+
+                    adapterSources.adapters.Add((interfaceName, adapterTemplate.AdapterName));
                 }
 
                 if (registration is not null)
@@ -2376,7 +2388,7 @@ public class ImplementGenerator : ISourceGenerator
                 ? GoMethodHosts.PromotedHost(promotedHopType)
                 : null;
 
-            string generatedSource = new InterfaceImplTemplate
+            InterfaceImplTemplate implTemplate = new()
             {
                 PackageNamespace = packageNamespace,
                 PackageName = packageName,
@@ -2457,8 +2469,17 @@ public class ImplementGenerator : ISourceGenerator
                         (member, path, rival) => ReportUnrankedMember(context, attributeSyntax, instanceWalkType, member, path, rival, unrankedMembers))
                     : null,
                 UsingStatements = WithEmbedNamespaces(usingStatements, structType, packageNamespace)
+            };
+
+            string generatedSource = implTemplate.Generate();
+
+            if (implTemplate.PromotedMethodSourceHost is { } sourceHost && structType is INamedTypeSymbol { OriginalDefinition: { } sourceStruct })
+            {
+                if (!promotedMethodSources.TryGetValue(sourceStruct, out (string packageNamespace, List<string> hosts) sources))
+                    promotedMethodSources.Add(sourceStruct, sources = (packageNamespace, []));
+
+                sources.hosts.Add(sourceHost);
             }
-            .Generate();
 
             // Add the source code to the compilation. The hint name uses the same OPEN form the
             // declaration does, so a generic struct's one partial does not take its file name
@@ -2467,7 +2488,66 @@ public class ImplementGenerator : ISourceGenerator
         }
 
         EmitAdapterRegistrations(context, emittedHintNames, adapterRegistrations);
+        EmitPromotedMethodSources(context, emittedHintNames, promotedMethodSources);
+        EmitPointerAdapterSources(context, emittedHintNames, pointerAdapterSources);
         foreignPromotions.Emit();
+    }
+
+    // golib's IGoPromotedMethodSource on each GENERIC struct that promotes methods from an embedded interface: it asks the
+    // class that holds the entries for one of them, closed over the struct's type arguments. MethodSource cannot list them,
+    // for they are this generator's output, one class for each record; and one part answers for all, since a struct can
+    // implement the interface once. A golib without the interface gets none.
+    private static void EmitPromotedMethodSources(GeneratorExecutionContext context, HashSet<string> emittedHintNames, Dictionary<INamedTypeSymbol, (string packageNamespace, List<string> hosts)> promotedMethodSources)
+    {
+        if (promotedMethodSources.Count == 0 || context.Compilation.GetTypeByMetadataName("go.golib.IGoPromotedMethodSource") is null)
+            return;
+
+        foreach (KeyValuePair<INamedTypeSymbol, (string packageNamespace, List<string> hosts)> entry in promotedMethodSources)
+        {
+            if (!GeneratedPartials.CanReopen(entry.Key))
+                continue;
+
+            string typeParameters = string.Join(", ", entry.Key.TypeParameters.Select(typeParameter => typeParameter.Name));
+            StringBuilder body = new();
+
+            body.Append("    global::System.Reflection.MethodInfo? global::go.golib.IGoPromotedMethodSource.PromotedGoMethod(global::System.Type host, string name) =>\r\n");
+
+            foreach (string host in entry.Value.hosts)
+                body.Append($"        host == typeof({host}) ? {host}.{TempVarMarker}GoMethod<{typeParameters}>(name) :\r\n");
+
+            body.Append("        null;\r\n");
+
+            context.AddGeneratedSource(GeneratedPartials.HintName(emittedHintNames, entry.Value.packageNamespace, entry.Key, "PromotedMethodSource"),
+                GeneratedPartials.Source(entry.Value.packageNamespace, entry.Key, [], " : global::go.golib.IGoPromotedMethodSource", body.ToString()));
+        }
+    }
+
+    // golib's IGoPointerAdapterSource on each GENERIC struct with an adapter registered open: the adapter closed over the
+    // struct's own type arguments, which Native AOT then compiles with each instantiation of the struct.
+    private static void EmitPointerAdapterSources(GeneratorExecutionContext context, HashSet<string> emittedHintNames, Dictionary<INamedTypeSymbol, (string packageNamespace, List<(string interfaceName, string adapterName)> adapters)> pointerAdapterSources)
+    {
+        if (pointerAdapterSources.Count == 0 || context.Compilation.GetTypeByMetadataName("go.golib.IGoPointerAdapterSource") is null)
+            return;
+
+        foreach (KeyValuePair<INamedTypeSymbol, (string packageNamespace, List<(string interfaceName, string adapterName)> adapters)> entry in pointerAdapterSources)
+        {
+            if (!GeneratedPartials.CanReopen(entry.Key))
+                continue;
+
+            string typeArguments = $"<{string.Join(", ", entry.Key.TypeParameters.Select(typeParameter => typeParameter.Name))}>";
+            string structName = $"{EscapeCsRefusedTypeName(entry.Key.Name)}{typeArguments}";
+            StringBuilder body = new();
+
+            body.Append("    global::System.Func<object, object>? global::go.golib.IGoPointerAdapterSource.PointerAdapter(global::System.Type interfaceType) =>\r\n");
+
+            foreach ((string interfaceName, string adapterName) in entry.Value.adapters.Distinct())
+                body.Append($"        interfaceType == typeof({interfaceName}) ? static box => new {adapterName}{typeArguments}((global::go.ж<{structName}>)box) :\r\n");
+
+            body.Append("        null;\r\n");
+
+            context.AddGeneratedSource(GeneratedPartials.HintName(emittedHintNames, entry.Value.packageNamespace, entry.Key, "PointerAdapterSource"),
+                GeneratedPartials.Source(entry.Value.packageNamespace, entry.Key, [], " : global::go.golib.IGoPointerAdapterSource", body.ToString()));
+        }
     }
 
     // The registrations of a package class's pointer adapters (each adapter's own ᴛRegisterAdapter), called from ONE
@@ -3146,7 +3226,7 @@ public class ImplementGenerator : ISourceGenerator
                 string arguments = string.Join(", ", method.Parameters.Select((parameter, index) => MarshalAcrossProxy(SafeParameterName(parameter.Name, index), parameter.Type, forms, false, true, 0)));
 
                 string call = foreignPromotions.Find(elementType, MemberOverBox(context.Compilation, elementType, interfaceDef, method), packageNamespace, packageClassName)
-                    ?.Text("m_box", isBox: true, open: false, arguments) ?? $"m_box.{methodName}({arguments})";
+                    ?.Text("m_box", isBox: true, open: false, arguments) ?? $"{ProxyReceiver(context.Compilation, elementType, method, "m_box")}.{methodName}({arguments})";
 
                 methods.Append($"{returnType} {declaringRef}.{methodName}({parameters}) => {(method.ReturnsVoid ? call : MarshalAcrossProxy(call, method.ReturnType, forms, true, true, 0))};");
             }
@@ -3183,6 +3263,29 @@ public class ImplementGenerator : ISourceGenerator
         .Generate();
 
         context.AddGeneratedSource(GetUniqueHintName(emittedHintNames, GetValidFileName($"{packageNamespace}.{packageClassName}.{proxyName}-proxy.g.cs")), proxySource);
+    }
+
+    // What a constraint proxy's forwarder calls member on: the box, whose extension methods are the element's Go methods,
+    // or the interface value the element embeds where Go promotes member from there (`type embI struct{ namer }`), which
+    // the box has no method for. The pointer adapter goes to the same field.
+    private static string ProxyReceiver(Compilation compilation, ITypeSymbol elementType, IMethodSymbol member, string box)
+    {
+        if (elementType is not INamedTypeSymbol element)
+            return box;
+
+        string? path = EmbeddedInterfacePath(element, member.Name, compilation.Assembly);
+
+        // Behind another assembly's struct the field may be out of reach; the member go2cs-gen wrote there is called.
+        if (path is null)
+        {
+            path = ForeignInstanceMemberPath(element, member.Name, compilation.Assembly, out string? rival);
+
+            // Two members that cannot be ranked: the box's own call stays, which does not build.
+            if (rival is not null)
+                path = null;
+        }
+
+        return path is null ? box : $"{box}.Value.{path}";
     }
 
     // The interface of a constraint-proxy record with each of golib's placeholder types (`GoTypeParameter0`, which a typeof
@@ -3485,10 +3588,11 @@ public class ImplementGenerator : ISourceGenerator
                 .OfType<IMethodSymbol>()
                 .FirstOrDefault();
 
+            string receiver = member is null ? "recv" : ProxyReceiver(context.Compilation, elementType, member, "recv");
             string? call = member is null ? null : foreignPromotions.Find(elementType, MemberOverBox(context.Compilation, elementType, interfaceDef, member), packageNamespace, packageClassName)
                 ?.Text("recv", isBox: true, open: false, arguments);
 
-            bindings.Append($"{proxyRef}.{slot.Name} = static ({parameters}) => {call ?? $"recv.{EscapeCsKeyword(memberName)}({arguments})"};");
+            bindings.Append($"{proxyRef}.{slot.Name} = static ({parameters}) => {call ?? $"{receiver}.{EscapeCsKeyword(memberName)}({arguments})"};");
         }
 
         // Each lambda calls the element's box extension methods, declared in the element's package class: bring that
@@ -3607,6 +3711,82 @@ public class ImplementGenerator : ISourceGenerator
     }
 
     /// <summary>
+    /// The path to the embedded field of <paramref name="interfaceType"/> that a shallower field of the same Go name hides, or
+    /// <c>null</c> where none does. A hidden field promotes its methods in Go, and has no accessor on the struct.
+    /// </summary>
+    /// <remarks>
+    /// <c>type providerCore struct{ noop.TracerProvider }</c> over <c>type TracerProvider struct{ embedded.TracerProvider }</c>: the
+    /// selector <c>p.TracerProvider</c> is noop's struct, and the method of embedded's interface is promoted through both fields,
+    /// <c>TracerProvider.ΔTracerProvider</c>. The path starts at the deepest of its fields that the struct does promote, whose
+    /// accessor crosses what is above it, and which another assembly may not export. An embed that is ambiguous at its depth
+    /// has no path.
+    /// </remarks>
+    private static string? HiddenEmbedPath(ITypeSymbol structType, ITypeSymbol interfaceType)
+    {
+        List<(ITypeSymbol type, List<IFieldSymbol> path)> level = [(structType, [])];
+        HashSet<ITypeSymbol> visited = new(SymbolEqualityComparer.Default);
+        List<Dictionary<string, int>> goNames = [];
+
+        while (level.Count > 0)
+        {
+            List<(IFieldSymbol field, List<IFieldSymbol> path)> fields = level
+                .SelectMany(item => item.type.GetMembers().OfType<IFieldSymbol>().Where(field => !field.IsStatic).Select(field => (field, item.path)))
+                .ToList();
+
+            goNames.Add(fields.GroupBy(item => GoFieldName(item.field)).ToDictionary(group => group.Key, group => group.Count()));
+
+            List<(IFieldSymbol field, List<IFieldSymbol> path)> embeds = fields
+                .Where(item => SymbolEqualityComparer.Default.Equals(item.field.Type, interfaceType) && MemberMarkers.IsGoEmbedded(item.field))
+                .ToList();
+
+            if (embeds.Count > 0)
+            {
+                if (embeds is not [var embed] || !goNames.Take(goNames.Count - 1).Any(names => names.ContainsKey(GoFieldName(embed.field))))
+                    return null;
+
+                return spell([.. embed.path, embed.field]);
+            }
+
+            level.ForEach(item => visited.Add(item.type));
+
+            level = fields
+                .Where(item => MemberMarkers.IsGoEmbedded(item.field))
+                .Select(item => (type: (ITypeSymbol)Unboxed(item.field.Type), path: (List<IFieldSymbol>)[.. item.path, item.field]))
+                .Where(item => item.type.TypeKind == TypeKind.Struct && !visited.Contains(item.type))
+                .ToList();
+        }
+
+        return null;
+
+        string spell(List<IFieldSymbol> path)
+        {
+            int start = path.Count - 1;
+
+            // The field at depth `start` is promoted where no shallower field, and no other at its depth, has its name.
+            while (start > 0 && (goNames[start][GoFieldName(path[start])] > 1 || goNames.Take(start).Any(names => names.ContainsKey(GoFieldName(path[start])))))
+                start--;
+
+            return string.Join(".", path.Skip(start).Select((field, index) =>
+            {
+                string name = index == 0 && start > 0 && IsReservedMemberName(structType, field.Name) ? ShadowVarMarker + field.Name : EscapeCsKeyword(field.Name);
+
+                return start + index < path.Count - 1 && !SymbolEqualityComparer.Default.Equals(Unboxed(field.Type), field.Type) ? $"{name}.Value" : name;
+            }));
+        }
+    }
+
+    private static ITypeSymbol Unboxed(ITypeSymbol type) =>
+        type is INamedTypeSymbol { Name: "ж", TypeArguments: [var boxed] } box && box.ContainingNamespace.ToDisplayString() == "go" ? boxed : type;
+
+    // The Go name of a field: the converter declares one named like its struct or a type parameter of it Δ-led (CS0542, CS0102).
+    private static string GoFieldName(IFieldSymbol field) =>
+        field.Name.StartsWith(ShadowVarMarker, StringComparison.Ordinal) && GetGoNameStamp(field) is null &&
+        IsReservedMemberName(field.ContainingType, field.Name[ShadowVarMarker.Length..]) ? field.Name[ShadowVarMarker.Length..] : field.Name;
+
+    private static bool IsReservedMemberName(ITypeSymbol structType, string name) =>
+        structType.Name == name || structType is INamedTypeSymbol named && named.TypeParameters.Any(parameter => parameter.Name == name);
+
+    /// <summary>
     /// Resolves the name of the struct FIELD embedding <paramref name="interfaceType"/> when it
     /// differs from the interface's own simple name, or <c>null</c> when the usual derivation holds.
     /// </summary>
@@ -3625,7 +3805,7 @@ public class ImplementGenerator : ISourceGenerator
         string? localName = GetGoLocalName(interfaceType) ?? GetDeltaLedGoName(interfaceType) ?? SameNameEmbedFieldName(structType, interfaceType);
 
         if (string.IsNullOrEmpty(localName))
-            return AliasEmbedFieldName(structType, interfaceType);
+            return HiddenEmbedPath(structType, interfaceType) ?? AliasEmbedFieldName(structType, interfaceType);
 
         bool declared = structType.GetMembers()
             .OfType<IFieldSymbol>()
@@ -3634,6 +3814,9 @@ public class ImplementGenerator : ISourceGenerator
 
         if (declared)
             return localName;
+
+        if (HiddenEmbedPath(structType, interfaceType) is { } hiddenPath)
+            return hiddenPath;
 
         // The same-name interface embedded BELOW a struct embed (x/net's ipv4/ipv6 `PacketConn{…; payloadHandler}` over
         // `payloadHandler{net.PacketConn; …}`) is no field of this struct: the field is the embedded struct's, under the
@@ -3905,6 +4088,10 @@ public class ImplementGenerator : ISourceGenerator
         return paths.Count == 0 ? null : paths;
     }
 
+    // An embed's path (`in`, `in.Value`) with each name that is a C# keyword escaped.
+    private static string EscapedPath(string path) =>
+        string.Join(".", path.Split('.').Select(EscapeCsKeyword));
+
     // The embed path from structType to the struct of ANOTHER assembly that holds member as a public instance method --
     // the member go2cs-gen wrote in that assembly for a method Go promotes through fields it does not export -- or null.
     // It walks as Go's promotion does, one depth at a time: a struct of this assembly is walked into (`Wrap struct{
@@ -3953,7 +4140,7 @@ public class ImplementGenerator : ISourceGenerator
 
                 foreach ((string name, INamedTypeSymbol embed) in WalkEmbeds(type))
                 {
-                    string embedPath = path.Length == 0 ? name : $"{path}.{name}";
+                    string embedPath = path.Length == 0 ? EscapedPath(name) : $"{path}.{EscapedPath(name)}";
 
                     if (GoMethodEntryDepth(embed, member) is int entryDepth)
                     {
@@ -4157,10 +4344,16 @@ public class ImplementGenerator : ISourceGenerator
     // null where Go selects a struct's method, or a field on the way is another assembly's own. A generic struct's box has no
     // forwarder of such a member where the struct has several value embeds (`struct{ lib.T; holder; e E }` over
     // `holder struct{ lib.Decoder }`), so its pointer adapter goes to the field.
-    private static string? EmbeddedInterfacePath(INamedTypeSymbol structType, string member, IAssemblySymbol current)
+    private static string? EmbeddedInterfacePath(INamedTypeSymbol structType, string member, IAssemblySymbol current) =>
+        EmbeddedInterfacePath(structType, member, current, out _);
+
+    // The same, with the interface the field at the end of the path holds.
+    private static string? EmbeddedInterfacePath(INamedTypeSymbol structType, string member, IAssemblySymbol current, out INamedTypeSymbol? held)
     {
         string path = "";
         INamedTypeSymbol type = structType;
+
+        held = null;
 
         for (int depth = 0; depth < 32; depth++)
         {
@@ -4168,7 +4361,11 @@ public class ImplementGenerator : ISourceGenerator
                 return null;
 
             if (GetEmbeddedInterfaceFieldMembers(type).Any(field => field.FieldName == selected && field.Members.Contains(member)))
+            {
+                held = type.GetMembers(selected).OfType<IFieldSymbol>().First(field => !field.IsStatic).Type as INamedTypeSymbol;
+
                 return FieldReachable(type, selected, current) ? $"{path}{EscapeCsKeyword(selected)}" : null;
+            }
 
             (string hop, INamedTypeSymbol embed) = WalkEmbeds(type).FirstOrDefault(each => each.Path == selected || each.Path == $"{selected}.Value");
 
@@ -4180,6 +4377,73 @@ public class ImplementGenerator : ISourceGenerator
         }
 
         return null;
+    }
+
+    // The methods Go promotes to structType from the interfaces it embeds, at any depth, each with the path of the field
+    // that holds the interface, or of the other assembly's struct that has the method as a member, behind a field that may be
+    // that assembly's own. The type may have no forwarder for one, so its generated method set calls it here (MethodSet).
+    internal static IEnumerable<(string Path, IMethodSymbol Method)> EmbeddedInterfaceMethods(INamedTypeSymbol structType, IAssemblySymbol current)
+    {
+        HashSet<string> names = new(StringComparer.Ordinal);
+        HashSet<ITypeSymbol> visited = new(SymbolEqualityComparer.Default);
+        Queue<INamedTypeSymbol> types = new([structType]);
+
+        while (types.Count > 0)
+        {
+            INamedTypeSymbol type = types.Dequeue();
+
+            if (!visited.Add(type))
+                continue;
+
+            IEnumerable<string> members = GetEmbeddedInterfaceFieldMembers(type).SelectMany(field => field.Members);
+
+            // Behind a field this assembly cannot see: the methods of the Go interfaces that the other assembly's struct meets
+            // by a member of its own. A Go interface is nested in its package's class, apart from golib's error.
+            if (!SymbolEqualityComparer.Default.Equals(type.ContainingAssembly, current) && PublicInstanceMethodNames(type) is { } own)
+            {
+                members = members.Concat(type.AllInterfaces.Where(each => each.ContainingType is not null || each.Name == "error")
+                    .SelectMany(each => each.GetMembers().OfType<IMethodSymbol>()).Select(method => method.Name).Where(own.Contains));
+            }
+
+            foreach (string member in members)
+            {
+                if (names.Add(member) && EmbeddedInterfaceMethod(structType, member, current) is { } method)
+                    yield return method;
+            }
+
+            foreach ((_, INamedTypeSymbol embed) in WalkEmbeds(type))
+            {
+                if (embed.TypeKind == TypeKind.Struct)
+                    types.Enqueue(embed);
+            }
+        }
+    }
+
+    private static (string Path, IMethodSymbol Method)? EmbeddedInterfaceMethod(INamedTypeSymbol structType, string member, IAssemblySymbol current)
+    {
+        string? path = EmbeddedInterfacePath(structType, member, current, out INamedTypeSymbol? holder);
+
+        if (path is null)
+        {
+            path = ForeignInstanceMemberPath(structType, member, current, out string? rival);
+            holder = structType;
+
+            if (path is null || rival is not null)
+                return null;
+
+            for (string rest = path; rest.Length > 0 && holder is not null;)
+            {
+                (string hop, holder) = WalkEmbeds(holder).Select(each => (EscapedPath(each.Path), each.Type))
+                    .FirstOrDefault(each => rest == each.Item1 || rest.StartsWith($"{each.Item1}.", StringComparison.Ordinal));
+
+                rest = hop is null || rest.Length == hop.Length ? "" : rest[(hop.Length + 1)..];
+            }
+        }
+
+        return holder?.AllInterfaces.Where(_ => holder.TypeKind == TypeKind.Interface).Prepend(holder)
+            .SelectMany(declaring => declaring.GetMembers(member))
+            .OfType<IMethodSymbol>()
+            .FirstOrDefault(each => each is { MethodKind: MethodKind.Ordinary, IsStatic: false, DeclaredAccessibility: Accessibility.Public }) is { } method ? (path, method) : null;
     }
 
     // Whether Go's selection of member on another assembly's struct can go through its embed embedName. The struct's

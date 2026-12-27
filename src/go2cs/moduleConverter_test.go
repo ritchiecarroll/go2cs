@@ -48,7 +48,10 @@ func TestModuleConverterClassify(t *testing.T) {
 		{"module cache dep", &packages.Package{PkgPath: "github.com/x/y", Dir: cacheDir, Module: depMod}, classThirdParty},
 		{"unsafe", &packages.Package{PkgPath: "unsafe", Dir: filepath.Join(goRootSrc, "unsafe")}, classSkip},
 		{"builtin", &packages.Package{PkgPath: "builtin", Dir: filepath.Join(goRootSrc, "builtin")}, classSkip},
-		{"test variant", &packages.Package{PkgPath: "example.com/app_test", Dir: appDir, Module: appMod}, classSkip},
+		{"test variant", &packages.Package{ID: "example.com/app_test [example.com/app.test]", PkgPath: "example.com/app_test", ForTest: "example.com/app", Dir: appDir, Module: appMod}, classSkip},
+		{"folder named _test", &packages.Package{ID: "example.com/app/kube_test", PkgPath: "example.com/app/kube_test", Dir: filepath.Join(appDir, "kube_test"), Module: appMod}, classApp},
+		{"folder named _test, recompiled for a test", &packages.Package{ID: "example.com/app/kube_test [example.com/app.test]", PkgPath: "example.com/app/kube_test", ForTest: "example.com/app", Dir: filepath.Join(appDir, "kube_test"), Module: appMod}, classApp},
+		{"dependency's folder named _test", &packages.Package{ID: "github.com/x/y/kube_test", PkgPath: "github.com/x/y/kube_test", Dir: filepath.Join(cacheDir, "kube_test"), Module: depMod}, classThirdParty},
 		{"empty dir", &packages.Package{PkgPath: "example.com/weird", Dir: ""}, classSkip},
 		{"no module, not goroot", &packages.Package{PkgPath: "example.com/orphan", Dir: filepath.FromSlash("C:/elsewhere")}, classSkip},
 	}
@@ -362,6 +365,42 @@ func TestRecurseLocalRefsImportTheRollForward(t *testing.T) {
 		if text := readGenerated(t, check.file); !strings.Contains(text, check.text) {
 			t.Errorf("%s lacks %q", check.file, check.text)
 		}
+	}
+}
+
+// TestLibraryOutputHoldsTheLibraryAlone: .NET copies everything a library references into the library's own output, so
+// each package of a converted module holds a copy of nearly the whole standard library. golib's go.lib.output.targets
+// ends that for a library where GoCopyReferencesToLibraryOutput=false asks for it, and only there: k8s.io/api's test
+// program needs the copies (J475). Each root a converted project can build under imports it: the output root of -recurse, the
+// repository's src and the root deploy-core.ps1 writes. Not go.lib.targets, which reaches a user's own C# library. The
+// build itself is read by src/tests/PackageTests/LocalRefsPlatform (OUTPUT).
+func TestLibraryOutputHoldsTheLibraryAlone(t *testing.T) {
+	const file = "core/golib/buildTransitive/go.lib.output.targets"
+
+	root := t.TempDir()
+
+	NewModuleConverter(Options{go2csPath: filepath.Join(root, "runtime"), recurseOutputRoot: root, recurse: true, targetPlatform: "linux/amd64"}).generateRecurseBuildFiles()
+
+	for _, check := range []struct{ file, text string }{
+		{filepath.Join(root, "Directory.Build.targets"), `<Import Project="$(go2csPath)` + file + `"`},
+		{filepath.Join("..", "Directory.Build.targets"), `<Import Project="$(MSBuildThisFileDirectory)` + file + `"`},
+		{filepath.Join("..", "deploy-core.ps1"), `<Import Project="$(MSBuildThisFileDirectory)` + file + `"`},
+		{filepath.Join("..", filepath.FromSlash(file)), "<GoLibOutputTargetsImported>true</GoLibOutputTargetsImported>"},
+		{filepath.Join("..", filepath.FromSlash(file)), `Condition="'$(OutputType)' == 'Library' and '$(GoCopyReferencesToLibraryOutput)' == 'false' and '$(EnableDynamicLoading)' != 'true'"`},
+		{filepath.Join("..", filepath.FromSlash(file)), `<ReferenceCopyLocalPaths Remove="@(_GoReferenceNotCopied)" />`},
+	} {
+		if text := readGenerated(t, check.file); !strings.Contains(text, check.text) {
+			t.Errorf("%s lacks %q", check.file, check.text)
+		}
+	}
+
+	// Several projects may build into one folder, and a copy beside a library may be the one a program there needs.
+	if text := readGenerated(t, filepath.Join("..", filepath.FromSlash(file))); strings.Contains(text, "<Delete ") || strings.Contains(text, "<RemoveDir ") {
+		t.Errorf("%s deletes files", file)
+	}
+
+	if text := readGenerated(t, filepath.Join("..", "core", "golib", "buildTransitive", "go.lib.targets")); strings.Contains(text, "go.lib.output.targets") {
+		t.Error("go.lib.targets imports go.lib.output.targets: a package consumer's own library would lose .NET's default")
 	}
 }
 

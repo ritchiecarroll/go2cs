@@ -12,13 +12,17 @@ AFoldedStructInitDropsAFieldOnceTheFieldIsCleared  # measures fips140cache's con
 AHangingChildProbe  # runs only as ChildTimeoutDiagnosticsTests' child
 APointeeThatHoldsNoReferenceIsCountedInTheTotalAndInNoClass  # NOT MEASURED: the native-box dereference census is off. Set GO2CS_NATIVEBOX_CENSUS to run this control.
 APointeeThatIsItselfAReferenceIsRefusedAndNotCounted  # NOT MEASURED: the native-box dereference census is off. Set GO2CS_NATIVEBOX_CENSUS to run this control.
+APointerParameterIsMadeWithoutARegistration  # syscall.NewCallback is windows only
+APointerToAnArrayIsRefusedByName  # syscall.NewCallback is windows only
 APollCloseSnapshotWaitsForTheRetirement  # the overlapped records bind a socket to the CLR's completion port, a windows facility
 ARearmOnARetiredRecordPanicsByName  # the overlapped records bind a socket to the CLR's completion port, a windows facility
 ARefusedDereferenceIsNotCounted  # NOT MEASURED: the native-box dereference census is off. Set GO2CS_NATIVEBOX_CENSUS to run this control.
+AResultThatHoldsAReferenceIsRefusedByName  # syscall.NewCallback is windows only
 ARowSaysWhetherTheBoxKeepsASource  # NOT MEASURED: the native-box dereference census is off. Set GO2CS_NATIVEBOX_CENSUS to run this control.
 AShortSpelledHostAndRunRootStageTheirFixturesOnWindows  # NOT MEASURED: 8.3 short names are a windows spelling
 ASideLibraryPastMaxPathLoadsOnWindows  # MAX_PATH is windows': NOT MEASURED on this host
 ASideLibraryThatDoesNotLoadIsRefusedWithTheLoadersErrorOnWindows  # the loader's error code is windows' (LoadLibraryExW): NOT MEASURED on this host
+AStructAroundAPointerIsRefusedByName  # syscall.NewCallback is windows only
 AStructThatHoldsAReferenceAndWasNotRefusedIsB2b  # NOT MEASURED: the native-box dereference census is off. Set GO2CS_NATIVEBOX_CENSUS to run this control.
 AToolchainChildThatSetsItsOwnGodebugKeepsTheJunctionSetting  # the junction fallback exists only on Windows
 AValueKindPointeeThatHoldsAReferenceIsB2a  # NOT MEASURED: the native-box dereference census is off. Set GO2CS_NATIVEBOX_CENSUS to run this control.

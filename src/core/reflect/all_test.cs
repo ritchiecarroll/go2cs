@@ -1830,7 +1830,7 @@ internal static S /*out*/ setField<S, V>(S @inʗp, uintptr offset, V value) {
     value = value.ΔCopy();
     ref var @in = ref heap(@inʗp.ΔCopy(), out var Ꮡin);
 
-    (@unsafe.Pointer.To<V>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡin), offset))).ValueSlot = value.ΔCopy();
+    assign(ref (@unsafe.Pointer.To<V>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡin), offset))).ValueSlot, value);
     return @in.ΔCopy();
 }
 

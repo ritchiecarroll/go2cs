@@ -39,6 +39,10 @@ internal class PinnedBuffer : IArray<byte>, IDisposable
     // Whether the program made a pointer to this storage from a bare number (IHeldStorage.NamedByNumber).
     internal bool NamedByNumber;
 
+    // The pointer the registry names this pin's address by, where a later pointer to the same element shares the pin
+    // (ж.SharedPin.cs). Whoever keeps the pin then keeps that pointer, so the number answers as long as either lives.
+    internal object? Registrant;
+
     private const byte Open = 0, Backfilling = 1, Closed = 2;
 
     // TEST SEAM (see Dispose). Set only by the pin-extent child test.

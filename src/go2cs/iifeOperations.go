@@ -636,7 +636,7 @@ func (v *Visitor) namedResultHeapBoxIdent(param *types.Var) *ast.Ident {
 // itself) is not a dereference, so it takes the nil-check-free `.ValueSlot`; a value-type box
 // is a genuine dereference and keeps the strict `.Value` (mirrors isBoxedPointerLocal).
 func namedResultBoxAccessor(t types.Type) string {
-	if isInherentlyHeapAllocatedType(t) {
+	if boxHoldsReference(t) {
 		return ".ValueSlot"
 	}
 

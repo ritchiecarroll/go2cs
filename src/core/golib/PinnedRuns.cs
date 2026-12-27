@@ -77,6 +77,19 @@ internal static class PinnedRuns
         }
     }
 
+    /// <summary>
+    /// The same for the number of a <paramref name="pointer"/> that is an address, where it was made from Go memory: a struct
+    /// laid over a buffer, <c>raw := (*info)(unsafe.Pointer(&amp;buf[8]))</c>, and <c>uintptr(unsafe.Pointer(&amp;raw.Name))</c>.
+    /// Its box holds the buffer still, and the registry has no record of it. C memory has nothing to remember.
+    /// </summary>
+    internal static void RememberSource(object pointer)
+    {
+        if (NativeDerivation.HeldSource(pointer) is { } held)
+            Remember(held);
+
+        GC.KeepAlive(pointer);
+    }
+
     /// <summary>Whether <paramref name="number"/> lies in the collector's heap, as far as the program's own addresses show.</summary>
     internal static bool InHeap(nuint number) => s_blocks.ContainsKey(number >> BlockShift);
 

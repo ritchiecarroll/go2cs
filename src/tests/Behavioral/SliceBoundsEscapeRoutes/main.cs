@@ -48,7 +48,7 @@ internal static void main() {
     });
     arm("3-index bound:", [GoFunc("main.func5")] () => {
         var s = new slice<nint>(10);
-        var t = s.slice(0, (nint)(wideU), (nint)(wideU));
+        var t = s.slice(0, wideU, wideU);
         fmt.Println("len", len(t), "cap", cap(t));
     });
     arm("element method:", [GoFunc("main.func6")] () => {

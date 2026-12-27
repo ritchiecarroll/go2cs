@@ -196,6 +196,10 @@ internal sealed class ReinterpretedArrayBox<E> : ж<array<E>>, IGoReflectBox, IP
 
     nuint IPointerNumberForwarder.ForwardedNumber() => ((INilPointer)m_field).StableAddress();
 
+    private protected override bool NumberIsItsPlace => m_field is IFieldHolder { NumberIsItsPlace: true };
+
+    private protected override nuint registerPlace() => ((INilPointer)m_field).Number();
+
     /// <inheritdoc/>
     // No storage of its own: both conversion operators answer the field's number before they read this
     // (IPointerNumberForwarder), so nothing is pinned or registered in this box's name.

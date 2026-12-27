@@ -15,6 +15,11 @@ internal static class NumericTypeTemplate
     private static bool IsUnsignedType(string typeName) =>
         typeName is "uint8" or "uint16" or "uint32" or "uint64" or "byte" or "rune" or "uintptr" or "nuint" or "uint";
 
+    // A NaN's hash is Go's, a random one (golib's HashCode.Of): it equals no key, and with one hash for all of them a map's
+    // NaN keys would share a chain. Any other number hashes as itself.
+    private static string GetHashExpression(string typeName) =>
+        typeName is "float64" or "float32" or "complex128" or "complex64" ? "global::go.golib.HashCode.Of(m_value)" : "m_value.GetHashCode()";
+
     // goMethods are the Go methods declared on the type, and its own name (InheritedTypeTemplate.GoMethodNames): a claimed
     // CompareTo moves to its explicit IComparable<T> implementation, which golib's min/max and cmp's ordered helpers bind.
     public static string Generate(string typeName, string targetTypeName, System.Collections.Generic.ICollection<string> goMethods) =>
@@ -32,7 +37,7 @@ internal static class NumericTypeTemplate
                     };
                 }
                 
-                public override int GetHashCode() => m_value.GetHashCode();{{GetComparisonOperators(typeName, targetTypeName, goMethods)}}
+                public override int GetHashCode() => {{GetHashExpression(typeName)}};{{GetComparisonOperators(typeName, targetTypeName, goMethods)}}
 
                 public static {{targetTypeName}} operator +({{targetTypeName}} left, {{targetTypeName}} right) => ({{targetTypeName}})(left.m_value + right.m_value);
                 

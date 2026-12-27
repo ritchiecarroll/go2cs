@@ -7,6 +7,7 @@
 using System;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using go;
+using go.golib;
 
 namespace GolibTests;
 
@@ -162,14 +163,18 @@ public unsafe class ReinterpretFirstFieldWideningTests
     }
 
     [TestMethod]
-    public void ADirectPointerToTheFirstFieldKeepsItsRawAddress()
+    public void ADirectPointerToTheFirstFieldReachesTheKernelAsItsOwnMemory()
     {
         // `&o.o` overlapped words are direct field pointers the kernel keeps writing after the call returns; they
         // must stay the caller's own memory, never a copy freed at return.
         ж<Blob> root = newBlob();
         ж<Header> head = root.of(ᏑHead);
 
-        Assert.IsFalse(ManagedPointerTokens.IsTaggedToken(((uintptr)head).Value), "a direct field pointer is not widened");
+        object? hold = FieldPlaces.HoldForCall(((uintptr)head).Value, out nuint address);
+
+        Assert.IsNotNull(hold, "a direct field pointer is not widened");
+        Assert.AreEqual(((INilPointer)head).StableAddress(), address);
+        GC.KeepAlive(hold);
     }
 
     [TestMethod]

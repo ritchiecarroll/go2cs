@@ -95,25 +95,43 @@ public unsafe partial class GoCgoArgsTests
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
-    private static nuint NumberOfADroppedBox()
+    private static nuint NumberOfADroppedBox(out WeakReference dropped)
     {
         ж<int32> scalar = new StandardBox<int32>(7);
+        dropped = new WeakReference(scalar);
         return ((uintptr)scalar).Value;
     }
 
-    // A dead box: the number's entry outlives its box until the registry next looks, and the door refuses it by name.
+    // A dead box: the number's entry outlives its box until the registry next looks, and the door refuses it by name. Another
+    // thread that registers a number may look first, and the number then names nothing (design 20.4 S4's residue), so the test
+    // drops another box.
     [TestMethod]
     public void S4_ADeadBoxsNumberIsRefusedByName()
     {
-        nuint number = NumberOfADroppedBox();
-
-        for (int i = 0; i < 3; i++)
+        for (int attempt = 0; attempt < 20; attempt++)
         {
-            System.GC.Collect();
-            System.GC.WaitForPendingFinalizers();
+            nuint number = NumberOfADroppedBox(out WeakReference dropped);
+
+            for (int i = 0; i < 20 && dropped.IsAlive; i++)
+            {
+                System.GC.Collect();
+                System.GC.WaitForPendingFinalizers();
+            }
+
+            Assert.IsFalse(dropped.IsAlive, "the premise: the box has been collected");
+
+            try
+            {
+                GoCgoArgs.PinVoidPointer(new @unsafe.Pointer((uintptr)number), "fill");
+            }
+            catch (PanicException refused)
+            {
+                StringAssert.Contains(refused.Message, "has been collected");
+                return;
+            }
         }
 
-        StringAssert.Contains(RefusalOf(() => GoCgoArgs.PinVoidPointer(new @unsafe.Pointer((uintptr)number), "fill")), "has been collected");
+        Assert.Fail("no number of a collected box was refused");
     }
 
     // The uintptr_t parameter: a token is go2cs's name for a Go value with no address, so C would receive garbage, and the

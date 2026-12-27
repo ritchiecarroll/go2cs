@@ -70,7 +70,7 @@ What runs `ᴛᴛinit` is a module initializer in `package_info.cs`'s `<PackageI
     // </PackageInitializers>
 ```
 
-and the generated entry point (`MainThread.Run`) runs the registered `ᴛᴛinit` on the startup thread just before `main`, outside every module and class constructor. Only a process whose entry assembly is the program's own has that entry point; elsewhere (the converted-test host of a package `main`, which references the program and has its own `Main`, or a C# host that references a converted program) `initProgram` runs `ᴛᴛinit` at once, from the module initializer, as a library does. In a library it runs `ᴛᴛinit` itself unless a converted program has registered, so a library used from C#, or a converted-test host, still initializes:
+and the generated entry point (`MainThread.Run`) runs the registered `ᴛᴛinit` on the startup thread just before `main`, outside every module and class constructor. Only a process whose entry assembly is the program's own has that entry point; elsewhere (the converted-test host of a package `main`, which references the program and has its own `Main`, or a C# host that references a converted program) `initProgram` runs `ᴛᴛinit` at once, from the module initializer, as a library does. In a library it runs `ᴛᴛinit` itself unless a converted program has registered, so a library used from C#, or a converted-test host, still initializes. A Native AOT executable runs an imported package's module initializer before the program's own, so no program has registered yet; there the library sees that the entry assembly holds a Go program (`GoProgramAttribute`) and leaves its `ᴛᴛinit` to the entry point:
 
 <!-- source: src/tests/Behavioral/PackageVarDriverInit/driver/package_info.cs:72-74 -->
 ```csharp

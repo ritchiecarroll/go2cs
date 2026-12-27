@@ -109,6 +109,20 @@ public class NamedWrapperValueMemberTests
     private static string Describe(Diagnostic[] errors) => string.Join("; ", errors.Select(error => $"{error.Id} {error.GetMessage()}"));
 
     /// <summary>
+    /// A type named like a private member of an array wrapper compiles: Go's <c>type view grid</c> met the wrapper's own
+    /// <c>view</c>, and <c>type materializeValue [3]int</c> its <c>materializeValue</c> (CS0542).
+    /// </summary>
+    [TestMethod]
+    [DataRow("view", "base1")]
+    [DataRow("materializeValue", "[3]nint")]
+    public void AWrapperNamedLikeAPrivateMemberCompiles(string name, string definition)
+    {
+        (string[] _, Diagnostic[] errors) = Run(Package($"    partial struct base1 /*[4]nint*/;\n    partial struct {name} /*{definition}*/;"), new TypeGenerator());
+
+        Assert.AreEqual(0, errors.Length, Describe(errors));
+    }
+
+    /// <summary>
     /// Every wrapper class that declares the property (slice, byte slice, map, array, numeric, chan): the
     /// type named Value compiles, declares <see cref="Symbols.NamedWrapperValue"/>, and its text is the
     /// control's text with the property renamed and nothing else changed.

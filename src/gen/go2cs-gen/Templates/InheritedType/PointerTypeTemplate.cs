@@ -79,6 +79,8 @@ internal static class PointerTypeTemplate
 
                 nuint INilPointer.StableAddress() => ((INilPointer){{box}}).StableAddress();
 
+                nuint INilPointer.Number() => ((INilPointer){{box}}).Number();
+
                 object? INilPointer.PinnableStorage => {{box}}.PinnableStorage;
 
                 bool INilPointer.IsPinnedAt(nuint address) => {{box}}.IsPinnedAt(address);

@@ -248,7 +248,9 @@ internal static void main() {
         var evalᴛ26 = say("a");
         var evalᴛ27 = say("bb");
         var evalᴛ28 = b();
-        (s[evalᴛ26], s[evalᴛ27]) = two(x, evalᴛ28);
+
+        var (ᴛ15, ᴛ16) = two(x, evalᴛ28);
+        (s[evalᴛ26], s[evalᴛ27]) = (ᴛ15, ᴛ16);
         fmt.Println(s);
     });
     @do("store reads", [GoFunc("main.func27")] () => {
@@ -259,7 +261,9 @@ internal static void main() {
             return k;
         }
         var evalᴛ29 = f();
-        (q[k], q[k + 1]) = two(k, evalᴛ29);
+
+        var (ᴛ17, ᴛ18) = two(k, evalᴛ29);
+        (q[k], q[k + 1]) = (ᴛ17, ᴛ18);
         fmt.Println(q, k);
     });
     @do("nil", [GoFunc("main.func28")] () => { GoFrame ᒐ = default; try {
@@ -285,8 +289,8 @@ internal static void main() {
             return two(k, evalᴛ32);
         }
         fmt.Println(v, w);
-        var (ᴛ15, ᴛ16) = g();
-        fmt.Println(ᴛ15, ᴛ16);
+        var (ᴛ19, ᴛ20) = g();
+        fmt.Println(ᴛ19, ᴛ20);
     });
     @do("var", [GoFunc("main.func30")] () => {
         var evalᴛ33 = b();

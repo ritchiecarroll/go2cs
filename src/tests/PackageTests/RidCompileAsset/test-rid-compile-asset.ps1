@@ -25,6 +25,10 @@
                  through the RID graph, as the host resolves it at run time.
       WIN-ARM64  -r win-arm64 must build with warning GO2CS3004: the Windows flavour is that platform's
                  operating system.
+      OTHER-PLATFORM
+                 a portable program compiled for another shipped platform must run and warn on standard error
+                 that files can be emptied; with -p:GoAllowReferenceFlavor=true, and built for its host,
+                 it must not.
       SPLIT-HOOK a nugetgo.* package whose Windows build alone declares a package initializer (cobra's shape,
                  made here from SplitHook/Package) is imported by a program that is BUILT AND RUN: it must
                  start. Its control, off Windows: with the swap off the same program must build and then stop
@@ -204,6 +208,33 @@ if (-not (& $ships 'linux-x64') -or (& $ships 'linux-musl-x64')) {
 }
 else {
     $verdicts += Invoke-Arm 'ALPINE -r linux-musl-x64' (@('-r', 'linux-musl-x64') + $noHost) $true '' -BuildOnly
+}
+
+# OTHER-PLATFORM: a portable program compiled for one shipped platform and run on another keeps the first one's constants, and
+# says so at start-up (#64). The compile platform is set apart from the host's, which gives the program a build on the other
+# platform would make. With GoAllowReferenceFlavor=true it says nothing, nor does a program built for its host.
+function Invoke-OtherPlatformArm([string] $Name, [string[]] $Extra, [bool] $ExpectWarning) {
+    Remove-Item -Recurse -Force (Join-Path $work 'bin'), (Join-Path $work 'obj') -ErrorAction SilentlyContinue
+    $log = & dotnet build (Join-Path $work 'RidCompileAsset.csproj') -c Debug @common @Extra '-p:_RidCompileAssetRid=other' 2>&1 | ForEach-Object { "$_" }
+    if ($LASTEXITCODE -ne 0) { $log | Select-String ' error ' | Select-Object -First 5 | ForEach-Object { Write-Host "    $_" }; return "FAIL ($Name): expected a green build" }
+    $run = & dotnet (Join-Path $work 'bin/Debug/net10.0/RidCompileAsset.dll') 2>&1 | ForEach-Object { "$_" }
+    $runCode = $LASTEXITCODE
+    $run | ForEach-Object { Write-Host "    $_" }
+    if ($runCode -ne 0 -or -not ($run -match 'RID-COMPILE-ASSET: O_CREAT is ')) { return "FAIL ($Name): the fixture did not run clean (exit $runCode)" }
+    # -TargetsFile brings the working tree's targets and not its golib, which prints the warning: read the record alone.
+    $config = Get-Content -Raw (Join-Path $work 'bin/Debug/net10.0/RidCompileAsset.runtimeconfig.json')
+    $said = if ($TargetsFile) { $config -match "go2cs.BuildRuntimeIdentifier.*$other" } else { [bool]($run -match 'WARNING - files opened with os.O_') }
+    if ($said -ne $ExpectWarning) { return "FAIL ($Name): $(if ($ExpectWarning) { 'no warning' } else { 'an unexpected warning' }) at start-up" }
+    return "PASS ($Name)"
+}
+$other = if ($rid.StartsWith('osx')) { 'linux-x64' } else { 'osx-arm64' }
+if (-not (& $ships $other)) {
+    $verdicts += "FAIL (OTHER-PLATFORM): go.syscall $Version does not ship runtimes/$other, so this arm proves nothing"
+}
+else {
+    $verdicts += Invoke-OtherPlatformArm "OTHER-PLATFORM built for $other" @("-p:GoCompileRuntimeIdentifier=$other") $true
+    $verdicts += Invoke-OtherPlatformArm 'OTHER-PLATFORM opt-out' @("-p:GoCompileRuntimeIdentifier=$other", '-p:GoAllowReferenceFlavor=true') $false
+    $verdicts += Invoke-OtherPlatformArm 'OTHER-PLATFORM built for its host' @() $false
 }
 
 # WIN-ARM64: an unshipped RID of the reference flavour's own operating system builds, with warning GO2CS3004.

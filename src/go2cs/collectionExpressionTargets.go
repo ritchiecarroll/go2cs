@@ -12,6 +12,7 @@ import (
 	"go/ast"
 	"go/token"
 	"go/types"
+	"slices"
 )
 
 // markTargetedSliceLiterals marks the slice literals that render as a bare C# collection expression, `[1, 2, 3]`,
@@ -36,6 +37,8 @@ import (
 // A literal whose element holds a call keeps the builtin too: a collection expression's builder takes a span, and C#
 // fills a span target in place, where builtin.slice<T>(T[]) receives an array, so only the array keeps the call's
 // own Go line in an optimized build (seat #54, see sliceLiteralTakesBuiltin).
+//
+// Of literals that stand in each other, every 32nd keeps the builtin (maxNestedCollectionExpressions).
 //
 // The marks are read from the file's own syntax before anything converts, so a literal that a later step moves
 // (a mixed literal normalized to keyed elements) keeps the position Go gave it. The emission still asks
@@ -62,10 +65,31 @@ func (v *Visitor) markTargetedSliceLiterals(file *ast.File) {
 	})
 }
 
+// maxNestedCollectionExpressions is how many bare collection expressions stand in each other before one names its type
+// again. The C# compiler (.NET SDK 10.0.404) builds 63 within a second and does not come back from 66 (issue 190).
+const maxNestedCollectionExpressions = 31
+
+// closesCollectionNest answers whether a literal below stack would be one bare collection expression too many.
+func (v *Visitor) closesCollectionNest(stack []ast.Node) bool {
+	nested := 0
+
+	for _, ancestor := range slices.Backward(stack) {
+		if outer, ok := ancestor.(*ast.CompositeLit); ok {
+			if v.targetedSliceLiterals[outer] {
+				nested++
+			} else if _, isSlice := v.info.TypeOf(outer).Underlying().(*types.Slice); isSlice {
+				break
+			}
+		}
+	}
+
+	return nested >= maxNestedCollectionExpressions
+}
+
 func (v *Visitor) sliceLiteralIsTargeted(lit *ast.CompositeLit, stack []ast.Node) bool {
 	litType := v.info.TypeOf(lit)
 
-	if litType == nil || !sliceLiteralTakesBuiltin(litType) || compositeLitIsKeyed(lit.Elts) {
+	if litType == nil || !sliceLiteralTakesBuiltin(litType) || compositeLitIsKeyed(lit.Elts) || v.closesCollectionNest(stack) {
 		return false
 	}
 

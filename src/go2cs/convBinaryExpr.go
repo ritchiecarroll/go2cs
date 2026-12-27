@@ -647,9 +647,9 @@ func (v *Visitor) isUntypedNamedIntegerConstRef(expr ast.Expr) bool {
 }
 
 // isBigIntegerBackedConstRef reports whether the expression references an untyped numeric constant
-// whose value does not fit int64/uint64 (or float64) and is therefore emitted as `GoBigConst`
-// (= System.Numerics.BigInteger). Such a constant has no implicit operator with the built-in
-// numeric types, so it must be cast even in comparisons.
+// that no C# number holds: an integer past 64 bits, which is a `GoBigConst` (= System.Numerics.BigInteger)
+// with no implicit operator for the built-in numeric types, so it is cast even in comparisons, or a
+// constant past float64, which is not declared at all (constPastFloat64.go).
 func (v *Visitor) isBigIntegerBackedConstRef(expr ast.Expr) bool {
 	if !v.isUntypedNamedConstRef(expr) {
 		return false
@@ -3429,7 +3429,8 @@ func (v *Visitor) convBinaryExprCore(binaryExpr *ast.BinaryExpr, context Pattern
 	// `[P *T]`) has no family interface to constrain on, and its nil pointer arrives as C# null OR as
 	// the typed-nil box, so the check is golib's one nilness rule (typeParamPointerTerms). APPROXIMATE pointer terms
 	// (`[T ~*int]`) take the same check: a defined pointer type is then a type argument, so T is never erased and
-	// `p == default` had nothing to bind either (typeParamNilablePointerTerms).
+	// `p == default` had nothing to bind either (typeParamNilablePointerTerms). A set that MIXES the kinds that have a
+	// nil, `[T ~*int | ~[]int]`, has no family interface either.
 	if isEqualityComparison {
 		nilCompareOperand := func(operand ast.Expr, other ast.Expr) (string, bool) {
 			if ident, ok := ast.Unparen(other).(*ast.Ident); !ok || ident.Name != "nil" {
@@ -3442,15 +3443,7 @@ func (v *Visitor) convBinaryExprCore(binaryExpr *ast.BinaryExpr, context Pattern
 				return "", false
 			}
 
-			if typeParamMapCore(tp) != nil || typeParamSliceCore(tp) != nil {
-				return v.convExpr(operand, nil) + ".IsNil", true
-			}
-
-			if typeParamNilablePointerTerms(tp) && !v.typeIsErasedPointerCore(tp) || typeParamChanCore(tp) != nil {
-				return "GoReflect.IsNilGoValue(" + v.convExpr(operand, nil) + ")", true
-			}
-
-			return "", false
+			return v.typeParamNilCheck(tp, func() string { return v.convExpr(operand, nil) })
 		}
 
 		nilCheck, isNilCompare := nilCompareOperand(binaryExpr.X, binaryExpr.Y)
@@ -4749,4 +4742,18 @@ func (v *Visitor) holdsUntypedBitOperation(operand ast.Expr) bool {
 	}
 
 	return false
+}
+
+// typeParamNilCheck is the C# test whether operand, a value of the type parameter tp, is Go's nil: `p == nil`, and a
+// `case nil:` of a switch over p. It answers false where the comparison has an operator to bind or a rule of its own.
+func (v *Visitor) typeParamNilCheck(tp *types.TypeParam, operand func() string) (string, bool) {
+	if typeParamMapCore(tp) != nil || typeParamSliceCore(tp) != nil {
+		return operand() + ".IsNil", true
+	}
+
+	if typeParamNilablePointerTerms(tp) && !v.typeIsErasedPointerCore(tp) || typeParamChanCore(tp) != nil || typeParamMixesNilableKinds(tp) {
+		return "GoReflect.IsNilGoValue(" + operand() + ")", true
+	}
+
+	return "", false
 }

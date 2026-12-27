@@ -23,7 +23,7 @@ partial struct pacc {
     internal nint n;
 }
 
-internal static nint add(this pacc a, nint x, nint y) { return a.n + x + y; }
+internal static nint add⁔(/*this*/ pacc a, nint x, nint y) { return a.n + x + y; }
 
 internal static pacc pmk() {
     pnote("pmk");
@@ -58,7 +58,7 @@ internal static (nint, nint) tupleᴛ6ʗ = pg();
 internal static (nint, nint) tupleᴛ7ʗ = pswap(tupleᴛ6ʗ.Item1, tupleᴛ6ʗ.Item2);
 internal static nint pkgSecond = evalᴛ3ʗ.swap(tupleᴛ7ʗ.Item1, tupleᴛ7ʗ.Item2).Item2;
 
-internal static (nint, nint) swap(this pacc a, nint x, nint y) { return (y + a.n, x + a.n); }
+internal static (nint, nint) swap⁔(/*this*/ pacc a, nint x, nint y) { return (y + a.n, x + a.n); }
 
 internal static (@string, nint) tupleᴛ8ʗ = ptext("""
 line one

@@ -227,7 +227,8 @@ internal static (ж<keySharePrivateKeys>, slice<keyShare>, error) keyShares⁔(/
     var (_, errΔ1) = io.ReadFull(rand, seed); if (errΔ1 != nil) {
         return (default, default, errΔ1);
     }
-    (priv.mlkem, err) = ke.newMLKEMPrivateKey(seed);
+    var (ᴛ9, ᴛ10) = ke.newMLKEMPrivateKey(seed);
+    (priv.mlkem, err) = (ᴛ9, ᴛ10);
     if (err != nil) {
         return (default, default, err);
     }

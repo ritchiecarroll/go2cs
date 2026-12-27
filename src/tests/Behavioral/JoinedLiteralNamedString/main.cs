@@ -60,6 +60,49 @@ internal static void mixed(nint n, params ꓸꓸꓸname vʗp) {
     fmt.Println(n, v);
 }
 
+partial struct keeper {
+    internal nint n;
+}
+
+internal static nint all(this keeper k, params ꓸꓸꓸname vʗp) {
+    var v = vʗp.sslice();
+
+    return k.n + len(v);
+}
+
+internal static nint ptr(this ref keeper k, params ꓸꓸꓸname vʗp) {
+    var v = vʗp.sslice();
+
+    return k.n + len(v);
+}
+
+partial interface taker {
+    nint all(params ꓸꓸꓸname vʗp);
+}
+
+internal static nint same<T>(params variadic<T> vʗp)
+    where T : /* ~string */ IByteSeq<T, byte>, IAdditionOperators<T, T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
+{
+    var v = vʗp.sslice();
+
+    return len(v);
+}
+
+internal static void empties() { GoFrame ᒐ = default; try {
+    take((@string)"x", (name)((@string)("")));
+    take(""u8, (@string)"x");
+    take(""u8, (name)((@string)("")), (name)((@string)("a" + "b")), (name)((@string)("")));
+    mixed(1, (@string)"x", (name)((@string)("")));
+    var k = new keeper(3);
+    taker t = k;
+    Actionꓸꓸꓸ<name> f = take;
+    Funcꓸꓸꓸ<keeper, name, nint> g = ((Funcꓸꓸꓸ<keeper, name, nint>)(main_package.all));
+    f((@string)"x", (name)((@string)("")), (name)((@string)("a" + "b")));
+    fmt.Println(k.all((@string)"x", (name)((@string)(""))), k.ptr((@string)"x", (name)((@string)("")), (name)((@string)("a" + "b"))), t.all((@string)"x", (name)((@string)("a" + "b")), (name)((@string)(""))), g(k, (@string)"x", (name)((@string)(""))));
+    fmt.Println(same((name)(@string)"x", (name)((@string)""), (name)((@string)("a" + "b"))), same<name>((@string)"x", (name)((@string)("")), (name)((@string)("a" + "b"))));
+    defer(() => take("last"u8, (name)((@string)("")), (name)((@string)("a" + "b"))), ref ᒐ);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
 internal static void positions() {
     fmt.Println(one());
     var (ᴛ1, ᴛ2) = two();
@@ -136,6 +179,7 @@ internal static void main() {
         var p = pʗp.slice();
         fmt.Println(p);
     }))("a"u8 + "b"u8, (@string)"c");
+    empties();
 }
 
 } // end main_package

@@ -189,6 +189,14 @@ func TestRecurseNuGetSubstitutesAMappedModule(t *testing.T) {
 		t.Errorf("the substituted module is in go2cs.modules.lock:\n%s", data)
 	}
 
+	// The package was built for this release, and the go.* packages of a later one do not restore beside it (NU1107), so
+	// the tree asks for this release exactly; the control run below floats on the minor as before.
+	props := readGenerated(t, filepath.Join(mapped.recurseOutputRoot, "Directory.Build.props"))
+
+	if want := "<GoStdLibVersion>" + corpusRelease() + "</GoStdLibVersion>"; !strings.Contains(props, want) || !strings.Contains(props, `<PropertyGroup Condition="'$(GoStdLibVersion)' == ''">`) {
+		t.Errorf("a tree that references a module's package does not default GoStdLibVersion to %q:\n%s", want, props)
+	}
+
 	lock, err := readNuGetLock(mapped.recurseOutputRoot)
 
 	if entry := lock[shapeModulePath]; err != nil || entry.packageVersion != "1.0.0" || entry.contentHash != nupkgHash(nupkg) {
@@ -205,6 +213,10 @@ func TestRecurseNuGetSubstitutesAMappedModule(t *testing.T) {
 
 	if _, err := os.Stat(filepath.Join(control.recurseOutputRoot, "pkg", "example.test", "shape")); err != nil {
 		t.Errorf("the control run did not convert the module locally: %v", err)
+	}
+
+	if props, want := readGenerated(t, filepath.Join(control.recurseOutputRoot, "Directory.Build.props")), "<GoStdLibVersion>"+minorFloatOf(goVersion())+"</GoStdLibVersion>"; !strings.Contains(props, want) {
+		t.Errorf("a tree without a module's package does not float on the Go minor (%q):\n%s", want, props)
 	}
 
 	if strings.Contains(generatedText(t, filepath.Join(control.recurseOutputRoot, "src", "example.test", "app")), "ΔDomain") {

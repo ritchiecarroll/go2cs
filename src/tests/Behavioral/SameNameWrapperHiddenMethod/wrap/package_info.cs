@@ -43,7 +43,8 @@ using System.Runtime.CompilerServices;
 // <InterfaceImplementations>
 [assembly: GoForeignPromotion(typeof(Defined), "span", "Span.ΔSpan")]
 [assembly: GoImplement<Defined, go.SameNameWrapperHiddenMethod.embedded_package.Span>(Pointer = true)]
-[assembly: GoImplement<Defined, go.SameNameWrapperHiddenMethod.embedded_package.Span>]
+[assembly: GoImplement<Defined, go.SameNameWrapperHiddenMethod.trace_package.Span>(Pointer = true)]
+[assembly: GoImplement<Defined, go.SameNameWrapperHiddenMethod.trace_package.Span>]
 [assembly: GoImplement<go.SameNameWrapperHiddenMethod.wrap_package.Span, go.SameNameWrapperHiddenMethod.trace_package.Span>(Promoted = true)]
 // </InterfaceImplementations>
 

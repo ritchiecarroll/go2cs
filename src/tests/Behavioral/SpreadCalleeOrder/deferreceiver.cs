@@ -232,21 +232,23 @@ internal static void printStoresByBytes() {
     var evalᴛ8 = wh(2);
     var (ᴛ45, ᴛ46) = rpair(evalᴛ8);
     var evalᴛ9 = rcount(ᴛ45, ᴛ46);
-    (x, m[((@string)evalᴛ7)]) = rpair(evalᴛ9);
+
+    var (ᴛ47, ᴛ48) = rpair(evalᴛ9);
+    (x, m[((@string)evalᴛ7)]) = (ᴛ47, ᴛ48);
     lflush("two values");
     var evalᴛ10 = rbytes(3);
     var evalᴛ11 = wh(4);
     var evalᴛ12 = wh(2);
-    var (ᴛ47, ᴛ48) = rpair(evalᴛ12);
-    var evalᴛ13 = rcount(ᴛ47, ᴛ48);
+    var (ᴛ49, ᴛ50) = rpair(evalᴛ12);
+    var evalᴛ13 = rcount(ᴛ49, ᴛ50);
     (m[((@string)evalᴛ10)], x) = (evalᴛ11, evalᴛ13);
     lflush("two stores");
     var evalᴛ14 = rbytes(4);
     var evalᴛ15 = rbytes(1);
     var evalᴛ16 = m[builtin.tmpstring(evalᴛ15)];
     var evalᴛ17 = wh(2);
-    var (ᴛ49, ᴛ50) = rpair(evalᴛ17);
-    var evalᴛ18 = rcount(ᴛ49, ᴛ50);
+    var (ᴛ51, ᴛ52) = rpair(evalᴛ17);
+    var evalᴛ18 = rcount(ᴛ51, ᴛ52);
     m[((@string)evalᴛ14)] = evalᴛ16 + evalᴛ18;
     lflush("store and lookup");
     var b = slice<byte>("k"u8);

@@ -9,6 +9,7 @@ using System.Linq;
 using System.Text;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 using static go2cs.Symbols;
 
 namespace go2cs;
@@ -33,6 +34,10 @@ namespace go2cs;
 /// <c>this ref T</c> is answered by its <c>ж&lt;T&gt;</c> twin, which RecvGenerator writes and this generator cannot
 /// see but can name: the delegate's <c>ж&lt;T&gt;</c> receiver selects it. A non-generic type is untouched.
 /// </para>
+/// <para>
+/// The methods the type promotes from an embedded field are Go methods of it too, and the converter does not write them:
+/// they are the forwarders in the type's generated part, which <see cref="MethodSet"/> reads as well.
+/// </para>
 /// </remarks>
 internal static class MethodSource
 {
@@ -42,7 +47,10 @@ internal static class MethodSource
     /// The source of a generated part of <paramref name="type"/> implementing <c>IGoMethodSource</c>, or <c>null</c> when
     /// it is not a generic value type, has no Go methods, or cannot be reopened.
     /// </summary>
-    public static string? Source(string ns, INamedTypeSymbol? type)
+    /// <param name="ns">The package namespace.</param>
+    /// <param name="type">The type.</param>
+    /// <param name="generatedPart">The type's own generated part, which holds its promoted-method forwarders.</param>
+    public static string? Source(string ns, INamedTypeSymbol? type, string generatedPart)
     {
         if (type is not { IsGenericType: true, IsValueType: true } || !GeneratedPartials.CanReopen(type))
             return null;
@@ -64,6 +72,13 @@ internal static class MethodSource
                 continue;
 
             arms.Add(arm);
+        }
+
+        // After the type's own: a method it declares hides every promotion of that name.
+        foreach ((string name, bool pointer, string signature, string method) arm in PromotedArms(type, generatedPart))
+        {
+            if (seen.Add((arm.name, arm.pointer)))
+                arms.Add(arm);
         }
 
         if (arms.Count == 0)
@@ -154,6 +169,34 @@ internal static class MethodSource
 
         return (method.MetadataName, pointer, $"{returns} ᴛNAME({string.Join(", ", parameters)})",
             $"{method.ContainingType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)}.{name}<{typeArguments}>");
+    }
+
+    // The arms of the type's promoted methods. A forwarder is generic over parameters named as the type's own, so its types
+    // read the same inside the type. golib asks for a pointer method's ж<T> form and for a value method's own (by value, or
+    // `this ref` with [GoCopyBound]); the ж<T> forwarder the template writes beside a value method is no candidate there.
+    private static IEnumerable<(string name, bool pointer, string signature, string method)> PromotedArms(INamedTypeSymbol type, string generatedPart)
+    {
+        bool handOwned = type.ContainingAssembly.IsHandOwnedPackage();
+        (MethodDeclarationSyntax method, bool boxed)[] forwarders = MethodSet.Forwarders(type, generatedPart).ToArray();
+
+        HashSet<string> values = [.. forwarders
+            .Where(forwarder => !forwarder.boxed && !forwarder.method.IsPointerSetMethod(handOwned))
+            .Select(forwarder => forwarder.method.Identifier.ValueText)];
+
+        foreach ((MethodDeclarationSyntax method, bool boxed) in forwarders)
+        {
+            if (method.TypeParameterList is not { } typeParameters || method.ReturnType is RefTypeSyntax || method.Parent is not ClassDeclarationSyntax owner ||
+                boxed == values.Contains(method.Identifier.ValueText) || !boxed && method.IsPointerSetMethod(handOwned))
+            {
+                continue;
+            }
+
+            IEnumerable<string> parameters = method.ParameterList.Parameters.Select((parameter, index) =>
+                $"{string.Concat(parameter.Modifiers.Where(modifier => modifier.IsKind(SyntaxKind.RefKeyword) || modifier.IsKind(SyntaxKind.InKeyword) || modifier.IsKind(SyntaxKind.OutKeyword)).Select(modifier => $"{modifier.Text} "))}{parameter.Type} arg{index}");
+
+            yield return (method.Identifier.ValueText, boxed, $"{method.ReturnType} ᴛNAME({string.Join(", ", parameters)})",
+                $"{MethodSet.OwnerName(owner)}.{method.Identifier.Text}{typeParameters}");
+        }
     }
 
     private static bool IsBox(ITypeSymbol type, out ITypeSymbol element)

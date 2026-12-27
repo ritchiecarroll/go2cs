@@ -6,8 +6,8 @@ partial class main_package {
 
 partial struct ints /*[]nint*/;
 
-internal static void swap(this ref ints p, nint i, nint j) { ((p)[i], (p)[j]) = ((p)[j], (p)[i]); }
-internal static void set(this ref ints p, nint i, nint v) { (p)[i] = v; }
+internal static void swap⁔(/*this*/ ref ints p, nint i, nint j) { ((p)[i], (p)[j]) = ((p)[j], (p)[i]); }
+internal static void set⁔(/*this*/ ref ints p, nint i, nint v) { (p)[i] = v; }
 
 internal static void show(ref ints p) {
     foreach (var (i, x) in range<nint>(p)) {

@@ -202,7 +202,9 @@ internal static void main() {
     });
     @do("rettwo to elements", [GoFunc("main.func35")] () => {
         var evalᴛ16 = b();
-        (sx[0], sx[1]) = ret2(x, evalᴛ16);
+
+        var (ᴛ1, ᴛ2) = ret2(x, evalᴛ16);
+        (sx[0], sx[1]) = (ᴛ1, ᴛ2);
         fmt.Println(sx);
     });
     @do("rettwo to field", [GoFunc("main.func36")] () => {
@@ -432,8 +434,8 @@ internal static void initΔ1() {
         defer(ᴛ1 => fmt.Println(ᴛ1), new map<nint, nint>{[x] = evalᴛ21}, ref ᒐ);
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     @do("literal spread", [GoFunc("init.1.func15")] () => {
-        var (ᴛ1, ᴛ2) = two();
-        var evalᴛ22 = sum(ᴛ1, ᴛ2);
+        var (ᴛ3, ᴛ4) = two();
+        var evalᴛ22 = sum(ᴛ3, ᴛ4);
         fmt.Println(new map<nint, nint>{[x] = evalᴛ22});
     });
     @do("pair conv", [GoFunc("init.1.func16")] () => {

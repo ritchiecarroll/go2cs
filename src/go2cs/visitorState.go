@@ -270,6 +270,10 @@ type Visitor struct {
 	liftedTypeNames hashset.HashSet[string]
 	liftedTypeMap   map[types.Type]string
 
+	// localDefinedTypeBases holds the struct each type declared in a function body of this file is defined over
+	// (localDefinedTypeBase).
+	localDefinedTypeBases map[types.Object]*types.Named
+
 	// structLiftCasts holds the casts the visit wrote between two lifts of one unnamed struct type, as
 	// (operand type, cast type) pairs, until the file's lifts all have their names and the pairs can be
 	// recorded (recordNamedUnnamedStructMoves).
@@ -691,6 +695,9 @@ type Visitor struct {
 	// the position map can record the source identity Go itself would have baked for the same build
 	// (goSourceIdentity). Mirrors the file entry, which the driver does not hand back to the writer.
 	sourceFilePath string
+	// lineComments are the file's spans between line comments, once lineCommentsRead (lineCommentSpans).
+	lineComments     []lineCommentSpan
+	lineCommentsRead bool
 	// cgoBindings mirrors the file entry's: this tree is cmd/cgo's types file, which no Go source of the package wrote.
 	cgoBindings bool
 	// namedReturnDeferMode is set when the current function has named return values AND uses
@@ -908,6 +915,10 @@ type Visitor struct {
 	// sliceIntoTypeParamSlots maps an expression of an unnamed slice type to the type parameter that Go assigns it to
 	// (see markSliceIntoTypeParamSlots). convExpr wraps its rendering through sliceIntoTypeParamSlot.
 	sliceIntoTypeParamSlots map[ast.Expr]types.Type
+
+	// coreFromTypeParamSlots maps an element or field of a composite literal, or the operand of a send, whose type is a
+	// type parameter over a slice or map to that unnamed slice or map type, which Go assigns it to. convExpr converts it.
+	coreFromTypeParamSlots map[ast.Expr]types.Type
 
 	// foreignStructMoveSlots maps an expression to the struct types it moves between, both of other packages and one of
 	// them unnamed (see markForeignStructMove).

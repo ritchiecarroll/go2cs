@@ -340,6 +340,15 @@ partial class runtime_package
     {
         Goroutine.ParkTransition = parkTransition;
         Goroutine.ReadyTransition = readyTransition;
+        GoNativeCall.LeaveSystemCall = leaveSystemCall;
+    }
+
+    // A system call whose arguments golib refuses (GoNativeCall.Refused): the panic unwinds through a goroutine that
+    // runs Go code again. A transition opened without the status has none to move.
+    private static void leaveSystemCall()
+    {
+        if (readgstatus(getg()) == (uint32)_Gsyscall)
+            exitsyscall();
     }
 
     // Go's ready, on the WAKER's thread (golib's Goroutine.Ready, DESIGN-gopark-goready-synctest.md):

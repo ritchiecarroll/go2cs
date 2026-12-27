@@ -103,9 +103,14 @@ func TestImportAliasTargetShadowedByOwnClassOfRenamedDirectoryIsRooted(t *testin
 	external := types.NewPackage("example.com/unet_test", "net_test")
 	external.SetImports([]*types.Package{stdNet, self})
 
+	isolateConverterPathGlobals(t)
+	currentPackageIsExternalTest = true
+
 	if got := alias(external, "go.example.com.unet", true); got != "go.net_package" {
 		t.Fatalf("external test package of unet: want %q, got %q", "go.net_package", got)
 	}
+
+	currentPackageIsExternalTest = false
 
 	// No churn: the directory named for the package already keyed the class correctly, and a
 	// package whose name differs from its directory but matches no import keeps the bare target.

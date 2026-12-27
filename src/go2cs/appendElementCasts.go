@@ -38,7 +38,8 @@ import (
 // castAppendValues marks the values of an append to a slice of elem that take a cast to elem.
 func (v *Visitor) castAppendValues(callExpr *ast.CallExpr, sliceType types.Type, elem types.Type, context *CallExprContext) {
 	_, definedSlice := types.Unalias(sliceType).(*types.Named)
-	definedSlice = definedSlice && packageStackAppendSites[callExpr] == nil
+	_, typeParamSlice := types.Unalias(sliceType).(*types.TypeParam)
+	definedSlice = (definedSlice || typeParamSlice) && packageStackAppendSites[callExpr] == nil
 	_, definedElem := types.Unalias(elem).(*types.Named)
 
 	mark := func(i int) {

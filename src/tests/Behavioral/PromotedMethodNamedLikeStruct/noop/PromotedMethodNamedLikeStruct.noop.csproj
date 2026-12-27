@@ -186,6 +186,7 @@
   <ItemGroup>
     <ProjectReference Include="$(go2csPath)core/golib/golib.csproj" />
 
+    <ProjectReference Include="$(go2csPath)core/io/io.csproj" />
     <ProjectReference Include="../embedded/PromotedMethodNamedLikeStruct.embedded.csproj" />
   </ItemGroup>
 

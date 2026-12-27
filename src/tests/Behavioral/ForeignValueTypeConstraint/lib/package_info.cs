@@ -100,7 +100,7 @@ public static partial class lib_package
     // one witness per (pointer, constraint) pair are declared once here, so every use names the same type.
 
     // <ShapeWitnesses>
-    public interface Keys_SΔshape<T> { static abstract @string String(T self); }
+    public interface Keys_SΔshape<T> : fmtꓸStringerΔshape<T> {  }
     public interface fmtꓸStringerΔshape<T> { static abstract @string String(T self); }
     public readonly partial struct Keys_SΔshapeDyn<T> : Keys_SΔshape<T> { static global::System.Func<T, @string> ᴛString; public static @string String(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛString, typeof(T), "String")(self); }
     public readonly partial struct Keys_SΔshapeOf<T> : Keys_SΔshape<T> where T : Keys_S { public static @string String(T self) => self.String(); }

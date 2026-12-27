@@ -3,12 +3,11 @@ package main
 import "fmt"
 
 // Locks in the go2cs conversion of a 3-index (full) slice expression `s[low:high:max]` whose bounds are
-// a WIDE integer type (uintptr/uint/uint32/uint64/int64). Such an expression lowers to the golib
-// `.slice(nint low, nint high, nint max)` method, which takes nint; C# does not implicitly convert
-// nuint/uint/ulong/long to nint, so an uncast bound is CS1503 ("cannot convert nuint to nint"). The
-// converter casts each wide bound to int (Go's own slice bounds are int, so the narrowing matches Go
-// semantics). A plain int / small-int bound binds directly and is left uncast. Runtime hits this in
-// mprof's `stk[:b.nstk:b.nstk]` with a uintptr b.nstk.
+// a WIDE integer type (uintptr/uint/uint32/uint64/int64). Such an expression lowers to golib's
+// `.slice(low, high, max)`, whose bounds are nint: C# does not implicitly convert nuint/uint/ulong/long to nint, so
+// an uncast bound was CS1503 ("cannot convert nuint to nint"). A uint, uint64 or uintptr now binds golib's overloads
+// for unsigned bounds as it is, and a uint32 or int64 is cast to nint. A plain int / small-int bound binds directly.
+// Runtime hits this in mprof's `stk[:b.nstk:b.nstk]` with a uintptr b.nstk.
 
 //go:noinline
 func run() {

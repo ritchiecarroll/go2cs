@@ -68,7 +68,7 @@ internal static partial void lower<T, TΔLesser>(ж<T> Ꮡp, T v)
     ref var p = ref Ꮡp.DerefOrNull();
 
     if (TΔLesser.Less(v, p)) {
-        p = v.ΔCopy();
+        assign(ref p, v);
     }
 }
 

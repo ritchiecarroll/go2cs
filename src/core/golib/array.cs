@@ -45,6 +45,21 @@ namespace go;
 
     new ref T this[nint index] { get; }
 
+    // An UNSIGNED index into a value whose type is a type parameter, Go's `s[i]` over `S ~[]E` with a uint64 i: C#
+    // finds no conversion from ulong to the nint above (CS1503). Every slice, array and named wrapper has this indexer
+    // publicly, checking the full value, and it implements this member with no box. The default body is for a wrapper
+    // that go2cs-gen wrote before the member existed: without one the type would not load under this golib (CP0006).
+    ref T this[ulong index]
+    {
+        get
+        {
+            if (index >= (ulong)Length)
+                throw RuntimeErrorPanic.IndexOutOfRange(index, Length);
+
+            return ref this[(nint)index];
+        }
+    }
+
     Span<T> ꓸꓸꓸ { get; }
 
     Span<T> ToSpan();
@@ -684,6 +699,22 @@ public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>,
         array<T> target = this;
         target.Assign(source);
         return target;
+    }
+
+    // The elements change places through the two backings, which stay where they are. An element that owns storage itself, a
+    // backing that is not there yet, and two windows of one backing keep the caller's copy.
+    bool IGoValueAssign<array<T>>.TryExchange(in array<T> other)
+    {
+        if (s_elementNeedsDeepCopy || m_array is null || other.m_array is null || m_length != other.m_length || ReferenceEquals(m_array, other.m_array))
+            return false;
+
+        Span<T> mine = ToSpan();
+        Span<T> theirs = other.ToSpan();
+
+        for (int i = 0; i < mine.Length && i < theirs.Length; i++)
+            (mine[i], theirs[i]) = (theirs[i], mine[i]);
+
+        return true;
     }
 
     public array<T> Clone()

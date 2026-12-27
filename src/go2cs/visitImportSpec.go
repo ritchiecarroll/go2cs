@@ -1248,6 +1248,14 @@ func (v *Visitor) collectMethodNamespaceUsings(file *ast.File) {
 			}
 		}
 	}
+
+	for _, typeSpec := range v.localTypeSpecs(file) {
+		for _, method := range v.definedTypeEntryMethods(typeSpec, v.getIdentType(typeSpec.Name)) {
+			if namespace, ok := v.methodPackageNamespace(method.Pkg()); ok {
+				v.methodNamespaceUsings.Add(namespace)
+			}
+		}
+	}
 }
 
 // collectTransitiveUsingAliases records, before a file's body is visited, the canonical alias of every
@@ -1304,6 +1312,12 @@ func (v *Visitor) collectTransitiveUsingAliases(file *ast.File) {
 					}
 				}
 			}
+		}
+	}
+
+	for _, typeSpec := range v.localTypeSpecs(file) {
+		for _, method := range v.definedTypeEntryMethods(typeSpec, v.getIdentType(typeSpec.Name)) {
+			v.walkTypePackages(method.Type(), seen, paths.Add)
 		}
 	}
 
@@ -1504,11 +1518,9 @@ func packageClassPath(pkgPath string, pkgName string) string {
 // differ only by case, so the parent cannot hold a second such sibling.
 //
 // `package main` never moves either: it emits as its own executable and is never referenced. An
-// external test package is decided by the name of the package it tests (`foo_test` → `foo`), so it
-// stays in its production package's namespace.
+// external test package stays in its production package's namespace: its project asks for the package it
+// tests. So a name that ends in _test is here an ordinary package's own, and is read whole.
 func packageKeepsDirectorySegment(tail, name string) bool {
-	name = strings.TrimSuffix(name, "_test")
-
 	switch {
 	case name == "" || name == tail || name == "main":
 		return false

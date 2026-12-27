@@ -53,7 +53,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("ReflectUnsafeAddrDeref.go", "ReflectUnsafeAddrDeref.cs", "ACNOgoKCpoKUgoKGgoaGgpaClpaClpKClJaCgpI=", "40-44:1;50-52:1;54-56:2;57-59:3;61-63:4;65-67:5;68-70:6;72-74:7;75-78:8;79-81:9;84-84:10;85-85:11", "", "", "", "37:39,38:9")]
+[assembly: GoPositionMap("ReflectUnsafeAddrDeref.go", "ReflectUnsafeAddrDeref.cs", "ACRQgoKCpoKUgoKGgoaGgpaClpaClpKClJaCgpKkAAgQoKiCgpKCgpSCgoKUgoKCgqaCpoKCpg==", "41-45:1;51-53:1;55-57:2;58-60:3;62-64:4;66-68:5;69-71:6;73-75:7;76-79:8;80-82:9;85-85:10;86-86:11", "", "", "", "38:39,39:9")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -75,6 +75,7 @@ public static partial class main_package
     internal partial struct opcode {}
     internal partial struct plain {}
     internal partial struct plainNamed {}
+    internal partial struct rec {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -86,5 +87,6 @@ public static partial class main_package
     // <ImportInitializers>
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
     [GoInit] internal static void initᴛᴛimportꓸreflect() => builtin.initPackage(typeof(reflect_package));
+    [GoInit] internal static void initᴛᴛimportꓸruntime() => builtin.initPackage(typeof(runtime_package));
     // </ImportInitializers>
 }

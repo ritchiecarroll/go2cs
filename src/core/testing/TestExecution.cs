@@ -2369,7 +2369,8 @@ public sealed partial class TestExecution
         if (!m_isSynctest)
             ReportEvent(new TestEvent(m_runner.Package, Name, "run", Source: Source, Line: Line));
 
-        testing_package.T t = new() { Execution = this };
+        // A running T holds a func, as Go's does, so reflect.DeepEqual of two tests' Ts answers no (testify's suites ask).
+        testing_package.T t = new() { Execution = this, Uncomparable = static () => { } };
         try
         {
             ж<testing_package.T> box = new StandardBox<testing_package.T>(t);

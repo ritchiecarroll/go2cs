@@ -347,7 +347,7 @@ func main() {
 		"var fresh = Ꮡ(f());",
 		"var readsP = @new<T>();",
 		"var apart = @new<T>();",
-		"apart.ValueSlot = v", // v.ΔCopy() at the union with P2's G1 (an extra copy after the entry copy; post-.5)
+		"assign(ref apart.ValueSlot, v);",
 		"var concrete = @new<nint>();",
 		"concrete.Value = 1;",
 		"static ж<T> carried<T, Tᴀ>(T v)",

@@ -47,7 +47,7 @@ freshly `make`d slice's elements) runs no constructor, so a value embed whose ty
 null backing and a pointer embed holds a null reference rather than a nil box; golib cannot run a constructor
 generically there. (Guarded by the `NamedTypeOverStruct` behavioral test — `var s shadowed` with explicit
 `s.ctxt.fn` and promoted `s.fn` access, plus `new(shadowed)`, vs Go.)
-<!-- The declared embed fields: src/tests/Behavioral/UnsafeOperations/UnsafeOperations.cs.target:40 `/*embed*/ public Padded Padded;`; src/tests/Behavioral/StructPointerPromotionWithInterface/StructPointerPromotionWithInterface.cs.target:20 `/*embed*/ public ж<MyError> MyError;`. The generator reads them: src/gen/go2cs-gen/Templates/StructType/StructTypeTemplate.cs:72 `private HashSet<string> DeclaredEmbedFields => m_declaredEmbedFields ??=`, and builds each in both zero-value constructors: :3559 `result.Append($"{EmbedStorage(memberName)} = new {PointerConstructedTypeName(typeName)}(nil);\r\n");` (a pointer type maps to `new StandardBox<T>(nil)`, the nil box). The declaration: src/tests/Behavioral/NamedTypeOverStruct/NamedTypeOverStruct.cs.target:94 `shadowed z = new(nil);`. Detection: src/go2cs/visitStructType.go:1462 `func (v *Visitor) structHasPromotedEmbeds(t types.Type) bool {`. -->
+<!-- The declared embed fields: src/tests/Behavioral/UnsafeOperations/UnsafeOperations.cs.target:40 `/*embed*/ public Padded Padded;`; src/tests/Behavioral/StructPointerPromotionWithInterface/StructPointerPromotionWithInterface.cs.target:20 `/*embed*/ public ж<MyError> MyError;`. The generator reads them: src/gen/go2cs-gen/Templates/StructType/StructTypeTemplate.cs:72 `private HashSet<string> DeclaredEmbedFields => m_declaredEmbedFields ??=`, and builds each in both zero-value constructors: :3598 `result.Append($"{EmbedStorage(memberName)} = new {PointerConstructedTypeName(typeName)}(nil);\r\n");` (a pointer type maps to `new StandardBox<T>(nil)`, the nil box). The declaration: src/tests/Behavioral/NamedTypeOverStruct/NamedTypeOverStruct.cs.target:94 `shadowed z = new(nil);`. Detection: src/go2cs/visitStructType.go:1464 `func (v *Visitor) structHasPromotedEmbeds(t types.Type) bool {`. -->
 
 **A C#-keyword-named embed composes generated names from the unescaped member name.** A Go struct named for a C# keyword (`type base struct{…}`) is emitted with the `@` escape (`@base`), and embedding it makes `@base` the member name. Standalone identifier positions keep the escape (the declared embed field `/*embed*/ internal @base @base;`, the constructor parameter, member accesses like `instance.@base.id`), but every *composed* generated name must strip it, because `@` is only valid leading an identifier: the `Ꮡ`-prefixed field-reference statics, the converter's `structFieldBoxName`, and the generator-owned backing field of the property form that hand-owned files may still spell (`ʗbase`; `ʗ@base` is CS1002). <!-- src/tests/Behavioral/NamedTypeOverStruct/NamedTypeOverStruct.cs.target:44 `/*embed*/ internal @base @base;` --> (Guarded by the `NamedTypeOverStruct` extension — a keyword-named embed with promoted field/method access, a keyword-keyed composite literal, and a write through `&p.id` promoted through the embed, all vs Go.)
 
@@ -1013,8 +1013,8 @@ this package's, so Go calls it through this package's interfaces only. Row `Seal
 **A type assertion finds the type too.** `lib.IsSealed(w)`, where `func IsSealed(v any) bool { _, ok := v.(Sealed); return ok }`,
 is true in Go for `type W struct{ lib.V }`, though no conversion in either package says so. The run-time search for `W`'s
 methods cannot find lib's `seal`, which is internal to lib's assembly. So the converter records the pair where `W` is
-declared, by value and by pointer, for each exported interface of the package that declares the method, and for each
-interface of the package being converted:
+declared, by value and by pointer, for each exported interface of the package that declares the method, or of a package in
+between that this one imports, directly or not, and for each interface of the package being converted:
 
 <!-- illustration: the records a declaration of W writes (not in the tree) -->
 ```csharp
@@ -1029,6 +1029,10 @@ open (`AdapterRegistry.RegisterOpen`) and golib closes it over the type argument
 `seal` with an empty body as well, which has no `GoForeignPromotion` record and which the adapter answers with an empty method
 of its own (behavioral row `SealedMarkerGenericPointer`).
 
+A package in between is otel's `trace`, whose `Span` embeds `embedded.Span` with its `span()`. The record also decides where
+`W` has a method `seal` of its own, which in Go is another method: C# would take that one for the interface's by its name,
+and the adapter calls lib's (row `SealedInterfaceBesideOwnMethod`).
+
 Such a record is written before any conversion asks for it, so it must not break a build: a pair whose adapter could not
 call a method is left out, and the assertion reads false
 ([known issue](../KnownIssues.md#another-packages-unexported-interface-method-met-through-an-embedded-struct-is-refused)).
@@ -1037,7 +1041,8 @@ call a method is left out, and the assertion reads false
      from visitTypeSpec, so a function's own types are covered. Census (go/types, sealedPairsThroughEmbed): the standard
      library, 0 types on linux/amd64 (with its tests), linux/arm64, windows/amd64, darwin/amd64 and darwin/arm64;
      client-go, apimachinery and api 0; x/tools and staticcheck 0; grpc, otel and protobuf 9 types, 23 records; etcd
-     2 types, 5 records. -->
+     2 types, 5 records.
+     2026-12-27, claude/p1-own-method-hides-iface (P1, J415): the packages in between (importersOf). -->
 
 Two shapes the accessor cannot call are refused with `GO2CS2016`
 ([known issue](../KnownIssues.md#another-packages-unexported-interface-method-met-through-an-embedded-struct-is-refused)).
@@ -1448,10 +1453,27 @@ calling the method through the embed path Go's promotion walks:
 
   The type parameters and their clauses are the ones the type itself is declared with. Without the entries a call
   still went through the embed, but a method value named nothing (CS1061), and the adapter of an interface the type
-  satisfies bound no method (CS1929). A type declared in a function body still has no entries.
+  satisfies bound no method (CS1929).
   Guarded by `ForeignGenericInstantiations` (defined.go): value, pointer and pointer-embed methods, a third package's
   methods, a chain of defined types, a constraint with a method, a type of another package, and method values,
   method expressions, defers and run-time assertions through them.
+
+- **A type declared in a function body takes the entries too.** `type local base` in a function has only promoted methods,
+  since Go lets none be declared on it. The type is lifted ahead of the function, and its entries stand beside it:
+  <!-- source: src/tests/Behavioral/LocalDefinedPromotedMethods/main.cs.target:44-50 -->
+  ```csharp
+  internal partial struct values_local /*@base*/;
+
+  // Go method set entry for 'local.Get()', which base promotes from an embedded field; local is defined over it.
+  [global::go.GoPromoted(Depth = 1)] internal static nint Get(this values_local recvᴛ) => global::System.Runtime.CompilerServices.Unsafe.As<values_local, @base>(ref recvᴛ).inner.Get();
+
+  // Go method set entry for 'local.Set()', which base promotes from an embedded field; local is defined over it.
+  [global::go.GoPromoted(Depth = 1)] internal static void Set(this ref values_local recvᴛ, nint v) => global::System.Runtime.CompilerServices.Unsafe.As<values_local, @base>(ref recvᴛ).inner.Set(v);
+  ```
+  A method value, a method expression, an interface over the type and a run-time assertion on its values all bind them. In
+  a generic function they are generic over the function's parameters that the lifted type binds, and in a library they
+  stand in the type's holder, as a package-level type's do. Guarded by `LocalDefinedPromotedMethods`, with a library
+  package, output-compared against `go run`, and by `TestDefinedTypeMethodValueEntries`.
 
 - **The entry brings the method's package namespace into scope.** `GetKind` is an extension method
   of the package that declares it, and a file can reach that package only through an aliased import

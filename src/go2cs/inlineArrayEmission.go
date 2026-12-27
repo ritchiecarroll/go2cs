@@ -596,11 +596,11 @@ func (v *Visitor) inlineArrayCopyEmission(call *ast.CallExpr) (string, bool) {
 	low, high := "0", fmt.Sprintf("%d", arrayType.Len())
 
 	if slice.Low != nil {
-		low = v.castWideIntegerToNint(slice.Low)
+		low = v.sliceBoundOperand(slice.Low)
 	}
 
 	if slice.High != nil {
-		high = v.castWideIntegerToNint(slice.High)
+		high = v.sliceBoundOperand(slice.High)
 	}
 
 	window := fmt.Sprintf("ref %s, %s, %s", v.convExpr(slice.X, nil), low, high)

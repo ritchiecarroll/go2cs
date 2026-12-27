@@ -65,11 +65,24 @@
   -->
   <PropertyGroup>
     <GoRidCompileAssets Condition="'$(GoRidCompileAssets)' == ''">true</GoRidCompileAssets>
+    <!-- Set already: by a conversion's Directory.Build.props, for the platform the module was converted for. -->
+    <_GoCompileRidConverted Condition="'$(GoCompileRuntimeIdentifier)' != ''">true</_GoCompileRidConverted>
     <GoCompileRuntimeIdentifier Condition="'$(GoCompileRuntimeIdentifier)' == ''">$(RuntimeIdentifier)</GoCompileRuntimeIdentifier>
     <GoCompileRuntimeIdentifier Condition="'$(GoCompileRuntimeIdentifier)' == ''">$(NETCoreSdkPortableRuntimeIdentifier)</GoCompileRuntimeIdentifier>
     <GoCompileRuntimeIdentifier Condition="'$(GoCompileRuntimeIdentifier)' == ''">$(NETCoreSdkRuntimeIdentifier)</GoCompileRuntimeIdentifier>
     <GoAllowReferenceFlavor>false</GoAllowReferenceFlavor>
   </PropertyGroup>
+
+  <!-- The platform the program is built for, in its runtimeconfig.json. The go.* packages carry a build for each shipped
+       platform, so a portable program finds the right LIBRARY wherever it runs, but its own code keeps the constants the
+       compiler copied from this platform's go.os (O_CREATE and four more), and a converted module the files of one platform. golib
+       (GoHostOfRecord.DescribeProgram) reads this at start-up and warns on another operating system. A conversion names its own
+       target here (GoCompileRuntimeIdentifier in its Directory.Build.props). GoAllowReferenceFlavor=true, which says that
+       the mismatch is meant, leaves it out, and with it the warning. -->
+  <ItemGroup Condition="'$(GoAllowReferenceFlavor)' != 'true' and '$(GoCompileRuntimeIdentifier)' != ''">
+    <RuntimeHostConfigurationOption Include="go2cs.BuildRuntimeIdentifier" Value="$(GoCompileRuntimeIdentifier)" />
+    <RuntimeHostConfigurationOption Include="go2cs.BuildRuntimeIdentifierConverted" Value="true" Condition="'$(_GoCompileRidConverted)' == 'true'" />
+  </ItemGroup>
 
   <!-- The RID-graph walk. The graph is read with a regular expression over its `"rid": { "#import": [...] }`
        entries, so the task needs no JSON library beyond what every MSBuild host carries. -->
@@ -262,6 +275,30 @@
     <CopyDebugSymbolFilesFromPackages>true</CopyDebugSymbolFilesFromPackages>
   </PropertyGroup>
 
+  <!--
+    THE SYMBOL FILES OF THE ASSEMBLIES THAT RUN. In a build without a RuntimeIdentifier the output holds a platform-split
+    package twice: lib/'s Windows assembly beside the application, and each platform's under runtimes/<rid>/, which is the
+    one the host loads. The SDK's switch copies the .pdb of the first and of none of the others, so on Linux and macOS a
+    frame of os, net, syscall or runtime was read from the Windows assembly's .pdb, which gave another function's line
+    (J420: os.Expand at env.go:66 where Go has 35). This copies the building platform's .pdb files beside their
+    assemblies, by the flavour resolved above. A publish takes them from the same item. With a RuntimeIdentifier there is
+    one assembly and the SDK copies its .pdb.
+  -->
+  <Target Name="GoCopyPlatformSymbols"
+          AfterTargets="ResolvePackageAssets"
+          DependsOnTargets="_GoResolveRidFlavors"
+          Condition="'$(CopyDebugSymbolFilesFromPackages)' == 'true' and '$(GoCopyPackageSymbols)' != 'false'">
+    <PropertyGroup>
+      <_GoSymbolFlavors>;@(_GoRidResolved->'%(GoRidFlavor)');</_GoSymbolFlavors>
+    </PropertyGroup>
+    <ItemGroup>
+      <_GoPlatformAssembly Include="@(RuntimeTargetsCopyLocalItems)"
+                           Condition="'%(RuntimeTargetsCopyLocalItems.RuntimeIdentifier)' != '' and $(_GoSymbolFlavors.Contains(';%(RuntimeTargetsCopyLocalItems.RuntimeIdentifier);'))" />
+      <_GoPlatformSymbols Include="@(_GoPlatformAssembly->'%(RootDir)%(Directory)%(Filename).pdb')" />
+      <ReferenceCopyLocalPaths Include="@(_GoPlatformSymbols)" Condition="Exists('%(FullPath)')" />
+    </ItemGroup>
+  </Target>
+
   <!-- The symbol files beside a single-file host, on every publish (see the file). -->
   <Import Project="$(MSBuildThisFileDirectory)go.lib.symbols.targets" Condition="'$(GoLibSymbolsTargetsImported)' != 'true'" />
 
@@ -283,6 +320,7 @@
     <Go2csDiagnosticBreakFloor>GO2CS3002</Go2csDiagnosticBreakFloor>
     <Go2csDiagnosticUnshippedRid>GO2CS3003</Go2csDiagnosticUnshippedRid>
     <Go2csDiagnosticUnshippedWindowsRid>GO2CS3004</Go2csDiagnosticUnshippedWindowsRid>
+    <Go2csDiagnosticConvertedWith>GO2CS3005</Go2csDiagnosticConvertedWith>
   </PropertyGroup>
 
   <!--
@@ -428,6 +466,53 @@
     <Error Code="$(Go2csDiagnosticBreakFloor)"
            Condition="'$(GoAllowBelowBreakFloor)' != 'true' and '@(_GoBreakFloorBelow)' != ''"
            Text="The build stops here, before compiling: @(_GoBreakFloorBelow->Count()) go2cs-built package(s) named above are below go.* $(GoBreakFloor). Set GoAllowBelowBreakFloor=true to build anyway at your own risk." />
+  </Target>
+
+  <!--
+    THE FLOOR FOR A CONVERTED PROJECT'S OWN SOURCE. GoCheckBreakFloor reads the packages a build resolves; this reads the
+    project being built (J399, docs/phase4/DESIGN-converted-by-older-release.md). A project that `go2cs -recurse=nuget`
+    converted restores the newest go.* packages of its Go minor, so after a release that broke compiled code its older
+    source builds against that release: it stops with an error that names no cause, or builds and prints something else
+    than Go. So the build fails, as GO2CS3005, when the release that converted the project is below $(GoBreakFloor):
+    - $(GoConvertedWith) in the project file names it; a prerelease or development stamp counts as its release;
+    - a converted project without it (it has $(GoInputDigest)) was converted by 1.26.12.1 or earlier. In a generated
+      Directory.Build.targets, TreatAsLocalProperty="PublishAot" is 1.26.12.1's; without it, 1.26.11.1 or older;
+    - any other project is not checked: one written by hand, or one whose Directory.Build.targets go2cs did not write.
+    The floor decides, not the release: a go.* release that does not raise it stops nobody. The text names a version to pin
+    only when a published release converted the project. GoAllowBelowBreakFloor=true makes it a warning, as for GO2CS3002.
+  -->
+  <Target Name="GoCheckConvertedWith" BeforeTargets="CoreCompile"
+          Condition="'$(DesignTimeBuild)' != 'true' and ('$(GoConvertedWith)' != '' or '$(GoInputDigest)' != '')">
+    <PropertyGroup>
+      <_GoConvertedBy>$([System.Text.RegularExpressions.Regex]::Match('$(GoConvertedWith)', '^[0-9]+([.][0-9]+){1,3}').Value)</_GoConvertedBy>
+      <_GoConvertedText>$(GoConvertedWith)</_GoConvertedText>
+      <_GoConvertedPin Condition="'$(_GoConvertedBy)' == '$(GoConvertedWith)'">$(_GoConvertedBy)</_GoConvertedPin>
+      <_GoConvertedTargets Condition="'$(GoConvertedWith)' == '' and '$(DirectoryBuildTargetsPath)' != '' and Exists('$(DirectoryBuildTargetsPath)')">$([System.IO.File]::ReadAllText('$(DirectoryBuildTargetsPath)'))</_GoConvertedTargets>
+    </PropertyGroup>
+
+    <PropertyGroup Condition="'$(_GoConvertedTargets)' != '' and $(_GoConvertedTargets.Contains('Generated by go2cs -recurse.')) and $(_GoConvertedTargets.Contains('TreatAsLocalProperty=&quot;PublishAot&quot;'))">
+      <_GoConvertedBy>1.26.12.1</_GoConvertedBy>
+      <_GoConvertedText>1.26.12.1</_GoConvertedText>
+      <_GoConvertedPin>1.26.12.1</_GoConvertedPin>
+    </PropertyGroup>
+
+    <PropertyGroup Condition="'$(_GoConvertedTargets)' != '' and $(_GoConvertedTargets.Contains('Generated by go2cs -recurse.')) and !$(_GoConvertedTargets.Contains('TreatAsLocalProperty=&quot;PublishAot&quot;'))">
+      <_GoConvertedBy>1.26.11.1</_GoConvertedBy>
+      <_GoConvertedText>1.26.11.1 or older</_GoConvertedText>
+    </PropertyGroup>
+
+    <PropertyGroup Condition="'$(_GoConvertedBy)' != '' and $([MSBuild]::VersionLessThan('$(_GoConvertedBy)', '$(GoBreakFloor)'))">
+      <_GoConvertedBelow>$(MSBuildProjectName) was converted with go2cs $(_GoConvertedText), below $(GoBreakFloor), the newest release that changed what converted code builds against (see "Upgrading" in the go2cs release notes).</_GoConvertedBelow>
+      <_GoConvertedRemedy>Convert it again with the current go2cs, or build it against the go.* packages of the release that converted it, by setting GoStdLibVersion to that release's version</_GoConvertedRemedy>
+      <_GoConvertedRemedy Condition="'$(_GoConvertedPin)' != ''">Convert it again with the current go2cs, or build with -p:GoStdLibVersion=$(_GoConvertedPin)</_GoConvertedRemedy>
+    </PropertyGroup>
+
+    <Error Code="$(Go2csDiagnosticConvertedWith)"
+           Condition="'$(_GoConvertedBelow)' != '' and '$(GoAllowBelowBreakFloor)' != 'true'"
+           Text="$(_GoConvertedBelow) $(_GoConvertedRemedy). Set GoAllowBelowBreakFloor=true to build anyway at your own risk: it can stop with another error, or build and not do what the Go program does." />
+    <Warning Code="$(Go2csDiagnosticConvertedWith)"
+             Condition="'$(_GoConvertedBelow)' != '' and '$(GoAllowBelowBreakFloor)' == 'true'"
+             Text="$(_GoConvertedBelow) $(_GoConvertedRemedy). Built anyway, because GoAllowBelowBreakFloor=true." />
   </Target>
 
   <!-- THE ROLL-FORWARD: an executable runs on a newer major .NET when no .NET 10 runtime is installed (see the

@@ -35,6 +35,10 @@
                             that runner's own "checks: <N> ok, 0 failed". -ConsumerRef is the exception path for a
                             deliberate break: it needs -ConsumerOverride citing the moved break floor and the release
                             notes' Upgrading entry, and the verdict line reads OVERRIDE.
+      X  X/SYS ON LINUX     Linux only. XSysCpuStart (the start of golang.org/x/sys/cpu) and
+                            XSysNoErrorCalls (every function of golang.org/x/sys/unix that returns no error, and the
+                            two calls under them), converted and compared the same way. The assembly these calls
+                            forward for differs per architecture, so this arm is what runs the linux-arm64 forms.
       L  GOLIB NOTICE       the go.lib arm B restored carries NOTICE at its root, identical to src/core/golib/NOTICE
                             (Go's notice for go.lib's derived parts). It gates for a folder feed and for a published
                             version above 1.26.11.1; at or below 1.26.11.1 it is a measurement, since those releases
@@ -51,7 +55,7 @@
                             measurement, since no release on nuget.org yet carries the analyzer or the [GoInternalRoot]
                             stamp, and that published reading is the arm's red.
 
-    Exit 0 when A, B, C, G, H, I, L and T pass (and D, with -GateWalkthrough); 1 otherwise. Every arm's evidence lands
+    Exit 0 when A, B, C, G, H, I, L, T and X pass (and D, with -GateWalkthrough); 1 otherwise. Every arm's evidence lands
     under -WorkRoot.
 
 .PARAMETER Feed
@@ -495,6 +499,16 @@ function Invoke-SourceCompatArm {
 }
 $verdicts += Invoke-SourceCompatArm
 
+# ---- X: golang.org/x/sys on Linux: package cpu's start, the calls without an error ----
+if ($IsLinux) {
+    foreach ($program in 'XSysCpuStart', 'XSysNoErrorCalls') {
+        $source = Join-Path $WorkRoot "X-$program-src"
+        New-Item -ItemType Directory -Force $source | Out-Null
+        Copy-Item (Join-Path $PSScriptRoot "$program/go.mod"), (Join-Path $PSScriptRoot "$program/go.sum"), (Join-Path $PSScriptRoot "$program/main.go") $source
+        $verdicts += Invoke-ConvertArm "X-$program" $source
+    }
+}
+
 # ---- D: the README walkthrough, measured, never gating -------------------------------------------
 $walk = Join-Path $WorkRoot 'D-walkthrough-src'
 New-Item -ItemType Directory -Force $walk | Out-Null
@@ -525,24 +539,36 @@ $walkVerdict = if ($setup -ne 0) { "FAIL (D-walkthrough): the Go side did not se
 # go.lib, and its AOT control reads that the target leaves a Native AOT publish untouched. NOT GATING until it has read
 # green on two trains (COORD, 2026-10-06): a go.lib without the target, every release up to 1.24.13.4, fails the guard.
 #
-# ---- F: the packages' OWN symbol files reach a consumer, measured, never gating ---------------------------------
+# ---- F: the packages' OWN symbol files reach a consumer ----------------------------------------------------------
 # PackageSymbols restores go.sort from this feed and prints a std frame's Go file:line on `dotnet run`, on a first and
 # a second unchanged single-file publish and on a framework-dependent publish; its off switch must print "none". Its
 # Native AOT run is NOT here: under go.lib's TrimMode=partial that publish compiles the whole go.* closure (about 70 min
 # on hosted linux), so it is os-matrix's own aot-smoke stage (COORD ruling 2026-10-06). The packages ship .pdb from the release that ships symbols
 # (owner ruling, 2026-10-06); every earlier release fails RUN, PUBLISH and FDD. Its frame lines are carried in the detail.
+# It gates since 2026-12-27 (COORD), as L below does: for a folder feed and for a published version above 1.26.12.1. The
+# published 1.26.12.1 and those before it fail RUN on Linux and macOS (issue 178), and what is published stays as it is.
+$publishedFeed = $Feed -match '^https?://'
+
+# Whether the arms read a PUBLISHED version at or below $floor, compared by the numeric part before any '-' suffix. A
+# version that does not parse is above every floor, so its arm gates.
+function Test-PublishedUpTo([version]$floor) {
+    $core = $null
+    return $publishedFeed -and [version]::TryParse(($Version -split '-', 2)[0], [ref]$core) -and ($core -le $floor)
+}
+
 $symbolVerdicts = @()
 foreach ($check in @(
         @{ Name = 'E-publish-symbols'; Dir = 'PublishSymbols'; Script = 'test-publish-symbols.ps1'; Extra = @{} },
         @{ Name = 'E-publish-symbols-aot'; Dir = 'PublishSymbols'; Script = 'test-publish-symbols-aot.ps1'; Extra = @{} },
-        @{ Name = 'F-package-symbols'; Dir = 'PackageSymbols'; Script = 'test-package-symbols.ps1'; Extra = @{}
+        @{ Name = 'F-package-symbols'; Dir = 'PackageSymbols'; Script = 'test-package-symbols.ps1'; Extra = @{}; Gates = -not (Test-PublishedUpTo '1.26.12.1')
            Detail = '^\s+(RUN|PUBLISH [12]|FDD|OFF|AOT): ' })) {
     $checkLog = Join-Path $WorkRoot "$($check.Name).log"
     $extra = $check.Extra
     $code = Invoke-Logged $checkLog { & (Join-Path (Join-Path $PSScriptRoot $check.Dir) $check.Script) -Version $Version -Source $Feed @extra }
     $pattern = if ($check.Detail) { "^(PASS|FAIL) |$($check.Detail)" } else { '^(PASS|FAIL) ' }
     $detail = @(Get-Content -LiteralPath $checkLog -ErrorAction SilentlyContinue | Where-Object { $_ -match $pattern } | ForEach-Object { $_.Trim() }) -join ' | '
-    $symbolVerdicts += if ($code -eq 0) { "PASS ($($check.Name)): $detail" } else { "FAIL ($($check.Name)): exit $code -- $detail (see $($check.Name).log)" }
+    $verdict = if ($code -eq 0) { "PASS ($($check.Name)): $detail" } else { "FAIL ($($check.Name)): exit $code -- $detail (see $($check.Name).log)" }
+    if ($check.Gates) { $verdicts += $verdict } else { $symbolVerdicts += $verdict }
 }
 
 # ---- T: the twin opt-in reaches a program converted OUTSIDE the repository -------------------------
@@ -656,7 +682,6 @@ function Invoke-TwinArm([string]$Mode) {
 $verdicts += Invoke-TwinArm 'core'
 $verdicts += Invoke-TwinArm 'deployed'
 $twinNuget = Invoke-TwinArm 'nuget'
-$publishedFeed = $Feed -match '^https?://'
 if ($publishedFeed) { $symbolVerdicts += $twinNuget } else { $verdicts += $twinNuget }
 
 # ---- L: go.lib carries golib's NOTICE ---------------------------------------------------------------------------
@@ -665,7 +690,7 @@ if ($publishedFeed) { $symbolVerdicts += $twinNuget } else { $verdicts += $twinN
 # loses it is silent. The arm reads the go.lib arm B restored into its fresh cache (what a consumer receives) and compares
 # it with this tree's file, line endings normalized. It gates for a folder feed (the pre-publish pack) and for a published
 # version above 1.26.11.1. A published version at or below 1.26.11.1 is only measured, because every go.lib up to it
-# shipped without the file. The comparison reads the numeric part before any '-' suffix; a version that does not parse gates.
+# shipped without the file.
 function Get-NoticeVerdict {
     $name = 'L-golib-notice'
     $source = Join-Path $repoSrc 'core/golib/NOTICE'
@@ -680,10 +705,7 @@ function Get-NoticeVerdict {
     return "PASS ($name): go.lib $Version carries NOTICE at its root, identical to src/core/golib/NOTICE ($(@($want.TrimEnd("`n") -split "`n").Count) lines)"
 }
 $noticeVerdict = Get-NoticeVerdict
-$noticeFloor = [version]'1.26.11.1'
-$noticeCore = $null
-$noticeMeasureOnly = $publishedFeed -and [version]::TryParse(($Version -split '-', 2)[0], [ref]$noticeCore) -and ($noticeCore -le $noticeFloor)
-if ($noticeMeasureOnly) { $symbolVerdicts += $noticeVerdict } else { $verdicts += $noticeVerdict }
+if (Test-PublishedUpTo '1.26.11.1') { $symbolVerdicts += $noticeVerdict } else { $verdicts += $noticeVerdict }
 
 # ---- I: GO2CS0022 reaches a consumer of go.lib ------------------------------------------------------------------
 # docs/phase4/DESIGN-internal-package-marking.md: Go internal and vendored packages stay public to .NET, are marked with

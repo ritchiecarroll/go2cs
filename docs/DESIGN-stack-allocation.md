@@ -21,8 +21,8 @@ heap, so any test that counts allocations reads more than Go does.
 allocation reports at least 1, whether or not golib's counter sees it. So parity means removing the allocation. Taking
 it out of the counter changes nothing: an allocation the counter does not charge still fails a want-zero assert on
 its bytes. `AllocsPerRun` also calls the function once before it measures, so storage that is created on first use
-and reused afterwards does not show in the reading. <!-- src/core/testing/testing.cs:1345 (`if (allocated == 0L)`),
-:1328 (`initialization — and JIT compilation here — must not count against f.`). The floor: src/core/testing/testing.cs:1250
+and reused afterwards does not show in the reading. <!-- src/core/testing/testing.cs:1299 (`if (allocated == 0L)`),
+:1282 (`initialization — and JIT compilation here — must not count against f.`). The floor: src/core/testing/testing.cs:1204
 (`nonzero bytes with a nonzero count ⟹ the COUNT is reported, floored at 1;`). -->
 
 **Where Go decides.** Go makes the decision at one of two places:
@@ -144,7 +144,7 @@ Three facts about C# decide the design:
 
 An `array<T>` value is a wrapper over its own `T[]`, so every `[N]T` value Go keeps inline needs a separate array on
 the managed heap. That is [REC-A, the array-value storage record](phase4/DESIGN-array-value-storage.md), and this
-record does not replace it. <!-- src/core/golib/array.cs:144 (`public readonly partial struct array<T>`), :157
+record does not replace it. <!-- src/core/golib/array.cs:159 (`public readonly partial struct array<T>`), :172
 (`internal readonly T[] m_array;`). -->
 
 ## The options
@@ -349,7 +349,7 @@ before it can read zero.
 go/types classification, controlled by a one-site-per-class probe); R's karatsuba finding (COORD inbox
 2026-10-21T07:59:24Z, windows); G's TestMulUnbalanced rooting (docs/phase4/DATA-hop126-deferred-allocs.md:147
 (`5,723,096 B for a 400,320 B input, a ratio of 14`)); lane H's readings (docs/phase4/DATA-hop126-deferred-allocs.md).
-The harvest the oracle reuses: src/go2cs/stackAppendHints.go:697 (`"-gcflags=-m -d=variablemakehash=vy"`). Go
+The harvest the oracle reuses: src/go2cs/stackAppendHints.go:696 (`"-gcflags=-m -d=variablemakehash=vy"`). Go
 sources read at the pinned toolchain: GOROOT/src/math/big/natmul.go:164 and GOROOT/src/math/big/natmul.go:257 (karatsuba, karatsubaSqr),
 GOROOT/src/math/big/escape_test.go:43-50 (TestSqrAlloc's three sizes), GOROOT/src/crypto/sha256/sha256_test.go:474-487,
 GOROOT/src/crypto/internal/fips140/sha256/sha256.go:149-153 (New), GOROOT/src/crypto/internal/fips140/mldsa/mldsa.go:451-540

@@ -299,7 +299,9 @@ internal static error processClientHello⁔(/*this*/ ж<serverHandshakeStateTLS1
         return errors.New(tlsCurvePreferencesˢ);
     }
     var evalᴛ2 = c.config.rand();
-    (hs.sharedKey, hs.hello.serverShare, err) = ke.serverSharedSecret(evalᴛ2, clientKeyShare.data);
+
+    var (ᴛ1, ᴛ2, ᴛ3) = ke.serverSharedSecret(evalᴛ2, clientKeyShare.data);
+    (hs.sharedKey, hs.hello.serverShare, err) = (ᴛ1, ᴛ2, ᴛ3);
     if (err != nil) {
         c.sendAlert(alertIllegalParameter);
         return errors.New(tlsInvalidClientKeyShareˢ);

@@ -319,7 +319,7 @@ func (v *Visitor) visitReturnStmt(returnStmt *ast.ReturnStmt) {
 
 				temp := v.getTempVarName(strings.TrimPrefix(v.namedReturnNames[i], "@"))
 				lhs[i] = "var " + temp
-				inPlaceAssigns = append(inPlaceAssigns, valueAssignCall(inPlaceMethods[i], target, temp)+";")
+				inPlaceAssigns = append(inPlaceAssigns, v.valueAssignCall(inPlaceMethods[i], target, temp)+";")
 			}
 
 			result.WriteString("(" + strings.Join(lhs, ", ") + ") = ")
@@ -327,7 +327,7 @@ func (v *Visitor) visitReturnStmt(returnStmt *ast.ReturnStmt) {
 			if inPlaceMethods[0] != "" {
 				singleInPlace = true
 				copiesInPlace = true
-				result.WriteString(valueAssignOpen(inPlaceMethods[0], assignTargets[0]))
+				result.WriteString(v.valueAssignOpen(inPlaceMethods[0], assignTargets[0]))
 			} else {
 				result.WriteString(assignTargets[0] + " = ")
 			}
@@ -452,7 +452,7 @@ func (v *Visitor) visitReturnStmt(returnStmt *ast.ReturnStmt) {
 					actual := tuple.At(i).Type()
 
 					// A type parameter reads as its constraint interface below, so its core type comes first.
-					if converted := v.typeParamTupleElement(declared, actual, tempNames[i]); converted != "" {
+					if converted := v.convertedTupleElement(declared, actual, tempNames[i]); converted != "" {
 						result.WriteString(converted)
 					} else if declaredIsIface, declaredIfaceEmpty := isInterface(declared); declaredIsIface && !types.Identical(declared, actual) {
 						if declaredIfaceEmpty {
@@ -867,7 +867,7 @@ func (v *Visitor) crossBaseConstCastFor(targetType types.Type, expr ast.Expr) st
 // multi-value call forwarded as the whole result list whose elements must be converted to the declared
 // results: a declared interface result the call returns as a concrete, non-interface type, or a func
 // result the call returns as a func type that renders as a different delegate, or a type parameter the
-// call returns as its core type. Such a return is
+// call returns as its core type, or a directional channel the call returns as a bidirectional one. Such a return is
 // deconstructed into temps and each element converted (see visitReturnStmt), and a function literal
 // with such an arm cannot take its delegate type from its body (see convFuncLit). The call's tuple is
 // returned with the answer.
@@ -900,8 +900,9 @@ func (v *Visitor) forwardedReturnNeedsConversion(result ast.Expr, resultParams *
 			return tuple, true
 		}
 
-		// A type parameter and its core type, either way round (typeParamTupleElement).
-		if v.typeParamTupleElement(declared, actual, "x") != "" {
+		// A type parameter and its core type, either way round, or a channel that takes a direction
+		// (convertedTupleElement).
+		if v.convertedTupleElement(declared, actual, "x") != "" {
 			return tuple, true
 		}
 	}

@@ -284,8 +284,14 @@ public static partial class GoReflect
         public Type? DeclaringType => Path is { Length: > 0 } ? Path[^1].DeclaringType : null;
         internal readonly bool[] BoxHop;
 
-        /// <summary>Whether the field is a Go array held inline (go.arrays), which reflection does not read or address.</summary>
+        /// <summary>Whether the field is a Go array held inline (go.arrays): <see cref="Type"/> is the member.</summary>
         internal readonly bool IsInlineArray;
+
+        /// <summary>
+        /// The managed type of the field's Go VALUE, which a reflect.Value and a StructField carry: <see cref="Type"/>, and for
+        /// an array held inline golib's array of its elements, the one form every Go array value has.
+        /// </summary>
+        public Type GoType => IsInlineArray ? InlineArrayDoorOf(this).GoArrayType : Type;
 
         /// <summary>Whether the field is the readonly alignment carrier of a Go [0]T field (<see cref="GoAlignmentCarrierAttribute"/>).</summary>
         internal readonly bool IsAlignmentCarrier;
@@ -332,9 +338,6 @@ public static partial class GoReflect
             if (IsAlignmentCarrier)
                 return ZeroValueOf(Type, ArrayDims);
 
-            if (IsInlineArray)
-                throw inlineFieldPanic(this);
-
             object? current = structValue;
 
             for (int i = 0; i < Path.Length && current is not null; i++)
@@ -344,6 +347,9 @@ public static partial class GoReflect
                 if (BoxHop[i] && current is not null)
                     current = ReadPointerSlot(current);
             }
+
+            if (IsInlineArray && current is not null)
+                return InlineArrayDoorOf(this).CopyOf(current);
 
             // A twin's C# field holds the cell; the Go field is the generic struct it stores.
             if (IsTwin && current is not null)
@@ -627,10 +633,19 @@ public static partial class GoReflect
     [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("AOT", "IL3050", Justification = global::go.GoTypeRegistry.AotReflectOnlyJustification)]
     public static object FieldAliasBox(object parentBox, GoFieldInfo field)
     {
-        // An inline array, and a readonly [0]T carrier, have no writable alias here (7.7.4, item 2).
-        if (field.IsInlineArray || field.IsAlignmentCarrier)
-            throw inlineFieldPanic(field);
+        // A readonly [0]T carrier has no writable alias here (7.7.4, item 2).
+        if (field.IsAlignmentCarrier)
+            throw alignmentCarrierPanic(field);
 
+        object box = fieldBox(parentBox, field);
+
+        // The pointer to an array held inline names the member; Go's *[N]T is made from it.
+        return field.IsInlineArray ? InlineArrayDoorOf(field).PointerTo(box) : box;
+    }
+
+    [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("AOT", "IL3050", Justification = global::go.GoTypeRegistry.AotReflectOnlyJustification)]
+    private static object fieldBox(object parentBox, GoFieldInfo field)
+    {
         if (fieldBoxFromTable(parentBox, field) is { } tabled)
             return field.IsBlankOverArray ? withBlankZero(tabled, field) : tabled;
 
@@ -816,6 +831,13 @@ public static partial class GoReflect
 
         return box.ReflectElementAt(index, StorageType(elemType));
     }
+
+    /// <summary>
+    /// The elements of the array <paramref name="containerBox"/> points to, as a window over their own memory, when they are
+    /// not golib's array (native memory, an array held inline in its struct); null when they are, and the array's value,
+    /// which shares them, is the container to slice.
+    /// </summary>
+    public static object? ArrayWindowOfBox(object containerBox, Type elemType) => (containerBox as IGoReflectBox)?.ArrayWindow(elemType);
 
     /// <summary>
     /// An element-alias <c>ж&lt;E&gt;</c> over a DETACHED container VALUE (a slice result of

@@ -1394,7 +1394,9 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 			// (CS1929). The depth-1 embed above and the selector paths already take the same rename.
 			deepEmbedName := getCoreSanitizedIdentifier(deep.fieldName)
 
-			if structFieldDeclCollides(deep.fieldName, declaredStructType, structTypeName) {
+			// The accessor has the field's name in the struct that declares it, renamed there as well: `Alias{ io.ReadWriter }`,
+			// an alias of lib's struct ReadWriter, gives ΔReadWriter.
+			if structFieldDeclCollides(deep.fieldName, declaredStructType, structTypeName) || fieldCollidesWithOwnerType(deep.fieldName, deep.owner) {
 				deepEmbedName = typeCollidingFieldName(deepEmbedName)
 			}
 
@@ -1722,6 +1724,7 @@ func namedTypeVisibleFrom(t types.Type, from *types.Package) bool {
 type deepPromoted struct {
 	iface     types.Type
 	fieldName string
+	owner     types.Type // the struct that declares the field
 	methods   []*types.Func
 	every     bool
 	hops      [][]*types.Var // where fieldName does not reach the field: the embeds to the value each method is called on
@@ -1766,9 +1769,9 @@ func deepPromotedInterfaces(structType types.Type, from *types.Package) []deepPr
 	// can come to one field through each. The field is what the interface is reached by, and it counts once.
 	seenField := map[*types.Var]bool{}
 
-	var walk func(st *types.Struct, depth int)
+	var walk func(owner types.Type, st *types.Struct, depth int)
 
-	walk = func(st *types.Struct, depth int) {
+	walk = func(owner types.Type, st *types.Struct, depth int) {
 		for i := range st.NumFields() {
 			field := st.Field(i)
 
@@ -1790,7 +1793,7 @@ func deepPromotedInterfaces(structType types.Type, from *types.Package) []deepPr
 
 			switch underlying := fieldType.Underlying().(type) {
 			case *types.Struct:
-				walk(underlying, depth+1)
+				walk(fieldType, underlying, depth+1)
 			case *types.Interface:
 				if depth == 0 || underlying.Empty() || !isNamedType(fieldType) || !namedTypeVisibleFrom(fieldType, from) {
 					continue
@@ -1809,7 +1812,7 @@ func deepPromotedInterfaces(structType types.Type, from *types.Package) []deepPr
 				reached := selected == field
 
 				if !reached && memberHasHiddenMethods(structType, selected, field, underlying, methodSet, from) {
-					found = append(found, deepPromoted{iface: fieldType, fieldName: field.Name(), member: true})
+					found = append(found, deepPromoted{iface: fieldType, fieldName: field.Name(), owner: owner, member: true})
 					continue
 				}
 
@@ -1842,13 +1845,13 @@ func deepPromotedInterfaces(structType types.Type, from *types.Package) []deepPr
 				}
 
 				if len(through) > 0 {
-					found = append(found, deepPromoted{iface: fieldType, fieldName: field.Name(), methods: through, every: len(through) == underlying.NumMethods(), hops: hops})
+					found = append(found, deepPromoted{iface: fieldType, fieldName: field.Name(), owner: owner, methods: through, every: len(through) == underlying.NumMethods(), hops: hops})
 				}
 			}
 		}
 	}
 
-	walk(st, 0)
+	walk(structType, st, 0)
 
 	return found
 }
@@ -1875,6 +1878,11 @@ func memberHasHiddenMethods(structType types.Type, selected types.Object, field 
 	member, ok := selected.(*types.Var)
 
 	if !ok || !member.Embedded() {
+		return false
+	}
+
+	// go2cs-gen cannot select the member where it has the struct's own name, which the C# struct renames (takesForwarders).
+	if named, ok := types.Unalias(structType).(*types.Named); ok && named.Obj().Name() == member.Name() {
 		return false
 	}
 

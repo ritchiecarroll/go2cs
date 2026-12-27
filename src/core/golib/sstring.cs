@@ -141,6 +141,20 @@ namespace go;
         return new(m_value.Slice((int)low, (int)(high - low)));
     }
 
+    // The pair for an unsigned bound: SliceBound keeps the number Go's panic names.
+    [EditorBrowsable(EditorBrowsableState.Never)] public sstring slice(SliceBound low)
+    {
+        return slice(low, m_value.Length);
+    }
+
+    [EditorBrowsable(EditorBrowsableState.Never)] public sstring slice(SliceBound low, SliceBound high)
+    {
+        if (low.PastInt | high.PastInt)
+            throw RuntimeErrorPanic.LengthSliceBoundsOutOfRangeU(low, high, m_value.Length);
+
+        return slice(low.Value, high.Value);
+    }
+
     // `[]byte(s[a:b])`: converting a string to a byte slice copies in Go, so materialize a detached
     // slice<byte> over a fresh array rather than aliasing the view.
     public slice<byte> Slice(int start, int length)

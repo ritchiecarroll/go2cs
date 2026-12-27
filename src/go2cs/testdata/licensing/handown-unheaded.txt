@@ -96,6 +96,7 @@ own testing/ExportTest.cs
 own testing/HostDescriptorLimit.cs
 own testing/LongPathTree.cs
 own testing/PackageAncestry.cs
+own testing/ParentProcesses.cs
 own testing/TestFlagBridge.cs
 own testing/TestFormat.cs
 own testing/TestHost.cs

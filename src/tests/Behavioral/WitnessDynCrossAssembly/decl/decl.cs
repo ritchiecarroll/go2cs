@@ -17,7 +17,7 @@ internal static partial @string Apply⁔<C, CΔnamed>(/*this*/ ref Applier<C, C�
 {
     c = c.ΔCopy();
 
-    a.last = c.ΔCopy();
+    assign(ref a.last, c);
     if (AreEqual(c, @new<C>().ValueSlot)) {
         return "<nil>";
     }

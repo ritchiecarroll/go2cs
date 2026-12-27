@@ -227,19 +227,18 @@ public class ArrayPointerIdentityTests
         OnePointer(bare, bare);
     }
 
-    // Known issue "An array inside a struct or an array, and its own first element, are unequal as `unsafe.Pointer`": the
-    // field is a place in its struct, which its first field must equal, and the element a place in the array's backing. A
-    // cure turns the last two assertions red and retires the entry.
+    // The field is a place in its struct, which its first field must equal, and the element a place in the array's backing:
+    // unsafe.Pointer has one number for the two (GoReflect.ArrayPlaces.cs, ArrayPlaceTests).
     [TestMethod]
-    public void KnownIssueAnArrayFieldAndItsFirstElementAreUnequalAsUnsafePointersPinned()
+    public void AnArrayFieldAndItsFirstElementAreOneUnsafePointer()
     {
         ref holder x = ref heap(new holder { arr = new array<nint>(4) }, out ж<holder> Ꮡx);
         ж<array<nint>> field = Ꮡx.of((ref holder v) => ref v.arr);
         slice<array<nint>> rows = new[] { new array<nint>(4), new array<nint>(4) };
 
         Assert.IsTrue(field == Window(x.arr[..]), "typed, they are one pointer");
-        Assert.IsFalse(@unsafe.Pointer.FromPinnedBox(field) == @unsafe.Pointer.FromPinnedBox(field.at<nint>(0)), "Go: true");
-        Assert.IsFalse(@unsafe.Pointer.FromPinnedBox(Ꮡ(rows, 1)) == @unsafe.Pointer.FromPinnedBox(Ꮡ(rows[1], 0)), "Go: true");
+        Assert.IsTrue(@unsafe.Pointer.FromPinnedBox(field) == @unsafe.Pointer.FromPinnedBox(field.at<nint>(0)), "the field and its first element");
+        Assert.IsTrue(@unsafe.Pointer.FromPinnedBox(Ꮡ(rows, 1)) == @unsafe.Pointer.FromPinnedBox(Ꮡ(rows[1], 0)), "the row and its first element");
     }
 
     [TestMethod]

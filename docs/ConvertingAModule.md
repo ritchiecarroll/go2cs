@@ -39,13 +39,14 @@ a genuine dependency graph:
 mkdir colordemo
 cd colordemo
 go mod init example.com/colordemo
-go mod edit -go=1.26
+go mod edit "-go=1.26"
 ```
 
 `go mod init` can write the version of the Go you have installed into `go.mod`, and go2cs refuses a module whose `go`
-line names a newer Go than the one it converts with. The last command sets that line to Go 1.26.
+line names a newer Go than the one it converts with. The last command sets that line to Go 1.26; without the
+quotes, PowerShell splits its argument at the dot. <!-- H, 2026-12-26, go2cs 1.26.12.1: unquoted, PowerShell 7.6.7 and 5.1 pass `-go=1` and `.26`, and go refuses it. -->
 <!-- C5, 2026-12-21, linux-x64, Go 1.27.5: `go mod init` wrote `go 1.27.5` and the conversion was refused; with
-     `go mod edit -go=1.26` steps 1-4 passed (5 of 5 packages, build 0 warnings, run output as expected). -->
+     `go mod edit -go=1.26` (bash) steps 1-4 passed (5 of 5 packages, build 0 warnings, run output as expected). -->
 
 Create `main.go` with this content (`go mod tidy` needs a real source file — with none present it
 reports `warning: "all" matched no packages`):
@@ -60,7 +61,8 @@ func main() {
 }
 ```
 
-To create the file from the command line, paste one of these. Each writes exactly the program above:
+To create the file from the command line, paste one of these. Each writes the program above, with
+spaces for its tab, because a shell can take a pasted tab for a request to complete a word:
 
 ```powershell
 @'
@@ -233,7 +235,13 @@ To ship the app, `dotnet publish -c Release -r <runtime>` produces a self-contai
 program ([Tuning converted code](Tuning.md#choosing-a-deployment) compares it with the JIT and Native AOT). A converted project trims in partial mode: the .NET framework is trimmed, while golib, the
 converted packages and the app itself are kept whole, so the members they reach by reflection survive the
 publish. A project may set its own `TrimMode`. The publish prints IL2104 trim warnings, and the program still runs
-([Limitations](Limitations.md#what-works-but-costs-you-something) says what they mean).
+([Limitations](Limitations.md#what-works-but-costs-you-something) says what they mean). If you add C# code of your own that
+uses `System.Text.Json`, it needs [one property](ConsumingGoFromCSharp.md#good-to-know) in the project.
+
+Where the target machine has the .NET 10 runtime, add `--self-contained false` and the publish leaves the runtime out; such a
+publish is not trimmed. With go2cs 1.26.12.1 or earlier that stops with NETSDK1102: add
+`-p:PublishTrimmed=false` as well, and for a single file `-p:EnableCompressionInSingleFile=false`.
+<!-- 2026-12-27 (P1): golib's go.lib.aot.targets turns both off for such a publish, _GoFrameworkDependentPublishUntrimmed. -->
 
 _Expected output:_
 
@@ -310,7 +318,7 @@ go2cs -tests -recurse -test-action all -go2cspath path/to/go2cs/src path/to/modu
 - **It needs a go2cs clone of the converter's own release.** The generated projects reference the converted standard
   library on disk, so `-go2cspath` names the `src` folder of a go2cs clone, as an absolute path (or set `GO2CSPATH`).
   A clone of another release is refused. `go2cs -version` prints the release, and its tag is `nuget-` and that
-  version: `git clone --branch nuget-1.26.12.1 https://github.com/ritchiecarroll/go2cs.git`.
+  version: `git clone --branch nuget-1.26.12.2 https://github.com/ritchiecarroll/go2cs.git`.
 - **The first run takes several minutes**, because it builds the part of the standard library the module uses.
 - **The output root sits outside the module's own source tree.**
 - **The Go release must match.** A module that needs a newer Go than the converted standard library is refused,
@@ -427,6 +435,34 @@ or a `-p:go2csPath` build global if the runtime root later moves. That props als
 converted for (the host, unless `-platforms` names another); a conversion by go2cs 1.26.11.1 or earlier records none
 and needs the flags above.
 
+### Less disk for a build
+
+.NET copies everything a library references into the library's own output folder. A converted module has many packages, and
+each of them reaches most of the standard library, so a build of a large module fills gigabytes with copies that no program
+reads. `dotnet build -p:GoCopyReferencesToLibraryOutput=false` leaves them out: the output folder of a converted library then
+holds that library's assembly alone, and a program's holds everything it needs, as before.
+
+The switch is for a tree **whose modules bring no `golang.org/x` packages of their own**. The standard library holds a copy of
+some of them (`golang.org/x/net`, `x/text`, `x/crypto` and `x/sys`). Where a module requires them too, the test program of
+`go2cs -tests` finds the standard library's copy only through the copied files, and without them it ends at its start with a
+`FileNotFoundException` that names `go.vendor.golang.org.x...`. Programs without tests are not affected.
+
+With the switch:
+
+- Something that takes a library from its output folder instead of referencing its project, as a `Reference` with a
+  `HintPath` does, needs the assemblies that the library references beside it. Build that library without
+  the switch. A reference with `Private="true"` is copied all the same, and a library with `EnableDynamicLoading=true`,
+  .NET's property for a plugin, always gets the copies.
+- A program with `DisableTransitiveProjectReferences=true` that references the library, and not what the library
+  references, builds and stops at its start with a `FileNotFoundException`. Remove the property, or reference those projects
+  too. A program below the converted output root gets a build warning that names the assemblies; one elsewhere, which does
+  not read go2cs's build files, gets none.
+- A folder from a build without the switch keeps its copies, and a build with the switch does not renew them. Where one is
+  out of date it warns and names the folder: delete it once, or the whole `.artifacts` folder, and build again.
+<!-- src/core/golib/buildTransitive/go.lib.output.targets. .NET's default filled 9 GB beside 175 MB for a build of most of the
+     standard library (P1, 2026-12-26, linux-x64). The switch was the default for a day, until k8s.io/api's test program did
+     not start (P4, 2026-12-27, J475). -->
+
 ## Mapping modules to NuGet packages
 
 With `-recurse=nuget`, go2cs asks the [nugetgo.net](https://nugetgo.net) registry whether someone has already
@@ -434,8 +470,22 @@ converted and published each third-party module. A mapped module is **referenced
 exact-pinned `PackageReference` per module. A mapping applies only when a published version describes itself (in
 `go2cs/source-metadata.txt`) as that module, at exactly the version your build selects, and was built for this
 go2cs release; the highest such revision wins. Anything else converts locally, and the end-of-run table says why.
-A module supplied by a `replace` directive is never mapped. A mapped package that itself depends on another
-third-party package is not yet tested end to end.
+A module supplied by a `replace` directive is never mapped.
+
+A mapped package that itself requires a third-party module applies only when your build selects the version of that
+module that the package was built against. For example, the package for `github.com/spf13/cobra` v1.10.2 was built
+against `github.com/spf13/pflag` v1.0.9, which `go get github.com/spf13/cobra@v1.10.2` selects. If your `go.mod` selects
+pflag v1.0.10, go2cs converts cobra from source instead, and a warning says why. The program works both ways.
+`go list -m all` shows the versions your build selects.
+<!-- 2026-12-27: run with go2cs 1.26.12.1 against nuget.org, a cobra program with each of the two versions of pflag: both build,
+     and both print what Go prints. The rule is closeNuGetSubstitutions in src/go2cs/nugetSubstitution.go. -->
+
+**A tree with a mapped package stays on its release.** The package was built for one go2cs release, and it does not restore
+beside the `go.*` packages of a later one. So the generated `Directory.Build.props` names the converter's own release exactly,
+and the program keeps building when a later release comes out. To take the later release, convert again with it. A tree
+without a mapped package takes the newest `go.*` release of its Go minor, as described under
+[how to use the packages](ConsumingGoFromCSharp.md#a-five-minute-start). A program that go2cs 1.26.12.1 converted takes the newest in
+both cases: convert it again, or build it with `-p:GoStdLibVersion=1.26.12.1`.
 
 The choices are pinned, with each package's SHA-512, in `go2cs.nuget.lock` in the output root. A later run reuses
 the pin offline, warns if a source now disagrees, and refuses a package whose bytes no longer match.

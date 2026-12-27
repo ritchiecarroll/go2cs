@@ -61,4 +61,37 @@ public class FieldPointerEqualityTests
         Assert.IsFalse(ReflectField(s, "B") == s.of(S.ᏑA), "another field of the same struct is another pointer");
         Assert.IsFalse(ReflectField(t, "A") == s.of(S.ᏑA), "the same field of another struct is another pointer");
     }
+
+    // A Go struct with a field T and a type parameter of that name: the converter declares the field `ΔT`.
+    private struct Renamed<T>
+    {
+        internal nint n;
+        internal T ΔT;
+
+        internal static ref T ᏑΔT(ref Renamed<T> instance) => ref instance.ΔT;
+    }
+
+    private struct Outer
+    {
+        internal Renamed<@string> ʗRenamed;
+
+        internal static ref Renamed<@string> ᏑRenamed(ref Outer instance) => ref instance.ʗRenamed;
+        internal static ref @string ᏑΔT(ref Outer instance) => ref instance.ʗRenamed.ΔT;
+    }
+
+    [TestMethod]
+    public void ARenamedFieldHasTheGoOffsetOfItsGoName()
+    {
+        ж<Renamed<@string>> r = Ꮡ(new Renamed<@string>());
+
+        Assert.AreEqual((nint)8, FieldRefBox<@string>.GoFieldOffsetOf(r, (FieldRefFunc<Renamed<@string>, @string>)Renamed<@string>.ᏑΔT), "ΔT is Go's T, after an int");
+    }
+
+    [TestMethod]
+    public void APromotedRenamedFieldIsOnePointerHoweverItIsTaken()
+    {
+        ж<Outer> o = Ꮡ(new Outer());
+
+        Assert.IsTrue(o.of(Outer.ᏑΔT) == o.of(Outer.ᏑRenamed).of(Renamed<@string>.ᏑΔT), "&o.T == &o.Renamed.T, as in Go");
+    }
 }
