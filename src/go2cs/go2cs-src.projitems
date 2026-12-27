@@ -387,6 +387,8 @@
     <None Include="$(MSBuildThisFileDirectory)diagnosticOutput.go" />
     <None Include="$(MSBuildThisFileDirectory)diagnosticProfiling.go" />
     <None Include="$(MSBuildThisFileDirectory)directiveOperations.go" />
+    <None Include="$(MSBuildThisFileDirectory)discardedDereference.go" />
+    <None Include="$(MSBuildThisFileDirectory)discardedDereference_test.go" />
     <None Include="$(MSBuildThisFileDirectory)disclosedParentAggregation_test.go" />
     <None Include="$(MSBuildThisFileDirectory)disclosureHalves_test.go" />
     <None Include="$(MSBuildThisFileDirectory)disclosureRecordPin_test.go" />

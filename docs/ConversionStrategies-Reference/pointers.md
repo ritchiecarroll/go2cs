@@ -5706,6 +5706,32 @@ over a slice pointer, and the panic text of a nil pointer; by
 `AddressOfFieldThroughConversionNative`, linux only, for libc's shift over pages the kernel owns; and
 by GolibTests' `PointerNilCheckTests`, one arm per spelling of a Go pointer and of nil.)
 
+## A dereference whose value the program does not use is written with its nil check
+`_ = *p` and `_ = p.v` are nil checks in Go: a nil `p` panics at that line although nothing takes the value. A pointer
+parameter that needs no box is a C# reference to the struct, and C# carries out no read through a reference where nothing
+takes the value, so the check is written in words with golib's `nonnil`:
+
+<!-- source: src/tests/Behavioral/NilDereferenceOfUnusedValue/main.go:102 -->
+```go
+func param(p *node)           { _ = p.v; steps++ }
+```
+<!-- source: src/tests/Behavioral/NilDereferenceOfUnusedValue/main.cs.target:281-284 -->
+```csharp
+internal static void param(ref node p) {
+    _ = builtin.nonnil(ref p).v;
+    steps++;
+}
+```
+A local variable that only `_ =` reads counts as well: `x := p.v; _ = x` checks `p` where `x` is set. A pointer that an
+expression dereferences twice is checked once. A value that the program does use needs nothing, since its read throws; and
+so does an operand of a call or of an index, which C# reads to pass it on.
+
+The address of a field dereferences too: at `x := &p.w` a nil `p` panics, whether or not `x` is used. There the box
+itself refuses, at `var x = p.Ꮡw;`, both for a nil variable and for the box that stands for the word `nil` or for a nil
+embedded pointer.
+
+Guarded by: `NilDereferenceOfUnusedValue`, `NilEmbeddedPointerAddress`, `TestADiscardedDereferenceChecksItsPointer`.
+
 ## `unsafe.Pointer(p)` on a pointer PARAMETER renders the box, never a deref
 A pointer parameter is emitted as the box `ж<T> Ꮡp` plus a deref'd VALUE alias
 (`ref var p = ref Ꮡp.DerefOrNull()`; the strict `ref Ꮡp.Value` when this rule was written). Taking its address through

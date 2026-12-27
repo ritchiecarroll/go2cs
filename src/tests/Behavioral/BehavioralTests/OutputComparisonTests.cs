@@ -2948,6 +2948,12 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckNilCompareShapes() => CheckTarget("NilCompareShapes");
 
     [TestMethod]
+    public void CheckNilDereferenceOfUnusedValue() => CheckTarget("NilDereferenceOfUnusedValue");
+
+    [TestMethod]
+    public void CheckNilEmbeddedPointerAddress() => CheckTarget("NilEmbeddedPointerAddress");
+
+    [TestMethod]
     public void CheckNilFuncIfaceMethodValue() => CheckTarget("NilFuncIfaceMethodValue");
 
     [TestMethod]

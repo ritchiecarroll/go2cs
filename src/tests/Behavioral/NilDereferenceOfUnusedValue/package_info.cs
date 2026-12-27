@@ -1,0 +1,155 @@
+// go2cs code converter defines `global using` statements here for imported type
+// aliases as package references are encountered via `import' statements. Exported
+// type aliases that need a `global using` declaration will be loaded from the
+// referenced package by parsing its 'package_info.cs' source file and reading its
+// defined `GoTypeAlias` attributes.
+
+// Package name separator "dot" used in imported type aliases is extended Unicode
+// character '\uA4F8' which is a valid character in a C# identifier name. This is
+// used to simulate Go's package level type aliases since C# does not yet support
+// importing type aliases at a namespace level.
+
+// <ImportedTypeAliases>
+// </ImportedTypeAliases>
+
+using go;
+using static go.main_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
+
+// For encountered type alias declarations, e.g., `type Table = map[string]int`,
+// go2cs code converter will generate a `global using` statement for the alias in
+// the converted source, e.g.: `global using Table = go.map<go.@string, nint>;`.
+// Although scope of `global using` is available to all files in the project, all
+// converted Go code for the project targets the same package, so `global using`
+// statements will effectively have package level scope.
+
+// Additionally, `GoTypeAlias` attributes will be generated here for exported type
+// aliases. This allows the type alias to be imported and used from other packages
+// when referenced.
+
+// <ExportedTypeAliases>
+// </ExportedTypeAliases>
+
+// As types are cast to interfaces in Go source code, the go2cs code converter
+// will generate an assembly level `GoImplement` attribute for each unique cast.
+// This allows the interface to be implemented in the C# source code using source
+// code generation (see go2cs-gen). Resolving each duck-typed cast at compile time
+// this way is what keeps startup free of reflection.
+
+// <InterfaceImplementations>
+// </InterfaceImplementations>
+
+// <ImplicitConversions>
+// </ImplicitConversions>
+
+// The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
+// go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(PT))]
+[assembly: GoFieldAccess(typeof(inner))]
+[assembly: GoFieldAccess(typeof(node))]
+
+// Go source positions are recorded here, one `GoPositionMap` attribute per converted
+// source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
+// can name the GO file and line a frame was converted from rather than the emitted C# one.
+// Each record carries the Go file's identity and an encoded C#-line to Go-line table
+// TOGETHER: a frame either has a record and reports a position that exists in the Go tree,
+// or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
+
+// <GoSourcePositionMaps>
+[assembly: GoPositionMap("main.go", "main.cs", "AA0UABYugoKAkoKClICAooCAooCAooCAooCAooCAooCAooCAooCAooCAooCAooCAooCAooCAooCAooCAooCAoqCAooCAgKKAgICigICAooCAgKKAgICAooCAooCAooCQooCAkKKAkKKAgICigpSUgoKCpoKklIKUpICAgJCigICAkKKggJCAgJKggICigICAoqKCgqSAgICkgICigICigICigICigICigICigICigICigICigICigICigICigICigICigICigICigICigoKCgoK2gICiwICioICioICApJSCgICAtICAgKKAgKKAgICigICAooCAgKKAgICigICAooCAopKggICigICA9IIADCCykJKQpICSgJKAgJKAkoCSgJKApICSgJKAooCSgJKAkoCSgJKAgJKAkoCSgJKAkoCSgJKAkoCSgJKAkoCigJKAkoCSgJKAkoCAgKKAgICQkoCAkoCAkoDQgICkooLMgJDUkJKQkqCSoJKgkpCkgICAgJKCkICAkoCAgA==", "35-35:1;90-90:1;91-91:1;92-92:1;135-135:1;167-167:1;168-168:2;170-170:3;171-171:4;172-172:5;173-173:6;174-174:7;175-175:8;176-176:9;178-178:10;179-179:11;180-180:12;181-181:13;182-182:14;183-183:15;184-184:16;185-185:17;186-186:18;187-187:19;188-188:20;189-189:21;190-190:22;191-191:23;192-192:24;193-193:25;194-194:26;195-195:27;196-196:28;197-197:29;198-198:30;199-199:31;200-200:32;201-201:33;202-202:34;203-203:35;203-203:35.1;204-204:36;204-204:36.1;205-205:37;206-206:38;207-207:39;217-217:40;217-217:41;219-219:42;220-220:43;221-221:44;222-222:45;223-223:46;224-224:47;226-226:48;228-228:49;229-229:50", "", "", "", "39:39,40:9,246:52,247:9")]
+// </GoSourcePositionMaps>
+
+namespace go;
+
+using static go.main_package;
+
+[GoPackage("main")]
+[GoTestMatchingConsoleOutput]
+public static partial class main_package
+{
+    // C# nested types declared with no access modifier are always private, and the
+    // Go type declarations in this package's converted sources are deliberately
+    // bare so they read more like the original Go code. The real accessibility for
+    // the types - public for a Go-exported name, internal otherwise - are defined
+    // via declarations below.
+
+    // <TypeAccessibility>
+    internal partial struct holder {}
+    [GoBoxViews] internal partial struct inner {}
+    internal partial struct main_methods {}
+    public partial struct PT {}
+    [GoBoxViews] [GoValueClone("a")] public partial struct node {}
+    // </TypeAccessibility>
+
+    // Go initializes an imported package before the importing package, for every import
+    // form - not only the blank one. .NET would never load an assembly nothing has touched
+    // yet, so each import that initializes anything is forced below: once per assembly, and
+    // ahead of this package's own `init` functions, which this file being the first compile
+    // item of the project guarantees.
+
+    // <ImportInitializers>
+    [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
+    // </ImportInitializers>
+}
+
+// A Go method is an extension method on its receiver type. The methods of one type are
+// in a class of their own beside the package class, so that a method and a package-level
+// type, constant or variable can share a name as they do in Go. Each class is declared
+// below with the type it holds the methods of; its blocks are in the converted sources,
+// in Go's declaration order.
+
+// <MethodHolders>
+[GoMethodHost(typeof(main_package.node)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class mainᴛnode;
+// </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class mainᴛnode {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void star(this ref node n) => main_package.star⁔(ref n);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void field(this ref node n) => main_package.field⁔(ref n);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void nested(this ref node n) => main_package.nested⁔(ref n);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void Δslice(this ref node n) => main_package.Δslice⁔(ref n);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void pointer(this ref node n) => main_package.pointer⁔(ref n);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void whole(this ref node n) => main_package.whole⁔(ref n);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void Δarray(this ref node n) => main_package.Δarray⁔(ref n);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void element(this ref node n) => main_package.element⁔(ref n);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void sum(this ref node n) => main_package.sum⁔(ref n);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void compare(this ref node n) => main_package.compare⁔(ref n);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void negate(this ref node n) => main_package.negate⁔(ref n);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void paren(this ref node n) => main_package.paren⁔(ref n);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void convert(this ref node n) => main_package.convert⁔(ref n);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void str(this ref node n) => main_package.str⁔(ref n);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void toAny(this ref node n) => main_package.toAny⁔(ref n);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void length(this ref node n) => main_package.length⁔(ref n);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void arrayLength(this ref node n) => main_package.arrayLength⁔(ref n);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void guarded(this ж<node> Ꮡn) => main_package.guarded⁔(Ꮡn);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void local(this ref node n) => main_package.local⁔(ref n);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void localStar(this ref node n) => main_package.localStar⁔(ref n);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void localVar(this ref node n) => main_package.localVar⁔(ref n);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void localTyped(this ref node n) => main_package.localTyped⁔(ref n);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void localLater(this ref node n) => main_package.localLater⁔(ref n);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void blankVar(this ref node n) => main_package.blankVar⁔(ref n);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void blankVar2(this ref node n) => main_package.blankVar2⁔(ref n);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void tuple(this ref node n) => main_package.tuple⁔(ref n);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void tupleMixed(this ref node n) => main_package.tupleMixed⁔(ref n);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void tupleDefine(this ref node n) => main_package.tupleDefine⁔(ref n);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void used(this ref node n) => main_package.used⁔(ref n);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void inIf(this ref node n) => main_package.inIf⁔(ref n);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void inIfInit(this ref node n) => main_package.inIfInit⁔(ref n);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void inSwitch(this ref node n) => main_package.inSwitch⁔(ref n);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void inFor(this ref node n) => main_package.inFor⁔(ref n);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void closure(this ж<node> Ꮡn) => main_package.closure⁔(Ꮡn);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void closureStar(this ж<node> Ꮡn) => main_package.closureStar⁔(Ꮡn);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void deferred(this ж<node> Ꮡn) => main_package.deferred⁔(Ꮡn);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static ж<node> stored(this ж<node> Ꮡn) => main_package.stored⁔(Ꮡn);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void set(this ref node n, nint v) => main_package.set⁔(ref n, v);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void repoint(this ж<node> Ꮡn, ж<node> Ꮡo) => main_package.repoint⁔(Ꮡn, Ꮡo);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void order(this ref node n) => main_package.order⁔(ref n);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void addrReceiver(this ж<node> Ꮡn) => main_package.addrReceiver⁔(Ꮡn);
+}
+// </MethodForwarders>

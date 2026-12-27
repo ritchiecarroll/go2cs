@@ -6428,71 +6428,6 @@ the number against the file the comment names.
 <!-- 2026-12-22 (lane R; COORD 20261222T092610Z ruled it one line here): Go's test/fixedbugs/issue18149.go and
      issue22662.go, at c166309560. The position map records one Go file per converted file. -->
 
-## <a id="address-through-a-nil-embedded-pointer"></a>Taking an address through a nil embedded pointer panics at the first use {#address-through-a-nil-embedded-pointer}
-
-For `type handler struct{ session }` with `type session struct{ *conn }`, and `h` a variable whose `conn` is nil, Go
-panics where the address of a promoted field is taken: at `p := &h.n`, or at the method value `f := h.hits.Add`. The
-converted program goes on, and panics with the same text when `p` or `f` is first used. If it is never used, nothing
-happens. A pointer, `h := &handler{}`, does the same. Check the embedded pointer for nil before
-taking the address.
-<!-- 2026-12-22 (lane R, from the account A reviewer's read of claude/r-promoted-field-address, COORD 20261222T072516Z):
-     older than that seat. A variable's box binds the accessor lazily, `Ꮡ(h).of(handler.Ꮡn)`. -->
-
-## <a id="a-nil-pointer-dereference-whose-value-is-not-used-does-not-panic"></a>A nil pointer dereference whose value is not used does not panic {#a-nil-pointer-dereference-whose-value-is-not-used-does-not-panic}
-
-**Symptom.** Go panics wherever a nil pointer is dereferenced, also where the program does nothing with the value. The
-converted program does not panic in the two cases below, and nothing reports it. Every dereference whose value the
-program uses still panics as in Go, with Go's text.
-
-A read that is thrown away: `_ = *p`, `_ = p.v`, or `x := p.v` with `_ = x`, where `p` is a parameter or a method's
-receiver. Go programs write this as a nil check ahead of a side effect, and `net/http` does so in `Client.do`:
-
-```go
-func (n *node) set(v int) {
-	_ = *n // panic early if n is nil
-	steps++
-	n.v = v
-}
-```
-
-With a nil `n`, Go panics before `steps++`. The converted program adds one to `steps` and panics at `n.v = v`. A
-function that holds only the check does not panic at all. The same lines panic as in Go where `p` is a local variable,
-and so does `_ = p.a[1]` for an array field.
-
-The address of a field that is never used: `x := &p.w` with `_ = x`, where `p` is nil and reached the function as the
-word `nil`: `f(nil)`, `f((*node)(nil))`, a field set in a struct literal (`holder{p: nil}`), or a variable set from a
-conversion (`r := PT(nil)`). It is the same for `&p.in.v`, `&p.a` and a method value of a field, `p.in.bump`. Where the
-address is used, the program panics at its first load or store, after the statements in between have run, as it does
-for [an address through a nil embedded pointer](#address-through-a-nil-embedded-pointer). A pointer that is nil as the
-zero value of a variable, by `var p *node = nil` or `p = nil`, from a map, from a slice element or as a function's
-result panics as in Go, and so does `&p.a[1]`.
-
-go2cs 1.26.11.1 does the same, with one difference. In a generic function over a pointer type,
-`func g[P *node](p P)`, `x := &(*p).w` with a nil argument panicked there as in Go. From go2cs 1.26.12.1 it does not.
-
-**Cause.** go2cs passes a pointer that a function only reads through as a C# reference to the struct. It writes
-`_ = *n` as `_ = n;`, which reads nothing, and a field read through such a reference is not carried out where nothing
-takes its value. The address of a field is an object that finds the field when it is first used, and the word `nil`
-given where a pointer is wanted is an object too, so making the address dereferences nothing.
-
-**Workaround.** Write the check out, `if n == nil { panic("nil node") }`, ahead of the side effect or of the address.
-Or use the value that is read, `sink = n.v` for a package variable `sink`, which panics with Go's text.
-<!-- 2026-12-25 (P3, claude/p3-ki-j300; COORD 20261225T102905Z; the cure is J302, January). Found by the short look at
-     the final packages, from one line of a program of mine that 1.26.11.1 had right (the generic form). Run on
-     linux/amd64, Release, three runs each beside go1.26.12, with the converters of 90b6bccf64 and of 79df89493f and
-     packages 1.26.12.1-ci.51720193366, and with the converter and packages of 1.26.11.1; the method, the function,
-     the two checks and the two addresses also in a Debug build. The reads: a receiver and a parameter, `_ = *p`,
-     `_ = p.v`, a local that is blanked, a nested field, a slice field and a pointer field, which do not panic; an
-     array element, a read that is returned, compared or stored, and the same lines on a local variable, which panic
-     as in Go. The addresses: the forms named above, a nested field, an inner struct, an array field and a method
-     value of a field, which do not panic; the others named above, which do. A load, and a store, through such an
-     address panic with Go's text after the statements in between; `x != nil` is true. Both workarounds for the
-     method, the written check for the address and for the generic form, and a load through the address equal Go on
-     all three. The emission is `_ = n;` with `this ref node n`, and `var x = p.Ꮡw;`; 1.26.11.1 wrote the generic
-     body as `Ꮡ((p)).Ꮡw`. The word nil is the NilBox instance (src/core/golib/ж.cs, the implicit operator from
-     NilType). Go's line: net/http client.go, "panic early if c is nil"; the converted client.cs has `_ = c;`
-     there. -->
-
 ## <a id="blank-array-field-prints-empty"></a>A blank field that holds an array prints empty in a `var` declaration {#blank-array-field-prints-empty}
 
 `var x T` for `type T struct{ a int; _ [2]int }` prints `{0 []}` where Go prints `{0 [0 0]}`, when every field of `T`
@@ -8422,3 +8357,62 @@ new one. It then compared the element with itself, and a func that is not nil is
      TestUnstableRestore and TestUnstableNextSnapshot/1 compare a raftpb.Snapshot with its proto.Clone through
      require.Equal. Run on linux with packages 1.26.11.1 and 1.26.12.1-ci.51687992725: false in both, and proto.Equal
      true. Guard: behavioral row DeepEqual, the lines over infoAt and nans, red at 1e78772c53. -->
+
+## <a id="address-through-a-nil-embedded-pointer"></a>With go2cs 1.26.12.1 or earlier, taking an address through a nil embedded pointer panics at the first use {#address-through-a-nil-embedded-pointer}
+
+For `type handler struct{ session }` with `type session struct{ *conn }`, and `h` a variable whose `conn` is nil, Go
+panics where the address of a promoted field is taken: at `p := &h.n`, or at the method value `f := h.hits.Add`. The
+converted program went on, and panicked with the same text when `p` or `f` was first used. If it was never used, nothing
+happened. A pointer, `h := &handler{}`, did the same.
+
+**Fixed in the release after 1.26.12.1**: the program panics where the address is taken. On an older release check the
+embedded pointer for nil before taking the address.
+<!-- 2026-12-22 (lane R, from the account A reviewer's read of claude/r-promoted-field-address, COORD 20261222T072516Z):
+     older than that seat. A variable's box binds the accessor lazily, `Ꮡ(h).of(handler.Ꮡn)`.
+     2026-12-26, cured by claude/p5-i12-i43-nil-dereference: the box of an embedded nil pointer refuses a field's address
+     (src/core/golib/ж.Views.cs). Guard: behavioral row NilEmbeddedPointerAddress. -->
+
+## <a id="a-nil-pointer-dereference-whose-value-is-not-used-does-not-panic"></a>With go2cs 1.26.12.1 or earlier, a nil pointer dereference whose value is not used does not panic {#a-nil-pointer-dereference-whose-value-is-not-used-does-not-panic}
+
+**Symptom.** Go panics wherever a nil pointer is dereferenced, also where the program does nothing with the value. The
+converted program did not panic in the two cases below, and nothing reported it. Every dereference whose value the
+program uses panicked as in Go, with Go's text.
+
+A read that is thrown away: `_ = *p`, `_ = p.v`, or `x := p.v` with `_ = x`, where `p` is a parameter or a method's
+receiver. Go programs write this as a nil check ahead of a side effect, and `net/http` does so in `Client.do`:
+
+```go
+func (n *node) set(v int) {
+	_ = *n // panic early if n is nil
+	steps++
+	n.v = v
+}
+```
+
+With a nil `n`, Go panics before `steps++`. The converted program added one to `steps` and panicked at `n.v = v`.
+
+The address of a field that is never used: `x := &p.w` with `_ = x`, where `p` is nil and reached the function as the
+word `nil`: `f(nil)`, `f((*node)(nil))`, a field set in a struct literal (`holder{p: nil}`), or a variable set from a
+conversion (`r := PT(nil)`). It was the same for `&p.in.v`, `&p.a` and a method value of a field, `p.in.bump`. Where the
+address was used, the program panicked at its first load or store, after the statements in between.
+
+**Fixed in the release after 1.26.12.1.** On an older release write the check out, `if n == nil { panic("nil node") }`,
+ahead of the side effect or of the address. Or use the value that is read, `sink = n.v` for a package variable `sink`.
+<!-- 2026-12-25 (P3, claude/p3-ki-j300; COORD 20261225T102905Z; the cure is J302, January). Found by the short look at
+     the final packages, from one line of a program of mine that 1.26.11.1 had right (the generic form). Run on
+     linux/amd64, Release, three runs each beside go1.26.12, with the converters of 90b6bccf64 and of 79df89493f and
+     packages 1.26.12.1-ci.51720193366, and with the converter and packages of 1.26.11.1; the method, the function,
+     the two checks and the two addresses also in a Debug build. The reads: a receiver and a parameter, `_ = *p`,
+     `_ = p.v`, a local that is blanked, a nested field, a slice field and a pointer field, which do not panic; an
+     array element, a read that is returned, compared or stored, and the same lines on a local variable, which panic
+     as in Go. The addresses: the forms named above, a nested field, an inner struct, an array field and a method
+     value of a field, which do not panic; the others named above, which do. A load, and a store, through such an
+     address panic with Go's text after the statements in between; `x != nil` is true. Both workarounds for the
+     method, the written check for the address and for the generic form, and a load through the address equal Go on
+     all three. The emission is `_ = n;` with `this ref node n`, and `var x = p.Ꮡw;`; 1.26.11.1 wrote the generic
+     body as `Ꮡ((p)).Ꮡw`. The word nil is the NilBox instance (src/core/golib/ж.cs, the implicit operator from
+     NilType). Go's line: net/http client.go, "panic early if c is nil"; the converted client.cs has `_ = c;`
+     there.
+     2026-12-26, cured by claude/p5-i12-i43-nil-dereference: the read is written with its check, `_ = builtin.nonnil(ref n);`
+     (src/go2cs/discardedDereference.go), and the box of a nil pointer refuses a field's address
+     (src/core/golib/ж.Views.cs). Guard: behavioral row NilDereferenceOfUnusedValue. -->

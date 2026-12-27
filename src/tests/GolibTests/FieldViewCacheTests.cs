@@ -328,17 +328,18 @@ public class FieldViewCacheTests
     }
 
     [TestMethod]
-    public void TheNilBoxNeverCaches()
+    public void TheNilBoxHasNoFieldView()
     {
         FieldViewCache.Disabled = false;
         // `go.ж<outer>` spelled out: in MEMBER-ACCESS position the bare `ж<outer>` binds to golib's
         // dereference method group `builtin.ж<T>(in ж<T>)` (the static using), not the pointer type
         ж<outer> nilBox = go.ж<outer>.NilBox;
         Assert.IsTrue(nilBox.IsNilPointer);
-        ж<inner> a = nilBox.of(outer.ᏑI);
-        ж<inner> b = nilBox.of(outer.ᏑI);
-        Assert.IsFalse(ReferenceEquals(a, b), "the nil box mints fresh views and retains nothing");
-        Assert.IsTrue(a.Equals(b), "which still compare equal, as before");
+        // `&p.i` dereferences p, so Go panics there for a nil p, whether the pointer is used or not
+        PanicException first = Assert.ThrowsException<PanicException>(() => nilBox.of(outer.ᏑI));
+        PanicException second = Assert.ThrowsException<PanicException>(() => nilBox.of(outer.ᏑI));
+        StringAssert.Contains(first.Message, "nil pointer dereference");
+        StringAssert.Contains(second.Message, "nil pointer dereference");
     }
 
     [TestMethod]

@@ -685,7 +685,7 @@ internal static (ж<Response> retres, error reterr) do⁔(/*this*/ ж<Client> �
             Err: errors.New(httpNilRequestUrlˢ)
         )))); goto ᒐdone;
     }
-    _ = c; // panic early if c is nil; see go.dev/issue/53521
+    _ = builtin.nonnil(ref c); // panic early if c is nil; see go.dev/issue/53521
 
     time.Time deadline = c.deadline();
     ref var reqs = ref heap<slice<ж<Request>>>(out var Ꮡreqs);
