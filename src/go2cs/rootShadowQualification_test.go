@@ -95,7 +95,7 @@ func TestGlobalQualifyRootedForcesGlobalUnderRootShadow(t *testing.T) {
 // TestGlobalQualifyEveryRootedReachesTheArguments: a rendered type names the root in its arguments too, and a `go.go`
 // namespace shadows each of them (Behavioral DefinedTypeOverGenericInterface, CS0234).
 func TestGlobalQualifyEveryRootedReachesTheArguments(t *testing.T) {
-	const rendered = "go.main_package.Lookup<go.@string, map<go.cargo.x_package.T, (go.@string, nint)>>"
+	const own, rendered = "object", "go.main_package.Lookup<go.@string, map<go.cargo.x_package.T, (go.@string, nint)>>"
 
 	for _, tc := range []struct {
 		name            string
@@ -107,6 +107,11 @@ func TestGlobalQualifyEveryRootedReachesTheArguments(t *testing.T) {
 			"global::go.main_package.Lookup<global::go.@string, map<global::go.cargo.x_package.T, (global::go.@string, nint)>>"},
 	} {
 		setShadowState(t, "go", tc.childNamespaces)
+
+		// `type Loopy any`, in reflect's own tests: what is not rooted stays as it is (global::object is no C#).
+		if got := globalQualifyEveryRooted(own); got != own {
+			t.Errorf("%s: %q, want %q", tc.name, got, own)
+		}
 
 		// The second pass finds nothing left to qualify.
 		if got := globalQualifyEveryRooted(globalQualifyEveryRooted(rendered)); got != tc.want {
