@@ -559,6 +559,7 @@
     <Project Path="tests/Behavioral/GenericIntegerSliceBound/GenericIntegerSliceBound.csproj" />
     <Project Path="tests/Behavioral/KeyedSliceArrayGaps/KeyedSliceArrayGaps.csproj" />
     <Project Path="tests/Behavioral/KeywordNamedTypeAlias/KeywordNamedTypeAlias.csproj" />
+    <Project Path="tests/Behavioral/LineComments/LineComments.csproj" />
     <Project Path="tests/Behavioral/LiteralTypeSpellings/LiteralTypeSpellings.csproj" />
     <Project Path="tests/Behavioral/LocalTypeLift/LocalTypeLift.csproj" />
     <Project Path="tests/Behavioral/MakeFuncGoroutine/MakeFuncGoroutine.csproj" />

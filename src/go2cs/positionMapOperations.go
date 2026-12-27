@@ -228,7 +228,7 @@ func (v *Visitor) writePositionSentinelCalls(goPos token.Pos, roots ...ast.Node)
 		return
 	}
 
-	line := v.fset.Position(goPos).Line
+	line := v.positionMapLine(goPos)
 
 	if line <= 0 {
 		return
@@ -303,7 +303,7 @@ func (v *Visitor) laterLineCallPayload(stmtLine int, roots ...ast.Node) string {
 					if !ok {
 						describable = false
 					} else if counted {
-						calls = append(calls, countedCall{name: name, line: v.fset.Position(n.Lparen).Line})
+						calls = append(calls, countedCall{name: name, line: v.positionMapLine(n.Lparen)})
 					}
 
 					return false
@@ -429,7 +429,7 @@ func (v *Visitor) positionSentinelText(goPos token.Pos) string {
 		return ""
 	}
 
-	line := v.fset.Position(goPos).Line
+	line := v.positionMapLine(goPos)
 
 	if line <= 0 {
 		return ""
@@ -630,15 +630,16 @@ func (v *Visitor) finalizePositionMap(outputFileName string) {
 	// and an older artifact without the argument simply answers the runtime's fallback derivation.
 	//
 	// The METHOD-VALUE half is the optional fifth argument, the PER-CALL half the optional sixth, the
-	// THUNK half the optional seventh and the DEFERRED-CLOSURE half the optional eighth, so a file that
-	// records a later one passes an empty string for each earlier one it lacks; a file that records none
-	// keeps exactly the record it had.
+	// THUNK half the optional seventh, the DEFERRED-CLOSURE half the optional eighth and the LINE-COMMENT
+	// half the optional ninth, so a file that records a later one passes an empty string for each earlier
+	// one it lacks; a file that records none keeps exactly the record it had.
 	optional := []string{
 		encodeFuncLitNames(v.funcLitEntries),
 		encodeMethodValueNames(v.methodValueEntries),
 		encodePositionCalls(entries),
 		encodeThunkSites(thunks),
 		encodeThunkSites(closures),
+		v.encodeLineComments(),
 	}
 
 	for len(optional) > 0 && optional[len(optional)-1] == "" {
@@ -1074,8 +1075,8 @@ func (v *Visitor) appendFuncLitNames(root ast.Node, prefix string) {
 		}
 
 		v.funcLitEntries = append(v.funcLitEntries, funcLitEntry{
-			startLine: v.fset.Position(lit.Pos()).Line,
-			endLine:   v.fset.Position(lit.End()).Line,
+			startLine: v.positionMapLine(lit.Pos()),
+			endLine:   v.positionMapLine(lit.End()),
 			suffix:    suffix,
 		})
 
@@ -1162,7 +1163,7 @@ func (v *Visitor) collectMethodValueNames(funcDecl *ast.FuncDecl) {
 		}
 
 		v.methodValueEntries = append(v.methodValueEntries, methodValueEntry{
-			line: v.fset.Position(sel.Pos()).Line,
+			line: v.positionMapLine(sel.Pos()),
 			name: pkgName + "." + receiver + "." + method.Name(),
 		})
 
@@ -1376,10 +1377,8 @@ func sameDirectory(left string, right string) bool {
 	return left == right
 }
 
-// csharpStringLiteral renders a C# string literal. The three inputs are a slash-separated path, a
-// file name and Base64, none of which can contain a quote or a backslash — the escaping is here so
-// the emission is correct by construction rather than by that argument holding.
+// csharpStringLiteral renders a C# string literal of file names, Base64 and lists of numbers.
 func csharpStringLiteral(value string) string {
-	replacer := strings.NewReplacer("\\", "\\\\", "\"", "\\\"")
+	replacer := strings.NewReplacer("\\", "\\\\", "\"", "\\\"", "\n", "\\n")
 	return "\"" + replacer.Replace(value) + "\""
 }

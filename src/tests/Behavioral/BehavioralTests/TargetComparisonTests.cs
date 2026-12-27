@@ -2185,6 +2185,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckLiftedLocalTypes() => CheckTarget("LiftedLocalTypes");
 
     [TestMethod]
+    public void CheckLineComments() => CheckTarget("LineComments");
+
+    [TestMethod]
     public void CheckLineMarkerDeferEndTC0() => CheckTarget("LineMarkerDeferEndTC0");
 
     [TestMethod]
