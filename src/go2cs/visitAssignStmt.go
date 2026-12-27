@@ -2085,6 +2085,22 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 					if tupleInForPost {
 						tupleLocations = append(tupleLocations, fmt.Sprintf("%s %s", v.getCSharpTypeName(v.info.TypeOf(lhs)), tupleTemp))
 					}
+				} else if operand, isWord := v.unsafePointerWordOperand(lhs); isWord {
+					// A word written through a *unsafe.Pointer, the same way (unsafePointerWordStore).
+					captured := v.getTempVarName(valueAssignTempRoot(lhs))
+
+					if v.hoistedDecls.Len() == 0 {
+						v.hoistedDecls.WriteString(v.newline)
+					}
+
+					v.hoistedDecls.WriteString(fmt.Sprintf("%svar %s = %s;%s", v.indent(v.indentLevel), captured, v.unsafePointerWordBox(operand), v.newline))
+
+					tupleTemp, tupleTempType = v.getTempVarName(valueAssignTempRoot(lhs)), v.getCSharpTypeName(v.info.TypeOf(lhs))
+					tupleInPlaceAssigns = append(tupleInPlaceAssigns, fmt.Sprintf("@unsafe.Pointer.StoreWord(%s, %s)", captured, tupleTemp))
+
+					if tupleInForPost {
+						v.hoistedDecls.WriteString(fmt.Sprintf("%s%s %s;%s", v.indent(v.indentLevel), tupleTempType, tupleTemp, v.newline))
+					}
 				}
 			}
 

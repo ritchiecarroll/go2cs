@@ -2025,6 +2025,13 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
         if (variable.TryStoreOneWord(v?.RetainedSource, word))
             return;
 
+        // A pointer to a value of another type, read as the variable's own pointer type.
+        if (word != 0 && ((IReinterpretSource)variable).PointeeType is { IsGenericType: true } type && type.GetGenericTypeDefinition() == typeof(ж<>) &&
+            PointerWords.To(v, type) is { } converted && variable.TryStoreThrough(converted))
+        {
+            return;
+        }
+
         throw RuntimeErrorPanic.RuntimeRaised(VariableStoreText);
     }
 

@@ -324,30 +324,31 @@ Tracked in [#103](https://github.com/ritchiecarroll/go2cs/issues/103).
 
 ## <a id="unsafe-pointer-slot-write"></a>A write through `(*unsafe.Pointer)(unsafe.Pointer(&p))` does not reach every `p` {#unsafe-pointer-slot-write}
 
-`(*unsafe.Pointer)(unsafe.Pointer(&p))`, where `p` is a variable of another type than `unsafe.Pointer`, reads `p` as
-in Go when `p` is itself one pointer, a `*T`. Over a struct it does not read the struct's first pointer field: for
-`v := struct{ p, q *int }{p: &x}`, `(*int)(atomic.LoadPointer((*unsafe.Pointer)(unsafe.Pointer(&v)))) == &x` is
-false, where Go says true. A `*T` that was given the address of a struct of another type panics by name at the first
+`(*unsafe.Pointer)(unsafe.Pointer(&p))`, where `p` is a variable of another type than `unsafe.Pointer`, is a pointer to the
+word that `p` begins with. Where that word is a pointer `*T`, a map, a channel or a func, or `p` is itself an integer of a
+pointer's size, a read and a write reach `p` as in Go: in place, through a variable, a field, an element or a parameter that
+keeps the pointer, by the functions of `sync/atomic`, under `defer` and `go`, and in a tuple assignment.
+These do not, and each says so:
+
+- The conversion stops with `GO2CS2027` at a write into a smaller integer, a string, a slice, an interface or a named pointer
+  type (`type P *int`), or into a struct or an array that begins with one of these or with an integer.
+- The program panics by name at a write through a kept pointer, `a := (*unsafe.Pointer)(unsafe.Pointer(&s)); *a = v`, into a
+  string, a slice, an interface or a named pointer type, and at a write into a map, a channel or a func variable of a value
+  that is not one.
+- A generic function that is handed the pointer, `func set[T any](p *T, v T) { *p = v }`, panics by name when it reads or writes it.
+
+A `*T` that was given the address of a struct of another type panics by name at the first
 read through it when that struct holds a pointer and its fields do not line up with `T`'s, a string where `T` has a
 pointer for example; Go reads the other struct's memory. A `uintptr` that was given the address of a pointer variable
-and is read back as `**int` panics by name too. A write through it reaches `p` as in Go in these forms:
+and is read back as `**int` panics by name too.
 
-- `p` a `*T`, any `unsafe.Pointer` value: one assignment, `*(*unsafe.Pointer)(unsafe.Pointer(&p)) = v`, or
-  `atomic.StorePointer`, `atomic.SwapPointer` or `atomic.CompareAndSwapPointer` on it, also under `defer` and `go`.
-- `p` a `uintptr`, any `unsafe.Pointer` value: one assignment.
-- `p` a map or a channel, the value `nil` or the word of another variable of `p`'s type,
-  `*(*unsafe.Pointer)(unsafe.Pointer(&p2))`: one assignment.
-
-The assignment can be a `for` loop's post statement, and `&p` can be any pointer to such a variable, such as a
-parameter. Any other write in those places stops the conversion with `GO2CS2027`, naming it: one into a struct, a
-number such as `int64`, a string, a slice or a named pointer type, another value into a map or a channel, an atomic
-write into anything but a `*T`, or an assignment inside a tuple. Three writes are not caught, and are lost: one through
-the converted pointer held in a variable first, `a := (*unsafe.Pointer)(unsafe.Pointer(&p)); *a = v`, one through it
-handed to a function that writes `*a`, and `atomic.StorePointer` called through a func value,
-`f := atomic.StorePointer; f((*unsafe.Pointer)(unsafe.Pointer(&p)), v)`. Workaround: write `p` through its own type,
-`p = (*T)(v)`, or keep it in an `atomic.Pointer[T]`; read a struct's field by name.
+Workaround: write `p` through its own type, `p = (*T)(v)`, or keep it in an `atomic.Pointer[T]`.
 
 Tracked in [#68](https://github.com/ritchiecarroll/go2cs/issues/68).
+<!-- 2026-12-27, P6 (claude/p6-i25-pointer-slot-view, issue 68): a conversion that is kept or written in a tuple names the
+     variable (golib's PointerVariableView), and so does the first word of a struct or an array at every use. In 1.26.12.1 the
+     kept write was lost with no word and the struct's word was the struct's own address. Row UnsafePointerKeptSlot, 57 forms
+     against go run; unsafeSlotWrite_test.go. -->
 <!-- 2026-12-21, claude/g-unsafe-slot-write (COORD's L1 seat, ruled a cure 2026-12-20): the conversion's carrying form
      (convCallExpr.go reinterpretManagedEmission) is a fresh box over the slot's word, so every write landed in that box;
      the cure writes the slot's own box (unsafeSlotWrite.go, golib sync/atomic doc_impl.cs's ж<ж<T>> overloads), and
@@ -370,15 +371,15 @@ Tracked in [#68](https://github.com/ritchiecarroll/go2cs/issues/68).
      saved-variable gap is runtime/stack.go's ppu, dormant raw-metal: a cure would carry the slot through the saved
      variable's lifetime, sized out of the seat. -->
 
-## <a id="a-typed-pointer-stored-through-an-unsafe-pointer-variables-address-panics"></a>A typed pointer stored through an `unsafe.Pointer` variable's address panics {#a-typed-pointer-stored-through-an-unsafe-pointer-variables-address-panics}
+## <a id="a-typed-pointer-stored-through-an-unsafe-pointer-variables-address-panics"></a>A pointer variable read as a pointer to a named array panics {#a-typed-pointer-stored-through-an-unsafe-pointer-variables-address-panics}
 
-`*(**T)(unsafe.Pointer(&up)) = &x`, where `up` is an `unsafe.Pointer` variable, panics with `runtime error:
-dereference of a managed pointer with no address`, where Go stores `&x` in `up`. Workaround: `up =
-unsafe.Pointer(&x)`. A read or a store through `(**arr)(unsafe.Pointer(&p))`, where `p` is a `*[3]int` variable and `arr` is
-`type arr [3]int`, panics with the same text. Workaround: convert `p` itself, `q := (*arr)(p)`, and store with
-`p = (*[3]int)(q)`.
+A read or a store through `(**arr)(unsafe.Pointer(&p))`, where `p` is a `*[3]int` variable and `arr` is
+`type arr [3]int`, panics with `runtime error: dereference of a managed pointer with no address`. Workaround: convert `p`
+itself, `q := (*arr)(p)`, and store with `p = (*[3]int)(q)`.
 
 Tracked in [#68](https://github.com/ritchiecarroll/go2cs/issues/68).
+<!-- 2026-12-27, P6 (claude/p6-i25-pointer-slot-view, issue 68): this entry also held `*(**T)(unsafe.Pointer(&up)) = &x` over an
+     unsafe.Pointer variable, which works now (golib's PointerWordViews.cs) and moved to Issues in older versions. -->
 <!-- 2026-12-22, claude/c1-native-memory-fast-path (COORD): the `(**arr)` sentence, measured on go1.26.12 against the
      converted probe at d061da9372 plus this branch: Go prints 2 and stores; the read and the store both panic by name, and
      the workaround reads and writes the one array. -->
@@ -973,18 +974,13 @@ package is still converted.
 | Module | What is refused | Code |
 |:--|:--|:--|
 | `github.com/modelcontextprotocol/go-sdk` | `mcp`, the package that programs import | `GO2CS2013` |
-| `github.com/goccy/go-json` | `internal/decoder`, so the root package does not build, nor what imports it, such as `yq`'s `pkg/yqlib` | `GO2CS2027` |
-| `github.com/Azure/azure-sdk-for-go/sdk/storage/azblob` from v1.8.1 on | go-json, which it imports through `github.com/apache/arrow-go`, so the Azure Blob client does not build, nor what imports it, such as `restic` | `GO2CS2027` |
 
 **Cause.** `GO2CS2013` is a shape of generic code that go2cs cannot write in C# yet ([diagnostic codes](DiagnosticCodes.md)). In the
 MCP SDK, it is a pointer type argument for a constraint that has a type parameter which none of its methods names:
-`type listResult[T any] interface { nextCursorPtr() *string }`. `GO2CS2027` is a write through an unsafe pointer that would not
-reach the variable: go-json's decoder stores a decoded map into its variable that way.
+`type listResult[T any] interface { nextCursorPtr() *string }`.
 
 **What to do.** There is no switch that turns these refusals into warnings. A program that imports none of these
 packages is not affected.
-For the Azure Blob client, use v1.8.0, which does not import go-json: `go get github.com/Azure/azure-sdk-for-go/sdk/storage/azblob@v1.8.0`.
-It converts and runs as in Go. If another module of yours requires a later one, Go keeps the later one.
 <!-- 2026-12-25 (R): azblob v1.8.4 (the newest) and v1.8.0 converted with the packages of 90b6bccf64, windows/amd64: v1.8.4 97 of 98
      packages, go-json's internal/decoder refused; v1.8.0 49 of 49, and a program that uploads, lists, downloads and meets a 404
      over a transport of its own prints what go run prints. go list shows go-json for v1.8.1 and v1.8.4, not for v1.7.0 and v1.8.0.
@@ -996,6 +992,19 @@ it prints what it prints in Go. `github.com/uptrace/bun` stops with `CS0311` in 
 import `bun/migrate` builds, but panics at its first model query: bun keeps its tables in the `MapOf` of
 `github.com/puzpuzpuz/xsync/v3`, which panics at its first use with a `dereference of a managed pointer with no address` (also with
 1.26.11.1).
+
+The Azure Blob client, `github.com/Azure/azure-sdk-for-go/sdk/storage/azblob`, stops from v1.8.1 on with `CS0315` and other errors in
+a package it imports, `github.com/apache/arrow-go/v18/arrow/array`, and so does what imports it, such as `restic`. Use v1.8.0, which does not
+import it: `go get github.com/Azure/azure-sdk-for-go/sdk/storage/azblob@v1.8.0`. It converts and runs as in Go. If another
+module of yours requires a later one, Go keeps the later one.
+
+`github.com/goccy/go-json` v0.12.0 builds and does not run. On x64 the program stops at its start with `cpuid: no implementation
+reached this compilation`, a function the module has in assembly, and its `Unmarshal` panics, as it reads Go's type descriptors
+through the words of an interface. With go2cs 1.26.12.2 or earlier the conversion of go-json, and of what imports it, ends with `GO2CS2027`.
+<!-- 2026-12-27 (P6, issue 68): go-json v0.12.0 and azblob v1.8.4 (go-json v0.10.6, arrow-go v18.7.0), linux/amd64. go-json: with cpuid's caller
+     answering false by hand, TypeOfPtr (internal/runtime/rtype.go:23) panics with "dereference of a managed pointer with no
+     address". azblob: every package converts; arrow/array stops with CS0310, CS0314, CS0315, CS0535, CS0111 and CS8646, all from its generic
+     decimal and Num types. -->
 <!-- 2026-12-25: golang-set/v2 v2.9.0 and bun by P4 (20261224T225704Z, linux/amd64, packages of 2321e1c467), golang-set/v2 v2.9.0 again and
      golang-set v1.8.0 by COORD on windows/amd64 with the converter of 1e78772c53. Neither built with 1.26.11.1. The cures are J241 and J242.
      2026-12-25 (P4): bun v1.3.0 without migrate, and xsync/v3 v3.5.1 alone (int, string, struct and interface keys), linux/amd64,
@@ -7147,6 +7156,20 @@ Tracked in [#159](https://github.com/ritchiecarroll/go2cs/issues/159).
      reader two embeds down, a generic interface embedded, a struct that embeds both kinds) equal go run on the JIT and with
      RuntimeFeature.IsDynamicCodeSupported=false on it, where the row and 13 of the first 14 cases stopped before. No
      Native AOT build was made for it. -->
+
+## <a id="a-write-through-a-kept-unsafe-pointer-to-a-variable-is-lost"></a>With go2cs 1.26.12.2 or earlier, a write through a kept `*unsafe.Pointer` to a variable is lost {#a-write-through-a-kept-unsafe-pointer-to-a-variable-is-lost}
+
+**Symptom.** After `a := (*unsafe.Pointer)(unsafe.Pointer(&p))`, where `p` is a `*T`, a map, a channel, a func or a `uintptr`,
+`*a = v` does not change `p`. **It is silent.** So does a function that is handed `a` and writes `*a`, and
+`atomic.StorePointer` called through a func value. A read of a struct's first pointer that way,
+`*(*unsafe.Pointer)(unsafe.Pointer(&s))`, answers the address of `s`. The reverse, `*(**T)(unsafe.Pointer(&up)) = &x` with `up` an
+`unsafe.Pointer` variable, panics with `runtime error: dereference of a managed pointer with no address`.
+
+**Fix.** A later go2cs, with the `go.*` packages of its release. With an older one, write `p` through its own type,
+`p = (*T)(v)`, and `up = unsafe.Pointer(&x)`; read a struct's field by name.
+<!-- 2026-12-27, P6 (claude/p6-i25-pointer-slot-view, issue 68): the program of row UnsafePointerKeptSlot at 1.26.12.1's behaviour
+     (cf82c89f2b): 2 of the first 24 forms answer as Go does, 13 lose the write or read the wrong word, 9 panic. The next
+     release's number goes in when it is known. -->
 
 ## <a id="an-array-inside-a-struct-or-an-array-and-its-own-first-element-are-unequal-as-unsafe-pointer"></a>With go2cs 1.26.12.1 or earlier, an array inside a struct or an array, and its own first element, are unequal as `unsafe.Pointer` {#an-array-inside-a-struct-or-an-array-and-its-own-first-element-are-unequal-as-unsafe-pointer}
 

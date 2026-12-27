@@ -336,20 +336,15 @@ func isViewedWordSlice(t types.Type) bool {
 //
 //	vp := (**int32)(p)                          // over a field of type *Enum, `type Enum int32`
 //	*vp = new(int32)
+//	*(**T)(unsafe.Pointer(&up)) = &x            // over a variable of type unsafe.Pointer
 //	*(*[]pointer)(p) = append(*(*[]pointer)(p), v)   // over a field of type []*Msg, `type pointer struct{ p unsafe.Pointer }`
 //
 // The variable holds an object of its own type, so golib answers a view that is told of a store (PointerWordViews.cs). t is
-// a pointer to an unnamed type, which is what a variable of a defined type is read as, or a slice of unsafe.Pointer or of a
-// struct that is one.
+// a pointer, or a slice of unsafe.Pointer or of a struct that is one.
 func isPointerWordPointee(t types.Type) bool {
 	switch t := types.Unalias(t).(type) {
 	case *types.Pointer:
-		switch elem := types.Unalias(t.Elem()).(type) {
-		case *types.Basic:
-			return elem.Kind() != types.UnsafePointer
-		case *types.Slice:
-			return true
-		}
+		return !isBasicKind(t.Elem(), types.UnsafePointer)
 	case *types.Slice:
 		return isOneUnsafePointer(t.Elem())
 	}

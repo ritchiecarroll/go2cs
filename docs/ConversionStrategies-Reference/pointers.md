@@ -1534,15 +1534,29 @@ reached through a pointer variable is written through `.ValueSlot`, as `convStar
 reference, so a nil held pointer is overwritten rather than read. A `uintptr` slot takes the word's
 number. A map or channel slot is one word, the reference itself: a nil word clears it (`m = default;`)
 and the word read out of another variable of the same type, `*(*unsafe.Pointer)(unsafe.Pointer(&m2))`,
-is that variable (`m = m2;`). Every other slot or word has no managed form for a pointer word, and the
-package is refused at conversion, `GO2CS2027`, before any file is written: a named pointer type (a C#
-struct over the box), a number such as `int64`, a string or slice header, a struct, any other word into a
-map or channel, a conversion to more than one level, or a store inside a tuple assignment. The
-emitter and the refusal read one function, `plainSlotStore` (`unsafeSlotWrite.go`), so no store is both
-unwritten and unrefused. A func word takes the func-word route first. A pointer derived this way and SAVED
-to a variable, then stored through later (`runtime/stack.go`'s `ppu`), still writes the detached box: see
-[Known issues](../KnownIssues.md#unsafe-pointer-slot-write). (Guarded by the
-`UnsafePointerSlotWrite` and `UnsafePointerCastStore` behavioral output tests and `unsafeSlotWrite_test.go`.)
+is that variable (`m = m2;`).
+
+Every other use names the variable: a conversion kept in a variable, a field or an element, handed to a function, compared or
+returned, the target of a tuple assignment, any other word into a map, a channel, a func or an integer of a pointer's size, and
+the first word of a struct or an array, read or written. It is emitted as the conversion of any other pointer is, and golib
+answers a pointer to the variable, through which `LoadWord`, `StoreWord` and the atomic functions read and write it:
+
+<!-- source: src/tests/Behavioral/UnsafePointerKeptSlot/main.cs.target:111-112 -->
+```csharp
+        var a = @unsafe.Pointer.To<@unsafe.Pointer>(@unsafe.Pointer.FromBox(Ꮡp));
+        @unsafe.Pointer.StoreWord(a, @unsafe.Pointer.FromPinnedBox(Ꮡy));
+```
+
+A write into a slot that is not one word is refused at conversion, `GO2CS2027`, before any file is written: a named pointer
+type (a C# struct over the box), a small integer, a string, slice or interface header, a struct or an array that begins with
+one of these, and a conversion to more than one level that no variable holds. The emitter and the refusal read one function,
+`plainSlotStore` (`unsafeSlotWrite.go`), so no store is both unwritten and unrefused. A func word takes the func-word route
+first. What golib cannot store it refuses by name when the program runs: see
+[Known issues](../KnownIssues.md#unsafe-pointer-slot-write).
+
+The reverse, an `unsafe.Pointer` variable read or written as a `*T`, `*(**T)(unsafe.Pointer(&up)) = &x`, is golib's
+`PointerWordView`, the view of a pointer variable as one of another pointer type. (Guarded by the
+`UnsafePointerSlotWrite`, `UnsafePointerCastStore` and `UnsafePointerKeptSlot` behavioral output tests and `unsafeSlotWrite_test.go`.)
 
 ## A pointer to a DEFINED type over `unsafe.Pointer` converts to `*unsafe.Pointer` by aliasing its storage
 
