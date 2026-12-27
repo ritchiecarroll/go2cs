@@ -136,6 +136,11 @@ internal static partial void methodValues() {
     var bʗ2 = b;
     fmt.Println("printed:", evalᴛ16 == fmt.Sprintf("%p"u8, [GoWrapper("server.Name-fm")] () => bʗ2.Name()), f(), n.Name(), t.Get());
 
+    var aʗ10 = a;
+    var bʗ3 = b;
+    var list = new Func<@string>[]{[GoWrapper("server.Name-fm")] () => aʗ10.Name(), [GoWrapper("server.Name-fm")] () => bʗ3.Name(), f}.slice();
+    fmt.Println("in a list:", pc((list[0]).OrTypedNilFunc()) == pc((list[1]).OrTypedNilFunc()), pc((list[0]).OrTypedNilFunc()) == pc((list[2]).OrTypedNilFunc()), list[0](), list[1]());
+
     var (d, e) = (time.Second, time.Minute);
     other.Label g = (other.Label)(@string)"x";
     var dʗ1 = d;
