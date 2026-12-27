@@ -2833,92 +2833,6 @@ aliases different names, or declare the struct as a named type.
 Tracked in [#48](https://github.com/ritchiecarroll/go2cs/issues/48).
 <!-- 2026-12-23 (C4, truth pass): Go's test/fixedbugs/issue50190.go. Measured on linux/amd64 beside go run at 1.26.12. -->
 
-## <a id="a-pointer-to-a-struct-that-embeds-an-alias-of-a-struct-can-skip-that-structs-own-method"></a>A pointer to a struct that embeds an alias of a struct can skip that struct's own method {#a-pointer-to-a-struct-that-embeds-an-alias-of-a-struct-can-skip-that-structs-own-method}
-
-**Symptom.** A struct embeds an alias of a struct of its own package. That struct embeds an interface and declares one
-of the interface's methods itself. A pointer to the outer struct, held as the interface, calls the embedded
-interface's method, where Go calls the struct's own. Nothing reports it, and go2cs 1.26.11.1 does the same:
-
-```go
-type namer interface{ Name() string }
-
-type over struct{ namer }
-
-func (over) Name() string { return "over" }
-
-type alias = over
-
-type viaAlias struct{ alias }
-
-a := viaAlias{over{inner{}}} // inner's Name returns "inner"
-var p namer = &a
-fmt.Println(p.Name()) // Go: over, go2cs: inner
-```
-
-It is the same where `Name` has a pointer receiver. The value `a` held as the interface and the direct call
-`(&a).Name()` answer as Go does. So do an alias of another package's struct, and an alias of a struct that embeds a
-struct, or nothing, in place of the interface.
-
-**Workaround.** Embed the type by its own name: `type viaName struct{ over }`.
-
-Tracked in [#60](https://github.com/ritchiecarroll/go2cs/issues/60).
-<!-- 2026-12-25 (P3, claude/p3-ki-j304; COORD 20261225T105847Z; the cure is J305, January). Found by the short look at
-     the final packages; first seen in a two-package form on 12-22. Run on linux/amd64, Release, three runs each beside
-     go1.26.12, with the converters of 90b6bccf64 and of 79df89493f and packages 1.26.12.1-ci.51720193366, and with the
-     converter and packages of 1.26.11.1: the program above (`over inner` for the value and the pointer, Go
-     `over over`, the same on all three); the pointer passed to another package's function and through
-     `any(&a).(namer)`, which are wrong too; the forms named as right, and the workaround, which print Go's. The
-     alias of another package's struct prints Go's on the final packages and does not build with 1.26.11.1 (CS1929).
-     The emission of the wrong line is `new viaAliasжnamer(Ꮡa)`; the cause was not read. -->
-
-## <a id="a-struct-that-embeds-a-pointer-to-an-alias-can-answer-with-a-deeper-embeds-method"></a>A struct that embeds a pointer to an alias can answer with a deeper embed's method {#a-struct-that-embeds-a-pointer-to-an-alias-can-answer-with-a-deeper-embeds-method}
-
-**Symptom.** A struct embeds a pointer to an alias of a struct (`*intBox`, where `type intBox = box[int]`), another
-pointer, and a struct that has a method of the same name one level further down. The struct's value, held as an
-interface, calls the method further down, where Go calls the alias's. Nothing reports it. go2cs 1.26.11.1
-does the same, for a pointer to the struct too:
-
-```go
-type namer interface{ Name() string }
-
-type base struct{}
-
-func (base) Name() string { return "base" }
-
-type mid struct{ base }
-type empty struct{}
-
-type box[T any] struct{ V T }
-
-func (*box[T]) Name() string { return "box" }
-
-type intBox = box[int]
-
-type outer struct {
-    mid
-    *empty
-    *intBox
-}
-
-v := outer{intBox: &intBox{}}
-var n namer = v
-fmt.Println(n.Name()) // Go: box, go2cs: base
-```
-
-It takes all three embeds; the alias can be of a struct without type parameters too. It is the same through
-`any(v).(namer)` and in a generic function called with `v`. A pointer to the struct, held as the interface, and the direct
-call `v.Name()` answer as Go does.
-
-**Workaround.** Embed the type by its own name, `*box[int]` in place of `*intBox`.
-
-Tracked in [#88](https://github.com/ritchiecarroll/go2cs/issues/88).
-<!-- 2026-12-25 (P5; COORD 20261225T185503Z; the cure is J323, January). Found by a generator of structs with fields named as their
-     types (claude/p5-probe-programs-2, generators/exn.py), reduced to the program above. Run on linux/amd64, Release, beside
-     go1.26.12, with the converter of 094c687c2f and the packages of run 51720193366, and with 1.26.11.1: the program, the pointer,
-     the generic call, the workaround; an alias of a struct without type parameters and of one with value receivers (wrong too); two
-     of the three embeds, the third as an ordinary field, mid by pointer, empty by value, and the method on the struct itself (all
-     right). Cause not read. -->
-
 ## <a id="two-embeds-with-one-method-implement-the-interface-if-one-is-another-packages-func-type"></a>Two embeds with the same method implement the interface if one is another package's func type {#two-embeds-with-one-method-implement-the-interface-if-one-is-another-packages-func-type}
 
 **Symptom.** A struct embeds two types that both have a method `Name`. Go promotes neither, so the struct does not
@@ -7391,6 +7305,102 @@ These issues are fixed and affect only the releases each entry names.
      releases before 1.26.11.1". The named-context shift entry below is in 1.26.11.1 itself (its Limitations bullet is
      at nuget-1.26.11.1, line 236 of that tag's Limitations page) and cured on master, so the sentence now says what every entry here
      shares. -->
+
+## <a id="a-pointer-to-a-struct-that-embeds-an-alias-of-a-struct-can-skip-that-structs-own-method"></a>With go2cs 1.26.12.1 or earlier, a pointer to a struct that embeds an alias of a struct can skip that struct's own method {#a-pointer-to-a-struct-that-embeds-an-alias-of-a-struct-can-skip-that-structs-own-method}
+
+**Symptom.** A struct embeds an alias of a struct of its own package. That struct embeds an interface and declares one
+of the interface's methods itself. A pointer to the outer struct, held as the interface, calls the embedded
+interface's method, where Go calls the struct's own. Nothing reports it:
+
+```go
+type namer interface{ Name() string }
+
+type over struct{ namer }
+
+func (over) Name() string { return "over" }
+
+type alias = over
+
+type viaAlias struct{ alias }
+
+a := viaAlias{over{inner{}}} // inner's Name returns "inner"
+var p namer = &a
+fmt.Println(p.Name()) // Go: over, go2cs: inner
+```
+
+It is the same where `Name` has a pointer receiver. The value `a` held as the interface and the direct call
+`(&a).Name()` answer as Go does. So do an alias of another package's struct, and an alias of a struct that embeds a
+struct, or nothing, in place of the interface.
+
+A struct that embeds the type by its own name has it where the method is declared through an alias, `func (alias) Name()`.
+
+**Fix.** Fixed on master after go2cs 1.26.12.1, in the packages: converted code need not be converted again.
+
+**Workaround on 1.26.12.1.** Embed the type by its own name, `type viaName struct{ over }`, and declare its methods through that name.
+<!-- 2026-12-27 (C4, claude/c4-fix-alias-embeds; issue 60). go2cs-gen looked for the embed's declaration and methods by the name
+     the embed is written with; its index knows the package's aliases now. The declared-through-an-alias form was found with the
+     cure. Rows: AliasReceiverForms (embeds.go), GenTests AliasEmbedMethodTests. -->
+
+Tracked in [#60](https://github.com/ritchiecarroll/go2cs/issues/60).
+<!-- 2026-12-25 (P3, claude/p3-ki-j304; COORD 20261225T105847Z; the cure is J305, January). Found by the short look at
+     the final packages; first seen in a two-package form on 12-22. Run on linux/amd64, Release, three runs each beside
+     go1.26.12, with the converters of 90b6bccf64 and of 79df89493f and packages 1.26.12.1-ci.51720193366, and with the
+     converter and packages of 1.26.11.1: the program above (`over inner` for the value and the pointer, Go
+     `over over`, the same on all three); the pointer passed to another package's function and through
+     `any(&a).(namer)`, which are wrong too; the forms named as right, and the workaround, which print Go's. The
+     alias of another package's struct prints Go's on the final packages and does not build with 1.26.11.1 (CS1929).
+     The emission of the wrong line is `new viaAliasжnamer(Ꮡa)`; the cause was not read. -->
+
+## <a id="a-struct-that-embeds-a-pointer-to-an-alias-can-answer-with-a-deeper-embeds-method"></a>With go2cs 1.26.12.1 or earlier, a struct that embeds a pointer to an alias can answer with a deeper embed's method {#a-struct-that-embeds-a-pointer-to-an-alias-can-answer-with-a-deeper-embeds-method}
+
+**Symptom.** A struct embeds a pointer to an alias of a struct (`*intBox`, where `type intBox = box[int]`), another
+pointer, and a struct that has a method of the same name one level further down. The struct's value, held as an
+interface, calls the method further down, where Go calls the alias's. Nothing reports it. go2cs 1.26.11.1
+does the same, for a pointer to the struct too:
+
+```go
+type namer interface{ Name() string }
+
+type base struct{}
+
+func (base) Name() string { return "base" }
+
+type mid struct{ base }
+type empty struct{}
+
+type box[T any] struct{ V T }
+
+func (*box[T]) Name() string { return "box" }
+
+type intBox = box[int]
+
+type outer struct {
+    mid
+    *empty
+    *intBox
+}
+
+v := outer{intBox: &intBox{}}
+var n namer = v
+fmt.Println(n.Name()) // Go: box, go2cs: base
+```
+
+It takes all three embeds; the alias can be of a struct without type parameters too. It is the same through
+`any(v).(namer)` and in a generic function called with `v`. A pointer to the struct, held as the interface, and the direct
+call `v.Name()` answer as Go does.
+
+**Fix.** Fixed on master after go2cs 1.26.12.1, in the packages: converted code need not be converted again.
+
+**Workaround on 1.26.12.1.** Embed the type by its own name, `*box[int]` in place of `*intBox`.
+<!-- 2026-12-27 (C4, claude/c4-fix-alias-embeds; issue 88): the cure of the entry above. -->
+
+Tracked in [#88](https://github.com/ritchiecarroll/go2cs/issues/88).
+<!-- 2026-12-25 (P5; COORD 20261225T185503Z; the cure is J323, January). Found by a generator of structs with fields named as their
+     types (claude/p5-probe-programs-2, generators/exn.py), reduced to the program above. Run on linux/amd64, Release, beside
+     go1.26.12, with the converter of 094c687c2f and the packages of run 51720193366, and with 1.26.11.1: the program, the pointer,
+     the generic call, the workaround; an alias of a struct without type parameters and of one with value receivers (wrong too); two
+     of the three embeds, the third as an ordinary field, mid by pointer, empty by value, and the method on the struct itself (all
+     right). Cause not read. -->
 
 ## <a id="a-type-with-thousands-of-methods-takes-the-c-compiler-very-long"></a>With go2cs 1.26.11.1 or earlier, a type with thousands of methods takes the C# compiler very long {#a-type-with-thousands-of-methods-takes-the-c-compiler-very-long}
 

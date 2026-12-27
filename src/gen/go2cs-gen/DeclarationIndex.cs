@@ -12,6 +12,8 @@ using System.Runtime.CompilerServices;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using static go2cs.Common;
+using static go2cs.Symbols;
 
 namespace go2cs;
 
@@ -37,6 +39,7 @@ internal sealed class DeclarationIndex
     private readonly Compilation m_compilation;
     private readonly Lazy<IReadOnlyList<DeclaredStruct>> m_structs;
     private readonly Lazy<IReadOnlyList<MethodDeclarationSyntax>> m_staticMethods;
+    private readonly Lazy<IReadOnlyDictionary<string, string>> m_aliasedTypes;
     private readonly ConcurrentDictionary<string, StructDeclarationSyntax?> m_structsByName = new(StringComparer.Ordinal);
 
     private DeclarationIndex(Compilation compilation)
@@ -44,6 +47,7 @@ internal sealed class DeclarationIndex
         m_compilation = compilation;
         m_structs = new Lazy<IReadOnlyList<DeclaredStruct>>(CollectStructs);
         m_staticMethods = new Lazy<IReadOnlyList<MethodDeclarationSyntax>>(CollectStaticMethods);
+        m_aliasedTypes = new Lazy<IReadOnlyDictionary<string, string>>(CollectAliasedTypes);
     }
 
     /// <summary>
@@ -67,6 +71,50 @@ internal sealed class DeclarationIndex
     /// </summary>
     public StructDeclarationSyntax? StructNamed(string structTypeName, Func<string, StructDeclarationSyntax?> find) =>
         m_structsByName.GetOrAdd(structTypeName, find);
+
+    /// <summary>
+    /// Gets <paramref name="type"/> as it is written, but an alias of a type this compilation declares, alone or in a box, as that
+    /// type's own name: <c>over</c> for <c>alias</c> (<c>type alias = over</c>), <c>ж&lt;box&lt;nint&gt;&gt;</c> for <c>ж&lt;intBox&gt;</c>.
+    /// </summary>
+    /// <remarks>
+    /// Declarations and methods are looked up by the name they are written with. An embed written through an alias found neither,
+    /// so it seemed to have no methods: Go's method lost to the one of an interface the type embeds, or of a deeper embed.
+    /// </remarks>
+    public string TypeText(TypeSyntax type)
+    {
+        TypeSyntax named = type is GenericNameSyntax { Identifier.Text: PointerPrefix, TypeArgumentList.Arguments: [{ } pointee] } ? pointee : type;
+
+        if (named is not IdentifierNameSyntax identifier || !m_aliasedTypes.Value.TryGetValue(identifier.Identifier.Text, out string? name))
+            return type.ToString();
+
+        return ReferenceEquals(named, type) ? name : $"{PointerPrefix}<{name}>";
+    }
+
+    // The converter writes a package's aliases as global usings of its assembly.
+    private IReadOnlyDictionary<string, string> CollectAliasedTypes()
+    {
+        Dictionary<string, string> types = new(StringComparer.Ordinal);
+
+        foreach (SyntaxTree tree in m_compilation.SyntaxTrees)
+        {
+            if (tree.GetRoot() is not CompilationUnitSyntax unit)
+                continue;
+
+            foreach (UsingDirectiveSyntax directive in unit.Usings.Where(directive => directive.GlobalKeyword.IsKind(SyntaxKind.GlobalKeyword) && directive.Alias is not null))
+            {
+                if (m_compilation.GetSemanticModel(tree).GetDeclaredSymbol(directive) is not IAliasSymbol { Target: INamedTypeSymbol { ContainingType: not null } target } ||
+                    !SymbolEqualityComparer.Default.Equals(target.ContainingAssembly, m_compilation.Assembly))
+                {
+                    continue;
+                }
+
+                string arguments = string.Join(", ", target.TypeArguments.Select(argument => argument.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)));
+                types[directive.Alias!.Name.Identifier.Text] = EscapeCsKeyword(target.Name) + (arguments.Length > 0 ? $"<{arguments}>" : "");
+            }
+        }
+
+        return types;
+    }
 
     private IReadOnlyList<DeclaredStruct> CollectStructs()
     {
