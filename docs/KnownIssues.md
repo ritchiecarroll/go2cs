@@ -6946,6 +6946,16 @@ These issues are fixed and affect only the releases each entry names.
      at nuget-1.26.11.1, line 236 of that tag's Limitations page) and cured on master, so the sentence now says what every entry here
      shares. -->
 
+## <a id="a-type-named-view-m_value-or-materializevalue-does-not-build"></a>With go2cs 1.26.12.2 or earlier, some defined types named `view`, `m_value` or `materializeValue` do not build {#a-type-named-view-m_value-or-materializevalue-does-not-build}
+
+go2cs writes private members of these names into the C# type of a defined type, and a C# member may not have the name of
+its type (CS0542). `view` does not build over a named array (`type grid [4]int`, `type view grid`), `materializeValue`
+over an array, and `m_value` over anything but a struct or a func type. Every other use of the three names builds.
+
+**Workaround.** Give the type another name.
+<!-- 2026-12-27 (P1, J463): 42 names, each over ten kinds of type, converted at f44c9bc1fa and built on linux/amd64: these
+     are all that do not build. Row TypeNamedAsWrapperMember; GenTests NamedWrapperValueMemberTests. -->
+
 ## <a id="a-type-of-about-100-nested-slices-keeps-the-c-compiler-busy-without-end"></a>With go2cs 1.26.12.2 or earlier, a literal of more than 63 nested slices keeps the C# compiler busy without end {#a-type-of-about-100-nested-slices-keeps-the-c-compiler-busy-without-end}
 
 The build of a program converted with these versions does not come back when it has a composite literal of slices nested more
