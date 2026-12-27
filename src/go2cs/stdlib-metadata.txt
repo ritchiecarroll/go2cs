@@ -3075,6 +3075,10 @@
 [assembly: GoImplement<errorString, Error>]
 [assembly: GoImplement<plainError, Error>]
 
+##runtime.cgo
+// <ExportedTypeAliases>
+// </ExportedTypeAliases>
+
 ##runtime.coverage
 // <ExportedTypeAliases>
 // </ExportedTypeAliases>

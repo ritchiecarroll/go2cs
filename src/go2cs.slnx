@@ -2076,6 +2076,7 @@
     <Project Path="tests/Behavioral/RootedUsingCapture/lib/RootedUsingCapture.lib.csproj" />
     <Project Path="tests/Behavioral/RuneLiteralContexts/RuneLiteralContexts.csproj" />
     <Project Path="tests/Behavioral/RuntimeCallerFrames/RuntimeCallerFrames.csproj" />
+    <Project Path="tests/Behavioral/RuntimeCgoHandle/RuntimeCgoHandle.csproj" />
     <Project Path="tests/Behavioral/RuntimeLinknamePull/RuntimeLinknamePull.csproj" />
     <Project Path="tests/Behavioral/SealedInterfaceBesideOwnMethod/SealedInterfaceBesideOwnMethod.csproj" />
     <Project Path="tests/Behavioral/SealedInterfaceBesideOwnMethod/ask/SealedInterfaceBesideOwnMethod.ask.csproj" />

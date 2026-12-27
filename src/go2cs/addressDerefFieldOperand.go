@@ -88,8 +88,9 @@ func normalizeDerefFieldAddressOperandsInLoad(loaded []*packages.Package) pendin
 }
 
 // normalizeLoadSyntax runs the load-time rewrites of the syntax, in the one order every driver shares, before anything
-// reads a function body or a declaration: `type PX (lib.ID[int])` and `box[(int)]` lose their parentheses (parenTypeSpec.go),
-// and so does an assignment's target, `(*p), y = y, (*p)` (parenTargets.go; first, since the rewrites below read and make targets),
+// reads a function body or a declaration: the files of a partly converted package that do not convert are dropped
+// (keepPartialPackageFiles), `type PX (lib.ID[int])` and `box[(int)]` lose their parentheses (parenTypeSpec.go), and so does
+// an assignment's target, `(*p), y = y, (*p)` (parenTargets.go; first, since the rewrites below read and make targets),
 // and a variable that holds a pointer, `x := (p)` (parenPointerNames.go),
 // a pointer read out of an unsafe.Pointer variable by the variable's address becomes a conversion of the variable
 // (pointerWordDeref.go),
@@ -104,6 +105,7 @@ func normalizeDerefFieldAddressOperandsInLoad(loaded []*packages.Package) pendin
 // method whose only method value on its receiver is a parenthesized callee takes it by reference once the call is
 // normalized. It returns the range-over-func lowering's counts.
 func normalizeLoadSyntax(loaded, parenRoots []*packages.Package) map[*packages.Package]rangeFuncCounts {
+	keepPartialPackageFiles(loaded)
 	normalizeParenTypeSpecsInLoad(loaded)
 	normalizeParenTargetsInLoad(loaded)
 	normalizeParenPointerNamesInLoad(loaded)
