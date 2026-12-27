@@ -4771,6 +4771,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckUnnamedParams() => CheckTarget("UnnamedParams");
 
     [TestMethod]
+    public void CheckUnnamedStructTargets() => CheckTarget("UnnamedStructTargets");
+
+    [TestMethod]
     public void CheckUnrelatedInstantiationsLoad() => CheckTarget("UnrelatedInstantiationsLoad");
 
     [TestMethod]

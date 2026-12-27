@@ -8837,3 +8837,26 @@ Tracked in [#45](https://github.com/ritchiecarroll/go2cs/issues/45).
      2026-12-27: the map (J421) and the nil pointer (J422) were found by the reviewer of that branch. The map: 38 forms
      beside go1.26.12, 26 of the first 33 wrong before the cure, none after (earlierTargetStoresMap).
      Guard: behavioral row WholeValueAndItsParts. -->
+
+## <a id="a-range-loop-or-a-select-that-stores-through-a-pointer-to-an-unnamed-struct-does-not-build"></a>With go2cs 1.26.12.1 or earlier, a range loop or a `select` that stores through a pointer to an unnamed struct does not build {#a-range-loop-or-a-select-that-stores-through-a-pointer-to-an-unnamed-struct-does-not-build}
+
+**Symptom.** A range clause or a `select` receive stores into a field of a pointer to an unnamed struct, and the build stops with
+`CS0131`, or `CS1510` for the `select`:
+
+```go
+h := &struct{ k, v int }{}
+for h.k, h.v = range xs { // CS0131
+}
+select {
+case h.k = <-ch: // CS1510
+}
+```
+
+A pointer to a named struct builds, and so does the assignment `h.k, h.v = 1, 2`.
+
+**Cause.** go2cs wrote the field in the form that reads it, `(~h).k`, which is a copy, where a store needs `h.Value.k`.
+
+**Fixed in the release after 1.26.12.1.** On an older release, name the struct type, or take the value in a variable first:
+`for k, v := range xs { h.k, h.v = k, v }`.
+<!-- 2026-12-26 (P5, J394, found by the reviewer of claude/p5-jan-tuple-call-order). The select form was found with the cure.
+     Built with 1.26.11.1 and with master 41428c7ddc's converter. Guard: behavioral row UnnamedStructTargets. -->

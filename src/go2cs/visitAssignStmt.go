@@ -2239,21 +2239,12 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 					tempNames := v.reserveStatementTemps(lhsLen)
 
 					// The targets' calls run first (they moved ahead, tupleResultsComeFirst), then the right side, then the
-					// targets' plain operands are read, then the stores happen, as in Go. A target whose call could not
-					// move (operandOrderCovers) keeps the right side in the assignment, after the left side's operands:
-					// `(names[at(i)], n) = next() is var (ᴛ1, ᴛ2) ? (…, ᴛ2) : default`. The pattern always matches.
-					inPlace := slices.ContainsFunc(lhsExprs, v.exprHasCallOrReceive)
-
-					if inPlace {
-						writeTupleLocations()
-						result.WriteString(fmt.Sprintf("%s is var (%s) ? ", callExpr, strings.Join(tempNames, ", ")))
-					} else {
-						v.hoistedDecls.WriteString(v.newline)
-						v.hoistedDecls.WriteString(v.indent(v.indentLevel))
-						v.hoistedDecls.WriteString(fmt.Sprintf("var (%s) = %s;", strings.Join(tempNames, ", "), callExpr))
-						v.hoistedDecls.WriteString(v.newline)
-						writeTupleLocations()
-					}
+					// targets' plain operands are read, then the stores happen, as in Go.
+					v.hoistedDecls.WriteString(v.newline)
+					v.hoistedDecls.WriteString(v.indent(v.indentLevel))
+					v.hoistedDecls.WriteString(fmt.Sprintf("var (%s) = %s;", strings.Join(tempNames, ", "), callExpr))
+					v.hoistedDecls.WriteString(v.newline)
+					writeTupleLocations()
 
 					result.WriteRune('(')
 
@@ -2280,10 +2271,6 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 					}
 
 					result.WriteRune(')')
-
-					if inPlace {
-						result.WriteString(" : default")
-					}
 
 					tupleConverted = true
 				}
