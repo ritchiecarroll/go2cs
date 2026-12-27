@@ -225,3 +225,42 @@ func TestShapeWitnessesOfAForeignAlias(t *testing.T) {
 		t.Errorf("a witness is named by the using directive, or names a generic alias as an interface:\n%s\n%s", emitted["main.cs"], emitted["lib/package_info.cs"])
 	}
 }
+
+// TestShapeWitnessesOfTypesWithoutAName: a slice whose elements the caller cannot name in Go converts as one of a named type
+// does: another package's unexported type, by pointer and by value, and a struct without a name, by both. The package was
+// refused (GO2CS2013) by the first form of issue 80's cure, and 1.26.12.1 converted it (row SliceOfATypeWithoutAName).
+func TestShapeWitnessesOfTypesWithoutAName(t *testing.T) {
+	root := t.TempDir()
+
+	writeModuleFiles(t, root, map[string]string{
+		"go.mod":       "module example.com/app\n\ngo 1.24\n",
+		"lib/lib.go":   "package lib\n\ntype Namer interface{ Name() string }\n\ntype plain struct{ n string }\n\nfunc (p *plain) Name() string { return p.n }\n\ntype small int\n\nfunc (s small) Name() string { return \"\" }\n\nfunc Plains() []*plain { return nil }\nfunc Smalls() []small { return nil }\n\nfunc Join[T Namer](s []T) string { return s[0].Name() }\n",
+		"other/lib.go": "package lib\n\ntype Meta struct{}\n\nfunc (*Meta) Name() string { return \"\" }\n",
+		"more/lib.go":  "package lib\n\ntype Meta struct{}\n\nfunc (*Meta) Name() string { return \"\" }\n",
+		"main.go":      "package main\n\nimport (\n\t\"example.com/app/lib\"\n\tmore \"example.com/app/more\"\n\tother \"example.com/app/other\"\n)\n\ntype Named interface{ Name() string }\n\nfunc own[T Named](s []T) string { return s[0].Name() }\n\nfunc main() {\n\tprintln(lib.Join(lib.Plains()), lib.Join(lib.Smalls()))\n\tprintln(lib.Join([]struct{ lib.Namer }{}), lib.Join([]*struct{ lib.Namer }{}))\n\tprintln(own([]*other.Meta{}), own([]*more.Meta{}))\n}\n",
+	})
+
+	out := t.TempDir()
+
+	if output, exit := runCLIExit(t, root, "-recurse=module", "-go2cspath", t.TempDir(), ".", out); exit != 0 {
+		t.Fatalf("exit %d; want the module converted\n%s", exit, output)
+	}
+
+	contents, err := os.ReadFile(filepath.Join(out, "src", "example.com", "app", "main.cs"))
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	emitted := string(contents)
+
+	for _, want := range []string{"lib.Join<ж<lib.plain>, lib.NamerΔshapeDyn<ж<lib.plain>>>(", "lib.Join<lib.small, lib.NamerΔshape", "own<ж<other.Meta>, ", "own<ж<more.Meta>, "} {
+		if !strings.Contains(emitted, want) {
+			t.Errorf("main.cs lacks %q:\n%s", want, emitted)
+		}
+	}
+
+	if count := strings.Count(emitted, "NamedΔshapeDyn<ж<"); count != 1 || strings.Contains(emitted, "widen<") {
+		t.Errorf("%d of the two types of one name take the dynamic witness, want 1, and no slice is copied:\n%s", count, emitted)
+	}
+}

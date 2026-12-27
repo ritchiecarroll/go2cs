@@ -87,8 +87,18 @@ func shapeWitnessMeetsByMethods(arg, constraint types.Type) bool {
 // package pkg's generic origin, at its type parameter typeParam, and no C# clause does. An interface that origin reaches as the
 // result of a `func() H` alone has its projection (funcResultProjection) and needs no witness.
 func shapeWitnessNoClauseAdmits(pkg *types.Package, origin types.Object, typeParam *types.TypeParam, arg, constraint types.Type) bool {
-	// Nothing records that the lift of a struct without a name implements an interface.
-	if _, unnamed := types.Unalias(arg).(*types.Struct); unnamed || shapeWitnessTakesValuePair(pkg, arg, constraint) {
+	// Nothing records that the lift of a struct without a name implements an interface. An interface without one is a C#
+	// interface of its own, which a constraint with a name is no base of.
+	switch types.Unalias(arg).(type) {
+	case *types.Struct:
+		return true
+	case *types.Interface:
+		_, named := types.Unalias(constraint).(*types.Named)
+
+		return named
+	}
+
+	if shapeWitnessTakesValuePair(pkg, arg, constraint) {
 		return true
 	}
 
