@@ -1242,6 +1242,11 @@ func New[T api.Object](items ...T) *Lister[T] { return &Lister[T]{items: items} 
     var l = lib.New<ж<api.Node>, lib.apiꓸObjectΔshapeDyn<ж<api.Node>>>(Ꮡ(new api.Node(ID: "n")), Ꮡ(new api.Node(ID: "m")));
 ```
 
+Go's own `error` is such an interface for every package, since no package declares it: the package of the generic declares its
+witnesses, under the plain name. `func Zero[T error]() string` in `lib` is called from another package as
+`lib.Zero<ж<APIError>, lib.errorΔshapeDyn<ж<APIError>>>()`. (Guarded by `ErrorConstraint`, compared with Go, and the
+converter's `TestShapeWitnessPredeclaredError`.)
+
 A generic that is not exported, or lives in `main`, is witnessed under another package's constraint by the same
 rule as under its own: when its body needs the constraint's methods and a parameter or result reaches the type
 parameter by aliasing. The shape that needs it appends to a `[]T` it is handed and returns it; the caller assigns
@@ -2259,7 +2264,20 @@ walkList-style, values vs Go — and by `TestSliceWideningVerdictPerShape`, one 
 per refused write.)
 
 A callee that calls no method through its type parameter drops the C# clause, so its call passes the caller's slice as
-it is (`lib.Zero(ps)` for `func Zero[T Namer](xs []T) any { var z T; return z }`).
+it is (`lib.Zero(ps)` for `func Zero[T Namer](xs []T) any { var z T; return z }`). A func that returns the type parameter is
+passed as it is too, and the pointer is the type argument (`lib.Zero(mk)` for `func Zero[E Failure](f func() E) string`), so `%T`,
+`reflect.TypeFor[E]`, `x.(E)` and `errors.As` see the pointer's type, not the constraint. (Guarded by
+`UnneededConstraintFuncResult`, compared with Go.)
+
+Where the body does call a method, a func that returns the type parameter reaches it projected to the constraint's
+interface (`builtin.widen`), and the type parameter is that interface. A body that also tests a value against the type
+parameter would then accept every type that has the methods, so it takes the shape witness
+(`shapeWitnessTestsType`): a type switch case or an assertion whose type names the type parameter, and
+the address of a variable of the type parameter passed to an interface parameter, as in `errors.As(err, &e)`. The last holds
+for every such function, since `errors.As` can store no pointer in the constraint proxy a value argument is passed in.
+A call that writes its type arguments, `one[*APIError](mk)`, names the constraint in C# where the func is projected, as the
+inferred call binds it.
+(Guarded by `TypeParamValueTests`, compared with Go.)
 
 A callee that may write the slice or keep it takes the shape witness instead, when it needs its constraint (it calls
 a method through the type parameter, or names a generic type over it) and a witness can carry that constraint: a
