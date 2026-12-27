@@ -142,6 +142,21 @@ func TestReadyToRunPublishLeavesTheProgramsOwnCodeILOnly(t *testing.T) {
 	check("GoReadyToRunUserCode=true", publish("all", "-p:GoReadyToRunUserCode=true"),
 		map[string]bool{"r2rguard.dll": true, "modlib.dll": true, "corelib.dll": true})
 
+	// Arm 3, one composite image of the whole program (J457): the SDK takes the main assembly out of the publish whether
+	// or not the image holds it, so the target puts it back. The publish succeeds either way; only the program's own
+	// start shows the loss.
+	composite := publish("composite", "-p:PublishReadyToRunComposite=true")
+
+	if _, err := os.Stat(filepath.Join(composite, "r2rguard.dll")); err != nil {
+		t.Errorf("R2R guard (composite arm): the publish left out the program's own assembly: %v", err)
+	} else {
+		check("composite", composite, map[string]bool{"r2rguard.dll": false, "modlib.dll": false})
+	}
+
+	if _, err := os.Stat(filepath.Join(composite, "r2rguard.r2r.dll")); err != nil {
+		t.Errorf("R2R guard (composite arm): no composite image was made, so the arm shows nothing: %v", err)
+	}
+
 	// The crossgen pack is the target framework's, pinned exactly: no floating version.
 	assertTargetFrameworkCrossgenPack(t, dotnet, app, rid)
 }
