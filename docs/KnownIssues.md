@@ -5739,6 +5739,9 @@ dynamic type was emitted as raw Go source, names the file and line, and stops be
 - a defined map whose value is a func type returning an anonymous struct:
   `type FN map[string]func(int) struct{ Y int }`.
 
+A call that passes a defined struct for a parameter written as such a struct, `show(p)` with `func show[T any](v struct{ x, y T })`
+and `type pt struct{ x, y int }`, stops the C# build with CS1503; so does a result assigned to a `pt` (CS0029).
+
 **Cause.** go2cs gives an anonymous struct or interface a C# name of its own (a lift). A defined map's or a
 conversion's lift is a non-generic type, so a literal that names a type parameter is left as Go text, and the
 converter's dynamic-type gate refuses the package by name rather than emit a type over an unbound `T`. No lift is
@@ -5746,9 +5749,11 @@ made for an anonymous struct inside a func type.
 
 **Workaround.** Declare the struct or interface at package level as a named generic type (`type entry[T any]
 struct{ V T }`, `type getter[T any] interface{ Get() T }`) and use the name in place of the literal; for the func
-type, name its result (`type result struct{ Y int }`).
+type, name its result (`type result struct{ Y int }`). With `type pair[T any] struct{ x, y T }` the call is `show(pair[int](p))`.
 
 Tracked in [#146](https://github.com/ritchiecarroll/go2cs/issues/146).
+<!-- 2026-12-27 (C2, J451): the call with a defined struct, read with the published 1.26.12.1, linux/amd64; the workaround, for a call, a
+     result and defer, equals Go. The pointer and slice forms of such a parameter do not build with an unnamed struct either. -->
 
 <!-- 2026-12-16, P6 item D fold (P3 SEAT READ D 015045Z SHOULD-FIX 1 and 2; COORD 015456Z: keep the refusal for a
      literal that mentions a type parameter, pin both shapes, disclose the older equal-emission CS0246 sites, pin and
@@ -6862,6 +6867,8 @@ declared function or method, a parameter that is not a pointer, and the address 
 **Cause.** `&p` makes a pointer to a copy of the parameter there.
 
 **Workaround.** Take the address of a local variable: `first := head`, then `&first`, and use `first` from there on.
+
+Tracked in [#197](https://github.com/ritchiecarroll/go2cs/issues/197).
 <!-- 2026-12-27 (P6, J460; COORD 20261227T103609Z). The same with 1.26.11.1 and 1.26.12.1, run on linux-x64 beside go run of the same Go
      release (1.26.11.1 with the released converter and packages): stored in the literal, by a function it calls, by a literal inside it,
      through unsafe, in a package variable's literal, and in a literal called at once, deferred or started by go: each lost. The
@@ -6887,6 +6894,8 @@ It is the same with `(*[8]byte)(unsafe.Pointer(&buf[40]))`, with `&buf[0]`, and 
 without `reflect`.
 
 **Workaround.** Give `reflect` a slice, not the array: `reflect.ValueOf(buf[40:48]).Slice(2, 5)`.
+
+Tracked in [#198](https://github.com/ritchiecarroll/go2cs/issues/198).
 <!-- 2026-12-27 (J462, found by the A reviewer; P6's program, COORD 20261227T104952Z). The same with 1.26.11.1 and 1.26.12.1, run on
      linux-x64 beside go run of the same Go release (1.26.11.1 with the released converter and packages): 17 forms, 8 of them lost.
      Value.Slice takes the window from arrayStorage's array, a copy for a view; Index stores through the pointer. -->
@@ -9917,8 +9926,6 @@ are converted with the package they belong to. A folder or a package of that nam
 
 **Workaround on 1.26.12.1 or earlier.** Copy the module and rename the folder, together with the imports of it. To see
 whether a module has one, list its packages: `go list ./...` prints the import paths, and none should end in `_test`.
-
-Tracked in [#113](https://github.com/ritchiecarroll/go2cs/issues/113).
 <!-- 2026-12-23, claude/g-test-suffix-entry (COORD's order). moduleConverter.go classify, strings.HasSuffix(pkgPath, "_test").
      Found when client-go's 1,919 test rows were counted at 65e2f23e4c: 11 belong to kubernetes_test, and with the folder
      renamed all 11 equal go test. A module of four packages, one of them a test-only folder and one an imported folder of
@@ -9928,6 +9935,11 @@ Tracked in [#113](https://github.com/ritchiecarroll/go2cs/issues/113).
      Guard: testFolderPackages_test.go, red on 5540164f97. The A reviewer then found two more, a struct that embeds a type of
      `package fake_test` in a folder fake_test (CS0234) and the PkgPath above: claude/g-i113-test-names reads go list's ID for the
      package being converted, and an ordinary package's name whole. -->
+<!-- 2026-12-27 (P4, C2): client-go's kubernetes_test is such a folder. Read again with the published 1.26.12.1, linux/amd64, in a module of
+     seven packages with tests: -tests -recurse ran four suites and named none of the other three. A package with only tests in a
+     folder of any other name is right. -->
+
+Tracked in [#113](https://github.com/ritchiecarroll/go2cs/issues/113).
 
 ## <a id="with-go2cs-126121-or-earlier-a-test-that-starts-a-copy-of-its-own-program-can-fail"></a>With go2cs 1.26.12.1 or earlier, a test that starts a copy of its own program can fail {#with-go2cs-126121-or-earlier-a-test-that-starts-a-copy-of-its-own-program-can-fail}
 
