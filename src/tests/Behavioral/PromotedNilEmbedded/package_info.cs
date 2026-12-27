@@ -45,10 +45,20 @@ using System.Runtime.CompilerServices;
 [assembly: GoImplement<pair, init_b>]
 [assembly: GoImplement<pair, kinder>(Pointer = true)]
 [assembly: GoImplement<service, enabler>(Pointer = true)]
+[assembly: GoImplement<tree, quieter>]
+[assembly: GoImplement<tree, selfer>(Pointer = true)]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
 // </ImplicitConversions>
+
+// The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
+// go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(branch))]
+
+// The go statements whose goroutine the converter proved cannot recurse, by the file, line and column of
+// their goǃ call: go2cs-gen starts each on golib's bounded stack reservation rather than the Go-scale default.
+[assembly: GoBoundedGoroutine("main.cs", 343, 9, 0)]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -58,7 +68,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AA4gkqCigoKCggAJDIIAKSaCgoKmgsSCgoCAkoKAgICSgICAkoKAgICSgoCAgJKCgoKCgoKCgoCApICAkoCAkoKAgJCSgoKAgJCkgoCAkoKCgoCAkoIADhKCgICSgICSgICSgICSgICSgoq4kqCkgoKCgoI=", "49-53:1;58-58:1;59-59:2;60-60:3;61-61:4;62-62:5;63-63:6;64-64:7;65-65:8;66-66:9;67-67:10;68-68:11;69-69:12;70-70:13;71-71:14;72-72:15;73-73:16;74-74:17;75-75:18;77-77:19;78-78:20;79-79:21;80-80:22;81-81:23;82-82:24;83-83:25;85-85:26;86-86:27;87-87:28;88-88:29;89-89:30;90-90:31;91-91:32;92-92:33;102-102:1;103-103:2;104-104:3;105-105:4;106-106:5;107-114:6;121-121:1;122-122:2;123-126:3", "", "", "", "81:39,82:9")]
+[assembly: GoPositionMap("main.go", "main.cs", "AA8gkqCigoKCggAJDIIAKSaCgoKmgsSCgoCAkoKAgICSgICAkoKAgICSgoCAgJKCgoKCgoKCgoCApICAkoCAkoKAgJCSgoKAgJCkgoCAkoKCgoCAkoIADhKCgICSgICSgICSgICSgICSgoq4kqCkgoKCgoIABxCCgoIANj6UgoKCgoKCgoKCgoKCgoKCgoCAkoCAkoCAkoCAkoCAkoKAkJKAgICSgICSgoKAkJKSkJCSkpCQkpCQkpKQkJKSkpKSkJCmgoKAkJKAgJKAgJA=", "49-53:1;58-58:1;59-59:2;60-60:3;61-61:4;62-62:5;63-63:6;64-64:7;65-65:8;66-66:9;67-67:10;68-68:11;69-69:12;70-70:13;71-71:14;72-72:15;73-73:16;74-74:17;75-75:18;77-77:19;78-78:20;79-79:21;80-80:22;81-81:23;82-82:24;83-83:25;85-85:26;86-86:27;87-87:28;88-88:29;89-89:30;90-90:31;91-91:32;92-92:33;102-102:1;103-103:2;104-104:3;105-105:4;106-106:5;107-114:6;121-121:1;122-122:2;123-126:3;177-177:1;178-178:2;179-179:3;180-180:4;181-181:5;182-182:6;183-183:7;184-184:8;185-185:9;186-186:10;187-187:11;188-188:12;189-189:13;190-190:14;191-191:15;192-192:16;193-193:17;194-194:18;195-195:19;196-196:20;197-197:21;198-198:22;199-199:23;200-200:24;201-201:25;202-202:26;203-203:27;204-204:28;205-205:29;206-206:30;207-207:31;208-208:32;212-212:33;213-213:34;214-214:35;215-215:36", "", "", "338:21,339:21,343:19,366:21,406:21", "82:39,83:9")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -80,17 +90,30 @@ public static partial class main_package
     internal partial interface enabler {}
     internal partial interface init_b {}
     internal partial interface kinder {}
+    internal partial interface quieter {}
+    internal partial interface selfer {}
+    [GoBoxViews] internal partial struct atStart {}
     [GoValueClone("v")] internal partial struct box<T> {}
+    [GoBoxViews] internal partial struct branch {}
     internal partial struct deep {}
+    internal partial struct forest {}
+    internal partial struct garden<T> {}
     internal partial struct generic {}
+    internal partial struct grove {}
     internal partial struct inner {}
+    internal partial struct leaf {}
     internal partial struct node {}
     internal partial struct one {}
     internal partial struct pair {}
+    internal partial struct park {}
+    [GoBoxViews] [GoValueClone("pad")] internal partial struct plant<T> {}
     internal partial struct service {}
     internal partial struct three {}
+    [GoBoxViews] internal partial struct tree {}
+    internal partial struct treeAtStart {}
     internal partial struct two {}
     internal partial struct viaBase {}
+    internal partial struct viaLib {}
     internal partial struct viaWrap {}
     // </TypeAccessibility>
 

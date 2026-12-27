@@ -39,7 +39,7 @@
 // converter-emitted attribute is the deterministic form and is built only if a row shows the early
 // boxes mattering (the design, §3).
 //
-// The nil box never caches: it is a shared static per T and carries no field to alias. Retention is
+// The nil box has no view: the address of a field of a nil pointer panics, as in Go. Retention is
 // the cost that is not per call: a parent keeps one view per distinct field asked of it, for its
 // lifetime (the parent → view → parent cycle collects together).
 
@@ -48,6 +48,7 @@ using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 using System.Threading;
+using go.golib;
 
 namespace go;
 
@@ -159,14 +160,17 @@ public abstract partial class ж<T>
 
     /// <summary>
     /// The untyped overload's cached view: minted through <paramref name="fieldRefFunc"/> on the first
-    /// request and reused afterwards. The nil box never caches.
+    /// request and reused afterwards. The nil box has no view: Go's <c>&amp;p.f</c> panics when <c>p</c> is nil.
     /// </summary>
     private ж<TElem> viewOf<TElem>(FieldRefFunc<TElem> fieldRefFunc)
     {
+        if (m_isNull)
+            throw RuntimeErrorPanic.NilPointerDereference();
+
         if (this is NativeBox<T> && nativeRootField<TElem>(fieldRefFunc) is { } native)
             return native;
 
-        if (m_isNull || FieldViewCache.Disabled)
+        if (FieldViewCache.Disabled)
             return new FieldRefBox<TElem>(this, fieldRefFunc);
 
         if (tryFindView(fieldRefFunc, out ж<TElem>? found))
@@ -239,6 +243,10 @@ public abstract partial class ж<T>
     [MethodImpl(MethodImplOptions.NoInlining)]
     private ж<TElem> viewOfSlow<TElem>(FieldRefFunc<T, TElem> fieldRefFunc)
     {
+        // Go's &p.f panics when p is nil. The hit path needs no test, for a nil box never publishes a view.
+        if (m_isNull)
+            throw RuntimeErrorPanic.NilPointerDereference();
+
         // The ORIGINAL accessor, never the wrapper: the door reads the field's name off it.
         if (this is NativeBox<T> && nativeRootField<TElem>(fieldRefFunc) is { } native)
             return native;
@@ -247,7 +255,7 @@ public abstract partial class ж<T>
         if (typeof(TElem) == typeof(nint) && this is IHeaderView header && header.WordAt(fieldRefFunc) is ж<TElem> word)
             return word;
 
-        if (m_isNull || FieldViewCache.Disabled)
+        if (FieldViewCache.Disabled)
             return new FieldRefBox<TElem>(this, FieldRefWrappers<TElem>.For(fieldRefFunc), fieldRefFunc);
 
         if (tryFindView(fieldRefFunc, out ж<TElem>? found))

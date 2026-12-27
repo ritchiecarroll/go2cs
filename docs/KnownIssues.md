@@ -3069,6 +3069,18 @@ Tracked in [#112](https://github.com/ritchiecarroll/go2cs/issues/112).
 <!-- 2026-12-22 (C4, claude/c4-unexported-name-identity): measured on linux/amd64, before that seat and with it. A STRUCT with
      both methods is right (row UnexportedNameIdentity). -->
 
+## <a id="a-method-bound-on-a-nil-pointer-panics-at-the-call"></a>A method bound on a nil pointer to a struct that embeds the method's type panics at the call, not where it is bound {#a-method-bound-on-a-nil-pointer-panics-at-the-call}
+
+**Symptom.** With `type inner struct{ n int }`, `func (i *inner) Name() string` and `type outer struct{ inner }`, a nil
+`p` of type `*outer` and `f := p.Name`, Go panics with a nil pointer dereference at that line, because the method's
+receiver is the address of the field `p.inner`. The converted program binds `f` and panics when `f` is called. A program
+that binds the method and never calls it runs on. A direct call, a deferred call and a `go` statement panic where Go does.
+
+**Workaround.** Test `p != nil` before you bind the method.
+<!-- 2026-12-26 (P6, J378): `var f = () => pʗ1.Name();` for a plain pointer variable. A checked temporary in front of it would
+     stand before every `f := t.Errorf` on a *testing.T. A path through an embedded POINTER has the temporary already, and
+     takes the check there. -->
+
 ## <a id="method-value-past-unexported-embed-refused"></a>A method value bound past another package's unexported embed is refused {#method-value-past-unexported-embed-refused}
 
 **Symptom.** Converting a package stops with error `GO2CS2026` at a method value such as `read := p.Read`, a deferred
@@ -7511,6 +7523,36 @@ Tracked in [#131](https://github.com/ritchiecarroll/go2cs/issues/131).
      2026-12-26 (P1, claude/p1-jan-error-constraint; J239): cured. A package declares error's witnesses for its own
      generics, since no package declares error (shapeWitness.go, nonSelfConstraintProxy.go). Row ErrorConstraint, red with the
      converter of a6dc9887b8. The entry moved here from the open ones, its cause left out. -->
+
+## <a id="the-address-of-a-field-behind-a-nil-pointer-does-not-panic"></a>With go2cs 1.26.12.1 or earlier, the address of a field behind a nil embedded pointer does not panic {#the-address-of-a-field-behind-a-nil-pointer-does-not-panic}
+
+**Symptom.** With `type leaf struct{ n int }`, `type branch struct{ leaf }` and `type tree struct{ *branch }`, a zero
+`tree` named `t` and `func (l *leaf) IsNil() bool { return l == nil }`, `t.IsNil()` is false. In Go the call panics with
+a nil pointer dereference, because the receiver is the address of a field behind the nil `t.branch`. It is silent where
+the method never reads its receiver. The same holds for `&t.leaf` and `&t.n`, for `f := t.IsNil`, for a method
+expression, and for a call through an interface that holds `&t`. `go t.IsNil()` panics in the new goroutine and not at
+the statement, so a `recover` around the statement does not see it.
+
+**Fix.** Fixed in the release after 1.26.12.1, except for [a method bound on a nil pointer
+variable](#a-method-bound-on-a-nil-pointer-panics-at-the-call).
+
+**Workaround on 1.26.12.1.** Test the embedded pointer, `t.branch != nil`, before the call or before you take the address.
+<!-- 2026-12-26 (P6, J378): a struct's constructor sets a nil pointer field to a box that is nil, and `of` gave a view of it.
+     `of` on such a box now panics, and a bound, deferred or spawned method takes `.nilcheck()` on the pointer its value embed
+     lies behind. Pinned by the row PromotedNilEmbedded, red at 41428c7ddc. -->
+
+## <a id="reflect-gives-a-nil-unsafe-pointer-as-a-nil-interface"></a>With go2cs 1.26.12.1 or earlier, `reflect` gives a nil `unsafe.Pointer` as a nil interface {#reflect-gives-a-nil-unsafe-pointer-as-a-nil-interface}
+
+**Symptom.** `reflect.ValueOf([]unsafe.Pointer{nil}).Index(0).Interface() == nil` is true, and `%T` of the result prints
+`<nil>`. In Go the interface holds an `unsafe.Pointer` that is nil: the comparison is false, and `x.(unsafe.Pointer)`
+succeeds. It is silent. The same holds for a field, a map's value, `reflect.Zero`, the result of `Call`, and for a store
+by `reflect` of such a value into an interface. A defined type, `type handle unsafe.Pointer`, is right.
+
+**Fix.** Fixed in the release after 1.26.12.1.
+
+**Workaround on 1.26.12.1.** Test `v.IsNil()` before `v.Interface()`, and use `any(unsafe.Pointer(nil))` where it is true.
+<!-- 2026-12-26 (P6, J377): GoReflect.CanonicalNilPointer looked for a NilInstance on the unsafe.Pointer class, which has none.
+     Pinned by section 11 of the row ReflectTypedNilInterface, red at 41428c7ddc. -->
 
 ## <a id="a-type-with-thousands-of-methods-takes-the-c-compiler-very-long"></a>With go2cs 1.26.11.1 or earlier, a type with thousands of methods takes the C# compiler very long {#a-type-with-thousands-of-methods-takes-the-c-compiler-very-long}
 
