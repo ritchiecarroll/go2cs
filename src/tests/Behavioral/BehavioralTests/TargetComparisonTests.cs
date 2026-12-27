@@ -3820,6 +3820,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckReexecArgv0Token() => CheckTarget("ReexecArgv0Token");
 
     [TestMethod]
+    public void CheckReflectArrayOverSlice() => CheckTarget("ReflectArrayOverSlice");
+
+    [TestMethod]
     public void CheckReflectFieldByNameFunc() => CheckTarget("ReflectFieldByNameFunc");
 
     [TestMethod]

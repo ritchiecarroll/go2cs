@@ -532,7 +532,20 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
     }
 
     public static implicit operator Pointer(uintptr value) {
-        return new Pointer(value);
+        return OfElementNumber((nuint)value.Value) ?? new Pointer(value);
+    }
+
+    // The pointer of a number that reflect's Value.Pointer gave for a slice or a string, or of one stepped from it: Go allows
+    // `unsafe.Pointer(v.Pointer())` and `unsafe.Pointer(v.Pointer() + off)` in one expression. The storage is found by its
+    // number, so the slice or the string has to be in use still, as in Go. Null for every other number.
+    private static Pointer? OfElementNumber(nuint number)
+    {
+        if (!ManagedPointerTokens.IsIdentityToken(number) || ManagedPointerTokens.ElementOfWord(number, out nuint inside) is not { } element)
+            return null;
+
+        Pointer start = new((uintptr)(number - inside), element);
+
+        return inside == 0 ? start : Add(start, (nint)inside);
     }
 
     public static implicit operator uintptr(Pointer value) {
@@ -687,6 +700,12 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
 
         return new Pointer((uintptr)number, element);
     }
+
+    // The pointer that reflect's Value.UnsafePointer answers for a pointer value: `box` under `number`, Value.Pointer's, which is
+    // what `unsafe.Pointer(p)` has. New in 1.26.12.3, for reflect alone: before it the pointer carried its number only.
+    [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
+    public static Pointer FromReflectPointer(object box, uintptr number) =>
+        box is IGoReflectBox { IsNilPointer: false } and not IUnsafePointer ? new Pointer(number, box) : new Pointer(number);
 
     // The converter's mint for `unsafe.Pointer(&x)` — an address TAKEN, as opposed to FromBox's
     // pointer VALUE carried across. The difference is the pin, and it is the whole reason this door
@@ -1121,7 +1140,7 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
         if (p is null || p.IsNull)
             return ж<array<E>>.NilBoxOfDims(length);
 
-        ж<array<E>> array = ConvertedFrom<E>(p) ?? (p.m_retainedSource is ж<array<E>> source && NamesAManagedSourceByAddress(p, out _)
+        ж<array<E>> array = ConvertedFrom<E>(p) ?? (ManagedPointerTokens.IsTaggedToken((nuint)p.Value.Value) ? ArrayOnElement<E>(p, (nint)length) : ArrayOnMovedElement<E>(p, (nint)length)) ?? (p.m_retainedSource is ж<array<E>> source && NamesAManagedSourceByAddress(p, out _)
             ? source
             : ж<array<E>>.FromNumber(BaseOf(p), p.m_retainedSource, (nint)length, KeptArrayOpener<E>.Open, bare: p.m_retainedSource is null));
 
@@ -1147,7 +1166,7 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
         if (p is null || p.IsNull)
             return ж<array<E>>.NilBoxOfDims(lengths.ToArray());
 
-        ж<array<E>> array = ConvertedFrom<E>(p) ?? To<array<E>>(p);
+        ж<array<E>> array = ConvertedFrom<E>(p) ?? ArrayOnElement<E>(p, (nint)lengths[0]) ?? To<array<E>>(p);
 
         // A native box over pinned Go storage of another type. An order token refuses its reads itself.
         if (array.NativeAddress is var address and not 0 && !ManagedPointerTokens.IsTaggedToken(address))
@@ -1155,6 +1174,60 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
 
         return array<E>.PointerOfLength(array, (nint)lengths[0], lengths[1..]);
     }
+
+    // The pointer to an array of length E that starts at the element p names, the element being one of a slice's or an array's
+    // own: `(*[2]string)(reflect.ValueOf(s).UnsafePointer())`, s a []string, whose pointer carries &s[0]. Null for any other p.
+    private static ж<array<E>>? ArrayOnElement<E>(Pointer p, nint length)
+    {
+        if (p.m_retainedSource is not ж<E> element || !element.TryGetElementStorage(out _, out _))
+            return null;
+
+        // Moved from the element it carries, by the size of an element or several: the conversion finds the other element.
+        if (!NamesAManagedSourceAtOffsetZero(p, out _))
+            element = To<E>(p);
+
+        return element.TryGetElementStorage(out _, out _) ? array<E>.AliasPointer(element, length) : null;
+    }
+
+    // ArrayOnElement for a pointer moved by bytes, whose number is an address in the storage of the element it was moved from,
+    // which that element holds still. Null where it does not land on an element.
+    private static ж<array<E>>? ArrayOnMovedElement<E>(Pointer p, nint length)
+    {
+        if (p.m_retainedSource is not ж<byte> { IsNative: true } || NativeDerivation.HeldSource(p.m_retainedSource) is not ж<E> from || !from.TryGetElementStorage(out E[]? backing, out nint index))
+            return null;
+
+        nint moved = (nint)((nuint)p.Value.Value - ж<E>.MemoryAddress(from));
+        nint start = index + moved / Unsafe.SizeOf<E>();
+
+        return moved % Unsafe.SizeOf<E>() == 0 && start >= 0 && start < backing.Length
+            ? builtin.Ꮡ(array<E>.Alias(new slice<E>(backing)[(int)start..], Math.Min(length, backing.Length - start)))
+            : null;
+    }
+
+    /// <summary>
+    /// Go's <c>(*[N]E)(p)</c> for reflect.NewAt, which knows the array type only at run time: the pointer to the array that
+    /// starts at the slice's or array's element p names, or null where p names none. A pointer <paramref name="stepped"/> from
+    /// another is converted as a program's own <c>(*[N]E)(p)</c> is. New in 1.26.12.3; for reflect alone.
+    /// </summary>
+    [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
+    public static ж<array<E>>? ReflectArrayOnElement<E>(Pointer? p, bool stepped, params ReadOnlySpan<long> lengths)
+    {
+        if (p is null || p.IsNull)
+            return null;
+
+        if (stepped)
+            return RuntimeHelpers.IsReferenceOrContainsReferences<E>() ? ToArrayOf<E>(p, lengths) : ToArray<E>(p, lengths[0]);
+
+        return ArrayOnElement<E>(p, (nint)lengths[0]) is { } array ? array<E>.PointerOfLength(array, (nint)lengths[0], lengths[1..]) : null;
+    }
+
+    /// <summary>
+    /// The pointer reflect.NewAt found, <paramref name="box"/>, where the array type it was asked for has other lengths than the
+    /// array it points to: a window of N elements, as <c>(*[N]E)(p)</c> has. New in 1.26.12.3; for reflect alone.
+    /// </summary>
+    [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
+    public static object ReflectArrayOfLength<E>(object box, params ReadOnlySpan<long> lengths) =>
+        box is ж<array<E>> array ? array<E>.PointerOfLength(array, (nint)lengths[0], lengths[1..]) : box;
 
     // The window door for E, or null for an E that holds a reference (whose window is not this door's to open).
     private static class KeptArrayOpener<E>
