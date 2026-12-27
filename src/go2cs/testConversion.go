@@ -810,8 +810,8 @@ func processTestConversion(inputPath, outputPath string, options Options) (err e
 		Env: packageTestLoaderEnv(options,
 			fmt.Sprintf("GOOS=%s", targetParts[0]),
 			fmt.Sprintf("GOARCH=%s", targetParts[1])),
-		ParseFile: parseFileUnparenAddressOperands,
 	}
+	cfg.ParseFile = parseFor(cfg)
 
 	if cfg.Overlay, err = portableLoaderOverlay(options); err != nil {
 		return fmt.Errorf("the module's portable files: %w", err)

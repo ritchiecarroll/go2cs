@@ -339,8 +339,8 @@ func (m *ModuleConverter) loadClosure(moduleDir string) (map[string]*packages.Pa
 		Dir:        moduleDir,
 		BuildFlags: m.options.loaderBuildFlags(),
 		Env:        m.closureLoaderEnv(),
-		ParseFile:  parseFileUnparenAddressOperands,
 	}
+	cfg.ParseFile = parseFor(cfg)
 
 	pkgs, err := packages.Load(cfg, "./...")
 

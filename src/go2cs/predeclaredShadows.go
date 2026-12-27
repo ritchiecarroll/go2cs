@@ -13,8 +13,13 @@ import (
 	"go/parser"
 	"go/token"
 	"go/types"
+	"maps"
 	"path/filepath"
+	"strconv"
 	"strings"
+	"sync"
+
+	"golang.org/x/tools/go/packages"
 )
 
 // Go lets a declaration take a predeclared name: `func pick[string any](s string) string` returns its own type
@@ -56,7 +61,7 @@ func typeParamNameTaken(name string) bool {
 
 // namePredeclaredShadows renames each type parameter whose name is taken (typeParamNameTaken), and each function-level
 // declaration named nil, with their uses. filename is the file's own, whose directory holds the package's other files.
-func namePredeclaredShadows(file *ast.File, filename string) {
+func namePredeclaredShadows(file *ast.File, filename string, reader *declarationReader) {
 	shadows := map[*ast.Object]bool{}
 	typeParams := map[*ast.Object]bool{}
 
@@ -124,7 +129,7 @@ func namePredeclaredShadows(file *ast.File, filename string) {
 	structKeys := map[*ast.Ident]bool{}
 
 	if nilKeys {
-		structKeys = structLiteralKeys(file, filename)
+		structKeys = structLiteralKeys(file, filename, reader)
 	}
 
 	ast.Inspect(file, func(node ast.Node) bool {
@@ -204,143 +209,123 @@ func receiverUses(file *ast.File, decl *ast.FuncDecl, shadowed map[*ast.Ident]bo
 
 // boundType is a type as the syntax writes it, with the type arguments of the generic declaration it is read in, by the
 // name of the type parameter each one stands for. `[]T`, read in `type list[T any] []T` for `list[rec]`, has T bound to rec.
+// in is the file the type stands in, where its names are looked up.
 type boundType struct {
 	expr ast.Expr
 	args map[string]boundType
+	in   *typeSource
+}
 
-	// foreign holds the type arguments of a generic type that another package declares, and expr is nil then.
-	foreign []boundType
+// typeSource is one Go file as structLiteralKeys reads it: its imports, its directory, and the types its package declares.
+type typeSource struct {
+	file   *ast.File
+	dir    string
+	reader *declarationReader
+
+	declared map[string]declaredType // nil until a name is looked up in it
+}
+
+// declarationReader reads the type declarations of other files for one load, each package once. The parse runs inside
+// packages.Load, which hands it no package it has found and none it has parsed, so the reader asks the go command itself, in
+// the load's environment and with its build flags: a file that this build leaves out can declare the same name as another type.
+type declarationReader struct {
+	load *packages.Config
+
+	lock     sync.Mutex
+	packages map[string]*typeSource // by directory and pattern; nil where it was not found
+}
+
+// declaredType is a package-level type declaration and the file it stands in.
+type declaredType struct {
+	spec *ast.TypeSpec
+	in   *typeSource
 }
 
 // structLiteralKeys returns the keys of file's struct literals, which name fields. A literal's type is read from the
-// syntax: written out, or a name this package declares, in this file or, read only for this, in another file of its
-// directory. An elided inner literal takes the element type of the literal around it, and where that is a type parameter
-// of a generic type this package declares, the type argument the literal's type gives it (`list[rec]{{nil: nil}}`). A
-// struct of another package is never asked for: its field named nil is not exported, so no literal here can set it.
-// A generic type of another package is not read either, but its type arguments stand here, and a struct with a field named
-// nil is one of them or inside one (`lib.List[rec]`). So an elided literal in it is judged by itself: it is that struct's
-// where each of its keys names a field of it and no value leaves its type out, which a struct's field never can. A wrong
-// answer does not type-check, so it is not silent.
-func structLiteralKeys(file *ast.File, filename string) map[*ast.Ident]bool {
+// syntax: written out, or a name whose declaration is read only for this, in another file of its directory or in the
+// directory of the package it is imported from. An elided inner literal takes the element type of the literal around it, and
+// where that is a type parameter of a generic type, the type argument the literal's type gives it (`list[rec]{{nil: nil}}`,
+// `lib.List[rec]{{nil: nil}}`). The declaration has to be read: in `lib.Counts[rec]{{nil: nil}}`, over a `[]map[int]int`, and
+// `lib.List[rec]{{nil: nil}}` the same text is a map's key and a struct's field, and a key of type any reads Go's nil in silence
+// where the variable of that name is meant. A declaration that cannot be found leaves the key a use, which does not
+// type-check where it is a field.
+func structLiteralKeys(file *ast.File, filename string, reader *declarationReader) map[*ast.Ident]bool {
 	keys := map[*ast.Ident]bool{}
-
-	var siblings map[string]*ast.TypeSpec
+	source := &typeSource{file: file, dir: filepath.Dir(filename), reader: reader}
 
 	// underlying answers the type literal the type names, through a pointer, parentheses, an instantiation, a type
-	// parameter that has its argument and any number of type declarations; no expression when it names none of this
-	// package's.
+	// parameter that has its argument and any number of type declarations; no expression where a declaration is not found.
 	underlying := func(named boundType) boundType {
-		expr, args := named.expr, named.args
+		expr, args, in := named.expr, named.args, named.in
 
 		// The type arguments of the instantiation the walk has just passed, for the declaration it names.
 		var instance []boundType
 
 		for range 100 { // a chain of declarations; an invalid cycle ends
+			var declaration declaredType
+
 			switch typed := expr.(type) {
 			case *ast.ParenExpr:
 				expr = typed.X
+				continue
 			case *ast.StarExpr:
 				expr = typed.X
+				continue
 			case *ast.IndexExpr:
-				instance = []boundType{{expr: typed.Index, args: args}}
+				instance = []boundType{{expr: typed.Index, args: args, in: in}}
 				expr = typed.X
+
+				continue
 			case *ast.IndexListExpr:
 				instance = nil
 
 				for _, index := range typed.Indices {
-					instance = append(instance, boundType{expr: index, args: args})
+					instance = append(instance, boundType{expr: index, args: args, in: in})
 				}
 
 				expr = typed.X
+
+				continue
 			case *ast.Ident:
 				// Inside a generic declaration its type parameter's name is that parameter: nothing a type is written
 				// with declares a name over it.
 				if argument, isParam := args[typed.Name]; isParam {
-					expr, args, instance = argument.expr, argument.args, nil
+					expr, args, in, instance = argument.expr, argument.args, argument.in, nil
 					continue
 				}
 
-				var spec *ast.TypeSpec
-
 				if typed.Obj != nil {
-					spec, _ = typed.Obj.Decl.(*ast.TypeSpec)
+					if spec, isType := typed.Obj.Decl.(*ast.TypeSpec); isType {
+						declaration = declaredType{spec, in}
+					}
 				} else if types.Universe.Lookup(typed.Name) == nil {
-					if siblings == nil {
-						siblings = packageTypeSpecs(file, filename)
-					}
-
-					spec = siblings[typed.Name]
+					declaration = in.lookup(typed.Name)
 				}
-
-				if spec == nil { // predeclared, or of a dot import
-					return boundType{foreign: instance}
-				}
-
-				// The declaration's own type parameters take the arguments, and no name of the place it was named in.
-				args = map[string]boundType{}
-
-				for i, param := range fieldListIdents(spec.TypeParams) {
-					if param != nil && i < len(instance) {
-						args[param.Name] = instance[i]
-					}
-				}
-
-				expr, instance = spec.Type, nil
 			case *ast.SelectorExpr:
-				return boundType{foreign: instance}
+				if qualifier, isIdent := typed.X.(*ast.Ident); isIdent {
+					declaration = in.lookupImported(qualifier.Name, typed.Sel.Name)
+				}
 			default:
-				return boundType{expr: expr, args: args}
+				return boundType{expr: expr, args: args, in: in}
 			}
+
+			if declaration.spec == nil {
+				return boundType{}
+			}
+
+			// The declaration's own type parameters take the arguments, and no name of the place it was named in.
+			args = map[string]boundType{}
+
+			for index, param := range fieldListIdents(declaration.spec.TypeParams) {
+				if param != nil && index < len(instance) {
+					args[param.Name] = instance[index]
+				}
+			}
+
+			expr, in, instance = declaration.spec.Type, declaration.in, nil
 		}
 
 		return boundType{}
-	}
-
-	markKeys := func(literal *ast.CompositeLit) {
-		for _, element := range literal.Elts {
-			if pair, isPair := element.(*ast.KeyValueExpr); isPair {
-				if key, isIdent := pair.Key.(*ast.Ident); isIdent {
-					keys[key] = true
-				}
-			}
-		}
-	}
-
-	// markForeign marks the elided literals inside a literal of another package's generic type. candidates are the types
-	// that one of them can have: the type arguments, and what the slices, arrays and maps among those hold.
-	var markForeign func(literal *ast.CompositeLit, candidates []boundType)
-
-	markForeign = func(literal *ast.CompositeLit, candidates []boundType) {
-		for _, expr := range literalParts(literal) {
-			inner, isLiteral := expr.(*ast.CompositeLit)
-
-			if !isLiteral || inner.Type != nil {
-				continue
-			}
-
-			next, isStruct := candidates, false
-
-			for _, candidate := range candidates {
-				resolved := underlying(candidate)
-
-				switch typed := resolved.expr.(type) {
-				case *ast.StructType:
-					isStruct = isStruct || literalNamesFields(inner, typed)
-				case *ast.ArrayType:
-					next = append(next[:len(next):len(next)], boundType{expr: typed.Elt, args: resolved.args})
-				case *ast.MapType:
-					next = append(next[:len(next):len(next)], boundType{expr: typed.Key, args: resolved.args}, boundType{expr: typed.Value, args: resolved.args})
-				default:
-					next = append(next[:len(next):len(next)], resolved.foreign...)
-				}
-			}
-
-			if isStruct {
-				markKeys(inner)
-			} else {
-				markForeign(inner, next)
-			}
-		}
 	}
 
 	var mark func(literal *ast.CompositeLit, literalType boundType)
@@ -358,18 +343,21 @@ func structLiteralKeys(file *ast.File, filename string) map[*ast.Ident]bool {
 
 		switch typed := resolved.expr.(type) {
 		case *ast.StructType:
-			markKeys(literal)
+			for _, element := range literal.Elts {
+				if pair, isPair := element.(*ast.KeyValueExpr); isPair {
+					if key, isIdent := pair.Key.(*ast.Ident); isIdent {
+						keys[key] = true
+					}
+				}
+			}
 
 			return
 		case *ast.ArrayType:
-			elementType = boundType{expr: typed.Elt, args: resolved.args}
+			elementType = boundType{expr: typed.Elt, args: resolved.args, in: resolved.in}
 		case *ast.MapType:
-			keyType, elementType = boundType{expr: typed.Key, args: resolved.args}, boundType{expr: typed.Value, args: resolved.args}
+			keyType = boundType{expr: typed.Key, args: resolved.args, in: resolved.in}
+			elementType = boundType{expr: typed.Value, args: resolved.args, in: resolved.in}
 		default:
-			if len(resolved.foreign) > 0 {
-				markForeign(literal, resolved.foreign)
-			}
-
 			return
 		}
 
@@ -385,7 +373,7 @@ func structLiteralKeys(file *ast.File, filename string) map[*ast.Ident]bool {
 
 	ast.Inspect(file, func(node ast.Node) bool {
 		if literal, isLiteral := node.(*ast.CompositeLit); isLiteral && literal.Type != nil {
-			mark(literal, boundType{expr: literal.Type})
+			mark(literal, boundType{expr: literal.Type, in: source})
 		}
 
 		return true
@@ -394,101 +382,125 @@ func structLiteralKeys(file *ast.File, filename string) map[*ast.Ident]bool {
 	return keys
 }
 
-// literalParts returns the keys and values of a literal.
-func literalParts(literal *ast.CompositeLit) []ast.Expr {
-	var parts []ast.Expr
-
-	for _, element := range literal.Elts {
-		if pair, isPair := element.(*ast.KeyValueExpr); isPair {
-			parts = append(parts, pair.Key, pair.Value)
-		} else {
-			parts = append(parts, element)
-		}
+// lookup returns the package-level type name that source's package declares, or one that a dot import of source brings.
+func (source *typeSource) lookup(name string) declaredType {
+	if source == nil {
+		return declaredType{}
 	}
 
-	return parts
-}
+	if source.declared == nil {
+		source.declared = map[string]declaredType{}
 
-// literalNamesFields reports whether literal can be one of structType: each of its keys names a field of it, and no value
-// is a literal without its type.
-func literalNamesFields(literal *ast.CompositeLit, structType *ast.StructType) bool {
-	fields := map[string]bool{}
-
-	for _, field := range structType.Fields.List {
-		for _, name := range field.Names {
-			fields[name.Name] = true
+		if beside := source.reader.read(source.dir, ".", source.file.Name.Name); beside != nil {
+			maps.Copy(source.declared, beside.declared)
 		}
 
-		if len(field.Names) == 0 {
-			fields[embeddedFieldName(field.Type)] = true
-		}
+		source.declare(source)
 	}
 
-	for _, element := range literal.Elts {
-		pair, isPair := element.(*ast.KeyValueExpr)
-
-		if !isPair {
-			return false
-		}
-
-		key, isIdent := pair.Key.(*ast.Ident)
-
-		if value, isLiteral := pair.Value.(*ast.CompositeLit); !isIdent || !fields[key.Name] || isLiteral && value.Type == nil {
-			return false
-		}
+	if declaration, isDeclared := source.declared[name]; isDeclared {
+		return declaration
 	}
 
-	return len(literal.Elts) > 0
-}
-
-// embeddedFieldName returns the name of the field that an embedded type declares: the type's own, without its package.
-func embeddedFieldName(expr ast.Expr) string {
-	for {
-		switch typed := expr.(type) {
-		case *ast.ParenExpr:
-			expr = typed.X
-		case *ast.StarExpr:
-			expr = typed.X
-		case *ast.IndexExpr:
-			expr = typed.X
-		case *ast.IndexListExpr:
-			expr = typed.X
-		case *ast.SelectorExpr:
-			return typed.Sel.Name
-		case *ast.Ident:
-			return typed.Name
-		default:
-			return ""
-		}
-	}
-}
-
-// packageTypeSpecs returns the package-level types file's package declares, by name, read from the Go files beside it.
-// Files for other platforms count too: a type two of them declare is a struct in both or in neither, in practice.
-func packageTypeSpecs(file *ast.File, filename string) map[string]*ast.TypeSpec {
-	specs := map[string]*ast.TypeSpec{}
-
-	add := func(source *ast.File) {
-		for _, decl := range source.Decls {
-			if general, isGeneral := decl.(*ast.GenDecl); isGeneral {
-				for _, spec := range general.Specs {
-					if typeSpec, isType := spec.(*ast.TypeSpec); isType {
-						specs[typeSpec.Name.Name] = typeSpec
-					}
-				}
+	for _, spec := range source.file.Imports {
+		if spec.Name != nil && spec.Name.Name == "." {
+			if declaration := source.imported(spec).lookup(name); declaration.spec != nil {
+				return declaration
 			}
 		}
 	}
 
-	names, _ := filepath.Glob(filepath.Join(filepath.Dir(filename), "*.go"))
+	return declaredType{}
+}
 
-	for _, name := range names {
-		if source, _ := parser.ParseFile(token.NewFileSet(), name, nil, parser.SkipObjectResolution); source != nil && source.Name.Name == file.Name.Name {
-			add(source)
+// lookupImported returns the type name of the package that source imports as qualifier.
+func (source *typeSource) lookupImported(qualifier, name string) declaredType {
+	for _, spec := range source.file.Imports {
+		if spec.Name != nil && spec.Name.Name != qualifier {
+			continue
+		}
+
+		// Without a name of its own an import has the one in the package's clause, which its path need not end in.
+		if imported := source.imported(spec); imported != nil && (spec.Name != nil || imported.file.Name.Name == qualifier) {
+			return imported.lookup(name)
 		}
 	}
 
-	add(file)
+	return declaredType{}
+}
 
-	return specs
+// imported returns the package that spec imports into source, by any one of its files; nil when it cannot be found.
+func (source *typeSource) imported(spec *ast.ImportSpec) *typeSource {
+	path, err := strconv.Unquote(spec.Path.Value)
+
+	if err != nil || path == "C" || path == "unsafe" {
+		return nil
+	}
+
+	return source.reader.read(source.dir, path, "")
+}
+
+// read returns the package that pattern names in dir, with the types its Go files of this build declare. name picks one of
+// the packages that share a directory, whose test files count then; it is empty for an import, which has none.
+func (reader *declarationReader) read(dir, pattern, name string) *typeSource {
+	reader.lock.Lock()
+	defer reader.lock.Unlock()
+
+	key := dir + "\n" + pattern + "\n" + name
+
+	if known, isKnown := reader.packages[key]; isKnown {
+		return known
+	}
+
+	if reader.packages == nil {
+		reader.packages = map[string]*typeSource{}
+	}
+
+	reader.packages[key] = nil
+
+	found, err := packages.Load(&packages.Config{
+		Mode:       packages.NeedName | packages.NeedFiles,
+		Dir:        dir,
+		Env:        reader.load.Env,
+		BuildFlags: reader.load.BuildFlags,
+		Tests:      name != "",
+	}, pattern)
+
+	if err != nil {
+		return nil
+	}
+
+	var whole *typeSource
+
+	declared := map[string]declaredType{}
+
+	for _, pkg := range found {
+		for _, filename := range pkg.GoFiles {
+			file, _ := parser.ParseFile(token.NewFileSet(), filename, nil, parser.SkipObjectResolution)
+
+			if file == nil || name != "" && file.Name.Name != name {
+				continue
+			}
+
+			whole = &typeSource{file: file, dir: filepath.Dir(filename), reader: reader, declared: declared}
+			whole.declare(whole)
+		}
+	}
+
+	reader.packages[key] = whole
+
+	return whole
+}
+
+// declare adds the package-level types of file to those source's package declares.
+func (source *typeSource) declare(file *typeSource) {
+	for _, decl := range file.file.Decls {
+		if general, isGeneral := decl.(*ast.GenDecl); isGeneral {
+			for _, spec := range general.Specs {
+				if typeSpec, isType := spec.(*ast.TypeSpec); isType {
+					source.declared[typeSpec.Name.Name] = declaredType{typeSpec, file}
+				}
+			}
+		}
+	}
 }

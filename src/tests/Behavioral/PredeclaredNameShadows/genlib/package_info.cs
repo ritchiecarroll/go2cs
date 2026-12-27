@@ -63,7 +63,10 @@ public static partial class genlib_package
     // via declarations below.
 
     // <TypeAccessibility>
+    public partial struct AnyBuckets<T> {}
     public partial struct Base {}
+    public partial struct Buckets<T> {}
+    public partial struct Counts<T> {}
     public partial struct Dict<K, V> {}
     public partial struct Grid<T> {}
     public partial struct List<T> {}

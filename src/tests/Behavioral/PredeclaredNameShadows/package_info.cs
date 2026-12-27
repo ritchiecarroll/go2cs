@@ -56,10 +56,10 @@ using static go.main_package;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("caseless.go", "caseless.cs", "AAwagoKU/LgAChKUupSCgoKCgoKCgoKCguqCgoIABxSCgoKCgoKmooKCgoK4goKCpg==", "93-97:1", "", "", "", "98:42,99:9")]
-[assembly: GoPositionMap("foreignkeys.go", "foreignkeys.cs", "ABMogoKCgoKCgoKCguoANGSCgoKCgoKCgg==")]
+[assembly: GoPositionMap("foreignkeys.go", "foreignkeys.cs", "ABMogoKCgoKCgoKCgqiCgoKClIKCgoL8ADRkgoKCgoKCgoI=")]
 [assembly: GoPositionMap("guards.go", "guards.cs", "6oKUpLS4gpS0uIK0pJSmgoKCggAKDpSClKS0grSUpoKUxJSmgqSCgpSmgoI=", "84-84:1")]
 [assembly: GoPositionMap("main.go", "main.cs", "AA0ggoKCgg==")]
-[assembly: GoPositionMap("nils.go", "nils.cs", "AAgKgoKCpqCkooKUpoKCpoKCgpSAgqSAgICSgpSmgoKCgu6CgoKCggAPJoKCgoKCgoKChJbogqiCgoKmgpKCkpKCkpKCgoKC", "33-33:1")]
+[assembly: GoPositionMap("nils.go", "nils.cs", "AAgKgoKCpqCkooKUpoKCpoKCgpSAgqSAgICSgpSmgoKCgu6CgoKCggAPJoKCgoKCgoKChJbogqiCgoKmgpKCkpKCkpKCgoKCgg==", "33-33:1")]
 [assembly: GoPositionMap("typeparams.go", "typeparams.cs", "6rCioKKw+NKClAAHEJTugqaWlKKCgoKmoJSCkoKSgoKCgoKC", "42-42:1")]
 // </GoSourcePositionMaps>
 

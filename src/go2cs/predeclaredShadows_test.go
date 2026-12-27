@@ -15,6 +15,7 @@ import (
 	"go/importer"
 	"go/token"
 	"go/types"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -206,8 +207,9 @@ func TestPredeclaredShadowsAreRenamedWithTheirUses(t *testing.T) {
 }
 
 // A field named nil, in a literal with its type left out inside another package's generic type (issue 136). The pass reads
-// one directory, so it judges such a literal by the type arguments and by its own keys and values. The index and map-key
-// forms are the controls: there `nil` is the variable, and takes its new name.
+// the other package's declaration for it, since the same text is a struct's field in `lib.List[rec]` and a map's key in
+// `lib.Counts[rec]`. In an index or a map's key `nil` is the variable, and takes its new name: a key of type any would read Go's
+// nil there in silence.
 func TestElidedKeysInsideAnotherPackagesGenericType(t *testing.T) {
 	const source = `package m
 
@@ -241,12 +243,37 @@ func f(nil int) []any {
 		lib.List[map[int]int]{{nil: 1}},
 		lib.List[map[int]rec]{{nil: {nil: nil}}},
 		lib.Dict[int, rec]{nil: {nil: nil}},
+		lib.AnyBuckets[rec]{{nil: rec{nil: 1}}},
+		lib.Buckets[rec]{{nil: rec{nil: 1}}},
+		lib.Buckets[rec]{{nil: {nil: nil}}},
+		lib.Counts[rec]{{nil: nil}},
+		beside{{nil: {nil: nil}}},
+		lib.Rows[rec]{{nil: nil}},
 	}
 }
 `
 
+	root := t.TempDir()
+
+	for name, text := range map[string]string{
+		"go.mod":     "module example.com\n\ngo 1.23\n",
+		"m/m.go":     source,
+		"dot/dot.go": "package dot\n\ntype Dots[T any] []T\n",
+		"lib/lib.go": "package lib\n\nimport \"example.com/deep-er\"\n\ntype Base struct{ N int }\n\ntype Rows[T any] deeper.Row[T]\n",
+		"lib/list.go": "package lib\n\ntype List[T any] []T\n\ntype Dict[K comparable, V any] map[K]V\n\ntype AnyBuckets[T any] []map[any]T\n\n" +
+			"type Buckets[T any] []map[int]T\n\ntype Counts[T any] []map[int]int\n",
+		"deep-er/row.go": "package deeper\n\ntype Row[E any] []E\n",
+		// Files that this build leaves out, each with the name of a type as another kind.
+		"lib/zz_ignored.go": "//go:build ignore\n\npackage lib\n\ntype Buckets[T any] []T\n",
+		"lib/zz_plan9.go":   "package lib\n\ntype Counts[T any] []T\n",
+		"m/zz_ignored.go":   "//go:build ignore\n\npackage m\n\ntype own[T any] []map[int]T\n\ntype beside []rec\n",
+		"m/beside.go":       "package m\n\ntype beside []map[int]rec\n",
+	} {
+		writeModuleFile(t, filepath.Join(root, filepath.FromSlash(name)), text)
+	}
+
 	fset := token.NewFileSet()
-	file, err := parseFileUnparenAddressOperands(fset, "m.go", []byte(source))
+	file, err := parseFileUnparenAddressOperands(fset, filepath.Join(root, "m", "m.go"), []byte(source))
 
 	if err != nil {
 		t.Fatal(err)
@@ -259,6 +286,12 @@ func f(nil int) []any {
 	}
 
 	for _, want := range []string{
+		"lib.AnyBuckets[rec]{{Δnil: rec{nil: 1}}}",
+		"lib.Buckets[rec]{{Δnil: rec{nil: 1}}}",
+		"lib.Buckets[rec]{{Δnil: {nil: Δnil}}}",
+		"lib.Counts[rec]{{Δnil: Δnil}}",
+		"beside{{Δnil: {nil: Δnil}}}",
+		"lib.Rows[rec]{{nil: Δnil}}",
 		"lib.List[rec]{{nil: Δnil}}",
 		"lib.List[*rec]{{nil: Δnil, Base: lib.Base{}}}",
 		`lib.Dict[string, rec]{"k": {nil: Δnil}}`,
