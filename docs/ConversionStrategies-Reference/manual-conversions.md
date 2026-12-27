@@ -5392,8 +5392,7 @@ package). The `-tests` host publishes that way, so the copy runs, the 27
 change. They are in `crypto/tls` (`TestBogoSuite`: BoringSSL's runner spawns the host once per case
 inside Go's own 10-minute test-binary wall, and the run is bound by throughput rather than
 start-up), `os` (`TestRemoveAllNoFcntl`, linux: a CLR-hosted child's own start-up `fcntl` calls
-exceed the test's budget), `os/exec` (`TestCredentialNoSetGroups`) and `syscall` (`TestExecPtrace`), both darwin,
-where `posix_spawn` cannot express the credential or ptrace step, and `syscall` again
+exceed the test's budget), and `syscall`
 (`TestPrlimitFileLimit`, linux: the managed runtime's open-descriptor floor, which no named change
 lowers). The roster's `host-limit` class lists each with its measurement and what retires it.
 
