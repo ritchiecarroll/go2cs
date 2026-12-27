@@ -1354,36 +1354,6 @@ Tracked in [#165](https://github.com/ritchiecarroll/go2cs/issues/165).
      runs (bounded reserve 16 MiB and 1 MiB, three each) aborted at 16,226-16,229 threads. The record is the dated O1
      amendment in docs/phase4/DESIGN-mn-scheduler.md. -->
 
-## <a id="a-recovered-refusal-of-a-system-calls-argument-ends-the-program-at-the-next-one"></a>On Linux, a refused argument of a system call ends the program at the next call {#a-recovered-refusal-of-a-system-calls-argument-ends-the-program-at-the-next-one}
-
-**In 1.26.12.1 and earlier**, a goroutine whose system call go2cs refused stays marked as inside the call, also when the
-program recovers the panic. A deferred function that closes a file, or the first system call after the `recover`, then ends
-the program with a text that does not name the cause: `runtime: entersyscall on goroutine 1 whose status is 3, not
-_Grunning (2)`. From 1.26.12.2 on, the goroutine leaves the call first, so the program reports the refusal, or goes on
-where it recovers it.
-
-**In every version**, `syscall.Syscall`, `unix.Syscall` and the functions over them refuse a struct that has a field of the
-type `unsafe.Pointer` that is not nil:
-
-> `syscall: the Go request passed to native code holds a non-nil unsafe.Pointer in field data, which has no native image`
-
-In `golang.org/x/sys/unix`, `IoctlGetEthtoolDrvinfo` and `IoctlGetEthtoolTsInfo` end this way.
-
-**To avoid it**, declare the field with the type it points at. go2cs then copies the struct behind it for the call and back:
-
-```go
-type request struct {
-	name [16]byte
-	data *drvinfo // not unsafe.Pointer
-	_    [16]byte
-}
-```
-<!-- 2026-12-26, P2 (J400): x/sys v0.47.0's own tests with the published 1.26.12.1, linux/amd64, and a program that asks the
-     ethtool ioctl for eth0's driver with both forms of the field. Go prints the driver for both; 1.26.12.1 prints it for the
-     typed one and ends with "status is 3" after recovering the other; claude/p2-j400-refused-syscall goes on after it. The
-     mark is taken off in golib's NativeStructMarshal.Call (GoNativeCall.Refused); guard: GolibTests
-     ARefusedArgumentLeavesTheSystemCall. The refusal itself is open. -->
-
 ## <a id="on-linux-readv-and-writev-over-an-array-of-iovec-give-bad-address"></a>On Linux, `readv` and `writev` over an array of `syscall.Iovec` give `bad address` {#on-linux-readv-and-writev-over-an-array-of-iovec-give-bad-address}
 
 **Symptom.** With `in := [2]syscall.Iovec{…}`,
@@ -7450,6 +7420,46 @@ Tracked in [#71](https://github.com/ritchiecarroll/go2cs/issues/71).
 <!-- 2026-12-26 (P6, issue 71): the entry stood under the current issues after its cure. One program, each of the four
      shapes: false with the packages of 1.26.11.1, equal to go run with those of 1.26.12.1. Guard: row ArrayPlaceIdentity,
      variables(). -->
+
+## <a id="a-recovered-refusal-of-a-system-calls-argument-ends-the-program-at-the-next-one"></a>With go2cs 1.26.12.2 or earlier, a system call on Linux refuses a struct with an `unsafe.Pointer` field {#a-recovered-refusal-of-a-system-calls-argument-ends-the-program-at-the-next-one}
+
+`syscall.Syscall`, `unix.Syscall` and the functions over them refuse a struct that has a field of the type `unsafe.Pointer`
+that is not nil:
+
+> `syscall: the Go request passed to native code holds a non-nil unsafe.Pointer in field data, which has no native image`
+
+In `golang.org/x/sys/unix`, `IoctlGetEthtoolDrvinfo` and `IoctlGetEthtoolTsInfo` end this way.
+
+A pointer to a whole array of structs that hold pointers, `&iov` of a `[2]unix.Iovec`, is not refused, but the call answers
+`EFAULT`. `&iov[0]` works.
+
+**In 1.26.12.1 and earlier**, a goroutine whose system call go2cs refused stays marked as inside the call, also when the
+program recovers the panic. A deferred function that closes a file, or the first system call after the `recover`, then ends
+the program with a text that does not name the cause: `runtime: entersyscall on goroutine 1 whose status is 3, not
+_Grunning (2)`.
+
+**Fix.** Fixed in the release after go2cs 1.26.12.2: the field and the array cross as in Go. Build with its packages.
+
+**Workaround.** Declare the field with the type it points at. go2cs then copies the struct behind it for the call and back:
+
+```go
+type request struct {
+	name [16]byte
+	data *drvinfo // not unsafe.Pointer
+	_    [16]byte
+}
+```
+
+The array is tracked in [#192](https://github.com/ritchiecarroll/go2cs/issues/192).
+<!-- 2026-12-26, P2 (J400): x/sys v0.47.0's own tests with the published 1.26.12.1, linux/amd64, and a program that asks the
+     ethtool ioctl for eth0's driver with both forms of the field. Go prints the driver for both; 1.26.12.1 prints it for the
+     typed one and ends with "status is 3" after recovering the other; claude/p2-j400-refused-syscall goes on after it. The
+     mark is taken off in golib's NativeStructMarshal.Call (GoNativeCall.Refused); guard: GolibTests
+     ARefusedArgumentLeavesTheSystemCall.
+     Cured 2026-12-27 (P2): such a field crosses by its number, as an unsafe.Pointer argument does (NativeStructMarshal.Deep.cs,
+     encodeNumber), and a pointer to an array as the run from its first element (Crossing). x/sys v0.51.0's two ethtool
+     functions answer as in Go, and the program of issue 192 (writev and readv with a [2]syscall.Iovec).
+     Guards: behavioral row UnsafePointerFieldSyscall, GolibTests NativeStructMarshalDeepTests. -->
 
 ## <a id="linux-message-header-beside-its-buffer-list"></a>With go2cs 1.26.12.1 or earlier, a message header that shares a struct with its buffer list is refused on Linux {#linux-message-header-beside-its-buffer-list}
 

@@ -2047,7 +2047,7 @@ a header that a program builds.
 the place of a field it holds the field still for the length of the call and hands over where the bytes are. It is the
 program's own memory and never a copy, since a futex word is shared with other threads. The doors are the arguments of a system
 call and of a call into a Windows library or into macOS's libc (`NativeStructMarshal.Call`, `CallLibc`, `CallLibcWithDouble`, `HoldFields`), a
-pointer inside a struct that crosses (`encodeWord`), an argument of a cgo call (`GoCgoArgs`), and golib's own readers of bytes
+pointer inside a struct that crosses (`encodeWord`, and `encodeNumber` for an `unsafe.Pointer`), an argument of a cgo call (`GoCgoArgs`), and golib's own readers of bytes
 (`memmove`, `memequal`, `memclrNoHeapPointers`, the runtime's `read` and `write1`). Hand-written code that puts a pointer into a
 native struct writes `(byte*)(void*)p`, which is the address, and not `(byte*)(nuint)(uintptr)p`, which is the number.
 

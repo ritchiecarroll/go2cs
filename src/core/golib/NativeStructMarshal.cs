@@ -129,7 +129,7 @@ namespace go;
         foreach (nuint number in args)
         {
             if (ManagedPointerTokens.IsTaggedToken(number) && ManagedPointerTokens.Resolve(number) is { } box &&
-                PointeeTypeOfValue(WidestAtSameAddress(box)) is { } type &&
+                PointeeTypeOfValue(Crossing(box)) is { } type &&
                 shapeOf(type, nilPointersAsZero: false).PointerField is not null && HasDeepImage(type))
             {
                 return true;
@@ -264,7 +264,7 @@ namespace go;
                 }
 
                 // A MISS (collected box, token arithmetic) keeps the token, and the kernel's EFAULT.
-                if (ManagedPointerTokens.Resolve(number) is not { } box || PointeeTypeOfValue(box) is not { } type)
+                if (ManagedPointerTokens.Resolve(number) is not { } named || FirstElement(named) is not { } box || PointeeTypeOfValue(box) is not { } type)
                     continue;
 
                 Shape shape = shapeOf(type, nilPointersAsZero);
