@@ -36,6 +36,7 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<bytes_package.Buffer, io_package.ReadWriter>(Pointer = true)]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -49,7 +50,8 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAoegoKCgpSCgpSUtLSCgg==")]
+[assembly: GoPositionMap("alias.go", "alias.cs", "AA8mAAkIACkogoKClIKCgoKCgpSUtLS0tKQ=", "44-44:1;45-45:2")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAoegoKCgpSCgpSUtLSCgpQ=")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -65,6 +67,13 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial struct below {}
+    internal partial struct byName {}
+    internal partial struct deeper {}
+    internal partial struct nearAndDeep {}
+    internal partial struct nearByPointer {}
+    internal partial struct nearOnly {}
+    internal partial struct writes {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -74,7 +83,10 @@ public static partial class main_package
     // item of the project guarantees.
 
     // <ImportInitializers>
+    [GoInit] internal static void initᴛᴛimportꓸPromotedMethodNamedLikeStructꓸnoop() => builtin.initPackage(typeof(PromotedMethodNamedLikeStruct.noop_package));
     [GoInit] internal static void initᴛᴛimportꓸPromotedMethodNamedLikeStructꓸsdk() => builtin.initPackage(typeof(PromotedMethodNamedLikeStruct.sdk_package));
+    [GoInit] internal static void initᴛᴛimportꓸbytes() => builtin.initPackage(typeof(bytes_package));
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
+    [GoInit] internal static void initᴛᴛimportꓸio() => builtin.initPackage(typeof(io_package));
     // </ImportInitializers>
 }
