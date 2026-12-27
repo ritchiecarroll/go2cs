@@ -12,4 +12,10 @@ partial struct Base {
     public nint N;
 }
 
+partial struct AnyBuckets<T> /*[]map<any, T>*/;
+
+partial struct Buckets<T> /*[]map<nint, T>*/;
+
+partial struct Counts<T> /*[]map<nint, nint>*/;
+
 } // end genlib_package

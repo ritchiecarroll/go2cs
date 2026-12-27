@@ -30,6 +30,21 @@ func foreignKeys(nil int) {
 	fmt.Println(a, *b[0], c, d, e, f, g, h, i)
 }
 
+// The same text over a map of the other package: its key is the variable named nil, also where a key can be Go's nil.
+func foreignMapKeys() {
+	var nil any = 5
+	a := genlib.AnyBuckets[fieldRec]{{nil: fieldRec{nil: 1}}}
+	_, five := a[0][5]
+	fmt.Println(len(a[0]), five)
+
+	{
+		nil := 4
+		b := genlib.Buckets[fieldRec]{{nil: fieldRec{nil: 1}}, {nil: {nil: nil}}}
+		c := genlib.Counts[fieldRec]{{nil: nil}}
+		fmt.Println(b, c)
+	}
+}
+
 type nilBase struct{ N int }
 
 func (b *nilBase) Inc() { b.N++ }

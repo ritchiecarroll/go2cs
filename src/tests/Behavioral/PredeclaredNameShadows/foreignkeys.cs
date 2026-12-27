@@ -30,6 +30,20 @@ internal static void foreignKeys(nint Δnil) {
     fmt.Println(a, b[0].Value, c, d, e, f, g, h, i);
 }
 
+internal static void foreignMapKeys() {
+    any Δnil = (nint)5;
+    var a = new genlib.AnyBuckets<fieldRec>(new map<any, fieldRec>[]{new map<any, fieldRec>{[Δnil] = new fieldRec(nil: 1)}}.slice());
+    var (_, five) = a[0][(nint)5, ꟷ];
+    fmt.Println(len(a[0]), five);
+
+    {
+        nint ΔnilΔ1 = 4;
+        var b = new genlib.Buckets<fieldRec>(new map<nint, fieldRec>[]{new map<nint, fieldRec>{[ΔnilΔ1] = new fieldRec(nil: 1)}, new map<nint, fieldRec>{[ΔnilΔ1] = new(nil: ΔnilΔ1)}}.slice());
+        var c = new genlib.Counts<fieldRec>(new map<nint, nint>[]{new map<nint, nint>{[ΔnilΔ1] = ΔnilΔ1}}.slice());
+        fmt.Println(b, c);
+    }
+}
+
 partial struct nilBase {
     public nint N;
 }
