@@ -6824,6 +6824,15 @@ These issues are fixed and affect only the releases each entry names.
      at nuget-1.26.11.1, line 236 of that tag's Limitations page) and cured on master, so the sentence now says what every entry here
      shares. -->
 
+## <a id="a-named-pointer-converted-to-its-unnamed-type-and-put-in-an-any-does-not-build"></a>With go2cs 1.26.12.2 or earlier, a named pointer that is converted to its unnamed type and put in an `any` does not build {#a-named-pointer-converted-to-its-unnamed-type-and-put-in-an-any-does-not-build}
+
+With `type P *pair` and a `p` of type `P`, `fmt.Println((*pair)(p))` and `var a any = (*pair)(p)` stop the C# build with `CS0411`: "The type
+arguments for method 'PointerExtensions.OrTypedNil<T>(ж<T>?)' cannot be inferred from the usage".
+
+**Workaround.** Put the converted pointer in a variable first: `q := (*pair)(p)`, then `fmt.Println(q)`.
+<!-- 2026-12-27 (P1), found with #150: `(ж<pair>)(p).OrTypedNil()` calls the method on p. Cured in typedNilInterfaceBoxing.go, rendersAsCast.
+     Row DefinedNamedPointer, line 14. The same with the converters of 1.26.12.1 and 9cd44078ba. -->
+
 ## <a id="two-unnamed-structs-that-embed-local-aliases-of-one-name-are-one-type"></a>With go2cs 1.26.12.2 or earlier, two unnamed structs that embed local aliases of one name are one type {#two-unnamed-structs-that-embed-local-aliases-of-one-name-are-one-type}
 
 One function declares `type C = int32` in one block and `type C = uint32` in another, and writes `struct{ C }{}` in both. Go
