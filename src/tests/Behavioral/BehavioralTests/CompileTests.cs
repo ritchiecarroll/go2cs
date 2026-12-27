@@ -55,6 +55,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckAddressThroughPointerHop() => CheckTarget("AddressThroughPointerHop");
 
     [TestMethod]
+    public void CheckAliasConstraintHandedOn() => CheckTarget("AliasConstraintHandedOn");
+
+    [TestMethod]
     public void CheckAliasDirectionalChanTargets() => CheckTarget("AliasDirectionalChanTargets");
 
     [TestMethod]
@@ -1763,6 +1766,9 @@ public class B2_CompileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckGenericStructInterfaceRecord() => CheckTarget("GenericStructInterfaceRecord");
+
+    [TestMethod]
+    public void CheckGenericStructOfAForeignEmbed() => CheckTarget("GenericStructOfAForeignEmbed");
 
     [TestMethod]
     public void CheckGenericTypeAlias() => CheckTarget("GenericTypeAlias");
@@ -4358,6 +4364,9 @@ public class B2_CompileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckSlicedLiteralStringSlots() => CheckTarget("SlicedLiteralStringSlots");
+
+    [TestMethod]
+    public void CheckSlicesOfPointersToGenerics() => CheckTarget("SlicesOfPointersToGenerics");
 
     [TestMethod]
     public void CheckSockaddrRoundTrip() => CheckTarget("SockaddrRoundTrip");

@@ -105,11 +105,12 @@ internal static slice<V> /*r*/ held<V, H, HΔHolder>(slice<H> hs)
     }
     return r;
 }
-public static partial @string Items<I, IΔItem>(slice<I> @is)
+public static partial @string Items<I, IΔItem, IΔdeepꓸShower>(slice<I> @is)
     where IΔItem : struct, ItemΔshape<I>
+    where IΔdeepꓸShower : struct, deep.ShowerΔshape<I>
 {
     assign(ref @is[len(@is) - 1], @is[0]);
-    return fmt.Sprint(IΔItem.Title(@is[0]), " ", Join<I, IΔItem>(@is, "&"), " ", deep.Show<deep.Shower>(builtin.widen<I, deep.Shower>(@is, elemᴛ0 => ((any)(elemᴛ0).OrTypedNilOf())?._<deep.Shower>())), " ", List<I, IΔItem>(@is), " ", held<nint, I, IΔItem>(@is), " ", IΔItem.Show(@is[0]), IΔItem.Held(@is[0]), IΔItem.String(@is[0]));
+    return fmt.Sprint(IΔItem.Title(@is[0]), " ", Join<I, IΔItem>(@is, "&"), " ", deep.Show<I, IΔdeepꓸShower>(@is), " ", List<I, IΔItem>(@is), " ", held<nint, I, IΔItem>(@is), " ", IΔItem.Show(@is[0]), IΔItem.Held(@is[0]), IΔItem.String(@is[0]));
 }
 
 } // end lib_package

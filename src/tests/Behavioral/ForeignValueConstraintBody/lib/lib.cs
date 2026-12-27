@@ -29,21 +29,21 @@ internal static nint index<E>(slice<E> xs, E v) {
     return -1;
 }
 
-public static slice<@string> Strings<T>(params variadic<T> xsʗp)
-    where T : Stringer
+public static slice<@string> Strings<T, TΔStringer>(params variadic<T> xsʗp)
+    where TΔStringer : struct, StringerΔshape<T>
 {
     var xs = xsʗp.slice();
 
-    return Map(xs, [GoFunc("Strings[...].func1")] @string (T v) => v.String());
+    return Map(xs, [GoFunc("Strings[...].func1")] @string (T v) => TΔStringer.String(v));
 }
 
-public static @string Longest<T>(slice<T> xs)
-    where T : Stringer
+public static @string Longest<T, TΔStringer>(slice<T> xs)
+    where TΔStringer : struct, StringerΔshape<T>
 {
     [GoFunc("Longest[...].func1")] T longer(T a, T b) {
         a = a.ΔCopy();
         b = b.ΔCopy();
-        if (len(a.String()) >= len(b.String())) {
+        if (len(TΔStringer.String(a)) >= len(TΔStringer.String(b))) {
             return a;
         }
         return b;
@@ -52,7 +52,7 @@ public static @string Longest<T>(slice<T> xs)
     foreach (var (_, x) in range(xs[1..])) {
         best = longer(best, x);
     }
-    return best.String();
+    return TΔStringer.String(best);
 }
 
 public static nint Count<K, KΔKeyed>(params variadic<K> xsʗp)
@@ -128,10 +128,10 @@ public static K Last<K, KΔKeyed>(params variadic<K> xsʗp)
     return kept[len(kept) - 1].ΔCopy();
 }
 
-public static @string Spelled<T>(slice<T> xs)
-    where T : Stringer
+public static @string Spelled<T, TΔStringer>(slice<T> xs)
+    where TΔStringer : struct, StringerΔshape<T>
 {
-    return Longest<T>(xs) + strings.Join(Strings<T>(xs[0].ΔCopy()), ",");
+    return Longest<T, TΔStringer>(xs) + strings.Join(Strings<T, TΔStringer>(xs[0].ΔCopy()), ",");
 }
 
 partial interface Equaler<T> {

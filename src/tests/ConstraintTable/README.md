@@ -36,7 +36,9 @@ than a refusal with a code. A change to the way a constraint is written should e
 ## What the states mean
 
 - `REFUSED` with `GO2CS2006`: go2cs copies the slice for the call, and the program could see that
-  ([issue 80](https://github.com/ritchiecarroll/go2cs/issues/80)).
+  ([issue 80](https://github.com/ritchiecarroll/go2cs/issues/80), and [issue 179](https://github.com/ritchiecarroll/go2cs/issues/179)
+  for what is left: an alias).
+- `REFUSED` with `GO2CS2013`: one of the two functions takes a shape witness, and the other cannot.
 - `NOBUILD` with `CS0314`: the outer constraint does not embed the inner one. Go compares the methods, C# the names.
 - `DIFF`: a slice of values that go2cs copies, of a type from a third package. `GO2CS2006` does not look at these, so the program
   runs and reads the old element.
@@ -46,6 +48,7 @@ Read on linux-x64 with go1.26.12:
 | Read | SAME | REFUSED | NOBUILD | DIFF |
 |---|---|---|---|---|
 | go2cs 1.26.12.1 | 104 | 287 | 183 | 2 |
-| the tree of 2026-12-27, `last-reading.txt` | 138 | 273 | 163 | 2 |
+| the tree of 2026-12-27, before issue 80 | 138 | 273 | 163 | 2 |
+| with issue 80, `last-reading.txt` | 289 | 189 | 98 | 0 |
 
 The programs that build with neither release are part of the table on purpose: they show what a change gains.
