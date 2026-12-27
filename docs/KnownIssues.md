@@ -6582,7 +6582,7 @@ runs as in Go.
      `listFunc[*item](…)` the package is refused, GO2CS2005. The workaround (`check[T api.Object](list func() (T,
      error))`) builds and prints go run's "item". Neither signature takes a witness parameter here. -->
 
-## <a id="a-package-that-holds-arrays-inline-and-imports-a-package-whose-path-begins-with-go-does-not-build"></a>With go2cs 1.26.12.1 or earlier, a package that holds arrays inline, and imports a package whose path begins with `go.`, does not build {#a-package-that-holds-arrays-inline-and-imports-a-package-whose-path-begins-with-go-does-not-build}
+## <a id="a-package-that-holds-arrays-inline-and-imports-a-package-whose-path-begins-with-go-does-not-build"></a>With go2cs 1.26.12.2 or earlier, a package that holds arrays inline, and imports a package whose path begins with `go.`, does not build {#a-package-that-holds-arrays-inline-and-imports-a-package-whose-path-begins-with-go-does-not-build}
 
 **Symptom.** A package that converts one of its own structs with an array whole through `unsafe.Pointer`
 (`(*node)(unsafe.Pointer(&buf[i]))` for `type node struct{ next [4]uint32 }`) failed to build when a package under a domain such
@@ -6598,16 +6598,16 @@ pebble v1's `internal/batchskl` in a program that also uses OpenTelemetry was on
 **Cause.** The file named go2cs's own namespace `go.arrays` from inside `namespace go`. The package `go.uber.org/atomic` becomes
 the namespace `go.go.uber.org`, and C# then looked for `arrays` in `go.go`.
 
-**Fix.** Fixed in the release after go2cs 1.26.12.1; re-convert with it.
+**Fix.** Fixed in the release after go2cs 1.26.12.2; re-convert with it.
 
-**Workaround on 1.26.12.1.** Turn the rule off for the package: `-inline-arrays=-example.com/m/skl`. The example then builds and runs as in Go. A
+**Workaround on 1.26.12.2.** Turn the rule off for the package: `-inline-arrays=-example.com/m/skl`. The example then builds and runs as in Go. A
 struct that C code or mapped memory fills still needs the rule.
 <!-- 2026-12-25 (P5, January): found in the hosted reading of go-ethereum v1.17.5 (run 51683018948). Program: a package skl with the
      conversion above and an atomic.Int64 of go.uber.org/atomic; linux/amd64, Release, packages of 1e78772c53 and of 1.26.11.1: both
      CS0234 or CS0246; without the import both equal go run; with the option it builds and equals go run. The usings are
      written by visitStructType.go and inlineArrayEmission.go; they start at global:: now (J278, row GoPrefixedModule). -->
 
-## <a id="a-promoted-method-or-field-of-a-struct-from-a-package-named-like-a-c-keyword-can-fail-to-build"></a>With go2cs 1.26.12.1 or earlier, a promoted method or field of a struct from a package named like a C# keyword can fail to build {#a-promoted-method-or-field-of-a-struct-from-a-package-named-like-a-c-keyword-can-fail-to-build}
+## <a id="a-promoted-method-or-field-of-a-struct-from-a-package-named-like-a-c-keyword-can-fail-to-build"></a>With go2cs 1.26.12.2 or earlier, a promoted method or field of a struct from a package named like a C# keyword can fail to build {#a-promoted-method-or-field-of-a-struct-from-a-package-named-like-a-c-keyword-can-fail-to-build}
 
 **Symptom.** For a package whose name is a C# keyword and not a Go one (`params`, `event`, `base`, `lock`), a call of a pointer
 method promoted through an embedded struct, or the address of a promoted field, could fail with a syntax error (CS1041, CS1002,
@@ -6616,14 +6616,14 @@ CS1055) when it was reached from a variable and not through a pointer: `config.A
 
 **Cause.** The conversion wrote the package's name without the `@` that C# asks for in this one position.
 
-**Fix.** Fixed in the release after go2cs 1.26.12.1; re-convert with it.
+**Fix.** Fixed in the release after go2cs 1.26.12.2; re-convert with it.
 
-**Workaround on 1.26.12.1.** Give the import another name: `import cfg "example.com/m/params"`.
+**Workaround on 1.26.12.2.** Give the import another name: `import cfg "example.com/m/params"`.
 <!-- 2026-12-25 (P5, January): same reading. Seventeen shapes over a package params, linux/amd64, packages of 1e78772c53: three
      lines lack the @ (a package variable and a struct's field calling the promoted method, the address of a promoted field of a
      parameter); with the import renamed the program of eight shapes builds and equals go run. Cured: J279, row KeywordPackageFieldPointers. -->
 
-## <a id="three-shapes-that-controller-runtime-uses-do-not-build"></a>With go2cs 1.26.12.1 or earlier, three shapes that `sigs.k8s.io/controller-runtime` uses do not build {#three-shapes-that-controller-runtime-uses-do-not-build}
+## <a id="three-shapes-that-controller-runtime-uses-do-not-build"></a>With go2cs 1.26.12.2 or earlier, three shapes that `sigs.k8s.io/controller-runtime` uses do not build {#three-shapes-that-controller-runtime-uses-do-not-build}
 
 **Symptom.** Of the 72 packages of controller-runtime v0.24.1 that go2cs converts, 55 built with 1.26.12.1. The others have one of these
 three shapes, or need a package that has one.
@@ -6641,9 +6641,9 @@ three shapes, or need a package that has one.
 the method on the struct instead of on its pointer. In the third, the type argument was written as `k8s.io…`, and inside the namespace
 `go.sigs.k8s.io` C# took `k8s` for `go.sigs.k8s`.
 
-**Fix.** Fixed in the release after go2cs 1.26.12.1; re-convert with it.
+**Fix.** Fixed in the release after go2cs 1.26.12.2; re-convert with it.
 
-**Workaround on 1.26.12.1.** In your own code: give the type another name. Declare the method on the outer struct,
+**Workaround on 1.26.12.2.** In your own code: give the type another name. Declare the method on the outer struct,
 `func (r *review) GetObjectKind() schema.ObjectKind { return r.Review.GetObjectKind() }`. Convert in a generic function,
 `func wrap[T runtime.Object](f *forType[T]) Handler { return f }`, and call `wrap(&forType[runtime.Object]{})`. For controller-runtime itself there was none.
 <!-- 2026-12-25 (P5, January): hosted reading of controller-runtime v0.24.1, run 51683018948 (1e78772c53): 55 of 72 packages build, 14
@@ -6652,16 +6652,16 @@ the method on the struct instead of on its pointer. In the third, the type argum
      (J286, J287, J288), rows ContextualKeywordTypeNames, ForeignEmbedPromotedPointer and NearerNamespaceRoot. The use through an
      alias: found by the reviewer of the seat (P3, 2026-12-27, CS0426), row TypeParamKeywordNames. -->
 
-## <a id="with-go2cs-126121-or-earlier-a-method-value-of-a-type-defined-over-another-packages-struct-can-fail-to-build"></a>With go2cs 1.26.12.1 or earlier, a method value of a type defined over another package's struct can fail to build {#with-go2cs-126121-or-earlier-a-method-value-of-a-type-defined-over-another-packages-struct-can-fail-to-build}
+## <a id="with-go2cs-126121-or-earlier-a-method-value-of-a-type-defined-over-another-packages-struct-can-fail-to-build"></a>With go2cs 1.26.12.2 or earlier, a method value of a type defined over another package's struct can fail to build {#with-go2cs-126121-or-earlier-a-method-value-of-a-type-defined-over-another-packages-struct-can-fail-to-build}
 
 **Symptom.** `f := h.Decode` with `type myHandle lib.Handle`, where `Handle` has `Decode` from an interface below an unexported field
 (`type Handle struct{ holder }`, `type holder struct{ decoder }`), stopped the C# compiler with `CS1113`. A call, `h.Decode()`, builds.
 
 **Cause.** The method of such a type is a C# extension method of a value type, and C# makes no delegate from one.
 
-**Fix.** Fixed in the release after go2cs 1.26.12.1; re-convert with it.
+**Fix.** Fixed in the release after go2cs 1.26.12.2; re-convert with it.
 
-**Workaround on 1.26.12.1.** Write a function literal over a copy: `c := h; f := func() string { return c.Decode() }`.
+**Workaround on 1.26.12.2.** Write a function literal over a copy: `c := h; f := func() string { return c.Decode() }`.
 <!-- 2026-12-25 (P5): program of 19 lines, linux/amd64, Release, with the packages of 90b6bccf64: 26 times CS1113 and once CS8175. Row
      DefinedTypeHiddenMethodValue. -->
 
