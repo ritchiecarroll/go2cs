@@ -149,17 +149,19 @@ from git (tracked files only, so no `bin`/`obj` can hide a skipped restore) and 
   writes only its targets, so the platform default is the one deploy-core recorded; `dotnet build` and `dotnet run`
   with no flags build the program and print what `go run` prints.
 
-With no flags a library's build folder holds .NET's copies of what it references, and the DEFAULT and the IN-PLACE arm
-check it.
+Five more arms are about what a library's build folder holds (golib's `go.lib.output.targets`):
 
-Four arms read the switch `GoCopyReferencesToLibraryOutput=false` (golib's `go.lib.output.targets`), which leaves the copies
-out. OUTPUT, for both trees: built from deleted folders, each library's folder holds its own assembly and no copy, and the
-program runs. OLD COPIES: where a build without the switch left copies in a library's folder and one is out of date, the build
-warns, names the folder and deletes nothing. NOT PASSED ON: a program with `DisableTransitiveProjectReferences=true` that
-references a library alone gets what the library references, and runs. TWIN: a second fixture, `vendored`, brings its own `golang.org/x/net/dns/dnsmessage`
-(a local `replace`, so nothing is downloaded) beside `net`, which imports the standard library's copy of that package. The
-program and its `-tests` host run and pass without the copies: the host's project names both packages. They pass again with
-the standard library's package taken out of that project, which is how go2cs 1.26.12.2 and earlier write it.
+- OUTPUT, read after the DEFAULT and the IN-PLACE build: the folder of each library, the fixture's `greet` package and those
+  of the standard library, holds its own assembly and no copy of what it references;
+- COPIES: with `-p:GoCopyReferencesToLibraryOutput=true` the copies are there, as .NET makes them;
+- OLD COPIES: where such copies lie in a library's folder and one is out of date, the build warns, names the folder and
+  deletes nothing;
+- NOT PASSED ON: a program with `DisableTransitiveProjectReferences=true` that references a library alone gets what the
+  library references, and runs;
+- TWIN: a second fixture, `vendored`, brings its own `golang.org/x/net/dns/dnsmessage` (a local `replace`, so nothing is
+  downloaded) beside `net`, which imports the standard library's copy of that package. The program and its `-tests` host run
+  and pass: the host's project names both packages. They pass again with the standard library's package taken out of that
+  project, which is how go2cs 1.26.12.2 and earlier write it.
 
 ```text
 pwsh src/tests/PackageTests/LocalRefsPlatform/test-local-refs-platform.ps1 [-Converter <go2cs>] [-Repository <clone>]
@@ -171,7 +173,8 @@ OVERRIDE still passes; with it, both arms PASS. IN-PLACE read red-first on linux
 `CS2021` for `deploy/core/internal/godebugs/gen/`, because the targets' generator-output path read two properties only
 the converter's own props defines; with the guard all three arms PASS. With no flags, IN-PLACE read red at
 148d7a8f68, whose deploy-core recorded no platform (the linux build compiled the windows runtime); green once
-deploy-core records it. TWIN read red on linux-x64 at b097a82c07, where the switch's rule was the default.
+deploy-core records it. TWIN read red on linux-x64 at b097a82c07: the copies were gone, and nothing else
+brought the package that the project leaves out.
 
 # `BreakFloor`: a package built below the go.* break floor fails the build
 
