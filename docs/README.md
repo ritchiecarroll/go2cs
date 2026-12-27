@@ -32,20 +32,21 @@ dotnet tool install -g go2cs
 [Converting a real-world Go module](ConvertingAModule.md) then takes a small Go program to a running .NET program in
 four steps. [Installing the converter](#installing-the-converter) says what to do when your shell does not find `go2cs`.
 
-## 📰 NEWS — Many programs that gave wrong results with no error now match Go, and start and stop as Go programs do
+## 📰 NEWS — A small release repairs three faults of 1.26.12.1, and more wrong results that gave no error
 
-<!-- HELD for release day with the NEWS.md entry (the .2 and .4 precedent): "December XX" and the anchor's
-     "december-xx" both become the publish date as the last change before the release tag (set to the 24th on 2026-12-23,
-     before the landing; a publish on another day changes it first). This block quotes no roster
-     figure (check-roster-format 2e). Written by the .5 release docs seat (claude/g-dot5-release-docs), from the
-     block docs/DRAFT-news-next.md held, rewritten for the entry's new lead; it replaces the 1.26.11.1 block. -->
-**December 26, 2026, NuGet 1.26.12.1.** Many converted programs that ran and gave another answer than Go, with no error,
-now give Go's: the results a deferred function reads, `recover`, copies of arrays, constant arithmetic, the order of
-assignments, type assertions and comparisons. Packages initialize in Go's order before `main`, and a program whose goroutines are all blocked stops with
-Go's deadlock error instead of hanging. Much more Go code builds: programs over more than 100 well-known modules, hugo as a
-whole, and the Caddy web server run with no change to the C#. `go2cs -cgo` compiles a package's own C code, and the standard library is converted from Go
-1.26.12. If you converted a program with an earlier release, convert it again;
-packages built with one must be rebuilt, and the build names them.
+<!-- HELD for release day with the NEWS.md entry: "December XX" and the anchor's "december-xx" both become the publish date
+     as the last change before the release tag. This block quotes no roster figure (check-roster-format 2e). It replaces the
+     block of 1.26.12.1, whose release is named below because it is only days older. (C5, claude/c5-1-26-12-2-docs) -->
+**December XX, 2026, NuGet 1.26.12.2.** This small release brings the fixes of the days after 1.26.12.1. It repairs three faults
+that came with that release, and more programs that ran and gave another answer than Go, with no error. On Linux, starting
+another program now refuses a text with a zero byte in it, as Go does, where it was cut off with no error. A program built on a
+Mac and run on Linux or Windows now warns that it can empty files. To get the fixes, update the `go2cs` tool and convert your
+program again. What you built on 1.26.12.1 keeps working.
+[Full announcement](NEWS.md#december-xx-2026--a-small-release-repairs-three-faults-of-126121-and-more-wrong-results-that-gave-no-error).
+
+**It follows the large release of December 26, 2026, NuGet 1.26.12.1,** with which many converted programs that gave wrong results
+with no error match Go, packages initialize in Go's order, and hugo as a whole and the Caddy web server run with no change to
+the C#. If you converted a program with a release before that one, convert it again; packages built with one must be rebuilt.
 [Full announcement](NEWS.md#december-26-2026--many-programs-that-gave-wrong-results-with-no-error-now-match-go-and-start-and-stop-as-go-programs-do).
 
 **➡ All announcements can be found in the [go2cs News Archive](NEWS.md).**
