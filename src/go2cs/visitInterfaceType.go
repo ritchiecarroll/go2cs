@@ -1102,6 +1102,12 @@ func (v *Visitor) writeMergedEmbeddedMethods(result *strings.Builder, interfaceT
 			continue
 		}
 
+		// lib's seal and this package's are two methods of one name, and C# has one member of it (CS0111): this package's,
+		// the only one it can call. The other package's stays the member of the interface that declares it.
+		if method.Pkg() != v.pkg && hasMethodOfSameName(iface, method) {
+			continue
+		}
+
 		if v.options.includeComments {
 			names := make([]string, len(declarers))
 
@@ -1117,6 +1123,17 @@ func (v *Visitor) writeMergedEmbeddedMethods(result *strings.Builder, interfaceT
 
 		result.WriteString(fmt.Sprintf("%s%s%snew %s %s(%s);%s", indent, goNameAttr(method.Name(), getSanitizedFunctionName(method.Name())), returnSigDimsAttribute(signature), v.generateResultSignature(signature), getSanitizedFunctionName(method.Name()), parameterSignature, v.newline))
 	}
+}
+
+// hasMethodOfSameName reports whether iface has another method of method's name: an unexported one of another package.
+func hasMethodOfSameName(iface *types.Interface, method *types.Func) bool {
+	for i := 0; i < iface.NumMethods(); i++ {
+		if other := iface.Method(i); other.Name() == method.Name() && other.Id() != method.Id() {
+			return true
+		}
+	}
+
+	return false
 }
 
 // writeStructuralSplitMethods redeclares, as `new` members, each member of split the interface neither declares itself

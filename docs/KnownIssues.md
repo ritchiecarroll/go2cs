@@ -3073,16 +3073,25 @@ Tracked in [#148](https://github.com/ritchiecarroll/go2cs/issues/148).
      emission (no adapter for the pair implements buffersWriter; the test package records only testMockTCPConn -> net.Conn),
      not from a run. -->
 
-## <a id="an-interface-with-unexported-methods-of-one-name-from-two-packages-does-not-build"></a>An interface that embeds two interfaces with unexported methods of one name, from two packages, does not build {#an-interface-with-unexported-methods-of-one-name-from-two-packages-does-not-build}
+## <a id="an-interface-with-unexported-methods-of-one-name-from-two-packages-does-not-build"></a>An interface with unexported methods of one name and different signatures, from two packages, does not build {#an-interface-with-unexported-methods-of-one-name-from-two-packages-does-not-build}
 
-`type Both interface { lib.A; Sealer }`, where `lib.A` and your package's `Sealer` each declare an unexported `seal`, has two
-methods in Go, since each belongs to its own package. The converted interface declares `seal` twice, and the build stops with
-CS0111. **Workaround:** give the method in your package another name. Declaring it in the interface itself
-(`interface { lib.A; seal() string }`) builds.
+`type Both interface { lib.A; Sealer }`, where `lib.A` has an unexported `seal() string` and your package's `Sealer` a
+`seal(n int) (int, bool)`, has two methods in Go, since each belongs to its own package. The converted interface's helper
+classes have one method per name, and the build stops with CS0535, or with CS0738 where only the results differ. It makes no
+difference whether your package's method comes from an embedded interface or is declared in `Both` itself. **Workaround:** give
+the method in your package another name.
+
+With go2cs 1.26.12.1 or earlier, two methods of the same signature do not build either (CS0111) when both come from embedded
+interfaces. That is fixed on master after go2cs 1.26.12.1, in the converter; on 1.26.12.1, declare the method in the interface
+itself (`interface { lib.A; seal() string }`).
 
 Tracked in [#112](https://github.com/ritchiecarroll/go2cs/issues/112).
 <!-- 2026-12-22 (C4, claude/c4-unexported-name-identity): measured on linux/amd64, before that seat and with it. A STRUCT with
      both methods is right (row UnexportedNameIdentity). -->
+<!-- 2026-12-27 (C4, claude/c4-fix-two-unexported-of-one-name; issue 112): the interface declares its own package's method, and the
+     other package's stays where it is declared (writeMergedEmbeddedMethods). Row UnexportedNameIdentity, twomethods.go. The two
+     signatures: the shells of InterfaceShellEmitter.cs take one method per name, and without a shell an assertion would be false
+     with no message, so they stay loud. Measured on linux/amd64 beside go run at 1.26.12. -->
 
 ## <a id="method-value-past-unexported-embed-refused"></a>A method value bound past another package's unexported embed is refused {#method-value-past-unexported-embed-refused}
 
