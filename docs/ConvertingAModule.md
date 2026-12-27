@@ -428,17 +428,19 @@ converted for (the host, unless `-platforms` names another); a conversion by go2
 and needs the flags above.
 
 The output folder of a converted library holds that library's assembly alone, and a program's holds everything it
-needs. Copies that an earlier go2cs left in a library's folder are removed by the library's next build. In two cases the
-assemblies a library references have to be beside it, and `-p:GoCopyReferencesToLibraryOutput=true` copies them there:
+needs. Three things follow:
 
-- something takes the library from its output folder instead of referencing its project, as a `Reference` with a `HintPath`
-  does;
-- a program with `DisableTransitiveProjectReferences=true` references the library and not what the library references. It
-  builds, and stops at its start with a `FileNotFoundException`. A program below the converted output root gets a build
-  warning that names the assemblies; one elsewhere, which does not read go2cs's build files, gets none. Removing the
-  property or referencing those projects too also cures it.
-
-A library with `EnableDynamicLoading=true`, .NET's property for a plugin, always gets the copies.
+- Something that takes a library from its output folder instead of referencing its project, as a `Reference` with a
+  `HintPath` does, needs the assemblies that the library references beside it. Build the library with
+  `-p:GoCopyReferencesToLibraryOutput=true`, which copies them there. A reference with `Private="true"` is copied without it,
+  and a library with `EnableDynamicLoading=true`, .NET's property for a plugin, always gets the copies.
+- A program with `DisableTransitiveProjectReferences=true` that references the library, and not what the library
+  references, builds and stops at its start with a `FileNotFoundException`. Remove the property, or reference those projects
+  too. A program below the converted output root gets a build warning that names the assemblies; one elsewhere, which does
+  not read go2cs's build files, gets none.
+- go2cs 1.26.12.1 and earlier left copies of the referenced assemblies in every library's folder. A build does not renew
+  them, and where one is out of date it warns and names the folder: delete it once, or the whole `.artifacts` folder, and
+  build again.
 <!-- src/core/golib/buildTransitive/go.lib.output.targets. .NET's default copies them for every library, which filled 9 GB
      beside 175 MB for a build of most of the standard library (P1, 2026-12-26, linux-x64). -->
 

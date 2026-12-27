@@ -17,20 +17,22 @@
     Libraries only. An executable's output is complete, as before, and so is every publish. A library that another build
     takes FROM ITS OUTPUT FOLDER, not by a project or package reference, needs its dependencies beside it: set
     GoCopyReferencesToLibraryOutput=true for it, in the project or on the command line. So does one that a program loads
-    by itself (EnableDynamicLoading, .NET's property for a plugin); such a library keeps .NET's default without it.
+    by itself (EnableDynamicLoading, .NET's property for a plugin); such a library keeps .NET's default without it. A
+    reference that says Private="true", .NET's word for "copy this one", is copied.
 
-    A FOLDER BUILT BEFORE THIS FILE holds the old copies, and no build would renew them: what takes the library from
-    there would go on with a dependency of the past, silently. So the build deletes them: the files it would have copied
-    itself, by name, from the library's own output folder, and nothing else that is there. A folder where one of the
-    references builds too (`dotnet build -o out`, one folder for every project) is not the library's own.
+    A FOLDER BUILT BEFORE THIS FILE holds the old copies, and no build renews them. Where the folder lies below the
+    project, .NET's own incremental clean removes them: it has a record of what the project's earlier builds copied there.
+    It keeps no such record for a folder elsewhere, as in a tree of `go2cs -recurse` (.artifacts), and this file deletes
+    nothing, since a copy beside a library may be the one that a program needs. The build warns where a copy is out of
+    date: what loads the library from there by file would go on with a dependency of the past, silently.
 
     DisableTransitiveProjectReferences=true makes a program take what it does not reference itself from beside the
     libraries it does reference, and it is not there: the program's build names what is missing.
 
     THREE importers: the repository's src/Directory.Build.targets (every converted project of the tree), the
-    Directory.Build.targets that `go2cs -recurse` generates, and the Directory.Build.props of a deploy root (deploy-core). NOT go.lib.targets: a package consumer's own C# library
-    keeps .NET's default, and packages are not copied into a library's output to begin with. The guard property keeps a
-    second import inert.
+    Directory.Build.targets that `go2cs -recurse` generates, and the Directory.Build.props of a deploy root (deploy-core).
+    NOT go.lib.targets: a package consumer's own C# library keeps .NET's default, and packages are not copied into a
+    library's output to begin with. The guard property keeps a second import inert.
   -->
   <PropertyGroup>
     <GoLibOutputTargetsImported>true</GoLibOutputTargetsImported>
@@ -43,23 +45,30 @@
           AfterTargets="ResolveAssemblyReferences"
           Condition="'$(OutputType)' == 'Library' and '$(GoCopyReferencesToLibraryOutput)' != 'true' and '$(EnableDynamicLoading)' != 'true'">
     <ItemGroup>
-      <_GoReferenceNotCopied Include="@(ReferenceCopyLocalPaths)" />
-      <ReferenceCopyLocalPaths Remove="@(ReferenceCopyLocalPaths)" />
+      <_GoReferenceNotCopied Include="@(ReferenceCopyLocalPaths)" Condition="'%(ReferenceCopyLocalPaths.Private)' != 'true'"
+                             ReferenceTime="%(ReferenceCopyLocalPaths.ModifiedTime)" />
+      <ReferenceCopyLocalPaths Remove="@(_GoReferenceNotCopied)" />
     </ItemGroup>
   </Target>
 
-  <!-- The old copies. In a build alone: this target runs with the copy step, which an editor's design-time build has not. -->
-  <Target Name="GoLibraryOutputDropsOldCopies"
-          BeforeTargets="CopyFilesToOutputDirectory"
+  <!-- The old copies, in the project's own output folder (BaseOutputPath). In a folder given from outside (OutDir,
+       `dotnet build -o`) a program's build renews what it needs. After .NET's incremental clean, which may have removed them. -->
+  <Target Name="GoLibraryOutputHasOldCopies"
+          AfterTargets="IncrementalClean"
           Condition="'@(_GoReferenceNotCopied)' != '' and '$(OutDir)' != ''">
     <PropertyGroup>
-      <_GoOwnOutput>$([System.IO.Path]::GetFullPath($([System.IO.Path]::Combine($(MSBuildProjectDirectory), $(OutDir)))))</_GoOwnOutput>
+      <_GoOutput>$([System.IO.Path]::GetFullPath($([System.IO.Path]::Combine($(MSBuildProjectDirectory), $(OutDir)))))</_GoOutput>
+      <_GoOwnOutput>$([System.IO.Path]::GetFullPath($([System.IO.Path]::Combine($(MSBuildProjectDirectory), $(BaseOutputPath)))))</_GoOwnOutput>
     </PropertyGroup>
-    <ItemGroup>
-      <_GoOldCopy Include="@(_GoReferenceNotCopied->'$(_GoOwnOutput)%(DestinationSubDirectory)%(Filename)%(Extension)')" />
-      <_GoOldCopyNotTheReference Include="@(_GoOldCopy)" Exclude="@(_GoReferenceNotCopied->'%(FullPath)')" />
+    <ItemGroup Condition="$(_GoOutput.StartsWith($(_GoOwnOutput)))">
+      <_GoCopyBeside Include="@(_GoReferenceNotCopied->'$(_GoOutput)%(DestinationSubDirectory)%(Filename)%(Extension)')" Condition="'%(Extension)' == '.dll'" />
+      <_GoOldCopy Include="@(_GoCopyBeside)" Condition="Exists('%(FullPath)') and '%(ModifiedTime)' != '%(ReferenceTime)'" />
     </ItemGroup>
-    <Delete Files="@(_GoOldCopy)" Condition="'@(_GoOldCopy)' == '@(_GoOldCopyNotTheReference)'" ContinueOnError="WarnAndContinue" />
+    <PropertyGroup Condition="'@(_GoOldCopy)' != ''">
+      <_GoOldCopies>@(_GoOldCopy->'%(Filename)%(Extension)')</_GoOldCopies>
+    </PropertyGroup>
+    <Warning Condition="'$(_GoOldCopies)' != ''"
+             Text="$(_GoOutput) holds copies of other assemblies that are out of date, and no build renews them: $(_GoOldCopies.Split(';')[0]), @(_GoOldCopy->Count()) in all. Delete the folder once and build again." />
   </Target>
 
   <!-- What a program that references this library may miss beside it. -->
@@ -88,6 +97,6 @@
       <_GoMissingAssemblies>@(_GoMissingAssembly, ', ')</_GoMissingAssemblies>
     </PropertyGroup>
     <Warning Condition="'$(_GoMissingAssemblies)' != ''"
-             Text="DisableTransitiveProjectReferences=true leaves out assemblies that the referenced libraries need at run time, and a converted library's output folder does not hold them: $(_GoMissingAssemblies). Remove the property, reference these projects too, or build with -p:GoCopyReferencesToLibraryOutput=true." />
+             Text="DisableTransitiveProjectReferences=true leaves out assemblies that the referenced libraries need at run time, and a converted library's output folder does not hold them: $(_GoMissingAssemblies). Remove the property, or reference these projects too." />
   </Target>
 </Project>

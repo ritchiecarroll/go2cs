@@ -383,11 +383,16 @@ func TestLibraryOutputHoldsTheLibraryAlone(t *testing.T) {
 		{filepath.Join("..", "deploy-core.ps1"), `<Import Project="$(MSBuildThisFileDirectory)` + file + `"`},
 		{filepath.Join("..", filepath.FromSlash(file)), "<GoLibOutputTargetsImported>true</GoLibOutputTargetsImported>"},
 		{filepath.Join("..", filepath.FromSlash(file)), `Condition="'$(OutputType)' == 'Library' and '$(GoCopyReferencesToLibraryOutput)' != 'true' and '$(EnableDynamicLoading)' != 'true'"`},
-		{filepath.Join("..", filepath.FromSlash(file)), `<ReferenceCopyLocalPaths Remove="@(ReferenceCopyLocalPaths)" />`},
+		{filepath.Join("..", filepath.FromSlash(file)), `<ReferenceCopyLocalPaths Remove="@(_GoReferenceNotCopied)" />`},
 	} {
 		if text := readGenerated(t, check.file); !strings.Contains(text, check.text) {
 			t.Errorf("%s lacks %q", check.file, check.text)
 		}
+	}
+
+	// Several projects may build into one folder, and a copy beside a library may be the one a program there needs.
+	if text := readGenerated(t, filepath.Join("..", filepath.FromSlash(file))); strings.Contains(text, "<Delete ") || strings.Contains(text, "<RemoveDir ") {
+		t.Errorf("%s deletes files", file)
 	}
 
 	if text := readGenerated(t, filepath.Join("..", "core", "golib", "buildTransitive", "go.lib.targets")); strings.Contains(text, "go.lib.output.targets") {
