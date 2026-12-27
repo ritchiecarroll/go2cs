@@ -1171,6 +1171,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckErrorConstraint() => CheckTarget("ErrorConstraint");
 
     [TestMethod]
+    public void CheckErrorConstraintEmbedAndClosure() => CheckTarget("ErrorConstraintEmbedAndClosure");
+
+    [TestMethod]
     public void CheckErrorMethodPanicFormat() => CheckTarget("ErrorMethodPanicFormat");
 
     [TestMethod]

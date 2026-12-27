@@ -1168,6 +1168,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckErrorConstraint() => CheckTarget("ErrorConstraint");
 
     [TestMethod]
+    public void CheckErrorConstraintEmbedAndClosure() => CheckTarget("ErrorConstraintEmbedAndClosure");
+
+    [TestMethod]
     public void CheckErrorMethodPanicFormat() => CheckTarget("ErrorMethodPanicFormat");
 
     [TestMethod]
