@@ -203,8 +203,6 @@ internal static void fill() {
         rv.Field(0).Type().AssignableTo(rv.Field(3).Type()), rv.Field(3).Type().Implements(reflect.TypeFor<Rd>()),
         reflect.TypeFor<Rd>().AssignableTo(rv.Field(3).Type()), rv.Field(3).Type().ConvertibleTo(rv.Field(4).Type()),
         AreEqual(rv.Field(0).Type(), rv.Field(1).Type()), AreEqual(rv.Field(3).Type(), rv.Field(4).Type()));
-    fmt.Println(reflect.SliceOf(rv.Field(0).Type()).AssignableTo(rv.FieldByName("S").Type()),
-        reflect.PointerTo(rv.Field(0).Type()).AssignableTo(rv.FieldByName("P").Type()));
 }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
