@@ -1230,8 +1230,8 @@ func (v *Visitor) visitValueSpec(valueSpec *ast.ValueSpec, doc, declDoc *ast.Com
 			// trailing comment after its last operand.
 			specCommentTaken := false
 
-			// Whether a COMPLEX-kind constant's value fits the declaration's complex width (and so
-			// rendered as a real complex value rather than falling to the GoBigConst arm below).
+			// Whether a COMPLEX-kind constant's value fits the declaration's complex width; one that does not has no
+			// declaration in the C# (constPastFloat64.go).
 			complexRepresentable := false
 
 			if c.Val().Kind() == constant.String && len(valueSpec.Values) >= i+1 {
@@ -1336,7 +1336,24 @@ func (v *Visitor) visitValueSpec(valueSpec *ast.ValueSpec, doc, declDoc *ast.Com
 
 			constHandled := false
 
-			writeUntypedConst := func(hoistToStatic bool) {
+			if isConstPastFloat64(c.Val()) {
+				source := ""
+
+				if len(valueSpec.Values) >= i+1 {
+					source = v.getPrintedNode(valueSpec.Values[i])
+				}
+
+				if i > 0 {
+					v.outputBuilder.WriteString(v.newline)
+				}
+
+				v.writeOutput("%s", constPastFloat64Note(goIDName, c.Val(), source))
+				v.writeComment(valueSpec.Comment, tokEnd)
+
+				constHandled = true
+			}
+
+			writeUntypedConst := func() {
 				if i > 0 {
 					v.outputBuilder.WriteString(v.newline)
 				}
@@ -1350,12 +1367,9 @@ func (v *Visitor) visitValueSpec(valueSpec *ast.ValueSpec, doc, declDoc *ast.Com
 				// validHeaderFieldByte paid the parse 14 times per canonicalMIMEHeaderKey call
 				// (560 B against Go's 0) on a want-zero AllocsPerRun path, and the local was not
 				// even referenced — every use had been folded into the emitted literal (L11).
-				// Float/complex OVERFLOW constants keep the per-call parse: their exact string may
-				// be a rational ("1/3") whose Parse throws, and a field initializer would turn that
-				// per-call throw into a package-class TypeInitializationException.
 				hoistedFieldName := ""
 
-				if v.inFunction && hoistToStatic {
+				if v.inFunction {
 					hoistedFieldName = claimHoistedConstFieldName(csIDName)
 
 					prefix := v.hoistPrefix()
@@ -1400,26 +1414,8 @@ func (v *Visitor) visitValueSpec(valueSpec *ast.ValueSpec, doc, declDoc *ast.Com
 				_, errUint := strconv.ParseUint(constVal, 0, 64)
 				_, errInt := strconv.ParseInt(constVal, 0, 64)
 				if errUint != nil && errInt != nil {
-					writeUntypedConst(true)
+					writeUntypedConst()
 				}
-			}
-
-			if c.Val().Kind() == constant.Float {
-				// Check if const float value will exceed float64 limits
-				if _, err := strconv.ParseFloat(constVal, 64); err != nil {
-					constVal = c.Val().ExactString()
-					writeUntypedConst(false)
-				}
-			}
-
-			if c.Val().Kind() == constant.Complex && !complexRepresentable {
-				// A complex constant beyond the declaration's width has NO C# form: GoBigConst is a
-				// BigInteger and cannot hold a complex at all, so this emission is knowingly lossy.
-				// Warn rather than silently emit something that is not the constant. (Before the
-				// representability test was fixed, EVERY complex const took this arm — see
-				// exactComplexConstString.)
-				v.showWarning("Go complex const exceeds %s range and has no C# representation - verify usage: const %s = %s", csTypeName, goIDName, constVal)
-				writeUntypedConst(false)
 			}
 
 			if c.Val().Kind() == constant.String {

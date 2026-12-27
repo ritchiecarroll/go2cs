@@ -635,6 +635,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckConstantOperandKinds() => CheckTarget("ConstantOperandKinds");
 
     [TestMethod]
+    public void CheckConstantsPastFloat64() => CheckTarget("ConstantsPastFloat64");
+
+    [TestMethod]
     public void CheckConstComplementFloatContext() => CheckTarget("ConstComplementFloatContext");
 
     [TestMethod]

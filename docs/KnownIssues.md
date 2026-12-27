@@ -5408,24 +5408,6 @@ Tracked in [#52](https://github.com/ritchiecarroll/go2cs/issues/52).
      TestKnownIssueShiftInFloat32LiteralArithmeticPinned (knownIssuePins_test.go), which asserts today's emitted
      `float32 s1 = 0.1F * (1 << 3) * 0.3F;`; a cure turns it red and retires this entry. -->
 
-## <a id="a-constant-past-float64-that-is-not-whole-or-is-very-large-ends-the-program"></a>An untyped constant past `float64` that is not whole, or is very large, ends the program {#a-constant-past-float64-that-is-not-whole-or-is-very-large-ends-the-program}
-
-**Symptom.** Go computes with constants larger than any `float64`, as long as the value that is stored fits. A converted program
-that declares such a constant, `const n = 1e1300` or `const n = 1e400 / 3`, builds, and ends where the declaration stands with
-`System.FormatException: The value could not be parsed.` `recover` does not catch it.
-
-**Cause.** go2cs writes a constant that no C# number holds as text that the program reads into a .NET `BigInteger`. That
-takes whole numbers in decimal, and Go's text for a constant that is not whole, or past about `1e1230`, is a hexadecimal
-fraction. Whole constants below that, `1e400` or `1 << 500`, and constants closer to zero than a `float64` can be work.
-
-**Workaround.** Write the value of the expression that uses the constant: `x := 10.0` for `x := n / d` with `n = 1e1300` and
-`d = 1e1299`.
-
-Tracked in [#191](https://github.com/ritchiecarroll/go2cs/issues/191).
-<!-- 2026-12-26 (R): from Go's test/fixedbugs (docs/phase4/DATA-fixedbugs-conformance-2026-12-23.md, 1e646456992). Measured
-     2026-12-27 at 41428c7ddc, windows/amd64, JIT: 1e400/1e399, 1e1200/1e1199, 1e-10001 and 1<<500 equal Go; 1e1300 and
-     1e400/3 end the program. go/constant leaves its exact fractions past 4096 bits (its maxExp), about 1e1233. -->
-
 ## <a id="a-float-that-does-not-fit-the-integer-type-converts-to-another-value-than-in-go"></a>A float that does not fit the integer type converts to another value than in Go {#a-float-that-does-not-fit-the-integer-type-converts-to-another-value-than-in-go}
 
 **Symptom.** `uint32(f)` with a negative `f`, or a conversion of a float that is too large, infinite or NaN, can give another
@@ -7704,6 +7686,22 @@ These issues are fixed and affect only the releases each entry names.
      releases before 1.26.11.1". The named-context shift entry below is in 1.26.11.1 itself (its Limitations bullet is
      at nuget-1.26.11.1, line 236 of that tag's Limitations page) and cured on master, so the sentence now says what every entry here
      shares. -->
+
+## <a id="a-constant-past-float64-that-is-not-whole-or-is-very-large-ends-the-program"></a>With go2cs 1.26.12.2 or earlier, an untyped constant past `float64` that is not whole, or is very large, ends the program {#a-constant-past-float64-that-is-not-whole-or-is-very-large-ends-the-program}
+
+Go computes with constants larger than any `float64`, as long as the value that is stored fits. A program converted with these
+versions that declares such a constant, `const n = 1e1300` or `const n = 1e400 / 3`, builds, and ends where the declaration
+stands with `System.FormatException: The value could not be parsed.` `recover` does not catch it. Whole constants below about
+`1e1230`, and constants closer to zero than a `float64` can be, work. Later versions leave a comment where the declaration
+stands, and write each expression that uses the constant as its value.
+
+**Workaround.** Write the value of the expression that uses the constant: `x := 10.0` for `x := n / d` with `n = 1e1300` and
+`d = 1e1299`.
+<!-- 2026-12-26 (R): from Go's test/fixedbugs (docs/phase4/DATA-fixedbugs-conformance-2026-12-23.md, 1e646456992). Measured
+     2026-12-27 at 41428c7ddc, windows/amd64, JIT: 1e400/1e399, 1e1200/1e1199, 1e-10001 and 1<<500 equal Go; 1e1300 and
+     1e400/3 end the program. go/constant leaves its exact fractions past 4096 bits (its maxExp), about 1e1233.
+     2026-12-27 (P1): the declaration was GoBigConst.Parse of go/constant's text, 0x.…p+4319 or 1000…/3. Cured in
+     constPastFloat64.go; row ConstantsPastFloat64. -->
 
 ## <a id="a-type-with-thousands-of-methods-takes-the-c-compiler-very-long"></a>With go2cs 1.26.11.1 or earlier, a type with thousands of methods takes the C# compiler very long {#a-type-with-thousands-of-methods-takes-the-c-compiler-very-long}
 
