@@ -278,6 +278,58 @@ Tracked in [#70](https://github.com/ritchiecarroll/go2cs/issues/70).
      which the interface header's store takes too, and it reaches every pair go2cs's own cast aliases (a struct read as
      its first field's defined type, a narrow view read at its root's type, a first-field view read as its container). -->
 
+## <a id="a-pointer-made-from-the-number-of-a-slice-reads-zero"></a>A pointer made from `reflect.Value.Pointer` of a slice or a string does not reach the elements {#a-pointer-made-from-the-number-of-a-slice-reads-zero}
+
+**Symptom.** Go allows the number that `reflect.Value.Pointer` returns to be converted back in the same expression:
+
+```go
+v := reflect.ValueOf([]int{1, 2, 3})
+p := reflect.NewAt(v.Type().Elem(), unsafe.Pointer(v.Pointer()))
+fmt.Println(p.Elem().Int()) // Go prints 1
+p.Elem().SetInt(9)          // Go writes the first element
+```
+
+Here `p` points to a new zero value: the read gives 0 and the write does not reach the slice, **with no message**. The same holds for a
+slice of any element type and for a string. Without `reflect.NewAt`, `*(*int)(unsafe.Pointer(v.Pointer()))` panics with a nil dereference
+or a refusal, and so does `unsafe.Pointer(v.Pointer() + unsafe.Sizeof(int(0)))`. The number of a pointer, `reflect.ValueOf(&x).Pointer()`,
+and `v.Index(1).UnsafeAddr()` do reach the variable.
+
+**Cause.** The number that `Pointer` returns for a slice or a string is not registered as the place of its first element.
+
+**Workaround.** Take the element's own pointer: `reflect.NewAt(v.Type().Elem(), v.Index(0).Addr().UnsafePointer())`. For the bytes of a
+string `s`, use `unsafe.StringData(s)`.
+<!-- 2026-12-27 (J484, COORD 20261227T153150Z; 17 lines of a probe of C3's), measured by P6. go2cs 1.26.12.1 as published, linux-x64,
+     go1.26.12: []int, []byte, []float64, []string, a slice of structs with a string, a slice of arrays and a string: 0 or empty, and the
+     write lost; the direct conversion and the one with an offset panic. The way round equals go run for int, byte, string and struct. -->
+
+## <a id="reflect-newat-with-an-array-type-over-a-slices-element-reads-zeros"></a>`reflect.NewAt` with an array type over a slice's elements reads zeros or panics {#reflect-newat-with-an-array-type-over-a-slices-element-reads-zeros}
+
+**Symptom.** A pointer to a slice's element, read as an array through `reflect.NewAt`, does not view the slice:
+
+```go
+s := []int{1, 2, 3}
+a := reflect.NewAt(reflect.TypeOf([2]int{}), reflect.ValueOf(s).Index(0).Addr().UnsafePointer()).Elem()
+fmt.Println(a.Interface()) // Go prints [1 2]
+a.Index(1).SetInt(9)       // Go writes s[1]
+```
+
+With 1.26.12.1 this prints `[0 0]` and the write is lost, both **with no message**, for every element type, and so does
+`reflect.ValueOf(s).UnsafePointer()` in place of the element's pointer. From 1.26.12.2 on, the slice's own pointer panics with
+`go2cs: reflect.NewAt: a pointer to int read as *[?]int`, and so does an element's pointer when the element is a string, a pointer or a struct
+that holds one. The pointer of an element that is a number still reads zeros.
+
+`(*[2]string)(reflect.ValueOf(s).UnsafePointer())` over a slice of strings panics too. Without reflect, `(*[2]string)(unsafe.Pointer(&s[0]))`
+is right.
+
+**Cause.** An array in go2cs is a view of an array object, and `reflect.NewAt` does not find the slice's storage behind the pointer to an
+element.
+
+**Workaround.** Convert the slice to an array pointer, as Go allows since 1.17: `(*[2]int)(s)`, or through reflect
+`reflect.ValueOf(s).Slice(0, 2).Convert(reflect.TypeFor[*[2]int]())`. Both read and write the slice.
+<!-- 2026-12-27 (J485, COORD 20261227T153150Z), measured by P6, linux-x64, go1.26.12. go2cs 1.26.12.1 as published: int, byte, string and a
+     struct with a string: zeros and a lost write over both pointers; a slice of pointers, a nil dereference. The same program at the tree
+     of the release after 1.26.12.2: the panics above; int and byte over the element's pointer, zeros. Convert equals go run in both. -->
+
 ## <a id="a-maps-type-descriptor-read-from-its-first-fields-address-panics"></a>A map's type descriptor, read from its first field's address, panics {#a-maps-type-descriptor-read-from-its-first-fields-address-panics}
 
 For `t` an `internal/abi` type descriptor of a map, `(*abi.MapType)(unsafe.Pointer(&t.Size_))` panics with `invalid prefix
@@ -4060,6 +4112,37 @@ Tracked in [#204](https://github.com/ritchiecarroll/go2cs/issues/204).
 <!-- 2026-12-27 (P6, J482; COORD 20261227T145713Z), found beside J466. go2cs 1.26.12.1 as published, linux-x64, go1.26.12: the program
      above, CS1061; an embed by value whose method returns the embedded type, CS1061; both beside a type that an exported function
      names, CS1929 for the pointer. The way round equals go run. -->
+
+## <a id="a-pointer-method-past-an-unexported-pointer-embed-does-not-build"></a>A pointer method past another package's unexported pointer embed does not build {#a-pointer-method-past-an-unexported-pointer-embed-does-not-build}
+
+**Symptom.** The C# build stops with `CS0122` ("inaccessible due to its protection level") where a package calls a pointer method that another
+package's exported struct has from an embedded pointer to an unexported struct, when the method is declared deeper than that struct:
+
+```go
+package arr
+
+type Base struct{ n int }
+
+func (b *Base) Add(v int) { b.n += v }
+
+type builder struct{ Base }
+
+type DayBuilder struct{ *builder }
+
+func NewDayBuilder() DayBuilder { return DayBuilder{&builder{}} }
+```
+
+A program that imports `arr` and calls `days.Add(1)` on a `DayBuilder` does not build. When the method is declared on `builder` itself the
+call builds, except on a value that has no address: `arr.NewDayBuilder().Add(1)` stops with `CS1510` and `m["a"].Add(1)`, for a map
+`m`, with `CS0206`. An unexported struct that is embedded by value is right, and so are calls inside `arr`.
+
+**Cause.** go2cs writes the call through each embedded field, and an unexported field is `internal` in C#.
+
+**Workaround.** In the package that declares the struct, declare the method on it:
+`func (d DayBuilder) Add(v int) { d.builder.Add(v) }`.
+<!-- 2026-12-27 (P6, J486; COORD 20261227T154116Z), found behind J466 in the shape of arrow-go's builders. go2cs 1.26.12.1 as published,
+     linux-x64, go1.26.12: the program above, CS0122; the same with a generic unexported struct and with an alias as its embed; the method
+     on the pointer embed itself over a call's result, CS1510, and over a map's element, CS0206. The way round equals go run. -->
 
 ## <a id="an-interface-method-that-writes-an-unnamed-struct-out-does-not-build-in-every-package"></a>An interface method that writes an unnamed struct out can fail to build in another package {#an-interface-method-that-writes-an-unnamed-struct-out-does-not-build-in-every-package}
 
