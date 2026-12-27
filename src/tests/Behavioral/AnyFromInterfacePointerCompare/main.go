@@ -38,6 +38,9 @@ func main() {
 	// The same comparison as a map-free lookup key, the context.Value shape.
 	fmt.Println("lookup:", lookup(err, p))
 	fmt.Println("lookup other:", lookup(err, q))
+
+	nilPointers()
+	nilPointerHolders()
 }
 
 func lookup(key any, want *node) string {

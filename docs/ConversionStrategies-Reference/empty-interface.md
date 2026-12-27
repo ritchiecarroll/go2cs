@@ -413,6 +413,11 @@ literal every comparison would report unequal.) A switch over an interface compa
 way, and its constant labels take the same cast; see
 [expression-switch](expression-switch.md#constant-case-labels-under-an-interface-tag-take-their-default-type).
 
+**A pointer operand is compared as an interface that holds it.** `AreEqual(i, p)` binds an overload of its own,
+`AreEqual<T>(object?, ж<T>?)` (and its mirror), which gives a nil `p` its type, as Go's conversion does. So `i == p` is false
+where `i` is nil and `p` is a nil pointer, and true where `i` holds a nil pointer of that type. (Guarded by the
+`AnyFromInterfacePointerCompare` behavioral test, `nilpointers.go`, output-compared with Go.)
+
 ## An ELIDED inner literal of `any` elements boxes them as the typed literal does
 
 The two rules above apply to every element of a slice or array literal whose element type is an empty

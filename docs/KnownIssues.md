@@ -5220,6 +5220,50 @@ Tracked in [#142](https://github.com/ritchiecarroll/go2cs/issues/142).
      follow-up. The working shape, a function that hands P to a generic type whose methods use P as a value, is the
      behavioral row PointerCoreTypeDynamic, which lands with the seated branch. -->
 
+## <a id="an-interface-compared-with-a-nil-pointer-variable-gives-the-wrong-answer"></a>With the go.* 1.26.12.2 packages or earlier, an interface compared with a nil pointer variable gives the wrong answer {#an-interface-compared-with-a-nil-pointer-variable-gives-the-wrong-answer}
+
+**Symptom.** An interface that has methods, compared with a variable that holds a nil pointer, gave the opposite of Go's
+answer, and nothing reported it:
+
+```go
+var s Shape  // an interface with a method
+var p *Square
+
+fmt.Println(s == p) // Go prints false, the converted program printed true
+
+s = p
+fmt.Println(s == p) // Go prints true, the converted program printed false
+```
+
+`!=` is wrong in the same way, and so is `err == p` with an `error`. The pointer can also be a field or a call's result. A nil
+pointer of another type than the interface holds was unequal, as in Go, except that a nil interface was equal to it.
+
+In a `switch` over an interface, a nil interface took the first `case` that holds a nil pointer, and an interface that holds
+a nil pointer did not take its case. This is so for a `switch` over `any` too, where the plain comparison was right.
+
+Right before: a comparison with the word `nil` or with a pointer that is not nil, `==` of two structs or two arrays that hold
+such interfaces, and a map with such a key.
+
+**A program that uses `go/types` can stop at its start for this reason**, with
+`panic: double declaration of predeclared identifier`. It does so when its `go.mod` says Go 1.22 or older, because Go then
+sets `gotypesalias=0`, and `go/types` makes such a comparison while it starts. `github.com/swaggo/swag` is such a module: its
+`go.mod` says `go 1.18`.
+
+**Cause.** The pointer reached the comparison as a plain `null`, without its type. Go converts it to an interface first, and an
+interface that holds a nil pointer is not a nil interface.
+
+**Fixed in the release after 1.26.12.2.** The cure is in the `go.lib` package, so a new build with the newer packages is
+enough. On an older release, convert the pointer yourself, `s == Shape(p)`. For `go/types`, write `go 1.23` or later in
+`go.mod`, or `//go:debug gotypesalias=1` in the file with `main`.
+
+One form is left: in a `switch` over an `any` that holds a nil `unsafe.Pointer`, a `case` with a nil `unsafe.Pointer` variable is
+not taken. The plain comparison is right.
+<!-- 2026-12-27 (P5, claude/p5-interface-nil-pointer-compare; found by the tests of github.com/swaggo/swag v1.16.6 on the
+     sealed 1.26.12.2, 0 of 394 run: go.mod says go 1.18, and Scope.Lookup compares a nil Object with universeAnyAlias before
+     that is set). The public 1.26.12.1 gives the same. Cured by builtin.AreEqual(interface, pointer) and its mirror.
+     Guard: behavioral row AnyFromInterfacePointerCompare, nilpointers.go (8 of 15 lines wrong before) and nilholders.go (15 of 33),
+     and InterfacePointerCompareTests. -->
+
 ## <a id="a-method-value-of-a-nil-interface-that-is-never-used-does-not-panic"></a>A method value taken from a nil interface and never used does not panic {#a-method-value-of-a-nil-interface-that-is-never-used-does-not-panic}
 
 **Symptom.** In Go, taking a method value from a nil interface panics where the value is taken. A converted program,

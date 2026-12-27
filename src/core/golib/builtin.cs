@@ -4625,6 +4625,45 @@ public static partial class builtin
             EqualityComparer<T>.Default.Equals(left!, right!);
     }
 
+    /// <summary>
+    /// Compares an interface value with a Go pointer, as Go does: the pointer is converted to an interface first.
+    /// </summary>
+    /// <param name="left">Interface value.</param>
+    /// <param name="right">Pointer.</param>
+    /// <returns><c>true</c> if <paramref name="left"/> holds this pointer; otherwise, <c>false</c>.</returns>
+    /// <remarks>
+    /// A nil pointer in an interface is not the nil interface, so <c>i == p</c> is false for a nil <c>i</c> and a nil
+    /// <c>p</c>, and true where <c>i</c> holds a nil pointer of the same type. As a bare <c>null</c> the pointer
+    /// has lost its type and the object overload answers both the wrong way around.
+    /// </remarks>
+    public static bool AreEqual<T>(object? left, ж<T>? right)
+    {
+        return AreEqual(left, (object)right.OrTypedNil());
+    }
+
+    /// <inheritdoc cref="AreEqual{T}(object?, ж{T}?)"/>
+    public static bool AreEqual<T>(ж<T>? left, object? right)
+    {
+        return AreEqual((object)left.OrTypedNil(), right);
+    }
+
+    /// <summary>
+    /// Compares two Go pointers: of one type as pointers, of two types as the interfaces that hold them.
+    /// </summary>
+    /// <param name="left">Left pointer.</param>
+    /// <param name="right">Right pointer.</param>
+    /// <returns><c>true</c> if both are one pointer; otherwise, <c>false</c>.</returns>
+    /// <remarks>
+    /// Go code never needs it. Without it C# code that compares pointers of two types is ambiguous between the two
+    /// overloads above.
+    /// </remarks>
+    public static bool AreEqual<TLeft, TRight>(ж<TLeft>? left, ж<TRight>? right)
+    {
+        return typeof(TLeft) == typeof(TRight) ?
+            AreEqual<ж<TLeft>>(left, (ж<TLeft>?)(object?)right) :
+            AreEqual((object)left.OrTypedNil(), (object)right.OrTypedNil());
+    }
+
     public static bool AreEqual(object? left, object? right)
     {
         // An interface created from an interface is a generated IInterfaceAdapter wrapping

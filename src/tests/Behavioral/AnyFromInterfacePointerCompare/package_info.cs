@@ -36,7 +36,10 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<fault, error>(Pointer = true)]
 [assembly: GoImplement<node, error>(Pointer = true)]
+[assembly: GoImplement<ring, shape>(Pointer = true)]
+[assembly: GoImplement<sq, shape>(Pointer = true)]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -50,7 +53,9 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAoklIKCloKCgpaCgoKCgpaCpoKCpg==")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAoklIKCloKCgpaCgoKCgpaClIKmgoKm")]
+[assembly: GoPositionMap("nilholders.go", "nilholders.cs", "AAoU2NgADh6UgpSkpKaCgoKClKSkpAAICIKCgoKCgoKUlIKCgoKCpoKCgoKClIKCgoKCgpSCgoKCgoKCgoKCgoKmgoKCgpS0toKCgoKCgoKAgqSAkoKCgoKCgg==", "125-125:1;131-131:2")]
+[assembly: GoPositionMap("nilpointers.go", "nilpointers.cs", "AA0W2LjkgoKCgoKCgoKCgoKCgoKCgoKCgoKClLS0gpS0tIqCgoI=")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -66,7 +71,18 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial interface shape {}
+    internal partial struct drawing {}
+    internal partial struct fault {}
+    internal partial struct namedPair {}
+    internal partial struct nilPointerHolders_sp {}
+    [GoLocalName("pair")] internal partial struct nilPointers_pair {}
     internal partial struct node {}
+    internal partial struct outer {}
+    internal partial struct ring {}
+    internal partial struct sq {}
+    internal partial struct tri {}
+    internal partial struct valueFault {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
