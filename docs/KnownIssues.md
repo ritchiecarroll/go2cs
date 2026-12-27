@@ -2704,24 +2704,6 @@ CS0030 in a generic method). The first value may be either of them, and so may a
 <!-- 2026-12-23 (account A's reviewer): functions, methods, generic functions and generic methods, windows/amd64 at 35cdde844d
      and at the tag nuget-1.26.11.1; the workarounds, a variable and a spread slice were run too. -->
 
-## <a id="another-packages-struct-that-embeds-a-generic-struct-does-not-give-all-its-methods"></a>Another package's struct that embeds a generic struct does not give you all of its methods {#another-packages-struct-that-embeds-a-generic-struct-does-not-give-all-its-methods}
-
-**Symptom.** Package `lib` has `type Gen[T any] struct{ Name string; Val T }` with `func (g Gen[T]) Get() string`, and
-`type Outer struct{ Gen[string] }`. In your package, `o.Get()` on an `Outer` does not build (CS0411 or CS1929), and neither does the
-method value `f := o.Get` or the call through a pointer. For a method with a pointer receiver, `func (g *Gen[T]) Tag() string`,
-the call `o.Tag()` builds and the method value `f := o.Tag` does not (CS1061). 1.26.11.1 fails in the same way.
-
-The same calls build inside `lib`, on a struct of your own that embeds `lib.Gen[string]` or `lib.Outer`, and where the
-embedded struct has no type parameters. On your struct that embeds `lib.Outer`, the method value of a method with a pointer
-receiver, such as `f := m.Tag`, does not build either (CS1061).
-
-**Workaround.** Name the embed: `o.Gen.Get()`, `f := o.Gen.Tag`.
-
-Tracked in [#139](https://github.com/ritchiecarroll/go2cs/issues/139).
-<!-- 2026-12-23 (account A's reviewer): sixteen small programs, windows/amd64, with the generator of row 314 and at the tag
-     nuget-1.26.11.1 beside go1.26.12, the workarounds and the forms that build too. Found by the generator of embeds over
-     three packages: 43 of its 48 selectors that do not build are of this kind. For the release after 1.26.12.1. -->
-
 ## <a id="the-address-of-a-field-named-like-its-structs-type-parameter-has-no-place"></a>The address of a field named like its struct's type parameter has no place in the struct {#the-address-of-a-field-named-like-its-structs-type-parameter-has-no-place}
 
 **Symptom.** With `type Own[T any] struct { n int; T T }` and `type Out struct{ Own[string] }`, `&u.T == &u.Own.T` is false where
@@ -7391,6 +7373,23 @@ These issues are fixed and affect only the releases each entry names.
      releases before 1.26.11.1". The named-context shift entry below is in 1.26.11.1 itself (its Limitations bullet is
      at nuget-1.26.11.1, line 236 of that tag's Limitations page) and cured on master, so the sentence now says what every entry here
      shares. -->
+
+## <a id="another-packages-struct-that-embeds-a-generic-struct-does-not-give-all-its-methods"></a>With go2cs 1.26.11.1 or earlier, another package's struct that embeds a generic struct does not give you all of its methods {#another-packages-struct-that-embeds-a-generic-struct-does-not-give-all-its-methods}
+
+**Symptom.** Package `lib` has `type Gen[T any] struct{ Name string; Val T }` with `func (g Gen[T]) Get() string`, and
+`type Outer struct{ Gen[string] }`. In your package, `o.Get()` on an `Outer` does not build (CS0411 or CS1929), and neither does the
+method value `f := o.Get` or the call through a pointer. For a method with a pointer receiver, `func (g *Gen[T]) Tag() string`,
+the call `o.Tag()` builds and the method value `f := o.Tag` does not (CS1061).
+
+**Fix.** Fixed in go2cs 1.26.12.1; convert the module again and build with its packages.
+
+**Workaround on 1.26.11.1.** Name the embed: `o.Gen.Get()`, `f := o.Gen.Tag`.
+<!-- 2026-12-23 (account A's reviewer): sixteen small programs, windows/amd64, with the generator of row 314 and at the tag
+     nuget-1.26.11.1 beside go1.26.12, the workarounds and the forms that build too. Found by the generator of embeds over
+     three packages: 43 of its 48 selectors that do not build are of this kind. For the release after 1.26.12.1. -->
+<!-- 2026-12-27 (C5), linux/amd64 beside go1.26.12: the entry's forms and more (row ForeignGenericEmbedMethods) are as Go with the
+     published tool and packages of 1.26.12.1 and at master, and do not build with those of 1.26.11.1 (CS0411, CS0103, CS1061).
+     The merge that cured it was not looked for. Issue 139. -->
 
 ## <a id="a-type-with-thousands-of-methods-takes-the-c-compiler-very-long"></a>With go2cs 1.26.11.1 or earlier, a type with thousands of methods takes the C# compiler very long {#a-type-with-thousands-of-methods-takes-the-c-compiler-very-long}
 

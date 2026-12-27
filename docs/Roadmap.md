@@ -800,7 +800,6 @@ issue on GitHub, where the work on it is followed. The order inside a group is n
 
 **The conversion refuses it, or the C# does not build**
 
-- [#139](https://github.com/ritchiecarroll/go2cs/issues/139): CS0411 / CS1929 / CS1061: o.Get() on another package's struct that embeds a generic struct (type Outer struct{ Gen\[string\] }) ([entry](KnownIssues.md#another-packages-struct-that-embeds-a-generic-struct-does-not-give-all-its-methods))
 - [#140](https://github.com/ritchiecarroll/go2cs/issues/140): NETSDK1004 or MSB4018 on Linux and macOS: a C# project that references a local go2cs conversion ([entry](KnownIssues.md#a-c-project-that-references-a-local-conversion-can-build-the-standard-library-twice))
 - [#141](https://github.com/ritchiecarroll/go2cs/issues/141): GO2CS2025: a constraint with a func type beside a method or another type is refused ([entry](KnownIssues.md#func-type-parameter-refused))
 - [#142](https://github.com/ritchiecarroll/go2cs/issues/142): GO2CS2013: pointer-method constraints (\[T any, PT interface{ \*T; M() }\]) are refused in a few uses (antlr4-go, atlas) ([entry](KnownIssues.md#three-uses-of-the-pointer-method-constraint-idiom-are-refused))

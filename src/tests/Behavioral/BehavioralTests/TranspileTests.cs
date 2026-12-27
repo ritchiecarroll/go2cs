@@ -1261,6 +1261,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckForeignAnonInterfaceAliasAlias() => CheckTarget("ForeignAnonInterfaceAliasAlias");
 
     [TestMethod]
+    public void CheckForeignGenericEmbedMethods() => CheckTarget("ForeignGenericEmbedMethods");
+
+    [TestMethod]
     public void CheckForInitMixedTypes() => CheckTarget("ForInitMixedTypes");
 
     [TestMethod]

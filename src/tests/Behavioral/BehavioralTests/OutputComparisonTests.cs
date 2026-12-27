@@ -1232,6 +1232,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckForeignAnonInterfaceAliasAlias() => CheckTarget("ForeignAnonInterfaceAliasAlias");
 
     [TestMethod]
+    public void CheckForeignGenericEmbedMethods() => CheckTarget("ForeignGenericEmbedMethods");
+
+    [TestMethod]
     public void CheckForInitMixedTypes() => CheckTarget("ForInitMixedTypes");
 
     [TestMethod]
