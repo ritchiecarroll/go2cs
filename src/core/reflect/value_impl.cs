@@ -1604,6 +1604,10 @@ public static uintptr Pointer(this Value v) {
 // NewAt resolves EXACT ONLY through the token table (ruled 2026-10-04), so a pinned address plus a field offset would
 // miss it and fall to a zero box, which is go-cmp's unexported-field read. The cost is the disclosed residual: for
 // reference-free storage, UnsafeAddr differs from uintptr(unsafe.Pointer(&field)).
+//
+// The address was tried again once NewAt resolved it (2026-12-27, issue 82), and it is not the answer. It is x's own only
+// while a pointer pins x, and a program keeps UnsafeAddr as a key for longer: of 6,000 live []struct whose first element was
+// asked with collections between, over 2,000 got the number another one had been given. The token gave each its own.
 public static uintptr UnsafeAddr(this Value v) {
     if (v.typ() == nil) {
         throw panic(Ꮡ(new ValueError("reflect.Value.UnsafeAddr"u8, Invalid)));

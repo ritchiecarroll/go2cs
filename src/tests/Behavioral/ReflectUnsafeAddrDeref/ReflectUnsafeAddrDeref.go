@@ -6,6 +6,7 @@ package main
 import (
 	"fmt"
 	"reflect"
+	"runtime"
 	"unsafe"
 )
 
@@ -83,4 +84,46 @@ func main() {
 	bv := reflect.ValueOf(&bs).Elem()
 	try("int as *uint", func() any { return *(*uint)(unsafe.Pointer(bv.Field(0).UnsafeAddr())) })
 	try("float64 as *uint64", func() any { return *(*uint64)(unsafe.Pointer(bv.Field(1).UnsafeAddr())) })
+
+	oneNumberEach()
+}
+
+type rec struct{ a, b int }
+
+var junk [][]byte
+
+//go:noinline
+func addressOf(s []rec) uintptr { return reflect.ValueOf(&s).Elem().Index(0).UnsafeAddr() }
+
+// oneNumberEach asks 3,000 live values for their UnsafeAddr, with collections between: no two have one number, and each
+// keeps its own, as a program that marks what it has visited by that number needs.
+func oneNumberEach() {
+	live, seen := [][]rec{}, map[uintptr]int{}
+	twice, changed := 0, 0
+	for i := range 3000 {
+		for range 6 {
+			junk = append(junk, make([]byte, 40+i%200))
+		}
+		live = append(live, []rec{{i, i}})
+		n := addressOf(live[i])
+		if _, ok := seen[n]; ok {
+			twice++
+		}
+		seen[n] = i
+		if i%500 == 499 {
+			for j := range junk {
+				if j%2 == 0 {
+					junk[j] = nil
+				}
+			}
+			junk = junk[len(junk)/2:]
+			runtime.GC()
+		}
+	}
+	for n, i := range seen {
+		if addressOf(live[i]) != n {
+			changed++
+		}
+	}
+	fmt.Println("one number each:", len(seen), twice, changed)
 }
