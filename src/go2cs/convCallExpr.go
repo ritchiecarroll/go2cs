@@ -6699,8 +6699,9 @@ func (v *Visitor) reinterpretManagedEmission(callExpr *ast.CallExpr, arg ast.Exp
 	//   - a CHANNEL's or a MAP's word is nil for a nil one, else its identity, the number reflect's Pointer answers
 	//     (unsafe.Pointer.OfWordValue; 2026-12-22, when the box token said that a nil map is not nil).
 	// Plain-byte storage keeps the box token. A STORE through this form would land in the fresh Ꮡ(…) box --
-	// a box cannot observe a write through a ref it has handed out -- so a store or an atomic write takes an
-	// emission of its own, or is refused (unsafeSlotWrite.go).
+	// a box cannot observe a write through a ref it has handed out -- so the form serves a word read where the
+	// conversion stands and nothing else: a store or an atomic write there takes an emission of its own, or is
+	// refused, and a conversion that is kept answers a pointer to the variable (unsafeSlotWrite.go).
 	//
 	// A DEFINED type over unsafe.Pointer is the one source this arm must not take at ONE level. Its storage already
 	// holds an unsafe.Pointer, wrapped in the go2cs-gen struct, so the target names that storage itself:
@@ -6709,6 +6710,12 @@ func (v *Visitor) reinterpretManagedEmission(callExpr *ast.CallExpr, arg ast.Exp
 	// `Ꮡ(mi.p)`, a box of the wrong type (ж<Pointer>, CS1503 at every atomic call) holding a copy. The fallthrough's
 	// Reinterpret<Pointer, @unsafe.Pointer> aliases the field instead, through golib's offset-0 interior-alias step.
 	if levels, ok := unsafePointerTargetLevels(v.info.TypeOf(callExpr)); ok && !(levels == 1 && pointeeIsDefinedUnsafePointer(v.info.TypeOf(src))) {
+		// A conversion that is KEPT, in a variable, a field, an argument or a result, is read and written later, so it
+		// names the variable itself: golib answers a pointer to it (unsafeSlotWrite.go, slotConversionIsReadInPlace).
+		if levels == 1 && !v.slotConversionIsReadInPlace(callExpr) {
+			return fmt.Sprintf("%s<@unsafe.Pointer>(%s)", typedPointerDoor, v.convExpr(arg, nil)), true
+		}
+
 		boxExpr := v.convExpr(src, []ExprContext{identContext})
 		carried := fmt.Sprintf("new @unsafe.Pointer((uintptr)%s)", boxExpr)
 
@@ -6722,7 +6729,7 @@ func (v *Visitor) reinterpretManagedEmission(callExpr *ast.CallExpr, arg ast.Exp
 				// storage and converted. The box token here was the ADDRESS of the handle, silently (lazygit gives a
 				// pseudoconsole's handle to UpdateProcThreadAttribute in this spelling, which go vet accepts).
 				carried = fmt.Sprintf("new @unsafe.Pointer((uintptr)(~%s))", boxExpr)
-			} else if levels == 1 {
+			} else if levels == 1 || levels == 2 && slotHoldsPointer(srcPtr) {
 				// The STORED value of x. For the literal `&x` shape it is x itself, converted in the
 				// context its kind is read in -- a pointer in the pointer context, which renders a
 				// deref-aliased pointer PARAMETER as its box (`Ꮡp`) rather than as its pointee, where a
@@ -6780,6 +6787,12 @@ func (v *Visitor) reinterpretManagedEmission(callExpr *ast.CallExpr, arg ast.Exp
 					}
 				}
 			}
+		}
+
+		// The pointer x holds, read as a *unsafe.Pointer: `**(**unsafe.Pointer)(unsafe.Pointer(&x))` is the word it points at,
+		// which a store reaches (goccy/go-json).
+		if srcPtr, isPtr := types.Unalias(v.info.TypeOf(src)).(*types.Pointer); isPtr && levels == 2 && slotHoldsPointer(srcPtr) {
+			return fmt.Sprintf("Ꮡ(%s<@unsafe.Pointer>(%s))", typedPointerDoor, carried), true
 		}
 
 		for i := 0; i < levels; i++ {

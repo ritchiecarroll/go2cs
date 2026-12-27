@@ -4801,6 +4801,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckUnsafePointerInferredNoImport() => CheckTarget("UnsafePointerInferredNoImport");
 
     [TestMethod]
+    public void CheckUnsafePointerKeptSlot() => CheckTarget("UnsafePointerKeptSlot");
+
+    [TestMethod]
     public void CheckUnsafePointerKeywordParam() => CheckTarget("UnsafePointerKeywordParam");
 
     [TestMethod]

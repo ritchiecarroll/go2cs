@@ -4804,6 +4804,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckUnsafePointerInferredNoImport() => CheckTarget("UnsafePointerInferredNoImport");
 
     [TestMethod]
+    public void CheckUnsafePointerKeptSlot() => CheckTarget("UnsafePointerKeptSlot");
+
+    [TestMethod]
     public void CheckUnsafePointerKeywordParam() => CheckTarget("UnsafePointerKeywordParam");
 
     [TestMethod]
