@@ -811,6 +811,30 @@ TiDB (`pkg/util/gctuner`) hold this code. No `recover` catches the error.
      and packages; the workaround equals Go with both. s_finalizerRegistry in src/core/runtime/mfinal.cs keeps the entry after
      GoFinalizerSentinel ran. The two tuners were read, not run. -->
 
+## <a id="on-linux-a-pointer-to-a-whole-array-of-buffers-is-a-bad-address-for-a-system-call"></a>On Linux, a pointer to a whole array of buffers is a bad address for a system call {#on-linux-a-pointer-to-a-whole-array-of-buffers-is-a-bad-address-for-a-system-call}
+
+**Symptom.** A system call returns -1 and `bad address` (`EFAULT`) where it is given a pointer to a whole array of structs:
+
+```go
+var iov [2]syscall.Iovec // each has its Base and its length
+n, _, errno := syscall.Syscall(syscall.SYS_READV, uintptr(fd), uintptr(unsafe.Pointer(&iov)), 2)
+```
+
+`writev` does the same, and so does `read` into an array of structs that hold an array, or a pointer to a struct that holds
+`iov`. A slice, an array of numbers, and two `Iovec` fields in one struct are right.
+
+**Cause.** An array in C# is a small value over storage of its own. The call was given the pointer to that value, and found no
+memory for the kernel in it.
+
+**Workaround.** Give the address of the first element, `unsafe.Pointer(&iov[0])`, or `unsafe.Pointer(&h.iov[0])` for the array in
+a struct. With go2cs 1.26.11.1 that stops the program too: update to 1.26.12.1.
+
+Tracked in [#192](https://github.com/ritchiecarroll/go2cs/issues/192).
+<!-- 2026-12-27 (C3, J439). Run on linux-x64 beside go1.26.12 with the released converters and packages of 1.26.11.1 and 1.26.12.1, and
+     with the union of 1.26.12.2 at 96f2d87eba, which has J400's first half: the array alone is the same in all three. The program:
+     readv and writev with the array, its first element, a struct that starts with it, and read into an array of structs that
+     hold a [3]int64. In 1.26.11.1 the first element ends in the refusal "holds a managed reference", which cannot be recovered. -->
+
 ## <a id="a-finalizer-can-run-while-a-slice-of-its-objects-array-is-in-use"></a>A finalizer can run while a slice of its object's array is still in use {#a-finalizer-can-run-while-a-slice-of-its-objects-array-is-in-use}
 
 **Symptom.** An object has an array as a field and a finalizer. The program keeps only a slice of that array, or a pointer to
