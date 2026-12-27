@@ -3867,17 +3867,17 @@ method of a generic type or an exported generic function of a package another im
 - of an array of a type parameter, `var a [2]T`, `[2]T{}` or `new([2]T)`, and of a slice of those, `make([][2]T, n)`;
 - of the array a miss of `map[K][2]T` returns;
 - that a literal leaves out, `[...]T{1: x}`, `[3]T{x}` or `[]T{2: x}`;
+- of an empty literal of a type parameter that stands for an unnamed array, `A{}` with `[A ~[2]T]`, except where it is assigned
+  to an array that exists (`b.a = A{}`), whose elements keep their length. One that lists elements
+  is right or refused by name: `A{x}` gives the elements that it leaves out the length of `x`, and a literal in which no element
+  has the length (`A{{}, {}}` with `[A ~[2][2]T]`), or that leaves out a struct or a named generic array holding a `T`, panics
+  with the message above, in any generic function;
 
 whether it is read by index, through its address (`&xs[1]`) or by a range. So is the zero value of
 a generic struct that holds both its type parameter and an array field of its own. A slice or an array whose elements
 are all assigned before they are read is right, and so is every one of the listed element forms in any other generic
 function, which the length reaches, unless an exported function of an importable package calls it with its own type
 parameter: that caller has no length to hand on.
-
-A literal of a type parameter that stands for an array is right or refused by name. With `[A ~[2]T]`, `A{x}` gives the elements
-that it leaves out the length of `x`. A literal in which no element has the length (`A{}`, or `A{{}, {}}` with `[A ~[2][2]T]`), or
-that leaves out a struct or a named generic array holding a `T`, panics with the message above. An empty literal of those,
-`A{}` with `[A ~[2]Cell[T]]`, does not, and the array in each has length 0.
 
 In every generic function, that one included, these elements have length 0:
 
@@ -9077,9 +9077,9 @@ such as `A{1, 2}`, `A{'x', 'y'}` or `A{ {v}, {v + 1} }`, does not build (CS1929 
 `index out of range`.
 
 **Fixed in the release after 1.26.12.1.** Where `T` is itself an unnamed array (`[2]int`), an element that the literal leaves out has
-its length. A literal that has the length nowhere, such as `A{}` in an exported function or a method, panics by name, as other zero
-values do there
-([The zero value of a type parameter whose type argument is an array](#the-zero-value-of-a-type-parameter-whose-type-argument-is-an-array)).
+its length, with two exceptions that are in
+[The zero value of a type parameter whose type argument is an array](#the-zero-value-of-a-type-parameter-whose-type-argument-is-an-array):
+`A{}` in an exported function or a method, and a literal that has the length nowhere, which panics by name.
 
 **Workaround on 1.26.12.1 or earlier.** Declare the zero value and assign the elements: `var a A; a[0], a[1] = 1, 2`. It builds,
 and gives Go's values for a named or an unnamed array type argument.
@@ -9095,7 +9095,8 @@ Tracked in [#119](https://github.com/ritchiecarroll/go2cs/issues/119).
      of silent length-0 forms. The literal is written as the core type's, which has the constraint's length. Guard: behavioral
      row TypeParamArrayLit, red with 1.26.12.1.
      2026-12-27 (C1, on P3's 045316Z): with T an unnamed array the elements left out had length 0, in silence. They have their
-     length, or the literal is refused, `A{}` included, which built before and was wrong. Guards: the same row, TypeParamArrayLiteralTests and
+     length, or the literal is refused; `A{}` in an exported function or a method is back in the list above, since it built
+     before and answers as `[2]T{}` does. Guards: the same row, TypeParamArrayLiteralTests and
      TestArrayLiteralOfATypeParameterSizesOrRefusesWhatItLeavesOut. -->
 
 ## <a id="a-map-or-a-channel-assigned-to-a-type-parameter-over-it-does-not-compile"></a>With go2cs 1.26.12.1 or earlier, a map or a channel assigned to a type parameter over it does not compile {#a-map-or-a-channel-assigned-to-a-type-parameter-over-it-does-not-compile}

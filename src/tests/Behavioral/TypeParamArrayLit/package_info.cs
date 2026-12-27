@@ -58,7 +58,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABEcoKSQgpCCkIKQgpCCkIKQgpCCkIKQgpCCkIKQgqKCgpSUqJSigoKClKKCgpSQgpDCkPiQgpCUkIKQlqCyoIKggqCS0ICyoIKQgqCCsIKggpCCkJLAgID4kLSChIKCgsKCgoKCgoKmgoKCgoKCgoKygpKSgpKSooKCgpKCgpKCgoI=", "70-70:1")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABEcoKSQgpCCkIKQgpCCkIKQgpCCkIKQgpCCkIKQgqKCgpSUqJSigoKClKKCgpSQgpDCkPiQgpCUkIKQlqCyoIKggqCS0ICyoIKQgqCCsIKggpCCkJLAgID4kJaQktDAgKKigpTGgoSCgoLCgoKCgoKCgoKigoKCkoKCpoKCgoKCgoKCsoKSkoKSkqKCgoKSgoKSgoKC", "70-70:1")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -119,5 +119,8 @@ partial class mainᴛholder {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static A make<A, T>(this holder<A, T> h, T x) where A : /* ~[2]T */ IArray<T>, new() => main_package.make⁔<A, T>(h, x);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static A first<A, T>(this holder<A, T> h, T x) where A : /* ~[2]T */ IArray<T>, new() => main_package.first⁔<A, T>(h, x);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static A second<A, T>(this holder<A, T> h, T x) where A : /* ~[2]T */ IArray<T>, new() => main_package.second⁔<A, T>(h, x);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void clear<A, T>(this ref holder<A, T> h) where A : /* ~[2]T */ IArray<T>, new() => main_package.clear⁔<A, T>(ref h);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static A reset<A, T>(this ref holder<A, T> h, ж<A> Ꮡp, slice<A> s, A a) where A : /* ~[2]T */ IArray<T>, new() => main_package.reset⁔<A, T>(ref h, Ꮡp, s, a);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (A, bool) orErr<A, T>(this ref holder<A, T> h, T x, bool fail) where A : /* ~[2]T */ IArray<T>, new() => main_package.orErr⁔<A, T>(ref h, x, fail);
 }
 // </MethodForwarders>
