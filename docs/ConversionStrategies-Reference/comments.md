@@ -731,7 +731,7 @@ After the last element, above the closing bracket:
 			}
 ```
 
-<!-- source: src/core/database/sql/sql.cs:3054-3058 -->
+<!-- source: src/core/database/sql/sql.cs:3056-3060 -->
 ```csharp
             Ꮡrows.ValueSlot = Ꮡ(new Rows(
                 dc: dc,
