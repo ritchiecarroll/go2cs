@@ -442,6 +442,12 @@ each of them reaches most of the standard library, so a build of a large module 
 reads. `dotnet build -p:GoCopyReferencesToLibraryOutput=false` leaves them out: the output folder of a converted library then
 holds that library's assembly alone, and a program's holds everything it needs, as before.
 
+**It works where the tree builds against a [local standard library](#optional-build-against-a-local-standard-library)**, as plain
+`-recurse` converts it. In a tree of `-recurse=nuget` it changes nothing: the rule is not in the packages.
+<!-- 2026-12-27 (C5), linux-x64, the packages of 1.26.12.2 (run 52125478698): fatih/color's program, 219 MB in its bin folders with the
+     switch and without. The caddy server, 736 packages: 13.8 GB in them with the switch, when the disk was full. The file is imported
+     through go2csPath alone (moduleConverter.go), and go.lib does not carry it. -->
+
 The switch is for a tree **whose modules bring no `golang.org/x` packages of their own**. The standard library holds a copy of
 some of them (`golang.org/x/net`, `x/text`, `x/crypto` and `x/sys`). Where a module requires them too, the test program of
 `go2cs -tests` finds the standard library's copy only through the copied files, and without them it ends at its start with a
