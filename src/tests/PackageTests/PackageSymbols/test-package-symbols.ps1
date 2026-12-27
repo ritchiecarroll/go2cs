@@ -10,10 +10,13 @@
     without. Arms:
 
       RUN        `dotnet run`: the frame resolves, and every go.* assembly in the build output has its .pdb beside it with
-                 the matching debug id (the RID-specific packages' assemblies included).
+                 the matching debug id, and so has every go.* assembly under runtimes/<this platform>/, which are the
+                 ones that run of a platform-split package (J420: only lib/'s Windows .pdb was there).
       PUBLISH    a single-file, self-contained publish for the host's RID into ONE folder, twice with nothing changed
                  between: the frame resolves after both (the second leans on go.lib.symbols.targets).
-      FDD        a framework-dependent publish that is not single-file: the frame resolves, the .pdb match as in RUN.
+      FDD        a framework-dependent publish that is not single-file: the frame resolves, the .pdb match as in RUN. It
+                 names the platform, so its folder holds one build of each package, and RUN must have given the
+                 frame of os.Expand the same line, through runtime.CallersFrames and in the text of a panic.
       OFF        `dotnet run` with -p:GoCopyPackageSymbols=false: today's output, the frame "none" and no go.* .pdb
                  beside the application -- the off switch, and the proof the arms above can fail.
       AOT        (-Aot or -AotOnly; needs the ILCompiler packages and the platform's native toolchain) a Native AOT
@@ -109,10 +112,21 @@ $env:NUGET_HTTP_CACHE_PATH = Join-Path $work 'http-cache'
 $env:DOTNET_CLI_TELEMETRY_OPTOUT = '1'
 
 $rid = [System.Runtime.InteropServices.RuntimeInformation]::RuntimeIdentifier
+# The packages' own spelling of it: a distribution's own .NET answers a distribution's RID above, such as ubuntu.24.04-x64.
+$portableRid = "$(if ($IsWindows) { 'win' } elseif ($IsMacOS) { 'osx' } else { 'linux' })-$([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString().ToLowerInvariant())"
 $exe = if ($IsWindows) { 'PackageSymbols.exe' } else { 'PackageSymbols' }
 $project = Join-Path $work 'PackageSymbols.csproj'
 $common = @("-p:GoPackageVersion=$Version", '-nologo', '-v:m')
 $frame = '^PACKAGE-SYMBOLS: (slice|zsortfunc)\.go:[1-9][0-9]*$'
+
+# The lines of the os.Expand frame, whose package has a build for each platform: runtime.CallersFrames' and a panic's.
+function Get-PlatformLines([string[]] $Output, [string] $Dll) {
+    $frames = "$(@($Output | ForEach-Object { "$_" } | Where-Object { $_ -like 'PLATFORM-SYMBOLS:*' }) | Select-Object -First 1)" -replace '^PLATFORM-SYMBOLS: '
+    $text = @(& dotnet $Dll panic 2>&1 | ForEach-Object { "$_" })
+    $at = @($text | Select-String -Pattern '^os\.Expand\(' | Select-Object -First 1)
+    $panic = if ($at.Count -and $text[$at[0].LineNumber] -match '([^\\/\s]+:[0-9]+)') { $Matches[1] } else { 'none' }
+    return "$frames, $panic"
+}
 
 function Clear-Build { Remove-Item -Recurse -Force (Join-Path $work 'bin'), (Join-Path $work 'obj') -ErrorAction SilentlyContinue }
 
@@ -164,6 +178,7 @@ function Invoke-Dotnet([string] $Name, [string[]] $Arguments) {
 }
 
 $verdicts = @()
+$runLines = 'none'
 
 function Add-Verdict([string] $Name, [scriptblock] $Arm) {
     try { $script:verdicts += (& $Arm) }
@@ -175,12 +190,18 @@ Write-Host "Package symbols gate: go.* $Version from $Source ($rid)"
 if (-not $AotOnly) {
 Add-Verdict 'RUN' {
     Clear-Build
-    $line = Get-FrameLine (Invoke-Dotnet 'RUN' (@('run', '--project', $project, '-c', 'Release') + $common))
-    Write-Host "    RUN: $line"
+    $log = Invoke-Dotnet 'RUN' (@('run', '--project', $project, '-c', 'Release') + $common)
+    $line = Get-FrameLine $log
+    $script:runLines = Get-PlatformLines $log (Join-Path $work 'bin/Release/net10.0/PackageSymbols.dll')
+    Write-Host "    RUN: $line; os.Expand (CallersFrames, panic): $runLines"
     if (-not (Test-Path (Join-Path $work 'packages/go.sort'))) { return "FAIL (RUN): go.sort did not resolve from the feed under test" }
     $pairs = Read-Pairs 'RUN' (Join-Path $work 'bin/Release/net10.0')
     if ($line -notmatch $frame) { return "FAIL (RUN): the go.sort frame has no file:line ($line)" }
     if ($pairs.Count -eq 0 -or $pairs.Matched -ne $pairs.Count) { return "FAIL (RUN): $($pairs.Count - $pairs.Matched) of $($pairs.Count) dependency assemblies lack a matching .pdb" }
+    $platform = Join-Path $work "bin/Release/net10.0/runtimes/$portableRid/lib/net10.0"
+    $pairs = if (Test-Path $platform) { Read-Pairs "RUN runtimes/$portableRid" $platform } else { [pscustomobject]@{ Count = 0; Matched = 0 } }
+    if ($pairs.Count -eq 0) { return "FAIL (RUN): no assembly under runtimes/$portableRid, where the platform-split packages' own are" }
+    if ($pairs.Matched -ne $pairs.Count) { return "FAIL (RUN): $($pairs.Count - $pairs.Matched) of $($pairs.Count) assemblies under runtimes/$portableRid lack a matching .pdb" }
     return 'PASS (RUN)'
 }
 
@@ -201,18 +222,22 @@ Add-Verdict 'FDD' {
     Clear-Build
     $out = Join-Path $work 'out-fdd'
     [void](Invoke-Dotnet 'FDD' (@('publish', $project, '-c', 'Release', '-r', $rid, '--self-contained', 'false', '-o', $out) + $common))
-    $line = Get-FrameLine (& (Join-Path $out $exe) 2>&1)
-    Write-Host "    FDD: $line"
+    $log = & (Join-Path $out $exe) 2>&1
+    $line = Get-FrameLine $log
+    $lines = Get-PlatformLines $log (Join-Path $out 'PackageSymbols.dll')
+    Write-Host "    FDD: $line; os.Expand (CallersFrames, panic): $lines"
     $pairs = Read-Pairs 'FDD' $out
     if ($line -notmatch $frame) { return "FAIL (FDD): the go.sort frame has no file:line ($line)" }
     if ($pairs.Count -eq 0 -or $pairs.Matched -ne $pairs.Count) { return "FAIL (FDD): $($pairs.Count - $pairs.Matched) of $($pairs.Count) dependency assemblies lack a matching .pdb" }
+    if ($lines -notmatch '^(env\.go:[1-9][0-9]*), \1$') { return "FAIL (FDD): the os.Expand frame has no line, or two ($lines)" }
+    if ($runLines -ne $lines) { return "FAIL (RUN): the os.Expand frame is at $runLines, and at $lines in the publish that names its platform" }
     return 'PASS (FDD)'
 }
 
 Add-Verdict 'OFF' {
     Clear-Build
     $line = Get-FrameLine (Invoke-Dotnet 'OFF' (@('run', '--project', $project, '-c', 'Release', '-p:GoCopyPackageSymbols=false') + $common))
-    $pdbs = @(Get-ChildItem (Join-Path $work 'bin/Release/net10.0') -Filter '*.pdb' -File | Where-Object { $_.BaseName -ne 'PackageSymbols' })
+    $pdbs = @(Get-ChildItem (Join-Path $work 'bin/Release/net10.0') -Filter '*.pdb' -File -Recurse | Where-Object { $_.BaseName -ne 'PackageSymbols' })
     Write-Host "    OFF: $line :: $($pdbs.Count) dependency .pdb beside the application"
     if ($line -ne 'PACKAGE-SYMBOLS: none' -or $pdbs.Count -ne 0) { return "FAIL (OFF): with the switch off the output still carries package symbols" }
     return 'PASS (OFF)'
