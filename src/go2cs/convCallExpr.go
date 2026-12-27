@@ -9464,25 +9464,10 @@ func typeIsPrimitiveAlias(t types.Type) bool {
 // instance the corpus and reflect's tests actually contain. A call that moved into a temporary ahead of the statement counts
 // too: Go evaluates the whole operand because of it, so `len(t.m[f()])` panics where f's answer is past the end.
 func (v *Visitor) exprHasCallOrReceive(expr ast.Expr) bool {
-	return v.findCallOrReceive(expr, nil)
-}
-
-// exprRunsCallOrReceive reports whether a call or a receive in expr runs where expr is written: one that moved into a
-// temporary ahead of the statement does not (hoistOperand).
-func (v *Visitor) exprRunsCallOrReceive(expr ast.Expr) bool {
-	return v.findCallOrReceive(expr, v.operandTemps)
-}
-
-// findCallOrReceive looks for a call or a receive in expr, outside the operands that moved names a temporary for.
-func (v *Visitor) findCallOrReceive(expr ast.Expr, moved map[ast.Expr]string) bool {
 	found := false
 
 	ast.Inspect(expr, func(n ast.Node) bool {
 		if found {
-			return false
-		}
-
-		if expr, isExpr := n.(ast.Expr); isExpr && moved[expr] != "" {
 			return false
 		}
 

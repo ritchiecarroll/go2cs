@@ -58,8 +58,7 @@ internal static void setCore<K, V, M>(map<@string, M> m, K k, V v)
     v = v.ΔCopy();
 
     m["x"][k] = v.ΔCopy();
-    m["x"][k] = m["x"][k, builtin.GoZero<V>].ΔCopy();
-    _ = v;
+    (m["x"][k], _) = (m["x"][k, builtin.GoZero<V>].ΔCopy(), v);
 }
 
 partial struct failure {

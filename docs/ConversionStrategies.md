@@ -7703,7 +7703,7 @@ func keptDefer() (out []int) {
 	return
 }
 ```
-<!-- source: src/tests/Behavioral/RangeFuncLoweredCaptures/main.cs.target:361-369 -->
+<!-- source: src/tests/Behavioral/RangeFuncLoweredCaptures/main.cs.target:362-370 -->
 ```csharp
 internal static slice<nint> /*out*/ keptDefer() { slice<nint> @out = default; GoFrame ᒐ = default; try {
     // range over func on a coroutine: defer in body
@@ -9202,7 +9202,7 @@ mychanl := make(chan string)
 // function converts bidirectional channel to send only channel
 go sendOnly(mychanl)
 ```
-<!-- source: src/tests/Behavioral/SelectStatement/SelectStatement.cs.target:188-190 -->
+<!-- source: src/tests/Behavioral/SelectStatement/SelectStatement.cs.target:190-192 -->
 ```csharp
 var mychanl = new channel<@string>(0);
 
@@ -9326,7 +9326,7 @@ func firstMsg(a, b chan string) string {
 	}
 }
 ```
-<!-- source: src/tests/Behavioral/SelectStatement/SelectStatement.cs.target:218-229 -->
+<!-- source: src/tests/Behavioral/SelectStatement/SelectStatement.cs.target:220-231 -->
 ```csharp
 internal static @string firstMsg(channel<@string> a, channel<@string> b) {
     var aᴛ1 = a;
@@ -9358,7 +9358,7 @@ func poll(done chan struct{}) string {
 	return "pending"
 }
 ```
-<!-- source: src/tests/Behavioral/SelectStatement/SelectStatement.cs.target:231-241 -->
+<!-- source: src/tests/Behavioral/SelectStatement/SelectStatement.cs.target:233-243 -->
 ```csharp
 internal static @string poll(channel<EmptyStruct> done) {
     var doneᴛ1 = done;

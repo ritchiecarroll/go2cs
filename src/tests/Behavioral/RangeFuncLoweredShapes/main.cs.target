@@ -177,7 +177,8 @@ internal static (nint, @string) assignForm(nint n) {
     var seqᴛ1 = pairs(n);
     var rangeᴛ1 = new golib.RangeFuncState();
     seqᴛ1([GoFunc("assignForm-range1")] (nint pᴛ1, @string pᴛ2) => {
-        (i, s) = (pᴛ1, pᴛ2);
+        i = pᴛ1;
+        s = pᴛ2;
         rangeᴛ1.Enter();
         return rangeᴛ1.Continue();
     });

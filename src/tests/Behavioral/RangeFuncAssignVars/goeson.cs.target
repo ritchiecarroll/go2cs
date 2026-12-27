@@ -78,7 +78,8 @@ internal static void assignsBeforeTheCheck() {
         // for x, s = range twiceTwo
         var rangeᴛ3 = new golib.RangeFuncState();
         twiceTwo([GoFunc("assignsBeforeTheCheck.func3-range1")] (nint pᴛ2, @string pᴛ3) => {
-            (x, s) = (pᴛ2, pᴛ3);
+            x = pᴛ2;
+            s = pᴛ3;
             rangeᴛ3.Enter();
             return rangeᴛ3.Break();
         });
