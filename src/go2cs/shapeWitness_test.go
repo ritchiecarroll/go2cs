@@ -575,13 +575,13 @@ func TestShapeWitnessLiftsNonSelfRefusals(t *testing.T) {
 		}
 	}
 
-	for _, marker := range []string{"REFUSED named", "REFUSED aliasing", "REFUSED aliasing-result", "REFUSED zero-call", "REFUSED zero-any", "REFUSED sibling", "REFUSED onward-any"} {
+	for _, marker := range []string{"REFUSED named", "REFUSED aliasing", "REFUSED aliasing-result", "REFUSED zero-call", "REFUSED zero-any", "REFUSED sibling", "REFUSED onward", "REFUSED onward-any"} {
 		if line := nonSelfFixtureLine(t, marker); refused[line] {
 			t.Errorf("line %d (%s) is still refused; the shape witness carries it", line, marker)
 		}
 	}
 
-	for _, marker := range []string{"REFUSED union", "REFUSED onward"} {
+	for _, marker := range []string{"REFUSED union"} {
 		if line := nonSelfFixtureLine(t, marker); !refused[line] {
 			t.Errorf("line %d (%s) is no longer refused; the shape witness does not select it", line, marker)
 		}
@@ -875,8 +875,8 @@ func TestShapeWitnessPredeclaredError(t *testing.T) {
 }
 
 // The pair's home when the element is another package's (client-go's tools/cache over *metav1.ObjectMeta): this package
-// names an exported foreign E, so it mints the pair; an unexported one it cannot name, and a second package of the same
-// name declaring the same type name would share the pair, so both stay refused. Wrapped holds a carrier over its own T
+// names an exported foreign E, so it mints the pair; an unexported one that dep hands out as well. A second package of
+// that name declaring the same type name would share the pair, so its type takes the dynamic witness. Wrapped holds a carrier over its own T
 // and is instantiated only with a value: it is kept because the carrier is (carrier propagation).
 const shapeWitnessForeignPointerRoot = `package fph
 
@@ -891,7 +891,7 @@ func collect[T Named](x T) []T { x.Name(); return []T{x} }
 
 var _ = collect(&dep.Meta{}) // ALLOWED foreign-exported
 
-var _ = collect(dep.Hidden()) // REFUSED foreign-unexported
+var _ = collect(dep.Hidden()) // ALLOWED foreign-unexported
 
 var _ = collect(&dep2.Meta{}) // another package named dep: the import paths tell the pairs apart
 
@@ -955,7 +955,7 @@ func Exposed(f *dep.StringFlag) string { return f.Show() }
 func Nested(f *dep.SliceFlag) string { return f.Show() }
 
 func Hidden() string {
-	f := dep.Hide() // REFUSED no-alias
+	f := dep.Hide()
 	return f.Show()
 }
 `
@@ -997,8 +997,8 @@ func Hide() *hiddenFlag { return &hiddenFlag{} }
 `
 
 // TestShapeWitnessAliasedForeignValue: an importer names an unexported type of another package as a witness's value where
-// an exported alias of that package names it, which makes it public there (urfave/cli v3's StringFlag). One that no
-// exported alias names stays refused.
+// an exported declaration of that package names it, which makes it public there: an alias (urfave/cli v3's StringFlag), and
+// a function's result. The second was refused.
 func TestShapeWitnessAliasedForeignValue(t *testing.T) {
 	dir := t.TempDir()
 
@@ -1010,25 +1010,17 @@ func TestShapeWitnessAliasedForeignValue(t *testing.T) {
 
 	t.Cleanup(resetShapeWitnessState)
 
-	refusal := prepareShapeWitness(loadProductionForDir(t, dir))
-
-	if refusal == nil {
-		t.Fatal("no site was refused; the fixture holds a value type that no exported alias names")
-	}
-
-	hidden := shapeWitnessFixtureLine(t, shapeWitnessAliasedValueRoot, "REFUSED no-alias")
-
-	for _, site := range refusal.sites {
-		if site.position.Line != hidden && site.position.Line != hidden+1 || !strings.Contains(site.text, "dep.other") {
+	if refusal := prepareShapeWitness(loadProductionForDir(t, dir)); refusal != nil {
+		for _, site := range refusal.sites {
 			t.Errorf("unexpected refusal at line %d: %s", site.position.Line, site.text)
 		}
 	}
 }
 
-// TestShapeWitnessForeignPointerHome: a pointer to an exported type of an imported package is witnessed in this package,
-// under a pair name that carries the element's package, by its import path where two imported packages of one name declare
-// the type; an unexported element is refused on its own line; and a generic type holding a kept carrier over its own T is selected rather than refused for having no
-// witness in scope. At d9b1b9f4d5 every collect line and the Wrapped line are refused.
+// TestShapeWitnessForeignPointerHome: a pointer to a type of an imported package is witnessed in this package, under a pair
+// name that carries the element's package, an unexported type's too, by its import path where two imported packages of one name
+// declare the type. And a generic type holding a kept carrier over its own T is selected rather than refused for having no
+// witness in scope.
 func TestShapeWitnessForeignPointerHome(t *testing.T) {
 	dir := t.TempDir()
 
@@ -1044,30 +1036,10 @@ func TestShapeWitnessForeignPointerHome(t *testing.T) {
 	pkg := loadProductionForDir(t, dir)
 	refusal := prepareShapeWitness(pkg)
 
-	if refusal == nil {
-		t.Fatal("no site was refused; the fixture holds an unexported foreign element")
-	}
-
-	got := map[int]string{}
-
-	for _, site := range refusal.sites {
-		got[site.position.Line] += site.text + "\n"
-	}
-
-	for marker, reason := range map[string]string{
-		"REFUSED foreign-unexported": "is not to a named type this package can name",
-	} {
-		line := shapeWitnessFixtureLine(t, shapeWitnessForeignPointerRoot, marker)
-
-		if !strings.Contains(got[line], reason) {
-			t.Errorf("line %d (%s): want a refusal naming %q, got %q", line, marker, reason, got[line])
+	if refusal != nil {
+		for _, site := range refusal.sites {
+			t.Errorf("unexpected refusal at line %d: %s", site.position.Line, site.text)
 		}
-
-		delete(got, line)
-	}
-
-	for line, text := range got {
-		t.Errorf("unexpected refusal at line %d: %s", line, text)
 	}
 
 	var selected []string
@@ -1088,7 +1060,7 @@ func TestShapeWitnessForeignPointerHome(t *testing.T) {
 		owners[key.elem] = owner.Pkg().Path()
 	}
 
-	if want := map[string]string{"example_fph_depꓸMeta": "example/fph/dep", "example_fph_otherꓸMeta": "example/fph/other"}; !maps.Equal(owners, want) {
+	if want := map[string]string{"example_fph_depꓸMeta": "example/fph/dep", "example_fph_otherꓸMeta": "example/fph/other", "depꓸhidden": "example/fph/dep"}; !maps.Equal(owners, want) {
 		t.Errorf("the pairs are owned by %v, want %v", owners, want)
 	}
 }

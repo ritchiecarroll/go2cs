@@ -599,6 +599,8 @@
     <Project Path="tests/Behavioral/MathExpBits/MathExpBits.csproj" />
     <Project Path="tests/Behavioral/MathLogBits/MathLogBits.csproj" />
     <Project Path="tests/Behavioral/MethodExprArguments/MethodExprArguments.csproj" />
+    <Project Path="tests/Behavioral/MethodsWithUnnamedTypes/MethodsWithUnnamedTypes.csproj" />
+    <Project Path="tests/Behavioral/MethodsWithUnnamedTypes/lib/MethodsWithUnnamedTypes.lib.csproj" />
     <Project Path="tests/Behavioral/NamedConstComparedType/NamedConstComparedType.csproj" />
     <Project Path="tests/Behavioral/NamedFuncTupleResult/NamedFuncTupleResult.csproj" />
     <Project Path="tests/Behavioral/NamedInterfaceField/NamedInterfaceField.csproj" />
@@ -2136,6 +2138,8 @@
     <Project Path="tests/Behavioral/SelfRefGenerics/SelfRefGenerics.csproj" />
     <Project Path="tests/Behavioral/SignedBigConstants/SignedBigConstants.csproj" />
     <Project Path="tests/Behavioral/SliceIntoTypeParameter/SliceIntoTypeParameter.csproj" />
+    <Project Path="tests/Behavioral/SliceOfATypeWithoutAName/SliceOfATypeWithoutAName.csproj" />
+    <Project Path="tests/Behavioral/SliceOfATypeWithoutAName/lib/SliceOfATypeWithoutAName.lib.csproj" />
     <Project Path="tests/Behavioral/SliceTypeParamConversion/SliceTypeParamConversion.csproj" />
     <Project Path="tests/Behavioral/SStringElision/SStringElision.csproj" />
     <Project Path="tests/Behavioral/SStringTwinPilot/SStringTwinPilot.csproj" />

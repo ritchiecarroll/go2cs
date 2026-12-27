@@ -1,0 +1,78 @@
+namespace go.MethodsWithUnnamedTypes;
+
+using io = io_package;
+using ꓸꓸꓸBackend_m = variadic<lib_package.Backend_m>;
+
+partial class lib_package {
+
+public partial struct Backend_r /*dyn*/ {
+public nint N;
+}
+
+public partial struct Backend_m /*dyn*/ {
+public nint K;
+}
+
+public partial interface Backend_y /*dyn*/ {
+    nint Len();
+    nint Cap();
+}
+
+public partial interface Backend_x /*dyn*/ {
+    nint Len();
+}
+
+public partial interface Backend_xᴛ1 /*dyn*/ {
+    Backend_x In(Backend_x y);
+}
+
+partial interface Backend {
+    @string Name();
+    nint Each(Func<Each_f, nint> f);
+    (slice<Backend_r> r, map<@string, ж<Backend_m>> m) Rows(nint n);
+    nint Add(Backend_m k, params ꓸꓸꓸBackend_m moreʗp);
+    Backend_y /*y*/ Grow(Backend_x x);
+    nint Nest(Backend_xᴛ1 x);
+}
+
+partial struct Impl {
+    public @string N;
+}
+
+internal static @string Name⁔(/*this*/ ref Impl i) { return i.N; }
+public partial struct Each_f /*dyn*/ {
+    public io.Writer W;
+    public Func<io.Writer, error> F;
+}
+
+internal static nint Each⁔(/*this*/ ж<Impl> Ꮡi, Func<Each_f, nint> f) {
+    return f(new Each_f(default, [GoFunc("(*Impl).Each.func1")] (io.Writer w) => {
+        var (_, err) = io.WriteString(w, "from "u8 + Ꮡi.Value.N + "\n"u8);
+        return err;
+    }));
+}
+internal static (slice<Backend_r> r, map<@string, ж<Backend_m>> m) Rows⁔(/*this*/ ref Impl i, nint n) {
+    return (slice<Backend_r>([new(n), new(n + 1)]), new map<@string, ж<Backend_m>>{["k"] = Ꮡ(new Backend_m(n))});
+}
+internal static nint Add⁔(/*this*/ ref Impl i, Backend_m k, params ꓸꓸꓸBackend_m moreʗp) {
+    var more = moreʗp.sslice();
+
+    foreach (var (_, m) in range(more)) {
+        k.K += m.K;
+    }
+    return k.K;
+}
+internal static partial Backend_y /*y*/ Grow⁔(/*this*/ ref Impl i, Backend_x x) {
+    return new List(x.Len(), 2 * x.Len());
+}
+internal static partial nint Nest⁔(/*this*/ ref Impl i, Backend_xᴛ1 x) {
+    return x.In(new List(new nint[]{1, 2, 3}.slice())).Len();
+}
+
+partial struct List /*[]nint*/;
+
+internal static nint Len⁔(/*this*/ List l) { return len(l); }
+internal static nint Cap⁔(/*this*/ List l) { return cap(l); }
+internal static Backend_x In⁔(/*this*/ List l, Backend_x y) { return y; }
+
+} // end lib_package

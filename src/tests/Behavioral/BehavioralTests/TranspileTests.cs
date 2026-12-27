@@ -2569,6 +2569,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckKeywordPackageTypeAlias() => CheckTarget("KeywordPackageTypeAlias");
 
     [TestMethod]
+    public void CheckMethodsWithUnnamedTypes() => CheckTarget("MethodsWithUnnamedTypes");
+
+    [TestMethod]
     public void CheckMinIntDivide() => CheckTarget("MinIntDivide");
 
     [TestMethod]
@@ -4457,6 +4460,9 @@ public class A1_TranspileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckSliceNilVsEmpty() => CheckTarget("SliceNilVsEmpty");
+
+    [TestMethod]
+    public void CheckSliceOfATypeWithoutAName() => CheckTarget("SliceOfATypeWithoutAName");
 
     [TestMethod]
     public void CheckSliceOfArrayTypeName() => CheckTarget("SliceOfArrayTypeName");

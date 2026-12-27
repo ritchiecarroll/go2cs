@@ -31,7 +31,9 @@ package main
 import (
 	"fmt"
 	"go/ast"
+	"go/token"
 	"go/types"
+	"slices"
 	"strings"
 
 	"golang.org/x/tools/go/packages"
@@ -51,7 +53,8 @@ func shapeWitnessTakesValuePair(pkg *types.Package, arg, constraint types.Type) 
 		return true
 	}
 
-	if iface, ok := types.Unalias(constraint).(*types.Named); ok && samePackageImplementsByValue(named, iface) {
+	// A package records its values as implementations of its named interfaces, and of none that only an alias names.
+	if iface, ok := types.Unalias(constraint).(*types.Named); ok && !iface.Obj().IsAlias() && samePackageImplementsByValue(named, iface) {
 		return false
 	}
 
@@ -84,6 +87,18 @@ func shapeWitnessMeetsByMethods(arg, constraint types.Type) bool {
 // package pkg's generic origin, at its type parameter typeParam, and no C# clause does. An interface that origin reaches as the
 // result of a `func() H` alone has its projection (funcResultProjection) and needs no witness.
 func shapeWitnessNoClauseAdmits(pkg *types.Package, origin types.Object, typeParam *types.TypeParam, arg, constraint types.Type) bool {
+	// Nothing records that the lift of a struct without a name implements an interface. An interface without one is a C#
+	// interface of its own, which a constraint with a name is no base of, but for the alias that is the constraint itself.
+	switch types.Unalias(arg).(type) {
+	case *types.Struct:
+		return true
+	case *types.Interface:
+		named, ok := types.Unalias(constraint).(*types.Named)
+		view := shapeWitnessAliasView(arg)
+
+		return ok && (view == nil || !types.Identical(view, named))
+	}
+
 	if shapeWitnessTakesValuePair(pkg, arg, constraint) {
 		return true
 	}
@@ -93,6 +108,109 @@ func shapeWitnessNoClauseAdmits(pkg *types.Package, origin types.Object, typePar
 	}
 
 	return shapeWitnessMeetsByMethods(arg, constraint)
+}
+
+// shapeWitnessHandoverDemand adds to demand both ends of each hand-over of a type parameter that no C# clause admits, and is
+// the generics it added: `list[E Wide](xs []E)` calling `join(xs)`, `join[S Named](xs []S)`, where Wide spells Named's
+// method and does not embed Named. Go compares the methods, and C# asks for the interface (CS0314), whatever the type
+// argument is. Where one constraint leads to the other by its C# bases, both keep their clauses. A test file demands nothing of
+// production, whose C# is compiled already.
+func shapeWitnessHandoverDemand(pkg *packages.Package, files []*ast.File, demand map[types.Object]map[int]bool) map[types.Object]bool {
+	added := map[types.Object]bool{}
+
+	isTestFile := func(pos token.Pos) bool {
+		return pkg.Fset != nil && strings.HasSuffix(pkg.Fset.Position(pos).Filename, "_test.go")
+	}
+
+	add := func(origin types.Object, i int) {
+		if demand[origin] == nil {
+			demand[origin] = map[int]bool{}
+		}
+
+		demand[origin][i] = true
+		added[origin] = true
+	}
+
+	for _, file := range files {
+		for _, decl := range file.Decls {
+			for _, scope := range shapeWitnessClosureScopes(pkg, decl) {
+				ast.Inspect(scope.node, func(n ast.Node) bool {
+					ident, ok := n.(*ast.Ident)
+
+					if !ok {
+						return true
+					}
+
+					instance, ok := pkg.TypesInfo.Instances[ident]
+					origin := shapeWitnessOrigin(pkg.TypesInfo, ident)
+
+					if !ok || instance.TypeArgs == nil || origin == nil || origin.Pkg() == nil || origin.Pkg().Path() != pkg.Types.Path() {
+						return true
+					}
+
+					if isTestFile(ident.Pos()) && !(isTestFile(origin.Pos()) && isTestFile(scope.owner.Pos())) {
+						return true
+					}
+
+					typeParams := shapeWitnessTypeParams(origin)
+
+					for i := range min(instance.TypeArgs.Len(), typeParams.Len()) {
+						tp, isTypeParam := types.Unalias(instance.TypeArgs.At(i)).(*types.TypeParam)
+
+						if !isTypeParam {
+							continue
+						}
+
+						at := slices.Index(scope.own, tp)
+
+						// A type names itself over its own parameter in each method's receiver, and a function in a call of its own.
+						if at < 0 || at == i && origin == scope.owner || !shapeWitnessHandoverUnbased(tp, typeParams.At(i), instance.TypeArgs) {
+							continue
+						}
+
+						add(origin, i)
+						add(scope.owner, at)
+					}
+
+					return true
+				})
+			}
+		}
+	}
+
+	return added
+}
+
+// shapeWitnessHandoverUnbased reports whether from's constraint does not lead to to's by its C# bases, to's in the
+// instantiation's type arguments. Both are plain method sets, and each has a name for its witness.
+func shapeWitnessHandoverUnbased(from, to *types.TypeParam, typeArgs *types.TypeList) bool {
+	// Read before a constraint written in place has its lift registered, so by its methods alone. The selection asks the rest.
+	for _, tp := range []*types.TypeParam{from, to} {
+		if iface, ok := tp.Constraint().Underlying().(*types.Interface); !ok || iface.NumMethods() == 0 || !isMethodSetBeyondComparable(iface) {
+			return false
+		}
+	}
+
+	target := shapeWitnessInstantiatedConstraint(to, typeArgs)
+
+	// One written in place is a C# interface of its own, also where another is spelled the same.
+	if _, inPlace := to.Constraint().(*types.Interface); inPlace {
+		return true
+	}
+
+	// The C# interface behind an alias of one without a name can be another package's, which Go calls the same type, and which
+	// has other bases (importedIdenticalInterfaceLift). So only the alias itself is known to lead to it.
+	if view := shapeWitnessAliasView(from.Constraint()); view != nil {
+		required, isNamed := target.(*types.Named)
+
+		return !isNamed || !types.Identical(view, required)
+	}
+
+	if view, ok := target.(*types.Named); ok && view.Obj().IsAlias() {
+		target = to.Constraint()
+	}
+
+	return !interfaceHasCSBase(from.Constraint(), target, 0)
 }
 
 // shapeWitnessValueDemand is each type-parameter position of the package's own generics that an instantiation in files
