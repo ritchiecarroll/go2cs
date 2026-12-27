@@ -150,6 +150,53 @@ func TestTestClosureDiscoveryAddsARecompiledHelper(t *testing.T) {
 	}
 }
 
+// TestAFolderNamedLikeATestPackageIsConverted: a folder may end in "_test" (issue 113). The package in it is converted
+// like any other, imported or not, and so is a folder that holds only tests; a package's own external tests, whose path
+// Go spells the same way, stay with their package.
+func TestAFolderNamedLikeATestPackageIsConverted(t *testing.T) {
+	isolateConverterPathGlobals(t)
+
+	if testing.Short() {
+		t.Skip("integration test: loads the fixture module via go/packages")
+	}
+
+	root := t.TempDir()
+	moduleDir := filepath.Join(root, "app")
+	writeModuleFile(t, filepath.Join(moduleDir, "go.mod"), "module example.test/named\n\ngo 1.23\n")
+	writeModuleFile(t, filepath.Join(moduleDir, "main.go"), "package main\n\nimport lib \"example.test/named/lib_test\"\n\nfunc main() { println(lib.Hi()) }\n")
+	writeModuleFile(t, filepath.Join(moduleDir, "main_test.go"), "package main_test\n\nimport \"testing\"\n\nfunc TestMain1(t *testing.T) {}\n")
+	writeModuleFile(t, filepath.Join(moduleDir, "lib_test", "lib.go"), "package lib\n\nfunc Hi() string { return \"hi\" }\n")
+	writeModuleFile(t, filepath.Join(moduleDir, "only_test", "x_test.go"), "package only_test\n\nimport \"testing\"\n\nfunc TestX(t *testing.T) {}\n")
+
+	options := Options{goRoot: build.Default.GOROOT, goPath: build.Default.GOPATH, go2csPath: filepath.Join(root, "runtime"),
+		recurseOutputRoot: filepath.Join(root, "out"), recurse: true, targetPlatform: runtime.GOOS + "/" + runtime.GOARCH, indentSpaces: 4}
+
+	if options.goRoot == "" {
+		options.goRoot = runtime.GOROOT()
+	}
+
+	build.Default.GOROOT = options.goRoot
+
+	converter := NewModuleConverter(options)
+	converter.includeTestClosure = true
+
+	if err := converter.ConvertModule(moduleDir); err != nil {
+		t.Fatalf("ConvertModule: %v", err)
+	}
+
+	paths := make([]string, 0, len(converter.graph.packages))
+
+	for path := range converter.graph.packages {
+		paths = append(paths, path)
+	}
+
+	slices.Sort(paths)
+
+	if want := []string{"example.test/named", "example.test/named/lib_test", "example.test/named/only_test"}; !slices.Equal(paths, want) {
+		t.Errorf("convert-set %v, want %v", paths, want)
+	}
+}
+
 // A package that fails in -tests -recurse's phase A is named by the run and fails it, as `go test ./...` fails the
 // build of every package that imports one it cannot compile (R-RECURSE-TESTCLOSURE-FAILED-EXIT, P6's arms A1-A6).
 // Before, phase B named a failed package only when it had tests and re-converted it; an untested or third-party

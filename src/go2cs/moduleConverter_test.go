@@ -48,7 +48,8 @@ func TestModuleConverterClassify(t *testing.T) {
 		{"module cache dep", &packages.Package{PkgPath: "github.com/x/y", Dir: cacheDir, Module: depMod}, classThirdParty},
 		{"unsafe", &packages.Package{PkgPath: "unsafe", Dir: filepath.Join(goRootSrc, "unsafe")}, classSkip},
 		{"builtin", &packages.Package{PkgPath: "builtin", Dir: filepath.Join(goRootSrc, "builtin")}, classSkip},
-		{"test variant", &packages.Package{PkgPath: "example.com/app_test", Dir: appDir, Module: appMod}, classSkip},
+		{"test variant", &packages.Package{PkgPath: "example.com/app_test", ForTest: "example.com/app", Dir: appDir, Module: appMod}, classSkip},
+		{"folder named _test", &packages.Package{PkgPath: "example.com/app/lib_test", Dir: filepath.Join(appDir, "lib_test"), Module: appMod}, classApp},
 		{"empty dir", &packages.Package{PkgPath: "example.com/weird", Dir: ""}, classSkip},
 		{"no module, not goroot", &packages.Package{PkgPath: "example.com/orphan", Dir: filepath.FromSlash("C:/elsewhere")}, classSkip},
 	}
