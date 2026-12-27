@@ -616,14 +616,12 @@ func shapeWitnessRefusedAcross(tps map[int]*types.TypeParam) bool {
 }
 
 // shapeWitnessAliasingReach reports whether t, a parameter or result of the signature, carries the type parameter where
-// today's routes refuse it. A plain []T PARAMETER is class B's position and does not count.
-func shapeWitnessAliasingReach(t types.Type, tp *types.TypeParam, isParam bool) bool {
+// the proxy or the interface form would be of another type than the caller's. A []T parameter is one (issue 80): the caller's
+// slice was widened, an element-wise copy that saw no write made to the slice during the call, and it was refused where the
+// body could show the difference (GO2CS2006). With a witness T is the pointer, and the slice goes in as it is.
+func shapeWitnessAliasingReach(t types.Type, tp *types.TypeParam) bool {
 	switch x := types.Unalias(t).(type) {
 	case *types.Slice:
-		if elem, ok := types.Unalias(x.Elem()).(*types.TypeParam); ok && elem == tp && isParam {
-			return false
-		}
-
 		return typeMentionsTypeParam(x.Elem(), tp, map[types.Type]bool{})
 	case *types.Map, *types.Chan, *types.Pointer, *types.Array, *types.Struct:
 		return typeMentionsTypeParam(x, tp, map[types.Type]bool{})
@@ -712,14 +710,6 @@ func shapeWitnessUnplaced(sig *types.Signature, tp *types.TypeParam) bool {
 	sibling, placed := siblingHolding(sig, tp)
 
 	return sibling != nil && !placed
-}
-
-// shapeWitnessSliceKept reports whether parameter j of fn is a plain []T over tp that fn's body may write or keep (zap's
-// Objects, which converts its values to a slice type and stores it): class B's element-wise copy would lose Go's
-// aliasing there, and GO2CS2006 refuses it, so the position is witnessed instead and the caller's slice binds as it is.
-// A body proven read-only for the slice keeps class B's copy, which no write can tell apart.
-func shapeWitnessSliceKept(writes *sliceWriteAnalysis, fn *types.Func, j int, tp *types.TypeParam) bool {
-	return typeParamIsSliceParameter(fn.Type().(*types.Signature).Params().At(j).Type(), tp) && writes.sliceArgWrite(fn, j) != ""
 }
 
 // shapeWitnessZeroObserved reports whether decl's body makes a zero value of tp and uses a value of tp as a method
@@ -1147,7 +1137,6 @@ func computeShapeWitnessSelectionFiles(pkg *packages.Package, include func(*ast.
 
 	// makesContainer is each function whose body makes a container of T (shapeWitnessMakesContainer).
 	makesContainer := map[types.Object]bool{}
-	writes := newSliceWriteAnalysis(pkg)
 
 	// A value type argument no C# clause admits selects the generic it instantiates (shapeWitnessValuePair.go).
 	valueDemand := shapeWitnessValueDemand(pkg, files)
@@ -1221,13 +1210,13 @@ func computeShapeWitnessSelectionFiles(pkg *packages.Package, include func(*ast.
 					}
 
 					for j := range sig.Params().Len() {
-						if shapeWitnessAliasingReach(sig.Params().At(j).Type(), tp, true) || shapeWitnessSliceKept(writes, fn, j, tp) {
+						if shapeWitnessAliasingReach(sig.Params().At(j).Type(), tp) {
 							tps[i] = tp
 						}
 					}
 
 					for j := range sig.Results().Len() {
-						if shapeWitnessAliasingReach(sig.Results().At(j).Type(), tp, false) {
+						if shapeWitnessAliasingReach(sig.Results().At(j).Type(), tp) {
 							tps[i] = tp
 						}
 					}

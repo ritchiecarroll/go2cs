@@ -4292,6 +4292,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckSlicedLiteralStringSlots() => CheckTarget("SlicedLiteralStringSlots");
 
     [TestMethod]
+    public void CheckSlicesOfPointersToGenerics() => CheckTarget("SlicesOfPointersToGenerics");
+
+    [TestMethod]
     public void CheckSockaddrRoundTrip() => CheckTarget("SockaddrRoundTrip");
 
     [TestMethod]

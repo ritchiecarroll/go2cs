@@ -120,7 +120,7 @@ func foreignValueWrapped(typeArg types.Type, wrapped, name string) bool {
 
 // foreignValuePositionConverts reports whether every place the signature names the type parameter is one whose value
 // converts by itself: a direct parameter or result, a variadic ...S, or a plain []S parameter, which projects
-// element by element. A []S the callee may write or keep already took a witness from its own source (shapeWitnessSliceKept).
+// element by element. A []S whose S has a method the callee calls took a witness from its own source (shapeWitnessAliasingReach).
 func foreignValuePositionConverts(signature *types.Signature, typeParam *types.TypeParam) bool {
 	for i := range signature.Params().Len() {
 		if t := signature.Params().At(i).Type(); types.Unalias(t) != types.Type(typeParam) && !typeParamIsSliceParameter(t, typeParam) && typeMentionsTypeParam(t, typeParam, map[types.Type]bool{}) {

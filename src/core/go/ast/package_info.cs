@@ -348,6 +348,19 @@ public static partial class ast_package
     [GoInit] internal static void initᴛᴛimportꓸunicode() => builtin.initPackage(typeof(unicode_package));
     [GoInit] internal static void initᴛᴛimportꓸunicodeꓸutf8() => builtin.initPackage(typeof(global::go.unicode.utf8_package));
     // </ImportInitializers>
+
+    // A generic declaration under a non-self method-set constraint can take a SHAPE WITNESS: its type
+    // parameter stays the Go type itself, and a method call through it goes through a witness struct.
+    // Each constraint's witness interface, its generic witness for a type that implements it in C#, and
+    // one witness per (pointer, constraint) pair are declared once here, so every use names the same type.
+
+    // <ShapeWitnesses>
+    public interface NodeΔshape<T> { static abstract global::go.go.token_package.Pos End(T self); static abstract global::go.go.token_package.Pos Pos(T self); }
+    public readonly partial struct CommentжNodeΔshape : NodeΔshape<ж<Comment>> { public static global::go.go.token_package.Pos End(ж<Comment> self) => self.End(); public static global::go.go.token_package.Pos Pos(ж<Comment> self) => self.Pos(); }
+    public readonly partial struct FieldжNodeΔshape : NodeΔshape<ж<Field>> { public static global::go.go.token_package.Pos End(ж<Field> self) => self.End(); public static global::go.go.token_package.Pos Pos(ж<Field> self) => self.Pos(); }
+    public readonly partial struct IdentжNodeΔshape : NodeΔshape<ж<Ident>> { public static global::go.go.token_package.Pos End(ж<Ident> self) => self.End(); public static global::go.go.token_package.Pos Pos(ж<Ident> self) => self.Pos(); }
+    public readonly partial struct NodeΔshapeOf<T> : NodeΔshape<T> where T : Node { public static global::go.go.token_package.Pos End(T self) => self.End(); public static global::go.go.token_package.Pos Pos(T self) => self.Pos(); }
+    // </ShapeWitnesses>
 }
 
 // A Go method is an extension method on its receiver type. The methods of one type are

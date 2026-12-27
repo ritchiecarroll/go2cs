@@ -16,7 +16,7 @@ internal static @string viaGeneric<T, TΔNamer>()
     where TΔNamer : struct, lib.NamerΔshape<T>
 {
     slice<T> z = default;
-    return lib.Walk<lib.Namer>(builtin.widen<T, lib.Namer>(z, elemᴛ0 => ((any)(elemᴛ0).OrTypedNilOf())?._<lib.Namer>())) + "|via|"u8 + fmt.Sprintf("%T"u8, z);
+    return lib.Walk<T, TΔNamer>(z) + "|via|"u8 + fmt.Sprintf("%T"u8, z);
 }
 
 public partial struct Anon_R0 /*dyn*/ {
@@ -44,9 +44,9 @@ public static Nested_R0 Nested() {
 internal static partial void main() {
     var xs = slice<ж<item>>([Ꮡ(new item("a")), Ꮡ(new item("b"))]);
 
-    fmt.Println(lib.Walk<lib.Namer>(default));
-    fmt.Println(lib.Walk<lib.Namer>(builtin.widen<ж<item>, lib.Namer>(xs, elemᴛ0 => new itemжNamer(elemᴛ0))));
-    fmt.Println(lib.Walk(builtin.widen<ж<item>, lib.Namer>(xs, elemᴛ0 => new itemжNamer(elemᴛ0))));
+    fmt.Println(lib.Walk<ж<item>, lib.NamerΔshapeDyn<ж<item>>>(default));
+    fmt.Println(lib.Walk<ж<item>, lib.NamerΔshapeDyn<ж<item>>>(xs));
+    fmt.Println(lib.Walk<ж<item>, lib.NamerΔshapeDyn<ж<item>>>(xs));
 
     fmt.Println(lib.One<itemжNamerᴾ>(xs[0]));
 
