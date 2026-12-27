@@ -4479,7 +4479,7 @@ func Shown[T interface {
 }
 ```
 
-<!-- source: src/tests/Behavioral/TermMethodForeignType/main.go:131 -->
+<!-- source: src/tests/Behavioral/TermMethodForeignType/main.go:95 -->
 ```go
 	fmt.Println(lib.Shown(3*time.Second), lib.Shown(wait(7200)), lib.Unused(time.Hour), lib.Unused(wait(1)))
 ```
