@@ -97,6 +97,9 @@ partial struct a5 {
 partial struct a6 {
     /*embed*/ public ConstraintStructEmbeddedInterface.lib_package.Hid Hid;
 }
+
+// Go method set entry for the promoted 'Hid.Name()'
+[global::go.GoPromoted(Depth = 2)] internal static @string Name(this a6 recvᴛ) => recvᴛ.Hid.Name();
 partial struct a7 {
     /*embed*/ public ConstraintStructEmbeddedInterface.lib_package.Logger Logger;
     /*embed*/ public ConstraintStructEmbeddedInterface.lib_package.Low Low;
