@@ -21,8 +21,9 @@ assembly and parts of cgo do not convert, and some modules do not build yet: see
 
 Each of these is Go code, converted with no change to the C#, and compared with Go:
 
-* **Whole programs:** hugo writes the same site, and etcd's server and the Caddy web server answer as in Go
-  ([the list](news/release-1-26-12-1.md#converting-and-testing-modules)).
+* **Whole programs:** hugo writes the same site, and the Caddy web server and etcd's server answer as in Go
+  ([the list](news/release-1-26-12-1.md#converting-and-testing-modules)). etcd needs
+  [a smaller database limit](KnownIssues.md#mapping-over-2-gb) than its default.
 * **Microsoft's TypeScript compiler:** it parses and type-checks TypeScript's own test files with the same result
   ([typescript-go-cs](https://github.com/ritchiecarroll/typescript-go-cs)).
 * **SQLite, twice:** translated from C to Go and then to C# ([sqlite-cs](https://github.com/ritchiecarroll/sqlite-cs)), and the C
