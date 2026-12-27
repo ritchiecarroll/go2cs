@@ -562,8 +562,9 @@ internal interface IFirstFieldView
     // ---- the promoted-field identity arm (COORD 2026-10-12) ----
 
     // Two managed-rooted field views of ONE root allocation at ONE Go offset are one Go pointer: the same allocation
-    // (AllocationId resolves an of() chain to its root) and the same order token (allocation base plus the Go offset,
-    // composed down the chain). T is the same by construction (Equals(ж<T>)), and a pointer of another type at that
+    // (ReferentObject resolves an of() chain to its root) and the same order token (allocation base plus the Go offset,
+    // composed down the chain). The root itself is asked and not its number: the numbers start again after 2^29
+    // allocations, so two live variables can hold one (J455; GolibTests PointerNumberReuseTests). T is the same by construction (Equals(ж<T>)), and a pointer of another type at that
     // offset is another Go type, never compared equal. Both tokens must be EXACT -- every hop's offset resolved from the
     // Go layout -- since an unresolved hop falls to a hash displacement that could agree by accident. A native-rooted view
     // keeps its address comparison above. Two zero-size fields at one offset compare equal here, which Go allows: "Pointers
@@ -572,8 +573,8 @@ internal interface IFirstFieldView
     private bool SameGoAddress(FieldRefBox<T> other) =>
         NativeSlotAddress == 0 && other.NativeSlotAddress == 0 &&
         OrderTokenIsExact && other.OrderTokenIsExact &&
-        AllocationId == other.AllocationId &&
-        PointerOrderToken == other.PointerOrderToken;
+        PointerOrderToken == other.PointerOrderToken &&
+        ReferenceEquals(ReferentObject, other.ReferentObject);
 
     // Whether this view's order token is base plus Go offsets all the way down: its own field's offset resolved, and its
     // source's token exact in turn (a root box's base is; an element view's index times the Go stride is).
