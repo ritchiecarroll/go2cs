@@ -385,6 +385,7 @@ internal static partial void main() {
     interfaceTies();
     definedTies();
     twoNames();
+    twoPointers();
 }
 
 } // end main_package

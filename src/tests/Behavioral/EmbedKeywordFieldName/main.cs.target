@@ -58,11 +58,11 @@ internal static nint IncC(this ref @checked b) {
     return b.n;
 }
 
-partial struct @string {
+partial struct Δstring {
     internal nint n;
 }
 
-internal static nint IncS(this ref @string b) {
+internal static nint IncS(this ref Δstring b) {
     b.n++;
     return b.n;
 }
@@ -74,7 +74,7 @@ partial struct Lexer {
     /*embed*/ internal @params @params;
     /*embed*/ internal @operator @operator;
     /*embed*/ internal @checked @checked;
-    /*embed*/ internal @string @string;
+    /*embed*/ internal Δstring @string;
 }
 
 internal static nint all(this ref Lexer l) {

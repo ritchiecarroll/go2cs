@@ -291,6 +291,8 @@ internal static partial void main() {
     show("mid.Deep", new mid.Deep(Own: new mid.Own(Sealed: v)), new mid.DeepжSealed(Ꮡ(new mid.Deep(Own: new mid.Own(Sealed: v)))));
     show("mid.Plain", new mid.Plain(Sealed: v), new mid_PlainжSealed(Ꮡ(new mid.Plain(Sealed: v))));
     fmt.Println(mid.Seal(new mid.Own(Sealed: v)), mid.Seal(new overMid(new mid.Own(Sealed: v))));
+
+    twoMethods();
 }
 
 internal static void show(@string name, params ꓸꓸꓸlibꓸSealed valuesʗp) {

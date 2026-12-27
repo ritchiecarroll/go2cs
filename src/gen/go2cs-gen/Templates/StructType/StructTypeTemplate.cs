@@ -3161,9 +3161,10 @@ internal class StructTypeTemplate : TemplateBase
         //     shell with no help;
         //   - value hops only leave it in the POINTER set alone. The value form mirrors its
         //     source's `this ref` and says so with [GoRecv], which keeps it out of the value set.
-        // A value-receiver method is forwarded by value either way.
+        // A value-receiver method is forwarded by value either way. So is one that the embed has through a pointer of its own,
+        // `[GoCopyBound] this ref J` over `J struct{ *Ptr }`: it is in J's value set, and so in this struct's.
         bool pointerReceiver = !method.IsBoxRecv && (method.IsRefRecv || method.IsGoRecv);
-        bool pointerSetOnly = pointerReceiver && !method.PathHasPointer;
+        bool pointerSetOnly = pointerReceiver && method.IsGoRecv && !method.PathHasPointer;
 
         if (pointerReceiver && method.IsRefRecv && method.GoDepth == 1)
             embedAccess = PointerReceiverHop(promotedStructType, promotedMemberName);

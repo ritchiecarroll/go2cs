@@ -119,4 +119,34 @@ func embeds() {
 	tell("beside a deeper one, pointer", &s, &s)
 	tell("over beside a deeper one", t, t)
 	tell("over beside a deeper one, pointer", &t, &t)
+
+	keeps()
+}
+
+// kept's method keeps its receiver, so it takes the pointer itself, which an embed under an alias has to hand it.
+type inn struct{ n int }
+
+var kept *inn
+
+func (i *inn) Keep() int { i.n++; kept = i; return kept.n }
+
+type innAlias = inn
+type keepByAlias struct{ *innAlias }
+type keepByName struct{ *inn }
+type keepByValue struct{ innAlias }
+type keeper interface{ Keep() int }
+
+func keeps() {
+	var k keeper = keepByAlias{&inn{40}}
+	fmt.Println("kept:", k.Keep(), k.Keep(), kept.n)
+	a := keepByAlias{&inn{1}}
+	k = &a
+	fmt.Println("kept pointer:", k.Keep(), a.n, kept == a.innAlias)
+	k = keepByName{&inn{5}}
+	fmt.Println("kept by name:", k.Keep(), kept.n)
+	v := keepByValue{inn{7}}
+	k = &v
+	fmt.Println("kept by value:", k.Keep(), v.n, kept == &v.innAlias)
+	b, ok := any(a).(keeper)
+	fmt.Println("kept asserted:", ok, b.Keep(), a.n)
 }

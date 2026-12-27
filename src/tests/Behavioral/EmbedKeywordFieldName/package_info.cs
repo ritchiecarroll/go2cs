@@ -71,8 +71,8 @@ public static partial class main_package
     internal partial struct @object {}
     internal partial struct @operator {}
     internal partial struct @params {}
-    internal partial struct @string {}
     internal partial struct mid {}
+    internal partial struct Δstring {}
     [GoBoxViews] public partial struct Lexer {}
     // </TypeAccessibility>
 

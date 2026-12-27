@@ -72,6 +72,11 @@ func (v *Visitor) visitArrayType(arrayType *ast.ArrayType, identType types.Type,
 		// An ERASED type parameter (`type ps []P` under `[P *cell]`) is not in the emitted parameter list, so its
 		// written name binds nothing: it takes the type system's rendering below, its pointer type (`[]ж<cell>`).
 		goTypeName = ident.Name
+
+		if ownName, own := predeclaredNamedType(v.info.TypeOf(arrayType.Elt), v.pkg); own {
+			goTypeName = ownName
+		}
+
 		csTypeName = convertToCSTypeName(goTypeName)
 	} else if eltType := v.info.TypeOf(arrayType.Elt); eltType != nil {
 		// Use the fully-qualified name (getFullyQualifiedTypeName) rather than the package-aliased form: the

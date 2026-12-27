@@ -2653,69 +2653,6 @@ Tracked in [#148](https://github.com/ritchiecarroll/go2cs/issues/148).
      them a field further down now convert and call Go's choice. The refusal is pinned by GenTests
      ForeignHiddenDepthRankTests. Measured on linux/amd64 beside go run at 1.26.12. -->
 
-## <a id="an-assertion-misses-a-method-beside-another-packages-struct-that-has-it-from-an-interface"></a>An assertion misses a method that another package's struct also has, from an interface further down {#an-assertion-misses-a-method-beside-another-packages-struct-that-has-it-from-an-interface}
-
-**Symptom.** Package `lib` has `type Decoder interface{ Decode() string }`, `type Near struct{ Decoder }`,
-`type Far struct{ Near }`, and a struct `V` that declares `Decode`. In your package:
-
-```go
-type mine struct{ lib.V }
-type S struct {
-	lib.Far
-	mine
-}
-```
-
-Go gives S the `Decode` of `V`, which is one level nearer than the interface in `lib.Far`, and `s.Decode()` calls it here
-too. But `_, ok := any(s).(lib.Decoder)` sets `ok` to false, **with no message**, for `s` and for `&s`, and a type switch
-takes its `default`. It is the same for every interface that asks for that method, also one with an unexported method, and
-for `fmt`: with `String` in place of `Decode`, `fmt.Println(s)` prints the fields and does not call `String`. A
-conversion, `var d lib.Decoder = s`, does not build (CS1929). 1.26.11.1 fails in the same way, and in more forms.
-
-It takes all three: `lib.Far` has the method from an embedded interface, not from a struct; you embed `lib.Far` itself; and
-the method Go selects sits behind another embed (`mine`), not in a struct that S embeds directly.
-
-**Workaround.** Declare the method on S, `func (s S) Decode() string { return s.mine.Decode() }`, or put `lib.Far` in a struct
-of your own, `type far struct{ lib.Far }`, and embed that. Either one also makes the conversion build. If the struct with
-the interface sits behind an unexported embed, see also
-[the entry above](#a-method-promoted-behind-another-packages-hidden-fields-beside-a-deeper-local-one-is-refused).
-
-Tracked in [#83](https://github.com/ritchiecarroll/go2cs/issues/83).
-<!-- 2026-12-25 (R, claude/r-sealed-note; J268): found by claude/r-probe-programs cases/promotion/g14. Each form and both
-     workarounds were built and run beside go run at 1.26.12, windows/amd64, with the packages of 1e78772c53 and with
-     1.26.11.1; the workarounds hold for 1.26.12.1 only. -->
-
-## <a id="an-assertion-misses-a-method-through-another-packages-hidden-embedded-interface"></a>An assertion misses a method that comes through another package's unexported embedded interface {#an-assertion-misses-a-method-through-another-packages-hidden-embedded-interface}
-
-**Symptom.** Package `lib` has a struct with an unexported interface in it, and an exported interface with the same method:
-
-```go
-type wer interface{ W() string }
-type Wer interface{ W() string }
-type K struct {
-	wer
-	N int
-}
-```
-
-Your struct embeds it, `type T struct{ lib.K }`. In Go a T has the method `W`. Here `t.W()` is right, but
-`_, ok := any(t).(lib.Wer)` sets `ok` to false, **with no message**, for `t` and for `&t`, and a type switch takes its
-`default`. `fmt` asks in the same way: where the method is `String` or `Error`, `fmt.Println(t)` prints the fields. An
-assertion on the `lib.K` itself is right.
-
-The same happens by value, and not for `&t`, where `lib`'s struct embeds a pointer to a struct that has the method:
-`type J struct{ *Ptr; N int }` and `type T struct{ lib.J }`. go2cs 1.26.11.1 fails in the same ways.
-
-**Workaround.** Declare the method on your struct: `func (t T) W() string { return t.K.W() }`. Or, for the unexported
-interface, name each conversion once in your package, and the assertions find it: `var _ lib.Wer = T{}` for the value and
-`var _ lib.Wer = (*T)(nil)` for the pointer. For the embedded pointer, the method, or put `&t` in the `any`.
-
-Tracked in [#87](https://github.com/ritchiecarroll/go2cs/issues/87).
-<!-- 2026-12-25 (P6, J317; January). Found by a look at row 545 with random programs. Run on linux/amd64 beside go1.26.12
-     with the converter of 094c687c2f and with 1.26.11.1: the value and the pointer, an assertion, a type switch and
-     fmt.Println with a String method; both workarounds with 1.26.12.1's state only. The method does not build with
-     1.26.11.1 (CS0122). `var _ lib.Mer = T{}` for the embedded pointer does not build (CS1620). -->
-
 ## <a id="a-slice-type-parameter-indexed-by-a-wide-integer-or-put-in-a-literal"></a>In a generic function over `S ~[]E`, an index of a wide or unsigned type, or the slice in a literal, does not build {#a-slice-type-parameter-indexed-by-a-wide-integer-or-put-in-a-literal}
 
 **Symptom.** Two uses of a value whose type is a type parameter such as `S ~[]E` do not build. 1.26.11.1 fails in the same way.
@@ -2828,17 +2765,6 @@ With `type loc struct{ n int }` declared inside `main`, `%T` of `G[loc]{}` print
 
 Tracked in [#49](https://github.com/ritchiecarroll/go2cs/issues/49).
 <!-- 2026-12-23 (C4, truth pass): truth pass finding N3. Measured on linux/amd64 beside go run at 1.26.12. -->
-
-## <a id="a-struct-that-embeds-two-pointers-and-another-packages-type-may-not-convert-to-an-interface"></a>A struct that embeds two pointers and another package's type may not convert to an interface {#a-struct-that-embeds-two-pointers-and-another-packages-type-may-not-convert-to-an-interface}
-
-`type T struct { *A; lib.Str; *B }`, where Go promotes the interface's methods from inside `*B` and that method is declared in
-`lib`, does not build when a T is converted to the interface: CS1501, "No overload for method 'Dec' takes 1 arguments". The
-generated forward goes to `lib.Str`, which does not have the method. **Workaround:** declare the methods on T,
-`func (t T) Dec() string { return t.B.Dec() }`.
-
-Tracked in [#111](https://github.com/ritchiecarroll/go2cs/issues/111).
-<!-- 2026-12-23 (C4, truth pass): found by a random-module generator (seed 39), reduced to the shape above. Measured on
-     linux/amd64 beside go run at 1.26.12. -->
 
 ## <a id="a-value-method-through-a-nil-pointer-panics-with-the-wrapper-text"></a>A value method called through a nil pointer can panic with Go's wrapper text where Go prints the nil-pointer text {#a-value-method-through-a-nil-pointer-panics-with-the-wrapper-text}
 
@@ -3061,16 +2987,25 @@ Tracked in [#148](https://github.com/ritchiecarroll/go2cs/issues/148).
      emission (no adapter for the pair implements buffersWriter; the test package records only testMockTCPConn -> net.Conn),
      not from a run. -->
 
-## <a id="an-interface-with-unexported-methods-of-one-name-from-two-packages-does-not-build"></a>An interface that embeds two interfaces with unexported methods of one name, from two packages, does not build {#an-interface-with-unexported-methods-of-one-name-from-two-packages-does-not-build}
+## <a id="an-interface-with-unexported-methods-of-one-name-from-two-packages-does-not-build"></a>An interface with unexported methods of one name and different signatures, from two packages, does not build {#an-interface-with-unexported-methods-of-one-name-from-two-packages-does-not-build}
 
-`type Both interface { lib.A; Sealer }`, where `lib.A` and your package's `Sealer` each declare an unexported `seal`, has two
-methods in Go, since each belongs to its own package. The converted interface declares `seal` twice, and the build stops with
-CS0111. **Workaround:** give the method in your package another name. Declaring it in the interface itself
-(`interface { lib.A; seal() string }`) builds.
+`type Both interface { lib.A; Sealer }`, where `lib.A` has an unexported `seal() string` and your package's `Sealer` a
+`seal(n int) (int, bool)`, has two methods in Go, since each belongs to its own package. The converted interface's helper
+classes have one method per name, and the build stops with CS0535, or with CS0738 where only the results differ. It makes no
+difference whether your package's method comes from an embedded interface or is declared in `Both` itself. **Workaround:** give
+the method in your package another name.
+
+With go2cs 1.26.12.1 or earlier, two methods of the same signature do not build either (CS0111) when both come from embedded
+interfaces. That is fixed on master after go2cs 1.26.12.1, in the converter; on 1.26.12.1, declare the method in the interface
+itself (`interface { lib.A; seal() string }`).
 
 Tracked in [#112](https://github.com/ritchiecarroll/go2cs/issues/112).
 <!-- 2026-12-22 (C4, claude/c4-unexported-name-identity): measured on linux/amd64, before that seat and with it. A STRUCT with
      both methods is right (row UnexportedNameIdentity). -->
+<!-- 2026-12-27 (C4, claude/c4-fix-two-unexported-of-one-name; issue 112): the interface declares its own package's method, and the
+     other package's stays where it is declared (writeMergedEmbeddedMethods). Row UnexportedNameIdentity, twomethods.go. The two
+     signatures: the shells of InterfaceShellEmitter.cs take one method per name, and without a shell an assertion would be false
+     with no message, so they stay loud. Measured on linux/amd64 beside go run at 1.26.12. -->
 
 ## <a id="method-value-past-unexported-embed-refused"></a>A method value bound past another package's unexported embed is refused {#method-value-past-unexported-embed-refused}
 
@@ -5384,35 +5319,6 @@ Tracked in [#93](https://github.com/ritchiecarroll/go2cs/issues/93).
      which runtime.GOROOT() falls back to); `go build -trimpath` records none and prints the converted program's
      error, `UTC unknown time zone Europe/Berlin`. That control is the cause: the fallback, not the zone lookup. -->
 
-## <a id="generic-element-named-like-a-net-generic-type"></a>A generic element named like a .NET generic type is ambiguous {#generic-element-named-like-a-net-generic-type}
-
-**Symptom.** A test project fails to build with CS0104 (an ambiguous reference) when an internal `_test.go` file
-declares a named slice, array, map, channel or pointer type whose element is a generic type of the package under
-test named like a generic type of System.Collections.Generic or System.Numerics: production `type List[T any]
-struct{...}` and, in the test file, `type lists []List[int]`. The same holds for `Stack`, `Queue`, `Dictionary` and
-`Vector`.
-
-**Cause.** The generated part for the named type spells an element from the production package in full only when the
-element's name is not generic. A generic name keeps its spelling, and the part's own `using
-System.Collections.Generic;` and the project's `global using System.Numerics;` bring in a type of the same name and
-arity at the same level as the production package. A non-generic name (`type DecimalSlice []Decimal`) is spelled in
-full and builds.
-
-**Workaround.** Give the generic type a name that System.Collections.Generic and System.Numerics do not declare
-(`ItemList` for `List`).
-
-Tracked in [#123](https://github.com/ritchiecarroll/go2cs/issues/123).
-
-<!-- 2026-12-09, P4 seat 5 fold (P3 000534Z SHOULD-FIX 2): QualifyOtherPackageClassNames' regex skips a name followed
-     by `<`, so the rule in ConversionStrategies-Reference/source-generators.md ("A wrapper spells an element from
-     another package class in full") stops at generic names; P3 read the tie from TemplateBase.cs's usings and the
-     project's global usings. Census at Go 1.26.11 (internal _test.go named slice, array, map, chan or pointer types
-     instantiating a generic production type of the same package; positive-controlled on a planted List[int]): std 0
-     (894 dirs), module cache 0 (3570 dirs, toolchain copies skipped), so none named like a .NET generic type
-     either. Pinned by GenTests
-     KnownIssueAGenericElementNamedLikeADotNetGenericTypeIsAmbiguous (TestClassSystemNameElementTests.cs), which
-     asserts the CS0104 on List<>; a cure turns it red and retires this entry. -->
-
 ## <a id="a-program-that-imports-runtime-cgo-and-has-no-c-code-does-not-restore"></a>A program that imports `runtime/cgo` and has no C code does not restore {#a-program-that-imports-runtime-cgo-and-has-no-c-code-does-not-restore}
 
 **Symptom.** A Go program without `import "C"` uses `cgo.NewHandle` to pass a Go value as a number. It converts, and `dotnet build`
@@ -5456,33 +5362,6 @@ Tracked in [#132](https://github.com/ritchiecarroll/go2cs/issues/132).
 <!-- 2026-12-25 (P5, January): same reading. Seventeen shapes over a package params, linux/amd64, packages of 1e78772c53: three
      lines lack the @ (a package variable and a struct's field calling the promoted method, the address of a promoted field of a
      parameter); with the import renamed the program of eight shapes builds and equals go run. -->
-
-## <a id="a-type-named-error-or-string-can-fail-to-build"></a>A type named `error` or `string` can fail to build {#a-type-named-error-or-string-can-fail-to-build}
-
-**Symptom.** A package that declares its own type under one of two predeclared names converts, and its C# project does
-not build:
-
-- `type error interface{ Fail() string }`, when a type of the package is used as that `error`: CS0104, `'error' is an
-  ambiguous reference`, in `package_info.cs`;
-- `type string []byte`, or any other defined type over a byte slice named `string`: CS0539, `TryGetString` in the
-  type's generated part.
-
-**Cause.** The runtime library has types of the same names. `package_info.cs` names the interface outside the package's
-class, where both are in scope, and the generated part of a byte-slice type writes `@string` for the Go string where the
-package's own type is nearer.
-
-**Workaround.** Give the type another name (`failure`, `text`). A type parameter, a local variable or a type switch
-guard may take a predeclared name, with one exception: beside a local variable named `nil`, a literal of a generic container
-that leaves out the type of a struct element and sets the struct's own field named `nil`, `list[rec]{0: {nil: 1}}`, does not
-build (`GO2CS1003`, `unknown field Δnil`). Write the element's type: `list[rec]{rec{nil: 1}}`.
-
-Tracked in [#123](https://github.com/ritchiecarroll/go2cs/issues/123).
-
-<!-- 2026-12-22, H (claude/h-odd-names), COORD's list from a reviewer's syntax hunt at 3f7dca663b, shapes 4 and 5;
-     reproduced at f006e61039 with one program each. The four other shapes of the list are cured by the same branch
-     (PredeclaredNameShadows). -->
-<!-- 2026-12-23 (C4, truth pass): a local `iota`, variable or constant, builds and is right in the seven forms tried, Go's
-     test/const8.go among them. Measured on linux/amd64 beside go run at 1.26.12. -->
 
 ## <a id="a-field-named-nil-in-a-literal-with-its-type-left-out-inside-a-generic-slice-or-map-does-not-build"></a>A field named `nil`, in a literal with its type left out inside another package's generic slice or map type, does not build {#a-field-named-nil-in-a-literal-with-its-type-left-out-inside-a-generic-slice-or-map-does-not-build}
 
@@ -6673,6 +6552,147 @@ These issues are fixed and affect only the releases each entry names.
      releases before 1.26.11.1". The named-context shift entry below is in 1.26.11.1 itself (its Limitations bullet is
      at nuget-1.26.11.1, line 236 of that tag's Limitations page) and cured on master, so the sentence now says what every entry here
      shares. -->
+
+## <a id="a-type-named-error-or-string-can-fail-to-build"></a>With go2cs 1.26.12.1 or earlier, a type named `error` or `string` can fail to build {#a-type-named-error-or-string-can-fail-to-build}
+
+**Symptom.** A package that declares its own type or alias under a predeclared name converts, and its C# project does not
+build. Most such names are affected (`string`, `error`, `bool`, `byte`, `uintptr` and the sized number types):
+
+- `type error interface{ Fail() string }`, when a type of the package is used as that `error`: CS0104, `'error' is an
+  ambiguous reference`, in `package_info.cs`;
+- `type string []byte`: CS0539, `TryGetString` in the type's generated part, and CS0030 at a conversion of a literal,
+  `string("abc")`;
+- `type int64 = int8`: CS1537, the alias appeared previously.
+
+**Cause.** The runtime library or the project has the same names, and the package's type is written with them. The converter
+renames such a type now (`Δstring`), as it does one named `any` or `rune`; `%T` and reflection keep Go's name.
+
+Fixed on master after go2cs 1.26.12.1, in the converter: convert the module again.
+
+**Workaround on 1.26.12.1.** Give the type another name (`failure`, `text`).
+
+<!-- 2026-12-22, H (claude/h-odd-names), COORD's list from a reviewer's syntax hunt at 3f7dca663b, shapes 4 and 5;
+     reproduced at f006e61039 with one program each. The four other shapes of the list are cured by the same branch
+     (PredeclaredNameShadows). -->
+<!-- 2026-12-23 (C4, truth pass): a local `iota`, variable or constant, builds and is right in the seven forms tried, Go's
+     test/const8.go among them. Measured on linux/amd64 beside go run at 1.26.12. -->
+<!-- 2026-12-27 (C4, claude/c4-fix-names-of-golib; issue 123): row PredeclaredTypeNames; ten random programs with their types
+     renamed to predeclared names, none of which built before. -->
+
+## <a id="generic-element-named-like-a-net-generic-type"></a>With go2cs 1.26.12.1 or earlier, a generic element named like a .NET generic type is ambiguous {#generic-element-named-like-a-net-generic-type}
+
+**Symptom.** A test project fails to build with CS0104 (an ambiguous reference) when an internal `_test.go` file
+declares a named slice, array, map, channel or pointer type whose element is a generic type of the package under
+test named like a generic type of System.Collections.Generic or System.Numerics: production `type List[T any]
+struct{...}` and, in the test file, `type lists []List[int]`. The same holds for `Stack`, `Queue`, `Dictionary` and
+`Vector`.
+
+**Cause.** The generated part for the named type spells an element from the production package in full only when the
+element's name is not generic. A generic name keeps its spelling, and the part's own `using
+System.Collections.Generic;` and the project's `global using System.Numerics;` bring in a type of the same name and
+arity at the same level as the production package. A non-generic name (`type DecimalSlice []Decimal`) is spelled in
+full and builds.
+
+Fixed on master after go2cs 1.26.12.1, in the packages: converted code need not be converted again.
+
+**Workaround on 1.26.12.1.** Give the generic type a name that System.Collections.Generic and System.Numerics do not declare
+(`ItemList` for `List`).
+
+
+<!-- 2026-12-09, P4 seat 5 fold (P3 000534Z SHOULD-FIX 2): QualifyOtherPackageClassNames' regex skips a name followed
+     by `<`, so the rule in ConversionStrategies-Reference/source-generators.md ("A wrapper spells an element from
+     another package class in full") stops at generic names; P3 read the tie from TemplateBase.cs's usings and the
+     project's global usings. Census at Go 1.26.11 (internal _test.go named slice, array, map, chan or pointer types
+     instantiating a generic production type of the same package; positive-controlled on a planted List[int]): std 0
+     (894 dirs), module cache 0 (3570 dirs, toolchain copies skipped), so none named like a .NET generic type
+     either. -->
+<!-- 2026-12-27 (C4, claude/c4-fix-names-of-golib; issue 123): the lookup takes a generic name at its number of type arguments.
+     GenTests ATestClassWrapperOverAProductionGenericNamedLikeADotNetGenericCompiles. -->
+
+## <a id="a-struct-that-embeds-two-pointers-and-another-packages-type-may-not-convert-to-an-interface"></a>With go2cs 1.26.12.1 or earlier, a struct that embeds two pointers and another package's type may not convert to an interface {#a-struct-that-embeds-two-pointers-and-another-packages-type-may-not-convert-to-an-interface}
+
+`type T struct { *A; lib.Str; *B }`, where Go promotes the interface's methods from inside `*B` and that method is declared in
+`lib`, does not build when a T is converted to the interface: CS1501, "No overload for method 'Dec' takes 1 arguments". The
+generated forward goes to `lib.Str`, which does not have the method. Fixed on master after go2cs 1.26.12.1, in the packages: converted code need not be
+converted again. **Workaround on 1.26.12.1:** declare the methods on T,
+`func (t T) Dec() string { return t.B.Dec() }`.
+
+<!-- 2026-12-23 (C4, truth pass): found by a random-module generator (seed 39), reduced to the shape above. Measured on
+     linux/amd64 beside go run at 1.26.12. -->
+<!-- 2026-12-27 (C4, claude/c4-fix-two-pointer-embeds; issue 111): the generator listed the methods that a pointer embed's type
+     declares, not those it promotes. Row PromotedForeignDepth, twopointers.go. -->
+
+## <a id="an-assertion-misses-a-method-through-another-packages-hidden-embedded-interface"></a>With go2cs 1.26.12.1 or earlier, an assertion misses a method that comes through another package's unexported embedded interface {#an-assertion-misses-a-method-through-another-packages-hidden-embedded-interface}
+
+**Symptom.** Package `lib` has a struct with an unexported interface in it, and an exported interface with the same method:
+
+```go
+type wer interface{ W() string }
+type Wer interface{ W() string }
+type K struct {
+	wer
+	N int
+}
+```
+
+Your struct embeds it, `type T struct{ lib.K }`. In Go a T has the method `W`. Here `t.W()` is right, but
+`_, ok := any(t).(lib.Wer)` sets `ok` to false, **with no message**, for `t` and for `&t`, and a type switch takes its
+`default`. `fmt` asks in the same way: where the method is `String` or `Error`, `fmt.Println(t)` prints the fields. An
+assertion on the `lib.K` itself is right.
+
+The same happens by value, and not for `&t`, where `lib`'s struct embeds a pointer to a struct that has the method:
+`type J struct{ *Ptr; N int }` and `type T struct{ lib.J }`. go2cs 1.26.11.1 fails in the same ways.
+
+**Fix.** Fixed on master after go2cs 1.26.12.1. For the unexported interface convert again with it: the struct declares the
+promoted method now. The embedded pointer is cured by the packages alone.
+
+**Workaround on 1.26.12.1.** Declare the method on your struct: `func (t T) W() string { return t.K.W() }`. Or, for the unexported
+interface, name each conversion once in your package, and the assertions find it: `var _ lib.Wer = T{}` for the value and
+`var _ lib.Wer = (*T)(nil)` for the pointer. For the embedded pointer, the method, or put `&t` in the `any`.
+
+Tracked in [#87](https://github.com/ritchiecarroll/go2cs/issues/87).
+<!-- 2026-12-25 (P6, J317; January). Found by a look at row 545 with random programs. Run on linux/amd64 beside go1.26.12
+     with the converter of 094c687c2f and with 1.26.11.1: the value and the pointer, an assertion, a type switch and
+     fmt.Println with a String method; both workarounds with 1.26.12.1's state only. The method does not build with
+     1.26.11.1 (CS0122). `var _ lib.Mer = T{}` for the embedded pointer does not build (CS1620). -->
+<!-- 2026-12-27 (C4, claude/c4-fix-missed-promotions; issue 87): unwrittenPromotions.go for the interface; for the pointer the
+     generator passed on a value-set method as a pointer method, and a conversion lacked a `ref` (CS1620). Row
+     ForeignInterfaceFieldPromotion, missed.go. -->
+
+## <a id="an-assertion-misses-a-method-beside-another-packages-struct-that-has-it-from-an-interface"></a>With go2cs 1.26.12.1 or earlier, an assertion misses a method that another package's struct also has, from an interface further down {#an-assertion-misses-a-method-beside-another-packages-struct-that-has-it-from-an-interface}
+
+**Symptom.** Package `lib` has `type Decoder interface{ Decode() string }`, `type Near struct{ Decoder }`,
+`type Far struct{ Near }`, and a struct `V` that declares `Decode`. In your package:
+
+```go
+type mine struct{ lib.V }
+type S struct {
+	lib.Far
+	mine
+}
+```
+
+Go gives S the `Decode` of `V`, which is one level nearer than the interface in `lib.Far`, and `s.Decode()` calls it here
+too. But `_, ok := any(s).(lib.Decoder)` sets `ok` to false, **with no message**, for `s` and for `&s`, and a type switch
+takes its `default`. It is the same for every interface that asks for that method, also one with an unexported method, and
+for `fmt`: with `String` in place of `Decode`, `fmt.Println(s)` prints the fields and does not call `String`. A
+conversion, `var d lib.Decoder = s`, does not build (CS1929). go2cs 1.26.11.1 fails in the same way, and in more forms.
+
+It takes all three: `lib.Far` has the method from an embedded interface, not from a struct; you embed `lib.Far` itself; and
+the method Go selects sits behind another embed (`mine`), not in a struct that S embeds directly.
+
+**Fix.** Fixed on master after go2cs 1.26.12.1; convert again with it. The struct declares the promoted method now.
+
+**Workaround on 1.26.12.1.** Declare the method on S, `func (s S) Decode() string { return s.mine.Decode() }`, or put `lib.Far` in a struct
+of your own, `type far struct{ lib.Far }`, and embed that. Either one also makes the conversion build. If the struct with
+the interface sits behind an unexported embed, see also
+[the entry above](#a-method-promoted-behind-another-packages-hidden-fields-beside-a-deeper-local-one-is-refused).
+
+Tracked in [#83](https://github.com/ritchiecarroll/go2cs/issues/83).
+<!-- 2026-12-25 (R, claude/r-sealed-note; J268): found by claude/r-probe-programs cases/promotion/g14. Each form and both
+     workarounds were built and run beside go run at 1.26.12, windows/amd64, with the packages of 1e78772c53 and with
+     1.26.11.1; the workarounds hold for 1.26.12.1 only. -->
+<!-- 2026-12-27 (C4, claude/c4-fix-missed-promotions; issue 83): unwrittenPromotions.go. Row ForeignInterfaceFieldPromotion, missed.go. -->
 
 ## <a id="the-stack-trace-of-a-panic-that-ends-the-program-can-stop-early"></a>With go2cs 1.26.12.1 or earlier, the stack trace of a panic that ends the program can stop early {#the-stack-trace-of-a-panic-that-ends-the-program-can-stop-early}
 

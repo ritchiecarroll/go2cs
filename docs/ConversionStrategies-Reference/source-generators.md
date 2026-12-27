@@ -659,7 +659,7 @@ internal test file's class (`<pkg>_internal_test_package`) reads its production 
 package_test_info.cs's `global using static <pkg>_package`, and a dot import adds one of its own. That using sits
 at the same level as the converted project's `global using System;` and `global using System.Numerics;`, so a Go
 type named like one of their types (`Decimal`, `Complex`, `Attribute`, `Stack`) would be ambiguous at every
-mention. The generator looks each bare, non-generic name up at the type's declaration and, when it resolves to a
+mention. The generator looks each bare name up at the type's declaration and, when it resolves to a
 type nested in another package class, spells that type in full: `global::go.convertedtestharness_package.Decimal`,
 the type the bare name meant in the declaring file. Builtins (`@string`, `nint`) and aliases are nested in no
 package class and keep their spelling, and so does the declaration's own type parameter (`Stack<T> /*[]T*/` over a
@@ -673,10 +673,10 @@ test project reaches as an assembly: `partial struct myIndex /*global::go.dec_pa
 wrapper over a production struct forwards its fields. A hand-written bare comment (`/*Index*/`) over such a type
 takes the plain arm instead and is neither.
 
-A generic name from another class (`Box<T>`) is not respelled, and one named like a generic type of
-System.Collections.Generic or System.Numerics (`List[T]`, `Stack[T]`, `Queue[T]`, `Vector[T]`) still ties with it
-as an element (CS0104); only its type arguments are spelled in full. See the Known issue
-[a generic element named like a .NET generic type is ambiguous](../KnownIssues.md#generic-element-named-like-a-net-generic-type).
+A generic name is looked up at the number of type arguments it is written with, at any depth, so one named like a
+generic type of System.Collections.Generic or System.Numerics (`List[T]`, `Stack[T]`, `Queue[T]`, `Vector[T]`) is
+spelled in full too: `[]List<nint>` is `global::go.dec_package.List<nint>`. golib's own (`slice<T>`, `map<K, V>`) are
+nested in no package class and keep their spelling.
 
 The rule keys on where a name binds, not on a list of System names, so a type a later .NET release adds to one of
 those namespaces is covered without a change.

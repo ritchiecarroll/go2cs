@@ -693,6 +693,10 @@ func (v *Visitor) getAliasQualifiedTypeName(t types.Type, isUnderlying bool) str
 		}
 	}
 
+	if name, ok := predeclaredNamedType(t, v.pkg); ok {
+		return name
+	}
+
 	typeName := strings.ReplaceAll(t.String(), "..", "")
 	packagePathPrefix := v.pkg.Path() + "."
 
@@ -1152,6 +1156,10 @@ func (v *Visitor) getFullyQualifiedTypeName(t types.Type, isUnderlying bool) str
 
 			return qualifier + name
 		}
+	}
+
+	if name, ok := predeclaredNamedType(t, v.pkg); ok {
+		return name
 	}
 
 	typeName := strings.ReplaceAll(t.String(), "..", "")
@@ -2356,6 +2364,8 @@ func renderCSFullTypeNameAs(typeName string, rootNested bool, declared bool) str
 				base = getCollisionAvoidanceIdentifier(base)
 			}
 
+			base = foreignPredeclaredTypeName(base)
+
 			// A generic type of the package that the current method's holder cannot name bare
 			// (holderHiddenTypes) is named through its declaring class, as the leaf below names a
 			// type without arguments.
@@ -2396,6 +2406,8 @@ func renderCSFullTypeNameAs(typeName string, rootNested bool, declared bool) str
 	if declared {
 		builtinSpelling = ""
 	}
+
+	typeName = foreignPredeclaredTypeName(typeName)
 
 	switch builtinSpelling {
 	case "int":
@@ -2456,6 +2468,11 @@ func renderCSFullTypeNameAs(typeName string, rootNested bool, declared bool) str
 			if hidden := holderHiddenTypeName(typeName); hidden != "" {
 				return RootNamespace + "." + hidden
 			}
+		}
+
+		// A bare predeclared name is Go's type, whatever the package declares (predeclaredTypeNames).
+		if !declared && predeclaredTypeNames[typeName] && nameCollisions[typeName] {
+			return fmt.Sprintf("%s.%s", RootNamespace, getCoreSanitizedIdentifier(typeName))
 		}
 
 		// A generic name reaches here with its arguments already rendered, and a directional channel argument

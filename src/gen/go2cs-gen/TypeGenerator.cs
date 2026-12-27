@@ -1474,9 +1474,8 @@ public class TypeGenerator : ISourceGenerator
         return GlobalQualify(QualifyOtherPackageClassNames(result, semanticModel, site));
     }
 
-    // A bare, non-generic name in a definition comment: not after a `.`, `::` or another name character, and not
-    // followed by `<`, `.` or `::`.
-    private static readonly Regex s_bareTypeNameRegex = new(@"(?<![\p{L}\p{N}_.:@])@?[\p{L}_][\p{L}\p{N}_]*(?![\p{L}\p{N}_]|\s*[<.:])", RegexOptions.Compiled);
+    // A bare name in a definition comment: not after a `.`, `::` or another name character, and not followed by `.` or `::`.
+    private static readonly Regex s_bareTypeNameRegex = new(@"(?<![\p{L}\p{N}_.:@])@?[\p{L}_][\p{L}\p{N}_]*(?![\p{L}\p{N}_]|\s*[.:])", RegexOptions.Compiled);
 
     // Spells in full each bare name in an element, key, value or pointee that binds to a type of ANOTHER Go package
     // class. The definition comment spells a name as the declaring file sees it, and the generated part reaches it
@@ -1489,7 +1488,8 @@ public class TypeGenerator : ISourceGenerator
     // declaration's own type parameters: the lookup runs at the declaration's first token, where they are not yet in
     // scope, so `Stack<T> /*[]T*/` over a package that declares a type T would otherwise name that type. At the
     // declaration both usings are in scope, so the lookup can answer with both: the package class's type is the one Go
-    // means. GenTests: TestClassSystemNameElementTests.
+    // means. A generic name is looked up at the number of type arguments it is written with: `List<nint>` over a
+    // production `type List[T any]` ties with System.Collections.Generic's. GenTests: TestClassSystemNameElementTests.
     private static string QualifyOtherPackageClassNames(string typeName, SemanticModel semanticModel, SyntaxNode site)
     {
         if (semanticModel.GetDeclaredSymbol(site) is not INamedTypeSymbol { ContainingType: { } declaringClass } declared)
@@ -1500,9 +1500,11 @@ public class TypeGenerator : ISourceGenerator
             if (declared.TypeParameters.Any(parameter => parameter.Name == match.Value.TrimStart('@')))
                 return match.Value;
 
+            int arity = TypeArgumentCount(typeName, match.Index + match.Length);
+
             INamedTypeSymbol[] candidates = semanticModel.LookupNamespacesAndTypes(site.SpanStart, name: match.Value.TrimStart('@'))
                 .OfType<INamedTypeSymbol>()
-                .Where(type => type.Arity == 0)
+                .Where(type => type.Arity == arity)
                 .ToArray();
 
             if (candidates.Any(type => SymbolEqualityComparer.Default.Equals(type.ContainingType, declaringClass)))
@@ -1512,8 +1514,37 @@ public class TypeGenerator : ISourceGenerator
                 .Where(type => type.ContainingType?.Name.EndsWith(PackageSuffix, StringComparison.Ordinal) == true)
                 .ToArray();
 
-            return packageTypes.Length == 1 ? packageTypes[0].ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) : match.Value;
+            return packageTypes.Length == 1 ? packageTypes[0].ToDisplayString(s_fullNameWithoutArguments) : match.Value;
         });
+    }
+
+    private static readonly SymbolDisplayFormat s_fullNameWithoutArguments = SymbolDisplayFormat.FullyQualifiedFormat.WithGenericsOptions(SymbolDisplayGenericsOptions.None);
+
+    // The type arguments of the name that ends at end: the top-level commas plus one of a `<…>` that opens there, or 0. A
+    // channel's arrow (`chan<- T`) opens none.
+    private static int TypeArgumentCount(string typeName, int end)
+    {
+        bool opensList(int index) => typeName[index] == '<' && (index + 1 == typeName.Length || typeName[index + 1] != '-');
+
+        if (end >= typeName.Length || !opensList(end))
+            return 0;
+
+        int count = 1;
+        int depth = 0;
+
+        for (int i = end; i < typeName.Length; i++)
+        {
+            char letter = typeName[i];
+
+            if (letter is '(' or '[' || opensList(i))
+                depth++;
+            else if (letter is '>' or ')' or ']' && --depth == 0)
+                break;
+            else if (letter == ',' && depth == 1)
+                count++;
+        }
+
+        return count;
     }
 
     // Walks a defined-type-over-defined-type chain to its ARRAY-backed bottom, recursively — Go

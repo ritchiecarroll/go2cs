@@ -904,6 +904,9 @@ public class ImplementGenerator : ISourceGenerator
                     else if (contestedHopPaths.TryGetValue(declaredName, out List<string>? contested) &&
                              contested.Find(each => each.Split('.')[0].TrimStart('@') == selected) is { } selectedPath)
                         multiEmbedHopPaths[declaredName] = selectedPath;
+                    // The embed promotes the method itself: the paths hold the ones it declares.
+                    else if (!multiEmbedHopPaths.ContainsKey(declaredName))
+                        multiEmbedHopPaths[declaredName] = $"{embedHops.Find(hop => hop.Name.TrimStart('@') == selected).Name}.Value";
                 }
 
                 foreach (string name in hopExcluded)
@@ -2464,6 +2467,11 @@ public class ImplementGenerator : ISourceGenerator
                                              ResolveValueEmbedType(structType, holderHop.Name) is INamedTypeSymbol holderHopType
                     ? ValueEmbedHolderClasses(holderHopType)
                     : null,
+                ValueEmbedHopByRefMethods = soleValueHop is { } byRefHop && soleValueHopForeign &&
+                                            ResolveValueEmbedType(structType, byRefHop.Name) is INamedTypeSymbol byRefHopType
+                    ? new(StructDeclarationSyntaxExtensions.GetForeignValueReceiverMethods(byRefHopType)
+                        .Where(receiver => receiver.Value == RefKind.Ref).Select(receiver => receiver.Key), StringComparer.Ordinal)
+                    : [],
                 ForeignInstancePaths = structType is INamedTypeSymbol instanceWalkType
                     ? ForeignInstanceMemberPaths(instanceWalkType, partialMethods, syntaxContext.SemanticModel.Compilation.Assembly,
                         (member, path, rival) => ReportUnrankedMember(context, attributeSyntax, instanceWalkType, member, path, rival, unrankedMembers))

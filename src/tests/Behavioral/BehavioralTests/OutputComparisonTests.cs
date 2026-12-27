@@ -3557,6 +3557,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckPredeclaredNameShadows() => CheckTarget("PredeclaredNameShadows");
 
     [TestMethod]
+    public void CheckPredeclaredTypeNames() => CheckTarget("PredeclaredTypeNames");
+
+    [TestMethod]
     public void CheckPrintfFormatCommaParen() => CheckTarget("PrintfFormatCommaParen");
 
     [TestMethod]
