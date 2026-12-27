@@ -916,10 +916,6 @@ type Visitor struct {
 	// (see markSliceIntoTypeParamSlots). convExpr wraps its rendering through sliceIntoTypeParamSlot.
 	sliceIntoTypeParamSlots map[ast.Expr]types.Type
 
-	// coreFromTypeParamSlots maps an element or field of a composite literal, or the operand of a send, whose type is a
-	// type parameter over a slice or map to that unnamed slice or map type, which Go assigns it to. convExpr converts it.
-	coreFromTypeParamSlots map[ast.Expr]types.Type
-
 	// foreignStructMoveSlots maps an expression to the struct types it moves between, both of other packages and one of
 	// them unnamed (see markForeignStructMove).
 	foreignStructMoveSlots map[ast.Expr]foreignStructMove
