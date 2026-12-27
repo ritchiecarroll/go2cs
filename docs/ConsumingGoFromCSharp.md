@@ -842,6 +842,28 @@ Each item is a first surprise, and what to write instead.
        ReadyToRun (-33%). Checked with .NET SDK 10.0.112 on linux-x64: `dotnet publish -c Release` with the
        property infers the runtime identifier and writes a ReadyToRun image; `dotnet build` of the same project
        does not. -->
+- **`System.Text.Json` throws "Reflection-based serialization has been disabled for this application".** The .NET SDK
+  turns that library's reflection off in every project that sets `PublishTrimmed` or `PublishAot`. A program that go2cs
+  converts sets `PublishTrimmed`, so C# code you add to one meets this in `dotnet run` as well as in the published
+  program. Go's own `encoding/json` is not affected. To serialize your C# classes, turn the reflection back on in the
+  project file:
+
+  ```xml
+  <JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
+  ```
+
+  This works with the default trim mode, `partial`, which keeps your own classes whole. With `TrimMode` set to `full`
+  it is not enough: the properties of your classes can be trimmed away, and the serializer then writes `{}` without an
+  error. There, use .NET's
+  [source generation](https://learn.microsoft.com/dotnet/standard/serialization/system-text-json/source-generation)
+  for JSON instead.
+  <!-- 2026-12-27 (i9), win-x64, .NET SDK 10.0.405, go.* 1.26.12.1. A C# class written and read with JsonSerializer:
+       ok in a project with no trim setting; InvalidOperationException in `dotnet run` with PublishTrimmed or PublishAot
+       in the project, in a trimmed publish and in a Native AOT publish; ok with the property in both publishes. With
+       the property, PublishAot and TrimMode=full: writes {} with exit 0, and the read throws NotSupportedException. In
+       a converted program with a C# file added, `dotnet run`: throws without the property, ok with it. The switch is
+       set by Microsoft.NET.ILLink.targets, under Condition PublishTrimmed == true. Source generation with TrimMode=full: write and read ok, trimmed
+       publish and Native AOT. -->
 - **Glyphs.** Consumer code rarely types one: `var` hides `ж<T>`, `@new<T>()` stands in for `Ꮡ`, channels have
   `Send` and `Receive`, and aliases keep call sites Go-shaped. What remains is `goǃ`, which completion lists when
   you type `go`, `ꟷ` in a map's comma-ok read, and the occasional `Δ` name, such as a field named like its own struct (`l.ΔLabel`). Every glyph

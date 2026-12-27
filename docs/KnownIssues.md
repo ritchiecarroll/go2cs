@@ -1472,6 +1472,8 @@ it**, work in chunks, or stream through an `io.Reader` and `io.Writer`.
 `runtime.Error` in both, and no bound that Go accepts is refused.
 
 **Workaround.** Do not compare the text; `recover` and a test for `runtime.Error` work.
+
+Tracked in [#187](https://github.com/ritchiecarroll/go2cs/issues/187).
 <!-- 2026-12-26 (R): from Go's test/fixedbugs (docs/phase4/DATA-fixedbugs-conformance-2026-12-23.md); measured at 41428c7ddc,
      windows/amd64, JIT. -->
 
@@ -2174,6 +2176,8 @@ stands behind such a comment inside one expression: 71 where Go reports 99.
 
 **Workaround.** Put the comment, or a `//line` comment, before the statement. Generated code, which is where these comments
 are found, does so.
+
+Tracked in [#188](https://github.com/ritchiecarroll/go2cs/issues/188).
 <!-- 2026-12-26 (R): Go's test/fixedbugs/issue29504.go; measured in a small program at 41428c7ddc, windows/amd64, JIT. -->
 
 ## <a id="converted-tests-that-check-collection"></a>A converted test that checks an object was collected can fail {#converted-tests-that-check-collection}
@@ -2333,6 +2337,8 @@ it, does not find the position.
 
 **Workaround.** Take the line apart at the last `:`, and cut at a space if there is one. `runtime.Callers` with
 `runtime.CallersFrames` gives the file and the line without any text.
+
+Tracked in [#189](https://github.com/ritchiecarroll/go2cs/issues/189).
 <!-- 2026-12-26 (R): from Go's test/fixedbugs (docs/phase4/DATA-fixedbugs-conformance-2026-12-23.md); measured at 41428c7ddc,
      windows/amd64, JIT. -->
 
@@ -4491,6 +4497,8 @@ compiler keeps one processor core busy and writes nothing.
 
 **Workaround.** Give inner parts of the type names of their own, `type row [][]int`: 100 levels in four named types of 25
 build at once.
+
+Tracked in [#190](https://github.com/ritchiecarroll/go2cs/issues/190).
 <!-- 2026-12-23 (R): from Go's test/fixedbugs, two programs (docs/phase4/DATA-fixedbugs-conformance-2026-12-23.md). Not run
      again since, and the depth at which it begins was not looked for. The four named types: 2026-12-27, windows/amd64. -->
 
@@ -4772,6 +4780,8 @@ fraction. Whole constants below that, `1e400` or `1 << 500`, and constants close
 
 **Workaround.** Write the value of the expression that uses the constant: `x := 10.0` for `x := n / d` with `n = 1e1300` and
 `d = 1e1299`.
+
+Tracked in [#191](https://github.com/ritchiecarroll/go2cs/issues/191).
 <!-- 2026-12-26 (R): from Go's test/fixedbugs (docs/phase4/DATA-fixedbugs-conformance-2026-12-23.md, 1e646456992). Measured
      2026-12-27 at 41428c7ddc, windows/amd64, JIT: 1e400/1e399, 1e1200/1e1199, 1e-10001 and 1<<500 equal Go; 1e1300 and
      1e400/3 end the program. go/constant leaves its exact fractions past 4096 bits (its maxExp), about 1e1233. -->
