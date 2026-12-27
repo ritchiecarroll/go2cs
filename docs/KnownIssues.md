@@ -1212,6 +1212,31 @@ Tracked in [#165](https://github.com/ritchiecarroll/go2cs/issues/165).
      (macOS 15.8.2, kern.num_taskthreads 2048, first failure at 2,027 live goroutines) and osx-x64 (macOS 15.7.9, 3072,
      first failure at 3,051). The figures and their provenance sit beside the Limitations bullet. -->
 
+## <a id="on-macos-a-system-call-by-its-number-ends-the-program"></a>On macOS, a system call by its number ends the program {#on-macos-a-system-call-by-its-number-ends-the-program}
+
+**Symptom.** On macOS the program ends with exit code 139 and no message at
+
+```go
+_, _, errno := syscall.Syscall(syscall.SYS_IOCTL, fd, request, arg)
+```
+
+The same for `Syscall6`, `Syscall9`, `RawSyscall` and `RawSyscall6`, with any number, and for the functions of these names in
+`golang.org/x/sys/unix`. `pty.Open` and `pty.Start` of `github.com/creack/pty` make such a call. Linux is not affected.
+
+**Cause.** On macOS go2cs reaches the system through the C library, and these functions take the number for the address of a C
+function.
+
+**Workaround.** Call the function that has the system call's name: `syscall.Kill(pid, sig)` for `SYS_KILL`, and for `SYS_IOCTL`
+the ones of `golang.org/x/sys/unix`, such as `unix.IoctlGetTermios(fd, unix.TIOCGETA)`. Those go to the C library by name.
+<!-- 2026-12-27 (P1, J432; COORD 20261227T041312Z). Found by the row UnixChildAttributes of claude/p1-i14-macos-signals, whose first
+     step is an ioctl by number: exit code 139 with no output on osx-x64 (run 52052332504). The cause is read in
+     src/core/syscall/darwin/syscall_darwin_impl.cs, `call(trap, ...)`; go2cs 1.26.11.1 has the same lines, read, not run. The
+     relatives, x/sys/unix's names (its assembly jumps to syscall's) and creack/pty v1.1.18 (ioctl.go:14, pty_darwin.go) are read
+     too. The workaround: the README walkthrough's program asks unix.IoctlGetTermios through fatih/color, and release-smoke ran
+     it with the packages of 1.26.12.1 on osx-x64 and osx-arm64, equal to go run (run 51875726870, arm D-walkthrough);
+     syscall.Kill is what os.Process.Signal calls there. The cure is written on that branch, for the release after
+     1.26.12.2. -->
+
 ## On Linux, a program with more than about 16,000 goroutines alive ends
 
 By default each goroutine is an operating-system thread, and on Linux each .NET thread uses about four of the process's memory
