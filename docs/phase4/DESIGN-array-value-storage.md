@@ -1130,3 +1130,15 @@ opt-in's population. Auto is a SUBSET of the opt-in:
 >   element, nested and defined-type arrays used whole, a range that assigns into the field, and the caps.
 > - **Measured.** x/sys v0.40.0 linux/amd64: 56 types inline, 1 out by its size. windows/amd64: 32 in, 5 out, because
 >   the standard library's `syscall.RawSockaddrAny` is reinterpreted as them and the standard library stays out (I2).
+
+> **Dated block 2026-12-27 (P6, issues 100 and 120): the faces are unspelled again; golib's part stays.** The converter's half
+> of the block above was taken back before 1.26.12.2. The automatic rule and the emission are 1.26.12.1's, so no struct holds an
+> array inline that did not there. What the block says of golib and go2cs-arrays-gen (the implicit conversion, reflection
+> through `IGoInlineArray.Door`, the `FieldHold`) stays, and serves the structs that 1.26.12.1 admits already.
+>
+> - **Why.** The rule reads one package, and an array's address can be made and kept in another. With `p := &h.Addr` in an
+>   importer, `p[1] = 9` is right in 1.26.12.1 and stopped by name with the array inline (the review, 2026-12-27). A first
+>   shape, `(*[4]uint32)(unsafe.Pointer(&rs[1].A))` in the declaring package, had been cured the same night.
+> - **What it needs first.** A `*[N]T` over an inline array that answers every use, or a table of every way such an address is
+>   made and kept: the same package, another package, a field of a field, an element, a parameter, a result, a closure,
+>   reflect, and `unsafe.Pointer` to `*[N]T` and back.

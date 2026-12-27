@@ -239,11 +239,6 @@ func (v *Visitor) valueAssignInPlace(assignStmt *ast.AssignStmt, lhs ast.Expr) b
 		return false
 	}
 
-	// So is any other array value stored there (inlineArrayStoreSpelled): the member copies it in as it converts.
-	if v.inlineArrayStoreSpelled(assignStmt, lhs) {
-		return false
-	}
-
 	ident, isIdent := ast.Unparen(lhs).(*ast.Ident)
 
 	if isIdent && ident.Name == "_" {

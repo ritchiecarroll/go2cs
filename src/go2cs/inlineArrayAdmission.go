@@ -252,25 +252,12 @@ func computeInlineArrayAdmission(files []*ast.File, fset *token.FileSet, pkg *ty
 	// The first use of each struct's array fields that an inline array cannot spell (inlineArrayFaces.go).
 	faces := map[string]string{}
 
-	// What the package makes a pointer to an array from, which an inline array cannot answer (inlineArrayPointerReads.go).
-	reads := newInlineArrayPointerReads(pkg)
-
-	for _, file := range files {
-		if !strings.HasSuffix(strings.ToLower(fset.Position(file.Pos()).Filename), "_test.go") {
-			reads.collect(file, fset, info)
-		}
-	}
-
-	for key, face := range reads.direct {
-		faces[key] = face
-	}
-
 	for _, file := range files {
 		if strings.HasSuffix(strings.ToLower(fset.Position(file.Pos()).Filename), "_test.go") {
 			continue
 		}
 
-		collectUnspelledFaces(file, fset, info, reads, faces)
+		collectUnspelledFaces(file, fset, info, faces)
 
 		// A struct type expression that is a type spec's own body is the named type, counted once by its name.
 		specBodies := map[ast.Expr]bool{}

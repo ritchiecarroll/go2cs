@@ -297,9 +297,9 @@ type View struct {
 	N [2]int32
 }
 
-var taken *[4]byte
+var copied [4]byte
 
-func decode(rsa *Any) { taken = &(*Inet)(unsafe.Pointer(rsa)).Addr }
+func decode(rsa *Any) { copied = (*Inet)(unsafe.Pointer(rsa)).Addr }
 
 func view(w *Wrap) *View { return (*View)(unsafe.Pointer(w)) }
 

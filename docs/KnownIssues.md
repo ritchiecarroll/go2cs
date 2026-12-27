@@ -558,8 +558,9 @@ Tracked in [#102](https://github.com/ritchiecarroll/go2cs/issues/102).
      process. A slice over C memory did that before. Pinned by UnsafeSliceArrayPointerTests
      .KnownIssueAnArrayPointerOverAViewIsRefusedByNamePinned; a cure turns it red and retires this entry. The reads:
      claude/c1-array-copy-spelling, the row SliceToArrayPointerAlias ("view" lines).
-     2026-12-27 (P6): the struct's own array, from the review of issue 100. Within the package the admission sees both ends
-     (inlineArrayPointerReads.go; row InlineArrayWholeUses, pointers() and kept); an import's body is not read. -->
+     2026-12-27 (P6): the struct's own array, from the review of issue 100: a struct of one package, whose array main slices
+     and a third package converts, run on 1.26.12.1's converter and golib and on the present ones, the same panic. Within the
+     struct's own package the slice keeps the array outside (inlineArrayFaces.go). -->
 
 ## <a id="a-pointer-moved-from-an-array-to-the-field-beside-it-cannot-be-read-or-written"></a>A pointer moved from an array to the field beside it cannot be read or written {#a-pointer-moved-from-an-array-to-the-field-beside-it-cannot-be-read-or-written}
 
@@ -812,6 +813,22 @@ Tracked in [#102](https://github.com/ritchiecarroll/go2cs/issues/102).
      Measured with a converted probe at cb4422509e and 4b93b6807c: the same at both, never silent. A window clamped to what is
      there would make p[:] short in silence; arrays over other memory (the next release) can say it. -->
 
+## <a id="a-struct-with-an-array-field-that-is-addressed-cannot-be-read-over-a-byte-slice"></a>A struct with an array field that is addressed cannot be read over a byte slice {#a-struct-with-an-array-field-that-is-addressed-cannot-be-read-over-a-byte-slice}
+
+**Symptom.** `tp := (*windows.Tokenprivileges)(unsafe.Pointer(&b[0]))` over a buffer the system filled converts, and
+a method call `tp.AllPrivileges()` or a read of the whole struct `*tp` panics with `cannot read native memory as
+windows.Tokenprivileges: its CLR layout is not its Go layout`. Go reads the buffer. A field read by itself,
+`tp.PrivilegeCount`, is right. The converter warns with `GO2CS2009` when it converts the package.
+
+**Cause.** The package takes the address of an element of the struct's array field, `&p.Privileges[0]`, so go2cs keeps the
+array outside the struct, and the struct no longer has the layout of the bytes.
+
+**Workaround.** Read `tp.PrivilegeCount` for the count, and
+`unsafe.Slice((*windows.LUIDAndAttributes)(unsafe.Pointer(&b[4])), n)` for the elements.
+
+Tracked in [#100](https://github.com/ritchiecarroll/go2cs/issues/100).
+<!-- 2026-12-22, P4's census; measured with a copy of the x/sys types at cb4422509e and 4b93b6807c, the same at both. -->
+
 ## <a id="a-pointer-variable-that-a-windows-call-fills-with-an-address-cannot-be-read"></a>A pointer variable that a Windows call fills with an address cannot be read {#a-pointer-variable-that-a-windows-call-fills-with-an-address-cannot-be-read}
 
 **Symptom.** Some Windows functions return a structure by storing its address in a variable of yours. With that variable a Go
@@ -871,11 +888,9 @@ Tracked in [#107](https://github.com/ritchiecarroll/go2cs/issues/107).
   field**, a common shape for a hash key (`struct{ a uint64; b uint32; c uint16; d [2]byte }`), that go2cs does not hold
   inline. It holds the array inline, and the bytes read and write as in Go, when both are true: the struct's own package
   converts that struct type, by a cast such as `(*byte)(unsafe.Pointer(&k))` with `k` of the type, and nothing in the
-  package keeps a pointer to the array field itself, as `p := &k.d` or `f(&k.d)` does, or makes a pointer to an array from
-  its address, as `(*[2]byte)(unsafe.Pointer(&k.d))` does. A cast inside a generic function,
-  `unsafe.Pointer(p)` with `p` a `*T`, names no struct type and does not count. A use that keeps the array outside the
-  struct makes the conversion warn with `GO2CS2009`, naming the use; in 1.26.12.1 and earlier, passing the field whole
-  (`f(k.d)`), slicing it (`k.d[:]`) and taking an element's address did too.
+  package uses the array field but by index, `len` and `range`. A cast inside a generic function, `unsafe.Pointer(p)` with
+  `p` a `*T`, names no struct type and does not count. Passing the field whole (`f(k.d)`), slicing it (`k.d[:]`) or taking
+  its address keeps the array outside the struct, and the conversion then warns with `GO2CS2009`, naming the use.
   Workaround: write the fields into a `[N]byte` or a slice, with `encoding/binary`'s
   `binary.LittleEndian.PutUint64` and its kin or `binary.Append` and `copy` for the array.
 - `p` is a number field of a struct that also holds a pointer, a string, a slice or a map, and `n` passes the end of that
@@ -1292,6 +1307,37 @@ type request struct {
      typed one and ends with "status is 3" after recovering the other; claude/p2-j400-refused-syscall goes on after it. The
      mark is taken off in golib's NativeStructMarshal.Call (GoNativeCall.Refused); guard: GolibTests
      ARefusedArgumentLeavesTheSystemCall. The refusal itself is open. -->
+
+## <a id="on-linux-reading-a-socket-address-through-golang-org-x-sys-panics"></a>On Linux, reading a socket address through golang.org/x/sys panics {#on-linux-reading-a-socket-address-through-golang-org-x-sys-panics}
+
+A call of `golang.org/x/sys/unix` that returns a socket address, `Getsockname`, `Getpeername`, `Accept`, `Recvfrom` and
+`RecvmsgBuffers` among them, ends with this panic when the address is an IPv4, an IPv6 or a Unix one:
+
+> `reflect: field RawSockaddr.Data is a Go array held inline (go.arrays); reflection does not read or address it`
+
+With `go.*` packages newer than 1.26.12.1 the panic reads `runtime error: invalid memory address or nil pointer dereference`.
+
+So does a read of one UDP message through `golang.org/x/net`: `ReadFrom` on `ipv4.PacketConn` and `ipv6.PacketConn`.
+
+The package reads the kernel's bytes as one struct type after another, by the address family, and go2cs keeps the arrays of
+those struct types outside the struct. The converter warns with `GO2CS2009` when it converts the package. Calls that only
+send an address (`Bind`, `Connect`, `Sendto`, `SendmsgBuffers`) work, and so does the whole `net` package.
+
+**To avoid it:**
+
+- with `golang.org/x/net`, read with `ReadBatch` and a list of one message. It works, address included;
+- with `golang.org/x/sys/unix`, call the function of the same name in the standard library's `syscall` package.
+  `RecvmsgBuffers` is `syscall.Recvmsg` there, with one buffer.
+
+Tracked in [#100](https://github.com/ritchiecarroll/go2cs/issues/100).
+<!-- 2026-12-22, P5: a converted program over x/sys v0.51.0 on linux/amd64 at 8739421969, IPv4 and Unix sockets, each call
+     against go run; the same program over the syscall package equals Go. The ReadFrom rows are x/net v0.58.0's own tests
+     (internal/socket TestUDP/Message, ipv6 TestPacketConnConcurrentReadWriteUnicast/UDP/ToFrom); its Messages rows pass.
+     IPv6 by the same code path, not run (no IPv6 on the box). Cause: anyToSockaddr's (*RawSockaddrInet4)(unsafe.Pointer(rsa)),
+     where RawSockaddr is admitted inline and RawSockaddrInet4 is not (its Addr is sliced and copied whole), so the view goes
+     through GoReflect's interior walk. The cure is inline storage for arrays used that way. 2026-12-27 (P6): that cure was
+     written (claude/p6-i57-inline-arrays, 00be36b86b) and taken out of 1.26.12.2, because another package's kept pointer to
+     such an array, `p := &h.Addr; p[1] = 9`, stopped by name. x/sys v0.40.0 Getsockname at the union: the nil text. -->
 
 ## <a id="on-linux-an-inherited-ignored-sigquit-stays-ignored"></a>On Linux, a program that a shell script starts with `&` ignores SIGQUIT {#on-linux-an-inherited-ignored-sigquit-stays-ignored}
 
@@ -4443,6 +4489,34 @@ Tracked in [#156](https://github.com/ritchiecarroll/go2cs/issues/156).
      1.26.11.1: neither builds; with the workaround (the second and the third run at 90b6bccf64) equal to go run. All three are cured
      on P5's January branch, rows ContextualKeywordTypeNames, ForeignEmbedPromotedPointer and NearerNamespaceRoot. -->
 
+## <a id="a-non-literal-array-stored-into-another-packages-inline-array-does-not-compile"></a>A non-literal array stored into another package's inline array does not compile {#a-non-literal-array-stored-into-another-packages-inline-array-does-not-compile}
+
+**Symptom.** A converted package fails to build (CS1929 on `Assign`) when it stores an array value other than a
+literal into an array field of a struct that another package holds inline: a variable (`m.Multiaddr = arr`), a call
+result (`m.Address = four()`), another such field (`o.Multiaddr = m.Multiaddr`), or a swap of two of them.
+Comparing such a field, and reading it into a variable of your own (`d := m.Multiaddr`), work as in Go.
+
+**Cause.** A package that converts a struct whole through `unsafe.Pointer` (x/sys/unix's `IPMreqn` is one) holds its
+array fields inline, as `array4<byte>` and its kin, so the struct has Go's layout. go2cs writes a store into such a
+field as an in-place copy (`.Assign`, and `.Clone()` for each side of a swap), and the inline array types declare
+neither. A literal store converts and runs: it is written as the field type's constructor,
+`m.Multiaddr = new array4<byte>(...)`.
+**Workaround.** Store a literal, `m.Multiaddr = [4]byte{arr[0], arr[1], arr[2], arr[3]}`, or copy element by
+element, `for i := range arr { m.Multiaddr[i] = arr[i] }` or `copy(m.Multiaddr[:], arr[:])`. All three build and
+print what Go prints.
+
+The rule is in
+[the conversion reference](ConversionStrategies-Reference/slices-and-arrays.md#an-array-literal-stored-into-an-inline-array-is-the-members-constructor).
+
+Tracked in [#120](https://github.com/ritchiecarroll/go2cs/issues/120).
+<!-- 2026-12-12, P6 x/net roots (claude/p6-xnet-roots), COORD 013704Z item 1 from P3's full read 002532Z (SHOULD-FIX:
+     a disclosed shape owes a Known issue and a pin). The literal store was cured for x/net ipv4 (sys_asmreqn.go); COORD
+     204118Z ruled the non-literal stores stay unspelled. Not a regression: the same .Assign at d9b1b9f4d5. Census: the
+     x/net v0.58.0 closure has 26 .Assign stores, one into an admitted inline field, and it is the literal. Pin:
+     TestInlineArrayForeignNonLiteralStorePinned (P3's probe shapes: a variable, a call result, another inline field,
+     the swap; the literal store is its control). The three workarounds (a literal, an element loop, copy into a
+     sub-slice) were built and run against the cut converter, output equal to go run. -->
+
 ## <a id="a-constraint-with-a-method-and-a-type-term-does-not-compile"></a>A constraint with a method and a type term does not compile {#a-constraint-with-a-method-and-a-type-term-does-not-compile}
 
 **Symptom.** With go2cs 1.26.11.1 or earlier, a converted package fails to build (CS0305, CS0246, CS0535 in generated
@@ -6937,75 +7011,6 @@ their buffer lists in ascending order. The standard library's own network calls,
      readv, sendmmsg and recvmmsg calls through x/sys v0.40.0 equal go run on linux/amd64. -->
 
 Tracked in [#94](https://github.com/ritchiecarroll/go2cs/issues/94).
-
-## <a id="on-linux-reading-a-socket-address-through-golang-org-x-sys-panics"></a>With go2cs 1.26.12.1 or earlier, reading a socket address through golang.org/x/sys panics on Linux {#on-linux-reading-a-socket-address-through-golang-org-x-sys-panics}
-
-A call of `golang.org/x/sys/unix` that returns a socket address, `Getsockname`, `Getpeername`, `Accept`, `Recvfrom` and
-`RecvmsgBuffers` among them, ends with this panic when the address is an IPv4, an IPv6 or a Unix one:
-
-> `reflect: field RawSockaddr.Data is a Go array held inline (go.arrays); reflection does not read or address it`
-
-So does a read of one UDP message through `golang.org/x/net`: `ReadFrom` on `ipv4.PacketConn` and `ipv6.PacketConn`.
-
-**Cause.** The package reads the kernel's bytes as one struct type after another, by the address family. A struct read that way
-must hold its arrays inline, as Go does, and go2cs did so only for an array that was used by index, `len` and `range`. These
-structs also copy and slice theirs, so they kept them outside, and the bytes could not be read.
-
-**Fix.** Fixed in the release after 1.26.12.1.
-
-**Workaround on 1.26.12.1.** With `golang.org/x/net`, read with `ReadBatch` and a list of one message. With
-`golang.org/x/sys/unix`, call the function of the same name in the standard library's `syscall` package; `RecvmsgBuffers`
-is `syscall.Recvmsg` there, with one buffer.
-
-Tracked in [#100](https://github.com/ritchiecarroll/go2cs/issues/100).
-<!-- 2026-12-22, P5: a converted program over x/sys v0.51.0 on linux/amd64 at 8739421969, IPv4 and Unix sockets, each call
-     against go run; the same program over the syscall package equals Go. The ReadFrom rows are x/net v0.58.0's own tests
-     (internal/socket TestUDP/Message, ipv6 TestPacketConnConcurrentReadWriteUnicast/UDP/ToFrom); its Messages rows pass.
-     2026-12-26 (P6, issue 100): inlineArrayFaces.go spells the whole-value uses, so RawSockaddrAny and every family struct
-     are held inline together. x/sys v0.40.0 on linux/amd64: 56 types inline, one kept out by its size
-     (HIDRawReportDescriptor); IPv4, Unix and netlink addresses equal go run. Row InlineArrayWholeUses. -->
-
-## <a id="a-struct-with-an-array-field-that-is-addressed-cannot-be-read-over-a-byte-slice"></a>With go2cs 1.26.12.1 or earlier, a struct with an array field that is addressed cannot be read over a byte slice {#a-struct-with-an-array-field-that-is-addressed-cannot-be-read-over-a-byte-slice}
-
-**Symptom.** `tp := (*windows.Tokenprivileges)(unsafe.Pointer(&b[0]))` over a buffer the system filled converts, and
-a method call `tp.AllPrivileges()` or a read of the whole struct `*tp` panics with `cannot read native memory as
-windows.Tokenprivileges: its CLR layout is not its Go layout`. Go reads the buffer. A field read by itself,
-`tp.PrivilegeCount`, is right. The converter warns with `GO2CS2009` when it converts the package.
-
-**Cause.** The package takes the address of an element of the struct's array field, `&p.Privileges[0]`, so go2cs kept the
-array outside the struct, and the struct no longer had the layout of the bytes.
-
-**Fix.** Fixed in the release after 1.26.12.1.
-
-**Workaround on 1.26.12.1.** Read `tp.PrivilegeCount` for the count, and
-`unsafe.Slice((*windows.LUIDAndAttributes)(unsafe.Pointer(&b[4])), n)` for the elements.
-
-Tracked in [#100](https://github.com/ritchiecarroll/go2cs/issues/100).
-<!-- 2026-12-22, P4's census; measured with a copy of the x/sys types at cb4422509e and 4b93b6807c, the same at both.
-     2026-12-26 (P6, issue 100): row InlineArrayWholeUses, privileges(), the same shape over a byte slice, read and written. -->
-
-## <a id="a-non-literal-array-stored-into-another-packages-inline-array-does-not-compile"></a>With go2cs 1.26.12.1 or earlier, a non-literal array stored into another package's inline array does not compile {#a-non-literal-array-stored-into-another-packages-inline-array-does-not-compile}
-
-**Symptom.** A converted package fails to build (CS1929 on `Assign`) when it stores an array value other than a
-literal into an array field of a struct that another package holds inline: a variable (`m.Multiaddr = arr`), a call
-result (`m.Address = four()`), another such field (`o.Multiaddr = m.Multiaddr`), or a swap of two of them.
-
-**Cause.** A package that converts a struct whole through `unsafe.Pointer` (x/sys/unix's `IPMreqn` is one) holds its
-array fields inline, as `array4<byte>` and its kin, so the struct has Go's layout. go2cs wrote a store into such a
-field as an in-place copy (`.Assign`, and `.Clone()` for each side of a swap), and the inline array types declare
-neither.
-
-**Fix.** Fixed in the release after 1.26.12.1.
-
-**Workaround on 1.26.12.1.** Store a literal, `m.Multiaddr = [4]byte{arr[0], arr[1], arr[2], arr[3]}`, or copy element by
-element, `for i := range arr { m.Multiaddr[i] = arr[i] }` or `copy(m.Multiaddr[:], arr[:])`.
-
-Tracked in [#120](https://github.com/ritchiecarroll/go2cs/issues/120).
-<!-- 2026-12-12, P6 x/net roots (claude/p6-xnet-roots), COORD 013704Z item 1 from P3's full read 002532Z. The literal store
-     was cured for x/net ipv4 (sys_asmreqn.go); COORD 204118Z ruled the non-literal stores stay unspelled. The three
-     workarounds were built and run then, output equal to go run. 2026-12-26 (P6, issue 120, cured with issue 100): the
-     stores are the field's own assignment. Guards: TestInlineArrayForeignNonLiteralStore (a variable, a call result,
-     another inline field, the swap) and row InlineArrayWholeUses, importer(). -->
 
 ## <a id="another-packages-struct-that-embeds-a-generic-struct-does-not-give-all-its-methods"></a>With go2cs 1.26.11.1 or earlier, another package's struct that embeds a generic struct does not give you all of its methods {#another-packages-struct-that-embeds-a-generic-struct-does-not-give-all-its-methods}
 
