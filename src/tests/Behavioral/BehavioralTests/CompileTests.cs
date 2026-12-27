@@ -2950,6 +2950,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckNestedSelectRecvTarget() => CheckTarget("NestedSelectRecvTarget");
 
     [TestMethod]
+    public void CheckNestedSliceLiterals() => CheckTarget("NestedSliceLiterals");
+
+    [TestMethod]
     public void CheckNestedStructLiftConversion() => CheckTarget("NestedStructLiftConversion");
 
     [TestMethod]
