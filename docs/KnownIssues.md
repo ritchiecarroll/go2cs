@@ -5623,16 +5623,16 @@ Tracked in [#195](https://github.com/ritchiecarroll/go2cs/issues/195).
      workaround. InheritedTypeTemplate.FieldBoxNames left out the embeds.
      Cured by claude/h-j445-embed-field-box; row AotDecodeStructValues, groups 18 and 19, GenTests DefinedTypeOverEmbedTests. -->
 
-## <a id="a-publish-with-a-composite-readytorun-image-leaves-out-the-programs-own-dll"></a>With go2cs 1.26.12.1 or earlier, a publish with a composite ReadyToRun image leaves out the program's own dll {#a-publish-with-a-composite-readytorun-image-leaves-out-the-programs-own-dll}
+## <a id="a-publish-with-a-composite-readytorun-image-leaves-out-the-programs-own-dll"></a>With go2cs 1.26.12.2 or earlier, a publish with a composite ReadyToRun image leaves out the program's own dll {#a-publish-with-a-composite-readytorun-image-leaves-out-the-programs-own-dll}
 
 **Symptom.** With the .NET 11 SDK, `dotnet publish -p:PublishReadyToRunComposite=true` of a converted program reports success,
 and the program does not start: `The application to execute does not exist: '...\<program>.dll'`. A single file says `Failed to
 locate managed application`. With the .NET 10 SDK the program starts, but its own code is compiled into the image too, which can
 make its loops slower ([Tuning](Tuning.md)). A publish without that switch is not affected.
 
-**Fix.** Fixed in the release after 1.26.12.1; convert again with it.
+**Fix.** Fixed in the release after 1.26.12.2; convert again with it.
 
-**Workaround on 1.26.12.1.** Add `-p:GoReadyToRunUserCode=true`. The program's own code is then compiled ahead of time
+**Workaround on 1.26.12.2 or earlier.** Add `-p:GoReadyToRunUserCode=true`. The program's own code is then compiled ahead of time
 too, which can make its loops slower ([Tuning](Tuning.md)).
 <!-- Cured 2026-12-27 (R, J457). The project's GoKeepOwnCodeOutOfReadyToRun target excludes the program's assembly. For a
      composite image SDK 11.0.101's CreateReadyToRunImages still takes the main assembly out of ResolvedFileToPublish
