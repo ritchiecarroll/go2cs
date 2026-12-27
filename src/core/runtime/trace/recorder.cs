@@ -53,7 +53,7 @@ internal static (nint n, error err) Write⁔(/*this*/ ж<recorder> Ꮡw, slice<b
     if (ba.gen != 0 && r.active.gen == 0) {
         r.active.gen = ba.gen;
     }
-    if (ba.time != 0 && (r.active.minTime == 0 || r.active.minTime > r.freq.mul(ba.time))) {
+    if (ba.time != 0 && (r.active.minTime == 0 || ((r.freq.mul(ba.time)) is var evalᴛ1 && r.active.minTime > evalᴛ1))) {
         r.active.minTime = r.freq.mul(ba.time);
     }
     r.active.size += len(ba.data);

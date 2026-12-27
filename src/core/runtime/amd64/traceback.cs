@@ -611,7 +611,7 @@ internal static void finishInternal⁔(/*this*/ ref unwinder u) {
 // actually running code, like in runtime.mstart, in which case this returns
 // frame.pc because that's the best we can do.
 internal static uintptr symPC⁔(/*this*/ ref unwinder u) {
-    if ((unwindFlags)(u.flags & unwindTrap) == 0 && u.frame.pc > u.frame.fn.entry()) {
+    if ((unwindFlags)(u.flags & unwindTrap) == 0 && ((u.frame.fn.entry()) is var evalᴛ1 && u.frame.pc > evalᴛ1)) {
         // Regular call.
         return u.frame.pc - 1;
     }
@@ -1788,7 +1788,7 @@ internal static bool printOneCgoTraceback(uintptr pc, Func<(bool, bool)> commitF
 // Preconditions: cgoSymbolizerAvailable returns true.
 internal static void callCgoSymbolizer(ж<cgoSymbolizerArg> arg) {
     var call = cgocall;
-    if (Ꮡpanicking.Load() > 0 || (~(~getg()).m).curg != getg()) {
+    if (Ꮡpanicking.Load() > 0 || ((getg()) is var evalᴛ1 && (getg()) is var evalᴛ2 && (~(~evalᴛ1).m).curg != evalᴛ2)) {
         // We do not want to call into the scheduler when panicking
         // or when on the system stack.
         call = asmcgocall;
@@ -1799,8 +1799,8 @@ internal static void callCgoSymbolizer(ж<cgoSymbolizerArg> arg) {
     if (asanenabled) {
         asanwrite(@unsafe.Pointer.FromPinnedBox(arg), /* unsafe.Sizeof(cgoSymbolizerArg{}) */ (uintptr)56);
     }
-    var evalᴛ1 = noescape(@unsafe.Pointer.FromPinnedBox(arg));
-    call(_cgo_call_symbolizer_function, evalᴛ1);
+    var evalᴛ3 = noescape(@unsafe.Pointer.FromPinnedBox(arg));
+    call(_cgo_call_symbolizer_function, evalᴛ3);
 }
 
 // cgoContextPCs gets the PC values from a cgo traceback.
@@ -1808,7 +1808,7 @@ internal static void callCgoSymbolizer(ж<cgoSymbolizerArg> arg) {
 // Preconditions: cgoTracebackAvailable returns true.
 internal static void cgoContextPCs(uintptr ctxt, slice<uintptr> buf) {
     var call = cgocall;
-    if (Ꮡpanicking.Load() > 0 || (~(~getg()).m).curg != getg()) {
+    if (Ꮡpanicking.Load() > 0 || ((getg()) is var evalᴛ1 && (getg()) is var evalᴛ2 && (~(~evalᴛ1).m).curg != evalᴛ2)) {
         // We do not want to call into the scheduler when panicking
         // or when on the system stack.
         call = asmcgocall;
@@ -1824,8 +1824,8 @@ internal static void cgoContextPCs(uintptr ctxt, slice<uintptr> buf) {
     if (asanenabled) {
         asanwrite(@unsafe.Pointer.FromPinnedBox(Ꮡarg), /* unsafe.Sizeof(arg) */ (uintptr)32);
     }
-    var evalᴛ1 = noescape(@unsafe.Pointer.FromPinnedBox(Ꮡarg));
-    call(_cgo_call_traceback_function, evalᴛ1);
+    var evalᴛ3 = noescape(@unsafe.Pointer.FromPinnedBox(Ꮡarg));
+    call(_cgo_call_traceback_function, evalᴛ3);
     System.GC.KeepAlive(Ꮡarg);
 }
 

@@ -284,13 +284,17 @@ of an earlier one.
 
 **Limits, which keep C#'s order:**
 
-- `case` expressions: Go evaluates them lazily, top to bottom, so none can move ahead of the switch (a multi-value
-  spread in one sequences inside its comparison instead);
-- package-level initializers, which have no statement prelude to write into;
-- a statement with a multi-value call among its hoists, such as `x := g + sum(two())`.
 - a boxed value in a map literal beside a call that gc inlines: `map[string]any{"x": x, "b": b()}` holds the `x` from
   before `b` in the converted program, as it does in Go with inlining off (`-gcflags=-l`) or when `b` is not inlined.
-- a division or other operation that can panic: gc runs the statement's calls before it, and C# panics at its place.
+- a comparison of two interface values and a conversion of a slice to an array, which can panic: gc runs the statement's
+  calls before them, and C# panics at its place. A comparison of interfaces is common and seldom panics, so making it a
+  read would move calls out of many statements for a program that stops either way.
+
+A `case` expression, the right side of `&&` and `||`, and a package variable's initializer left this list in the release
+after 1.26.12.1. The first two run only when Go reaches them, so their calls are named inside the condition,
+`(bump() is var evalᴛ1 && ᴛ == pick(g, evalᴛ1))`; a package variable's calls become fields declared before it
+(`spreadOrderHoists`, `packageOrderHoists`). An integer division, a shift by a signed variable and an array or string at
+a run-time index left it too: `arithmeticCanPanic` and `indexCanPanic` record each as a read.
 
 A `defer` that the converter lowers into the function's `finally` is not a limit: lowering admits only calls with no
 arguments, so nothing in it can read a value a call changes.

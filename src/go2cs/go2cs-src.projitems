@@ -192,6 +192,7 @@
     <None Include="$(MSBuildThisFileDirectory)syscallTrampolineShipped_test.go" />
     <None Include="$(MSBuildThisFileDirectory)systemCollidingTypeRefs_test.go" />
     <None Include="$(MSBuildThisFileDirectory)captureModeOperations.go" />
+    <None Include="$(MSBuildThisFileDirectory)caseAndPackageOrder_test.go" />
     <None Include="$(MSBuildThisFileDirectory)captureModeBoxPin_test.go" />
     <None Include="$(MSBuildThisFileDirectory)loadScopedCacheGuard_test.go" />
     <None Include="$(MSBuildThisFileDirectory)loadScopedCaches_test.go" />

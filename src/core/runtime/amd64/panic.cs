@@ -763,7 +763,7 @@ internal static void preprintpanics(ж<_panic> Ꮡp) { GoFrame ᒐ = default; tr
         }}
     }, ref ᒐ);
     while (Ꮡp != nil) {
-        if (p.link != nil && efaceOf(p.link.of(_panic.Ꮡarg)).Value == efaceOf(Ꮡp.of(_panic.Ꮡarg)).Value) {
+        if (p.link != nil && ((efaceOf(p.link.of(_panic.Ꮡarg))) is var evalᴛ1 && (efaceOf(Ꮡp.of(_panic.Ꮡarg))) is var evalᴛ2 && evalᴛ1.Value == evalᴛ2.Value)) {
             // This panic contains the same value as the next one in the chain.
             // Mark it as repanicked. We will skip printing it twice in a row.
             p.link.Value.repanicked = true;
@@ -1304,7 +1304,7 @@ internal static void printPreFatalDeferPanic(ж<_panic> p) {
     // When we fatal we really want to just print and exit,
     // no more executing user Go code.
     for (var x = p; x != nil; x = x.Value.link) {
-        if ((~x).link != nil && efaceOf((~x).link.of(_panic.Ꮡarg)).Value == efaceOf(x.of(_panic.Ꮡarg)).Value) {
+        if ((~x).link != nil && ((efaceOf((~x).link.of(_panic.Ꮡarg))) is var evalᴛ1 && (efaceOf(x.of(_panic.Ꮡarg))) is var evalᴛ2 && evalᴛ1.Value == evalᴛ2.Value)) {
             // This panic contains the same value as the next one in the chain.
             // Mark it as repanicked. We will skip printing it twice in a row.
             x.Value.link.Value.repanicked = true;

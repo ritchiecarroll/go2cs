@@ -480,9 +480,34 @@ The temps are numbered per function, never from the file's tuple counter, so a h
 
 <!-- Corpus footprint, an A/B of two seeded whole-stdlib reconverts per target, measured 2026-11-24, master converter against the cut: windows/amd64 1,515 hoist lines, 131 packages, 330 .cs; linux/amd64 1,500, 130, 328; darwin/amd64 1,495, 129, 326; linux/arm64 1,496, 129, 327. Predicted 700-1,800 hoists in 90-150 packages. Outside the predicted kinds: a lambda or expression-bodied method that gains a prelude becomes a block body. -->
 
-**Limits**, which keep C#'s left-to-right order: a `case` expression (Go evaluates cases lazily, so none can move ahead of the switch; the tag is covered); a package-level initializer, which has no statement to put a prelude before; a statement with a multi-value call among its moves (`x := g + sum(two())`); and an operation that can panic, such as `x/y`, which C# runs at its place where gc runs the statement's calls first. [Known issues](../KnownIssues.md#operand-order-limits) lists them for users; `docs/DESIGN-operand-order.md` has the design.
+**A `case` expression, the right side of `&&` or `||`, and a package variable's initializer have no statement to put a prelude before.** A package variable's calls become fields of their own, declared just before it, since C# runs a class's static initializers in the order they are written:
 
-(Guarded by the behavioral tests `OperandOrderCallArgs`, `OperandOrderAssign`, `OperandOrderReturn`, `OperandOrderIf`, `OperandOrderSend`, `OperandOrderCompositeLit`, `OperandOrderMultiAssign`, `OperandOrderBinary`, `OperandOrderStmtForms`, `OperandOrderEarly`, `OperandOrderSliceBound`, `OperandOrderCopies`, `OperandOrderEntries`, `OperandOrderAppendLiteral`, `OperandOrderMultiValue`, `OperandOrderLabels` and `TupleTargetOrder`, each output-compared against `go run`, and the control `OperandOrderInPlace`, which must keep matching. `operandOrder.go` owns the rule.)
+<!-- source: src/tests/Behavioral/CaseAndPackageOperandOrder/main.go:31 -->
+```go
+var inCall = pick(g, bump())
+```
+<!-- source: src/tests/Behavioral/CaseAndPackageOperandOrder/main.cs.target:56-57 -->
+```csharp
+internal static nint evalᴛ1ʗ = bump();
+internal static nint inCall = pick(g, evalᴛ1ʗ);
+```
+
+In the other two places, which may not run at all, a pattern gives the call its name inside the condition:
+
+<!-- source: src/tests/Behavioral/CaseAndPackageOperandOrder/main.go:64 -->
+```go
+case pick(g, bump()):
+```
+<!-- source: src/tests/Behavioral/CaseAndPackageOperandOrder/main.cs.target:129 -->
+```csharp
+case var ᴛ when ((bump()) is var evalᴛ1 && ᴛ == pick(g, evalᴛ1)): {
+```
+
+**An operation that can panic counts as a read**, because gc runs it after the statement's calls: an integer `/` or `%`, a shift whose count is a signed variable, and an array or string at a run-time index. So `x/y + bump()` with `y` zero runs `bump` and then panics.
+
+**Limits**, which keep C#'s left-to-right order: a comparison of two interface values (`f(a == b, bump())`) and a conversion of a slice to an array, which can panic too but stay in place, and a statement whose calls the converter cannot fully order. [Known issues](../KnownIssues.md#operand-order-limits) lists them for users; `docs/DESIGN-operand-order.md` has the design.
+
+(Guarded by the behavioral tests `OperandOrderCallArgs`, `OperandOrderAssign`, `OperandOrderReturn`, `OperandOrderIf`, `OperandOrderSend`, `OperandOrderCompositeLit`, `OperandOrderMultiAssign`, `OperandOrderBinary`, `OperandOrderStmtForms`, `OperandOrderEarly`, `OperandOrderSliceBound`, `OperandOrderCopies`, `OperandOrderEntries`, `OperandOrderAppendLiteral`, `OperandOrderMultiValue`, `OperandOrderLabels`, `CaseAndPackageOperandOrder` and `TupleTargetOrder`, each output-compared against `go run`, and the control `OperandOrderInPlace`, which must keep matching. `operandOrder.go` owns the rule.)
 
 ## A spread call's callee or receiver runs before the spread
 

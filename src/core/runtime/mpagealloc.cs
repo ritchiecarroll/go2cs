@@ -637,7 +637,7 @@ internal static offAddr findMappedAddr⁔(/*this*/ ref pageAlloc p, offAddr addr
     // If we're not in a test, validate first by checking mheap_.arenas.
     // This is a fast path which is only safe to use outside of testing.
     arenaIdx ai = arenaIndex(addr.addr());
-    if (p.test || mheap_.arenas[ai.l1()] == nil || mheap_.arenas[ai.l1()].Value[ai.l2()] == nil) {
+    if (p.test || ((ai.l1()) is var evalᴛ1 && mheap_.arenas[evalᴛ1] == nil) || ((ai.l1()) is var evalᴛ2 && (ai.l2()) is var evalᴛ3 && mheap_.arenas[evalᴛ2].Value[evalᴛ3] == nil)) {
         var (vAddr, ok) = p.inUse.findAddrGreaterEqual(addr.addr());
         if (ok) {
             return new offAddr(vAddr);

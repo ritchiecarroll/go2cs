@@ -2345,10 +2345,8 @@ Tracked in [#92](https://github.com/ritchiecarroll/go2cs/issues/92).
 
 ## <a id="operand-order-limits"></a>In a few statement forms, a variable read beside a call can see its value from before the call {#operand-order-limits}
 
-**Symptom.** A statement reads a variable and also calls a function that changes that variable, and the converted
-program prints the value from before the call where Go prints the value from after it. For example, with a
-package variable `g` and a function `bump` that adds one to `g`, a package-level `var x = pick(g, bump())` passes
-`pick` the old `g` in the converted program and the new one under Go.
+**Symptom.** A statement has an operand and also calls a function, and the converted program evaluates the operand before the
+call where Go evaluates it after. It can then use the value of a variable from before the call, or panic before the call runs.
 
 **Cause.** Go's specification fixes the order of the calls in a statement but not when the statement's other
 operands are read against them. Go's compiler runs every call of the statement first and reads the other operands
@@ -2356,20 +2354,21 @@ after, and C# reads every operand left to right. go2cs moves a statement's calls
 something an earlier operand reads, so most statements match Go
 ([Multi-Assignment and Evaluation Order](ConversionStrategies-Reference/multi-assignment.md#a-call-runs-before-the-plain-operands-of-its-statement)).
 These forms keep C#'s left-to-right order:
-- a `case` expression of a `switch` (the switch's own tag is covered);
-- a package-level variable's initializer;
+- a comparison of two interface values that panics because their type has no `==`: `f(a == b, bump())` runs `bump` first in
+  Go, and in the converted program it panics first. The conversion of a slice to an array, `[4]int(s)`, does the same;
+- any other statement whose calls the converter cannot fully order: such a statement keeps C#'s left-to-right order
+  as a whole, and none of its calls moves.
 <!-- 2026-12-02 (P5, the pin census, COORD 20261201T235612Z MUST-FIX 1): retired the bullet "a statement in which a
      call whose several results pass straight into another call, such as `sum(two())`, would have to move, as in
      `x := g + sum(two())`." C2's spread chain (769bb7ecd3, which this branch carries through its merge of H 244f35da59) moves
      the spread call ahead of the read: the converted `y := g + sum(two())` prints 5 as Go does, held by the
      RetiredLimitationShapes behavioral row and by the control in TestKnownIssueOperandOrderKeptFormsStayUnhoisted
      (src/go2cs/knownIssueEmissionPins_test.go). The row's new arm prints 4 under the converter before that chain. -->
-- any other statement whose calls the converter cannot fully order: such a statement keeps C#'s left-to-right order
-  as a whole, and none of its calls moves.
-
-A division that panics is a related case. In `fmt.Println(x/y, bump())` with `x` and `y` local variables and `y` zero, Go
-runs `bump` and then panics on the division; the converted program panics first, so `bump` never runs. It is right when
-they are package variables or a closure changes one of them.
+<!-- 2026-12-26 (P5, claude/p5-i32-case-and-package-order, issue 75): the bullets for a case expression and a package variable's
+     initializer, and the paragraph for a division, moved to
+     #a-case-expression-or-a-package-variable-reads-a-variable-before-the-call with their cure. The row
+     CaseAndPackageOperandOrder holds them; TestKnownIssueOperandOrderKeptFormsStayUnhoisted pins the
+     comparison that stays. -->
 
 The opposite can happen in a generic function, to a value of a type parameter that becomes an `any` beside a call. With
 `m` a `map[string]T`, `T` a `bool` and an `f` that sets `m["k"]`, `append([]any{}, m["k"], f())` holds the new value, and
@@ -2382,6 +2381,7 @@ Go holds the old one. A `return m["k"], f()` of a function literal does the same
 `x := pick(g, b)` reads `g` after the call in both languages.
 
 Tracked in [#75](https://github.com/ritchiecarroll/go2cs/issues/75).
+
 
 ## <a id="a-condition-with-and-or-or-reads-a-variable-before-the-call-beside-it"></a>In a condition with `&&` or `||`, a variable read beside a call can have its value from before the call {#a-condition-with-and-or-or-reads-a-variable-before-the-call-beside-it}
 
@@ -10678,3 +10678,31 @@ field, `LR{N: mk.NewRec().N}`.
      linux/amd64 beside go1.26.12: the three forms, and a package that dot-imports both in two files, CS0030 x2 and CS1503 at
      0975e76144, equal to Go with the cure. Guards: the row SameNamedPackageAliases, packages aliased, dotted, indirect and dots,
      and TestAPackageNoFileBindsToItsNameIsRooted. -->
+
+## <a id="a-case-expression-or-a-package-variable-reads-a-variable-before-the-call"></a>With go2cs 1.26.12.1 or earlier, a `case` expression or a package variable's initializer reads a variable before the call beside it {#a-case-expression-or-a-package-variable-reads-a-variable-before-the-call}
+
+**Symptom.** With a package variable `g` and a function `bump` that adds one to `g`, a package-level `var x = pick(g, bump())`
+passed `pick` the old `g`, where Go passes the new one. A `case pick(g, bump()):` of a `switch`, and the part after an `&&`
+or `||`, `ok && pick(g, bump()) > 5`, did the same. A division by zero, a shift by a negative count and an index out of
+range of an array or a string panicked before a later call of the statement, so in `x/y + bump()` with `y` zero, `bump` did not run.
+
+**Cause.** Go's compiler runs every call of a statement first and reads the other operands after them. The converter moved the
+calls into statements of their own ahead of it, and these places have none.
+
+**Fixed in the release after 1.26.12.1.** On an older release make the call its own statement first: `b := bump()`, then
+`x := pick(g, b)`. For a package variable, do that in a function that returns the value.
+<!-- 2026-12-26 (P5, claude/p5-i32-case-and-package-order, issue 75). Until that branch the first two were forms of
+     #operand-order-limits. Guard: behavioral row CaseAndPackageOperandOrder. -->
+
+## <a id="a-case-that-compares-one-call-several-times-calls-it-once"></a>With go2cs 1.26.12.1 or earlier, a `case` that compares one call several times calls it once {#a-case-that-compares-one-call-several-times-calls-it-once}
+
+**Symptom.** In a `switch` without a tag, `case next() > 3, next() < 0:` calls `next` a second time in Go where the first
+comparison is false. The converted program called it once and compared that value twice, with no error. It was the same for a
+receive, `case <-ch == 1, <-ch == 2:`. All comparisons of the `case` had to have the same left side and a constant on the right.
+
+**Cause.** go2cs wrote the case as one C# pattern, `next() is > 3 or < 0`, which reads its operand once.
+
+**Fixed in the release after 1.26.12.1**: an operand that calls or receives takes one comparison each, `(next() > 3) || (next() < 0)`.
+On an older release write the case as one expression, `case next() > 3 || next() < 0:`.
+<!-- 2026-12-26 (P5, claude/p5-i32-case-and-package-order). Found while the entry above was cured; the same with 1.26.11.1.
+     Guard: behavioral row CaseAndPackageOperandOrder, the function comparisons. -->
