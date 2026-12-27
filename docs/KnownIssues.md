@@ -6615,6 +6615,20 @@ These issues are fixed and affect only the releases each entry names.
      at nuget-1.26.11.1, line 236 of that tag's Limitations page) and cured on master, so the sentence now says what every entry here
      shares. -->
 
+## <a id="on-linux-a-nul-in-a-childs-name-arguments-environment-or-directory-cuts-the-text-off"></a>With go2cs 1.26.12.1 or earlier, on Linux a NUL in a child's name, arguments, environment or directory cuts the text off {#on-linux-a-nul-in-a-childs-name-arguments-environment-or-directory-cuts-the-text-off}
+
+**Symptom.** On Linux, `os.StartProcess`, `exec.Cmd` and `syscall.ForkExec` start a program whose name, argument, environment
+entry or directory holds a NUL byte. The system ends the text at the NUL, so the child gets less than the program passed: the
+argument `"a\x00b"` arrives as `a`, and the directory `"/\x00x"` is `/`. Go starts nothing and answers `invalid argument`. A
+program that checks a text and then passes it on can start something else than what it checked. Two cases were refused as in Go: a
+NUL in `exec.Cmd`'s environment, and one in the directory when no `SysProcAttr` is set.
+
+Windows and macOS refuse the text as Go does. Fixed in 1.26.12.2. Workaround on earlier versions: refuse a text for which
+`strings.IndexByte(s, 0) >= 0` before it goes to a child.
+<!-- 2026-12-27 (G, J458; cured by P1): forkExec of src/core/syscall/linux/exec_unix.cs, a hand-written file, had none of the checks
+     Go's forkExec makes with BytePtrFromString and SlicePtrFromStrings; the macOS file has them. Red before the cure on linux/amd64,
+     and in the published 1.26.12.1 (G): row ChildProcessNulInText. -->
+
 ## <a id="a-pointer-to-a-struct-that-embeds-an-alias-of-a-struct-can-skip-that-structs-own-method"></a>With go2cs 1.26.12.1 or earlier, a pointer to a struct that embeds an alias of a struct can skip that struct's own method {#a-pointer-to-a-struct-that-embeds-an-alias-of-a-struct-can-skip-that-structs-own-method}
 
 **Symptom.** A struct embeds an alias of a struct of its own package. That struct embeds an interface and declares one

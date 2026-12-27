@@ -544,6 +544,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckChannelSendToNil() => CheckTarget("ChannelSendToNil");
 
     [TestMethod]
+    public void CheckChildProcessNulInText() => CheckTarget("ChildProcessNulInText");
+
+    [TestMethod]
     public void CheckClauseFuncLiterals() => CheckTarget("ClauseFuncLiterals");
 
     [TestMethod]
