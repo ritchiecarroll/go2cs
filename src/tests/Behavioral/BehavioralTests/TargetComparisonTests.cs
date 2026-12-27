@@ -5104,6 +5104,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckWindowsSyscallKeepAliveOrder() => CheckTarget("WindowsSyscallKeepAliveOrder");
 
     [TestMethod]
+    public void CheckWitnessAnyLiteral() => CheckTarget("WitnessAnyLiteral");
+
+    [TestMethod]
     public void CheckWitnessConstraintForms() => CheckTarget("WitnessConstraintForms");
 
     [TestMethod]
