@@ -408,13 +408,13 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
   * A pointer that went through a number **without arithmetic** can name memory that has since moved, if you keep it across a
     garbage collection. Two forms do it: a helper that ends in `x := uintptr(p); return unsafe.Pointer(x ^ 0)`, usually
     called `noescape`, and `unsafe.Pointer(uintptr(unsafe.Pointer(p)))`, also as one expression. It happens when `p` points
-    at an element of a slice or an array of plain numbers, at a field of a slice's element, or at a plain field of a struct
-    that also holds a pointer or a string.
+    at an element of a slice or an array of plain numbers, or at a field of such an element that is a struct of numbers. In
+    1.26.12.1 and earlier it also happens for a plain field of a struct that holds a pointer or a string.
     **It is silent**, and right as long as no collection runs in between, which is how such a helper is mostly used. A write
     through it lands in the other memory too, and many such writes can end the program with an internal CLR error at a later
     collection. A field of a struct that holds numbers alone is not affected. Go does
     not move the value, so there it always works. To keep the pointer, keep the one the helper was given,
-    `unsafe.Pointer(&v.w)`. For a slice element, converting the result at once, `(*int)(noescape(unsafe.Pointer(&s[1])))`, is
+    `unsafe.Pointer(&s[1])`. For a slice element, converting the result at once, `(*int)(noescape(unsafe.Pointer(&s[1])))`, is
     enough too.
   * Two pointers taken at different times to one live slice element or string (`&s[0]`, `unsafe.SliceData(s)`,
     `unsafe.StringData(str)`) can have different `uintptr` numbers when a garbage collection ran between them. Go never
@@ -423,7 +423,9 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
        at 464c3f097c and in 1.26.11.1 the helper and the one expression are wrong 198 to 200 times for an []int element and for
        an int field beside a string and a pointer, typed at once or not for the field; 0 for a variable, a field of a struct of
        numbers, an array field, the element converted to *int at once, `&v[1]` and `&v.w` themselves, and at 464c3f097c
-       unsafe.Add. Go: 0. -->
+       unsafe.Add. Go: 0.
+       2026-12-27 (P6, issue 72): the field beside a string or a pointer has a number that is its place in the variable; the
+       same probe reads 0 wrong of 200 for it, in a variable and in an element of a slice, by the helper and in one expression. -->
   <!-- docs/phase4/DESIGN-interior-pointer-root.md (P5, 2026-11-14): the first item is its section 4.2 and the
        review's SHOULD of that date; the last is shape 9 of its section 1.1, measured false at master 314e1d8b60
        and at H's 83fbf28560, disclosed by COORD's ruling 2 (section 10.9) until increment I5 lands. Read again

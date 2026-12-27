@@ -303,7 +303,7 @@ partial class unix_package
         }
 
         unsafe {
-            byte* q = (byte*)(void*)(uintptr)Ꮡp;
+            byte* q = (byte*)(void*)Ꮡp;
 
             if (q == null) {
                 return ""u8;

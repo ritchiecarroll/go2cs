@@ -167,6 +167,7 @@ var nativeMints = map[string]interiorMintRow{
 		"a kernel-facing field, and whether each holds its box across the use is not read)"},
 	mintGolib + "ж.ShadowArrayBox.cs|Over": {1, "C memory or the runtime's own OS memory: the shadow box itself; see builtin.NativeArrayPointer"},
 	mintGolib + "ж.cs|FromNumber":          {2, "one carries: the box an exact address resolved to, else NativeDerivation.Kept of what the pointer carried (design 4.1); one, the early exit, has nothing to carry: a user address that came with no source and resolved to nothing"},
+	mintGolib + "ж.cs|viewHeldField":       {1, "carries: the FieldHold on the number field the number names, whose own address the box is cut at"},
 	mintUnsafe + "unsafe.cs|Add":           {1, "carries: NativeDerivation.Kept of the typed pointer it moves"},
 	mintUnsafe + "unsafe.cs|Slice":         {4, "carries: the anchor for NativeDerivation.Kept of the pointer, on both arms (a marked C struct's native struct window over C memory, and the native span). The third site is ONE element no slice or array holds, a variable or a field held still by the uintptr conversion's pin: its anchor is the pointer itself, so the slice keeps it and its element is it (NativeSliceAnchors.SourceAt; COORD 063714Z SF1, NOTE 4). The fourth has nothing to carry: C memory alone, a pointer with no source and no pin over elements that hold no reference"},
 	mintUnsafe + "unsafe.cs|RootSlice":     {1, "carries: a slice over a view of a Go value anchors the value's own box, the view's chain root, which owns the pin"},
@@ -248,6 +249,7 @@ var pointerMints = map[string]interiorMintRow{
 		"carrying nothing"},
 	mintUnsafe + "unsafe.cs|Moved": {2, "one is a step from a moved pointer: YES, the address of the native box it carries, which keeps the " +
 		"source (NativeBox.Onward); one is a token: token arithmetic over a source that holds a reference and so has no address; the root is kept"},
+	mintUnsafe + "unsafe.cs|PlaceMoved":   {1, "token: the place of a number field in its variable, plus the offset it was moved by; the field's own pointer is kept"},
 	mintUnsafe + "unsafe.cs|FromReferent": {1, "token: the referent's registered order token"},
 	mintUnsafe + "unsafe.cs|FromWord": {1, "the LOADED word: the number is what StoreWord stored in the slot, the BaseOf projection of the " +
 		"stored pointer: a pinned address (YES, pinned by the slot's bag entry for as long as the word is stored) or an order token " +

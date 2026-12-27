@@ -539,7 +539,7 @@ internal interface IFirstFieldView
     // uintptr(&rdb.header) == uintptr(&rdb) as in Go), and the windows funnel's deep form copies the whole root at Go's
     // layout and decodes it back (NativeStructMarshal.WidestAtSameAddress).
     // Managed reads through the view are untouched; only the number handed out changes. Kept narrow on purpose: a DIRECT
-    // field pointer keeps its raw address (an overlapped word is written by the kernel after the call returns, so it must
+    // field pointer crosses as its raw address, whatever its number is (an overlapped word is written by the kernel after the call returns, so it must
     // stay the caller's memory, never a copy freed at return), as does a root with no native image (the Sysfd repair) and
     // a reference-free root, whose CLR layout is Go's.
     public override PointerStorage StorageKind =>
@@ -594,7 +594,7 @@ internal interface IFirstFieldView
     // The identity facts, computed on first use and kept in m_identityFacts (ж.cs). Each is a pure function of this view's
     // source and field, both immutable, and of its source's own facts, so a chain computes each hop once rather than
     // re-walking every hop below it on every compare. A racing first read computes the same byte twice, harmlessly.
-    private const byte FactsKnown = 1, FactNativeRooted = 2, FactExact = 4, FactManagedExact = 8;
+    private const byte FactsKnown = 1, FactNativeRooted = 2, FactExact = 4, FactManagedExact = 8, FactHeldField = 16;
 
     private byte IdentityFacts => m_identityFacts != 0 ? m_identityFacts : m_identityFacts = ComputeIdentityFacts();
 
@@ -623,6 +623,16 @@ internal interface IFirstFieldView
             })
         {
             facts |= FactManagedExact;
+        }
+
+        // A field with no reference in it, of a variable or an element that holds one: its number is its place there
+        // (FieldPlaces.cs). So is that of a field of a view cut over such a field while it was held still.
+        if (exact && (nativeRooted
+                ? m_source is golib.IFieldHolder { NumberIsItsPlace: true }
+                : !RuntimeHelpers.IsReferenceOrContainsReferences<T>() && RootHoldsReferences && StorageKind is not PointerStorage.None &&
+                  m_source is not INativeIdentity { NativeIdentityOrZero: not 0 }))
+        {
+            facts |= FactHeldField;
         }
 
         return facts;

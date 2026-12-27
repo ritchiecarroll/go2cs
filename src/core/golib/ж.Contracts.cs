@@ -233,6 +233,15 @@ namespace go;
         : PointerOrderToken;
 
     /// <summary>
+    /// Go's <c>uintptr(unsafe.Pointer(p))</c>, for a pointer whose pointee type the caller cannot name. It is
+    /// <see cref="StableAddress"/> but for a number field of a value that holds references, whose number is its place in
+    /// that value and names no memory: a caller that reads or writes the memory asks <see cref="StableAddress"/>.
+    /// </summary>
+    nuint Number() => GoReflect.TryUnwrapWrapperValue(this, out object? inner) && inner is INilPointer wrapped
+        ? wrapped.Number()
+        : PointerOrderToken;
+
+    /// <summary>
     /// Gets the managed object that must be held still for this pointer's ADDRESS to stay valid — the
     /// root storage behind it — or <c>null</c> when there is none that can be pinned. Distinct from
     /// <see cref="ReferentObject"/>, which answers a LIFETIME question: a standard heap box IS its own
@@ -320,6 +329,9 @@ namespace go;
     /// <summary>The managed box this pointer was minted from, when there is one; null for numeric and native mints.</summary>
     /// <remarks>unsafe.Pointer's own public property implements it; the default serves a probe type that carries none.</remarks>
     object? RetainedSource => null;
+
+    /// <summary>Go's <c>uintptr(p)</c> for the pointer.</summary>
+    nuint WordNumber => ((INilPointer)this).PointerOrderToken;
 }
 
 /// <summary>

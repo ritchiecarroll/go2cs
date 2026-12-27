@@ -543,19 +543,18 @@ public unsafe class UnsafePointerWordTests
         return (@unsafe.Pointer)(uintptr)((number ^ 0) + (uintptr)step);
     }
 
-    private static void Refused(ж<@unsafe.Pointer> slot)
+    // The number names the variable, as in Go: it is read and stored in place.
+    private static void Reads(ж<@unsafe.Pointer> slot, object? held, Func<object?> variable)
     {
-        Action[] doors =
-        [
-            () => Load(slot),
-            () => Store(slot, null),
-            () => Store(slot, new @unsafe.Pointer((uintptr)0x5678)),
-            () => @unsafe.Pointer.SwapWord(slot, new @unsafe.Pointer((uintptr)0x5678)),
-            () => @unsafe.Pointer.CompareAndSwapWord(slot, null, new @unsafe.Pointer((uintptr)0x5678))
-        ];
+        Assert.AreEqual(held is null ? 0 : (nuint)(uintptr)@unsafe.Pointer.FromPinnedBox((ж<nint>)held), (nuint)(uintptr)(Load(slot) ?? new @unsafe.Pointer((uintptr)0)));
 
-        foreach (Action door in doors)
-            StringAssert.Contains(Assert.ThrowsException<PanicException>(door).Message, "this pointer was made from the uintptr of a Go variable that holds a pointer");
+        heap(8, out ж<nint> other);
+        Store(slot, @unsafe.Pointer.FromPinnedBox(other));
+        Assert.IsNotNull(variable());
+        Assert.AreEqual((nint)8, @unsafe.Pointer.To<nint>(Load(slot)).Value);
+
+        Store(slot, null);
+        Assert.IsNull(variable());
     }
 
     private struct NumberHolder
@@ -564,46 +563,50 @@ public unsafe class UnsafePointerWordTests
         public @unsafe.Pointer P;
     }
 
-    // The bytes at the number of a variable that holds a pointer are a .NET reference (COORD, 2026-12-24). 1.26.11.1 refused the
-    // load; the word rule read the reference as a word, and let a word be stored over it.
+    // A variable that holds a pointer, and a field that does, has a number that is a place in Go memory (FieldPlaces.cs), so the
+    // number and back is the variable. Before, its number was the address of a .NET reference: the word rule read the reference as a word, and let a
+    // word be stored over it, and 1.26.12.1 refused both.
     [TestMethod]
-    public void W1W2_TheNumberOfAVariableThatHoldsAPointerIsRefusedByName()
+    public void W1W2_TheNumberOfAVariableOrAFieldThatHoldsAPointerNamesIt()
     {
         heap(7, out ж<nint> n);
         @unsafe.Pointer held = @unsafe.Pointer.FromPinnedBox(n);
 
         heap(held, out ж<@unsafe.Pointer> variable);
-        Refused(@unsafe.Pointer.To<@unsafe.Pointer>(NoEscape(@unsafe.Pointer.FromBox(variable))));
-        Assert.AreSame(held, variable.Value, "the variable keeps what it held");
+        ж<@unsafe.Pointer> old = @unsafe.Pointer.To<@unsafe.Pointer>(NoEscape(@unsafe.Pointer.FromBox(variable)));
+        GC.Collect(2, GCCollectionMode.Forced, blocking: true, compacting: true);
+        Assert.AreSame(held, Load(old));
+        Reads(@unsafe.Pointer.To<@unsafe.Pointer>(NoEscape(@unsafe.Pointer.FromBox(variable))), n, () => variable.ValueSlot);
 
         heap(n, out ж<ж<nint>> typed);
-        Refused(@unsafe.Pointer.To<@unsafe.Pointer>(NoEscape(@unsafe.Pointer.FromBox(typed))));
-        Assert.AreSame(n, typed.Value);
+        Reads(@unsafe.Pointer.To<@unsafe.Pointer>(NoEscape(@unsafe.Pointer.FromBox(typed))), n, () => typed.ValueSlot);
 
         heap<@unsafe.Pointer>(null!, out ж<@unsafe.Pointer> empty);
-        Refused(@unsafe.Pointer.To<@unsafe.Pointer>(NoEscape(@unsafe.Pointer.FromBox(empty))));
-        Assert.IsNull(empty.ValueSlot);
+        Reads(@unsafe.Pointer.To<@unsafe.Pointer>(NoEscape(@unsafe.Pointer.FromBox(empty))), null, () => empty.ValueSlot);
+        GC.KeepAlive(variable);
 
         heap(new NumberHolder { N = 1, P = held }, out ж<NumberHolder> holder);
         ж<@unsafe.Pointer> field = holder.of(static (ref NumberHolder h) => ref h.P);
-        Refused(@unsafe.Pointer.To<@unsafe.Pointer>(NoEscape(@unsafe.Pointer.FromBox(field))));
-        Assert.AreSame(held, holder.Value.P);
+        Reads(@unsafe.Pointer.To<@unsafe.Pointer>(NoEscape(@unsafe.Pointer.FromBox(field))), n, () => holder.Value.P);
 
         // The plain field beside it keeps its word.
         ж<nint> plain = holder.of(static (ref NumberHolder h) => ref h.N);
         Assert.AreEqual((nuint)1, (nuint)(uintptr)Load(@unsafe.Pointer.To<@unsafe.Pointer>(NoEscape(@unsafe.Pointer.FromBox(plain)))));
+    }
+
+    // The same for an element of a slice of pointers, by its own number and by the first element's number and a step.
+    [TestMethod]
+    public void W1W2_TheNumberOfAnElementThatHoldsAPointerNamesIt()
+    {
+        heap(7, out ж<nint> n);
+        @unsafe.Pointer held = @unsafe.Pointer.FromPinnedBox(n);
 
         slice<@unsafe.Pointer> elements = new([held, held, held]);
-        Refused(@unsafe.Pointer.To<@unsafe.Pointer>(NoEscape(@unsafe.Pointer.FromBox(Ꮡ(elements, 1)))));
-        Refused(@unsafe.Pointer.To<@unsafe.Pointer>(NoEscape(@unsafe.Pointer.FromBox(Ꮡ(elements, 0)), 16)));
-        Assert.AreSame(held, elements[1]);
-        Assert.AreSame(held, elements[2]);
-
-        // The old number, after the collector had a chance to move the variable.
-        ж<@unsafe.Pointer> old = @unsafe.Pointer.To<@unsafe.Pointer>(NoEscape(@unsafe.Pointer.FromBox(variable)));
+        ж<@unsafe.Pointer> old = @unsafe.Pointer.To<@unsafe.Pointer>(NoEscape(@unsafe.Pointer.FromBox(Ꮡ(elements, 1))));
         GC.Collect(2, GCCollectionMode.Forced, blocking: true, compacting: true);
-        Refused(old);
-        GC.KeepAlive(variable);
+        Reads(old, n, () => elements[1]);
+        Reads(@unsafe.Pointer.To<@unsafe.Pointer>(NoEscape(@unsafe.Pointer.FromBox(Ꮡ(elements, 0)), 16)), n, () => elements[2]);
+        Assert.AreSame(held, elements[0]);
     }
 
     // `*(*map[string]int)(noescape(unsafe.Pointer(&p)))`, p an unsafe.Pointer that holds a map's word: the reference there is an
@@ -617,11 +620,11 @@ public unsafe class UnsafePointerWordTests
         heap(@unsafe.Pointer.FromPinnedBox(own), out ж<@unsafe.Pointer> variable);
 
         ж<map<@string, nint>> read = @unsafe.Pointer.To<map<@string, nint>>(NoEscape(@unsafe.Pointer.FromBox(variable)));
-        StringAssert.Contains(Assert.ThrowsException<PanicException>(() => _ = read.Value.Count).Message, "is an unsafe.Pointer");
-        StringAssert.Contains(Assert.ThrowsException<PanicException>(() => read.Value = map).Message, "is an unsafe.Pointer");
+        StringAssert.Contains(Assert.ThrowsException<PanicException>(() => _ = read.Value.Count).Message, "dereference of a managed pointer with no address");
+        StringAssert.Contains(Assert.ThrowsException<PanicException>(() => read.Value = map).Message, "dereference of a managed pointer with no address");
 
         ж<channel<nint>> channel = @unsafe.Pointer.To<channel<nint>>(NoEscape(@unsafe.Pointer.FromBox(variable)));
-        StringAssert.Contains(Assert.ThrowsException<PanicException>(() => _ = channel.Value).Message, "is an unsafe.Pointer");
+        StringAssert.Contains(Assert.ThrowsException<PanicException>(() => _ = channel.Value).Message, "dereference of a managed pointer with no address");
 
         Assert.AreEqual((nint)3, @unsafe.Pointer.To<map<@string, nint>>(NoEscape(@unsafe.Pointer.FromBox(own))).Value["a"]);
     }

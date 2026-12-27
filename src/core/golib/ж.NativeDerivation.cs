@@ -169,17 +169,37 @@ internal static class NativeDerivation
     //
     // A box over C memory alone, over an order token, or derived from a source with no address answers its own
     // number, as before.
-    internal static nuint Token(INativeRooted box)
-    {
-        nuint address = box.NativeRootAddress;
-        nuint moved = 0;
-        object? from = box.NativeDerivedFrom;
+    internal static nuint Token(INativeRooted box) => token(box.NativeRootAddress, box.NativeDerivedFrom);
 
-        while (from is INativeRooted { NativeRootAddress: var at and not 0 } inner)
+    // The same for a view that keeps its root, `&b[1]` or b itself, b cut by unsafe.Slice or as an array over a Go value.
+    internal static nuint PlaceOf(object box) => box switch
+    {
+        INativeRooted { NativeRootAddress: not 0 } native => Token(native),
+        INativeViewAnchor { AnchoredRoot: { } root } and INativeIdentity { NativeIdentityOrZero: var address } => token(address, root),
+        _ => 0
+    };
+
+    // The hold on the number field a pointer to native memory was cut or moved from, or null. Such a pointer's number is its
+    // place in the field's variable, as the field's own is (FieldPlaces.cs).
+    internal static FieldHold? HeldFieldOf(object? root) => root is null ? null : HeldSource(root) as FieldHold;
+
+    private static nuint token(nuint address, object? from)
+    {
+        nuint moved = 0;
+
+        while (true)
         {
+            nuint at;
+
+            if (from is INativeRooted { NativeRootAddress: var link and not 0 } inner)
+                (at, from) = (link, inner.NativeDerivedFrom);
+            else if (from is INativeViewAnchor { AnchoredRoot: { } root } and INativeIdentity { NativeIdentityOrZero: var view and not 0 })
+                (at, from) = (view, root); // an array held inline, or an element of a slice over one, was cut over the root it keeps
+            else
+                break;
+
             moved = unchecked(moved + (address - at));
             address = at;
-            from = inner.NativeDerivedFrom;
         }
 
         if (from is FieldHold { Pointer: INilPointer field } hold)

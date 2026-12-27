@@ -99,11 +99,14 @@ namespace go;
     public static (uintptr r1, uintptr r2, uintptr errno) Call(uintptr num, uintptr a1, uintptr a2, uintptr a3, uintptr a4, uintptr a5, uintptr a6, Syscall6Invoker invoke)
     {
         Span<nuint> args = [(nuint)a1, (nuint)a2, (nuint)a3, (nuint)a4, (nuint)a5, (nuint)a6];
+        object? holds = golib.FieldPlaces.HoldArguments(args);
 
-        if (carriesPointerFields(args) && !retainsItsArgument((nuint)num))
-            return callDeep(args, keepUnprovable: true, (num, invoke), &invokeSyscall6);
+        (uintptr, uintptr, uintptr) result = carriesPointerFields(args) && !retainsItsArgument((nuint)num)
+            ? callDeep(args, keepUnprovable: true, (num, invoke), &invokeSyscall6)
+            : marshalCall(args, nilPointersAsZero: false, (num, invoke), &invokeSyscall6);
 
-        return marshalCall(args, nilPointersAsZero: false, (num, invoke), &invokeSyscall6);
+        GC.KeepAlive(holds);
+        return result;
     }
 
     private static (uintptr, uintptr, uintptr) invokeSyscall6((uintptr num, Syscall6Invoker invoke) state, ReadOnlySpan<nuint> a) =>
@@ -160,8 +163,10 @@ namespace go;
     {
         Span<nuint> copy = stackalloc nuint[args.Length];
         args.CopyTo(copy);
+        object? holds = golib.FieldPlaces.HoldArguments(copy);
 
         (nuint r, nuint e) result = marshalCall(copy, nilPointersAsZero: true, (fn, rule, errnoReader), &invokeLibc);
+        GC.KeepAlive(holds);
         errno = result.e;
         return result.r;
     }
@@ -180,8 +185,11 @@ namespace go;
     {
         Span<nuint> copy = stackalloc nuint[args.Length];
         args.CopyTo(copy);
+        object? holds = golib.FieldPlaces.HoldArguments(copy);
 
-        return marshalCall(copy, nilPointersAsZero: true, (fn, f1), &invokeWithDouble);
+        nuint result = marshalCall(copy, nilPointersAsZero: true, (fn, f1), &invokeWithDouble);
+        GC.KeepAlive(holds);
+        return result;
     }
 
     private static nuint invokeWithDouble((nint fn, double f1) state, ReadOnlySpan<nuint> a) =>

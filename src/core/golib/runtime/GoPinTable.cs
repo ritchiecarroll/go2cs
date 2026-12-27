@@ -24,8 +24,9 @@ namespace go.golib;
 /// <para>
 /// WHAT A PIN HOLDS. Go's pin holds the whole object. In go2cs an inline array is its own allocation, so pinning a value
 /// takes a handle over EVERY allocation inside it: the box's own slot and each backing <see cref="GoCgoImages.ImageKeys"/>
-/// finds in its value (21.7, MUST 1). An allocation the CLR refuses to pin (one holding references) is recorded and not
-/// held; C is never handed its address. The reverse is not done and cannot be: pinning an element does not pin the struct
+/// finds in its value (21.7, MUST 1). An allocation GCHandle refuses to pin (one holding references) is held by an
+/// <see cref="ObjectPin"/>: C is never handed its address, but the kernel may be handed the address of a number field in it and
+/// keep it for as long as the program pins the variable (FieldPlaces.cs). The reverse is not done and cannot be: pinning an element does not pin the struct
 /// that holds its array, since an array has no reference back to its containers.
 /// </para>
 /// <para>
@@ -46,6 +47,7 @@ public static class GoPinTable
     {
         public int Count;
         public PinnedBuffer[] Pins = [];
+        public ObjectPin? Still;
     }
 
     private sealed class StorageCount
@@ -79,7 +81,7 @@ public static class GoPinTable
                 return;
             }
 
-            record = new PinRecord { Count = 1, Pins = HoldAll(referent) };
+            record = new PinRecord { Count = 1, Pins = HoldAll(referent), Still = HoldsReferences(referent) ? ObjectPin.Of(referent) : null };
             s_records.Add(referent, record);
             s_live++;
         }
@@ -119,6 +121,13 @@ public static class GoPinTable
 
     /// <summary>Whether a pin this table owns holds <paramref name="storage"/> (an allocation inside a pinned value).</summary>
     internal static bool HoldsStorage(object storage) => s_storages.TryGetValue(storage, out _);
+
+    private static bool HoldsReferences(object referent) => referent switch
+    {
+        Array array => NativeStructMarshal.ContainsReferences(array.GetType().GetElementType()!),
+        IFieldHolder box => box.PointeeHoldsReferences,
+        _ => false
+    };
 
     // Every allocation of the referent that the CLR will hold still: a box's slot and the backings inside its value, or an
     // array and the backings inside its elements. Each gets its own handle, counted in s_storages so a door asking about a

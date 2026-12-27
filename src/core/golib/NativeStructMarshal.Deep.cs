@@ -73,8 +73,28 @@ public static unsafe partial class NativeStructMarshal
     /// each <c>Buf</c> until the completion is harvested, so every argument they pass is already an address.
     /// </para>
     /// </remarks>
-    public static TResult CallDeep<TState, TResult>(ReadOnlySpan<nuint> args, TState state, delegate*<TState, ReadOnlySpan<nuint>, TResult> invoke) =>
-        callDeep(args, keepUnprovable: false, state, invoke);
+    public static TResult CallDeep<TState, TResult>(ReadOnlySpan<nuint> args, TState state, delegate*<TState, ReadOnlySpan<nuint>, TResult> invoke)
+    {
+        Span<nuint> given = stackalloc nuint[args.Length];
+        args.CopyTo(given);
+        object? holds = golib.FieldPlaces.HoldArguments(given);
+
+        TResult result = callDeep(given, keepUnprovable: false, state, invoke);
+        GC.KeepAlive(holds);
+        return result;
+    }
+
+    /// <summary>
+    /// Puts the address of the field in the place of each number in <paramref name="args"/> that names a number field of a value
+    /// that holds references, and says in <paramref name="anyToken"/> whether an argument is left that must cross as a copy. The
+    /// caller keeps the answer alive (<see cref="GC.KeepAlive"/>) until the call has returned.
+    /// </summary>
+    public static object? HoldFields(Span<nuint> args, out bool anyToken)
+    {
+        object? holds = golib.FieldPlaces.HoldArguments(args);
+        anyToken = AnyToken(args);
+        return holds;
+    }
 
     // keepUnprovable is the linux keystone's rule for an ARGUMENT this class cannot carry and cannot name a field of: a
     // token that resolves to nothing, or a layout that cannot be proven, stays a token and the kernel answers EFAULT, as
@@ -145,6 +165,10 @@ public static unsafe partial class NativeStructMarshal
 
         return box;
     }
+
+    // Whether a pointer with no address crosses to native code as a copy of what it names.
+    internal static bool Crosses(object box) =>
+        PointeeTypeOfValue(WidestAtSameAddress(box)) is { } type && (shapeOf(type, nilPointersAsZero: true).Marshallable || HasDeepImage(type));
 
     // DeepRefusal walks the type and allocates; the widening walk asks on every ж -> uintptr of a reinterpret view, so
     // the answer, a pure function of the type, is kept per type.
@@ -289,6 +313,9 @@ public static unsafe partial class NativeStructMarshal
         // A native word's address -> the value the encode wrote there, so the decode can tell a word the
         // callee changed from one it left alone.
         private readonly Dictionary<nint, nuint> m_words = new();
+
+        // What keeps the fields still that pointer words in the copies name.
+        private object? m_holds;
 
         /// <summary>
         /// The native address a token stands for in this call: its copy's buffer (created on first sight),
@@ -470,10 +497,20 @@ public static unsafe partial class NativeStructMarshal
 
             if (pointer is IGoReflectBox { IsNilPointer: false } box)
             {
-                word = box.NativeArgumentAddress();
+                // A number field beside a reference is held where it is until the call has returned: the callee reads or
+                // writes through this word.
+                if (golib.FieldPlaces.HoldOf(box) is { } hold)
+                {
+                    m_holds = m_holds is null ? hold : (m_holds, hold);
+                    word = hold.Address;
+                }
+                else
+                {
+                    word = box.NativeArgumentAddress();
 
-                if (ManagedPointerTokens.IsTaggedToken(word))
-                    word = AddressOf(word, "a pointer field");
+                    if (ManagedPointerTokens.IsTaggedToken(word))
+                        word = AddressOf(word, "a pointer field");
+                }
             }
 
             *(nuint*)at = word;
@@ -685,6 +722,7 @@ public static unsafe partial class NativeStructMarshal
                 NativeMemory.AlignedFree((void*)copy.Buffer);
 
             m_copies.Clear();
+            GC.KeepAlive(m_holds);
         }
     }
 

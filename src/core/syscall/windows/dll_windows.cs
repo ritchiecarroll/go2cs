@@ -194,6 +194,10 @@ private static unsafe (uintptr r1, uintptr r2, Errno err) syscalln(nuint fn, Rea
         anyToken |= ManagedPointerTokens.IsTaggedToken(words[i]);
     }
 
+    // The number of a number field beside a reference is not its address (golib's FieldPlaces.cs): the field itself crosses,
+    // held still for the call.
+    object? holds = anyToken ? NativeStructMarshal.HoldFields(words, out anyToken) : null;
+
     // A reference-bearing pointee crosses as a deep native copy (NativeStructMarshal.CallDeep); every
     // other call passes its words as they are. Last-error is read inside the call, before any decode.
     if (anyToken) {
@@ -203,6 +207,8 @@ private static unsafe (uintptr r1, uintptr r2, Errno err) syscalln(nuint fn, Rea
     (nuint r1, nuint r2, int lastError) = anyToken
         ? NativeStructMarshal.CallDeep(words, fn, &callNative)
         : callNative(fn, words);
+
+    GC.KeepAlive(holds);
 
     // The user-owned completion port's door reads this call's last error after the statement that
     // made it (golib GoOverlapped.Submitted / Harvested / the handle observers).

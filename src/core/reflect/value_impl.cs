@@ -2560,10 +2560,11 @@ private static object pointerAt(Type t, @unsafe.Pointer p) {
 // numbers golib registered, so it misses one computed from them: element i of a slice, reflect2's UnsafeGetIndex
 // (Data + i*size). Such a pointer still carries what it was computed from (unsafe.Pointer.Moved): a byte view at the
 // address where the element holds no reference, or the slice's own element beside an order token where it does. Go's
-// (*T)(p) reaches the element from either, or refuses by name.
+// (*T)(p) reaches the element from either, or refuses by name. A pointer still at its source's own token was not moved.
 private static object? steppedPointerAt(Type t, @unsafe.Pointer p) {
     return p is { RetainedSource: { } carried } &&
-           (carried is ж<byte> { IsNative: true } || ManagedPointerTokens.IsTaggedToken((nuint)(uintptr)p))
+           (carried is ж<byte> { IsNative: true } ||
+            (nuint)(uintptr)p is var number && ManagedPointerTokens.IsTaggedToken(number) && (carried as INilPointer)?.PointerOrderToken != number)
         ? pointerAt(t, p)
         : null;
 }

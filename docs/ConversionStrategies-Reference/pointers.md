@@ -942,7 +942,7 @@ So the run-time form answers through **`GoReflect.TryGoSizeOf`** — the same Go
 reflection bridge already stamps into a descriptor's `Size_`, and the same one `reflect.Type.Size()`
 reads:
 
-<!-- source: src/core/unsafe/unsafe.cs:2308-2316 -->
+<!-- source: src/core/unsafe/unsafe.cs:2339-2347 -->
 ```csharp
 public static uintptr Sizeof<T>(T x) {
     // TryGoSizeOf answers derivability separately from the size, which matters here: the old
@@ -2018,7 +2018,7 @@ internal static ж<bool> boolFieldAddr(ж<types.Config> conf, @string name) {
 }
 ```
 
-The conversion back, `@unsafe.Pointer.To<T>`, is the number conversion: it and `ж<T>`'s `explicit operator ж<T>(uintptr)` share one body, `ж<T>.FromNumber`. <!-- src/core/unsafe/unsafe.cs:779 `return ж<T>.FromNumber(number, p.m_retainedSource);` (To<T>(Pointer? p), after the pointer-variable view, which answers only for T = unsafe.Pointer); src/core/golib/ж.cs:1227 `return FromNumber(value, carried: null);` (the uintptr operator). The sample spelled the cast (ж<bool>)(uintptr)(…) until the interior-pointer cut (837a413fdc); the .4 -tests regen moved the cited test file to the new spelling. --> That body builds a **native-address** box over whatever number it is handed (`m_nativeAddr`), so the `.Value` store writes a `bool` at the numeric value of an order token — an access violation when that page is not mapped, and silent heap corruption when it is. Without the table below it kills `go/types`' converted test host outright at the first test that reaches the idiom, `TestCheck/blank.go`; the fault arrives as a bare `System.AccessViolationException` in `testFilesImpl` with no frame below it, because the faulting store is inlined at the call site. <!-- with 542 verdicts behind it, when measured -->
+The conversion back, `@unsafe.Pointer.To<T>`, is the number conversion: it and `ж<T>`'s `explicit operator ж<T>(uintptr)` share one body, `ж<T>.FromNumber`. <!-- src/core/unsafe/unsafe.cs:796 `return ж<T>.FromNumber(number, p.m_retainedSource);` (To<T>(Pointer? p), after the pointer-variable view, which answers only for T = unsafe.Pointer); src/core/golib/ж.cs:1229 `return FromNumber(value, carried: null);` (the uintptr operator). The sample spelled the cast (ж<bool>)(uintptr)(…) until the interior-pointer cut (837a413fdc); the .4 -tests regen moved the cited test file to the new spelling. --> That body builds a **native-address** box over whatever number it is handed (`m_nativeAddr`), so the `.Value` store writes a `bool` at the numeric value of an order token — an access violation when that page is not mapped, and silent heap corruption when it is. Without the table below it kills `go/types`' converted test host outright at the first test that reaches the idiom, `TestCheck/blank.go`; the fault arrives as a bare `System.AccessViolationException` in `testFilesImpl` with no frame below it, because the faulting store is inlined at the call site. <!-- with 542 verdicts behind it, when measured -->
 
 The information needed to do better is never actually lost. `reflect.Value.Addr` surfaces the **real aliasing box** — an addressable Value already carries `addrBox`, minted by `GoReflect.FieldAliasBox` — and only the projection to a scalar discards it. So golib's `ManagedPointerTokens` (`golib/ж.PointerTokens.cs`) remembers the association the projection drops: the token that was handed out, and the box it named. `reflectPointerToken` registers on the way out, and the `uintptr → ж<T>` operator consults the table **first**, so a token that came from there recovers its own box and aliases the original storage exactly as Go's pointer would. Everything else keeps the native-address route.
 
@@ -2029,6 +2029,43 @@ Corpus footprint of the idiom: in all of GOROOT it is `go/types`' `check_test.go
 ### Converting back as ANOTHER layout-identical type answers the direct reinterpret's view
 
 The convert-back is not limited to the field's own type. gojq's code tests read a defined-type field through its underlying type, `*(*int)(unsafe.Pointer(v.FieldByName("op").UnsafeAddr()))` over `op opcode`. Go's direct form of the same pointer, `(*int)(unsafe.Pointer(&r.op))`, emits `Reinterpret<opcode, nint>()` over the field pointer, which aliases the field (`ReinterpretAliasing.HoldsForRoot`). So the uintptr route answers the same view: where the number is the resolved box's OWN order token and that rule holds over the same root, `explicit operator ж<T>(uintptr)` returns the root, or a `FieldRefBox<T>` over it, instead of a native box over the token. One rule decides both routes. A pair the direct form refuses keeps today's carrier. A real address keeps the native route: the step is keyed on the number (`ManagedPointerTokens.IsTaggedToken`, which every managed order token passes and no real address does), so a native box, whose token IS its address, and a view whose token is a native address (a field of an element over native storage) are both excluded, whatever the box kind. A pinned real address is not the box's token. Before this, the number reached a native box over the token: reflect hands out the order token for a reference-free field box too, which the interior step's flag (`IsOrderTokenAt`, reference-bearing only) does not cover. Its first dereference panicked, and a non-first field met the token-arithmetic refusal. Two residuals are disclosed. First, for reference-free storage `v.UnsafeAddr()` is the order token while `uintptr(unsafe.Pointer(p))` is the pinned address, so Go's identity between them reads false on the C# side, and `reflect.NewAt` over the pinned number plus an offset still resolves exactly only, so it falls to a zero box. Second, a reference-free field inside a struct that holds a reference has no storage that can be held still: its `uintptr` is an address nothing pins, so every reflect projection of it keeps the order token, and `%p` of it differs from `unsafe.Pointer` of it. `v.Addr().UnsafePointer()` over a reference-free root is the pinned address, and it converts back through the pinned record: through the field's own type exactly, and through another layout-identical type by the native route over the same pinned memory. (Guarded by the `ReflectUnsafeAddrDeref` behavioral **output** test, 6 re-typed arms and 5 exact-type controls; GolibTests `UintptrReinterpretViewTests`; and the `PointerPrintIdentity` output test, 14 identity lines and the convert-back over a reference-free root.)<!-- BOARD 2026-11-07, gojq class E. -->
+
+## The number of a number field beside a reference is its place in the variable — `uintptr(unsafe.Pointer(&t.n))`
+
+A variable that holds a reference has an order token for its number, and the bytes of a number field in it have an address.
+With the address as the field's number, three things Go promises were false for `type T struct { a int32; b int64; p *int }`:
+`uintptr(unsafe.Pointer(&t.b)) - uintptr(unsafe.Pointer(t))` was not 8, the number of the first field was not that of `t`, and the
+number changed when the collector moved `t`, so that a map keyed on it lost its entries. The number of such a field is now its
+place: the variable's token plus the offset Go gives the field, at any depth, and for an element of a slice or an array
+likewise. A field with no address, a string or a pointer, always had such a number.
+
+**The number names the field.** A pointer made from it is the field again (`ж<T>.FromNumber`), and so is one made from it and
+an offset, `unsafe.Pointer(uintptr(unsafe.Pointer(&t.a)) + 8)`, a word computed for `atomic.CompareAndSwapUintptr`, or the `Data` of
+a header that a program builds.
+
+**The kernel and C get the address.** A door that hands a number to either of them asks `FieldPlaces.HoldForCall` first. For
+the place of a field it holds the field still for the length of the call and hands over where the bytes are. It is the
+program's own memory and never a copy, since a futex word is shared with other threads. The doors are the arguments of a system
+call and of a call into a Windows library or into macOS's libc (`NativeStructMarshal.Call`, `CallLibc`, `CallLibcWithDouble`, `HoldFields`), a
+pointer inside a struct that crosses (`encodeWord`), an argument of a cgo call (`GoCgoArgs`), and golib's own readers of bytes
+(`memmove`, `memequal`, `memclrNoHeapPointers`, the runtime's `read` and `write1`). Hand-written code that puts a pointer into a
+native struct writes `(byte*)(void*)p`, which is the address, and not `(byte*)(nuint)(uintptr)p`, which is the number.
+
+**The first field and the variable share one number.** In Go they share one address, and a door is handed the number alone. A
+variable with no address crosses as a copy at Go's layout, and a field as itself. Each thread therefore remembers its last eight
+conversions, and the number means what it was made from last. For an older number, the variable crosses if it can be
+copied, and otherwise the field.
+
+**An address the kernel keeps** after the call has returned needs `runtime.Pinner`, as in Go. A pin holds a variable that holds
+references where it is (`GoPinTable`, `ObjectPin`).
+
+**Left.** An array field of a number type keeps the number of its own storage, which is not the struct's plus the offset
+([Known issues](../KnownIssues.md#the-distance-between-two-addresses-in-a-struct-that-holds-a-pointer-can-be-wrong)). An element's pointer
+knows the storage and not the struct, so a place for `&t.arr` alone would make it unequal to `&t.arr[0]`.
+
+Guarded by the behavioral rows `FieldNumberPlaces` and `FieldNumberSyscalls` (linux: read, write, ioctl, clock_gettime, socket options,
+readv, writev, sendmsg, recvmsg, futex, a moved number, a pinned one) and by GolibTests' `FieldPlacesTests`.
+<!-- 2026-12-27 (P6, issue 72). golib: FieldPlaces.cs, FieldHold.cs, ж.cs's NumberIsItsPlace. -->
 
 ## A slice read as a slice of another element type shares its array
 
@@ -3904,9 +3941,9 @@ collision-named field.
   arrays whose address was taken, weakly, and finds an older one through a pointer that is still alive. That holds for a number
   whose own box `HeaderNumberHold` has let go, while the array is alive where it was. The slice or string
   read from the header then holds the array still. A variable's memory counts as an array of one, so a number computed into a
-  struct variable or into the middle of an `int64` names those bytes, when they hold no references. The exact address of a
-  field, `uintptr(unsafe.Pointer(&t.b))`, is refused by name, and so is any other number in the collector's heap: it is never
-  read as native memory. A number C memory answered for stays one after the pointer to it is collected. A slice or a string
+  struct variable or into the middle of an `int64` names those bytes, when they hold no references. The number of a number field in a
+  variable that holds references, `uintptr(unsafe.Pointer(&t.b))`, names the field too. Any other number in the collector's heap
+  is refused by name: it is never read as native memory. A number C memory answered for stays one after the pointer to it is collected. A slice or a string
   that lies in native memory itself (`*(*[]byte)(p)`, `p` into `mmap`'s) is refused by name, a zeroed one too, since the
   collector does not see a reference stored there. golib's
   `HeaderValues` (`ж.HeaderValueBox.cs`); guarded by the behavioral row `HeaderReadBack`, GolibTests' `HeaderValueTests` and
@@ -4985,8 +5022,8 @@ refused by name where it is made: over a struct with an address it reads on into
 here those fields have no address to read. A field that is a struct holding a reference is refused the
 same way, because its bytes are not contiguous. None of this applies to a field that is an array of
 numbers, whose view is over the field's own array. The number of such a pointer,
-`uintptr(unsafe.Pointer(p))`, is the field's address when it is read and is not held still, as for the
-field's own pointer.
+`uintptr(unsafe.Pointer(p))`, is that of the field's own pointer, which is
+[its place in the variable](#the-number-of-a-number-field-beside-a-reference-is-its-place-in-the-variable--uintptrunsafepointertn).
 
 **Limits.** One whole-array form is not routed: a tuple assignment that stores through the dereference of
 two views, `*p, *q = *q, *p`. Its right side loads; its left side keeps the view's array value, which the

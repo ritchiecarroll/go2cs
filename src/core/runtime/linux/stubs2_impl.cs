@@ -68,28 +68,33 @@ partial class runtime_package
     [DllImport("libc", EntryPoint = "mincore", SetLastError = true)]
     private static extern int libc_mincore(nint addr, nuint length, nint vec);
 
+    // Where the byte is: a pointer's number can be its place in a variable that holds references instead (golib's FieldPlaces.cs).
+    private static unsafe nint PointerAddress(ж<byte> pointer) => (nint)(void*)pointer;
+
     private static int32 negativeErrno() => (int32)(-Marshal.GetLastPInvokeError());
 
     // stubs2.go: read returns the count or the negative errno.
     internal static partial int32 read(int32 fd, @unsafe.Pointer p, int32 n)
     {
-        nint r = libc_read(fd, (nint)(nuint)(uintptr)p, (nuint)(uint)n);
+        nint r = libc_read(fd, (nint)AddressOf(p, out object? hold), (nuint)(uint)n);
         System.GC.KeepAlive(p);
+        System.GC.KeepAlive(hold);
         return r < 0 ? negativeErrno() : (int32)r;
     }
 
     // stubs2.go: write1 returns the count or the negative errno.
     internal static partial int32 write1(uintptr fd, @unsafe.Pointer p, int32 n)
     {
-        nint r = libc_write((int)(nuint)fd, (nint)(nuint)(uintptr)p, (nuint)(uint)n);
+        nint r = libc_write((int)(nuint)fd, (nint)AddressOf(p, out object? hold), (nuint)(uint)n);
         System.GC.KeepAlive(p);
+        System.GC.KeepAlive(hold);
         return r < 0 ? negativeErrno() : (int32)r;
     }
 
     // stubs2.go: open returns the fd, or -1 on any error.
     internal static partial int32 open(ж<byte> name, int32 mode, int32 perm)
     {
-        int r = libc_open((nint)(nuint)(uintptr)name, mode, perm);
+        int r = libc_open(PointerAddress(name), mode, perm);
         System.GC.KeepAlive(name);
         return r < 0 ? -1 : r;
     }
@@ -112,7 +117,7 @@ partial class runtime_package
     // os_linux.go: mincore returns 0 or the negative errno.
     internal static partial int32 mincore(@unsafe.Pointer addr, uintptr n, ж<byte> dst)
     {
-        int r = libc_mincore((nint)(nuint)(uintptr)addr, (nuint)n, (nint)(nuint)(uintptr)dst);
+        int r = libc_mincore((nint)(nuint)(uintptr)addr, (nuint)n, PointerAddress(dst));
         System.GC.KeepAlive(dst);
         return r < 0 ? negativeErrno() : 0;
     }
@@ -139,7 +144,7 @@ partial class runtime_package
         long number = schedGetaffinityNumberFor(arch) ??
             throw new PlatformNotSupportedException($"runtime.sched_getaffinity: no sched_getaffinity number for {arch}; refused rather than misread");
 
-        long r = sys_syscall(number, (long)(nuint)pid, (long)(nuint)len, (nint)(nuint)(uintptr)buf);
+        long r = sys_syscall(number, (long)(nuint)pid, (long)(nuint)len, PointerAddress(buf));
         System.GC.KeepAlive(buf);
         return r < 0 ? negativeErrno() : (int32)r;
     }

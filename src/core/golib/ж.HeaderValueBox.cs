@@ -409,6 +409,10 @@ internal sealed class HeaderValueBox<TDst> : ж<TDst>, IGoReflectBox, IPointerNu
 
     nuint IPointerNumberForwarder.ForwardedNumber() => ((INilPointer)m_source).StableAddress();
 
+    private protected override bool NumberIsItsPlace => m_source is IFieldHolder { NumberIsItsPlace: true };
+
+    private protected override nuint registerPlace() => ((INilPointer)m_source).Number();
+
     public override bool Equals(ж<TDst>? other) => other is HeaderValueBox<TDst> view && view.m_source.Equals(m_source);
 
     public override int GetHashCode() => m_source.GetHashCode();
