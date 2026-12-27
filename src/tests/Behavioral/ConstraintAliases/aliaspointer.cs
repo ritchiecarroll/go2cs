@@ -29,9 +29,9 @@ partial struct word /*@string*/;
 
 internal static @string Message(this word w) { return "word "u8 + ((@string)w); }
 
-internal static partial @string one<T, TΔMessager>(T item)
-    where TΔMessager : struct, MessagerΔshape<T>
-{ return TΔMessager.Message(item); }
+internal static partial @string one<T>(T item)
+    where T : Messager
+{ return item.Message(); }
 
 internal static T same<T>(T item) {
     item = item.ΔCopy();
@@ -88,7 +88,7 @@ private static readonly @string oneˢ = "one"u8;
 
 internal static void aliasPointer() {
     var (a, b) = (Ꮡ(new note("a")), Ꮡ(new note("b")));
-    fmt.Println(one<ж<note>, noteжMessagerΔshape>(a), one<word, MessagerΔshapeOf<word>>((word)(@string)"w"), same(b) == b, each<ж<note>, noteжMessagerΔshape>(a, b), each<word, MessagerΔshapeOf<word>>((word)(@string)"x", (word)(@string)"y"));
+    fmt.Println(one<noteжMessagerᴛ1ᴾ>(a), one((word)(@string)"w"), same(b) == b, each<ж<note>, noteжMessagerΔshape>(a, b), each<word, MessagerΔshapeOf<word>>((word)(@string)"x", (word)(@string)"y"));
     fmt.Println(list<ж<note>, noteжMessagerΔshape>(slice<ж<note>>([a, b])), list<word, MessagerΔshapeOf<word>>(slice<word>([(@string)"p", (@string)"q"])));
     var evalᴛ1 = change<noteжSetterᴛ1ᴾ>(a, "changed");
     var evalᴛ2 = with(b, [GoFunc("aliasPointer.func1")] (ж<note> n) => n.text + "!"u8);
@@ -97,7 +97,7 @@ internal static void aliasPointer() {
     s.push((word)(oneˢ));
     fmt.Println(len(s.items), s.items[0]);
     Funcꓸꓸꓸ<ж<note>, @string> pair = each<ж<note>, noteжMessagerΔshape>;
-    fmt.Println(pair(a, b), one<Messager, MessagerΔshapeDyn<Messager>>(new noteжMessagerᴛ1(a)), each<Messager, MessagerΔshapeDyn<Messager>>(new noteжMessagerᴛ1(a), (word)(@string)"m"));
+    fmt.Println(pair(a, b), one<Messager>(new noteжMessagerᴛ1(a)), each<Messager, MessagerΔshapeDyn<Messager>>(new noteжMessagerᴛ1(a), (word)(@string)"m"));
 }
 
 } // end main_package

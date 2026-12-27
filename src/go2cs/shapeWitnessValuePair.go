@@ -88,14 +88,15 @@ func shapeWitnessMeetsByMethods(arg, constraint types.Type) bool {
 // result of a `func() H` alone has its projection (funcResultProjection) and needs no witness.
 func shapeWitnessNoClauseAdmits(pkg *types.Package, origin types.Object, typeParam *types.TypeParam, arg, constraint types.Type) bool {
 	// Nothing records that the lift of a struct without a name implements an interface. An interface without one is a C#
-	// interface of its own, which a constraint with a name is no base of.
+	// interface of its own, which a constraint with a name is no base of, but for the alias that is the constraint itself.
 	switch types.Unalias(arg).(type) {
 	case *types.Struct:
 		return true
 	case *types.Interface:
-		_, named := types.Unalias(constraint).(*types.Named)
+		named, ok := types.Unalias(constraint).(*types.Named)
+		view := shapeWitnessAliasView(arg)
 
-		return named
+		return ok && (view == nil || !types.Identical(view, named))
 	}
 
 	if shapeWitnessTakesValuePair(pkg, arg, constraint) {
