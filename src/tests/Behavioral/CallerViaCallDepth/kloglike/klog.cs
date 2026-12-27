@@ -1,7 +1,12 @@
 namespace go.CallerViaCallDepth;
 
+using fmt = fmt_package;
+using filepath = path.filepath_package;
+using runtime = runtime_package;
 using logr = github.com.go_logr.logr_package;
+using System.Runtime.CompilerServices;
 using github.com.go_logr;
+using path;
 using ꓸꓸꓸany = variadic<any>;
 
 partial class kloglike_package {
@@ -112,6 +117,42 @@ public static partial void Dispatch(logr.Logger logger, @string msg, params ꓸ�
     var keysAndValues = keysAndValuesʗp;
 
     runWriters(logger, msg, keysAndValues.ꓸꓸꓸ);
+}
+
+[GoLazy] partial class lazyᴛliterals { internal static slice<Action<logr.Logger, @string, nint>> literals = new Action<logr.Logger, @string, nint>[]{[MethodImpl(MethodImplOptions.NoInlining), GoFunc("init.func1")] (logr.Logger logger, @string msg, nint value) => {
+    logger.WithCallDepth(3).Info(msg, (@string)"k", value);
+}
+}.slice(); }
+
+internal static partial void runLiterals(logr.Logger logger, @string msg, nint value) {
+    foreach (var (_, fn) in range(literals)) {
+        fn(logger, msg, value);
+    }
+}
+
+public static partial void ReportLiteral(logr.Logger logger, @string msg, nint value) {
+    runLiterals(logger, msg, value);
+}
+
+internal static nint skip = 3;
+
+[GoLazy] partial class lazyᴛlocators { internal static slice<Func<@string, @string>> locators = new Func<@string, @string>[]{[MethodImpl(MethodImplOptions.NoInlining), GoFunc("init.func2")] (@string msg) => {
+    var (_, @file, line, _) = runtime.Caller(skip);
+    return fmt.Sprintf("%s %s:%d"u8, msg, filepath.Base(@file), line);
+}
+}.slice(); }
+
+internal static @string /*found*/ runLocators(@string msg) {
+    @string found = default;
+
+    foreach (var (_, fn) in range(locators)) {
+        found = fn(msg);
+    }
+    return found;
+}
+
+public static partial @string Locate(@string msg) {
+    return runLocators(msg);
 }
 
 } // end kloglike_package

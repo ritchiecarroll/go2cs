@@ -117,6 +117,19 @@ func logDispatch(logger logr.Logger) {
 	}
 }
 
+// logLiteral and logLocate do the same with a list of func literals, the second with a skip that is a variable.
+func logLiteral(logger logr.Logger) {
+	for i := 0; i < 1; i++ {
+		kloglike.ReportLiteral(logger, "literal", i)
+	}
+}
+
+func logLocate() {
+	for i := 0; i < 1; i++ {
+		last = kloglike.Locate("locate")
+	}
+}
+
 // run answers the first call, then whether the answer still holds once the function has been called often
 // enough, and long enough ago, to be recompiled optimized.
 func run(f func()) {
@@ -143,4 +156,6 @@ func main() {
 	run(func() { logExpr(logger) })
 	run(func() { logReport(logger) })
 	run(func() { logDispatch(logger) })
+	run(func() { logLiteral(logger) })
+	run(func() { logLocate() })
 }

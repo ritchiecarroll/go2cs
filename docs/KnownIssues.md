@@ -7479,7 +7479,9 @@ through direct calls only.
 cost speed.
 <!-- Cured 2026-12-27 (R, claude/r-j429-call-depth-through-a-func-value; found by P4 in client-go's TestHandleError).
      Behavioral row CallerViaCallDepth, lines report and dispatch, windows/amd64, TieredCompilation off: 144 and 145 before,
-     Go's 110 and 116 after. Default tiering gave Go's lines in this row both before and after. -->
+     Go's 110 and 116 after. Default tiering gave Go's lines in this row both before and after.
+     Second commit, the same day, from P4's 20-line program (20261227T073058Z-P4): the function that counts can be a func
+     literal, and its skip a variable. Rows literal and locate: 159 and 136 before, Go's 123 and 129 after. -->
 
 ## <a id="a-type-with-thousands-of-methods-takes-the-c-compiler-very-long"></a>With go2cs 1.26.11.1 or earlier, a type with thousands of methods takes the C# compiler very long {#a-type-with-thousands-of-methods-takes-the-c-compiler-very-long}
 

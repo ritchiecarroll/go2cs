@@ -544,9 +544,10 @@ the standard library, the search for the callers within a depth also follows two
   signature;
 * a call through an interface method leads to every method of the package that implements it.
 
-This serves a constant skip of `runtime.Caller` and `runtime.Callers`, a skip a parameter carries, and
-`WithCallDepth`. It can name a function the call never reaches; that function's callers then only keep a frame. A func
-literal in such a list is not followed: its calls are counted from its own frame.
+A func literal is a function here as well: a value of its signature, or the callee of the function that calls it in
+place, and the caller of what its body calls. This serves a constant skip of `runtime.Caller` and `runtime.Callers`, a
+skip a parameter carries, a skip held in a variable, whose depth is unknown, so every small function on the way keeps its
+frame, and `WithCallDepth`. It can name a function the call never reaches; that function's callers then only keep a frame.
 
 **This keys one named API**: `Logger.WithCallDepth` of the package `github.com/go-logr/logr`, by import path and
 method name, in the way `callsTestingDecorator` keys `testing`'s decorators. logr is the logging interface the
@@ -575,8 +576,8 @@ resolve one; its `expr` arm, a method expression inside a branch, named the line
 was skipped. Converter unit tests `callDepthWindow_test.go` pin the selection, its exclusion from the standard
 library, the import-path key, and the cap on a cycling chain. Their branch arms (each call inside an `if`, so no
 thin-forwarder rule marks the function) pin the imported carrier, the constant's value, the depth reaching a caller,
-the carrier chain, the func-literal boundary and the method-expression receiver. The row's `report` and
-`dispatch` lines, and `TestRuntimeCallerWindowFollowsDynamicCalls`, pin the counts through a function value and through
+the carrier chain, the func-literal boundary and the method-expression receiver. The row's `report`,
+`dispatch`, `literal` and `locate` lines, and `TestRuntimeCallerWindowFollowsDynamicCalls`, pin the counts through a function value and through
 an interface.
 
 ## Run-time registrations wait for the first lookup that misses

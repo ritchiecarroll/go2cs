@@ -16,6 +16,7 @@ import (
 	"go/types"
 	"maps"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 
@@ -120,6 +121,9 @@ func computeNoInliningClosure(files []FileEntry, pkg *types.Package, info *types
 	// the walk because a path's callers can be declared in any file.
 	fixedSkipUsers := map[types.Object]bool{}
 	smallBodies := map[types.Object]bool{}
+	// literals are the func literals of a package outside the standard library, each a frame of its own in the
+	// windows below (callerLiteral).
+	var literals []*callerLiteral
 	// decorators collects the SMALL declarations that call testing's decorating API directly (see
 	// callsTestingDecorator). They join after the opaque-forwarder gate, so a test package's helpers do not
 	// switch that gate on, and before the fixed point, so a thin forwarder to a helper chains as usual.
@@ -130,6 +134,21 @@ func computeNoInliningClosure(files []FileEntry, pkg *types.Package, info *types
 			continue
 		}
 		inTest := strings.HasSuffix(entry.filePath, "_test.go")
+
+		if moduleScope {
+			for _, literal := range callerLiterals(entry.file) {
+				literals = append(literals, literal)
+
+				if depth, ok := runtimeCallerSkipWindow(info, literal.lit.Body); ok {
+					windows = append(windows, skipWindow{obj: literal, depth: depth})
+				}
+
+				if callsFixedSkipRuntimeCaller(info, literal.lit.Type, literal.lit.Body) || skipCarriers.calledFromAnotherPackage(info, pkg, literal.lit.Body) {
+					fixedSkipUsers[literal] = true
+				}
+			}
+		}
+
 		for _, decl := range entry.file.Decls {
 			fn, ok := decl.(*ast.FuncDecl)
 			if !ok || fn.Name == nil || fn.Body == nil {
@@ -165,7 +184,7 @@ func computeNoInliningClosure(files []FileEntry, pkg *types.Package, info *types
 			bodies = append(bodies, declBody{obj: obj, body: fn.Body})
 
 			if moduleScope {
-				if callsFixedSkipRuntimeCaller(info, fn) {
+				if callsFixedSkipRuntimeCaller(info, fn.Type, fn.Body) {
 					fixedSkipUsers[obj] = true
 				}
 
@@ -232,19 +251,26 @@ func computeNoInliningClosure(files []FileEntry, pkg *types.Package, info *types
 	// itself at +7 per target: net/http's 5 and internal/reflectlite's flag.mustBeExported/mustBeAssignable).
 	// Seeded before the fixed point, so a thin forwarder to a window frame chains as usual.
 	//
-	// Outside the standard library this window and the two below also see a caller that reaches the function through
-	// a function value or an interface method (withDynamicCallers), found only when a skip reaches past its function.
+	// Outside the standard library this window and the three below also see a func literal, and a caller that reaches
+	// the function through a function value or an interface method (withDynamicCallers), found only when one asks.
 	windowCallers := sync.OnceValue(func() map[types.Object]map[types.Object]bool {
 		if !moduleScope {
 			return callers
 		}
 
-		return withDynamicCallers(files, pkg, info, callers)
+		return withDynamicCallers(files, pkg, info, callers, literals)
 	})
+
+	// keep marks a declaration. A literal has no key in the set: its own mark is litNoInliningPrefix's.
+	keep := func(obj types.Object) {
+		if _, isLiteral := obj.(*callerLiteral); !isLiteral {
+			seed[obj] = true
+		}
+	}
 
 	for _, window := range windows {
 		for _, caller := range callersWithinDepth(window.obj, window.depth, windowCallers()) {
-			seed[caller] = true
+			keep(caller)
 		}
 	}
 
@@ -259,13 +285,19 @@ func computeNoInliningClosure(files []FileEntry, pkg *types.Package, info *types
 	// frame, so it keeps its frame when k skips depth 1, and its callers within the remaining depth keep
 	// theirs too. A non-constant argument (Output's calldepth+1) opens nothing, exactly as before; no
 	// parameter is forwarded further and no fact crosses the package.
-	for _, d := range bodies {
+	frames := slices.Clone(bodies)
+
+	for _, literal := range literals {
+		frames = append(frames, declBody{obj: literal, body: literal.lit.Body})
+	}
+
+	for _, d := range frames {
 		for _, depth := range paramSkipCallDepths(info, pkg, d.body, paramSkips) {
-			seed[d.obj] = true
+			keep(d.obj)
 
 			if depth > 1 {
 				for _, caller := range callersWithinDepth(d.obj, depth-1, windowCallers()) {
-					seed[caller] = true
+					keep(caller)
 				}
 			}
 		}
@@ -288,7 +320,7 @@ func computeNoInliningClosure(files []FileEntry, pkg *types.Package, info *types
 			fn := queue[0]
 			queue = queue[1:]
 
-			for caller := range callers[fn] {
+			for caller := range windowCallers()[fn] {
 				if onPath[caller] {
 					continue
 				}
@@ -370,10 +402,10 @@ func computeNoInliningClosure(files []FileEntry, pkg *types.Package, info *types
 	// count that reaches its sink through logr's (Logger).WithCallDepth instead of runtime.Caller -- see
 	// callDepthAnalysis. Before the fixed point, so a thin forwarder to a marked frame chains as usual.
 	if moduleScope {
-		_, callDepthSeeds := callDepthAnalysis(files, pkg, info, loaded, windowCallers)
+		_, callDepthSeeds := callDepthAnalysis(files, pkg, info, loaded, literals, windowCallers)
 
 		for _, obj := range callDepthSeeds {
-			seed[obj] = true
+			keep(obj)
 		}
 	}
 
@@ -1348,7 +1380,10 @@ func recordSamePackageCallees(info *types.Info, pkg *types.Package, caller types
 // utilruntime is the measured case: handleError runs a list of handlers, logError in it skips three frames with
 // logr's WithCallDepth, and the Release TieredCompilation=0 JIT inlined HandleErrorWithLogger, the third, so the log
 // line named the caller's caller (client-go TestHandleError). A callee this names in excess only keeps a frame.
-func withDynamicCallers(files []FileEntry, pkg *types.Package, info *types.Info, callers map[types.Object]map[types.Object]bool) map[types.Object]map[types.Object]bool {
+//
+// Each of literals is a function used as a value too, or, where it is called in place, a callee of the function
+// around it; and it is the caller of what its own body calls.
+func withDynamicCallers(files []FileEntry, pkg *types.Package, info *types.Info, callers map[types.Object]map[types.Object]bool, literals []*callerLiteral) map[types.Object]map[types.Object]bool {
 	type valueUse struct {
 		fn        types.Object
 		signature types.Type
@@ -1358,7 +1393,16 @@ func withDynamicCallers(files []FileEntry, pkg *types.Package, info *types.Info,
 		values  []valueUse
 		methods = map[string][]*types.Func{}
 		called  = map[*ast.Ident]bool{}
+		inPlace = map[*ast.FuncLit]types.Object{}
 	)
+
+	for _, literal := range literals {
+		inPlace[literal.lit] = literal
+
+		if signature, ok := info.TypeOf(literal.lit).(*types.Signature); ok {
+			values = append(values, valueUse{fn: literal, signature: signature})
+		}
+	}
 
 	calledIdent := func(call *ast.CallExpr) *ast.Ident {
 		fun := ast.Unparen(call.Fun)
@@ -1453,62 +1497,95 @@ func withDynamicCallers(files []FileEntry, pkg *types.Package, info *types.Info,
 		all[callee][caller] = true
 	}
 
+	addCallsOf := func(caller types.Object, body *ast.BlockStmt) {
+		ast.Inspect(body, func(n ast.Node) bool {
+			// A closure's calls are its own frame's, as in recordSamePackageCallees.
+			if _, isLit := n.(*ast.FuncLit); isLit {
+				return false
+			}
+
+			call, ok := n.(*ast.CallExpr)
+
+			if !ok || info.Types[call.Fun].IsType() {
+				return true
+			}
+
+			if lit, ok := ast.Unparen(call.Fun).(*ast.FuncLit); ok {
+				if literal := inPlace[lit]; literal != nil {
+					add(literal, caller)
+				}
+
+				return true
+			}
+
+			if ident := calledIdent(call); ident != nil {
+				if callee, ok := info.Uses[ident].(*types.Func); ok {
+					recv := callee.Type().(*types.Signature).Recv()
+
+					if recv != nil && types.IsInterface(recv.Type()) {
+						for _, method := range methods[callee.Name()] {
+							if implementsInterface(method, recv.Type()) {
+								add(method, caller)
+							}
+						}
+					}
+
+					return true
+				}
+			}
+
+			if signature, ok := typeUnder(info.TypeOf(call.Fun)).(*types.Signature); ok {
+				for _, value := range values {
+					if types.Identical(value.signature, signature) {
+						add(value.fn, caller)
+					}
+				}
+			}
+
+			return true
+		})
+	}
+
 	for _, entry := range files {
 		if entry.file == nil {
 			continue
 		}
 
 		for _, d := range entry.file.Decls {
-			decl, ok := d.(*ast.FuncDecl)
-
-			if !ok || decl.Body == nil {
-				continue
+			if decl, ok := d.(*ast.FuncDecl); ok && decl.Body != nil {
+				addCallsOf(info.Defs[decl.Name], decl.Body)
 			}
-
-			caller := info.Defs[decl.Name]
-
-			ast.Inspect(decl.Body, func(n ast.Node) bool {
-				// A closure's calls are its own frame's, as in recordSamePackageCallees.
-				if _, isLit := n.(*ast.FuncLit); isLit {
-					return false
-				}
-
-				call, ok := n.(*ast.CallExpr)
-
-				if !ok || info.Types[call.Fun].IsType() {
-					return true
-				}
-
-				if ident := calledIdent(call); ident != nil {
-					if callee, ok := info.Uses[ident].(*types.Func); ok {
-						recv := callee.Type().(*types.Signature).Recv()
-
-						if recv != nil && types.IsInterface(recv.Type()) {
-							for _, method := range methods[callee.Name()] {
-								if implementsInterface(method, recv.Type()) {
-									add(method, caller)
-								}
-							}
-						}
-
-						return true
-					}
-				}
-
-				if signature, ok := typeUnder(info.TypeOf(call.Fun)).(*types.Signature); ok {
-					for _, value := range values {
-						if types.Identical(value.signature, signature) {
-							add(value.fn, caller)
-						}
-					}
-				}
-
-				return true
-			})
 		}
 	}
 
+	for _, literal := range literals {
+		recordSamePackageCallees(info, pkg, literal, literal.lit.Body, all)
+		addCallsOf(literal, literal.lit.Body)
+	}
+
 	return all
+}
+
+// callerLiteral stands for a func literal in the maps of callers, which are keyed by the declared object a literal
+// does not have.
+type callerLiteral struct {
+	types.Object
+	lit *ast.FuncLit
+}
+
+// callerLiterals returns file's func literals, those nested in another included.
+func callerLiterals(file *ast.File) []*callerLiteral {
+	var literals []*callerLiteral
+
+	ast.Inspect(file, func(n ast.Node) bool {
+		if lit, ok := n.(*ast.FuncLit); ok && lit.Body != nil {
+			literals = append(literals, &callerLiteral{lit: lit})
+		}
+
+		return true
+	})
+
+	return literals
 }
 
 // implementsInterface reports whether method's receiver type, or a pointer to it, implements iface.
@@ -1771,16 +1848,16 @@ func fixedSkipClosureApplies(dir, goRoot string) bool {
 	return !isPathUnder(dir, filepath.Join(goRoot, "src"))
 }
 
-// callsFixedSkipRuntimeCaller reports whether fn's OWN body (a nested *ast.FuncLit is a frame of its own)
+// callsFixedSkipRuntimeCaller reports whether a function's OWN body (a nested *ast.FuncLit is a frame of its own)
 // calls runtime.Caller or runtime.Callers with a FIXED skip (isFixedCallerSkip).
-func callsFixedSkipRuntimeCaller(info *types.Info, fn *ast.FuncDecl) bool {
-	if fn == nil || fn.Body == nil || info == nil {
+func callsFixedSkipRuntimeCaller(info *types.Info, fn *ast.FuncType, body *ast.BlockStmt) bool {
+	if body == nil || info == nil {
 		return false
 	}
 
 	found := false
 
-	ast.Inspect(fn.Body, func(n ast.Node) bool {
+	ast.Inspect(body, func(n ast.Node) bool {
 		if found {
 			return false
 		}
@@ -1819,7 +1896,7 @@ func callsFixedSkipRuntimeCaller(info *types.Info, fn *ast.FuncDecl) bool {
 // every call, so it assumes the frames between the call and its target exist: a constant, a package-level
 // variable (logrus' minimumCallerDepth), or a parameter of fn itself (log's output(pc, calldepth), whose
 // callers pass constants). A skip computed inside fn (a loop variable, arithmetic on a local) is not.
-func isFixedCallerSkip(info *types.Info, fn *ast.FuncDecl, arg ast.Expr) bool {
+func isFixedCallerSkip(info *types.Info, fn *ast.FuncType, arg ast.Expr) bool {
 	arg = ast.Unparen(arg)
 
 	if tv, ok := info.Types[arg]; ok && tv.Value != nil {
@@ -1842,8 +1919,8 @@ func isFixedCallerSkip(info *types.Info, fn *ast.FuncDecl, arg ast.Expr) bool {
 		return true
 	}
 
-	if fn.Type.Params != nil {
-		for _, field := range fn.Type.Params.List {
+	if fn.Params != nil {
+		for _, field := range fn.Params.List {
 			for _, name := range field.Names {
 				if info.Defs[name] == v {
 					return true
@@ -2345,8 +2422,8 @@ func callDepthParamArg(info *types.Info, expr ast.Expr, params map[*types.Var]in
 // callDepthAnalysis computes the package's call-depth carriers (a fixed point over same-package calls, seeded by
 // WithCallDepth and by the carriers of imported packages) and, when callers is non-nil, the declarations the
 // CALL-DEPTH WINDOW marks: every declaration whose own call to a carrier skips at least its own frame, and its
-// same-package callers within the rest of the skipped depth.
-func callDepthAnalysis(files []FileEntry, pkg *types.Package, info *types.Info, loaded *packages.Package, callers func() map[types.Object]map[types.Object]bool) (map[types.Object][]callDepthCarrier, []types.Object) {
+// same-package callers within the rest of the skipped depth. A literal counts as a declaration without parameters.
+func callDepthAnalysis(files []FileEntry, pkg *types.Package, info *types.Info, loaded *packages.Package, literals []*callerLiteral, callers func() map[types.Object]map[types.Object]bool) (map[types.Object][]callDepthCarrier, []types.Object) {
 	type decl struct {
 		obj    types.Object
 		body   *ast.BlockStmt
@@ -2388,6 +2465,10 @@ func callDepthAnalysis(files []FileEntry, pkg *types.Package, info *types.Info, 
 
 			decls = append(decls, decl{obj: obj, body: fn.Body, params: params})
 		}
+	}
+
+	for _, literal := range literals {
+		decls = append(decls, decl{obj: literal, body: literal.lit.Body})
 	}
 
 	carriers := map[types.Object][]callDepthCarrier{}
@@ -2533,7 +2614,7 @@ func importedCallDepthCarriers(loaded *packages.Package, owner *types.Package) m
 			files = append(files, newFileEntry(file, source.CompiledGoFiles[i], false))
 		}
 
-		set, _ = callDepthAnalysis(files, source.Types, source.TypesInfo, source, nil)
+		set, _ = callDepthAnalysis(files, source.Types, source.TypesInfo, source, nil, nil)
 	}
 
 	importedCallDepthCarrierSetsLock.Lock()

@@ -505,7 +505,7 @@ func TestCallDepthCarrierCycleStopsAtTheCap(t *testing.T) {
 		files = append(files, newFileEntry(file, pkg.CompiledGoFiles[i], false))
 	}
 
-	carriers, _ := callDepthAnalysis(files, pkg.Types, pkg.TypesInfo, pkg, nil)
+	carriers, _ := callDepthAnalysis(files, pkg.Types, pkg.TypesInfo, pkg, nil, nil)
 
 	offsets := map[string]map[int]int64{}
 
@@ -605,6 +605,48 @@ func callsLocateAll(ls []locator) (out int) {
 	}
 	return out
 }
+
+var literals = []func(string) int{func(s string) int {
+	_, _, line, _ := runtime.Caller(2)
+	return line + len(s)
+}}
+
+func runLiterals(s string) (out int) {
+	for _, literal := range literals {
+		out += literal(s)
+	}
+	return out
+}
+
+func callsRunLiterals(s string) (out int) {
+	for i := 0; i < 2; i++ {
+		out += runLiterals(s)
+	}
+	return out
+}
+
+func inPlace() (out int) {
+	for i := 0; i < 2; i++ {
+		out += func() int { return at(3) }()
+	}
+	return out
+}
+
+var skip = 3
+
+var variable = []func(bool) int{func(bool) int {
+	_, _, line, _ := runtime.Caller(skip)
+	return line
+}}
+
+func runVariable() (out int) {
+	for _, literal := range variable {
+		out += literal(true)
+	}
+	return out
+}
+
+func callsRunVariable() int { return runVariable() }
 `
 
 func TestRuntimeCallerWindowFollowsDynamicCalls(t *testing.T) {
@@ -628,6 +670,12 @@ func TestRuntimeCallerWindowFollowsDynamicCalls(t *testing.T) {
 		"locate":         true,
 		"locateAll":      true, // reaches locate through an interface
 		"callsLocateAll": false,
+
+		"runLiterals":      true, // reaches a func literal through a function value
+		"callsRunLiterals": false,
+		"inPlace":          true,  // calls the literal in place, which skips itself and its caller
+		"runVariable":      false, // a loop, which the JIT does not inline
+		"callsRunVariable": true,  // a variable skip: every small function on the way
 	})
 
 	// The standard library keeps the direct calls alone.
@@ -636,5 +684,9 @@ func TestRuntimeCallerWindowFollowsDynamicCalls(t *testing.T) {
 		"runHooks":  false,
 		"locate":    true,
 		"locateAll": false,
+
+		"runLiterals":      false,
+		"inPlace":          false,
+		"callsRunVariable": false,
 	})
 }

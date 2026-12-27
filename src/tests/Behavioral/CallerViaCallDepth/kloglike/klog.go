@@ -2,7 +2,13 @@
 // frames and passes the sum to logr's WithCallDepth. No function here calls runtime.Caller.
 package kloglike
 
-import "github.com/go-logr/logr"
+import (
+	"fmt"
+	"path/filepath"
+	"runtime"
+
+	"github.com/go-logr/logr"
+)
 
 type Verbose struct {
 	enabled bool
@@ -95,4 +101,39 @@ func runWriters(logger logr.Logger, msg string, keysAndValues ...any) {
 // Dispatch reaches write through an interface.
 func Dispatch(logger logr.Logger, msg string, keysAndValues ...any) {
 	runWriters(logger, msg, keysAndValues...)
+}
+
+// literals is a list as Handlers is, of a func literal. No declared function has its signature.
+var literals = []func(logger logr.Logger, msg string, value int){func(logger logr.Logger, msg string, value int) {
+	logger.WithCallDepth(3).Info(msg, "k", value)
+}}
+
+func runLiterals(logger logr.Logger, msg string, value int) {
+	for _, fn := range literals {
+		fn(logger, msg, value)
+	}
+}
+
+func ReportLiteral(logger logr.Logger, msg string, value int) {
+	runLiterals(logger, msg, value)
+}
+
+// skip is a variable, as in klog's text logger, so no constant says how many frames a locator counts.
+var skip = 3
+
+var locators = []func(msg string) string{func(msg string) string {
+	_, file, line, _ := runtime.Caller(skip)
+	return fmt.Sprintf("%s %s:%d", msg, filepath.Base(file), line)
+}}
+
+func runLocators(msg string) (found string) {
+	for _, fn := range locators {
+		found = fn(msg)
+	}
+	return found
+}
+
+// Locate names its caller's line.
+func Locate(msg string) string {
+	return runLocators(msg)
 }

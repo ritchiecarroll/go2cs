@@ -54,7 +54,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("klog.go", "klog.cs", "AA0YlKKClKiigrqigrqiqIKCgpSmgoKClMykoqaigrqiAAkSoqaUooK6og==")]
+[assembly: GoPositionMap("klog.go", "klog.cs", "ABIklKKClKiigrqigrqiqIKCgpSmgoKClMykoqaigrqiAAkSoqaUooK6oqiCtoKCuILMgoK2ooKUqII=")]
 // </GoSourcePositionMaps>
 
 namespace go.CallerViaCallDepth;
@@ -85,6 +85,9 @@ public static partial class kloglike_package
     // item of the project guarantees.
 
     // <ImportInitializers>
+    [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
+    [GoInit] internal static void initᴛᴛimportꓸpathꓸfilepath() => builtin.initPackage(typeof(path.filepath_package));
+    [GoInit] internal static void initᴛᴛimportꓸruntime() => builtin.initPackage(typeof(runtime_package));
     // </ImportInitializers>
 }
 
