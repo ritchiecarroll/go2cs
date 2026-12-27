@@ -161,7 +161,7 @@ conversion written. The result shares an array with the operand, so a struct tha
 
 <!-- source: src/tests/Behavioral/StructTypeParameterForms/main.cs.target:41 -->
 ```csharp
-{ return builtin.structcast<backTo_R0, T>(new backTo_R0(X: 5)); }
+{ return builtin.structcast<backTo_type, T>(new backTo_type(X: 5)); }
 ```
 
 <!-- source: src/tests/Behavioral/StructTypeParameterForms/main.cs.target:71 -->
