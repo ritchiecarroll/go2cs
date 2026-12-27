@@ -3023,6 +3023,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckNonSelfConstraintSliceArg() => CheckTarget("NonSelfConstraintSliceArg");
 
     [TestMethod]
+    public void CheckNumberAtElementPlace() => CheckTarget("NumberAtElementPlace");
+
+    [TestMethod]
     public void CheckOpenGenericPointerImplement() => CheckTarget("OpenGenericPointerImplement");
 
     [TestMethod]

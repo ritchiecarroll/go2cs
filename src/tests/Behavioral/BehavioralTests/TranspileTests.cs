@@ -3073,6 +3073,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckNonSelfConstraintSliceArg() => CheckTarget("NonSelfConstraintSliceArg");
 
     [TestMethod]
+    public void CheckNumberAtElementPlace() => CheckTarget("NumberAtElementPlace");
+
+    [TestMethod]
     public void CheckOpenGenericPointerImplement() => CheckTarget("OpenGenericPointerImplement");
 
     [TestMethod]
