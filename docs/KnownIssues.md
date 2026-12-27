@@ -2748,6 +2748,29 @@ Tracked in [#128](https://github.com/ritchiecarroll/go2cs/issues/128).
      published 1.26.11.1: the same failures. Both workarounds, over six index types and seven places, build and print Go's
      text in both. An `int(i)` of a value past the length panics as an index does. The cure is J240, January. -->
 
+## <a id="a-constraint-with-a-union-and-a-method-that-takes-the-type-parameter"></a>A constraint that has a union of unlike types and a method that takes the type parameter does not build {#a-constraint-with-a-union-and-a-method-that-takes-the-type-parameter}
+
+**Symptom.** With two types of unlike underlying types, `type Small int32` and `type Wide struct{ hi, lo int64 }`, each with a method
+`Add` of its own type, these do not build:
+
+- `type Num[T any] interface { Small | Wide; Add(T) T }` and `func sum[T Num[T]](a, b T) T { return a.Add(b) }`: CS1929 at the
+  call of `Add`. Written in place, `[T interface{ Small | Wide; Add(T) T }]`, a function builds, and a generic struct with that
+  constraint does not where a function with the same one uses it: CS0314 or CS0315.
+- The union in one interface and the method in another that is generic over it, `type Kinds interface{ Small | Wide }` and
+  `type Num[T Kinds] interface{ Add(T) T }`, and both in one constraint, `[T interface{ Num[T]; Kinds }]`: CS0310.
+
+`github.com/apache/arrow-go/v18` writes its decimal arrays in this way, so its package `arrow/array` does not build. A union of types
+with `~`, such as `~int32 | ~int64`, builds with such a method, and so does the union with a method that does not name the type
+parameter, such as `Name() string`.
+
+**Workaround.** Leave the union out of the constraint and keep the methods: `type Num[T any] interface{ Add(T) T }`. Every type
+argument that has the methods is then accepted. For arrow-go there is none.
+<!-- 2026-12-27 (P2, J426), found while converting the Azure Blob client v1.8.4 for issue 155, whose module list has arrow-go
+     v18.7.0. Each form was converted with the published 1.26.12.1 and built on linux/amd64: the generic interface with the union (a
+     function, and the methods of a generic struct), the constraint in place on a function and on a struct, the two interfaces in
+     one package and in two, and the forms that build. With the workaround a generic struct over an int32, an int64 and a
+     struct prints what go run at 1.26.12 prints. -->
+
 ## <a id="an-unnamed-interface-that-embeds-another-and-one-that-writes-its-methods-out-are-two-types"></a>An unnamed interface that embeds another, and one that writes its methods out, are two types {#an-unnamed-interface-that-embeds-another-and-one-that-writes-its-methods-out-are-two-types}
 
 **Symptom.** With `type mover interface{ M(any) }`, the types `[]interface{ mover }` and `[]interface{ M(any) }` are one type in
