@@ -1303,6 +1303,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckFixedArrayBufferPointer() => CheckTarget("FixedArrayBufferPointer");
 
     [TestMethod]
+    public void CheckFixedTypeAsGenericInterface() => CheckTarget("FixedTypeAsGenericInterface");
+
+    [TestMethod]
     public void CheckFloat32AndWideConstants() => CheckTarget("Float32AndWideConstants");
 
     [TestMethod]

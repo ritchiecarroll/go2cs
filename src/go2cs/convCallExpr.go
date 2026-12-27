@@ -10087,9 +10087,53 @@ func (v *Visitor) corePointerConversion(callExpr *ast.CallExpr, arg ast.Expr) (s
 	}
 }
 
+// proxiedMethodParameterBox is proxiedParameterBox for the parameter of a method, `i.Same(nil)` with i an I[*S] and `type
+// I[T I[T]] interface{ Same(T) bool }`: the type parameter is the receiver type's.
+func (v *Visitor) proxiedMethodParameterBox(callExpr *ast.CallExpr, i int) (string, bool) {
+	selector, ok := ast.Unparen(callExpr.Fun).(*ast.SelectorExpr)
+
+	if !ok || v.info.Selections[selector] == nil {
+		return "", false
+	}
+
+	method, ok := v.info.Selections[selector].Obj().(*types.Func)
+
+	if !ok || method.Signature().Recv() == nil {
+		return "", false
+	}
+
+	params := method.Origin().Signature().Params()
+
+	if method.Signature().Variadic() && i >= params.Len()-1 || i >= params.Len() {
+		return "", false
+	}
+
+	typeParam, ok := params.At(i).Type().(*types.TypeParam)
+
+	if !ok {
+		return "", false
+	}
+
+	receiver, ok := types.Unalias(promotionDeref(method.Signature().Recv().Type())).(*types.Named)
+
+	if !ok || typeParam.Index() >= receiver.TypeArgs().Len() {
+		return "", false
+	}
+
+	if _, proxied := v.constraintProxyArg(receiver, typeParam.Index()); !proxied {
+		return "", false
+	}
+
+	return v.getCSharpTypeName(receiver.TypeArgs().At(typeParam.Index())), true
+}
+
 // proxiedParameterBox is the box type of parameter i of a generic function call when the parameter is a type parameter
 // whose type argument renders as a constraint proxy: what an argument there converts from.
 func (v *Visitor) proxiedParameterBox(callExpr *ast.CallExpr, i int) (string, bool) {
+	if box, ok := v.proxiedMethodParameterBox(callExpr, i); ok {
+		return box, true
+	}
+
 	funIdent := getCallFunIdent(callExpr.Fun)
 
 	if funIdent == nil {

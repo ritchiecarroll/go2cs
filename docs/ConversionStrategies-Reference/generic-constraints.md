@@ -4016,10 +4016,11 @@ nothing produces (CS0246), unless another cast of the package instantiates the p
 `GenericStructInterfaceRecord` behavioral test (value, pointer, second-parameter and permuted forms,
 output-compared against `go run`, red at the seat base with CS0029 and CS0246) and by
 `TestGenericInterfaceRecordNamePositions` in the converter. One record serves every instantiation of a pair,
-so a pair the package converts with two different choices of its parameters (`pair[A, B]` as `Named[A]` in one
-place and as `Named[B]` in another, or `swap[K, E]` as `Pair[K, E]` and as `Pair[K, K]`) stays unrecorded, like
-the `listFunc` pair; before, the pair kept one list (a choice other than in order over the in-order one, and the
-last such choice over earlier ones), and the other site's adapter implemented the wrong interface. Guarded by `TestGenericInterfaceRecordWithTwoChoicesRecordsNeither` in the converter.
+so one choice of the type's parameters has it: the parameters in order where the type implements the interface so, else the
+first positions where it does. `pair[A, B]` is recorded as `Named[A]`, and `swap[K, E]` as `Pair[K, E]`. Any other choice,
+`Named[B]` or `Pair[K, K]`, takes the adapter that golib builds at run time (below), and every place of the package decides
+alike, without knowing of the others. Guarded by `TestGenericInterfaceRecordKeepsTheFirstChoice` in the converter and by the
+behavioral test `FixedTypeAsGenericInterface`.
 
 A type with NO type parameters can implement a generic interface too, when the interface's methods do not name its
 parameters or name them in ways the type's do not contradict. `return None{}` in a function that returns `Option[T]`
@@ -4059,9 +4060,12 @@ internal static Option<T> find<T>(T v, bool ok) {
 ```
 
 The type has to implement the interface at every argument, which the converter asks of the interface at its own
-parameters. A type that implements only some instantiations (`Get() int` as `Getter[K, int]`), one instantiation of a
-generic type (`Some[int]{}` as `Option[T]`) and an interface value (a `Namer` as `Option[T]`) have no adapter; see
-[Known issues](../KnownIssues.md#a-few-values-returned-as-a-generic-interface-in-a-generic-function-do-not-build).
+parameters. A type that implements only some instantiations (`Get() int` as `Getter[K, int]`), and one instantiation of a
+generic type (`Some[int]{}` as `Option[T]`, or `Some[[]T]{}`), can have no class of the assembly: a record of the pair would
+name the function's type parameter in an attribute. Such a value takes the adapter that golib builds at run time for an
+assertion, `return ((any)(new Some<nint>(3)))._<Option<T>>();`, with the value itself as its dynamic type. Row
+`FixedTypeAsGenericInterface`; before, the package did not build
+([Known issues](../KnownIssues.md#a-few-values-returned-as-a-generic-interface-in-a-generic-function-do-not-build)).
 Guarded by the `PlainTypeGenericInterface` behavioral test (value, pointer, promoted, array and named-int types, two
 interface parameters, `==`, assertions, type switches and `%T`) and `PlainTypeForeignGenericInterface` (the type, the
 interface or both from another package, two interfaces named `Option`, a function-local interface, composite arguments),

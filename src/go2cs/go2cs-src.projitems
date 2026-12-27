@@ -415,8 +415,8 @@
     <None Include="$(MSBuildThisFileDirectory)dynamicTypeGate_test.go" />
     <None Include="$(MSBuildThisFileDirectory)droppedFiles.go" />
     <None Include="$(MSBuildThisFileDirectory)droppedFiles_test.go" />
-    <None Include="$(MSBuildThisFileDirectory)droppedMethodValues_test.go" />
     <None Include="$(MSBuildThisFileDirectory)droppedMethodValues.go" />
+    <None Include="$(MSBuildThisFileDirectory)droppedMethodValues_test.go" />
     <None Include="$(MSBuildThisFileDirectory)dynamicTypeOperations.go" />
     <None Include="$(MSBuildThisFileDirectory)elementAddressCompare.go" />
     <None Include="$(MSBuildThisFileDirectory)embeddedArrayCopy_test.go" />

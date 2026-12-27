@@ -3249,39 +3249,6 @@ Tracked in [#146](https://github.com/ritchiecarroll/go2cs/issues/146).
      stand in the order in which the struct mentions them. Pin 4 is removed; the row GenericCallOfLiteralAddress carries
      the shape, output-compared against go run. -->
 
-## <a id="a-few-values-returned-as-a-generic-interface-in-a-generic-function-do-not-build"></a>A few values returned as a generic interface in a generic function do not build {#a-few-values-returned-as-a-generic-interface-in-a-generic-function-do-not-build}
-
-**Symptom.** With `type Option[T any] interface{ Name() string }`, a function generic over `T` can return a value whose
-type does not mention `T` as an `Option[T]`. The converted package fails to build (CS0246) when that value is:
-
-- one instantiation of a generic type: `func f[T any]() Option[T] { return Some[int]{3} }`;
-- a value of a type that implements the interface for some type arguments only: `return One{}` as a `Getter[K, int]`,
-  where `Getter[K, V]` has `Get() V` and `One` has `Get() int`.
-
-A call that gives a literal `nil` to a method of an interface constrained by itself does not build either (CS1503):
-`w.Same(nil)`, with `w` an `I[*S]` and `type I[T I[T]] interface{ Same(T) bool }`, in your own package or another. Write
-`w.Same((*S)(nil))`.
-
-A type with no type parameters that implements the interface for every `T`, such as `None{}`, converts and runs as in Go.
-
-**Cause.** The C# class that carries the value behind the interface is generic over the interface's type parameters. In
-these shapes it would need the parameters of the value's own type, or a fixed argument, as well.
-
-**Workaround.** For the first, embed the value in a struct type of your own and return that:
-`type someInt struct{ Some[int] }` and `return someInt{Some[int]{3}}`. For the second, make the type generic over the
-argument it fixes, `type One[V any] struct{ v V }`, and return `One[V]{v}` as a `Getter[K, V]`.
-
-Each shape fails at build time; none builds and then runs differently.
-
-Tracked in [#147](https://github.com/ritchiecarroll/go2cs/issues/147).
-<!-- 2026-12-22 (C3, claude/c3-generic-interface-return). Measured on linux/amd64, Release: CS0246 on the record
-     `GoImplement<Some<nint>, Option<T>>`, CS0266 at the interface source, CS0246 on `Getter<K, nint>`; the self-constrained
-     shape is Go's test/typeparam/issue48306 (CS0246 on the unqualified package name in the record). The workarounds were
-     converted and run against go run.
-     2026-12-26 (G, 20261226T195738Z; run beside go run at the converter of a6dc9887b8, windows/amd64, go1.26.12): `return n`
-     for a Namer of the package, of another package and with more methods than Option, by value and by pointer, is as Go
-     now, and so are `var _ a.I[*S] = &S{}`, `w.Same(s)`, `use(s, s)` and `w.(*S) == s`. `w.Same(nil)`: CS1503. -->
-
 ## <a id="a-local-pointer-or-generic-type-in-a-generic-function-is-one-type"></a>A pointer type, or a type with parameters of its own, declared in a generic function is one type for every instantiation {#a-local-pointer-or-generic-type-in-a-generic-function-is-one-type}
 
 **Symptom.** `func f[T any]() any { type box[K any] struct{ k K }; return box[int]{1} }`: Go says that `f[int]()` and
@@ -4191,29 +4158,6 @@ Tracked in [#191](https://github.com/ritchiecarroll/go2cs/issues/191).
 <!-- 2026-12-26 (R): from Go's test/fixedbugs (docs/phase4/DATA-fixedbugs-conformance-2026-12-23.md, 1e646456992). Measured
      2026-12-27 at 41428c7ddc, windows/amd64, JIT: 1e400/1e399, 1e1200/1e1199, 1e-10001 and 1<<500 equal Go; 1e1300 and
      1e400/3 end the program. go/constant leaves its exact fractions past 4096 bits (its maxExp), about 1e1233. -->
-
-## <a id="a-generic-type-converted-to-one-generic-interface-by-two-choices-of-its-type-parameters-does-not-build"></a>A generic type converted to one generic interface by two choices of its type parameters does not build {#a-generic-type-converted-to-one-generic-interface-by-two-choices-of-its-type-parameters-does-not-build}
-
-**Symptom.** A package converts a generic type to a generic interface over the type's own parameters, choosing a
-different parameter in two places (`func AsA[A, B any](s string) Named[A] { return &pair[A, B]{s} }` and
-`func AsB[A, B any](s string) Named[B] { return &pair[A, B]{s} }`), and the converted project fails to build: CS0246
-for the pointer adapter `pairжNamed<,>` at both sites, or CS0029 at both sites when the type is converted by value.
-
-**Cause.** go2cs records such a type once, by its definition, with the positions of the parameters the interface
-takes, and one record serves every instantiation. Two different choices cannot share one record, so the type is
-not recorded and no adapter is generated for it.
-
-**Workaround.** Give one of the two conversions a type of its own that forwards the methods the interface needs,
-so each type is converted with one choice.
-
-Tracked in [#147](https://github.com/ritchiecarroll/go2cs/issues/147).
-<!-- 2026-12-14, P1 adapter-classes seat, NIT1 fold (P3 verdict 065845Z, COORD 073443Z). The record-neither rule is
-     recordGenericInterfaceImplementation in interfaceConversion.go. Measured at the fold tip with a built probe
-     (compiled on linux, the converter unit test's program): CS0246 on pairжNamed<,> at main.cs(34,58) and
-     other.cs(5,58), CS0029 at main.cs(36,54) and other.cs(7,54); go run prints `a b 1 2 c`. Master fails too and the
-     workaround builds, both by reading, not measured: master records no such pair at all. Pinned by
-     TestGenericInterfaceRecordWithTwoChoicesRecordsNeither (src/go2cs), which asserts neither pair is recorded and a
-     one-choice control keeps its record; a cure turns it red and retires this entry. -->
 
 ## <a id="a-type-parameter-with-the-name-of-its-own-type-does-not-build"></a>A type parameter with the name of its own type does not build {#a-type-parameter-with-the-name-of-its-own-type-does-not-build}
 
@@ -5476,6 +5420,70 @@ These issues are fixed and affect only the releases each entry names.
      releases before 1.26.11.1". The named-context shift entry below is in 1.26.11.1 itself (its Limitations bullet is
      at nuget-1.26.11.1, line 236 of that tag's Limitations page) and cured on master, so the sentence now says what every entry here
      shares. -->
+
+## <a id="a-generic-type-converted-to-one-generic-interface-by-two-choices-of-its-type-parameters-does-not-build"></a>With go2cs 1.26.12.1 or earlier, a generic type converted to one generic interface by two choices of its type parameters does not build {#a-generic-type-converted-to-one-generic-interface-by-two-choices-of-its-type-parameters-does-not-build}
+
+**Symptom.** A package converts a generic type to a generic interface over the type's own parameters, choosing a
+different parameter in two places (`func AsA[A, B any](s string) Named[A] { return &pair[A, B]{s} }` and
+`func AsB[A, B any](s string) Named[B] { return &pair[A, B]{s} }`), and the converted project fails to build: CS0246
+for the pointer adapter `pairжNamed<,>` at both sites, or CS0029 at both sites when the type is converted by value.
+
+**Cause.** go2cs records such a type once, by its definition, with the positions of the parameters the interface
+takes, and one record serves every instantiation. Two different choices cannot share one record, so the type is
+not recorded and no adapter is generated for it.
+
+Fixed on master after go2cs 1.26.12.1, in the converter: convert the module again.
+
+**Workaround on 1.26.12.1.** Give one of the two conversions a type of its own that forwards the methods the interface needs,
+so each type is converted with one choice.
+
+<!-- 2026-12-14, P1 adapter-classes seat, NIT1 fold (P3 verdict 065845Z, COORD 073443Z). The record-neither rule is
+     recordGenericInterfaceImplementation in interfaceConversion.go. Measured at the fold tip with a built probe
+     (compiled on linux, the converter unit test's program): CS0246 on pairжNamed<,> at main.cs(34,58) and
+     other.cs(5,58), CS0029 at main.cs(36,54) and other.cs(7,54); go run prints `a b 1 2 c`. Master fails too and the
+     workaround builds, both by reading, not measured: master records no such pair at all. Pinned by
+     TestGenericInterfaceRecordWithTwoChoicesRecordsNeither (src/go2cs), which asserts neither pair is recorded and a
+     one-choice control keeps its record; a cure turns it red and retires this entry. -->
+<!-- 2026-12-27 (C4, claude/c4-fix-fixed-type-as-generic-interface; issue 147): the first choice that the type implements the
+     interface at has the class (takesFirstInterfaceChoice), any other takes golib's run-time adapter. The pin is
+     TestGenericInterfaceRecordKeepsTheFirstChoice now. Row FixedTypeAsGenericInterface, choices.go. -->
+
+## <a id="a-few-values-returned-as-a-generic-interface-in-a-generic-function-do-not-build"></a>With go2cs 1.26.12.1 or earlier, a few values returned as a generic interface in a generic function do not build {#a-few-values-returned-as-a-generic-interface-in-a-generic-function-do-not-build}
+
+**Symptom.** With `type Option[T any] interface{ Name() string }`, a function generic over `T` can return a value whose
+type does not mention `T` as an `Option[T]`. The converted package fails to build (CS0246) when that value is:
+
+- one instantiation of a generic type: `func f[T any]() Option[T] { return Some[int]{3} }`;
+- a value of a type that implements the interface for some type arguments only: `return One{}` as a `Getter[K, int]`,
+  where `Getter[K, V]` has `Get() V` and `One` has `Get() int`.
+
+A call that gives a literal `nil` to a method of an interface constrained by itself does not build either (CS1503):
+`w.Same(nil)`, with `w` an `I[*S]` and `type I[T I[T]] interface{ Same(T) bool }`, in your own package or another. Write
+`w.Same((*S)(nil))`.
+
+A type with no type parameters that implements the interface for every `T`, such as `None{}`, converts and runs as in Go.
+
+**Cause.** The C# class that carries the value behind the interface is generic over the interface's type parameters. In
+these shapes it would need the parameters of the value's own type, or a fixed argument, as well.
+
+Fixed on master after go2cs 1.26.12.1, in the converter: convert the module again.
+
+**Workaround on 1.26.12.1.** For the first, embed the value in a struct type of your own and return that:
+`type someInt struct{ Some[int] }` and `return someInt{Some[int]{3}}`. For the second, make the type generic over the
+argument it fixes, `type One[V any] struct{ v V }`, and return `One[V]{v}` as a `Getter[K, V]`.
+
+Each shape fails at build time; none builds and then runs differently.
+
+<!-- 2026-12-22 (C3, claude/c3-generic-interface-return). Measured on linux/amd64, Release: CS0246 on the record
+     `GoImplement<Some<nint>, Option<T>>`, CS0266 at the interface source, CS0246 on `Getter<K, nint>`; the self-constrained
+     shape is Go's test/typeparam/issue48306 (CS0246 on the unqualified package name in the record). The workarounds were
+     converted and run against go run.
+     2026-12-26 (G, 20261226T195738Z; run beside go run at the converter of a6dc9887b8, windows/amd64, go1.26.12): `return n`
+     for a Namer of the package, of another package and with more methods than Option, by value and by pointer, is as Go
+     now, and so are `var _ a.I[*S] = &S{}`, `w.Same(s)`, `use(s, s)` and `w.(*S) == s`. `w.Same(nil)`: CS1503. -->
+<!-- 2026-12-27 (C4, claude/c4-fix-fixed-type-as-generic-interface; issue 147): the value takes the adapter that golib builds for an
+     assertion (runtimeAdapter in convertToInterfaceTypeSlot); a literal nil is cast to the pointer type
+     (proxiedMethodParameterBox). Row FixedTypeAsGenericInterface. -->
 
 ## <a id="method-value-code-pointers-differ"></a>With go2cs 1.26.12.1 or earlier, two method values of one method can report different code pointers {#method-value-code-pointers-differ}
 

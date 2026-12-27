@@ -469,6 +469,8 @@
     <Project Path="tests/Behavioral/EmbedNamedAsType/in/EmbedNamedAsType.in.csproj" />
     <Project Path="tests/Behavioral/EmbedNamedAsType/mid/EmbedNamedAsType.mid.csproj" />
     <Project Path="tests/Behavioral/EmptyInterfaceTypeArgument/EmptyInterfaceTypeArgument.csproj" />
+    <Project Path="tests/Behavioral/FixedTypeAsGenericInterface/FixedTypeAsGenericInterface.csproj" />
+    <Project Path="tests/Behavioral/FixedTypeAsGenericInterface/lib/FixedTypeAsGenericInterface.lib.csproj" />
     <Project Path="tests/Behavioral/ErrorConstraintEmbedAndClosure/ErrorConstraintEmbedAndClosure.csproj" />
     <Project Path="tests/Behavioral/ErrorConstraintEmbedAndClosure/lib/ErrorConstraintEmbedAndClosure.lib.csproj" />
     <Project Path="tests/Behavioral/FieldNumberPlaces/FieldNumberPlaces.csproj" />

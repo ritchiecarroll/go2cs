@@ -2040,7 +2040,7 @@ func (v *Visitor) recordValueConstraintImplementation(typeParam *types.TypeParam
 		return
 	}
 
-	v.convertToInterfaceType(constraint, typeArg, "")
+	v.recordConstraintImplementation(constraint, typeArg)
 }
 
 // liftedConstraintName names an anonymous inline constraint by the interface liftTypeParamConstraints
@@ -2414,7 +2414,7 @@ func (v *Visitor) recordClosedConstraint(typeParam *types.TypeParam, typeArg typ
 	}
 
 	v.closedConstraintsRecorded[key] = true
-	v.convertToInterfaceType(closed, typeArg, "")
+	v.recordConstraintImplementation(closed, typeArg)
 }
 
 // constraintNamedTypeParams lists the type parameters typeParam's constraint names: those an inline

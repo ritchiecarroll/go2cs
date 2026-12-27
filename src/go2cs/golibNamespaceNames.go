@@ -419,6 +419,7 @@ var golibBuiltinMembers = nameSet(
 	"newOfDims",
 	"nil",
 	"nonnil",
+	"nonnilEmbed",
 	"panic",
 	"panicwrapRecv",
 	"print",

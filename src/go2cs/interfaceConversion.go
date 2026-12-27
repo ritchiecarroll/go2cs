@@ -29,6 +29,7 @@ import (
 	"fmt"
 	"go/ast"
 	"go/types"
+	"math"
 	"strings"
 
 	"github.com/ritchiecarroll/hashset"
@@ -104,6 +105,14 @@ func (v *Visitor) convertToInterfaceType(interfaceType types.Type, targetType ty
 	}
 
 	return v.convertToInterfaceTypeSlot(interfaceType, interfaceType, targetType, exprResult)
+}
+
+// recordConstraintImplementation records that typeArg implements constraint, as convertToInterfaceType does for a value.
+func (v *Visitor) recordConstraintImplementation(constraint types.Type, typeArg types.Type) {
+	recording := v.recordingConstraint
+	v.recordingConstraint = true
+	v.convertToInterfaceType(constraint, typeArg, "")
+	v.recordingConstraint = recording
 }
 
 // convertToProjectedInterfaceType is convertToInterfaceType for a PROJECTED generic constraint: the
@@ -740,9 +749,13 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 	// not one (`box[[]T]` as `Value[[]T]`), has no position to name. The interface is read from the type's methods, over
 	// the type's own parameters, and those are spelled by golib's placeholders (openInterfaceRecordName):
 	// `GoImplement(typeof(once<>), typeof(Value<slice<go.golib.GoTypeParameter0>>))`.
+	runtimeAdapter := false
+
 	if targetIsOpenGeneric && (recordableValueLocalFunc || v.recordableLocalGenericValue(recordable, targetType)) && !productionPointerImplemented {
 		if ifaceRecord, positions, targetPositions, ok := genericInterfaceRecordName(targetType, interfaceType, interfaceTypeName, v.localRecordTypeArgs(targetType), v.localTypeArgs(interfaceType)); ok {
-			if recordName, ok := v.openGenericImplementRecordName(targetType, targetTypeName); ok {
+			if !v.recordingConstraint && targetPositions == nil && len(v.localTypeArgs(targetType)) == 0 && len(v.localTypeArgs(interfaceType)) == 0 && !takesFirstInterfaceChoice(targetType, interfaceType) {
+				runtimeAdapter = true
+			} else if recordName, ok := v.openGenericImplementRecordName(targetType, targetTypeName); ok {
 				if pointerTarget {
 					recordName = PointerPrefix + "<" + recordName + ">"
 				}
@@ -763,6 +776,8 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 				v.recordForeignPromotions(recordName, targetType, foreignPromotions)
 				packageLock.Unlock()
 			}
+		} else {
+			runtimeAdapter = mentionsTypeParam(interfaceType, map[types.Type]bool{})
 		}
 	}
 
@@ -789,6 +804,37 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 			v.recordForeignPromotions(recordName, targetType, foreignPromotions)
 			packageLock.Unlock()
 		}
+	}
+
+	// No class of this assembly can carry a target whose own arguments are fixed, `return Some[int]{3}` in `func f[T any]()
+	// Option[T]`, nor one that fixes an argument of the interface, `return One{}` as a `Getter[K, int]`: the record would name
+	// the function's type parameter in an assembly attribute (CS0246). Such a value takes the adapter that golib builds for an
+	// assertion, `((any)new Some<nint>(3))._<Option<T>>()`, and so does one of a local generic type whose arguments the interface
+	// does not take as they are, `Some[[]T]` as an Option[T], or not in the one choice that the record holds
+	// (takesFirstInterfaceChoice).
+	if recordableBase && !targetIsOpenGeneric && !productionPointerImplemented && plainAdapterArguments == "" && fixedTargetOfOpenInterface(targetType, interfaceType) {
+		runtimeAdapter = len(v.localTypeArgs(targetType)) == 0
+	}
+
+	// A type of this package at fixed arguments has the one choice as well, and so has another package's in a generic function.
+	// Another package's at fixed arguments has a class for each pair, by number (closedAdapterOrdinalMarker), and
+	// so has a production type in its own package's test. A pair
+	// recorded for a constraint needs the class: C# asks for a type that implements the interface.
+	if !v.recordingConstraint && !whiteboxGenericInstance && recordableBase && len(v.localTypeArgs(targetType)) == 0 && len(v.localTypeArgs(interfaceType)) == 0 && !takesFirstInterfaceChoice(targetType, interfaceType) {
+		named, _ := types.Unalias(promotionDeref(targetType)).(*types.Named)
+		runtimeAdapter = runtimeAdapter || (named.Obj().Pkg() != v.pkg) == mentionsTypeParam(targetType, map[types.Type]bool{})
+	}
+
+	if runtimeAdapter {
+		if exprResult == "" {
+			return ""
+		}
+
+		if pointerTarget {
+			exprResult = fmt.Sprintf("(%s).%s", exprResult, typedNilBoxAccessorFor(targetType))
+		}
+
+		return fmt.Sprintf("((any)(%s))._<%s>()", exprResult, v.getCSharpTypeName(interfaceType))
 	}
 
 	// A FOREIGN generic delegate or struct whose every instantiation satisfies the interface the same way takes ONE
@@ -2436,6 +2482,108 @@ func plainNamedTarget(targetType types.Type) *types.Named {
 	}
 
 	return named
+}
+
+// takesFirstInterfaceChoice reports whether a generic type is converted to a generic interface at the type arguments that a
+// record of the pair stands for. A pair is recorded by its two definitions, so one choice of the type's parameters can have its
+// class: with `type Named[T any] interface{ Name() string }`, a `pair[A, B]` is a Named[A], a Named[B] and a Named[bool]. The
+// choice is the parameters in order where the type implements the interface so, else the first positions where it does, and
+// every place of the package decides alike. True where no choice fits, as with a type that has the methods at some arguments
+// only: other rules serve it.
+func takesFirstInterfaceChoice(targetType, interfaceType types.Type) bool {
+	_, isPointer := types.Unalias(targetType).(*types.Pointer)
+	target, isNamed := types.Unalias(promotionDeref(targetType)).(*types.Named)
+	iface, isNamedInterface := types.Unalias(interfaceType).(*types.Named)
+
+	if !isNamed || !isNamedInterface || iface.TypeArgs().Len() == 0 || target.TypeArgs().Len() == 0 {
+		return true
+	}
+
+	taken := func(choice []int) bool {
+		for i, position := range choice {
+			if !types.Identical(iface.TypeArgs().At(i), target.TypeArgs().At(position)) {
+				return false
+			}
+		}
+
+		return true
+	}
+
+	parameters, count := target.Origin().TypeParams(), iface.TypeArgs().Len()
+
+	if math.Pow(float64(parameters.Len()), float64(count)) > 1000 {
+		return true
+	}
+
+	own := make([]types.Type, parameters.Len())
+
+	for i := range own {
+		own[i] = parameters.At(i)
+	}
+
+	definition, err := types.Instantiate(nil, target.Origin(), own, false)
+
+	if err != nil {
+		return true
+	}
+
+	if isPointer {
+		definition = types.NewPointer(definition)
+	}
+
+	implements := func(choice []int) bool {
+		args := make([]types.Type, count)
+
+		for i, position := range choice {
+			args[i] = own[position]
+		}
+
+		instance, err := types.Instantiate(nil, iface.Origin(), args, false)
+
+		if err != nil {
+			return false
+		}
+
+		methods, isInterface := instance.Underlying().(*types.Interface)
+
+		return isInterface && types.Implements(definition, methods)
+	}
+
+	inOrder := make([]int, count)
+
+	for i := range inOrder {
+		inOrder[i] = i
+	}
+
+	if count <= len(own) && implements(inOrder) {
+		return taken(inOrder)
+	}
+
+	for choice := make([]int, count); ; {
+		if implements(choice) {
+			return taken(choice)
+		}
+
+		last := count - 1
+
+		for ; last >= 0 && choice[last] == len(own)-1; last-- {
+			choice[last] = 0
+		}
+
+		if last < 0 {
+			return true
+		}
+
+		choice[last]++
+	}
+}
+
+// fixedTargetOfOpenInterface reports a target that names no type parameter, converted to a generic interface that does.
+func fixedTargetOfOpenInterface(targetType, interfaceType types.Type) bool {
+	iface, ok := types.Unalias(interfaceType).(*types.Named)
+
+	return ok && isInterfaceType(iface) && iface.TypeArgs().Len() > 0 && !isInterfaceType(targetType) &&
+		mentionsTypeParam(interfaceType, map[types.Type]bool{}) && !mentionsTypeParam(targetType, map[types.Type]bool{})
 }
 
 // plainTargetInterfaceAdapter returns the record name of the interface side, `typeof(Option<>)`, and the adapter's
