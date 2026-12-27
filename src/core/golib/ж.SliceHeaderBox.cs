@@ -508,6 +508,29 @@ internal static class SliceHeaderViews
             : null;
     }
 
+    /// <summary>
+    /// The interface <typeparamref name="TFace"/> that a header of the program's own names, as a pointer to it
+    /// (<see cref="InterfaceValueBox{TDst}"/>), for a <paramref name="source"/> that points at one; or null where it points at
+    /// no such header, or no compilation registered the header's type.
+    /// </summary>
+    internal static ж<TFace>? TryMintInterface<TFace>(object? source)
+    {
+        if (source is not IGoReflectBox { IsNilPointer: false } box || source is not INilPointer || source is not IAllocationIdentity ||
+            PointeeOf(source.GetType()) is not { IsValueType: true, IsPrimitive: false, IsEnum: false } header)
+        {
+            return null;
+        }
+
+        if (source is IHeaderView { Variable: ж<TFace> variable })
+            return variable;
+
+        return (s_interfaceMints.TryGetValue(header, out Func<IGoReflectBox, Type, object?>? headerOf) ||
+                GoDeferredRegistrations.SliceHeaderViews.RunFor(header) && s_interfaceMints.TryGetValue(header, out headerOf)) &&
+               headerOf(new StandardBox<TFace>(default(TFace)!), typeof(TFace)) is not null
+            ? new InterfaceValueBox<TFace>(box, headerOf)
+            : null;
+    }
+
     // The X of a ж<X> box type, as InterfaceWordsBox and InterfaceHeaderBox read it.
     internal static Type? PointeeOf(Type box)
     {

@@ -298,6 +298,8 @@
     <None Include="$(MSBuildThisFileDirectory)unsafePointerWordDoor_test.go" />
     <None Include="$(MSBuildThisFileDirectory)unsafeSlotWrite.go" />
     <None Include="$(MSBuildThisFileDirectory)unsafeSlotWrite_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)unsupportedModule.go" />
+    <None Include="$(MSBuildThisFileDirectory)unsupportedModule_test.go" />
     <None Include="$(MSBuildThisFileDirectory)untypedTypeParamArgs_test.go" />
     <None Include="$(MSBuildThisFileDirectory)constraintProxyPointerUnion_test.go" />
     <None Include="$(MSBuildThisFileDirectory)convArrayType.go" />
@@ -957,6 +959,8 @@
     <None Include="$(MSBuildThisFileDirectory)platformScopedDisclosures_test.go" />
     <None Include="$(MSBuildThisFileDirectory)pointerArithmetic.go" />
     <None Include="$(MSBuildThisFileDirectory)pointerArithmetic_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)pointerWordDeref.go" />
+    <None Include="$(MSBuildThisFileDirectory)pointerWordDeref_test.go" />
     <None Include="$(MSBuildThisFileDirectory)pointerCoreTypeDynamic_test.go" />
     <None Include="$(MSBuildThisFileDirectory)pointerEmbedQualification_test.go" />
     <None Include="$(MSBuildThisFileDirectory)pointerMethodConstraint_test.go" />

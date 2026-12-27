@@ -91,6 +91,8 @@ func normalizeDerefFieldAddressOperandsInLoad(loaded []*packages.Package) pendin
 // reads a function body or a declaration: `type PX (lib.ID[int])` loses its parentheses (parenTypeSpec.go), and so does
 // an assignment's target, `(*p), y = y, (*p)` (parenTargets.go; first, since the rewrites below read and make targets),
 // and a variable that holds a pointer, `x := (p)` (parenPointerNames.go),
+// a pointer read out of an unsafe.Pointer variable by the variable's address becomes a conversion of the variable
+// (pointerWordDeref.go),
 // `&(*r).c` becomes `&r.c` (normalizeDerefFieldAddressOperandsInLoad), range-over-func loops direct calls
 // (rangeFuncLowering.go), a parenthesized method call `(o.Read)()` is `o.Read()` in each of parenRoots
 // (parenMethodCalls.go; the -tests driver normalizes none), and LAST the void call statements whose method takes its
@@ -103,6 +105,7 @@ func normalizeLoadSyntax(loaded, parenRoots []*packages.Package) map[*packages.P
 	normalizeParenTypeSpecsInLoad(loaded)
 	normalizeParenTargetsInLoad(loaded)
 	normalizeParenPointerNamesInLoad(loaded)
+	normalizePointerWordDerefsInLoad(loaded)
 
 	voidStatements := normalizeDerefFieldAddressOperandsInLoad(loaded)
 	rangeFuncLoad := lowerRangeFuncLoopsInLoad(loaded)

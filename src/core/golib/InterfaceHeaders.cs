@@ -345,4 +345,25 @@ public static class HeaderStore
     /// string's header needs no such call: go2cs-gen's field setter commits it.
     /// </summary>
     public static void Commit<T>(ж<T> box) => box.OnHeaderFieldStore();
+
+    /// <summary>
+    /// The target of <c>*(*any)(unsafe.Pointer(&amp;h)) = v</c>, h an interface header the program built: a value stored in its
+    /// <see cref="InterfaceSlot{T}.Value"/> goes through <paramref name="box"/> and is written to the header as its two words.
+    /// </summary>
+    public static InterfaceSlot<T> Into<T>(ж<T> box) => new(box);
+}
+
+/// <summary>An assignment's target through a header reinterpretation (<see cref="HeaderStore.Into{T}"/>).</summary>
+[EditorBrowsable(EditorBrowsableState.Never)]
+public sealed class InterfaceSlot<T>
+{
+    private readonly ж<T> m_box;
+
+    internal InterfaceSlot(ж<T> box) => m_box = box;
+
+    /// <summary>The assigned value.</summary>
+    public T Value
+    {
+        set => HeaderStore.StoreSlot(m_box, value);
+    }
 }

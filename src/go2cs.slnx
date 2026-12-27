@@ -608,6 +608,7 @@
     <Project Path="tests/Behavioral/PointerToWitnessedGeneric/PointerToWitnessedGeneric.csproj" />
     <Project Path="tests/Behavioral/PointerToWitnessedGeneric/lib/PointerToWitnessedGeneric.lib.csproj" />
     <Project Path="tests/Behavioral/PointerVariableNumberRefused/PointerVariableNumberRefused.csproj" />
+    <Project Path="tests/Behavioral/PointerWordDeref/PointerWordDeref.csproj" />
     <Project Path="tests/Behavioral/PromotedForeignDepth/PromotedForeignDepth.csproj" />
     <Project Path="tests/Behavioral/PromotedForeignDepth/lib/PromotedForeignDepth.lib.csproj" />
     <Project Path="tests/Behavioral/PromotedForeignDepth/lib2/PromotedForeignDepth.lib2.csproj" />
@@ -1310,6 +1311,7 @@
     <Project Path="tests/Behavioral/InterfaceEmbedUnexported/InterfaceEmbedUnexported.csproj" />
     <Project Path="tests/Behavioral/InterfaceEqualityTyped/InterfaceEqualityTyped.csproj" />
     <Project Path="tests/Behavioral/InterfaceFieldNamedScalar/InterfaceFieldNamedScalar.csproj" />
+    <Project Path="tests/Behavioral/InterfaceFromHeader/InterfaceFromHeader.csproj" />
     <Project Path="tests/Behavioral/InterfaceHeaderNamedPointer/InterfaceHeaderNamedPointer.csproj" />
     <Project Path="tests/Behavioral/InterfaceHeaderPointerFamily/InterfaceHeaderPointerFamily.csproj" />
     <Project Path="tests/Behavioral/InterfaceHeaderWords/InterfaceHeaderWords.csproj" />

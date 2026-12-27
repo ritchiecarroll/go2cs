@@ -764,7 +764,10 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
         if (atOffsetZero && SliceHeaderViews.TryMint(typeof(T), source) is ж<T> sliceHeader)
             return sliceHeader;
 
-        // The other way: a pointer to a header read as a pointer to the slice or string its words name (HeaderValues).
+        // The other way: a pointer to a header read as a pointer to the interface, or the slice or string, its words name.
+        if (!typeof(T).IsValueType && atOffsetZero && (typeof(T) == typeof(object) || typeof(T).IsInterface) && SliceHeaderViews.TryMintInterface<T>(source) is { } headerFace)
+            return headerFace;
+
         if (typeof(T).IsValueType && atOffsetZero && HeaderValueBox<T>.IsTarget && HeaderValueBox<T>.TryMint(source, SliceHeaderViews.PointeeOf(source!.GetType())) is { } headerValue)
             return headerValue;
 

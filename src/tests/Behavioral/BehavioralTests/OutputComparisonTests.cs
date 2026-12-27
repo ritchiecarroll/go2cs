@@ -2006,6 +2006,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckInterfaceFieldNamedScalar() => CheckTarget("InterfaceFieldNamedScalar");
 
     [TestMethod]
+    public void CheckInterfaceFromHeader() => CheckTarget("InterfaceFromHeader");
+
+    [TestMethod]
     public void CheckInterfaceHeaderNamedPointer() => CheckTarget("InterfaceHeaderNamedPointer");
 
     [TestMethod]
@@ -3459,6 +3462,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckPointerVariableNumberRefused() => CheckTarget("PointerVariableNumberRefused");
+
+    [TestMethod]
+    public void CheckPointerWordDeref() => CheckTarget("PointerWordDeref");
 
     [TestMethod]
     public void CheckPredeclaredNameFolder() => CheckTarget("PredeclaredNameFolder");
