@@ -91,11 +91,11 @@ internal static @string fields<T>(any x) {
     return fmt.Sprint("other ", ok);
 }
 
-internal partial struct localPointer_ptr /*ж<nint>*/;
+internal partial struct localPointer_ptr<T> /*ж<nint>*/;
 
 internal static nint localPointer<T>(T v) {
     ref var n = ref heap<nint>(3, out var Ꮡn);
-    localPointer_ptr p = Ꮡn;
+    localPointer_ptr<T> p = Ꮡn;
     p.Value++;
     return n;
 }
