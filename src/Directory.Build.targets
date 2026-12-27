@@ -28,6 +28,13 @@
           Condition="'$(GoLibPackTargetsImported)' != 'true' and Exists('$(MSBuildThisFileDirectory)core/golib/buildTransitive/go.lib.pack.targets')" />
 
   <!--
+    A converted library's output holds the library alone, without a copy of everything it references: golib's
+    go.lib.output.targets, which the -recurse output root imports too. Converted projects only ($(Product) == go2cs).
+  -->
+  <Import Project="$(MSBuildThisFileDirectory)core/golib/buildTransitive/go.lib.output.targets"
+          Condition="'$(GoLibOutputTargetsImported)' != 'true' and '$(Product)' == 'go2cs' and Exists('$(MSBuildThisFileDirectory)core/golib/buildTransitive/go.lib.output.targets')" />
+
+  <!--
     M:N scheduler, experimental and opt-in (GoTwins=true to build, GO2CS_MN=1 to run); inert otherwise.
     GoTwins=true switches go2cs-gen's TwinGenerator on for a project; GoTwinsGo=false stops a go statement from
     making its function a twin; GoTwinsRefuse names a file of path|line|id rows the generator refuses by. An
