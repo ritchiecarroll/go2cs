@@ -46,6 +46,11 @@ using System.Runtime.CompilerServices;
 // <ImplicitConversions>
 // </ImplicitConversions>
 
+// The go statements whose goroutine the converter proved cannot recurse, by the file, line and column of
+// their goǃ call: go2cs-gen starts each on golib's bounded stack reservation rather than the Go-scale default.
+[assembly: GoBoundedGoroutine("lib.cs", 35, 5, 0)]
+[assembly: GoBoundedGoroutine("lib.cs", 52, 5, 1)]
+
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
 // can name the GO file and line a frame was converted from rather than the emitted C# one.
@@ -54,7 +59,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("lib.go", "lib.cs", "ABEcoKSgpJSUoKSgpKCkoKaCpoKUoqaU")]
+[assembly: GoPositionMap("lib.go", "lib.cs", "ABIeoKSgpoKUkqKmpqaClJKipqaolJSgpKCkoKSgpoKmgpSippQ=", "23-29:1;37-43:1")]
 // </GoSourcePositionMaps>
 
 namespace go.GenericReceiversSameMethod;
@@ -103,12 +108,14 @@ public static partial class lib_package
 // the body's frame as the Go method.
 // <MethodForwarders>
 partial class libᴛunsafe {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static /*<-*/channel<V> Iter<V>(this ref @unsafe<V> u) => lib_package.Iter⁔<V>(ref u);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static /*<-*/channel<V> Iter<V>(this ж<@unsafe<V>> Ꮡu) => lib_package.Iter⁔<V>(Ꮡu);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static /*<-*/channel<V> Send<V>(this ref @unsafe<V> u) => lib_package.Send⁔<V>(ref u);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void Fill<V>(this ref @unsafe<V> u, channel<V> c, /*[3]*/ array<V> a) => lib_package.Fill⁔<V>(ref u, c, a);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static /*[2]*/ array<V> Pair<V>(this ref @unsafe<V> u, /*[2]*/ array<V> a) => lib_package.Pair⁔<V>(ref u, a);
 }
 partial class libᴛΔsafe {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static /*<-*/channel<V> Iter<V>(this ref Δsafe<V> s) => lib_package.Iter⁔<V>(ref s);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static /*<-*/channel<V> Iter<V>(this ж<Δsafe<V>> Ꮡs) => lib_package.Iter⁔<V>(Ꮡs);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static /*<-*/channel<V> Send<V>(this ref Δsafe<V> s) => lib_package.Send⁔<V>(ref s);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void Fill<V>(this ref Δsafe<V> s, channel/*<-*/<V> c, /*[2]*/ array<V> a) => lib_package.Fill⁔<V>(ref s, c, a);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static /*[2]*/ array<V> Pair<V>(this ref Δsafe<V> s, /*[2]*/ array<V> a) => lib_package.Pair⁔<V>(ref s, a);
 }
