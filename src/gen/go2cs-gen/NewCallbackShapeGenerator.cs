@@ -165,6 +165,7 @@ public class NewCallbackShapeGenerator : ISourceGenerator
         while (grew);
 
         SortedDictionary<string, string> registrations = new(System.StringComparer.Ordinal);
+        SortedSet<string> pointers = new(System.StringComparer.Ordinal);
 
         // The arities the referenced syscall binds: one Register overload each, its type parameters the arguments
         // and the result. An older syscall has fewer; a shape past them is a refusal there, never a broken build.
@@ -175,7 +176,18 @@ public class NewCallbackShapeGenerator : ISourceGenerator
         {
             if (DelegateTypeOf(argument, model, compilation) is { } type &&
                 Registration(type, compilation, arities) is { } line)
+            {
                 registrations[type.ToDisplayString(s_format)] = line;
+
+                // The conversions of each pointer type the callback takes or returns: Native AOT needs them named. An older
+                // syscall has no such method.
+                if (shapes.GetMembers("Pointer").Length > 0)
+                {
+                    foreach (string pointer in PointersOf(type.DelegateInvokeMethod!))
+                        pointers.Add("global::go.syscall_package.GoNewCallbackShapes.Pointer(static word => (" + pointer +
+                                     ")(global::go.uintptr)word, static (" + pointer + " value) => (global::go.uintptr)value);");
+                }
+            }
         }
 
         List<string> marks = local
@@ -201,12 +213,41 @@ public class NewCallbackShapeGenerator : ISourceGenerator
         text.Append("    [global::System.Runtime.CompilerServices.ModuleInitializer]\r\n");
         text.Append("    internal static void ᴛRegister()\r\n    {\r\n");
 
-        foreach (string line in registrations.Values)
+        foreach (string line in pointers.Concat(registrations.Values))
             text.Append("        ").Append(line).Append("\r\n");
 
         text.Append("    }\r\n}\r\n");
 
         return text.ToString();
+    }
+
+    // Every parameter and result type that is a `ж<T>`, or a type declared over one (`type PWSTR *uint16`). A pointer to an
+    // array is left out: the library refuses that one, since the type does not carry the array's length.
+    private static IEnumerable<string> PointersOf(IMethodSymbol invoke) =>
+        invoke.Parameters.Select(parameter => parameter.Type).Append(invoke.ReturnType)
+            .OfType<INamedTypeSymbol>()
+            .Where(type => PointeeName(type) is { } pointee && pointee != "array")
+            .Select(type => type.ToDisplayString(s_format));
+
+    // The name of a pointer type's pointee; null for another type. A type of this compilation is known by its definition
+    // comment, since the part that go2cs-gen writes is not visible here; one of a referenced assembly by its interface.
+    private static string? PointeeName(INamedTypeSymbol type)
+    {
+        if (type is { Name: "ж", TypeArguments.Length: 1, ContainingNamespace: { Name: "go", ContainingNamespace.IsGlobalNamespace: true } })
+            return type.TypeArguments[0].Name;
+
+        if (type.AllInterfaces.FirstOrDefault(face => face is { Name: "ICorePointer", TypeArguments.Length: 2 } &&
+                                                      SymbolEqualityComparer.Default.Equals(face.TypeArguments[0], type)) is { } core)
+            return core.TypeArguments[1].Name;
+
+        string? definition = type.DeclaringSyntaxReferences.Select(reference => reference.GetSyntax())
+            .OfType<StructDeclarationSyntax>()
+            .Select(declaration => declaration.GetGoTypeDefinitionText())
+            .FirstOrDefault(text => text is not null);
+
+        return definition is not null && definition.StartsWith("ж<", System.StringComparison.Ordinal)
+            ? definition.Substring(2).Split('<', '>')[0]
+            : null;
     }
 
     private static string? CalledName(InvocationExpressionSyntax call) => call.Expression switch

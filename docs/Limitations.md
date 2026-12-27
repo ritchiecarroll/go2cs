@@ -517,6 +517,13 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
      names at most 16 arguments; Go's limit is callbackMaxFrame (runtime/syscall_windows.go). COORD 201012Z ruled
      0-16 bound and 17-64 a refusal by name. Measured by TestSyscallNewCallbackNativeAot's arity lines (0 to
      17, each folding its words in order) and by the runtime's TestStdcallAndCDeclCallbacks (2026-11-28). -->
+* **On Windows, a `syscall.NewCallback` func cannot take or return a pointer to an array, a struct that holds a pointer, a
+  map, a channel or a func.** Go takes each. `NewCallback` panics with "go2cs cannot
+  pass a parameter of type ...". Declare the parameter as `uintptr` and convert it with `unsafe.Pointer` inside. `*T`, a
+  type declared over one and `unsafe.Pointer` work.
+<!-- src/core/syscall/windows/syscall_windows_callback_impl.cs, goCallbackCheckPointer: a Go pointer is made from the word;
+     the length of an array pointee is not in the type, and the other types have no conversion from a word. GolibTests
+     CallbackPointerRefusalTests; run beside Go with six kinds (2026-12-27, J416). -->
 * **On Windows, a program's own I/O completion port works through a stand-in for each `OVERLAPPED`.** A program that
   calls `CreateIoCompletionPort`, `ReadDirectoryChangesW`, `ReadFile` or `WSARecv` itself with an `OVERLAPPED` of its own
   and gets it back from `GetQueuedCompletionStatus`, as fsnotify and go-winio do, can't hand the kernel the Go value's
