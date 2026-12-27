@@ -1134,6 +1134,7 @@
     <None Include="$(MSBuildThisFileDirectory)testDepsClosureReferences_test.go" />
     <None Include="$(MSBuildThisFileDirectory)testEmbeddedTestingT_test.go" />
     <None Include="$(MSBuildThisFileDirectory)testEntryNoOptimization_integration_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)testFolderPackages_test.go" />
     <None Include="$(MSBuildThisFileDirectory)testBuildMaxCPU_test.go" />
     <None Include="$(MSBuildThisFileDirectory)testHostGoTargetOS_test.go" />
     <None Include="$(MSBuildThisFileDirectory)testHostImportInits_test.go" />
