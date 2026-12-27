@@ -64,6 +64,13 @@ public unsafe class NativeStructMarshalTests
         public ulong Len;
     }
 
+    // A struct whose first field is an array of buffers: the two have one address.
+    public struct Buffers()
+    {
+        [GoArrayDims(2)] public array<Iovec> Iov = new(2);
+        public long N = 0;
+    }
+
     // x/sys/unix's Msghdr on linux/amd64. Go's layout: Name 0, Namelen 8, Iov 16, Iovlen 24, Control 32,
     // Controllen 40, Flags 48; size 56.
     public struct Msghdr
@@ -396,6 +403,99 @@ public unsafe class NativeStructMarshalTests
         Assert.AreEqual((ushort)0x0403, besideBox.Value.Tag[3]);
         Assert.AreEqual((ushort)12, twoBox.Value.Tag[3]);
         Assert.AreEqual((ushort)0x0201, twoBox.Value.Tag[0]);
+    }
+
+    [TestMethod]
+    public void AWholeArrayOfBuffersCrossesAsItsElementsDo()
+    {
+        // readv(fd, &iov, 2) for `iov [2]Iovec` (J439): the kernel got the token of the array value, and answered EFAULT.
+        slice<byte> head = new slice<byte>(4), body = new slice<byte>(8);
+        ref array<Iovec> iov = ref heap(new array<Iovec>(2), out ж<array<Iovec>> box);
+        iov[0].Base = new ElemRefBox<byte>(head, 0);
+        iov[0].Len = 4;
+        iov[1].Base = new ElemRefBox<byte>(body, 0);
+        iov[1].Len = 8;
+
+        uintptr token = box;
+        Assert.IsTrue(ManagedPointerTokens.IsTaggedToken((nuint)token), "precondition: an array of structs with pointers answers a token");
+
+        // The same array through its second element, beside it: one copy.
+        ж<Iovec> second = new ElemRefBox<Iovec>(iov, 1);
+
+        NativeStructMarshal.Call(new uintptr(19), new uintptr(5), token, new uintptr(2), second, Zero, Zero, (num, a1, a2, a3, a4, a5, a6) =>
+        {
+            Assert.IsFalse(ManagedPointerTokens.IsTaggedToken((nuint)a2), "the kernel received an address, not the token");
+
+            nuint* v = (nuint*)(nuint)a2;
+            Assert.AreEqual((nuint)4, v[1]);
+            Assert.AreEqual((nuint)8, v[3], "the second buffer follows the first at 16");
+            Assert.AreEqual((nuint)a2 + 16, (nuint)a4, "an element of the array is an element of its copy");
+
+            *(byte*)v[0] = (byte)'h';
+            ((byte*)v[2])[7] = (byte)'b';
+            v[3] = 6;
+            return (new uintptr(12), Zero, Zero);
+        });
+
+        Assert.AreEqual((byte)'h', head[0]);
+        Assert.AreEqual((byte)'b', body[7]);
+        Assert.AreEqual(6ul, box.Value[1].Len, "what the kernel wrote lands in the array");
+        Assert.AreEqual(4ul, iov[0].Len);
+    }
+
+    [TestMethod]
+    public void AStructThatHoldsAnArrayOfBuffersCrossesWithIt()
+    {
+        // readv(fd, &h, 2) for a struct that starts with `iov [2]Iovec`: only the pointer fields that the flat form meets itself
+        // sent a call to the deep one, and the struct's token was the kernel's EFAULT.
+        slice<byte> head = new slice<byte>(4);
+        ref Buffers h = ref heap(new Buffers(), out ж<Buffers> box);
+        h.N = 7;
+        h.Iov[1].Base = new ElemRefBox<byte>(head, 0);
+        h.Iov[1].Len = 4;
+
+        NativeStructMarshal.Call(new uintptr(19), new uintptr(5), box, new uintptr(2), Zero, Zero, Zero, (num, a1, a2, a3, a4, a5, a6) =>
+        {
+            Assert.IsFalse(ManagedPointerTokens.IsTaggedToken((nuint)a2), "the kernel received an address, not the token");
+
+            nuint* v = (nuint*)(nuint)a2;
+            Assert.AreEqual((nuint)0, v[0]);
+            Assert.AreEqual((nuint)4, v[3]);
+            Assert.AreEqual((nuint)7, v[4], "the field after the array");
+
+            *(byte*)v[2] = (byte)'h';
+            return (new uintptr(1), Zero, Zero);
+        });
+
+        Assert.AreEqual((byte)'h', head[0]);
+        Assert.AreEqual(7L, h.N);
+    }
+
+    [TestMethod]
+    public void AWholeArrayOfRecordsCrossesAsItsElementsDo()
+    {
+        // Records without a pointer take the flat form, and a record the kernel left alone is not written back.
+        ref array<Stamped> records = ref heap(new array<Stamped>(3), out ж<array<Stamped>> box);
+
+        for (nint i = 0; i < 3; i++)
+            records[i] = new Stamped { When = { Sec = i } };
+
+        slice<Stamped> view = new slice<Stamped>(records, 0, 3);
+
+        NativeStructMarshal.Call(Zero, new uintptr(3), box, new uintptr(120), Zero, Zero, Zero, (num, a1, a2, a3, a4, a5, a6) =>
+        {
+            long* p = (long*)(nuint)a2;
+            Assert.AreEqual(1L, p[5], "the second record's When.Sec at 40");
+            Assert.AreEqual(2L, p[10]);
+
+            view[2].When.Nsec = 99;
+            p[5 + 2] = 7;
+            return (new uintptr(80), Zero, Zero);
+        });
+
+        Assert.AreEqual(7L, view[1].Unused[0], "decoded into the array a slice shares");
+        Assert.AreEqual(99L, view[2].When.Nsec, "a write made during the call is kept");
+        Assert.AreEqual(0L, view[0].Unused[0]);
     }
 
     [TestMethod]
