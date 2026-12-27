@@ -7216,29 +7216,6 @@ Tracked in [#138](https://github.com/ritchiecarroll/go2cs/issues/138).
      and one with a result changes the message ("0 unmarked rungs could bind"). The converter knows whether the method has a
      result; the record could carry it. -->
 
-## <a id="address-of-a-field-behind-an-embedded-pointer-in-an-array-element"></a>The address of a field behind an embedded pointer, in an element of a local array, does not build {#address-of-a-field-behind-an-embedded-pointer-in-an-array-element}
-
-**Symptom.** For `type Base struct{ n int }`, `type Mid struct{ *Base }`, `type Item struct{ mid Mid }` and a local variable
-`r` of type `[2]Item`, the converted code of `p := &r[1].mid.n` does not compile:
-`error CS0103: The name 'Ꮡr' does not exist in the current context`. It is the same with `&x.arr[1].mid.n`, for `x` a local struct
-that holds the array, with a `range` or `for` variable, a named result and a value receiver, and when `Mid` is embedded in
-`Item` and written out, `&r[1].Mid.n`.
-
-It builds when the program takes the address of `r` itself anywhere, when `r` is a slice, a package variable or an ordinary
-parameter, and when no field is named between the element and the promoted one, `&r[1].n`. So does
-`r[1].mid.n = 7`, and calling a pointer method through the same path.
-
-**Cause.** The address needs only the embedded pointer, so go2cs gives `r` no place on the heap, and then names that place.
-
-**Workaround.** Name the embedded pointer, `&r[1].mid.Base.n`, or take the element first: `it := &r[1]`, then `&it.mid.n`.
-
-Tracked in [#134](https://github.com/ritchiecarroll/go2cs/issues/134).
-<!-- 2026-12-25 (G, claude/g-day-known-two; COORD's ruling, J259). Found by the address-chain grid at 1e78772c53: 20 of its 9,906 cells,
-     array.field.embedptr and three longer chains, on the roots local, value receiver, named result, range and for. 1.26.11.1
-     (nuget-1.26.11.1, ec3e170e4b) has the same error. Programs on claude/g-probe-programs b1cf9a3bd7: src/tests/Probes/g,
-     grids/address-chains and cases/addresses/ach-k8-embedded-pointer-under-element. The forms that build, and both
-     workarounds, were converted, built and ran as go run does (go1.26.12, windows/amd64). -->
-
 ## <a id="line-comment-names-another-file"></a>After a `//line` comment, `runtime.Caller` reports the real file with the comment's line number {#line-comment-names-another-file}
 
 Go's `//line gram.y:123` comment, which code generators such as goyacc write, renames the lines after it: a
@@ -9286,3 +9263,22 @@ new one. It then compared the element with itself, and a func that is not nil is
      TestUnstableRestore and TestUnstableNextSnapshot/1 compare a raftpb.Snapshot with its proto.Clone through
      require.Equal. Run on linux with packages 1.26.11.1 and 1.26.12.1-ci.51687992725: false in both, and proto.Equal
      true. Guard: behavioral row DeepEqual, the lines over infoAt and nans, red at 1e78772c53. -->
+
+## <a id="address-of-a-field-behind-an-embedded-pointer-in-an-array-element"></a>With go2cs 1.26.12.2 or earlier, the address of a field behind an embedded pointer, in an element of a local array, does not build {#address-of-a-field-behind-an-embedded-pointer-in-an-array-element}
+
+**Symptom.** For `type Base struct{ n int }`, `type Mid struct{ *Base }`, `type Item struct{ mid Mid }` and a local variable
+`r` of type `[2]Item`, the converted code of `p := &r[1].mid.n` did not compile:
+`error CS0103: The name 'Ꮡr' does not exist in the current context`. It was the same with `&x.arr[1].mid.n`, for `x` a local struct
+that holds the array, with a `range` or `for` variable, a named result and a value receiver, and when `Mid` was embedded in
+`Item` and written out, `&r[1].Mid.n`.
+
+**Cause.** The address needs only the embedded pointer, so go2cs gave `r` no place on the heap, and then named that place.
+
+**Workaround.** Name the embedded pointer, `&r[1].mid.Base.n`, or take the element first: `it := &r[1]`, then `&it.mid.n`.
+
+**Fixed in the release after 1.26.12.2.** Convert again with that release.
+<!-- Issue 134 (C2, claude/c2-i91-field-behind-embedded-pointer, 2026-12-27); found by G, J259 (claude/g-day-known-two, 2026-12-25), in the
+     address-chain grid at 1e78772c53: 20 of its 9,906 cells, array.field.embedptr and three longer chains, on the roots local, value
+     receiver, named result, range and for. The address is taken on a copy of the last value before the pointer, which shares it,
+     `Ꮡ(r[1].mid).of(Mid.Ꮡn)`, as an element's own field did already (convUnaryExpr.go). Guard: the row
+     AddressThroughPointerHop, element_chain.go, red at 7032e0d300. -->

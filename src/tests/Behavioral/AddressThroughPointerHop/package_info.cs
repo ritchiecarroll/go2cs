@@ -27,6 +27,7 @@ using static go.main_package;
 // when referenced.
 
 // <ExportedTypeAliases>
+[assembly: GoDynamicTypeLift("7374727563747b7820696e747d", "chainBase_s")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -44,6 +45,7 @@ using static go.main_package;
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
 [assembly: GoFieldAccess(typeof(Box))]
+[assembly: GoFieldAccess(typeof(ChainOuter))]
 [assembly: GoFieldAccess(typeof(Emb))]
 [assembly: GoFieldAccess(typeof(GV<>))]
 [assembly: GoFieldAccess(typeof(Inner))]
@@ -55,6 +57,9 @@ using static go.main_package;
 [assembly: GoFieldAccess(typeof(Outer))]
 [assembly: GoFieldAccess(typeof(OuterI))]
 [assembly: GoFieldAccess(typeof(S))]
+[assembly: GoFieldAccess(typeof(chainBase))]
+[assembly: GoFieldAccess(typeof(chainEmb))]
+[assembly: GoFieldAccess(typeof(chainItem))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -64,7 +69,8 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAoWuNgAERyUpIKCpoKCpqKCgoLKAAwSlAAWGoKCAAkOgoIADBCCktqigtaEgoKCloKCgoKCgpaCgoKCgoKWgoKWgoKCgoKCgpaCopSCgoKUloKCgpaCgoKCloKCgoKWgoKCloKCgoKCgoKAkoKCgoKCgoKCgoKC", "122-124:1;197-197:2", "", "158=Invoke/1/1/2")]
+[assembly: GoPositionMap("element_chain.go", "element_chain.cs", "ABUcABkkoICkooKCgoKmooKCgoKCgoKmooKCgqaigoKCpqKCgoKCpqKCgoKmooKmgoKmooKCpqCkooKCspSigqSmooKCgoCAkoKCgqaigoKCgoKmgoCSgoLkooiCgqqCgoKCgoKCgoKCgoKCgoKCgoKC", "117-117:1;127-127:1;134-134:1", "", "", "", "190:46,191:9")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAoWuNgAERyUpIKCpoKCpqKCgoLKAAwSlAAWGoKCAAkOgoIADBCCktqigtaEgoKCloKCgoKCgpaCgoKCgoKWgoKWgoKCgoKCgpaCopSCgoKUloKCgpaCgoKCloKCgoKWgoKCloKCgoKCgoKAkoKCgoKCgoKCgoKClA==", "122-124:1;197-197:2", "", "158=Invoke/1/1/2")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -80,7 +86,16 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    [GoValueClone("a")] internal partial struct chainBase {}
+    [GoBoxViews] internal partial struct chainBase_s {}
+    [GoBoxViews] internal partial struct chainEmb {}
+    [GoBoxViews] [GoValueClone("v")] internal partial struct chainGeneric_r<T> {}
+    [GoBoxViews] [GoValueClone("items")] internal partial struct chainHolder {}
+    [GoBoxViews] [GoValueClone("arr")] internal partial struct chainItem {}
+    internal partial struct chainOther {}
     [GoBoxViews] public partial struct Box {}
+    [GoBoxViews] public partial struct ChainMid {}
+    [GoBoxViews] public partial struct ChainOuter {}
     [GoBoxViews] public partial struct Deep {}
     public partial struct E {}
     [GoValueClone("ea")] public partial struct EA {}

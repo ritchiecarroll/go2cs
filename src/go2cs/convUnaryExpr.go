@@ -1038,6 +1038,13 @@ func (v *Visitor) convUnaryExprCore(unaryExpr *ast.UnaryExpr, context UnaryExprC
 					// stored its receiver kept a pointer to the copy. Recurse for the base's address, which
 					// reaches the element's own aliasing form, and field-ref this level.
 					if v.valueFieldChainRootsAtIndexableElement(selectorExpr.X) {
+						// The field itself may lie behind an EMBEDDED POINTER (`&r[1].mid.n`, `mid` embedding `*Base`), and
+						// the chain under it may have no box, since the address leaves the local through that pointer. A
+						// copy of the base shares the pointer, as in the element arm above: `Ꮡ(r[1].mid).of(Mid.Ꮡn)`.
+						if selection := v.info.Selections[selectorExpr]; selection != nil && selection.Indirect() && !v.arrayOperandRoutesThroughBox(selectorExpr.X) {
+							return fmt.Sprintf("%s(%s)%s", AddressPrefix, structExpr, step)
+						}
+
 						baseAddr := v.convUnaryExpr(&ast.UnaryExpr{Op: token.AND, X: selectorExpr.X}, DefaultUnaryExprContext())
 						return baseAddr + step
 					}
