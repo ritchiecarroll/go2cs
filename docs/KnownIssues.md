@@ -691,6 +691,8 @@ unsafe.Add(unsafe.Pointer(&v.A), unsafe.Sizeof(v.A))   // equals unsafe.Pointer(
 
 Both can be read and written through as well: `(*[2]string)(unsafe.Add(unsafe.Pointer(&v), unsafe.Offsetof(v.B)))` is
 `&v.B`. In an array of arrays, move from one row to the next and not from an element.
+
+Tracked in [#201](https://github.com/ritchiecarroll/go2cs/issues/201).
 <!-- 2026-12-27 (P3, J476, COORD 20261227T135215Z; found in the last hunt before 1.26.12.2, with programs for issue 71).
      Run on linux/amd64 beside go1.26.12, three runs each, with the published 1.26.12.1 and 1.26.11.1 packages and with the
      source of b097a82c07: one program of nine lines holds every form of this entry. Lines 01 to 04 (the forms listed as
@@ -996,6 +998,7 @@ cb := syscall.NewCallback(func(arg uintptr) uintptr {
 })
 ```
 
+Tracked in [#205](https://github.com/ritchiecarroll/go2cs/issues/205).
 <!-- 2026-12-27 (H, J416, COORD 20261227T011954Z; found while curing issue 161). Old: run on windows/amd64 beside go1.26.12 with the
      published go2cs 1.26.11.1 and 1.26.12.1 and their packages, and with master d8482508bf, all three the same. Three
      programs, exit 0 in Go: func(name *uint16) from EnumSystemLocalesW, where `name != nil` reads false and `*name` ends the
@@ -2599,6 +2602,8 @@ go2cs moves the calls of a statement ahead of it, but leaves an `&&` or `||` tha
 
 **Workaround.** Make the call its own statement first: `v := c.next()`, then `if c.n == v && ready {`. On the right side, put
 the call in an `if` of its own: `if ready { v := c.next(); if c.n == v {`.
+
+Tracked in [#200](https://github.com/ritchiecarroll/go2cs/issues/200).
 <!-- 2026-12-27 (P5, claude/p5-ki-first-operand; J480, the A reviewer's find with the nil pointer, COORD 20261227T143014Z and
      20261227T144624Z). Run on linux/amd64 beside go1.26.12: the converter of the tag nuget-1.26.12.1 with the packages of
      1.26.12.1 from nuget.org, and 1.26.11.1 the same way: the if, the for, the return, the assignment, the argument, the right
@@ -2960,15 +2965,6 @@ Tracked in [#176](https://github.com/ritchiecarroll/go2cs/issues/176).
      all 18 are equal to Go. The converter leaves out the forwarder for the other package's method where C# has no room for a second
      method of the name (promotedFromMark, src/go2cs/visitStructType.go). -->
 
-## <a id="a-variadic-parameter-of-your-own-string-type-does-not-take-an-empty-string-after-the-first-value"></a>A variadic parameter of your own string type does not take an empty string or a constant expression after the first value {#a-variadic-parameter-of-your-own-string-type-does-not-take-an-empty-string-after-the-first-value}
-
-**Symptom.** With `type Name string` and `func all(v ...Name)`, `all("x", "")` and `all("x", "a"+"b")` do not build (CS1503, or
-CS0030 in a generic method). The first value may be either of them, and so may a single one. 1.26.11.1 fails in the same way.
-
-**Workaround.** Convert the value, `all("x", Name(""))`, or give it a name: `const none = ""` and then `all("x", none)`.
-<!-- 2026-12-23 (account A's reviewer): functions, methods, generic functions and generic methods, windows/amd64 at 35cdde844d
-     and at the tag nuget-1.26.11.1; the workarounds, a variable and a spread slice were run too. -->
-
 ## <a id="another-packages-struct-that-embeds-a-generic-struct-does-not-give-all-its-methods"></a>Another package's struct that embeds a generic struct does not give you all of its methods {#another-packages-struct-that-embeds-a-generic-struct-does-not-give-all-its-methods}
 
 **Symptom.** Package `lib` has `type Gen[T any] struct{ Name string; Val T }` with `func (g Gen[T]) Get() string`, and
@@ -3265,6 +3261,8 @@ and prints the nil-pointer text instead, so Go's message depends on its optimize
 as one taking the interface as a parameter that Go does not inline, prints the wrapper's text in both programs.
 
 **Workaround.** Test a recovered panic as a `runtime.Error` rather than by its text.
+
+Tracked in [#208](https://github.com/ritchiecarroll/go2cs/issues/208).
 <!-- P4, 2026-12-16, class N of the client-go unit-test scout (COORD 161940Z ruling 3, option c; revised COORD
      204548Z after the reviewer measured that a //go:noinline callee taking the interface prints panicwrap in Go 3 of 3,
      so the nil-pointer text needs the call devirtualized inside one function). All three routes follow the rule:
@@ -3990,6 +3988,8 @@ is written this way: it imports `github.com/apache/arrow-go`, which lists the ty
 **Workaround.** Leave one of the two out of the constraint. With the method alone, declare `type adder[T any] interface{ Add(T) T }` and
 write `column[T adder[T]]`. With the types alone, write `column[T dec.Types]`, and keep the method beside the values as a func value,
 `dec.D32.Add`.
+
+Tracked in [#202](https://github.com/ritchiecarroll/go2cs/issues/202).
 <!-- 2026-12-27 (P6, J466; COORD 20261227T120442Z). go2cs 1.26.12.1 as published, linux-x64, go1.26.12: the program above, CS0315; the
      same with dec.Number[T] in place of the method, CS0310 and CS0311. Both workarounds build and print what go run prints. -->
 
@@ -4025,6 +4025,8 @@ It takes a method that uses the address of one of its receiver's fields, as `r.n
 
 **Workaround.** Declare the method on the outer struct: `func (b D32Builder) Retain() { b.base.Retain() }`. A type argument of your own
 package builds too.
+
+Tracked in [#203](https://github.com/ritchiecarroll/go2cs/issues/203).
 <!-- 2026-12-27 (P6, J481), found behind J466 in github.com/apache/arrow-go's Decimal128Builder. go2cs 1.26.12.1 as published, linux-x64,
      go1.26.12: the shape above, by value and by pointer, and with two type arguments; both ways round equal go run. -->
 
@@ -4053,6 +4055,8 @@ function, field or method names it, and does not look at the promoted methods.
 
 **Workaround.** In the package that declares the struct, declare the method on it:
 `func (d DayBuilder) Append(v int) *builder { return d.builder.Append(v) }`.
+
+Tracked in [#204](https://github.com/ritchiecarroll/go2cs/issues/204).
 <!-- 2026-12-27 (P6, J482; COORD 20261227T145713Z), found beside J466. go2cs 1.26.12.1 as published, linux-x64, go1.26.12: the program
      above, CS1061; an embed by value whose method returns the embedded type, CS1061; both beside a type that an exported function
      names, CS1929 for the pointer. The way round equals go run. -->
@@ -5914,6 +5918,7 @@ if s == nil {
 f := s.Speak
 ```
 
+Tracked in [#206](https://github.com/ritchiecarroll/go2cs/issues/206).
 <!-- 2026-12-27 (P3, J427, COORD 20261227T030321Z; found reading P5's claude/p5-jan-embedded-iface for the next release).
      Run on linux/amd64 with the converter of 591e2f7899 and the published 1.26.12.1 packages, and with the published
      1.26.11.1, beside go1.26.12, Release, three runs each. The program above prints the two lines on both. A 12-line
@@ -5982,6 +5987,7 @@ if !h.Set() { // or: reflect.ValueOf(h).Field(0).IsNil()
 keep = h.Decode
 ```
 
+Tracked in [#207](https://github.com/ritchiecarroll/go2cs/issues/207).
 <!-- 2026-12-27 (P3, J428, COORD 20261227T030321Z; found with J427). Run on linux/amd64 with the converter of
      591e2f7899 and the published 1.26.12.1 packages, and with the published 1.26.11.1, beside go1.26.12, Release,
      three runs each. The program above prints the two lines on both. A 23-line program on 1.26.12.1: the method
@@ -8096,6 +8102,19 @@ These issues are fixed and affect only the releases each entry names.
      releases before 1.26.11.1". The named-context shift entry below is in 1.26.11.1 itself (its Limitations bullet is
      at nuget-1.26.11.1, line 236 of that tag's Limitations page) and cured on master, so the sentence now says what every entry here
      shares. -->
+
+## <a id="a-variadic-parameter-of-your-own-string-type-does-not-take-an-empty-string-after-the-first-value"></a>With go2cs 1.26.11.1 or earlier, a variadic parameter of your own string type does not take an empty string or a constant expression after the first value {#a-variadic-parameter-of-your-own-string-type-does-not-take-an-empty-string-after-the-first-value}
+
+**Symptom.** With `type Name string` and `func all(v ...Name)`, `all("x", "")` and `all("x", "a"+"b")` do not build (CS1503, or
+CS0030 in a generic method). The first value may be either of them, and so may a single one.
+
+**Fix.** Fixed in go2cs 1.26.12.1; convert again with it.
+
+**Workaround on 1.26.11.1.** Convert the value, `all("x", Name(""))`, or give it a name: `const none = ""` and then `all("x", none)`.
+<!-- 2026-12-23 (account A's reviewer): functions, methods, generic functions and generic methods, windows/amd64 at 35cdde844d
+     and at the tag nuget-1.26.11.1; the workarounds, a variable and a spread slice were run too. 2026-12-27 (C2): the published
+     1.26.12.1 builds and prints what Go prints for both calls, in a function, a generic function and a generic method, linux/amd64
+     (issue 124, closed), so the entry moved here from the open ones. -->
 
 ## <a id="a-type-with-thousands-of-methods-takes-the-c-compiler-very-long"></a>With go2cs 1.26.11.1 or earlier, a type with thousands of methods takes the C# compiler very long {#a-type-with-thousands-of-methods-takes-the-c-compiler-very-long}
 
