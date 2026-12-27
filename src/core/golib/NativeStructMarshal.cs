@@ -125,7 +125,7 @@ namespace go;
         foreach (nuint number in args)
         {
             if (ManagedPointerTokens.IsTaggedToken(number) && ManagedPointerTokens.Resolve(number) is { } box &&
-                PointeeTypeOfValue(WidestAtSameAddress(box)) is { } type &&
+                recordTypeOf(WidestAtSameAddress(box)) is { } type &&
                 shapeOf(type, nilPointersAsZero: false).PointerField is not null && HasDeepImage(type))
             {
                 return true;
@@ -255,7 +255,7 @@ namespace go;
                 }
 
                 // A MISS (collected box, token arithmetic) keeps the token, and the kernel's EFAULT.
-                if (ManagedPointerTokens.Resolve(number) is not { } box || PointeeTypeOfValue(box) is not { } type)
+                if (ManagedPointerTokens.Resolve(number) is not { } box || recordTypeOf(box) is not { } type)
                     continue;
 
                 Shape shape = shapeOf(type, nilPointersAsZero);
@@ -278,9 +278,13 @@ namespace go;
                 // A pointer to an ELEMENT of a slice or array of such records gives the callee the run from that
                 // element to the end of the backing, as in Go: getfsstat writes bufsize/sizeof records through
                 // &buf[0], kevent reads and writes nevents. One record's copy there let libc write past it.
-                if (box is IElementRun { RunBacking: { } backing } run && backing.GetType().GetElementType() == type)
+                // A pointer to a whole array is its first element's.
+                (Array? backing, int start) = box is IElementRun run ? (run.RunBacking, (int)run.RunIndex) :
+                    wholeArrayOf(box) is { } whole ? (whole.Backing, whole.Low) : (null, 0);
+
+                if (backing is not null && backing.GetType().GetElementType() == type)
                 {
-                    if (aliasIntoEarlierRun(runs, runStarts, runCounts, buffers, i, backing, (int)run.RunIndex, shape.Size) is { } inRun)
+                    if (aliasIntoEarlierRun(runs, runStarts, runCounts, buffers, i, backing, start, shape.Size) is { } inRun)
                     {
                         args[i] = inRun;
                         continue;
@@ -291,7 +295,6 @@ namespace go;
                     if (runOf(runs, i, backing) >= 0)
                         continue;
 
-                    int start = (int)run.RunIndex;
                     int count = backing.Length - start;
 
                     if (count <= 0 || shape.HasPointerWords && !runPointerWordsAreNil(backing, start, count, type))
@@ -340,7 +343,7 @@ namespace go;
                 // callee left alone is not written back: a run reaches the end of its backing, which is more than the
                 // callee was told of, and another goroutine can be writing there while the call blocks (a slice of
                 // RawSockaddrAny with an element for each reader).
-                if (runs[i] is Array backing)
+                if (runs[i] is Array written)
                 {
                     nuint stride = shapeOf(types[i]!, nilPointersAsZero).Size;
                     byte* given = (byte*)buffers[i] + stride * (nuint)runCounts[i];
@@ -352,9 +355,9 @@ namespace go;
                         if (!changed((byte*)buffers[i] + offset, given + offset, stride))
                             continue;
 
-                        object element = backing.GetValue(runStarts[i] + k)!;
+                        object element = written.GetValue(runStarts[i] + k)!;
                         decode(element, types[i]!, (byte*)buffers[i] + offset);
-                        backing.SetValue(element, runStarts[i] + k);
+                        written.SetValue(element, runStarts[i] + k);
                     }
 
                     continue;

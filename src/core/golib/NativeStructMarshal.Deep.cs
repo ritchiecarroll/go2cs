@@ -12,6 +12,7 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Reflection;
 using System.Runtime.InteropServices;
+using go.golib;
 using static go.GoReflect;
 
 namespace go;
@@ -108,8 +109,21 @@ public static unsafe partial class NativeStructMarshal
     }
 
     private static bool isUnprovable(nuint token) =>
-        ManagedPointerTokens.Resolve(token) is not { } box || PointeeTypeOfValue(WidestAtSameAddress(box)) is not { } type ||
+        ManagedPointerTokens.Resolve(token) is not { } box || recordTypeOf(WidestAtSameAddress(box)) is not { } type ||
         !HasDeepImage(type) && shapeOf(type, nilPointersAsZero: false).PointerField is null;
+
+    // A pointer to a whole array names the memory of its first element: `unsafe.Pointer(&iov)` for `iov [2]Iovec` is passed as
+    // `unsafe.Pointer(&iov[0])` is, the run of its elements from there (J439). The array value itself is a small struct over
+    // them in C#, with nothing in it for a callee. ShareArrayElements reads it by reference, so an array that has no elements
+    // yet gets them in the program's own variable. An array of arrays has no one run, and answers none.
+    private static SharedElements? wholeArrayOf(object box) =>
+        box is IGoReflectBox pointer and not IElementRun && PointeeTypeOfValue(box) is { } type && KindOf(type) == GoReflect.Array &&
+        InlineArrayLength(type) == 0 && ElementType(type) is { } element && KindOf(element) != GoReflect.Array &&
+        pointer.ShareArrayElements() is { Backing: not null, Length: > 0 } elements ? elements : null;
+
+    // The type of the record a pointer hands a callee: its pointee, or the element of a whole array.
+    private static Type? recordTypeOf(object box) =>
+        wholeArrayOf(box) is { Backing: { } backing } ? backing.GetType().GetElementType() : PointeeTypeOfValue(box);
 
     /// <summary>Whether a token argument of Go type <paramref name="type"/> can cross the deep form (the guard's probe).</summary>
     internal static string? DeepRefusal(Type type) => deepRefusal(type, 0, new HashSet<Type>());
@@ -319,6 +333,9 @@ public static unsafe partial class NativeStructMarshal
                 return addressInRun(box, backing, (int)run.RunIndex, where);
             }
 
+            if (wholeArrayOf(box) is { Backing: { } elements } array)
+                return addressInRun(box, elements, array.Low, where);
+
             if (PointeeTypeOfValue(box) is not { } type)
                 throw panic($"syscall: {where} is a managed pointer token whose pointee type cannot be read");
 
@@ -353,7 +370,8 @@ public static unsafe partial class NativeStructMarshal
             Type type = backing.GetType().GetElementType()!;
             refuseUnlessDeep(type, where);
 
-            ulong allocation = ManagedPointerTokens.AllocationIdOf(box);
+            // A whole array's elements are their own allocation here, as an element pointer's are.
+            ulong allocation = ManagedPointerTokens.AllocationIdOf(box is IElementRun ? box : backing);
             refuseViewAlias(allocation, where);
 
             nuint stride = (nuint)GoSizeOf(type);
