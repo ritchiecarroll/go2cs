@@ -8,13 +8,13 @@ partial interface Shower {
     @string Show();
 }
 
-public static @string /*r*/ Show<S, SΔShower>(slice<S> xs)
-    where SΔShower : struct, ShowerΔshape<S>
+public static @string /*r*/ Show<S>(slice<S> xs)
+    where S : Shower
 {
     @string r = default;
 
     foreach (var (_, x) in range(xs)) {
-        r += SΔShower.Show(x) + ";"u8;
+        r += x.Show() + ";"u8;
     }
     return r;
 }
