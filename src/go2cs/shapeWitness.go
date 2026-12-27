@@ -3802,6 +3802,12 @@ func (v *Visitor) shapeWitnessFormType(t types.Type, form shapeWitnessForm) stri
 // shapeWitnessForeignQualifier splits another package's interface, as a witness form spells it, into the qualifier its
 // witnesses take and its own C# name: (`decl.`, `Object`).
 func (v *Visitor) shapeWitnessForeignQualifier(iface *types.Named, form shapeWitnessForm) (string, string) {
+	// The view of an alias (shapeWitnessAliasView): its package declares the witnesses under the alias's name, which is no type
+	// of that package in C#. As a type it renders by the using directive this package writes for it (`libꓸMessager`).
+	if obj := iface.Obj(); obj.IsAlias() {
+		return v.shapeWitnessPackageQualifier(obj.Pkg(), form), shapeWitnessElemName(obj, obj.Pkg())
+	}
+
 	// The instantiation, not the origin: an origin renders its parameter list, whose constraint is spelled with an import
 	// path (`Node[T example.com/lib.Object]`), and the cut below would answer the constraint's name.
 	rendered := v.shapeWitnessFormType(iface, form)
