@@ -435,22 +435,33 @@ or a `-p:go2csPath` build global if the runtime root later moves. That props als
 converted for (the host, unless `-platforms` names another); a conversion by go2cs 1.26.11.1 or earlier records none
 and needs the flags above.
 
-The output folder of a converted library holds that library's assembly alone, and a program's holds everything it
-needs. Three things follow:
+### Less disk for a build
+
+.NET copies everything a library references into the library's own output folder. A converted module has many packages, and
+each of them reaches most of the standard library, so a build of a large module fills gigabytes with copies that no program
+reads. `dotnet build -p:GoCopyReferencesToLibraryOutput=false` leaves them out: the output folder of a converted library then
+holds that library's assembly alone, and a program's holds everything it needs, as before.
+
+The switch is for a tree **whose modules bring no `golang.org/x` packages of their own**. The standard library holds a copy of
+some of them (`golang.org/x/net`, `x/text`, `x/crypto` and `x/sys`). Where a module requires them too, the test program of
+`go2cs -tests` finds the standard library's copy only through the copied files, and without them it ends at its start with a
+`FileNotFoundException` that names `go.vendor.golang.org.x...`. Programs without tests are not affected.
+
+With the switch:
 
 - Something that takes a library from its output folder instead of referencing its project, as a `Reference` with a
-  `HintPath` does, needs the assemblies that the library references beside it. Build the library with
-  `-p:GoCopyReferencesToLibraryOutput=true`, which copies them there. A reference with `Private="true"` is copied without it,
-  and a library with `EnableDynamicLoading=true`, .NET's property for a plugin, always gets the copies.
+  `HintPath` does, needs the assemblies that the library references beside it. Build that library without
+  the switch. A reference with `Private="true"` is copied all the same, and a library with `EnableDynamicLoading=true`,
+  .NET's property for a plugin, always gets the copies.
 - A program with `DisableTransitiveProjectReferences=true` that references the library, and not what the library
   references, builds and stops at its start with a `FileNotFoundException`. Remove the property, or reference those projects
   too. A program below the converted output root gets a build warning that names the assemblies; one elsewhere, which does
   not read go2cs's build files, gets none.
-- go2cs 1.26.12.1 and earlier left copies of the referenced assemblies in every library's folder. A build does not renew
-  them, and where one is out of date it warns and names the folder: delete it once, or the whole `.artifacts` folder, and
-  build again.
-<!-- src/core/golib/buildTransitive/go.lib.output.targets. .NET's default copies them for every library, which filled 9 GB
-     beside 175 MB for a build of most of the standard library (P1, 2026-12-26, linux-x64). -->
+- A folder from a build without the switch keeps its copies, and a build with the switch does not renew them. Where one is
+  out of date it warns and names the folder: delete it once, or the whole `.artifacts` folder, and build again.
+<!-- src/core/golib/buildTransitive/go.lib.output.targets. .NET's default filled 9 GB beside 175 MB for a build of most of the
+     standard library (P1, 2026-12-26, linux-x64). The switch was the default for a day, until k8s.io/api's test program did
+     not start (P4, 2026-12-27, J475). -->
 
 ## Mapping modules to NuGet packages
 
