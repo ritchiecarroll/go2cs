@@ -149,13 +149,14 @@ from git (tracked files only, so no `bin`/`obj` can hide a skipped restore) and 
   writes only its targets, so the platform default is the one deploy-core recorded; `dotnet build` and `dotnet run`
   with no flags build the program and print what `go run` prints.
 
-Five more arms are about what a library's build folder holds (golib's `go.lib.output.targets`):
+Six more arms are about what a library's build folder holds (golib's `go.lib.output.targets`):
 
 - OUTPUT, read after the DEFAULT and the IN-PLACE build: the folder of each library, the fixture's `greet` package and those
   of the standard library, holds its own assembly and no copy of what it references;
 - COPIES: with `-p:GoCopyReferencesToLibraryOutput=true` the copies are there, as .NET makes them;
 - OLD COPIES: where such copies lie in a library's folder and one is out of date, the build warns, names the folder and
   deletes nothing;
+- PUBLISH: `dotnet publish` of the library itself writes what it references too, and its build folder stays as it is;
 - NOT PASSED ON: a program with `DisableTransitiveProjectReferences=true` that references a library alone gets what the
   library references, and runs;
 - TWIN: a second fixture, `vendored`, brings its own `golang.org/x/net/dns/dnsmessage` (a local `replace`, so nothing is

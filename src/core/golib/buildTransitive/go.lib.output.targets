@@ -19,7 +19,7 @@
     earlier converted names the module's package and leaves out the standard library's own (go.vendor.golang.org.x...), which
     only the copies then brought along. GoProgramTakesLibraryReferences below brings it now.
 
-    Libraries only. An executable's output is complete, as before, and so is every publish. A library that another build
+    Libraries only. An executable's output is complete, as before, and so is every publish, a library's own too. A library that another build
     takes FROM ITS OUTPUT FOLDER, not by a project or package reference, needs its dependencies beside it: set
     GoCopyReferencesToLibraryOutput=true for it, in the project or on the command line. So does one that a program loads
     by itself (EnableDynamicLoading, .NET's property for a plugin); such a library keeps .NET's default without it. A
@@ -55,6 +55,16 @@
       <_GoReferenceNotCopied Include="@(ReferenceCopyLocalPaths)" Condition="'%(ReferenceCopyLocalPaths.Private)' != 'true'"
                              ReferenceTime="%(ReferenceCopyLocalPaths.ModifiedTime)" />
       <ReferenceCopyLocalPaths Remove="@(_GoReferenceNotCopied)" />
+    </ItemGroup>
+  </Target>
+
+  <!-- A publish of the library itself is what a user hands on: it holds what the library references. .NET takes that from
+       ReferenceCopyLocalPaths, after the build has read it. -->
+  <Target Name="GoLibraryPublishHoldsItsReferences"
+          BeforeTargets="_ComputeResolvedCopyLocalPublishAssets"
+          Condition="'@(_GoReferenceNotCopied)' != ''">
+    <ItemGroup>
+      <ReferenceCopyLocalPaths Include="@(_GoReferenceNotCopied)" />
     </ItemGroup>
   </Target>
 

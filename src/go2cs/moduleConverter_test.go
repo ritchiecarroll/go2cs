@@ -396,6 +396,8 @@ func TestLibraryOutputHoldsTheLibraryAlone(t *testing.T) {
 		{filepath.Join("..", filepath.FromSlash(file)), "<GoLibOutputTargetsImported>true</GoLibOutputTargetsImported>"},
 		{filepath.Join("..", filepath.FromSlash(file)), `Condition="'$(OutputType)' == 'Library' and '$(GoCopyReferencesToLibraryOutput)' != 'true' and '$(EnableDynamicLoading)' != 'true'"`},
 		{filepath.Join("..", filepath.FromSlash(file)), `<ReferenceCopyLocalPaths Remove="@(_GoReferenceNotCopied)" />`},
+		// A library's own publish is complete, as .NET makes it.
+		{filepath.Join("..", filepath.FromSlash(file)), `BeforeTargets="_ComputeResolvedCopyLocalPublishAssets"`},
 		// A program that hides transitive references takes from the libraries' builds what their folders do not hold.
 		{filepath.Join("..", filepath.FromSlash(file)), `<ReferenceCopyLocalPaths Include="@(_GoMissingReference)" />`},
 	} {
