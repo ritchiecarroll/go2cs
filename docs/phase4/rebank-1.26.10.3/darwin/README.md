@@ -332,6 +332,7 @@ At `d347995a5c` (claude/g-nil-map-word) both mac RIDs read reflect at 451 + 15, 
 At `4c536b77a9` (claude/p1-i14-macos-signals) both mac RIDs read syscall at 33 of 33 and os/exec at 87 + 1, 0 undisclosed,
 0 other errors, in run 52046962039 (syscall 237 s on osx-x64 and 83 s on osx-arm64, os/exec 510 s and 258 s): the earlier
 32 + 1 less `TestExecPtrace`, and the earlier 86 + 2 less `TestCredentialNoSetGroups`. Named as a re-dispatch of `SIG-2R2`
-and `SIG-2`, so it supersedes both. The same run read os/signal at 30 and os at 3736, as banked.
+and `SIG-2`, so it supersedes both. The same run read os/signal at 30 and os at 3736, as banked. At `307d07b685`, after
+syscall.Syscall by number was cured, both RIDs read the two rows the same again (run 52061805952).
 
 <!-- {% endraw %} -->

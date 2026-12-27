@@ -1185,7 +1185,7 @@ affected: it panics as in Go.
 
 Every other signal works as in Go, but for the real-time signal 34 on Linux, which .NET uses itself, and for one
 case: a program that was started with SIGABRT ignored, as after `trap '' ABRT` in a shell, is ended by that signal, where Go
-prints its goroutines and ends with status 2. **With go2cs 1.26.12.1 or earlier** SIGABRT is
+prints its goroutines and ends with status 2. **With go2cs 1.26.12.2 or earlier** SIGABRT is
 like these five, and SIGALRM, SIGIO, SIGURG, SIGXCPU, SIGXFSZ, SIGVTALRM, SIGSYS, SIGPIPE, SIGEMT on macOS, and the real-time signals on Linux are not delivered
 to `signal.Notify`, and those that end a program by default end this one, where Go ignores them. Re-convert with a later go2cs and
 build with its packages.
@@ -6532,7 +6532,7 @@ the ones of `golang.org/x/sys/unix`, such as `unix.IoctlGetTermios(fd, unix.TIOC
      The cure (P1, claude/p1-i14-macos-signals): callTrap in src/core/syscall/darwin/syscall_darwin_impl.cs; GolibTests
      DarwinSyscallBracketTests (ASystemCallByNumber, ForkByNumberIsRefused) and LibcCallDispatchTests. -->
 
-## <a id="on-linux-an-inherited-ignored-sigquit-stays-ignored"></a>With go2cs 1.26.12.1 or earlier, a program that a shell script starts with `&` ignores SIGQUIT {#on-linux-an-inherited-ignored-sigquit-stays-ignored}
+## <a id="on-linux-an-inherited-ignored-sigquit-stays-ignored"></a>With go2cs 1.26.12.2 or earlier, a program that a shell script starts with `&` ignores SIGQUIT {#on-linux-an-inherited-ignored-sigquit-stays-ignored}
 
 A shell script starts a command with `&` so that it ignores SIGINT and SIGQUIT. A Go program takes SIGQUIT back: `kill
 -QUIT` prints the goroutine stacks and ends it with status 2. A converted program goes on ignoring SIGQUIT:
@@ -6561,7 +6561,7 @@ syscall.SIGQUIT)`. Both work.
      InheritedSignalDispositions equals Go, SIGQUIT included. macOS: 2026-12-26 (P1, claude/p1-i14-macos-signals), the row
      UnixSignalState. -->
 
-## <a id="a-command-started-on-a-terminal-of-its-own-is-refused"></a>With go2cs 1.26.12.1 or earlier, a command started on a pseudo-terminal or as another user is refused {#a-command-started-on-a-terminal-of-its-own-is-refused}
+## <a id="a-command-started-on-a-terminal-of-its-own-is-refused"></a>With go2cs 1.26.12.2 or earlier, a command started on a pseudo-terminal or as another user is refused {#a-command-started-on-a-terminal-of-its-own-is-refused}
 
 **Symptom.** `cmd.Start` returns `fork/exec /usr/bin/sh: posix_spawn seam: SysProcAttr.Setctty is not supported`, and
 nothing is started; `errors.Is(err, errors.ErrUnsupported)` is true. You meet it with `pty.Start` of
@@ -6599,7 +6599,7 @@ workaround but a change in its code.
      ChildProcessAttributes, and Go's own suites of syscall, os/exec and crypto/x509. arm64 has not run. macOS: 2026-12-26 (P1,
      claude/p1-i14-macos-signals), src/core/syscall/darwin/exec_child_darwin_impl.cs and the row UnixChildAttributes. -->
 
-## <a id="with-go2cs-126121-or-earlier-a-program-that-syscall-exec-starts-ignores-other-signals-than-in-go"></a>With go2cs 1.26.12.1 or earlier, a program that `syscall.Exec` starts ignores other signals than in Go {#with-go2cs-126121-or-earlier-a-program-that-syscall-exec-starts-ignores-other-signals-than-in-go}
+## <a id="with-go2cs-126122-or-earlier-a-program-that-syscall-exec-starts-ignores-other-signals-than-in-go"></a>With go2cs 1.26.12.2 or earlier, a program that `syscall.Exec` starts ignores other signals than in Go {#with-go2cs-126122-or-earlier-a-program-that-syscall-exec-starts-ignores-other-signals-than-in-go}
 
 The program that `syscall.Exec` puts in the place of the converted one starts with SIGPIPE ignored: `yes | head -1` run that way
 prints an error where it should end silently. And it does not ignore the signals that the caller ignored with `signal.Ignore`, or was
