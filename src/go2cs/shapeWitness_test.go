@@ -334,11 +334,11 @@ func TestShapeWitnessSelection(t *testing.T) {
 	}
 }
 
-// TestShapeWitnessForeignKeptClauseRefused: a witnessed T handed to ANOTHER package's generic that keeps its C# clause
+// TestShapeWitnessForeignKeptClauseConverts: a witnessed T handed to ANOTHER package's generic that keeps its C# clause
 // (a plain parameter, which that package's own conversion does not select) is called with the constraint's interface
-// (foreignValuePositionsIn), and refused on its own line where no value converts: a T inside a func type. A generic of
-// this package takes the witness instead, its constraint named or written in place (the CONVERTS onward site above).
-func TestShapeWitnessForeignKeptClauseRefused(t *testing.T) {
+// (foreignValuePositionsIn). One whose signature holds T inside a func type, where no value converts, takes a witness in
+// its own package. Neither is refused.
+func TestShapeWitnessForeignKeptClauseConverts(t *testing.T) {
 	const fixture = `package swk
 
 import "example/swk/lib"
@@ -350,7 +350,7 @@ func (t *tag) String() string { return t.s }
 func Labels[T lib.Stringish](x T) []T {
 	_ = x.String()
 	_ = lib.Ext(x)
-	lib.Each(x, func(T) {}) // REFUSED
+	lib.Each(x, func(T) {})
 	return []T{x}
 }
 
@@ -367,16 +367,18 @@ var _ = Labels(&tag{})
 	})
 
 	t.Cleanup(resetShapeWitnessState)
-	refusal := prepareShapeWitness(loadProductionForDir(t, dir))
+	pkg := loadProductionForDir(t, dir)
 
-	if refusal == nil {
-		t.Fatal("the foreign generic's kept clause was not refused")
+	if refusal := prepareShapeWitness(pkg); refusal != nil {
+		t.Fatalf("refused %d site(s):\n%s", len(refusal.sites), refusal.Error())
 	}
 
-	line := shapeWitnessFixtureLine(t, fixture, "// REFUSED")
+	lib := shapeWitnessForeignLoad(pkg.Imports["example/swk/lib"].Types)
 
-	if len(refusal.sites) != 1 || refusal.sites[0].position.Line != line || !strings.Contains(refusal.sites[0].text, "keeps its C# constraint") {
-		t.Errorf("want one refusal, at line %d, naming \"keeps its C# constraint\", got %v", line, refusal.sites)
+	for name, want := range map[string]bool{"Ext": false, "Each": true} {
+		if got := lib.selection[pkg.Imports["example/swk/lib"].Types.Scope().Lookup(name)] != nil; got != want {
+			t.Errorf("lib.%s takes a witness: %v, want %v", name, got, want)
+		}
 	}
 }
 
@@ -399,10 +401,11 @@ func TestShapeWitnessSitesAreNotRefused(t *testing.T) {
 }
 
 // TestShapeWitnessTypeTakesItsOwnConstraint: a function under one constraint that names a generic type under another
-// takes that type's own witness (shapeWitnessComputeNamed), whether its constraint embeds the type's, spells the same
-// methods in place, or reaches the type through another function or an alias; one that only calls T's methods takes none. Holder's
-// witness in Hold's result was Hold's own, a second C# type for Go's one: a type assertion to it was false. An
-// unexported constraint a public declaration comes to name is public (CS0703).
+// takes that type's own witness (shapeWitnessComputeNamed), whether its constraint embeds the type's, spells its
+// methods in place beside another, or reaches the type through another function or an alias; one that only calls T's methods
+// takes none, and neither does one with an equal constraint in place, which has the type's lift. Holder's witness in Hold's
+// result was Hold's own, a second C# type for Go's one: a type assertion to it was false. An unexported constraint a public
+// declaration comes to name is public (CS0703).
 func TestShapeWitnessTypeTakesItsOwnConstraint(t *testing.T) {
 	t.Cleanup(func() { packagePublicizedTypes, packagePublicizedLiftedTypes = nil, nil })
 
@@ -437,6 +440,13 @@ func (p *InPlace[S]) First() string { return p.s[0].Label() }
 
 func NewInPlace[S interface{ Label() string }](s ...S) *InPlace[S] { return &InPlace[S]{s: s} }
 
+func NewSized[S interface {
+	Label() string
+	Size() int
+}](s ...S) *InPlace[S] {
+	return &InPlace[S]{s: s}
+}
+
 func label[S Labeler](s []S) string { return s[0].Label() }
 
 func Calls[S Both](s ...S) (string, []S) { return label(s), s }
@@ -460,7 +470,7 @@ func Total[S Both](s ...S) int { return pile[S]{s}.total() }
 		}
 	}
 
-	if want := map[string]string{"Hold": "Labeler", "Rehold": "Labeler", "ViaAlias": "Labeler", "NewInPlace": "InPlace_S", "Total": "narrow"}; fmt.Sprint(got) != fmt.Sprint(want) {
+	if want := map[string]string{"Hold": "Labeler", "Rehold": "Labeler", "ViaAlias": "Labeler", "NewSized": "InPlace_S", "Total": "narrow"}; fmt.Sprint(got) != fmt.Sprint(want) {
 		t.Errorf("extra witness families %v, want %v", got, want)
 	}
 
@@ -1129,11 +1139,9 @@ func TestShapeWitnessCrossFamilyForward(t *testing.T) {
 	}
 }
 
-// TestShapeWitnessUnnamedConstraintForward: a type whose T has an UNNAMED constraint and forwards T into another
-// package's carrier has no witness interface to forward, so the site is refused by name (a type set beside the methods;
-// a method set in place has one, comparable included); a carrier of the same package
-// whose constraint is named (Own, which makes lib declare witnesses for api.Object) does not change that. Before the
-// refusal covered it, Own's presence let the site through and the conversion panicked emitting Narrow's witness slot.
+// TestShapeWitnessUnnamedConstraintForward: a type whose T has an UNNAMED constraint, a type set beside the methods, and
+// forwards T into another package's carrier forwards the witness of its lift, alone and beside a carrier of the same
+// package whose constraint is named (Own, which makes lib declare witnesses for api.Object).
 func TestShapeWitnessUnnamedConstraintForward(t *testing.T) {
 	for _, tc := range []struct{ name, own string }{
 		{"alone", ""},
@@ -1166,12 +1174,14 @@ type Narrow[T interface {
 			pkg := loadProductionForDir(t, dir)
 			refusal := prepareShapeWitness(pkg)
 
-			if refusal == nil || len(refusal.sites) != 1 {
-				t.Fatalf("want exactly one refused site at Narrow's check.Store[T], got %+v", refusal)
+			if refusal != nil {
+				t.Fatalf("refused %d site(s):\n%s", len(refusal.sites), refusal.Error())
 			}
 
-			if site := refusal.sites[0]; site.position.Line != 11 || !strings.Contains(site.text, "the type parameter T forwards a witness for") {
-				t.Errorf("refused %s: %s; want line 11, the type parameter T forwards a witness for its unnamed constraint", site.position, site.text)
+			narrow := shapeWitnessDecls[pkg.Types.Scope().Lookup("Narrow")]
+
+			if narrow == nil || !narrow.carrier || narrow.tps[0] == nil || shapeWitnessNamedConstraint(narrow.tps[0]).Obj().Name() != "Narrow_T" {
+				t.Errorf("Narrow: want a carrier under its lift Narrow_T, got %+v", narrow)
 			}
 		})
 	}

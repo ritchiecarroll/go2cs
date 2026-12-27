@@ -159,17 +159,13 @@ internal static partial any byName<E, T, TΔnamed>(T v, E e)
     return (z).OrTypedNilOf();
 }
 
-internal partial interface inlineS_T<E> /*dyn*/ {
-    bool Take(E _);
-}
-
-internal static partial any inlineS<E, T, TΔinlineS_T>(slice<T> v, E e)
-    where TΔinlineS_T : struct, inlineS_TΔshape<T, E>
+internal static partial any inlineS<E, T, TΔinline_T>(slice<T> v, E e)
+    where TΔinline_T : struct, inline_TΔshape<T, E>
 {
     e = e.ΔCopy();
 
     T z = builtin.GoZero<T>();
-    fmt.Println(TΔinlineS_T.Take(z, e), TΔinlineS_T.Take(v[0], e));
+    fmt.Println(TΔinline_T.Take(z, e), TΔinline_T.Take(v[0], e));
     return (z).OrTypedNilOf();
 }
 
@@ -270,7 +266,7 @@ internal static partial void zeroValues() {
     show(lib.Boxed(ps).ꓸꓸꓸ);
     show(lib.Boxed(vs).ꓸꓸꓸ);
     var p = ps[0];
-    fmt.Println(inline<nint, ж<pod>, podжinline_TΔshape>(p, 1) != nil, byName<nint, ж<pod>, podжnamedΔshape>(p, 1) != nil, inlineS<nint, ж<pod>, podжinlineS_TΔshape>(slice<ж<pod>>([p]), 1) != nil, compared<ж<pod>, podжcmpΔshape>(p) != nil);
+    fmt.Println(inline<nint, ж<pod>, podжinline_TΔshape>(p, 1) != nil, byName<nint, ж<pod>, podжnamedΔshape>(p, 1) != nil, inlineS<nint, ж<pod>, podжinline_TΔshape>(slice<ж<pod>>([p]), 1) != nil, compared<ж<pod>, podжcmpΔshape>(p) != nil);
     fmt.Println(pick(p) == nil, pick(p).Name(), pick(vs[0]).Name());
     fmt.Println(spare<ж<pod>, podжnamerΔshape>(), spare<val, namerΔshapeOf<val>>(), selfSpare<ж<pod>, podжlesserΔshape>(), selfSpare<val, lesserΔshapeOf<val, val>>());
     fmt.Println(selfZero<ж<pod>, podжlesserΔshape>(), selfZero<val, lesserΔshapeOf<val, val>>());

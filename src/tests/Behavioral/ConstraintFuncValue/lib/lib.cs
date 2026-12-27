@@ -56,9 +56,9 @@ public static @string Walk<N>(slice<N> ns)
     return s;
 }
 
-public static partial @string Make<H>(Func<H> mk)
-    where H : Namer
-{ return mk().Name(); }
+public static partial @string Make<H, HΔNamer>(Func<H> mk)
+    where HΔNamer : struct, NamerΔshape<H>
+{ return HΔNamer.Name(mk()); }
 
 public static @string Mk() { return "mk"; }
 

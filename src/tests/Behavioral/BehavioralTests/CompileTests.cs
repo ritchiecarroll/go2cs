@@ -1153,6 +1153,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckEnvironBlockWalk() => CheckTarget("EnvironBlockWalk");
 
     [TestMethod]
+    public void CheckEqualInlineConstraints() => CheckTarget("EqualInlineConstraints");
+
+    [TestMethod]
     public void CheckErasedConversionOperand() => CheckTarget("ErasedConversionOperand");
 
     [TestMethod]
@@ -4499,6 +4502,9 @@ public class B2_CompileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckTempNamedAfterIdentifier() => CheckTarget("TempNamedAfterIdentifier");
+
+    [TestMethod]
+    public void CheckTermMethodForeignType() => CheckTarget("TermMethodForeignType");
 
     [TestMethod]
     public void CheckTermMethodIndirectBinding() => CheckTarget("TermMethodIndirectBinding");

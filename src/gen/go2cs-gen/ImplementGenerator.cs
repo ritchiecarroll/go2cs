@@ -1015,7 +1015,14 @@ public class ImplementGenerator : ISourceGenerator
 
                 if (hopDecl is not null && hopCompilation is not null)
                 {
-                    string hopSimpleName = GetSimpleName(embedHops[0].TypeName);
+                    ITypeSymbol hopOwner = structType is INamedTypeSymbol { IsGenericType: true } && !closed ? structType.OriginalDefinition : structType;
+                    INamedTypeSymbol? hopSymbol = StructDeclarationSyntaxExtensions.GetPointerEmbeds(hopOwner).FirstOrDefault(embed => embed.Name == embedHops[0].Name).Type;
+
+                    // A generic hop's type arguments can be another package's (`base<go.kinds_package.Num, …>`), so its name is
+                    // the symbol's.
+                    string hopTypeName = hopSymbol is { IsGenericType: true } ?
+                        hopSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) :
+                        $"{packageClassName}.{GetSimpleName(embedHops[0].TypeName)}";
 
                     embedHopValueMethods.UnionWith(hopDecl.GetExtensionMethods(hopCompilation).Select(method => GetSimpleName(method.Name)));
 
@@ -1028,7 +1035,7 @@ public class ImplementGenerator : ISourceGenerator
                         foreach (string deepMethod in StructDeclarationSyntaxExtensions.GetBoxReceiverMethodNames(fieldTypeName, hopCompilation, StructDeclarationSyntaxExtensions.PackageClass(hopDecl)))
                         {
                             if (!embedHopBoxMethods.Contains(deepMethod) && !embedHopDeepPaths.ContainsKey(deepMethod))
-                                embedHopDeepPaths[deepMethod] = $".of({packageClassName}.{hopSimpleName}.Ꮡ{fieldName})";
+                                embedHopDeepPaths[deepMethod] = $".of({hopTypeName}.Ꮡ{fieldName})";
                         }
                     }
 
@@ -1036,9 +1043,7 @@ public class ImplementGenerator : ISourceGenerator
                     // `byPointer[T] struct{ *cache[string, T] }`, whose cache[K, V] embeds sync.RWMutex, gives
                     // `this.cache.of(cache<@string, T>.ᏑRWMutex).Lock()`. The path is written from the symbols, which
                     // hold each hop's type arguments in the adapter's own terms.
-                    ITypeSymbol hopOwner = structType is INamedTypeSymbol { IsGenericType: true } && !closed ? structType.OriginalDefinition : structType;
-
-                    if (StructDeclarationSyntaxExtensions.GetPointerEmbeds(hopOwner).FirstOrDefault(embed => embed.Name == embedHops[0].Name).Type is { } hopSymbol)
+                    if (hopSymbol is not null)
                         addDeepValueEmbedPaths(hopSymbol, hopDecl, hopCompilation);
                 }
             }

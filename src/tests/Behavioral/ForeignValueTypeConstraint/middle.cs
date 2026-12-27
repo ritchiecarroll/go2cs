@@ -72,7 +72,7 @@ internal static partial void handed() {
     fmt.Println(joined, last.c);
     fmt.Println(hand.Written((small)3), hand.Written<hand.Written_S>(new time_DurationᴠWritten_S(time.Second)), hand.Written<hand.Written_S>(fmt_StringerᴠWritten_S.ᐧFrom(((fmt.Stringer)((small)4)))));
     fmt.Println(hand.Local((small)3), hand.Local<hand.stringish>(new time_Durationᴠstringish(time.Second)), hand.Wide((small)4));
-    fmt.Println(hand.Number((count)6));
+    fmt.Println(hand.Number<count, hand.Number_SΔshapeDyn<count>>((count)6));
     fmt.Println(hand.Back(slice<small>([1, 2])) + 1, hand.Back<hand.stringish>(builtin.widen<time.Duration, hand.stringish>(slice<time.Duration>([1, 2]), elemᴛ0 => new time_Durationᴠstringish(elemᴛ0)))._<time.Duration>() + 1);
     fmt.Println(hand.Value<small, hand.stringishΔshapeDyn<small>>()(2), hand.Value<time.Duration, hand.stringishΔshapeDyn<time.Duration>>()(2));
     fmt.Println(new hand.Holder<small>(V: 7).Name(), new hand.Holder<time.Duration>(V: 7).Name(), here<small, here_SΔshapeOf<small>>((small)8), here<time.Duration, timeꓸDurationᴠhere_SΔshape>(time.Hour));

@@ -497,6 +497,15 @@ func (v *Visitor) liftTypeParamConstraints(typeParams *ast.FieldList, owner stri
 			continue
 		}
 
+		// A constraint equal to another declaration's takes that one's lift (equalInlineConstraints.go).
+		if liftName, ok := equalInlineConstraintLift(iface); ok {
+			for i := first; i < index; i++ {
+				publishInlineConstraintLift(goOwner, i, liftName)
+			}
+
+			continue
+		}
+
 		// `[A, B interface{…}]` shares one constraint expression, so it lifts once, under the first.
 		name := field.Names[0].Name
 

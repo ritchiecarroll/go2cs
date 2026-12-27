@@ -415,6 +415,7 @@
     <None Include="$(MSBuildThisFileDirectory)emptyInterfaceFuncLitPositions_test.go" />
     <None Include="$(MSBuildThisFileDirectory)emptyStructConversion_test.go" />
     <None Include="$(MSBuildThisFileDirectory)elseIfPositionRecord_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)equalInlineConstraints.go" />
     <None Include="$(MSBuildThisFileDirectory)escapeAnalysisOperations.go" />
     <None Include="$(MSBuildThisFileDirectory)entrySignatureAliases_test.go" />
     <None Include="$(MSBuildThisFileDirectory)escapeAnalysisWorkers_test.go" />

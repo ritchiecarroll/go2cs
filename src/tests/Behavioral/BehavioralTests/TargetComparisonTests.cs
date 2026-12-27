@@ -1156,6 +1156,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckEnvironBlockWalk() => CheckTarget("EnvironBlockWalk");
 
     [TestMethod]
+    public void CheckEqualInlineConstraints() => CheckTarget("EqualInlineConstraints");
+
+    [TestMethod]
     public void CheckErasedConversionOperand() => CheckTarget("ErasedConversionOperand");
 
     [TestMethod]
@@ -4502,6 +4505,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckTempNamedAfterIdentifier() => CheckTarget("TempNamedAfterIdentifier");
+
+    [TestMethod]
+    public void CheckTermMethodForeignType() => CheckTarget("TermMethodForeignType");
 
     [TestMethod]
     public void CheckTermMethodIndirectBinding() => CheckTarget("TermMethodIndirectBinding");

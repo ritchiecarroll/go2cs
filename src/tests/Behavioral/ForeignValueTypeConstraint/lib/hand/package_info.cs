@@ -32,7 +32,7 @@ using System.Runtime.CompilerServices;
 // <ExportedTypeAliases>
 [assembly: GoDynamicTypeLift("696e746572666163657b537472696e67282920737472696e673b207e696e74207c207e696e7436347d", "Number_S")]
 [assembly: GoDynamicTypeLift("696e746572666163657b537472696e67282920737472696e677d", "Written_S")]
-[assembly: GoInlineConstraintLift("Nil", 1, "Nil_PT")]
+[assembly: GoInlineConstraintLift("Nil", 1, "Pointer_PT")]
 [assembly: GoInlineConstraintLift("Number", 0, "Number_S")]
 [assembly: GoInlineConstraintLift("Pointer", 1, "Pointer_PT")]
 [assembly: GoInlineConstraintLift("Pointers", 1, "Pointers_PT")]
@@ -59,7 +59,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("hand.go", "hand.cs", "AB0myAAJBqgACAbIlIKmlOaQlMCkwAAIBKimkJSQ2O6QlJAABxDApsA=")]
+[assembly: GoPositionMap("hand.go", "hand.cs", "AB0myKaoAAgGyJSCppTmkJTApMAACAS4ppCUkNjukJSQAAcQwKbA")]
 // </GoSourcePositionMaps>
 
 namespace go.ForeignValueTypeConstraint.lib;
@@ -77,7 +77,6 @@ public static partial class hand_package
 
     // <TypeAccessibility>
     [GoLocalName("renamed")] internal partial interface renamedᴅ {}
-    public partial interface Nil_PT<T> {}
     public partial interface Number_S<ΔT> {}
     public partial interface Pointer_PT<T> {}
     public partial interface Pointers_PT<T> {}
@@ -107,7 +106,10 @@ public static partial class hand_package
     // one witness per (pointer, constraint) pair are declared once here, so every use names the same type.
 
     // <ShapeWitnesses>
+    public interface Number_SΔshape<T> { static abstract @string String(T self); }
     public interface stringishΔshape<T> { static abstract @string String(T self); }
+    public readonly partial struct Number_SΔshapeDyn<T> : Number_SΔshape<T> { static global::System.Func<T, @string> ᴛString; public static @string String(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛString, typeof(T), "String")(self); }
+    public readonly partial struct Number_SΔshapeOf<T> : Number_SΔshape<T> where T : Number_S<T> { public static @string String(T self) => self.String(); }
     public readonly partial struct stringishΔshapeDyn<T> : stringishΔshape<T> { static global::System.Func<T, @string> ᴛString; public static @string String(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛString, typeof(T), "String")(self); }
     public readonly partial struct stringishΔshapeOf<T> : stringishΔshape<T> where T : stringish { public static @string String(T self) => self.String(); }
     // </ShapeWitnesses>

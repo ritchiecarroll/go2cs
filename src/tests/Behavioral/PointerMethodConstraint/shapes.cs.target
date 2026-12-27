@@ -166,24 +166,18 @@ public static void Set(this ref Num n, @string s) {
     n = (Num)x;
 }
 
-public partial interface Tagged_PT<T> /*dyn*/ {
-    //  Type constraints: *T
-    // Derived operators: none
-    void Set(@string _);
-}
-
 partial struct Tagged<T>
-    /* where PT : Tagged_PT<T> (erased: PT renders as ж<T>) */
+    /* where PT : inlineSet_PT<T> (erased: PT renders as ж<T>) */
 {
     internal T v;
 }
 
 internal static nint Size⁔<T>(/*this*/ Tagged<T> t)
-    /* where PT : Tagged_PT<T> (erased: PT renders as ж<T>) */
+    /* where PT : inlineSet_PT<T> (erased: PT renders as ж<T>) */
 { return 1; }
 
 internal static ж<T> Ptr⁔<T>(/*this*/ ж<Tagged<T>> Ꮡt)
-    /* where PT : Tagged_PT<T> (erased: PT renders as ж<T>) */
+    /* where PT : inlineSet_PT<T> (erased: PT renders as ж<T>) */
 { return Ꮡt.Ꮡv; }
 
 internal static void shapes() {

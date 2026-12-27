@@ -37,7 +37,7 @@ using static go.ForeignConstraintProxy.b1_package;
 
 // <InterfaceImplementations>
 [assembly: GoImplement<go.ForeignConstraintProxy.elem_package.Node, go.ForeignConstraintProxy.lib_package.Lesser<go.ForeignConstraintProxy.elem_package.Node>>(ConstraintProxy = true)]
-[assembly: GoImplement<go.ForeignConstraintProxy.elem_package.Node, go.ForeignConstraintProxy.lib_package.Make_T<go.ForeignConstraintProxy.elem_package.Node>>(ConstraintProxy = true)]
+[assembly: GoImplement<go.ForeignConstraintProxy.elem_package.Node, go.ForeignConstraintProxy.lib_package.Ord_T<go.ForeignConstraintProxy.elem_package.Node>>(ConstraintProxy = true)]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>

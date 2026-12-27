@@ -143,6 +143,7 @@ func resetPackageState(pkg *packages.Package) {
 	liftRecordsRead = make(map[string]bool)
 	packageConstraintLiftNames = make(map[string]string)
 	resetInlineConstraintState()
+	resetEqualInlineConstraints()
 	resetArrayDimsRecords()
 	packageLiftedTypeNames = hashset.HashSet[string]{}
 	productionLiftedTypeNames = nil

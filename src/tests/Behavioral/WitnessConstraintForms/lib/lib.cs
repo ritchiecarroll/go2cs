@@ -23,23 +23,15 @@ internal static nint /*n*/ Total⁔<T, TΔRow_T>(/*this*/ ref Row<T, TΔRow_T> r
     return n;
 }
 
-public partial interface Again_T /*dyn*/ {
-    nint Len();
-}
-
-partial struct Again<T, TΔAgain_T>
-    where TΔAgain_T : struct, Again_TΔshape<T>
+partial struct Again<T, TΔRow_T>
+    where TΔRow_T : struct, Row_TΔshape<T>
 {
     public T One;
 }
 
-internal static partial nint Len⁔<T, TΔAgain_T>(/*this*/ Again<T, TΔAgain_T> a)
-    where TΔAgain_T : struct, Again_TΔshape<T>
-{ return TΔAgain_T.Len(a.One); }
-
-public partial interface Grow_T /*dyn*/ {
-    nint Len();
-}
+internal static partial nint Len⁔<T, TΔRow_T>(/*this*/ Again<T, TΔRow_T> a)
+    where TΔRow_T : struct, Row_TΔshape<T>
+{ return TΔRow_T.Len(a.One); }
 
 public static slice<T> Grow<T>(slice<T> xs, T x) {
     x = x.ΔCopy();

@@ -35,13 +35,6 @@ public static partial @string Pointer<T>(T vʗp)
     return lib.Name<fmt.Stringer>(((any)(Ꮡv).OrTypedNilOf())?._<fmt.Stringer>());
 }
 
-public partial interface Nil_PT<T> /*dyn*/ :
-    fmt.Stringer
-{
-    //  Type constraints: *T
-    // Derived operators: none
-}
-
 public static partial @string Nil<T>()
     /* where PT : *T (erased: PT renders as ж<T>) */
 {
@@ -100,8 +93,9 @@ public partial interface Number_S<ΔT> /*dyn; operators = Sum, Arithmetic, Integ
     @string String();
 }
 
-public static @string Number<S>(S s)
-    where S : Number_S<S>, new()
+public static @string Number<S, SΔNumber_S>(S s)
+    where S : /* interface{~int | ~int64} */ IAdditionOperators<S, S, S>, ISubtractionOperators<S, S, S>, IMultiplyOperators<S, S, S>, IDivisionOperators<S, S, S>, IIncrementOperators<S>, IDecrementOperators<S>, IUnaryNegationOperators<S, S>, IModulusOperators<S, S, S>, IBitwiseOperators<S, S, S>, IShiftOperators<S, int, S>, IEqualityOperators<S, S, bool>, IComparisonOperators<S, S, bool>, new()
+    where SΔNumber_S : struct, Number_SΔshape<S>
 {
     return fmt.Sprint(lib.Name<fmt.Stringer>(((any)(s).OrTypedNilOf())?._<fmt.Stringer>()), s + builtin.ConvertToType<S>(1));
 }

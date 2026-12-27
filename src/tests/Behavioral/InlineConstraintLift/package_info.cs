@@ -30,16 +30,16 @@ using static go.main_package;
 [assembly: GoDynamicTypeLift("696e746572666163657b4e616d65282920737472696e673b20546167282920696e747d", "Label_T")]
 [assembly: GoDynamicTypeLift("696e746572666163657b4e616d65282920737472696e677d", "Show_T")]
 [assembly: GoDynamicTypeLift("696e746572666163657b546167282920696e747d", "Both_C")]
-[assembly: GoInlineConstraintLift("Both", 0, "Both_A")]
-[assembly: GoInlineConstraintLift("Both", 1, "Both_A")]
+[assembly: GoInlineConstraintLift("Both", 0, "Show_T")]
+[assembly: GoInlineConstraintLift("Both", 1, "Show_T")]
 [assembly: GoInlineConstraintLift("Both", 2, "Both_C")]
-[assembly: GoInlineConstraintLift("Box", 0, "Box_T")]
+[assembly: GoInlineConstraintLift("Box", 0, "Show_T")]
 [assembly: GoInlineConstraintLift("Label", 0, "Label_T")]
 [assembly: GoInlineConstraintLift("Min", 0, "Min_T")]
-[assembly: GoInlineConstraintLift("Ord", 0, "Ord_T")]
+[assembly: GoInlineConstraintLift("Ord", 0, "Min_T")]
 [assembly: GoInlineConstraintLift("Show", 0, "Show_T")]
-[assembly: GoInlineConstraintLift("pair", 0, "pair_T")]
-[assembly: GoInlineConstraintLift("show", 0, "show_T")]
+[assembly: GoInlineConstraintLift("pair", 0, "Show_T")]
+[assembly: GoInlineConstraintLift("show", 0, "Show_T")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -51,19 +51,14 @@ using static go.main_package;
 // <InterfaceImplementations>
 [assembly: GoImplement<age, Lesser<age>>]
 [assembly: GoImplement<age, Min_T<age>>]
-[assembly: GoImplement<age, Ord_T<age>>]
-[assembly: GoImplement<namer, Both_A>]
-[assembly: GoImplement<namer, Box_T>]
 [assembly: GoImplement<namer, Show_T>]
-[assembly: GoImplement<namer, show_T>]
-[assembly: GoImplement<tagged, Both_A>]
 [assembly: GoImplement<tagged, Both_C>]
 [assembly: GoImplement<tagged, Label_T>]
+[assembly: GoImplement<tagged, Show_T>]
 [assembly: GoImplement<tagged, nameI>]
-[assembly: GoImplement<tagged, pair_T>]
 [assembly: GoImplement<wrap<@string>, Lesser<wrap<@string>>>]
-[assembly: GoImplement<wrap<@string>, Ord_T<wrap<@string>>>]
-[assembly: GoImplement<wrap<nint>, Ord_T<wrap<nint>>>]
+[assembly: GoImplement<wrap<@string>, Min_T<wrap<@string>>>]
+[assembly: GoImplement<wrap<nint>, Min_T<wrap<nint>>>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -77,8 +72,8 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAoW7oLWkNaQ5sgADAyQlKKCgpQADAzAAAwQkAAJBvLq0oKUpoKCgpSCgoKUgoKYgoKCloI=")]
-[assembly: GoPositionMap("ord.go", "ord.cs", "AA4SkPzYoOg=")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAoW7oLWkJaQ5sgACAyQlKKCgpQACAzAAAwQkNby6tKClKaCgoKUgoKClIKCmIKCgpaC")]
+[assembly: GoPositionMap("ord.go", "ord.cs", "AAoSkPzYoOg=")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -95,8 +90,6 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial interface nameI {}
-    internal partial interface pair_T {}
-    internal partial interface show_T {}
     internal partial struct age {}
     internal partial struct namer {}
     internal partial struct node {}
@@ -104,16 +97,13 @@ public static partial class main_package
     [GoValueClone("v")] internal partial struct slot<T> {}
     internal partial struct tagged {}
     internal partial struct wrap<E> {}
-    public partial interface Both_A {}
     public partial interface Both_C {}
-    public partial interface Box_T {}
     public partial interface Label_T {}
     public partial interface Lesser<T> {}
     public partial interface Min_T<T> {}
-    public partial interface Ord_T<T> {}
     public partial interface Show_T {}
     public partial struct Box<T> {}
-    [GoTypeArgs("T")] [GoValueClone("v")] public partial struct Ord<T, TΔOrd_T> {}
+    [GoTypeArgs("T")] [GoValueClone("v")] public partial struct Ord<T, TΔMin_T> {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -132,9 +122,9 @@ public static partial class main_package
     // one witness per (pointer, constraint) pair are declared once here, so every use names the same type.
 
     // <ShapeWitnesses>
-    internal readonly partial struct nodeжOrd_TΔshape : Ord_TΔshape<ж<node>, ж<node>> { public static bool Less(ж<node> self, ж<node> p0) => self.Less(p0); }
-    public interface Ord_TΔshape<TΔself, T> { static abstract bool Less(TΔself self, T p0); }
-    public readonly partial struct Ord_TΔshapeOf<TΔself, T> : Ord_TΔshape<TΔself, T> where TΔself : Ord_T<T> { public static bool Less(TΔself self, T p0) => self.Less(p0); }
+    internal readonly partial struct nodeжMin_TΔshape : Min_TΔshape<ж<node>, ж<node>> { public static bool Less(ж<node> self, ж<node> p0) => self.Less(p0); }
+    public interface Min_TΔshape<TΔself, T> { static abstract bool Less(TΔself self, T p0); }
+    public readonly partial struct Min_TΔshapeOf<TΔself, T> : Min_TΔshape<TΔself, T> where TΔself : Min_T<T> { public static bool Less(TΔself self, T p0) => self.Less(p0); }
     // </ShapeWitnesses>
 }
 

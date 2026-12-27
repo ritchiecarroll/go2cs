@@ -961,7 +961,7 @@ package is still converted.
 |:--|:--|:--|
 | `github.com/modelcontextprotocol/go-sdk` | `mcp`, the package that programs import | `GO2CS2013` |
 | `github.com/goccy/go-json` | `internal/decoder` (after 1.26.12.1 `internal/encoder`), so the root package does not build, nor what imports it, such as `yq`'s `pkg/yqlib`: see the replacement below | `GO2CS2027`, after 1.26.12.1 `GO2CS2031` |
-| `github.com/Azure/azure-sdk-for-go/sdk/storage/azblob` from v1.8.1 on | go-json, which it imports through `github.com/apache/arrow-go`, so the Azure Blob client does not build, nor what imports it, such as `restic` | `GO2CS2027` |
+| `github.com/Azure/azure-sdk-for-go/sdk/storage/azblob` from v1.8.1 on | go-json, which it imports through `github.com/apache/arrow-go`, so the Azure Blob client does not build, nor what imports it, such as `restic`: see below | `GO2CS2027`, after 1.26.12.2 `GO2CS2031` |
 
 **Cause.** `GO2CS2013` is a shape of generic code that go2cs cannot write in C# yet ([diagnostic codes](DiagnosticCodes.md)). In the
 MCP SDK, it is a pointer type argument for a constraint that has a type parameter which none of its methods names:
@@ -991,7 +991,8 @@ The MCP SDK converts, builds and runs after 1.26.12.1: a server with a tool, a c
 print in Go, with v1.9.1. One limit stays in its JSON library, `github.com/segmentio/encoding`: decoding into a field of type
 `map[string][]string`, such as `DependentRequired` of a JSON schema, panics by name. The library keeps the list of strings
 under the type `[]any`, and a list of one type cannot be read as a list of another here.
-For the Azure Blob client, use v1.8.0, which does not import go-json: `go get github.com/Azure/azure-sdk-for-go/sdk/storage/azblob@v1.8.0`.
+After 1.26.12.2 the Azure Blob client v1.8.4 converts, builds and runs as in Go with the go-json replacement above.
+With 1.26.12.2 or earlier, use v1.8.0, which does not import go-json: `go get github.com/Azure/azure-sdk-for-go/sdk/storage/azblob@v1.8.0`.
 It converts and runs as in Go. If another module of yours requires a later one, Go keeps the later one.
 <!-- 2026-12-25 (R): azblob v1.8.4 (the newest) and v1.8.0 converted with the packages of 90b6bccf64, windows/amd64: v1.8.4 97 of 98
      packages, go-json's internal/decoder refused; v1.8.0 49 of 49, and a program that uploads, lists, downloads and meets a 404
@@ -999,7 +1000,8 @@ It converts and runs as in Go. If another module of yours requires a later one, 
      With 1.26.11.1 v1.8.0 does not build (CS1503).
      2026-12-27 (P2, issue 155), linux/amd64, packages of 1.26.12.1: azblob v1.8.4 with the go-json replacement converts and does not
      build: 337 errors, all in arrow-go v18.7.0's arrow/array (CS0310 and others on a constraint decimal.Num[T]), so the advice stays
-     v1.8.0. yq v4.55.1 with it: 24 commands equal in Go with go-json v0.12.0, Go with the replacement, and C#. go-json's own later
+     v1.8.0. With the seat of issue 143 (J426) it builds, and a program that creates a container, uploads, lists, downloads and streams
+     through a server of its own prints what go run prints. yq v4.55.1 with it: 24 commands equal in Go with go-json v0.12.0, Go with the replacement, and C#. go-json's own later
      stops, read with the store cured: v0.12.0 marshaler.go, a func value made from a method's code address (CS1929); map_collect.go,
      the values as bytes; v0.10.6 converts, builds and panics in its initializer (rtype_Size, a linkname into reflect's *rtype). -->
 
@@ -2748,29 +2750,6 @@ Tracked in [#128](https://github.com/ritchiecarroll/go2cs/issues/128).
      published 1.26.11.1: the same failures. Both workarounds, over six index types and seven places, build and print Go's
      text in both. An `int(i)` of a value past the length panics as an index does. The cure is J240, January. -->
 
-## <a id="a-constraint-with-a-union-and-a-method-that-takes-the-type-parameter"></a>A constraint that has a union of unlike types and a method that takes the type parameter does not build {#a-constraint-with-a-union-and-a-method-that-takes-the-type-parameter}
-
-**Symptom.** With two types of unlike underlying types, `type Small int32` and `type Wide struct{ hi, lo int64 }`, each with a method
-`Add` of its own type, these do not build:
-
-- `type Num[T any] interface { Small | Wide; Add(T) T }` and `func sum[T Num[T]](a, b T) T { return a.Add(b) }`: CS1929 at the
-  call of `Add`. Written in place, `[T interface{ Small | Wide; Add(T) T }]`, a function builds, and a generic struct with that
-  constraint does not where a function with the same one uses it: CS0314 or CS0315.
-- The union in one interface and the method in another that is generic over it, `type Kinds interface{ Small | Wide }` and
-  `type Num[T Kinds] interface{ Add(T) T }`, and both in one constraint, `[T interface{ Num[T]; Kinds }]`: CS0310.
-
-`github.com/apache/arrow-go/v18` writes its decimal arrays in this way, so its package `arrow/array` does not build. A union of types
-with `~`, such as `~int32 | ~int64`, builds with such a method, and so does the union with a method that does not name the type
-parameter, such as `Name() string`.
-
-**Workaround.** Leave the union out of the constraint and keep the methods: `type Num[T any] interface{ Add(T) T }`. Every type
-argument that has the methods is then accepted. For arrow-go there is none.
-<!-- 2026-12-27 (P2, J426), found while converting the Azure Blob client v1.8.4 for issue 155, whose module list has arrow-go
-     v18.7.0. Each form was converted with the published 1.26.12.1 and built on linux/amd64: the generic interface with the union (a
-     function, and the methods of a generic struct), the constraint in place on a function and on a struct, the two interfaces in
-     one package and in two, and the forms that build. With the workaround a generic struct over an int32, an int64 and a
-     struct prints what go run at 1.26.12 prints. -->
-
 ## <a id="an-unnamed-interface-that-embeds-another-and-one-that-writes-its-methods-out-are-two-types"></a>An unnamed interface that embeds another, and one that writes its methods out, are two types {#an-unnamed-interface-that-embeds-another-and-one-that-writes-its-methods-out-are-two-types}
 
 **Symptom.** With `type mover interface{ M(any) }`, the types `[]interface{ mover }` and `[]interface{ M(any) }` are one type in
@@ -3602,61 +3581,6 @@ program in the same way.
 Tracked in [#110](https://github.com/ritchiecarroll/go2cs/issues/110).
 <!-- 2026-12-26 (P1): found beside the entry above. Run on linux/amd64, Debug, beside go1.26.12, at a6dc9887b8: both
      constraints with `e := like` and with `var e E`; the first constraint also with 1.26.11.1. -->
-
-## <a id="a-few-calls-that-give-another-packages-generic-a-value-type-do-not-build"></a>A few calls that give another package's generic a value type do not build {#a-few-calls-that-give-another-packages-generic-a-value-type-do-not-build}
-
-A generic function with a method constraint takes a func type, or a value type of another package, as its type
-argument (`lib.Describe(time.Second)` against `func Describe[S fmt.Stringer](s S) string`). Some calls still fail to
-build with CS0315 or CS0311, where the generic function is in another package. These are the known forms, each where the body
-also calls a method of the constraint:
-
-- Its signature puts the type parameter inside a func type: `func each[S fmt.Stringer](f func(S), s S)`.
-- Its body gives another generic a type built from the type parameter: `slices.Contains(ks, k)` or `slices.Index(ks, k)`
-  with `ks` a `[]K`.
-- Its body takes a method expression from the type parameter: `f := K.String`.
-- Its body has a type switch with the type parameter as a case: `switch v.(type) { case K: }`.
-- Its body calls a helper of a third package that declares a zero value of the type parameter: `util.Zero[K]()`.
-
-In any package, a constraint with a type term beside its method does not take another package's value type. With
-`type StringerInt interface{ ~int64; String() string }` and `func Tag[T StringerInt](x T) string` in `lib`,
-`lib.Tag(time.Duration(3))` fails to build with CS0535 in generated code.
-
-An argument of an interface type that has the constraint's methods, but does not lead to it by name in C#, fails to build
-with CS0311 where another package's generic has `comparable` beside the method: `lib.C(st, st)`, `st` a `fmt.Stringer`,
-against `func C[T interface { comparable; String() string }](a, b T) bool`.
-
-**Workaround.** Name the constraint as the type argument, `lib.Describe[fmt.Stringer](time.Second)`, where the function
-only calls the methods. Otherwise, give the function a type of your own package: `type seconds time.Duration` with a
-`String` method satisfies the clause.
-
-Tracked in [#143](https://github.com/ritchiecarroll/go2cs/issues/143).
-<!-- 2026-12-22 (P2, seat claude/p2-value-constraint-proxy, COORD 20261222T003228Z finding 1). The rest of the family is
-     fixed: see "With go2cs 1.26.11.1 or earlier, a func type or another package's value type under a method constraint
-     does not build" below. The callee was compiled with `where S : fmt.Stringer`, so a caller cannot add a witness; the
-     interface instantiation is used only where the body cannot tell S from the interface (foreignValueBodyAgrees,
-     src/go2cs/foreignGenericValueCall.go). Pin: TestForeignValueConstraintOpenShapes.
-     The same day (P1, seat claude/p1-generic-constraint-forms): a body that observes a zero value, an assertion to S or a
-     named result, and a signature with S in a map, a pointer or a channel, take a shape witness now, so they build.
-     The same day (P2, seat claude/p2-xpkg-value-types, COORD 20261222T160347Z): a type parameter named in a func literal,
-     as a map key, in a slice that starts empty or as a type argument, and comparable beside a method, build (row
-     ForeignValueConstraintBody). The Tag program is COORD's B4; `type wait time.Duration` with a `String` method was
-     built for it and compared with Go.
-     The same day (P1, claude/p1-value-slice): a body that makes a []S, a map or a channel of S, or converts what holds S to
-     an interface, itself or through another generic, takes the witness too, and the generic as a value renders a func value
-     that makes the call. Row ForeignValueSlice.
-     The same day (P1, the A reviewer's NIT 3 at 29d2c7bb15): the four body forms are named here. Each was built alone on
-     linux, `type Keyed interface { comparable; String() string }` against time.Duration: CS0315 at the call. With
-     `type seconds time.Duration` and a `String` method in the program all four build and equal Go. Pin: the same test.
-     The same day (P2, claude/p2-param-handoff-entry, COORD 20261222T230708Z): the two hand-offs of a type parameter, P3's
-     note of 230103Z. Built on linux at 7cc3e2bd64, each form with its error, each way round it compared with Go.
-     2026-12-23 (P2, claude/p2-param-handoff, COORD 20261223T013733Z): both build, and so does an interface argument whose
-     C# type does not name the constraint; the paragraph is out. Row ForeignValueTypeConstraint (lib/hand, middle.go).
-     A Text given a pointer stays refused by name, GO2CS2005 (P1, 6c4e43450c, beside go run).
-     The same day, P3's read of that seat (20261223T043450Z, points 4 and 5): the two interface arguments above, built on
-     linux with P2's converter, and both ways round the second one compared with Go.
-     2026-12-26 (G, 20261226T195738Z; beside go run at the converter of a6dc9887b8, windows/amd64, go1.26.12): without a call of
-     a method of the constraint the first two forms build; the other forms call one by themselves (`util.Zero` was not run).
-     With the call: CS0315; `lib.C(st, st)`: CS0311. -->
 
 ## <a id="an-interface-method-that-writes-an-unnamed-struct-out-does-not-build-in-every-package"></a>An interface method that writes an unnamed struct out can fail to build in another package {#an-interface-method-that-writes-an-unnamed-struct-out-does-not-build-in-every-package}
 
@@ -4775,125 +4699,6 @@ Tracked in [#120](https://github.com/ritchiecarroll/go2cs/issues/120).
      TestInlineArrayForeignNonLiteralStorePinned (P3's probe shapes: a variable, a call result, another inline field,
      the swap; the literal store is its control). The three workarounds (a literal, an element loop, copy into a
      sub-slice) were built and run against the cut converter, output equal to go run. -->
-
-## <a id="a-constraint-with-a-method-and-a-type-term-does-not-compile"></a>A constraint with a method and a type term does not compile {#a-constraint-with-a-method-and-a-type-term-does-not-compile}
-
-**Symptom.** With go2cs 1.26.11.1 or earlier, a converted package fails to build (CS0305, CS0246, CS0535 in generated
-files) when a generic function or type is constrained by an interface that lists both a method and a non-pointer type term, such as
-`interface{ ~string; String() string }` or `interface{ ~int; String() string }`, and is instantiated with a defined
-type that has the method (`type Mode string` with `func (m Mode) String() string`).
-
-**Cause.** go2cs turns such a constraint into a generic C# interface that takes the type argument as a parameter. The
-record that says `Mode` implements it, and the implementation go2cs-gen generates from that record, are written
-without that parameter, so neither compiles. A constraint with a method and no type term, or a type term and no
-method, converts and runs as in Go.
-
-**Fixed in go2cs 1.26.12.1**: the record names the interface with its type argument, in the named and the inline
-spelling, and a constraint generic itself (a method naming the type parameter) is named without a second type
-argument, recorded per type argument and checked with its term's operators; a string, string-or-bytes, slice or map term keeps the surface it has
-without methods beside the method interface; and go2cs-gen writes no pointer proxy for such a constraint, so both examples above convert, compile and
-run as in Go. The record is
-written for every instantiation, however the type parameter is bound, by the package that instantiates; and a
-package that declares such a constraint, exported or not, records each of its own types that satisfies it, so an
-importer can bind that type too (`lib.Join([]lib.Level{1, 2})`).
-go2cs 1.26.11.1 still has the issue; with that release, use the
-workaround below.
-
-**Still open:** a type of another package with the method. `func hours[T interface{ ~int64; String() string }](v T)` called
-as `hours(3 * time.Second)` does not build (CS0535), nor does the same constraint spelled `interface{ ~int64; fmt.Stringer }`.
-Declare a type of your own over it with the method, or drop one half of the constraint. A constraint with a method alone, such
-as `fmt.Stringer`, takes `time.Duration` as in Go.
-<!-- 2026-12-21, P6 (claude/p6-dot5-docs-accuracy, COORD 20261221T203511Z: 1.26.12.1 ships from master). Removed an
-     "Amended 2026-12-10" paragraph: it limited the fix "in 1.26.11.2" to a type parameter bound from an argument of
-     its own type, with CS0315 for any other binding, and named the rest "fixed on the master branch for the next
-     release". 1.26.11.2 never shipped, and both halves of the fix are in 1.26.12.1, so no release has the half-fixed
-     state. Its workaround (one more direct call) applied to that state alone. Run on 2026-12-21 against the published
-     go2cs 1.26.11.1 (the tag's converter, the go.* 1.26.11.1 packages, linux): `interface{ ~string; String() string }`
-     bound by `show(Mode("a"))` fails with CS0246, CS0305 and CS0535, as the symptom says. -->
-<!-- 2026-12-10, P1 (seat TERMMETHOD-INDIRECT-BINDING, COORD 20261210T025129Z, found by the AOT reach batch at
-     85f14bbaf4). The record was minted only by convertToInterfaceType from the argument whose parameter type is T
-     (convExprList.go); the instantiation hook recordValueConstraintImplementation returned early for a term.
-     The cure walks go/types' Info.Instances per file (src/go2cs/implementerConstraintInstances.go). Row
-     TermMethodIndirectBinding (15 named types, one per route, CS0315 at 85f14bbaf4; kInt direct, mInt and qInt
-     direct-plus-indirect are controls); converter pin TestImplementerConstraintRecordedForEveryInstantiation
-     (made red once by removing the walk's call). P3's review of db7fd466cd (finding 1): a type declared beside the
-     constraint and bound only from an importer was recorded in the importer, which cannot implement it; the
-     declaring package now records it (samePackageImplements.go, recordSamePackageImplementerConstraints). Row arm
-     lib.Mark; pin TestImplementerConstraintRecordedByTheDeclaringPackage (made red once the same way). P3's review
-     of 2fc0ac5448: the declaring package gathered only EXPORTED constraints, though an importer binds an unexported
-     one through an exported generic function; row arm lib.Tally, the pin's U arm (each red once). -->
-
-**Workaround.** Keep the type term in the constraint and pass the method as a function value:
-`func show[T ~int](t T, str func(T) string)`, called as `show(l, Level.String)` for a `type Level int`. Or constrain on
-the method alone (`fmt.Stringer`) where the body does not need the type term. A `~string` term needs the second form:
-in 1.26.11.1 it does not compile without the method either (CS0315).
-<!-- 2026-12-21, P6: both forms converted, built and run with the published 1.26.11.1 on linux, output equal to go run.
-     The example read `func show[T ~string](t T, str func(T) string)` with `Mode.String`, which fails there with CS0315
-     (no boxing conversion from Mode to ISlice<byte>). -->
-
-An alias of the constraint used as a constraint (`type S2 = Stringer`, `[T S2]`) converts, compiles and runs as in
-Go in go2cs 1.26.12.1: see [a constraint written through an alias](#with-go2cs-126111-or-earlier-a-constraint-written-through-an-alias-of-comparable-does-not-compile).
-<!-- 2026-12-17 (P1, NOTE1): retired from Still open. A probe of `type S2 = Stringer` and `type N2 = Number` as
-     constraints, built for linux and run, prints Go's `mode a mode b 5 3.5`; TestApproxConstraintOpenShapesPinned
-     pins the cured form and is red at 6726efdc13. -->
-
-**Still open**: a type parameter passed from one generic function to another where both spell the same inline constraint and its
-method names another type parameter (`[K comparable, T interface{ ~[2]int; Key() K }]` on both, the outer one calling
-`inner[K](v)`) does not compile (CS0314): each function's constraint becomes its own interface, and the outer
-function's `T` does not satisfy the inner one's. The constraint may have no type term at all
-(`[K comparable, T interface{ Key() K }]`) and fails the same way. In either spelling, take the method as a function
-value rather than naming it in the constraint: `func inner[K comparable, T ~[2]int](v T, key func(T) K) K`, or
-`T any` where there is no type term, called as `inner(v, Pair.Key)`.
-
-Fixed in go2cs 1.26.12.1:
-
-- a named generic constraint given another type parameter nested inside a type (`[K any, T into[[]K]]`, called as
-  `nested(Many{2}, []int{1})`), which did not compile (CS0315);
-- a pointer type argument under a constraint naming another type parameter (`func ptr[K any, T into[K]](v T, k K) K`,
-  called as `ptr(&Box{7}, 1)` with a pointer-receiver `Into`), which did not compile (CS0311);
-- a pointer type argument under an instantiated generic interface (`func tpRecv2[S TSink[any]](s S, item any)`,
-  called as `tpRecv2(si, 1)` with `si` a `*sinkImpl`), which did not compile (CS0311).
-
-In go2cs 1.26.11.1 and earlier, take the method as a function value (`func nested[K, T any](v T, k K, into func(T, K) K) K`),
-or for the last shape pass an interface value (`var ts TSink[any] = si`, then `tpRecv2(ts, 2)`). See
-[the reference](ConversionStrategies-Reference/generic-constraints.md#a-pointer-under-a-generic-in-place-or-another-packages-constraint-takes-the-proxy-too).
-
-Tracked in [#143](https://github.com/ritchiecarroll/go2cs/issues/143).
-
-<!-- 2026-11-30 (C1, CS0315 seat, COORD ruling 20:32Z (ii)): found beside the ~string fix and kept out of it. Probe:
-     ApproxStringMethodConstraint at claude/c1-approx-string-method-constraint (773d5f7f30); solution-build at that probe
-     read 21 errors in the family. Census (go/types, a constraint with methods and a non-pointer type term, instantiated):
-     none in the standard library on windows, linux or darwin amd64, and none in the nine nugetgo modules. Seat post-.5. -->
-<!-- 2026-12-02 (P6, P3 EARLY READ 095549Z FOUND 2, COORD 104133Z: fold if small, else a Known issue with a pin). Measured on
-     claude/p6-union-method-constraint: `return innerK<K, T>(v);` under `where T : outerK_T<K>` against `where T : innerK_T<K>`,
-     CS0314; the methods-only spelling reads the same lifts (P3 105808Z NIT, probe pi, at master too). A cure shares a capturing lift by text and captured parameters by
-     position, which reaches lift publication across packages, so it is not folded. Pin:
-     TestForwardedInlineLiftNamingAnotherParameterPinned (src/go2cs/approxStringMethodConstraintPin_test.go). -->
-<!-- 2026-12-02 (C2, COORD train-22 follow-up for P6's claude/p6-generic-constraint-record 7161aeefe1). The nested
-     sibling is P3's NIT on that seat (the generic-constraints.md paragraph names it; P6's census found none in the
-     standard library); the pointer argument is P3's FOUND 2 (probe pn), at master and at 7161aeefe1. Measured by C2 on a
-     throwaway probe at 7161aeefe1: Go prints `[1 2]` and `8`; the emission is `where T : into<slice<K>>` with
-     `nested(new Many(...), slice<nint>([1]))`, and `ptr<nint, ж<Box>>(Ꮡ(new Box(7)), 1)` under `where T : into<K>`,
-     with no record for `Many` or `Box`; the base converter cd88f320ed writes the same. Workarounds measured on a second
-     throwaway probe at 7161aeefe1 (built for linux, run): `bare(Many{2}, []int{1})` with `[K any, T into[K]]`,
-     `viaFunc(Many{2}, []int{1}, Many.Into)`, `viaFunc(&Box{7}, 1, (*Box).Into)` and `bare(ValBox{7}, 1)` print
-     `[1 2]`, `[1 2]`, `8`, `8`, as Go does. Pin:
-     TestSiblingConstraintOpenShapesPinned (src/go2cs/approxStringMethodConstraintPin_test.go).
-     2026-12-22 (P1, pair F): both cured; the pin is now TestSiblingConstraintNestedAndPointerArguments, and the row is
-     GenericConstraintProxy. -->
-<!-- 2026-12-16 (P2, the GO2CS0005 seat's owed probe; COORD 082307Z item 3: census, then a Known issue with a pin if 0).
-     Probe arm on the GenericInterfaceAnyLiteral row at 94db49e78d: `tpRecv2(si)` CS0311 at main.cs(91,5); with an
-     interface value the row builds and its output matches Go. Census (go/types, a pointer-to-named type argument at
-     a type parameter whose constraint is, or embeds, an instantiated generic interface with methods and names no
-     other type parameter; tests included): standard library 0 on windows, linux and darwin amd64 (969, 972, 970
-     packages); target atlas top 100 0 (100 of 100 modules loaded, 75,368 package loads, 41 with errors). Positive
-     control 3 of 3. P3's read of the seat (094215Z): a value-receiver method, an explicit instantiation and
-     `TSink[int]` fail the same way, and the workaround builds and prints Go's lines at master when the generic body
-     passes a parameter; with a string literal in the instantiated interface's `any` slot it is GO2CS0005 at master,
-     which the GO2CS0005 seat cures (its row arm at 94db49e78d is where the literal form was measured). Pin:
-     TestClosedGenericConstraintPointerArgumentPinned.
-     2026-12-22 (P1, pair F): cured; the pin is now TestClosedGenericConstraintPointerArgument
-     (src/go2cs/closedGenericConstraintPointer_test.go). -->
 
 ## <a id="func-type-parameter-refused"></a>Some type parameters constrained to a func type are refused {#func-type-parameter-refused}
 
@@ -7188,6 +6993,223 @@ constraint.
      linux/amd64: List as above and a Keyed[K, V] whose method calls them X and Y, CS0246 for W and Y. shapeWitnessForwards gives
      each forward the declared type parameter of a method's own copy. Pin: TestShapeWitnessRenamedReceiverTypeParams; behavioral
      row EqualInlineConstraints. -->
+
+## <a id="a-few-calls-that-give-another-packages-generic-a-value-type-do-not-build"></a>With go2cs 1.26.12.2 or earlier, a few calls that give another package's generic a value type do not build {#a-few-calls-that-give-another-packages-generic-a-value-type-do-not-build}
+
+A generic function with a method constraint takes a func type, or a value type of another package, as its type
+argument (`lib.Describe(time.Second)` against `func Describe[S fmt.Stringer](s S) string`). Some calls fail to
+build with CS0315 or CS0311, where the generic function is in another package. These are the known forms, each where the body
+also calls a method of the constraint:
+
+- Its signature puts the type parameter inside a func type: `func each[S fmt.Stringer](f func(S), s S)`.
+- Its body gives another generic a type built from the type parameter: `slices.Contains(ks, k)` or `slices.Index(ks, k)`
+  with `ks` a `[]K`.
+- Its body takes a method expression from the type parameter: `f := K.String`.
+- Its body has a type switch with the type parameter as a case: `switch v.(type) { case K: }`.
+- Its body calls a helper of a third package that declares a zero value of the type parameter: `util.Zero[K]()`.
+
+In any package, a constraint with a type term beside its method does not take another package's value type. With
+`type StringerInt interface{ ~int64; String() string }` and `func Tag[T StringerInt](x T) string` in `lib`,
+`lib.Tag(time.Duration(3))` fails to build with CS0535 in generated code.
+
+An argument of an interface type that has the constraint's methods, but does not lead to it by name in C#, fails to build
+with CS0311 where another package's generic has `comparable` beside the method: `lib.C(st, st)`, `st` a `fmt.Stringer`,
+against `func C[T interface { comparable; String() string }](a, b T) bool`.
+
+A struct that has the method from an interface it embeds, `type named struct{ fmt.Stringer }`, builds as the type argument and
+panics at the call where the function has the forms above: `has no method String in its generated method set`.
+
+**Fix.** Fixed in the release after go2cs 1.26.12.2; convert again with it, and build with its packages. An exported function of one of these forms
+has one C# type parameter more than before, so C# code that names its type arguments names one more.
+
+**Workaround.** Name the constraint as the type argument, `lib.Describe[fmt.Stringer](time.Second)`, where the function
+only calls the methods. Otherwise, give the function a type of your own package: `type seconds time.Duration` with a
+`String` method satisfies the clause.
+
+Tracked in [#143](https://github.com/ritchiecarroll/go2cs/issues/143).
+<!-- 2026-12-22 (P2, seat claude/p2-value-constraint-proxy, COORD 20261222T003228Z finding 1). The rest of the family is
+     fixed: see "With go2cs 1.26.11.1 or earlier, a func type or another package's value type under a method constraint
+     does not build" below. The callee was compiled with `where S : fmt.Stringer`, so a caller cannot add a witness; the
+     interface instantiation is used only where the body cannot tell S from the interface (foreignValueBodyAgrees,
+     src/go2cs/foreignGenericValueCall.go). Pin: TestForeignValueConstraintWitness.
+     The same day (P1, seat claude/p1-generic-constraint-forms): a body that observes a zero value, an assertion to S or a
+     named result, and a signature with S in a map, a pointer or a channel, take a shape witness now, so they build.
+     The same day (P2, seat claude/p2-xpkg-value-types, COORD 20261222T160347Z): a type parameter named in a func literal,
+     as a map key, in a slice that starts empty or as a type argument, and comparable beside a method, build (row
+     ForeignValueConstraintBody). The Tag program is COORD's B4; `type wait time.Duration` with a `String` method was
+     built for it and compared with Go.
+     The same day (P1, claude/p1-value-slice): a body that makes a []S, a map or a channel of S, or converts what holds S to
+     an interface, itself or through another generic, takes the witness too, and the generic as a value renders a func value
+     that makes the call. Row ForeignValueSlice.
+     The same day (P1, the A reviewer's NIT 3 at 29d2c7bb15): the four body forms are named here. Each was built alone on
+     linux, `type Keyed interface { comparable; String() string }` against time.Duration: CS0315 at the call. With
+     `type seconds time.Duration` and a `String` method in the program all four build and equal Go. Pin: the same test.
+     The same day (P2, claude/p2-param-handoff-entry, COORD 20261222T230708Z): the two hand-offs of a type parameter, P3's
+     note of 230103Z. Built on linux at 7cc3e2bd64, each form with its error, each way round it compared with Go.
+     2026-12-23 (P2, claude/p2-param-handoff, COORD 20261223T013733Z): both build, and so does an interface argument whose
+     C# type does not name the constraint; the paragraph is out. Row ForeignValueTypeConstraint (lib/hand, middle.go).
+     A Text given a pointer stays refused by name, GO2CS2005 (P1, 6c4e43450c, beside go run).
+     The same day, P3's read of that seat (20261223T043450Z, points 4 and 5): the two interface arguments above, built on
+     linux with P2's converter, and both ways round the second one compared with Go.
+     2026-12-26 (G, 20261226T195738Z; beside go run at the converter of a6dc9887b8, windows/amd64, go1.26.12): without a call of
+     a method of the constraint the first two forms build; the other forms call one by themselves (`util.Zero` was not run).
+     With the call: CS0315; `lib.C(st, st)`: CS0311.
+     2026-12-27 (P2, the seat of issue 143): each form builds and prints what go run prints. A function whose signature or body
+     can tell its type parameter from the interface takes a shape witness from its own declaration (the selection in
+     src/go2cs/shapeWitness.go), an interface satisfies comparable (types.Satisfies), and golib finds a method that a struct has
+     from an embedded interface (GoReflect.GoMethodFuncNamed). Rows ForeignValueConstraintBody (forms.go) and
+     TermMethodForeignType. -->
+
+## <a id="a-constraint-with-a-union-and-a-method-that-takes-the-type-parameter"></a>With go2cs 1.26.12.2 or earlier, a constraint that has a union of unlike types and a method that takes the type parameter does not build {#a-constraint-with-a-union-and-a-method-that-takes-the-type-parameter}
+
+**Symptom.** With two types of unlike underlying types, `type Small int32` and `type Wide struct{ hi, lo int64 }`, each with a method
+`Add` of its own type, these do not build:
+
+- `type Num[T any] interface { Small | Wide; Add(T) T }` and `func sum[T Num[T]](a, b T) T { return a.Add(b) }`: CS1929 at the
+  call of `Add`. Written in place, `[T interface{ Small | Wide; Add(T) T }]`, a function builds, and a generic struct with that
+  constraint does not where a function with the same one uses it: CS0314 or CS0315.
+- The union in one interface and the method in another that is generic over it, `type Kinds interface{ Small | Wide }` and
+  `type Num[T Kinds] interface{ Add(T) T }`, and both in one constraint, `[T interface{ Num[T]; Kinds }]`: CS0310.
+
+`github.com/apache/arrow-go/v18` writes its decimal arrays in this way, so its package `arrow/array` does not build. A union of types
+with `~`, such as `~int32 | ~int64`, builds with such a method, and so does the union with a method that does not name the type
+parameter, such as `Name() string`.
+
+**Fix.** Fixed in the release after go2cs 1.26.12.2; convert again with it, and build with its packages.
+
+**Workaround.** Leave the union out of the constraint and keep the methods: `type Num[T any] interface{ Add(T) T }`. Every type
+argument that has the methods is then accepted. For arrow-go there is none.
+<!-- 2026-12-27 (P2, J426), found while converting the Azure Blob client v1.8.4 for issue 155, whose module list has arrow-go
+     v18.7.0. Each form was converted with the published 1.26.12.1 and built on linux/amd64: the generic interface with the union (a
+     function, and the methods of a generic struct), the constraint in place on a function and on a struct, the two interfaces in
+     one package and in two, and the forms that build. With the workaround a generic struct over an int32, an int64 and a
+     struct prints what go run at 1.26.12 prints.
+     The same day (P2, with the seat of issue 143): cured. Two inline constraints that Go reads as one type share one lift
+     (src/go2cs/equalInlineConstraints.go), and a union whose terms share no surface leaves its methods in the clause. Rows
+     EqualInlineConstraints and TermMethodForeignType. -->
+
+## <a id="a-constraint-with-a-method-and-a-type-term-does-not-compile"></a>With go2cs 1.26.12.2 or earlier, a constraint with a method and a type term may not compile {#a-constraint-with-a-method-and-a-type-term-does-not-compile}
+
+**Symptom.** With go2cs 1.26.11.1 or earlier, a converted package fails to build (CS0305, CS0246, CS0535 in generated
+files) when a generic function or type is constrained by an interface that lists both a method and a non-pointer type term, such as
+`interface{ ~string; String() string }` or `interface{ ~int; String() string }`, and is instantiated with a defined
+type that has the method (`type Mode string` with `func (m Mode) String() string`).
+
+**Cause.** go2cs turns such a constraint into a generic C# interface that takes the type argument as a parameter. The
+record that says `Mode` implements it, and the implementation go2cs-gen generates from that record, are written
+without that parameter, so neither compiles. A constraint with a method and no type term, or a type term and no
+method, converts and runs as in Go.
+
+**Fixed in go2cs 1.26.12.1**: the record names the interface with its type argument, in the named and the inline
+spelling, and a constraint generic itself (a method naming the type parameter) is named without a second type
+argument, recorded per type argument and checked with its term's operators; a string, string-or-bytes, slice or map term keeps the surface it has
+without methods beside the method interface; and go2cs-gen writes no pointer proxy for such a constraint, so both examples above convert, compile and
+run as in Go. The record is
+written for every instantiation, however the type parameter is bound, by the package that instantiates; and a
+package that declares such a constraint, exported or not, records each of its own types that satisfies it, so an
+importer can bind that type too (`lib.Join([]lib.Level{1, 2})`).
+go2cs 1.26.11.1 still has the issue; with that release, use the
+workaround below.
+
+**In go2cs 1.26.12.1 and 1.26.12.2**, a type of another package with the method does not build (CS0535):
+`func hours[T interface{ ~int64; String() string }](v T)` called as `hours(3 * time.Second)`, or with the constraint spelled
+`interface{ ~int64; fmt.Stringer }`. With those releases, declare a type of your own over it with the method, or drop one half of
+the constraint. Fixed in the release after go2cs 1.26.12.2; convert again with it, and build with its packages.
+An exported function that calls a method of such a constraint, and an exported generic type with one, have one C# type parameter
+more than before.
+<!-- 2026-12-21, P6 (claude/p6-dot5-docs-accuracy, COORD 20261221T203511Z: 1.26.12.1 ships from master). Removed an
+     "Amended 2026-12-10" paragraph: it limited the fix "in 1.26.11.2" to a type parameter bound from an argument of
+     its own type, with CS0315 for any other binding, and named the rest "fixed on the master branch for the next
+     release". 1.26.11.2 never shipped, and both halves of the fix are in 1.26.12.1, so no release has the half-fixed
+     state. Its workaround (one more direct call) applied to that state alone. Run on 2026-12-21 against the published
+     go2cs 1.26.11.1 (the tag's converter, the go.* 1.26.11.1 packages, linux): `interface{ ~string; String() string }`
+     bound by `show(Mode("a"))` fails with CS0246, CS0305 and CS0535, as the symptom says. -->
+<!-- 2026-12-10, P1 (seat TERMMETHOD-INDIRECT-BINDING, COORD 20261210T025129Z, found by the AOT reach batch at
+     85f14bbaf4). The record was minted only by convertToInterfaceType from the argument whose parameter type is T
+     (convExprList.go); the instantiation hook recordValueConstraintImplementation returned early for a term.
+     The cure walks go/types' Info.Instances per file (src/go2cs/implementerConstraintInstances.go). Row
+     TermMethodIndirectBinding (15 named types, one per route, CS0315 at 85f14bbaf4; kInt direct, mInt and qInt
+     direct-plus-indirect are controls); converter pin TestImplementerConstraintRecordedForEveryInstantiation
+     (made red once by removing the walk's call). P3's review of db7fd466cd (finding 1): a type declared beside the
+     constraint and bound only from an importer was recorded in the importer, which cannot implement it; the
+     declaring package now records it (samePackageImplements.go, recordSamePackageImplementerConstraints). Row arm
+     lib.Mark; pin TestImplementerConstraintRecordedByTheDeclaringPackage (made red once the same way). P3's review
+     of 2fc0ac5448: the declaring package gathered only EXPORTED constraints, though an importer binds an unexported
+     one through an exported generic function; row arm lib.Tally, the pin's U arm (each red once). -->
+
+**Workaround.** Keep the type term in the constraint and pass the method as a function value:
+`func show[T ~int](t T, str func(T) string)`, called as `show(l, Level.String)` for a `type Level int`. Or constrain on
+the method alone (`fmt.Stringer`) where the body does not need the type term. A `~string` term needs the second form:
+in 1.26.11.1 it does not compile without the method either (CS0315).
+<!-- 2026-12-21, P6: both forms converted, built and run with the published 1.26.11.1 on linux, output equal to go run.
+     The example read `func show[T ~string](t T, str func(T) string)` with `Mode.String`, which fails there with CS0315
+     (no boxing conversion from Mode to ISlice<byte>). -->
+
+An alias of the constraint used as a constraint (`type S2 = Stringer`, `[T S2]`) converts, compiles and runs as in
+Go in go2cs 1.26.12.1: see [a constraint written through an alias](#with-go2cs-126111-or-earlier-a-constraint-written-through-an-alias-of-comparable-does-not-compile).
+<!-- 2026-12-17 (P1, NOTE1): retired from Still open. A probe of `type S2 = Stringer` and `type N2 = Number` as
+     constraints, built for linux and run, prints Go's `mode a mode b 5 3.5`; TestApproxConstraintOpenShapesPinned
+     pins the cured form and is red at 6726efdc13. -->
+
+**In go2cs 1.26.12.1 and 1.26.12.2**, a type parameter passed from one generic function to another where both spell the same
+inline constraint and its method names another type parameter (`[K comparable, T interface{ ~[2]int; Key() K }]` on both, the outer
+one calling `inner[K](v)`) does not compile (CS0314), with or without the type term. With those releases, take the method as a
+function value rather than naming it in the constraint: `func inner[K comparable, T ~[2]int](v T, key func(T) K) K`, or `T any`
+where there is no type term, called as `inner(v, Pair.Key)`. Fixed in the release after go2cs 1.26.12.2; convert again with it, and build with its packages.
+
+Fixed in go2cs 1.26.12.1:
+
+- a named generic constraint given another type parameter nested inside a type (`[K any, T into[[]K]]`, called as
+  `nested(Many{2}, []int{1})`), which did not compile (CS0315);
+- a pointer type argument under a constraint naming another type parameter (`func ptr[K any, T into[K]](v T, k K) K`,
+  called as `ptr(&Box{7}, 1)` with a pointer-receiver `Into`), which did not compile (CS0311);
+- a pointer type argument under an instantiated generic interface (`func tpRecv2[S TSink[any]](s S, item any)`,
+  called as `tpRecv2(si, 1)` with `si` a `*sinkImpl`), which did not compile (CS0311).
+
+In go2cs 1.26.11.1 and earlier, take the method as a function value (`func nested[K, T any](v T, k K, into func(T, K) K) K`),
+or for the last shape pass an interface value (`var ts TSink[any] = si`, then `tpRecv2(ts, 2)`). See
+[the reference](ConversionStrategies-Reference/generic-constraints.md#a-pointer-under-a-generic-in-place-or-another-packages-constraint-takes-the-proxy-too).
+
+Tracked in [#143](https://github.com/ritchiecarroll/go2cs/issues/143).
+
+<!-- 2026-11-30 (C1, CS0315 seat, COORD ruling 20:32Z (ii)): found beside the ~string fix and kept out of it. Probe:
+     ApproxStringMethodConstraint at claude/c1-approx-string-method-constraint (773d5f7f30); solution-build at that probe
+     read 21 errors in the family. Census (go/types, a constraint with methods and a non-pointer type term, instantiated):
+     none in the standard library on windows, linux or darwin amd64, and none in the nine nugetgo modules. Seat post-.5. -->
+<!-- 2026-12-02 (P6, P3 EARLY READ 095549Z FOUND 2, COORD 104133Z: fold if small, else a Known issue with a pin). Measured on
+     claude/p6-union-method-constraint: `return innerK<K, T>(v);` under `where T : outerK_T<K>` against `where T : innerK_T<K>`,
+     CS0314; the methods-only spelling reads the same lifts (P3 105808Z NIT, probe pi, at master too). A cure shares a capturing lift by text and captured parameters by
+     position, which reaches lift publication across packages, so it is not folded. Pin:
+     TestForwardedInlineLiftNamingAnotherParameterPinned (src/go2cs/approxStringMethodConstraintPin_test.go).
+     2026-12-27 (P2, the seat of issue 143): both open parts are cured. The two lifts are one interface
+     (src/go2cs/equalInlineConstraints.go; the pin is now TestForwardedInlineLiftNamingAnotherParameter), and a constraint with a
+     term and a method takes a shape witness where another package's value type can reach it. Rows EqualInlineConstraints and
+     TermMethodForeignType. -->
+<!-- 2026-12-02 (C2, COORD train-22 follow-up for P6's claude/p6-generic-constraint-record 7161aeefe1). The nested
+     sibling is P3's NIT on that seat (the generic-constraints.md paragraph names it; P6's census found none in the
+     standard library); the pointer argument is P3's FOUND 2 (probe pn), at master and at 7161aeefe1. Measured by C2 on a
+     throwaway probe at 7161aeefe1: Go prints `[1 2]` and `8`; the emission is `where T : into<slice<K>>` with
+     `nested(new Many(...), slice<nint>([1]))`, and `ptr<nint, ж<Box>>(Ꮡ(new Box(7)), 1)` under `where T : into<K>`,
+     with no record for `Many` or `Box`; the base converter cd88f320ed writes the same. Workarounds measured on a second
+     throwaway probe at 7161aeefe1 (built for linux, run): `bare(Many{2}, []int{1})` with `[K any, T into[K]]`,
+     `viaFunc(Many{2}, []int{1}, Many.Into)`, `viaFunc(&Box{7}, 1, (*Box).Into)` and `bare(ValBox{7}, 1)` print
+     `[1 2]`, `[1 2]`, `8`, `8`, as Go does. Pin:
+     TestSiblingConstraintOpenShapesPinned (src/go2cs/approxStringMethodConstraintPin_test.go).
+     2026-12-22 (P1, pair F): both cured; the pin is now TestSiblingConstraintNestedAndPointerArguments, and the row is
+     GenericConstraintProxy. -->
+<!-- 2026-12-16 (P2, the GO2CS0005 seat's owed probe; COORD 082307Z item 3: census, then a Known issue with a pin if 0).
+     Probe arm on the GenericInterfaceAnyLiteral row at 94db49e78d: `tpRecv2(si)` CS0311 at main.cs(91,5); with an
+     interface value the row builds and its output matches Go. Census (go/types, a pointer-to-named type argument at
+     a type parameter whose constraint is, or embeds, an instantiated generic interface with methods and names no
+     other type parameter; tests included): standard library 0 on windows, linux and darwin amd64 (969, 972, 970
+     packages); target atlas top 100 0 (100 of 100 modules loaded, 75,368 package loads, 41 with errors). Positive
+     control 3 of 3. P3's read of the seat (094215Z): a value-receiver method, an explicit instantiation and
+     `TSink[int]` fail the same way, and the workaround builds and prints Go's lines at master when the generic body
+     passes a parameter; with a string literal in the instantiated interface's `any` slot it is GO2CS0005 at master,
+     which the GO2CS0005 seat cures (its row arm at 94db49e78d is where the literal form was measured). Pin:
+     TestClosedGenericConstraintPointerArgumentPinned.
+     2026-12-22 (P1, pair F): cured; the pin is now TestClosedGenericConstraintPointerArgument
+     (src/go2cs/closedGenericConstraintPointer_test.go). -->
 
 ## <a id="golang-set-v2-and-the-mapof-of-xsync-v3-do-not-work"></a>With go2cs 1.26.12.1 or earlier, golang-set/v2 does not build, and the `MapOf` of xsync/v3 panics, so `bun` does too {#golang-set-v2-and-the-mapof-of-xsync-v3-do-not-work}
 

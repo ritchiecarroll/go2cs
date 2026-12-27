@@ -467,7 +467,7 @@ func main() {
 	for _, arm := range []struct{ name, text, want string }{
 		{"a narrower forward passes the bridge", main, "setOne<T, SetterΔshapeViaSetGetter<ж<T>, T, PTΔSetGetter>>(p, s);"},
 		{"the narrower forward's caller keeps its arity", main, "Narrower<T, PTΔSetGetter>(ж<T> p, @string s)"},
-		{"two inline constraints spelled alike are bridged", main, "inlineSet<T, inlineSet_PTΔshapeViaInlineForward_PT<ж<T>, T, PTΔInlineForward_PT>>(p, s);"},
+		{"two inline constraints spelled alike are one lift, which needs no bridge", main, "inlineSet<T, PTΔinlineSet_PT>(p, s);"},
 		{"a reordering forward names its positions", main, "putOne<T, V, PutterΔshapeViaHolderΔ1Δ0<ж<T>, V, T, PTΔHolder>>(p, v);"},
 		{"the reordering caller keeps its arity", main, "Reordered<T, V, PTΔHolder>(ж<T> p, V v)"},
 		{"the bridge forwards to the caller's witness", info, "readonly partial struct SetterΔshapeViaSetGetter<TΔself, T, W> : SetterΔshape<TΔself, T> where W : struct, SetGetterΔshape<TΔself, T> { public static void Set(TΔself self, @string p0) => W.Set(self, p0); }"},

@@ -226,6 +226,12 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 	// and the consumer would record the pair a second time.
 	recordKeyInterfaceName := interfaceTypeName
 
+	// Such a constraint is no type a value can have, so a type C# cannot make implement it needs no adapter to it, which
+	// could not carry the term's operators (CS0535). The type parameter takes a shape witness there.
+	if iface, ok := interfaceType.Underlying().(*types.Interface); ok && constraintWithoutMethods(iface) != nil && shapeWitnessTakesValuePair(v.pkg, targetType, interfaceType) {
+		return exprResult
+	}
+
 	if constraintInterfaceTakesImplementer(interfaceType) {
 		interfaceTypeName = fmt.Sprintf("%s<%s>", interfaceTypeName, targetTypeName)
 
@@ -381,7 +387,7 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 	recordSatisfiesIface := true
 
 	if iface, ok := checkType.Underlying().(*types.Interface); ok && !iface.Empty() && !typeContainsTypeParams(targetType) {
-		recordSatisfiesIface = types.Implements(targetType, iface)
+		recordSatisfiesIface = types.Satisfies(targetType, iface)
 	}
 
 	// The unexported methods the value meets by promotion from another package, whose calls the adapter cannot compose from
@@ -3087,7 +3093,7 @@ func (v *Visitor) interfaceSourceTakesAdapter(interfaceType, targetType types.Ty
 		interfaceTypeName != targetTypeName && interfaceTypeName != "any" &&
 		!strings.Contains(targetTypeName, "interface{") &&
 		!types.Identical(interfaceType, targetType) {
-		if iface, ok := interfaceType.Underlying().(*types.Interface); ok && !iface.Empty() && types.Implements(targetType, iface) {
+		if iface, ok := interfaceType.Underlying().(*types.Interface); ok && !iface.Empty() && types.Satisfies(targetType, iface) {
 			targetCoveredByInheritance := false
 			qualifiedInterfaceTypeName := rootQualifyIfAmbiguous(interfaceTypeName)
 

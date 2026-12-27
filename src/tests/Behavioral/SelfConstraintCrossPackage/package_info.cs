@@ -27,7 +27,7 @@ using static go.main_package;
 // when referenced.
 
 // <ExportedTypeAliases>
-[assembly: GoInlineConstraintLift("biggest", 0, "biggest_T")]
+[assembly: GoInlineConstraintLift("biggest", 0, "queue_T")]
 [assembly: GoInlineConstraintLift("queue", 0, "queue_T")]
 // </ExportedTypeAliases>
 
@@ -38,7 +38,7 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
-[assembly: GoImplement<num, biggest_T<num>>]
+[assembly: GoImplement<num, queue_T<num>>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -60,7 +60,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AA0coP6CABEOwoKigqYADR7igoKAkqamoMiUgoKylIKygoKCgpKCgqKCgoKkgsSigICSgJKCgKSCgoKC", "54-54:1;91-91:1;92-92:2;94-94:3;98-102:4")]
+[assembly: GoPositionMap("main.go", "main.cs", "AA0coP6CAA0OwoKigqYADR7igoKAkqamoMiUgoKylIKygoKCgpKCgqKCgoKkgsSigICSgJKCgKSCgoKC", "54-54:1;91-91:1;92-92:2;94-94:3;98-102:4")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -78,7 +78,6 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    internal partial interface biggest_T<T> {}
     internal partial interface queue_T<T> {}
     internal partial interface runner<T> {}
     internal partial struct dir {}
@@ -104,11 +103,8 @@ public static partial class main_package
     // one witness per (pointer, constraint) pair are declared once here, so every use names the same type.
 
     // <ShapeWitnesses>
-    internal interface biggest_TΔshape<TΔself, T> { static abstract bool Less(TΔself self, T p0); }
     internal interface queue_TΔshape<TΔself, T> { static abstract bool Less(TΔself self, T p0); }
     internal interface runnerΔshape<TΔself, T> { static abstract bool Run(TΔself self, @string p0, Action<T> p1); static abstract void Say(TΔself self, @string p0); }
-    internal readonly partial struct biggest_TΔshapeOf<TΔself, T> : biggest_TΔshape<TΔself, T> where TΔself : biggest_T<T> { public static bool Less(TΔself self, T p0) => self.Less(p0); }
-    internal readonly partial struct itemжbiggest_TΔshape : biggest_TΔshape<ж<item>, ж<item>> { public static bool Less(ж<item> self, ж<item> p0) => self.Less(p0); }
     internal readonly partial struct itemжqueue_TΔshape : queue_TΔshape<ж<item>, ж<item>> { public static bool Less(ж<item> self, ж<item> p0) => self.Less(p0); }
     internal readonly partial struct libꓸNodeжrunnerΔshape : runnerΔshape<ж<global::go.SelfConstraintCrossPackage.lib_package.Node>, ж<global::go.SelfConstraintCrossPackage.lib_package.Node>> { public static bool Run(ж<global::go.SelfConstraintCrossPackage.lib_package.Node> self, @string p0, Action<ж<global::go.SelfConstraintCrossPackage.lib_package.Node>> p1) => self.Run(p0, p1); public static void Say(ж<global::go.SelfConstraintCrossPackage.lib_package.Node> self, @string p0) => self.Say(p0); }
     internal readonly partial struct queue_TΔshapeOf<TΔself, T> : queue_TΔshape<TΔself, T> where TΔself : queue_T<T> { public static bool Less(TΔself self, T p0) => self.Less(p0); }
