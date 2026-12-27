@@ -15,8 +15,17 @@ their full text.
      report. -->
 
 **NuGet 1.26.12.2** brings the fixes of the days after 1.26.12.1 to you now, before the next large release. The standard library
-is still converted from Go 1.26.12, and packages built on 1.26.12.1 keep working beside the new ones. Most of the fixes are in
-the converter, so update the `go2cs` tool and convert your program again to get them.
+is still converted from Go 1.26.12. Most of the fixes are in the converter, so update the `go2cs` tool and convert your program
+again to get them.
+
+<!-- COORD: this paragraph is for a release with the nugetgo packages rebuilt for it. Measured by C5 on 2026-12-27 with the packages of
+     run 52103295315: uuid and cobra, converted by the public 1.26.12.1, stop with NU1107; so do 20 of the 22 published packages in
+     a C# project beside go.fmt. Converted again with a rebuilt revision, or built with the version named, they are right. -->
+**Convert again before you build, if your program uses a module that go2cs takes as a NuGet package,** such as `google/uuid` or
+`spf13/cobra`. A program that you converted with 1.26.12.1 takes the new `go.*` packages by itself, and restore then stops with
+`NU1107`, a version conflict. To stay on the old release, name it: `dotnet build -p:GoStdLibVersion=1.26.12.1`. In a C# project, move
+each `nugetgo.*` reference to its newest revision together with the `go.*` ones
+([Known issues](KnownIssues.md#a-nugetgo-package-built-on-126103-beside-the-go-126111-packages-fails-at-restore)).
 
 **Three faults that came with 1.26.12.1 are gone:**
 
@@ -74,16 +83,11 @@ with the other system's flags, and can empty a file that exists. It says so now 
 - **Native AOT:** the methods that a generic struct has from a type it embeds are found, as `fmt` and `encoding/json` ask for them.
   On Windows, a package can make a callback while it starts.
 
-**Smaller and faster:**
+**Faster:** taking the address of a slice's element through `unsafe`, as WebSocket libraries do for every message, takes about a
+third of the time.
 
-- Each converted library kept a copy of every library below it in its output folder, and the build of a large program took
-  gigabytes. Now only the program's folder has them.
-- Taking the address of a slice's element through `unsafe`, as WebSocket libraries do for every message, takes about a third of
-  the time.
-
-**If you come from 1.26.12.1:** delete the `.artifacts` folder of a tree that you converted before, once. The old copies of
-libraries in it are not renewed, and a build warns where it finds one. Nothing public was removed from the `go.*` packages, so
-your C# code keeps building. If you come from an earlier release, read
+Nothing public was removed from the `go.*` packages, so your own C# code over them keeps building. If you come from a release
+before 1.26.12.1, read
 [what 1.26.12.1 changed](#december-26-2026--many-programs-that-gave-wrong-results-with-no-error-now-match-go-and-start-and-stop-as-go-programs-do)
 as well. [Known issues](KnownIssues.md#issues-in-older-versions) has every fault that is fixed here, with its ways around it.
 
@@ -1324,7 +1328,7 @@ reported it abandoned instead of its own result. `t.Deadline()` now reports the 
      time"; GolibTests ProfilerOwnAllocationTests, child-process bound; found as an 84-minute hang of GolibTests Debug in
      batch 283's battery; no platform named). GOARCH: merge 26186c1739 (28cfcf657e darwin, 030725e30e windows: Windows on
      Arm UNMEASURED, no package ships for it; osx-arm64 debug/buildinfo 211, net/http/pprof 15, go/build 57, gcimporter
-     634 validate per the merge subject); KnownIssues.md:8832-8836#432991 already describes the behaviour (re-cited 2026-12-04 at the 1.26.11.2 release, and 2026-12-18 for the #43 move, where
+     634 validate per the merge subject); KnownIssues.md:8837-8841#432991 already describes the behaviour (re-cited 2026-12-04 at the 1.26.11.2 release, and 2026-12-18 for the #43 move, where
      the entry, condensed, moved under Issues in older versions); NEWS 1.26.10.3 (line
      229) called it planned work. FuncForPC: merge 40b021f8c4 (b20b20c5db; rows read as master on linux, darwin both
      RIDs and windows). os.Args: merge 813f55b5e8 (6a87a161f4: GolibTests WindowsCommandLineTests, windows/amd64; the

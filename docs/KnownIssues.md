@@ -1612,7 +1612,8 @@ the project was written for the packages of 1.26.11.1, and 1.26.12.1 changed the
 **Symptom.** `dotnet restore`, or the restore a `dotnet build` starts with, stops with `NU1107`, a version conflict
 on one `go.*` package (`go.internal.bytealg`, for one). The project references a `nugetgo.*` revision built on
 1.26.11.1 and `go.*` packages at 1.26.12.1. A revision built on 1.26.10.3 beside `go.*` packages at 1.26.11.1 fails in
-the same way.
+the same way, and so does one built on 1.26.12.1 beside those of 1.26.12.2. A program that go2cs 1.26.12.1 converted meets that
+with no change of its own: it takes the newest `go.*` packages of its Go minor, and names the old revision.
 
 A program that you convert with `-recurse=nuget` can meet it too, because go2cs references a module's `nugetgo.*` package
 instead of converting the module, `github.com/google/uuid` for one. While that package has no revision for the release you
@@ -1624,12 +1625,16 @@ asks for a newer version of one of those packages, NuGet takes the lowest, 1.26.
 conflict with the 1.26.12.1 pins of the `go.*` packages the project references. Restore fails before the build
 runs, so the break-floor check, which would name the old package (`GO2CS3002`), is never reached.
 
-**Workaround.** For a program that you convert, let go2cs convert the module instead: add
-`-nuget-map-exclude github.com/google/uuid`, or `-nuget-map off` for all modules. For a C# project, move each `nugetgo.*`
-reference to its revision built on 1.26.12.1. The package's description names the
-Go release it is built on. Until that revision is published, keep the project's `go.*` references at 1.26.11.1. A
-revision built on 1.26.11.1 is below the break floor of 1.26.12.1 in any case: if you reference its `go.*`
-dependencies at 1.26.12.1 directly, restore succeeds and the build stops with `GO2CS3002`, naming that package.
+**Workaround.** Convert the program again with the newest go2cs, which takes the newest revision of the package. Where there is
+none for the release yet, let go2cs convert the module instead: add `-nuget-map-exclude github.com/google/uuid`, or
+`-nuget-map off` for all modules. To stay on the release you converted with, name it: `dotnet build -p:GoStdLibVersion=1.26.12.1`.
+
+In a C# project, move each `nugetgo.*` reference to its revision built on the release of your `go.*` packages. The package's page
+names that release. Until the revision is published, keep the project's `go.*` references at the older release. A revision built on
+1.26.11.1 is below the break floor of 1.26.12.1 in any case: if you reference its `go.*` dependencies at 1.26.12.1 directly, restore
+succeeds and the build stops with `GO2CS3002`, naming that package.
+<!-- 2026-12-27 (C5), linux/amd64, the packages of run 52103295315: uuid and cobra converted by the public 1.26.12.1, and by the
+     candidate, stop with NU1107; 20 of the 22 published packages do beside go.fmt in a C# project; -nuget-map off builds. -->
 
 <!-- 2026-12-23 (P4 and P6), linux/amd64, packages 1.26.12.1-ci.51355785113: ritchiecarroll/sqlite-cs's demo converted with
      -recurse=nuget references google/uuid's revision 4 and stops with GO2CS3002, naming go.crypto 1.26.11.1; with
