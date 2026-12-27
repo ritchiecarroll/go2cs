@@ -14,6 +14,7 @@
 # source-header lines, which the pack checks (COORD ruling 2026-10-26).
 # RaisedRequirement names a dependency whose published package is of a higher version than the module asks for: the module
 # is converted, tested and packed with that version, and its page says so (COORD ruling 2026-12-26).
+# OwnFolder: the module is taken from a copy in a folder of its own name, where its tests need one; nothing in it changes.
 @{
     'github.com/ritchiecarroll/hashset@v1.0.0' = @{
         RepositoryUrl     = 'https://github.com/ritchiecarroll/hashset-cs'
@@ -255,8 +256,9 @@
         ExcludePackage    = @()
         ConversionReadme  = ''
         Kit               = 'claude/c2-nugetgo-new-zap'
-        RaisedRequirement = @{ 'go.uber.org/multierr' = 'v1.11.0' }
-        ThirdPartyPackage = @('go.uber.org/multierr=nugetgo.go.uber.org.multierr@1.11.0')
+        # zap's tests look for zap/config_test.go in a caller's path: four fail in Go itself in a folder named zap@v1.28.0.
+        OwnFolder         = $true
+        ThirdPartyPackage = @('go.uber.org/multierr=nugetgo.go.uber.org.multierr@1.10.0')
         Expect            = @{
             'go.uber.org/zap' = @(369, 0)
             'go.uber.org/zap/buffer' = @(14, 0)
@@ -318,5 +320,17 @@
             'github.com/stretchr/testify/require' = @(116, 0)
             'github.com/stretchr/testify/suite' = @(59, 4)
         }
+    }
+    # v1.10.0 beside v1.11.0: zap v1.28.0 asks for it, so a program that requires zap selects it, and the converter uses a
+    # published package only where all of its requirements are packages at the selected versions.
+    'go.uber.org/multierr@v1.10.0' = @{
+        RepositoryUrl     = 'https://github.com/ritchiecarroll/multierr-cs'
+        Upstream          = 'Uber Technologies, Inc.'
+        UpstreamPublishes = $false
+        LicenseSpdx       = 'MIT'
+        ExcludePackage    = @()
+        ConversionReadme  = ''
+        Kit               = 'claude/c2-nugetgo-new-multierr-1-10-0'
+        Expect            = @{ 'go.uber.org/multierr' = @(112, 0) }
     }
 }

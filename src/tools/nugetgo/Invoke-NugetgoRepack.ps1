@@ -182,16 +182,18 @@ Say "SRC      the module cache directory of $Module"
 $disclosures = @('-module-disclosures', (Join-Path $T 'src/tests/ModuleDisclosures'))
 # RaisedRequirement: the module is converted, tested and packed from a copy with these requirements raised. The copy is in
 # a folder of the module's own name, not NAME@VERSION: zap's tests look for zap/config_test.go in a caller's path, and
-# four fail in Go itself in the module cache. Such a folder names no version, so no disclosure can be read for it.
-if ($row.RaisedRequirement) {
+# four fail in Go itself in the module cache. Such a folder names no version, so no disclosure can be read for it. OwnFolder
+# asks for the copy alone, with nothing raised.
+if ($row.RaisedRequirement -or $row.OwnFolder) {
     $escaped = [regex]::Replace($modPath, '[A-Z]', { param($m) '!' + $m.Value.ToLowerInvariant() })
-    if (Test-Path -LiteralPath (Join-Path $T "src/tests/ModuleDisclosures/$escaped@$goVersion")) { Refuse "$Module has disclosures and a raised requirement: a copy of a module names no version to read them for" }
+    if (Test-Path -LiteralPath (Join-Path $T "src/tests/ModuleDisclosures/$escaped@$goVersion")) { Refuse "$Module has disclosures and is taken from a copy: a copy of a module names no version to read them for" }
     $disclosures = @()
     $copy = Join-Path $Work "source/$modPath"
     New-Item -ItemType Directory -Force -Path (Split-Path $copy) | Out-Null
     Copy-Item -LiteralPath $SRC -Destination $copy -Recurse
     if (-not $IsWindows) { chmod -R u+w $copy } else { Get-ChildItem -LiteralPath $copy -Recurse -File | ForEach-Object { $_.IsReadOnly = $false } }
-    foreach ($dependency in $row.RaisedRequirement.Keys | Sort-Object) {
+    if (-not $row.RaisedRequirement) { Say 'SRC      a copy in a folder of the module''s own name, nothing changed' }
+    foreach ($dependency in @($row.RaisedRequirement.Keys | Where-Object { $_ } | Sort-Object)) {
         $version = $row.RaisedRequirement[$dependency]
         $got = go mod download -json "$dependency@$version" | ConvertFrom-Json
         if (-not $got.Sum) { Refuse "go mod download $dependency@$version gave no sum" }
@@ -343,7 +345,7 @@ try {
         $packArgs += if (-not $noGoTests) { @('-ValidationDir', (Join-Path $VR "validation/$modPath")) }
                      elseif ($pack -eq 'int1') { @('-UnvalidatedReason', $noGoTests) }
                      else { @('-BehaviorProofDir', $BehaviorProofDir) }
-        if ($row.RaisedRequirement) { $packArgs += @('-ModuleSource', $SRC) }
+        if ($row.RaisedRequirement -or $row.OwnFolder) { $packArgs += @('-ModuleSource', $SRC) }
         if ($row.UpstreamPublishes) { $packArgs += '-UpstreamPublishes' }
         # A license with no Copyright line (cobra): the row states the holder, one of the module's source-header lines.
         if ($row.Copyright) { $packArgs += @('-Copyright', $row.Copyright) }
