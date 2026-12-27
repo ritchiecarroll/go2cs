@@ -128,7 +128,7 @@ public static partial class httputil_package
     internal partial struct failureToReadBody {}
     [GoBoxViews] internal partial struct maxLatencyWriter {}
     internal partial struct neverEnding {}
-    [GoBoxViews] internal partial struct noopCloseReader {}
+    internal partial struct noopCloseReader {}
     internal partial struct switchProtocolCopier {}
     public partial interface BufferPool {}
     [GoBoxViews] public partial struct ClientConn {}

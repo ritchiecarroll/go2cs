@@ -163,7 +163,7 @@ internal static error handshake⁔(/*this*/ ж<serverHandshakeState> Ꮡhs) {
     }
 
     c.ekm = ekmFromMasterSecret(c.vers, hs.suite, hs.masterSecret, hs.clientHello.random, hs.hello.random);
-    c.ᏑisHandshakeComplete.Store(true);
+    c.isHandshakeComplete.Store(true);
 
     return default;
 }

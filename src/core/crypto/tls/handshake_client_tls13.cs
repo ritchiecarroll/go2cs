@@ -195,7 +195,7 @@ internal static error handshake⁔(/*this*/ ref clientHandshakeStateTLS13 hs) {
         return new ECHRejectionErrorжerror(Ꮡ(new ECHRejectionError(hs.echContext.retryConfigs)));
     }
 
-    c.ᏑisHandshakeComplete.Store(true);
+    c.isHandshakeComplete.Store(true);
 
     return default;
 }

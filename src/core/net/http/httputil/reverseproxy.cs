@@ -1090,7 +1090,7 @@ partial struct noopCloseReader {
 }
 
 internal static error Close⁔(/*this*/ ж<noopCloseReader> Ꮡncr) {
-    Ꮡncr.Ꮡclosed.Store(true);
+    Ꮡncr.closed.Store(true);
     return default;
 }
 
@@ -1101,7 +1101,7 @@ private static readonly @string reverseProxyDoesAnˢᵇ = "ReverseProxy does an 
 internal static (nint, error) Read⁔(/*this*/ ж<noopCloseReader> Ꮡncr, slice<byte> p) {
     ref var ncr = ref Ꮡncr.DerefOrNull();
 
-    if (Ꮡncr.Ꮡclosed.Load()) {
+    if (Ꮡncr.closed.Load()) {
         return (0, errors.New(reverseProxyDoesAnˢ));
     }
     return ncr.readCloser.Read(p);

@@ -82,14 +82,14 @@ internal static (uintptr, bool) acquire⁔(/*this*/ ж<processHandle> Ꮡph) {
     ref var ph = ref Ꮡph.DerefOrNull();
 
     for (;;) {
-        var refs = Ꮡph.Ꮡrefs.Load();
+        var refs = ph.refs.Load();
         if (refs < 0) {
             throw panic("internal error: negative process handle reference count");
         }
         if (refs == 0) {
             return (0, false);
         }
-        if (Ꮡph.Ꮡrefs.CompareAndSwap(refs, refs + 1)) {
+        if (ph.refs.CompareAndSwap(refs, refs + 1)) {
             return (ph.handle, true);
         }
     }
@@ -100,11 +100,11 @@ internal static void release⁔(/*this*/ ж<processHandle> Ꮡph) {
     ref var ph = ref Ꮡph.DerefOrNull();
 
     for (;;) {
-        var refs = Ꮡph.Ꮡrefs.Load();
+        var refs = ph.refs.Load();
         if (refs <= 0) {
             throw panic("internal error: too many releases of process handle");
         }
-        if (Ꮡph.Ꮡrefs.CompareAndSwap(refs, refs - 1)) {
+        if (ph.refs.CompareAndSwap(refs, refs - 1)) {
             if (refs == 1) {
                 ph.closeHandle();
             }
@@ -129,7 +129,7 @@ internal static ж<Process> newHandleProcess(nint pid, uintptr handle) {
 
     // Start the reference count as 1,
     // meaning the reference from the returned Process.
-    ph.Ꮡrefs.Store(1);
+    ph.refs.Store(1);
 
     var p = Ꮡ(new Process(
         Pid: pid,
@@ -148,7 +148,7 @@ internal static ж<Process> newDoneProcess(nint pid) {
     var p = Ꮡ(new Process(
         Pid: pid
     ));
-    p.Ꮡstate.Store((uint32)statusDone); // No persistent reference, as there is no handle.
+    p.state.Store((uint32)statusDone); // No persistent reference, as there is no handle.
     return p;
 }
 
@@ -161,7 +161,7 @@ internal static (uintptr, processStatus) handleTransientAcquire⁔(/*this*/ ж<P
         throw panic("handleTransientAcquire called in invalid mode");
     }
 
-    var status = (processStatus)Ꮡp.Ꮡstate.Load();
+    var status = (processStatus)Ꮡp.state.Load();
     if (status != statusOK) {
         return (0, status);
     }
@@ -174,7 +174,7 @@ internal static (uintptr, processStatus) handleTransientAcquire⁔(/*this*/ ж<P
     // We always set the status to non-zero before closing the handle.
     // If we get here the status must have been set non-zero after
     // we just checked it above.
-    status = (processStatus)Ꮡp.Ꮡstate.Load();
+    status = (processStatus)Ꮡp.state.Load();
     if (status == statusOK) {
         throw panic("inconsistent process status");
     }
@@ -197,7 +197,7 @@ internal static processStatus pidStatus⁔(/*this*/ ж<Process> Ꮡp) {
         throw panic("pidStatus called in invalid mode");
     }
 
-    return (processStatus)Ꮡp.Ꮡstate.Load();
+    return (processStatus)Ꮡp.state.Load();
 }
 
 // ProcAttr holds the attributes that will be applied to a new process
@@ -305,13 +305,13 @@ internal static processStatus doRelease⁔(/*this*/ ж<Process> Ꮡp, processSta
     ref var p = ref Ꮡp.DerefOrNull();
 
     for (;;) {
-        var state = Ꮡp.Ꮡstate.Load();
+        var state = Ꮡp.state.Load();
         var oldStatus = (processStatus)state;
         if (oldStatus != statusOK) {
             return oldStatus;
         }
 
-        if (!Ꮡp.Ꮡstate.CompareAndSwap(state, (uint32)newStatus)) {
+        if (!Ꮡp.state.CompareAndSwap(state, (uint32)newStatus)) {
             continue;
         }
 

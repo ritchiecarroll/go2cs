@@ -105,7 +105,7 @@ internal static ж<T> LoadOrStore⁔<T>(/*this*/ ж<canonMap<T>> Ꮡm, T keyʗp)
         // Grab the lock and double-check what we saw.
         i.Ꮡmu.Lock();
         n = slot.Load();
-        if ((n == nil || n.isEntry) && !i.Ꮡdead.Load()) {
+        if ((n == nil || n.isEntry) && !i.dead.Load()) {
             // What we saw is still true, so we can continue with the insert.
             break;
         }
@@ -253,7 +253,7 @@ internal static void cleanup⁔<T>(/*this*/ ж<canonMap<T>> Ꮡm, uintptr hash, 
                 // Delete the current node in the parent.
                 var parent = i.parent;
                 parent.Ꮡmu.Lock();
-                i.Ꮡdead.Store(true); // Could be done outside of parent's lock.
+                i.dead.Store(true); // Could be done outside of parent's lock.
                 parent.at(indirect<T>.Ꮡchildren, (ulong)((uintptr)((hash.Rsh(hashShift)) & (uintptr)nChildrenMask))).Store(nil);
                 i.Ꮡmu.Unlock();
                 i = parent;
