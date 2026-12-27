@@ -226,10 +226,6 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
     // deeper each lap, and Native AOT expands the loop to its cut-off (IL3054) for every type a program touches.
     internal virtual ref object? ElementViews => ref Unsafe.NullRef<object?>();
 
-    // Whether this is the box of an array's or a slice's element. A question to the box, for the same reason: the type
-    // test would name ElemRefBox<T> here (ж.SharedPin.cs asks it).
-    internal virtual bool IsElementBox => false;
-
     // The pinned-reinterpret arm of the Reinterpret fallback (element storage only).
     internal virtual ж<TDst>? TryPinnedReinterpret<TDst>() => null;
 

@@ -21,6 +21,10 @@ namespace go;
 // the pin's finalizer frees the handle, as before: the registry holds its box weakly, so nothing here outlives the array.
 public abstract partial class ж<T>
 {
+    // Whether this is the box of an array's or a slice's element. Asked of the box, never as `is ElemRefBox<T>`: naming that
+    // type in ж<T> closes a cycle that Native AOT expands without end (PointerBoxGenericCycleTests; ElementViews is the same).
+    internal virtual bool IsElementBox => false;
+
     // What is noted on a pin is this pointer's alone (NamedByNumber), so one that others share is replaced by one of its own.
     private PinnedBuffer ownPin()
     {
@@ -47,8 +51,6 @@ public abstract partial class ж<T>
             return true;
         }
 
-        // Asked of the box, never as `is ElemRefBox<T>`: naming that type in ж<T> closes a cycle Native AOT expands without
-        // end (PointerBoxGenericCycleTests).
         if (!IsElementBox || PinnableStorage is not { } storage)
             return false;
 
@@ -67,4 +69,9 @@ public abstract partial class ж<T>
             return true;
         }
     }
+}
+
+public sealed partial class ElemRefBox<T>
+{
+    internal override bool IsElementBox => true;
 }
