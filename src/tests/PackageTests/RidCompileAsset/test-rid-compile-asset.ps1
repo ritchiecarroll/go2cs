@@ -223,7 +223,7 @@ function Invoke-OtherPlatformArm([string] $Name, [string[]] $Extra, [bool] $Expe
     if ($runCode -ne 0 -or -not ($run -match 'RID-COMPILE-ASSET: O_CREAT is ')) { return "FAIL ($Name): the fixture did not run clean (exit $runCode)" }
     # -TargetsFile brings the working tree's targets and not its golib, which prints the warning: read the record alone.
     $config = Get-Content -Raw (Join-Path $work 'bin/Debug/net10.0/RidCompileAsset.runtimeconfig.json')
-    $said = if ($TargetsFile) { $config -match "go2cs.BuildRuntimeIdentifier.*$other" } else { [bool]($run -match 'WARNING - files opened with os.O_') }
+    $said = if ($TargetsFile) { $config -match "go2cs.BuildRuntimeIdentifier.*$other" } else { [bool]($run -match 'go2cs: WARNING - ') }
     if ($said -ne $ExpectWarning) { return "FAIL ($Name): $(if ($ExpectWarning) { 'no warning' } else { 'an unexpected warning' }) at start-up" }
     return "PASS ($Name)"
 }
@@ -235,6 +235,14 @@ else {
     $verdicts += Invoke-OtherPlatformArm "OTHER-PLATFORM built for $other" @("-p:GoCompileRuntimeIdentifier=$other") $true
     $verdicts += Invoke-OtherPlatformArm 'OTHER-PLATFORM opt-out' @("-p:GoCompileRuntimeIdentifier=$other", '-p:GoAllowReferenceFlavor=true') $false
     $verdicts += Invoke-OtherPlatformArm 'OTHER-PLATFORM built for its host' @() $false
+    # With the swap off the program has the constants of lib/, the Windows build, whatever platform it names: right on Linux and
+    # Windows, wrong on macOS. (-TargetsFile reads the record of $other, which no such build has.)
+    $verdicts += Invoke-OtherPlatformArm 'OTHER-PLATFORM swap off' @("-p:GoCompileRuntimeIdentifier=$other", '-p:GoRidCompileAssets=false') ($rid.StartsWith('osx') -and -not $TargetsFile)
+    # Between Windows and Linux a project of one's own has nothing wrong, also with the platform given by hand.
+    if (-not $rid.StartsWith('osx')) {
+        $third = if ($rid.StartsWith('win')) { 'linux-x64' } else { 'win-x64' }
+        $verdicts += Invoke-OtherPlatformArm "OTHER-PLATFORM built for $third" @("-p:GoCompileRuntimeIdentifier=$third") $false
+    }
 }
 
 # WIN-ARM64: an unshipped RID of the reference flavour's own operating system builds, with warning GO2CS3004.

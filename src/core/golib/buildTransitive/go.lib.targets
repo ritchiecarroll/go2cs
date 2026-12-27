@@ -65,8 +65,9 @@
   -->
   <PropertyGroup>
     <GoRidCompileAssets Condition="'$(GoRidCompileAssets)' == ''">true</GoRidCompileAssets>
-    <!-- Set already: by a conversion's Directory.Build.props, for the platform the module was converted for. -->
-    <_GoCompileRidConverted Condition="'$(GoCompileRuntimeIdentifier)' != ''">true</_GoCompileRidConverted>
+    <!-- Set already by a conversion's Directory.Build.props, for the platform the module was converted for. That file sets
+         Go2csArtifactsRoot too, in every release; an identifier given by hand to a project of one's own comes without it. -->
+    <_GoCompileRidConverted Condition="'$(GoCompileRuntimeIdentifier)' != '' and '$(Go2csArtifactsRoot)' != ''">true</_GoCompileRidConverted>
     <GoCompileRuntimeIdentifier Condition="'$(GoCompileRuntimeIdentifier)' == ''">$(RuntimeIdentifier)</GoCompileRuntimeIdentifier>
     <GoCompileRuntimeIdentifier Condition="'$(GoCompileRuntimeIdentifier)' == ''">$(NETCoreSdkPortableRuntimeIdentifier)</GoCompileRuntimeIdentifier>
     <GoCompileRuntimeIdentifier Condition="'$(GoCompileRuntimeIdentifier)' == ''">$(NETCoreSdkRuntimeIdentifier)</GoCompileRuntimeIdentifier>
@@ -79,8 +80,13 @@
        (GoHostOfRecord.DescribeProgram) reads this at start-up and warns on another operating system. A conversion names its own
        target here (GoCompileRuntimeIdentifier in its Directory.Build.props). GoAllowReferenceFlavor=true, which says that
        the mismatch is meant, leaves it out, and with it the warning. -->
-  <ItemGroup Condition="'$(GoAllowReferenceFlavor)' != 'true' and '$(GoCompileRuntimeIdentifier)' != ''">
-    <RuntimeHostConfigurationOption Include="go2cs.BuildRuntimeIdentifier" Value="$(GoCompileRuntimeIdentifier)" />
+  <PropertyGroup>
+    <_GoRecordedRuntimeIdentifier>$(GoCompileRuntimeIdentifier)</_GoRecordedRuntimeIdentifier>
+    <!-- With the swap off the program compiles against lib/, the Windows build, and has its constants. -->
+    <_GoRecordedRuntimeIdentifier Condition="'$(GoRidCompileAssets)' != 'true' and '$(_GoCompileRidConverted)' != 'true'">win-x64</_GoRecordedRuntimeIdentifier>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(GoAllowReferenceFlavor)' != 'true' and '$(_GoRecordedRuntimeIdentifier)' != ''">
+    <RuntimeHostConfigurationOption Include="go2cs.BuildRuntimeIdentifier" Value="$(_GoRecordedRuntimeIdentifier)" />
     <RuntimeHostConfigurationOption Include="go2cs.BuildRuntimeIdentifierConverted" Value="true" Condition="'$(_GoCompileRidConverted)' == 'true'" />
   </ItemGroup>
 
