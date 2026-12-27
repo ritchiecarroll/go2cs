@@ -9272,12 +9272,15 @@ new one. It then compared the element with itself, and a func that is not nil is
 **Symptom.** With `-tests`, the test project of a package did not build. The package's tests were in a `_test` package that
 converted between a struct of the package under test and a struct of its own, such as `m := mine(chk.Named{N: "x"})` or
 `chk.Named(m)`. The error was `CS0246` in a generated file, naming the package's struct, or `CS0555` where the two structs had one
-name. A conversion between two structs of the package under test, `chk.Twin(chk.Named{})`, stopped it with `CS0103`.
+name. A conversion between two structs of the package under test, `chk.Twin(chk.Named{})`, stopped it with `CS0103`, and
+so did, with `CS0246`, a literal of a struct of the package under test whose field has an unnamed struct type,
+`chk.Lit{V: struct{ X int }{3}}` (`'Lit_V' could not be found`).
 
 **Cause.** It took a suite whose test project compiles the package's own source files too. The test project then has two package
 classes, and the C# conversion operator named the package's struct without its class.
 
-**Workaround.** Copy the fields: `m := mine{N: v.N}`.
+**Workaround.** Copy the fields: `m := mine{N: v.N}`. For an unnamed struct field, declare the variable and set the field after:
+`var x chk.Lit`, `x.V.X = 3`.
 
 **Fixed in the release after 1.26.12.2.** Convert again with that release.
 <!-- Issue 118 (C2, claude/c2-i75-test-package-conversion, 2026-12-27); first written 2026-12-22 (C2) at f2016d7b96.
@@ -9287,4 +9290,6 @@ classes, and the C# conversion operator named the package's struct without its c
      go2cs-gen writes for two foreign structs, which it does not write for two types of one assembly. Run on linux/amd64: a
      module with 11 tests over structs of one, two and nested fields, the same name on both sides, generic, func, slice and map
      types, and a third package's struct: does not build at 77a69fd688, 11 of 11 with the cure. Guards: GenTests
-     RecompiledSuiteConversionTests, and TestARecompiledSuiteConvertsThePackagesStructsByACast. -->
+     RecompiledSuiteConversionTests, and TestARecompiledSuiteConvertsThePackagesStructsByACast. The unnamed struct field is J441
+     (claude/c2-j441-lifted-type-in-recompiled-suite): the C# type lies in the package's class, and the external suite now names it in
+     full (recompiledClassQualifier); TestARecompiledSuiteNamesThePackagesUnnamedTypesInFull. -->

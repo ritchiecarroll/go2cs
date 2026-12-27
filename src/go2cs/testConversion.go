@@ -2960,7 +2960,11 @@ func seedProductionAliasLifts(pkg *packages.Package, productionInfoPath string) 
 // Unlike seedProductionAliasLifts this needs no go/types scope walk: productionDynamicTypeNames is
 // keyed by structural SIGNATURE, exactly what GoDynamicTypeLift already publishes, so the parsed
 // records populate it directly.
-func seedProductionDynamicTypeLifts(productionInfoPath string) {
+//
+// Under the recompile model an EXTERNAL variant shares the assembly with the production class but not the class itself, and
+// no project-wide `using static` reaches it as one does under the reference models. qualifier names that class then, so a
+// `chk.Lit{V: struct{ X int }{3}}` in chk_test names chk_package's Lit_V in full; it is "" everywhere else.
+func seedProductionDynamicTypeLifts(productionInfoPath, qualifier string) {
 	published, err := parseDynamicTypeLifts(productionInfoPath)
 
 	if err != nil || len(published) == 0 {
@@ -2974,7 +2978,7 @@ func seedProductionDynamicTypeLifts(productionInfoPath string) {
 	}
 
 	for _, entry := range published {
-		productionDynamicTypeNames[entry[0]] = entry[1]
+		productionDynamicTypeNames[entry[0]] = qualifier + entry[1]
 	}
 
 	packageLock.Unlock()
@@ -3378,7 +3382,7 @@ func convertTestVariant(pkg *packages.Package, testEntries []FileEntry, outputPa
 		loadPackageImplements(productionInfoPath, productionName, strings.TrimSuffix(pkg.PkgPath, "_test"))
 		seedProductionAliasLifts(pkg, productionInfoPath)
 		seedProductionInterfaceAliases(pkg, productionInfoPath, options)
-		seedProductionDynamicTypeLifts(productionInfoPath)
+		seedProductionDynamicTypeLifts(productionInfoPath, options.recompiledClassQualifier())
 		seedProductionArrayDimsCompanions(productionInfoPath)
 	}
 
@@ -3389,7 +3393,7 @@ func convertTestVariant(pkg *packages.Package, testEntries []FileEntry, outputPa
 	// name: production's class is the one both variants can already reach, and the bridge's is a
 	// narrower scope.
 	if options.testExternalVariant {
-		seedInternalTestDynamicTypeLifts()
+		seedInternalTestDynamicTypeLifts(options.recompiledClassQualifier())
 	}
 
 	allEntries := make([]FileEntry, 0, len(pkg.Syntax))
