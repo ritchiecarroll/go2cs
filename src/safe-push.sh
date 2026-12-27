@@ -37,6 +37,10 @@ step() { printf '\n== %s\n' "$*"; }
 # the gate and by the self-test's cache control, so the two cannot drift apart when it moves again.
 GUARD_PKG="src/go2cs/internal/repoguard"
 
+# How long the guard may run. Go's own limit is 10 minutes, and on a box with other work running the guard needs more:
+# 2026-12-26 and -27 it was cut off twice, and the push read as a finding. The self-test shortens it to make a time-out.
+GUARD_TIMEOUT="${SAFE_PUSH_GUARD_TIMEOUT:-60m}"
+
 BRANCH=""; REF="HEAD"; ANNOUNCED=""; NEW=0; DRY=0; SELFTEST=0; REMOTE="origin"
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -94,7 +98,7 @@ security_gate() {
   command -v go >/dev/null 2>&1 || \
     die "the Go toolchain is required to run the repository security guard, and a push that cannot run it is not gated"
 
-  printf '   delegating to %s/fleetIdentifierCensus_test.go (the repo guard, not a second denylist)\n' "$GUARD_PKG"
+  printf '   delegating to %s/fleetIdentifierCensus_test.go (the repo guard, not a second denylist), limit %s\n' "$GUARD_PKG" "$GUARD_TIMEOUT"
 
   # ⚠ `-count=1` IS LOAD-BEARING AND IS ASSERTED, NOT MERELY WRITTEN (coordinator requirement,
   # 2026-09-06). Without it cmd/go's test cache can serve this invocation, and the gate then reports
@@ -113,10 +117,16 @@ security_gate() {
   # them -- `go test` treats a -run that matches nothing as success. A package pattern that has
   # drifted from where the guard lives is the vacuous green in its quietest form.
   local guard_out
-  guard_out=$( cd "$root/src/go2cs" && go test -count=1 \
+  guard_out=$( cd "$root/src/go2cs" && go test -count=1 -timeout "$GUARD_TIMEOUT" \
       -run 'TestNoFleetIdentifiersInTrackedFiles|TestFleetIdentifierScannerFiresAndRestores|TestFleetIdentifierClearancesAreLive' "./${GUARD_PKG#src/go2cs/}" 2>&1 )
   rc=$?
-  [ $rc -eq 0 ] || die "repository fleet-identifier guard FAILED (exit $rc) -- NOT pushed. Re-run it directly in $GUARD_PKG to see the findings."
+  if [ $rc -ne 0 ]; then
+    printf '   the last lines of the guard:\n%s\n' "$(printf '%s\n' "$guard_out" | tail -n 40)" >&2
+    case "$guard_out" in
+      *'panic: test timed out after'*) die "repository fleet-identifier guard RAN OUT OF TIME (limit $GUARD_TIMEOUT) -- NOT pushed. That is no finding: run the push again when the box is less busy." ;;
+    esac
+    die "repository fleet-identifier guard FAILED (exit $rc) -- NOT pushed. Its last lines are above; for all of them run it directly in $GUARD_PKG."
+  fi
   case "$guard_out" in
     *'(cached)'*) die "the security gate's inner run was CACHED, so it checked nothing -- an arm whose inner run was cached is not an arm. Restore -count=1 in security_gate." ;;
     *'[no tests to run]'*|*'[no test files]'*) die "the security gate's inner run selected NO tests, so it checked nothing -- the package pattern no longer reaches $GUARD_PKG." ;;
@@ -274,6 +284,19 @@ self_test() {
   # on the hermetic origin exercises the whole chain including the remote verification.
   pass 'real push to a new branch' 'SAFEPUSH OK' \
       bash "$0" --branch fresh --remote "$bare" --ref 'HEAD~1' --new
+
+  # THE GUARD'S LIMIT. The push above ran with the one this script sets, not with go test's 10 minutes; and a guard that
+  # is cut off says so, shows its last lines (go test ends them with FAIL and the package), and does not push.
+  case "$out" in
+    *'limit 60m'*) printf '  ok   %-30s the guard of a push may run for 60 minutes\n' 'guard limit' ;;
+    *) printf '  FAIL %-30s the push did not report a guard limit of 60m:\n%s\n' 'guard limit' "$out"; fails=$((fails+1)) ;;
+  esac
+  arm 'a guard cut off is no finding' 'RAN OUT OF TIME (limit 1ms)' \
+      env SAFE_PUSH_GUARD_TIMEOUT=1ms bash "$0" --branch late --remote "$bare" --ref 'HEAD~1' --new
+  case "$out" in
+    *'the last lines of the guard:'*'FAIL'*"${GUARD_PKG#src/}"*) printf '  ok   %-30s a guard that fails shows its last lines\n' 'guard output shown' ;;
+    *) printf '  FAIL %-30s the guard failed and its last lines were not shown:\n%s\n' 'guard output shown' "$out"; fails=$((fails+1)) ;;
+  esac
 
   # CAPTURE -- a FAILING push must abort, not be read as success. This is the arm for the trap that
   # started the whole exercise: `git push | tail` then `$?` reported rc=0 over a REJECTED push. The
