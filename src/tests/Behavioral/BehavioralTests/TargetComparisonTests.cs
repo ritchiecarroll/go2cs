@@ -3505,6 +3505,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckPointerToWitnessedGeneric() => CheckTarget("PointerToWitnessedGeneric");
 
     [TestMethod]
+    public void CheckPointerUnderConstraintsOfOneName() => CheckTarget("PointerUnderConstraintsOfOneName");
+
+    [TestMethod]
     public void CheckPointerUnionNilCompare() => CheckTarget("PointerUnionNilCompare");
 
     [TestMethod]

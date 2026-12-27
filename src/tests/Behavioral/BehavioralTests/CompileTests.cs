@@ -3502,6 +3502,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckPointerToWitnessedGeneric() => CheckTarget("PointerToWitnessedGeneric");
 
     [TestMethod]
+    public void CheckPointerUnderConstraintsOfOneName() => CheckTarget("PointerUnderConstraintsOfOneName");
+
+    [TestMethod]
     public void CheckPointerUnionNilCompare() => CheckTarget("PointerUnionNilCompare");
 
     [TestMethod]

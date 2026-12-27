@@ -3825,33 +3825,6 @@ Tracked in [#104](https://github.com/ritchiecarroll/go2cs/issues/104).
      (control: probe g27z reads 1; the same walk counts 59 non-zero array type arguments). Guards: ArrayTypeArgZeroRefusals, TestArrayTypeArgZero,
      GolibTests.GoZeroArrayRefusalTests. -->
 
-## <a id="a-pointer-for-two-constraints-of-one-name-does-not-build"></a>A pointer used for two constraints of one name, from two packages, does not build {#a-pointer-for-two-constraints-of-one-name-does-not-build}
-
-**Symptom.** One package calls two generic functions with the same pointer type, and their constraints are interfaces of one
-name from two packages, whatever the packages are called:
-
-```go
-func one[T api.Object](t T) string  { return t.Namea() }
-func two[T meta.Object](t T) string { return t.Nameb() }
-
-one(i) // i is an *item
-two(i)
-```
-
-Go builds it. The converted project does not build: CS0102, "already contains a definition for 'itemжObjectᴾ'", with CS0111
-and CS0579 beside it. The functions may be another package's. A value type is right, and so is a pointer where the function
-takes the constraint through a slice or a func type. go2cs 1.26.12.1 fails the same way.
-
-**Cause.** The class that carries the pointer into such a function is named from the pointer's type and the interface's name,
-without the interface's package, so the two constraints share one class.
-
-**Workaround.** Where the function is yours, declare one of the constraints under a name of its own,
-`type metaObject interface{ meta.Object }`, and constrain the function with it.
-
-<!-- 2026-12-27 (C4): found beside issue 117 with one program of the shape above, on linux/amd64 beside go run at 1.26.12: fails with the
-     published 1.26.12.1 and with January's converter; the workaround and the value type print Go's answers with both. The name is
-     nonSelfConstraintProxyFor's (nonSelfConstraintProxy.go) and EmitConstraintProxy's (ImplementGenerator.cs). -->
-
 ## <a id="two-packages-of-one-name-one-under-another-name-can-fail-to-build"></a>Two packages of one name used by one package, one of them under another name or by a dot import, can fail to build {#two-packages-of-one-name-one-under-another-name-can-fail-to-build}
 
 **Symptom.** The build stops with CS0030, "Cannot convert type 'go.app.one.stats_package.Rec' to
@@ -7191,6 +7164,38 @@ These issues are fixed and affect only the releases each entry names.
      releases before 1.26.11.1". The named-context shift entry below is in 1.26.11.1 itself (its Limitations bullet is
      at nuget-1.26.11.1, line 236 of that tag's Limitations page) and cured on master, so the sentence now says what every entry here
      shares. -->
+
+## <a id="a-pointer-for-two-constraints-of-one-name-does-not-build"></a>With go2cs 1.26.12.1 or earlier, a pointer used for two constraints of one name, from two packages, does not build {#a-pointer-for-two-constraints-of-one-name-does-not-build}
+
+**Symptom.** One package calls two generic functions with the same pointer type, and their constraints are interfaces of one
+name from two packages, whatever the packages are called:
+
+```go
+func one[T api.Object](t T) string  { return t.Namea() }
+func two[T meta.Object](t T) string { return t.Nameb() }
+
+one(i) // i is an *item
+two(i)
+```
+
+Go builds it. The converted project does not build: CS0102, "already contains a definition for 'itemжObjectᴾ'", with CS0111
+and CS0579 beside it. The functions may be another package's. A value type is right, and so is a pointer where the function
+takes the constraint through a slice or a func type.
+
+**Cause.** The class that carries the pointer into such a function is named from the pointer's type and the interface's name,
+without the interface's package, so the two constraints share one class.
+
+Fixed on master after go2cs 1.26.12.1, in the converter and the packages: convert the module again with both.
+
+**Workaround on 1.26.12.1.** Where the function is yours, declare one of the constraints under a name of its own,
+`type metaObject interface{ meta.Object }`, and constrain the function with it.
+
+<!-- 2026-12-27 (C4): found beside issue 117 with one program of the shape above, on linux/amd64 beside go run at 1.26.12: fails with the
+     published 1.26.12.1 and with January's converter; the workaround and the value type print Go's answers with both. The name is
+     nonSelfConstraintProxyFor's (nonSelfConstraintProxy.go) and EmitConstraintProxy's (ImplementGenerator.cs). -->
+<!-- 2026-12-27 (C4, claude/c4-fix-proxies-of-one-name; J487): the name takes the package where two pairs of a package would meet
+     (proxyNameCollisions.go), and the record gives it to go2cs-gen (ProxyName). Two packages' types of one name under one constraint
+     are the same case. Row PointerUnderConstraintsOfOneName. -->
 
 ## <a id="generic-functions-constrained-by-two-interfaces-of-one-name-do-not-build"></a>With go2cs 1.26.12.1 or earlier, generic functions constrained by two interfaces of one name, from two packages of one name, do not build {#generic-functions-constrained-by-two-interfaces-of-one-name-do-not-build}
 

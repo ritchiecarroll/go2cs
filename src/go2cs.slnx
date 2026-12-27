@@ -611,6 +611,11 @@
     <Project Path="tests/Behavioral/PointerToLiteralAssert/PointerToLiteralAssert.csproj" />
     <Project Path="tests/Behavioral/PointerToWitnessedGeneric/PointerToWitnessedGeneric.csproj" />
     <Project Path="tests/Behavioral/PointerToWitnessedGeneric/lib/PointerToWitnessedGeneric.lib.csproj" />
+    <Project Path="tests/Behavioral/PointerUnderConstraintsOfOneName/PointerUnderConstraintsOfOneName.csproj" />
+    <Project Path="tests/Behavioral/PointerUnderConstraintsOfOneName/api/PointerUnderConstraintsOfOneName.api.csproj" />
+    <Project Path="tests/Behavioral/PointerUnderConstraintsOfOneName/gen/PointerUnderConstraintsOfOneName.gen.csproj" />
+    <Project Path="tests/Behavioral/PointerUnderConstraintsOfOneName/meta/PointerUnderConstraintsOfOneName.meta.csproj" />
+    <Project Path="tests/Behavioral/PointerUnderConstraintsOfOneName/v1/api/PointerUnderConstraintsOfOneName.v1.api.csproj" />
     <Project Path="tests/Behavioral/PointerVariableNumberRefused/PointerVariableNumberRefused.csproj" />
     <Project Path="tests/Behavioral/PredeclaredTypeNames/PredeclaredTypeNames.csproj" />
     <Project Path="tests/Behavioral/PredeclaredTypeNames/lib/PredeclaredTypeNames.lib.csproj" />

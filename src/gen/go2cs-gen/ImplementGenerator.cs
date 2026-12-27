@@ -648,7 +648,7 @@ public class ImplementGenerator : ISourceGenerator
 
                 if (closedConstraint || SymbolEqualityComparer.Default.Equals(interfaceType.ContainingAssembly, context.Compilation.Assembly) ||
                     ((INamedTypeSymbol)interfaceType).OriginalDefinition.TypeParameters.Length == 0)
-                    EmitConstraintProxy(context, structType, (INamedTypeSymbol)interfaceType, closedConstraint, packageNamespace, packageName, packageClassName, usingStatements, emittedHintNames, emittedGenericPointerAdapters, foreignPromotions);
+                    EmitConstraintProxy(context, structType, (INamedTypeSymbol)interfaceType, closedConstraint, arguments.FirstOrDefault(arg => arg.name.Equals("ProxyName")).value?.Trim().Trim('"'), packageNamespace, packageName, packageClassName, usingStatements, emittedHintNames, emittedGenericPointerAdapters, foreignPromotions);
                 else
                     EmitConstraintProxyBind(context, attributeSyntax, structType, (INamedTypeSymbol)interfaceType, packageNamespace, packageName, packageClassName, usingStatements, emittedHintNames, emittedGenericPointerAdapters, foreignPromotions);
 
@@ -3057,7 +3057,7 @@ public class ImplementGenerator : ISourceGenerator
     // conversions and one forwarder per interface method (the body forwards to the box's like-named
     // extension; the implicit conversions marshal every self-typed T argument/result). See
     // ConstraintProxyImplTemplate for the rationale.
-    private static void EmitConstraintProxy(GeneratorExecutionContext context, ITypeSymbol elementType, INamedTypeSymbol interfaceType, bool closedInterface, string packageNamespace, string packageName, string packageClassName, string[] usingStatements, HashSet<string> emittedHintNames, HashSet<string> emittedProxies, ForeignPromotions foreignPromotions)
+    private static void EmitConstraintProxy(GeneratorExecutionContext context, ITypeSymbol elementType, INamedTypeSymbol interfaceType, bool closedInterface, string? recordedName, string packageNamespace, string packageName, string packageClassName, string[] usingStatements, HashSet<string> emittedHintNames, HashSet<string> emittedProxies, ForeignPromotions foreignPromotions)
     {
         // A GENERIC element (`GoImplement(typeof(box<>), typeof(lener), ConstraintProxy = true)`) takes one proxy class
         // generic over the element's own parameters, `boxжlenerᴾ<T>`, which a call names at the element's arguments.
@@ -3087,8 +3087,9 @@ public class ImplementGenerator : ISourceGenerator
 
         // Proxy name element-simple + ж + interface-simple — MUST match the converter's
         // type-argument rendering at the constrained instantiation. The non-self proxy adds a suffix: the same-package
-        // POINTER ADAPTER is already named element + ж + interface, and the two classes coexist for one pair.
-        string proxyName = $"{elementType.Name}{PointerPrefix}{interfaceDef.Name}{(nonSelf ? NonSelfConstraintProxySuffix : "")}";
+        // POINTER ADAPTER is already named element + ж + interface, and the two classes coexist for one pair. The record
+        // gives the name where two pairs would share it (the converter's proxyNameCollisions.go).
+        string proxyName = recordedName ?? $"{elementType.Name}{PointerPrefix}{interfaceDef.Name}{(nonSelf ? NonSelfConstraintProxySuffix : "")}";
 
         // The boxed pointee, fully qualified so a FOREIGN element resolves (nistec.P224Point used
         // from crypto/elliptic).
