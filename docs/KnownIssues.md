@@ -984,6 +984,7 @@ slice, `xs := []*int{&n}` and `unsafe.Slice(&xs[0], 1)`, or convert the elements
 <a id="the-packages-do-not-ship-linux-arm64"></a>
 
 Tracked in [#101](https://github.com/ritchiecarroll/go2cs/issues/101).
+
 ## <a id="some-widely-used-modules-do-not-convert-yet"></a>Some widely used modules do not convert yet {#some-widely-used-modules-do-not-convert-yet}
 
 **Symptom.** Converting one of the modules below, or a program that imports a listed package, ends with exit code 1.
@@ -1485,7 +1486,6 @@ Tracked in [#99](https://github.com/ritchiecarroll/go2cs/issues/99).
      `*p` and unsafe.Slice(&d[i], 8) as Go; `d[i:j]`, `d[i:j:k]` "native-backed slice: length 281474976710655 exceeds the
      2147483591-element window"; `d[i]` as a value "has no array<T> to dereference" (its advice, `p[:]`, is refused for this
      length). GolibTests AnElementOfAnArrayLongerThanASpanIsTakenAtItsAddress. -->
-
 
 ## <a id="a-project-converted-with-an-earlier-release-takes-newer-go-packages"></a>A project converted with an earlier release takes newer go.* packages and does not build {#a-project-converted-with-an-earlier-release-takes-newer-go-packages}
 
@@ -2046,7 +2046,6 @@ the same space there, and it has neither `-probe-cache` nor `GO2CS_PROBE_CACHE`.
      for plain and -recurse conversions, with -stack-append=on|off|auto (COORD 2026-11-24 17:50Z, on P5's scout). With
      the hint off, collectStackAppendHints returns before any harvest, so no probe build runs and the cache directory is
      never created (TestStackAppendOffRunsNoProbe, with the gate removed it reads 4 harvests and the cache created). -->
-
 
 ## <a id="by-default-cap-after-appending-to-a-slice-that-does-not-escape-can-differ-from-go"></a>By default, `cap()` after appending to a slice that does not escape can differ from Go {#by-default-cap-after-appending-to-a-slice-that-does-not-escape-can-differ-from-go}
 
@@ -3123,6 +3122,7 @@ Tracked in [#105](https://github.com/ritchiecarroll/go2cs/issues/105) and [#161]
      Since P3 MUST-FIX 1, a converted program's own test host and a C# host
      of a program run the program's initialization at once from its module initializer (initProgram), so the second
      limit now covers them too, as its Symptom line says: .NET's order, and the goroutine that waits from `init`. -->
+
 ## <a id="another-packages-unexported-interface-method-met-through-an-embedded-struct-is-refused"></a>Another package's unexported interface method, met through an embedded struct, is refused {#another-packages-unexported-interface-method-met-through-an-embedded-struct-is-refused}
 
 **Symptom.** Converting a package stops with error `GO2CS2016` at a conversion such as `lib.CallM(u)` or
@@ -5309,6 +5309,7 @@ Tracked in [#142](https://github.com/ritchiecarroll/go2cs/issues/142).
      The two plain-function arms are what train 29's function refusals name; the first of them is the ruled
      follow-up. The working shape, a function that hands P to a generic type whose methods use P as a value, is the
      behavioral row PointerCoreTypeDynamic, which lands with the seated branch. -->
+
 ## <a id="a-struct-that-embeds-an-interface-panics-in-another-packages-generic-type"></a>A struct that embeds an interface panics as the type argument of another package's generic type {#a-struct-that-embeds-an-interface-panics-in-another-packages-generic-type}
 
 **Symptom.** New in go2cs 1.26.12.1. A struct has a method only from an interface that it embeds, and the struct is the type
@@ -7270,6 +7271,30 @@ These issues are fixed and affect only the releases each entry names.
      at nuget-1.26.11.1, line 236 of that tag's Limitations page) and cured on master, so the sentence now says what every entry here
      shares. -->
 
+## <a id="on-linux-and-macos-lines-in-os-net-syscall-and-runtime-can-be-wrong"></a>With go2cs 1.26.12.1 or earlier, on Linux and macOS, a traceback gives wrong lines in `os`, `net`, `syscall` and others {#on-linux-and-macos-lines-in-os-net-syscall-and-runtime-can-be-wrong}
+
+**Symptom.** In a program that references the `go.*` packages and is built with `dotnet build` or `dotnet run`, the lines that a
+traceback, `runtime.Caller` or `runtime.CallersFrames` gives inside a package with a build of its own for each platform are another
+function's: `os.Expand` is reported at `env.go:66`, where Go has `env.go:35`, and a frame of `syscall.Syscall` can name a C# file of the
+Windows build. There is **no message**. These packages are `os`, `net`, `syscall`, `runtime`, `time`, `path/filepath` and others: 43 in
+all. The names of the functions are right, and so are the lines of your own code and of the other packages.
+
+**Cause.** The build puts the symbol file of the Windows build beside the program, and the runtime read it for the Linux or macOS
+build of the same package.
+
+**Fix.** Fixed in the release after go2cs 1.26.12.1; build with its packages.
+
+**Workaround on 1.26.12.1.** Name the platform: `dotnet build -r linux-x64`, or `dotnet run -r linux-x64`. A `dotnet publish` of a
+converted program names it by itself, and its lines are right.
+<!-- 2026-12-27 (P2, J420, found by P3 as a frame of syscall.Syscall at line 1405 of the Windows build's syscall_windows.cs). A program that
+     prints the frames above a callback of os.Expand, filepath.WalkDir, io.WriteString, time.AfterFunc, net/http and io.Copy, beside
+     go run at 1.26.12 on linux/amd64 with the published 1.26.12.1: os.Expand, os.genericWriteTo and os.(*File).WriteTo wrong; with
+     -r linux-x64, with dotnet publish and with the cure every line is Go's. macOS follows from the same rule and was not run. Two halves:
+     go.lib.targets (GoCopyPlatformSymbols) copies the platform's .pdb files beside their assemblies, and managed_impl.cs reads a
+     .pdb beside the program only when its id is the assembly's. The gate is test-package-symbols.ps1's RUN arm, which read only the
+     folder of the program before: with the published 1.26.12.1 and 1.26.11.1, 0 of 14 assemblies under runtimes/linux-x64 have their
+     .pdb; with the cured go.lib, 14 of 14. -->
+
 ## <a id="a-type-with-thousands-of-methods-takes-the-c-compiler-very-long"></a>With go2cs 1.26.11.1 or earlier, a type with thousands of methods takes the C# compiler very long {#a-type-with-thousands-of-methods-takes-the-c-compiler-very-long}
 
 **Symptom.** The build of a converted module seems to hang on one project, with the C# compiler busy on one processor core
@@ -8120,6 +8145,7 @@ the methods the target needs: `type ints struct{ g ifc.Getter[[]int] }` with a `
      not run: nuget-1.26.11.1's valueAdapterTypeRef (interfaceConversion.go, lines 1086 to 1112 at that tag) composes
      the adapter's class name from the source type name with its type arguments, the spelling measured red (CS1002)
      at the seat base. -->
+
 ## <a id="with-go2cs-126111-or-earlier-array-views-through-a-defined-pointer-type"></a>With go2cs 1.26.11.1 or earlier, views of an array through a defined pointer type do not follow Go {#with-go2cs-126111-or-earlier-array-views-through-a-defined-pointer-type}
 
 **Symptom.** A view of memory as an array, `(*[N]T)(p)`, where `p` has a defined type, fails in four shapes:

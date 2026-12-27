@@ -3267,11 +3267,15 @@ partial class runtime_package
     }
 
     // The assembly's portable PDB: embedded in the image, or `<name>.pdb` beside the assembly, or
-    // beside the application for a single-file host, whose bundled assemblies have no location.
+    // beside the application for a single-file host, whose bundled assemblies have no location. A build with no
+    // RuntimeIdentifier leaves the Windows assembly's PDB there while the platform's own assembly runs from
+    // runtimes/<rid>/, so one with another id is not read: its lines belong to other functions.
     private static System.Reflection.Metadata.MetadataReaderProvider? openPortablePdb(System.Reflection.Assembly assembly)
     {
         try
         {
+            System.Guid? id = null; // the assembly's PDB id, where its image can be read
+
             #pragma warning disable IL3000 // Location is empty for a bundled assembly, which the fallback below covers.
             string location = assembly.Location;
             #pragma warning restore IL3000
@@ -3284,6 +3288,9 @@ partial class runtime_package
                 {
                     if (entry.Type == System.Reflection.PortableExecutable.DebugDirectoryEntryType.EmbeddedPortablePdb)
                         return pe.ReadEmbeddedPortablePdbDebugDirectoryData(entry);
+
+                    if (entry.Type == System.Reflection.PortableExecutable.DebugDirectoryEntryType.CodeView)
+                        id = pe.ReadCodeViewDebugDirectoryData(entry).Guid;
                 }
 
                 if (pe.TryOpenAssociatedPortablePdb(location, path => System.IO.File.Exists(path) ? System.IO.File.OpenRead(path) : null, out System.Reflection.Metadata.MetadataReaderProvider? associated, out _))
@@ -3297,7 +3304,17 @@ partial class runtime_package
                 string beside = System.IO.Path.Combine(AppContext.BaseDirectory, name + ".pdb");
 
                 if (System.IO.File.Exists(beside))
-                    return System.Reflection.Metadata.MetadataReaderProvider.FromPortablePdbStream(System.IO.File.OpenRead(beside));
+                {
+                    var symbols = System.Reflection.Metadata.MetadataReaderProvider.FromPortablePdbStream(System.IO.File.OpenRead(beside));
+
+                    if (id is null || symbols.GetMetadataReader().DebugMetadataHeader is { } header &&
+                        new System.Reflection.Metadata.BlobContentId(header.Id).Guid == id)
+                    {
+                        return symbols;
+                    }
+
+                    symbols.Dispose();
+                }
             }
         }
         catch (Exception)

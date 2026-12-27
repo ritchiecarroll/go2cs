@@ -347,9 +347,12 @@ with the symbols, `none` without. `test-package-symbols.ps1` restores it into a 
 feed under test ONLY and everything else (the runtime and ILCompiler packs a publish needs) from nuget.org:
 
 - RUN: `dotnet run` resolves the frame, and every dependency assembly in the build output has its `.pdb` beside it
-  with the matching debug id (the RID-specific packages' assemblies included);
+  with the matching debug id, and so has every assembly under `runtimes/<this platform>/`, the ones that run of a
+  platform-split package;
 - PUBLISH: a single-file, self-contained publish for the host's RID, twice into one folder, resolves it both times;
-- FDD: a framework-dependent publish that is not single-file resolves it, the `.pdb` matching as in RUN;
+- FDD: a framework-dependent publish that is not single-file resolves it, the `.pdb` matching as in RUN. It names the
+  platform, so it holds one build of each package, and the frame of `os.Expand` must have the same line there and in
+  RUN, through `runtime.CallersFrames` and in the text of a panic;
 - OFF: with `-p:GoCopyPackageSymbols=false` the output is today's (`none`, no dependency `.pdb`): the off switch,
   and the proof the arms above can fail;
 - AOT (`-Aot`, or `-AotOnly` for this arm alone; needs the ILCompiler packages and the native toolchain): a Native AOT
