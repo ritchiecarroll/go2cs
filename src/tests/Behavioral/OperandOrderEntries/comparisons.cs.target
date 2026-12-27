@@ -149,34 +149,34 @@ internal static void init() {
     line("both elements then a call", [GoFunc("init.0.func25")] () => slice<any>([Ꮡme.ValueSlot["k"] == Ꮡme.ValueSlot["j"], Ꮡma.ValueSlot["k"] == Ꮡma.ValueSlot["k"], nʗ16()]));
     var nʗ17 = n;
     var pʗ7 = p;
-    line("in an &&", [GoFunc("init.0.func26")] () => slice<any>([Ꮡme.ValueSlot["k"] == new pt(1, 2) && nʗ17() > 0, Ꮡme.ValueSlot["k"] == pʗ7() || k == "j"u8]));
+    line("in an &&", [GoFunc("init.0.func26")] () => slice<any>([Ꮡme.ValueSlot["k"] == new pt(1, 2) && nʗ17() > 0, ((pʗ7()) is var evalᴛ25 && Ꮡme.ValueSlot["k"] == evalᴛ25) || k == "j"u8]));
     var nʗ18 = n;
     line("element of an element", [GoFunc("init.0.func27")] () => {
-        var evalᴛ25 = nʗ18();
-        var evalᴛ26 = Ꮡme.ValueSlot["k"].a == evalᴛ25 - 99;
-        var evalᴛ27 = nʗ18();
-        return slice<any>([evalᴛ26, Ꮡma.ValueSlot["k"][0] == evalᴛ27 - 89]);
+        var evalᴛ26 = nʗ18();
+        var evalᴛ27 = Ꮡme.ValueSlot["k"].a == evalᴛ26 - 99;
+        var evalᴛ28 = nʗ18();
+        return slice<any>([evalᴛ27, Ꮡma.ValueSlot["k"][0] == evalᴛ28 - 89]);
     });
     old();
-    var evalᴛ28 = p();
-    if (me["k"] == evalᴛ28) {
+    var evalᴛ29 = p();
+    if (me["k"] == evalᴛ29) {
         fmt.Println("if: equal");
     } else {
         old();
-        var evalᴛ29 = p();
-        if (me["k"] != evalᴛ29) {
+        var evalᴛ30 = p();
+        if (me["k"] != evalᴛ30) {
             fmt.Println("else if: differs");
         }
     }
     old();
-    var evalᴛ30 = p();
-    var v = me["k"] == evalᴛ30;
+    var evalᴛ31 = p();
+    var v = me["k"] == evalᴛ31;
     old();
-    var evalᴛ31 = a();
-    bool w = ma["k"] == evalᴛ31;
+    var evalᴛ32 = a();
+    bool w = ma["k"] == evalᴛ32;
     old();
-    var evalᴛ32 = p();
-    var (s, t) = (me["k"] == evalᴛ32, me["k"]);
+    var evalᴛ33 = p();
+    var (s, t) = (me["k"] == evalᴛ33, me["k"]);
     fmt.Println(v, w, s, t);
 }
 

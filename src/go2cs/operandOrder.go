@@ -14,6 +14,7 @@ import (
 	"go/token"
 	"go/types"
 	"maps"
+	"slices"
 	"strings"
 )
 
@@ -40,7 +41,8 @@ import (
 //     the right operand stays one conditional unit (operandOrderPlan);
 //   - an element of a map literal, which moves with its literal, except that a multi-value spread in it opens it;
 //   - a func literal's body, which is another function;
-//   - a multi-value call, and a statement whose right side is one (a, b = f()) or a comma-ok form.
+//   - a multi-value call, and the whole right side of a, b = f() or of a comma-ok form. Where a target reads what the
+//     right side can write, its results go into tuple temps ahead of the assignment (tupleResultsComeFirst).
 //
 // A fail-safe backs the walk (operandOrderCovers): a statement holding a call, receive or early form before its last
 // hoist that the walk did not record keeps C#'s order, so a form the walk does not know never reorders two calls.
@@ -379,6 +381,10 @@ func (w *operandOrderWalk) walk(expr ast.Expr) {
 
 		w.walk(e.X)
 		w.walk(e.Y)
+
+		if v.arithmeticCanPanic(e) {
+			w.record(e, operandOrderRead)
+		}
 	case *ast.UnaryExpr:
 		switch e.Op {
 		case token.ARROW:
@@ -417,14 +423,15 @@ func (w *operandOrderWalk) walk(expr ast.Expr) {
 			return
 		}
 
-		if !operandHoldsCall(v, e) && !operandHoldsParts(v, e) {
-			w.read(e)
-			return
+		if operandHoldsCall(v, e) || operandHoldsParts(v, e) {
+			w.walk(e.X)
+			w.walk(e.Index)
 		}
 
-		w.walk(e.X)
-		w.walk(e.Index)
-		w.read(e)
+		// An index of a string or an array that is only known at run time can panic, and gc does that after the calls too.
+		if v.operandIsMutable(e) || v.indexCanPanic(e) {
+			w.record(e, operandOrderRead)
+		}
 	case *ast.StarExpr, *ast.SelectorExpr:
 		// A method value whose receiver is copied ahead of the statement is evaluated where Go evaluates it, among the
 		// calls, as one early form holding its receiver (methodValueCopies). A receiver that runs nothing (a variable, a
@@ -777,6 +784,49 @@ func operandHoldsCall(v *Visitor, expr ast.Expr) bool {
 	})
 
 	return found
+}
+
+// arithmeticCanPanic reports whether expr divides by an integer, or shifts by a signed one, that is only known at run
+// time. gc runs the statement's calls and then panics, so the expression orders a later call as a read of a variable does.
+func (v *Visitor) arithmeticCanPanic(expr *ast.BinaryExpr) bool {
+	var operand ast.Expr
+	var excluded types.BasicInfo
+
+	switch expr.Op {
+	case token.QUO, token.REM:
+		operand, excluded = expr.Y, types.IsFloat|types.IsComplex
+	case token.SHL, token.SHR:
+		// A count masked with a constant, n & 15, is never negative.
+		if mask, isBinary := ast.Unparen(expr.Y).(*ast.BinaryExpr); isBinary && mask.Op == token.AND {
+			if _, bounded := v.shiftCountUpperBound(mask); bounded {
+				return false
+			}
+		}
+
+		operand, excluded = expr.Y, types.IsUnsigned
+	default:
+		return false
+	}
+
+	if tv, ok := v.info.Types[operand]; !ok || tv.Value != nil {
+		return false
+	}
+
+	basic, isBasic := v.getExprType(operand).Underlying().(*types.Basic)
+
+	return !isBasic || basic.Info()&excluded == 0
+}
+
+// indexCanPanic reports whether expr indexes a string or an array at an index that is only known at run time. An element of
+// a slice, or of an array behind a pointer, is a read that a call can write in any case (operandIsMutable).
+func (v *Visitor) indexCanPanic(expr *ast.IndexExpr) bool {
+	switch types.Unalias(v.getExprType(expr.X)).Underlying().(type) {
+	case *types.Array, *types.Basic:
+		tv, ok := v.info.Types[expr.Index]
+		return ok && tv.Value == nil
+	}
+
+	return false
 }
 
 // operandHoldsParts reports whether expr holds a form with operands of its own, a composite literal or a map index whose
@@ -1603,6 +1653,10 @@ func (v *Visitor) beginOperandOrder(stores []ast.Expr, readStores bool, exprs ..
 	hoists := v.operandOrderHoists(stores, readStores, exprs)
 
 	if len(hoists) == 0 {
+		hoists = v.leftmostOrderHoists(stores, exprs)
+	}
+
+	if len(hoists) == 0 {
 		return func() {}
 	}
 
@@ -2110,6 +2164,92 @@ func holdsFuncLit(expr ast.Expr) (found bool) {
 	return found
 }
 
+// leftmostOperand returns the operand that expr evaluates first and always, under its &&, ||, ! and parentheses, or nil
+// where expr is no && or ||.
+func leftmostOperand(expr ast.Expr) ast.Expr {
+	found := false
+
+	for {
+		switch e := expr.(type) {
+		case *ast.ParenExpr:
+			expr = e.X
+			continue
+		case *ast.UnaryExpr:
+			if e.Op == token.NOT {
+				expr = e.X
+				continue
+			}
+		case *ast.BinaryExpr:
+			if e.Op == token.LAND || e.Op == token.LOR {
+				expr, found = e.X, true
+				continue
+			}
+		}
+
+		if !found {
+			return nil
+		}
+
+		return expr
+	}
+}
+
+// leftmostOrderHoists returns what must move ahead of a statement whose one expression is an && or ||: the calls of its
+// leftmost operand, `if len(t.m[f(i)]) > 4 && g() > 0`, where a read of that operand comes before them. That operand
+// always runs, and nothing of the statement runs before it, so its calls go into the statement's prelude as they do
+// where the operand stands alone. A store to anything but a variable reads its target first, so there the operand's calls
+// stay in the expression (convShortCircuitLeft).
+func (v *Visitor) leftmostOrderHoists(stores []ast.Expr, exprs []ast.Expr) []ast.Expr {
+	if len(exprs) != 1 {
+		return nil
+	}
+
+	for _, store := range stores {
+		if _, isIdent := ast.Unparen(store).(*ast.Ident); !isIdent {
+			return nil
+		}
+	}
+
+	if leftmost := leftmostOperand(exprs[0]); leftmost != nil {
+		return v.operandOrderPlan(nil, false, []ast.Expr{leftmost}, true)
+	}
+
+	return nil
+}
+
+// convShortCircuitLeft converts the left operand of an && or ||. What Go runs before the operand's reads leads it as a
+// pattern, `((f(i)) is var evalᴛ1 && len(t.m[evalᴛ1]) > 4) && g() > 0`, where the statement's prelude does not hold it
+// already (leftmostOrderHoists): the && stands in a larger expression, or behind another && or ||. An operand that is an
+// && or || itself orders its own operands.
+func (v *Visitor) convShortCircuitLeft(operand ast.Expr, contexts []ExprContext) string {
+	if leftmostOperand(operand) != nil {
+		return v.convBinaryOperand(operand, contexts)
+	}
+
+	hoists := v.operandOrderPlan(nil, false, []ast.Expr{operand}, true)
+
+	if len(hoists) == 0 || slices.ContainsFunc(hoists, func(hoist ast.Expr) bool {
+		_, isTuple := v.getExprType(hoist).(*types.Tuple)
+		return isTuple || v.operandTemps[hoist] != ""
+	}) {
+		return v.convBinaryOperand(operand, contexts)
+	}
+
+	saved := v.shortCircuitPrefix
+	prefix := &strings.Builder{}
+	v.shortCircuitPrefix = prefix
+
+	defer func() {
+		v.shortCircuitPrefix = saved
+	}()
+
+	endPrefixOrder := v.beginPrefixSpreadOrder(operand)
+	rendered := v.convBinaryOperand(operand, contexts)
+	endPrefixOrder()
+
+	return "(" + prefix.String() + rendered + ")"
+}
+
 // convShortCircuitOperand converts the right operand of an && or ||. Go evaluates it only when the left operand lets it,
 // so a multi-value spread in it (`ok && f(g())`) cannot spill ahead of the statement, which ran g() whatever ok was.
 // The operand is a bool, so the spread sequences inside it instead: convExprList and hoistSpreadCallee write
@@ -2162,18 +2302,23 @@ func (v *Visitor) guardedBoolDeref(operand ast.Expr, rendered string) string {
 	return name + " == true"
 }
 
-// spreadOrderHoists returns what must move ahead of the spreads of expr for Go's order (operandOrderPlan with only the
-// spread trigger), or nil when nothing does or a moved unit is itself a multi-value call that is not a spread.
+// spreadOrderHoists returns what must move ahead of expr for Go's order, in a place that has no statement of its own, or
+// nil when nothing does. A plan whose moved units hold a multi-value call that is not a spread cannot be written there. The
+// plan for the reads can be one where that for the spreads alone is not: in `x + h() + f(g())` the read of x moves f, whose
+// spread g stands between. Then only what runs before the spread moves, and the read keeps C#'s order.
 func (v *Visitor) spreadOrderHoists(expr ast.Expr) []ast.Expr {
-	hoists := v.operandOrderPlan(nil, false, []ast.Expr{expr}, false)
+	for _, readTriggers := range []bool{true, false} {
+		hoists := v.operandOrderPlan(nil, false, []ast.Expr{expr}, readTriggers)
 
-	for _, hoist := range hoists {
-		if _, isTuple := v.getExprType(hoist).(*types.Tuple); isTuple {
-			return nil
+		if !slices.ContainsFunc(hoists, func(hoist ast.Expr) bool {
+			_, isTuple := v.getExprType(hoist).(*types.Tuple)
+			return isTuple
+		}) {
+			return hoists
 		}
 	}
 
-	return hoists
+	return nil
 }
 
 // beginPrefixSpreadOrder keeps Go's order inside a sequencing prefix (convShortCircuitOperand, a case label): what runs
@@ -2220,7 +2365,7 @@ func (v *Visitor) beginPackageSpreadOrder(expr ast.Expr) func() {
 		return func() {}
 	}
 
-	hoists := v.spreadOrderHoists(expr)
+	hoists := v.packageOrderHoists(expr)
 
 	if len(hoists) == 0 {
 		return func() {}
@@ -2235,6 +2380,87 @@ func (v *Visitor) beginPackageSpreadOrder(expr ast.Expr) func() {
 			delete(v.operandTemps, hoist)
 		}
 	}
+}
+
+// packageOrderHoists returns what must move ahead of a package-level initializer for Go's order. gc initializes a package
+// variable from an array, slice or struct literal one element at a time (staticinit's StaticAssign), so the elements run
+// in order, each one's calls before its own reads: `[]int{g, bump()}` holds the g from before bump, where the same
+// literal inside a function holds the one after it. What spills for an element runs ahead of the whole literal, so the
+// elements before it that read or call anything move ahead of it whole.
+func (v *Visitor) packageOrderHoists(expr ast.Expr) []ast.Expr {
+	elements := v.packageInitElements(expr, nil)
+	ordered := make([][]ast.Expr, len(elements))
+	last := -1
+
+	for i, element := range elements {
+		ordered[i] = v.spreadOrderHoists(element)
+
+		if len(ordered[i]) > 0 || len(v.spreadSources([]ast.Expr{element})) > 0 {
+			last = i
+		}
+	}
+
+	if last < 0 {
+		return nil
+	}
+
+	var hoists []ast.Expr
+
+	for i, element := range elements[:last] {
+		hoists = append(hoists, ordered[i]...)
+
+		if _, isTuple := v.getExprType(element).(*types.Tuple); !isTuple && v.operandHasOrder(element) {
+			hoists = append(hoists, element)
+		}
+	}
+
+	return append(hoists, ordered[last]...)
+}
+
+// packageInitElements appends to elements the parts of a package-level initializer that gc stores one at a time, in
+// order: the elements of an array, slice or struct literal, at any depth, behind an address or a conversion to an
+// interface too. A map literal, a call and any other expression is one part.
+func (v *Visitor) packageInitElements(expr ast.Expr, elements []ast.Expr) []ast.Expr {
+	switch e := ast.Unparen(expr).(type) {
+	case *ast.UnaryExpr:
+		if literal, isLiteral := ast.Unparen(e.X).(*ast.CompositeLit); e.Op == token.AND && isLiteral {
+			return v.packageInitElements(literal, elements)
+		}
+	case *ast.CallExpr:
+		if tv, ok := v.info.Types[e.Fun]; ok && tv.IsType() && len(e.Args) == 1 && types.IsInterface(tv.Type) {
+			return v.packageInitElements(e.Args[0], elements)
+		}
+	case *ast.CompositeLit:
+		literalType := v.getExprType(e)
+
+		if pointer, isPointer := literalType.Underlying().(*types.Pointer); isPointer {
+			literalType = pointer.Elem()
+		}
+
+		if _, isMap := literalType.Underlying().(*types.Map); isMap {
+			break
+		}
+
+		for _, element := range e.Elts {
+			if keyed, isKeyed := element.(*ast.KeyValueExpr); isKeyed {
+				element = keyed.Value
+			}
+
+			elements = v.packageInitElements(element, elements)
+		}
+
+		return elements
+	}
+
+	return append(elements, expr)
+}
+
+// operandHasOrder reports whether expr reads something a call can write, or calls something.
+func (v *Visitor) operandHasOrder(expr ast.Expr) bool {
+	walk := &operandOrderWalk{v: v, whole: map[ast.Expr]bool{}}
+	walk.walk(expr)
+
+	return len(walk.events) > 0
 }
 
 // hoistPackageLevel moves hoist out of a package-level initializer into v.globalDeclHoist: a hidden static field

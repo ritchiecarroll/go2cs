@@ -1824,6 +1824,13 @@ func (v *Visitor) canUsePatternMatch(caseClauseCount int, caseClause *ast.CaseCl
 				break
 			}
 
+			// The pattern reads its operand once for all the labels, `next() is > 3 or < 0`, and Go evaluates the operand of
+			// each label it tests: `case next() > 3, next() < 0:` calls next again where the first label does not hold.
+			if caseClauseCount > 1 && operandHoldsCall(v, binaryExpr.X) {
+				usePattenMatch = false
+				break
+			}
+
 			// Check if all lhs expression targets are the same
 			if i == 0 {
 				firstExpr = v.convExpr(binaryExpr.X, nil)

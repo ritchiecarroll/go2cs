@@ -3505,6 +3505,8 @@ func (v *Visitor) convBinaryExprCore(binaryExpr *ast.BinaryExpr, context Pattern
 
 	if isElementAddressCompare {
 		leftOperand = elementLeft
+	} else if binaryExpr.Op == token.LAND || binaryExpr.Op == token.LOR {
+		leftOperand = v.convShortCircuitLeft(binaryExpr.X, []ExprContext{identContext, basicLitContext})
 	} else {
 		leftOperand = v.convBinaryOperand(binaryExpr.X, []ExprContext{identContext, basicLitContext})
 	}

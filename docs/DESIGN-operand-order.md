@@ -103,12 +103,17 @@ untouched.
 
 ## What is never moved
 
-- An operand of `&&` or `||` on its own: the right one runs only after the left one. An `&&` or `||` that holds a
-  call moves whole or not at all, so its short circuit stands.
+- The right operand of `&&` or `||` on its own: it runs only after the left one. An `&&` or `||` that holds a
+  call moves whole or not at all, so its short circuit stands. The operand that runs first is the exception: it always
+  runs, so where the `&&` is all the statement has, its calls move as they would without the `&&`
+  (`if c.n == c.next() && ok`, `leftmostOrderHoists`), and elsewhere they are named inside the operand
+  (`convShortCircuitLeft`).
 - A func literal's body, which is another function.
 - A multi-value call. The calls in its arguments move (`a, b = f(x, g())` runs `g`, then reads `x`), and so do those in
   a comma-ok form's operands (`v, ok := m[k+g()]`); the call that is the whole right side stays (`operandOrderRoot`). A
-  statement with a multi-value call among its hoists keeps C#'s order.
+  statement with a multi-value call among its hoists keeps C#'s order. Where a target of the assignment reads something
+  the call can write (`p.a, p.b = f()`), the call's results go into tuple temps first and the targets' own calls move
+  ahead of it (`tupleResultsComeFirst`).
 
 One shape meets the multi-value spread instead: a call whose one argument is a multi-value call, `pick()(g())` or
 `mk().add(g())`. The spread hoists `g()`'s results into tuple temps ahead of the statement, so a callee or a receiver
@@ -282,14 +287,17 @@ of an earlier one.
 
 **Limits, which keep C#'s order:**
 
-- `case` expressions: Go evaluates them lazily, top to bottom, so none can move ahead of the switch (a multi-value
-  spread in one sequences inside its comparison instead);
-- package-level initializers, which have no statement prelude to write into;
-- a statement with a multi-value call among its hoists, such as `x := g + sum(two())`.
-- the left side of an assignment from a multi-value call: `p.a, p.b = f()` finds `p` before `f` runs, and Go after it.
 - a boxed value in a map literal beside a call that gc inlines: `map[string]any{"x": x, "b": b()}` holds the `x` from
   before `b` in the converted program, as it does in Go with inlining off (`-gcflags=-l`) or when `b` is not inlined.
-- a division or other operation that can panic: gc runs the statement's calls before it, and C# panics at its place.
+- a comparison of two interface values and a conversion of a slice to an array, which can panic: gc runs the statement's
+  calls before them, and C# panics at its place. A comparison of interfaces is common and seldom panics, so making it a
+  read would move calls out of many statements for a program that stops either way.
+
+A `case` expression, the right side of `&&` and `||`, and a package variable's initializer left this list in the release
+after 1.26.12.1. The first two run only when Go reaches them, so their calls are named inside the condition,
+`(bump() is var evalᴛ1 && ᴛ == pick(g, evalᴛ1))`; a package variable's calls become fields declared before it
+(`spreadOrderHoists`, `packageOrderHoists`). An integer division, a shift by a signed variable and an array or string at
+a run-time index left it too: `arithmeticCanPanic` and `indexCanPanic` record each as a read.
 
 A `defer` that the converter lowers into the function's `finally` is not a limit: lowering admits only calls with no
 arguments, so nothing in it can read a value a call changes.

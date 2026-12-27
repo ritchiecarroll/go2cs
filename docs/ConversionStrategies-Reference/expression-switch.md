@@ -168,6 +168,23 @@ The marker is deliberately SEPARATE from the const `ᐧ` switch governor: that c
 ## No constant pattern against a named-numeric wrapper
 A constant expression whose CONTEXTUAL type is a wrapper struct -- golib `uintptr` or any `/*num:...*/` named numeric (time's `Duration`) -- can never be a C# constant, so no constant/relational pattern can compare against it: `d is >= 0` types the literal 0 as Duration (CS9135). The lowering keeps the plain operator form (`d >= 0`, the wrapper's operators). Guarded by `ExprSwitch` (the `pace` switch).
 
+## A clause that compares one call several times keeps one comparison for each label
+
+A clause of a tagless switch whose labels compare one operand with constants becomes a single pattern, `x is > 3 or < 0`,
+and a pattern reads its operand once. Go evaluates the operand again for each label that it tests, so an operand that
+calls something, or receives from a channel, keeps the comparisons apart:
+
+<!-- source: src/tests/Behavioral/CaseAndPackageOperandOrder/main.go:133 -->
+```go
+case next() > 3, next() < 0, next() == 3:
+```
+<!-- source: src/tests/Behavioral/CaseAndPackageOperandOrder/main.cs.target:219 -->
+```csharp
+case {} when (next() > 3) || (next() < 0) || (next() == 3): {
+```
+
+Guarded by `CaseAndPackageOperandOrder`, whose `next` counts its calls.
+
 ## A complex or `uintptr` label compares with `==`, never as a constant pattern
 
 C# has no constant of a struct type, and three Go basic types are structs in C#: `uintptr` (golib) and the

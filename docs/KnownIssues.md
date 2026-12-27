@@ -2146,10 +2146,8 @@ workaround short of not calling goleak's checks, such as `goleak.VerifyNone`, in
 
 ## <a id="operand-order-limits"></a>In a few statement forms, a variable read beside a call can see its value from before the call {#operand-order-limits}
 
-**Symptom.** A statement reads a variable and also calls a function that changes that variable, and the converted
-program prints the value from before the call where Go prints the value from after it. For example, with a
-package variable `g` and a function `bump` that adds one to `g`, a package-level `var x = pick(g, bump())` passes
-`pick` the old `g` in the converted program and the new one under Go.
+**Symptom.** A statement has an operand and also calls a function, and the converted program evaluates the operand before the
+call where Go evaluates it after. It can then use the value of a variable from before the call, or panic before the call runs.
 
 **Cause.** Go's specification fixes the order of the calls in a statement but not when the statement's other
 operands are read against them. Go's compiler runs every call of the statement first and reads the other operands
@@ -2157,23 +2155,21 @@ after, and C# reads every operand left to right. go2cs moves a statement's calls
 something an earlier operand reads, so most statements match Go
 ([Multi-Assignment and Evaluation Order](ConversionStrategies-Reference/multi-assignment.md#a-call-runs-before-the-plain-operands-of-its-statement)).
 These forms keep C#'s left-to-right order:
-- a `case` expression of a `switch` (the switch's own tag is covered);
-- a package-level variable's initializer;
-- the left side of an assignment from a call with several results: `p.a, p.b = f()` finds `p` before `f` runs, so where
-  `f` replaces `p` the values go to the old one. Take the results into variables first: `a, b := f()`, then
-  `p.a, p.b = a, b`;
+- a comparison of two interface values that panics because their type has no `==`: `f(a == b, bump())` runs `bump` first in
+  Go, and in the converted program it panics first. The conversion of a slice to an array, `[4]int(s)`, does the same;
+- any other statement whose calls the converter cannot fully order: such a statement keeps C#'s left-to-right order
+  as a whole, and none of its calls moves.
 <!-- 2026-12-02 (P5, the pin census, COORD 20261201T235612Z MUST-FIX 1): retired the bullet "a statement in which a
      call whose several results pass straight into another call, such as `sum(two())`, would have to move, as in
      `x := g + sum(two())`." C2's spread chain (769bb7ecd3, which this branch carries through its merge of H 244f35da59) moves
      the spread call ahead of the read: the converted `y := g + sum(two())` prints 5 as Go does, held by the
      RetiredLimitationShapes behavioral row and by the control in TestKnownIssueOperandOrderKeptFormsStayUnhoisted
      (src/go2cs/knownIssueEmissionPins_test.go). The row's new arm prints 4 under the converter before that chain. -->
-- any other statement whose calls the converter cannot fully order: such a statement keeps C#'s left-to-right order
-  as a whole, and none of its calls moves.
-
-A division that panics is a related case. In `fmt.Println(x/y, bump())` with `x` and `y` local variables and `y` zero, Go
-runs `bump` and then panics on the division; the converted program panics first, so `bump` never runs. It is right when
-they are package variables or a closure changes one of them.
+<!-- 2026-12-26 (P5, claude/p5-i32-case-and-package-order, issue 75): the bullets for a case expression and a package variable's
+     initializer, and the paragraph for a division, moved to
+     #a-case-expression-or-a-package-variable-reads-a-variable-before-the-call with their cure. The row
+     CaseAndPackageOperandOrder holds them; TestKnownIssueOperandOrderKeptFormsStayUnhoisted pins the
+     comparison that stays. -->
 
 The opposite can happen in a generic function, to a value of a type parameter that becomes an `any` beside a call. With
 `m` a `map[string]T`, `T` a `bool` and an `f` that sets `m["k"]`, `append([]any{}, m["k"], f())` holds the new value, and
@@ -8449,3 +8445,132 @@ many, and the C# compiler reported CS1003. The last clause, `n, _ = n+1, k`, did
 **Fixed in the release after 1.26.12.2.** On an older release leave the blank target out.
 <!-- 2026-12-26 (P5, claude/p5-i33-later-value-panics). Found with the program of the entry above; the same with 1.26.11.1.
      Guard: behavioral row LaterValuePanics, the function clauses. -->
+
+## <a id="with-go2cs-126121-or-earlier-the-left-side-of-an-assignment-from-a-call-is-read-before-the-call"></a>With go2cs 1.26.12.1 or earlier, the left side of an assignment from a call is read before the call {#with-go2cs-126121-or-earlier-the-left-side-of-an-assignment-from-a-call-is-read-before-the-call}
+
+**Symptom.** An assignment takes several results of one call, and the call changes a variable that the left side reads.
+`p.a, p.b = f()` finds `p` before `f` runs, so where `f` replaces `p` the values go to the old one, and nothing reports it.
+Go stores into the new one. It is the same for an index, a key or a slice that `f` replaces, as in `rows[i], ok = f()`.
+
+**Cause.** Go's compiler runs the call first and reads the other operands after it. A C# tuple assignment reads the operands
+of its left side first.
+
+**Fixed in the release after 1.26.12.1**: where the call can change something the left side reads, its results go into
+variables first.
+
+**Workaround on 1.26.12.1 or earlier.** Take the results into variables yourself: `a, b := f()`, then `p.a, p.b = a, b`.
+<!-- 2026-12-26 (P5, claude/p5-jan-tuple-call-order): moved here from the list of "In a few statement forms, a variable read
+     beside a call can see its value from before the call". Guard: behavioral row TupleTargetOrder, calls.go. -->
+
+## <a id="a-func-result-stored-beside-the-index-it-uses-can-land-in-another-element"></a>With go2cs 1.26.12.1, a func result stored in one statement with the index it uses can land in another element {#a-func-result-stored-beside-the-index-it-uses-can-land-in-another-element}
+
+**Symptom.** One statement stores the results of a call in an element of a slice and in the element's own index, and the
+func value lands in the wrong element. With `type F func() int`, `f` a `[]F` and `fn` returning `(func() int, int)`,
+`f[i], i = fn()` stores the func in the element the new `i` names. Go uses the old `i`. Nothing reports it. The same happens
+to a map entry, `m[k], k = fn()`, and to a field through a pointer, `p.f, p = next(p)`, where the func lands in the next object.
+go2cs 1.26.11.1 is right here.
+
+It takes both of these:
+
+- **The two func types differ.** The call returns a plain `func() int` and the element is of a defined type such as `F`, or
+  the other way round. In a generic function, a value of a type parameter `S ~[]E` stored in an element of type `[]E`, or the
+  other way round, does the same (go2cs 1.26.11.1 does not build that).
+- **Another target of the statement changes the index or the pointer** that the element is found by. The usual
+  `s.ctx, s.cancel = context.WithCancel(ctx)` is right. A call inside the target, `f[next()], n = fn()`, stores in the right
+  element, but `next` runs after `fn`, where Go runs it first.
+
+**Cause.** C# converts no element of a tuple from one delegate type to another. go2cs therefore takes the func into a temporary
+and stores it, converted, after the rest of the statement, when `i` already has its new value.
+
+**Fixed in the release after 1.26.12.1.** A call inside a target runs before the call on the right side, as in Go.
+
+**Workaround on 1.26.12.1.** Assign to variables first, and then store: `g, n := fn()`, then `f[i] = g` and `i = n`.
+<!-- 2026-12-26 (P5, J384): COORD's ruling 20261226T133344Z, an entry in 1.26.12.1 and the cure after it. Run beside go run at
+     1.26.12 on linux/amd64, and by COORD on Windows: the slice, map and field forms differ, silently; the same three as Go
+     with 1.26.11.1. The arm is visitAssignStmt.go's "A tuple element a call delivers as one func type" (b76806abac), and
+     typeParamTupleElement beside it. The cure and its row TupleTargetOrder: claude/p5-day-tuple-target-order. -->
+
+## <a id="a-nil-pointer-from-a-call-with-several-results-can-become-a-nil-any"></a>With go2cs 1.26.12.1 or earlier, a nil pointer from a call with several results can become a nil `any` {#a-nil-pointer-from-a-call-with-several-results-can-become-a-nil-any}
+
+**Symptom.** A call returns several results, one of them a nil pointer, and an assignment stores it in a variable of type `any`.
+Go keeps the pointer's type, so the `any` is not nil. In the converted program it is nil, and nothing reports it. With an `f`
+that returns a nil `*T` and an error:
+
+```go
+var x any
+var err error
+x, err = f()
+fmt.Println(x == nil) // Go: false; the converted program: true
+fmt.Printf("%T\n", x) // Go: *main.T; the converted program: <nil>
+```
+
+A nil func does the same. So do a field, an element or a map entry of type `any`, the two-value forms `x, ok = m[k]` and
+`x, ok = <-c`, and a loop that assigns an existing variable, `for _, x = range ps`. A pointer that is not nil is right. So are
+`x = one()`, `return f()`, `use(f())` and `var x, e any = f()`. go2cs 1.26.11.1 does the same, and is wrong for the last two as
+well.
+
+A loop that assigns a pointer to an existing variable of another interface type, `for _, s = range ps` with `var s fmt.Stringer`,
+does not build (`CS0266`).
+
+**Cause.** go2cs gave a nil pointer its type where the pointer becomes an `any`, and did not do so for the results of a call that
+one assignment stores together.
+
+**Fixed in the release after 1.26.12.1.**
+
+**Workaround on 1.26.12.1 or earlier.** Take the result in a variable of its own type, and then assign: `p, err := f()`, then `x = p`.
+<!-- 2026-12-26 (P5, J388; COORD's yes 20261226T173834Z). Run beside go run at 1.26.12 on linux/amd64, with the packages of the
+     release candidate and with 1.26.11.1: the forms named wrong, right and the workaround. The cure and its row NilIntoAnyTuples:
+     claude/p5-jan-tuple-call-order. -->
+
+## <a id="a-case-expression-or-a-package-variable-reads-a-variable-before-the-call"></a>With go2cs 1.26.12.1 or earlier, a `case` expression or a package variable's initializer reads a variable before the call beside it {#a-case-expression-or-a-package-variable-reads-a-variable-before-the-call}
+
+**Symptom.** With a package variable `g` and a function `bump` that adds one to `g`, a package-level `var x = pick(g, bump())`
+passed `pick` the old `g`, where Go passes the new one. A `case pick(g, bump()):` of a `switch`, and the part after an `&&`
+or `||`, `ok && pick(g, bump()) > 5`, did the same. A division by zero, a shift by a negative count and an index out of
+range of an array or a string panicked before a later call of the statement, so in `x/y + bump()` with `y` zero, `bump` did not run.
+
+**Cause.** Go's compiler runs every call of a statement first and reads the other operands after them. The converter moved the
+calls into statements of their own ahead of it, and these places have none.
+
+**Fixed in the release after 1.26.12.1.** On an older release make the call its own statement first: `b := bump()`, then
+`x := pick(g, b)`. For a package variable, do that in a function that returns the value.
+<!-- 2026-12-26 (P5, claude/p5-i32-case-and-package-order, issue 75). Until that branch the first two were forms of
+     #operand-order-limits. Guard: behavioral row CaseAndPackageOperandOrder. -->
+
+## <a id="a-condition-with-and-or-or-reads-a-variable-before-the-call-beside-it"></a>With go2cs 1.26.12.2 or earlier, a variable read beside a call in a condition with `&&` or `||` can have its value from before the call {#a-condition-with-and-or-or-reads-a-variable-before-the-call-beside-it}
+
+**Symptom.** One side of an `&&` or `||` reads a variable or a field and also calls a function that changes it. The converted
+program used the value from before the call, where Go uses the one from after it, and nothing reported it:
+
+```go
+c := &counter{}               // c.next() adds one to c.n and returns it
+if c.n == c.next() && ready { // Go compares 1 with 1, the converted program 0 with 1
+```
+
+It was the same in the condition of a `for`, in a `return`, in an assignment (`same := c.n == c.next() && ready`), in an
+argument, and on the right side, `ready && c.n == c.next()`. A read that panics, `len(t.rows[f(i)]) > 4 && ready` with `t`
+nil, panicked before `f` ran. The comparison was right where it had no `&&` or `||` around it, and where the call was on the
+left, `c.next() == c.n && ready`.
+
+**Cause.** Go's compiler runs the calls of each side before it reads that side's variables, and C# reads from left to right.
+The converter moved the calls of a statement ahead of it, but left an `&&` or `||` that holds a call in one piece.
+
+**Fixed in the release after 1.26.12.2.** On an older release make the call its own statement first: `v := c.next()`, then
+`if c.n == v && ready {`. On the right side, put the call in an `if` of its own: `if ready { v := c.next(); if c.n == v {`.
+<!-- 2026-12-27 (P5; J480, the A reviewer's find with the nil pointer, COORD 20261227T143014Z). The right side is cured by
+     claude/p5-i32-case-and-package-order (6393a0d9d1), the left side by claude/p5-left-operand-order. While the entry was open
+     its text was that of claude/p5-ki-first-operand (f77b5dcfe3): where both meet, the open entry goes. Guard: behavioral row
+     CaseAndPackageOperandOrder, first.go; TestTheFirstOperandOfALogicalFollowsItsCalls. -->
+
+## <a id="a-case-that-compares-one-call-several-times-calls-it-once"></a>With go2cs 1.26.12.1 or earlier, a `case` that compares one call several times calls it once {#a-case-that-compares-one-call-several-times-calls-it-once}
+
+**Symptom.** In a `switch` without a tag, `case next() > 3, next() < 0:` calls `next` a second time in Go where the first
+comparison is false. The converted program called it once and compared that value twice, with no error. It was the same for a
+receive, `case <-ch == 1, <-ch == 2:`. All comparisons of the `case` had to have the same left side and a constant on the right.
+
+**Cause.** go2cs wrote the case as one C# pattern, `next() is > 3 or < 0`, which reads its operand once.
+
+**Fixed in the release after 1.26.12.1**: an operand that calls or receives takes one comparison each, `(next() > 3) || (next() < 0)`.
+On an older release write the case as one expression, `case next() > 3 || next() < 0:`.
+<!-- 2026-12-26 (P5, claude/p5-i32-case-and-package-order). Found while the entry above was cured; the same with 1.26.11.1.
+     Guard: behavioral row CaseAndPackageOperandOrder, the function comparisons. -->

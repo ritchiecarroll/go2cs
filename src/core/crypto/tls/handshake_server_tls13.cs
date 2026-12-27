@@ -299,7 +299,9 @@ internal static error processClientHello⁔(/*this*/ ж<serverHandshakeStateTLS1
         return errors.New(tlsCurvePreferencesˢ);
     }
     var evalᴛ2 = c.config.rand();
-    (hs.sharedKey, hs.hello.serverShare, err) = ke.serverSharedSecret(evalᴛ2, clientKeyShare.data);
+
+    var (ᴛ1, ᴛ2, ᴛ3) = ke.serverSharedSecret(evalᴛ2, clientKeyShare.data);
+    (hs.sharedKey, hs.hello.serverShare, err) = (ᴛ1, ᴛ2, ᴛ3);
     if (err != nil) {
         c.sendAlert(alertIllegalParameter);
         return errors.New(tlsInvalidClientKeyShareˢ);
@@ -1166,7 +1168,8 @@ internal static error readClientCertificate⁔(/*this*/ ref serverHandshakeState
         // See RFC 8446, Section 4.4.3.
         // We don't use certReq.supportedSignatureAlgorithms because it would
         // require keeping the certificateRequestMsgTLS13 around in the hs.
-        if (!isSupportedSignatureAlgorithm(certVerify.signatureAlgorithm, supportedSignatureAlgorithms(c.vers)) || !isSupportedSignatureAlgorithm(certVerify.signatureAlgorithm, signatureSchemesForPublicKey(c.vers, c.peerCertificates[0].PublicKey))) {
+        var evalᴛ3 = supportedSignatureAlgorithms(c.vers);
+        if (!isSupportedSignatureAlgorithm(certVerify.signatureAlgorithm, evalᴛ3) || ((signatureSchemesForPublicKey(c.vers, c.peerCertificates[0].PublicKey)) is var evalᴛ4 && !isSupportedSignatureAlgorithm(certVerify.signatureAlgorithm, evalᴛ4))) {
             c.sendAlert(alertIllegalParameter);
             return errors.New(tlsClientCertificateUsedˢ);
         }

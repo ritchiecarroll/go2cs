@@ -479,6 +479,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckCaptureModeValueParamUser() => CheckTarget("CaptureModeValueParamUser");
 
     [TestMethod]
+    public void CheckCaseAndPackageOperandOrder() => CheckTarget("CaseAndPackageOperandOrder");
+
+    [TestMethod]
     public void CheckCaseLabelFuncLiteral() => CheckTarget("CaseLabelFuncLiteral");
 
     [TestMethod]
@@ -501,6 +504,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckChanDirectionLiterals() => CheckTarget("ChanDirectionLiterals");
+
+    [TestMethod]
+    public void CheckChanDirectionTuples() => CheckTarget("ChanDirectionTuples");
 
     [TestMethod]
     public void CheckChanElemDims() => CheckTarget("ChanElemDims");
@@ -2963,6 +2969,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckNilFuncTypeSwitch() => CheckTarget("NilFuncTypeSwitch");
 
     [TestMethod]
+    public void CheckNilIntoAnyTuples() => CheckTarget("NilIntoAnyTuples");
+
+    [TestMethod]
     public void CheckNilMapKey() => CheckTarget("NilMapKey");
 
     [TestMethod]
@@ -4470,6 +4479,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckTupleSpreadIntoCall() => CheckTarget("TupleSpreadIntoCall");
+
+    [TestMethod]
+    public void CheckTupleTargetOrder() => CheckTarget("TupleTargetOrder");
 
     [TestMethod]
     public void CheckTwinMapElemStore() => CheckTarget("TwinMapElemStore");

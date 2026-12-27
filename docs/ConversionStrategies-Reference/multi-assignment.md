@@ -416,7 +416,34 @@ fmt.Println("printf comparison:", fmt.Sprintf("%v %d", h.got == 1, mut()))
 fmt.Println("printf comparison:", fmt.Sprintf("%v %d"u8, h.got == 1, mut()));
 ```
 
-An `&&` or `||` that holds a call moves whole or not at all, so its short circuit stands. A constant never moves.
+An `&&` or `||` that holds a call moves whole or not at all, so its short circuit stands. Its first operand always runs, so a call in it runs ahead of what that operand reads, in the prelude where the `&&` or `||` is all the statement has:
+
+<!-- source: src/tests/Behavioral/CaseAndPackageOperandOrder/first.go:30-32 -->
+```go
+if b.v == b.up() && b.ok {
+	r += "a"
+}
+```
+<!-- source: src/tests/Behavioral/CaseAndPackageOperandOrder/first.cs.target:61-64 -->
+```csharp
+var evalᴛ1 = b.up();
+if (b.v == evalᴛ1 && b.ok) {
+    r += "a"u8;
+}
+```
+
+Elsewhere the call is named inside the operand:
+
+<!-- source: src/tests/Behavioral/CaseAndPackageOperandOrder/first.go:76 -->
+```go
+func rets2(b *node) (bool, int) { return b.v == b.up() && b.ok, b.v }
+```
+<!-- source: src/tests/Behavioral/CaseAndPackageOperandOrder/first.cs.target:136 -->
+```csharp
+return (((b.up()) is var evalᴛ1 && b.v == evalᴛ1) && b.ok, b.v);
+```
+
+A constant never moves.
 
 **Where the prelude goes.** Before an expression statement, a send, a `return`, an assignment and a local `var` declaration; before an `if`, in the block form an init statement uses; for an `else if`, inside a braced `else`; for a loop condition or post, into the body, where the converter already spills them, so it runs on every pass; before a `range` loop and a `switch` tag (a tag holding a multi-value spread, `switch f(g())`, is evaluated there once into a temp, the spread's results just ahead of it, and the switch reads the temp); and for `go` and `defer`, into the capture block that holds the arguments until the call runs (only the calls among the function value and the arguments move, never the deferred call). A label stays first, so it lands on the first prelude line and a `goto` runs the prelude again:
 
@@ -448,13 +475,52 @@ again:
 }
 ```
 
+**The left side of an assignment from a multi-value call is read after the call too.** In `cells[row], cells[2] = moves(1)` the call replaces both `cells` and `row`, and Go stores into the new slice at the new index. A C# tuple assignment reads its targets' operands first, so where the call can write one of them, its results go into temporaries and the assignment follows:
+
+<!-- source: src/tests/Behavioral/TupleTargetOrder/calls.go:43 -->
+```go
+cells[row], cells[2] = moves(1)
+```
+<!-- source: src/tests/Behavioral/TupleTargetOrder/calls.cs.target:55-56 -->
+```csharp
+var (ᴛ1, ᴛ2) = moves(1);
+(cells[row], cells[2]) = (ᴛ1, ᴛ2);
+```
+
+A target that calls something itself runs that call before the right side, as in Go, so it moves ahead as an `evalᴛN` temp: `n, cells[mark("at", row)] = moves(40)` runs `mark`, then `moves`, then reads `cells`. A statement whose targets read nothing the call can write, such as `x, a[i] = f()` over plain locals, stays a C# tuple assignment. (Guarded by `TupleTargetOrder`.)
+
 The temps are numbered per function, never from the file's tuple counter, so a hoist renumbers no other temp; a func literal shares its enclosing function's counter. The multi-value return spill above is the narrower case of this rule and composes with it: a call this rule moved renders as its temp, so the return spill sees an operand with no call in it.
 
 <!-- Corpus footprint, an A/B of two seeded whole-stdlib reconverts per target, measured 2026-11-24, master converter against the cut: windows/amd64 1,515 hoist lines, 131 packages, 330 .cs; linux/amd64 1,500, 130, 328; darwin/amd64 1,495, 129, 326; linux/arm64 1,496, 129, 327. Predicted 700-1,800 hoists in 90-150 packages. Outside the predicted kinds: a lambda or expression-bodied method that gains a prelude becomes a block body. -->
 
-**Limits**, which keep C#'s left-to-right order: a `case` expression (Go evaluates cases lazily, so none can move ahead of the switch; the tag is covered); a package-level initializer, which has no statement to put a prelude before; a statement with a multi-value call among its moves (`x := g + sum(two())`); the left side of an assignment from a multi-value call (`p.a, p.b = f()` finds `p` before `f` runs; the calls in `f`'s arguments, and in a comma-ok form's operands, do move); and an operation that can panic, such as `x/y`, which C# runs at its place where gc runs the statement's calls first. [Known issues](../KnownIssues.md#operand-order-limits) lists them for users; `docs/DESIGN-operand-order.md` has the design.
+**A `case` expression, the right side of `&&` or `||`, and a package variable's initializer have no statement to put a prelude before.** A package variable's calls become fields of their own, declared just before it, since C# runs a class's static initializers in the order they are written:
 
-(Guarded by the behavioral tests `OperandOrderCallArgs`, `OperandOrderAssign`, `OperandOrderReturn`, `OperandOrderIf`, `OperandOrderSend`, `OperandOrderCompositeLit`, `OperandOrderMultiAssign`, `OperandOrderBinary`, `OperandOrderStmtForms`, `OperandOrderEarly`, `OperandOrderSliceBound`, `OperandOrderCopies`, `OperandOrderEntries`, `OperandOrderAppendLiteral`, `OperandOrderMultiValue` and `OperandOrderLabels`, each output-compared against `go run`, and the control `OperandOrderInPlace`, which must keep matching. `operandOrder.go` owns the rule.)
+<!-- source: src/tests/Behavioral/CaseAndPackageOperandOrder/main.go:31 -->
+```go
+var inCall = pick(g, bump())
+```
+<!-- source: src/tests/Behavioral/CaseAndPackageOperandOrder/main.cs.target:56-57 -->
+```csharp
+internal static nint evalᴛ1ʗ = bump();
+internal static nint inCall = pick(g, evalᴛ1ʗ);
+```
+
+In the other two places, which may not run at all, a pattern gives the call its name inside the condition, and so it does for the first operand of an `&&` or `||` that is part of a larger expression:
+
+<!-- source: src/tests/Behavioral/CaseAndPackageOperandOrder/main.go:64 -->
+```go
+case pick(g, bump()):
+```
+<!-- source: src/tests/Behavioral/CaseAndPackageOperandOrder/main.cs.target:129 -->
+```csharp
+case var ᴛ when ((bump()) is var evalᴛ1 && ᴛ == pick(g, evalᴛ1)): {
+```
+
+**An operation that can panic counts as a read**, because gc runs it after the statement's calls: an integer `/` or `%`, a shift whose count is a signed variable, and an array or string at a run-time index. So `x/y + bump()` with `y` zero runs `bump` and then panics.
+
+**Limits**, which keep C#'s left-to-right order: a comparison of two interface values (`f(a == b, bump())`) and a conversion of a slice to an array, which can panic too but stay in place, and a statement whose calls the converter cannot fully order. [Known issues](../KnownIssues.md#operand-order-limits) lists them for users; `docs/DESIGN-operand-order.md` has the design.
+
+(Guarded by the behavioral tests `OperandOrderCallArgs`, `OperandOrderAssign`, `OperandOrderReturn`, `OperandOrderIf`, `OperandOrderSend`, `OperandOrderCompositeLit`, `OperandOrderMultiAssign`, `OperandOrderBinary`, `OperandOrderStmtForms`, `OperandOrderEarly`, `OperandOrderSliceBound`, `OperandOrderCopies`, `OperandOrderEntries`, `OperandOrderAppendLiteral`, `OperandOrderMultiValue`, `OperandOrderLabels`, `CaseAndPackageOperandOrder` and `TupleTargetOrder`, each output-compared against `go run`, and the control `OperandOrderInPlace`, which must keep matching. `operandOrder.go` owns the rule.)
 
 ## A spread call's callee or receiver runs before the spread
 

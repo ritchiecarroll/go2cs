@@ -31,6 +31,8 @@ func bump() int { g++; return g }
 
 func pick(a, b int) int { return a*10 + b }
 
+func useBool(a bool, b int) int { return b }
+
 func two() (int, int) { g++; return 1, 2 }
 
 func sum(a, b int) int { g++; return a + b }
@@ -59,7 +61,12 @@ func multi() int {
 	return y
 }
 
-// K18 form 4: an operand that can panic before a call.
+// K18 form 5: a comparison that can panic before a call.
+func comparison(a, b any) int {
+	return useBool(a == b, bump())
+}
+
+// K18, cured: an operand that can panic before a call.
 func division(zero int) int {
 	return use(1/zero, bump())
 }
@@ -128,18 +135,15 @@ func convertKnownIssueModule(t *testing.T, name string, files map[string]string)
 }
 
 // docs/KnownIssues.md, "operand order": Go evaluates every call in an expression before it reads a plain operand,
-// and the converter hoists calls to keep that order, but three forms keep C#'s left-to-right order. Measured at master
-// 4e3850f0b8 against go run: the package-level x reads 1 where Go reads 11; the case matches where Go takes default;
-// division does not call bump where Go does before the divide panics. A fourth form, `y := g + sum(two())`, returned 4
-// where Go returns 5 until C2's spread chain (769bb7ecd3) moved its spread call ahead of the read; it is now a control
-// here, and RetiredLimitationShapes compares it with go run.
+// and the converter hoists calls to keep that order, but a comparison of two interface values that panics does so ahead of
+// a later call. A package-level initializer, a case expression and a division kept C#'s order too until #75, and
+// `y := g + sum(two())` until C2's spread chain (769bb7ecd3): they are controls here, and CaseAndPackageOperandOrder and
+// RetiredLimitationShapes compare them with go run.
 func TestKnownIssueOperandOrderKeptFormsStayUnhoisted(t *testing.T) {
 	emitted := convertKnownIssueEmissionFixture(t)
 
 	kept := []struct{ form, line string }{
-		{"a package-level initializer", "internal static nint x = pick(g, bump());"},
-		{"a switch case expression", "case var ᴛ when ᴛ == pick(g, bump()):"},
-		{"an operand that can panic before a call", "return use(1 / zero, bump());"},
+		{"a comparison that can panic before a call", "return useBool(AreEqual(a, b), bump());"},
 	}
 
 	for _, k := range kept {
@@ -149,13 +153,17 @@ func TestKnownIssueOperandOrderKeptFormsStayUnhoisted(t *testing.T) {
 	}
 
 	// The controls: the converter's ordinary hoist, so a change in the fixture or the walk shows here and not as a
-	// false cure of the three forms above. The first is a plain call beside a read in an assignment; the second is the
-	// spread form C2's chain cured. Each line is matched whole, so one control cannot stand in for the other.
+	// false cure of the form above. The first is a plain call beside a read in an assignment; the second is the spread form
+	// C2's chain cured; the others are the forms #75 cured. Each line is matched whole, so one control cannot stand in for
+	// another.
 	controls := []struct{ form, line string }{
 		{"the assignment", `(?m)^\s*var evalᴛ1 = bump\(\);\r?$`},
 		{"the assignment", `(?m)^\s*y = g \+ evalᴛ1;\r?$`},
 		{"the spread call beside a read", `(?m)^\s*var evalᴛ1 = sum\(ᴛ1, ᴛ2\);\r?$`},
 		{"the spread call beside a read", `(?m)^\s*nint y = g \+ evalᴛ1;\r?$`},
+		{"the package-level initializer", `(?m)^internal static nint evalᴛ1ʗ = bump\(\);\r?\ninternal static nint x = pick\(g, evalᴛ1ʗ\);\r?$`},
+		{"the case expression", `(?m)^\s*case var ᴛ when \(\(bump\(\)\) is var evalᴛ1 && ᴛ == pick\(g, evalᴛ1\)\): \{\r?$`},
+		{"the division", `(?m)^\s*var evalᴛ1 = bump\(\);\r?\n\s*return use\(1 / zero, evalᴛ1\);\r?$`},
 	}
 
 	for _, c := range controls {
