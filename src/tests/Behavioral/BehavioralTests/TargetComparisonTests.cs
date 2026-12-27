@@ -349,6 +349,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckArrayWindowAddress() => CheckTarget("ArrayWindowAddress");
 
     [TestMethod]
+    public void CheckArrayZeroComparison() => CheckTarget("ArrayZeroComparison");
+
+    [TestMethod]
     public void CheckAssignThroughTypeAssert() => CheckTarget("AssignThroughTypeAssert");
 
     [TestMethod]

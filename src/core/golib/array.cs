@@ -1114,7 +1114,18 @@ public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>,
 
     public bool Equals(array<T> other)
     {
+        // Go compares two arrays of one type, so of one length. Where just one side is empty, it is the zero value of a type
+        // argument whose length generic code does not have (`x == A{}`, `o == Option[T]{}`), and the other side has it.
+        if ((m_length == 0) != (other.m_length == 0))
+            return m_length == 0 ? other.IsGoZero() : IsGoZero();
+
         return ArrayElementEquality<T>.Equal(ToSpan(), other.ToSpan());
+    }
+
+    // Whether every element is the zero value of its type, by Go's == (-0.0 is one).
+    private bool IsGoZero()
+    {
+        return ArrayElementEquality<T>.Equal(ToSpan(), ((array<T>)((IGoZeroShaped)this).GoZeroLike()).ToSpan());
     }
 
     // The comparand's own elements: Source is the RAW backing, which for an Alias window is wider
@@ -1163,8 +1174,9 @@ public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>,
     }
 
     // array<T> to array<T> comparisons
-    // Go's == through an interface (builtin.AreEqual): this type's own operator, explicitly, so no member is added.
-    bool IGoEquatable.GoEquals(object? other) => other is array<T> value && this == value;
+    // Go's == through an interface (builtin.AreEqual): this type's own operator, explicitly, so no member is added. Two dynamic
+    // types can differ in the length alone, [0]int and [2]int, and are not equal then.
+    bool IGoEquatable.GoEquals(object? other) => other is array<T> value && m_length == value.m_length && this == value;
 
     public static bool operator ==(array<T> a, array<T> b)
     {

@@ -3632,7 +3632,9 @@ method of a generic type or an exported generic function of a package another im
   has the length (`A{ {}, {} }` with `[A ~[2][2]T]`), or that leaves out a struct or a named generic array holding a `T`, panics
   with the message above, in any generic function;
 
-whether it is read by index, through its address (`&xs[1]`) or by a range. So is the zero value of
+whether it is read by index, through its address (`&xs[1]`) or by a range. A comparison of such a value with one that has
+the length is right after go2cs 1.26.12.2 ([below](#comparing-with-the-zero-value-of-an-array-of-a-type-parameter-is-false)). So is
+the zero value of
 a generic struct that holds both its type parameter and an array field of its own. A slice or an array whose elements
 are all assigned before they are read is right, and so is every one of the listed element forms in any other generic
 function, which the length reaches, unless an exported function of an importable package calls it with its own type
@@ -10251,3 +10253,35 @@ A pointer to a named struct builds, and so does the assignment `h.k, h.v = 1, 2`
 `for k, v := range xs { h.k, h.v = k, v }`.
 <!-- 2026-12-26 (P5, J394, found by the reviewer of claude/p5-jan-tuple-call-order). The select form was found with the cure.
      Built with 1.26.11.1 and with master 41428c7ddc's converter. Guard: behavioral row UnnamedStructTargets. -->
+
+## <a id="comparing-with-the-zero-value-of-an-array-of-a-type-parameter-is-false"></a>With go2cs 1.26.12.2 or earlier, comparing with the zero value of an array of a type parameter is false in silence {#comparing-with-the-zero-value-of-an-array-of-a-type-parameter-is-false}
+
+**Symptom.** A generic type or function asks whether a value is the zero value, and its type argument is an unnamed array. The
+answer is `false` where Go says `true`, with no message:
+
+```go
+type Option[T comparable] struct{ V T; OK bool }
+
+func (h Holder[T]) Empty() bool { return h.o == Option[T]{} } // false for Holder[[2]int]
+func (h Holder[T]) Clear() bool { return h.a == [2]T{} }      // the same
+```
+
+So do `v == A{}` with `[A ~[2]T]`, a defined array type `pair[T]{}`, `var z [2]T; a == z`, `case A{}:` in a `switch`, `!=`, which
+is `true`, and the comparison in a function that gets the empty value as an argument. A type argument that is a defined array type
+(`type P [2]int`) or a struct that holds an array is right. With 1.26.12.1 or earlier `v == A{}` is false for any type argument, since
+`A{}` itself was empty ([there](#a-composite-literal-of-a-type-parameter-array-does-not-build)).
+
+**Cause.** C# spells every Go `[N]E` as the one `array<E>`, so generic code builds the zero value with length 0, and an array of
+length 0 was not equal to one of length 2.
+
+**Fixed in the release after 1.26.12.2.** The empty side of a comparison is the zero value, whose length the other side has. Take
+that release's `go.*` packages; nothing has to be converted again.
+
+**Workaround on 1.26.12.2 or earlier.** Name the array type, or compare with a zero value that the caller passes.
+
+**What stays.** A map does not find such a zero value as a key (`m[[2]T{}]`), and `var z T` in a method panics by name, as
+[above](#the-zero-value-of-a-type-parameter-whose-type-argument-is-an-array).
+<!-- 2026-12-27 (C1, claude/c1-empty-array-literal-refusal): found while looking for a refusal of A{} that stops no program that is
+     right. Run beside go run at 1.26.12 on linux/amd64 with 1.26.12.1 and at b097a82c07. The cure is in golib's array equality
+     (array.cs, Equals(array<T>)). In an interface the lengths belong to the dynamic types and are compared as before. Guard:
+     behavioral row ArrayZeroComparison; GolibTests ArrayUnsizedZeroEqualityTests. -->

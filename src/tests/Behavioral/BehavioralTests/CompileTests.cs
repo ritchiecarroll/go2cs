@@ -346,6 +346,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckArrayWindowAddress() => CheckTarget("ArrayWindowAddress");
 
     [TestMethod]
+    public void CheckArrayZeroComparison() => CheckTarget("ArrayZeroComparison");
+
+    [TestMethod]
     public void CheckAssignThroughTypeAssert() => CheckTarget("AssignThroughTypeAssert");
 
     [TestMethod]
