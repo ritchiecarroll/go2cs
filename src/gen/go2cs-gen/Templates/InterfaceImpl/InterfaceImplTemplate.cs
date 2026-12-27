@@ -135,6 +135,10 @@ internal class InterfaceImplTemplate : TemplateBase
     // type's methods in the type's holder, beside the package class, so the static call of one names its holder.
     public Dictionary<string, string>? ValueEmbedHopHolderClasses;
 
+    // The value-set methods of the foreign value embed whose static form takes it BY REF: one it promotes through a pointer
+    // embed, `[GoCopyBound] Write(this ref ByPointer)`.
+    public HashSet<string> ValueEmbedHopByRefMethods = [];
+
     // The members Go promotes through another package's exported struct over fields that package does not export, by
     // name, each with its value-embed path to that struct (ImplementGenerator.ForeignInstanceMemberPath): the member is
     // an instance member go2cs-gen wrote in that package, and nothing past the struct binds from here. lib's
@@ -467,8 +471,9 @@ internal class InterfaceImplTemplate : TemplateBase
                     {
                         if (ValueEmbedHopStaticClass is not null)
                         {
-                            string staticArgs = string.IsNullOrEmpty(method.CallParameters) ? $"this.{ValueEmbedHop}" : $"this.{ValueEmbedHop}, {method.CallParameters}";
                             string staticMember = forwardName.TrimStart('@');
+                            string staticReceiver = $"{(ValueEmbedHopByRefMethods.Contains(staticMember) ? "ref " : "")}this.{ValueEmbedHop}";
+                            string staticArgs = string.IsNullOrEmpty(method.CallParameters) ? staticReceiver : $"{staticReceiver}, {method.CallParameters}";
                             string staticClass = ValueEmbedHopPromotedMethods?.Contains(staticMember) is true ? ValueEmbedHopPromotedClass! :
                                 ValueEmbedHopHolderClasses is not null && ValueEmbedHopHolderClasses.TryGetValue(staticMember, out string? holderClass) ? holderClass : ValueEmbedHopStaticClass;
                             result.Append($"[{ForwarderAttributes}] {method.ReturnType} {method.GetSignature()} => {staticClass}.{forwardName}{method.GetGenericSignature()}({staticArgs});");

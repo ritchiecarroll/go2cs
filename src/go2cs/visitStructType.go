@@ -34,6 +34,7 @@ type promotedInterfaceForwarder struct {
 	valueReceiver bool
 	promotedFrom  string // a [GoPromotedFrom] attribute naming the method's interface, or ""
 	deep          bool   // reached through an interface embedded below a struct embed (deepPromotedInterfaces)
+	unwritten     bool   // a method of a struct embed that go2cs-gen does not forward (unwrittenPromotions)
 }
 
 func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Type, name string, doc *ast.CommentGroup, lifted bool, target *strings.Builder) (structTypeName string) {
@@ -1416,6 +1417,21 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 				})
 			}
 		}
+
+		for _, promotion := range unwrittenPromotions(selfInstantiatedType(declaredStructType), v.pkg) {
+			if slices.ContainsFunc(v.promotedInterfaceForwarders[forwarderMark:], func(fwd promotedInterfaceForwarder) bool { return fwd.method.Name() == promotion.method.Name() }) {
+				continue
+			}
+
+			v.promotedInterfaceForwarders = append(v.promotedInterfaceForwarders, promotedInterfaceForwarder{
+				structName:    structTypeName,
+				structAccess:  forwardedStructAccess(access, declaredStructType, structTypeName),
+				embedName:     embedPathAccess([]*types.Var{promotion.embed}, declaredStructType, structTypeName),
+				method:        promotion.method,
+				valueReceiver: promotion.valueReceiver,
+				unwritten:     true,
+			})
+		}
 	}
 
 	v.indentLevel--
@@ -1666,7 +1682,9 @@ func (v *Visitor) emitPromotedInterfaceForwarders(target *strings.Builder, mark 
 
 		target.WriteString(v.newline)
 
-		if fwd.deep {
+		if fwd.unwritten {
+			v.writeStringLn(target, "// Go method set entry for the promoted '%s.%s()'", fwd.embedName, methodName)
+		} else if fwd.deep {
 			v.writeStringLn(target, "// Go method set entry for the promoted '%s.%s()' - selected through an interface embedded", fwd.embedName, methodName)
 			v.writeStringLn(target, "// below a struct embed of %s; the struct or a shallower embed supplies its other methods.", fwd.structName)
 		} else {
@@ -1732,7 +1750,7 @@ type deepPromoted struct {
 // neither the record nor a forwarder can name a type internal to that package's assembly (CS0122). The exported
 // struct above the hidden embed promotes those methods with members go2cs-gen writes in its own package, and a call
 // stops there (hiddenEmbedPromotion.go): `type Outer struct{ lib.Handle }` over lib's `Handle{ holder }`,
-// `holder{ decoderI }`. An exported interface below a hidden embed is still returned: the struct reaches it through
+// `holder{ decoderI }`. The struct's own forwarder, which calls that member, is unwrittenPromotions'. An exported interface below a hidden embed is still returned: the struct reaches it through
 // the promoted field accessor go2cs-gen declares on it, as it does lib's `Box{ mid }`, `mid{ Namer }`.
 //
 // The record and the forwarders reach the interface as a member of the struct by the field's name, so the name has to

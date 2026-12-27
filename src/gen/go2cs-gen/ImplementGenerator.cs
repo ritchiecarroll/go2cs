@@ -2452,6 +2452,11 @@ public class ImplementGenerator : ISourceGenerator
                                              ResolveValueEmbedType(structType, holderHop.Name) is INamedTypeSymbol holderHopType
                     ? ValueEmbedHolderClasses(holderHopType)
                     : null,
+                ValueEmbedHopByRefMethods = soleValueHop is { } byRefHop && soleValueHopForeign &&
+                                            ResolveValueEmbedType(structType, byRefHop.Name) is INamedTypeSymbol byRefHopType
+                    ? new(StructDeclarationSyntaxExtensions.GetForeignValueReceiverMethods(byRefHopType)
+                        .Where(receiver => receiver.Value == RefKind.Ref).Select(receiver => receiver.Key), StringComparer.Ordinal)
+                    : [],
                 ForeignInstancePaths = structType is INamedTypeSymbol instanceWalkType
                     ? ForeignInstanceMemberPaths(instanceWalkType, partialMethods, syntaxContext.SemanticModel.Compilation.Assembly,
                         (member, path, rival) => ReportUnrankedMember(context, attributeSyntax, instanceWalkType, member, path, rival, unrankedMembers))
