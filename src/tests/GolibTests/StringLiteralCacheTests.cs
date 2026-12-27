@@ -229,6 +229,81 @@ public partial class StringLiteralCacheTests
     }
 
     [TestMethod]
+    public void ALiteralInConstantUseGetsItsPlace()
+    {
+        // Which literals lie behind another one follows from their addresses, so from the build: a loop over such a literal
+        // took up to a quarter more time than the same loop in another build (J446). The cache is a second golib's, whose
+        // table no other test has grown.
+        FreshCache cache = new();
+        object[] before = [.. s_unevenLiterals.Select(literal => cache.Backing(literal))];
+        string[] settled = [.. s_unevenLiterals.Where(cache.IsAtItsPlace)];
+        string[] displaced = [.. s_unevenLiterals.Except(settled)];
+        int slots = cache.Slots.Length, count = cache.Count;
+
+        Assert.IsTrue(displaced.Length > 10, $"{displaced.Length} literals are displaced: the test shows nothing");
+
+        // The table grows for a literal in constant use, not for each one displaced.
+        foreach (string literal in displaced)
+            cache.Backing(literal);
+
+        Assert.AreEqual(slots, cache.Slots.Length, "one use of each displaced literal grew the table");
+
+        string hot = displaced[0];
+
+        for (int i = 0; i < 20_000; i++)
+            Assert.AreSame(before[Array.IndexOf(s_unevenLiterals, hot)], cache.Backing(hot), $"use {i} answers another value");
+
+        Assert.IsTrue(cache.IsAtItsPlace(hot), "a literal used 20,000 times still lies behind another one");
+        Assert.AreEqual(count, cache.Count, "a larger table holds the same literals");
+        Assert.IsTrue(settled.Count(literal => !cache.IsAtItsPlace(literal)) <= 1, "more than one literal lost its place");
+
+        // It ends: every literal in constant use, one after another, and the table keeps to its limit.
+        for (int round = 0; round < 2; round++)
+        {
+            foreach (string literal in s_unevenLiterals)
+            {
+                for (int i = 0; i < 4_100; i++)
+                    cache.Backing(literal);
+            }
+        }
+
+        Assert.IsTrue(cache.Slots.Length < 32 * count, $"{cache.Slots.Length} slots for {count} literals");
+
+        for (int i = 0; i < s_unevenLiterals.Length; i++)
+            Assert.AreSame(before[i], cache.Backing(s_unevenLiterals[i]), $"{s_unevenLiterals[i]} changed its value");
+    }
+
+    // golib a second time, in a context of its own: a cache that starts empty.
+    private sealed class FreshCache
+    {
+        private const BindingFlags Hidden = BindingFlags.NonPublic | BindingFlags.Static;
+
+        private readonly Type m_cache = new AssemblyLoadContext("plc-fresh").LoadFromAssemblyPath(typeof(@string).Assembly.Location).GetType(typeof(StringLiteralCache).FullName!)!;
+        private readonly MethodInfo m_get, m_index;
+        private readonly FieldInfo m_bytes;
+
+        public FreshCache()
+        {
+            m_get = m_cache.GetMethod("Get")!;
+            m_index = m_cache.GetMethod("Index", Hidden)!;
+            m_bytes = m_get.ReturnType.GetElementType()!.GetFields(BindingFlags.NonPublic | BindingFlags.Instance).Single(field => field.FieldType == typeof(byte[]));
+        }
+
+        public Array Slots => (Array)m_cache.GetField("s_slots", Hidden)!.GetValue(null)!;
+
+        public int Count => (int)m_cache.GetField("s_count", Hidden)!.GetValue(null)!;
+
+        public object Backing(string literal) => m_bytes.GetValue(m_get.Invoke(null, [literal]))!;
+
+        public bool IsAtItsPlace(string literal)
+        {
+            object slot = Slots.GetValue((int)m_index.Invoke(null, [literal, 64 - System.Numerics.BitOperations.Log2((uint)Slots.Length)])!)!;
+
+            return ReferenceEquals(slot.GetType().GetField("Key")!.GetValue(slot), literal);
+        }
+    }
+
+    [TestMethod]
     public void TheGrownTableIsPublishedBeforeItsShiftAndReadAfterIt()
     {
         // The ordering that keeps a hit in bounds without a lock, pinned in the source because a race
