@@ -4145,6 +4145,38 @@ Tracked in [#104](https://github.com/ritchiecarroll/go2cs/issues/104).
      (control: probe g27z reads 1; the same walk counts 59 non-zero array type arguments). Guards: ArrayTypeArgZeroRefusals, TestArrayTypeArgZero,
      GolibTests.GoZeroArrayRefusalTests. -->
 
+## <a id="the-zero-of-a-generic-struct-under-a-constraint-with-a-method-can-hold-an-empty-array"></a>The zero value of a generic struct under a constraint with a method can hold an empty array {#the-zero-of-a-generic-struct-under-a-constraint-with-a-method-can-hold-an-empty-array}
+
+**Symptom.** `v.v.A` below has length 0, where Go gives two zeros. There is **no message**; an index into it panics later with
+`index out of range [1] with length 0`.
+
+```go
+type rec struct{ A [2]int }
+
+func (rec) Name() string { return "rec" }
+
+type cell[T interface{ Name() string }] struct{ v T }
+
+func zero[T interface{ Name() string }]() cell[T] { var c cell[T]; return c }
+
+v := zero[rec]()
+```
+
+It is so where the constraint has a method, or lists only struct types, and the type argument is a struct that holds an array: in
+`var c cell[T]`, in a named result, and in the zero of a struct type written inside the function. `new(cell[T])`, `cell[T]{}`,
+`make`, a map miss, a bare `var x T`, and every zero under the constraint `any` are right. With go2cs 1.26.11.1 only the bare
+`var x T` is right.
+
+**Cause.** go2cs writes C#'s `default` there, since no array can meet such a constraint. A struct that holds one can.
+
+**Workaround.** With go2cs 1.26.12.1, write the literal: `c := cell[T]{}`, and for a named result `c = cell[T]{}` as the first
+statement. On 1.26.11.1, update first.
+
+Tracked in [#193](https://github.com/ritchiecarroll/go2cs/issues/193).
+<!-- 2026-12-27 (C2, J456), found while preparing issue 154. Read with the published 1.26.12.1 and at c2aaed2f20, and with 1.26.11.1
+     and its own packages, linux/amd64, beside go1.26.12. The three workarounds (the literal, new and *p, the named result) equal Go
+     with 1.26.12.1. The cure is on claude/c2-zero-of-a-generic-struct-under-a-method-constraint, for the release after 1.26.12.2. -->
+
 ## <a id="generic-functions-constrained-by-two-interfaces-of-one-name-do-not-build"></a>Generic functions constrained by two interfaces of one name, from two packages of one name, do not build {#generic-functions-constrained-by-two-interfaces-of-one-name-do-not-build}
 
 **Symptom.** One package has two generic functions, one constrained by `Object` of `example/a/api` and one by `Object`
@@ -5466,6 +5498,20 @@ Tracked in [#147](https://github.com/ritchiecarroll/go2cs/issues/147).
      workaround builds, both by reading, not measured: master records no such pair at all. Pinned by
      TestGenericInterfaceRecordWithTwoChoicesRecordsNeither (src/go2cs), which asserts neither pair is recorded and a
      one-choice control keeps its record; a cure turns it red and retires this entry. -->
+
+## <a id="a-type-parameter-with-the-name-of-its-own-type-does-not-build"></a>A type parameter with the name of its own type does not build {#a-type-parameter-with-the-name-of-its-own-type-does-not-build}
+
+**Symptom.** `type Box[Box any] struct{ v Box }` stops the C# build with CS0694, "Type parameter 'Box' has the same name as the
+containing type, or method". In Go the parameter hides the type's name inside the declaration. A function with such a parameter,
+`func Same[Same any](x Same) Same`, builds and runs as in Go.
+
+**Workaround.** Give the parameter another name: `type Box[T any] struct{ v T }`. The package `vdaf/prio3/arith` of
+`github.com/cloudflare/circl` v1.6.5 is written so (`Vec` and `Poly`), and its `prio3` packages import it.
+
+Tracked in [#194](https://github.com/ritchiecarroll/go2cs/issues/194).
+<!-- 2026-12-27, found by P2 while measuring issue 143's branch over 25 modules. Read by C2 with the published 1.26.12.1, linux/amd64: a
+     struct and a constraint interface (`type Vec[Vec ~[]E, E any] interface`), one CS0694 each; the renamed form equals go run of
+     go1.26.12. circl itself was read by P2, not here. -->
 
 ## <a id="a-generic-struct-used-for-a-constraint-whose-methods-leave-out-its-type-parameter-may-not-build"></a>A generic struct used for a constraint whose methods leave out its type parameter may not build {#a-generic-struct-used-for-a-constraint-whose-methods-leave-out-its-type-parameter-may-not-build}
 
