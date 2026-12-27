@@ -350,7 +350,7 @@ public class FieldAccessGenerator : ISourceGenerator
 
     // A ж<S>.
     private static bool IsTypePointer(ITypeSymbol type) =>
-        type is INamedTypeSymbol { Name: PointerPrefix, TypeArguments.Length: 1 } pointer && pointer.TypeArguments[0].ToDisplayString() != "go.internal.abi_package.Type";
+        type is INamedTypeSymbol { Name: PointerPrefix, TypeArguments.Length: 1 } pointer && pointer.TypeArguments[0].ToDisplayString() != "go.@internal.abi_package.Type";
 
     private static IEnumerable<IFieldSymbol> InstanceFields(INamedTypeSymbol type) =>
         type.GetMembers().OfType<IFieldSymbol>().Where(field => !field.IsStatic && !field.IsConst && !field.IsImplicitlyDeclared);
