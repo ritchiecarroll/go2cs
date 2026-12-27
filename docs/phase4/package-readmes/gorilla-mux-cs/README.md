@@ -45,7 +45,7 @@ Ask it from another terminal:
 curl http://127.0.0.1:8080/books/dune
 ```
 
-It answers (run on Linux on 2026-12-27, with the source in this repository):
+It answers (run on Linux on 2026-12-27, with the package 1.8.1 from nuget.org):
 
 ```text
 You asked for dune

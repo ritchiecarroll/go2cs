@@ -34,7 +34,7 @@ Console.WriteLine(m.Get("address.city").Value.Str());
 Console.WriteLine(m.Get("address.street").Value.Str("unknown"));
 ```
 
-It prints (run on Linux on 2026-12-27, with the source in this repository):
+It prints (run on Linux on 2026-12-27, with the package 0.5.3 from nuget.org):
 
 ```text
 Oslo

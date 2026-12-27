@@ -34,7 +34,7 @@ log.Info("order received", zap.String("customer", "Ann"), zap.Int("items", 3));
 log.Value.Sync();
 ```
 
-It prints (run on Linux on 2026-12-27, with the source in this repository):
+It prints (run on Linux on 2026-12-27, with the package 1.28.0 from nuget.org):
 
 ```text
 {"level":"info","msg":"order received","customer":"Ann","items":3}

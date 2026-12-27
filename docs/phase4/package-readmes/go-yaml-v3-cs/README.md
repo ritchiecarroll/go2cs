@@ -42,7 +42,7 @@ var (text, failure) = yaml.Marshal(settings.Value);
 Console.Write(failure == null ? (@string)text : failure.Error());
 ```
 
-It prints (run on Linux on 2026-12-27, with the source in this repository):
+It prints (run on Linux on 2026-12-27, with the package 3.0.5 from nuget.org):
 
 ```text
 server:

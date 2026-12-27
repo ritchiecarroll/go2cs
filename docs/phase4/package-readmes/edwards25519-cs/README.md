@@ -37,7 +37,7 @@ Console.WriteLine(left.Equal(right) == 1);
 Console.WriteLine(Convert.ToHexString(b.Bytes().ToArray()));
 ```
 
-It prints (run on Linux on 2026-12-27, with the source in this repository):
+It prints (run on Linux on 2026-12-27, with the package 1.2.0 from nuget.org):
 
 ```text
 True

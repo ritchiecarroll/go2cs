@@ -34,7 +34,7 @@ for (var i = 1; i <= 5; i++)
     Console.WriteLine($"request {i}: {(limiter.Allow() ? "allowed" : "refused")}");
 ```
 
-It prints (run on Linux on 2026-12-27, with the source in this repository):
+It prints (run on Linux on 2026-12-27, with the package 0.15.0 from nuget.org):
 
 ```text
 request 1: allowed

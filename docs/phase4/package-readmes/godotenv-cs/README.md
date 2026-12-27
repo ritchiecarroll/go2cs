@@ -38,7 +38,7 @@ if (err != null) throw new Exception(err.Error());
 Console.WriteLine(settings["URL"]);
 ```
 
-It prints (run on Linux on 2026-12-27, with the source in this repository):
+It prints (run on Linux on 2026-12-27, with the package 1.5.1 from nuget.org):
 
 ```text
 http://localhost:8080

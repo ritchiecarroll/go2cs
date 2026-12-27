@@ -38,7 +38,7 @@ Console.WriteLine(err.Error());
 Console.WriteLine(multierr.Errors(err).Length);
 ```
 
-It prints (run on Linux on 2026-12-27, with the source in this repository):
+It prints (run on Linux on 2026-12-27, with the package 1.11.0 from nuget.org):
 
 ```text
 the file is missing; the disk is full

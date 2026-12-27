@@ -41,7 +41,7 @@ var server = (map<@string, object>)settings.Value["server"];
 Console.WriteLine($"{settings.Value["title"]} on port {server["port"]}");
 ```
 
-It prints (run on Linux on 2026-12-27, with the source in this repository):
+It prints (run on Linux on 2026-12-27, with the package 1.6.0 from nuget.org):
 
 ```text
 Books on port 8080
