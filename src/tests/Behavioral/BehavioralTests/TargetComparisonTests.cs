@@ -3820,6 +3820,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckReflectFieldByNameFunc() => CheckTarget("ReflectFieldByNameFunc");
 
     [TestMethod]
+    public void CheckReflectNewAtSlicePointer() => CheckTarget("ReflectNewAtSlicePointer");
+
+    [TestMethod]
     public void CheckReflectPointerToKeyedMap() => CheckTarget("ReflectPointerToKeyedMap");
 
     [TestMethod]
