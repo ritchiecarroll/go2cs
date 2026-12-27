@@ -2356,6 +2356,12 @@ func (v *Visitor) recordClosedConstraint(typeParam *types.TypeParam, typeArg typ
 		return
 	}
 
+	// A generic of this package asks no struct to implement the constraint beyond its first choice: it takes a witness for
+	// it, or has no clause where its body calls no method (shapeWitnessBeyondFirstChoice).
+	if typeParam.Obj().Pkg() == v.pkg && shapeWitnessBeyondFirstChoice(typeArg, closed) {
+		return
+	}
+
 	// Once per pair, and marked BEFORE recording: rendering a self-referential constraint's closed
 	// form (`Adder[vec]`) instantiates Adder's own `A` at `vec` and reaches this pair again.
 	key := typeArg.String() + "|" + closed.String()

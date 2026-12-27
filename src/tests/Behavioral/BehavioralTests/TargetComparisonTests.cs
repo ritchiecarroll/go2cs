@@ -4780,6 +4780,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckUnnamedArrayTypeArgDescriptor() => CheckTarget("UnnamedArrayTypeArgDescriptor");
 
     [TestMethod]
+    public void CheckUnnamedConstraintParameter() => CheckTarget("UnnamedConstraintParameter");
+
+    [TestMethod]
     public void CheckUnnamedMapNilConversion() => CheckTarget("UnnamedMapNilConversion");
 
     [TestMethod]

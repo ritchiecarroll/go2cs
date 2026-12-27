@@ -4991,33 +4991,6 @@ Tracked in [#47](https://github.com/ritchiecarroll/go2cs/issues/47).
      The converter writes a C# cast, which .NET saturates; a type parameter goes through golib's ConvertToType, which gives
      gc's answer for the machine. The cure is the same helper for the plain cast, after 1.26.12.1. -->
 
-## <a id="a-generic-struct-used-for-a-constraint-whose-methods-leave-out-its-type-parameter-may-not-build"></a>A generic struct used for a constraint whose methods leave out its type parameter may not build {#a-generic-struct-used-for-a-constraint-whose-methods-leave-out-its-type-parameter-may-not-build}
-
-**Symptom.** A package declares a generic constraint and none of its methods uses the constraint's type parameter
-(`type Marker[U any] interface{ Name() string }`). The package converts, and its project fails to build with CS0695 on
-a generic struct that meets the constraint, in two cases:
-- a call infers the type arguments of a function declared `func NameOf[T Marker[U], U any](t T, u U)`, and `t` is
-  that struct (`NameOf(Far[int]{...}, 1)`). CS0246 names `U` too;
-- the struct has the method only through an embedded type of another package (`type Far[E any] struct { base.Tag; E E }`),
-  and the package names a type at it twice, once with the struct's own type argument for the constraint
-  (`Marked[Far[bool], bool]`) and once with another (`Marked[Far[bool], string]`). Either of the two alone builds.
-
-**Cause.** go2cs records that the struct has the constraint's methods. In the first case one record names `U`, which is
-the function's and means nothing outside it. In the second there are two records, `Marker<E>` and `Marker<string>`, and
-C# does not let one generic struct implement both.
-
-**Workaround.** In the first case, write the type arguments in the call: `NameOf[Far[int], int](Far[int]{...}, 1)`. In
-the second, declare the method on the struct: `func (f Far[E]) Name() string { return f.Tag.Name() }`.
-
-Tracked in [#144](https://github.com/ritchiecarroll/go2cs/issues/144).
-<!-- 2026-12-23, found by P3 in the read of claude/p1-witness-home-instance (note 3); older than that seat, same at its
-     base. Programs built and run at d0b013ade0's converter on linux/amd64. Call form: fails with the struct's own
-     method and with an embed of the same or of another package; builds with the type arguments written, with a struct
-     that is not generic, with a constraint that has no type parameter, and with one whose method uses it. The record
-     comes from convertToInterfaceType, which records the argument against the callee's constraint unsubstituted.
-     Two-instantiation form: fails with CS0695 (package_info.cs), either alone builds, the same embed of the package's
-     own type takes no record, and the workaround builds. All that build print what Go prints. No pin yet. -->
-
 ## <a id="three-uses-of-the-pointer-method-constraint-idiom-are-refused"></a>One use of the pointer-method constraint idiom is refused {#three-uses-of-the-pointer-method-constraint-idiom-are-refused}
 The idiom `func F[T any, PT interface{ *T; M() }]`, in its inline spelling or through a named constraint such as
 `type Setter[T any] interface{ *T; Set(string) }`, converts and runs as in Go: `PT` becomes `ж<T>` and its methods
@@ -6964,6 +6937,39 @@ These issues are fixed and affect only the releases each entry names.
      releases before 1.26.11.1". The named-context shift entry below is in 1.26.11.1 itself (its Limitations bullet is
      at nuget-1.26.11.1, line 236 of that tag's Limitations page) and cured on master, so the sentence now says what every entry here
      shares. -->
+
+## <a id="a-generic-struct-used-for-a-constraint-whose-methods-leave-out-its-type-parameter-may-not-build"></a>With go2cs 1.26.12.1 or earlier, a generic struct used for a constraint whose methods leave out its type parameter may not build {#a-generic-struct-used-for-a-constraint-whose-methods-leave-out-its-type-parameter-may-not-build}
+
+**Symptom.** A package declares a generic constraint and none of its methods uses the constraint's type parameter
+(`type Marker[U any] interface{ Name() string }`). The package converts, and its project fails to build with CS0695 on
+a generic struct that meets the constraint, in two cases:
+- a call infers the type arguments of a function declared `func NameOf[T Marker[U], U any](t T, u U)`, and `t` is
+  that struct (`NameOf(Far[int]{...}, 1)`). CS0246 names `U` too;
+- the struct has the method only through an embedded type of another package (`type Far[E any] struct { base.Tag; E E }`),
+  and the package names a type at it twice, once with the struct's own type argument for the constraint
+  (`Marked[Far[bool], bool]`) and once with another (`Marked[Far[bool], string]`). Either of the two alone builds.
+
+**Cause.** go2cs records that the struct has the constraint's methods. In the first case one record names `U`, which is
+the function's and means nothing outside it. In the second there are two records, `Marker<E>` and `Marker<string>`, and
+C# does not let one generic struct implement both.
+
+Fixed on master after go2cs 1.26.12.1, in the converter: convert the module again. A pointer under such a constraint, which was
+refused with `GO2CS2005`, converts as well.
+
+**Workaround on 1.26.12.1.** In the first case, write the type arguments in the call: `NameOf[Far[int], int](Far[int]{...}, 1)`. In
+the second, declare the method on the struct: `func (f Far[E]) Name() string { return f.Tag.Name() }`.
+
+<!-- 2026-12-23, found by P3 in the read of claude/p1-witness-home-instance (note 3); older than that seat, same at its
+     base. Programs built and run at d0b013ade0's converter on linux/amd64. Call form: fails with the struct's own
+     method and with an embed of the same or of another package; builds with the type arguments written, with a struct
+     that is not generic, with a constraint that has no type parameter, and with one whose method uses it. The record
+     comes from convertToInterfaceType, which records the argument against the callee's constraint unsubstituted.
+     Two-instantiation form: fails with CS0695 (package_info.cs), either alone builds, the same embed of the package's
+     own type takes no record, and the workaround builds. All that build print what Go prints. No pin yet. -->
+<!-- 2026-12-27 (C4, claude/c4-fix-unnamed-constraint-parameter; issue 144): the struct implements the constraint at its first
+     choice (takesFirstInterfaceChoice) and takes the constraint's dynamic witness at every other, and a pointer takes it at all
+     (shapeWitnessBeyondFirstChoice, shapeWitnessUnsettledPointer). A func type's pair is generic over the parameter that no
+     method names. Built on P1's cure of issue 175. Row UnnamedConstraintParameter. -->
 
 ## <a id="a-generic-type-converted-to-one-generic-interface-by-two-choices-of-its-type-parameters-does-not-build"></a>With go2cs 1.26.12.1 or earlier, a generic type converted to one generic interface by two choices of its type parameters does not build {#a-generic-type-converted-to-one-generic-interface-by-two-choices-of-its-type-parameters-does-not-build}
 

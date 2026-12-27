@@ -4777,6 +4777,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckUnnamedArrayTypeArgDescriptor() => CheckTarget("UnnamedArrayTypeArgDescriptor");
 
     [TestMethod]
+    public void CheckUnnamedConstraintParameter() => CheckTarget("UnnamedConstraintParameter");
+
+    [TestMethod]
     public void CheckUnnamedMapNilConversion() => CheckTarget("UnnamedMapNilConversion");
 
     [TestMethod]
