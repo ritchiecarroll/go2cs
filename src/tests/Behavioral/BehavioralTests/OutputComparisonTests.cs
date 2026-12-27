@@ -1289,6 +1289,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckFloatKindConstArrayLength() => CheckTarget("FloatKindConstArrayLength");
 
     [TestMethod]
+    public void CheckFloatToIntegerConversion() => CheckTarget("FloatToIntegerConversion");
+
+    [TestMethod]
     public void CheckForClauseSpill() => CheckTarget("ForClauseSpill");
 
     [TestMethod]

@@ -1245,7 +1245,9 @@ public static partial class GoReflect
                 return tryWideFloat(src, out double f64) ? f64 : null;
         }
 
-        if (!tryWideInteger(src, out long wide))
+        bool toUnsigned = dstKind is Uint or Uint8 or Uint16 or Uint32 or Uint64 or Uintptr;
+
+        if (!tryWideInteger(src, toUnsigned, out long wide))
             return null;
 
         return dstKind switch
@@ -1265,7 +1267,9 @@ public static partial class GoReflect
         };
     }
 
-    private static bool tryWideInteger(object src, out long wide)
+    // A float converts as Go's reflect does it, cvtFloatInt's int64(f) or cvtFloatUint's uint64(f), and the destination
+    // kind then keeps the low bits.
+    private static bool tryWideInteger(object src, bool toUnsigned, out long wide)
     {
         switch (src)
         {
@@ -1280,10 +1284,12 @@ public static partial class GoReflect
             case sbyte sb: wide = sb; return true;
             case byte bt: wide = bt; return true;
             case uintptr up: wide = unchecked((long)up.Value); return true;
-            case double d: wide = unchecked((long)d); return true;
-            case float f: wide = unchecked((long)f); return true;
+            case double d: wide = truncated(d); return true;
+            case float f: wide = truncated(f); return true;
             default: wide = 0; return false;
         }
+
+        long truncated(double value) => toUnsigned ? unchecked((long)builtin.trunc<ulong>(value)) : builtin.trunc<long>(value);
     }
 
     private static bool tryWideFloat(object src, out double wide)
@@ -1293,7 +1299,7 @@ public static partial class GoReflect
             case double d: wide = d; return true;
             case float f: wide = f; return true;
             default:
-                bool ok = tryWideInteger(src, out long l);
+                bool ok = tryWideInteger(src, false, out long l);
                 wide = l;
                 return ok;
         }

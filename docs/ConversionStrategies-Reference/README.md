@@ -79,6 +79,7 @@ Each topic is its own page. The summary, [Conversion Strategies](../ConversionSt
 - **[Native and Narrow Integer Types](native-and-narrow-integers.md)**
   - [Narrow arithmetic narrows itself where its consumer is not wrap-invariant](native-and-narrow-integers.md#narrow-arithmetic-narrows-itself-where-its-consumer-is-not-wrap-invariant)
   - [A signed division or remainder that can overflow calls golib's `quo` or `rem`](native-and-narrow-integers.md#a-signed-division-or-remainder-that-can-overflow-calls-golibs-quo-or-rem)
+  - [A float converted to an integer type calls golib's `trunc`](native-and-narrow-integers.md#a-float-converted-to-an-integer-type-calls-golibs-trunc)
   - [A complex128 division calls golib's `quo`, Go's runtime division](native-and-narrow-integers.md#a-complex128-division-calls-golibs-quo-gos-runtime-division)
 - **[Named Numeric Types and Constant Contexts](named-numeric-types.md)**
   - [A function-LOCAL `GoBigConst` hoists its parse to a `static readonly` field](named-numeric-types.md#a-function-local-gobigconst-hoists-its-parse-to-a-static-readonly-field)

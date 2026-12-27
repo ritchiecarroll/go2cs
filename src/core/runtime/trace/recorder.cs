@@ -116,7 +116,7 @@ partial struct frequency /*num:float64*/;
 
 // mul multiplies an unprocessed timestamp to produce a time in nanoseconds.
 internal static eventTime mul⁔(/*this*/ frequency f, timestamp t) {
-    return (eventTime)(int64)((float64)t * (float64)f);
+    return (eventTime)trunc<int64>((float64)t * (float64)f);
 }
 
 // eventTime is a timestamp in nanoseconds.

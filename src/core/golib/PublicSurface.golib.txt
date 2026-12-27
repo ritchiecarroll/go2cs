@@ -381,6 +381,7 @@ subslice3
 swap
 tmpstring
 ToUTF8Bytes
+trunc
 trySelect
 TryTypeAssert
 type
@@ -802,6 +803,9 @@ go.builtin :: method static T min<T>(T, T)
 go.builtin :: method static T min<T>(T, params System.ReadOnlySpan<T>)
 go.builtin :: method static T quo<T>(T, T)
 go.builtin :: method static T rem<T>(T, T)
+# trunc: added 2026-12-27 on the ruling of 2026-12-27T01:11Z: Go's conversion of a float to an integer type, written
+# by the converter as quo and rem are, and listed as they are.
+go.builtin :: method static T trunc<T>(System.Double)
 go.builtin :: method static T wrapperRecv<T>(T)
 go.builtin :: method static T ж<T>(in go.ж<T>)
 go.builtin :: method static T ᐸꟷ<T>(go.channel<T>)

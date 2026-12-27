@@ -240,7 +240,7 @@ internal static @string String⁔(/*this*/ floatVal x) {
     var d = (float64)exp * /* (math.Ln2 / math.Ln10) */ 0.3010299956639812D; // log_10(2)
 
     // adjust m for truncated (integer) decimal exponent e
-    var e = (int64)d;
+    var e = trunc<int64>(d);
     m *= math.Pow(10D, d - (float64)e);
 
     // ensure 1 <= |m| < 10
@@ -605,7 +605,7 @@ public static (float32, bool) Float32Val(Value x) {
     switch (x.type()) {
     case int64Val xΔ1: {
         var f = (float32)xΔ1;
-        return (f, ((int64Val)(int64)f) == xΔ1);
+        return (f, ((int64Val)trunc<int64>(f)) == xΔ1);
     }
     case intVal xΔ1: {
         var (f, acc) = newFloat().SetInt(xΔ1.val).Float32();
@@ -637,7 +637,7 @@ public static (float64, bool) Float64Val(Value x) {
     switch (x.type()) {
     case int64Val xΔ1: {
         var f = (float64)(int64)xΔ1;
-        return (f, ((int64Val)(int64)f) == xΔ1);
+        return (f, ((int64Val)trunc<int64>(f)) == xΔ1);
     }
     case intVal xΔ1: {
         var (f, acc) = newFloat().SetInt(xΔ1.val).Float64();

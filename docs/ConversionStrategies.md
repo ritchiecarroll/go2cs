@@ -2856,7 +2856,7 @@ using Δtime = time_package;
 …
 internal static (Δtime.Duration, float64, nint) foldedConstant() {
     var d = (Δtime.Duration)(28800000000000L);
-    return (d, d.Seconds(), (nint)((Δtime.Duration)(28800000000000L)).Seconds());
+    return (d, d.Seconds(), trunc<nint>(((Δtime.Duration)(28800000000000L)).Seconds()));
 }
 …
     var (d, secs, east) = foldedConstant();

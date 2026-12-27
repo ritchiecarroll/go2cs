@@ -438,6 +438,7 @@ var golibBuiltinMembers = nameSet(
 	"subslice3",
 	"swap",
 	"tmpstring",
+	"trunc",
 	"trySelect",
 	"widen",
 	"widenResult",

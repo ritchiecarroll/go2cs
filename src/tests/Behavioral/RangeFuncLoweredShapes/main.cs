@@ -314,7 +314,7 @@ internal static nint redeclareVar(nint n) {
         rangeᴛ1.Enter();
         total += v;
         float64 vΔ1 = 0.5D;
-        total += (nint)(vΔ1 * 4D);
+        total += trunc<nint>(vΔ1 * 4D);
         return rangeᴛ1.Continue();
     });
     rangeᴛ1.Exit();

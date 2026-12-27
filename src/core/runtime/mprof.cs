@@ -391,7 +391,7 @@ public static void SetBlockProfileRate(nint rate) {
         r = 1; // profile everything
     } else {
         // convert ns to cycles, use float64 to prevent overflow during multiplication
-        r = (int64)((float64)rate * (float64)ticksPerSecond() / (1000D * 1000D * 1000D));
+        r = trunc<int64>((float64)rate * (float64)ticksPerSecond() / (1000D * 1000D * 1000D));
         if (r == 0) {
             r = 1;
         }
@@ -980,7 +980,7 @@ internal static (nint n, bool ok) blockProfileInternal(nint size, Action<profile
             var bp = b.bp();
             var evalᴛ1 = b.stk();
             var r = new profilerecord.BlockProfileRecord(
-                Count: (int64)bp.count,
+                Count: trunc<int64>(bp.count),
                 Cycles: bp.cycles,
                 Stack: evalᴛ1
             );
@@ -1069,7 +1069,7 @@ internal static (nint n, bool ok) mutexProfileInternal(nint size, Action<profile
             var bp = b.bp();
             var evalᴛ1 = b.stk();
             var r = new profilerecord.BlockProfileRecord(
-                Count: (int64)bp.count,
+                Count: trunc<int64>(bp.count),
                 Cycles: bp.cycles,
                 Stack: evalᴛ1
             );
