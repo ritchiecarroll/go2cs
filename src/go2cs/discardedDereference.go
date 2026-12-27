@@ -31,7 +31,7 @@ import (
 // use: on the right of `_ =`, as the value of a local variable that nothing but `_ =` reads, or in the head of an `if` or
 // a `switch` that decides nothing.
 func (v *Visitor) markDiscardedDereferences(body *ast.BlockStmt) {
-	v.discardedDereferences = nil
+	v.discardedDereferences, v.discardedMethodValues = nil, nil
 
 	if body == nil {
 		return
@@ -177,6 +177,15 @@ func (v *Visitor) markDiscardedValue(expr ast.Expr, checked []types.Object) []ty
 	case *ast.SelectorExpr:
 		if selection, isSelection := v.info.Selections[expr]; isSelection && selection.Kind() == types.FieldVal {
 			return v.markDereferenced(expr.X, checked)
+		}
+
+		// The C# compiler drops a delegate that nothing reads, and the null check of its receiver with it.
+		if v.interfaceMethodValue(expr) {
+			if v.discardedMethodValues == nil {
+				v.discardedMethodValues = map[*ast.SelectorExpr]bool{}
+			}
+
+			v.discardedMethodValues[expr] = true
 		}
 	}
 

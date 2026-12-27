@@ -723,6 +723,7 @@ internal static void main() {
         _ = x;
         steps++;
     });
+    methodValues();
 }
 
 } // end main_package

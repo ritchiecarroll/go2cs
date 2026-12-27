@@ -5779,11 +5779,31 @@ A local variable that only `_ =` reads counts as well: `x := p.v; _ = x` checks 
 expression dereferences twice is checked once. A value that the program does use needs nothing, since its read throws; and
 so does an operand of a call or of an index, which C# reads to pass it on.
 
+A method value of an interface is the same kind of check: `f := s.Speak; _ = f` panics in Go where `s` is a nil interface.
+C# drops a delegate that nothing uses, so the check is written there too. A method value of a type parameter's variable
+does not get it: [Known issues](../KnownIssues.md#a-method-value-of-a-nil-interface-that-is-never-used-does-not-panic).
+
+
+<!-- source: src/tests/Behavioral/NilDereferenceOfUnusedValue/methodvalues.go:52 -->
+```go
+	try("local", func() { f := s.Speak; _ = f })
+```
+<!-- source: src/tests/Behavioral/NilDereferenceOfUnusedValue/methodvalues.cs.target:82-87 -->
+```csharp
+    @try("local", [GoFunc("methodValues.func1")] () => {
+        
+        var sʗ2 = sʗ1;
+        var f = builtin.nonnil(sʗ2).Speak;
+        _ = f;
+    });
+```
+
 The address of a field dereferences too: at `x := &p.w` a nil `p` panics, whether or not `x` is used. There the box
 itself refuses, at `var x = p.Ꮡw;`, both for a nil variable and for the box that stands for the word `nil` or for a nil
 embedded pointer.
 
-Guarded by: `NilDereferenceOfUnusedValue`, `NilEmbeddedPointerAddress`, `TestADiscardedDereferenceChecksItsPointer`.
+Guarded by: `NilDereferenceOfUnusedValue`, `NilEmbeddedPointerAddress`, `TestADiscardedDereferenceChecksItsPointer`,
+`TestAnUnusedMethodValueChecksItsInterface`.
 
 ## `unsafe.Pointer(p)` on a pointer PARAMETER renders the box, never a deref
 A pointer parameter is emitted as the box `ж<T> Ꮡp` plus a deref'd VALUE alias
