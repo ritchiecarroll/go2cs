@@ -330,11 +330,11 @@ A constant -1 divisor folds when converting. `a / -1` is `unchecked(-a)`. `a % -
 that never goes through a pointer). Otherwise it is `a * 0`, so `f() % -1` still calls `f` and
 `p.x % -1` with a nil `p` still panics. Every other division keeps C#'s operator.
 
-<!-- source: src/tests/Behavioral/MinIntDivide/main.go:121 -->
+<!-- source: src/tests/Behavioral/MinIntDivide/main.go:156 -->
 ```go
 arm("int64", func() string { return fmt.Sprint(i64/int64(m1), " ", i64%int64(m1)) })
 ```
-<!-- source: src/tests/Behavioral/MinIntDivide/main.cs.target:113 -->
+<!-- source: src/tests/Behavioral/MinIntDivide/main.cs.target:161 -->
 ```csharp
 arm("int64", [GoFunc("main.func3")] () => fmt.Sprint(quo(i64, (int64)m1), " ", rem(i64, (int64)m1)));
 ```
@@ -350,14 +350,16 @@ prints its result under the label.
   compound shift takes `RshAssign`: a pointer's value, a field of a call's result, and golib's
   ref-returning element indexers all bind.
 - A map element has no ref, so it takes the map and the key: `m.QuoAssign(key, b)`.
+- A type parameter's target is passed by ref, `QuoAssign(ref xs[f()], b)`: a `ref this` receiver of a type
+  parameter needs a `struct` constraint that a Go constraint never carries.
 - A constant -1 folds: `x /= -1` is `x *= -1` (C#'s unchecked multiply wraps the most negative value to
   itself, as Go's quotient does), and `x %= -1` is `x = 0`.
 
-<!-- source: src/tests/Behavioral/MinIntDivide/main.go:156 -->
+<!-- source: src/tests/Behavioral/MinIntDivide/main.go:191 -->
 ```go
 sl[counted(1)] /= m1
 ```
-<!-- source: src/tests/Behavioral/MinIntDivide/main.cs.target:148 -->
+<!-- source: src/tests/Behavioral/MinIntDivide/main.cs.target:196 -->
 ```csharp
 sl[counted(1)].QuoAssign(m1);
 ```
@@ -394,15 +396,11 @@ enclosing function declares anything of that name anywhere: a variable (`if rem 
 fmt.Println(builtin.quo(i32, (int32)m1), builtin.rem(i32, (int32)m1));
 ```
 
-**Limits.** A compound `x /= b` on a type parameter whose target cannot be read twice keeps C#'s `/=`: a
-`ref this` receiver of a type parameter needs a `struct` constraint that a Go constraint never carries.
-No standard-library site has that shape.
-
 Guarded by:
 - `MinIntDivide`, with each arm under `recover`:
   - the types: int, int32, int64, rune, named int64 and int32, the narrow types, and type parameters;
   - compound assignment through every target shape: a pointer, an index expression, an index by a
-    call, a map key by a call, a field of a call's result, and a promoted field;
+    call, a map key by a call, a field of a call's result, and a promoted field; and of a type parameter;
   - the constant -1 folds, including a nil selector, an effectful dividend and an out-of-range index;
   - constant and `len`/`cap` dividends, and ordinary divisors;
   - a local `rem`, a local constant, and a type-switch binding named `quo`;
@@ -451,7 +449,7 @@ A named `complex128` type keeps Go's `a / b` spelling: go2cs-gen writes its divi
 `quo` and rounds back, as the Go compiler does. A type parameter whose type set holds `complex128`
 (`[T ~complex64 | ~complex128]`, `[T complex128]`) divides through the generic `quo<T>`, whose `complex128` arm
 calls the same port and whose other instances fall through to their own operator; a compound `x /= b` on such a
-target is `x = quo(x, b)` where the target can be read twice and keeps `/=` otherwise. A constant quotient is
+target is `x = quo(x, b)` where the target can be read twice, and `QuoAssign(ref x, b)` otherwise. A constant quotient is
 folded when converting (see
 [A complex constant emits a complex VALUE](constants.md#a-complex-constant-emits-a-complex-value-rendered-from-its-two-exact-halves)).
 

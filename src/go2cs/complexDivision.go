@@ -22,8 +22,8 @@ import (
 // basic and for a type parameter whose type set holds complex128 (through the generic quo<T>):
 //
 //   - `a / b` is `quo(a, b)`;
-//   - `x /= b` on a target that can be read twice is `x = quo(x, b)`, a map element `m.QuoAssign(key, b)`, and any
-//     other target the `ref this` twin `x.QuoAssign(b)`, so the target is evaluated once.
+//   - `x /= b` on a target that can be read twice is `x = quo(x, b)`, and any other target takes golib's QuoAssign, so
+//     it is evaluated once (compoundOnceForm).
 //
 // A named complex128 type divides through its generated operator, which go2cs-gen routes to the same method, and
 // complex64 divides through golib's own struct, whose operator converts to complex128 and back as the Go compiler does.
@@ -64,9 +64,8 @@ func (v *Visitor) complexCompoundAssign(assignStmt *ast.AssignStmt) (signedCompo
 
 	lhs := assignStmt.Lhs[0]
 	lhsType := v.info.TypeOf(lhs)
-	typeParam := isComplex128TypeParam(lhsType)
 
-	if !isUnnamedComplex128(lhsType) && !typeParam {
+	if !isUnnamedComplex128(lhsType) && !isComplex128TypeParam(lhsType) {
 		return signedCompoundForm{}, false
 	}
 
@@ -74,23 +73,5 @@ func (v *Visitor) complexCompoundAssign(assignStmt *ast.AssignStmt) (signedCompo
 		return signedCompoundForm{operator: fmt.Sprintf(" = %s(%s, ", v.golibCall("quo"), v.convExpr(lhs, nil)), close: true}, true
 	}
 
-	// A type parameter's target that cannot be read twice keeps the plain operator, as the signed-division rule does: a
-	// `ref this` receiver of a type parameter needs a struct constraint.
-	if typeParam {
-		return signedCompoundForm{}, false
-	}
-
-	if index, ok := ast.Unparen(lhs).(*ast.IndexExpr); ok {
-		if containerType := v.info.TypeOf(index.X); containerType != nil {
-			if _, isMap := containerType.Underlying().(*types.Map); isMap {
-				return signedCompoundForm{
-					target:   v.convExpr(index.X, nil),
-					operator: fmt.Sprintf(".QuoAssign(%s, ", v.convExpr(index.Index, nil)),
-					close:    true,
-				}, true
-			}
-		}
-	}
-
-	return signedCompoundForm{operator: ".QuoAssign(", close: true}, true
+	return v.compoundOnceForm(lhs, "QuoAssign"), true
 }

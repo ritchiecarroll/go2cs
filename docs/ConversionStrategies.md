@@ -2527,11 +2527,11 @@ A map element has no reference to pass, so its compound shift is written out. Wh
 read twice without effect, Go's `m[1] >>= 40` becomes `m[1] = m[1].Rsh(…)`. Otherwise the map and the key go
 to golib's `RshAssign`, so the key is still evaluated once:
 
-<!-- source: src/tests/Behavioral/MapIndexShiftCount/main.go:110 -->
+<!-- source: src/tests/Behavioral/MapIndexShiftCount/main.go:129 -->
 ```go
 m[key()] >>= wide
 ```
-<!-- source: src/tests/Behavioral/MapIndexShiftCount/main.cs.target:108 -->
+<!-- source: src/tests/Behavioral/MapIndexShiftCount/main.cs.target:142 -->
 ```csharp
 m.RshAssign(key(), wide);
 ```

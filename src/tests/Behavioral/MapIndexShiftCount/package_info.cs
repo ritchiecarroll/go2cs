@@ -49,7 +49,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AA8wgoKmgoKmgoKCuIKUooKmoqaigqaCgoKClIKCgpSCgoKUgoKClIKCgpSCgoKUgoKCgpSCgoKClIKCgoKUgoKCgpSCgoKUhoaG", "34-39:1;59-63:1;64-68:2;69-73:3;74-78:4;79-83:5;84-88:6;89-94:7;95-100:8;101-106:9;107-112:10;113-117:11;118-120:12;121-123:13;124-126:14;127-129:15", "", "", "", "26:39,27:9")]
+[assembly: GoPositionMap("main.go", "main.cs", "AA8wgoKmgoKmgoKCuIKUooKmoqaiguqigpCAkoKmwoKCprKmgoKCgpSCgoKUgoKClIKCgpSCgoKUgoKClIKCgoKUgoKCgpSCgoKClIKCgoKUgoKClIaGhoKCgoKm", "34-39:1;62-62:1;78-82:1;83-87:2;88-92:3;93-97:4;98-102:5;103-107:6;108-113:7;114-119:8;120-125:9;126-131:10;132-136:11;137-139:12;140-142:13;143-145:14;146-152:15;153-155:16", "", "157=shrPointer/2/2/1", "", "26:39,27:9")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -65,6 +65,7 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    [GoValueClone("x")] internal partial struct shlField_c<T> {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
