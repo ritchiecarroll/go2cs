@@ -186,6 +186,12 @@ func (v *Visitor) unsizedStructZero(t types.Type) string {
 		return fmt.Sprintf("builtin.GoZero<%s>()", typeArgs)
 	}
 
+	// No array can be the type argument, `Cell[T]` with T under a constraint that has a method, but a struct that holds one can:
+	// its zero is built, which `default` is not.
+	if _, isStruct := t.Underlying().(*types.Struct); isStruct && typeArgMayHoldArray(t, 0) {
+		return fmt.Sprintf("golib.GoTypeArgZero.Of<%s>()", v.getCSharpTypeName(t))
+	}
+
 	return ""
 }
 

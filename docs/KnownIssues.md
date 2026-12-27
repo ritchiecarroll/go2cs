@@ -4145,38 +4145,6 @@ Tracked in [#104](https://github.com/ritchiecarroll/go2cs/issues/104).
      (control: probe g27z reads 1; the same walk counts 59 non-zero array type arguments). Guards: ArrayTypeArgZeroRefusals, TestArrayTypeArgZero,
      GolibTests.GoZeroArrayRefusalTests. -->
 
-## <a id="the-zero-of-a-generic-struct-under-a-constraint-with-a-method-can-hold-an-empty-array"></a>The zero value of a generic struct under a constraint with a method can hold an empty array {#the-zero-of-a-generic-struct-under-a-constraint-with-a-method-can-hold-an-empty-array}
-
-**Symptom.** `v.v.A` below has length 0, where Go gives two zeros. There is **no message**; an index into it panics later with
-`index out of range [1] with length 0`.
-
-```go
-type rec struct{ A [2]int }
-
-func (rec) Name() string { return "rec" }
-
-type cell[T interface{ Name() string }] struct{ v T }
-
-func zero[T interface{ Name() string }]() cell[T] { var c cell[T]; return c }
-
-v := zero[rec]()
-```
-
-It is so where the constraint has a method, or lists only struct types, and the type argument is a struct that holds an array: in
-`var c cell[T]`, in a named result, and in the zero of a struct type written inside the function. `new(cell[T])`, `cell[T]{}`,
-`make`, a map miss, a bare `var x T`, and every zero under the constraint `any` are right. With go2cs 1.26.11.1 only the bare
-`var x T` is right.
-
-**Cause.** go2cs writes C#'s `default` there, since no array can meet such a constraint. A struct that holds one can.
-
-**Workaround.** With go2cs 1.26.12.1, write the literal: `c := cell[T]{}`, and for a named result `c = cell[T]{}` as the first
-statement. On 1.26.11.1, update first.
-
-Tracked in [#193](https://github.com/ritchiecarroll/go2cs/issues/193).
-<!-- 2026-12-27 (C2, J456), found while preparing issue 154. Read with the published 1.26.12.1 and at c2aaed2f20, and with 1.26.11.1
-     and its own packages, linux/amd64, beside go1.26.12. The three workarounds (the literal, new and *p, the named result) equal Go
-     with 1.26.12.1. The cure is on claude/c2-zero-of-a-generic-struct-under-a-method-constraint, for the release after 1.26.12.2. -->
-
 ## <a id="generic-functions-constrained-by-two-interfaces-of-one-name-do-not-build"></a>Generic functions constrained by two interfaces of one name, from two packages of one name, do not build {#generic-functions-constrained-by-two-interfaces-of-one-name-do-not-build}
 
 **Symptom.** One package has two generic functions, one constrained by `Object` of `example/a/api` and one by `Object`
@@ -9574,3 +9542,38 @@ new one. It then compared the element with itself, and a func that is not nil is
      TestUnstableRestore and TestUnstableNextSnapshot/1 compare a raftpb.Snapshot with its proto.Clone through
      require.Equal. Run on linux with packages 1.26.11.1 and 1.26.12.1-ci.51687992725: false in both, and proto.Equal
      true. Guard: behavioral row DeepEqual, the lines over infoAt and nans, red at 1e78772c53. -->
+
+## <a id="the-zero-of-a-generic-struct-under-a-constraint-with-a-method-can-hold-an-empty-array"></a>With go2cs 1.26.12.2 or earlier, the zero value of a generic struct under a constraint with a method can hold an empty array {#the-zero-of-a-generic-struct-under-a-constraint-with-a-method-can-hold-an-empty-array}
+
+**Symptom.** `v.v.A` below had length 0, where Go gives two zeros. There was **no message**; an index into it panicked later with
+`index out of range [1] with length 0`.
+
+```go
+type rec struct{ A [2]int }
+
+func (rec) Name() string { return "rec" }
+
+type cell[T interface{ Name() string }] struct{ v T }
+
+func zero[T interface{ Name() string }]() cell[T] { var c cell[T]; return c }
+
+v := zero[rec]()
+```
+
+It was so where the constraint has a method, or lists only struct types, and the type argument is a struct that holds an array: in
+`var c cell[T]`, in a named result, and in the zero of a struct type written inside the function. `new(cell[T])`, `cell[T]{}`,
+`make`, a map miss, a bare `var x T`, and every zero under the constraint `any` were right. With go2cs 1.26.11.1 only the bare
+`var x T` was right.
+
+**Cause.** go2cs wrote C#'s `default` there, since no array can meet such a constraint. A struct that holds one can.
+
+**Workaround.** With go2cs 1.26.12.1 or 1.26.12.2, write the literal: `c := cell[T]{}`, and for a named result `c = cell[T]{}` as the first
+statement. On 1.26.11.1, update first.
+
+**Fixed in the release after 1.26.12.2.** Convert again with that release.
+
+Tracked in [#193](https://github.com/ritchiecarroll/go2cs/issues/193).
+<!-- 2026-12-27 (C2, J456), found while preparing issue 154. Read with the published 1.26.12.1 and at c2aaed2f20, and with 1.26.11.1
+     and its own packages, linux/amd64, beside go1.26.12. The three workarounds (the literal, new and *p, the named result) equal Go
+     with 1.26.12.1. Cured by claude/c2-zero-of-a-generic-struct-under-a-method-constraint: unsizedStructZero, arrayTypeArgZero.go.
+     Guard: behavioral row ZeroValueNeedyStructPaths, constrained.go. -->

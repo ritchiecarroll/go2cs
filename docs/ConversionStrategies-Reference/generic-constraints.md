@@ -4988,7 +4988,8 @@ a hit, a blank miss, an ok-guarded miss, slice and int arguments run; the elemen
 `TestArrayTypeArgZero` (the emitted forms, the two exempt reads, exactly two `GO2CS2019` warnings at the
 two unnamed-array sites) and `TestUnsizedNewStore` (the paired box, and the shapes that keep `@new<T>()`);
 `GolibTests.GoZeroArrayRefusalTests` (every overload, array and non-array, and the unchecked
-zero golib's map reads); `ZeroValueNeedyStructPaths` (every zero above with a struct that holds an array, output-compared
+zero golib's map reads); `ZeroValueNeedyStructPaths` (every zero above with a struct that holds an array, also under a constraint that no array meets,
+where the zero of a struct over the parameter is `golib.GoTypeArgZero.Of<cell<T>>()`, output-compared
 against `go run`), `GolibTests.GoTypeArgZeroTests` and `GenTests.GoZeroConstructionHookTests`; `GenericArrayTypeArgZero` (an unexported generic function's named result, read unassigned and
 assigned, and its blank named result, sized by its companion; every element form above, over plain, nested and
 struct-holding arrays with ordinary types beside them; non-generic blank results of an array and of a struct
