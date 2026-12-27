@@ -1272,6 +1272,8 @@ function.
 
 **Workaround.** Call the function that has the system call's name: `syscall.Kill(pid, sig)` for `SYS_KILL`, and for `SYS_IOCTL`
 the ones of `golang.org/x/sys/unix`, such as `unix.IoctlGetTermios(fd, unix.TIOCGETA)`. Those go to the C library by name.
+
+Tracked in [#180](https://github.com/ritchiecarroll/go2cs/issues/180).
 <!-- 2026-12-27 (P1, J432; COORD 20261227T041312Z). Found by the row UnixChildAttributes of claude/p1-i14-macos-signals, whose first
      step is an ioctl by number: exit code 139 with no output on osx-x64 (run 52052332504). The cause is read in
      src/core/syscall/darwin/syscall_darwin_impl.cs, `call(trap, ...)`; go2cs 1.26.11.1 has the same lines, read, not run. The
