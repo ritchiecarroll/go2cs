@@ -68,7 +68,7 @@ internal static void initᴛprodNN() { prodNN = appendꓸꓸꓸ(prodTests(), pro
 internal static void permute<E>(slice<E> x) {
     var @out = new slice<E>(len(x));
     foreach (var (i, j) in range(Δrand.Perm(len(x)))) {
-        @out[i] = x[j].ΔCopy();
+        assign(ref @out[i], x[j]);
     }
     copy(x, @out);
 }
@@ -208,10 +208,10 @@ internal static void setDuringTest<V>(ж<testing.T> t, ж<V> Ꮡp, V v) {
     ref var p = ref Ꮡp.DerefOrNull();
 
     var old = p.ΔCopy();
-    p = v.ΔCopy();
+    assign(ref p, v);
     var oldʗ1 = old;
     t.Cleanup([GoFunc("setDuringTest[...].func1")] () => {
-        Ꮡp.ValueSlot = oldʗ1.ΔCopy();
+        assign(ref Ꮡp.ValueSlot, oldʗ1);
     });
 }
 

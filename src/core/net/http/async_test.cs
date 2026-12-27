@@ -29,7 +29,9 @@ internal static partial ж<asyncResult<T>> runAsync<T>(Func<(T, error)> f) {
     var rʗ1 = r;
     goǃ([GoFunc("runAsync[...].func1")] () => { GoFrame ᒐ = default; try {
         defer(ᴛ1 => close(ᴛ1), rʗ1.donec, ref ᒐ);
-        (rʗ1.res, rʗ1.err) = f();
+        ref var rᴛ1 = ref rʗ1.res;
+        (var rᴛ2, rʗ1.err) = f();
+        assign(ref rᴛ1, rᴛ2);
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     synctest.Wait();
     return r;

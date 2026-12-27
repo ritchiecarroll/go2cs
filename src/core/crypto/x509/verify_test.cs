@@ -1681,7 +1681,8 @@ internal static (ж<global::go.crypto.x509_package.Certificate>, cryptoꓸPrivat
 
     if (priv == nil) {
         error errΔ1 = default;
-        (priv, errΔ1) = ecdsa.GenerateKey(elliptic.P256(), rand.Reader);
+        (var privᴛ1, errΔ1) = ecdsa.GenerateKey(elliptic.P256(), rand.Reader);
+        priv = privᴛ1.OrTypedNil();
         if (errΔ1 != nil) {
             return (default, default, errΔ1);
         }
@@ -1771,7 +1772,8 @@ public static void TestPathologicalChains(ж<testing.T> t) {
             cryptoꓸPrivateKey intermediateKey = default;
             if (testʗ1.sameKey) {
                 error errΔ1 = default;
-                (intermediateKey, errΔ1) = ecdsa.GenerateKey(elliptic.P256(), rand.Reader);
+                (var intermediateKeyᴛ1, errΔ1) = ecdsa.GenerateKey(elliptic.P256(), rand.Reader);
+                intermediateKey = intermediateKeyᴛ1.OrTypedNil();
                 if (errΔ1 != nil) {
                     tΔ1.Fatal(errΔ1);
                 }

@@ -806,7 +806,8 @@ public static void TestLocationResponse(ж<testing.T> t) {
         if (tt.requrl != ""u8) {
             res.Request = Ꮡ(new Request());
             error errΔ1 = default;
-            (res.Request.URL, errΔ1) = url.Parse(tt.requrl);
+            var (ᴛ1, ᴛ2) = url.Parse(tt.requrl);
+            (res.Request.URL, errΔ1) = (ᴛ1, ᴛ2);
             if (errΔ1 != nil) {
                 t.Fatalf("bad test URL %q: %v", tt.requrl, errΔ1);
             }
