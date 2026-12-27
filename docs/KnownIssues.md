@@ -5212,6 +5212,70 @@ Tracked in [#142](https://github.com/ritchiecarroll/go2cs/issues/142).
      The two plain-function arms are what train 29's function refusals name; the first of them is the ruled
      follow-up. The working shape, a function that hands P to a generic type whose methods use P as a value, is the
      behavioral row PointerCoreTypeDynamic, which lands with the seated branch. -->
+## <a id="a-struct-that-embeds-an-interface-panics-in-another-packages-generic-type"></a>A struct that embeds an interface panics as the type argument of another package's generic type {#a-struct-that-embeds-an-interface-panics-in-another-packages-generic-type}
+
+**Symptom.** New in go2cs 1.26.12.1. A struct has a method only from an interface that it embeds, and the struct is the type
+argument of a generic type that another package declares with a method constraint. The program builds, and the first call of
+the method through the generic type panics:
+
+```go
+package lib
+
+type Decoder interface{ Decode(x int) string }
+
+type Text string
+
+func (t Text) Decode(x int) string { return string(t) }
+
+type Box[T Decoder] struct{ Held T }
+
+func (b Box[T]) Say(x int) string { return b.Held.Decode(x) }
+```
+
+```go
+package main
+
+type W struct{ lib.Decoder }
+
+func main() {
+	w := W{lib.Text("text")}
+	fmt.Println(lib.Box[W]{Held: w}.Say(8)) // Go: text
+}
+```
+
+```
+panic: shape witness: main.W has no method Decode in its generated method set
+```
+
+go2cs 1.26.11.1 printed `text`.
+
+A pointer to the struct, `lib.Box[*W]`, panics in the same way, and so does a struct that has the interface from a struct of
+the other package that it embeds, also as a pointer in a generic type of its own package. go2cs 1.26.11.1 refused the pointer
+forms by name ([`GO2CS2005`](DiagnosticCodes.md)).
+The struct by value is right in a generic type of its own package, and in a generic function of either package.
+
+**Cause.** The generic type of the other package calls the method through the method set that go2cs generates for the type
+argument. That set holds the methods the struct declares and the ones it has from embedded structs, and none that it has from
+an embedded interface.
+
+**Workaround.** Write the method out on the struct:
+
+```go
+func (w W) Decode(x int) string { return w.Decoder.Decode(x) }
+```
+
+With it `lib.Box[W]`, `lib.Box[*W]` and the generic functions give Go's output, and so does the struct that has the interface
+from an embedded struct.
+
+<!-- 2026-12-27 (P3, J414, COORD 20261227T011058Z; found reading the first seats for the next release). Run on linux/amd64 with
+     the converter of 591e2f7899 and the published 1.26.12.1 packages, and with the published 1.26.11.1, beside go1.26.12,
+     three runs each: the program above panics on 1.26.12.1 and prints text on 1.26.11.1. Around it on 1.26.12.1:
+     lib.Box[*W], lib.Box[O] and lib.Box[*O] with `O struct{ lib.Open }` over `Open struct{ Decoder }`, and the package's own
+     box[*O] panic (1.26.11.1: GO2CS2005 for the pointers, CS1501 for lib.Box[O]); box[W], lib.Say(w, 2) and say(w, 3) are
+     right on both. The workaround was built and run for W and for O, by value and by pointer. The cure is P1's
+     claude/p1-jan-proxy-embedded-iface 66e54469b8 (the generated method set calls the interface value in the field), which
+     prints Go's for all of these when merged onto 591e2f7899. -->
+
 ## <a id="value-holder-of-a-generic-interface-at-a-pointer"></a>A generic interface used only as a constraint, met at a pointer {#value-holder-of-a-generic-interface-at-a-pointer}
 **Symptom.** `func size[E key, D holder[E]](d D) int`, with `type holder[E key] interface{ Key() E }`, does not work
 where `E` is a pointer such as `*smallKey`:
