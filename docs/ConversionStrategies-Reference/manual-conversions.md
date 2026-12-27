@@ -5566,8 +5566,11 @@ same module initializer copies it once at start-up from the `GO2CS_DEFAULT_GOROO
 variable (`goenvs_impl.cs`), and the `-tests` pipeline sets that variable, beside `GOROOT` itself, to the
 GOROOT it converted from (`testConversion.go`). It is deliberately not the `GOROOT` variable: Go's own
 tests run children with `GOROOT=` (runtime/debug's `TestStack`) and expect `runtime.GOROOT()` to fall
-back to the link-time root, and an ambient `GOROOT` can name an unrelated Go install. Outside the
-pipeline, with the variable unset, `defaultGOROOT` stays `""` — exactly Go's own `-trimpath` case,
+back to the link-time root, and an ambient `GOROOT` can name an unrelated Go install. A program
+converted with `-trimpath=false` records the GOROOT of its conversion itself, as an untrimmed
+`go build` does (`[assembly: go.GoDefaultGoroot("…")]`, stamped through its project file by
+`defaultGorootStamp.go`), and that value comes before the variable, which a program started by a test
+host inherits. With neither, `defaultGOROOT` stays `""` — exactly Go's own `-trimpath` case,
 which `testenv.findGOROOT` handles by walking up from the working directory for `GOROOT/src/go.mod`
 and, failing that, **skipping** the test. Fabricating a value at runtime (probing `PATH` for the Go
 installation) would invent behavior Go does not have, so nothing does.

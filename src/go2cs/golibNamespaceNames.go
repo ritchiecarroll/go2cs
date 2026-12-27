@@ -40,6 +40,7 @@ var golibNamespaceTypes = nameSet(
 	"GoChanDirAttribute",
 	"GoCopyBoundAttribute",
 	"GoDefaultGodebugAttribute",
+	"GoDefaultGorootAttribute",
 	"GoDeferredRegistrations",
 	"GoDescriptorTypeAttribute",
 	"GoDynamicTypeLiftAttribute",

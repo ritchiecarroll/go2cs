@@ -1132,3 +1132,9 @@ No changes yet.
   array, is now refused by name.
   <!-- syscall_windows_callback_impl.cs GoCallbackPointer; go2cs-gen NewCallbackShapeGenerator; row WindowsNewCallback,
        GolibTests CallbackPointerRefusalTests, GenTests NewCallbackShapeGeneratorTests. J416. -->
+- SEAT claude/h-i50-default-goroot — **`-trimpath=false` also records the Go installation, as an untrimmed `go build`
+  does.** `runtime.GOROOT()` in such a program returned an empty string without a `GOROOT` variable, and on Windows
+  `time.LoadLocation` found no zone. It now returns the installation the program was converted with, and the zone file is
+  found there. The default is unchanged: it records no directory of your machine, as `go build -trimpath` does.
+  <!-- src/go2cs/defaultGorootStamp.go, src/core/golib/GoDefaultGorootAttribute.cs, runtime/goenvs_impl.cs GoLinkTimeRoot;
+       TestOnlyAnUntrimmedConversionRecordsItsGoroot. COORD 20261226T195620Z (issue 93, choice A). -->
