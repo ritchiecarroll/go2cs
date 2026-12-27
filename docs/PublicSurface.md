@@ -142,7 +142,7 @@ For a project that references `go.*` or `nugetgo.*` packages:
 | `GoBreakFloor` | the release's floor | The break floor itself. A `Directory.Build.targets` can lower it; the project file cannot. |
 | `GoCompileRuntimeIdentifier` | the build's RID, else the host's | The platform whose build of a platform-split package the project compiles against. |
 | `GoRidCompileAssets` | on | Compiles against that platform's build. `false` compiles against `lib/` (Windows). |
-| `GoAllowReferenceFlavor` | off | As a global property only (`-p:`): runs the Windows build on a platform the packages do not ship, instead of `GO2CS3003`/`GO2CS3004`. |
+| `GoAllowReferenceFlavor` | off | As a global property only (`-p:`): runs the Windows build on a platform the packages do not ship, instead of `GO2CS3003`/`GO2CS3004`. The program does not warn at start-up that it was built for another platform. |
 | `GoCopyPackageSymbols` | on | Copies the packages' `.pdb` files to the output, so a Go traceback prints file and line. |
 | `GoKeepSymbolsLoose` | on | Keeps those `.pdb` files beside a single-file publish. |
 | `GoInternalPackageWarning` | on | Warning [`GO2CS0022`](DiagnosticCodes.md) where C# names a type of a Go `internal` or `vendor` package. `false` turns it off. |

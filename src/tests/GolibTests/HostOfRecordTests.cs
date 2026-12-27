@@ -68,4 +68,38 @@ public class HostOfRecordTests
     {
         Assert.IsNull(GoHostOfRecord.Describe("linux", "", "linux", Architecture.Arm64));
     }
+
+    // A PROGRAM built for one platform and run on another (#64). The library loaded beside it is the host's own, so Describe has
+    // nothing to say, but the program has the constants, and a converted module the files, of the platform it was built for.
+    [TestMethod]
+    [DataRow("osx-arm64", "linux", Architecture.X64, "darwin", "linux", "-r linux-x64", "-platforms linux/amd64")]
+    [DataRow("win-x64", "linux", Architecture.Arm64, "windows", "linux", "-r linux-arm64", "-platforms linux/arm64")]
+    [DataRow("linux-x64", "darwin", Architecture.Arm64, "linux", "darwin", "-r osx-arm64", "-platforms darwin/arm64")]
+    [DataRow("linux-musl-x64", "windows", Architecture.X64, "linux", "windows", "-r win-x64", "-platforms windows/amd64")]
+    public void AProgramBuiltForAnotherPlatformIsNamed(string rid, string goos, Architecture architecture, string built, string runs, string build, string convert)
+    {
+        string? message = GoHostOfRecord.DescribeProgram(rid, goos, architecture);
+        Assert.IsNotNull(message);
+        StringAssert.Contains(message, $"built for \"{built}\" and is running on \"{runs}\"");
+        StringAssert.Contains(message, build + ".");
+        StringAssert.Contains(message, convert + ".");
+    }
+
+    // The same operating system on any architecture (its constants are the same), a
+    // program that records none (built with an earlier go.lib, or with GoAllowReferenceFlavor=true), and names nobody knows.
+    [TestMethod]
+    [DataRow("linux-x64", "linux", Architecture.X64)]
+    [DataRow("linux-musl-arm64", "linux", Architecture.Arm64)]
+    [DataRow("linux-x64", "linux", Architecture.Arm64)]
+    [DataRow("win-x64", "windows", Architecture.Arm64)]
+    [DataRow("osx-x64", "darwin", Architecture.Arm64)]
+    [DataRow("linux", "linux", Architecture.Arm64)]
+    [DataRow(null, "linux", Architecture.X64)]
+    [DataRow("", "linux", Architecture.X64)]
+    [DataRow("freebsd-x64", "linux", Architecture.X64)]
+    [DataRow("osx-x64", "", Architecture.X64)]
+    public void AProgramBuiltForItsHostSaysNothing(string? rid, string goos, Architecture architecture)
+    {
+        Assert.IsNull(GoHostOfRecord.DescribeProgram(rid, goos, architecture));
+    }
 }

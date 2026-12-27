@@ -1132,16 +1132,33 @@ the Windows build (a test harness that never runs the program, say), passes `-p:
 program then runs the Windows build wherever it runs. The property counts only on the command line: set in a
 project file it changes nothing, so a library cannot switch the check off for the projects that build it.
 
-A portable app built on a shipped platform and then RUN on another one is out of the build's sight. At start-up
-it prints a warning on standard error instead: for another operating system, and for the Linux build on another
-architecture (`linux-x64` run on `linux-arm64`).
+A portable app built on a shipped platform and then RUN on a platform the packages do not ship is out of the build's sight.
+At start-up it prints a warning on standard error instead: for another operating system, and for the Linux build on another
+architecture.
 
-**Name the platform (`-r <rid>`) when the program will run on another one**, even when both are shipped. A portable
-build compiles against the platform it is built on. On another shipped platform .NET loads that platform's packages, so
-no warning is printed, but the constants are the build platform's: `os.O_CREATE` is 512 in a program built on macOS, and
-Linux reads 512 as `O_TRUNC`.
+**Name the platform (`-r <rid>`) when the program will run on another one**, even when both are shipped. A program built
+without it starts on every shipped platform, and .NET loads that platform's `go.*` packages beside it, but the program's own
+code stays the build platform's in two ways:
+
+- **It keeps five constants of `os`:** `O_APPEND`, `O_CREATE`, `O_EXCL`, `O_SYNC` and `O_TRUNC`. C# copies a constant's value
+  into the code that uses it. `os.O_CREATE` is 512 in a program built on macOS, and Linux reads 512 as `O_TRUNC`:
+  `os.OpenFile(name, os.O_RDWR|os.O_CREATE, 0644)` then empties a file that exists. A constant that your module computes from Go's,
+  `const flags = syscall.O_CREAT | syscall.O_EXCL`, keeps its value too. `runtime.GOOS` and the names of `syscall` themselves are no
+  constants in C#, so they are right wherever the program runs.
+- **It has the files your module has for that platform.** go2cs converts for one platform, so a module with `store_linux.go` and
+  `store_darwin.go` has one of the two. Convert for the other platform with `-platforms`, `linux/amd64` for one.
+
+When the program starts on another operating system, it says so: it prints a warning on standard error, once, that names both
+systems and the build command. A C# project of your own that references the `go.*` packages does the same. If the difference is
+meant, build with `-p:GoAllowReferenceFlavor=true`, and the program says nothing. The 1.26.12 packages and earlier ones print no
+warning.
 
 Tracked in [#64](https://github.com/ritchiecarroll/go2cs/issues/64).
+<!-- 2026-12-27 (C5): the warning. go.lib.targets writes the build's runtime identifier into the program's runtimeconfig.json
+     (go2cs.BuildRuntimeIdentifier) and golib compares it with the host (GoHostOfRecord.DescribeProgram). Measured on linux-x64
+     with go.* 1.26.12.1 from nuget.org, compiled against the osx-arm64 build (-p:GoCompileRuntimeIdentifier=osx-arm64): the
+     existing file came out empty with no message; with the new go.lib the warning came first. Gates: GolibTests
+     HostOfRecordTests; the OTHER-PLATFORM arms of src/tests/PackageTests/RidCompileAsset/test-rid-compile-asset.ps1. -->
 <!-- Source: DESIGN-linux-arm64-flavour.md section 0 (lane G, claude/g-la64-design 7831a23193), SEAT 0, cut by C2 as
      claude/c2-la64-seat0 on master 0c553534df, with REVIEW-linux-arm64-flavour.md F4 folded in (COORD ruling R2,
      2026-11-09: its own target, RID-split by runtimes/ presence, RID-graph aware, win-arm64 a warning, the run-time
