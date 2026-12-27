@@ -807,6 +807,8 @@ TiDB (`pkg/util/gctuner`) hold this code. No `recover` catches the error.
 **Cause.** Go forgets an object's finalizer when it runs it. go2cs keeps it on record, and takes the new one for a second.
 
 **Workaround.** Clear it first: `runtime.SetFinalizer(t, nil)` on the line before.
+
+Tracked in [#181](https://github.com/ritchiecarroll/go2cs/issues/181).
 <!-- 2026-12-27 (C3, J437). The same with go2cs 1.26.11.1 and 1.26.12.1, run on linux-x64 beside go1.26.12 with the released converters
      and packages; the workaround equals Go with both. s_finalizerRegistry in src/core/runtime/mfinal.cs keeps the entry after
      GoFinalizerSentinel ran. The two tuners were read, not run. -->
@@ -836,6 +838,8 @@ pointer is not affected.
 
 **Workaround.** Keep the object beside the slice, as in `struct { owner *buf; b []byte }`, or call `runtime.KeepAlive(b)` after
 the last use of the slice.
+
+Tracked in [#182](https://github.com/ritchiecarroll/go2cs/issues/182).
 <!-- 2026-12-27 (C3, J438). The same with go2cs 1.26.11.1 and 1.26.12.1, run on linux-x64 beside go1.26.12 with the released converters
      and packages: the finalizer over the slice, and weak.Pointer over a slice, an element and an element of a nested struct.
      AddCleanup was seen on master's code in a list whose last node was held by an element: 10 calls, Go 9. Both
@@ -4414,6 +4418,8 @@ types that your program declares, slices as fields, and `reflect.ArrayOf` are ri
 
 **Workaround.** Make a new value for each copy, `m := reflect.New(st).Elem()`, and copy it field by field:
 `for i := range n.NumField() { m.Field(i).Set(n.Field(i)) }`. Where you know the fields, declare the struct type.
+
+Tracked in [#183](https://github.com/ritchiecarroll/go2cs/issues/183).
 <!-- 2026-12-27 (C3, J440). Run on linux-x64 beside go1.26.12 with the released converters and packages of 1.26.12.1 and 1.26.11.1; the
      workaround and a declared type equal Go with 1.26.12.1. Setting the whole array before each Interface() does not help. The
      cause is not read in the code yet: the type made at run time seems to lack the copy and the zero value that the
@@ -7631,6 +7637,64 @@ Tracked in [#170](https://github.com/ritchiecarroll/go2cs/issues/170).
      prints false false with 1.26.12.1 and false true with 1.26.11.1, and both forms of the workaround answer true with each. *T, *B and
      *F, each with and without a conversion to TB in the program, were run with 1.26.12.1. The change of 1.26.12.1 is b0cf25273a, which
      gave TB its private(). The cure is on claude/p2-j389-testing-tb, with the behavioral row TestingTBAssert. -->
+
+## <a id="a-struct-with-a-field-named-nil-gets-wrong-values-in-an-embedded-struct"></a>A struct with a field named `nil` gets wrong values in an embedded struct {#a-struct-with-a-field-named-nil-gets-wrong-values-in-an-embedded-struct}
+
+**Symptom.** A literal that gives a value to a field named `nil` gives it to the embedded struct too. **Nothing reports it.**
+For the program below Go prints `0`, and go2cs prints `3`:
+
+```go
+type Base struct{ N int }
+
+type rec struct {
+	nil int
+	Base
+}
+
+func main() { fmt.Println(rec{nil: 3}.Base.N) }
+```
+
+It takes a field named `nil` whose type is that of the embedded struct's first field. With a field `nil` of another type, such
+as a string or a pointer, the build stops with CS1503. It stops with CS0236 where a struct with a field named `nil`, its own or one
+of an embedded struct, has an array field of a struct that embeds another.
+
+**Cause.** The C# code builds the zero value of an embedded struct with the runtime library's `nil`, and the field hides that name.
+
+**Workaround.** Give the field another name.
+
+Tracked in [#185](https://github.com/ritchiecarroll/go2cs/issues/185) and
+[#186](https://github.com/ritchiecarroll/go2cs/issues/186).
+<!-- 2026-12-27 (C2, J443 and J444; COORD 20261227T063841Z). Met while curing issue 136, whose branch
+     claude/c2-i93-nil-key-in-foreign-generic holds the cure of the silent half. Run on linux/amd64 with 1.26.12.1 beside go1.26.12:
+     Base{3} for the field 3 and Base{4} for 4 through a pointer; CS1503 for a string and for a *Base; CS0236 for `h [1]hold`,
+     hold embedding Base, beside a field nil and beside an embed that has one, and with `h [1]hold` of a hold without an embed the
+     program is right. The constructor go2cs-gen writes builds an omitted embed by `new Base(nil)` under a parameter named nil. -->
+
+## <a id="go-or-defer-of-a-generic-function-with-a-defined-slice-type-does-not-build"></a>`go` or `defer` of a generic function over `[]T` does not build with a slice of a defined type {#go-or-defer-of-a-generic-function-with-a-defined-slice-type-does-not-build}
+
+**Symptom.** The build stops with CS0123, "No overload for 'show<@string>(slice<@string>)' matches delegate 'Action<names>'":
+
+```go
+type names []string
+
+func show[T any](xs []T) { fmt.Println(len(xs)) }
+
+func main() {
+	xs := names{"a", "b"}
+	defer show(xs) // CS0123, and so does go show(xs)
+	show(xs)       // right
+}
+```
+
+**Cause.** The C# code hands the function and its argument to a helper, which expects a function over the argument's own type,
+`names`, and `show` is one over `[]string`.
+
+**Workaround.** Convert the argument: `go show([]string(xs))`.
+
+Tracked in [#184](https://github.com/ritchiecarroll/go2cs/issues/184).
+<!-- 2026-12-27 (C2 from C3's report of 06:13Z, finding 5; J442, COORD 20261227T062544Z). Run on linux/amd64 with 1.26.12.1 beside
+     go1.26.12: `go` and `defer`, each CS0123; the workaround for both, and the plain call, equal to Go. A function that is not
+     generic is right. -->
 
 ## <a id="issues-in-older-versions"></a>Issues in older versions {#issues-in-older-versions}
 
