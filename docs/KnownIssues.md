@@ -7650,6 +7650,10 @@ Two uses of it in another package do not build:
 
 A type of `lib` itself builds in the interface, in a generic function and, by value, in `Box`.
 
+The same for a method, without an interface: `func (p P) Add(by struct{ By int }) int` in `lib` cannot be called from another
+package, neither as `v.Add(struct{ By int }{1})` nor as `v.Add` or `lib.P.Add` kept in a variable (CS1503, CS0123), unless a
+function of `lib` that is not a method writes the same struct.
+
 **Cause.** Each package gives an unnamed struct a C# type of its own, and the two packages do not use the same one here.
 
 **Fix.** Convert again with a later release, the packages and the program. What is left is in [the same unnamed type written in two
@@ -7665,7 +7669,8 @@ stays the same type for Go, so callers do not change.
      a value and a pointer. The workaround run with a value and a pointer in the interface and in the generic struct; with
      1.26.11.1 with a value, because it refuses the pointer.
      2026-12-26 (P1, claude/p1-i41-shared-unnamed-types): the first package that writes the type declares it, and the packages
-     that import it use that one (unnamedTypeHomes.go). Row UnnamedTypeHomes. -->
+     that import it use that one (unnamedTypeHomes.go). Row UnnamedTypeHomes. The method: found by C1, 2026-12-27, run by C1 and
+     by P1 with 1.26.12.1's converter on linux/amd64; the workaround run for it too. -->
 
 ## <a id="two-unnamed-structs-that-embed-local-aliases-of-one-name-are-one-type"></a>With go2cs 1.26.12.1 or earlier, two unnamed structs that embed local aliases of one name are one type {#two-unnamed-structs-that-embed-local-aliases-of-one-name-are-one-type}
 

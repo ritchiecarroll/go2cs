@@ -19,6 +19,9 @@ type P struct{ N int }
 
 func (p P) Get() struct{ A int } { return struct{ A int }{p.N} }
 
+// Add takes an unnamed struct that nothing else here writes.
+func (p P) Add(by struct{ By int }) int { return p.N + by.By }
+
 func Values() []any {
 	x := struct{ X int }{1}
 	tagged := struct {

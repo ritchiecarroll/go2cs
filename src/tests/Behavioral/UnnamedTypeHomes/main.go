@@ -81,6 +81,9 @@ func main() {
 
 	var f lib.Face = impl{5}
 	fmt.Println(f.Get().A, Box[*lib.P]{&lib.P{N: 6}}.V.Get(), Box[impl]{impl{7}}.V.Get().A)
+	six := lib.P{N: 6}
+	add := six.Add
+	fmt.Println(six.Add(struct{ By int }{1}), add(struct{ By int }{2}), lib.P.Add(six, struct{ By int }{3}))
 	_, ok := any(impl{}).(lib.Face)
 	fmt.Println(ok, reflect.TypeOf(impl{}).Implements(reflect.TypeFor[lib.Face]()))
 

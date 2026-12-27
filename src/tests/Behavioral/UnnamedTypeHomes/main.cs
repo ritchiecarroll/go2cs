@@ -118,6 +118,11 @@ internal static void main() {
 
     lib.Face f = new impl(5);
     fmt.Println(f.Get().A, new Box<ж<lib.P>>(Ꮡ(new lib.P(N: 6))).V.Get(), new Box<impl>(new impl(7)).V.Get().A);
+    var six = new lib.P(N: 6);
+    
+    var sixʗ1 = six;
+    var add = (UnnamedTypeHomes.lib_package.Add_by p1) => sixʗ1.Add(p1);
+    fmt.Println(six.Add(new UnnamedTypeHomes.lib_package.Add_by(1)), add(new UnnamedTypeHomes.lib_package.Add_by(2)), ((Func<lib.P, UnnamedTypeHomes.lib_package.Add_by, nint>)(global::go.UnnamedTypeHomes.libᴛP.Add))(six, new UnnamedTypeHomes.lib_package.Add_by(3)));
     var (_, ok) = ((any)new impl())._<lib.Face>(ᐧ);
     fmt.Println(ok, reflect.TypeOf(new impl()).Implements(reflect.TypeFor<lib.Face>()));
 

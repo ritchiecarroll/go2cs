@@ -31,6 +31,12 @@ partial struct P {
 
 internal static FaceR0 Get⁔(/*this*/ P p) { return new FaceR0(p.N); }
 
+public partial struct Add_by /*dyn*/ {
+    public nint By;
+}
+
+internal static nint Add⁔(/*this*/ P p, Add_by by) { return p.N + by.By; }
+
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 private static readonly object anyˢ = (@string)"any"u8;
 

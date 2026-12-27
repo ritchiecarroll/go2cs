@@ -34,6 +34,7 @@ using System.Runtime.CompilerServices;
 [assembly: GoDynamicTypeLift("7374727563747b2a73796e632f61746f6d69632e496e7433327d", "Values_typeᴛ2")]
 [assembly: GoDynamicTypeLift("7374727563747b41205b325d696e747d", "Values_typeᴛ3")]
 [assembly: GoDynamicTypeLift("7374727563747b4120696e747d", "FaceR0")]
+[assembly: GoDynamicTypeLift("7374727563747b427920696e747d", "Add_by")]
 [assembly: GoDynamicTypeLift("7374727563747b462066756e6328696e7429206572726f727d", "Values_typeᴛ6")]
 [assembly: GoDynamicTypeLift("7374727563747b462066756e63286e20696e7429206572726f727d", "Values_typeᴛ6")]
 [assembly: GoDynamicTypeLift("7374727563747b496e207374727563747b59205b5d627974657d7d", "Values_nested")]
@@ -72,7 +73,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("lib.go", "lib.cs", "AB8oADQEgoKGgoKCkJIAFxKCqNQ=", "30-30:1")]
+[assembly: GoPositionMap("lib.go", "lib.cs", "AB8o1gA0BIKChoKCgpCSABcSgqjU", "33-33:1")]
 // </GoSourcePositionMaps>
 
 namespace go.UnnamedTypeHomes;
@@ -97,6 +98,7 @@ public static partial class lib_package
     internal partial struct hidden {}
     public partial interface Face {}
     public partial interface Values_closer {}
+    public partial struct Add_by {}
     public partial struct FaceR0 {}
     public partial struct P {}
     public partial struct Point {}
@@ -142,5 +144,6 @@ public static partial class lib_package
 // <MethodForwarders>
 partial class libᴛP {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static FaceR0 Get(this P p) => lib_package.Get⁔(p);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Add(this P p, Add_by by) => lib_package.Add⁔(p, by);
 }
 // </MethodForwarders>
