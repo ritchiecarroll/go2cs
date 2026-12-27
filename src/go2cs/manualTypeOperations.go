@@ -357,6 +357,12 @@ var manualConversionFuncs = map[string]map[string]goosScope{
 		// crypto/internal/fips140/sha3/keccakf_impl.cs holds the body.
 		"keccakF1600Generic": goosAny,
 	},
+	"unique": {
+		// newCanonMap takes its hash from the descriptor of map[T]struct{}, whose Hasher answers the seed for every key here
+		// (MapType in internal/abi/type_impl.cs): the map was one chain, and a value that Go cannot hash got a handle. The body in
+		// unique/canonmap_impl.cs hashes the key by golib's map comparer. Row UniqueMakeHashes.
+		"newCanonMap": goosAny,
+	},
 	"vendor/golang.org/x/crypto/internal/alias": {
 		// The vendored purego twin of crypto/internal/alias.AnyOverlap: the same four-take address ordering,
 		// one reflect call deeper (`reflect.ValueOf(Ꮡ(x, 0)).Pointer()`), reached by chacha20 and
