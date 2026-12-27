@@ -11,5 +11,8 @@ partial class main_package {
     public static void ᴛᴛinit() => global::go.builtin.initPackageOnce(typeof(main_package), static () => {
         global::go.builtin.initPackageVars(typeof(main_package));
         initᴛlater();
+        initᴛfirstVar();
+        initᴛfirstOr();
+        initᴛfirstInCall();
     });
 } // end main_package

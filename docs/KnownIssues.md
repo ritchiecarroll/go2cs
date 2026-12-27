@@ -8510,6 +8510,31 @@ calls into statements of their own ahead of it, and these places have none.
 <!-- 2026-12-26 (P5, claude/p5-i32-case-and-package-order, issue 75). Until that branch the first two were forms of
      #operand-order-limits. Guard: behavioral row CaseAndPackageOperandOrder. -->
 
+## <a id="a-condition-with-and-or-or-reads-a-variable-before-the-call-beside-it"></a>With go2cs 1.26.12.2 or earlier, a variable read beside a call in a condition with `&&` or `||` can have its value from before the call {#a-condition-with-and-or-or-reads-a-variable-before-the-call-beside-it}
+
+**Symptom.** One side of an `&&` or `||` reads a variable or a field and also calls a function that changes it. The converted
+program used the value from before the call, where Go uses the one from after it, and nothing reported it:
+
+```go
+c := &counter{}               // c.next() adds one to c.n and returns it
+if c.n == c.next() && ready { // Go compares 1 with 1, the converted program 0 with 1
+```
+
+It was the same in the condition of a `for`, in a `return`, in an assignment (`same := c.n == c.next() && ready`), in an
+argument, and on the right side, `ready && c.n == c.next()`. A read that panics, `len(t.rows[f(i)]) > 4 && ready` with `t`
+nil, panicked before `f` ran. The comparison was right where it had no `&&` or `||` around it, and where the call was on the
+left, `c.next() == c.n && ready`.
+
+**Cause.** Go's compiler runs the calls of each side before it reads that side's variables, and C# reads from left to right.
+The converter moved the calls of a statement ahead of it, but left an `&&` or `||` that holds a call in one piece.
+
+**Fixed in the release after 1.26.12.2.** On an older release make the call its own statement first: `v := c.next()`, then
+`if c.n == v && ready {`. On the right side, put the call in an `if` of its own: `if ready { v := c.next(); if c.n == v {`.
+<!-- 2026-12-27 (P5; J480, the A reviewer's find with the nil pointer, COORD 20261227T143014Z). The right side is cured by
+     claude/p5-i32-case-and-package-order (6393a0d9d1), the left side by claude/p5-left-operand-order. While the entry was open
+     its text was that of claude/p5-ki-first-operand (f77b5dcfe3): where both meet, the open entry goes. Guard: behavioral row
+     CaseAndPackageOperandOrder, first.go; TestTheFirstOperandOfALogicalFollowsItsCalls. -->
+
 ## <a id="a-case-that-compares-one-call-several-times-calls-it-once"></a>With go2cs 1.26.12.1 or earlier, a `case` that compares one call several times calls it once {#a-case-that-compares-one-call-several-times-calls-it-once}
 
 **Symptom.** In a `switch` without a tag, `case next() > 3, next() < 0:` calls `next` a second time in Go where the first

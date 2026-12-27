@@ -103,8 +103,11 @@ untouched.
 
 ## What is never moved
 
-- An operand of `&&` or `||` on its own: the right one runs only after the left one. An `&&` or `||` that holds a
-  call moves whole or not at all, so its short circuit stands.
+- The right operand of `&&` or `||` on its own: it runs only after the left one. An `&&` or `||` that holds a
+  call moves whole or not at all, so its short circuit stands. The operand that runs first is the exception: it always
+  runs, so where the `&&` is all the statement has, its calls move as they would without the `&&`
+  (`if c.n == c.next() && ok`, `leftmostOrderHoists`), and elsewhere they are named inside the operand
+  (`convShortCircuitLeft`).
 - A func literal's body, which is another function.
 - A multi-value call. The calls in its arguments move (`a, b = f(x, g())` runs `g`, then reads `x`), and so do those in
   a comma-ok form's operands (`v, ok := m[k+g()]`); the call that is the whole right side stays (`operandOrderRoot`). A

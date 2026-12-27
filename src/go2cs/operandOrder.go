@@ -1653,6 +1653,10 @@ func (v *Visitor) beginOperandOrder(stores []ast.Expr, readStores bool, exprs ..
 	hoists := v.operandOrderHoists(stores, readStores, exprs)
 
 	if len(hoists) == 0 {
+		hoists = v.leftmostOrderHoists(stores, exprs)
+	}
+
+	if len(hoists) == 0 {
 		return func() {}
 	}
 
@@ -2158,6 +2162,92 @@ func holdsFuncLit(expr ast.Expr) (found bool) {
 	})
 
 	return found
+}
+
+// leftmostOperand returns the operand that expr evaluates first and always, under its &&, ||, ! and parentheses, or nil
+// where expr is no && or ||.
+func leftmostOperand(expr ast.Expr) ast.Expr {
+	found := false
+
+	for {
+		switch e := expr.(type) {
+		case *ast.ParenExpr:
+			expr = e.X
+			continue
+		case *ast.UnaryExpr:
+			if e.Op == token.NOT {
+				expr = e.X
+				continue
+			}
+		case *ast.BinaryExpr:
+			if e.Op == token.LAND || e.Op == token.LOR {
+				expr, found = e.X, true
+				continue
+			}
+		}
+
+		if !found {
+			return nil
+		}
+
+		return expr
+	}
+}
+
+// leftmostOrderHoists returns what must move ahead of a statement whose one expression is an && or ||: the calls of its
+// leftmost operand, `if len(t.m[f(i)]) > 4 && g() > 0`, where a read of that operand comes before them. That operand
+// always runs, and nothing of the statement runs before it, so its calls go into the statement's prelude as they do
+// where the operand stands alone. A store to anything but a variable reads its target first, so there the operand's calls
+// stay in the expression (convShortCircuitLeft).
+func (v *Visitor) leftmostOrderHoists(stores []ast.Expr, exprs []ast.Expr) []ast.Expr {
+	if len(exprs) != 1 {
+		return nil
+	}
+
+	for _, store := range stores {
+		if _, isIdent := ast.Unparen(store).(*ast.Ident); !isIdent {
+			return nil
+		}
+	}
+
+	if leftmost := leftmostOperand(exprs[0]); leftmost != nil {
+		return v.operandOrderPlan(nil, false, []ast.Expr{leftmost}, true)
+	}
+
+	return nil
+}
+
+// convShortCircuitLeft converts the left operand of an && or ||. What Go runs before the operand's reads leads it as a
+// pattern, `((f(i)) is var evalᴛ1 && len(t.m[evalᴛ1]) > 4) && g() > 0`, where the statement's prelude does not hold it
+// already (leftmostOrderHoists): the && stands in a larger expression, or behind another && or ||. An operand that is an
+// && or || itself orders its own operands.
+func (v *Visitor) convShortCircuitLeft(operand ast.Expr, contexts []ExprContext) string {
+	if leftmostOperand(operand) != nil {
+		return v.convBinaryOperand(operand, contexts)
+	}
+
+	hoists := v.operandOrderPlan(nil, false, []ast.Expr{operand}, true)
+
+	if len(hoists) == 0 || slices.ContainsFunc(hoists, func(hoist ast.Expr) bool {
+		_, isTuple := v.getExprType(hoist).(*types.Tuple)
+		return isTuple || v.operandTemps[hoist] != ""
+	}) {
+		return v.convBinaryOperand(operand, contexts)
+	}
+
+	saved := v.shortCircuitPrefix
+	prefix := &strings.Builder{}
+	v.shortCircuitPrefix = prefix
+
+	defer func() {
+		v.shortCircuitPrefix = saved
+	}()
+
+	endPrefixOrder := v.beginPrefixSpreadOrder(operand)
+	rendered := v.convBinaryOperand(operand, contexts)
+	endPrefixOrder()
+
+	return "(" + prefix.String() + rendered + ")"
 }
 
 // convShortCircuitOperand converts the right operand of an && or ||. Go evaluates it only when the left operand lets it,

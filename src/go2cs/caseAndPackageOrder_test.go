@@ -88,3 +88,63 @@ func main() {
 		t.Errorf("a constant divisor or shift, a float division, an unsigned shift and a masked one cannot panic, so their call stays in place: %d of 3 such lines in\n%s", n, cs)
 	}
 }
+
+// The first operand of an && or || always runs, so its calls run ahead of the variables beside them too: in the statement's
+// prelude where the && is all the statement has (leftmostOrderHoists), and in the operand where it is a part of more
+// (convShortCircuitLeft). An operand that reads nothing a call can write stays as it is.
+func TestTheFirstOperandOfALogicalFollowsItsCalls(t *testing.T) {
+	if testing.Short() {
+		t.Skip("integration test: runs the real converter over a module fixture")
+	}
+
+	cs := convertSpreadCalleeOrderFixture(t, `package main
+
+import "fmt"
+
+var g = 1
+
+func bump() int       { g++; return g }
+func two() (int, int) { return 1, 2 }
+func f(a, b int) bool { return a < b }
+
+type holder struct{ ok bool }
+
+var atPackage = g == bump() && g > 0
+
+func plain(x int, h *holder) string {
+	if g == bump() && x > 0 {
+		fmt.Println("if")
+	} else if !(g == bump() || h.ok) && x > 1 {
+		fmt.Println("else if")
+	}
+	for g == bump() && x > 2 {
+		x--
+	}
+	same := (g == bump() || x > 3) && h.ok
+	h.ok = g == bump() && x > 4
+	if x == bump() && x > 5 || h.ok && g == bump() && x > 6 {
+		fmt.Println("kept, then in place")
+	}
+	if g == bump() && f(two()) {
+		fmt.Println("spread")
+	}
+	return fmt.Sprint(same, g == bump() && x > 7)
+}
+
+func main() { fmt.Println(plain(1, &holder{}), atPackage) }
+`)
+
+	for _, want := range []string{
+		"internal static bool atPackage = ((bump()) is var evalᴛ1 && g == evalᴛ1) && g > 0;",
+		"var evalᴛ1 = bump();\nif (g == evalᴛ1 && x > 0) {",
+		"var evalᴛ2 = bump();\nif (!(g == evalᴛ2 || h.ok) && x > 1) {",
+		"var evalᴛ3 = bump();\nif (!(g == evalᴛ3 && x > 2)) break;",
+		"var evalᴛ4 = bump();\nvar same = (g == evalᴛ4 || x > 3) && h.ok;",
+		"if (x == bump() && x > 5 || h.ok && ((bump()) is var evalᴛ",
+		" && f(ᴛ1, ᴛ2))) {",
+	} {
+		if !strings.Contains(cs, want) {
+			t.Errorf("missing\n%s\nin:\n%s", want, cs)
+		}
+	}
+}

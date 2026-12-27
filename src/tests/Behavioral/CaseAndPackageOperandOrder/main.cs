@@ -150,11 +150,11 @@ internal static void cases() {
     }}
 
     switch (ᐧ) {
-    case {} when g + bump() > 5 && g == 0: {
+    case {} when ((bump()) is var evalᴛ4 && g + evalᴛ4 > 5) && g == 0: {
         fmt.Println("no", g);
         break;
     }
-    case {} when ((next()) is var evalᴛ4 && nums[step % 3] == evalᴛ4 * 0 + nums[step % 3]): {
+    case {} when ((next()) is var evalᴛ5 && nums[step % 3] == evalᴛ5 * 0 + nums[step % 3]): {
         fmt.Println("the element", step);
         break;
     }}
@@ -162,7 +162,7 @@ internal static void cases() {
     switch (((any)g).type()) {
     case nint value: {
         switch (value) {
-        case var ᴛ when ((bump()) is var evalᴛ5 && ᴛ == g - evalᴛ5 + 9): {
+        case var ᴛ when ((bump()) is var evalᴛ6 && ᴛ == g - evalᴛ6 + 9): {
             fmt.Println("one more", g);
             break;
         }
@@ -175,7 +175,7 @@ internal static void cases() {
     }}
 
     var gᴛ1 = g;
-    var matchᴛ2 = (((bump()) is var evalᴛ6 && gᴛ1 == pick(g, evalᴛ6) / 100)) ? 1 : (((bump()) is var evalᴛ7 && gᴛ1 == g + evalᴛ7 - 10)) ? 2 : (gᴛ1 == bump()) ? 4 : 0;
+    var matchᴛ2 = (((bump()) is var evalᴛ7 && gᴛ1 == pick(g, evalᴛ7) / 100)) ? 1 : (((bump()) is var evalᴛ8 && gᴛ1 == g + evalᴛ8 - 10)) ? 2 : (gᴛ1 == bump()) ? 4 : 0;
     if (matchᴛ2 == 1) {
         fmt.Println("no", g);
     }
@@ -208,8 +208,8 @@ internal static void conditions() {
         g += 100;
     }
 
-    var evalᴛ6 = ok && (g + bump() > 0 || ((bump()) is var evalᴛ5 && g + evalᴛ5 > 0));
-    fmt.Println(g, evalᴛ6, g);
+    var evalᴛ7 = ok && (((bump()) is var evalᴛ5 && g + evalᴛ5 > 0) || ((bump()) is var evalᴛ6 && g + evalᴛ6 > 0));
+    fmt.Println(g, evalᴛ7, g);
 }
 
 internal static void comparisons() {
@@ -268,6 +268,17 @@ internal static void main() {
     conditions();
     comparisons();
     operations();
+    firstOperands();
 }
+
+internal static nint count = 1;
+internal static slice<nint> counts = [1, 2, 3];
+
+internal static bool firstVar;
+internal static void initᴛfirstVar() { firstVar = ((raise()) is var evalᴛ32 && count == evalᴛ32) && count > 0; }
+internal static bool firstOr;
+internal static void initᴛfirstOr() { firstOr = ((raise()) is var evalᴛ33 && count + evalᴛ33 > 5) || count == 3; }
+internal static nint firstInCall;
+internal static void initᴛfirstInCall() { firstInCall = b2i(((raise()) is var evalᴛ34 && count == evalᴛ34) && say("c")) + count; }
 
 } // end main_package
