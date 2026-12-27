@@ -1,6 +1,7 @@
 using System;
 using System.Diagnostics;
 using System.IO;
+using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Win32.SafeHandles;
@@ -419,5 +420,138 @@ public class BubbledWaitGroupTests
         }));
 
         Assert.AreEqual(1, Volatile.Read(ref ran));
+    }
+
+    // The lifetime rows: which memory a WaitGroup's bubble record belongs to. As a Go program run with go1.26.12 (three
+    // tests of testing/synctest), each Wait below lets the bubble go idle.
+
+    private struct Owner
+    {
+        public long Name;
+        public sync.WaitGroup Group;
+
+        public static ref sync.WaitGroup ᏑGroup(ref Owner o) => ref o.Group;
+    }
+
+    // Waits on wg from a goroutine of the bubble, lets the bubble go idle, releases it, and answers what the wait parked with.
+    private static WaitReason ParkedOn(ж<sync.WaitGroup> wg, Action release)
+    {
+        Goroutine? waiter = null;
+        channel<int> back = new(1);
+
+        Goroutine.Start(() =>
+        {
+            Volatile.Write(ref waiter, Goroutine.Current);
+            wg.Wait();
+            back.Send(1);
+        });
+
+        SyncTestBubble.Wait();
+        WaitReason parked = Volatile.Read(ref waiter)!.Reason;
+        release();
+        back.Receive();
+        return parked;
+    }
+
+    [TestMethod]
+    public void AGrownSliceAndItsOldArrayEachHaveTheirOwnWaitGroup()
+    {
+        WaitReason moved = default, old = default, second = default;
+
+        AssertNoFailure(InBubble(() =>
+        {
+            slice<sync.WaitGroup> groups = new(1, 1);
+            Ꮡ(groups, 0).Add(1);
+            ж<sync.WaitGroup> before = Ꮡ(groups, 0);
+            groups = append(groups, new sync.WaitGroup());
+
+            Ꮡ(groups, 0).Add(1);   // the copy has the count and the flag, and takes a record of its own
+            moved = ParkedOn(Ꮡ(groups, 0), () => Ꮡ(groups, 0).Add(-2));
+            old = ParkedOn(before, before.Done);
+
+            Ꮡ(groups, 1).Add(1);
+            second = ParkedOn(Ꮡ(groups, 1), () => Ꮡ(groups, 1).Done());
+        }));
+
+        Assert.AreEqual(WaitReason.SynctestWaitGroupWait, moved, "the moved element");
+        Assert.AreEqual(WaitReason.SynctestWaitGroupWait, old, "the element of the old array");
+        Assert.AreEqual(WaitReason.SynctestWaitGroupWait, second, "the appended element");
+    }
+
+    [TestMethod]
+    public void AStructCopiedBeforeAndAfterItsFirstUseHasAWaitGroupOfItsOwn()
+    {
+        WaitReason first = default, early = default, late = default;
+
+        AssertNoFailure(InBubble(() =>
+        {
+            heap(default(Owner), out ж<Owner> a);
+            heap(a.Value, out ж<Owner> b);   // before the first use
+            a.of(Owner.ᏑGroup).Add(1);
+            heap(a.Value, out ж<Owner> c);   // after it: one on the count, the flag set, no record
+
+            b.of(Owner.ᏑGroup).Add(1);
+            c.of(Owner.ᏑGroup).Add(1);
+
+            first = ParkedOn(a.of(Owner.ᏑGroup), () => a.of(Owner.ᏑGroup).Done());
+            early = ParkedOn(b.of(Owner.ᏑGroup), () => b.of(Owner.ᏑGroup).Done());
+            late = ParkedOn(c.of(Owner.ᏑGroup), () => c.of(Owner.ᏑGroup).Add(-2));
+        }));
+
+        Assert.AreEqual(WaitReason.SynctestWaitGroupWait, first, "the original");
+        Assert.AreEqual(WaitReason.SynctestWaitGroupWait, early, "the copy made before the first use");
+        Assert.AreEqual(WaitReason.SynctestWaitGroupWait, late, "the copy made after it");
+    }
+
+    [TestMethod]
+    public void AWaitGroupIsCollectedWhileItsBubbleStillRuns()
+    {
+        const int Count = 100;
+        int left = Count;
+        WaitReason next = default;
+
+        AssertNoFailure(InBubble(() =>
+        {
+            WeakReference[] dropped = Drop();
+
+            for (int i = 0; i < 3; i++)
+            {
+                GC.Collect(GC.MaxGeneration, GCCollectionMode.Forced, blocking: true, compacting: true);
+                GC.WaitForPendingFinalizers();
+            }
+
+            left = Array.FindAll(dropped, reference => reference.IsAlive).Length;
+
+            // Later groups take the memory; none may meet a record that is not its own.
+            for (int i = 0; i < 1000; i++)
+            {
+                ж<sync.WaitGroup> later = NewWaitGroup();
+                later.Add(1);
+                later.Done();
+                later.Wait();
+            }
+
+            ж<sync.WaitGroup> last = NewWaitGroup();
+            last.Add(1);
+            next = ParkedOn(last, last.Done);
+        }));
+
+        Assert.AreEqual(0, left, "WaitGroups the bubble still kept");
+        Assert.AreEqual(WaitReason.SynctestWaitGroupWait, next, "a WaitGroup made after them");
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        static WeakReference[] Drop()
+        {
+            WeakReference[] references = new WeakReference[Count];
+
+            for (int i = 0; i < Count; i++)
+            {
+                heap(default(Owner), out ж<Owner> owner);
+                owner.of(Owner.ᏑGroup).Add(1);   // counted, associated, and never waited on
+                references[i] = new WeakReference(owner);
+            }
+
+            return references;
+        }
     }
 }
