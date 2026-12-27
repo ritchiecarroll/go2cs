@@ -6410,6 +6410,23 @@ see, and the program converts and differs:
 - a write made by an element's own method, or through a package variable that holds the caller's slice by any
   declared function the callee calls; and another goroutine writing it while the callee waits.
 
+A slice of values is passed the same way where a library's function gets a `[]T` of a type `T` that a third package
+declares. go2cs does not refuse that one, so here the function's own callback is missed too, with no message:
+
+```go
+package lib // main passes a []dep.T, and an f that changes its elements
+
+func Loop[E Named](xs []E, f func(int)) (r string) {
+	for i := range xs {
+		f(i)
+		r += xs[i].Name() // the name before the change
+	}
+	return
+}
+```
+
+A function that sorts, writes or keeps such a slice has the caller's own.
+
 The refusal also over-approximates, so some calls that cannot differ from Go are refused: a call that writes
 nothing, a deferred call (`defer f()`) that runs after every read, and a call through a func value whose code is in
 fact known. Copying the slice explicitly before the call converts all of these.
@@ -6437,7 +6454,10 @@ Tracked in [#80](https://github.com/ritchiecarroll/go2cs/issues/80).
      0 refused, client-go 0 sites, behavioral 16 sites 0 refused. Census of the reach, before the
      cut: std on 5 targets has 4 widened sites, all go/ast walkList, each reachable through Walk's v.Visit; client-go
      tools/cache has none. The cure, a view in golib in place of the copy, is queued after T38 as a design-first
-     seat. -->
+     seat.
+     2026-12-27 (C3): the slice of values. Run on linux-x64 beside go1.26.12 with the released 1.26.12.1: a callback between two
+     reads, in a loop, through an interface, and over a defined number type read the old element; sort.Slice, a store, a closure
+     and a goroutine that read later, and a spread are right. 1.26.11.1 does not build that program (CS0315). -->
 
 ## <a id="a-generic-function-value-over-an-anonymous-struct-is-two-functions-across-packages"></a>A generic function value over an anonymous struct is two functions across packages {#a-generic-function-value-over-an-anonymous-struct-is-two-functions-across-packages}
 
