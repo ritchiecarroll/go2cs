@@ -21,10 +21,11 @@ again to get them.
 <!-- COORD: not needed if the release goes out as a prerelease version. Measured by C5 on 2026-12-27 with the packages of run
      52103295315: uuid and cobra, converted by the public 1.26.12.1, stop with NU1107; so do 20 of the 22 published packages in a C#
      project beside go.fmt. Converted again, or built with the version named, the programs are right. -->
-**Convert again before you build, if your program uses a module that go2cs takes as a NuGet package,** such as `google/uuid` or
-`spf13/cobra`. A program that you converted with 1.26.12.1 takes the new `go.*` packages by itself, and restore then stops with
-`NU1107`, a version conflict. To stay on the old release, name it: `dotnet build -p:GoStdLibVersion=1.26.12.1`. In a C# project, keep
-the `go.*` references at 1.26.12.1 until the `nugetgo.*` package has a revision for the new release
+**`error NU1107: Version conflict detected`** in a program that built before? Convert it again with the new `go2cs`. It happens to a
+program that go2cs 1.26.12.1 converted and that uses a module which comes as a NuGet package, such as `google/uuid` or
+`spf13/cobra`: at its next restore the program takes the new `go.*` packages by itself, and the module's package was built for the
+old ones. To stay on the old release, name it: `dotnet build -p:GoStdLibVersion=1.26.12.1`. In a C# project of your own, keep the
+`go.*` references at 1.26.12.1 until the `nugetgo.*` package has a revision for the new release
 ([Known issues](KnownIssues.md#a-nugetgo-package-built-on-126103-beside-the-go-126111-packages-fails-at-restore)).
 
 **Three faults that came with 1.26.12.1 are gone:**

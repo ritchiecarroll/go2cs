@@ -41,7 +41,7 @@ four steps. [Installing the converter](#installing-the-converter) says what to d
 that came with that release, and more programs that ran and gave another answer than Go, with no error. On Linux, starting
 another program now refuses a text with a zero byte in it, as Go does, where it was cut off with no error. A program built on a
 Mac and run on Linux or Windows now warns that it can empty files. To get the fixes, update the `go2cs` tool and convert your
-program again; if it uses a module that comes as a NuGet package, such as `google/uuid`, do that before you build it.
+program again. If a program that go2cs 1.26.12.1 converted stops with `NU1107`, that is the cure too.
 [Full announcement](NEWS.md#december-xx-2026--a-small-release-repairs-three-faults-of-126121-and-more-wrong-results-that-gave-no-error).
 
 **It follows the large release of December 26, 2026, NuGet 1.26.12.1,** with which many converted programs that gave wrong results
