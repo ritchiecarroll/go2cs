@@ -273,7 +273,7 @@ internal static void main() {
     fmt.Println(flow.SameScores(new map<@string, nint>{["a"] = -1}, new map<@string, nint>{["a"] = 0}), flow.SameScores(default, new map<@string, nint>{["a"] = 0}));
 
     var rows = slice<row>([new("a", array<nint>([1, 2])), new("b", array<nint>([3, 4]))]);
-    var (names, logs) = flow.Names(rows);
+    var (names, logs) = flow.Names<row, flow.SlotΔshapeDyn<row>>(rows);
     rows[0].cells[0] = 100;
     rows[1].name = "changed";
     rows[1].cells[0] = 200;
@@ -285,7 +285,7 @@ internal static void main() {
     kr.values(new row("other", array<nint>([9, 10])));
 
     var list = slice<ж<box>>([Ꮡ(new box("one")), Ꮡ(new box("two"))]);
-    var (bnames, _) = flow.Names(builtin.widen<ж<box>, flow.Slot>(list, elemᴛ0 => new boxжSlot(elemᴛ0)));
+    var (bnames, _) = flow.Names<ж<box>, flow.SlotΔshapeDyn<ж<box>>>(list);
     list[0].label = "renamed";
     fmt.Println(bnames[0](), bnames[1]());
     var kb = Ꮡ(new keep<ж<box>, boxжslotΔshape>(slot: Ꮡ(new box("slot")), all: list));
@@ -306,7 +306,7 @@ internal static void main() {
             fmt.Println("recovered", recover() != nil);
         }, ref ᒐ);
         flow.Slot none = default;
-        (_, _) = flow.Names(slice<flow.Slot>([none]));
+        (_, _) = flow.Names<flow.Slot, flow.SlotΔshapeOf<flow.Slot>>(slice<flow.Slot>([none]));
         fmt.Println("not reached");
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
 

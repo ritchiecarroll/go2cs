@@ -614,10 +614,6 @@ func shapeWitnessRefusedAcross(tps map[int]*types.TypeParam) bool {
 func shapeWitnessAliasingReach(t types.Type, tp *types.TypeParam, isParam bool) bool {
 	switch x := types.Unalias(t).(type) {
 	case *types.Slice:
-		if elem, ok := types.Unalias(x.Elem()).(*types.TypeParam); ok && elem == tp && isParam {
-			return false
-		}
-
 		return typeMentionsTypeParam(x.Elem(), tp, map[types.Type]bool{})
 	case *types.Map, *types.Chan, *types.Pointer, *types.Array, *types.Struct:
 		return typeMentionsTypeParam(x, tp, map[types.Type]bool{})
