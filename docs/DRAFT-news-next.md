@@ -1090,3 +1090,9 @@ No changes yet.
   `return (p)` and `(p) == q` did not build (`CS1503`, `CS0029`, `CS0019`). hugo's `common/hugio` tests write `qt.New((t))`.
   <!-- converter parenPointerNames.go; row ParenthesizedPointer; TestAParenthesizedPointerNameEmitsAsThePlainOne. In
        1.26.11.1 too. -->
+- SEAT claude/h-j445-embed-field-box — **Fixed: under Native AOT, decoding JSON could panic for a type defined over a struct
+  with an embedded struct.** The usual `UnmarshalJSON` that decodes into `type Alias Event` stopped with "a pointer to the
+  field Meta of main.Alias needs an accessor generated at run time" where `Event` embeds `Meta`. The JIT was right.
+  1.26.12.2 and earlier have it.
+  <!-- go2cs-gen InheritedTypeTemplate (HasFieldReference), TypeGenerator's foreign arm; GenTests DefinedTypeOverEmbedTests;
+       row AotDecodeStructValues, groups 18 and 19. Issue 195. -->

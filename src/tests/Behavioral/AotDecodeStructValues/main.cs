@@ -153,6 +153,28 @@ partial struct nNamed {
     public map<@string, tags> Tags;
 }
 
+partial struct Meta {
+    public @string Source;
+}
+
+partial struct Trace {
+    public nint ID;
+}
+
+partial struct Event {
+    /*embed*/ public Meta Meta;
+    /*embed*/ public ж<Trace> Trace;
+    public @string Name; /*`json:"name"`*/
+}
+
+internal partial struct UnmarshalJSON_Alias /*Event*/;
+
+public static error UnmarshalJSON(this ж<Event> Ꮡe, slice<byte> b) {
+    return json.Unmarshal(b, Ꮡe.Reinterpret<Event, UnmarshalJSON_Alias>().OrTypedNil());
+}
+
+partial struct stamped /*global::go.AotDecodeStructValues.lib_package.Stamped*/;
+
 public partial struct genInner {
     public nint N;
 }
@@ -313,6 +335,20 @@ internal static void main() {
     if (want("17")) {
         gobRoundTrip<nNamed>("17 gob named map values",
             new nNamed(Temp: new map<@string, celsius>{["t"] = 21.5D}, Label: new map<@string, label>{["l"] = (@string)"x"}, Tags: new map<@string, tags>{["g"] = slice<@string>(["a", "b"])}), plus<nNamed>);
+    }
+    if (want("18")) {
+        run("18 json defined type with embeds", [GoFunc("main.func9")] () => {
+            ref var e = ref heap<Event>(new Event(Trace: Ꮡ(new Trace())), out var Ꮡe);
+            check("18 unmarshal", json.Unmarshal(slice<byte>(@"{""Source"":""s"",""ID"":7,""name"":""n""}"u8), Ꮡe));
+            fmt.Println("18 json defined type with embeds decoded:", e.Source, e.ID, e.Name);
+        });
+    }
+    if (want("19")) {
+        run("19 json defined type over another package's struct", [GoFunc("main.func10")] () => {
+            ref var v = ref heap(new lib.Stamped(), out var Ꮡv);
+            check("19 unmarshal", json.Unmarshal(slice<byte>(@"{""By"":""b"",""Title"":""t""}"u8), Ꮡv.Reinterpret<lib.Stamped, stamped>()));
+            fmt.Println("19 json defined type over another package's struct decoded:", v.By, v.Title);
+        });
     }
 }
 

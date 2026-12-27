@@ -637,6 +637,12 @@ public class TypeGenerator : ISourceGenerator
                                 forwardedMembers = members;
                                 mutableValue = true;
 
+                                // The underlying's embeds, which reflect's field-box table names beside its plain fields. A
+                                // promoted accessor is a property like an embed among the members above, and is no field.
+                                embedMembers.UnionWith(underlyingSymbol.GetMembers().OfType<IFieldSymbol>()
+                                    .Where(field => !field.IsStatic && MemberMarkers.IsGoEmbedded(field))
+                                    .Select(field => EscapeCsKeyword(field.Name)));
+
                                 // Metadata already carries the underlying's generated promoted ACCESSORS (they are
                                 // among the members above); its field-box REFERENCES are statics, which the member
                                 // read skips, so forward them by the signature the underlying declares.
