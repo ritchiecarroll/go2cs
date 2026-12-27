@@ -1558,7 +1558,13 @@ func packageInfoBelongsHere(lines []string) (owner string, adopted bool) {
 			stamped := rest[i+len(importPathKey):]
 
 			if j := strings.Index(stamped, `"`); j >= 0 {
-				path := strings.TrimSuffix(stamped[:j], "_test")
+				path := stamped[:j]
+
+				// Only an external test class's path carries a "_test" that is not the package's own: a folder may
+				// end in it too, as pair_test, which holds a package pair.
+				if name != productionName {
+					path = strings.TrimSuffix(path, "_test")
+				}
 
 				// goPackageImportPathFor stamps a main package's own class "main", whatever its loader path, as
 				// Go's reflect names it; its internal-test bridge keeps the loader path.

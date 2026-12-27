@@ -57,7 +57,7 @@ func shapeWitnessTakesValuePair(pkg *types.Package, arg, constraint types.Type) 
 
 	declaring := named.Obj().Pkg().Path()
 
-	return declaring != pkg.Path() && declaring+"_test" != pkg.Path()
+	return declaring != pkg.Path() && declaring != testedPackagePath(pkg)
 }
 
 // shapeWitnessMeetsByMethods reports whether a type argument is a named interface that has the methods of the constraint without

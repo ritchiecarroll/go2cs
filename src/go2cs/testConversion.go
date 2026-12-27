@@ -3375,7 +3375,7 @@ func convertTestVariant(pkg *packages.Package, testEntries []FileEntry, outputPa
 
 	if productionName != "" {
 		productionInfoPath := platformPackageInfoPath(outputPath, options.targetPlatform)
-		loadPackageImplements(productionInfoPath, productionName, strings.TrimSuffix(pkg.PkgPath, "_test"))
+		loadPackageImplements(productionInfoPath, productionName, testedPackagePath(pkg.Types))
 		seedProductionAliasLifts(pkg, productionInfoPath)
 		seedProductionInterfaceAliases(pkg, productionInfoPath, options)
 		seedProductionDynamicTypeLifts(productionInfoPath)

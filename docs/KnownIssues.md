@@ -4026,25 +4026,6 @@ Tracked in [#135](https://github.com/ritchiecarroll/go2cs/issues/135).
      two by other files. The four workarounds print Go's with this commit. The files were in a package other than
      main; main was not run. Pinned by TestKnownIssueSameNamedPackagesNamedByNoImportStayUnrootedPinned. -->
 
-## <a id="a-package-whose-folder-name-ends-in-test-is-left-out-of-a-modules-conversion"></a>A package whose folder name ends in `_test` is left out of a module's conversion {#a-package-whose-folder-name-ends-in-test-is-left-out-of-a-modules-conversion}
-
-**Symptom.** A package whose import path ends in `_test`, such as `k8s.io/client-go/kubernetes_test`, is not converted when
-go2cs converts a module (`-recurse`). With `-tests` its tests are not run, and nothing in the output says so: the run can end
-with every listed package validated although this one was never tried. A program that imports such a package does not build,
-with an error that its namespace does not exist (`CS0234`).
-
-**Cause.** go2cs takes a path that ends in `_test` for a package's external tests, which Go names in that way, and those are
-converted with the package they belong to. A folder of that name is a package of its own.
-
-**Workaround.** Copy the module and rename the folder, together with the imports of it. To see whether a module has one, list
-its packages: `go list ./...` prints the import paths, and none should end in `_test`.
-
-Tracked in [#113](https://github.com/ritchiecarroll/go2cs/issues/113).
-<!-- 2026-12-23, claude/g-test-suffix-entry (COORD's order). moduleConverter.go classify, strings.HasSuffix(pkgPath, "_test").
-     Found when client-go's 1,919 test rows were counted at 65e2f23e4c: 11 belong to kubernetes_test, and with the folder
-     renamed all 11 equal go test. A module of four packages, one of them a test-only folder and one an imported folder of
-     such a name, was converted to see the two symptoms. The cure is J38. -->
-
 ## <a id="a-test-package-that-converts-the-packages-struct-to-its-own-may-not-build"></a>A `_test` package that converts one of the package's structs to its own struct may not build {#a-test-package-that-converts-the-packages-struct-to-its-own-may-not-build}
 
 **Symptom.** With `-tests`, the test project of a package does not build: error `CS0246` in a generated file, naming a
@@ -9236,6 +9217,30 @@ new one. It then compared the element with itself, and a func that is not nil is
      TestUnstableRestore and TestUnstableNextSnapshot/1 compare a raftpb.Snapshot with its proto.Clone through
      require.Equal. Run on linux with packages 1.26.11.1 and 1.26.12.1-ci.51687992725: false in both, and proto.Equal
      true. Guard: behavioral row DeepEqual, the lines over infoAt and nans, red at 1e78772c53. -->
+
+## <a id="a-package-whose-folder-name-ends-in-test-is-left-out-of-a-modules-conversion"></a>With go2cs 1.26.12.1 or earlier, a package whose folder name ends in `_test` is left out of a module's conversion {#a-package-whose-folder-name-ends-in-test-is-left-out-of-a-modules-conversion}
+
+**Symptom.** A package whose import path ends in `_test`, such as `k8s.io/client-go/kubernetes_test`, is not converted when
+go2cs converts a module (`-recurse`). With `-tests` its tests are not run, and nothing in the output says so: the run can end
+with every listed package validated although this one was never tried. A program that imports such a package does not build,
+with an error that its namespace does not exist (`CS0234`).
+
+**Cause.** go2cs took a path that ends in `_test` for a package's external tests, which Go names in that way, and those are
+converted with the package they belong to. A folder of that name is a package of its own.
+
+**Fixed in the release after 1.26.12.1.**
+
+**Workaround on 1.26.12.1 or earlier.** Copy the module and rename the folder, together with the imports of it. To see
+whether a module has one, list its packages: `go list ./...` prints the import paths, and none should end in `_test`.
+
+Tracked in [#113](https://github.com/ritchiecarroll/go2cs/issues/113).
+<!-- 2026-12-23, claude/g-test-suffix-entry (COORD's order). moduleConverter.go classify, strings.HasSuffix(pkgPath, "_test").
+     Found when client-go's 1,919 test rows were counted at 65e2f23e4c: 11 belong to kubernetes_test, and with the folder
+     renamed all 11 equal go test. A module of four packages, one of them a test-only folder and one an imported folder of
+     such a name, was converted to see the two symptoms. The cure is J38. -->
+<!-- 2026-12-26 (G, claude/g-i113-test-folders): cured, and moved here from the open entries. Go's own mark (ForTest) says what is
+     an external test package; the ownership of package_info.cs and three more places read the package's name with the path.
+     Guard: testFolderPackages_test.go, red on 5540164f97. -->
 
 ## <a id="with-go2cs-126121-or-earlier-a-test-that-starts-a-copy-of-its-own-program-can-fail"></a>With go2cs 1.26.12.1 or earlier, a test that starts a copy of its own program can fail {#with-go2cs-126121-or-earlier-a-test-that-starts-a-copy-of-its-own-program-can-fail}
 
