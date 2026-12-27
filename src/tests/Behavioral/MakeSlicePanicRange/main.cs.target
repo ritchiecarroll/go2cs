@@ -78,7 +78,25 @@ internal static void capacities() {
         var s = makeOf<ints, nint>(unchecked((nint)(8589934592L)), l);
         return (len(s), cap(s));
     });
-    tryCap("generic no cap", [GoFunc("capacities.func9")] () => {
+    foreach (var (_, cΔ2) in range(slice<nint>([-1, -2, 2]))) {
+        tryCap(fmt.Sprint("generic cap ", cΔ2), [GoFunc("capacities.func9")] () => {
+            var s = makeOf<ints, nint>(5, cΔ2);
+            return (len(s), cap(s));
+        });
+        tryCap(fmt.Sprint("generic []int cap ", cΔ2), [GoFunc("capacities.func10")] () => {
+            var s = makeOf<slice<nint>, nint>(5, cΔ2);
+            return (len(s), cap(s));
+        });
+        tryCap(fmt.Sprint("generic empty cap ", cΔ2), [GoFunc("capacities.func11")] () => {
+            var s = makeOf<slice<nint>, nint>(0, cΔ2);
+            return (len(s), cap(s));
+        });
+        tryCap(fmt.Sprint("generic len -1 cap ", cΔ2), [GoFunc("capacities.func12")] () => {
+            var s = makeOf<slice<nint>, nint>(-1, cΔ2);
+            return (len(s), cap(s));
+        });
+    }
+    tryCap("generic no cap", [GoFunc("capacities.func13")] () => {
         var s = makeLen<ints, nint>(l);
         return (len(s), cap(s));
     });
