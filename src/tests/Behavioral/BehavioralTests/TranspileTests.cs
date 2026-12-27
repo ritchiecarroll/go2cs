@@ -4882,6 +4882,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckUnsafePointerCastStore() => CheckTarget("UnsafePointerCastStore");
 
     [TestMethod]
+    public void CheckUnsafePointerFieldSyscall() => CheckTarget("UnsafePointerFieldSyscall");
+
+    [TestMethod]
     public void CheckUnsafePointerInferredNoImport() => CheckTarget("UnsafePointerInferredNoImport");
 
     [TestMethod]
