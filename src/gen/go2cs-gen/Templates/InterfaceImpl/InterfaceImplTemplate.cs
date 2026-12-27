@@ -245,17 +245,18 @@ internal class InterfaceImplTemplate : TemplateBase
             // stays `internal`, as above.
             string pointerForms = PointerFormMethods;
 
+            string methodSource = PromotedMethodSource;
+
+            PromotedMethodSourceHost = methodSource.Length > 0 ? $"global::{PackageNamespace}.{className}" : null;
+
             if (pointerForms.Length == 0 || !StructIsPublic)
-            {
-                PromotedMethodSourceHost = PromotedMethodSource.Length > 0 ? $"global::{PackageNamespace}.{className}" : null;
-                return $"\r\n\r\ninternal static class {className}\r\n{{{twins}{pointerForms}{PromotedMethodSource}\r\n}}";
-            }
+                return $"\r\n\r\ninternal static class {className}\r\n{{{twins}{pointerForms}{methodSource}\r\n}}";
 
             // A public class is a promoted method host, tier-2 generated plumbing (docs/PublicSurface.md), marked as the
             // type generator marks its own promoted host (StructTypeTemplate): its NAME is hidden from IntelliSense, while
             // the `ж<S>` forms it carries are contract members, the Go method's pointer form, and stay visible. The value
             // twins beside them stay `internal`.
-            return $"\r\n\r\n[{GeneratedCodeAttribute}, {NonUserCodeAttribute}, {HiddenAttribute}]\r\npublic static class {className}\r\n{{{twins}{pointerForms}\r\n}}";
+            return $"\r\n\r\n[{GeneratedCodeAttribute}, {NonUserCodeAttribute}, {HiddenAttribute}]\r\npublic static class {className}\r\n{{{twins}{pointerForms}{methodSource}\r\n}}";
         }
     }
 
