@@ -11298,8 +11298,10 @@ func matchTerminalStatusesWithRecords(names []string, goResults, csResults map[s
 				hasDisclosedDescendant := false
 				hasMismatchedDescendant := false
 
+				// Only a child that FAILED in C# makes its parent fail. A disclosed child that skipped there (a platform
+				// skip) does not, so a silent failure of the parent beside it is the parent's own (review N1, 2026-12-27).
 				for descendant := range disclosedNames {
-					if strings.HasPrefix(descendant, prefix) {
+					if strings.HasPrefix(descendant, prefix) && csResults[descendant] == "fail" {
 						hasDisclosedDescendant = true
 						break
 					}

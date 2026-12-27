@@ -37,7 +37,8 @@ import (
 const nameVariesLiteralFloor = 16
 
 // variedName is a disclosure's nameVaries field, in one of two forms. Pattern is matched against the WHOLE rest of the name
-// after "<parent>/", so a subtest of the varying one never matches. Go and Go2cs are the two sides' fixed names, whole.
+// after "<parent>/", so a subtest of the varying one does not match where the pattern cannot cross a slash ([^/]*); one
+// that can (.*) also matches the subtest, and two matches are refused. Go and Go2cs are the two sides' fixed names, whole.
 type variedName struct {
 	Parent  string `json:"parent"`
 	Pattern string `json:"pattern,omitempty"`
@@ -108,6 +109,11 @@ func nameVariesRefusal(disclosure testDisclosure) error {
 		if prefix, _ := pattern.LiteralPrefix(); len(prefix) < nameVariesLiteralFloor {
 			return fmt.Errorf("disclosure %s: the nameVaries pattern must begin with at least %d literal characters, and %q begins with %q",
 				disclosure.Name, nameVariesLiteralFloor, rule.Pattern, prefix)
+		}
+
+		// The entry's name is where the pair is put: a name its own pattern matches would be counted as one of the two.
+		if whole, err := rule.expression(); err == nil && whole.MatchString(strings.TrimPrefix(disclosure.Name, rule.Parent+"/")) {
+			return fmt.Errorf("disclosure %s: its own name matches its nameVaries pattern %q; give the pair a name that no run reports", disclosure.Name, rule.Pattern)
 		}
 
 		if disclosure.Class != hostIdentityClass {

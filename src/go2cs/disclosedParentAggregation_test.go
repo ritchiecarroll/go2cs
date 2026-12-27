@@ -516,3 +516,36 @@ func TestDisclosedChildUnderAParentThatSkips(t *testing.T) {
 		t.Errorf("a parent with no failing child is absorbed: %v", mismatches)
 	}
 }
+
+// A parent is rolled up only under a disclosed child that FAILS in C#. A disclosed child that skips there (a platform skip)
+// makes no parent fail, so a parent that fails beside it, saying nothing, has a failure of its own (review N1, 2026-12-27).
+func TestAParentIsNotRolledUpUnderADisclosedSkip(t *testing.T) {
+	const parent, skipping, failing = "TestAll", "TestAll/asm", "TestAll/allocs"
+	entries := map[string]testDisclosure{
+		skipping: {Name: skipping, Class: platformSkipClass, Signature: "no assembly", Reason: "r"},
+		failing:  {Name: failing, Class: runtimeCapabilityClass, Signature: "allocs = ", Reason: "r"},
+	}
+
+	for _, goParent := range []string{"pass", "skip"} {
+		for _, withFailing := range []bool{false, true} {
+			names := []string{parent, skipping}
+			goResults := map[string]string{parent: goParent, skipping: "pass"}
+			csResults := map[string]string{parent: "fail", skipping: "skip"}
+			csOutputs := map[string]string{skipping: "no assembly"}
+			wantMismatches := 1
+
+			// Beside a disclosed child that fails, the parent's failure is explained.
+			if withFailing {
+				names = append(names, failing)
+				goResults[failing], csResults[failing], csOutputs[failing] = "pass", "fail", "allocs = 3"
+				wantMismatches = 0
+			}
+
+			mismatches, _, _, _ := matchTerminalStatusesWithRecords(names, goResults, csResults, entries, csOutputs, nil, nil)
+
+			if len(mismatches) != wantMismatches {
+				t.Errorf("Go %s, a failing child %v: mismatches %v, want %d", goParent, withFailing, mismatches, wantMismatches)
+			}
+		}
+	}
+}

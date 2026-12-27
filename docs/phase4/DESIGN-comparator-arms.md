@@ -243,6 +243,10 @@ subtest failed. In Go too a failed subtest turns a skipping parent into a failin
 covers it: Go=skip / C#=fail is disclosed through the children, only if every child that differs is disclosed and the C#
 parent printed no line that `go test` did not print for it.
 
+Amended 2026-12-27 (review N1). In both arms only a disclosed child that FAILED in C# explains a failing parent. Until then
+any disclosed child did, a platform skip too, so a silent failure of the parent itself beside such a child was excused. No
+committed page had that case: 935 rolled-up parents on 4,436 proof pages, each with a disclosed child that failed.
+
 Code: `src/go2cs/nameVariesDisclosure.go`, and `matchTerminalStatusesWithRecords`. Consumers: the module rows
 `github.com/stretchr/testify@v1.12.1` and `github.com/BurntSushi/toml@v1.6.0` under `src/tests/ModuleDisclosures`. No
 standard-library entry uses any of the three.

@@ -149,6 +149,7 @@ func TestNameVariesManifestRefusals(t *testing.T) {
 		{"a broken pattern", strings.Replace(good, `Compare\\(`, `Compare(`, 1), "does not parse"},
 		{"an alternative past the literal", strings.Replace(good, `.*\\)`, `.*\\)|.*`, 1), "must begin with at least 16 literal characters"},
 		{"a name outside the parent", strings.Replace(good, `"T/now"`, `"U/now"`, 1), "is not under its parent"},
+		{"a name its own pattern matches", strings.Replace(good, `"T/now"`, `"T/Compare(time.Date(1),2)"`, 1), "its own name matches"},
 		{"another class", strings.Replace(good, "host-identity", "runtime-capability", 1), "only host-identity"},
 		{"a signature beside it", good + `,"signature":"anything"`, "carries another pin"},
 		{"a host condition beside it", good + `,"hostConditional":"the network"`, "carries another pin"},
