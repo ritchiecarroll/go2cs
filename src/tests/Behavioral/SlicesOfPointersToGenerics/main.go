@@ -121,4 +121,5 @@ func main() {
 	fmt.Println()
 
 	values()
+	errorsToo()
 }
