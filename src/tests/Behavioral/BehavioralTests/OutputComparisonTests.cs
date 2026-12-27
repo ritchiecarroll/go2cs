@@ -4793,6 +4793,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckUnsignedNamedNumeric() => CheckTarget("UnsignedNamedNumeric");
 
     [TestMethod]
+    public void CheckUnsignedSliceBounds() => CheckTarget("UnsignedSliceBounds");
+
+    [TestMethod]
     public void CheckUntypedConstAppendAny() => CheckTarget("UntypedConstAppendAny");
 
     [TestMethod]

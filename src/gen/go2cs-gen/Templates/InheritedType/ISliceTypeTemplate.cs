@@ -139,6 +139,13 @@ internal static class ISliceTypeTemplate
                 // enumerable, which copies the elements: the result shared nothing with s and had lost the named type.
                 public {{structName}} slice(nint low, nint high, nint max) => new {{structName}}(m_value.slice(low, high, max));
 
+                // The same for an unsigned bound: SliceBound keeps the number Go's panic names.
+                [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public {{structName}} slice(global::go.golib.SliceBound low) => new {{structName}}(m_value.slice(low));
+
+                [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public {{structName}} slice(global::go.golib.SliceBound low, global::go.golib.SliceBound high) => new {{structName}}(m_value.slice(low, high));
+
+                [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public {{structName}} slice(global::go.golib.SliceBound low, global::go.golib.SliceBound high, global::go.golib.SliceBound max) => new {{structName}}(m_value.slice(low, high, max));
+
                 ISlice<{{targetTypeName}}> ISlice<{{targetTypeName}}>.this[global::System.Range range] => m_value[range];
 
                 {{Claimable(goMethods, "Slice", $"public {structName} Slice(int start, int length) => new {structName}(m_value.Slice(start, length));", "")}}

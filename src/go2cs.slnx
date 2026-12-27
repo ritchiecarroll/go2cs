@@ -2321,6 +2321,7 @@
     <Project Path="tests/Behavioral/UnionMethodConstraint/UnionMethodConstraint.csproj" />
     <Project Path="tests/Behavioral/UnsafePointerSlotWrite/UnsafePointerSlotWrite.csproj" />
     <Project Path="tests/Behavioral/UnsafePointerWordRead/UnsafePointerWordRead.csproj" />
+    <Project Path="tests/Behavioral/UnsignedSliceBounds/UnsignedSliceBounds.csproj" />
     <Project Path="tests/Behavioral/UntypedConstNamedFloat/UntypedConstNamedFloat.csproj" />
     <Project Path="tests/Behavioral/UntypedConstTypeArg/UntypedConstTypeArg.csproj" />
     <Project Path="tests/Behavioral/UntypedFloatTypedCompare/UntypedFloatTypedCompare.csproj" />

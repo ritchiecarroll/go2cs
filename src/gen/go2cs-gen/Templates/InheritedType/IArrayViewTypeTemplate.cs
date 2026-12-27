@@ -91,6 +91,13 @@ internal static class IArrayViewTypeTemplate
 
                 public slice<{{targetTypeName}}> slice(nint low, nint high, nint max) => view.slice(low, high, max);
 
+                // The same for an unsigned bound: SliceBound keeps the number Go's panic names.
+                [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public slice<{{targetTypeName}}> slice(global::go.golib.SliceBound low) => view.slice(low);
+
+                [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public slice<{{targetTypeName}}> slice(global::go.golib.SliceBound low, global::go.golib.SliceBound high) => view.slice(low, high);
+
+                [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public slice<{{targetTypeName}}> slice(global::go.golib.SliceBound low, global::go.golib.SliceBound high, global::go.golib.SliceBound max) => view.slice(low, high, max);
+
                 public slice<{{targetTypeName}}> {{(goMethods.Contains("Slice") ? "ΔSlice" : "Slice")}}(nint start, nint length) => view.{{WrapperValueMember(typeName)}}.Slice(start, length);
 
                 public global::System.Span<{{targetTypeName}}> {{EllipsisOperator}} => view.{{WrapperValueMember(typeName)}}.ToSpan();
