@@ -170,6 +170,27 @@ public class SyncTestAssociationsTests
     }
 
     [TestMethod]
+    public unsafe void CMemoryAndTheZeroSizeBaseAreNeverAssociated()
+    {
+        SyncTestBubble a = Bubble();
+        void* memory = System.Runtime.InteropServices.NativeMemory.AllocZeroed(64);
+
+        try
+        {
+            ж<Counter> native = (ж<Counter>)(uintptr)(nuint)memory;
+            Assert.AreEqual(Unbubbled, Associate(native, a));
+            Assert.IsFalse(IsAssociated(native, a));
+        }
+        finally
+        {
+            System.Runtime.InteropServices.NativeMemory.Free(memory);
+        }
+
+        Assert.AreEqual(Unbubbled, Associate(@new<EmptyStruct>(), a));
+        Assert.IsFalse(IsAssociated(@new<EmptyStruct>(), a));
+    }
+
+    [TestMethod]
     public void ARecordOutlivesItsBubbleAndTheCollector()
     {
         ж<Owner> owner = New(default(Owner));
