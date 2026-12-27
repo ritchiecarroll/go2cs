@@ -2527,6 +2527,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckModuleLabelImportAlias() => CheckTarget("ModuleLabelImportAlias");
 
     [TestMethod]
+    public void CheckModulePathTail() => CheckTarget("ModulePathTail");
+
+    [TestMethod]
     public void CheckMultiFileInitOrder() => CheckTarget("MultiFileInitOrder");
 
     [TestMethod]

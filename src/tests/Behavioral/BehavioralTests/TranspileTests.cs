@@ -2527,6 +2527,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckModuleLabelImportAlias() => CheckTarget("ModuleLabelImportAlias");
 
     [TestMethod]
+    public void CheckModulePathTail() => CheckTarget("ModulePathTail");
+
+    [TestMethod]
     public void CheckMultiFileInitOrder() => CheckTarget("MultiFileInitOrder");
 
     [TestMethod]

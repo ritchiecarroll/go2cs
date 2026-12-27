@@ -47,6 +47,8 @@ import (
 	"go/ast"
 	"go/types"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/ritchiecarroll/hashset"
 )
@@ -694,13 +696,12 @@ func (v *Visitor) getAliasQualifiedTypeName(t types.Type, isUnderlying bool) str
 	}
 
 	typeName := strings.ReplaceAll(t.String(), "..", "")
-	packagePathPrefix := v.pkg.Path() + "."
 
 	// Remove the current package's path prefix from the type name. Use ReplaceAll, not a
 	// single replace: a composite type (e.g. map[K]V) can name two current-package types, and
 	// stripping only the first leaves a self-qualified one (which then also trips the slash
 	// handling below for slash-bearing package paths like internal/platform → CS0246).
-	typeName = strings.ReplaceAll(typeName, packagePathPrefix, "")
+	typeName = replacePackagePathQualifier(typeName, v.pkg.Path(), "")
 
 	// A FOREIGN named type's t.String() carries its full import-PATH qualifier; reduce it to the
 	// package NAME here, because the generic last-segment slash-strip below assumes the path's
@@ -1155,7 +1156,6 @@ func (v *Visitor) getFullyQualifiedTypeName(t types.Type, isUnderlying bool) str
 	}
 
 	typeName := strings.ReplaceAll(t.String(), "..", "")
-	packagePathPrefix := v.pkg.Path() + "."
 
 	// Remove the current package's path prefix from the type name (ReplaceAll so a composite
 	// type naming two current-package types doesn't keep a self-qualified one — see getAliasQualifiedTypeName).
@@ -1171,7 +1171,7 @@ func (v *Visitor) getFullyQualifiedTypeName(t types.Type, isUnderlying bool) str
 		packagePathReplacement = strings.TrimSuffix(qualifier, "/") + "."
 	}
 
-	typeName = strings.ReplaceAll(typeName, packagePathPrefix, packagePathReplacement)
+	typeName = replacePackagePathQualifier(typeName, v.pkg.Path(), packagePathReplacement)
 
 	// Another package's alias carries its import PATH; reduce it to the package NAME before the strip below, which
 	// would keep the path's last segment (`lib.Tdb` for modernc.org/sqlite/lib's `package sqlite3`, sqlite-cs S19;
@@ -2604,4 +2604,48 @@ func resolveImplicitConvTypeName(name string) (string, bool) {
 	}
 
 	return name, true
+}
+
+// replacePackagePathQualifier replaces the qualifier a package's import path puts on a type name (`path.`), only
+// where the path begins there. A bare strings.ReplaceAll also cut the end of a longer path: in module `tp`,
+// `net/http.Request` became `net/htRequest` (CS0426), and in module `ast`, `go/ast.Node` became `go/Node`.
+func replacePackagePathQualifier(typeName, pkgPath, replacement string) string {
+	qualifier := pkgPath + "."
+
+	var out strings.Builder
+	written := 0
+
+	for from := 0; ; {
+		index := strings.Index(typeName[from:], qualifier)
+
+		if index == -1 {
+			out.WriteString(typeName[written:])
+			return out.String()
+		}
+
+		index += from
+
+		if endsInsideImportPath(typeName[:index]) {
+			from = index + 1
+			continue
+		}
+
+		out.WriteString(typeName[written:index])
+		out.WriteString(replacement)
+
+		written = index + len(qualifier)
+		from = written
+	}
+}
+
+// endsInsideImportPath reports whether text stops part way through an import path, so that what follows it is the
+// tail of that path. A path's own '.' and '~' follow a name; the '.' a variadic's "..." leaves here does not.
+func endsInsideImportPath(text string) bool {
+	last, size := utf8.DecodeLastRuneInString(text)
+
+	if last == '.' || last == '~' {
+		last, _ = utf8.DecodeLastRuneInString(text[:len(text)-size])
+	}
+
+	return unicode.IsLetter(last) || unicode.IsDigit(last) || strings.ContainsRune("_-+/", last)
 }
