@@ -11,7 +11,7 @@ The number says which side reported it:
 - **`GO2CS1xxx`**: the converter, for a Go package that did not load cleanly.
 - **`GO2CS2xxx`**: the converter, for a Go input it refuses to convert or warns about, or a file it cannot finish.
 <!-- 2026-11-23 .5 docs pass (P1), CQ-8 (owner's release-readiness item; COORD ruled widening the header over renumbering, 2026-11-23 212803Z): GO2CS2014 (a deferred-marker pass that cannot finish a written file) and GO2CS2008 (a converter fault on one file) are converter failures, not refusals of the input. -->
-- **`GO2CS3xxx`**: go2cs's MSBuild targets (`go.lib.targets`), in the C# build.
+- **`GO2CS3xxx`**: go2cs's MSBuild targets (`go.lib.targets`, `go.lib.output.targets`), in the C# build.
 
 The converter prints each of its codes on stderr in MSBuild's canonical error format; the
 [command-line options](CommandLine.md#diagnostics) page shows the line format. A `go2cs-gen` or build code
@@ -82,6 +82,7 @@ appears in the build output like any compiler diagnostic, and a warning can be s
 | `GO2CS3003` | build | Error | The build is for a platform the go.* packages do not ship, on another operating system than Windows or with another architecture than a shipped build of its own (linux-riscv64, for one). A go.* package that differs by platform resolves no `runtimes/` folder for it through the RID graph, so the program would compile against, and run, the Windows code in `lib/`. The message names the platform and the first such package. | Build for a shipped platform (`win-x64`, `linux-x64`, `linux-arm64`, `osx-x64`, `osx-arm64`). A build that only compiles and knowingly wants the Windows code passes `-p:GoAllowReferenceFlavor=true`; the program then runs the Windows code. See [Known issues](KnownIssues.md#platforms-the-packages-do-not-ship). |
 | `GO2CS3004` | build | Warning | The build is for a Windows platform the go.* packages do not ship (`win-arm64`). It compiles against, and runs, their Windows code, which is that operating system's, so the program runs; what Go decides by architecture when the package was converted follows `amd64`. | Nothing is required. Pass `-p:GoAllowReferenceFlavor=true` to silence it. See [Known issues](KnownIssues.md#platforms-the-packages-do-not-ship). |
 | `GO2CS3005` | build | Error | The project being built was converted by a go2cs below the go.* break floor (`$(GoBreakFloor)`, set by go.lib), and it now builds against go.* packages at or above it. A project that `-recurse=nuget` converted restores the newest go.* packages of its Go minor, so after such a release its older C# meets packages it was not written for: it stops with an error that names no cause, or builds and prints something else than Go. The project file names the release that converted it (`GoConvertedWith`); a project converted by 1.26.12.1 or earlier has no such record, and counts as 1.26.12.1 or as "1.26.11.1 or older" by the `Directory.Build.targets` go2cs wrote beside it. A project go2cs did not convert is never named. With `GoAllowBelowBreakFloor=true` it is a warning, and the build goes on. | Convert the program again with the current go2cs. To stay on the old release, build with `-p:GoStdLibVersion=` and the version the message names. See [Known issues](KnownIssues.md#a-project-converted-with-an-earlier-release-takes-newer-go-packages). |
+| `GO2CS3006` | build | Warning | The output folder of a converted library holds copies of the libraries it references, made by go2cs 1.26.12.2 or earlier or by a build with `GoCopyReferencesToLibraryOutput=true`, and they are out of date. A build writes a library's folder without such copies and does not renew or delete the ones that are there. A program that references the library takes the right ones from where they are built; what loads the library from that folder by file gets the old ones. | Delete the folder once and build again. To silence the warning, build with `-p:NoWarn=GO2CS3006`. |
 
 ## Adding a code
 
@@ -90,9 +91,9 @@ Each side has one registry, and a code is declared there and nowhere else:
 - the converter's codes are the `const` block in `src/go2cs/diagnosticOutput.go`;
 - `go2cs-gen`'s codes are the `DiagnosticDescriptor` fields of `GeneratorDiagnostics` in
   `src/gen/go2cs-gen/GeneratorDiagnostics.cs`;
-- the build's codes are the properties of the `Go2csDiagnosticCodes` block in
-  `src/core/golib/buildTransitive/go.lib.targets`, each raised by an `Error` or `Warning` task whose `Code` names
-  the property. No other targets file raises a `GO2CS` code.
+- the build's codes are the properties of the `Go2csDiagnosticCodes` blocks in
+  `src/core/golib/buildTransitive/go.lib.targets` and `go.lib.output.targets` beside it, each raised by an `Error` or
+  `Warning` task of the same file whose `Code` names the property. No other targets file raises a `GO2CS` code.
 
 A new code takes the next free number in its side's range, and a row in the table above in the same change. The
 repository test `TestGo2csDiagnosticCodeRegistry` (`src/go2cs/internal/repoguard`) fails, naming the code, when a

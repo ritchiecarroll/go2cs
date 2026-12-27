@@ -178,16 +178,18 @@ try {
             $voice = Join-Path $app 'greet/voice/voice.cs'
             [System.IO.File]::WriteAllText($voice, [System.IO.File]::ReadAllText($voice).Replace('good day', 'good evening'))
             if ($code -eq 0) { $code = Invoke-Logged (Join-Path $work 'new-build.log') { & dotnet build $greet -c Debug -nologo -v:m } }
-            $told = Select-String -Path (Join-Path $work 'new-build.log') -Pattern 'warning.*greet.*out of date|warning.*out of date.*greet' -Quiet
+            $told = Select-String -Path (Join-Path $work 'new-build.log') -Pattern 'warning GO2CS3006: .*greet.*out of date' -Quiet
+            if ($code -eq 0) { $code = Invoke-Logged (Join-Path $work 'silenced.log') { & dotnet build $greet -c Debug -nologo -v:m -p:NoWarn=GO2CS3006 } }
+            $toldSilenced = Select-String -Path (Join-Path $work 'silenced.log') -SimpleMatch 'out of date' -Quiet
             $kept = @(Get-ChildItem $env:GREET_FOLDER -Filter *.dll).Count
             Remove-Item -LiteralPath $env:GREET_FOLDER -Recurse -Force
             if ($code -eq 0) { $code = Invoke-Logged (Join-Path $work 'folder-deleted.log') { & dotnet build $greet -c Debug -nologo -v:m } }
             $toldAgain = Select-String -Path (Join-Path $work 'folder-deleted.log') -SimpleMatch 'out of date' -Quiet
             $after = & pwsh -NoProfile -Command $load
             $left = @(Get-ChildItem $env:GREET_FOLDER -Filter *.dll).Count
-            if ($code -eq 0 -and $before -eq 'GOOD DAY' -and $told -and $had -gt 1 -and $kept -eq $had -and -not $toldAgain -and $left -eq 1 -and $after -match 'Could not load file or assembly') {
+            if ($code -eq 0 -and $before -eq 'GOOD DAY' -and $told -and -not $toldSilenced -and $had -gt 1 -and $kept -eq $had -and -not $toldAgain -and $left -eq 1 -and $after -match 'Could not load file or assembly') {
                 $verdicts += "PASS (OLD COPIES): the build names the folder and deletes nothing; with the folder deleted it holds the library alone"
-            } else { $verdicts += "FAIL (OLD COPIES): build exited $code; before '$before', $had assemblies, warned: $([bool] $told), $kept kept; folder deleted: $left, warned: $([bool] $toldAgain), after '$after'" }
+            } else { $verdicts += "FAIL (OLD COPIES): build exited $code; before '$before', $had assemblies, warned: $([bool] $told), with NoWarn: $([bool] $toldSilenced), $kept kept; folder deleted: $left, warned: $([bool] $toldAgain), after '$after'" }
 
             # PUBLISH: under an output root a library is not publishable unless asked for.
             $published = Join-Path $work 'published'

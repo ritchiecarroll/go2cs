@@ -307,7 +307,8 @@
 
   <!--
     THE BUILD-SIDE GO2CS DIAGNOSTIC REGISTRY. A GO2CS code in the range 3000-3999 is raised in the C# build by
-    go2cs's MSBuild targets, and this file is the only targets file that raises one. Each code is ONE property in
+    go2cs's MSBuild targets: this file, and go.lib.output.targets, which has a block of its own because a build of
+    local references imports it without this one. No other targets file raises one. Each code is ONE property in
     the block below, named Go2csDiagnostic<Name> and holding the code, and the task that raises it names the
     property: <Error Code="$(Go2csDiagnostic<Name>)" ... /> or <Warning Code="$(Go2csDiagnostic<Name>)" ... />.
     The other two sides keep their own registries: go2cs-gen's 0001-0999 in GeneratorDiagnostics.cs, the
