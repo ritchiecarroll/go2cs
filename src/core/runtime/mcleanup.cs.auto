@@ -210,10 +210,10 @@ public static Cleanup AddCleanup<T, S>(ж<T> Ꮡptr, Action<S> cleanupʗp, S arg
 // In practice, all it does is call fn(*arg). arg must be a *T.
 //
 //go:noinline
-internal static partial void callCleanup<T>(ж<funcval> Ꮡfn, @unsafe.Pointer arg) {
-    ref var fn = ref Ꮡfn.DerefOrNull();
+internal static partial void callCleanup<T>(ж<funcval> fnʗp, @unsafe.Pointer arg) {
+    ref var fn = ref heap(fnʗp, out var Ꮡfn);
 
-    var cleanup = (Ꮡ(fn).Reinterpret<ж<funcval>, Action<T>>()).ValueSlot;
+    var cleanup = (Ꮡfn.Reinterpret<ж<funcval>, Action<T>>()).ValueSlot;
     cleanup(~@unsafe.Pointer.To<T>(arg));
 }
 
