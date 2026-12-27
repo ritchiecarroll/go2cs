@@ -2626,32 +2626,6 @@ Tracked in [#87](https://github.com/ritchiecarroll/go2cs/issues/87).
      fmt.Println with a String method; both workarounds with 1.26.12.1's state only. The method does not build with
      1.26.11.1 (CS0122). `var _ lib.Mer = T{}` for the embedded pointer does not build (CS1620). -->
 
-## <a id="an-assertion-misses-a-struct-with-a-method-of-its-own-named-like-an-interfaces-unexported-one"></a>An assertion misses a struct that has a method of its own with the name of the interface's unexported method {#an-assertion-misses-a-struct-with-a-method-of-its-own-named-like-an-interfaces-unexported-one}
-
-**Symptom.** An interface of another package has an unexported method, and your struct embeds it and has a method of the same
-name, as with go.opentelemetry.io's `trace.Span`, which has an unexported `span` from its package `embedded`:
-
-```go
-type Wrap struct{ trace.Span }
-type Over struct{ Wrap }
-
-func (Over) span() string { return "own" }
-```
-
-In Go the two `span` are different methods, since each belongs to its package, and an `Over` is a `trace.Span`. Here
-`_, ok := any(&Over{}).(trace.Span)` sets `ok` to false, **with no message**, a type switch takes its `default`, and
-`reflect`'s `Implements` answers false. This happens for the pointer, with any signature of your method, and also where the
-method comes from another struct that yours embeds or where yours embeds `trace.Span` itself. The value, `any(Over{})`, is
-right, except where the struct that `Over` embeds is named like the interface, `type Span struct{ trace.Span }`: then the value
-reads false too. A field with that name does no harm.
-
-**Workaround.** Give your method another name, or name each conversion once in the package that declares the struct, and the
-assertions find it: `var _ trace.Span = (*Over)(nil)` for the pointer, and `var _ trace.Span = Over{}` for the value.
-<!-- 2026-12-27 (A's reviewer, J415; P1): nine structs, value and pointer, an assertion, a type switch and Implements, beside
-     go1.26.12, linux/amd64, converter of a6dc9887b8 over master d8482508bf: 9 of 18 read false; with the nine conversions
-     all 18 are equal to Go. The converter leaves out the forwarder for the other package's method where C# has no room for a second
-     method of the name (promotedFromMark, src/go2cs/visitStructType.go). -->
-
 ## <a id="a-variadic-parameter-of-your-own-string-type-does-not-take-an-empty-string-after-the-first-value"></a>A variadic parameter of your own string type does not take an empty string or a constant expression after the first value {#a-variadic-parameter-of-your-own-string-type-does-not-take-an-empty-string-after-the-first-value}
 
 **Symptom.** With `type Name string` and `func all(v ...Name)`, `all("x", "")` and `all("x", "a"+"b")` do not build (CS1503, or
@@ -3127,7 +3101,7 @@ struct declared as a type that embeds another package's struct, the assertion to
 declares the method (`v.(lib.I)`) works from go2cs 1.26.12.1. These still read false where Go reads true:
 
 - an assertion to an unexported interface, an interface literal (`v.(interface{ m() string })`) or a generic interface of
-  `lib`'s, or to an interface of a third package over `lib.I`. `net.Buffers.WriteTo`'s `w.(buffersWriter)` is one: for a
+  `lib`'s, or to an interface over `lib.I` of a package that yours does not import, directly or not. `net.Buffers.WriteTo`'s `w.(buffersWriter)` is one: for a
   type that embeds `*net.TCPConn`, Go uses the connection's vectored write and the converted program takes the plain write
   loop. The bytes written are the same;
 - any such assertion of a struct with no name (`struct{ lib.T }{}`);
@@ -7349,6 +7323,38 @@ runs as in Go.
      `checkNamed(builtin.widenResult<ж<item>, api.Object>(…))`); with `checkNamed[*item]` CS0311 x2; with
      `listFunc[*item](…)` the package is refused, GO2CS2005. The workaround (`check[T api.Object](list func() (T,
      error))`) builds and prints go run's "item". Neither signature takes a witness parameter here. -->
+
+## <a id="an-assertion-misses-a-struct-with-a-method-of-its-own-named-like-an-interfaces-unexported-one"></a>With go2cs 1.26.12.1 or earlier, an assertion misses a struct that has a method of its own with the name of the interface's unexported method {#an-assertion-misses-a-struct-with-a-method-of-its-own-named-like-an-interfaces-unexported-one}
+
+**Symptom.** An interface of another package has an unexported method, and your struct embeds it and has a method of the same
+name, as with go.opentelemetry.io's `trace.Span`, which has an unexported `span` from its package `embedded`:
+
+```go
+type Wrap struct{ trace.Span }
+type Over struct{ Wrap }
+
+func (Over) span() string { return "own" }
+```
+
+In Go the two `span` are different methods, since each belongs to its package, and an `Over` is a `trace.Span`. Here
+`_, ok := any(&Over{}).(trace.Span)` sets `ok` to false, **with no message**, a type switch takes its `default`, and
+`reflect`'s `Implements` answers false. This happens for the pointer, with any signature of your method, and also where the
+method comes from another struct that yours embeds or where yours embeds `trace.Span` itself. The value, `any(Over{})`, is
+right, except where the struct that `Over` embeds is named like the interface, `type Span struct{ trace.Span }`: then the value
+reads false too. A field with that name does no harm.
+
+**Workaround.** Give your method another name, or name each conversion once in the package that declares the struct, and the
+assertions find it: `var _ trace.Span = (*Over)(nil)` for the pointer, and `var _ trace.Span = Over{}` for the value. A program
+converted by a later go2cs needs neither, for an exported interface of a package that the struct's package imports, directly or
+not. The interfaces that still read false are listed in
+[the entry on another package's unexported method](#another-packages-unexported-interface-method-met-through-an-embedded-struct-is-refused).
+<!-- 2026-12-27 (A's reviewer, J415; P1): nine structs, value and pointer, an assertion, a type switch and Implements, beside
+     go1.26.12, linux/amd64, converter of a6dc9887b8 over master d8482508bf: 9 of 18 read false; with the nine conversions
+     all 18 are equal to Go. The converter leaves out the forwarder for the other package's method where C# has no room for a second
+     method of the name (promotedFromMark, src/go2cs/visitStructType.go).
+     Cured on claude/p1-own-method-hides-iface: the converter records the pair at the struct's declaration also for an interface
+     of a package between the struct's and the method's (importersOf, src/go2cs/sealedThroughEmbed.go), and the conversion's
+     adapter calls the other package's method. Row SealedInterfaceBesideOwnMethod. -->
 
 ## <a id="with-go2cs-126111-or-earlier-a-promoted-method-can-be-the-deeper-one-of-two"></a>With go2cs 1.26.11.1 or earlier, a method that a struct promotes can be the deeper one of two {#with-go2cs-126111-or-earlier-a-promoted-method-can-be-the-deeper-one-of-two}
 
