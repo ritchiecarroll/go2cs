@@ -4264,42 +4264,6 @@ Tracked in [#154](https://github.com/ritchiecarroll/go2cs/issues/154).
 <!-- 2026-12-24 (COORD, row 519, on C3's 2025c3bcd4): exprIsTypeConstraint; TestAnArrayAloneInAConstraintIsNoTerm. The second
      reader's ZzN15: `s := set[K]{n: 1}; return s.last` printed [] for Go's [0 0 0 0], where the program did not build before. -->
 
-## <a id="a-constant-expression-inside-complex-can-differ-from-go"></a>A constant expression inside `complex(...)` can have a slightly different value from Go {#a-constant-expression-inside-complex-can-differ-from-go}
-
-**Symptom.** Where the parts of a call of `complex` are written as constant expressions, a part can come out other than in Go.
-The program builds and says nothing:
-
-```go
-var z complex128 = complex(0.1+0.2, 1-.999)
-fmt.Println(z) // Go (0.3+0.001i), C# (0.30000000000000004+0.0010000000000000009i)
-var s complex64 = complex(0.1*8*0.3, 0)
-fmt.Printf("%x\n", math.Float32bits(real(s))) // Go 3e75c28f, C# 3e75c290
-
-var b complex128 = complex(0.1*(6&^2), 0.1*(6|1))
-fmt.Println(b) // Go (0.4+0.7i), C# (0.4000000059604645+0.699999988079071i)
-var w complex128 = complex((1<<24+1)<<0, (1<<24+1)<<0)
-fmt.Println(real(w) == 16777217) // Go true, C# false
-
-var n complex128 = complex(0.0*-(1<<3), 0.0*-8)
-fmt.Println(n) // Go (0+0i), C# (-0-0i)
-```
-
-A part that is one number, a named constant or a variable is right, and so is a call of `complex` in a `const` declaration.
-
-**Cause.** Go evaluates a constant expression exactly and rounds the result once. go2cs writes each part as it stands, so C#
-computes it step by step and rounds at every step. With a bit operation in a part, or a shifted whole number in both, C# also takes
-the `complex64` form of `complex`, and a `complex128` then holds `float32` values. Go's constants have no negative zero.
-
-**Workaround.** Give the parts names, `const re, im = 0.1 + 0.2, 1 - .999`, and write `complex(re, im)`, or declare the whole
-value as a constant.
-
-Tracked in [#173](https://github.com/ritchiecarroll/go2cs/issues/173).
-
-<!-- 2026-12-26 (R, J409, COORD 20261226T233512Z; found by the A reviewer of issue 52). Run on windows/amd64 with the converter and
-     library of 41428c7ddc (1.26.12.1) beside go1.26.12: the values above, and the workaround for each of the five equals
-     Go. Old: not a change of 1.26.12.1. literalFloatConstFold.go folds a scalar constant expression whose C# steps miss
-     Go's value; the arguments of complex do not reach it. -->
-
 ## <a id="in-generic-code-x--b-on-a-target-whose-index-is-a-call-can-divide-complex-values-by-nets-rule"></a>In generic code, `x /= b` on a target whose index is a call can divide complex values by .NET's rule {#in-generic-code-x--b-on-a-target-whose-index-is-a-call-can-divide-complex-values-by-nets-rule}
 **Symptom.** In a generic function whose type parameter allows `complex128`, `xs[next()] /= b` divides by .NET's
 rule for complex numbers, so a zero divisor gives `(NaN+NaNi)` where Go gives `(+Inf+NaNi)` for `(1+0i)/0`. A finite,
@@ -5805,6 +5769,42 @@ These issues are fixed and affect only the releases each entry names.
      releases before 1.26.11.1". The named-context shift entry below is in 1.26.11.1 itself (its Limitations bullet is
      at nuget-1.26.11.1, line 236 of that tag's Limitations page) and cured on master, so the sentence now says what every entry here
      shares. -->
+
+## <a id="a-constant-expression-inside-complex-can-differ-from-go"></a>With go2cs 1.26.12.1 or earlier, a constant expression inside `complex(...)` can have a slightly different value from Go {#a-constant-expression-inside-complex-can-differ-from-go}
+
+**Symptom.** Where the parts of a call of `complex` are written as constant expressions, a part can come out other than in Go.
+The program builds and says nothing:
+
+```go
+var z complex128 = complex(0.1+0.2, 1-.999)
+fmt.Println(z) // Go (0.3+0.001i), C# (0.30000000000000004+0.0010000000000000009i)
+var s complex64 = complex(0.1*8*0.3, 0)
+fmt.Printf("%x\n", math.Float32bits(real(s))) // Go 3e75c28f, C# 3e75c290
+
+var b complex128 = complex(0.1*(6&^2), 0.1*(6|1))
+fmt.Println(b) // Go (0.4+0.7i), C# (0.4000000059604645+0.699999988079071i)
+var w complex128 = complex((1<<24+1)<<0, (1<<24+1)<<0)
+fmt.Println(real(w) == 16777217) // Go true, C# false
+
+var n complex128 = complex(0.0*-(1<<3), 0.0*-8)
+fmt.Println(n) // Go (0+0i), C# (-0-0i)
+```
+
+A part that is one number, a named constant or a variable is right, and so is a call of `complex` in a `const` declaration.
+
+**Cause.** Go evaluates a constant expression exactly and rounds the result once. go2cs wrote each part as it stands, so C#
+computed it step by step and rounded at every step. With a bit operation in a part, or a shifted whole number in both, C# also took
+the `complex64` form of `complex`, and a `complex128` then held `float32` values. Go's constants have no negative zero.
+
+**Fix.** Fixed in the release after 1.26.12.1; convert again with it.
+
+**Workaround on 1.26.12.1.** Give the parts names, `const re, im = 0.1 + 0.2, 1 - .999`, and write `complex(re, im)`, or declare the whole
+value as a constant.
+<!-- 2026-12-26 (R, J409, COORD 20261226T233512Z; found by the A reviewer of issue 52). Run on windows/amd64 with the converter and
+     library of 41428c7ddc (1.26.12.1) beside go1.26.12: the values above, and the workaround for each of the five equals
+     Go. Old: not a change of 1.26.12.1. literalFloatConstFold.go folds a scalar constant expression whose C# steps miss
+     Go's value; the arguments of complex did not reach it. Cured 2026-12-27 (R, issue 173): foldedComplexArgument (complexParts.go).
+     Row ComplexConstantParts and TestConstantExpressionInComplexIsGosValue hold it. -->
 
 ## <a id="a-program-stops-in-goid-get-with-no-implementation-reached-this-compilation"></a>With go2cs 1.26.12.2 or earlier, a program stops in `goid.Get` with `getg: no implementation reached this compilation` {#a-program-stops-in-goid-get-with-no-implementation-reached-this-compilation}
 
