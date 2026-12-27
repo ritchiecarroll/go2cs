@@ -7165,6 +7165,30 @@ These issues are fixed and affect only the releases each entry names.
      at nuget-1.26.11.1, line 236 of that tag's Limitations page) and cured on master, so the sentence now says what every entry here
      shares. -->
 
+## <a id="a-method-that-names-its-receivers-type-parameters-otherwise-than-the-type"></a>With go2cs 1.26.12.2 or earlier, a method that names its receiver's type parameters otherwise than the type does may not build {#a-method-that-names-its-receivers-type-parameters-otherwise-than-the-type}
+
+**Symptom.** A build error CS0246 for the method's name of the type parameter, beside CS0314, in a generic type whose constraint has
+a method that takes the type parameter:
+
+```go
+type Adder[T any] interface{ Add(T) T }
+
+type List[V Adder[V]] struct{ v []V }
+
+func (l *List[W]) First() W { return sum(l.v[0], l.v[0]) } // sum[T Adder[T]](a, b T) T
+```
+
+The type is declared over `V`, the method calls it `W`, and the method hands a `W` to another generic function or type with that
+constraint.
+
+**Fix.** Fixed in the release after go2cs 1.26.12.2; convert again with it.
+
+**Workaround.** Use the type's own names in the method: `func (l *List[V]) First() V`.
+<!-- 2026-12-27 (P2, with the seat of issue 143), found while building the programs of the entry on unions. Read at dd25611c55,
+     linux/amd64: List as above and a Keyed[K, V] whose method calls them X and Y, CS0246 for W and Y. shapeWitnessForwards gives
+     each forward the declared type parameter of a method's own copy. Pin: TestShapeWitnessRenamedReceiverTypeParams; behavioral
+     row EqualInlineConstraints. -->
+
 ## <a id="golang-set-v2-and-the-mapof-of-xsync-v3-do-not-work"></a>With go2cs 1.26.12.1 or earlier, golang-set/v2 does not build, and the `MapOf` of xsync/v3 panics, so `bun` does too {#golang-set-v2-and-the-mapof-of-xsync-v3-do-not-work}
 
 **Symptom.**

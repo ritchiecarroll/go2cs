@@ -262,6 +262,48 @@ func shapeWitnessFixtureLine(t *testing.T, fixture, marker string) int {
 	return 0
 }
 
+// TestShapeWitnessRenamedReceiverTypeParams: a method that names its receiver's type parameters otherwise than the type does
+// (`func (l *List[W]) First() W` of `type List[V Adder[V]]`) forwards into Adder[W], which is List's own Adder[V] and no
+// second family. Taken for one, it declared a witness parameter over the method's name for the type parameter (CS0246).
+func TestShapeWitnessRenamedReceiverTypeParams(t *testing.T) {
+	pkg := loadShapeWitnessFixture(t, "swr", `package swr
+
+type Adder[T any] interface{ Add(T) T }
+
+type cell struct{ n int }
+
+func (c *cell) Add(d *cell) *cell { return &cell{c.n + d.n} }
+
+func sum[T Adder[T]](a, b T) T { return a.Add(b) }
+
+type List[V Adder[V]] struct{ v []V }
+
+func (l *List[V]) Put(x V)  { l.v = append(l.v, sum(x, x)) }
+func (l *List[W]) First() W { return sum(l.v[0], l.v[0]) }
+
+type Keyed[K comparable, V Adder[V]] struct {
+	k K
+	l List[V]
+}
+
+func (t *Keyed[X, Y]) Put(x X, y Y) Y { t.l.Put(y); return sum(t.l.First(), y) }
+
+var _ = Keyed[int, *cell]{}
+`)
+
+	if refusal := prepareShapeWitness(pkg); refusal != nil {
+		t.Fatalf("refused %d site(s):\n%s", len(refusal.sites), refusal.Error())
+	}
+
+	for _, name := range []string{"List", "Keyed"} {
+		decl := shapeWitnessDecls[pkg.Types.Scope().Lookup(name)]
+
+		if decl == nil || !decl.carrier || len(decl.extras) != 0 {
+			t.Errorf("%s: want a carrier with its own family alone, got %+v", name, decl)
+		}
+	}
+}
+
 // TestShapeWitnessSelection: the narrow selection takes exactly the SELECTED declarations -- an aliasing result, a
 // generic named type, the closure's forwarder, an unexported declaration a pointer instantiates, a helper a selected body
 // hands its T to (DOWNWARD), a self-referential constraint, named or in place, where a value of T is held in storage the

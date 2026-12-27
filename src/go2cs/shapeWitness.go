@@ -1536,8 +1536,13 @@ func shapeWitnessComputeFamilies(pkg *packages.Package, files []*ast.File, selec
 	for changed := true; changed; {
 		changed = false
 
-		shapeWitnessForwards(pkg, files, selected, func(owner *shapeWitnessDecl, j int, target *shapeWitnessDecl, i int, typeArgs *types.TypeList) {
+		shapeWitnessForwards(pkg, files, selected, func(owner *shapeWitnessDecl, j int, target *shapeWitnessDecl, i int, typeArgs *types.TypeList, declared map[*types.TypeParam]types.Type) {
 			for _, family := range shapeWitnessFamilies(target, i, typeArgs) {
+				// `func (a *Acc[W]) Put(x W)` of `type Acc[V Adder[V]]` forwards into Adder[W], which is Acc's own Adder[V].
+				if constraint, ok := substituteTypeParams(family.constraint, declared).(*types.Named); ok && constraint != family.constraint {
+					family.constraint, family.key = constraint, shapeWitnessFamilyKey(family.home, constraint)
+				}
+
 				if shapeWitnessSatisfies(pkg.Types, owner.tps[j], family) {
 					continue
 				}
@@ -1589,7 +1594,7 @@ func shapeWitnessComputeNamed(pkg *packages.Package, files []*ast.File, selected
 	for changed := true; changed; {
 		changed = false
 
-		shapeWitnessForwards(pkg, files, selected, func(owner *shapeWitnessDecl, j int, target *shapeWitnessDecl, i int, _ *types.TypeList) {
+		shapeWitnessForwards(pkg, files, selected, func(owner *shapeWitnessDecl, j int, target *shapeWitnessDecl, i int, _ *types.TypeList, _ map[*types.TypeParam]types.Type) {
 			if !target.named[i] || owner.named[j] {
 				return
 			}
@@ -1606,8 +1611,9 @@ func shapeWitnessComputeNamed(pkg *packages.Package, files []*ast.File, selected
 
 // shapeWitnessForwards calls visit for each place a selected carrier's own syntax hands one of its selected type
 // parameters, position j, to a selected position i of another carrier, this package's or another's, with the type
-// arguments of that instantiation.
-func shapeWitnessForwards(pkg *packages.Package, files []*ast.File, selected map[types.Object]*shapeWitnessDecl, visit func(owner *shapeWitnessDecl, j int, target *shapeWitnessDecl, i int, typeArgs *types.TypeList)) {
+// arguments of that instantiation. They name the type parameters of the syntax they stand in: a method's own copies of
+// its type's, which it may rename, so visit gets the declared one of each copy too.
+func shapeWitnessForwards(pkg *packages.Package, files []*ast.File, selected map[types.Object]*shapeWitnessDecl, visit func(owner *shapeWitnessDecl, j int, target *shapeWitnessDecl, i int, typeArgs *types.TypeList, declared map[*types.TypeParam]types.Type)) {
 	forward := func(owner *shapeWitnessDecl, sc shapeWitnessScopeSpec, origin types.Object, typeArgs *types.TypeList) {
 		if origin == nil || origin == sc.owner {
 			return
@@ -1623,6 +1629,14 @@ func shapeWitnessForwards(pkg *packages.Package, files []*ast.File, selected map
 			return
 		}
 
+		declared := map[*types.TypeParam]types.Type{}
+
+		if named, ok := sc.owner.Type().(*types.Named); ok {
+			for i := range min(named.TypeParams().Len(), len(sc.own)) {
+				declared[sc.own[i]] = named.TypeParams().At(i)
+			}
+		}
+
 		for _, i := range target.indices() {
 			if i >= typeArgs.Len() {
 				continue
@@ -1636,7 +1650,7 @@ func shapeWitnessForwards(pkg *packages.Package, files []*ast.File, selected map
 
 			for j, tp := range sc.own {
 				if tp == arg && owner.tps[j] != nil {
-					visit(owner, j, target, i, typeArgs)
+					visit(owner, j, target, i, typeArgs, declared)
 				}
 			}
 		}
