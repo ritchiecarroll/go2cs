@@ -3323,6 +3323,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckPointerAliasForms() => CheckTarget("PointerAliasForms");
 
     [TestMethod]
+    public void CheckPointerArgumentContainers() => CheckTarget("PointerArgumentContainers");
+
+    [TestMethod]
     public void CheckPointerArrayRange() => CheckTarget("PointerArrayRange");
 
     [TestMethod]

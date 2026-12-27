@@ -2695,9 +2695,10 @@ type argument is the proxy:
     fmt.Println(lib.One<itemжNamerᴾ>(xs[0]));
 ```
 
-A type parameter that no parameter or result mentions takes the proxy. The proxy keeps the type argument's identity,
-so `%T` of a `[]T` inside the callee still prints `[]*main.item`; the box would not satisfy the constraint, and the
-constraint itself would print as an interface:
+A type parameter that no parameter or result mentions takes the proxy as well, since the box would not satisfy the
+constraint. `viaGeneric` makes a `[]T`, so it takes
+[the shape witness](#a-generic-function-that-builds-a-container-of-its-type-parameter-takes-a-shape-witness) instead, and
+the type argument is the pointer itself:
 
 <!-- source: src/tests/Behavioral/ExplicitConstraintInstantiation/ExplicitConstraintInstantiation.go:41-42 -->
 ```go
@@ -2706,12 +2707,12 @@ constraint itself would print as an interface:
 ```
 <!-- source: src/tests/Behavioral/ExplicitConstraintInstantiation/ExplicitConstraintInstantiation.cs.target:53-54 -->
 ```csharp
-    fmt.Println(viaGeneric<itemжNamerᴾ>());
-    var f = global::go.golib.GoFuncValue.Of<Func<@string>>("ExplicitConstraintInstantiation.viaGeneric[*ExplicitConstraintInstantiation.item]", [GoWrapper("viaGeneric[...]")] () => viaGeneric<itemжNamerᴾ>());
+    fmt.Println(viaGeneric<ж<item>, lib.NamerΔshapeDyn<ж<item>>>());
+    var f = viaGeneric<ж<item>, lib.NamerΔshapeDyn<ж<item>>>;
 ```
 
-Such a callee takes [the shape witness](#a-generic-function-that-uses-the-zero-value-of-its-type-parameter-takes-a-shape-witness)
-where it makes the type parameter's zero value, because the proxy's is a null reference.
+So does a callee that [makes the type parameter's zero value](#a-generic-function-that-uses-the-zero-value-of-its-type-parameter-takes-a-shape-witness),
+because the proxy's is a null reference.
 
 Guarded by: `ExplicitConstraintInstantiation`, output-compared against `go run`, which also covers exported functions
 whose results mention anonymous structs, in the main package and in `lib`.
@@ -2795,8 +2796,8 @@ undetermined, or that has more than eight type parameters, is refused with `GO2C
 **The type parameter asked of an interface value** (`v.(T)`, `case T:`) matches the pointer Go looks for: golib's assertion
 finds the box the value holds, with or without an interface's adapter around it, and puts it into a proxy of its own. A
 miss panics with the pointer's Go name, `interface conversion: interface {} is *main.other, not *main.sized`. A type
-built of the type parameter (`v.([]T)`, `case *T:`) names the proxy in C#, so it matches only a value that such a function
-made ([Known issues](../KnownIssues.md#a-slice-a-generic-function-builds-of-a-pointer-type-argument-is-not-found-by-a-type-assertion)).
+built of the type parameter (`v.([]T)`, `case *T:`) would name the proxy in C#, so a function that asks for one
+[takes a shape witness](#a-generic-function-that-builds-a-container-of-its-type-parameter-takes-a-shape-witness).
 
 (Guarded by `GenericConstraintProxy`, output-compared vs Go, and in the converter by
 `TestSiblingConstraintNestedAndPointerArguments` and `TestClosedGenericConstraintPointerArgument`.)
@@ -3139,6 +3140,48 @@ output-compared vs Go.
      DESIGN-constraint-proxy-nonself.md); the refusal stays in nonSelfConstraintProxyRefusals.go behind the witness, and no
      conversion measured reaches it. Which part of a body reads the zero value is not traced, so a function can take the
      witness where the adapter would also do: the results are the same, and the call copies no slice. -->
+
+### A generic function that builds a container of its type parameter takes a shape witness
+
+With a pointer as `T`, a `[]T` made in the function is Go's `[]*item`, and an assertion, a type switch, reflect and `%T`
+find it as that. Under the constraint proxy it would be a slice of the proxy class, which only the function itself knows. So
+a function whose body does one of these takes a
+[shape witness](#the-pointer-method-idiom-t-any-pt-interface-t-m--erases-pt-and-calls-its-methods-through-a-shape-witness),
+and its `T` is the pointer itself:
+
+- it makes a slice, a map or a channel of `T`, or declares a type that names `T`;
+- it hands a value whose type holds `T`, such as `&x`, a `func(T)` or an `[1]T`, to an interface: a result, an argument, a
+  field, a channel or a `panic`. `errors.As(err, &e)` is one;
+- it asks for such a type: `a.([]T)`, `case *T:`, or `a.(Outer[T])` with a generic interface;
+- it hands its `T` to a generic function that does one of them.
+
+<!-- source: src/tests/Behavioral/PointerArgumentContainers/main.go:28-31 -->
+```go
+func list[T namer](x T) any {
+	fmt.Println(x.Name())
+	return []T{x}
+}
+```
+<!-- source: src/tests/Behavioral/PointerArgumentContainers/main.cs.target:44-51 -->
+```csharp
+internal static partial any list<T, TΔnamer>(T x)
+    where TΔnamer : struct, namerΔshape<T>
+{
+    x = x.ΔCopy();
+
+    fmt.Println(TΔnamer.Name(x));
+    return slice<T>([x]);
+}
+```
+
+A body that uses `T` alone keeps the proxy: `return x` as an `any`, `fmt.Println(x)` and `a.(T)` unwrap it.
+
+Guarded by: `PointerArgumentContainers`, output-compared with Go, over 30 forms here and in another package, and by the
+converter's `TestShapeWitnessContainerSelection`.
+<!-- 2026-12-26 (C3, issues 85 and 110). The rule was there for a library's functions, for the interface another package's
+     value takes (foreignGenericValueCall.go). It holds for a program's functions too, and for assertions and
+     self-referential constraints. No file of the standard library changes: 569 of the 571 packages of the tree with
+     generic code convert to the same text, the other two are rows. -->
 
 ### A self-referential constraint takes a shape witness where a T is held
 

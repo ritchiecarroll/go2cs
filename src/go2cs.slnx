@@ -604,6 +604,8 @@
     <Project Path="tests/Behavioral/PlainTypeForeignGenericInterface/PlainTypeForeignGenericInterface.csproj" />
     <Project Path="tests/Behavioral/PlainTypeForeignGenericInterface/lib/PlainTypeForeignGenericInterface.lib.csproj" />
     <Project Path="tests/Behavioral/PlainTypeGenericInterface/PlainTypeGenericInterface.csproj" />
+    <Project Path="tests/Behavioral/PointerArgumentContainers/PointerArgumentContainers.csproj" />
+    <Project Path="tests/Behavioral/PointerArgumentContainers/lib/PointerArgumentContainers.lib.csproj" />
     <Project Path="tests/Behavioral/PointerFieldStores/PointerFieldStores.csproj" />
     <Project Path="tests/Behavioral/PointerFieldWords/PointerFieldWords.csproj" />
     <Project Path="tests/Behavioral/PointerMethodForeignConstraint/PointerMethodForeignConstraint.csproj" />

@@ -2394,3 +2394,80 @@ func main() { println(channel[*queue]{&queue{}}.drain(), door[*queue]{&queue{}}.
 		}
 	}
 }
+
+const shapeWitnessContainerFixture = `package main
+
+import "fmt"
+
+type Named interface{ Name() string }
+type Equal[T any] interface{ Equal(T) bool }
+type Outer[T any] interface{ Out() T }
+type item struct{}
+
+func (*item) Name() string       { return "" }
+func (*item) Equal(o *item) bool { return o == nil }
+
+func builds[T Named](x T) any              { x.Name(); return []T{x} }
+func address[T Named](x T) any             { x.Name(); return &x }
+func closes[T Named](x T) any              { x.Name(); return func(T) {} }
+func asserts[T Named](x T, a any) bool     { x.Name(); _, ok := a.(*T); return ok }
+func assertsOuter[T Named](x T, a any) bool { x.Name(); _, ok := a.(Outer[T]); return ok }
+func switches[T Named](x T, a any) bool {
+	x.Name()
+	switch a.(type) {
+	case func(T):
+		return true
+	}
+	return false
+}
+func hands[T Named](x T) any       { x.Name(); return wrap(x) }
+func wrap[E any](x E) any          { return []E{x} }
+func selfBuilds[T Equal[T]](x T) any { x.Equal(x); return []T{x} }
+
+func plain[T Named](x T) string               { return x.Name() }                                     // NOT
+func boxed[T Named](x T) any                  { x.Name(); return x }                                  // NOT
+func prints[T Named](x T)                     { x.Name(); fmt.Println(x) }                            // NOT
+func selfPlain[T Equal[T]](x, y T) bool       { return x.Equal(y) }                                   // NOT
+func nominal[T Named](x T) any                { x.Name(); return []T{x} }                             // NOT: no pointer
+
+type value struct{}
+
+func (value) Name() string { return "" }
+
+func main() {
+	x := &item{}
+	builds(x)
+	address(x)
+	closes(x)
+	asserts(x, nil)
+	assertsOuter(x, nil)
+	switches(x, nil)
+	hands(x)
+	selfBuilds(x)
+	plain(x)
+	boxed(x)
+	prints(x)
+	selfPlain(x, x)
+	nominal(value{})
+}
+`
+
+// TestShapeWitnessContainerSelection: a function of a program whose body builds a container of its type parameter, shows
+// one as an interface or asks for one in an assertion takes the witness where a pointer instantiates it, so the container
+// is Go's own type; under the proxy `list(&x).([]*T)` was false (issue 85), and errors.As(err, &e) panicked (issue 110). A
+// body that uses T alone keeps the proxy.
+func TestShapeWitnessContainerSelection(t *testing.T) {
+	selection := computeShapeWitnessSelection(loadShapeWitnessFixture(t, "containers", shapeWitnessContainerFixture))
+
+	var got []string
+
+	for object := range selection {
+		got = append(got, object.Name())
+	}
+
+	sort.Strings(got)
+
+	if want := "address asserts assertsOuter builds closes hands selfBuilds switches"; strings.Join(got, " ") != want {
+		t.Fatalf("selected %s\nwant     %s", strings.Join(got, " "), want)
+	}
+}

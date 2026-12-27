@@ -775,7 +775,6 @@ issue on GitHub, where the work on it is followed. The order inside a group is n
 - [#82](https://github.com/ritchiecarroll/go2cs/issues/82): reflect.Value.UnsafeAddr is not equal to uintptr(unsafe.Pointer(&x)) ([entry](KnownIssues.md#reflect-unsafeaddr-is-another-number-than-the-uintptr-of-the-pointer))
 - [#83](https://github.com/ritchiecarroll/go2cs/issues/83): A type assertion misses a method that another package's struct also has from an embedded interface ([entry](KnownIssues.md#an-assertion-misses-a-method-beside-another-packages-struct-that-has-it-from-an-interface))
 - [#84](https://github.com/ritchiecarroll/go2cs/issues/84): a.(\*struct{ X int }) and a.(\[\]struct{ X int }) are false for a value that another package made ([entry](KnownIssues.md#an-unnamed-struct-behind-a-pointer-that-another-packages-function-makes-is-another-type))
-- [#85](https://github.com/ritchiecarroll/go2cs/issues/85): list(&x).(\[\]\*T) is false: a slice, map or pointer that a generic function builds of a pointer type argument ([entry](KnownIssues.md#a-slice-a-generic-function-builds-of-a-pointer-type-argument-is-not-found-by-a-type-assertion))
 - [#86](https://github.com/ritchiecarroll/go2cs/issues/86): A nil pointer dereference whose value is not used does not panic: \_ = \*p as an early nil check ([entry](KnownIssues.md#a-nil-pointer-dereference-whose-value-is-not-used-does-not-panic))
 - [#87](https://github.com/ritchiecarroll/go2cs/issues/87): An assertion misses a method that comes through another package's unexported embedded interface ([entry](KnownIssues.md#an-assertion-misses-a-method-through-another-packages-hidden-embedded-interface))
 - [#88](https://github.com/ritchiecarroll/go2cs/issues/88): A struct that embeds a pointer to an alias calls a deeper embed's method through an interface ([entry](KnownIssues.md#a-struct-that-embeds-a-pointer-to-an-alias-can-answer-with-a-deeper-embeds-method))
@@ -796,7 +795,6 @@ issue on GitHub, where the work on it is followed. The order inside a group is n
 - [#107](https://github.com/ritchiecarroll/go2cs/issues/107): Windows: var p \*T filled by a system call cannot be read (AccessViolationException; wincred, go-keyring) ([entry](KnownIssues.md#a-pointer-variable-that-a-windows-call-fills-with-an-address-cannot-be-read))
 - [#108](https://github.com/ritchiecarroll/go2cs/issues/108): posix\_spawn seam: SysProcAttr.Setctty is not supported (creack/pty, etcd's expect), and Credential, Chroot, Pdeathsig ([entry](KnownIssues.md#a-command-started-on-a-terminal-of-its-own-is-refused))
 - [#109](https://github.com/ritchiecarroll/go2cs/issues/109): Windows: fsnotify v1.9 or older panics at its first event (slice header not committed) ([entry](KnownIssues.md#on-windows-fsnotify-v19-or-older-stops-at-its-first-event))
-- [#110](https://github.com/ritchiecarroll/go2cs/issues/110): errors.As panics on a variable that starts as a copy of a type parameter's value ([entry](KnownIssues.md#errors-as-panics-on-a-copy-of-a-type-parameters-value))
 
 **The conversion refuses it, or the C# does not build**
 
