@@ -156,6 +156,7 @@ internal static void arm(@string @class, Func<@string> f) { GoFrame ᒐ = defaul
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void main() {
+    genericCompound();
     arm("int", [GoFunc("main.func1")] () => fmt.Sprint(quo(i, m1) == Δmath.MinInt, " ", rem(i, m1)));
     arm("int32", [GoFunc("main.func2")] () => fmt.Sprint(quo(i32, (int32)m1), " ", rem(i32, (int32)m1)));
     arm("int64", [GoFunc("main.func3")] () => fmt.Sprint(quo(i64, (int64)m1), " ", rem(i64, (int64)m1)));

@@ -96,7 +96,21 @@ internal static void capacities() {
             return (len(s), cap(s));
         });
     }
-    tryCap("generic no cap", [GoFunc("capacities.func13")] () => {
+    foreach (var (_, cΔ3) in range(slice<nint>([-1, 5, 6]))) {
+        tryCap(fmt.Sprint("generic arrays 5 ", cΔ3), [GoFunc("capacities.func13")] () => {
+            var s = makeOf<slice<array<nint>>, array<nint>>(5, cΔ3);
+            return (len(s), cap(s));
+        });
+        tryCap(fmt.Sprint("generic int64 0 ", cΔ3), [GoFunc("capacities.func14")] () => {
+            var s = makeOf64<ints, nint, int64>(0, (int64)cΔ3);
+            return (len(s), cap(s));
+        });
+    }
+    tryCap("generic len and a constant", [GoFunc("capacities.func15")] () => {
+        var s = makeSum<ints, nint>(new ints(new nint[]{}.slice()));
+        return (len(s), cap(s));
+    });
+    tryCap("generic no cap", [GoFunc("capacities.func16")] () => {
         var s = makeLen<ints, nint>(l);
         return (len(s), cap(s));
     });
@@ -108,6 +122,14 @@ internal static S makeOf<S, E>(nint l, nint c)
 internal static S makeLen<S, E>(nint l)
     where S : /* ~[]E */ ISlice<E>, ISupportMake<S>, ISliceWrap<S, E>, new()
 { return make<S>(l); }
+
+internal static S makeOf64<S, E, I>(nint l, I c)
+    where S : /* ~[]E */ ISlice<E>, ISupportMake<S>, ISliceWrap<S, E>, new()
+    where I : /* ~int64 */ IAdditionOperators<I, I, I>, ISubtractionOperators<I, I, I>, IMultiplyOperators<I, I, I>, IDivisionOperators<I, I, I>, IIncrementOperators<I>, IDecrementOperators<I>, IUnaryNegationOperators<I, I>, IModulusOperators<I, I, I>, IBitwiseOperators<I, I, I>, IShiftOperators<I, int, I>, IEqualityOperators<I, I, bool>, IComparisonOperators<I, I, bool>, new()
+{ return make<S>(l, (nint)(builtin.ConvertToUInt64<I>(c))); }
+internal static S makeSum<S, E>(S s)
+    where S : /* ~[]E */ ISlice<E>, ISupportMake<S>, ISliceWrap<S, E>, new()
+{ return make<S>(0, len(s) + -1); }
 
 internal static void main() {
     fmt.Println(tryMake(4, -1));

@@ -7127,8 +7127,10 @@ or `CS0206`: on a field of a call's result, and on an element of a map whose typ
 
 **Fix.** Fixed in the release after 1.26.12.2; convert again with it.
 
-**Workaround on 1.26.12.1.** Divide outside the assignment, reading the target once: `k := next()` and then
+**Workaround.** Divide outside the assignment, reading the target once: `k := next()` and then
 `xs[k] = xs[k] / b`; for a pointer, `*p = *p / b`.
+
+Tracked in [#51](https://github.com/ritchiecarroll/go2cs/issues/51).
 <!-- 2026-12-01, i9 (claude/i9-constant-fidelity, P3's early read 20261201T003704Z NIT 2), for complex128. The integer half and
      the shifts found and all cured 2026-12-27 (R, issue 51): golib's QuoAssign<T>(ref T, T), RemAssign and their map twins.
      Rows MinIntDivide (the released converter's program dies at "generic compound"), ConstantFidelity, MapIndexShiftCount. -->
@@ -7142,7 +7144,9 @@ the slice type is written out, `make([]int, n, c)`.
 
 **Fix.** Fixed in the release after 1.26.12.2; build the converted code again with its packages.
 
-**Workaround on 1.26.12.1.** Test the capacity before the call.
+**Workaround.** Test the capacity before the call.
+
+Tracked in [#44](https://github.com/ritchiecarroll/go2cs/issues/44).
 <!-- 2026-12-21, i9 claude/i9-syncmap-go-equality. golib's make<T>(nint p1, nint p2 = -1) reads -1 as "no capacity", and
      that default value is compiled into every package already built against golib, so the mark cannot move without them.
      Measured with a probe of 55 lines against go run: this is the only difference.

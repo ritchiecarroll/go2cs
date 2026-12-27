@@ -151,6 +151,7 @@ func arm(class string, f func() string) {
 }
 
 func main() {
+	genericCompound()
 	arm("int", func() string { return fmt.Sprint(i/m1 == math.MinInt, " ", i%m1) })
 	arm("int32", func() string { return fmt.Sprint(i32/int32(m1), " ", i32%int32(m1)) })
 	arm("int64", func() string { return fmt.Sprint(i64/int64(m1), " ", i64%int64(m1)) })
