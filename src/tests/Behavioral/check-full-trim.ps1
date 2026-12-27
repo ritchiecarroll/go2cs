@@ -14,8 +14,10 @@
 
     WHICH PROGRAMS. A project of src/tests/Behavioral whose Go files import reflect, an encoding/ package or a template
     package, or that print with %v or %T and declare a String, Error, Format or GoString method (the one shape known to
-    have broken: docs/PLAN-golib-full-trim.md section 9.12, a named type printed as 17). A program marked for another
-    platform, or one the suite does not compare with Go, is skipped and listed by name.
+    have broken: docs/PLAN-golib-full-trim.md section 9.12, a named type printed as 17). -Mode go-only
+    also takes every program marked for the platform of the run: that trim cuts the packages, and reflection inside them, a
+    Windows callback's for one, does not show in the program's own files. A program marked for another platform, or one the
+    suite does not compare with Go, is skipped and listed by name.
 
     PER PROGRAM, two publishes with the mode's trim: `jit` (self-contained, ILLink) and `native` (Native AOT). Each is run
     and compared as BehavioralRunner compares: exit code, all of stdout, the first line of stderr. A difference is run
@@ -101,16 +103,17 @@ function Get-Plan {
         $dir = Join-Path $behavioral $name
         $go = @(Get-ChildItem -LiteralPath $dir -Recurse -File -Filter '*.go' | ForEach-Object { [System.IO.File]::ReadAllText($_.FullName) }) -join "`n"
         if (-not $go) { continue }
+        $infoFile = Join-Path $dir 'package_info.cs'
+        $info = if (Test-Path -LiteralPath $infoFile) { [System.IO.File]::ReadAllText($infoFile) } else { '' }
+        $os = @(Get-Marked $info 'GoPlatformExclusive')
         $why = @(
             if ($go -cmatch '"reflect"') { 'reflect' }
             if ($go -cmatch '"encoding/[a-z0-9]+"') { 'encoding' }
             if ($go -cmatch '"(text|html)/template"') { 'template' }
             if ($go -cmatch '%[+#]?v|%T' -and $go -cmatch '\) (String|Error|Format|GoString)\(') { 'print-method' }
+            if ($Mode -eq 'go-only' -and $Goos -cin $os) { 'platform' }
         )
         if ($why.Count -eq 0) { continue }
-        $infoFile = Join-Path $dir 'package_info.cs'
-        $info = if (Test-Path -LiteralPath $infoFile) { [System.IO.File]::ReadAllText($infoFile) } else { '' }
-        $os = @(Get-Marked $info 'GoPlatformExclusive')
         $arch = @(Get-Marked $info 'GoArchExclusive')
         $skip = if ($os.Count -gt 0 -and $Goos -cnotin $os) { "for $($os -join ', ') only" }
             elseif ($arch.Count -gt 0 -and $Goarch -cnotin $arch) { "for $($arch -join ', ') only" }
