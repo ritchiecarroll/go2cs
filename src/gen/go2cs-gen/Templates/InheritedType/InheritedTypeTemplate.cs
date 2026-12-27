@@ -997,7 +997,7 @@ internal class InheritedTypeTemplate : TemplateBase
             HashSet<string> referenceNames = new(StringComparer.Ordinal);
 
             IEnumerable<string> fieldRefs = ForwardedStructMembers
-                .Where(member => GetSimpleName(member.memberName) != "_" && (!member.isProperty || EmbedMembers.Contains(member.memberName)))
+                .Where(HasFieldReference)
                 .Where(member => referenceNames.Add($"{AddressPrefix}{ReferenceSuffix(member.memberName)}"))
                 .Select(member => $"\r\n        {MemberScope(member)} static ref {member.typeName} {AddressPrefix}{ReferenceSuffix(member.memberName)}(ref {ObjectName} instance) => ref {TwinFields.RefTo("instance.m_value", member.memberName, ForwardedTwins)};")
                 .ToList();
@@ -1104,12 +1104,19 @@ internal class InheritedTypeTemplate : TemplateBase
     private string TypeOpsSourceInterface => !TypeOpsSource ? "" :
         string.IsNullOrEmpty(ImplementedInterface) && !EmitsValueClone && !ZeroConstructed ? " : global::go.IGoTypeOpsSource" : ", global::go.IGoTypeOpsSource";
 
+    // Whether a forwarded member has a field-box accessor (`Ꮡfield`): a field that is not blank, or an embed. A by-value
+    // property has none. The accessors and reflect's table below ask this one question, so no arm names a missing accessor.
+    private bool HasFieldReference((string typeName, string memberName, bool isReferenceType, bool isProperty, bool isPublic) member) =>
+        GetSimpleName(member.memberName) != "_" && (!member.isProperty || EmbedMembers.Contains(member.memberName));
+
     // reflect's field-box table (golib's IGoFieldBoxSource; trim stage 3d, family E) on a defined type over a STRUCT, keyed
     // by the GO field names it forwards: each answers box.of(W.Ꮡfield), the forwarded accessor above (StructTypeTemplate
     // carries the same table for a plain struct). The wrappers that forward fields are all among the ZeroConstructed ones, so the
-    // interface follows IGoZeroConstructed in the base list.
+    // interface follows IGoZeroConstructed in the base list. An EMBED is a property here and still a Go field with an accessor
+    // of its own, so it is keyed like the others: without its arm, reflect's pointer to it needs IL (J445: json over
+    // `type Alias Event`, Event embedding a struct).
     private IEnumerable<string> FieldBoxNames => ForwardedStructMembers is null ? [] : ForwardedStructMembers
-        .Where(member => GetSimpleName(member.memberName) != "_" && !member.isProperty)
+        .Where(HasFieldReference)
         .Select(member => GetUnsanitizedIdentifier(member.memberName));
 
     private bool FieldBoxTable => ZeroConstructed && FieldBoxNames.Any();
