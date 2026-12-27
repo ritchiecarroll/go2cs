@@ -103,3 +103,41 @@ func TestExactLiteralFloatConstKeepsItsOperatorForm(t *testing.T) {
 		}
 	}
 }
+
+// An integer operation other than + - * / inside a float constant expression (a shift, a remainder, a bit operation) is
+// exact in C# as in Go, so only the float steps around it round. The expression folds where those steps land off Go's
+// value and keeps its operator form where they do not.
+func TestLiteralFloatConstWithIntegerOperationFolds(t *testing.T) {
+	dir := convertKnownIssueFixture(t, "example.com/litfloatint", map[string]string{"main.go": `package main
+
+import "fmt"
+
+func main() {
+	var s1 float32 = 0.1 * (1 << 3) * 0.3
+	s2 := float32(1 + 1.0/(1<<24) + 1.0/(1<<60))
+	var r float32 = 0.1 * (17 % 9) * 0.3
+	var a float32 = 0.1 * (12 &^ 4) * 0.3
+	d := 0.1 * (6 >> 1)
+	k := 1.5 * (1 << 3)
+	var c float32 = 1.0 / (1 << 24)
+	fmt.Println(s1, s2, r, a, d, k, c)
+}
+`})
+
+	mainCs := readGenerated(t, filepath.Join(dir, "main.cs"))
+
+	for _, want := range []string{
+		"float32 s1 = /* 0.1 * (1 << 3) * 0.3 */ 0.24F;",
+		"/* 1 + 1.0/(1<<24) + 1.0/(1<<60) */ 1.0000001F",
+		"float32 r = /* 0.1 * (17 % 9) * 0.3 */ 0.24F;",
+		"float32 a = /* 0.1 * (12 &^ 4) * 0.3 */ 0.24F;",
+		"var d = /* 0.1 * (6 >> 1) */ 0.3D;",
+		// Controls: every step gives Go's value, so the form Go wrote stays.
+		"var k = 1.5D * (1 << 3);",
+		"float32 c = 1.0F / (1 << 24);",
+	} {
+		if !strings.Contains(mainCs, want) {
+			t.Errorf("missing %q in:\n%s", want, mainCs)
+		}
+	}
+}
