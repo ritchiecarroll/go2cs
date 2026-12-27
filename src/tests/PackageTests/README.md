@@ -135,7 +135,7 @@ SDK then writes `rollForward` twice), `WinExe` WINEXE, and the `OutputType` clau
 # `LocalRefsPlatform`: a local-reference conversion builds its own platform, from a clean tree
 
 `test-local-refs-platform.ps1` converts a small module with plain `go2cs -recurse` against a runtime root extracted
-from git (tracked files only, so no `bin`/`obj` can hide a skipped restore) and runs three arms:
+from git (tracked files only, so no `bin`/`obj` can hide a skipped restore) and runs these arms:
 
 - DEFAULT: `dotnet build` and `dotnet run` with no flags build the program and print what `go run` prints. The output
   root's props default `GoTargetOS`/`GoTargetArch` to the platform the tree was converted for, and its targets hand the
@@ -149,11 +149,17 @@ from git (tracked files only, so no `bin`/`obj` can hide a skipped restore) and 
   writes only its targets, so the platform default is the one deploy-core recorded; `dotnet build` and `dotnet run`
   with no flags build the program and print what `go run` prints.
 
-After the DEFAULT and the IN-PLACE build it also reads the build folder of each library, the fixture's `greet` package
-and those of the standard library: each holds its own assembly and no copy of what it references (golib's
-`go.lib.output.targets`). Two more arms are about that rule. OLD COPIES: where a build without the rule left copies in a
-library's folder and one is out of date, the build warns, names the folder and deletes nothing. NOT PASSED ON: a program with
-`DisableTransitiveProjectReferences=true` gets a warning that names what it will miss.
+With no flags a library's build folder holds .NET's copies of what it references, and the DEFAULT and the IN-PLACE arm
+check it. TWIN is about a program that needs them: a second fixture, `vendored`, brings its own
+`golang.org/x/net/dns/dnsmessage` (a local `replace`, so nothing is downloaded) beside `net`, which imports the standard
+library's copy of that package. The program and its `-tests` host run and pass. The host's project names one package for one
+import path, the module's, and gets the other from the copies.
+
+Three arms read the switch `GoCopyReferencesToLibraryOutput=false` (golib's `go.lib.output.targets`), which leaves the copies
+out. OUTPUT, for both trees: built from deleted folders, each library's folder holds its own assembly and no copy, and the
+program runs. OLD COPIES: where a build without the switch left copies in a library's folder and one is out of date, the build
+warns, names the folder and deletes nothing. NOT PASSED ON: a program with `DisableTransitiveProjectReferences=true` gets a
+warning that names what it will miss.
 
 ```text
 pwsh src/tests/PackageTests/LocalRefsPlatform/test-local-refs-platform.ps1 [-Converter <go2cs>] [-Repository <clone>]
@@ -165,7 +171,7 @@ OVERRIDE still passes; with it, both arms PASS. IN-PLACE read red-first on linux
 `CS2021` for `deploy/core/internal/godebugs/gen/`, because the targets' generator-output path read two properties only
 the converter's own props defines; with the guard all three arms PASS. With no flags, IN-PLACE read red at
 148d7a8f68, whose deploy-core recorded no platform (the linux build compiled the windows runtime); green once
-deploy-core records it.
+deploy-core records it. TWIN read red on linux-x64 at b097a82c07, where the switch's rule was the default.
 
 # `BreakFloor`: a package built below the go.* break floor fails the build
 
