@@ -23,6 +23,14 @@ partial struct deep {
     internal key def;
 }
 
+partial struct hollow {
+    internal array<Action> _ = new(0);
+    internal nint n;
+    internal array<nint> z = new(0);
+    internal array<array<byte>> rows = new(2, () => new(0));
+    internal array<byte> data = new(32);
+}
+
 internal static ж<deep> newDeep() {
     var d = Ꮡ(new deep(id: 1));
     (d.data[1], d.words[2], d.list[1].words[3], d.grid[2][1], d.def[5]) = (11, 22, 33, 44, 55);
@@ -119,11 +127,14 @@ internal static void main() {
         return d.def[..];
     }, at<byte>);
 
-    watch<deep, slice<byte>>("copied", newDeep, [GoFunc("main.func15")] slice<byte> (ж<deep> d) => {
+    watch("zero length", [GoFunc("main.func15")] ж<hollow> () => Ꮡ(new hollow(n: 1)), [GoFunc("main.func16")] nint (ж<hollow> h) => len(h.z[..]) + h.n, [GoFunc("main.func17")] (nint n) => n);
+    watch<hollow, slice<byte>>("beside one", [GoFunc("main.func18")] ж<hollow> () => @new<hollow>(), [GoFunc("main.func19")] slice<byte> (ж<hollow> h) => h.data[3..], at<byte>);
+
+    watch<deep, slice<byte>>("copied", newDeep, [GoFunc("main.func20")] slice<byte> (ж<deep> d) => {
         var c = d.Value.ΔClone();
         return c.grid[2][1..];
     }, at<byte>);
-    watch<deep, nint>("nothing", newDeep, [GoFunc("main.func16")] nint (ж<deep> d) => d.id, [GoFunc("main.func17")] (nint n) => n);
+    watch<deep, nint>("nothing", newDeep, [GoFunc("main.func21")] nint (ж<deep> d) => d.id, [GoFunc("main.func22")] (nint n) => n);
 }
 
 } // end main_package

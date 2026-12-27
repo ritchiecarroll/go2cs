@@ -21,6 +21,14 @@ type deep struct {
 	def  key
 }
 
+type hollow struct {
+	_    [0]func()
+	n    int
+	z    [0]int
+	rows [2][0]byte
+	data [32]byte
+}
+
 func newDeep() *deep {
 	d := &deep{id: 1}
 	d.data[1], d.words[2], d.list[1].words[3], d.grid[2][1], d.def[5] = 11, 22, 33, 44, 55
@@ -89,6 +97,10 @@ func main() {
 	// A store after the finalizer is set goes into the same arrays.
 	watch("row stored", newDeep, func(d *deep) []byte { d.grid[2] = [32]byte{9}; return d.grid[2][:] }, at[byte])
 	watch("all stored", newDeep, func(d *deep) []byte { *d = deep{def: key{8}}; return d.def[:] }, at[byte])
+
+	// Arrays of length zero keep nothing: they have no memory, in no object.
+	watch("zero length", func() *hollow { return &hollow{n: 1} }, func(h *hollow) int { return len(h.z[:]) + h.n }, func(n int) any { return n })
+	watch("beside one", func() *hollow { return new(hollow) }, func(h *hollow) []byte { return h.data[3:] }, at[byte])
 
 	// A copy is another object, and what is not taken keeps nothing.
 	watch("copied", newDeep, func(d *deep) []byte { c := *d; return c.grid[2][1:] }, at[byte])
