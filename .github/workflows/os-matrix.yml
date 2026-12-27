@@ -1665,6 +1665,24 @@ jobs:
           & ./.github/annotate-summary.ps1 -Title "behavioral-trim ($($env:TRIM_MODE)) shard $($env:BF_SHARD)/$($env:BF_SHARDS)" -Lines $lines
           exit $rc
 
+      # The same trim over .NET libraries that work by reflection, beside converted Go (src/tests/TrimLibraries). The last
+      # shard of a go-only run carries it, because the first one carries the proof.
+      - name: Behavioral trim — .NET libraries beside converted Go
+        if: ${{ !cancelled() && needs.plan.outputs.stage == 'behavioral-trim' && needs.plan.outputs.filter == 'go-only' && matrix.shard == matrix.shards }}
+        timeout-minutes: 45
+        shell: pwsh
+        run: |
+          $dir = Join-Path $PWD 'artifacts/bf-shard'
+          $out = Join-Path $env:RUNNER_TEMP 'trim-libraries'
+          & pwsh -NoProfile -File src/tests/TrimLibraries/run-trim-libraries.ps1 -OutDir $out *>&1 | Tee-Object -Variable lines | Write-Host
+          $rc = $LASTEXITCODE
+          New-Item -ItemType Directory -Force -Path (Join-Path $dir 'trim-libraries') | Out-Null
+          Get-ChildItem -LiteralPath $out -File | Copy-Item -Destination (Join-Path $dir 'trim-libraries')
+          $lines = @($lines | ForEach-Object { "$_" })
+          Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value (@('## .NET libraries in a trimmed program', '', '```') + $lines + @('```'))
+          & ./.github/annotate-summary.ps1 -Title 'behavioral-trim .NET libraries' -Lines $lines
+          exit $rc
+
       # -------------------------------------------------------------------------------------
       # golib-tests' cgo probe library (docs/phase4/DESIGN-cgo-phase2-pinvoke.md §11.10, increment 4d): the exit-gate
       # arms no system library gives on every OS, built from src/tests/GolibTests/cgo-probe/probe.c with the OS's DEFAULT

@@ -48,6 +48,8 @@ func TestFullTrimStageIsWired(t *testing.T) {
 		{"the verdict job proves its own script first", `(?m)^\s+& pwsh -NoProfile -File src/tests/Behavioral/check-full-trim\.ps1 -SelfTest\s*$`},
 		{"the verdict job reads every shard against the plan", `(?m)^\s+& pwsh -NoProfile -File src/tests/Behavioral/check-full-trim\.ps1 -Mode \$env:TRIM_MODE -Merge trim -Goos \$env:TRIM_GOOS -Goarch \$env:TRIM_GOARCH `},
 		{"a shard publishes with the trim the run asked for", `(?m)^\s+\$arguments = @\('-Mode', \$env:TRIM_MODE, `},
+		{"the last go-only shard runs the .NET libraries", `(?m)^\s+if: \$\{\{ !cancelled\(\) && needs\.plan\.outputs\.stage == 'behavioral-trim' && needs\.plan\.outputs\.filter == 'go-only' && matrix\.shard == matrix\.shards \}\}\s*$`},
+		{"and exits with their result", `(?m)^\s+& pwsh -NoProfile -File src/tests/TrimLibraries/run-trim-libraries\.ps1 -OutDir \$out `},
 		{"the filter names the trim, and nothing else", `(?m)^\s+if \(\$filter -cnotin '', 'full', 'go-only'\) \{ throw `},
 	} {
 		if !regexp.MustCompile(want.pattern).MatchString(workflow) {
