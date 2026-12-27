@@ -64,6 +64,10 @@ target), a local `var x T = …`, a func literal's return, a multi-result return
 builtin's argument, and a generic call's argument, where C# would infer the element type and an untyped `1` would
 infer `System.Int32` where Go's `[]int` is `nint`. The builtin's `T` is always written for the same reason.
 
+Of literals that stand in each other, every 32nd takes the builtin too, `slice<…>([[…slice<…>([[…]])…]])`: the C# compiler
+does not come back from more than about 63 bare collection expressions in one another. (Guarded by the `NestedSliceLiterals`
+behavioral test.)
+
 Either form keeps Go's literal semantics. It is never nil (`[]int{}` → `[]` or `slice<nint>([])` is empty and not
 nil, over the shared zero-length array, with no allocation), `len == cap`, and two evaluations of one literal share
 no elements. Neither backing is charged to `testing.AllocsPerRun`'s counter, like the `new T[]{…}` array the earlier

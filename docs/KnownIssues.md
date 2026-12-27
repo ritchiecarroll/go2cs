@@ -4616,20 +4616,6 @@ Tracked in [#130](https://github.com/ritchiecarroll/go2cs/issues/130).
      CS0234 or CS0246; without the import both equal go run; with the option it builds and equals go run. The usings are
      written by visitStructType.go and inlineArrayEmission.go. -->
 
-## <a id="a-type-of-about-100-nested-slices-keeps-the-c-compiler-busy-without-end"></a>A type of about 100 nested slices keeps the C# compiler busy without end {#a-type-of-about-100-nested-slices-keeps-the-c-compiler-busy-without-end}
-
-**Symptom.** The build of a program with a type of about 100 nested slices, `[][][]…[]int`, does not come back: the C#
-compiler keeps one processor core busy and writes nothing.
-
-**Cause.** Each slice is a generic type of the one inside it, and the C# compiler's work grows out of bounds with that depth.
-
-**Workaround.** Give inner parts of the type names of their own, `type row [][]int`: 100 levels in four named types of 25
-build at once.
-
-Tracked in [#190](https://github.com/ritchiecarroll/go2cs/issues/190).
-<!-- 2026-12-23 (R): from Go's test/fixedbugs, two programs (docs/phase4/DATA-fixedbugs-conformance-2026-12-23.md). Not run
-     again since, and the depth at which it begins was not looked for. The four named types: 2026-12-27, windows/amd64. -->
-
 ## <a id="three-shapes-that-controller-runtime-uses-do-not-build"></a>Three shapes that `sigs.k8s.io/controller-runtime` uses do not build {#three-shapes-that-controller-runtime-uses-do-not-build}
 
 **Symptom.** Of the 72 packages of controller-runtime v0.24.1 that go2cs converts, 55 build. The others have one of these three shapes, or need a
@@ -6959,6 +6945,21 @@ These issues are fixed and affect only the releases each entry names.
      releases before 1.26.11.1". The named-context shift entry below is in 1.26.11.1 itself (its Limitations bullet is
      at nuget-1.26.11.1, line 236 of that tag's Limitations page) and cured on master, so the sentence now says what every entry here
      shares. -->
+
+## <a id="a-type-of-about-100-nested-slices-keeps-the-c-compiler-busy-without-end"></a>With go2cs 1.26.12.2 or earlier, a literal of more than 63 nested slices keeps the C# compiler busy without end {#a-type-of-about-100-nested-slices-keeps-the-c-compiler-busy-without-end}
+
+The build of a program converted with these versions does not come back when it has a composite literal of slices nested more
+than 63 deep, `[][][]…[]int{{{…}}}`: the C# compiler keeps one processor core busy and writes nothing. The type alone, without the
+literal, builds. go2cs writes the inner literals as C# collection expressions without a type, and it is those that the
+compiler does not come back from. Later versions name the type again every 32 levels.
+
+**Workaround.** Give inner parts of the type names of their own, `type row [][]int`: 100 levels in four named types of 25
+build at once.
+<!-- 2026-12-23 (R): from Go's test/fixedbugs, two programs (docs/phase4/DATA-fixedbugs-conformance-2026-12-23.md). Not run
+     again since, and the depth at which it begins was not looked for. The four named types: 2026-12-27, windows/amd64.
+     2026-12-27 (P1): issue29264.go and issue29312.go. csc of .NET SDK 10.0.404 alone, against golib, linux/amd64:
+     `slice<…>([[…42…]])` of depth 63 1.3 s, of depth 66 and more not done after 15 s (100: 60 s); 251 levels with the type named
+     every 32nd 2.6 s; the type alone, 100 deep, 1 s. Cured in collectionExpressionTargets.go; row NestedSliceLiterals. -->
 
 ## <a id="a-line-comment-inside-one-expression-does-not-change-the-line-that-is-reported"></a>With go2cs 1.26.12.2 or earlier, a `/*line*/` comment inside one expression can leave the reported line as it was {#a-line-comment-inside-one-expression-does-not-change-the-line-that-is-reported}
 

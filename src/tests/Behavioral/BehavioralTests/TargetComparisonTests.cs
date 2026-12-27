@@ -3010,6 +3010,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckNestedSelectRecvTarget() => CheckTarget("NestedSelectRecvTarget");
 
     [TestMethod]
+    public void CheckNestedSliceLiterals() => CheckTarget("NestedSliceLiterals");
+
+    [TestMethod]
     public void CheckNestedStructLiftConversion() => CheckTarget("NestedStructLiftConversion");
 
     [TestMethod]
