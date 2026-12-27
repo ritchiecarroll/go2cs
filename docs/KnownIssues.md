@@ -6050,25 +6050,20 @@ Tracked in [#77](https://github.com/ritchiecarroll/go2cs/issues/77).
      literal and its caller. A method expression kept in a variable, also one of an interface, and a func value taken from
      a slice or a map were cured on 2026-12-23 (COORD, coord/masked-shift-width): row RecoverThroughFuncValue. -->
 
-## <a id="the-stack-trace-of-a-panic-that-ends-the-program-can-stop-early"></a>The stack trace of a panic that ends the program can stop early {#the-stack-trace-of-a-panic-that-ends-the-program-can-stop-early}
+## <a id="a-panic-raised-by-a-deferred-call-prints-a-short-stack-trace"></a>A panic raised by a deferred call prints a short stack trace {#a-panic-raised-by-a-deferred-call-prints-a-short-stack-trace}
 
-**Symptom.** A panic that nothing recovers ends the program, and its stack trace lists fewer functions than Go's. It is so when
-two or more of the functions that were running have a `defer` statement: the trace ends at the first of them, counted from the
-panic, and the callers of that function are missing.
+**Symptom.** A panic that nothing recovers ends the program. Where a deferred call raised it, the stack trace lists the
+functions of that call alone: the function that deferred it and its callers are missing. The same happens to a panic in
+the body of a `for range` loop over a function, where the body has a `defer` statement of its own: the loop's functions
+are missing.
 
 ```go
-func low()  { mu.Lock(); defer mu.Unlock(); panic("end") }
-func mid()  { low() }
-func main() { defer fmt.Println("bye"); mid() } // Go: main.low, main.mid, main.main; converted: main.low
+func low() { defer func() { panic("end") }() }
+func mid() { low() } // Go: main.low.func1, main.low, main.mid, ...; converted: main.low.func1
 ```
 
-With one such function, or none, the trace is Go's. The message, the exit code, the order of the deferred calls and the lines
-that are there are Go's in every case. A handler that recovers sees all the functions, in `runtime.Callers` and in
-`debug.Stack`.
-
-**Cause.** A function with a `defer` catches the panic, runs its deferred calls and throws the panic on, and C# keeps the
-functions of a panic only from one catch to the next. The report of a panic that ends the program does not put these pieces
-together when there are several.
+The message and the exit code are Go's, and the lines that are there are Go's. A handler that recovers sees all the
+functions, in `runtime.Callers` and in `debug.Stack`.
 
 **Workaround.** Recover in `main` and print the stack there; do the same in a function that `go` starts:
 
@@ -6081,14 +6076,10 @@ defer func() {
 	}
 }()
 ```
-
-Tracked in [#59](https://github.com/ritchiecarroll/go2cs/issues/59).
-<!-- 2026-12-25 (C3, COORD's J274). Measured on linux/amd64 at 209f10ca70 beside go run (go1.26.12), scheduler off and on, and with
-     1.26.11.1, which answers the same: 20 small programs. Cut with two deferring functions, next to each other or not, a
-     recursion that defers, a runtime error, a goroutine, and a panic recovered and raised again; whole with one, wherever it
-     stands, and with two defers in one function. Found by 80 random programs (src/tests/Probes/c3/generators/pafuzz.py on
-     claude/c3-probe-programs). The workaround was run: every function with Go's lines. In the same programs, 2 of 77: a panic
-     raised while another runs, then recovered and raised again, prints its own line without the first panic's above it. -->
+<!-- 2026-12-27 (P4, issue 59). What is left after the cure for several deferring functions. Measured on linux/amd64 beside
+     go1.26.12, with DOTNET_JITMinOpts=1 so that no frame is inlined: a deferred literal that panics, a deferred named call
+     that defers and panics, and a range-over-func loop with a defer in its body. With the optimizing JIT, small functions
+     such as sort.Slice or (*sync.Once).Do can also be absent, as under "A caller depth counted through inlined functions". -->
 
 ## <a id="method-value-code-pointers-differ"></a>Two method values of one method can report different code pointers {#method-value-code-pointers-differ}
 
@@ -7704,6 +7695,32 @@ These issues are fixed and affect only the releases each entry names.
      releases before 1.26.11.1". The named-context shift entry below is in 1.26.11.1 itself (its Limitations bullet is
      at nuget-1.26.11.1, line 236 of that tag's Limitations page) and cured on master, so the sentence now says what every entry here
      shares. -->
+
+## <a id="the-stack-trace-of-a-panic-that-ends-the-program-can-stop-early"></a>With go2cs 1.26.12.1 or earlier, the stack trace of a panic that ends the program can stop early {#the-stack-trace-of-a-panic-that-ends-the-program-can-stop-early}
+
+**Symptom.** A panic that nothing recovers ends the program, and its stack trace lists fewer functions than Go's. It is so
+when two or more of the functions that were running have a `defer` statement: the trace ends at the first of them, counted
+from the panic, and the callers of that function are missing.
+
+```go
+func low()  { mu.Lock(); defer mu.Unlock(); panic("end") }
+func mid()  { low() }
+func main() { defer fmt.Println("bye"); mid() } // Go: main.low, main.mid, main.main; converted: main.low
+```
+
+**Fixed in the release after 1.26.12.1.** A panic that a deferred call raises can still print a short trace: see
+[A panic raised by a deferred call prints a short stack trace](#a-panic-raised-by-a-deferred-call-prints-a-short-stack-trace).
+With optimized code a small function can also be absent from a trace, as described in
+[A caller depth counted through inlined functions can land one or more frames off](#caller-depth-through-an-inlined-local-function).
+
+**Workaround.** Recover in `main` and call `debug.PrintStack()` there.
+
+<!-- 2026-12-25 (C3, COORD's J274). Measured on linux/amd64 at 209f10ca70 beside go run (go1.26.12), scheduler off and on, and with
+     1.26.11.1, which answers the same: 20 small programs. Cut with two deferring functions, next to each other or not, a
+     recursion that defers, a runtime error, a goroutine, and a panic recovered and raised again; whole with one, wherever it
+     stands, and with two defers in one function. Found by 80 random programs (src/tests/Probes/c3/generators/pafuzz.py on
+     claude/c3-probe-programs). The workaround was run: every function with Go's lines. In the same programs, 2 of 77: a panic
+     raised while another runs, then recovered and raised again, prints its own line without the first panic's above it. -->
 
 ## <a id="a-type-with-thousands-of-methods-takes-the-c-compiler-very-long"></a>With go2cs 1.26.11.1 or earlier, a type with thousands of methods takes the C# compiler very long {#a-type-with-thousands-of-methods-takes-the-c-compiler-very-long}
 

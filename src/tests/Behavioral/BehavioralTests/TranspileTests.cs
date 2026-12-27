@@ -715,6 +715,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckConversionOnlyInterfaceLiteral() => CheckTarget("ConversionOnlyInterfaceLiteral");
 
     [TestMethod]
+    public void CheckCrashDeferringFrames() => CheckTarget("CrashDeferringFrames");
+
+    [TestMethod]
     public void CheckCrashGoroutineCreatedBy() => CheckTarget("CrashGoroutineCreatedBy");
 
     [TestMethod]
