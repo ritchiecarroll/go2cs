@@ -237,6 +237,11 @@ converted packages and the app itself are kept whole, so the members they reach 
 publish. A project may set its own `TrimMode`. The publish prints IL2104 trim warnings, and the program still runs
 ([Limitations](Limitations.md#what-works-but-costs-you-something) says what they mean).
 
+Where the target machine has the .NET 10 runtime, add `--self-contained false` and the publish leaves the runtime out; such a
+publish is not trimmed. With go2cs 1.26.12.1 or earlier that stops with NETSDK1102: add
+`-p:PublishTrimmed=false` as well, and for a single file `-p:EnableCompressionInSingleFile=false`.
+<!-- 2026-12-27 (P1): golib's go.lib.aot.targets turns both off for such a publish, _GoFrameworkDependentPublishUntrimmed. -->
+
 _Expected output:_
 
 ![colorapp-output](images/colorapp-output.png)
