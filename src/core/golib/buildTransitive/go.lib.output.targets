@@ -15,10 +15,10 @@
     what it references filled 5.6 GB, and 121 MB without the copies. Nearly all of them are written, compared and never read:
     a program and a publish take each assembly from the project that builds it.
 
-    NOT THE DEFAULT, since a test project that go2cs 1.26.12.2 or earlier converted can need the copies: where the module
-    brings golang.org/x packages that the standard library also holds a copy of (golang.org/x/net beside net/http), that
-    project names the module's package and leaves out the standard library's own (go.vendor.golang.org.x...), which only the
-    copies then bring along. Without them it ends at its start with a FileNotFoundException.
+    NOT THE DEFAULT IN 1.26.12.2, where a test project needed the copies (J475): where the module brings golang.org/x packages
+    that the standard library also holds a copy of (golang.org/x/net beside net/http), a test project that go2cs 1.26.12.2 or
+    earlier converted names the module's package and leaves out the standard library's own (go.vendor.golang.org.x...), which
+    only the copies then brought along. GoProgramTakesLibraryReferences below brings it now.
 
     Libraries only. An executable's output is complete, as before, and so is every publish. A library that another build
     takes FROM ITS OUTPUT FOLDER, not by a project or package reference, needs its dependencies beside it: build it without
@@ -33,7 +33,8 @@
     date: what loads the library from there by file would go on with a dependency of the past, silently.
 
     DisableTransitiveProjectReferences=true makes a program take what it does not reference itself from beside the
-    libraries it does reference, and it is not there: the program's build names what is missing.
+    libraries it does reference, and it is not there: the program's build asks those libraries where it is built, and
+    takes it from there.
 
     THREE importers: the repository's src/Directory.Build.targets (every converted project of the tree), the
     Directory.Build.targets that `go2cs -recurse` generates, and the Directory.Build.props of a deploy root (deploy-core).
@@ -77,12 +78,14 @@
              Text="$(_GoOutput) holds copies of other assemblies that are out of date, and no build renews them: $(_GoOldCopies.Split(';')[0]), @(_GoOldCopy->Count()) in all. Delete the folder once and build again." />
   </Target>
 
-  <!-- What a program that references this library may miss beside it. -->
+  <!-- What a program that references this library does not find beside it. -->
   <Target Name="GoLibraryReferencesNotCopied"
           DependsOnTargets="ResolveAssemblyReferences"
           Returns="@(_GoReferenceNotCopied)" />
 
-  <Target Name="GoProgramMissesLibraryReferences"
+  <!-- Such a program gets them from where they are built: into its output (ReferenceCopyLocalPaths) and into the list of its
+       assemblies that .NET reads at start (ReferenceDependencyPaths, for the .deps.json). -->
+  <Target Name="GoProgramTakesLibraryReferences"
           AfterTargets="ResolveAssemblyReferences"
           Condition="'$(OutputType)' != 'Library' and '$(DisableTransitiveProjectReferences)' == 'true' and '@(ProjectReference)' != '' and '$(DesignTimeBuild)' != 'true'">
     <MSBuild Projects="@(_MSBuildProjectReferenceExistent)"
@@ -92,17 +95,14 @@
              SkipNonexistentTargets="true"
              BuildInParallel="$(BuildInParallel)"
              Condition="'%(_MSBuildProjectReferenceExistent.ReferenceOutputAssembly)' != 'false'">
-      <Output TaskParameter="TargetOutputs" ItemName="_GoMayMiss" />
+      <Output TaskParameter="TargetOutputs" ItemName="_GoLibraryReference" />
     </MSBuild>
     <ItemGroup>
-      <_GoMayMissAssembly Include="@(_GoMayMiss->'%(Filename)')" Condition="'%(Extension)' == '.dll' and '%(_GoMayMiss.DestinationSubDirectory)' == ''" />
-      <_GoHasAssembly Include="@(ReferenceCopyLocalPaths->'%(Filename)')" />
-      <_GoMissingAssembly Include="@(_GoMayMissAssembly->Distinct())" Exclude="@(_GoHasAssembly)" />
+      <_GoMissingReference Include="@(_GoLibraryReference)" Condition="'%(_GoLibraryReference.DestinationSubDirectory)' == ''"
+                           KeepDuplicates="false" KeepMetadata="DestinationSubDirectory" CopyLocal="true" />
+      <_GoMissingReference Remove="@(ReferenceCopyLocalPaths)" MatchOnMetadata="Filename" />
+      <ReferenceCopyLocalPaths Include="@(_GoMissingReference)" />
+      <ReferenceDependencyPaths Include="@(_GoMissingReference)" Condition="'%(Extension)' == '.dll'" />
     </ItemGroup>
-    <PropertyGroup>
-      <_GoMissingAssemblies>@(_GoMissingAssembly, ', ')</_GoMissingAssemblies>
-    </PropertyGroup>
-    <Warning Condition="'$(_GoMissingAssemblies)' != ''"
-             Text="DisableTransitiveProjectReferences=true leaves out assemblies that the referenced libraries need at run time, and a converted library's output folder does not hold them: $(_GoMissingAssemblies). Remove the property, or reference these projects too." />
   </Target>
 </Project>

@@ -28,13 +28,14 @@
                  copy of what it references; the program's own folder holds them all, and it runs from there.
       TWIN       a module that brings golang.org/x/net/dns/dnsmessage beside net, which imports the standard library's own
                  copy of that package: with the switch the program and its -tests host run and pass, since the host's
-                 project names both packages (J475).
+                 project names both packages (J475). So does the project that go2cs 1.26.12.2 and earlier write, which
+                 leaves out the standard library's: the build takes that one from where it is built.
       OLD COPIES a library's output folder that holds copies from a build without the switch, and a reference that
                  changed since: the next build with it warns that they are out of date, names the folder and deletes
                  nothing. With the folder deleted, as the warning says, the next build writes the library alone, without
                  a warning, and what loads the library from there is told that the reference is missing.
-      NOT PASSED ON  a program with DisableTransitiveProjectReferences=true that references the library alone: the build
-                 warns and names what is missing; no warning, and the program runs, without the property.
+      NOT PASSED ON  a program with DisableTransitiveProjectReferences=true that references the library alone: its build
+                 takes what the library references from where that is built, and the program runs.
 
     Before the restore half (release-smoke 45729437375, both linux legs) DEFAULT stopped on NETSDK1004 for each
     project the runtime references only on linux; before the platform default, a linux build compiled the windows
@@ -220,15 +221,9 @@ try {
   <ItemGroup><ProjectReference Include="$greet" /></ItemGroup>
 </Project>
 "@
-            $code = Invoke-Logged (Join-Path $work 'alone.log') { & dotnet build $alone -c Debug -nologo -v:m $libraryAlone }
-            $warned = Select-String -Path (Join-Path $work 'alone.log') -Pattern 'warning.*DisableTransitiveProjectReferences.*voice' -Quiet
-            $project = Join-Path $alone 'alone.csproj'
-            [System.IO.File]::WriteAllText($project, ([System.IO.File]::ReadAllText($project) -replace '<Disable.*</Disable\w+>', ''))
-            $removed = Invoke-Logged (Join-Path $work 'alone-removed.log') { & dotnet run --project $alone -c Debug $libraryAlone }
-            $warnedRemoved = Select-String -Path (Join-Path $work 'alone-removed.log') -SimpleMatch 'DisableTransitiveProjectReferences' -Quiet
-            if ($code -eq 0 -and $warned -and $removed -eq 0 -and -not $warnedRemoved) {
-                $verdicts += "PASS (NOT PASSED ON): the build names the assemblies the program will miss; without the property it is silent and the program runs"
-            } else { $verdicts += "FAIL (NOT PASSED ON): the build exited $code and the run without the property $removed; warned: $([bool] $warned) and $([bool] $warnedRemoved)" }
+            $code = Invoke-Logged (Join-Path $work 'alone.log') { & dotnet run --project $alone -c Debug $libraryAlone }
+            if ($code -eq 0) { $verdicts += "PASS (NOT PASSED ON): a program that references the library alone, with DisableTransitiveProjectReferences=true, runs with what the library references" }
+            else { $verdicts += "FAIL (NOT PASSED ON): the program that references the library alone exited $code$(Get-FirstError (Join-Path $work 'alone.log'))" }
 
             # OVERRIDE: a global property beats the default and reaches the referenced runtime projects.
             $code = Invoke-Logged (Join-Path $work 'override.log') { & dotnet build -c Debug -nologo -v:m -p:GoTargetArch=riscv64 }
@@ -260,8 +255,18 @@ try {
         } else {
             $env:GO2CS_MODULE_ROOT = $twin # the host runs in a copy of the module, as `go test` runs inside it
             $testsCode = Invoke-Logged (Join-Path $work 'twin-tests.log') { & dotnet run --project "$twinApp.tests.csproj" -c Debug --no-build -- '-test.v' }
-            Remove-Item Env:GO2CS_MODULE_ROOT
             $passed = Select-String -Path (Join-Path $work 'twin-tests.log') -SimpleMatch 'PASS: TestTwin' -Quiet
+
+            # The project as go2cs 1.26.12.2 and earlier write it, into a folder that does not hold the assembly yet.
+            $text = [System.IO.File]::ReadAllText("$twinApp.tests.csproj")
+            $older = $text -replace '(?m)^\s*<ProjectReference Include="[^"]*go\.vendor\.golang\.org\.x\.net\.dns\.dnsmessage\.csproj"[^\r\n]*\r?\n', ''
+            if ($older -eq $text) { throw "the TWIN test project does not name the standard library's dnsmessage" }
+            [System.IO.File]::WriteAllText("$twinApp.tests.csproj", $older)
+            $olderCode = Invoke-Logged (Join-Path $work 'twin-older.log') { & dotnet run --project "$twinApp.tests.csproj" -c Debug $libraryAlone "-p:OutDir=$(Join-Path $work 'twin-older')/" -- '-test.v' }
+            $olderPassed = Select-String -Path (Join-Path $work 'twin-older.log') -SimpleMatch 'PASS: TestTwin' -Quiet
+            Remove-Item Env:GO2CS_MODULE_ROOT
+            if ($olderCode -eq 0 -and $olderPassed) { $verdicts += "PASS (TWIN): a test project that leaves out the standard library's package, as go2cs 1.26.12.2 wrote it, runs too" }
+            else { $verdicts += "FAIL (TWIN): the test project without the standard library's package exited $olderCode$(Get-FirstError (Join-Path $work 'twin-older.log'))" }
             if ($actual -eq $want -and $testsCode -eq 0 -and $passed) { $verdicts += "PASS (TWIN): with $libraryAlone the program and its test host run with both packages of one import path" }
             else { $verdicts += "FAIL (TWIN): the program printed '$actual', want '$want'; the test host exited $testsCode$(if ($line = Select-String -Path (Join-Path $work 'twin-tests.log') -Pattern 'FileNotFoundException' | Select-Object -First 1) { ": $($line.Line.Trim())" })" }
         }

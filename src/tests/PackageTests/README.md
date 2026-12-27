@@ -155,10 +155,11 @@ check it.
 Four arms read the switch `GoCopyReferencesToLibraryOutput=false` (golib's `go.lib.output.targets`), which leaves the copies
 out. OUTPUT, for both trees: built from deleted folders, each library's folder holds its own assembly and no copy, and the
 program runs. OLD COPIES: where a build without the switch left copies in a library's folder and one is out of date, the build
-warns, names the folder and deletes nothing. NOT PASSED ON: a program with `DisableTransitiveProjectReferences=true` gets a
-warning that names what it will miss. TWIN: a second fixture, `vendored`, brings its own `golang.org/x/net/dns/dnsmessage`
+warns, names the folder and deletes nothing. NOT PASSED ON: a program with `DisableTransitiveProjectReferences=true` that
+references a library alone gets what the library references, and runs. TWIN: a second fixture, `vendored`, brings its own `golang.org/x/net/dns/dnsmessage`
 (a local `replace`, so nothing is downloaded) beside `net`, which imports the standard library's copy of that package. The
-program and its `-tests` host run and pass without the copies: the host's project names both packages.
+program and its `-tests` host run and pass without the copies: the host's project names both packages. They pass again with
+the standard library's package taken out of that project, which is how go2cs 1.26.12.2 and earlier write it.
 
 ```text
 pwsh src/tests/PackageTests/LocalRefsPlatform/test-local-refs-platform.ps1 [-Converter <go2cs>] [-Repository <clone>]

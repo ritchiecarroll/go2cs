@@ -388,6 +388,8 @@ func TestLibraryOutputHoldsTheLibraryAlone(t *testing.T) {
 		{filepath.Join("..", filepath.FromSlash(file)), "<GoLibOutputTargetsImported>true</GoLibOutputTargetsImported>"},
 		{filepath.Join("..", filepath.FromSlash(file)), `Condition="'$(OutputType)' == 'Library' and '$(GoCopyReferencesToLibraryOutput)' == 'false' and '$(EnableDynamicLoading)' != 'true'"`},
 		{filepath.Join("..", filepath.FromSlash(file)), `<ReferenceCopyLocalPaths Remove="@(_GoReferenceNotCopied)" />`},
+		// A program that hides transitive references takes from the libraries' builds what their folders do not hold.
+		{filepath.Join("..", filepath.FromSlash(file)), `<ReferenceCopyLocalPaths Include="@(_GoMissingReference)" />`},
 	} {
 		if text := readGenerated(t, check.file); !strings.Contains(text, check.text) {
 			t.Errorf("%s lacks %q", check.file, check.text)
