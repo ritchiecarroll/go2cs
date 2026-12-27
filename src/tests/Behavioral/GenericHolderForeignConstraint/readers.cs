@@ -66,12 +66,12 @@ internal static partial void readers() {
     fmt.Println(r.Read(new cells(new nint[]{3, 4}.slice())), r.Sum(new cells(new nint[]{1}.slice()), new cells(new nint[]{2, 3}.slice())));
     local<cells, nint> l = iterators_Readerᴠlocal<cells, nint>.ᐧFrom(r);
     fmt.Println(l.Read(new cells(new nint[]{5, 6}.slice())));
-    var (ᴛ1, ᴛ2) = iterators.ReadBy<cells, nint>(new first(0), new cells(new nint[]{7, 8}.slice()));
+    var (ᴛ1, ᴛ2) = iterators.ReadBy<cells, nint, iterators.textꓸRowΔshapeDyn<cells, cells, nint>>(new first(0), new cells(new nint[]{7, 8}.slice()));
     fmt.Println(ᴛ1, ᴛ2);
-    var (ᴛ3, ᴛ4) = iterators.ReadBy<cells, nint>(Ꮡ(new last()), new cells(new nint[]{7, 8}.slice()));
+    var (ᴛ3, ᴛ4) = iterators.ReadBy<cells, nint, iterators.textꓸRowΔshapeDyn<cells, cells, nint>>(Ꮡ(new last()), new cells(new nint[]{7, 8}.slice()));
     fmt.Println(ᴛ3, ᴛ4);
     var at = Ꮡ(new last());
-    var (ᴛ5, ᴛ6) = iterators.ReadBy<names, @string>(at.OrTypedNil(), new names(new @string[]{"a", "b"}.slice()));
+    var (ᴛ5, ᴛ6) = iterators.ReadBy<names, @string, iterators.textꓸRowΔshapeDyn<names, names, @string>>(at.OrTypedNil(), new names(new @string[]{"a", "b"}.slice()));
     fmt.Println(ᴛ5, ᴛ6);
     fmt.Println(iterators.WalkBy(at.OrTypedNil(), fourˢ), iterators.WalkBy(at.OrTypedNil(), slice<byte>("x"u8)), at.calls);
 }

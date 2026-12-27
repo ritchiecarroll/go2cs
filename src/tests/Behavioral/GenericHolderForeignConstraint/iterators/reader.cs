@@ -6,7 +6,8 @@ using text = go.GenericHolderForeignConstraint.text_package;
 partial class iterators_package {
 
 partial interface Reader<R, E> 
-    where R : rows.Row<R, E>, ISlice<E>, ISupportMake<R>, ISliceWrap<R, E>, new(){
+    /* where R : rows.Row[R, E] (not a C# clause: a pointer does not implement rows.Row[R, E]) */
+    where R : /* interface{~[]E} */ ISlice<E>, ISupportMake<R>, ISliceWrap<R, E>, new(){
     E Read(R _);
     nint Sum(params variadic<R> rowsʗp);
 }
@@ -16,8 +17,9 @@ partial interface Walker<T>
     nint Walk(T _);
 }
 
-public static partial (E e, bool ok) ReadBy<R, E>(any by, R row)
-    where R : rows.Row<R, E>, ISlice<E>, ISupportMake<R>, ISliceWrap<R, E>, new()
+public static partial (E e, bool ok) ReadBy<R, E, RΔRow>(any by, R row)
+    where R : /* interface{~[]E} */ ISlice<E>, ISupportMake<R>, ISliceWrap<R, E>, new()
+    where RΔRow : struct, textꓸRowΔshape<R, R, E>
 {
     E e = builtin.GoZero<E>();
     bool ok = default;

@@ -162,7 +162,7 @@ public static partial class main_package
     public readonly partial struct AgentΔshapeOf<T> : AgentΔshape<T> where T : Agent { public static @string ID(T self) => self.ID(); }
     public readonly partial struct AliasSetterΔshapeOf<TΔself, T> : AliasSetterΔshape<TΔself, T> where TΔself : AliasSetter<T> { public static @string Get(TΔself self) => self.Get(); public static void Set(TΔself self, @string p0) => self.Set(p0); }
     public readonly partial struct CellжIntSetterΔshape : IntSetterΔshape<ж<Cell>, Cell> { public static void Set(ж<Cell> self, nint p0) => self.Set(p0); }
-    public readonly partial struct CountжAdderΔshape : AdderΔshape<ж<Count>, Count> { public static void Add(ж<Count> self, nint p0) => self.Add(p0); public static nint Get(ж<Count> self) => self.Get(); }
+    public readonly partial struct CountжAdderΔshape : AdderΔshape<ж<Count>, Count> { public static void Add(ж<Count> self, nint p0) => self.Add(p0); public static nint Get(ж<Count> self) => global::go.GoReflect.ValueMethodRecv(self, "Get").Get(); }
     public readonly partial struct CountжResetPtrΔshape : ResetPtrΔshape<ж<Count>, Count> { public static void Reset(ж<Count> self) => self.Reset(); }
     public readonly partial struct Describe_PTΔshapeOf<TΔself, T> : Describe_PTΔshape<TΔself, T> where TΔself : Describe_PT<T> { public static void Set(TΔself self, @string p0) => self.Set(p0); public static @string String(TΔself self) => self.String(); }
     public readonly partial struct IntSetterΔshapeOf<TΔself, T> : IntSetterΔshape<TΔself, T> where TΔself : IntSetter<T> { public static void Set(TΔself self, nint p0) => self.Set(p0); }

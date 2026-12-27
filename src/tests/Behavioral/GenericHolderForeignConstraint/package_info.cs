@@ -39,7 +39,6 @@ using static go.main_package;
 [assembly: GoImplement(typeof(go.GenericHolderForeignConstraint.iterators_package.Reader<,>), typeof(local<,>))]
 [assembly: GoImplement<cells, go.GenericHolderForeignConstraint.text_package.Row<cells, nint>>]
 [assembly: GoImplement<first, go.GenericHolderForeignConstraint.iterators_package.Reader<cells, nint>>]
-[assembly: GoImplement<names, go.GenericHolderForeignConstraint.text_package.Row<names, @string>>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>

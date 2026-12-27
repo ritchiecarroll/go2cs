@@ -54,7 +54,7 @@ using System.Runtime.CompilerServices;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("iterators.go", "iterators.cs", "AA4aooKmooKmlKaQAAgQoqaQlJA=")]
-[assembly: GoPositionMap("reader.go", "reader.cs", "ABIe0pSCpqailLQ=")]
+[assembly: GoPositionMap("reader.go", "reader.cs", "ABMe4pSCpqailLQ=")]
 // </GoSourcePositionMaps>
 
 namespace go.GenericHolderForeignConstraint;
@@ -86,6 +86,17 @@ public static partial class iterators_package
 
     // <ImportInitializers>
     // </ImportInitializers>
+
+    // A generic declaration under a non-self method-set constraint can take a SHAPE WITNESS: its type
+    // parameter stays the Go type itself, and a method call through it goes through a witness struct.
+    // Each constraint's witness interface, its generic witness for a type that implements it in C#, and
+    // one witness per (pointer, constraint) pair are declared once here, so every use names the same type.
+
+    // <ShapeWitnesses>
+    public interface textꓸRowΔshape<T, R, E> { static abstract nint Size(T self); }
+    public readonly partial struct textꓸRowΔshapeDyn<T, R, E> : textꓸRowΔshape<T, R, E> { static global::System.Func<T, nint> ᴛSize; public static nint Size(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛSize, typeof(T), "Size")(self); }
+    public readonly partial struct textꓸRowΔshapeOf<T, R, E> : textꓸRowΔshape<T, R, E> where T : go.GenericHolderForeignConstraint.text_package.Row<R, E> where R : /* ~[]E */ ISlice<E>, ISupportMake<R>, ISliceWrap<R, E>, new() { public static nint Size(T self) => self.Size(); }
+    // </ShapeWitnesses>
 }
 
 // A Go method is an extension method on its receiver type. The methods of one type are

@@ -1125,6 +1125,7 @@
     <None Include="$(MSBuildThisFileDirectory)foreignGenericValueCall.go" />
     <None Include="$(MSBuildThisFileDirectory)foreignGenericValueCall_test.go" />
     <None Include="$(MSBuildThisFileDirectory)shapeWitnessLayout_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)shapeWitnessNilReceiver.go" />
     <None Include="$(MSBuildThisFileDirectory)shapeWitnessOperatorClause_test.go" />
     <None Include="$(MSBuildThisFileDirectory)shapeWitness_test.go" />
     <None Include="$(MSBuildThisFileDirectory)shapeWitnessForeignEmbed_test.go" />
