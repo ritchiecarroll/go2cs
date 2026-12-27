@@ -186,6 +186,7 @@
   <ItemGroup>
     <ProjectReference Include="$(go2csPath)core/golib/golib.csproj" />
 
+    <ProjectReference Include="../a/util/SameNamedPackageAliases.a.util.csproj" />
     <ProjectReference Include="../b/util/SameNamedPackageAliases.b.util.csproj" />
   </ItemGroup>
 

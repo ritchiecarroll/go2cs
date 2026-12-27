@@ -188,9 +188,13 @@
 
     <ProjectReference Include="$(go2csPath)core/fmt/fmt.csproj" />
     <ProjectReference Include="a/util/SameNamedPackageAliases.a.util.csproj" />
+    <ProjectReference Include="aliased/SameNamedPackageAliases.aliased.csproj" />
     <ProjectReference Include="b/util/SameNamedPackageAliases.b.util.csproj" />
     <ProjectReference Include="c/util/SameNamedPackageAliases.c.util.csproj" />
+    <ProjectReference Include="dots/SameNamedPackageAliases.dots.csproj" />
+    <ProjectReference Include="dotted/SameNamedPackageAliases.dotted.csproj" />
     <ProjectReference Include="flags/SameNamedPackageAliases.flags.csproj" />
+    <ProjectReference Include="indirect/SameNamedPackageAliases.indirect.csproj" />
     <ProjectReference Include="tags/SameNamedPackageAliases.tags.csproj" />
   </ItemGroup>
 

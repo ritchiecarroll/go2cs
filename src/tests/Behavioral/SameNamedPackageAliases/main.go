@@ -4,9 +4,13 @@ import (
 	"fmt"
 
 	first "SameNamedPackageAliases/a/util"
+	"SameNamedPackageAliases/aliased"
 	second "SameNamedPackageAliases/b/util"
 	third "SameNamedPackageAliases/c/util"
+	"SameNamedPackageAliases/dots"
+	"SameNamedPackageAliases/dotted"
 	"SameNamedPackageAliases/flags"
+	"SameNamedPackageAliases/indirect"
 	"SameNamedPackageAliases/tags"
 )
 
@@ -23,4 +27,9 @@ func main() {
 	k4, zero := tags.Tagger{}.With(first.Kind(4))
 	fmt.Printf("%v %T %v\n", k4, k4, zero)
 	fmt.Println(tags.Count(), tags.Third())
+	used, err := aliased.User{}.Use(second.Kind(6))
+	fmt.Println(aliased.Count(), used, err)
+	fmt.Println(dotted.NewTaker(3).Take(second.Kind(1)), dotted.Picker{}.Pick(first.Kind(9)))
+	fmt.Println(indirect.First(), indirect.Second())
+	fmt.Println(dots.First{}.Take(first.Kind(2)), dots.Second{}.Take(second.Kind(2)))
 }
