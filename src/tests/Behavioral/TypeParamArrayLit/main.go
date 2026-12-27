@@ -81,6 +81,16 @@ type nest[A ~[2][2]T, T any] struct{}
 
 func (nest[A, T]) lit(x T) A { return A{{x}} }
 
+// An array that exists keeps its elements' length.
+func (h *holder[A, T]) clear()                   { h.v = A{} }
+func (h *holder[A, T]) reset(p *A, s []A, a A) A { *p, s[0] = A{}, A{}; a = A{}; return a }
+func (h *holder[A, T]) orErr(x T, fail bool) (A, bool) {
+	if fail {
+		return A{}, false
+	}
+	return A{x, x}, true
+}
+
 func omitted() {
 	type cells [2][2]int
 	x := [2]int{1, 2}
@@ -92,6 +102,15 @@ func omitted() {
 	fmt.Println(first[[2][2][3]int]([2][3]int{{7}}), none[[2][2][3]int]())
 	var h holder[[2][2]int, [2]int]
 	fmt.Println(h.first(x), h.second(x), len(h.first(x)[1]), h.first(x) == [2][2]int{x})
+	h.set(x, x)
+	h.clear()
+	fmt.Println(h.v, len(h.v[1]), h.v == [2][2]int{})
+	h.set(x, x)
+	at, in := h.v, [][2][2]int{h.v}
+	fmt.Println(h.reset(&at, in, h.v), at, in, h.v)
+	_, ok := h.orErr(x, true)
+	fmt.Println(ok)
+	fmt.Println(h.orErr(x, false))
 	var c holder[cells, [2]int]
 	fmt.Println(c.first(x), c.second(x))
 	fmt.Println(nest[[2][2][2]int, [2]int]{}.lit(x))
