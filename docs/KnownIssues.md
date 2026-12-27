@@ -3149,19 +3149,6 @@ Tracked in [#166](https://github.com/ritchiecarroll/go2cs/issues/166).
 <!-- 2026-12-23 (C4, truth pass): Go's test/maplinear.go. The cause is the hash GoEqualityComparer gives a double in an
      interface, which is .NET's and the same for every NaN. Measured on linux/amd64 beside go run at 1.26.12. -->
 
-## <a id="a-struct-that-embeds-astlabeledstmt-does-not-build"></a>A struct that embeds `*ast.LabeledStmt` does not build {#a-struct-that-embeds-astlabeledstmt-does-not-build}
-
-**Symptom.** `type marked struct{ *ast.LabeledStmt; n int }` stops the C# build with `CS1061` for `stmtNode`; go2cs 1.26.11.1 built it.
-`LabeledStmt` is the one type of Go's library with this shape: a field named like its own interface type, `Stmt Stmt`, where that
-interface has an unexported method. A struct of another package with such a field, embedded by pointer, stops in the same way.
-
-**Workaround.** Give the field a name, `stmt *ast.LabeledStmt`.
-
-Tracked in [#129](https://github.com/ritchiecarroll/go2cs/issues/129).
-<!-- 2026-12-25. C3 (reports, 12-24 22:44Z), found by embedding every exported type of the library, 652 with methods, J236. COORD ran the form
-     and the workaround on windows/amd64 with the packages 1.26.12.1-ci.51687992725: twice CS1061, the workaround as Go. No program known
-     to us has it. -->
-
 ## <a id="a-struct-that-embeds-two-pointers-and-another-packages-type-may-not-convert-to-an-interface"></a>A struct that embeds two pointers and another package's type may not convert to an interface {#a-struct-that-embeds-two-pointers-and-another-packages-type-may-not-convert-to-an-interface}
 
 `type T struct { *A; lib.Str; *B }`, where Go promotes the interface's methods from inside `*B` and that method is declared in
