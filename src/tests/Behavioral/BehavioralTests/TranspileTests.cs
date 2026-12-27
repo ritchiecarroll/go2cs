@@ -235,6 +235,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckAppendSpareArrayElements() => CheckTarget("AppendSpareArrayElements");
 
     [TestMethod]
+    public void CheckAppendSpreadDefinedSlice() => CheckTarget("AppendSpreadDefinedSlice");
+
+    [TestMethod]
     public void CheckAppendUntypedConst() => CheckTarget("AppendUntypedConst");
 
     [TestMethod]
