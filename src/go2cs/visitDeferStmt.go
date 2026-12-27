@@ -666,9 +666,16 @@ func (v *Visitor) goDeferValueToInterfaceArg(call *ast.CallExpr) bool {
 		callee = v.info.Uses[name.Sel]
 	}
 
-	if _, isFunc := callee.(*types.Func); !isFunc {
+	function, isFunc := callee.(*types.Func)
+
+	if !isFunc {
 		return false
 	}
+
+	// A GENERIC function's group carries its type arguments, `show<@string>`, and so one parameter list. An argument of
+	// a defined type, `type names []string` for a `[]T`, asks for `Action<names>`, which that list does not fit (CS0123,
+	// J442). C# fits a plain function's group to the parameter's own type.
+	generic := function.Signature().TypeParams().Len() > 0
 
 	sig, ok := v.getType(call.Fun, false).(*types.Signature)
 
@@ -686,6 +693,10 @@ func (v *Visitor) goDeferValueToInterfaceArg(call *ast.CallExpr) bool {
 		paramType := sig.Params().At(i).Type()
 
 		if _, isIface := paramType.Underlying().(*types.Interface); !isIface {
+			if generic && definedTypeDiffers(v.info.TypeOf(arg), paramType) {
+				return true
+			}
+
 			continue
 		}
 
@@ -709,6 +720,22 @@ func (v *Visitor) goDeferValueToInterfaceArg(call *ast.CallExpr) bool {
 			}
 		}
 
+		return true
+	}
+
+	return false
+}
+
+// definedTypeDiffers reports whether an argument and its parameter are two C# types that Go assigns to one another without a
+// conversion: one of them a defined type, over a slice, a map, an array or a struct. A func is converted to the parameter's
+// delegate where the argument is written, a channel is the same C# type under both, and a pointer keeps its own form.
+func definedTypeDiffers(argType, paramType types.Type) bool {
+	if argType == nil || types.Identical(argType, paramType) || !types.Identical(argType.Underlying(), paramType.Underlying()) {
+		return false
+	}
+
+	switch argType.Underlying().(type) {
+	case *types.Slice, *types.Map, *types.Array, *types.Struct:
 		return true
 	}
 

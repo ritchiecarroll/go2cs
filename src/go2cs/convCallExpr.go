@@ -8523,6 +8523,10 @@ func (v *Visitor) isUntypedConstExpr(expr ast.Expr) bool {
 // named type's underlying type. The named type emits as a wrapper struct that reaches `map<nint, V>` only by a
 // user-defined implicit conversion, and C# type inference never looks through one (CS0411, the hashset test).
 //
+// The other way round, an argument written `[]string` for a parameter of a defined generic type (`type list[T any] []T`,
+// `show[T any](xs list[T])`), it is the parameter that is the wrapper, and C# infers as little. The results of a call that
+// are the arguments (`two(pair())`) are taken one by one.
+//
 // A named FUNC type is left alone: it emits as a delegate the parameter's delegate type infers from. A named
 // argument at a bare type-parameter position (`ident[T any](v T)`) infers the wrapper itself and is left
 // alone too, since the parameter is not a composite.
@@ -8540,8 +8544,23 @@ func (v *Visitor) callPassesNamedCompositeToCompositeParam(callExpr *ast.CallExp
 	}
 
 	params := sig.Params()
+	argTypes := make([]types.Type, 0, len(callExpr.Args))
 
-	for j, arg := range callExpr.Args {
+	for _, arg := range callExpr.Args {
+		argTypes = append(argTypes, v.info.TypeOf(arg))
+	}
+
+	if len(argTypes) == 1 {
+		if results, isTuple := argTypes[0].(*types.Tuple); isTuple {
+			argTypes = argTypes[:0]
+
+			for i := range results.Len() {
+				argTypes = append(argTypes, results.At(i).Type())
+			}
+		}
+	}
+
+	for j, argType := range argTypes {
 		paramIndex := min(j, params.Len()-1)
 
 		if paramIndex < 0 {
@@ -8557,11 +8576,15 @@ func (v *Visitor) callPassesNamedCompositeToCompositeParam(callExpr *ast.CallExp
 			}
 		}
 
-		if !isUnnamedValueComposite(paramType) || !typeContainsTypeParams(paramType) {
+		if !typeContainsTypeParams(paramType) {
 			continue
 		}
 
-		if named, isNamed := types.Unalias(v.info.TypeOf(arg)).(*types.Named); isNamed && isUnnamedValueComposite(named.Underlying()) {
+		if isUnnamedValueComposite(paramType) {
+			if named, isNamed := types.Unalias(argType).(*types.Named); isNamed && isUnnamedValueComposite(named.Underlying()) {
+				return true
+			}
+		} else if named, isNamed := paramType.(*types.Named); isNamed && isUnnamedValueComposite(named.Underlying()) && isUnnamedValueComposite(types.Unalias(argType)) {
 			return true
 		}
 	}
