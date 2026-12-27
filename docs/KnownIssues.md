@@ -5375,6 +5375,128 @@ Tracked in [#175](https://github.com/ritchiecarroll/go2cs/issues/175).
      claude/p1-jan-proxy-embedded-iface 66e54469b8 (the generated method set calls the interface value in the field), which
      prints Go's for all of these when merged onto 591e2f7899. -->
 
+## <a id="a-method-value-of-a-nil-interface-that-is-never-used-does-not-panic"></a>A method value taken from a nil interface and never used does not panic {#a-method-value-of-a-nil-interface-that-is-never-used-does-not-panic}
+
+**Symptom.** In Go, taking a method value from a nil interface panics where the value is taken. A converted program,
+built Release, does not panic there when nothing reads the value afterwards:
+
+```go
+type Speaker interface{ Speak() }
+
+func main() {
+	defer func() { fmt.Println("panic:", recover() != nil) }()
+	var s Speaker
+	f := s.Speak // Go panics here
+	_ = f
+	fmt.Println("no panic at the bind")
+}
+```
+
+Go prints `panic: true`. The converted program prints:
+
+```
+no panic at the bind
+panic: false
+```
+
+The same holds for an interface in a struct field, `f := w.sp.Speak`, and for an embedded interface named by its
+field, `f := z.Speaker.Speak`. Where the program reads the value, the panic comes where Go's does: a call, a
+comparison with nil, a store, a return, an argument, a `defer`, and a use on a path that the run does not take.
+`_ = s.Speak`, without the local, panics as in Go; in go2cs 1.26.11.1 it did not. In every other form 1.26.11.1 is
+the same. A Debug build panics as Go does.
+
+**Cause.** The statement converts to `var f = s.Speak;`, a C# delegate over the interface value. The check for a nil
+interface is part of making the delegate, and an optimized build drops a delegate that nothing reads.
+
+**Workaround.** Where the program relies on the panic, test the interface before the method value is taken:
+
+```go
+if s == nil {
+	panic("nil Speaker")
+}
+f := s.Speak
+```
+
+<!-- 2026-12-27 (P3, J427, COORD 20261227T030321Z; found reading P5's claude/p5-jan-embedded-iface for the next release).
+     Run on linux/amd64 with the converter of 591e2f7899 and the published 1.26.12.1 packages, and with the published
+     1.26.11.1, beside go1.26.12, Release, three runs each. The program above prints the two lines on both. A 12-line
+     program around it: bound and never used, for a variable and for a struct field, are the two lines that differ
+     from Go on 1.26.12.1; the value used on a path not taken, compared with nil and discarded as `_ = s.Speak` panic
+     with Go's run-time error; 1.26.11.1 differs in the discarded line too. A 21-line program has the other uses (in
+     a slice, in a package variable, returned, passed on, called, deferred, the embedded interface by its field):
+     three lines differ on 1.26.12.1, each one bound and never used. The workaround was run for the variable and for
+     the field, nil and set, on both releases. The 12-line program built Debug on the 1.26.12.1 packages prints Go's
+     12 lines. Not measured: Native AOT, other platforms. -->
+
+## <a id="a-method-value-through-a-nil-embedded-interface-panics-late"></a>A method value promoted from a nil embedded interface panics at the call, not where it is taken {#a-method-value-through-a-nil-embedded-interface-panics-late}
+
+**Symptom.** A struct embeds an interface, and the interface is nil. In Go, taking the value of a method that the
+struct has from that interface panics where the value is taken. The converted program takes the value, which is not
+nil, and panics only if the value is called:
+
+```go
+type Speaker interface{ Speak() string }
+
+type S struct{ Speaker }
+
+var keep func() string
+
+func main() {
+	defer func() { fmt.Println("panic:", recover() != nil) }()
+	var s S
+	keep = s.Speak // Go panics here
+	fmt.Println("no panic at the bind", keep != nil)
+}
+```
+
+Go prints `panic: true`. The converted program prints:
+
+```
+no panic at the bind true
+panic: false
+```
+
+The struct can be the program's own or another package's, and the interface exported or not. Through a pointer to
+the struct, `ps.Speak`, the panic comes where Go's does, unless the struct is another package's and the interface is
+unexported there. In go2cs 1.26.11.1 the forms by value are the same, and the forms through a pointer do not build
+(CS1061).
+
+**Cause.** `s.Speak` binds the method that go2cs generates on the struct to pass the call on to the embedded
+interface. That method reads the interface when it runs, so nothing reads it where the value is taken.
+
+**Workaround.** Where the program can name the embedded field, take the method value through it:
+
+```go
+keep = s.Speaker.Speak
+```
+
+Where the interface is unexported in another package, test the field before the method value is taken, with a method
+of that package or with `reflect`:
+
+```go
+// in the package that declares Handle
+func (h Handle) Set() bool { return h.decoder != nil }
+```
+
+```go
+if !h.Set() { // or: reflect.ValueOf(h).Field(0).IsNil()
+	panic("no decoder")
+}
+keep = h.Decode
+```
+
+<!-- 2026-12-27 (P3, J428, COORD 20261227T030321Z; found with J427). Run on linux/amd64 with the converter of
+     591e2f7899 and the published 1.26.12.1 packages, and with the published 1.26.11.1, beside go1.26.12, Release,
+     three runs each. The program above prints the two lines on both. A 23-line program on 1.26.12.1: the method
+     value by value of the program's own struct, of another package's struct with an exported interface and of one
+     with an unexported interface does not panic, and neither does the last of these through a pointer; the own
+     struct and the exported interface through a pointer panic as in Go; a value that is bound and then called
+     prints its line and panics at the call. The workarounds (by the field for the own struct and the exported
+     interface, by value and by pointer; a method of the package; reflect) give Go's lines, nil and set. On
+     1.26.11.1 that program stops at four CS1061, one for each method value through a pointer; without those lines
+     it differs from Go by value as 1.26.12.1 does, and the workarounds give Go's lines. Not measured: Native AOT,
+     other platforms. -->
+
 ## <a id="value-holder-of-a-generic-interface-at-a-pointer"></a>A generic interface used only as a constraint, met at a pointer {#value-holder-of-a-generic-interface-at-a-pointer}
 **Symptom.** `func size[E key, D holder[E]](d D) int`, with `type holder[E key] interface{ Key() E }`, does not work
 where `E` is a pointer such as `*smallKey`:
