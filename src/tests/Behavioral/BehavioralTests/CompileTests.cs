@@ -1594,6 +1594,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckFuncResultSpreadConversion() => CheckTarget("FuncResultSpreadConversion");
 
     [TestMethod]
+    public void CheckFuncTypeInDefinedType() => CheckTarget("FuncTypeInDefinedType");
+
+    [TestMethod]
     public void CheckFuncTypeNilConversion() => CheckTarget("FuncTypeNilConversion");
 
     [TestMethod]

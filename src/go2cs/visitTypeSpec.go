@@ -469,6 +469,26 @@ func (v *Visitor) visitTypeSpec(typeSpec *ast.TypeSpec, doc *ast.CommentGroup) {
 		}
 	}
 
+	// A struct inside a FUNC type of a defined slice, array, map, channel or pointer, `type Fns []func(struct{ F int }) int`
+	// (see liftFuncTypeAnonStructs). One over a type parameter, `type G[T any] []func(struct{ V T })`, has no lift that names
+	// it: it stays a marker that nothing resolves, and the conversion refuses it by name.
+	switch typeSpec.Type.(type) {
+	case *ast.ArrayType, *ast.MapType, *ast.ChanType, *ast.StarExpr:
+		if v.inFunction {
+			v.indentLevel++
+		}
+
+		for _, structType := range funcTypeAnonStructs(typeSpec.Type) {
+			if !literalMentionsTypeParam(v.getType(structType, false)) {
+				v.liftFuncTypeAnonStruct(structType, name, nil)
+			}
+		}
+
+		if v.inFunction {
+			v.indentLevel--
+		}
+	}
+
 	switch typeSpecType := typeSpec.Type.(type) {
 	case *ast.ArrayType:
 		v.visitArrayType(typeSpecType, identType, name, typeSpec.Comment)

@@ -548,6 +548,31 @@ partial struct holder {
     var fv = two<nint, slice<ж<main_typeᴛ1>>>;
 ```
 
+A defined slice, array, map, channel or pointer over a func type is such a site too, and the struct takes the type's name. So is
+a local func variable whose address is taken, whose box type spells the func type:
+
+<!-- source: src/tests/Behavioral/FuncTypeInDefinedType/lib/lib.go:3-4 -->
+```go
+type Hooks []func(struct{ ID int }) string
+type Table map[string]func(string) (struct{ Name string }, error)
+```
+<!-- source: src/tests/Behavioral/FuncTypeInDefinedType/lib/lib.cs:5-14 -->
+```csharp
+public partial struct Hooksᴛ1 /*dyn*/ {
+    public nint ID;
+}
+
+partial struct Hooks /*[]Func<Hooksᴛ1, @string>*/;
+public partial struct Tableᴛ1 /*dyn*/ {
+    public @string Name;
+}
+
+partial struct Table /*map[@string, Func<@string, (Tableᴛ1, error)>]*/;
+```
+
+A struct over a type parameter of the declaration, `type G[T any] []func(struct{ V T }) T`, is refused by name (see
+[Known issues](../KnownIssues.md#an-anonymous-struct-or-interface-over-a-type-parameter-is-refused)).
+
 A multi-name spec (`var lf, lg func(struct{ D int }) int`) has each name's signature walked in step with the
 spec's, the same per-name aliasing the composed shapes already had. This only widens what lifts: a struct that
 lifted before keeps its name. The guard's two controls show this: a func literal's own struct parameter stays
@@ -555,7 +580,7 @@ lifted before keeps its name. The guard's two controls show this: a func literal
 
 Guarded by: the `NestedAnonStructLift` behavioral test, which covers each shape above plus an alias, a global, a
 two-name local, a declared parameter and result, and an uncalled instantiation assigned to a declared func var. Every
-value is passed through its declared type, and the output is compared against Go. <!-- Measured 2026-12-19, lane C1,
+value is passed through its declared type, and the output is compared against Go. The defined types and the address: `FuncTypeInDefinedType`. <!-- Measured 2026-12-19, lane C1,
 branch claude/c1-nested-lift at base 2fee9c02ae. The base converter refused ten structs in the guard. A go/parser
 census over GOROOT/src at go1.26.12 (6,510 files) found 9 FuncType-nested structs, all a FuncDecl's or FuncLit's own
 signature (which already lifted), and no uncalled instantiation with a struct type argument. Over the behavioral tree

@@ -1594,6 +1594,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckFuncResultSpreadConversion() => CheckTarget("FuncResultSpreadConversion");
 
     [TestMethod]
+    public void CheckFuncTypeInDefinedType() => CheckTarget("FuncTypeInDefinedType");
+
+    [TestMethod]
     public void CheckFuncTypeNilConversion() => CheckTarget("FuncTypeNilConversion");
 
     [TestMethod]

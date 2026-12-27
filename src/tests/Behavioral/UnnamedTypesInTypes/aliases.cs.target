@@ -12,7 +12,11 @@ partial struct FN /*map[@string, Func<nint, global::go.UnnamedTypesInTypes.lib_p
 
 partial struct FM /*map[@string, Func<global::go.UnnamedTypesInTypes.lib_package.Page_Twoᴛ2, global::go.UnnamedTypesInTypes.lib_package.Page_Twoᴛ3, (global::go.UnnamedTypesInTypes.lib_package.Funcsᴛ1, error)>]*/;
 
-partial struct FC /*chan Func<slice<aliases_func_R0>>*/;
+public partial struct FCᴛ1 /*dyn*/ {
+    public nint C;
+}
+
+partial struct FC /*chan Func<slice<FCᴛ1>>*/;
 
 internal partial struct gen_L<T> /*map[@string, Gᴛ1<T>]*/;
 
@@ -66,10 +70,6 @@ internal partial interface gm_type<T> /*dyn*/ {
 
 internal static any gm<T>(map<@string, T> m) { return (gm_type<T>)(new box<T>(m["a", builtin.GoZero<T>].ΔCopy())); }
 
-public partial struct aliases_func_R0 /*dyn*/ {
-    public nint C;
-}
-
 internal static void aliases() {
     BS b = default;
     b.V.X = 1;
@@ -89,8 +89,8 @@ internal static void aliases() {
     var (y, err) = h["z"](new UnnamedTypesInTypes.lib_package.Page_Twoᴛ2(1), new UnnamedTypesInTypes.lib_package.Page_Twoᴛ3(2));
     fmt.Println(y, err);
     var ch = new FC(1);
-    ch.ᐸꟷ([GoFunc("aliases.func4")] () => slice<aliases_func_R0>([new(6)]));
-    fmt.Println((ᐸꟷ<Func<slice<aliases_func_R0>>>(ch))()[0].C);
+    ch.ᐸꟷ([GoFunc("aliases.func4")] () => slice<FCᴛ1>([new(6)]));
+    fmt.Println((ᐸꟷ<Func<slice<FCᴛ1>>>(ch))()[0].C);
     var (ᴛ1, ᴛ2) = gen<nint>(1);
     fmt.Println(ᴛ1, ᴛ2);
     var (ᴛ3, ᴛ4) = gen((@string)"s");

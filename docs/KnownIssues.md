@@ -4594,7 +4594,10 @@ dynamic type was emitted as raw Go source, names the file and line, and stops be
 - a generic declaration or a generic function that writes an unnamed struct or interface over a type parameter inside another
   type, `type G[T any] map[string]struct{ V T }` or `map[struct{ A T }]struct{ B T }{}`, in a package that also asserts a value
   to a type with an unnamed type of the same field or method names, `x.(map[string]struct{ V int })`. Without the assertion it
-  converts and runs as in Go.
+  converts and runs as in Go;
+- a generic type declaration with a func type that writes an unnamed struct over the type parameter,
+  `type G[T any] []func(struct{ V T }) T`. In a field, `type H[T any] struct{ f func(struct{ V T }) T }`, the conversion passes
+  and the C# build stops with CS0246.
 
 A call that passes a defined struct for a parameter written as such a struct, `show(p)` with `func show[T any](v struct{ x, y T })`
 and `type pt struct{ x, y int }`, stops the C# build with CS1503; so does a result assigned to a `pt` (CS0029).
@@ -10992,3 +10995,33 @@ many, and the C# compiler reported CS1003. The last clause, `n, _ = n+1, k`, did
 **Fixed in the release after 1.26.12.2.** On an older release leave the blank target out.
 <!-- 2026-12-26 (P5, claude/p5-i33-later-value-panics). Found with the program of the entry above; the same with 1.26.11.1.
      Guard: behavioral row LaterValuePanics, the function clauses. -->
+
+## <a id="an-unnamed-struct-in-a-func-type-inside-a-defined-type-does-not-build"></a>With go2cs 1.26.12.2 or earlier, an unnamed struct in a func type inside a defined slice, array, map, channel or pointer type does not build {#an-unnamed-struct-in-a-func-type-inside-a-defined-type-does-not-build}
+
+**Symptom.** A package declares a type over a slice, array, map, channel or pointer of a func type, and the func type writes an
+unnamed struct as a parameter or a result:
+
+```go
+type Hooks []func(struct{ ID int }) string
+type Table map[string]func(string) (struct{ Name string }, error)
+```
+
+The C# build stops with syntax errors, CS1519, CS1520 and CS0102 among them, or the converter stops first and reports that an
+unresolved dynamic type was emitted as raw Go source. The same for the address of a variable that holds such a func,
+`h := func(s struct{ K int }) int { return s.K }` with `p := &h`. A func type on its own, `type Hook func(struct{ ID int }) string`,
+is right.
+
+**Cause.** go2cs gives an unnamed struct a C# name where it converts the declaration that writes it. It did not look inside a func
+type there.
+
+**Fix.** Fixed in the release after go2cs 1.26.12.2; convert again with it.
+
+**Workaround.** Name the struct, `type event struct{ ID int }`, and use the name in each place.
+
+Tracked in [#146](https://github.com/ritchiecarroll/go2cs/issues/146).
+<!-- 2026-12-27 (C1, claude/c1-i146-func-in-slice): the six declarations of the mail to G of 04:04Z, with 1.26.12.1 on linux/amd64: the
+     slice, the array and their like pass the conversion and stop the build, the map and the channel are refused. The cure: visitTypeSpec
+     lifts the struct beside the declaration (liftFuncTypeAnonStruct), and getFullyQualifiedTypeName names a func type part by part
+     where it reaches an unnamed type. Guard: behavioral row FuncTypeInDefinedType, in two packages, equal to Go. One over a type
+     parameter of the declaration stays an error (the entry of an unnamed struct over a type parameter): with a lift of its own an
+     assertion to the same type written with `int` would answer false, and two reflect.Type values would differ, in silence. -->

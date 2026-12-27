@@ -52,6 +52,10 @@ partial struct Tableᴛ1 /*dyn*/ {
 
 partial struct Table /*map[Tableᴛ1, Box<Tableᴛ2>]*/;
 
+public partial struct Funcsᴛ1 /*dyn*/ {
+    public nint Y;
+}
+
 partial struct Funcs /*map[@string, Func<nint, Funcsᴛ1>]*/;
 
 
@@ -89,10 +93,6 @@ partial struct hidden_Mᴛ1 /*dyn*/ {
 
 public partial interface Tableᴛ2 /*dyn*/ {
     @string String();
-}
-
-public partial struct Funcsᴛ1 /*dyn*/ {
-    public nint Y;
 }
 
 public partial struct Globalᴛ2 /*dyn*/ {

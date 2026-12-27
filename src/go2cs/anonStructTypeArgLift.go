@@ -984,19 +984,26 @@ func funcTypeAnonStructs(typeExpr ast.Expr) []*ast.StructType {
 // spells the same struct in its own signature, name the same C# type.
 func (v *Visitor) liftFuncTypeAnonStructs(typeExpr ast.Expr, name string, target *strings.Builder) (lifted bool) {
 	for _, structType := range funcTypeAnonStructs(typeExpr) {
-		if v.liftedTypeExists(structType) {
-			continue
+		if v.liftFuncTypeAnonStruct(structType, name, target) {
+			lifted = true
 		}
-
-		lifted = true
-
-		savedBoundary := v.liftAtCallBoundary
-		v.liftAtCallBoundary = true
-		v.visitStructType(structType, v.getType(structType, false), name, nil, true, target)
-		v.liftAtCallBoundary = savedBoundary
 	}
 
 	return lifted
+}
+
+// liftFuncTypeAnonStruct lifts and publishes one struct that funcTypeAnonStructs found, and reports whether it had no lift yet.
+func (v *Visitor) liftFuncTypeAnonStruct(structType *ast.StructType, name string, target *strings.Builder) bool {
+	if v.liftedTypeExists(structType) {
+		return false
+	}
+
+	savedBoundary := v.liftAtCallBoundary
+	v.liftAtCallBoundary = true
+	v.visitStructType(structType, v.getType(structType, false), name, nil, true, target)
+	v.liftAtCallBoundary = savedBoundary
+
+	return true
 }
 
 // liftCallTypeOperandAnonStructs lifts and publishes every anonymous struct inside a func type that a call writes in a
