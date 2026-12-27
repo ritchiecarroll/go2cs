@@ -6962,9 +6962,9 @@ over an array, and `m_value` over anything but a struct or a func type. Every ot
 ## <a id="a-type-of-about-100-nested-slices-keeps-the-c-compiler-busy-without-end"></a>With go2cs 1.26.12.2 or earlier, a literal of more than 63 nested slices keeps the C# compiler busy without end {#a-type-of-about-100-nested-slices-keeps-the-c-compiler-busy-without-end}
 
 The build of a program converted with these versions does not come back when it has a composite literal of slices nested more
-than 63 deep, `[][][]…[]int{{{…}}}`: the C# compiler keeps one processor core busy and writes nothing. The type alone, without the
-literal, builds. go2cs writes the inner literals as C# collection expressions without a type, and it is those that the
-compiler does not come back from. Later versions name the type again every 32 levels.
+than 63 deep, `[][][]…[]int` with a literal in each literal: the C# compiler keeps one processor core busy and writes nothing.
+The type alone, without the literal, builds. go2cs writes the inner literals as C# collection expressions without a type, and it
+is those that the compiler does not come back from. Later versions name the type again every 32 levels.
 
 **Workaround.** Give inner parts of the type names of their own, `type row [][]int`: 100 levels in four named types of 25
 build at once.

@@ -4328,7 +4328,7 @@ any memory, only to cut slices from it, and its `memcpy` is one `copy` between t
 ```
 <!-- source: src/tests/Behavioral/ArrayPointerViewDoors/main.cs.target:64 -->
 ```csharp
-        copy(@unsafe.Pointer.View<byte>((@unsafe.Pointer)dest, 0, (nint)(n), (nint)(n), 1125899906842623), @unsafe.Pointer.View<byte>((@unsafe.Pointer)src, 0, (nint)(n), (nint)(n), 1125899906842623));
+        copy(@unsafe.Pointer.View<byte>((@unsafe.Pointer)dest, 0, n, n, 1125899906842623), @unsafe.Pointer.View<byte>((@unsafe.Pointer)src, 0, n, n, 1125899906842623));
 ```
 
 The conversion and the slice are emitted together as one call of a **view door** on `@unsafe.Pointer`
