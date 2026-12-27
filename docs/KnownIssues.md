@@ -5033,6 +5033,8 @@ the `complex64` form of `complex`, and a `complex128` then holds `float32` value
 **Workaround.** Give the parts names, `const re, im = 0.1 + 0.2, 1 - .999`, and write `complex(re, im)`, or declare the whole
 value as a constant.
 
+Tracked in [#173](https://github.com/ritchiecarroll/go2cs/issues/173).
+
 <!-- 2026-12-26 (R, J409, COORD 20261226T233512Z; found by the A reviewer of issue 52). Run on windows/amd64 with the converter and
      library of 41428c7ddc (1.26.12.1) beside go1.26.12: the values above, and the workaround for each of the five equals
      Go. Old: not a change of 1.26.12.1. literalFloatConstFold.go folds a scalar constant expression whose C# steps miss
@@ -5859,6 +5861,8 @@ inside the type arguments, or it stops at the first unnamed struct.
 **Workaround.** Name the types, `type row struct{ N int }` and `Rows []Box[row]`. Where the unnamed type has to stay, because
 another package's values are assigned to it, declare a package variable of each one: `var rowShape struct{ N int }`. The conversion
 then finds the name. The variable needs a name of its own; `var _ struct{ N int }` does not do.
+
+Tracked in [#174](https://github.com/ritchiecarroll/go2cs/issues/174).
 
 <!-- 2026-12-26 (P2, J395; COORD's yes 20261226T212118Z). 30 programs, one shape each, linux/amd64, converted at master
      41428c7ddc: 27 refused, and the three others (the defined map, a field of a func type over such a map, a map with an unnamed
