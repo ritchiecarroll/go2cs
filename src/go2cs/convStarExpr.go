@@ -31,6 +31,11 @@ func (v *Visitor) convStarExpr(starExpr *ast.StarExpr, context StarExprContext) 
 		return emission
 	}
 
+	// A plain number read or written in the elements of a slice or an array needs no pointer (elementPlace.go).
+	if place, ok := v.elementPlaceEmission(starExpr); ok {
+		return place
+	}
+
 	// A *unsafe.Pointer dereference read for its value is the word door's load (W1); a **C.T one, the cgoPointerDoor.go's.
 	if load, ok := v.pointerWordDoorLoad(starExpr, context); ok {
 		return load

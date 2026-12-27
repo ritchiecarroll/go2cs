@@ -2409,6 +2409,49 @@ public static Pointer Number(Pointer ptr, out uintptr number) {
 public static Pointer MoveTo(Pointer ptr, uintptr number) =>
     Pointer.Moved(ptr, unchecked((nuint)number.Value - Pointer.NumberOf(ptr)));
 
+// At is the `U` at element `index` of an array's or a slice's numbers and `offset` bytes on: Go's
+// `*(*U)(unsafe.Pointer(uintptr(unsafe.Pointer(&s[index])) + offset))`, read or stored in one expression, where no pointer is
+// seen (the converter's elementPlace.go; gorilla/websocket masks a frame a word at a time so). It is a place, answered by
+// reference. The index is checked as Go checks it. Where the number lies in the elements' array whole, the reference is into
+// the array, past the slice's own end too, as Go's memory goes on there. Where it does not, and over native memory, the
+// pointers answer, or refuse by name, as they do for the same form written in two steps.
+// A plain `4` takes the signed form (unsafe.Add's), which has the priority.
+[MethodImpl(MethodImplOptions.AggressiveInlining)]
+public static ref U At<T, U>(slice<T> s, nint index, uintptr offset) where T : unmanaged where U : unmanaged =>
+    ref At<T, U>(s, index, (nint)offset.Value);
+
+[MethodImpl(MethodImplOptions.AggressiveInlining), OverloadResolutionPriority(1)]
+public static ref U At<T, U>(slice<T> s, nint index, nint offset) where T : unmanaged where U : unmanaged {
+    ref T element = ref s[index];
+
+    if (!s.IsNativeBacked && InArray<T, U>(s.m_array, s.Low + index, offset))
+        return ref Unsafe.As<T, U>(ref Unsafe.AddByteOffset(ref element, offset));
+
+    return ref Pointer.To<U>(Add(Pointer.FromPinnedBox(Ꮡ(s, index)), offset)).Value;
+}
+
+[MethodImpl(MethodImplOptions.AggressiveInlining)]
+public static ref U At<T, U>(array<T> a, nint index, uintptr offset) where T : unmanaged where U : unmanaged =>
+    ref At<T, U>(a, index, (nint)offset.Value);
+
+[MethodImpl(MethodImplOptions.AggressiveInlining), OverloadResolutionPriority(1)]
+public static ref U At<T, U>(array<T> a, nint index, nint offset) where T : unmanaged where U : unmanaged {
+    ref T element = ref a[index];
+
+    if (a.Source is { } run && InArray<T, U>(run, a.Low + index, offset))
+        return ref Unsafe.As<T, U>(ref Unsafe.AddByteOffset(ref element, offset));
+
+    return ref Pointer.To<U>(Add(Pointer.FromPinnedBox(Ꮡ(a, index)), offset)).Value;
+}
+
+// Whether a U at `offset` bytes from element `index` lies in the array whole.
+[MethodImpl(MethodImplOptions.AggressiveInlining)]
+private static bool InArray<T, U>(T[] run, nint index, nint offset) where T : unmanaged where U : unmanaged {
+    long at = unchecked((long)index * Unsafe.SizeOf<T>() + offset);
+
+    return at >= 0 && at <= (long)run.Length * Unsafe.SizeOf<T>() - Unsafe.SizeOf<U>();
+}
+
 // A typed element box addresses its target through an Int32 element index, so an offset outside
 // Int32 cannot be represented. Truncating it would step a wrong number of elements silently (a
 // 4 GiB + 8 offset landing 8 on), so it is refused by name, like Slice and String's length.
