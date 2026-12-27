@@ -4300,6 +4300,9 @@ Tracked in [#113](https://github.com/ritchiecarroll/go2cs/issues/113).
      Found when client-go's 1,919 test rows were counted at 65e2f23e4c: 11 belong to kubernetes_test, and with the folder
      renamed all 11 equal go test. A module of four packages, one of them a test-only folder and one an imported folder of
      such a name, was converted to see the two symptoms. The cure is J38. -->
+<!-- 2026-12-27 (P4, C2): client-go's kubernetes_test is such a folder. Read again with the published 1.26.12.1, linux/amd64, in a module of
+     seven packages with tests: -tests -recurse ran four suites and named none of the other three. A package with only tests in a
+     folder of any other name is right. -->
 
 ## <a id="a-test-package-that-converts-the-packages-struct-to-its-own-may-not-build"></a>A `_test` package that converts one of the package's structs to its own struct may not build {#a-test-package-that-converts-the-packages-struct-to-its-own-may-not-build}
 
@@ -6456,21 +6459,6 @@ Tracked in [#174](https://github.com/ritchiecarroll/go2cs/issues/174).
      nuget-1.26.11.1: refused too. Both workarounds built with 1.26.12.1 and equal go run, the map and the field. The cure of
      #133 (claude/p2-i90-equal-inner-structs) does not change these. Places: the field loop of visitStructType.go, which does not
      call liftDeclaredAnonStructTypeArgs, and extractStructType, which takes the first struct only. -->
-
-## <a id="recurse-leaves-out-a-package-in-a-directory-whose-name-ends-in-test"></a>`-recurse` leaves out a package in a directory whose name ends in `_test` {#recurse-leaves-out-a-package-in-a-directory-whose-name-ends-in-test}
-
-**Symptom.** `go2cs -recurse` leaves out a package whose directory name ends in `_test`, such as client-go's `kubernetes_test`, and
-**does not say so**. With `-tests`, its tests do not run. Where the directory holds ordinary code, a package that imports it does not
-build (CS0234).
-
-**Cause.** go2cs takes the import path for Go's own external test variant of another package, which ends the same way.
-
-**Workaround.** Rename the directory.
-
-Tracked in [#199](https://github.com/ritchiecarroll/go2cs/issues/199).
-<!-- 2026-12-27 (J454), found by P4 with client-go. Read by C2 at 074d3795f1 and with the published 1.26.12.1, linux/amd64: four suites of
-     seven ran, and the program that imports such a package stopped with CS0234. A package with only tests in a directory of any
-     other name is right. ModuleConverter.classify. -->
 
 ## <a id="an-anonymous-struct-or-interface-over-a-type-parameter-is-refused"></a>An anonymous struct or interface over a type parameter, or inside a func type in a defined map, is refused or does not build {#an-anonymous-struct-or-interface-over-a-type-parameter-is-refused}
 
