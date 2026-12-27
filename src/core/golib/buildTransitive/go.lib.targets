@@ -262,6 +262,30 @@
     <CopyDebugSymbolFilesFromPackages>true</CopyDebugSymbolFilesFromPackages>
   </PropertyGroup>
 
+  <!--
+    THE SYMBOL FILES OF THE ASSEMBLIES THAT RUN. In a build without a RuntimeIdentifier the output holds a platform-split
+    package twice: lib/'s Windows assembly beside the application, and each platform's under runtimes/<rid>/, which is the
+    one the host loads. The SDK's switch copies the .pdb of the first and of none of the others, so on Linux and macOS a
+    frame of os, net, syscall or runtime was read from the Windows assembly's .pdb, which gave another function's line
+    (J420: os.Expand at env.go:66 where Go has 35). This copies the building platform's .pdb files beside their
+    assemblies, by the flavour resolved above. A publish takes them from the same item. With a RuntimeIdentifier there is
+    one assembly and the SDK copies its .pdb.
+  -->
+  <Target Name="GoCopyPlatformSymbols"
+          AfterTargets="ResolvePackageAssets"
+          DependsOnTargets="_GoResolveRidFlavors"
+          Condition="'$(CopyDebugSymbolFilesFromPackages)' == 'true' and '$(GoCopyPackageSymbols)' != 'false'">
+    <PropertyGroup>
+      <_GoSymbolFlavors>;@(_GoRidResolved->'%(GoRidFlavor)');</_GoSymbolFlavors>
+    </PropertyGroup>
+    <ItemGroup>
+      <_GoPlatformAssembly Include="@(RuntimeTargetsCopyLocalItems)"
+                           Condition="'%(RuntimeTargetsCopyLocalItems.RuntimeIdentifier)' != '' and $(_GoSymbolFlavors.Contains(';%(RuntimeTargetsCopyLocalItems.RuntimeIdentifier);'))" />
+      <_GoPlatformSymbols Include="@(_GoPlatformAssembly->'%(RootDir)%(Directory)%(Filename).pdb')" />
+      <ReferenceCopyLocalPaths Include="@(_GoPlatformSymbols)" Condition="Exists('%(FullPath)')" />
+    </ItemGroup>
+  </Target>
+
   <!-- The symbol files beside a single-file host, on every publish (see the file). -->
   <Import Project="$(MSBuildThisFileDirectory)go.lib.symbols.targets" Condition="'$(GoLibSymbolsTargetsImported)' != 'true'" />
 

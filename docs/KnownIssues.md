@@ -7142,6 +7142,30 @@ These issues are fixed and affect only the releases each entry names.
      at nuget-1.26.11.1, line 236 of that tag's Limitations page) and cured on master, so the sentence now says what every entry here
      shares. -->
 
+## <a id="on-linux-and-macos-lines-in-os-net-syscall-and-runtime-can-be-wrong"></a>With go2cs 1.26.12.1 or earlier, on Linux and macOS, a traceback gives wrong lines in `os`, `net`, `syscall` and others {#on-linux-and-macos-lines-in-os-net-syscall-and-runtime-can-be-wrong}
+
+**Symptom.** In a program that references the `go.*` packages and is built with `dotnet build` or `dotnet run`, the lines that a
+traceback, `runtime.Caller` or `runtime.CallersFrames` gives inside a package with a build of its own for each platform are another
+function's: `os.Expand` is reported at `env.go:66`, where Go has `env.go:35`, and a frame of `syscall.Syscall` can name a C# file of the
+Windows build. There is **no message**. These packages are `os`, `net`, `syscall`, `runtime`, `time`, `path/filepath` and others: 43 in
+all. The names of the functions are right, and so are the lines of your own code and of the other packages.
+
+**Cause.** The build puts the symbol file of the Windows build beside the program, and the runtime read it for the Linux or macOS
+build of the same package.
+
+**Fix.** Fixed in the release after go2cs 1.26.12.1; build with its packages.
+
+**Workaround on 1.26.12.1.** Name the platform: `dotnet build -r linux-x64`, or `dotnet run -r linux-x64`. A `dotnet publish` of a
+converted program names it by itself, and its lines are right.
+<!-- 2026-12-27 (P2, J420, found by P3 as a frame of syscall.Syscall at line 1405 of the Windows build's syscall_windows.cs). A program that
+     prints the frames above a callback of os.Expand, filepath.WalkDir, io.WriteString, time.AfterFunc, net/http and io.Copy, beside
+     go run at 1.26.12 on linux/amd64 with the published 1.26.12.1: os.Expand, os.genericWriteTo and os.(*File).WriteTo wrong; with
+     -r linux-x64, with dotnet publish and with the cure every line is Go's. macOS follows from the same rule and was not run. Two halves:
+     go.lib.targets (GoCopyPlatformSymbols) copies the platform's .pdb files beside their assemblies, and managed_impl.cs reads a
+     .pdb beside the program only when its id is the assembly's. The gate is test-package-symbols.ps1's RUN arm, which read only the
+     folder of the program before: with the published 1.26.12.1 and 1.26.11.1, 0 of 14 assemblies under runtimes/linux-x64 have their
+     .pdb; with the cured go.lib, 14 of 14. -->
+
 ## <a id="a-testing-t-asked-for-testing-tb-at-run-time-answers-no"></a>With go2cs 1.26.12.1 or earlier, a `*testing.T` in an `any` asked for a `testing.TB` answers no {#a-testing-t-asked-for-testing-tb-at-run-time-answers-no}
 
 **Symptom.** `tb, ok := v.(testing.TB)`, where `v` is an `any` that holds a `*testing.T`, `*testing.B` or `*testing.F`, gives `ok` false,
