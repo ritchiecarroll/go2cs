@@ -1478,14 +1478,15 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
     // ORDER TOKEN: a pointee that holds a reference has no address, so its mint is the token, and token arithmetic keeps
     // the source (see Add), so only the token itself, never a sum on it, is offset 0. The same test FromNumber's
     // reinterpret step makes of a resolved token.
-    private static bool NamesAManagedSourceAtOffsetZero(Pointer p, [NotNullWhen(true)] out IGoReflectBox? source)
+    private static bool NamesAManagedSourceAtOffsetZero(Pointer p, [NotNullWhen(true)] out IGoReflectBox? source) =>
+        NamesAtOffsetZero(p.m_retainedSource, (nuint)p.Value.Value, out source);
+
+    private static bool NamesAtOffsetZero(object? carried, nuint number, [NotNullWhen(true)] out IGoReflectBox? source)
     {
-        source = p.m_retainedSource as IGoReflectBox;
+        source = carried as IGoReflectBox;
 
         if (source is not { NativeAddress: 0, IsNilPointer: false, NamesZeroBase: false })
             return false;
-
-        nuint number = (nuint)p.Value.Value;
 
         return !ManagedPointerTokens.IsTaggedToken(number) || ManagedPointerTokens.CurrentToken(source) == number || ManagedPointerTokens.IsHeldWord(source, number);
     }
@@ -1890,7 +1891,23 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
         if (variable is null && ManagedPointerTokens.CarriedAt(carried, number, out nuint within) is { } own)
             variable = PointerShapedNodeAt(own, within);
 
+        // A number further on in one of these: the view keeps the box, and a load reads the number there (TryNumberWord).
+        if (variable is null && ManagedPointerTokens.IsTokenArithmetic(number))
+            variable = NumberHolderAt(number, carried);
+
         return variable is null ? null : new NativeBox<Pointer>(number, retainedSource: variable, aliasesAnOrderToken: true);
+    }
+
+    private static object? NumberHolderAt(nuint number, object? carried)
+    {
+        if (ManagedPointerTokens.CarriedAt(carried, number, out nuint within) is { } own && go.GoReflect.TryReadNumberWord(own, within, out _))
+            return own;
+
+        if (ManagedPointerTokens.ResolveArithmeticBase(number, out nuint offset) is not null &&
+            ManagedPointerTokens.ResolveWhere(number - offset, box => go.GoReflect.TryReadNumberWord(box, offset, out _) ? box : null) is { } holder)
+            return holder;
+
+        return ElementStorages.Element(number, out nuint remainder) is { } element && go.GoReflect.TryReadNumberWord(element, remainder, out _) ? element : null;
     }
 
     // The alias box of the pointer-shaped node Go's layout puts exactly at base + offset, or null.
@@ -1903,6 +1920,24 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
     {
         variable = p is NativeBox<Pointer> { RetainedSource: { } source } && IsPointerShapedVariable(source) ? (IUntypedSlotAccess)source : null;
         return variable is not null;
+    }
+
+    // The word of a slot that nothing holds still, where the variable there holds a number and no pointer: an int field of a
+    // struct that holds a reference elsewhere, or such a struct that begins with one. Read from the variable, never at the address.
+    private static bool TryNumberWord(ж<Pointer> p, out nuint word)
+    {
+        word = 0;
+
+        if (p is not NativeBox<Pointer> { RetainedSource: { } carried } slot)
+            return false;
+
+        nuint number = slot.NativeAddress;
+
+        if (ManagedPointerTokens.CarriedAt(carried, number, out nuint offset) is { } own)
+            return go.GoReflect.TryReadNumberWord(own, offset, out word);
+
+        return NamesAtOffsetZero(carried, number, out IGoReflectBox? variable) &&
+               go.GoReflect.TryReadNumberWord(variable, 0, out word);
     }
 
     private static Pointer LoadVariable(IUntypedSlotAccess variable)
@@ -2040,6 +2075,9 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
             case GoPointerWords.SlotKind.Unheld:
                 if (TryPointerVariable(p!, out IUntypedSlotAccess? variable))
                     return LoadVariable(variable);
+
+                if (TryNumberWord(p!, out nuint plain))
+                    return FromWord(plain, null);
 
                 throw RuntimeErrorPanic.RuntimeRaised(GoPointerWords.UnheldText(p));
 

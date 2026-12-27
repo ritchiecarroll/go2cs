@@ -55,6 +55,17 @@ type holder struct{ h handle }
 func onHandle(h handle) unsafe.Pointer         { return *(*unsafe.Pointer)(unsafe.Pointer(&h)) }
 func onHandleField(b *holder) unsafe.Pointer   { return *(*unsafe.Pointer)(unsafe.Pointer(&b.h)) }
 
+// A NUMBER's word is the number, which golib reads at the pointer (issue 177); a type parameter's is known at run time.
+type count int
+type record struct {
+	s string
+	f float64
+}
+func onInt(n int) unsafe.Pointer               { return *(*unsafe.Pointer)(unsafe.Pointer(&n)) }
+func onFloatField(r *record) unsafe.Pointer    { return *(*unsafe.Pointer)(unsafe.Pointer(&r.f)) }
+func onDefinedInt(c count) unsafe.Pointer      { return *(*unsafe.Pointer)(unsafe.Pointer(&c)) }
+func onTypeParam[T any](v T) unsafe.Pointer    { return *(*unsafe.Pointer)(unsafe.Pointer(&v)) }
+
 // CONTROLS - forms that must not move.
 func onUintptr(x uintptr) unsafe.Pointer       { return *(*unsafe.Pointer)(unsafe.Pointer(&x)) }
 func onChan(c chan int) unsafe.Pointer         { return *(*unsafe.Pointer)(unsafe.Pointer(&c)) }
@@ -75,6 +86,7 @@ func main() {
 	n := 1
 	fmt.Println(onFunc(func() {}) != 0, onPointer(&n) != nil, onPointerLocal(2) != nil, onUnsafe(unsafe.Pointer(&n)) != nil)
 	fmt.Println(uintptr(onHandle(43)), uintptr(onHandleField(&holder{44})))
+	fmt.Println(uintptr(onInt(45)), uintptr(onFloatField(&record{"s", 1})), uintptr(onDefinedInt(46)), uintptr(onTypeParam(47)))
 	fmt.Println(onUintptr(7) != nil, onChan(make(chan int)) != nil, onDoubleFunc(func() {}) != nil)
 }
 `)
@@ -121,6 +133,8 @@ func main() {
 
 	boxToken := regexp.MustCompile(`new @unsafe\.Pointer\(\(uintptr\)[^(]`)
 
+	loadWord := regexp.MustCompile(`@unsafe\.Pointer\.LoadWord\(@unsafe\.Pointer\.To<@unsafe\.Pointer>\(@unsafe\.Pointer\.FromPinnedBox\(`)
+
 	cases := []struct {
 		name string
 		want *regexp.Regexp
@@ -140,6 +154,10 @@ func main() {
 		// A defined uintptr's word is its number too (2026-12-23, lazygit's pseudoconsole handle).
 		{"onHandle", regexp.MustCompile(`new @unsafe\.Pointer\(\(uintptr\)\(~Ꮡh\)\)`), false},
 		{"onHandleField", regexp.MustCompile(`new @unsafe\.Pointer\(\(uintptr\)\(~[^)\n]*Ꮡh\)\)`), false},
+		{"onInt", loadWord, false},
+		{"onFloatField", loadWord, false},
+		{"onDefinedInt", loadWord, false},
+		{"onTypeParam<T>", loadWord, false},
 		// A channel's word is the channel itself, and a nil one reads as nil (claude/g-nil-map-word).
 		{"onChan", regexp.MustCompile(`@unsafe\.Pointer\.OfWordValue\(c\)`), false},
 		{"onDoubleFunc", boxToken, true},

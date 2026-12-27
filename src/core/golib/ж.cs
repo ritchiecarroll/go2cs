@@ -9,6 +9,7 @@
 using System;
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using System.Threading;
 using go.golib;
 
@@ -1056,6 +1057,17 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
 
         value = ValueSlot;
         return true;
+    }
+
+    int IUntypedSlotAccess.CopyPlainBytes(Span<byte> bytes)
+    {
+        if (IsNilPointer || RuntimeHelpers.IsReferenceOrContainsReferences<T>())
+            return 0;
+
+        ReadOnlySpan<byte> slot = MemoryMarshal.CreateReadOnlySpan(ref Unsafe.As<T, byte>(ref ValueSlot), Unsafe.SizeOf<T>());
+        int count = Math.Min(slot.Length, bytes.Length);
+        slot[..count].CopyTo(bytes);
+        return count;
     }
 
     // ---- reflect's object-form slot pair (GoReflect.ReadPointerSlot / WritePointerSlot; trim stage 3a) ----

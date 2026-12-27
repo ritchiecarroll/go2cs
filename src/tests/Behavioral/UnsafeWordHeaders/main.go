@@ -184,8 +184,54 @@ func firstWords() {
 	fmt.Println(*(*unsafe.Pointer)(unsafe.Pointer(&two)) == nil, *(*unsafe.Pointer)(unsafe.Pointer(&labels)) == nil)
 }
 
+type counted struct {
+	N    int
+	P    *int
+	Text string
+	F    float64
+	Two  [2]int64
+	A, B int32
+	Nest struct {
+		K uint
+		M map[string]int
+	}
+}
+
+func word[T any](v *T) unsafe.Pointer { return *(*unsafe.Pointer)(unsafe.Pointer(v)) }
+
+func load(p unsafe.Pointer) uintptr { return uintptr(*(*unsafe.Pointer)(p)) }
+
+// The word of a number is the number: of a variable, an element, a field, and a struct that begins with one.
+func numbers() {
+	i, u, f, list, bytes := 54, uint64(55), 1.5, []int{56, 57}, []byte{1, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0}
+	fmt.Println(uintptr(*(*unsafe.Pointer)(unsafe.Pointer(&i))), uintptr(*(*unsafe.Pointer)(unsafe.Pointer(&u))), uintptr(*(*unsafe.Pointer)(unsafe.Pointer(&f))))
+	fmt.Println(uintptr(*(*unsafe.Pointer)(unsafe.Pointer(&list[1]))), uintptr(*(*unsafe.Pointer)(unsafe.Pointer(&bytes[8]))))
+
+	c := &counted{N: 61, P: &i, Text: "t", F: 2.5, Two: [2]int64{62, 63}, A: 1, B: 2}
+	c.Nest.K = 64
+	fmt.Println(uintptr(*(*unsafe.Pointer)(unsafe.Pointer(c))), uintptr(*(*unsafe.Pointer)(unsafe.Pointer(&c.N))), uintptr(*(*unsafe.Pointer)(unsafe.Pointer(&c.F))))
+	fmt.Println(uintptr(*(*unsafe.Pointer)(unsafe.Pointer(&c.Two))), uintptr(*(*unsafe.Pointer)(unsafe.Pointer(&c.Two[1]))), uintptr(*(*unsafe.Pointer)(unsafe.Pointer(&c.Nest))))
+	fmt.Println(load(unsafe.Pointer(c)), load(unsafe.Pointer(&c.F)), load(unsafe.Pointer(&c.Two)), load(unsafe.Pointer(&c.Nest)))
+	fmt.Println(load(unsafe.Add(unsafe.Pointer(c), unsafe.Offsetof(c.F))), load(unsafe.Add(unsafe.Pointer(c), unsafe.Offsetof(c.A))), load(unsafe.Add(unsafe.Pointer(c), unsafe.Offsetof(c.P))) == uintptr(unsafe.Pointer(&i)))
+	fmt.Println(uintptr(word(&i)), uintptr(word(&c.F)), uintptr(word(c)), word(&c.P) == unsafe.Pointer(&i))
+}
+
+// The word of an interface that holds a struct or an array of one map is the map.
+func oneMap() {
+	type inner struct{ M map[string]int }
+	type outer struct{ I inner }
+
+	for _, v := range []any{inner{map[string]int{"a": 1}}, outer{inner{map[string]int{"b": 2}}}, [1]map[string]int{{"c": 3}}, inner{}} {
+		p := (*iface)(unsafe.Pointer(&v)).ptr
+		m := *(*map[string]int)(unsafe.Pointer(&p))
+		fmt.Println(m, m == nil, *(*labels)(unsafe.Pointer(&p)))
+	}
+}
+
 func main() {
 	firstWords()
+	numbers()
+	oneMap()
 	noescapes()
 	values()
 	containers()

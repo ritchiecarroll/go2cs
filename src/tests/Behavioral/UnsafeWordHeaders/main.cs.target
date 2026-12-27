@@ -215,8 +215,69 @@ internal static void firstWords() {
     fmt.Println(~Ꮡ(@unsafe.Pointer.LoadWord(@unsafe.Pointer.To<@unsafe.Pointer>(@unsafe.Pointer.FromPinnedBox(Ꮡtwo)))) == nil, ~Ꮡ(@unsafe.Pointer.LoadWord(@unsafe.Pointer.To<@unsafe.Pointer>(@unsafe.Pointer.FromPinnedBox(Ꮡlabels)))) == nil);
 }
 
+partial struct counted_Nest /*dyn*/ {
+    public nuint K;
+    public map<@string, nint> M;
+}
+
+partial struct counted {
+    public nint N;
+    public ж<nint> P;
+    public @string Text;
+    public float64 F;
+    public array<int64> Two = new(2);
+    public int32 A, B;
+    public counted_Nest Nest;
+}
+
+internal static @unsafe.Pointer word<T>(ж<T> v) { return ~Ꮡ(@unsafe.Pointer.LoadWord(@unsafe.Pointer.To<@unsafe.Pointer>(@unsafe.Pointer.FromPinnedBox(v)))); }
+
+internal static uintptr load(@unsafe.Pointer p) { return (uintptr)(@unsafe.Pointer.LoadWord(@unsafe.Pointer.To<@unsafe.Pointer>(p))); }
+
+internal static void numbers() {
+    ref var i = ref heap<nint>(out var Ꮡi);
+    i = 54;
+    ref var u = ref heap<uint64>(out var Ꮡu);
+    u = (uint64)55;
+    ref var f = ref heap<float64>(out var Ꮡf);
+    f = 1.5D;
+    var list = slice<nint>([56, 57]);
+    var bytes = slice<byte>([1, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0]);
+    fmt.Println((uintptr)(~Ꮡ(@unsafe.Pointer.LoadWord(@unsafe.Pointer.To<@unsafe.Pointer>(@unsafe.Pointer.FromPinnedBox(Ꮡi))))), (uintptr)(~Ꮡ(@unsafe.Pointer.LoadWord(@unsafe.Pointer.To<@unsafe.Pointer>(@unsafe.Pointer.FromPinnedBox(Ꮡu))))), (uintptr)(~Ꮡ(@unsafe.Pointer.LoadWord(@unsafe.Pointer.To<@unsafe.Pointer>(@unsafe.Pointer.FromPinnedBox(Ꮡf))))));
+    fmt.Println((uintptr)(~Ꮡ(@unsafe.Pointer.LoadWord(@unsafe.Pointer.To<@unsafe.Pointer>(@unsafe.Pointer.FromPinnedBox(Ꮡ(list, 1)))))), (uintptr)(~Ꮡ(@unsafe.Pointer.LoadWord(@unsafe.Pointer.To<@unsafe.Pointer>(@unsafe.Pointer.FromPinnedBox(Ꮡ(bytes, 8)))))));
+
+    var c = Ꮡ(new counted(N: 61, P: Ꮡi, Text: "t", F: 2.5D, Two: array<int64>([62, 63]), A: 1, B: 2));
+    c.Nest.K = 64;
+    fmt.Println((uintptr)(~Ꮡ(@unsafe.Pointer.LoadWord(@unsafe.Pointer.To<@unsafe.Pointer>(@unsafe.Pointer.FromPinnedBox(c))))), (uintptr)(~Ꮡ(@unsafe.Pointer.LoadWord(@unsafe.Pointer.To<@unsafe.Pointer>(@unsafe.Pointer.FromPinnedBox(c.ᏑN))))), (uintptr)(~Ꮡ(@unsafe.Pointer.LoadWord(@unsafe.Pointer.To<@unsafe.Pointer>(@unsafe.Pointer.FromPinnedBox(c.ᏑF))))));
+    fmt.Println((uintptr)(~Ꮡ(@unsafe.Pointer.LoadWord(@unsafe.Pointer.To<@unsafe.Pointer>(@unsafe.Pointer.FromPinnedBox(c.ᏑTwo))))), (uintptr)(~Ꮡ(@unsafe.Pointer.LoadWord(@unsafe.Pointer.To<@unsafe.Pointer>(@unsafe.Pointer.FromPinnedBox(c.at(counted.ᏑTwo, 1)))))), (uintptr)(~Ꮡ(@unsafe.Pointer.LoadWord(@unsafe.Pointer.To<@unsafe.Pointer>(@unsafe.Pointer.FromPinnedBox(c.ᏑNest))))));
+    fmt.Println(load(@unsafe.Pointer.FromPinnedBox(c)), load(@unsafe.Pointer.FromPinnedBox(c.ᏑF)), load(@unsafe.Pointer.FromPinnedBox(c.ᏑTwo)), load(@unsafe.Pointer.FromPinnedBox(c.ᏑNest)));
+    fmt.Println(load(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(c), /* unsafe.Offsetof(c.F) */ (uintptr)32)), load(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(c), /* unsafe.Offsetof(c.A) */ (uintptr)56)), load(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(c), /* unsafe.Offsetof(c.P) */ (uintptr)8)) == (uintptr)Ꮡi);
+    fmt.Println((uintptr)word(Ꮡi), (uintptr)word(c.ᏑF), (uintptr)word(c), word(c.ᏑP) == @unsafe.Pointer.FromPinnedBox(Ꮡi));
+}
+
+internal partial struct oneMap_inner /*dyn*/ {
+    public map<@string, nint> M;
+}
+
+internal partial struct oneMap_outer /*dyn*/ {
+    public oneMap_inner I;
+}
+
+internal static void oneMap() {
+    foreach (var (_, vᴛ1) in range(slice<any>([new oneMap_inner(new map<@string, nint>{["a"] = 1}), new oneMap_outer(new oneMap_inner(new map<@string, nint>{["b"] = 2})), array<map<@string, nint>>([new map<@string, nint>{["c"] = 3}]), new oneMap_inner()]))) {
+        ref var v = ref heap<any>(out var Ꮡv);
+        v = vᴛ1;
+
+        ref var p = ref heap<@unsafe.Pointer>((Ꮡv.Reinterpret<any, iface>()).ptr, out var Ꮡp);
+        var m = ~Ꮡp.Reinterpret<@unsafe.Pointer, map<@string, nint>>();
+        fmt.Println(m, m == nil, ~Ꮡp.Reinterpret<@unsafe.Pointer, labels>());
+    }
+}
+
 internal static void main() {
     firstWords();
+    numbers();
+    oneMap();
     noescapes();
     values();
     containers();

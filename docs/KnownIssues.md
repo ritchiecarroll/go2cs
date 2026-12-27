@@ -139,20 +139,6 @@ Tracked in [#67](https://github.com/ritchiecarroll/go2cs/issues/67).
      is not (hdr4, hdr5), the second store (hdr3), the copy (hdr2), the workaround for both values of hdr1 (hdr5). The published 1.26.11.1
      panics at the first use of such a header in hdr1 to hdr3. -->
 
-## <a id="a-number-read-as-an-unsafe-pointer-is-its-address-or-panics"></a>A number in a variable, read as an `unsafe.Pointer`, is the variable's address, or panics {#a-number-read-as-an-unsafe-pointer-is-its-address-or-panics}
-
-**Symptom.** In Go `*(*unsafe.Pointer)(unsafe.Pointer(&n))` is the eight bytes of `n` taken as a pointer. Here:
-
-- where `n` is an `int`, `uint`, `int64`, `uint64` or `float64`, a field of these types or an element, it is the address of `n`,
-  with **no message**. A `uintptr` is right.
-- where the variable is a struct that begins with a number and holds a string, a pointer or another reference further on, it panics with
-  `unsafe.Pointer word: the slot is a native box over Go storage that nothing holds still`. So does the same load through a
-  variable, `p := unsafe.Pointer(&s.n); *(*unsafe.Pointer)(p)`, for a number in such a struct.
-
-**Workaround.** Read the number as a number: `unsafe.Pointer(*(*uintptr)(unsafe.Pointer(&n)))`.
-<!-- 2026-12-27 (P2, found while the limits of issue 155 were written down), linux/amd64, with 1.26.12.1's converter and packages and with
-     the branch of issue 155: a program of 32 loads against go run. The workaround is equal in each of its four. -->
-
 ## <a id="some-stores-through-a-slice-or-string-header-are-lost"></a>Some stores through a slice or string header are lost {#some-stores-through-a-slice-or-string-header-are-lost}
 
 Go code can view a slice as its header, `h := (*reflect.SliceHeader)(unsafe.Pointer(&b))`, and change the slice by
@@ -358,9 +344,7 @@ Tracked in [#103](https://github.com/ritchiecarroll/go2cs/issues/103).
 ## <a id="unsafe-pointer-slot-write"></a>A write through `(*unsafe.Pointer)(unsafe.Pointer(&p))` does not reach every `p` {#unsafe-pointer-slot-write}
 
 `(*unsafe.Pointer)(unsafe.Pointer(&p))`, where `p` is a variable of another type than `unsafe.Pointer`, reads `p` as
-in Go when `p` is itself one pointer, a `*T`. Over a struct it does not read the struct's first pointer field: for
-`v := struct{ p, q *int }{p: &x}`, `(*int)(atomic.LoadPointer((*unsafe.Pointer)(unsafe.Pointer(&v)))) == &x` is
-false, where Go says true. A `*T` that was given the address of a struct of another type panics by name at the first
+in Go. A `*T` that was given the address of a struct of another type panics by name at the first
 read through it when that struct holds a pointer and its fields do not line up with `T`'s, a string where `T` has a
 pointer for example; Go reads the other struct's memory. A `uintptr` that was given the address of a pointer variable
 and is read back as `**int` panics by name too. A write through it reaches `p` as in Go in these forms:
@@ -379,6 +363,9 @@ the converted pointer held in a variable first, `a := (*unsafe.Pointer)(unsafe.P
 handed to a function that writes `*a`, and `atomic.StorePointer` called through a func value,
 `f := atomic.StorePointer; f((*unsafe.Pointer)(unsafe.Pointer(&p)), v)`. Workaround: write `p` through its own type,
 `p = (*T)(v)`, or keep it in an `atomic.Pointer[T]`; read a struct's field by name.
+
+A read through the pointer held in a variable, `*a`, answers what `p` held when `a` was made, and not what was stored in `p`
+since, with no message. Workaround: read `p`, or convert `&p` again for each read.
 
 Tracked in [#68](https://github.com/ritchiecarroll/go2cs/issues/68).
 <!-- 2026-12-21, claude/g-unsafe-slot-write (COORD's L1 seat, ruled a cure 2026-12-20): the conversion's carrying form
@@ -1067,24 +1054,18 @@ does with what Go does before you rely on it.
      2026-12-27 (P2, issue 155, COORD 20261227T192525Z): go-json's refusal is a limit and no longer an open issue, so the entry is
      go-json's, under its old id; the MCP SDK has an entry among the older versions, and the library's limit the next one. -->
 
-## <a id="segmentio-json-panics-at-two-shapes-of-map"></a>segmentio/encoding's `json` panics when it reads a `map[string][]string`, and when it writes a struct of one map {#segmentio-json-panics-at-two-shapes-of-map}
+## <a id="segmentio-json-panics-at-a-map-of-string-lists"></a>segmentio/encoding's `json` panics when it reads a `map[string][]string` {#segmentio-json-panics-at-a-map-of-string-lists}
 
-**Symptom.** With `github.com/segmentio/encoding/json`:
-
-- `Unmarshal` into a `map[string][]string`, or into a struct with a field of that type, panics with `go2cs: reflect.NewAt: a pointer to
-  json.slice read as *[]interface {}: the two types have no one representation in managed storage`.
-- `Marshal` of a struct whose only field is a map, `struct{ D map[string]string }`, panics with `dereference of a managed pointer with
-  no address`, also where the struct lies in another of one field. With a second field, or given by its address, `Marshal(&v)`, it is
-  written as in Go.
+**Symptom.** With `github.com/segmentio/encoding/json`, `Unmarshal` into a `map[string][]string`, or into a struct with a field of
+that type, panics with `go2cs: reflect.NewAt: a pointer to json.slice read as *[]interface {}: the two types have no one
+representation in managed storage`.
 
 The MCP SDK reads the arguments of a tool with this library, so a call of a tool whose input type has a `map[string][]string` panics.
 
 **Cause.** The library fills the list as strings and then reads it as a `[]any`, a slip of its own that does no harm in Go. .NET keeps
-a list of strings and a list of interfaces apart. In Go a struct of one map is one word, the map's, and the library reads
-it as that.
+a list of strings and a list of interfaces apart.
 
-**Workaround.** For the list, use a type of your own, `type Names []string` and `map[string]Names`, or `encoding/json`. For the
-struct, give `Marshal` its address.
+**Workaround.** Use a type of your own for the list, `type Names []string` and `map[string]Names`, or `encoding/json`.
 <!-- 2026-12-27 (P2, issue 155), linux/amd64, segmentio/encoding v0.5.4, against go run: about 80 calls of Marshal, Unmarshal and
      Decoder, then 28 over maps in structs of one field. The library's sliceStringType is reflect.TypeOf([]any(nil)). go-sdk
      v1.9.1 decodes a tool's input type with it (mcp/server.go 435); it writes with encoding/json, and jsonschema-go reads a
@@ -7207,7 +7188,7 @@ exit code 1: `mcp` is refused with `GO2CS2013`.
 
 **Fix.** Fixed in the release after go2cs 1.26.12.2; convert again with it, and build with its packages. A server with a tool, a client,
 the list of tools and a call then print what they print in Go. One type of a tool's input still
-[panics](#segmentio-json-panics-at-two-shapes-of-map).
+[panics](#segmentio-json-panics-at-a-map-of-string-lists).
 
 **Workaround.** There is none.
 
@@ -7241,24 +7222,29 @@ Tracked in [#155](https://github.com/ritchiecarroll/go2cs/issues/155).
      and one over bun v1.3.0 with its Postgres dialect and migrate, print what go run prints. CS0311 in migrate was gone on
      5540164f97 already. -->
 
-## <a id="the-first-word-of-a-struct-read-as-an-unsafe-pointer-is-its-address"></a>With go2cs 1.26.12.2 or earlier, the first word of a struct or an array read as an `unsafe.Pointer` is its address {#the-first-word-of-a-struct-read-as-an-unsafe-pointer-is-its-address}
+## <a id="the-first-word-of-a-struct-read-as-an-unsafe-pointer-is-its-address"></a>With go2cs 1.26.12.2 or earlier, a number, a struct or an array read as an `unsafe.Pointer` is its address {#the-first-word-of-a-struct-read-as-an-unsafe-pointer-is-its-address}
 
 **Symptom.** `*(*unsafe.Pointer)(unsafe.Pointer(&s))`, where `s` is a struct or an array, answers the address of `s` instead of
-the pointer, the map or the number that `s` begins with. There is **no message**: the program compares or keeps a wrong
+the pointer, the map or the number that `s` begins with. Where `s` is an `int`, a `float64` or another number, or a variable whose
+type is a type parameter, it is the address of `s` too; a `uintptr` is right. There is **no message**: the program compares or keeps a wrong
 pointer, and panics only when it reads through it. The same load through a variable or a parameter of type `unsafe.Pointer` is
-right.
+right, but for a number inside a struct that also holds a pointer, a string or another reference: that one panics with
+`unsafe.Pointer word: the slot is a native box over Go storage that nothing holds still`.
 
 **Cause.** go2cs wrote the load in one expression as the address of the variable, which is right for no source of these types.
 
 **Fix.** Fixed in the release after go2cs 1.26.12.2; convert again with it, and build with its packages.
 
-**Workaround.** Name the field: `*(*unsafe.Pointer)(unsafe.Pointer(&s.P))`, or `unsafe.Pointer(s.P)`.
+**Workaround.** Name the field that holds the pointer: `*(*unsafe.Pointer)(unsafe.Pointer(&s.P))`, or `unsafe.Pointer(s.P)`. Read a
+number as a number: `unsafe.Pointer(*(*uintptr)(unsafe.Pointer(&n)))`.
+
+**What stays different.** Eight bytes read from a variable of fewer, an `int32`, panic by name; Go reads what lies behind it.
 
 Tracked in [#177](https://github.com/ritchiecarroll/go2cs/issues/177).
 <!-- 2026-12-27 (P2), found while writing the behavioral row UnsafeWordHeaders for issue 155. Read with 1.26.12.1, linux/amd64: a
      struct of a pointer, of a pointer and an int, a struct in a struct, a [2]*int, a struct of a map and one of an int, all wrong. The
-     case is in 1.26.11.1's converter as well. convCallExpr.go, reinterpretManagedEmission. A struct that begins with a number and
-     holds a pointer further on panics by name now, as the load through a parameter does. -->
+     case is in 1.26.11.1's converter as well. convCallExpr.go, reinterpretManagedEmission. Numbers, 2026-12-27 (J494):
+     two programs of 32 and 60 loads against go run; GolibTests PointerFieldWordTests, converter test unsafePointerWordRead_test.go. -->
 
 ## <a id="a-type-with-thousands-of-methods-takes-the-c-compiler-very-long"></a>With go2cs 1.26.11.1 or earlier, a type with thousands of methods takes the C# compiler very long {#a-type-with-thousands-of-methods-takes-the-c-compiler-very-long}
 
