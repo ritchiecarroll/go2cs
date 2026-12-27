@@ -530,6 +530,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckChannelSendToNil() => CheckTarget("ChannelSendToNil");
 
     [TestMethod]
+    public void CheckChildProcessNulInText() => CheckTarget("ChildProcessNulInText");
+
+    [TestMethod]
     public void CheckClauseFuncLiterals() => CheckTarget("ClauseFuncLiterals");
 
     [TestMethod]
