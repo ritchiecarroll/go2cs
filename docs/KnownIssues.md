@@ -128,6 +128,20 @@ Tracked in [#67](https://github.com/ritchiecarroll/go2cs/issues/67).
      is not (hdr4, hdr5), the second store (hdr3), the copy (hdr2), the workaround for both values of hdr1 (hdr5). The published 1.26.11.1
      panics at the first use of such a header in hdr1 to hdr3. -->
 
+## <a id="a-number-read-as-an-unsafe-pointer-is-its-address-or-panics"></a>A number in a variable, read as an `unsafe.Pointer`, is the variable's address, or panics {#a-number-read-as-an-unsafe-pointer-is-its-address-or-panics}
+
+**Symptom.** In Go `*(*unsafe.Pointer)(unsafe.Pointer(&n))` is the eight bytes of `n` taken as a pointer. Here:
+
+- where `n` is an `int`, `uint`, `int64`, `uint64` or `float64`, a field of these types or an element, it is the address of `n`,
+  with **no message**. A `uintptr` is right.
+- where the variable is a struct that begins with a number and holds a string, a pointer or another reference further on, it panics with
+  `unsafe.Pointer word: the slot is a native box over Go storage that nothing holds still`. So does the same load through a
+  variable, `p := unsafe.Pointer(&s.n); *(*unsafe.Pointer)(p)`, for a number in such a struct.
+
+**Workaround.** Read the number as a number: `unsafe.Pointer(*(*uintptr)(unsafe.Pointer(&n)))`.
+<!-- 2026-12-27 (P2, found while the limits of issue 155 were written down), linux/amd64, with 1.26.12.1's converter and packages and with
+     the branch of issue 155: a program of 32 loads against go run. The workaround is equal in each of its four. -->
+
 ## <a id="some-stores-through-a-slice-or-string-header-are-lost"></a>Some stores through a slice or string header are lost {#some-stores-through-a-slice-or-string-header-are-lost}
 
 Go code can view a slice as its header, `h := (*reflect.SliceHeader)(unsafe.Pointer(&b))`, and change the slice by
@@ -998,27 +1012,27 @@ slice, `xs := []*int{&n}` and `unsafe.Slice(&xs[0], 1)`, or convert the elements
 
 Tracked in [#101](https://github.com/ritchiecarroll/go2cs/issues/101).
 
-## <a id="some-widely-used-modules-do-not-convert-yet"></a>Some widely used modules do not convert yet {#some-widely-used-modules-do-not-convert-yet}
+## <a id="some-widely-used-modules-do-not-convert-yet"></a>goccy/go-json does not convert, nor does what imports it {#some-widely-used-modules-do-not-convert-yet}
 
 **Symptom.** Converting one of the modules below, or a program that imports a listed package, ends with exit code 1.
 The run names each refused package, and each converted package that imports one and so will not build. Every other
-package is still converted.
+package is still converted. go-json stays refused: it is written against the layout of Go's own runtime. A program can use
+`encoding/json` [in its place](#go-json-replacement).
 
 | Module | What is refused | Code |
 |:--|:--|:--|
-| `github.com/modelcontextprotocol/go-sdk` | `mcp`, the package that programs import | `GO2CS2013` |
 | `github.com/goccy/go-json` | `internal/decoder` (after 1.26.12.2 `internal/encoder`), so the root package does not build, nor what imports it, such as `yq`'s `pkg/yqlib`: see the replacement below | `GO2CS2027`, after 1.26.12.2 `GO2CS2031` |
 | `github.com/Azure/azure-sdk-for-go/sdk/storage/azblob` from v1.8.1 on | go-json, which it imports through `github.com/apache/arrow-go`, so the Azure Blob client does not build, nor what imports it, such as `restic`: see below | `GO2CS2027`, after 1.26.12.2 `GO2CS2031` |
 
-**Cause.** `GO2CS2013` is a shape of generic code that go2cs cannot write in C# yet ([diagnostic codes](DiagnosticCodes.md)). In the
-MCP SDK, it is a pointer type argument for a constraint that has a type parameter which none of its methods names:
-`type listResult[T any] interface { nextCursorPtr() *string }`. `GO2CS2027` is a write through an unsafe pointer that would not
-reach the variable: go-json's decoder stores a decoded map into its variable that way. After 1.26.12.2 that store converts, and
+**Cause.** `GO2CS2027` is a write through an unsafe pointer that would not reach the variable
+([diagnostic codes](DiagnosticCodes.md)): go-json's decoder stores a decoded map into its variable that way. After 1.26.12.2 that store converts, and
 go-json is refused by its name, with `GO2CS2031`, for what cannot be served: its encoder copies the values of a map as bytes into a
 `[]byte` and reads them back as strings, pointers and interfaces, and .NET allows no reference in an array of bytes.
 
 **What to do.** There is no switch that turns these refusals into warnings. A program that imports none of these
 packages is not affected.
+
+<a id="go-json-replacement"></a>
 
 **go-json.** A program can take a replacement of one file, and it then uses `encoding/json`: the calls are go-json's, and what
 go-json adds to `encoding/json` is not there, its speed above all. Put
@@ -1034,10 +1048,6 @@ go-json adds to `encoding/json` is not there, its speed above all. Put
 `yq` v4.55.1 with this replacement converts and builds, and 24 commands over YAML, JSON and other files print what they print in Go with
 go-json itself.
 
-The MCP SDK converts, builds and runs after 1.26.12.2: a server with a tool, a client, the list of tools and a call print what they
-print in Go, with v1.9.1. One limit stays in its JSON library, `github.com/segmentio/encoding`: decoding into a field of type
-`map[string][]string`, such as `DependentRequired` of a JSON schema, panics by name. The library keeps the list of strings
-under the type `[]any`, and a list of one type cannot be read as a list of another here.
 After 1.26.12.2 the Azure Blob client v1.8.4 converts, builds and runs as in Go with the go-json replacement above.
 With 1.26.12.2 or earlier, use v1.8.0, which does not import go-json: `go get github.com/Azure/azure-sdk-for-go/sdk/storage/azblob@v1.8.0`.
 It converts and runs as in Go. If another module of yours requires a later one, Go keeps the later one.
@@ -1052,8 +1062,8 @@ It converts and runs as in Go. If another module of yours requires a later one, 
      stops, read with the store cured: v0.12.0 marshaler.go, a func value made from a method's code address (CS1929); map_collect.go,
      the values as bytes; v0.10.6 converts, builds and panics in its initializer (rtype_Size, a linkname into reflect's *rtype). -->
 
-**`golang-set/v2`, `xsync/v3` and `bun`** convert, but do not build or run with 1.26.12.2:
-[the entry among the older versions](#golang-set-v2-and-the-mapof-of-xsync-v3-do-not-work).
+**The MCP SDK, `golang-set/v2`, `xsync/v3` and `bun`** do not work with 1.26.12.2 and do in the release after it:
+[the MCP SDK](#the-mcp-go-sdk-does-not-convert), [the three others](#golang-set-v2-and-the-mapof-of-xsync-v3-do-not-work).
 <!-- 2026-12-25: golang-set/v2 v2.9.0 and bun by P4 (20261224T225704Z, linux/amd64, packages of 2321e1c467), golang-set/v2 v2.9.0 again and
      golang-set v1.8.0 by COORD on windows/amd64 with the converter of 1e78772c53. Neither built with 1.26.11.1. The cures are J241 and J242.
      2026-12-25 (P4): bun v1.3.0 without migrate, and xsync/v3 v3.5.1 alone (int, string, struct and interface keys), linux/amd64,
@@ -1074,8 +1084,6 @@ Go.
 **Modules that need care.** `golang.org/x/net` and `golang.org/x/sys` build, but some of their own tests for socket
 addresses, socket control messages and BPF filters do not pass yet. If your program uses those on Linux, compare what it
 does with what Go does before you rely on it.
-
-Tracked in [#155](https://github.com/ritchiecarroll/go2cs/issues/155).
 <!-- 2026-12-22 (P4, COORD order 2026-12-22T17:00:39Z, T39 docs seat). Refusals: P4's linux/amd64 -recurse readings at
      coord/t39-assembly f006e61039 (antlr v4.13.0, ginkgo v2.32.1, samber/lo and entgo.io/ent v0.14.6, the latest
      releases that day). Converts and builds: P5's hosted linux/amd64 table (2026-12-22T20:10:21Z), 4ed7b24529 and
@@ -1105,7 +1113,31 @@ Tracked in [#155](https://github.com/ritchiecarroll/go2cs/issues/155).
      both entries went out.
      2026-12-27 (P2, issue 155), linux/amd64: go-sdk v1.9.1 with segmentio/encoding v0.5.4: a program of a server and a client over
      NewInMemoryTransports equals go run (30 packages), and one of about 80 calls of the JSON library's Marshal, Unmarshal and Decoder.
-     The library's sliceStringType is reflect.TypeOf([]any(nil)), so the limit is its own slip, harmless in Go. -->
+     2026-12-27 (P2, issue 155, COORD 20261227T192525Z): go-json's refusal is a limit and no longer an open issue, so the entry is
+     go-json's, under its old id; the MCP SDK has an entry among the older versions, and the library's limit the next one. -->
+
+## <a id="segmentio-json-panics-at-two-shapes-of-map"></a>segmentio/encoding's `json` panics when it reads a `map[string][]string`, and when it writes a struct of one map {#segmentio-json-panics-at-two-shapes-of-map}
+
+**Symptom.** With `github.com/segmentio/encoding/json`:
+
+- `Unmarshal` into a `map[string][]string`, or into a struct with a field of that type, panics with `go2cs: reflect.NewAt: a pointer to
+  json.slice read as *[]interface {}: the two types have no one representation in managed storage`.
+- `Marshal` of a struct whose only field is a map, `struct{ D map[string]string }`, panics with `dereference of a managed pointer with
+  no address`, also where the struct lies in another of one field. With a second field, or given by its address, `Marshal(&v)`, it is
+  written as in Go.
+
+The MCP SDK reads the arguments of a tool with this library, so a call of a tool whose input type has a `map[string][]string` panics.
+
+**Cause.** The library fills the list as strings and then reads it as a `[]any`, a slip of its own that does no harm in Go. .NET keeps
+a list of strings and a list of interfaces apart. In Go a struct of one map is one word, the map's, and the library reads
+it as that.
+
+**Workaround.** For the list, use a type of your own, `type Names []string` and `map[string]Names`, or `encoding/json`. For the
+struct, give `Marshal` its address.
+<!-- 2026-12-27 (P2, issue 155), linux/amd64, segmentio/encoding v0.5.4, against go run: about 80 calls of Marshal, Unmarshal and
+     Decoder, then 28 over maps in structs of one field. The library's sliceStringType is reflect.TypeOf([]any(nil)). go-sdk
+     v1.9.1 decodes a tool's input type with it (mcp/server.go 435); it writes with encoding/json, and jsonschema-go reads a
+     schema with encoding/json. -->
 
 ## <a id="converting-modernc-sqlite-for-windows-needs-a-seed-for-libcs-largeinteger"></a>Converting modernc sqlite for Windows needs a seed for libc's `largeInteger` {#converting-modernc-sqlite-for-windows-needs-a-seed-for-libcs-largeinteger}
 
@@ -5226,6 +5258,24 @@ These issues are fixed and affect only the releases each entry names.
      releases before 1.26.11.1". The named-context shift entry below is in 1.26.11.1 itself (its Limitations bullet is
      at nuget-1.26.11.1, line 236 of that tag's Limitations page) and cured on master, so the sentence now says what every entry here
      shares. -->
+
+## <a id="the-mcp-go-sdk-does-not-convert"></a>With go2cs 1.26.12.2 or earlier, the MCP SDK for Go does not convert {#the-mcp-go-sdk-does-not-convert}
+
+**Symptom.** A conversion of `github.com/modelcontextprotocol/go-sdk`, or of a program that imports its package `mcp`, ends with
+exit code 1: `mcp` is refused with `GO2CS2013`.
+
+**Cause.** The package gives a pointer to a constraint that has a type parameter which none of its methods names,
+`type listResult[T any] interface { nextCursorPtr() *string }`.
+
+**Fix.** Fixed in the release after go2cs 1.26.12.2; convert again with it, and build with its packages. A server with a tool, a client,
+the list of tools and a call then print what they print in Go. One type of a tool's input still
+[panics](#segmentio-json-panics-at-two-shapes-of-map).
+
+**Workaround.** There is none.
+
+Tracked in [#155](https://github.com/ritchiecarroll/go2cs/issues/155).
+<!-- 2026-12-27 (P2, issue 155), linux/amd64, go-sdk v1.9.1 in 30 packages, over NewInMemoryTransports. The refusal was read by P6 on
+     2026-12-24 at ee5622bd2f: mcp/server.go 923, 1046, 1097 and 1116, the calls of paginateList. -->
 
 ## <a id="a-slice-bound-of-a-uint64-past-the-largest-int-is-named-as-a-negative-number"></a>With go2cs 1.26.12.2 or earlier, a slice bound held in a `uint64` past the largest `int` is named as a negative number {#a-slice-bound-of-a-uint64-past-the-largest-int-is-named-as-a-negative-number}
 
