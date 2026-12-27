@@ -7285,10 +7285,10 @@ build of the same package.
 
 **Workaround on 1.26.12.1.** Name the platform: `dotnet build -r linux-x64`, or `dotnet run -r linux-x64`. A `dotnet publish` of a
 converted program names it by itself, and its lines are right.
-<!-- 2026-12-27 (P2, J420, found by P3 as a frame of syscall.Syscall at line 1405 of the Windows build's syscall_windows.cs). A program that
+<!-- 2026-12-27 (P2, issue 178, found by P3: a frame of syscall.Syscall at line 1405 of the Windows build's syscall_windows.cs). A program that
      prints the frames above a callback of os.Expand, filepath.WalkDir, io.WriteString, time.AfterFunc, net/http and io.Copy, beside
      go run at 1.26.12 on linux/amd64 with the published 1.26.12.1: os.Expand, os.genericWriteTo and os.(*File).WriteTo wrong; with
-     -r linux-x64, with dotnet publish and with the cure every line is Go's. macOS follows from the same rule and was not run. Two halves:
+     -r linux-x64, with dotnet publish and with the cure every line is Go's; the cure on macOS: hosted run 52049706535, both RIDs. Two halves:
      go.lib.targets (GoCopyPlatformSymbols) copies the platform's .pdb files beside their assemblies, and managed_impl.cs reads a
      .pdb beside the program only when its id is the assembly's. The gate is test-package-symbols.ps1's RUN arm, which read only the
      folder of the program before: with the published 1.26.12.1 and 1.26.11.1, 0 of 14 assemblies under runtimes/linux-x64 have their

@@ -200,8 +200,10 @@ every arm restoring into a fresh cache with `go.*` mapped to the feed alone:
        master together). -->
 - **F** `PackageSymbols`: the packages' OWN symbol files reach a consumer -- a std frame prints its Go file:line on
   `dotnet run`, on a first and a second unchanged single-file publish and on a framework-dependent publish, the off
-  switch prints `none`. **Measured, never gating** on E's terms; every release before the one that ships symbols fails
-  RUN, PUBLISH and FDD. Its Native AOT run is the `aot-smoke` stage below, not an arm here.
+  switch prints `none`. It gates on every leg since 2026-12-27 for a folder feed and for a published version above
+  1.26.12.1. A published version at or below that is measured: its platform-split packages have no symbol file beside the
+  assembly that runs, and every release before the one that ships symbols fails RUN, PUBLISH and FDD. Its Native AOT
+  run is the `aot-smoke` stage below, not an arm here.
 - **G** a consumer of `runtime/coverage` and `runtime/debug`, converted and compared the same way, then the assembly
   NuGet hands this RID for `go.internal.coverage.decodemeta` and `go.runtime.debug` (`runtimes/<rid>/` when the
   package carries one, else `lib/`) read for the OS's syscall buffer type. It must not name the other OS's type
