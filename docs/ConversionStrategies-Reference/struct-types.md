@@ -2453,7 +2453,7 @@ without a cast. Neutering the cast prints `no match` on all four and leaves the 
 
 An argument for an `any` parameter takes the same cast: `kind(sum)` converts to
 `kind(((Funcꓸꓸꓸ<nint, nint>)(sum)))`, so a type switch inside `kind` finds `func(...int) int`. A method value
-converted straight to `any` is parenthesized, `((any)((nint p1) => t.M(p1)))`, because a C# cast in front of a bare
+converted straight to `any` is parenthesized, `((any)([GoWrapper("T.M-fm")] (nint p1) => t.M(p1)))`, because a C# cast in front of a bare
 lambda reads only its parameter list. (Guarded by `FuncValueTypes`.)
 
 **A variadic METHOD VALUE keeps its variadic tail too.**
@@ -2485,7 +2485,7 @@ which is exactly the `slices` `TestGrow`/`TestConcat` error set.)
 
 A VALUE receiver's method value renders its lambda in one more place: a return, an argument, a struct field, or a map
 or slice element. That lambda takes its parameters from the same routine (`methodValueLambdaParams`), so its tail is
-variadic too: `return (params ꓸꓸꓸnint p1) => t.V(p1);`. (Guarded by `FuncValueTypes`.)
+variadic too: `return [GoWrapper("T.V-fm")] (params ꓸꓸꓸnint p1) => t.V(p1);`. (Guarded by `FuncValueTypes`.)
 
 A/B footprint: this is the half of the arc that moves anything outside its own guard, and it moves
 two lines. Re-converting the behavioral tests changes `DeferCallOrder` and `GoCallVariations`, both

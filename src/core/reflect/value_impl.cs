@@ -1717,6 +1717,11 @@ private static uintptr delegateMethodToken(Delegate d) {
     if (ManagedPointerTokens.IsMethodValue(d)) {
         return ((uintptr)ManagedPointerTokens.IdentityToken(ManagedPointerTokens.MethodValueKey(method)));
     }
+    // A value-receiver method value is a lambda, one at each place it is written, and so is a method expression with no C#
+    // method to name: they token by Go's one wrapper.
+    if (ManagedPointerTokens.WrapperKey(method) is { } wrapperKey) {
+        return ((uintptr)ManagedPointerTokens.IdentityToken(wrapperKey));
+    }
     return ((uintptr)ManagedPointerTokens.IdentityToken(ManagedPointerTokens.MethodKey(method)));
 }
 

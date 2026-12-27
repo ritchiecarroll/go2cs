@@ -276,7 +276,7 @@ internal static partial void main() {
     fmt.Println(a.Decode(), a.Take());
     
     var aʗ1 = a;
-    var decode = () => aʗ1.Decode();
+    var decode = [GoWrapper("V.Decode-fm")] () => aʗ1.Decode();
     fmt.Println(decode(), ((Func<above, @string>)(mainᴛaboveᴛpkg.Decode))(a), ((Func<ж<above>, @string>)([GoWrapper("(*above).Decode")] (p0) => builtin.wrapperRecv(p0).Decode()))(Ꮡa));
     Plain plain = a;
     fmt.Println(plain.Decode(), plain.Take());

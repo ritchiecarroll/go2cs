@@ -7,6 +7,7 @@ import (
 	"reflect"
 	"runtime"
 	"strings"
+	"time"
 	"unsafe"
 
 	"FuncPointerIdentity/other"
@@ -45,6 +46,43 @@ func name(f any) string { return runtime.FuncForPC(pc(f)).Name() }
 // word is the func value's own machine word, the pointer to its closure.
 func word(f func() string) uintptr { return *(*uintptr)(unsafe.Pointer(&f)) }
 
+type cell[X any] struct{ x X }
+
+func (c cell[X]) Get() X  { return c.x }
+func (c *cell[X]) Reset() {}
+
+type node struct {
+	server
+	cell[int]
+}
+
+type namer interface{ Name() string }
+
+func elsewhere(s server) uintptr { return pc(s.Name) }
+
+// methodValues compares the values of a value-receiver method, which C# has as a lambda at each place, and of methods an
+// embedded field promotes: Go runs every method value of one method through one function.
+func methodValues() {
+	a, b := server{"a"}, server{"b"}
+	n := node{a, cell[int]{1}}
+	f := a.Name
+	fmt.Println("value receiver:", pc(a.Name) == pc(a.Name), pc(a.Name) == pc(b.Name), pc(f) == elsewhere(b), pc((&a).Name) == pc(f), pc(a.Name) == pc(server.Name))
+	fmt.Println("promoted:", pc(n.Name) == pc(a.Name), pc(n.Open) == pc(a.Open), pc(n.Open) == pc(a.Close), pc(n.Reset) == pc(n.cell.Reset))
+
+	s, t, u := cell[int]{1}, cell[int]{2}, cell[string]{"s"}
+	fmt.Println("generic:", pc(s.Get) == pc(t.Get), pc(n.Get) == pc(s.Get), pc(s.Get) == pc(u.Get), pc(s.Reset) == pc(t.Reset), pc(s.Reset) == pc(u.Reset))
+	fmt.Println("expression:", pc(namer.Name) == pc(namer.Name), pc((*server).Name) == pc((*server).Name), pc((*server).Name) == pc(server.Name), pc(cell[int].Get) == pc(cell[string].Get))
+	fmt.Println("names:", name(a.Name), name(n.Name), name(s.Get), name(u.Get), name(namer.Name))
+	fmt.Println("printed:", fmt.Sprintf("%p", a.Name) == fmt.Sprintf("%p", b.Name), f(), n.Name(), t.Get())
+
+	list := []func() string{a.Name, b.Name, f}
+	fmt.Println("in a list:", pc(list[0]) == pc(list[1]), pc(list[0]) == pc(list[2]), list[0](), list[1]())
+
+	d, e := time.Second, time.Minute
+	g := other.Label("x")
+	fmt.Println("another package's:", pc(d.String) == pc(e.String), pc(g.Text) == other.TextOf("y"), name(d.String), name(g.Text))
+}
+
 func main() {
 	f, g := start, start
 	fmt.Println("plain:", pc(f) == pc(g), pc(start) == pc(start), pc(start) != 0)
@@ -57,6 +95,8 @@ func main() {
 
 	var i, j opener = a, b
 	fmt.Println("through an interface:", pc(i.Open) == pc(j.Open))
+
+	methodValues()
 
 	open, inst := other.Taken()
 	fmt.Println("another package:", pc(open) == pc(other.Open), pc(strings.ToUpper) == pc(strings.ToUpper), pc(strings.ToUpper) == pc(strings.ToLower))

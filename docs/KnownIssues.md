@@ -5681,35 +5681,6 @@ Tracked in [#59](https://github.com/ritchiecarroll/go2cs/issues/59).
      claude/c3-probe-programs). The workaround was run: every function with Go's lines. In the same programs, 2 of 77: a panic
      raised while another runs, then recovered and raised again, prints its own line without the first panic's above it. -->
 
-## <a id="method-value-code-pointers-differ"></a>Two method values of one method can report different code pointers {#method-value-code-pointers-differ}
-
-<!-- 2026-12-20: A's read of claude/g-func-pointer-token 157db31efa (COORD 2026-12-20, NOTE A, older than that
-     branch): a method value of a value-receiver method is a new lambda at each place it is written, so
-     reflect.ValueOf(t.M).Pointer() == reflect.ValueOf(t.M).Pointer() is false where Go answers true. Go checked by G
-     the same day (go1.26.12): true for one receiver at two sites, and true for two receivers. Not re-measured in C#
-     by G. Not a parity target: reflect documents a func's Pointer as "not necessarily enough to identify a single
-     function uniquely".
-     2026-12-22 (i9): MEASURED on windows/amd64, JIT and Native AOT alike, beside claude/i9-aot-func-identity: false for
-     a.Name and b.Name, Name a value-receiver method, and false for opener.Open twice, opener an interface; go1.26.12
-     prints true for both. A pointer-receiver method value, a concrete method expression and a method value through an
-     interface agree with Go (row FuncPointerIdentity). The names, at fba4b3c04f, one case of a scratch program: the JIT
-     answers main.server.Name-fm for a.Name and for b.Name as Go does; Native AOT answers main.main.func15 and
-     main.main.func16, so comparing names is offered for the JIT alone. Cure after the release (COORD, 2026-12-22). -->
-In Go, every method value of a method, such as `t.M`, runs through one wrapper, so `reflect.ValueOf(t.M).Pointer()`
-and `fmt.Sprintf("%p", t.M)` give the same number wherever `t.M` is written and whatever the receiver. In a converted
-program a method value of a value-receiver method is a new function at each place it is written, so two such values
-can report different numbers. So is a method expression of an interface type, `opener.Open` with `opener` an interface.
-Method values of pointer-receiver methods and method expressions of concrete types (`T.M`, `(*T).M`) are not affected.
-Go documents a func's pointer as not enough to identify a function uniquely; code that compares func pointers to decide
-that two func values are the same method can decide differently, with no error.
-
-**Workaround.** Take the func value once, keep it in a variable, and compare or register that variable. In a program that
-runs under the JIT, comparing names works too: `runtime.FuncForPC(reflect.ValueOf(f).Pointer()).Name()` gives Go's name,
-the same for each such value. In a Native AOT executable the name of a value-receiver method value also differs from
-place to place.
-
-Tracked in [#53](https://github.com/ritchiecarroll/go2cs/issues/53).
-
 ## <a id="on-windows-fsnotify-v19-or-older-stops-at-its-first-event"></a>On Windows, fsnotify v1.9 or older stops at its first event {#on-windows-fsnotify-v19-or-older-stops-at-its-first-event}
 
 **Symptom.** A program that watches files with `github.com/fsnotify/fsnotify` v1.9.0 builds and starts, and ends at the first
@@ -7237,6 +7208,25 @@ These issues are fixed and affect only the releases each entry names.
      releases before 1.26.11.1". The named-context shift entry below is in 1.26.11.1 itself (its Limitations bullet is
      at nuget-1.26.11.1, line 236 of that tag's Limitations page) and cured on master, so the sentence now says what every entry here
      shares. -->
+
+## <a id="method-value-code-pointers-differ"></a>With go2cs 1.26.12.1 or earlier, two method values of one method can report different code pointers {#method-value-code-pointers-differ}
+
+**Symptom.** In Go, every method value of a method, such as `t.M`, runs through one wrapper, so
+`reflect.ValueOf(t.M).Pointer()` and `fmt.Sprintf("%p", t.M)` give the same number wherever `t.M` is written and whatever the
+receiver. In a converted program two method values of a value-receiver method could report different numbers. So could two
+method expressions of an interface type, `opener.Open`, and a pointer-receiver method promoted from an embedded field beside
+the field's own. Code that compares func pointers to decide that two func values are the same method could decide differently,
+with no error.
+
+**Fix.** Fixed in the release after 1.26.12.1; convert again with it.
+
+**Workaround on 1.26.12.1.** Take the func value once, keep it in a variable, and compare or register that variable. In a
+program that runs under the JIT, comparing `runtime.FuncForPC(reflect.ValueOf(f).Pointer()).Name()` works too.
+<!-- 2026-12-20: A's read of claude/g-func-pointer-token 157db31efa (NOTE A). 2026-12-22 (i9): MEASURED on windows/amd64, JIT and
+     Native AOT alike: false for a.Name and b.Name, Name a value-receiver method, and for opener.Open twice; go1.26.12 prints
+     true for both. Under Native AOT the names differed too (main.main.func15 and main.main.func16).
+     Cured 2026-12-27 (R, issue 53): the lambda carries Go's wrapper name ([GoWrapper("T.M-fm")]), and golib keys the number
+     by it. The promoted pointer method was found then. Row FuncPointerIdentity. -->
 
 ## <a id="a-type-with-thousands-of-methods-takes-the-c-compiler-very-long"></a>With go2cs 1.26.11.1 or earlier, a type with thousands of methods takes the C# compiler very long {#a-type-with-thousands-of-methods-takes-the-c-compiler-very-long}
 

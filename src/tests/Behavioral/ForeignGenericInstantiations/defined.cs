@@ -178,7 +178,7 @@ internal static void definedTypes() {
     var add = Ꮡg.Add;
     
     var gʗ1 = g;
-    var get = () => gʗ1.Get();
+    var get = [GoWrapper("counter.Get-fm")] () => gʗ1.Get();
     add(1);
     Ꮡg.of(gdefined<@string>.Ꮡcounter).Add(1);
     fmt.Println(add(1), get(), g.Get(), ((gbase<@string>)g).Get(), ((Func<gdefined<@string>, nint>)(main_package.Get))(g), ((Func<ж<gdefined<@string>>, nint, nint>)(main_package.Add))(Ꮡg, 5));

@@ -41,7 +41,7 @@ internal static void main() {
 
     var g = gen<nint>;
     var c = [GoFunc("main.func1")] (nint x) => x - 1;
-    var m = (nint p1) => new T(n: 3).Add(p1);
+    var m = [GoWrapper("T.Add-fm")] (nint p1) => new T(n: 3).Add(p1);
     fmt.Println(pc(((g is {} fnᴛ10 ? new Fn(fnᴛ10) : null)).OrTypedNilFunc()) == pc((g).OrTypedNilFunc()), pc(((c is {} fnᴛ11 ? new Fn(fnᴛ11) : null)).OrTypedNilFunc()) == pc((c).OrTypedNilFunc()), pc(((m is {} fnᴛ12 ? new Fn(fnᴛ12) : null)).OrTypedNilFunc()) == pc((m).OrTypedNilFunc()));
 
     var seen = new map<uintptr, @string>{};

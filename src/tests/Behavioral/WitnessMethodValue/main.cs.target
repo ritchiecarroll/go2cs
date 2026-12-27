@@ -219,21 +219,21 @@ internal static partial void plain(row r, ж<box> b, slot s) {
     r = r.ΔClone();
 
     var rʗ1 = r.ΔClone();
-    fmt.Println(((any)(() => rʗ1.Name()))._ᶠ<Func<@string>>()(), ((any)b.Name)._ᶠ<Func<@string>>()(), ((any)s.Name)._ᶠ<Func<@string>>()());
+    fmt.Println(((any)([GoWrapper("row.Name-fm")] () => rʗ1.Name()))._ᶠ<Func<@string>>()(), ((any)b.Name)._ᶠ<Func<@string>>()(), ((any)s.Name)._ᶠ<Func<@string>>()());
     var rʗ2 = r.ΔClone();
 
-    var (ᴛ7, ᴛ8) = ((any)((Funcꓸꓸꓸ<@string, nint, (@string, nint)>)((@string p1, params ꓸꓸꓸnint p2) => rʗ2.Log(p1, p2))))._ᶠ<Funcꓸꓸꓸ<@string, nint, (@string, nint)>>()("-", 1, 2);
+    var (ᴛ7, ᴛ8) = ((any)((Funcꓸꓸꓸ<@string, nint, (@string, nint)>)([GoWrapper("row.Log-fm")] (@string p1, params ꓸꓸꓸnint p2) => rʗ2.Log(p1, p2))))._ᶠ<Funcꓸꓸꓸ<@string, nint, (@string, nint)>>()("-", 1, 2);
     fmt.Println(ᴛ7, ᴛ8);
     var rʗ3 = r.ΔClone();
-    fmt.Println(logged((@string p1, params ꓸꓸꓸnint p2) => rʗ3.Log(p1, p2)), logged(b.Log), logged(s.Log));
+    fmt.Println(logged([GoWrapper("row.Log-fm")] (@string p1, params ꓸꓸꓸnint p2) => rʗ3.Log(p1, p2)), logged(b.Log), logged(s.Log));
     var rʗ4 = r.ΔClone();
-    fmt.Println(((Func<@string>)(() => rʗ4.Name()))(), ((Func<@string>)(b.Name))(), ((Func<@string>)(s.Name))());
+    fmt.Println(((Func<@string>)([GoWrapper("row.Name-fm")] () => rʗ4.Name()))(), ((Func<@string>)(b.Name))(), ((Func<@string>)(s.Name))());
     var rʗ5 = r.ΔClone();
-    var evalᴛ1 = ((Func<@string>)(() => rʗ5.Name())) != nil;
+    var evalᴛ1 = ((Func<@string>)([GoWrapper("row.Name-fm")] () => rʗ5.Name())) != nil;
     var evalᴛ2 = ((Func<@string>)(b.Name)) == nil;
     var evalᴛ3 = nil != ((Func<@string>)(s.Name));
     var rʗ6 = r.ΔClone();
-    fmt.Println(evalᴛ1, evalᴛ2, evalᴛ3, ((Func<@string>)((() => rʗ6.Name()))) != nil, ((any)b.Name) != nil);
+    fmt.Println(evalᴛ1, evalᴛ2, evalᴛ3, ((Func<@string>)(([GoWrapper("row.Name-fm")] () => rʗ6.Name()))) != nil, ((any)b.Name) != nil);
 }
 
 partial interface setter<T> {

@@ -875,7 +875,7 @@ which copies the embed the method is declared on, as Go's binding does:
 <!-- source: src/tests/Behavioral/PromotedPointerEmbedUnexportedTail/main.cs.target:166-169 -->
 ```csharp
     var recvʗ2 = p.Plain.Value;
-    var read = () => recvʗ2.Read();
+    var read = [GoWrapper("counter.Read-fm", "PromotedPointerEmbedUnexportedTail/lib")] () => recvʗ2.Read();
     p.Plain.Bump();
     fmt.Println(p.Plain.Value.Read(), vh.Plain.Read(), oh.Outer.Value.Inner.Read(), th.Third.Value.Shell.Peek(), lh.local.Value.Plain.Read(), read(), ((Func<plainHolder, nint>)((p0) => p0.Plain.Value.Read()))(p));
 ```
@@ -888,7 +888,7 @@ struct and skips the hidden hop (`ch.Total` through `Chain{ link }`, `link{ *Tal
 <!-- source: src/tests/Behavioral/PromotedPointerEmbedUnexportedTail/main.cs.target:176-177 -->
 ```csharp
     var recvʗ3 = ch.Chain.Value.Tally.Value;
-    var cht = () => recvʗ3.Total();
+    var cht = [GoWrapper("Tally.Total-fm", "PromotedPointerEmbedUnexportedTail/lib")] () => recvʗ3.Total();
 ```
 Before, it was `ch.Chain.Value.link.Tally.Value`: CS0122. When the value the method is declared on lies past
 the hidden embed itself (`pi.Read` through `PtrIn{ *counter }`), no path this package can write takes Go's

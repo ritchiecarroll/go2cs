@@ -196,9 +196,47 @@ namespace go;
         underlying.Method is { DeclaringType: not null } method &&
         method.Name.Length > 0 && method.Name[0] != '<';
 
+    // A VALUE-receiver method value is a lambda over a copy of the receiver, one at each place it is written, and so is a
+    // method expression with no C# method to name (`I.M`). The converter marks each with the name of Go's one wrapper
+    // (GoWrapperAttribute, `T.M-fm`, `I.M`). The name with its package, and the receiver type where the name does not say
+    // it, is what those lambdas have in common, so it is their key.
+    private static readonly ConcurrentDictionary<System.Reflection.MethodInfo, object?> s_wrapperKeys = new();
+    private static readonly ConcurrentDictionary<(string Package, string Name, Type? Receiver), object> s_wrapperNameKeys = new();
+
+    /// <summary>
+    /// The identity the lambda of a method value or a method expression tokens by, one object per wrapper of Go's, or
+    /// <c>null</c> when <paramref name="method"/> is no such lambda or its name leaves the instantiation open.
+    /// </summary>
+    public static object? WrapperKey(System.Reflection.MethodInfo method)
+    {
+        // The name test keeps every other func value off the attribute read, and a DynamicMethod out of the table.
+        if (method.DeclaringType is null || method.Name.Length == 0 || method.Name[0] != '<')
+            return null;
+
+        return s_wrapperKeys.GetOrAdd(method, static method =>
+        {
+            if (method.GetCustomAttributes(typeof(GoWrapperAttribute), inherit: false) is not [GoWrapperAttribute wrapper] ||
+                wrapper.Receiver is null && wrapper.GoName.Contains("[...]", StringComparison.Ordinal))
+                return null;
+
+            Type packageClass = method.DeclaringType!;
+
+            while (packageClass.DeclaringType is { } outer)
+                packageClass = outer;
+
+            string package = wrapper.PackagePath ?? GoReflect.GoPackageClassPath(packageClass);
+
+            return s_wrapperNameKeys.GetOrAdd((package, wrapper.GoName, wrapper.Receiver), static _ => new object());
+        });
+    }
+
     /// <summary>The identity a method value of <paramref name="method"/> tokens by: one object per method.</summary>
+    /// <remarks>
+    /// A method promoted from an embedded field is the field type's: Go's <c>e.P</c> and <c>t.P</c> run through one wrapper,
+    /// where go2cs-gen writes a forwarder for <c>e.P</c>.
+    /// </remarks>
     public static object MethodValueKey(System.Reflection.MethodInfo method) =>
-        s_methodValueKeys.GetOrAdd(method, static _ => new object());
+        s_methodValueKeys.GetOrAdd(GoReflect.PromotedMethod(method), static _ => new object());
 
     // Native AOT builds a new MethodInfo on every read of Delegate.Method, equal to the last one and a different object, so
     // a token of the object was a new number each time. The first one seen stands for the method there. The JIT runtime
