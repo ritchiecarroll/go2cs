@@ -35,6 +35,10 @@
                             that runner's own "checks: <N> ok, 0 failed". -ConsumerRef is the exception path for a
                             deliberate break: it needs -ConsumerOverride citing the moved break floor and the release
                             notes' Upgrading entry, and the verdict line reads OVERRIDE.
+      X  X/SYS ON LINUX     Linux only. XSysCpuStart (the start of golang.org/x/sys/cpu) and
+                            XSysNoErrorCalls (every function of golang.org/x/sys/unix that returns no error, and the
+                            two calls under them), converted and compared the same way. The assembly these calls
+                            forward for differs per architecture, so this arm is what runs the linux-arm64 forms.
       L  GOLIB NOTICE       the go.lib arm B restored carries NOTICE at its root, identical to src/core/golib/NOTICE
                             (Go's notice for go.lib's derived parts). It gates for a folder feed and for a published
                             version above 1.26.11.1; at or below 1.26.11.1 it is a measurement, since those releases
@@ -51,7 +55,7 @@
                             measurement, since no release on nuget.org yet carries the analyzer or the [GoInternalRoot]
                             stamp, and that published reading is the arm's red.
 
-    Exit 0 when A, B, C, G, H, I, L and T pass (and D, with -GateWalkthrough); 1 otherwise. Every arm's evidence lands
+    Exit 0 when A, B, C, G, H, I, L, T and X pass (and D, with -GateWalkthrough); 1 otherwise. Every arm's evidence lands
     under -WorkRoot.
 
 .PARAMETER Feed
@@ -494,6 +498,16 @@ function Invoke-SourceCompatArm {
     return "PASS ($name): the CSharpConsumer of $ref ($($commit.Substring(0, 10))) built unchanged against go.* $Version and printed '$expected'$break"
 }
 $verdicts += Invoke-SourceCompatArm
+
+# ---- X: golang.org/x/sys on Linux: package cpu's start, the calls without an error ----
+if ($IsLinux) {
+    foreach ($program in 'XSysCpuStart', 'XSysNoErrorCalls') {
+        $source = Join-Path $WorkRoot "X-$program-src"
+        New-Item -ItemType Directory -Force $source | Out-Null
+        Copy-Item (Join-Path $PSScriptRoot "$program/go.mod"), (Join-Path $PSScriptRoot "$program/go.sum"), (Join-Path $PSScriptRoot "$program/main.go") $source
+        $verdicts += Invoke-ConvertArm "X-$program" $source
+    }
+}
 
 # ---- D: the README walkthrough, measured, never gating -------------------------------------------
 $walk = Join-Path $WorkRoot 'D-walkthrough-src'
