@@ -5,8 +5,9 @@
 // Use of this source code is governed by a BSD-style license
 // that can be found in the LICENSE file.
 
-// PROVENANCE: newCanonMap is DERIVED FROM src/unique/canonmap.go, Go 1.26.12, func newCanonMap. runtime_rand and keyHash are
-// original go2cs code.
+// PROVENANCE, part by part:
+// - newCanonMap: DERIVED FROM src/unique/canonmap.go, Go 1.26.12, func newCanonMap.
+// - runtime_rand, keyHash: original go2cs code.
 //
 // newCanonMap has a hash of its own. Go takes the one of the type descriptor of map[T]struct{}, which hashes the key at an address.
 // A descriptor here has no such function: its Hasher answers the seed for every key (MapType in internal/abi/type_impl.cs says
