@@ -5,10 +5,11 @@ package main
 import (
 	"fmt"
 	"os"
-	"strings"
+
+	"example.com/localrefsplatform/greet"
 )
 
 func main() {
 	_, err := os.Stat(".")
-	fmt.Println(strings.ToUpper("local refs"), err == nil, len(os.Args) > 0)
+	fmt.Println(greet.Loud("local refs"), err == nil, len(os.Args) > 0)
 }
