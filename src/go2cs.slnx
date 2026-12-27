@@ -582,6 +582,11 @@
     <Project Path="tests/Behavioral/NestedMapElementUpdate/NestedMapElementUpdate.csproj" />
     <Project Path="tests/Behavioral/NestedMapStore/NestedMapStore.csproj" />
     <Project Path="tests/Behavioral/NestedUnhashableKey/NestedUnhashableKey.csproj" />
+    <Project Path="tests/Behavioral/NilInterfaceMethodValue/NilInterfaceMethodValue.csproj" />
+    <Project Path="tests/Behavioral/NilInterfaceMethodValue/bind/NilInterfaceMethodValue.bind.csproj" />
+    <Project Path="tests/Behavioral/NilInterfaceMethodValue/defined/NilInterfaceMethodValue.defined.csproj" />
+    <Project Path="tests/Behavioral/NilInterfaceMethodValue/lib/NilInterfaceMethodValue.lib.csproj" />
+    <Project Path="tests/Behavioral/NilInterfaceMethodValue/values/NilInterfaceMethodValue.values.csproj" />
     <Project Path="tests/Behavioral/NilSliceArrayLength/NilSliceArrayLength.csproj" />
     <Project Path="tests/Behavioral/OpenSliceUnnamedArray/OpenSliceUnnamedArray.csproj" />
     <Project Path="tests/Behavioral/OwnTypeNamedAsPath/OwnTypeNamedAsPath.csproj" />

@@ -81,6 +81,26 @@ public static partial class GoReflect
         field.SetValue(target, value);
     }
 
+    /// <summary>Whether the walk from a struct, or a pointer to one, down its embedded fields ends at nil or passes a nil pointer.</summary>
+    internal static bool HoldsNilEmbed(object? value, string[] embeds)
+    {
+        foreach (string embed in embeds)
+        {
+            if (value is null or INilPointer { IsNilPointer: true })
+                return true;
+
+            if (value is INilPointer && ReadPointerSlot(value) is { } pointee)
+                value = pointee;
+
+            if (GoFieldNamed(value.GetType(), embed) is not { } field)
+                return false;
+
+            value = GetGoFieldValue(field, value);
+        }
+
+        return value is null;
+    }
+
     /// <summary>The instance field of <paramref name="type"/> holding the Go field <paramref name="goName"/>, twin or not.</summary>
     [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("Trimming", "IL2070", Justification = GoTypeRegistry.RegisteredTypeJustification)]
     internal static FieldInfo? GoFieldNamed(Type type, string goName)

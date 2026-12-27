@@ -350,6 +350,7 @@ nil
 NilPanicValue
 NilSafeDelegateConversion
 nonnil
+nonnilEmbed
 panic
 panicwrapRecv
 print

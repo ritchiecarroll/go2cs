@@ -1085,6 +1085,11 @@ func (v *Visitor) convExprCore(expr ast.Expr, contexts []ExprContext) string {
 		context := getExprContext[LambdaContext](contexts)
 		rendered := v.convSelectorExpr(exprType, context)
 
+		// A method value that C# may drop with its nil check (droppedMethodValues.go).
+		if packageDroppedMethodValues[exprType] {
+			rendered = v.nonNilMethodValue(exprType, rendered)
+		}
+
 		// A package-qualified BigInteger-backed const (`math.MaxUint64 * 2`-class) takes the
 		// same concrete-context cast as the bare-ident form above.
 		if cast := v.bigIntegerConstMaterialization(exprType, rendered); cast != "" {

@@ -72,4 +72,22 @@ public static partial class builtin
     {
         return value is null ? throw RuntimeErrorPanic.NilPointerDereference() : value;
     }
+
+    /// <summary>
+    /// Returns the struct <paramref name="value"/>, or panics when the interface it embeds is nil, as Go does where a method
+    /// value is taken from that interface. The converter emits it where the interface is embedded below a field that another
+    /// package does not export, so that the call site cannot name it.
+    /// </summary>
+    /// <typeparam name="T">Struct type.</typeparam>
+    /// <param name="value">Struct value, or a pointer to one.</param>
+    /// <param name="embeds">The embedded fields from the struct down to the interface.</param>
+    /// <returns><paramref name="value"/>.</returns>
+    /// <remarks>
+    /// A field that trimming removed cannot be read, and the value is returned: a nil interface then panics at the call.
+    /// </remarks>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public static T nonnilEmbed<T>(T value, params string[] embeds)
+    {
+        return GoReflect.HoldsNilEmbed(value, embeds) ? throw RuntimeErrorPanic.NilPointerDereference() : value;
+    }
 }

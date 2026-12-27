@@ -14,7 +14,6 @@ import (
 	"go/token"
 	"go/types"
 	"path/filepath"
-	"slices"
 	"strings"
 	"sync"
 	"unicode"
@@ -2291,17 +2290,11 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 		}
 	}
 
-	// A method of an embedded INTERFACE promoted through a pointer, in any position: the method group binds over the
-	// interface value the walk reaches, which C# evaluates once, when the delegate is created (pointerPromotedInterfacePath).
+	// A method of an embedded INTERFACE, in any position: the method group binds over the interface value the walk reaches,
+	// which C# evaluates once, when the delegate is created (promotedInterfacePath).
 	if v.isMethodValue(selectorExpr, context.isCallExpr) {
-		if path := v.pointerPromotedInterfacePath(v.info.Selections[selectorExpr]); path != nil {
-			// The walk stops short of the first unexported embedded field of another package, and the method group
-			// binds the promoted member of the struct it stops at, over that struct's value (hiddenEmbedPromotion.go).
-			path = v.pathBeforeHiddenEmbed(path)
-
-			if base := v.convExpr(selectorExpr.X, nil); base != "" {
-				return fmt.Sprintf("%s.%s", v.pointerPromotedWalk(selectorExpr, base, path), v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr)))
-			}
+		if receiver := v.promotedInterfaceReceiver(selectorExpr); receiver != "" {
+			return fmt.Sprintf("%s.%s", receiver, v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr)))
 		}
 	}
 
@@ -4116,51 +4109,106 @@ func valuePromotedValuePath(sel *types.Selection) bool {
 	return true
 }
 
-// pointerPromotedInterfacePath is pointerPromotedValuePath's twin for a method of an embedded INTERFACE: Go evaluates
-// `psi.Get` with `psi *SI` and `SI struct{ I }` as `(*psi).I.Get`, so it saves the interface value. A method group
-// over the box read the field when the func value ran (`psi.I = C{2}` reached the call).
-//
-// An interface over its struct's own type parameters (`wrap[T]{ Getter[T] }`) is walked to from a value as well: the
-// struct cannot implement `Getter<T>` by a record, so it has the promoted method as an extension (visitStructType's
-// ownTypeParamEmbed), and an extension of a value type makes no method group (CS1113). So does any other struct that has the
-// method as a forwarder (takesForwarders): `d.Read` with `Doc struct{ Reader }` over `Reader struct{ io.Reader }`. Nil for
-// any other selection.
-func (v *Visitor) pointerPromotedInterfacePath(sel *types.Selection) []*types.Var {
+// promotedInterfacePath returns the embedded fields a method value walks to the method of an embedded INTERFACE, nil for any
+// other selection. Go evaluates `si.Get` with `SI struct{ I }` as `si.I.Get`, through a pointer as `(*psi).I.Get`: it saves the
+// interface value, and panics there and then where that is nil. A method group over the struct's own promoted member, or over
+// the box, read the field when the func value ran: a nil interface panicked at the call (issue 207), and a later
+// `psi.I = C{2}` reached it. Some structs have the method as an extension, which makes no method group either (CS1113).
+func promotedInterfacePath(sel *types.Selection) []*types.Var {
 	sig := methodValueSignature(sel)
 
 	if sig == nil || !types.IsInterface(sig.Recv().Type()) {
 		return nil
 	}
 
-	path, crossesPointer := promotedPath(sel)
+	path, _ := promotedPath(sel)
 
-	if crossesPointer || len(path) > 0 && typeContainsTypeParams(path[len(path)-1].Origin().Type()) || v.hasMethodAsForwarder(sel) {
-		return path
-	}
-
-	return nil
+	return path
 }
 
-// hasMethodAsForwarder reports whether the struct that sel, a method value, is taken of has the method as a forwarder to an
-// interface embedded below its own fields.
-func (v *Visitor) hasMethodAsForwarder(sel *types.Selection) bool {
-	if len(sel.Index()) < 3 {
-		return false
+// promotedInterfaceReceiver renders what the method group of a method value of an embedded interface binds over; "" for any
+// other method value, and where only a lambda will do (hiddenInterfaceCutMember).
+func (v *Visitor) promotedInterfaceReceiver(selectorExpr *ast.SelectorExpr) string {
+	path := promotedInterfacePath(v.info.Selections[selectorExpr])
+
+	if path == nil {
+		return ""
 	}
 
-	from := v.pkg
+	// The walk stops short of the first unexported embedded field of another package, and the method group binds the
+	// promoted member of the struct it stops at, over that struct's value (hiddenEmbedPromotion.go).
+	cut := v.pathBeforeHiddenEmbed(path)
+	stop := v.info.TypeOf(selectorExpr.X)
 
-	if named, ok := types.Unalias(sel.Recv()).(*types.Named); ok && named.Obj().Pkg() != nil {
-		from = named.Obj().Pkg()
+	if len(cut) > 0 {
+		stop = cut[len(cut)-1].Type()
 	}
 
-	for _, deep := range deepPromotedInterfaces(sel.Recv(), from) {
-		if slices.ContainsFunc(deep.methods, func(method *types.Func) bool { return method.Id() == sel.Obj().Id() }) {
-			return v.takesForwarders(deep, sel.Recv(), "", from)
+	// A type of this package that is defined over the other's struct has the method as an extension, and one of a value type
+	// makes no method group (CS1113): the walk goes on from the struct it is defined over.
+	var definedOver []*types.Named
+
+	if named := promotionNamed(stop); len(cut) < len(path) && named != nil && named.Obj().Pkg() == v.pkg {
+		if definedOver = v.foreignDefinedOver(named); definedOver == nil {
+			return ""
 		}
 	}
 
-	return false
+	base := v.convExpr(selectorExpr.X, nil)
+
+	if base == "" {
+		return ""
+	}
+
+	receiver := v.pointerPromotedWalk(selectorExpr, base, cut)
+
+	if len(cut) == len(path) {
+		return receiver
+	}
+
+	if definedOver != nil {
+		// C# converts one definition at a time.
+		for _, base := range definedOver {
+			receiver = fmt.Sprintf("(%s)(%s)", convertToCSTypeName(v.getAliasQualifiedTypeName(base, false)), receiver)
+		}
+	}
+
+	// Nothing here can name the interface below, so golib reads it: Go panics for a nil one where the value is taken.
+	names := make([]string, 0, len(path)-len(cut))
+	owner := stop
+
+	for _, field := range path[len(cut):] {
+		names = append(names, fmt.Sprintf("\"%s\"", removeLeadingSanitizationMarker(embedHopName(field, promotionDeref(owner)))))
+		owner = field.Type()
+	}
+
+	return fmt.Sprintf("builtin.nonnilEmbed(%s, %s)", receiver, strings.Join(names, ", "))
+}
+
+// foreignDefinedOver answers the types that named, a type of this package, is defined over, down to another package's struct
+// type (`type E D`, `type D lib.S`: D and lib.S); nil for any other type, and for a generic one.
+func (v *Visitor) foreignDefinedOver(named *types.Named) (bases []*types.Named) {
+	for range 32 { // a chain of definitions, which has no cycle
+		if named.TypeParams().Len() > 0 || invalidTypeCurrentPackage == nil || named.Obj().Parent() != v.pkg.Scope() {
+			return nil
+		}
+
+		base, isNamed := types.Unalias(v.info.TypeOf(definedTypeSpecRHS(invalidTypeCurrentPackage, named.Obj().Name()))).(*types.Named)
+
+		if !isNamed || base.Obj().Pkg() == nil {
+			return nil
+		}
+
+		bases = append(bases, base)
+
+		if base.Obj().Pkg() != v.pkg {
+			return bases
+		}
+
+		named = base
+	}
+
+	return nil
 }
 
 // methodValueSignature returns the signature of a promoted method value's method (selection depth 2 or more), or nil.

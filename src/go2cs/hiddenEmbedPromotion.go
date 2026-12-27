@@ -16,7 +16,7 @@ import (
 
 // A method promoted through an embedded INTERFACE is reached in two emissions that name the embedded field: a call
 // hops through it, `(~x).decoderI.Decode(o)` (convSelectorExpr), and a method value through a pointer walks to it,
-// `x.Value.decoderI.Decode` (pointerPromotedInterfacePath). An UNEXPORTED field of ANOTHER package is internal to that
+// `x.Value.decoderI.Decode` (promotedInterfacePath). An UNEXPORTED field of ANOTHER package is internal to that
 // package's assembly, so from here neither binds (CS0122): github.com/ugorji/go/codec's `Decoder struct{ decoderI }`,
 // whose Decode gin's msgpack binding calls (atlas class #9). Go reaches the promoted method all the same, and so does
 // C#: go2cs-gen implements the embedded interface on the struct, with a public member per method that forwards to the
