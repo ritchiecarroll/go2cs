@@ -5394,32 +5394,6 @@ Tracked in [#66](https://github.com/ritchiecarroll/go2cs/issues/66).
      a.wg.Wait return within 300 ms, Go still waits. A WaitGroup here holds a reference to its state, made at its
      first use (src/core/sync/waitgroup.cs, WaitGroupState). A copied Mutex and RWMutex are locks of their own, as in Go. -->
 
-## <a id="go-or-defer-of-a-generic-function-with-a-defined-slice-type-does-not-build"></a>`go` or `defer` of a generic function over `[]T` does not build with a slice of a defined type {#go-or-defer-of-a-generic-function-with-a-defined-slice-type-does-not-build}
-
-**Symptom.** The build stops with CS0123, "No overload for 'show<@string>(slice<@string>)' matches delegate 'Action<names>'":
-
-```go
-type names []string
-
-func show[T any](xs []T) { fmt.Println(len(xs)) }
-
-func main() {
-	xs := names{"a", "b"}
-	defer show(xs) // CS0123, and so does go show(xs)
-	show(xs)       // right
-}
-```
-
-A map (`map[K]V`) and an array (`[2]T`) are the same. **Cause.** The C# code hands the function and its argument to a helper, which
-expects a function over the argument's own type, `names`, and `show` is one over `[]string`.
-
-**Workaround.** Convert the argument: `go show([]string(xs))`.
-
-Tracked in [#184](https://github.com/ritchiecarroll/go2cs/issues/184).
-<!-- 2026-12-27 (C2 from C3's report of 06:13Z, finding 5; J442, COORD 20261227T062544Z). Run on linux/amd64 with 1.26.12.1 beside
-     go1.26.12: `go` and `defer`, each CS0123; the workaround for both, and the plain call, equal to Go. A function that is not
-     generic is right (a []string, map, array, func, chan and pointer parameter, each with a defined type). -->
-
 ## <a id="a-write-through-the-address-of-a-func-literals-pointer-parameter-is-lost"></a>A write through the address of a function literal's pointer parameter is lost {#a-write-through-the-address-of-a-func-literals-pointer-parameter-is-lost}
 
 **Symptom.** In a function literal with a pointer parameter `p`, a pointer stored through `&p` does not change `p`. **Nothing
@@ -11008,3 +10982,36 @@ Tracked in [#146](https://github.com/ritchiecarroll/go2cs/issues/146).
      where it reaches an unnamed type. Guard: behavioral row FuncTypeInDefinedType, in two packages, equal to Go. One over a type
      parameter of the declaration stays an error (the entry of an unnamed struct over a type parameter): with a lift of its own an
      assertion to the same type written with `int` would answer false, and two reflect.Type values would differ, in silence. -->
+
+## <a id="go-or-defer-of-a-generic-function-with-a-defined-slice-type-does-not-build"></a>With go2cs 1.26.12.2 or earlier, `go` or `defer` of a generic function over `[]T` does not build with a slice of a defined type {#go-or-defer-of-a-generic-function-with-a-defined-slice-type-does-not-build}
+
+**Symptom.** The build stopped with CS0123, "No overload for 'show<@string>(slice<@string>)' matches delegate 'Action<names>'":
+
+```go
+type names []string
+
+func show[T any](xs []T) { fmt.Println(len(xs)) }
+
+func main() {
+	xs := names{"a", "b"}
+	defer show(xs) // CS0123, and so did go show(xs)
+	show(xs)       // right
+}
+```
+
+It was the same for a map (`map[K]V`) and an array (`[2]T`). Two forms stopped a plain call too, with CS0411: the results of a call
+as the arguments, `two(pair())` for `func two[T any](xs []T, n int)` and `func pair() (names, int)`; and a parameter of a defined
+generic type, `func show[T any](xs list[T])` with `type list[T any] []T`, called with a `[]string`.
+
+**Cause.** The C# code handed the function and its argument to a helper, which expected a function over the argument's own type,
+`names`, and `show` is one over `[]string`. In the two plain calls C# could not infer the type arguments that Go infers.
+
+**Workaround.** Convert the argument, `go show([]string(xs))`, or write the type arguments, `two[string](pair())`.
+
+**Fixed in the release after 1.26.12.2.** Convert again with that release.
+
+Tracked in [#184](https://github.com/ritchiecarroll/go2cs/issues/184).
+<!-- Issue 184, J442 (C2, claude/c2-j442-go-generic-defined-slice, 2026-12-27); found by C3 (its report of 2026-12-27 06:13Z, finding 5).
+     goDeferValueToInterfaceArg takes the lambda form for a generic callee whose argument is a defined type and its parameter not, or
+     the other way round; callPassesNamedCompositeToCompositeParam reads a spread call's results and the reverse direction. Guard: the
+     row GoDeferBoxedInterfaceArg, generic.go, red at 210937e5d8 (CS0123, CS0411). -->
