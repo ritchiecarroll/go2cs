@@ -2251,6 +2251,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckLaterDeclaredUnnamedStruct() => CheckTarget("LaterDeclaredUnnamedStruct");
 
     [TestMethod]
+    public void CheckLaterValuePanics() => CheckTarget("LaterValuePanics");
+
+    [TestMethod]
     public void CheckLazyPackageVars() => CheckTarget("LazyPackageVars");
 
     [TestMethod]

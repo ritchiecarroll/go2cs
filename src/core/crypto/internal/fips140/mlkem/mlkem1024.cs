@@ -339,8 +339,7 @@ internal static (slice<byte> K, slice<byte> c) kemEncaps1024(/*[1568]*/ ж<array
     g.Write(m[..]);
     g.Write(ek.h[..]);
     var G = g.Sum(default);
-    K = G[..(int)(SharedKeySize)];
-    var r = G[(int)(SharedKeySize)..];
+    (K, var r) = (G[..(int)(SharedKeySize)], G[(int)(SharedKeySize)..]);
     c = pkeEncrypt1024(cc, ref builtin.nonnil(ref ek).encryptionKey1024, Ꮡm, r);
     return (K, c);
 }
