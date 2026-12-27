@@ -3307,36 +3307,31 @@ Tracked in [#149](https://github.com/ritchiecarroll/go2cs/issues/149).
      initialization. The cure (O2, a non-generic layout twin per closing field, exposed as ref slice<T>) is the .5
      seat stacked on this one. -->
 
-## <a id="a-defined-type-over-another-packages-func-or-struct-alias-is-refused"></a>A defined type over another package's func or struct alias is refused {#a-defined-type-over-another-packages-func-or-struct-alias-is-refused}
+## <a id="a-defined-type-over-another-packages-func-or-struct-alias-is-refused"></a>A defined type over another package's func or struct alias is refused where the alias has unexported names {#a-defined-type-over-another-packages-func-or-struct-alias-is-refused}
 
-**Symptom.** Converting a package stops with error `GO2CS2023`, naming each declaration of a defined type over an
-alias of a func or struct literal type that the package does not declare itself:
+**Symptom.** Converting a package stops with error `GO2CS2023`, naming each declaration of a defined type over another
+package's alias of a func or struct literal type, where that literal has a field, a method or a type that the other package does
+not export:
 
 ```go
 // package lib
-type FA = func(int) bool
-type STA = struct{ M int }
+type STA = struct{ M, count int }
+type FA = func(hidden) bool
 
 // package main
-type DF lib.FA
 type DST lib.STA
+type DF lib.FA
 ```
 
-A same-package alias of such an alias (`type A = lib.FA; type DF A`), an alias reached through a dot import, and an
-instantiated generic alias (`type DF lib.G[int]` with `type G[T any] = func(T) bool`) are refused the same way.
+**Cause.** go2cs declares a defined type over an alias as it declares the type over the literal the alias names: `type DF
+func(int) bool` is a delegate, `type DST struct{ M int }` a struct with its field. The names above cannot be written in this
+package, in Go as in C#, and a wrapper of the alias could not be called or have its fields read. So go2cs refuses it.
 
-**Cause.** go2cs declares a defined type over an alias exactly as it declares the type over the literal the alias
-names (`type DF func(int) bool` is a delegate, `type DST struct{ M int }` a struct with its field). For a func or
-struct, it builds that declaration from the literal's own syntax, which only the package that declares the alias
-holds. Declared from the alias's spelling instead, the type was a wrapper that could not be called or have its fields
-read, and the package did not compile, so go2cs refuses it. A pointer is not refused: a defined type over any named
-pointer type, an alias included, declares its pointer struct from the go/types target.
+**Workaround.** Declare the type in the package of the alias, or export the names.
 
-A same-package alias of any kind converts, and so does another package's alias of a slice, array, map, chan,
-pointer or interface type.
-
-**Workaround.** Declare the type over the literal (`type DF func(int) bool`), or declare the alias in the package that
-defines the type.
+With go2cs 1.26.12.1 or earlier, every defined type over another package's func or struct alias is refused, unexported names or
+not. That is fixed on master after go2cs 1.26.12.1, in the converter; on 1.26.12.1, declare the type over the literal
+(`type DF func(int) bool`), or declare the alias in the package that defines the type.
 
 Tracked in [#116](https://github.com/ritchiecarroll/go2cs/issues/116).
 
@@ -3346,6 +3341,9 @@ Tracked in [#116](https://github.com/ritchiecarroll/go2cs/issues/116).
      so no package converted today is refused. P3's full read (205455Z) found the pointer was never this class: base
      already declared `type LP lib.PA` as `partial class LP /*ж<nint>*/` through visitIdent's definedOverNamedPointer,
      written through; it left the refusal, and the row's LP line pins it. -->
+<!-- 2026-12-27 (C4, claude/c4-fix-defined-over-foreign-alias; issue 116): the literal is written from the go/types type
+     (aliasTargetLiteral.go) and takes the alias's place before the conversion. Row DefinedOverForeignLiteralAlias;
+     TestDefinedOverAliasTargetRefused has the refusals that are left. -->
 
 ## <a id="a-slice-a-generic-function-builds-of-a-pointer-type-argument-is-not-found-by-a-type-assertion"></a>An assertion can miss a slice, map, func or pointer built of a generic function's pointer type argument {#a-slice-a-generic-function-builds-of-a-pointer-type-argument-is-not-found-by-a-type-assertion}
 

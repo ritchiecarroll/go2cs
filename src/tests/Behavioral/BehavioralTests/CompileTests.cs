@@ -928,6 +928,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckDefinedNamedPointer() => CheckTarget("DefinedNamedPointer");
 
     [TestMethod]
+    public void CheckDefinedOverForeignLiteralAlias() => CheckTarget("DefinedOverForeignLiteralAlias");
+
+    [TestMethod]
     public void CheckDefinedOverForeignNamedMap() => CheckTarget("DefinedOverForeignNamedMap");
 
     [TestMethod]

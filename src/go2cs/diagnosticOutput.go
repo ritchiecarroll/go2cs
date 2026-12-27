@@ -232,10 +232,10 @@ const (
 	// conversion is refused, naming the declaration (genericNamedPointerRefusal.go).
 	diagnosticGenericNamedPointerRefused = "GO2CS2022"
 
-	// diagnosticDefinedOverAliasTargetRefused: a defined type over an alias of a func, pointer or struct literal type
-	// that no declaration of the converting package spells: another package's alias, one reached through a dot import
-	// or an alias of such an alias, or an instantiated generic alias. The emitters for those kinds read the literal's
-	// syntax (definedOverAliasTargetRefusal.go).
+	// diagnosticDefinedOverAliasTargetRefused: a defined type over another package's alias of a func or struct literal
+	// type with a name that package does not export, reached directly, through a dot import or an alias of such an
+	// alias, or by an instantiated generic alias. The emitters for those kinds read the literal's syntax, which the
+	// converting package cannot write then (definedOverAliasTargetRefusal.go).
 	diagnosticDefinedOverAliasTargetRefused = "GO2CS2023"
 
 	// diagnosticGenericDefinedInterfaceRefused: a defined type over a NAMED interface whose `using` alias would need type
