@@ -926,6 +926,10 @@ func collectPublicizedTypes(pkg *types.Package, fset *token.FileSet) {
 // exported one, since the generated method is public whatever the Go method's case, and the members are those of the
 // INSTANTIATED interface, so a generic embed's type arguments are substituted. The interface may be another
 // package's: its members can still name this package's types through its type arguments.
+//
+// An embedded type's exported METHODS are promoted too. go2cs-gen writes no public forwarder for one whose signature
+// names an internal type, so `type DayBuilder struct{ *builder }` had no Append in another package where
+// `func (b *builder) Append(v int) *builder` was the only thing to name builder (CS1061; J482).
 func collectPromotedMemberTypes(st *types.Struct, pkg *types.Package, visited map[*types.Struct]bool) {
 	if visited[st] {
 		return
@@ -963,6 +967,8 @@ func collectPromotedMemberTypes(st *types.Struct, pkg *types.Package, visited ma
 		if named.Obj().Pkg() != pkg {
 			continue
 		}
+
+		collectMethodSignatureUnexportedTypes(named, pkg)
 
 		embedded, ok := named.Underlying().(*types.Struct)
 

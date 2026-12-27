@@ -625,9 +625,9 @@ func shapeWitnessPhantomConstraint(tp *types.TypeParam) bool {
 // generic that appends to a []T it is handed and returns it was refused (GO2CS2006): the widening copy the proxy route
 // takes would lose the write the caller sees through its own backing array.
 func shapeWitnessForeignConstraint(tp *types.TypeParam) bool {
-	named, ok := types.Unalias(tp.Constraint()).(*types.Named)
+	named := shapeWitnessNamedConstraint(tp)
 
-	if !ok || tp.Obj().Pkg() == nil {
+	if named == nil || tp.Obj().Pkg() == nil {
 		return false
 	}
 
@@ -2666,7 +2666,7 @@ func (v *Visitor) shapeWitnessMintsInterface(iface *types.Named) bool {
 		}
 
 		for _, tp := range decl.tps {
-			if named, ok := types.Unalias(tp.Constraint()).(*types.Named); ok && named.Origin().Obj() == obj {
+			if named := shapeWitnessNamedConstraint(tp); named != nil && named.Origin().Obj() == obj {
 				return true
 			}
 		}
@@ -2683,7 +2683,7 @@ func (v *Visitor) shapeWitnessBaseName(iface *types.Named) string {
 		return shapeWitnessElemName(iface.Origin().Obj(), v.pkg)
 	}
 
-	name := v.getCSharpTypeName(iface.Origin())
+	name := v.getCSharpTypeName(overOwnTypeParams(iface.Origin()))
 
 	if i := strings.Index(name, "<"); i >= 0 {
 		name = name[:i]
@@ -4528,14 +4528,16 @@ func (v *Visitor) shapeWitnessInterfaceDecl(named *types.Named) (string, string)
 
 	if len(typeParams) > 0 {
 		constraintRef = fmt.Sprintf("%s<%s>", base, strings.Join(typeParams, ", "))
-	} else if constraintInterfaceTakesImplementer(named) {
-		constraintRef = fmt.Sprintf("%s<%s>", base, selfName)
 	}
 
 	// A witness interface declared for another package's interface constrains its generic witness by that interface, over
 	// the witness's own type parameters when the interface is generic. The base name is this package's, and names no type.
 	if v.shapeWitnessMintsInterface(named) {
 		constraintRef = v.shapeWitnessDeclType(overOwnTypeParams(named))
+	}
+
+	if constraintInterfaceTakesImplementer(named) {
+		constraintRef += "<" + selfName + ">"
 	}
 
 	own, bases, redeclared := v.shapeWitnessMethods(named)
@@ -6256,7 +6258,7 @@ func shapeWitnessProductionDeclaredInterfaces(pkg *packages.Package) map[*types.
 			// shape on its own. Both readers of this set sit past recordShapeWitnessInterface's early return, which a
 			// foreign interface passes only when this package mints it, and a published family is never minted; so
 			// with the test dropped the set grows by families nothing reads (every TestShapeWitness* holds).
-			if named, ok := types.Unalias(tp.Constraint()).(*types.Named); ok && types.IsInterface(named) {
+			if named := shapeWitnessNamedConstraint(tp); named != nil && types.IsInterface(named) {
 				obj := named.Origin().Obj()
 
 				if obj.Pkg() == nil && isPredeclaredError(named) || obj.Pkg() != nil && obj.Pkg().Path() != pkg.Types.Path() && !shapeWitnessPublishedAtHome(obj) {

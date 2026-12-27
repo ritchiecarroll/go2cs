@@ -1336,6 +1336,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckForeignGenericEmbedMethods() => CheckTarget("ForeignGenericEmbedMethods");
 
     [TestMethod]
+    public void CheckForeignTermMethodConstraint() => CheckTarget("ForeignTermMethodConstraint");
+
+    [TestMethod]
     public void CheckForInitMixedTypes() => CheckTarget("ForInitMixedTypes");
 
     [TestMethod]
@@ -3421,6 +3424,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckParenSelectRecvIfaceCommaOk() => CheckTarget("ParenSelectRecvIfaceCommaOk");
 
     [TestMethod]
+    public void CheckParentNamedAsChild() => CheckTarget("ParentNamedAsChild");
+
+    [TestMethod]
     public void CheckParenTypeConversionCall() => CheckTarget("ParenTypeConversionCall");
 
     [TestMethod]
@@ -3902,6 +3908,9 @@ public class A1_TranspileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckReexecArgv0Token() => CheckTarget("ReexecArgv0Token");
+
+    [TestMethod]
+    public void CheckReflectArrayOverSlice() => CheckTarget("ReflectArrayOverSlice");
 
     [TestMethod]
     public void CheckReflectFieldByNameFunc() => CheckTarget("ReflectFieldByNameFunc");
@@ -5012,6 +5021,9 @@ public class A1_TranspileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckUnsafePointerInferredNoImport() => CheckTarget("UnsafePointerInferredNoImport");
+
+    [TestMethod]
+    public void CheckUnsafePointerKeptSlot() => CheckTarget("UnsafePointerKeptSlot");
 
     [TestMethod]
     public void CheckUnsafePointerKeywordParam() => CheckTarget("UnsafePointerKeywordParam");

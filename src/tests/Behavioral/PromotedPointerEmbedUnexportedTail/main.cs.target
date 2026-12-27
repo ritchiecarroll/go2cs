@@ -156,7 +156,7 @@ internal static partial void main() {
     th.Third.Spin();
     var lh = new localHolder(Ꮡ(new local()));
     lh.local.Bump();
-    var recvʗ1 = p.Plain;
+    var recvʗ1 = p.Plain.nilcheck();
     var bump = recvʗ1.Bump;
     bump();
     fmt.Println(oh.Outer.Bump(), rh.Rev.Plus(5), th.Third.Spin(), lh.local.Bump(), bump());

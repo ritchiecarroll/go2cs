@@ -85,8 +85,10 @@ namespace go;
 /// not admitted, and nothing in the standard library reaches this box.
 /// </para>
 /// </remarks>
-internal sealed class InterfaceHeaderBox<TDst> : ж<TDst>, IInterfaceHeader, IHeaderView
+internal sealed class InterfaceHeaderBox<TDst> : ж<TDst>, IInterfaceHeader, IHeaderView, IHeaderCommit
 {
+    void IHeaderCommit.CommitField() => OnHeaderFieldStore();
+
     private static readonly FieldInfo? s_typeField;
     private static readonly FieldInfo? s_dataField;
     private static readonly MethodInfo? s_fromBox;

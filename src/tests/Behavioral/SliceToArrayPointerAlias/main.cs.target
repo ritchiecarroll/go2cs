@@ -297,6 +297,8 @@ internal static partial void main() {
 
     fmt.Println("array length:", /* len(p) */ (nint)4, len(p.Value));
     fmt.Println("package:", packageFirst(), packageArray.Clone());
+
+    reflected();
 }
 
 internal static tag recvᴛ1ʗ = ((tag)array<byte>.Read(slice<byte>([42, 43]), 2)).Clone();

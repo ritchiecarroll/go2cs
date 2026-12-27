@@ -1822,7 +1822,7 @@ func (v *Visitor) convFuncLit(funcLit *ast.FuncLit, context LambdaContext) strin
 // closure captured it — see processPotentialCapture's varShareFacts arm), whose renders
 // reference the box inside every capturing lambda, so the literal's prologue must declare it
 // (the declaration-param cousins are database/sql beginDC's `ctx` / go/types nify's `x, y`,
-// CS0103). A variadic parameter qualifies by the same rule; it already arrives as `<name>ʗp`.
+// CS0103). A pointer parameter qualifies when its own address is taken, `&p`. A variadic parameter qualifies by the same rule; it already arrives as `<name>ʗp`.
 func (v *Visitor) funcLitHeapBoxParamIdents(funcLit *ast.FuncLit) []*ast.Ident {
 	if funcLit.Type.Params == nil {
 		return nil
@@ -1843,6 +1843,10 @@ func (v *Visitor) funcLitHeapBoxParamIdents(funcLit *ast.FuncLit) []*ast.Ident {
 			}
 
 			if _, isPointer := types.Unalias(obj.Type()).(*types.Pointer); isPointer {
+				if v.literalPointerParamIsBoxedLocal(obj, funcLit.Body) {
+					boxed = append(boxed, ident)
+				}
+
 				continue
 			}
 

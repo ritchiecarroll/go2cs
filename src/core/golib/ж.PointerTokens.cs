@@ -494,6 +494,13 @@ namespace go;
     internal static bool IsElementWord(object? source, nuint number) =>
         IsIdentityToken(number) && source is INilPointer element and not IUnsafePointer && ElementWord(element) == number;
 
+    // The element that number, an ElementWord or one stepped from it, names in a slice's or a string's storage, and the bytes
+    // left inside that element. Null where the storage is not known, or is collected.
+    internal static object? ElementOfWord(nuint number, out nuint inside) =>
+        ElementStorages.Element(orderTokenOfWord(number), out inside);
+
+    private static nuint orderTokenOfWord(nuint number) => number & ~(nuint)(IdentityBand & ~TagBit);
+
     // The next id of the ONE id space identity tokens and ж tokens share: 29 bits, never 0.
     internal static ulong NextIdentity()
     {
@@ -797,7 +804,7 @@ namespace go;
         // An element token over a managed backing array remembers that backing, so a number stepped from it by the
         // element's Go size resolves to the sibling element (C45-INTERIOR-REACH (a), ж.ElementStorage.cs).
         if (box is IElementStorageAnchor anchor)
-            anchor.RememberStorage(token);
+            anchor.RememberStorage(IsElementWord(box, token) ? orderTokenOfWord(token) : token);
 
         // Remember a delegate's METHOD strongly beside the weak box, so the token still answers its
         // name after every delegate sharing it has been collected. Written before the weak store is

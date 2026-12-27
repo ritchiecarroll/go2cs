@@ -1609,8 +1609,10 @@ below). The members are those of the **instantiated** interface, so a generic em
 `getter[int]` publicizes the types of `Get() cell[int]`. The cascade fixpoint applies the same walk to an
 unexported struct another rule publicizes.
 
-A method promoted from an embedded **struct** is not written as a public member of the outer struct, so
-it publicizes nothing, and an interface embedded only in an unexported struct exposes nothing either.
+An exported method promoted from an embedded **struct** is there for another package, so the types its
+signature names are public too: go2cs-gen writes a public forwarder on the outer struct only where every one of them
+is. An unexported method of such a struct publicizes nothing, and neither does an interface embedded only in an
+unexported struct.
 
 Guarded by: the `PromotedMethodSignatureAccess` behavioral test (direct, generic, two-deep and
 unexported-member embeds, with embedded-struct controls, output-compared vs Go) and

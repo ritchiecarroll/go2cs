@@ -151,6 +151,7 @@ public class NativeRootFieldDirectTests
         PanicException panic = Assert.ThrowsException<PanicException>(() => nilRoot.of(ᏑPort), "a nil root has no field: Go panics at &p.f");
 
         StringAssert.Contains(panic.Message, "nil pointer dereference");
+        Assert.ThrowsException<PanicException>(() => nilRoot.of(PortWithoutAGoName), "and so does a field with no known Go layout");
     }
 
     // ---- identity arms: each keeps today's route ----

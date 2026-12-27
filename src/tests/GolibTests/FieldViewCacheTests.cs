@@ -10,7 +10,7 @@ namespace GolibTests;
 /// Guards the field-view cache (golib <c>ж.Views.cs</c>, docs/phase4/DESIGN-field-view-cache.md): a
 /// box's <c>of()</c> returns ONE cached <c>FieldRefBox</c> per (box, accessor) for the box's life,
 /// the slot on consumer-type boxes (<c>SlottedStandardBox&lt;T&gt;</c>) and on views, the weak table
-/// for every other box, the nil box never caching. The arms are the design's §5: identity across
+/// for every other box, the nil box having no view (Go panics there). The arms are the design's §5: identity across
 /// calls (the contract the address-keyed semaphores key on — equal views are now the SAME object),
 /// the +8/+0 byte split by type, a chain's inner hop caching on the outer view's slot, the fallback
 /// for a box minted before its type flipped, the nil box, a negative arm that disables the cache

@@ -4738,7 +4738,8 @@ func Shown[T interface {
 
 `Unused` calls no method, so it keeps its one parameter and its clause names the term alone. A union of a number and a struct
 beside a method (`interface{ Small | Wide; Add(T) T }`) shares no operator, and its clause is the witness only.
-Guarded by the `TermMethodForeignType` behavioral test.
+Guarded by the `TermMethodForeignType` and `ForeignTermMethodConstraint` behavioral tests and by
+`TestShapeWitnessSelectsForeignTerms` in `shapeWitnessValuePair_test.go`.
 <!-- 2026-12-27 (P2, issue 143). Before it the importer wrote a record for time.Duration at the interface, and the adapter class
      go2cs-gen made of it could not implement the term's static operators (CS0535). -->
 

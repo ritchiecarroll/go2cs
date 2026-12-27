@@ -132,25 +132,28 @@ Tracked in [#67](https://github.com/ritchiecarroll/go2cs/issues/67).
 
 Go code can view a slice as its header, `h := (*reflect.SliceHeader)(unsafe.Pointer(&b))`, and change the slice by
 storing into the header; a string has `reflect.StringHeader`, and a struct of the same shape works the same way. A store
-to a field (`h.Len = n`) and of the whole header (`*h = other`) change `b`, as in Go. These do not:
+to a field (`h.Len = n`), of the whole header (`*h = other`), and one that reflection makes change `b`, as in Go. So does a
+store through the address of a slice's length or capacity, `p := &h.Len; *p = n`, also when `unsafe.Add` computes the address
+from `&b` or from `h`. These do not:
 
-- a store through a pointer to one of the fields, `p := &h.Len; *p = n`, or through an address computed from the header
-  with `unsafe.Add` and `unsafe.Offsetof`;
-- a store through a pointer whose type is a type parameter, `func set[P ~*H](p P, n int) { (*p).Len = n }`, and a store
-  or swap in a generic function that is handed header pointers, `func set[T any](p *T, v T) { *p = v }`;
-- a store by reflection, `reflect.ValueOf(h).Elem().Field(1).SetInt(n)` or `.Elem().Set(v)`;
-- a store to a header embedded by value in a larger struct laid over another struct, `(*outer)(unsafe.Pointer(&v)).Len = n`
-  with `type outer struct { id int; header }`.
+- a store through the address of another field: `p := &h.Data; *p = d`, and `&h.Len` of a string's header;
+- a store or swap in a generic function that is handed header pointers, `func set[T any](p *T, v T) { *p = v }`. With the
+  pointer itself as the type parameter, `func set[P ~*H](p P, v H) { *p = v }`, the store works.
 
-After one of these the next use of `h` panics and says so. If nothing uses `h` again the store is lost with no word, and a
-store of the last form always is. The conversion warns at `&h.Len` and at the last form (`GO2CS2029`) when the package it is
-in, or the package that declares the type, converts an `unsafe.Pointer` to that header, or to that struct. The other forms
-get no warning.
+After one of these the next use of `h` panics and says so. If nothing uses `h` again the store is lost with no word. The
+conversion warns where that address is taken and where the pointer is handed to the generic function (`GO2CS2029`), when the
+package it is in, or the package that declares the type, converts an `unsafe.Pointer` to that header, or to a struct that holds
+it.
 
-A header that is a named field of such a struct, `(*outer)(unsafe.Pointer(&v)).h.Len = n` or `.h = other`, is stored as in
-Go. It panics by name where the `*outer` is a function's parameter or a method's receiver, where the header is two
-structs deep, and where it is a string's header. So do a store through a header in an array or a slice of headers laid over other memory, and one through
-`unsafe.Slice` of the header pointer.
+A header that is a field of a larger struct laid over another struct, `(*outer)(unsafe.Pointer(&v)).h.Len = n` or `.h = other`,
+is stored as in Go, and so is an embedded one, `.Len = n` with `type outer struct { id int; header }`. The store panics by name
+where the `*outer` is a function's parameter or a method's receiver, where the header is two structs deep, and where it is a
+string's header. So do a store through a header in an array or a slice of headers laid over other memory, one through
+`unsafe.Slice` of the header pointer, a slice read as an array of numbers, `(*[3]uintptr)(unsafe.Pointer(&b))`, and the length
+of a string through an address that `unsafe.Add` computes.
+
+A slice whose `Data` was stored through the header while its length was stored through `&h.Len` panics by name ("half stored
+through the header") when the two did not make a whole slice on the way. Store all three words one way.
 
 A header built through a new cast at each store, `(*reflect.SliceHeader)(unsafe.Pointer(&b)).Data = d` and then the same
 for `Len` and `Cap`, has two more limits, and neither is reported. The goroutine that stored the first field must store the
@@ -194,6 +197,11 @@ Tracked in [#67](https://github.com/ritchiecarroll/go2cs/issues/67).
      ten forms, each with and without a later use of h, against go run.
      2026-12-22, P6 (claude/p6-header-read-back, COORD 20261222T090154Z, P3 20261222T085739Z): the header that is a named
      field commits; it was lost with no word at fold 2 and refused by name before the seat.
+     2026-12-27, P6 (claude/p6-i24-header-stores, issue 67): the address of a slice's length and capacity (golib's
+     SliceWordBox), reflection, the pointer of a type parameter's type, and the embedded header. Lost in 1.26.12.1 and
+     before. A string's length is an int in golib's @string and Data is a reference, so neither has a word to point at.
+     Rows HeaderStoreCommits ("word", "reflection", "type parameter", "embedded in a viewed struct"); GolibTests
+     SliceWordPointerTests.
      2026-12-22, P6 (claude/p6-header-read-back-fold, COORD 20261222T175432Z, P3 20261222T174949Z, findings 1 and 4): the
      warning where the converted pointer or the header's address is passed on (headerValueStore.go), and the slice or string
      kept in native memory, measured with an mmap probe against go run. -->
@@ -205,8 +213,8 @@ field through `sp := (*[]unsafe.Pointer)(p)`, or as a slice of `struct{ p unsafe
 (`*vp = new(int32)`, `**vp = 3`, `*sp = append(*sp, q)`) and a nil test work as in Go. These stores do not reach the field:
 
 - `*vp` as the target of a `range` or of a `select`'s receive;
-- one made by a function of another package that is handed `vp`, unless that package converts to the same type itself, and by
-  reflection, `reflect.ValueOf(vp).Elem().Set(v)`;
+- one made by a function of another package that is handed `vp`, unless that package converts to the same type itself
+  (reflection stores as in Go);
 - one made by generic code, `func set[T any](p *T, v T) { *p = v }` or a method of `type holder[T any] struct{ p *T }`, also of
   the same package;
 - one to an element, `(*sp)[i] = q`, or by `copy` or a function of another package that is handed the slice.
@@ -254,9 +262,10 @@ moved by arithmetic to a pointer field beside it is not recognized: the load ans
 go2cs 1.26.11.1 also reads a wrong map through such a pointer **with no message**.
 
 In 1.26.12.1 the pointer that reflect answers for a slice or a string carries its number only, so
-`reflect.NewAt(v.Type().Elem(), v.UnsafePointer())` reads a zero element and loses a write, both **with no message**. On that
-version take the element's own pointer, `v.Index(0).Addr().UnsafePointer()`. From 1.26.12.2 on, `v.UnsafePointer()` reads and
-writes the element.
+`reflect.NewAt(v.Type().Elem(), v.UnsafePointer())` reads a zero element and loses a write, both **with no message**.
+`unsafe.String((*byte)(v.UnsafePointer()), n)` over a `[]byte` ends the process with an `AccessViolationException`, and
+`atomic.AddInt64` over such a pointer panics with a nil dereference. On that version take the element's own pointer,
+`v.Index(0).Addr().UnsafePointer()`. From 1.26.12.2 on, `v.UnsafePointer()` reads and writes the element.
 
 After 1.26.12.2, go2cs converts such a helper as what it is, a function that returns its argument, so the pointer still names
 the variable, and `*(*map[string]any)(p)`, `*(*chan int)(p)` and a struct of one pointer are read from the word. A package that goes
@@ -288,58 +297,6 @@ Tracked in [#70](https://github.com/ritchiecarroll/go2cs/issues/70).
      Widened on the same stack (T33, COORD 2026-12-08, one pointer family): the view is GoReflect.TryConvertPointer,
      which the interface header's store takes too, and it reaches every pair go2cs's own cast aliases (a struct read as
      its first field's defined type, a narrow view read at its root's type, a first-field view read as its container). -->
-
-## <a id="a-pointer-made-from-the-number-of-a-slice-reads-zero"></a>A pointer made from `reflect.Value.Pointer` of a slice or a string does not reach the elements {#a-pointer-made-from-the-number-of-a-slice-reads-zero}
-
-**Symptom.** Go allows the number that `reflect.Value.Pointer` returns to be converted back in the same expression:
-
-```go
-v := reflect.ValueOf([]int{1, 2, 3})
-p := reflect.NewAt(v.Type().Elem(), unsafe.Pointer(v.Pointer()))
-fmt.Println(p.Elem().Int()) // Go prints 1
-p.Elem().SetInt(9)          // Go writes the first element
-```
-
-Here `p` points to a new zero value: the read gives 0 and the write does not reach the slice, **with no message**. The same holds for a
-slice of any element type and for a string. Without `reflect.NewAt`, `*(*int)(unsafe.Pointer(v.Pointer()))` panics with a nil dereference
-or a refusal, and so does `unsafe.Pointer(v.Pointer() + unsafe.Sizeof(int(0)))`. The number of a pointer, `reflect.ValueOf(&x).Pointer()`,
-and `v.Index(1).UnsafeAddr()` do reach the variable.
-
-**Cause.** The number that `Pointer` returns for a slice or a string is not registered as the place of its first element.
-
-**Workaround.** Take the element's own pointer: `reflect.NewAt(v.Type().Elem(), v.Index(0).Addr().UnsafePointer())`. For the bytes of a
-string `s`, use `unsafe.StringData(s)`.
-<!-- 2026-12-27 (J484, COORD 20261227T153150Z; 17 lines of a probe of C3's), measured by P6. go2cs 1.26.12.1 as published, linux-x64,
-     go1.26.12: []int, []byte, []float64, []string, a slice of structs with a string, a slice of arrays and a string: 0 or empty, and the
-     write lost; the direct conversion and the one with an offset panic. The way round equals go run for int, byte, string and struct. -->
-
-## <a id="reflect-newat-with-an-array-type-over-a-slices-element-reads-zeros"></a>`reflect.NewAt` with an array type over a slice's elements reads zeros or panics {#reflect-newat-with-an-array-type-over-a-slices-element-reads-zeros}
-
-**Symptom.** A pointer to a slice's element, read as an array through `reflect.NewAt`, does not view the slice:
-
-```go
-s := []int{1, 2, 3}
-a := reflect.NewAt(reflect.TypeOf([2]int{}), reflect.ValueOf(s).Index(0).Addr().UnsafePointer()).Elem()
-fmt.Println(a.Interface()) // Go prints [1 2]
-a.Index(1).SetInt(9)       // Go writes s[1]
-```
-
-With 1.26.12.1 this prints `[0 0]` and the write is lost, both **with no message**, for every element type, and so does
-`reflect.ValueOf(s).UnsafePointer()` in place of the element's pointer. From 1.26.12.2 on, the slice's own pointer panics with
-`go2cs: reflect.NewAt: a pointer to int read as *[?]int`, and so does an element's pointer when the element is a string, a pointer or a struct
-that holds one. The pointer of an element that is a number still reads zeros.
-
-`(*[2]string)(reflect.ValueOf(s).UnsafePointer())` over a slice of strings panics too. Without reflect, `(*[2]string)(unsafe.Pointer(&s[0]))`
-is right.
-
-**Cause.** An array in go2cs is a view of an array object, and `reflect.NewAt` does not find the slice's storage behind the pointer to an
-element.
-
-**Workaround.** Convert the slice to an array pointer, as Go allows since 1.17: `(*[2]int)(s)`, or through reflect
-`reflect.ValueOf(s).Slice(0, 2).Convert(reflect.TypeFor[*[2]int]())`. Both read and write the slice.
-<!-- 2026-12-27 (J485, COORD 20261227T153150Z), measured by P6, linux-x64, go1.26.12. go2cs 1.26.12.1 as published: int, byte, string and a
-     struct with a string: zeros and a lost write over both pointers; a slice of pointers, a nil dereference. The same program at the tree
-     of the release after 1.26.12.2: the panics above; int and byte over the element's pointer, zeros. Convert equals go run in both. -->
 
 ## <a id="a-struct-viewed-as-another-struct-of-another-field-order-reads-only-its-scalars"></a>A struct viewed as another struct of another field order is read field by field only {#a-struct-viewed-as-another-struct-of-another-field-order-reads-only-its-scalars}
 
@@ -381,30 +338,31 @@ Tracked in [#103](https://github.com/ritchiecarroll/go2cs/issues/103).
 
 ## <a id="unsafe-pointer-slot-write"></a>A write through `(*unsafe.Pointer)(unsafe.Pointer(&p))` does not reach every `p` {#unsafe-pointer-slot-write}
 
-`(*unsafe.Pointer)(unsafe.Pointer(&p))`, where `p` is a variable of another type than `unsafe.Pointer`, reads `p` as
-in Go when `p` is itself one pointer, a `*T`. Over a struct it does not read the struct's first pointer field: for
-`v := struct{ p, q *int }{p: &x}`, `(*int)(atomic.LoadPointer((*unsafe.Pointer)(unsafe.Pointer(&v)))) == &x` is
-false, where Go says true. A `*T` that was given the address of a struct of another type panics by name at the first
+`(*unsafe.Pointer)(unsafe.Pointer(&p))`, where `p` is a variable of another type than `unsafe.Pointer`, is a pointer to the
+word that `p` begins with. Where that word is a pointer `*T`, a map, a channel or a func, or `p` is itself an integer of a
+pointer's size, a read and a write reach `p` as in Go: in place, through a variable, a field, an element or a parameter that
+keeps the pointer, by the functions of `sync/atomic`, under `defer` and `go`, and in a tuple assignment.
+These do not, and each says so:
+
+- The conversion stops with `GO2CS2027` at a write into a smaller integer, a string, a slice, an interface or a named pointer
+  type (`type P *int`), or into a struct or an array that begins with one of these or with an integer.
+- The program panics by name at a write through a kept pointer, `a := (*unsafe.Pointer)(unsafe.Pointer(&s)); *a = v`, into a
+  string, a slice, an interface or a named pointer type, and at a write into a map, a channel or a func variable of a value
+  that is not one.
+- A generic function that is handed the pointer, `func set[T any](p *T, v T) { *p = v }`, panics by name when it reads or writes it.
+
+A `*T` that was given the address of a struct of another type panics by name at the first
 read through it when that struct holds a pointer and its fields do not line up with `T`'s, a string where `T` has a
 pointer for example; Go reads the other struct's memory. A `uintptr` that was given the address of a pointer variable
-and is read back as `**int` panics by name too. A write through it reaches `p` as in Go in these forms:
+and is read back as `**int` panics by name too.
 
-- `p` a `*T`, any `unsafe.Pointer` value: one assignment, `*(*unsafe.Pointer)(unsafe.Pointer(&p)) = v`, or
-  `atomic.StorePointer`, `atomic.SwapPointer` or `atomic.CompareAndSwapPointer` on it, also under `defer` and `go`.
-- `p` a `uintptr`, any `unsafe.Pointer` value: one assignment.
-- `p` a map or a channel, the value `nil` or the word of another variable of `p`'s type,
-  `*(*unsafe.Pointer)(unsafe.Pointer(&p2))`: one assignment.
-
-The assignment can be a `for` loop's post statement, and `&p` can be any pointer to such a variable, such as a
-parameter. Any other write in those places stops the conversion with `GO2CS2027`, naming it: one into a struct, a
-number such as `int64`, a string, a slice or a named pointer type, another value into a map or a channel, an atomic
-write into anything but a `*T`, or an assignment inside a tuple. Three writes are not caught, and are lost: one through
-the converted pointer held in a variable first, `a := (*unsafe.Pointer)(unsafe.Pointer(&p)); *a = v`, one through it
-handed to a function that writes `*a`, and `atomic.StorePointer` called through a func value,
-`f := atomic.StorePointer; f((*unsafe.Pointer)(unsafe.Pointer(&p)), v)`. Workaround: write `p` through its own type,
-`p = (*T)(v)`, or keep it in an `atomic.Pointer[T]`; read a struct's field by name.
+Workaround: write `p` through its own type, `p = (*T)(v)`, or keep it in an `atomic.Pointer[T]`.
 
 Tracked in [#68](https://github.com/ritchiecarroll/go2cs/issues/68).
+<!-- 2026-12-27, P6 (claude/p6-i25-pointer-slot-view, issue 68): a conversion that is kept or written in a tuple names the
+     variable (golib's PointerVariableView), and so does the first word of a struct or an array at every use. In 1.26.12.1 the
+     kept write was lost with no word and the struct's word was the struct's own address. Row UnsafePointerKeptSlot, 57 forms
+     against go run; unsafeSlotWrite_test.go. -->
 <!-- 2026-12-21, claude/g-unsafe-slot-write (COORD's L1 seat, ruled a cure 2026-12-20): the conversion's carrying form
      (convCallExpr.go reinterpretManagedEmission) is a fresh box over the slot's word, so every write landed in that box;
      the cure writes the slot's own box (unsafeSlotWrite.go, golib sync/atomic doc_impl.cs's ж<ж<T>> overloads), and
@@ -427,15 +385,15 @@ Tracked in [#68](https://github.com/ritchiecarroll/go2cs/issues/68).
      saved-variable gap is runtime/stack.go's ppu, dormant raw-metal: a cure would carry the slot through the saved
      variable's lifetime, sized out of the seat. -->
 
-## <a id="a-typed-pointer-stored-through-an-unsafe-pointer-variables-address-panics"></a>A typed pointer stored through an `unsafe.Pointer` variable's address panics {#a-typed-pointer-stored-through-an-unsafe-pointer-variables-address-panics}
+## <a id="a-typed-pointer-stored-through-an-unsafe-pointer-variables-address-panics"></a>A pointer variable read as a pointer to a named array panics {#a-typed-pointer-stored-through-an-unsafe-pointer-variables-address-panics}
 
-`*(**T)(unsafe.Pointer(&up)) = &x`, where `up` is an `unsafe.Pointer` variable, panics with `runtime error:
-dereference of a managed pointer with no address`, where Go stores `&x` in `up`. Workaround: `up =
-unsafe.Pointer(&x)`. A read or a store through `(**arr)(unsafe.Pointer(&p))`, where `p` is a `*[3]int` variable and `arr` is
-`type arr [3]int`, panics with the same text. Workaround: convert `p` itself, `q := (*arr)(p)`, and store with
-`p = (*[3]int)(q)`.
+A read or a store through `(**arr)(unsafe.Pointer(&p))`, where `p` is a `*[3]int` variable and `arr` is
+`type arr [3]int`, panics with `runtime error: dereference of a managed pointer with no address`. Workaround: convert `p`
+itself, `q := (*arr)(p)`, and store with `p = (*[3]int)(q)`.
 
 Tracked in [#68](https://github.com/ritchiecarroll/go2cs/issues/68).
+<!-- 2026-12-27, P6 (claude/p6-i25-pointer-slot-view, issue 68): this entry also held `*(**T)(unsafe.Pointer(&up)) = &x` over an
+     unsafe.Pointer variable, which works now (golib's PointerWordViews.cs) and moved to Issues in older versions. -->
 <!-- 2026-12-22, claude/c1-native-memory-fast-path (COORD): the `(**arr)` sentence, measured on go1.26.12 against the
      converted probe at d061da9372 plus this branch: Go prints 2 and stores; the read and the store both panic by name, and
      the workaround reads and writes the one array. -->
@@ -2661,8 +2619,8 @@ Tracked in [#208](https://github.com/ritchiecarroll/go2cs/issues/208).
 <!-- P4, 2026-12-16, class N of the client-go unit-test scout (COORD 161940Z ruling 3, option c; revised COORD
      204548Z after the reviewer measured that a //go:noinline callee taking the interface prints panicwrap in Go 3 of 3,
      so the nil-pointer text needs the call devirtualized inside one function). All three routes follow the rule:
-     route 1, go2cs-gen ImplementGenerator's pointer adapter (ImplementGenerator.cs:1201 (`ValueMethodRecvCall`), and
-     :1313 (`ValueMethodRecvCall`) for a struct of another package, fold 2 after the reviewer's MUST-FIX 235126Z);
+     route 1, go2cs-gen ImplementGenerator's pointer adapter (ImplementGenerator.cs:1206 (`ValueMethodRecvCall`), and
+     :1318 (`ValueMethodRecvCall`) for a struct of another package, fold 2 after the reviewer's MUST-FIX 235126Z);
      route 2, InterfaceShellEmitter's typed shell; route 3, golib GoShellBinding.Invoke (the Native AOT tier); and
      golib error<T>. Measured with go1.26.12, 3 runs each: NilPointerValueReceiverCall's conversion and call in one
      closure prints the nil-pointer text under Go, so that arm prints only that the panic is a runtime.Error.
@@ -2882,6 +2840,18 @@ Tracked in [#112](https://github.com/ritchiecarroll/go2cs/issues/112).
      other package's stays where it is declared (writeMergedEmbeddedMethods). Row UnexportedNameIdentity, twomethods.go. The two
      signatures: the shells of InterfaceShellEmitter.cs take one method per name, and without a shell an assertion would be false
      with no message, so they stay loud. Measured on linux/amd64 beside go run at 1.26.12. -->
+
+## <a id="a-method-bound-on-a-nil-pointer-panics-at-the-call"></a>A method bound on a nil pointer to a struct that embeds the method's type panics at the call, not where it is bound {#a-method-bound-on-a-nil-pointer-panics-at-the-call}
+
+**Symptom.** With `type inner struct{ n int }`, `func (i *inner) Name() string` and `type outer struct{ inner }`, a nil
+`p` of type `*outer` and `f := p.Name`, Go panics with a nil pointer dereference at that line, because the method's
+receiver is the address of the field `p.inner`. The converted program binds `f` and panics when `f` is called. A program
+that binds the method and never calls it runs on. A direct call, a deferred call and a `go` statement panic where Go does.
+
+**Workaround.** Test `p != nil` before you bind the method.
+<!-- 2026-12-26 (P6, J378): `var f = () => pʗ1.Name();` for a plain pointer variable. A checked temporary in front of it would
+     stand before every `f := t.Errorf` on a *testing.T. A path through an embedded POINTER has the temporary already, and
+     takes the check there. -->
 
 ## <a id="method-value-past-unexported-embed-refused"></a>A method value bound past another package's unexported embed is refused {#method-value-past-unexported-embed-refused}
 
@@ -3115,142 +3085,6 @@ Tracked in [#116](https://github.com/ritchiecarroll/go2cs/issues/116).
 <!-- 2026-12-27 (C4, claude/c4-fix-defined-over-foreign-alias; issue 116): the literal is written from the go/types type
      (aliasTargetLiteral.go) and takes the alias's place before the conversion. Row DefinedOverForeignLiteralAlias;
      TestDefinedOverAliasTargetRefused has the refusals that are left. -->
-
-## <a id="a-constraint-that-has-a-method-and-another-packages-type-does-not-build"></a>A constraint that has a method and a type of another package does not build {#a-constraint-that-has-a-method-and-another-packages-type-does-not-build}
-
-**Symptom.** A generic type or function whose constraint lists a type of another package, and also has a method, converts, and
-its C# build stops with `CS0315`, or with `CS0310` and `CS0311`. For example, with `D32` and `D64` of a package `dec`, each with the
-method `Add`, and `type Types interface{ D32 | D64 }` there:
-
-```go
-type column[T interface {
-	dec.Types
-	Add(T) T
-}] struct{ values []T }
-
-func (c column[T]) Sum() (sum T) {
-	for _, v := range c.values {
-		sum = sum.Add(v)
-	}
-	return
-}
-
-func main() {
-	fmt.Println(column[dec.D32]{[]dec.D32{1, 2}}.Sum())
-}
-```
-
-It is the same where the method comes from an interface of the other package, `dec.Number[T]`. The Azure Blob client from v1.8.1 on
-is written this way: it imports `github.com/apache/arrow-go`, which lists the types of its package `decimal` so.
-
-**Cause.** In C# a type has to name each interface it meets where it is declared, and `D32` is in a package that is compiled first.
-
-**Workaround.** Leave one of the two out of the constraint. With the method alone, declare `type adder[T any] interface{ Add(T) T }` and
-write `column[T adder[T]]`. With the types alone, write `column[T dec.Types]`, and keep the method beside the values as a func value,
-`dec.D32.Add`.
-
-Tracked in [#202](https://github.com/ritchiecarroll/go2cs/issues/202).
-<!-- 2026-12-27 (P6, J466; COORD 20261227T120442Z). go2cs 1.26.12.1 as published, linux-x64, go1.26.12: the program above, CS0315; the
-     same with dec.Number[T] in place of the method, CS0310 and CS0311. Both workarounds build and print what go run prints. -->
-
-## <a id="a-struct-that-embeds-a-pointer-to-a-generic-struct-of-another-packages-type-can-fail-to-build"></a>A struct that embeds a pointer to a generic struct of another package's type can fail to build {#a-struct-that-embeds-a-pointer-to-a-generic-struct-of-another-packages-type-can-fail-to-build}
-
-**Symptom.** The C# build stops in a generated file, with `CS0117` (`does not contain a definition for 'D32'`) and `CS1525`, for a
-struct converted to an interface when it embeds a pointer to a generic struct, one of the type arguments is a type of another
-package, and an interface method comes from a struct that the generic one embeds:
-
-```go
-type refs struct{ n atomic.Int64 }
-
-func (r *refs) Retain() { r.n.Add(1) }
-
-type base[T any] struct {
-	refs
-	values []T
-}
-
-type D32Builder struct{ *base[dec.D32] }
-
-type retainer interface{ Retain() }
-
-func main() {
-	var r retainer = D32Builder{&base[dec.D32]{}}
-	r.Retain()
-}
-```
-
-It takes a method that uses the address of one of its receiver's fields, as `r.n.Add(1)` does.
-
-**Cause.** The generated code cuts the name of the generic struct at the last dot, which is inside the type argument.
-
-**Workaround.** Declare the method on the outer struct: `func (b D32Builder) Retain() { b.base.Retain() }`. A type argument of your own
-package builds too.
-
-Tracked in [#203](https://github.com/ritchiecarroll/go2cs/issues/203).
-<!-- 2026-12-27 (P6, J481), found behind J466 in github.com/apache/arrow-go's Decimal128Builder. go2cs 1.26.12.1 as published, linux-x64,
-     go1.26.12: the shape above, by value and by pointer, and with two type arguments; both ways round equal go run. -->
-
-## <a id="a-method-promoted-from-an-unexported-struct-can-be-missing-in-another-package"></a>A method promoted from an unexported struct can be missing in another package {#a-method-promoted-from-an-unexported-struct-can-be-missing-in-another-package}
-
-**Symptom.** The C# build stops with `CS1061` or `CS1929` where a package calls a method of another package's exported struct, when the
-struct has it from an unexported struct that it embeds, and the method's parameters or results name an unexported type:
-
-```go
-package arr
-
-type builder struct{ days []int }
-
-func (b *builder) Append(v int) *builder { b.days = append(b.days, v); return b }
-
-type DayBuilder struct{ *builder }
-
-func NewDayBuilder() DayBuilder { return DayBuilder{&builder{}} }
-```
-
-A program that imports `arr` and calls `arr.NewDayBuilder().Append(1)` does not build. It builds where an exported function of `arr`
-names the same type, as `func New() *builder` does, and calls inside `arr` are right.
-
-**Cause.** An unexported type is `internal` in C#, and so is a method that names it. go2cs makes such a type public where an exported
-function, field or method names it, and does not look at the promoted methods.
-
-**Workaround.** In the package that declares the struct, declare the method on it:
-`func (d DayBuilder) Append(v int) *builder { return d.builder.Append(v) }`.
-
-Tracked in [#204](https://github.com/ritchiecarroll/go2cs/issues/204).
-<!-- 2026-12-27 (P6, J482; COORD 20261227T145713Z), found beside J466. go2cs 1.26.12.1 as published, linux-x64, go1.26.12: the program
-     above, CS1061; an embed by value whose method returns the embedded type, CS1061; both beside a type that an exported function
-     names, CS1929 for the pointer. The way round equals go run. -->
-
-## <a id="a-pointer-method-past-an-unexported-pointer-embed-does-not-build"></a>A pointer method past another package's unexported pointer embed does not build {#a-pointer-method-past-an-unexported-pointer-embed-does-not-build}
-
-**Symptom.** The C# build stops with `CS0122` ("inaccessible due to its protection level") where a package calls a pointer method that another
-package's exported struct has from an embedded pointer to an unexported struct, when the method is declared deeper than that struct:
-
-```go
-package arr
-
-type Base struct{ n int }
-
-func (b *Base) Add(v int) { b.n += v }
-
-type builder struct{ Base }
-
-type DayBuilder struct{ *builder }
-
-func NewDayBuilder() DayBuilder { return DayBuilder{&builder{}} }
-```
-
-A program that imports `arr` and calls `days.Add(1)` on a `DayBuilder` does not build. When the method is declared on `builder` itself the
-call builds, except on a value that has no address: `arr.NewDayBuilder().Add(1)` stops with `CS1510` and `m["a"].Add(1)`, for a map
-`m`, with `CS0206`. An unexported struct that is embedded by value is right, and so are calls inside `arr`.
-
-**Cause.** go2cs writes the call through each embedded field, and an unexported field is `internal` in C#.
-
-**Workaround.** In the package that declares the struct, declare the method on it:
-`func (d DayBuilder) Add(v int) { d.builder.Add(v) }`.
-<!-- 2026-12-27 (P6, J486; COORD 20261227T154116Z), found behind J466 in the shape of arrow-go's builders. go2cs 1.26.12.1 as published,
-     linux-x64, go1.26.12: the program above, CS0122; the same with a generic unexported struct and with an alias as its embed; the method
-     on the pointer embed itself over a call's result, CS1510, and over a map's element, CS0206. The way round equals go run. -->
 
 ## <a id="an-interface-method-that-writes-an-unnamed-struct-out-does-not-build-in-every-package"></a>An interface method that writes an unnamed struct out can fail to build in another package {#an-interface-method-that-writes-an-unnamed-struct-out-does-not-build-in-every-package}
 
@@ -5452,67 +5286,6 @@ Tracked in [#66](https://github.com/ritchiecarroll/go2cs/issues/66).
      a.wg.Wait return within 300 ms, Go still waits. A WaitGroup here holds a reference to its state, made at its
      first use (src/core/sync/waitgroup.cs, WaitGroupState). A copied Mutex and RWMutex are locks of their own, as in Go. -->
 
-## <a id="a-write-through-the-address-of-a-func-literals-pointer-parameter-is-lost"></a>A write through the address of a function literal's pointer parameter is lost {#a-write-through-the-address-of-a-func-literals-pointer-parameter-is-lost}
-
-**Symptom.** In a function literal with a pointer parameter `p`, a pointer stored through `&p` does not change `p`. **Nothing
-reports it.** For the program below Go prints `2`, and go2cs prints `1`:
-
-```go
-type node struct {
-	v    int
-	next *node
-}
-
-func main() {
-	skip := func(head *node, v int) *node {
-		for pp := &head; *pp != nil && (*pp).v == v; {
-			*pp = (*pp).next
-		}
-		return head
-	}
-	fmt.Println(skip(&node{1, &node{v: 2}}, 1).v)
-}
-```
-
-It is the same when a function that the literal calls writes through `&p`, as `json.Unmarshal(data, &p)` does for a nil `p`. A
-declared function or method, a parameter that is not a pointer, and the address of a field, `&p.next`, are right.
-
-**Cause.** `&p` makes a pointer to a copy of the parameter there.
-
-**Workaround.** Take the address of a local variable: `first := head`, then `&first`, and use `first` from there on.
-
-Tracked in [#197](https://github.com/ritchiecarroll/go2cs/issues/197).
-<!-- 2026-12-27 (P6, J460; COORD 20261227T103609Z). The same with 1.26.11.1 and 1.26.12.1, run on linux-x64 beside go run of the same Go
-     release (1.26.11.1 with the released converter and packages): stored in the literal, by a function it calls, by a literal inside it,
-     through unsafe, in a package variable's literal, and in a literal called at once, deferred or started by go: each lost. The
-     workaround equals Go. addressTakenPointerParams boxes such a parameter of a declaration only. -->
-
-## <a id="reflects-slice-and-bytes-of-an-array-over-part-of-a-buffer-return-a-copy"></a>`reflect.Value.Slice` of an array over part of a buffer returns a copy {#reflects-slice-and-bytes-of-an-array-over-part-of-a-buffer-return-a-copy}
-
-**Symptom.** A write through `Slice` or `Bytes` of a `reflect.Value` does not reach the buffer, when the value is an array that a pointer
-conversion laid over part of a slice or of a larger array. **Nothing reports it.** For the program below Go prints `7`, and go2cs
-prints `0`:
-
-```go
-func main() {
-	buf := make([]byte, 64)
-	v := reflect.ValueOf((*[8]byte)(buf[40:])).Elem()
-	v.Slice(2, 5).Index(0).SetUint(7)
-	fmt.Println(buf[42])
-}
-```
-
-It is the same with `(*[8]byte)(unsafe.Pointer(&buf[40]))`, with `&buf[0]`, and with other element types. Reading is right, and so are
-`v.Index(2).SetUint(7)`, `v.Set`, `reflect.Copy`, an array that covers the whole buffer, an element of an array of arrays, and the same code
-without `reflect`.
-
-**Workaround.** Give `reflect` a slice, not the array: `reflect.ValueOf(buf[40:48]).Slice(2, 5)`.
-
-Tracked in [#198](https://github.com/ritchiecarroll/go2cs/issues/198).
-<!-- 2026-12-27 (J462, found by the A reviewer; P6's program, COORD 20261227T104952Z). The same with 1.26.11.1 and 1.26.12.1, run on
-     linux-x64 beside go run of the same Go release (1.26.11.1 with the released converter and packages): 17 forms, 8 of them lost.
-     Value.Slice takes the window from arrayStorage's array, a copy for a view; Index stores through the pointer. -->
-
 ## <a id="issues-in-older-versions"></a>Issues in older versions {#issues-in-older-versions}
 
 These issues are fixed and affect only the releases each entry names.
@@ -5534,6 +5307,204 @@ These issues are fixed and affect only the releases each entry names.
      releases before 1.26.11.1". The named-context shift entry below is in 1.26.11.1 itself (its Limitations bullet is
      at nuget-1.26.11.1, line 236 of that tag's Limitations page) and cured on master, so the sentence now says what every entry here
      shares. -->
+
+## <a id="a-pointer-made-from-the-number-of-a-slice-reads-zero"></a>With go2cs 1.26.12.2 or earlier, a pointer made from `reflect.Value.Pointer` of a slice or a string does not reach the elements {#a-pointer-made-from-the-number-of-a-slice-reads-zero}
+
+**Symptom.** Go allows the number that `reflect.Value.Pointer` returns to be converted back in the same expression:
+
+```go
+v := reflect.ValueOf([]int{1, 2, 3})
+p := reflect.NewAt(v.Type().Elem(), unsafe.Pointer(v.Pointer()))
+fmt.Println(p.Elem().Int()) // Go prints 1
+p.Elem().SetInt(9)          // Go writes the first element
+```
+
+Here `p` points to a new zero value: the read gives 0 and the write does not reach the slice, **with no message**. The same holds for a
+slice of any element type and for a string. Without `reflect.NewAt`, `*(*int)(unsafe.Pointer(v.Pointer()))` panics with a nil dereference
+or a refusal, and so does `unsafe.Pointer(v.Pointer() + unsafe.Sizeof(int(0)))`. The number of a pointer, `reflect.ValueOf(&x).Pointer()`,
+and `v.Index(1).UnsafeAddr()` do reach the variable.
+
+**Cause.** The number that `Pointer` returns for a slice or a string was not registered as the place of its first element.
+
+**Fix.** A later go2cs, with the `go.*` packages of its release. With an older one, take the element's own pointer: `reflect.NewAt(v.Type().Elem(), v.Index(0).Addr().UnsafePointer())`. For the bytes of a
+string `s`, use `unsafe.StringData(s)`.
+<!-- 2026-12-27 (J484, COORD 20261227T153150Z; 17 lines of a probe of C3's), measured by P6. go2cs 1.26.12.1 as published, linux-x64,
+     go1.26.12: []int, []byte, []float64, []string, a slice of structs with a string, a slice of arrays and a string: 0 or empty, and the
+     write lost; the direct conversion and the one with an offset panic. The way round equals go run for int, byte, string and struct.
+     2026-12-27 (P6): cured. The number finds the storage while something in the program holds the slice, as Go asks. Row
+     ReflectArrayOverSlice, GolibTests SliceNumberGivenBackTests. -->
+
+## <a id="reflect-newat-with-an-array-type-over-a-slices-element-reads-zeros"></a>With go2cs 1.26.12.2 or earlier, `reflect.NewAt` with an array type over a slice's elements reads zeros or panics {#reflect-newat-with-an-array-type-over-a-slices-element-reads-zeros}
+
+**Symptom.** A pointer to a slice's element, read as an array through `reflect.NewAt`, does not view the slice:
+
+```go
+s := []int{1, 2, 3}
+a := reflect.NewAt(reflect.TypeOf([2]int{}), reflect.ValueOf(s).Index(0).Addr().UnsafePointer()).Elem()
+fmt.Println(a.Interface()) // Go prints [1 2]
+a.Index(1).SetInt(9)       // Go writes s[1]
+```
+
+With 1.26.12.1 this prints `[0 0]` and the write is lost, both **with no message**, for every element type, and so does
+`reflect.ValueOf(s).UnsafePointer()` in place of the element's pointer. From 1.26.12.2 on, the slice's own pointer panics with
+`go2cs: reflect.NewAt: a pointer to int read as *[?]int`, and so does an element's pointer when the element is a string, a pointer or a struct
+that holds one. The pointer of an element that is a number still reads zeros.
+
+`(*[2]string)(reflect.ValueOf(s).UnsafePointer())` over a slice of strings panics too. Without reflect, `(*[2]string)(unsafe.Pointer(&s[0]))`
+is right.
+
+**Cause.** An array in go2cs is a view of an array object, and `reflect.NewAt` did not find the slice's storage behind the pointer to an
+element.
+
+**Fix.** A later go2cs, with the `go.*` packages of its release. With an older one, convert the slice to an array pointer, as Go allows since 1.17: `(*[2]int)(s)`, or through reflect
+`reflect.ValueOf(s).Slice(0, 2).Convert(reflect.TypeFor[*[2]int]())`. Both read and write the slice.
+<!-- 2026-12-27 (J485, COORD 20261227T153150Z), measured by P6, linux-x64, go1.26.12. go2cs 1.26.12.1 as published: int, byte, string and a
+     struct with a string: zeros and a lost write over both pointers; a slice of pointers, a nil dereference. The same program at the tree
+     of the release after 1.26.12.2: the panics above; int and byte over the element's pointer, zeros. Convert equals go run in both.
+     2026-12-27 (P6): cured, with it the pointer of a [4]int read as a *[2]int through NewAt, which had four elements, and
+     whose Set of a [2]string emptied the other two. Row ReflectArrayOverSlice. -->
+
+## <a id="a-constraint-that-has-a-method-and-another-packages-type-does-not-build"></a>With go2cs 1.26.12.2 or earlier, a constraint that has a method and a type of another package does not build {#a-constraint-that-has-a-method-and-another-packages-type-does-not-build}
+
+**Symptom.** A generic type or function whose constraint lists a type of another package, and also has a method, converts, and
+its C# build stops with `CS0315`, or with `CS0310` and `CS0311`. For example, with `D32` and `D64` of a package `dec`, each with the
+method `Add`, and `type Types interface{ D32 | D64 }` there:
+
+```go
+type column[T interface {
+	dec.Types
+	Add(T) T
+}] struct{ values []T }
+
+func (c column[T]) Sum() (sum T) {
+	for _, v := range c.values {
+		sum = sum.Add(v)
+	}
+	return
+}
+
+func main() {
+	fmt.Println(column[dec.D32]{[]dec.D32{1, 2}}.Sum())
+}
+```
+
+It is the same where the method comes from an interface of the other package, `dec.Number[T]`. The Azure Blob client from v1.8.1 on
+is written this way: it imports `github.com/apache/arrow-go`, which lists the types of its package `decimal` so.
+
+**Cause.** In C# a type has to name each interface it meets where it is declared, and `D32` is in a package that is compiled first.
+
+**Fix.** A later go2cs, with the `go.*` packages of its release. With an older one, leave one of the two out of the constraint. With the method alone, declare `type adder[T any] interface{ Add(T) T }` and
+write `column[T adder[T]]`. With the types alone, write `column[T dec.Types]`, and keep the method beside the values as a func value,
+`dec.D32.Add`.
+
+Tracked in [#202](https://github.com/ritchiecarroll/go2cs/issues/202).
+<!-- 2026-12-27 (P6, J466; COORD 20261227T120442Z). go2cs 1.26.12.1 as published, linux-x64, go1.26.12: the program above, CS0315; the
+     same with dec.Number[T] in place of the method, CS0310 and CS0311. Both workarounds build and print what go run prints.
+     2026-12-27 (P6): cured, each method of the constraint is called through a witness of the type argument (the reference,
+     "A constraint with a type term and methods takes its implementer as a type argument"). Row ForeignTermMethodConstraint. -->
+
+## <a id="a-struct-that-embeds-a-pointer-to-a-generic-struct-of-another-packages-type-can-fail-to-build"></a>With go2cs 1.26.12.2 or earlier, a struct that embeds a pointer to a generic struct of another package's type can fail to build {#a-struct-that-embeds-a-pointer-to-a-generic-struct-of-another-packages-type-can-fail-to-build}
+
+**Symptom.** The C# build stops in a generated file, with `CS0117` (`does not contain a definition for 'D32'`) and `CS1525`, for a
+struct converted to an interface when it embeds a pointer to a generic struct, one of the type arguments is a type of another
+package, and an interface method comes from a struct that the generic one embeds:
+
+```go
+type refs struct{ n atomic.Int64 }
+
+func (r *refs) Retain() { r.n.Add(1) }
+
+type base[T any] struct {
+	refs
+	values []T
+}
+
+type D32Builder struct{ *base[dec.D32] }
+
+type retainer interface{ Retain() }
+
+func main() {
+	var r retainer = D32Builder{&base[dec.D32]{}}
+	r.Retain()
+}
+```
+
+It takes a method that uses the address of one of its receiver's fields, as `r.n.Add(1)` does.
+
+**Cause.** The generated code cut the name of the generic struct at the last dot, which is inside the type argument.
+
+**Fix.** A later go2cs, with the `go.*` packages of its release. With an older one, declare the method on the outer struct: `func (b D32Builder) Retain() { b.base.Retain() }`. A type argument of your own
+package builds too.
+
+Tracked in [#203](https://github.com/ritchiecarroll/go2cs/issues/203).
+<!-- 2026-12-27 (P6, J481), found behind J466 in github.com/apache/arrow-go's Decimal128Builder. go2cs 1.26.12.1 as published, linux-x64,
+     go1.26.12: the shape above, by value and by pointer, and with two type arguments; both ways round equal go run.
+     2026-12-27 (P6): cured in go2cs-gen, the name comes from the type itself. Row EmbeddedGenericPromotion. -->
+
+## <a id="a-method-promoted-from-an-unexported-struct-can-be-missing-in-another-package"></a>With go2cs 1.26.12.2 or earlier, a method promoted from an unexported struct can be missing in another package {#a-method-promoted-from-an-unexported-struct-can-be-missing-in-another-package}
+
+**Symptom.** The C# build stops with `CS1061` or `CS1929` where a package calls a method of another package's exported struct, when the
+struct has it from an unexported struct that it embeds, and the method's parameters or results name an unexported type:
+
+```go
+package arr
+
+type builder struct{ days []int }
+
+func (b *builder) Append(v int) *builder { b.days = append(b.days, v); return b }
+
+type DayBuilder struct{ *builder }
+
+func NewDayBuilder() DayBuilder { return DayBuilder{&builder{}} }
+```
+
+A program that imports `arr` and calls `arr.NewDayBuilder().Append(1)` does not build. It builds where an exported function of `arr`
+names the same type, as `func New() *builder` does, and calls inside `arr` are right.
+
+**Cause.** An unexported type is `internal` in C#, and so is a method that names it. go2cs made such a type public where an exported
+function, field or method names it, and did not look at the promoted methods.
+
+**Fix.** A later go2cs, with the `go.*` packages of its release. With an older one, in the package that declares the struct, declare the method on it:
+`func (d DayBuilder) Append(v int) *builder { return d.builder.Append(v) }`.
+
+Tracked in [#204](https://github.com/ritchiecarroll/go2cs/issues/204).
+<!-- 2026-12-27 (P6, J482; COORD 20261227T145713Z), found beside J466. go2cs 1.26.12.1 as published, linux-x64, go1.26.12: the program
+     above, CS1061; an embed by value whose method returns the embedded type, CS1061; both beside a type that an exported function
+     names, CS1929 for the pointer. The way round equals go run.
+     2026-12-27 (P6): cured, the types that a promoted method names are public too. Row PromotedThroughExportedForeignEmbed. -->
+
+## <a id="a-pointer-method-past-an-unexported-pointer-embed-does-not-build"></a>With go2cs 1.26.12.2 or earlier, a pointer method past another package's unexported pointer embed does not build {#a-pointer-method-past-an-unexported-pointer-embed-does-not-build}
+
+**Symptom.** The C# build stops with `CS0122` ("inaccessible due to its protection level") where a package calls a pointer method that another
+package's exported struct has from an embedded pointer to an unexported struct, when the method is declared deeper than that struct:
+
+```go
+package arr
+
+type Base struct{ n int }
+
+func (b *Base) Add(v int) { b.n += v }
+
+type builder struct{ Base }
+
+type DayBuilder struct{ *builder }
+
+func NewDayBuilder() DayBuilder { return DayBuilder{&builder{}} }
+```
+
+A program that imports `arr` and calls `days.Add(1)` on a `DayBuilder` does not build. When the method is declared on `builder` itself the
+call builds, except on a value that has no address: `arr.NewDayBuilder().Add(1)` stops with `CS1510` and `m["a"].Add(1)`, for a map
+`m`, with `CS0206`. An unexported struct that is embedded by value is right, and so are calls inside `arr`.
+
+**Cause.** go2cs wrote the call through each embedded field, and an unexported field is `internal` in C#.
+
+**Fix.** A later go2cs, with the `go.*` packages of its release. With an older one, in the package that declares the struct, declare the method on it:
+`func (d DayBuilder) Add(v int) { d.builder.Add(v) }`.
+<!-- 2026-12-27 (P6, J486; COORD 20261227T154116Z), found behind J466 in the shape of arrow-go's builders. go2cs 1.26.12.1 as published,
+     linux-x64, go1.26.12: the program above, CS0122; the same with a generic unexported struct and with an alias as its embed; the method
+     on the pointer embed itself over a call's result, CS1510, and over a map's element, CS0206. The way round equals go run.
+     2026-12-27 (P6): cured, the call goes to the forwarder that the outer struct has. A method value and a deferred call past
+     such an embed stay refused by name (GO2CS2026). Row PromotedUnexportedEmbedChain. -->
 
 ## <a id="a-generic-type-converted-to-one-generic-interface-by-two-choices-of-its-type-parameters-does-not-build"></a>With go2cs 1.26.12.2 or earlier, a generic type converted to one generic interface by two choices of its type parameters does not build {#a-generic-type-converted-to-one-generic-interface-by-two-choices-of-its-type-parameters-does-not-build}
 
@@ -5814,12 +5785,78 @@ func newHandle(v any) uintptr { h := last.Add(1); handles.Store(h, v); return h 
 func value(h uintptr) any     { v, _ := handles.Load(h); return v }
 func deleteHandle(h uintptr)  { handles.Delete(h) }
 ```
-
-Tracked in [#137](https://github.com/ritchiecarroll/go2cs/issues/137).
 <!-- 2026-12-25 (C3, on COORD's word). Measured on linux/amd64 with the packages of 90b6bccf64: NewHandle, NewHandle beside an import
      of runtime, and the blank import, NU1101 each; the same with 1.26.11.1 (NewHandle). With import "C", GO2CS2001 with -cgo. The table was
      run beside Go. From a source tree (-go2cspath) the build fails too, CS0246 at `using cgo = runtime.cgo_package;`. 2026-12-26 (P6, issue 137): `-stdlib` converts
      runtime/cgo with handle.go alone (stdLibPartialPackages). Guard: behavioral test RuntimeCgoHandle. -->
+
+## <a id="a-write-through-the-address-of-a-func-literals-pointer-parameter-is-lost"></a>With go2cs 1.26.12.2 or earlier, a write through the address of a function literal's pointer parameter is lost {#a-write-through-the-address-of-a-func-literals-pointer-parameter-is-lost}
+
+**Symptom.** In a function literal with a pointer parameter `p`, a pointer stored through `&p` does not change `p`. **Nothing
+reports it.** For the program below Go prints `2`, and those versions print `1`:
+
+```go
+type node struct {
+	v    int
+	next *node
+}
+
+func main() {
+	skip := func(head *node, v int) *node {
+		for pp := &head; *pp != nil && (*pp).v == v; {
+			*pp = (*pp).next
+		}
+		return head
+	}
+	fmt.Println(skip(&node{1, &node{v: 2}}, 1).v)
+}
+```
+
+It is the same when a function that the literal calls writes through `&p`, as `json.Unmarshal(data, &p)` does for a nil `p`. A
+declared function or method, a parameter that is not a pointer, and the address of a field, `&p.next`, are right.
+
+**Cause.** `&p` made a pointer to a copy of the parameter there.
+
+**Fix.** Fixed in the release after 1.26.12.2; convert again with it.
+
+**Workaround on 1.26.12.2 or earlier.** Take the address of a local variable: `first := head`, then `&first`, and use `first` from there on.
+<!-- 2026-12-27 (P6, J460; COORD 20261227T103609Z). The same with 1.26.11.1 and 1.26.12.1, run on linux-x64 beside go run of the same Go
+     release (1.26.11.1 with the released converter and packages): stored in the literal, by a function it calls, by a literal inside it,
+     through unsafe, in a package variable's literal, and in a literal called at once, deferred or started by go: each lost. The
+     workaround equals Go. addressTakenPointerParams boxed such a parameter of a declaration only.
+     Cured the same day (P6, claude/p6-j460-literal-pointer-param): the literal declares a variable for it at entry, as a declaration
+     does. Row PointerParamAddressOf (literals.go), red before. -->
+
+Tracked in [#197](https://github.com/ritchiecarroll/go2cs/issues/197).
+
+## <a id="reflects-slice-and-bytes-of-an-array-over-part-of-a-buffer-return-a-copy"></a>With go2cs 1.26.12.2 or earlier, `reflect.Value.Slice` of an array over part of a buffer returns a copy {#reflects-slice-and-bytes-of-an-array-over-part-of-a-buffer-return-a-copy}
+
+**Symptom.** A write through `Slice` or `Bytes` of a `reflect.Value` does not reach the buffer, when the value is an array that a pointer
+conversion laid over part of a slice or of a larger array. **Nothing reports it.** For the program below Go prints `7`, and those
+versions print `0`:
+
+```go
+func main() {
+	buf := make([]byte, 64)
+	v := reflect.ValueOf((*[8]byte)(buf[40:])).Elem()
+	v.Slice(2, 5).Index(0).SetUint(7)
+	fmt.Println(buf[42])
+}
+```
+
+It is the same with `(*[8]byte)(unsafe.Pointer(&buf[40]))`, with `&buf[0]`, and with other element types. Reading is right, and so are
+`v.Index(2).SetUint(7)`, `v.Set`, `reflect.Copy`, an array that covers the whole buffer, an element of an array of arrays, and the same code
+without `reflect`.
+
+**Fix.** Fixed in the release after 1.26.12.2; build with its packages.
+
+**Workaround on 1.26.12.2 or earlier.** Give `reflect` a slice, not the array: `reflect.ValueOf(buf[40:48]).Slice(2, 5)`.
+<!-- 2026-12-27 (J462, found by the A reviewer; P6's program, COORD 20261227T104952Z). The same with 1.26.11.1 and 1.26.12.1, run on
+     linux-x64 beside go run of the same Go release (1.26.11.1 with the released converter and packages): 17 forms, 8 of them lost.
+     Cured the same day (P6, claude/p6-j462-array-window-slice): golib's slice of an array copied an array that is a window over a longer
+     backing, and now shares it. Row SliceToArrayPointerAlias (reflected.go), red before; GolibTests ArrayWindowSliceTests. -->
+
+Tracked in [#198](https://github.com/ritchiecarroll/go2cs/issues/198).
 
 ## <a id="a-method-that-names-its-receivers-type-parameters-otherwise-than-the-type"></a>With go2cs 1.26.12.2 or earlier, a method that names its receiver's type parameters otherwise than the type does may not build {#a-method-that-names-its-receivers-type-parameters-otherwise-than-the-type}
 
@@ -6858,6 +6895,20 @@ Tracked in [#159](https://github.com/ritchiecarroll/go2cs/issues/159).
      RuntimeFeature.IsDynamicCodeSupported=false on it, where the row and 13 of the first 14 cases stopped before. No
      Native AOT build was made for it. -->
 
+## <a id="a-write-through-a-kept-unsafe-pointer-to-a-variable-is-lost"></a>With go2cs 1.26.12.2 or earlier, a write through a kept `*unsafe.Pointer` to a variable is lost {#a-write-through-a-kept-unsafe-pointer-to-a-variable-is-lost}
+
+**Symptom.** After `a := (*unsafe.Pointer)(unsafe.Pointer(&p))`, where `p` is a `*T`, a map, a channel, a func or a `uintptr`,
+`*a = v` does not change `p`. **It is silent.** So does a function that is handed `a` and writes `*a`, and
+`atomic.StorePointer` called through a func value. A read of a struct's first pointer that way,
+`*(*unsafe.Pointer)(unsafe.Pointer(&s))`, answers the address of `s`. The reverse, `*(**T)(unsafe.Pointer(&up)) = &x` with `up` an
+`unsafe.Pointer` variable, panics with `runtime error: dereference of a managed pointer with no address`.
+
+**Fix.** A later go2cs, with the `go.*` packages of its release. With an older one, write `p` through its own type,
+`p = (*T)(v)`, and `up = unsafe.Pointer(&x)`; read a struct's field by name.
+<!-- 2026-12-27, P6 (claude/p6-i25-pointer-slot-view, issue 68): the program of row UnsafePointerKeptSlot at 1.26.12.1's behaviour
+     (cf82c89f2b): 2 of the first 24 forms answer as Go does, 13 lose the write or read the wrong word, 9 panic. The next
+     release's number goes in when it is known. -->
+
 ## <a id="an-array-inside-a-struct-or-an-array-and-its-own-first-element-are-unequal-as-unsafe-pointer"></a>With go2cs 1.26.12.1 or earlier, an array inside a struct or an array, and its own first element, are unequal as `unsafe.Pointer` {#an-array-inside-a-struct-or-an-array-and-its-own-first-element-are-unequal-as-unsafe-pointer}
 
 **Symptom.** For `x` a struct with a `[4]int` field `arr`, `unsafe.Pointer(&x.arr) == unsafe.Pointer(&x.arr[0])` is
@@ -7243,6 +7294,55 @@ Tracked in [#131](https://github.com/ritchiecarroll/go2cs/issues/131).
      2026-12-26 (P1, claude/p1-jan-error-constraint; J239): cured. A package declares error's witnesses for its own
      generics, since no package declares error (shapeWitness.go, nonSelfConstraintProxy.go). Row ErrorConstraint, red with the
      converter of a6dc9887b8. The entry moved here from the open ones, its cause left out. -->
+
+## <a id="the-address-of-a-field-behind-a-nil-pointer-does-not-panic"></a>With go2cs 1.26.12.2 or earlier, the address of a field behind a nil embedded pointer does not panic {#the-address-of-a-field-behind-a-nil-pointer-does-not-panic}
+
+**Symptom.** With `type leaf struct{ n int }`, `type branch struct{ leaf }` and `type tree struct{ *branch }`, a zero
+`tree` named `t` and `func (l *leaf) IsNil() bool { return l == nil }`, `t.IsNil()` is false. In Go the call panics with
+a nil pointer dereference, because the receiver is the address of a field behind the nil `t.branch`. It is silent where
+the method never reads its receiver. The same holds for `&t.leaf` and `&t.n`, for `f := t.IsNil`, for a method
+expression, and for a call through an interface that holds `&t`. `go t.IsNil()` panics in the new goroutine and not at
+the statement, so a `recover` around the statement does not see it.
+
+**Fix.** Fixed in the release after 1.26.12.2, except for [a method bound on a nil pointer
+variable](#a-method-bound-on-a-nil-pointer-panics-at-the-call).
+
+**Workaround on 1.26.12.2 or earlier.** Test the embedded pointer, `t.branch != nil`, before the call or before you take the address.
+<!-- 2026-12-26 (P6, J378): a struct's constructor sets a nil pointer field to a box that is nil, and `of` gave a view of it.
+     `of` on such a box now panics, and a bound, deferred or spawned method takes `.nilcheck()` on the pointer its value embed
+     lies behind. Pinned by the row PromotedNilEmbedded, red at 41428c7ddc. -->
+
+## <a id="reflect-gives-a-nil-unsafe-pointer-as-a-nil-interface"></a>With go2cs 1.26.12.2 or earlier, `reflect` gives a nil `unsafe.Pointer` as a nil interface {#reflect-gives-a-nil-unsafe-pointer-as-a-nil-interface}
+
+**Symptom.** `reflect.ValueOf([]unsafe.Pointer{nil}).Index(0).Interface() == nil` is true, and `%T` of the result prints
+`<nil>`. In Go the interface holds an `unsafe.Pointer` that is nil: the comparison is false, and `x.(unsafe.Pointer)`
+succeeds. It is silent. The same holds for a field, a map's value, `reflect.Zero`, the result of `Call`, and for a store
+by `reflect` of such a value into an interface. A defined type, `type handle unsafe.Pointer`, is right.
+
+**Fix.** Fixed in the release after 1.26.12.2.
+
+**Workaround on 1.26.12.2 or earlier.** Test `v.IsNil()` before `v.Interface()`, and use `any(unsafe.Pointer(nil))` where it is true.
+<!-- 2026-12-26 (P6, J377): GoReflect.CanonicalNilPointer looked for a NilInstance on the unsafe.Pointer class, which has none.
+     Pinned by section 11 of the row ReflectTypedNilInterface, red at 41428c7ddc. -->
+
+## <a id="a-package-named-like-the-directory-below-it-is-taken-for-the-package-there"></a>With go2cs 1.26.12.2 or earlier, a package named like the directory below it is taken for the package there {#a-package-named-like-the-directory-below-it-is-taken-for-the-package-there}
+
+**Symptom.** A program imports two packages, one in the directory of the other, and both have the inner directory's name. In
+`k8s.io/client-go`, `discovery/cached` is `package memory` and holds a directory `memory` that is `package memory` too. The build
+stops with `error CS0433: The type 'memory_package' exists in both`, or with errors that say one package has no such member. A
+program that imports one of the two builds.
+
+**Cause.** go2cs keeps the directory of a package named unlike it, so the outer package was the class `memory_package` in the
+namespace `discovery.cached`. That is where the inner one is.
+
+**Fix.** Fixed in the release after 1.26.12.2: the namespace of the outer package is marked, `discovery.cachedΔ`. C# code that names the
+outer package has to say the new name. One case stays: an inner directory that is a Go module of its own, with its own `go.mod`,
+is not seen from the outer package, and the two still clash.
+
+**Workaround on 1.26.12.2 or earlier.** Import one of the two in each program. Where the module is yours, rename one of the packages.
+<!-- 2026-12-27 (P4 found it; P6, J412). client-go-cs, 55 modules, 1,107 packages: 28 are named unlike their directory, one of them
+     has such a directory below, discovery/cached. The standard library has none. Guards: behavioral test ParentNamedAsChild,
+     TestAPackageNamedLikeItsChildDirectoryIsMarked (which pins the module of its own). -->
 
 ## <a id="a-type-with-thousands-of-methods-takes-the-c-compiler-very-long"></a>With go2cs 1.26.11.1 or earlier, a type with thousands of methods takes the C# compiler very long {#a-type-with-thousands-of-methods-takes-the-c-compiler-very-long}
 

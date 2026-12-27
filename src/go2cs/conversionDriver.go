@@ -539,7 +539,7 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 
 		var projectName, projectFileName, projectFileContents string
 		projectName, packageNamespace = getProjectName(packageInputPath, options)
-		packageNamespace = namespaceWithDirectorySegment(packageNamespace, pkg.PkgPath, pkg.Name)
+		packageNamespace = namespaceWithDirectorySegment(packageNamespace, pkg.PkgPath, pkg.Name, pkg.Dir)
 		currentPackageGorootVendored = isGorootVendoredDir(packageInputPath, options.goRoot)
 		packageHoistsLiterals = literalsHoistedFor(packageInputPath, options)
 

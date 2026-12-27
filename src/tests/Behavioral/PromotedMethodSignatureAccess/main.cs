@@ -28,7 +28,7 @@ partial struct Conn {
     public nint N;
 }
 
-partial struct token {
+public partial struct token {
     internal @string s;
 }
 
@@ -42,7 +42,7 @@ partial struct Lexer {
     /*embed*/ internal lexBase lexBase;
 }
 
-partial struct cursor {
+public partial struct cursor {
     internal nint i;
 }
 

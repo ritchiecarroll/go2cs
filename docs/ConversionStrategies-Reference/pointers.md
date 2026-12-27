@@ -442,6 +442,7 @@ A package-level global of **pointer type** whose address is taken — `var head 
 1. **One star is ONE deref.** `*pp` on a `**T` yields a `*T` — a single `.Value`/`.ValueSlot` hop, never two. <!-- history: an older arm added an extra .Value per pointer depth, double-dereferencing every single-star of a double-pointer field; runtime mheap.go's specialsIter walk failed CS0029 in both assignment directions. --> A genuine `**pp` is two nested `StarExpr`s, each contributing its own hop. Likewise a *field read through an explicit single star* on a `**T` — `(*outer.ptr).Value` — keeps the base pointer-typed after one star, so normal pointer-base field handling supplies the remaining auto-deref: `(~(outer.ptr.Value)).Value`.
 2. **A deref whose *result* is still reference-like reads `ValueSlot`, not `Value`.** Go's `*pp` may legally yield nil (`*pp != nil` is the loop condition); only *dereferencing* that nil panics. golib's strict `Value` accessor nil-checks the slot, so a deref (or boxed-global property) producing a pointer/slice/map/chan/func/interface value routes through `ж<T>.ValueSlot` — the **identical real slot with no nil check** — and reads *and writes* both persist: `pp.ValueSlot = n` lands in the original global storage. A deref producing a plain **value** keeps the strict `Value` (a nil `*node` deref must panic, as in Go). The boxed global's ref-property follows the same split: `internal static ref ж<node> head => ref Ꮡhead.ValueSlot;` for the pointer-typed global, `=> ref Ꮡg.Value;` for a value-typed one.
 3. **`&global` on an addressed global is the identity box, never a copy.** `&allm` (where `var allm *m` is boxed) emits `Ꮡallm` — the existing box — not `Ꮡ(allm)`, which would heap-allocate a *copy* and silently disconnect writes. And `&(*pprev).alllink` (address of a field behind one explicit star) peels the star and goes through the field-box accessor: `(pprev.ValueSlot).of(m.Ꮡalllink)` (rule 2 — `*pprev` yields a pointer).
+4. **`&p` of a pointer parameter or receiver boxes the parameter.** `func(head *node) { for pp := &head; … }` declares the variable at entry, `ref var head = ref heap(headʗp, out var Ꮡhead);`, in a declared function, a method and a function literal alike, so a store through `pp` re-points `head`. A parameter without a `&p` stays the pointer it arrives as. (Guarded by the `PointerParamAddressOf` behavioral test, whose `literals.go` holds the literals.)
 
 The full emitted walk:
 
@@ -942,7 +943,7 @@ So the run-time form answers through **`GoReflect.TryGoSizeOf`** — the same Go
 reflection bridge already stamps into a descriptor's `Size_`, and the same one `reflect.Type.Size()`
 reads:
 
-<!-- source: src/core/unsafe/unsafe.cs:2377-2385 -->
+<!-- source: src/core/unsafe/unsafe.cs:2457-2465 -->
 ```csharp
 public static uintptr Sizeof<T>(T x) {
     // TryGoSizeOf answers derivability separately from the size, which matters here: the old
@@ -1534,15 +1535,29 @@ reached through a pointer variable is written through `.ValueSlot`, as `convStar
 reference, so a nil held pointer is overwritten rather than read. A `uintptr` slot takes the word's
 number. A map or channel slot is one word, the reference itself: a nil word clears it (`m = default;`)
 and the word read out of another variable of the same type, `*(*unsafe.Pointer)(unsafe.Pointer(&m2))`,
-is that variable (`m = m2;`). Every other slot or word has no managed form for a pointer word, and the
-package is refused at conversion, `GO2CS2027`, before any file is written: a named pointer type (a C#
-struct over the box), a number such as `int64`, a string or slice header, a struct, any other word into a
-map or channel, a conversion to more than one level, or a store inside a tuple assignment. The
-emitter and the refusal read one function, `plainSlotStore` (`unsafeSlotWrite.go`), so no store is both
-unwritten and unrefused. A func word takes the func-word route first. A pointer derived this way and SAVED
-to a variable, then stored through later (`runtime/stack.go`'s `ppu`), still writes the detached box: see
-[Known issues](../KnownIssues.md#unsafe-pointer-slot-write). (Guarded by the
-`UnsafePointerSlotWrite` and `UnsafePointerCastStore` behavioral output tests and `unsafeSlotWrite_test.go`.)
+is that variable (`m = m2;`).
+
+Every other use names the variable: a conversion kept in a variable, a field or an element, handed to a function, compared or
+returned, the target of a tuple assignment, any other word into a map, a channel, a func or an integer of a pointer's size, and
+the first word of a struct or an array, read or written. It is emitted as the conversion of any other pointer is, and golib
+answers a pointer to the variable, through which `LoadWord`, `StoreWord` and the atomic functions read and write it:
+
+<!-- source: src/tests/Behavioral/UnsafePointerKeptSlot/main.cs.target:224-225 -->
+```csharp
+        var a = @unsafe.Pointer.To<@unsafe.Pointer>(@unsafe.Pointer.FromBox(Ꮡp));
+        @unsafe.Pointer.StoreWord(a, @unsafe.Pointer.FromPinnedBox(Ꮡy));
+```
+
+A write into a slot that is not one word is refused at conversion, `GO2CS2027`, before any file is written: a named pointer
+type (a C# struct over the box), a small integer, a string, slice or interface header, a struct or an array that begins with
+one of these, and a conversion to more than one level that no variable holds. The emitter and the refusal read one function,
+`plainSlotStore` (`unsafeSlotWrite.go`), so no store is both unwritten and unrefused. A func word takes the func-word route
+first. What golib cannot store it refuses by name when the program runs: see
+[Known issues](../KnownIssues.md#unsafe-pointer-slot-write).
+
+The reverse, an `unsafe.Pointer` variable read or written as a `*T`, `*(**T)(unsafe.Pointer(&up)) = &x`, is golib's
+`PointerWordView`, the view of a pointer variable as one of another pointer type. (Guarded by the
+`UnsafePointerSlotWrite`, `UnsafePointerCastStore` and `UnsafePointerKeptSlot` behavioral output tests and `unsafeSlotWrite_test.go`.)
 
 **A pointer read by its variable's address.** `*(**T)(unsafe.Pointer(&p))`, with `p` an `unsafe.Pointer` or a `uintptr`, is Go's longer
 spelling of `(*T)(p)`, which keeps `p` from escaping to the heap: goccy/go-json's decoder writes each value as
@@ -2025,7 +2040,7 @@ internal static ж<bool> boolFieldAddr(ж<types.Config> conf, @string name) {
 }
 ```
 
-The conversion back, `@unsafe.Pointer.To<T>`, is the number conversion: it and `ж<T>`'s `explicit operator ж<T>(uintptr)` share one body, `ж<T>.FromNumber`. <!-- src/core/unsafe/unsafe.cs:817 `return ж<T>.FromNumber(number, p.m_retainedSource);` (To<T>(Pointer? p), after the pointer-variable view, which answers only for T = unsafe.Pointer); src/core/golib/ж.cs:1232 `return FromNumber(value, carried: null);` (the uintptr operator). The sample spelled the cast (ж<bool>)(uintptr)(…) until the interior-pointer cut (837a413fdc); the .4 -tests regen moved the cited test file to the new spelling. --> That body builds a **native-address** box over whatever number it is handed (`m_nativeAddr`), so the `.Value` store writes a `bool` at the numeric value of an order token — an access violation when that page is not mapped, and silent heap corruption when it is. Without the table below it kills `go/types`' converted test host outright at the first test that reaches the idiom, `TestCheck/blank.go`; the fault arrives as a bare `System.AccessViolationException` in `testFilesImpl` with no frame below it, because the faulting store is inlined at the call site. <!-- with 542 verdicts behind it, when measured -->
+The conversion back, `@unsafe.Pointer.To<T>`, is the number conversion: it and `ж<T>`'s `explicit operator ж<T>(uintptr)` share one body, `ж<T>.FromNumber`. <!-- src/core/unsafe/unsafe.cs:836 `return ж<T>.FromNumber(number, p.m_retainedSource);` (To<T>(Pointer? p), after the pointer-variable view, which answers only for T = unsafe.Pointer); src/core/golib/ж.cs:1235 `return FromNumber(value, carried: null);` (the uintptr operator). The sample spelled the cast (ж<bool>)(uintptr)(…) until the interior-pointer cut (837a413fdc); the .4 -tests regen moved the cited test file to the new spelling. --> That body builds a **native-address** box over whatever number it is handed (`m_nativeAddr`), so the `.Value` store writes a `bool` at the numeric value of an order token — an access violation when that page is not mapped, and silent heap corruption when it is. Without the table below it kills `go/types`' converted test host outright at the first test that reaches the idiom, `TestCheck/blank.go`; the fault arrives as a bare `System.AccessViolationException` in `testFilesImpl` with no frame below it, because the faulting store is inlined at the call site. <!-- with 542 verdicts behind it, when measured -->
 
 The information needed to do better is never actually lost. `reflect.Value.Addr` surfaces the **real aliasing box** — an addressable Value already carries `addrBox`, minted by `GoReflect.FieldAliasBox` — and only the projection to a scalar discards it. So golib's `ManagedPointerTokens` (`golib/ж.PointerTokens.cs`) remembers the association the projection drops: the token that was handed out, and the box it named. `reflectPointerToken` registers on the way out, and the `uintptr → ж<T>` operator consults the table **first**, so a token that came from there recovers its own box and aliases the original storage exactly as Go's pointer would. Everything else keeps the native-address route.
 
@@ -3893,9 +3908,12 @@ collision-named field.
     `HeaderStore.Store<sliceHeader>(h, o)`;
   - a header that is a named field of a struct is stored through the field's address, `oh.Ꮡh.Len = 2` and
     `HeaderStore.Store(oh.Ꮡh, o)`, when the package, or the one that declares the struct, converts an `unsafe.Pointer`
-    to that struct: over other memory the struct's own property for the field answers a copy of the header;
-  - a pointer whose type is a type parameter (`func set[P ~*sliceHeader](p P, o sliceHeader)`) keeps the plain form,
-    `p.Value = o`, which does not commit: its C# type parameter is not a box.
+    to that struct: over other memory the struct's own property for the field answers a copy of the header. An embedded
+    header, `oh.Len = 2`, has no expression of its own, and its field's address is spelled out:
+    `oh.of(outer.Ꮡheader).Len = 2`;
+  - a pointer whose type is a type parameter (`func set[P ~*sliceHeader](p P, o sliceHeader)`) hands out its box,
+    `HeaderStore.Store((p?.Box), o)` and `(p?.Box).Len = n`. The parentheses matter: C# would skip the store in
+    `p?.Box.Len = n` where `p` is nil, and Go panics.
 
   `Data` may point into an array of another element type, as in fsnotify v1.9, whose `[]uint16` header is given the address
   of a byte in a `[]byte`. The slice then views that array's memory, held in place while the slice lives, and shares it in
@@ -3924,13 +3942,14 @@ collision-named field.
   leaves the slice as it was. Neither is reported. One view kept in a variable (`h := (*reflect.SliceHeader)(...)`) has neither
   limit.
 
-  A field's ADDRESS is a store left out (`p := &h.Len; *p = n`): nothing sees it. The conversion warns where the address
-  is taken, when the package, or the one that declares the struct, views a slice or string through that struct
-  (`GO2CS2029`, `reportLostHeaderStores`). A view made only in a third package is not found, and no warning is given for the
-  stores the converter does not see as a header's: through a pointer of a type parameter's type, in a generic function
-  that takes the header pointer as a `*T`, by reflection, through an address computed with `unsafe.Add` or
-  `unsafe.Offsetof`, and to a header embedded by value in a larger struct viewed over another (a header that is a named
-  field there is stored through its address, `oh.Ꮡh.Len = 2`).
+  A field's ADDRESS is another matter (`p := &h.Len; *p = n`): the store through it goes past the property. For a slice's
+  length and capacity golib answers with a pointer to the slice variable's own word, `SliceWordBox`, so there is nothing to
+  commit, and `(*int)(unsafe.Add(unsafe.Pointer(&b), 8))` is the same pointer. golib's slice keeps `Data` as a reference and
+  its string keeps the length as an `int`, so the address of either is that of the header box's copy, and a store through it is
+  lost. So is one that a generic function makes through the header pointer as a `*T`. The conversion warns where the address is
+  taken and where the pointer is handed over, when the package, or the one that declares the struct, views a slice or string
+  through that struct (`GO2CS2029`, `reportLostHeaderStores`). A view made only in a third package is not found. Reflection
+  stores through `IGoReflectBox.WriteBoxSlot`, which tells the header box.
 
   A header struct declared over another named type of the program (`type H reflect.SliceHeader`) has no header view:
   golib panics by name where the pointer is first used. A header VALUE whose `Data` is a number, held or passed on after
@@ -3938,7 +3957,7 @@ collision-named field.
   memory it names in place: a garbage collection can move it. Go's rules for `unsafe.Pointer` forbid such values for the
   same reason (reflect's header types are only for pointers over a real slice or string). The commit and its three limits belong to golib: the header boxes in
   `ж.SliceHeaderBox.cs` and `ж.StringHeaderBox.cs`. Guarded by the behavioral row `HeaderStoreCommits`, the converter's
-  `TestSliceAndStringHeaderStoresCommit` and `TestHeaderStoreThatCannotCommitIsWarned`, GenTests' three header arms and GolibTests' `HeaderWriteThroughTests`; internal/unsafeheader's `TestWriteThroughHeader` validates against Go.
+  `TestSliceAndStringHeaderStoresCommit` and `TestHeaderStoreThatCannotCommitIsWarned`, GenTests' three header arms and GolibTests' `HeaderWriteThroughTests` and `SliceWordPointerTests`; internal/unsafeheader's `TestWriteThroughHeader` validates against Go.
   **The other way, a slice or a string read out of a header the program built.** `*(*[]byte)(unsafe.Pointer(&h))`, with
   `h` a `reflect.SliceHeader`, a struct of the program's with the same words, or gin's
   `struct{ string; Cap int }{s, len(s)}`, answers the slice the words name, and `*(*string)(unsafe.Pointer(&h))` the

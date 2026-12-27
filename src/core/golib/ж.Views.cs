@@ -39,7 +39,7 @@
 // converter-emitted attribute is the deterministic form and is built only if a row shows the early
 // boxes mattering (the design, §3).
 //
-// The nil box never caches: it is a shared static per T and carries no field to alias. Retention is
+// The nil box has no view: the address of a field of a nil pointer panics, as in Go. Retention is
 // the cost that is not per call: a parent keeps one view per distinct field asked of it, for its
 // lifetime (the parent → view → parent cycle collects together).
 
@@ -132,6 +132,23 @@ internal sealed class ViewTable
     /// JIT too, so the identity assertions run that form where tests run. Never set outside a test.
     /// </summary>
     public static volatile bool CompareByDelegateEquals;
+
+    /// <summary>The place <paramref name="offset"/> bytes into the array that the view kept in <paramref name="views"/> for this
+    /// very token points to, if there is one (GoReflect.ArrayPlaces.cs). The view of an equal token is not looked for.</summary>
+    internal static bool TryPlaceInView<TElem>(object? views, Delegate token, nuint offset, out nuint place)
+    {
+        for (ViewEntry? entry = views as ViewEntry; entry is not null; entry = entry.Next)
+        {
+            if (ReferenceEquals(entry.Token, token))
+                return ((IArrayPointer)entry.View).TryElementPlace(offset, out place);
+        }
+
+        if (views is FieldRefBox<TElem> single && ReferenceEquals(single.ViewToken, token))
+            return ((IArrayPointer)single).TryElementPlace(offset, out place);
+
+        place = 0;
+        return false;
+    }
 }
 
 public abstract partial class ж<T>
@@ -160,7 +177,7 @@ public abstract partial class ж<T>
 
     /// <summary>
     /// The untyped overload's cached view: minted through <paramref name="fieldRefFunc"/> on the first
-    /// request and reused afterwards. The nil box never caches.
+    /// request and reused afterwards. The nil box has no view: Go's <c>&amp;p.f</c> panics when <c>p</c> is nil.
     /// </summary>
     private ж<TElem> viewOf<TElem>(FieldRefFunc<TElem> fieldRefFunc)
     {
@@ -251,6 +268,10 @@ public abstract partial class ж<T>
         // ask, since a nil box never holds a view.
         if (m_isNull)
             throw RuntimeErrorPanic.NilPointerDereference();
+
+        // A slice header's Len and Cap are the slice variable's own.
+        if (typeof(TElem) == typeof(nint) && this is IHeaderView header && header.WordAt(fieldRefFunc) is ж<TElem> word)
+            return word;
 
         if (FieldViewCache.Disabled)
             return new FieldRefBox<TElem>(this, FieldRefWrappers<TElem>.For(fieldRefFunc), fieldRefFunc);

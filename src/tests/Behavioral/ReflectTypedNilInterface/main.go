@@ -16,6 +16,7 @@ package main
 import (
 	"fmt"
 	"reflect"
+	"unsafe"
 )
 
 // Encoder mirrors gob.GobEncoder: a POINTER-receiver method that explicitly handles a nil
@@ -88,6 +89,24 @@ func report(label string, v reflect.Value) {
 		out, err := e.Encode()
 		fmt.Printf("  encode=%q err=%v\n", out, err)
 	}
+}
+
+// A defined unsafe.Pointer keeps its own name in the interface.
+type handle unsafe.Pointer
+
+type words struct {
+	P unsafe.Pointer
+	H handle
+}
+
+func noWord() unsafe.Pointer { return nil }
+
+// reportWord is report for an unsafe.Pointer: its nil has the type unsafe.Pointer in an interface, as a nil *T has *T.
+func reportWord(label string, x any) {
+	_, isPointer := x.(unsafe.Pointer)
+	_, isHandle := x.(handle)
+	fmt.Printf("%s: isNil=%v type=%T pointer=%v handle=%v equal=%v valid=%v\n",
+		label, x == nil, x, isPointer, isHandle, x == any(unsafe.Pointer(nil)), reflect.ValueOf(x).IsValid())
 }
 
 func main() {
@@ -180,4 +199,31 @@ func main() {
 	} else {
 		fmt.Println("  assert error ok=false")
 	}
+
+	// 11. A nil unsafe.Pointer read out of each kind of slot, and stored by reflect into an interface.
+	var up unsafe.Pointer
+	var ws words
+	ups := reflect.ValueOf([]unsafe.Pointer{nil}).Index(0)
+	reportWord("word direct", up)
+	reportWord("word slice", ups.Interface())
+	reportWord("word array", reflect.ValueOf([1]unsafe.Pointer{}).Index(0).Interface())
+	reportWord("word map", reflect.ValueOf(map[int]unsafe.Pointer{1: nil}).MapIndex(reflect.ValueOf(1)).Interface())
+	reportWord("word field", reflect.ValueOf(ws).Field(0).Interface())
+	reportWord("word field through a pointer", reflect.ValueOf(&ws).Elem().Field(0).Interface())
+	reportWord("handle field", reflect.ValueOf(ws).Field(1).Interface())
+	reportWord("word variable", reflect.ValueOf(&up).Elem().Interface())
+	reportWord("word zero", reflect.Zero(reflect.TypeOf(up)).Interface())
+	reportWord("word new", reflect.New(reflect.TypeOf(up)).Elem().Interface())
+	reportWord("word result", reflect.ValueOf(noWord).Call(nil)[0].Interface())
+	var dst any = 1
+	reflect.ValueOf(&dst).Elem().Set(ups)
+	reportWord("word set", dst)
+	stored := map[string]any{}
+	reflect.ValueOf(stored).SetMapIndex(reflect.ValueOf("k"), ups)
+	reportWord("word map store", stored["k"])
+	reportWord("word append", reflect.Append(reflect.ValueOf([]any{}), ups).Interface().([]any)[0])
+	n := 5
+	up = unsafe.Pointer(&n)
+	reflect.ValueOf(&up).Elem().Set(reflect.Zero(reflect.TypeOf(up)))
+	fmt.Println("word cleared:", up == nil, up, ups.IsNil(), ups.IsZero(), reflect.DeepEqual(ws, words{}))
 }

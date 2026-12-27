@@ -1631,7 +1631,10 @@ public static @unsafe.Pointer UnsafePointer(this Value v) {
     uintptr token = reflectPointerToken(v);
     // An unsafe.Pointer value IS the answer, as in Go. Its number alone drops the storage it retains: rebuilt from the
     // number, a pointer to a pointer variable had only native memory to read (`**(**int)(v.UnsafePointer())`).
-    return unsafePointerOf(v.live) ?? ((@unsafe.Pointer)token);
+    // A pointer value carries its box, as `unsafe.Pointer(p)` does: `(*[2]string)(v.Index(1).Addr().UnsafePointer())`.
+    return unsafePointerOf(v.live) ?? (unwrapAdapters(v.live) is INilPointer box && typeDescriptorNumber(box) is null
+        ? @unsafe.Pointer.FromReflectPointer(box, token)
+        : ((@unsafe.Pointer)token));
 }
 
 // Pointer returns v's value as a uintptr (the deprecated form of UnsafePointer).
@@ -1930,7 +1933,7 @@ internal static @unsafe.Pointer? unsafePointerOf(object? value) {
 // none of the numbers that golib tags.
 //
 // Returns null for anything that is not a descriptor, and for a descriptor with no managed type or no name.
-private static uintptr? typeDescriptorNumber(object box) {
+internal static uintptr? typeDescriptorNumber(object box) {
     ref readonly abi.Type descriptor = ref System.Runtime.CompilerServices.Unsafe.NullRef<abi.Type>();
     switch (box) {
     case ж<rtype> Ꮡrt:
@@ -2305,11 +2308,12 @@ public static Value NewAt(Type typ, @unsafe.Pointer p) {
     object box = GoReflect.ResolveNewAtSource(p?.RetainedSource, (nuint)(uintptr)p, st) ??
                  GoReflect.ResolveNewAtPointee((nuint)(uintptr)p, st) ?? GoReflect.ResolveNewAtCarried(p?.RetainedSource, (nuint)(uintptr)p, st) ??
                  GoReflect.BoxOfWordSlot(p?.RetainedSource, st) ??
+                 arrayOnElementAt(typ, p, dims, pt) ??
                  GoReflect.ReinterpretNewAtSource(p?.RetainedSource, (nuint)(uintptr)p, st, pt) ??
                  GoReflect.OpenNewAtPointerArray((nuint)(uintptr)p, st, dims) ??
-                 steppedPointerAt(typ, p) ??
+                 steppedPointerAt(typ, p, dims, pt) ??
                  GoReflect.NewPointerBox(st, GoReflect.ZeroValueOf(st, dims, chanDir));
-    return makeTypedValue(box, pt, null, default, chanDir);
+    return makeTypedValue(arrayOfLength(typ, box, dims), pt, null, default, chanDir);
 }
 
 // GoLinknameTypedmemmove is the body a //go:linkname pull of reflect.typedmemmove forwards to (the converter's
@@ -2351,17 +2355,18 @@ private static Value typedmemmoveTarget(Type t, @unsafe.Pointer p, string which,
     if (st is null) {
         throw panic(fn + " of non-synthesized type");
     }
+    // AOT-CONSTRUCT: type-only -- the same construction as NewAt above: typedmemmoveTarget is NewAt for the linkname pulls
+    System.Type pt = typeof(ж<>).MakeGenericType(st);
     nint[]? dims = arrayDimsOfReflectType(t);
     object? box = which == "source" ? GoReflect.MapBoxOfWordSlot(p?.RetainedSource, st) : null;
     box ??= GoReflect.ResolveNewAtSource(p?.RetainedSource, (nuint)(uintptr)p, st) ??
             GoReflect.ResolveNewAtPointee((nuint)(uintptr)p, st) ?? GoReflect.ResolveNewAtCarried(p?.RetainedSource, (nuint)(uintptr)p, st) ??
-            GoReflect.OpenNewAtPointerArray((nuint)(uintptr)p, st, dims) ??
-            steppedPointerAt(t, p);
+            arrayOnElementAt(t, p, dims, pt) ?? GoReflect.OpenNewAtPointerArray((nuint)(uintptr)p, st, dims) ??
+            steppedPointerAt(t, p, dims, pt);
     if (box is null) {
         throw panic($"{fn}: the {which} pointer names no {t.String()} storage this runtime can resolve (go2cs)");
     }
-    // AOT-CONSTRUCT: type-only -- the same construction as NewAt above: typedmemmoveTarget is NewAt for the linkname pulls
-    return makeTypedValue(box, typeof(ж<>).MakeGenericType(st), null, default, chanDirOfReflectType(t));
+    return makeTypedValue(box, pt, null, default, chanDirOfReflectType(t));
 }
 
 // ---- reflect2's map and allocation pulls (T36 MAP-FORWARDS) ----
@@ -2643,12 +2648,51 @@ private static object pointerAt(Type t, @unsafe.Pointer p) {
 // (Data + i*size). Such a pointer still carries what it was computed from (unsafe.Pointer.Moved): a byte view at the
 // address where the element holds no reference, or the slice's own element beside an order token where it does. Go's
 // (*T)(p) reaches the element from either, or refuses by name. A pointer still at its source's own token was not moved.
-private static object? steppedPointerAt(Type t, @unsafe.Pointer p) {
+private static object? steppedPointerAt(Type t, @unsafe.Pointer p, nint[]? dims, System.Type pointer) {
     return p is { RetainedSource: { } carried } &&
            (carried is ж<byte> { IsNative: true } ||
             (nuint)(uintptr)p is var number && ManagedPointerTokens.IsTaggedToken(number) && (carried as INilPointer)?.PointerOrderToken != number)
-        ? pointerAt(t, p)
+        ? arrayPointerAt(t, p, dims, pointer, stepped: true) ?? pointerAt(t, p)
         : null;
+}
+
+// arrayOnElementAt is Go's `(*[N]E)(p)` where p points to an element of a slice or an array of E: NewAt(TypeOf([2]E{}),
+// ValueOf(s).UnsafePointer()) reads and writes s[0] and s[1]. A pointer made from a number, `unsafe.Pointer(v.Pointer())`,
+// names the element too. Null for every other type or pointer.
+private static object? arrayOnElementAt(Type t, @unsafe.Pointer? p, nint[]? dims, System.Type pointer) {
+    return p?.RetainedSource is null ? null : arrayPointerAt(t, p, dims, pointer, stepped: false);
+}
+
+// arrayPointerAt is Go's `(*[N]E)(p)` for an array type known only at run time, N and the lengths of the arrays inside in dims.
+// Null for another type, for an array type whose length is not known, and, but for a pointer stepped from another, where p
+// names no element.
+private static object? arrayPointerAt(Type t, @unsafe.Pointer p, nint[]? dims, System.Type pointer, bool stepped) {
+    if (dims is not { Length: > 0 } || t.Kind() != Array) {
+        return null;
+    }
+    object array = arrayElementFace(t).ReflectSliceAt(new ArrayPointerBuilder(p, dims, stepped), 1);
+    // A defined array type, `type pair [2]E`, is the same array under its name.
+    return array != (object)p && GoReflect.TryConvertPointer(array, pointer, out object? named) ? named : null;
+}
+
+// arrayOfLength is the pointer NewAt found, over t's own lengths: a pointer to a [4]int read as a *[2]int has two elements, and
+// a store of a [2]int through it leaves the other two alone.
+private static object arrayOfLength(Type t, object box, nint[]? dims) {
+    return dims is { Length: > 0 } && t.Kind() == Array ? arrayElementFace(t).ReflectSliceAt(new ArrayPointerBuilder(box, dims), 1) : box;
+}
+
+private static go.golib.IGoReflectSliceAt arrayElementFace(Type t) {
+    return (go.golib.IGoReflectSliceAt)GoReflect.ZeroValueOf(sysTypeOfReflectType(SliceOf(t.Elem()))!, null)!;
+}
+
+// The array pointer over an unsafe.Pointer, or over a pointer already found. The pointer it was given where there is none.
+private sealed class ArrayPointerBuilder(object pointer, nint[] dims, bool stepped = false) : go.golib.IGoSliceAtBuilder {
+    public object SliceAt<T>(nint length) {
+        long[] lengths = System.Array.ConvertAll(dims, dim => (long)dim);
+        return pointer is @unsafe.Pointer p
+            ? (object?)@unsafe.Pointer.ReflectArrayOnElement<T>(p, stepped, lengths) ?? p
+            : @unsafe.Pointer.ReflectArrayOfLength<T>(pointer, lengths);
+    }
 }
 
 private sealed class PointerAtBuilder : go.golib.IGoSliceAtBuilder {
