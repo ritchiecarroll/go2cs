@@ -753,6 +753,10 @@ type Visitor struct {
 	// assigns: they keep their box, take no entry alias, and every value read renders `Ꮡp.Value`
 	// (see closureRepointedPointerParams).
 	closureRepointedParams map[types.Object]bool
+
+	// literalPointerParamCache keeps the answers of literalPointerParamIsBoxedLocal.
+	literalPointerParamCache map[types.Object]bool
+
 	// addressTakenPointerParamsSet memoizes addressTakenPointerParams for addressTakenPointerParamsDecl: the current
 	// declaration's pointer parameters whose own address is taken, declared as heap-boxed locals
 	// (see pointerParamIsBoxedLocal).
