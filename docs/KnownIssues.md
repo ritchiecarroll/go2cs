@@ -5404,9 +5404,12 @@ type of a struct field `S []Any`, where Go says `[]main.Any`. `reflect.DeepEqual
 `interface {}`; its `reflect.StructField` has the right one.
 
 A type that `reflect` builds over such a field's type, `reflect.SliceOf(field.Type)`, `MapOf`, `ArrayOf`, `ChanOf`, `FuncOf`,
-`PointerTo` or `StructOf`, is right and has the name. An assertion on a value of it can still not be answered, and it panics:
-`go2cs: a value of type []main.Any met the type []interface {}, and the converted program does not tell the two apart`. So does
-a type switch, a comparison and `reflect.TypeAssert`. `ConvertibleTo` from its `*main.Any` to `*interface {}` is false, where Go
+`PointerTo` or `StructOf`, is right and has the name. An assertion and a type switch on a value of it answer as in Go, but
+where the program cannot know which of the two types is asked for, they panic:
+`go2cs: a value of type []main.Any met the type []interface {}, and the converted program does not tell the two apart`. That is
+so in generic code (`x.(T)`, `x.([]T)`), in `reflect.TypeAssert`, for `x.(chan any)`, for a comparison with `==`, and in a
+package that go2cs 1.26.12.1 or earlier converted and compiled. C# source that such a release converted, compiled again with a
+newer golib, answers false to `x.([]Any)` on such a value, as it did. `ConvertibleTo` from its `*main.Any` to `*interface {}` is false, where Go
 says true.
 
 **Cause.** go2cs keeps such a variable as the interface itself, a plain C# `object` or `io.Reader`, so `[]Any` and `[]any` are one
@@ -5416,8 +5419,9 @@ C# type. Only the struct field remembers the name.
 
 Tracked in [#151](https://github.com/ritchiecarroll/go2cs/issues/151).
 <!-- 2026-12-27 (G, claude/g-i98-built-types; COORD's J474, from the reviewer's reading of 38f8d9099f): measured on windows/amd64 beside go run
-     (go1.26.12), 174 lines: 59 as Go with 1.26.12.1, 144 here, 25 the refusal above, 5 the silent lines above. With 1.26.12.1 a
-     value of a built type could not be made. Guard: behavioral row ReflectDefinedInterfaceSlot, `built over` and `asserted`. -->
+     (go1.26.12), 174 lines: 59 as Go with 1.26.12.1, 168 here, 1 the refusal above, 5 the silent lines above. With 1.26.12.1 a
+     value of most built types could not be made. A package compiled by 1.26.12.1 beside new code: 77 lines, each the answer of Go
+     or the refusal, but for the declared values above. Guard: behavioral row ReflectDefinedInterfaceSlot, `built over` and `asserted`. -->
 
 ## <a id="a-recover-in-a-literal-passed-to-a-deferred-literal-can-stop-the-panic"></a>A `recover` in a function literal passed to a deferred literal can stop the panic {#a-recover-in-a-literal-passed-to-a-deferred-literal-can-stop-the-panic}
 

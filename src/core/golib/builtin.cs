@@ -3648,15 +3648,18 @@ public static partial class builtin
     /// <typeparam name="T">Desired type for <paramref name="target"/>.</typeparam>
     /// <param name="target">Source value to type assert.</param>
     /// <returns><paramref name="target"/> value cast as <typeparamref name="T"/>, if successful.</returns>
+    [OverloadResolutionPriority(1), EditorBrowsable(EditorBrowsableState.Never)]
     public static T _<[DynamicallyAccessedMembers(
         DynamicallyAccessedMemberTypes.PublicMethods |
         DynamicallyAccessedMemberTypes.PublicConstructors |
         DynamicallyAccessedMemberTypes.PublicFields |
         DynamicallyAccessedMemberTypes.NonPublicFields
-    )] T>(this object target)
+    )] T>(this object target, StatedType _ = default)
     {
         if (AssertHit(target, out T hit))
             return hit;
+
+        target = NamedTypeValue.Stated<T>(target)!;
 
         if (TryTypeAssert(target, out T value))
             return value;
@@ -3820,7 +3823,7 @@ public static partial class builtin
         // the one type that it can be asserted to is its own, and that is not told from the type that stores it.
         if (target is NamedTypeValue named)
         {
-            if (named.Value is T)
+            if (named.Refuted is null && named.Value is T || named.IsUndecided(typeOfT))
                 throw named.Undecided();
 
             value = default!;
@@ -4137,18 +4140,19 @@ public static partial class builtin
     /// <param name="target">Source value to type assert.</param>
     /// <param name="_">Overload discriminator for different return type, <see cref="ꟷ"/>.</param>
     /// <returns>Tuple of <paramref name="target"/> value cast as <typeparamref name="T"/> and success boolean.</returns>
+    [OverloadResolutionPriority(1), EditorBrowsable(EditorBrowsableState.Never)]
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static (T?, bool) _<[DynamicallyAccessedMembers(
         DynamicallyAccessedMemberTypes.PublicMethods |
         DynamicallyAccessedMemberTypes.PublicConstructors |
         DynamicallyAccessedMemberTypes.PublicFields |
         DynamicallyAccessedMemberTypes.NonPublicFields
-    )] T>(this object target, bool _)
+    )] T>(this object target, bool _, StatedType __ = default)
     {
         if (AssertHit(target, out T hit))
             return (hit, true);
 
-        return TryTypeAssert(target, out T? value) ? (value, true) : (GoZeroUnchecked<T>(), false);
+        return TryTypeAssert(NamedTypeValue.Stated<T>(target), out T? value) ? (value, true) : (GoZeroUnchecked<T>(), false);
     }
 
     /// <summary>
@@ -4158,15 +4162,16 @@ public static partial class builtin
     /// <param name="target">Source value to type assert.</param>
     /// <param name="value">Value cast as <typeparamref name="T"/>, if successful; otherwise <c>default</c>.</param>
     /// <returns><c>true</c> if type assertion was successful; otherwise, <c>false</c>.</returns>
+    [OverloadResolutionPriority(1), EditorBrowsable(EditorBrowsableState.Never)]
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool _<[DynamicallyAccessedMembers(
         DynamicallyAccessedMemberTypes.PublicMethods |
         DynamicallyAccessedMemberTypes.PublicConstructors |
         DynamicallyAccessedMemberTypes.PublicFields |
         DynamicallyAccessedMemberTypes.NonPublicFields
-    )] T>(this object target, out T? value)
+    )] T>(this object target, out T? value, StatedType _ = default)
     {
-        if (AssertHit(target, out value) || TryTypeAssert(target, out value))
+        if (AssertHit(target, out value) || TryTypeAssert(NamedTypeValue.Stated<T>(target), out value))
             return true;
 
         value = GoZeroUnchecked<T>();
@@ -4935,6 +4940,7 @@ public static partial class builtin
             // A typed nil func in interface space (the carrier, or a shell or adapter over a null
             // func) names the func type it carries, never the carrier class or "nil".
             _ when GoReflect.NilFuncOf(value) is { } nilFunc => GetGoTypeName(nilFunc.Type),
+            NamedTypeValue named => GetGoTypeName(named.Type),
             // A generated pointer-sourced interface adapter stands in for the *T it wraps —
             // Go's dynamic type is the pointer, never the adapter class.
             IжAdapter adapter => GetGoTypeName(adapter.Box),
@@ -5046,19 +5052,22 @@ public static partial class builtin
     /// Go prints "io.Reader is *os.File, not *bytes.Buffer". A generated overload on each interface, and golib's own for
     /// <c>error</c>, supply the source here, leaving the call site as <c>x._&lt;T&gt;()</c>.
     /// </remarks>
+    [OverloadResolutionPriority(1), EditorBrowsable(EditorBrowsableState.Never)]
     public static T _<TSource, [DynamicallyAccessedMembers(
         DynamicallyAccessedMemberTypes.PublicMethods |
         DynamicallyAccessedMemberTypes.PublicConstructors |
         DynamicallyAccessedMemberTypes.PublicFields |
         DynamicallyAccessedMemberTypes.NonPublicFields
-    )] T>(this TSource target)
+    )] T>(this TSource target, StatedType _ = default)
     {
         if (AssertHit((object?)target, out T hit))
             return hit;
 
-        if (TryTypeAssert((object?)target, out T value))
+        object? operand = NamedTypeValue.Stated<T>(target);
+
+        if (TryTypeAssert(operand, out T value))
             return value;
 
-        throw RuntimeErrorPanic.TypeAssertion(typeof(TSource), target, typeof(T));
+        throw RuntimeErrorPanic.TypeAssertion(typeof(TSource), operand, typeof(T));
     }
 }

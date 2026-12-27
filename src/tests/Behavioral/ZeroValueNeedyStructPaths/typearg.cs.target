@@ -150,7 +150,7 @@ public static (V, bool) Closed<K, V>(this ref Cache<K, V> c) {
 }
 
 public static (V, bool) Assert<K, V>(this ref Cache<K, V> c, any x) {
-    var (v, ok) = x._<V>(ᐧ);
+    var (v, ok) = x._<V>(ᐧ, []);
     return (v.ΔCopy(), ok);
 }
 

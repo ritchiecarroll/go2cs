@@ -59,7 +59,7 @@ internal static partial nint store<T>(T aʗp, T b)
 }
 
 internal static void set<T>(any target, T b) {
-    var (p, ok) = target._<ж<T>>(ᐧ); if (ok) {
+    var (p, ok) = target._<ж<T>>(ᐧ, []); if (ok) {
         p.ValueSlot = b.ΔCopy();
     }
 }

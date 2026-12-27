@@ -1,5 +1,6 @@
 global using Any = object;
 global using Named = go.main_package.Namer;
+global using Other = object;
 
 namespace go;
 
@@ -367,14 +368,36 @@ internal static void built(reflect.Type t, reflect.Value v) {
     }
 }
 
+internal static bool @is<T>(any x) {
+    var (_, ok) = x._<T>(ᐧ, []);
+    return ok;
+}
+
+internal static bool isSlice<T>(any x) {
+    var (_, ok) = x._<slice<T>>(ᐧ, []);
+    return ok;
+}
+
+internal static bool inSwitch<T>(any x) {
+    switch (x.type()) {
+    case {} ᴛ0 when ᴛ0._<slice<T>>(out var _, []): {
+        return true;
+    }}
+
+    return false;
+}
+
 internal static void asserted(reflect.Type t, reflect.Type named) {
-    [GoFunc("asserted.func1")] void ask(@string what, bool want, Func<bool> fΔ1) { GoFrame ᒐ = default; try {
-        defer([GoFunc("asserted.func1.1")] () => {
+    [GoFunc("asserted.func1")] void ask(@string what, bool want, Func<bool> fΔ1) {
+        @try(what, [GoFunc("asserted.func1.1")] () => fΔ1());
+    }
+    [GoFunc("asserted.func2")] void undecided(@string what, bool want, Func<bool> fΔ2) { GoFrame ᒐ = default; try {
+        defer([GoFunc("asserted.func2.1")] () => {
             var r = recover(); if (r != nil && !strings.Contains(fmt.Sprint(r), "does not tell the two apart")) {
                 fmt.Println(" ", what, "PANIC", r);
             }
         }, ref ᒐ);
-        var got = fΔ1(); if (got != want) {
+        var got = fΔ2(); if (got != want) {
             fmt.Println(" ", what, "answers", got);
         }
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
@@ -388,130 +411,188 @@ internal static void asserted(reflect.Type t, reflect.Type named) {
     c = reflect.MakeChan(reflect.ChanOf(reflect.BothDir, t), 1);
     ref var f = ref heap<reflect.Value>(reflect.Zero(reflect.FuncOf([t], default, false)), out var Ꮡf);
     var sʗ1 = s;
-    ask("[]any", false, [GoFunc("asserted.func2")] () => {
+    ask("[]any", false, [GoFunc("asserted.func3")] () => {
         var (_, ok) = sʗ1.Interface()._<slice<any>>(ᐧ);
         return ok;
     });
     var sʗ2 = s;
-    ask("[]Any", true, [GoFunc("asserted.func3")] () => {
-        var (_, ok) = sʗ2.Interface()._<slice<Any>>(ᐧ);
+    ask("[]Any", true, [GoFunc("asserted.func4")] () => {
+        var (_, ok) = sʗ2.Interface().AsGoType(typeof(slice<Anyᴅ>))._<slice<Any>>(ᐧ);
         return ok;
     });
     var sʗ3 = s;
-    ask("TypeAssert", false, [GoFunc("asserted.func4")] () => {
+    undecided("TypeAssert", false, [GoFunc("asserted.func5")] () => {
         var (_, ok) = reflect.TypeAssert<slice<any>>(sʗ3);
         return ok;
     });
     var mʗ1 = m;
-    ask("map any", false, [GoFunc("asserted.func5")] () => {
+    ask("map any", false, [GoFunc("asserted.func6")] () => {
         var (_, ok) = mʗ1.Interface()._<map<@string, any>>(ᐧ);
         return ok;
     });
     var mʗ2 = m;
-    ask("map Any", true, [GoFunc("asserted.func6")] () => {
-        var (_, ok) = mʗ2.Interface()._<map<@string, Any>>(ᐧ);
+    ask("map Any", true, [GoFunc("asserted.func7")] () => {
+        var (_, ok) = mʗ2.Interface().AsGoType(typeof(map<@string, Anyᴅ>))._<map<@string, Any>>(ᐧ);
         return ok;
     });
     var aʗ1 = a;
-    ask("[2]any", false, [GoFunc("asserted.func7")] () => {
-        var (_, ok) = aʗ1.Interface()._<array<any>>(ᐧ, 2);
+    ask("[2]any", false, [GoFunc("asserted.func8")] () => {
+        var (_, ok) = aʗ1.Interface().AsGoType(typeof(array<any>))._<array<any>>(ᐧ, 2);
         return ok;
     });
     var aʗ2 = a;
-    ask("[2]Any", true, [GoFunc("asserted.func8")] () => {
-        var (_, ok) = aʗ2.Interface()._<array<Any>>(ᐧ, 2);
+    ask("[2]Any", true, [GoFunc("asserted.func9")] () => {
+        var (_, ok) = aʗ2.Interface().AsGoType(typeof(array<Anyᴅ>))._<array<Any>>(ᐧ, 2);
         return ok;
     });
     var aʗ3 = a;
-    ask("[3]Any", false, [GoFunc("asserted.func9")] () => {
-        var (_, ok) = aʗ3.Interface()._<array<Any>>(ᐧ, 3);
+    ask("[3]Any", false, [GoFunc("asserted.func10")] () => {
+        var (_, ok) = aʗ3.Interface().AsGoType(typeof(array<Anyᴅ>))._<array<Any>>(ᐧ, 3);
         return ok;
     });
     var cʗ1 = c;
-    ask("chan any", false, [GoFunc("asserted.func10")] () => {
+    undecided("chan any", false, [GoFunc("asserted.func11")] () => {
         var (_, ok) = cʗ1.Interface()._ᶜʰ<channel<any>>(ᐧ, GoChanDir.Both);
         return ok;
     });
     var cʗ2 = c;
-    ask("chan Any", true, [GoFunc("asserted.func11")] () => {
-        var (_, ok) = cʗ2.Interface()._ᶜʰ<channel<Any>>(ᐧ, GoChanDir.Both);
+    ask("chan Any", true, [GoFunc("asserted.func12")] () => {
+        var (_, ok) = cʗ2.Interface().AsGoType(typeof(channel<Anyᴅ>))._ᶜʰ<channel<Any>>(ᐧ, GoChanDir.Both);
         return ok;
     });
     var fʗ1 = f;
-    ask("func any", false, [GoFunc("asserted.func12")] () => {
+    ask("func any", false, [GoFunc("asserted.func13")] () => {
         var (_, ok) = fʗ1.Interface()._ᶠ<Action<any>>(ᐧ);
         return ok;
     });
     var fʗ2 = f;
-    ask("func Any", true, [GoFunc("asserted.func13")] () => {
-        var (_, ok) = fʗ2.Interface()._ᶠ<Action<Any>>(ᐧ);
+    ask("func Any", true, [GoFunc("asserted.func14")] () => {
+        var (_, ok) = fʗ2.Interface().AsGoType(typeof(Action<Anyᴅ>))._ᶠ<Action<Any>>(ᐧ);
         return ok;
     });
-    ask("*any", false, [GoFunc("asserted.func14")] () => {
+    ask("*any", false, [GoFunc("asserted.func15")] () => {
         var (_, ok) = reflect.New(t).Interface()._<ж<any>>(ᐧ);
         return ok;
     });
-    ask("*Any", true, [GoFunc("asserted.func15")] () => {
-        var (_, ok) = reflect.New(t).Interface()._<ж<Any>>(ᐧ);
+    ask("*Any", true, [GoFunc("asserted.func16")] () => {
+        var (_, ok) = reflect.New(t).Interface().AsGoType(typeof(ж<Anyᴅ>))._<ж<Any>>(ᐧ);
         return ok;
     });
     var sʗ4 = s;
-    ask("*[]any", false, [GoFunc("asserted.func16")] () => {
+    ask("*[]any", false, [GoFunc("asserted.func17")] () => {
         var (_, ok) = reflect.New(sʗ4.Type()).Interface()._<ж<slice<any>>>(ᐧ);
         return ok;
     });
-    ask("[]Namer", false, [GoFunc("asserted.func17")] () => {
+    ask("[]Namer", false, [GoFunc("asserted.func18")] () => {
         var (_, ok) = reflect.Zero(reflect.SliceOf(named)).Interface()._<slice<Namer>>(ᐧ);
         return ok;
     });
     var aʗ4 = a;
-    ask("== []any", false, [GoFunc("asserted.func18")] () => AreEqual(aʗ4.Interface(), ((any)new any[]{}.array(2))));
+    undecided("== []any", false, [GoFunc("asserted.func19")] () => AreEqual(aʗ4.Interface(), ((any)new any[]{}.array(2))));
     var sʗ5 = s;
-    ask("switch", true, [GoFunc("asserted.func19")] () => {
-        switch (sʗ5.Interface().type()) {
-        case nint x: {
-            return x == 0;
-        }
-        case {} Δx when Δx._<slice<Any>>(out var x): {
-            return len(x) == 1;
-        }}
-        return false;
+    ask("[]Other", false, [GoFunc("asserted.func20")] () => {
+        var (_, ok) = sʗ5.Interface().AsGoType(typeof(slice<Otherᴅ>))._<slice<Other>>(ᐧ);
+        return ok;
     });
-    var mʗ3 = m;
-    ask("switch map", true, [GoFunc("asserted.func20")] () => {
-        switch (mʗ3.Interface().type()) {
-        case nint _:
-        case {} ᴛ1 when ᴛ1._<map<@string, Any>>(out var _): {
+    var aʗ5 = a;
+    ask("*[2]any", false, [GoFunc("asserted.func21")] () => {
+        var (_, ok) = reflect.New(aʗ5.Type()).Interface().AsGoType(typeof(ж<array<any>>))._<ж<array<any>>>(ᐧ, 2);
+        return ok;
+    });
+    var aʗ6 = a;
+    ask("*[2]Any", true, [GoFunc("asserted.func22")] () => {
+        var (_, ok) = reflect.New(aʗ6.Type()).Interface().AsGoType(typeof(ж<array<Anyᴅ>>))._<ж<array<Any>>>(ᐧ, 2);
+        return ok;
+    });
+    var sʗ6 = s;
+    ask("must any", false, [GoFunc("asserted.func23")] () => sʗ6.Interface()._<slice<any>>() == nil);
+    var sʗ7 = s;
+    ask("must Other", false, [GoFunc("asserted.func24")] () => sʗ7.Interface().AsGoType(typeof(slice<Otherᴅ>))._<slice<Other>>() == nil);
+    var fʗ3 = f;
+    ask("must func", false, [GoFunc("asserted.func25")] () => fʗ3.Interface()._ᶠ<Action<any>>() == nil);
+    var sʗ8 = s;
+    ask("must Any", true, [GoFunc("asserted.func26")] () => len(sʗ8.Interface().AsGoType(typeof(slice<Anyᴅ>))._<slice<Any>>()) == 1);
+    ref var sized = ref heap<reflect.Value>(reflect.MakeFunc(reflect.FuncOf(slice<reflect.Type>([a.Type()]), default, false), [GoFunc("asserted.func27")] (slice<reflect.Value> _Δp0) => default), out var Ꮡsized);
+    var sizedʗ1 = sized;
+    ask("func [2]any", false, [GoFunc("asserted.func28")] () => {
+        var (_, ok) = sizedʗ1.Interface().AsGoType(typeof(Action<array<any>>))._ᶠ<Action<array<any>>>(ᐧ, "func([2])");
+        return ok;
+    });
+    var sizedʗ2 = sized;
+    ask("func [2]Any", true, [GoFunc("asserted.func29")] () => {
+        var (_, ok) = sizedʗ2.Interface().AsGoType(typeof(Action<array<Anyᴅ>>))._ᶠ<Action<array<Any>>>(ᐧ, "func([2])");
+        return ok;
+    });
+    var sʗ9 = s;
+    undecided("generic any", false, [GoFunc("asserted.func30")] () => @is<slice<any>>(sʗ9.Interface()));
+    var sʗ10 = s;
+    undecided("generic Any", true, [GoFunc("asserted.func31")] () => @is<slice<Any>>(sʗ10.Interface()));
+    var fʗ4 = f;
+    undecided("generic func", false, [GoFunc("asserted.func32")] () => @is<Action<any>>(fʗ4.Interface()));
+    var sʗ11 = s;
+    undecided("generic slice", false, [GoFunc("asserted.func33")] () => isSlice<any>(sʗ11.Interface()));
+    var sʗ12 = s;
+    undecided("generic switch", false, [GoFunc("asserted.func34")] () => inSwitch<any>(sʗ12.Interface()));
+    var sʗ13 = s;
+    ask("generic int", false, [GoFunc("asserted.func35")] () => @is<nint>(sʗ13.Interface()) || isSlice<nint>(sʗ13.Interface()) || inSwitch<nint>(sʗ13.Interface()));
+    var sʗ14 = s;
+    ask("switch both", true, [GoFunc("asserted.func36")] () => {
+        switch (sʗ14.Interface().type()) {
+        case slice<any> _:
+        case {} ᴛ1 when ᴛ1.AsGoType(typeof(slice<Otherᴅ>))._<slice<Other>>(out var _): {
+            return false;
+        }
+        case {} ᴛ0 when ᴛ0.AsGoType(typeof(slice<Anyᴅ>))._<slice<Any>>(out var _): {
             return true;
         }}
 
         return false;
     });
-    var aʗ5 = a;
-    ask("switch array", true, [GoFunc("asserted.func21")] () => {
-        switch (aʗ5.Interface().type()) {
-        case {} Δx when Δx._<array<Any>>(out var x, 3): {
+    var sʗ15 = s;
+    ask("switch", true, [GoFunc("asserted.func37")] () => {
+        switch (sʗ15.Interface().type()) {
+        case nint x: {
+            return x == 0;
+        }
+        case {} Δx when Δx.AsGoType(typeof(slice<Anyᴅ>))._<slice<Any>>(out var x): {
+            return len(x) == 1;
+        }}
+        return false;
+    });
+    var mʗ3 = m;
+    ask("switch map", true, [GoFunc("asserted.func38")] () => {
+        switch (mʗ3.Interface().type()) {
+        case nint _:
+        case {} ᴛ1 when ᴛ1.AsGoType(typeof(map<@string, Anyᴅ>))._<map<@string, Any>>(out var _): {
+            return true;
+        }}
+
+        return false;
+    });
+    var aʗ7 = a;
+    ask("switch array", true, [GoFunc("asserted.func39")] () => {
+        switch (aʗ7.Interface().type()) {
+        case {} Δx when Δx.AsGoType(typeof(array<Anyᴅ>))._<array<Any>>(out var x, 3): {
             return false;
         }
-        case {} Δx when Δx._<array<Any>>(out var x, 2): {
+        case {} Δx when Δx.AsGoType(typeof(array<Anyᴅ>))._<array<Any>>(out var x, 2): {
             x = x.Clone();
             return x[0] == nil;
         }}
         return false;
     });
     var cʗ3 = c;
-    ask("switch chan", true, [GoFunc("asserted.func22")] () => {
+    ask("switch chan", true, [GoFunc("asserted.func40")] () => {
         switch (cʗ3.Interface().type()) {
-        case {} Δᴛ0 when Δᴛ0._</*<-*/channel<Any>>(out var ᴛ0) && ᴛ0.HasDirection(GoChanDir.Recv): {
+        case {} Δᴛ0 when Δᴛ0.AsGoType(typeof(/*<-*/channel<Anyᴅ>))._</*<-*/channel<Any>>(out var ᴛ0) && ᴛ0.HasDirection(GoChanDir.Recv): {
             return false;
         }
-        case {} Δᴛ0 when Δᴛ0._<channel<Any>>(out var ᴛ0) && ᴛ0.HasDirection(GoChanDir.Both): {
+        case {} Δᴛ0 when Δᴛ0.AsGoType(typeof(channel<Anyᴅ>))._<channel<Any>>(out var ᴛ0) && ᴛ0.HasDirection(GoChanDir.Both): {
             return true;
         }}
 
         return false;
     });
-    fmt.Println("asserted");
 }
 
 internal static void declared() {
@@ -522,36 +603,36 @@ internal static void declared() {
             kinds += fmt.Sprint("int ", y);
             break;
         }
-        case {} Δy when Δy._<slice<Any>>(out var y): {
+        case {} Δy when Δy.AsGoType(typeof(slice<Anyᴅ>))._<slice<Any>>(out var y): {
             kinds += fmt.Sprint("slice ", len(y), " ");
             break;
         }
-        case {} Δy when Δy._<slice<Named>>(out var y): {
+        case {} Δy when Δy.AsGoType(typeof(slice<Namedᴅ>))._<slice<Named>>(out var y): {
             kinds += fmt.Sprint("named ", len(y), " ");
             break;
         }
-        case {} ᴛ0 when ᴛ0._<map<@string, Any>>(out var _):
-        case {} ᴛ1 when ᴛ1._<ж<Any>>(out var _): {
+        case {} ᴛ0 when ᴛ0.AsGoType(typeof(map<@string, Anyᴅ>))._<map<@string, Any>>(out var _):
+        case {} ᴛ1 when ᴛ1.AsGoType(typeof(ж<Anyᴅ>))._<ж<Any>>(out var _): {
             var y = x;
             kinds += "map or pointer "u8;
             break;
         }
-        case {} Δy when Δy._<array<Any>>(out var y, 2): {
+        case {} Δy when Δy.AsGoType(typeof(array<Anyᴅ>))._<array<Any>>(out var y, 2): {
             y = y.Clone();
             kinds += fmt.Sprint("array ", len(y), " ");
             break;
         }
-        case {} Δᴛ0 when Δᴛ0._</*<-*/channel<Any>>(out var y) && y.HasDirection(GoChanDir.Recv): {
+        case {} Δᴛ0 when Δᴛ0.AsGoType(typeof(/*<-*/channel<Anyᴅ>))._</*<-*/channel<Any>>(out var y) && y.HasDirection(GoChanDir.Recv): {
             kinds += fmt.Sprint("receive ", y == nil, " ");
             break;
         }
-        case {} Δᴛ0 when Δᴛ0._<channel<Any>>(out var y) && y.HasDirection(GoChanDir.Both): {
+        case {} Δᴛ0 when Δᴛ0.AsGoType(typeof(channel<Anyᴅ>))._<channel<Any>>(out var y) && y.HasDirection(GoChanDir.Both): {
             kinds += fmt.Sprint("chan ", y == nil, " ");
             break;
         }}
     }
-    var (_, ok) = ((any)slice<Any>([(nint)1]))._<slice<Any>>(ᐧ);
-    var (_, ok2) = ((any)new map<@string, Any>{})._<map<@string, Any>>(ᐧ);
+    var (_, ok) = ((any)slice<Any>([(nint)1])).AsGoType(typeof(slice<Anyᴅ>))._<slice<Any>>(ᐧ);
+    var (_, ok2) = ((any)new map<@string, Any>{}).AsGoType(typeof(map<@string, Anyᴅ>))._<map<@string, Any>>(ᐧ);
     fmt.Println(kinds, ok, ok2);
 }
 

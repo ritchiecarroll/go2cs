@@ -96,10 +96,10 @@ internal static T use<T>(T v, params variadic<T> moreʗp)
     m[zero]++;
     fmt.Println(len(s), m[v], m[zero]);
     any a = v.ΔCopy();
-    var (back, ok) = a._<T>(ᐧ);
+    var (back, ok) = a._<T>(ᐧ, []);
     fmt.Println(back.ΔCopy(), ok);
     switch (a.type()) {
-    case {} Δt when Δt._<T>(out var t): {
+    case {} Δt when Δt._<T>(out var t, []): {
         t = t.ΔCopy();
         fmt.Println("case T", t);
         break;

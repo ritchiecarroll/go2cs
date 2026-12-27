@@ -32,6 +32,7 @@ using static go.main_package;
 [assembly: GoDynamicTypeLift("7374727563747b4120696e746572666163657b7d7d", "main_iᴛ1")]
 [assembly: GoTypeAlias("Any", "object")]
 [assembly: GoTypeAlias("Named", "go.main_package.Namer")]
+[assembly: GoTypeAlias("Other", "object")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -55,7 +56,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABYuAAgSlIKCgqaClIKCkoKUkoKCgoKUkICSkoKClJKCgpSQgICSkoKCgpSSgpSSgoIADgiCgoKClIKCloKCkICmgoKWgoKCgoKUpIKUggAICIKegoKClIKUoICAkqCAgJKggICSsoKUsoKCgoKUsoKCgoKUsoKCgoKUsoKCgoKCqNKCgoKCAAoEwoKCAB0GkICSkrKClJKStKSkqIKggJKQgJKiooKggJKggJKioIDMgoKCgqaClIKysoKQgJKQgJKQgJKQgJKQgJKQgJKQgJKQgJKQgJKQgJKQgJKQgJKAgJKAgJKQgJKAgJKSkpSklJSSpKSUkpS0lJSSlKSklKiCgoKUtLTUxLS0toKC", "35-39:1;45-48:1;49-55:2;56-56:3;57-61:4;62-66:5;67-67:6;68-73:7;74-77:8;75-75:8.1;78-82:9;98-98:1;124-130:1;139-139:2;140-140:3;141-141:4;142-145:5;146-152:6;153-159:7;160-166:8;167-174:9;168-168:9.1;177-183:10;184-189:11;190-190:12;191-191:13;192-195:14;196-196:15;197-205:16;209-209:17;210-210:18;211-211:19;212-212:20;212-212:20.1;214-214:21;215-215:22;216-216:23;217-217:24;224-233:1;225-229:1.1;237-237:2;238-238:3;239-239:4;240-240:5;241-241:6;242-242:7;243-243:8;244-244:9;245-245:10;246-246:11;247-247:12;248-248:13;249-249:14;250-250:15;251-251:16;252-252:17;253-253:18;254-262:19;263-269:20;270-278:21;279-287:22", "", "266=Invoke/3/5/1,Interface/9/12/1,Invoke/4/5/1,Interface/10/12/1,DeepEqual/1/2/1,Invoke/5/5/1,Interface/11/12/1,Interface/12/12/1,DeepEqual/2/2/1", "", "35:39,36:9,372:50,373:13")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABcuAAgSlIKCgqaClIKCkoKUkoKCgoKUkICSkoKClJKCgpSQgICSkoKCgpSSgpSSgoIADgiCgoKClIKCloKCkICmgoKWgoKCgoKUpIKUggAICIKegoKClIKUoICAkqCAgJKggICSsoKUsoKCgoKUsoKCgoKUsoKCgoKUsoKCgoKCqNKCgoKCAAoEwoKCAB0GkICSkrKClJKStKSkqIKggJKQgJKiooKggJKggJKioIDMgICkgICkgpSkrIKClIKCgqaClIKysoKQgJKQgJKQgJKQgJKQgJKQgJKQgJKQgJKQgJKQgJKQgJKQgJKAgJKAgJKQgJKAgJKSkICSkICSkICSkpKSkoKQgJKQgJKSkpKSkpaSpKSklJKUpJSUkqSklJKUtJSUkpSkpLqCgoKUtLTUxLS0toKC", "35-39:1;45-48:1;49-55:2;56-56:3;57-61:4;62-66:5;67-67:6;68-73:7;74-77:8;75-75:8.1;78-82:9;98-98:1;124-130:1;139-139:2;140-140:3;141-141:4;142-145:5;146-152:6;153-159:7;160-166:8;167-174:9;168-168:9.1;177-183:10;184-189:11;190-190:12;191-191:13;192-195:14;196-196:15;197-205:16;209-209:17;210-210:18;211-211:19;212-212:20;212-212:20.1;214-214:21;215-215:22;216-216:23;217-217:24;239-241:1;240-240:1.1;242-251:2;243-247:2.1;255-255:3;256-256:4;257-257:5;258-258:6;259-259:7;260-260:8;261-261:9;262-262:10;263-263:11;264-264:12;265-265:13;266-266:14;267-267:15;268-268:16;269-269:17;270-270:18;271-271:19;272-272:20;273-273:21;274-274:22;275-275:23;276-276:24;277-277:25;278-278:26;279-279:27;280-280:28;281-281:29;282-282:30;283-283:31;284-284:32;285-285:33;286-286:34;287-289:35;290-298:36;299-307:37;308-314:38;315-323:39;324-332:40", "", "267=Invoke/3/5/1,Interface/9/12/1,Invoke/4/5/1,Interface/10/12/1,DeepEqual/1/2/1,Invoke/5/5/1,Interface/11/12/1,Interface/12/12/1,DeepEqual/2/2/1", "", "36:39,37:9,395:50,396:13")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -78,6 +79,7 @@ public static partial class main_package
     [GoLocalName("Any", Stored = typeof(object))] public partial interface Anyᴅ {}
     [GoLocalName("Named", Stored = typeof(go.main_package.Namer))] public partial interface Namedᴅ {}
     public partial interface Namer {}
+    [GoLocalName("Other", Stored = typeof(object))] public partial interface Otherᴅ {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

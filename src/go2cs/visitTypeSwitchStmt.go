@@ -329,16 +329,35 @@ func (v *Visitor) visitTypeSwitchStmtCore(typeSwitchStmt *ast.TypeSwitchStmt) {
 				}
 
 				// A label that names a defined interface type inside, `case []Any:` over `type Any interface{}`: its C# type
-				// is that of `case []any:`, and a value that reflect built says which of the two it is. Only the
-				// assertion asks it (golib's NamedTypeValue), and a type pattern passes such a value by.
-				namesCarrier := !isFuncCase && v.namesInterfaceCarrier(v.info.TypeOf(expr))
+				// is that of `case []any:`, and a value that reflect built says which of the two it is. The guard states
+				// it, as the assertion does (assertedGoType); a type pattern passes such a value by, which is right for
+				// `case []any:`. In generic code it is not known, and golib refuses such a value.
+				statement, undecided := v.assertedGoType(v.info.TypeOf(expr), v.info.TypeOf(guardOperand))
+
+				if labelArgs == "" && !v.namesInterfaceCarrier(v.info.TypeOf(expr)) {
+					statement = "" // `case [2]any:` is a type pattern
+				}
+
+				namesCarrier := !isFuncCase && (statement != "" || undecided)
 				chanArgs := chanAssertArgs(v.info.TypeOf(expr))
+
+				if statement != "" {
+					statement = "." + statement
+				}
 
 				if namesCarrier && labelArgs == "" && chanArgs == "" {
 					if labelArgs = v.assertedDimsArgs(v.info.TypeOf(expr)); labelArgs != "" {
 						mergeKey = resolveCaseType(caseExpr+" ") + "[" + labelArgs + "]"
 					} else {
 						mergeKey = resolveCaseType(caseExpr + " ")
+					}
+				}
+
+				if undecided && labelArgs == "" && chanArgs == "" {
+					labelArgs = "[]"
+
+					if isFuncCase {
+						labelArgs = `""`
 					}
 				}
 
@@ -360,11 +379,11 @@ func (v *Visitor) visitTypeSwitchStmtCore(typeSwitchStmt *ast.TypeSwitchStmt) {
 					if len(bindIdent) > 0 && bindIdent != "_" {
 						// case {} Δx when Δx._<caseType>(out var x):
 						tempTarget := ShadowVarMarker + removeLeadingSanitizationMarker(bindIdent)
-						caseExpr = fmt.Sprintf("{} %s when %s.%s<%s>(out var %s%s)", tempTarget, tempTarget, assertName, caseExpr, bindIdent, labelArgs)
+						caseExpr = fmt.Sprintf("{} %s when %s%s.%s<%s>(out var %s%s)", tempTarget, tempTarget, statement, assertName, caseExpr, bindIdent, labelArgs)
 					} else {
 						// case {} t1 when t1._<caseType>(out _):
 						tempTarget := fmt.Sprintf("%s%d", TempVarMarker, v.typeSwitchTempBase+i)
-						caseExpr = fmt.Sprintf("{} %s when %s.%s<%s>(out var _%s)", tempTarget, tempTarget, assertName, caseExpr, labelArgs)
+						caseExpr = fmt.Sprintf("{} %s when %s%s.%s<%s>(out var _%s)", tempTarget, tempTarget, statement, assertName, caseExpr, labelArgs)
 					}
 				} else if chanArgs != "" {
 					// An UNNAMED CHANNEL label: chan T, <-chan T and chan<- T are three Go types and one channel<T>, so
@@ -382,7 +401,7 @@ func (v *Visitor) visitTypeSwitchStmtCore(typeSwitchStmt *ast.TypeSwitchStmt) {
 
 					if namesCarrier {
 						tempTarget := fmt.Sprintf("%s%s%d", ShadowVarMarker, TempVarMarker, v.typeSwitchTempBase+i)
-						caseExpr = fmt.Sprintf("{} %s when %s._<%s>(out var %s) && %s", tempTarget, tempTarget, caseExpr, caseBinding, chanCaseGuard(caseBinding, v.info.TypeOf(expr)))
+						caseExpr = fmt.Sprintf("{} %s when %s%s._<%s>(out var %s) && %s", tempTarget, tempTarget, statement, caseExpr, caseBinding, chanCaseGuard(caseBinding, v.info.TypeOf(expr)))
 					} else {
 						caseExpr = fmt.Sprintf("%s %s when %s", caseExpr, caseBinding, chanCaseGuard(caseBinding, v.info.TypeOf(expr)))
 					}

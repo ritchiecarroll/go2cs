@@ -177,7 +177,7 @@ partial struct Box<T> {
 internal static any get⁔<T>(/*this*/ Box<T> b) { return (b.Value.ΔCopy()).OrTypedNilOf(); }
 
 internal static bool set⁔<T>(/*this*/ ref Box<T> b, any v) {
-    var (value, ok) = v._<T>(ᐧ);
+    var (value, ok) = v._<T>(ᐧ, []);
     b.Value = value.ΔCopy();
     return ok;
 }

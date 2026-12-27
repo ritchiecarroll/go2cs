@@ -62,7 +62,7 @@ public static partial T Boxed<T, PTΔSetter>(@string s)
     ref var v = ref heap(builtin.GoZero<T>(), out var Ꮡv);
     PTΔSetter.Set(Ꮡv, s);
     any a = Ꮡv;
-    return a._<ж<T>>().ValueSlot.ΔCopy();
+    return a._<ж<T>>([]).ValueSlot.ΔCopy();
 }
 
 internal static partial void setOne<T, PTΔSetter>(ж<T> p, @string s)
