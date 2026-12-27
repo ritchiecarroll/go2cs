@@ -24,27 +24,75 @@ partial struct DD /*global::go.DefinedTypeHiddenMethodValue.lib_package.Direct*/
 partial struct S {
     /*embed*/ public DH DH;
 }
+
+// Go method set entry for the promoted 'DH.Add()'
+[global::go.GoPromoted(Depth = 3)] public static nint Add(this S recvᴛ, nint n, params ꓸꓸꓸnint moreʗp) => recvᴛ.DH.Add(n, moreʗp);
+
+// Go method set entry for the promoted 'DH.Decode()'
+[global::go.GoPromoted(Depth = 3)] public static @string Decode(this S recvᴛ) => recvᴛ.DH.Decode();
 partial struct P {
     /*embed*/ public ж<DH> DH;
 }
+
+// Go method set entry for the promoted 'DH.Value.Add()'
+[global::go.GoPromoted(Depth = 3)] public static nint Add(this P recvᴛ, nint n, params ꓸꓸꓸnint moreʗp) => recvᴛ.DH.Value.Add(n, moreʗp);
+
+// Go method set entry for the promoted 'DH.Value.Decode()'
+[global::go.GoPromoted(Depth = 3)] public static @string Decode(this P recvᴛ) => recvᴛ.DH.Value.Decode();
 partial struct F {
     /*embed*/ public DefinedTypeHiddenMethodValue.lib_package.LH LH;
 }
+
+// Go method set entry for the promoted 'LH.Add()'
+[global::go.GoPromoted(Depth = 3)] public static nint Add(this F recvᴛ, nint n, params ꓸꓸꓸnint moreʗp) => recvᴛ.LH.Add(n, moreʗp);
+
+// Go method set entry for the promoted 'LH.Decode()'
+[global::go.GoPromoted(Depth = 3)] public static @string Decode(this F recvᴛ) => recvᴛ.LH.Decode();
 partial struct FP {
     /*embed*/ public ж<DefinedTypeHiddenMethodValue.lib_package.LH> LH;
 }
+
+// Go method set entry for the promoted 'LH.Value.Add()'
+[global::go.GoPromoted(Depth = 3)] public static nint Add(this FP recvᴛ, nint n, params ꓸꓸꓸnint moreʗp) => recvᴛ.LH.Value.Add(n, moreʗp);
+
+// Go method set entry for the promoted 'LH.Value.Decode()'
+[global::go.GoPromoted(Depth = 3)] public static @string Decode(this FP recvᴛ) => recvᴛ.LH.Value.Decode();
 partial struct SD {
     /*embed*/ public DD DD;
 }
+
+// Go method set entry for the promoted 'DD.Add()'
+[global::go.GoPromoted(Depth = 2)] public static nint Add(this SD recvᴛ, nint n, params ꓸꓸꓸnint moreʗp) => recvᴛ.DD.Add(n, moreʗp);
+
+// Go method set entry for the promoted 'DD.Decode()'
+[global::go.GoPromoted(Depth = 2)] public static @string Decode(this SD recvᴛ) => recvᴛ.DD.Decode();
 partial struct PD {
     /*embed*/ public ж<DD> DD;
 }
+
+// Go method set entry for the promoted 'DD.Value.Add()'
+[global::go.GoPromoted(Depth = 2)] public static nint Add(this PD recvᴛ, nint n, params ꓸꓸꓸnint moreʗp) => recvᴛ.DD.Value.Add(n, moreʗp);
+
+// Go method set entry for the promoted 'DD.Value.Decode()'
+[global::go.GoPromoted(Depth = 2)] public static @string Decode(this PD recvᴛ) => recvᴛ.DD.Value.Decode();
 partial struct SH {
     /*embed*/ public DefinedTypeHiddenMethodValue.lib_package.Handle Handle;
 }
+
+// Go method set entry for the promoted 'Handle.Add()'
+[global::go.GoPromoted(Depth = 3)] public static nint Add(this SH recvᴛ, nint n, params ꓸꓸꓸnint moreʗp) => recvᴛ.Handle.Add(n, moreʗp);
+
+// Go method set entry for the promoted 'Handle.Decode()'
+[global::go.GoPromoted(Depth = 3)] public static @string Decode(this SH recvᴛ) => recvᴛ.Handle.Decode();
 partial struct PH {
     /*embed*/ public ж<DefinedTypeHiddenMethodValue.lib_package.Handle> Handle;
 }
+
+// Go method set entry for the promoted 'Handle.Value.Add()'
+[global::go.GoPromoted(Depth = 3)] public static nint Add(this PH recvᴛ, nint n, params ꓸꓸꓸnint moreʗp) => recvᴛ.Handle.Value.Add(n, moreʗp);
+
+// Go method set entry for the promoted 'Handle.Value.Decode()'
+[global::go.GoPromoted(Depth = 3)] public static @string Decode(this PH recvᴛ) => recvᴛ.Handle.Value.Decode();
 partial struct DSH /*SH*/;
 
 // Go method set entry for 'DSH.Add()', which SH promotes from an embedded field; DSH is defined over it.

@@ -65,10 +65,7 @@ internal static void check(@string title, ж<T> Ꮡt) {
     fmt.Println(title, "pointers", @unsafe.Add(q, -(nint)/* unsafe.Offsetof(t.c) */ (uintptr)48) == @unsafe.Pointer.FromPinnedBox(Ꮡt), @unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡt.Ꮡa), 8) == @unsafe.Pointer.FromPinnedBox(Ꮡt.Ꮡb), (@unsafe.Pointer)(uintptr)q == q, @unsafe.Pointer.To<uint32>((@unsafe.Pointer)(uintptr)q) == Ꮡt.Ꮡc);
 }
 
-internal static @unsafe.Pointer hide(@unsafe.Pointer p) {
-    var x = (uintptr)p;
-    return (@unsafe.Pointer)((uintptr)(x ^ 0));
-}
+internal static @unsafe.Pointer hide(@unsafe.Pointer p) { return p; }
 
 internal static Func<@unsafe.Pointer, @unsafe.Pointer> through = hide;
 

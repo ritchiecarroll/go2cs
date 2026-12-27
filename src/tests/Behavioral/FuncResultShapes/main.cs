@@ -338,10 +338,10 @@ internal static void otherPackage() {
     show(lib_BackendᴠBackend.ᐧFrom(b));
     fmt.Println(err);
     show(lib_BackendᴠBackend.ᐧFrom(lib.Named<ж<Local>, lib.BackendΔshapeDyn<ж<Local>>>([GoFunc("otherPackage.func2")] (@string n, nint k) => (Ꮡ(new Local(fmt.Sprint(n, k))), default))));
-    show(lib_BackendᴠBackend.ᐧFrom(lib.Spread(builtin.widenVariadicResult<@string, nint, ж<Local>, lib.Backend>([GoFunc("otherPackage.func3")] ж<Local> (@string p, params ꓸꓸꓸnint nʗp) => {
+    show(lib_BackendᴠBackend.ᐧFrom(lib.Spread<ж<Local>, lib.BackendΔshapeDyn<ж<Local>>>([GoFunc("otherPackage.func3")] ж<Local> (@string p, params ꓸꓸꓸnint nʗp) => {
         var n = nʗp.slice();
         return Ꮡ(new Local(fmt.Sprint(p, n)));
-    }, elemᴛ0 => new Localжlib_Backend(elemᴛ0)))));
+    })));
 }
 
 internal static void main() {

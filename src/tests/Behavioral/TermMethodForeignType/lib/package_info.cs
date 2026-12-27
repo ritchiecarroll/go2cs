@@ -81,7 +81,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("lib.go", "lib.cs", "ABwgoJSglNKClO6gpKAAEA64goKm0oKUprC0uIKCpu6gpKCkgpSklOqUAAkUsoKmoNgADha4qKgACAa4AAgGuIKilAAIBriCAAgG2AAiJqCUoAAICKCU0oKUAAkGuIKUpuKClAAMEOCk4A==")]
+[assembly: GoPositionMap("lib.go", "lib.cs", "ABwgoJSglNKClO6gpKAAEA64goKm0oKUprAACgS4goKm7qCkoKSClKSU6pQACRSygqag2AAOFrioqAAIBrgACAa4gqKUAAgGuIIACAbYACImoJSgAAgIoJTSgpQACQa4gpSm4oKUAAwQ4KTg")]
 // </GoSourcePositionMaps>
 
 namespace go.TermMethodForeignType;
@@ -114,6 +114,7 @@ public static partial class lib_package
     public partial interface baseDecimal_T<T> {}
     public partial interface counted<ΔT> {}
     public partial interface dateArray_T<ΔT> {}
+    public partial interface equal_type<T> {}
     public partial interface named {}
     public partial struct Date32 {}
     public partial struct Dec128Builder {}

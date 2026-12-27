@@ -14,9 +14,15 @@ partial struct Outer {
     /*embed*/ public PromotedThroughExportedForeignEmbed.lib_package.Handle Handle;
 }
 
+// Go method set entry for the promoted 'Handle.Decode()'
+[global::go.GoPromoted(Depth = 3)] public static @string Decode(this Outer recvᴛ) => recvᴛ.Handle.Decode();
+
 partial struct PtrOuter {
     /*embed*/ public ж<PromotedThroughExportedForeignEmbed.lib_package.Handle> Handle;
 }
+
+// Go method set entry for the promoted 'Handle.Value.Decode()'
+[global::go.GoPromoted(Depth = 3)] public static @string Decode(this PtrOuter recvᴛ) => recvᴛ.Handle.Value.Decode();
 
 partial struct BoxOuter {
     /*embed*/ public PromotedThroughExportedForeignEmbed.lib_package.Box Box;
@@ -26,18 +32,33 @@ partial struct H {
     /*embed*/ public PromotedThroughExportedForeignEmbed.lib_package.Hidden Hidden;
 }
 
+// Go method set entry for the promoted 'Hidden.Name()'
+[global::go.GoPromoted(Depth = 2)] public static @string Name(this H recvᴛ) => recvᴛ.Hidden.Name();
+
 partial struct PtrH {
     /*embed*/ public ж<PromotedThroughExportedForeignEmbed.lib_package.Hidden> Hidden;
 }
+
+// Go method set entry for the promoted 'Hidden.Value.Name()'
+[global::go.GoPromoted(Depth = 2)] public static @string Name(this PtrH recvᴛ) => recvᴛ.Hidden.Value.Name();
 
 partial struct Wrap {
     /*embed*/ public Outer Outer;
 }
 
+// Go method set entry for the promoted 'Outer.Decode()'
+[global::go.GoPromoted(Depth = 4)] public static @string Decode(this Wrap recvᴛ) => recvᴛ.Outer.Decode();
+
 partial struct Both {
     /*embed*/ public PromotedThroughExportedForeignEmbed.lib_package.Handle Handle;
     /*embed*/ public PromotedThroughExportedForeignEmbed.lib_package.Hidden Hidden;
 }
+
+// Go method set entry for the promoted 'Handle.Decode()'
+[global::go.GoPromoted(Depth = 3)] public static @string Decode(this Both recvᴛ) => recvᴛ.Handle.Decode();
+
+// Go method set entry for the promoted 'Hidden.Name()'
+[global::go.GoPromoted(Depth = 2)] public static @string Name(this Both recvᴛ) => recvᴛ.Hidden.Name();
 
 partial struct X {
 }
@@ -53,9 +74,15 @@ partial struct Shallow {
     /*embed*/ public L L;
 }
 
+// Go method set entry for the promoted 'L.Decode()'
+[global::go.GoPromoted(Depth = 2)] public static @string Decode(this Shallow recvᴛ) => recvᴛ.L.Decode();
+
 partial struct W2 {
     /*embed*/ public PtrOuter PtrOuter;
 }
+
+// Go method set entry for the promoted 'PtrOuter.Decode()'
+[global::go.GoPromoted(Depth = 4)] public static @string Decode(this W2 recvᴛ) => recvᴛ.PtrOuter.Decode();
 
 partial struct Gn<T> {
     /*embed*/ public X X;
@@ -66,6 +93,9 @@ partial struct A3 {
     /*embed*/ public Gn<nint> Gn;
 }
 
+// Go method set entry for the promoted 'Gn.Decode()'
+[global::go.GoPromoted(Depth = 2)] public static @string Decode(this A3 recvᴛ) => recvᴛ.Gn.Decode();
+
 partial struct L6 {
     /*embed*/ public XA XA;
 }
@@ -75,9 +105,15 @@ partial struct A6 {
     /*embed*/ public L6 L6;
 }
 
+// Go method set entry for the promoted 'L6.Decode()'
+[global::go.GoPromoted(Depth = 2)] public static @string Decode(this A6 recvᴛ) => recvᴛ.L6.Decode();
+
 partial struct Mid9 {
     /*embed*/ public PromotedThroughExportedForeignEmbed.lib_package.Handle Handle;
 }
+
+// Go method set entry for the promoted 'Handle.Decode()'
+[global::go.GoPromoted(Depth = 3)] public static @string Decode(this Mid9 recvᴛ) => recvᴛ.Handle.Decode();
 
 partial struct NA {
     /*embed*/ public net.netip_package.Addr Addr;
@@ -99,6 +135,9 @@ partial struct B4 {
     /*embed*/ public D D;
 }
 
+// Go method set entry for the promoted 'D.Decode()'
+[global::go.GoPromoted(Depth = 2)] public static @string Decode(this B4 recvᴛ) => recvᴛ.D.Decode();
+
 partial struct D5 /*L*/;
 
 // Go method set entry for 'D5.Decode()', which L promotes from an embedded field; D5 is defined over it.
@@ -108,6 +147,9 @@ partial struct B5 {
     /*embed*/ public PromotedThroughExportedForeignEmbed.lib_package.Handle Handle;
     /*embed*/ public D5 D5;
 }
+
+// Go method set entry for the promoted 'D5.Decode()'
+[global::go.GoPromoted(Depth = 2)] public static @string Decode(this B5 recvᴛ) => recvᴛ.D5.Decode();
 
 partial struct AX {
     /*embed*/ public PromotedThroughExportedForeignEmbed.lib_package.Handle Handle;
@@ -128,6 +170,9 @@ partial struct BG {
     /*embed*/ public PromotedThroughExportedForeignEmbed.lib_package.Handle Handle;
     /*embed*/ public DG DG;
 }
+
+// Go method set entry for the promoted 'DG.Decode()'
+[global::go.GoPromoted(Depth = 2)] public static @string Decode(this BG recvᴛ) => recvᴛ.DG.Decode();
 
 partial struct DH /*global::go.PromotedThroughExportedForeignEmbed.lib_package.Handle*/;
 

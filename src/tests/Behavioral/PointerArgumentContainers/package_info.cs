@@ -31,7 +31,7 @@ using static go.main_package;
 [assembly: GoInlineConstraintLift("eqInline", 0, "eqInline_T")]
 [assembly: GoInlineConstraintLift("inline", 0, "inline_T")]
 [assembly: GoInlineConstraintLift("less", 0, "less_T")]
-[assembly: GoInlineConstraintLift("sorted", 1, "sorted_E")]
+[assembly: GoInlineConstraintLift("sorted", 1, "less_T")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -45,8 +45,8 @@ using static go.main_package;
 [assembly: GoImplement<v, equalLesser<v>>]
 [assembly: GoImplement<v, go.PointerArgumentContainers.lib_package.Named>]
 [assembly: GoImplement<v, inline_T>]
+[assembly: GoImplement<v, less_T<v>>]
 [assembly: GoImplement<v, namer>]
-[assembly: GoImplement<v, sorted_E<v>>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -65,7 +65,7 @@ using static go.main_package;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("main.go", "main.cs", "ABMkgpKgoqAACw7CgqbAgKLAgOLAgOLSgpTkwICiwICisICiwICiwKKggKKggKLAgKLAgKLAgICAgKLCgoKCpMCAgICiwICAgICiwoCSgoKkwICAopKgosCAosCAopCSoICiwICiopSkpKSkwICAosCAoqKCgpSU0oKCgpQACxKClMKCgpTalKCAxIKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKSgoKSkoKCgoKU", "61-61:1;66-66:1;154-154:1", "", "", "", "230:49,231:9")]
-[assembly: GoPositionMap("siblings.go", "siblings.cs", "AAwcgriwgKKwgKLQgKKwgKLSopSUkIKQgqCCoNSygoKmlLKCooKmlKCC0oKU6oKCgoKCgoKCgoKCgvKCgsKCgoKCloKCgoKCgg==", "72-72:1")]
+[assembly: GoPositionMap("siblings.go", "siblings.cs", "AAwcgriwgKKwgKLQgKKwgKLSopSUkIKQgqCCoJSygoKmlLKCooKmlKCC0oKU6oKCgoKCgoKCgoKCgvKCgsKCgoKCloKCgoKCgg==", "72-72:1")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -88,7 +88,6 @@ public static partial class main_package
     internal partial interface inline_T {}
     internal partial interface less_T<T> {}
     internal partial interface namer {}
-    internal partial interface sorted_E<E> {}
     internal partial struct anyBox {}
     internal partial struct apiError {}
     internal partial struct holds {}
@@ -127,7 +126,6 @@ public static partial class main_package
     internal interface inline_TΔshape<T> { static abstract @string Name(T self); }
     internal interface less_TΔshape<TΔself, T> { static abstract bool Less(TΔself self, T p0); }
     internal interface namerΔshape<T> { static abstract @string Name(T self); }
-    internal interface sorted_EΔshape<T, E> { static abstract bool Less(T self, E p0); }
     internal readonly partial struct apiErrorжfailureΔshape : failureΔshape<ж<apiError>> { public static nint Code(ж<apiError> self) => self.Code(); public static @string Error(ж<apiError> self) => self.Error(); }
     internal readonly partial struct eqInline_TΔshapeOf<TΔself, T> : eqInline_TΔshape<TΔself, T> where TΔself : eqInline_T<T> { public static bool Equal(TΔself self, T p0) => self.Equal(p0); }
     internal readonly partial struct equalLesserΔshapeOf<TΔself, T> : equalLesserΔshape<TΔself, T> where TΔself : equalLesser<T> { public static bool Less(TΔself self, T p0) => self.Less(p0); }
@@ -143,8 +141,6 @@ public static partial class main_package
     internal readonly partial struct pжinline_TΔshape : inline_TΔshape<ж<p>> { public static @string Name(ж<p> self) => self.Name(); }
     internal readonly partial struct pжless_TΔshape : less_TΔshape<ж<p>, ж<p>> { public static bool Less(ж<p> self, ж<p> p0) => self.Less(p0); }
     internal readonly partial struct pжnamerΔshape : namerΔshape<ж<p>> { public static @string Name(ж<p> self) => self.Name(); }
-    internal readonly partial struct pжsorted_EΔshape : sorted_EΔshape<ж<p>, ж<p>> { public static bool Less(ж<p> self, ж<p> p0) => self.Less(p0); }
-    internal readonly partial struct sorted_EΔshapeOf<T, E> : sorted_EΔshape<T, E> where T : sorted_E<E> { public static bool Less(T self, E p0) => self.Less(p0); }
     public interface fmtꓸStringerΔshape<T> { static abstract @string String(T self); }
     public interface ioꓸReaderΔshape<T> { static abstract (nint, error) Read(T self, slice<byte> p); }
     public readonly partial struct fmtꓸStringerΔshapeOf<T> : fmtꓸStringerΔshape<T> where T : fmt_package.Stringer { public static @string String(T self) => self.String(); }

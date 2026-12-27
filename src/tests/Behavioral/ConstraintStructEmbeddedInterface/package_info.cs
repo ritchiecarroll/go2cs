@@ -136,7 +136,7 @@ using System.Runtime.CompilerServices;
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("main.go", "main.cs", "ACM6gIAADhyUkJTAgKSQlJTAgKSCgoKmpoKCgoKCgoKCgoKCgoKCgoKCgoKCgg==", "56-60:1;82-82:1;83-83:2", "", "", "", "84:39,85:9")]
 [assembly: GoPositionMap("pairs.go", "pairs.cs", "AAsWwoIACAqiooKCggAJDNKilAAkNJCUgoKSgoKCgpSSgoKCgoKClJKCgpSSgoKCgoKClIKUgJKAkoA=", "62-62:1;63-69:2;70-78:3;79-83:4;84-92:5;93-95:6;96-96:7;97-97:8;98-98:9")]
-[assembly: GoPositionMap("witness.go", "witness.cs", "AAwW0oKUpqKigoKCgrjSopSmwqKCgpTqkoCAgABkUAARCIKCgqaCmIKCgoCAkpCAkpCAkpCAkpCAkpCSkpSQgJKQkoCSgJKClICSkICSgJKAkoCSgg==", "92-96:1;103-103:1;105-105:2;106-106:3;107-107:4;108-108:5;109-109:6;110-110:7;111-113:8;114-114:9;115-115:10;116-116:11;117-117:12;118-120:13;121-121:14;122-122:15;123-123:16;124-124:17;125-125:18", "", "", "", "197:43,198:9")]
+[assembly: GoPositionMap("witness.go", "witness.cs", "AAwW0oKUpqKigoKCgrjSopSmwqKCgpTqkoCAgABnUAARCIKCgqaCmIKCgoCAkpCAkpCAkpCAkpCAkpCSkpSQgJKQkoCSgJKClICSkICSgJKAkoCSgg==", "92-96:1;103-103:1;105-105:2;106-106:3;107-107:4;108-108:5;109-109:6;110-110:7;111-113:8;114-114:9;115-115:10;116-116:11;117-117:12;118-120:13;121-121:14;122-122:15;123-123:16;124-124:17;125-125:18", "", "", "", "200:43,201:9")]
 // </GoSourcePositionMaps>
 
 namespace go;

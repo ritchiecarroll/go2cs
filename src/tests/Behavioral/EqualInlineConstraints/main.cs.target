@@ -152,7 +152,7 @@ public static Y Put<X, Y, YΔAdder>(this ref Keyed<X, Y, YΔAdder> t, X x, Y y)
 {
     y = y.ΔCopy();
 
-    t.k = x.ΔCopy();
+    assign(ref t.k, x);
     t.l.Put(y);
     return named<Y, YΔAdder>(t.l.First(), y);
 }

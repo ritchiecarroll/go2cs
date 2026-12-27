@@ -41,7 +41,7 @@ partial struct Box<T, TΔadd_T>
 
 internal static void Grow⁔<T, TΔadd_T>(/*this*/ ref Box<T, TΔadd_T> b, T x)
     where TΔadd_T : struct, add_TΔshape<T, T>
-{ b.V = add<T, TΔadd_T>(b.V, x); }
+{ assign(ref b.V, add<T, TΔadd_T>(b.V, x)); }
 
 public partial interface next_T<T> /*dyn*/ {
     //  Type constraints: num

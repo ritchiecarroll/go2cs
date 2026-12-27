@@ -107,6 +107,13 @@ internal static @string String⁔<T, TΔbaseDecimal_T>(/*this*/ ref baseDecimal<
     return fmt.Sprint(a.values, (evalᴛ1).OrTypedNilOf());
 }
 
+public partial interface equal_type<T> /*dyn*/ :
+    kinds.Num<T>
+{
+    //  Type constraints: kinds.Decimals
+    // Derived operators: none
+}
+
 internal static bool equal<T, TΔbaseDecimal_T>(ref baseDecimal<T, TΔbaseDecimal_T> l, ref baseDecimal<T, TΔbaseDecimal_T> r)
     where T : /* kinds.Decimals = Dec32 | Dec128 */ new()
     where TΔbaseDecimal_T : struct, baseDecimal_TΔshape<T, T>
@@ -166,7 +173,7 @@ internal static partial void Append⁔<T, TΔbaseDecimal_T>(/*this*/ ref baseBui
     where T : /* kinds.Decimals = Dec32 | Dec128 */ new()
     where TΔbaseDecimal_T : struct, baseDecimal_TΔshape<T, T>
 {
-    b.sum = TΔbaseDecimal_T.Add(b.sum, v);
+    assign(ref b.sum, TΔbaseDecimal_T.Add(b.sum, v));
     b.length++;
 }
 

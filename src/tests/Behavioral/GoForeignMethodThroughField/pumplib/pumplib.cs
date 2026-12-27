@@ -41,7 +41,7 @@ partial struct Box<T> {
 internal static void Put⁔<T>(/*this*/ ref Box<T> b, T v) {
     v = v.ΔCopy();
 
-    b.V = v.ΔCopy();
+    assign(ref b.V, v);
     b.Done.ᐸꟷ(v.ΔCopy());
 }
 

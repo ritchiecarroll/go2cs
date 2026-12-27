@@ -426,7 +426,7 @@ internal static void main() {
     fmt.Println(ᴛ3, ᴛ4);
     @is<slice<ж<p>>, ᴀnone>("Uniq", lib.Uniq<ж<p>, lib.EqΔshapeDyn<ж<p>, ж<p>>>(x, x, Ꮡ(new p("y"))));
     @is<ж<ж<p>>, ᴀnone>("Hold", lib.Hold<ж<p>, lib.Hold_TΔshapeDyn<ж<p>>>(x)._<array<any>>(2)[1]);
-    @is<Func<ж<p>, @string>, ᴀnone>("Func", lib.Func<ж<p>, lib.Func_TΔshapeDyn<ж<p>>>(x));
+    @is<Func<ж<p>, @string>, ᴀnone>("Func", lib.Func<ж<p>, lib.Hold_TΔshapeDyn<ж<p>>>(x));
     fmt.Println(find<ж<apiError>, apiErrorжfailureΔshape>(Ꮡ(new apiError(1)), fmt.Errorf("wrapped: %w"u8, Ꮡ(new apiError(7)))), find<ж<apiError>, apiErrorжfailureΔshape>(Ꮡ(new apiError(1)), errors.New("other")));
     fmt.Println(lib.Is<ж<p>, lib.NamedΔshapeDyn<ж<p>>>(new holds()), lib.Which<ж<p>, lib.NamedΔshapeDyn<ж<p>>>(new holds()), lib.Is<ж<p>, lib.NamedΔshapeDyn<ж<p>>>(x.OrTypedNil()), lib.Which<ж<p>, lib.NamedΔshapeDyn<ж<p>>>(x.OrTypedNil()));
 

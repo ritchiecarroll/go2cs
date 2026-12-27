@@ -38,7 +38,6 @@ using static go.main_package;
 // <InterfaceImplementations>
 [assembly: GoImplement<Local, Backend>(ConstraintProxy = true)]
 [assembly: GoImplement<Local, Backend>(Pointer = true)]
-[assembly: GoImplement<Local, go.FuncResultShapes.lib_package.Backend>(Pointer = true)]
 [assembly: GoImplement<Other, Backend>(Pointer = true)]
 [assembly: GoImplement<Val, Backend>(Pointer = true)]
 [assembly: GoImplement<Val, Backend>]

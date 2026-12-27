@@ -37,7 +37,7 @@ public static partial (R, nint) Grow<R, T, RΔSized>(ж<Holder<R, T, RΔSized>> 
     r = r.ΔCopy();
     ref var h = ref Ꮡh.DerefOrNull();
 
-    h.Item = r.ΔCopy();
+    assign(ref h.Item, r);
     RΔSized.Size(r).Value += len(all);
     var evalᴛ1 = RΔSized.Size(h.Item);
     return (h.Item.ΔCopy(), evalᴛ1.Value);
