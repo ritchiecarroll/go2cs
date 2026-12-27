@@ -38,6 +38,9 @@ internal partial struct main_PF /*num:float64*/;
 Every declaration emitter dispatches on the right-hand side's syntax and none took a parenthesized one: the declaration was the base's type text alone, `(gdlib.ID<nint>)`, an expression at class scope (CS8124), and no wrapper was declared. (Guarded by `GenericDefinedForeignShapes`: `type PID (gdlib.ID[int])`, a generic `type PG[T any] (gdlib.ID[T])`, `type PL (int)` and a function-local `type PF (float64)`, output vs Go; with `parenTypeSpecBase_test.go` over named basic, doubly parenthesized, struct and slice bases.)
 <!-- 2026-12-21, P5, claude/p5-paren-base-decl: NOTE 2 of COORD's 105107Z reading of the UID seat. -->
 
+A type argument loses its parentheses in the same place, `box[(int)]` becoming `box[int]`. The converter renders a written type argument from its syntax, and C# gives the parentheses a meaning: `box<(Action)>` and `box<(nint)>` do not compile (CS8124, CS1525). The index of a value, `xs[(i)]`, keeps them. (Guarded by the function `parenthesizedTypeArguments` of the same row.)
+<!-- 2026-12-27, P5, J418: `box[(func([3]int))]{}` and `f[(<-chan int)]()` did not build, in 1.26.11.1 neither. -->
+
 ## Type Alias Declarations
 For a Go "type alias declaration" the alias matches C# aliasing implemented with the `using` keyword. Since the alias may be exported and referenced across files, the converter emits a **global** `using` (C# 10's [Global Using Directive](https://github.com/dotnet/csharplang/blob/main/proposals/csharp-10.0/GlobalUsingDirective.md)) into the package's generated aliases. For example:
 
