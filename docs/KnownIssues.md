@@ -251,6 +251,11 @@ moved by arithmetic to a pointer field beside it is not recognized: the load ans
 .NET reference, both **with no message**, and NewAt over the number of a field beside a pointer reads a zero, **with no message**.
 go2cs 1.26.11.1 also reads a wrong map through such a pointer **with no message**.
 
+In 1.26.12.1 the pointer that reflect answers for a slice or a string carries its number only, so
+`reflect.NewAt(v.Type().Elem(), v.UnsafePointer())` reads a zero element and loses a write, both **with no message**. On that
+version take the element's own pointer, `v.Index(0).Addr().UnsafePointer()`. From 1.26.12.2 on, `v.UnsafePointer()` reads and
+writes the element.
+
 Tracked in [#70](https://github.com/ritchiecarroll/go2cs/issues/70).
 <!-- 2026-12-24 (P5, 20261224T041626Z, linux/amd64 at f335ab415f): Go 7; 1.26.11.1 panics by name; here 140065337509224. A refusal
      by the block of the heap (b5a190eace) was left out: the A reviewer measured that it refuses 12 of 18 loads and stores that
@@ -3040,6 +3045,43 @@ Tracked in [#148](https://github.com/ritchiecarroll/go2cs/issues/148).
      net.Buffers.WriteTo: its fallback loop writes each buffer in order (net.go). The false assertion is read from the
      emission (no adapter for the pair implements buffersWriter; the test package records only testMockTCPConn -> net.Conn),
      not from a run. -->
+
+## <a id="a-struct-named-as-its-embedded-interface-embedded-through-an-alias"></a>A struct that has the name of the interface it embeds, embedded in another package through an alias, can give the wrong method {#a-struct-named-as-its-embedded-interface-embedded-through-an-alias}
+
+**Symptom.** With go2cs 1.26.12.1 or earlier a call goes to a deeper embed of the same interface, and nothing reports it:
+
+```go
+// package lib
+type ReadWriter struct{ io.ReadWriter }
+type Other struct{ io.ReadWriter }
+
+// package main
+type Alias = lib.ReadWriter
+type T1 struct{ lib.Other }
+
+func (T1) Write(p []byte) (int, error) { return len(p), nil }
+
+type T struct {
+	Alias
+	T1
+}
+
+t := T{Alias{near}, T1{lib.Other{deep}}}
+t.Read(p) // Go reads near, go2cs reads deep
+```
+
+An assertion of the T to an interface with `Read` finds the wrong one as well. From go2cs 1.26.12.2 on this does not build
+(CS1061, `'T' does not contain a definition for 'ReadWriter'`), and neither does it, in every release, where there is no deeper
+embed of the interface (`type T struct { Alias; W }`, W with a `Write`).
+
+It takes all of it: another package's struct with the name of the interface it embeds, an alias of another name through which
+your struct embeds it, and a second embed or method of yours that supplies some of the interface's methods, but not all.
+
+**Workaround.** Embed the struct by its own name, `lib.ReadWriter` in place of `Alias`.
+<!-- 2026-12-27 (C4, claude/c4-ki-j469; J469). Found by a generator of structs that reach one struct of another package by two paths.
+     Run on linux/amd64 beside go1.26.12 with the converter and packages of 1.26.12.1 from nuget.org, and with b097a82c07 from
+     source: the program (`f10`, claude/c4-probe-programs), the one without the deeper embed (`f1`), and the workaround. The
+     forwarder names the field `ReadWriter`; go2cs-gen has the near one as ΔReadWriter, since its struct has that name. -->
 
 ## <a id="an-interface-with-unexported-methods-of-one-name-from-two-packages-does-not-build"></a>An interface that embeds two interfaces with unexported methods of one name, from two packages, does not build {#an-interface-with-unexported-methods-of-one-name-from-two-packages-does-not-build}
 
@@ -9935,11 +9977,11 @@ whether a module has one, list its packages: `go list ./...` prints the import p
      Guard: testFolderPackages_test.go, red on 5540164f97. The A reviewer then found two more, a struct that embeds a type of
      `package fake_test` in a folder fake_test (CS0234) and the PkgPath above: claude/g-i113-test-names reads go list's ID for the
      package being converted, and an ordinary package's name whole. -->
+
+Tracked in [#113](https://github.com/ritchiecarroll/go2cs/issues/113).
 <!-- 2026-12-27 (P4, C2): client-go's kubernetes_test is such a folder. Read again with the published 1.26.12.1, linux/amd64, in a module of
      seven packages with tests: -tests -recurse ran four suites and named none of the other three. A package with only tests in a
      folder of any other name is right. -->
-
-Tracked in [#113](https://github.com/ritchiecarroll/go2cs/issues/113).
 
 ## <a id="with-go2cs-126121-or-earlier-a-test-that-starts-a-copy-of-its-own-program-can-fail"></a>With go2cs 1.26.12.1 or earlier, a test that starts a copy of its own program can fail {#with-go2cs-126121-or-earlier-a-test-that-starts-a-copy-of-its-own-program-can-fail}
 

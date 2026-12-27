@@ -244,9 +244,10 @@ window, and the Native AOT ratio to the same Go binaries timed again in the Nati
 
 ### What changed since 1.26.11.1
 
-**Four rows are slower.** TlsHandshake takes 37% to 53% longer than at 1.26.11.1, and most of that is Go's own change. Startup
-takes 13% to 29% longer. StringMatch takes 10% longer, under Native AOT only. Channel takes 7% longer under the JIT and 15%
-under ReadyToRun. **Three rows are much faster in every column:** FuncConv, FieldView and String.
+**Three rows are slower.** TlsHandshake takes 37% to 53% longer than at 1.26.11.1, and most of that is Go's own change. Startup
+takes 13% to 29% longer. Channel takes 7% longer under the JIT and 15% under ReadyToRun. StringMatch also reads 10% slower, under
+Native AOT only, but that is chance in the two builds and not the release. **Three rows are much faster in every column:** FuncConv,
+FieldView and String.
 
 Both releases were measured on the same machine with the same programs, their runs alternating: the JIT and ReadyToRun in one
 session, Native AOT in another. The rows below moved by more than 5% and by more than their own spread in at least one
@@ -256,7 +257,7 @@ column; each figure is 1.26.12.1's time against 1.26.11.1's.
 |---|---:|---:|---:|---|
 | TlsHandshake | +49% | +53% | +37% | slower; Go itself +50% |
 | Startup | +14% | +13% | +29% | slower |
-| StringMatch | −6% | −1% | +10% | slower under Native AOT |
+| StringMatch | −6% | −1% | +10% | chance in the two builds, not the release |
 | Channel | +7% | +15% | 0% * | slower, but not under Native AOT |
 | FuncConv | −95% | −95% | −99.8% | faster: about 20 times, 480 under Native AOT |
 | FieldView | −44% | −49% | −56% | faster |
@@ -274,8 +275,12 @@ than that under Native AOT, so they show no change.
   JIT and 7% slower under ReadyToRun, and that part is go2cs's own. Under Native AOT less than 1% is left, which is smaller than
   the difference between two builds.
 - **Startup** is slower by about 73 ms under the JIT, 50 ms under ReadyToRun and 47 ms under Native AOT.
-- **StringMatch** under Native AOT goes from 1,176 to 1,298 ms. The cause is not known yet. Under the JIT its 6% gain is within its
-  own spread.
+- **StringMatch** under Native AOT goes from 1,176 to 1,298 ms. The figure stands as measured, but it does not say that the release
+  is slower: both programs run the same instructions in the loop that lost the time. A string literal is looked up in a table by its
+  address each time it is used, and a literal whose place is taken needs a longer search, so where a build puts its literals moves
+  this row, in either release. Other builds of the program took 1,080 to 1,220 ms with 1.26.11.1 and 1,170 to 1,340 ms with
+  1.26.12.1. A program converted with [`-hoist-literals`](https://github.com/ritchiecarroll/go2cs/blob/master/docs/Tuning.md#string-literals) avoids the lookup for the literals it names. Under the JIT the 6% gain
+  is within the row's own spread.
 - **Native AOT programs are larger:** an executable grew from 138 to 187 MB (TlsHandshake from 231 to 321 MB), and most
   programs hold about 10 MB more memory at their peak. Part of the size is
   [method-body folding](https://github.com/ritchiecarroll/go2cs/blob/master/docs/Tuning.md#native-aot-method-body-folding),
@@ -301,7 +306,8 @@ than that under Native AOT, so they show no change.
      Native AOT: section 6, window 3b, both releases' images in turn. TlsHandshake 1,666.1 -> 2,282.8; 11 runs again after it,
      1,684.0 -> 2,290.1 (+36.0%), and 1,696.5 with the old order (+0.7% [+0.2, +1.3]). Startup 161.4 -> 208.2. Channel -0.4%.
      Two builds of one source: Iface +1.5% and 0.0%, RefLower +0.5% and -0.2%. The current table's Native AOT column is
-     window 3's, so its Startup (203.8) is not window 3b's 208.2. Publish times: aot-manifest.tsv. -->
+     window 3's, so its Startup (203.8) is not window 3b's 208.2. Publish times: aot-manifest.tsv. StringMatch's cause and its
+     other builds: section 7 (J446). -->
 
 ### Reading the results
 
