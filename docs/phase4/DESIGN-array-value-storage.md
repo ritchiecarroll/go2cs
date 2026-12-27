@@ -1112,3 +1112,21 @@ opt-in's population. Auto is a SUBSET of the opt-in:
 >     `copy(x.f[0:hi], next())` with a bad `hi` never calls `next`, and go2cs called it. A destination is now spelled
 >     over a reference only when its bounds are constant or absent; any other keeps the slice's own spelling, evaluated
 >     first.
+
+> **Dated block 2026-12-26 (P6, issues 100 and 120): the faces of 7.6.1 and 7.7.4 that are spelled now.** The faces ruling
+> of 2026-11-13 kept a type out for any whole-value use in its own package. That made golang.org/x/sys/unix's sockaddr
+> family disagree with itself, and 1.26.12.1 panicked in `Getsockname` and its kin.
+>
+> - **Spelled, for a plain array** (elements that are not arrays, no defined type): a whole-value read (`ΔCopy`), a store
+>   of any array value (an implicit conversion FROM `array<T>` on every family member; none back), a slice, an
+>   element's address, and `unsafe.Pointer(&x.f)`. 7.6.1 stays true in the other direction: a read that the converter
+>   did not analyse is still a compile error, pinned by `AnUnanalysedFaceIsACompileError`.
+> - **7.7.4 item 2, reflection.** GoReflect reads an inline field as an `array<T>` copy and writes and addresses it through
+>   the owner, by way of `IGoInlineArray.Door`, one static instance per closed member. What is left refused is the
+>   address of an element that is itself an array.
+> - **Ruling 3b's cure.** A struct that holds a reference is held by the existing `FieldHold`, so the slice no longer
+>   panics.
+> - **Still out, loudly (GO2CS2009):** `&x.f` as a `*[N]T` value, an address below an element, a pointer method of an
+>   element, nested and defined-type arrays used whole, a range that assigns into the field, and the caps.
+> - **Measured.** x/sys v0.40.0 linux/amd64: 56 types inline, 1 out by its size. windows/amd64: 32 in, 5 out, because
+>   the standard library's `syscall.RawSockaddrAny` is reinterpreted as them and the standard library stays out (I2).

@@ -709,9 +709,10 @@ var options = []Option{
 			"`array<T>`. With no override the rule is automatic: a struct is admitted when its own package's " +
 			"non-test files convert it whole through `unsafe.Pointer`, together with every struct it holds by value, " +
 			"each within the caps (4096 bytes and 4096 elements per array, 4096 bytes per struct), unless those " +
-			"files use one of its arrays in a way an inline array cannot express (sliced, its address or an address " +
-			"inside it taken, or used as a whole value other than as an interface argument). A pattern (an import " +
-			"path, or a `/...` prefix) forces its packages ON with every struct they declare or spell that holds an " +
+			"files use one of its arrays in a way an inline array cannot express (its address kept or passed, an " +
+			"address below an element taken, a pointer method called on an element, or an array of arrays or of a " +
+			"defined type sliced or used as a whole value). A pattern (an import path, or a `/...` prefix) forces " +
+			"its packages ON with every struct they declare or spell that holds an " +
 			"array; `-<pattern>` turns the rule OFF for them. An entry `<import path>#<TypeName>` seeds ONE type " +
 			"instead: that package admits the named type or alias as if its own files converted it whole through " +
 			"`unsafe.Pointer`, under the automatic rule (the same caps, the same use check, the same `GO2CS2009`), " +

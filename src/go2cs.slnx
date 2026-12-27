@@ -410,6 +410,7 @@
     <Project Path="tests/Behavioral/ApproxStringMethodConstraint/ApproxStringMethodConstraint.csproj" />
     <Project Path="tests/Behavioral/ApproxStringMethodConstraintImport/ApproxStringMethodConstraintImport.csproj" />
     <Project Path="tests/Behavioral/ApproxStringMethodConstraintImport/lib/ApproxStringMethodConstraintImport.lib.csproj" />
+    <Project Path="tests/Behavioral/ArrayPlaceIdentity/ArrayPlaceIdentity.csproj" />
     <Project Path="tests/Behavioral/AssignThroughTypeAssert/AssignThroughTypeAssert.csproj" />
     <Project Path="tests/Behavioral/AtomicValue/AtomicValue.csproj" />
     <Project Path="tests/Behavioral/AwaitName/AwaitName.csproj" />
@@ -460,6 +461,7 @@
     <Project Path="tests/Behavioral/EmptyInterfaceTypeArgument/EmptyInterfaceTypeArgument.csproj" />
     <Project Path="tests/Behavioral/ErrorConstraintEmbedAndClosure/ErrorConstraintEmbedAndClosure.csproj" />
     <Project Path="tests/Behavioral/ErrorConstraintEmbedAndClosure/lib/ErrorConstraintEmbedAndClosure.lib.csproj" />
+    <Project Path="tests/Behavioral/FieldNumberPlaces/FieldNumberPlaces.csproj" />
     <Project Path="tests/Behavioral/ForeignAdapterNameCollision/ForeignAdapterNameCollision.csproj" />
     <Project Path="tests/Behavioral/ForeignAdapterNameCollision/kinds/ForeignAdapterNameCollision.kinds.csproj" />
     <Project Path="tests/Behavioral/ForeignAdapterNameCollision/meta/ForeignAdapterNameCollision.meta.csproj" />
@@ -833,6 +835,10 @@
     <Project Path="tests/Behavioral/GenericArrayTypeArgZero/GenericArrayTypeArgZero.csproj" />
     <Project Path="tests/Behavioral/InlineArrayFields/InlineArrayFields.csproj" />
     <Project Path="tests/Behavioral/InlineArrayFields/mreqn/InlineArrayFields.mreqn.csproj" />
+    <Project Path="tests/Behavioral/InlineArrayWholeUses/InlineArrayWholeUses.csproj" />
+    <Project Path="tests/Behavioral/InlineArrayWholeUses/kept/InlineArrayWholeUses.kept.csproj" />
+    <Project Path="tests/Behavioral/InlineArrayWholeUses/sockaddr/InlineArrayWholeUses.sockaddr.csproj" />
+    <Project Path="tests/Behavioral/InlineArrayWholeUses/views/InlineArrayWholeUses.views.csproj" />
     <Project Path="tests/Behavioral/InlineConstraintLift/InlineConstraintLift.csproj" />
     <Project Path="tests/Behavioral/NewExpr/NewExpr.csproj" />
     <Project Path="tests/Behavioral/RawStringLineEndings/RawStringLineEndings.csproj" />

@@ -17,7 +17,7 @@ namespace GolibTests;
 /// <summary>
 /// golib's reflection over the inline-array family, and the layout gate (docs/phase4/DESIGN-array-value-storage.md, 7.6.3
 /// and 7.7.4): a family member is a Go array to reflection, a holder's Go layout derives, the gate proves S22 and NAMES
-/// the controls, and value-level reflection over an inline field panics naming the field.
+/// the controls. Value-level reflection over an inline field is InlineArrayReflectionTests.
 /// </summary>
 [TestClass]
 public class InlineArrayLayoutTests
@@ -302,17 +302,17 @@ public class InlineArrayLayoutTests
     }
 
     [TestMethod]
-    public void ReflectionOverAnInlineFieldPanicsNamingIt()
+    public void AFieldReadsAsGolibsArrayAndACarrierHasNoAddress()
     {
         S22 value = default;
         value.Fa[3] = 7;
         GoReflect.GoFieldInfo[] fields = GoReflect.GoFields(typeof(S22));
 
-        PanicException read = Assert.ThrowsException<PanicException>(() => fields[1].Read(value));
-        StringAssert.Contains(read.Message, "S22.Fa is a Go array held inline");
+        Assert.AreEqual(typeof(array<sbyte>), fields[1].GoType);
+        Assert.AreEqual((sbyte)7, ((array<sbyte>)fields[1].Read(value)!)[3]);
 
-        PanicException alias = Assert.ThrowsException<PanicException>(() => GoReflect.FieldAliasBox(new object(), fields[2]));
-        StringAssert.Contains(alias.Message, "S22.F__ccgo_pad2 is a Go array held inline");
+        PanicException alias = Assert.ThrowsException<PanicException>(() => GoReflect.FieldAliasBox(new object(), fields[0]));
+        StringAssert.Contains(alias.Message, "S22.FforceAlignment is a Go array of length 0");
 
         // A [0]T reads as its zero-length array, whatever the carrier's shared bytes hold.
         Assert.AreEqual(0, ((IArray)fields[0].Read(value)!).Length);

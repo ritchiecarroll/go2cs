@@ -690,6 +690,11 @@ func (v *Visitor) convUnaryExprCore(unaryExpr *ast.UnaryExpr, context UnaryExprC
 			unaryExpr = rebuilt
 		}
 
+		// The address of an array held inline, or of an element of one (inlineArrayEmission.go).
+		if address, ok := v.inlineArrayAddress(unaryExpr.X); ok {
+			return address
+		}
+
 		// The address of an element of `(*A)(p)`, p an unsafe.Pointer, is the element door's pointer
 		// (arrayPointerElementDoor.go).
 		if door, ok := v.arrayPointerElementAddressDoor(unaryExpr); ok {

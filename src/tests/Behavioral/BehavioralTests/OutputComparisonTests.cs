@@ -275,6 +275,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckArrayNaNEquality() => CheckTarget("ArrayNaNEquality");
 
     [TestMethod]
+    public void CheckArrayPlaceIdentity() => CheckTarget("ArrayPlaceIdentity");
+
+    [TestMethod]
     public void CheckArrayPointerShorterView() => CheckTarget("ArrayPointerShorterView");
 
     [TestMethod]
@@ -1214,6 +1217,12 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckFieldNamedAsType() => CheckTarget("FieldNamedAsType");
 
     [TestMethod]
+    public void CheckFieldNumberPlaces() => CheckTarget("FieldNumberPlaces");
+
+    [TestMethod]
+    public void CheckFieldNumberSyscalls() => CheckTarget("FieldNumberSyscalls");
+
+    [TestMethod]
     public void CheckFieldViewOverGoStruct() => CheckTarget("FieldViewOverGoStruct");
 
     [TestMethod]
@@ -1980,6 +1989,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckInlineArrayFields() => CheckTarget("InlineArrayFields");
+
+    [TestMethod]
+    public void CheckInlineArrayWholeUses() => CheckTarget("InlineArrayWholeUses");
 
     [TestMethod]
     public void CheckInlineConstraintLift() => CheckTarget("InlineConstraintLift");

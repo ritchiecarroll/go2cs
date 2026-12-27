@@ -27,7 +27,9 @@ public abstract partial class ж<T>
     /// (EnsureStableAddress stores the pin in the box) and the provenance record. The slice then KEEPS this box, through
     /// its anchor (NativeSliceAnchors), as every native window cut from a Go pointer does, so the box, its pin and the
     /// storage live as long as any slice cut from this one. The pin is released by the box's finalizer when nothing
-    /// reaches it: the pin's lifetime is the box's, never a statement's.
+    /// reaches it: the pin's lifetime is the box's, never a statement's. A field of a struct that also holds a Go
+    /// reference, a string beside the array, is held as <c>unsafe.Slice</c> holds a number there (FieldHold.cs), and the
+    /// slice keeps that hold.
     /// </para>
     /// <para>
     /// Not <c>unsafe.Slice((*E)(unsafe.Pointer(&amp;x.f)), N)</c>: that door asks the provenance record first, and an
@@ -43,7 +45,34 @@ public abstract partial class ж<T>
     [EditorBrowsable(EditorBrowsableState.Never)]
     public slice<TElem> ΔInlineSlice<TElem>()
     {
-        int length = InlineArrayShape<T, TElem>.Length;
+        nuint address = InlineArrayAddress<TElem>(out int length, out object? keeps);
+
+        return slice<TElem>.OverNativeMemory(address, length, length, NativeSliceAnchors<TElem>.For(keeps));
+    }
+
+    /// <summary>
+    /// Go's <c>&amp;x.f</c> for an array <c>f</c> held inline, as a <c>*[N]E</c>: a pointer to the elements where they
+    /// are, in the struct. The converter emits it over the field's address, <c>Ꮡx.of(X.Ꮡf).ΔInlineArray&lt;E&gt;()</c>;
+    /// an element's address is <c>.at&lt;E&gt;(i)</c> of it, and a view of the array as another type is
+    /// <see cref="PointerExtensions.Reinterpret{T,TDst}"/> of it.
+    /// </summary>
+    /// <remarks>
+    /// The pointer keeps what holds the storage, as <see cref="ΔInlineSlice{TElem}"/> does. No
+    /// <see cref="array{T}"/> lies there, so a read of the whole array through the pointer, <c>*p</c>, panics by name
+    /// (<see cref="NativeArrayBox{T}"/>).
+    /// </remarks>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public ж<array<TElem>> ΔInlineArray<TElem>()
+    {
+        nuint address = InlineArrayAddress<TElem>(out int length, out object? keeps);
+
+        return NativeArrayBox<TElem>.Over(address, length, keeps);
+    }
+
+    // The address of the inline array of TElem this box names, its length, and what holds it still: a view keeps that.
+    private nuint InlineArrayAddress<TElem>(out int length, out object? keeps)
+    {
+        length = InlineArrayShape<T, TElem>.Length;
 
         if (length < 0)
             throw new PanicException($"inline array slice: {typeof(T).Name} is not an inline array of {typeof(TElem).Name}");
@@ -51,12 +80,21 @@ public abstract partial class ж<T>
         if (IsNilPointer)
             throw RuntimeErrorPanic.NilPointerDereference();
 
-        if (StorageKind is not PointerStorage.Pinnable && NativeAddress == 0)
-            throw new PanicException("inline array slice: an array held inline in a struct that also holds a Go reference cannot be held still, so it cannot be sliced");
+        // A struct that holds references is asked first: GCHandle cannot pin it, nor a slice's array of them, and what a field
+        // of such an element answers as its pinnable storage is that array.
+        if (NativeIdentity != 0 || (!RootHoldsReferences && StorageKind is PointerStorage.Pinnable))
+        {
+            keeps = NativeDerivation.Kept(this);
 
-        nuint address = ((uintptr)this).Value;
+            return MemoryAddress(this);
+        }
 
-        return slice<TElem>.OverNativeMemory(address, length, length, NativeSliceAnchors<TElem>.For(NativeDerivation.Kept(this)));
+        if (HoldField(this) is not { } hold)
+            throw new PanicException("inline array slice: an array held inline in a Go value that has no address cannot be held still, so it cannot be sliced");
+
+        keeps = hold;
+
+        return hold.Address;
     }
 }
 

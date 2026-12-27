@@ -571,6 +571,10 @@ namespace go.golib;
         if (pointer is IUnsafePointer { RetainedSource: { } carried } && carried is not INativeRooted { IsGenuinelyNativeRoot: true })
             return PinCarried(carried, number, function);
 
+        // The number of a number field beside a reference, which the void door refuses when it is handed the pointer itself.
+        if (FieldPlaces.HoldForCall(number, out _) is not null)
+            throw VoidRefused(function, "a number naming Go memory whose storage go2cs cannot hold still for the call");
+
         // A token names a Go value that holds Go references (the pointer-to-unpinned-pointer class, cgo's own panic).
         if (ManagedPointerTokens.IsTaggedToken(number))
             throw GoPointerToUnpinnedGoPointer();
@@ -659,6 +663,14 @@ namespace go.golib;
     /// </remarks>
     public static ulong Word(ulong value, string function)
     {
+        // The number of a field that has an address (FieldPlaces.cs) crosses as that address. Nothing holds the field afterwards:
+        // an integer keeps nothing, in Go too, and only C.f(unsafe.Pointer(&t.n)) says that C will use the memory.
+        if (FieldPlaces.HoldForCall((nuint)value, out nuint field) is { } hold)
+        {
+            GC.KeepAlive(hold);
+            return field;
+        }
+
         if (ManagedPointerTokens.IsTaggedToken((nuint)value) && (ManagedPointerTokens.HoldsCollectedEntry((nuint)value) || ManagedPointerTokens.Resolve((nuint)value) is not null))
             throw RuntimeErrorPanic.ErrorString($"cgo: the pointer-sized integer handed to C.{function} is go2cs's token for a Go value that has no address (it holds Go references), not that value's address; C would receive a number that names no memory, so go2cs refuses the call");
 

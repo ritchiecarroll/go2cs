@@ -140,4 +140,7 @@ internal interface IFieldHolder
 
     // The hold on the field this pointer names, for `pointer`, or null when it names none that needs one.
     FieldHold? HoldField(object pointer);
+
+    // Whether the pointer's number is its place in the variable and not the address of its bytes (FieldPlaces.cs).
+    bool NumberIsItsPlace { get; }
 }

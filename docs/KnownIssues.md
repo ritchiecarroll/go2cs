@@ -232,19 +232,21 @@ element read as a wider type, such as `reflect.NewAt(reflect.TypeOf(uint32(0)), 
 
 A pointer rebuilt from a number, `unsafe.Pointer(uintptr(unsafe.Pointer(&x)))`, no longer carries the variable it
 came from. NewAt over it still finds `x` when `t` is `x`'s own type. With any
-other type it returns a pointer to a new zero value, with no panic, and a write through it does not reach `x`; where `x`
-holds a pointer it panics. Keep the `unsafe.Pointer` rather than going through a `uintptr`.
+other type it returns a pointer to a new zero value, with no panic, and a write through it does not reach `x`. Where `x` holds
+a pointer, or is a field of a struct that holds one, it reads `x` as `t` or panics, naming both types. Keep the
+`unsafe.Pointer` rather than going through a `uintptr`.
 
-Where `x` itself holds a pointer, an `unsafe.Pointer` above all, a load or a store through such a number, `*(*unsafe.Pointer)(p)`, panics
-with `unsafe.Pointer word: this pointer was made from the uintptr of a Go variable that holds a pointer`. A number taken from a
-plain field and moved by arithmetic to a pointer field beside it is not recognized: the load answers a wrong number, and a store
-overwrites a .NET reference, both **with no message**. The panic is met where a package
-passes on the result of a helper that hides a pointer from Go's escape analysis, `x := uintptr(p); return
-unsafe.Pointer(x ^ 0)`, called through a function value or a parameter with the address of a pointer variable:
-`segmentio/encoding/json` does so when it marshals a map or a pointer to a struct. Where that variable holds the word of a map
-or a channel, `*(*map[string]any)(p)` and `*(*chan int)(p)` panic too, `cannot read native memory as map[string]interface {}`
-and the like; go2cs 1.26.11.1 read a wrong map there **with no message**. Written in one expression,
-`noescape(unsafe.Pointer(&x))`, the load is right.
+Where `x` is an `unsafe.Pointer` that holds the word of a map or a channel, reading the map or the channel through a pointer to
+`x`, `*(*map[string]any)(p)` or `*(*chan int)(p)`, panics with `dereference of a managed pointer with no address`, and NewAt
+panics, naming both types. `segmentio/encoding/json` does so when it marshals a map.
+
+In 1.26.12.1 every load or store through the number of an `x` that holds a pointer, `*(*unsafe.Pointer)(p)`, panics with
+`unsafe.Pointer word: this pointer was made from the uintptr of a Go variable that holds a pointer`. A package meets it when it
+passes on the result of a helper that hides a pointer from Go's escape analysis, `x := uintptr(p); return unsafe.Pointer(x ^ 0)`,
+as `segmentio/encoding/json` does when it marshals a pointer to a struct. In that version a number taken from a plain field and
+moved by arithmetic to a pointer field beside it is not recognized: the load answers a wrong number, and a store overwrites a
+.NET reference, both **with no message**, and NewAt over the number of a field beside a pointer reads a zero, **with no message**.
+go2cs 1.26.11.1 also reads a wrong map through such a pointer **with no message**.
 
 Tracked in [#70](https://github.com/ritchiecarroll/go2cs/issues/70).
 <!-- 2026-12-24 (P5, 20261224T041626Z, linux/amd64 at f335ab415f): Go 7; 1.26.11.1 panics by name; here 140065337509224. A refusal
@@ -253,7 +255,11 @@ Tracked in [#70](https://github.com/ritchiecarroll/go2cs/issues/70).
      of a variable that holds a reference is marked when it is taken as a number, and only a marked word is refused. The reverse
      rule, only a word marked plain is read, was tried and left (COORD 152855Z): it refused a right program's word by what else in
      the same 4 MB was taken as a number, and C's words. So the field beside a plain one stays open: the CLR does not keep Go's
-     field offsets in a struct that holds references, so marking the struct by its layout would not find it either. -->
+     field offsets in a struct that holds references, so marking the struct by its layout would not find it either.
+     2026-12-27 (P6, issue 72): the number of every place in a variable that holds a reference is that place (golib FieldPlaces.cs),
+     so the loads and stores of the entry, also the one moved from the plain field, are right, and NewAt reads the place or
+     refuses it. Probe: 20 forms, Go against 1.26.12.1 and against the cure. segmentio/encoding v0.5.4 json:
+     a pointer to a struct marshals as in Go, a map panics as before. -->
 <!-- 2026-12-07, claude/i9-newat-cross (I9-NEWAT-CROSS, COORD ruling): the reinterpret arm reads a carried source
      through GoReflect.TryConvertPointer; a bare number has no source to view, so NewAt's last arm is still the zero
      box. Filed by COORD as I9-NEWAT-BARE; the coordinator opens its issue on the release day that publishes it.
@@ -352,18 +358,6 @@ Tracked in [#68](https://github.com/ritchiecarroll/go2cs/issues/68).
      is refused by name. Pinned by the row UnsafePointerCastStore and unsafeSlotWrite_test.go. The std member of the
      saved-variable gap is runtime/stack.go's ppu, dormant raw-metal: a cure would carry the slot through the saved
      variable's lifetime, sized out of the seat. -->
-
-## <a id="a-pointer-to-an-arrays-first-element-compares-unequal-to-the-arrays-pointer"></a>A pointer to an array's first element compares unequal to the array's pointer converted to it {#a-pointer-to-an-arrays-first-element-compares-unequal-to-the-arrays-pointer}
-
-`&arr[0] == (*E)(unsafe.Pointer(&arr))` is false, where Go says true, and so is the same comparison made as
-`unsafe.Pointer`, for an array variable, an array on the heap or a slice's backing array. The same holds inside
-`atomic.CompareAndSwapPointer`: with the slot holding `&arr[0]`, an old of
-`unsafe.Pointer((*E)(unsafe.Pointer(&arr)))` does not swap, where Go swaps. Only element 0 against the whole array
-differs: a read or a write through the converted pointer reaches `arr[0]`, a struct's first field compares equal to
-the struct's pointer converted, and pointers at other offsets compare as in Go. Workaround: compare element pointers
-with element pointers, `&arr[0] == &pa[0]` for `pa := &arr`.
-
-Tracked in [#71](https://github.com/ritchiecarroll/go2cs/issues/71).
 
 ## <a id="a-typed-pointer-stored-through-an-unsafe-pointer-variables-address-panics"></a>A typed pointer stored through an `unsafe.Pointer` variable's address panics {#a-typed-pointer-stored-through-an-unsafe-pointer-variables-address-panics}
 
@@ -537,6 +531,11 @@ defined array type. `p := (*[4]byte)(unsafe.Pointer(&b[2]))` converts, but **no 
 `p[0]`, `p[3]++`, `*p`, and a range over it, by index or by value, each panic with `a *[4]uint8 over memory that is not a
 Go array has no array<T> to dereference`. Go reads and writes `k`. Each is a panic that `recover` catches.
 
+So does an array of numbers in a struct that its own package converts whole through `unsafe.Pointer`, `(*rec)(p)`, when
+**another** package makes the pointer: `imported.Sum(r.A[:])`, where `Sum` converts its slice, `(*[4]uint32)(s)`. Such a
+struct holds its array as Go does, in its own memory. Where the pointer is made in the package that converts the struct,
+the array stays outside it, and the pointer works as in Go.
+
 **Cause.** go2cs keeps a Go array in a C# array of its element type, and the bytes of a `uint64` have none.
 
 An array pointer converted from the slice and only read where it stands works: `*(*[4]byte)(b)` used as a value,
@@ -555,34 +554,9 @@ Tracked in [#102](https://github.com/ritchiecarroll/go2cs/issues/102).
      lost their writes; sharing the memory made (*[4]byte)(b) throw a .NET IndexOutOfRangeException that ended the
      process. A slice over C memory did that before. Pinned by UnsafeSliceArrayPointerTests
      .KnownIssueAnArrayPointerOverAViewIsRefusedByNamePinned; a cure turns it red and retires this entry. The reads:
-     claude/c1-array-copy-spelling, the row SliceToArrayPointerAlias ("view" lines). -->
-
-## <a id="an-array-inside-a-struct-or-an-array-and-its-own-first-element-are-unequal-as-unsafe-pointer"></a>An array inside a struct or an array, and its own first element, are unequal as `unsafe.Pointer` {#an-array-inside-a-struct-or-an-array-and-its-own-first-element-are-unequal-as-unsafe-pointer}
-
-**Symptom.** For `x` a struct with a `[4]int` field `arr`, `unsafe.Pointer(&x.arr) == unsafe.Pointer(&x.arr[0])` is
-false where Go says true. **It is silent**, and a map or a visited set keyed by `unsafe.Pointer(&x.arr)` misses a pointer
-made from `x.arr[:]`. The same holds for:
-- every element, not only the first: `unsafe.Add(unsafe.Pointer(&x.arr), 8)` against `unsafe.Pointer(&x.arr[1])`;
-- an array that is an element of an array or of a slice: `unsafe.Pointer(&xs[0])` against `unsafe.Pointer(&xs[0][0])`, for
-  `xs` a `[][3]int`;
-- the struct itself, when the array is its first field: `unsafe.Pointer(&x)` against `unsafe.Pointer(&x.arr[0])`;
-- `unsafe.Pointer((*[4]int)(x.arr[:]))` against `unsafe.Pointer(&x.arr)`.
-
-Both pointers reach the right memory. Typed pointers are equal as in Go: `(*[4]int)(x.arr[:]) == &x.arr`, and
-`(*int)(unsafe.Add(unsafe.Pointer(&x.arr), 8)) == &x.arr[1]`. So are `unsafe.Pointer(&a)` and `unsafe.Pointer(&a[0])` for an
-array variable.
-
-**Cause.** go2cs keeps such an array's elements in storage of their own, outside the struct. As an `unsafe.Pointer` the
-field is a place in the struct, so that a first field equals its struct, and the element is a place in the elements.
-
-**Workaround.** Compare the typed pointers, or key the map by them.
-
-Tracked in [#71](https://github.com/ritchiecarroll/go2cs/issues/71).
-<!-- 2026-12-21, G seat claude/g-array-pointer-identity (COORD ruling 23:06Z: cure the array pointers that compare
-     unequal). The seat keys typed equality and hash on where the array starts, for every box kind, and gives an array
-     variable's or a window's box its element 0's order token. A field's box keeps the struct's token plus the field's
-     offset: giving it the element's would break `unsafe.Pointer(&x) == unsafe.Pointer(&x.arr)`, arr the first field,
-     which is right. Census (P4): 0 sites in the standard library, the atlas top 25 and client-go. -->
+     claude/c1-array-copy-spelling, the row SliceToArrayPointerAlias ("view" lines).
+     2026-12-27 (P6): the struct's own array, from the review of issue 100. Within the package the admission sees both ends
+     (inlineArrayPointerReads.go; row InlineArrayWholeUses, pointers() and kept); an import's body is not read. -->
 
 ## <a id="a-pointer-moved-from-an-array-to-the-field-beside-it-cannot-be-read-or-written"></a>A pointer moved from an array to the field beside it cannot be read or written {#a-pointer-moved-from-an-array-to-the-field-beside-it-cannot-be-read-or-written}
 
@@ -590,7 +564,21 @@ Tracked in [#71](https://github.com/ritchiecarroll/go2cs/issues/71).
 `(*int)(unsafe.Add(unsafe.Pointer(&t.arr[3]), 8))` is `&t.n`. Here a read or a write through it panics with
 `a *int that pointer arithmetic moved outside the Go array or variable it was made from cannot be read or written`. So does a
 pointer moved the other way, from `&t.n` down into `t.arr`, and one moved from field to field in a struct that holds an array,
-a string, a slice, a map or a pointer. The pointer itself works as in Go: it is compared, moved on and moved back in.
+a string, a slice, a map or a pointer. The pointer itself can be moved on and moved back in, as in Go.
+
+Some comparisons are wrong, and **they are silent**. Each of these is false where Go says true:
+- a pointer moved out of the array from a pointer to an element: `unsafe.Add(unsafe.Pointer(&t.arr[3]), 8)` against
+  `unsafe.Pointer(&t.n)`;
+- from the last element of one row to the first of the next, `unsafe.Add(unsafe.Pointer(&g[0][1]), 4)` against
+  `unsafe.Pointer(&g[1][0])`, for `g` a `[2][2]int32` or a `[][2]int32`;
+- from a field to the next element of a slice or an array, with no pointer to an array in sight, when the struct begins with an
+  array: `unsafe.Add(unsafe.Pointer(&s[0].n), 4)` against `unsafe.Pointer(&s[1])`, for `s` a `[]struct{ a [2]int32; n int32 }`.
+  So is a pointer moved back from `&s[0].n` to `s[0].a`;
+- from anywhere in the last element of an array field to the field after the array: `unsafe.Add(unsafe.Pointer(&o.rows[1].n), 4)`
+  against `unsafe.Pointer(&o.tail)`, for `o` a `struct{ rows [2]row; tail int32 }`, also when `row` holds no array.
+
+Moved from the array's own pointer, `unsafe.Add(unsafe.Pointer(&t.arr), 32)` or `unsafe.Add(unsafe.Pointer(&g[0]), 8)`, the pointer
+is equal to that of the place it reaches in the same struct or slice, as in Go.
 
 The commonest case is a matrix walked flat. For `var m [3][4]int`, `*(*int)(unsafe.Add(unsafe.Pointer(&m[0][0]), i*8))` is
 refused from `i` 4 on, since each row is an array with storage of its own.
@@ -611,54 +599,61 @@ Tracked in [#101](https://github.com/ritchiecarroll/go2cs/issues/101).
 <!-- 2026-12-22, claude/g-outside-its-array (the account-A reviewer's find at the close of claude/g-rounded-pointer, COORD's
      ruling: by name, and never the memory). Before, the read answered whatever lay there and the write damaged another object,
      in silence; GO2CS2009 warned at the conversion. golib NativeExtent; GolibTests OutsideItsArrayTests. Measured with a
-     converted probe of 13 shapes against go run. -->
+     converted probe of 13 shapes against go run.
+     2026-12-26 (P6): the entry said that every such pointer compares as in Go. A probe over T: from &t.arr[3] false with
+     1.26.12.1 and with issue 71 cured; from &t.arr true in both. The element knows its array's storage, not the struct.
+     2026-12-27 (P6, on COORD's note N1 to issue 71): the row-to-row, field-to-next-element and field-after-the-array forms. Two
+     probes, 41 comparisons: 19 false where Go says true with issue 71 cured. A struct that does not begin with an array answers
+     right from a field to the next element. -->
 
-## <a id="the-distance-between-two-addresses-in-a-struct-that-holds-a-pointer-can-be-wrong"></a>In a struct that holds a pointer, the number of a field's address is not the struct's plus the offset {#the-distance-between-two-addresses-in-a-struct-that-holds-a-pointer-can-be-wrong}
+## <a id="the-distance-between-two-addresses-in-a-struct-that-holds-a-pointer-can-be-wrong"></a>The number of an array field's address is not the struct's plus the offset {#the-distance-between-two-addresses-in-a-struct-that-holds-a-pointer-can-be-wrong}
 
-**Symptom.** For `type T struct { a int32; b int64; p *int }` and `t` a `*T`, three things that Go promises are false here,
-with no panic and no warning:
+**Symptom.** For `type T struct { a int32; arr [4]int16 }` and `t` a `*T`, `uintptr(unsafe.Pointer(&t.arr)) - uintptr(unsafe.Pointer(t))`
+is 4 in Go. Here it is a very large number, with no panic and no warning, and so is the distance to an element of the array. So a
+`map[uintptr]string` whose key was made from the struct, `uintptr(unsafe.Add(unsafe.Pointer(t), unsafe.Offsetof(t.arr)))`, has no
+entry for `uintptr(unsafe.Pointer(&t.arr))`. The distances of the other fields are as in Go, and so are those within the array.
 
-- `uintptr(unsafe.Pointer(&t.b)) - uintptr(unsafe.Pointer(t))` is 8 in Go. Here it is a very large number. A field of a struct
-  inside `t` is the same.
-- `uintptr(unsafe.Pointer(&t.a)) == uintptr(unsafe.Pointer(t))`, for the first field, is true in Go and false here.
-- A `map[uintptr]string` whose keys were made from the struct, `uintptr(unsafe.Add(unsafe.Pointer(t), unsafe.Offsetof(t.b)))`,
-  has no entry for `uintptr(unsafe.Pointer(&t.b))`.
+In 1.26.12.1 and earlier the same is true of every number field of a struct that holds a pointer, a string, a slice, a map, a
+channel, a func, an interface or an array: `uintptr(unsafe.Pointer(&t.b)) - uintptr(unsafe.Pointer(t))` is not 8 for
+`type T struct { a int32; b int64; p *int }`, and the first field's number is not the struct's.
 
-The distance between two fields of such a struct can also be another number than in Go, even a negative one. A string, slice,
-map, channel, func, interface or array in the struct has the same effect as a pointer. The same holds for the distance from an
-array of pointers to one of its elements. The pointers themselves are right: `unsafe.Pointer(&t.a) == unsafe.Pointer(t)`
-is true, they read and write the field, and `unsafe.Offsetof` gives Go's numbers. In a struct of numbers alone, and between
-two elements of one array or slice, the numbers are as in Go too.
+The pointers themselves are right in every version: `unsafe.Pointer(&t.a) == unsafe.Pointer(t)` is true, they read and write the
+field, and `unsafe.Offsetof` gives Go's numbers.
 
-**Cause.** .NET may move a value that holds references and lays out its fields in its own order; a Go array here holds one,
-to storage of its own. The address of such a value is a number go2cs makes for it, while the address of a field without
-references is the place where the field is at that moment.
+**Cause.** .NET may move a value that holds references and lays out its fields in its own order, and a Go array here holds one, to
+storage of its own. The address of such a value is a number go2cs makes for it, while the address of the array is the place of that
+storage.
 
 **Workaround.** Compare pointers, not their numbers, and use `unsafe.Pointer` as the key of such a map. Use
-`unsafe.Offsetof(t.b)` for the distance. To reach a field, start from the struct:
+`unsafe.Offsetof(t.arr)` for the distance. To reach a field, start from the struct:
 `(*int64)(unsafe.Add(unsafe.Pointer(t), unsafe.Offsetof(t.b)))` works as in Go, and equals `&t.b`.
-
-Tracked in [#72](https://github.com/ritchiecarroll/go2cs/issues/72).
 <!-- 2026-12-22, C1, COORD's ruling: an entry and no cure in this release. Measured on master 69fd4a1f5f, linux-x64 JIT, with
      a converted probe against go run (go1.26.12): field minus struct 9223512648745812424 for 8, second field minus first -8
      for 8, first field minus struct not 0, &a[2] minus &a over a [3]*int 9223512640156042200 for 16; right: a struct with no
      reference, &a[2] minus &a[0], &x[1] minus &x[0] over a slice of such structs, and Add or uintptr arithmetic with
      Offsetof. A second probe: two reference fields, a string and two pointers, 8 for 32 and a huge number for 16; each kind
-     named above, field minus struct, huge for 8. The struct answers an order token (bit 63 set, ManagedPointerTokens). -->
+     named above, field minus struct, huge for 8. The struct answers an order token (bit 63 set, ManagedPointerTokens).
+     2026-12-27 (P6, issue 72): a number field beside a reference gives its place in the variable (golib FieldPlaces.cs), and the
+     kernel and C are handed the field's address for it. The rows FieldNumberPlaces and FieldNumberSyscalls. Left: the array,
+     whose elements know their own storage and not the struct, so that a place for `&t.arr` alone would make it unequal to
+     `&t.arr[0]`. The entry said "a very large number" of every field. -->
 <!-- 2026-12-22, P1 (COORD 20261222T224526Z, the account-A reviewer's find): the first field, the nested field and the map.
      Run beside go run at d6674f77b3 over the library of 3103e696db, linux: a struct with a pointer, one with a string and
      one with a [3]int32, each as new(T), a local, a package variable or a slice element: every number form false, every
      pointer form true. A struct of numbers with a nested struct, in the same places: all as Go. -->
 
+Tracked in [#72](https://github.com/ritchiecarroll/go2cs/issues/72).
+
 ## <a id="reflect-unsafeaddr-is-another-number-than-the-uintptr-of-the-pointer"></a>`reflect.Value.UnsafeAddr` gives another number than `uintptr(unsafe.Pointer(&x))` {#reflect-unsafeaddr-is-another-number-than-the-uintptr-of-the-pointer}
 
 **Symptom.** For `v := reflect.ValueOf(&x).Elem()`, `v.UnsafeAddr() == uintptr(unsafe.Pointer(&x))` is true in Go. Here it is false,
-with no panic and no warning, when `x` holds no pointer: a number, a struct of numbers, a field of a struct, an element of an
-array or a slice. So a `map[uintptr]string` with the one number as its key has no entry for the other. When `x` is a string, or
-a struct with a string or a pointer in it, the two are equal as in Go.
+with no panic and no warning, when `x` holds no pointer: a number, a struct of numbers, a field of such a struct, an element of an
+array or a slice of them. So a `map[uintptr]string` with the one number as its key has no entry for the other. When `x` is a string, or
+a struct with a string or a pointer in it, or a number field of such a struct, the two are equal as in Go.
 
-`v.Addr().Pointer()` does equal `uintptr(unsafe.Pointer(&x))`, with one exception: `x` is a field without a pointer in a struct
-that holds one, such as `A` in `struct { A int; B string }`. In 1.26.11.1 it differs wherever `UnsafeAddr` does.
+`v.Addr().Pointer()` does equal `uintptr(unsafe.Pointer(&x))`. In 1.26.12.1 both it and `UnsafeAddr` differ for a field without a
+pointer in a struct that holds one, such as `A` in `struct { A int; B string }`; in 1.26.11.1 it differs wherever `UnsafeAddr`
+does.
 
 What is made from the number is right. `unsafe.Pointer(v.UnsafeAddr())` equals `unsafe.Pointer(&x)` and reads `x`,
 `reflect.NewAt(t, unsafe.Pointer(v.UnsafeAddr()))` too, and the distance between the `UnsafeAddr` of a struct and of its field,
@@ -712,7 +707,9 @@ gives a message. It is the same with `&x` of a local variable, and with a number
 right for as long as `a` is in use. Here it stays right while the program still uses the pointer it was made from, a
 `p := &a[3]` read later on, unless the variable itself is a `uintptr` or an `unsafe.Pointer`. For such a variable the
 collection can even fall between the two halves of `*(*uintptr)(unsafe.Pointer(uintptr(unsafe.Pointer(p))))` when other
-goroutines allocate: of 800,000 such stores in eight goroutines, one to three were lost.
+goroutines allocate: of 800,000 such stores in eight goroutines, one to three were lost. In the release after 1.26.12.1 the
+number of a field in a struct that holds a pointer, a string, a slice or an array stays right too, for as long as the struct is
+in use; the number of an array field, or of its elements, does not.
 
 Two numbers of one variable can differ for the same reason, taken before and after a collection, even in one expression, and
 two variables that are both in use can have had one number in turn. Code that orders two locks by such numbers, or keys a map
@@ -811,22 +808,6 @@ Tracked in [#102](https://github.com/ritchiecarroll/go2cs/issues/102).
 <!-- 2026-12-22, P4's census of the shape in golang.org/x/sys/windows/registry and go-winio (x/sys v0.51.0 slices at once).
      Measured with a converted probe at cb4422509e and 4b93b6807c: the same at both, never silent. A window clamped to what is
      there would make p[:] short in silence; arrays over other memory (the next release) can say it. -->
-
-## <a id="a-struct-with-an-array-field-that-is-addressed-cannot-be-read-over-a-byte-slice"></a>A struct with an array field that is addressed cannot be read over a byte slice {#a-struct-with-an-array-field-that-is-addressed-cannot-be-read-over-a-byte-slice}
-
-**Symptom.** `tp := (*windows.Tokenprivileges)(unsafe.Pointer(&b[0]))` over a buffer the system filled converts, and
-a method call `tp.AllPrivileges()` or a read of the whole struct `*tp` panics with `cannot read native memory as
-windows.Tokenprivileges: its CLR layout is not its Go layout`. Go reads the buffer. A field read by itself,
-`tp.PrivilegeCount`, is right. The converter warns with `GO2CS2009` when it converts the package.
-
-**Cause.** The package takes the address of an element of the struct's array field, `&p.Privileges[0]`, so go2cs keeps the
-array outside the struct, and the struct no longer has the layout of the bytes.
-
-**Workaround.** Read `tp.PrivilegeCount` for the count, and
-`unsafe.Slice((*windows.LUIDAndAttributes)(unsafe.Pointer(&b[4])), n)` for the elements.
-
-Tracked in [#100](https://github.com/ritchiecarroll/go2cs/issues/100).
-<!-- 2026-12-22, P4's census; measured with a copy of the x/sys types at cb4422509e and 4b93b6807c, the same at both. -->
 
 ## <a id="a-pointer-variable-that-a-windows-call-fills-with-an-address-cannot-be-read"></a>A pointer variable that a Windows call fills with an address cannot be read {#a-pointer-variable-that-a-windows-call-fills-with-an-address-cannot-be-read}
 
@@ -928,9 +909,11 @@ cb := syscall.NewCallback(func(arg uintptr) uintptr {
   field**, a common shape for a hash key (`struct{ a uint64; b uint32; c uint16; d [2]byte }`), that go2cs does not hold
   inline. It holds the array inline, and the bytes read and write as in Go, when both are true: the struct's own package
   converts that struct type, by a cast such as `(*byte)(unsafe.Pointer(&k))` with `k` of the type, and nothing in the
-  package uses the array field but by index, `len` and `range`. A cast inside a generic function, `unsafe.Pointer(p)` with
-  `p` a `*T`, names no struct type and does not count. Passing the field whole (`f(k.d)`), slicing it (`k.d[:]`) or taking
-  its address keeps the array outside the struct, and the conversion then warns with `GO2CS2009`, naming the use.
+  package keeps a pointer to the array field itself, as `p := &k.d` or `f(&k.d)` does, or makes a pointer to an array from
+  its address, as `(*[2]byte)(unsafe.Pointer(&k.d))` does. A cast inside a generic function,
+  `unsafe.Pointer(p)` with `p` a `*T`, names no struct type and does not count. A use that keeps the array outside the
+  struct makes the conversion warn with `GO2CS2009`, naming the use; in 1.26.12.1 and earlier, passing the field whole
+  (`f(k.d)`), slicing it (`k.d[:]`) and taking an element's address did too.
   Workaround: write the fields into a `[N]byte` or a slice, with `encoding/binary`'s
   `binary.LittleEndian.PutUint64` and its kin or `binary.Append` and `copy` for the array.
 - `p` is a number field of a struct that also holds a pointer, a string, a slice or a map, and `n` passes the end of that
@@ -1318,30 +1301,6 @@ Tracked in [#165](https://github.com/ritchiecarroll/go2cs/issues/165).
      runs (bounded reserve 16 MiB and 1 MiB, three each) aborted at 16,226-16,229 threads. The record is the dated O1
      amendment in docs/phase4/DESIGN-mn-scheduler.md. -->
 
-## <a id="linux-message-header-beside-its-buffer-list"></a>On Linux, a message header that shares a struct with its buffer list is refused {#linux-message-header-beside-its-buffer-list}
-
-`recvmsg`, `sendmsg`, `recvmmsg`, `sendmmsg`, `readv` and `writev`, called through `golang.org/x/sys/unix` or `syscall.Syscall`,
-take a struct that names other structs. go2cs copies them to native memory for the call, and two arrangements that
-work in Go end the program with a panic:
-
-- **The header and the buffer list it names are fields of one struct**, as in `type reader struct { msg unix.Msghdr;
-  iov unix.Iovec }` with `r.msg.Iov = &r.iov`. The message ends "so the two cannot be copied to native memory
-  independently".
-- **Two headers name elements of one buffer list, and a later header names an earlier element**, as when message 0 uses
-  `&iov[2]` and message 1 uses `&iov[0]`. The message ends "an earlier element cannot join it".
-
-In 1.26.12.1 and earlier, do not rely on `recover` here: a program that recovers the panic can end at its next system call
-([why](#a-recovered-refusal-of-a-system-calls-argument-ends-the-program-at-the-next-one)).
-
-**To avoid it**, allocate the header and the buffer list as separate variables, and give the messages of one call their
-buffer lists in ascending order. The standard library's own network calls, and those of `golang.org/x/net`, do neither. In
-1.26.11.1 and earlier, every header and buffer list was refused, with "whose field Name holds a managed reference".
-
-Tracked in [#94](https://github.com/ritchiecarroll/go2cs/issues/94).
-<!-- Source: R's review of claude/p5-linux-message-arguments (COORD 20261222T195412Z-R.md), eight programs on the real
-     kernel. golib NativeStructMarshal.Deep.cs: refuseViewAlias and addressInRun. The panic is raised after
-     runtime.entersyscall, so the recovered goroutine is still marked as in a system call ("status is 3"), until J400. -->
-
 ## <a id="a-recovered-refusal-of-a-system-calls-argument-ends-the-program-at-the-next-one"></a>On Linux, a refused argument of a system call ends the program at the next call {#a-recovered-refusal-of-a-system-calls-argument-ends-the-program-at-the-next-one}
 
 **In 1.26.12.1 and earlier**, a goroutine whose system call go2cs refused stays marked as inside the call, also when the
@@ -1371,33 +1330,6 @@ type request struct {
      typed one and ends with "status is 3" after recovering the other; claude/p2-j400-refused-syscall goes on after it. The
      mark is taken off in golib's NativeStructMarshal.Call (GoNativeCall.Refused); guard: GolibTests
      ARefusedArgumentLeavesTheSystemCall. The refusal itself is open. -->
-
-## <a id="on-linux-reading-a-socket-address-through-golang-org-x-sys-panics"></a>On Linux, reading a socket address through golang.org/x/sys panics {#on-linux-reading-a-socket-address-through-golang-org-x-sys-panics}
-
-A call of `golang.org/x/sys/unix` that returns a socket address, `Getsockname`, `Getpeername`, `Accept`, `Recvfrom` and
-`RecvmsgBuffers` among them, ends with this panic when the address is an IPv4, an IPv6 or a Unix one:
-
-> `reflect: field RawSockaddr.Data is a Go array held inline (go.arrays); reflection does not read or address it`
-
-So does a read of one UDP message through `golang.org/x/net`: `ReadFrom` on `ipv4.PacketConn` and `ipv6.PacketConn`.
-
-The package reads the kernel's bytes as one struct type after another, by the address family, and go2cs keeps the arrays of
-those struct types outside the struct. The converter warns with `GO2CS2009` when it converts the package. Calls that only
-send an address (`Bind`, `Connect`, `Sendto`, `SendmsgBuffers`) work, and so does the whole `net` package.
-
-**To avoid it:**
-
-- with `golang.org/x/net`, read with `ReadBatch` and a list of one message. It works, address included;
-- with `golang.org/x/sys/unix`, call the function of the same name in the standard library's `syscall` package.
-  `RecvmsgBuffers` is `syscall.Recvmsg` there, with one buffer.
-
-Tracked in [#100](https://github.com/ritchiecarroll/go2cs/issues/100).
-<!-- 2026-12-22, P5: a converted program over x/sys v0.51.0 on linux/amd64 at 8739421969, IPv4 and Unix sockets, each call
-     against go run; the same program over the syscall package equals Go. The ReadFrom rows are x/net v0.58.0's own tests
-     (internal/socket TestUDP/Message, ipv6 TestPacketConnConcurrentReadWriteUnicast/UDP/ToFrom); its Messages rows pass.
-     IPv6 by the same code path, not run (no IPv6 on the box). Cause: anyToSockaddr's (*RawSockaddrInet4)(unsafe.Pointer(rsa)),
-     where RawSockaddr is admitted inline and RawSockaddrInet4 is not (its Addr is sliced and copied whole), so the view goes
-     through GoReflect's interior walk. The cure is inline storage for arrays used that way. -->
 
 ## <a id="on-linux-an-inherited-ignored-sigquit-stays-ignored"></a>On Linux, a program that a shell script starts with `&` ignores SIGQUIT {#on-linux-an-inherited-ignored-sigquit-stays-ignored}
 
@@ -4671,34 +4603,6 @@ Tracked in [#156](https://github.com/ritchiecarroll/go2cs/issues/156).
      1.26.11.1: neither builds; with the workaround (the second and the third run at 90b6bccf64) equal to go run. All three are cured
      on P5's January branch, rows ContextualKeywordTypeNames, ForeignEmbedPromotedPointer and NearerNamespaceRoot. -->
 
-## <a id="a-non-literal-array-stored-into-another-packages-inline-array-does-not-compile"></a>A non-literal array stored into another package's inline array does not compile {#a-non-literal-array-stored-into-another-packages-inline-array-does-not-compile}
-
-**Symptom.** A converted package fails to build (CS1929 on `Assign`) when it stores an array value other than a
-literal into an array field of a struct that another package holds inline: a variable (`m.Multiaddr = arr`), a call
-result (`m.Address = four()`), another such field (`o.Multiaddr = m.Multiaddr`), or a swap of two of them.
-Comparing such a field, and reading it into a variable of your own (`d := m.Multiaddr`), work as in Go.
-
-**Cause.** A package that converts a struct whole through `unsafe.Pointer` (x/sys/unix's `IPMreqn` is one) holds its
-array fields inline, as `array4<byte>` and its kin, so the struct has Go's layout. go2cs writes a store into such a
-field as an in-place copy (`.Assign`, and `.Clone()` for each side of a swap), and the inline array types declare
-neither. A literal store converts and runs: it is written as the field type's constructor,
-`m.Multiaddr = new array4<byte>(...)`.
-**Workaround.** Store a literal, `m.Multiaddr = [4]byte{arr[0], arr[1], arr[2], arr[3]}`, or copy element by
-element, `for i := range arr { m.Multiaddr[i] = arr[i] }` or `copy(m.Multiaddr[:], arr[:])`. All three build and
-print what Go prints.
-
-The rule is in
-[the conversion reference](ConversionStrategies-Reference/slices-and-arrays.md#an-array-literal-stored-into-an-inline-array-is-the-members-constructor).
-
-Tracked in [#120](https://github.com/ritchiecarroll/go2cs/issues/120).
-<!-- 2026-12-12, P6 x/net roots (claude/p6-xnet-roots), COORD 013704Z item 1 from P3's full read 002532Z (SHOULD-FIX:
-     a disclosed shape owes a Known issue and a pin). The literal store was cured for x/net ipv4 (sys_asmreqn.go); COORD
-     204118Z ruled the non-literal stores stay unspelled. Not a regression: the same .Assign at d9b1b9f4d5. Census: the
-     x/net v0.58.0 closure has 26 .Assign stores, one into an admitted inline field, and it is the literal. Pin:
-     TestInlineArrayForeignNonLiteralStorePinned (P3's probe shapes: a variable, a call result, another inline field,
-     the swap; the literal store is its control). The three workarounds (a literal, an element loop, copy into a
-     sub-slice) were built and run against the cut converter, output equal to go run. -->
-
 ## <a id="a-constraint-with-a-method-and-a-type-term-does-not-compile"></a>A constraint with a method and a type term does not compile {#a-constraint-with-a-method-and-a-type-term-does-not-compile}
 
 **Symptom.** With go2cs 1.26.11.1 or earlier, a converted package fails to build (CS0305, CS0246, CS0535 in generated
@@ -6962,6 +6866,151 @@ These issues are fixed and affect only the releases each entry names.
      releases before 1.26.11.1". The named-context shift entry below is in 1.26.11.1 itself (its Limitations bullet is
      at nuget-1.26.11.1, line 236 of that tag's Limitations page) and cured on master, so the sentence now says what every entry here
      shares. -->
+
+## <a id="an-array-inside-a-struct-or-an-array-and-its-own-first-element-are-unequal-as-unsafe-pointer"></a>With go2cs 1.26.12.1 or earlier, an array inside a struct or an array, and its own first element, are unequal as `unsafe.Pointer` {#an-array-inside-a-struct-or-an-array-and-its-own-first-element-are-unequal-as-unsafe-pointer}
+
+**Symptom.** For `x` a struct with a `[4]int` field `arr`, `unsafe.Pointer(&x.arr) == unsafe.Pointer(&x.arr[0])` is
+false where Go says true. **It is silent**, and a map or a visited set keyed by `unsafe.Pointer(&x.arr)` misses a pointer
+made from `x.arr[:]`. The same holds for:
+- every element, not only the first: `unsafe.Add(unsafe.Pointer(&x.arr), 8)` against `unsafe.Pointer(&x.arr[1])`;
+- an array that is an element of an array or of a slice: `unsafe.Pointer(&xs[0])` against `unsafe.Pointer(&xs[0][0])`, for
+  `xs` a `[][3]int`;
+- the struct itself, when the array is its first field: `unsafe.Pointer(&x)` against `unsafe.Pointer(&x.arr[0])`;
+- `unsafe.Pointer((*[4]int)(x.arr[:]))` against `unsafe.Pointer(&x.arr)`.
+
+Both pointers reach the right memory, and typed pointers are equal as in Go.
+
+**Cause.** go2cs keeps such an array's elements in storage of their own, outside the struct, and the field and the element
+each counted from their own.
+
+**Fix.** Fixed in the release after 1.26.12.1.
+
+**Workaround on 1.26.12.1.** Compare the typed pointers, `(*[4]int)(x.arr[:]) == &x.arr`, or key the map by them.
+
+Tracked in [#71](https://github.com/ritchiecarroll/go2cs/issues/71).
+<!-- 2026-12-21, G seat claude/g-array-pointer-identity (COORD ruling 23:06Z: cure the array pointers that compare
+     unequal). The seat keys typed equality and hash on where the array starts, for every box kind, and gives an array
+     variable's or a window's box its element 0's order token. A field's box keeps the struct's token plus the field's
+     offset: giving it the element's would break `unsafe.Pointer(&x) == unsafe.Pointer(&x.arr)`, arr the first field,
+     which is right. Census (P4): 0 sites in the standard library, the atlas top 25 and client-go.
+     2026-12-26 (P6, issue 71): cured in unsafe.Pointer's own identity (GoReflect.ArrayPlaces.cs): the place is found by
+     walking Go's layout from what the pointer names into the array's elements, so a struct, its first array field and the
+     array's first element are one place. Typed pointers keep their tokens. Guards: row ArrayPlaceIdentity, GolibTests
+     ArrayPlaceTests. -->
+
+## <a id="a-pointer-to-an-arrays-first-element-compares-unequal-to-the-arrays-pointer"></a>With go2cs 1.26.11.1 or earlier, a pointer to an array's first element compares unequal to the array's pointer converted to it {#a-pointer-to-an-arrays-first-element-compares-unequal-to-the-arrays-pointer}
+
+`&arr[0] == (*E)(unsafe.Pointer(&arr))` is false, where Go says true, and so is the same comparison made as
+`unsafe.Pointer`, for an array variable, an array on the heap or a slice's backing array. The same holds inside
+`atomic.CompareAndSwapPointer`: with the slot holding `&arr[0]`, an old of
+`unsafe.Pointer((*E)(unsafe.Pointer(&arr)))` does not swap, where Go swaps. Only element 0 against the whole array
+differs: a read or a write through the converted pointer reaches `arr[0]`.
+
+**Fix.** Fixed in 1.26.12.1.
+
+**Workaround on 1.26.11.1.** Compare element pointers with element pointers, `&arr[0] == &pa[0]` for `pa := &arr`.
+
+Tracked in [#71](https://github.com/ritchiecarroll/go2cs/issues/71).
+<!-- 2026-12-26 (P6, issue 71): the entry stood under the current issues after its cure. One program, each of the four
+     shapes: false with the packages of 1.26.11.1, equal to go run with those of 1.26.12.1. Guard: row ArrayPlaceIdentity,
+     variables(). -->
+
+## <a id="linux-message-header-beside-its-buffer-list"></a>With go2cs 1.26.12.1 or earlier, a message header that shares a struct with its buffer list is refused on Linux {#linux-message-header-beside-its-buffer-list}
+
+`recvmsg`, `sendmsg`, `recvmmsg`, `sendmmsg`, `readv` and `writev`, called through `golang.org/x/sys/unix` or `syscall.Syscall`,
+take a struct that names other structs. go2cs copies them to native memory for the call, and two arrangements that
+work in Go end the program with a panic:
+
+- **The header and the buffer list it names are fields of one struct**, as in `type reader struct { msg unix.Msghdr;
+  iov unix.Iovec }` with `r.msg.Iov = &r.iov`. The message ends "so the two cannot be copied to native memory
+  independently".
+- **Two headers name elements of one buffer list, and a later header names an earlier element**, as when message 0 uses
+  `&iov[2]` and message 1 uses `&iov[0]`. The message ends "an earlier element cannot join it".
+
+In 1.26.12.1 and earlier, do not rely on `recover` here: a program that recovers the panic can end at its next system call
+([why](#a-recovered-refusal-of-a-system-calls-argument-ends-the-program-at-the-next-one)).
+
+**Fix.** Fixed in the release after 1.26.12.1.
+
+**Workaround on 1.26.12.1.** Allocate the header and the buffer list as separate variables, and give the messages of one call
+their buffer lists in ascending order. The standard library's own network calls, and those of `golang.org/x/net`, do neither. In
+1.26.11.1 and earlier, every header and buffer list was refused, with "whose field Name holds a managed reference".
+<!-- Source: R's review of claude/p5-linux-message-arguments (COORD 20261222T195412Z-R.md), eight programs on the real
+     kernel. The panic was raised after runtime.entersyscall, so the recovered goroutine was still marked as in a system call
+     ("status is 3"). 2026-12-26 (P6, issue 94): NativeStructMarshal.Deep.cs finds a copy by the Go address of what it
+     holds, and starts over with the wider pointer first. Pinned by NativeStructMarshalDeepTests; seven recvmsg, sendmsg,
+     readv, sendmmsg and recvmmsg calls through x/sys v0.40.0 equal go run on linux/amd64. -->
+
+Tracked in [#94](https://github.com/ritchiecarroll/go2cs/issues/94).
+
+## <a id="on-linux-reading-a-socket-address-through-golang-org-x-sys-panics"></a>With go2cs 1.26.12.1 or earlier, reading a socket address through golang.org/x/sys panics on Linux {#on-linux-reading-a-socket-address-through-golang-org-x-sys-panics}
+
+A call of `golang.org/x/sys/unix` that returns a socket address, `Getsockname`, `Getpeername`, `Accept`, `Recvfrom` and
+`RecvmsgBuffers` among them, ends with this panic when the address is an IPv4, an IPv6 or a Unix one:
+
+> `reflect: field RawSockaddr.Data is a Go array held inline (go.arrays); reflection does not read or address it`
+
+So does a read of one UDP message through `golang.org/x/net`: `ReadFrom` on `ipv4.PacketConn` and `ipv6.PacketConn`.
+
+**Cause.** The package reads the kernel's bytes as one struct type after another, by the address family. A struct read that way
+must hold its arrays inline, as Go does, and go2cs did so only for an array that was used by index, `len` and `range`. These
+structs also copy and slice theirs, so they kept them outside, and the bytes could not be read.
+
+**Fix.** Fixed in the release after 1.26.12.1.
+
+**Workaround on 1.26.12.1.** With `golang.org/x/net`, read with `ReadBatch` and a list of one message. With
+`golang.org/x/sys/unix`, call the function of the same name in the standard library's `syscall` package; `RecvmsgBuffers`
+is `syscall.Recvmsg` there, with one buffer.
+
+Tracked in [#100](https://github.com/ritchiecarroll/go2cs/issues/100).
+<!-- 2026-12-22, P5: a converted program over x/sys v0.51.0 on linux/amd64 at 8739421969, IPv4 and Unix sockets, each call
+     against go run; the same program over the syscall package equals Go. The ReadFrom rows are x/net v0.58.0's own tests
+     (internal/socket TestUDP/Message, ipv6 TestPacketConnConcurrentReadWriteUnicast/UDP/ToFrom); its Messages rows pass.
+     2026-12-26 (P6, issue 100): inlineArrayFaces.go spells the whole-value uses, so RawSockaddrAny and every family struct
+     are held inline together. x/sys v0.40.0 on linux/amd64: 56 types inline, one kept out by its size
+     (HIDRawReportDescriptor); IPv4, Unix and netlink addresses equal go run. Row InlineArrayWholeUses. -->
+
+## <a id="a-struct-with-an-array-field-that-is-addressed-cannot-be-read-over-a-byte-slice"></a>With go2cs 1.26.12.1 or earlier, a struct with an array field that is addressed cannot be read over a byte slice {#a-struct-with-an-array-field-that-is-addressed-cannot-be-read-over-a-byte-slice}
+
+**Symptom.** `tp := (*windows.Tokenprivileges)(unsafe.Pointer(&b[0]))` over a buffer the system filled converts, and
+a method call `tp.AllPrivileges()` or a read of the whole struct `*tp` panics with `cannot read native memory as
+windows.Tokenprivileges: its CLR layout is not its Go layout`. Go reads the buffer. A field read by itself,
+`tp.PrivilegeCount`, is right. The converter warns with `GO2CS2009` when it converts the package.
+
+**Cause.** The package takes the address of an element of the struct's array field, `&p.Privileges[0]`, so go2cs kept the
+array outside the struct, and the struct no longer had the layout of the bytes.
+
+**Fix.** Fixed in the release after 1.26.12.1.
+
+**Workaround on 1.26.12.1.** Read `tp.PrivilegeCount` for the count, and
+`unsafe.Slice((*windows.LUIDAndAttributes)(unsafe.Pointer(&b[4])), n)` for the elements.
+
+Tracked in [#100](https://github.com/ritchiecarroll/go2cs/issues/100).
+<!-- 2026-12-22, P4's census; measured with a copy of the x/sys types at cb4422509e and 4b93b6807c, the same at both.
+     2026-12-26 (P6, issue 100): row InlineArrayWholeUses, privileges(), the same shape over a byte slice, read and written. -->
+
+## <a id="a-non-literal-array-stored-into-another-packages-inline-array-does-not-compile"></a>With go2cs 1.26.12.1 or earlier, a non-literal array stored into another package's inline array does not compile {#a-non-literal-array-stored-into-another-packages-inline-array-does-not-compile}
+
+**Symptom.** A converted package fails to build (CS1929 on `Assign`) when it stores an array value other than a
+literal into an array field of a struct that another package holds inline: a variable (`m.Multiaddr = arr`), a call
+result (`m.Address = four()`), another such field (`o.Multiaddr = m.Multiaddr`), or a swap of two of them.
+
+**Cause.** A package that converts a struct whole through `unsafe.Pointer` (x/sys/unix's `IPMreqn` is one) holds its
+array fields inline, as `array4<byte>` and its kin, so the struct has Go's layout. go2cs wrote a store into such a
+field as an in-place copy (`.Assign`, and `.Clone()` for each side of a swap), and the inline array types declare
+neither.
+
+**Fix.** Fixed in the release after 1.26.12.1.
+
+**Workaround on 1.26.12.1.** Store a literal, `m.Multiaddr = [4]byte{arr[0], arr[1], arr[2], arr[3]}`, or copy element by
+element, `for i := range arr { m.Multiaddr[i] = arr[i] }` or `copy(m.Multiaddr[:], arr[:])`.
+
+Tracked in [#120](https://github.com/ritchiecarroll/go2cs/issues/120).
+<!-- 2026-12-12, P6 x/net roots (claude/p6-xnet-roots), COORD 013704Z item 1 from P3's full read 002532Z. The literal store
+     was cured for x/net ipv4 (sys_asmreqn.go); COORD 204118Z ruled the non-literal stores stay unspelled. The three
+     workarounds were built and run then, output equal to go run. 2026-12-26 (P6, issue 120, cured with issue 100): the
+     stores are the field's own assignment. Guards: TestInlineArrayForeignNonLiteralStore (a variable, a call result,
+     another inline field, the swap) and row InlineArrayWholeUses, importer(). -->
 
 ## <a id="another-packages-struct-that-embeds-a-generic-struct-does-not-give-all-its-methods"></a>With go2cs 1.26.11.1 or earlier, another package's struct that embeds a generic struct does not give you all of its methods {#another-packages-struct-that-embeds-a-generic-struct-does-not-give-all-its-methods}
 

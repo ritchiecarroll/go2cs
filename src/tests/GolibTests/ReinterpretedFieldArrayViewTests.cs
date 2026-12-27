@@ -82,6 +82,8 @@ public class ReinterpretedFieldArrayViewTests
     }
 
     // The field's own number: where the collector has the field now (an address nothing holds still).
+    private static unsafe nuint SlotOf(ж<Named> named) => (nuint)Unsafe.AsPointer(ref named.Value.Port);
+
     private static nuint NumberOf<T>(ж<T> box) => (nuint)((uintptr)box).Value;
 
     /// <summary>
@@ -260,8 +262,9 @@ public class ReinterpretedFieldArrayViewTests
     /// now. The view was made before the move.
     /// </summary>
     /// <remarks>
-    /// The witness is the field's own number, an address nothing holds still: it must have changed in some rounds,
-    /// or the rounds say nothing about a struct that did not move.
+    /// The witness is where the field's slot is, read with nothing that holds it still: it must have changed in some rounds,
+    /// or the rounds say nothing about a struct that did not move. The field's number says nothing here: it is the field's
+    /// place in its variable, and stays the same when the struct moves.
     /// </remarks>
     [TestMethod]
     public void AStoreIsReadAfterTheCollectorMovesTheStruct()
@@ -279,7 +282,7 @@ public class ReinterpretedFieldArrayViewTests
             ж<Named> named = NewNamed();
             ж<array<byte>> p = PortOf(named);
             ж<array<byte>> addr = @unsafe.ArrayPointer<byte>.Of(named.of(Named.ᏑAddr), 4);
-            nuint before = NumberOf(named.of(Named.ᏑPort));
+            nuint before = SlotOf(named);
             byte seed = (byte)(round * 5 + 1);
 
             p.ElementRef(0) = seed;
@@ -290,7 +293,7 @@ public class ReinterpretedFieldArrayViewTests
             garbage = null!;
             Collect();
 
-            if (NumberOf(named.of(Named.ᏑPort)) != before)
+            if (SlotOf(named) != before)
                 moved++;
 
             Assert.AreEqual(seed, p.ElementRef(0), $"round {round}: the view reads what was stored before the collection");

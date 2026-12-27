@@ -759,11 +759,13 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
     /// </summary>
     internal virtual bool NamesZeroBase => false;
 
-    // The address this box converts to, minted by the same operator every `uintptr(p)` uses (nil -> 0,
-    // native -> its address, fixed array -> its pinned data, value slot -> its stable address, all
-    // registered) -- exposed non-generically so unsafe.Pointer's box-retaining constructor can hold
-    // the box it names beside that number (increment E3 root 4).
-    nuint INilPointer.StableAddress() => (nuint)(uintptr)this;
+    // The address this box converts to (nil -> 0, native -> its address, fixed array -> its pinned data, value slot ->
+    // its stable address, all registered) -- exposed non-generically so unsafe.Pointer's box-retaining constructor can
+    // hold the box it names beside that number (increment E3 root 4). It is the number `uintptr(p)` answers for every
+    // pointer but one: a number field of a value that holds references answers its place there (NumberIsItsPlace).
+    nuint INilPointer.StableAddress() => MemoryAddress(this);
+
+    nuint INilPointer.Number() => (nuint)(uintptr)this;
 
     // ---- pinning (base-resident over the one virtual storage answer) ----
 
@@ -1077,7 +1079,7 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
     }
 
     // The deep funnel's pointer-field word (NativeStructMarshal.CallDeep): the same conversion a syscall argument takes.
-    unsafe nuint IGoReflectBox.NativeArgumentAddress() => (nuint)(uintptr)this;
+    nuint IGoReflectBox.NativeArgumentAddress() => MemoryAddress(this);
 
     void IGoReflectBox.WriteBoxSlot(object? value)
     {
@@ -1099,6 +1101,9 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
 
     // Whether WriteBoxSlot stores through IGoValueAssign<T>, decided once per T (a type test, no code built).
     private static readonly bool s_assignsInPlace = typeof(IGoValueAssign<T>).IsAssignableFrom(typeof(T));
+
+    // reflect's window over an array that is not golib's (GoReflect.ArrayWindowOfBox).
+    IArray? IGoReflectBox.ArrayWindow(Type elementType) => TryGetNativeArrayView(elementType);
 
     // reflect's element door (GoReflect.ElementAliasBoxOfBox; trim stage 3c-1): at<Telem>'s body for an element type
     // known only at run time. The same view and publish (arrayView), the same bounds panic, and the same ElemRefBox over
@@ -1392,6 +1397,8 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
         // existed (a caught panic the arm recovers from) without pretending the underlying model
         // question is answered: a Go-layout byte offset into CLR-auto-laid-out storage still has no
         // meaning, and now says so out loud instead of corrupting memory.
+        bool heldField = false;
+
         if (ManagedPointerTokens.IsTokenArithmetic((nuint)value.Value))
         {
             if (Q44RegistryCensus.Enabled)
@@ -1418,7 +1425,8 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
             if (resolveCarried(carried, (nuint)value.Value) is { } own)
                 return own;
 
-            throw RuntimeErrorPanic.UnsafePointerArithmeticWithoutAddress();
+            if (!(heldField = viewHeldField(ref value, ref carried, ref resolved)))
+                throw RuntimeErrorPanic.UnsafePointerArithmeticWithoutAddress();
         }
 
         // A number the table no longer answers, though the pointer keeps the object it names.
@@ -1434,6 +1442,12 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
         {
             return strided;
         }
+
+        // The bytes of a number field of a value that holds references, by its number: `(*byte)(unsafe.Pointer(p + 4))`, p the
+        // uintptr of &t.n. The number is the field's place and no address (NumberIsItsPlace), so the field is held still and
+        // the view is cut over its own bytes, from its address on.
+        if (!heldField && !aliasesAnOrderToken)
+            viewHeldField(ref value, ref carried, ref resolved);
 
         // ⚠ CLASSIFIED FROM THE RESOLVE ALREADY PERFORMED, never a second call. This line read
         // `ManagedPointerTokens.Resolve(...) is null` until 2026-09-08, and that made the census
@@ -1560,6 +1574,18 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
         return new NativeBox<T>((nuint)value.Value, retainedSource: NativeDerivation.KeptResolved(resolved, aliasesAnOrderToken) ?? NativeDerivation.Kept(carried), aliasesAnOrderToken: aliasesAnOrderToken);
     }
 
+    // Puts the address of the field that `value` names in its place, and in `carried` the pointer that holds the field there.
+    private static bool viewHeldField(ref uintptr value, ref object? carried, ref object? resolved)
+    {
+        if (FieldPlaces.HoldAt((nuint)value.Value, out nuint at) is not { } hold)
+            return false;
+
+        value = (uintptr)at;
+        carried = new NativeBox<byte>(at, retainedSource: hold);
+        resolved = null;
+        return true;
+    }
+
     // The element-stride step's one call shape: the element the number's stride names, then the interior walk for
     // any remainder inside that element (a field of the k-th element), or null where no element storage names it.
     private static ж<T>? resolveElementSibling(nuint number)
@@ -1626,12 +1652,27 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
         return alias as ж<T>;
     }
 
-    public static unsafe implicit operator uintptr(ж<T> value)
+    /// <summary>
+    /// Go's <c>uintptr(unsafe.Pointer(p))</c>: the address of what the pointer names, or its order token.
+    /// </summary>
+    /// <remarks>
+    /// A program compares, subtracts and hashes these numbers, so the numbers of one variable's parts must be one Go
+    /// variable's: a number field beside a string answers the variable's token plus the field's Go offset
+    /// (<see cref="NumberIsItsPlace"/>), never the machine address, which the collector may change and which lies at the
+    /// CLR's distance from the other fields. Code that needs the memory itself asks <c>StableAddress</c>, or converts the
+    /// pointer to <c>void*</c>; a number that reaches the kernel or C is turned back into the field's address there
+    /// (<see cref="golib.FieldPlaces"/>).
+    /// </remarks>
+    public static implicit operator uintptr(ж<T> value) =>
+        value is not null && value.NumberIsItsPlace ? (uintptr)value.registerPlace() : (uintptr)MemoryAddress(value);
+
+    // Where the memory is (INilPointer.StableAddress), or the order token of a pointee that has no address.
+    internal static unsafe nuint MemoryAddress(ж<T>? value)
     {
         // A native-backed pointer round-trips to the EXACT address it aliases — it is not
         // managed storage, so there is nothing to pin and no copy to take.
         if (value is not null && value.NativeAddress != 0)
-            return (uintptr)value.NativeAddress;
+            return value.NativeAddress;
 
         // A NIL pointer's address is 0, matching Go (`uintptr(unsafe.Pointer(nil)) == 0`) — and
         // the syscall wrappers legitimately pass nil pointers whose numeric address is simply 0.
@@ -1650,13 +1691,13 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
         // Every zerobase pointer is ONE address, the zerobase's own (GoZeroBase): Go's
         // uintptr(unsafe.Pointer(new(struct{}))) is &zerobase for every such allocation.
         if (value.NamesZeroBase)
-            return GoZeroBase.Address;
+            return (nuint)GoZeroBase.Address.Value;
 
         // A view with no storage of its own (a field's bytes viewed as an array over a Go value that has no
         // address) answers the number of the field it views, minted by the field's own conversion. Asked before
         // the slot is read, which such a box refuses by name.
         if (value is IPointerNumberForwarder forwarder)
-            return (uintptr)forwarder.ForwardedNumber();
+            return forwarder.ForwardedNumber();
 
         // A pointer to a Go fixed array (`unsafe.Pointer(&arr)`): the native address must reference the
         // array's DATA (element 0), pinned so a syscall can fill it in and the managed reads afterward
@@ -1682,7 +1723,7 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
         {
             uintptr dataAddr = (uintptr)value.pinnedArrayData(arr);
             ManagedPointerTokens.RegisterPinned((nuint)dataAddr.Value, value);
-            return dataAddr;
+            return (nuint)dataAddr.Value;
         }
 
         // A REFERENCE-BEARING pointee has no pinnable slot (StandardBox keeps it in m_val, a field of
@@ -1696,8 +1737,9 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
         if (value.StorageKind is PointerStorage.None)
         {
             nuint token = value.PointerOrderToken;
+            FieldPlaces.NoteWhole(token, value);
             ManagedPointerTokens.Register(token, value);
-            return (uintptr)token;
+            return token;
         }
 
         // Another pointer to this element is registered and holds it still: share its pin (ж.SharedPin.cs).
@@ -1722,7 +1764,7 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
             // arm was added — removing it here would be a SECOND undeclared change inside a
             // repair, and the pin-unheld hole it hints at is its own arc with its own guard.
             ManagedPointerTokens.RegisterPinned((nuint)ptr, value);
-            return (uintptr)ptr;
+            return (nuint)ptr;
         }
     }
 

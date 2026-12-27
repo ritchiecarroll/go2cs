@@ -120,30 +120,16 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
        from C4's generator, claude/c4-struct-into-interface-order, unmerged. Left as it is: a rule that follows gc's inliner
        would change with its budget (COORD, 2026-12-23). `m[key{s.g, "a"}] + s.poke()`, named here before, prints Go's one
        answer now. docs/DESIGN-operand-order.md, "What is never moved", carries the rule. -->
-* **Reflection cannot read a struct whose arrays are held inline.** When a package reads native memory as a
+* **`reflect` cannot take the address of an array of arrays that is held inline.** When a package reads native memory as a
   struct, through `(*T)(unsafe.Pointer(p))`, go2cs lays that struct out as Go does and holds its array fields inside
-  it. Indexing, `len`, `range` and printing one of those arrays work as in Go. Reflection over the struct that holds
-  them does not: `fmt.Printf("%v", s)`, `reflect.ValueOf(s).Field(i)` and anything else that walks the struct's
-  fields panics with `reflect: field T.F is a Go array held inline (go.arrays); reflection does not read or address
-  it`. Print the fields one at a time instead.
-  <!-- docs/phase4/DESIGN-array-value-storage.md 7.7 and its part-D block (I0, D3). Measured 2026-11-13 (C2) on the
-       InlineArrayFields behavioral fixture with two lines added: fmt.Printf("%v\n", x) over an admitted Named panicked
-       "reflect: field Named.FzName is a Go array held inline (go.arrays); reflection does not read or address it"
-       where Go printed {6 [115 101 99 111 110 100 0] 4.5}; fmt of the field alone (h.Buf) matched Go. The census at
-       part D's P1 counted 0 fmt %v and reflect uses reaching an admitted type in modernc.org/sqlite's lib and libc. -->
-* **A slice of an array held inline panics when the struct around it also holds a string, a slice, a map, an interface
-  or a pointer.** A slice of such an array (`p.ID.Data4[:2]`) uses the array's own bytes, as in Go, so go2cs holds
-  the storage still for as long as the slice lives. It cannot hold still a struct that holds a Go reference, so the
-  slice panics with `inline array slice: an array held inline in a struct that also holds a Go reference cannot be
-  held still, so it cannot be sliced`. This is ordinary Go, and programs that use go-winio will hit it when they keep
-  a GUID beside a string: `type P struct { ID guid.GUID; name string }`, then `p.ID.Data4[:2]`. go-winio's own GUID
-  methods are not affected, because each slices its own copy of the GUID. Two forms work today: a `copy` into or out of
-  the array with constant bounds (`copy(buf, p.ID.Data4[:])`), and slicing a local copy of the array
-  (`d := p.ID.Data4; s := d[:2]`) when writes need not reach `p`.
-  <!-- P3's review of go-winio Part 2, item 3b, and COORD's ruling 3b (2026-11-15): disclosed for .4, the cure is a .5
-       BOARD row (a slice backing that is an object plus a field offset, with no pin). The arms that assert the named
-       panic are GolibTests' InlineSliceStorageTests.AFieldOfAReferenceBearingRootIsRefusedByName and the refroot mode
-       of TestInlineArrayForeignSliceReviewShapes (src/go2cs/inlineArrayForeignSlice_test.go). -->
+  it. `fmt`, `encoding/binary` and `reflect` read and write such a struct as in Go, but for one shape: a field that is an
+  array of arrays (`Grid [2][3]int32`), reached through a pointer to the struct. `reflect.ValueOf(&s).Elem().Field(i).Index(0)`
+  and `fmt.Println(&s)` panic there with a message that ends in `its elements are arrays held there too`. Pass the struct
+  by value instead, `fmt.Println(s)`.
+  <!-- docs/phase4/DESIGN-array-value-storage.md, 7.7 and its block of 2026-12-26. Until 1.26.12.1 every reflective use of
+       such a struct panicked ("reflection does not read or address it"), and a slice of an array held inline panicked
+       when the struct around it held a reference too; both are cured with issue 100. Guards: GolibTests
+       InlineArrayReflectionTests and InlineSliceStorageTests, row InlineArrayWholeUses (reflected, nested). -->
 * **By default, goroutines are operating-system threads** ([why](ConversionStrategies.md#goroutines)). A goroutine
   holds its thread for as long as it lives; when it ends, the thread runs the next `go` statement, so starting
   goroutines one after another is cheap and holding many alive at once is not. On Windows x64, ten thousand parked
@@ -408,13 +394,13 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
   * A pointer that went through a number **without arithmetic** can name memory that has since moved, if you keep it across a
     garbage collection. Two forms do it: a helper that ends in `x := uintptr(p); return unsafe.Pointer(x ^ 0)`, usually
     called `noescape`, and `unsafe.Pointer(uintptr(unsafe.Pointer(p)))`, also as one expression. It happens when `p` points
-    at an element of a slice or an array of plain numbers, at a field of a slice's element, or at a plain field of a struct
-    that also holds a pointer or a string.
+    at an element of a slice or an array of plain numbers, or at a field of such an element that is a struct of numbers. In
+    1.26.12.1 and earlier it also happens for a plain field of a struct that holds a pointer or a string.
     **It is silent**, and right as long as no collection runs in between, which is how such a helper is mostly used. A write
     through it lands in the other memory too, and many such writes can end the program with an internal CLR error at a later
     collection. A field of a struct that holds numbers alone is not affected. Go does
     not move the value, so there it always works. To keep the pointer, keep the one the helper was given,
-    `unsafe.Pointer(&v.w)`. For a slice element, converting the result at once, `(*int)(noescape(unsafe.Pointer(&s[1])))`, is
+    `unsafe.Pointer(&s[1])`. For a slice element, converting the result at once, `(*int)(noescape(unsafe.Pointer(&s[1])))`, is
     enough too.
   * Two pointers taken at different times to one live slice element or string (`&s[0]`, `unsafe.SliceData(s)`,
     `unsafe.StringData(str)`) can have different `uintptr` numbers when a garbage collection ran between them. Go never
@@ -423,7 +409,9 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
        at 464c3f097c and in 1.26.11.1 the helper and the one expression are wrong 198 to 200 times for an []int element and for
        an int field beside a string and a pointer, typed at once or not for the field; 0 for a variable, a field of a struct of
        numbers, an array field, the element converted to *int at once, `&v[1]` and `&v.w` themselves, and at 464c3f097c
-       unsafe.Add. Go: 0. -->
+       unsafe.Add. Go: 0.
+       2026-12-27 (P6, issue 72): the field beside a string or a pointer has a number that is its place in the variable; the
+       same probe reads 0 wrong of 200 for it, in a variable and in an element of a slice, by the helper and in one expression. -->
   <!-- docs/phase4/DESIGN-interior-pointer-root.md (P5, 2026-11-14): the first item is its section 4.2 and the
        review's SHOULD of that date; the last is shape 9 of its section 1.1, measured false at master 314e1d8b60
        and at H's 83fbf28560, disclosed by COORD's ruling 2 (section 10.9) until increment I5 lands. Read again

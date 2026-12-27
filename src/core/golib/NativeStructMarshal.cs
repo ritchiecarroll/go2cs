@@ -102,10 +102,14 @@ namespace go;
 
         try
         {
-            if (carriesPointerFields(args) && !retainsItsArgument((nuint)num))
-                return callDeep(args, keepUnprovable: true, (num, invoke), &invokeSyscall6);
+            object? holds = golib.FieldPlaces.HoldArguments(args);
 
-            return marshalCall(args, nilPointersAsZero: false, (num, invoke), &invokeSyscall6);
+            (uintptr, uintptr, uintptr) result = carriesPointerFields(args) && !retainsItsArgument((nuint)num)
+                ? callDeep(args, keepUnprovable: true, (num, invoke), &invokeSyscall6)
+                : marshalCall(args, nilPointersAsZero: false, (num, invoke), &invokeSyscall6);
+
+            GC.KeepAlive(holds);
+            return result;
         }
         catch
         {
@@ -169,8 +173,10 @@ namespace go;
     {
         Span<nuint> copy = stackalloc nuint[args.Length];
         args.CopyTo(copy);
+        object? holds = golib.FieldPlaces.HoldArguments(copy);
 
         (nuint r, nuint e) result = marshalCall(copy, nilPointersAsZero: true, (fn, rule, errnoReader), &invokeLibc);
+        GC.KeepAlive(holds);
         errno = result.e;
         return result.r;
     }
@@ -189,8 +195,11 @@ namespace go;
     {
         Span<nuint> copy = stackalloc nuint[args.Length];
         args.CopyTo(copy);
+        object? holds = golib.FieldPlaces.HoldArguments(copy);
 
-        return marshalCall(copy, nilPointersAsZero: true, (fn, f1), &invokeWithDouble);
+        nuint result = marshalCall(copy, nilPointersAsZero: true, (fn, f1), &invokeWithDouble);
+        GC.KeepAlive(holds);
+        return result;
     }
 
     private static nuint invokeWithDouble((nint fn, double f1) state, ReadOnlySpan<nuint> a) =>

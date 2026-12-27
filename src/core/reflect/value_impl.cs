@@ -872,6 +872,11 @@ public static nint Copy(Value dst, Value src) {
 // its storage on first use, and a zero one read out of its box would make it in the copy, where the variable never sees
 // what is stored. Taking an element's address makes it in the variable first, as Value.Index does.
 internal static object? addressedArray(Value v, System.Type? elemType) {
+    // Elements that are not golib's array (native memory, an array held inline in its struct): v.live is a copy of them,
+    // and a slice of the variable shares them.
+    if (elemType is not null && v.addrBox is not null && GoReflect.ArrayWindowOfBox(v.addrBox, elemType) is {} window) {
+        return window;
+    }
     object? live = v.live;
     if (elemType is null || v.addrBox is null || live is not IArray { Length: > 0 } || !GoReflect.TryBoxPointee(v.addrBox.GetType(), out _)) {
         return live;
@@ -888,7 +893,7 @@ internal static object? addressedArray(Value v, System.Type? elemType) {
 // array type (`type hash [4]byte`) is a wrapper around one.
 internal static object? arrayStorage(Value v, System.Type? elemType) {
     object? live = addressedArray(v, elemType);
-    if (live is not IArray || live.GetType() is { IsGenericType: true } type && type.GetGenericTypeDefinition() == typeof(array<>)) {
+    if (live is not IArray or ISlice || live.GetType() is { IsGenericType: true } type && type.GetGenericTypeDefinition() == typeof(array<>)) {
         return live;
     }
     return GoReflect.TryUnwrapWrapperValue(live, out object? storage) ? storage : live;
@@ -1553,7 +1558,7 @@ public static Value Field(this Value v, nint i) {
     // indistinguishable through this projection.
     flag ro = (flag)((flag)(v.flag & flagStickyRO) | (f.Exported ? default : f.Embedded ? flagEmbedRO : flagStickyRO));
     if (v.addrBox is not null) {
-        var elem = makeTypedValue(null, f.Type, f.ArrayDims ?? f.ChanCargo?.ElemDims, ro, f.ChanCargo?.DirChain, f.KeyDims);
+        var elem = makeTypedValue(null, f.GoType, f.ArrayDims ?? f.ChanCargo?.ElemDims, ro, f.ChanCargo?.DirChain, f.KeyDims);
         elem.flag |= flagAddr | flagIndir;
         elem.addrBox = GoReflect.FieldAliasBox(v.addrBox, f);
         return elem;
@@ -1573,7 +1578,7 @@ public static Value Field(this Value v, nint i) {
     if (cur is null) {
         throw panic(Ꮡ(new ValueError("reflect.Value.Field", v.kind())));
     }
-    return makeTypedValue(f.Read(cur), f.Type, f.ArrayDims ?? f.ChanCargo?.ElemDims, ro, f.ChanCargo?.DirChain, f.KeyDims);
+    return makeTypedValue(f.Read(cur), f.GoType, f.ArrayDims ?? f.ChanCargo?.ElemDims, ro, f.ChanCargo?.DirChain, f.KeyDims);
 }
 
 // UnsafePointer returns v's value as an unsafe.Pointer (v must be a Chan, Func, Map, Pointer, or
@@ -2564,10 +2569,11 @@ private static object pointerAt(Type t, @unsafe.Pointer p) {
 // numbers golib registered, so it misses one computed from them: element i of a slice, reflect2's UnsafeGetIndex
 // (Data + i*size). Such a pointer still carries what it was computed from (unsafe.Pointer.Moved): a byte view at the
 // address where the element holds no reference, or the slice's own element beside an order token where it does. Go's
-// (*T)(p) reaches the element from either, or refuses by name.
+// (*T)(p) reaches the element from either, or refuses by name. A pointer still at its source's own token was not moved.
 private static object? steppedPointerAt(Type t, @unsafe.Pointer p) {
     return p is { RetainedSource: { } carried } &&
-           (carried is ж<byte> { IsNative: true } || ManagedPointerTokens.IsTaggedToken((nuint)(uintptr)p))
+           (carried is ж<byte> { IsNative: true } ||
+            (nuint)(uintptr)p is var number && ManagedPointerTokens.IsTaggedToken(number) && (carried as INilPointer)?.PointerOrderToken != number)
         ? pointerAt(t, p)
         : null;
 }
@@ -4375,7 +4381,7 @@ private static ж<abi.Type> structFieldDescriptor(GoReflect.GoFieldInfo f) {
     // function's own header gives: the identity walk and the abi.StructType a caller reads are
     // built from ONE rule, and a carrier applied to only one of them would make two descriptors
     // for one field disagree about its name.
-    return abi.synthType(f.DescriptorSelf ?? f.Type, dims, null, fieldChain, keyDims);
+    return abi.synthType(f.DescriptorSelf ?? f.GoType, dims, null, fieldChain, keyDims);
 }
 
 // PointerTo returns the pointer type with element t — the managed ж<T> pointer form,

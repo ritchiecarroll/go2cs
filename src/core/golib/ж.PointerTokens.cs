@@ -390,7 +390,7 @@ namespace go;
     /// detection, a map keyed on <c>Pointer()</c>) needs one answer for as long as the pointer lives.
     /// </remarks>
     public static nuint PointerNumber(INilPointer pointer) =>
-        pointer is IUnsafePointer or IGoReflectBox { StorageKind: PointerStorage.Unpinnable } ? pointer.PointerOrderToken : pointer.StableAddress();
+        pointer is IUnsafePointer word ? word.WordNumber : pointer is IGoReflectBox { StorageKind: PointerStorage.Unpinnable } ? pointer.PointerOrderToken : pointer.Number();
 
     /// <summary>
     /// Whether <paramref name="number"/> lies in the identity band: bits 63 and 62 set, bit 47 clear.
