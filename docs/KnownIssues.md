@@ -6235,7 +6235,8 @@ Tracked in [#81](https://github.com/ritchiecarroll/go2cs/issues/81).
 **Symptom.** A generic function whose type parameter `N` is constrained by an alias of an interface that has no
 name (`type Messager = interface{ Message() string }`) calls a method on `N`, declares a `[]N` or `...N` parameter, and
 is called with a `[]*T`. During the call something writes an element of the caller's slice, and the function then reads
-that element: Go reads the new element, the converted program the old one, with no diagnostic.
+that element: Go reads the new element, the converted program the old one, with no diagnostic. The same holds for a function
+that hands its slice on to such a one, or gets it from one, where one constraint embeds the other.
 
 go2cs refuses the call by name ([`GO2CS2006`](DiagnosticCodes.md)) where the function writes the slice, keeps it past
 the call, or itself makes a call that can run code its caller supplies and then reads the slice again. These writes it does not

@@ -2357,8 +2357,11 @@ reaches it in its package; an exported one of a library always, so its C# arity 
      2026-12-16 for a view in golib (claude/c1-widen-view-design) is not needed: a view would have made the proxy a struct. -->
 
 **One constraint keeps the copy**: an alias of an interface that has no name (`type Messager = interface{ Message() string }`).
-The interface gets its C# name only while its file is written, too late for a witness to be named after it. There the call
-projects the slice through the adapter:
+The interface gets its C# name only while its file is written, too late for a witness to be named after it. The functions that
+hand their type parameter to such a function, or take it from one, keep the copy with it, since a witness on one side alone
+could not be handed on (`settleShapeWitnessSelection`; row `AliasConstraintHandedOn`). That holds where one constraint embeds the
+other. Where it writes the same methods out instead, the hand-over is refused with `GO2CS2013`. In a copy the call projects the
+slice through the adapter:
 
 <!-- source: src/tests/Behavioral/ConstraintAliases/aliaspointer.go:58 -->
 ```go
