@@ -24,7 +24,7 @@ public class CallbackPointerRefusalTests
         public ж<uint> P;
     }
 
-    private static string Refusal(Delegate callback)
+    private static MethodInfo NewCallback()
     {
         // The windows flavour of the library alone declares it.
         MethodInfo? newCallback = typeof(syscall_package).GetMethod("NewCallback", BindingFlags.Public | BindingFlags.Static);
@@ -32,13 +32,41 @@ public class CallbackPointerRefusalTests
         if (!OperatingSystem.IsWindows() || newCallback is null)
         {
             Assert.Inconclusive("syscall.NewCallback is windows only");
-            return "";
+            throw new InvalidOperationException();
         }
+
+        return newCallback;
+    }
+
+    private static string Refusal(Delegate callback)
+    {
+        MethodInfo newCallback = NewCallback();
 
         PanicException refused = Assert.ThrowsException<PanicException>(() =>
             newCallback.Invoke(null, BindingFlags.DoNotWrapExceptions, null, [callback], null));
 
         return refused.Message;
+    }
+
+    // A func that no call site shows go2cs-gen, as in a package built with an older one: the reflective path.
+    [TestMethod]
+    public unsafe void APointerParameterIsMadeWithoutARegistration()
+    {
+        Func<ж<ulong>, ж<ulong>, ж<ulong>> second = (first, none) => none == nil && first.Value == 7 ? first : none;
+        nuint code = ((uintptr)NewCallback().Invoke(null, [second])!).Value;
+        ulong* memory = (ulong*)System.Runtime.InteropServices.NativeMemory.Alloc(8);
+
+        try
+        {
+            *memory = 7;
+            Assert.AreEqual((nuint)memory, ((delegate* unmanaged<nuint, nuint, nuint>)code)((nuint)memory, 0));
+            *memory = 8;
+            Assert.AreEqual((nuint)0, ((delegate* unmanaged<nuint, nuint, nuint>)code)((nuint)memory, 0));
+        }
+        finally
+        {
+            System.Runtime.InteropServices.NativeMemory.Free(memory);
+        }
     }
 
     [TestMethod]

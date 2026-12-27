@@ -51,7 +51,7 @@
 //      the remedy is to SPLIT this line into its own behavioral project so the finding does not hold
 //      the seam guard's seat -- never to weaken the assertion, and never to drop it.
 //   6. A POINTER PARAMETER IS THE POINTER WINDOWS PASSED: a text of kernel32's own (*uint16), and a Go struct passed
-//      as the LPARAM (*T and unsafe.Pointer), read, compared, written through, and nil. Printed before property 5.
+//      as the LPARAM (*T and unsafe.Pointer), and a pointer type with a name of its own (PWSTR), read, compared, written through, and nil. Printed before property 5.
 //      The C# library once took the word for a .NET reference: a comparison with nil could read wrong, and any other
 //      use ended the program (issue J416).
 //
@@ -151,6 +151,8 @@ func onTimeFormatPanics(timeFormatString uintptr, lparam uintptr) uintptr {
 
 type pair struct{ a, b uint32 }
 
+type PWSTR *uint16
+
 func pointerParameters(enumSystemLocalesW, enumTimeFormatsEx *syscall.LazyProc) {
 	enumSystemLocalesW.Call(syscall.NewCallback(func(name *uint16) uintptr {
 		fmt.Println("text:", name != nil, name != nil && *name != 0)
@@ -166,6 +168,10 @@ func pointerParameters(enumSystemLocalesW, enumTimeFormatsEx *syscall.LazyProc) 
 		q.b += 5
 		return 0
 	}), unsafe.Pointer(p))
+	each(syscall.NewCallback(func(format PWSTR, _ uintptr) PWSTR {
+		fmt.Println("named:", format != nil, *format != 0)
+		return nil
+	}), nil)
 	each(syscall.NewCallback(func(format, q unsafe.Pointer) uintptr {
 		fmt.Println("unsafe.Pointer:", *(*uint16)(format) != 0, (*pair)(q).b, q == unsafe.Pointer(p))
 		(*pair)(q).b += 5

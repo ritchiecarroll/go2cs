@@ -133,9 +133,17 @@ partial class syscall_package
         internal static Func<T, nuint>? ToWord;
     }
 
-    // A type that holds a .NET reference passes only with a conversion: *T and unsafe.Pointer have one. The rest is refused
-    // here, where NewCallback is called: a pointer to an array (its length is not in the type), a named pointer type, a
-    // struct around a pointer, a map, a func, a channel. A go2cs limit, said as one, never Go's text.
+    // The conversions of a pointer type P over T, for the reflective path: *T itself, or a type declared over it.
+    private static class GoCallbackPointerOf<P, T> where P : ICorePointer<P, T>
+    {
+        public static void Register() =>
+            GoNewCallbackShapes.Pointer(static word => P.FromBox((ж<T>)(uintptr)word), static (P value) => (uintptr)value.Box);
+    }
+
+    // A type that holds a .NET reference passes only with a conversion: *T, a type declared over one (`type PWSTR *uint16`)
+    // and unsafe.Pointer have one. The rest is refused here, where NewCallback is called: a pointer to an array (its length
+    // is not in the type), a struct around a pointer, a map, a func, a channel; under Native AOT also a pointer type of a
+    // package built with an older go2cs-gen. A go2cs limit, said as one, never Go's text.
     private static void goCallbackCheckPointer<T>(string place, string advice)
     {
         if (!RuntimeHelpers.IsReferenceOrContainsReferences<T>() || GoCallbackPointer<T>.FromWord is not null)
@@ -148,20 +156,18 @@ partial class syscall_package
             return;
         }
 
-        if (typeof(T).IsGenericType && typeof(T).GetGenericTypeDefinition() == typeof(ж<>))
+        // go2cs-gen registers the pointer types of the callbacks it sees; this is the reflective path. *T and a type declared
+        // over one both name their pointee in ICorePointer<TSelf, T>.
+        if (RuntimeFeature.IsDynamicCodeSupported)
         {
-            Type pointee = typeof(T).GetGenericArguments()[0];
+            Type? pointee = typeof(T).GetInterfaces()
+                .FirstOrDefault(static face => face.IsGenericType && face.GetGenericTypeDefinition() == typeof(ICorePointer<,>) &&
+                                               face.GetGenericArguments()[0] == typeof(T))?.GetGenericArguments()[1];
 
-            if (!pointee.IsGenericType || pointee.GetGenericTypeDefinition() != typeof(array<>))
+            if (pointee is not null && (!pointee.IsGenericType || pointee.GetGenericTypeDefinition() != typeof(array<>)))
             {
-                // go2cs-gen registers the pointee types of the callbacks it sees; this is the reflective path.
-                if (!RuntimeFeature.IsDynamicCodeSupported)
-                    throw panic("compileCallback: no native code for callback type " + typeof(T) +
-                                " under Native AOT; build the project that calls NewCallback again with this release of go2cs");
-
-                // AOT-CONSTRUCT: guarded -- the !IsDynamicCodeSupported refusal is just above
-                typeof(GoNewCallbackShapes).GetMethod(nameof(GoNewCallbackShapes.Pointer))!
-                    .MakeGenericMethod(pointee).Invoke(null, null);
+                typeof(GoCallbackPointerOf<,>).MakeGenericType(typeof(T), pointee) // AOT-CONSTRUCT: guarded -- under dynamic code only
+                    .GetMethod("Register", BindingFlags.Public | BindingFlags.Static)!.Invoke(null, null);
                 return;
             }
         }
@@ -731,12 +737,13 @@ partial class syscall_package
                 return s_shapes.GetValueOrDefault(funcType);
         }
 
-        /// <summary>Registers the conversions of a <c>*T</c> that a callback takes or returns.</summary>
+        /// <summary>Registers the conversions of a pointer type that a callback takes or returns: a <c>*T</c>, or a type
+        /// declared over one.</summary>
         // The word is a bare number: Windows hands back an address, and no Go pointer it came from is in reach.
-        public static void Pointer<T>()
+        public static void Pointer<P>(Func<nuint, P> fromWord, Func<P, nuint> toWord)
         {
-            GoCallbackPointer<ж<T>>.ToWord = static value => (uintptr)value;
-            GoCallbackPointer<ж<T>>.FromWord = static word => (ж<T>)(uintptr)word;
+            GoCallbackPointer<P>.ToWord = toWord;
+            GoCallbackPointer<P>.FromWord = fromWord;
         }
 
         /// <summary>Registers a no-argument callback shape.</summary>

@@ -179,12 +179,13 @@ public class NewCallbackShapeGenerator : ISourceGenerator
             {
                 registrations[type.ToDisplayString(s_format)] = line;
 
-                // The conversions of each *T the callback takes or returns: Native AOT needs them named. An older syscall
-                // has no such method.
+                // The conversions of each pointer type the callback takes or returns: Native AOT needs them named. An older
+                // syscall has no such method.
                 if (shapes.GetMembers("Pointer").Length > 0)
                 {
-                    foreach (string pointee in PointeesOf(type.DelegateInvokeMethod!))
-                        pointers.Add("global::go.syscall_package.GoNewCallbackShapes.Pointer<" + pointee + ">();");
+                    foreach (string pointer in PointersOf(type.DelegateInvokeMethod!))
+                        pointers.Add("global::go.syscall_package.GoNewCallbackShapes.Pointer(static word => (" + pointer +
+                                     ")(global::go.uintptr)word, static (" + pointer + " value) => (global::go.uintptr)value);");
                 }
             }
         }
@@ -220,14 +221,34 @@ public class NewCallbackShapeGenerator : ISourceGenerator
         return text.ToString();
     }
 
-    // The T of every parameter and result that is a `ж<T>`, a pointer to an array left out: the library refuses that one,
-    // since the type does not carry the array's length.
-    private static IEnumerable<string> PointeesOf(IMethodSymbol invoke) =>
+    // Every parameter and result type that is a `ж<T>`, or a type declared over one (`type PWSTR *uint16`). A pointer to an
+    // array is left out: the library refuses that one, since the type does not carry the array's length.
+    private static IEnumerable<string> PointersOf(IMethodSymbol invoke) =>
         invoke.Parameters.Select(parameter => parameter.Type).Append(invoke.ReturnType)
             .OfType<INamedTypeSymbol>()
-            .Where(type => type is { Name: "ж", TypeArguments.Length: 1, ContainingNamespace: { Name: "go", ContainingNamespace.IsGlobalNamespace: true } } &&
-                           type.TypeArguments[0].Name != "array")
-            .Select(type => type.TypeArguments[0].ToDisplayString(s_format));
+            .Where(type => PointeeName(type) is { } pointee && pointee != "array")
+            .Select(type => type.ToDisplayString(s_format));
+
+    // The name of a pointer type's pointee; null for another type. A type of this compilation is known by its definition
+    // comment, since the part that go2cs-gen writes is not visible here; one of a referenced assembly by its interface.
+    private static string? PointeeName(INamedTypeSymbol type)
+    {
+        if (type is { Name: "ж", TypeArguments.Length: 1, ContainingNamespace: { Name: "go", ContainingNamespace.IsGlobalNamespace: true } })
+            return type.TypeArguments[0].Name;
+
+        if (type.AllInterfaces.FirstOrDefault(face => face is { Name: "ICorePointer", TypeArguments.Length: 2 } &&
+                                                      SymbolEqualityComparer.Default.Equals(face.TypeArguments[0], type)) is { } core)
+            return core.TypeArguments[1].Name;
+
+        string? definition = type.DeclaringSyntaxReferences.Select(reference => reference.GetSyntax())
+            .OfType<StructDeclarationSyntax>()
+            .Select(declaration => declaration.GetGoTypeDefinitionText())
+            .FirstOrDefault(text => text is not null);
+
+        return definition is not null && definition.StartsWith("ж<", System.StringComparison.Ordinal)
+            ? definition.Substring(2).Split('<', '>')[0]
+            : null;
+    }
 
     private static string? CalledName(InvocationExpressionSyntax call) => call.Expression switch
     {

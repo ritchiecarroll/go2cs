@@ -38,6 +38,8 @@ partial struct pair {
     internal uint32 a, b;
 }
 
+partial struct PWSTR /*ж<uint16>*/;
+
 internal static void pointerParameters(ж<syscall.LazyProc> enumSystemLocalesW, ж<syscall.LazyProc> enumTimeFormatsEx) {
     enumSystemLocalesW.Call(syscall.NewCallback([GoFunc("pointerParameters.func1")] uintptr (ж<uint16> name) => {
         fmt.Println("text:", name != nil, name != nil && name.Value != 0);
@@ -54,13 +56,17 @@ internal static void pointerParameters(ж<syscall.LazyProc> enumSystemLocalesW, 
         q.b += 5;
         return (uintptr)(0);
     }), @unsafe.Pointer.FromPinnedBox(p));
+    each(syscall.NewCallback([GoFunc("pointerParameters.func4")] PWSTR (PWSTR format, uintptr _) => {
+        fmt.Println("named:", format != nil, format.Value != 0);
+        return default;
+    }), nil);
     var pʗ2 = p;
-    each(syscall.NewCallback([GoFunc("pointerParameters.func4")] uintptr (@unsafe.Pointer format, @unsafe.Pointer q) => {
+    each(syscall.NewCallback([GoFunc("pointerParameters.func5")] uintptr (@unsafe.Pointer format, @unsafe.Pointer q) => {
         fmt.Println("unsafe.Pointer:", ~@unsafe.Pointer.To<uint16>(format) != 0, (@unsafe.Pointer.To<pair>(q)).b, q == @unsafe.Pointer.FromPinnedBox(pʗ2));
         (@unsafe.Pointer.To<pair>(q)).b += 5;
         return (uintptr)(0);
     }), @unsafe.Pointer.FromPinnedBox(p));
-    each(syscall.NewCallback([GoFunc("pointerParameters.func5")] @unsafe.Pointer (uintptr format, ж<pair> q) => {
+    each(syscall.NewCallback([GoFunc("pointerParameters.func6")] @unsafe.Pointer (uintptr format, ж<pair> q) => {
         fmt.Println("nil:", q == nil);
         return default;
     }), nil);
