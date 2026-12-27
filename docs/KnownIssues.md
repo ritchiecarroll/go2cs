@@ -7637,16 +7637,15 @@ These issues are fixed and affect only the releases each entry names.
      at nuget-1.26.11.1, line 236 of that tag's Limitations page) and cured on master, so the sentence now says what every entry here
      shares. -->
 
-## <a id="in-generic-code-x--b-on-a-target-whose-index-is-a-call-can-divide-complex-values-by-nets-rule"></a>With go2cs 1.26.12.1 or earlier, `x /= b` in generic code can divide by .NET's rule {#in-generic-code-x--b-on-a-target-whose-index-is-a-call-can-divide-complex-values-by-nets-rule}
+## <a id="in-generic-code-x--b-on-a-target-whose-index-is-a-call-can-divide-complex-values-by-nets-rule"></a>With go2cs 1.26.12.1 or earlier, `x /= -1` in generic code can end the program {#in-generic-code-x--b-on-a-target-whose-index-is-a-call-can-divide-complex-values-by-nets-rule}
 
-**Symptom.** In a generic function, `x /= b` or `x %= b` on a value of the type parameter divides by .NET's rule when
-the target contains a call, a pointer or a computed index, such as `xs[next()] /= b` or `*p /= b`:
+**Symptom.** The program ends with .NET's `OverflowException`, which `recover` does not see. It happens in a generic
+function, at `x /= b` or `x %= b` on an `int`, `int32` or `int64` value of the type parameter, when the most negative value
+is divided by `-1` and the target contains a call, a pointer or a computed index, such as `xs[next()] /= b` or `*p /= b`.
+Go gives the same value back, and `0` for the remainder.
 
-- With `int`, `int32` or `int64`, the most negative value divided by `-1` ends the program with .NET's
-  `OverflowException`, which `recover` does not see. Go gives the same value back, and `0` for the remainder.
-- With `complex128`, a zero divisor gives `(NaN+NaNi)` where Go gives `(+Inf+NaNi)` for `(1+0i)/0`.
-
-Every other division gives Go's value. In the same places a generic `x <<= n` or `x >>= n` can be a C# error, `CS1510`
+On the same targets, a `complex128` divided by zero gives `(NaN+NaNi)` where Go gives `(+Inf+NaNi)` for `(1+0i)/0`. Every
+other division gives Go's value. In the same places a generic `x <<= n` or `x >>= n` can be a C# error, `CS1510`
 or `CS0206`: on a field of a call's result, and on an element of a map whose type is a type parameter.
 
 **Fix.** Fixed in the release after 1.26.12.1; convert again with it.
