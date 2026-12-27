@@ -287,7 +287,8 @@ internal static partial void literalCalls() { GoFrame ᒐ = default; try {
         return p.N;
     }
     var bʗ5 = b;
-    [GoFunc("literalCalls.func5")] nint word(ж<T> p) {
+    [GoFunc("literalCalls.func5")] nint word(ж<T> pʗp) {
+        ref var p = ref heap(pʗp, out var Ꮡp);
         p = bʗ5;
         return p.N;
     }

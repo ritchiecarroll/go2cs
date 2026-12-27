@@ -2311,17 +2311,18 @@ private static Value typedmemmoveTarget(Type t, @unsafe.Pointer p, string which,
     if (st is null) {
         throw panic(fn + " of non-synthesized type");
     }
+    // AOT-CONSTRUCT: type-only -- the same construction as NewAt above: typedmemmoveTarget is NewAt for the linkname pulls
+    System.Type pt = typeof(ж<>).MakeGenericType(st);
     nint[]? dims = arrayDimsOfReflectType(t);
     object? box = which == "source" ? GoReflect.MapBoxOfWordSlot(p?.RetainedSource, st) : null;
     box ??= GoReflect.ResolveNewAtSource(p?.RetainedSource, (nuint)(uintptr)p, st) ??
             GoReflect.ResolveNewAtPointee((nuint)(uintptr)p, st) ?? GoReflect.ResolveNewAtCarried(p?.RetainedSource, (nuint)(uintptr)p, st) ??
-            arrayOnElementAt(t, p, dims, typeof(ж<>).MakeGenericType(st)) ?? GoReflect.OpenNewAtPointerArray((nuint)(uintptr)p, st, dims) ??
-            steppedPointerAt(t, p, dims, typeof(ж<>).MakeGenericType(st));
+            arrayOnElementAt(t, p, dims, pt) ?? GoReflect.OpenNewAtPointerArray((nuint)(uintptr)p, st, dims) ??
+            steppedPointerAt(t, p, dims, pt);
     if (box is null) {
         throw panic($"{fn}: the {which} pointer names no {t.String()} storage this runtime can resolve (go2cs)");
     }
-    // AOT-CONSTRUCT: type-only -- the same construction as NewAt above: typedmemmoveTarget is NewAt for the linkname pulls
-    return makeTypedValue(box, typeof(ж<>).MakeGenericType(st), null, default, chanDirOfReflectType(t));
+    return makeTypedValue(box, pt, null, default, chanDirOfReflectType(t));
 }
 
 // ---- reflect2's map and allocation pulls (T36 MAP-FORWARDS) ----

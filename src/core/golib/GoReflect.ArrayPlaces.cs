@@ -280,16 +280,6 @@ internal sealed class ArrayFieldStep<TElem>(FieldRefFunc<TElem> accessor, Delega
             return ж<TElem>.TryPlaceAt(ref accessor(source), offset, out place);
 
         // A struct, or an array that is not read in place: its own pointer goes on, if the box has made it.
-        for (ViewEntry? entry = views as ViewEntry; entry is not null; entry = entry.Next)
-        {
-            if (ReferenceEquals(entry.Token, token))
-                return ((IArrayPointer)entry.View).TryElementPlace(offset, out place);
-        }
-
-        if (views is FieldRefBox<TElem> single && ReferenceEquals(single.ViewToken, token))
-            return ((IArrayPointer)single).TryElementPlace(offset, out place);
-
-        place = 0;
-        return false;
+        return FieldViewCache.TryPlaceInView<TElem>(views, token, offset, out place);
     }
 }

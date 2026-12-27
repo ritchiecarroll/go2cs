@@ -4623,7 +4623,7 @@ package does not know the interface that declares the methods: `num.Num` below, 
 such a term keeps the operators and the surface of its terms in its clause, without the interface, and calls the methods through the
 [shape witness](#the-pointer-method-idiom-t-any-pt-interface-t-m--erases-pt-and-calls-its-methods-through-a-shape-witness):
 
-<!-- source: src/tests/Behavioral/ForeignTermMethodConstraint/third.go:11-25 -->
+<!-- source: src/tests/Behavioral/ForeignTermMethodConstraint/third.go:12-26 -->
 ```go
 type column[T interface {
 	dec.Wides
@@ -4641,7 +4641,7 @@ func (c *column[T]) Sum() T {
 	return sum
 }
 ```
-<!-- source: src/tests/Behavioral/ForeignTermMethodConstraint/third.cs.target:10-27 -->
+<!-- source: src/tests/Behavioral/ForeignTermMethodConstraint/third.cs.target:11-28 -->
 ```csharp
 partial struct column<T, TΔNumber>
     where T : /* dec.D32 | dec.Wide */ new()
@@ -4666,11 +4666,11 @@ internal static T Sum<T, TΔNumber>(this ref column<T, TΔNumber> c)
 The caller names the witness. A term that does implement the interface takes the open one, `NumberΔshapeOf`, and the other
 package's type takes the interface package's dynamic witness, or in `main` a pair of its own (`numꓸDayᴠdays_TΔshape`):
 
-<!-- source: src/tests/Behavioral/ForeignTermMethodConstraint/third.cs.target:143 -->
+<!-- source: src/tests/Behavioral/ForeignTermMethodConstraint/third.cs.target:144 -->
 ```csharp
     var b = Ꮡ(new column<num.Num, dec.NumberΔshapeDyn<num.Num, num.Num>>(slice<num.Num>([num.New(10), num.New(20)]), 3));
 ```
-<!-- source: src/tests/Behavioral/ForeignTermMethodConstraint/third.cs.target:146 -->
+<!-- source: src/tests/Behavioral/ForeignTermMethodConstraint/third.cs.target:147 -->
 ```csharp
     fmt.Println(new days<num.Day, numꓸDayᴠdays_TΔshape>([4, 5]).All(), new days<stamp, days_TΔshapeOf<stamp>>([6]).All());
 ```

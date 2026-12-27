@@ -132,6 +132,23 @@ internal sealed class ViewTable
     /// JIT too, so the identity assertions run that form where tests run. Never set outside a test.
     /// </summary>
     public static volatile bool CompareByDelegateEquals;
+
+    /// <summary>The place <paramref name="offset"/> bytes into the array that the view kept in <paramref name="views"/> for this
+    /// very token points to, if there is one (GoReflect.ArrayPlaces.cs). The view of an equal token is not looked for.</summary>
+    internal static bool TryPlaceInView<TElem>(object? views, Delegate token, nuint offset, out nuint place)
+    {
+        for (ViewEntry? entry = views as ViewEntry; entry is not null; entry = entry.Next)
+        {
+            if (ReferenceEquals(entry.Token, token))
+                return ((IArrayPointer)entry.View).TryElementPlace(offset, out place);
+        }
+
+        if (views is FieldRefBox<TElem> single && ReferenceEquals(single.ViewToken, token))
+            return ((IArrayPointer)single).TryElementPlace(offset, out place);
+
+        place = 0;
+        return false;
+    }
 }
 
 public abstract partial class ж<T>
