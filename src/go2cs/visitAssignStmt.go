@@ -142,7 +142,7 @@ func (v *Visitor) tupleResultsComeFirst(targets, values []ast.Expr) bool {
 	}
 
 	for i, target := range targets {
-		declared, actual := v.info.TypeOf(target), tuple.At(i).Type()
+		declared, actual := v.assignedType(target), tuple.At(i).Type()
 
 		if declared == nil || types.Identical(declared, actual) {
 			continue
@@ -156,7 +156,7 @@ func (v *Visitor) tupleResultsComeFirst(targets, values []ast.Expr) bool {
 			continue
 		}
 
-		if v.tupleElementConverts(target, declared, actual) {
+		if v.tupleElementConverts(declared, actual) {
 			return true
 		}
 	}
@@ -165,11 +165,11 @@ func (v *Visitor) tupleResultsComeFirst(targets, values []ast.Expr) bool {
 }
 
 // tupleElementConverts reports whether one result of a multi-value expression, of type actual, converts where it is
-// stored into target, of type declared: into a func of another type, between a type parameter and its core type, into a
+// stored into a target of type declared: into a func of another type, between a type parameter and its core type, into a
 // channel that gains a direction, or into the empty interface, where a nil pointer or func keeps its type (`x, err =
 // f()` with an x of type any and an f that returns a nil *T: Go's x is not nil). C# tuple deconstruction does none.
-func (v *Visitor) tupleElementConverts(target ast.Expr, declared, actual types.Type) bool {
-	if _, isFunc := v.funcConversion(target, declared, nil, actual); isFunc {
+func (v *Visitor) tupleElementConverts(declared, actual types.Type) bool {
+	if _, isFunc := v.funcConversion(declared, nil, actual); isFunc {
 		return true
 	}
 
@@ -177,8 +177,8 @@ func (v *Visitor) tupleElementConverts(target ast.Expr, declared, actual types.T
 }
 
 // convertTupleElement renders the conversion that tupleElementConverts reports, of the result that name holds.
-func (v *Visitor) convertTupleElement(target ast.Expr, declared, actual types.Type, name string) string {
-	if targetName, isFunc := v.funcConversion(target, declared, nil, actual); isFunc {
+func (v *Visitor) convertTupleElement(declared, actual types.Type, name string) string {
+	if targetName, isFunc := v.funcConversion(declared, nil, actual); isFunc {
 		return v.nilSafeDelegateCopy(targetName, name)
 	}
 
@@ -2095,19 +2095,19 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 			// with such a target keeps its targets, and its elements convert on the right (tupleElementConversions).
 			if tupleTemp == "" && lhsLen > 1 && rhsLen == 1 && tupleInPlaceOK {
 				if tuple, ok := v.info.TypeOf(assignStmt.Rhs[0]).(*types.Tuple); ok && i < tuple.Len() {
-					if lhsType := v.info.TypeOf(lhs); lhsType != nil {
+					if lhsType := v.assignedType(lhs); lhsType != nil {
 						// A type parameter and its core type, a channel that takes a direction and a nil pointer into `any` go
 						// the same way (tupleElementConverts).
-						converts := v.tupleElementConverts(lhs, lhsType, tuple.At(i).Type())
+						converts := v.tupleElementConverts(lhsType, tuple.At(i).Type())
 
 						if converts && !tupleOfVariables {
 							tupleElementConversions[i] = func(element string) string {
-								return v.convertTupleElement(lhs, lhsType, tuple.At(i).Type(), element)
+								return v.convertTupleElement(lhsType, tuple.At(i).Type(), element)
 							}
 						} else if converts {
 							tupleTemp = v.getTempVarName(valueAssignTempRoot(lhs))
 
-							tupleInPlaceAssigns = append(tupleInPlaceAssigns, fmt.Sprintf("%s = %s", lhsExpr, v.convertTupleElement(lhs, lhsType, tuple.At(i).Type(), tupleTemp)))
+							tupleInPlaceAssigns = append(tupleInPlaceAssigns, fmt.Sprintf("%s = %s", lhsExpr, v.convertTupleElement(lhsType, tuple.At(i).Type(), tupleTemp)))
 
 							if tupleInForPost {
 								tupleLocations = append(tupleLocations, fmt.Sprintf("%s %s", v.getCSharpTypeName(tuple.At(i).Type()), tupleTemp))
@@ -2538,7 +2538,7 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 
 			// A func value reaching a slot of a different func type: a defined func type and its unnamed
 			// signature convert implicitly in Go (see funcValueForSlot).
-			rhsExpr = v.funcValueForTarget(lhs, v.info.TypeOf(lhs), rhs, rhsExpr)
+			rhsExpr = v.funcValueForSlot(v.assignedType(lhs), rhs, rhsExpr)
 
 			// A slice- or map-cored type parameter assigned to its core type (see coreTypeParamValue).
 			if materialized := v.coreTypeParamValue(v.info.TypeOf(lhs), v.info.TypeOf(rhs), rhsExpr); materialized != "" {
@@ -3080,7 +3080,7 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 
 					// `x, n := f, 1` with x declared before, of a func type f does not have: x is assigned, and f
 					// converts as an assignment statement converts it.
-					rhsExpr = v.funcValueForTarget(lhs, v.info.TypeOf(lhs), rhs, rhsExpr)
+					rhsExpr = v.funcValueForSlot(v.assignedType(lhs), rhs, rhsExpr)
 
 					// A GUARDED shift-assign (`lhs.RshAssign(`) takes the count widened to uint64.
 					if shiftAssignGuarded {
@@ -3147,19 +3147,17 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 						}
 					} else if !foldHeapInit {
 						// A `:=` declaration initialized from a bare function/method reference (a C#
-						// METHOD GROUP, e.g. `state := lexText`) cannot be typed with `var` — C# cannot
-						// infer a delegate type from a method group (CS8917). Go infers the local's type
-						// as the UNNAMED signature `func(*lexer) stateFn`; naming it structurally emits a
-						// `Func<…>` delegate that is a DISTINCT C# type from the `stateFn` delegate the
-						// method group produces and that later `state = state(l)` assignments yield
-						// (CS0029). When the signature matches a package named func type, declare the
-						// local with that named delegate so the method group binds and same-type
-						// reassignments stay interconvertible. See namedFuncTypeNameForSignature.
+						// METHOD GROUP) takes `var`: the group's natural type is the structural delegate of
+						// Go's unnamed signature. The local of a state machine, `state := lexText` and then
+						// `state = state(l)`, takes the named delegate its reassignments yield, where no use
+						// of it can tell (see stateFuncLocalType).
 						methodGroupDelegateType := ""
 
 						if !isDiscarded && !v.isReassignment(ident) && v.exprIsMethodGroup(rhs) {
 							if sig, ok := v.getExprType(rhs).(*types.Signature); ok {
-								methodGroupDelegateType = v.namedFuncTypeNameForSignature(sig)
+								if named := v.stateFuncLocalType(ident, sig); named != nil {
+									methodGroupDelegateType = getSanitizedIdentifier(named.Obj().Name())
+								}
 
 								// A VARIADIC signature with no named func type of its own cannot be
 								// left to `var` either: the RHS renders as a forwarding lambda whose
@@ -3260,7 +3258,7 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 
 					// A func value reaching a slot of a different func type: a defined func type and its unnamed
 					// signature convert implicitly in Go (see funcValueForSlot).
-					rhsExpr = v.funcValueForTarget(lhs, v.info.TypeOf(lhs), rhs, rhsExpr)
+					rhsExpr = v.funcValueForSlot(v.assignedType(lhs), rhs, rhsExpr)
 
 					// A slice- or map-cored type parameter assigned to its core type (see coreTypeParamValue).
 					if materialized := v.coreTypeParamValue(v.info.TypeOf(lhs), v.info.TypeOf(rhs), rhsExpr); materialized != "" {

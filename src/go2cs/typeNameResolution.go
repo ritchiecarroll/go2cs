@@ -245,7 +245,7 @@ func (v *Visitor) walkTypePackages(t types.Type, seen map[types.Type]bool, add f
 // signatureReachesNamedFuncType reports whether any param/result of sig is (or, through
 // pointer/slice/array/map/chan wrappers, contains) the named func type target, either directly or
 // through the signature of another named func type it names: `type stateFn func(*lexer) stateFn`
-// reaches stateFn, and so do `type A func() B` with `type B func() A`. namedFuncTypeNameForSignature
+// reaches stateFn, and so do `type A func() B` with `type B func() A`. namedFuncTypeForSignature
 // uses it: a local declared from a method group needs target's named delegate only where target's
 // own signature leads back to target, so that the values reassigned into the local are target's.
 // A signature that names some OTHER func type (`type Middleware func(Handler) Handler`) is written
@@ -1820,28 +1820,98 @@ func (v *Visitor) foreignAliasedTypeName(t types.Type) (string, bool) {
 	return getAliasedTypeName(plainKey), true
 }
 
-// namedFuncTypeNameForSignature returns the C# delegate name of a package-level named func type whose
-// underlying signature is identical to sig, or "" if none exists. Go's `:=` on a bare function value
-// (`state := lexText`, where `lexText` returns the named func type `stateFn`) infers the variable's
-// type as the UNNAMED signature `func(*lexer) stateFn`, not the named `stateFn` — so naming the local
-// structurally emits a `Func<…>` delegate that is a DISTINCT C# type from the `stateFn` delegate the
-// function group actually produces and that later `state = state(l)` assignments yield (CS0029, no
-// implicit conversion between two delegate types). Recovering the named delegate lets the local take
-// the single interconvertible delegate type (the classic self-referential state-machine func type).
-func (v *Visitor) namedFuncTypeNameForSignature(sig *types.Signature) string {
+// stateFuncLocalType returns the named func type that a `:=` local declared from a bare function or method reference
+// takes in C#, or nil where the local keeps the unnamed type Go gives it. The classic state machine, `state :=
+// lexText` and then `state = state(l)` with `type stateFn func(*lexer) stateFn`, reassigns the local values of the
+// named type, and C# converts one delegate type to another only through a new delegate. A local that is only called,
+// assigned and compared with nil cannot show which of the two types it has, so it is declared `stateFn state` and the
+// loop reads as Go's does. Any other use, `any(state)` above all, can show it, and that local takes Go's type.
+func (v *Visitor) stateFuncLocalType(ident *ast.Ident, sig *types.Signature) *types.Named {
+	obj := v.info.Defs[ident]
+	named := v.namedFuncTypeForSignature(sig)
+
+	if obj == nil || named == nil || !v.onlyCalledAndAssigned(obj) {
+		return nil
+	}
+
+	if v.stateFuncLocals == nil {
+		v.stateFuncLocals = make(map[types.Object]*types.Named)
+	}
+
+	v.stateFuncLocals[obj] = named
+
+	return named
+}
+
+// onlyCalledAndAssigned reports whether each use of a func variable calls it, assigns it, compares it with nil or
+// discards it (`_ = state`).
+func (v *Visitor) onlyCalledAndAssigned(obj types.Object) bool {
+	allowed := map[*ast.Ident]bool{}
+	result := true
+
+	allow := func(exprs ...ast.Expr) {
+		for _, expr := range exprs {
+			if ident, ok := ast.Unparen(expr).(*ast.Ident); ok {
+				allowed[ident] = true
+			}
+		}
+	}
+
+	// A node is visited before the identifiers in it.
+	ast.Inspect(v.astFile, func(node ast.Node) bool {
+		switch n := node.(type) {
+		case *ast.CallExpr:
+			allow(n.Fun)
+		case *ast.AssignStmt:
+			allow(n.Lhs...)
+
+			for i, lhs := range n.Lhs {
+				if isBlank(lhs) && len(n.Lhs) == len(n.Rhs) {
+					allow(n.Rhs[i])
+				}
+			}
+		case *ast.BinaryExpr:
+			allow(n.X, n.Y)
+		case *ast.Ident:
+			if v.info.Uses[n] == obj && !allowed[n] {
+				result = false
+			}
+		}
+
+		return result
+	})
+
+	return result
+}
+
+// assignedType is the Go type whose C# type an assignment's left side has: its own, or the named func type of a local
+// that stateFuncLocalType declared.
+func (v *Visitor) assignedType(lhs ast.Expr) types.Type {
+	if ident, ok := ast.Unparen(lhs).(*ast.Ident); ok {
+		if named := v.stateFuncLocals[v.info.ObjectOf(ident)]; named != nil {
+			return named
+		}
+	}
+
+	return v.info.TypeOf(lhs)
+}
+
+// namedFuncTypeForSignature returns the package-level named func type whose underlying signature is identical to sig
+// and leads back to the type itself, or nil if there is none.
+func (v *Visitor) namedFuncTypeForSignature(sig *types.Signature) *types.Named {
 	if sig == nil || v.pkg == nil {
-		return ""
+		return nil
 	}
 
 	// A generic signature (type params or receiver) is never a plain named func type match.
 	if sig.TypeParams() != nil || sig.RecvTypeParams() != nil || sig.Recv() != nil {
-		return ""
+		return nil
 	}
 
 	scope := v.pkg.Scope()
 
 	if scope == nil {
-		return ""
+		return nil
 	}
 
 	for _, name := range scope.Names() {
@@ -1885,11 +1955,11 @@ func (v *Visitor) namedFuncTypeNameForSignature(sig *types.Signature) string {
 		}
 
 		if types.Identical(underlyingSig, sig) {
-			return getSanitizedIdentifier(named.Obj().Name())
+			return named
 		}
 	}
 
-	return ""
+	return nil
 }
 
 // exprIsMethodGroup reports whether expr is a bare reference to a function or method value (a C#
@@ -1940,7 +2010,7 @@ func (v *Visitor) exprIsMethodGroup(expr ast.Expr) bool {
 // A package named func type whose underlying signature matches is preferred over the structural
 // `Func<…>`/`Action<…>` render, so the reader sees the Go type's own name; for a discard either is
 // sound, since nothing downstream observes the value. This is the discard analogue of the `:=`
-// path's namedFuncTypeNameForSignature branch, which faces the same typeless RHS one statement
+// path's stateFuncLocalType branch, which faces the same typeless RHS one statement
 // form over — but there the type must be DECLARED, and here it must not be (see visitAssignStmt's
 // isDiscarded).
 func (v *Visitor) discardTargetTypeName(expr ast.Expr) string {
@@ -1967,8 +2037,8 @@ func (v *Visitor) discardTargetTypeName(expr ast.Expr) string {
 		return ""
 	}
 
-	if namedType := v.namedFuncTypeNameForSignature(sig); namedType != "" {
-		return namedType
+	if named := v.namedFuncTypeForSignature(sig); named != nil {
+		return getSanitizedIdentifier(named.Obj().Name())
 	}
 
 	return v.iifeDelegateType(sig)

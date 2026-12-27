@@ -2021,7 +2021,7 @@ func (v *Visitor) typedTupleElementConversion(declared, actual types.Type, name 
 		return v.applyTypedNilPointerBoxToType(actual, name)
 	}
 
-	if targetName, ok := v.funcConversion(nil, declared, nil, actual); ok {
+	if targetName, ok := v.funcConversion(declared, nil, actual); ok {
 		return v.nilSafeDelegateCopy(targetName, name)
 	}
 

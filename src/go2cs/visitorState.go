@@ -458,6 +458,10 @@ type Visitor struct {
 	// FuncDecl variables
 	inFunction      bool
 	currentFuncDecl *ast.FuncDecl
+
+	// The `:=` locals declared with a named func type in place of Go's unnamed one (stateFuncLocalType).
+	stateFuncLocals map[types.Object]*types.Named
+
 	// currentCgoLift is the //go:cgo_unsafe_args block lift of the declaration being emitted, or nil
 	// (cgoUnsafeArgsLift.go): the block-prefix assembly renders its construction line and convCallExpr
 	// renders its `unsafe.Pointer(&first)` as the block's pinned box.
