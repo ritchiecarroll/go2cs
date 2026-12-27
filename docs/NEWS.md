@@ -8,6 +8,63 @@ their full text.
 
 ---
 
+## December XX, 2026 — 1.26.12.2 repairs what 1.26.12.1 broke, and ends more wrong results with no error
+
+**NuGet 1.26.12.2.** This is a small release. It brings the fixes made in the days after 1.26.12.1 to you now, before the
+next large one. The standard library is still converted from Go 1.26.12, and packages built on 1.26.12.1 keep working beside
+the new ones. Most of the fixes are in the converter, so convert your program again to get them.
+
+**Three things that 1.26.12.1 had made worse are right again.**
+
+- A function's result stored together with the index it uses, `i, a[i] = next()`, went into another element, with no error.
+- A struct that embeds an interface stopped the program with a panic when it was the type argument of another package's
+  generic type.
+- An assertion to `testing.TB`, or to your own interface that embeds it, answered no. Test helpers and mocks do this.
+
+**One is still open.** Two `reflect.Type` values of one array type can differ when one of them was made inside a generic
+function. [Known issues](KnownIssues.md#two-reflecttype-values-of-one-go-type-differ-where-one-does-not-know-an-arrays-length)
+has the cases and the ways around it.
+
+**What else is new:**
+
+- **A whole value stored together with a part of it.** `hits, hits[0] = fresh, 9` kept the new array and lost the 9, and
+  `scores, scores["ann"] = newMap, 2` put the entry into the new map, where Go puts it into the old one. Neither gave an error.
+  Both are as in Go now:
+
+  ```go
+  scores := map[string]int{"ann": 1}
+  before := scores
+  scores, scores["ann"] = map[string]int{}, 2
+  fmt.Println(before, scores) // Go: map[ann:2] map[]   1.26.12.1: map[ann:1] map[ann:2]
+  ```
+
+- **Generic functions that move arrays.** `slices.Reverse`, `slices.SortFunc` and your own generic code left an earlier slice or
+  pointer into such an array on the old values. A `for` loop whose last part stores two results of a call could run forever.
+- **A warning before files are emptied.** A program built on a Mac and run on Linux or Windows, or the other way round, opens
+  files with the other system's flags, and can empty a file that exists. It says so now when it starts.
+  [Which platforms, and what to do](KnownIssues.md#a-program-built-on-a-mac-and-run-elsewhere-can-empty-files).
+- **More generic code builds:** a map, a channel or an array as a type parameter, `append` of an interface's value, constraints
+  that hold each other, method values of types declared in a function, and structs that embed a type under an alias.
+- **Native AOT programs** run the methods that a generic struct has from the type it embeds, as `fmt` and `encoding/json` ask for
+  them, and callbacks that a package makes while it starts.
+- **Linux:** `golang.org/x/sys/unix` sends and receives messages whose header and buffers share one struct, and reports the
+  kernel's own error numbers. Stack traces of a program started with `dotnet run` name the right line.
+- **Linux, starting other programs:** a zero byte inside the program's name, an argument, the environment or the folder is refused,
+  as Go does. Until now the text was cut there and the program started, with no error. If your program passes on text that it
+  was given, take this release.
+- **Windows:** programs that use fsnotify 1.9 or older start, and a callback can have a pointer as its parameter.
+- **Conversion:** a package in a folder whose name ends in `_test` is no longer left out of `go2cs -recurse`.
+- **Structs with a fixed-size array for system calls** can be printed, compared, used as a map key and read by `reflect`. Many of
+  these uses stopped the program with a panic.
+- **Smaller builds.** Each converted library kept a copy of every library below it in its output folder, and a large tree took
+  gigabytes. Now only the program's folder has them.
+- **Speed:** taking the address of a slice's element through `unsafe`, as web socket libraries do for every message, is about three
+  times faster.
+
+**If you come from 1.26.12.1.** Take the new `go2cs` tool and convert again. Delete the `bin` and `obj` folders of an older
+converted tree once: a build now warns about the old copies it finds there. Nothing public was removed from the `go.*` packages,
+so your C# code keeps building.
+
 ## December 26, 2026 — Many programs that gave wrong results with no error now match Go, and start and stop as Go programs do
 
 <!-- Written ahead and HELD for release day (the .2 and .4 precedent, e665f4ea51 and 3f0edb682a): "December XX" is set
