@@ -259,7 +259,7 @@ try {
 
             # The project as go2cs 1.26.12.2 and earlier write it, into a folder that does not hold the assembly yet.
             $text = [System.IO.File]::ReadAllText("$twinApp.tests.csproj")
-            $older = $text -replace '(?m)^\s*<ProjectReference Include="[^"]*go\.vendor\.golang\.org\.x\.net\.dns\.dnsmessage\.csproj"[^\r\n]*\r?\n', ''
+            $older = $text -replace '(?m)^\s*<ProjectReference Include="[^"]*/vendor\.golang\.org\.x\.net\.dns\.dnsmessage\.csproj"[^\r\n]*\r?\n', ''
             if ($older -eq $text) { throw "the TWIN test project does not name the standard library's dnsmessage" }
             [System.IO.File]::WriteAllText("$twinApp.tests.csproj", $older)
             $olderCode = Invoke-Logged (Join-Path $work 'twin-older.log') { & dotnet run --project "$twinApp.tests.csproj" -c Debug $libraryAlone "-p:OutDir=$(Join-Path $work 'twin-older')/" -- '-test.v' }
