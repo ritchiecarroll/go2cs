@@ -124,3 +124,78 @@ func main() {
 		t.Log(cs)
 	}
 }
+
+// TestConstantMinMaxBeyondItsOperandsType pins a constant min or max call with an operand its type does not hold: the
+// call is written as its value, where the operand's cast to the call's type cut it, and a call whose operands all fit
+// keeps its form. The behavioral program MinMaxBuiltin runs the forms.
+func TestConstantMinMaxBeyondItsOperandsType(t *testing.T) {
+	isolateConverterPathGlobals(t)
+
+	if testing.Short() {
+		t.Skip("integration test: runs the real converter over a module fixture")
+	}
+
+	root := t.TempDir()
+	appDir := filepath.Join(root, "app")
+
+	writeModuleFile(t, filepath.Join(appDir, "go.mod"), "module example.com/minmaxconst\n\ngo 1.23\n")
+	writeModuleFile(t, filepath.Join(appDir, "main.go"), `package main
+
+import "fmt"
+
+type delta int8
+
+const (
+	bigRune = 'z' << 32
+	big     = 1 << 40
+	small   = 'a'
+)
+
+func main() {
+	var u uint8 = min(big, 200)
+	var d delta = max(-big, -5)
+	fmt.Println(u, d, min(bigRune, 3), min(1<<41, big), min(small, 3))
+}
+`)
+
+	goRoot := build.Default.GOROOT
+
+	if goRoot == "" {
+		goRoot = runtime.GOROOT()
+	}
+
+	options := Options{
+		goRoot:              goRoot,
+		goPath:              build.Default.GOPATH,
+		go2csPath:           filepath.Join(root, "out"),
+		recurse:             true,
+		targetPlatform:      runtime.GOOS + "/" + runtime.GOARCH,
+		indentSpaces:        4,
+		preferVarDecl:       true,
+		useChannelOperators: true,
+	}
+
+	build.Default.GOROOT = options.goRoot
+	build.Default.GOPATH = options.goPath
+
+	if err := NewModuleConverter(options).ConvertModule(appDir); err != nil {
+		t.Fatalf("ConvertModule: %v", err)
+	}
+
+	cs := readGenerated(t, filepath.Join(options.go2csPath, "src", "example.com", "minmaxconst", "main.cs"))
+
+	for _, want := range []string{
+		`uint8 u = (uint8)(/* min(big, 200) */ 200);`,
+		`delta d = (delta)(/* max(-big, -5) */ (-5));`,
+		`(rune)(/* min(bigRune, 3) */ 3)`,
+		`min((rune)(small), (rune)3)`,
+	} {
+		if !strings.Contains(cs, want) {
+			t.Errorf("a constant min or max beyond its operand's type: missing %q", want)
+		}
+	}
+
+	if t.Failed() {
+		t.Log(cs)
+	}
+}

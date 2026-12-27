@@ -26,7 +26,7 @@ public static void ExampleWithCancel() { GoFrame ᒐ = default; try {
     // The callers of gen need to cancel the context once
     // they are done consuming generated integers not to leak
     // the internal goroutine started by gen.
-    [MethodImpl(MethodImplOptions.NoInlining), GoFunc("ExampleWithCancel.func1")] [return: GoSigDims("func()(<-)")] /*<-*/channel<nint> gen(context.Context ctxΔ1) {
+    [MethodImpl(MethodImplOptions.NoInlining), GoFunc("ExampleWithCancel.func1")] /*<-*/channel<nint> gen(context.Context ctxΔ1) {
         var dst = new channel<nint>(0);
         nint n = 1;
         var dstʗ1 = dst;

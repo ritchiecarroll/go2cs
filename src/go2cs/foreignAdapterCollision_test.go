@@ -201,3 +201,84 @@ func TestAmbiguousQualifiersAreKeyedAsTheEmissionSpellsThem(t *testing.T) {
 		}
 	})
 }
+
+// TestQualifierAnotherFileBindsUnderAnotherNameIsRooted holds the three-file shape: one file imports m/one/stats, a
+// second imports m/two/stats as st2, and a third, importing neither, names a type of m/two/stats in a record. The
+// record's `stats` is the first file's package, so the record is rooted. A package a file binds to the name, and one
+// a file dot-imports, keep the using.
+func TestQualifierAnotherFileBindsUnderAnotherNameIsRooted(t *testing.T) {
+	savedRenames, savedPaths, savedDots := packageImportAliasRenames, importQualifierPaths, importDotPaths
+
+	t.Cleanup(func() {
+		packageImportAliasRenames, importQualifierPaths, importDotPaths = savedRenames, savedPaths, savedDots
+	})
+
+	packageImportAliasRenames = map[string]string{}
+
+	one := types.NewPackage("m/one/stats", "stats")
+	two := types.NewPackage("m/two/stats", "stats")
+
+	cases := []struct {
+		name  string
+		paths map[string]map[string]bool
+		dots  map[string]bool
+		pkg   *types.Package
+		want  bool
+	}{
+		{"bound under another name", map[string]map[string]bool{"stats": {one.Path(): true}, "st2": {two.Path(): true}}, nil, two, true},
+		{"bound under this name", map[string]map[string]bool{"stats": {one.Path(): true}, "st2": {two.Path(): true}}, nil, one, false},
+		{"both bound under this name", map[string]map[string]bool{"stats": {one.Path(): true, two.Path(): true}}, nil, two, false},
+		{"dot import", map[string]map[string]bool{"stats": {one.Path(): true}}, map[string]bool{two.Path(): true}, two, false},
+		{"no file imports it", map[string]map[string]bool{"stats": {one.Path(): true}}, nil, two, true},
+		{"name bound by no file", map[string]map[string]bool{"st2": {two.Path(): true}}, nil, two, false},
+	}
+
+	for _, c := range cases {
+		importQualifierPaths, importDotPaths = c.paths, c.dots
+
+		v := &Visitor{fileQualifierPaths: map[string]string{}, suppliedAliasTargets: map[string]string{}}
+
+		if got := v.qualifierNamesOtherPackage("stats", c.pkg); got != c.want {
+			t.Errorf("%s: qualifierNamesOtherPackage %v, want %v", c.name, got, c.want)
+		}
+	}
+}
+
+// TestKnownIssueSameNamedPackagesNamedByNoImportStayUnrootedPinned pins the two forms the Known issues entry "Two
+// packages of one name used by one package, one of them under another name or by a dot import, can fail to build"
+// describes. In the first, one file imports m/two/stats as two and no file imports m/one/stats, so a record that
+// names a type of m/one/stats says `stats`, which package_info.cs gives to m/two/stats. In the second, one file
+// dot-imports m/two/stats and another imports m/one/stats, so a forwarder that names a type of m/two/stats says
+// `stats`, which is m/one/stats. Neither record is rooted. The cure of either form turns its line here to true.
+func TestKnownIssueSameNamedPackagesNamedByNoImportStayUnrootedPinned(t *testing.T) {
+	savedRenames, savedPaths, savedDots := packageImportAliasRenames, importQualifierPaths, importDotPaths
+
+	t.Cleanup(func() {
+		packageImportAliasRenames, importQualifierPaths, importDotPaths = savedRenames, savedPaths, savedDots
+	})
+
+	packageImportAliasRenames = map[string]string{}
+
+	one := types.NewPackage("m/one/stats", "stats")
+	two := types.NewPackage("m/two/stats", "stats")
+
+	cases := []struct {
+		name  string
+		paths map[string]map[string]bool
+		dots  map[string]bool
+		pkg   *types.Package
+	}{
+		{"an alias and a conversion, neither package imported by its name", map[string]map[string]bool{"two": {two.Path(): true}}, nil, one},
+		{"a dot import beside a plain import", map[string]map[string]bool{"stats": {one.Path(): true}}, map[string]bool{two.Path(): true}, two},
+	}
+
+	for _, c := range cases {
+		importQualifierPaths, importDotPaths = c.paths, c.dots
+
+		v := &Visitor{fileQualifierPaths: map[string]string{}, suppliedAliasTargets: map[string]string{}}
+
+		if v.qualifierNamesOtherPackage("stats", c.pkg) {
+			t.Errorf("%s: the record is rooted now; move the form out of the Known issues entry and turn this line", c.name)
+		}
+	}
+}

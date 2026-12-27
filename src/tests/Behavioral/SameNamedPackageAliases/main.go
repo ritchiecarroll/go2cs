@@ -7,6 +7,7 @@ import (
 	second "SameNamedPackageAliases/b/util"
 	third "SameNamedPackageAliases/c/util"
 	"SameNamedPackageAliases/flags"
+	"SameNamedPackageAliases/tags"
 )
 
 func main() {
@@ -19,4 +20,7 @@ func main() {
 	fmt.Printf("%v %T %v %T\n", m1, m1, m2, m2)
 	k3, m3 := b.Third(first.Kind(7), third.Mode(2))
 	fmt.Printf("%v %T %v %T\n", k3, k3, m3, m3)
+	k4, zero := tags.Tagger{}.With(first.Kind(4))
+	fmt.Printf("%v %T %v\n", k4, k4, zero)
+	fmt.Println(tags.Count(), tags.Third())
 }

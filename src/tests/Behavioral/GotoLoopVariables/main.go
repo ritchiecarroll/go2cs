@@ -460,4 +460,5 @@ func main() {
 	fmt.Println(uncaptured())
 	fmt.Println(rangeFunc(func(y func(int) bool) { _ = y(0) && y(1) && y(2) }))
 	fmt.Println(gen([]string{"a", "b"}))
+	labeledScopes()
 }

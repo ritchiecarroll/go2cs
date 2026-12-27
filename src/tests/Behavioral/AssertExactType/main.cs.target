@@ -319,7 +319,7 @@ internal static bool kind<T, Tᴀ>(any v)
 private sealed class ᴀ2_2 : IGoArrayDims { public static nint[] Dims { get; } = [2, 2]; }
 
 internal static void deep() {
-    box b = (GoReflect.WithElemKeyDims(slice<slice<map<array<nint>, ж<array<nint>>>>>([default, GoReflect.WithElemKeyDims([default, GoReflect.WithMapKeyDims(GoReflect.WithMapElemDims(new map<array<nint>, ж<array<nint>>>{[array<nint>(2, [1])] = Ꮡ(array<nint>([4, 5, 6]))}, 3), 2)], 2)]), 2)).OrTypedNil(3L);
+    box b = (GoReflect.WithElemKeyDims(slice<slice<map<array<nint>, ж<array<nint>>>>>([default, GoReflect.WithElemKeyDims(slice<map<array<nint>, ж<array<nint>>>>([default, GoReflect.WithMapKeyDims(GoReflect.WithMapElemDims(new map<array<nint>, ж<array<nint>>>{[array<nint>(2, [1])] = Ꮡ(array<nint>([4, 5, 6]))}, 3), 2)]), 2)]), 2)).OrTypedNil(3L);
     var (_, a) = b._<slice<slice<map<array<nint>, ж<array<nint>>>>>>(ᐧ, keyDims: [2], 3);
     var (_, c) = b._<slice<slice<map<array<nint>, ж<array<nint>>>>>>(ᐧ, keyDims: [2], 4);
     var (_, d) = b._<slice<slice<map<array<nint>, ж<array<nint>>>>>>(ᐧ, keyDims: [1], 3);
@@ -477,6 +477,7 @@ internal static void main() {
     generic();
     zeros();
     literals();
+    failures();
 }
 
 } // end main_package

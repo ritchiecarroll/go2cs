@@ -63,6 +63,8 @@ internal static void main() {
     promotedKeywords();
 
     behindPointers();
+
+    behindOthers();
 }
 
 } // end main_package

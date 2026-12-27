@@ -99,6 +99,7 @@ internal static void main() {
     fmt.Println(str((Celsius)21), str<labelжStringerᴾ>(p), describe((Celsius)9), describeInline((Celsius)4));
     fmt.Println(cmplib.Has(slice<@string>(["a", "b"]), (@string)"b"), cmplib.Has(slice<ж<label>>([p]), Ꮡ(new label("x"))));
     aliasFold();
+    aliasPointer();
 }
 
 } // end main_package

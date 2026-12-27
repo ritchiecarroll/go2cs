@@ -201,4 +201,5 @@ func main() {
 	fmt.Println("chan", plainChan.ConvertibleTo(myChanType), wideChan.ConvertibleTo(myChanType))
 
 	interfaces()
+	oneField()
 }

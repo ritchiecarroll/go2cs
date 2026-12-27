@@ -885,9 +885,15 @@ func (v *Visitor) visitValueSpec(valueSpec *ast.ValueSpec, doc, declDoc *ast.Com
 							v.outputBuilder.WriteString(strings.TrimRight(hoistBuf.String(), " \t"))
 						}
 
-						heapTypeDecl := v.convertToHeapTypeDecl(ident, true)
+						// A box for a type parameter's value, or for a struct that holds one, takes the value at once, as `v := x`
+						// does: the zero value it would hold first has no length where the type argument is an unnamed array,
+						// and asking for it stops the program (typeParamZero).
+						takesValue := v.typeParamZero(v.info.TypeOf(ident)) != ""
+						heapTypeDecl := v.convertToHeapTypeDecl(ident, !takesValue)
 
-						if len(heapTypeDecl) > 0 {
+						if len(heapTypeDecl) > 0 && takesValue {
+							v.writeOutput("%s;", heapTypeDeclWithValue(heapTypeDecl, valExpr))
+						} else if len(heapTypeDecl) > 0 {
 							v.writeOutputLn("%s", heapTypeDecl)
 							v.outputBuilder.WriteString(v.newline)
 							v.writeOutput("%s = %s;", csIDName, valExpr)
@@ -916,6 +922,11 @@ func (v *Visitor) visitValueSpec(valueSpec *ast.ValueSpec, doc, declDoc *ast.Com
 							valExpr := v.convInterfaceDeclValue(valueSpec.Values[i], ifaceDeclType, emptyIfaceDeclType, context)
 							// A func value reaching a package var of another func type, as the in-function branch converts it.
 							valExpr = v.funcValueForSlot(def.Type(), valueSpec.Values[i], valExpr)
+
+							if narrowedChan := v.chanDirNarrowedValue(def.Type(), v.info.TypeOf(valueSpec.Values[i]), valExpr); narrowedChan != "" {
+								valExpr = narrowedChan
+							}
+
 							v.inLazyInitializer = false
 							v.globalDeclHoist = savedGlobalHoist
 
@@ -976,6 +987,12 @@ func (v *Visitor) visitValueSpec(valueSpec *ast.ValueSpec, doc, declDoc *ast.Com
 						// signature convert implicitly in Go (x/text secure/precis: `IgnoreCase Option = ignoreCase`), and
 						// the in-function branch above converts it the same way (funcValueForSlot).
 						valExpr = v.funcValueForSlot(def.Type(), valueSpec.Values[i], valExpr)
+
+						// `var done <-chan T = ch` narrows a package var as it does a local (see the in-function branch).
+						if narrowedChan := v.chanDirNarrowedValue(def.Type(), v.info.TypeOf(valueSpec.Values[i]), valExpr); narrowedChan != "" {
+							valExpr = narrowedChan
+						}
+
 						endSpreadOrder()
 						v.indentLevel = savedIndentLevel
 						v.globalDeclHoist = savedGlobalHoist

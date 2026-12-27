@@ -100,6 +100,7 @@ func main() {
 	fmt.Println(min(i, j), max(i, j))       // -5 3
 
 	untypedConstTypes()
+	constBeyondType()
 }
 
 // An UNTYPED constant argument takes the type of the call, which is its typed sibling's type (all
@@ -143,4 +144,28 @@ func untypedConstTypes() {
 	x := max(u8, 1)
 	x += 100
 	fmt.Printf("%T %v\n", x, x) // uint8 44
+}
+
+// A call of constants is itself a constant, whose type one of its operands need not fit: `'z' << 32` is an untyped rune
+// beyond int32, and the least of it and 3 is 3. The operand's cast to the call's type cut it to 0, and the call was 0.
+func constBeyondType() {
+	const bigRune = 'z' << 32
+	const big = 1 << 40
+	const huge = 1 << 100
+
+	var u8 uint8 = min(big, 200)
+	var i16 int16 = max(-big, -5)
+	var f32 float32 = min(bigRune, 2.5)
+	var f64 float64 = min(huge, 1.5)
+	var un uint = min(huge, 7)
+	var d delta = min(big, 9)
+	var fe fieldElement = min(big, 'a', 500)
+
+	fmt.Println(min(bigRune, 3), max(-bigRune, 3), max(bigRune>>32, 'a'))
+	fmt.Println(u8, i16, f32, f64, un, d, fe)
+	fmt.Println(min(huge, 5), max(-huge, 5), min(huge, big))
+	fmt.Printf("%T %T %T\n", min(bigRune, 3), min(huge, big), min(huge, 2.5))
+
+	x := min(bigRune, 3) + 1
+	fmt.Printf("%T %v\n", x, x)
 }

@@ -9,6 +9,8 @@ partial struct elsewhere {
 
 [global::go.golib.GoTwinValue] partial struct elsewheres /*[]elsewhere*/;
 
+partial struct elsewhereList<T> /*[]T*/;
+
 internal static void main() {
     typeParams();
     nils();

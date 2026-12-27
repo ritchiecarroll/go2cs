@@ -256,9 +256,11 @@ func main() {
 		{"faHolder", []string{"h.AssignFrom(k);"}, []string{"h = k"}},
 		{"faHolderInst", []string{"h.AssignFrom(k);"}, []string{"h = k"}},
 		// A swap of such structs copies its operands, as faSwap's does: the first in-place copy would otherwise overwrite
-		// the storage the second one reads. A field of an unconstrained type parameter may hold an array too.
+		// the storage the second one reads.
 		{"faHolderSwap", []string{"= (k.ΔClone(), h.ΔClone());"}, []string{"= (k, h);"}},
-		{"faBoxSwap", []string{"= (b.ΔClone(), a.ΔClone());"}, []string{"= (b, a);"}},
+		// A field of an unconstrained type parameter may hold an array too, and such a struct is replaced, not written in
+		// place (holdsTypeParamArray): the swap moves each value with its storage.
+		{"faBoxSwap", []string{"(a, b) = (b, a);"}, []string{"AssignFrom", "ΔClone(), "}},
 	}
 
 	for _, arm := range arms {

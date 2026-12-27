@@ -463,7 +463,7 @@ public static void TestAfterQueuing(ж<Δtesting.T> t) {
         testAfterQueuing(tΔ1, After);
     });
     t.Run(implFuncˢ, [GoFunc("TestAfterQueuing.func2")] (ж<Δtesting.T> tΔ2) => {
-        testAfterQueuing(tΔ2, [GoFunc("TestAfterQueuing.func2.1")] [return: GoSigDims("func()(<-)")] (Δtime.Duration d) => newTimerFunc(d).C);
+        testAfterQueuing(tΔ2, [GoFunc("TestAfterQueuing.func2.1")] (Δtime.Duration d) => newTimerFunc(d).C);
     });
 }
 
@@ -471,7 +471,7 @@ public static void TestAfterQueuing(ж<Δtesting.T> t) {
 internal static ref readonly @string nilˢ => ref nilˢᵇ;
 private static readonly @string nilˢᵇ = "!=nil"u8;
 
-internal static void testAfterQueuing(ж<Δtesting.T> t, /*func()(<-)*/ Func<Δtime.Duration, /*<-*/channel<Δtime.Time>> after) {
+internal static void testAfterQueuing(ж<Δtesting.T> t, Func<Δtime.Duration, /*<-*/channel<Δtime.Time>> after) {
     // This test flakes out on some systems,
     // so we'll try it a few times before declaring it a failure.
     const nint attempts = 5;
@@ -498,7 +498,7 @@ internal static void @await(nint slot, channel/*<-*/<afterResult> result, /*<-*/
     result.ᐸꟷ(new afterResult(slot, ᐸꟷ(ac)));
 }
 
-internal static partial error testAfterQueuing1(Δtime.Duration delta, /*func()(<-)*/ Func<Δtime.Duration, /*<-*/channel<Δtime.Time>> after) {
+internal static partial error testAfterQueuing1(Δtime.Duration delta, Func<Δtime.Duration, /*<-*/channel<Δtime.Time>> after) {
     var timesᴷ = new stackAppend<Δtime.Time>(moves: true);
 
     // make the result channel buffered because we don't want

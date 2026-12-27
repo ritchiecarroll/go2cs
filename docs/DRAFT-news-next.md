@@ -1085,3 +1085,15 @@ No changes yet.
   <!-- converter sealedThroughEmbed.go; go2cs-gen ImplementGenerator (RegisterOpen) and StructTypeTemplate
        (ForeignMethodsBelow); rows SealedInterfaceThroughEmbed and UnexportedNameIdentity. R's proof run at 65e2f23e4c,
        programs p402 and p611. -->
+- SEAT claude/r-paren-pointer — **Fixed: a pointer parameter in parentheses was taken as what it points at.** In
+  `func f(p *T) { x := (p); x.n++ }`, `x` was a copy of the struct, and the write was lost with no error. `g((p))`,
+  `return (p)` and `(p) == q` did not build (`CS1503`, `CS0029`, `CS0019`). hugo's `common/hugio` tests write `qt.New((t))`.
+  <!-- converter parenPointerNames.go; row ParenthesizedPointer; TestAParenthesizedPointerNameEmitsAsThePlainOne. In
+       1.26.11.1 too. -->
+- SEAT claude/h-i119-escape-registry — **Fixed: under Native AOT, a decode in a generic function, `reflect.New` and
+  json-iterator could panic for a slice, map or array of your own type.** `decode[page](s)` with `var v T` and
+  `json.Unmarshal(data, &v)` inside stopped with "holds no compiled code for the types this operation needs". The JIT was
+  right. 1.26.12.1 and earlier have it. Left open: a generic function of another package that writes the slice, map or array
+  over its type parameter itself.
+  <!-- P6's claude/p6-escape-registry-2 on master: go2cs-gen EscapeRegistryGenerator, GenericCalls, GeneratedSignatures;
+       GenTests EscapeRegistryGeneratorTests. Part of issue 162. -->

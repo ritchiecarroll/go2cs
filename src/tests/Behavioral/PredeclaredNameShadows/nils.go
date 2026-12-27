@@ -56,6 +56,38 @@ func keys(nil int) string {
 	return fmt.Sprint(one, many, *by["a"], other, map[int]string{nil: "x"})
 }
 
+type keyedList[T any] []T
+
+type keyedMap[K comparable, V any] map[K]V
+
+type keyedPtrs[E any] keyedList[*E]
+
+type keyedPair[A, B any] struct {
+	nil A
+	b   B
+}
+
+type keyedRows = keyedList[keyed]
+
+// An elided literal inside a generic slice or map type has the type argument as its type, so its key is a field as
+// well: through a type parameter, a pointer, a generic type declared over another, an alias and a generic struct. A key
+// of the generic map itself is a use. elsewhereList is declared in main.go.
+func genericKeys(nil int) string {
+	list := keyedList[keyed]{{nil: nil}, {nil: nil + 1}}
+	byName := keyedMap[string, keyed]{"k": {nil: nil + 2}}
+	byKey := keyedMap[keyed, *keyed]{{nil: nil}: {nil: nil + 3}}
+	ptrs := keyedPtrs[keyed]{{nil: nil + 4}}
+	pairs := keyedList[keyedPair[int, keyed]]{{nil: nil, b: keyed{nil: nil + 5}}}
+	rows := keyedRows{{nil: nil + 6}}
+	nested := keyedList[keyedList[keyed]]{{{nil: nil + 7}}}
+	other := elsewhereList[elsewhere]{{nil: nil + 8}}
+
+	type localList[T any] []T
+	local := localList[keyed]{{nil: nil + 9}}
+
+	return fmt.Sprint(list, byName, *byKey[keyed{nil: nil}], *ptrs[0], pairs, rows, nested, other, local, keyedMap[int, string]{nil: "x"})
+}
+
 // A local type keeps its name, which %T prints.
 func localType() any {
 	type nil struct{ v int }
@@ -77,5 +109,6 @@ func nils() {
 	fmt.Println(constant())
 	fmt.Println(boolean())
 	fmt.Println(keys(3))
+	fmt.Println(genericKeys(3))
 	fmt.Printf("%T %+v\n", localType(), localType())
 }

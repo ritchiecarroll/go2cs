@@ -269,6 +269,14 @@ namespace go;
                         {
                             SetSequence(state, sequence, null);
                             recoveryCompleted = true;
+
+                            // Go's recovery does not jump past a pending Goexit (runtime/panic.go, func recovery): the
+                            // one this panic overtook goes on from here, through this frame's remaining deferred calls.
+                            if (handling.Overtaken is { } overtaken)
+                            {
+                                handling.Overtaken = null;
+                                exiting = overtaken;
+                            }
                         }
                     }
                     catch (Exception ex) when (ex is not GoexitException && IsPanic(ex, out PanicException? raised))
@@ -333,6 +341,10 @@ namespace go;
                         // beneath the new one until a recovery completes, because the deferred call was
                         // called by its gopanic. A recovery that already completed nulled the entry.
                         PanicException? running = recorded ? state.Sequences![sequence].Panic : null;
+
+                        // The Goexit whose deferred call this panic leaves, if any: one that a deferred call of this
+                        // sequence ran, one the panic replaced here had overtaken, or the one unwinding this frame.
+                        raised.Overtaken ??= exiting ?? handling?.Overtaken ?? (m_panic as MainGoexitMarker)?.Goexit;
 
                         // Go's _panic.link, which the crash report prints: the first catch with a panic running is
                         // the innermost panicking sequence, the panic gopanic found on the goroutine. A catch further
@@ -899,7 +911,7 @@ namespace go;
         // (Capture). Every other GoexitException still fails this filter. docs/DESIGN-goexit-main.md.
         if (ex is GoexitException { FromMain: true })
         {
-            panic = new MainGoexitMarker();
+            panic = new MainGoexitMarker((GoexitException)ex);
             return true;
         }
 
@@ -971,11 +983,21 @@ namespace go;
     /// (docs/phase4/SCOUT-defer-emission-parity.md, 10.4).
     /// </remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public bool Is(Exception ex) => IsPanic(ex, out m_panic);
+    public bool Is(Exception ex) => IsPanic(ex, out m_panic) || IsUnwoundBy(ex);
 
     // The panic Is adopted, parked by Capture. A field of the frame rather than a local of the method, so the
-    // emitted tail names the frame alone; declared here, beside its two members.
+    // emitted tail names the frame alone; declared here, beside its two members. A frame that a Goexit unwinds holds
+    // its marker instead, which Run hands to a panic that one of the frame's deferred calls raises.
     private PanicException? m_panic;
+
+    // Never the frame's to catch: a goroutine's Goexit unwinds to the goroutine's root. The filter sees it on its way.
+    private bool IsUnwoundBy(Exception ex)
+    {
+        if (ex is GoexitException goexit)
+            m_panic = new MainGoexitMarker(goexit);
+
+        return false;
+    }
 
     /// <summary>
     /// The emitted catch BODY of the frame-local tail: <see cref="Capture(PanicException)"/> for the panic
@@ -989,5 +1011,10 @@ namespace go;
 /// <see cref="GoFrame.IsPanic"/>'s answer for a Goexit the MAIN goroutine raised: what lets the emitted catch take it
 /// without that catch changing. It is never thrown, so the sites that catch a <see cref="PanicException"/> by type
 /// (channel operations, the test host) never see one; <see cref="GoFrame.Capture"/> parks nothing for it.
+/// A frame also keeps one, uncaught, for any other goroutine's Goexit that unwinds it (<see cref="GoFrame.Is"/>).
 /// </summary>
-internal sealed class MainGoexitMarker() : PanicException(null);
+internal sealed class MainGoexitMarker(GoexitException goexit) : PanicException(null)
+{
+    /// <summary>The Goexit that unwinds the frame.</summary>
+    internal GoexitException Goexit { get; } = goexit;
+}

@@ -1,0 +1,157 @@
+start 2026-12-26 15:26:53
+== box start 2026-12-26 15:26:55
+Power Scheme GUID: 381b4222-f694-41f0-9685-ff5bb260df2e  (Balanced)AC=True
+build/toolchain processes: 0
+census rc=0 free=47G
+== warm-control-DISCARDED 15:26:57
+PerfFib: verified 1 arms, output equal
+PerfFib: 11 rounds done
+PerfSieve: verified 1 arms, output equal
+PerfSieve: 11 rounds done
+== warm-null-DISCARDED 15:27:00
+NullJit: verified 2 arms, output equal
+NullJit: 11 rounds done
+NullAot: verified 2 arms, output equal
+NullAot: 11 rounds done
+== control-start 15:27:39
+PerfFib: verified 1 arms, output equal
+PerfFib: 11 rounds done
+PerfSieve: verified 1 arms, output equal
+PerfSieve: 11 rounds done
+== null-start 15:27:42
+NullJit: verified 2 arms, output equal
+NullJit: 11 rounds done
+NullAot: verified 2 arms, output equal
+NullAot: 11 rounds done
+== suite-rows 15:28:18
+PerfIfaceShell-jit: verified 2 arms, output equal
+PerfIfaceShell-jit: 11 rounds done
+PerfIfaceShell-r2r: verified 2 arms, output equal
+PerfIfaceShell-r2r: 11 rounds done
+PerfChannel-jit: verified 2 arms, output equal
+PerfChannel-jit: 11 rounds done
+PerfChannel-r2r: verified 2 arms, output equal
+PerfChannel-r2r: 11 rounds done
+PerfIfaceCall-jit: verified 2 arms, output equal
+PerfIfaceCall-jit: 11 rounds done
+PerfIfaceCall-r2r: verified 2 arms, output equal
+PerfIfaceCall-r2r: 11 rounds done
+== tls 15:30:42
+PerfTlsHandshake: verified 5 arms, output equal
+PerfTlsHandshake: 11 rounds done
+== proof-cgo 15:32:22
+cgo-perf-min: verified 2 arms, output equal (4a9f0b72ebfee1a7fc7434c7ba963e95dd17129d3a0089d0dd9c56fa1d9f8443)
+cgo-perf-min: round 0 done
+cgo-perf-min: round 1 done
+cgo-perf-min: round 2 done
+cgo-perf-min: round 3 done
+cgo-perf-min: round 4 done
+cgo-perf-min: 5 rounds done
+cgo-perf: verified 2 arms, output equal (e282e6d9910aaab09a91380357862ab5b60d4c16ad104512e3a929eddd895933)
+cgo-perf: round 0 done
+cgo-perf: round 1 done
+cgo-perf: round 2 done
+cgo-perf: round 3 done
+cgo-perf: round 4 done
+cgo-perf: 5 rounds done
+== proof-sqlite 15:33:13
+sqlite-perf-min: verified 2 arms, output equal (4a9f0b72ebfee1a7fc7434c7ba963e95dd17129d3a0089d0dd9c56fa1d9f8443)
+sqlite-perf-min: round 0 done
+sqlite-perf-min: round 1 done
+sqlite-perf-min: round 2 done
+sqlite-perf-min: round 3 done
+sqlite-perf-min: round 4 done
+sqlite-perf-min: 5 rounds done
+sqlite-old-min: verified 2 arms, output equal (52b2ac01cf76b5913cda0ee88f56c67e9c63eb870d8e0ec4a4c47d027951bf82)
+sqlite-old-min: round 0 done
+sqlite-old-min: round 1 done
+sqlite-old-min: round 2 done
+sqlite-old-min: round 3 done
+sqlite-old-min: round 4 done
+sqlite-old-min: 5 rounds done
+sqlite-perf: verified 2 arms, output equal (e282e6d9910aaab09a91380357862ab5b60d4c16ad104512e3a929eddd895933)
+sqlite-perf: round 0 done
+sqlite-perf: round 1 done
+sqlite-perf: round 2 done
+sqlite-perf: round 3 done
+sqlite-perf: round 4 done
+sqlite-perf: 5 rounds done
+sqlite-old: verified 2 arms, output equal (80e42482ba627e0454a24a53aaafc82b513c8068ce706bfc6732c8e884d4c46b)
+sqlite-old: round 0 done
+sqlite-old: round 1 done
+sqlite-old: round 2 done
+sqlite-old: round 3 done
+sqlite-old: round 4 done
+sqlite-old: 5 rounds done
+== proof-ts 15:52:05
+parsedemo-min: verified 2 arms, output equal (560ccc4a36171feea06fd91f4b4e09692b9e5be8355faf63a7c057063877b357)
+parsedemo-min: round 0 done
+parsedemo-min: round 1 done
+parsedemo-min: round 2 done
+parsedemo-min: round 3 done
+parsedemo-min: round 4 done
+parsedemo-min: 5 rounds done
+checkdemo-min: verified 2 arms, output equal (68a0c11e8c5c6ef4c400cac66e647ce2cd754319d4721cdc6f3ac710ba990249)
+checkdemo-min: round 0 done
+checkdemo-min: round 1 done
+checkdemo-min: round 2 done
+checkdemo-min: round 3 done
+checkdemo-min: round 4 done
+checkdemo-min: 5 rounds done
+emitdemo-min: verified 2 arms, output equal (bcb391f7877d5ca72f11023c340876f4bc15d1c847ebbec6f46b80fb100dd28c)
+emitdemo-min: round 0 done
+emitdemo-min: round 1 done
+emitdemo-min: round 2 done
+emitdemo-min: round 3 done
+emitdemo-min: round 4 done
+emitdemo-min: 5 rounds done
+mfdemo-min: verified 2 arms, output equal (0adc516a51853730006f20e9630ea943309b683a2c964e262cdfdf05c9b7abde)
+mfdemo-min: round 0 done
+mfdemo-min: round 1 done
+mfdemo-min: round 2 done
+mfdemo-min: round 3 done
+mfdemo-min: round 4 done
+mfdemo-min: 5 rounds done
+parse-corpus: verified 2 arms, output equal (098ec1ba7a084ea95abdc50f04bfaebc955127c2d7a3e17c72117cdf7161408a)
+parse-corpus: round 0 done
+parse-corpus: round 1 done
+parse-corpus: round 2 done
+parse-corpus: round 3 done
+parse-corpus: round 4 done
+parse-corpus: 5 rounds done
+check-101: verified 3 arms, output equal (3eb1134a0d5bff024ae2d7e685eff88d19016a83248add611feb2d46b501c0f9)
+check-101: round 0 done
+check-101: round 1 done
+check-101: round 2 done
+check-101: round 3 done
+check-101: round 4 done
+check-101: 5 rounds done
+emit-101: verified 2 arms, output equal (c32236fdcb9b60da1297820aa600af71028b6ea457c194628502259efde548f3)
+emit-101: round 0 done
+emit-101: round 1 done
+emit-101: round 2 done
+emit-101: round 3 done
+emit-101: round 4 done
+emit-101: 5 rounds done
+multi-file: verified 2 arms, output equal (137a39c5686c3a3682732ea18075cc52c3c3d8854bd9215b45e3844cdc548c81)
+multi-file: round 0 done
+multi-file: round 1 done
+multi-file: round 2 done
+multi-file: round 3 done
+multi-file: round 4 done
+multi-file: 5 rounds done
+== control-end 16:15:31
+PerfFib: verified 1 arms, output equal
+PerfFib: 11 rounds done
+PerfSieve: verified 1 arms, output equal
+PerfSieve: 11 rounds done
+== null-end 16:15:34
+NullJit: verified 2 arms, output equal
+NullJit: 11 rounds done
+NullAot: verified 2 arms, output equal
+NullAot: 11 rounds done
+== box end 2026-12-26 16:16:09
+Power Scheme GUID: 381b4222-f694-41f0-9685-ff5bb260df2e  (Balanced)AC=True
+build/toolchain processes: 0
+census rc=0 free=47G
+end 2026-12-26 16:16:10 rc=0

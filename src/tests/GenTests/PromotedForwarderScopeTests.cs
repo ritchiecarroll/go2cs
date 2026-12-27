@@ -106,6 +106,33 @@ public class PromotedForwarderScopeTests
                 {
                     internal partial ref Gen<hidden> Gen { get; }
                 }
+
+                public interface IDΔshape<T> { }
+
+                public readonly struct otherꓸNodeжIDΔshape : IDΔshape<Node> { }
+
+                internal readonly struct otherꓸhiddenжIDΔshape : IDΔshape<Node> { }
+
+                [GoType] partial struct List<T, TΔID> where TΔID : struct, IDΔshape<T> { public T v; }
+
+                public static bool IsOk<T, TΔID>(this List<T, TΔID> l) where TΔID : struct, IDΔshape<T> => true;
+
+                public static (T, @string) First<T, TΔID>(this List<T, TΔID> l) where TΔID : struct, IDΔshape<T> => default;
+
+                [GoType] partial struct Nodes
+                {
+                    public partial ref List<Node, otherꓸNodeжIDΔshape> List { get; }
+                }
+
+                [GoType] partial struct Covert
+                {
+                    public partial ref List<Node, otherꓸhiddenжIDΔshape> List { get; }
+                }
+
+                [GoType] partial struct Texts
+                {
+                    public partial ref Gen<@string> Gen { get; }
+                }
             }
         }
         """;
@@ -159,6 +186,21 @@ public class PromotedForwarderScopeTests
 
         // The same over a generic embed's type argument: Keep's Get returns (Node, @string).
         AssertScope(Scopes("Keep"), "Get", "public");
+    }
+
+    // A type argument that is public under a name in lower case: golib's string, and the witness that a constrained type
+    // takes beside its element type, which is named for the package of the element. Both were read by the name, and an
+    // embedder's caller in another package did not find the method (lazygit, CS1929).
+    [TestMethod]
+    public void AnExportedMethodsForwarderIsPublicOverAPublicTypeArgumentInLowerCase()
+    {
+        AssertScope(Scopes("Texts"), "Get", "public");
+        AssertScope(Scopes("Nodes"), "IsOk", "public");
+        AssertScope(Scopes("Nodes"), "First", "public");
+
+        // The control: a witness that is not public.
+        AssertScope(Scopes("Covert"), "IsOk", "internal");
+        AssertScope(Scopes("Covert"), "First", "internal");
     }
 
     // The control. C# allows no public method over a type that is not public, so these stay internal; and an

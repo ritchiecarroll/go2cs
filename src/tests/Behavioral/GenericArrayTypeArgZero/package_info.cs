@@ -44,6 +44,7 @@ using static go.main_package;
 
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(kept2<>))]
 [assembly: GoFieldAccess(typeof(kept<>))]
 [assembly: GoFieldAccess(typeof(pair))]
 
@@ -55,8 +56,9 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
+[assembly: GoPositionMap("declaredvalue.go", "declaredvalue.cs", "AAsaooKCpoKCgoKmwoKAkqaigoKmspKCgqbCgoKC6qKCgqaCgsKCgpI=", "28-28:1")]
 [assembly: GoPositionMap("elements.go", "elements.cs", "AAsckNKggKKQkqCAgKKggMKggKKQgpCSwKKQgpCCkIKUoICkoAAKCKKCiIKmooKm0qKClKbCpqKCqJCUwoLSgoLCgtaCgoKCgoKCloKCgoKC", "62-62:1")]
-[assembly: GoPositionMap("main.go", "main.cs", "AAwkooKC5qKCqMKowoLsooKmoqbigpSmqsKEpsKE1oKCgoKCgoLGgoKUgpSClIKUgoKUlIKCgoKCgoKYgoKUgoI=")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAwkooKC5qKCqMKowoLsooKmoqbigpSmqsKEpsKE1oKCgoKCgoLGgoKUgpSClIKUgoKUlIKCgoKCgoKYgoKUgoKC")]
 [assembly: GoPositionMap("stores.go", "stores.cs", "AAoU7qKChIKmwoSCpsKEgqbChKbChISCpqKChIKmooSCpsKEgqaihIKmooSCpsKCgoKCpsKChIKmgoKEgqaigoKSgpKCgpKCgoKCkoKSgoKSgpKCgMaCgJKAkoCSgJKAkoA=", "136-136:1;140-140:1;140-140:2;141-141:3;141-141:4;142-142:5;142-142:6;143-143:7;143-143:8;144-144:9;144-144:10;145-145:11;145-145:12")]
 // </GoSourcePositionMaps>
 
@@ -73,8 +75,10 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    [GoValueClone("v")] internal partial struct cellBox<E> {}
     [GoValueClone("id")] internal partial struct held {}
     [GoValueClone("a")] internal partial struct holder {}
+    [GoValueClone("V")] internal partial struct kept2<E> {}
     [GoBoxViews] [GoValueClone("V")] internal partial struct kept<T> {}
     [GoValueClone("a")] internal partial struct localStruct_s<V> {}
     [GoValueClone("a")] internal partial struct localStruct_type<V> {}

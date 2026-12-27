@@ -202,7 +202,7 @@ var (
 // rather than record it. A declaration in ANOTHER package is named by the lift its package published
 // (importedInlineConstraintLift), and keeps its anonymous form when it published none.
 func (v *Visitor) inlineConstraintNamed(typeParam *types.TypeParam) (constraint *types.Named, resolved bool, ok bool) {
-	iface, isInterface := typeParam.Constraint().(*types.Interface)
+	iface, isInterface := types.Unalias(typeParam.Constraint()).(*types.Interface)
 
 	if !isInterface || iface.NumMethods() == 0 {
 		return nil, false, false

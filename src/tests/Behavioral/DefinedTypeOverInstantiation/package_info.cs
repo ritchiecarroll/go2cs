@@ -88,7 +88,7 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    public partial struct C<V> {}
+    [GoValueClone("Value")] public partial struct C<V> {}
     public partial struct D {}
     public partial struct DA {}
     public partial struct DB {}
@@ -98,9 +98,9 @@ public static partial class main_package
     public partial struct DY {}
     public partial struct E {}
     public partial struct M {}
-    public partial struct P<T> {}
+    [GoValueClone("Value")] public partial struct P<T> {}
     public partial struct Q {}
-    public partial struct R<U> {}
+    [GoValueClone("Value")] public partial struct R<U> {}
     public partial struct S {}
     [GoValueClone("Key", "Val")] public partial struct duo<K, V> {}
     [GoValueClone("A")] public partial struct pair<T> {}

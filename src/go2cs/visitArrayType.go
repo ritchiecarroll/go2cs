@@ -290,6 +290,26 @@ func definedContainerDimsComment(namedType types.Type) string {
 	return ""
 }
 
+// overNamedDimsComment is the dims comments of a type declared over another defined one, `type M2 M1`. Go gives M2 what
+// `type M1 map[string][2]int` has, and M2's wrapper names M1 and holds the bare container, so its declaration states the
+// lengths M1's does: a slice's, map's or channel's (definedContainerDimsComment), a map key's, or a pointer's. A type over
+// a named ARRAY states none: its wrapper holds a value of that type, where golib finds the length (DefinedArrayDims).
+func overNamedDimsComment(namedType types.Type) string {
+	if namedType == nil {
+		return ""
+	}
+
+	if _, isArray := namedType.Underlying().(*types.Array); isArray {
+		return ""
+	}
+
+	if dims := nilArrayPtrDims(namedType.Underlying()); len(dims) > 0 {
+		return dimsComment(dims)
+	}
+
+	return keyDimsComment(definedContainerKeyDims(namedType)) + definedContainerDimsComment(namedType)
+}
+
 // definedContainerDims answers the dims definedContainerDimsComment renders, outermost first, or nil.
 func definedContainerDims(namedType types.Type) []int64 {
 	if namedType == nil {

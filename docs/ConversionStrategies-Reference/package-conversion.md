@@ -472,6 +472,10 @@ A digit after a dot inside one element joins the part before it instead, as `v1_
 it, in `[GoPackage]`'s `ImportPath` and so in what `reflect`'s `PkgPath` and `%T` print. The rule is
 `joinDigitLeadingParts`; the `DigitPathElement` row builds each form.
 
+A directory with the name of a **predeclared Go type** and a package below it takes the Δ marker, as one named like a golib
+type (`slice/`) does: `error/code` is in `namespace go.<module>.Δerror`. A namespace `error` would hide the type from every
+package beside the directory (CS0118). Guarded by `PredeclaredNameFolder` (`error`, `string` and `map`).
+
 Censused across `windows`, `linux` and `darwin` at Go 1.26.10 (`go list std`, 2026-10-22), the standard-library paths whose package name differs from their tail are:
 
 | Import path | Package | Targets | Disposition |

@@ -39,6 +39,7 @@ using System.Runtime.CompilerServices;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoForeignPromotion(typeof(Named), "lock", "Gate")]
 [assembly: GoImplement<Both, Gate>(Pointer = true)]
 [assembly: GoImplement<Both, Gate>(Promoted = true)]
 [assembly: GoImplement<Both, Gate>]
@@ -52,6 +53,8 @@ using System.Runtime.CompilerServices;
 [assembly: GoImplement<Holds, Gate>]
 [assembly: GoImplement<HoldsPointer, Gate>(Promoted = true)]
 [assembly: GoImplement<Knob, Gate>(Pointer = true)]
+[assembly: GoImplement<Named, Gate>(Pointer = true)]
+[assembly: GoImplement<Named, Gate>]
 [assembly: GoImplement<Tag, Mark>(Pointer = true)]
 [assembly: GoImplement<Tag, Mark>]
 // </InterfaceImplementations>
@@ -67,7 +70,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("lib.go", "lib.cs", "ABEagtiSgIDoAA4WlIKUgqaCpg==")]
+[assembly: GoPositionMap("lib.go", "lib.cs", "ABEagtiSgIDoABYclIKUgqaCpg==")]
 // </GoSourcePositionMaps>
 
 namespace go.DynamicInterfaceKeywordMethod;
@@ -91,6 +94,7 @@ public static partial class lib_package
     public partial struct Holds {}
     public partial struct HoldsPointer {}
     public partial struct Knob {}
+    public partial struct Named {}
     public partial struct Tag {}
     // </TypeAccessibility>
 
@@ -113,6 +117,7 @@ public static partial class lib_package
 // <MethodHolders>
 [GoMethodHost(typeof(lib_package.Door)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛDoor;
 [GoMethodHost(typeof(lib_package.Knob)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛKnob;
+[GoMethodHost(typeof(lib_package.Named)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛNamed;
 [GoMethodHost(typeof(lib_package.Tag)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛTag;
 // </MethodHolders>
 
@@ -128,6 +133,10 @@ partial class libᴛDoor {
 partial class libᴛKnob {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Name(this ref Knob k) => lib_package.Name⁔(ref k);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string @lock(this ref Knob k) => lib_package.lock⁔(ref k);
+}
+partial class libᴛNamed {
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string @lock(this Named recvᴛ) => lib_package.lock⁔(recvᴛ);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Name(this Named recvᴛ) => lib_package.Name⁔(recvᴛ);
 }
 partial class libᴛTag {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string @base(this Tag t) => lib_package.base⁔(t);

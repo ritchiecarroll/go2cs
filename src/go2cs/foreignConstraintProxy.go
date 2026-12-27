@@ -156,6 +156,10 @@ func (v *Visitor) foreignConstraintProxy(interfaceOrigin, elemNamed *types.Named
 		qualifier = interfaceFullName[:strings.LastIndex(interfaceFullName, ".")+1]
 	}
 
+	if v.qualifiedProxies {
+		return qualifier + genericName + "<" + elementFullName + ">", true
+	}
+
 	return qualifier + genericName + "<" + convertToCSTypeName(v.getAliasQualifiedTypeName(elemNamed, false)) + ">", true
 }
 

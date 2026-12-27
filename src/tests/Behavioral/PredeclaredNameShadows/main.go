@@ -11,6 +11,8 @@ type elsewhere struct {
 
 type elsewheres []elsewhere
 
+type elsewhereList[T any] []T
+
 func main() {
 	typeParams()
 	nils()

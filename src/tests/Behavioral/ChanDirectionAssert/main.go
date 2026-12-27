@@ -125,4 +125,5 @@ func main() {
 	fmt.Println(reflect.TypeOf(r), reflect.TypeOf(s))
 
 	values()
+	generic()
 }

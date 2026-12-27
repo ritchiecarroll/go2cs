@@ -208,4 +208,43 @@ func main() {
 		_, ok := reflect.New(st).Elem().Interface().(struct{ M })
 		return fmt.Sprint(st == reflect.TypeOf(s), ok)
 	}))
+
+	overNamed()
+}
+
+// a type over another named array has that array's length, wherever it is an element
+type (
+	Triple [3]int
+	Vec    Triple
+	Pairs  [][2]Vec
+	ByName map[string][2]Vec
+	Two    [2]Vec
+	Fields struct {
+		S []Vec
+		V Vec
+		M map[Vec]Vec
+	}
+)
+
+func overNamed() {
+	line := func(name string, f func() any) {
+		fmt.Println(name+":", cell(func() string { return fmt.Sprintf("%v", f()) }))
+	}
+	line("empty", func() any { return reflect.TypeOf(Pairs{}) })
+	line("literal", func() any { return fmt.Sprintf("%#v", Pairs{{{1}}}) })
+	line("map literal", func() any { return fmt.Sprintf("%#v", ByName{"a": {{1}}}) })
+	line("array", func() any { return fmt.Sprintf("%#v %#v", Two{{1}}, [][2]Vec{{{1}}}) })
+	line("len", func() any {
+		return []int{reflect.TypeFor[Vec]().Len(), reflect.TypeFor[Two]().Elem().Len(), reflect.TypeOf([]Vec{}).Elem().Len()}
+	})
+	line("size", func() any { return []uintptr{reflect.TypeFor[Vec]().Size() / 3, reflect.TypeFor[Two]().Size() / 6} })
+	line("zero", func() any { return fmt.Sprintf("%#v", reflect.Zero(reflect.TypeFor[Vec]())) })
+	line("new", func() any { return fmt.Sprintf("%#v", reflect.New(reflect.TypeFor[Vec]()).Elem()) })
+	line("key", func() any {
+		t := reflect.TypeFor[Fields]()
+		return []int{t.Field(2).Type.Key().Len(), t.Field(2).Type.Elem().Len(), t.Field(0).Type.Elem().Len()}
+	})
+	line("same", func() any {
+		return []bool{reflect.TypeOf([]Vec{}) == reflect.TypeFor[[]Vec](), reflect.TypeOf(map[int]Vec{}) == reflect.TypeFor[map[int]Vec]()}
+	})
 }

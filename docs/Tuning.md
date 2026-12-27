@@ -80,26 +80,34 @@ runs. Read the publish's own result, its `error` lines and its exit status, befo
 
 Which wins depends on what the program spends its time on. The `win-x64` comparisons below come from the
 performance comparison's current table, measured on one Windows machine (an AMD Ryzen 5 PRO 6650U) against the
-`go.*` 1.26.10.2 packages; a bullet that uses another source names it.
+`go.*` 1.26.12.1 packages; a bullet that uses another source names it.
 
 - **Start time.** On `win-x64`, a Native AOT program started in about a third of the time the same program took
   under the JIT, though still slower than Go, and a ReadyToRun publish started in about three quarters of the JIT's
   time. On `linux-x64`, ReadyToRun cut a converted program's median start time by about a third against the JIT.
-- **Tight loops.** On `win-x64`, the JIT ran slice-indexing and floating-point loops faster than Native AOT, which
-  took about 2.2 and 3.3 times as long. On a pointer-heavy loop, Native AOT took about a quarter longer than the JIT.
-  Native AOT has no dynamic profile-guided optimization or on-stack replacement to tune a hot loop as it runs.
+- **Tight loops.** On `win-x64`, slice-indexing and floating-point loops ran as fast under Native AOT as under the JIT. On a
+  pointer-heavy loop, Native AOT took about a quarter longer than the JIT, and on recursive function calls nearly twice as
+  long. Native AOT has no dynamic profile-guided optimization or on-stack replacement to tune a hot loop as it runs.
+- **Strings.** On `win-x64`, a loop that builds and converts strings took about 4 times as long under Native AOT as under
+  the JIT, and one that matches string literals about twice as long.
 - **Maps.** On `win-x64`, converted map code ran faster than Go under the JIT, ReadyToRun and Native AOT, and fastest
   under the JIT and ReadyToRun.
-- **Interfaces.** On `win-x64`, calling interface methods and asserting to concrete types took about 1.5 to 1.7 times
-  as long under Native AOT as under the JIT. The one interface path with no compile-time answer, asserting a value to
-  an interface it satisfies only structurally, took about twice as long under Native AOT as under the JIT.
-- **Memory.** On `win-x64`, in the performance comparison's Go 1.23.1 table under History, a Native AOT program's
-  peak working set was lower than the JIT's on every benchmark. The current table reports time only.
+- **Interfaces.** On `win-x64`, calling interface methods and asserting to concrete types took about as long under Native
+  AOT as under the JIT. The one interface path with no compile-time answer, asserting a value to an interface it satisfies
+  only structurally, took about 1.3 to 1.4 times as long under Native AOT as under the JIT.
+- **Memory.** On `win-x64`, a Native AOT program's peak working set was higher than the JIT's on every benchmark, by 8
+  to 19 MB on most of them, and a ReadyToRun publish's was lower than the JIT's.
 - **Build cost.** A Native AOT publish compiles every converted package the program references, so it is slow and the
   executable is large. [Known issues](KnownIssues.md#a-native-aot-publish-of-a-program-that-references-the-packages-is-slow-and-large)
   has the measured cost and its platform.
 
-<!-- Sources from 2026-11-09. The start-time, tight-loop, map and interface bullets: Performance.md's current table
+<!-- Sources from 2026-12-26. The win-x64 bullets: Performance.md's current table (go.* 1.26.12.1,
+     docs/phase4/DATA-12612-perf.md sections 2 and 3). Startup JIT 588.1, ReadyToRun 437.9 (0.74), AOT 203.8 ms (0.35; Go
+     25.0); Sieve JIT 138.3 vs AOT 130.0 (0.94), MatMul 216.3 vs 211.8 (0.98), RefLower 499.9 vs 635.5 (1.27), Fib 96.6 vs
+     179.4 (1.86); String 271.3 vs 1,055.6 (3.89), StringMatch 660.5 vs 1,296.9 (1.96); Map Go 646.1, JIT 243.9, ReadyToRun
+     240.1, AOT 282.3; IfaceCall 383.0 vs 347.7 (0.91), Iface 387.4 vs 422.8 (1.09), IfaceShell 549.7 vs 734.3 (1.34),
+     IfaceShellChurn 875.2 vs 1,248.3 (1.43); peak working set: section 3's memory table. -->
+<!-- The bullets' values before that, from 2026-11-09. The start-time, tight-loop, map and interface bullets: Performance.md's current table
      (G-LAPTOP, AMD Ryzen 5 PRO 6650U, Windows 10.0.26300, win-x64, SDK 10.0.400 / runtime 10.0.11, go.* 1.26.10.2,
      2026-11-04/05). Startup JIT 506.4, ReadyToRun 371.4 (0.73), AOT 158.8 ms (0.31; Go 26.1); Sieve JIT 134.0 vs AOT
      295.0 (2.20), MatMul 217.0 vs 726.8 (3.35), RefLower 510.2 vs 644.5 (1.26); Map Go 661.7, JIT 251.0, ReadyToRun
@@ -178,6 +186,29 @@ against the default:
      interleaved rounds, A/A band per program): r2rmod main loop 10.205 -> 1.190 ns/call (0.119), its library
      package's loop 5.421 -> 0.848 (0.156); PerfStringMatch hot phase 1,142 -> 725 ms (0.643); PerfStartup and
      PerfTlsHandshake wall inside the band (-0.0%, +0.3%); sizes -18 KB, -23 KB, -29 KB. -->
+
+<a id="start-time-with-hundreds-of-packages"></a>
+
+**A tool with hundreds of dependencies takes seconds to start.** Every package a program imports sets itself up before
+`main` runs, and a converted program pays far more for that than Go does. The converted dependencies count as your own
+code here, so the default publish leaves them to the JIT too. For a large tool that runs briefly, `GoReadyToRunUserCode`
+takes about a quarter off the start. The restic backup program, about 600 packages, running `restic version` on
+`win-x64` (AMD Ryzen 7 PRO 6850U), medians of five runs:
+
+| restic | Start | Published folder |
+|:--|--:|--:|
+| Go | 0.2 s | |
+| converted, the default publish | 13.9 s | 593 MB |
+| converted, `GoReadyToRunUserCode=true` | 10.4 s | 721 MB |
+
+What the switch costs restic in a long run, Native AOT, and other systems were not measured. A shorter start is being worked
+on for a later release.
+
+<!-- Source: R, 2026-12-25 (COORD 20261225T105904Z; the cures are J257 and J297, January). restic 0.20.0 without its Azure client
+     and with the workaround of J299 in two files, 603 packages converted, packages 1.26.12.1-ci.51720193366, runtime 10.0.16,
+     two self-contained publishes run in turn, five times each: 14104 13889 13864 13905 13911 ms and 10778 10303 10250 10449
+     10380 ms. Go: 214 and 196 ms. A Debug build under the JIT: 17162 and 16804 ms. A sampled profile of the second publish
+     puts 9.5 of 10.5 s before main, spread over the packages, the largest single one seen is 0.4 s. -->
 
 <a id="native-aot-method-body-folding"></a>
 
@@ -289,7 +320,9 @@ AOT has no tiers and no dynamic PGO.
 **Leave tiered compilation and dynamic PGO on.** On `win-x64`, a converted benchmark that takes field addresses in a
 hot loop took roughly 40% less time with the defaults than with tiered compilation off, and about as much less than
 with dynamic PGO off. Turning tiering off compiles every method once at full optimization, but without the profile
-that the tiers collect, and the profile is worth more.
+that the tiers collect, and the profile is worth more. A program can also stop at its start then, when a package's `init`
+starts a goroutine and waits for it, as prometheus's does
+([Known issues](KnownIssues.md#package-initialization-outside-the-standard-library)).
 
 <!-- Source: the parity seat #32 amendment's FieldView-jit arms (BOARD, 2026-10-30): win-x64 (G-LAPTOP), 15
      interleaved rounds per arm, inner time medians: default tiering 2,015 ms (D) / 2,109 ms (T);
@@ -597,6 +630,51 @@ loop speed stayed within measurement noise.
      CommandLine.md's -test-tiered row. The runner: src/tests/Performance/PerformanceRunner, `--tc0` ("Add the
      diagnostic TC0 arm (the JIT binary, DOTNET_TieredCompilation=0)"; ReleaseRun.cs: "diagnostic arms ... recorded,
      never in the published table"). -->
+
+## A build of a large module fills the disk
+
+A module with many dependencies becomes one project for each Go package. By default .NET copies every assembly that a
+project needs into that project's own output folder, so the space grows much faster than the number of packages: each
+library is there once for every project that uses it. The build then stops with "No space left on device" on Linux, or
+with a build error about the disk or about the build's own logger, and the converted code is not at fault.
+
+Hard links end the copying. Each output folder still shows every file, and the disk holds each file once. A program over
+the core of the caddy web server is 137 Go packages besides the standard library. With `-recurse`, which builds the
+standard library from its projects too, its output folders took 13 GB with copies and 0.4 GB with hard links, on Linux.
+
+<!-- Source: 2026-12-24, linux-x64, 4 vCPU cloud VM, .NET SDK 10.0.405, go2cs coord/t39-day 2321e1c467 plus a5c5c59c5a,
+     github.com/caddyserver/caddy/v2 v2.11.9, dotnet build -c Release from empty output folders. du -m, a linked file
+     counted once: copies 6,762 MB in the tree's .artifacts/bin + 6,305 MB in the bin folders below core and gen; links
+     213 + 142 MB. 11,174 .dll files in .artifacts/bin in both arms. Build times are not compared: another job ran beside
+     them. The same module's HTTP server, 736 packages, did not fit in 7 GB of free disk with copies and built with links. -->
+
+Put these three lines in a file named `Directory.Build.rsp` in the output root, beside the `Directory.Build.props` that
+go2cs writes there:
+
+```
+-p:CreateHardLinksForCopyFilesToOutputDirectoryIfPossible=true
+-p:CreateHardLinksForCopyLocalIfPossible=true
+-p:CreateHardLinksForCopyAdditionalFilesIfPossible=true
+```
+
+`dotnet build` finds the file from any project below it and reads it as part of its command line. For one build, give the
+same three on the command line. Delete the old output folders first, since a build does not replace the copies that are
+already up to date.
+
+What to know:
+
+- **Do not put them in `Directory.Build.props`.** A later conversion writes that file again and your lines are gone. It
+  also does not reach the projects of the standard library, which lie outside the output root.
+- **The folders must be on one volume.** A hard link cannot cross volumes. Where a link cannot be made, MSBuild copies the
+  file and the build goes on, so the output is right and the space is not saved. Windows also limits how many links one
+  file can have (1,024 on NTFS), and MSBuild copies past that.
+- **A linked file is one file.** A tool that rewrites an assembly in place in one output folder changes it in all of them.
+  A changed source file is no problem: the next build renews what depends on it.
+- **A published program does not need this.** `dotnet publish` writes one folder. Leave
+  `CreateHardLinksForPublishFilesIfPossible` off, so that folder stands alone.
+
+Measured and tried on Linux only: the file, a changed source, and an output folder on another volume. On Windows, it has
+not been tried.
 
 ## Converter and runtime options
 

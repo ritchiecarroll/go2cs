@@ -425,7 +425,7 @@ internal static void typeParameterMethod<R>(R r)
 {
     r = r.ΔCopy();
 
-    defer(r.rec, ref ᒐ, recovers: true);
+    defer(r.ΔCopy().rec, ref ᒐ, recovers: true);
     throw panic("method of a type parameter");
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 

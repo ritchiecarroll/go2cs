@@ -16,16 +16,12 @@ import (
 	"testing"
 )
 
-// TestDefinedTypeOverNamedPointerToArrayCarriesNoDims PINS a disclosed gap at today's emission, so that a cure
-// flips it: a defined type over a named pointer-to-array type (`type P *[4]int; type P2 P`) is emitted as the
-// same pointer struct as P, but without the array dims stamp P carries (`/*[4]*/`). Reflection then refuses the
-// length of a nil P2's pointee by name where Go answers 4 (docs/KnownIssues.md, "Reflection refuses the length
-// of an unnamed array type built without a value"). No std package, test file or atlas module declares such a
-// type (census 0, 2026-12-08), which is why it is disclosed rather than cured.
-//
-// When this test fails because P2 now carries `/*[4]*/`, the gap is cured: remove the KnownIssues bullet and
-// turn this pin into an assertion that both lines carry the stamp.
-func TestDefinedTypeOverNamedPointerToArrayCarriesNoDims(t *testing.T) {
+// TestDefinedTypeOverDefinedContainerCarriesItsDims: a type declared over a defined slice, map, channel or pointer
+// carries the array dims comment of the type it is declared over (overNamedDimsComment). Go gives `type M2 M1` what
+// `type M1 map[string][4]int` has; without the comment reflect.TypeFor[M2]() was not the type of an M2 value, and a nil
+// M2's element had no length. A type over a defined array carries none: golib reads the length of the type its wrapper
+// holds.
+func TestDefinedTypeOverDefinedContainerCarriesItsDims(t *testing.T) {
 	isolateConverterPathGlobals(t)
 	if testing.Short() {
 		t.Skip("integration test: runs the real converter over a module fixture")
@@ -44,9 +40,31 @@ type P *[4]int
 
 type P2 P
 
+type M map[string][4]int
+
+type M2 M
+
+type K map[[4]int]bool
+
+type K2 K
+
+type L [][4]int
+
+type L2 L
+
+type L3 L2
+
+type C chan [4]int
+
+type C2 C
+
+type A [4]int
+
+type A2 A
+
 func main() {
 	var q P2
-	fmt.Println(q == nil)
+	fmt.Println(q == nil, M2{}, K2{}, L3{}, C2(nil) == nil, A2{})
 }
 `)
 
@@ -75,28 +93,12 @@ func main() {
 	}
 
 	mainCs := readGenerated(t, filepath.Join(options.go2csPath, "src", "example.com", "dnpdims", "main.cs"))
+	mainCs = strings.ReplaceAll(mainCs, "\r\n", "\n")
 
-	lines := map[string]string{}
-
-	for _, line := range strings.Split(strings.ReplaceAll(mainCs, "\r\n", "\n"), "\n") {
-		line = strings.TrimSpace(line)
-
-		for _, name := range []string{"P", "P2"} {
-			if strings.HasSuffix(line, "partial struct "+name+" /*ж<array<nint>>*/;") {
-				lines[name] = line
-			}
+	for name, comment := range map[string]string{"P": "/*[4]*/ ", "P2": "/*[4]*/ ", "M": "/*[4]*/ ", "M2": "/*[4]*/ ", "K": "/*key[4]*/ ", "K2": "/*key[4]*/ ",
+		"L": "/*[4]*/ ", "L2": "/*[4]*/ ", "L3": "/*[4]*/ ", "C": "/*[4]*/ ", "C2": "/*[4]*/ ", "A": "", "A2": ""} {
+		if want := "\n" + comment + "partial struct " + name + " /*"; !strings.Contains(mainCs, want) {
+			t.Errorf("want a line that begins %q in main.cs:\n%s", want[1:], mainCs)
 		}
-	}
-
-	// Control: the named pointer-to-array itself carries the stamp, so the arm below reads the stamping
-	// route's own output and cannot pass because no declaration was stamped at all.
-	if want := "/*[4]*/ partial struct P /*ж<array<nint>>*/;"; lines["P"] != want {
-		t.Fatalf("control: want %q in main.cs, got %q:\n%s", want, lines["P"], mainCs)
-	}
-
-	// The pin: P2 is P's pointer struct with no dims stamp.
-	if want := "partial struct P2 /*ж<array<nint>>*/;"; lines["P2"] != want {
-		t.Errorf("pinned gap moved: want %q in main.cs, got %q. If P2 now carries /*[4]*/, the gap is cured: "+
-			"remove its bullet from docs/KnownIssues.md and update this test.\n%s", want, lines["P2"], mainCs)
 	}
 }

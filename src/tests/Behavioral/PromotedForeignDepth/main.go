@@ -355,4 +355,5 @@ func main() {
 	generics()
 	interfaceTies()
 	definedTies()
+	twoNames()
 }

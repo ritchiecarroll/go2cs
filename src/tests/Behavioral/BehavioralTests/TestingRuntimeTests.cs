@@ -400,6 +400,70 @@ public class TestingRuntimeTests
         CollectionAssert.AreEqual(new[] { "outer" }, cleanupOrder.ToArray());
     }
 
+    // FailNow and SkipNow are Go's runtime.Goexit, and a panic that a deferred call raises during one, recovered further out,
+    // does not end it (runtime/panic.go, func recovery): the test's function does not go on.
+    [DataTestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void APanicRecoveredFurtherOutLeavesFailNowAndSkipNowToGoOn(bool skip)
+    {
+        object? recovered = null;
+        bool wentOn = false;
+        ConcurrentQueue<string> ran = new();
+        TestRegistry registry = new("runtime/failnowrecovered", []);
+        registry.Add("TestStops", pointer =>
+        {
+            DeferringFrame(() => recovered = builtin.recover(), () => DeferringFrame(() => throw builtin.panic("x"), () =>
+            {
+                if (skip)
+                    pointer.Value.SkipNow();
+                else
+                    pointer.Value.FailNow();
+            }));
+
+            wentOn = true;
+        }, "runtime_test.go", 1);
+
+        // A FailNow in a deferred call: the function's other deferred calls still run.
+        registry.Add("TestDeferredStop", pointer => DeferringFrame(() => ran.Enqueue("earlier"), () => { }, () =>
+        {
+            if (skip)
+                pointer.Value.SkipNow();
+            else
+                pointer.Value.FailNow();
+        }), "runtime_test.go", 2);
+
+        string resultPath = Path.GetTempFileName();
+
+        try
+        {
+            Assert.AreEqual(skip ? 0 : 1, TestHost.Run(registry, ["--result", resultPath]));
+            string results = File.ReadAllText(resultPath);
+            Assert.IsFalse(results.Contains("runtime.Goexit"), $"FailNow and SkipNow are no runtime.Goexit of the test's own: {results}");
+        }
+        finally
+        {
+            File.Delete(resultPath);
+        }
+
+        Assert.AreEqual("x", recovered?.ToString());
+        Assert.IsFalse(wentOn, "the test goes no further than the frame that recovered");
+        CollectionAssert.AreEqual(new[] { "earlier" }, ran.ToArray());
+    }
+
+    // func f() { defer deferred(); defer last(); body() }, as the converter writes it.
+    private static void DeferringFrame(Action deferred, Action body, Action? last = null)
+    {
+        GoFrame ᒐ = default; try {
+            builtin.defer(deferred, ref ᒐ);
+
+            if (last is not null)
+                builtin.defer(last, ref ᒐ);
+
+            body();
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); }
+    }
+
     [TestMethod]
     public void CleanupRegisteredAfterCompletionIsRejected()
     {

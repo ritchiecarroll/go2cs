@@ -69,9 +69,9 @@ public static partial class main_package
     // <TypeAccessibility>
     internal partial struct badge {}
     internal partial struct board {}
-    internal partial struct both<T> {}
+    [GoValueClone("Value")] internal partial struct both<T> {}
     internal partial struct counts {}
-    internal partial struct duo<T> {}
+    [GoValueClone("Value")] internal partial struct duo<T> {}
     internal partial struct grid {}
     internal partial struct label {}
     internal partial struct link2 {}

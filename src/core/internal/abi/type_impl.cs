@@ -183,14 +183,13 @@ public static ж<Type> synthType(System.Type? st, nint[]? arrayDims, nint[]?[]? 
     // [GoMapKeyDims], read when no cargo arrived, and the delegate's own Invoke, so a nil or TypeFor route and a value
     // route intern to one descriptor. A func's are what the declaration and the value's method state together, since
     // either can state less: a generic function's method has no length for its type parameter.
+    // Key lengths past a named element that states them itself are dropped, as the array lengths are above
+    // (GoReflect.OwnKeyDims): `*Sums` (type Sums []map[[2]int]string) arrives with [2] from PointerTo and without from a nil.
+    keyDims = GoReflect.OwnKeyDims(st, keyDims);
     keyDims ??= GoReflect.TypeStampedKeyDims(st);
     (nint[]?[]? declaredParamDims, GoSigDims? declaredSig) = GoReflect.DelegateTypeDims(st);
     funcParamDims = GoSigDims.UnionDims(funcParamDims, declaredParamDims);
     funcSig = GoSigDims.Union(declaredSig, funcSig);
-    if (funcSig is not null && GoReflect.KindOf(st) == GoReflect.Func) {
-        funcInChanDirs ??= funcSig.InDirs;
-        funcOutChanDirs ??= funcSig.OutDirs;
-    }
     if (keyDims is not null && GoReflect.KeyType(st) is { } keyType) {
         keyDims = GoReflect.ElementArrayDims(keyType, keyDims);
     }
@@ -223,6 +222,8 @@ public static ж<Type> synthType(System.Type? st, nint[]? arrayDims, nint[]?[]? 
         }
         arrayDims = declaredDims;
     }
+    // A direction past a named channel is dropped in the same way (GoReflect.OwnChanDirs): `*R` (type R <-chan int).
+    chanDirChain = GoReflect.OwnChanDirs(st, chanDirChain);
     if (GoReflect.TypeStampedChanDirChain(st) is { } stampedChain) {
         GoChanDir[]? carried = normalizeChanDirChain(chanDirChain);
         if (carried is not null && !carried.AsSpan().SequenceEqual(normalizeChanDirChain(stampedChain)!)) {
@@ -235,9 +236,8 @@ public static ж<Type> synthType(System.Type? st, nint[]? arrayDims, nint[]?[]? 
     funcInChanDirs = normalizeFuncChanDirs(funcInChanDirs);
     funcOutChanDirs = normalizeFuncChanDirs(funcOutChanDirs);
     // A signature that adds nothing to the key adds nothing at all (its parameter dims are funcParamDims), and only a func
-    // or a type whose elements reach one (GoSigDims.AsElement) has one.
-    if (funcSig is { KeyTail.Length: 0 } || funcSig is not null && GoReflect.KindOf(st) is not
-        (GoReflect.Func or GoReflect.Pointer or GoReflect.Slice or GoReflect.Map or GoReflect.Chan)) {
+    // type has one.
+    if (funcSig is { KeyTail.Length: 0 } || funcSig is not null && GoReflect.KindOf(st) != GoReflect.Func) {
         funcSig = null;
     }
     string dimsKey = descriptorDimsKey(arrayDims, funcParamDims, chanDirChain, keyDims, funcInChanDirs, funcOutChanDirs, funcSig);
@@ -569,7 +569,7 @@ public static ж<Type> TypeOf(any a) {
     // A FUNC value's per-position channel directions, read off its target method's [GoSigChanDir].
     (GoChanDir[]? inDirs, GoChanDir[]? outDirs) = kind == GoReflect.Func ? GoReflect.FuncChanDirs(a) : (null, null);
     // A FUNC value's func-typed parameters' signatures, read off its target method's [GoParamSigDims] or [GoSigDims].
-    GoSigDims? funcSig = kind == GoReflect.Func ? GoReflect.FuncSigDims(a) : GoReflect.ElementSignature(a)?.AsElement;
+    GoSigDims? funcSig = kind == GoReflect.Func ? GoReflect.FuncSigDims(a) : null;
     return synthType(dyn, dims, paramDims, chanCargo?.DirChain, keyDims, inDirs, outDirs, funcSig);
 }
 
@@ -849,31 +849,7 @@ internal static slice<ж<Type>> synthesizeFuncSide(ж<FuncType> Ꮡt, bool wantI
 // The descriptor of one func position: an array's dims, a channel's direction, or -- for a func-typed position whose
 // signature the cargo carries -- that func type's own parameter dims and signature, handed down whole.
 public static ж<Type> funcPositionType(System.Type st, nint[]? dims, GoChanDir dir, GoSigDims? nested) {
-    return withSignature(synthType(st, dims, null, dir), nested);
-}
-
-// withSignature is t with the signature of the func type that t is or that its elements reach, `[]F`, `map[K]F`, `*F` or
-// `chan F`: t itself for null.
-public static ж<Type> withSignature(ж<Type> Ꮡt, GoSigDims? signature) {
-    if (signature is null || Ꮡt == nil || Ꮡt.Value.sysType is not { } st) {
-        return Ꮡt;
-    }
-    return GoReflect.KindOf(st) == GoReflect.Func
-        ? synthType(st, null, signature.Ins, null, null, signature.InDirs, signature.OutDirs, signature)
-        : synthType(st, Ꮡt.Value.arrayDims, null, Ꮡt.Value.chanDirChain, Ꮡt.Value.keyDims, null, null, signature.AsElement);
-}
-
-// signatureOf is what withSignature gave t, or a func type's own lengths and directions, or null.
-public static GoSigDims? signatureOf(ж<Type> Ꮡt) {
-    if (Ꮡt == nil) {
-        return null;
-    }
-    ref var t = ref Ꮡt.Value;
-    if (t.Kind() != Func) {
-        return t.funcSig?.OutSig(0);
-    }
-    return t.funcParamDims is null && t.funcSig is null && t.funcInChanDirs is null && t.funcOutChanDirs is null ? null
-        : new GoSigDims(t.funcParamDims, t.funcSig?.Outs, t.funcSig?.NestedIns, t.funcSig?.NestedOuts, t.funcInChanDirs, t.funcOutChanDirs);
+    return nested is null ? synthType(st, dims, null, dir) : synthType(st, null, nested.Ins, null, null, null, null, nested);
 }
 
 } partial class abiᴛFuncType {
@@ -942,7 +918,7 @@ public static ж<Type> Elem(this ж<Type> Ꮡt) {
     // key cargo can only be the key of the map its element chain reaches (a defined `type SM []map[[2]int]bool`
     // is stamped [2], reflect.SliceOf carries its element's). A MAP consumes them as its own key's.
     nint[]? elemKeyDims = kind == Pointer || kind == Slice || kind == Array || kind == Chan ? Ꮡt.Value.keyDims : null;
-    return withSignature(synthType(elem, elemDims, null, elemChanDirChain, elemKeyDims), signatureOf(Ꮡt));
+    return synthType(elem, elemDims, null, elemChanDirChain, elemKeyDims);
 }
 
 // ChanDir returns the direction of t if t is a channel type, otherwise InvalidDir.

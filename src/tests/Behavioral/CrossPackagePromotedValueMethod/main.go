@@ -68,4 +68,6 @@ func main() {
 	// The same-package control.
 	w := Wrap{localBase{21}}
 	fmt.Println(w.Twice())
+
+	deferredCalls()
 }

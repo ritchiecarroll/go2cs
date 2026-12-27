@@ -46,6 +46,8 @@ public class ForeignCopyBoundValueAdapterTests
 
             public class GoCopyBoundAttribute : System.Attribute { }
 
+            public class GoEmbeddedAttribute : System.Attribute { }
+
             public class GoPromotedHostAttribute : System.Attribute
             {
                 public GoPromotedHostAttribute(System.Type @struct) { }
@@ -85,10 +87,12 @@ public class ForeignCopyBoundValueAdapterTests
                     int Name();
                 }
 
-                // A generic struct that embeds Namer and declares its own Name, which shadows the promoted one.
+                // A generic struct that embeds Namer and declares its own Name, which shadows the promoted one. The attribute
+                // says that the field is embedded: the /*embed*/ comment does not reach the image, and without either the
+                // generator takes Namer for an ordinary field, so that the test has nothing to tell.
                 public partial struct W<T>
                 {
-                    public Namer Namer;
+                    [GoEmbedded] public Namer Namer;
                     public T V;
                 }
 

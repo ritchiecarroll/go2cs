@@ -37,7 +37,7 @@ internal static reflect.Type key(reflect.Type t) {
 
 internal static void main() {
     var byType = reflect.TypeFor<PF>();
-    var byValue = reflect.ValueOf(new PF(F: GoReflect.WithElemKeyDims([GoReflect.WithMapKeyDims(new map<array<nint>, bool>{[array<nint>([1, 2])] = true}, 2)], 2)));
+    var byValue = reflect.ValueOf(new PF(F: GoReflect.WithElemKeyDims(slice<map<array<nint>, bool>>([GoReflect.WithMapKeyDims(new map<array<nint>, bool>{[array<nint>([1, 2])] = true}, 2)]), 2)));
     for (nint i = 0; i < byType.NumField(); i++) {
         var f = byType.Field(i);
         if (f.Name == "V"u8) {
@@ -83,7 +83,7 @@ internal static void identity() {
         new("F grown", 1, grown()),
         new("A lit", 2, array<map<array<nint>, bool>>(2, [GoReflect.WithMapKeyDims(new map<array<nint>, bool>{[array<nint>([1, 2, 3, 4])] = true}, 4)])),
         new("A second", 2, array<map<array<nint>, bool>>([default, GoReflect.WithMapKeyDims(new map<array<nint>, bool>{[array<nint>([1, 2, 3, 4])] = true}, 4)])),
-        new("N lit", 3, GoReflect.WithElemKeyDims(slice<slice<map<array<nint>, bool>>>([GoReflect.WithElemKeyDims([GoReflect.WithMapKeyDims(new map<array<nint>, bool>{[array<nint>(5, [5])] = true}, 5)], 5)]), 5)),
+        new("N lit", 3, GoReflect.WithElemKeyDims(slice<slice<map<array<nint>, bool>>>([GoReflect.WithElemKeyDims(slice<map<array<nint>, bool>>([GoReflect.WithMapKeyDims(new map<array<nint>, bool>{[array<nint>(5, [5])] = true}, 5)]), 5)]), 5)),
         new("P empty", 4, Ꮡ(GoReflect.WithElemKeyDims(slice<map<array<nint>, bool>>([]), 6))),
         new("P lit", 4, Ꮡ(GoReflect.WithElemKeyDims(slice<map<array<nint>, bool>>([GoReflect.WithMapKeyDims(new map<array<nint>, bool>{[array<nint>(6, [6])] = true}, 6)]), 6))),
         new("C make", 5, new channel<map<array<nint>, bool>>(0, ChanCargo.Of(null, null, new nint[] { 7 }))),

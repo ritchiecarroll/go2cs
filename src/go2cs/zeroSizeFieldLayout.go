@@ -421,12 +421,12 @@ func (v *Visitor) markZeroSizeMethodReceiver(sel *ast.SelectorExpr) {
 // whose hops are `[UnscopedRef] ref` properties, so the chain is a ref into the base's own storage. A hop that is a
 // readonly zero-size embed (zeroSizeEmbedAccessor) renders through its accessor instead, `Owner.ᏑZ(ref <chain>)`.
 // Without one the rendering is exactly the dotted chain the callers always emitted.
-func (v *Visitor) promotedHopChain(base string, baseType types.Type, hopFields []*types.Var, x ast.Expr) string {
+func (v *Visitor) promotedHopChain(base string, baseType types.Type, hopFields []*types.Var) string {
 	expr, owner := base, baseType
 
 	for _, hop := range hopFields {
 		// The member access keeps a keyword-named embed's '@' escape (`x.@base`); the `Ꮡ` accessor drops it.
-		member := v.structFieldMemberName(&ast.Ident{Name: hop.Name()}, x)
+		member := embedHopName(hop, owner)
 		name := removeLeadingSanitizationMarker(member)
 
 		if accessor, ok := v.zeroSizeEmbedAccessor(owner, hop, name); ok {

@@ -13,15 +13,15 @@ public static void Inc(this ref S s) { s.n++; }
 partial struct Sl /*[]S*/;
 
 internal static void parenDeref(this ref Sl r) {
-    ((r))[1].Inc();
-    var p = Ꮡ(((r)), 0);
+    (r)[1].Inc();
+    var p = Ꮡ((r), 0);
     p.n += 10;
 }
 
 partial struct Arr /*[2]S*/;
 
 internal static void parenDeref(this ref Arr r) {
-    ((r))[1].Inc();
+    (r)[1].Inc();
     ((r))[0].Inc();
 }
 
@@ -33,7 +33,7 @@ internal static partial void parenIdent(this ref Arr r) {
 
 partial struct Ms /*map[@string, ж<S>]*/;
 
-internal static void parenDeref(this ref Ms r) { ((r))["a"].Inc(); }
+internal static void parenDeref(this ref Ms r) { (r)["a"].Inc(); }
 
 partial struct C {
     internal S x;

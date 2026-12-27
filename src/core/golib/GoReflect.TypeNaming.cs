@@ -147,22 +147,6 @@ public static partial class GoReflect
         if (t is not null && (funcInChanDirs is not null || funcOutChanDirs is not null || funcParamDims is not null || funcSig is not null) && isUnnamedFuncType(t))
             return goFuncTypeString(t, funcInChanDirs, funcOutChanDirs, funcParamDims, funcSig);
 
-        // A type whose elements reach a func type carries the func's signature (GoSigDims.AsElement).
-        if (t is not null && funcSig?.OutSig(0) is { } reached && !HasGoName(t) && ElementType(t) is { } elem)
-        {
-            string prefix = KindOf(t) switch
-            {
-                Pointer => "*",
-                Slice => "[]",
-                Chan => "chan ",
-                Map => "map[" + GoTypeName(KeyType(t)) + "]",
-                _ => ""
-            };
-
-            if (prefix.Length > 0)
-                return prefix + funcPositionName(elem, null, 0, null, reached);
-        }
-
         return GoTypeName(t, arrayDims, chanDirChain, keyDims);
     }
 
@@ -435,10 +419,7 @@ public static partial class GoReflect
     private static string funcPositionName(Type type, GoChanDir[]? dirs, int i, nint[]? dims, GoSigDims? nested)
     {
         if (nested is not null && isUnnamedFuncType(type))
-            return goFuncTypeString(type, nested.InDirs, nested.OutDirs, nested.Ins, nested);
-
-        if (nested is not null)
-            return GoTypeName(type, null, null, null, null, null, null, nested.AsElement);
+            return goFuncTypeString(type, null, null, nested.Ins, nested);
 
         GoChanDir dir = dirs is not null && i < dirs.Length ? dirs[i] : GoChanDir.Unstamped;
         return dir == GoChanDir.Unstamped ? GoTypeName(type, dims) : GoTypeName(type, dims, dir);
@@ -460,7 +441,7 @@ public static partial class GoReflect
 
             // The variadic slice's dims are its element's (a slice passes them unshifted).
             if (isVariadic && i == ins.Length - 1)
-                builder.Append("...").Append(funcPositionName(ElementType(ins[i])!, null, 0, dims, GoSigDims.InSigOf(funcSig, i)));
+                builder.Append("...").Append(GoTypeName(ElementType(ins[i]), dims));
             else
                 builder.Append(funcPositionName(ins[i], funcInChanDirs, i, dims, GoSigDims.InSigOf(funcSig, i)));
         }
@@ -514,9 +495,7 @@ public static partial class GoReflect
             if (i > 0)
                 builder.Append("; ");
 
-            string fieldType = fields[i].FuncSignature is { } signature
-                ? funcPositionName(fields[i].Type, null, 0, null, signature)
-                : GoTypeName(fields[i].Type, fields[i].ArrayDims);
+            string fieldType = GoTypeName(fields[i].Type, fields[i].ArrayDims);
 
             // Go names an EMBEDDED field after its type's unqualified name, and prints only the
             // type — so that coincidence is exactly how the embed is recognized here.

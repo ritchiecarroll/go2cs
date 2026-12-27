@@ -247,7 +247,7 @@ func (v *Visitor) applyTypedNilPointerBox(value ast.Expr, rendered string) strin
 		// be NULL must carry its type through a carrier, since the cast is erased at the box.
 		// Cast first, then carry — the cast is what makes the carrier's type word the Go one.
 		// See the file header.
-		return v.applyTypedNilFuncBox(valueType, v.funcExprNeverRendersNull(value), v.funcExprHasNoRecord(value), v.applyVariadicFuncBoxCast(valueType, rendered))
+		return v.applyTypedNilFuncBox(valueType, v.funcExprNeverRendersNull(value), v.applyVariadicFuncBoxCast(valueType, rendered))
 	}
 
 	return v.withPointerBoundaryAccessor(value, rendered)
@@ -273,8 +273,7 @@ func (v *Visitor) withPointerBoundaryAccessor(value ast.Expr, rendered string) s
 // needs none. One that may be null takes typedNilBoxAccessorFor. One that provably is not, `&x`, takes the same
 // accessor when its pointee is a slice or map that reaches an unnamed array, `Ꮡx.OrTypedNil(2L)`: x may hold
 // a nil, which names no length, and the static type written here is the last place that does
-// (`x := [][2]int(nil); json.Unmarshal(doc, &x)` decoded empty arrays). So does one whose pointee is a func type with a
-// length or a direction in its signature, `Ꮡf.OrTypedNil("func([2])")`, and new of one. It covers whatever put the nil there, a
+// (`x := [][2]int(nil); json.Unmarshal(doc, &x)` decoded empty arrays). It covers whatever put the nil there, a
 // conversion, a parameter, a result, a field, an element. new(T) carries its lengths already (@newOfDims).
 func (v *Visitor) pointerBoundaryAccessor(value ast.Expr) string {
 	valueType := v.getType(value, false)
@@ -283,24 +282,11 @@ func (v *Visitor) pointerBoundaryAccessor(value ast.Expr) string {
 		return typedNilBoxAccessorFor(valueType)
 	}
 
-	if v.isAddressOf(value) && pointeeHidesArrayDims(valueType) || pointeeSigDims(valueType) != "" && (v.isAddressOf(value) || v.isNewCall(value)) {
+	if v.isAddressOf(value) && pointeeHidesArrayDims(valueType) {
 		return typedNilBoxAccessorFor(valueType)
 	}
 
 	return ""
-}
-
-// isNewCall reports whether an expression is a call of the builtin new.
-func (v *Visitor) isNewCall(expr ast.Expr) bool {
-	call, ok := ast.Unparen(expr).(*ast.CallExpr)
-
-	if !ok {
-		return false
-	}
-
-	ident, ok := ast.Unparen(call.Fun).(*ast.Ident)
-
-	return ok && ident.Name == "new" && v.identIsUniverseBuiltin(ident)
 }
 
 // isAddressOf reports whether a pointer expression is `&x`, or a conversion of one.
@@ -407,7 +393,7 @@ func (v *Visitor) applyTypedNilPointerBoxToType(valueType types.Type, rendered s
 		// No AST expression to test, so the func arm takes its conservative answer — a tuple
 		// element deconstructed from a call result is exactly the shape that can be nil, and it is
 		// neither a literal nor a method group.
-		return v.applyTypedNilFuncBox(valueType, false, false, v.applyVariadicFuncBoxCast(valueType, rendered))
+		return v.applyTypedNilFuncBox(valueType, false, v.applyVariadicFuncBoxCast(valueType, rendered))
 	}
 
 	return rendered + "." + typedNilBoxAccessorFor(valueType)
@@ -707,25 +693,9 @@ func (v *Visitor) unsafePointerExprNeverRendersNull(expr ast.Expr) bool {
 // therefore pins the dynamic type only for a NON-null func — which is why this runs AFTER it, over
 // the cast's result, so the carrier's type word is the Go func type rather than C#'s natural one.
 //
-// A func type with an array or a one-way channel in its signature passes that signature, `OrTypedNilFunc("func([2])(->)")`
-// (paramSigDims): the delegate type has neither, and here the static type still names them. It is asked of a func that
-// cannot be null too, when the value itself has no record of them (funcExprHasNoRecord), cast to its delegate type first.
-//
-// A no-op for every other value shape, and for every other func that provably cannot be null.
-func (v *Visitor) applyTypedNilFuncBox(valueType types.Type, neverNull bool, noRecord bool, rendered string) string {
-	if rendered == "" || valueType == nil {
-		return rendered
-	}
-
-	if signature := paramSigDims(valueType); signature != "" && (!neverNull || noRecord) {
-		if neverNull {
-			rendered = fmt.Sprintf("(%s)(%s)", v.getCSharpTypeName(valueType), rendered)
-		}
-
-		return "(" + rendered + ")." + strings.TrimSuffix(TypedNilFuncAccessor, ")") + "\"" + signature + "\")"
-	}
-
-	if neverNull {
+// A no-op for every value shape but a func, and for a func that provably cannot be null.
+func (v *Visitor) applyTypedNilFuncBox(valueType types.Type, neverNull bool, rendered string) string {
+	if rendered == "" || valueType == nil || neverNull {
 		return rendered
 	}
 
@@ -740,27 +710,6 @@ func (v *Visitor) applyTypedNilFuncBox(valueType types.Type, neverNull bool, noR
 	// (`((ж<T>)nil)`); a func's nil CONVERSION does not, and that is exactly the shape this arm
 	// exists for. Measured on the emitted C#, not reasoned about.
 	return "(" + rendered + ")." + TypedNilFuncAccessor
-}
-
-// funcExprHasNoRecord reports whether a func value that cannot be null is one whose signature nothing records: a method
-// bound to a receiver, `x.M`, or an interface's method expression, `I.M`. The lengths and directions of a declared func are
-// recorded with it, and a func literal states its own.
-func (v *Visitor) funcExprHasNoRecord(expr ast.Expr) bool {
-	switch expr := expr.(type) {
-	case *ast.ParenExpr:
-		return v.funcExprHasNoRecord(expr.X)
-	case *ast.SelectorExpr:
-		selection, ok := v.info.Selections[expr]
-		return ok && (selection.Kind() == types.MethodVal || selection.Kind() == types.MethodExpr && types.IsInterface(selection.Recv()))
-	case *ast.CallExpr:
-		if len(expr.Args) == 1 {
-			if isConversion, _ := v.isTypeConversion(expr); isConversion {
-				return v.funcExprHasNoRecord(expr.Args[0])
-			}
-		}
-	}
-
-	return false
 }
 
 // funcExprNeverRendersNull reports whether a func-typed expression's RENDERING provably cannot be a
@@ -864,19 +813,9 @@ func (v *Visitor) funcExprNeverRendersNull(expr ast.Expr) bool {
 // a map miss, a receive from a closed channel. A type assertion reads the direction (chanAssertDirections), so the box
 // takes it from the static type here, whatever produced the value: `AsRecvOnly()`, or the whole cargo when the element
 // is itself a channel or an array.
-//
-// One whose elements reach a func type with a length or a direction in its signature passes the signature,
-// `fs.OrTypedNil("func([2])")` (chainSigDims), whatever produced it: no creation site records it.
 func typedNilContainerAccessorFor(t types.Type) string {
 	if t == nil {
 		return ""
-	}
-
-	switch types.Unalias(t).(type) {
-	case *types.Chan, *types.Slice, *types.Map:
-		if signature := chainSigDims(t); signature != "" {
-			return "OrTypedNil(\"" + signature + "\")"
-		}
 	}
 
 	switch container := types.Unalias(t).(type) {
@@ -950,7 +889,7 @@ func (v *Visitor) applyTypedNilContainerBox(value ast.Expr, rendered string) str
 		return rendered
 	}
 
-	if v.containerExprNeverRendersNil(value) && !nestedSliceOfArrays(v.getType(value, false)) && chainSigDims(v.getType(value, false)) == "" {
+	if v.containerExprNeverRendersNil(value) && !nestedSliceOfArrays(v.getType(value, false)) {
 		return rendered
 	}
 

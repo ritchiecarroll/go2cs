@@ -71,7 +71,7 @@ public static partial class lib_package
     // <TypeAccessibility>
     public partial struct Base {}
     [GoValueClone("Val", "GInner")] public partial struct Box<T> {}
-    public partial struct DB<T> {}
+    [GoValueClone("Value")] public partial struct DB<T> {}
     public partial struct DI {}
     public partial struct Def {}
     public partial struct Def2 {}

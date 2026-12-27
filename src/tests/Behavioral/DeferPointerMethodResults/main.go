@@ -12,6 +12,7 @@
 // re-assigned after the defer, where Go still runs the method on the receiver the defer statement saw; and
 // on a method's own pointer receiver; on a value local that does not escape (a later defer reads it), a
 // parenthesized receiver, and a generic type's pointer method.
+// promoted.go: a pointer method promoted through a value embed, on an element or behind a pointer field.
 // Controls: a value-receiver method with a result, and a result-returning pointer method started by a go
 // statement, which keeps its lambda (goǃ takes Actions only).
 package main
@@ -135,4 +136,5 @@ func main() {
 	goControl(a, done)
 	<-done
 	fmt.Println("go control:", a.n)
+	promoted()
 }

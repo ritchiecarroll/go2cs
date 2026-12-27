@@ -390,6 +390,9 @@ public static partial class testing_package
         @string TempDir();
         context_package.Context Context();
         io_package.Writer Output();
+
+        // Go's unexported method, which keeps other packages from implementing TB but by embedding one.
+        void @private() { }
     }
 
     /// <summary>

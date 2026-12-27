@@ -41,6 +41,8 @@ type pt struct {
 	name string
 }
 
+type flags struct{ list []map[[2]int]bool }
+
 type names []string
 
 var pkg = []int{1, 2}
@@ -76,6 +78,9 @@ func main() {
 		println(v)
 	}
 	data := unsafe.SliceData([]byte{20})
+	key := flags{list: []map[[2]int]bool{}}
+	key.list = []map[[2]int]bool{nil}
+	println(len(key.list))
 	println(len(local), len(nested), len(p.xs), len(q.xs), len(m), len(withCall), len(empty), len(n), len(fn()))
 	println(len(pkg), len(pkgTyped), pkgAny != nil, len(one()), data != nil)
 }
@@ -188,6 +193,9 @@ func ranges() {
 		`slice<nint>([18])`,
 		`range(slice<nint>([19]))`,
 		`@unsafe.SliceData(slice<byte>([20]))`, // a builtin reached through its package
+		// Wrapped by a generic recorder of the map key's lengths, which gives a bare literal no target (CS0411).
+		`new flags(list: GoReflect.WithElemKeyDims(slice<map<array<nint>, bool>>([]), 2))`,
+		`key.list = GoReflect.WithElemKeyDims(slice<map<array<nint>, bool>>([default]), 2);`,
 	} {
 		if !strings.Contains(mainCs, want) {
 			t.Errorf("want %q: an untargeted slice literal keeps the builtin:\n%s", want, mainCs)

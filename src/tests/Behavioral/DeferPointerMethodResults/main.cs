@@ -182,6 +182,7 @@ internal static void main() {
     goControl(a, done);
     ᐸꟷ(done);
     fmt.Println("go control:", a.n);
+    promoted();
 }
 
 } // end main_package

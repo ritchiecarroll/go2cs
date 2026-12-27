@@ -31,7 +31,7 @@ internal static partial void main() {
 
     var c = time.After;
     Func<time.Duration, /*<-*/channel<time.Time>> d = time.After;
-    fmt.Println("imported := ", show((c).OrTypedNilFunc("func()(<-)")), "| var = ", show((d).OrTypedNilFunc("func()(<-)")));
+    fmt.Println("imported := ", show((c).OrTypedNilFunc()), "| var = ", show((d).OrTypedNilFunc()));
     fmt.Println("imported any:", show(time.After));
     _ = (Func<time.Duration, /*<-*/channel<time.Time>>)(time.After);
 

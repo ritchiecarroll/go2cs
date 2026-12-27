@@ -252,7 +252,7 @@ internal static void use<T, TΔcloser>(this ж<box<T, TΔcloser>> Ꮡb, T next)
     ref var b = ref Ꮡb.DerefOrNull();
 
     TΔcloser.Close(b.c);
-    defer(ᴛ0 => TΔcloser.Close(ᴛ0), Ꮡb.Value.c, ref ᒐ);
+    defer(ᴛ0 => TΔcloser.Close(ᴛ0), Ꮡb.Value.c.ΔReceiver(), ref ᒐ);
     b.c = next.ΔCopy();
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
@@ -262,7 +262,7 @@ internal static partial void spawn<T, TΔcloser>(this ref box<T, TΔcloser> b, T
     next = next.ΔCopy();
 
     var gate = new channel<bool>(0);
-    goǃ((ᴛ0, ᴛ1, ᴛ2) => TΔcloser.Pass(ᴛ0, ᴛ1, ᴛ2), b.c, gate, done);
+    goǃ((ᴛ0, ᴛ1, ᴛ2) => TΔcloser.Pass(ᴛ0, ᴛ1, ᴛ2), b.c.ΔReceiver(), gate, done);
     b.c = next.ΔCopy();
     gate.ᐸꟷ(true);
     ᐸꟷ(done);

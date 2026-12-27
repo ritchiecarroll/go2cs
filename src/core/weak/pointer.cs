@@ -145,7 +145,7 @@ partial class weak_package {
 // If a weak pointer is created from an object that becomes reachable again due
 // to a finalizer, that weak pointer will not compare equal with weak pointers
 // created before it became unreachable.
-public partial struct Pointer<T> : IEquatable<Pointer<T>>
+public partial struct Pointer<T> : IEquatable<Pointer<T>>, IGoDeepEquatable
 {
     // Go stores an unsafe.Pointer to the runtime's canonical weak HANDLE for the address — never the
     // address itself. Holding the indirection is what makes the three equality clauses in the doc
@@ -163,6 +163,9 @@ public partial struct Pointer<T> : IEquatable<Pointer<T>>
     public bool Equals(Pointer<T> other) => ReferenceEquals(u, other.u);
 
     public override bool Equals(object? obj) => obj is Pointer<T> other && Equals(other);
+
+    // reflect.DeepEqual: Go's field is an unsafe.Pointer, which it compares as an address, as `==` does.
+    bool IGoDeepEquatable.GoDeepEquals(object other) => Equals(other);
 
     // Identity hash, matching the identity equality above. RuntimeHelpers rather than u.GetHashCode()
     // so it stays an identity hash whatever handle<T> may grow later, and answers 0 for a nil u.

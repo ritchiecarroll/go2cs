@@ -382,7 +382,7 @@ func (v *Visitor) visitSelectStmtCore(selectStmt *ast.SelectStmt, label string) 
 									temp := v.getTempVarName(valueAssignTempRoot(lhs))
 									starContext := DefaultStarExprContext()
 									starContext.inLhsAssign = true
-									target := valueAssignTarget(lhs, lhsType, v.convExpr(lhs, []ExprContext{starContext}))
+									target := v.valueAssignTarget(lhs, lhsType, v.convExpr(lhs, []ExprContext{starContext}))
 
 									v.outputBuilder.WriteString("var " + temp)
 									commBoxDecls = append(commBoxDecls, valueAssignCall(valueAssignMethod(lhsType), target, temp)+";")

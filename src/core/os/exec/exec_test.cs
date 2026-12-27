@@ -1002,7 +1002,7 @@ public static partial void TestExtraFilesRace(ж<testing.T> t) {
         }
         return f;
     }
-    [GoFunc("TestExtraFilesRace.func3")] [return: GoSigDims("func(,->)")] void runCommand(ж<Δexec.Cmd> c, channel/*<-*/<@string> @out) {
+    [GoFunc("TestExtraFilesRace.func3")] void runCommand(ж<Δexec.Cmd> c, channel/*<-*/<@string> @out) {
         var (bout, err) = c.CombinedOutput();
         if (err != nil) {
             @out.ᐸꟷ("ERROR:"u8 + err.Error());

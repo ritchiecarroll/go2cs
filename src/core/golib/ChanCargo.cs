@@ -33,8 +33,17 @@ namespace go;
     /// </summary>
     public readonly nint[]? KeyDims;
 
-    private ChanCargo(GoChanDir[]? dirChain, nint[]? elemDims, nint[]? keyDims = null)
+    /// <summary>
+    /// The channel's direction is NOT KNOWN: a nil channel that reflect read out of an element (a slice's, an array's, a map's),
+    /// a func result or a pointee, or that a generic function puts into an interface as its <c>T</c>. The managed type does not
+    /// say there which of <c>chan T</c>, <c>&lt;-chan T</c> and <c>chan&lt;- T</c> it is, so the value equals, and asserts to, each of
+    /// the three (<see cref="Unknown"/>).
+    /// </summary>
+    public readonly bool DirectionUnknown;
+
+    private ChanCargo(GoChanDir[]? dirChain, nint[]? elemDims, nint[]? keyDims = null, bool directionUnknown = false)
     {
+        DirectionUnknown = directionUnknown;
         DirChain = dirChain;
         ElemDims = elemDims;
         KeyDims = keyDims;
@@ -44,6 +53,7 @@ namespace go;
     // channel allocates nothing per instance.
     private static readonly ChanCargo s_send = new([GoChanDir.Send], null);
     private static readonly ChanCargo s_recv = new([GoChanDir.Recv], null);
+    private static readonly ChanCargo s_unknown = new(null, null, null, true);
 
     /// <summary>The cargo for a scalar direction, or <c>null</c> for the unstamped/bidirectional case.</summary>
     public static ChanCargo? Of(GoChanDir direction) => direction switch
@@ -52,6 +62,17 @@ namespace go;
         GoChanDir.Recv => s_recv,
         _ => null
     };
+
+    /// <summary>
+    /// <paramref name="cargo"/>, which names no direction, marked as one whose direction is not known: every reader sees an
+    /// unstamped channel, except that a comparison or an assertion takes any direction for the same.
+    /// </summary>
+    public static ChanCargo Unknown(ChanCargo? cargo) =>
+        cargo is null ? s_unknown : new ChanCargo(cargo.DirChain, cargo.ElemDims, cargo.KeyDims, true);
+
+    /// <summary>Whether a value carrying <paramref name="cargo"/> has the directions <paramref name="want"/>, or does not know its own.</summary>
+    internal static bool HasChain(ChanCargo? cargo, ReadOnlySpan<GoChanDir> want) =>
+        cargo is { DirectionUnknown: true } || SameDirections(cargo?.DirChain, want);
 
     /// <summary>The cargo for a full chain and dims, or <c>null</c> when both are absent.</summary>
     public static ChanCargo? Of(GoChanDir[]? dirChain, nint[]? elemDims) => Of(dirChain, elemDims, null);
@@ -103,7 +124,7 @@ namespace go;
         if (cargo is null)
             return want is GoChanDir.Both or GoChanDir.Unstamped;
 
-        return DirectionAt(cargo.DirChain, 0) == (want == GoChanDir.Unstamped ? GoChanDir.Both : want);
+        return cargo.DirectionUnknown || DirectionAt(cargo.DirChain, 0) == (want == GoChanDir.Unstamped ? GoChanDir.Both : want);
     }
 
     /// <summary>

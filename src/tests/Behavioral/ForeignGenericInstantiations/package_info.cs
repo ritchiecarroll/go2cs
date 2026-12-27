@@ -108,11 +108,11 @@ public static partial class main_package
     [GoBoxViews] internal partial struct defined {}
     [GoBoxViews] internal partial struct definedG<V> {}
     [GoValueClone("tag")] internal partial struct gbase<T> {}
-    [GoBoxViews] internal partial struct gdefined<T> {}
+    [GoBoxViews] [GoValueClone("Value")] internal partial struct gdefined<T> {}
     [GoBoxViews] [GoTypeArgs("T")] [GoValueClone("item")] internal partial struct labels<T, TΔStringer> {}
     [GoBoxViews] internal partial struct phantom<T> {}
     internal partial struct plain {}
-    [GoBoxViews] [GoTypeArgs("T")] internal partial struct tagged<T, TΔStringer> {}
+    [GoBoxViews] [GoTypeArgs("T")] [GoValueClone("Value")] internal partial struct tagged<T, TΔStringer> {}
     [GoBoxViews] internal partial struct wrapped {}
     // </TypeAccessibility>
 

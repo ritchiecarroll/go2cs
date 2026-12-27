@@ -32,6 +32,7 @@ import (
 	"go/constant"
 	"go/token"
 	"go/types"
+	"path/filepath"
 	"regexp"
 	"slices"
 	"sort"
@@ -209,6 +210,9 @@ func (v *Visitor) registerShapeWitnessInlineConstraint(tp *types.TypeParam, pred
 	if predicted == "" {
 		return
 	}
+
+	// An owner named like a C# keyword is escaped (`@double`), and its lift is not (`double_T`).
+	predicted = strings.TrimPrefix(predicted, "@")
 
 	captured := liftCapturedTypeParams(iface)
 	origin, _ := v.inlineConstraintOrigin(tp.Obj().Pkg(), iface, captured, predicted)
@@ -534,8 +538,13 @@ func shapeWitnessNamesOwnCarrier(tp *types.TypeParam) bool {
 }
 
 // shapeWitnessSelfUnforwardable reports whether a method of tp's self-referential constraint passes a value that shares
-// the element's own storage (`Children() []N`), which the proxy cannot forward (GO2CS2002) and a witness hands on as it is.
+// the element's own storage (`Children() []N`), which the proxy cannot forward (GO2CS2002) and a witness hands on as it is, or
+// whether the constraint has no proxy at all (constraintBeyondProxy).
 func shapeWitnessSelfUnforwardable(tp *types.TypeParam) bool {
+	if constraintBeyondProxy(tp) {
+		return true
+	}
+
 	interfaceName, iface, self, ok := selfReferentialConstraint(tp)
 
 	return ok && len(unforwardableConstraintMethods(interfaceName, iface, self)) > 0
@@ -1421,7 +1430,7 @@ func computeShapeWitnessSelectionFiles(pkg *packages.Package, include func(*ast.
 					continue
 				}
 
-				if arg := instance.TypeArgs.At(i); shapeWitnessNonNominal(arg) && !plain[origin] || shapeWitnessTakesValuePair(pkg.Types, arg, shapeWitnessInstantiatedConstraint(decl.tps[i], instance.TypeArgs)) {
+				if arg := instance.TypeArgs.At(i); shapeWitnessNonNominal(arg) && !plain[origin] || shapeWitnessNoClauseAdmits(pkg.Types, origin, decl.tps[i], arg, shapeWitnessInstantiatedConstraint(decl.tps[i], instance.TypeArgs)) {
 					kept[origin] = true
 				}
 			}
@@ -2638,6 +2647,23 @@ func shapeWitnessUnheldInterface(x, iface *types.Named, ifaceType *types.Interfa
 	return ""
 }
 
+// shapeWitnessOpenConstraint is openProxyConstraint for the pointer to elem, and for the pointer as the constraint's one
+// type argument, `I[*S]` as `f[T I[T]]` instantiates it. The methods of `I[T any] interface{ foo() }` do not name the
+// parameter, so they settle nothing, but the constraint at the pointer itself is one constraint for each element.
+func shapeWitnessOpenConstraint(elem, iface *types.Named) (open *types.Named, unforwardable string) {
+	open, unforwardable = openProxyConstraint(elem, iface)
+
+	if open != nil || iface.TypeArgs().Len() != 1 || !types.Identical(iface.TypeArgs().At(0), types.NewPointer(elem)) {
+		return open, unforwardable
+	}
+
+	if instance, err := types.Instantiate(nil, iface.Origin(), []types.Type{types.NewPointer(overOwnTypeParams(elem))}, false); err == nil {
+		return instance.(*types.Named), ""
+	}
+
+	return nil, unforwardable
+}
+
 // shapeWitnessPointerPair is the witness this package declares for the pointer x under the constraint iface.
 func (v *Visitor) shapeWitnessPointerPair(x *types.Pointer, iface *types.Named, ifaceType *types.Interface, render bool, form shapeWitnessForm) (string, string) {
 	elem, ok := types.Unalias(x.Elem()).(*types.Named)
@@ -2683,7 +2709,7 @@ func (v *Visitor) shapeWitnessPointerPair(x *types.Pointer, iface *types.Named, 
 	pairIface := iface
 
 	if iface.TypeArgs() != nil && iface.TypeArgs().Len() > 0 && elem.TypeArgs().Len() > 0 {
-		open, unforwardable := openProxyConstraint(elem, iface)
+		open, unforwardable := shapeWitnessOpenConstraint(elem, iface)
 
 		if open == nil {
 			return "", fmt.Sprintf("the pointer %s has no one pair witness for the generic constraint %s: %s", x, iface.Obj().Name(), unforwardable)
@@ -2696,7 +2722,7 @@ func (v *Visitor) shapeWitnessPointerPair(x *types.Pointer, iface *types.Named, 
 		// Without that term the pointer's own methods settle them (`[T any, M interface{ Move(T) T }]` over `*up`, whose
 		// `Move(int) int` makes T int and nothing else): one witness per pointer again.
 		if !ok {
-			if open, _ := openProxyConstraint(elem, iface); open != nil && types.Identical(open, iface) {
+			if open, _ := shapeWitnessOpenConstraint(elem, iface); open != nil && types.Identical(open, iface) {
 				term = x
 			}
 		}
@@ -3476,10 +3502,21 @@ func (v *Visitor) shapeWitnessSignature(method *types.Func) (string, string, str
 // segment a nearer namespace also declares is rooted, as `using meta = go.WitnessForeignPointerHome.meta_package;` is
 // in the same package. Unrooted, the namespace go.WitnessForeignPointerHome.nest.WitnessForeignPointerHome bound
 // `WitnessForeignPointerHome.meta_package` inside itself (CS0234, P3's read of the foreign-pointer pair).
+//
+// A func or map type is rendered element by element here, at any depth (inShapeWitnessDecl): its Go text spells another
+// package by its import name or path, and restic's `Load(fn func(rd io.Reader) error) error` was declared over
+// `Func<io.Reader, error>` (CS0246).
 func (v *Visitor) shapeWitnessDeclType(t types.Type) string {
+	saved := v.inShapeWitnessDecl
+	v.inShapeWitnessDecl = true
+	v.shapeWitnessLiftOwners = nil
 	rendered := convertToCSTypeName(v.getFullyQualifiedTypeName(t, false))
+	v.inShapeWitnessDecl = saved
 
-	for _, path := range shapeWitnessForeignPaths(t, v.pkg) {
+	// unsafe.Pointer is a basic type, so no path below names its package, and package_info.cs has no alias for it.
+	rendered = replaceQualifierAtTokenStart(rendered, "@unsafe.", "unsafe_package.")
+
+	for _, path := range append(shapeWitnessForeignPaths(t, v.pkg), v.shapeWitnessLiftOwners...) {
 		namespace := convertImportPathToNamespace(path, PackageSuffix)
 
 		if qualified := rootQualifyIfAmbiguous(namespace); qualified != namespace {
@@ -3488,6 +3525,134 @@ func (v *Visitor) shapeWitnessDeclType(t types.Type) string {
 	}
 
 	return rendered
+}
+
+// shapeWitnessAliasTarget spells the type that another package's alias stands for, where no `global using` here names the
+// alias (isUnpublishedForeignAlias). An unnamed struct or interface in it is named by the lift the alias's package uses
+// (shapeWitnessLift): this package does not import that one, so it has no lift of the type, and written out the type left
+// its marker in package_info.cs (CS1056).
+func (v *Visitor) shapeWitnessAliasTarget(t types.Type, isUnderlying bool) string {
+	saved := v.shapeWitnessAliasPackages
+
+	for next := t; ; {
+		alias, ok := next.(*types.Alias)
+
+		if !ok {
+			break
+		}
+
+		if pkg := alias.Obj().Pkg(); pkg != nil {
+			v.shapeWitnessAliasPackages = append(slices.Clone(v.shapeWitnessAliasPackages), pkg)
+		}
+
+		next = alias.Rhs()
+	}
+
+	defer func() { v.shapeWitnessAliasPackages = saved }()
+
+	return v.getFullyQualifiedTypeName(types.Unalias(t), isUnderlying)
+}
+
+// shapeWitnessLift is the public lift that the innermost package of shapeWitnessAliasPackages uses for the unnamed struct
+// or interface t: one it declares, or one an exported alias of it names in a package it imports. "" for any other type,
+// and where no package publishes a lift.
+func (v *Visitor) shapeWitnessLift(t types.Type) string {
+	switch x := t.(type) {
+	case *types.Struct:
+		if x.NumFields() == 0 {
+			return ""
+		}
+	case *types.Interface:
+		if x.Empty() {
+			return ""
+		}
+	default:
+		return ""
+	}
+
+	for _, pkg := range slices.Backward(v.shapeWitnessAliasPackages) {
+		meta, ok := importPackageDirs[pkg.Path()]
+
+		if !ok {
+			continue
+		}
+
+		owner, name := pkg, ""
+
+		if v.loadImportLiftRecords(pkg, meta) {
+			name = declaredPublicCompositeLift(pkg, filepath.Clean(meta.Dir), t)
+		}
+
+		if name == "" {
+			owner, name = v.liftNamedByAlias(pkg, t)
+		}
+
+		if name != "" {
+			v.shapeWitnessLiftOwners = append(v.shapeWitnessLiftOwners, owner.Path())
+			return importedLiftCodeName(owner, name)
+		}
+	}
+
+	return ""
+}
+
+// declaredPublicCompositeLift is the public lift pkg declares for a struct or interface identical to t, or "".
+func declaredPublicCompositeLift(pkg *types.Package, key string, t types.Type) string {
+	switch x := t.(type) {
+	case *types.Struct:
+		name, _ := declaredPublicLift(pkg, key, x)
+		return name
+	case *types.Interface:
+		for _, identical := range packageIdenticalInterfaces(pkg, x) {
+			packageLock.Lock()
+			name := importedDynamicTypeNames[key][identical.String()]
+			public := name != "" && importedPublicLiftNames[key][name]
+			packageLock.Unlock()
+
+			if public {
+				return name
+			}
+		}
+	}
+
+	return ""
+}
+
+// liftNamedByAlias returns the lift that the record of an exported alias of pkg, identical to t, names in a package pkg
+// imports, and that package: the lift pkg's own code reuses. pkg is no direct import of this package, so its alias
+// records are read here and not kept.
+func (v *Visitor) liftNamedByAlias(pkg *types.Package, t types.Type) (*types.Package, string) {
+	info, ok := getImportPackageInfo([]string{pkg.Path()}, v.options)[pkg.Path()]
+
+	if !ok || info.Err != nil {
+		return nil, ""
+	}
+
+	lines, ok := importPackageInfoLines(info, v.options)
+
+	if !ok {
+		return nil, ""
+	}
+
+	records, err := parseExportedTypeAliasLines(lines)
+
+	if err != nil {
+		return nil, ""
+	}
+
+	for _, record := range records {
+		obj, ok := pkg.Scope().Lookup(record[0]).(*types.TypeName)
+
+		if !ok || !obj.IsAlias() || !types.Identical(types.Unalias(obj.Type()), t) {
+			continue
+		}
+
+		if owner, name := liftDeclaringPackage(pkg, record[1]); owner != nil {
+			return owner, name
+		}
+	}
+
+	return nil, ""
 }
 
 // shapeWitnessForeignPaths are the import paths, in first-met order, of the packages other than pkg that declare a

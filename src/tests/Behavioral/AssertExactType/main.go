@@ -378,4 +378,5 @@ func main() {
 	generic()
 	zeros()
 	literals()
+	failures()
 }

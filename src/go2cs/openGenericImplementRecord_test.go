@@ -279,8 +279,8 @@ func main() {
 // instantiated (pairFunc) had no adapter, and the cast site composed the interface's argument list into the class
 // name, `valueFuncᴠValue<T><T>` (CS1526, k8s.io/kube-openapi's pkg/cached). A permutation (swapFunc[K, E] as
 // Pair[E, K]) is recorded too, naming the interface's arguments by the type's parameter positions,
-// `InterfaceArguments = new[] { 1, 0 }`, so go2cs-gen rebuilds `swapFuncᴠPair<K, E> : Pair<E, K>`. Control: a
-// non-identity mapping (listFunc[T] as Value[[]T]) gets no definition record, since a position cannot name []T.
+// `InterfaceArguments = new[] { 1, 0 }`, so go2cs-gen rebuilds `swapFuncᴠPair<K, E> : Pair<E, K>`. A mapping
+// that no position can name (listFunc[T] as Value[[]T]) spells the interface with golib's placeholder for T.
 func TestGenericFuncTypeOverOwnParamsIsRecordedByDefinition(t *testing.T) {
 	isolateConverterPathGlobals(t)
 
@@ -358,19 +358,14 @@ func main() {
 		"[assembly: GoImplement(typeof(valueFunc<>), typeof(Value<>))]",
 		"[assembly: GoImplement(typeof(pairFunc<,>), typeof(Pair<,>))]",
 		"[assembly: GoImplement(typeof(swapFunc<,>), typeof(Pair<,>), InterfaceArguments = new[] { 1, 0 })]",
+		"[assembly: GoImplement(typeof(listFunc<>), typeof(Value<slice<go.golib.GoTypeParameter0>>))]",
 	} {
 		if !strings.Contains(info, want) {
 			t.Errorf("package_info.cs is missing %s", want)
 		}
 	}
 
-	for _, unwanted := range []string{"typeof(listFunc<>)"} {
-		if strings.Contains(info, unwanted) {
-			t.Errorf("package_info.cs records a mapping go2cs-gen cannot rebuild (%s)", unwanted)
-		}
-	}
-
-	for _, want := range []string{"new valueFuncᴠValue<T>(", "new pairFuncᴠPair<K, E>(", "new swapFuncᴠPair<K, E>("} {
+	for _, want := range []string{"new valueFuncᴠValue<T>(", "new pairFuncᴠPair<K, E>(", "new swapFuncᴠPair<K, E>(", "new listFuncᴠValue<T>("} {
 		if !strings.Contains(source, want) {
 			t.Errorf("main.cs is missing %s", want)
 		}

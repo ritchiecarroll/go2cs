@@ -154,14 +154,6 @@ public static partial class GoReflect
 
     private static readonly ConcurrentDictionary<Type, NilFuncValue> s_canonicalNilFuncs = new();
 
-    /// <summary>The canonical nil of a func type with <paramref name="signature"/>, one for each of the two.</summary>
-    public static object CanonicalNilFunc(Type delegateType, golib.GoSigDims? signature) =>
-        signature is null || signature.IsEmpty
-            ? CanonicalNilFunc(delegateType)
-            : s_signedNilFuncs.GetOrAdd((delegateType, signature.Text), static (key, signature) => new NilFuncValue(key.Item1, signature), signature);
-
-    private static readonly ConcurrentDictionary<(Type, string), NilFuncValue> s_signedNilFuncs = new();
-
     /// <summary>
     /// The canonical nil func <paramref name="value"/> stands for in INTERFACE space, or <c>null</c>
     /// when it stands for none. Tier 2: a seam for the converted reflect packages, not a user API.
@@ -1175,7 +1167,10 @@ public static partial class GoReflect
     {
         return s_wrapperConstructors.GetOrAdd(t, static type =>
         {
-            if (goTypeMarkerOf(type) is null)
+            // Only a type written over another names its underlying type on the marker. A struct's own marker is empty, or
+            // "dyn" for an unnamed one, and its constructor over its fields, with one field, has the shape sought here:
+            // taken for a wrapper's, it made an int convertible to struct{ N int }, and assignable to it.
+            if (goTypeMarkerOf(type) is not { Definition: { Length: > 0 } and not "dyn" })
                 return null;
 
             bool sized = typeof(IMap).IsAssignableFrom(type) || typeof(IChannel).IsAssignableFrom(type);

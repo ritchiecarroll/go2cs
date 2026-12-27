@@ -1518,5 +1518,5 @@ func namespaceWithDirectorySegment(namespace, importPath, name string) string {
 		return namespace
 	}
 
-	return namespace + "." + getCoreSanitizedIdentifier(joinDigitLeadingParts(tail))
+	return namespace + "." + declaredNamespaceElement(tail)
 }

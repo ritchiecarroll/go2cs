@@ -26,6 +26,9 @@ type Holds struct{ Gate }
 
 type HoldsPointer struct{ *Holds }
 
+// Named has Gate from Holds, which it is defined over.
+type Named Holds
+
 type Both struct {
 	Gate
 	Mark

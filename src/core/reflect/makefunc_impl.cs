@@ -13,7 +13,6 @@
 using go;
 using System;
 using abi = go.@internal.abi_package;
-using GoSigDims = go.golib.GoSigDims;
 
 // Hand-finished conversion (the reflection bridge — Phase 4, MakeFunc). The auto body is runtime
 // machinery end to end: it reinterprets the descriptor into a funcType sub-record no synthesized
@@ -115,7 +114,7 @@ public static Value MakeFunc(Type typ, Func<slice<Value>, slice<Value>> fn) {
             if (dir is GoChanDir.Send or GoChanDir.Recv && arg is IChannel { Direction: GoChanDir.Unstamped } given) {
                 arg = GoReflect.WithChanCargo(arg, ChanCargo.Of([dir], given.Cargo?.ElemDims));
             }
-            args[i] = withSignature(makeTypedValue(arg, ins[i], dims, default, dir), GoSigDims.InSigOf(Ꮡt.Value.funcSig, i));
+            args[i] = makeTypedValue(arg, ins[i], dims, default, dir);
         }
         slice<Value> results = fn(args);
         if (len(results) != outs.Length) {

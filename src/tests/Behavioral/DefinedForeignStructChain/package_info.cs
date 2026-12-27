@@ -87,11 +87,11 @@ public static partial class main_package
     internal partial struct ownBox {}
     internal partial struct ownDeep {}
     internal partial struct ownDuo {}
-    internal partial struct ownGen<T> {}
+    [GoValueClone("Value")] internal partial struct ownGen<T> {}
     internal partial struct ownInt {}
     internal partial struct ownInts {}
     internal partial struct ownNest {}
-    internal partial struct ownPair<T> {}
+    [GoValueClone("Value")] internal partial struct ownPair<T> {}
     internal partial struct ownStr {}
     internal partial struct plain {}
     internal partial struct unnamed_lit {}

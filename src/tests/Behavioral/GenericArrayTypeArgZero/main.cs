@@ -147,6 +147,7 @@ internal static partial void main() {
     elements();
     boxes();
     stores();
+    declaredValues();
 }
 
 } // end main_package

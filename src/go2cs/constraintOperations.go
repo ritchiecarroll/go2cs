@@ -410,6 +410,12 @@ func (v *Visitor) exprIsTypeConstraint(expr ast.Expr) (bool, int) {
 		// If it's a binary expression with | operator, it's a union type constraint
 		return t.Op == token.OR, 0
 
+	case *ast.ArrayType, *ast.MapType, *ast.ChanType, *ast.FuncType, *ast.StructType:
+		// Any other type literal that stands alone (`interface{ []byte }`, no tilde and no union) is a term as well.
+		// It was emitted as a base of the interface, `slice<byte>` (CS0527). An array still is, and a struct that holds one: a
+		// type parameter with such an argument has zero values of length 0 in some forms, with no message (Known issues).
+		return !typeNeedsValueClone(v.info.TypeOf(expr)), 0
+
 	case *ast.StarExpr:
 		// A pointer type literal (`interface{ *T }`) is a type-set term, not an embeddable
 		// interface — without this it rode the embedded-interface path and emitted an interface
@@ -556,7 +562,7 @@ func (v *Visitor) getConstraintTypeSetFromExpr(expr ast.Expr) hashset.HashSet[Co
 			}
 
 		// Handle composite types in AST directly
-		case *ast.StarExpr, *ast.ArrayType, *ast.ChanType, *ast.StructType:
+		case *ast.StarExpr, *ast.ArrayType, *ast.ChanType, *ast.StructType, *ast.MapType, *ast.FuncType:
 			// If we encounter one of these directly in the AST, try to get its type
 			if typeInfo := v.info.TypeOf(t); typeInfo != nil {
 				results = append(results, typeInfo)
@@ -1368,24 +1374,37 @@ func (v *Visitor) getArrayConstraintElem(iface *types.Interface) (types.Type, bo
 		return nil, false
 	}
 
+	return arrayTermsElem(constraints)
+}
+
+// arrayTermsElem is the element type of a type set of arrays, or of slices beside at least one array, that all hold one
+// element type: `[4]byte | [8]byte`, `[]int | [5]int`. golib's ISlice<E> is an IArray<E>, so both kinds of type argument
+// have the surface Go allows a body over such a set: an index, len, cap and an element's address. A union of differing
+// element types has no single IArray<E>. Slices alone are ISlice<E>'s.
+func arrayTermsElem(terms []types.Type) (types.Type, bool) {
 	var elem types.Type
+	hasArray := false
 
-	for _, constraint := range constraints {
-		array, ok := constraint.Underlying().(*types.Array)
+	for _, term := range terms {
+		var termElem types.Type
 
-		if !ok {
+		switch underlying := term.Underlying().(type) {
+		case *types.Array:
+			termElem, hasArray = underlying.Elem(), true
+		case *types.Slice:
+			termElem = underlying.Elem()
+		default:
 			return nil, false
 		}
 
-		if elem == nil {
-			elem = array.Elem()
-		} else if !types.Identical(elem, array.Elem()) {
-			// A union of array cores with differing element types has no single IArray<E>.
+		if elem != nil && !types.Identical(elem, termElem) {
 			return nil, false
 		}
+
+		elem = termElem
 	}
 
-	return elem, true
+	return elem, hasArray
 }
 
 // ---- Generic definitions and constraint proxies ----
@@ -1943,7 +1962,7 @@ func (v *Visitor) getGenericDefinition(srcType types.Type) (string, string) {
 func (v *Visitor) recordValueConstraintImplementation(typeParam *types.TypeParam, typeArg types.Type, fn *types.Func, index int) {
 	named, ok := types.Unalias(typeArg).(*types.Named)
 
-	if !ok || typeContainsTypeParams(typeArg) {
+	if !ok || typeContainsTypeParams(typeArg) && !v.recordsConstraintByDefinition(typeArg) {
 		return
 	}
 
@@ -2216,6 +2235,16 @@ func (v *Visitor) recordNominalProductionConstraint(typeParam *types.TypeParam, 
 	packageLock.Unlock()
 }
 
+// recordsConstraintByDefinition reports whether a type argument that mentions a type parameter of the enclosing function
+// can still be recorded as implementing its constraint: a generic type of this package, not an interface, instantiated
+// over them (`Two[Node[V]]()`, `Intersect[[]E, ss[E, []E]]`). An assembly attribute cannot name V, and
+// convertToInterfaceType records the type's DEFINITION for it, `GoImplement(typeof(Node<>), typeof(Two_V))`.
+func (v *Visitor) recordsConstraintByDefinition(typeArg types.Type) bool {
+	named, ok := types.Unalias(typeArg).(*types.Named)
+
+	return ok && named.Obj().Pkg() == v.pkg && !isInterfaceType(named) && named.TypeArgs().Len() > 0
+}
+
 // recordClosedConstraintImplementation records the nominal implementation a VALUE type argument needs
 // to satisfy a GENERIC method-set constraint — `Sum[A Adder[A]]` at `vec` emits `where A : Adder<A>`,
 // which C# checks as `vec : Adder<vec>`, and only a GoImplement record makes go2cs-gen declare that
@@ -2270,7 +2299,7 @@ func (v *Visitor) recordInstantiatedConstraint(typeParams *types.TypeParamList, 
 // recordClosedConstraint is the closing both records share: siblings, when given, supplies the argument
 // of a type parameter other than typeParam.
 func (v *Visitor) recordClosedConstraint(typeParam *types.TypeParam, typeArg types.Type, siblings func(*types.TypeParam) (types.Type, bool)) {
-	if _, ok := types.Unalias(typeArg).(*types.Named); !ok || typeContainsTypeParams(typeArg) {
+	if _, ok := types.Unalias(typeArg).(*types.Named); !ok || typeContainsTypeParams(typeArg) && !v.recordsConstraintByDefinition(typeArg) {
 		return
 	}
 
@@ -2307,7 +2336,7 @@ func (v *Visitor) recordClosedConstraint(typeParam *types.TypeParam, typeArg typ
 		for _, tp := range liftCapturedTypeParams(arg) {
 			if tp == typeParam {
 				mapping[tp] = typeArg
-			} else if sibling, found := closeSibling(tp, siblings); found {
+			} else if sibling, found := closeSibling(tp, siblings, typeContainsTypeParams(typeArg)); found {
 				mapping[tp] = sibling
 			} else {
 				return
@@ -2367,19 +2396,29 @@ func constraintNamedTypeParams(typeParam *types.TypeParam) []*types.TypeParam {
 }
 
 // closeSibling answers the argument a constraint's OTHER type parameter takes in this instantiation,
-// when it is known and concrete; siblings is given only by recordInstantiatedConstraint.
-func closeSibling(tp *types.TypeParam, siblings func(*types.TypeParam) (types.Type, bool)) (types.Type, bool) {
+// when it is known and concrete, or open where the type argument is recorded by its definition
+// (recordsConstraintByDefinition); siblings is given only by recordInstantiatedConstraint.
+func closeSibling(tp *types.TypeParam, siblings func(*types.TypeParam) (types.Type, bool), open bool) (types.Type, bool) {
 	if siblings == nil {
 		return nil, false
 	}
 
 	sibling, found := siblings(tp)
 
-	if !found || sibling == nil || typeContainsTypeParams(sibling) {
+	if !found || sibling == nil || !open && typeContainsTypeParams(sibling) {
 		return nil, false
 	}
 
 	return sibling, true
+}
+
+// constraintBeyondProxy reports whether typeParam's constraint is a generic interface that takes the parameter beside others, as
+// `[T Pairing[T, K], K any]` does. go2cs-gen writes a proxy for an interface of one parameter, over itself; such a T takes a
+// shape witness, which names every argument.
+func constraintBeyondProxy(typeParam *types.TypeParam) bool {
+	constraint, ok := types.Unalias(typeParam.Constraint()).(*types.Named)
+
+	return ok && constraint.TypeArgs().Len() > 1
 }
 
 // constraintProxyFor is the (type parameter, type argument) core shared by every instantiation
@@ -2431,7 +2470,7 @@ func (v *Visitor) constraintProxyFor(typeParam *types.TypeParam, typeArg types.T
 
 	iface, ok := constraintNamed.Underlying().(*types.Interface)
 
-	if !ok || iface.NumMethods() == 0 || !(iface.IsMethodSet() || isMethodSetWithPointerNamedUnion(iface)) {
+	if !ok || iface.NumMethods() == 0 || !(iface.IsMethodSet() || isMethodSetWithPointerNamedUnion(iface)) || constraintBeyondProxy(typeParam) {
 		return "", false
 	}
 
@@ -2477,6 +2516,10 @@ func (v *Visitor) constraintProxyFor(typeParam *types.TypeParam, typeArg types.T
 	// No resolvable qualifier declines, leaving the box: an honest CS0310 rather than a proxy name that exists nowhere.
 	if interfaceOrigin.Obj().Pkg() != v.pkg {
 		qualified := v.getScopeCheckedTypeName(interfaceOrigin)
+
+		if v.qualifiedProxies {
+			qualified = convertToCSFullTypeName(v.getFullyQualifiedTypeName(interfaceOrigin, false))
+		}
 
 		if idx := strings.Index(qualified, "["); idx >= 0 {
 			qualified = qualified[:idx]
@@ -2575,6 +2618,18 @@ func interfaceConstrainsItself(origin *types.Named) bool {
 	}
 
 	return false
+}
+
+// qualifiedConstraintProxyArg is constraintProxyArg for a name that has to hold outside the file (getFullyQualifiedTypeName):
+// the `a.` a file's own using directive gives another package means nothing in package_info.cs and in the generated files,
+// where the record of `var _ a.I[*S] = &S{}` named the interface `go.lib.a_package.I<a.жI<S>>` (CS0246).
+func (v *Visitor) qualifiedConstraintProxyArg(named *types.Named, i int) (string, bool) {
+	outer := v.qualifiedProxies
+	v.qualifiedProxies = true
+
+	defer func() { v.qualifiedProxies = outer }()
+
+	return v.constraintProxyArg(named, i)
 }
 
 // namedHasConstraintProxy reports whether any type argument of the instantiated generic `named`
@@ -2832,8 +2887,16 @@ func (v *Visitor) funcResultProjectionLocal(funIdent *ast.Ident, typeArgs *types
 		return nil, nil, nil, false
 	}
 
-	// The reach: every parameter that mentions the type parameter is exactly `func() H`, at
-	// least one does, no result mentions it, and no other type parameter's constraint names it.
+	if !reachedAsFuncResultOnly(sig, typeParam) {
+		return nil, nil, nil, false
+	}
+
+	return arg, constraint, checkConstraint, true
+}
+
+// reachedAsFuncResultOnly is the reach of the delegate projection: every parameter of sig that mentions typeParam is exactly
+// `func() H`, at least one does, and no result mentions it.
+func reachedAsFuncResultOnly(sig *types.Signature, typeParam *types.TypeParam) bool {
 	reached := false
 
 	for j := range sig.Params().Len() {
@@ -2844,21 +2907,17 @@ func (v *Visitor) funcResultProjectionLocal(funIdent *ast.Ident, typeArgs *types
 		}
 
 		if sig.Variadic() && j == sig.Params().Len()-1 {
-			return nil, nil, nil, false
+			return false
 		}
 
 		if _, ok := funcResultPositionOf(paramType, typeParam); !ok {
-			return nil, nil, nil, false
+			return false
 		}
 
 		reached = true
 	}
 
-	if !reached || typeMentionsTypeParam(sig.Results(), typeParam, map[types.Type]bool{}) {
-		return nil, nil, nil, false
-	}
-
-	return arg, constraint, checkConstraint, true
+	return reached && !typeMentionsTypeParam(sig.Results(), typeParam, map[types.Type]bool{})
 }
 
 // siblingProjectedConstraint reports the constraint a sibling type parameter PROJECTS to, for use as
@@ -3743,23 +3802,24 @@ func isTypeParamArray(t types.Type) bool {
 }
 
 // arrayTermsCore is the array of a type parameter whose type set holds arrays of one element type and several lengths,
-// `[4]byte | [8]byte`. Go gives such a parameter no core type, but it indexes one and takes an element's address, so its
-// value is an array wherever a copy or an address is taken. The length of the array answered is one term's only: read its
-// element, never its length.
+// `[4]byte | [8]byte`, or slices beside arrays, `[]int | [5]int`. Go gives such a parameter no core type, but it indexes one
+// and takes an element's address, and its value may be an array, so it is an array wherever a copy or an address is taken.
+// A slice keeps Go's meaning there: golib's copy of a slice is its header, and its element's address points into its
+// storage. The length of the array answered is one term's only: read its element, never its length.
 func arrayTermsCore(typeParam *types.TypeParam) (*types.Array, bool) {
-	var core *types.Array
+	terms := typeParamTermTypes(typeParam)
 
-	for _, term := range typeParamTermTypes(typeParam) {
-		array, ok := term.Underlying().(*types.Array)
-
-		if !ok || core != nil && !types.Identical(core.Elem(), array.Elem()) {
-			return nil, false
-		}
-
-		core = array
+	if _, ok := arrayTermsElem(terms); !ok {
+		return nil, false
 	}
 
-	return core, core != nil
+	for _, term := range terms {
+		if array, ok := term.Underlying().(*types.Array); ok {
+			return array, true
+		}
+	}
+
+	return nil, false
 }
 
 // pointerArrayCore answers the array a pointer points to: its element's underlying array, or the core array of a type

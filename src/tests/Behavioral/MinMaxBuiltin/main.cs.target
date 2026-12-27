@@ -58,6 +58,7 @@ internal static void main() {
     fmt.Println(min(i, j), max(i, j));
 
     untypedConstTypes();
+    constBeyondType();
 }
 
 internal static void untypedConstTypes() {
@@ -95,6 +96,32 @@ internal static void untypedConstTypes() {
 
     var x = max(u8, (uint8)1);
     x += 100;
+    fmt.Printf("%T %v\n"u8, x, x);
+}
+
+// Hoisted Go big-integer constant (single parse; Go folds constants at compile time)
+private static readonly GoBigConst hugeᶜ = GoBigConst.Parse("1267650600228229401496703205376");
+
+internal static void constBeyondType() {
+    UntypedInt bigRune = /* 'z' << 32 */ 523986010112;
+    UntypedInt big = /* 1 << 40 */ 1099511627776;
+    GoBigConst huge = /* 1 << 100 */
+            hugeᶜ;
+
+    uint8 u8 = (uint8)(/* min(big, 200) */ 200);
+    int16 i16 = (int16)(/* max(-big, -5) */ (-5));
+    float32 f32 = /* min(bigRune, 2.5) */ 2.5F;
+    float64 f64 = min((float64)(huge), (float64)1.5D);
+    nuint un = (nuint)(/* min(huge, 7) */ 7);
+    delta d = (delta)(/* min(big, 9) */ 9);
+    fieldElement fe = (fieldElement)(/* min(big, 'a', 500) */ 97);
+
+    fmt.Println((rune)(/* min(bigRune, 3) */ 3), (rune)(/* max(-bigRune, 3) */ 3), max((rune)(bigRune >> 32), (rune)((rune)'a')));
+    fmt.Println(u8, i16, f32, f64, un, d, fe);
+    fmt.Println((nint)(/* min(huge, 5) */ 5), (nint)(/* max(-huge, 5) */ 5), unchecked((nint)(/* min(huge, big) */ 1099511627776L)));
+    fmt.Printf("%T %T %T\n"u8, (rune)(/* min(bigRune, 3) */ 3), unchecked((nint)(/* min(huge, big) */ 1099511627776L)), min((float64)(huge), (float64)2.5D));
+
+    var x = (rune)(/* min(bigRune, 3) */ 3) + 1;
     fmt.Printf("%T %v\n"u8, x, x);
 }
 

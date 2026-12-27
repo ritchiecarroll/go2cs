@@ -1,0 +1,11 @@
+program	arm	round	wall_ms	inner_ms	peak_bytes
+PerfIfaceShell	go	0	54.783	22.672	5808128
+PerfIfaceShell	1.26.12.1	0	978.841	761.374	97628160
+PerfIfaceShell	1.26.12.1	1	953.295	747.564	96702464
+PerfIfaceShell	go	1	45.489	21.484	5812224
+PerfIfaceShell	go	2	46.048	22.895	5980160
+PerfIfaceShell	1.26.12.1	2	939.761	734.324	96698368
+PerfIfaceShell	1.26.12.1	3	933.645	733.125	97619968
+PerfIfaceShell	go	3	46.934	21.797	5799936
+PerfIfaceShell	go	4	45.654	22.196	5832704
+PerfIfaceShell	1.26.12.1	4	938.069	734.231	96677888

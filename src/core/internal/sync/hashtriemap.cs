@@ -108,8 +108,12 @@ partial class sync_package {
 //
 // The zero HashTrieMap is empty and ready to use.
 // It must not be copied after first use.
-[GoType] public partial struct HashTrieMap<K, V>
+[GoType] public partial struct HashTrieMap<K, V> : IGoDeepEquatable
 {
+    // reflect.DeepEqual: the first use of a map sets Go's keyHash, and two funcs are deeply equal only when both
+    // are nil. So two maps are equal while neither has been used, and never after that, not even to a copy.
+    bool IGoDeepEquatable.GoDeepEquals(object other) => store is null && other is HashTrieMap<K, V> { store: null };
+
     // The whole of the map's state, held behind a REFERENCE exactly as Go holds it behind the
     // `root *indirect[K, V]` pointer: a by-value copy of a HashTrieMap shares one map. Null until
     // the first touch, which is 1.24's zero-value contract — `init`/`initSlow` and every accessor

@@ -85,7 +85,7 @@ public static partial class main_package
     [GoValueClone("Val")] public partial struct Link<T> {}
     [GoValueClone("X", "Y")] public partial struct Loc<T> {}
     [GoValueClone("Val")] public partial struct Node<T> {}
-    public partial struct Over<T> {}
+    [GoValueClone("Value")] public partial struct Over<T> {}
     public partial struct Plain {}
     [GoValueClone("@base")] public partial struct Right<T> {}
     [GoValueClone("ΔV")] public partial struct Two<K, V> {}

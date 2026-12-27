@@ -205,6 +205,10 @@ type Visitor struct {
 	// it filled would be keyed or answered wrongly for the conversion that follows.
 	routeProbe bool
 
+	// qualifiedProxies is set while a name that has to hold outside the file is rendered: a constraint proxy in it is
+	// qualified by its package class rather than by the file's own using directive (qualifiedConstraintProxyArg).
+	qualifiedProxies bool
+
 	fset               *token.FileSet
 	pkg                *types.Package
 	info               *types.Info
@@ -284,6 +288,15 @@ type Visitor struct {
 	// renderings deliberately elide (see usingAliasTypeQualifier). Set and cleared around the
 	// single render call in visitTypeSpec's alias branch.
 	inUsingAliasTarget bool
+
+	// inShapeWitnessDecl is set only while shapeWitnessDeclType spells a type for package_info.cs, where a converted file's
+	// import aliases are not in scope: getFullyQualifiedTypeName then renders a func or map type element by element.
+	inShapeWitnessDecl bool
+
+	// shapeWitnessAliasPackages are the packages of the aliases a shape witness is spelling the target of, the innermost
+	// last, and shapeWitnessLiftOwners the import paths of the packages whose lifts it named (shapeWitnessLift).
+	shapeWitnessAliasPackages []*types.Package
+	shapeWitnessLiftOwners    []string
 
 	// Lifted ANONYMOUS struct types deduplicated by structural signature within a function:
 	// structurally identical anonymous structs are ONE Go type, so repeated occurrences must

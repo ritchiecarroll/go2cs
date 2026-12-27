@@ -8,6 +8,7 @@ ACensusPathWithoutPidIsMadePerProcess_BecauseASharedPathDESTROYSBlocks  # NOT ME
 AFoldedReferenceInitIsCollectedOnceTheLocalIsCleared  # measures fips140cache's condition, heap NOT inlined at full optimization: run GolibTests -c Release with DOTNET_JitNoInline=1 (in a small frame heap inlines,...
 AFoldedStructInitDropsAFieldOnceTheFieldIsCleared  # measures fips140cache's condition, heap NOT inlined at full optimization: run GolibTests -c Release with DOTNET_JitNoInline=1 (in a small frame heap inlines,...
 AHangingChildProbe  # runs only as ChildTimeoutDiagnosticsTests' child
+AModuleCopyPassesByWhatIsNotARegularFile  # its FIFO and link rows: windows has no FIFO in a folder, and a link needs a privilege there; the socket row runs
 APointeeThatHoldsNoReferenceIsCountedInTheTotalAndInNoClass  # NOT MEASURED: the native-box dereference census is off. Set GO2CS_NATIVEBOX_CENSUS to run this control.
 APointeeThatIsItselfAReferenceIsRefusedAndNotCounted  # NOT MEASURED: the native-box dereference census is off. Set GO2CS_NATIVEBOX_CENSUS to run this control.
 AProfileAddsUpToTheProcessCpuTime  # the per-thread names here are linux's /proc/self/task/<tid>/comm

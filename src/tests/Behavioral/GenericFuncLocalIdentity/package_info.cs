@@ -98,7 +98,7 @@ public static partial class main_package
     [GoLocalName("inner")] internal partial struct kinds_inner<T> {}
     [GoLocalName("mp")] internal partial struct kinds_mp<T> {}
     [GoLocalName("nst")] internal partial struct kinds_nst<T> {}
-    [GoLocalName("ot")] internal partial struct kinds_ot<T> {}
+    [GoLocalName("ot")] [GoValueClone("Value")] internal partial struct kinds_ot<T> {}
     [GoLocalName("ov")] internal partial struct kinds_ov<T> {}
     [GoLocalName("pi")] internal partial struct kinds_pi {}
     [GoLocalName("sl")] internal partial struct kinds_sl<T> {}

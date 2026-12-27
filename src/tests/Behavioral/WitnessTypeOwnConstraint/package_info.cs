@@ -64,7 +64,9 @@ using System.Runtime.CompilerServices;
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
 [assembly: GoFieldAccess(typeof(go.WitnessTypeOwnConstraint.api_package.Text))]
+[assembly: GoFieldAccess(typeof(go.WitnessTypeOwnConstraint.lib_package.Branches))]
 [assembly: GoFieldAccess(typeof(go.WitnessTypeOwnConstraint.lib_package.pile<,>))]
+[assembly: GoFieldAccess(typeof(go.WitnessTypeOwnConstraint.models_package.Branch))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -76,7 +78,8 @@ using System.Runtime.CompilerServices;
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("forwards.go", "forwards.cs", "AAoQgICigAAPGKCUsAANGKCUsAAOGoKUoJTCggAKDtSQlJCU0oKmgoKCgoKCgg==")]
 [assembly: GoPositionMap("inplace.go", "inplace.cs", "AA8ggoKCgoKUgpSClIKUgpSAkoKC", "35-35:1", "", "", "", "35:43,36:9")]
-[assembly: GoPositionMap("main.go", "main.cs", "AAwWgtiClAAIAoKCgpSCgpSCgpSCgpSCgoKmgpSkpKSkvJCUhIKClIKCgpSClIKCgoKClIKCgoKUgoKC")]
+[assembly: GoPositionMap("lists.go", "lists.cs", "AAkWgoKCgoKUgoKkgrKUgpSC", "20-20:1")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAwWgtiClAAIAoKCgpSCgpSCgpSCgpSCgoKmgpSkpKSkvJCUgpaCgpSCgoKUgpSCgoKCgpSCgoKClIKCgg==")]
 [assembly: GoPositionMap("twice.go", "twice.cs", "AEF8gICAopKAgKKCgtiCgvjAgKKgAAsO0qbAgICikILSpMCAosCkgoKCgoI=")]
 [assembly: GoPositionMap("twiceforms.go", "twiceforms.cs", "AHeWAdKClMKSgqTAgKLCgpTCgpTCguqigpSCgoKCgrigooKCgoKCAA0EAAoMgoKCgoKmgoKCgoKCgoI=")]
 // </GoSourcePositionMaps>

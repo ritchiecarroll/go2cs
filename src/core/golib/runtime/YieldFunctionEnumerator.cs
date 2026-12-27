@@ -148,7 +148,7 @@ internal class YieldFunctionEnumerable<T>(Action<Func<T, bool>> enumerator, Rang
         private Exception raiseInSeq()
         {
             if (m_bodyFailure is PanicException panic)
-                return m_bodyFailure = new PanicException(panic.State) { StringSource = panic.StringSource };
+                return m_bodyFailure = new PanicException(panic.State) { StringSource = panic.StringSource, Overtaken = panic.Overtaken };
 
             return m_bodyFailure = new GoexitException();
         }
@@ -199,6 +199,10 @@ internal class YieldFunctionEnumerable<T>(Action<Func<T, bool>> enumerator, Rang
             // seq let it pass: the exception under way here is the one to go on.
             if (m_bodyFailure is not null && ReferenceEquals(m_failure?.SourceException, m_bodyFailure))
                 return;
+
+            // seq's panic overtook the body's Goexit, which seq met as one made for it (raiseInSeq): the body's own goes on.
+            if (loop?.BodyFailure is GoexitException goexit && m_failure?.SourceException is PanicException overtook && ReferenceEquals(overtook.Overtaken, m_bodyFailure))
+                overtook.Overtaken = goexit;
 
             rethrowFailure();
 

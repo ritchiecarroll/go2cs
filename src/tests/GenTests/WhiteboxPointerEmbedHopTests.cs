@@ -106,7 +106,7 @@ public class WhiteboxPointerEmbedHopTests
                 internal partial struct mixed
                 {
                     public partial ref ж<global::go.example.com.lib_package.prodK> prodK { get; }
-                    public Reader Reader;
+                    /*embed*/ public Reader Reader;
                 }
             }
         }

@@ -49,7 +49,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ACFGgoKCpqaCpoKCgoKClIKCgoKCgoKSgoKCgoKCgoSCgoKCgoKCloKCgoKCgoI=", "36-40:1;49-49:1;50-50:2;51-51:3;52-52:4;53-53:5;62-62:6;64-64:7;67-67:8;69-69:9;74-74:10;76-76:11;77-77:12", "", "", "", "35:37,36:9")]
+[assembly: GoPositionMap("main.go", "main.cs", "ACFGgoKCpqaCpoKCgoKClIKCgoKCgoKSgoKCgoKCgoSCgoKCgoKCloKCgoKCgoKUABwoooKCpoKCgoKCgoKCgoKCgg==", "36-40:1;49-49:1;50-50:2;51-51:3;52-52:4;53-53:5;62-62:6;64-64:7;67-67:8;69-69:9;74-74:10;76-76:11;77-77:12", "", "", "", "35:37,36:9")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -67,13 +67,26 @@ public static partial class main_package
     // <TypeAccessibility>
     public partial struct AM {}
     public partial struct AM2 {}
+    public partial struct ByKey {}
+    public partial struct ByKey2 {}
     public partial struct C {}
     public partial struct CK {}
     public partial struct CR {}
     public partial struct FM {}
+    public partial struct Feed {}
+    public partial struct Feed2 {}
+    public partial struct Keyed {}
+    public partial struct Keyed2 {}
     public partial struct MK {}
     public partial struct MS {}
+    public partial struct None {}
+    public partial struct None2 {}
     public partial struct PFM {}
+    public partial struct Ref {}
+    public partial struct Ref2 {}
+    public partial struct Rows {}
+    public partial struct Rows2 {}
+    public partial struct Rows3 {}
     public partial struct S {}
     public partial struct S2 {}
     public partial struct SA {}

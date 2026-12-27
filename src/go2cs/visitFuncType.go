@@ -84,7 +84,7 @@ func (v *Visitor) writeFuncTypeDelegate(renderSignature func() (string, string),
 	resultDims := ""
 
 	if signature, ok := identType.Underlying().(*types.Signature); ok {
-		resultDims = returnSigDimsAttribute(signature, false)
+		resultDims = returnSigDimsAttribute(signature)
 	}
 
 	v.writePendingTypeDoc(target)

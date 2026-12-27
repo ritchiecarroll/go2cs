@@ -63,10 +63,15 @@ using System.Runtime.CompilerServices;
 [assembly: GoImplement<Other, Decoder2>]
 [assembly: GoImplement<Other, Decoder>(Pointer = true)]
 [assembly: GoImplement<Other, Decoder>]
+[assembly: GoImplement<Retold, Teller>]
 [assembly: GoImplement<TieOver, Decoder2>(Pointer = true)]
 [assembly: GoImplement<TieOver, Decoder2>]
 [assembly: GoImplement<TieOver, Decoder>(Pointer = true)]
 [assembly: GoImplement<TieOver, Decoder>]
+[assembly: GoImplement<Told, Teller>(Promoted = true)]
+[assembly: GoImplement<Told, Teller>]
+[assembly: GoImplement<Voice, Teller>(Pointer = true)]
+[assembly: GoImplement<Voice, Teller>]
 [assembly: GoImplement<far0, Decoder2>]
 [assembly: GoImplement<far0, Decoder>]
 [assembly: GoImplement<far1, Decoder2>]
@@ -97,6 +102,7 @@ using System.Runtime.CompilerServices;
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("definedtie.go", "definedtie.cs", "AAgMggAVIA==")]
 [assembly: GoPositionMap("lib.go", "lib.cs", "AAwQABMWAA0U2AATFgAPGICAABQYgIAADhLYACE+")]
+[assembly: GoPositionMap("twonames.go", "twonames.cs", "ABswlA==")]
 // </GoSourcePositionMaps>
 
 namespace go.PromotedForeignDepth;
@@ -136,6 +142,7 @@ public static partial class lib_package
     internal partial struct tied {}
     public partial interface Decoder {}
     public partial interface Decoder2 {}
+    public partial interface Teller {}
     public partial struct BFar {}
     public partial struct BNear {}
     public partial struct Coded {}
@@ -163,9 +170,12 @@ public static partial class lib_package
     public partial struct Other {}
     public partial struct PFar {}
     public partial struct PNear {}
+    public partial struct Retold {}
     public partial struct Tie {}
     public partial struct TieOver {}
+    public partial struct Told {}
     public partial struct Twin {}
+    public partial struct Voice {}
     public partial struct ifaceTie {}
     public partial struct named {}
     public partial struct overNamed {}
@@ -198,7 +208,9 @@ public static partial class lib_package
 [GoMethodHost(typeof(lib_package.DefinedTieAgain)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛDefinedTieAgain;
 [GoMethodHost(typeof(lib_package.Direct)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛDirect;
 [GoMethodHost(typeof(lib_package.Other)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛOther;
+[GoMethodHost(typeof(lib_package.Retold)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛRetold;
 [GoMethodHost(typeof(lib_package.TieOver)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛTieOver;
+[GoMethodHost(typeof(lib_package.Voice)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛVoice;
 [GoMethodHost(typeof(lib_package.bfar0)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛbfar0;
 [GoMethodHost(typeof(lib_package.bnear0)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛbnear0;
 [GoMethodHost(typeof(lib_package.far0)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛfar0;
@@ -240,8 +252,16 @@ partial class libᴛOther {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Decode(this Other _) => lib_package.Decode⁔(_);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Only(this Other _) => lib_package.Only⁔(_);
 }
+partial class libᴛRetold {
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Count(this Retold recvᴛ) => lib_package.Count⁔(recvᴛ);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Tell(this Retold recvᴛ) => lib_package.Tell⁔(recvᴛ);
+}
 partial class libᴛTieOver {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Decode(this TieOver _) => lib_package.Decode⁔(_);
+}
+partial class libᴛVoice {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Tell(this Voice v) => lib_package.Tell⁔(v);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Count(this Voice v) => lib_package.Count⁔(v);
 }
 partial class libᴛbfar0 {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string Decode(this ж<bfar0> Ꮡb) => lib_package.Decode⁔(Ꮡb);

@@ -141,6 +141,9 @@ internal static void main() {
     fmt.Println(a1(v1), a2(v2.OrTypedNil()), a3(v3.OrTypedNil()), a4(Ꮡv4), a5(v5), a6(v6));
     forms();
     functions();
+
+    ownTypes();
+    unnamedAfterOwnTypes();
 }
 
 } // end main_package

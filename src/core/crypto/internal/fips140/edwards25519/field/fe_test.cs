@@ -190,7 +190,7 @@ public static void TestSetBytesRoundTrip(ж<testing.T> t) {
         return bytes.Equal(@in[..], fe.Bytes()) && isInBounds(Ꮡfe);
     };
     {
-        var err = quick.Check((f1).OrTypedNilFunc("func([32],)"), nil); if (err != nil) {
+        var err = quick.Check((f1).OrTypedNilFunc(), nil); if (err != nil) {
             t.Errorf("failed bytes->FE->bytes round-trip: %v", err);
         }
     }
@@ -262,7 +262,7 @@ public static void TestBytesBigEquivalence(ж<testing.T> t) {
 
         return bytes.Equal(fe.Bytes(), buf) && isInBounds(Ꮡfe) && isInBounds(Ꮡfe1);
     };
-    var err = quick.Check((f1).OrTypedNilFunc("func([32],,)"), nil); if (err != nil) {
+    var err = quick.Check((f1).OrTypedNilFunc(), nil); if (err != nil) {
         t.Error(err);
     }
 }

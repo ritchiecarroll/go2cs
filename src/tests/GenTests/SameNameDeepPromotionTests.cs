@@ -32,7 +32,8 @@ namespace go2cs.Tests;
 /// (<c>w.LocalAddr()</c> on <c>ж&lt;Wrapper&gt;</c>), and only the value twins existed (CS1929, CS1061 from another
 /// package, where the twins' class is out of sight). Each promoted method gets its <c>ж&lt;S&gt;</c> form in the twins'
 /// own class, which golib's method-set scan reads as the same Go method (IsValueMethodTwin keys on the declaring type).
-/// A depth-1 embed is the control: the converter spells its calls through the field, so it gets no form.
+/// A depth-1 embed is the control: the converter spells its calls through the field, so it gets no form. An ORDINARY field
+/// of the interface's type beside the struct embed (<c>Beside{inner; held Addrer}</c>) is no such embed, and the form stays.
 /// </para>
 /// </remarks>
 [TestClass]
@@ -59,6 +60,8 @@ public class SameNameDeepPromotionTests
         [assembly: GoImplement<global::go.a_package.Encoding, global::go.enc_package.Encoding>(Promoted = true)]
         [assembly: GoImplement<global::go.a_package.Wrapper, global::go.enc_package.Encoding>(Pointer = true)]
         [assembly: GoImplement<global::go.a_package.Wrapper, global::go.enc_package.Encoding>(Promoted = true)]
+        [assembly: GoImplement<global::go.a_package.Beside, global::go.enc_package.Encoding>(Pointer = true)]
+        [assembly: GoImplement<global::go.a_package.Beside, global::go.enc_package.Encoding>(Promoted = true)]
         [assembly: GoImplement<global::go.a_package.Shallow, global::go.enc_package.Encoding>(Pointer = true)]
         [assembly: GoImplement<global::go.a_package.Shallow, global::go.enc_package.Encoding>(Promoted = true)]
 
@@ -91,6 +94,12 @@ public class SameNameDeepPromotionTests
                 public @string Name;
             }
 
+            [GoType] public partial struct Beside
+            {
+                /*embed*/ public inner inner;
+                internal enc_package.Encoding held;
+            }
+
             [GoType] public partial struct Shallow
             {
                 /*embed*/ public enc_package.Encoding Encoding;
@@ -113,6 +122,8 @@ public class SameNameDeepPromotionTests
             public static @string EncodingByPointer(ж<a_package.Encoding> p) => p.NewDecoder();
             public static @string WrapperByValue(a_package.Wrapper w) => w.NewDecoder();
             public static @string WrapperByPointer(ж<a_package.Wrapper> p) => p.NewDecoder();
+            public static @string BesideByValue(a_package.Beside b) => b.NewDecoder();
+            public static @string BesideByPointer(ж<a_package.Beside> p) => p.NewDecoder();
         }
         """;
 
@@ -206,7 +217,7 @@ public class SameNameDeepPromotionTests
     [TestMethod]
     public void ADeepPromotedMethodHasItsPointerFormBesideItsTwin()
     {
-        foreach (string structName in new[] { "Encoding", "Wrapper" })
+        foreach (string structName in new[] { "Encoding", "Wrapper", "Beside" })
         {
             (string value, string[] errors) = ValuePart(structName);
 
@@ -242,7 +253,7 @@ public class SameNameDeepPromotionTests
             if (name.EndsWith("ByValue", StringComparison.Ordinal))
             {
                 Assert.IsNull(bound.ReducedFrom, $"{name}: the value call binds the struct's instance member, never the twin");
-                Assert.AreEqual(name.StartsWith("Encoding", StringComparison.Ordinal) ? "Encoding" : "Wrapper", bound.ContainingType.Name, name);
+                Assert.AreEqual(name.Replace("ByValue", ""), bound.ContainingType.Name, name);
             }
             else
             {

@@ -32,7 +32,7 @@ public static void Push<T>(this ref Queue<T> q, T v) {
 
     q.items = append(q.items, new Queue_items<T>(v.ΔCopy(), len(q.items) + 1));
     q.last.v = v.ΔCopy();
-    q.last.AssignFrom(new Queue_last<T>(v.ΔCopy()));
+    q.last = new Queue_last<T>(v.ΔCopy());
 }
 
 public static void Each<T>(this ref Queue<T> q, Action<T, nint> f) {
@@ -180,7 +180,7 @@ public static void Put<A, B>(this ref Pair<A, B> p, A k, B v) {
     var first = p.E[0].ΔClone();
     first.ΔV = v.ΔCopy();
     Pair_E<A, B> z = builtin.GoZero<Pair_E<A, B>, A, B>();
-    z.AssignFrom(first);
+    z = first;
     _ = z;
 }
 
@@ -193,7 +193,7 @@ internal static slice<Pair_E<K, V>> sorted<K, V>(this ref Pair<K, V> p, Func<K, 
 }
 
 internal static void Set⁔<V, K>(/*this*/ ref Swapped<V, K> s, K k, V v) {
-    s.E.AssignFrom(new Pair_E<K, V>(k.ΔCopy(), v.ΔCopy()));
+    s.E = new Pair_E<K, V>(k.ΔCopy(), v.ΔCopy());
 }
 
 internal static void link<T>(this ж<outer<T>> Ꮡo, T x) {

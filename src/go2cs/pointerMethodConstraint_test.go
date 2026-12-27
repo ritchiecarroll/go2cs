@@ -1028,7 +1028,7 @@ func main() {
 		{"a defined array", `[GoTypeArgs("T", "*T")] public partial struct ArrayOf<T> {}`},
 		{"a defined map", `[GoTypeArgs("T", "*T")] public partial struct MapOf<T> {}`},
 		{"a defined chan", `[GoTypeArgs("T", "*T")] public partial struct ChanOf<T> {}`},
-		{"a type over an instantiation", `[GoTypeArgs("T", "*T")] public partial struct OverTagged<T> {}`},
+		{"a type over an instantiation", `[GoTypeArgs("T", "*T")] [GoValueClone("Value")] public partial struct OverTagged<T> {}`},
 		{"an escaped parameter name", `[GoTypeArgs("Δrecord", "*Δrecord")] [GoValueClone("v")] public partial struct Rec<Δrecord> {}`},
 		{"a carrier", `[GoTypeArgs("T")] [GoValueClone("v")] public partial struct Funcs<T, TΔAgent> {}`},
 	} {

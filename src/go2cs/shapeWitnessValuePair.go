@@ -60,8 +60,43 @@ func shapeWitnessTakesValuePair(pkg *types.Package, arg, constraint types.Type) 
 	return declaring != pkg.Path() && declaring+"_test" != pkg.Path()
 }
 
+// shapeWitnessMeetsByMethods reports whether a type argument is a named interface that has the methods of the constraint without
+// being it or embedding it, `errsink.Interface` for `proxysink.Backend[error]`: C# finds no implementation there (CS0311). It
+// takes the constraint's dynamic witness (shapeWitnessStructuralInterface).
+func shapeWitnessMeetsByMethods(arg, constraint types.Type) bool {
+	named, ok := types.Unalias(arg).(*types.Named)
+
+	if !ok || !types.IsInterface(named) {
+		return false
+	}
+
+	if methods, ok := constraint.Underlying().(*types.Interface); !ok || methods.NumMethods() == 0 {
+		return false
+	}
+
+	// A constraint written in place, before its lift is registered, is no interface the argument can name.
+	iface, ok := types.Unalias(constraint).(*types.Named)
+
+	return !ok || !types.Identical(named, iface) && !shapeWitnessEmbeds(named, iface)
+}
+
+// shapeWitnessNoClauseAdmits reports whether a type argument is a value, or an interface, that Go admits under the constraint of
+// package pkg's generic origin, at its type parameter typeParam, and no C# clause does. An interface that origin reaches as the
+// result of a `func() H` alone has its projection (funcResultProjection) and needs no witness.
+func shapeWitnessNoClauseAdmits(pkg *types.Package, origin types.Object, typeParam *types.TypeParam, arg, constraint types.Type) bool {
+	if shapeWitnessTakesValuePair(pkg, arg, constraint) {
+		return true
+	}
+
+	if fn, ok := origin.(*types.Func); ok && reachedAsFuncResultOnly(fn.Signature(), typeParam) {
+		return false
+	}
+
+	return shapeWitnessMeetsByMethods(arg, constraint)
+}
+
 // shapeWitnessValueDemand is each type-parameter position of the package's own generics that an instantiation in files
-// binds to a value no C# clause admits (shapeWitnessTakesValuePair), by the generic's origin.
+// binds to a value no C# clause admits (shapeWitnessNoClauseAdmits), by the generic's origin.
 func shapeWitnessValueDemand(pkg *packages.Package, files []*ast.File) map[types.Object]map[int]bool {
 	demand := map[types.Object]map[int]bool{}
 
@@ -88,7 +123,7 @@ func shapeWitnessValueDemand(pkg *packages.Package, files []*ast.File) map[types
 			typeParams := shapeWitnessTypeParams(origin)
 
 			for i := range min(instance.TypeArgs.Len(), typeParams.Len()) {
-				if !shapeWitnessTakesValuePair(pkg.Types, instance.TypeArgs.At(i), shapeWitnessInstantiatedConstraint(typeParams.At(i), instance.TypeArgs)) {
+				if !shapeWitnessNoClauseAdmits(pkg.Types, origin, typeParams.At(i), instance.TypeArgs.At(i), shapeWitnessInstantiatedConstraint(typeParams.At(i), instance.TypeArgs)) {
 					continue
 				}
 

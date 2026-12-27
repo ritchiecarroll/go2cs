@@ -27,6 +27,10 @@ using static go.main_package;
 // when referenced.
 
 // <ExportedTypeAliases>
+[assembly: GoTypeAlias("Link", "go.PromotedThroughHiddenEmbed.codec_package.Conn")]
+[assembly: GoTypeAlias("Mutex", "go.sync_package.Mutex")]
+[assembly: GoTypeAlias("Own", "go.main_package.own")]
+[assembly: GoTypeAlias("Second", "go.PromotedThroughHiddenEmbed.codec_package.Conn")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -44,6 +48,17 @@ using static go.main_package;
 // <ImplicitConversions>
 // </ImplicitConversions>
 
+// The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
+// go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(Book))]
+[assembly: GoFieldAccess(typeof(Holder))]
+[assembly: GoFieldAccess(typeof(Server))]
+[assembly: GoFieldAccess(typeof(linked))]
+
+// The go statements whose goroutine the converter proved cannot recurse, by the file, line and column of
+// their goǃ call: go2cs-gen starts each on golib's bounded stack reservation rather than the Go-scale default.
+[assembly: GoBoundedGoroutine("aliased.cs", 124, 5, 2)]
+
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
 // can name the GO file and line a frame was converted from rather than the emitted C# one.
@@ -52,7 +67,9 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAgcgoKUqIKogoKCgoKiqIKCgoKClLaYgoKCkoCCpIKigIKkgoKAgqQACAyCgoKCkoKCpoKCgoKCgoKCkpI=")]
+[assembly: GoPositionMap("aliased.go", "aliased.cs", "ABgugICApAAGFKKCgoKmgoKCpoKCgoCSgoKCgoKClKKCgoKCgoKgkoKCgpKSgoKCgpSCgoKUgoKCgoKCgoKogoKCgpCSgpKCgoKCgoKCgoKCgoKClIKCgoKCgg==", "51-51:1;67-67:1;79-81:2;100-100:1;109-112:2", "", "94=Invoke/1/1/2;127=Invoke/1/1/3", "61:17,63:17,87:31,104:15", "56:51,57:9,78:57,79:9,115:46,116:9")]
+[assembly: GoPositionMap("deferred.go", "deferred.cs", "AB4+goKCgoKCgoKClIKCgoKCgoKUsoKCgoKClKKCgoKUgoKCgpKSgpaCgoKCkpKCgoKClIKCgoKCgpSCgoKClIKCgoKCgoKmgoKCgoKCgoKCkoKSgqaCgoKCsoKCgoKCkoLmgoiCgpKCAAoUooKCgpKSkpKSkpKSkpKCgoKSgpKC0oKCgpSCgoKCgoKCgoKCgoKCgg==", "103-107:1;172-176:1", "182=PromotedThroughHiddenEmbed/codec.Stamp.Next;182=PromotedThroughHiddenEmbed/codec.Stamp.Show", "111=Invoke/1/1/4;198=Invoke/1/1/4", "35:17,37:17,38:17,47:17,58:17,77:17,88:17,90:17,99:17,113:21,126:15,132:25,165:17,185:17,187:17,189:27,191:23,193:17,195:23,197:23,201:21,203:21,208:21,211:21")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAgcgoKUqIKogoKCgoKiqIKCgoKClLaYgoKCkoCCpIKigIKkgoKAgqQACAyCgoKCkoKCpoKCgoKCgoKCkpKSgg==")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -69,6 +86,16 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial interface decoder {}
+    internal partial struct guarded {}
+    [GoBoxViews] internal partial struct linked {}
+    [GoBoxViews] internal partial struct unnamed_p {}
+    [GoValueClone("R")] public partial struct Book {}
+    [GoValueClone("id")] public partial struct Entry {}
+    [GoBoxViews] public partial struct Holder {}
+    [GoValueClone("key", "Pool")] public partial struct Keyed<K> {}
+    [GoValueClone("id")] public partial struct Record {}
+    [GoBoxViews] public partial struct Server {}
+    public partial struct own {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -80,5 +107,6 @@ public static partial class main_package
     // <ImportInitializers>
     [GoInit] internal static void initᴛᴛimportꓸPromotedThroughHiddenEmbedꓸcodec() => builtin.initPackage(typeof(PromotedThroughHiddenEmbed.codec_package));
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
+    [GoInit] internal static void initᴛᴛimportꓸsync() => builtin.initPackage(typeof(sync_package));
     // </ImportInitializers>
 }

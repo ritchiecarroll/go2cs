@@ -1,3 +1,5 @@
+global using keyedRows = go.main_package.keyedList<go.main_package.keyed>;
+
 namespace go;
 
 using fmt = fmt_package;
@@ -70,6 +72,33 @@ internal static @string keys(nint Δnil) {
     return fmt.Sprint(one, many, by["a"].Value, other, new map<nint, @string>{[Δnil] = "x"});
 }
 
+partial struct keyedList<T> /*[]T*/;
+
+partial struct keyedMap<K, V> /*map[K, V]*/;
+
+partial struct keyedPtrs<E> /*keyedList<ж<E>>*/;
+
+partial struct keyedPair<A, B> {
+    internal A nil;
+    internal B b;
+}
+
+internal partial struct genericKeys_localList<T> /*[]T*/;
+
+internal static @string genericKeys(nint Δnil) {
+    var list = new keyedList<keyed>(new keyed[]{new(nil: Δnil), new(nil: Δnil + 1)}.slice());
+    var byName = new keyedMap<@string, keyed>(new map<@string, keyed>{["k"] = new(nil: Δnil + 2)});
+    var byKey = new keyedMap<keyed, ж<keyed>>(new map<keyed, ж<keyed>>{[new(nil: Δnil)] = Ꮡ(new keyed(nil: Δnil + 3))});
+    var ptrs = new keyedPtrs<keyed>(new ж<keyed>[]{Ꮡ(new keyed(nil: Δnil + 4))}.slice());
+    var pairs = new keyedList<keyedPair<nint, keyed>>(new keyedPair<nint, keyed>[]{new(nil: Δnil, b: new keyed(nil: Δnil + 5))}.slice());
+    var rows = new keyedRows(new keyed[]{new(nil: Δnil + 6)}.slice());
+    var nested = new keyedList<keyedList<keyed>>(new keyedList<keyed>[]{slice<keyed>([new(nil: Δnil + 7)])}.slice());
+    var other = new elsewhereList<elsewhere>(new elsewhere[]{new(nil: Δnil + 8)}.slice());
+    var local = new genericKeys_localList<keyed>(new keyed[]{new(nil: Δnil + 9)}.slice());
+
+    return fmt.Sprint(list, byName, byKey[new keyed(nil: Δnil)].Value, ptrs[0].Value, pairs, rows, nested, other, local, new keyedMap<nint, @string>(new map<nint, @string>{[Δnil] = "x"}));
+}
+
 internal partial struct localType_nil /*dyn*/ {
     internal nint v;
 }
@@ -98,6 +127,7 @@ internal static void nils() {
     var (ᴛ9, ᴛ10) = boolean();
     fmt.Println(ᴛ9, ᴛ10);
     fmt.Println(keys(3));
+    fmt.Println(genericKeys(3));
     fmt.Printf("%T %+v\n"u8, localType(), localType());
 }
 

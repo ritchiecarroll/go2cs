@@ -169,6 +169,31 @@ public class DefinedArrayDescriptorTests
 
         Assert.AreEqual(42L, values[0], "an any box's fixed-array data arm no longer addresses element 0");
     }
+
+    // `type E2 E` over `type E [3]int`: its marker is the name of E, and its length is E's.
+    [TestMethod]
+    public void ATypeOverANamedArrayHasThatArraysLength()
+    {
+        CollectionAssert.AreEqual(new nint[] { 3 }, GoReflect.DefinedArrayDims(typeof(DefinedOverArray3)));
+        CollectionAssert.AreEqual(new nint[] { 2 }, GoReflect.OwnArrayDims(typeof(slice<array<DefinedOverArray3>>), [2, 3]), "the 3 is the element's own");
+        Assert.IsNull(GoReflect.ElementArrayDims(typeof(DefinedOverArray3), [3]));
+    }
+}
+
+[GoType("DefinedIntArray3")]
+public readonly struct DefinedOverArray3(DefinedIntArray3 value) : IArray<nint>
+{
+    private readonly DefinedIntArray3 m_value = value;
+    public nint[] Source => m_value.Source;
+    Array? IArray.Source => m_value.Source;
+    public nint Length => m_value.Length;
+    public ref nint this[nint index] => ref m_value[index];
+    object? IArray.this[nint index] { get => m_value[index]; set => m_value[index] = (nint)value!; }
+    public Span<nint> ꓸꓸꓸ => m_value.ꓸꓸꓸ;
+    public Span<nint> ToSpan() => m_value.ToSpan();
+    public object Clone() => new DefinedOverArray3((DefinedIntArray3)m_value.Clone());
+    IEnumerator IEnumerable.GetEnumerator() => ((IEnumerable)m_value).GetEnumerator();
+    IEnumerator<nint> IEnumerable<nint>.GetEnumerator() => ((IEnumerable<nint>)m_value).GetEnumerator();
 }
 
 // The go2cs-gen shape of `type A [N]E`: an IArray<E> struct over a lazily allocated array<E>.

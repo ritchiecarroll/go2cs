@@ -42,8 +42,8 @@ four steps. [Installing the converter](#installing-the-converter) says what to d
 **December 26, 2026, NuGet 1.26.12.1.** Many converted programs that ran and gave another answer than Go, with no error,
 now give Go's: the results a deferred function reads, `recover`, copies of arrays, constant arithmetic, the order of
 assignments, type assertions and comparisons. Packages initialize in Go's order before `main`, and a program whose goroutines are all blocked stops with
-Go's deadlock error instead of hanging. Much more Go code builds: programs over more than 100 well-known modules, and hugo as a
-whole, run with no change to the C#. `go2cs -cgo` compiles a package's own C code, and the standard library is converted from Go
+Go's deadlock error instead of hanging. Much more Go code builds: programs over more than 100 well-known modules, hugo as a
+whole, and the Caddy web server run with no change to the C#. `go2cs -cgo` compiles a package's own C code, and the standard library is converted from Go
 1.26.12. If you converted a program with an earlier release, convert it again;
 packages built with one must be rebuilt, and the build names them.
 [Full announcement](NEWS.md#december-26-2026--many-programs-that-gave-wrong-results-with-no-error-now-match-go-and-start-and-stop-as-go-programs-do).
@@ -216,7 +216,7 @@ Four steps take a Go program with third-party dependencies to a running .NET pro
 
 1. **Start from Go that builds.** Set `GOTOOLCHAIN=local`, so Go uses the release you have and does not download
    another, and run `go build ./...` in your module. The `go` line of its `go.mod` must not name a newer Go than the
-   one go2cs converts with: `go mod edit -go=1.26` lowers it.
+   one go2cs converts with: `go mod edit "-go=1.26"` lowers it (PowerShell needs the quotes).
    With no Go installed, the go2cs dotnet tool provides that release
    ([The Go it converts with](DotnetTool.md#the-go-it-converts-with)). A dependency that needs a newer Go has to be pinned to an older
    release first.

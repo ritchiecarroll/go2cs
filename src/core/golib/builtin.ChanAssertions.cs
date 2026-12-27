@@ -37,7 +37,7 @@ public static partial class builtin
     [EditorBrowsable(EditorBrowsableState.Never)]
     public static T _ᶜʰ<T>(this object target, params GoChanDir[] directions) where T : struct, IChannel
     {
-        if (TryChanAssert(target, out T value) && ChanCargo.SameDirections(value.Cargo?.DirChain, directions))
+        if (TryChanAssert(target, out T value) && ChanCargo.HasChain(value.Cargo, directions))
             return value;
 
         throw RuntimeErrorPanic.ChannelTypeAssertion(typeof(object), target, typeof(T), directions);
@@ -63,7 +63,7 @@ public static partial class builtin
     [EditorBrowsable(EditorBrowsableState.Never)]
     public static T _ᶜʰ<TSource, T>(this TSource target, params GoChanDir[] directions) where T : struct, IChannel
     {
-        if (TryChanAssert(target, out T value) && ChanCargo.SameDirections(value.Cargo?.DirChain, directions))
+        if (TryChanAssert(target, out T value) && ChanCargo.HasChain(value.Cargo, directions))
             return value;
 
         throw RuntimeErrorPanic.ChannelTypeAssertion(typeof(TSource), target, typeof(T), directions);
@@ -83,7 +83,7 @@ public static partial class builtin
     /// <param name="directions">The asserted type's direction chain, outermost first.</param>
     [EditorBrowsable(EditorBrowsableState.Never)]
     public static (T, bool) _ᶜʰ<T>(this object target, bool _, params GoChanDir[] directions) where T : struct, IChannel =>
-        TryChanAssert(target, out T value) && ChanCargo.SameDirections(value.Cargo?.DirChain, directions) ? (value, true) : (default, false);
+        TryChanAssert(target, out T value) && ChanCargo.HasChain(value.Cargo, directions) ? (value, true) : (default, false);
 
     /// <summary>
     /// Type asserts <paramref name="target"/> as the unnamed channel type <typeparamref name="T"/> of direction chain
@@ -92,7 +92,7 @@ public static partial class builtin
     [EditorBrowsable(EditorBrowsableState.Never)]
     public static T _ᶜʰ<T>(this object target, ReadOnlySpan<GoChanDir> directions, ReadOnlySpan<nint> dims = default, ReadOnlySpan<nint> keyDims = default) where T : struct, IChannel
     {
-        if (TryChanAssert(target, out T value) && ChanCargo.SameDirections(value.Cargo?.DirChain, directions) && GoReflect.AssertedDimsAgree(value, dims, keyDims))
+        if (TryChanAssert(target, out T value) && ChanCargo.HasChain(value.Cargo, directions) && GoReflect.AssertedDimsAgree(value, dims, keyDims))
             return value;
 
         throw RuntimeErrorPanic.ChannelTypeAssertion(typeof(object), target, typeof(T), directions.ToArray(), dims.IsEmpty ? null : dims.ToArray(), keyDims.IsEmpty ? null : keyDims.ToArray());
@@ -105,7 +105,7 @@ public static partial class builtin
     [EditorBrowsable(EditorBrowsableState.Never)]
     public static T _ᶜʰ<TSource, T>(this TSource target, ReadOnlySpan<GoChanDir> directions, ReadOnlySpan<nint> dims = default, ReadOnlySpan<nint> keyDims = default) where T : struct, IChannel
     {
-        if (TryChanAssert(target, out T value) && ChanCargo.SameDirections(value.Cargo?.DirChain, directions) && GoReflect.AssertedDimsAgree(value, dims, keyDims))
+        if (TryChanAssert(target, out T value) && ChanCargo.HasChain(value.Cargo, directions) && GoReflect.AssertedDimsAgree(value, dims, keyDims))
             return value;
 
         throw RuntimeErrorPanic.ChannelTypeAssertion(typeof(TSource), target, typeof(T), directions.ToArray(), dims.IsEmpty ? null : dims.ToArray(), keyDims.IsEmpty ? null : keyDims.ToArray());
@@ -122,7 +122,7 @@ public static partial class builtin
     /// <param name="keyDims">The array lengths of the element's map key.</param>
     [EditorBrowsable(EditorBrowsableState.Never)]
     public static (T, bool) _ᶜʰ<T>(this object target, bool _, ReadOnlySpan<GoChanDir> directions, ReadOnlySpan<nint> dims = default, ReadOnlySpan<nint> keyDims = default) where T : struct, IChannel =>
-        TryChanAssert(target, out T value) && ChanCargo.SameDirections(value.Cargo?.DirChain, directions) && GoReflect.AssertedDimsAgree(value, dims, keyDims) ? (value, true) : (default, false);
+        TryChanAssert(target, out T value) && ChanCargo.HasChain(value.Cargo, directions) && GoReflect.AssertedDimsAgree(value, dims, keyDims) ? (value, true) : (default, false);
 
     // The managed match: the Go dynamic value, never an adapter over it, as channel<T> or not at all.
     private static bool TryChanAssert<T>(object? target, out T value) where T : struct, IChannel

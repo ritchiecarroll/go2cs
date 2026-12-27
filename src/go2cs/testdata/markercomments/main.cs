@@ -117,7 +117,7 @@ internal static void main() {
         x = x.Clone();
         return len(x);
     }
-    any sink = (lambda).OrTypedNilFunc("func([32])");
+    any sink = (lambda).OrTypedNilFunc();
     holder h = default;
     h.put(new nint[]{}.array(3));
     var evalᴛ1 = new marked();

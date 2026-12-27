@@ -101,7 +101,7 @@ internal static uint32 b32(bool b) {
 internal static ж<Pointer<nint>> _ᴛ1ʗ = Ꮡ(new Pointer<nint>(nil));
 
 // A Pointer is an atomic pointer of type *T. The zero value is a nil *T.
-[GoType] public partial struct Pointer<T>{
+[GoType] public partial struct Pointer<T> : IGoDeepEquatable {
     // Mention *T in a field to disallow conversion between Pointer types.
     // See go.dev/issue/56603 for more details.
     // Use *T, not T, to avoid spurious recursive type definition errors.
@@ -114,6 +114,10 @@ internal static ж<Pointer<nint>> _ᴛ1ʗ = Ꮡ(new Pointer<nint>(nil));
     // every nil pointer as equal (matching Go, where a nil unsafe.Pointer compares equal to nil) —
     // a pointer TO a nil value is NOT such a pointer and stays exactly as stored (see nilCanon).
     internal ж<T> v;
+
+    // reflect.DeepEqual compares Go's unsafe.Pointer as an address and does not look at what it points to. The
+    // walk over this slot, a ж<T>, would.
+    bool IGoDeepEquatable.GoDeepEquals(object other) => other is Pointer<T> pointer && v == pointer.v;
 }
 
 // nilCanon canonicalizes THE NIL POINTER to null so the reference comparison in CompareAndSwap

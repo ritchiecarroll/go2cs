@@ -384,6 +384,7 @@ internal static partial void main() {
     generics();
     interfaceTies();
     definedTies();
+    twoNames();
 }
 
 } // end main_package

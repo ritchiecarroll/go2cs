@@ -131,6 +131,18 @@ func isForeignUnexportedAlias(aliasObj *types.TypeName, current *types.Package) 
 	return !aliasObj.Exported() && current != nil && aliasObj.Pkg().Path() != current.Path()
 }
 
+// isUnpublishedForeignAlias reports whether t is another package's alias that no `global using` of this package names,
+// because this package does not import the alias's.
+func isUnpublishedForeignAlias(t types.Type, current *types.Package) bool {
+	alias, ok := t.(*types.Alias)
+
+	if !ok || alias.Obj().Pkg() == nil || alias.Obj().Pkg() == current {
+		return false
+	}
+
+	return !importedTypeAliasPublishedBy(alias.Obj(), alias.Obj().Pkg())
+}
+
 // getExpressionTypeName resolves expr to its type and names it with getAliasQualifiedTypeName —
 // the convenience spelling for the common "I have an expression, I need its type name" caller.
 //
@@ -906,6 +918,19 @@ func (v *Visitor) getFullyQualifiedTypeName(t types.Type, isUnderlying bool) str
 		}
 	}
 
+	// An alias of a package this one does not import has no `global using`, and a shape witness can be the first to name
+	// it: the interface takes an os.FileInfo, and the package that holds it by a type parameter imports only the
+	// interface's. An unnamed struct or interface it stands for takes the lift of the alias's package.
+	if v.inShapeWitnessDecl {
+		if isUnpublishedForeignAlias(t, v.pkg) {
+			return v.shapeWitnessAliasTarget(t, isUnderlying)
+		}
+
+		if lift := v.shapeWitnessLift(t); lift != "" {
+			return lift
+		}
+	}
+
 	// getAliasQualifiedTypeName's ambiguous-alias arm, kept in lockstep: an alias name two
 	// same-named imports both publish, and an unexported one, has no `global using`, so render its target.
 	if alias, ok := t.(*types.Alias); ok {
@@ -978,15 +1003,17 @@ func (v *Visitor) getFullyQualifiedTypeName(t types.Type, isUnderlying bool) str
 		// follows the last slash, and dropped the map with the rest of the path (grpc's `type intermediateBalancerConfig
 		// []map[string]json.RawMessage` was marked `[]json.RawMessage`, and ranging it was CS1503).
 		//
-		// And one that spells a variadic func type, as in the arm below.
-		if v.inUsingAliasTarget || typeReachesAnonymousComposite(composite) || v.typeReachesSlashedPath(composite) || spellsVariadicFunc(composite) {
+		// And one that spells a variadic func type, as in the arm below, or that a shape witness declares (inShapeWitnessDecl).
+		if v.inUsingAliasTarget || v.inShapeWitnessDecl || typeReachesAnonymousComposite(composite) || v.typeReachesSlashedPath(composite) || spellsVariadicFunc(composite) {
 			return fmt.Sprintf("map[%s]%s", v.getFullyQualifiedTypeName(composite.Key(), isUnderlying), v.getFullyQualifiedTypeName(composite.Elem(), isUnderlying))
 		}
 	case *types.Signature:
 		// A func type with a variadic parameter, its own or a nested func type's: the fall-through takes two of the
 		// three dots away, and hclog's `type ExcludeFuncs []func(level Level, msg string, args ...interface{}) bool`
 		// marked its element `Func<Level, @string, .interface{}, bool>`, which does not parse.
-		if spellsVariadicFunc(composite) {
+		//
+		// And every func type a shape witness declares (inShapeWitnessDecl).
+		if v.inShapeWitnessDecl || spellsVariadicFunc(composite) {
 			return signatureText(composite, func(element types.Type) string { return v.getFullyQualifiedTypeName(element, isUnderlying) })
 		}
 	}
@@ -1030,7 +1057,7 @@ func (v *Visitor) getFullyQualifiedTypeName(t types.Type, isUnderlying bool) str
 						continue
 					}
 
-					if proxyName, ok := v.constraintProxyArg(named, i); ok {
+					if proxyName, ok := v.qualifiedConstraintProxyArg(named, i); ok {
 						args = append(args, proxyName)
 					} else {
 						args = append(args, v.getFullyQualifiedTypeName(typeArgs.At(i), isUnderlying))
@@ -1071,7 +1098,7 @@ func (v *Visitor) getFullyQualifiedTypeName(t types.Type, isUnderlying bool) str
 					continue
 				}
 
-				if proxyName, ok := v.constraintProxyArg(named, i); ok {
+				if proxyName, ok := v.qualifiedConstraintProxyArg(named, i); ok {
 					args = append(args, proxyName)
 				} else {
 					args = append(args, v.getFullyQualifiedTypeName(typeArgs.At(i), isUnderlying))
@@ -1307,6 +1334,14 @@ func getAliasedTypeName(typeName string) string {
 		if qualifier, _, _ := strings.Cut(bare, "."); csReservedTypeNames.Contains(qualifier) {
 			if _, published := importedTypeAliases[bare]; published && !constImportedTypeAliases.Contains(bare) {
 				typeName = bare
+			}
+		}
+	} else if qualifier, member, found := strings.Cut(typeName, "."); found {
+		// The other way round, a package named by a C# keyword (netinet/in) is recorded and declared under the escaped
+		// name, `@inꓸA`, and a type position reads it from the Go type, `in.A` (CS0426).
+		if escaped := getSanitizedIdentifier(qualifier); escaped == "@"+qualifier {
+			if _, published := importedTypeAliases[escaped+"."+member]; published {
+				typeName = escaped + "." + member
 			}
 		}
 	}

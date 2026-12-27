@@ -288,7 +288,7 @@ internal static void lostDirections(channel<nint> c) {
     var evalᴛ6 = reflect.ValueOf(evalᴛ5);
     var evalᴛ7 = evalᴛ6.Index(0);
     var recvʗ1 = recv;
-    var evalᴛ8 = reflect.ValueOf([GoFunc("lostDirections.func1")] [return: GoSigDims("func()(<-)")] /*<-*/channel<nint> () => recvʗ1);
+    var evalᴛ8 = reflect.ValueOf([GoFunc("lostDirections.func1")] /*<-*/channel<nint> () => recvʗ1);
     var evalᴛ9 = evalᴛ8.Call(default);
     var evalᴛ10 = received(receivers.WithCargo(ChanCargo.Of(new GoChanDir[] { GoChanDir.Both, GoChanDir.Recv }, null)));
     var evalᴛ11 = reflect.ValueOf(new map<@string, channel/*<-*/<nint>>{["k"] = send});
@@ -299,7 +299,7 @@ internal static void lostDirections(channel<nint> c) {
     var evalᴛ16 = reflect.ValueOf(evalᴛ15);
     var evalᴛ17 = evalᴛ16.Index(0);
     var sendʗ1 = send;
-    var evalᴛ18 = reflect.ValueOf([GoFunc("lostDirections.func2")] [return: GoSigDims("func()(->)")] channel/*<-*/<nint> () => sendʗ1);
+    var evalᴛ18 = reflect.ValueOf([GoFunc("lostDirections.func2")] channel/*<-*/<nint> () => sendʗ1);
     var evalᴛ19 = evalᴛ18.Call(default);
     var evalᴛ20 = received(senders.WithCargo(ChanCargo.Of(new GoChanDir[] { GoChanDir.Both, GoChanDir.Send }, null)));
     var evalᴛ21 = reflect.ValueOf(new map<@string, channel<nint>>{["k"] = c});
