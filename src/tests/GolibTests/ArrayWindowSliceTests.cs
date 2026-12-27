@@ -23,7 +23,7 @@ public class ArrayWindowSliceTests
     {
         slice<int> buffer = new int[] { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9 };
 
-        return (buffer, ~array<int>.AliasPointer(buffer[3..], 4));
+        return (buffer, ~go.array<int>.AliasPointer(buffer[3..], 4));
     }
 
     private static void Shares(slice<int> buffer, slice<int> made, nint at, nint length, nint capacity)

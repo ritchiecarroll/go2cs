@@ -178,6 +178,7 @@ var golibNamespaceTypes = nameSet(
 // parameter. An assembly golib names in InternalsVisibleTo reads them as it reads the public ones.
 var golibFriendNamespaceTypes = nameSet(
 	"AnyElementArrayViewCheck",
+	"ArrayFieldStep",
 	"ArrayLengths",
 	"ChanCore",
 	"DefinitionIdentity",
@@ -211,6 +212,7 @@ var golibFriendNamespaceTypes = nameSet(
 	"IGoReflectBox",
 	"IGoReflectChannel",
 	"IGoReflectMapFirstEntry",
+	"IHeaderCommit",
 	"IHeaderView",
 	"IHeldStorage",
 	"IInteriorPointer",
@@ -243,6 +245,7 @@ var golibFriendNamespaceTypes = nameSet(
 	"SelectRuntime",
 	"SelectState",
 	"SliceHeaderViews",
+	"SliceWordBox",
 	"StringLiteralCache",
 	"ViewEntry",
 	"ViewTable",
