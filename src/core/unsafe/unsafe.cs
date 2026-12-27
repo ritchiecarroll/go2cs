@@ -1383,7 +1383,6 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
 
             if (HeldObjectOf(ptr, kept, out nuint origin, out nuint last) && ptr.NativeAddress >= origin && ptr.NativeAddress <= last)
                 return HeldWindow<E>(kept ?? ptr, ptr.NativeAddress, last - ptr.NativeAddress, lo, count, capacity, length, use);
-
         }
 
         // An element or a field of an array held inline (`unsafe.Pointer(&x.f[i])`), and any place in a struct read over a Go
@@ -2853,12 +2852,14 @@ private static bool HeldObjectOf(object pointer, object? derivedFrom, out nuint 
 }
 
 // The end of the Go storage `place` is in, held still by the first box with a pin on the way from `kept` to the Go value a
-// pointer was derived from: a view's own pin, the pin of the cast it was cut over, or the value's.
+// pointer was derived from: a view's own pin, the pin of the cast it was cut over, or the value's. A Go value is asked for
+// what it holds now: an array assigned whole keeps the pin of its old elements for as long as its box lives.
 private static bool HeldAround(object? kept, nuint place, out nuint end) {
     for (int hop = 0; kept is not null && hop < 64; hop++) {
+        bool view = kept is INativeRooted { NativeRootAddress: not 0 } or INativeViewAnchor { AnchoredRoot: not null };
         nuint first;
 
-        if (kept is FieldHold field ? field.TryHeldExtent(out first, out end) : HeldObjectOf(kept, null, out first, out end))
+        if (view || kept is not IHeldStorage value ? HeldObjectOf(kept, null, out first, out end) : HeldObject(value, out first, out end))
             return place >= first && place <= end;
 
         kept = kept switch {
