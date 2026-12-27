@@ -3361,24 +3361,85 @@ func (v *Visitor) shapeWitnessForeignArg(arg types.Type, iface *types.Named, ifa
 	return witness(ShapeWitnessDynSuffix), ""
 }
 
-// shapeWitnessUnheldPromotion says which method of ifaceType the dynamic witness cannot bind for arg, or "": a generic
-// type's generated method set does not hold a method the type promotes from another package's struct. A constraint with an
-// unexported method needs no set, since its witness calls every method through the constraint (shapeWitnessDynDecl).
+// shapeWitnessUnheldPromotion says which method of ifaceType the dynamic witness cannot bind for arg, or "": one that a
+// generic type promotes from another package's struct, where go2cs-gen writes no forwarder for it into the type's method set.
+// It writes none where an interface behind another package's struct holds the name too, at a depth that struct's assembly does
+// not say (CrossDeclaredWinners' hidden floors). And a pointer method that a VALUE has through a pointer inside the other
+// package's struct has no form over the value (CS1620). A constraint with an unexported method needs no set, since its witness
+// calls every method through the constraint (shapeWitnessDynDecl).
 func shapeWitnessUnheldPromotion(arg types.Type, elem *types.Named, ifaceType *types.Interface) string {
 	if elem.TypeArgs().Len() == 0 || shapeWitnessUnboundMethod(ifaceType) {
 		return ""
 	}
 
+	home := elem.Obj().Pkg()
+	_, isPointer := types.Unalias(arg).(*types.Pointer)
+
 	for method := range ifaceType.Methods() {
 		object, index, _ := types.LookupFieldOrMethod(arg, true, method.Pkg(), method.Name())
 
-		if object != nil && len(index) > 1 && object.Pkg() != elem.Obj().Pkg() && !shapeWitnessHeldInterfaceMethod(elem, object, index) {
+		if object == nil || len(index) < 2 || object.Pkg() == home || shapeWitnessHeldInterfaceMethod(elem, object, index) {
+			continue
+		}
+
+		path := embedPathFields(elem, index[:len(index)-1])
+
+		throughForeignPointer := !isPointer && hasPointerReceiver(object) && slices.ContainsFunc(path, func(embed *types.Var) bool {
+			_, pointer := types.Unalias(embed.Type()).(*types.Pointer)
+			return pointer && embed.Pkg() != home
+		})
+
+		if throughForeignPointer || interfaceBehindForeignEmbed(elem, home, method, path[len(path)-1], map[types.Type]bool{}) {
 			return fmt.Sprintf("the generic type %s has the method %s only from an embed of package %s, which its generated method set does not hold, so no witness of another package binds it; declare the method on %s itself",
 				elem.Obj().Name(), method.Name(), object.Pkg().Path(), elem.Obj().Name())
 		}
 	}
 
 	return ""
+}
+
+func hasPointerReceiver(method types.Object) bool {
+	fn, ok := method.(*types.Func)
+
+	if !ok || fn.Signature().Recv() == nil {
+		return false
+	}
+
+	_, pointer := types.Unalias(fn.Signature().Recv().Type()).(*types.Pointer)
+
+	return pointer
+}
+
+// interfaceBehindForeignEmbed reports whether a struct of another package than home, at any depth below owner's embeds, embeds an
+// interface that has method, other than through selected, the field that Go selects the method from.
+func interfaceBehindForeignEmbed(owner types.Type, home *types.Package, method *types.Func, selected *types.Var, seen map[types.Type]bool) bool {
+	structType, ok := derefStructUnderlying(owner)
+
+	if !ok || seen[owner] {
+		return false
+	}
+
+	seen[owner] = true
+
+	for field := range structType.Fields() {
+		if !field.Embedded() {
+			continue
+		}
+
+		if !types.IsInterface(field.Type()) {
+			if interfaceBehindForeignEmbed(field.Type(), home, method, selected, seen) {
+				return true
+			}
+
+			continue
+		}
+
+		if object, _, _ := types.LookupFieldOrMethod(field.Type(), true, method.Pkg(), method.Name()); object != nil && field.Pkg() != home && field != selected {
+			return true
+		}
+	}
+
+	return false
 }
 
 // shapeWitnessHeldInterfaceMethod reports whether elem's generated method set holds a method Go promotes from an interface
