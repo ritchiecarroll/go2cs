@@ -8,6 +8,7 @@
 // ReSharper disable InconsistentNaming
 
 using System;
+using System.Collections.Generic;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
@@ -47,8 +48,8 @@ namespace go;
 /// <para>
 /// About a fifth of a half full table's literals lie behind another one, whatever the table's size, and
 /// a hit on one of these costs a call and a probe. Which ones they are follows from their addresses, so
-/// from the build. So that a hot loop's speed does not, a literal in constant use that lies there makes
-/// the table grow until it is the first at its place (<see cref="Promote"/>).
+/// from the build. So that a hot loop's speed does not, a literal in constant use that lies there changes
+/// places with the first one, unless that is in constant use too (<see cref="Promote"/>).
 /// </para>
 /// </remarks>
 internal static class StringLiteralCache
@@ -73,11 +74,18 @@ internal static class StringLiteralCache
 
     private static Slot[] NewSlots(int log2) => new Slot[1 << log2];
 
-    // A thread asks for a larger table at every 4,096th hit on a literal that is not at its place, about 15 µs of such hits.
+    // A thread asks for a literal's place at every 4,096th hit on one that is not at its place, about 15 µs of such hits. Where
+    // the table has more than 1,024 slots it is at four such hits a slot, so that copying it takes less time than they did.
     private const int DisplacedHitsPerPromotion = 1 << 12;
 
-    // Promote stops at this many slots per literal: of a table that sparse, one literal in twenty or fewer is displaced.
+    // How many literals Promote gives their place, and how far it lets the table grow for two of them that have one place:
+    // 16 slots per literal, and 128 K slots, 3 MB. More literals than that are in no program's hot loops.
+    private const int PromotionLimit = 256;
     private const int SlotsPerLiteralLimit = 16;
+    private const int PromotionSlotsLimit = 1 << 17;
+
+    // The literals that Promote gave their place. Only another of them takes it again. Guarded by s_lock.
+    private static readonly HashSet<string> s_promoted = new(ReferenceEqualityComparer.Instance);
 
     [ThreadStatic]
     private static int t_displacedHits;
@@ -213,20 +221,48 @@ internal static class StringLiteralCache
         }
     }
 
-    // Gives a literal in constant use its place, where a hit is one compare, by a table twice as large. The program decides
-    // so by what it does: one without such a literal keeps the small table.
+    // Gives a literal in constant use its place, where a hit is one compare: in a copy of the table it changes places with the
+    // literal there, which is found on the same way from its own place as before. If that one was promoted itself, the two are
+    // parted by a table twice as large, within MayGrow, so two hot loops never take a place from each other in turn.
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static void Promote(string literal)
     {
+        if ((t_displacedHits & (s_slots.Length * 4 - 1)) != 0)
+            return;
+
         lock (s_lock)
         {
             Slot[] slots = s_slots;
+            int home = Index(literal, 64 - BitOperations.Log2((uint)slots.Length));
+            string first = slots[home].Key!;
 
-            // Another thread may have been first.
-            if (slots.Length < s_count * SlotsPerLiteralLimit && !IsAtItsPlace(slots, literal))
-                Grow(slots, literal);
+            // Another thread may have been before this one.
+            if (ReferenceEquals(first, literal) || s_promoted.Count == PromotionLimit && !s_promoted.Contains(literal))
+                return;
+
+            if (s_promoted.Contains(first))
+            {
+                if (MayGrow(slots.Length, s_count))
+                {
+                    s_promoted.Add(literal);
+                    Grow(slots, literal);
+                }
+
+                return;
+            }
+
+            Slot[] swapped = (Slot[])slots.Clone();
+            ref Slot slot = ref Find(swapped, literal, out _);
+
+            (swapped[home], slot) = (slot, swapped[home]);
+            s_promoted.Add(literal);
+            Volatile.Write(ref s_slots, swapped);
         }
     }
+
+    // Whether a table of this many slots may be doubled for the sake of a literal in constant use.
+    internal static bool MayGrow(int slots, int literals) =>
+        slots * 2 <= Math.Min(PromotionSlotsLimit, (long)literals * SlotsPerLiteralLimit);
 
     // Publishes a table twice as large with the same literals. `first` takes its place before any other, and then those that
     // are at theirs: two literals with different places have different ones in the larger table too, so these all stay,
@@ -253,9 +289,6 @@ internal static class StringLiteralCache
 
         return grown;
     }
-
-    private static bool IsAtItsPlace(Slot[] slots, string key) =>
-        ReferenceEquals(slots[Index(key, 64 - BitOperations.Log2((uint)slots.Length))].Key, key);
 
     private static ref Slot Find(Slot[] slots, string key, out bool found)
     {
