@@ -7050,7 +7050,7 @@ These issues are fixed and affect only the releases each entry names.
      at nuget-1.26.11.1, line 236 of that tag's Limitations page) and cured on master, so the sentence now says what every entry here
      shares. -->
 
-## <a id="a-slice-type-parameter-indexed-by-a-wide-integer-or-put-in-a-literal"></a>With go2cs 1.26.12.1 or earlier, in a generic function over `S ~[]E`, an index of a wide or unsigned type, or the slice in a literal, does not build {#a-slice-type-parameter-indexed-by-a-wide-integer-or-put-in-a-literal}
+## <a id="a-slice-type-parameter-indexed-by-a-wide-integer-or-put-in-a-literal"></a>With go2cs 1.26.12.2 or earlier, in a generic function over `S ~[]E`, an index of a wide or unsigned type, or the slice in a literal, does not build {#a-slice-type-parameter-indexed-by-a-wide-integer-or-put-in-a-literal}
 
 **Symptom.** Two uses of a value whose type is a type parameter such as `S ~[]E` do not build. 1.26.11.1 fails in the same way.
 
@@ -7060,9 +7060,9 @@ These issues are fixed and affect only the releases each entry names.
 - The value as an element of a literal whose element or field is the slice type written out: `box[E]{v: s}` with a field
   `v []E`, `[][]E{s}`, `map[int][]E{1: s}` (CS1503 or CS0029). An assignment, an argument and a `return` build.
 
-**Fix.** Fixed in the release after go2cs 1.26.12.1; convert again with it, and build with its packages.
+**Fix.** Fixed in the release after go2cs 1.26.12.2; convert again with it, and build with its packages.
 
-**Workaround on 1.26.12.1.** Convert: `s[int(i)]` and `s[1:int(i)]`, and `box[E]{v: []E(s)}`. The converted slice still shares its elements
+**Workaround.** Convert: `s[int(i)]` and `s[1:int(i)]`, and `box[E]{v: []E(s)}`. The converted slice still shares its elements
 with `s`, as in Go.
 
 Tracked in [#128](https://github.com/ritchiecarroll/go2cs/issues/128).
