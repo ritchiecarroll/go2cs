@@ -172,6 +172,9 @@ The bytes stay in place for the last four such headers a goroutine read, and a r
 a fifth header is read before the number is stored, or the goroutine ends, the oldest is let go, and a store of its number
 panics by name if a garbage collection ran in between.
 
+A slice of arrays read as a slice of another type, `rows := [][4]byte{...}` with `h.Data = uintptr(unsafe.Pointer(&rows[0]))` in
+the header of a `[]uint32`, panics by name: each `[4]byte` is an object of its own here. Keep the bytes in one flat `[]byte`.
+
 A slice stored through a pointer to a header the program built, `h := reflect.SliceHeader{...}`, then
 `p := (*[]byte)(unsafe.Pointer(&h)); *p = b`, stays with `p`: `h` keeps its words, and `h.Len` reads the old length with no
 error. The conversion warns (`GO2CS2029`) at the store, and where `p` goes on to code that may store through it: `set(p, b)`,
@@ -5710,33 +5713,6 @@ place to place.
 
 Tracked in [#53](https://github.com/ritchiecarroll/go2cs/issues/53).
 
-## <a id="on-windows-fsnotify-v19-or-older-stops-at-its-first-event"></a>On Windows, fsnotify v1.9 or older stops at its first event {#on-windows-fsnotify-v19-or-older-stops-at-its-first-event}
-
-**Symptom.** A program that watches files with `github.com/fsnotify/fsnotify` v1.9.0 builds and starts, and ends at the first
-change it sees, with a panic that names `backend_windows.go`:
-
-```
-panic: slice header not committed: a SliceHeader stored over a []uint16 names no slice the managed runtime can build,
-because its Data names an element of a Byte[] (uintptr)
-```
-
-The panic is on fsnotify's own goroutine, so the program can't recover it. go2cs 1.26.11.1 stops at the first event too, with
-another panic, and does so with v1.10 as well.
-
-**Cause.** fsnotify v1.5 to v1.9 make the file's name by storing the address of a byte in their buffer into the header of a
-`[]uint16`. go2cs does not build a slice of one element type over an array of another that way. fsnotify v1.10 uses
-`unsafe.Slice`, which works.
-
-**Workaround.** Update the module before you convert: `go get github.com/fsnotify/fsnotify@v1.10.1`. It is often there through
-another module, such as viper; `go list -m github.com/fsnotify/fsnotify` shows the version in use.
-
-Tracked in [#109](https://github.com/ritchiecarroll/go2cs/issues/109).
-<!-- 2026-12-25 (H, January): one program (watch a folder, write a file, print the event) beside go run on go1.26.12,
-     windows/amd64, Release. v1.9.0: the panic above with the packages of 1e78772c53 and of 90b6bccf64, "cannot read native
-     memory as fsnotify.watch" with 1.26.11.1. v1.10.1: equal with 90b6bccf64, the 1.26.11.1 panic with 1.26.11.1. v1.5.4 to
-     v1.8.0 read, not run: the same reflect.SliceHeader; v1.4 casts to an array pointer and was not run. The program is
-     windows-overlapped-06 of the branch claude/h-probe-programs. -->
-
 ## <a id="on-windows-timeloadlocation-finds-no-time-zone-unless-the-program-brings-the-zone-data"></a>On Windows, `time.LoadLocation` finds no time zone unless the program brings the zone data {#on-windows-timeloadlocation-finds-no-time-zone-unless-the-program-brings-the-zone-data}
 
 **Symptom.** On Windows, `time.LoadLocation("Europe/Berlin")` returns the error
@@ -7249,6 +7225,39 @@ Tracked in [#159](https://github.com/ritchiecarroll/go2cs/issues/159).
      reader two embeds down, a generic interface embedded, a struct that embeds both kinds) equal go run on the JIT and with
      RuntimeFeature.IsDynamicCodeSupported=false on it, where the row and 13 of the first 14 cases stopped before. No
      Native AOT build was made for it. -->
+## <a id="on-windows-fsnotify-v19-or-older-stops-at-its-first-event"></a>With go2cs 1.26.12.1 or earlier, on Windows, fsnotify v1.9 or older stops at its first event {#on-windows-fsnotify-v19-or-older-stops-at-its-first-event}
+
+**Symptom.** A program that watches files with `github.com/fsnotify/fsnotify` v1.9.0 builds and starts, and ends at the first
+change it sees, with a panic that names `backend_windows.go`:
+
+```
+panic: slice header not committed: a SliceHeader stored over a []uint16 names no slice the managed runtime can build,
+because its Data names an element of a Byte[] (uintptr)
+```
+
+The panic is on fsnotify's own goroutine, so the program can't recover it. go2cs 1.26.11.1 stops at the first event too, with
+another panic, and does so with v1.10 as well.
+
+**Cause.** fsnotify v1.5 to v1.9 make the file's name by storing the address of a byte in their buffer into the header of a
+`[]uint16`. go2cs did not build a slice of one element type over an array of another that way. fsnotify v1.10 uses
+`unsafe.Slice`, which works.
+
+**Fix.** Fixed in the release after go2cs 1.26.12.1; build with its packages. Such a slice now views the array's own memory,
+as in Go, when neither element type holds a reference. One that does, such as a string or a pointer, is still refused by name.
+
+**Workaround on 1.26.12.1.** Update the module before you convert: `go get github.com/fsnotify/fsnotify@v1.10.1`. It is often there through
+another module, such as viper; `go list -m github.com/fsnotify/fsnotify` shows the version in use.
+
+Tracked in [#109](https://github.com/ritchiecarroll/go2cs/issues/109).
+<!-- 2026-12-25 (H, January): one program (watch a folder, write a file, print the event) beside go run on go1.26.12,
+     windows/amd64, Release. v1.9.0: the panic above with the packages of 1e78772c53 and of 90b6bccf64, "cannot read native
+     memory as fsnotify.watch" with 1.26.11.1. v1.10.1: equal with 90b6bccf64, the 1.26.11.1 panic with 1.26.11.1. v1.5.4 to
+     v1.8.0 read, not run: the same reflect.SliceHeader; v1.4 casts to an array pointer and was not run. The program is
+     windows-overlapped-06 of the branch claude/h-probe-programs.
+     2026-12-26 (H, claude/h-i66-header-over-bytes): cured in golib's SliceHeaderBox.OnHeaderStore, moved here from the open
+     issues with its id. The program equals go run with v1.9.0 and with v1.10.1, five runs each, and so does one that writes
+     300 files while another goroutine collects (names equal in five runs). Held by GolibTests' HeaderWriteThroughTests
+     (ANumberInAnArrayOfBytesIsViewedAsUint16s, red before with the message above) and the row HeaderStoreCommits. -->
 
 ## <a id="a-type-with-thousands-of-methods-takes-the-c-compiler-very-long"></a>With go2cs 1.26.11.1 or earlier, a type with thousands of methods takes the C# compiler very long {#a-type-with-thousands-of-methods-takes-the-c-compiler-very-long}
 

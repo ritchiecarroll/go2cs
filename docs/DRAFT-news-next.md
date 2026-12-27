@@ -1098,3 +1098,10 @@ No changes yet.
   <!-- go2cs-gen MethodSource (PromotedArms), MethodSet.Forwarders, ImplementGenerator.EmitPromotedMethodSources; golib
        IGoPromotedMethodSource; GenTests GoMethodSourceTests, GolibTests GenericMethodSourceTests; row
        EmbeddedGenericPromotion. Issue 159. -->
+- SEAT claude/h-i66-header-over-bytes — **Fixed: on Windows, a program that watches files with fsnotify v1.5 to v1.9
+  stopped at the first change.** It panicked with `slice header not committed`. fsnotify builds the file's name by
+  storing the address of a byte into the header of a `[]uint16`, and go2cs refused a slice of one element type over an
+  array of another. Such a slice now shares the array's memory, as in Go. fsnotify v1.10 already worked in 1.26.12.1.
+  <!-- SEAT claude/h-i66-header-over-view adds the address of a field of a struct laid over the bytes, taken in a program that
+       took no other of that buffer (PinnedRuns.RememberSource). golib SliceHeaderBox.OnHeaderStore; GolibTests HeaderWriteThroughTests, behavioral HeaderStoreCommits. With
+       1.26.11.1 it stopped with another panic, and v1.10 too. Known issues: on-windows-fsnotify-v19-or-older-stops-at-its-first-event. -->

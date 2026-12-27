@@ -484,6 +484,62 @@ func fieldStores(data []byte) {
 		}
 		return string(r.b)
 	})
+	// Data points into an array of another element type: the file name fsnotify v1.5 to v1.9 reads on Windows, UTF-16 in
+	// the []byte the system filled, and the bytes of an []int32.
+	try("field, uint16s in bytes", func() any {
+		buffer := []byte{0xff, 0xff, 'a', 'a', '.', '.', 't', 't'}
+		var name []uint16
+		sh := (*reflect.SliceHeader)(unsafe.Pointer(&name))
+		sh.Data = uintptr(unsafe.Pointer(&buffer[2]))
+		sh.Len = 3
+		sh.Cap = 3
+		runtime.GC()
+		before := fmt.Sprintf("%x", name)
+		name[0] = 0x6262
+		buffer[4], buffer[5] = '-', '-'
+		runtime.KeepAlive(buffer)
+		return fmt.Sprintf("%s %x %s %d %d", before, name, buffer[2:], len(name), cap(name))
+	})
+	try("field, a struct over the buffer", func() any {
+		type info struct {
+			Next, Action, Length uint32
+			Name                 uint16
+		}
+		var array [32]byte
+		texts := ""
+		for _, buffer := range [][]byte{make([]byte, 32), array[:]} {
+			copy(buffer[20:], "aabbcc")
+			raw := (*info)(unsafe.Pointer(&buffer[8]))
+			var name []uint16
+			sh := (*reflect.SliceHeader)(unsafe.Pointer(&name))
+			sh.Data = uintptr(unsafe.Pointer(&raw.Name))
+			sh.Len, sh.Cap = 3, 3
+			runtime.GC()
+			texts += fmt.Sprintf("%x ", name)
+			name[1], raw.Name = 0x2d2d, 0x2e2e
+			texts += fmt.Sprintf("%s ", buffer[20:26])
+		}
+		return texts
+	})
+	try("field, int32s as bytes", func() any {
+		numbers := []int32{0x01010101, 0x02020202, 0x03030303}
+		var b []byte
+		from, to := (*reflect.SliceHeader)(unsafe.Pointer(&numbers)), (*reflect.SliceHeader)(unsafe.Pointer(&b))
+		to.Data, to.Len, to.Cap = from.Data, from.Len*4, from.Cap*4
+		b[4], b[5], b[6], b[7] = 9, 9, 9, 9
+		numbers[2] = 0
+		to.Len--
+		return fmt.Sprintf("%x %x %d %d", numbers, b, len(b), cap(b))
+	})
+	try("field, bytes in the middle of int32s", func() any {
+		numbers := []int32{0x01010101, 0x02020202, 0x03030303}
+		var b []byte
+		h := header(&b)
+		h.Data = unsafe.Pointer(&numbers[1])
+		h.Len, h.Cap = 4, 8
+		b = append(b, 7, 7, 7, 7)
+		return fmt.Sprintf("%x %x", numbers, b)
+	})
 	try("field, no view", func() any { h := &numHeader{}; p := &h.Len; *p = 4; h.Cap++; return *h })
 }
 
