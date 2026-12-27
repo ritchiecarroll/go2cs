@@ -1015,8 +1015,9 @@ The [validated modules](ValidatedModules.md) page lists the modules validated so
        header. UnsafeHeaderViewRefusals has both variable arms; the "last access" arm prints the wrong 3 on purpose. -->
 * **Some stores through a slice or string header are lost.** Go code can view a slice as its header,
   `h := (*reflect.SliceHeader)(unsafe.Pointer(&b))`, and change the slice by storing into the header. Stores to a
-  field (`h.Len = n`) and of the whole header (`*h = other`) change `b`, as in Go. A store through a pointer to one of
-  the fields (`p := &h.Len; *p = n`), and a few rarer forms, do not reach `b`.
+  field (`h.Len = n`), through the address of the length or the capacity (`p := &h.Len; *p = n`), and of the whole header
+  (`*h = other`) change `b`, as in Go. A store through the address of `Data` (`p := &h.Data; *p = d`), and a few rarer forms,
+  do not reach `b`.
   [Known issues](KnownIssues.md#some-stores-through-a-slice-or-string-header-are-lost) lists them, says which ones the
   conversion warns about (`GO2CS2029`), and gives the way around: `unsafe.Slice` and `unsafe.String`.
   <!-- P6, the whole-header-store seat (T39), COORD 20261221T211023Z: SliceHeaderBox and StringHeaderBox, limit L1. A

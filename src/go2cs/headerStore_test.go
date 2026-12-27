@@ -63,6 +63,10 @@ type four struct {
 type headerPointer *sliceHeader
 type embedded struct{ *sliceHeader }
 type valueEmbed struct{ sliceHeader }
+type viewedEmbed struct {
+	id int
+	sliceHeader
+}
 
 // A header that is a field of a struct: laid over other memory, and not.
 type viewed struct {
@@ -96,12 +100,14 @@ func paramRead(h *sliceHeader) int               { return h.Len }
 func viewedField(p unsafe.Pointer)                { (*viewed)(p).h.Len = 1 }
 func viewedWhole(p unsafe.Pointer, o sliceHeader) { v := (*viewed)(p); v.h = o }
 func viewedStep(p unsafe.Pointer)                 { v := (*viewed)(p); v.h.Len++ }
+func viewedPromoted(p unsafe.Pointer)              { v := (*viewedEmbed)(p); (*v).Len = 1 }
 func viewedRead(p unsafe.Pointer) int             { v := (*viewed)(p); v.id = 1; return v.h.Len }
 func unviewedField(u *unviewed, o sliceHeader)    { u.h.Len = 1; u.h = o }
 
 // A pointer whose type is a type parameter: its C# type is no box HeaderStore's type argument can be inferred from.
 func typeParamWhole[P ~*sliceHeader](p P, o sliceHeader) { *p = o }
 func typeParamCopy[P ~*sliceHeader](p, q P)              { *p = *q }
+func typeParamField[P ~*sliceHeader](p P)                { (*p).Len = 1 }
 
 func controls(r *reversed, ty *typed, f *four, v sliceHeader, w valueEmbed) int {
 	w.Len = 1
@@ -143,6 +149,7 @@ func main() {
 	unviewedField(&unviewed{}, *h)
 	typeParamWhole(h, *h)
 	typeParamCopy(h, h)
+	typeParamField(h)
 	println(paramRead(h), controls(&reversed{}, &typed{}, &four{}, *h, valueEmbed{}))
 }
 `)
@@ -176,6 +183,9 @@ func main() {
 		"viewedField": ".Ꮡh.Len = 1",
 		"viewedWhole": store + "v.Ꮡh, o)",
 		"viewedStep":  "v.Ꮡh.Len++",
+
+		// An embedded header has no expression of its own, so the store names the embedded field's address.
+		"viewedPromoted": "v.of(viewedEmbed.ᏑsliceHeader).Len = 1",
 	} {
 		body := funcBody(t, mainCs, " "+name+"(")
 
@@ -200,9 +210,14 @@ func main() {
 		}
 	}
 
-	for _, name := range []string{"typeParamWhole", "typeParamCopy"} {
-		if body := funcBody(t, mainCs, " "+name+"<"); strings.Contains(body, headerStoreClass) || !strings.Contains(body, "p.Value = ") {
-			t.Errorf("%s: a store through a type parameter lost its plain form:\n%s", name, body)
+	// The parentheses keep C# from skipping the store where p is nil.
+	for name, want := range map[string]string{
+		"typeParamWhole": store + "(p?.Box), o)",
+		"typeParamCopy":  headerStoreClass + ".Copy((p?.Box), (q?.Box))",
+		"typeParamField": "(p?.Box).Len = 1",
+	} {
+		if body := funcBody(t, mainCs, " "+name+"<"); !strings.Contains(body, want) {
+			t.Errorf("%s does not store through its type parameter's box, %q:\n%s", name, want, body)
 		}
 	}
 
@@ -425,6 +440,10 @@ func addressed(b *[]byte) {
 	e := embedded{h}
 	r := &e.Len
 	*r = 2
+	s := &h.Data
+	*s = nil
+	t := &(*reflect.StringHeader)(unsafe.Pointer(b)).Len
+	*t = 2
 }
 
 func committed(b *[]byte) {
@@ -491,6 +510,28 @@ func inViewed(p unsafe.Pointer, ch chan sliceHeader) {
 	w := (*viewedEmbed)(p)
 	w.id = 1
 	w.Len = 2
+	d := (*viewedDeep)(p)
+	d.Len = 2
+	r := &v.h.Data
+	*r = nil
+}
+
+type viewedDeep struct {
+	n int
+	viewedEmbed
+}
+
+func set[T any](p *T, v T)             { *p = v }
+func setIn[P ~*sliceHeader](p P)       { (*p).Len = 1 }
+
+
+func given(b *[]byte, own *buffer) {
+	h := (*sliceHeader)(unsafe.Pointer(b))
+	set(h, sliceHeader{})
+	setIn(h)
+	reflect.ValueOf(h)
+	set(own, buffer{})
+	set(&sliceHeader{}, sliceHeader{})
 }
 
 type boxed struct{ v interface{} }
@@ -547,8 +588,8 @@ func Wrap(b *[]byte) Wrapper { return Wrapper{(*hidden)(unsafe.Pointer(b))} }
 		t.Fatalf("conversion failed: %v\nstderr:\n%s", err, stderr.String())
 	}
 
-	warnings := regexp.MustCompile(`repro\.go\((\d+),\d+\): warning GO2CS2029: a store (?:through &|by range or select to |to |in a for clause to )([^\n]*?) (?:does not reach|may be lost)`).FindAllStringSubmatch(stderr.String(), -1)
-	want := []string{"24 h.Len", "26 (*reflect.SliceHeader)(unsafe.Pointer(b)).Cap", "29 e.Len", "43 *h", "46 *h", "61 e.data", "63 e.rtype", "63 e.data", "69 h.Len", "72 w.Len", "90 v.h.Len", "92 v.h", "96 w.Len", "102 e.data", "103 e.rtype", "104 e.data"}
+	warnings := regexp.MustCompile(`repro\.go\((\d+),\d+\): warning GO2CS2029: a store (?:through &|by range or select to |to |that a generic function makes through |in a for clause to )([^\n]*?) (?:does not reach|may be lost)`).FindAllStringSubmatch(stderr.String(), -1)
+	want := []string{"31 h.Data", "33 (*reflect.StringHeader)(unsafe.Pointer(b)).Len", "47 *h", "50 *h", "65 e.data", "67 e.rtype", "67 e.data", "76 w.Len", "96 v.h", "102 d.Len", "103 v.h.Data", "118 h", "128 e.data", "129 e.rtype", "130 e.data"}
 
 	for i := range warnings {
 		if got := warnings[i][1] + " " + warnings[i][2]; i >= len(want) || got != want[i] {
@@ -726,7 +767,7 @@ func stores(p, s unsafe.Pointer, other func(**int32)) {
 	grow(sp, word{}) // want
 	over(vp)         // want
 	other(vp)        // want
-	reflect.ValueOf(vp) // want
+	reflect.ValueOf(vp)
 	for _, *vp = range []*int32{nil} { // want
 	}
 	(*sp)[0] = word{} // want

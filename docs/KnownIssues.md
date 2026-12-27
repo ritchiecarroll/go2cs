@@ -137,25 +137,28 @@ The rule and its guards are in
 
 Go code can view a slice as its header, `h := (*reflect.SliceHeader)(unsafe.Pointer(&b))`, and change the slice by
 storing into the header; a string has `reflect.StringHeader`, and a struct of the same shape works the same way. A store
-to a field (`h.Len = n`) and of the whole header (`*h = other`) change `b`, as in Go. These do not:
+to a field (`h.Len = n`), of the whole header (`*h = other`), and one that reflection makes change `b`, as in Go. So does a
+store through the address of a slice's length or capacity, `p := &h.Len; *p = n`, also when `unsafe.Add` computes the address
+from `&b` or from `h`. These do not:
 
-- a store through a pointer to one of the fields, `p := &h.Len; *p = n`, or through an address computed from the header
-  with `unsafe.Add` and `unsafe.Offsetof`;
-- a store through a pointer whose type is a type parameter, `func set[P ~*H](p P, n int) { (*p).Len = n }`, and a store
-  or swap in a generic function that is handed header pointers, `func set[T any](p *T, v T) { *p = v }`;
-- a store by reflection, `reflect.ValueOf(h).Elem().Field(1).SetInt(n)` or `.Elem().Set(v)`;
-- a store to a header embedded by value in a larger struct laid over another struct, `(*outer)(unsafe.Pointer(&v)).Len = n`
-  with `type outer struct { id int; header }`.
+- a store through the address of another field: `p := &h.Data; *p = d`, and `&h.Len` of a string's header;
+- a store or swap in a generic function that is handed header pointers, `func set[T any](p *T, v T) { *p = v }`. With the
+  pointer itself as the type parameter, `func set[P ~*H](p P, v H) { *p = v }`, the store works.
 
-After one of these the next use of `h` panics and says so. If nothing uses `h` again the store is lost with no word, and a
-store of the last form always is. The conversion warns at `&h.Len` and at the last form (`GO2CS2029`) when the package it is
-in, or the package that declares the type, converts an `unsafe.Pointer` to that header, or to that struct. The other forms
-get no warning.
+After one of these the next use of `h` panics and says so. If nothing uses `h` again the store is lost with no word. The
+conversion warns where that address is taken and where the pointer is handed to the generic function (`GO2CS2029`), when the
+package it is in, or the package that declares the type, converts an `unsafe.Pointer` to that header, or to a struct that holds
+it.
 
-A header that is a named field of such a struct, `(*outer)(unsafe.Pointer(&v)).h.Len = n` or `.h = other`, is stored as in
-Go. It panics by name where the `*outer` is a function's parameter or a method's receiver, where the header is two
-structs deep, and where it is a string's header. So do a store through a header in an array or a slice of headers laid over other memory, and one through
-`unsafe.Slice` of the header pointer.
+A header that is a field of a larger struct laid over another struct, `(*outer)(unsafe.Pointer(&v)).h.Len = n` or `.h = other`,
+is stored as in Go, and so is an embedded one, `.Len = n` with `type outer struct { id int; header }`. The store panics by name
+where the `*outer` is a function's parameter or a method's receiver, where the header is two structs deep, and where it is a
+string's header. So do a store through a header in an array or a slice of headers laid over other memory, one through
+`unsafe.Slice` of the header pointer, a slice read as an array of numbers, `(*[3]uintptr)(unsafe.Pointer(&b))`, and the length
+of a string through an address that `unsafe.Add` computes.
+
+A slice whose `Data` was stored through the header while its length was stored through `&h.Len` panics by name ("half stored
+through the header") when the two did not make a whole slice on the way. Store all three words one way.
 
 A header built through a new cast at each store, `(*reflect.SliceHeader)(unsafe.Pointer(&b)).Data = d` and then the same
 for `Len` and `Cap`, has two more limits, and neither is reported. The goroutine that stored the first field must store the
@@ -194,6 +197,11 @@ Go recommends them: `b = unsafe.Slice(p, n)` instead of a header store. The rule
      ten forms, each with and without a later use of h, against go run.
      2026-12-22, P6 (claude/p6-header-read-back, COORD 20261222T090154Z, P3 20261222T085739Z): the header that is a named
      field commits; it was lost with no word at fold 2 and refused by name before the seat.
+     2026-12-27, P6 (claude/p6-i24-header-stores, issue 67): the address of a slice's length and capacity (golib's
+     SliceWordBox), reflection, the pointer of a type parameter's type, and the embedded header. Lost in 1.26.12.1 and
+     before. A string's length is an int in golib's @string and Data is a reference, so neither has a word to point at.
+     Rows HeaderStoreCommits ("word", "reflection", "type parameter", "embedded in a viewed struct"); GolibTests
+     SliceWordPointerTests.
      2026-12-22, P6 (claude/p6-header-read-back-fold, COORD 20261222T175432Z, P3 20261222T174949Z, findings 1 and 4): the
      warning where the converted pointer or the header's address is passed on (headerValueStore.go), and the slice or string
      kept in native memory, measured with an mmap probe against go run. -->
@@ -205,8 +213,8 @@ field through `sp := (*[]unsafe.Pointer)(p)`, or as a slice of `struct{ p unsafe
 (`*vp = new(int32)`, `**vp = 3`, `*sp = append(*sp, q)`) and a nil test work as in Go. These stores do not reach the field:
 
 - `*vp` as the target of a `range` or of a `select`'s receive;
-- one made by a function of another package that is handed `vp`, unless that package converts to the same type itself, and by
-  reflection, `reflect.ValueOf(vp).Elem().Set(v)`;
+- one made by a function of another package that is handed `vp`, unless that package converts to the same type itself
+  (reflection stores as in Go);
 - one made by generic code, `func set[T any](p *T, v T) { *p = v }` or a method of `type holder[T any] struct{ p *T }`, also of
   the same package;
 - one to an element, `(*sp)[i] = q`, or by `copy` or a function of another package that is handed the slice.

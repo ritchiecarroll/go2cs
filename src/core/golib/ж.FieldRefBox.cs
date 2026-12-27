@@ -169,7 +169,14 @@ internal interface IFirstFieldView
 
     /// <inheritdoc/>
     // A pointer variable viewed as a pointer of another type writes the store back (PointerWordViews.cs).
-    public override void OnHeaderStore() => (m_source as golib.PointerWordView)?.Commit();
+    // A field of a slice, string or interface header is the header's to commit, as the generated field setter does.
+    public override void OnHeaderStore()
+    {
+        if (m_source is golib.PointerWordView view)
+            view.Commit();
+        else
+            (m_source as IHeaderCommit)?.CommitField();
+    }
 
     // A field reference resolves through Value without a null check — the base's IsNull default
     // (m_isNull, always false for this kind) is exactly the pre-split predicate's answer.

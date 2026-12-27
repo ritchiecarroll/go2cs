@@ -534,7 +534,7 @@ internal static class SliceHeaderViews
     }
 }
 
-internal sealed class SliceHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier, IHeaderView
+internal sealed class SliceHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier, IHeaderView, IHeaderCommit
 {
     // ---- the shape, resolved once per header type ----
 
@@ -643,6 +643,7 @@ internal sealed class SliceHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier, IHead
     private object? m_pointerBacking;
     private nint m_pointerLow = -1;
     private bool m_pointerZeroCapacity;  // a cap-0 slice names the zerobase, so cap 0 is part of the key
+    private bool m_wordsGiven;           // a pointer to the variable's length or capacity was made from this header
     private bool m_held;                 // L2: the header holds inconsistent words the slice does not show
     private (object? backing, nint low, nint len, nint cap) m_heldOver; // the slice's words when the header was held
 
@@ -682,6 +683,20 @@ internal sealed class SliceHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier, IHead
     }
 
     IGoReflectBox IHeaderView.Variable => m_source;
+
+    void IHeaderCommit.CommitField() => OnHeaderFieldStore();
+
+    // &h.Len and &h.Cap name the variable's own words, so a store through them needs no commit. A header that holds words the
+    // variable does not show, and one over a copy, keep a pointer to the header's own field.
+    object? IHeaderView.WordAt(Delegate field)
+    {
+        if (m_readOnly || m_held || HeaderPending.HoldsOther(this) || FieldRefBox<nint>.FieldNameOf(field) is not { } name)
+            return null;
+
+        SliceWordBox? word = name == s_fields![1].Name ? SliceWordBox.Of(m_source, 1) : name == s_fields[2].Name ? SliceWordBox.Of(m_source, 2) : null;
+        m_wordsGiven |= word is not null;
+        return word;
+    }
 
     private IGoReflectSlice nilSlice => (IGoReflectSlice)m_nilSlice;
 
@@ -961,6 +976,13 @@ internal sealed class SliceHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier, IHead
         {
             if (ReferenceEquals(backing, m_heldOver.backing) && (low, len, cap) == (m_heldOver.low, m_heldOver.len, m_heldOver.cap))
                 return;
+
+            // A store through &h.Len, or an assignment to the variable? The first would complete the header, the second drop it.
+            if (m_wordsGiven && ReferenceEquals(backing, m_heldOver.backing) && low == m_heldOver.low)
+            {
+                Unhold();
+                throw new PanicException($"slice header not committed: a {typeof(TDst).Name} over a {GoReflect.GoTypeName(m_sliceType)} was half stored through the header and half through a pointer to its length or capacity (store all three words one way)");
+            }
 
             Unhold();
         }

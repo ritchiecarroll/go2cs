@@ -3882,9 +3882,12 @@ collision-named field.
     `HeaderStore.Store<sliceHeader>(h, o)`;
   - a header that is a named field of a struct is stored through the field's address, `oh.Ꮡh.Len = 2` and
     `HeaderStore.Store(oh.Ꮡh, o)`, when the package, or the one that declares the struct, converts an `unsafe.Pointer`
-    to that struct: over other memory the struct's own property for the field answers a copy of the header;
-  - a pointer whose type is a type parameter (`func set[P ~*sliceHeader](p P, o sliceHeader)`) keeps the plain form,
-    `p.Value = o`, which does not commit: its C# type parameter is not a box.
+    to that struct: over other memory the struct's own property for the field answers a copy of the header. An embedded
+    header, `oh.Len = 2`, has no expression of its own, and its field's address is spelled out:
+    `oh.of(outer.Ꮡheader).Len = 2`;
+  - a pointer whose type is a type parameter (`func set[P ~*sliceHeader](p P, o sliceHeader)`) hands out its box,
+    `HeaderStore.Store((p?.Box), o)` and `(p?.Box).Len = n`. The parentheses matter: C# would skip the store in
+    `p?.Box.Len = n` where `p` is nil, and Go panics.
 
   A header whose `Data` is a number passes only that number to the next one (`bh.Data = (*reflect.SliceHeader)(p).Data`),
   and the header it was read from is dead once it is read. golib's `HeaderNumberHold` keeps the element box behind the
@@ -3907,13 +3910,14 @@ collision-named field.
   leaves the slice as it was. Neither is reported. One view kept in a variable (`h := (*reflect.SliceHeader)(...)`) has neither
   limit.
 
-  A field's ADDRESS is a store left out (`p := &h.Len; *p = n`): nothing sees it. The conversion warns where the address
-  is taken, when the package, or the one that declares the struct, views a slice or string through that struct
-  (`GO2CS2029`, `reportLostHeaderStores`). A view made only in a third package is not found, and no warning is given for the
-  stores the converter does not see as a header's: through a pointer of a type parameter's type, in a generic function
-  that takes the header pointer as a `*T`, by reflection, through an address computed with `unsafe.Add` or
-  `unsafe.Offsetof`, and to a header embedded by value in a larger struct viewed over another (a header that is a named
-  field there is stored through its address, `oh.Ꮡh.Len = 2`).
+  A field's ADDRESS is another matter (`p := &h.Len; *p = n`): the store through it goes past the property. For a slice's
+  length and capacity golib answers with a pointer to the slice variable's own word, `SliceWordBox`, so there is nothing to
+  commit, and `(*int)(unsafe.Add(unsafe.Pointer(&b), 8))` is the same pointer. golib's slice keeps `Data` as a reference and
+  its string keeps the length as an `int`, so the address of either is that of the header box's copy, and a store through it is
+  lost. So is one that a generic function makes through the header pointer as a `*T`. The conversion warns where the address is
+  taken and where the pointer is handed over, when the package, or the one that declares the struct, views a slice or string
+  through that struct (`GO2CS2029`, `reportLostHeaderStores`). A view made only in a third package is not found. Reflection
+  stores through `IGoReflectBox.WriteBoxSlot`, which tells the header box.
 
   A header struct declared over another named type of the program (`type H reflect.SliceHeader`) has no header view:
   golib panics by name where the pointer is first used. A header VALUE whose `Data` is a number, held or passed on after
@@ -3921,7 +3925,7 @@ collision-named field.
   memory it names in place: a garbage collection can move it. Go's rules for `unsafe.Pointer` forbid such values for the
   same reason (reflect's header types are only for pointers over a real slice or string). The commit and its three limits belong to golib: the header boxes in
   `ж.SliceHeaderBox.cs` and `ж.StringHeaderBox.cs`. Guarded by the behavioral row `HeaderStoreCommits`, the converter's
-  `TestSliceAndStringHeaderStoresCommit` and `TestHeaderStoreThatCannotCommitIsWarned`, GenTests' three header arms and GolibTests' `HeaderWriteThroughTests`; internal/unsafeheader's `TestWriteThroughHeader` validates against Go.
+  `TestSliceAndStringHeaderStoresCommit` and `TestHeaderStoreThatCannotCommitIsWarned`, GenTests' three header arms and GolibTests' `HeaderWriteThroughTests` and `SliceWordPointerTests`; internal/unsafeheader's `TestWriteThroughHeader` validates against Go.
   **The other way, a slice or a string read out of a header the program built.** `*(*[]byte)(unsafe.Pointer(&h))`, with
   `h` a `reflect.SliceHeader`, a struct of the program's with the same words, or gin's
   `struct{ string; Cap int }{s, len(s)}`, answers the slice the words name, and `*(*string)(unsafe.Pointer(&h))` the

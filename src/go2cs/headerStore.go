@@ -50,9 +50,11 @@ import (
 //   - the pointer is rendered as a ж<H> (headerPointer): a DEFINED pointer type's wrapper struct is cast to its box,
 //     and a field promoted through an embedded *H names the embedded pointer.
 //
-// A store through a FIELD'S ADDRESS (`p := &h.Len; *p = n`) reaches no box and is not committed; golib's header box
-// panics by name at its next access, and says nothing if there is none. The conversion warns where the address is taken,
-// and at a field store no property serves (GO2CS2029, reportLostHeaderStores).
+// The address of a slice header's length or capacity, `p := &h.Len`, is a pointer to that word of the slice variable
+// (golib's SliceWordBox), so a store through it is one to the slice. A store through the address of any other field reaches
+// no box and is not committed; golib's header box panics by name at its next access, and says nothing if there is none. The
+// conversion warns where that address is taken, at a field store no property serves, and where a header's pointer is given to
+// generic code, whose `*p = v` stores through a *T (GO2CS2029, reportLostHeaderStores).
 //
 // An interface's header is two unsafe.Pointers, a shape other structs have too (the runtime's listNode links one), so the
 // shape alone does not decide it: the struct must be one its package views an interface through (isInterfaceHeaderView).
@@ -462,8 +464,7 @@ func (v *Visitor) headerStoreTypeArg(header types.Type, value types.Type) string
 	return fmt.Sprintf("<%s>", v.getCSharpTypeName(header))
 }
 
-// headerStoreBox renders the pointer h of a whole-header store target `*h`; ok is false for any other target. An
-// h whose type is a type parameter, `P ~*H`, is not one: its C# type infers no box, so the store keeps its emission. A
+// headerStoreBox renders the pointer h of a whole-header store target `*h`; ok is false for any other target. A
 // header that is a field of a viewed struct, `o.h = v`, is stored through its address, `&o.h` (viewedStructHeader).
 func (v *Visitor) headerStoreBox(lhs ast.Expr) (string, bool) {
 	if field := ast.Unparen(lhs); v.viewedStructHeader(field) {
@@ -476,7 +477,8 @@ func (v *Visitor) headerStoreBox(lhs ast.Expr) (string, bool) {
 		return "", false
 	}
 
-	if _, isTypeParam := types.Unalias(v.info.TypeOf(star.X)).(*types.TypeParam); isTypeParam {
+	// The pointer words are viewed through a type parameter only where the caller is warned (reportLostHeaderStores).
+	if _, isTypeParam := types.Unalias(v.info.TypeOf(star.X)).(*types.TypeParam); isTypeParam && !isCommittedHeaderStruct(v.info.TypeOf(star)) {
 		return "", false
 	}
 
@@ -484,9 +486,20 @@ func (v *Visitor) headerStoreBox(lhs ast.Expr) (string, bool) {
 }
 
 // headerPointer renders a pointer to a header struct as its box, a ж<H>. A defined pointer type, `type P *H`, is a
-// generated struct around that box, which has no field property and infers no type argument, so it is cast to the box.
+// generated struct around that box, which has no field property and infers no type argument, so it is cast to the box. A
+// type parameter, `P ~*H`, hands out its box, `(p?.Box)`; the parentheses keep C# from skipping a store through a nil p.
 func (v *Visitor) headerPointer(pointer ast.Expr) string {
 	rendered := v.convExpr(pointer, nil)
+
+	if strings.HasSuffix(rendered, "?.Box") {
+		return "(" + rendered + ")"
+	}
+
+	if typeParam, isTypeParam := types.Unalias(v.info.TypeOf(pointer)).(*types.TypeParam); isTypeParam {
+		if _, isPointer := typeParamCorePointer(typeParam); isPointer {
+			return corePointerBox(rendered)
+		}
+	}
 
 	if _, isDefined := types.Unalias(v.info.TypeOf(pointer)).(*types.Named); isDefined {
 		return fmt.Sprintf("((%s)%s)", v.getCSharpTypeName(v.info.TypeOf(pointer).Underlying()), rendered)
@@ -498,7 +511,8 @@ func (v *Visitor) headerPointer(pointer ast.Expr) string {
 // headerFieldStore is a store target that is a header struct's own field, reached through a pointer to the header:
 // the expression pointer, or the pointer the embedded fields of its struct lead to, `w.Len` with w a struct{ *H }. With
 // isField set, pointer is the header itself, a field of a viewed struct, and the store goes through its address; with
-// isPromoted set too, the header is embedded there and has no expression, so the store is only warned of.
+// isPromoted set too, the header is embedded there and has no expression: pointer is then the pointer to that struct and
+// embeds the embedded field, `o.of(outer.Ꮡhdr).Len`, or, where the header is embedded deeper, the store is only warned of.
 type headerFieldStore struct {
 	pointer    ast.Expr
 	embeds     []*types.Var
@@ -525,10 +539,47 @@ func (v *Visitor) headerFieldStoreOf(target ast.Expr) (*ast.SelectorExpr, *heade
 	}
 
 	if header := v.inViewedStruct(selector, true); isSliceOrStringHeaderStruct(header) {
-		return selector, &headerFieldStore{pointer: selector, header: header, isField: true, isPromoted: true}
+		store := &headerFieldStore{pointer: selector, header: header, isField: true, isPromoted: true}
+
+		if pointer, embed := v.headerEmbeddedInPointee(selector); embed != nil {
+			store.pointer, store.embeds = pointer, []*types.Var{embed}
+		}
+
+		return selector, store
 	}
 
 	return nil, nil
+}
+
+// headerEmbeddedInPointee answers, for a field `o.F` or `(*o).F` promoted from a struct that o's pointee embeds by value,
+// o and that embedded field; a nil field for any other selector.
+func (v *Visitor) headerEmbeddedInPointee(selector *ast.SelectorExpr) (ast.Expr, *types.Var) {
+	pointer := ast.Unparen(selector.X)
+
+	if star, isStar := pointer.(*ast.StarExpr); isStar {
+		pointer = ast.Unparen(star.X)
+	}
+
+	outer, isPointer := v.info.TypeOf(pointer).Underlying().(*types.Pointer)
+	path := v.info.Selections[selector].Index()
+
+	if !isPointer || len(path) != 2 {
+		return nil, nil
+	}
+
+	st, isStruct := outer.Elem().Underlying().(*types.Struct)
+
+	if !isStruct {
+		return nil, nil
+	}
+
+	embed := st.Field(path[0])
+
+	if _, embedsPointer := embed.Type().Underlying().(*types.Pointer); embedsPointer {
+		return nil, nil
+	}
+
+	return pointer, embed
 }
 
 // viewedStructHeader reports whether field is a slice or string header inside a struct laid over other memory, `o.h` with
@@ -678,7 +729,13 @@ func headerPointee(t types.Type) types.Type {
 		return nil
 	}
 
-	if ptr, isPointer := t.Underlying().(*types.Pointer); isPointer && isCommittedHeaderStruct(ptr.Elem()) {
+	ptr, isPointer := t.Underlying().(*types.Pointer)
+
+	if typeParam, isTypeParam := types.Unalias(t).(*types.TypeParam); isTypeParam {
+		ptr, isPointer = typeParamCorePointer(typeParam)
+	}
+
+	if isPointer && isCommittedHeaderStruct(ptr.Elem()) {
 		return ptr.Elem()
 	}
 
@@ -728,7 +785,7 @@ func (v *Visitor) headerEmbedsServe(store *headerFieldStore) bool {
 
 // headerPropertyServes reports whether a header field store can name the generated property (see markHeaderFieldStores).
 func (v *Visitor) headerPropertyServes(selector *ast.SelectorExpr, store *headerFieldStore) bool {
-	if store.isPromoted || fieldAccessCollisions[removeLeadingSanitizationMarker(getCoreSanitizedIdentifier(selector.Sel.Name))] {
+	if store.isPromoted && len(store.embeds) == 0 || fieldAccessCollisions[removeLeadingSanitizationMarker(getCoreSanitizedIdentifier(selector.Sel.Name))] {
 		return false
 	}
 
@@ -833,6 +890,34 @@ func typesViewedIn(pkg *packages.Package) []types.Type {
 func hasTypeParamPointee(signature *types.Signature, i int) bool {
 	params := signature.Params()
 	return params.Len() > 0 && reachesTypeParam(params.At(min(i, params.Len()-1)).Type())
+}
+
+// storesThroughTypeParam is hasTypeParamPointee without a parameter declared as a pointer's own type parameter, `P ~*H`,
+// through which a header's store commits.
+func storesThroughTypeParam(signature *types.Signature, i int) bool {
+	if params := signature.Params(); params.Len() > 0 {
+		if typeParam, isTypeParam := types.Unalias(params.At(min(i, params.Len()-1)).Type()).(*types.TypeParam); isTypeParam {
+			_, isPointer := typeParamCorePointer(typeParam)
+			return !isPointer
+		}
+	}
+
+	return hasTypeParamPointee(signature, i)
+}
+
+// isAddressExpr reports whether value is an address taken there and then, `&x`.
+func isAddressExpr(value ast.Expr) bool {
+	unary, isUnary := ast.Unparen(value).(*ast.UnaryExpr)
+
+	return isUnary && unary.Op == token.AND
+}
+
+// isSliceHeaderCount reports whether field, the type of a field of header, is that of a slice header's length or capacity as
+// golib points at them in the slice variable: an int.
+func isSliceHeaderCount(header types.Type, field types.Type) bool {
+	st, isStruct := header.Underlying().(*types.Struct)
+
+	return isStruct && isSliceOrStringHeaderStruct(header) && st.NumFields() == 3 && types.Identical(field, types.Typ[types.Int])
 }
 
 // reachesTypeParam reports whether t is a type parameter, or a pointer to or a slice of one, at any depth.
@@ -972,6 +1057,10 @@ func (v *Visitor) reportLostHeaderStores(file *ast.File) {
 	warnField := func(target ast.Expr, addressed bool) {
 		selector, store := v.headerFieldStoreOf(target)
 
+		if selector != nil && addressed && isSliceHeaderCount(store.header, v.info.TypeOf(selector)) {
+			return
+		}
+
 		if selector == nil || !addressed && v.headerFieldStoreCommits(selector, store) || !store.isField && !isViewedHeader(store.header) {
 			return
 		}
@@ -1003,7 +1092,7 @@ func (v *Visitor) reportLostHeaderStores(file *ast.File) {
 	// A pointer or a slice that may be such a view, given to code whose stores through it golib is not told of. An address
 	// taken there and then, &x, is no view.
 	lostWhereGiven := func(value ast.Expr) string {
-		if unary, isUnary := ast.Unparen(value).(*ast.UnaryExpr); isUnary && unary.Op == token.AND {
+		if isAddressExpr(value) {
 			return ""
 		}
 
@@ -1016,9 +1105,18 @@ func (v *Visitor) reportLostHeaderStores(file *ast.File) {
 		return ""
 	}
 
+	// A slice's or string's header pointer given to generic code. Every other store through one commits by the header's shape.
+	isHeaderGiven := func(value ast.Expr) bool {
+		header := headerPointee(v.info.TypeOf(value))
+
+		return header != nil && lostWhereGiven(value) == "" && !isAddressExpr(value) && isSliceOrStringHeaderStruct(header) && isViewedHeader(header)
+	}
+
 	warnGiven := func(value ast.Expr) {
 		if what := lostWhereGiven(value); what != "" {
 			warnWord(value, what)
+		} else if isHeaderGiven(value) {
+			warn(value, "a store that a generic function makes through ")
 		}
 	}
 
@@ -1034,14 +1132,24 @@ func (v *Visitor) reportLostHeaderStores(file *ast.File) {
 		}
 
 		// isOwnFuncValue reads the whole file, so only a call with something to lose asks it.
-		if !slices.ContainsFunc(call.Args, func(arg ast.Expr) bool { return lostWhereGiven(arg) != "" }) {
+		if !slices.ContainsFunc(call.Args, func(arg ast.Expr) bool { return lostWhereGiven(arg) != "" || isHeaderGiven(arg) }) {
 			return
 		}
 
 		callee := typeutil.StaticCallee(v.info, call)
+
+		// golib tells the view of a store reflection makes.
+		if callee != nil && callee.Pkg() != nil && callee.Pkg().Path() == "reflect" {
+			return
+		}
+
 		isOwn := callee != nil && callee.Pkg() == v.pkg || callee == nil && v.isOwnFuncValue(file, call.Fun)
 
 		for i, arg := range call.Args {
+			if isHeaderGiven(arg) && (callee == nil || !storesThroughTypeParam(callee.Origin().Signature(), i)) {
+				continue
+			}
+
 			// This package's own stores are told to golib, but for one a generic function makes through its type parameter.
 			if isOwn && (callee == nil || !hasTypeParamPointee(callee.Origin().Signature(), i)) {
 				continue
@@ -1156,6 +1264,10 @@ func (v *Visitor) headerFieldStoreTarget(selectorExpr *ast.SelectorExpr, store *
 // headerFieldStorePointer renders the pointer to the header a field store goes through, `h`, or `w.sliceHeader` for a
 // promoted field, each pointer on the walk but the last read through its Value.
 func (v *Visitor) headerFieldStorePointer(store *headerFieldStore) string {
+	if store.isPromoted {
+		return v.crossPackagePointerPromotionHop(v.headerPointer(store.pointer), true, v.info.TypeOf(store.pointer).Underlying(), store.embeds)
+	}
+
 	if store.isField {
 		return v.convUnaryExpr(&ast.UnaryExpr{Op: token.AND, X: store.pointer}, DefaultUnaryExprContext())
 	}

@@ -483,6 +483,22 @@ public static partial class GoReflect
                     continue;
                 }
 
+                case Slice when offset is 8 or 16 && (target == typeof(nint) || target == typeof(uintptr)):
+                {
+                    // `(*int)(unsafe.Add(unsafe.Pointer(&b), 8))` is b's length, and 16 its capacity.
+                    if (SliceWordBox.Of(node, (int)(offset / 8)) is not { } word)
+                    {
+                        shape += " refused: a slice with no words of its own";
+                        return null;
+                    }
+
+                    node = target == typeof(nint) ? word : ((GoTypeOps.IStorageViews)GoTypeOps.Of(target!)).View(word)!;
+                    nodeType = target!;
+                    dims = null;
+                    offset = 0;
+                    continue;
+                }
+
                 case UnsafePointer when nodeType.IsValueType && offset == 0 && target is not null:
                 {
                     // A defined unsafe.Pointer is a wrapper over the pointer, at the same address: `(*unsafe.Pointer)(p)`
