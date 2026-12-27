@@ -53,7 +53,7 @@ Tracked in [#69](https://github.com/ritchiecarroll/go2cs/issues/69).
 ## <a id="an-interfaces-type-and-data-words-through-unsafe-have-four-limits"></a>An interface's Type and Data words through `unsafe` have four limits {#an-interfaces-type-and-data-words-through-unsafe-have-four-limits}
 
 Reading an interface as Go's two words, `(*eface)(unsafe.Pointer(&i))`, and writing them back, whole or one at a time,
-works as in Go, as protobuf and reflect2 use it. After 1.26.12.1 the Type word may also be declared as a pointer to a type,
+works as in Go, as protobuf and reflect2 use it. After 1.26.12.2 the Type word may also be declared as a pointer to a type,
 `struct{ typ *rtype; ptr unsafe.Pointer }`, and an interface can be read out of a header that the program built,
 `*(*any)(unsafe.Pointer(&eface{t, p}))`, and stored into one. Four things differ:
 
@@ -259,7 +259,7 @@ or a channel, `*(*map[string]any)(p)` and `*(*chan int)(p)` panic too, `cannot r
 and the like; go2cs 1.26.11.1 read a wrong map there **with no message**. Written in one expression,
 `noescape(unsafe.Pointer(&x))`, the load is right.
 
-After 1.26.12.1, go2cs converts such a helper as what it is, a function that returns its argument, so the pointer still names
+After 1.26.12.2, go2cs converts such a helper as what it is, a function that returns its argument, so the pointer still names
 the variable, and `*(*map[string]any)(p)`, `*(*chan int)(p)` and a struct of one pointer are read from the word. A package that goes
 through the number in another way still meets the panic.
 
@@ -960,13 +960,13 @@ package is still converted.
 | Module | What is refused | Code |
 |:--|:--|:--|
 | `github.com/modelcontextprotocol/go-sdk` | `mcp`, the package that programs import | `GO2CS2013` |
-| `github.com/goccy/go-json` | `internal/decoder` (after 1.26.12.1 `internal/encoder`), so the root package does not build, nor what imports it, such as `yq`'s `pkg/yqlib`: see the replacement below | `GO2CS2027`, after 1.26.12.1 `GO2CS2031` |
+| `github.com/goccy/go-json` | `internal/decoder` (after 1.26.12.2 `internal/encoder`), so the root package does not build, nor what imports it, such as `yq`'s `pkg/yqlib`: see the replacement below | `GO2CS2027`, after 1.26.12.2 `GO2CS2031` |
 | `github.com/Azure/azure-sdk-for-go/sdk/storage/azblob` from v1.8.1 on | go-json, which it imports through `github.com/apache/arrow-go`, so the Azure Blob client does not build, nor what imports it, such as `restic` | `GO2CS2027` |
 
 **Cause.** `GO2CS2013` is a shape of generic code that go2cs cannot write in C# yet ([diagnostic codes](DiagnosticCodes.md)). In the
 MCP SDK, it is a pointer type argument for a constraint that has a type parameter which none of its methods names:
 `type listResult[T any] interface { nextCursorPtr() *string }`. `GO2CS2027` is a write through an unsafe pointer that would not
-reach the variable: go-json's decoder stores a decoded map into its variable that way. After 1.26.12.1 that store converts, and
+reach the variable: go-json's decoder stores a decoded map into its variable that way. After 1.26.12.2 that store converts, and
 go-json is refused by its name, with `GO2CS2031`, for what cannot be served: its encoder copies the values of a map as bytes into a
 `[]byte` and reads them back as strings, pointers and interfaces, and .NET allows no reference in an array of bytes.
 
@@ -987,7 +987,7 @@ go-json adds to `encoding/json` is not there, its speed above all. Put
 `yq` v4.55.1 with this replacement converts and builds, and 24 commands over YAML, JSON and other files print what they print in Go with
 go-json itself.
 
-The MCP SDK converts, builds and runs after 1.26.12.1: a server with a tool, a client, the list of tools and a call print what they
+The MCP SDK converts, builds and runs after 1.26.12.2: a server with a tool, a client, the list of tools and a call print what they
 print in Go, with v1.9.1. One limit stays in its JSON library, `github.com/segmentio/encoding`: decoding into a field of type
 `map[string][]string`, such as `DependentRequired` of a JSON schema, panics by name. The library keeps the list of strings
 under the type `[]any`, and a list of one type cannot be read as a list of another here.
@@ -1003,7 +1003,7 @@ It converts and runs as in Go. If another module of yours requires a later one, 
      stops, read with the store cured: v0.12.0 marshaler.go, a func value made from a method's code address (CS1929); map_collect.go,
      the values as bytes; v0.10.6 converts, builds and panics in its initializer (rtype_Size, a linkname into reflect's *rtype). -->
 
-**`golang-set/v2`, `xsync/v3` and `bun`** convert, but do not build or run with 1.26.12.1:
+**`golang-set/v2`, `xsync/v3` and `bun`** convert, but do not build or run with 1.26.12.2:
 [the entry among the older versions](#golang-set-v2-and-the-mapof-of-xsync-v3-do-not-work).
 <!-- 2026-12-25: golang-set/v2 v2.9.0 and bun by P4 (20261224T225704Z, linux/amd64, packages of 2321e1c467), golang-set/v2 v2.9.0 again and
      golang-set v1.8.0 by COORD on windows/amd64 with the converter of 1e78772c53. Neither built with 1.26.11.1. The cures are J241 and J242.
@@ -7165,7 +7165,7 @@ These issues are fixed and affect only the releases each entry names.
      at nuget-1.26.11.1, line 236 of that tag's Limitations page) and cured on master, so the sentence now says what every entry here
      shares. -->
 
-## <a id="golang-set-v2-and-the-mapof-of-xsync-v3-do-not-work"></a>With go2cs 1.26.12.1 or earlier, golang-set/v2 does not build, and the `MapOf` of xsync/v3 panics, so `bun` does too {#golang-set-v2-and-the-mapof-of-xsync-v3-do-not-work}
+## <a id="golang-set-v2-and-the-mapof-of-xsync-v3-do-not-work"></a>With go2cs 1.26.12.2 or earlier, golang-set/v2 does not build, and the `MapOf` of xsync/v3 panics, so `bun` does too {#golang-set-v2-and-the-mapof-of-xsync-v3-do-not-work}
 
 **Symptom.**
 
@@ -7175,9 +7175,9 @@ These issues are fixed and affect only the releases each entry names.
   address`. `github.com/uptrace/bun` keeps its tables in one, so it panics at its first model query.
 - `bun` also stops the build with `CS0311`, in its package `migrate`.
 
-**Fix.** Fixed in the release after go2cs 1.26.12.1; convert again with it, and build with its packages.
+**Fix.** Fixed in the release after go2cs 1.26.12.2; convert again with it, and build with its packages.
 
-**Workaround on 1.26.12.1.** Version 1 of golang-set, `github.com/deckarep/golang-set`, builds and runs. A `sync.Map` or a `map`
+**Workaround.** Version 1 of golang-set, `github.com/deckarep/golang-set`, builds and runs. A `sync.Map` or a `map`
 under a `sync.RWMutex` takes the place of a `MapOf` of your own. For bun there is none.
 
 **What stays different.** A `MapOf` whose key type is an array, `MapOf[[3]string, V]`, panics by name when it is made
@@ -7191,7 +7191,7 @@ Tracked in [#155](https://github.com/ritchiecarroll/go2cs/issues/155).
      and one over bun v1.3.0 with its Postgres dialect and migrate, print what go run prints. CS0311 in migrate was gone on
      5540164f97 already. -->
 
-## <a id="the-first-word-of-a-struct-read-as-an-unsafe-pointer-is-its-address"></a>With go2cs 1.26.12.1 or earlier, the first word of a struct or an array read as an `unsafe.Pointer` is its address {#the-first-word-of-a-struct-read-as-an-unsafe-pointer-is-its-address}
+## <a id="the-first-word-of-a-struct-read-as-an-unsafe-pointer-is-its-address"></a>With go2cs 1.26.12.2 or earlier, the first word of a struct or an array read as an `unsafe.Pointer` is its address {#the-first-word-of-a-struct-read-as-an-unsafe-pointer-is-its-address}
 
 **Symptom.** `*(*unsafe.Pointer)(unsafe.Pointer(&s))`, where `s` is a struct or an array, answers the address of `s` instead of
 the pointer, the map or the number that `s` begins with. There is **no message**: the program compares or keeps a wrong
@@ -7200,9 +7200,9 @@ right.
 
 **Cause.** go2cs wrote the load in one expression as the address of the variable, which is right for no source of these types.
 
-**Fix.** Fixed in the release after go2cs 1.26.12.1; convert again with it, and build with its packages.
+**Fix.** Fixed in the release after go2cs 1.26.12.2; convert again with it, and build with its packages.
 
-**Workaround on 1.26.12.1.** Name the field: `*(*unsafe.Pointer)(unsafe.Pointer(&s.P))`, or `unsafe.Pointer(s.P)`.
+**Workaround.** Name the field: `*(*unsafe.Pointer)(unsafe.Pointer(&s.P))`, or `unsafe.Pointer(s.P)`.
 
 Tracked in [#177](https://github.com/ritchiecarroll/go2cs/issues/177).
 <!-- 2026-12-27 (P2), found while writing the behavioral row UnsafeWordHeaders for issue 155. Read with 1.26.12.1, linux/amd64: a
