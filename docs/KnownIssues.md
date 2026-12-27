@@ -301,6 +301,8 @@ and `v.Index(1).UnsafeAddr()` do reach the variable.
 
 **Workaround.** Take the element's own pointer: `reflect.NewAt(v.Type().Elem(), v.Index(0).Addr().UnsafePointer())`. For the bytes of a
 string `s`, use `unsafe.StringData(s)`.
+
+Tracked in [#209](https://github.com/ritchiecarroll/go2cs/issues/209).
 <!-- 2026-12-27 (J484, COORD 20261227T153150Z; 17 lines of a probe of C3's), measured by P6. go2cs 1.26.12.1 as published, linux-x64,
      go1.26.12: []int, []byte, []float64, []string, a slice of structs with a string, a slice of arrays and a string: 0 or empty, and the
      write lost; the direct conversion and the one with an offset panic. The way round equals go run for int, byte, string and struct. -->
@@ -329,6 +331,8 @@ element.
 
 **Workaround.** Convert the slice to an array pointer, as Go allows since 1.17: `(*[2]int)(s)`, or through reflect
 `reflect.ValueOf(s).Slice(0, 2).Convert(reflect.TypeFor[*[2]int]())`. Both read and write the slice.
+
+Tracked in [#210](https://github.com/ritchiecarroll/go2cs/issues/210).
 <!-- 2026-12-27 (J485, COORD 20261227T153150Z), measured by P6, linux-x64, go1.26.12. go2cs 1.26.12.1 as published: int, byte, string and a
      struct with a string: zeros and a lost write over both pointers; a slice of pointers, a nil dereference. The same program at the tree
      of the release after 1.26.12.2: the panics above; int and byte over the element's pointer, zeros. Convert equals go run in both. -->
@@ -3684,6 +3688,8 @@ call builds, except on a value that has no address: `arr.NewDayBuilder().Add(1)`
 
 **Workaround.** In the package that declares the struct, declare the method on it:
 `func (d DayBuilder) Add(v int) { d.builder.Add(v) }`.
+
+Tracked in [#211](https://github.com/ritchiecarroll/go2cs/issues/211).
 <!-- 2026-12-27 (P6, J486; COORD 20261227T154116Z), found behind J466 in the shape of arrow-go's builders. go2cs 1.26.12.1 as published,
      linux-x64, go1.26.12: the program above, CS0122; the same with a generic unexported struct and with an alias as its embed; the method
      on the pointer embed itself over a call's result, CS1510, and over a map's element, CS0206. The way round equals go run. -->
