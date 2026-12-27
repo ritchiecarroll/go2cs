@@ -1162,6 +1162,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckErasedConversionOperand() => CheckTarget("ErasedConversionOperand");
 
     [TestMethod]
+    public void CheckErrorConstraint() => CheckTarget("ErrorConstraint");
+
+    [TestMethod]
     public void CheckErrorMethodPanicFormat() => CheckTarget("ErrorMethodPanicFormat");
 
     [TestMethod]
@@ -4636,6 +4639,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckTypeParamUntypedConst() => CheckTarget("TypeParamUntypedConst");
 
     [TestMethod]
+    public void CheckTypeParamValueTests() => CheckTarget("TypeParamValueTests");
+
+    [TestMethod]
     public void CheckTypeSwitch() => CheckTarget("TypeSwitch");
 
     [TestMethod]
@@ -4763,6 +4769,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckUnnamedParams() => CheckTarget("UnnamedParams");
+
+    [TestMethod]
+    public void CheckUnneededConstraintFuncResult() => CheckTarget("UnneededConstraintFuncResult");
 
     [TestMethod]
     public void CheckUnrelatedInstantiationsLoad() => CheckTarget("UnrelatedInstantiationsLoad");

@@ -653,6 +653,88 @@ func TestShapeWitnessForeignInstantiations(t *testing.T) {
 	}
 }
 
+const shapeWitnessErrorRoot = `package swe
+
+import "example/swe/a"
+
+type failure struct{ s string }
+
+func (f *failure) Error() string { return f.s }
+
+type code int
+
+func (code) Error() string { return "" }
+
+var _ a.Box[*failure]
+
+var _ a.Box[*a.Failed]
+
+var _ a.Box[code]
+
+var _ = a.Zero[*failure]()
+
+type Cache[E error] struct{ b a.Box[E] }
+
+func (c *Cache[E]) Text() string { return c.b.Text() }
+
+var _ Cache[*failure]
+`
+
+const shapeWitnessErrorLib = `package a
+
+type Failed struct{ n int }
+
+func (f *Failed) Error() string { return "" }
+
+type Box[E error] struct{ err E }
+
+func (b *Box[E]) Text() string { return b.err.Error() }
+
+var _ Box[*Failed]
+
+func Zero[E error]() string { var e E; return e.Error() }
+`
+
+// TestShapeWitnessPredeclaredError: a generic under Go's own `error` takes the witness as one under a named interface
+// does. No package declares error, so each package declares the witnesses for its own generics, and an importer names
+// the ones of the package that declares the generic.
+func TestShapeWitnessPredeclaredError(t *testing.T) {
+	dir := t.TempDir()
+
+	writeModuleFiles(t, dir, map[string]string{
+		"go.mod": "module example/swe\n\ngo 1.23\n",
+		"swe.go": shapeWitnessErrorRoot,
+		"a/a.go": shapeWitnessErrorLib,
+	})
+
+	t.Cleanup(resetShapeWitnessState)
+	t.Cleanup(func() { shapeWitnessForeign = map[string]*shapeWitnessForeignPackage{} })
+
+	pkg := loadProductionForDir(t, dir)
+
+	if refusal := prepareShapeWitness(pkg); refusal != nil {
+		t.Errorf("want no refusal under the constraint error, got %+v", refusal.sites)
+	}
+
+	cache, ok := pkg.Types.Scope().Lookup("Cache").(*types.TypeName)
+
+	if decl := shapeWitnessDecls[cache]; !ok || decl == nil || !decl.carrier || decl.tps[0] == nil {
+		t.Errorf("Cache hands its own E to a's Box and must carry a witness of its own; got %+v", decl)
+	}
+
+	a := pkg.Imports["example/swe/a"].Types
+	foreign := shapeWitnessForeignLoad(a)
+	predeclared, failed := types.Universe.Lookup("error"), a.Scope().Lookup("Failed")
+
+	if !foreign.interfaces[predeclared] {
+		t.Error("package a keeps its exported generics Box and Zero under error, so it publishes error's witnesses")
+	}
+
+	if !foreign.pairs[shapeWitnessForeignPair{elem: failed, iface: predeclared}] || len(foreign.pairs) != 1 {
+		t.Errorf("package a emits exactly the pair for its own *Failed under error; got %v", foreign.pairs)
+	}
+}
+
 // The pair's home when the element is another package's (client-go's tools/cache over *metav1.ObjectMeta): this package
 // names an exported foreign E, so it mints the pair; an unexported one it cannot name, and a second package of the same
 // name declaring the same type name would share the pair, so both stay refused. Wrapped holds a carrier over its own T
