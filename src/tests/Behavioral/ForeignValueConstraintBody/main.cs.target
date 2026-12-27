@@ -44,6 +44,8 @@ internal static void main() {
     };
     fmt.Println(lib.Strings<lib.Namer, libꓸNamerᴠlibꓸStringerΔshape>([GoFunc("main.func3")] () => name, (next is {} fnᴛ1 ? new lib.Namer(fnᴛ1) : null), next is {} fnᴛ2 ? new lib.Namer(fnᴛ2) : null), lib.Strings<label, labelᴠlibꓸStringerΔshape>((next is {} fnᴛ3 ? new label(fnᴛ3) : null)), name);
     fmt.Println(lib.Strings<lib.Marks, lib.StringerΔshapeOf<lib.Marks>>(slice<nint>([1, 2]), (lib.Marks)(default)), lib.Strings<lib.Pipe<@string>, libꓸPipeᴠlibꓸStringerΔshape<@string>>([GoFunc("main.func4")] (@string s) => s));
+
+    forms();
 }
 
 } // end main_package

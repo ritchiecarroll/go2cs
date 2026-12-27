@@ -1397,9 +1397,13 @@ names some of those modules in its own comments: ristretto, badger's cache, hash
 go-ethereum's clock is `nanotime`; pebble takes the buffer of every write batch from `mallocgc`. Each bridge is a public
 `runtime.GoLinkname…` function in `core/runtime/linkname_impl.cs` that calls the runtime's own function, which keeps its
 Go access. `mallocgc` answers the request those modules make, bytes with no type, with the address of a new byte slice's
-first element, so the slice taken over the address is that slice's storage; a request with a type panics by name:
+first element, so the slice taken over the address is that slice's storage; a request with a type panics by name.
+`typehash`, which `xsync` hashes the keys of its `MapOf` with, takes the number of a Type word
+([the header whose first word is a `uintptr`](pointers.md#an-interfaces-type-data-header-read-through-unsafe--efaceunsafepointeri)),
+finds the type and the value the two words name, and hashes the value as golib's `map` hashes a key of that type: equal
+keys have equal hashes, and a type Go cannot hash panics with Go's text. An example of a bridge:
 
-<!-- source: src/tests/Behavioral/RuntimeLinknamePull/main.cs:73-80 -->
+<!-- source: src/tests/Behavioral/RuntimeLinknamePull/main.cs:188-195 -->
 ```csharp
 /*linkname*/ internal static partial @unsafe.Pointer mallocgc(uintptr size, @unsafe.Pointer typ, bool needzero) {
     return go.runtime_package.GoLinknameMallocgc((uintptr)size, typ, needzero);

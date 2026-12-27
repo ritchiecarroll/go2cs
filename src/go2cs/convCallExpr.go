@@ -6750,7 +6750,8 @@ func (v *Visitor) reinterpretManagedEmission(callExpr *ast.CallExpr, arg ast.Exp
 	//     carry through an lParam and golib's Reinterpret resolves back to the same delegate
 	//     (runtime's nestedCall/callback pair).
 	//   - a CHANNEL's or a MAP's word is nil for a nil one, else its identity, the number reflect's Pointer answers
-	//     (unsafe.Pointer.OfWordValue; 2026-12-22, when the box token said that a nil map is not nil).
+	//     (unsafe.Pointer.OfWordValue; 2026-12-22, when the box token said that a nil map is not nil);
+	//   - a STRUCT's or an ARRAY's word is its first field's or element's (unsafe.Pointer.LoadWord).
 	// Plain-byte storage keeps the box token. A STORE through this form would land in the fresh Ꮡ(…) box --
 	// a box cannot observe a write through a ref it has handed out -- so a store or an atomic write takes an
 	// emission of its own, or is refused (unsafeSlotWrite.go).
@@ -6831,6 +6832,11 @@ func (v *Visitor) reinterpretManagedEmission(callExpr *ast.CallExpr, arg ast.Exp
 					if _, isTypeParam := srcElem.(*types.TypeParam); !isTypeParam {
 						carried = fmt.Sprintf("@unsafe.Pointer.OfInterface<%s>(%s)", v.getCSharpTypeName(srcElem), storedValue(false))
 					}
+				case *types.Struct, *types.Array:
+					// A STRUCT's or an ARRAY's first word is its first field's or element's, at any depth: the load through
+					// the pointer, which `*(*unsafe.Pointer)(p)` of an unsafe.Pointer p takes too (unsafePointerWordLoad),
+					// asks the box for it. The box token here was the address of the struct, silently.
+					carried = fmt.Sprintf("@unsafe.Pointer.LoadWord(@unsafe.Pointer.To<@unsafe.Pointer>(@unsafe.Pointer.FromPinnedBox(%s)))", boxExpr)
 				}
 			}
 		}

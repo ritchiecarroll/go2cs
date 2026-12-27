@@ -274,6 +274,10 @@ const (
 	// unexported method the adapter this package gets cannot call, for one of GO2CS2016's reasons, so a call through the
 	// conversion does nothing and answers a zero value (foreignPromotionRecord.go, warnForeignPromotionStub).
 	diagnosticForeignPromotionStub = "GO2CS2030"
+
+	// diagnosticUnsupportedPackageRefused: a package of a module that converts and cannot run, named with the way out
+	// (unsupportedModule.go, unsupportedPackages).
+	diagnosticUnsupportedPackageRefused = "GO2CS2031"
 )
 
 // diagnosticPositionPattern splits "file:line[:col]". The file part is matched lazily up to the LAST

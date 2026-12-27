@@ -1198,6 +1198,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckEnvironBlockWalk() => CheckTarget("EnvironBlockWalk");
 
     [TestMethod]
+    public void CheckEqualInlineConstraints() => CheckTarget("EqualInlineConstraints");
+
+    [TestMethod]
     public void CheckErasedConversionOperand() => CheckTarget("ErasedConversionOperand");
 
     [TestMethod]
@@ -2126,6 +2129,9 @@ public class B2_CompileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckInterfaceFieldNamedScalar() => CheckTarget("InterfaceFieldNamedScalar");
+
+    [TestMethod]
+    public void CheckInterfaceFromHeader() => CheckTarget("InterfaceFromHeader");
 
     [TestMethod]
     public void CheckInterfaceHeaderNamedPointer() => CheckTarget("InterfaceHeaderNamedPointer");
@@ -3430,6 +3436,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckPerLoopAnonStructRangeLift() => CheckTarget("PerLoopAnonStructRangeLift");
 
     [TestMethod]
+    public void CheckPhantomConstraintPointer() => CheckTarget("PhantomConstraintPointer");
+
+    [TestMethod]
     public void CheckPhase5Breakpoint() => CheckTarget("Phase5Breakpoint");
 
     [TestMethod]
@@ -3620,6 +3629,9 @@ public class B2_CompileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckPointerVariableNumberRefused() => CheckTarget("PointerVariableNumberRefused");
+
+    [TestMethod]
+    public void CheckPointerWordDeref() => CheckTarget("PointerWordDeref");
 
     [TestMethod]
     public void CheckPredeclaredNameFolder() => CheckTarget("PredeclaredNameFolder");
@@ -4627,6 +4639,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckTempNamedAfterIdentifier() => CheckTarget("TempNamedAfterIdentifier");
 
     [TestMethod]
+    public void CheckTermMethodForeignType() => CheckTarget("TermMethodForeignType");
+
+    [TestMethod]
     public void CheckTermMethodIndirectBinding() => CheckTarget("TermMethodIndirectBinding");
 
     [TestMethod]
@@ -5039,6 +5054,9 @@ public class B2_CompileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckUnsafeStringEmpty() => CheckTarget("UnsafeStringEmpty");
+
+    [TestMethod]
+    public void CheckUnsafeWordHeaders() => CheckTarget("UnsafeWordHeaders");
 
     [TestMethod]
     public void CheckUnsignedIndexPastIntRange() => CheckTarget("UnsignedIndexPastIntRange");

@@ -298,6 +298,14 @@ public static partial class GoReflect
         }
     }
 
+    // GoMethodFunc of the method whose EMITTED name is `method`, or null where the type's method set has none.
+    internal static Delegate? GoMethodFuncNamed(Type t, string method)
+    {
+        int index = System.Array.FindIndex(GoMethodTable(t), entry => entry.Method.Name == method.TrimStart('@'));
+
+        return index < 0 ? null : GoMethodFunc(t, index);
+    }
+
     /// <summary>
     /// Whether the <paramref name="index"/>'th method has an unbound func value at all, answered from the method
     /// table without binding one: a concrete type's method does, and an interface method does not (Go leaves its

@@ -45,7 +45,7 @@ internal static void main() {
     Funcꓸꓸꓸ<ж<item>, @string> names = lib.Names<ж<item>, lib.NamerΔshapeDyn<ж<item>>>;
     Funcꓸꓸꓸ<ж<item>, ж<item>, @string> mix = lib.Mix<ж<item>, lib.NamerΔshapeDyn<ж<item>>>;
     var walk = lib.Walk<ж<item>, lib.NamerΔshapeDyn<ж<item>>>;
-    var mk = global::go.golib.GoFuncValue.Of<Func<Func<ж<item>>, @string>>("ConstraintFuncValue/lib.Make[*ConstraintFuncValue.item]", [GoWrapper("Make[...]", "ConstraintFuncValue/lib")] (Func<ж<item>> ᴛ0) => lib.Make<lib.Namer>(builtin.widen<ж<item>, lib.Namer>(ᴛ0, elemᴛ0 => new itemжNamer(elemᴛ0))));
+    var mk = lib.Make<ж<item>, lib.NamerΔshapeDyn<ж<item>>>;
     var evalᴛ1 = one(x);
     var evalᴛ2 = pick(y, x);
     var evalᴛ3 = names(x, y);
@@ -68,7 +68,7 @@ internal static void main() {
     var evalᴛ10 = lib.Mix<ж<item>, lib.NamerΔshapeDyn<ж<item>>>(x, y);
     var evalᴛ11 = lib.Walk<ж<item>, lib.NamerΔshapeDyn<ж<item>>>(items);
     var yʗ2 = y;
-    var evalᴛ12 = lib.Make(builtin.widen<ж<item>, lib.Namer>([GoFunc("main.func2")] ж<item> () => yʗ2, elemᴛ0 => new itemжNamer(elemᴛ0)));
+    var evalᴛ12 = lib.Make<ж<item>, lib.NamerΔshapeDyn<ж<item>>>([GoFunc("main.func2")] ж<item> () => yʗ2);
     fmt.Println(evalᴛ7, evalᴛ8.n, evalᴛ9, evalᴛ10, evalᴛ11, evalᴛ12);
 
     var again = global::go.golib.GoFuncValue.Of<Func<ж<item>, @string>>("ConstraintFuncValue/lib.One[*ConstraintFuncValue.item]", [GoWrapper("One[...]", "ConstraintFuncValue/lib")] (ж<item> ᴛ0) => lib.One<itemжNamerᴾ>(ᴛ0));

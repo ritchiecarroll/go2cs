@@ -37,12 +37,8 @@ partial struct queue<T, TΔqueue_T, TΔlibꓸLesser>
     internal map<@string, T> last;
 }
 
-internal partial interface biggest_T<T> /*dyn*/ {
-    bool Less(T _);
-}
-
-internal static T /*m*/ biggest<T, TΔbiggest_T>(slice<T> s)
-    where TΔbiggest_T : struct, biggest_TΔshape<T, T>
+internal static T /*m*/ biggest<T, TΔqueue_T>(slice<T> s)
+    where TΔqueue_T : struct, queue_TΔshape<T, T>
 {
     T m = builtin.GoZero<T>();
 
@@ -50,7 +46,7 @@ internal static T /*m*/ biggest<T, TΔbiggest_T>(slice<T> s)
     foreach (var (_, vᴛ1) in range(s)) {
         var v = vᴛ1.ΔCopy();
 
-        if (TΔbiggest_T.Less(m, v)) {
+        if (TΔqueue_T.Less(m, v)) {
             m = v;
         }
     }
@@ -117,8 +113,8 @@ internal static void main() {
     q.last["a"] = evalᴛ4;
     q.last["a"].n++;
     fmt.Println(q.of(queue<ж<item>, itemжqueue_TΔshape, lib.LesserΔshapeDyn<ж<item>, ж<item>>>.ᏑHeap).Top().n, q.Items[0] == q.last["a"]);
-    var evalᴛ5 = biggest<ж<item>, itemжbiggest_TΔshape>(h.Items);
-    var evalᴛ6 = biggest<num, biggest_TΔshapeOf<num, num>>(slice<num>([1, 4, 2]));
+    var evalᴛ5 = biggest<ж<item>, itemжqueue_TΔshape>(h.Items);
+    var evalᴛ6 = biggest<num, queue_TΔshapeOf<num, num>>(slice<num>([1, 4, 2]));
     fmt.Println(evalᴛ5.n, evalᴛ6);
     lib.Heap<num, lib.LesserΔshapeDyn<num, num>> hn = default;
     hn.Push((num)2);

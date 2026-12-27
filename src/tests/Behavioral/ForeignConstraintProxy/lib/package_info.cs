@@ -30,7 +30,7 @@ using System.Runtime.CompilerServices;
 // when referenced.
 
 // <ExportedTypeAliases>
-[assembly: GoInlineConstraintLift("Make", 0, "Make_T")]
+[assembly: GoInlineConstraintLift("Make", 0, "Ord_T")]
 [assembly: GoInlineConstraintLift("Ord", 0, "Ord_T")]
 // </ExportedTypeAliases>
 
@@ -54,7 +54,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("lib.go", "lib.cs", "AA4WkAALCpD8wAAMCMA=")]
+[assembly: GoPositionMap("lib.go", "lib.cs", "AA4WkAALCpD8wAAICMA=")]
 // </GoSourcePositionMaps>
 
 namespace go.ForeignConstraintProxy;
@@ -72,7 +72,6 @@ public static partial class lib_package
 
     // <TypeAccessibility>
     public partial interface Lesser<T> {}
-    public partial interface Make_T<T> {}
     public partial interface Ord_T<T> {}
     public partial struct Make2<T> {}
     public partial struct Make<T> {}
@@ -123,7 +122,7 @@ public static partial class lib_package
 // the body's frame as the Go method.
 // <MethodForwarders>
 partial class libᴛMake {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static bool Below<T>(this Make<T> m, T t) where T : Make_T<T> => lib_package.Below⁔<T>(m, t);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static bool Below<T>(this Make<T> m, T t) where T : Ord_T<T> => lib_package.Below⁔<T>(m, t);
 }
 partial class libᴛMake2 {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static bool Below<T>(this Make2<T> m, T t) where T : Lesser<T> => lib_package.Below⁔<T>(m, t);

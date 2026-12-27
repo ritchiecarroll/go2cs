@@ -110,17 +110,11 @@ public static partial @string ViaAlias<T, PTΔAliasSetter>(ж<T> v, @string s)
     return PTΔAliasSetter.Get(v);
 }
 
-public partial interface ViaInlineAlias_PT<T> /*dyn*/ {
-    //  Type constraints: Ptr[T]
-    // Derived operators: none
-    void Set(@string _);
-}
-
-public static partial void ViaInlineAlias<T, PTΔViaInlineAlias_PT>(ж<T> v, @string s)
-    /* where PT : ViaInlineAlias_PT<T> (erased: PT renders as ж<T>) */
-    where PTΔViaInlineAlias_PT : struct, ViaInlineAlias_PTΔshape<ж<T>, T>
+public static partial void ViaInlineAlias<T, PTΔinlineSet_PT>(ж<T> v, @string s)
+    /* where PT : inlineSet_PT<T> (erased: PT renders as ж<T>) */
+    where PTΔinlineSet_PT : struct, inlineSet_PTΔshape<ж<T>, T>
 {
-    PTΔViaInlineAlias_PT.Set(v, s);
+    PTΔinlineSet_PT.Set(v, s);
 }
 
 internal static void helpers() {
@@ -138,7 +132,7 @@ internal static void helpers() {
     var evalᴛ2 = FromClosure<Tally, TallyжSetGetterΔshape>(3, Ꮡc);
     fmt.Println(evalᴛ1, e.N, evalᴛ2, c.N);
     ref var a = ref heap(new Tally(), out var Ꮡa);
-    ViaInlineAlias<Tally, TallyжViaInlineAlias_PTΔshape>(Ꮡa, "ab");
+    ViaInlineAlias<Tally, TallyжinlineSet_PTΔshape>(Ꮡa, "ab");
     fmt.Println(ViaAlias<Tally, TallyжAliasSetterΔshape>(Ꮡa, "cde"));
 }
 

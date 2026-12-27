@@ -399,6 +399,12 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 			}
 		}
 
+		// A package that converts and cannot run, refused by its path with the way out (unsupportedModule.go).
+		if refusal := refuseUnsupportedPackage(pkg); refusal != nil {
+			refusal.report()
+			return refusePackage(options, diagnosticUnsupportedPackageRefused, refusal)
+		}
+
 		// The narrow shape witness (shapeWitness.go): select its declarations into package state FIRST, so every proxy
 		// route and refusal below declines a witnessed position, and refuse what the current stage cannot place.
 		routeProbeOptions = options

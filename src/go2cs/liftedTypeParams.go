@@ -11,6 +11,7 @@ package main
 import (
 	"fmt"
 	"go/types"
+	"slices"
 	"sort"
 )
 
@@ -32,12 +33,34 @@ func declaresTypeParams(t types.Type) bool {
 
 // liftCapturedTypeParams returns the type parameters t mentions, in their declared order.
 func liftCapturedTypeParams(t types.Type) []*types.TypeParam {
+	captured := mentionedTypeParams(t)
+
+	sort.Slice(captured, func(i, j int) bool {
+		if captured[i].Index() != captured[j].Index() {
+			return captured[i].Index() < captured[j].Index()
+		}
+
+		return captured[i].Obj().Name() < captured[j].Obj().Name()
+	})
+
+	return captured
+}
+
+// mentionedTypeParams returns the type parameters t mentions, in the order the walk over t meets them, which two types
+// of one structure share whatever their parameters are.
+func mentionedTypeParams(t types.Type) []*types.TypeParam {
 	if t == nil {
 		return nil
 	}
 
-	found := map[*types.TypeParam]bool{}
+	var found []*types.TypeParam
 	seen := map[types.Type]bool{}
+
+	add := func(typeParam *types.TypeParam) {
+		if !slices.Contains(found, typeParam) {
+			found = append(found, typeParam)
+		}
+	}
 
 	var walk func(types.Type)
 
@@ -50,7 +73,7 @@ func liftCapturedTypeParams(t types.Type) []*types.TypeParam {
 
 		switch typ := t.(type) {
 		case *types.TypeParam:
-			found[typ] = true
+			add(typ)
 		case *types.Pointer:
 			walk(typ.Elem())
 		case *types.Slice:
@@ -97,7 +120,7 @@ func liftCapturedTypeParams(t types.Type) []*types.TypeParam {
 					if pointer, erased := staticErasedPointer(typeParam); erased {
 						walk(pointer)
 					} else {
-						found[typeParam] = true
+						add(typeParam)
 					}
 				}
 
@@ -106,7 +129,8 @@ func liftCapturedTypeParams(t types.Type) []*types.TypeParam {
 				// A generic one also mentions parameters it declares itself (`type LI[T any] interface{ String() T }`),
 				// which it captures from nothing.
 				for i := 0; i < typ.TypeParams().Len(); i++ {
-					delete(found, typ.TypeParams().At(i))
+					declared := typ.TypeParams().At(i)
+					found = slices.DeleteFunc(found, func(typeParam *types.TypeParam) bool { return typeParam == declared })
 				}
 			}
 		case *types.Alias:
@@ -116,21 +140,7 @@ func liftCapturedTypeParams(t types.Type) []*types.TypeParam {
 
 	walk(t)
 
-	captured := make([]*types.TypeParam, 0, len(found))
-
-	for typeParam := range found {
-		captured = append(captured, typeParam)
-	}
-
-	sort.Slice(captured, func(i, j int) bool {
-		if captured[i].Index() != captured[j].Index() {
-			return captured[i].Index() < captured[j].Index()
-		}
-
-		return captured[i].Obj().Name() < captured[j].Obj().Name()
-	})
-
-	return captured
+	return found
 }
 
 // localTypeEnclosingParams returns the type parameters of the function a function-local named type is declared in,

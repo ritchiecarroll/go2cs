@@ -65,7 +65,7 @@ func (v *Visitor) visitInterfaceType(interfaceType *ast.InterfaceType, identType
 	// type, since a lift has no *types.Object) and must emit `public`, exactly as the struct twin does
 	// (liftedIsPublicized in visitStructType). Unconsulted, the lift fell to the function-local
 	// `internal` below and was less accessible than the public method taking it (CS0051).
-	if access == "" && lifted && (sharedAnonTypeIsPublic(v.info.TypeOf(interfaceType)) || isPublicizedLiftedType(identType) || isPublicizedLiftedType(v.info.TypeOf(interfaceType))) {
+	if access == "" && lifted && (sharedAnonTypeIsPublic(v.info.TypeOf(interfaceType)) || isPublicizedLiftedType(identType) || isPublicizedLiftedType(v.info.TypeOf(interfaceType)) || constraintLift && equalInlineConstraintIsPublic(identType)) {
 		access = "public "
 	}
 

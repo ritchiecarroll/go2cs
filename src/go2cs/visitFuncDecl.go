@@ -497,6 +497,15 @@ func (v *Visitor) liftTypeParamConstraints(typeParams *ast.FieldList, owner stri
 			continue
 		}
 
+		// A constraint equal to another declaration's takes that one's lift (equalInlineConstraints.go).
+		if liftName, ok := equalInlineConstraintLift(iface); ok {
+			for i := first; i < index; i++ {
+				publishInlineConstraintLift(goOwner, i, liftName)
+			}
+
+			continue
+		}
+
 		// `[A, B interface{…}]` shares one constraint expression, so it lifts once, under the first.
 		name := field.Names[0].Name
 
@@ -2962,6 +2971,7 @@ var linknameForwardTargets = map[string]bool{
 	// memmove, strhash and throw: pebble, wazero, sonic and ristretto.
 	"runtime.memhash":              true,
 	"runtime.strhash":              true,
+	"runtime.typehash":             true,
 	"runtime.nanotime":             true,
 	"runtime.cputicks":             true,
 	"runtime.memclrNoHeapPointers": true,
@@ -3033,7 +3043,7 @@ var linknameForwardDefinitions = map[string]string{
 // reflect2's slice pulls, unsafe_NewArray and typedslicecopy, answer through MakeSlice, and SliceAt and Copy.
 //
 // The runtime rows answer through runtime's own companions (hash_impl.cs, memmove_impl.cs, cputicks_impl.cs,
-// panic_impl.cs) and, for mallocgc, through a new byte slice: the one request it answers is the pullers' own, bytes
+// panic_impl.cs), for typehash through the hash of golib's map keys, and, for mallocgc, through a new byte slice: the one request it answers is the pullers' own, bytes
 // with no type.
 var linknameForwardBridges = map[string]string{
 	"reflect.typedmemmove": "reflect.GoLinknameTypedmemmove",
@@ -3052,6 +3062,7 @@ var linknameForwardBridges = map[string]string{
 
 	"runtime.memhash":              "runtime.GoLinknameMemhash",
 	"runtime.strhash":              "runtime.GoLinknameStrhash",
+	"runtime.typehash":             "runtime.GoLinknameTypehash",
 	"runtime.nanotime":             "runtime.GoLinknameNanotime",
 	"runtime.cputicks":             "runtime.GoLinknameCputicks",
 	"runtime.memclrNoHeapPointers": "runtime.GoLinknameMemclrNoHeapPointers",
@@ -3078,12 +3089,13 @@ var linknameForwardPushOnly = map[string]string{
 // syscall.setsockopt's own signature is the puller's, and it is here so that the pair is answered in one place and the
 // generated wrapper keeps its Go access. Explicit rows naming the target, never a general loosening of the bodyless
 // rule (COORD's T36 ruling (c)). The runtime rows: mallocgc's body is Go's own allocator over memory a managed process
-// does not have, throw's is hand-owned (panic_impl.cs), cputicks has a body on some architectures and none on others,
+// does not have, typehash's walks a value's memory by its type, throw's is hand-owned (panic_impl.cs), cputicks has a body on some architectures and none on others,
 // and nanotime stands with them so that the runtime's own functions keep their Go access.
 var linknameForwardBridgeOverBody = map[string]bool{
 	"reflect.mapassign":  true,
 	"syscall.getsockopt": true,
 	"syscall.setsockopt": true,
+	"runtime.typehash":   true,
 	"runtime.nanotime":   true,
 	"runtime.cputicks":   true,
 	"runtime.mallocgc":   true,
@@ -3160,6 +3172,8 @@ var linknameForwardBridgeShapes = map[string]linknameBridgeShape{
 	"runtime.memhash": {params: []types.BasicKind{types.UnsafePointer, types.Uintptr, types.Uintptr}, results: []types.BasicKind{types.Uintptr}},
 	// func strhash(p unsafe.Pointer, h uintptr) uintptr
 	"runtime.strhash": {params: []types.BasicKind{types.UnsafePointer, types.Uintptr}, results: []types.BasicKind{types.Uintptr}},
+	// func typehash(t uintptr, p unsafe.Pointer, h uintptr) uintptr
+	"runtime.typehash": {params: []types.BasicKind{types.Uintptr, types.UnsafePointer, types.Uintptr}, results: []types.BasicKind{types.Uintptr}},
 	// func nanotime() int64
 	"runtime.nanotime": {params: []types.BasicKind{}, results: []types.BasicKind{types.Int64}},
 	// func cputicks() int64

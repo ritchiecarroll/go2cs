@@ -36,9 +36,25 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<behind, fmt_package.Stringer>(Promoted = true)]
+[assembly: GoImplement<behind, fmt_package.Stringer>]
+[assembly: GoImplement<far, fmt_package.Stringer>(Promoted = true)]
+[assembly: GoImplement<far, fmt_package.Stringer>]
+[assembly: GoImplement<fmt_package.Stringer, go.ForeignValueConstraintBody.lib_package.Keyed>]
+[assembly: GoImplement<fmt_package.Stringer, go.ForeignValueConstraintBody.lib_package.Same_T>]
 [assembly: GoImplement<go.ForeignValueConstraintBody.lib_package.Namer, go.ForeignValueConstraintBody.lib_package.Stringer>]
+[assembly: GoImplement<go.net.netip_package.Addr, go.ForeignValueConstraintBody.lib_package.Keyed>]
+[assembly: GoImplement<holds, fmt_package.Stringer>(Promoted = true)]
+[assembly: GoImplement<holds, fmt_package.Stringer>]
+[assembly: GoImplement<holds, go.ForeignValueConstraintBody.lib_package.Keyed>]
+[assembly: GoImplement<holds, go.ForeignValueConstraintBody.lib_package.Same_T>]
+[assembly: GoImplement<inner, fmt_package.Stringer>(Promoted = true)]
+[assembly: GoImplement<inner, fmt_package.Stringer>]
+[assembly: GoImplement<label, fmt_package.Stringer>]
+[assembly: GoImplement<own, fmt_package.Stringer>]
 [assembly: GoImplement<own, go.ForeignValueConstraintBody.lib_package.Keyed>]
 [assembly: GoImplement<own, go.ForeignValueConstraintBody.lib_package.Stringer>]
+[assembly: GoImplement<time_package.Duration, fmt_package.Stringer>]
 [assembly: GoImplement<time_package.Duration, go.ForeignValueConstraintBody.lib_package.Keyed>]
 [assembly: GoImplement<time_package.Duration, go.ForeignValueConstraintBody.lib_package.Stringer>]
 [assembly: GoImplement<time_package.Time, go.ForeignValueConstraintBody.lib_package.Keyed>]
@@ -46,6 +62,10 @@ using static go.main_package;
 
 // <ImplicitConversions>
 // </ImplicitConversions>
+
+// The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
+// go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(@ref))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -55,7 +75,8 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAweuJSCgoKUgpSClJKUgpSCloKAgJKC", "23-23:1;43-43:2;44-44:3;45-45:4")]
+[assembly: GoPositionMap("forms.go", "forms.cs", "AA8aABEYwKSCgJKCgoKCgJKCgICSloKCgoKSkICkgoI=", "28-28:1;32-32:2;33-33:3;34-34:4;35-35:5;40-40:6;43-43:7;44-44:8")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAweuJSCgoKUgpSClJKUgpSCloKAgJKClA==", "23-23:1;43-43:2;44-44:3;45-45:4")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -73,6 +94,11 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial struct @ref {}
+    internal partial struct behind {}
+    internal partial struct far {}
+    internal partial struct holds {}
+    internal partial struct inner {}
     internal partial struct own {}
     // </TypeAccessibility>
 
@@ -86,6 +112,7 @@ public static partial class main_package
     [GoInit] internal static void initᴛᴛimportꓸForeignValueConstraintBodyꓸlib() => builtin.initPackage(typeof(ForeignValueConstraintBody.lib_package));
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
     [GoInit] internal static void initᴛᴛimportꓸmath() => builtin.initPackage(typeof(math_package));
+    [GoInit] internal static void initᴛᴛimportꓸnetꓸnetip() => builtin.initPackage(typeof(net.netip_package));
     [GoInit] internal static void initᴛᴛimportꓸtime() => builtin.initPackage(typeof(time_package));
     // </ImportInitializers>
 
@@ -96,6 +123,7 @@ public static partial class main_package
 
     // <ShapeWitnesses>
     internal readonly partial struct labelᴠlibꓸStringerΔshape : ForeignValueConstraintBody.lib_package.StringerΔshape<label> { public static @string String(label self) => self.String(); }
+    internal readonly partial struct labelᴠlibꓸfmtꓸStringerΔshape : global::go.ForeignValueConstraintBody.lib_package.fmtꓸStringerΔshape<label> { public static @string String(label self) => self.String(); }
     public readonly partial struct libꓸNamerᴠlibꓸStringerΔshape : global::go.ForeignValueConstraintBody.lib_package.StringerΔshape<global::go.ForeignValueConstraintBody.lib_package.Namer> { public static @string String(global::go.ForeignValueConstraintBody.lib_package.Namer self) => self.String(); }
     public readonly partial struct libꓸPipeᴠlibꓸStringerΔshape<T> : global::go.ForeignValueConstraintBody.lib_package.StringerΔshape<global::go.ForeignValueConstraintBody.lib_package.Pipe<T>> { public static @string String(global::go.ForeignValueConstraintBody.lib_package.Pipe<T> self) => self.String(); }
     // </ShapeWitnesses>

@@ -805,9 +805,22 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
         if (atOffsetZero && SliceHeaderViews.TryMint(typeof(T), source) is ж<T> sliceHeader)
             return sliceHeader;
 
-        // The other way: a pointer to a header read as a pointer to the slice or string its words name (HeaderValues).
+        // The other way: a pointer to a header read as a pointer to the interface, or the slice or string, its words name.
+        if (!typeof(T).IsValueType && atOffsetZero && (typeof(T) == typeof(object) || typeof(T).IsInterface) && SliceHeaderViews.TryMintInterface<T>(source) is { } headerFace)
+            return headerFace;
+
         if (typeof(T).IsValueType && atOffsetZero && HeaderValueBox<T>.IsTarget && HeaderValueBox<T>.TryMint(source, SliceHeaderViews.PointeeOf(source!.GetType())) is { } headerValue)
             return headerValue;
+
+        // A pointer to a []byte variable read as a pointer to a string, `*(*string)(p)`, as the direct conversion reads it
+        // (SliceAsStringBox): the slice's data and length.
+        if (typeof(T) == typeof(@string) && atOffsetZero && BytesVariable(source!) is { } bytes)
+            return (ж<T>)(object)SliceAsStringBox<slice<byte>>.Mint(bytes);
+
+        // A pointer to a variable that holds the word of a map, a channel, a func or a one-pointer struct, read as that type:
+        // `*(*map[K]V)(unsafe.Pointer(&word))`, the word an interface's data word (GoReflect.BoxOfWordSlot).
+        if (atOffsetZero && source is ж<Pointer> && GoReflect.BoxOfWordSlot(source, typeof(T)) is ж<T> held)
+            return held;
 
         uintptr number = BaseOf(p);
 
@@ -815,6 +828,16 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
             return view;
 
         return ж<T>.FromNumber(number, p.m_retainedSource);
+    }
+
+    // The variable source is, as a []byte, where it is one or is of a type defined over it (json.RawMessage).
+    private static ж<slice<byte>>? BytesVariable(IGoReflectBox source)
+    {
+        if (source is ж<slice<byte>> bytes)
+            return bytes;
+
+        return SliceHeaderViews.PointeeOf(source.GetType()) is { } type && go.GoReflect.SliceTypeUnder(type) == typeof(slice<byte>) &&
+               go.GoReflect.TryConvertPointer(source, typeof(ж<slice<byte>>), out object? view) ? view as ж<slice<byte>> : null;
     }
 
     // The same conversion for an operand that is already a number: the number conversion, unchanged.
@@ -1866,12 +1889,15 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
                 // A NAMED map or channel type (`type Labels map[string]int`) converts to a struct over the map or channel,
                 // so its Go kind, not its C# shape, says it is one word, served as the map's or channel's is: its nil test and
                 // the reflect map pulls json-iterator hands it to. Read back as the map through a variable, it stops as an unnamed
-                // map's does. A named POINTER type is not admitted: a load projects a pointer's word from the box it holds.
+                // map's does. A named POINTER type (`type P *T`) is a struct over the pointer in the same way.
                 int kind = go.GoReflect.KindOf(x);
 
                 // A slice's or a string's FIRST word is its data pointer (2026-12-22, protobuf's `p.Apply(f).Elem().IsNil()`,
                 // asked of every repeated field): it is read, and a store that would change it is refused (StoreVariable).
                 if (kind is go.GoReflect.Map or go.GoReflect.Chan or go.GoReflect.Slice or go.GoReflect.String)
+                    return true;
+
+                if (go.GoReflect.TryNamedPointerWrapper(x, out _, out _))
                     return true;
 
                 if (!x.IsGenericType)
@@ -2005,7 +2031,13 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
 
         // The fold's projection of `*(*unsafe.Pointer)(unsafe.Pointer(&pp))`: FromPinnedBox(pp).
         if (held is INilPointer pointer)
+        {
+            // Of a named pointer type, `type P *T`, the pointer it wraps: the wrapper is a new object each time it is boxed.
+            if (go.GoReflect.TryNamedPointerWrapper(held.GetType(), out _, out _) && go.GoReflect.TryUnwrapWrapperValue(held, out object? wrapped))
+                return OfWordValue(wrapped);
+
             return new Pointer((uintptr)pointer.StableAddress(), held);
+        }
 
         return new Pointer((uintptr)(ManagedPointerTokens.OneWordNumber(held) ?? ManagedPointerTokens.IdentityToken(held!)), held);
     }
@@ -2034,8 +2066,8 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
             throw RuntimeErrorPanic.RuntimeRaised(HeaderWordStoreText);
         }
 
-        if (word != 0 && (v!.RetainedSource is { } referent && variable.TryStoreThrough(referent) ||
-                          ManagedPointerTokens.ResolveWhere(word, box => variable.TryStoreThrough(box) ? box : null) is not null))
+        if (word != 0 && (v!.RetainedSource is { } referent && TryStorePointer(variable, referent) ||
+                          ManagedPointerTokens.ResolveWhere(word, box => TryStorePointer(variable, box) ? box : null) is not null))
         {
             return;
         }
@@ -2046,6 +2078,12 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
 
         throw RuntimeErrorPanic.RuntimeRaised(VariableStoreText);
     }
+
+    // Stores a pointer into a pointer variable, whose type may be a named one over it (`type P *T`).
+    private static bool TryStorePointer(IUntypedSlotAccess variable, object box) =>
+        variable.TryStoreThrough(box) ||
+        go.GoReflect.TryNamedPointerWrapper(((IReinterpretSource)variable).PointeeType, out Type? held, out global::System.Reflection.ConstructorInfo? wrap) &&
+        held.IsInstanceOfType(box) && variable.TryStoreThrough(wrap.Invoke([box]));
 
     /// <summary>W1: Go's <c>*p</c> for <c>p</c> a <c>*unsafe.Pointer</c>.</summary>
     [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]

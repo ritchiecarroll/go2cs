@@ -28,7 +28,7 @@ using static go.main_package;
 
 // <ExportedTypeAliases>
 [assembly: GoInlineConstraintLift("Describe", 0, "Describe_N")]
-[assembly: GoInlineConstraintLift("Pointee", 0, "Pointee_N")]
+[assembly: GoInlineConstraintLift("Pointee", 0, "Describe_N")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -57,7 +57,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABAylJSCgpQAChyygoKosgAJCLiCggAJCLimlpCUhIKCgpaCgpaCmIKCgoKYgoKCgoKC")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABAylJSCgpQAChyygoKosgAJCLiCgqi4ppaQlISCgoKWgoKWgpiCgoKCmIKCgoKCgg==")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -76,7 +76,6 @@ public static partial class main_package
     public partial interface Bumper<S> {}
     public partial interface Describe_N<S> {}
     public partial interface Node {}
-    public partial interface Pointee_N<S> {}
     public partial struct Lit {}
     // </TypeAccessibility>
 
@@ -99,13 +98,10 @@ public static partial class main_package
     public interface BumperΔshape<T, S> : NodeΔshape<T> { static abstract void Bump(T self); }
     public interface Describe_NΔshape<T, S> : NodeΔshape<T> {  }
     public interface NodeΔshape<T> { static abstract nint Pos(T self); }
-    public interface Pointee_NΔshape<T, S> : NodeΔshape<T> {  }
     public readonly partial struct BumperΔshapeOf<T, S> : BumperΔshape<T, S> where T : Bumper<S> { public static void Bump(T self) => self.Bump(); public static nint Pos(T self) => self.Pos(); }
     public readonly partial struct Describe_NΔshapeOf<T, S> : Describe_NΔshape<T, S> where T : Describe_N<S> { public static nint Pos(T self) => self.Pos(); }
     public readonly partial struct LitжBumperΔshape : BumperΔshape<ж<Lit>, Lit> { public static void Bump(ж<Lit> self) => self.Bump(); public static nint Pos(ж<Lit> self) => self.Pos(); }
     public readonly partial struct LitжDescribe_NΔshape : Describe_NΔshape<ж<Lit>, Lit> { public static nint Pos(ж<Lit> self) => self.Pos(); }
-    public readonly partial struct LitжPointee_NΔshape : Pointee_NΔshape<ж<Lit>, Lit> { public static nint Pos(ж<Lit> self) => self.Pos(); }
     public readonly partial struct NodeΔshapeOf<T> : NodeΔshape<T> where T : Node { public static nint Pos(T self) => self.Pos(); }
-    public readonly partial struct Pointee_NΔshapeOf<T, S> : Pointee_NΔshape<T, S> where T : Pointee_N<S> { public static nint Pos(T self) => self.Pos(); }
     // </ShapeWitnesses>
 }

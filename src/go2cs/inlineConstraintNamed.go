@@ -214,15 +214,16 @@ func (v *Visitor) inlineConstraintNamed(typeParam *types.TypeParam) (constraint 
 		return nil, false, false
 	}
 
-	foreignName := ""
+	lifted, foreignName := inlineConstraintLifted(iface), ""
 
 	if typeParam.Obj().Pkg() != v.pkg {
-		if foreignName = v.importedInlineConstraintLift(typeParam); foreignName == "" {
+		if lifted, foreignName = v.importedInlineConstraintLift(typeParam); foreignName == "" {
 			return nil, false, false
 		}
 	}
 
-	origin, resolved := v.inlineConstraintOrigin(typeParam.Obj().Pkg(), iface, captured, foreignName)
+	captured = inlineConstraintLiftArgs(iface, lifted)
+	origin, resolved := v.inlineConstraintOrigin(typeParam.Obj().Pkg(), lifted, liftCapturedTypeParams(lifted), foreignName)
 	args := make([]types.Type, len(captured))
 
 	for i, param := range captured {
@@ -244,6 +245,10 @@ func (v *Visitor) inlineConstraintNamed(typeParam *types.TypeParam) (constraint 
 // parameter per captured one, and the constraint's method set rewritten over them. foreignName is the name
 // a foreign declaration's package published, empty for a declaration in this package. pkg is the declaration's package.
 func (v *Visitor) inlineConstraintOrigin(pkg *types.Package, iface *types.Interface, captured []*types.TypeParam, foreignName string) (*types.Named, bool) {
+	if lifted := inlineConstraintLifted(iface); lifted != iface {
+		iface, captured = lifted, liftCapturedTypeParams(lifted)
+	}
+
 	inlineConstraintOriginsLock.Lock()
 	origin, cached := inlineConstraintOrigins[iface]
 	inlineConstraintOriginsLock.Unlock()
@@ -393,6 +398,13 @@ func publishedInlineConstraintLiftRecords() []string {
 	records := make([]string, 0, len(publishedInlineConstraintLifts))
 
 	for decl, liftName := range publishedInlineConstraintLifts {
+		// The lift of an equal constraint was not named yet where this one stands before it (equalInlineConstraints.go).
+		liftName, _ = resolvedDynamicTypeText(liftName)
+
+		if idx := strings.IndexByte(liftName, '<'); idx >= 0 {
+			liftName = liftName[:idx]
+		}
+
 		records = append(records, fmt.Sprintf("[assembly: GoInlineConstraintLift(\"%s\", %d, \"%s\")]", decl.owner, decl.index, liftName))
 	}
 
@@ -402,14 +414,15 @@ func publishedInlineConstraintLiftRecords() []string {
 var inlineConstraintLiftPattern = regexp.MustCompile(`^\[assembly: GoInlineConstraintLift\("([^"]+)", ([0-9]+), "([^"]+)"\)\]$`)
 
 // importedInlineConstraintLift returns the lift name the package declaring typeParam published for its inline
-// constraint, or "" when it published none (an older conversion, or no metadata to read). The declaration is
-// found by the type parameter itself in its package's scope: an instantiation reads the declaration's own.
-func (v *Visitor) importedInlineConstraintLift(typeParam *types.TypeParam) string {
+// constraint, or "" when it published none (an older conversion, or no metadata to read), and the constraint that lift
+// was written for: typeParam's, or the equal one of another declaration there (equalInlineConstraints.go). The
+// declaration is found by the type parameter itself in its package's scope: an instantiation reads the declaration's own.
+func (v *Visitor) importedInlineConstraintLift(typeParam *types.TypeParam) (*types.Interface, string) {
 	pkg := typeParam.Obj().Pkg()
 	decl, found := typeParamDecl(pkg, typeParam)
 
 	if !found {
-		return ""
+		return nil, ""
 	}
 
 	inlineConstraintLiftsLock.Lock()
@@ -436,7 +449,7 @@ func (v *Visitor) importedInlineConstraintLift(typeParam *types.TypeParam) strin
 		inlineConstraintLiftsLock.Unlock()
 	}
 
-	return lifts[decl]
+	return publishedInlineConstraintLifted(typeParam, decl, lifts), lifts[decl]
 }
 
 // typeParamDecl finds the package-level generic type or function declaring typeParam.

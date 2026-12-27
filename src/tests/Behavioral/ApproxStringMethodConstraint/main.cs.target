@@ -31,19 +31,19 @@ internal static partial @string inline<T>(T t)
 }
 
 internal static T join<T>(T a, T b)
-    where T : Stringer<T>, IByteSeq<T, byte>, new()
+    where T : /* interface{~string} */ IByteSeq<T, byte>, IAdditionOperators<T, T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
 { return a + b; }
 
 internal static bool less<T>(T a, T b)
-    where T : Stringer<T>, IByteSeq<T, byte>, new()
+    where T : /* interface{~string} */ IByteSeq<T, byte>, IAdditionOperators<T, T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
 { return a < b; }
 
 internal static (nint, byte, T) first<T>(T t)
-    where T : Stringer<T>, IByteSeq<T, byte>, new()
+    where T : /* interface{~string} */ IByteSeq<T, byte>, IAdditionOperators<T, T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
 { return (len(t), t[0], t[1..]); }
 
 internal static slice<byte> bytesOf<T>(T t)
-    where T : Stringer<T>, IByteSeq<T, byte>, new()
+    where T : /* interface{~string} */ IByteSeq<T, byte>, IAdditionOperators<T, T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
 { return t.ToSlice(); }
 
 partial struct Level /*num:nint*/;
@@ -61,7 +61,7 @@ internal static partial @string describe<T>(T t)
 { return t.String() + fmt.Sprint((nint)builtin.ConvertToUInt64<T>(t) + 1); }
 
 internal static T next<T>(T t)
-    where T : Leveler<T>, new()
+    where T : /* interface{~int} */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IModulusOperators<T, T, T>, IBitwiseOperators<T, T, T>, IShiftOperators<T, int, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
 { return t + builtin.ConvertToType<T>(1); }
 
 partial struct Ints /*[]nint*/;
@@ -172,7 +172,7 @@ internal partial interface topInline_T<T> /*dyn*/ {
 }
 
 internal static T topInline<T>(T a, T b)
-    where T : topInline_T<T>, IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IModulusOperators<T, T, T>, IBitwiseOperators<T, T, T>, IShiftOperators<T, int, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
+    where T : /* interface{~int} */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IModulusOperators<T, T, T>, IBitwiseOperators<T, T, T>, IShiftOperators<T, int, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
 {
     if (a < b) {
         return b - a;

@@ -136,7 +136,7 @@ func (v *Visitor) namedMethodConstraint(typeParam *types.TypeParam) (constraint 
 	foreignName := ""
 
 	if typeParam.Obj().Pkg() != v.pkg {
-		if foreignName = v.importedInlineConstraintLift(typeParam); foreignName == "" {
+		if _, foreignName = v.importedInlineConstraintLift(typeParam); foreignName == "" {
 			return nil, false, false
 		}
 	}

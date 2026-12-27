@@ -36,8 +36,6 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
-[assembly: GoImplement<decKey, go.GenericInterfaceCrossPackage.keylike_package.DecapKey<go.GenericInterfaceCrossPackage.keylike_package.EncapKey>>(Pointer = true)]
-[assembly: GoImplement<encKey, go.GenericInterfaceCrossPackage.keylike_package.EncapKey>(Pointer = true)]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>

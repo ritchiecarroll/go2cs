@@ -125,7 +125,9 @@ internal static any arena_arena_New(@unsafe.Pointer arena, any typʗp) {
     ref var result = ref heap<any>(out var Ꮡresult);
     var e = efaceOf(Ꮡresult);
     e.Value._type = t;
+    global::go.golib.HeaderStore.Commit(e);
     e.Value.data = x;
+    global::go.golib.HeaderStore.Commit(e);
     return result;
 }
 

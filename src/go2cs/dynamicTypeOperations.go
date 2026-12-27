@@ -606,6 +606,11 @@ func registerConstraintLift(key, csTypeName string) {
 // file has not been visited yet (the deferred marker then resolves it at the barrier).
 func lookupConstraintLift(key string) string {
 	packageLock.Lock()
+
+	if lifted, ok := equalInlineConstraintOwners[key]; ok {
+		key = inlineConstraintKey(lifted)
+	}
+
 	name := packageConstraintLiftNames[key]
 	packageLock.Unlock()
 	return name

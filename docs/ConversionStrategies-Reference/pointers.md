@@ -1544,6 +1544,13 @@ to a variable, then stored through later (`runtime/stack.go`'s `ppu`), still wri
 [Known issues](../KnownIssues.md#unsafe-pointer-slot-write). (Guarded by the
 `UnsafePointerSlotWrite` and `UnsafePointerCastStore` behavioral output tests and `unsafeSlotWrite_test.go`.)
 
+**A pointer read by its variable's address.** `*(**T)(unsafe.Pointer(&p))`, with `p` an `unsafe.Pointer` or a `uintptr`, is Go's longer
+spelling of `(*T)(p)`, which keeps `p` from escaping to the heap: goccy/go-json's decoder writes each value as
+`**(**T)(unsafe.Pointer(&p)) = v`. `normalizePointerWordDerefsInLoad` (`pointerWordDeref.go`) rewrites the one to the other in the
+loaded syntax, so every rule sees the conversion. A dereference that is itself written to, or whose address is taken, names the
+variable `p` and is left as it is. (Guarded by the behavioral `PointerWordDeref` and
+`TestAPointerReadByItsVariablesAddressEmitsAsTheConversion`.)
+
 ## A pointer to a DEFINED type over `unsafe.Pointer` converts to `*unsafe.Pointer` by aliasing its storage
 
 Go code that keeps a pointer in a field of a defined type, `type Pointer unsafe.Pointer`, reaches that field
@@ -2316,7 +2323,7 @@ pointer, a layout-only first field and a second field refused) and the behaviora
 protobuf's protoreflect (`typeOf`, `valueOfIface`, `getIface`) and reflect2 (`unpackEFace`, `packEFace`) view an
 interface variable as Go's two words. An interface here is one object reference, so the address route refused the
 first read. golib's `InterfaceHeaderBox` serves `Reinterpret<I, H>` when `I` is an interface and `H` has exactly two
-non-blank fields, both `unsafe.Pointer` (or a non-empty interface's own shape, below), with any blank an EMPTY array
+non-blank fields, both `unsafe.Pointer` (or one of the two shapes below), with any blank an EMPTY array
 (protoreflect's `_ [0]any`), so the words sit at offsets 0 and 8. Go's own typed shapes (`abi.EmptyInterface`, runtime's `eface`) are not that shape and keep
 their emission. It materializes the header from the live interface on each access:
 
@@ -2431,7 +2438,25 @@ last value.
 type with methods: `itab` is nil for a nil interface, and otherwise one pointer per interface type and dynamic type, to an
 itab whose `rtype` is the type word above. Its first field, Go's `*interfacetype`, reads nil. A store of the itab stores the
 type it holds, and a store of `data` alone keeps it (reflect2's `assertType`). The converter gives a store to either field
-the same `HeaderStore.Commit` (`isInterfaceHeaderStruct`). An itab declared with other fields is not served.
+the same `HeaderStore.Commit` (`isInterfaceHeaderStruct`). A field of an itab declared with other fields panics by name.
+
+**A type word declared as a pointer to a type**, goccy/go-json's `struct{ typ *runtime.Type; ptr unsafe.Pointer }`. The first word is
+one pointer per descriptor, to compare, keep and store in another header; a read through it panics by name, unless the
+declared type's storage can be a view of the descriptor. The standard library's own headers, whose first word is an
+`*abi.Type`, are left to the code written by hand for them.
+
+**The other way: an interface read out of a header the program built.** `*(*any)(unsafe.Pointer(&h))`, with
+`h := eface{typ: t, ptr: p}`, answers the interface that a whole store of `h` makes, with the same refusals. golib's
+`InterfaceValueBox` is the pointer: each read takes the words that the header holds then. A store,
+`*(*any)(unsafe.Pointer(&h)) = v`, is emitted `HeaderStore.Into(...).Value = v` (`interfaceIntoHeader`) and writes both words. One
+made through a pointer that was kept or passed on reaches `h` at the pointer's next use, and the conversion warns there
+(`GO2CS2029`). Guards: GolibTests' `AHeaderReadsAsTheInterfaceItNames`, the converter's `TestInterfaceStoredIntoAHeaderIsWritten` and
+the behavioral `InterfaceFromHeader` (untyped, typed and itab headers; stores; a tuple; an element and a field; against Go).
+
+**A Type word declared `uintptr`.** `xsync` hashes a map's keys through `type iface struct { typ uintptr; word unsafe.Pointer }`.
+Over a variable of type `any`, `typ` is the number of the type word above, so one type has one number. A store commits as for
+the other shapes, and a number that names no type is refused by name. Over an interface type with methods Go's first word
+is an itab's address, and this shape is not served there. The behavioral `RuntimeLinknamePull` reads and stores it.
 
 **An interface reached through a pointer value.** `(*iface)(ptr)` over a field's address, or a cast to a defined pointer type,
 `efacePtr(unsafe.Pointer(&v))`, is not `Reinterpret` but a number or pointer conversion. golib compiles the header view for

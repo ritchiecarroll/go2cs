@@ -56,7 +56,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("lib.go", "lib.cs", "AA0gooKClMoACRaUooKClA==")]
+[assembly: GoPositionMap("lib.go", "lib.cs", "AA0gsoKClMoACRaUsoKClA==")]
 // </GoSourcePositionMaps>
 
 namespace go.TermMethodIndirectBinding;
@@ -89,6 +89,20 @@ public static partial class lib_package
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
     [GoInit] internal static void initᴛᴛimportꓸstrings() => builtin.initPackage(typeof(strings_package));
     // </ImportInitializers>
+
+    // A generic declaration under a non-self method-set constraint can take a SHAPE WITNESS: its type
+    // parameter stays the Go type itself, and a method call through it goes through a witness struct.
+    // Each constraint's witness interface, its generic witness for a type that implements it in C#, and
+    // one witness per (pointer, constraint) pair are declared once here, so every use names the same type.
+
+    // <ShapeWitnesses>
+    public interface ShowerΔshape<T> { static abstract @string String(T self); }
+    public interface showerΔshape<T> { static abstract @string String(T self); }
+    public readonly partial struct ShowerΔshapeDyn<T> : ShowerΔshape<T> { static global::System.Func<T, @string> ᴛString; public static @string String(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛString, typeof(T), "String")(self); }
+    public readonly partial struct ShowerΔshapeOf<T> : ShowerΔshape<T> where T : Shower<T> { public static @string String(T self) => self.String(); }
+    public readonly partial struct showerΔshapeDyn<T> : showerΔshape<T> { static global::System.Func<T, @string> ᴛString; public static @string String(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛString, typeof(T), "String")(self); }
+    public readonly partial struct showerΔshapeOf<T> : showerΔshape<T> where T : shower<T> { public static @string String(T self) => self.String(); }
+    // </ShapeWitnesses>
 }
 
 // A Go method is an extension method on its receiver type. The methods of one type are

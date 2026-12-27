@@ -9,6 +9,7 @@
 package main
 
 import (
+	"cmp"
 	"fmt"
 	"go/ast"
 	"go/token"
@@ -1485,7 +1486,23 @@ func (v *Visitor) getGenericDefinition(srcType types.Type) (string, string) {
 					v.newline, v.indent(v.indentLevel), typeParamNames[i], v.erasedConstraintName(typeParam, genericOwner(named, signature, typeParams), i), v.erasedConstraintName(typeParam, genericOwner(named, signature, typeParams), i)))
 			}
 
-			continue
+			// The witness calls the constraint's methods. A type term beside them (`interface{ ~int64; String() string }`)
+			// gives T the operators and the surface it gives without them, and the clause of the term alone says so.
+			terms := constraintWithoutMethods(typeParam.Constraint().Underlying().(*types.Interface))
+
+			if terms == nil || erasedParams[i] {
+				continue
+			}
+
+			typeParam = types.NewTypeParam(types.NewTypeName(typeParam.Obj().Pos(), typeParam.Obj().Pkg(), typeParam.Obj().Name(), nil), terms)
+		} else if iface, ok := typeParam.Constraint().Underlying().(*types.Interface); ok {
+			// A body that uses no method of such a constraint needs the term's clause alone, as it needs none for a constraint
+			// of methods (methodSetConstraintNeeded): a type of another package has the operators and not the interface.
+			if fn := v.currentGenericFunc(signature); fn != nil && !v.methodSetConstraintNeeded(fn, i) {
+				if terms := constraintWithoutMethods(iface); terms != nil {
+					typeParam = types.NewTypeParam(types.NewTypeName(typeParam.Obj().Pos(), typeParam.Obj().Pkg(), typeParam.Obj().Name(), nil), terms)
+				}
+			}
 		}
 
 		// A single non-tilde pointer term (`[P *T]`) has a singleton type set — P is
@@ -1696,11 +1713,11 @@ func (v *Visitor) getGenericDefinition(srcType types.Type) (string, string) {
 						// spelling of it. The warning has been right at every one of these sites
 						// and the emission ignored it.
 						continue
-					} else if !isMethodSetWithPointerNamedUnion(iface) && (iface.NumMethods() == 0 || isGenericConstraintInstance(constraint)) && v.constraintTypeSetIsInexpressible(constraint) {
-						// METHOD-FREE, or generic. A non-generic union beside methods (`~struct{ n int } |
-						// ~[2]int; Name() string`) has the interface itself to say, and the method arm says it
-						// (`where T : named<T>, new()`); this arm's `/* named */ new()` left `v.Name()` unbound
-						// (CS1929). A generic one (`valuePoint[P]`) has no such spelling and stays here.
+					} else if iface.NumMethods() == 0 && v.constraintTypeSetIsInexpressible(constraint) {
+						// METHOD-FREE. A union beside methods (`~struct{ n int } | ~[2]int; Name() string`) has the
+						// interface itself to say, and the method arm says it: `where T : named<T>, new()`, and
+						// `where T : Num<T>, new()` for a generic one (arrow-go's `decimal.Num[T]`). This arm's
+						// `/* named */ new()` left `v.Name()` unbound (CS1929).
 						// A union whose terms are all COMPOSITE Go types — runtime/pprof's
 						// `[T runtime.StackRecord | runtime.MemProfileRecord |
 						// runtime.BlockProfileRecord]`. Every earlier arm in this chain has been
@@ -1727,6 +1744,19 @@ func (v *Visitor) getGenericDefinition(srcType types.Type) (string, string) {
 						// An INLINE union is spelled the same way, terms by package NAME: Go's own spelling,
 						// and the ratchet's term grammar, which go/types' import-path form (`crypto/x509.
 						// parsedURI`, crypto/x509's checkConstraints) fails, gating a legitimate union.
+						if named != nil && !v.interfaceNeedsConstructible(named, i) {
+							// An interface constructs nothing, and `new()` on its own parameter is one that every
+							// interface built on it must repeat: `add_T<T> : Num<T>` over `Num[T Kinds]` does not (CS0310).
+							union := constraintName
+
+							if text, ok := constraintUnionText(constraint, v.pkg); ok {
+								union = fmt.Sprintf("%s = %s", constraintName, text)
+							}
+
+							constraintNames = append(constraintNames, fmt.Sprintf("%s%s    /* where %s : %s (not a C# clause) */", v.newline, v.indent(v.indentLevel), typeParamNames[i], union))
+							continue
+						}
+
 						if union, ok := constraintUnionText(constraint, v.pkg); ok {
 							if _, isNamed := types.Unalias(constraint).(*types.Named); isNamed {
 								originalConstraint = fmt.Sprintf("/* %s = %s */", constraintName, union)
@@ -2002,7 +2032,7 @@ func (v *Visitor) recordValueConstraintImplementation(typeParam *types.TypeParam
 		}
 	}
 
-	if !types.Implements(typeArg, iface) {
+	if !types.Satisfies(typeArg, iface) {
 		return
 	}
 
@@ -2025,8 +2055,19 @@ func (v *Visitor) recordValueConstraintImplementation(typeParam *types.TypeParam
 // its arguments are composed HERE from the same walk over this copy: a receiver may rename them
 // (`func (b *Box[U]) …`), and its constraint then names U where the declaration named T.
 func (v *Visitor) liftedConstraintName(iface *types.Interface, owner *types.Named, index int) string {
-	captured := liftCapturedTypeParams(iface)
-	name, ok := v.liftedNameFor(iface)
+	lifted := inlineConstraintLifted(iface)
+
+	// A receiver's copy of its type's constraint is known by the type.
+	if lifted == iface && owner != nil {
+		lifted = cmp.Or(equalInlineConstraintOwners[constraintLiftKey(owner, index)], iface)
+	}
+
+	captured := inlineConstraintLiftArgs(iface, lifted)
+	name, ok := equalInlineConstraintLift(iface)
+
+	if !ok {
+		name, ok = v.liftedNameFor(iface)
+	}
 
 	if !ok && len(captured) > 0 && owner != nil {
 		key := constraintLiftKey(owner, index)
@@ -2356,7 +2397,7 @@ func (v *Visitor) recordClosedConstraint(typeParam *types.TypeParam, typeArg typ
 		return
 	}
 
-	if iface, ok := closed.Underlying().(*types.Interface); !ok || !types.Implements(typeArg, iface) {
+	if iface, ok := closed.Underlying().(*types.Interface); !ok || !types.Satisfies(typeArg, iface) {
 		return
 	}
 
@@ -2893,7 +2934,7 @@ func (v *Visitor) funcResultProjectionLocal(funIdent *ast.Ident, typeArgs *types
 
 	iface, ok := checkConstraint.Underlying().(*types.Interface)
 
-	if !ok || !types.Implements(arg, iface) || interfaceNominallyDerives(arg, checkConstraint) {
+	if !ok || !types.Satisfies(arg, iface) || interfaceNominallyDerives(arg, checkConstraint) {
 		return nil, nil, nil, false
 	}
 
@@ -3596,12 +3637,75 @@ func isPredeclaredError(t types.Type) bool {
 	return ok && named.Obj().Pkg() == nil && named.Obj().Name() == "error"
 }
 
-// isGenericConstraintInstance reports whether a constraint names an instantiated generic
-// interface (`valuePoint[P]`). The method arm spells a constraint as `Name<T>`, which has no
-// form for such an instance, so the composite-union arm keeps it.
-func isGenericConstraintInstance(constraint types.Type) bool {
-	named, ok := types.Unalias(constraint).(*types.Named)
-	return ok && (named.TypeArgs().Len() > 0 || named.TypeParams().Len() > 0)
+// interfaceNeedsConstructible reports whether the declaration of a generic type needs `new()` on its index'th
+// parameter, whose constraint is a union of value types C# has no word for. A struct's or a func type's does, as
+// before. An interface's does only where it gives the parameter to a type whose own declaration has the clause, in a
+// method's signature or as an interface it embeds.
+func (v *Visitor) interfaceNeedsConstructible(named *types.Named, index int) bool {
+	return namedNeedsConstructible(named.Origin(), index, map[*types.Named]bool{})
+}
+
+func namedNeedsConstructible(named *types.Named, index int, seen map[*types.Named]bool) bool {
+	iface, ok := named.Underlying().(*types.Interface)
+
+	if !ok {
+		return true
+	}
+
+	if seen[named] {
+		return false
+	}
+
+	seen[named] = true
+	typeParam := named.TypeParams().At(index)
+	var needs func(typ types.Type) bool
+
+	needs = func(typ types.Type) bool {
+		switch t := types.Unalias(typ).(type) {
+		case *types.Named:
+			for i := range t.TypeArgs().Len() {
+				arg := t.TypeArgs().At(i)
+
+				if arg == types.Type(typeParam) && namedNeedsConstructible(t.Origin(), i, seen) || needs(arg) {
+					return true
+				}
+			}
+		case *types.Pointer:
+			return needs(t.Elem())
+		case *types.Slice:
+			return needs(t.Elem())
+		case *types.Array:
+			return needs(t.Elem())
+		case *types.Chan:
+			return needs(t.Elem())
+		case *types.Map:
+			return needs(t.Key()) || needs(t.Elem())
+		case *types.Signature:
+			for _, tuple := range []*types.Tuple{t.Params(), t.Results()} {
+				for i := range tuple.Len() {
+					if needs(tuple.At(i).Type()) {
+						return true
+					}
+				}
+			}
+		}
+
+		return false
+	}
+
+	for i := range iface.NumExplicitMethods() {
+		if needs(iface.ExplicitMethod(i).Type()) {
+			return true
+		}
+	}
+
+	for i := range iface.NumEmbeddeds() {
+		if needs(iface.EmbeddedType(i)) {
+			return true
+		}
+	}
+
+	return false
 }
 
 // isMethodSetWithPointerNamedUnion reports whether iface is a method set PLUS embedded unions whose
@@ -3649,6 +3753,43 @@ func isMethodSetWithPointerNamedUnion(iface *types.Interface) bool {
 	}
 
 	return true
+}
+
+// constraintWithoutMethods is what the type terms of iface, a constraint that has methods beside them, say alone:
+// `interface{ ~int64 }` for `interface{ ~int64; String() string }`, and Kinds for `interface{ Num[T]; Kinds }`. It is nil for
+// a constraint with no type term, `comparable` included, and for one with a pointer term.
+func constraintWithoutMethods(iface *types.Interface) types.Type {
+	if iface.NumMethods() == 0 || interfaceHasPointerTerm(iface, 0) {
+		return nil
+	}
+
+	var terms []types.Type
+
+	for embedded := range iface.EmbeddedTypes() {
+		inner, ok := embedded.Underlying().(*types.Interface)
+
+		switch {
+		case isPredeclaredComparable(embedded):
+		case !ok:
+			terms = append(terms, embedded)
+		case inner.NumMethods() > 0:
+			if without := constraintWithoutMethods(inner); without != nil {
+				terms = append(terms, without)
+			}
+		case !isMethodSetBeyondComparable(inner):
+			terms = append(terms, embedded)
+		}
+	}
+
+	if len(terms) == 0 {
+		return nil
+	}
+
+	if _, ok := terms[0].Underlying().(*types.Interface); ok && len(terms) == 1 {
+		return terms[0]
+	}
+
+	return types.NewInterfaceType(nil, terms).Complete()
 }
 
 // isMethodSetBeyondComparable reports whether iface is a pure METHOD SET once an embedded

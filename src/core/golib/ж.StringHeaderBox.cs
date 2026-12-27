@@ -229,7 +229,7 @@ internal sealed class StringHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier, IHea
         }
         else
         {
-            kind = HeaderData.Resolve(data, out backing, out index, out address);
+            kind = HeaderData.Resolve(data, out backing, out index, out address, out _);
         }
 
         @string? rebuilt = null;

@@ -242,4 +242,41 @@ public class ChanDirSigGeneratorTests
         StringAssert.Contains(part, Entry("alone", ["typeof(global::go.gen_package.two<>)", "typeof(global::go.channel<>)"], [Unstamped, Recv], []));
         StringAssert.Contains(part, Entry("alone", ["typeof(global::go.ж<>)", "typeof(global::go.channel<>)"], [Unstamped, Recv], []));
     }
+
+    // A library's methods have their bodies beside their types, `Iter⁔`, and an extension method that forwards to each. The
+    // two bodies share a key as the two forwarders do, and a method expression binds the body, so both entries name the
+    // receiver. The build stopped here (GO2CS0003): github.com/deckarep/golang-set/v2's threadSafeSet and threadUnsafeSet.
+    [TestMethod]
+    public void TheBodiesOfTwoGenericReceiversNameTheirReceivers()
+    {
+        const string source = """
+            namespace go;
+
+            public sealed class ж<T> { }
+
+            public static partial class gen_package {
+                public partial struct one<V> { }
+                public partial struct two<V> { }
+
+                internal static /*<-*/channel<V> Iter⁔<V>(/*this*/ ж<one<V>> o) => default;
+                internal static /*<-*/channel<V> Iter⁔<V>(/*this*/ ж<two<V>> t) => default;
+            }
+
+            public static partial class oneᴛmethods {
+                internal static /*<-*/channel<V> Iter<V>(this ж<gen_package.one<V>> o) => gen_package.Iter⁔<V>(o);
+            }
+
+            public static partial class twoᴛmethods {
+                internal static /*<-*/channel<V> Iter<V>(this ж<gen_package.two<V>> t) => gen_package.Iter⁔<V>(t);
+            }
+            """;
+
+        (string[] generated, Diagnostic[] diagnostics) = RunWithDiagnostics(source);
+        Assert.AreEqual(0, diagnostics.Length, string.Join("\n", diagnostics.Select(diagnostic => diagnostic.ToString())));
+
+        string part = generated.Single(text => text.Contains("partial class gen_package"));
+        StringAssert.Contains(part, Entry("Iter⁔", ["typeof(global::go.ж<>)"], [Unstamped], [Recv], "one"));
+        StringAssert.Contains(part, Entry("Iter⁔", ["typeof(global::go.ж<>)"], [Unstamped], [Recv], "two"));
+        Assert.IsTrue(generated.Any(text => text.Contains("partial class oneᴛmethods") && text.Contains(Entry("Iter", ["typeof(global::go.ж<>)"], [Unstamped], [Recv]))));
+    }
 }

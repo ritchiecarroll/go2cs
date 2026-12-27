@@ -271,17 +271,18 @@ internal static class HeaderData
         Other
     }
 
-    internal static Kind Resolve(object? data, out Array? backing, out nint index, out nuint address)
+    internal static Kind Resolve(object? data, out Array? backing, out nint index, out nuint address, out object? referent)
     {
         backing = null;
         index = 0;
         address = 0;
+        referent = null;
 
         if (data is not ж<uintptr> word || word.IsNull)
             return Kind.Nil;
 
         // The box the pointer was minted from (FromPinnedBox, FromBox) rides along as the referent.
-        return ResolveNumber(word.Value.Value, ((IUnsafePointer)data).RetainedSource, out backing, out index, out address, out _);
+        return ResolveNumber(word.Value.Value, ((IUnsafePointer)data).RetainedSource, out backing, out index, out address, out referent);
     }
 
     /// <summary>
@@ -535,6 +536,29 @@ internal static class SliceHeaderViews
         return s_mints.TryGetValue(target, out Func<IGoReflectBox, Type, bool, object>? mint) ||
                GoDeferredRegistrations.SliceHeaderViews.RunFor(target) && s_mints.TryGetValue(target, out mint)
             ? mint(box, sliceType, InterfaceHeaders.IsSliceDataWordCopy(source))
+            : null;
+    }
+
+    /// <summary>
+    /// The interface <typeparamref name="TFace"/> that a header of the program's own names, as a pointer to it
+    /// (<see cref="InterfaceValueBox{TDst}"/>), for a <paramref name="source"/> that points at one; or null where it points at
+    /// no such header, or no compilation registered the header's type.
+    /// </summary>
+    internal static ж<TFace>? TryMintInterface<TFace>(object? source)
+    {
+        if (source is not IGoReflectBox { IsNilPointer: false } box || source is not INilPointer || source is not IAllocationIdentity ||
+            PointeeOf(source.GetType()) is not { IsValueType: true, IsPrimitive: false, IsEnum: false } header)
+        {
+            return null;
+        }
+
+        if (source is IHeaderView { Variable: ж<TFace> variable })
+            return variable;
+
+        return (s_interfaceMints.TryGetValue(header, out Func<IGoReflectBox, Type, object?>? headerOf) ||
+                GoDeferredRegistrations.SliceHeaderViews.RunFor(header) && s_interfaceMints.TryGetValue(header, out headerOf)) &&
+               headerOf(new StandardBox<TFace>(default(TFace)!), typeof(TFace)) is not null
+            ? new InterfaceValueBox<TFace>(box, headerOf)
             : null;
     }
 
@@ -845,7 +869,16 @@ internal sealed class SliceHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier, IHead
         }
         else
         {
-            kind = HeaderData.Resolve(data, out backing, out index, out address);
+            kind = HeaderData.Resolve(data, out backing, out index, out address, out owner);
+        }
+
+        // An array's address is its element 0's: the array reflect.New(reflect.ArrayOf(n, t)) made, or a whole `&arr`.
+        if (kind == HeaderData.Kind.Other && owner is IGoReflectBox { IsNilPointer: false, NativeAddress: 0 } && GoReflect.ElementType(m_sliceType) is { } elementType &&
+            GoReflect.ResolveNewAtSource(owner, s_dataIsNumber ? word : ((ж<uintptr>)data!).Value.Value, elementType) is IElementRun { RunBacking: { } first } start)
+        {
+            kind = HeaderData.Kind.Run;
+            backing = first;
+            index = start.RunIndex;
         }
 
         bool shape = 0 <= len && len <= cap;

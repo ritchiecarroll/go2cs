@@ -165,7 +165,7 @@ func (v *Visitor) shapeWitnessValuePairArg(x, iface *types.Named, ifaceType *typ
 		return "", fmt.Sprintf("the value type %s is not a named type this package can name", x)
 	}
 
-	if !types.Implements(x, ifaceType) {
+	if !shapeWitnessImplements(x, ifaceType) {
 		return "", fmt.Sprintf("only *%s implements %s, so its value has no witness", x.Obj().Name(), iface.Obj().Name())
 	}
 
