@@ -151,9 +151,9 @@ func main() {
 		var ws syscall.WaitStatus
 		pid, err := syscall.Wait4(t.Process.Pid, &ws, syscall.WUNTRACED, nil)
 		fmt.Println(pid == t.Process.Pid, err, ws.Stopped(), ws.StopSignal())
-		fmt.Println(t.Process.Kill())
+		fmt.Println(syscall.PtraceDetach(t.Process.Pid)) // macOS does not end a traced child that is killed.
 		pid, err = syscall.Wait4(t.Process.Pid, &ws, 0, nil)
-		fmt.Println(pid == t.Process.Pid, err, ws.Signaled(), ws.Signal())
+		fmt.Println(pid == t.Process.Pid, err, ws.Exited(), ws.ExitStatus())
 	}
 
 	fmt.Println(strings.Repeat("-", 3), "the end")

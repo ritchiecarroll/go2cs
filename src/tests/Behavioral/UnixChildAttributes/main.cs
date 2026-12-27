@@ -162,9 +162,9 @@ internal static void main() {
         ref var ws = ref heap(new syscall.WaitStatus(), out var Ꮡws);
         var (pid, errΔ3) = syscall.Wait4(t.Process.Pid, Ꮡws, syscall.WUNTRACED, nil);
         fmt.Println(pid == t.Process.Pid, errΔ3, ws.Stopped(), ws.StopSignal());
-        fmt.Println(t.Process.Kill());
+        fmt.Println(syscall.PtraceDetach(t.Process.Pid));
         (pid, errΔ3) = syscall.Wait4(t.Process.Pid, Ꮡws, 0, nil);
-        fmt.Println(pid == t.Process.Pid, errΔ3, ws.Signaled(), ws.Signal());
+        fmt.Println(pid == t.Process.Pid, errΔ3, ws.Exited(), ws.ExitStatus());
     }
 
     fmt.Println(strings.Repeat("-", 3), "the end");

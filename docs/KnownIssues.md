@@ -6505,6 +6505,33 @@ should.
      (claude/p1-statement-known-issues), the walk (visitInit) came with claude/c2-shadow-literal-assign. Held by
      TestClosureInATypeSwitchGuardAssignsTheCapturedVariable and the ShadowInitializerAssign and ClauseFuncLiterals rows. -->
 
+## <a id="on-macos-a-system-call-by-its-number-ends-the-program"></a>With go2cs 1.26.12.2 or earlier, a system call by its number ends the program on macOS {#on-macos-a-system-call-by-its-number-ends-the-program}
+
+**Symptom.** On macOS the program ends with exit code 139 and no message at
+
+```go
+_, _, errno := syscall.Syscall(syscall.SYS_IOCTL, fd, request, arg)
+```
+
+The same for `Syscall6`, `Syscall9`, `RawSyscall` and `RawSyscall6`, with any number, and for the functions of these names in
+`golang.org/x/sys/unix`. `pty.Open` and `pty.Start` of `github.com/creack/pty` make such a call. Linux is not affected.
+
+**Cause.** On macOS go2cs reaches the system through the C library, and these functions took the number for the address of a C
+function.
+
+**Fix.** Build with the packages of a later release; no new conversion is needed. `SYS_FORK` and `SYS_VFORK` are refused there with a
+message, because .NET cannot continue in a process made by `fork`: use `os/exec`, `os.StartProcess` or `syscall.ForkExec`.
+
+**Workaround.** Call the function that has the system call's name: `syscall.Kill(pid, sig)` for `SYS_KILL`, and for `SYS_IOCTL`
+the ones of `golang.org/x/sys/unix`, such as `unix.IoctlGetTermios(fd, unix.TIOCGETA)`. Those go to the C library by name.
+<!-- 2026-12-27 (P1, J432; COORD 20261227T041312Z). Found by the row UnixChildAttributes, whose first step is an ioctl by number:
+     exit code 139 with no output on osx-x64 (run 52052332504). go2cs 1.26.11.1 has the same lines, read, not run. The
+     relatives, x/sys/unix's names (its assembly jumps to syscall's) and creack/pty v1.1.18 (ioctl.go:14, pty_darwin.go) are read
+     too. The workaround: the README walkthrough's program asks unix.IoctlGetTermios through fatih/color, and release-smoke ran
+     it with the packages of 1.26.12.1 on osx-x64 and osx-arm64, equal to go run (run 51875726870, arm D-walkthrough).
+     The cure (P1, claude/p1-i14-macos-signals): callTrap in src/core/syscall/darwin/syscall_darwin_impl.cs; GolibTests
+     DarwinSyscallBracketTests (ASystemCallByNumber, ForkByNumberIsRefused) and LibcCallDispatchTests. -->
+
 ## <a id="on-linux-an-inherited-ignored-sigquit-stays-ignored"></a>With go2cs 1.26.12.1 or earlier, a program that a shell script starts with `&` ignores SIGQUIT {#on-linux-an-inherited-ignored-sigquit-stays-ignored}
 
 A shell script starts a command with `&` so that it ignores SIGINT and SIGQUIT. A Go program takes SIGQUIT back: `kill
