@@ -2186,8 +2186,7 @@ Go holds the old one. A `return m["k"], f()` of a function literal does the same
 
 **Symptom.** An assignment panics part way, and the program recovers and then reads one of its targets, or returns one as
 a named result. It can find another value there than in Go, and nothing reports it. An assignment that does not panic is
-right, but for the one that has a whole value and then a part of it as its targets, `s, s.A = t, 9`
-([its own entry](#an-assignment-of-a-whole-array-and-one-of-its-elements)). There are three forms, with `x` a slice of three elements:
+right. There are three forms, with `x` a slice of three elements:
 
 - **A target panics.** In `x[1], x[3] = 4, 5` Go stores `x[1]` and then panics, so `x[1]` is 4. In the converted program
   `x[1]` keeps its old value. `v, x[3] = f()`, where `f` returns two results, loses the store to `v` in the same way, and so
@@ -2228,24 +2227,6 @@ stored before `x[9]` is read. In the third, C# finds the target before it evalua
      The third form run again beside go run at d6674f77b3, bump a package function: late for a slice and an array with an
      index that is a plain local variable too, which the note above lists as right. As Go: a package-level slice or pointer,
      and bump a func literal in a local variable. -->
-
-## <a id="an-assignment-of-a-whole-array-and-one-of-its-elements"></a>An assignment of a whole array or struct and of one of its own elements or fields, in one statement, keeps the whole value {#an-assignment-of-a-whole-array-and-one-of-its-elements}
-
-In `a, a[0] = d, 10`, with `a` and `d` of type `[3]int`, Go assigns `a` first and then `a[0]`, so `a` starts with 10.
-The converted program stores the element first and then the whole array over it, so the 10 is lost: with
-`d := [3]int{7, 8, 9}`, `a` is `[7 8 9]` where Go has `[10 8 9]`. Nothing reports it. The same happens to
-
-- an array of a defined type, a field or a row that is an array (`h.a, h.a[0] = d, 10`), and the values of a call
-  (`a, a[0] = f()`);
-- an array through a pointer to it, `*p, p[0] = d, 10`, whether the array's type is defined or not;
-- a struct and one of its fields, `h, h.n = holder{}, 10`.
-
-With the element first, `a[0], a = 10, d`, the result is Go's. Workaround: write two statements, `a = d` and then
-`a[0] = 10`.
-<!-- 2026-12-22, C1 claude/c1-func-type-folds; COORD's ruling of the same day: an entry and no cure, because the
-     statement form that orders the stores costs readability in every tuple that assigns an array. The emission:
-     `(var aᴛ1, a[0]) = (d.Clone(), 10); a.Assign(aᴛ1);`, the whole value's in-place store after the tuple. Each form
-     here was run beside go1.26.12: ten forms, eight wrong, the element-first one and the two-statement one as Go. -->
 
 ## <a id="two-goroutines-writing-one-map-are-not-always-caught"></a>Two goroutines writing one map are not always caught {#two-goroutines-writing-one-map-are-not-always-caught}
 
@@ -8442,3 +8423,27 @@ one assignment stores together.
 <!-- 2026-12-26 (P5, J388; COORD's yes 20261226T173834Z). Run beside go run at 1.26.12 on linux/amd64, with the packages of the
      release candidate and with 1.26.11.1: the forms named wrong, right and the workaround. The cure and its row NilIntoAnyTuples:
      claude/p5-jan-tuple-call-order. -->
+
+## <a id="an-assignment-of-a-whole-array-and-one-of-its-elements"></a>With go2cs 1.26.12.1 or earlier, an assignment of a whole array or struct and of one of its own elements or fields, in one statement, keeps the whole value {#an-assignment-of-a-whole-array-and-one-of-its-elements}
+
+In `a, a[0] = d, 10`, with `a` and `d` of type `[3]int`, Go assigns `a` first and then `a[0]`, so `a` starts with 10.
+The converted program stored the element first and then the whole array over it, so the 10 was lost: with
+`d := [3]int{7, 8, 9}`, `a` was `[7 8 9]` where Go has `[10 8 9]`. Nothing reported it. The same happened to
+
+- an array of a defined type, a field or a row that is an array (`h.a, h.a[0] = d, 10`), and the values of a call
+  (`a, a[0] = f()`);
+- an array through a pointer to it, `*p, p[0] = d, 10`, whether the array's type is defined or not;
+- a struct and one of its fields, `h, h.n = holder{}, 10`.
+
+A related assignment stored into the wrong place: in `rows[i], n = f()`, where the rows are arrays and `f` changes the
+package variable `i`, Go stores into the row that the new `i` names. The converted program stored into the old one.
+
+**Fixed in the release after 1.26.12.1.** On an older release write two statements, `a = d` and then `a[0] = 10`, or
+`r, n := f()` and then `rows[i] = r`. With the element first, `a[0], a = 10, d`, the result was Go's.
+<!-- 2026-12-22, C1 claude/c1-func-type-folds; COORD's ruling of the same day: an entry and no cure, because the
+     statement form that orders the stores costs readability in every tuple that assigns an array. The emission:
+     `(var aᴛ1, a[0]) = (d.Clone(), 10); a.Assign(aᴛ1);`, the whole value's in-place store after the tuple. Each form
+     here was run beside go1.26.12: ten forms, eight wrong, the element-first one and the two-statement one as Go.
+     2026-12-26, cured by claude/p5-i2-whole-value-and-part: only a target that can overlap one stored after the tuple is
+     moved behind it (src/go2cs/tupleTargetOverlap.go), so the other statements that assign an array read as before.
+     Guard: behavioral row WholeValueAndItsParts. -->

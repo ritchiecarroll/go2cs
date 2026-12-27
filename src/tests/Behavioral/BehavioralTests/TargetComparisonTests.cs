@@ -5065,6 +5065,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckWaitGroupReuse() => CheckTarget("WaitGroupReuse");
 
     [TestMethod]
+    public void CheckWholeValueAndItsParts() => CheckTarget("WholeValueAndItsParts");
+
+    [TestMethod]
     public void CheckWideConstMaskInt() => CheckTarget("WideConstMaskInt");
 
     [TestMethod]

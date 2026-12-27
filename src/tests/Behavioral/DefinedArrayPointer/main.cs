@@ -137,8 +137,9 @@ internal static void assignments() {
     var x = h.p.Value.Clone();
     nint y = 1;
     ref var hᴛ1 = ref h.p.Value;
-    (var hᴛ2, y) = (new nint[]{}.array(4), 2);
+    (var hᴛ2, nint yᴛ1) = (new nint[]{}.array(4), 2);
     hᴛ1.Assign(hᴛ2);
+    y = yᴛ1;
     fmt.Println(t, x, y);
     foreach (var (_, vᴛ1) in range(GoReflect.WithElemDims(new array<nint>[]{array<nint>(4, [1]), array<nint>(4, [2])}.slice(), 4))) {
         h.p.Value.Assign(vᴛ1);

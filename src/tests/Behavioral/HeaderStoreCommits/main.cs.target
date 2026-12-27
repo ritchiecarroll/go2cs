@@ -409,8 +409,9 @@ internal static void wholeStores(slice<byte> dataʗp) {
         nint n = 0;
         var h = new headerPointer(header(Ꮡb));
         var hᴛ1 = ((ж<sliceHeader>)h);
-        (var hᴛ2, n) = (fromʗ17, 1);
+        (var hᴛ2, nint nᴛ1) = (fromʗ17, 1);
         global::go.golib.HeaderStore.Store(hᴛ1, hᴛ2);
+        n = nᴛ1;
         return fmt.Sprint((@string)b, n);
     });
     var fromʗ18 = from;

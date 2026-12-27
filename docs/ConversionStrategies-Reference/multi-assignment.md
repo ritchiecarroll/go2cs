@@ -638,6 +638,40 @@ Go reads the parentheses of `(*p), y = y, (*p)` as grouping alone. The converter
 
 Before that, each decision saw the parentheses and none matched, so the statement was written as `(p.Value) = y; y = (p.Value);`, which loses a value, and a right side that panics left the first target stored. (Guarded by the `ParenthesizedTargets` behavioral test, and by `TestAParenthesizedTargetEmitsAsThePlainOne`, which converts one program with and without the parentheses and compares the text.)
 
+## A target within one that is stored after the statement is stored after it too
+
+A C# array or struct that a pointer may refer to is stored in place, `a.Assign(aᴛ1)`, after the tuple assignment. Go stores the targets from left to right, so a later target that lies within that array or struct has to follow it: it gets a temporary of its own type, and its store comes after the whole value's.
+
+<!-- source: src/tests/Behavioral/WholeValueAndItsParts/main.go:77 -->
+```go
+	a, a[0], a[1] = d, 10, 11
+```
+<!-- source: src/tests/Behavioral/WholeValueAndItsParts/main.cs.target:132-135 -->
+```csharp
+    (var aᴛ4, nint aᴛ5, nint aᴛ6) = (d.Clone(), 10, 11);
+    a.Assign(aᴛ4);
+    a[0] = aᴛ5;
+    a[1] = aᴛ6;
+```
+
+Go takes a target's index and pointer operands before it stores anything. Where one of the statement's own stores can change them, the location is taken ahead of the tuple assignment, as a `ref` local:
+
+<!-- source: src/tests/Behavioral/WholeValueAndItsParts/main.go:84 -->
+```go
+	a, i, a[i] = d, 2, 10
+```
+<!-- source: src/tests/Behavioral/WholeValueAndItsParts/main.cs.target:146-149 -->
+```csharp
+    ref var aᴛ12 = ref a[i];
+    (var aᴛ11, i, nint aᴛ13) = (d.Clone(), 2, 10);
+    a.Assign(aᴛ11);
+    aᴛ12 = aᴛ13;
+```
+
+`tupleTargetOverlap.go` decides which targets can overlap. Each target is read as a variable and the steps from it: a field, an index, a pointer. Two targets are apart when their steps name different fields or different constant indexes, or when neither type can hold the other; everything else counts as overlapping. A target that is apart from every earlier in-place one stays in the tuple, so `h.a, h.n = d, 10` keeps its form. In `rows[idx], n = f()`, whose results go through temporaries, the location is taken after the call, since `f` can change `idx`.
+
+A target that panics still stores nothing before it ([Known issues](../KnownIssues.md#a-multiple-assignment-that-panics-can-leave-other-values-than-in-go)). (Guarded by the `WholeValueAndItsParts` behavioral test and by `TestTargetsThatOverlapAreStoredInOrder`.)
+
 ## A STAR-DEREF of a CALL result counts as a reassignment — the last shape of the classification gap
 
 The paren-deref *index* form and the *selector* form above each closed one hole in the target
