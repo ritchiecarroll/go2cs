@@ -294,7 +294,7 @@
             'github.com/stretchr/testify/internal/spew' = @(9, 0)
             'github.com/stretchr/testify/mock' = @(119, 0)
             'github.com/stretchr/testify/require' = @(116, 0)
-            'github.com/stretchr/testify/suite' = @(59, 4)
+            'github.com/stretchr/testify/suite' = @(63, 0)
         }
     }
     # v1.10.0 beside v1.11.0: zap v1.28.0 asks for it, so a program that requires zap selects it, and the converter uses a
