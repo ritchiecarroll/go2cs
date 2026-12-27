@@ -266,8 +266,12 @@ internal static void runFinalizers() {
                 case var ᴛ when ᴛ == abi.Interface: {
                     var ityp = (~f).fint.Reinterpret<_type, interfacetype>();
                     // set up with empty interface
-                    (@unsafe.Pointer.To<eface>(r)).Value._type = (~f).ot.ᏑType;
-                    (@unsafe.Pointer.To<eface>(r)).Value.data = f.Value.arg;
+                    var headerᴛ1 = @unsafe.Pointer.To<eface>(r);
+                    headerᴛ1.Value._type = (~f).ot.ᏑType;
+                    global::go.golib.HeaderStore.Commit(headerᴛ1);
+                    var headerᴛ2 = @unsafe.Pointer.To<eface>(r);
+                    headerᴛ2.Value.data = f.Value.arg;
+                    global::go.golib.HeaderStore.Commit(headerᴛ2);
                     if (len(ityp.Methods) != 0) {
                         // convert to interface with methods
                         // this conversion is guaranteed to succeed - we checked in SetFinalizer
