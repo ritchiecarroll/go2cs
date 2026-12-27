@@ -349,6 +349,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckAtlasNamedRefusals() => CheckTarget("AtlasNamedRefusals");
 
     [TestMethod]
+    public void CheckAtomicFieldInPlace() => CheckTarget("AtomicFieldInPlace");
+
+    [TestMethod]
     public void CheckAtomicFieldThroughPointer() => CheckTarget("AtomicFieldThroughPointer");
 
     [TestMethod]

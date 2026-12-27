@@ -549,7 +549,9 @@ internal static void declareTrailer⁔(/*this*/ ref response w, @string k) {
 // requestTooLarge is called by maxBytesReader when too much input has
 // been read from the client.
 internal static void requestTooLarge⁔(/*this*/ ж<response> Ꮡw) {
-    Ꮡw.ᏑrequestBodyLimitHit.Store(true);
+    ref var w = ref Ꮡw.DerefOrNull();
+
+    w.requestBodyLimitHit.Store(true);
 }
 
 // disableWriteContinue stops Request.Body.Read from sending an automatic 100-Continue.
@@ -558,7 +560,7 @@ internal static void disableWriteContinue⁔(/*this*/ ж<response> Ꮡw) {
     ref var w = ref Ꮡw.DerefOrNull();
 
     w.writeContinueMu.Lock();
-    Ꮡw.ᏑcanWriteContinue.Store(false);
+    w.canWriteContinue.Store(false);
     w.writeContinueMu.Unlock();
 }
 
@@ -954,18 +956,18 @@ private static readonly @string http11100Continueˢᵇ = "HTTP/1.1 100 Continue\
 internal static (nint n, error err) Read⁔(/*this*/ ж<expectContinueReader> Ꮡecr, slice<byte> p) {
     ref var ecr = ref Ꮡecr.DerefOrNull();
 
-    if (Ꮡecr.Ꮡclosed.Load()) {
+    if (ecr.closed.Load()) {
         return (0, ErrBodyReadAfterClose);
     }
     var w = ecr.resp;
-    if (w.ᏑcanWriteContinue.Load()) {
-        w.ᏑwriteContinueMu.Lock();
-        if (w.ᏑcanWriteContinue.Load()) {
+    if (w.canWriteContinue.Load()) {
+        w.writeContinueMu.Lock();
+        if (w.canWriteContinue.Load()) {
             w.conn.bufw.WriteString(http11100Continueˢ);
             w.conn.bufw.Flush();
-            w.ᏑcanWriteContinue.Store(false);
+            w.canWriteContinue.Store(false);
         }
-        w.ᏑwriteContinueMu.Unlock();
+        w.writeContinueMu.Unlock();
     }
     return ecr.readCloser.Read(p);
 }
@@ -973,7 +975,7 @@ internal static (nint n, error err) Read⁔(/*this*/ ж<expectContinueReader> �
 internal static error Close⁔(/*this*/ ж<expectContinueReader> Ꮡecr) {
     ref var ecr = ref Ꮡecr.DerefOrNull();
 
-    Ꮡecr.Ꮡclosed.Store(true);
+    ecr.closed.Store(true);
     return ecr.readCloser.Close();
 }
 
@@ -1379,7 +1381,7 @@ internal static void writeHeader⁔(/*this*/ ref chunkWriter cw, slice<byte> p) 
     // send a Content-Length header.
     // Further, we don't send an automatic Content-Length if they
     // set a Transfer-Encoding, because they're generally incompatible.
-    if (w.ᏑhandlerDone.Load() && !trailers && !hasTE && bodyAllowedForStatus(w.status) && !header.has(contentLengthˢ) && (!isHEAD || len(p) > 0)) {
+    if (w.handlerDone.Load() && !trailers && !hasTE && bodyAllowedForStatus(w.status) && !header.has(contentLengthˢ) && (!isHEAD || len(p) > 0)) {
         w.contentLength = (int64)len(p);
         setHeader.contentLength = strconv.AppendInt(cw.res.clenBuf[..0], (int64)len(p), 10);
     }
@@ -1435,7 +1437,7 @@ internal static void writeHeader⁔(/*this*/ ref chunkWriter cw, slice<byte> p) 
         w.closeAfterReply = true;
     }
 
-    if (w.ᏑrequestBodyLimitHit.Load()) {
+    if (w.requestBodyLimitHit.Load()) {
         w.closeAfterReply = true;
     }
 
@@ -1455,7 +1457,7 @@ internal static void writeHeader⁔(/*this*/ ref chunkWriter cw, slice<byte> p) 
     // so it doesn't seem to be causing problems.
     if (w.req.ContentLength != 0 && w.reqBody != nil && !w.closeAfterReply && !w.fullDuplex) {
         bool discard = default, tooBig = default;
-        w.reqBody.Ꮡmu.Lock();
+        w.reqBody.mu.Lock();
         switch (ᐧ) {
         case {} when w.reqBody.closed: {
             if (!w.reqBody.sawEOF) {
@@ -1472,7 +1474,7 @@ internal static void writeHeader⁔(/*this*/ ref chunkWriter cw, slice<byte> p) 
             discard = true;
             break;
         }}
-        w.reqBody.Ꮡmu.Unlock();
+        w.reqBody.mu.Unlock();
 
         if (discard) {
             w.reqBody.Close();
@@ -1566,7 +1568,7 @@ internal static void writeHeader⁔(/*this*/ ref chunkWriter cw, slice<byte> p) 
         return;
     }
 
-    if (w.ᏑrequestBodyLimitHit.Load()) {
+    if (w.requestBodyLimitHit.Load()) {
         w.closeAfterReply = true;
     }
 
@@ -1708,7 +1710,7 @@ internal static (nint n, error err) write⁔(/*this*/ ж<response> Ꮡw, nint le
         return (0, ErrHijacked);
     }
 
-    if (Ꮡw.ᏑcanWriteContinue.Load()) {
+    if (w.canWriteContinue.Load()) {
         // Body reader wants to write 100 Continue but hasn't yet. Tell it not to.
         Ꮡw.disableWriteContinue();
     }
@@ -1737,7 +1739,7 @@ internal static (nint n, error err) write⁔(/*this*/ ж<response> Ꮡw, nint le
 internal static void finishRequest⁔(/*this*/ ж<response> Ꮡw) {
     ref var w = ref Ꮡw.DerefOrNull();
 
-    Ꮡw.ᏑhandlerDone.Store(true);
+    w.handlerDone.Store(true);
 
     if (!w.wroteHeader) {
         Ꮡw.WriteHeader(StatusOK);
@@ -1767,7 +1769,7 @@ internal static void finishRequest⁔(/*this*/ ж<response> Ꮡw) {
 internal static bool shouldReuseConnection⁔(/*this*/ ж<response> Ꮡw) {
     ref var w = ref Ꮡw.DerefOrNull();
 
-    if (w.closeAfterReply || Ꮡw.ᏑrequestBodyLimitHit.Load()) {
+    if (w.closeAfterReply || w.requestBodyLimitHit.Load()) {
         // The request or something set while executing the
         // handler indicated we shouldn't reuse this
         // connection.
@@ -1922,7 +1924,7 @@ internal static void setState⁔(/*this*/ ж<conn> Ꮡc, net.Conn nc, ConnState 
         throw panic("internal error");
     }
     var packedState = (uint64)(time.Now().Unix() << 8) | (uint64)state;
-    Ꮡc.ᏑcurState.Store(packedState);
+    c.curState.Store(packedState);
     if (!runHook) {
         return;
     }
@@ -1932,7 +1934,9 @@ internal static void setState⁔(/*this*/ ж<conn> Ꮡc, net.Conn nc, ConnState 
 }
 
 internal static (ConnState state, int64 unixSec) getState⁔(/*this*/ ж<conn> Ꮡc) {
-    var packedState = Ꮡc.ᏑcurState.Load();
+    ref var c = ref Ꮡc.DerefOrNull();
+
+    var packedState = c.curState.Load();
     return ((ConnState)(nint)((packedState & 0xff)), (int64)(packedState >> 8));
 }
 
@@ -2172,7 +2176,7 @@ internal static void serve⁔(/*this*/ ж<conn> Ꮡc, context.Context ctx) { GoF
             if (req.ProtoAtLeast(1, 1) && req.ContentLength != 0) {
                 // Wrap the Body reader with one that replies on the connection
                 w.ecReader = Ꮡ(new expectContinueReader(readCloser: req.Body, resp: w));
-                w.ᏑcanWriteContinue.Store(true);
+                w.canWriteContinue.Store(true);
                 req.Body = new expectContinueReaderжReadCloser(w.ecReader);
             }
         } else if (req.Header.get(expectˢ2) != ""u8) {
@@ -2209,7 +2213,7 @@ internal static void serve⁔(/*this*/ ж<conn> Ꮡc, context.Context ctx) { GoF
         w.finishRequest();
         c.rwc.SetWriteDeadline(new time.Time());
         if (!w.shouldReuseConnection()) {
-            if (w.ᏑrequestBodyLimitHit.Load() || w.closedRequestBodyEarly()) {
+            if (w.requestBodyLimitHit.Load() || w.closedRequestBodyEarly()) {
                 c.closeWriteAndWait();
             }
             return;
@@ -2354,7 +2358,7 @@ internal static void sendExpectationFailed⁔(/*this*/ ж<response> Ꮡw) {
 internal static (net.Conn rwc, ж<bufio.ReadWriter> buf, error err) Hijack⁔(/*this*/ ж<response> Ꮡw) { net.Conn rwc = default; ж<bufio.ReadWriter> buf = default; error err = default; GoFrame ᒐ = default; try {
     ref var w = ref Ꮡw.DerefOrNull();
 
-    if (Ꮡw.ᏑhandlerDone.Load()) {
+    if (w.handlerDone.Load()) {
         throw panic("net/http: Hijack called after ServeHTTP finished");
     }
     Ꮡw.disableWriteContinue();
@@ -2363,7 +2367,7 @@ internal static (net.Conn rwc, ж<bufio.ReadWriter> buf, error err) Hijack⁔(/*
     }
 
     var c = w.conn;
-    c.Ꮡmu.Lock();
+    c.mu.Lock();
     var cʗ1 = c;
     defer(cʗ1.Ꮡmu.Unlock, ref ᒐ);
 
@@ -2381,7 +2385,7 @@ internal static /*<-*/channel<bool> CloseNotify⁔(/*this*/ ж<response> Ꮡw) {
 
     w.lazyCloseNotifyMu.Lock();
     /* defer w.lazyCloseNotifyMu.Unlock() */ ᒐd1 = true;
-    if (Ꮡw.ᏑhandlerDone.Load()) {
+    if (w.handlerDone.Load()) {
         throw panic("net/http: CloseNotify called after ServeHTTP finished");
     }
     if (w.closeNotifyCh == nil) {
@@ -3254,7 +3258,7 @@ partial struct Server {
 internal static error Close⁔(/*this*/ ж<Server> Ꮡs) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
     ref var s = ref Ꮡs.DerefOrNull();
 
-    Ꮡs.ᏑinShutdown.Store(true);
+    s.inShutdown.Store(true);
     s.mu.Lock();
     /* defer s.mu.Unlock() */ ᒐd1 = true;
     var err = s.closeListenersLocked();
@@ -3306,7 +3310,7 @@ internal static time.Duration shutdownPollIntervalMax => /* 500 * time.Milliseco
 internal static partial error Shutdown⁔(/*this*/ ж<Server> Ꮡs, context.Context ctx) { GoFrame ᒐ = default; try {
     ref var s = ref Ꮡs.DerefOrNull();
 
-    Ꮡs.ᏑinShutdown.Store(true);
+    s.inShutdown.Store(true);
 
     s.mu.Lock();
     var lnerr = s.closeListenersLocked();
@@ -3814,11 +3818,15 @@ internal static time.Duration readHeaderTimeout⁔(/*this*/ ref Server s) {
 }
 
 internal static bool doKeepAlives⁔(/*this*/ ж<Server> Ꮡs) {
-    return !Ꮡs.ᏑdisableKeepAlives.Load() && !Ꮡs.shuttingDown();
+    ref var s = ref Ꮡs.DerefOrNull();
+
+    return !s.disableKeepAlives.Load() && !Ꮡs.shuttingDown();
 }
 
 internal static bool shuttingDown⁔(/*this*/ ж<Server> Ꮡs) {
-    return Ꮡs.ᏑinShutdown.Load();
+    ref var s = ref Ꮡs.DerefOrNull();
+
+    return s.inShutdown.Load();
 }
 
 // SetKeepAlivesEnabled controls whether HTTP keep-alives are enabled.
@@ -3826,11 +3834,13 @@ internal static bool shuttingDown⁔(/*this*/ ж<Server> Ꮡs) {
 // resource-constrained environments or servers in the process of
 // shutting down should disable them.
 internal static void SetKeepAlivesEnabled⁔(/*this*/ ж<Server> Ꮡs, bool v) {
+    ref var s = ref Ꮡs.DerefOrNull();
+
     if (v) {
-        Ꮡs.ᏑdisableKeepAlives.Store(false);
+        s.disableKeepAlives.Store(false);
         return;
     }
-    Ꮡs.ᏑdisableKeepAlives.Store(true);
+    s.disableKeepAlives.Store(true);
 
     // Close idle HTTP/1 conns:
     Ꮡs.closeIdleConns();
@@ -4071,7 +4081,7 @@ internal static partial void ServeHTTP⁔(/*this*/ ж<timeoutHandler> Ꮡh, Resp
         break;
     }
     case 1 when doneᴛ1.ꟷᐳ(out _): {
-        tw.Ꮡmu.Lock();
+        tw.mu.Lock();
         var twʗ2 = tw;
         defer(twʗ2.Ꮡmu.Unlock, ref ᒐ);
         var dst = w.Header();
@@ -4084,7 +4094,7 @@ internal static partial void ServeHTTP⁔(/*this*/ ж<timeoutHandler> Ꮡh, Resp
         break;
     }
     case 2 when selᴛ93.ꟷᐳ(out _): {
-        tw.Ꮡmu.Lock();
+        tw.mu.Lock();
         var twʗ3 = tw;
         defer(twʗ3.Ꮡmu.Unlock, ref ᒐ);
         var err = ctx.Err();

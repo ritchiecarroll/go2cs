@@ -724,10 +724,10 @@ internal static error Close⁔(/*this*/ ж<driverConn> Ꮡdc) {
     Ꮡdc.of(driverConn.ᏑMutex).Unlock(); // not defer; removeDep finalClose calls may need to lock
 
     // And now updates that require holding dc.mu.Lock.
-    dc.db.Ꮡmu.Lock();
+    dc.db.mu.Lock();
     dc.dbmuClosed = true;
     var fn = dc.db.removeDepLocked(new driverConnжfinalCloser(Ꮡdc), Ꮡdc.OrTypedNil());
-    dc.db.Ꮡmu.Unlock();
+    dc.db.mu.Unlock();
     return fn();
 }
 
@@ -755,12 +755,12 @@ internal static error finalClose⁔(/*this*/ ж<driverConn> Ꮡdc) {
         Ꮡdc.Value.ci = default;
     });
 
-    dc.db.Ꮡmu.Lock();
+    dc.db.mu.Lock();
     dc.db.numOpen--;
     dc.db.maybeOpenNewConnections();
-    dc.db.Ꮡmu.Unlock();
+    dc.db.mu.Unlock();
 
-    dc.db.ᏑnumClosed.Add(1);
+    dc.db.numClosed.Add(1);
     return err;
 }
 
@@ -1323,7 +1323,7 @@ partial struct DBStats {
 internal static DBStats Stats⁔(/*this*/ ж<DB> Ꮡdb) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
     ref var db = ref Ꮡdb.DerefOrNull();
 
-    var wait = Ꮡdb.ᏑwaitDuration.Load();
+    var wait = db.waitDuration.Load();
 
     db.mu.Lock();
     /* defer db.mu.Unlock() */ ᒐd1 = true;
@@ -1499,7 +1499,7 @@ internal static (ж<driverConn>, error) conn⁔(/*this*/ ж<DB> Ꮡdb, context.C
             var deleted = db.connRequests.Delete(delHandle);
             db.mu.Unlock();
 
-            Ꮡdb.ᏑwaitDuration.Add((int64)time.Since(waitStart));
+            db.waitDuration.Add((int64)time.Since(waitStart));
 
             // If we failed to delete it, that means either the DB was closed or
             // something else grabbed it and is about to send on it.
@@ -1525,7 +1525,7 @@ internal static (ж<driverConn>, error) conn⁔(/*this*/ ж<DB> Ꮡdb, context.C
             return (default, ctx.Err());
         }
         case 1 when reqᴛ1.ꟷᐳ(out var ret, out var ok): {
-            Ꮡdb.ᏑwaitDuration.Add((int64)time.Since(waitStart));
+            db.waitDuration.Add((int64)time.Since(waitStart));
 
             if (!ok) {
                 return (default, errDBClosed);
@@ -1776,6 +1776,8 @@ internal static (ж<Stmt>, error) prepare⁔(/*this*/ ж<DB> Ꮡdb, context.Cont
 // returning. When cg == nil it implies that a connection pool is used, and
 // when cg != nil only a single driver connection is used.
 internal static (ж<Stmt>, error) prepareDC⁔(/*this*/ ж<DB> Ꮡdb, context.Context ctx, ж<driverConn> dc, Action<error> release, stmtConnGrabber cg, @string query) { GoFrame ᒐ = default; try {
+    ref var db = ref Ꮡdb.DerefOrNull();
+
     ref var ds = ref heap<ж<driverStmt>>(out var Ꮡds);
     ref var err = ref heap<error>(out var Ꮡerr);
     defer([GoFunc("(*DB).prepareDC.func1")] () => {
@@ -1799,7 +1801,7 @@ internal static (ж<Stmt>, error) prepareDC⁔(/*this*/ ж<DB> Ꮡdb, context.Co
     // the DB.
     if (cg == nil) {
         stmt.css = [new(dc, ds)];
-        stmt.lastNumClosed = Ꮡdb.ᏑnumClosed.Load();
+        stmt.lastNumClosed = db.numClosed.Load();
         Ꮡdb.addDep(new StmtжfinalCloser(stmt), stmt.OrTypedNil());
     }
     return (stmt, default);
@@ -2180,7 +2182,7 @@ partial struct Conn {
 internal static (ж<driverConn>, releaseConn, error) grabConn⁔(/*this*/ ж<Conn> Ꮡc, context.Context _) {
     ref var c = ref Ꮡc.DerefOrNull();
 
-    if (Ꮡc.Ꮡdone.Load()) {
+    if (c.done.Load()) {
         return (default, default, ErrConnDone);
     }
     Ꮡc.ᏑreleaseConnOnce.Do([GoFunc("(*Conn).grabConn.func1")] () => {
@@ -2273,11 +2275,11 @@ internal static error /*err*/ Raw⁔(/*this*/ ж<Conn> Ꮡc, Func<any, error> f)
         goto ᒐdone;
     }
     var fPanic = true;
-    dc.ᏑMutex.Lock();
+    dc.Mutex.Lock();
     var dcʗ1 = dc;
     var releaseʗ1 = release;
     defer([GoFunc("(*Conn).Raw.func1")] () => {
-        dcʗ1.ᏑMutex.Unlock();
+        dcʗ1.Mutex.Unlock();
 
         // If f panics fPanic will remain true.
         // Ensure an error is passed to release so the connection
@@ -2327,7 +2329,7 @@ internal static context.Context txCtx⁔(/*this*/ ref Conn c) {
 internal static error close⁔(/*this*/ ж<Conn> Ꮡc, error err) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
     ref var c = ref Ꮡc.DerefOrNull();
 
-    if (!Ꮡc.Ꮡdone.CompareAndSwap(false, true)) {
+    if (!c.done.CompareAndSwap(false, true)) {
         return ErrConnDone;
     }
 
@@ -2416,7 +2418,9 @@ internal static void awaitDone⁔(/*this*/ ж<Tx> Ꮡtx) {
 }
 
 internal static bool isDone⁔(/*this*/ ж<Tx> Ꮡtx) {
-    return Ꮡtx.Ꮡdone.Load();
+    ref var tx = ref Ꮡtx.DerefOrNull();
+
+    return tx.done.Load();
 }
 
 // ErrTxDone is returned by any operation that is performed on a transaction
@@ -2494,7 +2498,7 @@ internal static error Commit⁔(/*this*/ ж<Tx> Ꮡtx) {
     var selᴛ19 = tx.ctx.Done();
     switch (builtin.trySelect(ᐸꟷ(selᴛ19, ꓸꓸꓸ))) {
     case 0 when selᴛ19.ꟷᐳ(out _): {
-        if (Ꮡtx.Ꮡdone.Load()) {
+        if (tx.done.Load()) {
             return ErrTxDone;
         }
         return tx.ctx.Err();
@@ -2502,7 +2506,7 @@ internal static error Commit⁔(/*this*/ ж<Tx> Ꮡtx) {
     default: {
         break;
     }}
-    if (!Ꮡtx.Ꮡdone.CompareAndSwap(false, true)) {
+    if (!tx.done.CompareAndSwap(false, true)) {
         return ErrTxDone;
     }
 
@@ -2532,7 +2536,7 @@ internal static Action rollbackHook;
 internal static error rollback⁔(/*this*/ ж<Tx> Ꮡtx, bool discardConn) {
     ref var tx = ref Ꮡtx.DerefOrNull();
 
-    if (!Ꮡtx.Ꮡdone.CompareAndSwap(false, true)) {
+    if (!tx.done.CompareAndSwap(false, true)) {
         return ErrTxDone;
     }
 
@@ -2928,12 +2932,12 @@ internal static void removeClosedStmtLocked⁔(/*this*/ ref Stmt s) {
     if (t > 10) {
         t = 10;
     }
-    var dbClosed = s.db.ᏑnumClosed.Load();
+    var dbClosed = s.db.numClosed.Load();
     if (dbClosed - s.lastNumClosed < (uint64)t) {
         return;
     }
 
-    s.db.Ꮡmu.Lock();
+    s.db.mu.Lock();
     for (nint i = 0; i < len(s.css); i++) {
         if (s.css[i].dc.dbmuClosed) {
             s.css[i] = s.css[len(s.css) - 1];
@@ -2943,7 +2947,7 @@ internal static void removeClosedStmtLocked⁔(/*this*/ ref Stmt s) {
             i--;
         }
     }
-    s.db.Ꮡmu.Unlock();
+    s.db.mu.Unlock();
     s.lastNumClosed = dbClosed;
 }
 

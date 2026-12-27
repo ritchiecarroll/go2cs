@@ -318,9 +318,9 @@ public static error Cause(Context c) {
         return default;
     }
     var (cc, ok) = c.Value(ᏑcancelCtxKey)._<ж<cancelCtx>>(ᐧ); if (ok) {
-        cc.Ꮡmu.Lock();
+        cc.mu.Lock();
         var cause = cc.cause;
-        cc.Ꮡmu.Unlock();
+        cc.mu.Unlock();
         if (cause != nil) {
             return cause;
         }
@@ -424,7 +424,7 @@ internal static (ж<cancelCtx>, bool) parentCancelCtx(Context parent) {
     if (!ok) {
         return (default, false);
     }
-    var (pdone, _) = p.Ꮡdone.Load()._ᶜʰ<channel<EmptyStruct>>(ᐧ, GoChanDir.Both);
+    var (pdone, _) = p.done.Load()._ᶜʰ<channel<EmptyStruct>>(ᐧ, GoChanDir.Both);
     if (pdone != done) {
         return (default, false);
     }
@@ -441,11 +441,11 @@ internal static void removeChild(Context parent, canceler child) {
     if (!ok) {
         return;
     }
-    p.Ꮡmu.Lock();
+    p.mu.Lock();
     if (p.children != nil) {
         delete(p.children, child);
     }
-    p.Ꮡmu.Unlock();
+    p.mu.Unlock();
 }
 
 // A canceler is a context type that can be canceled directly. The
@@ -489,23 +489,25 @@ internal static any Value⁔(/*this*/ ж<cancelCtx> Ꮡc, any key) {
 internal static /*<-*/channel<EmptyStruct> Done⁔(/*this*/ ж<cancelCtx> Ꮡc) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
     ref var c = ref Ꮡc.DerefOrNull();
 
-    var d = Ꮡc.Ꮡdone.Load();
+    var d = c.done.Load();
     if (d != nil) {
         return d._ᶜʰ<channel<EmptyStruct>>(GoChanDir.Both).AsRecvOnly();
     }
     c.mu.Lock();
     /* defer c.mu.Unlock() */ ᒐd1 = true;
-    d = Ꮡc.Ꮡdone.Load();
+    d = c.done.Load();
     if (d == nil) {
         d = new channel<EmptyStruct>(0);
-        Ꮡc.Ꮡdone.Store(d);
+        c.done.Store(d);
     }
     return d._ᶜʰ<channel<EmptyStruct>>(GoChanDir.Both).AsRecvOnly();
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡc.DerefOrNull().mu.Unlock(); ᒐ.Run(); } }
 
 internal static error Err⁔(/*this*/ ж<cancelCtx> Ꮡc) {
+    ref var c = ref Ꮡc.DerefOrNull();
+
     // An atomic load is ~5x faster than a mutex, which can matter in tight loops.
-    var err = Ꮡc.Ꮡerr.Load(); if (err != nil) {
+    var err = c.err.Load(); if (err != nil) {
         // Ensure the done channel has been closed before returning a non-nil error.
         ᐸꟷ(Ꮡc.Done());
         return err._<error>();
@@ -539,8 +541,8 @@ internal static partial void propagateCancel⁔(/*this*/ ж<cancelCtx> Ꮡc, Con
     {
         var (p, ok) = parentCancelCtx(parent); if (ok) {
             // parent is a *cancelCtx, or derives from one.
-            p.Ꮡmu.Lock();
-            var err = p.Ꮡerr.Load(); if (err != nil) {
+            p.mu.Lock();
+            var err = p.err.Load(); if (err != nil) {
                 // parent has already been canceled
                 child.cancel(false, err._<error>(), p.cause);
             } else {
@@ -549,7 +551,7 @@ internal static partial void propagateCancel⁔(/*this*/ ж<cancelCtx> Ꮡc, Con
                 }
                 p.children[child] = new EmptyStruct();
             }
-            p.Ꮡmu.Unlock();
+            p.mu.Unlock();
             return;
         }
     }
@@ -613,15 +615,15 @@ internal static void cancel⁔(/*this*/ ж<cancelCtx> Ꮡc, bool removeFromParen
         cause = err;
     }
     c.mu.Lock();
-    if (Ꮡc.Ꮡerr.Load() != nil) {
+    if (c.err.Load() != nil) {
         c.mu.Unlock();
         return; // already canceled
     }
-    Ꮡc.Ꮡerr.Store(err);
+    c.err.Store(err);
     c.cause = cause;
-    var (d, _) = Ꮡc.Ꮡdone.Load()._ᶜʰ<channel<EmptyStruct>>(ᐧ, GoChanDir.Both);
+    var (d, _) = c.done.Load()._ᶜʰ<channel<EmptyStruct>>(ᐧ, GoChanDir.Both);
     if (d == nil) {
-        Ꮡc.Ꮡdone.Store(closedchan);
+        c.done.Store(closedchan);
     } else {
         close(d);
     }
@@ -751,12 +753,12 @@ internal static void cancel⁔(/*this*/ ж<timerCtx> Ꮡc, bool removeFromParent
         // Remove this timerCtx from its parent cancelCtx's children.
         removeChild(c.cancelCtx.Context, new timerCtxжcanceler(Ꮡc));
     }
-    c.mu.Lock();
+    Ꮡc.of(timerCtx.Ꮡmu).Lock();
     if (c.timer != nil) {
         c.timer.Stop();
         c.timer = default;
     }
-    c.mu.Unlock();
+    Ꮡc.of(timerCtx.Ꮡmu).Unlock();
 }
 
 // WithTimeout returns WithDeadline(parent, time.Now().Add(timeout)).

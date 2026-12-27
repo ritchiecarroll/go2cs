@@ -707,6 +707,7 @@
     <Project Path="tests/Behavioral/ArrayWindowAddress/ArrayWindowAddress.csproj" />
     <Project Path="tests/Behavioral/AssignmentStoreOrder/AssignmentStoreOrder.csproj" />
     <Project Path="tests/Behavioral/AtlasNamedRefusals/AtlasNamedRefusals.csproj" />
+    <Project Path="tests/Behavioral/AtomicFieldInPlace/AtomicFieldInPlace.csproj" />
     <Project Path="tests/Behavioral/AtomicFieldThroughPointer/AtomicFieldThroughPointer.csproj" />
     <Project Path="tests/Behavioral/AtomicPointerToNil/AtomicPointerToNil.csproj" />
     <Project Path="tests/Behavioral/AtomicValues/AtomicValues.csproj" />

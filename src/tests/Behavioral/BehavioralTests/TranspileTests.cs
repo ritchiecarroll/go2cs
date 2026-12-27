@@ -349,6 +349,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckAtlasNamedRefusals() => CheckTarget("AtlasNamedRefusals");
 
     [TestMethod]
+    public void CheckAtomicFieldInPlace() => CheckTarget("AtomicFieldInPlace");
+
+    [TestMethod]
     public void CheckAtomicFieldThroughPointer() => CheckTarget("AtomicFieldThroughPointer");
 
     [TestMethod]

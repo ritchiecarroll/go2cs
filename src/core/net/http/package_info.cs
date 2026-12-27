@@ -269,7 +269,6 @@ using System.Runtime.CompilerServices;
 [assembly: GoFieldAccess(typeof(bodyEOFSignal))]
 [assembly: GoFieldAccess(typeof(conn))]
 [assembly: GoFieldAccess(typeof(connReader))]
-[assembly: GoFieldAccess(typeof(expectContinueReader))]
 [assembly: GoFieldAccess(typeof(go.crypto.tls_package.Config))]
 [assembly: GoFieldAccess(typeof(go.crypto.tls_package.ConnectionState))]
 [assembly: GoFieldAccess(typeof(go.mime.multipart_package.FileHeader))]
@@ -365,7 +364,7 @@ using System.Runtime.CompilerServices;
 [assembly: GoPositionMap("net/http/routing_index.go", "routing_index.cs", "AB8+ooKUgpSCgoKUAAQcABIOgoKUgoKCpsqClMqe0oKCgoKUgoKCgoKCgriCgoLKgpQ=", "64-75:1")]
 [assembly: GoPositionMap("net/http/routing_tree.go", "routing_tree.cs", "ACZY1JSUrNKCgpSCgoKUgoKCgpS8ooKUgqrCgoKUlIKUgoKqwoKUgq7iuIKmrNKClICUpJSCuK7igtyCgpSmyoCCAAgQgoLKpoKUlK7CgpSCgoKUqsKClIKCuIKClJKClA==", "233-238:1")]
 [assembly: GoPositionMap("net/http/servemux121.go", "servemux121.cs", "ABcyvKKCggAQJLKClIKUgpSCpoKUgoKCpoKUlIKCloKmgoKCqJKClKjWuIKmyoK4gIK2goKCpqrCgqaClIKUgpSatIKCyoKCpq7ygoKCgpSCgqyylIKCuIKClIKCuA==", "82-84:1")]
-[assembly: GoPositionMap("net/http/server.go", "server.cs", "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", "979-981:1;1271-1283:1;1540-1544:1;1896-1915:1;2168-2173:1;2318-2332:1;2685-2688:1;2894-2901:1;3142-3151:1;3306-3317:1;3521-3535:1;3811-3819:1;3812-3816:1.1;4048-4052:1", "", "1091=wantsHttp10KeepAlive/1/1/11,wantsClose/1/1/12;1576=get/1/1/1,hasToken/1/1/1,isProtocolSwitchResponse/1/1/2;4284=Sprintf/1/1/1", "2091:17,3335:17,4042:21", "1018:63,1019:17,2012:91,2013:9,4057:69,4058:13")]
+[assembly: GoPositionMap("net/http/server.go", "server.cs", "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", "979-981:1;1271-1283:1;1540-1544:1;1896-1915:1;2168-2173:1;2318-2332:1;2685-2688:1;2894-2901:1;3142-3151:1;3306-3317:1;3521-3535:1;3811-3819:1;3812-3816:1.1;4048-4052:1", "", "1093=wantsHttp10KeepAlive/1/1/11,wantsClose/1/1/12;1578=get/1/1/1,hasToken/1/1/1,isProtocolSwitchResponse/1/1/2;4294=Sprintf/1/1/1", "2095:17,3339:17,4052:21", "1020:63,1021:17,2016:91,2017:9,4067:69,4068:13")]
 [assembly: GoPositionMap("net/http/sniff.go", "sniff.cs", "AA4q4oK4gqaCgriqopSUqqKUlAAfEgA5kAKCgpQACBK4gpSClIKUgoKCpsqCgoKUgoKClIK4gpSmggAICKaClIKClIKUgpSUgqbalIKapg==")]
 [assembly: GoPositionMap("net/http/socks_bundle.go", "socks_bundle.cs", "ABMuggANBqKCgpSAgoKkgoKCooKCpqK0grTagoKClIKClIKCpoKmgpSClIKClIKCuIKCgoKCgoKClKaClIKClIKCpoKUgpSClIKUgoKUgrSCtIKUtJSClJSClIKUlIKmgoKClIKClIKUAAsMgpSkpAAdFIKUpKSkpKSkpKSkAB881KKClIKClAAIGMKClAAYRAAMAoKClIKClIKCgpSClIKClIKCgoKUAAISAAgCgoKUgoKUgoKClAACEgAIAoKClIKCgpSUgoKUgoKUAAgGgsaUxpSmwoKSgpSCgoKUgpSmqqIAFCKilKSClIKCgoKmgIKkgIKkgpSClJQ=", "39-44:1;45-53:2", "", "", "", "53:62,54:13")]
 [assembly: GoPositionMap("net/http/status.go", "status.cs", "AMkBogGilKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSk")]
@@ -459,7 +458,7 @@ public static partial class http_package
     internal partial struct eofReader {}
     internal partial struct errorReader {}
     internal partial struct exactSig {}
-    [GoBoxViews] internal partial struct expectContinueReader {}
+    internal partial struct expectContinueReader {}
     internal partial struct extraHeader {}
     internal partial struct fakeLocker {}
     internal partial struct fileHandler {}
@@ -502,7 +501,7 @@ public static partial class http_package
     internal partial struct http2bufferedWriterTimeoutWriter {}
     internal partial struct http2chunkWriter {}
     internal partial struct http2clientConnIdleState {}
-    [GoBoxViews] internal partial struct http2clientConnPool {}
+    internal partial struct http2clientConnPool {}
     internal partial struct http2clientConnReadLoop {}
     [GoBoxViews] internal partial struct http2clientStream {}
     internal partial struct http2closeWaiter {}
@@ -545,7 +544,7 @@ public static partial class http_package
     [GoBoxViews] internal partial struct http2requestBody {}
     internal partial struct http2resAndError {}
     internal partial struct http2responseWriter {}
-    [GoBoxViews] internal partial struct http2responseWriterState {}
+    internal partial struct http2responseWriterState {}
     internal partial struct http2roundRobinWriteScheduler {}
     [GoBoxViews] [GoValueClone("sentPingData")] internal partial struct http2serverConn {}
     [GoBoxViews] internal partial struct http2serverInternalState {}
@@ -592,7 +591,7 @@ public static partial class http_package
     [GoBoxViews] internal partial struct persistConn {}
     internal partial struct persistConnWriter {}
     internal partial struct populateResponse {}
-    [GoBoxViews] internal partial struct readTrackingBody {}
+    internal partial struct readTrackingBody {}
     internal partial struct readWriteCloserBody {}
     internal partial struct redirectHandler {}
     internal partial struct relationship {}

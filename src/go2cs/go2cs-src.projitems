@@ -119,6 +119,7 @@
     <None Include="$(MSBuildThisFileDirectory)assignStoreOrder.go" />
     <None Include="$(MSBuildThisFileDirectory)assignStoreOrder_test.go" />
     <None Include="$(MSBuildThisFileDirectory)astTypeSyntax.go" />
+    <None Include="$(MSBuildThisFileDirectory)atomicFieldInPlace_test.go" />
     <None Include="$(MSBuildThisFileDirectory)autoSiblingOperations.go" />
     <None Include="$(MSBuildThisFileDirectory)bareRootAttributes_test.go" />
     <None Include="$(MSBuildThisFileDirectory)behavioralPackageInfoAttributes_test.go" />

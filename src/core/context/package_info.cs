@@ -79,7 +79,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("context/context.go", "context.cs", "AKYBzgK4AAgIgoLssqaCpoKmggAKCoIACgqCrsKuwgAIIPKCkAAPNAALAoKQtoKClIKCAAIS4oKClIKCgoKC7gACKAARAqaCkoKClIKUABEcooKClIIAEzDigoKUgoKUgoKUqJKCgpSCgpSCgpQAChaUggARHqKClKaigoKUgoKCgoKUppSUgpSqwpSCgqa2gtiAlIKUlIKUlIK2gJSCgpS4graCgrQADBSCgpSmgqzSgpSClIKCgpSCgoKClJSUlIKUggADEMKClO6ypoKmgqaCpoIAAhgACQKssoKUlJSmgoKCgpCkgpKCkqaQAAwagqaCqqKClJSCgoKUAAIaAAoCrLIAAiAADQKClIKUgpQAGRqylKSklKaCqoKClKaCgpSClLSClLSmlLSClNS0", "242-242:1;270-270:1;330-339:1;332-334:1.1;357-359:1;510-512:1;522-528:2;647-647:1;652-654:2;656-656:3", "", "743=String/1/2/1,Until/1/1/2,String/2/2/2;850=stringify/1/2/1,stringify/2/2/2")]
+[assembly: GoPositionMap("context/context.go", "context.cs", "AKYBzgK4AAgIgoLssqaCpoKmggAKCoIACgqCrsKuwgAIIPKCkAAPNAALAoKQtoKClIKCAAIS4oKClIKCgoKC7gACKAARAqaCkoKClIKUABEcooKClIIAEzDigoKUgoKUgoKUqJKCgpSCgpSCgpQAChaUggARHqKClKaigoKUgoKCgoKUprSUgpSqwpSCgqa2gtiAlIKUlIKUlIK2gJSCgpS4graCgrQADBSCgpSmgqzSgpSClIKCgpSCgoKClJSUlIKUggADEMKClO6ypoKmgqaCpoIAAhgACQKssoKUlJSmgoKCgpCkgpKCkqaQAAwagqaCqqKClJSCgoKUAAIaAAoCrLIAAiAADQKClIKUgpQAGRqylKSklKaCqoKClKaCgpSClLSClLSmlLSClNS0", "242-242:1;270-270:1;330-339:1;332-334:1.1;357-359:1;510-512:1;522-528:2;647-647:1;652-654:2;656-656:3", "", "745=String/1/2/1,Until/1/1/2,String/2/2/2;852=stringify/1/2/1,stringify/2/2/2")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -102,7 +102,7 @@ public static partial class context_package
     internal partial interface stringer {}
     [GoBoxViews] internal partial struct afterFuncCtx {}
     internal partial struct backgroundCtx {}
-    [GoBoxViews] internal partial struct cancelCtx {}
+    internal partial struct cancelCtx {}
     internal partial struct deadlineExceededError {}
     internal partial struct emptyCtx {}
     internal partial struct stopCtx {}
