@@ -39,7 +39,7 @@ using static go.main_package;
 [assembly: GoDynamicTypeLift("7374727563747b2a676f3263732f556e6e616d65645479706573496e54797065732e426f785b7374727563747b676f3263732f556e6e616d65645479706573496e54797065732e496e6e65727d5d7d", "shapes_v")]
 [assembly: GoDynamicTypeLift("7374727563747b2a676f3263732f556e6e616d65645479706573496e54797065732e446f677d", "kennel_dogs")]
 [assembly: GoDynamicTypeLift("7374727563747b4220696e747d", "members_m")]
-[assembly: GoDynamicTypeLift("7374727563747b4320696e747d", "aliases_func_R0")]
+[assembly: GoDynamicTypeLift("7374727563747b4320696e747d", "FCᴛ1")]
 [assembly: GoDynamicTypeLift("7374727563747b4320737472696e677d", "packages_typeᴛ2")]
 [assembly: GoDynamicTypeLift("7374727563747b436f646520696e747d", "kennel_errsᴛ1")]
 [assembly: GoDynamicTypeLift("7374727563747b4420696e747d", "H_dᴛ1")]
@@ -112,7 +112,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("aliases.go", "aliases.cs", "ABIigoSCgoLGgoSC6tSg5KKCgubUgoKCgoKCgoKCgoKCgoKWgoKCgoKSkoLqgoLmgoKmlNSigoKC5oKCgoKC", "57-57:1;59-59:2;61-63:3;67-67:4")]
+[assembly: GoPositionMap("aliases.go", "aliases.cs", "ABYigoSCgoLGgoSC6tSg5KKCguaUgoKCgoKCgoKCgoKCgoKWgoKCgoKSkoLqgoLmgoKmlNSigoKC5oKCgoKC", "57-57:1;59-59:2;61-63:3;67-67:4")]
 [assembly: GoPositionMap("generic_containers.go", "generic_containers.cs", "ACIqlKCkooKCgoKCgoKCgoKCgoKCgqaCgoKCgoKCgoIADgqihIKEgoSEgoSmgIA=", "71-71:1")]
 [assembly: GoPositionMap("generic_structs.go", "generic_structs.cs", "ABsasoKUgoIADgaigoKCgoKCgoamgqaCgoIACgaigoKCpoKCgoKCABoUsoKCgqaCgoI=")]
 [assembly: GoPositionMap("main.go", "main.cs", "yIKCgoKCgoKCgoKCgg==")]
@@ -207,6 +207,7 @@ public static partial class main_package
     public partial struct D17 {}
     public partial struct Dog {}
     public partial struct FC {}
+    public partial struct FCᴛ1 {}
     public partial struct FM {}
     public partial struct FN {}
     public partial struct G<T> {}
@@ -231,7 +232,6 @@ public static partial class main_package
     [GoValueClone("Key", "Val")] public partial struct Pair<K, V> {}
     public partial struct S {}
     [GoValueClone("ΔK", "ΔV")] public partial struct Two<K, V> {}
-    public partial struct aliases_func_R0 {}
     public partial struct members_m {}
     public partial struct Δtype {}
     // </TypeAccessibility>

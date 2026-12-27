@@ -52,7 +52,7 @@ internal static void fill<T>(T v) {
     a[1].W = v.ΔCopy();
     fmt.Println(a.Clone());
     var p = new GP<T>(new map<@string, ж<Gᴛ1<T>>>{["p"] = Ꮡ(new Gᴛ1<T>(v.ΔCopy()))});
-    p["p"].Value.ΔV = v.ΔCopy();
+    assign(ref p["p"].Value.ΔV, v);
     fmt.Println(((~p["p"]).ΔV.ΔCopy()).OrTypedNilOf());
     var c = new GC<T>(1);
     c.ᐸꟷ(new Gᴛ1<T>(v.ΔCopy()));

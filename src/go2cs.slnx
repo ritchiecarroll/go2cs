@@ -1157,6 +1157,8 @@
     <Project Path="tests/Behavioral/FuncLitNumericTupleReturn/FuncLitNumericTupleReturn.csproj" />
     <Project Path="tests/Behavioral/FuncLitStringConcatReturn/FuncLitStringConcatReturn.csproj" />
     <Project Path="tests/Behavioral/FuncLitUntypedConstReturn/FuncLitUntypedConstReturn.csproj" />
+    <Project Path="tests/Behavioral/FuncTypeInDefinedType/FuncTypeInDefinedType.csproj" />
+    <Project Path="tests/Behavioral/FuncTypeInDefinedType/lib/FuncTypeInDefinedType.lib.csproj" />
     <Project Path="tests/Behavioral/FuncTypeParam/FuncTypeParam.csproj" />
     <Project Path="tests/Behavioral/FuncTypePointerMethod/FuncTypePointerMethod.csproj" />
     <Project Path="tests/Behavioral/FuncValueMethodClash/FuncValueMethodClash.csproj" />

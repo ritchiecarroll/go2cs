@@ -1552,6 +1552,14 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 				rhs = ast.Unparen(addressOf.X)
 			}
 
+			// A func literal's parameters and results are part of its box type (`h := func(s struct{ K int }) int {…}` with
+			// `&h` taken), and take their lift from here too (see liftFuncTypeAnonStructs).
+			if funcLit, ok := rhs.(*ast.FuncLit); ok {
+				v.indentLevel++
+				v.liftFuncTypeAnonStructs(funcLit.Type, v.getIdentName(lhsIdent), nil)
+				v.indentLevel--
+			}
+
 			if compositeLit, ok := rhs.(*ast.CompositeLit); ok {
 				if structType, exprType := v.extractStructType(compositeLit.Type); structType != nil && !v.liftedTypeExists(structType) {
 					var indentOffset int

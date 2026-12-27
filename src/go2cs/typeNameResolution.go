@@ -803,7 +803,8 @@ func foreignAnonAliasTarget(t types.Type, current *types.Package) (string, bool)
 }
 
 // typeReachesAnonymousComposite reports whether t reaches a non-empty anonymous struct or interface through a pointer,
-// slice, array, map or channel. A named type ends the walk: its own declaration carries whatever it reaches.
+// slice, array, map or channel, a func type's parameters and results, or a type argument. A named type ends the walk
+// otherwise: its own declaration carries whatever it reaches.
 func typeReachesAnonymousComposite(t types.Type) bool {
 	switch typ := types.Unalias(t).(type) {
 	case *types.Struct:
@@ -820,6 +821,20 @@ func typeReachesAnonymousComposite(t types.Type) bool {
 		return typeReachesAnonymousComposite(typ.Key()) || typeReachesAnonymousComposite(typ.Elem())
 	case *types.Chan:
 		return typeReachesAnonymousComposite(typ.Elem())
+	case *types.Signature:
+		for _, tuple := range []*types.Tuple{typ.Params(), typ.Results()} {
+			for i := range tuple.Len() {
+				if typeReachesAnonymousComposite(tuple.At(i).Type()) {
+					return true
+				}
+			}
+		}
+	case *types.Named:
+		for i := range typ.TypeArgs().Len() {
+			if typeReachesAnonymousComposite(typ.TypeArgs().At(i)) {
+				return true
+			}
+		}
 	}
 
 	return false
@@ -1012,8 +1027,11 @@ func (v *Visitor) getFullyQualifiedTypeName(t types.Type, isUnderlying bool) str
 		// three dots away, and hclog's `type ExcludeFuncs []func(level Level, msg string, args ...interface{}) bool`
 		// marked its element `Func<Level, @string, .interface{}, bool>`, which does not parse.
 		//
+		// So is one that writes an anonymous struct or interface, whose Go text is never C#: `type Fns []func(struct{ F int })
+		// int` marked its element `Func<struct{F int}, nint>`.
+		//
 		// And every func type a shape witness declares (inShapeWitnessDecl).
-		if v.inShapeWitnessDecl || spellsVariadicFunc(composite) {
+		if v.inShapeWitnessDecl || typeReachesAnonymousComposite(composite) || spellsVariadicFunc(composite) {
 			return signatureText(composite, func(element types.Type) string { return v.getFullyQualifiedTypeName(element, isUnderlying) })
 		}
 	}

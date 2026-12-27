@@ -1520,6 +1520,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckFuncResultSpreadConversion() => CheckTarget("FuncResultSpreadConversion");
 
     [TestMethod]
+    public void CheckFuncTypeInDefinedType() => CheckTarget("FuncTypeInDefinedType");
+
+    [TestMethod]
     public void CheckFuncTypeNilConversion() => CheckTarget("FuncTypeNilConversion");
 
     [TestMethod]

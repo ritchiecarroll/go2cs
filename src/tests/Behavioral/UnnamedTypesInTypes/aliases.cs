@@ -12,7 +12,11 @@ partial struct FN /*map[@string, Func<nint, global::go.UnnamedTypesInTypes.lib_p
 
 partial struct FM /*map[@string, Func<global::go.UnnamedTypesInTypes.lib_package.Page_Twoᴛ2, global::go.UnnamedTypesInTypes.lib_package.Page_Twoᴛ3, (global::go.UnnamedTypesInTypes.lib_package.Funcsᴛ1, error)>]*/;
 
-partial struct FC /*chan Func<slice<aliases_func_R0>>*/;
+public partial struct FCᴛ1 /*dyn*/ {
+    public nint C;
+}
+
+partial struct FC /*chan Func<slice<FCᴛ1>>*/;
 
 internal partial struct gen_L<T> /*map[@string, Gᴛ1<T>]*/;
 
@@ -56,7 +60,7 @@ internal static partial T gp<T>(ж<box<T>> Ꮡb) {
     ref var b = ref Ꮡb.DerefOrNull();
 
     var i = (gp_type<T>)(new boxжgp_type<T>(Ꮡb));
-    b.v = i.Get();
+    assign(ref b.v, i.Get());
     return i.Get();
 }
 
@@ -65,10 +69,6 @@ internal partial interface gm_type<T> /*dyn*/ {
 }
 
 internal static any gm<T>(map<@string, T> m) { return (gm_type<T>)(new box<T>(m["a", builtin.GoZero<T>].ΔCopy())); }
-
-public partial struct aliases_func_R0 /*dyn*/ {
-    public nint C;
-}
 
 internal static void aliases() {
     BS b = default;
@@ -89,8 +89,8 @@ internal static void aliases() {
     var (y, err) = h["z"](new UnnamedTypesInTypes.lib_package.Page_Twoᴛ2(1), new UnnamedTypesInTypes.lib_package.Page_Twoᴛ3(2));
     fmt.Println(y, err);
     var ch = new FC(1);
-    ch.ᐸꟷ([GoFunc("aliases.func4")] () => slice<aliases_func_R0>([new(6)]));
-    fmt.Println((ᐸꟷ<Func<slice<aliases_func_R0>>>(ch))()[0].C);
+    ch.ᐸꟷ([GoFunc("aliases.func4")] () => slice<FCᴛ1>([new(6)]));
+    fmt.Println((ᐸꟷ<Func<slice<FCᴛ1>>>(ch))()[0].C);
     var (ᴛ1, ᴛ2) = gen<nint>(1);
     fmt.Println(ᴛ1, ᴛ2);
     var (ᴛ3, ᴛ4) = gen((@string)"s");
@@ -119,7 +119,7 @@ internal static partial T gr<T>(ж<box<T>> b) {
 
 internal static void getters() { fmt.Println(gq(Ꮡ(new box<nint>(1))), gr(Ꮡ(new box<nint>(2)))); }
 
-internal static void Set<T>(this ref box<T> b, T v) { b.v = v.ΔCopy(); }
+internal static void Set<T>(this ref box<T> b, T v) { assign(ref b.v, v); }
 
 internal partial interface ng_type /*dyn*/ {
     void Set(nint _);

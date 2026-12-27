@@ -35,7 +35,7 @@ func (v *Visitor) visitMapType(mapType *ast.MapType, identType types.Type, name 
 // A literal that mentions a type parameter (`type L map[string]struct{ V T }` in a generic function, `type G[T any]
 // map[string]struct{ X T }`) is not lifted: a lift is a non-generic type, which would name an unbound T (CS0246). It
 // stays raw, and the conversion refuses it by name as an unresolved dynamic type. A func-typed component (`map[string]
-// func(int) struct{ Y int }`) is not walked, as no lift site walks into a func type.
+// func(int) struct{ Y int }`) is not walked: visitTypeSpec lifts what a func type writes, for every kind of defined type.
 func (v *Visitor) liftDefinedTypeComponent(component ast.Expr, name string) {
 	for _, literal := range allAnonymousTypeLiterals(typeSyntaxOf(component), func(candidate ast.Expr) bool {
 		switch typed := candidate.(type) {

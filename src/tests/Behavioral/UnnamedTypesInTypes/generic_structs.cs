@@ -34,7 +34,7 @@ internal static void put<T>(this ref H<T> g, T k, T v) {
     }
     g.m[new GKᴛ1<T>(k.ΔCopy())] = new Gᴛ1<T>(v.ΔCopy());
     g.c = append(g.c, new Box<H_c<T>>(new H_c<T>([k.ΔCopy(), v.ΔCopy()])));
-    g.b.V.Py = v.ΔCopy();
+    assign(ref g.b.V.Py, v);
 }
 
 internal partial struct use_x<T> /*dyn*/ {
@@ -129,7 +129,7 @@ internal static void set<T>(this ref embeds<T> e, T k, T v) {
     e.n = new map<embeds_Two<T>, embeds_Twoᴛ1<T>>{[new(k.ΔCopy())] = new(v.ΔCopy())};
     e.m = e.n;
     e.Two = Ꮡ(new Two<embeds_Two<T>, embeds_Twoᴛ1<T>>(new embeds_Two<T>(k.ΔCopy()), new embeds_Twoᴛ1<T>(v.ΔCopy())));
-    e.Box.V.W = v.ΔCopy();
+    assign(ref e.Box.V.W, v);
 }
 
 internal static void embedded() {
