@@ -1240,6 +1240,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckFixedArrayBufferPointer() => CheckTarget("FixedArrayBufferPointer");
 
     [TestMethod]
+    public void CheckFixedTypeAsGenericInterface() => CheckTarget("FixedTypeAsGenericInterface");
+
+    [TestMethod]
     public void CheckFloat32AndWideConstants() => CheckTarget("Float32AndWideConstants");
 
     [TestMethod]

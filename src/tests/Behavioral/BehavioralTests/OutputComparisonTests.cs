@@ -1211,6 +1211,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckFixedArrayBufferPointer() => CheckTarget("FixedArrayBufferPointer");
 
     [TestMethod]
+    public void CheckFixedTypeAsGenericInterface() => CheckTarget("FixedTypeAsGenericInterface");
+
+    [TestMethod]
     public void CheckFloat32AndWideConstants() => CheckTarget("Float32AndWideConstants");
 
     [TestMethod]
