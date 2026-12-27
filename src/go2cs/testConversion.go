@@ -3665,7 +3665,7 @@ func convertTestVariant(pkg *packages.Package, testEntries []FileEntry, outputPa
 	// `_test.cs` suffix keeps the file out of the production csproj's compile set (the IP-4
 	// test-artifact exclusion) — it compiles only into the test assembly.
 	if len(packageMovedInitMethods) > 0 {
-		isExternalVariant := strings.HasSuffix(pkg.Name, "_test")
+		isExternalVariant := currentPackageIsExternalTest
 		variantKind := "internal"
 
 		if isExternalVariant {

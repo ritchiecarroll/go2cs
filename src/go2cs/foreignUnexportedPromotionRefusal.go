@@ -878,10 +878,9 @@ func sameAssembly(pkg, current *types.Package) bool {
 }
 
 // testedPackagePath is the path of the package that pkg tests when pkg is an external test package, and pkg's own path
-// when it is any other. The name decides, since Go ends an external test package's name and path in _test alike: a
-// folder may end in _test too, as pair_test, which holds a package pair of its own.
+// when it is any other. Nothing imports an external test package, so only the package being converted can be one.
 func testedPackagePath(pkg *types.Package) string {
-	if strings.HasSuffix(pkg.Name(), "_test") {
+	if currentPackageIsExternalTest && pkg.Path() == currentPackagePath {
 		return strings.TrimSuffix(pkg.Path(), "_test")
 	}
 
