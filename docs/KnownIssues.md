@@ -2852,7 +2852,7 @@ Tracked in [#148](https://github.com/ritchiecarroll/go2cs/issues/148).
      (CS1501 in the adapter); both measured. Each half alone is pinned by the seat's rows,
      PromotedMethodNamedLikeStruct and PromotedThroughHiddenEmbed. -->
 
-## <a id="a-method-promoted-behind-another-packages-hidden-fields-beside-a-deeper-local-one-is-refused"></a>A method that another package's struct has from an interface behind an unexported embed is not ranked {#a-method-promoted-behind-another-packages-hidden-fields-beside-a-deeper-local-one-is-refused}
+## <a id="a-method-promoted-behind-another-packages-hidden-fields-beside-a-deeper-local-one-is-refused"></a>A method that another package's struct has from an interface it embeds is not ranked {#a-method-promoted-behind-another-packages-hidden-fields-beside-a-deeper-local-one-is-refused}
 
 **Symptom.** Package `lib` has `type held struct{ Decoder }` and `type Held struct{ held }`, so `Held` has the method
 `Decode` from an interface behind the unexported embed `held`. Your struct embeds `lib.Held` beside an embed that has its
@@ -2861,18 +2861,31 @@ method (`var d lib.Decoder = s`, by value or by pointer) does not build: go2cs-g
 implementation record and names the method. Where the program only asserts the interface from an `any`, the assertion can
 fail or reach the deeper method.
 
-**Cause.** go2cs-gen writes the interface's forward for S, and cannot see how deep `Held`'s method sits: the field
-between them is internal to `lib`'s assembly, and an interface's method carries no depth. So it refuses the record. A
+The embed need not be unexported. With `type Open struct{ Decoder }` in `lib`, `type S struct{ lib.Open; N }` is refused the
+same way, and so is `struct{ *lib.Open; N }`; a generic function's call, `show(s)` over `func show[T lib.Decoder](x T)`, needs
+the same conversion. Over a type of your own that is defined as that struct, `type F lib.Open` and `struct{ F; N }`, the build
+stops with CS0121 instead. go2cs 1.26.12.1 refuses the same. In these the assertion from an `any` is right.
+
+**Cause.** go2cs-gen writes the interface's forward for S, and does not know how deep the method of `Held` or `Open` sits: an
+interface's method carries no depth, and a field between them can be internal to `lib`'s assembly. So it refuses the record. A
 method that a struct declares carries its depth, and is ranked as in Go.
 
-**Workaround.** Declare the method on S itself, calling the one Go selects:
-`func (s S) Decode() string { return s.Held.Decode() }`.
+**Workaround.** Convert by an assertion, `var d lib.Decoder = any(s).(lib.Decoder)`. Or embed the package's struct through one
+of your own that declares the method: `type held struct{ lib.Held }` with
+`func (h held) Decode() string { return h.Held.Decode() }`, and `type S struct{ held; N }`. Declaring the method on S itself,
+as the error message advises, does not help: the record is refused all the same.
 
 Tracked in [#148](https://github.com/ritchiecarroll/go2cs/issues/148).
 <!-- 2026-12-23 (C4, truth pass): the refusals of declared methods are cured (claude/c4-promoted-depth-foreign, row
      PromotedForeignDepth): `struct{ lib.Far; M }` beside a deeper local method, `struct{ lib.Far; lib.Far2 }`, and one of
      them a field further down now convert and call Go's choice. The refusal is pinned by GenTests
      ForeignHiddenDepthRankTests. Measured on linux/amd64 beside go run at 1.26.12. -->
+<!-- 2026-12-27 (C4, claude/c4-ki-148; found by A's reviewer, COORD): the exported embed. Six structs, each converted by value, by
+     pointer and through a constraint, beside go run at 1.26.12, linux/amd64, with the published 1.26.12.1 and with a converter of
+     January's: lib.Open by value and by pointer, an unexported embed and one beside a deeper interface are refused, a type
+     defined over lib.Open stops with CS0121, and one whose own method is nearer is not refused. By assertion alone all twelve
+     values are Go's. The entry's workaround until now, the method on S, was tried too, on lib.Held and lib.Open: refused. The two
+     above print Go's answers with 1.26.12.1. -->
 
 ## <a id="an-assertion-misses-a-method-beside-another-packages-struct-that-has-it-from-an-interface"></a>An assertion misses a method that another package's struct also has, from an interface further down {#an-assertion-misses-a-method-beside-another-packages-struct-that-has-it-from-an-interface}
 
