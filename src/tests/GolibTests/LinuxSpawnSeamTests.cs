@@ -539,6 +539,61 @@ public class LinuxSpawnSeamTests
         Assert.AreEqual(bit, SignalSet("SigCgt", System.IO.File.ReadAllText("/proc/self/status")) & bit, "the handler must be back");
     }
 
+    // The same start from several goroutines at once: the first to end must not put the handler back before another's child
+    // exists, and whoever compares this process's signals with Go's meanwhile (childSignals) must not take the ignore of the
+    // moment for the program's.
+    [TestMethod]
+    public void StartsAtOnceDoNotDisturbASignalOnlyTheProgramIgnores()
+    {
+        if (!RuntimeInformation.IsOSPlatform(OSPlatform.Linux))
+        {
+            Assert.Inconclusive("the posix_spawn seam is the linux flavor");
+            return;
+        }
+
+        const int SIGUSR2 = 12;
+        const ulong bit = 1UL << (SIGUSR2 - 1);
+        using PosixSignalRegistration handler = PosixSignalRegistration.Create((PosixSignal)SIGUSR2, static context => context.Cancel = true);
+        System.Reflection.BindingFlags hidden = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static;
+        System.Reflection.MethodInfo spawn = typeof(go.syscall_package).GetMethod("posixSpawnForkExec", hidden)!;
+        System.Reflection.MethodInfo compare = typeof(go.syscall_package).GetMethod("childSignals", hidden)!;
+        // sh ends with 0 where the signal is ignored: SIGUSR2 is bit 11 of the set.
+        @string script = "while read name set; do [ $name = SigIgn: ] && exit $(( (0x$set >> 11 & 1) ^ 1 )); done < /proc/self/status"u8;
+        int notIgnored = 0, misread = 0, running = 4;
+
+        System.Threading.Thread[] starts = Array.ConvertAll(new int[running], _ => new System.Threading.Thread(() =>
+        {
+            for (int i = 0; i < 500; i++)
+            {
+                var (pid, err) = ((nint, error))spawn.Invoke(null,
+                [
+                    (@string)"/bin/sh", new slice<@string>(new @string[] { "sh"u8, "-c"u8, script }),
+                    new go.syscall_package.ProcAttr { Files = new slice<uintptr>(new uintptr[] { 0, 1, 2 }) },
+                    new go.syscall_package.SysProcAttr(), 0UL, bit
+                ])!;
+                ref var exit = ref heap(new go.syscall_package.WaitStatus(), out var Ꮡexit);
+
+                if (err is not null || syscall.Wait4(pid, Ꮡexit, 0, nil).Item1 != pid || exit.ExitStatus() != 0)
+                    System.Threading.Interlocked.Increment(ref notIgnored);
+            }
+
+            System.Threading.Interlocked.Decrement(ref running);
+        }));
+
+        Array.ForEach(starts, start => start.Start());
+
+        while (System.Threading.Volatile.Read(ref running) > 0)
+        {
+            var (_, onlyIgnoredHere, _) = ((uint64, uint64, uint64))compare.Invoke(null, null)!;
+
+            if ((onlyIgnoredHere & bit) != 0)
+                misread++;
+        }
+
+        Assert.AreEqual("0 and 0", $"{notIgnored} and {misread}", "children of 2,000 that started with the signal not ignored, and comparisons that took the ignore of a start for the process's own");
+        Assert.AreEqual(bit, SignalSet("SigCgt", System.IO.File.ReadAllText("/proc/self/status")) & bit, "the handler must be back");
+    }
+
     // One of the signal sets of a /proc/PID/status text; a signal's bit is its number less one.
     private static ulong SignalSet(string name, string status)
     {

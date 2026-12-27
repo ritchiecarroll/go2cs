@@ -209,20 +209,20 @@ internal static (nint pid, error err) forkExec(@string argv0, slice<@string> arg
         sys = ᏑzeroSysProcAttr;
     }
 
-    // Go's own validation, preserved verbatim ahead of the spawn.
-    if ((~sys).Setctty && (~sys).Foreground) {
-        return (0, errorspkg.New(bothSetcttyAndForegroundˢ));
-    }
-    if ((~sys).Setctty && (~sys).Ctty >= len(attr.Files)) {
-        return (0, errorspkg.New(setcttySetButCttyNotˢ));
-    }
-
     // Go converts Chroot to C form with its other strings, and a NUL in it is EINVAL before anything starts.
     if ((~sys).Chroot != ""u8) {
         var (_, chrootErr) = BytePtrFromString((~sys).Chroot);
         if (chrootErr != default!) {
             return (0, chrootErr);
         }
+    }
+
+    // Go's own validation, preserved verbatim ahead of the spawn.
+    if ((~sys).Setctty && (~sys).Foreground) {
+        return (0, errorspkg.New(bothSetcttyAndForegroundˢ));
+    }
+    if ((~sys).Setctty && (~sys).Ctty >= len(attr.Files)) {
+        return (0, errorspkg.New(setcttySetButCttyNotˢ));
     }
 
     // Most of SysProcAttr has no form in posix_spawn. A child that asks for such a field runs Go's own list of system
@@ -655,10 +655,17 @@ internal static (nint pid, error err) posixSpawnForkExec(@string argv0, slice<@s
         int childPid;
         try {
             // A signal the program ignores and this process has a handler for, one that drops it: the child inherits an
-            // ignored signal, so this process ignores it too for the length of the call.
-            long[] handlers = setSignals(ignoredByGo, SIG_IGNʟ);
-            rc = posix_spawn(out childPid, pathz, fileActions, spawnAttr, argvVec, envVec);
-            restoreSignals(ignoredByGo, handlers);
+            // ignored signal, so this process ignores it too for the length of the call. One start at a time then: the fork
+            // lock lets several in, and the first to end would put the handler back before the second one's child exists.
+            if (ignoredByGo == 0) {
+                rc = posix_spawn(out childPid, pathz, fileActions, spawnAttr, argvVec, envVec);
+            } else {
+                lock (Δruntime.signal_handlersLock) {
+                    long[] handlers = setSignals(ignoredByGo, SIG_IGNʟ);
+                    rc = posix_spawn(out childPid, pathz, fileActions, spawnAttr, argvVec, envVec);
+                    restoreSignals(ignoredByGo, handlers);
+                }
+            }
         }
         finally {
             releaseForkLock();

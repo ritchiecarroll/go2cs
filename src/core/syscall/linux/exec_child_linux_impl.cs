@@ -763,29 +763,32 @@ private static unsafe void childCalls(childPlan child, IntPtr argv0, IntPtr argv
 // default and keeps an ignored one, so a child inherits exactly the signals its parent ignores, and this process's differ from
 // Go's both ways: the CLR ignores SIGPIPE, and a signal that the program ignores may have a handler here that drops it.
 // It answers three sets, a signal's bit being its number less one: those a child is to start with ignored; ignored here where
-// Go's child starts with the default; and ignored by Go but not here.
+// Go's child starts with the default; and ignored by Go but not here. The lock keeps out what another start gives a signal for
+// the length of its posix_spawn, or a failing Exec for the length of its execve.
 internal static unsafe (uint64 ignored, uint64 onlyIgnoredHere, uint64 ignoredByGo) childSignals() {
     // The kernel's sigaction begins with the handler; no processor's is longer.
     long* action = stackalloc long[8];
     uint64 inherited = 0, onlyIgnoredHere = 0, ignoredByGo = 0;
 
-    for (int sig = 1; sig <= 64; sig++) {
-        // libc keeps 32 and 33 for its threads. SIG_DFL is 0 and SIG_IGN is 1; SIGKILL and SIGSTOP have neither.
-        var (_, _, err) = RawSyscall6(SYS_RT_SIGACTION, (uintptr)sig, 0, (uintptr)action, sizeof(long), 0, 0);
-        bool ignored = action[0] == 1;
-        bool held = Δruntime.signal_heldIgnored((uint32)sig);
-        uint64 bit = 1UL << (sig - 1);
+    lock (Δruntime.signal_handlersLock) {
+        for (int sig = 1; sig <= 64; sig++) {
+            // libc keeps 32 and 33 for its threads. SIG_DFL is 0 and SIG_IGN is 1; SIGKILL and SIGSTOP have neither.
+            var (_, _, err) = RawSyscall6(SYS_RT_SIGACTION, (uintptr)sig, 0, (uintptr)action, sizeof(long), 0, 0);
+            bool ignored = action[0] == 1;
+            bool held = Δruntime.signal_heldIgnored((uint32)sig);
+            uint64 bit = 1UL << (sig - 1);
 
-        if (err != 0) {
-            continue;
-        }
-        if (held || (ignored && sig is 32 or 33)) {
-            inherited |= bit;
-        } else if (ignored) {
-            onlyIgnoredHere |= bit;
-        }
-        if (held && !ignored) {
-            ignoredByGo |= bit;
+            if (err != 0) {
+                continue;
+            }
+            if (held || (ignored && sig is 32 or 33)) {
+                inherited |= bit;
+            } else if (ignored) {
+                onlyIgnoredHere |= bit;
+            }
+            if (held && !ignored) {
+                ignoredByGo |= bit;
+            }
         }
     }
 
@@ -797,16 +800,18 @@ internal static unsafe (uint64 ignored, uint64 onlyIgnoredHere, uint64 ignoredBy
 // fails, with every handler back. Until execve the rest of the program goes on, so a signal that only this process ignores gets
 // a handler that does nothing, which execve resets, and not its default: a write to a closed pipe would end the program there.
 private static unsafe Errno execWithSignals(uintptr argv0, uintptr argv, uintptr envv) {
-    var (_, onlyIgnoredHere, ignoredByGo) = childSignals();
-    long[] ignoring = setSignals(onlyIgnoredHere, emptyHandler());
-    long[] handlers = setSignals(ignoredByGo, SIG_IGNʟ);
+    lock (Δruntime.signal_handlersLock) {
+        var (_, onlyIgnoredHere, ignoredByGo) = childSignals();
+        long[] ignoring = setSignals(onlyIgnoredHere, emptyHandler());
+        long[] handlers = setSignals(ignoredByGo, SIG_IGNʟ);
 
-    var (_, _, err) = RawSyscall(SYS_EXECVE, argv0, argv, envv);
+        var (_, _, err) = RawSyscall(SYS_EXECVE, argv0, argv, envv);
 
-    restoreSignals(ignoredByGo, handlers);
-    restoreSignals(onlyIgnoredHere, ignoring);
+        restoreSignals(ignoredByGo, handlers);
+        restoreSignals(onlyIgnoredHere, ignoring);
 
-    return err;
+        return err;
+    }
 }
 
 private const nint SIG_IGNʟ = 1;

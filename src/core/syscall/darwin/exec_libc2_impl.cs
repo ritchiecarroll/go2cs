@@ -129,6 +129,14 @@ internal static (nint pid, error err) forkExec(@string argv0, slice<@string> arg
         }
     }
 
+    // Go converts Chroot to C form with its other strings, and a NUL in it is EINVAL before anything starts.
+    if ((~sys).Chroot != ""u8) {
+        var (_, chrootErr) = BytePtrFromString((~sys).Chroot);
+        if (chrootErr != default!) {
+            return (0, chrootErr);
+        }
+    }
+
     // Both Setctty and Foreground use the Ctty field, but they give it slightly different meanings.
     // The texts are spelled here rather than referenced: the converter hoists a body's string
     // literals WITH the body, so forkExec's `…ˢ` hoists cease to exist the moment its body is
@@ -138,14 +146,6 @@ internal static (nint pid, error err) forkExec(@string argv0, slice<@string> arg
     }
     if ((~sys).Setctty && (~sys).Ctty >= len(attr.Files)) {
         return (0, errorspkg.New("Setctty set but Ctty not valid in child"u8));
-    }
-
-    // Go converts Chroot to C form with its other strings, and a NUL in it is EINVAL before anything starts.
-    if ((~sys).Chroot != ""u8) {
-        var (_, chrootErr) = BytePtrFromString((~sys).Chroot);
-        if (chrootErr != default!) {
-            return (0, chrootErr);
-        }
     }
 
     // What posix_spawn has no form of, a list of calls does (exec_child_darwin_impl.cs): these fields, and a child that is to
