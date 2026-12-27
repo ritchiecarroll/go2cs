@@ -3571,28 +3571,32 @@ Tracked in [#147](https://github.com/ritchiecarroll/go2cs/issues/147).
      for a Namer of the package, of another package and with more methods than Option, by value and by pointer, is as Go
      now, and so are `var _ a.I[*S] = &S{}`, `w.Same(s)`, `use(s, s)` and `w.(*S) == s`. `w.Same(nil)`: CS1503. -->
 
-## <a id="a-local-pointer-or-generic-type-in-a-generic-function-is-one-type"></a>A pointer type declared in a generic function is one type for every instantiation {#a-local-pointer-or-generic-type-in-a-generic-function-is-one-type}
+## <a id="a-local-pointer-or-generic-type-in-a-generic-function-is-one-type"></a>Two kinds of generic type declared in a generic function are one type for every instantiation {#a-local-pointer-or-generic-type-in-a-generic-function-is-one-type}
 
-**Symptom.** `func f[T any]() any { type ptr *int; return ptr(nil) }`: Go says that `f[int]()` and `f[string]()` hold values
-of two types, so they are not equal; the converted program says they are equal, and `%T` prints `main.ptr` where Go prints
-`main.ptr[int]`. The same holds for two kinds of type with parameters of their own, when they name none of `f`'s: an interface,
-`type getter[E any] interface{ Get() E }`, and a struct with an embedded field that gives it a method over its parameter,
-`type wrap[K any] struct{ base[K] }` with `func (b base[K]) Key() K`. Every other type declared in a generic function is a type of its own for each instantiation.
+**Symptom.** A generic function `f[T any]` declares a type with type parameters of its own. Go says that `f[int]()` and
+`f[string]()` hold values of two types, so they are not equal, and `%T` prints `main.wrap[int;int]`. The converted program
+says they are equal and prints `main.wrap[int]`, for two kinds of type, when they name no type parameter of `f`:
 
-With go2cs 1.26.12.2 or earlier it is so for a type with parameters of its own too: `type box[K any] struct{ k K }` in `f`,
-with `%T` printing `main.box[int]` for Go's `main.box[int;int]`. Where such a type names a type parameter of `f`, the C# build
-stops with `CS0246`.
+- an interface, `type getter[E any] interface{ Get() E }`;
+- a struct with an embedded field that gives it a method over its own parameter, `type wrap[K any] struct{ base[K] }` with
+  `func (b base[K]) Key() K`.
+
+Every other type declared in a generic function is a type of its own for each instantiation.
+
+With go2cs 1.26.12.2 or earlier it is so for a pointer type and for every type with parameters of its own too:
+`type ptr *int` in `f`, with `%T` printing `main.ptr` for Go's `main.ptr[int]`, and `type box[K any] struct{ k K }`. Where such a
+type with parameters names a type parameter of `f`, the C# build stops with `CS0246`.
 
 **Workaround.** Declare the type at package level with the function's type parameter as one of its own:
-`type box[T, K any] struct{ k K }`.
+`type wrap[T, K any] struct{ base[K] }`.
 
 Tracked in [#50](https://github.com/ritchiecarroll/go2cs/issues/50).
 <!-- 2026-12-22 (C3, claude/c3-conformance-4): src/go2cs/liftedTypeParams.go localBoundTypeParams. Go's
      test/typeparam/nested.go.
      2026-12-26 (P1, claude/p1-i7-local-generic-type): the lift of a type with parameters of its own binds the enclosing
      function's ahead of them (liftedTypeParams.go, localGenericOuterParams). Guard: the behavioral row
-     LocalGenericTypeIdentity. The pointer type is left: C# has no generic form for a named pointer here
-     (genericNamedPointerRefusal.go). -->
+     LocalGenericTypeIdentity. 2026-12-27 (P1, with #150): the pointer type too, row GenericNamedPointers. The two kinds left
+     are listsMentionedParamsOnly's: their implement records are assembly attributes, which can name no T of the function. -->
 
 ## <a id="the-zero-value-of-a-type-parameter-whose-type-argument-is-an-array"></a>The zero value of a type parameter whose type argument is an array {#the-zero-value-of-a-type-parameter-whose-type-argument-is-an-array}
 
@@ -5134,36 +5138,6 @@ Tracked in [#157](https://github.com/ritchiecarroll/go2cs/issues/157).
      1.26.11.1 did not build the program of the first row (CS0266). By read: funcResultWidening (constraintOperations.go)
      has a form for func() (B, error) and for func(A) (B, error), and writes A as declared; every other func gets the
      two-argument builtin.widen, which fits func() B. The programs: branch claude/r-probe-programs. -->
-
-## <a id="generic-named-pointer-refused"></a>A generic named pointer type is refused {#generic-named-pointer-refused}
-
-**Symptom.** Converting a package stops with error `GO2CS2022` where it declares a generic named pointer type,
-`type G[T any] *T`, a type defined over an instantiation of one, `type G2 G[pair]`, or, inside a generic function or
-method, a pointer type over its type parameters, `type pt *T` in `func f[T any]`. The diagnostic names the
-declaration.
-
-**Cause.** go2cs emits a named pointer type as a struct over the pointer, and that struct takes no type parameters, so
-`G[pair]` would name a struct that does not exist and the package would not build. A type declared inside a generic
-function is lifted with the type parameters it names, so `type pt *T` there is a generic named pointer too. The
-conversion is refused rather than written to fail at the C# build. A named pointer type that is not generic converts, and so does a type defined
-over one, in the same package or another (`type P2 P` over `type P *pair`, `type B lib.P`).
-
-**Workaround.** Declare the pointer type for each type argument the package uses, `type GPair *pair`, or use the
-pointer type `*T` directly.
-
-Tracked in [#150](https://github.com/ritchiecarroll/go2cs/issues/150).
-<!-- 2026-12-08, P5, seat P5-DEFINED-NAMEDPTR (COORD ruling 20261208T153623Z: generic named pointers out, refused by
-     name when reached, with a known-issue line for that remainder). Measured at the seat's converter before the
-     refusal: `type G[T any] *T; type G2 G[pair]` emitted `partial class G /*ж<T>*/;` and `partial struct G2 /*G<pair>*/;`
-     with uses spelled `G<pair>`, a class of arity 0 (CS0308). Census before the cut (go1.26.11 GOROOT and the 100-module atlas, by a source grep): no std package or test file and no atlas module declares
-     a generic named pointer type (go/types' api_test.go spells one inside a source string only). The seat retired the entry it replaces here, "A defined type over
-     a named pointer type does not compile", which it cured (behavioral DefinedNamedPointer). Refusal in
-     src/go2cs/genericNamedPointerRefusal.go (GO2CS2022), pinned by TestGenericNamedPointerRefused (3 refused shapes,
-     4 admitted). 2026-12-17, P1 pair A: the local form joined when the other local kinds began to bind the enclosing
-     type parameters; before, `type pt *V` in a generic function lifted as a non-generic `partial class f_pt /*ж<V>*/`
-     (CS0246). The test now has 7 refused shapes and 7 admitted. Census (GOROOT go1.26.12 and the behavioral corpus, a
-     source grep for function-local `type X *...`): no such declaration is in a generic function. The pair A fold
-     walks the whole type rather than eight levels deep: 9 refused shapes, 7 admitted. -->
 
 ## <a id="generic-defined-interface-refused"></a>A generic defined type over a named interface is refused {#generic-defined-interface-refused}
 
@@ -6823,6 +6797,29 @@ These issues are fixed and affect only the releases each entry names.
      releases before 1.26.11.1". The named-context shift entry below is in 1.26.11.1 itself (its Limitations bullet is
      at nuget-1.26.11.1, line 236 of that tag's Limitations page) and cured on master, so the sentence now says what every entry here
      shares. -->
+
+## <a id="generic-named-pointer-refused"></a>With go2cs 1.26.12.2 or earlier, a generic named pointer type is refused {#generic-named-pointer-refused}
+
+Converting a package stops with error `GO2CS2022` where it declares a generic named pointer type, `type G[T any] *T`, a type
+defined over an instantiation of one, `type G2 G[pair]`, or, inside a generic function or method, a pointer type over its type
+parameters, `type pt *T` in `func f[T any]`. The diagnostic names the declaration.
+
+**Workaround.** Declare the pointer type for each type argument the package uses, `type GPair *pair`, or use the
+pointer type `*T` directly.
+<!-- 2026-12-08, P5, seat P5-DEFINED-NAMEDPTR (COORD ruling 20261208T153623Z: generic named pointers out, refused by
+     name when reached, with a known-issue line for that remainder). Measured at the seat's converter before the
+     refusal: `type G[T any] *T; type G2 G[pair]` emitted `partial class G /*ж<T>*/;` and `partial struct G2 /*G<pair>*/;`
+     with uses spelled `G<pair>`, a class of arity 0 (CS0308). Census before the cut (go1.26.11 GOROOT and the 100-module atlas, by a source grep): no std package or test file and no atlas module declares
+     a generic named pointer type (go/types' api_test.go spells one inside a source string only). The seat retired the entry it replaces here, "A defined type over
+     a named pointer type does not compile", which it cured (behavioral DefinedNamedPointer). Refusal in
+     src/go2cs/genericNamedPointerRefusal.go (GO2CS2022), pinned by TestGenericNamedPointerRefused (3 refused shapes,
+     4 admitted). 2026-12-17, P1 pair A: the local form joined when the other local kinds began to bind the enclosing
+     type parameters; before, `type pt *V` in a generic function lifted as a non-generic `partial class f_pt /*ж<V>*/`
+     (CS0246). The test now has 7 refused shapes and 7 admitted. Census (GOROOT go1.26.12 and the behavioral corpus, a
+     source grep for function-local `type X *...`): no such declaration is in a generic function. The pair A fold
+     walks the whole type rather than eight levels deep: 9 refused shapes, 7 admitted.
+     2026-12-27 (P1): the pointer's struct takes the parameters (visitTypeSpec.go, visitIdent.go, liftedTypeParams.go, PointerTypeTemplate.cs) and
+     the refusal is gone. Row GenericNamedPointers. -->
 
 ## <a id="a-named-pointer-converted-to-its-unnamed-type-and-put-in-an-any-does-not-build"></a>With go2cs 1.26.12.2 or earlier, a named pointer that is converted to its unnamed type and put in an `any` does not build {#a-named-pointer-converted-to-its-unnamed-type-and-put-in-an-any-does-not-build}
 

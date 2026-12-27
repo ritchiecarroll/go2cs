@@ -1694,6 +1694,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckGenericNamedFuncArg() => CheckTarget("GenericNamedFuncArg");
 
     [TestMethod]
+    public void CheckGenericNamedPointers() => CheckTarget("GenericNamedPointers");
+
+    [TestMethod]
     public void CheckGenericNegation() => CheckTarget("GenericNegation");
 
     [TestMethod]

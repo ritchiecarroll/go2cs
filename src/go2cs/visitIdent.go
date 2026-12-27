@@ -107,8 +107,9 @@ func (v *Visitor) visitIdent(ident *ast.Ident, identType types.Type, name string
 
 	if strings.HasPrefix(name, PointerPrefix) || definedOverNamedPointer {
 		// Handle pointer types
-		v.recordTypeAccessibility("struct", getSanitizedIdentifier(name), "", access, localNameRecord)
-		v.writeString(target, "%s%spartial struct %s%s;", overNamedDimsComment(identType), access, getSanitizedIdentifier(name), goTypeComment)
+		typeParams, constraints := v.namedPointerGenericDefinition(identType)
+		v.recordTypeAccessibility("struct", getSanitizedIdentifier(name), typeParams, access, localNameRecord+v.goTypeArgsAttr(identType))
+		v.writeString(target, "%s%spartial struct %s%s%s%s;", overNamedDimsComment(identType), access, getSanitizedIdentifier(name), typeParams, goTypeComment, constraints)
 		usesUnsafeCode = true
 	} else {
 		// A defined type over a struct that carries fixed-size ARRAY fields inherits the by-value

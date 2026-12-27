@@ -633,9 +633,8 @@ Two completions of the same rule, both demonstrated by `encoding/gob`'s test sui
   the body, its `partial struct X /*ж<…>*/;` is `CS1525 Invalid expression term 'partial'` (gob's
   `codec_test.go` `type Rec ***Rec`) and takes the rest of the function with it. The lift is taken
   **before** `convStarExpr` renders the pointer text so a self-referential declaration resolves its
-  own name through `liftedTypeMap`. A pointer type a generic function declares over its type parameters
-  (`type pt *T`) is the exception: it would lift as a generic named pointer, whose class takes no type
-  parameters, so the conversion refuses it by name (`GO2CS2022`, see the Known issues).
+  own name through `liftedTypeMap`. In a generic function it takes the function's type parameters, as the
+  other kinds do: `type pt *T` in `func f[T any]` is `partial struct f_pt<T> /*ж<T>*/;`.
 * **A SELF-REFERENTIAL local type re-resolves its element after the hoist.** The array/map/channel
   emitters resolve the element/key/value name *before* the declaration's own hoist registers its
   lifted name, so `type recursiveSlice []recursiveSlice` / `type recursiveMap
