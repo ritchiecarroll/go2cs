@@ -383,17 +383,12 @@ public class RecoverModelTests
         Assert.AreEqual("called", escaped?.State?.ToString());
     }
 
-    // KnownIssues.md, "A recover in a function literal passed to a deferred literal can stop the panic": in
-    // `defer func(g func()) { g() }(f)` golib registers a closure of its own, so when optimized code leaves no frame for
-    // the deferred literal, f reads the panic where Go reads nil. This pins today's answer; a cure turns it to null.
+    // `defer func(g func()) { g() }(f)`: the frame keeps the deferred literal beside its arguments, so golib knows it is not
+    // f, also when optimized code leaves no frame for it. Without optimization the frame alone says so.
     [TestMethod]
-    public void ALiteralPassedToADeferredLiteralRecoversWhenOptimized()
+    public void ALiteralPassedToADeferredLiteralReadsNil()
     {
-        #if DEBUG
-        Assert.Inconclusive("A Debug build is not optimized: the deferred literal keeps its frame and f reads nil, as in Go.");
-        #endif
-
-        object? read = null;
+        object? read = "not run";
         Action f = [GoFunc("passed.func1")] () => { read = recoverChecked(); };
 
         PanicException? escaped = RunInFrame((ref GoFrame frame) =>
@@ -402,7 +397,84 @@ public class RecoverModelTests
             throw panic("passed");
         });
 
-        Assert.AreEqual("passed", read?.ToString());
+        Assert.IsNull(read);
+        Assert.AreEqual("passed", escaped?.State?.ToString());
+    }
+
+    // A func value of a defined type reaches golib through a thunk of the converter's, `defer(ᴛ0 => ᴛ0(), h, ref ᒐ)`. The
+    // thunk calls its first argument: that is the deferred function, and a literal that it calls is not.
+    [TestMethod]
+    public void AThunkStandsForTheFuncValueItIsHanded()
+    {
+        object? read = "not run";
+        Action f = [GoFunc("thunk.func1")] () => { read = recoverChecked(); };
+        Action caller = [GoFunc("thunk.func2"), MethodImpl(MethodImplOptions.AggressiveOptimization)] () => f();
+
+        PanicException? escaped = RunInFrame((ref GoFrame frame) =>
+        {
+            defer(ᴛ0 => ᴛ0(), f, ref frame);
+            throw panic("deferred");
+        });
+
+        Assert.AreEqual("deferred", read?.ToString());
         Assert.IsNull(escaped);
+
+        escaped = RunInFrame((ref GoFrame frame) =>
+        {
+            defer(ᴛ0 => ᴛ0(), caller, ref frame);
+            throw panic("called");
+        });
+
+        Assert.IsNull(read);
+        Assert.AreEqual("called", escaped?.State?.ToString());
+    }
+
+    // `defer run(f)` is `defer(ᴛ1 => run(ᴛ1), f, ref ᒐ, recovers: true)`: here the first argument is not the deferred
+    // function, and run, which recovers, takes the mark. A lost recover would end a program that Go keeps running.
+    [TestMethod]
+    public void AFunctionBehindAThunkTakesTheMarkWhateverItsArgumentIs()
+    {
+        object? read = null;
+
+        void run(Action g)
+        {
+            bool calledByDefer = GoFrame.TakeDeferredCall("run");
+            read = recover(calledByDefer);
+            g();
+        }
+
+        PanicException? escaped = RunInFrame((ref GoFrame frame) =>
+        {
+            defer(ᴛ1 => run(ᴛ1), [GoFunc("behind.func1")] () => { }, ref frame, recovers: true);
+            throw panic("behind a thunk");
+        });
+
+        Assert.AreEqual("behind a thunk", read?.ToString());
+        Assert.IsNull(escaped);
+    }
+
+    // `f := t.clean; defer f()` registers a closure, which hides that clean does not recover. clean says so itself: its
+    // first line takes the mark, so the recovering function that it calls finds none.
+    [TestMethod]
+    public void AFunctionThatDoesNotRecoverTakesTheMarkFromTheOneItCalls()
+    {
+        object? read = "not run";
+
+        void rec() => read = recover(GoFrame.TakeDeferredCall("rec"));
+
+        void clean()
+        {
+            GoFrame.TakeDeferredCall("clean");
+            rec();
+        }
+
+        PanicException? escaped = RunInFrame((ref GoFrame frame) =>
+        {
+            defer(() => clean(), ref frame, recovers: true);
+            throw panic("helper of a method value");
+        });
+
+        Assert.IsNull(read);
+        Assert.AreEqual("helper of a method value", escaped?.State?.ToString());
     }
 }
