@@ -363,6 +363,7 @@ range
 real
 recover
 recoverChecked
+RefuseUnsized
 rem
 RemAssign
 RunesToString

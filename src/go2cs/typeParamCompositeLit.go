@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"go/ast"
 	"go/types"
+	"slices"
 )
 
 // compositeCoreType is the type whose elements a composite literal of type t holds: t's underlying type, or, for a type
@@ -43,6 +44,168 @@ func typeParamArrayCore(tp *types.TypeParam) *types.Array {
 	array, _ := compositeCoreType(tp).(*types.Array)
 
 	return array
+}
+
+// omittedZeros says which zero values that an array literal of a type parameter's own type leaves out have no length to be
+// built with, where a type argument is an unnamed array.
+type omittedZeros struct {
+	// unsized is when an element is left out whose type is such a parameter, and no element of the literal has its length:
+	// a C# condition, "" for never.
+	unsized string
+
+	// held: the parameters that something left out holds inside a struct or a defined array, or outside the array.
+	held []heldZero
+}
+
+type heldZero struct {
+	param *types.TypeParam
+	when  string
+}
+
+// omittedArrayZeros walks literal, one of the array type core, and the elided literals in it. An element takes the length of one
+// that is there (golib's ArrayToType), or the one its parameter's array-dims companion has (elementSinkTypeParams), which is none
+// where an exported generic function calls this one with a parameter of its own. An empty literal is not refused: `A{}` always
+// built, and is as the plain `[2]T{}`.
+func (v *Visitor) omittedArrayZeros(core *types.Array, literal *ast.CompositeLit) omittedZeros {
+	var result omittedZeros
+
+	if len(literal.Elts) == 0 {
+		return result
+	}
+
+	var bare []*types.TypeParam
+	present := map[*types.TypeParam]bool{}
+
+	hold := func(when string, params ...*types.TypeParam) {
+		for _, param := range params {
+			if zero := (heldZero{param, when}); !slices.Contains(result.held, zero) {
+				result.held = append(result.held, zero)
+			}
+		}
+	}
+
+	unsizedWhen := func(param *types.TypeParam) string {
+		if companion := v.arrayDimsCompanionFor(param); companion != "" {
+			return companion + ".Dims.Length == 0"
+		}
+
+		return "true"
+	}
+
+	// inArray: only unnamed arrays are around t, up to the literal itself, so golib can size it. asElement: t is an element,
+	// which the companion sizes, and not a field.
+	leaveOut := func(t types.Type, inArray, asElement bool) {
+		elem := types.Unalias(t)
+
+		for {
+			array, isArray := elem.(*types.Array)
+
+			if !isArray {
+				break
+			}
+
+			elem = types.Unalias(array.Elem())
+		}
+
+		param, isParam := elem.(*types.TypeParam)
+
+		switch {
+		case !isParam:
+			hold("true", unsizedParamsHeld(elem)...)
+		case !typeParamMayBeUnnamedArray(param):
+		case inArray:
+			bare = append(bare, param)
+		case asElement:
+			hold(unsizedWhen(param), param)
+		default:
+			hold("true", param)
+		}
+	}
+
+	var walk func(t types.Type, literal *ast.CompositeLit, inArray bool)
+
+	element := func(t types.Type, expr ast.Expr, inArray bool) {
+		if inArray {
+			if param, isParam := types.Unalias(t).(*types.TypeParam); isParam {
+				present[param] = true
+			}
+		}
+
+		if nested, isLiteral := expr.(*ast.CompositeLit); isLiteral && nested.Type == nil {
+			if pointer, isPointer := types.Unalias(t).(*types.Pointer); isPointer {
+				t, inArray = pointer.Elem(), false
+			}
+
+			// A literal of a parameter's own type is converted, and judged, by itself.
+			if _, isParam := types.Unalias(t).(*types.TypeParam); !isParam {
+				_, unnamed := types.Unalias(t).(*types.Array)
+				walk(t.Underlying(), nested, inArray && unnamed)
+			}
+		}
+	}
+
+	walk = func(t types.Type, literal *ast.CompositeLit, inArray bool) {
+		values := make([]ast.Expr, len(literal.Elts))
+		keyed := false
+
+		for i, elt := range literal.Elts {
+			values[i] = elt
+
+			if pair, isPair := elt.(*ast.KeyValueExpr); isPair {
+				values[i], keyed = pair.Value, true
+			}
+		}
+
+		switch t := t.(type) {
+		case *types.Array:
+			if int64(len(values)) < t.Len() {
+				leaveOut(t.Elem(), inArray, true)
+			}
+
+			for _, value := range values {
+				element(t.Elem(), value, inArray)
+			}
+		case *types.Slice:
+			if keyed {
+				leaveOut(t.Elem(), false, true)
+			}
+
+			for _, value := range values {
+				element(t.Elem(), value, false)
+			}
+		case *types.Map:
+			for i, value := range values {
+				element(t.Key(), literal.Elts[i].(*ast.KeyValueExpr).Key, false)
+				element(t.Elem(), value, false)
+			}
+		case *types.Struct:
+			for i := range t.NumFields() {
+				at := i
+
+				if keyed || len(values) == 0 {
+					at = slices.IndexFunc(literal.Elts, func(elt ast.Expr) bool {
+						name, isIdent := elt.(*ast.KeyValueExpr).Key.(*ast.Ident)
+						return isIdent && name.Name == t.Field(i).Name()
+					})
+				}
+
+				if at < 0 {
+					leaveOut(t.Field(i).Type(), false, false)
+				} else {
+					element(t.Field(i).Type(), values[at], false)
+				}
+			}
+		}
+	}
+
+	walk(core, literal, true)
+
+	// An array nest has one element type at its bottom.
+	if len(bare) > 0 && !present[bare[0]] {
+		result.unsized = unsizedWhen(bare[0])
+	}
+
+	return result
 }
 
 // typeParamCompositeLit renders a composite literal of a type parameter's own type, `S{e}` with S ~[]E (samber/lo's
@@ -102,7 +265,18 @@ func (v *Visitor) typeParamCompositeLit(compositeLit *ast.CompositeLit, elidedTy
 	} else if core != nil {
 		rendered = fmt.Sprintf("builtin.MapToType<%s, %s, %s>(%s)", typeName, v.getCSharpTypeName(core.Key()), v.getCSharpTypeName(core.Elem()), asCore(core))
 	} else if core := typeParamArrayCore(tp); core != nil {
-		rendered = fmt.Sprintf("builtin.ArrayToType<%s, %s>(%s)", typeName, v.getCSharpTypeName(core.Elem()), asCore(core))
+		omitted := v.omittedArrayZeros(core, compositeLit)
+		refusal := ""
+
+		if omitted.unsized != "" {
+			refusal = ", refuseUnsized: " + omitted.unsized
+		}
+
+		rendered = fmt.Sprintf("builtin.ArrayToType<%s, %s>(%s%s)", typeName, v.getCSharpTypeName(core.Elem()), asCore(core), refusal)
+
+		for _, held := range omitted.held {
+			rendered = fmt.Sprintf("builtin.RefuseUnsized<%s, %s>(%s, %s)", v.getCSharpTypeName(held.param), typeName, rendered, held.when)
+		}
 	} else if core, unerased := v.unerasedCorePointerType(tp); unerased {
 		rendered = fmt.Sprintf("%s.FromBox(%s)", typeName, asCore(core))
 	} else if core, erased := v.typeParamPointerCore(tp); erased {

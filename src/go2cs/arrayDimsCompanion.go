@@ -617,7 +617,7 @@ func storeTargets(body *ast.BlockStmt) map[ast.Expr]bool {
 
 // elementSinkTypeParams returns the indices of fn's own type parameters whose zero value decl builds as an ELEMENT:
 // `make([]T, n)`, the zero of an array of T (`var a [2]T`, `new([2]T)`, a named result), and an array or slice literal
-// that leaves an element out (`[3]T{x}`, `[]T{2: x}`), and a map read whose miss is an array of T (`map[K][2]T`), each
+// that leaves an element out (`[3]T{x}`, `[]T{2: x}`, `A{x}` with A ~[3]T), and a map read whose miss is an array of T (`map[K][2]T`), each
 // through any nesting of arrays (`make([][2]T, n)`). The element factory reads the companion (arrayElemFactory). Like
 // an assertion, and unlike the zeros above, a generic whose arity is public is not refused for one: `make([]T, n)` whose
 // elements are all assigned is right, and common.
@@ -678,7 +678,15 @@ func elementSinkTypeParams(info *types.Info, decl *ast.FuncDecl, fn *types.Func)
 				markArray(info.TypeOf(n.Type))
 			}
 		case *ast.CompositeLit:
-			switch literal := info.TypeOf(n).Underlying().(type) {
+			literalType := info.TypeOf(n)
+
+			// An elided `&`, `[]*[2]T{{x}}`.
+			if pointer, isPointer := types.Unalias(literalType).(*types.Pointer); isPointer && n.Type == nil {
+				literalType = pointer.Elem()
+			}
+
+			// The type may be a type parameter with an array or a slice core, `A{x}` with A ~[2]T.
+			switch literal := compositeCoreType(literalType).(type) {
 			case *types.Array:
 				if int64(len(n.Elts)) < literal.Len() {
 					mark(literal.Elem())

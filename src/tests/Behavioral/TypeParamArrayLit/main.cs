@@ -123,6 +123,104 @@ internal static any boxedE<A>()
     where A : /* ~[2]int */ IArray<nint>, new()
 { return builtin.ArrayToType<A, nint>(new nint[]{}.array(2)); }
 
+internal static A first<A, T, Tᴀ>(T x)
+    where A : /* ~[2]T */ IArray<T>, new()
+    where Tᴀ : IGoArrayDims
+{ return builtin.ArrayToType<A, T>(new T[]{x.ΔCopy()}.array(2, () => GoArrayZero.Of<T, Tᴀ>())); }
+
+private sealed class ᴀ2 : IGoArrayDims { public static nint[] Dims { get; } = [2]; }
+private sealed class ᴀ2_3 : IGoArrayDims { public static nint[] Dims { get; } = [2, 3]; }
+internal static A second<A, T, Tᴀ>(T x)
+    where A : /* ~[2]T */ IArray<T>, new()
+    where Tᴀ : IGoArrayDims
+{ return builtin.ArrayToType<A, T>(new golib.SparseArray<T>{[1] = x.ΔCopy()}.array(2, () => GoArrayZero.Of<T, Tᴀ>())); }
+internal static A none<A, T, Tᴀ>()
+    where A : /* ~[2]T */ IArray<T>, new()
+    where Tᴀ : IGoArrayDims
+{ return builtin.ArrayToType<A, T>(new T[]{}.array(2, () => GoArrayZero.Of<T, Tᴀ>())); }
+internal static A forward<A, T, Tᴀ>(T x)
+    where A : /* ~[2]T */ IArray<T>, new()
+    where Tᴀ : IGoArrayDims
+{ return first<A, T, Tᴀ>(x); }
+
+internal static A inFunc<A, T, Tᴀ>(T x)
+    where A : /* ~[2]T */ IArray<T>, new()
+    where Tᴀ : IGoArrayDims
+{
+    x = x.ΔCopy();
+
+    return func([GoFunc("inFunc[...].func1")] A () => {
+        return builtin.ArrayToType<A, T>(new T[]{x.ΔCopy()}.array(2, () => GoArrayZero.Of<T, Tᴀ>()));
+    })();
+}
+
+internal static slice<ж<A>> inPtrs<A, T, Tᴀ>(T x)
+    where A : /* ~[2]T */ IArray<T>, new()
+    where Tᴀ : IGoArrayDims
+{ return [Ꮡ(builtin.ArrayToType<A, T>(new T[]{x.ΔCopy()}.array(2, () => GoArrayZero.Of<T, Tᴀ>())))]; }
+internal static slice<ж<array<T>>> plainPtrs<T, Tᴀ>(T x)
+    where Tᴀ : IGoArrayDims
+{ return GoReflect.WithElemDims(slice<ж<array<T>>>([Ꮡ(new T[]{x.ΔCopy()}.array(2, () => GoArrayZero.Of<T, Tᴀ>()))]), 2); }
+internal static A inner<A, T, Tᴀ>(T x)
+    where A : /* ~[2][3]T */ IArray<array<T>>, new()
+    where Tᴀ : IGoArrayDims
+{ return builtin.ArrayToType<A, array<T>>(new array<T>[]{new T[]{x.ΔCopy()}.array(3, () => GoArrayZero.Of<T, Tᴀ>())}.array(2, () => new(3, () => GoArrayZero.Of<T, Tᴀ>()))); }
+internal static A ofArray<A, T, Tᴀ>()
+    where A : /* ~[2]T */ IArray<T>, new()
+    where T : /* ~[2]int */ IArray<nint>, new()
+    where Tᴀ : IGoArrayDims
+{ return builtin.ArrayToType<A, T>(new T[]{builtin.ArrayToType<T, nint>(array<nint>(2, [1]))}.array(2, () => GoArrayZero.Of<T, Tᴀ>())); }
+internal static S sliceOf<S, T, Tᴀ>(T x)
+    where S : /* ~[]T */ ISlice<T>, ISupportMake<S>, ISliceWrap<S, T>, new()
+    where Tᴀ : IGoArrayDims
+{ return S.Wrap(new golib.SparseArray<T>{[2] = x.ΔCopy()}.slice(() => GoArrayZero.Of<T, Tᴀ>())); }
+internal static A first⁔<A, T>(/*this*/ holder<A, T> h, T x)
+    where A : /* ~[2]T */ IArray<T>, new()
+{ return builtin.ArrayToType<A, T>(array<T>(2, [x.ΔCopy()])); }
+internal static A second⁔<A, T>(/*this*/ holder<A, T> h, T x)
+    where A : /* ~[2]T */ IArray<T>, new()
+{ return builtin.ArrayToType<A, T>(new golib.SparseArray<T>{[1] = x.ΔCopy()}.array(2)); }
+
+internal static A write<A, T, Tᴀ>(T x, nint n)
+    where A : /* ~[2]T */ IArray<T>, new()
+    where T : /* ~[2]int */ IArray<nint>, new()
+    where Tᴀ : IGoArrayDims
+{
+    var a = builtin.ArrayToType<A, T>(new T[]{x.ΔCopy()}.array(2, () => GoArrayZero.Of<T, Tᴀ>()));
+    a[1][1] = n;
+    return a;
+}
+
+partial struct nest<A, T>
+    where A : /* ~[2][2]T */ IArray<array<T>>, new()
+{
+}
+
+internal static A lit<A, T>(this nest<A, T> _, T x)
+    where A : /* ~[2][2]T */ IArray<array<T>>, new()
+{ return builtin.ArrayToType<A, array<T>>(new array<T>[]{array<T>(2, [x.ΔCopy()])}.array(2, () => new(2))); }
+
+/*[2][2]*/ internal partial struct omitted_cells /*[2]array<nint>*/;
+
+internal static void omitted() {
+    ref var x = ref heap<array<nint>>(array<nint>([1, 2]), out var Ꮡx);
+    fmt.Println(first<array<array<nint>>, array<nint>, ᴀ2>(x), second<array<array<nint>>, array<nint>, ᴀ2>(x), none<array<array<nint>>, array<nint>, ᴀ2>(), len(none<array<array<nint>>, array<nint>, ᴀ2>()[1]));
+    fmt.Println(first<omitted_cells, array<nint>, ᴀ2>(x), second<omitted_cells, array<nint>, ᴀ2>(x), none<omitted_cells, array<nint>, ᴀ2>(), none<omitted_cells, array<nint>, ᴀ2>() == new omitted_cells(new array<array<nint>>(2, () => new(2))));
+    fmt.Println(first<array<Pair>, Pair, ᴀnone>(new Pair(new nint[]{3, 4}.array())), none<array<Pair>, Pair, ᴀnone>(), first<array<ж<array<nint>>>, ж<array<nint>>, ᴀnone>(Ꮡx)[1] == nil);
+    var evalᴛ1 = forward<array<array<nint>>, array<nint>, ᴀ2>(x);
+    var evalᴛ2 = inFunc<array<array<nint>>, array<nint>, ᴀ2>(x);
+    var evalᴛ3 = inPtrs<array<array<nint>>, array<nint>, ᴀ2>(x);
+    var evalᴛ4 = plainPtrs<array<nint>, ᴀ2>(x);
+    fmt.Println(evalᴛ1, evalᴛ2, evalᴛ3[0].Value.Clone(), evalᴛ4[0].Value.Clone());
+    fmt.Println(inner<array<array<array<nint>>>, array<nint>, ᴀ2>(x), ofArray<array<array<nint>>, array<nint>, ᴀ2>(), (sliceOf<slice<array<nint>>, array<nint>, ᴀ2>(x)).OrTypedNil(2L), write<array<array<nint>>, array<nint>, ᴀ2>(x, 5));
+    fmt.Println(first<array<array<array<nint>>>, array<array<nint>>, ᴀ2_3>(new array<nint>[]{array<nint>(3, [7])}.array(2, () => new(3))), none<array<array<array<nint>>>, array<array<nint>>, ᴀ2_3>());
+    holder<array<array<nint>>, array<nint>> h = new();
+    fmt.Println(h.first(x), h.second(x), len(h.first(x)[1]), h.first(x) == new array<nint>[]{x.Clone()}.array(2, () => new(2)));
+    holder<omitted_cells, array<nint>> c = new();
+    fmt.Println(c.first(x), c.second(x));
+    fmt.Println(new nest<array<array<array<nint>>>, array<nint>>().lit(x));
+}
+
 internal static void main() {
     fmt.Println(pair<array<nint>, nint>(1, 2), pair<Pair, nint>(3, 4).Sum(), pair<array<@string>, @string>((@string)"a", (@string)"b"));
     fmt.Println(consts<Pair>(), consts<array<nint>>(), consts<Same>(), bytes4<Hash>(), bytes4<array<byte>>());
@@ -160,6 +258,7 @@ internal static void main() {
     fmt.Printf("%T %T %T %T\n"u8, boxed<Pair>(), boxed<array<nint>>(), boxedE<Pair>(), boxedE<array<nint>>());
     var (_, ok) = boxedE<array<nint>>()._<array<nint>>(ᐧ, 2);
     fmt.Println(ok, AreEqual(boxedE<array<nint>>(), ((any)new nint[]{}.array(2))), AreEqual(boxed<array<nint>>(), ((any)array<nint>([5, 6]))));
+    omitted();
 }
 
 } // end main_package
