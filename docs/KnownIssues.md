@@ -2256,6 +2256,12 @@ panics, it can leave out the method and name its caller.
      only (docs/phase4/DATA-fixedbugs-conformance-2026-12-23.md). Measured in a small program at 41428c7ddc, windows/amd64, JIT,
      Release: line 57 for Go's 59 (the store) and 63 for 65 (a load); a Debug build answers Go's lines. -->
 
+An index, a division or a nil dereference that panics on a later line of its statement is reported at the statement's first
+line, in every build. The same holds for one behind a `/*line*/` comment inside an expression: Go reports the comment's file
+and line there. Calls in these places have Go's position.
+<!-- 2026-12-27 (P1): `_ = id(1) +`, `id(2) +`, `a[id(5)]` on three lines, and the three operations behind a comment, linux/amd64,
+     Debug, with the cure of issues 188 and 54. -->
+
 Converted Go tests are not affected. The test assembly go2cs writes for a package's tests is
 compiled without optimization, so `t.Logf`, testify's failure locations and every other line read from test code match
 Go, while the package under test stays optimized. To build a test assembly optimized, for a benchmark run, set the
