@@ -6416,7 +6416,7 @@ These issues are fixed and affect only the releases each entry names.
      at nuget-1.26.11.1, line 236 of that tag's Limitations page) and cured on master, so the sentence now says what every entry here
      shares. -->
 
-## <a id="a-program-stops-in-goid-get-with-no-implementation-reached-this-compilation"></a>With go2cs 1.26.12.1 or earlier, a program stops in `goid.Get` with `getg: no implementation reached this compilation` {#a-program-stops-in-goid-get-with-no-implementation-reached-this-compilation}
+## <a id="a-program-stops-in-goid-get-with-no-implementation-reached-this-compilation"></a>With go2cs 1.26.12.2 or earlier, a program stops in `goid.Get` with `getg: no implementation reached this compilation` {#a-program-stops-in-goid-get-with-no-implementation-reached-this-compilation}
 
 **Symptom.** The program converts and builds, and ends with exit code 2 the first time it asks for a goroutine's number through
 `github.com/petermattis/goid`:
@@ -6439,7 +6439,7 @@ between the two by processor, and no `-tags` setting selects the plain one.
 **Fix.** Re-convert with a later go2cs: `Get` takes the plain way. [The next entry](#a-module-whose-assembly-only-the-processor-selects-stops-at-its-first-call)
 is the same for other modules. The numbers are Go's, and each call costs a stack trace.
 
-**Workaround on 1.26.12.1.** Let `Get` take the plain way yourself. Copy the module's folder, whose path is the `Dir` that
+**Workaround on 1.26.12.2.** Let `Get` take the plain way yourself. Copy the module's folder, whose path is the `Dir` that
 `go list -m -json github.com/petermattis/goid` prints, into your project as `goid`, and make the copied files writable. In
 `goid/goid_go1.5.go` change one line:
 
@@ -6474,7 +6474,7 @@ Two cases need no copy:
      its go-deadlock is switched off outside debug mode. 1.26.11.1 gives the same GO2CS2012 warning for goid.getg; the probe was not
      run there, for go-deadlock does not build with it (CS0120). -->
 
-## <a id="a-module-whose-assembly-only-the-processor-selects-stops-at-its-first-call"></a>With go2cs 1.26.12.1 or earlier, a module whose assembly only the processor selects stops at its first call {#a-module-whose-assembly-only-the-processor-selects-stops-at-its-first-call}
+## <a id="a-module-whose-assembly-only-the-processor-selects-stops-at-its-first-call"></a>With go2cs 1.26.12.2 or earlier, a module whose assembly only the processor selects stops at its first call {#a-module-whose-assembly-only-the-processor-selects-stops-at-its-first-call}
 
 **Symptom.** The conversion warns with `GO2CS2012` that functions of a module have no Go body, the program builds, and it ends with
 `NotImplementedException` and `no implementation reached this compilation` as soon as one of them is called. In fzf and
@@ -6486,7 +6486,7 @@ the processors it has no assembly for (`//go:build !amd64`), and no `-tags` sett
 **Fix.** Re-convert with a later go2cs, which takes the module's Go files for other processors
 ([Build tags for a module](ConvertingAModule.md#build-tags-for-a-module)).
 
-**Workaround on 1.26.12.1.** Copy the module's folder, whose path is the `Dir` that `go list -m -json <module>` prints, into your
+**Workaround on 1.26.12.2.** Copy the module's folder, whose path is the `Dir` that `go list -m -json <module>` prints, into your
 project and make the files writable. In the copy, delete the `.s` files and the Go files that declare the functions without a
 body, and delete the `//go:build` and `// +build` lines of the Go files that have the bodies: for siphash, delete `blocks_asm.go`,
 `hash_asm.go` and `hash_arm.go`, and the lines in `blocks.go`, `hash.go` and `hash128.go`. Point your module at the copy with
