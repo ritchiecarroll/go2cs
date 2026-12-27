@@ -999,7 +999,7 @@ public class ImplementGenerator : ISourceGenerator
             if (embedHops.Count == 1)
             {
                 INamedTypeSymbol? hopElement = StructDeclarationSyntaxExtensions.GetPointerEmbeds(structType)
-                    .FirstOrDefault(embed => embed.Name == embedHops[0].Name).Type;
+                    .FirstOrDefault(embed => embed.Name == GetUnsanitizedIdentifier(embedHops[0].Name)).Type;
 
                 if (hopElement is not null &&
                     !SymbolEqualityComparer.Default.Equals(hopElement.ContainingAssembly, syntaxContext.SemanticModel.Compilation.Assembly))
@@ -1035,7 +1035,7 @@ public class ImplementGenerator : ISourceGenerator
                         foreach (string deepMethod in StructDeclarationSyntaxExtensions.GetBoxReceiverMethodNames(fieldTypeName, hopCompilation, StructDeclarationSyntaxExtensions.PackageClass(hopDecl)))
                         {
                             if (!embedHopBoxMethods.Contains(deepMethod) && !embedHopDeepPaths.ContainsKey(deepMethod))
-                                embedHopDeepPaths[deepMethod] = $".of({packageClassName}.{hopSimpleName}.Ꮡ{fieldName})";
+                                embedHopDeepPaths[deepMethod] = $".of({packageClassName}.{hopSimpleName}.{AddressPrefix}{GetUnsanitizedIdentifier(fieldName)})";
                         }
                     }
 
@@ -1045,7 +1045,7 @@ public class ImplementGenerator : ISourceGenerator
                     // hold each hop's type arguments in the adapter's own terms.
                     ITypeSymbol hopOwner = structType is INamedTypeSymbol { IsGenericType: true } && !closed ? structType.OriginalDefinition : structType;
 
-                    if (StructDeclarationSyntaxExtensions.GetPointerEmbeds(hopOwner).FirstOrDefault(embed => embed.Name == embedHops[0].Name).Type is { } hopSymbol)
+                    if (StructDeclarationSyntaxExtensions.GetPointerEmbeds(hopOwner).FirstOrDefault(embed => embed.Name == GetUnsanitizedIdentifier(embedHops[0].Name)).Type is { } hopSymbol)
                         addDeepValueEmbedPaths(hopSymbol, hopDecl, hopCompilation);
                 }
             }
@@ -1165,7 +1165,7 @@ public class ImplementGenerator : ISourceGenerator
                 embedHopMemberNames.UnionWith(embedHopDeepPaths.Keys);
 
                 INamedTypeSymbol? gateHopElement = StructDeclarationSyntaxExtensions.GetPointerEmbeds(structType)
-                    .FirstOrDefault(embed => embed.Name == embedHops[0].Name).Type;
+                    .FirstOrDefault(embed => embed.Name == GetUnsanitizedIdentifier(embedHops[0].Name)).Type;
 
                 if (gateHopElement is not null &&
                     !SymbolEqualityComparer.Default.Equals(gateHopElement.ContainingAssembly, syntaxContext.SemanticModel.Compilation.Assembly))
@@ -1623,7 +1623,7 @@ public class ImplementGenerator : ISourceGenerator
                             // carries the embed type. Needed to probe a FOREIGN embed's methods in
                             // METADATA when it has no local syntax declaration (see below).
                             INamedTypeSymbol? embedTypeSymbol = currentTypeSymbol?
-                                .GetMembers(embedName)
+                                .GetMembers(GetUnsanitizedIdentifier(embedName))
                                 .Select(member => member switch
                                 {
                                     IPropertySymbol property => property.Type,
@@ -2638,7 +2638,7 @@ public class ImplementGenerator : ISourceGenerator
                 boxMethods.UnionWith(PointerReceiverMethodNames(hopDecl, hopCompilation));
             }
 
-            INamedTypeSymbol? hopElement = pointerEmbeds.FirstOrDefault(embed => embed.Name == hopName).Type;
+            INamedTypeSymbol? hopElement = pointerEmbeds.FirstOrDefault(embed => embed.Name == GetUnsanitizedIdentifier(hopName)).Type;
 
             if (hopElement is not null && !SymbolEqualityComparer.Default.Equals(hopElement.ContainingAssembly, compilation.Assembly))
             {
@@ -4621,7 +4621,7 @@ public class ImplementGenerator : ISourceGenerator
     }
 
     private static INamedTypeSymbol? ResolveValueEmbedType(ITypeSymbol structType, string embedName) =>
-        structType.GetMembers(embedName)
+        structType.GetMembers(GetUnsanitizedIdentifier(embedName))
             .Select(member => member switch { IPropertySymbol property => property.Type, IFieldSymbol field => field.Type, _ => null })
             .OfType<INamedTypeSymbol>()
             .FirstOrDefault();

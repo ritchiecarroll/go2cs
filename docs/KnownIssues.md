@@ -10700,8 +10700,9 @@ func run(s *Station, l *Line) {
 
 It was the same for a local, a parameter or a package variable in place of the pointer, for a field of a field, for an
 element of an array field, with arguments, and for `p := &s.P; go p.Stop()`. It took a method that go2cs can prove does not
-recurse, as most short methods are. Where your own package had a method of the same name, the build could stop with other
-words, or with `CS9177` in a generated file.
+recurse, as most short methods are. A method that returns a value could stop the build too, but not every one did: with a
+field `n atomic.Int64`, `go s.n.Add(1)` and `go s.n.Load()` did, and `go s.n.Swap(3)` did not. Where your own package had a
+method of the same name, the build could stop with other words, or with `CS9177` in a generated file.
 
 **Workaround.** Put the call in a function literal, and give it the arguments that must be read now:
 
@@ -10722,3 +10723,34 @@ Tracked in [#138](https://github.com/ritchiecarroll/go2cs/issues/138).
      box property, which a sibling generator adds. The cure: the fifth argument of GoBoundedGoroutine, written for every
      method of another package. Guards: the row GoForeignMethodThroughField, and GenTests
      AMethodOfAnotherPackageIsInterceptedByWhatItsRecordSays. -->
+
+## <a id="a-type-named-like-a-c-keyword-below-an-embedded-pointer-does-not-build-in-an-interface"></a>With go2cs 1.26.12.2 or earlier, a type named like a C# keyword, embedded below an embedded pointer, does not build in an interface {#a-type-named-like-a-c-keyword-below-an-embedded-pointer-does-not-build-in-an-interface}
+
+**Symptom.** The build stopped with CS1003, CS0117, CS0119 or CS1929 in a generated file, where a struct embedded a pointer to
+a struct, that one embedded a type whose name is a C# keyword, and the first was used as an interface:
+
+```go
+type in struct{ n int }
+
+var last *in
+
+func (i *in) Name() string { last = i; return "in" }
+
+type mid struct{ in }
+type outer struct{ *mid }
+
+var n interface{ Name() string } = outer{&mid{}}
+```
+
+It took a method that keeps its pointer receiver, as `Name` does here. The names are those of C#, such as `in`, `out`, `is`,
+`event`, `object`, `params`, `base`, `lock`, `ref` and `fixed`. An embedded pointer to a struct with such a name, with another
+one below it, did not build either, nor did one to an alias with such a name of another package's type.
+
+**Workaround.** Give the type another name (`inner` for `in`).
+
+**Fixed in the release after 1.26.12.2.** Convert again with that release.
+<!-- J392 (C2, claude/c2-j392-keyword-embed, 2026-12-27; found by P6, COORD 20261226T195814Z). C# writes such a name with an @ in
+     a declaration, and Roslyn's symbols give it without. ImplementGenerator wrote the @ behind the box prefix (`mid.Ꮡ@in`),
+     and looked for the symbol of an embed by the name with the @. Run on linux/amd64 with 1.26.12.1: red, and the same program
+     with the names `inn` and `evt` equal to Go's. Guards: the row EmbedKeywordFieldName, and GenTests
+     AnAliasNamedLikeAKeywordIsFoundToo. -->
