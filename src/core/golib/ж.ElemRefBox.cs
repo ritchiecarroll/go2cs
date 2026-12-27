@@ -277,6 +277,10 @@ namespace go;
     object? INativeViewAnchor.AnchoredRoot =>
         m_foreign is slice<T> native && native.IsNativeBacked ? NativeSliceAnchors<T>.Of(native) : null;
 
+    private protected override bool NumberIsItsPlace => m_foreign is not null && NativeDerivation.HeldFieldOf(((INativeViewAnchor)this).AnchoredRoot) is not null;
+
+    private protected override nuint registerPlace() => FieldPlaces.RegisterDerived(this, NativeDerivation.HeldFieldOf(((INativeViewAnchor)this).AnchoredRoot)!);
+
     /// <inheritdoc/>
     // Canonical backing identity in the high bits with the element's Go BYTE offset below (absolute
     // index x Go element size), so same-storage element pointers order exactly like Go addresses and a

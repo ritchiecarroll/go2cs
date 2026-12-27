@@ -1,6 +1,7 @@
 using System;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using go;
+using go.golib;
 
 namespace GolibTests;
 
@@ -49,7 +50,7 @@ public class PointerStorageKindTests
     }
 
     [TestMethod]
-    public unsafe void AFieldReferenceOverAReferenceBearingContainerIsAnAddress_NotAnOrderToken()
+    public unsafe void AFieldReferenceOverAReferenceBearingContainerIsItsPlace_AndTheKernelGetsItsAddress()
     {
         ж<Connection> box = new StandardBox<Connection>(new Connection { network = "tcp", scalar = 0x5A5A });
         ж<nint> field = box.of(Connection.Ꮡscalar);
@@ -61,14 +62,20 @@ public class PointerStorageKindTests
 
         nuint number = (nuint)(uintptr)field;
 
-        Assert.AreNotEqual(field.PointerOrderToken, number,
-            "a field reference names a real interior address; the order token is not an address");
-        Assert.AreEqual((nint)0x5A5A, *(nint*)number,
+        Assert.AreEqual(field.PointerOrderToken, number, "the field's number is its place in the container (FieldPlaces.cs)");
+
+        FieldHold? hold = FieldPlaces.HoldForCall(number, out nuint address) as FieldHold;
+
+        Assert.IsNotNull(hold, "the kernel gets the address of the field's own bytes, held for the call");
+        Assert.AreEqual((nint)0x5A5A, *(nint*)address,
             "and READING THROUGH it returns the field's value -- the assertion that a plausible wrong number fails");
+        *(nint*)address = 0x7B7B;
+        Assert.AreEqual((nint)0x7B7B, box.Value.scalar, "a store there is the field's, never a copy's");
+        GC.KeepAlive(hold);
     }
 
     [TestMethod]
-    public unsafe void TwoFieldHopsAreStillAnAddress_TheExactShapeTheWindowsDialTakes()
+    public unsafe void TwoFieldHopsReachTheKernelAsAnAddress_TheExactShapeTheWindowsDialTakes()
     {
         ж<Connection> box = new StandardBox<Connection>(new Connection { network = "tcp" });
         box.Value.descriptor.handle = 0x1234;
@@ -78,8 +85,11 @@ public class PointerStorageKindTests
 
         nuint number = (nuint)(uintptr)handle;
 
-        Assert.AreNotEqual(handle.PointerOrderToken, number, "two hops do not stop it being an address");
-        Assert.AreEqual((nint)0x1234, *(nint*)number, "and the address still reads the field the kernel would write");
+        object? hold = FieldPlaces.HoldForCall(number, out nuint address);
+
+        Assert.IsNotNull(hold, "two hops do not stop the kernel getting an address");
+        Assert.AreEqual((nint)0x1234, *(nint*)address, "and the address still reads the field the kernel would write");
+        GC.KeepAlive(hold);
     }
 
     [TestMethod]

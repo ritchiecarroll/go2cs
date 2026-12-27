@@ -235,26 +235,32 @@ element read as a wider type, such as `reflect.NewAt(reflect.TypeOf(uint32(0)), 
 
 A pointer rebuilt from a number, `unsafe.Pointer(uintptr(unsafe.Pointer(&x)))`, no longer carries the variable it
 came from. NewAt over it still finds `x` when `t` is `x`'s own type. With any
-other type it returns a pointer to a new zero value, with no panic, and a write through it does not reach `x`; where `x`
-holds a pointer it panics. Keep the `unsafe.Pointer` rather than going through a `uintptr`.
+other type it returns a pointer to a new zero value, with no panic, and a write through it does not reach `x`. Where `x` holds
+a pointer, or is a field of a struct that holds one, it reads `x` as `t` or panics, naming both types. Keep the
+`unsafe.Pointer` rather than going through a `uintptr`.
 
-Where `x` itself holds a pointer, an `unsafe.Pointer` above all, a load or a store through such a number, `*(*unsafe.Pointer)(p)`, panics
-with `unsafe.Pointer word: this pointer was made from the uintptr of a Go variable that holds a pointer`. A number taken from a
-plain field and moved by arithmetic to a pointer field beside it is not recognized: the load answers a wrong number, and a store
-overwrites a .NET reference, both **with no message**. The panic is met where a package
-passes on the result of a helper that hides a pointer from Go's escape analysis, `x := uintptr(p); return
-unsafe.Pointer(x ^ 0)`, called through a function value or a parameter with the address of a pointer variable:
-`segmentio/encoding/json` does so when it marshals a map or a pointer to a struct. Where that variable holds the word of a map
-or a channel, `*(*map[string]any)(p)` and `*(*chan int)(p)` panic too, `cannot read native memory as map[string]interface {}`
-and the like; go2cs 1.26.11.1 read a wrong map there **with no message**. Written in one expression,
-`noescape(unsafe.Pointer(&x))`, the load is right.
+Where `x` is an `unsafe.Pointer` that holds the word of a map or a channel, reading the map or the channel through a pointer to
+`x`, `*(*map[string]any)(p)` or `*(*chan int)(p)`, panics with `dereference of a managed pointer with no address`, and NewAt
+panics, naming both types. `segmentio/encoding/json` does so when it marshals a map.
+
+In 1.26.12.1 every load or store through the number of an `x` that holds a pointer, `*(*unsafe.Pointer)(p)`, panics with
+`unsafe.Pointer word: this pointer was made from the uintptr of a Go variable that holds a pointer`. A package meets it when it
+passes on the result of a helper that hides a pointer from Go's escape analysis, `x := uintptr(p); return unsafe.Pointer(x ^ 0)`,
+as `segmentio/encoding/json` does when it marshals a pointer to a struct. In that version a number taken from a plain field and
+moved by arithmetic to a pointer field beside it is not recognized: the load answers a wrong number, and a store overwrites a
+.NET reference, both **with no message**, and NewAt over the number of a field beside a pointer reads a zero, **with no message**.
+go2cs 1.26.11.1 also reads a wrong map through such a pointer **with no message**.
 <!-- 2026-12-24 (P5, 20261224T041626Z, linux/amd64 at f335ab415f): Go 7; 1.26.11.1 panics by name; here 140065337509224. A refusal
      by the block of the heap (b5a190eace) was left out: the A reviewer measured that it refuses 12 of 18 loads and stores that
      are right, an element of a []uintptr among them. Then the exact rule (claude/p5-word-refusal, COORD 133002Z): the address
      of a variable that holds a reference is marked when it is taken as a number, and only a marked word is refused. The reverse
      rule, only a word marked plain is read, was tried and left (COORD 152855Z): it refused a right program's word by what else in
      the same 4 MB was taken as a number, and C's words. So the field beside a plain one stays open: the CLR does not keep Go's
-     field offsets in a struct that holds references, so marking the struct by its layout would not find it either. -->
+     field offsets in a struct that holds references, so marking the struct by its layout would not find it either.
+     2026-12-27 (P6, issue 72): the number of every place in a variable that holds a reference is that place (golib FieldPlaces.cs),
+     so the loads and stores of the entry, also the one moved from the plain field, are right, and NewAt reads the place or
+     refuses it. Probe: 20 forms, Go against 1.26.12.1 and against the cure. segmentio/encoding v0.5.4 json:
+     a pointer to a struct marshals as in Go, a map panics as before. -->
 <!-- 2026-12-07, claude/i9-newat-cross (I9-NEWAT-CROSS, COORD ruling): the reinterpret arm reads a carried source
      through GoReflect.TryConvertPointer; a bare number has no source to view, so NewAt's last arm is still the zero
      box. Filed by COORD as I9-NEWAT-BARE; the coordinator opens its issue on the release day that publishes it.
@@ -553,9 +559,19 @@ as in `q := p[:]; q[0] = 1`. The value form
 pointer moved the other way, from `&t.n` down into `t.arr`, and one moved from field to field in a struct that holds an array,
 a string, a slice, a map or a pointer. The pointer itself can be moved on and moved back in, as in Go.
 
-One comparison is wrong, and **it is silent**: a pointer moved out of the array from a pointer to an element,
-`unsafe.Add(unsafe.Pointer(&t.arr[3]), 8)`, is not equal to `unsafe.Pointer(&t.n)`. Moved from the array's own pointer,
-`unsafe.Add(unsafe.Pointer(&t.arr), 32)`, it is equal, as in Go.
+Some comparisons are wrong, and **they are silent**. Each of these is false where Go says true:
+- a pointer moved out of the array from a pointer to an element: `unsafe.Add(unsafe.Pointer(&t.arr[3]), 8)` against
+  `unsafe.Pointer(&t.n)`;
+- from the last element of one row to the first of the next, `unsafe.Add(unsafe.Pointer(&g[0][1]), 4)` against
+  `unsafe.Pointer(&g[1][0])`, for `g` a `[2][2]int32` or a `[][2]int32`;
+- from a field to the next element of a slice or an array, with no pointer to an array in sight, when the struct begins with an
+  array: `unsafe.Add(unsafe.Pointer(&s[0].n), 4)` against `unsafe.Pointer(&s[1])`, for `s` a `[]struct{ a [2]int32; n int32 }`.
+  So is a pointer moved back from `&s[0].n` to `s[0].a`;
+- from anywhere in the last element of an array field to the field after the array: `unsafe.Add(unsafe.Pointer(&o.rows[1].n), 4)`
+  against `unsafe.Pointer(&o.tail)`, for `o` a `struct{ rows [2]row; tail int32 }`, also when `row` holds no array.
+
+Moved from the array's own pointer, `unsafe.Add(unsafe.Pointer(&t.arr), 32)` or `unsafe.Add(unsafe.Pointer(&g[0]), 8)`, the pointer
+is equal to that of the place it reaches in the same struct or slice, as in Go.
 
 The commonest case is a matrix walked flat. For `var m [3][4]int`, `*(*int)(unsafe.Add(unsafe.Pointer(&m[0][0]), i*8))` is
 refused from `i` 4 on, since each row is an array with storage of its own.
@@ -576,48 +592,53 @@ one array, `[3 * 4]int`. Keep the pointer to the struct rather than finding it f
      in silence; GO2CS2009 warned at the conversion. golib NativeExtent; GolibTests OutsideItsArrayTests. Measured with a
      converted probe of 13 shapes against go run.
      2026-12-26 (P6): the entry said that every such pointer compares as in Go. A probe over T: from &t.arr[3] false with
-     1.26.12.1 and with issue 71 cured; from &t.arr true in both. The element knows its array's storage, not the struct. -->
+     1.26.12.1 and with issue 71 cured; from &t.arr true in both. The element knows its array's storage, not the struct.
+     2026-12-27 (P6, on COORD's note N1 to issue 71): the row-to-row, field-to-next-element and field-after-the-array forms. Two
+     probes, 41 comparisons: 19 false where Go says true with issue 71 cured. A struct that does not begin with an array answers
+     right from a field to the next element. -->
 
-## <a id="the-distance-between-two-addresses-in-a-struct-that-holds-a-pointer-can-be-wrong"></a>In a struct that holds a pointer, the number of a field's address is not the struct's plus the offset {#the-distance-between-two-addresses-in-a-struct-that-holds-a-pointer-can-be-wrong}
+## <a id="the-distance-between-two-addresses-in-a-struct-that-holds-a-pointer-can-be-wrong"></a>The number of an array field's address is not the struct's plus the offset {#the-distance-between-two-addresses-in-a-struct-that-holds-a-pointer-can-be-wrong}
 
-**Symptom.** For `type T struct { a int32; b int64; p *int }` and `t` a `*T`, three things that Go promises are false here,
-with no panic and no warning:
+**Symptom.** For `type T struct { a int32; arr [4]int16 }` and `t` a `*T`, `uintptr(unsafe.Pointer(&t.arr)) - uintptr(unsafe.Pointer(t))`
+is 4 in Go. Here it is a very large number, with no panic and no warning, and so is the distance to an element of the array. So a
+`map[uintptr]string` whose key was made from the struct, `uintptr(unsafe.Add(unsafe.Pointer(t), unsafe.Offsetof(t.arr)))`, has no
+entry for `uintptr(unsafe.Pointer(&t.arr))`. The distances of the other fields are as in Go, and so are those within the array.
 
-- `uintptr(unsafe.Pointer(&t.b)) - uintptr(unsafe.Pointer(t))` is 8 in Go. Here it is a very large number. A field of a struct
-  inside `t` is the same.
-- `uintptr(unsafe.Pointer(&t.a)) == uintptr(unsafe.Pointer(t))`, for the first field, is true in Go and false here.
-- A `map[uintptr]string` whose keys were made from the struct, `uintptr(unsafe.Add(unsafe.Pointer(t), unsafe.Offsetof(t.b)))`,
-  has no entry for `uintptr(unsafe.Pointer(&t.b))`.
+In 1.26.12.1 and earlier the same is true of every number field of a struct that holds a pointer, a string, a slice, a map, a
+channel, a func, an interface or an array: `uintptr(unsafe.Pointer(&t.b)) - uintptr(unsafe.Pointer(t))` is not 8 for
+`type T struct { a int32; b int64; p *int }`, and the first field's number is not the struct's.
 
-The distance between two fields of such a struct can also be another number than in Go, even a negative one. A string, slice,
-map, channel, func, interface or array in the struct has the same effect as a pointer. The same holds for the distance from an
-array of pointers to one of its elements. The pointers themselves are right: `unsafe.Pointer(&t.a) == unsafe.Pointer(t)`
-is true, they read and write the field, and `unsafe.Offsetof` gives Go's numbers. In a struct of numbers alone, and between
-two elements of one array or slice, the numbers are as in Go too.
+The pointers themselves are right in every version: `unsafe.Pointer(&t.a) == unsafe.Pointer(t)` is true, they read and write the
+field, and `unsafe.Offsetof` gives Go's numbers.
 
-**Cause.** .NET may move a value that holds references and lays out its fields in its own order; a Go array here holds one,
-to storage of its own. The address of such a value is a number go2cs makes for it, while the address of a field without
-references is the place where the field is at that moment.
+**Cause.** .NET may move a value that holds references and lays out its fields in its own order, and a Go array here holds one, to
+storage of its own. The address of such a value is a number go2cs makes for it, while the address of the array is the place of that
+storage.
 
 **Workaround.** Compare pointers, not their numbers, and use `unsafe.Pointer` as the key of such a map. Use
-`unsafe.Offsetof(t.b)` for the distance. To reach a field, start from the struct:
+`unsafe.Offsetof(t.arr)` for the distance. To reach a field, start from the struct:
 `(*int64)(unsafe.Add(unsafe.Pointer(t), unsafe.Offsetof(t.b)))` works as in Go, and equals `&t.b`.
 <!-- 2026-12-22, C1, COORD's ruling: an entry and no cure in this release. Measured on master 69fd4a1f5f, linux-x64 JIT, with
      a converted probe against go run (go1.26.12): field minus struct 9223512648745812424 for 8, second field minus first -8
      for 8, first field minus struct not 0, &a[2] minus &a over a [3]*int 9223512640156042200 for 16; right: a struct with no
      reference, &a[2] minus &a[0], &x[1] minus &x[0] over a slice of such structs, and Add or uintptr arithmetic with
      Offsetof. A second probe: two reference fields, a string and two pointers, 8 for 32 and a huge number for 16; each kind
-     named above, field minus struct, huge for 8. The struct answers an order token (bit 63 set, ManagedPointerTokens). -->
+     named above, field minus struct, huge for 8. The struct answers an order token (bit 63 set, ManagedPointerTokens).
+     2026-12-27 (P6, issue 72): a number field beside a reference gives its place in the variable (golib FieldPlaces.cs), and the
+     kernel and C are handed the field's address for it. The rows FieldNumberPlaces and FieldNumberSyscalls. Left: the array,
+     whose elements know their own storage and not the struct, so that a place for `&t.arr` alone would make it unequal to
+     `&t.arr[0]`. The entry said "a very large number" of every field. -->
 
 ## <a id="reflect-unsafeaddr-is-another-number-than-the-uintptr-of-the-pointer"></a>`reflect.Value.UnsafeAddr` gives another number than `uintptr(unsafe.Pointer(&x))` {#reflect-unsafeaddr-is-another-number-than-the-uintptr-of-the-pointer}
 
 **Symptom.** For `v := reflect.ValueOf(&x).Elem()`, `v.UnsafeAddr() == uintptr(unsafe.Pointer(&x))` is true in Go. Here it is false,
-with no panic and no warning, when `x` holds no pointer: a number, a struct of numbers, a field of a struct, an element of an
-array or a slice. So a `map[uintptr]string` with the one number as its key has no entry for the other. When `x` is a string, or
-a struct with a string or a pointer in it, the two are equal as in Go.
+with no panic and no warning, when `x` holds no pointer: a number, a struct of numbers, a field of such a struct, an element of an
+array or a slice of them. So a `map[uintptr]string` with the one number as its key has no entry for the other. When `x` is a string, or
+a struct with a string or a pointer in it, or a number field of such a struct, the two are equal as in Go.
 
-`v.Addr().Pointer()` does equal `uintptr(unsafe.Pointer(&x))`, with one exception: `x` is a field without a pointer in a struct
-that holds one, such as `A` in `struct { A int; B string }`. In 1.26.11.1 it differs wherever `UnsafeAddr` does.
+`v.Addr().Pointer()` does equal `uintptr(unsafe.Pointer(&x))`. In 1.26.12.1 both it and `UnsafeAddr` differ for a field without a
+pointer in a struct that holds one, such as `A` in `struct { A int; B string }`; in 1.26.11.1 it differs wherever `UnsafeAddr`
+does.
 
 What is made from the number is right. `unsafe.Pointer(v.UnsafeAddr())` equals `unsafe.Pointer(&x)` and reads `x`,
 `reflect.NewAt(t, unsafe.Pointer(v.UnsafeAddr()))` too, and the distance between the `UnsafeAddr` of a struct and of its field,
@@ -693,7 +714,9 @@ gives a message. It is the same with `&x` of a local variable, and with a number
 right for as long as `a` is in use. Here it stays right while the program still uses the pointer it was made from, a
 `p := &a[3]` read later on, unless the variable itself is a `uintptr` or an `unsafe.Pointer`. For such a variable the
 collection can even fall between the two halves of `*(*uintptr)(unsafe.Pointer(uintptr(unsafe.Pointer(p))))` when other
-goroutines allocate: of 800,000 such stores in eight goroutines, one to three were lost.
+goroutines allocate: of 800,000 such stores in eight goroutines, one to three were lost. In the release after 1.26.12.1 the
+number of a field in a struct that holds a pointer, a string, a slice or an array stays right too, for as long as the struct is
+in use; the number of an array field, or of its elements, does not.
 
 Two numbers of one variable can differ for the same reason, taken before and after a collection, even in one expression. Code
 that orders two locks by such numbers, or keys a map by one, sees it.

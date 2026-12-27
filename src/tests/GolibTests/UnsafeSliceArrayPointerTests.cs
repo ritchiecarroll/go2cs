@@ -491,20 +491,27 @@ public class UnsafeSliceArrayPointerTests
         GC.KeepAlive(b);
     }
 
-    // A []*int's elements are .NET references, and the number of one is an address nothing holds or records. A view of
-    // pointers at that number read them as C's words, and a store through it broke the heap: the next collection ended the
-    // process. The number is of Go memory, so the view is refused by name; the unsafe.Pointer itself still works.
+    // A []*int's elements are .NET references. A view of pointers at the number of one read them as C's words, and a store
+    // through it broke the heap: the next collection ended the process. The number is the element's place in the slice, so
+    // the view is of the slice's own elements, and one that leaves the slice is refused by name.
     [TestMethod]
-    public void AViewOfPointersAtAGoNumberIsRefused()
+    public void AViewOfPointersAtAGoNumberIsTheSlicesOwnElements()
     {
         nint x = 1, y = 2;
         slice<ж<nint>> ptrs = new[] { Ꮡ(x), Ꮡ(y), go.ж<nint>.NilBox };
         @unsafe.Pointer pointer = @unsafe.Pointer.FromBox(Ꮡ(ptrs, 0));
         uintptr number = (uintptr)pointer;
-        const string Refusal = "elements at a number that names Go memory";
 
-        Refused(() => @unsafe.Slice(@unsafe.Pointer.To<ж<nint>>((@unsafe.Pointer)number), 3), Refusal);
-        Refused(() => @unsafe.Slice(@unsafe.Pointer.To<ж<nint>>((@unsafe.Pointer)(uintptr)(number.Value + 8)), 1), Refusal);
+        slice<ж<nint>> view = @unsafe.Slice(@unsafe.Pointer.To<ж<nint>>((@unsafe.Pointer)number), 3);
+        view[0] = ptrs[1];
+        Assert.AreEqual((nint)2, ptrs[0].Value);
+        view = @unsafe.Slice(@unsafe.Pointer.To<ж<nint>>((@unsafe.Pointer)(uintptr)(number.Value + 8)), 1);
+        view[0] = Ꮡ(x);
+        Assert.AreEqual((nint)1, ptrs[1].Value);
+        ptrs[0] = ptrs[1];
+
+        Assert.ThrowsException<PanicException>(() => @unsafe.Slice(@unsafe.Pointer.To<ж<nint>>((@unsafe.Pointer)(uintptr)(number.Value + 8)), 3));
+        Assert.ThrowsException<PanicException>(() => @unsafe.Slice(@unsafe.Pointer.To<ж<nint>>((@unsafe.Pointer)(uintptr)(number.Value + 24)), 1));
 
         slice<ж<nint>> same = @unsafe.Slice(@unsafe.Pointer.To<ж<nint>>(pointer), 3);
         same[2] = ptrs[0];

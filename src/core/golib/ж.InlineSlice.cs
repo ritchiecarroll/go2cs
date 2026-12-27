@@ -86,7 +86,7 @@ public abstract partial class ж<T>
         {
             keeps = NativeDerivation.Kept(this);
 
-            return ((uintptr)this).Value;
+            return MemoryAddress(this);
         }
 
         if (HoldField(this) is not { } hold)

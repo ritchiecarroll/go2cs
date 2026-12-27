@@ -66,8 +66,8 @@ partial class runtime_package
         if (n.Value == 0)
             return;
 
-        nuint dst = to is null ? 0 : to.Value.Value;
-        nuint src = from is null ? 0 : from.Value.Value;
+        nuint dst = AddressOf(to, out object? dstHold);
+        nuint src = AddressOf(from, out object? srcHold);
 
         // Go faults on a nil operand; a raw copy through address 0 would be an access violation that
         // takes the process down instead of the catchable nil-dereference panic Go raises.
@@ -99,6 +99,9 @@ partial class runtime_package
                 Buffer.MemoryCopy((void*)src, (void*)dst, n.Value, n.Value);
             }
 
+            System.GC.KeepAlive(dstHold);
+            System.GC.KeepAlive(srcHold);
+
             // THE COPY DOOR for unsafe.Pointer words (docs/phase4/DESIGN-cgo-phase3-marshaling.md 18.5 finding 4, cure
             // S-B1): a copied word of Go memory takes the source slot's entry, so the destination reads the same referent and
             // the source keeps its own. Both arms take it, after the bytes moved. No table anywhere: one flag read.
@@ -129,8 +132,8 @@ partial class runtime_package
         if (size.Value == 0)
             return true;
 
-        nuint left = a is null ? 0 : a.Value.Value;
-        nuint right = b is null ? 0 : b.Value.Value;
+        nuint left = AddressOf(a, out object? leftHold);
+        nuint right = AddressOf(b, out object? rightHold);
 
         if (left == 0 || right == 0)
             throw RuntimeErrorPanic.NilPointerDereference();
@@ -156,7 +159,11 @@ partial class runtime_package
             unsafe
             {
                 int n = checked((int)size.Value);
-                return new ReadOnlySpan<byte>((void*)left, n).SequenceEqual(new ReadOnlySpan<byte>((void*)right, n));
+                bool equal = new ReadOnlySpan<byte>((void*)left, n).SequenceEqual(new ReadOnlySpan<byte>((void*)right, n));
+
+                System.GC.KeepAlive(leftHold);
+                System.GC.KeepAlive(rightHold);
+                return equal;
             }
         }
 
@@ -168,7 +175,7 @@ partial class runtime_package
         if (n.Value == 0)
             return;
 
-        nuint address = ptr is null ? 0 : ptr.Value.Value;
+        nuint address = AddressOf(ptr, out object? hold);
 
         if (address == 0)
             throw RuntimeErrorPanic.NilPointerDereference();
@@ -192,6 +199,8 @@ partial class runtime_package
                 new Span<byte>((void*)address, checked((int)n.Value)).Clear();
             }
 
+            System.GC.KeepAlive(hold);
+
             // THE CLEAR DOOR (18.5 finding 5): a cleared word of Go memory drops its entries, or a deleted indirect map key
             // would stay referenced for the storage's life. typedmemclr and its reflect and maps wrappers reach it.
             GoPointerWords.ClearEntries(ptr!.RetainedSource, address, n.Value);
@@ -199,6 +208,16 @@ partial class runtime_package
         }
 
         throw RefuseTokenBytes(address);
+    }
+
+    // The number of the pointer, or, for the number of a number field beside a reference, `unsafe.Pointer(uintptr(...&t.n))`, the
+    // field's address and what holds it there (golib's FieldPlaces.cs).
+    private static nuint AddressOf(unsafe_package.Pointer? pointer, out object? hold)
+    {
+        nuint number = pointer is null ? 0 : pointer.Value.Value;
+        hold = FieldPlaces.HoldForCall(number, out nuint address);
+
+        return hold is null ? number : address;
     }
 
     // The element run a token names: its collection, first index, and how many whole elements n bytes

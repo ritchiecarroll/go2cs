@@ -1196,6 +1196,12 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckFieldNamedAsType() => CheckTarget("FieldNamedAsType");
 
     [TestMethod]
+    public void CheckFieldNumberPlaces() => CheckTarget("FieldNumberPlaces");
+
+    [TestMethod]
+    public void CheckFieldNumberSyscalls() => CheckTarget("FieldNumberSyscalls");
+
+    [TestMethod]
     public void CheckFieldViewOverGoStruct() => CheckTarget("FieldViewOverGoStruct");
 
     [TestMethod]
