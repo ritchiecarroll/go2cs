@@ -448,7 +448,9 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
         if (GoFuncCookie.IsCookie(number))
             return number;
 
-        return ManagedPointerTokens.IsTaggedToken(number) ? GoReflect.ArrayPlaceOfNumber(referent, number) : ReferentToken(referent);
+        return ManagedPointerTokens.IsTaggedToken(number) && !ManagedPointerTokens.IsElementWord(referent, number)
+            ? GoReflect.ArrayPlaceOfNumber(referent, number)
+            : ReferentToken(referent);
     }
 
     public override int GetHashCode()
@@ -668,6 +670,22 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
             default:
                 throw new global::System.ArgumentException($"unsafe.Pointer.FromInterfaceWord: {source.GetType()} is not a pointer box", nameof(source));
         }
+    }
+
+    // The pointer that reflect's Value.UnsafePointer answers for a slice or a string: `element`, the box of the element it
+    // starts at, under the number of the whole value (ManagedPointerTokens.ElementWord), which is Value.Pointer's. The box is
+    // what keeps the storage alive while the pointer is in use, as it does for `unsafe.Pointer(&s[0])`; the number alone keeps
+    // nothing. New in 1.26.12.2: before it, the pointer carried its number only, so NewAt read zero through it.
+    [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
+    public static Pointer FromFirstElement(object element)
+    {
+        if (element is not IGoReflectBox { NativeAddress: 0, IsNilPointer: false, NamesZeroBase: false })
+            return FromBoxObject(element);
+
+        nuint number = ManagedPointerTokens.ElementWord((INilPointer)element);
+        ManagedPointerTokens.Register(number, element);
+
+        return new Pointer((uintptr)number, element);
     }
 
     // The converter's mint for `unsafe.Pointer(&x)` — an address TAKEN, as opposed to FromBox's
@@ -1510,11 +1528,12 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
     // box's OWN number, asked now. The box's number conversion is the pin moment: it holds pinnable storage still
     // for the box's lifetime, records it, and answers the address that now holds (or the order token, for a pointee
     // that holds a reference and so has no address). The stored number is used as it is when the box is already
-    // pinned there, which is every FromPinnedBox mint, and for every other pointer.
+    // pinned there, which is every FromPinnedBox mint, and for every other pointer but reflect's to a slice's first element
+    // (FromFirstElement), whose number is the slice's.
     private static uintptr BaseOf(Pointer p)
     {
         if (!NamesAManagedSourceByAddress(p, out IGoReflectBox? source))
-            return p.Value;
+            return ManagedPointerTokens.IsElementWord(p.m_retainedSource, (nuint)p.Value.Value) ? (uintptr)((IGoReflectBox)p.m_retainedSource!).NativeArgumentAddress() : p.Value;
 
         if (source is INilPointer pinned && pinned.IsPinnedAt((nuint)p.Value.Value))
             return p.Value;

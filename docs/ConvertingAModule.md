@@ -318,7 +318,7 @@ go2cs -tests -recurse -test-action all -go2cspath path/to/go2cs/src path/to/modu
 - **It needs a go2cs clone of the converter's own release.** The generated projects reference the converted standard
   library on disk, so `-go2cspath` names the `src` folder of a go2cs clone, as an absolute path (or set `GO2CSPATH`).
   A clone of another release is refused. `go2cs -version` prints the release, and its tag is `nuget-` and that
-  version: `git clone --branch nuget-1.26.12.1 https://github.com/ritchiecarroll/go2cs.git`.
+  version: `git clone --branch nuget-1.26.12.2 https://github.com/ritchiecarroll/go2cs.git`.
 - **The first run takes several minutes**, because it builds the part of the standard library the module uses.
 - **The output root sits outside the module's own source tree.**
 - **The Go release must match.** A module that needs a newer Go than the converted standard library is refused,
@@ -474,6 +474,13 @@ pflag v1.0.10, go2cs converts cobra from source instead, and a warning says why.
 `go list -m all` shows the versions your build selects.
 <!-- 2026-12-27: run with go2cs 1.26.12.1 against nuget.org, a cobra program with each of the two versions of pflag: both build,
      and both print what Go prints. The rule is closeNuGetSubstitutions in src/go2cs/nugetSubstitution.go. -->
+
+**A tree with a mapped package stays on its release.** The package was built for one go2cs release, and it does not restore
+beside the `go.*` packages of a later one. So the generated `Directory.Build.props` names the converter's own release exactly,
+and the program keeps building when a later release comes out. To take the later release, convert again with it. A tree
+without a mapped package takes the newest `go.*` release of its Go minor, as described under
+[how to use the packages](ConsumingGoFromCSharp.md#a-five-minute-start). A program that go2cs 1.26.12.1 converted takes the newest in
+both cases: convert it again, or build it with `-p:GoStdLibVersion=1.26.12.1`.
 
 The choices are pinned, with each package's SHA-512, in `go2cs.nuget.lock` in the output root. A later run reuses
 the pin offline, warns if a source now disagrees, and refuses a package whose bytes no longer match.

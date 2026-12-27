@@ -235,7 +235,7 @@ The second builds give the same answer as the first: Iface −14.8%, RefLower �
   1.26.12.1, and 1,696.5 with `GODEBUG=tlsdemote256ecc=0`, which leaves +0.7% [+0.2, +1.3] of the row to go2cs, less than two builds
   differ. Go itself: 1.26.11 126.6 ms, 1.26.12 with the same setting 126.7. Under the JIT and ReadyToRun go2cs's own part was 6 to 7%
   (section 4).
-- **StringMatch** became slower only here; its cause is not known (J446).
+- **StringMatch** became slower only here; its cause is not known (J446). *2026-12-27: found, section 7.*
 - **What every program pays (J447):** the image grew from 138 to 187 MB (TlsHandshake 231 to 321), Startup takes 47 ms
   longer, and the peak working set is about 10 MB higher in most rows. The two releases also differ in one publish setting:
   1.26.11.1's folds identical method bodies and 1.26.12.1's does not (356a502825). `docs/Tuning.md` measures that at 11 to
@@ -244,3 +244,45 @@ The second builds give the same answer as the first: Iface −14.8%, RefLower �
 - **FuncConv at 1.26.11.1** took 438 to 485 s in each of its five runs, so the window lasted 62 minutes. No run was dropped.
 - **The Sieve control** moved again, 62.6 to 55.9 ms, the jump of windows 1 and 3. Fib and the same-binary comparison hold.
 - DeferPanic was timed with the timing tool that skips its `elapsed_ns.<part>` lines (section 3).
+
+## 7. StringMatch under Native AOT, 2026-12-27 (J446)
+
+The +10.4% of section 6 is not a slower release. It is where the two images put their string literals.
+
+**The mechanism.** A C# literal passed as a Go string goes through golib's `StringLiteralCache`: a hash of the literal's address picks a
+slot, and a literal whose slot is taken goes to the next free one. A hit in the first slot is inline; any other goes through a call and a
+search each time. An image fixes how far apart its literals lie, so it fixes most of who displaces whom. The load address shifts the
+rest a little.
+
+**What was ruled out.** The converted C# is the same text in both releases. The loop over the two prefixes, `HasPrefix` and the cache's
+slow path were disassembled in both images: the same instructions. Method-body folding, 15 alternated rounds: 1,298.5 ms without,
+1,288.1 with (−1.0% [−1.5, 0.0]); 1.26.11.1 took 1,173.8 in the same rounds.
+
+**The program in sections** (the program's own publish settings, 20 million passes; the program itself once, each section best of three; ten
+runs of each release alternating, medians in ms, equal checksums):
+
+| Section | 1.26.11.1 | 1.26.12.1 | |
+|:--|--:|--:|--:|
+| the program itself | 1,086.5 | 1,325.0 | +22.0% |
+| classify | 148.2 | 149.2 | +0.7% |
+| kindName | 107.5 | 133.8 | +24.4% |
+| two prefixes | 315.3 | 474.2 | +50.4% |
+| map counters | 1,314.6 | 1,375.4 | +4.6% |
+| indexing alone | 33.3 | 33.3 | 0.0% |
+
+`classify` compares with `u8` literals, which use no table. With `TrimMode=full`, and without `fmt` and `time`, the same source went the
+other way: 1,223.0 against 1,167.5 ms, −4.5%.
+
+**The proof.** The table was read from the running program: 1,024 slots, 452 taken in 1.26.11.1's image and 455 in 1.26.12.1's. Seven runs
+of each release, six of them by copies of the file, which load at other addresses; the section with the two prefixes:
+
+| Slots of `"//go:build"` and `"// "` | runs | ms |
+|:--|:--|--:|
+| both their own | 7 of 1.26.11.1 | 314 to 323 |
+| the first displaced by 2 to 4 | 4 of 1.26.12.1 | 407 to 424 |
+| the second displaced by 1 as well | 3 of 1.26.12.1 | 470 to 472 |
+
+**How far it moves the row.** Copies of the images with sections, each steady from run to run, took 1,083 to 1,164 ms (1.26.11.1) and
+1,248 to 1,343 ms (1.26.12.1).
+
+**Not measured.** The JIT and ReadyToRun; whether other rows, String first (J407), move for the same reason.

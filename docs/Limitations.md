@@ -12,7 +12,7 @@ spots real code hits today.
      nothing still true and user-facing was dropped. Figures that no standing process re-measures are stated in words;
      each comment keeps the measured numbers. The pre-tightening text is this file at master 091935257c. -->
 
-This page describes go2cs 1.26.12.1, the current release. Where an earlier release differs, it says so.
+This page describes go2cs 1.26.12.2, the current release. Where an earlier release differs, it says so.
 <!-- 2026-12-04 (G), the .5 release day pass (claude/g-dot5-release-docs on master b84fd81611, COORD dispatch
      20261204T074925Z item 4): every "on the master branch" that describes what 1.26.11.2 ships is restated for that
      release, in the present tense; each "In go2cs 1.26.11.1" contrast is kept. -->
@@ -286,7 +286,7 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
        syntax, :553 (`func importedGlobalIsBoxed(varObj *types.Var) bool {`), and roots a field or element address on
        the owner's box, :611 (`func (v *Visitor) rootsAtImportedBoxedGlobal(expr ast.Expr) bool {`).
        Behavioral guard: src/tests/Behavioral/CrossPackageExportedVarAddress (every shape above, against Go's output).
-       Since the release after 1.26.12.1 (C3, issue 69) a pointer or an interface, and a registered external-storage var, is
+       Since 1.26.12.2 (C3, issue 69) a pointer or an interface, and a registered external-storage var, is
        reached by a reference instead, :414 (`func (v *Visitor) foreignVariableAddress(expr ast.Expr) string {`).
        Before 1.26.10.2 every non-pointer exported var bound a copy unless its own package addressed it (diagnosed by
        lane R on windows/amd64 and linux/amd64 at 9b0269c2e8, 2026-10-25). -->
@@ -1076,7 +1076,7 @@ verdict, by full test name. That's a real bar, and narrower than the word sounds
   the Go release in [Requirements](README.md#requirements). A fix Go issues later reaches you when go2cs
   converts and publishes that patch. A project converted with `-recurse=nuget` takes it on its next
   restore, because its `GoStdLibVersion` is the Go minor with a float, such as `1.26.*`
-  ([Roadmap](Roadmap.md#go-releases)).
+  ([Roadmap](Roadmap.md#go-releases)). One that references a module's own `nugetgo` package takes it when you convert it again.
   <!-- The float: src/go2cs/toolchainResolution.go:525 `return strings.TrimPrefix(minor, "go") + ".*"`; the release
        lines: docs/PLAN-version-lines.md (master carries the current Go line with patch hops). -->
 * **One Go release, built for .NET 10.** Convert with the Go release in
