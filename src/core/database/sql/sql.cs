@@ -1187,7 +1187,7 @@ internal static partial void startCleanerLocked⁔(/*this*/ ж<DB> Ꮡdb) {
 
     if ((db.maxLifetime > 0 || db.maxIdleTime > 0) && db.numOpen > 0 && db.cleanerCh == nil) {
         db.cleanerCh = new channel<EmptyStruct>(1);
-        goǃ(Ꮡdb.connectionCleaner, Ꮡdb.Value.shortestIdleTimeLocked());
+        goǃ(Ꮡdb.connectionCleaner, Ꮡdb.shortestIdleTimeLocked());
     }
 }
 

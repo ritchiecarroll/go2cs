@@ -9415,7 +9415,7 @@ In the generic function the test is `if any(s) == nil`.
 ## <a id="a-nil-pointer-dereference-whose-value-is-not-used-does-not-panic"></a>With go2cs 1.26.12.2 or earlier, a nil pointer dereference whose value is not used does not panic {#a-nil-pointer-dereference-whose-value-is-not-used-does-not-panic}
 
 **Symptom.** Go panics wherever a nil pointer is dereferenced, also where the program does nothing with the value. The
-converted program did not panic in the two cases below, and nothing reported it. A dereference whose value the program
+converted program did not panic in the cases below, and nothing reported it. A dereference whose value the program
 uses panicked as in Go, with Go's text, except in
 [the next entry](#a-nil-pointer-to-a-value-that-may-be-nil-is-read-and-written).
 
@@ -9431,6 +9431,9 @@ func (n *node) set(v int) {
 ```
 
 With a nil `n`, Go panics before `steps++`. The converted program added one to `steps` and panicked at `n.v = v`.
+
+The same was lost for the read in `switch n.v { }` with no cases, but only in optimized code: in a native AOT program, in
+a Release program once the function had run often, or with `DOTNET_TieredCompilation=0`. A Debug build panicked as in Go.
 
 The address of a field that is never used: `x := &p.w` with `_ = x`, where `p` is nil and reached the function as the
 word `nil`: `f(nil)`, `f((*node)(nil))`, a field set in a struct literal (`holder{p: nil}`), or a variable set from a
@@ -9491,3 +9494,28 @@ panicked as in Go. So did a parameter `p *[]int` that its function only reads or
      The row's file slots.go beside go1.26.12 on linux/amd64, Debug: 28 of 37 arms wrong before, none after.
      Cured by claude/p5-nil-pointer-slot: ValueSlot refuses the nil pointer (src/core/golib/ж.StandardBox.cs).
      Guard: behavioral row NilPointerPanic, slots.go. -->
+
+## <a id="a-pointer-method-of-a-nil-pointer-panics-too-early-in-a-func-literal"></a>With go2cs 1.26.12.2 or earlier, a pointer method called on a nil pointer in a func literal panics before it runs {#a-pointer-method-of-a-nil-pointer-panics-too-early-in-a-func-literal}
+
+**Symptom.** A func literal calls a pointer method on a pointer parameter, or on the receiver, of the function around it,
+and the pointer is nil. The converted program panicked at the call. Go runs the arguments and then the method, which panics
+only where it reads through its receiver, so a method that does not use its receiver returns:
+
+```go
+func (t *table) kind() string { return "table" }
+
+func show(t *table) {
+	defer func() { fmt.Println(t.kind()) }() // show(nil): Go prints table
+}
+```
+
+A method that compares its receiver with nil ran as in Go, and so did every call outside a func literal.
+
+**Fixed in the release after 1.26.12.2.** On an older release copy the pointer to a variable first, `v := t`, and call the
+method on that.
+<!-- 2026-12-27, J483 (P5, found with J480; COORD 20261227T145734Z). The converter wrote `Ꮡt.Value.kind()`: a func literal
+     reads a pointer parameter through its box, and Value has the nil test. Cured by claude/p5-nil-pointer-in-literal: the
+     call is on the box, `Ꮡt.kind()` (capturedPointerReceiver, src/go2cs/convSelectorExpr.go). 1.26.11.1 and 1.26.12.1
+     from nuget.org are wrong alike. The row's file literals.go beside go1.26.12 on linux/amd64, Debug: the program ended
+     at `around` before, whose deferred literal panics where Go returns; none differs after.
+     Guard: behavioral row NilDereferenceOfUnusedValue, literals.go. -->

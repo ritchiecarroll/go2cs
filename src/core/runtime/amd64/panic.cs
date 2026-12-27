@@ -1105,7 +1105,7 @@ internal static bool /*ok*/ nextFrame⁔(/*this*/ ж<_panic> Ꮡp) {
                 break; // found a frame with linked defers
             }
 
-            if (Ꮡp.Value.initOpenCodedDefers(u.frame.fn, (@unsafe.Pointer)u.frame.varp)) {
+            if (Ꮡp.initOpenCodedDefers(u.frame.fn, (@unsafe.Pointer)u.frame.varp)) {
                 break; // found a frame with open-coded defers
             }
 

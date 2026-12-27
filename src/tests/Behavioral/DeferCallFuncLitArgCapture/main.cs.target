@@ -35,11 +35,11 @@ internal static void define(this ж<compiler> Ꮡc, bool Δbuiltin, ж<scope> ou
     } else {
         s = c.scopes[len(c.scopes) - 1];
     }
-    defer(Ꮡc.Value.lazy([GoFunc("(*compiler).define.func1")] () => Ꮡc.Value.count), ref ᒐ);
+    defer(Ꮡc.lazy([GoFunc("(*compiler).define.func1")] () => Ꮡc.Value.count), ref ᒐ);
     fmt.Println("defining in scope", s.id);
     s = c.newScope();
     var sʗ1 = s;
-    defer(Ꮡc.Value.lazy([GoFunc("(*compiler).define.func2")] () => sʗ1.id * 10), ref ᒐ);
+    defer(Ꮡc.lazy([GoFunc("(*compiler).define.func2")] () => sʗ1.id * 10), ref ᒐ);
     s.names = append(s.names, (@string)"x");
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 

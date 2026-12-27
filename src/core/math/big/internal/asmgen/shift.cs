@@ -118,7 +118,7 @@ internal static void shiftVU(ж<Asm> Ꮡa, @string name) {
         var sNegʗ1 = sNeg;
         var shiftʗ1 = shift;
         p.Loop([GoFunc("shiftVU.func2")] (slice<slice<Reg>> @in, slice<slice<Reg>> @out) => {
-            if (Ꮡa.Value.HasRegShift()) {
+            if (Ꮡa.HasRegShift()) {
                 // ARM (32-bit) allows shifts in most arithmetic expressions,
                 // including OR, letting us combine the negShift and a.Or.
                 // The simplest way to manage the registers is to do StoreN for

@@ -944,7 +944,7 @@ internal static partial void handleUpgradeResponse⁔(/*this*/ ж<ReverseProxy> 
     goǃ([GoFunc("(*ReverseProxy).handleUpgradeResponse.func1")] () => {
         // Ensure that the cancellation of a request closes the backend.
         // See issue https://golang.org/issue/35559.
-        var selᴛ5 = Ꮡreq.Value.Context().Done();
+        var selᴛ5 = Ꮡreq.Context().Done();
         var backConnCloseChᴛ1 = backConnCloseChʗ1;
         switch (select(ᐸꟷ(selᴛ5, ꓸꓸꓸ), ᐸꟷ(backConnCloseChᴛ1, ꓸꓸꓸ))) {
         case 0 when selᴛ5.ꟷᐳ(out _): {

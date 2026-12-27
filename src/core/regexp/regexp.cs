@@ -580,7 +580,7 @@ internal static @string ReplaceAllString⁔(/*this*/ ж<Regexp> Ꮡre, @string s
     if (strings.Contains(repl, "$")) {
         n = 2 * (re.numSubexp + 1);
     }
-    var b = Ꮡre.replaceAll(default, src, n, [GoFunc("(*Regexp).ReplaceAllString.func1")] (slice<byte> dst, slice<nint> match) => Ꮡre.Value.expand(dst, repl, default, src, match));
+    var b = Ꮡre.replaceAll(default, src, n, [GoFunc("(*Regexp).ReplaceAllString.func1")] (slice<byte> dst, slice<nint> match) => Ꮡre.expand(dst, repl, default, src, match));
     return (@string)b;
 }
 
@@ -684,7 +684,7 @@ internal static slice<byte> ReplaceAll⁔(/*this*/ ж<Regexp> Ꮡre, slice<byte>
         if (len(srepl) != len(replʗ1)) {
             srepl = (@string)replʗ1;
         }
-        return Ꮡre.Value.expand(dst, srepl, srcʗ1, ""u8, match);
+        return Ꮡre.expand(dst, srepl, srcʗ1, ""u8, match);
     });
     return b;
 }

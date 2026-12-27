@@ -5641,7 +5641,7 @@ internal static void startGracefulShutdown⁔(/*this*/ ж<http2serverConn> Ꮡsc
 
     sc.serveG.checkNotOn(); // NOT
     Ꮡsc.ᏑshutdownOnce.Do([GoFunc("(*http2serverConn).startGracefulShutdown.func1")] () => {
-        Ꮡsc.Value.sendServeMsg(http2gracefulShutdownMsg.OrTypedNil());
+        Ꮡsc.sendServeMsg(http2gracefulShutdownMsg.OrTypedNil());
     });
 }
 
@@ -6779,7 +6779,7 @@ internal static void runHandler⁔(/*this*/ ж<http2serverConn> Ꮡsc, ж<http2r
         }
         if (didPanic) {
             var e = recover();
-            Ꮡsc.Value.writeFrameFromHandler(new http2FrameWriteRequest(
+            Ꮡsc.writeFrameFromHandler(new http2FrameWriteRequest(
                 write: new http2handlerPanicRST(rw.Value.rws.stream.id),
                 stream: rw.Value.rws.stream
             ));
@@ -6788,11 +6788,11 @@ internal static void runHandler⁔(/*this*/ ж<http2serverConn> Ꮡsc, ж<http2r
                 const nint size = /* 64 << 10 */ 65536;
                 var buf = new slice<byte>(size);
                 buf = buf.slice(0, runtime.Stack(buf, false));
-                Ꮡsc.Value.logf("http2: panic serving %v: %v\n%s", Ꮡsc.Value.conn.RemoteAddr(), e, buf);
+                Ꮡsc.logf("http2: panic serving %v: %v\n%s", Ꮡsc.Value.conn.RemoteAddr(), e, buf);
             }
             return;
         }
-        rw.Value.handlerDone();
+        rw.handlerDone();
     }, ref ᒐ);
     handler(new http2responseWriterжResponseWriter(rw), req);
     didPanic = false;

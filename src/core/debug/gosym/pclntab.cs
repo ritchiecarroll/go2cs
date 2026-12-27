@@ -277,7 +277,7 @@ internal static void parsePclnTab⁔(/*this*/ ж<LineTable> Ꮡt) { GoFrame ᒐ 
     t.quantum = (uint32)t.Data[6];
     t.ptrsize = (uint32)t.Data[7];
 
-    [GoFunc("(*LineTable).parsePclnTab.func2")] uint64 offset(uint32 word) => Ꮡt.Value.uintptr(Ꮡt.Value.Data.slice((nint)(8 + word * Ꮡt.Value.ptrsize)));
+    [GoFunc("(*LineTable).parsePclnTab.func2")] uint64 offset(uint32 word) => Ꮡt.uintptr(Ꮡt.Value.Data.slice((nint)(8 + word * Ꮡt.Value.ptrsize)));
     var offsetʗ1 = offset;
     [GoFunc("(*LineTable).parsePclnTab.func3")] slice<byte> data(uint32 word) {
         var evalᴛ1 = offsetʗ1(word);

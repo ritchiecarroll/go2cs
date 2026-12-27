@@ -1420,7 +1420,7 @@ internal static (ж<dwarf.Data>, error) DWARF⁔(/*this*/ ж<File> Ꮡf) {
             if (errΔ2 != nil) {
                 return (default, errΔ2);
             }
-            errΔ2 = Ꮡf.Value.applyRelocations(b, rd);
+            errΔ2 = Ꮡf.applyRelocations(b, rd);
             if (errΔ2 != nil) {
                 return (default, errΔ2);
             }

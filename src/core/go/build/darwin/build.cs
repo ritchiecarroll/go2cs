@@ -757,15 +757,15 @@ internal static (ж<Package>, error) Import⁔(/*this*/ ж<Context> Ꮡctxt, @st
             var pʗ2 = p;
             var setPkgaʗ1 = setPkga;
             [GoFunc("(*Context).Import.func3")] bool searchVendor(@string root, bool isGoroot) {
-                var (sub, ok) = Ꮡctxt.Value.hasSubdir(root, srcDir);
+                var (sub, ok) = Ꮡctxt.hasSubdir(root, srcDir);
                 if (!ok || !strings.HasPrefix(sub, srcˢ2) || strings.Contains(sub, testdataˢ)) {
                     return false;
                 }
                 for (;;) {
-                    @string vendor = Ꮡctxt.Value.joinPath(root, sub, vendorˢ);
-                    if (Ꮡctxt.Value.isDir(vendor)) {
-                        @string dir = Ꮡctxt.Value.joinPath(vendor, path);
-                        if (Ꮡctxt.Value.isDir(dir) && hasGoFiles(Ꮡctxt, dir)) {
+                    @string vendor = Ꮡctxt.joinPath(root, sub, vendorˢ);
+                    if (Ꮡctxt.isDir(vendor)) {
+                        @string dir = Ꮡctxt.joinPath(vendor, path);
+                        if (Ꮡctxt.isDir(dir) && hasGoFiles(Ꮡctxt, dir)) {
                             pʗ2.Dir = dir;
                             pʗ2.ImportPath = strings.TrimPrefix(pathpkg.Join(sub, vendorˢ, path), srcˢ2);
                             pʗ2.Goroot = isGoroot;
@@ -1907,7 +1907,7 @@ internal static error saveCgo⁔(/*this*/ ж<Context> Ꮡctxt, @string filename,
         switch (ᐧ) {
         case {} when verb == "CFLAGS"u8 || verb == "CPPFLAGS"u8 || verb == "CXXFLAGS"u8 || verb == "FFLAGS"u8 || verb == "LDFLAGS"u8: {
             // Change relative paths to absolute.
-            Ꮡctxt.Value.makePathsAbsolute(args, di.Value.Dir);
+            Ꮡctxt.makePathsAbsolute(args, di.Value.Dir);
             break;
         }}
 
@@ -2125,7 +2125,7 @@ internal static bool matchAuto⁔(/*this*/ ж<Context> Ꮡctxt, @string text, ma
 
 internal static bool eval⁔(/*this*/ ж<Context> Ꮡctxt, constraint.Expr x, map<@string, bool> allTags) {
     var allTagsʗ1 = allTags;
-    return x.Eval([GoFunc("(*Context).eval.func1")] (@string tag) => Ꮡctxt.Value.matchTag(tag, allTagsʗ1));
+    return x.Eval([GoFunc("(*Context).eval.func1")] (@string tag) => Ꮡctxt.matchTag(tag, allTagsʗ1));
 }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)

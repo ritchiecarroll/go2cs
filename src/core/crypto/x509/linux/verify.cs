@@ -795,7 +795,7 @@ internal static (slice<slice<ж<Certificate>>> chains, error err) buildChains⁔
             return;
         }
 
-        var errΔ1 = Ꮡc.Value.CheckSignatureFrom(candidate.cert); if (errΔ1 != nil) {
+        var errΔ1 = Ꮡc.CheckSignatureFrom(candidate.cert); if (errΔ1 != nil) {
             if (ᏑhintErr.ValueSlot == nil) {
                 ᏑhintErr.ValueSlot = errΔ1;
                 ᏑhintCert.ValueSlot = candidate.cert;

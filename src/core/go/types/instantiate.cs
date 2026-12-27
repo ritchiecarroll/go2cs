@@ -330,7 +330,7 @@ internal static bool implements⁔(/*this*/ ж<Checker> Ꮡcheck, Type V, Type T
         // so that ordinary, non-type parameter interfaces implement comparable.
         if (constraint && comparableType(V, true, /* spec comparability */ default) == nil) {
             // V is comparable if we are at Go 1.20 or higher.
-            if (Ꮡcheck == nil || Ꮡcheck.Value.allowVersion(go1_20)) {
+            if (Ꮡcheck == nil || Ꮡcheck.allowVersion(go1_20)) {
                 return true;
             }
             if (Ꮡcause != nil) {

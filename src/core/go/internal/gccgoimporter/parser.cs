@@ -70,7 +70,7 @@ internal static void initScanner⁔(/*this*/ ж<parser> Ꮡp, @string filename, 
 
     p.scanner.Init(src);
     p.scanner.Error = [GoFunc("(*parser).initScanner.func1")] (ж<scanner.Scanner> _, @string msg) => {
-        Ꮡp.Value.error(msg);
+        Ꮡp.error(msg);
     };
     p.scanner.Mode = (nuint)((nuint)(UntypedInt)((UntypedInt)(scanner.ScanIdents | scanner.ScanInts) | scanner.ScanFloats) | (nuint)scanner.ScanStrings);
     p.scanner.Whitespace = (uint64)(1 << (int)((rune)'\t') | 4294967296L);

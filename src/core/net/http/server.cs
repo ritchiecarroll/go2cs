@@ -2025,7 +2025,7 @@ internal static void serve⁔(/*this*/ ж<conn> Ꮡc, context.Context ctx) { GoF
                 ᏑinFlightResponse.ValueSlot.conn.r.abortPendingRead();
                 ᏑinFlightResponse.ValueSlot.reqBody.Close();
             }
-            Ꮡc.Value.close();
+            Ꮡc.close();
             Ꮡc.setState(Ꮡc.Value.rwc, StateClosed, runHooks);
         }
     }, ref ᒐ);
