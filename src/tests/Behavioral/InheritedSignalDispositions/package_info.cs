@@ -54,7 +54,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AA4mgoKCgoK6goKUgoKUgoKClLS0toKqgoKCpoKCgqaCgoKmgoKCgqaUlIKClIKCkoKCgqaClIKCgriCgoKCpoI=", "90-94:1")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABAqgoKCgoK6goKUgrLCgsaCgoKClJaCgpSCgpSCgoKUtLS2gqqCgoKmgoKCpoKCgqaCgoKCpoKUlIKClIKCkoKCgqaClIKCgriCgoKCpoI=", "38-40:1;113-117:1", "", "", "", "40:43,41:9")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -84,6 +84,7 @@ public static partial class main_package
     [GoInit] internal static void initᴛᴛimportꓸos() => builtin.initPackage(typeof(os_package));
     [GoInit] internal static void initᴛᴛimportꓸosꓸexec() => builtin.initPackage(typeof(go.os.exec_package));
     [GoInit] internal static void initᴛᴛimportꓸosꓸsignal() => builtin.initPackage(typeof(go.os.signal_package));
+    [GoInit] internal static void initᴛᴛimportꓸruntime() => builtin.initPackage(typeof(runtime_package));
     [GoInit] internal static void initᴛᴛimportꓸstrings() => builtin.initPackage(typeof(strings_package));
     [GoInit] internal static void initᴛᴛimportꓸsync() => builtin.initPackage(typeof(sync_package));
     [GoInit] internal static void initᴛᴛimportꓸsyscall() => builtin.initPackage(typeof(syscall_package));

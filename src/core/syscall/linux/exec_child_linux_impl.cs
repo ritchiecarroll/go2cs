@@ -328,7 +328,12 @@ internal static unsafe class childCode {
         code.CopyTo(new Span<byte>((void*)page, code.Length));
 
         // The kernel makes the instruction cache agree with the page as it becomes executable.
-        return mprotectʟ(page, size, PROT_READ | PROT_EXEC) == 0 ? page : IntPtr.Zero;
+        if (mprotectʟ(page, size, PROT_READ | PROT_EXEC) == 0) {
+            return page;
+        }
+
+        munmapʟ(page, size);
+        return IntPtr.Zero;
     }
 }
 
@@ -337,6 +342,9 @@ internal static extern IntPtr mmapʟ(IntPtr addr, nint length, int prot, int fla
 
 [DllImport("libc", EntryPoint = "mprotect", SetLastError = false)]
 internal static extern int mprotectʟ(IntPtr addr, nint length, int prot);
+
+[DllImport("libc", EntryPoint = "munmap", SetLastError = false)]
+internal static extern int munmapʟ(IntPtr addr, nint length);
 
 // forkExecInChild is Go's forkExec from the fork lock on, for a child that needs a childPlan.
 internal static unsafe (nint pid, error err) forkExecInChild(@string argv0, slice<@string> argv, ref ProcAttr attr, ref SysProcAttr sys) {
@@ -582,7 +590,7 @@ private static unsafe void childCalls(childPlan child, IntPtr argv0, IntPtr argv
 
     // Restore the signal mask. We do this after TIOCSPGRP to avoid
     // having the kernel send a SIGTTOU signal to the process group.
-    resetChildSignals(child);
+    resetChildSignals(child, savedMask);
 
     // Unshare
     if (sys.Unshareflags != 0) {
@@ -754,12 +762,12 @@ private static unsafe void childCalls(childPlan child, IntPtr argv0, IntPtr argv
 // childSignals compares this process's signals with those of a Go process in the same state. exec resets a caught signal to its
 // default and keeps an ignored one, so a child inherits exactly the signals its parent ignores, and this process's differ from
 // Go's both ways: the CLR ignores SIGPIPE, and a signal that the program ignores may have a handler here that drops it.
-// It answers three sets, a signal's bit being its number less one: caught here; ignored here where Go's child starts with the
-// default; and ignored by Go but not here.
-internal static unsafe (uint64 caught, uint64 onlyIgnoredHere, uint64 ignoredByGo) childSignals() {
+// It answers three sets, a signal's bit being its number less one: those a child is to start with ignored; ignored here where
+// Go's child starts with the default; and ignored by Go but not here.
+internal static unsafe (uint64 ignored, uint64 onlyIgnoredHere, uint64 ignoredByGo) childSignals() {
     // The kernel's sigaction begins with the handler; no processor's is longer.
     long* action = stackalloc long[8];
-    uint64 caught = 0, onlyIgnoredHere = 0, ignoredByGo = 0;
+    uint64 inherited = 0, onlyIgnoredHere = 0, ignoredByGo = 0;
 
     for (int sig = 1; sig <= 64; sig++) {
         // libc keeps 32 and 33 for its threads. SIG_DFL is 0 and SIG_IGN is 1; SIGKILL and SIGSTOP have neither.
@@ -771,10 +779,9 @@ internal static unsafe (uint64 caught, uint64 onlyIgnoredHere, uint64 ignoredByG
         if (err != 0) {
             continue;
         }
-        if (action[0] != 0 && !ignored) {
-            caught |= bit;
-        }
-        if (ignored && !held && sig is not (32 or 33)) {
+        if (held || (ignored && sig is 32 or 33)) {
+            inherited |= bit;
+        } else if (ignored) {
             onlyIgnoredHere |= bit;
         }
         if (held && !ignored) {
@@ -782,56 +789,78 @@ internal static unsafe (uint64 caught, uint64 onlyIgnoredHere, uint64 ignoredByG
         }
     }
 
-    return (caught, onlyIgnoredHere, ignoredByGo);
+    return (inherited, onlyIgnoredHere, ignoredByGo);
 }
 
 // execWithSignals replaces this process with a new program, which starts with the signals ignored that a Go program in this state
 // ignores, and no others: execve resets a caught signal and keeps an ignored one, as in childSignals. It returns only when execve
-// fails, with every handler back.
+// fails, with every handler back. Until execve the rest of the program goes on, so a signal that only this process ignores gets
+// a handler that does nothing, which execve resets, and not its default: a write to a closed pipe would end the program there.
 private static unsafe Errno execWithSignals(uintptr argv0, uintptr argv, uintptr envv) {
     var (_, onlyIgnoredHere, ignoredByGo) = childSignals();
-    uint64 changed = onlyIgnoredHere | ignoredByGo;
-    // Room for the kernel's sigaction of each signal; the handler is its first word.
-    long* before = stackalloc long[64 * 8];
-    long* action = stackalloc long[8];
-
-    for (int sig = 1; sig <= 64; sig++) {
-        if ((changed >> (sig - 1) & 1) != 0) {
-            *action = (int)(ignoredByGo >> (sig - 1) & 1); // SIG_IGN is 1, SIG_DFL 0
-            RawSyscall6(SYS_RT_SIGACTION, (uintptr)sig, (uintptr)action, (uintptr)(before + (sig - 1) * 8), sizeof(long), 0, 0);
-        }
-    }
+    long[] ignoring = setSignals(onlyIgnoredHere, emptyHandler());
+    long[] handlers = setSignals(ignoredByGo, SIG_IGNʟ);
 
     var (_, _, err) = RawSyscall(SYS_EXECVE, argv0, argv, envv);
 
-    for (int sig = 1; sig <= 64; sig++) {
-        if ((changed >> (sig - 1) & 1) != 0) {
-            RawSyscall6(SYS_RT_SIGACTION, (uintptr)sig, (uintptr)(before + (sig - 1) * 8), 0, sizeof(long), 0, 0);
-        }
-    }
+    restoreSignals(ignoredByGo, handlers);
+    restoreSignals(onlyIgnoredHere, ignoring);
 
     return err;
 }
 
+private const nint SIG_IGNʟ = 1;
+
+// emptyHandler is a signal handler that does nothing: C's abs, which reads its one argument, the signal's number, and answers.
+private static nint emptyHandler() => NativeLibrary.GetExport(NativeLibrary.GetMainProgramHandle(), "abs");
+
+// setSignals gives each signal of a set a handler, and answers what restoreSignals puts back: the kernel's sigaction of each
+// signal, eight words, more than any processor's has. libc's signal restarts a system call the handler interrupts.
+private static unsafe long[] setSignals(uint64 set, nint handler) {
+    long[] before = set == 0 ? [] : new long[64 * 8];
+
+    fixed (long* actions = before) {
+        for (int sig = 1; sig <= 64; sig++) {
+            if ((set >> (sig - 1) & 1) != 0) {
+                RawSyscall6(SYS_RT_SIGACTION, (uintptr)sig, 0, (uintptr)(actions + (sig - 1) * 8), sizeof(long), 0, 0);
+                signalʟ(sig, handler);
+            }
+        }
+    }
+
+    return before;
+}
+
+private static unsafe void restoreSignals(uint64 set, long[] before) {
+    fixed (long* actions = before) {
+        for (int sig = 1; sig <= 64; sig++) {
+            if ((set >> (sig - 1) & 1) != 0) {
+                RawSyscall6(SYS_RT_SIGACTION, (uintptr)sig, (uintptr)(actions + (sig - 1) * 8), 0, sizeof(long), 0, 0);
+            }
+        }
+    }
+}
+
+[DllImport("libc", EntryPoint = "signal")]
+private static extern nint signalʟ(int sig, nint handler);
+
 // resetChildSignals is runtime_AfterForkInChild: the handlers of the parent go back to their default before any signal can
-// arrive, and the mask is empty, as posixSpawnForkExec leaves it.
-private static unsafe void resetChildSignals(childPlan child) {
-    var (caught, onlyIgnoredHere, ignoredByGo) = childSignals();
+// arrive, and then the mask is the one the forking thread had. Every signal is set, whatever its handler is now: another
+// goroutine, or the CLR, may install one between this list and clone, and it must not run in the child.
+private static unsafe void resetChildSignals(childPlan child, byte* savedMask) {
+    var (ignored, _, _) = childSignals();
     byte* standard = child.Buffer(64);
     byte* ignore = child.Buffer(64);
     *(long*)ignore = 1; // SIG_IGN
 
     for (int sig = 1; sig <= 64; sig++) {
-        uint64 bit = 1UL << (sig - 1);
-
-        if ((ignoredByGo & bit) != 0) {
-            child.Call(SYS_RT_SIGACTION, (uintptr)sig, (uintptr)ignore, 0, sizeof(long));
-        } else if (((caught | onlyIgnoredHere) & bit) != 0) {
-            child.Call(SYS_RT_SIGACTION, (uintptr)sig, (uintptr)standard, 0, sizeof(long));
+        if (sig is 9 or 19) {
+            continue; // SIGKILL and SIGSTOP have one disposition
         }
+        child.Call(SYS_RT_SIGACTION, (uintptr)sig, (uintptr)((ignored >> (sig - 1) & 1) != 0 ? ignore : standard), 0, sizeof(long));
     }
 
-    child.CallAnyway(SYS_RT_SIGPROCMASK, SIG_SETMASK, (uintptr)child.Buffer(sizeof(long)), 0, sizeof(long));
+    child.CallAnyway(SYS_RT_SIGPROCMASK, SIG_SETMASK, (uintptr)savedMask, 0, sizeof(long));
 }
 
 // writeChildFile opens, writes and closes a file in the child, as Go's child writes its ID mappings.

@@ -10,10 +10,12 @@ import (
 	"os"
 	"os/exec"
 	"os/signal"
+	"runtime"
 	"strings"
 	"sync"
 	"syscall"
 	"time"
+	"unsafe"
 )
 
 func child(name string) {
@@ -22,6 +24,26 @@ func child(name string) {
 		c.SysProcAttr = sys
 		out, err := c.CombinedOutput()
 		fmt.Printf("%s: %s %v\n", name, strings.Fields(string(out))[1], err)
+	}
+}
+
+// blocked starts children from a thread that blocks SIGUSR1 and SIGTERM: they start with the thread's mask.
+func blocked() {
+	runtime.LockOSThread()
+	defer runtime.UnlockOSThread()
+
+	const setMask = 2
+	var set, old uint64 = 1<<(syscall.SIGUSR1-1) | 1<<(syscall.SIGTERM-1), 0
+	syscall.RawSyscall6(syscall.SYS_RT_SIGPROCMASK, setMask, uintptr(unsafe.Pointer(&set)), uintptr(unsafe.Pointer(&old)), 8, 0, 0)
+	defer func() {
+		syscall.RawSyscall6(syscall.SYS_RT_SIGPROCMASK, setMask, uintptr(unsafe.Pointer(&old)), 0, 8, 0, 0)
+	}()
+
+	for _, sys := range []*syscall.SysProcAttr{nil, {Pdeathsig: syscall.SIGTERM}} {
+		c := exec.Command("grep", "SigBlk", "/proc/self/status")
+		c.SysProcAttr = sys
+		out, err := c.CombinedOutput()
+		fmt.Printf("blocked: %s %v\n", strings.Fields(string(out))[1], err)
 	}
 }
 
@@ -78,6 +100,7 @@ func main() {
 	}
 
 	child("plain")
+	blocked()
 
 	me, _ := os.Executable()
 

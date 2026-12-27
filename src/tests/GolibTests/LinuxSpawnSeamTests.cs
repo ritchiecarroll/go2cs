@@ -483,6 +483,70 @@ public class LinuxSpawnSeamTests
 
     // Spawns `printenv PWD` through the converted surface in dir, with PWD as its only environment entry, and
     // answers what it printed.
+    // The start of a child of a program that ignores a signal this process has a handler for, where the system grants no
+    // executable memory for the list of calls (exec_child_linux_impl.cs): posix_spawn starts it, while this process ignores the
+    // signal too. The child starts with it ignored, and the handler is back afterwards.
+    [TestMethod]
+    public void ASpawnedChildInheritsASignalOnlyTheProgramIgnores()
+    {
+        if (!RuntimeInformation.IsOSPlatform(OSPlatform.Linux))
+        {
+            Assert.Inconclusive("the posix_spawn seam is the linux flavor");
+            return;
+        }
+
+        const int SIGUSR2 = 12;
+        const ulong bit = 1UL << (SIGUSR2 - 1);
+        using PosixSignalRegistration handler = PosixSignalRegistration.Create((PosixSignal)SIGUSR2, static context => context.Cancel = true);
+        Assert.AreNotEqual(0UL, SignalSet("SigCgt", System.IO.File.ReadAllText("/proc/self/status")) & bit, "the handler is not installed");
+
+        var fds = new slice<nint>(new nint[2]);
+        error perr = syscall.Pipe2(fds, (nint)syscall.O_CLOEXEC);
+        Assert.IsNull(perr, $"pipe: {perr}");
+        object?[] arguments =
+        [
+            (@string)"/bin/cat", new slice<@string>(new @string[] { "cat"u8, "/proc/self/status"u8 }),
+            new go.syscall_package.ProcAttr { Files = new slice<uintptr>(new uintptr[] { 0, (uintptr)fds[1], 2 }) },
+            new go.syscall_package.SysProcAttr(), 0UL, bit
+        ];
+
+        System.Reflection.MethodInfo spawn = typeof(go.syscall_package).GetMethod("posixSpawnForkExec",
+            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!;
+        var (pid, err) = ((nint, error))spawn.Invoke(null, arguments)!;
+        syscall.Close(fds[1]);
+
+        string status = "";
+
+        try
+        {
+            Assert.IsNull(err, $"spawning cat failed: {err}");
+            var buffer = new slice<byte>(new byte[4096]);
+
+            while (syscall.Read(fds[0], buffer) is var (n, _) && n > 0)
+                status += System.Text.Encoding.UTF8.GetString(buffer.ToArray(), 0, (int)n);
+
+            ref var exit = ref heap(new go.syscall_package.WaitStatus(), out var Ꮡexit);
+            var (waited, werr) = syscall.Wait4(pid, Ꮡexit, 0, nil);
+            Assert.IsNull(werr, $"Wait4 failed: {werr}");
+            Assert.AreEqual(pid, waited, "Wait4 returned a different pid");
+        }
+        finally
+        {
+            syscall.Close(fds[0]);
+        }
+
+        Assert.AreEqual(bit, SignalSet("SigIgn", status) & bit, "the child must start with the signal ignored");
+        Assert.AreEqual(bit, SignalSet("SigCgt", System.IO.File.ReadAllText("/proc/self/status")) & bit, "the handler must be back");
+    }
+
+    // One of the signal sets of a /proc/PID/status text; a signal's bit is its number less one.
+    private static ulong SignalSet(string name, string status)
+    {
+        string line = Array.Find(status.Split('\n'), line => line.StartsWith(name + ":", StringComparison.Ordinal)) ?? "";
+        Assert.AreNotEqual("", line, $"no {name} in {status}");
+        return Convert.ToUInt64(line[(name.Length + 1)..].Trim(), 16);
+    }
+
     private static string ChildPwd(string printenv, string root, string dir, string pwd)
     {
         string output = System.IO.Path.Combine(root, "pwd-" + Guid.NewGuid().ToString("N"));

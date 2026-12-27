@@ -277,6 +277,7 @@ internal static unsafe class childCode {
         code.CopyTo(new Span<byte>((void*)page, code.Length));
 
         if (mprotectʟ(page, size, PROT_READ | PROT_EXEC) != 0) {
+            munmapʟ(page, size);
             return IntPtr.Zero;
         }
 
@@ -290,6 +291,9 @@ private static extern IntPtr mmapʟ(IntPtr addr, nint length, int prot, int flag
 
 [DllImport(libSystemB, EntryPoint = "mprotect", SetLastError = false)]
 private static extern int mprotectʟ(IntPtr addr, nint length, int prot);
+
+[DllImport(libSystemB, EntryPoint = "munmap", SetLastError = false)]
+private static extern int munmapʟ(IntPtr addr, nint length);
 
 [DllImport(libSystemB, SetLastError = false)]
 private static extern void sys_icache_invalidate(IntPtr start, nint length);
@@ -452,7 +456,7 @@ private static unsafe void childCalls(childPlan child, IntPtr argv0, IntPtr argv
 
     // Restore the signal mask. We do this after TIOCSPGRP to avoid
     // having the kernel send a SIGTTOU signal to the process group.
-    resetChildSignals(child);
+    resetChildSignals(child, savedMask);
 
     // Chroot
     if (sys.Chroot != ""u8) {
@@ -536,9 +540,9 @@ private static unsafe void childCalls(childPlan child, IntPtr argv0, IntPtr argv
 }
 
 // resetChildSignals is runtime_AfterForkInChild: the handlers of the parent go back to their default before any signal can
-// arrive, and the mask is empty, as posixSpawnForkExec leaves it. A signal that a Go process in this state ignores is ignored in
+// arrive, and then the mask is the one the forking thread had. A signal that a Go process in this state ignores is ignored in
 // the child, whatever the CLR has made of it here.
-private static unsafe void resetChildSignals(childPlan child) {
+private static unsafe void resetChildSignals(childPlan child, byte* savedMask) {
     // libSystem's sigaction: the handler, then the mask and the flags, four bytes each.
     byte* standard = child.Buffer(16);
     byte* ignore = child.Buffer(16);
@@ -551,7 +555,7 @@ private static unsafe void resetChildSignals(childPlan child) {
         child.Call("sigaction", (uintptr)sig, (uintptr)(Δruntime.signal_heldIgnored((uint32)sig) ? ignore : standard));
     }
 
-    child.CallAnyway("pthread_sigmask", SIG_SETMASK, (uintptr)child.Buffer(sizeof(uint)));
+    child.CallAnyway("pthread_sigmask", SIG_SETMASK, (uintptr)savedMask);
 }
 
 // childString answers value with a terminating zero.

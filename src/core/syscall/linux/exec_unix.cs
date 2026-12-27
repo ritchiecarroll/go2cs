@@ -217,15 +217,26 @@ internal static (nint pid, error err) forkExec(@string argv0, slice<@string> arg
         return (0, errorspkg.New(setcttySetButCttyNotˢ));
     }
 
+    // Go converts Chroot to C form with its other strings, and a NUL in it is EINVAL before anything starts.
+    if ((~sys).Chroot != ""u8) {
+        var (_, chrootErr) = BytePtrFromString((~sys).Chroot);
+        if (chrootErr != default!) {
+            return (0, chrootErr);
+        }
+    }
+
     // Most of SysProcAttr has no form in posix_spawn. A child that asks for such a field runs Go's own list of system
     // calls between clone and exec instead (exec_child_linux_impl.cs). So does the child of a program that ignores a signal
-    // this process has a handler for: posix_spawn can set a signal to its default and to nothing else.
+    // this process has a handler for: posix_spawn can set a signal to its default and to nothing else. Where the system
+    // grants no executable memory for the list, posixSpawnForkExec ignores such a signal in this process while it starts the
+    // child; that must not be done to the CLR's own signal, the first real-time one of the C library (34, musl's 35).
     var (_, onlyIgnoredHere, ignoredByGo) = childSignals();
-    if (needsChildPlan(ref (sys).DerefOrNull()) || ignoredByGo != 0) {
+    const uint64 runtimeSignals = 3UL << (34 - 1);
+    if (needsChildPlan(ref (sys).DerefOrNull()) || (ignoredByGo != 0 && (childCode.Entry != IntPtr.Zero || (ignoredByGo & runtimeSignals) != 0))) {
         return forkExecInChild(argv0, argv, ref attr, ref (sys).DerefOrNull());
     }
 
-    return posixSpawnForkExec(argv0, argv, ref attr, ref (sys).DerefOrNull(), onlyIgnoredHere);
+    return posixSpawnForkExec(argv0, argv, ref attr, ref (sys).DerefOrNull(), onlyIgnoredHere, ignoredByGo);
 }
 
 // Combination of fork and exec, careful to be thread safe.
@@ -475,13 +486,13 @@ internal static string? spawnCanonicalPath(string path) {
     }
 }
 
-internal static (nint pid, error err) posixSpawnForkExec(@string argv0, slice<@string> argv, ref ProcAttr attr, ref SysProcAttr sys, uint64 onlyIgnoredHere) {
+internal static (nint pid, error err) posixSpawnForkExec(@string argv0, slice<@string> argv, ref ProcAttr attr, ref SysProcAttr sys, uint64 onlyIgnoredHere, uint64 ignoredByGo) {
     // glibc's opaque control blocks, driven only through their init/destroy/add functions —
     // never by layout knowledge. The allocations are generous over the real glibc sizes
     // (file_actions 80, spawnattr 336, sigset_t 128 on linux-x64).
     IntPtr fileActions = IntPtr.Zero;
     IntPtr spawnAttr = IntPtr.Zero;
-    IntPtr sigsetEmpty = IntPtr.Zero;
+    IntPtr sigsetMask = IntPtr.Zero;
     IntPtr sigsetDefault = IntPtr.Zero;
     IntPtr pathz = IntPtr.Zero;
     IntPtr dirz = IntPtr.Zero;
@@ -591,14 +602,15 @@ internal static (nint pid, error err) posixSpawnForkExec(@string argv0, slice<@s
             }
         }
 
-        // Attributes: an EMPTY child signal mask (exec itself resets caught handlers to default,
-        // so the mask and any IGNORED disposition are the signal state that survives into the new
-        // image — an inherited CLR mask must not leak into a Go child; ignored signals follow
-        // below), plus the billed pgid/sid requests.
-        sigsetEmpty = System.Runtime.InteropServices.Marshal.AllocHGlobal(128);
-        sigemptyset(sigsetEmpty);
+        // Attributes: the child's signal mask is this thread's, as in Go (msigrestore). exec resets caught handlers to
+        // their default, so the mask and any IGNORED disposition are the signal state that survives into the new image; the
+        // ignored signals follow below. The CLR blocks no signal on the threads it runs managed code on. Then the
+        // billed pgid/sid requests.
+        sigsetMask = System.Runtime.InteropServices.Marshal.AllocHGlobal(128);
+        sigemptyset(sigsetMask);
+        pthread_sigmask(SIG_BLOCK, IntPtr.Zero, sigsetMask);
         short flags = POSIX_SPAWN_SETSIGMASK;
-        rc = posix_spawnattr_setsigmask(spawnAttr, sigsetEmpty);
+        rc = posix_spawnattr_setsigmask(spawnAttr, sigsetMask);
         if (rc != 0) {
             return (0, (Errno)(uintptr)rc);
         }
@@ -642,7 +654,11 @@ internal static (nint pid, error err) posixSpawnForkExec(@string argv0, slice<@s
         acquireForkLock();
         int childPid;
         try {
+            // A signal the program ignores and this process has a handler for, one that drops it: the child inherits an
+            // ignored signal, so this process ignores it too for the length of the call.
+            long[] handlers = setSignals(ignoredByGo, SIG_IGNʟ);
             rc = posix_spawn(out childPid, pathz, fileActions, spawnAttr, argvVec, envVec);
+            restoreSignals(ignoredByGo, handlers);
         }
         finally {
             releaseForkLock();
@@ -746,8 +762,8 @@ internal static (nint pid, error err) posixSpawnForkExec(@string argv0, slice<@s
         return (childPid, default!);
     }
     finally {
-        if (sigsetEmpty != IntPtr.Zero) {
-            System.Runtime.InteropServices.Marshal.FreeHGlobal(sigsetEmpty);
+        if (sigsetMask != IntPtr.Zero) {
+            System.Runtime.InteropServices.Marshal.FreeHGlobal(sigsetMask);
         }
         if (sigsetDefault != IntPtr.Zero) {
             System.Runtime.InteropServices.Marshal.FreeHGlobal(sigsetDefault);
