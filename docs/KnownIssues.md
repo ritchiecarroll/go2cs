@@ -251,6 +251,11 @@ moved by arithmetic to a pointer field beside it is not recognized: the load ans
 .NET reference, both **with no message**, and NewAt over the number of a field beside a pointer reads a zero, **with no message**.
 go2cs 1.26.11.1 also reads a wrong map through such a pointer **with no message**.
 
+In 1.26.12.1 the pointer that reflect answers for a slice or a string carries its number only, so
+`reflect.NewAt(v.Type().Elem(), v.UnsafePointer())` reads a zero element and loses a write, both **with no message**. On that
+version take the element's own pointer, `v.Index(0).Addr().UnsafePointer()`. From 1.26.12.2 on, `v.UnsafePointer()` reads and
+writes the element.
+
 Tracked in [#70](https://github.com/ritchiecarroll/go2cs/issues/70).
 <!-- 2026-12-24 (P5, 20261224T041626Z, linux/amd64 at f335ab415f): Go 7; 1.26.11.1 panics by name; here 140065337509224. A refusal
      by the block of the heap (b5a190eace) was left out: the A reviewer measured that it refuses 12 of 18 loads and stores that
