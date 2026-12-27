@@ -882,7 +882,7 @@ func processTestConversion(inputPath, outputPath string, options Options) (err e
 	compileExcluded := selectCompileExcludedTestFiles(internal, external)
 
 	projectName, projectNamespace := getProjectName(inputPath, options)
-	projectNamespace = namespaceWithDirectorySegment(projectNamespace, production.PkgPath, production.Name)
+	projectNamespace = namespaceWithDirectorySegment(projectNamespace, production.PkgPath, production.Name, production.Dir)
 	supported := hashset.NewHashSet(supportedTestCapabilities())
 	testInfoPath := filepath.Join(outputPath, testPackageInfoFileName)
 
