@@ -31,7 +31,7 @@ internal static I back(int8 n) { return n; }
 ```
 <!-- source: src/tests/Behavioral/NamedEmptyInterface/package_info.cs:70 -->
 ```csharp
-    [GoLocalName("I")] public partial interface Iᴅ {}
+    [GoLocalName("I", Stored = typeof(object))] public partial interface Iᴅ {}
 ```
 
 Emitted as a nested C# interface instead, it holds nothing, because no primitive or converted struct
