@@ -39,6 +39,9 @@ using System.Runtime.CompilerServices;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<H, Speaker>(Promoted = true)]
+[assembly: GoImplement<H, Speaker>]
+[assembly: GoImplement<Num, G<nint>>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -46,6 +49,7 @@ using System.Runtime.CompilerServices;
 
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(H))]
 [assembly: GoFieldAccess(typeof(PT))]
 [assembly: GoFieldAccess(typeof(inner))]
 [assembly: GoFieldAccess(typeof(node))]
@@ -58,7 +62,8 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AA0UABYugoKAkoKClICAooCAooCAooCAooCAooCAooCAooCAooCAooCAooCAooCAooCAooCAooCAooCAooCAoqCAooCAgKKAgICigICAooCAgKKAgICAooCAooCAooCQooCAkKKAkKKAgICigpSUgoKCpoKklIKUpICAgJCigICAkKKggJCAgJKggICigICAoqKCgqSAgICkgICigICigICigICigICigICigICigICigICigICigICigICigICigICigICigICigICigoKCgoK2gICiwICioICioICApJSCgICAtICAgKKAgKKAgICigICAooCAgKKAgICigICAooCAopKggICigICA9IIADCCykJKQpICSgJKAgJKAkoCSgJKApICSgJKAooCSgJKAkoCSgJKAgJKAkoCSgJKAkoCSgJKAkoCSgJKAkoCigJKAkoCSgJKAkoCAgKKAgICQkoCAkoCAkoDQgICkooLMgJDUkJKQkqCSoJKgkpCkgICAgJKCkICAkoCAgA==", "35-35:1;90-90:1;91-91:1;92-92:1;135-135:1;167-167:1;168-168:2;170-170:3;171-171:4;172-172:5;173-173:6;174-174:7;175-175:8;176-176:9;178-178:10;179-179:11;180-180:12;181-181:13;182-182:14;183-183:15;184-184:16;185-185:17;186-186:18;187-187:19;188-188:20;189-189:21;190-190:22;191-191:23;192-192:24;193-193:25;194-194:26;195-195:27;196-196:28;197-197:29;198-198:30;199-199:31;200-200:32;201-201:33;202-202:34;203-203:35;203-203:35.1;204-204:36;204-204:36.1;205-205:37;206-206:38;207-207:39;217-217:40;217-217:41;219-219:42;220-220:43;221-221:44;222-222:45;223-223:46;224-224:47;226-226:48;228-228:49;229-229:50", "", "", "", "39:39,40:9,246:52,247:9")]
+[assembly: GoPositionMap("main.go", "main.cs", "AA0UABYugoKAkoKClICAooCAooCAooCAooCAooCAooCAooCAooCAooCAooCAooCAooCAooCAooCAooCAooCAoqCAooCAgKKAgICigICAooCAgKKAgICAooCAooCAooCQooCAkKKAkKKAgICigpSUgoKCpoKklIKUpICAgJCigICAkKKggJCAgJKggICigICAoqKCgqSAgICkgICigICigICigICigICigICigICigICigICigICigICigICigICigICigICigICigICigoKCgoK2gICiwICioICioICApJSCgICAtICAgKKAgKKAgICigICAooCAgKKAgICigICAooCAopKggICigICA9IIADCCykJKQpICSgJKAgJKAkoCSgJKApICSgJKAooCSgJKAkoCSgJKAgJKAkoCSgJKAkoCSgJKAkoCSgJKAkoCigJKAkoCSgJKAkoCAgKKAgICQkoCAkoCAkoDQgICkooLMgJDUkJKQkqCSoJKgkpCkgICAgJKCkICAkoCAgJI=", "35-35:1;90-90:1;91-91:1;92-92:1;135-135:1;167-167:1;168-168:2;170-170:3;171-171:4;172-172:5;173-173:6;174-174:7;175-175:8;176-176:9;178-178:10;179-179:11;180-180:12;181-181:13;182-182:14;183-183:15;184-184:16;185-185:17;186-186:18;187-187:19;188-188:20;189-189:21;190-190:22;191-191:23;192-192:24;193-193:25;194-194:26;195-195:27;196-196:28;197-197:29;198-198:30;199-199:31;200-200:32;201-201:33;202-202:34;203-203:35;203-203:35.1;204-204:36;204-204:36.1;205-205:37;206-206:38;207-207:39;217-217:40;217-217:41;219-219:42;220-220:43;221-221:44;222-222:45;223-223:46;224-224:47;226-226:48;228-228:49;229-229:50", "", "", "", "39:39,40:9,246:52,247:9")]
+[assembly: GoPositionMap("methodvalues.go", "methodvalues.cs", "ABgogtgACg6AgJKAgKSCgoCSgqSAgOiAgMaCgoKCkKCSkKCSkLKQkpCAkpCgkpCAgJKAgICSkICSkICSkJKQsKKQsICSkICQkqCAgKCAkpCgkpCAkpCAkpCAkpCgkoCQgJKAgKCSgICgkoCAoJKAgKCSgICgkoCAoJKCgoCSgJKAkpKCooKmkKCQkJKQgJCggJKCkLCSkKCSgpCwkoKCkJCSkJCSkA==", "37-37:1;52-52:1;53-53:2;54-54:3;55-55:4;56-56:5;57-57:6;58-58:7;59-59:8;60-60:9;61-61:10;62-62:11;63-63:12;64-64:13;65-65:14;66-66:15;67-67:16;68-68:17;69-69:18;70-70:19;71-71:20;72-72:21;73-73:22;74-74:23;75-75:24;76-76:25;77-77:26;78-78:27;81-81:28;82-82:29;83-83:30;84-90:31;91-91:32;91-91:32.1;92-92:33;92-92:33.1;94-94:34;95-95:35;97-97:36;100-100:37;101-101:38;102-102:39", "94=main.Num.Get;97=main.S.Sum;100=main.S.Sum;101=main.S.Sum;102=main.S.Sum", "", "", "54:41,55:9")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -79,7 +84,15 @@ public static partial class main_package
     internal partial struct holder {}
     [GoBoxViews] internal partial struct inner {}
     internal partial struct main_methods {}
+    public partial interface G<T> {}
+    public partial interface Speaker {}
+    public partial struct D {}
+    public partial struct E {}
+    public partial struct EP {}
+    public partial struct H {}
+    public partial struct Num {}
     public partial struct PT {}
+    public partial struct S {}
     [GoBoxViews] [GoValueClone("a")] public partial struct node {}
     // </TypeAccessibility>
 
@@ -90,7 +103,9 @@ public static partial class main_package
     // item of the project guarantees.
 
     // <ImportInitializers>
+    [GoInit] internal static void initᴛᴛimportꓸerrors() => builtin.initPackage(typeof(errors_package));
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
+    [GoInit] internal static void initᴛᴛimportꓸio() => builtin.initPackage(typeof(io_package));
     // </ImportInitializers>
 }
 

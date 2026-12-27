@@ -5,3 +5,7 @@
 [/main.cs]
 # CS0649: darwin linux windows
 dotnet_diagnostic.CS0649.severity = none
+
+[/methodvalues.cs]
+# CS0649: darwin linux windows
+dotnet_diagnostic.CS0649.severity = none

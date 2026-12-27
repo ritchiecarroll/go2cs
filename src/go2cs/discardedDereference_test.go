@@ -89,3 +89,49 @@ func main() {
 		}
 	}
 }
+
+func TestAnUnusedMethodValueChecksItsInterface(t *testing.T) {
+	const source = `package main
+
+type speaker interface{ speak() string }
+
+func local(s speaker)            { f := s.speak; _ = f }
+func typed(s speaker)            { var f func() string = s.speak; _ = f }
+func assigned(s speaker)         { var f func() string; f = s.speak; _ = f }
+func blank(s speaker)            { _ = s.speak }
+func parens(s speaker)           { _ = (s.speak) }
+func called(s speaker) string    { f := s.speak; return f() }
+func compared(s speaker) bool    { f := s.speak; return f != nil }
+func generic[T speaker](s T)     { f := s.speak; _ = f }
+
+var global = func(s speaker) { f := s.speak; _ = f }
+
+func main() {
+	local(nil)
+	typed(nil)
+	assigned(nil)
+	blank(nil)
+	parens(nil)
+	println(called(nil), compared(nil))
+	generic[speaker](nil)
+	global(nil)
+}
+`
+
+	text := readGenerated(t, filepath.Join(convertKnownIssueModule(t, "unusedvalue", map[string]string{"main.go": source}), "main.cs"))
+
+	for name, count := range map[string]int{
+		"void local(": 1, "void typed(": 1, "void assigned(": 1, "void blank(": 1, "void parens(": 1, "string called(": 0,
+		"bool compared(": 0, "void generic<": 0, "global = ": 1,
+	} {
+		_, after, found := strings.Cut(text, name)
+
+		if !found {
+			t.Fatalf("no %s:\n%s", name, text)
+		}
+
+		if body, _, _ := strings.Cut(after, "\ninternal static "); strings.Count(body, "builtin.nonnil(s).speak") != count {
+			t.Errorf("%s: want the check %d times:\n%s", name, count, body)
+		}
+	}
+}
