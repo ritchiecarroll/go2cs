@@ -8,9 +8,9 @@ their full text.
 
 ---
 
-## December XX, 2026 — A small release repairs three faults of 1.26.12.1, and more wrong results that gave no error
+## December 28, 2026 — A small release repairs three faults of 1.26.12.1, and more wrong results that gave no error
 
-<!-- HELD for release day: "December XX" becomes the publish date, here and in the README's anchor. 2026-12-27 (C5): COORD's draft
+<!-- The date is the publish day; it was set on 2026-12-27, and another day changes it here, in the README block and in its anchor. 2026-12-27 (C5): COORD's draft
      (019297baa1), each sentence read against its commit and run where a Linux machine can run it; what was run is in C5's
      report. -->
 
@@ -87,9 +87,6 @@ with the other system's flags, and can empty a file that exists. It says so now 
 
 **Faster:** taking the address of a slice's element through `unsafe`, as WebSocket libraries do for every message, takes about a
 third of the time.
-
-**Less disk for a large module:** a build can leave out gigabytes of copies that no program reads. The switch is for modules that
-bring no `golang.org/x` packages of their own ([Less disk for a build](ConvertingAModule.md#less-disk-for-a-build)).
 
 Nothing public was removed from the `go.*` packages, so your own C# code over them keeps building. If you come from a release
 before 1.26.12.1, read
@@ -1333,7 +1330,7 @@ reported it abandoned instead of its own result. `t.Deadline()` now reports the 
      time"; GolibTests ProfilerOwnAllocationTests, child-process bound; found as an 84-minute hang of GolibTests Debug in
      batch 283's battery; no platform named). GOARCH: merge 26186c1739 (28cfcf657e darwin, 030725e30e windows: Windows on
      Arm UNMEASURED, no package ships for it; osx-arm64 debug/buildinfo 211, net/http/pprof 15, go/build 57, gcimporter
-     634 validate per the merge subject); KnownIssues.md:9073-9077#432991 already describes the behaviour (re-cited 2026-12-04 at the 1.26.11.2 release, and 2026-12-18 for the #43 move, where
+     634 validate per the merge subject); KnownIssues.md:9206-9210#432991 already describes the behaviour (re-cited 2026-12-04 at the 1.26.11.2 release, and 2026-12-18 for the #43 move, where
      the entry, condensed, moved under Issues in older versions); NEWS 1.26.10.3 (line
      229) called it planned work. FuncForPC: merge 40b021f8c4 (b20b20c5db; rows read as master on linux, darwin both
      RIDs and windows). os.Args: merge 813f55b5e8 (6a87a161f4: GolibTests WindowsCommandLineTests, windows/amd64; the
