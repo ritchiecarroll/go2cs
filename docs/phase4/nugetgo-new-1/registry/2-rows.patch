@@ -1,0 +1,30 @@
+diff --git a/v1/mappings.txt b/v1/mappings.txt
+index 1218820..4fa0f8a 100644
+--- a/v1/mappings.txt
++++ b/v1/mappings.txt
+@@ -27,12 +27,25 @@
+ # Rows are sorted by module-path. See CONTRIBUTING.md for how rows are added and reviewed.
+ #
+ # module-path	nuget-id	status	source-repo	registered	contact
++filippo.io/edwards25519	nugetgo.filippo.io.edwards25519	community	https://github.com/ritchiecarroll/edwards25519-cs	2026-12-27	ritchiecarroll
++github.com/BurntSushi/toml	nugetgo.github.com.BurntSushi.toml	community	https://github.com/ritchiecarroll/toml-cs	2026-12-27	ritchiecarroll
+ github.com/golang-jwt/jwt/v5	nugetgo.github.com.golang-jwt.jwt.v5	community	https://github.com/ritchiecarroll/jwt-cs	2026-10-10	ritchiecarroll
+ github.com/google/uuid	nugetgo.github.com.google.uuid	community	https://github.com/ritchiecarroll/uuid-cs	2026-10-10	ritchiecarroll
++github.com/gorilla/mux	nugetgo.github.com.gorilla.mux	community	https://github.com/ritchiecarroll/gorilla-mux-cs	2026-12-27	ritchiecarroll
+ github.com/inconshreveable/mousetrap	nugetgo.github.com.inconshreveable.mousetrap	community	https://github.com/ritchiecarroll/mousetrap-cs	2026-10-26	ritchiecarroll
+ github.com/itchyny/gojq	nugetgo.github.com.itchyny.gojq	community	https://github.com/ritchiecarroll/gojq-cs	2026-11-09	ritchiecarroll
+ github.com/itchyny/timefmt-go	nugetgo.github.com.itchyny.timefmt-go	community	https://github.com/ritchiecarroll/timefmt-go-cs	2026-11-09	ritchiecarroll
++github.com/joho/godotenv	nugetgo.github.com.joho.godotenv	community	https://github.com/ritchiecarroll/godotenv-cs	2026-12-27	ritchiecarroll
++github.com/pkg/errors	nugetgo.github.com.pkg.errors	community	https://github.com/ritchiecarroll/pkg-errors-cs	2026-12-27	ritchiecarroll
+ github.com/ritchiecarroll/hashset	nugetgo.github.com.ritchiecarroll.hashset	canonical	https://github.com/ritchiecarroll/hashset-cs	2026-10-09	ritchiecarroll
++github.com/rs/cors	nugetgo.github.com.rs.cors	community	https://github.com/ritchiecarroll/cors-cs	2026-12-27	ritchiecarroll
+ github.com/spf13/cobra	nugetgo.github.com.spf13.cobra	community	https://github.com/ritchiecarroll/cobra-cs	2026-10-26	ritchiecarroll
+ github.com/spf13/pflag	nugetgo.github.com.spf13.pflag	community	https://github.com/ritchiecarroll/pflag-cs	2026-10-14	ritchiecarroll
++github.com/stretchr/objx	nugetgo.github.com.stretchr.objx	community	https://github.com/ritchiecarroll/objx-cs	2026-12-27	ritchiecarroll
++github.com/stretchr/testify	nugetgo.github.com.stretchr.testify	community	https://github.com/ritchiecarroll/testify-cs	2026-12-27	ritchiecarroll
++go.uber.org/multierr	nugetgo.go.uber.org.multierr	community	https://github.com/ritchiecarroll/multierr-cs	2026-12-27	ritchiecarroll
++go.uber.org/zap	nugetgo.go.uber.org.zap	community	https://github.com/ritchiecarroll/zap-cs	2026-12-27	ritchiecarroll
++go.yaml.in/yaml/v3	nugetgo.go.yaml.in.yaml.v3	community	https://github.com/ritchiecarroll/go-yaml-v3-cs	2026-12-27	ritchiecarroll
+ golang.org/x/sync	nugetgo.golang.org.x.sync	community	https://github.com/ritchiecarroll/sync-cs	2026-10-14	ritchiecarroll
++golang.org/x/time	nugetgo.golang.org.x.time	community	https://github.com/ritchiecarroll/time-cs	2026-12-27	ritchiecarroll
++gopkg.in/yaml.v3	nugetgo.gopkg.in.yaml.v3	community	https://github.com/ritchiecarroll/gopkg-yaml-v3-cs	2026-12-27	ritchiecarroll

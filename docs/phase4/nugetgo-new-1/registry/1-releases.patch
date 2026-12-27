@@ -1,0 +1,10 @@
+diff --git a/cmd/sitegen/go2cs-releases.txt b/cmd/sitegen/go2cs-releases.txt
+index 129f15f..f48d610 100644
+--- a/cmd/sitegen/go2cs-releases.txt
++++ b/cmd/sitegen/go2cs-releases.txt
+@@ -9,3 +9,5 @@
+ 1.26.10.1
+ 1.26.10.2
+ 1.26.10.3
++1.26.11.1
++1.26.12.1
