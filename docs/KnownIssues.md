@@ -984,6 +984,7 @@ slice, `xs := []*int{&n}` and `unsafe.Slice(&xs[0], 1)`, or convert the elements
 <a id="the-packages-do-not-ship-linux-arm64"></a>
 
 Tracked in [#101](https://github.com/ritchiecarroll/go2cs/issues/101).
+
 ## <a id="some-widely-used-modules-do-not-convert-yet"></a>Some widely used modules do not convert yet {#some-widely-used-modules-do-not-convert-yet}
 
 **Symptom.** Converting one of the modules below, or a program that imports a listed package, ends with exit code 1.
@@ -1485,7 +1486,6 @@ Tracked in [#99](https://github.com/ritchiecarroll/go2cs/issues/99).
      `*p` and unsafe.Slice(&d[i], 8) as Go; `d[i:j]`, `d[i:j:k]` "native-backed slice: length 281474976710655 exceeds the
      2147483591-element window"; `d[i]` as a value "has no array<T> to dereference" (its advice, `p[:]`, is refused for this
      length). GolibTests AnElementOfAnArrayLongerThanASpanIsTakenAtItsAddress. -->
-
 
 ## <a id="a-project-converted-with-an-earlier-release-takes-newer-go-packages"></a>A project converted with an earlier release takes newer go.* packages and does not build {#a-project-converted-with-an-earlier-release-takes-newer-go-packages}
 
@@ -2047,7 +2047,6 @@ the same space there, and it has neither `-probe-cache` nor `GO2CS_PROBE_CACHE`.
      the hint off, collectStackAppendHints returns before any harvest, so no probe build runs and the cache directory is
      never created (TestStackAppendOffRunsNoProbe, with the gate removed it reads 4 harvests and the cache created). -->
 
-
 ## <a id="by-default-cap-after-appending-to-a-slice-that-does-not-escape-can-differ-from-go"></a>By default, `cap()` after appending to a slice that does not escape can differ from Go {#by-default-cap-after-appending-to-a-slice-that-does-not-escape-can-differ-from-go}
 
 **Symptom.** In a program converted without `-stdlib` or `-tests`, `cap()` of a slice built by `append` inside one
@@ -2312,9 +2311,6 @@ something an earlier operand reads, so most statements match Go
 These forms keep C#'s left-to-right order:
 - a `case` expression of a `switch` (the switch's own tag is covered);
 - a package-level variable's initializer;
-- the left side of an assignment from a call with several results: `p.a, p.b = f()` finds `p` before `f` runs, so where
-  `f` replaces `p` the values go to the old one. Take the results into variables first: `a, b := f()`, then
-  `p.a, p.b = a, b`;
 <!-- 2026-12-02 (P5, the pin census, COORD 20261201T235612Z MUST-FIX 1): retired the bullet "a statement in which a
      call whose several results pass straight into another call, such as `sum(two())`, would have to move, as in
      `x := g + sum(two())`." C2's spread chain (769bb7ecd3, which this branch carries through its merge of H 244f35da59) moves
@@ -2409,7 +2405,7 @@ Tracked in [#45](https://github.com/ritchiecarroll/go2cs/issues/45).
      `(var aᴛ1, a[0]) = (d.Clone(), 10); a.Assign(aᴛ1);`, the whole value's in-place store after the tuple. Each form
      here was run beside go1.26.12: ten forms, eight wrong, the element-first one and the two-statement one as Go. -->
 
-## <a id="a-func-result-stored-beside-the-index-it-uses-can-land-in-another-element"></a>A func result stored in one statement with the index it uses can land in another element {#a-func-result-stored-beside-the-index-it-uses-can-land-in-another-element}
+## <a id="a-func-result-stored-beside-the-index-it-uses-can-land-in-another-element"></a>With go2cs 1.26.12.1, a func result stored in one statement with the index it uses can land in another element {#a-func-result-stored-beside-the-index-it-uses-can-land-in-another-element}
 
 **Symptom.** One statement stores the results of a call in an element of a slice and in the element's own index, and the
 func value lands in the wrong element. With `type F func() int`, `f` a `[]F` and `fn` returning `(func() int, int)`,
@@ -2429,15 +2425,17 @@ It takes both of these:
 **Cause.** C# converts no element of a tuple from one delegate type to another. go2cs therefore takes the func into a temporary
 and stores it, converted, after the rest of the statement, when `i` already has its new value.
 
-**Workaround.** Assign to variables first, and then store: `g, n := fn()`, then `f[i] = g` and `i = n`.
+**Fixed in the release after 1.26.12.1.** A call inside a target runs before the call on the right side, as in Go.
+
+**Workaround on 1.26.12.1.** Assign to variables first, and then store: `g, n := fn()`, then `f[i] = g` and `i = n`.
 
 Tracked in [#62](https://github.com/ritchiecarroll/go2cs/issues/62).
-<!-- 2026-12-26 (P5, J384): COORD's ruling 20261226T133344Z, an entry in this release and the cure after it. Run beside go run at
+<!-- 2026-12-26 (P5, J384): COORD's ruling 20261226T133344Z, an entry in 1.26.12.1 and the cure after it. Run beside go run at
      1.26.12 on linux/amd64, and by COORD on Windows: the slice, map and field forms differ, silently; the same three as Go
      with 1.26.11.1. The arm is visitAssignStmt.go's "A tuple element a call delivers as one func type" (b76806abac), and
      typeParamTupleElement beside it. The cure and its row TupleTargetOrder: claude/p5-day-tuple-target-order. -->
 
-## <a id="a-nil-pointer-from-a-call-with-several-results-can-become-a-nil-any"></a>A nil pointer from a call with several results can become a nil `any` {#a-nil-pointer-from-a-call-with-several-results-can-become-a-nil-any}
+## <a id="a-nil-pointer-from-a-call-with-several-results-can-become-a-nil-any"></a>With go2cs 1.26.12.1 or earlier, a nil pointer from a call with several results can become a nil `any` {#a-nil-pointer-from-a-call-with-several-results-can-become-a-nil-any}
 
 **Symptom.** A call returns several results, one of them a nil pointer, and an assignment stores it in a variable of type `any`.
 Go keeps the pointer's type, so the `any` is not nil. In the converted program it is nil, and nothing reports it. With an `f`
@@ -2456,10 +2454,15 @@ A nil func does the same. So do a field, an element or a map entry of type `any`
 `x = one()`, `return f()`, `use(f())` and `var x, e any = f()`. go2cs 1.26.11.1 does the same, and is wrong for the last two as
 well.
 
-**Cause.** go2cs gives a nil pointer its type where the pointer becomes an `any`, and it does not do so for the results of a call
-that one assignment stores together.
+A loop that assigns a pointer to an existing variable of another interface type, `for _, s = range ps` with `var s fmt.Stringer`,
+does not build (`CS0266`).
 
-**Workaround.** Take the result in a variable of its own type, and then assign: `p, err := f()`, then `x = p`.
+**Cause.** go2cs gave a nil pointer its type where the pointer becomes an `any`, and did not do so for the results of a call that
+one assignment stores together.
+
+**Fixed in the release after 1.26.12.1.**
+
+**Workaround on 1.26.12.1 or earlier.** Take the result in a variable of its own type, and then assign: `p, err := f()`, then `x = p`.
 
 Tracked in [#63](https://github.com/ritchiecarroll/go2cs/issues/63).
 <!-- 2026-12-26 (P5, J388; COORD's yes 20261226T173834Z). Run beside go run at 1.26.12 on linux/amd64, with the packages of the
@@ -3123,6 +3126,7 @@ Tracked in [#105](https://github.com/ritchiecarroll/go2cs/issues/105) and [#161]
      Since P3 MUST-FIX 1, a converted program's own test host and a C# host
      of a program run the program's initialization at once from its module initializer (initProgram), so the second
      limit now covers them too, as its Symptom line says: .NET's order, and the goroutine that waits from `init`. -->
+
 ## <a id="another-packages-unexported-interface-method-met-through-an-embedded-struct-is-refused"></a>Another package's unexported interface method, met through an embedded struct, is refused {#another-packages-unexported-interface-method-met-through-an-embedded-struct-is-refused}
 
 **Symptom.** Converting a package stops with error `GO2CS2016` at a conversion such as `lib.CallM(u)` or
@@ -5309,6 +5313,7 @@ Tracked in [#142](https://github.com/ritchiecarroll/go2cs/issues/142).
      The two plain-function arms are what train 29's function refusals name; the first of them is the ruled
      follow-up. The working shape, a function that hands P to a generic type whose methods use P as a value, is the
      behavioral row PointerCoreTypeDynamic, which lands with the seated branch. -->
+
 ## <a id="a-struct-that-embeds-an-interface-panics-in-another-packages-generic-type"></a>A struct that embeds an interface panics as the type argument of another package's generic type {#a-struct-that-embeds-an-interface-panics-in-another-packages-generic-type}
 
 **Symptom.** New in go2cs 1.26.12.1. A struct has a method only from an interface that it embeds, and the struct is the type
@@ -8242,6 +8247,7 @@ the methods the target needs: `type ints struct{ g ifc.Getter[[]int] }` with a `
      not run: nuget-1.26.11.1's valueAdapterTypeRef (interfaceConversion.go, lines 1086 to 1112 at that tag) composes
      the adapter's class name from the source type name with its type arguments, the spelling measured red (CS1002)
      at the seat base. -->
+
 ## <a id="with-go2cs-126111-or-earlier-array-views-through-a-defined-pointer-type"></a>With go2cs 1.26.11.1 or earlier, views of an array through a defined pointer type do not follow Go {#with-go2cs-126111-or-earlier-array-views-through-a-defined-pointer-type}
 
 **Symptom.** A view of memory as an array, `(*[N]T)(p)`, where `p` has a defined type, fails in four shapes:
@@ -9215,3 +9221,19 @@ new one. It then compared the element with itself, and a func that is not nil is
      TestUnstableRestore and TestUnstableNextSnapshot/1 compare a raftpb.Snapshot with its proto.Clone through
      require.Equal. Run on linux with packages 1.26.11.1 and 1.26.12.1-ci.51687992725: false in both, and proto.Equal
      true. Guard: behavioral row DeepEqual, the lines over infoAt and nans, red at 1e78772c53. -->
+
+## <a id="with-go2cs-126121-or-earlier-the-left-side-of-an-assignment-from-a-call-is-read-before-the-call"></a>With go2cs 1.26.12.1 or earlier, the left side of an assignment from a call is read before the call {#with-go2cs-126121-or-earlier-the-left-side-of-an-assignment-from-a-call-is-read-before-the-call}
+
+**Symptom.** An assignment takes several results of one call, and the call changes a variable that the left side reads.
+`p.a, p.b = f()` finds `p` before `f` runs, so where `f` replaces `p` the values go to the old one, and nothing reports it.
+Go stores into the new one. It is the same for an index, a key or a slice that `f` replaces, as in `rows[i], ok = f()`.
+
+**Cause.** Go's compiler runs the call first and reads the other operands after it. A C# tuple assignment reads the operands
+of its left side first.
+
+**Fixed in the release after 1.26.12.1**: where the call can change something the left side reads, its results go into
+variables first.
+
+**Workaround on 1.26.12.1 or earlier.** Take the results into variables yourself: `a, b := f()`, then `p.a, p.b = a, b`.
+<!-- 2026-12-26 (P5, claude/p5-jan-tuple-call-order): moved here from the list of "In a few statement forms, a variable read
+     beside a call can see its value from before the call". Guard: behavioral row TupleTargetOrder, calls.go. -->

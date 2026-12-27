@@ -2688,6 +2688,16 @@ on a channel whose element type is directional, and a variadic argument after th
 slots are recorded once per file (`markChanDirNarrowSlots`) and `convExpr` re-stamps whichever path
 renders the value. Guarded by `ChanDirectionLiterals`.
 
+A result of a multi-value expression narrows too, though a C# tuple converts no element: `r, w = two()`, with `two`
+returning `(chan int, chan int)`, takes each result into a temporary and stamps the store, `(var rᴛ1, var wᴛ1) = two();
+r = rᴛ1.AsRecvOnly(); w = wᴛ1.AsSendOnly();`. The same holds for `var r, w T = two()`, a call returned or passed whole
+(`return two()`, `use(two())`), the comma-ok forms, a `select` receive into a variable, and the variables a `range` clause
+assigns. A target with operands of its own, `m[k], n = next()`, takes the forms that a
+[func value](struct-types.md) takes there: the results first, then the whole assignment with the element stamped on the
+right. An `any` boundary reads the direction from the static type,
+so only a generic function, `func f[T any](v T)`, showed the loss: `reflect.TypeOf(v)` printed `chan int`, and a type
+switch on `any(v)` took the `chan int` case. Guarded by `ChanDirectionTuples`.
+
 A value of a DEFINED channel type (`type C chan int`, or the already directional `type RC <-chan int`) narrows the same way at every one of these positions, but it is
 a go2cs-gen wrapper with no cargo of its own, so it is first cast to its underlying channel:
 `((channel<nint>)(dc)).AsRecvOnly()`. And the zero value of an address-taken directional local is the directional
