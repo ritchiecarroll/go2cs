@@ -3452,6 +3452,12 @@ public class ImplementGenerator : ISourceGenerator
         if (CarriesOperatorConstraints(interfaceDef))
             return;
 
+        // The same holds where the term is on the interface's own parameter (`type Num[T ~int | ~int64] interface{ Add(T) T }`):
+        // its clause asks T for the term's operators and a parameterless constructor, which a proxy class does not have (CS0310,
+        // CS0311), and Go gives Num no pointer argument either.
+        if (interfaceDef.TypeParameters[0].HasConstructorConstraint)
+            return;
+
         string proxyName = GenericConstraintProxyName(interfaceDef);
         string proxyRef = $"{proxyName}<{GenericProxyElement}>";
         string boxRef = $"{PointerPrefix}<{GenericProxyElement}>";

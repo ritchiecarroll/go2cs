@@ -87,6 +87,86 @@ func use() {
 	}
 }
 
+// TestShapeWitnessSelectsForeignTerms: a generic whose constraint has methods, and whose type set names a type of a package
+// other than the interface's, takes a witness where the package calls it with such a type or exports it, however the
+// constraint spells the methods. One whose terms the interface's own package declares, or that belong to no package, keeps
+// its nominal clause.
+func TestShapeWitnessSelectsForeignTerms(t *testing.T) {
+	const fixture = `package terms
+
+import (
+	"io/fs"
+	"time"
+)
+
+type own int64
+
+func (o own) String() string { return "own" }
+
+type types interface{ own | time.Duration }
+
+type shower interface{ String() string }
+
+type both interface {
+	types
+	String() string
+}
+
+type rounder[T types] interface{ Round(T) T }
+
+func inPlace[T interface { time.Duration | ~int32; String() string }](v T) string { return v.String() }
+
+func named[T both](v T) string { return v.String() }
+
+func embedded[T interface { types; shower }](v T) string { return v.String() }
+
+func self[T interface { time.Duration; rounder[T] }](v T) T { return v.Round(v) }
+
+func theirs[T interface { fs.FileMode; IsDir() bool }](v T) bool { return v.IsDir() }
+
+func ownTerm[T interface { own; String() string }](v T) string { return v.String() }
+
+func tilde[T interface { ~int64; String() string }](v T) string { return v.String() }
+
+func termsAlone[T types](v T) T { return v }
+
+func onlyOwn[T both](v T) string { return v.String() }
+
+func Exported[T both](v T) string { return v.String() }
+
+func use() {
+	inPlace(time.Second)
+	named(time.Second)
+	embedded(time.Second)
+	self(time.Second)
+	theirs(fs.ModeDir)
+	ownTerm(own(1))
+	tilde(own(1))
+	termsAlone(time.Second)
+	onlyOwn(own(1))
+}
+`
+
+	if refusal := prepareShapeWitness(loadShapeWitnessFixture(t, "terms", fixture)); refusal != nil {
+		t.Fatalf("refused %d site(s):\n%s", len(refusal.sites), refusal.Error())
+	}
+
+	selected := map[string]bool{}
+
+	for object := range shapeWitnessDecls {
+		selected[object.Name()] = true
+	}
+
+	for name, want := range map[string]bool{
+		"inPlace": true, "named": true, "embedded": true, "self": true, "theirs": true, "Exported": true,
+		"ownTerm": false, "tilde": false, "termsAlone": false, "onlyOwn": false,
+	} {
+		if selected[name] != want {
+			t.Errorf("%s takes a witness: %v, want %v", name, selected[name], want)
+		}
+	}
+}
+
 const foreignValueConstraintLib = `package lib
 
 import "fmt"

@@ -497,6 +497,11 @@ func (v *Visitor) liftTypeParamConstraints(typeParams *ast.FieldList, owner stri
 			continue
 		}
 
+		// Its clause names the interfaces it embeds.
+		if _, ok := constraintEmbeds(iface, v.pkg); ok {
+			continue
+		}
+
 		// `[A, B interface{…}]` shares one constraint expression, so it lifts once, under the first.
 		name := field.Names[0].Name
 

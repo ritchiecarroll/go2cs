@@ -1297,6 +1297,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckForeignGenericEmbedMethods() => CheckTarget("ForeignGenericEmbedMethods");
 
     [TestMethod]
+    public void CheckForeignTermMethodConstraint() => CheckTarget("ForeignTermMethodConstraint");
+
+    [TestMethod]
     public void CheckForInitMixedTypes() => CheckTarget("ForInitMixedTypes");
 
     [TestMethod]

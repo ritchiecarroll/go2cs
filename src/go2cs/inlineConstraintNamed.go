@@ -214,6 +214,10 @@ func (v *Visitor) inlineConstraintNamed(typeParam *types.TypeParam) (constraint 
 		return nil, false, false
 	}
 
+	if _, ok := v.typeParamConstraintEmbeds(typeParam); ok {
+		return nil, false, false
+	}
+
 	foreignName := ""
 
 	if typeParam.Obj().Pkg() != v.pkg {
