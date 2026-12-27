@@ -365,6 +365,36 @@ func TestRecurseLocalRefsImportTheRollForward(t *testing.T) {
 	}
 }
 
+// TestLibraryOutputHoldsTheLibraryAlone: .NET copies everything a library references into the library's own output, so
+// each package of a converted module held a copy of nearly the whole standard library. golib's go.lib.output.targets
+// ends that for a library, and each root a converted project can build under imports it: the output root of -recurse, the
+// repository's src and the root deploy-core.ps1 writes. Not go.lib.targets, which reaches a user's own C# library. The
+// build itself is read by src/tests/PackageTests/LocalRefsPlatform (OUTPUT).
+func TestLibraryOutputHoldsTheLibraryAlone(t *testing.T) {
+	const file = "core/golib/buildTransitive/go.lib.output.targets"
+
+	root := t.TempDir()
+
+	NewModuleConverter(Options{go2csPath: filepath.Join(root, "runtime"), recurseOutputRoot: root, recurse: true, targetPlatform: "linux/amd64"}).generateRecurseBuildFiles()
+
+	for _, check := range []struct{ file, text string }{
+		{filepath.Join(root, "Directory.Build.targets"), `<Import Project="$(go2csPath)` + file + `"`},
+		{filepath.Join("..", "Directory.Build.targets"), `<Import Project="$(MSBuildThisFileDirectory)` + file + `"`},
+		{filepath.Join("..", "deploy-core.ps1"), `<Import Project="$(MSBuildThisFileDirectory)` + file + `"`},
+		{filepath.Join("..", filepath.FromSlash(file)), "<GoLibOutputTargetsImported>true</GoLibOutputTargetsImported>"},
+		{filepath.Join("..", filepath.FromSlash(file)), `Condition="'$(OutputType)' == 'Library' and '$(GoCopyReferencesToLibraryOutput)' != 'true'"`},
+		{filepath.Join("..", filepath.FromSlash(file)), `<ReferenceCopyLocalPaths Remove="@(ReferenceCopyLocalPaths)" />`},
+	} {
+		if text := readGenerated(t, check.file); !strings.Contains(text, check.text) {
+			t.Errorf("%s lacks %q", check.file, check.text)
+		}
+	}
+
+	if text := readGenerated(t, filepath.Join("..", "core", "golib", "buildTransitive", "go.lib.targets")); strings.Contains(text, "go.lib.output.targets") {
+		t.Error("go.lib.targets imports go.lib.output.targets: a package consumer's own library would lose .NET's default")
+	}
+}
+
 // TestRecurseLocalRefsImportTheAotFoldDefault: a Native AOT publish of a converted program turns identical-method
 // folding off unless the project chose (golib's go.lib.aot.targets, docs/Tuning.md#native-aot-method-body-folding),
 // and turns concurrent garbage collection off unless the project chose (docs/Tuning.md#native-aot-concurrent-gc),
