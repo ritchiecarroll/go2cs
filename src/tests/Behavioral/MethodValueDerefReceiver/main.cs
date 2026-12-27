@@ -197,7 +197,7 @@ partial struct box<T> {
     internal T v;
 }
 
-internal static void Set<T>(this ref box<T> b, T v) { b.v = v.ΔCopy(); }
+internal static void Set<T>(this ref box<T> b, T v) { assign(ref b.v, v); }
 internal static Action<T> viaDeref<T>(this ж<box<T>> Ꮡb) { return Ꮡb.nilcheck().Set; }
 
 internal static partial void apply(Action<nint> f, nint v) { f(v); }

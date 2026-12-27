@@ -21,8 +21,8 @@ partial struct slot {
 
 internal static ж<error> held = Ꮡvar(static () => ref lib.Err);
 
-internal static void store<T>(ref T p, T v) { p = v.ΔCopy(); }
-internal static void exchange<T>(ref T p, ref T q) { (p, q) = (q, p); }
+internal static void store<T>(ref T p, T v) { assign(ref p, v); }
+internal static void exchange<T>(ref T p, ref T q) { swap(ref p, ref q); }
 
 internal static partial void references() {
     var p = Ꮡvar(static () => ref lib.Err);
