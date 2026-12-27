@@ -700,7 +700,7 @@ internal static (ж<Response> retres, error reterr) do⁔(/*this*/ ж<Client> �
     [GoFunc("(*Client).do.func2")] error uerr(error err) {
         // the body may have been closed already by c.send()
         if (!reqBodyClosed) {
-            Ꮡreq.Value.closeBody();
+            Ꮡreq.closeBody();
         }
         ref var urlStr = ref heap(new @string(), out var ᏑurlStr);
         if (Ꮡresp.ValueSlot != nil && Ꮡresp.ValueSlot.Request != nil) {

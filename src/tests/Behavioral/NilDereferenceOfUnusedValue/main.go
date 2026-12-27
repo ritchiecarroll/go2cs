@@ -242,4 +242,6 @@ func main() {
 	try("address of holder", func() { x := &h.p.w; _ = x; steps++ })
 	try("address in literal", func() { x := &holder{}.p.w; _ = x; steps++ })
 	methodValues()
+	literals()
+	hot()
 }

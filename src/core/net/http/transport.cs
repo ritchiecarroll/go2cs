@@ -2047,7 +2047,7 @@ internal static partial (ж<persistConn> pconn, error err) dialConn⁔(/*this*/ 
             }
             // Okay to use and discard buffered reader here, because
             // TLS server will not speak until spoken to.
-            var br = bufio.NewReader(new io.LimitedReaderжReader(Ꮡ(new io.LimitedReader(R: net_ConnᴠReader.ᐧFrom(connʗ1), N: Ꮡt.Value.maxHeaderResponseSize()))));
+            var br = bufio.NewReader(new io.LimitedReaderжReader(Ꮡ(new io.LimitedReader(R: net_ConnᴠReader.ᐧFrom(connʗ1), N: Ꮡt.maxHeaderResponseSize()))));
             (Ꮡresp.ValueSlot, ᏑerrΔ10.ValueSlot) = ReadResponse(br, connectReqʗ1);
         } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
         var selᴛ105 = connectCtx.Done();
@@ -3138,7 +3138,7 @@ internal static (ж<Response> resp, error err) roundTrip⁔(/*this*/ ж<persistC
             throw panic(fmt.Sprintf("internal error: exactly one of res or err should be set; nil=%v"u8, re.res == nil));
         }
         if (debugRoundTrip) {
-            Ꮡreq.Value.logf("resc recv: %p, %T/%#v", re.res.OrTypedNil(), re.err, re.err);
+            Ꮡreq.logf("resc recv: %p, %T/%#v", re.res.OrTypedNil(), re.err, re.err);
         }
         if (re.err != nil) {
             return (default, Ꮡpc.mapRoundTripError(Ꮡreq, startBytesWritten, re.err));

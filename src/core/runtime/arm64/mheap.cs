@@ -1660,18 +1660,18 @@ internal static void freeSpan⁔(/*this*/ ж<mheap> Ꮡh, ж<mspan> s) {
         @lock(Ꮡh.Ꮡlock);
         if (msanenabled) {
             // Tell msan that this entire span is no longer in use.
-            @unsafe.Pointer @base = (@unsafe.Pointer)s.Value.@base();
+            @unsafe.Pointer @base = (@unsafe.Pointer)s.@base();
             var bytes = s.Value.npages << (int)(gc.PageShift);
             msanfree(@base, bytes);
         }
         if (asanenabled) {
             // Tell asan that this entire span is no longer in use.
-            @unsafe.Pointer @base = (@unsafe.Pointer)s.Value.@base();
+            @unsafe.Pointer @base = (@unsafe.Pointer)s.@base();
             var bytes = s.Value.npages << (int)(gc.PageShift);
             asanpoison(@base, bytes);
         }
         if (valgrindenabled) {
-            var @base = s.Value.@base();
+            var @base = s.@base();
             valgrindMempoolFree((@unsafe.Pointer)arenaBase(arenaIndex(@base)), (@unsafe.Pointer)@base);
         }
         Ꮡh.freeSpanLocked(s, spanAllocHeap);

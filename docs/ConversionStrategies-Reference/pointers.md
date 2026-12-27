@@ -3548,6 +3548,20 @@ auto sibling; internal/sync's hashtriemap.cs is hand-owned at 3e3f18925a). At Go
 in NewHashTrieMap's initializer, `root: newIndirectNode[K, V](nil)`, with the signature
 `newIndirectNode[K, V comparable]`; at Go 1.23 the file was internal/concurrent/hashtriemap.go. -->
 
+A func literal cannot capture the alias and reads the parameter through its box, `Ꮡt.Value`, which has the nil test. The
+receiver of a call of a pointer method is not a read, so there the call is on the box itself:
+
+<!-- source: src/tests/Behavioral/NilDereferenceOfUnusedValue/literals.go:86 -->
+```go
+in("receiver", func() { fmt.Print(t.quiet(at(1)), " ") })
+```
+<!-- source: src/tests/Behavioral/NilDereferenceOfUnusedValue/literals.cs.target:179-181 -->
+```csharp
+@in("receiver", [GoFunc("(*table).around.func1")] () => {
+    fmt.Print(Ꮡt.quiet(at(1)), " ");
+});
+```
+
 **What the accessor costs.** For a NON-nil pointer, nothing observable: `DerefOrNull()` routes to
 `ValueSlot`, the identical real slot, so every read, every write-through and every re-alias behaves
 exactly as `.Value` did. For a nil pointer it binds `Unsafe.NullRef<T>`, which is legal to hold and
@@ -5845,6 +5859,11 @@ does not get it: [Known issues](../KnownIssues.md#a-method-value-of-a-nil-interf
 The address of a field dereferences too: at `x := &p.w` a nil `p` panics, whether or not `x` is used. There the box
 itself refuses, at `var x = p.Ꮡw;`, both for a nil variable and for the box that stands for the word `nil` or for a nil
 embedded pointer.
+
+A value that may be nil itself (a slice, a map, a pointer, a func) or that is of a type parameter's type is read and
+written through `ValueSlot`: `*p = x` is `p.ValueSlot = x;`. `ValueSlot` takes the value as it is, nil or not, and
+refuses the nil pointer itself. That one is a single object for all nil pointers of a type, so it has no slot to give:
+a store into it would be read back through every other nil pointer. (Guarded by `NilPointerPanic`, slots.go.)
 
 Guarded by: `NilDereferenceOfUnusedValue`, `NilEmbeddedPointerAddress`, `TestADiscardedDereferenceChecksItsPointer`,
 `TestAnUnusedMethodValueChecksItsInterface`.

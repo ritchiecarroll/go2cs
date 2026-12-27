@@ -622,12 +622,12 @@ internal static void appendValue⁔(/*this*/ ж<handleState> Ꮡs, Value v) { Go
             //
             // Adapted from the code in fmt/print.go.
             ref var vΔ1 = ref heap<reflect.Value>(reflect.ValueOf(vʗ1.any), out var ᏑvΔ1); if (vΔ1.Kind() == reflect.Pointer && vΔ1.IsNil()) {
-                Ꮡs.Value.appendString(nilˢ);
+                Ꮡs.appendString(nilˢ);
                 return;
             }
 
             // Otherwise just print the original panic message.
-            Ꮡs.Value.appendString(fmt.Sprintf("!PANIC: %v"u8, r));
+            Ꮡs.appendString(fmt.Sprintf("!PANIC: %v"u8, r));
         }
     }, ref ᒐ);
 

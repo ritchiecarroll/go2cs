@@ -724,6 +724,8 @@ internal static void main() {
         steps++;
     });
     methodValues();
+    literals();
+    hot();
 }
 
 } // end main_package

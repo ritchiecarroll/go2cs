@@ -313,7 +313,7 @@ internal static error /*err*/ clientHandshake⁔(/*this*/ ж<Conn> Ꮡc, context
             // does require servers to abort on invalid binders, so we need to
             // delete tickets to recover from a corrupted PSK.
             if (Ꮡerr.ValueSlot != nil) {
-                @string cacheKey = Ꮡc.Value.clientSessionCacheKey(); if (cacheKey != ""u8) {
+                @string cacheKey = Ꮡc.clientSessionCacheKey(); if (cacheKey != ""u8) {
                     Ꮡc.Value.config.ClientSessionCache.Put(cacheKey, nil);
                 }
             }

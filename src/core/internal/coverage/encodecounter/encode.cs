@@ -144,7 +144,7 @@ internal static error writeSegmentPreamble⁔(/*this*/ ж<CoverageDataWriter> �
     [GoFunc("(*CoverageDataWriter).writeSegmentPreamble.func1")] error wrULEB128(nuint v) {
         Ꮡcfw.Value.tmp = Ꮡcfw.Value.tmp[..0];
         Ꮡcfw.Value.tmp = uleb128.AppendUleb128(Ꮡcfw.Value.tmp, v);
-        var (_, err) = Ꮡws.Value.Write(Ꮡcfw.Value.tmp); if (err != nil) {
+        var (_, err) = Ꮡws.Write(Ꮡcfw.Value.tmp); if (err != nil) {
             return err;
         }
         return default;
@@ -275,7 +275,7 @@ internal static error writeCounters⁔(/*this*/ ж<CoverageDataWriter> Ꮡcfw, C
         } else {
             throw panic("internal error: bad counter flavor");
         }
-        var (sz, err) = ws.Value.Write(buf); if (err != nil) {
+        var (sz, err) = ws.Write(buf); if (err != nil) {
             return err;
         } else if (sz != towr) {
             return fmt.Errorf("writing counters: short write"u8);

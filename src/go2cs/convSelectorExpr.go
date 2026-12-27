@@ -3703,7 +3703,33 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 		}
 	}
 
-	return v.aliasResolvedSelector(selectorExpr, fmt.Sprintf("%s.%s", v.convExpr(selectorExpr.X, xContexts), v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr))))
+	receiver := v.convExpr(selectorExpr.X, xContexts)
+
+	if context.isCallExpr {
+		receiver = v.capturedPointerReceiver(selectorExpr, receiver)
+	}
+
+	return v.aliasResolvedSelector(selectorExpr, fmt.Sprintf("%s.%s", receiver, v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr))))
+}
+
+// capturedPointerReceiver returns the receiver of a call of a pointer method on a pointer parameter, or on the current
+// method's own receiver, that a func literal reads through its box: the box itself, not the value it points at. Go does
+// not dereference a pointer to call a pointer method on it, so `t.row(next())` with a nil `t` runs next, then the
+// method, which panics only where it reads through `t`. `Ꮡt.Value.row(next())` panicked before either ran. The overload
+// that takes the box defers the nil check as the alias in the function's own body does (NilDeferringDerefAccessor).
+// A promoted method keeps `.Value`: its receiver is a field, whose address Go takes through the pointer.
+func (v *Visitor) capturedPointerReceiver(selectorExpr *ast.SelectorExpr, rendered string) string {
+	ident, isIdent := ast.Unparen(selectorExpr.X).(*ast.Ident)
+
+	if !isIdent || !v.exprIsDerefAliasedPointer(ident) || !v.isPointerReceiverMethodCall(selectorExpr) || len(v.info.Selections[selectorExpr].Index()) != 1 {
+		return rendered
+	}
+
+	if box := AddressPrefix + v.boxBaseName(ident); strings.Trim(rendered, "()") == box+".Value" {
+		return box
+	}
+
+	return rendered
 }
 
 func (v *Visitor) getSelIdentContext(selectorExpr *ast.SelectorExpr) IdentContext {

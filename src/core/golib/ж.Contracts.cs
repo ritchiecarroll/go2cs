@@ -541,7 +541,7 @@ internal readonly struct AnyElementArrayViewCheck : IArrayViewCheck
     ж<T> Box { get; }
 
     /// <summary>
-    /// Gets the slot this pointer names without its nil check, as <see cref="ж{T}.ValueSlot"/> does: the converter
+    /// Gets the slot this pointer names, whatever it holds, as <see cref="ж{T}.ValueSlot"/> does: the converter
     /// reads a dereference whose result is itself reference-like through it.
     /// </summary>
     ref T ValueSlot { get; }
