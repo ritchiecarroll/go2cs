@@ -36,13 +36,6 @@ public class ArrayOwnersTests
         return all;
     }
 
-    private static long visitedBy(Action work)
-    {
-        long before = ArrayOwners.t_visited;
-        work();
-        return ArrayOwners.t_visited - before;
-    }
-
     [TestMethod]
     [DataRow(500)]
     [DataRow(20_000)]
@@ -50,11 +43,10 @@ public class ArrayOwnersTests
     {
         slice<Record> all = records(count);
 
-        long visited = visitedBy(() =>
-        {
-            for (int i = 0; i < count; i++)
-                ArrayOwners.Tie(new ElemRefBox<Record>(all, i));
-        });
+        long visited = 0;
+
+        for (int i = 0; i < count; i++)
+            visited += ArrayOwners.TieCounted(new ElemRefBox<Record>(all, i));
 
         // Once for the element that is named, and once for the slice's share.
         Assert.IsTrue(visited <= 2L * count, $"{visited} arrays looked at for {count} registrations");
@@ -65,8 +57,8 @@ public class ArrayOwnersTests
     {
         slice<Record> all = records(200_000);
 
-        Assert.AreEqual(1 + ArrayOwners.Share, visitedBy(() => ArrayOwners.Tie(new ElemRefBox<Record>(all, 0))));
-        Assert.AreEqual(1 + ArrayOwners.Share, visitedBy(() => ArrayOwners.Tie(new ElemRefBox<Record>(all, 0))), "the next one goes on");
+        Assert.AreEqual(1 + ArrayOwners.Share, ArrayOwners.TieCounted(new ElemRefBox<Record>(all, 0)));
+        Assert.AreEqual(1 + ArrayOwners.Share, ArrayOwners.TieCounted(new ElemRefBox<Record>(all, 0)), "the next one goes on");
     }
 
     [TestMethod]
