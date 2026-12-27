@@ -135,6 +135,24 @@ public class GenericMethodSourceTests
         AssertRefuses("GoString", () => GoReflect.GoMethodValue(value, 1, new genmeth_package.Half<sbyte>(7)));
     });
 
+    // A method the struct promotes from an embedded INTERFACE is in a class of its own, and the struct answers for that
+    // class (IGoPromotedMethodSource); beside it, the struct's other methods keep their own source.
+    [TestMethod]
+    public void AMethodPromotedFromAnEmbeddedInterfaceClosesWithoutDynamicCode() => WithoutDynamicCode(static () =>
+    {
+        Type value = typeof(genmeth_package.Embeds<sbyte>);
+        genmeth_package.Embeds<sbyte> embeds = new(new genmeth_package.Named("n"), 7);
+
+        CollectionAssert.AreEqual(new[] { "Get", "GoString", "String" }, Names(value));
+        Assert.AreEqual((sbyte)7, GoReflect.GoMethodFunc(value, 0)!.DynamicInvoke(embeds));
+        Assert.AreEqual((@string)"n", GoReflect.GoMethodFunc(value, 2)!.DynamicInvoke(embeds));
+        Assert.IsTrue(value.StructurallyImplements(typeof(genmeth_package.Stringer)));
+        Assert.IsTrue(AdapterBinder.TryCreate(embeds, typeof(fmt_package.Stringer), out _));
+
+        PanicException panic = Assert.ThrowsException<PanicException>(() => GoReflect.GoMethodFunc(value, 1), "no source lists it");
+        StringAssert.StartsWith(panic.Message, "go2cs: cannot close method GoString of ");
+    });
+
     // An interface that asks for no refused name is answered as Go answers; one whose answer hangs on a refused method
     // is refused, never read as "does not implement".
     [TestMethod]
@@ -291,6 +309,29 @@ public static class genmeth_package
             (name, pointerReceiver) is ("Get", false) ? ((ᴛGoMethod0)Get<T>).Method : null;
     }
 
+    // `type Embeds[T any] struct{ Stringer; v T }` with its two sources: Get is its own, String promoted. The class of the
+    // promoted methods declares GoString too, which its source does not list.
+    public struct Embeds<T>(Stringer stringer, T v) : IGoMethodSource, IGoPromotedMethodSource
+    {
+        public Stringer Stringer = stringer;
+        public T v = v;
+
+        private delegate T ᴛGoMethod0(Embeds<T> arg0);
+
+        MethodInfo? IGoMethodSource.GoMethod(string name, bool pointerReceiver) =>
+            (name, pointerReceiver) is ("Get", false) ? ((ᴛGoMethod0)Get<T>).Method : null;
+
+        MethodInfo? IGoPromotedMethodSource.PromotedGoMethod(Type host, string name) =>
+            host == typeof(genmethᴛEmbedsᴛStringerᴛpromoted) ? genmethᴛEmbedsᴛStringerᴛpromoted.ᴛGoMethod<T>(name) : null;
+    }
+
+    public sealed class Named(@string name) : Stringer
+    {
+        public @string String() => name;
+    }
+
+    public static T Get<T>(this Embeds<T> e) => e.v;
+
     public interface Getter
     {
         short Get();
@@ -338,4 +379,15 @@ public static class genmeth_package
 
     // An out parameter has no Func<> form, so reflect cannot build this method's func.
     public static void Out(this Odd o, out nint n) => n = 1;
+}
+
+internal static class genmethᴛEmbedsᴛStringerᴛpromoted
+{
+    private delegate @string ᴛGoMethod0<T>(genmeth_package.Embeds<T> recvᴛ);
+
+    internal static @string String<T>(this genmeth_package.Embeds<T> recvᴛ) => recvᴛ.Stringer.String();
+
+    internal static @string GoString<T>(this genmeth_package.Embeds<T> recvᴛ) => "unlisted";
+
+    internal static MethodInfo? ᴛGoMethod<T>(string name) => name == "String" ? ((ᴛGoMethod0<T>)String<T>).Method : null;
 }

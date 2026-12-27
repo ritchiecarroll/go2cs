@@ -1090,3 +1090,11 @@ No changes yet.
   `return (p)` and `(p) == q` did not build (`CS1503`, `CS0029`, `CS0019`). hugo's `common/hugio` tests write `qt.New((t))`.
   <!-- converter parenPointerNames.go; row ParenthesizedPointer; TestAParenthesizedPointerNameEmitsAsThePlainOne. In
        1.26.11.1 too. -->
+- SEAT claude/h-i116-promoted-method-source — **Fixed: under Native AOT, a type assertion could panic for a method that a
+  generic struct promotes from an embedded field.** With `type cache[K comparable, V any] struct { sync.Mutex; … }`,
+  `any(&c).(sync.Locker)` stopped with "cannot close method Lock"; a generic struct that embeds `time.Time` did so in
+  `fmt.Println` and `json.Marshal`, and one that embeds an interface when another interface asked for its method. The JIT
+  was right. 1.26.12.1 and earlier have it.
+  <!-- go2cs-gen MethodSource (PromotedArms), MethodSet.Forwarders, ImplementGenerator.EmitPromotedMethodSources; golib
+       IGoPromotedMethodSource; GenTests GoMethodSourceTests, GolibTests GenericMethodSourceTests; row
+       EmbeddedGenericPromotion. Issue 159. -->

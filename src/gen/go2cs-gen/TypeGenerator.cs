@@ -855,7 +855,7 @@ public class TypeGenerator : ISourceGenerator
                     entries.Add((OpenGenericName(identifier), RegistryMembersFor(targetSyntax, typeDefinition)));
 
                     // A generic value type's Go methods, closed over its own type parameters for golib (MethodSource).
-                    if (MethodSource.Source(packageNamespace, generatedType as INamedTypeSymbol) is { } methodSource)
+                    if (MethodSource.Source(packageNamespace, generatedType as INamedTypeSymbol, generatedSource) is { } methodSource)
                         context.AddGeneratedSource(GetUniqueHintName(emittedHintNames, GetValidFileName($"{packageNamespace}.{packageClassName}.{identifier}.MethodSource.g.cs")), methodSource);
 
                     // A value type's exported Go methods as compiled delegates, reached only through reflect's method paths (MethodSet).
