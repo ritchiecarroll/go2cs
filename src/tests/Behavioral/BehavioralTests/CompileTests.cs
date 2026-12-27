@@ -1162,6 +1162,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckErrorConstraint() => CheckTarget("ErrorConstraint");
 
     [TestMethod]
+    public void CheckErrorConstraintEmbedAndClosure() => CheckTarget("ErrorConstraintEmbedAndClosure");
+
+    [TestMethod]
     public void CheckErrorMethodPanicFormat() => CheckTarget("ErrorMethodPanicFormat");
 
     [TestMethod]

@@ -1136,6 +1136,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckErrorConstraint() => CheckTarget("ErrorConstraint");
 
     [TestMethod]
+    public void CheckErrorConstraintEmbedAndClosure() => CheckTarget("ErrorConstraintEmbedAndClosure");
+
+    [TestMethod]
     public void CheckErrorMethodPanicFormat() => CheckTarget("ErrorMethodPanicFormat");
 
     [TestMethod]

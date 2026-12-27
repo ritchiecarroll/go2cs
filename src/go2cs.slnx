@@ -455,6 +455,8 @@
     <Project Path="tests/Behavioral/EmbedNamedAsType/in/EmbedNamedAsType.in.csproj" />
     <Project Path="tests/Behavioral/EmbedNamedAsType/mid/EmbedNamedAsType.mid.csproj" />
     <Project Path="tests/Behavioral/EmptyInterfaceTypeArgument/EmptyInterfaceTypeArgument.csproj" />
+    <Project Path="tests/Behavioral/ErrorConstraintEmbedAndClosure/ErrorConstraintEmbedAndClosure.csproj" />
+    <Project Path="tests/Behavioral/ErrorConstraintEmbedAndClosure/lib/ErrorConstraintEmbedAndClosure.lib.csproj" />
     <Project Path="tests/Behavioral/ForeignAdapterNameCollision/ForeignAdapterNameCollision.csproj" />
     <Project Path="tests/Behavioral/ForeignAdapterNameCollision/kinds/ForeignAdapterNameCollision.kinds.csproj" />
     <Project Path="tests/Behavioral/ForeignAdapterNameCollision/meta/ForeignAdapterNameCollision.meta.csproj" />
