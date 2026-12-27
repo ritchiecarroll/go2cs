@@ -5711,11 +5711,11 @@ by GolibTests' `PointerNilCheckTests`, one arm per spelling of a Go pointer and 
 parameter that needs no box is a C# reference to the struct, and C# carries out no read through a reference where nothing
 takes the value, so the check is written in words with golib's `nonnil`:
 
-<!-- source: src/tests/Behavioral/NilDereferenceOfUnusedValue/main.go:102 -->
+<!-- source: src/tests/Behavioral/NilDereferenceOfUnusedValue/main.go:115 -->
 ```go
 func param(p *node)           { _ = p.v; steps++ }
 ```
-<!-- source: src/tests/Behavioral/NilDereferenceOfUnusedValue/main.cs.target:281-284 -->
+<!-- source: src/tests/Behavioral/NilDereferenceOfUnusedValue/main.cs.target:300-303 -->
 ```csharp
 internal static void param(ref node p) {
     _ = builtin.nonnil(ref p).v;
