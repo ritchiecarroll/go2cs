@@ -86,3 +86,49 @@ not ask the next.
    true comparisons false. The table's first number of each cell must never go down for any row.
 4. **The test.** All marks equal and named as in Go, by this probe, on the JIT and under Native AOT, and in addition
    that two types that differ only in a length are unequal on each route, which this probe does not ask.
+
+## 5. What was tried in place of the design, and refused
+
+On 2026-12-27 the question was whether a small change could bring back the 588 marks that 1.26.12.1 lost, without making
+`[3]int` equal to `[4]int` where both lengths are known. The answer is no: only the design does it. Measured on master
+`41428c7ddc` with this probe.
+
+**No route can be cured alone.** All routes meet in one key, the C# type with its lengths. A route that gains a length becomes
+equal to the types outside and unequal to every route that still has none.
+
+- **`T` inside a generic function**, 339 of the 588. Twelve routes there (`TypeFor[T]()`, `[]T`, a map, a channel, a struct
+  field, a func's parameter and result, `box[T]` and the others) equal each other today in 361 of 449 marks, because none of them
+  knows the length. The held seat gave it to `TypeFor[T]()` and to the containers, and lost 112 of those marks. Either all twelve
+  get the length, or none.
+- **`In`, `Out` and `Call`**, 112. `reflect.TypeOf(f) == reflect.TypeFor[func([][3]int)]()` is true today, and so it is for a
+  nil func, a struct field, a func literal, a method value and `reflect.FuncOf`. A length on `In` and `Out` belongs in the key of
+  the func's own type, so every one of those routes has to state it at the same time.
+- **`Elem` of an array**, 18. The only source at run time is the first element. A `[2][][3]int` whose first slice is nil would
+  then differ from one whose first slice is not, a new silent fault.
+- **`Elem` of a channel**, 36. A channel that generic code makes has no length to state, so it would become unequal to one made
+  outside.
+
+**Four rules for the whole group.**
+
+1. *An unknown length equals any length.* This is not transitive, and a `reflect.Type` is a map key: `[3]int` and `[4]int` would
+   both find the entry of the unknown one. Refused.
+2. *An unknown length takes the first length seen for that C# type.* Built as one function in `internal/abi`. The types whose only
+   cargo is a length came out right. But a generic function called with `[3]int` and then with `[4]int` would answer `[3]int` for
+   both, which turns a wrong `false` into a wrong `true`. The trial also stopped with a panic in one of the defined types, and
+   the types that hold a directed channel came out worse. Refused.
+3. *No length on `TypeFor` either, as in 1.26.11.1.* That makes `[3]int` equal to `[4]int` again. Refused.
+4. *A list of the program's instantiations with an unnamed array*, written by the converter, from which a type parameter takes its
+   length where the C# type has only one length in the whole program. It never states a wrong length and changes no signature. But
+   it stays unknown where two lengths exist, and an import that adds a second length changes the answer of code that did not
+   change. Not built, refused.
+
+**How many programs meet it.** The type checker's record of generic instantiations was read for 75 of the 100 modules of the
+module tests, with every package that they import, the standard library included: 70,282 instantiations. 19 have an unnamed array in
+a type argument, at five places: `sync.OnceValues[map[string][2]rune]` in the library's `html` (read again in 15 modules), two calls
+of `slices.Contains` in quic-go and two of `slices.Grow` in `filippo.io/edwards25519`. None of them reaches `reflect` in the generic
+code. So the fault is silent and real, and rare in published modules. Code that is not published was not read.
+
+**The ruling** (COORD, 2026-12-27): the entry in [Known issues](../KnownIssues.md) stays, and the design comes first in the next
+big release, in two steps, each for all its routes at once: the lengths of type arguments, and then func signatures and channels.
+Its test also asks that two types that differ only in a length are unequal on every route, and find two entries in a map. The held
+seat, `9aeaf3ee74`, is closed; its row and this probe stay for the design.
