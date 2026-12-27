@@ -44,6 +44,12 @@ namespace go;
 /// one lock. A hit is two independent static loads, a multiply-shift hash, an acquire load, a
 /// reference compare and one 16-byte copy through the returned ref, with no frame of its own to zero.
 /// </para>
+/// <para>
+/// About a fifth of a half full table's literals lie behind another one, whatever the table's size, and
+/// a hit on one of these costs a call and a probe. Which ones they are follows from their addresses, so
+/// from the build. So that a hot loop's speed does not, a literal in constant use that lies there makes
+/// the table grow until it is the first at its place (<see cref="Promote"/>).
+/// </para>
 /// </remarks>
 internal static class StringLiteralCache
 {
@@ -66,6 +72,15 @@ internal static class StringLiteralCache
     private static readonly Lock s_lock = new();
 
     private static Slot[] NewSlots(int log2) => new Slot[1 << log2];
+
+    // A thread asks for a larger table at every 4,096th hit on a literal that is not at its place, about 15 µs of such hits.
+    private const int DisplacedHitsPerPromotion = 1 << 12;
+
+    // Promote stops at this many slots per literal: of a table that sparse, one literal in twenty or fewer is displaced.
+    private const int SlotsPerLiteralLimit = 16;
+
+    [ThreadStatic]
+    private static int t_displacedHits;
 
     // Where a small conversion that is not cached lands, so every path returns a ref and the caller
     // copies once. Read through the returned ref at once: this thread's next one overwrites it.
@@ -114,13 +129,20 @@ internal static class StringLiteralCache
         {
             Slot[] slots = s_slots;
             int mask = slots.Length - 1;
-            int i = Index(value, 64 - BitOperations.Log2((uint)slots.Length));
+            int home = Index(value, 64 - BitOperations.Log2((uint)slots.Length));
+            int i = home;
             string? key;
 
             while ((key = Volatile.Read(ref slots[i].Key)) is not null)
             {
                 if (ReferenceEquals(key, value))
+                {
+                    if (i != home && (++t_displacedHits & (DisplacedHitsPerPromotion - 1)) == 0)
+                        Promote(value);
+
+                    // Of the table read above, which keeps its values when a larger one replaces it.
                     return ref slots[i].Value;
+                }
 
                 i = (i + 1) & mask;
             }
@@ -181,35 +203,59 @@ internal static class StringLiteralCache
                 return ref slot.Value;
 
             if ((s_count + 1) * 2 > slots.Length)
-            {
-                int log2 = BitOperations.Log2((uint)slots.Length) + 1;
-                Slot[] grown = NewSlots(log2);
+                slot = ref Find(Grow(slots, first: null), key, out _);
 
-                foreach (Slot old in slots)
-                {
-                    if (old.Key is null)
-                        continue;
-
-                    Find(grown, old.Key, out _) = old;
-                }
-
-                slot = ref Find(grown, key, out _);
-                slot.Value = value;
-                slot.Key = key;
-                Volatile.Write(ref s_slots, grown);
-                Volatile.Write(ref s_shift, 64 - log2);
-            }
-            else
-            {
-                slot.Value = value;
-                Volatile.Write(ref slot.Key, key);
-            }
-
+            slot.Value = value;
+            Volatile.Write(ref slot.Key, key);
             s_count++;
 
             return ref slot.Value;
         }
     }
+
+    // Gives a literal in constant use its place, where a hit is one compare, by a table twice as large. The program decides
+    // so by what it does: one without such a literal keeps the small table.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static void Promote(string literal)
+    {
+        lock (s_lock)
+        {
+            Slot[] slots = s_slots;
+
+            // Another thread may have been first.
+            if (slots.Length < s_count * SlotsPerLiteralLimit && !IsAtItsPlace(slots, literal))
+                Grow(slots, literal);
+        }
+    }
+
+    // Publishes a table twice as large with the same literals. `first` takes its place before any other, and then those that
+    // are at theirs: two literals with different places have different ones in the larger table too, so these all stay,
+    // but for one that shares its new place with `first`. Under s_lock.
+    private static Slot[] Grow(Slot[] slots, string? first)
+    {
+        int log2 = BitOperations.Log2((uint)slots.Length) + 1;
+        Slot[] grown = NewSlots(log2);
+
+        if (first is not null)
+            Find(grown, first, out _) = Find(slots, first, out _);
+
+        for (int pass = 0; pass < 2; pass++)
+        {
+            for (int i = 0; i < slots.Length; i++)
+            {
+                if (slots[i].Key is { } key && !ReferenceEquals(key, first) && Index(key, 65 - log2) == i == (pass == 0))
+                    Find(grown, key, out _) = slots[i];
+            }
+        }
+
+        Volatile.Write(ref s_slots, grown);
+        Volatile.Write(ref s_shift, 64 - log2);
+
+        return grown;
+    }
+
+    private static bool IsAtItsPlace(Slot[] slots, string key) =>
+        ReferenceEquals(slots[Index(key, 64 - BitOperations.Log2((uint)slots.Length))].Key, key);
 
     private static ref Slot Find(Slot[] slots, string key, out bool found)
     {
