@@ -259,6 +259,10 @@ or a channel, `*(*map[string]any)(p)` and `*(*chan int)(p)` panic too, `cannot r
 and the like; go2cs 1.26.11.1 read a wrong map there **with no message**. Written in one expression,
 `noescape(unsafe.Pointer(&x))`, the load is right.
 
+After 1.26.12.1, go2cs converts such a helper as what it is, a function that returns its argument, so the pointer still names
+the variable, and `*(*map[string]any)(p)`, `*(*chan int)(p)` and a struct of one pointer are read from the word. A package that goes
+through the number in another way still meets the panic.
+
 Tracked in [#70](https://github.com/ritchiecarroll/go2cs/issues/70).
 <!-- 2026-12-24 (P5, 20261224T041626Z, linux/amd64 at f335ab415f): Go 7; 1.26.11.1 panics by name; here 140065337509224. A refusal
      by the block of the heap (b5a190eace) was left out: the A reviewer measured that it refuses 12 of 18 loads and stores that
@@ -266,7 +270,9 @@ Tracked in [#70](https://github.com/ritchiecarroll/go2cs/issues/70).
      of a variable that holds a reference is marked when it is taken as a number, and only a marked word is refused. The reverse
      rule, only a word marked plain is read, was tried and left (COORD 152855Z): it refused a right program's word by what else in
      the same 4 MB was taken as a number, and C's words. So the field beside a plain one stays open: the CLR does not keep Go's
-     field offsets in a struct that holds references, so marking the struct by its layout would not find it either. -->
+     field offsets in a struct that holds references, so marking the struct by its layout would not find it either.
+     2026-12-27 (P2, issue 155): the helper and the word are cured (noEscapeIdentity.go; GoReflect.BoxOfWordSlot); held by the
+     behavioral row UnsafeWordHeaders. The entry stays for the number. -->
 <!-- 2026-12-07, claude/i9-newat-cross (I9-NEWAT-CROSS, COORD ruling): the reinterpret arm reads a carried source
      through GoReflect.TryConvertPointer; a bare number has no source to view, so NewAt's last arm is still the zero
      box. Filed by COORD as I9-NEWAT-BARE; the coordinator opens its issue on the release day that publishes it.
@@ -981,6 +987,10 @@ go-json adds to `encoding/json` is not there, its speed above all. Put
 `yq` v4.55.1 with this replacement converts and builds, and 24 commands over YAML, JSON and other files print what they print in Go with
 go-json itself.
 
+The MCP SDK converts, builds and runs after 1.26.12.1: a server with a tool, a client, the list of tools and a call print what they
+print in Go, with v1.9.1. One limit stays in its JSON library, `github.com/segmentio/encoding`: decoding into a field of type
+`map[string][]string`, such as `DependentRequired` of a JSON schema, panics by name. The library keeps the list of strings
+under the type `[]any`, and a list of one type cannot be read as a list of another here.
 For the Azure Blob client, use v1.8.0, which does not import go-json: `go get github.com/Azure/azure-sdk-for-go/sdk/storage/azblob@v1.8.0`.
 It converts and runs as in Go. If another module of yours requires a later one, Go keeps the later one.
 <!-- 2026-12-25 (R): azblob v1.8.4 (the newest) and v1.8.0 converted with the packages of 90b6bccf64, windows/amd64: v1.8.4 97 of 98
@@ -1043,7 +1053,10 @@ Tracked in [#155](https://github.com/ritchiecarroll/go2cs/issues/155).
      reflect.Value's pointer through a struct of its own.
      2026-12-24, R, windows/amd64, on 4fa527aad2: dialect/sql builds (the CS0246 on TxжTx no longer occurs), and a program over its builders,
      its driver, a transaction and a scan prints what Go prints. schemahcl's CS1503 is cured by claude/r-ent (ForeignUnnamedStructMove);
-     both entries went out. -->
+     both entries went out.
+     2026-12-27 (P2, issue 155), linux/amd64: go-sdk v1.9.1 with segmentio/encoding v0.5.4: a program of a server and a client over
+     NewInMemoryTransports equals go run (30 packages), and one of about 80 calls of the JSON library's Marshal, Unmarshal and Decoder.
+     The library's sliceStringType is reflect.TypeOf([]any(nil)), so the limit is its own slip, harmless in Go. -->
 
 ## <a id="converting-modernc-sqlite-for-windows-needs-a-seed-for-libcs-largeinteger"></a>Converting modernc sqlite for Windows needs a seed for libc's `largeInteger` {#converting-modernc-sqlite-for-windows-needs-a-seed-for-libcs-largeinteger}
 
@@ -7154,6 +7167,23 @@ Tracked in [#155](https://github.com/ritchiecarroll/go2cs/issues/155).
      runtime.typehash (RuntimeLinknamePull). Read on linux/amd64 beside go1.26.12: a program over MapOf with 19 key types,
      and one over bun v1.3.0 with its Postgres dialect and migrate, print what go run prints. CS0311 in migrate was gone on
      5540164f97 already. -->
+
+## <a id="the-first-word-of-a-struct-read-as-an-unsafe-pointer-is-its-address"></a>With go2cs 1.26.12.1 or earlier, the first word of a struct or an array read as an `unsafe.Pointer` is its address {#the-first-word-of-a-struct-read-as-an-unsafe-pointer-is-its-address}
+
+**Symptom.** `*(*unsafe.Pointer)(unsafe.Pointer(&s))`, where `s` is a struct or an array, answers the address of `s` instead of
+the pointer, the map or the number that `s` begins with. There is **no message**: the program compares or keeps a wrong
+pointer, and panics only when it reads through it. The same load through a variable or a parameter of type `unsafe.Pointer` is
+right.
+
+**Cause.** go2cs wrote the load in one expression as the address of the variable, which is right for no source of these types.
+
+**Fix.** Fixed in the release after go2cs 1.26.12.1; convert again with it, and build with its packages.
+
+**Workaround on 1.26.12.1.** Name the field: `*(*unsafe.Pointer)(unsafe.Pointer(&s.P))`, or `unsafe.Pointer(s.P)`.
+<!-- 2026-12-27 (P2), found while writing the behavioral row UnsafeWordHeaders for issue 155. Read with 1.26.12.1, linux/amd64: a
+     struct of a pointer, of a pointer and an int, a struct in a struct, a [2]*int, a struct of a map and one of an int, all wrong. The
+     case is in 1.26.11.1's converter as well. convCallExpr.go, reinterpretManagedEmission. A struct that begins with a number and
+     holds a pointer further on panics by name now, as the load through a parameter does. -->
 
 ## <a id="a-type-with-thousands-of-methods-takes-the-c-compiler-very-long"></a>With go2cs 1.26.11.1 or earlier, a type with thousands of methods takes the C# compiler very long {#a-type-with-thousands-of-methods-takes-the-c-compiler-very-long}
 

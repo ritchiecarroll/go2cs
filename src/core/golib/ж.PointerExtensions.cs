@@ -335,6 +335,11 @@ namespace go;
         if (SharedArrayPair<T, TDst>.Applies && SharedArrayBox<TDst>.TryOver(box) is { } shared)
             return shared;
 
+        // A variable of type unsafe.Pointer that holds the word of a map, a channel, a func or a one-pointer struct, read as
+        // that type: `*(*map[K]V)(unsafe.Pointer(&word))`. unsafe.Pointer.To answers the same where the pointer is carried.
+        if (UnsafePointerElement<T>.Is && GoReflect.BoxOfWordSlot(box, typeof(TDst)) is ж<TDst> held)
+            return held;
+
         // The prefix downcast's MISS: a first-field view whose offset-0 chain reaches no box of the destination type. A
         // container on the chain that can be READ as the destination is Go's answer -- `(*Vec)(unsafe.Pointer(&p.A))` with p a
         // Point{A, B} is p read as a Vec -- so the nearest one, outward, answers, as reflect.NewAt and an interface header's
@@ -369,6 +374,11 @@ namespace go;
         // The other way, an interface read out of a header the program built: `*(*any)(unsafe.Pointer(&eface{t, p}))`.
         if (!typeof(TDst).IsValueType && InterfaceHeaderBox<T>.AppliesTo(typeof(TDst)))
             return InterfaceHeaderBox<T>.MintValue<TDst>(box);
+
+        // The same two words read over a reflect.Value, whose first two words are Go's (Type, Data) too,
+        // `(*iface)(unsafe.Pointer(&v)).ptr` (segmentio/encoding's json): ValueHeaderBox.
+        if (typeof(T).IsValueType && InterfaceHeaderBox<TDst>.Applies && ValueHeaderBox<T, TDst>.Applies)
+            return new ValueHeaderBox<T, TDst>(box);
 
         // A SLICE read through the string header's two words, `*(*str)(unsafe.Pointer(&b))` (zeebo/xxh3), and a []byte read AS
         // a string, `*(*string)(unsafe.Pointer(&b))`: Go's slice header begins with the string header, so both read the
@@ -435,6 +445,11 @@ namespace go;
             ManagedPointerTokens.RememberReinterpretSource(derived, box);
 
         return derived;
+    }
+
+    private static class UnsafePointerElement<T>
+    {
+        internal static readonly bool Is = typeof(IUnsafePointer).IsAssignableFrom(typeof(T));
     }
 
     /// <summary>

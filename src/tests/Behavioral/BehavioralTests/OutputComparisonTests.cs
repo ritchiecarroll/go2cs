@@ -3275,6 +3275,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckPerLoopAnonStructRangeLift() => CheckTarget("PerLoopAnonStructRangeLift");
 
     [TestMethod]
+    public void CheckPhantomConstraintPointer() => CheckTarget("PhantomConstraintPointer");
+
+    [TestMethod]
     public void CheckPhase5Breakpoint() => CheckTarget("Phase5Breakpoint");
 
     [TestMethod]
@@ -4791,6 +4794,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckUnsafeStringEmpty() => CheckTarget("UnsafeStringEmpty");
+
+    [TestMethod]
+    public void CheckUnsafeWordHeaders() => CheckTarget("UnsafeWordHeaders");
 
     [TestMethod]
     public void CheckUnsignedIndexPastIntRange() => CheckTarget("UnsignedIndexPastIntRange");

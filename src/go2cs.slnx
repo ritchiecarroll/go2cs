@@ -1768,6 +1768,8 @@
     <Project Path="tests/Behavioral/ParitySmallFour/ParitySmallFour.csproj" />
     <Project Path="tests/Behavioral/PartialInstantiationAnonymousTypeArg/PartialInstantiationAnonymousTypeArg.csproj" />
     <Project Path="tests/Behavioral/PartialRedeclaration/PartialRedeclaration.csproj" />
+    <Project Path="tests/Behavioral/PhantomConstraintPointer/PhantomConstraintPointer.csproj" />
+    <Project Path="tests/Behavioral/PhantomConstraintPointer/lib/PhantomConstraintPointer.lib.csproj" />
     <Project Path="tests/Behavioral/Phase5Breakpoint/Phase5Breakpoint.csproj" />
     <Project Path="tests/Behavioral/Phase5CoverageAPIs/Phase5CoverageAPIs.csproj" />
     <Project Path="tests/Behavioral/PkgLevelFuncLitLocals/PkgLevelFuncLitLocals.csproj" />
@@ -2360,6 +2362,7 @@
     <Project Path="tests/Behavioral/UnsafePointerTypeAlias/ualias/go.ualias.csproj" />
     <Project Path="tests/Behavioral/UnsafePointerWordNilSlot/UnsafePointerWordNilSlot.csproj" />
     <Project Path="tests/Behavioral/UnsafeStringEmpty/UnsafeStringEmpty.csproj" />
+    <Project Path="tests/Behavioral/UnsafeWordHeaders/UnsafeWordHeaders.csproj" />
     <Project Path="tests/Behavioral/RoundedPointer/RoundedPointer.csproj" />
     <Project Path="tests/Behavioral/UnsafeSliceArrayPointer/UnsafeSliceArrayPointer.csproj" />
     <Project Path="tests/Behavioral/UnsafeSliceDataAliasing/UnsafeSliceDataAliasing.csproj" />

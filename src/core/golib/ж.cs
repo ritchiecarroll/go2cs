@@ -828,11 +828,11 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
         // the pin answers for its own storage first. Without this arm those entries register but never resolve,
         // and the keystone tether is blind to exactly the buffer arguments (pipe2's `*[2]int32`,
         // readlinkat's `*[N]byte`) whose mid-syscall unpinning the record exists to prevent.
-        // Pin-only holds are zero-length by construction and never take this arm.
+        // Pin-only holds are zero-length by construction and never take this arm; a [0]T's, whose array has no element, does.
         // Such a pin holds the array's elements, never the slot of the array value itself, which can move: a number read
         // there (unsafe.Pointer.FromBoxObject over `&s[i]` of a [][2]int) is not the pointer Go has, and counting it pinned
         // made `p + 8` read the value's own fields.
-        if (pin.Length > 0 && pin.PinnedTarget is not null)
+        if (pin.PinnedTarget is { } target && (pin.Length > 0 || target is Array { Length: 0 }))
             return (nuint)pin.WindowPointer == address;
 
         fixed (void* ptr = &this.ValueSlot)
@@ -1028,6 +1028,14 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
         if (word == 0)
         {
             ValueSlot = default!;
+            return true;
+        }
+
+        // The word of every allocation of no bytes, `unsafe.Pointer(reflect.New(t).Pointer())` with t a struct{}: one number
+        // for all of them, so it names no box, and the variable takes a new one of its own type.
+        if (word == (nuint)GoZeroBase.Address && InterfaceHeaders.ZeroSizePointer(typeof(T)) is T empty)
+        {
+            ValueSlot = empty;
             return true;
         }
 

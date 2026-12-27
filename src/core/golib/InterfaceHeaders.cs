@@ -5,6 +5,7 @@
 // that can be found in the LICENSE file.
 
 using System;
+using System.Reflection;
 using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
@@ -177,8 +178,17 @@ public static class InterfaceHeaders
         if (GoReflect.KindOf(dynamic) is not (GoReflect.Array or GoReflect.Struct) || OneWordZeroOf(descriptor) is not { } zero)
             return null;
 
-        object? held = carried is not null && IsGoPointer(carried.GetType()) ? carried : OneWordValueOf(carried, word);
-        Type? target = held?.GetType();
+        return (carried is not null && IsGoPointer(carried.GetType()) ? carried : OneWordValueOf(carried, word)) is { } held &&
+               OnePointerBox(dynamic, held, zero) is { } box
+            ? ((IGoReflectBox)box).ReadBoxSlot()
+            : null;
+    }
+
+    // A box over a new value of dynamic, an array or struct of one word, that holds the given pointer, map, chan or func; null
+    // where its word is of another type.
+    internal static object? OnePointerBox(Type dynamic, object held, object? zero = null)
+    {
+        Type? target = held.GetType();
 
         while (target is { IsAbstract: false } && IsGoPointer(target))
             target = target.BaseType;
@@ -186,11 +196,9 @@ public static class InterfaceHeaders
         if (target is null)
             return null;
 
-        object box = GoReflect.NewPointerBox(dynamic, zero);
+        object box = GoReflect.NewPointerBox(dynamic, zero ?? GoReflect.ZeroValueOf(dynamic));
 
-        return GoReflect.ResolveInteriorAlias(box, 0, target, out _) is IUntypedSlotAccess slot && slot.TryStoreThrough(held)
-            ? ((IGoReflectBox)box).ReadBoxSlot()
-            : null;
+        return GoReflect.ResolveInteriorAlias(box, 0, target, out _) is IUntypedSlotAccess slot && slot.TryStoreThrough(held) ? box : null;
     }
 
     // The map, chan or func a word IS: the value it carries, the value in the Data box it carries, or for a func the one its
@@ -203,6 +211,16 @@ public static class InterfaceHeaders
         object? value = carried is IGoReflectPointer box ? box.ReadReflectSlot() : carried ?? GoFuncCookie.Resolve(word);
 
         return ManagedPointerTokens.OneWordNumber(value) == word ? value : null;
+    }
+
+    // A pointer of this type to a new value of no bytes, or null where the type is no pointer to such a value.
+    internal static object? ZeroSizePointer(Type type)
+    {
+        if (GoReflect.TryNamedPointerWrapper(type, out Type? held, out ConstructorInfo? wrap))
+            return ZeroSizePointer(held) is { } box ? wrap.Invoke([box]) : null;
+
+        return type.IsConstructedGenericType && type.GetGenericTypeDefinition() == typeof(ж<>) && type.GetGenericArguments()[0] is { } pointee &&
+               GoZeroSizeFacts.Classify(pointee) ? GoTypeOps.Of(pointee).NewBox(null) : null;
     }
 
     // A map, chan or func as another type over the same underlying type, or null where Go's types differ.

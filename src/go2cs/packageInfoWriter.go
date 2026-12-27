@@ -804,6 +804,13 @@ func writePackageInfoFile(packageInfoFileName string, mergeExisting bool) error 
 		// so the element doubles as the dummy — except where the interface constrains itself (see
 		// constraintProxyFor). See constraintProxyArg / EmitConstraintProxy.
 		for key, proxy := range constraintProxies {
+			// A type of this package can be named like a C# keyword (`type params struct{…}`), and is declared `@params`.
+			for i, name := range proxy {
+				if keywords.Contains(name) {
+					proxy[i] = "@" + name
+				}
+			}
+
 			interfaceRef := qualifyLocalTypeRef(proxy[1])
 
 			// A generic element's record names definitions, which only typeof arguments can (genericElementProxy.go).

@@ -220,6 +220,18 @@ internal sealed class InterfaceHeaderBox<TDst> : ж<TDst>, IInterfaceHeader, IHe
         }
     }
 
+    /// <summary>The header whose words name <paramref name="descriptor"/> and <paramref name="data"/>, as <see cref="InterfaceHeaders.WordSourcesOf"/> gives them.</summary>
+    internal static TDst HeaderOf(object? descriptor, object? data)
+    {
+        object boxed = default(TDst)!;
+        s_typeField!.SetValue(boxed, s_fromBox!.Invoke(null, [descriptor]));
+        s_dataField!.SetValue(boxed, s_fromBox.Invoke(null, [data]));
+        return (TDst)boxed;
+    }
+
+    /// <summary>Whether <typeparamref name="TDst"/> is two bare <c>unsafe.Pointer</c> words: no itab in front, and no type word declared as a number or as a pointer to a type.</summary>
+    internal static bool IsBare => Applies && s_itab is null && !s_typeIsNumber && s_typePointer is null;
+
     private readonly IGoReflectBox m_source;  // the interface variable's box, read and written through its untyped slot
     private readonly Type m_face;             // that variable's type
     private TDst m_value = default!;
