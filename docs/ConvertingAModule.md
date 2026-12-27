@@ -436,8 +436,15 @@ converted and published each third-party module. A mapped module is **referenced
 exact-pinned `PackageReference` per module. A mapping applies only when a published version describes itself (in
 `go2cs/source-metadata.txt`) as that module, at exactly the version your build selects, and was built for this
 go2cs release; the highest such revision wins. Anything else converts locally, and the end-of-run table says why.
-A module supplied by a `replace` directive is never mapped. A mapped package that itself depends on another
-third-party package is not yet tested end to end.
+A module supplied by a `replace` directive is never mapped.
+
+A mapped package that itself requires a third-party module applies only when your build selects the version of that
+module that the package was built against. For example, the package for `github.com/spf13/cobra` v1.10.2 was built
+against `github.com/spf13/pflag` v1.0.9, which `go get github.com/spf13/cobra@v1.10.2` selects. If your `go.mod` selects
+pflag v1.0.10, go2cs converts cobra from source instead, and a warning says why. The program works both ways.
+`go list -m all` shows the versions your build selects.
+<!-- 2026-12-27: run with go2cs 1.26.12.1 against nuget.org, a cobra program with each of the two versions of pflag: both build,
+     and both print what Go prints. The rule is closeNuGetSubstitutions in src/go2cs/nugetSubstitution.go. -->
 
 The choices are pinned, with each package's SHA-512, in `go2cs.nuget.lock` in the output root. A later run reuses
 the pin offline, warns if a source now disagrees, and refuses a package whose bytes no longer match.
