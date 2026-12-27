@@ -1485,7 +1485,9 @@ func (v *Visitor) getGenericDefinition(srcType types.Type) (string, string) {
 					v.newline, v.indent(v.indentLevel), typeParamNames[i], v.erasedConstraintName(typeParam, genericOwner(named, signature, typeParams), i), v.erasedConstraintName(typeParam, genericOwner(named, signature, typeParams), i)))
 			}
 
-			continue
+			if !constraintTermsNeedWitness(typeParam) {
+				continue
+			}
 		}
 
 		// A single non-tilde pointer term (`[P *T]`) has a singleton type set — P is
@@ -1514,13 +1516,23 @@ func (v *Visitor) getGenericDefinition(srcType types.Type) (string, string) {
 		constraint := constraintDeclaredTarget(typeParam.Constraint())
 		var constraintName string
 
+		// The witness supplies the methods, and the clause keeps what the type terms alone give the body: their operators and
+		// their surface, as for a constraint without methods. So does a function that calls none of them.
+		if witness != nil && witness.tps[i] != nil {
+			constraint = constraintTermsAlone(constraint)
+		} else if fn := v.currentGenericFunc(signature); fn != nil && constraintTermsNeedWitness(typeParam) && !v.methodSetConstraintNeeded(fn, i) {
+			constraint = constraintTermsAlone(constraint)
+		}
+
 		// Check if the constraint type is an anonymous interface. One carrying methods was LIFTED to a
 		// named interface (liftTypeParamConstraints) and is named by that lift; an operator-only type
 		// set keeps its Go text, which only the arms below read and none emits.
 		if iface, ok := constraint.(*types.Interface); ok {
 			constraintName = constraint.String()
 
-			if iface.NumMethods() > 0 {
+			if embeds, ok := constraintEmbeds(constraint, typeParam.Obj().Pkg()); ok {
+				constraintName = v.constraintEmbedClause(embeds, typeParamNames[i])
+			} else if iface.NumMethods() > 0 {
 				constraintName = v.liftedConstraintName(iface, genericOwner(named, signature, typeParams), i)
 			}
 		} else {
@@ -1696,11 +1708,11 @@ func (v *Visitor) getGenericDefinition(srcType types.Type) (string, string) {
 						// spelling of it. The warning has been right at every one of these sites
 						// and the emission ignored it.
 						continue
-					} else if !isMethodSetWithPointerNamedUnion(iface) && (iface.NumMethods() == 0 || isGenericConstraintInstance(constraint)) && v.constraintTypeSetIsInexpressible(constraint) {
-						// METHOD-FREE, or generic. A non-generic union beside methods (`~struct{ n int } |
-						// ~[2]int; Name() string`) has the interface itself to say, and the method arm says it
-						// (`where T : named<T>, new()`); this arm's `/* named */ new()` left `v.Name()` unbound
-						// (CS1929). A generic one (`valuePoint[P]`) has no such spelling and stays here.
+					} else if !isMethodSetWithPointerNamedUnion(iface) && iface.NumMethods() == 0 && v.constraintTypeSetIsInexpressible(constraint) {
+						// METHOD-FREE. A union beside methods (`~struct{ n int } | ~[2]int; Name() string`) has the
+						// interface itself to say, and the method arm says it (`where T : named<T>, new()`, and
+						// `where P : valuePoint<P>, new()` for a generic one); this arm's `/* named */ new()` left
+						// `v.Name()` unbound (CS1929).
 						// A union whose terms are all COMPOSITE Go types — runtime/pprof's
 						// `[T runtime.StackRecord | runtime.MemProfileRecord |
 						// runtime.BlockProfileRecord]`. Every earlier arm in this chain has been
@@ -1808,7 +1820,12 @@ func (v *Visitor) getGenericDefinition(srcType types.Type) (string, string) {
 					// term's surface as there, and a body's `a < b` or `b + 1` binds.
 					liftedOperators := ""
 
-					if effective, _ := v.effectiveConstraint(typeParam); isGenericConstraintNamed(effective) {
+					if _, ok := constraintEmbeds(constraint, typeParam.Obj().Pkg()); ok {
+						// The embeds are spelled whole (constraintEmbedClause), and carry no operators of this constraint.
+						if !suppressLiftedConstraints {
+							liftedOperators = v.getLiftedConstraints(constraint, typeParamNames[i])
+						}
+					} else if effective, _ := v.effectiveConstraint(typeParam); isGenericConstraintNamed(effective) {
 						constraintName = convertToCSTypeName(constraintName)
 
 						if !suppressLiftedConstraints {
@@ -2307,6 +2324,20 @@ func (v *Visitor) recordClosedConstraint(typeParam *types.TypeParam, typeArg typ
 		return
 	}
 
+	// A constraint whose clause names the interfaces it embeds asks for each of them (constraintEmbeds).
+	if embeds, ok := v.typeParamConstraintEmbeds(typeParam); ok {
+		for _, embed := range embeds {
+			if iface, ok := embed.Underlying().(*types.Interface); isGenericConstraintNamed(embed) || !ok || !types.Satisfies(typeArg, iface) {
+				v.recordClosedConstraintInstance(embed, typeParam, typeArg, siblings)
+			} else if _, isNamed := types.Unalias(typeArg).(*types.Named); isNamed && !types.IsInterface(typeArg) && !typeContainsTypeParams(typeArg) {
+				// `fmt.Stringer` beside `Num[T]` names no parameter, so there is nothing to close.
+				v.convertToInterfaceType(embed, typeArg, "")
+			}
+		}
+
+		return
+	}
+
 	// An inline constraint naming its own parameter is read through its lift's named view
 	// (inlineConstraintNamed); one whose lift is not named yet replays after the barrier.
 	constraint, resolved := v.effectiveConstraint(typeParam)
@@ -2315,6 +2346,12 @@ func (v *Visitor) recordClosedConstraint(typeParam *types.TypeParam, typeArg typ
 		v.deferConstraintRecord(typeParam, func() { v.recordClosedConstraint(typeParam, typeArg, siblings) })
 		return
 	}
+
+	v.recordClosedConstraintInstance(constraint, typeParam, typeArg, siblings)
+}
+
+// recordClosedConstraintInstance records typeArg at constraint, a generic interface naming typeParam or its siblings.
+func (v *Visitor) recordClosedConstraintInstance(constraint types.Type, typeParam *types.TypeParam, typeArg types.Type, siblings func(*types.TypeParam) (types.Type, bool)) {
 
 	constraintNamed, ok := types.Unalias(constraint).(*types.Named)
 
@@ -3559,14 +3596,6 @@ func isPredeclaredError(t types.Type) bool {
 	named, ok := types.Unalias(t).(*types.Named)
 
 	return ok && named.Obj().Pkg() == nil && named.Obj().Name() == "error"
-}
-
-// isGenericConstraintInstance reports whether a constraint names an instantiated generic
-// interface (`valuePoint[P]`). The method arm spells a constraint as `Name<T>`, which has no
-// form for such an instance, so the composite-union arm keeps it.
-func isGenericConstraintInstance(constraint types.Type) bool {
-	named, ok := types.Unalias(constraint).(*types.Named)
-	return ok && (named.TypeArgs().Len() > 0 || named.TypeParams().Len() > 0)
 }
 
 // isMethodSetWithPointerNamedUnion reports whether iface is a method set PLUS embedded unions whose

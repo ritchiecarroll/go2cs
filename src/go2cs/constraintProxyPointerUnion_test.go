@@ -211,8 +211,8 @@ func TestPointerUnionDeclarationAgreesWithProxy(t *testing.T) {
 	for curve, want := range map[string]string{
 		"unionCurve": "where P : unionPoint<P>",
 		"methCurve":  "where P : methPoint<P>",
-		// Still refused: the composite-union arm keeps its breadcrumb and `new()`.
-		"valueCurve": "where P : /* valuePoint[P] */ new()",
+		// Its terms are values, so the clause names the interface as it does for a union of numbers, with `new()`.
+		"valueCurve": "where P : valuePoint<P>, new()",
 
 		// ⚠ A METHODLESS union with a POINTER term emits NO constraint at all. `new()` would be
 		// CS0310 against the abstract `ж<T>` the pointer term instantiates at, and the breadcrumb

@@ -996,7 +996,7 @@ public class ImplementGenerator : ISourceGenerator
             if (embedHops.Count == 1)
             {
                 INamedTypeSymbol? hopElement = StructDeclarationSyntaxExtensions.GetPointerEmbeds(structType)
-                    .FirstOrDefault(embed => embed.Name == embedHops[0].Name).Type;
+                    .FirstOrDefault(embed => embed.Name == GetUnsanitizedIdentifier(embedHops[0].Name)).Type;
 
                 if (hopElement is not null &&
                     !SymbolEqualityComparer.Default.Equals(hopElement.ContainingAssembly, syntaxContext.SemanticModel.Compilation.Assembly))
@@ -1019,7 +1019,14 @@ public class ImplementGenerator : ISourceGenerator
 
                 if (hopDecl is not null && hopCompilation is not null)
                 {
-                    string hopSimpleName = GetSimpleName(embedHops[0].TypeName);
+                    ITypeSymbol hopOwner = structType is INamedTypeSymbol { IsGenericType: true } && !closed ? structType.OriginalDefinition : structType;
+                    INamedTypeSymbol? hopSymbol = StructDeclarationSyntaxExtensions.GetPointerEmbeds(hopOwner).FirstOrDefault(embed => embed.Name == GetUnsanitizedIdentifier(embedHops[0].Name)).Type;
+
+                    // A generic hop is spelled from its symbol: its type arguments may hold dots of their own
+                    // (`*base[dec.D32]`), where the simple name of the text is only what follows the last one.
+                    string hopName = hopSymbol is { IsGenericType: true }
+                        ? hopSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)
+                        : $"{packageClassName}.{GetSimpleName(embedHops[0].TypeName)}";
 
                     embedHopValueMethods.UnionWith(hopDecl.GetExtensionMethods(hopCompilation).Select(method => GetSimpleName(method.Name)));
 
@@ -1032,7 +1039,7 @@ public class ImplementGenerator : ISourceGenerator
                         foreach (string deepMethod in StructDeclarationSyntaxExtensions.GetBoxReceiverMethodNames(fieldTypeName, hopCompilation, StructDeclarationSyntaxExtensions.PackageClass(hopDecl)))
                         {
                             if (!embedHopBoxMethods.Contains(deepMethod) && !embedHopDeepPaths.ContainsKey(deepMethod))
-                                embedHopDeepPaths[deepMethod] = $".of({packageClassName}.{hopSimpleName}.Ꮡ{fieldName})";
+                                embedHopDeepPaths[deepMethod] = $".of({hopName}.Ꮡ{fieldName})";
                         }
                     }
 
@@ -1040,9 +1047,7 @@ public class ImplementGenerator : ISourceGenerator
                     // `byPointer[T] struct{ *cache[string, T] }`, whose cache[K, V] embeds sync.RWMutex, gives
                     // `this.cache.of(cache<@string, T>.ᏑRWMutex).Lock()`. The path is written from the symbols, which
                     // hold each hop's type arguments in the adapter's own terms.
-                    ITypeSymbol hopOwner = structType is INamedTypeSymbol { IsGenericType: true } && !closed ? structType.OriginalDefinition : structType;
-
-                    if (StructDeclarationSyntaxExtensions.GetPointerEmbeds(hopOwner).FirstOrDefault(embed => embed.Name == embedHops[0].Name).Type is { } hopSymbol)
+                    if (hopSymbol is not null)
                         addDeepValueEmbedPaths(hopSymbol, hopDecl, hopCompilation);
                 }
             }
@@ -1162,7 +1167,7 @@ public class ImplementGenerator : ISourceGenerator
                 embedHopMemberNames.UnionWith(embedHopDeepPaths.Keys);
 
                 INamedTypeSymbol? gateHopElement = StructDeclarationSyntaxExtensions.GetPointerEmbeds(structType)
-                    .FirstOrDefault(embed => embed.Name == embedHops[0].Name).Type;
+                    .FirstOrDefault(embed => embed.Name == GetUnsanitizedIdentifier(embedHops[0].Name)).Type;
 
                 if (gateHopElement is not null &&
                     !SymbolEqualityComparer.Default.Equals(gateHopElement.ContainingAssembly, syntaxContext.SemanticModel.Compilation.Assembly))
@@ -2630,7 +2635,7 @@ public class ImplementGenerator : ISourceGenerator
                 boxMethods.UnionWith(PointerReceiverMethodNames(hopDecl, hopCompilation));
             }
 
-            INamedTypeSymbol? hopElement = pointerEmbeds.FirstOrDefault(embed => embed.Name == hopName).Type;
+            INamedTypeSymbol? hopElement = pointerEmbeds.FirstOrDefault(embed => embed.Name == GetUnsanitizedIdentifier(hopName)).Type;
 
             if (hopElement is not null && !SymbolEqualityComparer.Default.Equals(hopElement.ContainingAssembly, compilation.Assembly))
             {
@@ -3450,6 +3455,12 @@ public class ImplementGenerator : ISourceGenerator
         // static abstract operators at all (CS0535, behavioral ApproxStringMethodConstraint): emit none. The converter
         // records ConstraintProxy only for method-set constraints, so no binder or record names one.
         if (CarriesOperatorConstraints(interfaceDef))
+            return;
+
+        // The same holds where the term is on the interface's own parameter (`type Num[T ~int | ~int64] interface{ Add(T) T }`):
+        // its clause asks T for the term's operators and a parameterless constructor, which a proxy class does not have (CS0310,
+        // CS0311), and Go gives Num no pointer argument either.
+        if (interfaceDef.TypeParameters[0].HasConstructorConstraint)
             return;
 
         string proxyName = GenericConstraintProxyName(interfaceDef);

@@ -52,6 +52,19 @@ func (v *Visitor) pathBeforeHiddenEmbed(path []*types.Var) []*types.Var {
 	return path
 }
 
+// hiddenPointerEmbedReceiver renders the struct a call stops at above a hidden POINTER embed, whose forwarders take the
+// struct by `ref` or by its box. A value Go cannot address (`lib.NewOuter().IncO()`, a map element) is no ref (CS1510), and
+// goes in a box of its own: the method's receiver is what the copied pointer points at, so no write is lost.
+func (v *Visitor) hiddenPointerEmbedReceiver(x ast.Expr) string {
+	receiver := v.convExpr(x, nil)
+
+	if _, isPtr := types.Unalias(v.info.TypeOf(x)).Underlying().(*types.Pointer); isPtr || v.info.Types[x].Addressable() {
+		return receiver
+	}
+
+	return fmt.Sprintf("%s(%s)", AddressPrefix, receiver)
+}
+
 // selectionEndsInHiddenInterface reports whether a promoted method belongs to an embedded interface, at whatever
 // depth, whose own field is hidden from here. Only then does nothing on the struct's pointer bind it, and the call
 // names the member go2cs-gen gives the struct. An EXPORTED interface below a hidden struct embed

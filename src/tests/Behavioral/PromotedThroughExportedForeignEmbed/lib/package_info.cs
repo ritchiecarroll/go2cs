@@ -70,6 +70,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
+[assembly: GoPositionMap("chain.go", "chain.cs", "AAgMooKm2rjYlJQACxIACQ6igqaCAAoQ")]
 [assembly: GoPositionMap("lib.go", "lib.cs", "AAwQ2Jaiguz+AAkOAA0W3MrclIKC")]
 // </GoSourcePositionMaps>
 
@@ -92,15 +93,27 @@ public static partial class lib_package
     internal partial struct dec {}
     internal partial struct holder {}
     internal partial struct mid {}
+    internal partial struct middle {}
     internal partial struct named {}
     public partial interface Decoder {}
     public partial interface Namer {}
     public partial struct Box {}
+    public partial struct DayBuilder {}
     public partial struct Direct {}
     public partial struct Gen<T> {}
     public partial struct Handle {}
     public partial struct Hidden {}
+    public partial struct List {}
     public partial struct NBox {}
+    public partial struct Pile<T> {}
+    public partial struct Value {}
+    public partial struct Words {}
+    public partial struct builder {}
+    public partial struct inner {}
+    public partial struct list {}
+    public partial struct option<T> {}
+    public partial struct pile<T> {}
+    public partial struct unit {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -122,9 +135,14 @@ public static partial class lib_package
 // <MethodHolders>
 [GoMethodHost(typeof(lib_package.Direct)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛDirect;
 [GoMethodHost(typeof(lib_package.NBox)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛNBox;
+[GoMethodHost(typeof(lib_package.builder)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛbuilder;
 [GoMethodHost(typeof(lib_package.dec)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛdec;
 [GoMethodHost(typeof(lib_package.holder)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛholder;
+[GoMethodHost(typeof(lib_package.inner)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛinner;
+[GoMethodHost(typeof(lib_package.list)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛlist;
 [GoMethodHost(typeof(lib_package.named)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛnamed;
+[GoMethodHost(typeof(lib_package.pile<>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛpile;
+[GoMethodHost(typeof(lib_package.unit)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛunit;
 // </MethodHolders>
 
 // A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
@@ -139,6 +157,10 @@ partial class libᴛNBox {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Name(this NBox b) => lib_package.Name⁔(b);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Bump(this ref NBox b) => lib_package.Bump⁔(ref b);
 }
+partial class libᴛbuilder {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ж<builder> Append(this ж<builder> Ꮡb, nint v) => lib_package.Append⁔(Ꮡb, v);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Len(this ref builder b) => lib_package.Len⁔(ref b);
+}
 partial class libᴛdec {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string Decode(this dec d) => lib_package.Decode⁔(d);
 }
@@ -146,7 +168,22 @@ partial class libᴛholder {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static nint N(this holder h) => lib_package.N⁔(h);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static nint Bump(this ж<holder> Ꮡh) => lib_package.Bump⁔(Ꮡh);
 }
+partial class libᴛinner {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static inner With(this inner i, nint n) => lib_package.With⁔(i, n);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static unit Unit(this inner i) => lib_package.Unit⁔(i);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Set(this ref inner i, unit u) => lib_package.Set⁔(ref i, u);
+}
+partial class libᴛlist {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static list With(this list l, nint v) => lib_package.With⁔(l, v);
+}
 partial class libᴛnamed {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string Name(this named n) => lib_package.Name⁔(n);
+}
+partial class libᴛpile {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ж<pile<T>> Push<T>(this ж<pile<T>> Ꮡp, T v) => lib_package.Push⁔<T>(Ꮡp, v);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (T, option<T>) Top<T>(this ref pile<T> p) => lib_package.Top⁔<T>(ref p);
+}
+partial class libᴛunit {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Text(this unit u) => lib_package.Text⁔(u);
 }
 // </MethodForwarders>

@@ -91,6 +91,15 @@ func (v *Visitor) convertExprToInterfaceType(interfaceExpr ast.Expr, targetExpr 
 // guards exactly as before.
 func (v *Visitor) convertToInterfaceType(interfaceType types.Type, targetType types.Type, exprResult string) string {
 	if typeParam, ok := types.Unalias(interfaceType).(*types.TypeParam); ok {
+		// A constraint whose clause names the interfaces it embeds asks for each of them, and has no name itself.
+		if embeds, ok := v.typeParamConstraintEmbeds(typeParam); ok {
+			for _, embed := range embeds {
+				v.convertToInterfaceTypeSlot(embed, embed, targetType, exprResult)
+			}
+
+			return exprResult
+		}
+
 		v.convertToInterfaceTypeSlot(typeParam.Constraint(), typeParam.Constraint(), targetType, exprResult)
 
 		// A *T bound for an UNERASED pointer-core P (a declared `var p P = &os[i]`: P's underlying is its constraint
@@ -136,6 +145,33 @@ func unaliasPointerElem(t types.Type) types.Type {
 		if _, isAlias := ptr.Elem().(*types.Alias); isAlias {
 			return types.NewPointer(types.Unalias(ptr.Elem()))
 		}
+	}
+
+	return t
+}
+
+// unaliasTypeArgs returns a generic type's instance with each argument that is an alias replaced by the type it names.
+func unaliasTypeArgs(t types.Type) types.Type {
+	named, ok := t.(*types.Named)
+
+	if !ok || named.TypeArgs().Len() == 0 {
+		return t
+	}
+
+	args := make([]types.Type, named.TypeArgs().Len())
+	changed := false
+
+	for i := range args {
+		args[i] = types.Unalias(named.TypeArgs().At(i))
+		changed = changed || args[i] != named.TypeArgs().At(i)
+	}
+
+	if !changed {
+		return t
+	}
+
+	if instance, err := types.Instantiate(nil, named.Origin(), args, false); err == nil {
+		return instance
 	}
 
 	return t
@@ -188,6 +224,10 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 	// the cast site named the generator's `sync_Mapж…` class (CS0246). Reach through the pointer
 	// too; a pointer whose element is not an alias is left exactly as it was.
 	checkType, targetType = unaliasPointerElem(checkType), unaliasPointerElem(targetType)
+
+	// And inside a generic interface's argument list: `Num[Decimal128]`, with `type Decimal128 = decimal128.Num`, is the
+	// interface that `Num[decimal128.Num]` names, and two records of one pair implement it twice (CS8646).
+	interfaceType = unaliasTypeArgs(interfaceType)
 
 	// The same holds one level up for a DEFINED type over a named interface (`type source io.Reader`): it is a
 	// `global using` alias, so the interface a value converts to is the one that alias names. Spelled by its Go name

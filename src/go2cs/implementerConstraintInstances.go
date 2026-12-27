@@ -67,7 +67,21 @@ func (v *Visitor) recordImplementerConstraintInstances(file *ast.File) {
 				continue
 			}
 
-			v.convertToInterfaceType(constraint, typeArg, "")
+			// Its witness calls the type's methods (constraintTermsNeedWitness).
+			if constraintTermsNeedWitness(typeParams.At(i)) && valueNeedsWitness(named, typeParams.At(i)) {
+				continue
+			}
+
+			// A constraint whose clause names the interfaces it embeds asks for each of them.
+			embeds, ok := v.typeParamConstraintEmbeds(typeParams.At(i))
+
+			if !ok {
+				embeds = []types.Type{constraint}
+			}
+
+			for _, embed := range embeds {
+				v.convertToInterfaceType(embed, typeArg, "")
+			}
 		}
 	}
 }
@@ -90,6 +104,39 @@ func recordSamePackageImplementerConstraints(visitor *Visitor, targets, constrai
 			}
 
 			visitor.convertToInterfaceType(constraint, target, "")
+		}
+	}
+}
+
+// recordSamePackageInlineConstraints is recordSamePackageImplementerConstraints for the constraints the package's exported
+// generic declarations write in place, with methods beside type terms (`func Total[T interface{ Types; Add(T) T }]`): an
+// importer calling `lib.Total(lib.D32(1), 2)` binds this package's type, and only this assembly can implement on it the
+// interface the constraint lifts to, or those its clause names (constraintEmbeds).
+func recordSamePackageInlineConstraints(visitor *Visitor, targets []*types.Named, typeParams []*types.TypeParam, pkg *types.Package) {
+	for _, typeParam := range typeParams {
+		embeds, ok := visitor.typeParamConstraintEmbeds(typeParam)
+
+		if !ok {
+			embeds = []types.Type{typeParam.Constraint()}
+		}
+
+		for _, target := range targets {
+			// The set of type arguments Go admits: the constraint closed over the target where it names the parameter.
+			closed := substituteTypeParams(typeParam.Constraint(), map[*types.TypeParam]types.Type{typeParam: target})
+			iface, ok := closed.Underlying().(*types.Interface)
+
+			if !ok || typeContainsTypeParams(closed) || !types.Satisfies(target, iface) || !generatorCanForwardMethodSet(target, iface, pkg) {
+				continue
+			}
+
+			if len(liftCapturedTypeParams(typeParam.Constraint())) > 0 {
+				visitor.recordClosedConstraint(typeParam, target, nil)
+				continue
+			}
+
+			for _, embed := range embeds {
+				visitor.convertToInterfaceType(embed, target, "")
+			}
 		}
 	}
 }

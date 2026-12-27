@@ -4615,6 +4615,77 @@ Guarded by `ApproxStringMethodConstraint` (the `~string` set with `+`, `<`, `len
      2026-12-02 (C1, P3 111321Z item 1): a constraint generic itself took no operators in its clause, so `a < b` under
      `[T lesser[T]]` over `~int` had nothing to bind (RED 79c9584de2); the clause now takes the methodless arm's operator list. -->
 
+### A term of another package calls its methods through a shape witness
+
+C# checks `where T : Number<T>` against the interfaces the type argument's own assembly gave it. A term can name a type whose
+package does not know the interface that declares the methods: `num.Num` below, where `dec` declares `Number`, or arrow's
+`decimal.Num[T]` over `decimal128.Num`. No assembly can add the interface to that type. A parameter whose type set names
+such a term keeps the operators and the surface of its terms in its clause, without the interface, and calls the methods through the
+[shape witness](#the-pointer-method-idiom-t-any-pt-interface-t-m--erases-pt-and-calls-its-methods-through-a-shape-witness):
+
+<!-- source: src/tests/Behavioral/ForeignTermMethodConstraint/third.go:11-25 -->
+```go
+type column[T interface {
+	dec.Wides
+	dec.Number[T]
+}] struct {
+	values []T
+	scale  int32
+}
+
+func (c *column[T]) Sum() T {
+	var sum T
+	for _, v := range c.values {
+		sum = sum.Add(v)
+	}
+	return sum
+}
+```
+<!-- source: src/tests/Behavioral/ForeignTermMethodConstraint/third.cs.target:10-27 -->
+```csharp
+partial struct column<T, TΔNumber>
+    where T : /* dec.D32 | dec.Wide */ new()
+    where TΔNumber : struct, dec.NumberΔshape<T, T>
+{
+    internal slice<T> values;
+    internal int32 scale;
+}
+
+internal static T Sum<T, TΔNumber>(this ref column<T, TΔNumber> c)
+    where T : /* dec.D32 | dec.Wide */ new()
+    where TΔNumber : struct, dec.NumberΔshape<T, T>
+{
+    T sum = builtin.GoZero<T>();
+    foreach (var (_, v) in range(c.values)) {
+        sum = TΔNumber.Add(sum, v);
+    }
+    return sum;
+}
+```
+
+The caller names the witness. A term that does implement the interface takes the open one, `NumberΔshapeOf`, and the other
+package's type takes the interface package's dynamic witness, or in `main` a pair of its own (`numꓸDayᴠdays_TΔshape`):
+
+<!-- source: src/tests/Behavioral/ForeignTermMethodConstraint/third.cs.target:143 -->
+```csharp
+    var b = Ꮡ(new column<num.Num, dec.NumberΔshapeDyn<num.Num, num.Num>>(slice<num.Num>([num.New(10), num.New(20)]), 3));
+```
+<!-- source: src/tests/Behavioral/ForeignTermMethodConstraint/third.cs.target:146 -->
+```csharp
+    fmt.Println(new days<num.Day, numꓸDayᴠdays_TΔshape>([4, 5]).All(), new days<stamp, days_TΔshapeOf<stamp>>([6]).All());
+```
+
+A library's exported generic takes the witness from its declaration, any other generic where its package calls it with such a
+type. A constraint whose terms all belong to the package of its interface, or have no package (`~int64`), keeps the nominal clause, so `[T interface{ ~int64; String() string }]` still does not take
+`time.Duration` ([Known issues](../KnownIssues.md#a-few-calls-that-give-another-packages-generic-a-value-type-do-not-build)).
+
+Where the constraint takes its methods from one embedded interface (`interface{ dec.Types; dec.Num[T] }`) and every term
+implements it, the clause names that interface itself, `where T : dec.Num<T>`, and declares none of its own, so the
+types of `dec` meet it in every package.
+
+Guarded by the `ForeignTermMethodConstraint` behavioral test (output-compared vs Go) and
+`TestShapeWitnessSelectsForeignTerms` in `shapeWitnessValuePair_test.go`.
+
 ## Explicit type arguments come from the callee's instantiation
 A generic function's explicit type arguments are read from the CALLEE's resolved instantiation (`info.Instances`), not from the RESULT type's arguments -- the two lists differ whenever the callee has more type parameters than the result names. reflect's `rangeNum[T, N](num N, t Type) iter.Seq[Value]` called `rangeNum[int8](v.Int(), v.Type())`: the result `Seq[Value]` carries ONE argument where the method needs TWO (CS0305). The result's own arguments still gate *whether* to emit, so a generic callee returning a plain named type keeps C# inference:
 <!-- source: src/core/reflect/iter.cs:51 -->

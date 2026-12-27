@@ -380,6 +380,8 @@ internal static partial void main() {
     fmt.Println("outer", ou.NBox.Name(), oun.Name(), oub.Bump(), ou.NBox.S);
 
     fmt.Println("MX", ((Func<D, @string>)(main_package.Decode))(new D(new Gn<nint>())), ((Func<ж<D>, @string>)([GoWrapper("(*D).Decode")] (p0) => main_package.Decode(builtin.wrapperRecv(p0).Value)))(Ꮡ(new D(new Gn<nint>()))), ((Func<DG, @string>)(main_package.Decode))((DG)lib.NewGen<nint>("mx")), ((Func<D5, @string>)(main_package.Decode))(new D5(new L())), ((Func<DH, @string>)(main_package.Decode))((DH)lib.NewHandle("mh")));
+
+    chains();
 }
 
 } // end main_package

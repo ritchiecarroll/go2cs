@@ -42,3 +42,28 @@ func (t *tagBase) Bump() int { t.bumps++; return t.bumps }
 type Tag struct{ tagBase }
 
 func NewLink(dest string) *Link { l := &Link{}; l.Dest = dest; return l }
+
+// Album reaches BaseNode through an unexported POINTER embed. Shelf does through an unexported generic one, and Gauge has
+// the unexported pointer embed's own method.
+type album struct{ BaseNode }
+
+type Album struct{ *album }
+
+func NewAlbum() Album { return Album{&album{}} }
+
+type shelf[T any] struct {
+	BaseNode
+	last T
+}
+
+type Shelf struct{ *shelf[int] }
+
+func NewShelf() Shelf { return Shelf{&shelf[int]{}} }
+
+type gauge struct{ reads int }
+
+func (g *gauge) Read() int { g.reads++; return g.reads }
+
+type Gauge struct{ *gauge }
+
+func NewGauge() Gauge { return Gauge{&gauge{}} }

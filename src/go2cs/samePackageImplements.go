@@ -120,13 +120,31 @@ func recordSamePackageImplements(fset *token.FileSet, packageTypes *types.Packag
 
 	var targets, interfaces, constraints []*types.Named
 	var genericTargets, genericInterfaces []*types.Named
+	var inlineConstraints []*types.TypeParam
 
 	// Scope names arrive sorted, so the record order — and therefore any state a record claims — is
 	// deterministic across runs.
 	scope := packageTypes.Scope()
 
 	for _, name := range scope.Names() {
-		typeName, ok := scope.Lookup(name).(*types.TypeName)
+		object := scope.Lookup(name)
+
+		declared, isType := object.(*types.TypeName)
+		_, isFunc := object.(*types.Func)
+
+		if (isFunc || isType && !declared.IsAlias()) && object.Exported() && declaredInConvertedFile(object) {
+			if typeParams := genericTypeParams(object, object.Type()); typeParams != nil {
+				for i := range typeParams.Len() {
+					iface, ok := types.Unalias(typeParams.At(i).Constraint()).(*types.Interface)
+
+					if ok && iface.NumMethods() > 0 && len(constraintTermTypes(iface)) > 0 && !interfaceHasPointerTerm(iface, 0) {
+						inlineConstraints = append(inlineConstraints, typeParams.At(i))
+					}
+				}
+			}
+		}
+
+		typeName, ok := object.(*types.TypeName)
 
 		if !ok || typeName.IsAlias() || !declaredInConvertedFile(typeName) {
 			continue
@@ -141,7 +159,9 @@ func recordSamePackageImplements(fset *token.FileSet, packageTypes *types.Packag
 		if named.TypeParams().Len() > 0 {
 			switch underlying := named.Underlying().(type) {
 			case *types.Interface:
-				if typeName.Exported() && underlying.NumMethods() > 0 && underlying.IsMethodSet() {
+				// A CONSTRAINT listing methods beside its terms (`type All[T any] interface { Types; Add(T) T }`) is one
+				// too, exported or not, for the reason constraintInterfaceTakesImplementer's are below.
+				if underlying.NumMethods() > 0 && (typeName.Exported() && underlying.IsMethodSet() || !underlying.IsMethodSet() && !interfaceHasPointerTerm(underlying, 0)) {
 					genericInterfaces = append(genericInterfaces, named)
 				}
 			case *types.Signature:
@@ -177,7 +197,7 @@ func recordSamePackageImplements(fset *token.FileSet, packageTypes *types.Packag
 		targets = append(targets, named)
 	}
 
-	if len(targets)+len(genericTargets) == 0 || len(interfaces)+len(genericInterfaces)+len(constraints) == 0 {
+	if len(targets)+len(genericTargets) == 0 || len(interfaces)+len(genericInterfaces)+len(constraints)+len(inlineConstraints) == 0 {
 		return
 	}
 
@@ -185,6 +205,7 @@ func recordSamePackageImplements(fset *token.FileSet, packageTypes *types.Packag
 	// file's emission state. It never visits a file and its output builders stay empty.
 	visitor := newFileVisitor(fset, packageTypes, info, options, globalIdentNames, globalScope, map[types.Object]bool{}, newFileEntry(nil, "", false))
 	recordSamePackageImplementerConstraints(visitor, targets, constraints, packageTypes)
+	recordSamePackageInlineConstraints(visitor, targets, inlineConstraints, packageTypes)
 	recordSamePackageGenericImplements(visitor, targets, genericTargets, interfaces, genericInterfaces, packageTypes)
 
 	for _, target := range targets {
