@@ -1117,8 +1117,9 @@ func computeShapeWitnessSelectionFiles(pkg *packages.Package, include func(*ast.
 					}
 
 					// A call from another package with a type that has no C# interface over the constraint takes the interface
-					// form (foreignGenericValueCall.go). Where the function would tell the two apart, it takes the witness.
-					if library && fn.Exported() && decl.Body != nil && (!foreignValuePositionConverts(sig, tp) || !v.foreignValueBodyAgrees(fn, i, tp.Constraint(), map[methodSetNeedKey]bool{})) {
+					// form (foreignGenericValueCall.go). Where the function would tell the two apart, it takes the witness, unless
+					// that would refuse the function here.
+					if library && fn.Exported() && decl.Body != nil && (!foreignValuePositionConverts(sig, tp) || !v.foreignValueBodyAgrees(fn, i, tp.Constraint(), map[methodSetNeedKey]bool{})) && !v.shapeWitnessHandsToKeptClause(pkg, decl, tp) {
 						tps[i] = tp
 					}
 
@@ -5929,6 +5930,47 @@ func (v *Visitor) shapeWitnessKeptClause(origin types.Object, i int, selection m
 	}
 
 	return constraint, true
+}
+
+// shapeWitnessHandsToKeptClause reports whether decl hands its type parameter tp to a generic whose C# clause stays there
+// whatever this package selects: an interface's (`func Arg[W wrap[T], T Word]` over `type wrap[T Value] interface{ … }`), or
+// one of another package that is not called with the interface form. The witnessed value has no such interface.
+func (v *Visitor) shapeWitnessHandsToKeptClause(pkg *packages.Package, decl *ast.FuncDecl, tp *types.TypeParam) bool {
+	found, saved := false, v.pkg
+	v.pkg = pkg.Types
+	defer func() { v.pkg = saved }()
+
+	ast.Inspect(decl, func(n ast.Node) bool {
+		ident, ok := n.(*ast.Ident)
+
+		if !ok || found {
+			return !found
+		}
+
+		instance, ok := pkg.TypesInfo.Instances[ident]
+		origin := shapeWitnessOrigin(pkg.TypesInfo, ident)
+
+		if !ok || instance.TypeArgs == nil || origin == nil || origin.Pkg() == pkg.Types && !types.IsInterface(origin.Type()) {
+			return true
+		}
+
+		var interfaceForm map[int]types.Type
+
+		if fn, isFunc := origin.(*types.Func); isFunc {
+			interfaceForm = v.foreignValuePositionsIn(fn, instance, func(other *types.TypeParam) bool { return other == tp })
+		}
+
+		for i := range instance.TypeArgs.Len() {
+			if types.Unalias(instance.TypeArgs.At(i)) == types.Type(tp) && interfaceForm[i] == nil {
+				_, kept := v.shapeWitnessKeptClause(origin, i, nil)
+				found = found || kept
+			}
+		}
+
+		return !found
+	})
+
+	return found
 }
 
 // shapeWitnessNameable reports whether package pkg's assembly can NAME the type obj declares, so a pair witness for it can

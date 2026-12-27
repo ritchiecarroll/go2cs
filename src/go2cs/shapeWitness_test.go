@@ -304,6 +304,48 @@ var _ = Keyed[int, *cell]{}
 	}
 }
 
+// TestShapeWitnessInterfaceKeepsItsClause: an exported function that hands T to a generic interface with a constraint of its
+// own (`func Arg[W wrap[T], T Word]` over `type wrap[T Value] interface{ … }`, the standard library's
+// internal/runtime/gc/internal/gen) takes a witness for W alone. An interface's C# clause stays, so a witness for T refused
+// the package.
+func TestShapeWitnessInterfaceKeepsItsClause(t *testing.T) {
+	pkg := loadShapeWitnessFixture(t, "swi", `package swi
+
+type Value interface{ Kind() string }
+
+type Word interface {
+	Value
+	Bits() int
+}
+
+type wrap[T Value] interface {
+	Value
+	Wrap(n int) T
+}
+
+type W64 struct{ n int }
+
+func (W64) Kind() string    { return "w64" }
+func (w W64) Bits() int     { return w.n }
+func (W64) Wrap(n int) W64  { return W64{n} }
+
+func Arg[W wrap[T], T Word](n int) T {
+	var x W
+	return x.Wrap(n + x.Wrap(n).Bits())
+}
+
+var _ = Arg[W64](1)
+`)
+
+	if refusal := prepareShapeWitness(pkg); refusal != nil {
+		t.Fatalf("refused %d site(s):\n%s", len(refusal.sites), refusal.Error())
+	}
+
+	if decl := shapeWitnessDecls[pkg.Types.Scope().Lookup("Arg")]; decl == nil || decl.tps[0] == nil || decl.tps[1] != nil {
+		t.Errorf("Arg: want a witness for W alone, got %+v", decl)
+	}
+}
+
 // TestShapeWitnessSelection: the narrow selection takes exactly the SELECTED declarations -- an aliasing result, a
 // generic named type, the closure's forwarder, an unexported declaration a pointer instantiates, a helper a selected body
 // hands its T to (DOWNWARD), a self-referential constraint, named or in place, where a value of T is held in storage the
