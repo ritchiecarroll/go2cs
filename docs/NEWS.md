@@ -8,9 +8,9 @@ their full text.
 
 ---
 
-## December XX, 2026 — A small release repairs three faults of 1.26.12.1, and more wrong results that gave no error
+## December 28, 2026 — A small release repairs three faults of 1.26.12.1, and more wrong results that gave no error
 
-<!-- HELD for release day: "December XX" becomes the publish date, here and in the README's anchor. 2026-12-27 (C5): COORD's draft
+<!-- The date is the publish day; it was set on 2026-12-27, and another day changes it here, in the README block and in its anchor. 2026-12-27 (C5): COORD's draft
      (019297baa1), each sentence read against its commit and run where a Linux machine can run it; what was run is in C5's
      report. -->
 

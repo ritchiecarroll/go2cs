@@ -34,15 +34,15 @@ four steps. [Installing the converter](#installing-the-converter) says what to d
 
 ## 📰 NEWS — A small release repairs three faults of 1.26.12.1, and more wrong results that gave no error
 
-<!-- HELD for release day with the NEWS.md entry: "December XX" and the anchor's "december-xx" both become the publish date
+<!-- The date and the anchor are those of the NEWS.md entry, set on 2026-12-27; another publish day changes both
      as the last change before the release tag. This block quotes no roster figure (check-roster-format 2e). It replaces the
      block of 1.26.12.1, whose release is named below because it is only days older. (C5, claude/c5-1-26-12-2-docs) -->
-**December XX, 2026, NuGet 1.26.12.2.** This small release brings the fixes of the days after 1.26.12.1. It repairs three faults
+**December 28, 2026, NuGet 1.26.12.2.** This small release brings the fixes of the days after 1.26.12.1. It repairs three faults
 that came with that release, and more programs that ran and gave another answer than Go, with no error. On Linux, starting
 another program now refuses a text with a zero byte in it, as Go does, where it was cut off with no error. A program built on a
 Mac and run on Linux or Windows now warns that it can empty files. To get the fixes, update the `go2cs` tool and convert your
 program again. If a program that go2cs 1.26.12.1 converted stops with `NU1107`, that is the cure too.
-[Full announcement](NEWS.md#december-xx-2026--a-small-release-repairs-three-faults-of-126121-and-more-wrong-results-that-gave-no-error).
+[Full announcement](NEWS.md#december-28-2026--a-small-release-repairs-three-faults-of-126121-and-more-wrong-results-that-gave-no-error).
 
 **It follows the large release of December 26, 2026, NuGet 1.26.12.1,** with which many converted programs that gave wrong results
 with no error match Go, packages initialize in Go's order, and hugo as a whole and the Caddy web server run with no change to
