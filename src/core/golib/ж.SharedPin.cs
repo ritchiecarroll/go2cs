@@ -47,14 +47,16 @@ public abstract partial class ж<T>
             return true;
         }
 
-        if (this is not ElemRefBox<T> || PinnableStorage is not { } storage)
+        // Asked of the box, never as `is ElemRefBox<T>`: naming that type in ж<T> closes a cycle Native AOT expands without
+        // end (PointerBoxGenericCycleTests).
+        if (!IsElementBox || PinnableStorage is not { } storage)
             return false;
 
         fixed (void* here = &ValueSlot)
         {
             // Two live objects are never at one address, so a box pinned here names this array. The test of the storage
             // refuses one whose pin holds something else still.
-            if (ManagedPointerTokens.LatestAt((nuint)here) is not ElemRefBox<T> registered || registered.m_pin is not { Length: 0, NamedByNumber: false } pin ||
+            if (ManagedPointerTokens.LatestAt((nuint)here) is not ж<T> { IsElementBox: true } registered || registered.m_pin is not { Length: 0, NamedByNumber: false } pin ||
                 !ReferenceEquals(pin.PinnedTarget, storage) || !registered.IsPinnedAt((nuint)here))
                 return false;
 

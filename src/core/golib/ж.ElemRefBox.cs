@@ -57,6 +57,8 @@ namespace go;
 
     internal override ref object? ElementViews => ref m_views;
 
+    internal override bool IsElementBox => true;
+
     // The native marshals' and header boxes' run source: the fast arm's backing and absolute index. The foreign arm has
     // no contiguous backing and answers none, except a ReadOnlyStringBacking, whose shadow is its canonical storage.
     Array? IElementRun.RunBacking => (Array?)m_backing ?? (m_foreign as ReadOnlyStringBacking)?.Source;
