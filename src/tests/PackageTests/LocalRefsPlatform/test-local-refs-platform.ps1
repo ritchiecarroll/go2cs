@@ -178,7 +178,7 @@ try {
             $voice = Join-Path $app 'greet/voice/voice.cs'
             [System.IO.File]::WriteAllText($voice, [System.IO.File]::ReadAllText($voice).Replace('good day', 'good evening'))
             if ($code -eq 0) { $code = Invoke-Logged (Join-Path $work 'new-build.log') { & dotnet build $greet -c Debug -nologo -v:m } }
-            $told = Select-String -Path (Join-Path $work 'new-build.log') -Pattern 'warning GO2CS3006: .*greet.*out of date' -Quiet
+            $told = Select-String -Path (Join-Path $work 'new-build.log') -Pattern 'warning GO2CS3006: .*out of date.*greet' -Quiet
             if ($code -eq 0) { $code = Invoke-Logged (Join-Path $work 'silenced.log') { & dotnet build $greet -c Debug -nologo -v:m -p:NoWarn=GO2CS3006 } }
             $toldSilenced = Select-String -Path (Join-Path $work 'silenced.log') -SimpleMatch 'out of date' -Quiet
             $kept = @(Get-ChildItem $env:GREET_FOLDER -Filter *.dll).Count
