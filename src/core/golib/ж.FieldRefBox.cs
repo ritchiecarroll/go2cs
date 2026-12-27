@@ -10,6 +10,7 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
+using static go2cs.Symbols;
 
 namespace go;
 
@@ -472,13 +473,10 @@ internal interface IFirstFieldView
 
         return s_goArrayDims.GetOrAdd((structType, fieldName), static key =>
         {
-            foreach (GoReflect.GoFieldInfo field in GoReflect.GoFields(key.Item1))
-            {
-                if (field.Name == key.Item2)
-                    return field.Path.Length == 1 && field.ArrayDims is { Length: > 0 } dims ? dims : null;
-            }
+            GoReflect.GoFieldInfo[] fields = GoReflect.GoFields(key.Item1);
+            int index = IndexOfAccessorField(fields, fields.Length, key.Item2);
 
-            return null;
+            return index >= 0 && fields[index].Path.Length == 1 && fields[index].ArrayDims is { Length: > 0 } dims ? dims : null;
         });
     }
 
@@ -701,10 +699,11 @@ internal interface IFirstFieldView
                     continue;
 
                 GoReflect.GoFieldInfo[] fields = GoReflect.GoFields(type);
+                int index = IndexOfAccessorField(fields, offsets.Length, fieldName);
 
                 for (int i = 0; i < fields.Length && i < offsets.Length; i++)
                 {
-                    if (fields[i].Name == fieldName)
+                    if (i == index)
                     {
                         found = baseOffset + offsets[i];
                         matches++;
@@ -723,6 +722,27 @@ internal interface IFirstFieldView
         }
 
         return -1;
+    }
+
+    // The Go field an accessor's name stands for, -1 when there is none. The accessor has the name of the C# member, which
+    // is Δ-led where the converter renamed the field (`ᏑΔT` for the field T of `Own[T any]`, `ᏑΔNode` for the field Node of
+    // Node), and also where Go's own name starts with Δ. The Go fields have their Go names, so the name as it is comes first.
+    private static int IndexOfAccessorField(GoReflect.GoFieldInfo[] fields, int count, string accessorName)
+    {
+        int index = indexOf(accessorName);
+
+        return index < 0 && accessorName.StartsWith(ShadowVarMarker, StringComparison.Ordinal) ? indexOf(accessorName[ShadowVarMarker.Length..]) : index;
+
+        int indexOf(string goName)
+        {
+            for (int i = 0; i < fields.Length && i < count; i++)
+            {
+                if (fields[i].Name == goName)
+                    return i;
+            }
+
+            return -1;
+        }
     }
 
     // The type a source box points AT: `ж<S>` → S — the shared base-chain walk, so it answers for

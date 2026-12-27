@@ -524,6 +524,26 @@ keyed and positional literals, a promoted access, reflection's field names, an a
 key and a pointer, output-compared against `go run`.)
 <!-- 2026-11-30, P2 hunt 3a: the field declaration was CS0102 at every such struct. -->
 
+A **promoted** field takes the rename from the struct that promotes it. `type Text struct{ T string }` keeps its field `T`,
+and in `type Pair[T any] struct{ Held T; Text }` the promoted one is `ΔT`, in every selection and address the converter
+writes and in the accessors go2cs-gen declares (`PromotedName`). A struct that embeds `Pair[int]` has no such parameter, so
+there it is `T` again, and its accessor goes through `Pair`'s `ΔT` (`NameInEmbed`). The same holds for a promoted field with
+the struct's own name:
+
+<!-- source: src/tests/Behavioral/PromotedFieldTypeParameter/main.cs.target:17-20, 46 -->
+```csharp
+partial struct Pair<T> {
+    public T Held;
+    /*embed*/ public Text Text;
+}
+…
+internal static ж<@string> addr<T>(ж<Pair<T>> p) { return p.of(Pair<T>.ᏑΔT); }
+```
+
+golib finds a field's place by its accessor's name, for pointer equality and for a `uintptr`. It reads `ᏑΔT` as Go's `T`
+where the struct has no field that Go itself names `ΔT` (`IndexOfAccessorField`). (Guarded by `PromotedFieldTypeParameter`,
+output-compared against `go run`, and by `FieldPointerEqualityTests`.)
+
 A field whose name equals its type's is spelled the same way **across packages**: a consumer reads the single-marker field (`mk.ΔMarker`) that the producer declares. Both sides derive it from the name and the field's own struct, and since the type is no longer renamed for a method there is no second marker for a consumer to learn from the producer's package. (Guarded by the `CrossPkgUser`/`CrossPkgLib` extension — `CrossPkgLib.Marker`, a `Marker` field in a `Marker` struct alongside a `Sensor.Marker()` method, its field read across the assembly boundary through an inferred-type value; vs Go.)
 <!-- Until 2026-11-11 the type was Δ-renamed (`ΔMarker`) and the field doubled (`ΔΔMarker`). typeCollidingFieldName keyed the double on the current package's nameCollisions map, so a cross-package access would have emitted the single marker (CS1061); the access site asked the field's own package (fieldTypeIsRenamed, packageHasMethodNamed: a cached per-package scan of every func/method name) and convIdent upgraded the marker. Both helpers are gone with the rename. The type-reference half (getCSharpTypeName / getScopeCheckedTypeName, the imported-type alias for a foreign renamed type) still serves Go type aliases and the remaining renames: golib-namespace.md. Original paragraph read at master 4efe149858. At that fix: CNR byte-identical; the pattern is absent from the single-package corpus except the guard. History: once mis-diagnosed as a still-open root off a stale overlay whose importedTypeAliases were not populated. -->
 

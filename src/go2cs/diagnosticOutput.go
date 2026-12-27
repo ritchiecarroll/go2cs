@@ -204,10 +204,10 @@ const (
 	// (cgo Phase 4b, P3's MUST 2; cgoSideBuild.go, cgoSideUnlinkedWarning).
 	diagnosticCgoOwnFileUnlinked = "GO2CS2017"
 
-	// diagnosticComplexConstantComparisonRefused: an untyped constant compared (== or !=, or a tagged switch label) with
-	// a type parameter whose constraint admits a complex type and also lists one that is not numeric, which its other
-	// elements exclude. go2cs does not give the constant the parameter's type there, so the comparison would answer
-	// false where Go answers true (complexConstantComparisonRefusal.go).
+	// diagnosticComplexConstantComparisonRefused: RETIRED, no longer reported. It refused an untyped constant compared with a
+	// type parameter whose constraint admits a complex type and also lists one that is not numeric, which its other lines
+	// exclude. The lines are intersected now (constraintTermTypes), so the constant converts. The code stays registered so
+	// its number is not given to another refusal.
 	diagnosticComplexConstantComparisonRefused = "GO2CS2018"
 
 	// diagnosticArrayTypeArgStructZero: a WARNING. An instantiation of a generic struct that holds a type parameter by

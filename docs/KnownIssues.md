@@ -2683,56 +2683,6 @@ Tracked in [#176](https://github.com/ritchiecarroll/go2cs/issues/176).
      all 18 are equal to Go. The converter leaves out the forwarder for the other package's method where C# has no room for a second
      method of the name (promotedFromMark, src/go2cs/visitStructType.go). -->
 
-## <a id="a-variadic-parameter-of-your-own-string-type-does-not-take-an-empty-string-after-the-first-value"></a>A variadic parameter of your own string type does not take an empty string or a constant expression after the first value {#a-variadic-parameter-of-your-own-string-type-does-not-take-an-empty-string-after-the-first-value}
-
-**Symptom.** With `type Name string` and `func all(v ...Name)`, `all("x", "")` and `all("x", "a"+"b")` do not build (CS1503, or
-CS0030 in a generic method). The first value may be either of them, and so may a single one. 1.26.11.1 fails in the same way.
-
-**Workaround.** Convert the value, `all("x", Name(""))`, or give it a name: `const none = ""` and then `all("x", none)`.
-<!-- 2026-12-23 (account A's reviewer): functions, methods, generic functions and generic methods, windows/amd64 at 35cdde844d
-     and at the tag nuget-1.26.11.1; the workarounds, a variable and a spread slice were run too. -->
-
-## <a id="the-address-of-a-field-named-like-its-structs-type-parameter-has-no-place"></a>The address of a field named like its struct's type parameter has no place in the struct {#the-address-of-a-field-named-like-its-structs-type-parameter-has-no-place}
-
-**Symptom.** With `type Own[T any] struct { n int; T T }` and `type Out struct{ Own[string] }`, `&u.T == &u.Own.T` is false where
-Go answers true, a map keyed by one of the pointers does not find the other, and
-`uintptr(unsafe.Pointer(&o.T)) - uintptr(unsafe.Pointer(&o))` is a large number where Go has 8. Nothing reports it. Reading and
-writing through the pointer is right. go2cs 1.26.11.1 does not build such a struct.
-
-**Cause.** The field is `ΔT` in C#, because a C# type cannot have a member with the name of its type parameter. go2cs looks
-for the field's place under that name and not under Go's.
-
-**Workaround.** Give the field or the type parameter another name.
-
-Tracked in [#171](https://github.com/ritchiecarroll/go2cs/issues/171).
-<!-- 2026-12-26 (C1, J393): run beside go run at 1.26.12 on linux/amd64 with 1.26.12.1-ci.51875726870; CS0102 with the published
-     1.26.11.1. The cure is on claude/c1-i82-promoted-field-type-parameter. -->
-
-## <a id="a-generic-struct-that-promotes-a-field-named-like-its-type-parameter"></a>A generic struct that promotes a field named like its type parameter does not build {#a-generic-struct-that-promotes-a-field-named-like-its-type-parameter}
-
-**Symptom.** `type Text struct{ T string }` and `type Pair[T any] struct { Held T; Text }`: the converted project does not
-build (CS0102, "already contains a definition for 'T'"). 1.26.11.1 fails in the same way.
-
-**Workaround.** Give the type parameter another name: `type Pair[E any] struct { Held E; Text }`.
-
-Tracked in [#125](https://github.com/ritchiecarroll/go2cs/issues/125).
-<!-- 2026-12-23 (C4, claude/c4-forwarder-depth, from the reading of claude/r-sealed-two-depths): a field T that the struct
-     itself declares builds with 1.26.12.1. Built on linux/amd64 beside go run at 1.26.12, the workaround too, and with the
-     published 1.26.11.1. -->
-
-## <a id="append-of-another-type-to-a-type-parameters-slice-of-interfaces"></a>In a generic function, `append` of another type to a slice of interfaces does not build {#append-of-another-type-to-a-type-parameters-slice-of-interfaces}
-
-**Symptom.** `func more[S ~[]any](s S) S { return append(s, "x") }` does not build (CS0029 or CS1503). The slice's type is a
-type parameter, its elements are an interface, and the value is not of the interface's own type: a constant, or a `byte`
-variable. 1.26.11.1 fails in the same way.
-
-**Workaround.** Convert the value: `append(s, any("x"))`.
-
-Tracked in [#114](https://github.com/ritchiecarroll/go2cs/issues/114).
-<!-- 2026-12-23 (C4): as Go are a value of type any, an `error` appended to `S ~[]error`, a constant appended to `S ~[]int` or
-     `S ~[]string`, and `S ~[]E` with an E. Each form was built and run beside go run at 1.26.12 on linux/amd64, at 6711ac417e;
-     the failures and the workaround with the published 1.26.11.1 too. -->
-
 ## <a id="a-slice-type-parameter-indexed-by-a-wide-integer-or-put-in-a-literal"></a>In a generic function over `S ~[]E`, an index of a wide or unsigned type, or the slice in a literal, does not build {#a-slice-type-parameter-indexed-by-a-wide-integer-or-put-in-a-literal}
 
 **Symptom.** Two uses of a value whose type is a type parameter such as `S ~[]E` do not build. 1.26.11.1 fails in the same way.
@@ -3292,25 +3242,6 @@ Tracked in [#148](https://github.com/ritchiecarroll/go2cs/issues/148).
      TestPromotionChainThroughThreePackagesPinned (src/go2cs/promotionChainThreePackagesPin_test.go), which holds
      on either side of SF1-NOTE1 and turns red when lib records the chain through something it can name. -->
 
-## <a id="chan-type-parameter-to-directional-channel"></a>Converting a channel type parameter to a directional channel does not build {#chan-type-parameter-to-directional-channel}
-
-**Symptom.** In a generic function over a channel type, `func f[X ~chan int](c X) any`, a conversion of `c` to a
-channel type, `(<-chan int)(c)` or `(chan int)(c)`, fails the C# build with CS0030 (cannot convert type `X` to
-`channel<nint>`).
-
-**Cause.** A type parameter converts to a C# type parameter constrained to the channel interface, and C# has no
-conversion from a type parameter to the `channel<T>` struct.
-
-**Workaround.** Convert through the interface: `(<-chan int)(any(c).(chan int))`. It builds and the result is a
-`<-chan int`, as in Go. The assertion needs the type argument to be `chan int` itself: a defined channel type passed
-as `X` makes it panic.
-
-Tracked in [#115](https://github.com/ritchiecarroll/go2cs/issues/115).
-<!-- 2026-12-20 (C2, literals follow-up on claude/c2-chan-direction-literals, COORD 20261220T175215Z NOTE 3: loud,
-     older, a KnownIssues line now and the cure post-.5). Measured on that branch on linux: f and the
-     (chan int)(c) form both CS0030 on `(/*<-*/channel<nint>)(c)` / `(channel<nint>)(c)`; the workaround emits
-     `(((any)c)._<channel<nint>>()).AsRecvOnly()` and prints go run's "<-chan int". -->
-
 ## <a id="struct-load-cycle-refused"></a>A struct that reaches itself through a generic type of its own package is refused {#struct-load-cycle-refused}
 
 **Symptom.** Converting a package stops with error `GO2CS2021`, naming the types in a cycle and the field that closes
@@ -3783,6 +3714,8 @@ If you cannot change the code, for example in a module you use, and the program 
 the `ok` or the `err` beside it, or stores over it), run it with `GO2CS_SHORT_ARRAY_ZERO=1` in its environment. The zero
 is then what go2cs 1.26.11.1 built, an array of length 0, with no message. A program that does read it gets a wrong
 result, so prefer the struct.
+
+Tracked in [#104](https://github.com/ritchiecarroll/go2cs/issues/104).
 <!-- src/core/golib/builtin.cs ShortArrayZeroAllowed; read once, at the start, and only for an array type argument. It
      does not bring back a call the converter refused (an exported generic function, GoArrayZero.Refuse).
      GoZeroArrayRefusalTests pins both. -->
@@ -3821,8 +3754,7 @@ struct that holds an array (`type S struct{ id [3]int }`): its constructor knows
 zero values of generic code too, the elements of `make([]T, n)` included.
 
 These forms are not covered yet and build a length-0 array silently: a failed type assertion to the type parameter in a method or an exported function, a composite literal that leaves a type-parameter field out, also
-where it resets a value that was filled (`*o = Option[T]{}` in a `Take` method, `s[i] = Option[T]{}` to clear a slot), an empty composite literal of the type
-parameter itself (`a := A{}` with `[A ~[2]T]`, whose first index then panics with `index out of range`), and, in a
+where it resets a value that was filled (`*o = Option[T]{}` in a `Take` method, `s[i] = Option[T]{}` to clear a slot), and, in a
 method of a generic type or an exported generic function of a package another imports, an element that nothing assigned:
 
 - of `make([]T, n)`, and of `make([]T, n, c)` past its length, which a re-slice shows;
@@ -3855,8 +3787,6 @@ conversion still warns at that site, and a map miss has no field to set.
 
 The panic and the warning are new in go2cs 1.26.12.1. go2cs 1.26.11.1 builds the length-0 array silently, so a zero
 that is never shown, as in the stack above, ran there and panics now.
-
-Tracked in [#104](https://github.com/ritchiecarroll/go2cs/issues/104).
 <!-- 2026-12-01, P6, COORD 132432Z on P3 123531Z item 1: a refusal where the zero is READ was built and measured
      (golib array<E>.Unsized; every member of array<E> covered by GolibTests, red control named the dropped guard) and
      declined: on a sized array<nint> of 16, best of 7 ms, base vs cut, Length 16.8/34.7, ToSpan 36.9/86.8, a len loop
@@ -4034,28 +3964,6 @@ Tracked in [#104](https://github.com/ritchiecarroll/go2cs/issues/104).
 <!-- 2026-12-23 (C4, truth pass): in plain code a receive from a closed channel, `make`, a nil or empty slice or map, a
      nil pointer and `[][][3]int{nil}` now refuse another length; the bullets name what is left. Measured on linux/amd64
      beside go run at 1.26.12. -->
-
-## <a id="a-composite-literal-of-a-type-parameter-array-does-not-build"></a>A composite literal with elements, of a type parameter whose core type is an array, does not build {#a-composite-literal-of-a-type-parameter-array-does-not-build}
-
-**Symptom.** In a generic function with `[A ~[2]T]` or `[A ~[2]byte]`, a composite literal of `A` that lists elements,
-such as `A{1, 2}`, `A{'x', 'y'}` or `A{ {v}, {v + 1} }`, converts to a C# collection initializer on `A`, and the build fails with CS1929 and
-CS1950: `A` has no `Add` method.
-
-**Cause.** `A` renders as a type parameter constrained to `IArray<T>`, which has no `Add` for a collection
-initializer to call. A composite literal of a named or unnamed array type converts through its own constructor; a
-type parameter has none. With no elements, `A{}` builds but holds a length-0 array for an unnamed array type argument
-(see [the zero value of a type parameter whose type argument is an array](#the-zero-value-of-a-type-parameter-whose-type-argument-is-an-array)).
-
-**Workaround.** Declare the zero value and assign the elements: `var a A; a[0], a[1] = 1, 2`. It builds, and gives
-Go's values for a named or an unnamed array type argument.
-
-Tracked in [#119](https://github.com/ritchiecarroll/go2cs/issues/119).
-<!-- 2026-12-21, H (claude/h-array-elem-followups), COORD 000202Z item 5 after A's review of the element-address seat:
-     measured at the follow-ups cure converter. Probes runs/aef/p11b (A{ {v}, {v + 1} }) and p11c (A{1, 2}): CS1929 and
-     CS1950 x2 at the literal; p11a (a := A{}, unnamed [2]outer): index out of range [1] with length 0, Go 1; p11d
-     (var w wrap[A], unnamed): the zero-value refusal panic, Go 3; p11e: both right with named type arguments; p11f:
-     the var-then-assign workaround matches Go for both literal shapes and for A{}. The zero-value entry above gains the
-     wrap[A] form (p11d) in its first item and A{} (p11a) in its list of silent length-0 forms. -->
 
 ## <a id="a-conversion-between-a-type-parameter-and-its-array-type-does-not-build"></a>A conversion between a type parameter and its array type does not build {#a-conversion-between-a-type-parameter-and-its-array-type-does-not-build}
 
@@ -4876,106 +4784,6 @@ Tracked in [#154](https://github.com/ritchiecarroll/go2cs/issues/154).
 <!-- 2026-12-24 (COORD, row 519, on C3's 2025c3bcd4): exprIsTypeConstraint; TestAnArrayAloneInAConstraintIsNoTerm. The second
      reader's ZzN15: `s := set[K]{n: 1}; return s.last` printed [] for Go's [0 0 0 0], where the program did not build before. -->
 
-## <a id="case-nil-over-a-slice-type-parameter-takes-an-empty-slice"></a>`case nil:` over a slice type parameter takes an empty slice {#case-nil-over-a-slice-type-parameter-takes-an-empty-slice}
-
-**Symptom.** In a generic function over a slice type, a `switch` on the value with a `case nil:` takes that case for an empty
-slice that is not nil, and nothing reports it:
-
-```go
-func kind[S ~[]int](s S) string {
-	switch s {
-	case nil:
-		return "nil"
-	}
-	return "value"
-}
-
-fmt.Println(kind([]int{})) // Go: value; the converted program: nil
-```
-
-A map, a channel and a pointer are right, and so is a `switch` outside generic code. 1.26.11.1 is wrong in the same way.
-
-**Cause.** The label is compared through the function that compares values, for which two slices without elements are equal.
-
-**Workaround.** Write `if s == nil`.
-
-Tracked in [#172](https://github.com/ritchiecarroll/go2cs/issues/172).
-<!-- 2026-12-26 (C1, J396): run beside go run at 1.26.12 on linux/amd64 with 1.26.12.1-ci.51875726870 and with the published 1.26.11.1.
-     The cure is on claude/c1-i78-mixed-nil-compare. -->
-
-## <a id="a-nil-compare-on-a-type-parameter-of-mixed-nilable-kinds-does-not-compile"></a>A nil compare on a type parameter of mixed nilable kinds does not compile {#a-nil-compare-on-a-type-parameter-of-mixed-nilable-kinds-does-not-compile}
-
-**Symptom.** A converted package fails to build with CS8761 (`Operator '==' cannot be applied to 'default' and
-operand of type 'T'`) where a generic function compares a type parameter with `nil` and the type parameter's type set
-mixes nilable kinds: `func isNil[T ~*int | ~[]int](p T) bool { return p == nil }`.
-
-**Cause.** go2cs converts `p == nil` on a type parameter through the nil check of the type set's one kind: a pointer
-set, a slice, map or channel core each has one. A set that mixes kinds has none of them, so the comparison is emitted
-as `p == default`, which C# does not bind on a type parameter with no constraint.
-
-**Workaround.** Split the function by kind, one whose type set holds the pointer types (`[T ~*int]`) and one whose
-type set holds the slice types (`[T ~[]int]`). Each compares with `nil` and converts.
-
-Tracked in [#121](https://github.com/ritchiecarroll/go2cs/issues/121).
-<!-- 2026-12-16 (P1, COORD 20261216T002727Z, from P3's NIT1 item c on claude/p1-typeparam-pointer-nil 246f87f62a):
-     disclosed, with the fix left to the ICorePointer family. Measured on a probe at 07ab276ca0, converted on linux:
-     `internal static bool mixed<T>(T p) { return p == default; }`; go run prints `false true false true` for
-     `mixed(&x), mixed[*int](nil), mixed([]int{1}), mixed[[]int](nil)`. Census by go/packages with tests (a
-     measurement harness, never committed; positive control a probe, mixed found, an all-slice set not): 0 nil
-     comparisons on a type parameter of mixed nilable kinds in std on windows (969 packages), linux (972) and darwin
-     (970), and 0 in atlas ranks 1-25 on linux and windows (50 loads). Pin:
-     TestMixedNilableTypeSetNilCompareKnownIssuePinned (src/go2cs/mixedNilableTypeSetPin_test.go). -->
-
-## <a id="a-map-or-a-channel-assigned-to-a-type-parameter-over-it-does-not-compile"></a>A map or a channel assigned to a type parameter over it does not compile {#a-map-or-a-channel-assigned-to-a-type-parameter-over-it-does-not-compile}
-
-**Symptom.** A converted package fails to build (CS0029, or CS0030 for a conversion) when a generic function assigns
-or returns a plain map or channel as its type parameter, or converts one to it: with `in` a `map[K]V` and
-`[M ~map[K]V]`, `var m M = in`, `return in` and `return M(in)`, and the same with `[C ~chan E]` and a `chan E`. The
-conversion back to the plain map, `(map[K]V)(m)`, fails too, and so does a `C` assigned or returned as a `chan E`.
-
-**Cause.** C# has no conversion from a class or struct to a type parameter. For a slice, go2cs calls a factory that
-every slice type carries. Map and channel types have no such factory yet.
-
-**Workaround.** Convert where the type is concrete (`names(in)` at the call), or build the value as the parameter's
-own type, with `make(M, len(in))` and a copy, or `make(C, n)`. To read a parameter as the plain map, assign or return
-it without a conversion (`return m` as a `map[K]V`), which builds. For a channel, convert at the call.
-
-Tracked in [#115](https://github.com/ritchiecarroll/go2cs/issues/115).
-
-<!-- 2026-12-22 (P1, claude/p1-generic-constraint-forms, beside the slice cure). Built (scratch probe): CS0029 x5 and
-     CS0030 x3 at the converter of that seat; the workaround forms build and run as in Go. The converted standard
-     library builds, so it holds no site; no module census was taken. A cure needs the counterpart of golib's ISliceWrap
-     for IMap and IChannel, the two generated wrapper templates and the where clauses. Pin:
-     TestMapAndChannelIntoTypeParameterKnownIssue (src/go2cs/sliceTypeParamAssign_test.go). -->
-
-## <a id="a-select-or-a-conversion-to-a-plain-channel-on-a-channel-type-parameter-does-not-compile"></a>A select or a conversion to a plain channel on a channel type parameter does not compile {#a-select-or-a-conversion-to-a-plain-channel-on-a-channel-type-parameter-does-not-compile}
-
-**Symptom.** A converted package fails to build (CS1061, CS0411, CS0030) when a generic function whose type parameter
-has a channel core (`[C ~chan E]`, or a named constraint over one) uses a value of it in a `select` case, or converts
-it to the plain channel type (`(chan E)(c)`).
-
-**Cause.** go2cs constrains such a parameter to `IChannel<E>`, which declares the typed send and receive, `close` and
-ranging, and these convert and run as in Go, as does comparing the value with `nil`. A `select` case needs the
-channel's select forms, which `IChannel<E>` does not declare, and C# has no conversion from a type parameter to the
-plain channel type. Converting to the parameter's own type (`C(c)`) converts.
-
-**Workaround.** Convert to the plain channel type at the call site, where the type is concrete, and pass the plain
-channel (`chan E`) to the code that selects on it.
-
-Under the experimental M:N scheduler (`GO2CS_MN=1`), a send or receive through such a type parameter does not park:
-it is a plain call, and the goroutine keeps its thread until it returns, as a plain standard-library call does
-([Async twins](AsyncTwins.md)).
-
-Tracked in [#115](https://github.com/ritchiecarroll/go2cs/issues/115).
-
-<!-- 2026-12-01 (R, r-approx-chan seat, P3's early read inbox/R/20261201T114134Z-P3.md items 4a and 4c; R proposed
-     disclosure in 20261201T114424Z because a select needs more golib surface than the two IChannel<T> defaults COORD
-     accepted). Built (scratch probe, converter at 81ac51e601, go.lib of the seat): select CS1061 at `@out.ᐸꟷ(v, ꓸꓸꓸ)`
-     and at `inᴛ1.ꟷᐳ(out var x, out var ok)`, CS0411 at `ᐸꟷ(inᴛ1, ꓸꓸꓸ)`; `(chan E)(c)` CS0030 at
-     `(channel<E>)(c)`; `C(c)` compiles. Census (go/types, controlled): no type parameter with a channel core in the
-     standard library on five targets with tests, nor in the nine nugetgo modules, otel, logrus or testify. Pin:
-     TestChanTypeParamSelectAndConversionPinned. M:N: IChannel<T> has no Receiveꞏtwin or Sendꞏtwin. -->
-
 ## <a id="a-constant-expression-inside-complex-can-differ-from-go"></a>A constant expression inside `complex(...)` can have a slightly different value from Go {#a-constant-expression-inside-complex-can-differ-from-go}
 
 **Symptom.** Where the parts of a call of `complex` are written as constant expressions, a part can come out other than in Go.
@@ -5011,30 +4819,6 @@ Tracked in [#173](https://github.com/ritchiecarroll/go2cs/issues/173).
      library of 41428c7ddc (1.26.12.1) beside go1.26.12: the values above, and the workaround for each of the five equals
      Go. Old: not a change of 1.26.12.1. literalFloatConstFold.go folds a scalar constant expression whose C# steps miss
      Go's value; the arguments of complex do not reach it. -->
-
-## <a id="a-constant-meeting-a-complex-type-parameter-is-not-converted"></a>A constant meeting a complex type parameter that also lists another type is refused {#a-constant-meeting-a-complex-type-parameter-is-not-converted}
-
-**Symptom.** A generic function's constraint admits a complex type and also lists a type that is not numeric, which
-another line of the constraint rules out: `interface{ ~complex128 | ~string; Cplx }`, where `Cplx` is
-`interface{ ~complex64 | ~complex128 }`. Comparing a value of that type parameter with a constant (`v == 1`, or a
-`switch v` with a constant case), or declaring a variable of it with a constant (`var o T = 1`), stops the conversion
-with error `GO2CS2018`, naming each site. Arithmetic with a constant (`v*2 + 1`), a conversion of a constant (`T(1)`),
-and a constant returned or assigned (`return 1`, `v = 3`) convert and then do not compile.
-
-**Cause.** Go types an untyped constant that meets `T` as `T`, and go2cs builds that value where every type the
-constraint lists is numeric. Go takes only the types that all lines of a constraint have in common. go2cs reads the
-types of every line as one list, sees the string there, and leaves the constant a plain number. A comparison, or a
-variable holding that number, would answer false where Go answers true, so go2cs refuses those.
-
-**Workaround.** List only the numeric types in the constraint (`Cplx` in the example, which has the same meaning).
-
-Tracked in [#122](https://github.com/ritchiecarroll/go2cs/issues/122).
-
-<!-- 2026-12-01 (C1, nested-constraint seat, COORD ruling 00:59:00Z FOUND B) recorded this for every constraint that
-     admits a complex type. 2026-12-22 (C5, complex-constant seat): golib's ConvertToType<T> has complex overloads and a
-     defined complex type a generated IGoComplexWrapper<T>, so the constant converts wherever every listed term is
-     numeric (row ComplexTypeParamConst); the entry keeps what constraintTermTypes over-reads. Pin:
-     TestComplexConstantComparisonRefused. -->
 
 ## <a id="in-generic-code-x--b-on-a-target-whose-index-is-a-call-can-divide-complex-values-by-nets-rule"></a>In generic code, `x /= b` on a target whose index is a call can divide complex values by .NET's rule {#in-generic-code-x--b-on-a-target-whose-index-is-a-call-can-divide-complex-values-by-nets-rule}
 **Symptom.** In a generic function whose type parameter allows `complex128`, `xs[next()] /= b` divides by .NET's
@@ -6804,65 +6588,6 @@ Tracked in [#79](https://github.com/ritchiecarroll/go2cs/issues/79).
      map, channel and func, the type switch, reflect.TypeOf and reflect.DeepEqual are right now; from another package
      each still differs. The four matches Go refuses are so in one package too. Measured on linux/amd64 beside go run
      at 1.26.12. -->
-
-## <a id="a-method-value-of-a-method-a-generic-or-function-local-defined-type-promotes-does-not-build"></a>A method value of a method a function-local defined type promotes does not build {#a-method-value-of-a-method-a-generic-or-function-local-defined-type-promotes-does-not-build}
-
-A type defined over a struct promotes the methods of the struct's embedded fields, as Go says, and calling one works:
-`l.Set(1)`. For a type defined in a function body (`type local base` inside `main`) a method VALUE of one does not
-build, because go2cs emits no promoted method-set entries for it: `f := l.Set` names `Ꮡl.Set`, which the pointer box
-does not have (CS1061), and `f := (&l).Set` binds no `Set` for the box (CS1929).
-
-A type defined at package level is not affected, with go2cs releases after 1.26.11.1 also a generic one
-(`type G[T any] base[T]`).
-
-Workaround: declare the type at package level, bind the method through the embedded field (`f := l.inner.Set`), or
-wrap the call in a function literal (`f := func(v int) { l.Set(v) }`). They convert, and run as Go does.
-
-Tracked in [#126](https://github.com/ritchiecarroll/go2cs/issues/126).
-<!-- 2026-12-19 (H, claude/h-defined-embed-addr off e1e1c70955; COORD ruling 20261219T104513Z item 4, "LIST it in
-     KnownIssues, not folded"): measured at e1e1c70955 while rooting `(&d).Set(8)`. `gf := (&g).Set` and `gf := g.Set`
-     on `gdefined[string]` both emit `var gf = Ꮡg.Set;`, CS1061 at build. definedTypePromotedForwarders.go states the
-     gap ("Not covered: a generic defined type"). Both workarounds verified end to end at 518e07c40e's converter: they
-     build and print 42 and 43 as go run does (runs/dset/e2e). Pin: TestLocalDefinedMethodValueKnownIssuePinned
-     (src/go2cs/genericDefinedMethodValuePin_test.go). 2026-12-22 (P2, claude/p2-generic-defined-entries): the generic
-     arm is cured, row ForeignGenericInstantiations (defined.go), and left the entry. -->
-<!-- 2026-12-19 (H, claude/h-defined-embed-addr; the A review of item 4, SHOULD-FIX 3, via COORD 20261219T165727Z): the
-     entry said every type defined over a non-generic struct was unaffected; a FUNCTION-LOCAL one is not, as
-     definedTypePromotedForwarders.go:41#95b69c states ("Not covered: a type declared in a function body (no method holder)"). Measured at 1f0dc3eb2d's converter (runs/dset/e2e6): `f := l.Set` CS1061 and `g := (&l).Set` CS1929 at
-     build; `l.Set(1)` and both workarounds build and print as go run does. The pin carries the function-local arms. -->
-
-## <a id="a-method-value-off-a-dereferenced-pointer-receiver-does-not-build"></a>A method value off a dereferenced pointer receiver does not build {#a-method-value-off-a-dereferenced-pointer-receiver-does-not-build}
-
-Inside a method with a pointer receiver, a method value taken off the explicitly dereferenced receiver,
-`f := (*p).Set` where `Set` has a pointer receiver, does not build when the method uses `p` only through that
-dereference. go2cs gives such a method the value-receiver form (`this ref T p`), and the method value then asks for
-the receiver's pointer, which that form does not have (CS0411 on `p.nilcheck()`). A CALL off the dereferenced
-receiver fails the same way when the called method takes its receiver as a box: it stores the receiver
-(`(*p).Keep(v)`), returns it (`return (*p).Add(v)`), or the same call is parenthesized (`((*p).Keep)(v)`). A call
-of a method that takes its receiver by reference, `(*p).Set(1)`, is not affected, and neither is the same method
-value or call outside a method (`g := (*q).Set`, `(*q).Keep(v)`).
-
-Workaround: write the implicit form, `f := p.Set` or `p.Keep(v)`, or wrap the method value in a function literal
-(`f := func(v int) { (*p).Set(v) }`). Each converts, and runs as Go does.
-
-Tracked in [#127](https://github.com/ritchiecarroll/go2cs/issues/127).
-<!-- 2026-12-19 (H, claude/h-defined-embed-addr; the A review of item 4, SHOULD-FIX 2 "R4", via COORD 20261219T165727Z,
-     "If R4 is not small, it gets a KnownIssues entry plus a pin; say which"): R4 is not this seat's receiver-path
-     mechanism. It is the receiver-FORM choice: the method body reads p only through `(*p)`, so the method takes `this
-     ref T`, and the method value of `(*p).Set` emits `p.nilcheck().Set`. A plain struct's own pointer method shows it
-     as well as a promoted one (runs/dset/e2e5, e2e4), so the class is wider than promotion; e1e1c70955 and 1f0dc3eb2d
-     emit the same bytes. The candidate cure, rewriting every `(*x).M` method value to `x.M`, changes the emission of
-     every such value in the corpus (`q.nilcheck().Set` outside a method among them), a footprint this seat did not
-     measure, so it is listed rather than folded. Local forms and both workarounds verified end to end at 1f0dc3eb2d
-     (runs/dset/e2e7: 20 21 22 23, as go run). Pin: TestDerefReceiverMethodValueKnownIssuePinned
-     (src/go2cs/genericDefinedMethodValuePin_test.go). -->
-<!-- 2026-12-20 (H, the A review of the box-receiver cure d6e4614ae1, SHOULD-FIX via COORD 20261220T032235Z): widened
-     from the method value to the CALL of a box-receiver method off the dereferenced receiver, which fails the same way
-     (CS0411 on p.nilcheck()): `(*p).Keep(v)` where Keep stores its receiver, `return (*p).Add(v)` where Add returns it,
-     and `((*p).Keep)(v)`. Base e1e1c70955 emits the same bytes. The order fold (normalizeLoadSyntax) does not reach it:
-     no field is selected off the dereference, so it is the same receiver-FORM choice as the method value, not a path
-     rewrite. Measured at f1e5501526 (runs/dset/km): `p.nilcheck().Keep(v)` in a `this ref plain p` method, while
-     `p.Keep(v)` takes the box. Pinned by the same test. -->
 
 ## <a id="go-with-another-packages-pointer-method-on-a-field-or-an-embed-can-fail-to-build"></a>`go` with another package's pointer method, on a field or an embedded struct, can fail to build {#go-with-another-packages-pointer-method-on-a-field-or-an-embed-can-fail-to-build}
 
@@ -9214,6 +8939,351 @@ new one. It then compared the element with itself, and a func that is not nil is
      TestUnstableRestore and TestUnstableNextSnapshot/1 compare a raftpb.Snapshot with its proto.Clone through
      require.Equal. Run on linux with packages 1.26.11.1 and 1.26.12.1-ci.51687992725: false in both, and proto.Equal
      true. Guard: behavioral row DeepEqual, the lines over infoAt and nans, red at 1e78772c53. -->
+
+## <a id="an-integer-constant-beside-a-nil-argument-makes-a-type-parameter-int32"></a>With go2cs 1.26.12.1 or earlier, an integer constant beside a `nil` argument makes a type parameter `int32` {#an-integer-constant-beside-a-nil-argument-makes-a-type-parameter-int32}
+
+**Symptom.** A call of a generic function gives integer constants for a parameter of type `T` and a bare `nil` for one whose
+type names `T`, and nothing else fixes `T`. The converted call takes `T` as `int32`, where Go takes `int`, and nothing reports it:
+
+```go
+func sum[T ~int | ~int32](a, b T, m map[int]T) T { return a + b }
+
+fmt.Println(sum(2000000000, 2000000000, nil)) // Go: 4000000000; the converted program: -294967296
+```
+
+Inside the function, `%T`, a type switch and `any(v).(int)` see `int32` too. It is the same for `*T`, `[]T`, `chan T` and
+`func(T)`. A constant with a fraction, a rune, a string or a bool is right, and so is a call without the `nil`.
+
+Related forms do not build (CS0246): a `nil` for a `*T` that the function only reads through or does not use, where another
+argument fixes `T` (`keep(n, nil)`), a `nil` among variadic values of type `*T`, and one in a `go` or `defer` statement.
+
+**Fixed in the release after 1.26.12.1.**
+
+**Workaround on 1.26.12.1 or earlier.** Write the type argument: `sum[int](2000000000, 2000000000, nil)`. For the related
+forms, give the `nil` its type: `keep(n, (*int)(nil))`.
+<!-- 2026-12-26 (C1, J390, claude/c1-jan-const-beside-nil): found while the forms of an append in generic code were tried. Run
+     beside go run at 1.26.12 on linux/amd64 with the published 1.26.11.1 and with 1.26.12.1-ci.51875726870, the same in both.
+     calleeTypeParamFixedByUntypedConst counted a nil as an argument that fixes T. Guard: behavioral row
+     UntypedConstBesideNil. -->
+
+## <a id="append-of-another-type-to-a-type-parameters-slice-of-interfaces"></a>With go2cs 1.26.12.1 or earlier, in a generic function, `append` of another type to a slice of interfaces does not build {#append-of-another-type-to-a-type-parameters-slice-of-interfaces}
+
+**Symptom.** `func more[S ~[]any](s S) S { return append(s, "x") }` does not build (CS0029 or CS1503). The slice's type is a
+type parameter, its elements are an interface, and the value is not of the interface's own type: a constant, a `byte`
+variable, a pointer. The same holds where the elements are a defined slice type and the value is a plain slice
+(`S ~[]Row`), and for two or more strings where they are a defined string type (`S ~[]Name`, `append(s, "a", "")`).
+
+**Fixed in the release after 1.26.12.1.**
+
+**Workaround on 1.26.12.1 or earlier.** Convert the value: `append(s, any("x"))`.
+
+Tracked in [#114](https://github.com/ritchiecarroll/go2cs/issues/114).
+<!-- 2026-12-23 (C4): as Go are a value of type any, an `error` appended to `S ~[]error`, a constant appended to `S ~[]int` or
+     `S ~[]string`, and `S ~[]E` with an E. Each form was built and run beside go run at 1.26.12 on linux/amd64, at 6711ac417e;
+     the failures and the workaround with the published 1.26.11.1 too. -->
+<!-- 2026-12-26 (C1, claude/c1-i71-append-interface-element): cured, and moved here from the open entries. The two further
+     forms were found with the cure's row, TypeParamSliceAppend, red with 1.26.12.1 (49 errors in the first program). -->
+
+## <a id="a-constant-meeting-a-complex-type-parameter-is-not-converted"></a>With go2cs 1.26.12.1 or earlier, a constant meeting a complex type parameter that also lists another type is refused {#a-constant-meeting-a-complex-type-parameter-is-not-converted}
+
+**Symptom.** A generic function's constraint admits a complex type and also lists a type that is not numeric, which
+another line of the constraint rules out: `interface{ ~complex128 | ~string; Cplx }`, where `Cplx` is
+`interface{ ~complex64 | ~complex128 }`. Comparing a value of that type parameter with a constant (`v == 1`, or a
+`switch v` with a constant case), or declaring a variable of it with a constant (`var o T = 1`), stops the conversion
+with error `GO2CS2018`, naming each site. Arithmetic (`v*2 + 1`), a conversion of a constant (`T(1)`), and a constant
+returned or assigned (`return 1`, `v = 3`) convert and then do not compile. Other constraints whose lines restrict one
+another, such as `interface{ ~int | ~string; ~int | ~[]byte }`, do not compile in the same places.
+
+**Cause.** Go takes only the types that all lines of a constraint have in common. go2cs read the types of every line as
+one list.
+
+**Fixed in the release after 1.26.12.1.**
+
+**Workaround on 1.26.12.1 or earlier.** List only the types that are left (`Cplx` in the example, which has the same meaning).
+
+Tracked in [#122](https://github.com/ritchiecarroll/go2cs/issues/122).
+<!-- 2026-12-01 (C1, nested-constraint seat, COORD ruling 00:59:00Z FOUND B) recorded this for every constraint that
+     admits a complex type. 2026-12-22 (C5, complex-constant seat): golib's ConvertToType<T> has complex overloads and a
+     defined complex type a generated IGoComplexWrapper<T>, so the constant converts wherever every listed term is
+     numeric (row ComplexTypeParamConst); the entry keeps what constraintTermTypes over-reads. Pin:
+     TestComplexConstantComparisonRefused. -->
+<!-- 2026-12-26 (C1, claude/c1-i79-complex-constraint-intersection): cured, and moved here from the open entries.
+     constraintTermTypes intersects the lines, GO2CS2018 is retired. Guards: behavioral row ConstraintIntersection (red with
+     1.26.12.1: refused) and TestConstraintTermsIntersect, which replaces the pin named above. -->
+
+## <a id="a-variadic-parameter-of-your-own-string-type-does-not-take-an-empty-string-after-the-first-value"></a>With go2cs 1.26.11.1 or earlier, a variadic parameter of your own string type does not take an empty string or a constant expression after the first value {#a-variadic-parameter-of-your-own-string-type-does-not-take-an-empty-string-after-the-first-value}
+
+**Symptom.** With `type Name string` and `func all(v ...Name)`, `all("x", "")` and `all("x", "a"+"b")` do not build (CS1503, or
+CS0030 in a generic method). The first value may be either of them, and so may a single one.
+
+**Fixed in go2cs 1.26.12.1.**
+
+**Workaround on 1.26.11.1 or earlier.** Convert the value, `all("x", Name(""))`, or give it a name: `const none = ""` and then `all("x", none)`.
+<!-- 2026-12-23 (account A's reviewer): functions, methods, generic functions and generic methods, windows/amd64 at 35cdde844d
+     and at the tag nuget-1.26.11.1; the workarounds, a variable and a spread slice were run too. -->
+<!-- 2026-12-26 (C1, claude/c1-i81-variadic-defined-string): moved here. The cure is 5993cc6b7d of 2026-12-24, which is in
+     1.26.12.1; the entry had stayed open. Nineteen lines of forms equal go run at 1.26.12 with 1.26.12.1-ci.51875726870 on
+     linux/amd64, and both forms above are CS1503 with the published 1.26.11.1. Guard: behavioral row JoinedLiteralNamedString. -->
+
+## <a id="a-generic-struct-that-promotes-a-field-named-like-its-type-parameter"></a>With go2cs 1.26.12.1 or earlier, a generic struct that promotes a field named like its type parameter does not build {#a-generic-struct-that-promotes-a-field-named-like-its-type-parameter}
+
+**Symptom.** `type Text struct{ T string }` and `type Pair[T any] struct { Held T; Text }`: the converted project does not
+build (CS0102, "already contains a definition for 'T'"). The address of a promoted field with the name of the struct itself,
+`&n.Node` with `type Node struct{ Inner }` and a field `Node` in `Inner`, does not build either (CS0117).
+
+**Fixed in the release after 1.26.12.1.**
+
+**Workaround on 1.26.12.1 or earlier.** Give the type parameter another name: `type Pair[E any] struct { Held E; Text }`. For
+the address, name the embedded struct: `&n.Inner.Node`.
+
+Tracked in [#125](https://github.com/ritchiecarroll/go2cs/issues/125).
+<!-- 2026-12-23 (C4, claude/c4-forwarder-depth, from the reading of claude/r-sealed-two-depths): a field T that the struct
+     itself declares builds with 1.26.12.1. Built on linux/amd64 beside go run at 1.26.12, the workaround too, and with the
+     published 1.26.11.1. -->
+<!-- 2026-12-26 (C1, claude/c1-i82-promoted-field-type-parameter): cured, and moved here from the open entries. The address
+     form was found with the cure. Guard: behavioral row PromotedFieldTypeParameter, red with 1.26.12.1. -->
+
+## <a id="the-address-of-a-field-named-like-its-structs-type-parameter-has-no-place"></a>With go2cs 1.26.12.1, the address of a field named like its struct's type parameter has no place in the struct {#the-address-of-a-field-named-like-its-structs-type-parameter-has-no-place}
+
+**Symptom.** With `type Own[T any] struct { n int; T T }` and `type Out struct{ Own[string] }`, `&u.T == &u.Own.T` is false where
+Go answers true, a map keyed by one of the pointers does not find the other, and
+`uintptr(unsafe.Pointer(&o.T)) - uintptr(unsafe.Pointer(&o))` is a large number where Go has 8. Nothing reports it. Reading and
+writing through the pointer is right. go2cs 1.26.11.1 does not build such a struct.
+
+**Cause.** The field is `ΔT` in C#, because a C# type cannot have a member with the name of its type parameter. go2cs looked
+for the field's place under that name and not under Go's.
+
+**Fixed in the release after 1.26.12.1.**
+
+**Workaround on 1.26.12.1.** Give the field or the type parameter another name.
+
+Tracked in [#171](https://github.com/ritchiecarroll/go2cs/issues/171).
+<!-- 2026-12-26 (C1, claude/c1-i82-promoted-field-type-parameter): J393, found while the entry above was cured. Run beside go run at
+     1.26.12 on linux/amd64 with 1.26.12.1-ci.51875726870; CS0102 with the published 1.26.11.1. Guards: the same row, and FieldPointerEqualityTests. -->
+
+## <a id="a-nil-compare-on-a-type-parameter-of-mixed-nilable-kinds-does-not-compile"></a>With go2cs 1.26.12.1 or earlier, a nil compare on a type parameter of mixed nilable kinds does not compile {#a-nil-compare-on-a-type-parameter-of-mixed-nilable-kinds-does-not-compile}
+
+**Symptom.** A converted package fails to build with CS8761 (`Operator '==' cannot be applied to 'default' and
+operand of type 'T'`) where a generic function compares a type parameter with `nil` and the type parameter's type set
+mixes nilable kinds: `func isNil[T ~*int | ~[]int](p T) bool { return p == nil }`.
+
+**Fixed in the release after 1.26.12.1.** A set that has a func type beside another kind is still refused
+([GO2CS2025](#func-type-parameter-refused)).
+
+**Workaround on 1.26.12.1 or earlier.** Split the function by kind, one whose type set holds the pointer types (`[T ~*int]`)
+and one whose type set holds the slice types (`[T ~[]int]`). Each compares with `nil` and converts.
+
+Tracked in [#121](https://github.com/ritchiecarroll/go2cs/issues/121).
+<!-- 2026-12-16 (P1, COORD 20261216T002727Z, from P3's NIT1 item c on claude/p1-typeparam-pointer-nil 246f87f62a):
+     disclosed, with the fix left to the ICorePointer family. Measured on a probe at 07ab276ca0, converted on linux:
+     `internal static bool mixed<T>(T p) { return p == default; }`; go run prints `false true false true` for
+     `mixed(&x), mixed[*int](nil), mixed([]int{1}), mixed[[]int](nil)`. Census by go/packages with tests (a
+     measurement harness, never committed; positive control a probe, mixed found, an all-slice set not): 0 nil
+     comparisons on a type parameter of mixed nilable kinds in std on windows (969 packages), linux (972) and darwin
+     (970), and 0 in atlas ranks 1-25 on linux and windows (50 loads). Pin:
+     TestMixedNilableTypeSetNilCompareKnownIssuePinned (src/go2cs/mixedNilableTypeSetPin_test.go). -->
+<!-- 2026-12-26 (C1, claude/c1-i78-mixed-nil-compare): cured, and moved here from the open entries. The pin named above is
+     gone with it. Guard: behavioral row TypeParamNilKinds, red with 1.26.12.1. -->
+
+## <a id="case-nil-over-a-slice-type-parameter-takes-an-empty-slice"></a>With go2cs 1.26.12.1 or earlier, `case nil:` over a slice type parameter takes an empty slice {#case-nil-over-a-slice-type-parameter-takes-an-empty-slice}
+
+**Symptom.** In a generic function over a slice type, a `switch` on the value with a `case nil:` takes that case for an empty
+slice that is not nil, and nothing reports it:
+
+```go
+func kind[S ~[]int](s S) string {
+	switch s {
+	case nil:
+		return "nil"
+	}
+	return "value"
+}
+
+fmt.Println(kind([]int{})) // Go: value; the converted program: nil
+```
+
+A map, a channel and a pointer are right, and so is a `switch` outside generic code.
+
+**Cause.** The label was compared through the function that compares values, for which two slices without elements are equal.
+
+**Fixed in the release after 1.26.12.1.**
+
+**Workaround on 1.26.12.1 or earlier.** Write `if s == nil`.
+
+Tracked in [#172](https://github.com/ritchiecarroll/go2cs/issues/172).
+<!-- 2026-12-26 (C1, J396, claude/c1-i78-mixed-nil-compare): found while the entry above was cured. Run beside go run at 1.26.12 on
+     linux/amd64 with 1.26.12.1-ci.51875726870 and with the published 1.26.11.1: wrong in both. Guard: the same row. -->
+
+## <a id="a-method-value-of-a-method-a-generic-or-function-local-defined-type-promotes-does-not-build"></a>With go2cs 1.26.12.1 or earlier, a type declared in a function body over a struct has none of the methods it promotes {#a-method-value-of-a-method-a-generic-or-function-local-defined-type-promotes-does-not-build}
+
+**Symptom.** A type defined over a struct has the methods of the struct's embedded fields, as Go says. For a type declared in a
+function body (`type local base` inside `main`) go2cs gave it none of them. The direct call works, `l.Set(1)`, and the rest does
+not:
+
+- **Silent:** an assertion on a value of it fails, `any(l).(fmt.Stringer)`, and so `fmt.Println(l)` prints the fields and not the
+  text of its `String` method.
+- A method value, `f := l.Set` or `f := (&l).Set`, a method expression, `(*local).Set`, and a conversion to an interface,
+  `var s setter = &l`, do not build (CS1061, CS1929, CS0103).
+
+A method value from an embedded interface, `f := w.String` with `type W struct{ fmt.Stringer }` and `type D W`, did not build for
+a type at package level either (CS1113).
+
+**Fixed in the release after 1.26.12.1.**
+
+**Workaround on 1.26.12.1 or earlier.** Declare the type at package level. For a method value alone, bind the method through the
+embedded field (`f := l.inner.Set`), or wrap the call in a function literal (`f := func(v int) { l.Set(v) }`).
+
+Tracked in [#126](https://github.com/ritchiecarroll/go2cs/issues/126).
+<!-- 2026-12-19 (H, claude/h-defined-embed-addr off e1e1c70955; COORD ruling 20261219T104513Z item 4, "LIST it in
+     KnownIssues, not folded"): measured at e1e1c70955 while rooting `(&d).Set(8)`. `gf := (&g).Set` and `gf := g.Set`
+     on `gdefined[string]` both emit `var gf = Ꮡg.Set;`, CS1061 at build. definedTypePromotedForwarders.go states the
+     gap ("Not covered: a generic defined type"). Both workarounds verified end to end at 518e07c40e's converter: they
+     build and print 42 and 43 as go run does (runs/dset/e2e). Pin: TestLocalDefinedMethodValueKnownIssuePinned
+     (src/go2cs/genericDefinedMethodValuePin_test.go). 2026-12-22 (P2, claude/p2-generic-defined-entries): the generic
+     arm is cured, row ForeignGenericInstantiations (defined.go), and left the entry. -->
+<!-- 2026-12-19 (H, claude/h-defined-embed-addr; the A review of item 4, SHOULD-FIX 3, via COORD 20261219T165727Z): the
+     entry said every type defined over a non-generic struct was unaffected; a FUNCTION-LOCAL one is not, as
+     definedTypePromotedForwarders.go stated then ("Not covered: a type declared in a function body (no method holder)"). Measured at 1f0dc3eb2d's converter (runs/dset/e2e6): `f := l.Set` CS1061 and `g := (&l).Set` CS1929 at
+     build; `l.Set(1)` and both workarounds build and print as go run does. The pin carries the function-local arms. -->
+<!-- 2026-12-26 (C1, claude/c1-i83-local-method-value): cured, and moved here from the open entries. The entry named method values
+     alone; the silent forms were measured with the cure, beside go run at 1.26.12 on linux/amd64, wrong with
+     1.26.12.1-ci.51875726870 and with the published 1.26.11.1. The pin named above is TestDefinedTypeMethodValueEntries now.
+     Guard: behavioral row LocalDefinedPromotedMethods. -->
+
+## <a id="a-method-value-off-a-dereferenced-pointer-receiver-does-not-build"></a>With go2cs 1.26.12.1 or earlier, a method value off a dereferenced pointer receiver does not build {#a-method-value-off-a-dereferenced-pointer-receiver-does-not-build}
+
+**Symptom.** Inside a method with a pointer receiver, a method value taken off the explicitly dereferenced receiver,
+`f := (*p).Set` where `Set` has a pointer receiver, does not build when the method uses `p` only through that
+dereference (CS0411 on `p.nilcheck()`). A call off the dereferenced receiver fails the same way when the called method stores
+its receiver (`(*p).Keep(v)`) or returns it (`return (*p).Add(v)`), or is written in parentheses (`((*p).Keep)(v)`).
+
+**Fixed in the release after 1.26.12.1.**
+
+**Workaround on 1.26.12.1 or earlier.** Write the implicit form, `f := p.Set` or `p.Keep(v)`, or wrap the method value in a
+function literal (`f := func(v int) { (*p).Set(v) }`).
+
+Tracked in [#127](https://github.com/ritchiecarroll/go2cs/issues/127).
+<!-- 2026-12-19 (H, claude/h-defined-embed-addr; the A review of item 4, SHOULD-FIX 2 "R4", via COORD 20261219T165727Z,
+     "If R4 is not small, it gets a KnownIssues entry plus a pin; say which"): R4 is not this seat's receiver-path
+     mechanism. It is the receiver-FORM choice: the method body reads p only through `(*p)`, so the method takes `this
+     ref T`, and the method value of `(*p).Set` emits `p.nilcheck().Set`. A plain struct's own pointer method shows it
+     as well as a promoted one (runs/dset/e2e5, e2e4), so the class is wider than promotion; e1e1c70955 and 1f0dc3eb2d
+     emit the same bytes. The candidate cure, rewriting every `(*x).M` method value to `x.M`, changes the emission of
+     every such value in the corpus (`q.nilcheck().Set` outside a method among them), a footprint this seat did not
+     measure, so it is listed rather than folded. Local forms and both workarounds verified end to end at 1f0dc3eb2d
+     (runs/dset/e2e7: 20 21 22 23, as go run). Pin: TestDerefReceiverMethodValueKnownIssuePinned
+     (src/go2cs/genericDefinedMethodValuePin_test.go). -->
+<!-- 2026-12-20 (H, the A review of the box-receiver cure d6e4614ae1, SHOULD-FIX via COORD 20261220T032235Z): widened
+     from the method value to the CALL of a box-receiver method off the dereferenced receiver, which fails the same way
+     (CS0411 on p.nilcheck()): `(*p).Keep(v)` where Keep stores its receiver, `return (*p).Add(v)` where Add returns it,
+     and `((*p).Keep)(v)`. Base e1e1c70955 emits the same bytes. The order fold (normalizeLoadSyntax) does not reach it:
+     no field is selected off the dereference, so it is the same receiver-FORM choice as the method value, not a path
+     rewrite. Measured at f1e5501526 (runs/dset/km): `p.nilcheck().Keep(v)` in a `this ref plain p` method, while
+     `p.Keep(v)` takes the box. Pinned by the same test. -->
+<!-- 2026-12-26 (C1, claude/c1-i84-deref-receiver-method-value): cured, and moved here from the open entries. The method values of
+     the library keep their text: only the choice of the receiver form reads `(*p)` as p. The pin named above is
+     TestDerefReceiverTakesTheBoxForm now. Guard: behavioral row MethodValueDerefReceiver. -->
+
+## <a id="a-composite-literal-of-a-type-parameter-array-does-not-build"></a>With go2cs 1.26.12.1 or earlier, a composite literal of a type parameter whose core type is an array does not build, or is empty {#a-composite-literal-of-a-type-parameter-array-does-not-build}
+
+**Symptom.** In a generic function with `[A ~[2]T]` or `[A ~[2]byte]`, a composite literal of `A` that lists elements,
+such as `A{1, 2}`, `A{'x', 'y'}` or `A{ {v}, {v + 1} }`, does not build (CS1929 and CS1950, or CS1003 with keys).
+
+`A{}` builds. Where the type argument is an unnamed array it has length 0, in silence, until an index panics with
+`index out of range`.
+
+**Fixed in the release after 1.26.12.1.**
+
+**Workaround on 1.26.12.1 or earlier.** Declare the zero value and assign the elements: `var a A; a[0], a[1] = 1, 2`. It builds,
+and gives Go's values for a named or an unnamed array type argument.
+
+Tracked in [#119](https://github.com/ritchiecarroll/go2cs/issues/119).
+<!-- 2026-12-21, H (claude/h-array-elem-followups), COORD 000202Z item 5 after A's review of the element-address seat:
+     measured at the follow-ups cure converter. Probes runs/aef/p11b (A{ {v}, {v + 1} }) and p11c (A{1, 2}): CS1929 and
+     CS1950 x2 at the literal; p11a (a := A{}, unnamed [2]outer): index out of range [1] with length 0, Go 1; p11d
+     (var w wrap[A], unnamed): the zero-value refusal panic, Go 3; p11e: both right with named type arguments; p11f:
+     the var-then-assign workaround matches Go for both literal shapes and for A{}. The zero-value entry above gains the
+     wrap[A] form (p11d) in its first item and A{} (p11a) in its list of silent length-0 forms. -->
+<!-- 2026-12-26 (C1, claude/c1-i76-type-parameter-array-literal): cured, and moved here from the open entries, with A{} from the list
+     of silent length-0 forms. The literal is written as the core type's, which has the constraint's length. Guard: behavioral
+     row TypeParamArrayLit, red with 1.26.12.1. -->
+
+## <a id="a-map-or-a-channel-assigned-to-a-type-parameter-over-it-does-not-compile"></a>With go2cs 1.26.12.1 or earlier, a map or a channel assigned to a type parameter over it does not compile {#a-map-or-a-channel-assigned-to-a-type-parameter-over-it-does-not-compile}
+
+**Symptom.** A converted package fails to build (CS0029, or CS0030 for a conversion) when a generic function assigns
+or returns a plain map or channel as its type parameter, or converts one to it: with `in` a `map[K]V` and
+`[M ~map[K]V]`, `var m M = in`, `return in` and `return M(in)`, and the same with `[C ~chan E]` and a `chan E`. The
+conversion back to the plain map, `(map[K]V)(m)`, fails too, and so does a `C` assigned or returned as a `chan E`.
+
+**Fixed in the release after 1.26.12.1.**
+
+**Workaround on 1.26.12.1 or earlier.** Convert where the type is concrete (`names(in)` at the call), or build the value as the
+parameter's own type, with `make(M, len(in))` and a copy, or `make(C, n)`. To read a parameter as the plain map, assign or return
+it without a conversion (`return m` as a `map[K]V`), which builds. For a channel, convert at the call.
+
+Tracked in [#115](https://github.com/ritchiecarroll/go2cs/issues/115).
+<!-- 2026-12-22 (P1, claude/p1-generic-constraint-forms, beside the slice cure). Built (scratch probe): CS0029 x5 and
+     CS0030 x3 at the converter of that seat; the workaround forms build and run as in Go. The converted standard
+     library builds, so it holds no site; no module census was taken. A cure needs the counterpart of golib's ISliceWrap
+     for IMap and IChannel, the two generated wrapper templates and the where clauses. Pin:
+     TestMapAndChannelIntoTypeParameterKnownIssue (src/go2cs/sliceTypeParamAssign_test.go). -->
+<!-- 2026-12-26 (C1, claude/c1-i72-map-chan-type-parameter): cured with the two entries below, and moved here from the open entries.
+     No clause changed: the value is viewed as the wrapper, whose one field it is. Guard: behavioral row
+     TypeParamMapChanConversion, red with 1.26.12.1. -->
+
+## <a id="a-select-or-a-conversion-to-a-plain-channel-on-a-channel-type-parameter-does-not-compile"></a>With go2cs 1.26.12.1 or earlier, a select or a conversion to a plain channel on a channel type parameter does not compile {#a-select-or-a-conversion-to-a-plain-channel-on-a-channel-type-parameter-does-not-compile}
+
+**Symptom.** A converted package fails to build (CS1061, CS0411, CS0030) when a generic function whose type parameter
+has a channel core (`[C ~chan E]`, or a named constraint over one) uses a value of it in a `select` case, or converts
+it to the plain channel type (`(chan E)(c)`).
+
+**Fixed in the release after 1.26.12.1.**
+
+**Workaround on 1.26.12.1 or earlier.** Convert to the plain channel type at the call site, where the type is concrete, and pass
+the plain channel (`chan E`) to the code that selects on it.
+
+Tracked in [#115](https://github.com/ritchiecarroll/go2cs/issues/115).
+<!-- 2026-12-01 (R, r-approx-chan seat, P3's early read inbox/R/20261201T114134Z-P3.md items 4a and 4c; R proposed
+     disclosure in 20261201T114424Z because a select needs more golib surface than the two IChannel<T> defaults COORD
+     accepted). Built (scratch probe, converter at 81ac51e601, go.lib of the seat): select CS1061 at `@out.ᐸꟷ(v, ꓸꓸꓸ)`
+     and at `inᴛ1.ꟷᐳ(out var x, out var ok)`, CS0411 at `ᐸꟷ(inᴛ1, ꓸꓸꓸ)`; `(chan E)(c)` CS0030 at
+     `(channel<E>)(c)`; `C(c)` compiles. Census (go/types, controlled): no type parameter with a channel core in the
+     standard library on five targets with tests, nor in the nine nugetgo modules, otel, logrus or testify. Pin:
+     TestChanTypeParamSelectAndConversionPinned. M:N: IChannel<T> has no Receiveꞏtwin or Sendꞏtwin. -->
+<!-- 2026-12-26 (C1, claude/c1-i72-map-chan-type-parameter): cured, and moved here from the open entries. That a send or a receive
+     outside a select does not park under the experimental M:N scheduler still holds; the reference says so
+     (generic-constraints.md). Guard: behavioral row TypeParamMapChanConversion. -->
+
+## <a id="chan-type-parameter-to-directional-channel"></a>With go2cs 1.26.12.1 or earlier, converting a channel type parameter to a directional channel does not build {#chan-type-parameter-to-directional-channel}
+
+**Symptom.** In a generic function over a channel type, `func f[X ~chan int](c X) any`, a conversion of `c` to a
+channel type, `(<-chan int)(c)` or `(chan int)(c)`, fails the C# build with CS0030 (cannot convert type `X` to
+`channel<nint>`).
+
+**Fixed in the release after 1.26.12.1.**
+
+**Workaround on 1.26.12.1 or earlier.** Convert through the interface: `(<-chan int)(any(c).(chan int))`. It builds and the result
+is a `<-chan int`, as in Go. The assertion needs the type argument to be `chan int` itself: a defined channel type passed
+as `X` makes it panic.
+
+Tracked in [#115](https://github.com/ritchiecarroll/go2cs/issues/115).
+<!-- 2026-12-20 (C2, literals follow-up on claude/c2-chan-direction-literals, COORD 20261220T175215Z NOTE 3: loud,
+     older, a KnownIssues line now and the cure post-.5). Measured on that branch on linux: f and the
+     (chan int)(c) form both CS0030 on `(/*<-*/channel<nint>)(c)` / `(channel<nint>)(c)`; the workaround emits
+     `(((any)c)._<channel<nint>>()).AsRecvOnly()` and prints go run's "<-chan int". -->
+<!-- 2026-12-26 (C1, claude/c1-i72-map-chan-type-parameter): cured, and moved here from the open entries. Guard: behavioral row
+     TypeParamMapChanConversion. -->
+
+## <a id="a-conversion-out-of-a-complex-type-parameter-does-not-build"></a>With go2cs 1.26.12.1 or earlier, a conversion out of a complex type parameter does not build {#a-conversion-out-of-a-complex-type-parameter-does-not-build}
+
+**Symptom.** In a generic function with `[T ~complex64 | ~complex128]`, `complex128(v)`, `complex64(v)`, a conversion of `v` to a
+defined complex type and one to another such type parameter do not build (CS0030).
+
+**Fixed in the release after 1.26.12.1.**
+
+**Workaround on 1.26.12.1 or earlier.** Convert where the type is concrete, at the call, and pass a `complex128`.
+<!-- 2026-12-26 (C1, claude/c1-jan-complex-of-type-parameter): found beside issue 122, in no entry before. Run beside go run at 1.26.12
+     on linux/amd64: CS0030 with 1.26.12.1-ci.51875726870. Guard: behavioral row ComplexTypeParamConversion. -->
 
 ## <a id="a-nil-unsafe-pointer-variable-panics-in-a-closure-when-its-address-is-taken"></a>With go2cs 1.26.12.1 or earlier, a nil `unsafe.Pointer` variable whose address is taken panics when a closure uses it {#a-nil-unsafe-pointer-variable-panics-in-a-closure-when-its-address-is-taken}
 

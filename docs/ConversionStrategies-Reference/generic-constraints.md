@@ -95,6 +95,29 @@ constraint and not a slice, so every place that asks for a slice asks `isTypePar
 `Ꮡ(s[2])` would box a copy of the element: writes through the pointer were lost without a message.
 (Guarded by `TypeParamSliceElementAddress`, values vs Go.)<!-- 2026-12-24: std with its tests has no such address (0 of 17,861 uses over an index). -->
 
+### The values of an `append` to a type-parameter slice take the element's type
+
+`append(s, v)` with `[S ~[]Shower]` converts each value as an `append` to a plain `[]Shower` does. A value of another type
+than the element's takes a cast, and a pointer or a constant what it takes for an interface anywhere else:
+
+<!-- source: src/tests/Behavioral/TypeParamSliceAppend/main.cs.target:87-94 -->
+```csharp
+internal static S shows<S>(S s, Val v, ж<Ptr> p)
+    where S : /* ~[]go2cs/TypeParamSliceAppend.Shower */ ISlice<Shower>, ISupportMake<S>, ISliceWrap<S, Shower>, new()
+{
+    s = append(s, (Shower)(v));
+    s = append(s, (Shower)(new PtrжShower(p)), (Shower)(v));
+    s = append(s, (Shower)(new PtrжShower(Ꮡ(new Ptr(9)))), (Shower)(new Val(8)));
+    return append(s, (Shower)(default));
+}
+```
+
+C# learns nothing about the element from `S`: golib's `append` infers it from the values alone, so without the casts the
+result is a slice of the first value's type. `convCallExpr.go` reads the element from the parameter's core slice
+(`typeParamSliceCore`), casts every constant to a number or string element, and leaves the rest to `castAppendValues`,
+which treats the parameter as it treats a defined slice type.
+(Guarded by `TypeParamSliceAppend`: constants, variables, pointers, funcs, nil, defined element types, values vs Go.)
+
 ## A type set of COMPOSITE terms lifts nothing — the union survives only as a comment
 
 The array-core entry above is one SHAPE of a wider rule; `runtime/pprof`'s
@@ -447,15 +470,35 @@ internal static bool notNil<T>(T p)
 
 `return nil` and `var z T = nil` are `default`, which is nil for every such type argument: a null `ж<T>` box, or a
 defined pointer type's struct holding no box, and a `case nil:` in
-a switch on the parameter compares through `AreEqual`. A `comparable` embedded beside the pointer terms
+a switch on the parameter takes the same check. A `comparable` embedded beside the pointer terms
 (`interface{ ~*int; comparable }`), directly or through a named interface, leaves the type set as it is and takes the
 same check, as does `any` beside them, and so does a parenthesized `(nil)`. (Guarded by `TypeParamPointerCoreNil`: both operand orders,
 nil assigned and compared, an approximate union, a `case nil` switch, a generic type's field, `*int` and `IntPtr`
 type arguments, a nil read out of a slice, an embedded `comparable`, one through a named interface, `any` and a parenthesized nil, values vs Go.)
 
-A type set that mixes nilable kinds, such as `[T ~*int | ~[]int]`, has no core type and takes none of these checks:
-its nil comparison still emits `p == default` and does not compile (see
-[Known issues](../KnownIssues.md#a-nil-compare-on-a-type-parameter-of-mixed-nilable-kinds-does-not-compile)).<!-- 2026-12-15 (P1, COORD 213214Z): the exact pointer
+A type set that mixes the kinds that have a nil, such as `[T ~*int | ~[]int]`, has no core type and takes the same check
+(`typeParamMixesNilableKinds`). A `case nil:` asks what `p == nil` asks (`typeParamNilCheck`), for a slice, a map and a
+channel set too: `AreEqual`, which compares every other label, takes an empty slice for a nil one.
+
+<!-- source: src/tests/Behavioral/TypeParamNilKinds/main.cs.target:22 -->
+```csharp
+internal static bool isNil<T>(T p) { return GoReflect.IsNilGoValue(p); }
+```
+
+<!-- source: src/tests/Behavioral/TypeParamNilKinds/main.cs.target:105-113 -->
+```csharp
+internal static @string sl<S>(S p)
+    where S : /* ~[]int */ ISlice<nint>, ISupportMake<S>, ISliceWrap<S, nint>, new()
+{
+    switch (p) {
+    case var ᴛ when ᴛ.IsNil: {
+        return "nil";
+    }}
+
+    return "value";
+```
+
+(Guarded by `TypeParamNilKinds`, output-compared against `go run`.)<!-- 2026-12-15 (P1, COORD 213214Z): the exact pointer
 union came first (typeParamPointerTerms, PointerUnionNilCompare); the approximate set fell through to
 `p == default`, CS8761 x6 on the row at 2fee9c02ae. Census with tests: 0 such comparisons in std on windows, linux
 and darwin, and 0 in atlas ranks 1-25 on linux and windows. 2026-12-16 (P1, COORD 002727Z, from P3's NIT1 on
@@ -1900,7 +1943,20 @@ Every generated named-slice wrapper also implements the non-generic `IArray` sur
 
 **A slice or map set's element is named as its own type.** The element, key or value in the `ISlice` or `IMap` constraint renders from the Go type, so one that this package declares keeps its plain name: `[S ~[]Shape]` converts to `ISlice<Shape>, ISupportMake<S>, ISliceWrap<S, Shape>`, and `[M ~map[[2]int]string]` to `IMap<array<nint>, @string>`. (Guarded by `TypeParamLocalElement`.)
 
-**A composite literal of a type parameter's own type.** Go lets a generic function write `S{e}` with `S ~[]E`. C# has no collection initializer for a type parameter. The literal converts as one of the core type, and the parameter's own `Wrap` gives it the type `S`: `S.Wrap(slice<E>([e]))`. A map literal `M{"k": v}` with `M ~map[K]V` converts to `builtin.MapToType<M, K, V>(new map<K, V>{["k"u8] = v})`. An empty literal is empty and not nil, as in Go, so `M{}` converts to `make<M>()`. golib's `make<T>` always calls the type's own `Make`, because `new T()` on a defined map type is a nil map. A literal of an array type parameter (`A{1, 2}` with `A ~[2]int`) does not compile yet: a C# type parameter does not carry the array's length. (Guarded by `TypeParamCompositeLit`.)
+**A composite literal of a type parameter's own type.** Go lets a generic function write `S{e}` with `S ~[]E`. C# has no collection initializer for a type parameter. The literal converts as one of the core type, and the parameter's own `Wrap` gives it the type `S`: `S.Wrap(slice<E>([e]))`. A map literal `M{"k": v}` with `M ~map[K]V` converts to `builtin.MapToType<M, K, V>(new map<K, V>{["k"u8] = v})`. An empty literal is empty and not nil, as in Go, so `M{}` converts to `make<M>()`. golib's `make<T>` always calls the type's own `Make`, because `new T()` on a defined map type is a nil map. (Guarded by `TypeParamCompositeLit`.)
+
+An array literal `A{x, y}` with `A ~[2]T` goes through golib's `ArrayToType<A, T>`. The core type's literal has the length the constraint states, so it is right where `A` is an unnamed array too, whose C# type carries no length, and `A{}` has two elements:
+
+<!-- source: src/tests/Behavioral/TypeParamArrayLit/main.cs.target:26, 35, 41 -->
+```csharp
+{ return builtin.ArrayToType<A, T>(array<T>([x.ΔCopy(), y.ΔCopy()])); }
+…
+{ return builtin.ArrayToType<A, nint>(new nint[]{}.array(2)); }
+…
+{ return builtin.ArrayToType<A, @string>(new golib.SparseArray<@string>{[2] = "c"u8, [0] = "a"u8}.array(3)); }
+```
+
+(Guarded by `TypeParamArrayLit`, output-compared against `go run`.)
 
 A type parameter that stands for a pointer has such a literal where the element's type is left out: `map[string]P{"a": {f: 1}}` with `P ~*S` means `&S{f: 1}`. It converts as the pointer's own literal, `Ꮡ(new S(f: 1))`, which is the whole value where `P` is erased to the pointer, and goes through `P.FromBox(…)` where it is not. (Guarded by `ElidedPointerLiteral`, red at its base with CS0144 and CS0304.)
 
@@ -1944,9 +2000,32 @@ through the untyped `ChanRecv`, and they are defaults rather than abstract membe
 The channel core is found by `typeParamChanCore`, the twin of `typeParamSliceCore` and `typeParamMapCore`, reading the
 type set through its named terms. (Guarded by `ApproxChanConstraint`: send, receive, comma-ok, `len`/`cap`, `close`
 A comparison with `nil` takes golib's one nilness rule, `GoReflect.IsNilGoValue(c)`, as a pointer-term type parameter's
-does. A `select` over such a parameter and a conversion to the plain channel type do not convert ([Known issues](../KnownIssues.md#a-select-or-a-conversion-to-a-plain-channel-on-a-channel-type-parameter-does-not-compile)). through a named constraint and deferred and spawned, `range`, `make(C, n)` a fan-in and `nil` comparisons, over a defined channel type and `chan string`, values
+does. A `select` and a conversion take the channel itself ([next section](#a-map-or-a-channel-goes-into-a-type-parameter-over-it-and-out-again)). through a named constraint and deferred and spawned, `range`, `make(C, n)` a fan-in and `nil` comparisons, over a defined channel type and `chan string`, values
 vs Go.)<!-- 2026-12-01 (R, P6's C2, COORD 07:46:56Z): census 0 sites in the standard library on five targets with tests
 and in the nine nugetgo modules, otel, logrus and testify; the two IChannel<T> defaults were accepted as additive. -->
+
+### A map or a channel goes into a type parameter over it, and out again
+`M(in)`, `return in` and `var m M = in` with `M ~map[K]V` make an `M` that shares the map, as Go's do. C# has no conversion to a type parameter. golib's `MapToType` and `ChanToType` give the plain value the parameter's type, and a defined type's wrapper is a struct over that one value, so nothing is copied. They need no clause beyond the parameter's own. The way out is `AsMap` and `AsChannel`, members of `IMap` and `IChannel`. A directional target is stamped after it, and a `select` case takes the channel as its operand:
+
+<!-- source: src/tests/Behavioral/TypeParamMapChanConversion/main.cs.target:15-17, 32, 156, 147, 182-183 -->
+```csharp
+internal static M conv<M, K, V>(map<K, V> @in)
+    where M : /* ~map[K]V */ IMap<K, V>, ISupportMake<M>, new()
+{ return builtin.MapToType<M, K, V>(@in); }
+…
+{ return m.AsMap(); }
+…
+{ return builtin.ChanToType<C, E>(c); }
+…
+{ return c.AsChannel().AsRecvOnly(); }
+…
+    var cᴛ1 = c.AsChannel();
+    switch (builtin.trySelect(ᐸꟷ(cᴛ1, ꓸꓸꓸ))) {
+```
+
+Under the experimental M:N scheduler (`GO2CS_MN=1`), a send or a receive through such a type parameter outside a `select` does not park: it is a plain call, and the goroutine keeps its thread until it returns ([Async twins](../AsyncTwins.md)).
+
+(Guarded by `TypeParamMapChanConversion`, output-compared against `go run`, and by `TestMapAndChannelIntoTypeParameter` and `TestChanTypeParamSelectAndConversion`.)
 
 ## A type parameter constrained to a func type is a delegate, and its conversions are written out
 
@@ -2023,6 +2102,30 @@ Guarded by `NestedConstraint` (x/exp's Integer, Ordered and Float and a user Num
      with no `[]`/`map[` in its text. Census (go/types): std 0 on windows, linux and darwin amd64; in the behavioral tree
      GenericTypeInference, GenericFuncCall and PointerCoreConstraints reach a nested set and transpile byte-identical. -->
 
+### Several lines of a constraint are intersected
+`interface{ ~complex128 | ~string; Cplx }` holds the types that both lines admit, `~complex128` alone. `constraintTermTypes` forms that intersection with Go's rule for `~T` and `T`, and the lifted operators are those of the types that are left:
+
+<!-- source: src/tests/Behavioral/ConstraintIntersection/main.cs.target:18-23 -->
+```csharp
+partial interface Narrowed<ΔT> /*operators = Sum, Arithmetic, Comparable*/ {
+    //  Type constraints: ~complex128 | ~string
+    // Derived operators: +, ==, !=
+    //  Type constraints: Cplx
+    // Derived operators: +, -, *, /, ==, !=
+}
+```
+
+<!-- source: src/tests/Behavioral/ConstraintIntersection/main.cs.target:96-98 -->
+```csharp
+internal static T arith<T>(T v)
+    where T : /* Narrowed */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IEqualityOperators<T, T, bool>, new()
+{ return v * builtin.ConvertToType<T>(2) + builtin.ConvertToType<T>(1) - quo(v, builtin.ConvertToType<T>(k)); }
+```
+
+Read as one list, the string took the arithmetic operators away and left the constant a plain number, which compared as false. Lines with nothing in common keep their list: no type argument meets such a constraint, and no terms at all would read as a constraint that admits every type.
+
+Guarded by `ConstraintIntersection`, output-compared against `go run`, and by `TestConstraintTermsIntersect`.
+
 ## Integer type-parameter conversions route through golib (the `E(100)` family)
 
 C# has no cast to or from a type parameter, so the Go conversions in `rand.N[Int intType]` — `Int(x)`, `uint64(n)` — and an untyped constant compared against the parameter (`n <= 0`, which Go types AS `Int` but C# leaves as `int`, unacceptable to the lifted `IComparisonOperators<Int, Int, bool>`) have no direct C# form (CS0030/CS0019). Three coordinated pieces, gated on a constraint whose every type-set term has an **integer underlying** (`typeParamIsInteger`): a conversion **to** the parameter emits golib's runtime-typed `ConvertToType<Int>(…)` (typeof-dispatch that JIT-folds to a single branch per instantiation; signed kinds sign-extend, unsigned zero-extend — Go's exact conversion semantics; a `/*num:**/` wrapper instantiation goes through the `IGoNumericWrapper<T>` members go2cs-gen gives it, below); a conversion **from** the parameter to a basic integer emits `ConvertToUInt64<Int>(n)` (plus a plain numeric cast when the target is not `uint64`); and a **constant operand** of a binary op against the parameter materializes via `ConvertToType<Int>(0)` — except a SHIFT count, which Go types independently and the emission already coerces to `int`. Result: `if (n <= ConvertToType<Int>(0)) … return ConvertToType<Int>(ConvertToUInt64<Int>(n) / 2);`. (Guarded by the `GenericTypeInference` extension `halveN` — `~int32 | ~int64` with the compare, both conversions, and a negative value proving sign-extension, values vs Go; math/rand/v2's `N` takes this path.)
@@ -2054,6 +2157,18 @@ FloatToIntArchProbe program on the never-merged claude/c1-ts-c36-arm64-probe); g
 gc amd64's exactly, and the osx-x64 leg of the same run, the control, matched Go. linux/arm64 shares gc's arm64
 lowering but was not measured on a linux runner (that leg refuses behavioral stages). Corpus census: 23
 ConvertToType call sites in src/core, every argument an integer, so none rebinds; apicompat .3 -> cut clean. -->
+
+### A conversion out of a complex type parameter reads it at `complex128`
+`complex128(v)`, `complex64(v)`, `C64(v)` and `U(v)` with `T ~complex64 | ~complex128` go through golib's `ConvertToComplex128`, since C# casts nothing out of a type parameter (CS0030). `complex128` holds a `complex64` exactly, so what follows rounds as Go's own conversion does:
+
+<!-- source: src/tests/Behavioral/ComplexTypeParamConversion/main.cs.target:22, 50 -->
+```csharp
+{ return builtin.ConvertToComplex128(v); }
+…
+{ return builtin.ConvertToType<B>(builtin.ConvertToComplex128(v)); }
+```
+
+Guarded by `ComplexTypeParamConversion`, output-compared against `go run`.
 
 ### Any constant Go types as the parameter is materialized, once, at its top-most node
 
@@ -4267,7 +4382,7 @@ internal static @string toStr<T>(T t)
 The same conversion covers Go's `T(s)` and `var s T = "a"`, which declares `T` rather than `any`, and a switch over `T`: a label that meets `T` is a call, never a C# constant, so it takes a `when` guard (`case var ᴛ when AreEqual(ᴛ, builtin.StringToType<T>("off"u8))`, and in a tagless switch `case {} when t > builtin.StringToType<T>("m")`). A numeric type parameter's labels take the same guard over `ConvertToType<T>`. Conversions out of `T` read it through the byte sequence: `[]byte(t)` is `t.ToSlice()`, `[]rune(t)` is `slice<rune>(t.ToGoString())`, `Mode(t)` is `((Mode)t.ToGoString())` and `copy(b, t)` is `copy(b, t.ToGoString())`. A `min` or `max` of three or more arguments over any type parameter nests as two-argument calls, `min(min(a, b), builtin.StringToType<T>("m"u8))`: golib's many-argument overload asks `IComparable<T>`, which the emitted constraint does not carry, and Go's rule over n values is its pair rule applied left to right (NaN and signed zero included). The comparison is the reason the conversion is not optional: without it `t == c` compared a `Mode` with an `@string` through `AreEqual`'s object overload and answered false where Go answers true.
 
 `StringToType<T>` panics by name only for a type argument that lacks the `IGoStringWrapper<T>` member, and go2cs-gen gives that member to every defined string type, hand-owned files included; the one type that could lack it is a hand-written struct that does not pass through go2cs-gen, and no string-only constraint in std is instantiated with one.
-<!-- the throw: src/core/golib/builtin.TypeParamConversions.cs:530 `StringWrapperOf<T>.Instance ?? throw new PanicException`; the member:
+<!-- the throw: src/core/golib/builtin.TypeParamConversions.cs:546 `StringWrapperOf<T>.Instance ?? throw new PanicException`; the member:
      src/gen/go2cs-gen/Templates/InheritedType/InheritedTypeTemplate.cs:780 `.FromString(@string value) => new`.
      Census of string-only constraints in std instantiated with a hand-written struct: 0 (C1, the CS0315 ~string seat). -->
 
@@ -4598,6 +4713,24 @@ fmt.Println(keyed<@string, nint>((@string)"k", 4));
 Calls stay bare where C# already infers Go's type: a float (`2.5D`), rune, string, bool or complex constant, whose emission carries its type; an integer resolved to `int32`; an integer outside the `int32` range, which emits with a cast (`toFloat64(unchecked((nint)(9007199254740993L)))`, from the `TypeParamFloatConversion` golden); a parameter some typed argument also reaches, at any position (`pair(x, 3)` with `x int8`), since C# infers from that argument, including through an alias (`lib.Twice(f, 3)` with `f lib.Mapper[int]`) and through an erased pointer-core parameter's `ж<T>` (`setThrough(Ꮡn, 55)`, above); and a constant the two cast gates above already retype, so those calls keep their emission. Measured over std and its tests on windows, linux and darwin, the shape occurred only in `_test.go` files, so the converted stdlib did not change. <!-- at landing: 20 calls. -->
 
 Guarded by `UntypedConstTypeArg` (`%T` of int, float, rune, complex, string, bool, named and shifted constants through generics, a variadic and a two-parameter callee, and typed-argument controls), output-compared vs `go run`.
+
+**A bare `nil` fixes no type parameter.** In `sum(k, k, nil)` with `func sum[T num](a, b T, m map[int]T) T`, the third
+parameter names `T`, but `nil` has no type for C# to infer from. The call counts as one that leaves `T` to its constants:
+
+<!-- source: src/tests/Behavioral/UntypedConstBesideNil/main.cs.target:113 -->
+```csharp
+fmt.Println(sq<nint>(1 << 20, default), sq<nint>(3000000, default), sum<nint>(k, k, default), sum<nint>(k + 1, 2000000000, default), sum<nint>(-5, 1 << 30, default));
+```
+
+A `nil` that is written with a type takes the instantiated one (`nilArgumentType`), for the callee's own `T` has no meaning
+at the call: a pointer parameter passed by reference, a pointer in a variadic list, and an argument of `go` or `defer`.
+
+<!-- source: src/tests/Behavioral/UntypedConstBesideNil/main.cs.target:119 -->
+```csharp
+fmt.Println(keep((@string)"a", ref ((ж<@string>)default).DerefOrNull()), keep(n, ref ((ж<nint>)default).DerefOrNull()), keep<nint>(5, ref ((ж<nint>)default).DerefOrNull()), inGeneric((int32)3));
+```
+
+Guarded by `UntypedConstBesideNil`, output-compared vs `go run`.
 
 ## A sign over a parenthesized sign is still an untyped integer constant
 The explicit type arguments above depend on recognising the argument as an untyped integer constant that C# would infer as `int`. That test (`genericInferenceArgCastType`) looked through one sign and through parentheses, but not through a sign whose operand is a parenthesized sign, so `viaGen(-(-5))` was emitted bare, C# instantiated `viaGen<int>`, and `%T` inside the callee printed `int32` where Go prints `int`. `any(-(-5))` was already right, because the conversion to `any` takes the `(nint)` cast by another route. The test now looks through any nesting of signs and parentheses, so the forms agree:

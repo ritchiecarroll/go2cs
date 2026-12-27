@@ -626,6 +626,11 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 		if v.chanDirNarrowedValue(tv.Type, v.info.TypeOf(arg), "ᴛ") != "" {
 			return v.chanDirNarrowedValue(tv.Type, v.info.TypeOf(arg), memberOperand(arg, v.convExpr(arg, nil)))
 		}
+
+		// A map or channel type parameter on either end, `M(in)` or `(chan E)(c)` (coreTypeParamAssign.go).
+		if converted, ok := v.mapOrChanTypeParamConversion(callExpr, arg); ok {
+			return converted
+		}
 	}
 
 	// Check if the call is a type conversion
@@ -1477,6 +1482,33 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 		if targetTP, ok := types.Unalias(v.info.TypeOf(callExpr)).(*types.TypeParam); ok && typeParamIsNumeric(targetTP) {
 			if tv, ok := v.info.Types[arg]; ok && tv.Value != nil {
 				return fmt.Sprintf("builtin.ConvertToType<%s>(%s)", targetTypeName, v.typeParamConstText(arg, expr))
+			}
+		}
+
+		// A conversion OUT of a complex type parameter, `complex128(v)`, `C64(v)` or `U(v)` with T ~complex64 | ~complex128: a cast
+		// is CS0030, so the value is read at complex128, which holds either exactly, and converts on from there.
+		if argTP, ok := types.Unalias(v.info.TypeOf(arg)).(*types.TypeParam); ok && typeParamIsComplex(argTP) && !types.Identical(v.info.TypeOf(callExpr), argTP) {
+			value := fmt.Sprintf("builtin.ConvertToComplex128(%s)", expr)
+			target := types.Unalias(v.info.TypeOf(callExpr))
+
+			if targetTP, ok := target.(*types.TypeParam); ok && typeParamIsNumeric(targetTP) {
+				return fmt.Sprintf("builtin.ConvertToType<%s>(%s)", targetTypeName, value)
+			}
+
+			if basic, ok := target.Underlying().(*types.Basic); ok && basic.Info()&types.IsComplex != 0 {
+				if basic.Kind() == types.Complex64 {
+					value = "(complex64)" + value
+				}
+
+				if _, isNamed := target.(*types.Named); isNamed {
+					value = fmt.Sprintf("(%s)%s", targetTypeName, value)
+				}
+
+				if strings.HasPrefix(value, "(") {
+					return "(" + value + ")"
+				}
+
+				return value
 			}
 		}
 
@@ -2442,7 +2474,7 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 							if callExprContext.castArgToType == nil {
 								callExprContext.castArgToType = make(map[int]string)
 							}
-							callExprContext.castArgToType[i] = v.getCSharpTypeName(deferParamType)
+							callExprContext.castArgToType[i] = v.getCSharpTypeName(v.nilArgumentType(callExpr, i, deferParamType))
 						}
 					}
 
@@ -2699,7 +2731,7 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 							callExprContext.castArgToType = make(map[int]string)
 						}
 
-						callExprContext.castArgToType[j] = convertToCSTypeName(v.getAliasQualifiedTypeName(paramType, false))
+						callExprContext.castArgToType[j] = convertToCSTypeName(v.getAliasQualifiedTypeName(v.nilArgumentType(callExpr, j, paramType), false))
 					}
 				}
 			}
@@ -3280,7 +3312,7 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 					replacementArgs = make([]string, params.Len())
 				}
 
-				replacementArgs[i] = v.refLoweredArgReplacement(callExpr.Args[i], paramType, callExprContext.deferredDecls)
+				replacementArgs[i] = v.refLoweredArgReplacement(callExpr.Args[i], v.nilArgumentType(callExpr, i, paramType), callExprContext.deferredDecls)
 			} else if paramHasArg && (isPointer(paramType) || signatureErasedParamPointerOk(funcSignature, paramType) || v.instantiatedParamIsPointer(callExpr, paramType, i)) && !(callExprContext.hasSpreadOperator && i == params.Len()-1) {
 				// paramHasArg guards Args[i]: a variadic pointer parameter called with no
 				// trailing arguments (e.g. `In(r)` for `In(r rune, ...*RangeTable)`) has no
@@ -3795,20 +3827,27 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 			}
 
 			if sliceType := v.info.TypeOf(callExpr.Args[0]); sliceType != nil {
-				// A destination typed by a type parameter constrained `~[]E` (`func clip[S ~[]int]`)
-				// has its constraint interface as Underlying(); its element type lives in the core
-				// type. Without a cast a constant argument binds the ISlice overload with C#'s own
-				// literal type (`append(t, 70)`: T=int) and the result does not convert to S (CS0029);
-				// a string constant renders as a UTF-8 literal no overload infers from. Every argument
-				// go/types records a constant value for takes the element type: a literal, a named
-				// constant and a constant expression (`1<<3`, `k+1`) alike.
-				if tp, ok := types.Unalias(sliceType).(*types.TypeParam); ok {
-					if core := typeParamSliceCore(tp); core != nil {
-						if elemBasic, ok := core.Elem().Underlying().(*types.Basic); ok && elemBasic.Info()&(types.IsNumeric|types.IsString) != 0 {
-							elemCSType := convertToCSTypeName(v.getAliasQualifiedTypeName(core.Elem(), false))
+				sliceUnder, ok := sliceType.Underlying().(*types.Slice)
+
+				// A destination typed by a type parameter constrained `~[]E` (`func clip[S ~[]int]`) has its constraint
+				// interface as Underlying(); its element type lives in the core type. Its values convert as those of a
+				// defined slice type do: C# learns nothing about the element from S.
+				if tp, isTypeParam := types.Unalias(sliceType).(*types.TypeParam); isTypeParam {
+					sliceUnder = typeParamSliceCore(tp)
+					ok = sliceUnder != nil
+
+					// Without a cast a constant argument binds the ISlice overload with C#'s own literal type
+					// (`append(t, 70)`: T=int) and the result does not convert to S (CS0029); a string constant renders as
+					// a UTF-8 literal no overload infers from. Every argument go/types records a constant value for takes
+					// the element type: a literal, a named constant and a constant expression (`1<<3`, `k+1`) alike. A
+					// bare C# string goes to a defined string type through @string (castAppendValues).
+					if ok {
+						if elemBasic, isBasic := sliceUnder.Elem().Underlying().(*types.Basic); isBasic && elemBasic.Info()&(types.IsNumeric|types.IsString) != 0 {
+							_, definedElem := types.Unalias(sliceUnder.Elem()).(*types.Named)
+							elemCSType := convertToCSTypeName(v.getAliasQualifiedTypeName(sliceUnder.Elem(), false))
 
 							for i := 1; i < len(callExpr.Args); i++ {
-								if tv, ok := v.info.Types[callExpr.Args[i]]; ok && tv.Value != nil {
+								if tv, ok := v.info.Types[callExpr.Args[i]]; ok && tv.Value != nil && !(definedElem && v.appendsBareString(callExpr.Args[i])) {
 									if callExprContext.castArgToType == nil {
 										callExprContext.castArgToType = make(map[int]string)
 									}
@@ -3820,7 +3859,7 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 					}
 				}
 
-				if sliceUnder, ok := sliceType.Underlying().(*types.Slice); ok {
+				if ok {
 					// A bare `nil` element (untyped nil → `default`) binds to append's `params`
 					// parameter as the WHOLE null array — appending ZERO elements — instead of as a
 					// single nil element: `append(b.lines, nil)` on `[][]cell` never grew the slice
@@ -8375,7 +8414,7 @@ func (v *Visitor) calleeTypeParamMixesUntypedAndTypedArgs(callExpr *ast.CallExpr
 // whose type IS the parameter (a variadic element included) and at least one of them mis-infers. Left
 // alone:
 //   - a parameter some TYPED argument reaches, at any position, through an alias (`Mapper[T]`) or an
-//     erased pointer-core parameter's `ж<T>` included: C# infers from that argument;
+//     erased pointer-core parameter's `ж<T>` included: C# infers from that argument. A bare nil is no such argument;
 //   - a constant whose emission already carries the Go type: a float (`2.5D`), a rune (`(rune)'a'`), a
 //     string, a bool, a complex, an integer resolved to int32, or an integer outside int32, which
 //     emits with a cast;
@@ -8425,6 +8464,11 @@ func (v *Visitor) calleeTypeParamFixedByUntypedConst(callExpr *ast.CallExpr, fun
 			}
 
 			if types.Unalias(paramType) != types.Type(tp) {
+				// In `sum(1, 2, nil)` with a `map[int]T` last, C# has T from the constants alone.
+				if v.info.Types[arg].IsNil() {
+					continue
+				}
+
 				if typeMentionsTypeParam(paramType, tp, map[types.Type]bool{}) || erasedPointerCoreUsesTypeParam(paramType, tp) {
 					sawTyped = true
 				}
@@ -8813,6 +8857,18 @@ func (v *Visitor) instantiatedParamType(callExpr *ast.CallExpr, i int) types.Typ
 	}
 
 	return nil
+}
+
+// nilArgumentType is the type a bare nil passed as argument i is written at. paramType is the one the callee declares, and names
+// the callee's own type parameter in `func keep[T any](v T, p *T) T`; the call writes its type argument.
+func (v *Visitor) nilArgumentType(callExpr *ast.CallExpr, i int, paramType types.Type) types.Type {
+	if mentionsAnyTypeParam(paramType, map[types.Type]bool{}) {
+		if instantiated := v.instantiatedParamType(callExpr, i); instantiated != nil {
+			return instantiated
+		}
+	}
+
+	return paramType
 }
 
 // unsafeBuiltin is the function of package unsafe a call names, `unsafe.Sizeof(x)`, or `Sizeof(x)` after `import . "unsafe"`;

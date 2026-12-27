@@ -16,14 +16,11 @@ import (
 	"testing"
 )
 
-// TestChanTypeParamSelectAndConversionPinned pins what the converter writes today for a `select` over a type parameter
-// with a channel core (`[C ~chan E]`) and for its conversion to the plain channel type. Neither compiles (CS1061 and
-// CS0411 at the select's operations, CS0030 at the conversion), and docs/KnownIssues.md discloses both: a select needs
-// its operands on IChannel<E>, which declares the typed send and receive and none of the select forms, and C# has no
-// conversion from a type parameter to channel<E>. The pin exists so a change to this emission, the fix included,
-// fails here and points at the entry, which must then be updated or retired. The send, receive and nil comparison
-// beside them are the parts that convert and run (ApproxChanConstraint).
-func TestChanTypeParamSelectAndConversionPinned(t *testing.T) {
+// TestChanTypeParamSelectAndConversion pins a `select` over a type parameter with a channel core, and its conversion to the plain
+// channel type: both take the channel the parameter stands for, IChannel's AsChannel, since IChannel<E> declares none of the
+// select forms and C# has no conversion from a type parameter to channel<E>. The row TypeParamMapChanConversion runs the forms,
+// and ApproxChanConstraint the send, receive and nil comparison beside them.
+func TestChanTypeParamSelectAndConversion(t *testing.T) {
 	isolateConverterPathGlobals(t)
 
 	root := t.TempDir()
@@ -84,14 +81,12 @@ func main() {
 	dir := filepath.Join(options.go2csPath, "src", "example.com", "chanparam")
 	main := readGenerated(t, filepath.Join(dir, "main.cs"))
 
-	const entry = "docs/KnownIssues.md#a-select-or-a-conversion-to-a-plain-channel-on-a-channel-type-parameter-does-not-compile"
-
 	for _, arm := range []struct {
 		name, want string
 	}{
-		{"the select's send operand is the operator member IChannel<E> does not declare", "@out.ᐸꟷ(v.ΔCopy(), ꓸꓸꓸ)"},
-		{"the select's receive operand binds only channel<T>", "ᐸꟷ(inᴛ1, ꓸꓸꓸ)"},
-		{"the conversion to the plain channel type is a cast", "{ return (channel<E>)(c); }"},
+		{"the select's send operand is the channel", "@out.AsChannel().ᐸꟷ(v.ΔCopy(), ꓸꓸꓸ)"},
+		{"the select's receive operand is the channel", "var inᴛ1 = @in.AsChannel();"},
+		{"the conversion to the plain channel type", "{ return c.AsChannel(); }"},
 		{"the send beside them converts", "c.Send(v.ΔCopy());"},
 	} {
 		if !strings.Contains(main, arm.want) {
@@ -100,7 +95,6 @@ func main() {
 	}
 
 	if t.Failed() {
-		t.Logf("this emission is disclosed at %s; if it changed, update or retire that entry with this test\nmain.cs:\n%s",
-			entry, main)
+		t.Logf("main.cs:\n%s", main)
 	}
 }

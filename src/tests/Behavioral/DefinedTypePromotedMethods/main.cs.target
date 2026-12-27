@@ -143,10 +143,8 @@ internal static void hiddenInterfaces() {
         fmt.Print(ok, " ", found.Hid(), ", ");
     }
     fmt.Println(err);
-    
-    var aʗ1 = a;
-    var value = aʗ1.Holder.Hid;
-    
+
+    var value = a.Holder.Hid;
     var expression = ((Func<DTwice, @string>)(main_package.Hid));
     fmt.Println(value(), expression(f));
 }

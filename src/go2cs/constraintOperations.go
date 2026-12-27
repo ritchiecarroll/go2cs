@@ -599,7 +599,11 @@ func (v *Visitor) getConstraintsFromType(typ types.Type) []types.Type {
 	case *types.Interface:
 		// If it's an interface type set, iterate over embedded types.
 		// This covers the case where the interface inherits constraints.
-		if !t.Empty() {
+		if narrowed := narrowedConstraintTerms(t); narrowed != nil {
+			for _, term := range narrowed {
+				constraints = append(constraints, v.getConstraintsFromType(term.typ)...)
+			}
+		} else if !t.Empty() {
 			for i := range t.NumEmbeddeds() {
 				embedded := t.EmbeddedType(i)
 				constraints = append(constraints, v.getConstraintsFromType(embedded)...)

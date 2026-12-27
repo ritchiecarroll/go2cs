@@ -49,7 +49,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAoegoKCgpSCgpSUtLSC")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAoegoKCgpSCgpSUtLSCgg==")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -74,6 +74,7 @@ public static partial class main_package
     // item of the project guarantees.
 
     // <ImportInitializers>
+    [GoInit] internal static void initᴛᴛimportꓸPromotedMethodNamedLikeStructꓸsdk() => builtin.initPackage(typeof(PromotedMethodNamedLikeStruct.sdk_package));
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
     // </ImportInitializers>
 }

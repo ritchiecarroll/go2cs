@@ -1234,6 +1234,14 @@ func (v *Visitor) collectMethodNamespaceUsings(file *ast.File) {
 			}
 		}
 	}
+
+	for _, typeSpec := range v.localTypeSpecs(file) {
+		for _, method := range v.definedTypeEntryMethods(typeSpec, v.getIdentType(typeSpec.Name)) {
+			if namespace, ok := v.methodPackageNamespace(method.Pkg()); ok {
+				v.methodNamespaceUsings.Add(namespace)
+			}
+		}
+	}
 }
 
 // collectTransitiveUsingAliases records, before a file's body is visited, the canonical alias of every
@@ -1290,6 +1298,12 @@ func (v *Visitor) collectTransitiveUsingAliases(file *ast.File) {
 					}
 				}
 			}
+		}
+	}
+
+	for _, typeSpec := range v.localTypeSpecs(file) {
+		for _, method := range v.definedTypeEntryMethods(typeSpec, v.getIdentType(typeSpec.Name)) {
+			v.walkTypePackages(method.Type(), seen, paths.Add)
 		}
 	}
 

@@ -1720,7 +1720,8 @@ public class ImplementGenerator : ISourceGenerator
                 {
                     // A same-name interface promoted from below a struct embed is the struct's `ΔName` member, which the
                     // value form reads too (ResolveEmbedFieldName): x/net's ipv4/ipv6 PacketConn.
-                    string interfaceFieldName = GetDeltaLedGoName(interfaceType) ??
+                    // One behind a shallower field of its name has no accessor on the struct, and is read at its path.
+                    string interfaceFieldName = HiddenEmbedPath(structType, interfaceType) ?? GetDeltaLedGoName(interfaceType) ??
                         (ResolveEmbedFieldName(structType, interfaceType) is { } resolved && PromotesFieldThroughStructEmbeds(structType, interfaceType) ? resolved : null) ??
                         AliasEmbedFieldName(structType, interfaceType) ??
                         // The field of an embedded `Asks[int]` is Asks.
@@ -3631,6 +3632,82 @@ public class ImplementGenerator : ISourceGenerator
     }
 
     /// <summary>
+    /// The path to the embedded field of <paramref name="interfaceType"/> that a shallower field of the same Go name hides, or
+    /// <c>null</c> where none does. A hidden field promotes its methods in Go, and has no accessor on the struct.
+    /// </summary>
+    /// <remarks>
+    /// <c>type providerCore struct{ noop.TracerProvider }</c> over <c>type TracerProvider struct{ embedded.TracerProvider }</c>: the
+    /// selector <c>p.TracerProvider</c> is noop's struct, and the method of embedded's interface is promoted through both fields,
+    /// <c>TracerProvider.ΔTracerProvider</c>. The path starts at the deepest of its fields that the struct does promote, whose
+    /// accessor crosses what is above it, and which another assembly may not export. An embed that is ambiguous at its depth
+    /// has no path.
+    /// </remarks>
+    private static string? HiddenEmbedPath(ITypeSymbol structType, ITypeSymbol interfaceType)
+    {
+        List<(ITypeSymbol type, List<IFieldSymbol> path)> level = [(structType, [])];
+        HashSet<ITypeSymbol> visited = new(SymbolEqualityComparer.Default);
+        List<Dictionary<string, int>> goNames = [];
+
+        while (level.Count > 0)
+        {
+            List<(IFieldSymbol field, List<IFieldSymbol> path)> fields = level
+                .SelectMany(item => item.type.GetMembers().OfType<IFieldSymbol>().Where(field => !field.IsStatic).Select(field => (field, item.path)))
+                .ToList();
+
+            goNames.Add(fields.GroupBy(item => GoFieldName(item.field)).ToDictionary(group => group.Key, group => group.Count()));
+
+            List<(IFieldSymbol field, List<IFieldSymbol> path)> embeds = fields
+                .Where(item => SymbolEqualityComparer.Default.Equals(item.field.Type, interfaceType) && MemberMarkers.IsGoEmbedded(item.field))
+                .ToList();
+
+            if (embeds.Count > 0)
+            {
+                if (embeds is not [var embed] || !goNames.Take(goNames.Count - 1).Any(names => names.ContainsKey(GoFieldName(embed.field))))
+                    return null;
+
+                return spell([.. embed.path, embed.field]);
+            }
+
+            level.ForEach(item => visited.Add(item.type));
+
+            level = fields
+                .Where(item => MemberMarkers.IsGoEmbedded(item.field))
+                .Select(item => (type: (ITypeSymbol)Unboxed(item.field.Type), path: (List<IFieldSymbol>)[.. item.path, item.field]))
+                .Where(item => item.type.TypeKind == TypeKind.Struct && !visited.Contains(item.type))
+                .ToList();
+        }
+
+        return null;
+
+        string spell(List<IFieldSymbol> path)
+        {
+            int start = path.Count - 1;
+
+            // The field at depth `start` is promoted where no shallower field, and no other at its depth, has its name.
+            while (start > 0 && (goNames[start][GoFieldName(path[start])] > 1 || goNames.Take(start).Any(names => names.ContainsKey(GoFieldName(path[start])))))
+                start--;
+
+            return string.Join(".", path.Skip(start).Select((field, index) =>
+            {
+                string name = index == 0 && start > 0 && IsReservedMemberName(structType, field.Name) ? ShadowVarMarker + field.Name : EscapeCsKeyword(field.Name);
+
+                return start + index < path.Count - 1 && !SymbolEqualityComparer.Default.Equals(Unboxed(field.Type), field.Type) ? $"{name}.Value" : name;
+            }));
+        }
+    }
+
+    private static ITypeSymbol Unboxed(ITypeSymbol type) =>
+        type is INamedTypeSymbol { Name: "ж", TypeArguments: [var boxed] } box && box.ContainingNamespace.ToDisplayString() == "go" ? boxed : type;
+
+    // The Go name of a field: the converter declares one named like its struct or a type parameter of it Δ-led (CS0542, CS0102).
+    private static string GoFieldName(IFieldSymbol field) =>
+        field.Name.StartsWith(ShadowVarMarker, StringComparison.Ordinal) && GetGoNameStamp(field) is null &&
+        IsReservedMemberName(field.ContainingType, field.Name[ShadowVarMarker.Length..]) ? field.Name[ShadowVarMarker.Length..] : field.Name;
+
+    private static bool IsReservedMemberName(ITypeSymbol structType, string name) =>
+        structType.Name == name || structType is INamedTypeSymbol named && named.TypeParameters.Any(parameter => parameter.Name == name);
+
+    /// <summary>
     /// Resolves the name of the struct FIELD embedding <paramref name="interfaceType"/> when it
     /// differs from the interface's own simple name, or <c>null</c> when the usual derivation holds.
     /// </summary>
@@ -3649,7 +3726,7 @@ public class ImplementGenerator : ISourceGenerator
         string? localName = GetGoLocalName(interfaceType) ?? GetDeltaLedGoName(interfaceType) ?? SameNameEmbedFieldName(structType, interfaceType);
 
         if (string.IsNullOrEmpty(localName))
-            return AliasEmbedFieldName(structType, interfaceType);
+            return HiddenEmbedPath(structType, interfaceType) ?? AliasEmbedFieldName(structType, interfaceType);
 
         bool declared = structType.GetMembers()
             .OfType<IFieldSymbol>()
@@ -3658,6 +3735,9 @@ public class ImplementGenerator : ISourceGenerator
 
         if (declared)
             return localName;
+
+        if (HiddenEmbedPath(structType, interfaceType) is { } hiddenPath)
+            return hiddenPath;
 
         // The same-name interface embedded BELOW a struct embed (x/net's ipv4/ipv6 `PacketConn{…; payloadHandler}` over
         // `payloadHandler{net.PacketConn; …}`) is no field of this struct: the field is the embedded struct's, under the

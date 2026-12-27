@@ -10,21 +10,18 @@ package main
 
 import (
 	"go/build"
-	"os"
 	"path/filepath"
 	"runtime"
 	"strings"
 	"testing"
 )
 
-// TestLocalDefinedMethodValueKnownIssuePinned pins what the converter writes today for a METHOD VALUE of a method a type
-// defined in a function body promotes (`type local base` in main, base embedding a struct whose Set has a pointer
-// receiver): `l.Set` names `Ꮡl.Set`, a member the box does not have (CS1061), and `(&l).Set` binds no extension
-// (CS1929), because no promoted method-set entries are emitted for such a type (definedTypePromotedForwarders.go, "Not
-// covered"). docs/KnownIssues.md discloses it. The call beside them converts and runs. A generic defined type had the
-// same gap; it has its entries now, and its arms hold that. The pin exists so a change to this emission, the fix
-// included, fails here and points at the entry, which must then be updated or retired.
-func TestLocalDefinedMethodValueKnownIssuePinned(t *testing.T) {
+// TestDefinedTypeMethodValueEntries pins the METHOD VALUE of a method that a type defined over a struct promotes: a generic
+// one (`type gdefined[T any] gbase[T]`), and one declared in a function body (`type local base` in main, base embedding a
+// struct whose Set has a pointer receiver). Both take method set entries (definedTypePromotedForwarders.go), and the value
+// binds the entry's box form. Before, the function-local type had none: `l.Set` named a member the box does not have
+// (CS1061) and `(&l).Set` bound no extension (CS1929). The row LocalDefinedPromotedMethods runs the forms.
+func TestDefinedTypeMethodValueEntries(t *testing.T) {
 	isolateConverterPathGlobals(t)
 
 	root := t.TempDir()
@@ -92,53 +89,31 @@ func main() {
 
 	main := readGenerated(t, filepath.Join(options.go2csPath, "src", "example.com", "genmethodvalue", "main.cs"))
 
-	const entry = "docs/KnownIssues.md#a-method-value-of-a-method-a-generic-or-function-local-defined-type-promotes-does-not-build"
-
 	for _, arm := range []struct {
 		name, want string
 	}{
 		{"the generic type's entry", "Set<T>(this ref gdefined<T> recvᴛ, nint v) =>"},
 		{"the generic type's method value binds the entry's box form", "var gf = Ꮡg.Set;"},
-		{"the function-local call binds through the embed", "Ꮡl.of(main_local.Ꮡinner).Set(3);"},
-		{"the function-local method value names a member the box does not have", "var lf = Ꮡl.Set;"},
-		{"the function-local method value off the address binds no extension", "var la = (nint p1) => recvʗ1.Set(p1);"},
+		{"the function-local type's entry", "Set(this ref main_local recvᴛ, nint v) =>"},
+		{"the function-local method value binds the entry's box form", "var lf = Ꮡl.Set;"},
+		{"the function-local method value off the address binds it too", "var la = (nint p1) => recvʗ1.Set(p1);"},
 	} {
 		if !strings.Contains(main, arm.want) {
 			t.Errorf("%s: missing %s", arm.name, arm.want)
 		}
 	}
 
-	if strings.Count(main, "// Go method set entry for ") != 1 {
-		t.Errorf("a promoted method-set entry is emitted for the function-local defined type")
-	}
-
-	// The entry the pin points at exists under that anchor.
-	docs, err := os.ReadFile(filepath.Join("..", "..", "docs", "KnownIssues.md"))
-
-	if err != nil {
-		t.Fatalf("read docs/KnownIssues.md: %v", err)
-	}
-
-	if anchor := entry[strings.Index(entry, "#")+1:]; !strings.Contains(string(docs), "{#"+anchor+"}") {
-		t.Errorf("docs/KnownIssues.md has no {#%s} anchor", anchor)
-	}
-
 	if t.Failed() {
-		t.Logf("this emission is disclosed at %s; if it changed, update or retire that entry with this test\nmain.cs:\n%s",
-			entry, main)
+		t.Logf("main.cs:\n%s", main)
 	}
 }
 
-// TestDerefReceiverMethodValueKnownIssuePinned pins what the converter writes today for a METHOD VALUE of a pointer
-// method taken off the explicitly dereferenced receiver inside a pointer-receiver method (`f := (*p).Set`): the method
-// gets the value-receiver form (`this ref plain p`), since its body reads p only through the dereference, and the
-// method value then calls `p.nilcheck()` on the ref value, which binds no overload (CS0411). A call of a method that
-// takes its receiver as a box fails the same way: one that stores it (`(*p).Keep(v)`), one that returns it
-// (`return (*p).Add(v)`), and the parenthesized call (`((*p).Keep)(v)`). The implicit spelling `p.Set` gives the
-// method its box and builds; so does `(*q).Set` outside a method. docs/KnownIssues.md discloses it.
-// The pin exists so a change to this emission, the fix included, fails here and points at the entry, which must then
-// be updated or retired.
-func TestDerefReceiverMethodValueKnownIssuePinned(t *testing.T) {
+// TestDerefReceiverTakesTheBoxForm pins the receiver form of a pointer method whose body names its receiver as `(*p)`: a
+// method value (`f := (*p).Set`), and a call of a method that takes its receiver as a box, one that stores it, returns it or
+// is called in parentheses. Go selects through `(*p)` as through p, and the method takes the box as it does for `p.Set`.
+// Before, the body was read for the bare p alone, the method took the value-receiver form, and `p.nilcheck()` bound no
+// overload on it (CS0411). The row MethodValueDerefReceiver runs the forms.
+func TestDerefReceiverTakesTheBoxForm(t *testing.T) {
 	isolateConverterPathGlobals(t)
 
 	root := t.TempDir()
@@ -218,36 +193,22 @@ func main() {
 
 	main := readGenerated(t, filepath.Join(options.go2csPath, "src", "example.com", "derefrecvvalue", "main.cs"))
 
-	const entry = "docs/KnownIssues.md#a-method-value-off-a-dereferenced-pointer-receiver-does-not-build"
-
 	for _, arm := range []struct {
 		name, want string
 	}{
-		{"the method takes the value-receiver form", "viaDeref(this ref plain p)"},
-		{"the method value calls nilcheck on the ref value", "var f = p.nilcheck().Set;"},
+		{"the method takes the box", "viaDeref(this ж<plain> Ꮡp)"},
+		{"the method value binds the box", "var f = Ꮡp.nilcheck().Set;"},
 		{"the implicit twin takes the box", "twinImplicit(this ж<plain> Ꮡp)"},
-		{"a storing method's call calls nilcheck on the ref value", "viaDerefKeep(this ref plain p, nint v) { p.nilcheck().Keep(v); }"},
-		{"a returning method's call calls nilcheck on the ref value", "viaDerefAdd(this ref plain p, nint v) { return p.nilcheck().Add(v); }"},
-		{"the parenthesized call calls nilcheck on the ref value", "viaDerefParenKeep(this ref plain p, nint v) { p.nilcheck().Keep(v); }"},
+		{"a storing method's call", "Ꮡp.nilcheck().Keep(v)"},
+		{"a returning method's call", "return Ꮡp.nilcheck().Add(v);"},
+		{"the parenthesized call takes the box", "viaDerefParenKeep(this ж<plain> Ꮡp, nint v)"},
 	} {
 		if !strings.Contains(main, arm.want) {
 			t.Errorf("%s: missing %s", arm.name, arm.want)
 		}
 	}
 
-	// The entry the pin points at exists under that anchor.
-	docs, err := os.ReadFile(filepath.Join("..", "..", "docs", "KnownIssues.md"))
-
-	if err != nil {
-		t.Fatalf("read docs/KnownIssues.md: %v", err)
-	}
-
-	if anchor := entry[strings.Index(entry, "#")+1:]; !strings.Contains(string(docs), "{#"+anchor+"}") {
-		t.Errorf("docs/KnownIssues.md has no {#%s} anchor", anchor)
-	}
-
 	if t.Failed() {
-		t.Logf("this emission is disclosed at %s; if it changed, update or retire that entry with this test\nmain.cs:\n%s",
-			entry, main)
+		t.Logf("main.cs:\n%s", main)
 	}
 }

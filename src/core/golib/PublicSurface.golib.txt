@@ -293,14 +293,17 @@ append
 appendꓸꓸꓸ
 AreEqual
 array
+ArrayToType
 bitcast
 BoolToType
 ByteSeqToType
 cap
+ChanToType
 clear
 close
 complex
 ConvertNumeric
+ConvertToComplex128
 ConvertToFloat32
 ConvertToFloat64
 ConvertToRunes

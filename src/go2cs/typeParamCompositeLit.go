@@ -37,6 +37,14 @@ func compositeCoreType(t types.Type) types.Type {
 	return core
 }
 
+// typeParamArrayCore returns the array type that every term of a type parameter's constraint shares, or nil. The length is part
+// of it: `[A ~[4]byte | ~[8]byte]` has none.
+func typeParamArrayCore(tp *types.TypeParam) *types.Array {
+	array, _ := compositeCoreType(tp).(*types.Array)
+
+	return array
+}
+
 // typeParamCompositeLit renders a composite literal of a type parameter's own type, `S{e}` with S ~[]E (samber/lo's
 // PartitionBy). C# has no collection initializer for one: `new S{e}` asks S for an Add method (CS1929). So the literal
 // renders as its core type's, and the parameter's own factory, the static Wrap its constraint already carries
@@ -46,6 +54,9 @@ func compositeCoreType(t types.Type) types.Type {
 //
 // A map literal, `M{"a": v}` with M ~map[K]V, goes through golib's MapToType<M, K, V>, and an empty one is `make<M>()`:
 // `new M{}` on a defined map type is its zero value, a nil map, whose first store panics.
+//
+// An array literal, `A{1, 2}` with A ~[2]T, goes through golib's ArrayToType<A, T>. The core type's literal has the constraint's
+// length, also where it lists no element: an unnamed array type argument does not carry its own.
 //
 // An elided literal can also be of a type parameter that stands for a pointer, `[]P{{f: 1}}` with P ~*S, which is `&S{f: 1}`:
 // the box itself where P is erased to it, `P.FromBox(Ꮡ(new S(f: 1)))` where it is not. ok is false for any other literal.
@@ -90,6 +101,8 @@ func (v *Visitor) typeParamCompositeLit(compositeLit *ast.CompositeLit, elidedTy
 		rendered = fmt.Sprintf("%s<%s>()", v.golibCall("make"), typeName)
 	} else if core != nil {
 		rendered = fmt.Sprintf("builtin.MapToType<%s, %s, %s>(%s)", typeName, v.getCSharpTypeName(core.Key()), v.getCSharpTypeName(core.Elem()), asCore(core))
+	} else if core := typeParamArrayCore(tp); core != nil {
+		rendered = fmt.Sprintf("builtin.ArrayToType<%s, %s>(%s)", typeName, v.getCSharpTypeName(core.Elem()), asCore(core))
 	} else if core, unerased := v.unerasedCorePointerType(tp); unerased {
 		rendered = fmt.Sprintf("%s.FromBox(%s)", typeName, asCore(core))
 	} else if core, erased := v.typeParamPointerCore(tp); erased {

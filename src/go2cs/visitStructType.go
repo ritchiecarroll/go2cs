@@ -1872,6 +1872,11 @@ func memberHasHiddenMethods(structType types.Type, selected types.Object, field 
 		return false
 	}
 
+	// go2cs-gen cannot select the member where it has the struct's own name, which the C# struct renames (takesForwarders).
+	if named, ok := types.Unalias(structType).(*types.Named); ok && named.Obj().Name() == member.Name() {
+		return false
+	}
+
 	if st, ok := member.Type().Underlying().(*types.Struct); !ok || !slices.Contains(slices.Collect(st.Fields()), field) {
 		return false
 	}

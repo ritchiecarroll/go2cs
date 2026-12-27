@@ -38,7 +38,9 @@ import (
 // A GENERIC defined type's entries (`type G[V any] cache[int, V]`) are generic methods over its own type parameters.
 // Before, G had none, and the adapter of an interface it satisfies bound no method (CS1929).
 //
-// Not covered: a type declared in a function body (no method holder).
+// A type declared in a function body takes the entries as well, written where the type itself is lifted to, ahead of the
+// function. Go lets no method be declared on it, so the promoted ones are all it has: without them a method value, a
+// method expression and an interface over it bound nothing, and an assertion on a value of it answered false.
 func (v *Visitor) emitDefinedTypePromotedForwarders(typeSpec *ast.TypeSpec, identType types.Type) {
 	named, base, ok := v.definedTypeEntryTypes(typeSpec, identType)
 
@@ -51,8 +53,20 @@ func (v *Visitor) emitDefinedTypePromotedForwarders(typeSpec *ast.TypeSpec, iden
 
 	var holder, typeName, baseName, access string
 
-	// A generic type's entries are generic methods over its own type parameters, as its declared methods are.
+	// A generic type's entries are generic methods over its own type parameters, as its declared methods are, and those of a
+	// type local to a generic function over the function's parameters its lifted declaration binds.
 	typeParams, constraints := v.getGenericDefinition(named)
+	typeParams = v.liftedDeclTypeParams(named, typeParams)
+
+	if v.inFunction {
+		saved, savedIndent := v.outputBuilder, v.indentLevel
+		v.outputBuilder, v.indentLevel = &strings.Builder{}, 0
+
+		defer func() {
+			v.currentFuncPrefix.WriteString(v.outputBuilder.String())
+			v.outputBuilder, v.indentLevel = saved, savedIndent
+		}()
+	}
 
 	for i := range pointerSet.Len() {
 		selection := pointerSet.At(i)
@@ -72,7 +86,7 @@ func (v *Visitor) emitDefinedTypePromotedForwarders(typeSpec *ast.TypeSpec, iden
 
 			typeName = convertToCSTypeName(v.getAliasQualifiedTypeName(named, false))
 
-			if typeParams != "" {
+			if typeParams != "" && !v.inFunction {
 				// The declaration's own name carries its parameters with their constraints (`gdefined[T comparable]`).
 				typeName, _, _ = strings.Cut(typeName, "<")
 				typeName += typeParams
@@ -158,10 +172,10 @@ func (v *Visitor) emitDefinedTypePromotedForwarders(typeSpec *ast.TypeSpec, iden
 }
 
 // definedTypeEntryTypes answers the defined type and the named struct it is defined over when typeSpec declares one that
-// takes Go method set entries (emitDefinedTypePromotedForwarders): a package-level `type D Base` over a named struct,
-// non-generic or an instantiation of a generic one.
+// takes Go method set entries (emitDefinedTypePromotedForwarders): a `type D Base` over a named struct, non-generic or an
+// instantiation of a generic one, at package level or in a function body.
 func (v *Visitor) definedTypeEntryTypes(typeSpec *ast.TypeSpec, identType types.Type) (named, base *types.Named, ok bool) {
-	if v.inFunction || typeSpec.Assign.IsValid() {
+	if typeSpec.Assign.IsValid() {
 		return nil, nil, false
 	}
 
@@ -284,8 +298,20 @@ func (v *Visitor) definedTypeHasPromotedEntry(named *types.Named, method *types.
 
 	structType, ok := named.Underlying().(*types.Struct)
 
-	if !ok || structType.NumFields() == 0 || named.Obj().Parent() != named.Obj().Pkg().Scope() {
+	if !ok || structType.NumFields() == 0 {
 		return false
+	}
+
+	if named.Obj().Parent() != named.Obj().Pkg().Scope() {
+		base := v.localDefinedTypeBase(named)
+
+		if base == nil {
+			return false
+		}
+
+		_, hasEntry := definedTypeEntryPath(named, base, method)
+
+		return hasEntry
 	}
 
 	if v.fset == nil {
@@ -301,6 +327,48 @@ func (v *Visitor) definedTypeHasPromotedEntry(named *types.Named, method *types.
 	_, hasEntry := definedTypeEntryPath(named, declaring, method)
 
 	return hasEntry
+}
+
+// localTypeSpecs lists the type declarations in the function bodies of file.
+func (v *Visitor) localTypeSpecs(file *ast.File) []*ast.TypeSpec {
+	var specs []*ast.TypeSpec
+
+	if file == nil {
+		return nil
+	}
+
+	for _, decl := range file.Decls {
+		// A type declared at package level holds no other; a func literal in a package variable's value may.
+		ast.Inspect(decl, func(node ast.Node) bool {
+			if typeSpec, ok := node.(*ast.TypeSpec); ok {
+				if obj := v.info.Defs[typeSpec.Name]; obj != nil && obj.Pkg() != nil && obj.Parent() != obj.Pkg().Scope() {
+					specs = append(specs, typeSpec)
+				}
+			}
+
+			return true
+		})
+	}
+
+	return specs
+}
+
+// localDefinedTypeBase answers the named struct that a type declared in a function body of the file being converted is
+// defined over, nil for one that declares its own struct. Only that file can name the type.
+func (v *Visitor) localDefinedTypeBase(named *types.Named) *types.Named {
+	if v.localDefinedTypeBases == nil {
+		v.localDefinedTypeBases = map[types.Object]*types.Named{}
+
+		for _, typeSpec := range v.localTypeSpecs(v.astFile) {
+			if obj := v.info.Defs[typeSpec.Name]; obj != nil {
+				if _, base, ok := v.definedTypeEntryTypes(typeSpec, obj.Type()); ok {
+					v.localDefinedTypeBases[obj] = base
+				}
+			}
+		}
+	}
+
+	return v.localDefinedTypeBases[named.Obj()]
 }
 
 // definedTypeDeclaringStruct answers the type whose declaration holds the struct literal named's fields belong to (see
