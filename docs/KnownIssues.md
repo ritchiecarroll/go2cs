@@ -8881,8 +8881,12 @@ go2cs converts a module (`-recurse`). With `-tests` its tests are not run, and n
 with every listed package validated although this one was never tried. A program that imports such a package does not build,
 with an error that its namespace does not exist (`CS0234`).
 
-**Cause.** go2cs took a path that ends in `_test` for a package's external tests, which Go names in that way, and those are
-converted with the package they belong to. A folder of that name is a package of its own.
+A package whose own name ends in `_test`, but not its folder, such as `package named_test` in a folder `named`, is converted,
+and `reflect` gives its types a wrong path, **which is silent**: `reflect.TypeOf(named_test.Tag{}).PkgPath()` ends in
+`named_test` where Go's ends in `named`.
+
+**Cause.** go2cs took a path or a name that ends in `_test` for a package's external tests, which Go names in that way, and those
+are converted with the package they belong to. A folder or a package of that name is a package of its own.
 
 **Fixed in the release after 1.26.12.1.**
 
@@ -8896,4 +8900,6 @@ Tracked in [#113](https://github.com/ritchiecarroll/go2cs/issues/113).
      such a name, was converted to see the two symptoms. The cure is J38. -->
 <!-- 2026-12-26 (G, claude/g-i113-test-folders): cured, and moved here from the open entries. Go's own mark (ForTest) says what is
      an external test package; the ownership of package_info.cs and three more places read the package's name with the path.
-     Guard: testFolderPackages_test.go, red on 5540164f97. -->
+     Guard: testFolderPackages_test.go, red on 5540164f97. The A reviewer then found two more, a struct that embeds a type of
+     `package fake_test` in a folder fake_test (CS0234) and the PkgPath above: claude/g-i113-test-names reads go list's ID for the
+     package being converted, and an ordinary package's name whole. -->
