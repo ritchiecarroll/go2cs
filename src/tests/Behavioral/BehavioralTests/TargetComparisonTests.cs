@@ -4417,6 +4417,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckStructPromotionWithInterface() => CheckTarget("StructPromotionWithInterface");
 
     [TestMethod]
+    public void CheckStructTypeParameterForms() => CheckTarget("StructTypeParameterForms");
+
+    [TestMethod]
     public void CheckStructTypeSetConstraint() => CheckTarget("StructTypeSetConstraint");
 
     [TestMethod]

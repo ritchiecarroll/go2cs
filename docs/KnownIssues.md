@@ -4731,34 +4731,6 @@ place has no name at the constraint, and one value among several has no expressi
 
 Tracked in [#141](https://github.com/ritchiecarroll/go2cs/issues/141).
 
-## <a id="a-struct-literal-or-conversion-of-a-type-parameter-does-not-build"></a>A struct literal or conversion of a type parameter does not build {#a-struct-literal-or-conversion-of-a-type-parameter-does-not-build}
-
-**Symptom.** A generic function whose type parameter is constrained to a struct type, `[T ~struct{ X, Y int }]`, does
-not build where its body
-
-- writes a literal of the parameter, `T{X: 5}` or `T{1, 2}` (CS1003);
-- converts between the parameter and an unnamed struct type, `struct{ X, Y int }(v)` or `T(struct{ X, Y int }{1, 2})`
-  (CS0030);
-- converts between the parameter and a named struct type that holds an array, `type grid struct{ Cells [3]int }`, or has
-  a field of an unnamed struct or interface type (CS0030).
-
-Every other use of such a parameter builds, including the zero value `T{}` and a conversion to or from a named struct
-type without an array, `point(v)` and `T(p)`.
-
-**Cause.** go2cs writes `T` as a C# type parameter. C# constructs a type parameter only with no arguments, and has no
-conversion between one and a struct, whatever the `where` clause says. A conversion to or from a named struct type goes
-through a function of the go2cs runtime. An unnamed struct type can become a C# type of its own at each place it is written,
-and an array would be shared between the two values, where Go copies it.
-
-**Workaround.** Name the struct type, `type point struct{ X, Y int }`, and convert a literal of it: `T(point{X: 5})` in
-place of `T{X: 5}`, and `point(v)` in place of `struct{ X, Y int }(v)`. For a struct that holds an array, write the
-function for the struct type itself and convert at the call: `celsiusGrid(double(grid(v)))`.
-
-Tracked in [#145](https://github.com/ritchiecarroll/go2cs/issues/145).
-<!-- 2026-12-22 (C4, seat claude/c4-small-builds): measured on two probes at 6c373a4ac8 plus the seat, where the
-     declaration itself first builds (before, its `where` clause was a syntax error, CS1031). 0 struct-typed constraints
-     in std at Go 1.26.12 (grep, tests included). -->
-
 ## <a id="a-constraint-that-is-an-array-type-with-no-tilde-does-not-build"></a>A constraint that is an array type with no tilde does not build {#a-constraint-that-is-an-array-type-with-no-tilde-does-not-build}
 
 **Symptom.** `type Quad interface{ [4]byte }`, or an interface whose one term is a struct type with an array in it, fails to
@@ -6937,6 +6909,65 @@ These issues are fixed and affect only the releases each entry names.
      releases before 1.26.11.1". The named-context shift entry below is in 1.26.11.1 itself (its Limitations bullet is
      at nuget-1.26.11.1, line 236 of that tag's Limitations page) and cured on master, so the sentence now says what every entry here
      shares. -->
+
+## <a id="a-type-parameter-over-a-struct-is-never-equal-to-an-unnamed-struct-value"></a>With go2cs 1.26.12.1 or earlier, a value of a type parameter over a struct is never equal to an unnamed struct value {#a-type-parameter-over-a-struct-is-never-equal-to-an-unnamed-struct-value}
+
+**Symptom.** In a generic function whose type parameter stands for a struct type, `v == struct{ X, Y int }{1, 2}` is false and
+`!=` is true, whatever `v` holds. The program builds and gives no other sign:
+
+```go
+type pt struct{ X, Y int }
+
+func origin[T pt | vec](v T) bool { return v == struct{ X, Y int }{} } // Go: true for pt{}
+```
+
+go2cs 1.26.12.1 does so under a constraint `~struct{ X, Y int }` as well; with 1.26.11.1 that constraint does not build. A
+comparison of two values of the type parameter, and one outside a generic function, are right.
+
+**Cause.** The unnamed struct type is a C# type of its own, and the runtime compares two values of different types as unequal.
+
+Fixed on master after go2cs 1.26.12.1, in the converter: convert the module again.
+
+**Workaround on 1.26.12.1.** Name the struct type and convert the value: `v == T(pt{1, 2})`.
+
+<!-- 2026-12-27 (C4, claude/c4-fix-struct-type-parameter, found beside issue 145): run on linux/amd64 with the published 1.26.12.1
+     and 1.26.11.1, converter and packages, beside go1.26.12. Both answer false for `[T pt | vec]`; 1.26.11.1 stops at `~struct`
+     with CS1031. The unnamed operand moves to the parameter's type now (namedUnnamedStructComparison). Row
+     StructTypeParameterForms, moves.go. -->
+
+## <a id="a-struct-literal-or-conversion-of-a-type-parameter-does-not-build"></a>With go2cs 1.26.12.1 or earlier, a struct literal or conversion of a type parameter does not build {#a-struct-literal-or-conversion-of-a-type-parameter-does-not-build}
+
+**Symptom.** A generic function whose type parameter is constrained to a struct type, `[T ~struct{ X, Y int }]`, does
+not build where its body
+
+- writes a literal of the parameter, `T{X: 5}` or `T{1, 2}` (CS1003);
+- converts between the parameter and an unnamed struct type, `struct{ X, Y int }(v)` or `T(struct{ X, Y int }{1, 2})`
+  (CS0030);
+- converts between the parameter and a named struct type that holds an array, `type grid struct{ Cells [3]int }`, or has
+  a field of an unnamed struct or interface type (CS0030);
+- moves a value between the parameter and an unnamed struct type with no conversion written,
+  `return struct{ X, Y int }{1, 2}` for a result `T` (CS0029).
+
+Every other use of such a parameter builds, including the zero value `T{}` and a conversion to or from a named struct
+type without an array, `point(v)` and `T(p)`.
+
+**Cause.** go2cs writes `T` as a C# type parameter. C# constructs a type parameter only with no arguments, and has no
+conversion between one and a struct, whatever the `where` clause says. A conversion to or from a named struct type goes
+through a function of the go2cs runtime. An unnamed struct type can become a C# type of its own at each place it is written,
+and an array would be shared between the two values, where Go copies it.
+
+Fixed on master after go2cs 1.26.12.1, in the converter: convert the module again.
+
+**Workaround on 1.26.12.1.** Name the struct type, `type point struct{ X, Y int }`, and convert a literal of it: `T(point{X: 5})` in
+place of `T{X: 5}`, and `point(v)` in place of `struct{ X, Y int }(v)`. For a struct that holds an array, write the
+function for the struct type itself and convert at the call: `celsiusGrid(double(grid(v)))`.
+
+<!-- 2026-12-22 (C4, seat claude/c4-small-builds): measured on two probes at 6c373a4ac8 plus the seat, where the
+     declaration itself first builds (before, its `where` clause was a syntax error, CS1031). 0 struct-typed constraints
+     in std at Go 1.26.12 (grep, tests included). -->
+<!-- 2026-12-27 (C4, claude/c4-fix-struct-type-parameter; issue 145): each form is golib's structcast. A literal is the literal of
+     the constraint's struct type (typeParamStructNode), and a struct that may hold an array is copied (structcastOf). Row
+     StructTypeParameterForms. -->
 
 ## <a id="a-generic-struct-used-for-a-constraint-whose-methods-leave-out-its-type-parameter-may-not-build"></a>With go2cs 1.26.12.1 or earlier, a generic struct used for a constraint whose methods leave out its type parameter may not build {#a-generic-struct-used-for-a-constraint-whose-methods-leave-out-its-type-parameter-may-not-build}
 

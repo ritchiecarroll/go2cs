@@ -489,6 +489,11 @@ func (v *Visitor) exprReadsValueNeedingClone(expr ast.Expr) bool {
 			return false
 		}
 
+		// A conversion with a type parameter over a struct copies by itself (structTypeParamConversion).
+		if structTypeParamConverts(v.getExprType(expr), v.getExprType(e.Args[0])) {
+			return false
+		}
+
 		// An inherited wrapper's operator with its base copies by itself: the value is copied once
 		// (structConversionCopy.go).
 		if conversionCopiedByWrapperOperator(v.getExprType(expr), v.getExprType(e.Args[0])) {

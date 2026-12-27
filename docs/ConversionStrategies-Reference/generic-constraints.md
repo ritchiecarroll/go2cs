@@ -154,10 +154,23 @@ clauses; with the import-path form it gated crypto/x509/constraints.cs. -->
 
 A constraint with ONE struct term, `[T ~struct{ X, Y int }]`, is the smallest such type set and takes the same clause.
 Go allows no field access through the parameter, so nothing in the body asks the constraint for more. A conversion
-between `T` and a named struct type without an array is golib's `structcast` (*A struct conversion with a generic side
-calls golib's structcast* in [struct-types.md](struct-types.md)). A literal `T{X: 5}` and any other conversion between `T`
-and a struct type do not build ([Known issues](../KnownIssues.md#a-struct-literal-or-conversion-of-a-type-parameter-does-not-build)).
-(Guarded by `StructTypeSetConstraint` and `StructTypeParamConversion`.)
+between `T` and a struct type, named or not, is golib's `structcast` (*A struct conversion with a generic side calls golib's
+structcast* in [struct-types.md](struct-types.md)), and so is a value that Go assigns to or from the unnamed type with no
+conversion written. The result shares an array with the operand, so a struct that may hold one is copied there. A literal
+`T{X: 5}` is the literal of the constraint's own struct type and its conversion:
+
+<!-- source: src/tests/Behavioral/StructTypeParameterForms/main.cs.target:41 -->
+```csharp
+{ return builtin.structcast<backTo_R0, T>(new backTo_R0(X: 5)); }
+```
+
+<!-- source: src/tests/Behavioral/StructTypeParameterForms/main.cs.target:71 -->
+```csharp
+    return builtin.structcast<cells, T>(v).ΔCopy();
+```
+
+`v == struct{ X, Y int }{1, 2}` moves the unnamed operand to `T` in the same way, since golib compares two C# types as unequal.
+(Guarded by `StructTypeSetConstraint`, `StructTypeParamConversion` and `StructTypeParameterForms`.)
 
 A conversion between two generic structs, `other[E](x)`, hands over a copy where `x` is a variable, since `E` can be an array:
 `builtin.structcast<hold<E>, other<E>>(x).ΔClone()` in a `return`. A type defined over a generic struct, `type Over[T any] A[T]`,
