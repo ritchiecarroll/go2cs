@@ -27,8 +27,8 @@
     DisableTransitiveProjectReferences=true makes a program take what it does not reference itself from beside the
     libraries it does reference, and it is not there: the program's build names what is missing.
 
-    TWO importers: the repository's src/Directory.Build.targets (every converted project of the tree) and the
-    Directory.Build.targets that `go2cs -recurse` generates. NOT go.lib.targets: a package consumer's own C# library
+    THREE importers: the repository's src/Directory.Build.targets (every converted project of the tree), the
+    Directory.Build.targets that `go2cs -recurse` generates, and the Directory.Build.props of a deploy root (deploy-core). NOT go.lib.targets: a package consumer's own C# library
     keeps .NET's default, and packages are not copied into a library's output to begin with. The guard property keeps a
     second import inert.
   -->
@@ -36,15 +36,12 @@
     <GoLibOutputTargetsImported>true</GoLibOutputTargetsImported>
   </PropertyGroup>
 
-  <PropertyGroup Condition="'$(OutputType)' == 'Library' and '$(GoCopyReferencesToLibraryOutput)' != 'true' and '$(EnableDynamicLoading)' != 'true'">
-    <_GoLibraryOutputAlone>true</_GoLibraryOutputAlone>
-  </PropertyGroup>
-
   <!-- ReferenceCopyLocalPaths is what ResolveAssemblyReferences found to copy; every later step (the copy, the incremental
-       clean, the list a referencing project asks for) reads it after this. -->
+       clean, the list a referencing project asks for) reads it after this. The three properties are read here, in a target, and
+       not in a PropertyGroup of this file: a deploy root imports the file from its props, before the project sets them. -->
   <Target Name="GoLibraryOutputHoldsTheLibraryAlone"
           AfterTargets="ResolveAssemblyReferences"
-          Condition="'$(_GoLibraryOutputAlone)' == 'true'">
+          Condition="'$(OutputType)' == 'Library' and '$(GoCopyReferencesToLibraryOutput)' != 'true' and '$(EnableDynamicLoading)' != 'true'">
     <ItemGroup>
       <_GoReferenceNotCopied Include="@(ReferenceCopyLocalPaths)" />
       <ReferenceCopyLocalPaths Remove="@(ReferenceCopyLocalPaths)" />
@@ -54,7 +51,7 @@
   <!-- The old copies. In a build alone: this target runs with the copy step, which an editor's design-time build has not. -->
   <Target Name="GoLibraryOutputDropsOldCopies"
           BeforeTargets="CopyFilesToOutputDirectory"
-          Condition="'$(_GoLibraryOutputAlone)' == 'true' and '@(_GoReferenceNotCopied)' != '' and '$(OutDir)' != ''">
+          Condition="'@(_GoReferenceNotCopied)' != '' and '$(OutDir)' != ''">
     <PropertyGroup>
       <_GoOwnOutput>$([System.IO.Path]::GetFullPath($([System.IO.Path]::Combine($(MSBuildProjectDirectory), $(OutDir)))))</_GoOwnOutput>
     </PropertyGroup>
