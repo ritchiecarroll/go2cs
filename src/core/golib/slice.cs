@@ -320,6 +320,11 @@ public readonly partial struct slice<T> : ISlice<T>, IList<T>, IReadOnlyList<T>,
     // constructor precondition).
     private readonly nuint m_nativeBase;
 
+    // The length (1) or the capacity (2) of `variable`, in place (SliceWordBox). Every slice<T> has one layout, a reference and
+    // four integers, so the caller reads any slice variable as this T's.
+    internal static ref nint WordOf(ref slice<T> variable, int word) =>
+        ref Unsafe.AsRef(in word == 1 ? ref variable.m_length : ref variable.m_capacity);
+
     internal bool IsNativeBacked => m_nativeBase != 0;
 
     private unsafe void* NativeElementPointer(nint index) =>

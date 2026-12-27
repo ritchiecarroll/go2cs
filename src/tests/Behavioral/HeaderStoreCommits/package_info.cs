@@ -47,6 +47,7 @@ using static go.main_package;
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
 [assembly: GoFieldAccess(typeof(eface))]
+[assembly: GoFieldAccess(typeof(embedView))]
 [assembly: GoFieldAccess(typeof(fieldStores_info))]
 [assembly: GoFieldAccess(typeof(fieldStores_type))]
 [assembly: GoFieldAccess(typeof(first))]
@@ -84,6 +85,7 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial struct eface {}
+    [GoBoxViews] internal partial struct embedView {}
     internal partial struct embedded {}
     [GoBoxViews] [GoLocalName("info")] internal partial struct fieldStores_info {}
     internal partial struct fieldStores_type {}
@@ -91,12 +93,13 @@ public static partial class main_package
     internal partial struct first {}
     internal partial struct headerPointer {}
     internal partial struct holder {}
+    internal partial struct names {}
     internal partial struct nested {}
     [GoBoxViews] internal partial struct numHeader {}
     internal partial struct numPointer {}
     [GoBoxViews] internal partial struct recordView {}
     [GoBoxViews] internal partial struct second {}
-    internal partial struct sliceHeader {}
+    [GoBoxViews] internal partial struct sliceHeader {}
     internal partial struct stringHeader {}
     internal partial struct wholeStores_type {}
     internal partial struct Δrecord {}

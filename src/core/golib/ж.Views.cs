@@ -243,6 +243,10 @@ public abstract partial class ж<T>
         if (this is NativeBox<T> && nativeRootField<TElem>(fieldRefFunc) is { } native)
             return native;
 
+        // A slice header's Len and Cap are the slice variable's own.
+        if (typeof(TElem) == typeof(nint) && this is IHeaderView header && header.WordAt(fieldRefFunc) is ж<TElem> word)
+            return word;
+
         if (m_isNull || FieldViewCache.Disabled)
             return new FieldRefBox<TElem>(this, FieldRefWrappers<TElem>.For(fieldRefFunc), fieldRefFunc);
 

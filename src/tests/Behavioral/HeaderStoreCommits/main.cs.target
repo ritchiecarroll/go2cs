@@ -833,10 +833,167 @@ internal static void fieldStores(slice<byte> dataʗp) {
     });
 }
 
+partial struct names /*[]@string*/;
+
+partial struct embedView {
+    internal nint id;
+    /*embed*/ internal sliceHeader sliceHeader;
+    internal nint n;
+}
+
+internal static void setInt(ref nint p, nint n) { p = n; }
+
+internal static void setCore<P>(P p, nint n)
+    where P : /* ~*go2cs/HeaderStoreCommits.sliceHeader */ ICorePointer<P, sliceHeader>
+{ (p?.Box).Len = n; }
+
+internal static void setCoreWhole<P>(P p, sliceHeader o)
+    where P : /* ~*go2cs/HeaderStoreCommits.sliceHeader */ ICorePointer<P, sliceHeader>
+{ global::go.golib.HeaderStore.Store((p?.Box), o); }
+
+internal static void setConverted<P>(P p, nint n)
+    where P : /* ~*go2cs/HeaderStoreCommits.sliceHeader */ ICorePointer<P, sliceHeader>
+{ (p?.Box).Len = n; }
+
+// Hoisted @string literals (single allocation; Go keeps these in RODATA)
+private static readonly object noPanicˢ = (@string)"no panic"u8;
+
+internal static void wordStores(slice<byte> dataʗp) {
+    ref var data = ref heap(dataʗp, out var Ꮡdata);
+
+    @try("word, length", [GoFunc("wordStores.func1")] () => {
+        ref var b = ref heap<slice<byte>>(slice<byte>("abc"u8), out var Ꮡb);
+        var p = header(Ꮡb).of(sliceHeader.ᏑLen);
+        p.Value = 2;
+        return (@string)b;
+    });
+    @try("word, capacity", [GoFunc("wordStores.func2")] () => {
+        ref var b = ref heap<slice<byte>>(slice<byte>("abc"u8)[..2], out var Ꮡb);
+        var h = Ꮡb.Reinterpret<slice<byte>, reflect.SliceHeader>();
+        var p = h.ᏑCap;
+        p.Value--;
+        return fmt.Sprint((@string)b, cap(b), h.Len, h.Cap);
+    });
+    @try("word, argument", [GoFunc("wordStores.func3")] () => {
+        ref var b = ref heap<slice<byte>>(slice<byte>("abc"u8), out var Ꮡb);
+        var h = header(Ꮡb);
+        setInt(ref (h.of(sliceHeader.ᏑLen)).DerefOrNull(), 1);
+        return fmt.Sprint((@string)b, (~h).Len);
+    });
+    @try("word, the slice changes", [GoFunc("wordStores.func4")] () => {
+        ref var b = ref heap<slice<byte>>(slice<byte>("abc"u8), out var Ꮡb);
+        var (p, q) = (header(Ꮡb).of(sliceHeader.ᏑLen), header(Ꮡb).of(sliceHeader.ᏑCap));
+        b = new slice<byte>(5, 9);
+        nint n = p.Value;
+        nint c = q.Value;
+        p.Value += 2;
+        b = append(b, (byte)1, (byte)2);
+        return fmt.Sprint(n, c, len(b), p.Value, q.Value == cap(b));
+    });
+    @try("word, computed", [GoFunc("wordStores.func5")] () => {
+        ref var b = ref heap<slice<byte>>(slice<byte>("abc"u8), out var Ꮡb);
+        (@unsafe.Pointer.To<nint>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡb), 8))).Value = 2;
+        (@unsafe.Pointer.To<nint>(add(@unsafe.Pointer.FromPinnedBox(Ꮡb), /* unsafe.Offsetof(sliceHeader{}.Cap) */ (uintptr)16))).Value = 2;
+        return fmt.Sprint((@string)b, cap(b));
+    });
+    @try("word, computed from the header", [GoFunc("wordStores.func6")] () => {
+        ref var b = ref heap<slice<byte>>(slice<byte>("abc"u8), out var Ꮡb);
+        var h = header(Ꮡb);
+        var p = @unsafe.Pointer.To<nint>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(h), /* unsafe.Offsetof(h.Len) */ (uintptr)8));
+        p.Value = 1;
+        return fmt.Sprint((@string)b, p == h.of(sliceHeader.ᏑLen), p == h.of(sliceHeader.ᏑCap));
+    });
+    @try("word, unsigned", [GoFunc("wordStores.func7")] () => {
+        ref var s = ref heap<names>(new names(new @string[]{"a", "b", "c"}.slice()), out var Ꮡs);
+        var n = @unsafe.Pointer.To<uintptr>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡs), 8));
+        n.Value--;
+        return fmt.Sprint(s, n.Value);
+    });
+    @try("word, struct field and element", [GoFunc("wordStores.func8")] () => {
+        ref var v = ref heap<second>(new second(1, slice<byte>("abc"u8)), out var Ꮡv);
+        var s = slice<slice<@string>>([["a", "b"], ["c", "d"]]);
+        (@unsafe.Pointer.To<nint>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡv), 16))).Value = 2;
+        (@unsafe.Pointer.To<nint>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡ(s, 1)), 8))).Value = 1;
+        return fmt.Sprint((@string)v.B, s);
+    });
+    @try("word, collected between", [GoFunc("wordStores.func9")] () => {
+        var (p, q) = func([GoFunc("wordStores.func9.1")] (ж<nint>, ж<slice<byte>>) () => {
+            ref var b = ref heap<slice<byte>>(slice<byte>("abc"u8), out var Ꮡb);
+            return (header(Ꮡb).of(sliceHeader.ᏑLen), Ꮡb);
+        })();
+        runtime.GC();
+        p.Value = 2;
+        return (@string)(q.ValueSlot);
+    });
+    @try("reflection, field", [GoFunc("wordStores.func10")] () => {
+        ref var b = ref heap<slice<byte>>(slice<byte>("abc"u8), out var Ꮡb);
+        var h = Ꮡb.Reinterpret<slice<byte>, reflect.SliceHeader>();
+        reflect.ValueOf(h.OrTypedNil()).Elem().Field(1).SetInt(2);
+        reflect.ValueOf(h.OrTypedNil()).Elem().FieldByName("Cap").SetInt(2);
+        return fmt.Sprint((@string)b, cap(b));
+    });
+    @try("reflection, whole", [GoFunc("wordStores.func11")] () => {
+        ref var b = ref heap<slice<byte>>(out var Ꮡb);
+        reflect.ValueOf(header(Ꮡb).OrTypedNil()).Elem().Set(reflect.ValueOf(header(Ꮡdata).Value));
+        return (@string)Ꮡb.ValueSlot;
+    });
+    @try("reflection, string", [GoFunc("wordStores.func12")] () => {
+        ref var s = ref heap<@string>("hello", out var Ꮡs);
+        reflect.ValueOf(Ꮡs.Reinterpret<@string, reflect.StringHeader>().OrTypedNil()).Elem().Field(1).SetInt(4);
+        return Ꮡs.Value;
+    });
+    @try("type parameter, field", [GoFunc("wordStores.func13")] () => {
+        ref var b = ref heap<slice<byte>>(slice<byte>("abc"u8), out var Ꮡb);
+        setCore(header(Ꮡb), 2);
+        return (@string)b;
+    });
+    @try("type parameter, whole", [GoFunc("wordStores.func14")] () => {
+        ref var b = ref heap<slice<byte>>(out var Ꮡb);
+        setCoreWhole(new headerPointer(header(Ꮡb)), header(Ꮡdata).Value);
+        return (@string)b;
+    });
+    @try("type parameter, converted", [GoFunc("wordStores.func15")] () => {
+        ref var b = ref heap<slice<byte>>(slice<byte>("abc"u8), out var Ꮡb);
+        setConverted(header(Ꮡb), 2);
+        return (@string)b;
+    });
+    @try("type parameter, nil", [GoFunc("wordStores.func16")] () => {
+        setCore((ж<sliceHeader>)nil, 2);
+        return noPanicˢ;
+    });
+    @try("type parameter, nil converted", [GoFunc("wordStores.func17")] () => {
+        setConverted((ж<sliceHeader>)nil, 2);
+        return noPanicˢ;
+    });
+    @try("embedded in a viewed struct", [GoFunc("wordStores.func18")] () => {
+        ref var r = ref heap<Δrecord>(new Δrecord(7, slice<byte>("hello"u8), 9), out var Ꮡr);
+        Ꮡr.Reinterpret<Δrecord, embedView>().of(embedView.ᏑsliceHeader).Len = 4;
+        var v = Ꮡr.Reinterpret<Δrecord, embedView>();
+        v.of(embedView.ᏑsliceHeader).Len--;
+        (v.of(embedView.ᏑsliceHeader).Cap, v.id) = (3, 8);
+        v.n++;
+        return fmt.Sprint(r.id, (@string)r.b, cap(r.b), r.n, v.sliceHeader.Len);
+    });
+    @try("embedded in a viewed struct, word", [GoFunc("wordStores.func19")] () => {
+        ref var r = ref heap<Δrecord>(new Δrecord(7, slice<byte>("hello"u8), 9), out var Ꮡr);
+        var (p, q) = (Ꮡr.Reinterpret<Δrecord, embedView>().of(embedView.ᏑLen), Ꮡr.Reinterpret<Δrecord, recordView>().Ꮡh.of(sliceHeader.ᏑCap));
+        (p.Value, q.Value) = (2, 3);
+        return fmt.Sprint((@string)r.b, cap(r.b));
+    });
+    @try("embedded, no view", [GoFunc("wordStores.func20")] () => {
+        var v = Ꮡ(new embedView(n: 1));
+        v.of(embedView.ᏑsliceHeader).Len = 4;
+        var p = v.of(embedView.ᏑCap);
+        p.Value = 5;
+        return fmt.Sprint(v.Len, v.Cap, v.n);
+    });
+}
+
 internal static void main() {
     var data = slice<byte>("hi there"u8);
     wholeStores(data);
     fieldStores(data);
+    wordStores(data);
 }
 
 } // end main_package

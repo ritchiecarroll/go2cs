@@ -321,6 +321,16 @@ internal interface IHeaderView
 {
     /// <summary>The variable's box.</summary>
     IGoReflectBox Variable { get; }
+
+    /// <summary>The pointer to the variable's own word where the header's field <paramref name="field"/> is one, or null.</summary>
+    object? WordAt(Delegate field) => null;
+}
+
+/// <summary>A header box over a slice, a string or an interface variable, for a pointer to one of the header's fields.</summary>
+internal interface IHeaderCommit
+{
+    /// <summary>Commits the header after a store to one of its fields (<see cref="ж{T}.OnHeaderFieldStore"/>).</summary>
+    void CommitField();
 }
 
 /// <summary>

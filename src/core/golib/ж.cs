@@ -1097,6 +1097,9 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
         }
 
         ValueSlot = (T)value!;
+
+        // A header laid over a slice, a string or an interface, or one of its fields, or a pointer variable read as another type.
+        OnHeaderStore();
     }
 
     // Whether WriteBoxSlot stores through IGoValueAssign<T>, decided once per T (a type test, no code built).
