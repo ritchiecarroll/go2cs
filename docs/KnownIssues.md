@@ -7686,15 +7686,15 @@ func main() {
 }
 ```
 
-**Cause.** The C# code hands the function and its argument to a helper, which expects a function over the argument's own type,
-`names`, and `show` is one over `[]string`.
+A map (`map[K]V`) and an array (`[2]T`) are the same. **Cause.** The C# code hands the function and its argument to a helper, which
+expects a function over the argument's own type, `names`, and `show` is one over `[]string`.
 
 **Workaround.** Convert the argument: `go show([]string(xs))`.
 
 Tracked in [#184](https://github.com/ritchiecarroll/go2cs/issues/184).
 <!-- 2026-12-27 (C2 from C3's report of 06:13Z, finding 5; J442, COORD 20261227T062544Z). Run on linux/amd64 with 1.26.12.1 beside
      go1.26.12: `go` and `defer`, each CS0123; the workaround for both, and the plain call, equal to Go. A function that is not
-     generic is right. -->
+     generic is right (a []string, map, array, func, chan and pointer parameter, each with a defined type). -->
 
 ## <a id="issues-in-older-versions"></a>Issues in older versions {#issues-in-older-versions}
 
