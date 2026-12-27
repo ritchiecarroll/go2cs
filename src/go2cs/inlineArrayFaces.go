@@ -27,7 +27,9 @@ import (
 //   - the whole array read as a value: copied, passed, returned, compared (inlineArrayValueRead.go);
 //   - a value stored into it, by `=` or by a struct literal (inlineArrayStoreSpelled);
 //   - a slice of it, and an element's address (inlineArraySliceBase, inlineArrayAddress);
-//   - its address converted at once, unsafe.Pointer(&x.f).
+//   - its address converted at once, unsafe.Pointer(&x.f);
+//
+// the last two only where the package makes no pointer to an array from it (inlineArrayPointerReads.go).
 //
 // Its address used in any other way is a *[N]T that has no array<T> behind it: *p would panic, so it stays unspelled,
 // as does an address below an element.
@@ -37,7 +39,7 @@ import (
 
 // collectUnspelledFaces records, per struct type (inlineTypeKey of the field's own struct), the first array-field use in
 // file that an inline array cannot spell.
-func collectUnspelledFaces(file *ast.File, fset *token.FileSet, info *types.Info, faces map[string]string) {
+func collectUnspelledFaces(file *ast.File, fset *token.FileSet, info *types.Info, reads *inlineArrayPointerReads, faces map[string]string) {
 	var stack []ast.Node
 
 	ast.Inspect(file, func(n ast.Node) bool {
@@ -75,7 +77,7 @@ func collectUnspelledFaces(file *ast.File, fset *token.FileSet, info *types.Info
 			return true
 		}
 
-		if face := unspelledFace(sel, stack, info); face != "" {
+		if face := unspelledFace(sel, stack, info, reads); face != "" {
 			position := fset.Position(sel.Pos())
 			faces[key] = fmt.Sprintf("field %s is %s at %s:%d:%d", field, face, filepath.Base(position.Filename), position.Line, position.Column)
 		}
@@ -207,7 +209,7 @@ func arrayFieldOwner(sel *ast.SelectorExpr, info *types.Info) (types.Type, strin
 
 // unspelledFace names the face of the inline array subject (the top of stack: an array field selected, or an element of
 // one that is itself an array) when an inline array cannot spell it, or returns "".
-func unspelledFace(subject ast.Expr, stack []ast.Node, info *types.Info) string {
+func unspelledFace(subject ast.Expr, stack []ast.Node, info *types.Info, reads *inlineArrayPointerReads) string {
 	// The nearest enclosing node that is not a parenthesis, from index from down.
 	up := func(from int) (ast.Node, int) {
 		for i := from; i >= 0; i-- {
@@ -261,7 +263,7 @@ func unspelledFace(subject ast.Expr, stack []ast.Node, info *types.Info) string 
 		case *ast.UnaryExpr:
 			if g.Op == token.AND && top == p {
 				if plain {
-					return ""
+					return madeArrayPointer("an element's address (&x.f[i])", reads.madeFrom(subject, stack, info))
 				}
 
 				return "an element's address (&x.f[i])"
@@ -289,7 +291,7 @@ func unspelledFace(subject ast.Expr, stack []ast.Node, info *types.Info) string 
 		// An element that is itself an array (x.m[i] of a nested array, every one of which is held inline) has a whole
 		// array's faces: boxed into an interface parameter it is spelled, stored or compared it is not.
 		if _, isArray := info.TypeOf(top).Underlying().(*types.Array); isArray {
-			return unspelledFace(top, stack[:at+1], info)
+			return unspelledFace(top, stack[:at+1], info, reads)
 		}
 
 		return ""
@@ -327,7 +329,7 @@ func unspelledFace(subject ast.Expr, stack []ast.Node, info *types.Info) string 
 		return "a whole value a range assigns (for x.f = range y)"
 	case *ast.SliceExpr:
 		if plain && ast.Unparen(p.X) == subject {
-			return ""
+			return madeArrayPointer("sliced (x.f[:])", reads.madeFrom(subject, stack, info))
 		}
 
 		if ast.Unparen(p.X) == subject {
@@ -338,7 +340,7 @@ func unspelledFace(subject ast.Expr, stack []ast.Node, info *types.Info) string 
 			// unsafe.Pointer(&x.f), the address of its first element
 			if converted, _ := up(at - 1); plain {
 				if call, isCall := converted.(*ast.CallExpr); isCall && isUnsafePointerConversion(call, info) {
-					return ""
+					return madeArrayPointer("its address (unsafe.Pointer(&x.f))", reads.madeFrom(subject, stack, info))
 				}
 			}
 
@@ -353,6 +355,15 @@ func unspelledFace(subject ast.Expr, stack []ast.Node, info *types.Info) string 
 	}
 
 	return "a whole value (copied, stored, compared or returned)"
+}
+
+// madeArrayPointer names a face that is spelled but for site, where the package makes a pointer to an array from such a value.
+func madeArrayPointer(face string, site string) string {
+	if site == "" {
+		return ""
+	}
+
+	return fmt.Sprintf("%s, which the package makes a pointer to an array from at %s,", face, site)
 }
 
 // calledBuiltin returns the builtin a call's function names (len, or unsafe.Offsetof through its package), or nil.

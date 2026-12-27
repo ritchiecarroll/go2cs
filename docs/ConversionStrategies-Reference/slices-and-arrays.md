@@ -1282,6 +1282,12 @@ addresses it in the struct. The address of an element of an array of arrays is r
 
 - the array's address kept or passed, `p := &x.f` (`unsafe.Pointer(&x.f)` at once is the address of its first element,
   and stays inline);
+- a pointer to an array made from the array's address, `(*[N]E)(unsafe.Pointer(&x.f))`, from an element's, or from a slice
+  of it, `(*[N]T)(x.f[:])`. So is an address or a slice that is kept or passed, where the package makes such a pointer from
+  a value of that kind (`func at(p unsafe.Pointer) *[4]uint32 { return (*[4]uint32)(p) }`). A pointer that is sliced at
+  once, `(*[1 << 20]E)(unsafe.Pointer(&x.f))[:n:n]`, or kept in a variable that is only sliced, needs no `array<T>`, and
+  the array stays inline; so does one read at once from a pointer that was passed, `*(*[N]E)(p)` and `(*[N]E)(p)[i]`. The
+  rule reads one package: an import that makes such a pointer from the slice it is given is refused by name when it runs;
 - an address below an element, `&x.f[i].g`, and a pointer method called on an element;
 - an array of arrays, or an array of a defined type, sliced or used as a whole value, other than one passed to an
   interface or stored from an array literal;
@@ -1289,13 +1295,17 @@ addresses it in the struct. The address of an element of an array of arrays is r
 
 Guarded by `InlineArrayWholeUses`, output-compared vs `go run`: a socket address decoded by its family as
 `golang.org/x/sys/unix` does it, records over a byte slice, the uses above in the declaring package and from another
-one, and reflection. In the converter, `TestInlineArrayAdmissionKeepsOutAnUnspelledFace` and
+one, reflection, array pointers made from such a field in nine places, and slices cut from its address. In the converter,
+`TestInlineArrayAdmissionKeepsOutAnUnspelledFace`, `TestInlineArrayAdmissionKeepsOutAnArrayPointer` and
 `TestInlineArrayForeignNonLiteralStore`; in golib, `InlineArrayReflectionTests` and `InlineSliceStorageTests`.
 <!-- 2026-12-26 (P6), issues 100 and 120. Before, any whole-value use kept the type out, in the declaring package, and a
      non-literal store from another package was CS1929. RawSockaddrAny is reinterpreted as each family's struct, and one
      such use in one of them (RawSockaddrInet4's Addr, copied) kept the whole chain out of step: the 1.26.12.1 panic.
      x/sys/windows keeps RawSockaddrAny and four more out, because the standard library's syscall.RawSockaddrAny, which
-     never holds its arrays inline, is read as them; its sockaddr decode works as before. -->
+     never holds its arrays inline, is read as them; its sockaddr decode works as before.
+     2026-12-27 (P6), the review of issue 100: `p := (*[4]uint32)(unsafe.Pointer(&rs[1].A)); *p` was right in 1.26.12.1, whose
+     rule kept any type out whose array's address was taken, and a panic by name with the array inline. The census over
+     x/sys, x/net, x/crypto, libc and sqlite, three systems: no admission changes. -->
 
 ## Nil-vs-empty slice identity (`s == nil` is representation nilness, not emptiness)
 Go distinguishes a **nil** slice (nil backing pointer) from a **non-nil empty** slice (a real backing

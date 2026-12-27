@@ -5,7 +5,9 @@ using binary = encoding.binary_package;
 using fmt = fmt_package;
 using reflect = reflect_package;
 using @unsafe = unsafe_package;
+using kept = InlineArrayWholeUses.kept_package;
 using sockaddr = InlineArrayWholeUses.sockaddr_package;
+using views = InlineArrayWholeUses.views_package;
 using InlineArrayWholeUses;
 using System.Runtime.InteropServices;
 using encoding;
@@ -229,6 +231,9 @@ internal static void main() {
     records();
     importer();
     stepped();
+    pointers();
+    views.Run();
+    kept.Run();
 
     var b = slice<byte>([1, 0, 2, 3, 4, 5, 6, 7, 1, 0, 0, 0, 2, 0, 0, 0]);
     var pk = packetAt(b);

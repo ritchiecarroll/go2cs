@@ -533,6 +533,11 @@ defined array type. `p := (*[4]byte)(unsafe.Pointer(&b[2]))` converts, but **no 
 `p[0]`, `p[3]++`, `*p`, and a range over it, by index or by value, each panic with `a *[4]uint8 over memory that is not a
 Go array has no array<T> to dereference`. Go reads and writes `k`. Each is a panic that `recover` catches.
 
+So does an array of numbers in a struct that its own package converts whole through `unsafe.Pointer`, `(*rec)(p)`, when
+**another** package makes the pointer: `imported.Sum(r.A[:])`, where `Sum` converts its slice, `(*[4]uint32)(s)`. Such a
+struct holds its array as Go does, in its own memory. Where the pointer is made in the package that converts the struct,
+the array stays outside it, and the pointer works as in Go.
+
 **Cause.** go2cs keeps a Go array in a C# array of its element type, and the bytes of a `uint64` have none.
 
 An array pointer converted from the slice and only read where it stands works: `*(*[4]byte)(b)` used as a value,
@@ -549,7 +554,9 @@ as in `q := p[:]; q[0] = 1`. The value form
      lost their writes; sharing the memory made (*[4]byte)(b) throw a .NET IndexOutOfRangeException that ended the
      process. A slice over C memory did that before. Pinned by UnsafeSliceArrayPointerTests
      .KnownIssueAnArrayPointerOverAViewIsRefusedByNamePinned; a cure turns it red and retires this entry. The reads:
-     claude/c1-array-copy-spelling, the row SliceToArrayPointerAlias ("view" lines). -->
+     claude/c1-array-copy-spelling, the row SliceToArrayPointerAlias ("view" lines).
+     2026-12-27 (P6): the struct's own array, from the review of issue 100. Within the package the admission sees both ends
+     (inlineArrayPointerReads.go; row InlineArrayWholeUses, pointers() and kept); an import's body is not read. -->
 
 ## <a id="a-pointer-moved-from-an-array-to-the-field-beside-it-cannot-be-read-or-written"></a>A pointer moved from an array to the field beside it cannot be read or written {#a-pointer-moved-from-an-array-to-the-field-beside-it-cannot-be-read-or-written}
 
@@ -810,7 +817,8 @@ too, and convert each where you read it: `(*uint16)(unsafe.Pointer(p.Name))`.
   field**, a common shape for a hash key (`struct{ a uint64; b uint32; c uint16; d [2]byte }`), that go2cs does not hold
   inline. It holds the array inline, and the bytes read and write as in Go, when both are true: the struct's own package
   converts that struct type, by a cast such as `(*byte)(unsafe.Pointer(&k))` with `k` of the type, and nothing in the
-  package keeps a pointer to the array field itself, as `p := &k.d` or `f(&k.d)` does. A cast inside a generic function,
+  package keeps a pointer to the array field itself, as `p := &k.d` or `f(&k.d)` does, or makes a pointer to an array from
+  its address, as `(*[2]byte)(unsafe.Pointer(&k.d))` does. A cast inside a generic function,
   `unsafe.Pointer(p)` with `p` a `*T`, names no struct type and does not count. A use that keeps the array outside the
   struct makes the conversion warn with `GO2CS2009`, naming the use; in 1.26.12.1 and earlier, passing the field whole
   (`f(k.d)`), slicing it (`k.d[:]`) and taking an element's address did too.

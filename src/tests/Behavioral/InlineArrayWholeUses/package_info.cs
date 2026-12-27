@@ -61,6 +61,7 @@ using static go.main_package;
 
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(cell))]
 [assembly: GoFieldAccess(typeof(frame))]
 [assembly: GoFieldAccess(typeof(framed))]
 [assembly: GoFieldAccess(typeof(go.InlineArrayWholeUses.sockaddr_package.Inet4))]
@@ -70,6 +71,7 @@ using static go.main_package;
 [assembly: GoFieldAccess(typeof(go.InlineArrayWholeUses.sockaddr_package.Service))]
 [assembly: GoFieldAccess(typeof(go.InlineArrayWholeUses.sockaddr_package.Unix))]
 [assembly: GoFieldAccess(typeof(grid))]
+[assembly: GoFieldAccess(typeof(owner))]
 [assembly: GoFieldAccess(typeof(packet))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
@@ -80,7 +82,8 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABcsgtqigpSmlKKCpoKUgoKCgpSCgpSCgpSCgoKCgqSCgoKigqaCgpSCpoKClIKCgqaCgoKCgoKkgoKC1IKClIKCqIKUgoKClIKCgpSCgpSCgoKCgoIABxSCgpSCgpSCgoKCgoKCxIKCgoKCgpSClIIADBKClIKmgoKCgoKCgsaCgoKCgoKClIKCgoKCgqSUgoKClIKCgoKCgpSClKKAkoKC", "238-242:1;239-239:1.1", "", "260=Invoke/1/1/4", "", "263:46,264:13")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABkwgtqigpSmlKKCpoKUgoKCgpSCgpSCgpSCgoKCgqSCgoKigqaCgpSCpoKClIKCgqaCgoKCgoKkgoKC1IKClIKCqIKUgoKClIKCgpSCgpSCgoKCgoIABxSCgpSCgpSCgoKCgoKCxIKCgoKCgpSClIIADBKClIKmgoKCgoKCgsaCgoKCgoKCgoKClIKCgoKCgqSUgoKClIKCgoKCgpSClKKAkoKC", "243-247:1;244-244:1.1", "", "265=Invoke/1/1/4", "", "268:46,269:13")]
+[assembly: GoPositionMap("pointers.go", "pointers.cs", "ABEmlJSigqbagpSCgoKCkoKUgoKCgpSCgoKClIKCgoKUgoKC1IKClIKC")]
 [assembly: GoPositionMap("steps.go", "steps.cs", "ABcslKLCgoKCgoKCpoKCgoKCgoKCgoKCgg==")]
 // </GoSourcePositionMaps>
 
@@ -102,6 +105,8 @@ public static partial class main_package
     [GoBoxViews] internal partial struct framed {}
     internal partial struct grid {}
     internal partial struct grid_E {}
+    [GoBoxViews] [GoValueClone("R")] internal partial struct owner {}
+    [GoBoxViews] [GoValueClone("A")] public partial struct cell {}
     [GoBoxViews] public partial struct packet {}
     // </TypeAccessibility>
 
@@ -115,6 +120,8 @@ public static partial class main_package
     [GoInit] internal static void initᴛᴛimportꓸbytes() => builtin.initPackage(typeof(bytes_package));
     [GoInit] internal static void initᴛᴛimportꓸencodingꓸbinary() => builtin.initPackage(typeof(encoding.binary_package));
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
+    [GoInit] internal static void initᴛᴛimportꓸgo2csꓸInlineArrayWholeUsesꓸkept() => builtin.initPackage(typeof(InlineArrayWholeUses.kept_package));
+    [GoInit] internal static void initᴛᴛimportꓸgo2csꓸInlineArrayWholeUsesꓸviews() => builtin.initPackage(typeof(InlineArrayWholeUses.views_package));
     [GoInit] internal static void initᴛᴛimportꓸreflect() => builtin.initPackage(typeof(reflect_package));
     // </ImportInitializers>
 }

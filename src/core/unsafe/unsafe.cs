@@ -1383,6 +1383,23 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
 
             if (HeldObjectOf(ptr, kept, out nuint origin, out nuint last) && ptr.NativeAddress >= origin && ptr.NativeAddress <= last)
                 return HeldWindow<E>(kept ?? ptr, ptr.NativeAddress, last - ptr.NativeAddress, lo, count, capacity, length, use);
+
+        }
+
+        // An element or a field of an array held inline (`unsafe.Pointer(&x.f[i])`), and any place in a struct read over a Go
+        // slice's bytes: the pointer names an address, but it is a box of its own that holds nothing. What holds the bytes is
+        // the first box it was derived from that has a pin (V2), and over C memory alone there is none to ask (V3).
+        nuint place = ptr.IsNative ? ptr.NativeAddress : ptr is INativeIdentity { NativeIdentityOrZero: var identity } ? identity : 0;
+
+        if (place != 0 && !ManagedPointerTokens.IsTaggedToken(place))
+        {
+            object? root = ptr.IsNative ? NativeDerivation.Kept(ptr) : (ptr as INativeViewAnchor)?.AnchoredRoot;
+
+            if (root is null)
+                return slice<E>.OverNativeMemory(place + (nuint)lo * (nuint)Unsafe.SizeOf<E>(), (nint)count, (nint)capacity, null);
+
+            if (HeldAround(root, place, out nuint end))
+                return HeldWindow<E>(root, place, end - place, lo, count, capacity, length, use);
         }
 
         unaliased = ptr;
@@ -2833,6 +2850,27 @@ private static bool HeldObjectOf(object pointer, object? derivedFrom, out nuint 
         return HeldObjectOf(derivedFrom, null, out first, out end);
 
     return NativeDerivation.HeldSource(derivedFrom) is { } origin && HeldObject(origin, out first, out end);
+}
+
+// The end of the Go storage `place` is in, held still by the first box with a pin on the way from `kept` to the Go value a
+// pointer was derived from: a view's own pin, the pin of the cast it was cut over, or the value's.
+private static bool HeldAround(object? kept, nuint place, out nuint end) {
+    for (int hop = 0; kept is not null && hop < 64; hop++) {
+        nuint first;
+
+        if (kept is FieldHold field ? field.TryHeldExtent(out first, out end) : HeldObjectOf(kept, null, out first, out end))
+            return place >= first && place <= end;
+
+        kept = kept switch {
+            INativeRooted { NativeRootAddress: not 0 } native => native.NativeDerivedFrom,
+            INativeViewAnchor { AnchoredRoot: { } root } => root,
+            _ => null
+        };
+    }
+
+    end = 0;
+
+    return false;
 }
 
 private static PanicException PastTheEnd<T>(int n) =>

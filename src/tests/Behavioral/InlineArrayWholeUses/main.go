@@ -10,7 +10,9 @@ import (
 	"reflect"
 	"unsafe"
 
+	"go2cs/InlineArrayWholeUses/kept"
 	"go2cs/InlineArrayWholeUses/sockaddr"
+	"go2cs/InlineArrayWholeUses/views"
 )
 
 type packet struct {
@@ -208,6 +210,9 @@ func main() {
 	records()
 	importer()
 	stepped()
+	pointers()
+	views.Run()
+	kept.Run()
 
 	b := []byte{1, 0, 2, 3, 4, 5, 6, 7, 1, 0, 0, 0, 2, 0, 0, 0}
 	pk := packetAt(b)
