@@ -1090,3 +1090,9 @@ No changes yet.
   `return (p)` and `(p) == q` did not build (`CS1503`, `CS0029`, `CS0019`). hugo's `common/hugio` tests write `qt.New((t))`.
   <!-- converter parenPointerNames.go; row ParenthesizedPointer; TestAParenthesizedPointerNameEmitsAsThePlainOne. In
        1.26.11.1 too. -->
+- SEAT claude/h-i66-header-over-bytes — **Fixed: on Windows, a program that watches files with fsnotify v1.5 to v1.9
+  stopped at the first change.** It panicked with `slice header not committed`. fsnotify builds the file's name by
+  storing the address of a byte into the header of a `[]uint16`, and go2cs refused a slice of one element type over an
+  array of another. Such a slice now shares the array's memory, as in Go. fsnotify v1.10 already worked in 1.26.12.1.
+  <!-- golib SliceHeaderBox.OnHeaderStore; GolibTests HeaderWriteThroughTests, behavioral HeaderStoreCommits. With
+       1.26.11.1 it stopped with another panic, and v1.10 too. Known issues: on-windows-fsnotify-v19-or-older-stops-at-its-first-event. -->
