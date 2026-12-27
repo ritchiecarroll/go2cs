@@ -36,11 +36,14 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement(typeof(go.ForeignValueConstraintBody.lib_package.Pipe<>), typeof(go.ForeignValueConstraintBody.lib_package.Stringer))]
 [assembly: GoImplement<go.ForeignValueConstraintBody.lib_package.Namer, go.ForeignValueConstraintBody.lib_package.Stringer>]
+[assembly: GoImplement<label, go.ForeignValueConstraintBody.lib_package.Stringer>]
 [assembly: GoImplement<own, go.ForeignValueConstraintBody.lib_package.Keyed>]
 [assembly: GoImplement<own, go.ForeignValueConstraintBody.lib_package.Stringer>]
 [assembly: GoImplement<time_package.Duration, go.ForeignValueConstraintBody.lib_package.Keyed>]
 [assembly: GoImplement<time_package.Duration, go.ForeignValueConstraintBody.lib_package.Stringer>]
+[assembly: GoImplement<time_package.Month, go.ForeignValueConstraintBody.lib_package.Stringer>]
 [assembly: GoImplement<time_package.Time, go.ForeignValueConstraintBody.lib_package.Keyed>]
 // </InterfaceImplementations>
 
@@ -59,8 +62,6 @@ using static go.main_package;
 // </GoSourcePositionMaps>
 
 namespace go;
-
-using go.ForeignValueConstraintBody;
 
 [GoPackage("main")]
 [GoTestMatchingConsoleOutput]
@@ -88,15 +89,4 @@ public static partial class main_package
     [GoInit] internal static void initᴛᴛimportꓸmath() => builtin.initPackage(typeof(math_package));
     [GoInit] internal static void initᴛᴛimportꓸtime() => builtin.initPackage(typeof(time_package));
     // </ImportInitializers>
-
-    // A generic declaration under a non-self method-set constraint can take a SHAPE WITNESS: its type
-    // parameter stays the Go type itself, and a method call through it goes through a witness struct.
-    // Each constraint's witness interface, its generic witness for a type that implements it in C#, and
-    // one witness per (pointer, constraint) pair are declared once here, so every use names the same type.
-
-    // <ShapeWitnesses>
-    internal readonly partial struct labelᴠlibꓸStringerΔshape : ForeignValueConstraintBody.lib_package.StringerΔshape<label> { public static @string String(label self) => self.String(); }
-    public readonly partial struct libꓸNamerᴠlibꓸStringerΔshape : global::go.ForeignValueConstraintBody.lib_package.StringerΔshape<global::go.ForeignValueConstraintBody.lib_package.Namer> { public static @string String(global::go.ForeignValueConstraintBody.lib_package.Namer self) => self.String(); }
-    public readonly partial struct libꓸPipeᴠlibꓸStringerΔshape<T> : global::go.ForeignValueConstraintBody.lib_package.StringerΔshape<global::go.ForeignValueConstraintBody.lib_package.Pipe<T>> { public static @string String(global::go.ForeignValueConstraintBody.lib_package.Pipe<T> self) => self.String(); }
-    // </ShapeWitnesses>
 }

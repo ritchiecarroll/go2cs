@@ -32,25 +32,25 @@ public static @string Tagged<T, TΔNamer>(@string tag, params variadic<T> xsʗp)
     return tag + ":"u8 + Names<T, TΔNamer>(xs.ꓸꓸꓸ);
 }
 
-public static @string Mix<T, TΔNamer>(T first, params variadic<T> restʗp)
-    where TΔNamer : struct, NamerΔshape<T>
+public static @string Mix<T>(T first, params variadic<T> restʗp)
+    where T : Namer
 {
     var rest = restʗp.sslice();
 
-    @string s = TΔNamer.Name(first) + "+"u8;
+    @string s = first.Name() + "+"u8;
     foreach (var (_, x) in range(rest)) {
-        s += TΔNamer.Name(x);
+        s += x.Name();
     }
     return s;
 }
 
-public static partial bool IsNil<T, TΔNamer>(params variadic<T> xsʗp)
-    where TΔNamer : struct, NamerΔshape<T>
+public static partial bool IsNil<T>(params variadic<T> xsʗp)
+    where T : Namer
 {
     var xs = xsʗp.slice();
 
     if (len(xs) > 0) {
-        _ = TΔNamer.Name(xs[0]);
+        _ = xs[0].Name();
     }
     return xs == nil;
 }

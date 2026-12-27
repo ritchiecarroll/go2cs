@@ -6,12 +6,12 @@ partial interface Namer {
     @string Name();
 }
 
-public static @string Walk<N, NΔNamer>(slice<N> ns)
-    where NΔNamer : struct, NamerΔshape<N>
+public static @string Walk<N>(slice<N> ns)
+    where N : Namer
 {
     @string s = "walk:";
     foreach (var (_, n) in range(ns)) {
-        s += NΔNamer.Name(n);
+        s += n.Name();
     }
     return s;
 }
@@ -79,13 +79,13 @@ partial interface Mover<T> {
     T Move(T _);
 }
 
-public static T WalkAll<T, M, MΔMover>(slice<M> ms, T v)
-    where MΔMover : struct, MoverΔshape<M, T>
+public static T WalkAll<T, M>(slice<M> ms, T v)
+    where M : Mover<T>
 {
     v = v.ΔCopy();
 
     foreach (var (_, m) in range(ms)) {
-        v = MΔMover.Move(m, v);
+        v = m.Move(v);
     }
     return v;
 }
@@ -94,13 +94,13 @@ public partial interface Count_T /*dyn*/ {
     nint Len();
 }
 
-public static nint /*n*/ Count<T, TΔCount_T>(slice<T> xs)
-    where TΔCount_T : struct, Count_TΔshape<T>
+public static nint /*n*/ Count<T>(slice<T> xs)
+    where T : Count_T
 {
     nint n = default;
 
     foreach (var (_, x) in range(xs)) {
-        n += TΔCount_T.Len(x);
+        n += x.Len();
     }
     return n;
 }

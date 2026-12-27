@@ -22,36 +22,36 @@ public static partial T Pick<T>(T a, T b)
     return b;
 }
 
-public static @string Names<T, TΔNamer>(params variadic<T> xsʗp)
-    where TΔNamer : struct, NamerΔshape<T>
+public static @string Names<T>(params variadic<T> xsʗp)
+    where T : Namer
 {
     var xs = xsʗp.sslice();
 
     @string s = "";
     foreach (var (_, x) in range(xs)) {
-        s += TΔNamer.Name(x) + ";"u8;
+        s += x.Name() + ";"u8;
     }
     return s;
 }
 
-public static @string Mix<T, TΔNamer>(T first, params variadic<T> restʗp)
-    where TΔNamer : struct, NamerΔshape<T>
+public static @string Mix<T>(T first, params variadic<T> restʗp)
+    where T : Namer
 {
     var rest = restʗp.sslice();
 
-    @string s = TΔNamer.Name(first);
+    @string s = first.Name();
     foreach (var (_, x) in range(rest)) {
-        s += "+"u8 + TΔNamer.Name(x);
+        s += "+"u8 + x.Name();
     }
     return s;
 }
 
-public static @string Walk<N, NΔNamer>(slice<N> ns)
-    where NΔNamer : struct, NamerΔshape<N>
+public static @string Walk<N>(slice<N> ns)
+    where N : Namer
 {
     @string s = "";
     foreach (var (_, n) in range(ns)) {
-        s += NΔNamer.Name(n);
+        s += n.Name();
     }
     return s;
 }
