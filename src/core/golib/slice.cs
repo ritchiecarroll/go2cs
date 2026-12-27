@@ -432,7 +432,14 @@ public readonly partial struct slice<T> : ISlice<T>, IList<T>, IReadOnlyList<T>,
     internal static slice<T> OverNativeMemory(nuint baseAddress, nint length, nint capacity, T[]? anchor = null)
     {
         if (System.Runtime.CompilerServices.RuntimeHelpers.IsReferenceOrContainsReferences<T>())
+        {
+            // A list with no elements and no room for one has no memory to alias, whatever its address: a C structure's
+            // count of 0 beside a pointer that is not nil. Go's slice of it is empty and not nil.
+            if (baseAddress != 0 && length == 0 && capacity == 0)
+                return new slice<T>(new array<T>(0));
+
             throw new PanicException($"native-backed slice: element type {typeof(T).Name} contains managed references and cannot alias native memory");
+        }
 
         // A native view strides by the C# size, and Go laid the memory out by Go's: refuse a type whose two
         // sizes differ (a Go zero-size field without the arc's explicit layout) rather than read and write

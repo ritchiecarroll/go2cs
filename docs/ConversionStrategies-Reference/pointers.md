@@ -1304,6 +1304,25 @@ r, _, _ := syscall.SyscallN(toSid.Addr(), uintptr(unsafe.Pointer(text)), uintptr
 
 Guarded by: `WindowsPointerOutArgument` (Windows; `SyscallN`, `LazyProc.Call` and `Proc.Call`; a local, a field, an element, a `**T`, a variable that already points at Go memory, and a call that fails), output-compared vs `go run`, and `TestSyscallPointerArgumentIsItsBox` on every host.
 
+**A pointer field of a struct that Windows allocated has a getter and a setter, not a `ref`.** In that memory the field is an address, where the C# struct holds a reference, so no `ref` can stand for it. A struct type with a pointer field, declared in the package, is marked `[GoCgoStruct]` when a system call of the package returns a pointer to it (the argument is a `**T`), and so are the structs its pointer fields name (`foreignStructs.go`). It is the marker of a C struct under cgo: `go2cs-gen` writes `p.Name` as a property over `cgoPointerField`, which reads the reference of a struct in Go memory and the address of one in foreign memory. Every store goes through the setter. It writes nil and an address outside Go memory, and refuses a Go pointer by name; a `ref` to the field does not compile, so none can be written behind it. A parameter through which a field is read is a pointer-typed local, because the usual alias is a `ref` to the whole struct.
+
+```go
+func setName(p *credential, q *uint16) { p.Name = q }
+```
+
+<!-- source: src/tests/Behavioral/WindowsForeignStructFields/main.cs.target:156-160 -->
+```csharp
+internal static void setName(ж<credential> pʗp, ж<uint16> q) {
+    ref var p = ref heap(pʗp, out var Ꮡp);
+
+    p.Name = q;
+}
+```
+
+`*p` decodes a copy. Refused by name, as before: a store through `&p.Name`, `*p = T{}`, an array field, a pointer in a struct inside the struct, and a list of such structs that is not empty. A type that no system call returns keeps its `ref` properties, and its stores cost nothing more.
+
+Guarded by: `WindowsForeignStructFields` (Windows; each form of read and store) and `TestAStructASystemCallAllocatesIsMarked` on every host.
+
 ## A call that returns an `unsafe.Pointer` is emitted as the call itself — the pointer keeps what it carries
 
 Go's `unsafe.Pointer` keeps its referent alive, wherever it came from: a conversion, or the result of a call. A converted `unsafe.Pointer` [carries the box it was minted from](#converting-a-go-pointer-to-unsafepointer), and the box holds the pin that keeps its storage where the pointer's number says it is. So a call whose result type is `unsafe.Pointer` is emitted as the call, with nothing between it and whatever consumes it: a `return`, a variable, an argument, a comparison.

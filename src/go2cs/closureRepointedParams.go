@@ -185,7 +185,7 @@ func isPlainPointerType(t types.Type) bool {
 // local pointer whose address is taken. An address that is only converted to unsafe.Pointer or printed does not count.
 //
 // It also returns the parameters a slice's or string's header is stored through (headerStoredThroughParam), which need
-// the same form for another reason.
+// the same form for another reason, and those that point to a struct a system call allocates (foreignStructReadThroughParam).
 //
 // isPointer classifies a parameter's type: the declaration's own classification (paramPointerType) counts an ERASED
 // type parameter (`p P` under `[P *cell]`, declared `ж<cell> Ꮡp`), whose `&p` is the same address of the variable.
@@ -277,7 +277,7 @@ func addressTakenPointerParams(funcDecl *ast.FuncDecl, info *types.Info, isPoint
 	})
 
 	for obj := range candidates {
-		if headerStoredThroughParam(funcDecl.Body, obj, info) {
+		if headerStoredThroughParam(funcDecl.Body, obj, info) || foreignStructReadThroughParam(funcDecl.Body, obj, info) {
 			if result == nil {
 				result = map[types.Object]bool{}
 			}

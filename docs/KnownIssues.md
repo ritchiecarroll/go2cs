@@ -824,24 +824,26 @@ Tracked in [#100](https://github.com/ritchiecarroll/go2cs/issues/100).
 ## <a id="a-pointer-variable-that-a-windows-call-fills-with-an-address-cannot-be-read"></a>A pointer variable that a Windows call fills with an address cannot be read {#a-pointer-variable-that-a-windows-call-fills-with-an-address-cannot-be-read}
 
 **Symptom.** Some Windows functions return a structure by storing its address in a variable of yours. With that variable a Go
-pointer, `var p *T` and `uintptr(unsafe.Pointer(&p))` as the argument, the call works as in Go, and so does `p` for a `T`
-without pointers. Two cases do not:
+pointer, `var p *T` and `uintptr(unsafe.Pointer(&p))` as the argument, the call works as in Go, and so do `p.Field` and `*p`
+for numbers, structs of numbers and pointers. Two cases do not:
 
-- `T` holds a Go pointer, `struct{ Name *uint16; Kind uint32 }`: the first read panics with `cannot read native memory as`.
-  `github.com/danieljoos/wincred`, which `zalando/go-keyring` and the GitHub command line use to read a stored sign-in, does
-  this.
+- Some uses of a `T` that holds a pointer or an array panic with a text that names them, such as `cannot read native memory
+  as`: an array field, a pointer in a struct inside `T`, a list of such structs that is not empty, `*p = T{}`, a store through
+  `&p.Name`, and storing a Go pointer in a field. A `T` declared in another package than the call has none of its pointer
+  fields. `github.com/danieljoos/wincred` meets the list in `List`, and in a sign-in that was stored with attributes.
 - The address of `p` was put in a variable before the call, `u := unsafe.Pointer(&p)`, or as a `uintptr`: afterwards
   `p != nil` can be false, and reading `p.Field` ends the program, with a nil dereference or **the .NET runtime's `Fatal error.
   System.AccessViolationException`, which `recover` does not catch**.
 
-With go2cs 1.26.12.1 and earlier the second is so for every such call, however the argument is written.
+With go2cs 1.26.12.1 and earlier the second is so for every such call, however the argument is written, and no pointer field can
+be read.
 
 **Cause.** A Go pointer is a .NET object in converted code. The call hands Windows a word of its own and makes a pointer of the
 address it finds there; a `T` that holds Go pointers has .NET objects where Windows wrote addresses. An address taken before
 the call is that of the .NET reference itself, and Windows stores a plain address over it.
 
-**Workaround.** Write `uintptr(unsafe.Pointer(&p))` in the call itself. For a `T` with pointers, receive the address in a
-`uintptr`, declare those fields as `uintptr` too, and convert each where you read it:
+**Workaround.** Write `uintptr(unsafe.Pointer(&p))` in the call itself. For the other case, receive the address in a
+`uintptr`, declare the pointer fields as `uintptr` too, and convert each where you read it:
 
 ```go
 var addr uintptr
@@ -857,7 +859,10 @@ Tracked in [#107](https://github.com/ritchiecarroll/go2cs/issues/107).
      uintptr with uintptr fields equal go run, the uintptr with a pointer-holding T is refused by name.
      2026-12-26 (H, claude/h-i64-pointer-out-argument): the argument is now the variable's box, whose number is the token
      NativeStructMarshal.CallDeep resolves (converter markSystemCallPointers), where unsafe.Pointer.FromBox gave the address of
-     the .NET reference. Row WindowsPointerOutArgument, TestSyscallPointerArgumentIsItsBox. Left: the two cases above, measured there. -->
+     the .NET reference. Row WindowsPointerOutArgument, TestSyscallPointerArgumentIsItsBox. The second case above is measured there.
+     2026-12-27 (H, claude/h-i64-foreign-struct-fields): the pointer fields, by cgo's marker and accessors (converter
+     foreignStructs.go). Row WindowsForeignStructFields, TestAStructASystemCallAllocatesIsMarked; wincred v1.2.3 builds, and
+     Get of an entry that does not exist equals go run. -->
 
 ## <a id="unsafe-slice-outside-a-slice-or-array-of-its-element-type-is-refused-for-some-elements"></a>`unsafe.Slice` outside a slice or array of its element type is refused for some elements {#unsafe-slice-outside-a-slice-or-array-of-its-element-type-is-refused-for-some-elements}
 
@@ -1413,10 +1418,10 @@ it**, work in chunks, or stream through an `io.Reader` and `io.Writer`.
 <!-- 2026-11-30 (P6, COORD 164349Z; the owner asked for a Known issues entry). Found by H's zstd first reading: the
      package's own tests matched 51 of 52, the other one meeting this limit (mailbox 20261130, H -> COORD, zstd FIRST
      READING). Read at master 4e3850f0b8. make:
-     src/core/golib/slice.cs:785 `if (length < 0 || length > Array.MaxLength)`
-     and :788 `if (capacity > Array.MaxLength)`, after the zero-size exemption at
-     :762 `if (GoZeroSizeFacts<T>.IsZeroSize)`. append: :2148 `if (neededLength > Array.MaxLength)`.
-     A zero-size slice read as a span: :1221 `if (m_length > Array.MaxLength)`. String concatenation:
+     src/core/golib/slice.cs:792 `if (length < 0 || length > Array.MaxLength)`
+     and :795 `if (capacity > Array.MaxLength)`, after the zero-size exemption at
+     :769 `if (GoZeroSizeFacts<T>.IsZeroSize)`. append: :2155 `if (neededLength > Array.MaxLength)`.
+     A zero-size slice read as a span: :1228 `if (m_length > Array.MaxLength)`. String concatenation:
      src/core/golib/string.cs:857 `byte[] bytes = AllocationCounter.NewArray<byte>(sa.Length + sb.Length);`
      with no length check, and RuntimeErrorPanic.TryAsPanic adopts neither OutOfMemoryException nor
      OverflowException. A string is one byte[], so a []byte/string conversion cannot pass the limit.
