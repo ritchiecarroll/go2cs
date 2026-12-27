@@ -15,8 +15,9 @@
     WHICH PROGRAMS. A project of src/tests/Behavioral whose Go files import reflect, an encoding/ package or a template
     package, or that print with %v or %T and declare a String, Error, Format or GoString method (the one shape known to
     have broken: docs/PLAN-golib-full-trim.md section 9.12, a named type printed as 17). -Mode go-only
-    also takes every program marked for the platform of the run: that trim cuts the packages, and reflection inside them, a
-    Windows callback's for one, does not show in the program's own files. A program marked for another platform, or one the
+    also takes every program marked for the platform of the run, and every one that starts a process through os/exec: that
+    trim cuts the packages, and reflection inside them, a Windows callback's for one, does not show in the program's own
+    files. A Native AOT program for Linux could not start a process at all. A program marked for another platform, or one the
     suite does not compare with Go, is skipped and listed by name.
 
     PER PROGRAM, two publishes with the mode's trim: `jit` (self-contained, ILLink) and `native` (Native AOT). Each is run
@@ -112,6 +113,7 @@ function Get-Plan {
             if ($go -cmatch '"(text|html)/template"') { 'template' }
             if ($go -cmatch '%[+#]?v|%T' -and $go -cmatch '\) (String|Error|Format|GoString)\(') { 'print-method' }
             if ($Mode -eq 'go-only' -and $Goos -cin $os) { 'platform' }
+            if ($Mode -eq 'go-only' -and $go -cmatch '"os/exec"') { 'exec' }
         )
         if ($why.Count -eq 0) { continue }
         $arch = @(Get-Marked $info 'GoArchExclusive')
