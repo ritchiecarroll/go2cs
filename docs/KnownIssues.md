@@ -2307,20 +2307,6 @@ name matches Go. No publish setting brings the position back: .NET 10's Native A
 a program published with its debug symbols reports the same. Neither route above applies to a Native AOT program, so
 for Go's lines run the program under the JIT with one of them.
 
-## <a id="a-line-comment-inside-one-expression-does-not-change-the-line-that-is-reported"></a>A `/*line*/` comment inside one expression does not change the line that is reported {#a-line-comment-inside-one-expression-does-not-change-the-line-that-is-reported}
-
-**Symptom.** Go's `/*line file.go:99:1*/` comment gives the code after it another position, also in the middle of an
-expression. In a converted program `runtime.Caller` and a panic's traceback report the statement's own line for a call that
-stands behind such a comment inside one expression: 71 where Go reports 99.
-
-**Cause.** The runtime maps each C# line to one Go line, so a position that changes within a line has no place.
-
-**Workaround.** Put the comment, or a `//line` comment, before the statement. Generated code, which is where these comments
-are found, does so.
-
-Tracked in [#188](https://github.com/ritchiecarroll/go2cs/issues/188).
-<!-- 2026-12-26 (R): Go's test/fixedbugs/issue29504.go; measured in a small program at 41428c7ddc, windows/amd64, JIT. -->
-
 ## <a id="converted-tests-that-check-collection"></a>A converted test that checks an object was collected can fail {#converted-tests-that-check-collection}
 
 <!-- 2026-12-20, lane G, client-go v0.37.0 converted at 16358a5f47 and run on linux-x64 with the -tests driver's host
@@ -6666,17 +6652,6 @@ Tracked in [#134](https://github.com/ritchiecarroll/go2cs/issues/134).
      grids/address-chains and cases/addresses/ach-k8-embedded-pointer-under-element. The forms that build, and both
      workarounds, were converted, built and ran as go run does (go1.26.12, windows/amd64). -->
 
-## <a id="line-comment-names-another-file"></a>After a `//line` comment, `runtime.Caller` reports the real file with the comment's line number {#line-comment-names-another-file}
-
-Go's `//line gram.y:123` comment, which code generators such as goyacc write, renames the lines after it: a
-`runtime.Caller`, a stack trace or a panic there reads `gram.y:123`. The converted program takes the line number from the
-comment and keeps the name of the Go file it was converted from, `parser.go:123`. The program itself runs as in Go. Read
-the number against the file the comment names.
-
-Tracked in [#54](https://github.com/ritchiecarroll/go2cs/issues/54).
-<!-- 2026-12-22 (lane R; COORD 20261222T092610Z ruled it one line here): Go's test/fixedbugs/issue18149.go and
-     issue22662.go, at c166309560. The position map records one Go file per converted file. -->
-
 ## <a id="address-through-a-nil-embedded-pointer"></a>Taking an address through a nil embedded pointer panics at the first use {#address-through-a-nil-embedded-pointer}
 
 For `type handler struct{ session }` with `type session struct{ *conn }`, and `h` a variable whose `conn` is nil, Go
@@ -6978,6 +6953,28 @@ These issues are fixed and affect only the releases each entry names.
      releases before 1.26.11.1". The named-context shift entry below is in 1.26.11.1 itself (its Limitations bullet is
      at nuget-1.26.11.1, line 236 of that tag's Limitations page) and cured on master, so the sentence now says what every entry here
      shares. -->
+
+## <a id="a-line-comment-inside-one-expression-does-not-change-the-line-that-is-reported"></a>With go2cs 1.26.12.2 or earlier, a `/*line*/` comment inside one expression can leave the reported line as it was {#a-line-comment-inside-one-expression-does-not-change-the-line-that-is-reported}
+
+Go's `/*line file.go:9:1*/` comment gives the code after it another position, also in the middle of an expression. In a
+program converted with these versions `runtime.Caller` and a panic's traceback report the statement's own line for a call that
+stands behind such a comment, unless the comment names a greater line than the statement's. Later versions report the
+comment's file and line for the call.
+
+**Workaround.** Put the comment, or a `//line` comment, before the statement. Generated code, which is where these comments
+are found, does so.
+<!-- 2026-12-26 (R): Go's test/fixedbugs/issue29504.go; measured in a small program at 41428c7ddc, windows/amd64, JIT.
+     2026-12-27 (P1): cured with the entry below in lineCommentPositions.go; row LineComments. -->
+
+## <a id="line-comment-names-another-file"></a>With go2cs 1.26.12.2 or earlier, `runtime.Caller` reports the real file with the comment's line number after a `//line` comment {#line-comment-names-another-file}
+
+Go's `//line gram.y:123` comment, which code generators such as goyacc write, renames the lines after it: a
+`runtime.Caller`, a stack trace or a panic there reads `gram.y:123`. A program converted with these versions takes the line
+number from the comment and keeps the name of the Go file it was converted from, `parser.go:123`. The program itself runs as
+in Go. Later versions report the name the comment gives, as Go does. Read the number against the file the comment names.
+<!-- 2026-12-22 (lane R; COORD 20261222T092610Z ruled it one line here): Go's test/fixedbugs/issue18149.go and
+     issue22662.go, at c166309560. The position map recorded one Go file per converted file.
+     2026-12-27 (P1): cured in lineCommentPositions.go; row LineComments. -->
 
 ## <a id="a-constant-past-float64-that-is-not-whole-or-is-very-large-ends-the-program"></a>With go2cs 1.26.12.2 or earlier, an untyped constant past `float64` that is not whole, or is very large, ends the program {#a-constant-past-float64-that-is-not-whole-or-is-very-large-ends-the-program}
 

@@ -3481,9 +3481,8 @@ partial class runtime_package
     private static (string file, int line) goILPosition(System.Reflection.MethodBase method, int ilOffset)
     {
         (string? csFile, int csLine) = ilOffset >= 0 ? methodSourcePosition(method, ilOffset) : (null, 0);
-        (string file, int line) = goSourcePosition(method, csFile, csLine);
 
-        return (file, line + goCallLineDelta(method, csFile, csLine, ilOffset));
+        return goSourcePosition(method, csFile, csLine, goCallLineDelta(method, csFile, csLine, ilOffset));
     }
 
     // THE CALL'S OWN LINE inside a multi-line statement. Go answers a caller's line with the line of the
@@ -3556,8 +3555,9 @@ partial class runtime_package
             : target.Name.TrimStart('Δ');
 
     // The mapping itself, from a C# position however it was read: a live frame's file info, or a PDB
-    // sequence point read at print time (goCreatorPosition).
-    private static (string file, int line) goSourcePosition(System.Reflection.MethodBase method, string? csFile, int csLine)
+    // sequence point read at print time (goCreatorPosition). callDelta is the place of the frame's call in its statement
+    // (goCallLineDelta).
+    private static (string file, int line) goSourcePosition(System.Reflection.MethodBase method, string? csFile, int csLine, int callDelta = 0)
     {
         string csPath = goSourcePath(csFile);
 
@@ -3576,7 +3576,7 @@ partial class runtime_package
         if (goLine <= 0)
             return (csPath, csLine);
 
-        return (record.ResolveGoFile(csPath), goLine);
+        return record.ReportedPosition(csPath, goLine + callDelta);
     }
 
     // A file no Go source stands behind: go2cs-gen's output, and the converter's package_init.cs and package_info.cs.
@@ -3626,7 +3626,7 @@ partial class runtime_package
             foreach (object attribute in assembly.GetCustomAttributes(typeof(GoPositionMapAttribute), false))
             {
                 if (attribute is GoPositionMapAttribute map && map.CsFile.Length > 0)
-                    records[map.CsFile] = new GoPositionMapRecord(map.GoFile, map.Table, map.FuncLits, map.MethodValues, map.Calls, map.Thunks, map.Closures);
+                    records[map.CsFile] = new GoPositionMapRecord(map.GoFile, map.Table, map.FuncLits, map.MethodValues, map.Calls, map.Thunks, map.Closures, map.LineComments);
             }
         }
         catch (Exception)
@@ -3775,7 +3775,7 @@ partial class runtime_package
 
     // One converted file's recorded position map.
     private sealed class GoPositionMapRecord(string goFile, string table, string funcLits = "", string methodValues = "", string calls = "", string thunks = "",
-        string closures = "")
+        string closures = "", string lineComments = "")
     {
         private Dictionary<int, string[]>? m_methodValues;
 
@@ -3970,6 +3970,54 @@ partial class runtime_package
         public string ResolveGoFile(string csPath)
         {
             return m_resolvedGoFile ??= remapModuleSource(resolveRecordedGoFile(goFile, csPath, defaultGOROOT.ToString()), GoModuleSourceRemap);
+        }
+
+        // One stretch of the Go file between two line comments (GoPositionMapAttribute.LineComments).
+        private readonly record struct LineCommentSpan(int RecordLine, int File, int GoLine);
+
+        private (LineCommentSpan[] Spans, string[] Files)? m_lineComments;
+
+        // ReportedPosition answers the file and the line Go reports for a line of this record. They are the record's file and
+        // that line itself, except in a file whose line comments name a file or go back.
+        public (string file, int line) ReportedPosition(string csPath, int recordLine)
+        {
+            if (lineComments.Length == 0)
+                return (ResolveGoFile(csPath), recordLine);
+
+            (LineCommentSpan[] spans, string[] files) = m_lineComments ??= decodeLineComments();
+            int index = Array.FindLastIndex(spans, span => span.RecordLine <= recordLine);
+
+            // Without its list the record's line is no line of any file.
+            if (index < 0)
+                return (ResolveGoFile(csPath), 0);
+
+            LineCommentSpan found = spans[index];
+            string file = found.File == 0 ? ResolveGoFile(csPath) : files[found.File].Length == 0 ? "??" : files[found.File];
+
+            return (file, found.GoLine + recordLine - found.RecordLine);
+        }
+
+        // The spans, empty when an entry is malformed, and the files by their number (0 is unused).
+        private (LineCommentSpan[], string[]) decodeLineComments()
+        {
+            string[] lines = lineComments.Split('\n');
+            List<LineCommentSpan> spans = [];
+
+            foreach (string entry in lines[0].Split(','))
+            {
+                int equals = entry.IndexOf('='), colon = entry.IndexOf(':');
+
+                if (equals <= 0 || colon <= equals || !int.TryParse(entry.AsSpan(0, equals), out int recordLine) ||
+                    !int.TryParse(entry.AsSpan(equals + 1, colon - equals - 1), out int file) || file < 0 || file >= lines.Length ||
+                    !int.TryParse(entry.AsSpan(colon + 1), out int goLine))
+                {
+                    return ([], lines);
+                }
+
+                spans.Add(new LineCommentSpan(recordLine, file, goLine));
+            }
+
+            return (spans.ToArray(), lines);
         }
 
         // GoLineFor answers the Go line the given emitted C# line was converted for — a PREDECESSOR
@@ -4528,15 +4576,17 @@ partial class runtime_package
                     // A parked twin (item 7d): the stamp's line in MoveNext's own file, mapped to Go as any line is. The
                     // call's own line inside a multi-line statement (goCallLineDelta) needs IL, so it is the statement's.
                     (string? csFile, _) = methodSourcePosition(Method);
-                    (File, Line) = goSourcePosition(Method, csFile, StampedCsLine);
+                    int callDelta = 0;
 
                     // A call on a later line of its statement: Go's line for it, from the position map's per-call table.
                     if (StampedCall != 0 && StampedCallee is { } callee && goSourcePath(csFile) is { Length: > 0 } csPath &&
                         goPositionMapRecord(Method, csPath) is { } record && record.HasCallsAt(StampedCsLine) &&
                         record.CallLineDelta(StampedCsLine, callee, StampedCall >> 16, StampedCall & 0xFFFF) is { } delta)
                     {
-                        Line += delta;
+                        callDelta = delta;
                     }
+
+                    (File, Line) = goSourcePosition(Method, csFile, StampedCsLine, callDelta);
                 }
                 else
                 {
@@ -6792,6 +6842,9 @@ partial class runtime_package
                 {
                     startLine = record.FunctionStartFor(csLine);
                 }
+
+                if (startLine > 0)
+                    startLine = record.ReportedPosition(goSourcePath(csFile), startLine).line;
             }
         }
 
@@ -6897,7 +6950,7 @@ partial class runtime_package
 
         int goLine = record.GoLineFor(csLine);
 
-        return goLine <= 0 ? (csPath, csLine) : (record.ResolveGoFile(csPath), goLine);
+        return goLine <= 0 ? (csPath, csLine) : record.ReportedPosition(csPath, goLine);
     }
 
     // ------- FuncForPC / Func.Name / Func.Entry / Func.FileLine: a *Func recovered from a token -------

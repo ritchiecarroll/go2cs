@@ -2227,6 +2227,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckLiftedLocalTypes() => CheckTarget("LiftedLocalTypes");
 
     [TestMethod]
+    public void CheckLineComments() => CheckTarget("LineComments");
+
+    [TestMethod]
     public void CheckLineMarkerDeferEndTC0() => CheckTarget("LineMarkerDeferEndTC0");
 
     [TestMethod]
