@@ -451,9 +451,15 @@ reaches most of the standard library, so those copies filled gigabytes that no p
   those projects too.
 - go2cs 1.26.12.2 and earlier left the copies in every library's folder. A build does not renew them, and where one is out
   of date it warns and names the folder: delete it once, or the whole `.artifacts` folder, and build again.
+
+With `-recurse=nuget` this holds from the release after 1.26.12.2, for a tree that a go2cs of that release or later converted
+and that takes that release's `go.*` packages. There the copies are the module's other packages and the symbol files of every
+`go.*` package.
 <!-- src/core/golib/buildTransitive/go.lib.output.targets. .NET's default filled 9 GB beside 175 MB for a build of most of the
      standard library (P1, 2026-12-26, linux-x64). In 1.26.12.2 the copies stayed the default, since k8s.io/api's test program
-     did not start without them (P4, 2026-12-27, J475); the build brings what such a project leaves out now. -->
+     did not start without them (P4, 2026-12-27, J475); the build brings what such a project leaves out now.
+     Package references (J490): a NuGet build of Caddy, 736 packages, filled 13.8 GB of bin folders (C5, 2026-12-27); of a
+     program with fatih/color, 13 to 16 MB for each of its four libraries, 0.4 to 3.6 MB with the rule (P1). -->
 
 ## Mapping modules to NuGet packages
 

@@ -37,8 +37,9 @@
 
     THREE importers: the repository's src/Directory.Build.targets (every converted project of the tree), the
     Directory.Build.targets that `go2cs -recurse` generates, and the Directory.Build.props of a deploy root (deploy-core).
-    NOT go.lib.targets: a package consumer's own C# library keeps .NET's default, and packages are not copied into a
-    library's output to begin with. The guard property keeps a second import inert.
+    With package references (`-recurse=nuget`) that generated file finds this one through go.lib.targets, which names it in
+    _GoLibOutputTargets and does NOT import it: a package consumer's own C# library keeps .NET's default. The guard
+    property keeps a second import inert.
   -->
   <PropertyGroup>
     <GoLibOutputTargetsImported>true</GoLibOutputTargetsImported>

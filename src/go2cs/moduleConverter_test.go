@@ -372,8 +372,9 @@ func TestRecurseLocalRefsImportTheRollForward(t *testing.T) {
 // each package of a converted module holds a copy of nearly the whole standard library. golib's go.lib.output.targets
 // ends that for a library, and brings the program of a project that needs the copies what it lacks (J475: k8s.io/api's test
 // program). Each root a converted project can build under imports it: the output root of -recurse, the repository's src and
-// the root deploy-core.ps1 writes. Not go.lib.targets, which reaches a user's own C# library. The build itself is read by
-// src/tests/PackageTests/LocalRefsPlatform (OUTPUT, TWIN).
+// the root deploy-core.ps1 writes. With package references the output root finds the file in go.lib, whose targets name it
+// (J490: a NuGet build of Caddy filled 13.8 GB). go.lib.targets does not import it, since that reaches a user's own C#
+// library. The build itself is read by src/tests/PackageTests/LocalRefsPlatform (OUTPUT, TWIN).
 func TestLibraryOutputHoldsTheLibraryAlone(t *testing.T) {
 	const file = "core/golib/buildTransitive/go.lib.output.targets"
 
@@ -381,8 +382,15 @@ func TestLibraryOutputHoldsTheLibraryAlone(t *testing.T) {
 
 	NewModuleConverter(Options{go2csPath: filepath.Join(root, "runtime"), recurseOutputRoot: root, recurse: true, targetPlatform: "linux/amd64"}).generateRecurseBuildFiles()
 
+	nugetRoot := t.TempDir()
+
+	NewModuleConverter(Options{recurseOutputRoot: nugetRoot, recurse: true, nugetRefs: true, targetPlatform: "linux/amd64"}).generateRecurseBuildFiles()
+
 	for _, check := range []struct{ file, text string }{
 		{filepath.Join(root, "Directory.Build.targets"), `<Import Project="$(go2csPath)` + file + `"`},
+		{filepath.Join(nugetRoot, "Directory.Build.targets"), `<Import Project="$(_GoLibOutputTargets)"`},
+		{filepath.Join("..", "core", "golib", "buildTransitive", "go.lib.targets"), "<_GoLibOutputTargets>$(MSBuildThisFileDirectory)go.lib.output.targets</_GoLibOutputTargets>"},
+		{filepath.Join("..", "core", "golib", "golib.csproj"), `<None Include="buildTransitive/go.lib.output.targets" Pack="true"`},
 		{filepath.Join("..", "Directory.Build.targets"), `<Import Project="$(MSBuildThisFileDirectory)` + file + `"`},
 		{filepath.Join("..", "deploy-core.ps1"), `<Import Project="$(MSBuildThisFileDirectory)` + file + `"`},
 		{filepath.Join("..", filepath.FromSlash(file)), "<GoLibOutputTargetsImported>true</GoLibOutputTargetsImported>"},
@@ -401,7 +409,7 @@ func TestLibraryOutputHoldsTheLibraryAlone(t *testing.T) {
 		t.Errorf("%s deletes files", file)
 	}
 
-	if text := readGenerated(t, filepath.Join("..", "core", "golib", "buildTransitive", "go.lib.targets")); strings.Contains(text, "go.lib.output.targets") {
+	if text := readGenerated(t, filepath.Join("..", "core", "golib", "buildTransitive", "go.lib.targets")); strings.Contains(text, `<Import Project="$(MSBuildThisFileDirectory)go.lib.output.targets"`) || strings.Contains(text, `<Import Project="$(_GoLibOutputTargets)"`) {
 		t.Error("go.lib.targets imports go.lib.output.targets: a package consumer's own library would lose .NET's default")
 	}
 }
