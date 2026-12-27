@@ -50,5 +50,6 @@ four missing badges, a sentence on installing, the versions as a table and the t
 
 - The demos of sqlite-cs and go-sqlite3-cs and the type checker of typescript-go-cs were built from the published trees and
   run, and the pages show that output.
-- The demo of client-go-cs was not repeated: it needs 33 minutes and 3.3 GB. Its page has the readings it had. The
+- The demo of client-go-cs was not repeated: it needs 33 minutes and 3.3 GB. Its page has the readings of lane P4, of
+  2026-12-26 and 27. The
   conversions of the four were not repeated either.

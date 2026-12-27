@@ -62,11 +62,11 @@ dotnet ../../.artifacts/bin/<...>/Release/net10.0/demo.dll
 ```
 
 **It is not a small build.** The demo needs 422 of the 686 converted libraries, and the `uuid` package. Measured on
-linux/amd64 with 4 cores (`-m:2`), from a fresh copy of this tree and an empty package cache: the build took 33 minutes,
-the build folders took 3.3 GB, and the demo's own output folder is 504 MB. The demo's project applies
-[no-library-copies.targets](demo/no-library-copies.targets) to the libraries it references, and leaves out the packages'
-debug symbols, so a plain `dotnet build` is enough. Without that file, each library copies its references into its own
-folder: a plain build of the whole tree had reached 12 GB at 192 projects when it was stopped.
+linux/amd64 on 2026-12-26 and 27 with 4 cores (`-m:2`), from a fresh copy of this tree and an empty package cache: the
+build took 33 minutes, the build folders took 3.3 GB, and the demo's own output folder is 504 MB. The demo's project
+applies [no-library-copies.targets](demo/no-library-copies.targets) to the libraries it references, and leaves out the
+packages' debug symbols, so a plain `dotnet build` is enough. Without that file, each library copies its references
+into its own folder: a plain build of the whole tree had reached 12 GB at 192 projects when it was stopped.
 
 ## What was tested
 
