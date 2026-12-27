@@ -354,5 +354,13 @@ Check 'Invoke-NugetgoRepack.ps1 packs a row with no Go tests without VR: the rea
     $repack.Contains("else { @('-BehaviorProofDir', `$BehaviorProofDir) }") -and
     $repack.Contains('its release pack needs -BehaviorProofDir')) 'the repack driver has no route for a module with no Go tests'
 
+# The converter reads a module's disclosures from its ESCAPED path, as the module cache has it (moduleDisclosureRoot.go): a
+# folder with an uppercase letter before its @ is never read, and the run then fails without a word about it (toml,
+# 2026-12-27). -cmatch, since Windows would find such a folder under either case.
+$disclosureRoot = Join-Path $PSScriptRoot '../../tests/ModuleDisclosures'
+$versioned = @(Get-ChildItem -LiteralPath $disclosureRoot -Recurse -Directory | Where-Object { $_.Name -match '@v\d' })
+$unread = @($versioned | ForEach-Object { [IO.Path]::GetRelativePath($disclosureRoot, $_.FullName) -replace '\\', '/' } | Where-Object { ($_ -split '@v\d')[0] -cmatch '[A-Z]' })
+Check 'every folder of module disclosures has the escaped path that the converter reads' ($versioned.Count -gt 3 -and -not $unread.Count) "$($versioned.Count) folder(s); never read: $($unread -join ', ')"
+
 Write-Host "ran $ran, failed $failed"
 exit $failed

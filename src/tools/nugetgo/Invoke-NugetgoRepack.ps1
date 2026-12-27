@@ -184,7 +184,8 @@ $disclosures = @('-module-disclosures', (Join-Path $T 'src/tests/ModuleDisclosur
 # a folder of the module's own name, not NAME@VERSION: zap's tests look for zap/config_test.go in a caller's path, and
 # four fail in Go itself in the module cache. Such a folder names no version, so no disclosure can be read for it.
 if ($row.RaisedRequirement) {
-    if (Test-Path -LiteralPath (Join-Path $T "src/tests/ModuleDisclosures/$modPath@$goVersion")) { Refuse "$Module has disclosures and a raised requirement: a copy of a module names no version to read them for" }
+    $escaped = [regex]::Replace($modPath, '[A-Z]', { param($m) '!' + $m.Value.ToLowerInvariant() })
+    if (Test-Path -LiteralPath (Join-Path $T "src/tests/ModuleDisclosures/$escaped@$goVersion")) { Refuse "$Module has disclosures and a raised requirement: a copy of a module names no version to read them for" }
     $disclosures = @()
     $copy = Join-Path $Work "source/$modPath"
     New-Item -ItemType Directory -Force -Path (Split-Path $copy) | Out-Null
