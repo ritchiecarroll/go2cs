@@ -17,7 +17,7 @@ misplaced:after-case-label/anchor-differs	1
 misplaced:after-open-brace/anchor-differs	4
 misplaced:after-open-brace/trailing-to-own-line	9
 misplaced:before-close-brace/anchor-differs	24
-misplaced:decl-doc/anchor-differs	55
+misplaced:decl-doc/anchor-differs	56
 misplaced:field-doc/anchor-differs	24
 misplaced:free-in-type/anchor-differs	23
 misplaced:free-stmt/anchor-differs	355
@@ -36,7 +36,7 @@ missed:after-case-label	2
 missed:after-open-brace	12
 missed:before-case	1
 missed:before-close-brace	4
-missed:decl-doc	239
+missed:decl-doc	238
 missed:directive	31
 missed:field-doc	1
 missed:free-stmt	535

@@ -3435,8 +3435,6 @@ Tracked in [#152](https://github.com/ritchiecarroll/go2cs/issues/152).
 
 **Symptom.** The converted package fails to build (CS0234, CS0246, CS0314, CS1503, CS1061 or CS0029) at one of these Go shapes:
 
-- a generic type that is declared inside a generic function and names one of that function's type parameters:
-  `func run[T any](v T) { type L[K any] struct{ k K; t T }; l := L[int]{1, v} }`;
 - a type declared inside a generic function that holds a package-level generic type over the function's type parameter,
   where that type's constraint has methods: `func wrap[S labeler](v S) { type loc struct{ h holder[S] } }` with
   `type holder[S labeler] struct{ v S }`;
@@ -3451,7 +3449,10 @@ Tracked in [#152](https://github.com/ritchiecarroll/go2cs/issues/152).
 **Cause.** go2cs gives an anonymous or local type in a generic function a C# name of its own with the function's
 type parameters (`pairs_R0<K, V>`). Go treats the struct as one type whatever its spelling; in C# the lifted
 type and the same struct written with concrete types are two types, and a local alias cannot carry type
-parameters at all. The first shape's lift does not declare the function's parameter.
+parameters at all.
+
+With go2cs 1.26.12.2 or earlier a generic type that is declared inside a generic function and names one of that function's type
+parameters does not build either: `func run[T any](v T) { type L[K any] struct{ k K; t T }; l := L[int]{1, v} }`.
 
 **Workaround.** Declare the type at package level, as a named generic type (`type pair[K comparable, V any]
 struct{ K K; V V }`), and use it in every place the anonymous struct appeared.
@@ -6879,8 +6880,8 @@ and an assignment between them does not build (CS0266). The same for a map's ele
 `[]interface{ io.Reader }` beside the slice of the interface that spells `Read` out. The two interfaces themselves, not inside a
 slice, a map or a func, are right.
 
-**Fix.** Convert again with a later release. Where one package writes the interface one way and another package the other, they are
-still two types: see [the same anonymous struct written in two packages](#the-same-anonymous-struct-written-in-two-functions-compares-unequal-in-an-interface).
+**Fix.** Convert again with a later release. They are still two types where the embedded interface is declared in a function, and
+where one package writes the interface one way and another package the other: see [the same anonymous struct written in two packages](#the-same-anonymous-struct-written-in-two-functions-compares-unequal-in-an-interface).
 
 **Workaround.** Give the interface type a name, or write it one way.
 <!-- 2026-12-24 (P3, reading row 414; the same answer at 84bc0bf84d and with the row). What row 414 cured is in "With go2cs
