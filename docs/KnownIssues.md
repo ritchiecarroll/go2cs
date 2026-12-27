@@ -1107,27 +1107,6 @@ at once end the program the same way (`PAL_SEHException`, then an abort); the sa
      runs (bounded reserve 16 MiB and 1 MiB, three each) aborted at 16,226-16,229 threads. The record is the dated O1
      amendment in docs/phase4/DESIGN-mn-scheduler.md. -->
 
-## <a id="linux-message-header-beside-its-buffer-list"></a>On Linux, a message header that shares a struct with its buffer list is refused {#linux-message-header-beside-its-buffer-list}
-
-`recvmsg`, `sendmsg`, `recvmmsg`, `sendmmsg`, `readv` and `writev`, called through `golang.org/x/sys/unix` or `syscall.Syscall`,
-take a struct that names other structs. go2cs copies them to native memory for the call, and two arrangements that
-work in Go end the program with a panic:
-
-- **The header and the buffer list it names are fields of one struct**, as in `type reader struct { msg unix.Msghdr;
-  iov unix.Iovec }` with `r.msg.Iov = &r.iov`. The message ends "so the two cannot be copied to native memory
-  independently".
-- **Two headers name elements of one buffer list, and a later header names an earlier element**, as when message 0 uses
-  `&iov[2]` and message 1 uses `&iov[0]`. The message ends "an earlier element cannot join it".
-
-Do not rely on `recover` here: a program that recovers the panic can end at its next system call.
-
-**To avoid it**, allocate the header and the buffer list as separate variables, and give the messages of one call their
-buffer lists in ascending order. The standard library's own network calls, and those of `golang.org/x/net`, do neither. In
-1.26.11.1 and earlier, every header and buffer list was refused, with "whose field Name holds a managed reference".
-<!-- Source: R's review of claude/p5-linux-message-arguments (COORD 20261222T195412Z-R.md), eight programs on the real
-     kernel. golib NativeStructMarshal.Deep.cs: refuseViewAlias and addressInRun. The panic is raised after
-     runtime.entersyscall, so the recovered goroutine is still marked as in a system call ("status is 3"). -->
-
 ## <a id="on-linux-reading-a-socket-address-through-golang-org-x-sys-panics"></a>On Linux, reading a socket address through golang.org/x/sys panics {#on-linux-reading-a-socket-address-through-golang-org-x-sys-panics}
 
 A call of `golang.org/x/sys/unix` that returns a socket address, `Getsockname`, `Getpeername`, `Accept`, `Recvfrom` and
@@ -6613,6 +6592,31 @@ differs: a read or a write through the converted pointer reaches `arr[0]`.
 <!-- 2026-12-26 (P6, issue 71): the entry stood under the current issues after its cure. One program, each of the four
      shapes: false with the packages of 1.26.11.1, equal to go run with those of 1.26.12.1. Guard: row ArrayPlaceIdentity,
      variables(). -->
+
+## <a id="linux-message-header-beside-its-buffer-list"></a>With go2cs 1.26.12.1 or earlier, a message header that shares a struct with its buffer list is refused on Linux {#linux-message-header-beside-its-buffer-list}
+
+`recvmsg`, `sendmsg`, `recvmmsg`, `sendmmsg`, `readv` and `writev`, called through `golang.org/x/sys/unix` or `syscall.Syscall`,
+take a struct that names other structs. go2cs copies them to native memory for the call, and two arrangements that
+work in Go end the program with a panic:
+
+- **The header and the buffer list it names are fields of one struct**, as in `type reader struct { msg unix.Msghdr;
+  iov unix.Iovec }` with `r.msg.Iov = &r.iov`. The message ends "so the two cannot be copied to native memory
+  independently".
+- **Two headers name elements of one buffer list, and a later header names an earlier element**, as when message 0 uses
+  `&iov[2]` and message 1 uses `&iov[0]`. The message ends "an earlier element cannot join it".
+
+A program that recovers the panic can end at its next system call.
+
+**Fix.** Fixed in the release after 1.26.12.1.
+
+**Workaround on 1.26.12.1.** Allocate the header and the buffer list as separate variables, and give the messages of one call
+their buffer lists in ascending order. The standard library's own network calls, and those of `golang.org/x/net`, do neither. In
+1.26.11.1 and earlier, every header and buffer list was refused, with "whose field Name holds a managed reference".
+<!-- Source: R's review of claude/p5-linux-message-arguments (COORD 20261222T195412Z-R.md), eight programs on the real
+     kernel. The panic was raised after runtime.entersyscall, so the recovered goroutine was still marked as in a system call
+     ("status is 3"). 2026-12-26 (P6, issue 94): NativeStructMarshal.Deep.cs finds a copy by the Go address of what it
+     holds, and starts over with the wider pointer first. Pinned by NativeStructMarshalDeepTests; seven recvmsg, sendmsg,
+     readv, sendmmsg and recvmmsg calls through x/sys v0.40.0 equal go run on linux/amd64. -->
 
 ## <a id="a-type-with-thousands-of-methods-takes-the-c-compiler-very-long"></a>With go2cs 1.26.11.1 or earlier, a type with thousands of methods takes the C# compiler very long {#a-type-with-thousands-of-methods-takes-the-c-compiler-very-long}
 
