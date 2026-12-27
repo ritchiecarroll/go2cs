@@ -5132,6 +5132,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckWitnessNamedPointerMethod() => CheckTarget("WitnessNamedPointerMethod");
 
     [TestMethod]
+    public void CheckWitnessOfAForeignEmbed() => CheckTarget("WitnessOfAForeignEmbed");
+
+    [TestMethod]
     public void CheckWitnessOperatorClause() => CheckTarget("WitnessOperatorClause");
 
     [TestMethod]
