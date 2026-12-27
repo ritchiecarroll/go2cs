@@ -165,9 +165,9 @@ internal static partial void main() {
     fmt.Println("type argument:", generic(v), generic(p), generic(o));
     fmt.Println("fields:", v.Q.Who, p.Q.Who, o.R.Who, g.Q.Who);
 
-    var fv = Ꮡv.Value.Who;
-    var fp = Ꮡp.Value.Who;
-    var fo = Ꮡo.Value.Who;
+    var fv = v.Namer.Who;
+    var fp = p.Namer.Who;
+    var fo = o.Namer.Who;
     fmt.Println("method values:", fv(), fp(), fo());
     var ev = ((Func<Value, @string>)((p0) => p0.Namer.Who()));
     var ep = ((Func<ж<Pointer>, @string>)([GoWrapper("(*Pointer).Who")] (p0) => builtin.wrapperRecv(p0).Value.Namer.Who()));
@@ -177,9 +177,7 @@ internal static partial void main() {
     b = new Below(v, 1);
     ref var a = ref heap<Above>(out var Ꮡa);
     a = new Above(Ꮡp, 1);
-    
-    var bʗ1 = b;
-    var fb = bʗ1.Who;
+    var fb = b.Value.Namer.Who;
     fmt.Println("one level more:", b.Who(), who(b), who(new BelowжNamer(Ꮡb)), fb(), b.Q.Who);
     fmt.Println("one level more, pointer:", a.Who(), who(a), who(new AboveжNamer(Ꮡa)), a.Q.Who);
 
@@ -187,12 +185,8 @@ internal static partial void main() {
     lv = new lib.Value(Namer: n, Q: new lib.Q(Who: "field"));
     ref var lp = ref heap<lib.Pointer>(out var Ꮡlp);
     lp = new lib.Pointer(Namer: n, Q: Ꮡ(new lib.Q(Who: "field")));
-    
-    var lvʗ1 = lv;
-    var flv = lvʗ1.Who;
-    
-    var lpʗ1 = lp;
-    var flp = lpʗ1.Who;
+    var flv = lv.Namer.Who;
+    var flp = lp.Namer.Who;
     fmt.Println("another package's:", lv.Namer.Who(), who(lv), who(new lib_ValueжNamer(Ꮡlv)), flv(), lv.Q.Who);
     fmt.Println("another package's, pointer:", lp.Namer.Who(), who(lp), who(new lib_PointerжNamer(Ꮡlp)), flp(), lp.Q.Who);
 
