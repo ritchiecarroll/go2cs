@@ -536,6 +536,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckChannelSendToNil() => CheckTarget("ChannelSendToNil");
 
     [TestMethod]
+    public void CheckChildProcessAttributes() => CheckTarget("ChildProcessAttributes");
+
+    [TestMethod]
     public void CheckChildProcessNulInText() => CheckTarget("ChildProcessNulInText");
 
     [TestMethod]
@@ -1986,6 +1989,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckInferredInterfaceArgument() => CheckTarget("InferredInterfaceArgument");
+
+    [TestMethod]
+    public void CheckInheritedSignalDispositions() => CheckTarget("InheritedSignalDispositions");
 
     [TestMethod]
     public void CheckInitFrameNames() => CheckTarget("InitFrameNames");
@@ -4079,6 +4085,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckSelfConstraintValues() => CheckTarget("SelfConstraintValues");
 
     [TestMethod]
+    public void CheckSignalDeliveryByNumber() => CheckTarget("SignalDeliveryByNumber");
+
+    [TestMethod]
     public void CheckSignedBigConstants() => CheckTarget("SignedBigConstants");
 
     [TestMethod]
@@ -4782,6 +4791,12 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckUnixAbstractAddrName() => CheckTarget("UnixAbstractAddrName");
+
+    [TestMethod]
+    public void CheckUnixChildAttributes() => CheckTarget("UnixChildAttributes");
+
+    [TestMethod]
+    public void CheckUnixSignalState() => CheckTarget("UnixSignalState");
 
     [TestMethod]
     public void CheckUnnamedArrayTypeArgDescriptor() => CheckTarget("UnnamedArrayTypeArgDescriptor");

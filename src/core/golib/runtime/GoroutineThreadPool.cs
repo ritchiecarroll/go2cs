@@ -36,7 +36,8 @@ namespace go.golib;
 /// <para>
 /// <b>Bounded.</b> At most <see cref="MaxIdle"/> workers wait at once, and an idle worker exits after
 /// <see cref="IdleTimeout"/>, so an idle program holds no extra threads. Demand beyond the idle set
-/// creates threads exactly as before; nothing ever waits for a worker.
+/// creates threads exactly as before; nothing ever waits for a worker. The exception is a thread the
+/// kernel ties something else to (<see cref="GoroutineThreadState.KeepThread"/>), which never exits idle.
 /// </para>
 /// </remarks>
 internal static class GoroutineThreadPool
@@ -57,6 +58,10 @@ internal static class GoroutineThreadPool
     // The reserve the current thread's stack was created with, 0 on a thread this pool did not create.
     [ThreadStatic]
     private static int t_stackReserve;
+
+    // Set by GoroutineThreadState.KeepThread, and never cleared.
+    [ThreadStatic]
+    internal static bool t_keepThread;
 
     /// <summary>Threads this pool has created, for the guard's reuse assertion.</summary>
     internal static long Created => Interlocked.Read(ref s_created);
@@ -189,7 +194,7 @@ internal static class GoroutineThreadPool
                 GoroutineThreadState.ResetForReuse();
                 Thread.CurrentThread.Name = null;
 
-                if (Interlocked.Increment(ref pool.IdleWorkers) > MaxIdle)
+                if (Interlocked.Increment(ref pool.IdleWorkers) > MaxIdle && !t_keepThread)
                 {
                     Interlocked.Decrement(ref pool.IdleWorkers);
                     return;
@@ -198,7 +203,7 @@ internal static class GoroutineThreadPool
                 Volatile.Write(ref m_state, Idle);
                 pool.Idle.Push(this);
 
-                if (m_signal.Wait(IdleTimeout))
+                if (m_signal.Wait(t_keepThread ? Timeout.InfiniteTimeSpan : IdleTimeout))
                     continue;
 
                 // Timed out. Retire -- unless a caller claimed this worker just now, in which case its
@@ -323,6 +328,16 @@ internal static class GoroutineThreadPool
         for (int i = 0; i < swaps.Length; i++)
             swaps[i](ref saved[i]);
     }
+
+    /// <summary>
+    /// Keeps the current thread for the life of the process: it no longer exits when no goroutine needs it.
+    /// </summary>
+    /// <remarks>
+    /// Go never ends an idle thread, and the kernel gives some things the life of the thread that asked for them: a
+    /// child process with a parent death signal gets it when the thread that started it exits. A goroutine that ends
+    /// locked to its thread still ends the thread, as in Go.
+    /// </remarks>
+    public static void KeepThread() => GoroutineThreadPool.t_keepThread = true;
 
     private static readonly List<Func<bool>> s_retires = [];
     private static Func<bool>[] s_retireSnapshot = [];

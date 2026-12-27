@@ -469,8 +469,9 @@ namespace go;
     internal static nuint? MarshalledSizeOf(Type type, bool nilPointersAsZero = false) =>
         shapeOf(type, nilPointersAsZero) is { Marshallable: true, Size: var size } ? size : null;
 
-    // The widest caller is GoLibcCall.MaxArgs; the linux keystone passes six.
-    private const int MaxArguments = 9;
+    // The widest caller is a darwin system call by number: the number and GoLibcCall.MaxArgs arguments. The linux
+    // keystone passes six.
+    private const int MaxArguments = GoLibcCall.MaxArgs + 1;
 
     // A value type cannot contain itself (CS0523), so nesting depth is bounded by the declared types;
     // the cap only turns a misclassification into "unsupported" rather than a stack overflow.

@@ -1754,7 +1754,12 @@ public sealed partial class TestExecution
                     {
                         // The run root is this run's own sandbox, so the stable name cannot meet another process.
                         made = Path.Combine(m_runner.RunRoot, ".tmp", TempDirName(Name));
-                        Directory.CreateDirectory(made);
+
+                        // Go makes this one with os.MkdirTemp: no other user may enter it.
+                        if (OperatingSystem.IsWindows())
+                            Directory.CreateDirectory(made);
+                        else
+                            Directory.CreateDirectory(made, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
                     }
 
                     m_tempDirParent = made;

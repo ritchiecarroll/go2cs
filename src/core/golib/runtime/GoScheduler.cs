@@ -1395,6 +1395,9 @@ public static class GoScheduler
                     // A surplus carrier (one added for a hand-off or an injection) retires when idle. Surplus is read
                     // on the UNBLOCKED count (DESIGN-mn-pin.md 10.1): pinned carriers stay in s_carriers, and counting
                     // them would let every shared carrier retire under K >= P pinned and parked.
+                    if (GoroutineThreadPool.t_keepThread)
+                        continue;
+
                     lock (s_carriersLock)
                     {
                         if ((s_retireRaw ? s_carriers.Count : SharedUnblocked()) > s_procs)
