@@ -9,6 +9,7 @@
 package main
 
 import (
+	"slices"
 	"strings"
 	"testing"
 )
@@ -117,5 +118,50 @@ func TestBoth(t *testing.T) {
 
 	if want := "interface wideΔshape<T> : EntityΔshape<T>, fmtꓸStringerΔshape<T> { static abstract @string More(T self); new static abstract @string String(T self); }"; !strings.Contains(section, want) {
 		t.Errorf("the variant's section lacks %q:\n%s", want, section)
+	}
+}
+
+// TestShapeWitnessGivesWayToAnAliasConstraint: no witness is written for an alias of an interface without a name, so a function
+// that hands its []T to one under such a constraint, or takes one itself and hands it to a function under an ordinary one,
+// keeps its C# constraint, and so do the functions joined to it by the hand-over. #80 selected them, and the package was
+// refused (GO2CS2013), which 1.26.12.1 converted: row AliasConstraintHandedOn. A function beside them is selected as before.
+func TestShapeWitnessGivesWayToAnAliasConstraint(t *testing.T) {
+	pkg := loadShapeWitnessFixture(t, "aliased", `package aliased
+
+type Messager = interface{ Message() string }
+type Wide = interface {
+	Message() string
+	ID() int
+}
+type Entity interface {
+	Message() string
+	ID() int
+}
+type Named interface{ Message() string }
+
+func Join[S Messager](xs []S) string { return xs[0].Message() }
+func List[E Entity](xs []E) string   { return Join(xs) }
+func Two[E Entity](xs []E) string    { return List(xs) }
+
+func names[S Named](xs []S) string { return xs[0].Message() }
+func Under[E Wide](xs []E) string  { return names(xs) }
+
+func Beside[E Entity](xs []E) string { return first(xs) }
+func first[E Entity](xs []E) string  { return xs[0].Message() }
+
+// Kept returns the slice's own type, which asks for a witness on another ground: it does not give way.
+func Kept[E Entity](xs []E) map[int]E { return map[int]E{len(Join(xs)): xs[0]} }
+`)
+
+	var selected []string
+
+	for object := range computeShapeWitnessSelection(pkg) {
+		selected = append(selected, object.Name())
+	}
+
+	slices.Sort(selected)
+
+	if want := []string{"Beside", "Kept", "first"}; !slices.Equal(selected, want) {
+		t.Errorf("selected %v, want %v", selected, want)
 	}
 }

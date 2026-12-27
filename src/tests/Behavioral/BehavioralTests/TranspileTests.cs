@@ -55,6 +55,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckAddressThroughPointerHop() => CheckTarget("AddressThroughPointerHop");
 
     [TestMethod]
+    public void CheckAliasConstraintHandedOn() => CheckTarget("AliasConstraintHandedOn");
+
+    [TestMethod]
     public void CheckAliasDirectionalChanTargets() => CheckTarget("AliasDirectionalChanTargets");
 
     [TestMethod]
