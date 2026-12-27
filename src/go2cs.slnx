@@ -1837,6 +1837,7 @@
     <Project Path="tests/Behavioral/PredeclaredNameFolder/map/any/PredeclaredNameFolder.map.any.csproj" />
     <Project Path="tests/Behavioral/PredeclaredNameFolder/string/conv/PredeclaredNameFolder.string.conv.csproj" />
     <Project Path="tests/Behavioral/PredeclaredNameShadows/PredeclaredNameShadows.csproj" />
+    <Project Path="tests/Behavioral/PredeclaredNameShadows/genlib/PredeclaredNameShadows.genlib.csproj" />
     <Project Path="tests/Behavioral/PrintfFormatCommaParen/PrintfFormatCommaParen.csproj" />
     <Project Path="tests/Behavioral/PrintfWidthFlags/PrintfWidthFlags.csproj" />
     <Project Path="tests/Behavioral/PromotedEmbedAnonIfaceWitness/PromotedEmbedAnonIfaceWitness.csproj" />

@@ -205,19 +205,43 @@ func TestPredeclaredShadowsAreRenamedWithTheirUses(t *testing.T) {
 	}
 }
 
-// Known issue (a field named nil, in a literal with its type left out inside another package's generic slice or map
-// type): the pass reads one directory, so the element of lib.List[rec] is not seen as a struct and its key is renamed
-// with the variable, which does not build (CS1739). The plain slice beside it is the control. A cure turns this red and
-// retires the entry.
-func TestKnownIssueForeignGenericElidedNilKeyIsRenamedPinned(t *testing.T) {
+// A field named nil, in a literal with its type left out inside another package's generic type (issue 136). The pass reads
+// one directory, so it judges such a literal by the type arguments and by its own keys and values. The index and map-key
+// forms are the controls: there `nil` is the variable, and takes its new name.
+func TestElidedKeysInsideAnotherPackagesGenericType(t *testing.T) {
 	const source = `package m
 
-import "example.com/lib"
+import (
+	"example.com/lib"
+	. "example.com/dot"
+)
 
-type rec struct{ nil int }
+type rec struct {
+	nil int
+	lib.Base
+}
 
-func f(nil int) (lib.List[rec], lib.Dict[string, rec], []rec) {
-	return lib.List[rec]{{nil: nil}}, lib.Dict[string, rec]{"k": {nil: nil}}, []rec{{nil: nil}}
+type own[T any] lib.List[T]
+
+type box[T any] struct{ nil T }
+
+func f(nil int) []any {
+	return []any{
+		lib.List[rec]{{nil: nil}},
+		lib.List[*rec]{{nil: nil, Base: lib.Base{}}},
+		lib.Dict[string, rec]{"k": {nil: nil}},
+		lib.Dict[rec, int]{{nil: nil}: nil},
+		lib.List[lib.List[rec]]{{{nil: nil}}},
+		lib.List[[]rec]{{{nil: nil}}},
+		lib.Dict[string, map[rec]rec]{"m": {{nil: nil}: {nil: nil}}},
+		lib.List[box[int]]{{nil: nil}},
+		lib.List[struct{ nil int }]{{nil: nil}},
+		own[rec]{{nil: nil}},
+		Dots[rec]{{nil: nil}},
+		lib.List[map[int]int]{{nil: 1}},
+		lib.List[map[int]rec]{{nil: {nil: nil}}},
+		lib.Dict[int, rec]{nil: {nil: nil}},
+	}
 }
 `
 
@@ -235,9 +259,20 @@ func f(nil int) (lib.List[rec], lib.Dict[string, rec], []rec) {
 	}
 
 	for _, want := range []string{
-		"lib.List[rec]{{Δnil: Δnil}}",
-		`lib.Dict[string, rec]{"k": {Δnil: Δnil}}`,
-		"[]rec{{nil: Δnil}}",
+		"lib.List[rec]{{nil: Δnil}}",
+		"lib.List[*rec]{{nil: Δnil, Base: lib.Base{}}}",
+		`lib.Dict[string, rec]{"k": {nil: Δnil}}`,
+		"lib.Dict[rec, int]{{nil: Δnil}: Δnil}",
+		"lib.List[lib.List[rec]]{{{nil: Δnil}}}",
+		"lib.List[[]rec]{{{nil: Δnil}}}",
+		`lib.Dict[string, map[rec]rec]{"m": {{nil: Δnil}: {nil: Δnil}}}`,
+		"lib.List[box[int]]{{nil: Δnil}}",
+		"lib.List[struct{ nil int }]{{nil: Δnil}}",
+		"\t\town[rec]{{nil: Δnil}}",
+		"Dots[rec]{{nil: Δnil}}",
+		"lib.List[map[int]int]{{Δnil: 1}}",
+		"lib.List[map[int]rec]{{Δnil: {nil: Δnil}}}",
+		"lib.Dict[int, rec]{Δnil: {nil: Δnil}}",
 	} {
 		if !strings.Contains(got.String(), want) {
 			t.Errorf("%s is not in\n%s", want, got.String())

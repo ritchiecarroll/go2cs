@@ -3544,6 +3544,14 @@ internal class StructTypeTemplate : TemplateBase
     private void AppendZeroValueInitializers(StringBuilder result) =>
         AppendZeroValueInitializers(result, StructMembers);
 
+    // golib's nil as the constructors name it. A member named nil, the struct's own or a promoted one, hides that name in them,
+    // as the constructor's parameter of the name does: `rec{nil: 3}` built its embed by `new Base(nil)`, a Base{3}.
+    private string NilArgument => m_nilArgument ??=
+        StructMembers.Any(member => member.memberName == "nil" ||
+            member.isPromotedStruct && GetPromotedStructMembers(member.typeName).Any(promoted => promoted.memberName == "nil")) ? "global::go.builtin.nil" : "nil";
+
+    private string? m_nilArgument;
+
     private void AppendZeroValueInitializers(StringBuilder result, IEnumerable<(string typeName, string memberName, bool isReferenceType, bool isPromotedStruct, bool isPublic)> structMembers)
     {
         foreach ((string typeName, string memberName, bool isReferenceType, bool isPromotedStruct, _) in structMembers)
@@ -3556,7 +3564,7 @@ internal class StructTypeTemplate : TemplateBase
                 result.Append($"{TypeElemIndent}    ");
                 // A keyword-named embed composes a legacy backing field from the UNESCAPED member name
                 // ('@' is only valid leading an identifier - 'Ꮡʗ@base' is CS1002).
-                result.Append($"{EmbedStorage(memberName)} = new {PointerConstructedTypeName(typeName)}(nil);\r\n");
+                result.Append($"{EmbedStorage(memberName)} = new {PointerConstructedTypeName(typeName)}({NilArgument});\r\n");
                 continue;
             }
 
@@ -3571,7 +3579,7 @@ internal class StructTypeTemplate : TemplateBase
                 continue;
 
             result.Append($"{TypeElemIndent}    ");
-            result.Append($"this.{memberName} = new {typeName}(nil);\r\n");
+            result.Append($"this.{memberName} = new {typeName}({NilArgument});\r\n");
         }
     }
 
@@ -3861,8 +3869,8 @@ internal class StructTypeTemplate : TemplateBase
             // is told apart by its bits: a constructed value of such a type holds the array's backing, never all zero
             // (GoOmittedEmbed.IsDefaultValue). An embed whose Go zero is all zero bytes rebuilds to the same bytes.
             string memberValue = isPromotedStruct && IsDelegateEmbed(typeName) ? memberName :
-                isPromotedStruct && isReferenceType ? $"{memberName} ?? new {PointerConstructedTypeName(typeName)}(nil)" :
-                isPromotedStruct ? $"global::go.golib.GoOmittedEmbed.IsDefaultValue({memberName}) ? new {PointerConstructedTypeName(typeName)}(nil) : {memberName}" :
+                isPromotedStruct && isReferenceType ? $"{memberName} ?? new {PointerConstructedTypeName(typeName)}({NilArgument})" :
+                isPromotedStruct ? $"global::go.golib.GoOmittedEmbed.IsDefaultValue({memberName}) ? new {PointerConstructedTypeName(typeName)}({NilArgument}) : {memberName}" :
                 memberName;
 
             // A fixed-size array member (`[N]T` → golib array<T>) carries a `= new(N)` field
@@ -3895,9 +3903,9 @@ internal class StructTypeTemplate : TemplateBase
                 IsFixedArrayMember(typeName, isReferenceType) ?
                     $"if ({memberName}.Source is not null)\r\n{TypeElemIndent}        this.{memberName} = {memberName};" :
                     ChanDirInitializerMembers.Contains(memberName) ?
-                        $"if ({memberName} != nil)\r\n{TypeElemIndent}        this.{memberName} = {memberName};" :
+                        $"if ({memberName} != {NilArgument})\r\n{TypeElemIndent}        this.{memberName} = {memberName};" :
                         IsNeedyValueStructMember(typeName, isReferenceType, isPromotedStruct) ?
-                            $"this.{memberName} = {memberName} ?? new {typeName}(nil);" :
+                            $"this.{memberName} = {memberName} ?? new {typeName}({NilArgument});" :
                             $"this.{memberName} = {memberName};").Append("\r\n");
         }
 

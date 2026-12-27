@@ -191,6 +191,9 @@ func receiverUses(file *ast.File, decl *ast.FuncDecl, shadowed map[*ast.Ident]bo
 type boundType struct {
 	expr ast.Expr
 	args map[string]boundType
+
+	// foreign holds the type arguments of a generic type that another package declares, and expr is nil then.
+	foreign []boundType
 }
 
 // structLiteralKeys returns the keys of file's struct literals, which name fields. A literal's type is read from the
@@ -198,8 +201,10 @@ type boundType struct {
 // directory. An elided inner literal takes the element type of the literal around it, and where that is a type parameter
 // of a generic type this package declares, the type argument the literal's type gives it (`list[rec]{{nil: nil}}`). A
 // struct of another package is never asked for: its field named nil is not exported, so no literal here can set it.
-// A generic type of another package is not read either, so an elided element of `lib.List[rec]` is not seen as a
-// struct, and its key named nil is renamed with the variable (Known issues).
+// A generic type of another package is not read either, but its type arguments stand here, and a struct with a field named
+// nil is one of them or inside one (`lib.List[rec]`). So an elided literal in it is judged by itself: it is that struct's
+// where each of its keys names a field of it and no value leaves its type out, which a struct's field never can. A wrong
+// answer does not type-check, so it is not silent.
 func structLiteralKeys(file *ast.File, filename string) map[*ast.Ident]bool {
 	keys := map[*ast.Ident]bool{}
 
@@ -221,13 +226,13 @@ func structLiteralKeys(file *ast.File, filename string) map[*ast.Ident]bool {
 			case *ast.StarExpr:
 				expr = typed.X
 			case *ast.IndexExpr:
-				instance = []boundType{{typed.Index, args}}
+				instance = []boundType{{expr: typed.Index, args: args}}
 				expr = typed.X
 			case *ast.IndexListExpr:
 				instance = nil
 
 				for _, index := range typed.Indices {
-					instance = append(instance, boundType{index, args})
+					instance = append(instance, boundType{expr: index, args: args})
 				}
 
 				expr = typed.X
@@ -251,8 +256,8 @@ func structLiteralKeys(file *ast.File, filename string) map[*ast.Ident]bool {
 					spec = siblings[typed.Name]
 				}
 
-				if spec == nil {
-					return boundType{}
+				if spec == nil { // predeclared, or of a dot import
+					return boundType{foreign: instance}
 				}
 
 				// The declaration's own type parameters take the arguments, and no name of the place it was named in.
@@ -265,12 +270,61 @@ func structLiteralKeys(file *ast.File, filename string) map[*ast.Ident]bool {
 				}
 
 				expr, instance = spec.Type, nil
+			case *ast.SelectorExpr:
+				return boundType{foreign: instance}
 			default:
-				return boundType{expr, args}
+				return boundType{expr: expr, args: args}
 			}
 		}
 
 		return boundType{}
+	}
+
+	markKeys := func(literal *ast.CompositeLit) {
+		for _, element := range literal.Elts {
+			if pair, isPair := element.(*ast.KeyValueExpr); isPair {
+				if key, isIdent := pair.Key.(*ast.Ident); isIdent {
+					keys[key] = true
+				}
+			}
+		}
+	}
+
+	// markForeign marks the elided literals inside a literal of another package's generic type. candidates are the types
+	// that one of them can have: the type arguments, and what the slices, arrays and maps among those hold.
+	var markForeign func(literal *ast.CompositeLit, candidates []boundType)
+
+	markForeign = func(literal *ast.CompositeLit, candidates []boundType) {
+		for _, expr := range literalParts(literal) {
+			inner, isLiteral := expr.(*ast.CompositeLit)
+
+			if !isLiteral || inner.Type != nil {
+				continue
+			}
+
+			next, isStruct := candidates, false
+
+			for _, candidate := range candidates {
+				resolved := underlying(candidate)
+
+				switch typed := resolved.expr.(type) {
+				case *ast.StructType:
+					isStruct = isStruct || literalNamesFields(inner, typed)
+				case *ast.ArrayType:
+					next = append(next[:len(next):len(next)], boundType{expr: typed.Elt, args: resolved.args})
+				case *ast.MapType:
+					next = append(next[:len(next):len(next)], boundType{expr: typed.Key, args: resolved.args}, boundType{expr: typed.Value, args: resolved.args})
+				default:
+					next = append(next[:len(next):len(next)], resolved.foreign...)
+				}
+			}
+
+			if isStruct {
+				markKeys(inner)
+			} else {
+				markForeign(inner, next)
+			}
+		}
 	}
 
 	var mark func(literal *ast.CompositeLit, literalType boundType)
@@ -288,20 +342,18 @@ func structLiteralKeys(file *ast.File, filename string) map[*ast.Ident]bool {
 
 		switch typed := resolved.expr.(type) {
 		case *ast.StructType:
-			for _, element := range literal.Elts {
-				if pair, isPair := element.(*ast.KeyValueExpr); isPair {
-					if key, isIdent := pair.Key.(*ast.Ident); isIdent {
-						keys[key] = true
-					}
-				}
-			}
+			markKeys(literal)
 
 			return
 		case *ast.ArrayType:
-			elementType = boundType{typed.Elt, resolved.args}
+			elementType = boundType{expr: typed.Elt, args: resolved.args}
 		case *ast.MapType:
-			keyType, elementType = boundType{typed.Key, resolved.args}, boundType{typed.Value, resolved.args}
+			keyType, elementType = boundType{expr: typed.Key, args: resolved.args}, boundType{expr: typed.Value, args: resolved.args}
 		default:
+			if len(resolved.foreign) > 0 {
+				markForeign(literal, resolved.foreign)
+			}
+
 			return
 		}
 
@@ -324,6 +376,75 @@ func structLiteralKeys(file *ast.File, filename string) map[*ast.Ident]bool {
 	})
 
 	return keys
+}
+
+// literalParts returns the keys and values of a literal.
+func literalParts(literal *ast.CompositeLit) []ast.Expr {
+	var parts []ast.Expr
+
+	for _, element := range literal.Elts {
+		if pair, isPair := element.(*ast.KeyValueExpr); isPair {
+			parts = append(parts, pair.Key, pair.Value)
+		} else {
+			parts = append(parts, element)
+		}
+	}
+
+	return parts
+}
+
+// literalNamesFields reports whether literal can be one of structType: each of its keys names a field of it, and no value
+// is a literal without its type.
+func literalNamesFields(literal *ast.CompositeLit, structType *ast.StructType) bool {
+	fields := map[string]bool{}
+
+	for _, field := range structType.Fields.List {
+		for _, name := range field.Names {
+			fields[name.Name] = true
+		}
+
+		if len(field.Names) == 0 {
+			fields[embeddedFieldName(field.Type)] = true
+		}
+	}
+
+	for _, element := range literal.Elts {
+		pair, isPair := element.(*ast.KeyValueExpr)
+
+		if !isPair {
+			return false
+		}
+
+		key, isIdent := pair.Key.(*ast.Ident)
+
+		if value, isLiteral := pair.Value.(*ast.CompositeLit); !isIdent || !fields[key.Name] || isLiteral && value.Type == nil {
+			return false
+		}
+	}
+
+	return len(literal.Elts) > 0
+}
+
+// embeddedFieldName returns the name of the field that an embedded type declares: the type's own, without its package.
+func embeddedFieldName(expr ast.Expr) string {
+	for {
+		switch typed := expr.(type) {
+		case *ast.ParenExpr:
+			expr = typed.X
+		case *ast.StarExpr:
+			expr = typed.X
+		case *ast.IndexExpr:
+			expr = typed.X
+		case *ast.IndexListExpr:
+			expr = typed.X
+		case *ast.SelectorExpr:
+			return typed.Sel.Name
+		case *ast.Ident:
+			return typed.Name
+		default:
+			return ""
+		}
+	}
 }
 
 // packageTypeSpecs returns the package-level types file's package declares, by name, read from the Go files beside it.

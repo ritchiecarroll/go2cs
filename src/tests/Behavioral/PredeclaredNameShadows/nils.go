@@ -110,5 +110,7 @@ func nils() {
 	fmt.Println(boolean())
 	fmt.Println(keys(3))
 	fmt.Println(genericKeys(3))
+	foreignKeys(3)
+	nilFields()
 	fmt.Printf("%T %+v\n", localType(), localType())
 }
