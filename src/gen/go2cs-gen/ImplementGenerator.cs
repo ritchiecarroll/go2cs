@@ -652,7 +652,7 @@ public class ImplementGenerator : ISourceGenerator
 
                 if (closedConstraint || SymbolEqualityComparer.Default.Equals(interfaceType.ContainingAssembly, context.Compilation.Assembly) ||
                     ((INamedTypeSymbol)interfaceType).OriginalDefinition.TypeParameters.Length == 0)
-                    EmitConstraintProxy(context, structType, (INamedTypeSymbol)interfaceType, closedConstraint, packageNamespace, packageName, packageClassName, usingStatements, emittedHintNames, emittedGenericPointerAdapters, foreignPromotions);
+                    EmitConstraintProxy(context, structType, (INamedTypeSymbol)interfaceType, closedConstraint, arguments.FirstOrDefault(arg => arg.name.Equals("ProxyName")).value?.Trim().Trim('"'), packageNamespace, packageName, packageClassName, usingStatements, emittedHintNames, emittedGenericPointerAdapters, foreignPromotions);
                 else
                     EmitConstraintProxyBind(context, attributeSyntax, structType, (INamedTypeSymbol)interfaceType, packageNamespace, packageName, packageClassName, usingStatements, emittedHintNames, emittedGenericPointerAdapters, foreignPromotions);
 
@@ -2428,8 +2428,8 @@ public class ImplementGenerator : ISourceGenerator
                     .Any(field => !field.IsStatic && SymbolEqualityComparer.Default.Equals(field.Type, interfaceType) && MemberMarkers.IsGoEmbedded(field)),
                 HolderDeclaredMethods = structType is INamedTypeSymbol holderStruct ?
                     new HashSet<string>(GoMethodHosts.MethodHolders(holderStruct).SelectMany(holder => holder.MemberNames)
-                        .Concat(interfaceType.AllInterfaces.Prepend(interfaceType).SelectMany(each => each.GetMembers().OfType<IMethodSymbol>())
-                            .Select(method => method.Name).Where(name => PromotesMethodEntry(holderStruct, name, context.Compilation.Assembly))), StringComparer.Ordinal) : [],
+                        .Concat(methods.Select(method => GetSimpleName(method.Name)).Where(name => SelectsMethodBelow(holderStruct, name.TrimStart('@'), syntaxContext.SemanticModel.Compilation.Assembly))),
+                        StringComparer.Ordinal) : [],
                 StructTypeParameters = implTypeParameters,
                 StructConstraintClause = implConstraintClause,
                 Overrides = overrides,
@@ -3146,7 +3146,7 @@ public class ImplementGenerator : ISourceGenerator
     // conversions and one forwarder per interface method (the body forwards to the box's like-named
     // extension; the implicit conversions marshal every self-typed T argument/result). See
     // ConstraintProxyImplTemplate for the rationale.
-    private static void EmitConstraintProxy(GeneratorExecutionContext context, ITypeSymbol elementType, INamedTypeSymbol interfaceType, bool closedInterface, string packageNamespace, string packageName, string packageClassName, string[] usingStatements, HashSet<string> emittedHintNames, HashSet<string> emittedProxies, ForeignPromotions foreignPromotions)
+    private static void EmitConstraintProxy(GeneratorExecutionContext context, ITypeSymbol elementType, INamedTypeSymbol interfaceType, bool closedInterface, string? recordedName, string packageNamespace, string packageName, string packageClassName, string[] usingStatements, HashSet<string> emittedHintNames, HashSet<string> emittedProxies, ForeignPromotions foreignPromotions)
     {
         // A GENERIC element (`GoImplement(typeof(box<>), typeof(lener), ConstraintProxy = true)`) takes one proxy class
         // generic over the element's own parameters, `boxжlenerᴾ<T>`, which a call names at the element's arguments.
@@ -3176,8 +3176,9 @@ public class ImplementGenerator : ISourceGenerator
 
         // Proxy name element-simple + ж + interface-simple — MUST match the converter's
         // type-argument rendering at the constrained instantiation. The non-self proxy adds a suffix: the same-package
-        // POINTER ADAPTER is already named element + ж + interface, and the two classes coexist for one pair.
-        string proxyName = $"{elementType.Name}{PointerPrefix}{interfaceDef.Name}{(nonSelf ? NonSelfConstraintProxySuffix : "")}";
+        // POINTER ADAPTER is already named element + ж + interface, and the two classes coexist for one pair. The record
+        // gives the name where two pairs would share it (the converter's proxyNameCollisions.go).
+        string proxyName = recordedName ?? $"{elementType.Name}{PointerPrefix}{interfaceDef.Name}{(nonSelf ? NonSelfConstraintProxySuffix : "")}";
 
         // The boxed pointee, fully qualified so a FOREIGN element resolves (nistec.P224Point used
         // from crypto/elliptic).
@@ -4132,7 +4133,23 @@ public class ImplementGenerator : ISourceGenerator
     // defined type (`type D Gn[int]`, MethodInfo.EntryDepth) reads as a method of D, but Go reaches it Depth embeds
     // below D: the walk ranks it at that level, as a method declared there, where it ranked it at D's own level and
     // gave up the shallower foreign find to it.
+    //
+    // The struct can hold the answer itself: a method it declares, or the forwarder that the converter writes, from Go's own
+    // selection, for a method it ranks past another package's struct (its GoPromoted mark; unwrittenPromotions.go). The
+    // record then calls that one, and there is nothing to rank.
     private static string? ForeignInstanceMemberPath(INamedTypeSymbol structType, string member, IAssemblySymbol current, out string? rival)
+    {
+        string? path = RankedForeignMemberPath(structType, member, current, out rival);
+
+        if (rival is null || GoMethodEntryDepth(structType, member) is null)
+            return path;
+
+        rival = null;
+
+        return null;
+    }
+
+    private static string? RankedForeignMemberPath(INamedTypeSymbol structType, string member, IAssemblySymbol current, out string? rival)
     {
         List<(string Path, INamedTypeSymbol Type)> level = [("", structType)];
         HashSet<ISymbol> seen = new(SymbolEqualityComparer.Default) { structType };
@@ -4334,10 +4351,10 @@ public class ImplementGenerator : ISourceGenerator
         return false;
     }
 
-    // Whether Go selects structType's member through an embed of this assembly's that has it as a method of its own: a
-    // defined type over a struct that embeds the interface (`type E A`) takes a Go method set entry for it, which
-    // TypeGenerator promotes to structType in both receiver forms.
-    private static bool PromotesMethodEntry(INamedTypeSymbol structType, string member, IAssemblySymbol current)
+    // Whether Go selects structType's member through an embed that has it as a method, declared or marked, and not from an
+    // interface field alone. The type generator promotes such a method and writes its forms: over `type F lib.Wrap`, which has
+    // Speak by the converter's forwarder, `struct{ F }` got a pointer form from there and one from the promoted interface (CS0121).
+    private static bool SelectsMethodBelow(INamedTypeSymbol structType, string member, IAssemblySymbol current)
     {
         INamedTypeSymbol? type = structType;
 
@@ -4348,10 +4365,7 @@ public class ImplementGenerator : ISourceGenerator
 
             type = WalkEmbeds(type).FirstOrDefault(each => each.Path == selected || each.Path == $"{selected}.Value").Type;
 
-            if (type is null || !SymbolEqualityComparer.Default.Equals(type.ContainingAssembly, current))
-                return false;
-
-            if (GoMethodEntryDepth(type, member) is not null)
+            if (type is not null && GoMethodEntryDepth(type, member) is not null)
                 return true;
         }
 

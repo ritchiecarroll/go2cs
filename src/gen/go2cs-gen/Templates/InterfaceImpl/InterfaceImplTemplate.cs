@@ -51,9 +51,11 @@ internal class InterfaceImplTemplate : TemplateBase
     // method also gets its `ж<S>` form below (PointerFormMethods).
     public bool PromotedThroughStructEmbed;
 
-    // The methods the struct has in both receiver forms already: its method holders declare them (the converter's own Go
-    // method set entries), or TypeGenerator promotes them from an embedded defined type's entries (`G struct{ E }` over
-    // `type E A`, A a struct that embeds the interface). A second `ж<S>` form made every box call ambiguous (CS0121).
+    // The methods the struct's method holders already declare (the converter's own Go method set entries): a method
+    // there has its forms already, and a second `ж<S>` form beside the holder's would make every box call ambiguous
+    // (CS0121). The names of the methods that an embed on the way has itself are here too: a type defined over a struct
+    // with an embedded interface (`type F lib.Wrap`) has them by the converter's forwarders, and the type generator
+    // promotes them (ImplementGenerator.SelectsMethodBelow).
     public HashSet<string> HolderDeclaredMethods = [];
 
     // A GENERIC struct's type-parameter names (`T, U`, no brackets) and its constraint clause. The

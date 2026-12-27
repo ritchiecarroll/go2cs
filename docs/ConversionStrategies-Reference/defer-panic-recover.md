@@ -1911,8 +1911,13 @@ A method promoted from an interface through two or more embeds is bound over tha
 because the member the struct itself has reads the interface only when it runs. A deferred call on an interface field of
 the receiver is not lowered into the `finally`, which would read the field at exit.
 
-A method value whose result is discarded, `_ = c.Close`, panics in Go too. C# drops a delegate nothing uses, and the
-check with it, so the receiver takes `builtin.nonnil` there as well.
+A method value of a nil interface panics in Go where it is taken, called or not. C# makes the same check when it creates the
+delegate, but drops a delegate nothing uses, and the check with it. So the receiver takes `builtin.nonnil` as well where the
+value is discarded, `_ = c.Close`, or goes to a local variable that no statement after it surely reads
+(`droppedMethodValues`): `var f = builtin.nonnil(c).Close;`. A method value promoted from an embedded interface binds over that
+interface, `var f = s.Reader.Read;`, since the member the struct itself has reads it only when it runs. Where the interface
+lies below a field that another package does not export, golib reads it: `builtin.nonnilEmbed(h, "hidden").Decode`. (Guarded by
+the `NilInterfaceMethodValue` behavioral test.)
 
 Three differences remain. Go evaluates the arguments of `defer c.Put(f())` before it finds `c` nil, so `f` runs; here the
 receiver is checked first, and `f` does not. And a method promoted through an unexported embed of another package binds

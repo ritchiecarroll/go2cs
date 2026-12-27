@@ -471,8 +471,10 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 			return refusePackage(options, diagnosticGenericNamedPointerRefused, refusal)
 		}
 
-		// ...and a defined type over another package's alias of a func, pointer or struct type, which no emitter
-		// declares from its go/types type (definedOverAliasTargetRefusal.go).
+		// ...and a defined type over another package's alias of a func or struct type whose literal cannot be
+		// written here, in the alias's place (aliasTargetLiteral.go, definedOverAliasTargetRefusal.go).
+		writeAliasTargetLiterals(pkg)
+
 		if refusal := refuseDefinedOverAliasTargets(pkg); refusal != nil {
 			refusal.report()
 			return refusePackage(options, diagnosticDefinedOverAliasTargetRefused, refusal)

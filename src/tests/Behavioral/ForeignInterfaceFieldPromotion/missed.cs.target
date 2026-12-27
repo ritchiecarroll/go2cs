@@ -175,7 +175,7 @@ internal static partial void missed() {
 
     lib.Decoder d = new hidden(h), e = new besideжDecoder(Ꮡ(new beside(far, new mine(new lib.V(N: 5)))));
     lib.Writer w = new byPointer(new lib.ByPointer(Counter: Ꮡ(new lib.Counter())));
-    var f = new hidden(h).Hidden.Decode;
+    var f = builtin.nonnilEmbed(new hidden(h).Hidden, "decoder").Decode;
     var g = ((Func<hidden, @string>)((p0) => p0.Hidden.Decode()));
     fmt.Println(d.Decode(), e.Decode(), w.Write(), w.Write(), f(), g(new hidden(h)), ((Func<beside, @string>)((p0) => p0.mine.V.Decode()))(new beside(far, new mine(new lib.V(N: 6)))));
 }

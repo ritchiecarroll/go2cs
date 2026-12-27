@@ -850,19 +850,26 @@ func writePackageInfoFile(packageInfoFileName string, mergeExisting bool) error 
 				closed = "Closed = true, "
 			}
 
+			// Its proxy's name, where two pairs would share the plain one (proxyNameCollisions.go).
+			proxyName := ""
+
+			if nonSelf && proxy[2] != "" {
+				proxyName = fmt.Sprintf(", ProxyName = \"%s\"", proxy[2])
+			}
+
 			if genericElement {
 				// The self-referential form names the interface's definition, which the generator closes over the proxy.
 				if !nonSelf {
 					interfaceRef += "<>"
 				}
 
-				lines.Add(fmt.Sprintf("[assembly: GoImplement(%s, typeof(%s), %sConstraintProxy = true)]", elementRef, interfaceRef, closed))
+				lines.Add(fmt.Sprintf("[assembly: GoImplement(%s, typeof(%s), %sConstraintProxy = true%s)]", elementRef, interfaceRef, closed, proxyName))
 				continue
 			}
 
 			// A non-self record names the interface as it is: there is no type parameter to close over a placeholder.
 			if nonSelf {
-				lines.Add(fmt.Sprintf("[assembly: GoImplement<%s, %s>(%sConstraintProxy = true)]", elementRef, interfaceRef, closed))
+				lines.Add(fmt.Sprintf("[assembly: GoImplement<%s, %s>(%sConstraintProxy = true%s)]", elementRef, interfaceRef, closed, proxyName))
 				continue
 			}
 

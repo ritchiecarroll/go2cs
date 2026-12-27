@@ -2853,6 +2853,12 @@ function is lifted under that function's prefix, so `type item` in `first` is `f
     return f(Ꮡ(new first_item(Ꮡ(new @base("first value"))))) + " / "u8 + one<first_itemжNamerᴾ>(Ꮡ(new first_item(Ꮡ(new @base("first call")))));
 ```
 
+Where two such pairs of a package would have one name, `*item` under `api.Object` and under `meta.Object`, or the pointers to
+two packages' `Node` under one constraint, each name takes its package, `itemжapiꓸObjectᴾ` and `itemжmetaꓸObjectᴾ` (the import
+path stands for it where two of the packages have one name), and the record gives the name to go2cs-gen as `ProxyName`. The
+converter reads the pairs off the package's instantiations before it writes anything (`proxyNameCollisions.go`), so every other
+proxy keeps the plain name. Row: `PointerUnderConstraintsOfOneName`.
+
 A value of an instantiation under a SELF-referential constraint is wrapped the same way when the type parameter is a
 direct parameter. The lambda passes the box, which converts to the self-referential proxy, and casts the result back,
 as a call does:

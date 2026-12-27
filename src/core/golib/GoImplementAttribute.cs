@@ -82,6 +82,12 @@ namespace go;
     public bool ConstraintProxy { get; set; }
 
     /// <summary>
+    /// Gets or sets the name of the class of a <see cref="ConstraintProxy"/>, as on
+    /// <see cref="GoImplementAttribute{TStruct, TInterface}.ProxyName"/>.
+    /// </summary>
+    public string? ProxyName { get; set; }
+
+    /// <summary>
     /// Gets or sets flag indicating a <see cref="ConstraintProxy"/> whose generic interface keeps the type arguments
     /// the record writes, as on <see cref="GoImplementAttribute{TStruct, TInterface}.Closed"/>: a <c>GoTypeParameterN</c>
     /// placeholder among them (<c>typeof(mover&lt;GoTypeParameter0&gt;)</c>) is the type definition's Nth parameter.
@@ -169,6 +175,13 @@ namespace go;
     /// its open definition and closes it over the proxy itself.
     /// </summary>
     public bool ConstraintProxy { get; set; }
+
+    /// <summary>
+    /// Gets or sets the name of the class of a <see cref="ConstraintProxy"/>, where two of the assembly would have the same
+    /// name: <c>*item</c> under <c>api.Object</c> and under <c>meta.Object</c> are <c>itemжapiꓸObjectᴾ</c> and
+    /// <c>itemжmetaꓸObjectᴾ</c>. Unset, the class is named from the two types alone.
+    /// </summary>
+    public string? ProxyName { get; set; }
 
     /// <summary>
     /// Gets or sets flag indicating this records a CLOSED CARRIER: <c>TStruct</c> is ONE instantiation

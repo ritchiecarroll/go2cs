@@ -970,12 +970,12 @@ from another package the call names the struct's own member, which forwards to t
 
 The same holds in three other places that named the field:
 
-- A method value through a pointer, `decode := d.Decode`, binds over the struct value, whose copy carries the interface
-  value Go saves when it makes the method value:
+- A method value, `decode := d.Decode`, binds over the struct value, whose copy carries the interface value Go saves when it
+  makes the method value. Go panics there for a nil interface, so golib reads the field first:
 
 <!-- source: src/tests/Behavioral/PromotedThroughHiddenEmbed/main.cs.target:31 -->
 ```csharp
-    var decode = d.Value.Decode;
+    var decode = builtin.nonnilEmbed(d.Value, "decoderI").Decode;
 ```
 
 - A value adapter, when the struct meets an interface of the calling package, forwards to `m_value.Decode(v)`.
@@ -985,8 +985,7 @@ The same holds in three other places that named the field:
 The hidden field need not be the interface itself. In `type Handle struct{ decHolder }` with
 `type decHolder struct{ decoderI }`, the first hop is already internal, and every field past it is out of reach too.
 go2cs-gen gives `Handle` a member for each method promoted through `decHolder`, so the emission stops at the FIRST
-hidden field and names the method on the struct it stops at. A call and a method value through a pointer both
-name `Handle`'s own member:
+hidden field and names the method on the struct it stops at. A call and a method value both name `Handle`'s own member:
 
 <!-- source: src/tests/Behavioral/PromotedThroughHiddenEmbed/main.cs.target:55 -->
 ```csharp
@@ -1017,7 +1016,7 @@ The struct the walk stops at may be EXPORTED, embedded by a struct of the callin
 every emission walks that far and names `Handle`'s own member: a call and a method value, on a value or through a
 pointer, and a method expression.
 
-<!-- source: src/tests/Behavioral/PromotedThroughExportedForeignEmbed/main.cs.target:219 -->
+<!-- source: src/tests/Behavioral/PromotedThroughExportedForeignEmbed/main.cs.target:264 -->
 ```csharp
     fmt.Println(o.Value.Handle.Decode(), ov.Handle.Decode(), o.Value.Handle.N(), ov.Handle.N());
 ```
@@ -1037,8 +1036,10 @@ assembly cannot reach. `type H struct{ lib.Hidden }` over `Hidden{namer}` is the
 looks one level past the foreign struct before it forwards. In `struct{ lib.Handle; L }` with `L struct{ X }`, X's
 `Decode` is at depth 2 and `Handle`'s at 3, so Go calls X's, and the adapters do too. A method of the calling package
 two or more levels below the foreign struct cannot be ranked against the hidden depth, and neither can a second
-foreign struct's member, at the same level or further down; go2cs-gen refuses the record with GO2CS0003 rather than
-guess
+foreign struct's member, at the same level or further down. The converter knows Go's selection, and where the walk cannot
+rank it writes the struct a forwarder of its own, marked with its depth (`unwrittenPromotions.go`); the record calls that
+one, or a method the struct declares itself. A struct with neither, converted by an older go2cs, is refused with GO2CS0003
+rather than guessed at
 (see [Known issues](../KnownIssues.md#a-method-promoted-behind-another-packages-hidden-fields-beside-a-deeper-local-one-is-refused)).
 The walk reads each embed by its resolved type, so a generic embed (`struct{ lib.Handle; Gn[int] }` with
 `Gn[T] struct{ X }`) and an alias embed (`L6 struct{ XA }` with `XA = X`) rank the same way. A forward that assumes

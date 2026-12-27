@@ -944,6 +944,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckDefinedNamedPointer() => CheckTarget("DefinedNamedPointer");
 
     [TestMethod]
+    public void CheckDefinedOverForeignLiteralAlias() => CheckTarget("DefinedOverForeignLiteralAlias");
+
+    [TestMethod]
     public void CheckDefinedOverForeignNamedMap() => CheckTarget("DefinedOverForeignNamedMap");
 
     [TestMethod]
@@ -3071,6 +3074,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckNilFuncTypeSwitch() => CheckTarget("NilFuncTypeSwitch");
 
     [TestMethod]
+    public void CheckNilInterfaceMethodValue() => CheckTarget("NilInterfaceMethodValue");
+
+    [TestMethod]
     public void CheckNilIntoAnyTuples() => CheckTarget("NilIntoAnyTuples");
 
     [TestMethod]
@@ -3572,6 +3578,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckPointerToWitnessedGeneric() => CheckTarget("PointerToWitnessedGeneric");
 
     [TestMethod]
+    public void CheckPointerUnderConstraintsOfOneName() => CheckTarget("PointerUnderConstraintsOfOneName");
+
+    [TestMethod]
     public void CheckPointerUnionNilCompare() => CheckTarget("PointerUnionNilCompare");
 
     [TestMethod]
@@ -3636,6 +3645,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckPromotedImplFieldShadow() => CheckTarget("PromotedImplFieldShadow");
+
+    [TestMethod]
+    public void CheckPromotedInterfaceDepth() => CheckTarget("PromotedInterfaceDepth");
 
     [TestMethod]
     public void CheckPromotedInterfaceMethodExpr() => CheckTarget("PromotedInterfaceMethodExpr");
@@ -4632,6 +4644,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckTwinMapElemStore() => CheckTarget("TwinMapElemStore");
+
+    [TestMethod]
+    public void CheckTwoConstraintsOfOneName() => CheckTarget("TwoConstraintsOfOneName");
 
     [TestMethod]
     public void CheckTwoLevelDefinedStruct() => CheckTarget("TwoLevelDefinedStruct");

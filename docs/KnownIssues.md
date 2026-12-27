@@ -2496,28 +2496,6 @@ Tracked in [#148](https://github.com/ritchiecarroll/go2cs/issues/148).
      (CS1501 in the adapter); both measured. Each half alone is pinned by the seat's rows,
      PromotedMethodNamedLikeStruct and PromotedThroughHiddenEmbed. -->
 
-## <a id="a-method-promoted-behind-another-packages-hidden-fields-beside-a-deeper-local-one-is-refused"></a>A method that another package's struct has from an interface behind an unexported embed is not ranked {#a-method-promoted-behind-another-packages-hidden-fields-beside-a-deeper-local-one-is-refused}
-
-**Symptom.** Package `lib` has `type held struct{ Decoder }` and `type Held struct{ held }`, so `Held` has the method
-`Decode` from an interface behind the unexported embed `held`. Your struct embeds `lib.Held` beside an embed that has its
-own `Decode` two or more fields further down: `type S struct{ lib.Held; N }`. A conversion of S to an interface with that
-method (`var d lib.Decoder = s`, by value or by pointer) does not build: go2cs-gen reports error GO2CS0003 at S's
-implementation record and names the method. Where the program only asserts the interface from an `any`, the assertion can
-fail or reach the deeper method.
-
-**Cause.** go2cs-gen writes the interface's forward for S, and cannot see how deep `Held`'s method sits: the field
-between them is internal to `lib`'s assembly, and an interface's method carries no depth. So it refuses the record. A
-method that a struct declares carries its depth, and is ranked as in Go.
-
-**Workaround.** Declare the method on S itself, calling the one Go selects:
-`func (s S) Decode() string { return s.Held.Decode() }`.
-
-Tracked in [#148](https://github.com/ritchiecarroll/go2cs/issues/148).
-<!-- 2026-12-23 (C4, truth pass): the refusals of declared methods are cured (claude/c4-promoted-depth-foreign, row
-     PromotedForeignDepth): `struct{ lib.Far; M }` beside a deeper local method, `struct{ lib.Far; lib.Far2 }`, and one of
-     them a field further down now convert and call Go's choice. The refusal is pinned by GenTests
-     ForeignHiddenDepthRankTests. Measured on linux/amd64 beside go run at 1.26.12. -->
-
 ## <a id="an-unnamed-interface-that-embeds-another-and-one-that-writes-its-methods-out-are-two-types"></a>An unnamed interface that embeds another, and one that writes its methods out, are two types {#an-unnamed-interface-that-embeds-another-and-one-that-writes-its-methods-out-are-two-types}
 
 **Symptom.** With `type mover interface{ M(any) }`, the types `[]interface{ mover }` and `[]interface{ M(any) }` are one type in
@@ -3048,36 +3026,31 @@ Tracked in [#149](https://github.com/ritchiecarroll/go2cs/issues/149).
      initialization. The cure (O2, a non-generic layout twin per closing field, exposed as ref slice<T>) is the .5
      seat stacked on this one. -->
 
-## <a id="a-defined-type-over-another-packages-func-or-struct-alias-is-refused"></a>A defined type over another package's func or struct alias is refused {#a-defined-type-over-another-packages-func-or-struct-alias-is-refused}
+## <a id="a-defined-type-over-another-packages-func-or-struct-alias-is-refused"></a>A defined type over another package's func or struct alias is refused where the alias has unexported names {#a-defined-type-over-another-packages-func-or-struct-alias-is-refused}
 
-**Symptom.** Converting a package stops with error `GO2CS2023`, naming each declaration of a defined type over an
-alias of a func or struct literal type that the package does not declare itself:
+**Symptom.** Converting a package stops with error `GO2CS2023`, naming each declaration of a defined type over another
+package's alias of a func or struct literal type, where that literal has a field, a method or a type that the other package does
+not export:
 
 ```go
 // package lib
-type FA = func(int) bool
-type STA = struct{ M int }
+type STA = struct{ M, count int }
+type FA = func(hidden) bool
 
 // package main
-type DF lib.FA
 type DST lib.STA
+type DF lib.FA
 ```
 
-A same-package alias of such an alias (`type A = lib.FA; type DF A`), an alias reached through a dot import, and an
-instantiated generic alias (`type DF lib.G[int]` with `type G[T any] = func(T) bool`) are refused the same way.
+**Cause.** go2cs declares a defined type over an alias as it declares the type over the literal the alias names: `type DF
+func(int) bool` is a delegate, `type DST struct{ M int }` a struct with its field. The names above cannot be written in this
+package, in Go as in C#, and a wrapper of the alias could not be called or have its fields read. So go2cs refuses it.
 
-**Cause.** go2cs declares a defined type over an alias exactly as it declares the type over the literal the alias
-names (`type DF func(int) bool` is a delegate, `type DST struct{ M int }` a struct with its field). For a func or
-struct, it builds that declaration from the literal's own syntax, which only the package that declares the alias
-holds. Declared from the alias's spelling instead, the type was a wrapper that could not be called or have its fields
-read, and the package did not compile, so go2cs refuses it. A pointer is not refused: a defined type over any named
-pointer type, an alias included, declares its pointer struct from the go/types target.
+**Workaround.** Declare the type in the package of the alias, or export the names.
 
-A same-package alias of any kind converts, and so does another package's alias of a slice, array, map, chan,
-pointer or interface type.
-
-**Workaround.** Declare the type over the literal (`type DF func(int) bool`), or declare the alias in the package that
-defines the type.
+With go2cs 1.26.12.1 or earlier, every defined type over another package's func or struct alias is refused, unexported names or
+not. That is fixed on master after go2cs 1.26.12.1, in the converter; on 1.26.12.1, declare the type over the literal
+(`type DF func(int) bool`), or declare the alias in the package that defines the type.
 
 Tracked in [#116](https://github.com/ritchiecarroll/go2cs/issues/116).
 
@@ -3087,6 +3060,9 @@ Tracked in [#116](https://github.com/ritchiecarroll/go2cs/issues/116).
      so no package converted today is refused. P3's full read (205455Z) found the pointer was never this class: base
      already declared `type LP lib.PA` as `partial class LP /*ж<nint>*/` through visitIdent's definedOverNamedPointer,
      written through; it left the refusal, and the row's LP line pins it. -->
+<!-- 2026-12-27 (C4, claude/c4-fix-defined-over-foreign-alias; issue 116): the literal is written from the go/types type
+     (aliasTargetLiteral.go) and takes the alias's place before the conversion. Row DefinedOverForeignLiteralAlias;
+     TestDefinedOverAliasTargetRefused has the refusals that are left. -->
 
 ## <a id="a-constraint-that-has-a-method-and-another-packages-type-does-not-build"></a>A constraint that has a method and a type of another package does not build {#a-constraint-that-has-a-method-and-another-packages-type-does-not-build}
 
@@ -3506,24 +3482,6 @@ Tracked in [#193](https://github.com/ritchiecarroll/go2cs/issues/193).
 <!-- 2026-12-27 (C2, J456), found while preparing issue 154. Read with the published 1.26.12.1 and at c2aaed2f20, and with 1.26.11.1
      and its own packages, linux/amd64, beside go1.26.12. The three workarounds (the literal, new and *p, the named result) equal Go
      with 1.26.12.1. The cure is on claude/c2-zero-of-a-generic-struct-under-a-method-constraint, for the release after 1.26.12.2. -->
-
-## <a id="generic-functions-constrained-by-two-interfaces-of-one-name-do-not-build"></a>Generic functions constrained by two interfaces of one name, from two packages of one name, do not build {#generic-functions-constrained-by-two-interfaces-of-one-name-do-not-build}
-
-**Symptom.** One package has two generic functions, one constrained by `Object` of `example/a/api` and one by `Object`
-of `example/b/api`, and each takes a generic func type of the same constraint, as in
-`func kindOf[T aapi.Object](list la.ListFunc[T]) string`. Go builds it. The converted project does not build: the
-compiler reports, for the second function, that a type `itemжapiꓸObjectΔshape` or `apiꓸObjectΔshape` lacks a method.
-
-**Cause.** The helper types that stand for a constraint of another package are named from that package's name and the
-interface's name, not from its import path, so the two constraints share one name and only the first is declared.
-
-**Workaround.** Declare the second constraint in the converting package, `type bObject interface{ bapi.Object }`, and
-constrain the function with it, or move one of the two functions to a package of its own.
-
-Tracked in [#117](https://github.com/ritchiecarroll/go2cs/issues/117).
-<!-- 2026-12-22 (C2, COORD 20261220T193306Z item 4: loud, older, a KnownIssues line now and the cure post-.5). A measured
-     CS0535 x4 with both carriers in one test package. The recursive conversion reproduces it with the carriers in a
-     main package: package_info.cs declares apiꓸObjectΔshape once, with a/api's method alone. -->
 
 ## <a id="some-assertions-to-a-type-that-holds-an-array-ignore-its-length"></a>Some assertions to a type that holds an array ignore its length {#some-assertions-to-a-type-that-holds-an-array-ignore-its-length}
 
@@ -4366,72 +4324,6 @@ Tracked in [#142](https://github.com/ritchiecarroll/go2cs/issues/142).
      The two plain-function arms are what train 29's function refusals name; the first of them is the ruled
      follow-up. The working shape, a function that hands P to a generic type whose methods use P as a value, is the
      behavioral row PointerCoreTypeDynamic, which lands with the seated branch. -->
-
-## <a id="a-method-value-through-a-nil-embedded-interface-panics-late"></a>A method value promoted from another package's unexported nil interface panics at the call, not where it is taken {#a-method-value-through-a-nil-embedded-interface-panics-late}
-
-**Symptom.** A struct of another package embeds an unexported interface, and the interface is nil. In Go, taking the
-value of a method that the struct has from that interface panics where the value is taken. The converted program takes
-the value, which is not nil, and panics only if the value is called:
-
-```go
-// package codec: type decoder interface{ Decode() string }; type Handle struct{ decoder }
-
-var keep func() string
-
-func main() {
-	defer func() { fmt.Println("panic:", recover() != nil) }()
-	var h codec.Handle
-	keep = h.Decode // Go panics here
-	fmt.Println("no panic at the bind", keep != nil)
-}
-```
-
-Go prints `panic: true`. The converted program prints:
-
-```
-no panic at the bind true
-panic: false
-```
-
-Through a pointer to the struct it is the same.
-
-**With go2cs 1.26.12.2 or earlier** a method value by value, `keep = s.Speak` for `type S struct{ Speaker }`, did the
-same for every struct that embeds an interface: the program's own, and another package's with an exported interface.
-In go2cs 1.26.11.1 the forms through a pointer do not build (CS1061). In the release after 1.26.12.2 the program panics
-where the value is taken. On an older release take the method value through the field: `keep = s.Speaker.Speak`.
-
-**Cause.** The converted program takes the method value from the interface in the field. It cannot name an unexported
-field of another package, so there it binds the method that go2cs generates on the struct to pass the call on, and that
-method reads the interface when it runs.
-
-**Workaround.** Test the field before the method value is taken, with a method of that package or with `reflect`:
-
-```go
-// in the package that declares Handle
-func (h Handle) Set() bool { return h.decoder != nil }
-```
-
-```go
-if !h.Set() { // or: reflect.ValueOf(h).Field(0).IsNil()
-	panic("no decoder")
-}
-keep = h.Decode
-```
-
-<!-- 2026-12-27 (P3, J428, COORD 20261227T030321Z; found with J427). Run on linux/amd64 with the converter of
-     591e2f7899 and the published 1.26.12.1 packages, and with the published 1.26.11.1, beside go1.26.12, Release,
-     three runs each. The program above prints the two lines on both. A 23-line program on 1.26.12.1: the method
-     value by value of the program's own struct, of another package's struct with an exported interface and of one
-     with an unexported interface does not panic, and neither does the last of these through a pointer; the own
-     struct and the exported interface through a pointer panic as in Go; a value that is bound and then called
-     prints its line and panics at the call. The workarounds (by the field for the own struct and the exported
-     interface, by value and by pointer; a method of the package; reflect) give Go's lines, nil and set. On
-     1.26.11.1 that program stops at four CS1061, one for each method value through a pointer; without those lines
-     it differs from Go by value as 1.26.12.1 does, and the workarounds give Go's lines. Not measured: Native AOT,
-     other platforms.
-     2026-12-27 (P5, claude/p5-embedded-iface-on-p1): the forms with a field that the package can name are cured, the
-     converter writes `keep = s.Speaker.Speak` (promotedInterfacePath, src/go2cs/convSelectorExpr.go). An 18-form program
-     beside go1.26.12, linux/amd64, Debug: the two forms of the unexported interface differ, by value and by pointer. -->
 
 ## <a id="value-holder-of-a-generic-interface-at-a-pointer"></a>A generic interface used only as a constraint, met at a pointer {#value-holder-of-a-generic-interface-at-a-pointer}
 **Symptom.** `func size[E key, D holder[E]](d D) int`, with `type holder[E key] interface{ Key() E }`, does not work
@@ -6324,7 +6216,7 @@ the method Go selects sits behind another embed (`mine`), not in a struct that S
 **Workaround on 1.26.12.1.** Declare the method on S, `func (s S) Decode() string { return s.mine.Decode() }`, or put `lib.Far` in a struct
 of your own, `type far struct{ lib.Far }`, and embed that. Either one also makes the conversion build. If the struct with
 the interface sits behind an unexported embed, see also
-[the entry above](#a-method-promoted-behind-another-packages-hidden-fields-beside-a-deeper-local-one-is-refused).
+[the entry on such an interface](#a-method-promoted-behind-another-packages-hidden-fields-beside-a-deeper-local-one-is-refused).
 
 Tracked in [#83](https://github.com/ritchiecarroll/go2cs/issues/83).
 <!-- 2026-12-25 (R, claude/r-sealed-note; J268): found by claude/r-probe-programs cases/promotion/g14. Each form and both
@@ -7777,8 +7669,8 @@ Tracked in [#176](https://github.com/ritchiecarroll/go2cs/issues/176).
 your own `M` has another `Dec` one field further down. `s.Dec()` is right, but `lib.Ask(s)`, which takes an interface with
 that method, calls the deeper one, **with no message**.
 
-**Fix.** Fixed in go2cs 1.26.12.1; re-convert with it. One form is left, and is refused: see
-[the open entry](#a-method-promoted-behind-another-packages-hidden-fields-beside-a-deeper-local-one-is-refused).
+**Fix.** Fixed in go2cs 1.26.12.1; re-convert with it. One form was left, and refused: see
+[its entry](#a-method-promoted-behind-another-packages-hidden-fields-beside-a-deeper-local-one-is-refused).
 
 **Workaround on 1.26.11.1.** Declare the method on S: `func (s S) Dec() string { return s.Far.Dec() }`.
 <!-- 2026-12-23 (C4, truth pass): row PromotedForeignDepth (claude/c4-promoted-depth-foreign). Each line was built and run
@@ -10364,10 +10256,10 @@ Tracked in [#55](https://github.com/ritchiecarroll/go2cs/issues/55).
      2026-12-26, cured by claude/p5-i12-i43-nil-dereference: the box of an embedded nil pointer refuses a field's address
      (src/core/golib/ж.Views.cs). Guard: behavioral row NilEmbeddedPointerAddress. -->
 
-## <a id="a-method-value-of-a-nil-interface-that-is-never-used-does-not-panic"></a>With go2cs 1.26.12.2 or earlier, a method value taken from a nil interface and never used does not panic {#a-method-value-of-a-nil-interface-that-is-never-used-does-not-panic}
+## <a id="a-method-value-of-a-nil-interface-that-is-never-used-does-not-panic"></a>With go2cs 1.26.12.1 or earlier, a method value taken from a nil interface and never used does not panic {#a-method-value-of-a-nil-interface-that-is-never-used-does-not-panic}
 
-**Symptom.** In Go, taking a method value from a nil interface panics where the value is taken. A program converted
-with go2cs 1.26.12.2 or earlier and built Release did not panic there when nothing read the value afterwards:
+**Symptom.** In Go, taking a method value from a nil interface panics where the value is taken. A converted program,
+built Release, does not panic there when nothing reads the value afterwards:
 
 ```go
 type Speaker interface{ Speak() }
@@ -10381,15 +10273,25 @@ func main() {
 }
 ```
 
-Go prints `panic: true`. The converted program printed `no panic at the bind` and `panic: false`. The same held for an
-interface in a struct field, `f := w.sp.Speak`, and for an embedded interface named by its field,
-`f := z.Speaker.Speak`. Where the program read the value, and in a Debug build, the panic came where Go's does.
+Go prints `panic: true`. The converted program prints:
 
-**Fixed in the release after 1.26.12.2**, except in a generic function that takes the method value from a type
-parameter's variable: `func bind[S Speaker](s S) { f := s.Speak; _ = f }`, called as `bind[Speaker](nil)`, still
-returns without the panic.
+```
+no panic at the bind
+panic: false
+```
 
-**Workaround.** Where the program relies on the panic, test the interface before the method value is taken:
+The same holds for an interface in a struct field, `f := w.sp.Speak`, and for an embedded interface named by its
+field, `f := z.Speaker.Speak`. Where the program reads the value, the panic comes where Go's does: a call, a
+comparison with nil, a store, a return, an argument, a `defer`, and a use on a path that the run does not take.
+`_ = s.Speak`, without the local, panics as in Go; in go2cs 1.26.11.1 it did not. In every other form 1.26.11.1 is
+the same. A Debug build panics as Go does.
+
+**Cause.** The statement converts to `var f = s.Speak;`, a C# delegate over the interface value. The check for a nil
+interface is part of making the delegate, and an optimized build drops a delegate that nothing reads.
+
+Fixed on master after go2cs 1.26.12.1, in the converter: convert the module again.
+
+**Workaround on 1.26.12.1.** Where the program relies on the panic, test the interface before the method value is taken:
 
 ```go
 if s == nil {
@@ -10397,8 +10299,6 @@ if s == nil {
 }
 f := s.Speak
 ```
-
-In the generic function the test is `if any(s) == nil`.
 
 <!-- 2026-12-27 (P3, J427, COORD 20261227T030321Z; found reading P5's claude/p5-jan-embedded-iface for the next release).
      Run on linux/amd64 with the converter of 591e2f7899 and the published 1.26.12.1 packages, and with the published
@@ -10409,10 +10309,175 @@ In the generic function the test is `if any(s) == nil`.
      a slice, in a package variable, returned, passed on, called, deferred, the embedded interface by its field):
      three lines differ on 1.26.12.1, each one bound and never used. The workaround was run for the variable and for
      the field, nil and set, on both releases. The 12-line program built Debug on the 1.26.12.1 packages prints Go's
-     12 lines. Not measured: Native AOT, other platforms.
-     2026-12-27, cured by claude/p5-unused-method-value: the converted bind is `var f = builtin.nonnil(s).Speak;` where
-     nothing but `_ =` reads the local (src/go2cs/discardedDereference.go). Guard: behavioral row
-     NilDereferenceOfUnusedValue, methodvalues.go. -->
+     12 lines. Not measured: Native AOT, other platforms. -->
+<!-- 2026-12-27 (C4, claude/c4-fix-nil-interface-method-value; issue 206): the receiver takes builtin.nonnil where no statement after
+     the store surely reads the variable (droppedMethodValues.go; TestDroppedMethodValues). Row NilInterfaceMethodValue. -->
+
+## <a id="a-method-value-through-a-nil-embedded-interface-panics-late"></a>With go2cs 1.26.12.1 or earlier, a method value promoted from a nil embedded interface panics at the call, not where it is taken {#a-method-value-through-a-nil-embedded-interface-panics-late}
+
+**Symptom.** A struct embeds an interface, and the interface is nil. In Go, taking the value of a method that the
+struct has from that interface panics where the value is taken. The converted program takes the value, which is not
+nil, and panics only if the value is called:
+
+```go
+type Speaker interface{ Speak() string }
+
+type S struct{ Speaker }
+
+var keep func() string
+
+func main() {
+	defer func() { fmt.Println("panic:", recover() != nil) }()
+	var s S
+	keep = s.Speak // Go panics here
+	fmt.Println("no panic at the bind", keep != nil)
+}
+```
+
+Go prints `panic: true`. The converted program prints:
+
+```
+no panic at the bind true
+panic: false
+```
+
+The struct can be the program's own or another package's, and the interface exported or not. Through a pointer to
+the struct, `ps.Speak`, the panic comes where Go's does, unless the struct is another package's and the interface is
+unexported there. In go2cs 1.26.11.1 the forms by value are the same, and the forms through a pointer do not build
+(CS1061).
+
+**Cause.** `s.Speak` binds the method that go2cs generates on the struct to pass the call on to the embedded
+interface. That method reads the interface when it runs, so nothing reads it where the value is taken.
+
+Fixed on master after go2cs 1.26.12.1, in the converter and the packages: convert the module again, with both.
+
+**Workaround on 1.26.12.1.** Where the program can name the embedded field, take the method value through it:
+
+```go
+keep = s.Speaker.Speak
+```
+
+Where the interface is unexported in another package, test the field before the method value is taken, with a method
+of that package or with `reflect`:
+
+```go
+// in the package that declares Handle
+func (h Handle) Set() bool { return h.decoder != nil }
+```
+
+```go
+if !h.Set() { // or: reflect.ValueOf(h).Field(0).IsNil()
+	panic("no decoder")
+}
+keep = h.Decode
+```
+
+<!-- 2026-12-27 (P3, J428, COORD 20261227T030321Z; found with J427). Run on linux/amd64 with the converter of
+     591e2f7899 and the published 1.26.12.1 packages, and with the published 1.26.11.1, beside go1.26.12, Release,
+     three runs each. The program above prints the two lines on both. A 23-line program on 1.26.12.1: the method
+     value by value of the program's own struct, of another package's struct with an exported interface and of one
+     with an unexported interface does not panic, and neither does the last of these through a pointer; the own
+     struct and the exported interface through a pointer panic as in Go; a value that is bound and then called
+     prints its line and panics at the call. The workarounds (by the field for the own struct and the exported
+     interface, by value and by pointer; a method of the package; reflect) give Go's lines, nil and set. On
+     1.26.11.1 that program stops at four CS1061, one for each method value through a pointer; without those lines
+     it differs from Go by value as 1.26.12.1 does, and the workarounds give Go's lines. Not measured: Native AOT,
+     other platforms. -->
+<!-- 2026-12-27 (C4, claude/c4-fix-nil-interface-method-value; issue 207): the method group binds over the interface itself, walked from
+     the struct (promotedInterfacePath); below a field that another package hides golib reads it (builtin.nonnilEmbed). Row
+     NilInterfaceMethodValue. Native AOT not run. -->
+
+## <a id="a-method-promoted-behind-another-packages-hidden-fields-beside-a-deeper-local-one-is-refused"></a>With go2cs 1.26.12.1 or earlier, a method that another package's struct has from an interface it embeds is not ranked {#a-method-promoted-behind-another-packages-hidden-fields-beside-a-deeper-local-one-is-refused}
+
+**Symptom.** Package `lib` has `type held struct{ Decoder }` and `type Held struct{ held }`, so `Held` has the method
+`Decode` from an interface behind the unexported embed `held`. Your struct embeds `lib.Held` beside an embed that has its
+own `Decode` two or more fields further down: `type S struct{ lib.Held; N }`. A conversion of S to an interface with that
+method (`var d lib.Decoder = s`, by value or by pointer) does not build: go2cs-gen reports error GO2CS0003 at S's
+implementation record and names the method. Where the program only asserts the interface from an `any`, the assertion can
+fail or reach the deeper method.
+
+The embed need not be unexported. With `type Open struct{ Decoder }` in `lib`, `type S struct{ lib.Open; N }` is refused the
+same way, and so is `struct{ *lib.Open; N }`; a generic function's call, `show(s)` over `func show[T lib.Decoder](x T)`, needs
+the same conversion. Over a type of your own that is defined as that struct, `type F lib.Open` and `struct{ F; N }`, the build
+stops with CS0121 instead. In these the assertion from an `any` is right.
+
+**Cause.** go2cs-gen writes the interface's forward for S, and does not know how deep the method of `Held` or `Open` sits: an
+interface's method carries no depth, and a field between them can be internal to `lib`'s assembly. So it refuses the record. A
+method that a struct declares carries its depth, and is ranked as in Go.
+
+Fixed on master after go2cs 1.26.12.1: the converter writes the struct a forwarder for the method that Go selects, with its depth,
+and go2cs-gen calls it, or a method that S declares itself. Convert the module again, with the new packages.
+
+**Workaround on 1.26.12.1.** Convert by an assertion, `var d lib.Decoder = any(s).(lib.Decoder)`. Or embed the package's struct through one
+of your own that declares the method: `type held struct{ lib.Held }` with
+`func (h held) Decode() string { return h.Held.Decode() }`, and `type S struct{ held; N }`. Declaring the method on S itself,
+as the error message advises, does not help: the record is refused all the same.
+
+<!-- 2026-12-23 (C4, truth pass): the refusals of declared methods are cured (claude/c4-promoted-depth-foreign, row
+     PromotedForeignDepth): `struct{ lib.Far; M }` beside a deeper local method, `struct{ lib.Far; lib.Far2 }`, and one of
+     them a field further down now convert and call Go's choice. The refusal is pinned by GenTests
+     ForeignHiddenDepthRankTests. Measured on linux/amd64 beside go run at 1.26.12. -->
+<!-- 2026-12-27 (C4, claude/c4-ki-148; found by A's reviewer, COORD): the exported embed. Six structs, each converted by value, by
+     pointer and through a constraint, beside go run at 1.26.12, linux/amd64, with the published 1.26.12.1 and with a converter of
+     January's: lib.Open by value and by pointer, an unexported embed and one beside a deeper interface are refused, a type
+     defined over lib.Open stops with CS0121, and one whose own method is nearer is not refused. By assertion alone all twelve
+     values are Go's. The entry's workaround until now, the method on S, was tried too, on lib.Held and lib.Open: refused. The two
+     above print Go's answers with 1.26.12.1. -->
+<!-- 2026-12-27 (C4, claude/c4-fix-unranked-promotion; issue 148): row PromotedInterfaceDepth; GenTests ForeignHiddenDepthRankTests
+     (AStructThatHoldsTheMemberItselfIsNotRefused). A struct without the converter's forwarder, converted by 1.26.12.1, stays refused. -->
+
+## <a id="a-pointer-for-two-constraints-of-one-name-does-not-build"></a>With go2cs 1.26.12.1 or earlier, a pointer used for two constraints of one name, from two packages, does not build {#a-pointer-for-two-constraints-of-one-name-does-not-build}
+
+**Symptom.** One package calls two generic functions with the same pointer type, and their constraints are interfaces of one
+name from two packages, whatever the packages are called:
+
+```go
+func one[T api.Object](t T) string  { return t.Namea() }
+func two[T meta.Object](t T) string { return t.Nameb() }
+
+one(i) // i is an *item
+two(i)
+```
+
+Go builds it. The converted project does not build: CS0102, "already contains a definition for 'itemжObjectᴾ'", with CS0111
+and CS0579 beside it. The functions may be another package's. A value type is right, and so is a pointer where the function
+takes the constraint through a slice or a func type.
+
+**Cause.** The class that carries the pointer into such a function is named from the pointer's type and the interface's name,
+without the interface's package, so the two constraints share one class.
+
+Fixed on master after go2cs 1.26.12.1, in the converter and the packages: convert the module again with both.
+
+**Workaround on 1.26.12.1.** Where the function is yours, declare one of the constraints under a name of its own,
+`type metaObject interface{ meta.Object }`, and constrain the function with it.
+
+<!-- 2026-12-27 (C4): found beside issue 117 with one program of the shape above, on linux/amd64 beside go run at 1.26.12: fails with the
+     published 1.26.12.1 and with January's converter; the workaround and the value type print Go's answers with both. The name is
+     nonSelfConstraintProxyFor's (nonSelfConstraintProxy.go) and EmitConstraintProxy's (ImplementGenerator.cs). -->
+<!-- 2026-12-27 (C4, claude/c4-fix-proxies-of-one-name; J487): the name takes the package where two pairs of a package would meet
+     (proxyNameCollisions.go), and the record gives it to go2cs-gen (ProxyName). Two packages' types of one name under one constraint
+     are the same case. Row PointerUnderConstraintsOfOneName. -->
+
+## <a id="generic-functions-constrained-by-two-interfaces-of-one-name-do-not-build"></a>With go2cs 1.26.12.1 or earlier, generic functions constrained by two interfaces of one name, from two packages of one name, do not build {#generic-functions-constrained-by-two-interfaces-of-one-name-do-not-build}
+
+**Symptom.** One package has two generic functions, one constrained by `Object` of `example/a/api` and one by `Object`
+of `example/b/api`, and each takes a generic func type of the same constraint, as in
+`func kindOf[T aapi.Object](list la.ListFunc[T]) string`. Go builds it. The converted project does not build: the
+compiler reports, for the second function, that a type `itemжapiꓸObjectΔshape` or `apiꓸObjectΔshape` lacks a method. For a pointer the conversion can stop first, with error `GO2CS2013`.
+
+**Cause.** The helper types that stand for a constraint of another package are named from that package's name and the
+interface's name, not from its import path, so the two constraints share one name and only the first is declared.
+
+Fixed on master after go2cs 1.26.12.1, in the converter: convert the module again.
+
+**Workaround on 1.26.12.1.** Declare the second constraint in the converting package, `type bObject interface{ bapi.Object }`, and
+constrain the function with it, or move one of the two functions to a package of its own.
+
+<!-- 2026-12-22 (C2, COORD 20261220T193306Z item 4: loud, older, a KnownIssues line now and the cure post-.5). A measured
+     CS0535 x4 with both carriers in one test package. The recursive conversion reproduces it with the carriers in a
+     main package: package_info.cs declares apiꓸObjectΔshape once, with a/api's method alone. -->
+<!-- 2026-12-27 (C4, claude/c4-fix-two-constraints-of-one-name; issue 117): where the package imports two packages of one name that
+     both declare the type, the import path stands for the package (shapeWitnessElemName). Row TwoConstraintsOfOneName. -->
 
 ## <a id="a-nil-pointer-dereference-whose-value-is-not-used-does-not-panic"></a>With go2cs 1.26.12.2 or earlier, a nil pointer dereference whose value is not used does not panic {#a-nil-pointer-dereference-whose-value-is-not-used-does-not-panic}
 

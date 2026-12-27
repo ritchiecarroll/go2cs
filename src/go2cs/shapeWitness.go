@@ -6689,8 +6689,9 @@ func shapeWitnessPackagePath(obj types.Object) string {
 // shapeWitnessElemName is a pair witness's leading name for its element: the type's own name in its own package, and
 // `<package>ꓸ<type>` (TypeAliasDot, the converter's imported-type alias spelling, `ecdhꓸCurve`) for another package's.
 // Go accepts a type of this package spelled that way; go2cs refuses it (GO2CS2015, ꓸ being a marker letter), and
-// shapeWitnessPairOwners refuses first any pair two elements would share: such a local type beside the foreign one, or
-// two imported packages of one name declaring one type name.
+// shapeWitnessPairOwners refuses first any pair two elements would share, such as a local type beside the foreign one. Where
+// pkg imports two packages of one name that both declare the type, the import path stands for the package
+// (`example_com_b_apiꓸObject`). An importer that names pkg's witness reads the same from pkg's imports.
 func shapeWitnessElemName(obj types.Object, pkg *types.Package) string {
 	name := getSanitizedIdentifier(obj.Name())
 
@@ -6698,7 +6699,34 @@ func shapeWitnessElemName(obj types.Object, pkg *types.Package) string {
 		return name
 	}
 
+	for _, imported := range pkg.Imports() {
+		if imported.Name() != obj.Pkg().Name() || imported.Path() == obj.Pkg().Path() {
+			continue
+		}
+
+		if _, isType := imported.Scope().Lookup(obj.Name()).(*types.TypeName); isType {
+			return pathIdentifier(obj.Pkg().Path()) + TypeAliasDot + name
+		}
+	}
+
 	return getSanitizedIdentifier(obj.Pkg().Name()) + TypeAliasDot + name
+}
+
+// pathIdentifier spells an import path as an identifier: each character that is no letter or digit becomes `_`.
+func pathIdentifier(path string) string {
+	name := strings.Map(func(r rune) rune {
+		if unicode.IsLetter(r) || unicode.IsDigit(r) {
+			return r
+		}
+
+		return '_'
+	}, path)
+
+	if startsWithDigit(name) {
+		name = "_" + name
+	}
+
+	return name
 }
 
 // shapeWitnessAccess is the C# accessibility a witness declaration over a type takes: the type's own as EMITTED, so an

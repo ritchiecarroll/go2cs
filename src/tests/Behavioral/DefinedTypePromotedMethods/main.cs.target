@@ -156,7 +156,7 @@ internal static void hiddenInterfaces() {
     }
     fmt.Println(err);
 
-    var value = a.Holder.Hid;
+    var value = builtin.nonnilEmbed(a.Holder, "hidden").Hid;
     var expression = ((Func<DTwice, @string>)(main_package.Hid));
     fmt.Println(value(), expression(f));
 }
