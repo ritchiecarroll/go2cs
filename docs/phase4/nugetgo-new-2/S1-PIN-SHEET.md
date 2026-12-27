@@ -152,7 +152,7 @@ license file and a NOTICE where there is one resolve at it; and VALIDATION.md is
         }
         $ours = @($Kits | Where-Object { $_.Id -eq $k.Id } | ForEach-Object { $_.PV })
         if (@($listed | Where-Object { $_ -notin $ours }).Count) { throw "nuget.org already has $($k.Id) $($listed -join ', '): the ID is not new. Stop and tell COORD" }
-        $license = @(Get-ChildItem "$($k.Dir)\conversion" -File | Where-Object { $_.Name -like 'LICENSE*' -or $_.Name -like 'COPYING*' })[0].Name
+        $license = @(Get-ChildItem "$($k.Dir)\conversion" -File | Where-Object { $_.Name -match '^(LICEN[CS]E|COPYING)' })[0].Name
         $legal = @($license) + @(Get-ChildItem "$($k.Dir)\conversion" -File | Where-Object { $_.Name -like 'NOTICE*' } | ForEach-Object { $_.Name })
         foreach ($f in @('VALIDATION.md') + $legal) {
             try { Invoke-WebRequest "https://raw.githubusercontent.com/$($k.CsRepo)/$tag/$f" -OutFile "$Pub\tag-$($k.Name)-$f" } catch {
