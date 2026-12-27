@@ -6917,7 +6917,8 @@ These issues are fixed and affect only the releases each entry names.
 `s[:h]`, `s[h:]`, `s[0:1:h]` and `"abc"[h:]` with `var h uint64 = 1<<63 + 5` panic as in Go, with another text:
 `slice bounds out of range [:-9223372036854775803]` where Go says
 `slice bounds out of range [:9223372036854775813] with capacity 3`. The same for a `uint` and a `uintptr`. The panic is a
-`runtime.Error` in both, and no bound that Go accepts is refused.
+`runtime.Error` in both, and no bound that Go accepts is refused. In a generic function over `S ~[]E` the text of `s[a:]`
+and `s[:b]` has a place too many as well, for a bound of any type: `[-3::]` where Go says `[-3:]`.
 
 **Fix.** Convert the module again with a later release. **Workaround.** Do not compare the text; `recover` and a test for
 `runtime.Error` work.

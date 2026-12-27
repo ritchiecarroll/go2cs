@@ -6,6 +6,7 @@ using @unsafe = unsafe_package;
 partial class main_package {
 
 partial struct idx /*num:uint64*/;
+partial struct off /*num:int64*/;
 
 internal static void @try(@string what, Action f) { GoFrame ᒐ = default; try {
     defer([GoFunc("try.func1")] () => {
@@ -40,6 +41,17 @@ internal static S arr<E, S>(S s, uint64 hi)
 internal static S arr3<E, S>(S s, uintptr lo, uint64 max)
     where S : /* ~[]E */ ISlice<E>, ISupportMake<S>, ISliceWrap<S, E>, new()
 { return builtin.subslice3<S, E>(s, lo, 2, max); }
+
+internal static slice<S> arrOf<E, S>(S s, idx lo, off hi)
+    where S : /* ~[]E */ ISlice<E>, ISupportMake<S>, ISliceWrap<S, E>, new()
+{ return [builtin.subslice<S, E>(s, (uint64)(lo)), builtin.subslice<S, E>(s, 0, (nint)(hi)), builtin.subslice<S, E>(s, (uint64)(lo), (nint)(hi)), builtin.subslice3<S, E>(s, (uint64)(lo), 2, (nint)(hi))]; }
+
+internal static slice<S> arrInt<E, S, N>(S s, int64 a, uint32 b, N c)
+    where S : /* ~[]E */ ISlice<E>, ISupportMake<S>, ISliceWrap<S, E>, new()
+    where N : /* ~int64 | ~uint64 */ IAdditionOperators<N, N, N>, ISubtractionOperators<N, N, N>, IMultiplyOperators<N, N, N>, IDivisionOperators<N, N, N>, IIncrementOperators<N>, IDecrementOperators<N>, IUnaryNegationOperators<N, N>, IModulusOperators<N, N, N>, IBitwiseOperators<N, N, N>, IShiftOperators<N, int, N>, IEqualityOperators<N, N, bool>, IComparisonOperators<N, N, bool>, new()
+{
+    return [builtin.subslice<S, E>(s, (nint)(a)), builtin.subslice<S, E>(s, 0, (nint)(b)), builtin.subslice<S, E>(s, global::go.golib.SliceBound.Of(c))];
+}
 
 internal static slice<nint> ptr<P>(P p, nuint hi)
     where P : /* ~*[3]int */ ICorePointer<P, array<nint>>
@@ -231,78 +243,106 @@ internal static void main() { GoFrame ᒐ = default; try {
         var x = arr3<nint, names>(nnʗ8, 1, 2);
         fmt.Println(x, cap(x));
     });
+    var nnʗ9 = nn;
+    @try("arr defined", [GoFunc("main.func44")] () => {
+        fmt.Println(arrOf<nint, names>(nnʗ9, 1, 3));
+    });
+    var nnʗ10 = nn;
+    @try("arr defined lo", [GoFunc("main.func45")] () => {
+        arrOf<nint, names>(nnʗ10, i, 3);
+    });
+    var nnʗ11 = nn;
+    @try("arr defined hi", [GoFunc("main.func46")] () => {
+        arrOf<nint, names>(nnʗ11, 1, -3);
+    });
+    var nnʗ12 = nn;
+    @try("arr integers", [GoFunc("main.func47")] () => {
+        fmt.Println(arrInt<nint, names, idx>(nnʗ12, 1, 2, (idx)3), arrInt<nint, names, off>(nnʗ12, 0, 0, (off)0));
+    });
+    var nnʗ13 = nn;
+    @try("arr integer lo", [GoFunc("main.func48")] () => {
+        arrInt<nint, names, idx>(nnʗ13, n, 2, i);
+    });
+    var nnʗ14 = nn;
+    @try("arr of a type parameter", [GoFunc("main.func49")] () => {
+        arrInt<nint, names, idx>(nnʗ14, 1, 2, i);
+    });
+    var nnʗ15 = nn;
+    @try("arr of a signed type parameter", [GoFunc("main.func50")] () => {
+        arrInt<nint, names, off>(nnʗ15, 1, 2, (off)(-7));
+    });
     var sʗ17 = s;
-    @try("gen int", [GoFunc("main.func44")] () => {
+    @try("gen int", [GoFunc("main.func51")] () => {
         _ = gen<nint>(sʗ17, -4);
     });
     var sʗ18 = s;
-    @try("gen idx", [GoFunc("main.func45")] () => {
+    @try("gen idx", [GoFunc("main.func52")] () => {
         _ = gen(sʗ18, i);
     });
     ref var three = ref heap<array<nint>>(array<nint>([1, 2, 3]), out var Ꮡthree);
-    @try("ptr", [GoFunc("main.func46")] () => {
+    @try("ptr", [GoFunc("main.func53")] () => {
         _ = ptr(Ꮡthree, u);
     });
     @unsafe.Pointer up = @unsafe.Pointer.FromPinnedBox(Ꮡthree);
-    @try("view 2", [GoFunc("main.func47")] () => {
+    @try("view 2", [GoFunc("main.func54")] () => {
         _ = @unsafe.Pointer.View<nint>(up, 0, h, 3);
     });
-    @try("view 3", [GoFunc("main.func48")] () => {
+    @try("view 3", [GoFunc("main.func55")] () => {
         _ = @unsafe.Pointer.View<nint>(up, 0, 1, h, 3);
     });
-    @try("view lo", [GoFunc("main.func49")] () => {
+    @try("view lo", [GoFunc("main.func56")] () => {
         _ = @unsafe.Pointer.View<nint>(up, h, 3);
     });
-    @try("view ok", [GoFunc("main.func50")] () => {
+    @try("view ok", [GoFunc("main.func57")] () => {
         var x = @unsafe.Pointer.View<nint>(up, p - ((uintptr)1 << 63) - 6, 3);
         x[0]++;
         fmt.Println(Ꮡthree.Value);
     });
-    @try("element", [GoFunc("main.func51")] () => {
+    @try("element", [GoFunc("main.func58")] () => {
         _ = @unsafe.Pointer.ElementRef<nint>(up, h, 3);
     });
-    @try("element address", [GoFunc("main.func52")] () => {
+    @try("element address", [GoFunc("main.func59")] () => {
         _ = @unsafe.Pointer.Element<nint>(up, p, 3);
     });
-    @try("element ok", [GoFunc("main.func53")] () => {
+    @try("element ok", [GoFunc("main.func60")] () => {
         fmt.Println(@unsafe.Pointer.ElementRef<nint>(up, u - ((nuint)1 << 63) - 4, 3));
     });
     var sʗ19 = s;
-    @try("copy to view", [GoFunc("main.func54")] () => {
+    @try("copy to view", [GoFunc("main.func61")] () => {
         @unsafe.Pointer.CopyInto<nint>(up, h, 3, sʗ19);
     });
     var sʗ20 = s;
-    @try("copy from view", [GoFunc("main.func55")] () => {
+    @try("copy from view", [GoFunc("main.func62")] () => {
         @unsafe.Pointer.CopyFrom<nint>(sʗ20, up, p, 3);
     });
     ref var r = ref heap(new rec(), out var Ꮡr);
     var rʗ1 = r;
-    @try("inline", [GoFunc("main.func56")] () => {
+    @try("inline", [GoFunc("main.func63")] () => {
         copy(rʗ1.b.slice(h), "xy"u8);
     });
     var rʗ2 = r;
-    @try("inline 2", [GoFunc("main.func57")] () => {
+    @try("inline 2", [GoFunc("main.func64")] () => {
         copy(rʗ2.b.slice(1, u), slice<byte>("xy"u8));
     });
     var rʗ3 = r;
-    @try("inline ok", [GoFunc("main.func58")] () => {
+    @try("inline ok", [GoFunc("main.func65")] () => {
         fmt.Println(copy(rʗ3.b.slice((nint)((uint64)1), u - ((nuint)1 << 63) - 2), slice<byte>("xyz"u8)), rʗ3.b.Clone());
     });
-    @try("bytes of literal", [GoFunc("main.func59")] () => {
+    @try("bytes of literal", [GoFunc("main.func66")] () => {
         _ = slice<byte>("abc"u8).slice(0, h);
     });
     var sʗ21 = s;
-    @try("mixed", [GoFunc("main.func60")] () => {
+    @try("mixed", [GoFunc("main.func67")] () => {
         uint8 b = 1;
         uint32 w = 2;
         fmt.Println(sʗ21.slice(b, (nint)(w), u - ((nuint)1 << 63) - 2), sʗ21.slice(b, (uint64)(i - (idx)((uint64)1 << 63) - 3)), sʗ21.slice((nint)(n + 3), u - ((nuint)1 << 63) - 4));
     });
     var sʗ22 = s;
-    @try("minus", [GoFunc("main.func61")] () => {
+    @try("minus", [GoFunc("main.func68")] () => {
         uint64 kΔ1 = default;
         _ = sʗ22.slice(0, kΔ1 - 1);
     });
-    defer([GoFunc("main.func62")] () => {
+    defer([GoFunc("main.func69")] () => {
         fmt.Println(recover()._<error>().Error());
     }, ref ᒐ);
     _ = str.slice(1, k());
