@@ -289,6 +289,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckArrayPointerShorterView() => CheckTarget("ArrayPointerShorterView");
 
     [TestMethod]
+    public void CheckArraySliceKeepsItsObject() => CheckTarget("ArraySliceKeepsItsObject");
+
+    [TestMethod]
     public void CheckAssertExactType() => CheckTarget("AssertExactType");
 
     [TestMethod]

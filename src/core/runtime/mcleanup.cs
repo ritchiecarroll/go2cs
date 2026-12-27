@@ -247,6 +247,8 @@ private static Cleanup addCleanup<T, S>(ж<T> Ꮡptr, Action<S> cleanup, S argʗ
     // line the one Go writes.
     createfing();
     GoCleanupSentinel sentinel = new(fn);
+    // As for a finalizer: a slice of an array in the object keeps the object.
+    global::go.golib.ArrayOwners.Tie(Ꮡptr);
     // GetValue with a factory, NOT GetOrCreateValue: the latter goes through Activator and throws
     // MissingMethodException unless the value type has a PUBLIC parameterless constructor. It would
     // work here today by accident -- a class with no declared constructor gets a public implicit one

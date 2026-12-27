@@ -630,6 +630,13 @@ public static partial class GoReflect
         return field.IsInlineArray ? InlineArrayDoorOf(field).PointerTo(box) : box;
     }
 
+    // The same for a caller that has another way: false where a Native AOT program has no accessor for the field.
+    internal static bool TryFieldAliasBox(object parentBox, GoFieldInfo field, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out object? alias)
+    {
+        alias = golib.TypeExtensions.IsDynamicCodeSupported ? FieldAliasBox(parentBox, field) : fieldBoxFromTable(parentBox, field);
+        return alias is not null;
+    }
+
     [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("AOT", "IL3050", Justification = global::go.GoTypeRegistry.AotReflectOnlyJustification)]
     private static object fieldBox(object parentBox, GoFieldInfo field)
     {
