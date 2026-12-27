@@ -371,7 +371,7 @@ func (v *Visitor) visitGoStmt(goStmt *ast.GoStmt) {
 	recorded := bounded && v.boundedGoRecordable()
 
 	if recorded {
-		result.WriteString(boundedGoSentinel())
+		result.WriteString(v.boundedGoSentinel(goStmt.Call))
 	}
 
 	// The following is basically "go!". We use the unicode bang-type character

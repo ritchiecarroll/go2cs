@@ -60,7 +60,7 @@ import (
 // POSITIVE CONTROL: TestLineKeyedRecordScannerFires plants one violation per rule and a clean control.
 
 var (
-	boundedGoroutineRecord = regexp.MustCompile(`^\s*\[assembly:\s*(?:global::)?(?:go\.)?GoBoundedGoroutine\(\s*"([^"]+)"\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*(-?\d+)\s*\)\]`)
+	boundedGoroutineRecord = regexp.MustCompile(`^\s*\[assembly:\s*(?:global::)?(?:go\.)?GoBoundedGoroutine\(\s*"([^"]+)"\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*(-?\d+)\s*(?:,\s*(?:true|false)\s*)?\)\]`)
 	positionMapRecordLine  = regexp.MustCompile(`^\s*\[assembly:\s*(?:global::)?(?:go\.)?GoPositionMap\((.*)\)\]\s*$`)
 	quotedArgument         = regexp.MustCompile(`"((?:[^"\\]|\\.)*)"`)
 	packageInfoFileName    = regexp.MustCompile(`^package_(?:info|test_info|info_internal_test)\.cs$`)
@@ -496,6 +496,8 @@ func TestLineKeyedRecordScannerFires(t *testing.T) {
 		name, info, want string
 	}{
 		{"clean", "[assembly: GoBoundedGoroutine(\"a.cs\", 1, 5, 0)]\n[assembly: GoBoundedGoroutine(\"n.cs\", 2, 5, 1)]\n" + record("3=where/1/1/0", "3:17"), ""},
+		{"clean, saying whether the function returns a value", "[assembly: GoBoundedGoroutine(\"a.cs\", 1, 5, 0, false)]", ""},
+		{"bounded shifted, saying whether the function returns a value", "[assembly: GoBoundedGoroutine(\"b.cs\", 1, 5, 0, true)]", "not a goǃ call"},
 		{"bounded shifted", "[assembly: GoBoundedGoroutine(\"b.cs\", 1, 5, 0)]", "not a goǃ call"},
 		{"bounded on a neighbour's call", "[assembly: GoBoundedGoroutine(\"n.cs\", 2, 5, 0)]", "holds goǃ call #1"},
 		{"bounded without its ordinal", "[assembly: GoBoundedGoroutine(\"a.cs\", 1, 5)]", "cannot read"},

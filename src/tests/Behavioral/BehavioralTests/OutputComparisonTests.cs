@@ -1781,6 +1781,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckGoDeferSpread() => CheckTarget("GoDeferSpread");
 
     [TestMethod]
+    public void CheckGoForeignMethodThroughField() => CheckTarget("GoForeignMethodThroughField");
+
+    [TestMethod]
     public void CheckGoHostModuleShadow() => CheckTarget("GoHostModuleShadow");
 
     [TestMethod]

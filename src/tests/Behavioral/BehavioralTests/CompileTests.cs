@@ -1822,6 +1822,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckGoDeferSpread() => CheckTarget("GoDeferSpread");
 
     [TestMethod]
+    public void CheckGoForeignMethodThroughField() => CheckTarget("GoForeignMethodThroughField");
+
+    [TestMethod]
     public void CheckGoHostModuleShadow() => CheckTarget("GoHostModuleShadow");
 
     [TestMethod]

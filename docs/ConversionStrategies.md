@@ -9042,12 +9042,20 @@ line off, on a neighbouring `goǃ` call, which the position alone cannot tell fr
 [assembly: GoBoundedGoroutine("main.cs", 40, 9, 1)]
 ```
 
+A call of another package's method, `go s.p.Halt()`, says as well whether the method returns a value, since go2cs-gen
+cannot always read that method where the call stands:
+
+<!-- source: src/tests/Behavioral/GoForeignMethodThroughField/package_info.cs:58 -->
+```csharp
+[assembly: GoBoundedGoroutine("main.cs", 68, 5, 3, true)]
+```
+
 Anything the proof cannot follow keeps the full stack, unrecorded. That includes a call through an interface or a
 func value, a range-over-func loop, and a goroutine that reaches either through the standard library, so a
 goroutine that does I/O, formats with `fmt` or serves a connection keeps the default 256 MiB
 reservation. A mistaken mark would crash where Go grows the stack, so the proof gives up rather than guess.
 <!-- The proof: src/go2cs/goroutineStackAnalysis.go; the mark: src/go2cs/visitGoStmt.go:371
-     `recorded := bounded && v.boundedGoRecordable()`, recorded by src/go2cs/goroutineStackRecords.go:121
+     `recorded := bounded && v.boundedGoRecordable()`, recorded by src/go2cs/goroutineStackRecords.go:168
      `func applyBoundedGoRecords(packageInfoLines []string, packageInfoFileName string, mergeExisting bool) []string {`;
      the interception: src/gen/go2cs-gen/BoundedGoroutineInterceptorGenerator.cs:55
      `public sealed class BoundedGoroutineInterceptorGenerator : IIncrementalGenerator`. golib:

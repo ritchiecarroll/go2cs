@@ -60,7 +60,7 @@ using static go.main_package;
 [assembly: GoBoundedGoroutine("main.cs", 432, 5, 2)]
 [assembly: GoBoundedGoroutine("main.cs", 440, 5, 3)]
 [assembly: GoBoundedGoroutine("main.cs", 453, 5, 4)]
-[assembly: GoBoundedGoroutine("main.cs", 462, 5, 5)]
+[assembly: GoBoundedGoroutine("main.cs", 462, 5, 5, false)]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
