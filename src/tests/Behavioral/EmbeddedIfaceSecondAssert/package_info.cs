@@ -159,7 +159,6 @@ public static partial class main_package
     internal partial struct ownOther {}
     internal partial struct pairHolder {}
     internal partial struct pairImpl {}
-    internal partial struct partial {}
     internal partial struct partialG {}
     internal partial struct sourceImpl {}
     internal partial struct third {}
@@ -168,6 +167,7 @@ public static partial class main_package
     internal partial struct twoProviders {}
     internal partial struct wrap {}
     internal partial struct wrapG {}
+    internal partial struct Δpartial {}
     public partial interface Namer {}
     public partial interface Pair {}
     public partial interface Source<T> {}

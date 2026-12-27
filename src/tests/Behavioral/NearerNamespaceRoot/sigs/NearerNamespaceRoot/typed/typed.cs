@@ -2,8 +2,8 @@ namespace go.NearerNamespaceRoot.sigs.NearerNamespaceRoot;
 
 using defaults = go.NearerNamespaceRoot.defaults_package;
 using gentype = go.NearerNamespaceRoot.gentype_package;
-using go.NearerNamespaceRoot;
 using meta = go.NearerNamespaceRoot.meta_package;
+using go.NearerNamespaceRoot;
 
 partial class typed_package {
 
@@ -43,9 +43,9 @@ internal static ж<gateways> newGateways() {
 }
 
 public static (@string, @string) Version() {
-    ref var gv = ref heap<go.NearerNamespaceRoot.meta_package.GroupVersion>(defaults.Version, out var Ꮡgv);
+    ref var gv = ref heap<meta.GroupVersion>(defaults.Version, out var Ꮡgv);
     var at = Ꮡgv;
-    ref var owner = ref heap<go.NearerNamespaceRoot.meta_package.Meta>(defaults.Owner().Value, out var Ꮡowner);
+    ref var owner = ref heap<meta.Meta>(defaults.Owner().Value, out var Ꮡowner);
     var named = Ꮡowner;
     named.Name += "!"u8;
 
@@ -58,6 +58,38 @@ public static (@string, nint, bool) Second() {
     var g = newGateways();
 
     return (g.First, g.Second.First, g.Second.Second);
+}
+
+partial interface Handler {
+    @string Handle(any at);
+}
+
+partial struct handlerFor<T> {
+    internal nint calls;
+    internal Func<T, @string> name;
+}
+
+internal static partial @string Handle⁔<T>(/*this*/ ref handlerFor<T> h, any at) {
+    h.calls++;
+
+    return h.name(at._<T>());
+}
+
+internal delegate @string naming<T>(T _);
+
+internal static partial @string Handle⁔<T>(/*this*/ naming<T> n, any at) { return n(at._<T>()); }
+
+internal static Handler newHandler<T>(Func<T, @string> name) { return new handlerForжHandler<T>(Ꮡ(new handlerFor<T>(name: name))); }
+
+internal static partial @string objectName(meta.Object o) { return o.GetName(); }
+
+public static partial (@string, @string, @string, nint) Handled() {
+    var counted = Ꮡ(new handlerFor<meta.Object>(name: objectName));
+
+    Handler handler = new handlerForжHandler<go.NearerNamespaceRoot.meta_package.Object>(counted);
+    var g = Ꮡ(new Gateway(name: "h"));
+
+    return (handler.Handle(g.OrTypedNil()), newHandler<meta.Object>(objectName).Handle(g.OrTypedNil()), ((Handler)new namingᴠHandler<meta.Object>(new naming<meta.Object>(objectName))).Handle(g.OrTypedNil()), counted.calls);
 }
 
 } // end typed_package

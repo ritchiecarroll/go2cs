@@ -1005,6 +1005,7 @@ public class ImplementGenerator : ISourceGenerator
                     !SymbolEqualityComparer.Default.Equals(hopElement.ContainingAssembly, syntaxContext.SemanticModel.Compilation.Assembly))
                 {
                     embedHopBoxMethods.UnionWith(StructDeclarationSyntaxExtensions.GetForeignBoxReceiverMethodNames(hopElement, syntaxContext.SemanticModel.Compilation.Assembly));
+                    embedHopBoxMethods.UnionWith(StructDeclarationSyntaxExtensions.GetForeignPromotedBoxMethodNames(hopElement, syntaxContext.SemanticModel.Compilation.Assembly));
                 }
             }
 
@@ -2421,7 +2422,9 @@ public class ImplementGenerator : ISourceGenerator
                 PromotedThroughStructEmbed = !structType.GetMembers().OfType<IFieldSymbol>()
                     .Any(field => !field.IsStatic && SymbolEqualityComparer.Default.Equals(field.Type, interfaceType) && MemberMarkers.IsGoEmbedded(field)),
                 HolderDeclaredMethods = structType is INamedTypeSymbol holderStruct ?
-                    new HashSet<string>(GoMethodHosts.MethodHolders(holderStruct).SelectMany(holder => holder.MemberNames), StringComparer.Ordinal) : [],
+                    new HashSet<string>(GoMethodHosts.MethodHolders(holderStruct).SelectMany(holder => holder.MemberNames)
+                        .Concat(interfaceType.AllInterfaces.Prepend(interfaceType).SelectMany(each => each.GetMembers().OfType<IMethodSymbol>())
+                            .Select(method => method.Name).Where(name => PromotesMethodEntry(holderStruct, name, context.Compilation.Assembly))), StringComparer.Ordinal) : [],
                 StructTypeParameters = implTypeParameters,
                 StructConstraintClause = implConstraintClause,
                 Overrides = overrides,
@@ -2643,6 +2646,7 @@ public class ImplementGenerator : ISourceGenerator
             if (hopElement is not null && !SymbolEqualityComparer.Default.Equals(hopElement.ContainingAssembly, compilation.Assembly))
             {
                 boxMethods.UnionWith(StructDeclarationSyntaxExtensions.GetForeignBoxReceiverMethodNames(hopElement));
+                boxMethods.UnionWith(StructDeclarationSyntaxExtensions.GetForeignPromotedBoxMethodNames(hopElement));
                 valueMethods.UnionWith(StructDeclarationSyntaxExtensions.GetForeignValueReceiverMethods(hopElement).Keys);
             }
 
@@ -4320,6 +4324,30 @@ public class ImplementGenerator : ISourceGenerator
                 return false;
 
             type = WalkEmbeds(type).FirstOrDefault(each => each.Path == selected || each.Path == $"{selected}.Value").Type;
+        }
+
+        return false;
+    }
+
+    // Whether Go selects structType's member through an embed of this assembly's that has it as a method of its own: a
+    // defined type over a struct that embeds the interface (`type E A`) takes a Go method set entry for it, which
+    // TypeGenerator promotes to structType in both receiver forms.
+    private static bool PromotesMethodEntry(INamedTypeSymbol structType, string member, IAssemblySymbol current)
+    {
+        INamedTypeSymbol? type = structType;
+
+        for (int depth = 0; type is not null && depth < 32; depth++)
+        {
+            if (GoSelectedEmbed(type, member, current) is not (true, string selected))
+                return false;
+
+            type = WalkEmbeds(type).FirstOrDefault(each => each.Path == selected || each.Path == $"{selected}.Value").Type;
+
+            if (type is null || !SymbolEqualityComparer.Default.Equals(type.ContainingAssembly, current))
+                return false;
+
+            if (GoMethodEntryDepth(type, member) is not null)
+                return true;
         }
 
         return false;

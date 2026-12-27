@@ -105,14 +105,18 @@ var keywords = hashset.NewHashSet([]string{
 //     record declaration, so `static record Get()` and a package qualifier's `static record.Entry Get()` both fail
 //     (CS1519/CS1001). A package named record reached it through method forwarders (the alias-keyword seat,
 //     COORD ruling 2026-11-24); net/http/fcgi's `type record` takes the Δ rename.
+//   - not, from, partial, where: a type so named only warns (CS8981), but not everywhere it is written. `x is not<T> y`,
+//     go2cs-gen's equality of the struct, is the negated pattern (controller-runtime's predicate.not); a local function
+//     that returns a `from` or a `partial` starts a query or a declaration; `case where t:` has no pattern. Every other
+//     contextual keyword was tried as a type name in the same program, and builds.
 //
-// An import alias and a package qualifier so named take '@' for all five ON PURPOSE (getSanitizedImport, convIdent):
+// An import alias and a package qualifier so named take '@' for all of them ON PURPOSE (getSanitizedImport, convIdent):
 // `extension` is CS9306, closed/union/safe/record break at member start. As with emitterSpelledTypeNames, a type declared only in a
 // `_test.go` file renames the test side's uses of a same-named production field (the B2 coherence class);
 // the corpus declares none. C# 15's `with(` collection-element rule is position-scoped, not a rename: since
 // parity seat #30 a slice literal is a collection expression (`slice<nint>([…])`), and an element beginning
 // with a call to a Go `with` is written `@with(…)` (escapeCollectionWithElement); every other use stays bare.
-var csReservedTypeNames = hashset.NewHashSet([]string{"closed", "union", "safe", "extension", "record"})
+var csReservedTypeNames = hashset.NewHashSet([]string{"closed", "union", "safe", "extension", "record", "not", "from", "partial", "where"})
 
 // collectCSReservedTypeNameDecls records every name in file that a C# 15 reserved TYPE-position keyword
 // (csReservedTypeNames) would break: a type declaration at any level, an alias, and a type parameter of a

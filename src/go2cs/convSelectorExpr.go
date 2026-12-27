@@ -2299,16 +2299,25 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 		}
 	}
 
-	// A method of an embedded INTERFACE promoted through a pointer, in any position: the method group binds over the
-	// interface value the walk reaches, which C# evaluates once, when the delegate is created (pointerPromotedInterfacePath).
+	// A promoted method of an embedded INTERFACE, in any position: the method group binds over the
+	// interface value the walk reaches, which C# evaluates once, when the delegate is created (promotedInterfacePath).
 	if v.isMethodValue(selectorExpr, context.isCallExpr) {
-		if path := v.pointerPromotedInterfacePath(v.info.Selections[selectorExpr]); path != nil {
+		if path := promotedInterfacePath(v.info.Selections[selectorExpr]); path != nil {
 			// The walk stops short of the first unexported embedded field of another package, and the method group
 			// binds the promoted member of the struct it stops at, over that struct's value (hiddenEmbedPromotion.go).
-			path = v.pathBeforeHiddenEmbed(path)
+			bindable := v.pathBeforeHiddenEmbed(path)
 
 			if base := v.convExpr(selectorExpr.X, nil); base != "" {
-				return fmt.Sprintf("%s.%s", v.pointerPromotedWalk(selectorExpr, base, path), v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr)))
+				walk := v.pointerPromotedWalk(selectorExpr, base, bindable)
+				member := v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr))
+
+				if len(bindable) < len(path) {
+					if bound := v.definedTypeEntryValue(v.info.Selections[selectorExpr], bindable, walk, member); bound != "" {
+						return bound
+					}
+				}
+
+				return fmt.Sprintf("%s.%s", walk, member)
 			}
 		}
 	}
@@ -2326,15 +2335,6 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 	if selectorExpr == v.deferGoCallSelector {
 		if receiver := v.deferGoInterfaceReceiver(selectorExpr); receiver != "" {
 			return fmt.Sprintf("%s.%s", receiver, v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr)))
-		}
-	}
-
-	// The same interface-promoted method as a METHOD VALUE, reached past an exported embed of another package that
-	// hides a field below it (`fv := ov.Decode` over lib's `Handle{ holder }`): the method group binds the member
-	// go2cs-gen gives the struct the walk stops at, over that struct's value, once (hiddenInterfaceCutMember).
-	if v.isMethodValue(selectorExpr, context.isCallExpr) {
-		if member, ok := v.hiddenInterfaceCutMember(selectorExpr, false); ok {
-			return member
 		}
 	}
 
@@ -3016,7 +3016,7 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 	// member go2cs-gen gives it there, `o.Value.Handle.Decode()` (hiddenEmbedPromotion.go). The arm below takes the
 	// path whose FIRST hop is hidden.
 	if context.isCallExpr {
-		if member, ok := v.hiddenInterfaceCutMember(selectorExpr, true); ok {
+		if member, ok := v.hiddenInterfaceCutMember(selectorExpr); ok {
 			return member
 		}
 	}
@@ -4124,52 +4124,25 @@ func valuePromotedValuePath(sel *types.Selection) bool {
 	return true
 }
 
-// pointerPromotedInterfacePath is pointerPromotedValuePath's twin for a method of an embedded INTERFACE: Go evaluates
-// `psi.Get` with `psi *SI` and `SI struct{ I }` as `(*psi).I.Get`, so it saves the interface value. A method group
-// over the box read the field when the func value ran (`psi.I = C{2}` reached the call).
+// promotedInterfacePath returns the embedded fields a method value of an embedded INTERFACE's method walks: Go evaluates
+// `psi.Get` with `psi *SI` and `SI struct{ I }` as `(*psi).I.Get`, so it saves the interface value. A method group over
+// the box read the field when the func value ran (`psi.I = C{2}` reached the call).
 //
-// An interface over its struct's own type parameters (`wrap[T]{ Getter[T] }`) is walked to from a value as well: the
-// struct cannot implement `Getter<T>` by a record, so it has the promoted method as an extension (visitStructType's
-// ownTypeParamEmbed), and an extension of a value type makes no method group (CS1113). So does any other struct that has the
-// method as a forwarder (takesForwarders): `d.Read` with `Doc struct{ Reader }` over `Reader struct{ io.Reader }`, and a type
-// defined over a struct (`type D Doc`), whose method set entry is one. Nil for any other selection.
-func (v *Visitor) pointerPromotedInterfacePath(sel *types.Selection) []*types.Var {
+// A struct value is walked from as well. Where C# has the method as an extension of the struct, the group over the value
+// does not compile (CS1113): an interface over the struct's own type parameters (visitStructType's ownTypeParamEmbed), one
+// embedded further down (takesForwarders), and one of whose methods the struct declares itself, as `body struct{
+// io.ReadCloser }` with a Close of its own does. Where the struct implements the interface in C#, the group boxed a copy of
+// the struct. Nil for any other selection.
+func promotedInterfacePath(sel *types.Selection) []*types.Var {
 	sig := methodValueSignature(sel)
 
 	if sig == nil || !types.IsInterface(sig.Recv().Type()) {
 		return nil
 	}
 
-	path, crossesPointer := promotedPath(sel)
+	path, _ := promotedPath(sel)
 
-	if crossesPointer || len(path) > 0 && typeContainsTypeParams(path[len(path)-1].Origin().Type()) || v.hasMethodAsForwarder(sel) ||
-		v.promotedEntryReceiver(sel.Recv(), sel.Obj().(*types.Func)) {
-		return path
-	}
-
-	return nil
-}
-
-// hasMethodAsForwarder reports whether the struct that sel, a method value, is taken of has the method as a forwarder to an
-// interface embedded below its own fields.
-func (v *Visitor) hasMethodAsForwarder(sel *types.Selection) bool {
-	if len(sel.Index()) < 3 {
-		return false
-	}
-
-	from := v.pkg
-
-	if named, ok := types.Unalias(sel.Recv()).(*types.Named); ok && named.Obj().Pkg() != nil {
-		from = named.Obj().Pkg()
-	}
-
-	for _, deep := range deepPromotedInterfaces(sel.Recv(), from) {
-		if slices.ContainsFunc(deep.methods, func(method *types.Func) bool { return method.Id() == sel.Obj().Id() }) {
-			return v.takesForwarders(deep, sel.Recv(), "", from)
-		}
-	}
-
-	return false
+	return path
 }
 
 // methodValueSignature returns the signature of a promoted method value's method (selection depth 2 or more), or nil.

@@ -973,7 +973,7 @@ The same holds in three other places that named the field:
 - A method value through a pointer, `decode := d.Decode`, binds over the struct value, whose copy carries the interface
   value Go saves when it makes the method value:
 
-<!-- source: src/tests/Behavioral/PromotedThroughHiddenEmbed/main.cs.target:33 -->
+<!-- source: src/tests/Behavioral/PromotedThroughHiddenEmbed/main.cs.target:31 -->
 ```csharp
     var decode = d.Value.Decode;
 ```
@@ -988,7 +988,7 @@ go2cs-gen gives `Handle` a member for each method promoted through `decHolder`, 
 hidden field and names the method on the struct it stops at. A call and a method value through a pointer both
 name `Handle`'s own member:
 
-<!-- source: src/tests/Behavioral/PromotedThroughHiddenEmbed/main.cs.target:59 -->
+<!-- source: src/tests/Behavioral/PromotedThroughHiddenEmbed/main.cs.target:55 -->
 ```csharp
         var err = (~h).Decode(Ꮡy); if (err != nil) {
 ```
@@ -2406,6 +2406,42 @@ field, and `Span(s).span()` the promoted method. Every other member keeps its im
 the promoting one whose record sorts first, a `span` field promoted from depth 1 (`promotedSpan`), from depth 2
 (`deepSpan`), through a pointer embed (`ptrSpan`) and through mutual pointer embeds, where the walk must
 terminate (`ringSpan`), and a control with no member of that name, which generates byte-identical — output-compared vs Go.)
+
+### A method an embedded interface promotes is called on the interface, wherever the struct is the receiver
+
+C# has a method that a struct promotes from an embedded interface on the struct's VALUE at most, so three forms that named it on the
+struct or its box did not compile. Each now names the embedded field Go selects the method from:
+
+- **The method value**, from a struct value as from a pointer. Go saves the interface value, and so does a method group over the field:
+
+<!-- source: src/tests/Behavioral/PromotedInterfaceReceiver/main.cs.target:125-126 -->
+```csharp
+    var fromValue = d.Speaker.Speak;
+    var fromPointer = (Ꮡd).Value.Speaker.Speak;
+```
+
+  Over the struct it was CS1113 where the struct declares a method of that interface itself, as `body struct{ io.ReadCloser }` with a
+  `Close` of its own does. A nil interface panics where the method value is taken, as in Go, with two exceptions, both
+  [known issues](../KnownIssues.md): a method value that the program never uses, and
+  one that the walk cannot reach the interface for, as in the next paragraph.
+
+  Where the walk stops before a field this package cannot name, at a type defined over another struct (`f := dh.Decode` with
+  `type DH lib.Handle`, lib's `Handle{ holder }`, `holder{ decoderI }`), the method is DH's method set entry, an extension, which makes no
+  method group either. The receiver goes to a lambda that returns the forwarding one, so it is evaluated and copied once
+  (guarded by `DefinedTypeHiddenMethodValue`):
+
+<!-- source: src/tests/Behavioral/DefinedTypeHiddenMethodValue/main.cs.target:68 -->
+```csharp
+        var f = ((Func<DH, Func<@string>>)(recvᴛ => () => recvᴛ.Decode()))(dh);
+```
+
+- **A pointer to the struct as a type argument** (`say(w)` with `func say[T Speaker](t T)`, w a `*wrap`): the constraint proxy
+  (`m_box.Value.Speaker.Speak(…)`) and the shape witness in `package_info.cs` (`self.Value.Speaker.Speak(x)`), both CS1929 over the box.
+- **A pointer to a generic struct**: its method entry in the `ж<S<V>>` form takes the struct's own type parameters.
+
+A defined type over such a struct (`type defined wrap`) has a method set entry of its own, which go2cs-gen promotes to a struct that embeds
+it, in both receiver forms. The interface adapter does not write a second `ж<S>` form beside those, which made every call through a
+pointer ambiguous (CS0121). (Guarded by `PromotedInterfaceReceiver`, output-compared vs Go.)
 
 ## Anonymous interfaces used as an adapter target are lifted package-wide
 

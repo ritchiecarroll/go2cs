@@ -646,6 +646,7 @@
     <Project Path="tests/Behavioral/PromotedImplFieldShadow/emb/PromotedImplFieldShadow.emb.csproj" />
     <Project Path="tests/Behavioral/PromotedInterfacePointerRecord/PromotedInterfacePointerRecord.csproj" />
     <Project Path="tests/Behavioral/PromotedInterfacePointerRecord/infoalias/PromotedInterfacePointerRecord.infoalias.csproj" />
+    <Project Path="tests/Behavioral/PromotedInterfaceReceiver/PromotedInterfaceReceiver.csproj" />
     <Project Path="tests/Behavioral/PackageVarBlankImportInit/PackageVarBlankImportInit.csproj" />
     <Project Path="tests/Behavioral/PackageVarBlankImportInit/plugin/PackageVarBlankImportInit.plugin.csproj" />
     <Project Path="tests/Behavioral/PackageVarBlankImportInit/registry/PackageVarBlankImportInit.registry.csproj" />
@@ -949,6 +950,8 @@
     <Project Path="tests/Behavioral/DefinedTypeEntryAliasedImport/DefinedTypeEntryAliasedImport.csproj" />
     <Project Path="tests/Behavioral/DefinedTypeEntryAliasedImport/inner/DefinedTypeEntryAliasedImport.inner.csproj" />
     <Project Path="tests/Behavioral/DefinedTypeEntryAliasedImport/meta/DefinedTypeEntryAliasedImport.meta.csproj" />
+    <Project Path="tests/Behavioral/DefinedTypeHiddenMethodValue/DefinedTypeHiddenMethodValue.csproj" />
+    <Project Path="tests/Behavioral/DefinedTypeHiddenMethodValue/lib/DefinedTypeHiddenMethodValue.lib.csproj" />
     <Project Path="tests/Behavioral/DefinedTypeOverEmbed/DefinedTypeOverEmbed.csproj" />
     <Project Path="tests/Behavioral/DefinedTypeOverEmbed/doelib/DefinedTypeOverEmbed.doelib.csproj" />
     <Project Path="tests/Behavioral/DefinedTypeOverLiteralAlias/DefinedTypeOverLiteralAlias.csproj" />
@@ -1404,6 +1407,8 @@
     <Project Path="tests/Behavioral/KeywordPackageAliases/kwlib/file/go.kwlib.file.csproj" />
     <Project Path="tests/Behavioral/KeywordPackageAliases/kwlib/required/go.kwlib.required.csproj" />
     <Project Path="tests/Behavioral/KeywordPackageAliases/kwlib/scoped/go.kwlib.scoped.csproj" />
+    <Project Path="tests/Behavioral/KeywordPackageFieldPointers/KeywordPackageFieldPointers.csproj" />
+    <Project Path="tests/Behavioral/KeywordPackageFieldPointers/params/KeywordPackageFieldPointers.params.csproj" />
     <Project Path="tests/Behavioral/KeywordPackageTypeAlias/KeywordPackageTypeAlias.csproj" />
     <Project Path="tests/Behavioral/KeywordPackageTypeAlias/in/KeywordPackageTypeAlias.in.csproj" />
     <Project Path="tests/Behavioral/KeywordTrueFalseIdent/KeywordTrueFalseIdent.csproj" />

@@ -1053,7 +1053,7 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 		typeArgs := ""
 
 		if genericSourceOpen {
-			typeArgs = v.genericAdapterTypeArguments(targetType)
+			typeArgs = v.qualifyAdapterArguments(v.genericAdapterTypeArguments(targetType))
 		} else {
 			typeArgs = v.closedAdapterOrdinalMarker(interfaceTypeName, targetTypeName)
 		}
@@ -1078,10 +1078,10 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 				adapterTarget = v.whiteboxVariantAdapterStructName(adapterTarget)
 			}
 
-			return fmt.Sprintf("new %s(%s)", adapterTypeRef(adapterTarget+plainAdapterArguments, interfaceTypeName, identity), exprResult)
+			return fmt.Sprintf("new %s(%s)", adapterTypeRef(v.qualifyAdapterArguments(adapterTarget+plainAdapterArguments), interfaceTypeName, identity), exprResult)
 		}
 
-		return fmt.Sprintf("new %s%s(%s)", v.testOwnedAdapterRef(valueAdapterTypeRef(adapterTarget, interfaceTypeName, identity), targetTypeName, interfaceTypeName), plainAdapterArguments, exprResult)
+		return fmt.Sprintf("new %s%s(%s)", v.testOwnedAdapterRef(valueAdapterTypeRef(adapterTarget, interfaceTypeName, identity), targetTypeName, interfaceTypeName), v.qualifyAdapterArguments(plainAdapterArguments), exprResult)
 	}
 
 	// A POINTER-sourced cast to a locally-implemented interface routes through the generated
@@ -1122,11 +1122,11 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 		typeArgs := ""
 
 		if openForeignGenericValue {
-			typeArgs = v.genericAdapterTypeArguments(targetType)
+			typeArgs = v.qualifyAdapterArguments(v.genericAdapterTypeArguments(targetType))
 		} else if foreignOpenInterface {
 			// The open interface pair's adapter is generic over the definition's C# parameters, witness parameters
 			// included, so its arguments are the target's own as rendered: `cache_HandlerFuncsᴠHandler<T, TΔObject>`.
-			typeArgs = foreignOpenInterfaceAdapterArguments(targetTypeName)
+			typeArgs = v.qualifyAdapterArguments(foreignOpenInterfaceAdapterArguments(targetTypeName))
 		} else {
 			// Any other foreign generic has an adapter class per instantiation, and so has a type converted to two
 			// instantiations of one generic interface. All of them compose this one name.
@@ -1169,7 +1169,7 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 	if recordable && !pointerTarget && exprResult != "" {
 		if named, ok := types.Unalias(targetType).(*types.Named); ok {
 			if _, isSig := named.Underlying().(*types.Signature); isSig {
-				typeArgs := v.genericDelegateAdapterTypeArguments(targetType)
+				typeArgs := v.qualifyAdapterArguments(v.genericDelegateAdapterTypeArguments(targetType))
 
 				if typeArgs == "" {
 					typeArgs = v.closedAdapterOrdinalMarker(interfaceTypeName, targetTypeName)
@@ -1201,7 +1201,7 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 
 			structName := getSanitizedIdentifier(whiteboxGenericPkgName) + "_" + simpleTarget + typeArgs
 
-			return fmt.Sprintf("new %s(%s)", adapterTypeRef(structName, interfaceTypeName, targetTypeName), exprResult)
+			return fmt.Sprintf("new %s(%s)", adapterTypeRef(v.qualifyAdapterArguments(structName), interfaceTypeName, targetTypeName), exprResult)
 		}
 
 		// An interface over parameters the target does not take has its adapter generic over the INTERFACE's
@@ -1222,7 +1222,7 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 			ordinal = v.closedAdapterOrdinalMarker(interfaceTypeName, PointerPrefix+"<"+targetTypeName+">")
 		}
 
-		return fmt.Sprintf("new %s%s(%s)", adapterTypeRef(v.whiteboxVariantAdapterStructName(structName), interfaceTypeName), ordinal, exprResult)
+		return fmt.Sprintf("new %s%s(%s)", adapterTypeRef(v.whiteboxVariantAdapterStructName(v.qualifyAdapterArguments(structName)), interfaceTypeName), ordinal, exprResult)
 	}
 
 	// A POINTER-sourced cast to an interface implemented by a FOREIGN type routes through the
@@ -1289,7 +1289,7 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 						adapterInterface = foreignAdapterPrefix + adapterInterfaceSimpleName(stripAdapterInterfaceTypeArgs(interfaceTypeName))
 					}
 
-					return fmt.Sprintf("new %s(%s)", adapterTypeRef(adapterBase, adapterInterface), exprResult)
+					return fmt.Sprintf("new %s(%s)", adapterTypeRef(v.qualifyAdapterArguments(adapterBase), adapterInterface), exprResult)
 				}
 
 				// NO exported adapter — the defining package never converts this pair itself
@@ -1373,7 +1373,7 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 						aliasQualified := v.getAliasQualifiedTypeName(named, false)
 						adapterBase := wholeTypeAliasAdapterBase(aliasQualified, convertToCSTypeName(aliasQualified), targetTypeName)
 
-						return fmt.Sprintf("new %s(%s)", adapterTypeRef(adapterBase, interfaceTypeName), exprResult)
+						return fmt.Sprintf("new %s(%s)", adapterTypeRef(v.qualifyAdapterArguments(adapterBase), interfaceTypeName), exprResult)
 					}
 
 					simpleTarget := targetTypeName
@@ -1420,7 +1420,7 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 						ordinal = v.closedAdapterOrdinalMarker(interfaceTypeName, recordName)
 					}
 
-					return fmt.Sprintf("new %s%s(%s)", adapterTypeRef(qualifiedTarget, interfaceTypeName, targetTypeName), ordinal, exprResult)
+					return fmt.Sprintf("new %s%s(%s)", adapterTypeRef(v.qualifyAdapterArguments(qualifiedTarget), interfaceTypeName, targetTypeName), ordinal, exprResult)
 				}
 			}
 		}
@@ -1955,6 +1955,19 @@ func mentionsTypeParam(t types.Type, seen map[types.Type]bool) bool {
 	}
 
 	return false
+}
+
+// qualifyAdapterArguments writes the type arguments of an adapter's reference as the code around it can bind them: they
+// arrive relative to the root (`forType<dep.io.lib.run_package.Object>`), and inside `go.sub.dep.io` the `dep` there is the
+// nearer one (controller-runtime, go.sigs.k8s.io, over k8s.io/apimachinery: CS0234). The adapter's name stays as it is.
+func (v *Visitor) qualifyAdapterArguments(reference string) string {
+	name, arguments, found := strings.Cut(reference, "<")
+
+	if !found {
+		return reference
+	}
+
+	return name + v.qualifyPackageReferences("<"+arguments)
 }
 
 // identity, when given, is the struct's record spelling (see adapterNameMarker).
