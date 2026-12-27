@@ -103,6 +103,32 @@ internal static void nanKeys() {
     mf[((F64)nan)] = 1;
     mf[((F64)nan)] = 2;
     fmt.Println("defined float64 NaN twice:", len(mf));
+
+    fmt.Println("many NaNs:", manyNaNs((any)nan), manyNaNs((any)(float32)nan), manyNaNs((any)complex(1D, nan)), manyNaNs((F64)nan),
+        manyNaNs((any)((F64)nan)), manyNaNs(new nanField(1, nan)), manyNaNs((any)new nanField(1, nan)), manyNaNs(array<F64>([1D, (F64)nan])), manyNaNs(array<any>([nan])));
+}
+
+partial struct nanField {
+    internal nint n;
+    internal float64 f;
+}
+
+internal static nint manyNaNs<K>(K key) {
+    key = key.ΔCopy();
+
+    var m = new map<K, nint>{};
+
+    for (nint i = 0; i < 60000; i++) {
+        m[key] = i;
+    }
+
+    var (_, found) = m[key, ꟷ]; if (found) {
+        return -1;
+    }
+
+    delete(m, key);
+
+    return len(m);
 }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)

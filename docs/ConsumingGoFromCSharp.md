@@ -81,9 +81,10 @@ of them in a project.
 
 **A converted project takes the newest `go.*` release of its Go minor.** `-recurse=nuget` sets `GoStdLibVersion` to
 the converting toolchain's minor with a float, for example `1.26.*`, so the next restore takes a later go2cs release of
-that minor. A later release can need the project converted again, as 1.26.12.1 does for everything converted before it
+that minor. A project that references a module's own package (`nugetgo.*`) names its release exactly instead
+([why](ConvertingAModule.md#mapping-modules-to-nuget-packages)). A later release can need the project converted again, as 1.26.12.1 does for everything converted before it
 ([Known issues](KnownIssues.md#a-project-converted-with-an-earlier-release-takes-newer-go-packages)). To stay on the
-release you converted with, set `GoStdLibVersion` yourself, for example `dotnet build -p:GoStdLibVersion=1.26.12.1`.
+release you converted with, set `GoStdLibVersion` yourself, for example `dotnet build -p:GoStdLibVersion=1.26.12.2`.
 <!-- 2026-12-26 (COORD, on i9's reading of the published packages): the text said "without a reconversion". -->
 
 If you convert and publish a module of your own, its nuget.org page is covered in
@@ -219,6 +220,25 @@ itself, through `using go;`, always works and reads a little noisier:
 @string qualified = strings_package.ToUpper("gopher");  // using go;
 ```
 
+**An import for its side effect needs a line of code.** In Go, `import _ "github.com/lib/pq"` registers a database driver, and
+`import _ "image/png"` an image format. C# has no such import: a `using` or a package reference alone does not load the
+package, and nothing is registered. Use something of the package first:
+
+<!-- illustration: one line for each kind; they stand in no source of the repository -->
+```csharp
+_ = new pq.Driver();     // before sql.Open("postgres", ...)
+_ = new png.Encoder();   // before image.Decode
+_ = md5.New();           // before crypto.MD5.New()
+```
+
+Without the line, `sql.Open` returns `sql: unknown driver "postgres" (forgotten import?)`, `image.Decode` returns
+`image: unknown format`, and `crypto.MD5.New()` panics with `crypto: requested hash function #2 is unavailable`. A program that
+uses the package anyway needs no such line.
+<!-- 2026-12-27 (C5): measured on linux-x64 with the go.* 1.26.12.1 packages, each with the package referenced, once with the
+     using alone and once with the line. The drivers were lib/pq 1.12.3 and go-sql-driver/mysql 1.10.0. The registration is in the
+     package's module initializer, which .NET runs before the first use of anything in the assembly. A line later in the same
+     method is enough too: .NET loads the package when it compiles the method. That is why the line is given before the call. -->
+
 ### How a Go declaration appears in C#
 
 | Go | C# |
@@ -278,7 +298,7 @@ interface in another place, the build stops with [`GO2CS0023`](DiagnosticCodes.m
 too; for one without fields, or a type with a definition, `GO2CS0023` is a warning.
 
 ```xml
-<PackageReference Include="go.gen" Version="1.26.12.1" PrivateAssets="all" />
+<PackageReference Include="go.gen" Version="1.26.12.2" PrivateAssets="all" />
 ```
 
 This program needs `go.errors` and `go.gen`, and prints `True boom`:
@@ -842,6 +862,28 @@ Each item is a first surprise, and what to write instead.
        ReadyToRun (-33%). Checked with .NET SDK 10.0.112 on linux-x64: `dotnet publish -c Release` with the
        property infers the runtime identifier and writes a ReadyToRun image; `dotnet build` of the same project
        does not. -->
+- **`System.Text.Json` throws "Reflection-based serialization has been disabled for this application".** The .NET SDK
+  turns that library's reflection off in every project that sets `PublishTrimmed` or `PublishAot`. A program that go2cs
+  converts sets `PublishTrimmed`, so C# code you add to one meets this in `dotnet run` as well as in the published
+  program. Go's own `encoding/json` is not affected. To serialize your C# classes, turn the reflection back on in the
+  project file:
+
+  ```xml
+  <JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
+  ```
+
+  This works with the default trim mode, `partial`, which keeps your own classes whole. With `TrimMode` set to `full`
+  it is not enough: the properties of your classes can be trimmed away, and the serializer then writes `{}` without an
+  error. There, use .NET's
+  [source generation](https://learn.microsoft.com/dotnet/standard/serialization/system-text-json/source-generation)
+  for JSON instead.
+  <!-- 2026-12-27 (i9), win-x64, .NET SDK 10.0.405, go.* 1.26.12.1. A C# class written and read with JsonSerializer:
+       ok in a project with no trim setting; InvalidOperationException in `dotnet run` with PublishTrimmed or PublishAot
+       in the project, in a trimmed publish and in a Native AOT publish; ok with the property in both publishes. With
+       the property, PublishAot and TrimMode=full: writes {} with exit 0, and the read throws NotSupportedException. In
+       a converted program with a C# file added, `dotnet run`: throws without the property, ok with it. The switch is
+       set by Microsoft.NET.ILLink.targets, under Condition PublishTrimmed == true. Source generation with TrimMode=full: write and read ok, trimmed
+       publish and Native AOT. -->
 - **Glyphs.** Consumer code rarely types one: `var` hides `ж<T>`, `@new<T>()` stands in for `Ꮡ`, channels have
   `Send` and `Receive`, and aliases keep call sites Go-shaped. What remains is `goǃ`, which completion lists when
   you type `go`, `ꟷ` in a map's comma-ok read, and the occasional `Δ` name, such as a field named like its own struct (`l.ΔLabel`). Every glyph

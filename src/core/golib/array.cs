@@ -686,6 +686,22 @@ public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>,
         return target;
     }
 
+    // The elements change places through the two backings, which stay where they are. An element that owns storage itself, a
+    // backing that is not there yet, and two windows of one backing keep the caller's copy.
+    bool IGoValueAssign<array<T>>.TryExchange(in array<T> other)
+    {
+        if (s_elementNeedsDeepCopy || m_array is null || other.m_array is null || m_length != other.m_length || ReferenceEquals(m_array, other.m_array))
+            return false;
+
+        Span<T> mine = ToSpan();
+        Span<T> theirs = other.ToSpan();
+
+        for (int i = 0; i < mine.Length && i < theirs.Length; i++)
+            (mine[i], theirs[i]) = (theirs[i], mine[i]);
+
+        return true;
+    }
+
     public array<T> Clone()
     {
         // A copy of an array no site gave a length has none either (IUnsizedArray): an empty backing here would record

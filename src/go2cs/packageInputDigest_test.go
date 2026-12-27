@@ -260,10 +260,17 @@ func TestRecurseModuleProjectsRecordTheirInputDigest(t *testing.T) {
 			t.Fatalf("ConvertModule: %v", err)
 		}
 
-		app := projectInputDigest(readGenerated(t, filepath.Join(options.recurseOutputRoot, "src", "example.com", "app", "example.com.app.csproj")))
-		lib := projectInputDigest(readGenerated(t, filepath.Join(options.recurseOutputRoot, "pkg", "example.com", "lib", "example.com.lib.csproj")))
+		appProject := readGenerated(t, filepath.Join(options.recurseOutputRoot, "src", "example.com", "app", "example.com.app.csproj"))
+		libProject := readGenerated(t, filepath.Join(options.recurseOutputRoot, "pkg", "example.com", "lib", "example.com.lib.csproj"))
 
-		return app, lib
+		// The release that converted it, once in each project (convertedWith.go).
+		for name, project := range map[string]string{"app": appProject, "lib": libProject} {
+			if want := "<GoConvertedWith>" + converterStamp() + "</GoConvertedWith>"; strings.Count(project, want) != 1 || strings.Count(project, "<GoConvertedWith>") != 1 {
+				t.Errorf("%s: want one %s:\n%s", name, want, project)
+			}
+		}
+
+		return projectInputDigest(appProject), projectInputDigest(libProject)
 	}
 
 	app, lib := convert("out", false)

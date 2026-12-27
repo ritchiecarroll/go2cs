@@ -404,8 +404,8 @@ internal static partial (Action stopTimer, Func<bool> didTimeout) setRequestCanc
         }
 
         Action cancelCtxΔ1 = default;
-        (req.ctx, var cancelCtxᴛ1) = context.WithDeadline(oldCtx, deadline);
-        cancelCtxΔ1 = (cancelCtxᴛ1 is {} fnᴛ1 ? new Action(fnᴛ1) : null);
+        var (ᴛ1, ᴛ2) = context.WithDeadline(oldCtx, deadline);
+        (req.ctx, cancelCtxΔ1) = (ᴛ1, (ᴛ2 is {} fnᴛ1 ? new Action(fnᴛ1) : null));
         var deadlineʗ1 = deadline;
         return (cancelCtxΔ1, [GoFunc("setRequestCancel.func1")] () => time.Now().After(deadlineʗ1));
     }
@@ -413,8 +413,8 @@ internal static partial (Action stopTimer, Func<bool> didTimeout) setRequestCanc
 
     Action cancelCtx = default;
     if (timeBeforeContextDeadline(deadline, oldCtx)) {
-        (req.ctx, var cancelCtxᴛ2) = context.WithDeadline(oldCtx, deadline);
-        cancelCtx = (cancelCtxᴛ2 is {} fnᴛ2 ? new Action(fnᴛ2) : null);
+        var (ᴛ3, ᴛ4) = context.WithDeadline(oldCtx, deadline);
+        (req.ctx, cancelCtx) = (ᴛ3, (ᴛ4 is {} fnᴛ2 ? new Action(fnᴛ2) : null));
     }
 
     var cancel = new channel<EmptyStruct>(0);
@@ -750,7 +750,8 @@ internal static (ж<Response> retres, error reterr) do⁔(/*this*/ ж<Client> �
                 ctx: ireq.ctx
             )); req = ref Ꮡreq.DerefOrNull();
             if (includeBody && ireq.GetBody != nil) {
-                (req.Body, errΔ1) = ireq.GetBody();
+                var (ᴛ5, ᴛ6) = ireq.GetBody();
+                (req.Body, errΔ1) = (ᴛ5, ᴛ6);
                 if (errΔ1 != nil) {
                     resp.closeBody();
                     (retres, reterr) = (default, uerr(errΔ1)); goto ᒐdone;

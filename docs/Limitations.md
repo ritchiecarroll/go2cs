@@ -12,7 +12,7 @@ spots real code hits today.
      nothing still true and user-facing was dropped. Figures that no standing process re-measures are stated in words;
      each comment keeps the measured numbers. The pre-tightening text is this file at master 091935257c. -->
 
-This page describes go2cs 1.26.12.1, the current release. Where an earlier release differs, it says so.
+This page describes go2cs 1.26.12.2, the current release. Where an earlier release differs, it says so.
 <!-- 2026-12-04 (G), the .5 release day pass (claude/g-dot5-release-docs on master b84fd81611, COORD dispatch
      20261204T074925Z item 4): every "on the master branch" that describes what 1.26.11.2 ships is restated for that
      release, in the present tense; each "In go2cs 1.26.11.1" contrast is kept. -->
@@ -120,30 +120,16 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
        from C4's generator, claude/c4-struct-into-interface-order, unmerged. Left as it is: a rule that follows gc's inliner
        would change with its budget (COORD, 2026-12-23). `m[key{s.g, "a"}] + s.poke()`, named here before, prints Go's one
        answer now. docs/DESIGN-operand-order.md, "What is never moved", carries the rule. -->
-* **Reflection cannot read a struct whose arrays are held inline.** When a package reads native memory as a
+* **`reflect` cannot take the address of an array of arrays that is held inline.** When a package reads native memory as a
   struct, through `(*T)(unsafe.Pointer(p))`, go2cs lays that struct out as Go does and holds its array fields inside
-  it. Indexing, `len`, `range` and printing one of those arrays work as in Go. Reflection over the struct that holds
-  them does not: `fmt.Printf("%v", s)`, `reflect.ValueOf(s).Field(i)` and anything else that walks the struct's
-  fields panics with `reflect: field T.F is a Go array held inline (go.arrays); reflection does not read or address
-  it`. Print the fields one at a time instead.
-  <!-- docs/phase4/DESIGN-array-value-storage.md 7.7 and its part-D block (I0, D3). Measured 2026-11-13 (C2) on the
-       InlineArrayFields behavioral fixture with two lines added: fmt.Printf("%v\n", x) over an admitted Named panicked
-       "reflect: field Named.FzName is a Go array held inline (go.arrays); reflection does not read or address it"
-       where Go printed {6 [115 101 99 111 110 100 0] 4.5}; fmt of the field alone (h.Buf) matched Go. The census at
-       part D's P1 counted 0 fmt %v and reflect uses reaching an admitted type in modernc.org/sqlite's lib and libc. -->
-* **A slice of an array held inline panics when the struct around it also holds a string, a slice, a map, an interface
-  or a pointer.** A slice of such an array (`p.ID.Data4[:2]`) uses the array's own bytes, as in Go, so go2cs holds
-  the storage still for as long as the slice lives. It cannot hold still a struct that holds a Go reference, so the
-  slice panics with `inline array slice: an array held inline in a struct that also holds a Go reference cannot be
-  held still, so it cannot be sliced`. This is ordinary Go, and programs that use go-winio will hit it when they keep
-  a GUID beside a string: `type P struct { ID guid.GUID; name string }`, then `p.ID.Data4[:2]`. go-winio's own GUID
-  methods are not affected, because each slices its own copy of the GUID. Two forms work today: a `copy` into or out of
-  the array with constant bounds (`copy(buf, p.ID.Data4[:])`), and slicing a local copy of the array
-  (`d := p.ID.Data4; s := d[:2]`) when writes need not reach `p`.
-  <!-- P3's review of go-winio Part 2, item 3b, and COORD's ruling 3b (2026-11-15): disclosed for .4, the cure is a .5
-       BOARD row (a slice backing that is an object plus a field offset, with no pin). The arms that assert the named
-       panic are GolibTests' InlineSliceStorageTests.AFieldOfAReferenceBearingRootIsRefusedByName and the refroot mode
-       of TestInlineArrayForeignSliceReviewShapes (src/go2cs/inlineArrayForeignSlice_test.go). -->
+  it. `fmt`, `encoding/binary` and `reflect` read and write such a struct as in Go, but for one shape: a field that is an
+  array of arrays (`Grid [2][3]int32`), reached through a pointer to the struct. `reflect.ValueOf(&s).Elem().Field(i).Index(0)`
+  and `fmt.Println(&s)` panic there with a message that ends in `its elements are arrays held there too`. Pass the struct
+  by value instead, `fmt.Println(s)`.
+  <!-- docs/phase4/DESIGN-array-value-storage.md, 7.7 and its block of 2026-12-26. Until 1.26.12.1 every reflective use of
+       such a struct panicked ("reflection does not read or address it"), and a slice of an array held inline panicked
+       when the struct around it held a reference too; golib cures both, whichever structs the converter holds inline.
+       Guards: GolibTests InlineArrayReflectionTests and InlineSliceStorageTests. -->
 * **By default, goroutines are operating-system threads** ([why](ConversionStrategies.md#goroutines)). A goroutine
   holds its thread for as long as it lives; when it ends, the thread runs the next `go` statement, so starting
   goroutines one after another is cheap and holding many alive at once is not. On Windows x64, ten thousand parked
@@ -284,24 +270,24 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
        process with System.AccessViolationException in slice<byte>'s constructor and the recover does not run;
        the three workaround forms print Go's lines. Census: 0 sites in the standard library on four targets and 0
        in the demo closures. DESIGN-array-pointer-doors.md 19.7. -->
-* **The address of another package's pointer- or interface-typed variable is the address of a copy.** An
-  exported variable with a value type has its own storage, so `&otherpkg.V`, `f := otherpkg.V.Reset`,
-  `flag.BoolVar(&otherpkg.Debug, ...)` and `&otherpkg.S.Field` reach the variable itself, as in Go. Two kinds are
-  still handed to another package as a copy when it takes their address, so a write through it never reaches the
-  variable: a variable whose type is a pointer or an interface (`&otherpkg.ErrMissing`), and a variable whose
-  storage lives somewhere else (`runtime.MemProfileRate`, or one declared with a two-argument `//go:linkname`).
-  Reading them, assigning to them and calling their methods work. Take the address in the declaring package, or
-  have it export an accessor
+* **The address of a variable that another package pulls with `//go:linkname` is the address of a copy.** `&otherpkg.V` is
+  the variable itself, as in Go, and so are `f := otherpkg.V.Reset`, `flag.BoolVar(&otherpkg.Debug, ...)` and
+  `&otherpkg.S.Field`. The exception is a `V` that `otherpkg` declares with a two-argument `//go:linkname`: its storage is a
+  third package's, and `otherpkg` only forwards to it, so a write through its address never reaches it. Reading it and
+  assigning to it work. Take the address in the package that has the storage, or have it export an accessor. Up to 1.26.12.1
+  the address of a variable whose type is a pointer or an interface was that of a copy too
   ([Known issues](KnownIssues.md#writes-through-the-address-of-another-packages-pointer-or-interface-variable-are-lost)).
   <!-- The fix of 1.26.10.2 (docs/phase4/DESIGN-crosspkg-exported-box.md, ACCEPTED; owner's option (b) of 2026-10-25,
        COORD's OQ-1 ruling value kind only). The owner boxes an exported value-kind var:
        src/go2cs/globalAddressOperations.go:365 (`func markExportedBoxOnlyGlobals(pkg *types.Package, files []*ast.File, into map[types.Object]bool) {`),
        skipping a pointer, an interface, `package main`, and a linkname forward or registered external-storage var:
-       :407 (`func linknameForwardVars(pkg *types.Package, files []*ast.File) map[string]bool {`) and
-       :442 (`var externalStorageVars = map[string]string{`). An importer runs the same predicate over the owner's
-       syntax, :479 (`func importedGlobalIsBoxed(varObj *types.Var) bool {`), and roots a field or element address on
-       the owner's box, :537 (`func (v *Visitor) rootsAtImportedBoxedGlobal(expr ast.Expr) bool {`).
+       :481 (`func linknameForwardVars(pkg *types.Package, files []*ast.File) map[string]bool {`) and
+       :516 (`var externalStorageVars = map[string]string{`). An importer runs the same predicate over the owner's
+       syntax, :553 (`func importedGlobalIsBoxed(varObj *types.Var) bool {`), and roots a field or element address on
+       the owner's box, :611 (`func (v *Visitor) rootsAtImportedBoxedGlobal(expr ast.Expr) bool {`).
        Behavioral guard: src/tests/Behavioral/CrossPackageExportedVarAddress (every shape above, against Go's output).
+       Since 1.26.12.2 (C3, issue 69) a pointer or an interface, and a registered external-storage var, is
+       reached by a reference instead, :414 (`func (v *Visitor) foreignVariableAddress(expr ast.Expr) string {`).
        Before 1.26.10.2 every non-pointer exported var bound a copy unless its own package addressed it (diagnosed by
        lane R on windows/amd64 and linux/amd64 at 9b0269c2e8, 2026-10-25). -->
 * **Garbage collection is .NET's.** An object your function just stopped using may not be collectible
@@ -408,13 +394,13 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
   * A pointer that went through a number **without arithmetic** can name memory that has since moved, if you keep it across a
     garbage collection. Two forms do it: a helper that ends in `x := uintptr(p); return unsafe.Pointer(x ^ 0)`, usually
     called `noescape`, and `unsafe.Pointer(uintptr(unsafe.Pointer(p)))`, also as one expression. It happens when `p` points
-    at an element of a slice or an array of plain numbers, at a field of a slice's element, or at a plain field of a struct
-    that also holds a pointer or a string.
+    at an element of a slice or an array of plain numbers, or at a field of such an element that is a struct of numbers. In
+    1.26.12.1 and earlier it also happens for a plain field of a struct that holds a pointer or a string.
     **It is silent**, and right as long as no collection runs in between, which is how such a helper is mostly used. A write
     through it lands in the other memory too, and many such writes can end the program with an internal CLR error at a later
     collection. A field of a struct that holds numbers alone is not affected. Go does
     not move the value, so there it always works. To keep the pointer, keep the one the helper was given,
-    `unsafe.Pointer(&v.w)`. For a slice element, converting the result at once, `(*int)(noescape(unsafe.Pointer(&s[1])))`, is
+    `unsafe.Pointer(&s[1])`. For a slice element, converting the result at once, `(*int)(noescape(unsafe.Pointer(&s[1])))`, is
     enough too.
   * Two pointers taken at different times to one live slice element or string (`&s[0]`, `unsafe.SliceData(s)`,
     `unsafe.StringData(str)`) can have different `uintptr` numbers when a garbage collection ran between them. Go never
@@ -423,7 +409,9 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
        at 464c3f097c and in 1.26.11.1 the helper and the one expression are wrong 198 to 200 times for an []int element and for
        an int field beside a string and a pointer, typed at once or not for the field; 0 for a variable, a field of a struct of
        numbers, an array field, the element converted to *int at once, `&v[1]` and `&v.w` themselves, and at 464c3f097c
-       unsafe.Add. Go: 0. -->
+       unsafe.Add. Go: 0.
+       2026-12-27 (P6, issue 72): the field beside a string or a pointer has a number that is its place in the variable; the
+       same probe reads 0 wrong of 200 for it, in a variable and in an element of a slice, by the helper and in one expression. -->
   <!-- docs/phase4/DESIGN-interior-pointer-root.md (P5, 2026-11-14): the first item is its section 4.2 and the
        review's SHOULD of that date; the last is shape 9 of its section 1.1, measured false at master 314e1d8b60
        and at H's 83fbf28560, disclosed by COORD's ruling 2 (section 10.9) until increment I5 lands. Read again
@@ -517,6 +505,13 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
      names at most 16 arguments; Go's limit is callbackMaxFrame (runtime/syscall_windows.go). COORD 201012Z ruled
      0-16 bound and 17-64 a refusal by name. Measured by TestSyscallNewCallbackNativeAot's arity lines (0 to
      17, each folding its words in order) and by the runtime's TestStdcallAndCDeclCallbacks (2026-11-28). -->
+* **On Windows, a `syscall.NewCallback` func cannot take or return a pointer to an array, a struct that holds a pointer, a
+  map, a channel or a func.** Go takes each. `NewCallback` panics with "go2cs cannot
+  pass a parameter of type ...". Declare the parameter as `uintptr` and convert it with `unsafe.Pointer` inside. `*T`, a
+  type declared over one and `unsafe.Pointer` work.
+<!-- src/core/syscall/windows/syscall_windows_callback_impl.cs, goCallbackCheckPointer: a Go pointer is made from the word;
+     the length of an array pointee is not in the type, and the other types have no conversion from a word. GolibTests
+     CallbackPointerRefusalTests; run beside Go with six kinds (2026-12-27, J416). -->
 * **On Windows, a program's own I/O completion port works through a stand-in for each `OVERLAPPED`.** A program that
   calls `CreateIoCompletionPort`, `ReadDirectoryChangesW`, `ReadFile` or `WSARecv` itself with an `OVERLAPPED` of its own
   and gets it back from `GetQueuedCompletionStatus`, as fsnotify and go-winio do, can't hand the kernel the Go value's
@@ -1053,7 +1048,7 @@ verdict, by full test name. That's a real bar, and narrower than the word sounds
 * **Tests only.** Examples, benchmarks and fuzz targets never run. No race detector either. A program that calls
   `testing.Main`, runs the result of `testing.MainStart`, gives `testing.RunExamples` a list, or gives
   `testing.RunBenchmarks` one with `-test.bench` set, panics with a text that says so.
-  <!-- src/go2cs/testConversion.go:4559 `entry.Kind, entry.Status, entry.Reason = "fuzz", "unsupported", "fuzz execution is deferred to Phase 4D"`;
+  <!-- src/go2cs/testConversion.go:4554 `entry.Kind, entry.Status, entry.Reason = "fuzz", "unsupported", "fuzz execution is deferred to Phase 4D"`;
        Example- and Benchmark-only test files are left out of the compile set, :879
        `// Phase-4D file exclusion (option-a ruling): drop Example/Benchmark-only test files from the`. -->
 * **Matched is not passed.** A test that skips on both sides counts as a match and measures nothing.
@@ -1081,7 +1076,7 @@ verdict, by full test name. That's a real bar, and narrower than the word sounds
   the Go release in [Requirements](README.md#requirements). A fix Go issues later reaches you when go2cs
   converts and publishes that patch. A project converted with `-recurse=nuget` takes it on its next
   restore, because its `GoStdLibVersion` is the Go minor with a float, such as `1.26.*`
-  ([Roadmap](Roadmap.md#go-releases)).
+  ([Roadmap](Roadmap.md#go-releases)). One that references a module's own `nugetgo` package takes it when you convert it again.
   <!-- The float: src/go2cs/toolchainResolution.go:525 `return strings.TrimPrefix(minor, "go") + ".*"`; the release
        lines: docs/PLAN-version-lines.md (master carries the current Go line with patch hops). -->
 * **One Go release, built for .NET 10.** Convert with the Go release in

@@ -39,7 +39,7 @@ namespace go;
 /// canonicalization that halved the token/hash workloads in the design's §2.2 measurement.
 /// </para>
 /// </remarks>
-[EditorBrowsable(EditorBrowsableState.Never)] public sealed class ElemRefBox<T> : ж<T>, IInteriorPointer, IElementRun, INativeRooted, INativeViewAnchor, ICgoWordElement, IElementStorageAnchor, IArrayElementStep
+[EditorBrowsable(EditorBrowsableState.Never)] public sealed partial class ElemRefBox<T> : ж<T>, IInteriorPointer, IElementRun, INativeRooted, INativeViewAnchor, ICgoWordElement, IElementStorageAnchor, IArrayElementStep
 {
     // The FAST arm: canonical backing + ABSOLUTE index, deref-equivalent by the indexer
     // definitions of the three arms that populate it. Null when the foreign arm is in effect.
@@ -276,6 +276,10 @@ namespace go;
     // What the native-backed slice this is an element of was cut over (the view doors, design 13.2).
     object? INativeViewAnchor.AnchoredRoot =>
         m_foreign is slice<T> native && native.IsNativeBacked ? NativeSliceAnchors<T>.Of(native) : null;
+
+    private protected override bool NumberIsItsPlace => m_foreign is not null && NativeDerivation.HeldFieldOf(((INativeViewAnchor)this).AnchoredRoot) is not null;
+
+    private protected override nuint registerPlace() => FieldPlaces.RegisterDerived(this, NativeDerivation.HeldFieldOf(((INativeViewAnchor)this).AnchoredRoot)!);
 
     /// <inheritdoc/>
     // Canonical backing identity in the high bits with the element's Go BYTE offset below (absolute

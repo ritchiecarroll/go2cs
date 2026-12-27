@@ -140,6 +140,37 @@ public class NestedUnhashableKeyTests
         Assert.AreEqual(Count, c64.Count);
     }
 
+    // The same for a NaN inside a key: in an interface, a field or an element, and in an interface inside those.
+    [TestMethod, Timeout(30000)]
+    public void NaNsInsideAKeyDoNotShareAHash()
+    {
+        Spread("any float64", () => GoEqualityComparer.InterfacePartHash(double.NaN));
+        Spread("any float32", () => GoEqualityComparer.InterfacePartHash(float.NaN));
+        Spread("any complex128", () => GoEqualityComparer.InterfacePartHash(new System.Numerics.Complex(double.NaN, 1)));
+        Spread("any complex64", () => GoEqualityComparer.InterfacePartHash(new complex64(1, float.NaN)));
+        Spread("a field", () => go.golib.HashCode.Combine((nint)1, double.NaN));
+        Spread("an interface field", () => go.golib.HashCode.Combine((nint)1, (object)float.NaN));
+        Spread("an element", () => new[] { 1, double.NaN }.array().GetHashCode());
+        Spread("an interface element", () => new object[] { (nint)1, double.NaN }.array().GetHashCode());
+
+        // What == holds equal hashes alike: the two zeros, and any number with itself.
+        Assert.AreEqual(go.golib.HashCode.Of(0.0), go.golib.HashCode.Of(-0.0));
+        Assert.AreEqual(GoEqualityComparer.InterfacePartHash(0.0f), GoEqualityComparer.InterfacePartHash(-0.0f));
+        Assert.AreEqual(go.golib.HashCode.Combine((nint)1, 0.0), go.golib.HashCode.Combine((nint)1, -0.0));
+        Assert.AreEqual(new[] { 0.0, 1.5 }.array().GetHashCode(), new[] { -0.0, 1.5 }.array().GetHashCode());
+        Assert.AreEqual(1.5.GetHashCode(), go.golib.HashCode.Of(1.5), "a number's hash is its own");
+
+        static void Spread(string what, System.Func<int> hash)
+        {
+            System.Collections.Generic.HashSet<int> seen = [];
+
+            for (int i = 0; i < 1000; i++)
+                seen.Add(hash());
+
+            Assert.IsTrue(seen.Count > 990, $"{what}: 1,000 NaNs have {seen.Count} hashes");
+        }
+    }
+
     [TestMethod]
     public void HashableAndComparablePartsAreUnchanged()
     {

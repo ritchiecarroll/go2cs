@@ -447,6 +447,8 @@ type IndexExprContext struct {
 	// commaOkInPlace that the statement copies the value into that target itself. See commaOkValueCopy.
 	commaOkTarget  ast.Expr
 	commaOkInPlace bool
+	// takeContainer names the indexed container, as rendered, by a temporary that holds it, nil where it is read in place.
+	takeContainer func(container string) string
 }
 
 func DefaultIndexExprContext() IndexExprContext {

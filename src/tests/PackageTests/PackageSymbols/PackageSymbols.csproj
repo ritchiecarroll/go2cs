@@ -16,4 +16,13 @@
     <PackageReference Include="go.sort" Version="$(GoPackageVersion)" />
     <PackageReference Include="go.gen" Version="$(GoPackageVersion)" PrivateAssets="all" />
   </ItemGroup>
+
+  <!-- go.os has a build for each platform, whose symbol file the RUN and FDD arms judge (J420). The Native AOT arm, which
+       compiles every referenced package whole, does without it. -->
+  <PropertyGroup Condition="'$(PublishAot)' != 'true'">
+    <DefineConstants>$(DefineConstants);PLATFORM_SYMBOLS</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(PublishAot)' != 'true'">
+    <PackageReference Include="go.os" Version="$(GoPackageVersion)" />
+  </ItemGroup>
 </Project>

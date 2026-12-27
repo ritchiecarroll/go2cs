@@ -127,4 +127,76 @@ public unsafe class LinuxSyscallTransitionTests
             NativeMemory.Free(buffer);
         }
     }
+
+    // A struct golib refuses: a string has no form the kernel can read.
+    private struct Refused
+    {
+        public int Number;
+        public @string Text;
+    }
+
+    // golib refuses the struct inside the call that runtime_entersyscall opened, and the converted Syscall has no
+    // finally. The goroutine used to stay _Gsyscall, and its next system call, a deferred Close for example, panicked
+    // with "entersyscall on goroutine N whose status is 3".
+    [TestMethod]
+    [DataRow(3)]
+    [DataRow(6)]
+    [DataRow(0)]
+    public void ARefusedArgumentLeavesTheSystemCall(int arguments)
+    {
+        if (!OperatingSystem.IsLinux())
+        {
+            Assert.Inconclusive("syscall.Syscall's linux bracket: NOT MEASURED on this host");
+            return;
+        }
+
+        uint after = 0;
+        int depthAfter = -2;
+        uintptr pid = 0;
+        Exception? refusal = null, thrown = null;
+        using ManualResetEventSlim done = new();
+
+        goǃ(() =>
+        {
+            try
+            {
+                ж<Refused> box = Ꮡ(new Refused { Number = 1, Text = "x" });
+                uintptr address = (uintptr)box;
+
+                try
+                {
+                    _ = arguments switch
+                    {
+                        3 => syscall_package.Syscall((uintptr)syscall_package.SYS_IOCTL, 0, 0, address),
+                        6 => syscall_package.Syscall6((uintptr)syscall_package.SYS_IOCTL, 0, 0, address, 0, 0, 0),
+                        _ => syscall_package.RawSyscall((uintptr)syscall_package.SYS_IOCTL, 0, 0, address),
+                    };
+                }
+                catch (PanicException ex)
+                {
+                    refusal = ex;
+                }
+
+                GC.KeepAlive(box);
+                after = runtime_package.GoCurrentGStatus();
+                depthAfter = GoNativeCall.TransitionDepth;
+                (pid, _, _) = syscall_package.Syscall((uintptr)syscall_package.SYS_GETPID, 0, 0, 0);
+            }
+            catch (Exception ex)
+            {
+                thrown = ex;
+            }
+            finally
+            {
+                done.Set();
+            }
+        });
+
+        Assert.IsTrue(done.Wait(TimeSpan.FromSeconds(30)), "the goroutine did not finish");
+        Assert.IsNotNull(refusal, $"premise: golib refuses a struct with a string field ({thrown})");
+        Assert.AreEqual(Grunning, after, "a goroutine whose call was refused runs Go code again");
+        Assert.AreEqual(0, depthAfter, "with the transition closed");
+        Assert.IsNull(thrown, $"its next system call works: {thrown}");
+        Assert.AreEqual((uintptr)(nuint)Environment.ProcessId, pid, "and answers");
+    }
 }

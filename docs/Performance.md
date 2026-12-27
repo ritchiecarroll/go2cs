@@ -244,42 +244,70 @@ window, and the Native AOT ratio to the same Go binaries timed again in the Nati
 
 ### What changed since 1.26.11.1
 
-Both releases ran in one session, on the same machine and with the same programs. The rows below are the ones that moved
-by more than 5% and by more than their own spread; each figure is 1.26.12.1's time against 1.26.11.1's.
+**Three rows are slower.** TlsHandshake takes 37% to 53% longer than at 1.26.11.1, and most of that is Go's own change. Startup
+takes 13% to 29% longer. Channel takes 7% longer under the JIT and 15% under ReadyToRun. StringMatch also reads 10% slower, under
+Native AOT only, but that is chance in the two builds and not the release. **Three rows are much faster in every column:** FuncConv,
+FieldView and String.
 
-| Benchmark | C# (JIT) | C# (ReadyToRun) | |
-|---|---:|---:|---|
-| Startup | +14% | +13% | slower |
-| TlsHandshake | +49% | +53% | slower; Go itself +50% |
-| Channel | +7% | +15% | slower |
-| FuncConv | −95% | −95% | faster, about 20 times |
-| FieldView | −44% | −49% | faster |
-| String | −24% | −84% | faster |
-| IfaceShellChurn | −13% | −8% | faster |
+Both releases were measured on the same machine with the same programs, their runs alternating: the JIT and ReadyToRun in one
+session, Native AOT in another. The rows below moved by more than 5% and by more than their own spread in at least one
+column; each figure is 1.26.12.1's time against 1.26.11.1's.
 
-- **Startup** is slower by about 73 ms under the JIT and 50 ms under ReadyToRun.
-- **TlsHandshake:** most of the change is Go's: Go 1.26.12's TLS client makes a second key for every connection, and Go's
-  own time rose by half. With that change switched off (`GODEBUG=tlsdemote256ecc=0`), the converted program is still 6%
-  slower than at 1.26.11.1 under the JIT and 7% slower under ReadyToRun, and that part is go2cs's own.
-- **Channel** varies much from run to run, so its figures come from a longer comparison of 41 runs of each build.
+| Benchmark | C# (JIT) | C# (ReadyToRun) | C# (Native AOT) | |
+|---|---:|---:|---:|---|
+| TlsHandshake | +49% | +53% | +37% | slower; Go itself +50% |
+| Startup | +14% | +13% | +29% | slower |
+| StringMatch | −6% | −1% | +10% | chance in the two builds, not the release |
+| Channel | +7% | +15% | 0% * | slower, but not under Native AOT |
+| FuncConv | −95% | −95% | −99.8% | faster: about 20 times, 480 under Native AOT |
+| FieldView | −44% | −49% | −56% | faster |
+| String | −24% | −84% | −19% | faster |
+| Iface | +2% | +2% | −14% | faster under Native AOT |
+| IfaceShellChurn | −13% | −8% | −9% | faster |
+| IfaceShell | +4% | +3% | −7% | a little slower, but faster under Native AOT |
+
+\* Smaller than the difference between two builds. Native AOT images of one and the same source differed by up to 1.5% in
+time, measured on two programs published twice for each release. Fib, MatMul, StringView and RefLower also changed by less
+than that under Native AOT, so they show no change.
+
+- **TlsHandshake:** Go 1.26.12's TLS client makes a second key for every connection, and Go's own time rose by half. With
+  that change switched off (`GODEBUG=tlsdemote256ecc=0`), the converted program is still 6% slower than at 1.26.11.1 under the
+  JIT and 7% slower under ReadyToRun, and that part is go2cs's own. Under Native AOT less than 1% is left, which is smaller than
+  the difference between two builds.
+- **Startup** is slower by about 73 ms under the JIT, 50 ms under ReadyToRun and 47 ms under Native AOT.
+- **StringMatch** under Native AOT goes from 1,176 to 1,298 ms. The figure stands as measured, but it does not say that the release
+  is slower: both programs run the same instructions in the loop that lost the time. A string literal is looked up in a table by its
+  address each time it is used, and a literal whose place is taken needs a longer search, so where a build puts its literals moves
+  this row, in either release. Other builds of the program took 1,080 to 1,220 ms with 1.26.11.1 and 1,170 to 1,340 ms with
+  1.26.12.1. A program converted with [`-hoist-literals`](https://github.com/ritchiecarroll/go2cs/blob/master/docs/Tuning.md#string-literals) avoids the lookup for the literals it names. Under the JIT the 6% gain
+  is within the row's own spread.
+- **Native AOT programs are larger:** an executable grew from 138 to 187 MB (TlsHandshake from 231 to 321 MB), and most
+  programs hold about 10 MB more memory at their peak. Part of the size is
+  [method-body folding](https://github.com/ritchiecarroll/go2cs/blob/master/docs/Tuning.md#native-aot-method-body-folding),
+  which a publish now leaves out: that made the programs measured there 11% to 15% larger, and these grew by 35%. In return,
+  publishing one takes about a third of the time it did.
+- **Channel** varies much from run to run, so its JIT and ReadyToRun figures come from a longer comparison of 41 runs of each
+  build.
+- **FuncConv** needed more than seven minutes for one run as a Native AOT program at 1.26.11.1, and needs less than a second now.
 - **String** under the JIT jumps between two speeds from run to run: measured again, 3 of 11 runs took about three times
   as long as the others, and 1.26.11.1's runs were at the slow speed that time. So the 24% above is only a rough figure;
-  ReadyToRun is steady.
+  ReadyToRun and Native AOT are steady.
 - **IfaceShellChurn**, measured again with 11 runs, takes 10% less time under the JIT and 7% less under ReadyToRun.
-- **IfaceShell** reads 6% and 5% slower in this session. Measured again on its own, with 11 runs of each build, it is 4%
-  slower under the JIT and 3% under ReadyToRun: small, but real.
+- **IfaceShell** reads 6% and 5% slower under the JIT and ReadyToRun in the table's session. The figures above are from a second
+  measurement with 11 runs of each build: small, but real.
 - **IfaceCall** reads 6% slower under the JIT in this session, and no slower when measured again with 11 runs.
 - The other rows moved by less than 5%, or by less than their own spread.
-- **Native AOT** has no column here yet, because the 1.26.11.1 images are still to be timed. Against the
-  [1.26.10.2 table](#go-126102--2026-11-0405), measured on another day, most rows are much faster: Sieve 295 to 130 ms,
-  MatMul 727 to 212, Sort 544 to 279, FieldView 2,347 to 1,115. Startup is slower, 159 to 204 ms.
 
-<!-- Sources, docs/phase4/DATA-12612-perf.md: section 2 (both legs) for every row but Channel, which is section 4's
-     41-run comparison (JIT 81.6 -> 87.7, +7.5% [+3.9, +12.1]; ReadyToRun 92.6 -> 106.4, +14.8% [+6.5, +28.6]).
-     Startup 515.0 -> 588.1 and 387.6 -> 437.9. TlsHandshake with the old order: 1,095.0 -> 1,164.7 (+6.4%) and
-     1,097.3 -> 1,178.2 (+7.4%). Not listed: IfaceShell +4.4% / +3.3% (11 runs, section 4); IfaceCall +6.4% under the
-     JIT in the table's window, -3.8% [holds 0] when measured again with 11 runs; StringMatch -5.7% under the JIT,
-     inside its own spread. -->
+<!-- Sources, docs/phase4/DATA-12612-perf.md: section 2 (both legs) for the JIT and ReadyToRun, but Channel and IfaceShell are
+     section 4's. Channel, 41 runs: JIT 81.6 -> 87.7, +7.5% [+3.9, +12.1]; ReadyToRun 92.6 -> 106.4, +14.8% [+6.5, +28.6].
+     IfaceShell, 11 runs: +4.4% / +3.3%. Startup 515.0 -> 588.1 and 387.6 -> 437.9. TlsHandshake with the old order: 1,095.0 ->
+     1,164.7 (+6.4%) and 1,097.3 -> 1,178.2 (+7.4%). Not listed: IfaceCall +6.4% under the JIT in the table's window, -3.8%
+     [holds 0] when measured again with 11 runs; StringMatch -5.7% under the JIT, inside its own spread.
+     Native AOT: section 6, window 3b, both releases' images in turn. TlsHandshake 1,666.1 -> 2,282.8; 11 runs again after it,
+     1,684.0 -> 2,290.1 (+36.0%), and 1,696.5 with the old order (+0.7% [+0.2, +1.3]). Startup 161.4 -> 208.2. Channel -0.4%.
+     Two builds of one source: Iface +1.5% and 0.0%, RefLower +0.5% and -0.2%. The current table's Native AOT column is
+     window 3's, so its Startup (203.8) is not window 3b's 208.2. Publish times: aot-manifest.tsv. StringMatch's cause and its
+     other builds: section 7 (J446). -->
 
 ### Reading the results
 
@@ -390,7 +418,8 @@ binary costs to **build**, and the cost is large enough that omitting it would m
 - **Build time.** Each benchmark is its own self-contained publish, and ILC compiles the **entire
   converted-stdlib closure** (~three hundred packages) into it, largely single-threaded. For the current table,
   each publish took about 5 to 6.5 minutes on the second machine that compiled the images (Windows, `win-x64`
-  target), and TlsHandshake's took about 12 minutes. The same machine took 18 minutes for Fib's image with 1.26.11.1.
+  target), and TlsHandshake's took about 12 minutes. With 1.26.11.1 the same machine took 17 to 23 minutes for each, and 57
+  for TlsHandshake.
   A program that references fewer packages publishes faster: a
   31-package consumer publishes in under four minutes on a hosted Linux runner
   ([Known issues](https://github.com/ritchiecarroll/go2cs/blob/master/docs/KnownIssues.md#a-native-aot-publish-of-a-program-that-references-the-packages-is-slow-and-large)).
@@ -406,7 +435,7 @@ binary costs to **build**, and the cost is large enough that omitting it would m
   TlsHandshake), sized by the closure rather than the benchmark. The peak memory
   table shows what the same binaries use when they **run**.
   <!-- The current table's publish times and sizes: docs/phase4/DATA-12612-perf/aot-manifest.tsv (308 to 391 s, TlsHandshake
-       729; 186,764,288 to 188,882,432 bytes, TlsHandshake 320,532,992; Fib at 1.26.11.1 1,089 s). -->
+       729; 186,764,288 to 188,882,432 bytes, TlsHandshake 320,532,992; at 1.26.11.1 1,028 to 1,374 s, TlsHandshake 3,425). -->
   <!-- The 1.26.10.2 figures: docs/phase4/DATA-hop126-perf/aot-manifest-i9-1262.tsv, the 17 go1.26.10.2 lines (the template-default
        drop): wall_s 541-572 (TlsHandshake 1,534), peak_ws_gb (ilc.exe) 12.40-13.48 (TlsHandshake 23.97), size
        181,559,296-183,959,552 bytes (TlsHandshake 323,766,784). Build host -m:4, affinity 0xF, serial. -->
@@ -437,35 +466,37 @@ from the current one.
 
 The same 19 programs, each converted by the go2cs release that shipped `go.*` 1.26.11.1 and referencing those packages
 from nuget.org, timed in the same session and on the same `win-x64` machine as the current table, the two releases
-alternating run by run. Go is Go 1.26.11. Milliseconds, median, with the current table's run counts.
+alternating run by run. Go is Go 1.26.11. Milliseconds, median, with the current table's run counts. The Native AOT column was
+timed the next day, its runs alternating with 1.26.12.1's images.
 
-| Benchmark | Go | C# (JIT) | C# (ReadyToRun) |
-|---|---:|---:|---:|
-| Startup | 25.5 | 515.0 | 387.6 |
-| Fib | 115.2 | 97.3 | 100.5 |
-| Sieve | 61.2 | 135.5 | 130.0 |
-| MatMul | 113.7 | 213.1 | 213.3 |
-| String | 103.4 | 358.4 | 1,679.1 |
-| StringView | 9.4 | 22.5 | 21.9 |
-| StringMatch | 170.2 | 700.3 | 775.2 |
-| Map | 646.0 | 244.9 | 240.5 |
-| Sort | 139.8 | 255.5 | 254.8 |
-| Channel | 40.0 | 83.9 | 103.8 |
-| IfaceCall | 181.8 | 360.1 | 397.9 |
-| Iface | 82.8 | 379.0 | 375.9 |
-| IfaceShell | 21.8 | 518.2 | 517.7 |
-| IfaceShellChurn | 36.8 | 1,001.4 | 1,026.3 |
-| DeferPanic | 65.3 | 764.0 | 759.5 |
-| FieldView | 41.4 | 1,910.8 | 2,044.6 |
-| FuncConv | 79.6 | 11,113.8 | 11,115.1 |
-| RefLower | 239.7 | 503.0 | 526.8 |
-| TlsHandshake | 126.2 | 1,098.5 | 1,095.1 |
+| Benchmark | Go | C# (JIT) | C# (ReadyToRun) | C# (Native AOT) |
+|---|---:|---:|---:|---:|
+| Startup | 25.5 | 515.0 | 387.6 | 161.4 |
+| Fib | 115.2 | 97.3 | 100.5 | 176.9 |
+| Sieve | 61.2 | 135.5 | 130.0 | 131.9 |
+| MatMul | 113.7 | 213.1 | 213.3 | 213.9 |
+| String | 103.4 | 358.4 | 1,679.1 | 1,311.4 |
+| StringView | 9.4 | 22.5 | 21.9 | 19.5 |
+| StringMatch | 170.2 | 700.3 | 775.2 | 1,175.8 |
+| Map | 646.0 | 244.9 | 240.5 | 283.2 |
+| Sort | 139.8 | 255.5 | 254.8 | 273.0 |
+| Channel | 40.0 | 83.9 | 103.8 | 113.7 |
+| IfaceCall | 181.8 | 360.1 | 397.9 | 360.0 |
+| Iface | 82.8 | 379.0 | 375.9 | 487.0 |
+| IfaceShell | 21.8 | 518.2 | 517.7 | 818.0 |
+| IfaceShellChurn | 36.8 | 1,001.4 | 1,026.3 | 1,405.2 |
+| DeferPanic | 65.3 | 764.0 | 759.5 | 562.5 |
+| FieldView | 41.4 | 1,910.8 | 2,044.6 | 2,508.4 |
+| FuncConv | 79.6 | 11,113.8 | 11,115.1 | 443,713.1 |
+| RefLower | 239.7 | 503.0 | 526.8 | 637.4 |
+| TlsHandshake | 126.2 | 1,098.5 | 1,095.1 | 1,666.1 |
 
 This release ships the same converter defaults as the current one: plain string literals, a call-counting delay of 0, and
-the ReadyToRun shape that leaves the program's own code IL-only. Its Native AOT images are measured separately and are
-not on this page yet.
+the ReadyToRun shape that leaves the program's own code IL-only. Two Native AOT builds of one source differ by up to 1.5% in
+time, so a smaller difference from the current table is not a change.
 
-<!-- Source: docs/phase4/DATA-12612-perf.md section 2, the go1.26.11.1 leg. The ReadyToRun shape: the runner's own per-leg
+<!-- Source: docs/phase4/DATA-12612-perf.md section 2, the go1.26.11.1 leg; Native AOT, section 6.
+     The ReadyToRun shape: the runner's own per-leg
      line in w1-runner-report.txt. -->
 
 ### `go.*` 1.26.10.2 — 2026-11-04/05

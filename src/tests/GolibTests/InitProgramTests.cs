@@ -35,4 +35,19 @@ public class InitProgramTests
         Assert.AreEqual(1, programRuns, "the program initialization did not run");
         Assert.AreEqual(1, libraryRuns, "a library left its initialization to a program that no entry point runs");
     }
+
+    // A Native AOT executable runs an imported package's module initializer before the program's own, so no program has
+    // registered then. The package's initialization waits for the entry point of a Go program, and for that of no other
+    // process; once the entry point has run them, a package that loads later runs its own. Row WindowsCallbackInInit's
+    // published run shows the whole path (issue 161).
+    [TestMethod]
+    public void OnlyAGoProgramThatHasNotStartedKeepsALibraryWaiting()
+    {
+        Assert.IsFalse(builtin.awaitsProgram(goProgram: false), "a library waits in a process that has no Go entry point");
+        Assert.IsTrue(builtin.awaitsProgram(goProgram: true), "a library does not wait for the entry point");
+
+        builtin.runProgramInit();
+
+        Assert.IsFalse(builtin.awaitsProgram(goProgram: true), "a library waits for an entry point that has already run");
+    }
 }

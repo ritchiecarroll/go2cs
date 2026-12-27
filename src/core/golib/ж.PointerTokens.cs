@@ -390,7 +390,7 @@ namespace go;
     /// detection, a map keyed on <c>Pointer()</c>) needs one answer for as long as the pointer lives.
     /// </remarks>
     public static nuint PointerNumber(INilPointer pointer) =>
-        pointer is IUnsafePointer or IGoReflectBox { StorageKind: PointerStorage.Unpinnable } ? pointer.PointerOrderToken : pointer.StableAddress();
+        pointer is IUnsafePointer word ? word.WordNumber : pointer is IGoReflectBox { StorageKind: PointerStorage.Unpinnable } ? pointer.PointerOrderToken : pointer.Number();
 
     /// <summary>
     /// Whether <paramref name="number"/> lies in the identity band: bits 63 and 62 set, bit 47 clear.
@@ -441,9 +441,20 @@ namespace go;
     public static nuint? OneWordNumber(object? value) => value is Delegate fn ? GoFuncCookie.Of(fn) : MapOrChanNumber(value);
 
     // Whether number is the word of the map or channel that source, a box over one, holds: the number an interface's Data
-    // word carries beside its box (unsafe.Pointer.FromInterfaceWord), which names that box at offset 0.
+    // word carries beside its box (unsafe.Pointer.FromInterfaceWord), which names that box at offset 0. The number that
+    // reflect gives a slice names the element beside it in the same way (IsElementWord).
     internal static bool IsHeldWord(object? source, nuint number) =>
-        IsIdentityToken(number) && source is IGoReflectPointer box && MapOrChanNumber(box.ReadReflectSlot()) == number;
+        IsIdentityToken(number) && (IsElementWord(source, number) || source is IGoReflectPointer box && MapOrChanNumber(box.ReadReflectSlot()) == number);
+
+    // The number of a slice or string, reflect's Value.Pointer: the order token of the element it starts at, in the identity
+    // band. The band tells it from the number of a pointer variable or a field, which reflect.NewAt refuses where nothing holds
+    // the variable any more. An element with no token (native memory, the zerobase) answers its address.
+    internal static nuint ElementWord(INilPointer element) =>
+        element.PointerOrderToken is var token && IsTaggedToken(token) ? token | (nuint)IdentityBand : token;
+
+    // Whether number is the ElementWord of source.
+    internal static bool IsElementWord(object? source, nuint number) =>
+        IsIdentityToken(number) && source is INilPointer element and not IUnsafePointer && ElementWord(element) == number;
 
     // The next id of the ONE id space identity tokens and ж tokens share: 29 bits, never 0.
     internal static ulong NextIdentity()
@@ -842,6 +853,10 @@ namespace go;
         if (count >= s_sweepAt)
             Sweep();
     }
+
+    /// <summary>The live box registered last at <paramref name="address"/>, whatever holds it still, or null.</summary>
+    internal static object? LatestAt(nuint address) =>
+        s_table.TryGetValue(address, out WeakReference<object>? latest) && latest.TryGetTarget(out object? box) ? box : null;
 
     /// <summary>
     /// Converts a Go pointer to the opaque pointer-to-empty-struct form (Go's

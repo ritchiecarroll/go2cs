@@ -208,6 +208,29 @@ internal static (nint pid, error err) forkExec(@string argv0, slice<@string> arg
         sys = ᏑzeroSysProcAttr;
     }
 
+    // Go converts its strings to C form here, and a NUL in one of them is EINVAL before anything starts. The checks are
+    // kept and their pointers dropped, as in Exec: posix_spawn gets the unmanaged copies posixSpawnForkExec makes, which
+    // the system would read up to the first NUL.
+    error err = default!;
+    (_, err) = BytePtrFromString(argv0);
+    if (err != default!) {
+        return (0, err);
+    }
+    (_, err) = SlicePtrFromStrings(argv);
+    if (err != default!) {
+        return (0, err);
+    }
+    (_, err) = SlicePtrFromStrings(attr.Env);
+    if (err != default!) {
+        return (0, err);
+    }
+    if (attr.Dir != ""u8) {
+        (_, err) = BytePtrFromString(attr.Dir);
+        if (err != default!) {
+            return (0, err);
+        }
+    }
+
     // Go's own validation, preserved verbatim ahead of the spawn.
     if ((~sys).Setctty && (~sys).Foreground) {
         return (0, errorspkg.New(bothSetcttyAndForegroundˢ));

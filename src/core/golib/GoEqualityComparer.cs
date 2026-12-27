@@ -134,6 +134,14 @@ internal static partial class GoEqualityComparer
                 return number.GetHashCode();
             case bool flag:
                 return flag.GetHashCode();
+            case double number:
+                return go.golib.HashCode.Of(number);
+            case float number:
+                return go.golib.HashCode.Of(number);
+            case System.Numerics.Complex number:
+                return go.golib.HashCode.Of(number);
+            case complex64 number:
+                return go.golib.HashCode.Of(number);
         }
 
         object? root = RootOf(value);
@@ -225,7 +233,26 @@ internal static partial class GoEqualityComparer
     // A NaN key equals no key, itself included, so every store of one adds an entry. Go gives each a random hash
     // (runtime.f64hash). With one hash for all of them they would share a bucket, and storing n of them would take
     // time in n squared.
-    private static int NaNHash() => Random.Shared.Next();
+    internal static int NaNHash() => Random.Shared.Next();
+
+    /// <summary>Whether a value of type <typeparamref name="T"/> can be a NaN: a JIT-time constant.</summary>
+    internal static bool HoldsNaN<T>() =>
+        typeof(T) == typeof(double) || typeof(T) == typeof(float) || typeof(T) == typeof(System.Numerics.Complex) || typeof(T) == typeof(complex64);
+
+    /// <summary>Whether <paramref name="value"/>, of a type <see cref="HoldsNaN{T}"/> names, is a NaN; a complex is one where a part is.</summary>
+    internal static bool IsNaN<T>(T value)
+    {
+        if (typeof(T) == typeof(double))
+            return double.IsNaN((double)(object)value!);
+
+        if (typeof(T) == typeof(float))
+            return float.IsNaN((float)(object)value!);
+
+        if (typeof(T) == typeof(System.Numerics.Complex))
+            return (System.Numerics.Complex)(object)value! is var wide && wide != wide;
+
+        return (complex64)(object)value! is var narrow && narrow != narrow;
+    }
 
     private sealed class Float64KeyComparer : IEqualityComparer<double>
     {

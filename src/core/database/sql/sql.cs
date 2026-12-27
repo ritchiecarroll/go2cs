@@ -465,7 +465,9 @@ internal static error Scan⁔<T>(/*this*/ ж<Null<T>> Ꮡn, any value) {
     ref var n = ref Ꮡn.DerefOrNull();
 
     if (value == nil) {
-        (n.V, n.Valid) = (@new<T>().ValueSlot, false);
+        ref var nᴛ1 = ref n.V;
+        (var nᴛ2, n.Valid) = (@new<T>().ValueSlot, false);
+        assign(ref nᴛ1, nᴛ2);
         return default;
     }
     n.Valid = true;

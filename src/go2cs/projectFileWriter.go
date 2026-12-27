@@ -665,6 +665,11 @@ func writeProjectFile(projectFileName string, projectFileContents string, output
 	// A module package's production inputs, which its validation proof must name (packageInputDigest.go).
 	newContents = []byte(insertInputDigestProperty(string(newContents), options.inputDigest))
 
+	// The go2cs release that converted it, which go.lib's GO2CS3005 compares with the go.* break floor (convertedWith.go).
+	if recordsInputDigest(projectFileName, options) {
+		newContents = []byte(insertConvertedWithProperty(string(newContents), converterStamp()))
+	}
+
 	newContents = preserveHandOwnReferences(projectFileName, newContents)
 
 	// Check if project file needs to be written

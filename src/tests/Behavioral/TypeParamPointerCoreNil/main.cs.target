@@ -40,7 +40,7 @@ internal static @string kind<T>(T p)
     where T : /* ~*go2cs/TypeParamPointerCoreNil.node */ ICorePointer<T, node>
 {
     switch (p) {
-    case var ᴛ when AreEqual(ᴛ, default): {
+    case var ᴛ when GoReflect.IsNilGoValue(ᴛ): {
         return "nil";
     }}
 

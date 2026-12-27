@@ -158,7 +158,7 @@ internal static void main() {
 
     @string arithmetic = "unsafe pointer arithmetic on a managed pointer with no address";
     @string variableStore = "unsafe.Pointer store: the stored pointer names no live Go object";
-    @string nilDeref = "invalid memory address or nil pointer dereference";
+    @string anotherType = "the two types have no one representation in managed storage";
     var rt = reflect.TypeOf(new recFields());
     ref var rv = ref heap<reflect.Value>(reflect.New(rt), out var Ꮡrv);
     var rp = rv.Interface()._<ж<recFields>>();
@@ -178,21 +178,21 @@ internal static void main() {
     served("named map field nil test at its offset", [GoFunc("main.func11")] () => (@unsafe.Pointer.LoadWord(fieldWordʗ3("L")) != nil, true));
     var fieldWordʗ4 = fieldWord;
     var rtʗ2 = rt;
-    pin("map word read back through reflect.NewAt", nilDeref, [GoFunc("main.func12")] () => {
+    pin("map word read back through reflect.NewAt", anotherType, [GoFunc("main.func12")] () => {
         var evalᴛ1 = fieldWordʗ4("M");
         var evalᴛ2 = rtʗ2.Field(2);
         ref var w = ref heap<@unsafe.Pointer>(out var Ꮡw);
-        Ꮡw.Value = @unsafe.Pointer.LoadWord(evalᴛ1);
+        Ꮡw.ValueSlot = @unsafe.Pointer.LoadWord(evalᴛ1);
         var mf = evalᴛ2;
         return (fmt.Sprint(mf.Type, reflect.NewAt(mf.Type, @unsafe.Pointer.FromBox(Ꮡw)).Elem().Len()), mapStringInt1ˢ);
     });
     var fieldWordʗ5 = fieldWord;
     var rtʗ3 = rt;
-    pin("named map word read back through reflect.NewAt", nilDeref, [GoFunc("main.func13")] () => {
+    pin("named map word read back through reflect.NewAt", anotherType, [GoFunc("main.func13")] () => {
         var evalᴛ3 = fieldWordʗ5("L");
         var evalᴛ4 = rtʗ3.Field(3);
         ref var w = ref heap<@unsafe.Pointer>(out var Ꮡw);
-        Ꮡw.Value = @unsafe.Pointer.LoadWord(evalᴛ3);
+        Ꮡw.ValueSlot = @unsafe.Pointer.LoadWord(evalᴛ3);
         var lf = evalᴛ4;
         return (fmt.Sprint(lf.Type, reflect.NewAt(lf.Type, @unsafe.Pointer.FromBox(Ꮡw)).Elem().Len()), mainLabels1ˢ);
     });

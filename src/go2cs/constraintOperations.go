@@ -599,7 +599,11 @@ func (v *Visitor) getConstraintsFromType(typ types.Type) []types.Type {
 	case *types.Interface:
 		// If it's an interface type set, iterate over embedded types.
 		// This covers the case where the interface inherits constraints.
-		if !t.Empty() {
+		if narrowed := narrowedConstraintTerms(t); narrowed != nil {
+			for _, term := range narrowed {
+				constraints = append(constraints, v.getConstraintsFromType(term.typ)...)
+			}
+		} else if !t.Empty() {
 			for i := range t.NumEmbeddeds() {
 				embedded := t.EmbeddedType(i)
 				constraints = append(constraints, v.getConstraintsFromType(embedded)...)
@@ -2802,6 +2806,11 @@ func (v *Visitor) funcResultProjectionLocal(funIdent *ast.Ident, typeArgs *types
 		return nil, nil, nil, false
 	}
 
+	// With no C# clause on the type parameter the argument itself binds, and is what Go's %T and reflection name.
+	if !v.methodSetConstraintNeeded(funcObj.Origin(), k) {
+		return nil, nil, nil, false
+	}
+
 	// The form the GO-level Implements test is asked about: the constraint closed over the call's own
 	// TYPE ARGUMENTS. It diverges from `constraint` only when a sibling's projection is substituted
 	// below, and the two must not be confused — see the note at the second Instantiate.
@@ -2832,7 +2841,7 @@ func (v *Visitor) funcResultProjectionLocal(funIdent *ast.Ident, typeArgs *types
 					// exists to avoid, and C# then fails the nominal bound exactly as before.
 					if projected, ok := v.siblingProjectedConstraint(funIdent, typeArgs, index); ok {
 						arg = projected
-					} else if funcResultProjectableArg(arg) {
+					} else if funcResultProjectableArg(arg) && v.methodSetConstraintNeeded(funcObj.Origin(), index) {
 						// ⚠ THE HALF-STATE, refused: the sibling's argument is the shape a
 						// projection would carry (a boxed pointer or an interface) and it did NOT
 						// project, so closing over it would name the box inside this constraint —
@@ -2840,7 +2849,8 @@ func (v *Visitor) funcResultProjectionLocal(funIdent *ast.Ident, typeArgs *types
 						// exactly as the unprojected argument did. A refusal leaves the row failing
 						// to compile; a box-closed constraint would compile against the wrong bound.
 						// A sibling whose argument is concrete (`keyed[int]`) is not this case and
-						// closes over the concrete type as it always has.
+						// closes over the concrete type as it always has, and so does one with no C# clause, which
+						// binds its box.
 						return nil, nil, nil, false
 					}
 				}
@@ -3471,7 +3481,8 @@ func (v *Visitor) constraintProxyLitParamTypes(funIdent *ast.Ident, typeArgs *ty
 }
 
 // writtenInstantiationNeedsConstraint reports whether a call whose callee WRITES its type arguments, `lib.Walk[*item](xs)`,
-// names a pointer the callee reaches only inside []T parameters (sliceOnlyConstraintTypeArg): the written box fails the
+// names a pointer the callee reaches only inside []T parameters (sliceOnlyConstraintTypeArg) or as a func parameter's
+// result (funcResultProjection), where the argument is projected to the constraint: the written box fails the
 // emitted clause (CS0311), so the call renders its arguments from renderedTypeArgs, as the inferred call binds them. An
 // inferred call keeps C#'s inference over the widened argument and is not asked.
 func (v *Visitor) writtenInstantiationNeedsConstraint(callExpr *ast.CallExpr, funIdent *ast.Ident, typeArgs *types.TypeList) bool {
@@ -3487,6 +3498,10 @@ func (v *Visitor) writtenInstantiationNeedsConstraint(callExpr *ast.CallExpr, fu
 
 	for i := range typeArgs.Len() {
 		if _, ok := v.sliceOnlyConstraintTypeArg(funIdent, typeArgs, i); ok {
+			return true
+		}
+
+		if _, _, ok := v.funcResultProjection(funIdent, typeArgs, i); ok {
 			return true
 		}
 	}
@@ -3536,6 +3551,14 @@ func isPredeclaredComparable(t types.Type) bool {
 	obj := named.Obj()
 
 	return obj != nil && obj.Pkg() == nil && obj.Name() == "comparable"
+}
+
+// isPredeclaredError reports whether a type is Go's predeclared error, the one interface with methods that no package
+// declares.
+func isPredeclaredError(t types.Type) bool {
+	named, ok := types.Unalias(t).(*types.Named)
+
+	return ok && named.Obj().Pkg() == nil && named.Obj().Name() == "error"
 }
 
 // isGenericConstraintInstance reports whether a constraint names an instantiated generic

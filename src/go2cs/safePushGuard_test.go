@@ -78,7 +78,7 @@ func TestSafePushSelfTest(t *testing.T) {
 		t.Fatalf("src/safe-push.sh --self-test did not report a clean run:\n%s", text)
 	}
 
-	const wantArms = 10
+	const wantArms = 13
 	if got := strings.Count(text, "\n  ok   "); got != wantArms {
 		t.Fatalf("expected %d passing arms from src/safe-push.sh --self-test, counted %d -- an arm that quietly stops running is exactly what this count exists to catch:\n%s",
 			wantArms, got, text)
@@ -99,6 +99,9 @@ func TestSafePushSelfTest(t *testing.T) {
 		"announce-then-push protects nobody",
 		"WITHOUT evaluating --force-with-lease",
 		"SAFEPUSH OK",
+		"may run for 60 minutes",
+		"RAN OUT OF TIME (limit 1ms)",
+		"a guard that fails shows its last lines",
 		"push failed",
 		"cmd/go DOES cache this invocation",
 	} {

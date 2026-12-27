@@ -265,7 +265,7 @@ partial class reflectlite_package
     {
         nint[]? dims = GoReflect.KindOf(f.Type) == GoReflect.Array ? f.ArrayDims : null;
         GoChanDir fieldDir = GoReflect.KindOf(f.Type) == GoReflect.Chan ? f.ChanDir : GoChanDir.Unstamped;
-        return abi_package.synthType(f.Type, dims, null, fieldDir);
+        return abi_package.synthType(f.GoType, dims, null, fieldDir);
     }
 
 } partial class reflectliteᴛrtype {

@@ -33,6 +33,7 @@ import (
 	"strings"
 
 	"github.com/ritchiecarroll/hashset"
+	"golang.org/x/tools/go/packages"
 )
 
 // legacyInterfaceImplementationsFirstLine identifies the first line of the <InterfaceImplementations>
@@ -804,7 +805,7 @@ func writePackageInfoFile(packageInfoFileName string, mergeExisting bool) error 
 		// so the element doubles as the dummy — except where the interface constrains itself (see
 		// constraintProxyFor). See constraintProxyArg / EmitConstraintProxy.
 		for key, proxy := range constraintProxies {
-			interfaceRef := qualifyLocalTypeRef(proxy[1])
+			interfaceRef := escapedLocalTypeRef(qualifyLocalTypeRef(proxy[1]))
 
 			// A generic element's record names definitions, which only typeof arguments can (genericElementProxy.go).
 			genericElement := strings.HasPrefix(proxy[0], openGenericImplementRecordPrefix)
@@ -813,7 +814,7 @@ func writePackageInfoFile(packageInfoFileName string, mergeExisting bool) error 
 			if genericElement {
 				elementRef = openGenericTypeofRef(proxy[0])
 			} else {
-				elementRef = qualifyLocalTypeRef(proxy[0])
+				elementRef = escapedLocalTypeRef(qualifyLocalTypeRef(proxy[0]))
 			}
 
 			// The proxy CLASS is emitted per record into the assembly that CARRIES the record, and
@@ -1505,6 +1506,30 @@ func goPackageImportPathStamp(namespace, name, importPath string) string {
 	return importPath
 }
 
+// currentPackageIsExternalTest reports that the package being converted is an external test package. resetPackageState
+// sets it with currentPackagePath.
+var currentPackageIsExternalTest bool
+
+// isExternalTestPackage reports whether pkg holds the external tests of the package beside it: `p_test [p.test]`, the ID
+// go list gives it. Neither its name nor its path can say so, since an ordinary package may end in _test in either.
+func isExternalTestPackage(pkg *packages.Package) bool {
+	tested, isTestPath := strings.CutSuffix(pkg.PkgPath, "_test")
+
+	return isTestPath && strings.HasSuffix(pkg.ID, " ["+tested+".test]")
+}
+
+// currentProductionPackage is the name and the Go path of the package being converted, and those of the package it tests
+// when it is an external test package.
+func currentProductionPackage() (name, importPath string) {
+	name, importPath = packageName, goReflectPackagePath(currentPackagePath)
+
+	if currentPackageIsExternalTest {
+		name, importPath = strings.TrimSuffix(name, "_test"), strings.TrimSuffix(importPath, "_test")
+	}
+
+	return name, importPath
+}
+
 // packageInfoBelongsHere reports whether a persisted package_info.cs is the CURRENT package's, read from its
 // [GoPackage] stamps. One stamp naming this package -- its name, or its external test variant's -- is enough,
 // unless that stamp carries an explicit ImportPath naming another path. The NAME, not the namespace, is the
@@ -1518,13 +1543,7 @@ func packageInfoBelongsHere(lines []string) (owner string, adopted bool) {
 		return "", true
 	}
 
-	productionName := strings.TrimSuffix(packageName, "_test")
-	productionPath := goReflectPackagePath(currentPackagePath)
-
-	if productionName != packageName {
-		productionPath = strings.TrimSuffix(productionPath, "_test")
-	}
-
+	productionName, productionPath := currentProductionPackage()
 	stamps := 0
 
 	for _, line := range lines {
@@ -1558,7 +1577,13 @@ func packageInfoBelongsHere(lines []string) (owner string, adopted bool) {
 			stamped := rest[i+len(importPathKey):]
 
 			if j := strings.Index(stamped, `"`); j >= 0 {
-				path := strings.TrimSuffix(stamped[:j], "_test")
+				path := stamped[:j]
+
+				// Only an external test class's path carries a "_test" that is not the package's own: a folder may
+				// end in it too, as pair_test, which holds a package pair.
+				if name != productionName {
+					path = strings.TrimSuffix(path, "_test")
+				}
 
 				// goPackageImportPathFor stamps a main package's own class "main", whatever its loader path, as
 				// Go's reflect names it; its internal-test bridge keeps the loader path.
@@ -1585,15 +1610,9 @@ func packageInfoBelongsHere(lines []string) (owner string, adopted bool) {
 //   - the external test class `<name>_test_package`: the production path + "_test", Go's own path
 //     for an external test package.
 //
-// currentPackagePath is the path of the package (or test VARIANT) being converted, so for the
-// external variant it already ends in "_test"; the production path is recovered from it.
+// The production path is recovered from the package (or test VARIANT) being converted: currentProductionPackage.
 func goPackageImportPathFor(className, name string) string {
-	productionName := strings.TrimSuffix(packageName, "_test")
-	productionPath := goReflectPackagePath(currentPackagePath)
-
-	if productionName != packageName {
-		productionPath = strings.TrimSuffix(productionPath, "_test")
-	}
+	productionName, productionPath := currentProductionPackage()
 
 	switch {
 	case productionPath == "" || productionName == "":

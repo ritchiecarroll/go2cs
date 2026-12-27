@@ -633,10 +633,7 @@ namespace go;
     // which Native AOT cannot close over a value type. null when no container qualifies, and the cast then panics by name.
     // Out of line, so the cast's body carries only the call, on the branch that panicked before (I9-CAST-OUTWARD-CONTAINER,
     // COORD 2026-12-08). GoReflect.TryConvertPointer, the door reflect.NewAt and an interface header's store take, walks the
-    // same chain. The walk does not mirror the arms after those two. No real idiom reaches them from a first field, but a
-    // projection can be reached: `&t.Size_` of an abi.Type read as *abi.MapType, where the door steps out to t and answers
-    // t.MapType() while the cast, keyed on the field's uintptr, panics. No Go source takes that address (docs/KnownIssues.md;
-    // CastOutwardContainerTests.ADescriptorsFirstFieldReadAsItsMapTypePanicsWhereNewAtAnswers).
+    // same chain. Of the later arms it takes the projection alone (`&t.Size_` as *abi.MapType; PrefixProjection<TDst>).
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static ж<TDst>? OutwardContainerOf<TDst>(IFirstFieldView view)
     {
@@ -656,6 +653,9 @@ namespace go;
 
             if (!ReferenceEquals(root, container) && container is IReinterpretSource source && ReinterpretAliasing.HoldsForRoot(source, dst, dstSize, dstRefs))
                 return new FieldRefBox<TDst>(container, ж<TDst>.RootReinterpretRef);
+
+            if (PrefixProjection<TDst>.OfContainer is { } project && project(root) is { } projected)
+                return projected;
         }
 
         return null;
@@ -1058,6 +1058,16 @@ namespace go;
 [EditorBrowsable(EditorBrowsableState.Never)] public static class PrefixProjection<T, TDst>
 {
     public static Func<ж<T>, ж<TDst>?>? Project;
+}
+
+/// <summary>
+/// The projections of <see cref="PrefixProjection{T,TDst}"/> for one destination, asked of a box whose pointee type is known
+/// at run time only: the container a first field's address steps out to (<c>(*abi.MapType)(unsafe.Pointer(&amp;t.Size_))</c>).
+/// The package that registers the typed projection registers this one with it; null for a box it does not describe.
+/// </summary>
+[EditorBrowsable(EditorBrowsableState.Never)] public static class PrefixProjection<TDst>
+{
+    public static Func<object, ж<TDst>?>? OfContainer;
 }
 
 /// <summary>

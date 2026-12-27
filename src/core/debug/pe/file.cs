@@ -168,7 +168,8 @@ public static (ж<File>, error) NewFile(io.ReaderAt r) {
     }
     foreach (var i in range(len(f.Sections))) {
         error errΔ5 = default;
-        (f.Sections[i].Relocs, errΔ5) = readRelocs(f.Sections[i].ᏑSectionHeader, new io.SectionReaderжReadSeeker(sr));
+        var (ᴛ1, ᴛ2) = readRelocs(f.Sections[i].ᏑSectionHeader, new io.SectionReaderжReadSeeker(sr));
+        (f.Sections[i].Relocs, errΔ5) = (ᴛ1, ᴛ2);
         if (errΔ5 != nil) {
             return (default, errΔ5);
         }

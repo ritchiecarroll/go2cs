@@ -90,6 +90,12 @@ public static partial class builtin
     /// <remarks>
     /// A library used from C#, or the converted-test host, has no Go <c>main</c> to run it. The test host of a package
     /// outside the standard library runs it just after the module initializers (<see cref="initPackages"/>).
+    /// <para>
+    /// A Native AOT executable runs every module initializer before its entry point, a package's before those of the
+    /// packages that import it, so here no program has registered yet although one will. Run at once, the
+    /// initialization would precede the registrations of the modules that follow (the native code of a callback type
+    /// is one). The entry assembly says that it holds a Go program, so the initialization waits for the entry point.
+    /// </para>
     /// </remarks>
     [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
     public static void initLibrary(Action init)
@@ -99,8 +105,30 @@ public static partial class builtin
 
         if (s_deferredInits is { } deferred)
             deferred.Enqueue(init);
+        else if (awaitsProgram(entryIsGoProgram()))
+            s_awaitingInits.Enqueue(init);
         else
             init();
+    }
+
+    // The initializations of packages whose module loaded before the program registered its own, in that order.
+    private static readonly ConcurrentQueue<Action> s_awaitingInits = new();
+
+    // Set once the program's entry point runs the initializations: a package loaded later runs its own.
+    private static volatile bool s_programStarted;
+
+    // Reports that a package's initialization is left to the entry point of the process, which holds a Go program
+    // (goProgram) and has not run yet.
+    internal static bool awaitsProgram(bool goProgram)
+    {
+        return goProgram && !s_programStarted;
+    }
+
+    // Reports that the entry assembly holds a converted Go program's generated entry point, which runs the
+    // initializations (runProgramInit).
+    private static bool entryIsGoProgram()
+    {
+        return System.Reflection.Assembly.GetEntryAssembly()?.IsDefined(typeof(go.golib.GoProgramAttribute), inherit: false) == true;
     }
 
     // The initializations that initPackages has yet to run, while it loads the modules of its packages.
@@ -145,12 +173,20 @@ public static partial class builtin
     }
 
     /// <summary>
-    /// Runs the registered initialization of a converted Go program (<see cref="initProgram"/>), once; nothing when
-    /// none is registered.
+    /// Runs the registered initialization of a converted Go program (<see cref="initProgram"/>), once, then those of
+    /// the packages that waited for the entry point (<see cref="initLibrary"/>).
     /// </summary>
+    /// <remarks>
+    /// The program's initialization has already run the ones that waited, in Go's order, and each runs once
+    /// (<see cref="initPackageOnce"/>). They run here only when the program registered none.
+    /// </remarks>
     internal static void runProgramInit()
     {
+        s_programStarted = true;
         Interlocked.Exchange(ref s_programInit, null)?.Invoke();
+
+        while (s_awaitingInits.TryDequeue(out Action? init))
+            init();
     }
 
     private static readonly ConcurrentDictionary<Type, Lazy<bool>> s_packageInits = new();

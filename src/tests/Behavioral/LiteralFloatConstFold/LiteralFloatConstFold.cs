@@ -13,6 +13,15 @@ internal static void main() {
     var w = /* (1 - .999) * 1000 */ 1D;
     fmt.Println(q, x, y, z, f, w);
     fmt.Println(q[1] == 0.001D, x == 0.3D, w == 1D, y == 3D, z == 3.5D);
+
+    float32 s1 = /* 0.1 * (1 << 3) * 0.3 */ 0.24F;
+    var s2 = (float32)(/* 1 + 1.0/(1<<24) + 1.0/(1<<60) */ 1.0000001F);
+    float32 r = /* 0.1 * (17 % 9) * 0.3 */ 0.24F;
+    float32 a = /* 0.1 * (12 &^ 4) * 0.3 */ 0.24F;
+    var d = /* 0.1 * (6 >> 1) */ 0.3D;
+    var k = 1.5D * (1 << 3);
+    float32 c = 1.0F / (1 << 24);
+    fmt.Println(s1, s2, r, a, d, k, c);
 }
 
 } // end main_package

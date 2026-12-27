@@ -10,7 +10,7 @@ public static Func<T> Once<T>(Func<T> f) {
     bool done = default;
     return [GoFunc("Once[...].func1")] () => {
         if (!done) {
-            Ꮡv.ValueSlot = f();
+            assign(ref Ꮡv.ValueSlot, f());
             done = true;
         }
         return Ꮡv.ValueSlot.ΔCopy();
@@ -23,7 +23,9 @@ public static Func<(A, B)> Once2<A, B>(Func<(A, B)> f) {
     bool done = default;
     return [GoFunc("Once2[...].func1")] () => {
         if (!done) {
-            (Ꮡa.ValueSlot, Ꮡb.ValueSlot) = f();
+            (var aᴛ1, var bᴛ1) = f();
+            assign(ref Ꮡa.ValueSlot, aᴛ1);
+            assign(ref Ꮡb.ValueSlot, bᴛ1);
             done = true;
         }
         return (Ꮡa.ValueSlot.ΔCopy(), Ꮡb.ValueSlot.ΔCopy());

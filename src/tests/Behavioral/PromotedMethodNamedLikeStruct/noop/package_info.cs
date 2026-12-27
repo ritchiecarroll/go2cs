@@ -39,6 +39,8 @@ using System.Runtime.CompilerServices;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<Other, io_package.ReadWriter>(Promoted = true)]
+[assembly: GoImplement<ReadWriter, io_package.ReadWriter>(Promoted = true)]
 [assembly: GoImplement<Tracer, go.PromotedMethodNamedLikeStruct.embedded_package.Tracer>(Promoted = true)]
 [assembly: GoImplement<TracerProvider, go.PromotedMethodNamedLikeStruct.embedded_package.TracerProvider>(Promoted = true)]
 [assembly: GoImplement<go.PromotedMethodNamedLikeStruct.noop_package.Span, go.PromotedMethodNamedLikeStruct.embedded_package.Span>(Promoted = true)]
@@ -72,6 +74,8 @@ public static partial class noop_package
     // via declarations below.
 
     // <TypeAccessibility>
+    public partial struct Other {}
+    public partial struct ReadWriter {}
     public partial struct Span {}
     public partial struct Tracer {}
     public partial struct TracerProvider {}
@@ -84,6 +88,7 @@ public static partial class noop_package
     // item of the project guarantees.
 
     // <ImportInitializers>
+    [GoInit] internal static void initᴛᴛimportꓸio() => builtin.initPackage(typeof(io_package));
     // </ImportInitializers>
 }
 

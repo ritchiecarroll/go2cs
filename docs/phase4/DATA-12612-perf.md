@@ -1,11 +1,11 @@
 # DATA — performance at go.\* 1.26.12.1 against 1.26.11.1, and the three proof repositories
 
-> **State: EXECUTED 2026-12-26, the Native AOT images of 1.26.11.1 still to come.** Point-in-time measurements for one release, by the protocol of
+> **State: EXECUTED 2026-12-26; the Native AOT images of 1.26.11.1 timed 2026-12-27 (section 6).** Point-in-time measurements for one release, by the protocol of
 > [`../PLAN-perf-rebaseline.md`](../PLAN-perf-rebaseline.md). `docs/Performance.md` is written from sections 2 to 4, and the
 > three proof repositories' `PERFORMANCE.md` from section 5. Sections are appended and superseded, never overwritten.
 >
 > **The raw files** are in [`DATA-12612-perf/`](DATA-12612-perf/): the runner's own report (`w1-runner-report.txt`: medians,
-> min..max, n), every paired sample of windows 1 to 3 and of the extra run (`w1-*.tsv`, `w2-*.tsv`, `w3a-*.tsv`, `x-*.tsv`),
+> min..max, n), every paired sample of windows 1 to 3 and of the extra run (`w1-*.tsv`, `w2-*.tsv`, `w3a-*.tsv`, `x-*.tsv`), and of window 3b (`w3b-*.tsv`),
 > the arms files, the source hashes, the window logs (power source, build processes, phase times), the allocation traces'
 > summaries (`trace-*.txt`) and the scripts.
 
@@ -33,6 +33,7 @@
 | 2 | 15:27 to 16:16 | doubtful rows, TLS cause, proof repositories | mains, 0 build processes, at both ends | Fib −1.64% [−5.96, +1.01]; Sieve −1.02% [−5.01, +1.38] | at most 0.64% |
 | extra | 16:16 to 16:21 | Channel with 41 runs, TLS with the old order | 0 build processes at the end | Fib 113.6, 115.1 ms; Sieve 50.7, 51.2 ms | not run |
 | 3 | 16:48 to 16:55 | the Native AOT column; String and IfaceShellChurn again | mains, 0 build processes, at both ends | Fib −0.44% [−3.93, +2.53]; Sieve +19.46% [+15.83, +24.39] | at most 1.08% |
+| 3b | 2026-12-27, 00:11 to 01:13 | Native AOT, both releases (section 6) | mains, 0 build processes, at both ends | Fib +4.59% [−0.76, +5.86]; Sieve −10.68% [−18.49, −3.83] | at most 2.40% |
 
 **The Sieve control moved in window 1**, 52 to 72 ms between its start and its middle, and stayed there. It is a Go binary
 that allocates 10 MB arrays; Fib did not move. The two legs alternate run by run, so a shift reaches both alike; an absolute
@@ -186,3 +187,102 @@ Median wall seconds of 5 runs after 1 warm-up; every output equal to native Go's
 | type-check, 101 files, server collector | 7.52 GB | 6 | 2.9 s, 7.8% | field pointers 32.2%, element pointers 17.4%, view entries 3.9% |
 | sqlite-cs `demo/perf -rows 20000` | 32.26 GB | 3,948 | 7.3 s, 24.2% | `unsafe.Pointer` 39.1%, `NativeBox` 38.4%, `uintptr[]` 18.7% |
 | go-sqlite3-cs `demo/perf -rows 100000` | 0.28 GB | 34 | 14 ms, 0.4% | no family above 11% |
+
+## 6. Window 3b, 2026-12-27: Native AOT, 1.26.12.1 against 1.26.11.1
+
+The images of 1.26.11.1 were compiled on the second machine with the same SDK and ILC and the same command as section 3's, from
+window 1's converted sources. Both releases' images and window 1's Go 1.26.12 binaries ran in turn, run by run; all 42 images were
+checked against the manifest first, and every output was equal to Go's. Milliseconds, median; Startup is wall time. Peak is
+the median peak working set of the same runs, MB of 2^20 bytes. The current table's Native AOT column is section 3's.
+
+| Benchmark | Go 1.26.12 | 1.26.11.1 | 1.26.12.1 | change [95% interval] | runs | peak, 1.26.11.1 | peak, 1.26.12.1 | image of 1.26.11.1, bytes | its publish, s |
+|:--|--:|--:|--:|:--|--:|--:|--:|--:|--:|
+| Startup | 25.4 | 161.4 | 208.2 | +29.0% [+25.8, +31.0] | 11 | 72.0 | 82.7 | 138,259,456 | 1028 |
+| Fib | 121.5 | 176.9 | 176.8 | −0.0% [−0.9, +146.7] † | 5 | 72.5 | 83.2 | 138,259,968 | 1089 |
+| Sieve | 60.6 | 131.9 | 135.8 | +2.9% [−5.8, +4.3] | 5 | 91.6 | 92.3 | 138,260,480 | 1236 |
+| MatMul | 115.9 | 213.9 | 211.0 | −1.3% [−1.8, +0.2] † | 5 | 81.2 | 89.4 | 138,262,528 | 1282 |
+| String | 104.9 | 1,311.4 | 1,061.5 | −19.1% [−20.0, −18.2] | 5 | 80.9 | 90.8 | 138,261,504 | 1374 |
+| StringView | 9.4 | 19.5 | 19.5 | +0.1% [−9.4, +4.0] † | 5 | 72.1 | 83.1 | 138,260,480 | 1199 |
+| StringMatch | 164.4 | 1,175.8 | 1,297.7 | +10.4% [+9.3, +12.3] | 5 | 73.1 | 83.9 | 139,968,000 | 1149 |
+| Map | 649.5 | 283.2 | 294.4 | +3.9% [−10.6, +13.7] | 5 | 173.9 | 193.9 | 138,260,480 | 1127 |
+| Sort | 136.9 | 273.0 | 278.6 | +2.0% [+1.2, +2.9] | 11 | 88.2 | 98.8 | 138,974,720 | 1233 |
+| Channel | 39.9 | 113.7 | 113.3 | −0.4% [−4.0, +9.1] † | 11 | 77.6 | 87.7 | 138,260,992 | 1073 |
+| IfaceCall | 176.9 | 360.0 | 342.2 | −4.9% [−5.9, −2.6] | 11 | 72.7 | 83.4 | 138,594,304 | 1039 |
+| Iface | 88.4 | 487.0 | 420.9 | −13.6% [−15.4, −13.2] | 11 | 72.8 | 83.5 | 138,606,592 | 1031 |
+| IfaceShell | 22.1 | 818.0 | 760.2 | −7.1% [−8.5, −5.6] | 5 | 82.5 | 93.0 | 138,429,440 | 1221 |
+| IfaceShellChurn | 36.3 | 1,405.2 | 1,276.3 | −9.2% [−10.3, −8.5] | 5 | 82.5 | 95.6 | 138,425,856 | 1152 |
+| DeferPanic | 63.3 | 562.5 | 588.6 | +4.6% [+1.4, +16.1] | 5 | 80.8 | 90.9 | 138,345,984 | 1070 |
+| FieldView | 46.9 | 2,508.4 | 1,111.0 | −55.7% [−56.1, −55.0] | 11 | 81.0 | 91.1 | 138,647,040 | 1187 |
+| FuncConv | 78.5 | 443,713.1 | 925.1 | −99.79% [−99.81, −99.79] | 5 | 95.2 | 224.9 | 138,552,320 | 1081 |
+| RefLower | 243.9 | 637.4 | 636.6 | −0.1% [−1.1, +1.0] † | 11 | 72.3 | 83.3 | 138,279,424 | 1172 |
+| TlsHandshake | 189.8 | 1,666.1 | 2,282.8 | +37.0% [+35.3, +38.0] | 5 | 139.2 | 211.6 | 230,567,424 | 3425 |
+
+**How far two builds of one source differ.** Iface and RefLower were published twice for each release and all builds timed
+together, 11 runs each. The largest difference is 1.5%, and † marks each change smaller than that. Two programs were built twice, so
+for the others the figure is an estimate.
+
+| Program | release | first build | second build | difference [95% interval] |
+|:--|:--|--:|--:|:--|
+| Iface | 1.26.11.1 | 487.0 | 494.4 | +1.5% [+0.0, +2.0] |
+| Iface | 1.26.12.1 | 420.9 | 421.0 | +0.0% [−1.3, +1.3] |
+| RefLower | 1.26.11.1 | 637.4 | 640.7 | +0.5% [−1.1, +1.4] |
+| RefLower | 1.26.12.1 | 636.6 | 635.5 | −0.2% [−1.3, +0.5] |
+
+The second builds give the same answer as the first: Iface −14.8%, RefLower −0.8%.
+
+- **Slower by more than 5%:** TlsHandshake, Startup and StringMatch. No other row is.
+- **TlsHandshake is Go's own change.** Measured again after the window, 11 runs each: Native AOT 1,684.0 ms at 1.26.11.1, 2,290.1 at
+  1.26.12.1, and 1,696.5 with `GODEBUG=tlsdemote256ecc=0`, which leaves +0.7% [+0.2, +1.3] of the row to go2cs, less than two builds
+  differ. Go itself: 1.26.11 126.6 ms, 1.26.12 with the same setting 126.7. Under the JIT and ReadyToRun go2cs's own part was 6 to 7%
+  (section 4).
+- **StringMatch** became slower only here; its cause is not known (J446). *2026-12-27: found, section 7.*
+- **What every program pays (J447):** the image grew from 138 to 187 MB (TlsHandshake 231 to 321), Startup takes 47 ms
+  longer, and the peak working set is about 10 MB higher in most rows. The two releases also differ in one publish setting:
+  1.26.11.1's folds identical method bodies and 1.26.12.1's does not (356a502825). `docs/Tuning.md` measures that at 11 to
+  15% of an image's size, and these grew by 35%. No image of 1.26.12.1 with folding on was timed, so its part in
+  StringMatch and Startup is open.
+- **FuncConv at 1.26.11.1** took 438 to 485 s in each of its five runs, so the window lasted 62 minutes. No run was dropped.
+- **The Sieve control** moved again, 62.6 to 55.9 ms, the jump of windows 1 and 3. Fib and the same-binary comparison hold.
+- DeferPanic was timed with the timing tool that skips its `elapsed_ns.<part>` lines (section 3).
+
+## 7. StringMatch under Native AOT, 2026-12-27 (J446)
+
+The +10.4% of section 6 is not a slower release. It is where the two images put their string literals.
+
+**The mechanism.** A C# literal passed as a Go string goes through golib's `StringLiteralCache`: a hash of the literal's address picks a
+slot, and a literal whose slot is taken goes to the next free one. A hit in the first slot is inline; any other goes through a call and a
+search each time. An image fixes how far apart its literals lie, so it fixes most of who displaces whom. The load address shifts the
+rest a little.
+
+**What was ruled out.** The converted C# is the same text in both releases. The loop over the two prefixes, `HasPrefix` and the cache's
+slow path were disassembled in both images: the same instructions. Method-body folding, 15 alternated rounds: 1,298.5 ms without,
+1,288.1 with (−1.0% [−1.5, 0.0]); 1.26.11.1 took 1,173.8 in the same rounds.
+
+**The program in sections** (the program's own publish settings, 20 million passes; the program itself once, each section best of three; ten
+runs of each release alternating, medians in ms, equal checksums):
+
+| Section | 1.26.11.1 | 1.26.12.1 | |
+|:--|--:|--:|--:|
+| the program itself | 1,086.5 | 1,325.0 | +22.0% |
+| classify | 148.2 | 149.2 | +0.7% |
+| kindName | 107.5 | 133.8 | +24.4% |
+| two prefixes | 315.3 | 474.2 | +50.4% |
+| map counters | 1,314.6 | 1,375.4 | +4.6% |
+| indexing alone | 33.3 | 33.3 | 0.0% |
+
+`classify` compares with `u8` literals, which use no table. With `TrimMode=full`, and without `fmt` and `time`, the same source went the
+other way: 1,223.0 against 1,167.5 ms, −4.5%.
+
+**The proof.** The table was read from the running program: 1,024 slots, 452 taken in 1.26.11.1's image and 455 in 1.26.12.1's. Seven runs
+of each release, six of them by copies of the file, which load at other addresses; the section with the two prefixes:
+
+| Slots of `"//go:build"` and `"// "` | runs | ms |
+|:--|:--|--:|
+| both their own | 7 of 1.26.11.1 | 314 to 323 |
+| the first displaced by 2 to 4 | 4 of 1.26.12.1 | 407 to 424 |
+| the second displaced by 1 as well | 3 of 1.26.12.1 | 470 to 472 |
+
+**How far it moves the row.** Copies of the images with sections, each steady from run to run, took 1,083 to 1,164 ms (1.26.11.1) and
+1,248 to 1,343 ms (1.26.12.1).
+
+**Not measured.** The JIT and ReadyToRun; whether other rows, String first (J407), move for the same reason.

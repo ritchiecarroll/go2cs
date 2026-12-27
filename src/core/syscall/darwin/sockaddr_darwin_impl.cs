@@ -802,7 +802,7 @@ partial class syscall_package
 
         if (len(p) > 0) {
             ᴋp = Ꮡ(p, 0);
-            iov.Base = (byte*)(nint)(uintptr)ᴋp;
+            iov.Base = (byte*)(void*)ᴋp;
             iov.Len = (nuint)len(p);
         }
 
@@ -814,7 +814,7 @@ partial class syscall_package
             }
 
             ᴋoob = Ꮡ(oob, 0);
-            msg.Control = (byte*)(nint)(uintptr)ᴋoob;
+            msg.Control = (byte*)(void*)ᴋoob;
             msg.Controllen = (uint32)len(oob);
         }
 
@@ -854,7 +854,7 @@ partial class syscall_package
 
         if (len(p) > 0) {
             ᴋp = Ꮡ(p, 0);
-            iov.Base = (byte*)(nint)(uintptr)ᴋp;
+            iov.Base = (byte*)(void*)ᴋp;
             iov.Len = (nuint)len(p);
         }
 
@@ -866,7 +866,7 @@ partial class syscall_package
             }
 
             ᴋoob = Ꮡ(oob, 0);
-            msg.Control = (byte*)(nint)(uintptr)ᴋoob;
+            msg.Control = (byte*)(void*)ᴋoob;
             msg.Controllen = (uint32)len(oob);
         }
 

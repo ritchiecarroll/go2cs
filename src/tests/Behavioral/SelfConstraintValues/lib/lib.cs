@@ -91,7 +91,7 @@ partial struct Low<E, EΔMeeter>
 
 internal static partial void Meet⁔<E, EΔMeeter>(/*this*/ ref Low<E, EΔMeeter> l, E e)
     where EΔMeeter : struct, meetꓸMeeterΔshape<E, E>
-{ l.V = EΔMeeter.Meet(l.V, e); }
+{ assign(ref l.V, EΔMeeter.Meet(l.V, e)); }
 
 partial struct Source<E, EΔComparer>
     where EΔComparer : struct, ComparerΔshape<E, E>

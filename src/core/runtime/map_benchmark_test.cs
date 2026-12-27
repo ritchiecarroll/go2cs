@@ -852,8 +852,8 @@ internal static partial void benchmarkMapIter<K, E>(ж<testing.B> Ꮡb, nint n) 
         foreach (var (kΔ1, vᴛ1) in m) {
             var eΔ1 = vᴛ1.ΔCopy();
 
-            sinkK.ValueSlot = kΔ1.ΔCopy();
-            sinkE.ValueSlot = eΔ1.ΔCopy();
+            assign(ref sinkK.ValueSlot, kΔ1);
+            assign(ref sinkE.ValueSlot, eΔ1);
         }
     }
 }
@@ -914,8 +914,8 @@ internal static partial void benchmarkMapIterLowLoad<K, E>(ж<testing.B> Ꮡb, n
         foreach (var (kΔ1, vᴛ1) in m) {
             var eΔ1 = vᴛ1.ΔCopy();
 
-            sinkK.ValueSlot = kΔ1.ΔCopy();
-            sinkE.ValueSlot = eΔ1.ΔCopy();
+            assign(ref sinkK.ValueSlot, kΔ1);
+            assign(ref sinkE.ValueSlot, eΔ1);
         }
     }
 }
@@ -950,7 +950,7 @@ internal static partial void benchmarkMapAccessHit<K, E>(ж<testing.B> Ꮡb, nin
     b.ResetTimer();
 
     for (nint i = 0; i < b.N; i++) {
-        sink.ValueSlot = m[k[rem(i, n)], builtin.GoZero<E>].ΔCopy();
+        assign(ref sink.ValueSlot, m[k[rem(i, n)], builtin.GoZero<E>]);
     }
 }
 

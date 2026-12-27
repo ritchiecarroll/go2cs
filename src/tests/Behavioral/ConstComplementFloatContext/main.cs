@@ -9,7 +9,7 @@ internal static void declared() {
     float64 b = ~0;
     float64 c = ~5 + 1D;
     float32 d = -(~0);
-    float64 e = ~0 * 2.5D;
+    float64 e = /* ^0 * 2.5 */ -2.5D;
     complex128 f = ~0;
 
     fmt.Println(a, b, c, d, e, f);

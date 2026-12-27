@@ -430,6 +430,10 @@ func (v *Visitor) spreadResultForParam(target types.Type, source types.Type, ren
 		}
 	}
 
+	if narrowed := v.chanDirNarrowedValue(target, source, rendered); narrowed != "" {
+		return narrowed
+	}
+
 	return v.funcValueForResult(target, source, rendered)
 }
 

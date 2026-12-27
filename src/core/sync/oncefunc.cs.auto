@@ -74,7 +74,7 @@ public static Func<T> OnceValue<T>(Func<T> f) {
                     throw panic(Ꮡd.Value.p);
                 }
             }, ref ᒐ);
-            Ꮡd.Value.result = Ꮡd.Value.f();
+            assign(ref Ꮡd.Value.result, Ꮡd.Value.f());
             Ꮡd.Value.valid = true;
         } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
         if (!Ꮡd.Value.valid) {
@@ -111,7 +111,11 @@ public static Func<(T1, T2)> OnceValues<T1, T2>(Func<(T1, T2)> f) {
                     throw panic(Ꮡd.Value.p);
                 }
             }, ref ᒐ);
-            (Ꮡd.Value.r1, Ꮡd.Value.r2) = Ꮡd.Value.f();
+            ref var dᴛ1 = ref Ꮡd.Value.r1;
+            ref var dᴛ3 = ref Ꮡd.Value.r2;
+            (var dᴛ2, var dᴛ4) = Ꮡd.Value.f();
+            assign(ref dᴛ1, dᴛ2);
+            assign(ref dᴛ3, dᴛ4);
             Ꮡd.Value.valid = true;
         } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
         if (!Ꮡd.Value.valid) {

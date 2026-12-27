@@ -12,13 +12,13 @@ partial struct lexer {
     internal uint8 step;
 }
 
-internal static nint scan(this ref lexer l) {
+internal static nint scan⁔(/*this*/ ref lexer l) {
     l.pos += 2;
     l.step++;
     return l.pos;
 }
 
-internal static nint swap(this ref lexer l) {
+internal static nint swap⁔(/*this*/ ref lexer l) {
     l.text = "ABCDEFGH";
     l.data = [10, 11, 12, 13, 14, 15, 16, 17];
     l.pos += 3;
@@ -238,12 +238,12 @@ internal static void statements() {
     show("spread", copied);
 }
 
-internal static nint back(this ref lexer l) {
+internal static nint back⁔(/*this*/ ref lexer l) {
     l.pos--;
     return 1;
 }
 
-internal static (nint, nint) three(this ref lexer l) {
+internal static (nint, nint) three⁔(/*this*/ ref lexer l) {
     l.pos += 3;
     return (l.pos, 1);
 }

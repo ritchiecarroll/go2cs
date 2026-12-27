@@ -710,7 +710,7 @@ internal static ж<StructType> synthesizeStructType(ж<Type> Ꮡt) {
         // carrier changes only what the DESCRIPTOR reports — the field's storage, offset and Kind
         // are untouched (a carrier is an interface, exactly as the erased type is), and the offsets
         // this loop pairs with come from GoFieldOffsets over the real managed type either way.
-        System.Type fieldDescriptorType = info.DescriptorSelf ?? info.Type;
+        System.Type fieldDescriptorType = info.DescriptorSelf ?? info.GoType;
         fields[i] = new StructField(
             Name: default!,
             Typ: synthType(fieldDescriptorType, dims, null, fieldChain, fieldKeyDims),
@@ -1033,6 +1033,9 @@ public static ж<MapType> MapType(this ж<Type> Ꮡt) {
 [System.Runtime.CompilerServices.ModuleInitializer]
 internal static void registerMapTypeProjection() {
     PrefixProjection<Type, MapType>.Project = static box => box.MapType();
+
+    // The same, where the cast starts at the address of the descriptor's first field, `&t.Size_`.
+    PrefixProjection<MapType>.OfContainer = static container => container is ж<Type> box ? box.MapType() : null;
 }
 
 internal static ж<MapType> synthesizeMapType(ж<Type> Ꮡt) {
