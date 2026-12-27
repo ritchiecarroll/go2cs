@@ -3295,6 +3295,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckParenSelectRecvIfaceCommaOk() => CheckTarget("ParenSelectRecvIfaceCommaOk");
 
     [TestMethod]
+    public void CheckParentNamedAsChild() => CheckTarget("ParentNamedAsChild");
+
+    [TestMethod]
     public void CheckParenTypeConversionCall() => CheckTarget("ParenTypeConversionCall");
 
     [TestMethod]

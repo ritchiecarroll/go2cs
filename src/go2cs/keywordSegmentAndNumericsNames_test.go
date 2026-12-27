@@ -28,7 +28,7 @@ func TestKeywordDirectorySegmentsAreEscaped(t *testing.T) {
 	}
 
 	// The declaration side: the package `structpb` keeps its `struct` directory segment.
-	if got, want := namespaceWithDirectorySegment("go.example.ptypes", "example/ptypes/struct", "structpb"), "go.example.ptypes.@struct"; got != want {
+	if got, want := namespaceWithDirectorySegment("go.example.ptypes", "example/ptypes/struct", "structpb", ""), "go.example.ptypes.@struct"; got != want {
 		t.Errorf("namespaceWithDirectorySegment = %q, want %q", got, want)
 	}
 
@@ -48,7 +48,7 @@ func TestKeywordDirectorySegmentsAreEscaped(t *testing.T) {
 // TestReservedDirectorySegmentsAgree holds the golib-reserved half of the same root: the declaring side
 // Δ-renames a reserved directory element, so the import side must spell it the same way.
 func TestReservedDirectorySegmentsAgree(t *testing.T) {
-	if got, want := namespaceWithDirectorySegment("go.example", "example/slice", "sl"), "go.example.Δslice"; got != want {
+	if got, want := namespaceWithDirectorySegment("go.example", "example/slice", "sl", ""), "go.example.Δslice"; got != want {
 		t.Errorf("namespaceWithDirectorySegment = %q, want %q", got, want)
 	}
 

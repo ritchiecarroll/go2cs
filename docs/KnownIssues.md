@@ -6599,6 +6599,25 @@ These issues are fixed and affect only the releases each entry names.
      at nuget-1.26.11.1, line 236 of that tag's Limitations page) and cured on master, so the sentence now says what every entry here
      shares. -->
 
+## <a id="a-package-named-like-the-directory-below-it-is-taken-for-the-package-there"></a>With go2cs 1.26.12.1 or earlier, a package named like the directory below it is taken for the package there {#a-package-named-like-the-directory-below-it-is-taken-for-the-package-there}
+
+**Symptom.** A program imports two packages, one in the directory of the other, and both have the inner directory's name. In
+`k8s.io/client-go`, `discovery/cached` is `package memory` and holds a directory `memory` that is `package memory` too. The build
+stops with `error CS0433: The type 'memory_package' exists in both`, or with errors that say one package has no such member. A
+program that imports one of the two builds.
+
+**Cause.** go2cs keeps the directory of a package named unlike it, so the outer package was the class `memory_package` in the
+namespace `discovery.cached`. That is where the inner one is.
+
+**Fix.** Fixed in the release after 1.26.12.1: the namespace of the outer package is marked, `discovery.cachedΔ`. C# code that names the
+outer package has to say the new name. One case stays: an inner directory that is a Go module of its own, with its own `go.mod`,
+is not seen from the outer package, and the two still clash.
+
+**Workaround on 1.26.12.1.** Import one of the two in each program. Where the module is yours, rename one of the packages.
+<!-- 2026-12-27 (P4 found it; P6, J412). client-go-cs, 55 modules, 1,107 packages: 28 are named unlike their directory, one of them
+     has such a directory below, discovery/cached. The standard library has none. Guards: behavioral test ParentNamedAsChild,
+     TestAPackageNamedLikeItsChildDirectoryIsMarked (which pins the module of its own). -->
+
 ## <a id="a-type-with-thousands-of-methods-takes-the-c-compiler-very-long"></a>With go2cs 1.26.11.1 or earlier, a type with thousands of methods takes the C# compiler very long {#a-type-with-thousands-of-methods-takes-the-c-compiler-very-long}
 
 **Symptom.** The build of a converted module seems to hang on one project, with the C# compiler busy on one processor core

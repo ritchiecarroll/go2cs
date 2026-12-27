@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"go/ast"
 	"go/build"
+	"go/parser"
 	"go/token"
 	"go/types"
 	"log"
@@ -1398,7 +1399,8 @@ func convertImportPathToNamespace(importPath string, packageSuffix string) strin
 	// When the name differs from the tail in a way that could COLLIDE, the tail stays in the namespace and
 	// the name is appended as the class segment instead: see packageKeepsDirectorySegment.
 	if meta, ok := importPackageDirs[graphKey]; ok && meta.Name != "" && len(importPathParts) > 0 {
-		if packageKeepsDirectorySegment(importPathParts[len(importPathParts)-1], meta.Name) {
+		if tail := importPathParts[len(importPathParts)-1]; packageKeepsDirectorySegment(tail, meta.Name) {
+			importPathParts[len(importPathParts)-1] = keptDirectorySegment(tail, meta.Name, meta.Dir)
 			importPathParts = append(importPathParts, meta.Name)
 		} else {
 			importPathParts[len(importPathParts)-1] = meta.Name
@@ -1458,7 +1460,7 @@ func packageClassPath(pkgPath string, pkgName string) string {
 
 	if tail := pkgPath[idx+1:]; tail != pkgName {
 		if packageKeepsDirectorySegment(tail, pkgName) {
-			return pkgPath + "/" + pkgName
+			return pkgPath[:idx+1] + keptDirectorySegment(tail, pkgName, loadedPackageDir(pkgPath)) + "/" + pkgName
 		}
 
 		return pkgPath[:idx+1] + pkgName
@@ -1507,7 +1509,7 @@ func packageKeepsDirectorySegment(tail, name string) bool {
 
 // namespaceWithDirectorySegment is the DECLARATION side of packageKeepsDirectorySegment: it appends the
 // import path's tail to a namespace composed without it (getProjectName's), when the package keeps it.
-func namespaceWithDirectorySegment(namespace, importPath, name string) string {
+func namespaceWithDirectorySegment(namespace, importPath, name, dir string) string {
 	tail := importPath
 
 	if idx := strings.LastIndex(tail, "/"); idx != -1 {
@@ -1518,5 +1520,100 @@ func namespaceWithDirectorySegment(namespace, importPath, name string) string {
 		return namespace
 	}
 
-	return namespace + "." + declaredNamespaceElement(tail)
+	return namespace + "." + declaredNamespaceElement(keptDirectorySegment(tail, name, dir))
+}
+
+// keptDirectorySegment is the spelling of the segment a package keeps (packageKeepsDirectorySegment): its directory's
+// name, marked at its end when a package in the directory below declares the same class.
+//
+// client-go's discovery/cached is `package memory` and has a directory memory that holds a `package memory`. The first
+// keeps its directory, so its class is discovery.cached.memory_package, and that is the class the second has always
+// been. A program that reached both stopped with CS0433. The package above takes the mark, discovery.cachedΔ, because
+// the one below may be imported by a program that has never heard of the clash. A module's directory names are ASCII,
+// so no directory is spelled with the mark.
+//
+// Both sides ask the package's own directory, which the declaring side converts and the import graph names, so they
+// agree with no registry.
+func keptDirectorySegment(tail, name, dir string) string {
+	if childDeclaresPackage(dir, strings.TrimSuffix(name, "_test")) {
+		return tail + ShadowVarMarker
+	}
+
+	return tail
+}
+
+// childPackageAnswers remembers childDeclaresPackage's answers for the run: every reference to a package asks.
+var childPackageAnswers = make(map[string]bool)
+
+// childDeclaresPackage reports whether a directory directly below dir, of the same module, is named name but for its
+// case and holds a package name: the one whose class lands where the package in dir would put its own. A child that is
+// a module of its own is not in this module's archive, so the importing side cannot see it, and it is not counted.
+func childDeclaresPackage(dir, name string) bool {
+	if dir == "" || name == "" {
+		return false
+	}
+
+	key := filepath.Clean(dir) + "\x00" + name
+
+	if answer, ok := childPackageAnswers[key]; ok {
+		return answer
+	}
+
+	answer := false
+	entries, _ := os.ReadDir(dir)
+
+	for _, entry := range entries {
+		if !entry.IsDir() || !strings.EqualFold(entry.Name(), name) {
+			continue
+		}
+
+		child := filepath.Join(dir, entry.Name())
+
+		if _, err := os.Stat(filepath.Join(child, "go.mod")); err == nil {
+			continue
+		}
+
+		if directoryDeclaresPackage(child, name) {
+			answer = true
+			break
+		}
+	}
+
+	childPackageAnswers[key] = answer
+
+	return answer
+}
+
+// directoryDeclaresPackage reports whether a Go file of dir that is no test says `package name`. A build constraint is
+// not read: which target the run converts for may not move a class.
+func directoryDeclaresPackage(dir, name string) bool {
+	files, _ := os.ReadDir(dir)
+
+	for _, file := range files {
+		if file.IsDir() || !strings.HasSuffix(file.Name(), ".go") || strings.HasSuffix(file.Name(), "_test.go") {
+			continue
+		}
+
+		parsed, err := parser.ParseFile(token.NewFileSet(), filepath.Join(dir, file.Name()), nil, parser.PackageClauseOnly)
+
+		if err == nil && parsed.Name.Name == name {
+			return true
+		}
+	}
+
+	return false
+}
+
+// loadedPackageDir is the source directory of a package this conversion knows by its import path: one it imports, or
+// the one it converts.
+func loadedPackageDir(importPath string) string {
+	if meta, ok := importPackageDirs[importPath]; ok {
+		return meta.Dir
+	}
+
+	if currentPackageSource != nil && currentPackageSource.PkgPath == importPath {
+		return currentPackageSource.Dir
+	}
+
+	return ""
 }

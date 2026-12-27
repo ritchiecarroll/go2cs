@@ -525,7 +525,31 @@ partial class foo_package { … }
 using foo1 = go.github.com.google.go_cmp.cmp.@internal.teststructs.foo1.foo_package;
 ```
 
-Producer and consumer each derive the spelling from the import path and the package name alone (`packageKeepsDirectorySegment`), so there is no registry and no directory scan. A scheme that disambiguated only on an actual collision would need one: the consumer cannot tell from an import path that a same-named sibling exists. Spelling the directory into the CLASS name instead (`fooꓸfoo1_package`) was declined because every path that parses `*_package` would have to learn the compound form.
+Producer and consumer each derive the spelling from the import path and the package name (`packageKeepsDirectorySegment`), so there is no registry. A scheme that disambiguated siblings only on an actual collision would need one: the consumer cannot tell from an import path that a same-named sibling exists. Spelling the directory into the CLASS name instead (`fooꓸfoo1_package`) was declined because every path that parses `*_package` would have to learn the compound form.
+
+The package in the directory below can still have that class. client-go's `discovery/cached` is `package memory`, and
+`discovery/cached/memory` is `package memory` too: the first keeps its directory, which makes it `memory_package` in
+`discovery.cached`, and the second is that already. The outer package takes the mark `Δ` at the end of its directory
+(`keptDirectorySegment`), since a program may import the inner one alone and nothing there tells of the clash:
+
+<!-- source: src/tests/Behavioral/ParentNamedAsChild/main.go:13-15 -->
+```go
+	above "ParentNamedAsChild/discovery/cached"
+	"ParentNamedAsChild/discovery/cached/disk"
+	below "ParentNamedAsChild/discovery/cached/memory"
+```
+<!-- source: src/tests/Behavioral/ParentNamedAsChild/main.cs.target:6-8 -->
+```csharp
+using above = ParentNamedAsChild.discovery.cachedΔ.memory_package;
+using disk = ParentNamedAsChild.discovery.cached.disk_package;
+using below = ParentNamedAsChild.discovery.cached.memory_package;
+```
+
+Both sides ask the outer package's own directory, which the declaring side converts and the importing side has from the import
+graph. A directory below counts when it has the package's name, but for case, and a Go file that is no test and says
+`package <name>`; build constraints are not read, so the class does not move with the target. A directory that is a module of its
+own does not count: it is absent from the archive an importer of the outer module has
+([Known issues](../KnownIssues.md#a-package-named-like-the-directory-below-it-is-taken-for-the-package-there)).
 
 One difference keeps today's spelling, because it cannot collide:
 
@@ -558,8 +582,8 @@ and the template's `using static <namespace>.<class>;` line are converged on the
 that one file. <!-- Ruled 2026-10-04: option 1 of docs/phase4/DESIGN-sibling-package-name-collision.md. The case-only
 row's standard-library instance, crypto/x509/internal/macos (package macOS), held through Go 1.24; Go 1.26 renamed the
 package macos. --> <!-- The design is [the sibling-package design note](../phase4/DESIGN-sibling-package-name-collision.md) (internal record, unlinked 2026-10-26, OQ-1). -->
-Guarded by `siblingPackageNamespace_test.go` (two siblings sharing a name, two majors of one path in both spellings, the exempt shapes, the convergence) and
-the behavioral `SiblingPackageNames` and `VersionedImportSiblings` tests.
+Guarded by `siblingPackageNamespace_test.go` (two siblings sharing a name, two majors of one path in both spellings, the exempt shapes, the convergence, which directories
+below count) and the behavioral `SiblingPackageNames`, `VersionedImportSiblings` and `ParentNamedAsChild` tests.
 
 ## A directory named like a keyword or a golib name is spelled one way on both sides
 
