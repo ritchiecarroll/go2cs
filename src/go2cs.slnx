@@ -2373,6 +2373,7 @@
     <Project Path="tests/Behavioral/UnionBoolConstraint/UnionBoolConstraint.csproj" />
     <Project Path="tests/Behavioral/UnionElementArrayDoor/UnionElementArrayDoor.csproj" />
     <Project Path="tests/Behavioral/UnionMethodConstraint/UnionMethodConstraint.csproj" />
+    <Project Path="tests/Behavioral/UniqueMakeHashes/UniqueMakeHashes.csproj" />
     <Project Path="tests/Behavioral/UnnamedStructTargets/UnnamedStructTargets.csproj" />
     <Project Path="tests/Behavioral/UnneededConstraintFuncResult/UnneededConstraintFuncResult.csproj" />
     <Project Path="tests/Behavioral/UnneededConstraintFuncResult/lib/UnneededConstraintFuncResult.lib.csproj" />

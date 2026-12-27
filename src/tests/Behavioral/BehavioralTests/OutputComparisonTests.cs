@@ -4799,6 +4799,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckUnionMethodConstraint() => CheckTarget("UnionMethodConstraint");
 
     [TestMethod]
+    public void CheckUniqueMakeHashes() => CheckTarget("UniqueMakeHashes");
+
+    [TestMethod]
     public void CheckUnixAbstractAddrName() => CheckTarget("UnixAbstractAddrName");
 
     [TestMethod]
