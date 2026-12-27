@@ -6576,7 +6576,7 @@ These issues are fixed and affect only the releases each entry names.
      at nuget-1.26.11.1, line 236 of that tag's Limitations page) and cured on master, so the sentence now says what every entry here
      shares. -->
 
-## <a id="two-local-structs-with-equal-unnamed-structs-inside-can-stop-the-conversion"></a>With go2cs 1.26.12.1 or earlier, two local structs with equal unnamed structs inside can stop the conversion {#two-local-structs-with-equal-unnamed-structs-inside-can-stop-the-conversion}
+## <a id="two-local-structs-with-equal-unnamed-structs-inside-can-stop-the-conversion"></a>With go2cs 1.26.12.2 or earlier, two local structs with equal unnamed structs inside can stop the conversion {#two-local-structs-with-equal-unnamed-structs-inside-can-stop-the-conversion}
 
 **Symptom.** Converting a package fails when one function declares two variables of unnamed struct types that differ outside
 and hold equal unnamed structs two levels down, and takes the address of a field in there through the second one. The converter
@@ -6593,9 +6593,9 @@ The GitHub command line `gh` 2.100.0 has one such place, in `pkg/cmd/discussion/
 **Cause.** go2cs gives each unnamed struct a C# name. The second variable shares the name of the first one's inner struct, and
 the structs inside that one are not found under it.
 
-**Fix.** Fixed in the release after go2cs 1.26.12.1; convert again with it.
+**Fix.** Fixed in the release after go2cs 1.26.12.2; convert again with it.
 
-**Workaround on 1.26.12.1.** Name the inner structs: `type item struct{ node }`, `type holder struct{ Item item }`, and then
+**Workaround.** Name the inner structs: `type item struct{ node }`, `type holder struct{ Item item }`, and then
 `var a struct{ Removed holder }` and `var b struct{ Added holder }`.
 <!-- 2026-12-25 (H, January): gh's editDiscussionLabels, and a program of the shape above, windows/amd64, packages of 1e78772c53 and of
      1.26.11.1: both refuse; with the inner structs named both equal go run. With that one line of gh's C# corrected by hand
