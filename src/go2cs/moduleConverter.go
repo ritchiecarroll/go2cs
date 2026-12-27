@@ -1130,8 +1130,9 @@ func (m *ModuleConverter) generateRecurseBuildFiles() {
 	propsLines = append(propsLines, "", "</Project>", "")
 
 	targetsLines := []string{
-		// TreatAsLocalProperty lets the library group below turn PublishAot off although the command line sets it.
-		"<Project TreatAsLocalProperty=\"PublishAot\">",
+		// TreatAsLocalProperty lets the library group below turn PublishAot off although the command line sets it. go.lib's
+		// GO2CS3005 also reads it, to tell a tree converted by 1.26.12.1 from an older one (convertedWith.go).
+		"<Project " + unrecordedTargetsTrait + ">",
 		"",
 		"  " + generatedBuildFileMarker,
 		"",

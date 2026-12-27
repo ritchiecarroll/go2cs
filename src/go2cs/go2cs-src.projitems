@@ -311,6 +311,8 @@
     <None Include="$(MSBuildThisFileDirectory)conversionDriver_test.go" />
     <None Include="$(MSBuildThisFileDirectory)conversionRecordFileAlias_test.go" />
     <None Include="$(MSBuildThisFileDirectory)convertedCodeWarnings_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)convertedWith.go" />
+    <None Include="$(MSBuildThisFileDirectory)convertedWith_test.go" />
     <None Include="$(MSBuildThisFileDirectory)converterGlobalsIsolation_test.go" />
     <None Include="$(MSBuildThisFileDirectory)converterStaleness.go" />
     <None Include="$(MSBuildThisFileDirectory)converterStaleness_test.go" />
@@ -679,6 +681,7 @@
     <None Include="$(MSBuildThisFileDirectory)internal\repoguard\breakFloorGuard_test.go" />
     <None Include="$(MSBuildThisFileDirectory)internal\repoguard\calledWorkflowPermissions_test.go" />
     <None Include="$(MSBuildThisFileDirectory)internal\repoguard\contextBudget_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)internal\repoguard\convertedWithGuard_test.go" />
     <None Include="$(MSBuildThisFileDirectory)internal\repoguard\diagnosticCodeRegistry_test.go" />
     <None Include="$(MSBuildThisFileDirectory)internal\repoguard\docsJekyllLiquid_test.go" />
     <None Include="$(MSBuildThisFileDirectory)internal\repoguard\docsKramdownRawHTML_test.go" />

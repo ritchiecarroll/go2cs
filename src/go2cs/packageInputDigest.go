@@ -169,11 +169,18 @@ func packageInputDigest(sourceFiles []string, outputPath, cgoHeader string, opti
 // insertInputDigestProperty records digest as the last property of the project's first PropertyGroup; an empty digest
 // leaves the project as it is.
 func insertInputDigestProperty(contents string, digest string) string {
+	return insertRecordedProperty(contents, inputDigestProperty, digest,
+		"What this package's conversion is a function of; nugetgo-pack.ps1 checks its validation proof names the same")
+}
+
+// insertRecordedProperty writes name, with its comment, as the last property of the project's first PropertyGroup; an
+// empty value leaves the project as it is.
+func insertRecordedProperty(contents string, name string, value string, comment string) string {
 	const anchor = "</PropertyGroup>"
 
 	at := strings.Index(contents, anchor)
 
-	if digest == "" || at < 0 {
+	if value == "" || at < 0 {
 		return contents
 	}
 
@@ -184,8 +191,8 @@ func insertInputDigestProperty(contents string, digest string) string {
 		newline = "\r\n"
 	}
 
-	property := "    <!-- What this package's conversion is a function of; nugetgo-pack.ps1 checks its validation proof names the same -->" + newline +
-		"    <" + inputDigestProperty + ">" + digest + "</" + inputDigestProperty + ">" + newline
+	property := "    <!-- " + comment + " -->" + newline +
+		"    <" + name + ">" + value + "</" + name + ">" + newline
 
 	return contents[:lineStart] + property + contents[lineStart:]
 }
