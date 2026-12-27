@@ -916,6 +916,8 @@ value can be hashed.
 
 **Workaround.** Where there are many values, keep them in a map of your own: `m[v]`, with `m` a `map[T]*T`, gives one pointer for
 equal values, and a map refuses what Go cannot hash. Unlike `unique`, it keeps a value until you delete it.
+
+Tracked in [#213](https://github.com/ritchiecarroll/go2cs/issues/213).
 <!-- 2026-12-27 (C3). Run on linux-x64 beside go1.26.12 with the released converters and packages of 1.26.11.1 and 1.26.12.1, the loop of
      10,000 with the union of 1.26.12.2 at 96f2d87eba. 1.26.11.1 panics for [1]any{func() {}}, with another message. Handles are right for
      equal and unequal values, zeros, NaN and structs. Cause, read: the Hasher that synthesizeMapType installs in
@@ -1458,6 +1460,8 @@ type request struct {
 	_    [16]byte
 }
 ```
+
+Tracked in [#214](https://github.com/ritchiecarroll/go2cs/issues/214).
 <!-- 2026-12-26, P2 (J400): x/sys v0.47.0's own tests with the published 1.26.12.1, linux/amd64, and a program that asks the
      ethtool ioctl for eth0's driver with both forms of the field. Go prints the driver for both; 1.26.12.1 prints it for the
      typed one and ends with "status is 3" after recovering the other; claude/p2-j400-refused-syscall goes on after it. The
