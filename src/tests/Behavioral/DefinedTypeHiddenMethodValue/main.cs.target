@@ -158,20 +158,20 @@ internal static partial void main() {
     {
         ref var s = ref heap<F>(new F(lib.NewLH("a")), out var Ꮡs);
         var p = Ꮡs;
-        var f = builtin.nonnilEmbed(s.LH, "holder", "decoderI").Decode;
-        var h = builtin.nonnilEmbed(p.Value.LH, "holder", "decoderI").Decode;
+        var f = ((Func<lib.LH, Func<@string>>)(recvᴛ => () => recvᴛ.Decode()))(s.LH);
+        var h = ((Func<lib.LH, Func<@string>>)(recvᴛ => () => recvᴛ.Decode()))(p.Value.LH);
         s.LH = lib.NewLH("b");
         fmt.Println("f", f(), h());
-        call("f arg", builtin.nonnilEmbed(s.LH, "holder", "decoderI").Decode, builtin.nonnilEmbed(p.Value.LH, "holder", "decoderI").Add);
+        call("f arg", ((Func<lib.LH, Func<@string>>)(recvᴛ => () => recvᴛ.Decode()))(s.LH), ((Func<lib.LH, Funcꓸꓸꓸ<nint, nint, nint>>)(recvᴛ => (nint p1, params ꓸꓸꓸnint p2) => recvᴛ.Add(p1, p2)))(p.Value.LH));
     }
     {
         ref var l = ref heap<lib.LH>(lib.NewLH("a"), out var Ꮡl);
         var s = new FP(Ꮡl);
-        var f = builtin.nonnilEmbed(s.LH.Value, "holder", "decoderI").Decode;
-        var h = builtin.nonnilEmbed(l, "holder", "decoderI").Decode;
+        var f = ((Func<lib.LH, Func<@string>>)(recvᴛ => () => recvᴛ.Decode()))(s.LH.Value);
+        var h = ((Func<lib.LH, Func<@string>>)(recvᴛ => () => recvᴛ.Decode()))(l);
         s.LH.Value = lib.NewLH("b");
         fmt.Println("fp", f(), h());
-        call("fp arg", builtin.nonnilEmbed(s.LH.Value, "holder", "decoderI").Decode, builtin.nonnilEmbed(l, "holder", "decoderI").Add);
+        call("fp arg", ((Func<lib.LH, Func<@string>>)(recvᴛ => () => recvᴛ.Decode()))(s.LH.Value), ((Func<lib.LH, Funcꓸꓸꓸ<nint, nint, nint>>)(recvᴛ => (nint p1, params ꓸꓸꓸnint p2) => recvᴛ.Add(p1, p2)))(l));
     }
     {
         ref var dd = ref heap<DD>((DD)lib.NewDirect("a"), out var Ꮡdd);

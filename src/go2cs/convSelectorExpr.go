@@ -2306,8 +2306,8 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 			return fmt.Sprintf("%s.%s", receiver, v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr)))
 		}
 
-		// A generic type of this package over the other's struct, or one a function declares, has the method as an extension
-		// alone, and takes a lambda.
+		// A generic type of this package over the other's struct, one a function declares, and a type that the other package
+		// defines over its struct have the method as an extension alone, and take a lambda.
 		if path := promotedInterfacePath(v.info.Selections[selectorExpr]); path != nil {
 			if cut := v.pathBeforeHiddenEmbed(path); len(cut) < len(path) {
 				walk := v.pointerPromotedWalk(selectorExpr, v.convExpr(selectorExpr.X, nil), cut)
@@ -4164,6 +4164,10 @@ func (v *Visitor) promotedInterfaceReceiver(selectorExpr *ast.SelectorExpr) stri
 		if definedOver = v.foreignDefinedOver(named); definedOver == nil {
 			return ""
 		}
+	} else if len(cut) < len(path) && v.definedTypeHasPromotedEntry(named, v.info.Selections[selectorExpr].Obj().(*types.Func)) {
+		// So has a type that the other package defines over a struct of its own (`type LH Handle`), and what it is defined over
+		// is not known here.
+		return ""
 	}
 
 	base := v.convExpr(selectorExpr.X, nil)
