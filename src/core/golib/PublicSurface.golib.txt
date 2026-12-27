@@ -783,6 +783,8 @@ go.builtin :: method static T GoZero<T>(T)
 go.builtin :: method static T _<T>(System.Object)
 go.builtin :: method static T _<TSource, T>(TSource)
 go.builtin :: method static T make<T>(System.IntPtr = 0, System.IntPtr = -1)
+# go.builtin.make<T>(nint, in nint), which a make with a given capacity binds to since 2026-12-27, is emitted-code API as the
+# two slice constructors below are: hidden, tier 2, so it has no line here.
 go.builtin :: method static T makeǃ<T>(System.IntPtr = 0, System.IntPtr = -1)
 go.builtin :: method static T max<T>(T, T)
 go.builtin :: method static T max<T>(T, params System.ReadOnlySpan<T>)

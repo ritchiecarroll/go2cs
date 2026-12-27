@@ -57,6 +57,12 @@ func capacities() {
 	tryCap("generic", func() (int, int) { s := makeOf[ints](l, c); return len(s), cap(s) })
 	tryCap("generic in range", func() (int, int) { s := makeOf[[]string](c, l); return len(s), cap(s) })
 	tryCap("generic big", func() (int, int) { s := makeOf[ints](1<<33, l); return len(s), cap(s) })
+	for _, c := range []int{-1, -2, 2} {
+		tryCap(fmt.Sprint("generic cap ", c), func() (int, int) { s := makeOf[ints](5, c); return len(s), cap(s) })
+		tryCap(fmt.Sprint("generic []int cap ", c), func() (int, int) { s := makeOf[[]int](5, c); return len(s), cap(s) })
+		tryCap(fmt.Sprint("generic empty cap ", c), func() (int, int) { s := makeOf[[]int](0, c); return len(s), cap(s) })
+		tryCap(fmt.Sprint("generic len -1 cap ", c), func() (int, int) { s := makeOf[[]int](-1, c); return len(s), cap(s) })
+	}
 	tryCap("generic no cap", func() (int, int) { s := makeLen[ints](l); return len(s), cap(s) })
 }
 
