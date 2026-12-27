@@ -2221,6 +2221,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckLocalDefinedPromotedMethods() => CheckTarget("LocalDefinedPromotedMethods");
 
     [TestMethod]
+    public void CheckLocalExportedNameMethods() => CheckTarget("LocalExportedNameMethods");
+
+    [TestMethod]
     public void CheckLocalFuncTypeDeclarations() => CheckTarget("LocalFuncTypeDeclarations");
 
     [TestMethod]

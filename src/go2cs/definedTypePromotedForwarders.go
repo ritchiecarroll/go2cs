@@ -94,6 +94,12 @@ func (v *Visitor) emitDefinedTypePromotedForwarders(typeSpec *ast.TypeSpec, iden
 
 			baseName = convertToCSTypeName(v.getAliasQualifiedTypeName(base, false))
 			access = getGoAccess(named.Obj().Name())
+
+			// A type declared in a function body is internal whatever its name (localTypeAccess): a public entry over
+			// `type Alias Event` would be more accessible than its receiver (CS0051).
+			if v.inFunction {
+				access = "internal"
+			}
 		}
 
 		signature := selection.Type().(*types.Signature)
