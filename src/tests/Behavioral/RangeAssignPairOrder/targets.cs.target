@@ -589,7 +589,7 @@ internal static void fill<S, E>(S s, slice<E> from, Func<nint> index)
 {
     foreach (var (_, valueᴛ1) in range(from)) {
         var evalᴛ1 = index();
-        s[at + evalᴛ1] = valueᴛ1.ΔCopy();
+        assign(ref s[at + evalᴛ1], valueᴛ1);
     }
 }
 

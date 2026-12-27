@@ -123,7 +123,7 @@ internal static void containers() {
 
     ref var n = ref heap<nint>(9, out var Ꮡn);
     ref var o = ref heap<one>(new one(Ꮡn), out var Ꮡo);
-    word = ~Ꮡ(@unsafe.Pointer.LoadWord(@unsafe.Pointer.To<@unsafe.Pointer>(@unsafe.Pointer.FromPinnedBox(Ꮡo))));
+    word = @unsafe.Pointer.LoadWord(@unsafe.Pointer.To<@unsafe.Pointer>(@unsafe.Pointer.FromPinnedBox(Ꮡo)));
     var held = reflect.NewAt(reflect.TypeFor<one>(), @unsafe.Pointer.FromBox(Ꮡword)).Elem().Interface()._<one>();
     fmt.Println(held.P == Ꮡn, held.P.Value);
 
@@ -208,11 +208,11 @@ internal static void firstWords() {
     ref var bytes = ref heap<array<byte>>(array<byte>(8, [1, 2]), out var Ꮡbytes);
     ref var labels = ref heap<firstWords_labels>(new firstWords_labels(new map<@string, nint>{["a"] = 1}), out var Ꮡlabels);
     ref var text = ref heap<firstWords_text>(new firstWords_text("abc", 1), out var Ꮡtext);
-    fmt.Println(~Ꮡ(@unsafe.Pointer.LoadWord(@unsafe.Pointer.To<@unsafe.Pointer>(@unsafe.Pointer.FromPinnedBox(Ꮡtwo)))) == p, ~Ꮡ(@unsafe.Pointer.LoadWord(@unsafe.Pointer.To<@unsafe.Pointer>(@unsafe.Pointer.FromPinnedBox(Ꮡnested)))) == p, ~Ꮡ(@unsafe.Pointer.LoadWord(@unsafe.Pointer.To<@unsafe.Pointer>(@unsafe.Pointer.FromPinnedBox(Ꮡarray)))) == p);
-    fmt.Println((uintptr)(~Ꮡ(@unsafe.Pointer.LoadWord(@unsafe.Pointer.To<@unsafe.Pointer>(@unsafe.Pointer.FromPinnedBox(Ꮡcount))))), (uintptr)(~Ꮡ(@unsafe.Pointer.LoadWord(@unsafe.Pointer.To<@unsafe.Pointer>(@unsafe.Pointer.FromPinnedBox(Ꮡpair))))), (uintptr)(~Ꮡ(@unsafe.Pointer.LoadWord(@unsafe.Pointer.To<@unsafe.Pointer>(@unsafe.Pointer.FromPinnedBox(Ꮡbytes))))));
-    fmt.Println(~Ꮡ(@unsafe.Pointer.LoadWord(@unsafe.Pointer.To<@unsafe.Pointer>(@unsafe.Pointer.FromPinnedBox(Ꮡlabels)))) == ~Ꮡ(@unsafe.Pointer.OfWordValue(labels.M)), ~@unsafe.Pointer.To<byte>(~Ꮡ(@unsafe.Pointer.LoadWord(@unsafe.Pointer.To<@unsafe.Pointer>(@unsafe.Pointer.FromPinnedBox(Ꮡtext))))));
+    fmt.Println(@unsafe.Pointer.LoadWord(@unsafe.Pointer.To<@unsafe.Pointer>(@unsafe.Pointer.FromPinnedBox(Ꮡtwo))) == p, @unsafe.Pointer.LoadWord(@unsafe.Pointer.To<@unsafe.Pointer>(@unsafe.Pointer.FromPinnedBox(Ꮡnested))) == p, @unsafe.Pointer.LoadWord(@unsafe.Pointer.To<@unsafe.Pointer>(@unsafe.Pointer.FromPinnedBox(Ꮡarray))) == p);
+    fmt.Println((uintptr)(@unsafe.Pointer.LoadWord(@unsafe.Pointer.To<@unsafe.Pointer>(@unsafe.Pointer.FromPinnedBox(Ꮡcount)))), (uintptr)(@unsafe.Pointer.LoadWord(@unsafe.Pointer.To<@unsafe.Pointer>(@unsafe.Pointer.FromPinnedBox(Ꮡpair)))), (uintptr)(@unsafe.Pointer.LoadWord(@unsafe.Pointer.To<@unsafe.Pointer>(@unsafe.Pointer.FromPinnedBox(Ꮡbytes)))));
+    fmt.Println(@unsafe.Pointer.LoadWord(@unsafe.Pointer.To<@unsafe.Pointer>(@unsafe.Pointer.FromPinnedBox(Ꮡlabels))) == ~Ꮡ(@unsafe.Pointer.OfWordValue(labels.M)), ~@unsafe.Pointer.To<byte>(@unsafe.Pointer.LoadWord(@unsafe.Pointer.To<@unsafe.Pointer>(@unsafe.Pointer.FromPinnedBox(Ꮡtext)))));
     (two.P, labels.M) = (default, default);
-    fmt.Println(~Ꮡ(@unsafe.Pointer.LoadWord(@unsafe.Pointer.To<@unsafe.Pointer>(@unsafe.Pointer.FromPinnedBox(Ꮡtwo)))) == nil, ~Ꮡ(@unsafe.Pointer.LoadWord(@unsafe.Pointer.To<@unsafe.Pointer>(@unsafe.Pointer.FromPinnedBox(Ꮡlabels)))) == nil);
+    fmt.Println(@unsafe.Pointer.LoadWord(@unsafe.Pointer.To<@unsafe.Pointer>(@unsafe.Pointer.FromPinnedBox(Ꮡtwo))) == nil, @unsafe.Pointer.LoadWord(@unsafe.Pointer.To<@unsafe.Pointer>(@unsafe.Pointer.FromPinnedBox(Ꮡlabels))) == nil);
 }
 
 internal static void main() {

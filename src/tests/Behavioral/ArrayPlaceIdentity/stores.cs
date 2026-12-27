@@ -70,8 +70,8 @@ internal static void stores() {
     fmt.Println("chan", p.Value, p == Ꮡx.at(T.Ꮡarr, 1));
     ref var z = ref heap(new T(), out var Ꮡz);
     p = Ꮡz.at(T.Ꮡarr, 1);
-    z.AssignFrom(mk(15));
-    _ = 0;
+    (var zᴛ1, _) = (mk(15), 0);
+    z.AssignFrom(zᴛ1);
     fmt.Println("tuple", p.Value, p == Ꮡz.at(T.Ꮡarr, 1));
     var hʗ1 = h;
     func([GoFunc("stores.func1")] (ж<T> q) => {

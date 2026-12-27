@@ -189,7 +189,7 @@ internal static @string inside(ж<node> Ꮡb) {
     r += fmt.Sprint(slice<bool>([((b.up()) is var evalᴛ5 && b.v == evalᴛ5) && b.ok, ((b.up()) is var evalᴛ6 && b.v == evalᴛ6) || b.ok]));
     r += fmt.Sprint(new map<@string, bool>{["k"] = ((b.up()) is var evalᴛ7 && b.v == evalᴛ7) && b.ok}["k"]);
     [GoFunc("inside.func1")] bool f() {
-        var evalᴛ8 = Ꮡb.Value.up();
+        var evalᴛ8 = Ꮡb.up();
         return Ꮡb.Value.v == evalᴛ8 && Ꮡb.Value.ok;
     }
     r += fmt.Sprint(f());

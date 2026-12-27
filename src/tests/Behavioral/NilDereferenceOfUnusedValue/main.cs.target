@@ -184,8 +184,7 @@ internal static void tuple⁔(/*this*/ ref node n) {
 
 internal static void tupleMixed⁔(/*this*/ ref node n) {
     nint x = 0;
-    _ = builtin.nonnil(ref n).v;
-    x = 1;
+    (_, x) = (builtin.nonnil(ref n).v, 1);
     steps += x;
 }
 

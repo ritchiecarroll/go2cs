@@ -94,7 +94,8 @@ internal static void kinds() {
     var seqᴛ1 = seq();
     var rangeᴛ1 = new golib.RangeFuncState();
     seqᴛ1([GoFunc("kinds-range1")] (ж<T> pᴛ1, F pᴛ2) => {
-        (Ꮡk.ValueSlot, Ꮡv.ValueSlot) = (pᴛ1.OrTypedNil(), (pᴛ2).OrTypedNilFunc());
+        Ꮡk.ValueSlot = pᴛ1.OrTypedNil();
+        Ꮡv.ValueSlot = (pᴛ2).OrTypedNilFunc();
         rangeᴛ1.Enter();
         fmt.Printf("%T %v %T %v\n"u8, Ꮡk.ValueSlot, Ꮡk.ValueSlot == nil, Ꮡv.ValueSlot, Ꮡv.ValueSlot == nil);
         return rangeᴛ1.Continue();

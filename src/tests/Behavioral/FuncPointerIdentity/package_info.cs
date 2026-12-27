@@ -27,6 +27,8 @@ using static go.main_package;
 // when referenced.
 
 // <ExportedTypeAliases>
+[assembly: GoDynamicTypeLift("7374727563747b6120696e747d", "instances_type")]
+[assembly: GoDynamicTypeLift("7374727563747b6220696e747d", "instances_typeᴛ1")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -70,7 +72,7 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    [GoLocalName("anything")] internal partial interface anythingᴅ {}
+    [GoLocalName("anything", Stored = typeof(object))] internal partial interface anythingᴅ {}
     internal partial interface namer {}
     internal partial interface opener {}
     [GoValueClone("x")] internal partial struct cell<X> {}

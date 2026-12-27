@@ -108,7 +108,7 @@ internal static void messages() { GoFrame ᒐ = default; try {
     var back = slice<iovec>([new(@unsafe.Pointer.FromPinnedBox(got), 8), new(@unsafe.Pointer.FromPinnedBox(Ꮡrest), 16)]);
     m = Ꮡ(new msghdr(name: @unsafe.Pointer.FromPinnedBox(Ꮡfrom), namelen: 110, iov: @unsafe.Pointer.FromPinnedBox(Ꮡ(back, 0)), iovlen: 2, flags: -1));
     var n = check("recvmsg", syscall.SYS_RECVMSG, (uintptr)pair[1], (uintptr)m, 0);
-    fmt.Printf("recvmsg %d %x %q %q flags %d name %d\n"u8, n, got.id, got.body, rest.slice(0, (nint)(n - 8)), m.flags, m.namelen);
+    fmt.Printf("recvmsg %d %x %q %q flags %d name %d\n"u8, n, got.id, got.body, rest.slice(0, n - 8), m.flags, m.namelen);
     fmt.Println("kept", @unsafe.Pointer.ToArray<byte>(m.name, 110) == Ꮡfrom, m.control == nil);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 

@@ -79,7 +79,7 @@ internal static partial void show⁔(/*this*/ tag t) { at((@string)t); }
 private static readonly @string aMethodValueˢ = "a method value"u8;
 
 internal static void values() { GoFrame ᒐ = default; try {
-    var f = () => ((tag)(@string)aMethodValueˢ).show();
+    var f = [GoWrapper("tag.show-fm")] () => ((tag)(@string)aMethodValueˢ).show();
     var fʗ1 = f;
     defer([GoFunc("values.func1")] () => {
         fʗ1();

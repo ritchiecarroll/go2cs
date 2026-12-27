@@ -241,20 +241,19 @@ internal static nint /*n*/ inInit(slice<nint> x, nint k) { nint n = default; GoF
 
 internal static void clauses(nint k) {
     nint n = default;
-    for (n = 2, _ = k; n < 4; n++) {
+    for ((n, _) = (2, k); n < 4; n++) {
     }
     fmt.Println(n);
-    for (_ = k, n = 1; n < 4; n = n + 1, _ = k) {
+    for ((_, n) = (k, 1); n < 4; (n, _) = (n + 1, k)) {
     }
     fmt.Println(n);
-    for (_ = k, n = 1, _ = k; n < 4; _ = k, _ = k, n = n + 2) {
+    for ((_, n, _) = (k, 1, k); n < 4; (_, _, n) = (k, k, n + 2)) {
     }
     fmt.Println(n);
     for ((nint i, _) = (0, k); i < 1; i++) {
         fmt.Println(i);
     }
-    n = 7;
-    _ = k; if (n > k) {
+    (n, _) = (7, k); if (n > k) {
         fmt.Println(n);
     }
 }
@@ -466,8 +465,7 @@ internal static void main() {
     (n.v, _) = (5, see("field"));
     (n.a[1], _) = (5, see("array"));
     (q.Value, _) = (5, see("star"));
-    _ = see("after");
-    m[0] = 6;
+    (_, m[0]) = (see("after"), 6);
     (x[1], _, x[2]) = (7, see("three"), 8);
     fmt.Println(m, x, n.Value, c);
 

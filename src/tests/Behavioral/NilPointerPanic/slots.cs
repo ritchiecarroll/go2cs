@@ -109,7 +109,7 @@ internal static T load<P, T>(P p)
 internal static void store<P, T>(P p, T x)
     where P : /* ~*T */ ICorePointer<P, T>
 {
-    p.ValueSlot = x.ΔCopy();
+    assign(ref p.ValueSlot, x);
     steps++;
 }
 
@@ -124,7 +124,7 @@ internal static void storeSame<T>(ж<T> p, T x) {
     x = x.ΔCopy();
 
     var q = same(p);
-    q.ValueSlot = x.ΔCopy();
+    assign(ref q.ValueSlot, x);
     steps++;
 }
 
@@ -210,7 +210,7 @@ internal static void slots() {
         fmt.Println(load<ж<any>, any>(nil));
     });
     @try("store nil, same", [GoFunc("slots.func25")] () => {
-        storeSame(nil, 7);
+        storeSame<nint>(nil, 7);
     });
     @try("load nil, same", [GoFunc("slots.func26")] () => {
         fmt.Println(loadSame<nint>(nil));
