@@ -931,7 +931,7 @@ namespace go.golib;
                 break;
         }
 
-        Type? concrete = target is NilFuncValue nilFunc ? nilFunc.Type : target?.GetType();
+        Type? concrete = target switch { NilFuncValue nilFunc => nilFunc.Type, NamedTypeValue named => named.Type, _ => target?.GetType() };
         string assertedName = GoReflect.GoTypeName(asserted, dims);
 
         if (asserted.IsInterface || asserted == typeof(object))

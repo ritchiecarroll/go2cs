@@ -5395,6 +5395,30 @@ Tracked in [#151](https://github.com/ritchiecarroll/go2cs/issues/151).
      both in reflect's own tests (myiface, structFieldType); behavioral 3, all in this row; client-go 0.
      The pointer sentence is by reading (P3 NIT 2, 2026-12-14 21:29Z): `ж<X>` over the alias is `ж<I>`; not run. -->
 
+## <a id="a-slice-or-map-over-a-defined-interface-type-has-the-type-over-the-interface"></a>`[]Any` and `[]any` are one type when `Any` is `type Any interface{}` {#a-slice-or-map-over-a-defined-interface-type-has-the-type-over-the-interface}
+
+**Symptom.** For `type Any interface{}` or `type Rd io.Reader`, a slice, map, array, channel, func or pointer type that names it
+is the type over the interface itself, **which is silent**. `reflect.TypeOf([]Any{1})` is `[]interface {}`, and so is the
+type of a struct field `S []Any`, where Go says `[]main.Any`. `reflect.DeepEqual([]Any{1}, []any{1})` is true, and
+`any([]Any{1}).([]any)` succeeds, where Go answers false to both. The `Value` of a declared field `A Any` has the type
+`interface {}`; its `reflect.StructField` has the right one.
+
+A type that `reflect` builds over such a field's type, `reflect.SliceOf(field.Type)`, `MapOf`, `ArrayOf`, `ChanOf`, `FuncOf`,
+`PointerTo` or `StructOf`, is right and has the name. An assertion on a value of it can still not be answered, and it panics:
+`go2cs: a value of type []main.Any met the type []interface {}, and the converted program does not tell the two apart`. So does
+a type switch, a comparison and `reflect.TypeAssert`. `ConvertibleTo` from its `*main.Any` to `*interface {}` is false, where Go
+says true.
+
+**Cause.** go2cs keeps such a variable as the interface itself, a plain C# `object` or `io.Reader`, so `[]Any` and `[]any` are one
+C# type. Only the struct field remembers the name.
+
+**Workaround.** Read a built value through `reflect`, or declare the element as a struct with one field.
+
+Tracked in [#151](https://github.com/ritchiecarroll/go2cs/issues/151).
+<!-- 2026-12-27 (G, claude/g-i98-built-types; COORD's J474, from the reviewer's reading of 38f8d9099f): measured on windows/amd64 beside go run
+     (go1.26.12), 174 lines: 59 as Go with 1.26.12.1, 144 here, 25 the refusal above, 5 the silent lines above. With 1.26.12.1 a
+     value of a built type could not be made. Guard: behavioral row ReflectDefinedInterfaceSlot, `built over` and `asserted`. -->
+
 ## <a id="a-recover-in-a-literal-passed-to-a-deferred-literal-can-stop-the-panic"></a>A `recover` in a function literal passed to a deferred literal can stop the panic {#a-recover-in-a-literal-passed-to-a-deferred-literal-can-stop-the-panic}
 
 **Symptom.** In `defer func(g func()) { g() }(f)`, where `f` is a function literal that calls `recover`, that `recover`

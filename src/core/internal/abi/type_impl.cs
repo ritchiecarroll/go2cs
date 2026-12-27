@@ -520,6 +520,9 @@ public static ж<Type> TypeOf(any a) {
         return default!;
     }
     System.Type dyn = GoReflect.GoDynamicTypeOf(a);
+    if (a is go.golib.NamedTypeValue named) {
+        a = named.Value; // its lengths and directions are read off the value
+    }
     nint kind = GoReflect.KindOf(dyn);
     // A slice, array, channel or pointer whose element chain reaches a map with an unnamed array key carries that
     // key's lengths in its key slot, as the struct field of the type does off its record (P1-FIELD-ELEM-MAPKEY-DIMS):

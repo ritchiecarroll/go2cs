@@ -154,6 +154,10 @@ internal static partial class GoEqualityComparer
         if (root is NilFuncValue nilFunc)
             throw go.golib.RuntimeErrorPanic.ErrorString($"hash of unhashable type {GoReflect.GoTypeName(nilFunc.Type)}");
 
+        if (root is go.golib.NamedTypeValue named)
+            root = !s_unhashableTypes.GetOrAdd(named.Value.GetType(), static t => isUnhashable(t, 0)) ? named.Value :
+                throw go.golib.RuntimeErrorPanic.ErrorString($"hash of unhashable type {GoReflect.GoTypeName(named.Type)}");
+
         // Go hashes an interface key's DYNAMIC value, and a slice, map or func there is unhashable:
         // every map operation panics rather than answering (runtime.TestEmptyMapWithInterfaceKey).
         // The BCL would hash the slice/map struct's fields, or the delegate, and carry on. The type
@@ -353,6 +357,9 @@ internal static partial class GoEqualityComparer
         // A nil func, as the carrier of its type or in the adapter of an interface it implements (InterfacePartHash).
         if (root is NilFuncValue nilFunc)
             return nilFunc.Type;
+
+        if (root is go.golib.NamedTypeValue named)
+            return unhashableValueOf(named.Value, depth) is null ? null : named.Type;
 
         if (root is IValueAdapter { Value: null } && GoReflect.ValueAdapterWrappedType(root.GetType()) is { } wrapped)
             return wrapped;

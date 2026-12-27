@@ -148,6 +148,9 @@ namespace go;
         if (value is NilFuncValue nilFunc)
             return nilFunc.Type;
 
+        if (value is NamedTypeValue named)
+            return named.Type;
+
         // A shell over a null func stands for that typed nil func (NilFuncOf), so it answers the
         // func type, never its own class. Any other shell around a nil keeps the shell's type.
         while (value is IInterfaceAdapter interfaceAdapter)

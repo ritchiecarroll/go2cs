@@ -11,7 +11,13 @@ A defined type over the empty interface holds every Go value, so it is emitted a
 syntax. The declaration keeps its Go name wherever the converted code uses it, and an uninhabited
 descriptor carrier stamped `[GoLocalName]`, declared on the package's accessibility record in
 `package_info.cs`, keeps that name for reflection. Its `Stored` names the type a variable is emitted with, `object` here, and reflection
-stores a value, reads the method set and builds a slice, map or func type by that one.
+stores a value and reads the method set by that one.
+
+A type that reflection builds over the carrier, `reflect.SliceOf(field.Type)`, keeps the name as well: it is `[]main.I`, and
+not `[]interface {}`. Its value is the `slice<object>` that any `[]I` is, so in an interface golib's `NamedTypeValue` holds the
+two together, and `%T`, `reflect.TypeOf` and `==` read the type there. `x.([]I)` and `x.([]any)` are one assertion in C#, and
+on such a value the assertion panics, because it cannot tell which one is asked. A type switch label that names
+the carrier inside, `case []I:`, is emitted as that assertion, in the guard form, so that it is refused and not passed by.
 
 <!-- source: src/tests/Behavioral/NamedEmptyInterface/main.go:9, 13, 17 -->
 ```go

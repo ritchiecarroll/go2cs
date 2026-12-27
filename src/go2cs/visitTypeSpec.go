@@ -1147,6 +1147,38 @@ func (v *Visitor) descriptorCarrierFor(t types.Type) string {
 	return globalQualifyRooted(RootNamespace + "." + convertToCSTypeName(qualified))
 }
 
+// namesInterfaceCarrier reports whether t is an unnamed type built over a type that has a descriptor carrier: []Any,
+// map[string]Any and *Any for `type Any interface{}`. The carrier's own type is not one: a value is never of it.
+func (v *Visitor) namesInterfaceCarrier(t types.Type) bool {
+	inner := func(elem types.Type) bool {
+		elem = types.Unalias(elem)
+		return v.descriptorCarrierFor(elem) != "" || v.namesInterfaceCarrier(elem)
+	}
+
+	switch shape := types.Unalias(t).(type) {
+	case *types.Slice:
+		return inner(shape.Elem())
+	case *types.Array:
+		return inner(shape.Elem())
+	case *types.Pointer:
+		return inner(shape.Elem())
+	case *types.Chan:
+		return inner(shape.Elem())
+	case *types.Map:
+		return inner(shape.Key()) || inner(shape.Elem())
+	case *types.Signature:
+		for _, tuple := range []*types.Tuple{shape.Params(), shape.Results()} {
+			for i := range tuple.Len() {
+				if inner(tuple.At(i).Type()) {
+					return true
+				}
+			}
+		}
+	}
+
+	return false
+}
+
 // descriptorCarrierPackage resolves the loaded handle whose SYNTAX the predicate above reads - the
 // package under conversion, or one of its imports.
 func descriptorCarrierPackage(pkg *types.Package) *packages.Package {

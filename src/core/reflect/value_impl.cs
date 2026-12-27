@@ -216,6 +216,10 @@ internal static Value makeReflectValue(object? boxed) {
     object datum = unwrapShell(boxed);
     var t = abi.TypeOf(datum);
     var v = new Value(t, default!, ((flag)(uintptr)(uint8)GoReflect.KindOf(GoReflect.GoDynamicTypeOf(datum))));
+    if (datum is go.golib.NamedTypeValue named) {
+        v.boxed = named.Value; // t is the type beside it (packInterfaceValue)
+        return v;
+    }
     v.boxed = datum;
     v.shell = ReferenceEquals(datum, boxed) ? null : boxed;
     return v;
@@ -351,6 +355,9 @@ public static (T, bool) TypeAssert<T>(Value v) {
     }
     if (v.kind() != Interface && typeof(T) != typeof(object)) {
         if (!typeof(T).IsInterface) {
+            if (v.typ_ != nil && GoReflect.IsBuiltOverCarrier(v.typ_.Value.sysType)) {
+                return valueInterface(v, false)._<T>(ᐧ);
+            }
             if (v.addrBox is ж<T> box) {
                 return (box.Value, true);
             }
@@ -390,6 +397,12 @@ public static (T, bool) TypeAssert<T>(Value v) {
 // NilBox nor a generated wrapper's NilInstance) keeps the null it had, so this can only ever
 // ADD type information, never substitute a wrong one.
 internal static any /*i*/ packInterfaceValue(Value v) {
+    any packed = packDatum(v);
+    // A type that reflect built over a defined interface type, []main.Any, keeps its name beside the value.
+    return packed is null or NilFuncValue || v.typ_ == nil ? packed! : go.golib.NamedTypeValue.Of(packed, v.typ_.Value.sysType);
+}
+
+private static any /*i*/ packDatum(Value v) {
     object? cur = v.live;
     if (cur is not null) {
         if (v.addrBox is not null && ownsArrayStorage(cur)) {
@@ -441,7 +454,7 @@ internal static any /*i*/ packInterfaceValue(Value v) {
         return cur!;
     }
     System.Type? st = v.typ_ == nil ? null : v.typ_.Value.sysType;
-    return (st is null ? null : GoReflect.CanonicalNilPointer(st))!;
+    return (st is null ? null : GoReflect.CanonicalNilPointer(GoReflect.IsBuiltOverCarrier(st) ? GoReflect.StoredTypeOf(st) : st))!;
 }
 
 // Whether Go's Interface() of an ADDRESSABLE Value of kind k copies the datum (packEface's IfaceIndir arm). A
@@ -484,7 +497,14 @@ internal static object? transferDatum(Value x, System.Type slotType, GoChanDir s
 // asks it alone: the methods of the value held do not count, and neither does its being nil. The marshalling below sees
 // the held value only, so a zeroer holding a Stringer was stored into a Stringer slot, and an any holding an int into an
 // int slot, where Go panics.
+//
+// Go refuses too where the two types differ only in the name of a defined interface type: a []interface {} for a slot of
+// type []main.Any. Both are stored as slice<object>, so the marshalling below sees one type.
 internal static bool refusesInterfaceSource(Value x, System.Type slotType) {
+    if (x.kind() != Interface && x.typ_ != nil && x.typ_.Value.sysType is { } given && given != slotType &&
+        (GoReflect.IsBuiltOverCarrier(given) || GoReflect.IsBuiltOverCarrier(slotType)) && GoReflect.StoredTypeOf(given) == GoReflect.StoredTypeOf(slotType)) {
+        return true;
+    }
     if (x.kind() != Interface || x.typ_.Value.sysType is not { } declared) {
         return false;
     }
@@ -499,7 +519,7 @@ internal static bool refusesInterfaceSource(Value x, System.Type slotType) {
 // The type Go names when it refuses x: x's own. For an interface-typed x that is the interface, not what it holds, and a
 // channel's has its direction, which only the Value's type has.
 internal static string sourceTypeName(Value x) =>
-    x.kind() == Interface || x.kind() == Chan ? (string)x.Type().String() : GoReflect.GoTypeName(x.live?.GetType());
+    x.kind() == Interface || x.kind() == Chan || x.typ_ != nil && GoReflect.IsBuiltOverCarrier(x.typ_.Value.sysType) ? (string)x.Type().String() : GoReflect.GoTypeName(x.live?.GetType());
 
 private static bool ownsArrayStorage([System.Diagnostics.CodeAnalysis.NotNullWhen(true)] object? datum) =>
     datum is IArray and not ISlice or IGoValueClone;
@@ -1375,6 +1395,10 @@ public static Value Addr(this Value v) {
         throw panic("reflect.Value.Addr of value with no aliased storage");
     }
     var p = makeReflectValue(v.addrBox);
+    // A pointer to a value whose type names a defined interface type names it too: *main.Any, *[]main.Any.
+    if (v.typ_ != nil && v.typ_.Value.sysType is { } pointee && GoReflect.StoredTypeOf(pointee) != pointee) {
+        p.typ_ = PointerTo(v.Type()).common();
+    }
     // Preserve flagRO instead of using v.flag.ro() so that v.Addr().Elem() is equivalent to v.
     p.flag |= (flag)(v.flag & flagRO);
     return p;
@@ -1564,7 +1588,7 @@ public static Value Field(this Value v, nint i) {
     // indistinguishable through this projection.
     flag ro = (flag)((flag)(v.flag & flagStickyRO) | (f.Exported ? default : f.Embedded ? flagEmbedRO : flagStickyRO));
     if (v.addrBox is not null) {
-        var elem = makeTypedValue(null, f.Type, f.ArrayDims ?? f.ChanCargo?.ElemDims, ro, f.ChanCargo?.DirChain, f.KeyDims);
+        var elem = makeTypedValue(null, valueFieldType(st, f), f.ArrayDims ?? f.ChanCargo?.ElemDims, ro, f.ChanCargo?.DirChain, f.KeyDims);
         elem.flag |= flagAddr | flagIndir;
         elem.addrBox = GoReflect.FieldAliasBox(v.addrBox, f);
         return elem;
@@ -1584,7 +1608,7 @@ public static Value Field(this Value v, nint i) {
     if (cur is null) {
         throw panic(Ꮡ(new ValueError("reflect.Value.Field", v.kind())));
     }
-    return makeTypedValue(f.Read(cur), f.Type, f.ArrayDims ?? f.ChanCargo?.ElemDims, ro, f.ChanCargo?.DirChain, f.KeyDims);
+    return makeTypedValue(f.Read(cur), valueFieldType(st, f), f.ArrayDims ?? f.ChanCargo?.ElemDims, ro, f.ChanCargo?.DirChain, f.KeyDims);
 }
 
 // UnsafePointer returns v's value as an unsafe.Pointer (v must be a Chan, Func, Map, Pointer, or
@@ -2857,7 +2881,7 @@ public static slice<Value> Call(this Value v, slice<Value> @in) {
         throw panic("reflect.Value.Call: call of nil function");
     }
     var del = (Delegate)fn;
-    if (!GoReflect.TryFuncShape(del.GetType(), out System.Type[]? ins, out System.Type[]? outs, out bool isVariadic)) {
+    if (!GoReflect.TryFuncShape(funcTypeOf(v, del), out System.Type[]? ins, out System.Type[]? outs, out bool isVariadic)) {
         throw panic("reflect.Value.Call: not a func value");
     }
     GoChanDir[]? dirs = callChanDirs(v, del, ins);
@@ -2953,6 +2977,16 @@ internal static bool marshalIntoSlot(Value arg, System.Type want, out object? ma
     return GoReflect.TryMarshalAssignable(source, want, out marshalled, GoReflect.GoTypeRelation.Assignable, openChanDir(source, want, wantDir));
 }
 
+// The type of a field's Value. One of a struct that StructOf made has the type StructOf was given, []main.Any too. A
+// declared struct's field of type Any reads as interface {} here (Known issues): its values are the program's own.
+internal static System.Type valueFieldType(System.Type owner, GoReflect.GoFieldInfo f) =>
+    f.DescriptorSelf is { } self && owner.Assembly.IsDynamic ? self : f.Type;
+
+// The func type that a call of v goes by: the delegate's own, or v's where that one names a defined interface type,
+// func(main.Any), which the delegate has as object.
+internal static System.Type funcTypeOf(Value v, Delegate del) =>
+    v.typ_ != nil && GoReflect.IsBuiltOverCarrier(v.typ_.Value.sysType) ? v.typ_.Value.sysType : del.GetType();
+
 // The direction a channel slot is asked for. `channel<T>` is one managed type for `chan T`, `<-chan T` and `chan<- T`, and
 // the element of a slice, map or channel type and the parameter of a func literal do not say which they are. Go assigns a
 // one-way channel to a slot of its own direction, so a slot whose direction is not known takes it: a right program runs,
@@ -3044,7 +3078,7 @@ public static slice<Value> CallSlice(this Value v, slice<Value> @in) {
         throw panic("reflect.Value.CallSlice: call of nil function");
     }
     var del = (Delegate)fn;
-    if (!GoReflect.TryFuncShape(del.GetType(), out System.Type[]? ins, out System.Type[]? outs, out bool isVariadic)) {
+    if (!GoReflect.TryFuncShape(funcTypeOf(v, del), out System.Type[]? ins, out System.Type[]? outs, out bool isVariadic)) {
         throw panic("reflect.Value.CallSlice: not a func value");
     }
     // Go's three gates for the CallSlice form, with its own text. Unlike Call, the argument count
@@ -3081,13 +3115,6 @@ internal static System.Type? sysTypeOfReflectType(Type typ) {
     var (rt, ok) = typ._<ж<rtype>>(ᐧ);
     return ok && rt != nil ? rt.Value.t.sysType : null;
 }
-
-// storedTypeOfReflectType is the managed type that holds a value of typ. It is sysTypeOfReflectType's, but for a type
-// that keeps its Go name in a descriptor carrier (`type Any interface{}` read from a struct field): there it is the type
-// a variable of it is emitted with. A type constructor builds over this one, so that SliceOf(Any) is the []Any that the
-// program declares, and MakeSlice of it makes that slice.
-internal static System.Type? storedTypeOfReflectType(Type typ) =>
-    sysTypeOfReflectType(typ) is { } st ? GoReflect.StoredTypeOf(st) : null;
 
 // arrayDimsOfReflectType recovers the descriptor's carried array dims (non-identity cargo).
 internal static nint[]? arrayDimsOfReflectType(Type typ) {
@@ -4437,7 +4464,7 @@ public static Type ArrayOf(nint length, Type elem) {
     if (length < 0) {
         throw panic("reflect: negative length passed to ArrayOf");
     }
-    System.Type? st = storedTypeOfReflectType(elem);
+    System.Type? st = sysTypeOfReflectType(elem);
     if (st is null) {
         throw panic("reflect: ArrayOf of non-synthesized type");
     }
@@ -4475,7 +4502,7 @@ public static Type ArrayOf(nint length, Type elem) {
 // what a declared [][3]byte reads back today — the cargo model's residual (a slice type has no dims
 // slot of its own), not this constructor's, and the r39d rule says record it rather than invent one.
 public static Type SliceOf(Type t) {
-    System.Type? st = storedTypeOfReflectType(t);
+    System.Type? st = sysTypeOfReflectType(t);
     if (st is null) {
         throw panic("reflect: SliceOf of non-synthesized type");
     }
@@ -4591,11 +4618,11 @@ public static Type FuncOf(slice<Type> @in, slice<Type> @out, bool variadic) {
     }
     System.Type[] ins = new System.Type[len(@in)];
     for (nint i = 0; i < len(@in); i++) {
-        ins[i] = storedTypeOfReflectType(@in[i]) ?? throw panic("reflect.FuncOf: non-synthesized argument type");
+        ins[i] = sysTypeOfReflectType(@in[i]) ?? throw panic("reflect.FuncOf: non-synthesized argument type");
     }
     System.Type[] outs = new System.Type[len(@out)];
     for (nint i = 0; i < len(@out); i++) {
-        outs[i] = storedTypeOfReflectType(@out[i]) ?? throw panic("reflect.FuncOf: non-synthesized result type");
+        outs[i] = sysTypeOfReflectType(@out[i]) ?? throw panic("reflect.FuncOf: non-synthesized result type");
     }
     System.Type ft;
     try {
@@ -4652,7 +4679,7 @@ public static Type ChanOf(ChanDir dir, Type t) {
     if (dir != RecvDir && dir != SendDir && dir != BothDir) {
         throw panic("reflect.ChanOf: invalid dir");
     }
-    System.Type? st = storedTypeOfReflectType(t);
+    System.Type? st = sysTypeOfReflectType(t);
     if (st is null) {
         throw panic("reflect: ChanOf of non-synthesized type");
     }
@@ -4691,8 +4718,8 @@ public static Type MapOf(Type key, Type elem) {
     if (!key.Comparable()) {
         throw panic("reflect.MapOf: invalid key type " + key.String());
     }
-    System.Type? kst = storedTypeOfReflectType(key);
-    System.Type? est = storedTypeOfReflectType(elem);
+    System.Type? kst = sysTypeOfReflectType(key);
+    System.Type? est = sysTypeOfReflectType(elem);
     if (kst is null || est is null) {
         throw panic("reflect: MapOf of non-synthesized type");
     }
@@ -5083,7 +5110,8 @@ public static Value Convert(this Value v, Type t) {
     }
     // An interface-typed v converts by its declared type, whatever it holds: Go's convertOp admits another interface that
     // the declared one implements and nothing else, so an any holding an int does not convert to int.
-    if (v.kind() == reflect_package.Interface && convertOp(t.common(), v.typ()) is null) {
+    // So does one of two types that differ in the name of a defined interface type, []main.Any and []interface {}.
+    if ((v.kind() == reflect_package.Interface || GoReflect.IsBuiltOverCarrier(dstType) || GoReflect.IsBuiltOverCarrier(v.typ_.Value.sysType)) && convertOp(t.common(), v.typ()) is null) {
         throw panic("reflect.Value.Convert: value of type " + v.Type().String() + " cannot be converted to type " + t.String());
     }
     if (tryConvertOnlyShape(v, t, dstType, out Value only)) {

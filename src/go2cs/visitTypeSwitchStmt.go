@@ -328,13 +328,27 @@ func (v *Visitor) visitTypeSwitchStmtCore(typeSwitchStmt *ast.TypeSwitchStmt) {
 					}
 				}
 
+				// A label that names a defined interface type inside, `case []Any:` over `type Any interface{}`: its C# type
+				// is that of `case []any:`, and a value that reflect built says which of the two it is. Only the
+				// assertion asks it (golib's NamedTypeValue), and a type pattern passes such a value by.
+				namesCarrier := !isFuncCase && v.namesInterfaceCarrier(v.info.TypeOf(expr))
+				chanArgs := chanAssertArgs(v.info.TypeOf(expr))
+
+				if namesCarrier && labelArgs == "" && chanArgs == "" {
+					if labelArgs = v.assertedDimsArgs(v.info.TypeOf(expr)); labelArgs != "" {
+						mergeKey = resolveCaseType(caseExpr+" ") + "[" + labelArgs + "]"
+					} else {
+						mergeKey = resolveCaseType(caseExpr + " ")
+					}
+				}
+
 				assertsLengths := labelArgs != "" && !isFuncCase
 
 				if labelArgs != "" {
 					labelArgs = ", " + labelArgs
 				}
 
-				if v.isInterfaceCaseLabel(expr) || v.isTypeParamCaseLabel(expr) || assertsLengths || v.isAnonymousStructCaseLabel(expr) || (isFuncCase && !collidingFuncCases[funcKey]) {
+				if v.isInterfaceCaseLabel(expr) || v.isTypeParamCaseLabel(expr) || assertsLengths || (namesCarrier && chanArgs == "") || v.isAnonymousStructCaseLabel(expr) || (isFuncCase && !collidingFuncCases[funcKey]) {
 					// A func label asserts through golib's `_ᶠ`, whose delegate type argument carries no trim
 					// annotation (see funcAssertExpr).
 					assertName := "_"
@@ -352,7 +366,7 @@ func (v *Visitor) visitTypeSwitchStmtCore(typeSwitchStmt *ast.TypeSwitchStmt) {
 						tempTarget := fmt.Sprintf("%s%d", TempVarMarker, v.typeSwitchTempBase+i)
 						caseExpr = fmt.Sprintf("{} %s when %s.%s<%s>(out var _%s)", tempTarget, tempTarget, assertName, caseExpr, labelArgs)
 					}
-				} else if chanArgs := chanAssertArgs(v.info.TypeOf(expr)); chanArgs != "" {
+				} else if chanArgs != "" {
 					// An UNNAMED CHANNEL label: chan T, <-chan T and chan<- T are three Go types and one channel<T>, so
 					// two of them in one switch were one pattern twice (CS8120) and any of them took every direction.
 					// The direction the value carries is tested in a guard, as an array's length is below, and it
@@ -365,7 +379,13 @@ func (v *Visitor) visitTypeSwitchStmtCore(typeSwitchStmt *ast.TypeSwitchStmt) {
 					}
 
 					mergeKey = fmt.Sprintf("%s[%s]", resolveCaseType(caseExpr+" "), chanArgs)
-					caseExpr = fmt.Sprintf("%s %s when %s", caseExpr, caseBinding, chanCaseGuard(caseBinding, v.info.TypeOf(expr)))
+
+					if namesCarrier {
+						tempTarget := fmt.Sprintf("%s%s%d", ShadowVarMarker, TempVarMarker, v.typeSwitchTempBase+i)
+						caseExpr = fmt.Sprintf("{} %s when %s._<%s>(out var %s) && %s", tempTarget, tempTarget, caseExpr, caseBinding, chanCaseGuard(caseBinding, v.info.TypeOf(expr)))
+					} else {
+						caseExpr = fmt.Sprintf("%s %s when %s", caseExpr, caseBinding, chanCaseGuard(caseBinding, v.info.TypeOf(expr)))
+					}
 				} else if arrayType, isArray := types.Unalias(v.info.TypeOf(expr)).(*types.Array); isArray && !isFuncCase {
 					// An ARRAY-typed label: Go's array length is part of its type, so [2]T and [3]T are
 					// distinct labels, while C#'s array<T> carries no length and the two patterns are one

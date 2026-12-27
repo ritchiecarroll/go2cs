@@ -179,8 +179,18 @@ public static partial class builtin
         // The canonical nil func asserts to exactly its own delegate type, yielding Go's nil func.
         if (target is NilFuncValue nilFunc)
         {
+            if (GoReflect.IsBuiltOverCarrier(nilFunc.Type) && GoReflect.StoredTypeOf(nilFunc.Type) == typeof(T))
+                throw NamedTypeValue.Undecided(nilFunc.Type, typeof(T));
+
             value = null;
             return nilFunc.Type == typeof(T);
+        }
+
+        // A func of a type that reflect built over a defined interface type (TryTypeAssert).
+        if (target is NamedTypeValue named)
+        {
+            value = null;
+            return named.Value.GetType() == typeof(T) ? throw named.Undecided() : false;
         }
 
         // An interface value made from a pointer or from a value this assembly cannot partial unwraps to its dynamic value.

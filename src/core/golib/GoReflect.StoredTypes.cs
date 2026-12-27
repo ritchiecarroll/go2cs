@@ -6,6 +6,7 @@
 
 using System;
 using System.Collections.Concurrent;
+using System.Diagnostics.CodeAnalysis;
 
 namespace go;
 
@@ -35,7 +36,7 @@ public static partial class GoReflect
         if (!t.IsInterface && !t.IsConstructedGenericType)
             return t;
 
-        return s_storedTypes.GetOrAdd(t, static type =>
+        Type found = s_storedTypes.GetOrAdd(t, static type =>
         {
             if (type.IsInterface && goLocalNameOf(type)?.Stored is { } stored)
                 return stored;
@@ -55,5 +56,21 @@ public static partial class GoReflect
 
             return changed ? type.GetGenericTypeDefinition().MakeGenericType(arguments) : type;
         });
+
+        if (found != t)
+            s_carriersInUse = true;
+
+        return found;
     }
+
+    // Whether any value was stored under a carrier's type so far. Most programs never do, and they ask no more than this.
+    private static bool s_carriersInUse;
+
+    /// <summary>
+    /// Whether <paramref name="t"/> is a type that reflect built over a descriptor carrier, <c>slice&lt;Any&#x1D05;&gt;</c>: it names
+    /// <c>[]main.Any</c>, and its values are stored as <see cref="StoredTypeOf"/> says. The carrier itself is not one: a value
+    /// of an interface type goes into an interface as what it holds.
+    /// </summary>
+    public static bool IsBuiltOverCarrier([NotNullWhen(true)] Type? t) =>
+        s_carriersInUse && t is { IsConstructedGenericType: true } && StoredTypeOf(t) != t;
 }

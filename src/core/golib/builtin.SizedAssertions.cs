@@ -191,6 +191,15 @@ public static partial class builtin
         while (target is IInterfaceAdapter { Value: { } inner })
             target = inner;
 
+        // A value of a type that reflect built over a defined interface type (TryTypeAssert).
+        if (target is NamedTypeValue named)
+        {
+            if (SizedAssert(named.Value, keyDims, dims, out value))
+                throw named.Undecided();
+
+            return false;
+        }
+
         // An array no site sized (a receive from a closed `chan [3]int`, the T of a generic body) has no length to
         // compare, and it is the zero value: it agrees, and takes the asserted length here.
         if (target is T && target is IUnsizedArray { IsUnsized: true })
