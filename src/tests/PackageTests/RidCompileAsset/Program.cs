@@ -24,6 +24,10 @@ internal static class Program
         // Kqueue's event record: darwin's flavour defines it and neither windows' nor linux's does.
         object surface = new go.syscall_package.Kevent_t();
         const string expected = "osx";
+#elif GO_OTHER_PLATFORM
+        // Every platform's go.syscall has both. The constant is the compile platform's, the call the running one's.
+        Console.WriteLine($"RID-COMPILE-ASSET: O_CREAT is {go.syscall_package.O_CREAT} in process {go.syscall_package.Getpid()}");
+        return 0;
 #else
         Console.WriteLine("RID-COMPILE-ASSET: no go.syscall flavour ships for this platform; nothing to check");
         return 0;

@@ -68,4 +68,61 @@ public class HostOfRecordTests
     {
         Assert.IsNull(GoHostOfRecord.Describe("linux", "", "linux", Architecture.Arm64));
     }
+
+    // A PROGRAM built for one system and run on another (#64). The library loaded beside it is the host's own, so Describe has
+    // nothing to say, but the program has the constants it was built with. With macOS on one side its flags for opening files are
+    // read as others, and the message says first what that does.
+    [TestMethod]
+    [DataRow("osx-arm64", "linux", Architecture.X64, "darwin", "os.O_CREATE", "dotnet build -r linux-x64.", "go2cs -platforms linux/amd64,")]
+    [DataRow("osx-x64", "windows", Architecture.X64, "darwin", "os.O_CREATE", "dotnet build -r win-x64.", "go2cs -platforms windows/amd64,")]
+    [DataRow("linux-musl-x64", "darwin", Architecture.Arm64, "linux", "os.O_APPEND", "dotnet build -r osx-arm64.", "go2cs -platforms darwin/arm64,")]
+    [DataRow("win-x64", "darwin", Architecture.X64, "windows", "os.O_APPEND", "dotnet build -r osx-x64.", "go2cs -platforms darwin/amd64,")]
+    public void AProgramWhoseFlagsMeanOthersSaysThatFilesCanBeEmptied(string rid, string goos, Architecture architecture, string built, string flag, string build, string convert)
+    {
+        foreach (bool converted in new[] { false, true })
+        {
+            string? message = GoHostOfRecord.DescribeProgram(rid, converted, goos, architecture);
+            Assert.IsNotNull(message);
+            StringAssert.StartsWith(message, $"go2cs: WARNING - files opened with {flag} can be emptied: ");
+            StringAssert.Contains(message, $"built for \"{built}\"");
+            StringAssert.Contains(message, $"running on \"{goos}\"");
+            StringAssert.Contains(message, build);
+            Assert.AreEqual(converted, message.Contains(convert));
+        }
+    }
+
+    // Between Windows and Linux the flags are the same. A converted module has the files of one of the two, and is named; a C#
+    // project of one's own has nothing that is wrong there.
+    [TestMethod]
+    [DataRow("win-x64", "linux", Architecture.Arm64, "windows", "go2cs -platforms linux/arm64,", "dotnet build -r linux-arm64.")]
+    [DataRow("linux-x64", "windows", Architecture.X64, "linux", "go2cs -platforms windows/amd64,", "dotnet build -r win-x64.")]
+    public void BetweenWindowsAndLinuxOnlyAConvertedModuleIsNamed(string rid, string goos, Architecture architecture, string built, string convert, string build)
+    {
+        Assert.IsNull(GoHostOfRecord.DescribeProgram(rid, false, goos, architecture));
+
+        string? message = GoHostOfRecord.DescribeProgram(rid, true, goos, architecture);
+        Assert.IsNotNull(message);
+        StringAssert.Contains(message, $"converted for \"{built}\" and is running on \"{goos}\"");
+        StringAssert.Contains(message, convert);
+        StringAssert.Contains(message, build);
+        Assert.IsFalse(message.Contains("emptied"));
+    }
+
+    // The same operating system on any architecture (its constants are the same), a program that records none (built with an
+    // earlier go.lib, or with GoAllowReferenceFlavor=true), and names nobody knows.
+    [TestMethod]
+    [DataRow("linux-x64", "linux", Architecture.X64)]
+    [DataRow("linux-x64", "linux", Architecture.Arm64)]
+    [DataRow("linux-musl-arm64", "linux", Architecture.Arm64)]
+    [DataRow("win-x64", "windows", Architecture.Arm64)]
+    [DataRow("osx-x64", "darwin", Architecture.Arm64)]
+    [DataRow(null, "linux", Architecture.X64)]
+    [DataRow("", "linux", Architecture.X64)]
+    [DataRow("freebsd-x64", "linux", Architecture.X64)]
+    [DataRow("osx-x64", "", Architecture.X64)]
+    public void AProgramBuiltForItsHostSaysNothing(string? rid, string goos, Architecture architecture)
+    {
+        Assert.IsNull(GoHostOfRecord.DescribeProgram(rid, false, goos, architecture));
+        Assert.IsNull(GoHostOfRecord.DescribeProgram(rid, true, goos, architecture));
+    }
 }

@@ -65,11 +65,24 @@
   -->
   <PropertyGroup>
     <GoRidCompileAssets Condition="'$(GoRidCompileAssets)' == ''">true</GoRidCompileAssets>
+    <!-- Set already: by a conversion's Directory.Build.props, for the platform the module was converted for. -->
+    <_GoCompileRidConverted Condition="'$(GoCompileRuntimeIdentifier)' != ''">true</_GoCompileRidConverted>
     <GoCompileRuntimeIdentifier Condition="'$(GoCompileRuntimeIdentifier)' == ''">$(RuntimeIdentifier)</GoCompileRuntimeIdentifier>
     <GoCompileRuntimeIdentifier Condition="'$(GoCompileRuntimeIdentifier)' == ''">$(NETCoreSdkPortableRuntimeIdentifier)</GoCompileRuntimeIdentifier>
     <GoCompileRuntimeIdentifier Condition="'$(GoCompileRuntimeIdentifier)' == ''">$(NETCoreSdkRuntimeIdentifier)</GoCompileRuntimeIdentifier>
     <GoAllowReferenceFlavor>false</GoAllowReferenceFlavor>
   </PropertyGroup>
+
+  <!-- The platform the program is built for, in its runtimeconfig.json. The go.* packages carry a build for each shipped
+       platform, so a portable program finds the right LIBRARY wherever it runs, but its own code keeps the constants the
+       compiler copied from this platform's go.os (O_CREATE and four more), and a converted module the files of one platform. golib
+       (GoHostOfRecord.DescribeProgram) reads this at start-up and warns on another operating system. A conversion names its own
+       target here (GoCompileRuntimeIdentifier in its Directory.Build.props). GoAllowReferenceFlavor=true, which says that
+       the mismatch is meant, leaves it out, and with it the warning. -->
+  <ItemGroup Condition="'$(GoAllowReferenceFlavor)' != 'true' and '$(GoCompileRuntimeIdentifier)' != ''">
+    <RuntimeHostConfigurationOption Include="go2cs.BuildRuntimeIdentifier" Value="$(GoCompileRuntimeIdentifier)" />
+    <RuntimeHostConfigurationOption Include="go2cs.BuildRuntimeIdentifierConverted" Value="true" Condition="'$(_GoCompileRidConverted)' == 'true'" />
+  </ItemGroup>
 
   <!-- The RID-graph walk. The graph is read with a regular expression over its `"rid": { "#import": [...] }`
        entries, so the task needs no JSON library beyond what every MSBuild host carries. -->
