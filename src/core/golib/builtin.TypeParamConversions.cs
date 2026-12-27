@@ -296,6 +296,7 @@ public static partial class builtin
     /// The processor's own conversion instruction is the one gc uses, so this is no slower than the cast, which adds the
     /// saturation. A float32 argument widens to double exactly and converts the same.
     /// </remarks>
+    [EditorBrowsable(EditorBrowsableState.Never)]
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static T trunc<T>(double value) where T : unmanaged
     {
