@@ -27,7 +27,7 @@ using static go.AliasConstraintHandedOn.lib_package;
 // when referenced.
 
 // <ExportedTypeAliases>
-[assembly: GoDynamicTypeLift("696e746572666163657b4944282920696e743b204d657373616765282920737472696e677d", "Wideᴛ1")]
+[assembly: GoDynamicTypeLift("696e746572666163657b4944282920696e743b20416c696173436f6e73747261696e7448616e6465644f6e2f6c69622e4e616d65647d", "Wideᴛ1")]
 [assembly: GoDynamicTypeLift("696e746572666163657b4d657373616765282920737472696e677d", "Messagerᴛ1")]
 [assembly: GoTypeAlias("Messager", "go.AliasConstraintHandedOn.lib_package.Messagerᴛ1")]
 [assembly: GoTypeAlias("Wide", "go.AliasConstraintHandedOn.lib_package.Wideᴛ1")]
@@ -53,7 +53,7 @@ using static go.AliasConstraintHandedOn.lib_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("lib.go", "lib.cs", "ABoqooKClKbCgpSmwoKUqJCCkIKiqKKCgqaQ")]
+[assembly: GoPositionMap("lib.go", "lib.cs", "ABwqooKClKbCgpSmwoKUqJCCkIKiqKKCgqaQ")]
 // </GoSourcePositionMaps>
 
 namespace go.AliasConstraintHandedOn;

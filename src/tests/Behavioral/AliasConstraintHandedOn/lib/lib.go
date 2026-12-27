@@ -8,13 +8,13 @@ import (
 // Messager and Wide are aliases of interfaces without a name, for which no witness is written.
 type Messager = interface{ Message() string }
 type Wide = interface {
-	Message() string
+	Named
 	ID() int
 }
 
 type Entity interface {
 	ID() int
-	Message() string
+	Messager
 }
 type Named interface{ Message() string }
 

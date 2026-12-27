@@ -1,4 +1,4 @@
-// A generic function hands its slice on where one of the two constraints is an alias of an interface without a name. No witness
+// A generic function hands its slice on where one of the two constraints is an alias of an interface without a name, embedded in or embedding the other. No witness
 // is written for such a constraint, so the functions that are joined by the hand-over keep their C# constraints, in a program and
 // in a library, for values and for pointers. A function beside them still has the caller's slice.
 package main
@@ -16,17 +16,19 @@ func (u *user) Message() string { return fmt.Sprint("u", u.id) }
 
 type val int
 
-func (v val) ID() int         { return int(v) }
-func (v val) Message() string { return fmt.Sprint("v", int(v)) }
+func (u *user) String() string { return "S" + u.Message() }
+func (v val) String() string   { return "S" + v.Message() }
+func (v val) ID() int          { return int(v) }
+func (v val) Message() string  { return fmt.Sprint("v", int(v)) }
 
 type speaker = interface{ Message() string }
 type person interface {
-	Message() string
+	speaker
 	ID() int
 }
 type wide = interface {
-	Message() string
-	ID() int
+	person
+	fmt.Stringer
 }
 
 func say[S speaker](xs []S) (r string) {
@@ -42,7 +44,7 @@ func each[P person](ps []P) (r string) {
 	return
 }
 func people[P person](ps []P) string { return fmt.Sprint(ps[0].ID(), " ", say(ps)) }
-func under[W wide](ws []W) string    { return fmt.Sprint(ws[0].ID(), " ", each(ws)) }
+func under[W wide](ws []W) string    { return fmt.Sprint(ws[0].String(), " ", each(ws)) }
 
 func watch[P person](ps []P, f func()) string {
 	f()

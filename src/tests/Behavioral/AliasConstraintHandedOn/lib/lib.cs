@@ -11,14 +11,16 @@ partial class lib_package {
 partial interface Messagerᴛ1 /*dyn*/ {
     @string Message();
 }
-partial interface Wideᴛ1 /*dyn*/ {
-    @string Message();
+partial interface Wideᴛ1 /*dyn*/ :
+    Named
+{
     nint ID();
 }
 
-partial interface Entity {
+partial interface Entity :
+    Messager
+{
     nint ID();
-    @string Message();
 }
 partial interface Named {
     @string Message();

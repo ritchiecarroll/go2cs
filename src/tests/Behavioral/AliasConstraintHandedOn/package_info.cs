@@ -29,6 +29,7 @@ using static go.main_package;
 // when referenced.
 
 // <ExportedTypeAliases>
+[assembly: GoDynamicTypeLift("696e746572666163657b416c696173436f6e73747261696e7448616e6465644f6e2e706572736f6e3b20666d742e537472696e6765727d", "wideᴛ1")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -42,11 +43,11 @@ using static go.main_package;
 [assembly: GoImplement<user, go.AliasConstraintHandedOn.lib_package.Messagerᴛ1>(Pointer = true)]
 [assembly: GoImplement<user, go.AliasConstraintHandedOn.lib_package.Named>(Pointer = true)]
 [assembly: GoImplement<user, go.AliasConstraintHandedOn.lib_package.Wideᴛ1>(Pointer = true)]
-[assembly: GoImplement<user, lib_package.Wideᴛ1>(Pointer = true)]
 [assembly: GoImplement<user, person>(Pointer = true)]
+[assembly: GoImplement<user, wideᴛ1>(Pointer = true)]
 [assembly: GoImplement<val, go.AliasConstraintHandedOn.lib_package.Entity>]
 [assembly: GoImplement<val, go.AliasConstraintHandedOn.lib_package.Wideᴛ1>]
-[assembly: GoImplement<val, person>]
+[assembly: GoImplement<val, wideᴛ1>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -60,7 +61,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AA8cgriCAAcYwoKUlMKClJSQgpCUooKmgoKCgoKCgoKwkA==", "60-60:1;60-60:2")]
+[assembly: GoPositionMap("main.go", "main.cs", "AA8cgriCgoIADBjCgpSUwoKUlJCCkJSigqaCgoKCgoKCgrCQ", "62-62:1;62-62:2")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -77,6 +78,7 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial interface person {}
+    internal partial interface wideᴛ1 {}
     internal partial struct user {}
     internal partial struct val {}
     // </TypeAccessibility>

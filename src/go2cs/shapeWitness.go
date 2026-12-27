@@ -1117,10 +1117,13 @@ func computeShapeWitnessSelectionFiles(pkg *packages.Package, include func(*ast.
 //
 // A function whose T is selected has no C# clause for it, so a body that hands T on to a generic that keeps a nominal clause
 // cannot be written, and a function that hands its T to a selected one needs a witness of its own (conflicts). An alias of
-// an interface without a name, which no witness is written for, is one on either side. Before issue 80 a []T
-// parameter selected nothing, and such a function had its clause and was given the slice widened. It keeps that form, and so
-// does every function its T comes from or goes to, which would otherwise hand it a witnessed T, or need one of it. A
-// selection with another ground stands, and is refused by name as it was (GO2CS2013).
+// an interface without a name, which no witness is written for, is one on either side. Before issue 80 a []T parameter
+// selected nothing, and such a function had its clause and was given the slice widened. It keeps that form, and so does every
+// function its T comes from or goes to, which would otherwise hand it a witnessed T, or need one of it.
+//
+// They give way where that form builds: where each constraint leads to the next by its C# bases (keepsItsClauses). A
+// constraint that writes the methods out in place of embedding the other's interface never built so (CS0314), and such a
+// function is refused by name (GO2CS2013), as one is that has another ground for its witness.
 //
 // In a -tests variant, production's declarations are compiled already: they take what production's own files settle, and a
 // function of the tests gives way to them.
@@ -1146,16 +1149,25 @@ func settleShapeWitnessSelection(pkg *packages.Package, include func(*ast.File) 
 
 	for {
 		pass := selectShapeWitnesses(pkg, include, withheld)
+		handovers := pass.handovers()
 		gaveWay := false
 
-		for object := range pass.connected(pass.conflicts()) {
-			if settled(object) {
+		for _, conflict := range pass.conflicts(handovers) {
+			joined := pass.connected(conflict)
+
+			if !pass.keepsItsClauses(joined, handovers) {
 				continue
 			}
 
-			for _, tp := range pass.bySlice[object] {
-				withheld[tp] = true
-				gaveWay = true
+			for object := range joined {
+				if settled(object) {
+					continue
+				}
+
+				for _, tp := range pass.bySlice[object] {
+					gaveWay = gaveWay || !withheld[tp]
+					withheld[tp] = true
+				}
 			}
 		}
 
@@ -1178,12 +1190,18 @@ type shapeWitnessPass struct {
 	bySlice    map[types.Object]map[int]*types.TypeParam
 }
 
-// conflicts is each selected declaration of the pass that cannot be written with a witness: one that hands a selected type
-// parameter of its own to a generic which keeps its C# clause there, and one that is selected because it hands its type
-// parameter to a selected generic, and whose own constraint has no name for a witness. refuseShapeWitnessSites refuses them
-// as "keeps its C# constraint" and "forwards a witness for ... where ... is required".
-func (pass *shapeWitnessPass) conflicts() []types.Object {
-	var owners []types.Object
+// shapeWitnessHandover is one place where a selected declaration hands a selected type parameter of its own, as it is, to a
+// generic whose position has a method-set constraint in C#.
+type shapeWitnessHandover struct {
+	owner     types.Object
+	from      types.Type // the constraint of the owner's type parameter
+	to        types.Type // the constraint it meets, in the instantiation's type arguments
+	witnessed bool       // whether the target takes a witness there, or a value of the interface, in place of its constraint
+}
+
+// handovers is every hand-over of the pass's selected declarations.
+func (pass *shapeWitnessPass) handovers() []shapeWitnessHandover {
+	var handovers []shapeWitnessHandover
 
 	for _, file := range pass.files {
 		for _, decl := range file.Decls {
@@ -1194,13 +1212,7 @@ func (pass *shapeWitnessPass) conflicts() []types.Object {
 					continue
 				}
 
-				for _, tp := range owner.tps {
-					if shapeWitnessNamedConstraint(tp) == nil {
-						owners = append(owners, scope.owner)
-					}
-				}
-
-				witnessed := func(tp *types.TypeParam) bool { return shapeWitnessOwnsTypeParam(owner, scope.own, tp) }
+				owned := func(tp *types.TypeParam) bool { return shapeWitnessOwnsTypeParam(owner, scope.own, tp) }
 
 				ast.Inspect(scope.node, func(n ast.Node) bool {
 					ident, ok := n.(*ast.Ident)
@@ -1223,19 +1235,21 @@ func (pass *shapeWitnessPass) conflicts() []types.Object {
 						target = shapeWitnessForeignSelected(origin)
 
 						if fn, isFunc := origin.(*types.Func); isFunc {
-							interfaceForm = pass.visitor.foreignValuePositionsIn(fn, instance, witnessed)
+							interfaceForm = pass.visitor.foreignValuePositionsIn(fn, instance, owned)
 						}
 					}
 
 					for i := range instance.TypeArgs.Len() {
 						tp, isTypeParam := types.Unalias(instance.TypeArgs.At(i)).(*types.TypeParam)
 
-						if !isTypeParam || !witnessed(tp) || target != nil && target.tps[i] != nil || interfaceForm[i] != nil {
+						if !isTypeParam || !owned(tp) {
 							continue
 						}
 
-						if _, kept := pass.visitor.nominalClause(origin, i); kept {
-							owners = append(owners, scope.owner)
+						if to, kept := pass.visitor.nominalClause(origin, i, instance.TypeArgs); kept {
+							handovers = append(handovers, shapeWitnessHandover{
+								owner: scope.owner, from: tp.Constraint(), to: to, witnessed: target != nil && target.tps[i] != nil || interfaceForm[i] != nil,
+							})
 						}
 					}
 
@@ -1245,18 +1259,46 @@ func (pass *shapeWitnessPass) conflicts() []types.Object {
 		}
 	}
 
+	return handovers
+}
+
+// conflicts is each selected declaration of the pass that cannot be written with a witness: one that hands a selected type
+// parameter of its own to a generic which keeps its C# clause there, and one that is selected because it hands its type
+// parameter to a selected generic, and whose own constraint has no name for a witness. refuseShapeWitnessSites refuses them
+// as "keeps its C# constraint" and "forwards a witness for ... where ... is required".
+func (pass *shapeWitnessPass) conflicts(handovers []shapeWitnessHandover) []types.Object {
+	var owners []types.Object
+
+	for _, handover := range handovers {
+		if !handover.witnessed {
+			owners = appendUniqueObject(owners, handover.owner)
+		}
+	}
+
+	for object, decl := range pass.selected {
+		for _, tp := range decl.tps {
+			if shapeWitnessNamedConstraint(tp) == nil {
+				owners = appendUniqueObject(owners, object)
+			}
+		}
+	}
+
 	return owners
 }
 
+// keepsItsClauses reports whether the joined declarations build with the C# constraints that a witness takes the place of:
+// each hand-over of theirs leads from the one constraint to the other by its C# bases.
+func (pass *shapeWitnessPass) keepsItsClauses(joined map[types.Object]bool, handovers []shapeWitnessHandover) bool {
+	return !slices.ContainsFunc(handovers, func(handover shapeWitnessHandover) bool {
+		return joined[handover.owner] && !interfaceHasCSBase(handover.from, handover.to, 0)
+	})
+}
+
 // connected is the declarations of the pass that from is joined to by handing a type parameter on, in either direction.
-func (pass *shapeWitnessPass) connected(from []types.Object) map[types.Object]bool {
-	reached := map[types.Object]bool{}
+func (pass *shapeWitnessPass) connected(from types.Object) map[types.Object]bool {
+	reached := map[types.Object]bool{from: true}
 
-	for _, object := range from {
-		reached[object] = true
-	}
-
-	for grown := len(reached) > 0; grown; {
+	for grown := true; grown; {
 		grown = false
 
 		for target, owners := range pass.forwarders {
@@ -6199,12 +6241,12 @@ func (v *Visitor) shapeWitnessKeptClause(origin types.Object, i int, selection m
 		return nil, false
 	}
 
-	return v.nominalClause(origin, i)
+	return v.nominalClause(origin, i, nil)
 }
 
 // nominalClause is the method-set constraint that position i of the generic origin names is written with in C#, where no
-// witness takes its place.
-func (v *Visitor) nominalClause(origin types.Object, i int) (types.Type, bool) {
+// witness takes its place: in the type arguments of an instantiation, or as it is declared for nil.
+func (v *Visitor) nominalClause(origin types.Object, i int, typeArgs *types.TypeList) (types.Type, bool) {
 	var typeParams *types.TypeParamList
 	fn, isFunc := origin.(*types.Func)
 
@@ -6229,6 +6271,10 @@ func (v *Visitor) nominalClause(origin types.Object, i int) (types.Type, bool) {
 
 	if isFunc && !v.methodSetConstraintNeeded(fn, i) {
 		return nil, false
+	}
+
+	if typeArgs != nil {
+		constraint = shapeWitnessInstantiatedConstraint(typeParams.At(i), typeArgs)
 	}
 
 	return constraint, true
