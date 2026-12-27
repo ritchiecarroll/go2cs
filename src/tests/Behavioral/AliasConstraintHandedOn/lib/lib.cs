@@ -26,48 +26,48 @@ partial interface Named {
     @string Message();
 }
 
-public static @string Join<S>(slice<S> xs)
-    where S : Messager
+public static @string Join<S, SΔMessager>(slice<S> xs)
+    where SΔMessager : struct, MessagerΔshape<S>
 {
     slice<@string> ss = default;
     foreach (var (_, x) in range(xs)) {
-        ss = append(ss, x.Message());
+        ss = append(ss, SΔMessager.Message(x));
     }
     return strings.Join(ss, " ");
 }
 
-internal static @string /*r*/ texts<S>(slice<S> xs)
-    where S : Messager
+internal static @string /*r*/ texts<S, SΔMessager>(slice<S> xs)
+    where SΔMessager : struct, MessagerΔshape<S>
 {
     @string r = default;
 
     foreach (var (_, x) in range(xs)) {
-        r += x.Message() + ";"u8;
+        r += SΔMessager.Message(x) + ";"u8;
     }
     return r;
 }
 
-public static @string /*r*/ Names<S>(slice<S> xs)
-    where S : Named
+public static @string /*r*/ Names<S, SΔNamed>(slice<S> xs)
+    where SΔNamed : struct, NamedΔshape<S>
 {
     @string r = default;
 
     foreach (var (_, x) in range(xs)) {
-        r += x.Message() + ","u8;
+        r += SΔNamed.Message(x) + ","u8;
     }
     return r;
 }
 
-public static partial @string List<E>(slice<E> xs)
-    where E : Entity
-{ return fmt.Sprint(xs[0].ID(), " ", Join(xs), " ", texts(xs)); }
-public static @string Two<E>(slice<E> xs)
-    where E : Entity
-{ return List(xs) + "|"u8 + fmt.Sprint(len(xs)); }
-public static partial @string Aliased<E>(slice<E> xs)
-    where E : Wide
+public static partial @string List<E, EΔEntity>(slice<E> xs)
+    where EΔEntity : struct, EntityΔshape<E>
+{ return fmt.Sprint(EΔEntity.ID(xs[0]), " ", Join<E, MessagerΔshapeViaEntity<E, EΔEntity>>(xs), " ", texts<E, MessagerΔshapeViaEntity<E, EΔEntity>>(xs)); }
+public static @string Two<E, EΔEntity>(slice<E> xs)
+    where EΔEntity : struct, EntityΔshape<E>
+{ return List<E, EΔEntity>(xs) + "|"u8 + fmt.Sprint(len(xs)); }
+public static partial @string Aliased<E, EΔWide>(slice<E> xs)
+    where EΔWide : struct, WideΔshape<E>
 {
-    return fmt.Sprint(xs[0].ID(), " ", Names(xs));
+    return fmt.Sprint(EΔWide.ID(xs[0]), " ", Names<E, EΔWide>(xs));
 }
 
 public static partial @string Watch<E, EΔEntity>(slice<E> xs, Action f)

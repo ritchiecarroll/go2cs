@@ -263,6 +263,13 @@ func shapeWitnessAliasView(constraint types.Type) *types.Named {
 	return named
 }
 
+// shapeWitnessNominal reports whether the interface of a witness is one that a C# type can implement and a clause can name. An
+// alias with type parameters is none: C# has no such alias, and go2cs declares no interface for it. What would take the
+// generic witness (IΔshapeOf) takes a pair or the dynamic one there.
+func shapeWitnessNominal(iface *types.Named) bool {
+	return !iface.Obj().IsAlias() || iface.Origin().TypeParams().Len() == 0
+}
+
 // shapeWitnessNamedConstraint is the named interface a witness is built from: the constraint itself when it is named,
 // the view of an alias of one that is not, else the registered lift view of one written in place, else nil.
 func shapeWitnessNamedConstraint(tp *types.TypeParam) *types.Named {
@@ -2699,6 +2706,15 @@ func (v *Visitor) shapeWitnessBaseName(iface *types.Named) string {
 		return shapeWitnessElemName(iface.Origin().Obj(), v.pkg)
 	}
 
+	// The view of an alias is no C# type. Its witnesses take the alias's name in the class of its package.
+	if obj := iface.Obj(); obj.IsAlias() {
+		if v.pkg != nil && obj.Pkg().Path() == v.pkg.Path() {
+			return shapeWitnessElemName(obj, v.pkg)
+		}
+
+		return v.shapeWitnessPackageQualifier(obj.Pkg(), shapeWitnessCSharp) + shapeWitnessElemName(obj, obj.Pkg())
+	}
+
 	name := v.getCSharpTypeName(iface.Origin())
 
 	if i := strings.Index(name, "<"); i >= 0 {
@@ -3050,10 +3066,10 @@ func (v *Visitor) shapeWitnessArg(arg types.Type, constraint types.Type, scope s
 		// witness serves it (tools/cache instantiating its own checkWatchListDataConsistencyIfRequested with
 		// runtime.Object): each call dispatches through the interface.
 		if types.IsInterface(x) {
-			if !types.Identical(x, iface) && !shapeWitnessEmbeds(x, iface) {
+			if !types.Identical(x, iface) && !shapeWitnessEmbeds(x, iface) || !shapeWitnessNominal(iface) {
 				return v.shapeWitnessStructuralInterface(x, iface, ifaceType, render, form)
 			}
-		} else if shapeWitnessTakesValuePair(v.pkg, x, nil) {
+		} else if shapeWitnessTakesValuePair(v.pkg, x, nil) || !shapeWitnessNominal(iface) {
 			// A nil constraint: a generic already selected takes this witness for every foreign value, also for one whose
 			// own package implements the constraint, which alone selects nothing (shapeWitnessValueDemand).
 			//
@@ -3340,7 +3356,7 @@ func (v *Visitor) shapeWitnessForeignArg(arg types.Type, iface *types.Named, ifa
 		return witness(ShapeWitnessDynSuffix), ""
 	case *types.Named:
 		// An interface that is the constraint, or embeds it, takes the home's generic witness (shapeWitnessArg).
-		if types.IsInterface(x) && (types.Identical(x, iface) || shapeWitnessEmbeds(x, iface)) {
+		if types.IsInterface(x) && (types.Identical(x, iface) || shapeWitnessEmbeds(x, iface)) && shapeWitnessNominal(iface) {
 			if !render {
 				return ShapeWitnessGenericSuffix, ""
 			}
@@ -3405,7 +3421,7 @@ func (v *Visitor) shapeWitnessForeignArg(arg types.Type, iface *types.Named, ifa
 		// or a generic type's `Clone() CloneableMap[K, V]` under `V Cloneable[V]`), the value takes the dynamic witness, as
 		// another package's does, and the home's own types and calls name it for that value too
 		// (shapeWitnessTakesHomeDynamic).
-		if named.Obj().Pkg().Path() == home.Path() && !shapeWitnessUnsettledValue(named, iface) {
+		if named.Obj().Pkg().Path() == home.Path() && !shapeWitnessUnsettledValue(named, iface) && shapeWitnessNominal(iface) {
 			if !render {
 				return ShapeWitnessGenericSuffix, ""
 			}
@@ -4695,13 +4711,15 @@ func (v *Visitor) recordShapeWitnessInterface(named *types.Named) {
 
 	witnessInterface, genericWitness := v.shapeWitnessInterfaceDecl(origin)
 	shapeWitnessPairs[key] = witnessInterface
-	shapeWitnessPairs[base+ShapeWitnessGenericSuffix] = genericWitness
 
 	if v.shapeWitnessPublishes(origin) {
 		shapeWitnessPairs[base+ShapeWitnessDynSuffix] = v.shapeWitnessDynDecl(origin)
 	}
 
-	v.recordShapeWitnessImplementations(origin)
+	if shapeWitnessNominal(origin) {
+		shapeWitnessPairs[base+ShapeWitnessGenericSuffix] = genericWitness
+		v.recordShapeWitnessImplementations(origin)
+	}
 }
 
 // recordShapeWitnessDynamic records the dynamic witness of an interface whose witnesses this package keeps to itself,

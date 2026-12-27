@@ -10,8 +10,6 @@
 // importing type aliases at a namespace level.
 
 // <ImportedTypeAliases>
-global using libꓸMessager = go.AliasConstraintHandedOn.lib_package.Messagerᴛ1;
-global using libꓸWide = go.AliasConstraintHandedOn.lib_package.Wideᴛ1;
 // </ImportedTypeAliases>
 
 using go;
@@ -40,13 +38,9 @@ using static go.main_package;
 
 // <InterfaceImplementations>
 [assembly: GoImplement<user, go.AliasConstraintHandedOn.lib_package.Entity>(Pointer = true)]
-[assembly: GoImplement<user, go.AliasConstraintHandedOn.lib_package.Messagerᴛ1>(Pointer = true)]
-[assembly: GoImplement<user, go.AliasConstraintHandedOn.lib_package.Named>(Pointer = true)]
-[assembly: GoImplement<user, go.AliasConstraintHandedOn.lib_package.Wideᴛ1>(Pointer = true)]
 [assembly: GoImplement<user, person>(Pointer = true)]
-[assembly: GoImplement<user, wideᴛ1>(Pointer = true)]
 [assembly: GoImplement<val, go.AliasConstraintHandedOn.lib_package.Entity>]
-[assembly: GoImplement<val, go.AliasConstraintHandedOn.lib_package.Wideᴛ1>]
+[assembly: GoImplement<val, go.AliasConstraintHandedOn.lib_package.Messagerᴛ1>]
 [assembly: GoImplement<val, wideᴛ1>]
 // </InterfaceImplementations>
 
@@ -101,7 +95,13 @@ public static partial class main_package
 
     // <ShapeWitnesses>
     internal interface personΔshape<T> { static abstract nint ID(T self); static abstract @string Message(T self); }
+    internal interface speakerΔshape<T> { static abstract @string Message(T self); }
+    internal interface wideΔshape<T> : personΔshape<T> { static abstract @string String(T self); }
     internal readonly partial struct personΔshapeOf<T> : personΔshape<T> where T : person { public static nint ID(T self) => self.ID(); public static @string Message(T self) => self.Message(); }
+    internal readonly partial struct speakerΔshapeOf<T> : speakerΔshape<T> where T : speaker { public static @string Message(T self) => self.Message(); }
+    internal readonly partial struct speakerΔshapeViaperson<T, W> : speakerΔshape<T> where W : struct, personΔshape<T> { public static @string Message(T self) => W.Message(self); }
     internal readonly partial struct userжpersonΔshape : personΔshape<ж<user>> { public static nint ID(ж<user> self) => self.ID(); public static @string Message(ж<user> self) => self.Message(); }
+    internal readonly partial struct userжwideΔshape : wideΔshape<ж<user>> { public static nint ID(ж<user> self) => self.ID(); public static @string Message(ж<user> self) => self.Message(); public static @string String(ж<user> self) => self.String(); }
+    internal readonly partial struct wideΔshapeOf<T> : wideΔshape<T> where T : wide { public static nint ID(T self) => self.ID(); public static @string Message(T self) => self.Message(); public static @string String(T self) => self.String(); }
     // </ShapeWitnesses>
 }

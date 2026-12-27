@@ -151,7 +151,8 @@ func shapeWitnessHandoverDemand(pkg *packages.Package, files []*ast.File, demand
 
 						at := slices.Index(scope.own, tp)
 
-						if at < 0 || !shapeWitnessHandoverUnbased(tp, typeParams.At(i), instance.TypeArgs) {
+						// A type names itself over its own parameter in each method's receiver, and a function in a call of its own.
+						if at < 0 || at == i && origin == scope.owner || !shapeWitnessHandoverUnbased(tp, typeParams.At(i), instance.TypeArgs) {
 							continue
 						}
 

@@ -92,7 +92,17 @@ public static partial class lib_package
 
     // <ShapeWitnesses>
     public interface EntityΔshape<T> { static abstract nint ID(T self); static abstract @string Message(T self); }
+    public interface MessagerΔshape<T> { static abstract @string Message(T self); }
+    public interface NamedΔshape<T> { static abstract @string Message(T self); }
+    public interface WideΔshape<T> : NamedΔshape<T> { static abstract nint ID(T self); }
     public readonly partial struct EntityΔshapeDyn<T> : EntityΔshape<T> { static global::System.Func<T, nint> ᴛID; public static nint ID(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛID, typeof(T), "ID")(self); static global::System.Func<T, @string> ᴛMessage; public static @string Message(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛMessage, typeof(T), "Message")(self); }
     public readonly partial struct EntityΔshapeOf<T> : EntityΔshape<T> where T : Entity { public static nint ID(T self) => self.ID(); public static @string Message(T self) => self.Message(); }
+    public readonly partial struct MessagerΔshapeDyn<T> : MessagerΔshape<T> { static global::System.Func<T, @string> ᴛMessage; public static @string Message(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛMessage, typeof(T), "Message")(self); }
+    public readonly partial struct MessagerΔshapeOf<T> : MessagerΔshape<T> where T : Messager { public static @string Message(T self) => self.Message(); }
+    public readonly partial struct MessagerΔshapeViaEntity<T, W> : MessagerΔshape<T> where W : struct, EntityΔshape<T> { public static @string Message(T self) => W.Message(self); }
+    public readonly partial struct NamedΔshapeDyn<T> : NamedΔshape<T> { static global::System.Func<T, @string> ᴛMessage; public static @string Message(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛMessage, typeof(T), "Message")(self); }
+    public readonly partial struct NamedΔshapeOf<T> : NamedΔshape<T> where T : Named { public static @string Message(T self) => self.Message(); }
+    public readonly partial struct WideΔshapeDyn<T> : WideΔshape<T> { static global::System.Func<T, nint> ᴛID; public static nint ID(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛID, typeof(T), "ID")(self); static global::System.Func<T, @string> ᴛMessage; public static @string Message(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛMessage, typeof(T), "Message")(self); }
+    public readonly partial struct WideΔshapeOf<T> : WideΔshape<T> where T : Wide { public static nint ID(T self) => self.ID(); public static @string Message(T self) => self.Message(); }
     // </ShapeWitnesses>
 }
