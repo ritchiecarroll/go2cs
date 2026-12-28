@@ -1141,8 +1141,8 @@ The generic struct `type Held[S store.Surface] struct{ Surface S }` is in packag
 witness declares `static abstract go.WitnessFuncMapTypes.geom_package.Pointᴛ1 At(T self);`. An alias of an alias, and a second
 package's alias of the same struct (`alt.Same`), name the one lift that the first package published, which go2cs reads from
 the lift and alias records in the `package_info.cs` of the packages the program imports. An `unsafe.Pointer` in a signature is
-`unsafe_package.Pointer` in the witness, for the same reason. An unnamed struct that the interface writes out itself has no
-such alias, and is a [known issue](../KnownIssues.md#an-interface-method-that-writes-an-unnamed-struct-out-does-not-build-in-every-package).
+`unsafe_package.Pointer` in the witness, for the same reason. An unnamed struct that the interface writes out itself has the
+name that the package of the interface gave it (release after 1.26.12.2; before it a [known issue](../KnownIssues.md#an-interface-method-that-writes-an-unnamed-struct-out-does-not-build-in-every-package)).
 
 Guarded by the `WitnessFuncMapTypes` behavioral test (packages `geom`, `alt`, `store` and `loc`; a value, a pointer and the
 interface as the type argument, values against Go).

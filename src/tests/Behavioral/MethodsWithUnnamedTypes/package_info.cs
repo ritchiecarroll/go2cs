@@ -37,9 +37,13 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<@file, go.MethodsWithUnnamedTypes.lib_package.Walk_func_c>(Pointer = true)]
+[assembly: GoImplement<files, go.MethodsWithUnnamedTypes.lib_package.Walker>(Pointer = true)]
 [assembly: GoImplement<go.MethodsWithUnnamedTypes.lib_package.List, go.MethodsWithUnnamedTypes.lib_package.Backend_x>]
 [assembly: GoImplement<go.MethodsWithUnnamedTypes.lib_package.List, go.MethodsWithUnnamedTypes.lib_package.Backend_xᴛ1>]
+[assembly: GoImplement<io_package.ReadCloser, go.MethodsWithUnnamedTypes.lib_package.Walk_func_c>]
 [assembly: GoImplement<own, Local>]
+[assembly: GoImplement<strings_package.Reader, io_package.Reader>(Pointer = true)]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -47,6 +51,7 @@ using static go.main_package;
 
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(files))]
 [assembly: GoFieldAccess(typeof(go.MethodsWithUnnamedTypes.lib_package.Pair<,>))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
@@ -57,7 +62,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABAgwpiClJSCgoLmgoiCgpQADBSCpoKCgoKCsoKCgoLSgg==", "17-25:1;33-42:1", "", "40=Add/1/1/9")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABEiwpiClJSCgoLmgoiCgpQADBSCAAkQgICkgoKUpoKCgoKCsoKCgoLSgoKC", "18-26:1;34-43:1", "", "41=Add/1/1/9")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -75,6 +80,8 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial struct @file {}
+    internal partial struct files {}
     internal partial struct own {}
     public partial interface Local {}
     [GoTypeArgs("T")] [GoValueClone("V")] public partial struct Box<T, TΔBackend> {}
@@ -92,6 +99,7 @@ public static partial class main_package
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
     [GoInit] internal static void initᴛᴛimportꓸio() => builtin.initPackage(typeof(io_package));
     [GoInit] internal static void initᴛᴛimportꓸos() => builtin.initPackage(typeof(os_package));
+    [GoInit] internal static void initᴛᴛimportꓸstrings() => builtin.initPackage(typeof(strings_package));
     // </ImportInitializers>
 
     // A generic declaration under a non-self method-set constraint can take a SHAPE WITNESS: its type
