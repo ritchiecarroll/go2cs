@@ -1,6 +1,6 @@
 # Notes of the rehearsal of the union after 1.26.12.2
 
-Branch claude/c1-next-union-rehearsal, tip 7f9cbc26fb. In merge order: which seats meet, where, what is right. Kept by C1; the real union is COORD's.
+Branch claude/c1-next-union-rehearsal, tip b76344f080. In merge order: which seats meet, where, what is right. Kept by C1; the real union is COORD's.
 
 # THE REAL UNION MAY NOT GO WITHOUT (as of 28 Dec 14:15; still open: J253 with P2's list; C4's 73 with the equality of types, not in; P6 b9bd82fcaa; C3's J530, not in; P5's J537)
 | in the union | what is wrong | cure |
@@ -231,6 +231,11 @@ Each ends with exit 0 and converts all its packages, with both. Versions: client
 - i9 b21328f9d9 (trim and J514 on 55dda2fd45): dry merge on 37b96d090b clean; waits for COORD, proposed first of group 19. Re-cite after it.
 - COORD 14:32: i9 b21328f9d9 is taken, after its runs; if a seat moves the generic pointer classes (P6 next, G J531) much, i9 goes in before it.
 - master 176f855f8e. C3 c33c04d69c (J525): slices-and-arrays.md keeps P6's paragraph and C3's.
-- caddy's extra time, processor seconds of one conversion: 1.26.12.2 204, group 6 (r12) 214, group 12 (r17) 206, group 15 (r21) 203: it came AFTER group 15.
+- caddy, processor seconds of one conversion under load: 1.26.12.2 204 and 199, group 6 214, group 12 206, group 15 203, group 18's start 210, a8524e4941+ 212. That is noise of 5 percent and names no group. The 17 percent are clock time on a quiet box, so they lie in work that waits (a lock, a serial part): to be measured by the clock, by turns, on a quiet box, and with the profile.
 - WAITING: P6 1010f70f85 (70 in part, J526, on 73a99b3765). P6's words for the join (14:42): ж.StringHeaderBox.cs takes P6's NumberFor, DataBox and the comment above s_dataIsNumber, and the comment on P2's IsCurrent() loses the copies; ж.FromNumber keeps both this and b9bd82fcaa (resolveBeside first, then the panic). ComputedNumberTests.AtTheEndItIsAPointerToNoElement and InlineElementPlaceTests must both pass.
 - KnownIssues.md: the entry on the lost recover stands twice at 335d557c4d; it goes with P1's join (d965aec6da's lane), else take it out by hand (COORD 14:40).
+- P6 b9bd82fcaa beside J524: InlineArrayWholeUses 501 lines, WeakPointersOfConvertedPointers 133 equal Go; golib's tests on places, views, tokens: Failed: 0, Passed: 917, Skipped: 19.
+- J525: InlineArrayNamedTypes 53 lines equal Go.
+- G 171b2bb805 (J531): clean. R 62575e4d89 (168 in part): bigmod's position map is R's. ArrayZeroComparison's golden: 9a3d77841f (issue 154). x/sys with J525: as before, three tests of unix.
+- **Group 18 is closed at b76344f080**, tag 40. Group 19: i9 b21328f9d9 first, after COORD's word; then P2 1896f0794e after J507, C2 40d268fb1a (two goldens to come), R bb04f0062f, 1e9e9abe45, P4 f0ba503380 (by commit), C3 5ff8919524 with e561ac22b1, P6 1010f70f85, C4's 73.
+- caddy's 17 percent, by profile: the serial part 43 s to 56 s; 9.4 of the 13 are two walks over the whole load, normalizePointerWordDerefsInLoad (001c483e2f) and normalizeNoEscapeIdentitiesInLoad (652ee5977e), P2's of 27 Dec. Trial on claude/c1-load-walks-unsafe, ae6fada247.
