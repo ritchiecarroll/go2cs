@@ -49,8 +49,8 @@ internal static class DerivedPlaces
     internal static bool IsPlaceOf(object native, nuint address, INilPointer managed) =>
         !managed.IsNilPointer && managed is not IGoReflectBox { NamesZeroBase: true } &&
         TrySource(native, out _, out INilPointer source, out nuint number) &&
-        unchecked((source is IArrayPointer { ArrayToken: var start and not 0 } ? start : source.PointerOrderToken) + (address - number)) ==
-        (managed is IArrayPointer { ArrayToken: var array and not 0 } ? array : managed.PointerOrderToken);
+        unchecked((source is IArrayPointer { ArrayToken: var start and not 0 } ? start : GoReflect.OrderPlace(source)) + (address - number)) ==
+        (managed is IArrayPointer { ArrayToken: var array and not 0 } ? array : GoReflect.OrderPlace(managed));
 
     /// <summary>
     /// The order token of the place a native pointer names, for <c>unsafe.Pointer</c>'s identity, which has one number for a
