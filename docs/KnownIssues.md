@@ -13538,6 +13538,8 @@ Where the constraint of the last one is another interface, `total[T interface{ s
 **Cause.** 1.26.12.2 passes more type parameters than before by a second C# type parameter that holds their methods. For `T` beside such a `P`
 it chose that way in the func that calls, and not in the one that is called.
 
+**Fix.** Use a go2cs after 1.26.12.2, and convert again.
+
 **Workaround.** Each of these runs with 1.26.12.2 as in Go:
 
 - Give the func that takes `T` alone the second type parameter too: `func total[T counter[T], P adder[T]](v T) int`, called as `total[T, P](v)`.
@@ -13545,10 +13547,12 @@ it chose that way in the func that calls, and not in the one that is called.
 - Hand on a func instead of the constraint: `func total[T any](sum func(T) int, v T) int`, called as `total(func(x T) int { return x.sum() }, v)`.
 
 Or convert the program with 1.26.12.1.
+
+Tracked in [#235](https://github.com/ritchiecarroll/go2cs/issues/235).
 <!-- 2026-12-28 (P5, J544), found by random generic programs, 40 to 60 funcs each. Run on linux-x64, Release, beside go1.26.12: the program above with a struct
      and a named int as T stops with the published 1.26.12.2 and equals Go with 1.26.12.1; the constraint of another interface gives CS0314 with 1.26.12.2
-     and equals Go with 1.26.12.1; the three ways round equal Go with both. New in 5bae8b19e4: shapeWitness.go, siblingHolding, counts P as a type
-     parameter that holds T. -->
+     and equals Go with 1.26.12.1; the three ways round equal Go with both. New in 5bae8b19e4: shapeWitness.go, siblingHolding, counted P as a type
+     parameter that holds T. Guard: the behavioral row PointerMethodConstraint, onward.go. -->
 
 ## <a id="delete-with-a-constant-key-of-an-unsigned-type-does-not-build"></a>With go2cs 1.26.12.2 or earlier, `delete` with a constant key of an unsigned type does not build
 

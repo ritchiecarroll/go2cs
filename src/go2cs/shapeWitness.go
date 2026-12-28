@@ -845,6 +845,12 @@ func siblingHolding(sig *types.Signature, tp *types.TypeParam) (sibling *types.T
 			continue
 		}
 
+		// The pointer-method idiom, `[T Named, PT interface{ *T; Next() }]`: PT is erased to the box of T, so it closes over no
+		// interface, and a T whose pointer has methods is no pointer.
+		if _, pointerMethod := pointerMethodCore(other); pointerMethod {
+			continue
+		}
+
 		if held, isStruct := holds(other.Constraint()); held {
 			iface, ok := other.Constraint().Underlying().(*types.Interface)
 			placed = !isStruct && !(ok && iface.NumMethods() > 0)

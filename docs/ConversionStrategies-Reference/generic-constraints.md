@@ -860,7 +860,7 @@ instantiation, because the constraint's own `*T` term is the argument, so its ty
 (`New[Ref]` emits `New<Ref, RefжSetterΔshape>("1234567")`). The witness structs and the witness interface are
 emitted in `package_info.cs`:
 
-<!-- source: src/tests/Behavioral/PointerMethodConstraint/package_info.cs:158-175 -->
+<!-- source: src/tests/Behavioral/PointerMethodConstraint/package_info.cs:193-210 -->
 ```csharp
     public interface SetterΔshape<TΔself, T> { static abstract void Set(TΔself self, @string p0); }
 …
@@ -920,7 +920,7 @@ public static partial @string CoverForward<T, PTΔSetGetter>(@string s)
 The bridge is declared once in `package_info.cs`, generic over the callee interface's own type parameters, so every
 forward between the two interfaces with the same arrangement of type arguments shares it:
 
-<!-- source: src/tests/Behavioral/PointerMethodConstraint/package_info.cs:181 -->
+<!-- source: src/tests/Behavioral/PointerMethodConstraint/package_info.cs:216 -->
 ```csharp
     public readonly partial struct SetterΔshapeViaSetGetter<TΔself, T, W> : SetterΔshape<TΔself, T> where W : struct, SetGetterΔshape<TΔself, T> { public static void Set(TΔself self, @string p0) => W.Set(self, p0); }
 ```
@@ -3450,7 +3450,8 @@ and its `T` is the pointer itself:
 - it hands its `T` to a generic function that does one of them;
 - another type parameter is constrained to a type that holds `T`, as `S` is in `func First[S ~[]E, E Namer](s S) S`. The
   argument for `S` is the caller's `[]*item`, so the one for `E` is `*item`. This holds under a self-referential constraint
-  too (`func sorted[S ~[]E, E interface{ Less(E) bool }](s S) S`).
+  too (`func sorted[S ~[]E, E interface{ Less(E) bool }](s S) S`). The pointer of the pointer-method idiom, `P` in
+  `[T counter[T], P interface{ *T; add(int) }]`, is no such type parameter, since it is the box of `T`.
 
 <!-- source: src/tests/Behavioral/PointerArgumentContainers/main.go:28-31 -->
 ```go
@@ -3474,12 +3475,13 @@ internal static partial any list<T, TΔnamer>(T x)
 A body that uses `T` alone keeps the proxy: `return x` as an `any`, `fmt.Println(x)` and `a.(T)` unwrap it.
 
 Guarded by: `PointerArgumentContainers`, output-compared with Go, over 30 forms here and in another package (`siblings.go`
-for the last item), and by the
+for the last item), by `PointerMethodConstraint` (`onward.go`, for the pointer-method idiom), and by the
 converter's `TestShapeWitnessContainerSelection`.
 <!-- 2026-12-26 (C3, issues 85 and 110). The rule was there for a library's functions, for the interface another package's
      value takes (foreignGenericValueCall.go). It holds for a program's functions too, and for assertions and
      self-referential constraints. 569 of the 571 packages of the test rows with
-     generic code convert to the same text, and so do the library's 24 with a method constraint on a type parameter. The last item: C3, J410 and J411 of the review, 2026-12-27. -->
+     generic code convert to the same text, and so do the library's 24 with a method constraint on a type parameter. The last item: C3, J410 and J411 of the review, 2026-12-27.
+     The pointer-method idiom counted as one from 5bae8b19e4 on, so 1.26.12.2 refused what 1.26.12.1 converted (P5, J544, 2026-12-28). -->
 
 ### A self-referential constraint takes a shape witness where a T is held
 
