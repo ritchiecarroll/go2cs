@@ -98,3 +98,15 @@
   `go2cs -recurse` ended with "1/1 packages converted" and exit code 0, and the build then stopped with `CS0246`. The run counts such
   a package as incomplete, ends with exit code 1, and names the package and the cure, `go mod tidy`. The files stay written.
   <!-- src/go2cs/unlistedImports.go; TestUnlistedImportFailsTheRun. A script that took exit code 0 for such a module sees 1 now. -->
+- SEAT claude/c5-newcomers-ten — **Fixed: a Go file deleted or renamed stayed in the C# program.** `go2cs -recurse` into the folder of
+  an earlier conversion left the old C# file there, and every build took it. A deleted `String` method still wrote its text where Go
+  wrote a number, with no error; a renamed file stopped the build with `CS0111`. The conversion now sets such a file aside as
+  `<name>.cs.old`, which is not built, and names it. Files of your own in that folder stay as they are.
+  <!-- src/go2cs/staleOutputs.go; TestCSharpOfARemovedGoFileIsSetAside. In 1.26.12.2, measured; earlier releases were not tried.
+       Converting for two targets (-platforms) into one folder sets the first one's own files aside: the two never built together. -->
+- SEAT claude/c5-newcomers-ten — **A program with cgo is told of `-cgo`.** Without the option its cgo files are left out. That was "no
+  packages found", or C# that could not build with exit code 0. The run names the files and the option now, and ends with 1.
+  <!-- src/go2cs/cgoLeftOut.go; TestCgoProgramWithoutTheOptionNamesIt. -->
+- SEAT claude/c5-newcomers-ten — **`go2cs <folder> <output>` says that its output needs `-recurse=nuget` to build** where no converted
+  standard library is at hand, in place of a warning on "ImportedTypeAliases blocks".
+  <!-- TestConversionWithoutAStandardLibraryNamesRecurseNuget. -->

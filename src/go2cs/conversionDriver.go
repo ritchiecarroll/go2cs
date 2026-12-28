@@ -1103,6 +1103,11 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 		// gets its previous time back (incrementalWrites.go).
 		restoreUnchangedMarkedSources(outputFileNames)
 
+		// What an earlier conversion wrote for a Go file that is gone would still be built (staleOutputs.go).
+		if err := setAsideStaleOutputs(packageOutputPath, outputFileNames, options); err != nil {
+			return &outputWriteError{pkg.PkgPath, err}
+		}
+
 		// Emit the ordered package-var initialization file (no-op unless any initializer was
 		// relocated for init-order correctness). Package (directory) conversions only. The same
 		// file from -stdlib and -tests: an internal test variant that adds relocations to this

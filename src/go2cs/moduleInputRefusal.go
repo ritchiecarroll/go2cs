@@ -15,6 +15,8 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"slices"
+	"strings"
 
 	"golang.org/x/mod/module"
 )
@@ -45,9 +47,19 @@ func exitModuleConversion(err error) {
 	log.Fatalf("Recursive module conversion failed: %s\n", err)
 }
 
-// refuseFolderWithoutGoMod names dir, which no go.mod covers, and the commands that write one. In the module cache a release
-// that ships none has the go.mod the go command made for it (moduleCacheReleaseGoMod), and dir is one without that either.
+// refuseFolderWithoutGoMod names dir, which no go.mod covers, and what to do there: the commands that write one where a program
+// is, the modules below where dir is only a folder too high, and neither where dir holds nothing of Go. In the module cache a
+// release that ships none has the go.mod the go command made for it (moduleCacheReleaseGoMod), and dir is one without that either.
 func refuseFolderWithoutGoMod(dir, cacheDir string) error {
+	if below := modulesBelow(dir); len(below) > 0 {
+		return refuseModuleInput("%s has no go.mod file, but there %s below it. Convert %s:\n  %s", dir,
+			plural(len(below), "is a module", "are modules"), plural(len(below), "that folder", "them one by one"), strings.Join(below, "\n  "))
+	}
+
+	if goFiles, _ := filepath.Glob(filepath.Join(globEscape(dir), "*.go")); len(goFiles) == 0 {
+		return refuseModuleInput("%s has no Go files and no go.mod file. Name the folder of the program, the one with its go.mod file.", dir)
+	}
+
 	where := "To write it, run in that folder:"
 
 	if isPathUnder(dir, cacheDir) {
@@ -70,4 +82,34 @@ func suggestedModulePath(dir string) string {
 	}
 
 	return "example.com/myprogram"
+}
+
+// modulesBelow are the folders with a go.mod up to two levels below dir, where a module sits in a folder of projects.
+func modulesBelow(dir string) []string {
+	var below []string
+
+	for _, pattern := range []string{"*", filepath.Join("*", "*")} {
+		found, _ := filepath.Glob(filepath.Join(globEscape(dir), pattern, "go.mod"))
+
+		for _, goMod := range found {
+			rel, err := filepath.Rel(dir, filepath.Dir(goMod))
+
+			if err == nil && !slices.ContainsFunc(strings.Split(rel, string(os.PathSeparator)), skipsFolder) {
+				below = append(below, filepath.Dir(goMod))
+			}
+		}
+	}
+
+	slices.Sort(below)
+
+	return below
+}
+
+// globEscape is dir as filepath.Glob reads it literally: a folder may have a bracket in its name.
+func globEscape(dir string) string {
+	if os.PathSeparator == '\\' {
+		return strings.ReplaceAll(dir, "[", "[[]")
+	}
+
+	return strings.NewReplacer(`\`, `\\`, "[", `\[`, "*", `\*`, "?", `\?`).Replace(dir)
 }

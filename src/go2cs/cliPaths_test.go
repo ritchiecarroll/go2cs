@@ -204,7 +204,7 @@ func TestRelativeGo2CSPathIsResolvedAtParseTime(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if !strings.Contains(output, `go2cs runtime root "`+resolved+`"`) {
+	if !strings.Contains(output, `converted standard library under`+"\n         \""+resolved+"\"") {
 		t.Errorf("the runtime root was not resolved against the working directory %s; want %q named in:\n%s", dir, resolved, output)
 	}
 }

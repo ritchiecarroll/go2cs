@@ -68,18 +68,26 @@ func TestModuleInputRefusalsStandAlone(t *testing.T) {
 func TestFolderWithoutGoModInTheModuleCache(t *testing.T) {
 	cache := filepath.Join(t.TempDir(), "mod")
 
-	inside := refuseFolderWithoutGoMod(filepath.Join(cache, "example.com", "gone@v1.0.0"), cache).Error()
+	// A folder with a program in it: one with nothing of Go is told so instead (TestFolderWithoutGoModSaysWhatItSees).
+	folder := func(elements ...string) string {
+		dir := filepath.Join(elements...)
+		writeModuleFiles(t, dir, map[string]string{"main.go": "package main\n"})
+
+		return dir
+	}
+
+	inside := refuseFolderWithoutGoMod(folder(cache, "example.com", "gone@v1.0.0"), cache).Error()
 	if !strings.Contains(inside, "lies in Go's module cache") || !strings.Contains(inside, filepath.Join(cache, "cache", "download")) || !strings.Contains(inside, "run in the copy:") {
 		t.Errorf("a folder in the cache:\n%s", inside)
 	}
 
-	for _, dir := range []string{filepath.Join(filepath.Dir(cache), "modern", "hello"), filepath.Join(cache+"s", "hello")} {
+	for _, dir := range []string{folder(filepath.Dir(cache), "modern", "hello"), folder(cache+"s", "hello")} {
 		if outside := refuseFolderWithoutGoMod(dir, cache).Error(); strings.Contains(outside, "cache") || !strings.Contains(outside, "run in that folder:") {
 			t.Errorf("a folder outside the cache:\n%s", outside)
 		}
 	}
 
-	if unknown := refuseFolderWithoutGoMod(filepath.Join(cache, "hello"), "").Error(); strings.Contains(unknown, "cache,") {
+	if unknown := refuseFolderWithoutGoMod(folder(cache, "hello [1]"), "").Error(); strings.Contains(unknown, "cache,") {
 		t.Errorf("a host with no known cache:\n%s", unknown)
 	}
 }

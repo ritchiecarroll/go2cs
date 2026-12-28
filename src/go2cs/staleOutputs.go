@@ -1,0 +1,125 @@
+// staleOutputs.go - Gbtc
+// Copyright © 2026 The go2cs Authors. All rights reserved.
+//
+// SPDX-License-Identifier: AGPL-3.0-only
+// Use of this source code is governed by the GNU Affero General Public License
+// version 3 only, which can be found in the LICENSE file.
+// Additional permission for emitted output: see LICENSE-EXCEPTION (AGPL section 7).
+
+package main
+
+import (
+	"fmt"
+	"os"
+	"path/filepath"
+	"regexp"
+	"slices"
+	"strings"
+)
+
+// A Go file that is deleted, renamed, or not selected any more leaves its C# in the output, where the project builds every .cs file.
+// The build then stops with CS0111 on what a renamed file declares twice, or, worse, takes the old code without a word: the
+// String method of a deleted file still wrote its text where Go wrote a number.
+//
+// Such a file is set aside, not deleted: it keeps its folder and gets the extension .old, which nothing builds, since somebody may
+// have worked on it. Only a file that shows it is go2cs's own is touched: it holds the line that closes a converted file's class,
+// it is not marked as hand-owned (GoManualConversion) and has no hand-written companion (<name>_impl.cs), and it is neither a file
+// of this conversion nor one of the package's metadata files, nor one of its tests. It runs for the packages of a -recurse conversion alone, never
+// under -tests, and never in the repository's corpus, whose folders hold more than one conversion writes.
+
+// staleOutputsSetAside holds what the run set aside, "<path> -> <name>.old", for the lines at its end.
+var staleOutputsSetAside []string
+
+// convertedFileEnd matches the line that closes the class of a converted file (visitFile.go).
+var convertedFileEnd = regexp.MustCompile(`(?m)^} // end \w+_package\r?$`)
+
+// setAsideStaleOutputs renames the C# files in packageOutputPath that an earlier conversion wrote and this one, which wrote
+// outputFileNames, did not.
+func setAsideStaleOutputs(packageOutputPath string, outputFileNames []string, options Options) error {
+	if !options.recurse || options.convertTests || len(outputFileNames) == 0 {
+		return nil
+	}
+
+	if _, inside := repositoryCorpusOf(packageOutputPath); inside {
+		return nil
+	}
+
+	entries, err := os.ReadDir(packageOutputPath)
+
+	if err != nil {
+		return err
+	}
+
+	written := func(name string) bool {
+		return slices.ContainsFunc(outputFileNames, func(output string) bool { return strings.EqualFold(filepath.Base(output), name) })
+	}
+
+	for _, entry := range entries {
+		name := entry.Name()
+
+		if !entry.Type().IsRegular() || filepath.Ext(name) != ".cs" || name == PackageInfoFileName || name == PackageInitFileName || isTestOutput(name) || written(name) {
+			continue
+		}
+
+		path := filepath.Join(packageOutputPath, name)
+
+		if own, err := isOwnStaleOutput(path); err != nil {
+			return err
+		} else if !own {
+			continue
+		}
+
+		aside := path + ".old"
+
+		for n := 2; fileExists(aside); n++ {
+			aside = fmt.Sprintf("%s.old%d", path, n)
+		}
+
+		if err := os.Rename(path, aside); err != nil {
+			return err
+		}
+
+		staleOutputsSetAside = append(staleOutputsSetAside, path+" -> "+filepath.Base(aside))
+	}
+
+	return nil
+}
+
+// isTestOutput reports the files of a -tests run into the same folder. The program's project leaves them out of its build
+// (csproj-template.xml, Compile Remove), and the test project beside it takes them.
+func isTestOutput(name string) bool {
+	return strings.HasSuffix(name, "_test.cs") || name == testPackageInfoFileName || name == "go2cs_test_host.cs"
+}
+
+// isOwnStaleOutput reports whether path, a C# file this conversion did not write, is one an earlier conversion wrote.
+func isOwnStaleOutput(path string) (bool, error) {
+	stem := strings.TrimSuffix(path, ".cs")
+
+	if strings.HasSuffix(stem, "_impl") || fileExists(stem+"_impl.cs") {
+		return false, nil
+	}
+
+	if handOwned, err := containsManualConversionMarker(path); err != nil || handOwned {
+		return false, err
+	}
+
+	content, err := os.ReadFile(path)
+
+	return err == nil && convertedFileEnd.Match(content), err
+}
+
+// takeStaleOutputSummary names the files set aside since the last call, empty when there are none.
+func takeStaleOutputSummary() string {
+	if len(staleOutputsSetAside) == 0 {
+		return ""
+	}
+
+	summary := fmt.Sprintf("\n%d C# %s from an earlier conversion %s no Go file in the program any more. The build would still take %s, so\n"+
+		"%s set aside under another name, and can be deleted:\n  %s\n", len(staleOutputsSetAside), plural(len(staleOutputsSetAside), "file", "files"),
+		plural(len(staleOutputsSetAside), "has", "have"), plural(len(staleOutputsSetAside), "it", "them"),
+		plural(len(staleOutputsSetAside), "it is", "they are"), strings.Join(staleOutputsSetAside, "\n  "))
+
+	staleOutputsSetAside = nil
+
+	return summary
+}

@@ -56,7 +56,7 @@ type ModuleConverter struct {
 	includeTestClosure   bool                       // -tests -recurse: widen the convert-set by the module's test closure (moduleTestsDriver.go)
 	importerSeeds        map[string][]string        // import path -> the inline-array seeds its importers demand (inlineArrayImporterSeed.go)
 	testClosures         map[string]map[string]bool // -tests -recurse: tested package -> every import path its test variants reach (moduleTestsDriver.go)
-	unlisted             map[string][]string        // a package's imports that no module in go.mod provides (unlistedImports.go)
+	unlisted, cgoLeftOut map[string][]string        // by package: the imports go.mod does not list, the cgo files a run without -cgo left out
 	refused              []refusedPackage           // packages refused at a pre-emission gate and skipped (recurseRefusal.go)
 	failed               []string                   // packages that failed to load or panicked, and were skipped (recurseRefusal.go)
 	writeFailed          []string                   // of those, the packages that could not write their output (outputWriteError)
@@ -350,7 +350,7 @@ func (m *ModuleConverter) loadClosure(moduleDir string) (map[string]*packages.Pa
 	}
 
 	if len(pkgs) == 0 {
-		return nil, refuseModuleInput("no packages found in module at %q", moduleDir)
+		return nil, refuseModuleWithoutPackages(moduleDir, m.options)
 	}
 
 	// Report load errors on the root (app) packages as warnings — non-fatal, since a package with
@@ -607,6 +607,7 @@ func (m *ModuleConverter) buildEdges(closure map[string]*packages.Package) {
 			imports = append(imports, m.noteImport(pkgPath, importPath, imported))
 		}
 
+		m.noteCgoLeftOut(pkg)
 		m.graph.addImportEdges(pkgPath, imports)
 	}
 }

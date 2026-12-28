@@ -160,7 +160,7 @@ func TestResolveGo2CSPathUnusableRootWarns(t *testing.T) {
 		t.Errorf("an unresolvable root must be left as configured: got %q, want %q", options.go2csPath, missing)
 	}
 
-	for _, want := range []string{"WARNING:", missing, filepath.Join("core", "golib", "golib.csproj"), "ImportedTypeAliases", "-go2cspath"} {
+	for _, want := range []string{"WARNING:", missing, filepath.Join("core", "golib", "golib.csproj"), "-recurse=nuget", "-go2cspath"} {
 		if !strings.Contains(stderr, want) {
 			t.Errorf("warning does not mention %q:\n%s", want, stderr)
 		}

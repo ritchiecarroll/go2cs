@@ -274,6 +274,7 @@
     <None Include="$(MSBuildThisFileDirectory)compoundShiftGuard_test.go" />
     <None Include="$(MSBuildThisFileDirectory)constExprTypeAndValue_test.go" />
     <None Include="$(MSBuildThisFileDirectory)caseLabelAndConstContext_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)cgoLeftOut.go" />
     <None Include="$(MSBuildThisFileDirectory)constraintAlias_test.go" />
     <None Include="$(MSBuildThisFileDirectory)constraintBases.go" />
     <None Include="$(MSBuildThisFileDirectory)commandLineOptions.go" />
@@ -894,6 +895,7 @@
     <None Include="$(MSBuildThisFileDirectory)nestedMapStore_test.go" />
     <None Include="$(MSBuildThisFileDirectory)nestedMapStoreValue_test.go" />
     <None Include="$(MSBuildThisFileDirectory)nestedTypeSwitchTemps_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)newcomerRuns_test.go" />
     <None Include="$(MSBuildThisFileDirectory)nilCompareCollections_test.go" />
     <None Include="$(MSBuildThisFileDirectory)nilCompareOperands_test.go" />
     <None Include="$(MSBuildThisFileDirectory)nilParamBoxTwin_test.go" />
@@ -1150,6 +1152,7 @@
     <None Include="$(MSBuildThisFileDirectory)stackAppendProbeCacheOwner_notunix.go" />
     <None Include="$(MSBuildThisFileDirectory)stackAppendProbeCacheOwner_unix.go" />
     <None Include="$(MSBuildThisFileDirectory)stackAppendProbeCacheTemp_unix_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)staleOutputs.go" />
     <None Include="$(MSBuildThisFileDirectory)stallWatch_test.go" />
     <None Include="$(MSBuildThisFileDirectory)staticReadAccessor_test.go" />
     <None Include="$(MSBuildThisFileDirectory)stderrTail_test.go" />
