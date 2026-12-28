@@ -21,9 +21,9 @@ import (
 	"golang.org/x/tools/go/packages"
 )
 
-// facesFixture converts eleven named structs whole (thirteen types with the two anonymous element structs); seven use their
-// array fields only through spelled faces, three each through one unspelled face, and one through a face only its
-// _test.go file uses.
+// facesFixture converts thirteen named structs whole (fifteen types with the two anonymous element structs); nine use their
+// array fields only through spelled faces, two each through one unspelled face, one embeds an array, and one has a face that
+// only its _test.go file uses.
 const facesFixture = `package lib
 
 import (
@@ -45,6 +45,17 @@ type Addressed struct{ A [4]int32 }
 type ID [4]int32
 
 type NamedAddr struct{ A ID }
+
+func (i ID) First() int32   { return i[0] }
+func (i *ID) Set(v int32)   { i[0] = v }
+func pair() (ID, bool)      { return ID{}, true }
+
+type NamedUses struct{ A, B ID }
+
+type Embeds struct {
+	N int32
+	ID
+}
 
 type ElemAddr struct{ A [4]int32 }
 
@@ -87,6 +98,14 @@ func use(p unsafe.Pointer) {
 	nm := (*NamedAddr)(p)
 	_ = &nm.A
 
+	nu := (*NamedUses)(p)
+	nu.A = nu.B
+	nu.B.Set(nu.A.First())
+	copied := nu.A
+	nu.B = copied
+
+	_ = (*Embeds)(p)
+
 	ea := (*ElemAddr)(p)
 	_ = &ea.A[2]
 
@@ -117,12 +136,12 @@ func TestInlineArrayAdmissionKeepsOutAnUnspelledFace(t *testing.T) {
 	testFile := [2]string{"lib_test.go", "package lib\n\nfunc probe(x *TestOnly) *[4]int32 { return &x.A }\n"}
 	a, _ := admitFixture(t, "", Options{}, [2]string{"lib.go", facesFixture}, testFile)
 
-	if got := admittedKeys(a); got != "anon:struct{G int32; K int32} anon:struct{G int32} example.com/lib.Addressed example.com/lib.BelowAddr example.com/lib.ElemAddr example.com/lib.Passed example.com/lib.Sliced example.com/lib.Spelled example.com/lib.Stored example.com/lib.TestOnly" {
-		t.Fatalf("admitted %q, want the seven spelled types (Spelled and BelowAddr with their element structs) and TestOnly", got)
+	if got := admittedKeys(a); got != "anon:struct{G int32; K int32} anon:struct{G int32} example.com/lib.Addressed example.com/lib.BelowAddr example.com/lib.ElemAddr example.com/lib.NamedAddr example.com/lib.NamedUses example.com/lib.Passed example.com/lib.Sliced example.com/lib.Spelled example.com/lib.Stored example.com/lib.TestOnly" {
+		t.Fatalf("admitted %q, want the nine spelled types (Spelled and BelowAddr with their element structs) and TestOnly", got)
 	}
 
 	want := map[string]string{
-		"NamedAddr":    "field A is its address (&x.f) at lib.go:",
+		"Embeds":       "field ID is an embedded array",
 		"NestedAddr":   "field M is an address below an element (&x.f[i].g, &x.f[i][j]) at lib.go:",
 		"NestedStored": "field M is a whole value (copied, stored, compared or returned) at lib.go:",
 	}
@@ -141,7 +160,7 @@ func TestInlineArrayAdmissionKeepsOutAnUnspelledFace(t *testing.T) {
 
 	forced, _ := admitFixture(t, "", Options{inlineArrays: inlineArrayOverride{force: []string{"example.com/lib"}}}, [2]string{"lib.go", facesFixture}, testFile)
 
-	if len(forced.keyOrder) != 13 || len(forced.warnings) != 0 {
+	if len(forced.keyOrder) != 15 || len(forced.warnings) != 0 {
 		t.Fatalf("forced mode consulted faces: admitted %q, warnings %v", admittedKeys(forced), forced.warnings)
 	}
 }

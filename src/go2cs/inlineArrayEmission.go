@@ -15,6 +15,7 @@ import (
 	"go/token"
 	"go/types"
 	"path/filepath"
+	"slices"
 	"strings"
 )
 
@@ -90,6 +91,8 @@ func (v *Visitor) markInlineArrayLiterals(lit *ast.CompositeLit) {
 			}
 
 			v.inlineArrayLiterals[valueLit] = array
+		} else if isArray && array.Len() > 0 {
+			v.markInlineArrayStoredValue(value)
 		}
 	}
 }
@@ -214,6 +217,8 @@ func (v *Visitor) inlineArrayLiteral(lit *ast.CompositeLit) (string, bool) {
 
 			if elemLit, isLit := ast.Unparen(elt).(*ast.CompositeLit); isLit {
 				v.inlineArrayLiterals[elemLit] = inner
+			} else if inlineArrayIsPlain(array.Elem()) {
+				v.storeInlineArrayValue(elt)
 			}
 		}
 	}
@@ -222,7 +227,12 @@ func (v *Visitor) inlineArrayLiteral(lit *ast.CompositeLit) (string, bool) {
 		return fmt.Sprintf("new %s()", v.inlineArrayTypeName(array)), true
 	}
 
-	if !compositeLitIsKeyed(lit.Elts) {
+	isKeyed := slices.ContainsFunc(lit.Elts, func(elt ast.Expr) bool {
+		_, keyed := elt.(*ast.KeyValueExpr)
+		return keyed
+	})
+
+	if !isKeyed {
 		return fmt.Sprintf("new %s(%s)", v.inlineArrayTypeName(array), v.convExprList(lit.Elts, lit.Lbrace, v.withValueCloneArgs(lit.Elts, v.elidedElemContext(array.Elem(), lit.Elts)))), true
 	}
 
@@ -272,19 +282,21 @@ func (v *Visitor) inlineArrayLiteral(lit *ast.CompositeLit) (string, bool) {
 // (C1's review, M1): x.f.ΔCopy(), x.m.ΔSelect(static Δe1 => Δe1.ΔCopy()), and so on down. Interface space then holds
 // the one representation every other Go [N]T has there, so a type switch, interface ==, a map key, reflect and fmt see
 // no second form, and the copy aliases nothing the struct holds (Go boxes a copy).
-func inlineArrayBoxCopy(rendered string, array *types.Array) string {
+//
+// The copy of an array of a defined type t is a value of that type, so that its name and its methods go with it.
+func (v *Visitor) inlineArrayBoxCopy(rendered string, t types.Type, array *types.Array) string {
 	if strings.HasPrefix(rendered, PointerDerefOp) {
 		rendered = "(" + rendered + ")"
 	}
 
-	return rendered + "." + inlineArrayDeepCopy(array, 1)
+	return v.inlineArrayNamedValue(t, rendered+"."+v.inlineArrayDeepCopy(array, 1))
 }
 
 // inlineArrayDeepCopy is the member call that copies an inline array of type array out, one ΔSelect per nested level.
-func inlineArrayDeepCopy(array *types.Array, depth int) string {
+func (v *Visitor) inlineArrayDeepCopy(array *types.Array, depth int) string {
 	if inner, isArray := array.Elem().Underlying().(*types.Array); isArray && inner.Len() > 0 {
 		element := fmt.Sprintf("Δe%d", depth)
-		return fmt.Sprintf("ΔSelect(static %s => %s.%s)", element, element, inlineArrayDeepCopy(inner, depth+1))
+		return fmt.Sprintf("ΔSelect(static %s => %s)", element, v.inlineArrayNamedValue(array.Elem(), element+"."+v.inlineArrayDeepCopy(inner, depth+1)))
 	}
 
 	return "ΔCopy()"
@@ -346,6 +358,14 @@ func (v *Visitor) inlineArrayStoreSpelled(assignStmt *ast.AssignStmt, lhs ast.Ex
 	}
 
 	if inlineArrayIsPlain(v.info.TypeOf(lhs)) {
+		if len(assignStmt.Lhs) == len(assignStmt.Rhs) {
+			for i, operand := range assignStmt.Lhs {
+				if operand == lhs {
+					v.markInlineArrayStoredValue(assignStmt.Rhs[i])
+				}
+			}
+		}
+
 		return true
 	}
 
@@ -363,9 +383,10 @@ func (v *Visitor) inlineArrayStoreSpelled(assignStmt *ast.AssignStmt, lhs ast.Ex
 }
 
 // inlineArrayIsPlain reports whether t, the type of an inline array, is one whose stores, addresses and slices are
-// spelled: an array type with no name of its own, whose elements are not arrays.
+// spelled: an array type whose elements are not arrays. A defined type (`type addr [4]byte`) is spelled through the array it is
+// defined over (inlineArrayNamed.go).
 func inlineArrayIsPlain(t types.Type) bool {
-	array, ok := types.Unalias(t).(*types.Array)
+	array, ok := inlineArrayTypeOf(t)
 
 	if !ok || array.Len() == 0 {
 		return false
@@ -403,11 +424,14 @@ func (v *Visitor) inlineArrayAddress(operand ast.Expr) (string, bool) {
 		return "", false
 	}
 
-	element := v.inlineArrayElementTypeName(types.Unalias(v.info.TypeOf(array)).(*types.Array))
+	arrayType, _ := inlineArrayTypeOf(v.info.TypeOf(array))
+	element := v.inlineArrayElementTypeName(arrayType)
 	address := fmt.Sprintf("%s.ΔInlineArray<%s>()", v.inlineArrayFieldAddress(array), element)
 
 	if isElement {
 		address = fmt.Sprintf("%s.at<%s>(%s)", address, element, v.convArrayIndex(operand.(*ast.IndexExpr).Index))
+	} else if name := v.inlineArrayName(v.info.TypeOf(array)); name != "" {
+		address = fmt.Sprintf("%s.Reinterpret<array<%s>, %s>()", address, element, name)
 	}
 
 	return address, true

@@ -291,7 +291,10 @@ public static partial class GoReflect
         /// The managed type of the field's Go VALUE, which a reflect.Value and a StructField carry: <see cref="Type"/>, and for
         /// an array held inline golib's array of its elements, the one form every Go array value has.
         /// </summary>
-        public Type GoType => IsInlineArray ? InlineArrayDoorOf(this).GoArrayType : Type;
+        public Type GoType => InlineArrayName?.GoType ?? (IsInlineArray ? InlineArrayDoorOf(this).GoArrayType : Type);
+
+        /// <summary>The defined Go type of an array held inline (<see cref="GoInlineArrayNamedAttribute"/>), or null for a plain one.</summary>
+        internal readonly GoInlineArrayNamedAttribute? InlineArrayName;
 
         /// <summary>Whether the field is the readonly alignment carrier of a Go [0]T field (<see cref="GoAlignmentCarrierAttribute"/>).</summary>
         internal readonly bool IsAlignmentCarrier;
@@ -314,6 +317,7 @@ public static partial class GoReflect
         internal GoFieldInfo(string name, Type type, nint[]? arrayDims, FieldInfo[] path, bool[] boxHop, string tag = "", bool embedded = false, GoChanDir chanDir = GoChanDir.Unstamped, nint[]? keyDims = null, Type? descriptorSelf = null, ChanCargo? chanCargo = null, bool alignmentCarrier = false, bool twin = false)
         {
             IsInlineArray = InlineArrayLength(type) > 0;
+            InlineArrayName = IsInlineArray ? path[^1].GetCustomAttribute<GoInlineArrayNamedAttribute>(false) : null;
             IsAlignmentCarrier = alignmentCarrier;
             IsTwin = twin;
             Name = name;
@@ -349,7 +353,10 @@ public static partial class GoReflect
             }
 
             if (IsInlineArray && current is not null)
-                return InlineArrayDoorOf(this).CopyOf(current);
+            {
+                object copy = InlineArrayDoorOf(this).CopyOf(current);
+                return InlineArrayName is null ? copy : InlineArrayName.ValueOf(copy);
+            }
 
             // A twin's C# field holds the cell; the Go field is the generic struct it stores.
             if (IsTwin && current is not null)
@@ -640,7 +647,11 @@ public static partial class GoReflect
         object box = fieldBox(parentBox, field);
 
         // The pointer to an array held inline names the member; Go's *[N]T is made from it.
-        return field.IsInlineArray ? InlineArrayDoorOf(field).PointerTo(box) : box;
+        if (!field.IsInlineArray)
+            return box;
+
+        object pointer = InlineArrayDoorOf(field).PointerTo(box);
+        return field.InlineArrayName is null ? pointer : field.InlineArrayName.PointerTo(pointer);
     }
 
     // The same for a caller that has another way: false where a Native AOT program has no accessor for the field.

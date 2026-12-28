@@ -871,6 +871,7 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 					csDisplayTypeName = v.alignmentCarrierType(array.Elem())
 				} else {
 					csDisplayTypeName = v.inlineArrayTypeName(array)
+					carrierAttr = v.inlineArrayNameAttribute(fieldType)
 					v.addRequiredUsing(globalQualifyRooted("go.arrays"))
 				}
 
