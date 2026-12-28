@@ -19,6 +19,7 @@ namespace go
     //   x.AsGoType(typeof(slice<Anyᴅ>))._<slice<Any>>(ᐧ)   []Any. The answer is exact.
     //   x._<slice<any>>(ᐧ)                                 nothing stated: the C# type says it all, so it is []any. Exact.
     //   x._<T>(ᐧ, [])                                      generic code, where T is one or the other: refused by name.
+    //   x.IfGoType(typeof(ж<Tᴺ>))._<ж<T>>(ᐧ, [])           generic code that is given the name of T: a yes, or refused.
     //
     // A package that an earlier go2cs converted writes the second for the first as well. It is compiled against the overloads
     // below, which have no StatedType: they refuse. Code compiled now binds the ones that have it, by their priority. The ones
@@ -33,6 +34,18 @@ namespace go
         /// <param name="named">The managed type that names the Go type, with descriptor carriers in it.</param>
         [EditorBrowsable(EditorBrowsableState.Never)]
         public static object AsGoType(this object target, Type named) => NamedTypeValue.Operand(target, named)!;
+
+        /// <summary>
+        /// The operand of a type assertion in generic code that is given the name of its type argument: <c>x.(*T)</c> is
+        /// <c>x.IfGoType(typeof(ж&lt;T&#x1D3A;&gt;))._&lt;ж&lt;T&gt;&gt;([])</c>. A value of the Go type <paramref name="named"/> passes the
+        /// assertion. Of any other this says nothing, and what the C# type does not tell apart is refused by name.
+        /// </summary>
+        /// <param name="target">Source value to type assert.</param>
+        /// <param name="named">The managed type with the names that the caller gave.</param>
+        [EditorBrowsable(EditorBrowsableState.Never)]
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static object IfGoType(this object target, Type named) =>
+            GoReflect.CarriersInUse ? NamedTypeValue.OperandOf(target, named)! : target;
 
         /// <summary>Type asserts <paramref name="target"/> as <typeparamref name="T"/>, <c>x.(T)</c>; a failure panics.</summary>
         public static T _<[DynamicallyAccessedMembers(

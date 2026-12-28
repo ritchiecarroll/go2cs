@@ -328,6 +328,7 @@ goǃ
 heap
 i
 imag
+IfGoType
 Implements
 initLibrary
 initPackage

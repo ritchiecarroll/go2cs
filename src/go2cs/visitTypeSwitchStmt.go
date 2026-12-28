@@ -331,10 +331,11 @@ func (v *Visitor) visitTypeSwitchStmtCore(typeSwitchStmt *ast.TypeSwitchStmt) {
 				// A label that names a defined interface type inside, `case []Any:` over `type Any interface{}`: its C# type
 				// is that of `case []any:`, and a value that reflect built says which of the two it is. The guard states
 				// it, as the assertion does (assertedGoType); a type pattern passes such a value by, which is right for
-				// `case []any:`. In generic code it is not known, and golib refuses such a value.
+				// `case []any:`. In generic code it is known where the function has the type parameter's name, and golib refuses
+				// such a value otherwise.
 				statement, undecided := v.assertedGoType(v.info.TypeOf(expr), v.info.TypeOf(guardOperand))
 
-				if labelArgs == "" && !v.namesInterfaceCarrier(v.info.TypeOf(expr)) {
+				if labelArgs == "" && !undecided && !v.namesInterfaceCarrier(v.info.TypeOf(expr)) {
 					statement = "" // `case [2]any:` is a type pattern
 				}
 

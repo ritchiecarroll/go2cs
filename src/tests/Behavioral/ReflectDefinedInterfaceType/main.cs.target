@@ -88,6 +88,9 @@ internal static void fields() {
     }
 }
 
+// Hoisted @string literals (single allocation; Go keeps these in RODATA)
+private static readonly object throughˢ = (@string)"through"u8;
+
 internal static void composites() {
     var t = reflect.TypeFor<rec>();
     var (at, rt) = (t.Field(0).Type, t.Field(3).Type);
@@ -151,9 +154,52 @@ internal static void composites() {
         reflect.ValueOf(Ꮡr).Elem().Field(12).Set(f);
         fmt.Println(Ꮡr.Value.F(default).Read());
     });
+    var atʗ7 = at;
+    @try("ptr", [GoFunc("composites.func8")] () => {
+        var p = reflect.New(atʗ7);
+        p.Elem().Set(reflect.ValueOf((nint)4));
+        var q = p.Interface().AsGoType(typeof(ж<Anyᴅ>))._<ж<Any>>();
+        fmt.Println(q.ValueSlot);
+        q.ValueSlot = throughˢ;
+        fmt.Println(p.Elem());
+    });
 }
 
 internal static reflect.Type typeOf<T, Tᴺ>() { return reflect.TypeFor<Tᴺ>(); }
+
+internal static void set<T, Tᴺ>(any v) {
+    @try("set", [GoFunc("set[...].func1")] () => {
+        var p = reflect.New(reflect.TypeFor<Tᴺ>());
+        p.Elem().Set(reflect.ValueOf(v));
+        fmt.Println((p.Interface().IfGoType(typeof(ж<Tᴺ>))._<ж<T>>([]).ValueSlot.ΔCopy()).OrTypedNilOf());
+    });
+}
+
+internal static @string kind<T, Tᴺ>(any v) {
+    _ = reflect.TypeFor<Tᴺ>();
+    var (_, ok) = v.IfGoType(typeof(map<@string, Tᴺ>))._<map<@string, T>>(ᐧ, []); if (ok) {
+        return "map";
+    }
+    switch (v.type()) {
+    case {} ΔvΔ1 when ΔvΔ1.IfGoType(typeof(ж<Tᴺ>))._<ж<T>>(out var vΔ1, []): {
+        return fmt.Sprint("pointer ", (vΔ1.ValueSlot.ΔCopy()).OrTypedNilOf());
+    }
+    case {} ΔvΔ1 when ΔvΔ1.IfGoType(typeof(slice<Tᴺ>))._<slice<T>>(out var vΔ1, []): {
+        return fmt.Sprint("slice ", len(vΔ1));
+    }
+    case {} ΔvΔ1 when ΔvΔ1.IfGoType(typeof(Func<Tᴺ, Tᴺ>))._ᶠ<Func<T, T>>(out var vΔ1, ""): {
+        return fmt.Sprint("func ", vΔ1 == nil);
+    }}
+    return "other";
+}
+
+internal static partial void kinds() {
+    var at = reflect.TypeFor<rec>().Field(0).Type;
+    fmt.Println(kind<Any, Anyᴅ>(reflect.New(at).Interface()), kind<Any, Anyᴅ>(reflect.MakeSlice(reflect.SliceOf(at), 2, 2).Interface()),
+        kind<Any, Anyᴅ>(reflect.MakeMap(reflect.MapOf(reflect.TypeFor<@string>(), at)).Interface()),
+        kind<Any, Anyᴅ>(reflect.Zero(reflect.FuncOf([at], [at], false)).Interface()),
+        kind<nint, nint>(reflect.New(at).Interface()), kind<nint, nint>(@new<nint>()), kind<Rd2, Rd2ᴅ>(slice<Rd2>([default])));
+}
 
 internal static void fill() {
     ref var r = ref heap<rec>(new rec(), out var Ꮡr);
@@ -183,11 +229,19 @@ internal static void fill() {
         AreEqual(rv.Field(0).Type(), rv.Field(1).Type()), AreEqual(rv.Field(3).Type(), rv.Field(4).Type()));
 }
 
+// Hoisted @string literals (single allocation; Go keeps these in RODATA)
+private static readonly object libˢ = (@string)"lib"u8;
+
 internal static void main() {
     fields();
     composites();
     fill();
     fmt.Println(typeOf<Any, Anyᴅ>(), typeOf<Rd2, Rd2ᴅ>(), typeOf<libꓸAny, go.ReflectDefinedInterfaceType.lib_package.Anyᴅ>());
+    set<Any, Anyᴅ>((nint)1);
+    set<Rd2, Rd2ᴅ>(new @file("generic"));
+    set<Rd2, Rd2ᴅ>((nint)1);
+    set<libꓸAny, go.ReflectDefinedInterfaceType.lib_package.Anyᴅ>(libˢ);
+    kinds();
 }
 
 } // end main_package
