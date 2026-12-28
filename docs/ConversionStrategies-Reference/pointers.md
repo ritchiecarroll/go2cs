@@ -2095,6 +2095,19 @@ Elements without references are read as their bytes, as in Go, even when the two
 that hold references at different offsets are refused by name, since .NET does not place those fields where Go does. Elements that are themselves references, such as a `[]*A` read as a `[]*B`, keep the
 refusal by name ([Known issues](../KnownIssues.md#a-slice-of-pointers-or-a-map-read-as-one-of-another-type-is-refused)).
 
+### A map read as a map of another type keeps a store for each
+
+`*(*map[core.Name]Q)(unsafe.Pointer(&m))` is the same map in Go. Its emission is the same `Reinterpret`, and it is allowed
+when the two key types and the two element types are pairs as above. The slot that holds the map is aliased, so a struct with
+a map field, a slice of such structs and a store through the pointer need nothing more. The entries cannot be: a .NET
+`Dictionary<NameA, Q>` makes arrays of its own key and value types. So a `map<NameB, Q>` that finds the store of a
+`map<NameA, Q>` in its slot takes a store of its own, filled from that one on first use and kept beside it
+(`LinkedMapStores`). From then on a store, a delete or a `clear` through either map is made in both. The map has one identity,
+the first store's, for `reflect`'s `Pointer` and for `==`.
+
+A map read this way takes twice the memory, and each change to it is made twice. No other map pays for it: until a program
+reinterprets one map type as another, a map operation tests one static flag.
+
 ## An OPAQUE `*struct{}` conversion mints a recoverable token — `syscall.Pointer(unsafe.Pointer(p))` keeps its referent
 
 Windows type definitions use `type Pointer *struct{}` for a "pointer to one of many types" field — `CERT_CHAIN_POLICY_PARA.pvExtraPolicyPara`, `WSAMsg.Name` — and Go populates it with `T(unsafe.Pointer(p))` over whatever record the API expects. The numeric chain `(T)(ж<EmptyStruct>)(uintptr)(new @unsafe.Pointer(p))` would project p's box to a scalar at the `@unsafe.Pointer` constructor (the class holds only a number — `Pointer : ж<uintptr>`). For a pointee **carrying managed references** that scalar is a transient GC-heap address with no recoverable box behind it: golib's `uintptr` operator pins only reference-free storage, so the number that reaches the boundary is neither stable nor resolvable, and the referent's liveness ends at the JIT's discretion.

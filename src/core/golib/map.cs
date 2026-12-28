@@ -200,6 +200,9 @@ public interface IGoReflectMap
 
     /// <summary>Reads the entry under <paramref name="key"/>, with Go's comma-ok presence.</summary>
     bool ReflectTryGet(object? key, out object? value);
+
+    /// <summary>The map's entries under keys that are not nil, as its own types; null for a nil map or another implementer.</summary>
+    IDictionary? ReflectEntries => null;
 }
 
 /// <summary>
@@ -261,7 +264,7 @@ public readonly struct map<TKey, TValue> : IMap<TKey, TValue>, ISupportMake<map<
             if (m_items is not null)
                 return;
 
-            NilKeyDictionary? store = value.m_map;
+            NilKeyDictionary? store = value.Entries;
             List<KeyValuePair<TKey, TValue>> items = new(Math.Min(value.Count, Shown));
 
             if (store is not null)
@@ -307,7 +310,7 @@ public readonly struct map<TKey, TValue> : IMap<TKey, TValue>, ISupportMake<map<
     /// implicit conversions, <c>Keys</c>/<c>Values</c>, the <see cref="ICollection{T}"/> casts, the
     /// reflection bridge's backing-field probe) binding exactly as before.
     /// </remarks>
-    private sealed class NilKeyDictionary : Dictionary<TKey, TValue>
+    private sealed class NilKeyDictionary : Dictionary<TKey, TValue>, ILinkedMapStore
     {
         public NilKeyDictionary() : base(s_comparer)
         {
@@ -348,6 +351,31 @@ public readonly struct map<TKey, TValue> : IMap<TKey, TValue>, ISupportMake<map<
 
         /// <summary>Whether a sample was ever taken from this map's modelled storage (see setSampled).</summary>
         public bool GoSampled;
+
+        /// <summary>The stores of the other map types this map was read as, or null (see <see cref="LinkedMapStores"/>).</summary>
+        public LinkedMapStores? Links { get; set; }
+
+        void ILinkedMapStore.CopyTo(ILinkedMapStore other)
+        {
+            if (!typeof(TKey).IsValueType && HasNilKey)
+            {
+                TKey nilKey = default!;
+                other.Store(ref Unsafe.As<TKey, byte>(ref nilKey), ref Unsafe.As<TValue, byte>(ref NilKeyValue));
+            }
+
+            foreach ((TKey entryKey, TValue entryValue) in this)
+            {
+                TKey key = entryKey;
+                TValue value = entryValue;
+                other.Store(ref Unsafe.As<TKey, byte>(ref key), ref Unsafe.As<TValue, byte>(ref value));
+            }
+        }
+
+        void ILinkedMapStore.Store(ref byte key, ref byte value) => over(this).storeEntry(Unsafe.As<byte, TKey>(ref key), Unsafe.As<byte, TValue>(ref value));
+
+        void ILinkedMapStore.Delete(ref byte key) => over(this).removeEntry(Unsafe.As<byte, TKey>(ref key));
+
+        void ILinkedMapStore.Empty() => over(this).clearEntries();
     }
 
     // Go compares interface KEYS by (dynamic type, dynamic value) — the same relation `==` uses — but
@@ -387,7 +415,25 @@ public readonly struct map<TKey, TValue> : IMap<TKey, TValue>, ISupportMake<map<
 
     private static readonly bool s_keyMayHoldClonable = typeof(TKey).IsInterface || typeof(TKey) == typeof(object);
 
+    // In a slot that is read as another map type (LinkedMapStores) this holds that type's store: null and identity are
+    // asked of it, and nothing else is. What reads or writes entries asks Entries, or takes the InUse branch.
     private readonly NilKeyDictionary m_map;
+
+    private NilKeyDictionary Entries
+    {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        get => LinkedMapStores.InUse ? ownStore(Unsafe.As<NilKeyDictionary, object?>(ref Unsafe.AsRef(in m_map)))! : m_map;
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static NilKeyDictionary? ownStore(object? store) => store switch
+    {
+        null => null,
+        NilKeyDictionary own => own,
+        _ => (NilKeyDictionary)LinkedMapStores.Of((ILinkedMapStore)store, typeof(NilKeyDictionary), static () => new NilKeyDictionary())
+    };
+
+    private static map<TKey, TValue> over(NilKeyDictionary store) => Unsafe.As<NilKeyDictionary, map<TKey, TValue>>(ref store);
 
     // Each of these charges ONE object: the store itself. The bucket and entry arrays Dictionary
     // allocates behind its own constructor are BCL-internal and uncharged by policy — Go's own
@@ -426,12 +472,13 @@ public readonly struct map<TKey, TValue> : IMap<TKey, TValue>, ISupportMake<map<
         // the slot it is (no Dictionary constructor would accept it as a pair).
         if (map is map<TKey, TValue> source)
         {
-            m_map = source.m_map is null ? new NilKeyDictionary() : new NilKeyDictionary((IDictionary<TKey, TValue>)source.m_map);
+            NilKeyDictionary? entries = source.Entries;
+            m_map = entries is null ? new NilKeyDictionary() : new NilKeyDictionary((IDictionary<TKey, TValue>)entries);
             AllocationCounter.Count();
 
-            if (source.m_map is { HasNilKey: true })
+            if (entries is { HasNilKey: true })
             {
-                m_map.NilKeyValue = source.m_map.NilKeyValue;
+                m_map.NilKeyValue = entries.NilKeyValue;
                 m_map.HasNilKey = true;
             }
 
@@ -468,7 +515,8 @@ public readonly struct map<TKey, TValue> : IMap<TKey, TValue>, ISupportMake<map<
                 return 0;
 
             // The nil entry counts toward len(m) like any other key.
-            return !typeof(TKey).IsValueType && m_map.HasNilKey ? m_map.Count + 1 : m_map.Count;
+            NilKeyDictionary entries = Entries;
+            return !typeof(TKey).IsValueType && entries.HasNilKey ? entries.Count + 1 : entries.Count;
         }
     }
 
@@ -482,6 +530,12 @@ public readonly struct map<TKey, TValue> : IMap<TKey, TValue>, ISupportMake<map<
             // Writing to a nil map panics in Go ("assignment to entry in nil map").
             if (m_map is null)
                 throw RuntimeErrorPanic.NilMapAssignment(typeof(TKey), typeof(TValue));
+
+            if (LinkedMapStores.InUse)
+            {
+                storeLinked(key, value);
+                return;
+            }
 
             if (isNilKey(key))
                 setNilKey(value);
@@ -560,6 +614,12 @@ public readonly struct map<TKey, TValue> : IMap<TKey, TValue>, ISupportMake<map<
         if (m_map is null)
             throw RuntimeErrorPanic.NilMapAssignment(typeof(TKey), typeof(TValue));
 
+        if (LinkedMapStores.InUse)
+        {
+            addLinked(key, value);
+            return;
+        }
+
         if (isNilKey(key))
             addNilKey(value);
         else
@@ -578,6 +638,18 @@ public readonly struct map<TKey, TValue> : IMap<TKey, TValue>, ISupportMake<map<
         if (m_map is null)
             throw RuntimeErrorPanic.NilMapAssignment(typeof(TKey), typeof(TValue));
 
+        if (LinkedMapStores.InUse)
+        {
+            storeLinked(key, value);
+            return;
+        }
+
+        storeEntry(key, value);
+        noteStore();
+    }
+
+    private void storeEntry(TKey key, TValue value)
+    {
         if (isNilKey(key))
             setNilKey(value);
         else if (s_keyMayNeedUpdate && keyCarriesZero(key))
@@ -586,12 +658,12 @@ public readonly struct map<TKey, TValue> : IMap<TKey, TValue>, ISupportMake<map<
             setCopyingKey(key, value);
         else
             m_map[key] = value;
-
-        noteStore();
     }
 
     /// <inheritdoc />
-    public bool Remove(TKey key)
+    public bool Remove(TKey key) => LinkedMapStores.InUse ? removeLinked(key) : removeEntry(key);
+
+    private bool removeEntry(TKey key)
     {
         if (isNilKey(key))
             return removeNilKey();
@@ -610,6 +682,14 @@ public readonly struct map<TKey, TValue> : IMap<TKey, TValue>, ISupportMake<map<
         if (m_map is null)
             return;
 
+        if (LinkedMapStores.InUse)
+            clearLinked();
+        else
+            clearEntries();
+    }
+
+    private void clearEntries()
+    {
         m_map.Clear();
 
         if (!typeof(TKey).IsValueType)
@@ -625,12 +705,14 @@ public readonly struct map<TKey, TValue> : IMap<TKey, TValue>, ISupportMake<map<
         if (isNilKey(key))
             return tryGetNilKey(out value);
 
+        NilKeyDictionary? entries = Entries;
+
         // A populated store hashes the key itself; an empty or nil one does not, and Go still does.
-        if (s_refusalMayPanic && m_map is not { Count: > 0 })
+        if (s_refusalMayPanic && entries is not { Count: > 0 })
             GoEqualityComparer.CheckHashable(key);
 
-        if (m_map is not null)
-            return m_map.TryGetValue(key, out value!);
+        if (entries is not null)
+            return entries.TryGetValue(key, out value!);
 
         value = default!;
         return false;
@@ -639,15 +721,65 @@ public readonly struct map<TKey, TValue> : IMap<TKey, TValue>, ISupportMake<map<
     /// <inheritdoc />
     public bool ContainsKey(TKey key)
     {
-        if (isNilKey(key))
-            return m_map is { HasNilKey: true };
+        NilKeyDictionary? entries = Entries;
 
-        if (s_refusalMayPanic && m_map is not { Count: > 0 })
+        if (isNilKey(key))
+            return entries is { HasNilKey: true };
+
+        if (s_refusalMayPanic && entries is not { Count: > 0 })
             GoEqualityComparer.CheckHashable(key);
 
         // A nil map contains no keys.
-        return m_map?.ContainsKey(key) ?? false;
+        return entries?.ContainsKey(key) ?? false;
     }
+
+    #region [ Linked stores ]
+
+    // The four changes of a map in a program that reads one map type as another: this type's store changes as it does
+    // elsewhere, and then the stores it is linked to. Out of line, behind LinkedMapStores.InUse.
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private void storeLinked(TKey key, TValue value)
+    {
+        map<TKey, TValue> own = over(Entries);
+        own.storeEntry(key, value);
+        own.noteStore();
+        own.m_map.Links?.Store(own.m_map, ref Unsafe.As<TKey, byte>(ref key), ref Unsafe.As<TValue, byte>(ref value));
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private void addLinked(TKey key, TValue value)
+    {
+        if (ContainsKey(key))
+            throw new System.ArgumentException("An item with the same key has already been added.", nameof(key));
+
+        storeLinked(key, value);
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private bool removeLinked(TKey key)
+    {
+        if (m_map is null)
+            return removeEntry(key);
+
+        map<TKey, TValue> own = over(Entries);
+        bool removed = own.removeEntry(key);
+
+        if (removed)
+            own.m_map.Links?.Delete(own.m_map, ref Unsafe.As<TKey, byte>(ref key));
+
+        return removed;
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private void clearLinked()
+    {
+        map<TKey, TValue> own = over(Entries);
+        own.clearEntries();
+        own.m_map.Links?.Empty(own.m_map);
+    }
+
+    #endregion
 
     #region [ Key replacement ]
 
@@ -1031,9 +1163,9 @@ public readonly struct map<TKey, TValue> : IMap<TKey, TValue>, ISupportMake<map<
     [MethodImpl(MethodImplOptions.NoInlining)]
     private bool tryGetNilKey(out TValue value)
     {
-        if (m_map is { HasNilKey: true })
+        if (Entries is { HasNilKey: true } entries)
         {
-            value = m_map.NilKeyValue;
+            value = entries.NilKeyValue;
             return true;
         }
 
@@ -1205,7 +1337,7 @@ public readonly struct map<TKey, TValue> : IMap<TKey, TValue>, ISupportMake<map<
 
     public static implicit operator Dictionary<TKey, TValue>(map<TKey, TValue> value)
     {
-        return value.m_map;
+        return value.Entries;
     }
 
     // map<TKey, TValue> to map<TKey, TValue> comparisons
@@ -1284,10 +1416,10 @@ public readonly struct map<TKey, TValue> : IMap<TKey, TValue>, ISupportMake<map<
         // comma-ok indexer) — same answer, no interface dispatch.
         get
         {
-            if (typeof(TKey).IsValueType || m_map is not { HasNilKey: true })
+            if (typeof(TKey).IsValueType || Entries is not { HasNilKey: true } entries)
                 return (false, null);
 
-            return (true, m_map.NilKeyValue);
+            return (true, entries.NilKeyValue);
         }
     }
 
@@ -1301,13 +1433,13 @@ public readonly struct map<TKey, TValue> : IMap<TKey, TValue>, ISupportMake<map<
     // represent it — and hand back those views unchanged otherwise. A nil map has neither.
     ICollection<TValue> IDictionary<TKey, TValue>.Values =>
         m_map is null ? System.Array.Empty<TValue>() :
-        !typeof(TKey).IsValueType && m_map.HasNilKey ? this.Select(static kvp => kvp.Value).ToList() :
-        m_map.Values;
+        !typeof(TKey).IsValueType && Entries.HasNilKey ? this.Select(static kvp => kvp.Value).ToList() :
+        Entries.Values;
 
     ICollection<TKey> IDictionary<TKey, TValue>.Keys =>
         m_map is null ? System.Array.Empty<TKey>() :
-        !typeof(TKey).IsValueType && m_map.HasNilKey ? this.Select(static kvp => kvp.Key).ToList() :
-        m_map.Keys;
+        !typeof(TKey).IsValueType && Entries.HasNilKey ? this.Select(static kvp => kvp.Key).ToList() :
+        Entries.Keys;
 
     bool ICollection<KeyValuePair<TKey, TValue>>.Remove(KeyValuePair<TKey, TValue> item)
     {
@@ -1346,7 +1478,7 @@ public readonly struct map<TKey, TValue> : IMap<TKey, TValue>, ISupportMake<map<
 
         // Go's range-over-map contract — including the nil-key entry, and including a body that
         // mutates the map it is ranging over. See enumerateStore.
-        return enumerateStore(m_map);
+        return enumerateStore(Entries);
     }
 
     // The store's first entry, without the range snapshot. A Go map takes no lock, so neither does this read,
@@ -1356,7 +1488,10 @@ public readonly struct map<TKey, TValue> : IMap<TKey, TValue>, ISupportMake<map<
     // not box it through the interface default.
     map<TKey, TValue> IMap<TKey, TValue>.AsMap() => this;
 
+    // The store that made the map, also where this type reads another's: one map has one identity.
     object? IGoReflectMapFirstEntry.ReflectStore => m_map;
+
+    IDictionary? IGoReflectMap.ReflectEntries => Entries;
 
     // The store a creation site records array lengths against (GoReflect.WithMapElemDims): every copy of the
     // map shares it, as every copy shares its entries.
@@ -1367,7 +1502,7 @@ public readonly struct map<TKey, TValue> : IMap<TKey, TValue>, ISupportMake<map<
         key = null;
         value = null;
 
-        NilKeyDictionary? store = m_map;
+        NilKeyDictionary? store = Entries;
 
         if (store is null)
             return false;

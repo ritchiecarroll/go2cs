@@ -376,7 +376,36 @@ public class ReinterpretSliceElementTests
     public void ElementsOfAnotherSizeAreRefused() =>
         Refused<slice<EnvA>, slice<Wide>>(new slice<EnvA>(Live()));
 
+    // A map read as another map type: LinkedMapStoresTests.
+
+    private struct SignedBeside { public map<@string, nint> M; public int N; }
+
+    private struct UnsignedBeside { public map<@string, nint> M; public uint N; }
+
     [TestMethod]
-    public void AMapOfAnotherElementTypeIsRefused() =>
-        Refused<map<@string, EnvA>, map<@string, EnvB>>(new map<@string, EnvA>());
+    public void ANumberOfTheOtherSignBesideAReferenceIsRead()
+    {
+        slice<SignedBeside> source = new([new SignedBeside { M = new map<@string, nint> { ["a"] = 1 }, N = -1 }]);
+        slice<UnsignedBeside> view = Ꮡ(source).Reinterpret<slice<SignedBeside>, slice<UnsignedBeside>>().ValueSlot;
+
+        Assert.AreEqual(uint.MaxValue, view[0].N);
+        Assert.AreEqual((nint)1, view[0].M["a"]);
+        view[0].N = 5;
+        Assert.AreEqual(5, source[0].N);
+    }
+
+    // go2cs-gen's shape of `type Envs []EnvB`.
+    private struct Envs { public slice<EnvB> m_value; }
+
+    [TestMethod]
+    public void ADefinedSliceTypeOnOneSideSharesTheArray()
+    {
+        EnvA[] backing = Live();
+        ж<slice<EnvA>> source = Ꮡ(new slice<EnvA>(backing));
+        ж<Envs> view = source.Reinterpret<slice<EnvA>, Envs>();
+
+        view.ValueSlot.m_value[0].Value = "view";
+        Assert.AreEqual("view", source.ValueSlot[0].Value.ToString());
+        Assert.AreEqual("view", view.Reinterpret<Envs, slice<EnvA>>().ValueSlot[0].Value.ToString());
+    }
 }
