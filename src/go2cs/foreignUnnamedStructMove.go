@@ -54,8 +54,13 @@ func (v *Visitor) foreignUnnamedStructPair(target, source types.Type) bool {
 		named = v.foreignLiteralStruct(target)
 	}
 
-	return isUnnamed && named != nil && types.Identical(named.Underlying(), unnamed) && !v.typeLiftedInConvertedPackage(unnamed) &&
-		v.importedStructLift(unnamed) != ""
+	if !isUnnamed || named == nil || !types.Identical(named.Underlying(), unnamed) || v.typeLiftedInConvertedPackage(unnamed) {
+		return false
+	}
+
+	owner, _ := v.importedStructLiftSource(unnamed)
+
+	return owner != nil && v.foreignStructsShareLifts(owner, named.Obj().Pkg(), named)
 }
 
 // typeParamStructMove reports whether a value moves between a type parameter over a struct and an unnamed struct type.

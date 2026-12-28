@@ -4385,6 +4385,30 @@ Tracked in [#146](https://github.com/ritchiecarroll/go2cs/issues/146).
      2026-12-26 (G, 20261226T195738Z; beside go run at the converter of a6dc9887b8, windows/amd64, go1.26.12): `W2[int](w1)`,
      `W1(w2)` and their %T are as in Go now; `U2[int](u)` and `W2[T](w)`: CS0030; the workaround for the two: as in Go. -->
 
+## <a id="two-packages-structs-that-each-write-an-unnamed-struct-do-not-convert"></a>Structs of two other packages that each write the same unnamed struct in a field do not convert
+
+**Symptom.** The build stops with `CS0030`, `CS0029` or `CS1503`, "cannot convert". A package converts between a struct of package `a` and one of
+package `b`, a field of each is, or contains, the same unnamed struct, and neither of the two imports the other:
+
+```go
+// package a
+type Point struct{ At struct{ X, Y int } }
+
+// package b
+type Place struct{ At struct{ X, Y int } }
+
+// a third package
+q := b.Place(p) // p is an a.Point: CS0030
+```
+
+Two structs of one package convert, and so do two whose fields contain only `struct{}`.
+
+**Cause.** Each of the two packages has its own C# type for the unnamed struct, and the function that go2cs writes for a conversion between structs
+of other packages would have to convert that field as well.
+
+**Workaround.** Convert field by field, the inner fields too: `var q b.Place`, then `q.At.X, q.At.Y = p.At.X, p.At.Y`.
+<!-- 2026-12-28 (P5, J562). The refusal is foreignStructsShareLifts, src/go2cs/foreignPairStructConversion.go. -->
+
 ## <a id="an-assertion-to-a-slice-or-map-of-an-anonymous-type-is-false-for-another-packages-value"></a>An assertion to a slice or map of an anonymous type is false for another package's value
 
 **Symptom.** One package returns a `[]struct{ N int }` in an `any`, and another asserts it: `lib.Load().([]struct{ N int
@@ -13926,3 +13950,32 @@ which `lib` does not export the method of.
 <!-- 2026-12-28 (P5, J558), found by a random program of embedded structs in two packages. go1.26.12, linux/amd64: 1.26.12.1, 1.26.12.2 and master alike. The cure:
      convSelectorExpr.go, the walk of crossPackagePointerPromotion that stops above a hidden pointer embed. Guard: the behavioral row
      PromotedThroughHiddenEmbed, expressions.go. -->
+
+## <a id="a-conversion-between-other-packages-structs-that-hold-an-unnamed-struct-does-not-build"></a>With go2cs 1.26.12.2 or earlier, a conversion between two structs of other packages does not build where a field holds an unnamed struct
+
+**Symptom.** The build stops with `CS0030`, `CS0029` or `CS1503`, "cannot convert". A package converts or assigns between two struct types of
+other packages that have the same fields, and the type of a field is, or contains, an unnamed struct. `struct{}` counts too:
+
+```go
+// package lib
+type Job struct{ Done chan struct{} }
+type Task struct{ Done chan struct{} }
+
+// another package
+t := lib.Task(j) // j is a lib.Job: CS0030
+```
+
+The same `CS0030` stops a conversion to a struct type written out, `struct{ A, B int }(p)`, where p is a struct of another package and an
+imported package writes that struct type too, for a variable or a field.
+
+A conversion from or to a type that the package itself declares builds.
+
+**Cause.** go2cs writes a function for such a conversion. It did not do so for these types, since two packages can each have a C# type of their
+own for an unnamed struct. It did not look whether they have.
+
+**Fix.** Convert the program with a go2cs after 1.26.12.2. What is left is
+[the case of two C# types](#two-packages-structs-that-each-write-an-unnamed-struct-do-not-convert).
+
+**Workaround.** Convert field by field: `t := lib.Task{Done: j.Done}`.
+<!-- 2026-12-28 (P5, J562), found by random programs of types with no name in two packages. go1.26.12, linux/amd64. The cure:
+     foreignPairStructConversion.go, foreignStructsShareLifts. Guard: the behavioral row ForeignPairStructConversion, nested.go. -->

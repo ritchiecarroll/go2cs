@@ -34,7 +34,7 @@ func TestAStructConversionBetweenTwoForeignTypesCallsItsFunction(t *testing.T) {
 	root := t.TempDir()
 	appDir := filepath.Join(root, "app")
 
-	const lib, other = "\"example.com/fp/lib\"", "\"example.com/fp/other\""
+	const lib, other, apart = "\"example.com/fp/lib\"", "\"example.com/fp/other\"", "\"example.com/fp/apart\""
 
 	type arm struct {
 		imports string
@@ -91,8 +91,16 @@ func TestAStructConversionBetweenTwoForeignTypesCallsItsFunction(t *testing.T) {
 		// An unexported field is out of this package's reach.
 		"hidden": {lib, "func F(h lib.Hidden) lib.Veiled { return lib.Veiled(h) }",
 			"", nil, []string{"libꓸVeiled("}},
-		// Each package lifts its own C# type for an unnamed struct field.
+		// lib imports other, and its C# names other's type for the unnamed struct of the field.
 		"deep": {lib + "\n" + other, "func F(d other.Deep) lib.Deep { return lib.Deep(d) }",
+			"other.Deep -> lib.Deep", []string{"return libꓸDeep(d);"}, nil},
+		"deepsame": {lib, "func F(d lib.Behind) lib.Beside { return lib.Beside(d) }",
+			"lib.Behind -> lib.Beside", []string{"return libꓸBeside(d);"}, nil},
+		// The empty struct is golib's in every package.
+		"deepempty": {lib + "\n" + apart, "func F(d apart.Done) lib.Done { return lib.Done(d) }",
+			"apart.Done -> lib.Done", []string{"return libꓸDone(d);"}, nil},
+		// lib and apart do not know each other, and each lifts its own C# type for the unnamed struct.
+		"deepapart": {lib + "\n" + apart, "func F(d apart.Deep) lib.Deep { return lib.Deep(d) }",
 			"", nil, []string{"libꓸDeep("}},
 		"generic": {lib + "\n" + other, "func F(b other.Box[int]) lib.Box[int] { return lib.Box[int](b) }",
 			"", nil, []string{"libꓸBox"}},
@@ -113,6 +121,8 @@ func TestAStructConversionBetweenTwoForeignTypesCallsItsFunction(t *testing.T) {
 			"go.example.com.fp.lib_package.Span_Start -> other.Pitch", []string{"otherꓸPitch(s.Start) == o"}, nil},
 		"movewritten": {lib + "\n" + other, "func F(s lib.Span) int { return other.Pitch(s.Start).Hz }",
 			"go.example.com.fp.lib_package.Span_Start -> other.Pitch", []string{"otherꓸPitch(s.Start).Hz"}, nil},
+		"moveliteral": {lib + "\n" + other, "func F(o other.Pitch) int { x := struct{ Hz int }(o); return x.Hz + struct{ Hz int }(o).Hz }",
+			"other.Pitch -> go.example.com.fp.lib_package.Span_Start", []string{"var x = libꓸSpan_Start(o);", "libꓸSpan_Start(o).Hz"}, nil},
 		// This package's own named type, or its own lift of the unnamed one, hosts the operator.
 		"movemine": {lib, "type mine struct{ Hz int }\n\nfunc F(m mine) lib.Span { return lib.Span{Start: m} }",
 			"mine -> go.example.com.fp.lib_package.Span_Start", []string{"Start: m)"}, []string{"libꓸSpan_Start("}},
@@ -140,6 +150,12 @@ type Key struct {
 }
 
 type Event Key
+`)
+	writeModuleFile(t, filepath.Join(appDir, "apart", "apart.go"), `package apart
+
+type Deep struct{ In struct{ X int } }
+
+type Done struct{ C chan struct{} }
 `)
 	writeModuleFile(t, filepath.Join(appDir, "lib", "lib.go"), `package lib
 
@@ -172,6 +188,12 @@ type Hidden struct{ hz int }
 type Veiled struct{ hz int }
 
 type Deep struct{ In struct{ X int } }
+
+type Behind struct{ M map[string]*struct{ X int } }
+
+type Beside struct{ M map[string]*struct{ X int } }
+
+type Done struct{ C chan struct{} }
 
 type Box[T any] struct{ V T }
 

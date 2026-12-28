@@ -1616,8 +1616,9 @@ cast and its compile error, so none is silent:
 - a generic type on either side (*A struct conversion with a generic side calls golib's structcast* below);
 - an unexported field on either side (CS0030): it is `internal` to its own assembly, out of this package's reach
   in C# as it is by name in Go;
-- a field whose type holds an unnamed struct type: each package lifts its own C# type for it, and the function
-  would need a second conversion per field;
+- a field whose type holds an unnamed struct type for which the two packages have two C# types: the function would need
+  a second conversion per field. One package has one C# type for it, a package that uses its import's type has that one,
+  and `struct{}` is golib's `EmptyStruct` everywhere, so those take the function;
 - two target types of one name in two packages of one name (`a/lib.Pitch` and `b/lib.Pitch`), each converted
   from the same source type in one package: both functions are `libꓸPitch` with one parameter type (CS0111).
 
@@ -1631,7 +1632,7 @@ ariga.io/atlas has `Start, End struct{ Line, Column, Byte int }` in one package,
 `hcl.Pos` of a third. The unnamed type is a C# type that the first package's conversion declares, so here too neither
 side can be given an operator (CS1503, CS0029). The converter puts the pair's function around the value wherever Go
 assigns one: a field, an element, an assignment, a declaration with a type, an argument, a result, a send, and an
-operand of `==`.
+operand of `==`. A conversion to the unnamed type written out, `struct{ Line, Column, Byte int }(p)`, calls it too (CS0030).
 
 <!-- source: src/tests/Behavioral/ForeignUnnamedStructMove/main.go:30 -->
 ```go

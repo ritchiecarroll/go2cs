@@ -66,6 +66,11 @@ func (v *Visitor) structTypeLiteralConversion(callExpr *ast.CallExpr) (string, b
 		return converted, true
 	}
 
+	// Neither type is this package's: the pair's function converts, as between two named ones (foreignUnnamedStructMove.go).
+	if v.foreignUnnamedStructPair(structType, v.info.TypeOf(arg)) {
+		return v.foreignStructMoveCall(structType, v.info.TypeOf(arg), v.convExpr(arg, nil))
+	}
+
 	// An operand of the SAME unnamed type under another lift is cast as well (recordStructLiftMove).
 	v.structLiftCasts = append(v.structLiftCasts, [2]types.Type{v.info.TypeOf(arg), structType})
 
