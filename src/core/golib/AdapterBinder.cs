@@ -546,8 +546,7 @@ namespace go;
                     return false;
 
                 // The assertion holds, as in Go. A variadic method that no delegate can be bound to is refused by name where it is called.
-                atCall ??= new Func<Type, object, Delegate>?[methodNames.Length];
-                atCall[i] = BindAtCall(type => PromotedVariadicBinder(found, type), () => EmbeddedMethodUnavailable(valueType, interfaceType, found.Method));
+                TakeAtCall(i, type => PromotedVariadicBinder(found, type), () => EmbeddedMethodUnavailable(valueType, interfaceType, found.Method));
                 continue;
             }
 
@@ -575,8 +574,7 @@ namespace go;
                 if (!typedAtCall)
                     return false;
 
-                atCall ??= new Func<Type, object, Delegate>?[methodNames.Length];
-                atCall[i] = BindAtCall(type => VariadicBinder(element, isPointer, bound, byPtr, type), () => EmbeddedMethodUnavailable(valueType, interfaceType, bound));
+                TakeAtCall(i, type => VariadicBinder(element, isPointer, bound, byPtr, type), () => EmbeddedMethodUnavailable(valueType, interfaceType, bound));
                 continue;
             }
 
@@ -590,6 +588,12 @@ namespace go;
 
         binding = new GoShellBinding(invokers, dereference, valueMethods, isPointer ? valueType : null, variadic, embedded, atCall);
         return true;
+
+        void TakeAtCall(int index, Func<Type, Func<object, Delegate>?> binder, Func<PanicException> unavailable)
+        {
+            atCall ??= new Func<Type, object, Delegate>?[methodNames.Length];
+            atCall[index] = BindAtCall(binder, unavailable);
+        }
     }
 
     private static GoTypeExtensions.EmbeddedMethod? EmbeddedMethodOf(Type interfaceType, string name, Type element, bool isPointer)
