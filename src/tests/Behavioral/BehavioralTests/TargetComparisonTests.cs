@@ -3211,6 +3211,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckNilIntoAnyTuples() => CheckTarget("NilIntoAnyTuples");
 
     [TestMethod]
+    public void CheckNilMapAndChannelOverBytes() => CheckTarget("NilMapAndChannelOverBytes");
+
+    [TestMethod]
     public void CheckNilMapKey() => CheckTarget("NilMapKey");
 
     [TestMethod]

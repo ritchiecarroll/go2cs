@@ -3161,6 +3161,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckNilIntoAnyTuples() => CheckTarget("NilIntoAnyTuples");
 
     [TestMethod]
+    public void CheckNilMapAndChannelOverBytes() => CheckTarget("NilMapAndChannelOverBytes");
+
+    [TestMethod]
     public void CheckNilMapKey() => CheckTarget("NilMapKey");
 
     [TestMethod]
