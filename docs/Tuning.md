@@ -299,14 +299,20 @@ ReadyToRun publish and 21% smaller as Native AOT.
 - **`full` is your own choice, and it can go wrong with no error.** It also removes members of your own C# classes that
   only a library reaches by reflection: Newtonsoft.Json then writes `{}` for a class with values in it. On the README
   walkthrough's program it saved about 1% more.
+- **Native AOT has limits of its own for such libraries, in any .NET program.** Dapper writes code at run time and fails
+  there. Newtonsoft.Json reads lists, arrays and dictionaries into your classes, but not a `HashSet<T>`,
+  `ObservableCollection<T>`, `SortedDictionary<K, V>` or `Queue<T>`. Keeping the `go.*` packages whole does not change this.
 - **Delete the program's `obj` folder when you change one of these on the command line.** The .NET SDK does not trim
   again when only a property changed, so a second ReadyToRun publish can silently be the first one again.
 <!-- 2026-12-27 (i9 seat claude/i9-trimmable-packages). The mark: src/core/Directory.Build.props; the switch: golib's
-     buildTransitive/go.lib.trim.targets. Sizes, win-x64, SDK 10.0.405, bytes without .pdb: ReadyToRun 106,695,913 ->
-     95,159,292 (full 94,545,636); Native AOT 263,602,688 -> 209,231,872 (full 207,012,864). The libraries: seen in
+     buildTransitive/go.lib.trim.targets. Sizes, win-x64, SDK 10.0.405, bytes without .pdb: ReadyToRun 106,831,081 ->
+     95,343,612, Native AOT 271,438,848 -> 215,661,568, on master c0e9d4a44d with this change; full against partial was read
+     before that merge, 94,545,636 to 95,159,292 and 207,012,864 to 209,231,872. The libraries: seen in
      docs/phase4/DATA-trim-modes.md and held by src/tests/TrimLibraries. The obj folder: Microsoft.NET.ILLink.targets
      (10.0.16) runs _RunILLink by Inputs/Outputs, which hold files and no property; three publishes of one program with
-     partial, partial + GoTrimPackages=false and full gave the same 93,809,432 bytes. Native AOT writes its settings to a
+     partial, partial + GoTrimPackages=false and full gave the same 93,809,432 bytes. The collections: Native AOT,
+     linux-x64 and win-x64, 13 shapes read by Newtonsoft.Json 13.0.3; the four fail in a plain .NET program and with the
+     packages whole. List<T> fails in a plain .NET program for linux-x64 only; golib's GoTypeRegistry keeps its constructor. Native AOT writes its settings to a
      response file that is an input, so it does run again. -->
 
 <a id="native-aot-debug-symbols"></a>
