@@ -155,6 +155,13 @@ internal static class NativeDerivation
                 continue;
             }
 
+            // A field of a struct laid over a Go value's bytes, `&h.rows` with h over a []byte: the struct's own pointer was derived from it.
+            if (kept is INativeIdentity { NativeIdentityOrZero: not 0 } and IFieldHolder { FieldSource: { } over })
+            {
+                kept = over;
+                continue;
+            }
+
             // A slice over a field of a struct that holds references: the hold answers for the field's bytes.
             if (kept is FieldHold field)
                 return field;
