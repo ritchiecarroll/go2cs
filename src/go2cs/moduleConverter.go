@@ -288,8 +288,8 @@ func (m *ModuleConverter) ConvertModule(moduleDir string) (result error) {
 	//    GoStdLibVersion default for the go.* NuGet PackageReferences under -recurse=nuget.
 	m.generateRecurseBuildFiles()
 
-	// Everything else is written; a refused or failed package still makes the run fail (recurseRefusal.go).
-	return m.runError()
+	// Everything else is written; a refused or failed package still makes the run fail (finishRun, recurseRefusal.go).
+	return m.finishRun()
 }
 
 // closureLoaderEnv is the environment of every load that discovers the module's closure, the production one
