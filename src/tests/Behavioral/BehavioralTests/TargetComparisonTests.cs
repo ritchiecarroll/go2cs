@@ -1732,6 +1732,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckGenericNegation() => CheckTarget("GenericNegation");
 
     [TestMethod]
+    public void CheckGenericNilArguments() => CheckTarget("GenericNilArguments");
+
+    [TestMethod]
     public void CheckGenericPointerInterfaceImpl() => CheckTarget("GenericPointerInterfaceImpl");
 
     [TestMethod]

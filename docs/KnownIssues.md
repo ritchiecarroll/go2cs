@@ -10649,6 +10649,23 @@ Tracked in [#45](https://github.com/ritchiecarroll/go2cs/issues/45).
      beside go1.26.12, 26 of the first 33 wrong before the cure, none after (earlierTargetStoresMap).
      Guard: behavioral row WholeValueAndItsParts. -->
 
+## <a id="nil-for-a-pointer-parameter-of-a-generic-function-does-not-build-in-two-forms"></a>With go2cs 1.26.12.2 or earlier, `nil` for a pointer parameter of a generic function does not build in two forms {#nil-for-a-pointer-parameter-of-a-generic-function-does-not-build-in-two-forms}
+
+```go
+func store[T any](p *T, x T)     { *p = x }
+func first[T any](a *[2]T, or T) T { if a == nil { return or }; return a[0] }
+
+defer store(nil, 1) // CS0411, the same with go
+first(nil, 2)       // CS0246, or CS0030 inside a generic function
+```
+
+The first concerns a function that reads or writes through its pointer, in a deferred or spawned call. The second concerns a pointer
+to an array whose element type is the function's type parameter, in every call.
+
+**Fixed in a release after 1.26.12.2.** On an older one pass a variable: `var p *int` and then `defer store(p, 1)`.
+<!-- 2026-12-28 (P5, claude/p5-generic-nil-argument). Found with probes beside the row of J505. The array form was written with the
+     callee's own parameter type, ж<array<T>>, where the call has given T another type. Guard: behavioral row GenericNilArguments. -->
+
 ## <a id="a-range-loop-or-a-select-that-stores-through-a-pointer-to-an-unnamed-struct-does-not-build"></a>With go2cs 1.26.12.1 or earlier, a range loop or a `select` that stores through a pointer to an unnamed struct does not build {#a-range-loop-or-a-select-that-stores-through-a-pointer-to-an-unnamed-struct-does-not-build}
 
 **Symptom.** A range clause or a `select` receive stores into a field of a pointer to an unnamed struct, and the build stops with
