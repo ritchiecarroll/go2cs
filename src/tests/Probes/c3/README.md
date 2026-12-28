@@ -38,6 +38,7 @@ commit. With `--known` it prints only what differs from `known.txt`. The program
 | `ovl.py <first> <programs> <layouts>` | Random structs laid over a byte slice (issues 222 and 226): arrays, arrays of arrays, defined types, nested and embedded; reads, stores, copies, methods, maps. A few programs of a hundred do not build with Go | 5000 to 5530 on 2026-12-28 |
 | `ovm.py <first> <programs> <layouts>` | The same structs as variables and elements, seen as bytes, with pointers moved to a field | 100 to 280 |
 | `places.py <first> <count> [layouts]` | The places in a random struct: their numbers, `==` and map entries of pointers made in seven ways, stores through one and loads through the other; see below | 1 to 12 |
+| `reflarm.py <first> <count> [layouts]` | The library through a POINTER to a random struct: `%v`, binary, json, xml, gob, DeepEqual, and reflection's stores and addresses. Line by line, as `places.py` | 1 to 14 on 2026-12-28, 11,089 checks |
 | `embi.py` | Every interface of Go's library embedded in a struct, by value, through a pointer, one struct further up and under a defined type | 182 interfaces |
 | `embs.py` | Every other type of the library with methods, by value and by pointer, with the number of its methods | 652 types |
 
