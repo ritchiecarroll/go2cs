@@ -53,6 +53,26 @@ func (i *Impl) Nest(x interface {
 	return x.In(List{1, 2, 3}).Len()
 }
 
+// Pair is generic, and a struct or an interface without a name is its argument.
+type Pair[A, B any] struct {
+	A A
+	B B
+}
+
+func (p Pair[A, B]) First() A { return p.A }
+
+type Table struct {
+	P *Pair[struct{ X int }, map[string]struct{ X int }]
+}
+
+func NewTable() Table {
+	return Table{&Pair[struct{ X int }, map[string]struct{ X int }]{struct{ X int }{3}, map[string]struct{ X int }{"k": {4}}}}
+}
+func Pairs() []Pair[struct{ X int }, interface{ Len() int }] {
+	return []Pair[struct{ X int }, interface{ Len() int }]{{struct{ X int }{1}, List{1, 2}}}
+}
+func Take(p Pair[struct{ X int }, int]) int { return p.A.X + p.B }
+
 type List []int
 
 func (l List) Len() int                                           { return len(l) }

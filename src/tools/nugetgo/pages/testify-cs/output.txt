@@ -1,0 +1,5 @@
+	Error Trace:	
+	Error:      	"Hello, Ann" does not contain "Bob"
+	Messages:   	the greeting names the guest
+
+1 of 2 checks failed

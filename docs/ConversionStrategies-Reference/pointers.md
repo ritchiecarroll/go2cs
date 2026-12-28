@@ -1580,7 +1580,7 @@ returned, the target of a tuple assignment, any other word into a map, a channel
 the first word of a struct or an array, read or written. It is emitted as the conversion of any other pointer is, and golib
 answers a pointer to the variable, through which `LoadWord`, `StoreWord` and the atomic functions read and write it:
 
-<!-- source: src/tests/Behavioral/UnsafePointerKeptSlot/main.cs.target:224-225 -->
+<!-- source: src/tests/Behavioral/UnsafePointerKeptSlot/main.cs.target:229-230 -->
 ```csharp
         var a = @unsafe.Pointer.To<@unsafe.Pointer>(@unsafe.Pointer.FromBox(Ꮡp));
         @unsafe.Pointer.StoreWord(a, @unsafe.Pointer.FromPinnedBox(Ꮡy));
@@ -2181,7 +2181,7 @@ Kubernetes' conversion-gen converts a slice by its header when the two element t
 		in := ConfigA{Env: live()}
 		out := *(*[]EnvB)(unsafe.Pointer(&in.Env))
 ```
-<!-- source: src/tests/Behavioral/UnsafeSliceElementView/main.cs.target:152-153 -->
+<!-- source: src/tests/Behavioral/UnsafeSliceElementView/main.cs.target:155-156 -->
 ```csharp
         ref var @in = ref heap<ConfigA>(new ConfigA(Env: live()), out var Ꮡin);
         var @out = ~Ꮡin.ᏑEnv.Reinterpret<slice<EnvA>, slice<EnvB>>();
@@ -3889,7 +3889,7 @@ spells them: `rec.Kind = x`, `rec.Off += 1`, `rec.In.X`. Such a pointer may alia
 the struct's CLR layout is not Go's (the CLR places the reference first), so neither the whole-value read
 `rec.Value` nor the field's CLR slot can serve the site.
 
-<!-- source: src/tests/Behavioral/FieldAccessReinterpret/main.go:34-77 -->
+<!-- source: src/tests/Behavioral/FieldAccessReinterpret/main.go:36-91 -->
 ```go
 type record struct {
 	Kind   uint32
@@ -3910,7 +3910,7 @@ type record struct {
 	n := copy(rec.Path[2:], []uint16{0x0c0d})
 	rec.B = 0x1112
 ```
-<!-- source: src/tests/Behavioral/FieldAccessReinterpret/main.cs.target:12-61 -->
+<!-- source: src/tests/Behavioral/FieldAccessReinterpret/main.cs.target:12-74 -->
 ```csharp
 partial class main_package {
 …
@@ -3921,9 +3921,22 @@ partial class main_package {
     rec.Length = 0x0506;
     rec.Off = 7;
     rec.Off += 1;
-    rec.of(main_package.Δrecord.ᏑPath).ElementRef(1) = 0x0a0b;
-    nint n = copy(rec.of(main_package.Δrecord.ᏑPath).slice(2), slice<uint16>([0x0c0d]));
+    rec.Path[1] = 0x0a0b;
+    nint n = copy(ref rec.Path, 2, 4, slice<uint16>([0x0c0d]));
     rec.tail.B = 0x1112;
+```
+
+`record` holds its array inline, because every use its package makes of `Path` allows it
+([inline arrays](slices-and-arrays.md#a-struct-read-from-native-memory-holds-its-arrays-inline-and-seeds-make-two-packages-agree)). A struct whose array stays outside,
+since the package keeps `&out.Path`, reaches the elements through a view of the field:
+
+<!-- source: src/tests/Behavioral/FieldAccessReinterpret/main.cs.target:83-87 -->
+```csharp
+    var @out = Ꮡ(other, 0).Reinterpret<byte, outside>();
+    var whole = @out.ᏑPath;
+    @out.Kind = 0x01020304;
+    @out.of(outside.ᏑPath).ElementRef(1) = 0x0a0b;
+    nint m = copy(@out.of(outside.ᏑPath).slice(2), slice<uint16>([0x0c0d]));
 ```
 
 `rec.Kind` is a C# 14 extension PROPERTY on `ж<Δrecord>` that go2cs-gen emits, a `ref` with `ж<T>.field`'s two
@@ -3978,7 +3991,8 @@ collision-named field.
   record to make them `internal`, so each is a private type nested in the package class, which the generated
   extension class cannot name. A field promoted into such a struct keeps the dereference.
 - **An element of an array field**, `p.arr[i]`, emits `p.of(T.Ꮡarr).ElementRef(i)`, and a slice of one,
-  `p.arr[lo:hi]`, emits `p.of(T.Ꮡarr).slice(lo, hi)`: the field view is a native window over native memory
+  `p.arr[lo:hi]`, emits `p.of(T.Ꮡarr).slice(lo, hi)`, where the struct keeps the array outside; an array held inline is
+  indexed as in Go, `p.arr[i]`. The field view is a native window over native memory
   ([An element pointer reinterpreted as an array pointer](#an-element-pointer-reinterpreted-as-an-array-pointer-aliases-the-elements-storage)).
 - **A field promoted through value embeds** walks them by name, `rec.tail.B` (Go's own explicit spelling of
   `rec.B`); the embed's property is its `ref` accessor's. A field promoted through a POINTER embed lives in
@@ -4155,7 +4169,7 @@ or a callee local whose every assignment is that form. This is os's `TestRootSym
 `readSymlinkReparseData` returns a `*windows.SymbolicLinkReparseBuffer` over the `[N]byte` that
 `DeviceIoControl` fills, and the caller reads `osRDB.Flags`.
 
-<!-- source: src/tests/Behavioral/FieldAccessReinterpret/main.go:52-63, 90-97 -->
+<!-- source: src/tests/Behavioral/FieldAccessReinterpret/main.go:66-122 -->
 ```go
 func readReparse(flags uint32, fail bool) (*reparse, error) {
 	var buf [64]byte
@@ -4179,7 +4193,7 @@ func readReparse(flags uint32, fail bool) (*reparse, error) {
 	runtime.GC()
 	fmt.Println("returned:", got.Flags, got.Path[0], err)
 ```
-<!-- source: src/tests/Behavioral/FieldAccessReinterpret/main.cs.target:74-81 -->
+<!-- source: src/tests/Behavioral/FieldAccessReinterpret/main.cs.target:98-105 -->
 ```csharp
     var (got, err) = readReparse(0x0201, false);
 
@@ -5297,10 +5311,11 @@ that is also called with `&m` reads `m` the same way. A function no view reaches
 `ref array<E>` at every call, and both read the pointer's array value once. A view has none to read, so that read
 panics by name. Reading through the pointer works for every kind of pointer the parameter can hold.
 
-**Limits.** The calls followed are the package's own direct calls of its functions and methods. A view passed
-from another package, through a function value, a method value or an interface, or stored in a struct field
-first, reaches a parameter that opens with the value alias, which panics by name. Over a struct that holds a
-reference, a slice of the view and an element's address panic by name, as for the view itself. See
+**Limits.** They hold for one kind of view, a field of a struct that also holds a reference or an array; a view with an
+address reads as an ordinary array wherever it goes. The calls followed are the package's own direct calls of its functions
+and methods. A view passed from another package, through a function value, a method value or an interface, or stored in a
+struct field first, reaches a parameter that opens with the value alias, which panics by name, and so do a slice of the
+view and an element's address. See
 [the Known issues entry](../KnownIssues.md#an-array-view-passed-to-a-parameter-is-read-in-place-only-within-its-own-package).
 <!-- 2026-12-16, P6 sha3 seat (claude/p6-sha3-native-array off master 2fee9c02ae), COORD ruling 20261216T082307Z.
      Design: docs/phase4/DESIGN-array-pointer-doors.md section 24. Before it the callee read `.Value` through a

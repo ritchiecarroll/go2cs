@@ -133,6 +133,8 @@ internal static void main() {
 } // end main_package
 ```
 
+Why `heap` and `Ꮡwg`? [What the C# shows that Go does for you](Features.md#what-the-c-shows-that-go-does-for-you).
+
 More of it: [files of the Go standard library beside their Go](Features.md#real-standard-library-conversions-side-by-side).
 
 ## 📰 NEWS

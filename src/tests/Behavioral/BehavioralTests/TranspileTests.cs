@@ -2110,6 +2110,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckInlineArrayFields() => CheckTarget("InlineArrayFields");
 
     [TestMethod]
+    public void CheckInlineArrayWholeUses() => CheckTarget("InlineArrayWholeUses");
+
+    [TestMethod]
     public void CheckInlineConstraintLift() => CheckTarget("InlineConstraintLift");
 
     [TestMethod]
@@ -5360,6 +5363,9 @@ public class A1_TranspileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckWaitGroupReuse() => CheckTarget("WaitGroupReuse");
+
+    [TestMethod]
+    public void CheckWaitGroupValue() => CheckTarget("WaitGroupValue");
 
     [TestMethod]
     public void CheckWholeValueAndItsParts() => CheckTarget("WholeValueAndItsParts");

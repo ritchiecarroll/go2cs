@@ -103,9 +103,10 @@ func (v *Visitor) collectInlineArrayValueReads() map[ast.Expr]*types.Array {
 			for i, target := range node.Lhs {
 				keep(target)
 
-				// A store of one inline array into another is not spelled (docs/KnownIssues.md), and keeps its form.
-				if len(node.Lhs) == len(node.Rhs) && v.isInlineArrayExpr(target) {
+				// One inline array stored into another is the member already, and a C# copy of it is Go's copy.
+				if len(node.Lhs) == len(node.Rhs) && v.isInlineArrayExpr(target) && v.isInlineArrayExpr(node.Rhs[i]) {
 					keep(node.Rhs[i])
+					reads[ast.Unparen(node.Rhs[i])] = nil
 				}
 			}
 		case *ast.CallExpr:

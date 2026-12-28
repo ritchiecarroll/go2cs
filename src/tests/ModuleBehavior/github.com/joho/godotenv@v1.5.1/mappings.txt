@@ -1,0 +1,2 @@
+# module-path	nuget-id	status	source-repo	registered	contact
+github.com/joho/godotenv	nugetgo.github.com.joho.godotenv	community	https://github.com/ritchiecarroll/godotenv-cs	2026-12-26	ritchiecarroll

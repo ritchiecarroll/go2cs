@@ -57,7 +57,6 @@ using static go.main_package;
 [assembly: GoDynamicTypeLift("7374727563747b496e6e6572206d61705b7374727563747b4420696e747d5d7374727563747b45205b325d7374727563747b4620696e747d7d7d", "tree_kidsᴛ1")]
 [assembly: GoDynamicTypeLift("7374727563747b4c20676f3263732f556e6e616d65645479706573496e54797065732e6c6f63616c7d", "packages_typeᴛ5")]
 [assembly: GoDynamicTypeLift("7374727563747b4c20696e743b205220696e747d", "tree_kids")]
-[assembly: GoDynamicTypeLift("7374727563747b4e20696e747d", "_ᴛ1")]
 [assembly: GoDynamicTypeLift("7374727563747b4e616d6520737472696e677d", "packages_typeᴛ1")]
 [assembly: GoDynamicTypeLift("7374727563747b5520696e747d", "packages_typeᴛ3_F")]
 [assembly: GoDynamicTypeLift("7374727563747b5620696e747d", "packages_typeᴛ4")]
@@ -117,7 +116,7 @@ using static go.main_package;
 [assembly: GoPositionMap("generic_structs.go", "generic_structs.cs", "ABsasoKUgoIADgaigoKCgoKCgoamgqaCgoIACgaigoKCpoKCgoKCABoUsoKCgqaCgoI=")]
 [assembly: GoPositionMap("main.go", "main.cs", "yIKCgoKCgoKCgoKCgg==")]
 [assembly: GoPositionMap("members.go", "members.cs", "ABgiABwklJTCgpSmsoLmggAXBoKCgoKUiIKCgpKCgoKCgoKCgpKCkoKCgoKCgpaCgoiClIKCsoKUgoKC6oKCgoKCgoKC", "79-79:1;90-97:2", "", "140=Invoke/1/1/7")]
-[assembly: GoPositionMap("packages.go", "packages.cs", "AA8eoP6CgriyguYAHQSCgoKCgoKCgqaCgoKUgoKCgoKCooKCgpS0pISChg==", "41-45:1")]
+[assembly: GoPositionMap("packages.go", "packages.cs", "AA8eoP6CgriygqYAHQSCgoKCgoKCgqaCgoKUgoKCgoKCooKCgpS0pISChg==", "41-45:1")]
 [assembly: GoPositionMap("shapes.go", "shapes.cs", "ACc+lNSgAA4WgoKClAAuCIKCgoKChoKCgoKCgpSCgpSCgpSCgoKCgoKCgoKCgoKUgoKGgoaC")]
 // </GoSourcePositionMaps>
 
@@ -142,7 +141,6 @@ public static partial class main_package
     internal partial interface ng_type {}
     internal partial interface setters_type {}
     internal partial interface shapes_vᴛ10 {}
-    internal partial struct _ᴛ1 {}
     [GoValueClone("v")] internal partial struct box<T> {}
     [GoValueClone("Box")] internal partial struct embeds<T> {}
     [GoValueClone("L")] internal partial struct embeds_Two<T> {}

@@ -311,7 +311,10 @@ public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>,
         checkArrayConversionLength(source.Length, length);
 
         // A nil/zero slice with length 0 has no backing to window — the empty array is the whole
-        // of what the conversion can address. A native-backed slice has none either (ArrayWindows.cs).
+        // of what the conversion can address. A native-backed slice has none either: the array is over its memory.
+        if (source.IsNativeBacked && length > 0 && !RuntimeHelpers.IsReferenceOrContainsReferences<T>())
+            return OverMemory(source.NativeElementAddress(0), (int)length, NativeSliceAnchors<T>.Of(source));
+
         return source.m_array is null || source.IsNativeBacked && NativeSliceArrays.RefuseUnlessEmpty(source, length)
             ? new array<T>([], 0, 0)
             : new array<T>(source.m_array, (int)source.Low, (int)length);
@@ -538,7 +541,7 @@ public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>,
     // For an ALIAS window it is likewise the raw storage — the identity every address question is
     // asked about — so a consumer walking elements through it must add Low (ж<T>.CanonicalElement
     // does; everything else in the corpus holds a full-window array, where Low is 0).
-    public T[] Source => m_array;
+    public T[] Source => m_low < 0 ? throw NoBacking() : m_array;
 
     /// <summary>
     /// Gets the offset of this array's first element inside <see cref="Source"/> — nonzero only for
@@ -552,7 +555,7 @@ public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>,
     // true zero `[N]T` has N zeroed elements, but the declared length only exists where a
     // constructor or field initializer ran; empty is the closest zero-value behavior a bare
     // `default` can have, and any index into it panics Go-style rather than crashing the host.)
-    private T[] Backing => m_array ?? [];
+    private T[] Backing => m_low < 0 ? throw NoBacking() : m_array ?? [];
 
     public Span<T> ꓸꓸꓸ => ToSpan(); // Spread operator
 
@@ -567,10 +570,10 @@ public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>,
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         get
         {
-            if (index < 0 || index >= m_length)
+            if ((uint)index >= (uint)m_length)
                 throw RuntimeErrorPanic.IndexOutOfRange(index, m_length);
 
-            return ref Backing[m_low + index];
+            return ref ElementAt(m_array, m_low, index);
         }
     }
 
@@ -579,10 +582,10 @@ public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>,
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         get
         {
-            if (index < 0 || index >= m_length)
+            if ((nuint)index >= (uint)m_length)
                 throw RuntimeErrorPanic.IndexOutOfRange(index, m_length);
 
-            return ref Backing[m_low + (int)index];
+            return ref ElementAt(m_array, m_low, (int)index);
         }
     }
 
@@ -598,7 +601,7 @@ public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>,
             if (index >= (ulong)m_length)
                 throw RuntimeErrorPanic.IndexOutOfRange(index, m_length);
 
-            return ref Backing[m_low + (int)index];
+            return ref ElementAt(m_array, m_low, (int)index);
         }
     }
 
@@ -622,7 +625,7 @@ public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>,
         // has cap 4. Identical to the previous unbounded form for every full-window array (there
         // the array IS the backing); it is an Alias window that would otherwise report the rest of
         // the slice it aliases as spare capacity.
-        return new slice<T>(Backing, m_low + start, m_low + start + length, m_low + m_length);
+        return m_low < 0 ? MemorySlice(start, length) : new slice<T>(Backing, m_low + start, m_low + start + length, m_low + m_length);
     }
 
     public slice<T> Slice(nint start, nint length)
@@ -632,6 +635,9 @@ public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>,
 
     public int IndexOf(in T item)
     {
+        if (m_low < 0)
+            return Array.IndexOf(ToArray(), item);
+
         int index = Array.IndexOf(Backing, item, m_low, m_length);
         return index >= 0 ? index - m_low : -1;
     }
@@ -648,6 +654,9 @@ public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>,
     {
         get
         {
+            if (m_low < 0)
+                return ToArray();
+
             T[] backing = Backing;
             return m_low == 0 && m_length == backing.Length ? backing : AllocationCounter.CopyOf<T>(backing.AsSpan(m_low, m_length));
         }
@@ -665,7 +674,7 @@ public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>,
 
     public Span<T> ToSpan()
     {
-        return new Span<T>(Backing, m_low, m_length);
+        return SpanOf(m_array, m_low, m_length);
     }
 
     // Whether a by-value copy of this array must RE-COPY each element, decided once per T. An
@@ -795,7 +804,7 @@ public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>,
         if (!builtin.ZeroIsDefault<T>())
         {
             for (int i = 0; i < m_length; i++)
-                zero.m_array[i] = builtin.GoZero(Backing[m_low + i]);
+                zero.m_array[i] = builtin.GoZero(this[i]);
         }
 
         return zero;
@@ -884,22 +893,21 @@ public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>,
     [Serializable]
     [EditorBrowsable(EditorBrowsableState.Never)] public struct RangeEnumerator : IEnumerator<(nint, T)>
     {
-        private readonly T[] m_backing;
-        private readonly nint m_low;
+        private readonly T[]? m_backing;
+        private readonly nint m_low; // of a memory window, the complement of its address (RangeElement)
         private readonly nint m_length;
         private nint m_current;
 
         internal RangeEnumerator(array<T> array)
         {
-            // Backing, not m_array: `default(array<T>)` ran no constructor, so its backing is null and
-            // its length is 0 — the same null-safe empty view every other read takes.
-            m_backing = array.Backing;
-            m_low = array.m_low;
+            // `default(array<T>)` ran no constructor: its backing is null and its length is 0.
+            m_backing = array.m_array;
+            m_low = array.IsMemoryWindow ? ~(nint)array.MemoryAddress : array.m_low;
             m_length = array.m_length;
             m_current = -1;
         }
 
-        public readonly (nint, T) Current => (m_current, m_backing[m_low + m_current]);
+        public readonly (nint, T) Current => (m_current, RangeElement(m_backing, m_low, m_current));
 
         readonly object? IEnumerator.Current => Current;
 
@@ -973,13 +981,13 @@ public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>,
     /// </summary>
     [EditorBrowsable(EditorBrowsableState.Never)] public readonly struct RangeSnapshot
     {
-        private readonly T[] m_backing;
+        private readonly T[]? m_backing;
         private readonly int m_low;
         private readonly int m_length;
 
         internal RangeSnapshot(array<T> array)
         {
-            m_backing = array.Backing;
+            m_backing = array.m_array;
             m_low = array.m_low;
             m_length = array.m_length;
         }
@@ -1007,7 +1015,7 @@ public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>,
         private readonly nint m_length;
         private nint m_current;
 
-        internal SnapshotEnumerator(T[] backing, int low, int length)
+        internal SnapshotEnumerator(T[]? backing, int low, int length)
         {
             m_length = length;
             m_current = -1;
@@ -1022,7 +1030,7 @@ public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>,
 
             T[] buffer = ArrayPool<T>.Shared.Rent(length);
 
-            new ReadOnlySpan<T>(backing, low, length).CopyTo(buffer);
+            ((ReadOnlySpan<T>)SpanOf(backing, low, length)).CopyTo(buffer);
 
             // The same deep element copy Clone takes, for the same reason and under the same
             // per-T decision: a nested array element is a struct over shared backing, so a shallow
@@ -1266,7 +1274,7 @@ public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>,
         return Clone();
     }
 
-    Array IArray.Source => m_array;
+    Array IArray.Source => Source;
 
     object? IArray.this[nint index]
     {

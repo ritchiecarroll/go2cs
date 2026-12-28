@@ -32,7 +32,7 @@ public abstract partial class ж<T>
     // Whether T is a Go fixed array: array<E>, or a defined type over one. Written out, and asked before each call of the
     // methods below, so that every other pointee pays nothing: the compiler decides a type test of a value type's own box,
     // in Native AOT too, where a static readonly field per T is a class check and a load.
-    private protected static bool IsArrayPointee
+    internal static bool IsArrayPointee
     {
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         get => typeof(T).IsValueType && (object?)default(T) is IArray && !((object?)default(T) is ISlice);
@@ -54,7 +54,7 @@ public abstract partial class ж<T>
 
         array = s_publishArrayBacking ? publishArrayBacking(new AnyElementArrayViewCheck(), ref ValueSlot) : (IArray)ValueSlot!;
 
-        if (array.Source is not { } source)
+        if (array.IsMemoryWindow || array.Source is not { } source)
             return false;
 
         backing = source;

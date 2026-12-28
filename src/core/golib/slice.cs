@@ -2445,6 +2445,9 @@ public readonly partial struct slice<T> : ISlice<T>, IList<T>, IReadOnlyList<T>,
     {
         nint offset = array.Low;
 
+        if (array.IsMemoryWindow)
+            return array[..].Reslice(low, high, max);
+
         if (offset == 0 && array.Length == array.m_array.Length)
             return array.m_array.slice(low, high, max);
 

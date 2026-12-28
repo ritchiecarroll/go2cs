@@ -890,6 +890,10 @@
     <Project Path="tests/Behavioral/GenericArrayTypeArgZero/GenericArrayTypeArgZero.csproj" />
     <Project Path="tests/Behavioral/InlineArrayFields/InlineArrayFields.csproj" />
     <Project Path="tests/Behavioral/InlineArrayFields/mreqn/InlineArrayFields.mreqn.csproj" />
+    <Project Path="tests/Behavioral/InlineArrayWholeUses/InlineArrayWholeUses.csproj" />
+    <Project Path="tests/Behavioral/InlineArrayWholeUses/kept/InlineArrayWholeUses.kept.csproj" />
+    <Project Path="tests/Behavioral/InlineArrayWholeUses/sockaddr/InlineArrayWholeUses.sockaddr.csproj" />
+    <Project Path="tests/Behavioral/InlineArrayWholeUses/views/InlineArrayWholeUses.views.csproj" />
     <Project Path="tests/Behavioral/InlineConstraintLift/InlineConstraintLift.csproj" />
     <Project Path="tests/Behavioral/NewExpr/NewExpr.csproj" />
     <Project Path="tests/Behavioral/RawStringLineEndings/RawStringLineEndings.csproj" />
@@ -2635,6 +2639,7 @@
     <Project Path="tests/Behavioral/VersionedImportSiblings/ylib2/ylib.v2.csproj" />
     <Project Path="tests/Behavioral/VersionedImportSiblings/ylib3/ylib.v3.csproj" />
     <Project Path="tests/Behavioral/WaitGroupReuse/WaitGroupReuse.csproj" />
+    <Project Path="tests/Behavioral/WaitGroupValue/WaitGroupValue.csproj" />
     <Project Path="tests/Behavioral/WholeValueAndItsParts/WholeValueAndItsParts.csproj" />
     <Project Path="tests/Behavioral/WideConstMaskInt/WideConstMaskInt.csproj" />
     <Project Path="tests/Behavioral/WindowsCallbackInInit/WindowsCallbackInInit.csproj" />

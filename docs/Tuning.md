@@ -187,6 +187,30 @@ against the default:
      package's loop 5.421 -> 0.848 (0.156); PerfStringMatch hot phase 1,142 -> 725 ms (0.643); PerfStartup and
      PerfTlsHandshake wall inside the band (-0.0%, +0.3%); sizes -18 KB, -23 KB, -29 KB. -->
 
+<a id="start-time-of-a-small-tool"></a>
+
+**A small command-line tool takes half a second to a second to start, where Go takes a few milliseconds.** That is what
+you notice first in a tool that runs for a moment, or that a script or a shell prompt calls often. Publish such a tool before you
+use it. On `linux-x64`, medians of eleven runs:
+
+| Program | Go | `dotnet build` | `dotnet publish -r linux-x64` | the same with `-p:PublishAot=true` |
+|:--|--:|--:|--:|--:|
+| 30 lines, with `fmt` and `strings` | 1 ms | 0.56 s | 0.42 s, 99 MB | 0.22 s, 201 MB |
+| `gron -h` | 3 ms | 1.1 s | 0.78 s, 190 MB | not built |
+| `direnv version` | 3 ms | 1.3 s | 0.88 s, 199 MB | not built |
+
+A plain .NET program that prints one line starts in 0.02 s on the same machine, so the time is go2cs's, not .NET's. A
+[Native AOT](#choosing-a-deployment) publish starts fastest, and its compiler needs time and memory: 5.5 minutes and 6.5 GB for
+the program of 30 lines, on 4 cores. With 16 GB it ran out of memory on gron and direnv.
+
+<!-- Source: C5, 2026-12-28 (COORD's order), linux-x64, 4 cores, 16 GB, .NET 10.0.16, go1.26.12, packages and tool 1.26.12.2 from
+     nuget.org. Ms, median of 11 with min and max: the first page's example, Go 1 (1-4), Debug build 558 (550-594), publish 415
+     (397-485), Native AOT 218 (212-302), its compiler 331 s and a peak of 6,535,560 KB; gron 0.7.1 -h, Go 3, 1116 (1082-1141), 784
+     (765-798), Native AOT stopped after 854 s at a peak of 10,383,220 KB, alone on the machine; direnv 2.38.2 version, Go 3, 1272
+     (1228-1448), 879 (840-922), Native AOT stopped after 1,110 s, with other work beside it. `dotnet hello` 23 (23-25). Sizes
+     without .pdb and .dbg files. GoReadyToRunUserCode did not shorten direnv's start (1,065 against 895 ms, nine runs, on a busy
+     machine). -->
+
 <a id="start-time-with-hundreds-of-packages"></a>
 
 **A tool with hundreds of dependencies takes seconds to start.** Every package a program imports sets itself up before

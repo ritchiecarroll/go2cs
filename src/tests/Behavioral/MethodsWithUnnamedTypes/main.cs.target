@@ -68,6 +68,16 @@ internal static partial void main() {
     var evalᴛ2 = i.Grow(new lib.List(new nint[]{1}.slice()));
     var evalᴛ3 = evalᴛ2.Cap();
     fmt.Println(rows[1].N, evalᴛ1, evalᴛ3);
+    var t = lib.NewTable();
+    t.P.ΔB["z"] = new MethodsWithUnnamedTypes.lib_package.NewTable_type(6);
+    var ps = append(lib.Pairs(), new lib.Pair<MethodsWithUnnamedTypes.lib_package.NewTable_type, MethodsWithUnnamedTypes.lib_package.Backend_x>(ΔA: new MethodsWithUnnamedTypes.lib_package.NewTable_type(2), ΔB: new lib_ListᴠBackend_x(new lib.List(new nint[]{1}.slice()))));
+    ps[0].ΔA = t.P.ΔA;
+    var evalᴛ4 = t.P.First();
+    var evalᴛ5 = ps[0].First();
+    var evalᴛ6 = ps[0].ΔB.Len();
+    var evalᴛ7 = ps[1].ΔB.Len();
+    var evalᴛ8 = lib.Take(new lib.Pair<MethodsWithUnnamedTypes.lib_package.NewTable_type, nint>(ΔA: ps[1].ΔA, ΔB: 5));
+    fmt.Println(evalᴛ4.X, t.P.ΔB["k"].X, t.P.ΔB["z"].X, evalᴛ5.X, ps[1].ΔA.X, evalᴛ6, evalᴛ7, evalᴛ8);
     Local l = ((own)2);
     fmt.Println(l.Take(new lib_ListᴠBackend_x(new lib.List(new nint[]{1, 2}.slice())), new Local_s(3, 1)).Len());
 }

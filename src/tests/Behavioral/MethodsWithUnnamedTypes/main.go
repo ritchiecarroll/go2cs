@@ -1,5 +1,6 @@
 // A method takes and returns structs and interfaces that have no name: a method of another package's interface, called through the
-// interface, through a type parameter that it constrains and on the type itself, with literals that the caller writes.
+// interface, through a type parameter that it constrains and on the type itself, with literals that the caller writes. And one is the
+// type argument of another package's generic type, in a field, a result and a parameter.
 package main
 
 import (
@@ -57,6 +58,11 @@ func main() {
 	through(i)
 	rows, _ := i.Rows(1)
 	fmt.Println(rows[1].N, i.Add(struct{ K int }{5}), i.Grow(lib.List{1}).Cap())
+	t := lib.NewTable()
+	t.P.B["z"] = struct{ X int }{6}
+	ps := append(lib.Pairs(), lib.Pair[struct{ X int }, interface{ Len() int }]{A: struct{ X int }{2}, B: lib.List{1}})
+	ps[0].A = t.P.A
+	fmt.Println(t.P.First().X, t.P.B["k"].X, t.P.B["z"].X, ps[0].First().X, ps[1].A.X, ps[0].B.Len(), ps[1].B.Len(), lib.Take(lib.Pair[struct{ X int }, int]{A: ps[1].A, B: 5}))
 	var l Local = own(2)
 	fmt.Println(l.Take(lib.List{1, 2}, struct{ A, B int }{3, 1}).Len())
 }
