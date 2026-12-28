@@ -8,8 +8,9 @@ Issues fixed in 1.26.12.2 that remain only in earlier releases are at the end of
 [Issues in older versions](#issues-in-older-versions).
 
 **To find your case,** search this page for the number or the words of your error, such as `CS0246` or `no implementation reached`.
-Three that you may meet first:
+Four that you may meet first:
 
+- [A deleted or renamed Go file](#the-c-of-a-deleted-or-renamed-go-file-stays-in-the-program) still acts in the C# after you convert again.
 - [`error NU1107`](#a-nugetgo-package-built-on-126103-beside-the-go-126111-packages-fails-at-restore) in a program that built before.
 - [`fzf`](#fzf-stops-at-every-start-or-at-a-name-outside-ascii), or another program with assembly, stops at every start.
 - [`Insufficient memory`](#in-a-container-a-native-aot-publish-can-end-with-insufficient-memory) after many minutes of a native publish.
@@ -45,6 +46,20 @@ Three that you may meet first:
      - Δ-led names: the refusal is master only (merge e25362aedc, train 4); 1.26.11.1 converts them and drops the Δ
        silently; "Fix owed" restated as still open (the three golib projections are unchanged at 97cca467a2);
      - runtime.Caller: tests compiled unoptimized is master only (GoTestOptimize absent at the tag). -->
+
+## <a id="the-c-of-a-deleted-or-renamed-go-file-stays-in-the-program"></a>The C# of a deleted or renamed Go file stays in the program
+
+**Symptom.** You convert a program, delete or rename one of its Go files, and convert again into the same folder. The C# file of the
+old one is still there, and the build takes it. What was deleted still acts, with no error: after a file with a `String` method is gone,
+Go prints `5` and the C# still prints the method's text. A renamed file stops the build with `CS0111`: its
+functions are declared twice, once in each file.
+
+**Workaround.** After you delete or rename a Go file, convert into a new folder. Or delete the C# file of the same name in the output,
+`text.cs` for `text.go`.
+
+<!-- 2026-12-28, lane C5 (COORD's order: what a newcomer meets). 1.26.12.2 from nuget.org, linux-x64, go2cs -recurse=nuget: text.go with
+     func (m money) String() deleted, exit 0, Go prints 5 and the C# "five euros"; main.go renamed to app.go: CS0111 on main. An init
+     function of the deleted file is not run. Cured on claude/c5-newcomers-ten 6d6ce01bf6 for the next release. -->
 
 ## <a id="an-interfaces-type-and-data-words-through-unsafe-have-four-limits"></a>An interface's Type and Data words through `unsafe` have four limits
 
