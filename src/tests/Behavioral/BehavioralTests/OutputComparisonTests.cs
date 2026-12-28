@@ -4691,6 +4691,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckSwitchPointerSentinelCase() => CheckTarget("SwitchPointerSentinelCase");
 
     [TestMethod]
+    public void CheckSwitchStringLabels() => CheckTarget("SwitchStringLabels");
+
+    [TestMethod]
     public void CheckSwitchStringLiteralTag() => CheckTarget("SwitchStringLiteralTag");
 
     [TestMethod]

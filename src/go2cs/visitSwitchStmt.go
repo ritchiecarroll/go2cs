@@ -742,7 +742,8 @@ func (v *Visitor) visitSwitchStmtCore(switchStmt *ast.SwitchStmt, label string) 
 					labelExpr = v.structCastOf(labelCast, expr, labelExpr)
 				}
 
-				if tagIsInterface {
+				// golib's AreEqual takes the bytes of a string label as they are, so nothing is made of them at each test.
+				if tagIsInterface && !(needAreEqualClose && rendersAsStringSpan(expr, labelExpr)) {
 					labelExpr = v.applyUntypedConstBoxCast(expr, labelExpr)
 				}
 
@@ -765,6 +766,12 @@ func (v *Visitor) visitSwitchStmtCore(switchStmt *ast.SwitchStmt, label string) 
 						labelExpr = v.castNamedUntypedStringConst(expr, labelExpr)
 					case *ast.CallExpr:
 					default:
+						// A string literal is a span of bytes, which the wrapper's own `==` takes: the comparison that
+						// `t == "get"` gets outside a switch, and no string is made at each test.
+						if rendersAsStringSpan(expr, labelExpr) {
+							break
+						}
+
 						if tv, ok := v.info.Types[expr]; ok && tv.Value != nil {
 							// getCSharpTypeName resolves lazily HERE — resolving it at switch entry
 							// registers a file-local import alias for a cross-package tag type

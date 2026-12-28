@@ -4765,6 +4765,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckSwitchPointerSentinelCase() => CheckTarget("SwitchPointerSentinelCase");
 
     [TestMethod]
+    public void CheckSwitchStringLabels() => CheckTarget("SwitchStringLabels");
+
+    [TestMethod]
     public void CheckSwitchStringLiteralTag() => CheckTarget("SwitchStringLiteralTag");
 
     [TestMethod]

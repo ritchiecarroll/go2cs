@@ -2390,6 +2390,7 @@
     <Project Path="tests/Behavioral/SwitchLabelBeyondCSharpConstant/SwitchLabelBeyondCSharpConstant.csproj" />
     <Project Path="tests/Behavioral/SwitchLabelComparison/SwitchLabelComparison.csproj" />
     <Project Path="tests/Behavioral/SwitchLabelOperatorPrecedence/SwitchLabelOperatorPrecedence.csproj" />
+    <Project Path="tests/Behavioral/SwitchStringLabels/SwitchStringLabels.csproj" />
     <Project Path="tests/Behavioral/SwitchStringLiteralTag/SwitchStringLiteralTag.csproj" />
     <Project Path="tests/Behavioral/SyncMapNewestKey/SyncMapNewestKey.csproj" />
     <Project Path="tests/Behavioral/SynthesizedDelegateChildPkg/SynthesizedDelegateChildPkg.csproj" />

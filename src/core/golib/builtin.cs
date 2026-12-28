@@ -4855,6 +4855,26 @@ public static partial class builtin
             AreEqual((object)left.OrTypedNil(), (object)right.OrTypedNil());
     }
 
+    /// <summary>
+    /// Compares an interface value with a string literal, as <c>case "get":</c> does in a switch over an interface.
+    /// </summary>
+    /// <param name="left">The interface value.</param>
+    /// <param name="right">The literal's bytes.</param>
+    /// <returns><c>true</c> if <paramref name="left"/> holds a Go <c>string</c> of these bytes; otherwise, <c>false</c>.</returns>
+    /// <remarks>
+    /// A string or another plain value is answered here, and nothing is allocated for the literal. What may only carry the value,
+    /// which is a class, takes the whole comparison. The priority leaves every other argument to the overloads below: a
+    /// <c>default</c>, which is how <c>case nil:</c> is written, and an array of bytes convert to both.
+    /// </remarks>
+    [OverloadResolutionPriority(-1)]
+    [EditorBrowsable(EditorBrowsableState.Never)] public static bool AreEqual(object? left, ReadOnlySpan<byte> right)
+    {
+        if (left is @string text)
+            return text == right;
+
+        return left is not (null or ValueType or IPointerStorageKind) && AreEqual(left, (object)new @string(right));
+    }
+
     public static bool AreEqual(object? left, object? right)
     {
         // An interface created from an interface is a generated IInterfaceAdapter wrapping
