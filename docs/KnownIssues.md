@@ -11081,6 +11081,45 @@ it did not know there whether the first is public.
 
 Still so: an exported variable of the test file, `var Seen = struct{ Count int }{1}`, has a type of its own where only an unexported struct of the
 package has that unnamed struct, and is not assignable to its field.
+
+Tracked in [#223](https://github.com/ritchiecarroll/go2cs/issues/223).
 <!-- 2026-12-28 (C2), found by golang.org/x/oauth2 v0.38.0's own tests (google/internal/stsexchange), with the published 1.26.12.2 on
      linux/amd64. The cure reads the access of the package's lifts from its package_info.cs (src/go2cs/productionPublicLifts.go).
      Guard: TestATestVariablesLiteralIsOfProductionsUnnamedType. The workaround was built and run with 1.26.12.2. -->
+
+## <a id="another-packages-unnamed-struct-does-not-convert-to-an-interface"></a>With go2cs 1.26.12.2 or earlier, another package's unnamed struct does not convert to an interface {#another-packages-unnamed-struct-does-not-convert-to-an-interface}
+
+**Symptom.** The build stops with `CS1503`, `CS0029` or `CS0030`, "cannot convert" from a type such as `cl_package.Doc_Part` to the
+interface. A package declares a field whose type is an unnamed struct that embeds a type with methods, and another package gives the field's
+value, or a pointer to it, to an interface with those methods:
+
+```go
+// package cl
+type Common struct{ Type string }
+
+func (c *Common) Kind() string { return c.Type }
+
+type Doc struct{ Part *struct { Common; Year string } }
+
+// another package
+type Kinder interface{ Kind() string }
+
+var k Kinder = d.Part // d is a *cl.Doc: CS0029
+```
+
+An argument, a result, an element and a written conversion are concerned in the same way. Within package `cl` it builds, and so does a call of the
+method, `d.Part.Kind()`. With `-tests`, a `_test.go` file of package `cl` itself is concerned too (`CS0426`), and in every
+package the literal `holder{d.Part}` without field names, also with a struct of its own.
+
+**Cause.** The struct gets a C# type in the package that declares it. For a named type of another package go2cs writes an adapter
+class to the interface, and it did not do so for this one.
+
+**Fix.** Convert the program with a go2cs after 1.26.12.2.
+
+**Workaround.** Give the embedded part to the interface, `var k Kinder = &d.Part.Common`, or for a struct held by value `d.Val.Value`.
+Where the interface needs methods of more than one embedded type, or a type assertion follows, go through `any`:
+`any(d.Part).(Kinder)`.
+<!-- 2026-12-28 (C2), found by golang.org/x/text v0.45.0's own tests (date, unicode/cldr); its library builds. A program of nine forms does not
+     build with the published 1.26.12.2 and 1.26.11.1, and the three workarounds equal go1.26.12 with both, linux/amd64. The converter's adapter
+     routes asked for a named type (src/go2cs/interfaceConversion.go); src/go2cs/foreignUnnamedStruct.go is the route for these. Guards: behavioral row
+     ForeignUnnamedStructInterface, TestAnInternalTestAdaptsThePackagesUnnamedStruct. -->
