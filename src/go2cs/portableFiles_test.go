@@ -504,7 +504,7 @@ func TestPortableFilesReplaceAssembly(t *testing.T) {
 		"tsc":         keeps + "rdtsc only returns 0 there",
 	}
 
-	if !fileExists(stale + ".old") || !strings.Contains(output, "gives way to the module's portable Go files") {
+	if !fileExists(stale+".old") || !strings.Contains(output, "gives way to the module's portable Go files") {
 		t.Errorf("%s is not set aside and said:\n%s", stale, output)
 	}
 

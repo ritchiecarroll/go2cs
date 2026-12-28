@@ -533,7 +533,7 @@ internal static bool refusesInterfaceSource(Value x, System.Type slotType, ж<ab
     }
     if (x.kind() != Interface && x.typ_ != nil && x.typ_.Value.sysType is { } given && given != slotType &&
         (GoReflect.IsBuiltOverCarrier(given) || GoReflect.IsBuiltOverCarrier(slotType)) && GoReflect.StoredTypeOf(given) == GoReflect.StoredTypeOf(slotType) &&
-        (x.typ_.Value.exact || Ꮡslots is not null && Ꮡslots != nil && Ꮡslots.Value.exact || !GoReflect.TypesMeet(given, slotType))) {
+        (x.typ_.Value.exact || Ꮡslots is not null && !Ꮡslots.IsNilPointer && Ꮡslots.Value.exact || !GoReflect.TypesMeet(given, slotType))) {
         return true;
     }
     if (x.kind() != Interface || x.typ_.Value.sysType is not { } declared) {

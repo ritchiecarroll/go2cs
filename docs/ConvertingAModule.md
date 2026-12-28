@@ -372,7 +372,7 @@ For a package that is not in the table, the end of the conversion says that such
 module or the package, several with commas:
 
 ```shell
-go2cs -recurse -module-portable=example.com/sum path/to/program out_root
+go2cs -recurse "-module-portable=example.com/sum" path/to/program out_root
 ```
 
 `-module-portable=all` takes them for every package that has them. This is not the default because no rule can tell from a
