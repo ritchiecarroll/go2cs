@@ -11333,5 +11333,38 @@ converted code used the short name.
 **Fix.** Use a go2cs after 1.26.12.2.
 
 **Workaround.** Take one of the two as the interface it comes as: `drain(stdlzw.NewReader(src, stdlzw.LSB, 8))`.
+
+Tracked in [#228](https://github.com/ritchiecarroll/go2cs/issues/228).
 <!-- 2026-12-28 (C2), found by klauspost/compress v1.21.0's own tests. A module of two test files does not build with the published 1.26.12.2,
      linux/amd64. The cure: src/go2cs/adapterNameCollisions.go, resolveAdapterNameMarkers. Guard: TestATestsAdaptersOfSameNamedPackagesTakeTheDepth. -->
+
+## <a id="the-address-of-a-field-of-another-packages-unnamed-struct-stops-the-conversion"></a>With go2cs 1.26.12.2 or earlier, the address of a field of another package's unnamed struct stops the conversion
+
+**Symptom.** The converter reports that an unresolved dynamic type was emitted as raw Go source and names the file and line; built all the same, the
+project fails with `CS1002` or `CS1519`. The program takes the address of a field, by `&` or by calling a method with a pointer receiver on it, and
+the struct is an unnamed one that another package declares:
+
+```go
+// package lib
+var Cases = []struct{ Box Box; Text string }{ … }
+
+func (b *Box) Add(n int) { b.N += n }
+
+// another package
+for _, tc := range lib.Cases {
+	tc.Box.Add(1) // the address of tc.Box
+}
+```
+
+A copy of an element, a pointer to it and a field that has such a type are concerned in the same way. Reading the fields, and methods with a value
+receiver, convert.
+
+**Cause.** The pointer to the field is taken through the C# type that the other package made for the struct, and the converter looked for its name
+among this package's own types.
+
+**Fix.** Convert the program with a go2cs after 1.26.12.2.
+
+**Workaround.** Take the field into a variable, and write it back where the change has to stay: `box := tc.Box; box.Add(1)`, and `d.Part.In = box`.
+<!-- 2026-12-28 (C2), found by github.com/rs/zerolog v1.35.1's own tests (internal/cbor). A program of some twenty such places stops with the published 1.26.12.2
+     and 1.26.11.1, linux/amd64; the workaround equals go1.26.12 with both. The cure: src/go2cs/dynamicTypeOperations.go, dynamicStructTypeName. Guard: behavioral row
+     ForeignUnnamedStructInterface, fields.go. -->
