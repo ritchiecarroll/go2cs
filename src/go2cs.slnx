@@ -563,6 +563,8 @@
     <Project Path="tests/Behavioral/FuncConstraintForms/FuncConstraintForms.csproj" />
     <Project Path="tests/Behavioral/FuncConstraintForms/across/FuncConstraintForms.across.csproj" />
     <Project Path="tests/Behavioral/FuncConstraintForms/across/lib/FuncConstraintForms.across.lib.csproj" />
+    <Project Path="tests/Behavioral/FuncConstraintForms/inplace/FuncConstraintForms.inplace.csproj" />
+    <Project Path="tests/Behavioral/FuncConstraintForms/inplace/lib/FuncConstraintForms.inplace.lib.csproj" />
     <Project Path="tests/Behavioral/FuncConstraintForms/methods/FuncConstraintForms.methods.csproj" />
     <Project Path="tests/Behavioral/FuncConstraintForms/nils/FuncConstraintForms.nils.csproj" />
     <Project Path="tests/Behavioral/FuncConstraintForms/several/FuncConstraintForms.several.csproj" />
