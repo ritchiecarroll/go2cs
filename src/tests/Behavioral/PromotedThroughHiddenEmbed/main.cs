@@ -99,6 +99,7 @@ internal static void main() {
     fmt.Println(ᴛ6, ᴛ7, ᴛ8, ᴛ9);
     deferredCalls();
     aliasedCalls();
+    expressions();
 }
 
 } // end main_package
