@@ -39,6 +39,7 @@ var portableFixture = map[string]string{
 
 import (
 	"example.test/dep/complete"
+	"example.test/dep/fewer"
 	"example.test/dep/gotsc"
 	"example.test/dep/lacking"
 	"example.test/dep/numbers"
@@ -50,7 +51,7 @@ import (
 )
 
 func main() {
-	println(complete.Count(7), gotsc.BenchStart(), lacking.Extra(), numbers.Call(), pagesize.Pages(1), partial.Two())
+	println(complete.Count(7), fewer.One(), gotsc.BenchStart(), lacking.Extra(), numbers.Call(), pagesize.Pages(1), partial.Two())
 	println(refused.Open() != nil, tsc.Now(), unsupported.Fast())
 }
 `,
@@ -75,6 +76,11 @@ func Loops() (all []func() int) {
 	"dep/complete/count_ARCH.go":  "package complete\n\nconst width = 64\n\nfunc Count(x uint64) int\n",
 	"dep/complete/count_ARCH.s":   "TEXT ·Count(SB), $0-16\n\tRET\n",
 	"dep/complete/count_other.go": "//go:build !ARCH\n\npackage complete\n\nimport \"go/version\"\n\nconst width = 32\n\nfunc Count(x uint64) int {\n\tif version.IsValid(\"go1\") {\n\t\tx++\n\t}\n\n\treturn int(x)\n}\n",
+
+	// The portable choice only leaves a file out, and a name the program does not use with it.
+	"dep/fewer/fewer.go":    "package fewer\n\nfunc One() int { return 1 }\n",
+	"dep/fewer/pid_ARCH.go": "package fewer\n\nfunc Pid() int\n",
+	"dep/fewer/pid_ARCH.s":  "TEXT ·Pid(SB), $0-8\n\tRET\n",
 
 	// Rule 1: the portable file has one of the two functions only.
 	"dep/partial/partial.go":       "package partial\n\nfunc Two() int { return one() + two() }\n\nfunc one() int\n",
@@ -150,6 +156,13 @@ func TestPortableFilesReplaceAssembly(t *testing.T) {
 	}
 
 	options, moduleDir := portableTestModule(t)
+
+	// An earlier conversion's output of the target's own files goes, and a file written by hand stays.
+	stale := filepath.Join(options.recurseOutputRoot, "pkg", "example.test", "dep", "complete", "count_"+runtime.GOARCH+".cs")
+	byHand := filepath.Join(options.recurseOutputRoot, "pkg", "example.test", "dep", "fewer", "pid_"+runtime.GOARCH+".cs")
+	writeModuleFile(t, stale, "namespace go;\n")
+	writeModuleFile(t, byHand, "[module: GoManualConversion]\nnamespace go;\n")
+
 	output := captureStdout(t, func() {
 		if err := NewModuleConverter(options).ConvertModule(moduleDir); err != nil {
 			t.Fatalf("ConvertModule: %v", err)
@@ -161,6 +174,7 @@ func TestPortableFilesReplaceAssembly(t *testing.T) {
 
 	want := map[string]string{
 		"complete":    uses + "(count_other.go)",
+		"fewer":       uses + "(all but pid_" + runtime.GOARCH + ".go)",
 		"refused":     uses + "(open_other.go)",
 		"unsupported": uses + "(fast_other.go)",
 		"partial":     "",
@@ -186,9 +200,18 @@ func TestPortableFilesReplaceAssembly(t *testing.T) {
 		}
 
 		converted, _ := filepath.Glob(filepath.Join(options.recurseOutputRoot, "pkg", "example.test", "dep", name, "*_other.cs"))
+
+		if name == "fewer" {
+			if !fileExists(byHand) {
+				t.Errorf("%s is written by hand and was removed", byHand)
+			}
+
+			_ = os.Remove(byHand)
+		}
+
 		target, _ := filepath.Glob(filepath.Join(options.recurseOutputRoot, "pkg", "example.test", "dep", name, "*_"+runtime.GOARCH+".cs"))
 
-		if portable := strings.HasPrefix(sentence, uses); (len(converted) > 0) != portable || (len(target) > 0) == portable {
+		if portable := strings.HasPrefix(sentence, uses); (len(converted) > 0) != (portable && name != "fewer") || (len(target) > 0) == portable {
 			t.Errorf("%s converted from portable files %v and from the target's %v", path, converted, target)
 		}
 	}
@@ -250,6 +273,11 @@ func TestPortableFilesKeepATestedPackage(t *testing.T) {
 
 		if portablePackages["example.test/dep/refused"] == nil {
 			t.Errorf("-tests %v: a package without tests kept its assembly", withTests)
+		}
+
+		// The module's own package keeps the exported name its portable files lack; as a dependency it need not.
+		if portablePackages["example.test/dep/fewer"] != nil {
+			t.Errorf("-tests %v: a package of the module lost its exported Pid", withTests)
 		}
 
 		if changed := portablePackages["example.test/dep/complete"] != nil; changed == withTests {

@@ -37,7 +37,8 @@ import (
 // for, and converts those when every rule below holds; otherwise the package converts as before, stubs included.
 //
 //  1. No function without a body is left that go2cs cannot answer.
-//  2. The package, and everything that imports it, type-checks as well as before.
+//  2. The package, and everything that imports it, type-checks as well as before. A package of the module being
+//     converted, which others can import, also keeps every exported name.
 //  3. No file that comes in only because it names that processor touches system calls or the page size: those numbers
 //     belong to another machine.
 //  4. No exported function that reached assembly now only returns a constant: a cycle counter that always answers 0
@@ -71,6 +72,7 @@ type portablePackage struct {
 	Files []string // every non-test Go file, absolute
 
 	added   []string // the names of those the target's own choice does not have
+	removed []string // the names of the target's own that are not among them
 	changes []string // what differs in the package's exported constants, sizes and names
 }
 
@@ -441,6 +443,7 @@ func (m *ModuleConverter) usePortableModuleFiles(loaded []*packages.Package, cfg
 		}
 
 		dropped := portablePackagesWithNewErrors(before, after, found)
+		m.dropPortableWithoutTheirNames(before, after, found, dropped)
 
 		if len(dropped) > 0 {
 			for _, path := range slices.Sorted(maps.Keys(dropped)) {
@@ -467,10 +470,18 @@ func (m *ModuleConverter) usePortableModuleFiles(loaded []*packages.Package, cfg
 	}
 }
 
+// processorFeaturesPackage reads the target processor's own features, which its files for another processor would answer
+// wrongly; golib answers its amd64 assembly (asmForwardBodies), and its Go files read the features on arm64.
+const processorFeaturesPackage = "golang.org/x/sys/cpu"
+
 // mayUsePortableFiles reports whether this run converts pkg and may choose its files: not the standard library's, not a
 // dependency -recurse=module leaves alone, and not a package whose own Go tests are converted too, since its result is
 // compared with `go test`, which builds the assembly and the tests written for it.
 func (m *ModuleConverter) mayUsePortableFiles(pkg *packages.Package) bool {
+	if pkg.PkgPath == processorFeaturesPackage {
+		return false
+	}
+
 	if pkg.ID != pkg.PkgPath || !slices.ContainsFunc(pkg.OtherFiles, func(file string) bool { return strings.EqualFold(filepath.Ext(file), ".s") }) {
 		return false
 	}
@@ -514,7 +525,46 @@ func (m *ModuleConverter) reportPortablePackages() {
 
 // portablePackageSentence is what the log and MODULE.md say of one package.
 func portablePackageSentence(portable *portablePackage) string {
-	return fmt.Sprintf("its assembly does not convert; go2cs uses the module's portable Go files (%s)", strings.Join(portable.added, ", "))
+	return fmt.Sprintf("its assembly does not convert; go2cs uses the module's portable Go files (%s)", portable.fileNames())
+}
+
+// fileNames names the files that differ from the target's own choice.
+func (portable *portablePackage) fileNames() string {
+	if len(portable.added) == 0 {
+		return "all but " + strings.Join(portable.removed, ", ")
+	}
+
+	return strings.Join(portable.added, ", ")
+}
+
+// removeReplacedOutputs removes from a package's output folder what an earlier conversion made of the target's own files
+// that the portable ones replace. The project compiles every .cs in the folder, so both would declare the same functions
+// where an output root is converted into again: after an update of go2cs, or a run with -module-portable=false. As when a
+// file is converted again, one that carries the manual conversion marker stays.
+func removeReplacedOutputs(portable *portablePackage, packageOutputPath string) {
+	if portable == nil {
+		return
+	}
+
+	for _, name := range portable.removed {
+		output := filepath.Join(packageOutputPath, goFileOutputStem(name)+".cs")
+
+		if !fileExists(output) {
+			continue
+		}
+
+		if handOwned, err := containsManualConversionMarker(output); err != nil {
+			showWarning("%v", err)
+			continue
+		} else if handOwned {
+			showWarning("%s is written by hand and stays, though this package now converts from other files: %s", output, portable.fileNames())
+			continue
+		}
+
+		if err := os.Remove(output); err != nil {
+			showWarning("%v", err)
+		}
+	}
 }
 
 // portableModuleSection is MODULE.md's section naming the packages that converted from portable files, or "".
@@ -531,7 +581,7 @@ func portableModuleSection() string {
 
 	for _, path := range slices.Sorted(maps.Keys(portablePackages)) {
 		portable := portablePackages[path]
-		fmt.Fprintf(&section, "- `%s`: %s\n", path, strings.Join(portable.added, ", "))
+		fmt.Fprintf(&section, "- `%s`: %s\n", path, portable.fileNames())
 
 		for _, change := range portable.changes {
 			fmt.Fprintf(&section, "  - %s\n", change)
@@ -613,6 +663,12 @@ func choosePortableFiles(pkg *packages.Package, options Options) (*portablePacka
 		return nil, ""
 	}
 
+	for _, file := range pkg.GoFiles {
+		if !slices.Contains(portable.Files, filepath.Join(pkg.Dir, filepath.Base(file))) {
+			portable.removed = append(portable.removed, filepath.Base(file))
+		}
+	}
+
 	// Rule 1. The assembly beside the portable files is not the target's, so no trampoline answers a function here.
 	for _, source := range sources {
 		for _, function := range source.functions() {
@@ -678,7 +734,7 @@ func (source portableSource) machineFact() string {
 	for _, spec := range source.file.Imports {
 		path := strings.Trim(spec.Path.Value, "`\"")
 
-		if path == "syscall" || strings.HasPrefix(path, "golang.org/x/sys/") && path != "golang.org/x/sys/cpu" {
+		if path == "syscall" || strings.HasPrefix(path, "golang.org/x/sys/") && path != processorFeaturesPackage {
 			return "imports " + path
 		}
 	}
@@ -865,8 +921,8 @@ func onlyCalls(function *ast.FuncDecl) string {
 }
 
 // portablePackagesWithNewErrors names the packages of found that rule 2 drops, each with the reason. A package with more
-// errors than before is dropped itself when it is one of them. Otherwise it is the ones it imports that lost a name or
-// a signature, else every one it imports, else all: found only shrinks, so the caller's loop ends.
+// errors than before is dropped itself when it is one of them. Otherwise it is the ones it imports that lost or changed a
+// name its errors mention, else every one it imports, else all: found only shrinks, so the caller's loop ends.
 func portablePackagesWithNewErrors(before []*packages.Package, after []*packages.Package, found map[string]*portablePackage) map[string]string {
 	target := map[string]*packages.Package{}
 
@@ -903,7 +959,9 @@ func portablePackagesWithNewErrors(before []*packages.Package, after []*packages
 
 			imported = append(imported, dependency.PkgPath)
 
-			if was := target[dependency.ID]; was != nil && lacksExported(was.Types, dependency.Types) {
+			if was := target[dependency.ID]; was != nil && slices.ContainsFunc(changedNames(was.Types, dependency.Types), func(name string) bool {
+				return slices.ContainsFunc(pkg.Errors, func(err packages.Error) bool { return strings.Contains(err.Msg, name) })
+			}) {
 				lacking = append(lacking, dependency.PkgPath)
 			}
 		}
@@ -921,11 +979,38 @@ func portablePackagesWithNewErrors(before []*packages.Package, after []*packages
 	return dropped
 }
 
-// lacksExported reports whether portable is without an exported name or method of target, or declares a function or
-// method of another signature.
-func lacksExported(target *types.Package, portable *types.Package) bool {
+// dropPortableWithoutTheirNames is rule 2 for the importers this run does not see: a package of the module being
+// converted keeps every exported name it has, because another program can use it.
+func (m *ModuleConverter) dropPortableWithoutTheirNames(before []*packages.Package, after []*packages.Package, found map[string]*portablePackage, dropped map[string]string) {
+	declared := map[string]*types.Package{}
+
+	packages.Visit(after, nil, func(pkg *packages.Package) {
+		if pkg.ID == pkg.PkgPath {
+			declared[pkg.PkgPath] = pkg.Types
+		}
+	})
+
+	packages.Visit(before, nil, func(pkg *packages.Package) {
+		portable := declared[pkg.PkgPath]
+
+		if found[pkg.PkgPath] == nil || pkg.ID != pkg.PkgPath || dropped[pkg.PkgPath] != "" || portable == nil || pkg.Types == nil || m.classify(pkg) != classApp {
+			return
+		}
+
+		for _, name := range pkg.Types.Scope().Names() {
+			if token.IsExported(name) && portable.Scope().Lookup(name) == nil {
+				dropped[pkg.PkgPath] = name + " is not declared there"
+				return
+			}
+		}
+	})
+}
+
+// changedNames are the exported names and methods of target that portable does not declare or declares with another
+// type.
+func changedNames(target *types.Package, portable *types.Package) (names []string) {
 	if target == nil || portable == nil {
-		return true
+		return nil
 	}
 
 	qualifier := func(pkg *types.Package) string { return pkg.Path() }
@@ -942,7 +1027,8 @@ func lacksExported(target *types.Package, portable *types.Package) bool {
 		was, now := target.Scope().Lookup(name), portable.Scope().Lookup(name)
 
 		if differs(was, now) {
-			return true
+			names = append(names, name)
+			continue
 		}
 
 		if _, isType := was.(*types.TypeName); !isType {
@@ -959,12 +1045,12 @@ func lacksExported(target *types.Package, portable *types.Package) bool {
 			}
 
 			if found := methods.Lookup(portable, method.Name()); found == nil || differs(method, found.Obj()) {
-				return true
+				names = append(names, method.Name())
 			}
 		}
 	}
 
-	return false
+	return names
 }
 
 // recordPortableChanges fills each package's changes: what a caller outside this closure could see differ.
