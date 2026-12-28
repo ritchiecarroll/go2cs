@@ -74,6 +74,19 @@ const MethodForwarderSection = "MethodForwarders"
 // debugger's step-into, so the body's frame is the Go method's one frame. Spelled as methodHolderAttributes is.
 const methodForwarderAttributes = "global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining), global::System.Diagnostics.StackTraceHidden, global::System.Diagnostics.DebuggerStepThrough"
 
+// methodCallerForwarderAttributes leads the forwarder of a method that keeps its frame (needsNoInlining): such a method reports
+// its CALLER, and .NET must not inline the Go function that calls it. go2cs-gen writes DynamicSecurityMethod on the method's
+// body for that (golib's DynamicSecurityMethodAttribute), but the function .NET sees calling the body is the forwarder. Without
+// the mark there, log's Lshortfile named the line that called the logging function once .NET had optimized it. NoInlining
+// changes nothing for the forwarder, which .NET cannot inline over a marked body; go2cs-gen reads it, in this package and
+// from the assembly, where the other mark is a flag no symbol shows, and takes both on in the members it mints.
+var methodCallerForwarderAttributes = callerForwarderAttributes(methodForwarderAttributes)
+
+// callerForwarderAttributes is a forwarder's attribute list, in either spelling, for a method that reports its caller.
+func callerForwarderAttributes(attributes string) string {
+	return strings.Replace(attributes, "AggressiveInlining", "NoInlining", 1) + ", global::System.Security.DynamicSecurityMethod"
+}
+
 // methodForwarder is one recorded forwarder: its holder, its line, and a key ordering it as Go declares the
 // method (file, then offset), so a whole-package write is deterministic whatever order the files convert in.
 type methodForwarder struct {
@@ -1184,19 +1197,21 @@ func (v *Visitor) recordMethodForwarder(funcDecl *ast.FuncDecl, holder string, a
 		constrained = signature.RecvTypeParams()
 	}
 
-	v.recordForwarder(funcDecl.Pos(), holder, access, isUnsafe, result, name, funcDecl.Name.Name, typeParams, params, constraints, signature, constrained)
+	v.recordForwarderAttributed(funcDecl.Pos(), holder, access, isUnsafe, result, name, funcDecl.Name.Name, typeParams, params, constraints, signature, constrained, "", v.needsNoInlining[v.info.Defs[funcDecl.Name]])
 }
 
-// recordForwarder records a forwarder for the holder from the pieces of its body's declaration; pos orders it among
+// recordForwarderAttributed records a forwarder for the holder from the pieces of its body's declaration; pos orders it among
 // the package's forwarders (its declaration's position), and signature, when known, is walked for the imported types
 // it spells, as are the constraints of constrained, the type parameters its clauses constrain
-// (recordForwarderTypeQualifiers).
-func (v *Visitor) recordForwarder(pos token.Pos, holder string, access string, isUnsafe bool, result string, name string, goName string, typeParams string, params string, constraints string, signature *types.Signature, constrained *types.TypeParamList) {
-	v.recordForwarderAttributed(pos, holder, access, isUnsafe, result, name, goName, typeParams, params, constraints, signature, constrained, "")
-}
+// (recordForwarderTypeQualifiers). attributes are written ahead of the forwarder's own, which are
+// methodCallerForwarderAttributes for a method that reports its caller.
+func (v *Visitor) recordForwarderAttributed(pos token.Pos, holder string, access string, isUnsafe bool, result string, name string, goName string, typeParams string, params string, constraints string, signature *types.Signature, constrained *types.TypeParamList, attributes string, reportsCaller bool) {
+	own := methodForwarderAttributes
 
-// recordForwarderAttributed is recordForwarder with further attributes written ahead of the forwarder's own.
-func (v *Visitor) recordForwarderAttributed(pos token.Pos, holder string, access string, isUnsafe bool, result string, name string, goName string, typeParams string, params string, constraints string, signature *types.Signature, constrained *types.TypeParamList, attributes string) {
+	if reportsCaller {
+		own = methodCallerForwarderAttributes
+	}
+
 	modifiers := access + " static"
 
 	if isUnsafe {
@@ -1215,7 +1230,7 @@ func (v *Visitor) recordForwarderAttributed(pos token.Pos, holder string, access
 	params = respellForwarderUnsafe(params)
 	constraints = respellForwarderUnsafe(flattenConstraints(constraints))
 
-	line := fmt.Sprintf("%s%s[%s] %s %s %s%s(%s)%s => %s;", attributes, goNameAttr(goName, name), methodForwarderAttributes, modifiers, result, name, typeParams, params, constraints, call)
+	line := fmt.Sprintf("%s%s[%s] %s %s %s%s(%s)%s => %s;", attributes, goNameAttr(goName, name), own, modifiers, result, name, typeParams, params, constraints, call)
 
 	// A qualifier another file binds to a different package is spelled through this file's namespace for it
 	// (ambiguousQualifiers.go), since package_info.cs can bind the name only once.
@@ -1687,7 +1702,20 @@ func applyMethodForwarderSection(packageInfoLines []string, mergeExisting bool) 
 
 	hasSection := startLineIndex >= 0 && endLineIndex > startLineIndex
 	byHolder := map[string][]string{}
-	seen := map[string]bool{}
+	seen := map[string]int{}
+
+	// A method has one forwarder, whether or not a write marked it as reporting its caller: this write's stands.
+	add := func(holder string, line string) {
+		key := holder + "\x00" + strings.Replace(line, methodCallerForwarderAttributes, methodForwarderAttributes, 1)
+
+		if index, found := seen[key]; found {
+			byHolder[holder][index] = line
+			return
+		}
+
+		seen[key] = len(byHolder[holder])
+		byHolder[holder] = append(byHolder[holder], line)
+	}
 
 	if mergeExisting && hasSection {
 		holder := ""
@@ -1703,12 +1731,7 @@ func applyMethodForwarderSection(packageInfoLines []string, mergeExisting bool) 
 			case holder != "" && line != "":
 				// An earlier write may have spelled the attributes short; this pass compares, and
 				// applyPackageInfoSystemUsings respells, in the global:: spelling.
-				line = respellSystemAttributes(line, false)
-
-				if !seen[holder+"\x00"+line] {
-					seen[holder+"\x00"+line] = true
-					byHolder[holder] = append(byHolder[holder], line)
-				}
+				add(holder, respellSystemAttributes(line, false))
 			}
 		}
 	}
@@ -1724,12 +1747,7 @@ func applyMethodForwarderSection(packageInfoLines []string, mergeExisting bool) 
 			continue
 		}
 
-		line := inlineForwarderAliases(forwarder.line, forwarder.aliases, inlineAliases)
-
-		if !seen[forwarder.holder+"\x00"+line] {
-			seen[forwarder.holder+"\x00"+line] = true
-			byHolder[forwarder.holder] = append(byHolder[forwarder.holder], line)
-		}
+		add(forwarder.holder, inlineForwarderAliases(forwarder.line, forwarder.aliases, inlineAliases))
 	}
 
 	if hasSection {

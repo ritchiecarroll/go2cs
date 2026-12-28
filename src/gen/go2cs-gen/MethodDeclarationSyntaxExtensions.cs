@@ -48,6 +48,11 @@ public record MethodInfo
     // ([GoPromotedFrom(typeof(Iface))]): the method Go tells apart from this package's own of its name.
     public bool IsPromotedFromInterface { get; init; }
 
+    // Whether Go reads the frame of the method's caller through it (NoInliningPartials.KeepsCallerFrame). A forwarder
+    // minted for it is the caller .NET sees, so it takes the marks on, or the Go function above it is inlined and log's
+    // Lshortfile names the wrong line.
+    public bool KeepsCallerFrame { get; init; }
+
     // How far below the enclosing struct Go reaches a method the struct promotes from another package: the embed's depth
     // plus the method's own EntryDepth. The cross-package forwarder writes it in its [GoPromoted(Depth = N)] mark.
     public int GoDepth { get; init; }
@@ -527,6 +532,7 @@ public static class MethodSyntaxExtensions
             TypeConstraints = typeConstraints,
             IsGoRecv = methodDeclaration.IsPointerSetMethod(semanticModel.Compilation.Assembly.IsHandOwnedPackage()),
             EntryDepth = methodDeclaration.EntryDepth(),
+            KeepsCallerFrame = RecvGenerator.HasNoInliningMark(methodDeclaration, semanticModel),
             IsPromotedFromInterface = methodDeclaration.AttributeLists.SelectMany(list => list.Attributes).Any(attribute => GetSimpleName(attribute.Name.ToString()) is "GoPromotedFrom" or "GoPromotedFromAttribute"),
 
             Parameters = methodDeclaration.ParameterList.Parameters.Select(param =>
@@ -704,7 +710,8 @@ public static class MethodSyntaxExtensions
             TypeConstraints = typeConstraints,
             IsRefRecv = methodSymbol.ReturnsByRef,
             IsGoRecv = methodSymbol.IsPointerSetMethod(),
-            EntryDepth = EntryDepthOf(methodSymbol)
+            EntryDepth = EntryDepthOf(methodSymbol),
+            KeepsCallerFrame = NoInliningPartials.KeepsCallerFrame(methodSymbol)
         };
     }
 

@@ -1130,7 +1130,10 @@ internal class StructTypeTemplate : TemplateBase
     // from two) or tied nothing it should have tied (CrossDeclaredWinners). The box shim of a method that is a box
     // primary (its body takes the address of the receiver's field) says it too, since it has no by-value or `this ref`
     // forwarder beside it: unsaid, the ranking left the method out, and any deeper one took the name.
-    private static string PromotedMark(int depth) => $"[global::go.GoPromoted(Depth = {depth})] ";
+    private static string PromotedMark(int depth, MethodInfo method) => $"[global::go.GoPromoted(Depth = {depth})] {CallerFrameMark(method)}";
+
+    // The marks a forwarder of a method that keeps its caller's frame takes on (MethodInfo.KeepsCallerFrame).
+    private static string CallerFrameMark(MethodInfo method) => method.KeepsCallerFrame ? $"{NoInliningPartials.AttributeFor(callerFrame: true)} " : "";
 
     // ---------------------------------------------------------------------------------------------
     // Methods promoted through an embed of the struct's OWN package.
@@ -1785,7 +1788,7 @@ internal class StructTypeTemplate : TemplateBase
                     string shimReceiver = ReceiverName(method.Parameters);
 
                     m_promotedForwarders++;
-                    result.Append($"\r\n    {GoNameStamp(method)}{PromotedMark(promotedMethodNames[method.Name])}{shimScope} static {returnType} {method.Name}{methodTypeParams}(this {PointerPrefix}<{QualifiedStructName}> {AddressPrefix}{shimReceiver}");
+                    result.Append($"\r\n    {GoNameStamp(method)}{PromotedMark(promotedMethodNames[method.Name], method)}{shimScope} static {returnType} {method.Name}{methodTypeParams}(this {PointerPrefix}<{QualifiedStructName}> {AddressPrefix}{shimReceiver}");
 
                     if (method.Parameters.Length > 1)
                     {
@@ -1828,7 +1831,7 @@ internal class StructTypeTemplate : TemplateBase
                 string receiver = ReceiverName(method.Parameters);
 
                 m_promotedForwarders++;
-                result.Append($"\r\n    {GoNameStamp(method)}{PromotedMark(promotedMethodNames[method.Name])}{goRecv}{methodScope} static {returnType} {method.Name}{methodTypeParams}(this {recvMod}{QualifiedStructName} {receiver}");
+                result.Append($"\r\n    {GoNameStamp(method)}{PromotedMark(promotedMethodNames[method.Name], method)}{goRecv}{methodScope} static {returnType} {method.Name}{methodTypeParams}(this {recvMod}{QualifiedStructName} {receiver}");
 
                 if (method.Parameters.Length > 1)
                 {
@@ -1850,7 +1853,7 @@ internal class StructTypeTemplate : TemplateBase
                 result.Append(");");
 
                 // Add pointer extension method
-                result.Append($"\r\n    {GoNameStamp(method)}{methodScope} static {returnType} {method.Name}{methodTypeParams}(this {PointerPrefix}<{QualifiedStructName}> {AddressPrefix}{receiver}");
+                result.Append($"\r\n    {GoNameStamp(method)}{CallerFrameMark(method)}{methodScope} static {returnType} {method.Name}{methodTypeParams}(this {PointerPrefix}<{QualifiedStructName}> {AddressPrefix}{receiver}");
 
                 if (method.Parameters.Length > 1)
                 {
@@ -3163,7 +3166,7 @@ internal class StructTypeTemplate : TemplateBase
             // through the DIRECT embed's box-field accessor exactly as the same-package path emits it.
             // It has no value twin to say its depth, so it carries the mark itself.
             string embedBox = GetUnsanitizedIdentifier(promotedMemberName);
-            m_xpkg.Append($"\r\n    {GoNameStamp(method)}{PromotedMark(method.GoDepth)}{scope} static {method.ReturnType} {method.Name}{typeParameters}(this {PointerPrefix}<{qualified}> {AddressPrefix}{receiver}{sep}{typedParams}){structConstraints} => {AddressPrefix}{receiver}.of({qualified}.{AddressPrefix}{embedBox}).{method.Name}({args});");
+            m_xpkg.Append($"\r\n    {GoNameStamp(method)}{PromotedMark(method.GoDepth, method)}{scope} static {method.ReturnType} {method.Name}{typeParameters}(this {PointerPrefix}<{qualified}> {AddressPrefix}{receiver}{sep}{typedParams}){structConstraints} => {AddressPrefix}{receiver}.of({qualified}.{AddressPrefix}{embedBox}).{method.Name}({args});");
             return;
         }
 
@@ -3191,8 +3194,8 @@ internal class StructTypeTemplate : TemplateBase
         string goRecv = pointerSetOnly ? "[global::go.GoRecv] " : "";
         string embedReceiver = EmbedReceiver(method, qualified, receiver, promotedMemberName, embedAccess);
 
-        m_xpkg.Append($"\r\n    {GoNameStamp(method)}{PromotedMark(method.GoDepth)}{goRecv}{scope} static {method.ReturnType} {method.Name}{typeParameters}(this {recvMod}{qualified} {receiver}{sep}{typedParams}){structConstraints} => {embedReceiver}.{method.Name}({args});");
-        m_xpkg.Append($"\r\n    {GoNameStamp(method)}{scope} static {method.ReturnType} {method.Name}{typeParameters}(this {PointerPrefix}<{qualified}> {AddressPrefix}{receiver}{sep}{typedParams}){structConstraints}");
+        m_xpkg.Append($"\r\n    {GoNameStamp(method)}{PromotedMark(method.GoDepth, method)}{goRecv}{scope} static {method.ReturnType} {method.Name}{typeParameters}(this {recvMod}{qualified} {receiver}{sep}{typedParams}){structConstraints} => {embedReceiver}.{method.Name}({args});");
+        m_xpkg.Append($"\r\n    {GoNameStamp(method)}{CallerFrameMark(method)}{scope} static {method.ReturnType} {method.Name}{typeParameters}(this {PointerPrefix}<{qualified}> {AddressPrefix}{receiver}{sep}{typedParams}){structConstraints}");
         m_xpkg.Append($"\r\n    {{\r\n        ref var {receiver} = ref {AddressPrefix}{receiver}.Value;\r\n        {ret}{embedReceiver}.{method.Name}({args});\r\n    }}");
     }
 

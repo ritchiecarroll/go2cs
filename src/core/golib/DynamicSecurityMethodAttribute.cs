@@ -9,7 +9,7 @@ using System;
 namespace System.Security;
 
 /// <summary>
-/// Marks a method whose CALLER's frame Go code observes, so the CLR never erases that frame with an implicit tail call.
+/// Marks a method whose CALLER's frame Go code observes, so the CLR never erases that frame, by an implicit tail call or by inlining.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -24,7 +24,9 @@ namespace System.Security;
 /// The C# compiler recognizes an attribute by THIS full name, wherever it is declared, and writes
 /// <c>MethodAttributes.RequireSecObject</c> on the method it marks. The VM's <c>canTailCall</c> refuses an IMPLICIT tail call
 /// into a method carrying that flag (the rule that keeps a <c>StackCrawlMark</c> method's caller on the stack), from every
-/// caller in every assembly. CoreLib's own attribute of this name is internal, so golib declares the public one the
+/// caller in every assembly. It inlines no method that calls one either, so <c>func plain(n int) int { log.Println("x"); return
+/// n + 1 }</c> keeps its frame. The CLR asks the method it sees called: a forwarder in front of a marked method carries the mark
+/// too. CoreLib's own attribute of this name is internal, so golib declares the public one the
 /// converted packages use. go2cs-gen writes it beside <c>[MethodImpl(MethodImplOptions.NoInlining)]</c> on every method the
 /// converter keeps a frame for, and the hand-owned frame APIs carry it by hand (runtime's <c>Callers</c> and <c>Stack</c>,
 /// testing's reporting members).

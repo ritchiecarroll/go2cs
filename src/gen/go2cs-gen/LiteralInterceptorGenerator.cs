@@ -596,6 +596,10 @@ public sealed class LiteralInterceptorGenerator : IIncrementalGenerator
             foreach (InterceptableLocation location in locations)
                 source.Append($"        [global::System.Runtime.CompilerServices.InterceptsLocation({location.Version}, \"{location.Data}\")]\r\n");
 
+            // The interceptor stands between the caller and a method that reports its caller's line, so it takes the marks on.
+            if (NoInliningPartials.KeepsCallerFrame(method))
+                source.Append($"        {NoInliningPartials.AttributeFor(callerFrame: true)}\r\n");
+
             source.Append($"        [{GeneratedCodeAttribute}, global::System.Diagnostics.StackTraceHidden, global::System.Diagnostics.DebuggerStepThrough]\r\n");
             source.Append($"        public static {ReturnType(method)} ˢI{ordinal.ToString(CultureInfo.InvariantCulture)}({Parameters(method)})\r\n        {{\r\n");
 

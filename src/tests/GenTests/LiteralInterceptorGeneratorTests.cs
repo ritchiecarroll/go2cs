@@ -133,6 +133,8 @@ public class LiteralInterceptorGeneratorTests
                 }
 
                 public static string Show(object v) => Seen(v);
+                [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+                public static string Report(object v) => Seen(v);
                 public static string Pair(object k, @string s) => Seen(k);
                 public static string Load(this ж<Counter> m, object key) => Seen(key);
                 public static string Bump(this ref Counter m, object key) { m.n++; return Seen(key); }
@@ -300,6 +302,20 @@ public class LiteralInterceptorGeneratorTests
         ImmutableArray<Diagnostic> analyzed = run.Updated.WithAnalyzers([new StringLiteralBindingAnalyzer()]).GetAnalyzerDiagnosticsAsync().Result;
 
         Assert.AreEqual(1, analyzed.Count(diagnostic => diagnostic.Id == "GO2CS0004"), string.Join("; ", analyzed));
+    }
+
+    // An interceptor stands between the Go caller and the method. Where the method reports its caller, .NET must not inline
+    // that caller, and it asks the method it sees called, the interceptor (log's Lshortfile, J542). A method of the assembly
+    // itself is told by the partial spelling, whose NoInlining another generator writes. Show is the control.
+    [TestMethod]
+    [DataRow("""return Report("x");""", "", true, DisplayName = "a no-inline method")]
+    [DataRow("""return Own("x");""", "namespace go { public static partial class main_package { internal static partial string Own(object v) => Seen(v); } }", true, DisplayName = "a no-inline carrier of this assembly")]
+    [DataRow("""return Show("x");""", "", false, DisplayName = "an ordinary method")]
+    public void TheInterceptorOfACallerReportingMethodIsMarked(string body, string attributes, bool marked)
+    {
+        string generated = Generate(body, assemblyAttributes: attributes).Sources.Single().SourceText.ToString();
+
+        Assert.AreEqual(marked, generated.Contains("MethodImplOptions.NoInlining), global::System.Security.DynamicSecurityMethod]"), generated);
     }
 
     [TestMethod]
