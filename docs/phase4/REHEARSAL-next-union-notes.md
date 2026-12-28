@@ -1,8 +1,8 @@
 # Notes of the rehearsal of the union after 1.26.12.2
 
-Branch claude/c1-next-union-rehearsal, tip b76344f080. In merge order: which seats meet, where, what is right. Kept by C1; the real union is COORD's.
+Branch claude/c1-next-union-rehearsal, tip 3e6353301a. In merge order: which seats meet, where, what is right. Kept by C1; the real union is COORD's.
 
-# THE REAL UNION MAY NOT GO WITHOUT (as of 28 Dec 14:15; still open: J253 with P2's list; C4's 73 with the equality of types, not in; P6 b9bd82fcaa; C3's J530, not in; P5's J537)
+# THE REAL UNION MAY NOT GO WITHOUT (as of 28 Dec 15:25)
 | in the union | what is wrong | cure |
 |---|---|---|
 | P1 J253 (13f54c9236 to 4adbe54b8b) | gotsc and hrtime count a constant 0, silent | OPEN: P2, a list of modules that were run, beside J253 (COORD 12:49); c0917f3206 and 623d956ee1 do not come |
@@ -12,7 +12,14 @@ Branch claude/c1-next-union-rehearsal, tip b76344f080. In merge order: which sea
 | P6 abf3d9eda8 (100, 120) | &o == &o.Rows[0].A is false, silent | P6 ac48feabad, in; b9bd82fcaa, one more line of the family, after COORD's word |
 | 155 in P2 2c7e93ebc2/35a7529ae6 | needs J524 (weak pointers) | P2 2d23aeff93, in |
 | unique/canonmap_impl.cs (C3, 27 Dec) | the package unique is red: a nil interface as a key, arrays | C3 7e6e99d20e AND d45f13597c of the rehearsal (it meets J524), in |
+| issue 98, a0bec01c57 (by reading) | an assembly that 1.26.12.2 compiled, beside the new library: reflect.Set refuses a []any for a defined interface type, json and gob, loud (J545) | OPEN: G |
+| a generic func that hands T and PT on | refused, 1.26.12.1 ran it (J544) | OPEN: P5 |
+| 100/120 | uintptr(&o.Rows) - uintptr(&o) is a huge number | OPEN: P6 |
+| a write through a struct's address in a defer or go statement | can be lost (J537) | OPEN: P5 |
 | 100/120 in a -tests conversion | x/sys/unix's tests do not build | C2 a91637accc (J532), in |
+
+**The rule of 28 Dec 15:22 (COORD)**: an assembly of 1.26.12.2 beside the new library does what it did. The 25 module packages on NuGet accept [1.26.12.2, 1.27.0). Final proof: their sample programs and tests, as published, beside the union's packages. Tell COORD whenever the union is packed.
+Not in, each with a fault to cure first: C4's 73, C3's J530.
 
 # REAL MODULES, one run each, linux x64, a box with other work: read the times as "not slower", not as a speed
 | module | packages | union 4f5a66b5e1, all / slowest package | 1.26.12.2, all / slowest package | functions with no body (GO2CS2012), union / 1.26.12.2 | structs kept from the inline layout (GO2CS2009), union / 1.26.12.2 |
@@ -243,3 +250,5 @@ Each ends with exit 0 and converts all its packages, with both. Versions: client
 - J540: take C2 34fe8609e8 (on 40d268fb1a; the golden as before), group 19, after COORD. J542 of C2 follows. GenTests at b76344f080: 1,355 of 1,355.
 - TypeSwitchHeldValues 40 lines, ArrayZeroComparison 18, equal Go at b76344f080.
 - claude/c1-load-walks-unsafe b4b099d6bb, ae6fada247: P2 has read them (15:17), complete by his reading, to go in with my name once caddy's and bsoncodec's output is proved the same. isCommittedPointee and isInterfaceHeaderView: P2, with J536.
+- The rows for Windows (22 that a check on Linux skips) are to be converted for windows/amd64 with each group: winrows of 28 Dec, one commit after b76344f080: J517's lines in WindowsForeignStructFields and WindowsPointerOutArgument, 18 project files.
+- 168 on the union: crypto/internal/fips140/bigmod validates with its own tests, 79, 4 skipped alike.
