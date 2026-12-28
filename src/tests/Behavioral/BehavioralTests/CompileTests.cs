@@ -1246,6 +1246,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckEscapedParamDerefInLambda() => CheckTarget("EscapedParamDerefInLambda");
 
     [TestMethod]
+    public void CheckExecBesideSignals() => CheckTarget("ExecBesideSignals");
+
+    [TestMethod]
     public void CheckExplicitAddressReceiverWrites() => CheckTarget("ExplicitAddressReceiverWrites");
 
     [TestMethod]

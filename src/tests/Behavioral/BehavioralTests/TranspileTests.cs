@@ -1246,6 +1246,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckEscapedParamDerefInLambda() => CheckTarget("EscapedParamDerefInLambda");
 
     [TestMethod]
+    public void CheckExecBesideSignals() => CheckTarget("ExecBesideSignals");
+
+    [TestMethod]
     public void CheckExplicitAddressReceiverWrites() => CheckTarget("ExplicitAddressReceiverWrites");
 
     [TestMethod]
