@@ -5140,6 +5140,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckUnsafeSliceElementView() => CheckTarget("UnsafeSliceElementView");
 
     [TestMethod]
+    public void CheckUnsafeSliceOfOtherSize() => CheckTarget("UnsafeSliceOfOtherSize");
+
+    [TestMethod]
     public void CheckUnsafeStringEmpty() => CheckTarget("UnsafeStringEmpty");
 
     [TestMethod]

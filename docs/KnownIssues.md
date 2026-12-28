@@ -417,6 +417,35 @@ Tracked in [#68](https://github.com/ritchiecarroll/go2cs/issues/68).
      probe against go run (go1.26.12) at e1e1c70955, and each workaround probed the same way. The NewAt sentence on a
      byte element read as a wider type is the census's S2, a refusal by name. -->
 
+## <a id="a-slice-read-as-elements-of-another-size-is-read-where-it-is-converted"></a>A slice read as elements of another size can only be read, and only where it is converted {#a-slice-read-as-elements-of-another-size-is-read-where-it-is-converted}
+
+In Go, `(*[]byte)(unsafe.Pointer(&runes))`, for `runes` a `[]rune`, is a pointer to the variable `runes`. Here the slice can be
+read through it in the conversion's own expression, and every other use panics by name (`go2cs: a []int32 variable was used
+through a *[]uint8, whose elements have another size: …`):
+
+```go
+b := *(*[]byte)(unsafe.Pointer(&runes))        // works, and so does (*(*[]byte)(unsafe.Pointer(&runes)))[0]
+
+p := (*[]byte)(unsafe.Pointer(&runes))
+b = *p                                         // panics, and so does a *[]byte parameter given p
+*p = b[:1]                                     // panics
+*(*[]byte)(unsafe.Pointer(&runes)) = b[:1]     // panics
+```
+
+The slice that is read is right: it shares the array, and its `len` and `cap` are the variable's, now counted in bytes, as in
+Go. A `[]byte` that was made this way can be cut and read back as runes. Two reads panic too (`its array does not hold
+whole ones at its place`):
+- a slice read as larger elements than its array was made with, `make([]byte, 16)` as a `[]rune`: Go reads past the array;
+- most slices that do not start with their array, such as `runes[1:]`.
+
+**Workaround.** Write the conversion at each read, as in the first line. To replace the variable's slice, assign the
+variable itself. For `runes[1:]`, convert `runes` and cut the result. To see all the bytes of the elements, use
+`unsafe.Slice((*byte)(unsafe.Pointer(unsafe.SliceData(runes))), len(runes)*4)`.
+<!-- 2026-12-27 (G, J508: fzf's util/chars.go, which keeps runes in a []byte field). Each line of the sample was run beside
+     go run (go1.26.12, windows/amd64). A pointer kept in a variable is refused because the converter writes the read `*p` and
+     the store `*p = b` through one member (ValueSlot), so golib cannot tell them apart; a store kept by the view would be
+     lost silently. Guards: the row UnsafeSliceOfOtherSize and GolibTests' SliceElementViewTests. -->
+
 ## <a id="a-slice-of-pointers-or-a-map-read-as-one-of-another-type-is-refused"></a>A slice of pointers, or a map, read as one of another type is refused {#a-slice-of-pointers-or-a-map-read-as-one-of-another-type-is-refused}
 
 `*(*[]*B)(unsafe.Pointer(&as))`, where `as` is a `[]*A`, and `*(*map[string]B)(unsafe.Pointer(&am))`, where `am` is a
@@ -438,7 +467,7 @@ element types have one size and the same fields at the same places. Some shapes 
   `[]struct{ M map[string]int; N int32 }` read as the same struct with `N uint32`;
 - a slice of arrays read as one of arrays of another element type: `[][2]int32` as `[][2]uint32`;
 - a defined slice type on one side: `[]B` read as `type BS []B`, and `[]string` as `type Strs []Str`;
-- elements of another size: `[]int64` read as `[]int32`;
+- elements of another size, except where the conversion is read at once ([the entry above](#a-slice-read-as-elements-of-another-size-is-read-where-it-is-converted));
 - a defined array type on one side: for `type A3 [3]byte`, `struct{ K A3; N string }` read as
   `struct{ K [3]byte; N string }`, or the other way. Go reads and writes `v.K[0]`; here it panics, because a defined
   array type keeps its array in a separate object.

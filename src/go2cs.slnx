@@ -2517,6 +2517,7 @@
     <Project Path="tests/Behavioral/UnsafePointerTypeAlias/UnsafePointerTypeAlias.csproj" />
     <Project Path="tests/Behavioral/UnsafePointerTypeAlias/ualias/go.ualias.csproj" />
     <Project Path="tests/Behavioral/UnsafePointerWordNilSlot/UnsafePointerWordNilSlot.csproj" />
+    <Project Path="tests/Behavioral/UnsafeSliceOfOtherSize/UnsafeSliceOfOtherSize.csproj" />
     <Project Path="tests/Behavioral/UnsafeStringEmpty/UnsafeStringEmpty.csproj" />
     <Project Path="tests/Behavioral/UnsafeWordHeaders/UnsafeWordHeaders.csproj" />
     <Project Path="tests/Behavioral/RoundedPointer/RoundedPointer.csproj" />

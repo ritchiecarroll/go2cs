@@ -585,6 +585,46 @@ public readonly partial struct slice<T> : ISlice<T>, IList<T>, IReadOnlyList<T>,
     }
 
     /// <summary>
+    /// <paramref name="source"/>, a slice of elements of <paramref name="from"/> bytes read through this layout, as the slice of
+    /// elements of <paramref name="to"/> bytes over the same array that Go reads from the same words. False where the array
+    /// has no such slice; <see cref="SliceElementViewBox{TDst}"/> says when.
+    /// </summary>
+    internal static bool TryReadElementsAs(in slice<T> source, int from, int to, Type element, out slice<T> view)
+    {
+        view = default;
+
+        if (source.m_array is null)
+            return true;
+
+        if (source.m_nativeBase != 0)
+            return false;
+
+        Array array = source.m_array;
+
+        // A larger element: only an array that was made with elements as large holds it. The array's own type says so.
+        if (to > from && array.GetType().GetElementType() is var made && made != element && SliceElements.SizeOf(made!) < to)
+            return false;
+
+        nint low = source.m_low;
+
+        if (low != 0)
+        {
+            (nint place, nint rest) = Math.DivRem(low * from, to);
+
+            // An empty slice at the end of its array has no element to read, wherever it is.
+            if (source.m_capacity == 0)
+                place = 0;
+            else if (rest != 0 || place + source.m_capacity > array.Length)
+                return false;
+
+            low = place;
+        }
+
+        view = new slice<T>(source.m_array, low, low + source.m_length, low + source.m_capacity, false);
+        return true;
+    }
+
+    /// <summary>
     /// Creates a slice over an existing slice VIEW (an <see cref="ISlice{T}"/>-boxed value — a
     /// constrained type parameter or a named-slice wrapper), SHARING its backing storage: a
     /// boxed <see cref="slice{T}"/> unwraps directly; any other implementer is reconstructed

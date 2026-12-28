@@ -256,10 +256,20 @@ public class ReinterpretSliceElementTests
     public void ASliceOfPointersReadAsASliceOfADefinedPointerTypeIsRefused() =>
         Refused<slice<ж<nint>>, slice<PT>>(new slice<ж<nint>>([Ꮡ((nint)1), Ꮡ((nint)2)]));
 
-    // []int64 read as []int32: elements of another size cannot share an array, whatever they hold.
+    // []int64 read as []int32 is the first two halves of the array, as in Go. []int32 read as []int64 would read past the
+    // array's end, and is refused (SliceElementViewTests).
     [TestMethod]
-    public void ASliceOfElementsOfAnotherSizeIsRefused() =>
-        Refused<slice<long>, slice<int>>(new slice<long>([1L, 2L]));
+    public void ASliceOfElementsOfAnotherSizeIsReadWhereTheArrayHoldsThem()
+    {
+        ж<slice<long>> longs = Ꮡ(new slice<long>([1L | 5L << 32, 2L]));
+        slice<int> halves = ~longs.Reinterpret<slice<long>, slice<int>>();
+
+        CollectionAssert.AreEqual(new[] { 1, 5 }, halves.ToSpan().ToArray());
+
+        ж<slice<int>> ints = Ꮡ(new slice<int>([1, 2]));
+        PanicException refusal = Assert.ThrowsException<PanicException>(() => _ = ~ints.Reinterpret<slice<int>, slice<long>>());
+        StringAssert.Contains(refusal.Message, "its elements have another size");
+    }
 
     // Structs whose only field is a Go array: the array holds a reference, so a view of another such struct goes by
     // the address route, and its field is the named object's own field at that offset. Converter-named accessors.
