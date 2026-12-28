@@ -501,12 +501,9 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 			return refusePackage(options, diagnosticMarkerGlyphIdentifierRefused, refusal)
 		}
 
-		// ...and a type parameter whose constraint names a func type, which no C# constraint makes callable
-		// (funcTypeParamRefusal.go).
-		if refusal := refuseFuncTypeParams(pkg); refusal != nil {
-			refusal.report()
-			return refusePackage(options, diagnosticFuncTypeParamRefused, refusal)
-		}
+		// Not a refusal: the conversions Go makes between a type parameter and its func type are written into the syntax here, ahead
+		// of what reads it (funcTypeParams.go).
+		makeFuncTypeParamConversionsExplicit(pkg)
 
 		// ...and a method value of a value method promoted through a pointer past another package's unexported embed, whose
 		// binding walk would name that embed (methodValuePastPointerRefusal.go).

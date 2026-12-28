@@ -559,6 +559,14 @@
     <Project Path="tests/Behavioral/FractionalIntConst/FractionalIntConst.csproj" />
     <Project Path="tests/Behavioral/FuncAliasConversion/FuncAliasConversion.csproj" />
     <Project Path="tests/Behavioral/FuncAliasConversion/lib/FuncAliasConversion.lib.csproj" />
+    <Project Path="tests/Behavioral/FuncConstraintForms/FuncConstraintForms.csproj" />
+    <Project Path="tests/Behavioral/FuncConstraintForms/across/FuncConstraintForms.across.csproj" />
+    <Project Path="tests/Behavioral/FuncConstraintForms/across/lib/FuncConstraintForms.across.lib.csproj" />
+    <Project Path="tests/Behavioral/FuncConstraintForms/methods/FuncConstraintForms.methods.csproj" />
+    <Project Path="tests/Behavioral/FuncConstraintForms/nils/FuncConstraintForms.nils.csproj" />
+    <Project Path="tests/Behavioral/FuncConstraintForms/several/FuncConstraintForms.several.csproj" />
+    <Project Path="tests/Behavioral/FuncConstraintForms/unions/FuncConstraintForms.unions.csproj" />
+    <Project Path="tests/Behavioral/FuncConstraintForms/unnamed/FuncConstraintForms.unnamed.csproj" />
     <Project Path="tests/Behavioral/FuncConversionIdentity/FuncConversionIdentity.csproj" />
     <Project Path="tests/Behavioral/FuncLiteralOperand/FuncLiteralOperand.csproj" />
     <Project Path="tests/Behavioral/FuncLitTupleResultInfer/FuncLitTupleResultInfer.csproj" />

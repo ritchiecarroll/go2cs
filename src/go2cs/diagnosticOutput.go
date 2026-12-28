@@ -243,10 +243,9 @@ const (
 	// over an interface instantiated with that function's type parameters (genericDefinedInterfaceRefusal.go).
 	diagnosticGenericDefinedInterfaceRefused = "GO2CS2024"
 
-	// diagnosticFuncTypeParamRefused: a type parameter whose constraint names a func type (`[F ~func() bool]`,
-	// `interface{ func(int) }`, a union with a func term). No C# constraint makes a type parameter callable, so the
-	// generic declaration would not compile; the conversion is refused, naming the declaration and its type parameter
-	// (funcTypeParamRefusal.go).
+	// diagnosticFuncTypeParamRefused: RETIRED, no longer reported. It refused a type parameter whose constraint names a func type
+	// beside a method or another type, which now converts (funcTypeParams.go). The code stays registered so its number is not
+	// given to another refusal.
 	diagnosticFuncTypeParamRefused = "GO2CS2025"
 
 	// diagnosticMethodValuePastPointerRefused: a method value, or a deferred or spawned call, of a value method promoted

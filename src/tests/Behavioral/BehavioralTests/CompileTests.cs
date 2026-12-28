@@ -1543,6 +1543,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckFuncAliasConversion() => CheckTarget("FuncAliasConversion");
 
     [TestMethod]
+    public void CheckFuncConstraintForms() => CheckTarget("FuncConstraintForms");
+
+    [TestMethod]
     public void CheckFuncConversionIdentity() => CheckTarget("FuncConversionIdentity");
 
     [TestMethod]

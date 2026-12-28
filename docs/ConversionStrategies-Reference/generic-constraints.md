@@ -2133,10 +2133,38 @@ public static I Filter<T, I>(I seq, Func<T, bool> keep)
 delegate of the target type over the same method, so `runtime.FuncForPC` names the Go function; nil stays nil. A union of func types
 of different signatures takes the same clause and no conversion, since Go calls no such value.
 
-Refused by name with `GO2CS2025` ([Known issues](../KnownIssues.md#func-type-parameter-refused)): a func term beside a method, a
-union with a term that is no func type, a func type over a struct or interface written in place, and a conversion where several values
-are assigned at once (`_, f = two()`), which has no expression to be written on. (Guarded by `ConstraintFuncType`, values vs Go, and
-`TestFuncTypeParamRefused`.)
+**Methods beside the func type** (`[F interface{ ~func(int) int; Name() string }]`). A delegate implements no interface, so the lifted
+interface says the methods alone, the clause stays `Delegate`, and a [shape witness](#a-self-referential-constraint-takes-a-shape-witness-where-a-t-is-held)
+calls them, as it does for a named func type under a constraint with methods only:
+
+<!-- source: src/tests/Behavioral/FuncConstraintForms/methods/methods.cs:36-41 -->
+```csharp
+internal static partial @string inline<F, FΔinline_F>(F f)
+    where F : /* interface{~func(int) int} */ global::System.Delegate
+    where FΔinline_F : struct, inline_FΔshape<F>
+{
+    return FΔinline_F.Name(f) + fmt.Sprint(global::go.golib.GoFuncConversion.As<Func<nint, nint>>(f)(1));
+}
+```
+
+**Another type beside the func type** (`[F int | func() int]`) has nothing in C# that both are, and `new()` admits no delegate, so the
+parameter has no clause; the constraint stays as a comment. Go allows little on such a value: it is passed, stored, compared with nil and
+taken apart through `any`.
+
+**A struct or interface written in the func type** (`[F ~func(struct{ N int }) int]`) is one Go type with the one that a func literal
+passed for `F` writes, so both take one C# type (`collectSharedAnonTypes`).
+
+**Several values at once** (`n, f = two()`, with `two() (int, func() int)`) have no expression that holds the one to convert. The
+conversion is written around the call, for an assignment, a declaration, a `return`, an argument list and a form that says `ok`:
+
+<!-- source: src/tests/Behavioral/FuncConstraintForms/several/several.cs:22-22 -->
+```csharp
+    (n, f) = ((Func<(nint, Func<nint>), (nint, F)>)(ᴛ => (ᴛ.Item1, global::go.golib.GoFuncConversion.As<F>(ᴛ.Item2))))(two());
+```
+
+A `range` clause that assigns to such a variable, `for i, f = range fs`, ranges over variables of its own and assigns from them where
+the body begins. (Guarded by `ConstraintFuncType` and `FuncConstraintForms`, values vs Go.)
+<!-- C4, 2026-12-28, claude/c4-fix-func-constraint-forms (issue 141): these four were refused by name (GO2CS2025). -->
 
 ## A type set is read through its named terms
 Every question the converter asks of a type parameter's set (is it integer, numeric with a float, string, string or `[]byte`, a slice, a map) is answered from the set's terms as Go forms them. A term that is itself a named constraint, as in golang.org/x/exp/constraints (`type Integer interface{ Signed | Unsigned }`, `type Number interface{ Integer | Float }`), or an embedded one (`interface{ Ints }`), gives its own terms; `comparable` and a method-only interface give none. So `Number` reads as a numeric set with a float, exactly as `~int | ~float64` does:

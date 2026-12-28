@@ -3062,7 +3062,7 @@ func constraintInterfaceTakesImplementer(interfaceType types.Type) bool {
 		iface = t
 	}
 
-	return iface != nil && iface.NumMethods() > 0 && len(constraintTermTypes(iface)) > 0
+	return iface != nil && iface.NumMethods() > 0 && len(constraintTermTypes(iface)) > 0 && !interfaceTermsAreFuncs(iface)
 }
 
 // adapterPackagePrefix returns the prefix of an adapter's name for a type of another package, `<package>_`. go2cs-gen cuts
