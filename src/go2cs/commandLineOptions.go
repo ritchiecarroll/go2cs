@@ -68,6 +68,10 @@ type Options struct {
 	showParseTree       bool
 	debugMode           bool
 
+	// -recurse: the module's loaded closure, which each package of the run converts from; nil where each takes a load of
+	// its own (closureLoad.go). Set by the module converter, not from the command line.
+	closure closureLoad
+
 	// -tests conversion options (dispatch is wired in a later stage; until then these are set only
 	// by the test-conversion entry points and unit tests — the flag surface stays default-off)
 	convertTests           bool          // convert the package's _test.go variants into a runnable test project
