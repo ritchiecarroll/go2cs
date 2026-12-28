@@ -6732,8 +6732,9 @@ func (v *Visitor) reinterpretManagedEmission(callExpr *ast.CallExpr, arg ast.Exp
 	//     (runtime's nestedCall/callback pair).
 	//   - a CHANNEL's or a MAP's word is nil for a nil one, else its identity, the number reflect's Pointer answers
 	//     (unsafe.Pointer.OfWordValue; 2026-12-22, when the box token said that a nil map is not nil);
-	//   - a STRUCT's or an ARRAY's word is its first field's or element's (unsafe.Pointer.LoadWord).
-	// Plain-byte storage keeps the box token. A STORE through this form would land in the fresh Ꮡ(…) box --
+	//   - a STRUCT's or an ARRAY's word is its first field's or element's, and a NUMBER's is the number
+	//     (unsafe.Pointer.LoadWord; the box token answered the number's address, silently, until 2026-12-27).
+	// A STORE through this form would land in the fresh Ꮡ(…) box --
 	// a box cannot observe a write through a ref it has handed out -- so the form serves a word read where the
 	// conversion stands and nothing else: a store or an atomic write there takes an emission of its own, or is
 	// refused, and a conversion that is kept answers a pointer to the variable (unsafeSlotWrite.go).
@@ -6781,6 +6782,9 @@ func (v *Visitor) reinterpretManagedEmission(callExpr *ast.CallExpr, arg ast.Exp
 					return fmt.Sprintf("~%s", boxExpr)
 				}
 
+				// The word golib reads at the pointer, for a source whose word is no pointer the converter can name.
+				loadedWord := fmt.Sprintf("@unsafe.Pointer.LoadWord(@unsafe.Pointer.To<@unsafe.Pointer>(@unsafe.Pointer.FromPinnedBox(%s)))", boxExpr)
+
 				switch srcUnder := srcElem.Underlying().(type) {
 				case *types.Signature:
 					carried = fmt.Sprintf("@unsafe.Pointer.OfFunc(%s)", storedValue(false))
@@ -6800,6 +6804,8 @@ func (v *Visitor) reinterpretManagedEmission(callExpr *ast.CallExpr, arg ast.Exp
 						// emission, which carries the element box and takes no pin. An empty string reads nil, as
 						// in Go. zeebo/xxh3 reads it this way (hasher.go, `*(*ptr)(ptr(&buf))`; C45 D4).
 						carried = fmt.Sprintf("@unsafe.Pointer.FromBox(@unsafe.StringData(%s))", storedValue(false))
+					} else {
+						carried = loadedWord
 					}
 				case *types.Slice:
 					// A SLICE's first word is its data pointer too: `unsafe.Pointer(unsafe.SliceData(b))`. A named
@@ -6816,15 +6822,17 @@ func (v *Visitor) reinterpretManagedEmission(callExpr *ast.CallExpr, arg ast.Exp
 					carried = fmt.Sprintf("@unsafe.Pointer.OfWordValue(%s)", storedValue(false))
 				case *types.Interface:
 					// An INTERFACE's first word is its type word: nil for a nil interface. A type parameter's underlying
-					// type is an interface too, and its value is not one.
-					if _, isTypeParam := srcElem.(*types.TypeParam); !isTypeParam {
+					// type is an interface too, and its value is not one: its word is read at run time.
+					if _, isTypeParam := srcElem.(*types.TypeParam); isTypeParam {
+						carried = loadedWord
+					} else {
 						carried = fmt.Sprintf("@unsafe.Pointer.OfInterface<%s>(%s)", v.getCSharpTypeName(srcElem), storedValue(false))
 					}
 				case *types.Struct, *types.Array:
 					// A STRUCT's or an ARRAY's first word is its first field's or element's, at any depth: the load through
 					// the pointer, which `*(*unsafe.Pointer)(p)` of an unsafe.Pointer p takes too (unsafePointerWordLoad),
 					// asks the box for it. The box token here was the address of the struct, silently.
-					carried = fmt.Sprintf("@unsafe.Pointer.LoadWord(@unsafe.Pointer.To<@unsafe.Pointer>(@unsafe.Pointer.FromPinnedBox(%s)))", boxExpr)
+					carried = loadedWord
 				}
 			}
 		}

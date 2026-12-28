@@ -591,4 +591,10 @@ internal interface IUntypedSlotAccess
     /// <c>unsafe.Pointer</c> retains. Answers <c>false</c> for a nil pointer and for any other word.
     /// </summary>
     bool TryStoreOneWord(object? carried, nuint word);
+
+    /// <summary>
+    /// Copies the first bytes of the slot into <paramref name="bytes"/> and answers how many: the slot's size where that is
+    /// less, and 0 for a nil pointer or a slot that holds a reference, whose bytes are not Go's.
+    /// </summary>
+    int CopyPlainBytes(global::System.Span<byte> bytes);
 }

@@ -27,6 +27,7 @@ using static go.main_package;
 // when referenced.
 
 // <ExportedTypeAliases>
+[assembly: GoDynamicTypeLift("7374727563747b4b2075696e743b204d206d61705b737472696e675d696e747d", "counted_Nest")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -43,6 +44,7 @@ using static go.main_package;
 
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(counted))]
 [assembly: GoFieldAccess(typeof(iface))]
 [assembly: GoFieldAccess(typeof(one))]
 [assembly: GoFieldAccess(typeof(words))]
@@ -56,7 +58,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AClahKaEqIKoooKCpoKmgqaCgJKCgoKmgrKigoKCgoLWgpSCssiCgqaCgoKCgpSCgoKClIKmgoKCgoKClIKCgpSypoKClIKCpoKCgoKCgoKCABwIgoKCiIKCgoKCgoiCgoKCpoKCgoKCgg==", "76-76:1", "", "", "", "71:42,72:9")]
+[assembly: GoPositionMap("main.go", "main.cs", "AClahKaEqIKoooKCpoKmgqaCgJKCgoKmgrKigoKCgoLWgpSCssiCgqaCgoKCgpSCgoKClIKmgoKCgoKClIKCgpSypoKClIKCpoKCgoKCgoKCABwIgoKCiIKCgoKCgoiCgoKCABEglJaC8oKUgoKCgoKCAAoIgriCgriCgoKCgoKCgg==", "76-76:1", "", "", "", "71:42,72:9")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -72,6 +74,8 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    [GoBoxViews] [GoValueClone("Two")] internal partial struct counted {}
+    internal partial struct counted_Nest {}
     internal partial struct firstWords_count {}
     internal partial struct firstWords_labels {}
     internal partial struct firstWords_nested {}
@@ -80,6 +84,8 @@ public static partial class main_package
     internal partial struct firstWords_two {}
     internal partial struct iface {}
     internal partial struct labels {}
+    [GoLocalName("inner")] internal partial struct oneMap_inner {}
+    [GoLocalName("outer")] internal partial struct oneMap_outer {}
     internal partial struct raw {}
     [GoBoxViews] internal partial struct words {}
     internal partial struct Δslice {}

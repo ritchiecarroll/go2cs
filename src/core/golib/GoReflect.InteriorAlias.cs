@@ -7,6 +7,7 @@
 // ReSharper disable InconsistentNaming
 
 using System;
+using System.Runtime.InteropServices;
 
 namespace go;
 
@@ -243,9 +244,26 @@ public static partial class GoReflect
         if (!isWord && golib.InterfaceHeaders.OnePointerIn(carried) is null)
             return isOnePointer ? golib.InterfaceHeaders.OnePointerBox(target, carried) : null;
 
-        return copy.ReadBoxSlot() is { } value && (target.IsInstanceOfType(value) ? value : isWord ? golib.InterfaceHeaders.OneWordValueAs(value, target) : null) is { } typed
-            ? NewPointerBox(target, typed)
-            : null;
+        if (copy.ReadBoxSlot() is not { } value)
+            return null;
+
+        if (target.IsInstanceOfType(value))
+            return NewPointerBox(target, value);
+
+        if (!isWord)
+            return null;
+
+        // A struct or an array of one map, channel or func: the interface's word is that one. segmentio/encoding's json gives
+        // the word of a struct of one map to the map's encoder. The word is nil where the one it holds is.
+        if (KindOf(value.GetType()) is Struct or Array)
+        {
+            if (golib.InterfaceHeaders.OnePointerIn(carried) is not { } one)
+                return held is INilPointer { IsNilPointer: true } ? NewPointerBox(target, ZeroValueOf(target)) : null;
+
+            value = one;
+        }
+
+        return golib.InterfaceHeaders.OneWordValueAs(value, target) is { } typed ? NewPointerBox(target, typed) : null;
     }
 
     /// <summary>
@@ -330,6 +348,53 @@ public static partial class GoReflect
 
         return NativeArrayOpeners.OpenPointerArray(pointer.GetGenericArguments()[0], number, length);
     }
+
+    /// <summary>
+    /// The machine word at <paramref name="offset"/> of the variable <paramref name="box"/> points to, where Go's layout puts
+    /// numbers there and nothing else: <c>*(*unsafe.Pointer)(unsafe.Pointer(&amp;v))</c>, v a struct that begins with an int.
+    /// False where the word holds a pointer or reaches past the variable.
+    /// </summary>
+    internal static bool TryReadNumberWord(object box, nuint offset, out nuint word)
+    {
+        word = 0;
+        Span<byte> bytes = stackalloc byte[IntPtr.Size];
+
+        if (offset == 0 && (box as IUntypedSlotAccess)?.CopyPlainBytes(bytes) == bytes.Length)
+        {
+            word = MemoryMarshal.Read<nuint>(bytes);
+            return true;
+        }
+
+        if (boxPointeeType(box) is not { } type || !TryGoSizeOf(type, KindOf(type) == Array ? ArrayDimsOfValue(readBoxValue(box)) : null, out nuint size) ||
+            size < offset || size - offset < (nuint)bytes.Length)
+            return false;
+
+        // Number by number: `struct{ A, B int32; S string }` holds two in its first word.
+        for (int i = 0; i < bytes.Length;)
+        {
+            if ((ResolveInteriorAlias(box, offset + (nuint)i, typeof(uintptr), out string shape, out object? scalar) ?? scalar) is IUntypedSlotAccess number)
+            {
+                if (number.CopyPlainBytes(bytes[i..]) is not (> 0 and var count))
+                    return false;
+
+                i += count;
+            }
+            else if (shape.EndsWith(PaddingRefusal, StringComparison.Ordinal))
+            {
+                bytes[i++] = 0;
+            }
+            else
+            {
+                return false;
+            }
+        }
+
+        word = MemoryMarshal.Read<nuint>(bytes);
+        return true;
+    }
+
+    // How the walk names an offset that no field covers.
+    private const string PaddingRefusal = " refused: offset in padding";
 
     /// <summary>
     /// Resolves the Go interior pointer <c>(*V)(base + offset)</c> to an alias box over the real
@@ -475,7 +540,7 @@ public static partial class GoReflect
 
                     if (chosen < 0)
                     {
-                        shape += " refused: offset in padding";
+                        shape += PaddingRefusal;
                         return null;
                     }
 
