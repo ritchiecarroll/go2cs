@@ -325,3 +325,4 @@ Each ends with exit 0 and converts all its packages, with both. Versions: client
 - C4's 73 at ac206a60b3: golib's tests on types, maps, channels, interfaces 1,144 passed, 21 skipped.
 - MUST FIX left: R's J556, P6's one rule. Coming: G f605e41295 and 905331e5a0 (J531; its page paragraph conflicts, take ours).
 - C4's 73: its 22 rows and SyncMapNewestKey, SyncTypeFields equal Go at ac206a60b3.
+- Group 21 at b6329a8cd2: PointerMethodConstraint 64 and ConstSubexprOverflow 43 lines equal Go; COORD runs rows and golib on Linux and Windows. Coming after COORD's word: G's two of J531, C2 65e4a9aa65 (J542), C5 2afaac3c06, C3 0d48ba902d, C2 14746d9982, C4's rest of 148 with J560.
