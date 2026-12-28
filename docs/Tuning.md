@@ -200,13 +200,13 @@ use it. On `linux-x64`, medians of eleven runs:
 | `direnv version` | 3 ms | 1.3 s | 0.88 s, 199 MB | 0.58 s, 523 MB |
 
 A plain .NET program that prints one line starts in 0.02 s on the same machine, so the time is go2cs's, not .NET's. A
-[Native AOT](#choosing-a-deployment) publish starts fastest, and its compiler needs time and memory: 5.5 minutes and 6.7 GB for
-the program of 30 lines on 4 cores, and 14 minutes and 13.2 GB for gron. In a container with a memory limit it can stop with
+[Native AOT](#choosing-a-deployment) publish starts fastest, and its compiler needs time and memory: 5.5 minutes and 7.5 GB for
+the program of 30 lines on 4 cores, and 14 minutes and at least 13.2 GB for gron. In a container with a memory limit it can stop with
 [`Insufficient memory`](KnownIssues.md#in-a-container-a-native-aot-publish-can-end-with-insufficient-memory) before that; the entry has the way round.
 
 <!-- Source: C5, 2026-12-28 (COORD's order), linux-x64, 4 cores, 16 GB, .NET 10.0.16, go1.26.12, packages and tool 1.26.12.2 from
      nuget.org. Ms, median of 11 with min and max: the first page's example, Go 1 (1-4), Debug build 558 (550-594), publish 415
-     (397-485), Native AOT 218 (212-302), its compiler 331 s and a peak of 6,535,560 KB; gron 0.7.1 -h, Go 3, 1116 (1082-1141), 784
+     (397-485), Native AOT 218 (212-302), its compiler 331 s and a peak of 7,322,108 KB (VmHWM, a second run); gron 0.7.1 -h, Go 3, 1116 (1082-1141), 784
      (765-798), Native AOT 473 (463-503), its compiler 852 s and a peak of 12,849,920 KB with DOTNET_GCHeapHardLimit raised; direnv 2.38.2 version, Go 3, 1272
      (1228-1448), 879 (840-922), Native AOT 584 (560-767), its compiler 1,042 s and 14,484,612 KB, the same way. `dotnet hello` 23 (23-25). Sizes
      without .pdb and .dbg files. GoReadyToRunUserCode did not shorten direnv's start (1,065 against 895 ms, nine runs, on a busy

@@ -2052,9 +2052,9 @@ program needs much memory too. Measured on `linux-x64` with 4 cores:
 
 | Program | Compiler's memory | Time | Executable |
 |:--|--:|--:|--:|
-| 30 lines, with `fmt` and `strings` | 6.7 GB | 5.5 min | 201 MB |
-| `gron` 0.7.1 | 13.2 GB | 14 min | 453 MB |
-| `direnv` 2.38.2 | 14.8 GB | 17 min | 523 MB |
+| 30 lines, with `fmt` and `strings` | 7.5 GB | 5.5 min | 201 MB |
+| `gron` 0.7.1 | at least 13.2 GB | 14 min | 453 MB |
+| `direnv` 2.38.2 | at least 14.8 GB | 17 min | 523 MB |
 | A program over `modernc.org/sqlite` | 14.6 GB | 23 min | 528 MB |
 
 **Workaround.** Publish without `-p:PublishAot=true`: `dotnet publish -r linux-x64` took about a minute for direnv.
@@ -2069,6 +2069,10 @@ DOTNET_GCHeapHardLimit=500000000 dotnet publish -r linux-x64 -p:PublishAot=true
 The number is hexadecimal and must be written without `0x`, or the compiler ignores it: `500000000` is 21 GB. This limit alone does
 not help where the memory is missing: the system then kills the compiler, as it did for direnv here.
 
+None of the settings tried makes the need small. `DOTNET_GCConserveMemory=9`, set in the same way, lowered it by an eighth for the
+program of 30 lines, from 7.4 to 6.4 GB in the same time, and gron still stopped at the limit with it. Fewer compiler threads
+(`-p:IlcSingleThreaded=true`) saved almost nothing and took twice as long.
+
 On a machine without such a limit .NET can use all of the memory; how these programs fare there with 16 GB was not tried. The same
 words can also mean that the program's symbol table is too large
 ([how to recognize it](Tuning.md#native-aot-method-body-folding)). The output does not say which, so raise the limit first.
@@ -2077,9 +2081,16 @@ Tracked in [#164](https://github.com/ritchiecarroll/go2cs/issues/164).
 <!-- 2026-12-28 (C5; COORD's order, J513). Packages and tool 1.26.12.2 from nuget.org, SDK 10.0.405, ILCompiler 10.0.16, a control group
      with memory.limit_in_bytes 14,338,281,472, of which .NET made GCHeapHardLimit 10,753,711,104. gron without the variable: exit 1 after
      854 s, peak 10,383,220 kB. With DOTNET_GCHeapHardLimit=500000000 and 6 GB of swap: exit 0, 852 s, peak 12,849,920 kB resident and
-     swapped, the executable's output as Go's in 5 calls, start 473 ms (median of 11). The 30 lines: 331 s, 6,535,560 kB. direnv: with
+     swapped, the executable's output as Go's in 5 calls, start 473 ms (median of 11). These peaks were read every 5 seconds, so
+     they are lower bounds. direnv: with
      340000000 (13,958,643,712 bytes) and no swap the kernel killed the compiler after 1,092 s; with 500000000 and 6 GB of swap exit 0
      after 1,042 s, peak 14,484,612 kB, at most 1,918,560 kB of it in swap, 523,092,416 bytes, `direnv version` right.
+     The 30 lines, by the compiler's own VmHWM, one publish at a time, the output as Go's each time, in kB and compiler seconds: as
+     shipped 7,322,108 (298) and 7,046,736 (296); --parallelism:1 6,914,748 (603), :2 7,200,148 (367); DOTNET_gcConcurrent=0 6,752,100
+     (286); DOTNET_GCConserveMemory=9 6,220,080 (309); both variables 6,389,636 (316) and 6,080,224 (323); DOTNET_GCHeapHardLimit of
+     5 GiB, 4 GiB and 3 GiB: "Insufficient memory" or a failed code generation, exit 1, at 5 GiB with both variables too. TrimMode=full
+     6,043,660 (265), not named above, since it can change what a program does. gron with both variables, no swap and the
+     container's own limit: exit 1.
      The sqlite row is P6's, with the 1.26.12.1 packages: -->
 <!-- 2026-12-23 (P6), packages 1.26.12.1-ci.51355785113, ILC of SDK 10.0.404: sqlite-cs's demo at 2a68008, a
      container of 14,338,224,128 bytes with 10 GB of swap. Four publishes ended in OutOfMemoryException in
