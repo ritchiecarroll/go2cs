@@ -73,7 +73,7 @@ There are two ways to get one:
   `os.Args`, is a ref property, so an assembly compiled against a `go.*` release that exposed it as a field fails
   with `MissingFieldException` until it is rebuilt.
 - **Convert it yourself.** `go2cs -recurse=nuget <module_dir> <output_root>` converts a module and its dependencies
-  (see [Converting a real-world module](README.md#converting-a-real-world-module)). Each Go package becomes one C#
+  (see [Converting a real-world module](ConvertingAModule.md)). Each Go package becomes one C#
   project; add the ones you call as `ProjectReference` items.
 
 The C# you write is the same either way. The `go.*` packages are built and versioned together, so use one version

@@ -301,6 +301,8 @@ and `v.Index(1).UnsafeAddr()` do reach the variable.
 
 **Workaround.** Take the element's own pointer: `reflect.NewAt(v.Type().Elem(), v.Index(0).Addr().UnsafePointer())`. For the bytes of a
 string `s`, use `unsafe.StringData(s)`.
+
+Tracked in [#209](https://github.com/ritchiecarroll/go2cs/issues/209).
 <!-- 2026-12-27 (J484, COORD 20261227T153150Z; 17 lines of a probe of C3's), measured by P6. go2cs 1.26.12.1 as published, linux-x64,
      go1.26.12: []int, []byte, []float64, []string, a slice of structs with a string, a slice of arrays and a string: 0 or empty, and the
      write lost; the direct conversion and the one with an offset panic. The way round equals go run for int, byte, string and struct. -->
@@ -329,6 +331,8 @@ element.
 
 **Workaround.** Convert the slice to an array pointer, as Go allows since 1.17: `(*[2]int)(s)`, or through reflect
 `reflect.ValueOf(s).Slice(0, 2).Convert(reflect.TypeFor[*[2]int]())`. Both read and write the slice.
+
+Tracked in [#210](https://github.com/ritchiecarroll/go2cs/issues/210).
 <!-- 2026-12-27 (J485, COORD 20261227T153150Z), measured by P6, linux-x64, go1.26.12. go2cs 1.26.12.1 as published: int, byte, string and a
      struct with a string: zeros and a lost write over both pointers; a slice of pointers, a nil dereference. The same program at the tree
      of the release after 1.26.12.2: the panics above; int and byte over the element's pointer, zeros. Convert equals go run in both. -->
@@ -912,6 +916,8 @@ value can be hashed.
 
 **Workaround.** Where there are many values, keep them in a map of your own: `m[v]`, with `m` a `map[T]*T`, gives one pointer for
 equal values, and a map refuses what Go cannot hash. Unlike `unique`, it keeps a value until you delete it.
+
+Tracked in [#213](https://github.com/ritchiecarroll/go2cs/issues/213).
 <!-- 2026-12-27 (C3). Run on linux-x64 beside go1.26.12 with the released converters and packages of 1.26.11.1 and 1.26.12.1, the loop of
      10,000 with the union of 1.26.12.2 at 96f2d87eba. 1.26.11.1 panics for [1]any{func() {}}, with another message. Handles are right for
      equal and unequal values, zeros, NaN and structs. Cause, read: the Hasher that synthesizeMapType installs in
@@ -1454,6 +1460,8 @@ type request struct {
 	_    [16]byte
 }
 ```
+
+Tracked in [#214](https://github.com/ritchiecarroll/go2cs/issues/214).
 <!-- 2026-12-26, P2 (J400): x/sys v0.47.0's own tests with the published 1.26.12.1, linux/amd64, and a program that asks the
      ethtool ioctl for eth0's driver with both forms of the field. Go prints the driver for both; 1.26.12.1 prints it for the
      typed one and ends with "status is 3" after recovering the other; claude/p2-j400-refused-syscall goes on after it. The
@@ -3694,6 +3702,8 @@ call builds, except on a value that has no address: `arr.NewDayBuilder().Add(1)`
 
 **Workaround.** In the package that declares the struct, declare the method on it:
 `func (d DayBuilder) Add(v int) { d.builder.Add(v) }`.
+
+Tracked in [#211](https://github.com/ritchiecarroll/go2cs/issues/211).
 <!-- 2026-12-27 (P6, J486; COORD 20261227T154116Z), found behind J466 in the shape of arrow-go's builders. go2cs 1.26.12.1 as published,
      linux-x64, go1.26.12: the program above, CS0122; the same with a generic unexported struct and with an alias as its embed; the method
      on the pointer embed itself over a call's result, CS1510, and over a map's element, CS0206. The way round equals go run. -->

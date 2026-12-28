@@ -1,7 +1,7 @@
 # go2cs Architecture
 
 A map of the converter pipeline, the `visit*`/`conv*` file taxonomy, the analysis passes, the Roslyn
-source generators, and the runtime type map. For how to use the converter, see the [README](README.md#usage).
+source generators, and the runtime type map. For how to use the converter, see the [command-line page](CommandLine.md).
 
 ## Pipeline overview
 
