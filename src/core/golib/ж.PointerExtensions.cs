@@ -375,6 +375,12 @@ namespace go;
         if (typeof(TDst) == typeof(@string) && SliceAsStringBox<T>.Applies)
             return (ж<TDst>)(object)SliceAsStringBox<T>.Mint(box);
 
+        // A slice variable read as a slice of another element type, `*(*[]byte)(unsafe.Pointer(&runes))` (fzf): Go reads the
+        // variable's three words as they are, the length and the capacity with them (slice.ElementViews.cs). One element type
+        // read as another of its size is an alias, above.
+        if (SliceElementsPair<T, TDst>.Applies && PointerWordView.ElementsRootFor(box, typeof(T), typeof(TDst)) is { } elements)
+            return new FieldRefBox<TDst>(elements, ж<TDst>.RootReinterpretRef);
+
         // The MIRROR: a Go slice built FROM a header — `*(*[]T)(unsafe.Pointer(&sl))` over a
         // notInHeapSlice the runtime has just filled with a NATIVE base and (len, cap), emitted as
         // Reinterpret<notInHeapSlice, slice<X>>(). The address route below would read a golib slice<X>
@@ -580,6 +586,13 @@ namespace go;
             return ж<T>.NilBox;
 
         return box.Value is { Capacity: > 0 } ? new RefusedArrayBox<T>(box) : box;
+    }
+
+    // Whether both are slice types, for the JIT to fold SliceElementsView's arm out of every other reinterpret.
+    private static class SliceElementsPair<T, TDst>
+    {
+        internal static readonly bool Applies = typeof(T).IsValueType && typeof(TDst).IsValueType &&
+            typeof(ISlice).IsAssignableFrom(typeof(T)) && typeof(ISlice).IsAssignableFrom(typeof(TDst));
     }
 
     internal static class FuncCookieReinterpret<T, TDst>

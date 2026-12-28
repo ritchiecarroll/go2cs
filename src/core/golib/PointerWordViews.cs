@@ -28,6 +28,7 @@ internal abstract class PointerWordView(object variable) : INilPointer, IInterio
 {
     private static readonly ConcurrentDictionary<(Type Held, Type Read), bool> s_pairs = new();
     private static readonly ConcurrentDictionary<(Type Held, Type Read), bool> s_slicePairs = new();
+    private static readonly ConcurrentDictionary<(Type Held, Type Read), bool> s_elementPairs = new();
 
     /// <summary>
     /// What a pointer to <paramref name="read"/> over the variable <paramref name="node"/> is a view of: the variable itself,
@@ -50,8 +51,17 @@ internal abstract class PointerWordView(object variable) : INilPointer, IInterio
         if (IsBox(held) && IsBox(read))
             return s_pairs.GetOrAdd((held, read), static key => ReinterpretAliasing.SameStorage(PointeeOf(key.Held), PointeeOf(key.Read))) ? new PointerView(root, held, read) : null;
 
-        return s_slicePairs.GetOrAdd((held, read), static key => PointerSliceView.Reads(key.Held, key.Read)) ? new PointerSliceView(root, held, read) : null;
+        return s_slicePairs.GetOrAdd((held, read), static key => PointerSliceView.Reads(key.Held, key.Read)) ? new PointerSliceView(root, held, read) : ElementsRootFor(root, held, read);
     }
+
+    /// <summary>
+    /// The holder for a variable of a slice type read as a slice of another element type, neither element holding a
+    /// reference, or null.
+    /// </summary>
+    internal static IReinterpretSource? ElementsRootFor(object variable, Type held, Type read) =>
+        s_elementPairs.GetOrAdd((held, read), static key => SliceElementsView.Reads(key.Held, key.Read)) && variable is IUntypedSlotAccess
+            ? new SliceElementsView(variable, held, read)
+            : null;
 
     private static bool IsBox(Type type) => type.IsGenericType && type.GetGenericTypeDefinition() == typeof(ж<>);
 
@@ -74,6 +84,9 @@ internal abstract class PointerWordView(object variable) : INilPointer, IInterio
 
     /// <summary>Writes what was stored in <see cref="RawSlot"/> back to the variable.</summary>
     internal abstract void Commit();
+
+    /// <summary>Whether an append through the pointer is <see cref="Append"/>, not a load, an append and a store.</summary>
+    internal virtual bool AppendsWords => true;
 
     /// <summary>Appends <paramref name="words"/> to the variable's slice.</summary>
     internal virtual void Append(ReadOnlySpan<object?> words) => throw Refusal("it is not a slice");
@@ -134,6 +147,16 @@ internal abstract class PointerWordView(object variable) : INilPointer, IInterio
             return root;
 
         return ((IReinterpretSource)GoTypeOps.Of(pointee).NilBox()).ViewOver(root);
+    }
+
+    // A slice type's zero, the nil slice, boxed.
+    [UnconditionalSuppressMessage("Trimming", "IL2067", Justification = "No constructor runs, and the program compiled the type: it is a variable's or a pointer's own.")]
+    private static object Zero(Type slice) => RuntimeHelpers.GetUninitializedObject(slice);
+
+    // A boxed value's data: its type pointer comes first, then the value.
+    private sealed class RawData
+    {
+        internal byte First;
     }
 
     /// <summary>A variable of type *A read as one of type *B, A and B of one storage.</summary>
@@ -197,6 +220,69 @@ internal abstract class PointerWordView(object variable) : INilPointer, IInterio
                 if (ReferenceEquals(System.Threading.Interlocked.CompareExchange(ref Slot, stored, now), now))
                     return true;
             }
+        }
+    }
+
+    /// <summary>A variable of type []A read as a []B, neither A nor B holding a reference (slice.ElementViews.cs).</summary>
+    private sealed class SliceElementsView(object variable, Type held, Type read) : PointerWordView(variable)
+    {
+        private object? m_value;         // a boxed []B: what a load answers and a store writes
+        private SliceStorage m_given;    // m_value as this view made it
+        private SliceStorage m_from;     // the variable's slice m_value was made from
+
+        private protected override Type Read => read;
+
+        internal override bool AppendsWords => false;
+
+        internal static bool Reads(Type held, Type read) =>
+            typeof(ISlice).IsAssignableFrom(held) && typeof(ISlice).IsAssignableFrom(read) &&
+            GoReflect.ElementType(held) is { } from && GoReflect.ElementType(read) is { } to && IsPlain(from) && IsPlain(to) &&
+            SliceHeaderViews.IsSliceType(ReinterpretAliasing.SoleField(held)) && SliceHeaderViews.IsSliceType(ReinterpretAliasing.SoleField(read));
+
+        private static bool IsPlain(Type element) => element.IsValueType && !NativeStructMarshal.ContainsReferences(element);
+
+        public override ref byte RawSlot
+        {
+            get
+            {
+                // Two goroutines may load through one pointer.
+                lock (this)
+                {
+                    if (m_value is not null && ((IGoReflectSlice)m_value).ReflectStorage() != m_given)
+                        throw Uncommitted();
+
+                    object now = Held ?? Zero(held);
+                    SliceStorage storage = ((IGoReflectSlice)now).ReflectStorage();
+
+                    if (m_value is null || storage != m_from)
+                    {
+                        m_value = ViewAs(now, read);
+                        (m_from, m_given) = (storage, ((IGoReflectSlice)m_value).ReflectStorage());
+                    }
+
+                    return ref Unsafe.As<RawData>(m_value).First;
+                }
+            }
+        }
+
+        internal override void Commit()
+        {
+            // The next access reads the variable, whether this store is refused or not.
+            object? value = m_value;
+            m_value = null;
+            Held = ViewAs(value!, held);
+        }
+
+        // A defined slice type is a struct around the slice, so the bare slice is its value byte for byte, and only a store in
+        // a variable needs it to be of the type.
+        private object ViewAs(object slice, Type type)
+        {
+            object? view = ((IGoReflectSlice)Zero(type)).ReflectViewOf((IGoReflectSlice)slice);
+
+            if (view is not null && view.GetType() != type && !GoReflect.TryConvertTo(view, type, out view))
+                view = null;
+
+            return view ?? throw Refusal("an element does not have the size it has in Go");
         }
     }
 
@@ -393,16 +479,6 @@ internal abstract class PointerWordView(object variable) : INilPointer, IInterio
 
         [UnconditionalSuppressMessage("AOT", "IL3050", Justification = "The array type of a slice's element is the slice's own backing type, which the program compiled with the slice.")]
         private static Array NewArray(Type element, int length) => Array.CreateInstance(element, length);
-
-        // A slice type's zero, the nil slice, boxed.
-        [UnconditionalSuppressMessage("Trimming", "IL2067", Justification = "No constructor runs, and the program compiled the type: it is a variable's or a pointer's own.")]
-        private static object Zero(Type slice) => RuntimeHelpers.GetUninitializedObject(slice);
-
-        // A boxed value's data: its type pointer comes first, then the value.
-        private sealed class RawData
-        {
-            internal byte First;
-        }
     }
 }
 

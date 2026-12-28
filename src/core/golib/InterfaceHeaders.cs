@@ -315,7 +315,7 @@ public static class HeaderStore
     /// </summary>
     public static void AppendSlot<T>(ж<slice<T>> box, params ReadOnlySpan<T> values)
     {
-        if (box is IReinterpretView { ReinterpretRoot: PointerWordView view })
+        if (box is IReinterpretView { ReinterpretRoot: PointerWordView { AppendsWords: true } view })
         {
             view.Append(MemoryMarshal.CreateReadOnlySpan(ref Unsafe.As<T, object?>(ref MemoryMarshal.GetReference(values)), values.Length));
             return;

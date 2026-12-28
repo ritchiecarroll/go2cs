@@ -2078,7 +2078,7 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 					tupleInPlaceAssigns = append(tupleInPlaceAssigns, fmt.Sprintf("%s.%s%s(%s, %s)", headerStoreClass, headerStoreMethod(v.info.TypeOf(lhs)), typeArg, captured, tupleTemp))
 
 					// A pointer or a slice may be given a bare nil, from which C# infers no type.
-					if isPointerWordPointee(v.info.TypeOf(lhs)) {
+					if isPointerWordPointee(v.info.TypeOf(lhs)) || isPlainSlice(v.info.TypeOf(lhs)) {
 						tupleTempType = v.getCSharpTypeName(v.info.TypeOf(lhs))
 					}
 

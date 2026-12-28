@@ -309,10 +309,40 @@ func (v *Visitor) interfaceHeaderFieldCommits(headers []interfaceHeaderTarget, h
 }
 
 // isCommittedPointee reports whether a whole store through a pointer to t is written back by golib: t is a slice's or
-// string's header, a struct this package views an interface through (isInterfaceHeaderView), or a pointer word this
-// package views through an unsafe.Pointer (isPointerWordPointee).
+// string's header, a struct this package views an interface through (isInterfaceHeaderView), or a pointer word or a slice
+// this package views through an unsafe.Pointer (isPointerWordPointee, isPlainSlice).
 func isCommittedPointee(t types.Type) bool {
-	return isCommittedHeaderStruct(t) || isViewedPointerWord(t)
+	return isCommittedHeaderStruct(t) || isViewedPointerWord(t) || isPlainSlice(t) && isViewedType(t)
+}
+
+// isPlainSlice reports whether t is a slice of numbers, or of structs of numbers, which a slice VARIABLE of another such
+// element is read as, `*(*[]rune)(unsafe.Pointer(&b)) = r` with b a []byte. The variable keeps its own slice, so golib
+// answers a view that is told of a store (slice.ElementViews.cs).
+func isPlainSlice(t types.Type) bool {
+	if t == nil {
+		return false
+	}
+
+	slice, isSlice := t.Underlying().(*types.Slice)
+
+	return isSlice && isPlainElement(slice.Elem())
+}
+
+func isPlainElement(t types.Type) bool {
+	switch t := t.Underlying().(type) {
+	case *types.Basic:
+		return t.Info()&(types.IsBoolean|types.IsNumeric) != 0
+	case *types.Struct:
+		for i := range t.NumFields() {
+			if !isPlainElement(t.Field(i).Type()) {
+				return false
+			}
+		}
+
+		return true
+	}
+
+	return false
 }
 
 func isViewedPointerWord(t types.Type) bool {
@@ -445,7 +475,7 @@ func (v *Visitor) appendedInPlace(lhs ast.Expr, rhs ast.Expr) []string {
 // headerStoreMethod names golib's committing store for a value of type t: a pointer or a slice may be nil, which the box's
 // Value refuses to name.
 func headerStoreMethod(t types.Type) string {
-	if isPointerWordPointee(t) {
+	if isPointerWordPointee(t) || isPlainSlice(t) {
 		return "StoreSlot"
 	}
 
