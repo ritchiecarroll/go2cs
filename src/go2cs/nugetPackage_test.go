@@ -143,6 +143,30 @@ func TestNuGetPackageSelectsTheHighestRevisionBuiltForThisCorpus(t *testing.T) {
 	}
 }
 
+// A -Cgo pack says so in its own description, and the choice carries it to the check of cgoRecurseSubstitution.go.
+func TestNuGetPackageMadeWithCgoIsKnownAsOne(t *testing.T) {
+	f := newNuGetMapFixture(t)
+	mod := thirdPartyModule{path: modShape.path, version: "v1.300.0"}
+	plain := selfDescription(t, mod.path, mod.version, corpusRelease(), nil)
+	noted := strings.Replace(plain, "\n", "\n# a6: the go.lib this package was packed against declares the check\n", 1)
+
+	for _, c := range []struct {
+		id, description string
+		cgo             bool
+	}{{"nugetgo.example.test.plain", plain, false}, {"nugetgo.example.test.cgo", noted, true}} {
+		f.publish(c.id, map[string][]byte{"1.300.0": buildNupkg(t, map[string]string{sourcemeta.EntryPath: c.description})})
+		choice, notes, err := selectNuGetPackage(c.id, mod, nugetLockEntry{}, false, false)
+
+		if err != nil || choice.packageVersion != "1.300.0" {
+			t.Fatalf("%s was not selected: %v %v", c.id, notes, err)
+		}
+
+		if choice.cgo != c.cgo {
+			t.Errorf("%s: cgo %v, want %v", c.id, choice.cgo, c.cgo)
+		}
+	}
+}
+
 // A package without the file -- any package packed before S2 -- is never substituted; the module converts
 // locally and the warning names the package (COORD ruling 2026-10-02: fall back, do not refuse).
 func TestNuGetPackageWithoutSelfDescriptionIsNotSubstituted(t *testing.T) {

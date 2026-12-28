@@ -32,6 +32,13 @@ func cgoSplitClosure(t *testing.T, cgo bool, pair bool) (*ModuleConverter, strin
 // adds a plain file for the build without it, so the split exists only for a `go list` that carries the run's tags.
 func cgoSplitClosureTagged(t *testing.T, cgo, pair, tagged bool) (*ModuleConverter, string) {
 	t.Helper()
+
+	return cgoSplitClosureOf(t, cgo, pair, tagged, "package main\n\nimport (\n\t\"fmt\"\n\n\tq \"example.com/dep/q\"\n)\n\nfunc main() {\n\tfmt.Println(q.Mode())\n}\n")
+}
+
+// cgoSplitClosureOf is cgoSplitClosureTagged with the program's own main.go.
+func cgoSplitClosureOf(t *testing.T, cgo, pair, tagged bool, program string) (*ModuleConverter, string) {
+	t.Helper()
 	isolateConverterPathGlobals(t)
 
 	root := t.TempDir()
@@ -53,7 +60,7 @@ func cgoSplitClosureTagged(t *testing.T, cgo, pair, tagged bool) (*ModuleConvert
 	}
 
 	writeModuleFile(t, filepath.Join(appDir, "go.mod"), "module example.com/app\n\ngo 1.23\n\nrequire example.com/dep v0.0.0\n\nreplace example.com/dep => ../dep\n")
-	writeModuleFile(t, filepath.Join(appDir, "main.go"), "package main\n\nimport (\n\t\"fmt\"\n\n\tq \"example.com/dep/q\"\n)\n\nfunc main() {\n\tfmt.Println(q.Mode())\n}\n")
+	writeModuleFile(t, filepath.Join(appDir, "main.go"), program)
 
 	goRoot := build.Default.GOROOT
 
@@ -127,5 +134,51 @@ func TestASubstitutedModuleWhoseCgoSplitIsUnderTheRunsTagIsRefused(t *testing.T)
 
 	if err == nil || !strings.Contains(err.Error(), "example.com/dep/q") {
 		t.Fatalf("a substituted module whose package splits on cgo under the run's tag was not refused: %v", err)
+	}
+}
+
+// A package made by nugetgo-pack.ps1 -Cgo was converted with cgo on, so it is the run WITHOUT -cgo that sees other files. A
+// program that names the package is refused there, by the file that names it. One that imports it for its registration
+// alone is served, as a run with -cgo is, and so is a package that has one file for both builds.
+func TestAPackageMadeWithCgoIsServedWhereItsFilesAreTheRunsOrNothingOfItIsNamed(t *testing.T) {
+	const (
+		naming = "package main\n\nimport \"example.com/dep/q\"\n\nfunc main() { println(pair.Mode()) }\n"
+		dotted = "package main\n\nimport . \"example.com/dep/q\"\n\nfunc main() { println(Mode()) }\n"
+		blank  = "package main\n\nimport _ \"example.com/dep/q\"\n\nfunc main() {}\n"
+	)
+
+	for _, c := range []struct {
+		name, program string
+		cgo, pair     bool
+		refused       bool
+	}{
+		{"with -cgo, named", naming, true, true, false},
+		{"without -cgo, named", naming, false, true, true},
+		{"without -cgo, by a dot import", dotted, false, true, true},
+		{"without -cgo, for its registration alone", blank, false, true, false},
+		{"without -cgo, one file for both builds", naming, false, false, false},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			m, appDir := cgoSplitClosureOf(t, c.cgo, c.pair, false, c.program)
+			err := m.refuseCgoSplitSubstitutions(appDir, map[string]*nugetSubstitution{"example.com/dep": {module: "example.com/dep", nugetID: "dep.nuget", cgo: true}})
+
+			if !c.refused {
+				if err != nil {
+					t.Fatalf("refused: %v", err)
+				}
+
+				return
+			}
+
+			if err == nil {
+				t.Fatal("a program that names a package whose files differ with cgo was not refused")
+			}
+
+			for _, want := range []string{"example.com/dep/q", "dep.nuget", "example.com/app/main.go", "convert with -cgo"} {
+				if !strings.Contains(err.Error(), want) {
+					t.Errorf("the refusal does not name %q: %v", want, err)
+				}
+			}
+		})
 	}
 }
