@@ -432,6 +432,7 @@
     <Project Path="tests/Behavioral/CaseLabelFuncLiteral/CaseLabelFuncLiteral.csproj" />
     <Project Path="tests/Behavioral/ChanDirectionTuples/ChanDirectionTuples.csproj" />
     <Project Path="tests/Behavioral/ChannelDirectionInTypes/ChannelDirectionInTypes.csproj" />
+    <Project Path="tests/Behavioral/ChannelDirectionInTypes/internal/inner/ChannelDirectionInTypes.internal.inner.csproj" />
     <Project Path="tests/Behavioral/ChannelDirectionInTypes/lib/ChannelDirectionInTypes.lib.csproj" />
     <Project Path="tests/Behavioral/ChannelDirectionInTypes/typefor/ChannelDirectionInTypes.typefor.csproj" />
     <Project Path="tests/Behavioral/ChildProcessNulInText/ChildProcessNulInText.csproj" />

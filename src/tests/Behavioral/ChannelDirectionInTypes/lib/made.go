@@ -49,3 +49,8 @@ func three(b, r, s bool) string {
 }
 
 func (h *Hub) Recv() <-chan Msg { return h.C }
+
+// Box is a generic type for the channels of another package, and IntBox an alias of one instance.
+type Box[T any] struct{ V T }
+
+type IntBox = Box[int]

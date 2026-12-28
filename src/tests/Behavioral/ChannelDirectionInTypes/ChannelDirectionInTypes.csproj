@@ -209,6 +209,7 @@
     <ProjectReference Include="$(go2csPath)core/reflect/reflect.csproj" />
     <ProjectReference Include="$(go2csPath)core/time/time.csproj" />
     <ProjectReference Include="$(go2csPath)core/unsafe/unsafe.csproj" />
+    <ProjectReference Include="internal/inner/ChannelDirectionInTypes.internal.inner.csproj" />
     <ProjectReference Include="lib/ChannelDirectionInTypes.lib.csproj" />
     <ProjectReference Include="typefor/ChannelDirectionInTypes.typefor.csproj" />
   </ItemGroup>

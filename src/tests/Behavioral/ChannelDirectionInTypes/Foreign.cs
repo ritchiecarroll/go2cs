@@ -1,5 +1,6 @@
 namespace go;
 
+using @in = ChannelDirectionInTypes.@internal.inner_package;
 using lib = ChannelDirectionInTypes.lib_package;
 using fmt = fmt_package;
 using fs = io.fs_package;
@@ -8,6 +9,7 @@ using reflect = reflect_package;
 using clock = time_package;
 using @unsafe = unsafe_package;
 using ChannelDirectionInTypes;
+using inner = ChannelDirectionInTypes.@internal.inner_package;
 using io;
 using time = time_package;
 
@@ -29,6 +31,11 @@ partial struct board {
     internal slice</*<-*/channel<board_unnamed>> unnamed;
     internal slice<channel/*<-*/<boardKey>> own;
     internal map<@string, channel/*<-*/<lib.Msg>> mail;
+    internal slice<channel/*<-*/<lib.Box<clock.Time>>> boxes;
+    internal map</*<-*/channel<libꓸIntBox>, channel/*<-*/<ж<lib.Box<@in.Event>>>> ints;
+    internal array<channel/*<-*/<@in.Event>> inner = new(1);
+    internal ж<slice</*<-*/channel<@in.Pair<os.Signal, ж<libꓸIntBox>>>>> pairs;
+    internal Funcꓸꓸꓸ<slice</*<-*/channel<innerꓸEvents>>, (map<@string, channel/*<-*/<fs.FileMode>>, error)> events;
 }
 
 partial struct boardKey {
@@ -39,6 +46,8 @@ partial struct boardKey {
 [GoType("map[clock.Weekday, channel/*<-*/<clock.Time>]")] partial struct Ticks;
 [GoDescriptorType(Self = typeof(Func<slice<global::go.golib.RecvChanᴅ<os.Signal>>, map<@string, global::go.golib.SendChanᴅ<clock.Duration>>>))] public delegate map<@string, channel/*<-*/<clock.Duration>> Waiter(slice</*<-*/channel<os.Signal>> _);
 [GoType("[2]channel/*<-*/<ж<global::go.os_package.File>>")] partial struct Pairs;
+[GoType("map[/*<-*/channel<@in.Event>, slice<channel/*<-*/<lib.Box<@in.Pair<libꓸIntBox, os.Signal>>>>]")] partial struct Inner;
+[GoType("ж<slice</*<-*/channel<libꓸIntBox>>>")] partial struct Boxes;
 partial struct boards {
     /*embed*/ public Signals Signals;
     public Ticks Ticks;
@@ -55,7 +64,7 @@ internal static void foreign() {
             fmt.Println(t.Field(i).Name, t.Field(i).Type);
         }
     }
-    foreach (var (_, xΔ2) in range(slice<any>([new Signals(new /*<-*/channel<os.Signal>[]{}.slice()), new Ticks(new map<clock.Weekday, channel/*<-*/<clock.Time>>{}), new Pairs(new channel/*<-*/<ж<os.File>>[2].array())]))) {
+    foreach (var (_, xΔ2) in range(slice<any>([new Signals(new /*<-*/channel<os.Signal>[]{}.slice()), new Ticks(new map<clock.Weekday, channel/*<-*/<clock.Time>>{}), new Pairs(new channel/*<-*/<ж<os.File>>[2].array()), new Inner(new map</*<-*/channel<@in.Event>, slice<channel/*<-*/<lib.Box<@in.Pair<libꓸIntBox, os.Signal>>>>>{}), (Boxes)nil]))) {
         var t = reflect.TypeOf(xΔ2);
         fmt.Println(t, t.Kind(), t.Elem());
     }
@@ -69,6 +78,20 @@ internal static void foreign() {
     var (_, same) = x.AsGoType(typeof(slice<global::go.golib.SendChanᴅ<os.Signal>>))._<slice<channel/*<-*/<os.Signal>>>(ᐧ);
     var (_, other) = x.AsGoType(typeof(slice<global::go.golib.RecvChanᴅ<os.Signal>>))._<slice</*<-*/channel<os.Signal>>>(ᐧ);
     fmt.Println(same, other);
+    x = global::go.golib.DeclaredType.Of(slice<channel/*<-*/<@in.Pair<os.Signal, libꓸIntBox>>>([default]), typeof(slice<global::go.golib.SendChanᴅ<@in.Pair<os.Signal, libꓸIntBox>>>));
+    (_, same) = x.AsGoType(typeof(slice<global::go.golib.SendChanᴅ<@in.Pair<os.Signal, libꓸIntBox>>>))._<slice<channel/*<-*/<@in.Pair<os.Signal, libꓸIntBox>>>>(ᐧ);
+    (_, other) = x.AsGoType(typeof(slice<global::go.golib.RecvChanᴅ<@in.Pair<os.Signal, libꓸIntBox>>>))._<slice</*<-*/channel<@in.Pair<os.Signal, libꓸIntBox>>>>(ᐧ);
+    fmt.Printf("%T %v %v\n"u8, x, same, other);
+    switch (x.type()) {
+    case {} ᴛ0 when ᴛ0.AsGoType(typeof(slice<global::go.golib.RecvChanᴅ<@in.Pair<os.Signal, libꓸIntBox>>>))._<slice</*<-*/channel<@in.Pair<os.Signal, libꓸIntBox>>>>(out var _): {
+        fmt.Println("receive");
+        break;
+    }
+    case {} ᴛ0 when ᴛ0.AsGoType(typeof(slice<global::go.golib.SendChanᴅ<@in.Pair<os.Signal, libꓸIntBox>>>))._<slice<channel/*<-*/<@in.Pair<os.Signal, libꓸIntBox>>>>(out var _): {
+        fmt.Println("send");
+        break;
+    }}
+
 }
 
 } // end main_package

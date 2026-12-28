@@ -1,6 +1,7 @@
 package main
 
 import (
+	in "ChannelDirectionInTypes/internal/inner"
 	"ChannelDirectionInTypes/lib"
 	"fmt"
 	"io/fs"
@@ -24,6 +25,11 @@ type board struct {
 	unnamed []<-chan struct{ At clock.Time }
 	own     []chan<- boardKey
 	mail    map[string]chan<- lib.Msg
+	boxes   []chan<- lib.Box[clock.Time]
+	ints    map[<-chan lib.IntBox]chan<- *lib.Box[in.Event]
+	inner   [1]chan<- in.Event
+	pairs   *[]<-chan in.Pair[os.Signal, *lib.IntBox]
+	events  func(...[]<-chan in.Events) (map[string]chan<- fs.FileMode, error)
 }
 
 type boardKey struct{ N int }
@@ -32,6 +38,8 @@ type Signals []<-chan os.Signal
 type Ticks map[clock.Weekday]chan<- clock.Time
 type Waiter func([]<-chan os.Signal) map[string]chan<- clock.Duration
 type Pairs [2]chan<- *os.File
+type Inner map[<-chan in.Event][]chan<- lib.Box[in.Pair[lib.IntBox, os.Signal]]
+type Boxes *[]<-chan lib.IntBox
 type boards struct {
 	Signals
 	Ticks Ticks
@@ -48,7 +56,7 @@ func foreign() {
 			fmt.Println(t.Field(i).Name, t.Field(i).Type)
 		}
 	}
-	for _, x := range []any{Signals{}, Ticks{}, Pairs{}} {
+	for _, x := range []any{Signals{}, Ticks{}, Pairs{}, Inner{}, Boxes(nil)} {
 		t := reflect.TypeOf(x)
 		fmt.Println(t, t.Kind(), t.Elem())
 	}
@@ -60,4 +68,14 @@ func foreign() {
 	_, same := x.([]chan<- os.Signal)
 	_, other := x.([]<-chan os.Signal)
 	fmt.Println(same, other)
+	x = []chan<- in.Pair[os.Signal, lib.IntBox]{nil}
+	_, same = x.([]chan<- in.Pair[os.Signal, lib.IntBox])
+	_, other = x.([]<-chan in.Pair[os.Signal, lib.IntBox])
+	fmt.Printf("%T %v %v\n", x, same, other)
+	switch x.(type) {
+	case []<-chan in.Pair[os.Signal, lib.IntBox]:
+		fmt.Println("receive")
+	case []chan<- in.Pair[os.Signal, lib.IntBox]:
+		fmt.Println("send")
+	}
 }

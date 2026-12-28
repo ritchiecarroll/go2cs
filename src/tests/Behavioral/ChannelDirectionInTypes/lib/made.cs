@@ -1,3 +1,5 @@
+global using IntBox = go.ChannelDirectionInTypes.lib_package.Box<nint>;
+
 namespace go.ChannelDirectionInTypes;
 
 partial class lib_package {
@@ -79,5 +81,9 @@ internal static @string three(bool b, bool r, bool s) {
 }
 
 internal static /*<-*/channel<Msg> Recv⁔(/*this*/ ref Hub h) { return h.C.AsRecvOnly(); }
+
+partial struct Box<T> {
+    public T V;
+}
 
 } // end lib_package

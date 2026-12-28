@@ -10,6 +10,8 @@
 // importing type aliases at a namespace level.
 
 // <ImportedTypeAliases>
+global using innerꓸEvents = go.ChannelDirectionInTypes.@internal.inner_package.Pair<go.@string, go.ChannelDirectionInTypes.@internal.inner_package.Event>;
+global using libꓸIntBox = go.ChannelDirectionInTypes.lib_package.Box<nint>;
 // </ImportedTypeAliases>
 
 using go;
@@ -59,7 +61,7 @@ using static go.main_package;
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("ChannelDirectionInTypes.go", "ChannelDirectionInTypes.cs", "ABQqgoKCpoKUgoLUgoKCgqKCgraUgoKCgoKUgoKCgoKCgoKCgoKUtLS0goKCgoKCgoKigoKQkJKCgoKigpSQgJKSlJKCgpSSkpSCkpSCgoKCgrKCkJLSgqCSoJKCgoKCgoKCoICSoJKgkoKCgqCSgoKCgoKCgqKUgoKQkoKCgoKCgoKCgoI=", "22-26:1;42-42:1;42-42:2;83-83:3;84-84:4;87-90:5;91-91:6;92-94:7;95-99:8;100-103:9;101-101:9.1;104-107:10;105-105:10.1;105-105:10.2;115-115:11;118-118:12;119-119:13;127-127:14;128-128:15;129-129:16;133-133:17;141-143:18;146-146:19", "", "", "", "22:39,23:9")]
 [assembly: GoPositionMap("Defined.go", "Defined.cs", "ACVCgqaCgoKCgoKmgoKUgoKCgoKCgoKCgoKCgoKCgoKC0oKCgoKCgoKCgoKCgoKCkoKCgoKCgoKCgoKCgoKCgoKCgoKCgg==", "46-46:1;46-46:2;55-55:3;56-56:4;57-57:5;83-83:6")]
-[assembly: GoPositionMap("Foreign.go", "Foreign.cs", "AC9SgoKUgoKCpoKClIKCgqKCgoI=")]
+[assembly: GoPositionMap("Foreign.go", "Foreign.cs", "ADhigoKUgoKCpoKClIKCgqKCgoKCgoKCgpS0")]
 [assembly: GoPositionMap("Plain.go", "Plain.cs", "ABMogoKCgoKUtLS0gqaCgqaAgKKgoqCkgoKigoKCgoKCgoKCgoKCgoKCgoKUgoKCgoKUgoKCgoKCgoKCgoKCgoKClIKCgpSCgoKClIKCgoKUgoKUgoKCgoKUgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoI=", "132-132:1;134-134:2")]
 [assembly: GoPositionMap("Pointers.go", "Pointers.cs", "AAwagoKCgoKUtLS0poKCoqKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCkoKCgoKSgoKCgoKCgoKCgoI=", "58-58:1;58-58:2;63-63:3;71-71:4")]
 // </GoSourcePositionMaps>
@@ -77,7 +79,7 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    [GoValueClone("ticks")] [GoMemberRecord("list", GoMemberFact.Descriptor, typeof(slice<global::go.golib.SendChanᴅ<os_package.Signal>>))] [GoMemberRecord("by", GoMemberFact.Descriptor, typeof(map<global::go.golib.RecvChanᴅ<os_package.Signal>, nint>))] [GoMemberRecord("ticks", GoMemberFact.Descriptor, typeof(array<global::go.golib.RecvChanᴅ<time_package.Time>>))] [GoMemberRecord("files", GoMemberFact.Descriptor, typeof(ж<slice<global::go.golib.SendChanᴅ<io.fs_package.FileInfo>>>))] [GoMemberRecord("run", GoMemberFact.Descriptor, typeof(Func<global::go.golib.RecvChanᴅ<time_package.Duration>, slice<global::go.golib.SendChanᴅ<os_package.Signal>>>))] [GoMemberRecord("deep", GoMemberFact.Descriptor, typeof(map<time_package.Month, slice<global::go.golib.SendChanᴅ<map<@string, ж<os_package.File>>>>>))] [GoMemberRecord("twice", GoMemberFact.Descriptor, typeof(slice<global::go.golib.RecvChanᴅ<global::go.golib.RecvChanᴅ<time_package.Time>>>))] [GoMemberRecord("raw", GoMemberFact.Descriptor, typeof(slice<global::go.golib.SendChanᴅ<unsafe_package.Pointer>>))] [GoMemberRecord("unnamed", GoMemberFact.Descriptor, typeof(slice<global::go.golib.RecvChanᴅ<board_unnamed>>))] [GoMemberRecord("own", GoMemberFact.Descriptor, typeof(slice<global::go.golib.SendChanᴅ<boardKey>>))] [GoMemberRecord("mail", GoMemberFact.Descriptor, typeof(map<@string, global::go.golib.SendChanᴅ<ChannelDirectionInTypes.lib_package.Msg>>))] internal partial struct board {}
+    [GoValueClone("ticks", "inner")] [GoMemberRecord("list", GoMemberFact.Descriptor, typeof(slice<global::go.golib.SendChanᴅ<os_package.Signal>>))] [GoMemberRecord("by", GoMemberFact.Descriptor, typeof(map<global::go.golib.RecvChanᴅ<os_package.Signal>, nint>))] [GoMemberRecord("ticks", GoMemberFact.Descriptor, typeof(array<global::go.golib.RecvChanᴅ<time_package.Time>>))] [GoMemberRecord("files", GoMemberFact.Descriptor, typeof(ж<slice<global::go.golib.SendChanᴅ<io.fs_package.FileInfo>>>))] [GoMemberRecord("run", GoMemberFact.Descriptor, typeof(Func<global::go.golib.RecvChanᴅ<time_package.Duration>, slice<global::go.golib.SendChanᴅ<os_package.Signal>>>))] [GoMemberRecord("deep", GoMemberFact.Descriptor, typeof(map<time_package.Month, slice<global::go.golib.SendChanᴅ<map<@string, ж<os_package.File>>>>>))] [GoMemberRecord("twice", GoMemberFact.Descriptor, typeof(slice<global::go.golib.RecvChanᴅ<global::go.golib.RecvChanᴅ<time_package.Time>>>))] [GoMemberRecord("raw", GoMemberFact.Descriptor, typeof(slice<global::go.golib.SendChanᴅ<unsafe_package.Pointer>>))] [GoMemberRecord("unnamed", GoMemberFact.Descriptor, typeof(slice<global::go.golib.RecvChanᴅ<board_unnamed>>))] [GoMemberRecord("own", GoMemberFact.Descriptor, typeof(slice<global::go.golib.SendChanᴅ<boardKey>>))] [GoMemberRecord("mail", GoMemberFact.Descriptor, typeof(map<@string, global::go.golib.SendChanᴅ<ChannelDirectionInTypes.lib_package.Msg>>))] [GoMemberRecord("boxes", GoMemberFact.Descriptor, typeof(slice<global::go.golib.SendChanᴅ<ChannelDirectionInTypes.lib_package.Box<time_package.Time>>>))] [GoMemberRecord("ints", GoMemberFact.Descriptor, typeof(map<global::go.golib.RecvChanᴅ<libꓸIntBox>, global::go.golib.SendChanᴅ<ж<ChannelDirectionInTypes.lib_package.Box<ChannelDirectionInTypes.@internal.inner_package.Event>>>>))] [GoMemberRecord("inner", GoMemberFact.Descriptor, typeof(array<global::go.golib.SendChanᴅ<ChannelDirectionInTypes.@internal.inner_package.Event>>))] [GoMemberRecord("pairs", GoMemberFact.Descriptor, typeof(ж<slice<global::go.golib.RecvChanᴅ<ChannelDirectionInTypes.@internal.inner_package.Pair<os_package.Signal, ж<libꓸIntBox>>>>>))] [GoMemberRecord("events", GoMemberFact.Descriptor, typeof(Funcꓸꓸꓸ<slice<global::go.golib.RecvChanᴅ<innerꓸEvents>>, (map<@string, global::go.golib.SendChanᴅ<io.fs_package.FileMode>>, error)>))] internal partial struct board {}
     internal partial struct boardKey {}
     internal partial struct board_unnamed {}
     [GoValueClone("board")] internal partial struct boards {}
@@ -88,8 +90,10 @@ public static partial class main_package
     [GoLocalName("Else", Stored = typeof(object))] public partial interface Elseᴅ {}
     [GoDescriptorType(Self = typeof(array<Anyᴅ>))] public partial struct AA {}
     [GoDescriptorType(Self = typeof(array<global::go.golib.RecvChanᴅ<nint>>))] public partial struct AR {}
+    [GoDescriptorType(Self = typeof(ж<slice<global::go.golib.RecvChanᴅ<libꓸIntBox>>>))] public partial struct Boxes {}
     [GoDescriptorType(Self = typeof(channel<Anyᴅ>))] public partial struct CA {}
     [GoDescriptorType(Self = typeof(/*<-*/channel<slice<global::go.golib.RecvChanᴅ<nint>>>))] public partial struct CR {}
+    [GoDescriptorType(Self = typeof(map<global::go.golib.RecvChanᴅ<ChannelDirectionInTypes.@internal.inner_package.Event>, slice<global::go.golib.SendChanᴅ<ChannelDirectionInTypes.lib_package.Box<ChannelDirectionInTypes.@internal.inner_package.Pair<libꓸIntBox, os_package.Signal>>>>>))] public partial struct Inner {}
     [GoDescriptorType(Self = typeof(map<@string, Anyᴅ>))] public partial struct MA {}
     [GoDescriptorType(Self = typeof(map<global::go.golib.RecvChanᴅ<nint>, Anyᴅ>))] public partial struct MK {}
     [GoDescriptorType(Self = typeof(map<@string, global::go.golib.SendChanᴅ<nint>>))] public partial struct MS {}
