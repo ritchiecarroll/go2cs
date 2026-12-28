@@ -70,8 +70,6 @@ using static go.main_package;
 
 namespace go;
 
-using go.ForeignValueSlice;
-
 [GoPackage("main")]
 [GoTestMatchingConsoleOutput]
 public static partial class main_package
@@ -108,19 +106,4 @@ public static partial class main_package
     [GoInit] internal static void initᴛᴛimportꓸreflect() => builtin.initPackage(typeof(reflect_package));
     [GoInit] internal static void initᴛᴛimportꓸtime() => builtin.initPackage(typeof(time_package));
     // </ImportInitializers>
-
-    // A generic declaration under a non-self method-set constraint can take a SHAPE WITNESS: its type
-    // parameter stays the Go type itself, and a method call through it goes through a witness struct.
-    // Each constraint's witness interface, its generic witness for a type that implements it in C#, and
-    // one witness per (pointer, constraint) pair are declared once here, so every use names the same type.
-
-    // <ShapeWitnesses>
-    public readonly partial struct DoubleᴠlibꓸMapperΔshape : ForeignValueSlice.lib_package.MapperΔshape<Double, nint> { public static nint Map(Double self, nint p0) => self.Map(p0); }
-    public readonly partial struct HᴠlibꓸServerΔshape : ForeignValueSlice.lib_package.ServerΔshape<H> { public static nint Serve(H self, nint p0) => self.Serve(p0); }
-    public readonly partial struct TextᴠlibꓸfmtꓸStringerΔshape : global::go.ForeignValueSlice.lib_package.fmtꓸStringerΔshape<Text> { public static @string String(Text self) => self.String(); }
-    public readonly partial struct TextᴠmidꓸPass_SΔshape : ForeignValueSlice.mid_package.Pass_SΔshape<Text> { public static @string String(Text self) => self.String(); }
-    public readonly partial struct libꓸHandlerFuncᴠlibꓸServerΔshape : global::go.ForeignValueSlice.lib_package.ServerΔshape<global::go.ForeignValueSlice.lib_package.HandlerFunc> { public static nint Serve(global::go.ForeignValueSlice.lib_package.HandlerFunc self, nint p0) => self.Serve(p0); }
-    public readonly partial struct libꓸMapFuncᴠlibꓸMapperΔshape<T> : global::go.ForeignValueSlice.lib_package.MapperΔshape<global::go.ForeignValueSlice.lib_package.MapFunc<T>, T> { public static T Map(global::go.ForeignValueSlice.lib_package.MapFunc<T> self, T p0) => self.Map(p0); }
-    public readonly partial struct midꓸNameᴠlibꓸfmtꓸStringerΔshape : global::go.ForeignValueSlice.lib_package.fmtꓸStringerΔshape<global::go.ForeignValueSlice.mid_package.Name> { public static @string String(global::go.ForeignValueSlice.mid_package.Name self) => self.String(); }
-    // </ShapeWitnesses>
 }
