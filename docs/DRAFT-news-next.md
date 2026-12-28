@@ -147,3 +147,8 @@
 - SEAT claude/c5-newcomers-ten — **Fixed: the second conversion into a folder changed the projects of dependencies once more.** go2cs took
   its own copy of a dependency's `LICENSE` for a file of yours, and wrote the project in another form.
   <!-- src/go2cs/licensing.go, isModuleLicenseCopy; TestSecondConversionWritesTheSameBytes. -->
+- SEAT claude/c5-own-csharp-file — **Fixed: a C# file of your own in a converted project builds.** A line such as
+  `Console.WriteLine("hi")` in it stopped with `GO2CS0006`, a method with `[GeneratedRegex]` with `CS0757`, and a class of yours with a
+  name such as `gift_package` with `CS0260`. Your file is ordinary C# now. A text that you pass from it to a Go function still arrives as
+  a Go string.
+  <!-- Issue 243. src/gen/go2cs-gen/Common.cs, IsUserSourceFile; OwnCSharpFileTests. -->
