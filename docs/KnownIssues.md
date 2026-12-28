@@ -6762,7 +6762,11 @@ A generic function `f[T any]` declares a pointer type, `type ptr *int`, or a typ
 With `type Option[T any] interface{ Name() string }`, a function generic over `T` can return a value whose type does not
 mention `T` as an `Option[T]`. The C# build stops with `CS0246` when that value is one instantiation of a generic type,
 `func f[T any]() Option[T] { return Some[int]{3} }`, or a value of a type that implements the interface for some type
-arguments only, `return One{}` as a `Getter[K, int]`, where `Getter[K, V]` has `Get() V` and `One` has `Get() int`.
+arguments only, `return One{}` as a `Getter[K, int]`, where `Getter[K, V]` has `Get() V` and `One` has `Get() int`. It stops with
+`CS0314` where the interface has a constraint with methods on a parameter besides,
+`type Shown[T fmt.Stringer, V any] interface{ Get() V }`, and with `CS0029` where a generic type implements an interface at
+some of its own arguments only: `return pair[T, string]{v, "n"}` as an `interface{ Name() string }`, where the method of
+`pair[A, B]` is `Name() B`.
 
 A literal `nil` given to a method of an interface constrained by itself stops the build with `CS1503`: `w.Same(nil)`, with `w` an
 `I[*S]` and `type I[T I[T]] interface{ Same(T) bool }`.

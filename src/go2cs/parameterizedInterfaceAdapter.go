@@ -123,7 +123,13 @@ func (v *Visitor) parameterizedInterfaceAdapter(targetType, interfaceType types.
 
 		local := ifaceOuter > 0 || targetOuter > 0 && named.TypeArgs().Len() > 0
 
-		if !targetIsGeneric && !local && !siteIsOpen || targetIsGeneric && !local && open == 0 {
+		if !targetIsGeneric && !local && !siteIsOpen {
+			return nil
+		}
+
+		// The interface over the type's own parameters is recorded as such (openInterfaceRecordName), unless an argument has a
+		// constraint that no placeholder meets.
+		if targetIsGeneric && !local && open == 0 && (!siteIsOpen || placeholdersMeetConstraints(settled)) {
 			return nil
 		}
 	}
@@ -135,18 +141,20 @@ func (v *Visitor) parameterizedInterfaceAdapter(targetType, interfaceType types.
 		result.definition = openGenericImplementRecordPrefix + base + "<" + strings.Repeat(",", len(ifaceParams)-1) + ">)"
 	}
 
-	var structArguments, interfaceArguments []string
+	if writesInterface := len(ifaceParams) > 0 && (targetIsGeneric || open < len(ifaceParams)); writesInterface || len(own) > 0 {
+		structArguments, interfaceArguments, ok := v.recordTypeArguments(targetParams, own, ifaceParams, settled)
 
-	if structArguments, interfaceArguments, ok = v.recordTypeArguments(targetParams, own, ifaceParams, settled); !ok {
-		return nil
-	}
+		if !ok {
+			return nil
+		}
 
-	if len(own) > 0 {
-		result.structArguments = structArguments
-	}
+		if len(own) > 0 {
+			result.structArguments = structArguments
+		}
 
-	if len(ifaceParams) > 0 && (targetIsGeneric || open < len(ifaceParams)) {
-		result.interfaceArguments = interfaceArguments
+		if writesInterface {
+			result.interfaceArguments = interfaceArguments
+		}
 	}
 
 	if open == 0 && len(own) == 0 {
@@ -155,7 +163,9 @@ func (v *Visitor) parameterizedInterfaceAdapter(targetType, interfaceType types.
 
 	var arguments []string
 
-	if targetIsGeneric {
+	if targetIsGeneric && len(own) == 0 {
+		arguments = append(arguments, targetText)
+	} else if targetIsGeneric {
 		targetArguments := splitTopLevelTypes(targetText)
 
 		if len(targetArguments) != len(targetParams) {
@@ -316,8 +326,10 @@ func typeArgumentsSettledBy(targetType types.Type, targetParams []*types.TypePar
 
 // recordTypeArguments spells the arguments of the type and of the interface for a record: `typeof(nint)` for one the
 // methods settle, with golib's placeholders for the type's parameters in it, and the placeholders after those for the
-// interface's open ones. It reports false where a record cannot carry them: more parameters than golib has placeholders,
-// or an argument that is a generic type with a constraint a placeholder does not meet.
+// interface's open ones. An argument that is a generic type with a constraint that a placeholder does not meet, `list[N]`
+// for `type list[N number] []N`, is written as its definition and then its own arguments (definitionNotation). It reports
+// false where a record cannot carry them: more parameters than golib has placeholders, or a constraint inside a type that
+// has no definition.
 func (v *Visitor) recordTypeArguments(targetParams []*types.TypeParam, own map[*types.TypeParam]types.Type, ifaceParams []*types.TypeParam, settled map[*types.TypeParam]types.Type) (structArguments, interfaceArguments []string, ok bool) {
 	// Both sides may name the parameters of one enclosing function (typeArgumentsSettledBy), so an open one of the
 	// interface that is the type's as well stands under a parameter of its own.
@@ -350,20 +362,23 @@ func (v *Visitor) recordTypeArguments(targetParams []*types.TypeParam, own map[*
 		return nil, nil, false
 	}
 
-	spell := func(over, placeholder types.Type) (string, bool) {
+	spell := func(over, placeholder types.Type) ([]string, bool) {
 		argument := placeholder
 
 		if over != nil {
-			argument = substituteTypeParams(over, mapping)
-
-			if mentionsTypeParam(argument, map[types.Type]bool{}) || !placeholderMeetsConstraints(over, map[types.Type]bool{}) {
-				return "", false
+			if argument = substituteTypeParams(over, mapping); mentionsTypeParam(argument, map[types.Type]bool{}) {
+				return nil, false
 			}
 		}
 
 		name := convertToCSTypeName(v.getFullyQualifiedTypeName(argument, false))
+		name = strings.ReplaceAll(name, proxyTypeParameterStandIn, proxyTypeParameterPlaceholder)
 
-		return strings.ReplaceAll(name, proxyTypeParameterStandIn, proxyTypeParameterPlaceholder), true
+		if over == nil || placeholderMeetsConstraints(over, map[types.Type]bool{}) {
+			return []string{name}, true
+		}
+
+		return definitionNotation(name)
 	}
 
 	for _, param := range targetParams {
@@ -373,7 +388,7 @@ func (v *Visitor) recordTypeArguments(targetParams []*types.TypeParam, own map[*
 			return nil, nil, false
 		}
 
-		structArguments = append(structArguments, argument)
+		structArguments = append(structArguments, argument...)
 	}
 
 	for _, param := range ifaceParams {
@@ -383,10 +398,54 @@ func (v *Visitor) recordTypeArguments(targetParams []*types.TypeParam, own map[*
 			return nil, nil, false
 		}
 
-		interfaceArguments = append(interfaceArguments, argument)
+		interfaceArguments = append(interfaceArguments, argument...)
 	}
 
 	return structArguments, interfaceArguments, true
+}
+
+// placeholdersMeetConstraints reports whether the arguments that the methods settle can be written over golib's placeholders
+// as they are.
+func placeholdersMeetConstraints(settled map[*types.TypeParam]types.Type) bool {
+	for _, argument := range settled {
+		if !placeholderMeetsConstraints(argument, map[types.Type]bool{}) {
+			return false
+		}
+	}
+
+	return true
+}
+
+// definitionNotation writes a C# type that names a placeholder as the definition of its generic type and then each of its
+// arguments, `list<>` and `GoTypeParameter0` for `list<GoTypeParameter0>`: C# checks no constraint of a definition. It reports
+// false for one that is no generic type, such as the tuple of a func type's results.
+func definitionNotation(name string) ([]string, bool) {
+	base, arguments, isGeneric := strings.Cut(name, "<")
+
+	if !strings.Contains(name, proxyTypeParameterPlaceholder) || !isGeneric && strings.Contains(base, proxyTypeParameterPlaceholder) {
+		return []string{name}, true
+	}
+
+	arguments, closed := strings.CutSuffix(arguments, ">")
+
+	if !isGeneric || !closed || strings.ContainsAny(base, "()[]") || strings.ContainsAny(arguments, "()[]") {
+		return nil, false
+	}
+
+	parts := splitTopLevelTypes(arguments)
+	notation := []string{base + "<" + strings.Repeat(",", len(parts)-1) + ">"}
+
+	for _, part := range parts {
+		inner, ok := definitionNotation(strings.TrimSpace(part))
+
+		if !ok {
+			return nil, false
+		}
+
+		notation = append(notation, inner...)
+	}
+
+	return notation, true
 }
 
 // parameterizedRecordTarget is the record name of the type's side, its definition where it is generic.

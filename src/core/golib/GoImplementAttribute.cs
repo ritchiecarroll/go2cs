@@ -78,7 +78,8 @@ namespace go;
     /// placeholder is the type definition's Nth parameter, and one past those is a parameter of the interface that no
     /// method of the type settles: <c>one</c>, with <c>Get() int</c>, as a <c>getter[K, int]</c> is <c>InterfaceTypeArguments =
     /// new[] { typeof(GoTypeParameter0), typeof(nint) }</c>. The adapter is then generic over the type's parameters and those left
-    /// open, <c>oneᴠgetter&lt;K&gt;</c>.
+    /// open, <c>oneᴠgetter&lt;K&gt;</c>. A generic type's definition takes the types after it as its arguments, <c>typeof(list&lt;&gt;),
+    /// typeof(GoTypeParameter0)</c> for <c>list[N]</c>, where the type has a constraint that a placeholder does not meet.
     /// </summary>
     public Type[]? InterfaceTypeArguments { get; set; }
 

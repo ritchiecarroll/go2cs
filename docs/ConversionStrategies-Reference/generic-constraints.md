@@ -3947,7 +3947,8 @@ takes, and `ImplementGenerator` constructs the interface from those positions:
 
 `listMerger[T, V]` satisfies `Value[V]`, its second parameter, so go2cs-gen builds `listMergerжValue<T, V> :
 Value<V>`. (`swapFunc[K, E]` satisfies `Pair[E, K]`, but no method of `Pair` names its second parameter: it takes the
-adapter described next.) An argument that is not one of the type's parameters (`listFunc[T]` as `Value[[]T]`) has no position to name. That record spells the
+adapter described next.) An argument that is not one of the type's parameters (`listFunc[T]` as `Value[[]T]`) has no
+position to name. That record spells the
 interface over the type's parameters, read from the type's own methods, with golib's placeholder for each:
 `GoImplement(typeof(once<>), typeof(Value<slice<go.golib.GoTypeParameter0>>))`, from which go2cs-gen writes
 `once<T> : Value<slice<T>>`. A type instantiated at such an argument itself (`box[[]T]` as `Value[[]T]`) takes the
@@ -4056,6 +4057,10 @@ internal static texter text<T>(T v) { return new duoᴠtexter<T>(new duo<T, @str
 ```csharp
 [assembly: GoImplement(typeof(duo<,>), typeof(texter), StructTypeArguments = new[] { typeof(go.golib.GoTypeParameter0), typeof(@string) })]
 ```
+
+An argument may be a generic type with a constraint that no placeholder meets, such as `list[N]` for `type list[N num] []N`.
+C# checks no constraint of a definition, so the record writes `typeof(list<>)` and, after it, the arguments of `list`, and the
+generator puts the two together.
 
 The converter reads the arguments of both sides from the two declarations, by making the method signatures equal
 (`typeUnification.go`), so every conversion of a pair gives the same record. A conversion whose types are all fixed,

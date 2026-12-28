@@ -143,9 +143,8 @@ func liftCapturedTypeParams(t types.Type) []*types.TypeParam {
 
 // localTypeEnclosingParams returns the type parameters of the function a function-local named type is declared in,
 // in declaration order: a generic function's own, or a method's receiver parameters. A type declared in a function
-// without type parameters gets none. A local type with parameters of its own
-// gets them too (localGenericOuterParams), unless one of its own has the name of an enclosing one, which its C#
-// declaration could not list twice.
+// without type parameters gets none. A local type with parameters of its own gets them too (localGenericOuterParams),
+// unless one of its own has the name of an enclosing one, which its C# declaration could not list twice.
 func localTypeEnclosingParams(named *types.Named) []*types.TypeParam {
 	scope := localTypeFuncScope(named)
 

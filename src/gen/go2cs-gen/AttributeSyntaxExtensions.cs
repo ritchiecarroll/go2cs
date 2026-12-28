@@ -57,11 +57,40 @@ public static class AttributeSyntaxExtensions
         if (argument is null)
             return null;
 
-        ITypeSymbol?[] types = argument.Expression.DescendantNodes().OfType<TypeOfExpressionSyntax>()
+        ITypeSymbol?[] written = argument.Expression.DescendantNodes().OfType<TypeOfExpressionSyntax>()
             .Select(typeOf => context.SemanticModel.GetTypeInfo(typeOf.Type).Type)
             .ToArray();
 
-        return types.All(type => type is not null) ? types! : null;
+        List<ITypeSymbol> types = [];
+        int position = 0;
+
+        while (position < written.Length)
+        {
+            if (Next() is not { } type)
+                return null;
+
+            types.Add(type);
+        }
+
+        return types.ToArray();
+
+        // A definition, `typeof(list<>)`, takes the types after it as its arguments: the converter writes a type so whose
+        // constraint a placeholder does not meet.
+        ITypeSymbol? Next()
+        {
+            if (position == written.Length || written[position++] is not { } type)
+                return null;
+
+            if (type is not INamedTypeSymbol { IsUnboundGenericType: true } unbound)
+                return type;
+
+            ITypeSymbol?[] arguments = new ITypeSymbol?[unbound.Arity];
+
+            for (int i = 0; i < arguments.Length; i++)
+                arguments[i] = Next();
+
+            return arguments.All(typeArgument => typeArgument is not null) ? unbound.OriginalDefinition.Construct(arguments!) : null;
+        }
     }
 
     public static (ITypeSymbol? typeArg1, ITypeSymbol? typeArg2) Get2GenericTypeArguments(this AttributeSyntax attributeSyntax, GeneratorSyntaxContext context)
