@@ -7031,6 +7031,40 @@ Tracked in [#55](https://github.com/ritchiecarroll/go2cs/issues/55).
 <!-- 2026-12-22 (lane R, from the account A reviewer's read of claude/r-promoted-field-address, COORD 20261222T072516Z):
      older than that seat. A variable's box binds the accessor lazily, `Ꮡ(h).of(handler.Ꮡn)`. -->
 
+## <a id="a-nil-pointer-to-a-slice-map-channel-interface-func-or-pointer-can-be-read-and-written"></a>A nil pointer to a slice, map, channel, interface, func or pointer can be read and written {#a-nil-pointer-to-a-slice-map-channel-interface-func-or-pointer-can-be-read-and-written}
+
+**Symptom.** With go2cs 1.26.12.2 or earlier, a pointer to one of these types that is nil by the word `nil` or by a conversion of it
+does not panic when the program reads or writes through it, and nothing reports it:
+
+```go
+type options struct{ names *[]string }
+
+o := options{names: nil}
+*o.names = []string{"x"} // Go panics; the converted program goes on
+
+p := (*[]string)(nil)
+fmt.Println(*p) // Go panics; the converted program prints [x]
+```
+
+A read gives the zero value until something is stored. What is stored stays: all such nil pointers of one type share one place in the
+program, so the value shows up through every other one, as `[x]` does above. All of them still compare equal to `nil`.
+
+It concerns `*[]T`, `*map[K]V`, `*chan T`, `*any`, `*error` and other interfaces, `*func()`, `**T`, pointers to a defined type over one
+of these, and in a generic function a pointer to its type parameter, where the nil is
+
+- a conversion, `(*[]string)(nil)`, also in a variable, a slice or an interface;
+- the word `nil` for a field in a struct literal, or as an argument, `f(nil)`.
+
+The nil of a variable or field that has its zero value, of a slice or map element, and of `return nil` panics as in Go. So does every
+nil pointer to a number, string, struct or array outside a generic function.
+
+**Workaround.** Declare the pointer and leave out the nil: `var p *[]string` for the conversion, no `names:` in the literal, `f(p)` for the
+argument. Or test the pointer before it is used, `if p != nil`, which is right for all of them.
+<!-- 2026-12-28 (P5, J518). Found with the row of the nil receiver arguments (ef82904fe5). Measured on linux/amd64, Release, with the published
+     1.26.12.1 and 1.26.12.2 beside go run at 1.26.12: a program of 44 forms, 36 output lines differ; a second one with the shared
+     value and each way round above, where the ways round read as Go; a third for the kinds of pointee and for a type parameter. golib: the box of the nil has m_isNull set, and ValueSlot, the
+     accessor for a pointee that can itself be null, hands out m_val of that box, which GoBoxTables shares for the type. -->
+
 ## <a id="a-nil-pointer-dereference-whose-value-is-not-used-does-not-panic"></a>A nil pointer dereference whose value is not used does not panic {#a-nil-pointer-dereference-whose-value-is-not-used-does-not-panic}
 
 **Symptom.** Go panics wherever a nil pointer is dereferenced, also where the program does nothing with the value. The
@@ -7298,6 +7332,45 @@ Tracked in [#198](https://github.com/ritchiecarroll/go2cs/issues/198).
 <!-- 2026-12-27 (J462, found by the A reviewer; P6's program, COORD 20261227T104952Z). The same with 1.26.11.1 and 1.26.12.1, run on
      linux-x64 beside go run of the same Go release (1.26.11.1 with the released converter and packages): 17 forms, 8 of them lost.
      Value.Slice takes the window from arrayStorage's array, a copy for a view; Index stores through the pointer. -->
+
+## <a id="on-windows-a-buffer-passed-to-proc-call-can-move-during-the-call"></a>On Windows, a buffer passed to a function through `Proc.Call` can move during the call {#on-windows-a-buffer-passed-to-proc-call-can-move-during-the-call}
+
+**Symptom.** With go2cs 1.26.12.2 or earlier, a program calls a Windows function through `(*syscall.LazyProc).Call` or
+`(*syscall.Proc).Call`, or through the same methods of `golang.org/x/sys/windows`, and passes the address of a Go variable or of an
+element of a slice:
+
+```go
+buf := make([]byte, 64)
+var n uint32
+readFile.Call(h, uintptr(unsafe.Pointer(&buf[0])), 64, uintptr(unsafe.Pointer(&n)), 0)
+```
+
+If a garbage collection moves `buf` while the function runs, Windows writes to the place where `buf` was. `buf` and `n` keep their old
+values, the bytes land in memory that another value may use by then, and the program can crash later. Nothing reports it. A function
+that returns at once leaves little time for that; one that waits, as `ReadFile` on a pipe does, leaves much.
+
+The same holds on every system for a function of your own, or of a module, that is marked `//go:uintptrescapes`.
+`syscall.Syscall`, `syscall.SyscallN` and the functions of the standard library that call them keep the buffer in place.
+
+**Cause.** go2cs keeps memory in place for as long as the pointer to it lives, and here nothing keeps the pointer after its number was
+taken. Go promises to, for each function with that mark, and these methods have it.
+
+**Workaround.** Give each pointer a name, and keep it alive after the call:
+
+```go
+b, pn := &buf[0], &n
+readFile.Call(h, uintptr(unsafe.Pointer(b)), 64, uintptr(unsafe.Pointer(pn)), 0)
+runtime.KeepAlive(b)
+runtime.KeepAlive(pn)
+```
+
+`runtime.KeepAlive(buf)` is not enough: it keeps the bytes alive, not in their place. For a call that `defer` or `go` starts, put these
+lines into a function and defer or start that.
+<!-- 2026-12-28 (P5, J517). Read in the emission: `readFile.Call(h, (uintptr)(Ꮡ(buf, 0)), ...)`, where the box is a temporary, and the number is no
+     root for the collector. Measured on linux/amd64 in Release with the published 1.26.12.2 beside go run at 1.26.12, with functions
+     marked //go:uintptrescapes that collect garbage and then write through the number: all of the first six forms lost the write and the
+     program ended with a segmentation fault. With each pointer named and kept, seven forms read as Go; with only the slice kept, the
+     write was lost. In Debug the temporaries live to the end of the method, and nothing is lost. Not run on Windows yet. -->
 
 ## <a id="issues-in-older-versions"></a>Issues in older versions {#issues-in-older-versions}
 
