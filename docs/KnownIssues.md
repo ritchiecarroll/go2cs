@@ -1938,6 +1938,23 @@ Tracked in [#164](https://github.com/ritchiecarroll/go2cs/issues/164).
      14,276,496 kB resident and swapped. A native program that prints GC.GetConfigurationVariables shows no
      GCHeapHardLimit for the 0x form. Windows (COORD, the same day): 684 MB, 36 minutes. -->
 
+## <a id="on-arm64-a-native-aot-program-with-more-than-128-mb-of-code-does-not-link-or-stops-at-its-start"></a>On Linux and Windows on Arm64, a Native AOT program with more than 128 MB of code does not link or stops at its start
+
+**Symptom.** On an Arm64 machine, `dotnet publish` with `PublishAot` ends with a linker error (`LNK2013` on Windows), or the publish succeeds and
+the program stops at once with an illegal instruction and no output. A small program is right: one over `fmt` and `strings` has 114 MB of code, and
+runs as Go does. One over `net/http`, `crypto`, `math/big` and `regexp` is too large, with `TrimMode=full` too.
+
+**Cause.** A jump on Arm64 reaches 128 MB. The Native AOT compiler of .NET 10 writes jumps that go further, and does not check. The cure is in
+the sources of .NET 11 ([dotnet/runtime#103073](https://github.com/dotnet/runtime/issues/103073)). A converted program meets the limit early, since the standard library's packages are kept whole.
+
+**Workaround.** Publish without Native AOT: `dotnet publish -c Release -r linux-arm64 --self-contained true`, or `-r win-arm64`. That program needs no
+.NET on the machine either, and the larger one above prints what Go prints that way. x64 is not concerned.
+<!-- 2026-12-28 (COORD; the cause: i9, J538), the published 1.26.12.2 on GitHub's Arm64 machines, .NET 10. linux-arm64, __managedcode by readelf (runs
+     52312870648, 52316945268): fmt and strings, whole, 0x722dc1c = 114 MiB, runs; with TrimMode=full, 0x5d7a4ac = 93 MiB, runs; the program of 18
+     lines over net/http, crypto, math/big and regexp does not link whole; with TrimMode=full it links, 0xd1324e0 = 209 MiB, and exits 132 with no
+     output. win-arm64 (runs 52307377356, 52320517763): the small one runs, .text 119 MiB whole and 98 with TrimMode=full; the large one ends in LNK2013, both ways.
+     Self-contained without Native AOT: 18 of 18 lines equal on both. macOS on Apple silicon: not measured above the limit. -->
+
 ## <a id="native-aot-async-twins-size"></a>A Native AOT executable is larger because the standard library carries its async twins
 
 <!-- 2026-11-29 (P4; owner ruling of 2026-11-29 relayed by COORD 20261129T025332Z: disclose for the 1.26.11.2
@@ -2248,6 +2265,38 @@ The default is new in go2cs 1.26.12.1. go2cs 1.26.11.1 emits the buffer for ever
      what that changes. Measured on P5's scout (COORD 2026-11-24 17:43Z, P5): of 42 behavioral projects with a buffer,
      41 printed identically with the hint off, and StackAppendBackingStore's 11 differing lines were all cap(). -->
 
+## <a id="a-log-line-names-the-wrong-place-once-the-program-has-run-for-a-while"></a>With go2cs 1.26.12.2 or earlier, a log line can name the wrong place once the program has run for a while
+
+**Symptom.** A program built with `-c Release` logs with `log.Lshortfile` or `log.Llongfile`, or through `log/slog` with `AddSource`. The first few
+hundred lines from a function are right. After that, the lines name the place that called the function, not the line that logs. Nothing reports it:
+
+```go
+var logger = log.New(os.Stderr, "", log.Lshortfile)
+
+func step(n int) int {
+	logger.Println("step") // later on, names the line in the caller that says step(i)
+	return n + 1
+}
+```
+
+It concerns methods of `*log.Logger` and `*slog.Logger`, called in a function or a func literal without a loop, `switch` or `defer`, that goes on
+after the call, if only to return a value. Which of these functions are hit depends on the program. Right as in Go are: `log.Println` and the
+other functions of `log` and `log/slog` themselves (with 1.26.11.1 they can be wrong too), a logging call that ends its function, `log.Output` with
+a depth, a helper of your own that calls `runtime.Caller`, and every program built without `-c Release`.
+
+Loggers from other modules can be wrong in the same way. `Caller()` of `github.com/rs/zerolog` is.
+
+**Cause.** .NET compiles a busy function again and puts small functions into their callers. go2cs marks the functions that report their caller, so
+that .NET leaves the caller alone, but the call of a method goes through a one-line C# method that has no such mark.
+
+**Workaround.** Write `//go:noinline` on the line above the function, and give a func literal that logs a name of its own. Go accepts the comment, and
+.NET then keeps the function too.
+<!-- 2026-12-28 (C2, J542), found by github.com/rs/zerolog v1.35.1's own tests. A program with 19 functions of one to twelve statements, each called 20,000
+     times, linux/amd64, Release: with 1.26.12.2, 19,500 of the 20,000 lines of eleven functions and of two literals named the caller; the
+     function with //go:noinline was right each time; loops, a switch, a defer, a guard before Printf and Output(1) were right. The same functions beside
+     five more in one program: three were wrong, so the choice is .NET's. A second program: slog's method is wrong, slog.Warn, Output(2) in a helper and
+     runtime.Caller(1) and (2) in helpers are right. Debug equal. 1.26.11.1: package log's own functions and a call through an interface too. -->
+
 ## <a id="in-optimized-code-runtimecaller-can-report-an-earlier-line-of-the-calling-function"></a>In optimized code, `runtime.Caller` can report an earlier line of the calling function
 
 <!-- Measured 2026-11-22 on linux-x64 (.NET 10), go1.26.11, converter/generator at claude/c2-m1-test-noopt, with a
@@ -2317,8 +2366,8 @@ To get Go's lines in a program, use one of these, at a large cost in speed:
      "caller line under Native AOT reads 0". Measured 2026-12-23 (i9) on win-x64, go1.26.12: CallerLineCallSite 14 of 14
      lines false, CallerViaInterface 9 of 9 `.:0`, the same with DebugType=portable and NativeDebugSymbols=true, the
      symbol file beside the executable; a scratch program at 49aa7c3c2f reads file "", line 0, ok true and the right
-     function name, and its log.Lshortfile line starts `:0:`. -->
-Under Native AOT, `runtime.Caller` reports line 0 instead of the call's line, measured on `linux-x64` and `win-x64`;
+     function name, and its log.Lshortfile line starts `:0:`. osx-arm64: 2026-12-28, run 52199667529, MnGlyphMethodFrames. -->
+Under Native AOT, `runtime.Caller` reports line 0 instead of the call's line, measured on `linux-x64`, `win-x64` and `osx-arm64`;
 on `win-x64` the file name it reports is empty too. A program that prints `filepath.Base(file)` and the line shows
 `.:0` where Go shows `main.go:61`, and a line that `log` writes with `log.Lshortfile` starts with `:0:`. The function
 name matches Go. No publish setting brings the position back: .NET 10's Native AOT compiler has no option for it, and
@@ -13261,6 +13310,8 @@ among this package's own types.
 **Fix.** Convert the program with a go2cs after 1.26.12.2.
 
 **Workaround.** Take the field into a variable, and write it back where the change has to stay: `box := tc.Box; box.Add(1)`, and `d.Part.In = box`.
+
+Tracked in [#230](https://github.com/ritchiecarroll/go2cs/issues/230).
 <!-- 2026-12-28 (C2), found by github.com/rs/zerolog v1.35.1's own tests (internal/cbor). A program of some twenty such places stops with the published 1.26.12.2
      and 1.26.11.1, linux/amd64; the workaround equals go1.26.12 with both. The cure: src/go2cs/dynamicTypeOperations.go, dynamicStructTypeName. Guard: behavioral row
      ForeignUnnamedStructInterface, fields.go. -->
@@ -13312,3 +13363,62 @@ program panic where it lays the struct over the bytes ("cannot read native memor
      line with 1.26.11.1, 1.26.12.1 and 1.26.12.2; the list of symptoms, both ways round, a loop over the elements, and the two whole copies
      with 1.26.12.2; a method on the field (CS1929) with 1.26.11.1 and 1.26.12.2. Cured the same day: row InlineArrayNamedTypes,
      TestAnInlineArrayKeepsItsName, golib NamedInlineArrayTests. -->
+
+## <a id="a-shift-of-a-product-or-a-sum-of-numbers-has-another-value-past-int32"></a>With go2cs 1.26.12.2 or earlier, a constant like `4096*15<<16` can have another value beside a uint32, uint or uintptr
+
+**Symptom.** A comparison with the constant has the wrong answer, a `case` with it is not taken, and nothing is said:
+
+```go
+var x uint32 = 0xF0000000
+
+fmt.Println(x == 4096*15<<16) // Go prints true, the converted program false
+```
+
+It needs a constant written with numbers alone, in which a product, a sum, a quotient or a shift is shifted again and some step is
+2147483648 or more. A number shifted by itself, `3 << 30`, is right, and so is an expression that names a constant. Beside a `uint` or a
+`uint64`, and in `return 4096*15<<16`, the C# code does not build instead (`CS0034`, `CS0029`).
+
+**Cause.** The converted code kept the expression as it stands, and C# computes numbers without a type as 32-bit signed ones. A sum or a
+product that does not fit is an error there, but a shift drops the high bits with no message.
+
+**Fix.** Use a go2cs after 1.26.12.2, which writes the value of such a constant.
+
+**Workaround.** Give the constant a name, `const limit = 4096 * 15 << 16`, write the value itself, `0xF0000000`, or give the first number the
+type, `uint32(4096)*15<<16`.
+<!-- 2026-12-28 (P2, J543), found by the tests of github.com/RoaringBitmap/roaring/v2 v2.37.0. The comparison above, a `case` and a uintptr beside
+     (8<<10)<<26 read wrong with the published 1.26.12.2, linux/amd64; the three ways round equal go1.26.12 with it, the named constant in a
+     comparison, a case, a return and beside a uint and a uint64. Random constant expressions beside uint32, uint, uintptr, uint64, int64 and defined
+     types: 5 of 500 silently wrong before the cure, 0 of 2,100 after. The cure: src/go2cs/convBinaryExpr.go, literalStepLosesBitsInInt32
+     (claude/p2-const-shift-past-int32). Guards: the behavioral row ConstSubexprOverflow and TestShiftOfAStepPastInt32Folds. -->
+
+## <a id="a-store-of-nil-through-a-pointer-to-a-channel-over-memory-clears-the-field-behind-it"></a>With go2cs 1.26.12.2 or earlier, a store of nil through a pointer to a channel in a struct laid over bytes clears the field behind it
+
+**Symptom.** A program lays a struct over memory, and stores nil in a channel field through a pointer to the field:
+
+```go
+type rec struct {
+	C chan int
+	N uint64
+}
+
+raw := []uint64{0, 12}
+r := (*rec)(unsafe.Pointer(&raw[0]))
+pc := &r.C
+*pc = nil
+fmt.Println(raw) // Go: [0 12], the converted program: [0 0]
+```
+
+The program goes on with exit code 0 and no warning. Up to eight bytes behind the channel are zero: the next field, or, where the channel is
+the last, what follows the struct in memory. A copy of the channel, `c := *pc`, takes those bytes for a .NET reference, which can end the
+program at a later garbage collection.
+
+A map field is not affected, nor is a struct that is an ordinary variable.
+
+**Cause.** golib's channel is two words wide and Go's is one. Both were read and written at the field's address.
+
+**Fixed in the release after 1.26.12.2.** A zero word there is a nil channel, and a store of nil writes nothing beside it. A channel that is not
+nil has no place in such memory: a read of one panics by name ("cannot read native memory as chan int").
+
+**Workaround on 1.26.12.2 or earlier.** Declare the field as a `uintptr`, and compare it with 0 and store 0.
+<!-- 2026-12-28 (C3, J530, after P3's read of its first half). Run on linux-x64 beside go1.26.12 with the published converters and packages: the
+     store with 1.26.11.1, 1.26.12.1 and 1.26.12.2. The end of the program was not seen, only that the copy holds the bytes. -->

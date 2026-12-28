@@ -1106,15 +1106,17 @@ verdict, by full test name. That's a real bar, and narrower than the word sounds
   Intel and Apple silicon. The [roster](ValidatedTestPackages.md) shows each package's counts on each platform; the
   Windows-only packages have no Linux or macOS reading. The packages ship `win-x64`, `linux-x64`, `linux-arm64`, `osx-x64` and `osx-arm64`.
 * **Windows on Arm64 works too, and is not validated yet.** The go2cs tool runs there natively, and a converted program
-  runs with the `win-x64` build of the packages on Arm64 .NET. A Native AOT publish for it does not link, and cgo is
-  not supported there. A build for any other platform is refused
-  ([Known issues](KnownIssues.md#platforms-the-packages-do-not-ship)).
+  runs with the `win-x64` build of the packages on Arm64 .NET. cgo is not supported there. A build for any other platform is
+  refused ([Known issues](KnownIssues.md#platforms-the-packages-do-not-ship)).
   <!-- 2026-12-28 (COORD, on the owner's question). Windows 11 on Arm64 (GitHub's windows-11-arm), the published tool and packages of
        1.26.12.2, .NET 10.0.405: a program of 18 lines over goroutines, files, exec, HTTP, JSON, gzip, SHA-256, math/big, regexp, unsafe sizes
        and a kernel32 call prints what go1.26.12 windows/arm64 prints, runtime.GOARCH included, from a build and from a self-contained publish
        for win-arm64 (runs 52302937607, 52307377356). Its Native AOT publish ends in LNK2013, BRANCH26 fixup overflow, whole and with
        TrimMode=full. golib's tests at the release: 4,371 pass; the 19 that fail call a C library that the test build has for x64 only
        (run 52299534276). Go's own library tests have not been run there. -->
+* **Native AOT on Arm64 is for small programs.** On Linux and Windows, .NET 10 cannot make a native executable with more than 128 MB of
+  code, and one that uses `net/http`, `crypto` and `regexp` has more
+  ([Known issues](KnownIssues.md#on-arm64-a-native-aot-program-with-more-than-128-mb-of-code-does-not-link-or-stops-at-its-start)). A self-contained publish without Native AOT has no such limit.
   <!-- linux-arm64: the roster's Linux line (236 of 236 banked at linux-arm64, S7 waves, DATA-la64-s7-bank-plan.md). -->
 * **One conversion, one operating system.** Go picks build-tagged files at conversion time, so convert
   once per OS (`-platforms linux/amd64`), into separate output folders.
