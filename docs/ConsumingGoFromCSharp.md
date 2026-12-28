@@ -375,6 +375,24 @@ string back = hello;                // and back (UTF-8 to UTF-16)
 `len` counts UTF-8 bytes, as in Go, even on a C# string: `len("héllo")` is 6. To count characters, count runes:
 `len(hello)` is 14 bytes, and `utf8.RuneCountInString(hello)` counts its 9 runes.
 
+**A C# string in a Go `any` is not equal to Go's string.** Where a Go function takes a string, C# converts yours. Where it takes `any`,
+which is `object` in C#, nothing is converted, and there is no error. Go prints the text and says that it is a string, but `==` with a Go
+string is false, a map does not find it as a key, and `reflect.DeepEqual` is false. Write the conversion yourself, also for the
+values that you put into a Go map or slice of `any`:
+
+<!-- illustration: adapted, owed a real excerpt -->
+```csharp
+query.Run((@string)"Dune");                                          // a parameter of type any
+var input = new map<@string, object> { ["title"] = (@string)"Dune" };   // a value of type any
+```
+
+A C# `List` or `Dictionary` is no Go slice or map: in an `any` Go sees an unknown type. Build a `slice<object>` or a
+`map<@string, object>`, with numbers as `nint` or `double`.
+
+<!-- 2026-12-28 (C5; COORD's order, J572): a console project that references a converted func Describe(x any), linux-x64, the packages of the
+     next release's rehearsal: "hi" and a string variable is=true eq=false map=0 DeepEqual=false, (@string)"hi" all true; the same for a value
+     of map[string]any and an element of []any. %T of a List<string> is List[string], of a Dictionary Dictionary[string,interface {}]. -->
+
 ## Printing Go values
 
 Print a Go value through `fmt`, or call its `String()` or `Error()` method, and you get the text Go prints:
