@@ -59,8 +59,9 @@ namespace go.golib;
             System.HashCode.Combine(value1, value2, value3, value4, value5, value6, value7, value8);
 
     // Whether T's own hash is not Go's: an interface type (a Go interface, or `any`), or a float or a complex, whose NaN has
-    // one hash in .NET (Of). A JIT-time constant for a value-type T.
-    private static bool Any<T>() => typeof(T).IsInterface || typeof(T) == typeof(object) || GoEqualityComparer.HoldsNaN<T>();
+    // one hash in .NET (Of), or a defined string, bool or channel (DefinedEquality). A JIT-time constant for a value-type T.
+    private static bool Any<T>() =>
+        typeof(T).IsInterface || typeof(T) == typeof(object) || GoEqualityComparer.HoldsNaN<T>() || DefinedEquality.Applies<T>();
 
     // One field's hash: an interface part through Go's interface hash, a float's through Of, any other with its own.
     private static int Part<T>(T value) =>
@@ -75,6 +76,9 @@ namespace go.golib;
     {
         if (GoEqualityComparer.HoldsNaN<T>() && GoEqualityComparer.IsNaN(value))
             return GoEqualityComparer.NaNHash();
+
+        if (DefinedEquality.Applies<T>())
+            return DefinedEquality.Hash(value);
 
         return value is null ? 0 : EqualityComparer<T>.Default.GetHashCode(value);
     }

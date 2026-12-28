@@ -2000,6 +2000,8 @@ shape the converted corpus actually interns the two agree:
   fell back to ValueType.Equals and ValueType.GetHashCode. -->
 * **`@string`** compares and hashes by CONTENT, as Go's string `==` does — verified with two keys built
   from distinct backing storage.
+* **A defined string, bool or channel** (`type K string`), and a channel, take golib's comparer for them
+  (`DefinedEquality`): .NET's default answers the same, by reflection.
 
 **Two further walls sit BEHIND this one**, both uncovered by making `unique` reachable for the first time
 and both outside this file:

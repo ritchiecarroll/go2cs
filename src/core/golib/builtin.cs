@@ -4729,6 +4729,9 @@ public static partial class builtin
             return EqualityComparer<T>.Default.Equals(left!, right!);
         }
 
+        if (DefinedEquality.Applies<T>())
+            return DefinedEquality.Equal(left!, right!);
+
         return default(T) is null ?
             AreEqual(left, (object?)right) :
             EqualityComparer<T>.Default.Equals(left!, right!);
