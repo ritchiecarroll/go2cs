@@ -107,6 +107,41 @@ func syncs[T any](v T, g func() Type, n Type) {
 	fmt.Println(k)
 }
 
+type info struct {
+	name string
+	t    Type
+}
+
+// caches are the usual shapes of a cache by type, with one type that comes from the program and from generic code.
+func caches(b, g Type) {
+	fmt.Println("== caches")
+	for _, p := range [][2]Type{{b, g}, {g, b}} {
+		count := func(m *sync.Map) (n int) { m.Range(func(k, v any) bool { n++; return true }); return }
+		var names, pointers, records sync.Map
+		for _, t := range p {
+			names.LoadOrStore(t, t.Kind().String()+" of "+fmt.Sprint(t.NumMethod()))
+			names.LoadOrStore(t, t.String())
+			pointers.LoadOrStore(t, PointerTo(t))
+		}
+		x, _ := records.LoadOrStore(p[0], &info{p[0].String(), p[0]})
+		y, loaded := records.LoadOrStore(p[1], &info{p[1].String(), p[1]})
+		fmt.Println(count(&names), count(&pointers), count(&records), x == y, loaded)
+		var m sync.Map
+		m.Store(p[0], p[0].String())
+		old, ok := m.Swap(p[1], p[1].String())
+		fmt.Println(old == p[0].String(), ok, m.CompareAndSwap(p[0], p[1].String(), "x"))
+		m.LoadAndDelete(p[1])
+		_, ok = m.Load(p[0])
+		fmt.Println(ok, count(&m))
+		var all sync.Map
+		for _, t := range []Type{TypeOf(1), p[0], TypeOf(""), p[1], of(1), of("")} {
+			all.LoadOrStore(t, t.String())
+		}
+		fmt.Println(count(&all))
+	}
+	fmt.Println(ValueOf(b).Pointer() == ValueOf(g).Pointer(), ValueOf(b).Pointer() == ValueOf(TypeOf(1)).Pointer())
+}
+
 func two(a, b Type) {
 	fmt.Println("== two names")
 	m := map[Type]string{a: "a", b: "b"}
@@ -132,6 +167,9 @@ func Run() {
 	syncs([]Any{}, func() Type { return of([]Any{}) }, TypeOf([]Any{}))
 	syncs(map[Any]int{}, func() Type { return of(map[Any]int{}) }, TypeFor[map[Any]int]())
 	syncs("", func() Type { return of("") }, TypeOf("x"))
+	caches(TypeOf([]Any{}), of([]Any{}))
+	caches(TypeOf([]<-chan int{}), of([]<-chan int{}))
+	caches(TypeOf(""), of(""))
 	two(TypeOf([]Any{}), TypeOf([]Else{}))
 	two(TypeOf([]<-chan int{}), TypeOf([]chan<- int{}))
 	two(TypeOf([]int{}), TypeOf([]string{}))

@@ -1979,9 +1979,13 @@ internal static uintptr? typeDescriptorNumber(object box) {
     if (descriptor.sysType is not {} st) {
         return null;
     }
-    // One type, one key: the pair reflect's own canonical Type is kept under (canonType).
+    // One type, one key: the pair reflect's own canonical Type is kept under (canonType). Types that == can call equal have one number, that of
+    // the plain one (golib's GoReflect.SharedTypes.cs).
+    if (!descriptor.exact) {
+        st = GoReflect.StoredTypeOf(st);
+    }
     string dimsKey = abi.descriptorDimsKey(descriptor.arrayDims, descriptor.funcParamDims, descriptor.chanDirChain, descriptor.keyDims,
-        descriptor.funcInChanDirs, descriptor.funcOutChanDirs, descriptor.funcSig);
+        descriptor.exact ? descriptor.funcInChanDirs : null, descriptor.exact ? descriptor.funcOutChanDirs : null, descriptor.funcSig);
     if (s_typeNumbers.TryGetValue((st, dimsKey), out nuint known)) {
         return ((uintptr)known);
     }
@@ -3648,8 +3652,6 @@ partial class rtypeжType : ISharedGoType {
     private bool? m_hasDirection;
 
     SharedGoType? ISharedGoType.Shared => shared();
-
-    @string ISharedGoType.TypeName => m_box.String();
 
     private SharedGoType? shared() {
         if (!m_asked) {

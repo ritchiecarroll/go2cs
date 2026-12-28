@@ -113,7 +113,4 @@ namespace go.golib;
 {
     /// <summary>What the type says, or null where its C# type is that of one Go type.</summary>
     SharedGoType? Shared { get; }
-
-    /// <summary>The type as Go writes it, its <c>String()</c>.</summary>
-    @string TypeName { get; }
 }

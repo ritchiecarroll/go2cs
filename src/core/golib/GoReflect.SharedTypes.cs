@@ -8,9 +8,6 @@
 
 using System;
 using System.Collections.Concurrent;
-using System.Collections.Generic;
-using System.Diagnostics.CodeAnalysis;
-using System.Reflection;
 using System.Runtime.CompilerServices;
 using go.golib;
 
@@ -27,8 +24,8 @@ namespace go;
 // THE RELATION IS NOT TRANSITIVE: []chan int is equal to []<-chan int and to []chan<- int, and those two differ. So no container may rest on
 // it alone. The three have one hash. A map keyed by the interface asks what == asks, in each of its operations, a store and a delete as well as a
 // lookup: it is about the entry of the key itself, and without one about that of an equal key. So a plain type and a named one share an entry, and
-// two named ones have two. In Go []chan int equals neither; go2cs 1.26.12.2 took all three for one. A sync.Map does the same, unless the entry of
-// the other type holds a type itself or its name: that is what was worked out for that type alone.
+// two named ones have two. In Go []chan int equals neither; go2cs 1.26.12.2 took all three for one. A sync.Map does the same, but for
+// encoding/gob's own, which panics over two names for one type (internal/sync's keepTypesApart).
 //
 // A channel type by itself has its direction from its value or its site, also in generic code, and differs from the plain one. Only one that
 // was read out of a container's type (Elem, Key) can lack it: two such meet as their containers do.
@@ -124,36 +121,4 @@ public static partial class GoReflect
 
     /// <summary>Whether <paramref name="key"/> is a <c>reflect.Type</c> that another one can be equal to.</summary>
     public static bool IsSharedTypeKey(object? key) => SharedTypeOf(key) is not null;
-
-    /// <summary>Whether <paramref name="value"/> is the text that names the <c>reflect.Type</c> <paramref name="key"/>.</summary>
-    public static bool IsNameOfType(object? value, object? key) => value is @string name && TypeValueOf(GoEqualityComparer.OriginOf(key)) is { Shared: not null } type && name == type.TypeName;
-
-    private static readonly ConcurrentDictionary<Type, bool> s_typeHolders = new();
-
-    /// <summary>Whether <paramref name="value"/> holds a <c>reflect.Type</c>, in a field or an element, or is one.</summary>
-    public static bool HoldsReflectType(object? value)
-    {
-        object? root = GoEqualityComparer.RootOf(value);
-
-        return SharedTypeOf(value) is not null || root is not null && s_typeHolders.GetOrAdd(root.GetType(), static type => holdsReflectType(type, []));
-    }
-
-    [UnconditionalSuppressMessage("Trimming", "IL2070", Justification = "A field that was trimmed away holds nothing that the program reads.")]
-    private static bool holdsReflectType(Type type, HashSet<Type> seen)
-    {
-        if (type is { IsInterface: true, FullName: "go.reflect_package+Type" })
-            return true;
-
-        if (type.IsPrimitive || type.IsInterface || type == typeof(object) || type == typeof(@string) || typeof(Delegate).IsAssignableFrom(type) || !seen.Add(type))
-            return false;
-
-        // A pointer, and each container, says in its type arguments what it holds.
-        for (Type? pointer = type; pointer is not null; pointer = pointer.BaseType)
-        {
-            if (pointer.IsConstructedGenericType && pointer.Namespace == "go" && System.Array.Exists(pointer.GetGenericArguments(), argument => holdsReflectType(argument, seen)))
-                return true;
-        }
-
-        return type.IsNested && type.IsValueType && System.Array.Exists(type.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic), field => holdsReflectType(field.FieldType, seen));
-    }
 }

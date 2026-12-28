@@ -174,8 +174,6 @@ public class DeclaredTypeTests
 
         public SharedGoType? Shared { get; init; } = new(type, "DeclaredTypeTests", chain.Length == 0 ? null : chain, null, null, SharedTypeSource.Program);
 
-        public @string TypeName => GoReflect.GoTypeName(type);
-
         internal TypeValue Entered()
         {
             Shared!.Enter(this);

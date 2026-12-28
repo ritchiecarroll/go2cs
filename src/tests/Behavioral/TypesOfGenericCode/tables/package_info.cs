@@ -55,7 +55,7 @@ using static go.TypesOfGenericCode.tables_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("tables.go", "tables.cs", "AA0coAAIELKCgoKmooKUgqaigoKCgoKCgrKCgoKCgoKCgoKCkoKSpoKCooKCkpKSgoKCkoKCgoCAkpaCgoKClIKCgoKCgoKCgpSCgpSUgoKAgJKmgoKCgoKCgoKCgpKCkriCgoKSgoKCgoKCgoKCgoKCgoKCgoKClA==", "77-77:1;82-86:2;92-102:3;106-106:4;130-130:1;132-132:2;133-133:3;134-134:4")]
+[assembly: GoPositionMap("tables.go", "tables.cs", "AA0coAAIELKCgoKmooKUgqaigoKCgoKCgrKCgoKCgoKCgoKCkoKSpoKCooKCkpKSgoKCkoKCgoCAkpaCgoKClIKCgoKCgoKCgpSCgpSUgoKAgJIABxKCgqKQgICQkqKCgoKUgoKCgoKCgoKCgoKClJSmgoKCgoKCgoKCgpKCkriCgoKSgoKCgoKCgoKCgoKCgoKCgoKCgoKClA==", "77-77:1;82-86:2;92-102:3;106-106:4;119-119:1;119-119:1.1;165-165:1;167-167:2;168-168:3;169-169:4")]
 // </GoSourcePositionMaps>
 
 namespace go.TypesOfGenericCode;
@@ -71,6 +71,7 @@ public static partial class tables_package
 
     // <TypeAccessibility>
     [GoBoxViews] internal partial struct counter {}
+    internal partial struct info {}
     [GoLocalName("Any", Stored = typeof(object))] public partial interface Anyᴅ {}
     [GoLocalName("Else", Stored = typeof(object))] public partial interface Elseᴅ {}
     // </TypeAccessibility>

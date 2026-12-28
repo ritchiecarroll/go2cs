@@ -134,6 +134,51 @@ internal static partial void syncs<T>(T v, Func<reflect.Type> g, reflect.Type n)
     fmt.Println(k);
 }
 
+partial struct info {
+    internal @string name;
+    internal reflect.Type t;
+}
+
+internal static void caches(reflect.Type b, reflect.Type g) {
+    fmt.Println("== caches");
+    foreach (var (_, vᴛ1) in range(GoReflect.WithElemDims(new array<reflect.Type>[]{array<reflect.Type>([b, g]), array<reflect.Type>([g, b])}.slice(), 2))) {
+        var p = vᴛ1.Clone();
+
+        [GoFunc("caches.func1")] nint /*n*/ count(ж<sync.Map> mΔ1) {
+            nint n = default;
+            mΔ1.Range([GoFunc("caches.func1.1")] (any k, any v) => {
+                n++;
+                return true;
+            });
+            return n;
+        }
+        ref var names = ref heap(new sync.Map(), out var Ꮡnames);
+        ref var pointers = ref heap(new sync.Map(), out var Ꮡpointers);
+        ref var records = ref heap(new sync.Map(), out var Ꮡrecords);
+        foreach (var (_, t) in range(p.ΔRangeSnapshot())) {
+            Ꮡnames.LoadOrStore(t, t.Kind().String() + " of " + fmt.Sprint(t.NumMethod()));
+            Ꮡnames.LoadOrStore(t, t.String());
+            Ꮡpointers.LoadOrStore(t, PointerTo(t));
+        }
+        var (x, _) = Ꮡrecords.LoadOrStore(p[0], Ꮡ(new info(p[0].String(), p[0])));
+        var (y, loaded) = Ꮡrecords.LoadOrStore(p[1], Ꮡ(new info(p[1].String(), p[1])));
+        fmt.Println(count(Ꮡnames), count(Ꮡpointers), count(Ꮡrecords), AreEqual(x, y), loaded);
+        ref var m = ref heap(new sync.Map(), out var Ꮡm);
+        Ꮡm.Store(p[0], p[0].String());
+        var (old, ok) = Ꮡm.Swap(p[1], p[1].String());
+        fmt.Println(AreEqual(old, p[0].String()), ok, Ꮡm.CompareAndSwap(p[0], p[1].String(), "x"));
+        Ꮡm.LoadAndDelete(p[1]);
+        (_, ok) = Ꮡm.Load(p[0]);
+        fmt.Println(ok, count(Ꮡm));
+        ref var all = ref heap(new sync.Map(), out var Ꮡall);
+        foreach (var (_, t) in range(slice<reflect.Type>([TypeOf((nint)1), p[0], TypeOf(""), p[1], of<nint>(1), of((@string)"")]))) {
+            Ꮡall.LoadOrStore(t, t.String());
+        }
+        fmt.Println(count(Ꮡall));
+    }
+    fmt.Println(ValueOf(b).Pointer() == ValueOf(g).Pointer(), ValueOf(b).Pointer() == ValueOf(TypeOf((nint)1)).Pointer());
+}
+
 internal static void two(reflect.Type a, reflect.Type b) {
     fmt.Println("== two names");
     var m = new map<reflect.Type, @string>{[a] = "a", [b] = "b"};
@@ -162,6 +207,9 @@ public static void Run() {
     syncs(slice<Any>([]), [GoFunc("Run.func2")] () => of(slice<Any>([])), TypeOf(global::go.golib.DeclaredType.Of(slice<Any>([]), typeof(slice<Anyᴅ>))));
     syncs(new map<Any, nint>{}, [GoFunc("Run.func3")] () => of(new map<Any, nint>{}), TypeFor<map<Anyᴅ, nint>>());
     syncs((@string)"", [GoFunc("Run.func4")] () => of((@string)""), TypeOf("x"));
+    caches(TypeOf(global::go.golib.DeclaredType.Of(slice<Any>([]), typeof(slice<Anyᴅ>))), of(slice<Any>([])));
+    caches(TypeOf(global::go.golib.DeclaredType.Of(slice</*<-*/channel<nint>>([]), typeof(slice<global::go.golib.RecvChanᴅ<nint>>))), of(slice</*<-*/channel<nint>>([])));
+    caches(TypeOf(""), of((@string)""));
     two(TypeOf(global::go.golib.DeclaredType.Of(slice<Any>([]), typeof(slice<Anyᴅ>))), TypeOf(global::go.golib.DeclaredType.Of(slice<Else>([]), typeof(slice<Elseᴅ>))));
     two(TypeOf(global::go.golib.DeclaredType.Of(slice</*<-*/channel<nint>>([]), typeof(slice<global::go.golib.RecvChanᴅ<nint>>))), TypeOf(global::go.golib.DeclaredType.Of(slice<channel/*<-*/<nint>>([]), typeof(slice<global::go.golib.SendChanᴅ<nint>>))));
     two(TypeOf(slice<nint>([])), TypeOf(slice<@string>([])));
