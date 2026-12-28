@@ -946,6 +946,49 @@ program panic where it lays the struct over the bytes ("cannot read native memor
      line with 1.26.11.1, 1.26.12.1 and 1.26.12.2 (before 1.26.12.2 reflection of such a struct, %+v, panics by name); the list of symptoms, both ways round, a loop over the elements, and the two whole copies
      with 1.26.12.2; a method on the field (CS1929) with 1.26.11.1 and 1.26.12.2. -->
 
+## <a id="a-matrix-in-a-struct-laid-over-bytes-can-end-the-process"></a>An array of arrays in a struct laid over bytes can end the process {#a-matrix-in-a-struct-laid-over-bytes-can-end-the-process}
+
+**Symptom.** A program lays a struct over a byte slice, a field of the struct is an array of arrays, and somewhere in the package the field is
+used as a whole:
+
+```go
+type mesh struct {
+	M [3][4]int32
+	N int32
+}
+
+h := (*mesh)(unsafe.Pointer(&b[0]))
+fmt.Println(h.M[2][1]) // Go prints the element
+m := h.M
+```
+
+The converted program ends at the read of the element, `h.M[2][1]`, with `Fatal error. System.AccessViolationException` and exit code 134.
+`recover` does not see it. With other bytes in the field it is a nil pointer panic, and it can read memory that is not the program's data.
+The conversion warns with [`GO2CS2009`](DiagnosticCodes.md), "mesh is converted whole through unsafe.Pointer but keeps array<T> storage",
+and names the line that uses the field as a whole: a copy (`m := h.M`), a store (`h.M = m`), an argument, a comparison, or the address of a
+row (`&h.M[1]`).
+
+Without such a use the field is right: reading and writing its elements, `len`, and printing it with `fmt.Println(h.M)`.
+
+**Cause.** With such a use go2cs keeps the arrays outside the struct, and the struct no longer has the layout of the bytes. A read of the
+element took the bytes at the field for a .NET array.
+
+**Workaround.** Copy the elements, and do not use the field as a whole:
+
+```go
+var m [3][4]int32
+for i := range m {
+	for j := range m[i] {
+		m[i][j] = h.M[i][j]
+	}
+}
+```
+
+Where the conversion gives no `GO2CS2009` warning for the struct, the program is not affected.
+<!-- 2026-12-28 (C3). Run on linux-x64 beside go1.26.12 with the published converters and packages. The program above: exit code 134 with
+     1.26.11.1 and 1.26.12.2. With 1.26.12.2 also the store and the row's address, the uses that are right, and the way round. The nil
+     pointer panic: the same with float32 elements 1, 2.7, 4.4. -->
+
 ## <a id="a-pointer-variable-that-a-windows-call-fills-with-an-address-cannot-be-read"></a>A pointer variable that a Windows call fills with an address cannot be read {#a-pointer-variable-that-a-windows-call-fills-with-an-address-cannot-be-read}
 
 **Symptom.** Some Windows functions return a structure by storing its address in a variable of yours. With that variable a Go
