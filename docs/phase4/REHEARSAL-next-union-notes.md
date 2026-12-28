@@ -1,14 +1,14 @@
 # Notes of the rehearsal of the union after 1.26.12.2
 
-Branch claude/c1-next-union-rehearsal, tip a8524e4941. In merge order: which seats meet, where, what is right. Kept by C1; the real union is COORD's.
+Branch claude/c1-next-union-rehearsal, tip 335d557c4d. In merge order: which seats meet, where, what is right. Kept by C1; the real union is COORD's.
 
-# THE REAL UNION MAY NOT GO WITHOUT (as of 28 Dec 13:30)
+# THE REAL UNION MAY NOT GO WITHOUT (as of 28 Dec 14:15; still open: J253 with P2's list; C4's 73 with the equality of types, not in; P6 b9bd82fcaa; C3's J530, not in; P5's J537)
 | in the union | what is wrong | cure |
 |---|---|---|
 | P1 J253 (13f54c9236 to 4adbe54b8b) | gotsc and hrtime count a constant 0, silent | OPEN: P2, a list of modules that were run, beside J253 (COORD 12:49); c0917f3206 and 623d956ee1 do not come |
 | P5 7c89a5f297 (76) | a method value of a nil interface beside a call, silent; a long chain of calls never ends (J529) | P5 e6fd36af61, in the rehearsal |
 | C4 810da56eee (141) | two rare forms fail later than the old refusal, loud | C4 0d3a47d999, in; with C2 b5db9ba020 before it, walk(signature) |
-| C4 86df35cbd4 (152) | a MUST FIX on an alias (COORD 13:00) | OPEN: C4 69c9302d2f, after COORD's word |
+| C4 86df35cbd4 (152) | a MUST FIX on an alias (COORD 13:00) | C4 69c9302d2f, in the rehearsal |
 | P6 abf3d9eda8 (100, 120) | &o == &o.Rows[0].A is false, silent | P6 ac48feabad, in; b9bd82fcaa, one more line of the family, after COORD's word |
 | 155 in P2 2c7e93ebc2/35a7529ae6 | needs J524 (weak pointers) | P2 2d23aeff93, in |
 | unique/canonmap_impl.cs (C3, 27 Dec) | the package unique is red: a nil interface as a key, arrays | C3 7e6e99d20e AND d45f13597c of the rehearsal (it meets J524), in |
@@ -224,3 +224,4 @@ Each ends with exit 0 and converts all its packages, with both. Versions: client
 - OPEN, COORD 14:02: go.sync's WaitGroup lost IGoDeepEquatable with 66 (R cc04812d93); R brings it back. P4 cures a silent fault under go-sdk: unsafe.Pointer(v.Pointer()) and v.UnsafeAddr() hold nothing.
 - WAITING for COORD's word (14:02): P6 b9bd82fcaa, P2 1896f0794e (with J507's next commit), C2 40d268fb1a (J540), 4d1b5f2fea (J523), R 62575e4d89 (168 in part), G 171b2bb805 (J531; build it beside C4's SwitchValue), C4 69c9302d2f. Not yet: C3's J530 (a nil map over zeroed memory) and J525.
 - P4 b2fd6a166f on the union: the converter's tests on shape witnesses, module tests, constraints and caches pass (a8524e4941).
+- C4 69c9302d2f (152): clean. master 00fee2e2c2 registers docsTableCells_test.go itself.
