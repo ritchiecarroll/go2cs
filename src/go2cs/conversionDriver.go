@@ -820,6 +820,13 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 		// preloadImportedTypeAliases — go/printer comment.go's `slash` token.Pos heap box, CS0426).
 		preloadImportedTypeAliases(files, options)
 
+		// What somebody changed by hand in the C# of an earlier conversion is kept before anything is written (outputsLock.go).
+		if recurseOutputs != nil {
+			if err := recurseOutputs.begin(packageOutputPath); err != nil {
+				return &outputWriteError{pkg.PkgPath, err}
+			}
+		}
+
 		var outputFileNames []string
 		var visitedFiles []*visitedFile
 		var warningFacts []fileWarningFacts
@@ -845,7 +852,9 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 		// conversion that will write the file, not to the reset.
 		options.positionMapTarget = claimPositionMapTarget(packageInfoPath(packageOutputPath, isDir, options))
 
-		removeReplacedOutputs(pkg, packageOutputPath, options)
+		if err := setAsideReplacedTests(pkg, packageOutputPath, options); err != nil {
+			return &outputWriteError{pkg.PkgPath, err}
+		}
 
 		// The converted sources this conversion could not write (writeFailures, below the loop).
 		var writeFailures []string
@@ -875,11 +884,7 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 				visitor.visitFile(fileEntry.file)
 
 				var outputFileName string
-				baseName := goFileOutputStem(fileEntry.filePath)
-
-				if fileEntry.outputBase != "" {
-					baseName = fileEntry.outputBase
-				}
+				baseName := fileEntry.outputStem()
 
 				if !isDir {
 					// A single-file conversion writes the ONE file the user named. The package's other files were
@@ -1104,6 +1109,38 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 		// gets its previous time back (incrementalWrites.go).
 		restoreUnchangedMarkedSources(outputFileNames)
 
+		// What an earlier conversion wrote for a Go file that is gone would still be built (staleOutputs.go).
+		// A file the converter failed on has its Go file still, so its C# of the run before stays (droppedFiles.go).
+		current := slices.Clone(outputFileNames)
+
+		for _, fileEntry := range files {
+			name := fileEntry.outputStem() + ".cs"
+
+			if fileEntry.cgoBindings {
+				name = filepath.Base(route.bindingsPath(packageOutputPath, packageName))
+			}
+
+			if slices.ContainsFunc(outputFileNames, func(written string) bool { return filepath.Base(written) == name }) {
+				continue
+			}
+
+			current = append(current, name)
+
+			if recurseOutputs != nil && !fileEntry.manualConversion {
+				if err := recurseOutputs.keepAsBefore(packageOutputPath, name); err != nil {
+					return &outputWriteError{pkg.PkgPath, err}
+				}
+			}
+		}
+
+		if err := setAsideStaleOutputs(packageOutputPath, pkg.Dir, current, options); err != nil {
+			return &outputWriteError{pkg.PkgPath, err}
+		}
+
+		if recurseOutputs != nil {
+			recurseOutputs.written = slices.Clone(outputFileNames)
+		}
+
 		// Emit the ordered package-var initialization file (no-op unless any initializer was
 		// relocated for init-order correctness). Package (directory) conversions only. The same
 		// file from -stdlib and -tests: an internal test variant that adds relocations to this
@@ -1122,7 +1159,7 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 			// A cgo-on conversion into a root seeded from the corpus: the C# of each cgo-off file this load deselects
 			// goes, or both selections compile (cgoDeselectedOutputs.go; DESIGN-cgo-phase3-marshaling 19.6).
 			if err := removeCgoDeselectedOutputs(pkg, packageOutputPath, options); err != nil {
-				log.Fatalf("%v\n", err)
+				return &outputWriteError{pkg.PkgPath, err}
 			}
 		}
 

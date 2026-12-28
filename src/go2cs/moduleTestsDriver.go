@@ -468,6 +468,8 @@ func runModuleTests(moduleDir string, outRoot string, options Options, corpusRel
 		}
 	}
 
+	fmt.Print(takeStaleOutputSummary())
+
 	if len(unvalidated) > 0 && recordsUnvalidatedPackages(options) {
 		if err := recordUnvalidatedModulePackages(outRoot, converter.options.mainModulePath, unvalidated); err != nil {
 			failed = append(failed, fmt.Sprintf("  MODULE.md: naming the %d package(s) that did not validate: %v", len(unvalidated), err))

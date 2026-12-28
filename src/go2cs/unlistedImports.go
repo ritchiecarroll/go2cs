@@ -10,6 +10,7 @@ package main
 
 import (
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -42,11 +43,24 @@ func isUnlistedImport(err packages.Error) bool {
 	return strings.Contains(err.Msg, "no required module provides package ") || strings.Contains(err.Msg, "missing go.sum entry for module providing package ")
 }
 
-// incomplete counts the packages with an unlisted import that converted; a refused or failed one is counted as that.
+// incompletePackages are the packages whose C# cannot build for want of an import or of their cgo files (cgoLeftOut.go).
+func (m *ModuleConverter) incompletePackages() []string {
+	packages := maps.Clone(m.unlisted)
+
+	if packages == nil {
+		packages = make(map[string][]string)
+	}
+
+	maps.Copy(packages, m.cgoLeftOut)
+
+	return slices.Sorted(maps.Keys(packages))
+}
+
+// incomplete counts the incomplete packages that converted; a refused or failed one is counted as that.
 func (m *ModuleConverter) incomplete() int {
 	count := 0
 
-	for pkgPath := range m.unlisted {
+	for _, pkgPath := range m.incompletePackages() {
 		if !slices.Contains(m.failed, pkgPath) && !slices.ContainsFunc(m.refused, func(r refusedPackage) bool { return r.path == pkgPath }) {
 			count++
 		}
@@ -70,25 +84,44 @@ func (m *ModuleConverter) refusedNote() string {
 	return note
 }
 
-// finishRun ends a -recurse run: the functions left without a body, the module's own Go files for them, the imports go.mod does not list, and the run's error. The
+// finishRun ends a -recurse run: the functions left without a body, the module's own Go files for them, the files set aside, those changed by hand,
+// what a package could not build without, and the run's error, or the next step where there is none (runHint.go). The
 // phase A of a -tests -recurse run goes on whatever its go.mod lacks: phase B judges each tested package itself.
 func (m *ModuleConverter) finishRun() error {
 	fmt.Print(takeAsmStubSummary() + m.takePortableOffers() + m.unknownPortableNames())
+	fmt.Print(takeStaleOutputSummary())
+	fmt.Print(takeEditedOutputSummary())
 
 	err := m.runError()
 
-	if len(m.unlisted) == 0 || m.includeTestClosure {
+	if m.includeTestClosure {
 		return err
 	}
 
-	unlisted := m.unlistedImportsError()
+	var wanting []error
 
-	if err != nil {
-		fmt.Fprintln(os.Stderr, remapCopiedPaths(unlisted.Error()))
-		return err
+	if len(m.unlisted) > 0 {
+		wanting = append(wanting, m.unlistedImportsError())
 	}
 
-	return unlisted
+	if len(m.cgoLeftOut) > 0 {
+		wanting = append(wanting, m.cgoLeftOutError())
+	}
+
+	// The last one is the run's error, unless a package was refused or failed; the others are said before it.
+	for _, want := range wanting {
+		if err != nil || want != wanting[len(wanting)-1] {
+			fmt.Fprintln(os.Stderr, remapCopiedPaths(want.Error()))
+		} else {
+			err = want
+		}
+	}
+
+	if err == nil {
+		fmt.Print(m.runHint())
+	}
+
+	return err
 }
 
 // unlistedImportsError names every unlisted import once, and what to do. A release of the module cache converts from a copy

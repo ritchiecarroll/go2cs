@@ -120,3 +120,30 @@
        with one converter: client-go 119 packages 84 s and 275 s, Azure resourcegraph 41 packages 29 s and 116 s, raft and
        protobuf 29 packages 13 s and 42 s, gopher-lua 5 packages 5 s and 10 s; every file equal, also with
        -recurse=nuget. -->
+- SEAT claude/c5-newcomers-ten — **Fixed: a Go file deleted or renamed stayed in the C# program.** `go2cs -recurse` into the folder of
+  an earlier conversion left the old C# file there, and every build took it. A deleted `String` method still wrote its text where Go
+  wrote a number, with no error; a renamed file stopped the build with `CS0111`. The conversion now sets such a file aside as
+  `<name>.cs.old`, which is not built, and names it. Files of your own in that folder stay as they are.
+  <!-- src/go2cs/staleOutputs.go; TestCSharpOfARemovedGoFileIsSetAside. In 1.26.12.2, measured; earlier releases were not tried.
+       Converting for two targets (-platforms) into one folder sets the first one's own files aside: the two never built together. -->
+- SEAT claude/c5-newcomers-ten — **A program with cgo is told of `-cgo`.** Without the option its cgo files are left out. That was "no
+  packages found", or C# that could not build with exit code 0. The run names the files and the option now, and ends with 1.
+  <!-- src/go2cs/cgoLeftOut.go; TestCgoProgramWithoutTheOptionNamesIt. -->
+- SEAT claude/c5-newcomers-ten — **`go2cs <folder> <output>` says that its output needs `-recurse=nuget` to build** where no converted
+  standard library is at hand, in place of a warning on "ImportedTypeAliases blocks".
+  <!-- TestConversionWithoutAStandardLibraryNamesRecurseNuget. -->
+- SEAT claude/c5-newcomers-ten — **The last line of `go2cs -recurse` is the next step:** `Run it: dotnet run --project <folder>`, or
+  `Reference it: <project>` for a library. The program lies some folders deep in the output, and no line named it.
+  <!-- src/go2cs/runHint.go; TestRunEndsWithTheCommandThatStartsTheProgram. -->
+- SEAT claude/c5-newcomers-ten — **A module that cannot be downloaded is named first,** with the question whether `go mod download` works in
+  that folder, and then the go command's own words. A private repository without credentials is the usual case.
+  <!-- goModDownloadFailure; TestDownloadFailureAsksForGoModDownload. -->
+- SEAT claude/c5-newcomers-ten — **A converted file that you changed by hand is no longer lost at the next conversion.** `go2cs -recurse`
+  wrote over it with no word, and over a package that `dotnet add package` had put into the project. The changed text is kept beside the
+  new file as `<name>.edited`, and the run names it. The new file `go2cs.outputs.lock` in the output folder makes that possible: commit
+  it with the C#. An output of 1.26.12.2 or before has none until it is converted again
+  ([Convert again after a change](ConvertingAModule.md#convert-again-after-a-change)).
+  <!-- src/go2cs/outputsLock.go; TestFileChangedByHandIsKept. -->
+- SEAT claude/c5-newcomers-ten — **Fixed: the second conversion into a folder changed the projects of dependencies once more.** go2cs took
+  its own copy of a dependency's `LICENSE` for a file of yours, and wrote the project in another form.
+  <!-- src/go2cs/licensing.go, isModuleLicenseCopy; TestSecondConversionWritesTheSameBytes. -->

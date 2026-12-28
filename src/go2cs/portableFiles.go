@@ -854,52 +854,61 @@ func (portable *portablePackage) fileNames() string {
 	return strings.Join(portable.added, ", ")
 }
 
-// removeReplacedOutputs removes from the output folder of a module's package what an earlier conversion made of Go files
-// that this one does not choose. The project compiles every .cs in the folder, so both choices would declare the same
-// functions where an output root is converted into again: after an update of go2cs, or with another -module-portable. As
-// when a file is converted again, one that carries the manual conversion marker stays.
-func removeReplacedOutputs(pkg *packages.Package, packageOutputPath string, options Options) {
-	if !options.recurse {
-		return
+// setAsideReplacedTests sets aside, from the output folder of a package whose tests convert, what an earlier conversion made of
+// test files that this one does not choose. The test project compiles every _test.cs in the folder, so both choices would declare
+// the same functions where an output root is converted into again: after an update of go2cs, or with another -module-portable. As
+// when a file is converted again, one that carries the manual conversion marker stays. The package's other files are
+// setAsideStaleOutputs' (staleOutputs.go).
+func setAsideReplacedTests(pkg *packages.Package, packageOutputPath string, options Options) error {
+	if !options.recurse || !options.convertTests {
+		return nil
 	}
 
 	// IgnoredFiles are the target's own choice, whatever the portable one takes from them.
 	var replaced, chosen []string
 
 	for _, file := range pkg.IgnoredFiles {
-		if strings.HasSuffix(file, ".go") {
+		if strings.HasSuffix(file, "_test.go") {
 			replaced = append(replaced, filepath.Base(file))
 		}
 	}
 
 	if portable := portablePackages[pkg.PkgPath]; portable != nil {
-		replaced = slices.Concat(replaced, portable.removed, portable.removedTests)
-		chosen = slices.Concat(portable.added, portable.addedTests)
+		replaced = slices.Concat(replaced, portable.removedTests)
+		chosen = portable.addedTests
 	}
 
 	for _, name := range replaced {
-		if slices.Contains(chosen, name) {
-			continue
-		}
-
 		output := filepath.Join(packageOutputPath, goFileOutputStem(name)+".cs")
 
-		if !fileExists(output) {
+		if slices.Contains(chosen, name) || !fileExists(output) {
 			continue
 		}
 
 		if handOwned, err := containsManualConversionMarker(output); err != nil {
-			showWarning("%v", err)
-			continue
+			return err
 		} else if handOwned {
 			showWarning("%s is written by hand and stays, though this package does not convert from %s", output, name)
 			continue
 		}
 
-		if err := os.Remove(output); err != nil {
-			showWarning("%v", err)
+		if err := setAsideOutput(output, name, pkg.Dir, options); err != nil {
+			return err
 		}
 	}
+
+	return nil
+}
+
+// replacedByPortableFile reports whether name, a Go file in dir, gives way to the module's portable files in this run.
+func replacedByPortableFile(dir string, name string) bool {
+	for _, portable := range portablePackages {
+		if samePath(portable.dir, dir) {
+			return slices.Contains(portable.removed, name) || slices.Contains(portable.removedTests, name)
+		}
+	}
+
+	return false
 }
 
 // portableModuleSection is MODULE.md's section naming the packages that converted from portable files, or "".

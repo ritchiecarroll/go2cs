@@ -476,10 +476,10 @@ func TestPortableFilesReplaceAssembly(t *testing.T) {
 	options, moduleDir := portableTestModule(t)
 	listPortable(t, "example.test/dep", "complete", "fewer", "partial", "lacking", "numbers", "pagesize", "gotsc", "tsc", "refused", "unsupported")
 
-	// An earlier conversion's output of the target's own files goes, and a file written by hand stays.
+	// An earlier conversion's output of the target's own files is set aside (staleOutputs.go), and a file written by hand stays.
 	stale := filepath.Join(options.recurseOutputRoot, "pkg", "example.test", "dep", "complete", "count_"+runtime.GOARCH+".cs")
 	byHand := filepath.Join(options.recurseOutputRoot, "pkg", "example.test", "dep", "fewer", "pid_"+runtime.GOARCH+".cs")
-	writeModuleFile(t, stale, "namespace go;\n")
+	writeModuleFile(t, stale, "namespace go.example.test.dep;\n\npartial class complete_package {\n} // end complete_package\n")
 	writeModuleFile(t, byHand, "[module: GoManualConversion]\nnamespace go;\n")
 
 	output := captureStdout(t, func() {
@@ -502,6 +502,10 @@ func TestPortableFilesReplaceAssembly(t *testing.T) {
 		"pagesize":    keeps + "pagesize_mips64le.go is for another processor (mips64le) and declares physPageSize",
 		"gotsc":       keeps + "BenchStart only returns 0 there",
 		"tsc":         keeps + "rdtsc only returns 0 there",
+	}
+
+	if !fileExists(stale + ".old") || !strings.Contains(output, "gives way to the module's portable Go files") {
+		t.Errorf("%s is not set aside and said:\n%s", stale, output)
 	}
 
 	for name, sentence := range want {
@@ -551,6 +555,55 @@ func TestPortableFilesReplaceAssembly(t *testing.T) {
 		if !strings.Contains(section, line) {
 			t.Errorf("MODULE.md's section lacks %q:\n%s", line, section)
 		}
+	}
+}
+
+// The C# of a test file that this choice leaves out is set aside and said, for the test project compiles every _test.cs in its folder.
+// One written by hand stays, and a run without tests leaves both alone.
+func TestReplacedTestFilesAreSetAside(t *testing.T) {
+	dir, out := t.TempDir(), t.TempDir()
+	pkg := &packages.Package{PkgPath: "example.test/sum", Dir: dir, IgnoredFiles: []string{filepath.Join(dir, "sum_arm64_test.go"), filepath.Join(dir, "sum_s390x_test.go")}}
+
+	portablePackages = map[string]*portablePackage{pkg.PkgPath: {dir: dir, removedTests: []string{"sum_amd64_test.go"}, addedTests: []string{"sum_arm64_test.go"}}}
+	t.Cleanup(resetPortablePackages)
+
+	for _, name := range []string{"sum_amd64_test.cs", "sum_arm64_test.cs", "sum_test.cs"} {
+		writeModuleFile(t, filepath.Join(out, name), "namespace go;\n")
+	}
+
+	writeModuleFile(t, filepath.Join(out, "sum_s390x_test.cs"), "[module: GoManualConversion]\nnamespace go;\n")
+	takeStaleOutputSummary()
+
+	names := func() (found []string) {
+		entries, err := os.ReadDir(out)
+
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		for _, entry := range entries {
+			found = append(found, entry.Name())
+		}
+
+		return found
+	}
+
+	before := names()
+
+	if err := setAsideReplacedTests(pkg, out, Options{recurse: true}); err != nil || !slices.Equal(names(), before) {
+		t.Errorf("a run without tests touched %v (%v)", names(), err)
+	}
+
+	if err := setAsideReplacedTests(pkg, out, Options{recurse: true, convertTests: true}); err != nil {
+		t.Fatal(err)
+	}
+
+	if want := []string{"sum_amd64_test.cs.old", "sum_arm64_test.cs", "sum_s390x_test.cs", "sum_test.cs"}; !slices.Equal(names(), want) {
+		t.Errorf("the folder holds %v, want %v", names(), want)
+	}
+
+	if want := "sum_amd64_test.cs.old (sum_amd64_test.go gives way to the module's portable Go files)"; !strings.Contains(takeStaleOutputSummary(), want) {
+		t.Errorf("the end of the run does not say %q", want)
 	}
 }
 
