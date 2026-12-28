@@ -114,7 +114,7 @@ func toVec[E any, T ~[2]E](t T) vec[E] { return vec[E](t) }
 
 func fromVec[E any, T ~[2]E](a vec[E]) T { return T(a) }
 
-func none[T ~[0]int](t T) [0]int { return [0]int(t) }
+func zeroLength[T ~[0]int](t T) [0]int { return [0]int(t) }
 
 func store[T ~[2]convHolder](t T, into *[2]convHolder) {
 	*into = [2]convHolder(t)
@@ -248,7 +248,7 @@ func conversions() {
 }
 
 func conversionCopies() {
-	fmt.Println(toVec([2]string{"a", "b"}), fromVec[int, [2]int](vec[int]{3, 4}), len(none(convEmpty{})), none([0]int{}))
+	fmt.Println(toVec([2]string{"a", "b"}), fromVec[int, [2]int](vec[int]{3, 4}), len(zeroLength(convEmpty{})), zeroLength([0]int{}))
 	hs := [2]convHolder{{"p", [2]int{1, 2}}, {"q", [2]int{3, 4}}}
 	var into [2]convHolder
 	store(hs, &into)

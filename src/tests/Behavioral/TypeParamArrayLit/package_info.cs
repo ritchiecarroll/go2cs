@@ -50,6 +50,10 @@ using System.Runtime.CompilerServices;
 // <ImplicitConversions>
 // </ImplicitConversions>
 
+// The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
+// go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(holder<,>))]
+
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
 // can name the GO file and line a frame was converted from rather than the emitted C# one.
@@ -59,6 +63,7 @@ using System.Runtime.CompilerServices;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("conversions.go", "conversions.cs", "AAwYwKTApMKCgqbApMCkwoKCgqbQpMCkkJTCgoLuoMjCgoKCggAIBsiCgqbApJCUoJSQlMKCgpSCgoKClAAKDsCikJSigJIACxjApMCkwKTCgqbSgoKCgoKCxsCkoIDkwoKCpsKCgoKmwoKCgoKmwoKCgIC2wKTSopTqgoKCpoKUsoLGsoKmoJSQlLKCxqKCpoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCkoKCgoKCgoKCgoKCxoKCgoKCgoKCgoKCgoKCgoKmgoKCgoCAkoCAkoCAkoCAkoCAkoCAkpCAkpCAkoCAkoCAkoCAtoKCgg==", "100-100:1;162-162:1;177-181:1;273-273:1;274-274:2;275-275:3;276-276:4;277-277:5;278-278:6;279-279:7;280-280:8;281-281:9;282-282:10;283-283:11", "", "", "", "199:46,200:9,356:39,357:9")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABEcoKSQgpCCkIKQgpCCkIKQgpCCkIKQgpCCkIKQgqKCgpSUqJSigoKClKKCgpSQgpDCkPiQgpCUkIKQlqCyoIKggqCS0ICyoIKQgqCCsIKggpCCkJLAgID4kJaQktDAgKKigpTGgoSCgoLCgoKCgoKCgoKigoKCkoKCpoKCgoKCgoKCsoKSkoKSkqKCgoKSgoKSgoKCgg==", "70-70:1")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -88,6 +93,8 @@ public static partial class main_package
     [GoValueClone("v")] internal partial struct field_R0 {}
     [GoValueClone("v")] internal partial struct holder<A, T> {}
     [GoValueClone("V")] internal partial struct inStruct_R0<A> {}
+    internal partial struct nest<A, T> {}
+    [GoLocalName("cells", Number = 1)] internal partial struct omitted_cells {}
     internal partial struct tagged {}
     internal partial struct vec<E> {}
     public partial struct Grid {}
@@ -128,5 +135,10 @@ public static partial class main_package
 partial class mainᴛholder {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void set<A, T>(this ref holder<A, T> h, T x, T y) where A : /* ~[2]T */ IArray<T>, new() => main_package.set⁔<A, T>(ref h, x, y);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static A make<A, T>(this holder<A, T> h, T x) where A : /* ~[2]T */ IArray<T>, new() => main_package.make⁔<A, T>(h, x);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static A first<A, T>(this holder<A, T> h, T x) where A : /* ~[2]T */ IArray<T>, new() => main_package.first⁔<A, T>(h, x);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static A second<A, T>(this holder<A, T> h, T x) where A : /* ~[2]T */ IArray<T>, new() => main_package.second⁔<A, T>(h, x);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void clear<A, T>(this ref holder<A, T> h) where A : /* ~[2]T */ IArray<T>, new() => main_package.clear⁔<A, T>(ref h);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static A reset<A, T>(this ref holder<A, T> h, ж<A> Ꮡp, slice<A> s, A a) where A : /* ~[2]T */ IArray<T>, new() => main_package.reset⁔<A, T>(ref h, Ꮡp, s, a);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (A, bool) orErr<A, T>(this ref holder<A, T> h, T x, bool fail) where A : /* ~[2]T */ IArray<T>, new() => main_package.orErr⁔<A, T>(ref h, x, fail);
 }
 // </MethodForwarders>

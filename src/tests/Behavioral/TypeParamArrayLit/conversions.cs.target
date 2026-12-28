@@ -227,7 +227,7 @@ internal static T fromVec<E, T>(vec<E> a)
     return builtin.ArrayToType<T, E>((array<E>)(a.Clone())).ΔCopy();
 }
 
-internal static /*[0]*/ array<nint> none<T>(T t)
+internal static /*[0]*/ array<nint> zeroLength<T>(T t)
     where T : /* ~[0]int */ IArray<nint>, new()
 {
     t = t.ΔCopy();
@@ -450,7 +450,7 @@ internal static void conversions() {
 }
 
 internal static partial void conversionCopies() {
-    fmt.Println(toVec<@string, array<@string>>(array<@string>(["a", "b"])), fromVec<nint, array<nint>>(new vec<nint>(new nint[]{3, 4}.array())), len(none(new convEmpty(new nint[]{}.array()))), none(new nint[]{}.array()));
+    fmt.Println(toVec<@string, array<@string>>(array<@string>(["a", "b"])), fromVec<nint, array<nint>>(new vec<nint>(new nint[]{3, 4}.array())), len(zeroLength(new convEmpty(new nint[]{}.array()))), zeroLength(new nint[]{}.array()));
     var hs = array<convHolder>([new("p", array<nint>([1, 2])), new("q", array<nint>([3, 4]))]);
     array<convHolder> into = new(2, () => new());
     store(hs, ref into);
