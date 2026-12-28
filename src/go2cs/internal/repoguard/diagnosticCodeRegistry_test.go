@@ -32,8 +32,8 @@ import (
 //   - the converter: the const block in src/go2cs/diagnosticOutput.go, codes 1000-2999 (1xxx a package that did
 //     not load cleanly, 2xxx an input the converter refuses);
 //   - the build: the Go2csDiagnosticCodes property block in src/core/golib/buildTransitive/go.lib.targets, codes
-//     3000-3999 (raised in the C# build by go2cs's MSBuild targets), and the one in go.lib.output.targets beside it,
-//     which a build of local references imports without the first. Each code is a property the raising Error or
+//     3000-3999 (raised in the C# build by go2cs's MSBuild targets), and the ones in go.lib.output.targets and
+//     go.lib.aot.targets beside it, which a build of local references imports without the first. Each code is a property the raising Error or
 //     Warning task of its file names as its Code, and no other .targets or .props file raises a GO2CS code.
 //
 // docs/DiagnosticCodes.md holds the one table that documents every code. Before this guard the generator codes
@@ -42,7 +42,7 @@ import (
 //
 // The test fails BY NAME on each class: a code used but registered on no side; a DiagnosticDescriptor constructed
 // outside GeneratorDiagnostics.cs; a GO2CS code raised or named by a .targets/.props file other than
-// those two; a code registered twice (within a side or across sides); a code registered outside its side's
+// those three; a code registered twice (within a side or across sides); a code registered outside its side's
 // range; a build-side code no Error or Warning task raises; a registered code with no table row; a table row for
 // a code nobody registered; and a row whose side or severity disagrees with the registry. "Used" covers tracked
 // src/ files and the user-facing docs (docs/*.md except the PLAN-* records, and docs/ConversionStrategies-
@@ -64,6 +64,7 @@ const (
 	generatorRegistryPath = "src/gen/go2cs-gen/GeneratorDiagnostics.cs"
 	buildRegistryPath     = "src/core/golib/buildTransitive/go.lib.targets"
 	outputRegistryPath    = "src/core/golib/buildTransitive/go.lib.output.targets"
+	aotRegistryPath       = "src/core/golib/buildTransitive/go.lib.aot.targets"
 	diagnosticCodesDoc    = "docs/DiagnosticCodes.md"
 
 	converterSide = "converter"
@@ -174,7 +175,7 @@ func diagnosticCodeRegistryProblems(s diagnosticCodeSnapshot) []string {
 	}
 
 	for _, where := range s.buildOutside {
-		problems = append(problems, fmt.Sprintf("%s: raises or names a GO2CS build code outside %s and %s, the only targets files that raise one", where, buildRegistryPath, outputRegistryPath))
+		problems = append(problems, fmt.Sprintf("%s: raises or names a GO2CS build code outside %s, %s and %s, the only targets files that raise one", where, buildRegistryPath, outputRegistryPath, aotRegistryPath))
 	}
 
 	for _, use := range s.uses {
@@ -475,6 +476,7 @@ func diagnosticCodeTreeSnapshot(t *testing.T, root string) (diagnosticCodeSnapsh
 	snapshot.registered = append(snapshot.registered, generatorRegistry(t, root)...)
 	snapshot.registered = append(snapshot.registered, buildRegistry(t, root, buildRegistryPath)...)
 	snapshot.registered = append(snapshot.registered, buildRegistry(t, root, outputRegistryPath)...)
+	snapshot.registered = append(snapshot.registered, buildRegistry(t, root, aotRegistryPath)...)
 	sources, pages := 0, 0
 
 	for _, rel := range gitTrackedFiles(t, root) {
@@ -495,7 +497,7 @@ func diagnosticCodeTreeSnapshot(t *testing.T, root string) (diagnosticCodeSnapsh
 			continue // a tracked file deleted in the working tree is not this guard's question
 		}
 
-		msbuildFile := (ext == ".targets" || ext == ".props") && rel != buildRegistryPath && rel != outputRegistryPath
+		msbuildFile := (ext == ".targets" || ext == ".props") && rel != buildRegistryPath && rel != outputRegistryPath && rel != aotRegistryPath
 
 		for i, line := range strings.Split(string(data), "\n") {
 			where := fmt.Sprintf("%s:%d", rel, i+1)
