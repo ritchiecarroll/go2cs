@@ -45,6 +45,11 @@
     <GoLibOutputTargetsImported>true</GoLibOutputTargetsImported>
   </PropertyGroup>
 
+  <!-- This file's part of the build-side GO2CS diagnostic registry (go.lib.targets has the other part, and the rules). -->
+  <PropertyGroup Label="Go2csDiagnosticCodes">
+    <Go2csDiagnosticOldCopies>GO2CS3006</Go2csDiagnosticOldCopies>
+  </PropertyGroup>
+
   <!-- ReferenceCopyLocalPaths is what ResolveAssemblyReferences found to copy; every later step (the copy, the incremental
        clean, the list a referencing project asks for) reads it after this. The three properties are read here, in a target, and
        not in a PropertyGroup of this file: a deploy root imports the file from its props, before the project sets them. -->
@@ -84,7 +89,7 @@
     <PropertyGroup Condition="'@(_GoOldCopy)' != ''">
       <_GoOldCopies>@(_GoOldCopy->'%(Filename)%(Extension)')</_GoOldCopies>
     </PropertyGroup>
-    <Warning Condition="'$(_GoOldCopies)' != ''"
+    <Warning Condition="'$(_GoOldCopies)' != ''" Code="$(Go2csDiagnosticOldCopies)"
              Text="$(_GoOutput) holds copies of other assemblies that are out of date, and no build renews them: $(_GoOldCopies.Split(';')[0]), @(_GoOldCopy->Count()) in all. Delete the folder once and build again." />
   </Target>
 

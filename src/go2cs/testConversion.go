@@ -12899,6 +12899,7 @@ func testDependencyClosureImports(pkgs []*packages.Package, productionPkgPath st
 		}
 	}
 
+	// What this loop adds to seen it does not read: vendored's import paths are all different, and no folder path is one.
 	for importPath, folderPath := range vendored {
 		if seen[importPath] || importPath == productionPkgPath {
 			seen[folderPath] = true

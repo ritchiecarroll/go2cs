@@ -5183,6 +5183,23 @@ These issues are fixed and affect only the releases each entry names.
      at nuget-1.26.11.1, line 236 of that tag's Limitations page) and cured on master, so the sentence now says what every entry here
      shares. -->
 
+## <a id="after-the-build-of-its-tests-a-programs-executable-runs-the-tests"></a>With go2cs 1.26.12.2 or earlier, a converted program's executable runs its tests once they are built {#after-the-build-of-its-tests-a-programs-executable-runs-the-tests}
+
+**Symptom.** You convert a module with `-recurse -tests`, and one of its programs, a `package main`, has tests of its own.
+After `dotnet build` of the test project `<name>.tests.csproj`, the program's executable starts the test host: it prints test
+results, or stops with `GO2CS_MODULE_ROOT is not set`. Another build of the program says that all is up to date and leaves it so.
+The program's assembly itself is right: `dotnet <name>.dll` runs the program.
+
+**Cause.** The program and its test project lie in one folder, and the `Directory.Build.props` that `go2cs -recurse` writes gave
+the two one folder for what they build. Each puts a small starter there under one name, and the program's executable is a
+copy of it. Later versions give the test project a folder of its own, once you convert the module again.
+
+**Workaround.** Build the program with `dotnet build <name>.csproj --no-dependencies --no-incremental` after each build of its
+tests.
+<!-- 2026-12-27 (P1), found while the library output (J475) was tested. Run at 20d186e143 on linux/amd64 with a program of one
+     test: right after the build of the tests the executable stops with the GO2CS_MODULE_ROOT text, a second build of the
+     program changes nothing, the command above gives the program back. Guard: testProjectFolders_test.go. -->
+
 ## <a id="mapping-over-2-gb"></a>With go2cs 1.26.12.2 or earlier, a mapped file of more than about 2 GB is refused, as etcd's server asks for by default {#mapping-over-2-gb}
 
 **Symptom.** A program that maps a file into one `[]byte` of 2,147,483,592 bytes or more panics at the mapping, on the
