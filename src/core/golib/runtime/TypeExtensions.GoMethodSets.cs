@@ -203,8 +203,12 @@ public static partial class TypeExtensions
 
         foreach (MethodInfo interfaceMethod in interfaceMethods)
         {
-            if (!Satisfies(interfaceMethod, candidates, false, ref refused) && !Satisfies(interfaceMethod, candidates, true, ref refused))
+            // A method of another package that the value has through an embedded struct has no candidate (TypeExtensions.EmbeddedMethods.cs).
+            if (!Satisfies(interfaceMethod, candidates, false, ref refused) && !Satisfies(interfaceMethod, candidates, true, ref refused) &&
+                FindEmbeddedMethod(valueElement, valueIsPointer, interfaceMethod) is null)
+            {
                 return false;
+            }
         }
 
         // Every other method is there, so the answer hangs on one this program cannot read: never a silent false.

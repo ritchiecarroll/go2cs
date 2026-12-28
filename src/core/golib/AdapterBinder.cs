@@ -273,8 +273,12 @@ namespace go;
         // Go answers by the method set, so a value whose method set satisfies the interface must not read as a miss
         // because this build has no code for the shell: that is a silent wrong answer. It fails loud, by name. A value
         // that does not satisfy the interface still answers false, here and in a type switch.
-        if (factory is null && closeRefused && TryBindMethodSet(valueType, spec, out _))
+        if (factory is null && closeRefused && TryBindMethodSet(valueType, interfaceType, spec, out _))
             throw ShellUnavailable(valueType, interfaceType);
+
+        // The same for a value that has a method of the interface through an embedded struct alone, which only the object shell can call.
+        if (factory is null && FirstEmbeddedMethod(valueType, interfaceType) is { } method && GoTypeExtensions.StructurallyImplements(valueType, interfaceType))
+            throw EmbeddedMethodUnavailable(valueType, interfaceType, method);
 
         return factory;
     }
@@ -290,6 +294,15 @@ namespace go;
     private static Func<object, object>? BuildFactory(Type valueType, Type interfaceType, GoInterfaceShellAttribute spec, ref bool closeRefused)
     {
         bool isValueType = valueType.IsValueType;
+
+        // Only the object shell can call a method through the fields that lead to it. The generic one binds by the name, which another
+        // package's method of the value can have too.
+        if (FirstEmbeddedMethod(valueType, interfaceType) is not null)
+        {
+            Func<object, object>? shell = BuildObjectShellFactory(valueType, interfaceType, spec, ref closeRefused);
+
+            return shell is null ? null : CacheShellInstances(shell);
+        }
 
         // Reference-typed (every ж<X> box): the delegate tier, belting to the reflective one.
         // Value-typed: the reflective tier first — it needs no generic instantiation, which is the
@@ -423,7 +436,7 @@ namespace go;
 
         try
         {
-            if (!TryBindMethodSet(valueType, spec, out GoShellBinding? binding))
+            if (!TryBindMethodSet(valueType, interfaceType, spec, out GoShellBinding? binding))
                 return null;
 
             // A GENERIC interface's object shell is generic over the interface's own type parameters. The interface
@@ -480,7 +493,7 @@ namespace go;
     // Resolves one receiver method per interface method, honoring Go's receiver rule: a pointer
     // source prefers its ж-receiver overload and otherwise calls the value-receiver method on the
     // DEREFERENCED pointee; a value source has only the by-value half to draw from.
-    private static bool TryBindMethodSet(Type valueType, GoInterfaceShellAttribute spec, [NotNullWhen(true)] out GoShellBinding? binding)
+    private static bool TryBindMethodSet(Type valueType, Type interfaceType, GoInterfaceShellAttribute spec, [NotNullWhen(true)] out GoShellBinding? binding)
     {
         GoTypeExtensions.ResolveReceiverElement(valueType, out Type element, out bool isPointer);
 
@@ -491,6 +504,7 @@ namespace go;
         bool[] dereference = new bool[methodNames.Length];
         MethodInfo?[] valueMethods = new MethodInfo?[methodNames.Length];
         Func<object, Delegate>?[]? variadic = null;
+        GoTypeExtensions.EmbeddedMethod?[]? embedded = null;
         MethodInfo? refused = null;
 
         for (int i = 0; i < methodNames.Length; i++)
@@ -499,8 +513,24 @@ namespace go;
 
             MethodInfo? bound = isPointer ? byPtr ?? byVal : byVal;
 
+            // The value can have another package's method of the name, which is not the one that the interface asks for.
+            if (bound is not null && !GoTypeExtensions.IsMethodOf(bound, interfaceType, methodNames[i]))
+                bound = null;
+
             if (bound is null)
-                return false;
+            {
+                if (EmbeddedMethodOf(interfaceType, methodNames[i], element, isPointer) is not { } found)
+                    return false;
+
+                // The probe has said that the value has the method: never a silent miss from here on.
+                if (VariadicDelegateType(spec, methodNames[i]) is not null)
+                    throw EmbeddedMethodUnavailable(valueType, interfaceType, found.Method);
+
+                embedded ??= new GoTypeExtensions.EmbeddedMethod?[methodNames.Length];
+                embedded[i] = found;
+                invokers[i] = MethodInvoker.Create(found.Method);
+                continue;
+            }
 
             // A generic type's method arrives CLOSED over the value's type arguments, or as one that could not be closed
             // (GoTypeExtensions.CloseGoMethod). That one is refused below, once no other method turns out to be missing.
@@ -529,8 +559,39 @@ namespace go;
         if (refused is not null)
             throw GoTypeExtensions.CannotCloseGoMethod(refused, element);
 
-        binding = new GoShellBinding(invokers, dereference, valueMethods, isPointer ? valueType : null, variadic);
+        binding = new GoShellBinding(invokers, dereference, valueMethods, isPointer ? valueType : null, variadic, embedded);
         return true;
+    }
+
+    private static GoTypeExtensions.EmbeddedMethod? EmbeddedMethodOf(Type interfaceType, string name, Type element, bool isPointer)
+    {
+        foreach (MethodInfo method in GoTypeExtensions.GetInterfaceMethods(interfaceType))
+        {
+            if (method.Name == name && GoTypeExtensions.FindEmbeddedMethod(element, isPointer, method) is { } found)
+                return found;
+        }
+
+        return null;
+    }
+
+    private static MethodInfo? FirstEmbeddedMethod(Type valueType, Type interfaceType)
+    {
+        GoTypeExtensions.ResolveReceiverElement(valueType, out Type element, out bool isPointer);
+
+        foreach (MethodInfo method in GoTypeExtensions.GetInterfaceMethods(interfaceType))
+        {
+            if (GoTypeExtensions.FindEmbeddedMethod(element, isPointer, method) is { } found)
+                return found.Method;
+        }
+
+        return null;
+    }
+
+    private static PanicException EmbeddedMethodUnavailable(Type valueType, Type interfaceType, MethodInfo method)
+    {
+        return builtin.panic(
+            $"go2cs: {GoReflect.GoTypeName(valueType)} implements {GoReflect.GoTypeName(interfaceType)} with the method {GoNameAttribute.GoNameOf(method)} of a type it embeds, " +
+            "and the converted program cannot call that one through the interface");
     }
 
     // The delegate type the object shell casts member `name` to, when the shell forwards it through a bound delegate.
@@ -637,8 +698,10 @@ namespace go;
     private readonly PropertyInfo? m_pointee;
     private readonly bool m_pointeeIsFunc;
     private readonly Func<object, Delegate>?[]? m_variadic;
+    private readonly GoTypeExtensions.EmbeddedMethod?[]? m_embedded;
 
-    internal GoShellBinding(MethodInvoker?[] invokers, bool[] dereference, MethodInfo?[] valueMethods, Type? boxType, Func<object, Delegate>?[]? variadic = null)
+    internal GoShellBinding(MethodInvoker?[] invokers, bool[] dereference, MethodInfo?[] valueMethods, Type? boxType, Func<object, Delegate>?[]? variadic = null,
+        GoTypeExtensions.EmbeddedMethod?[]? embedded = null)
     {
         m_invokers = invokers;
         m_dereference = dereference;
@@ -646,6 +709,7 @@ namespace go;
         m_pointee = boxType?.GetProperty(nameof(ж<int>.Value));
         m_pointeeIsFunc = typeof(Delegate).IsAssignableFrom(m_pointee?.PropertyType.GetElementType());
         m_variadic = variadic;
+        m_embedded = embedded;
     }
 
     /// <summary>
@@ -703,6 +767,15 @@ namespace go;
         }
 
         MethodInvoker invoker = m_invokers[index]!;
+
+        if (m_embedded?[index] is { } embedded)
+        {
+            // The receiver is read anew at each call, as Go's forwarder reads it.
+            target = embedded.Receiver(target, m_pointee is not null)!;
+
+            if (embedded.OfInterface)
+                return invoker.Invoke(target, (Span<object?>)args);
+        }
 
         // The bound members are static extension methods, so MethodInvoker's `obj` is always null
         // and the RECEIVER occupies the first invoker argument -- which is why each arm below is

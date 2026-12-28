@@ -2844,22 +2844,24 @@ conversions. With a `lib` built from another one, which may have renamed or drop
 **Workaround.** Where you can change `lib`, let it convert the value: a function `func AsI(t T) I { return t }` in `lib`,
 called as `lib.CallM(lib.AsI(u.T))`.
 
-A type assertion or type switch can miss such a type, with no message, because it is decided when the program runs. For a
-struct declared as a type that embeds another package's struct, the assertion to an exported interface of the package that
-declares the method (`v.(lib.I)`) works from go2cs 1.26.12.1. These still read false where Go reads true:
+**A type assertion or type switch** is decided when the program runs. From the release after go2cs 1.26.12.2 it finds such a method too, by Go's
+rule for promoted methods: `v.(lib.I)`, an interface that `lib` does not export, a literal in `lib` such as `v.(interface{ m() string })`, a generic one,
+and for a struct with no name, `struct{ lib.T }{}`. Take the packages of that release; the program itself need not be converted again. What
+the program cannot call through the interface it says by name, with a panic that starts with `go2cs:`: a variadic `m`.
 
-- an assertion to an unexported interface, an interface literal (`v.(interface{ m() string })`) or a generic interface of
-  `lib`'s, or to an interface over `lib.I` of a package that yours does not import, directly or not. `net.Buffers.WriteTo`'s `w.(buffersWriter)` is one: for a
-  type that embeds `*net.TCPConn`, Go uses the connection's vectored write and the converted program takes the plain write
-  loop. The bytes written are the same;
-- any such assertion of a struct with no name (`struct{ lib.T }{}`);
-- a type that reaches one of the interface's exported methods two or more embeds down, beside an embed of another package's
-  struct that has a method of that name still further down, from an interface: `struct { lib.DecodesBelow; own }`, where `own`
-  embeds the type that has `Decode`, and in `lib` are `type DecodesBelow struct{ Decodes }` and
-  `type Decodes struct{ Decoder }`, with `Decoder` an interface;
-- one of the refused shapes above.
+go2cs 1.26.12.1 and 1.26.12.2 answer such an assertion for an exported interface of the package that declares the method, for a struct with a name.
+The others read false there, where Go reads true, and nothing reports it:
 
-For a named type, a conversion in the package that declares it, `var _ lib.I = U{}`, makes the assertion to an exported
+- net's `w.(buffersWriter)`, for a type that embeds `*net.TCPConn`: Go uses the connection's vectored write, and the converted program the plain
+  write loop. The bytes written are the same;
+- the check that the generated code of a gRPC service makes, `srv.(interface{ testEmbeddedByValue() })`. A server that embeds
+  a nil `*pb.UnimplementedGreeterServer` is refused at its registration in Go, and in the converted program at the first call that reaches it.
+  A server that embeds the struct by value runs as in Go;
+- a type that reaches one of the interface's exported methods two or more embeds down, beside an embed of another package's struct that has a method of
+  that name still further down, from an interface: `struct { lib.DecodesBelow; own }`, where `own` embeds the type that has `Decode`, and in `lib` are
+  `type DecodesBelow struct{ Decodes }` and `type Decodes struct{ Decoder }`, with `Decoder` an interface.
+
+**Workaround on those versions.** Embed the struct by value. For a type with a name, a conversion in the package that declares it, `var _ lib.I = U{}`, makes the assertion to an exported
 interface work where that conversion compiles. A pointer takes its own: `var _ lib.I = &U{}`.
 <!-- 2026-12-24 (P2, claude/p2-jan-sealed-behind-field): a shape dropped, cured: one of the interface's unexported methods from
      an embedded interface, beside a struct's or below a field of the interface's name. The converter's

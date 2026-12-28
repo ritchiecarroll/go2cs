@@ -542,6 +542,13 @@
     <Project Path="tests/Behavioral/ForeignPairStructConversion/ForeignPairStructConversion.csproj" />
     <Project Path="tests/Behavioral/ForeignPairStructConversion/lib/ForeignPairStructConversion.lib.csproj" />
     <Project Path="tests/Behavioral/ForeignPairStructConversion/other/ForeignPairStructConversion.other.csproj" />
+    <Project Path="tests/Behavioral/ForeignPromotionAtRunTime/ForeignPromotionAtRunTime.csproj" />
+    <Project Path="tests/Behavioral/ForeignPromotionAtRunTime/forms/ForeignPromotionAtRunTime.forms.csproj" />
+    <Project Path="tests/Behavioral/ForeignPromotionAtRunTime/forms/lib/ForeignPromotionAtRunTime.forms.lib.csproj" />
+    <Project Path="tests/Behavioral/ForeignPromotionAtRunTime/forms/mid/ForeignPromotionAtRunTime.forms.mid.csproj" />
+    <Project Path="tests/Behavioral/ForeignPromotionAtRunTime/forms/other/ForeignPromotionAtRunTime.forms.other.csproj" />
+    <Project Path="tests/Behavioral/ForeignPromotionAtRunTime/trees/ForeignPromotionAtRunTime.trees.csproj" />
+    <Project Path="tests/Behavioral/ForeignPromotionAtRunTime/trees/lib/ForeignPromotionAtRunTime.trees.lib.csproj" />
     <Project Path="tests/Behavioral/ForeignTermMethodConstraint/ForeignTermMethodConstraint.csproj" />
     <Project Path="tests/Behavioral/ForeignTermMethodConstraint/arr/ForeignTermMethodConstraint.arr.csproj" />
     <Project Path="tests/Behavioral/ForeignTermMethodConstraint/dec/ForeignTermMethodConstraint.dec.csproj" />
