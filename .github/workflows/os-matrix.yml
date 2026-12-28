@@ -3230,33 +3230,6 @@ jobs:
           exit 0
 
       # -------------------------------------------------------------------------------------
-      # sweep-shard — a C compiler for win-arm64. The windows-11-arm image's gcc and gdb are x64 programs that know x64
-      # alone. Go's tests look for "gcc" on PATH: runtime's TestStdcallAndCDeclCallbacks then builds an x64 DLL, panics when
-      # the arm64 process cannot load it, and Go's own run ends there, 131 verdicts short (run 52328262106). So the sweep
-      # gets the pinned arm64 llvm-mingw first on PATH, and the directories that hold the image's gcc or gdb leave it. What
-      # needs gdb is then skipped, by Go and by the converted tests alike. Every other runner's own gcc builds for it.
-      # -------------------------------------------------------------------------------------
-      - name: Sweep shard — an arm64 C compiler (win-arm64)
-        if: needs.plan.outputs.stage == 'sweep-shard' && matrix.rid == 'win-arm64'
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-
-          $toolchain = & ./.github/cgo-toolchain.ps1 -Cc llvm-mingw -Rid $env:RID -Label 'sweep-shard'
-          $kept = @($env:PATH -split ';' | Where-Object { $_ })
-          $dropped = @($kept | Where-Object { (Test-Path -LiteralPath (Join-Path $_ 'gcc.exe')) -or (Test-Path -LiteralPath (Join-Path $_ 'gdb.exe')) })
-          $env:PATH = (@(Split-Path -Parent $toolchain.Exe) + @($kept | Where-Object { $dropped -notcontains $_ })) -join ';'
-
-          # The program the tests will find, asked for its target: anything but arm64 would bring the ended run back.
-          $gcc = Get-Command gcc -ErrorAction SilentlyContinue
-          if (-not $gcc) { throw "sweep-shard: $($toolchain.Version) has no gcc on PATH" }
-          $machine = "$(& $gcc.Source -dumpmachine)".Trim()
-          if ($machine -notmatch '^aarch64') { throw "sweep-shard: $($gcc.Source) builds for '$machine', want aarch64" }
-
-          Write-Host "==> gcc = $($gcc.Source), for $machine; left PATH: $($dropped -join ', ')"
-          Add-Content -Path $env:GITHUB_ENV -Value "PATH=$($env:PATH)" -Encoding utf8
-
-      # -------------------------------------------------------------------------------------
       # sweep-shard — a filtered validated sweep against `go test -json` on this platform.
       # -------------------------------------------------------------------------------------
       - name: Sweep shard — filtered validated sweep
@@ -3276,6 +3249,28 @@ jobs:
           $rid = $env:RID
           $art = Join-Path $PWD 'artifacts'
           New-Item -ItemType Directory -Force -Path $art | Out-Null
+
+          # win-arm64 gets a C compiler of its own. The windows-11-arm image's gcc and gdb are x64 programs that know x64 alone.
+          # Go's tests look for "gcc" on PATH: runtime's TestStdcallAndCDeclCallbacks then builds an x64 DLL, panics when the
+          # arm64 process cannot load it, and Go's own run ends there, 131 verdicts short (run 52328262106). So this step has
+          # the pinned arm64 llvm-mingw first on PATH, and the directories that hold the image's gcc or gdb leave it. What needs
+          # gdb is then skipped, by Go and by the converted tests alike. Every other runner's own gcc builds for it. PATH
+          # changes in this step's process only: this job hands no environment from one step to another
+          # (TestCrashDumpStepsHoldNoSecret).
+          if ($rid -eq 'win-arm64') {
+              $toolchain = & ./.github/cgo-toolchain.ps1 -Cc llvm-mingw -Rid $rid -Label 'sweep-shard'
+              $kept = @($env:PATH -split ';' | Where-Object { $_ })
+              $dropped = @($kept | Where-Object { (Test-Path -LiteralPath (Join-Path $_ 'gcc.exe')) -or (Test-Path -LiteralPath (Join-Path $_ 'gdb.exe')) })
+              $env:PATH = (@(Split-Path -Parent $toolchain.Exe) + @($kept | Where-Object { $dropped -notcontains $_ })) -join ';'
+
+              # The program the tests will find, asked for its target: anything but arm64 would bring the ended run back.
+              $gcc = Get-Command gcc -ErrorAction SilentlyContinue
+              if (-not $gcc) { throw "sweep-shard: $($toolchain.Version) has no gcc on PATH" }
+              $machine = "$(& $gcc.Source -dumpmachine)".Trim()
+              if ($machine -notmatch '^aarch64') { throw "sweep-shard: $($gcc.Source) builds for '$machine', want aarch64" }
+
+              Write-Host "==> gcc = $($gcc.Source), for $machine; left PATH: $($dropped -join ', ')"
+          }
 
           # container/heap is the fleet's calibration row (LANES.md's provisioning baseline): small,
           # pure-compute, and already banked -- the right default for "does a sweep run here at all".
