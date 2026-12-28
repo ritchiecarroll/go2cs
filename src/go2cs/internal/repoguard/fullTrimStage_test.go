@@ -44,13 +44,14 @@ func TestFullTrimStageIsWired(t *testing.T) {
 		{"the plan shards behavioral-trim", `(?m)^\s+\$trimShards = \d+\s*$`},
 		{"six jobs at a time, and only for this stage", `(?m)^\s+max-parallel: \$\{\{ needs\.plan\.outputs\.stage == 'behavioral-trim' && 6 \|\| 256 \}\}\s*$`},
 		{"a shard writes into the folder uploaded with its attempt number", `(?m)^\s+\$dir = Join-Path \$PWD 'artifacts/bf-shard'\s*$`},
-		{"the first shard proves the comparison can fail", `(?m)^\s+if \(\$env:BF_SHARD -eq '1'\) \{ \$arguments \+= '-ProveRed' \}\s*$`},
+		{"the run's first job is the one that proves", `(?m)^\s+TRIM_PROOF: \$\{\{ strategy\.job-index == 0 \}\}\s*$`},
+		{"and it proves the comparison can fail", `(?m)^\s+if \(\$env:TRIM_PROOF -eq 'true'\) \{ \$arguments \+= '-ProveRed' \}\s*$`},
 		{"the verdict job proves its own script first", `(?m)^\s+& pwsh -NoProfile -File src/tests/Behavioral/check-full-trim\.ps1 -SelfTest\s*$`},
-		{"the verdict job reads every shard against the plan", `(?m)^\s+& pwsh -NoProfile -File src/tests/Behavioral/check-full-trim\.ps1 -Mode \$env:TRIM_MODE -Merge trim -Goos \$env:TRIM_GOOS -Goarch \$env:TRIM_GOARCH `},
+		{"the verdict job reads every shard against the parts asked for", `(?m)^\s+& pwsh -NoProfile -File src/tests/Behavioral/check-full-trim\.ps1 -Mode \$env:TRIM_MODE -Merge trim -Shard \$parts -Goos \$env:TRIM_GOOS -Goarch \$env:TRIM_GOARCH `},
 		{"a shard publishes with the trim the run asked for", `(?m)^\s+\$arguments = @\('-Mode', \$env:TRIM_MODE, `},
 		{"the last go-only shard runs the .NET libraries", `(?m)^\s+if: \$\{\{ !cancelled\(\) && needs\.plan\.outputs\.stage == 'behavioral-trim' && needs\.plan\.outputs\.filter == 'go-only' && matrix\.shard == matrix\.shards \}\}\s*$`},
 		{"and exits with their result", `(?m)^\s+& pwsh -NoProfile -File src/tests/TrimLibraries/run-trim-libraries\.ps1 -OutDir \$out `},
-		{"the filter names the trim, and nothing else", `(?m)^\s+if \(\$filter -cnotin '', 'full', 'go-only'\) \{ throw `},
+		{"the filter names the trim, and nothing else", `(?m)^\s+if \(\$filter -cnotin '', 'full', 'go-only', 'all'\) \{ throw `},
 	} {
 		if !regexp.MustCompile(want.pattern).MatchString(workflow) {
 			t.Errorf(".github/workflows/os-matrix.yml: %s -- no line matches %s", want.what, want.pattern)
