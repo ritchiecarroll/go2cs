@@ -22,8 +22,6 @@ namespace go
     /// </remarks>
     internal sealed class ValueHeaderBox<T, TDst> : ж<TDst>
     {
-        internal static readonly bool Applies = typeof(IReflectValueWords).IsAssignableFrom(typeof(T)) && InterfaceHeaderBox<TDst>.IsBare;
-
         private readonly ж<T> m_source;
         private TDst m_value = default!;
         private TDst m_handedOut = default!;
@@ -44,7 +42,7 @@ namespace go
                 // An addressable Value's data word is its storage's address. Any other holds what an interface would.
                 object? data = storage ?? (held is null ? null : InterfaceHeaders.WordSourcesOf(held, typeof(TDst), typeof(object)).Data);
 
-                m_value = m_handedOut = InterfaceHeaderBox<TDst>.HeaderOf(descriptor, data);
+                m_value = m_handedOut = (TDst)HeaderShape<TDst>.Of!.Name(default(TDst)!, descriptor, data);
                 return ref m_value;
             }
         }

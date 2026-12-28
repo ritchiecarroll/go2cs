@@ -8,7 +8,9 @@ using System.Reflection.Emit;
 using System.Reflection.Metadata;
 using System.Reflection.Metadata.Ecma335;
 using System.Reflection.PortableExecutable;
+using System.Runtime.CompilerServices;
 using go;
+using go.golib;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace GolibTests;
@@ -26,10 +28,6 @@ public class GenericSharedCodeTests
     private static readonly Dictionary<string, string> s_perType = new()
     {
         ["ElemRefBox`1.TokenAt"] = "the Go size of T, the step from one element to the next",
-        ["InterfaceHeaderBox`1.AppliesTo"] = "whether TDst is shaped as an interface header",
-        ["InterfaceHeaderBox`1.TypeWordOf"] = "how TDst declares its type word",
-        ["InterfaceHeaderBox`1.get_IsBare"] = "whether TDst is two bare words",
-        ["InterfaceHeaderBox`1.<TypeFieldOf>"] = "the itab or the type pointer that TDst declares",
         ["InterfaceWordsBox`1.get_Applies"] = "whether TDst is shaped as two words",
         ["Itab`1.Record"] = "the resolvers found for TInterface",
         ["Itab`1.TryGetResolver"] = "the resolvers found for TInterface",
@@ -58,6 +56,70 @@ public class GenericSharedCodeTests
         Assert.AreEqual(0, gone.Length, $"s_perType names methods that are gone, or that use the type parameter now:\n{string.Join("\n", gone)}");
     }
 
+    // What stands in a generic method behind a question that only a run can answer is in a native program for every type
+    // argument, used or not. `typeof(T).IsValueType` the compiler answers for a T that is a value type; whether a TDst that is a
+    // reference type is an interface it does not, since all of them share one body. So the cast may name InterfaceHeaderBox for
+    // its target, asked only where the source is an interface, and never for its source: that was one box for each struct whose
+    // pointer is cast to an unsafe.Pointer or to another pointer, 96 in the README's first program and nearly none a header.
+    [TestMethod]
+    public void TheCastNamesNoHeaderBoxOfItsSource()
+    {
+        MethodInfo cast = typeof(PointerExtensions).GetMethods(BindingFlags.Public | BindingFlags.Static)
+            .Single(static method => method.Name == nameof(PointerExtensions.Reinterpret) && method.GetGenericArguments().Length == 2);
+
+        Type[] boxes = [.. Named(cast).Select(static member => member as Type ?? member.DeclaringType!).Where(static type => type.IsGenericType && type.GetGenericTypeDefinition() == typeof(InterfaceHeaderBox<>)).Distinct()];
+
+        Assert.AreEqual(1, boxes.Length, "the cast names one header box");
+        Assert.AreEqual(cast.GetGenericArguments()[1], boxes[0].GetGenericArguments()[0], "and it is the target's");
+    }
+
+    // A method of ж<T> that has an answer only for a T with a reference in it asks that before it names anything outside ж<T>.
+    // The compiler answers the question for each T, and leaves out what follows. The same question where such a method is called
+    // is no replacement: with whole assemblies in the program, not trimmed ones, the method was still compiled for each T.
+    [TestMethod]
+    [DataRow("LearnArrayField")]
+    [DataRow("TryStoreOneWord")]
+    public void AMethodForReferencesAsksForOneFirst(string name)
+    {
+        MethodInfo method = typeof(ж<>).GetMethods(BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly)
+            .Single(method => method.Name.EndsWith($".{name}", StringComparison.Ordinal));
+
+        MemberInfo first = Named(method).First(static member => member is not Type && !(member.DeclaringType is { IsGenericType: true } type && type.GetGenericTypeDefinition() == typeof(ж<>)));
+
+        Assert.AreEqual(nameof(RuntimeHelpers.IsReferenceOrContainsReferences), first.Name, $"{first.DeclaringType}.{first.Name} is named first");
+    }
+
+    // The types and members that the code of a method names, in their order.
+    private static IEnumerable<MemberInfo> Named(MethodInfo method)
+    {
+        byte[] code = method.GetMethodBody()!.GetILAsByteArray()!;
+        Type[] typeArguments = method.DeclaringType!.GetGenericArguments();
+
+        for (int at = 0; at < code.Length;)
+        {
+            int value = code[at++];
+
+            if (value == 0xFE)
+                value = 0xFE00 | code[at++];
+
+            OperandType operand = Finder.Operands[value];
+
+            if (operand is OperandType.InlineMethod or OperandType.InlineField or OperandType.InlineTok or OperandType.InlineType &&
+                method.Module.ResolveMember(BitConverter.ToInt32(code, at), typeArguments, method.GetGenericArguments()) is { } member)
+                yield return member;
+
+            at += operand switch
+            {
+                OperandType.InlineNone => 0,
+                OperandType.ShortInlineBrTarget or OperandType.ShortInlineI or OperandType.ShortInlineVar => 1,
+                OperandType.InlineVar => 2,
+                OperandType.InlineI8 or OperandType.InlineR => 8,
+                OperandType.InlineSwitch => 4 + 4 * BitConverter.ToInt32(code, at),
+                _ => 4
+            };
+        }
+    }
+
     // The finder itself, over the classes below: what it must name, and what it must not.
     [TestMethod]
     public void TheFinderNamesTheMethodsWithoutTheTypeParameter()
@@ -84,7 +146,7 @@ public class GenericSharedCodeTests
 
     private sealed class Finder(PEReader image)
     {
-        private static readonly Dictionary<int, OperandType> s_operands = typeof(OpCodes).GetFields(BindingFlags.Public | BindingFlags.Static)
+        internal static readonly Dictionary<int, OperandType> Operands = typeof(OpCodes).GetFields(BindingFlags.Public | BindingFlags.Static)
             .Select(static field => (OpCode)field.GetValue(null)!).ToDictionary(static code => (int)(ushort)code.Value, static code => code.OperandType);
 
         private readonly MetadataReader m_metadata = image.GetMetadataReader();
@@ -204,7 +266,7 @@ public class GenericSharedCodeTests
                 if (value == 0xFE)
                     value = 0xFE00 | code.ReadByte();
 
-                switch (s_operands[value])
+                switch (Operands[value])
                 {
                     case OperandType.InlineNone:
                         break;

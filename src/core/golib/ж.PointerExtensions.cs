@@ -368,16 +368,19 @@ namespace go;
         // object reference here, so the address route refused it. Materialized from the live interface, and a whole store
         // commits back (InterfaceHeaderBox). Gated on the static source type, so the JIT folds it out of every value type's
         // reinterpret.
-        if (!typeof(T).IsValueType && InterfaceHeaderBox<TDst>.AppliesTo(typeof(T)))
+        if (!typeof(T).IsValueType && HeaderShape<TDst>.Of is { } read && read.AppliesTo(typeof(T)))
             return InterfaceHeaderBox<TDst>.Mint(box, typeof(T));
 
         // The other way, an interface read out of a header the program built: `*(*any)(unsafe.Pointer(&eface{t, p}))`.
-        if (!typeof(TDst).IsValueType && InterfaceHeaderBox<T>.AppliesTo(typeof(TDst)))
-            return InterfaceHeaderBox<T>.MintValue<TDst>(box);
+        // Every reference type is one TDst to the compiler, so what stands here is in a native program for each T: it names no
+        // box of T.
+        if (!typeof(TDst).IsValueType && HeaderShape<T>.Of is { } built && built.AppliesTo(typeof(TDst)))
+            return box is IHeaderView { Variable: ж<TDst> variable } ? variable : new InterfaceValueBox<TDst>(box, built);
 
         // The same two words read over a reflect.Value, whose first two words are Go's (Type, Data) too,
-        // `(*iface)(unsafe.Pointer(&v)).ptr` (segmentio/encoding's json): ValueHeaderBox.
-        if (typeof(T).IsValueType && InterfaceHeaderBox<TDst>.Applies && ValueHeaderBox<T, TDst>.Applies)
+        // `(*iface)(unsafe.Pointer(&v)).ptr` (segmentio/encoding's json): ValueHeaderBox. The compiler answers the first question
+        // for each T, so only reflect.Value's casts name that box.
+        if (default(T) is IReflectValueWords && HeaderShape<TDst>.Of is { IsBare: true })
             return new ValueHeaderBox<T, TDst>(box);
 
         // A SLICE read through the string header's two words, `*(*str)(unsafe.Pointer(&b))` (zeebo/xxh3), and a []byte read AS
