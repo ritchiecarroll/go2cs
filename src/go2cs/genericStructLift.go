@@ -423,16 +423,15 @@ func genericStructShape(structType *types.Struct) (string, []*types.TypeParam) {
 	return text.String(), params
 }
 
-// genericStructLiftOf returns the lift an unnamed struct type names and the lift's type arguments, or nil.
+// genericStructLiftOf returns the lift an unnamed struct type names and the lift's type arguments, or nil. It takes no lock: the
+// tables are complete before the first file is visited, and a field's name is asked for (fieldCollidesWithTypeParam) where
+// packageLock is held.
 func genericStructLiftOf(structType *types.Struct) (*genericStructLift, []types.Type) {
 	if structType.NumFields() == 0 {
 		return nil, nil
 	}
 
-	packageLock.Lock()
 	lift := packageGenericStructLiftFields[structType.Field(0).Origin()]
-	any := len(packageGenericStructLifts) > 0
-	packageLock.Unlock()
 
 	if lift != nil {
 		args := make([]types.Type, len(lift.params))
@@ -444,18 +443,14 @@ func genericStructLiftOf(structType *types.Struct) (*genericStructLift, []types.
 		return lift, args
 	}
 
-	if !any {
+	if len(packageGenericStructLifts) == 0 {
 		return nil, nil
 	}
 
 	shape, params := genericStructShape(structType)
 
 	if len(params) == 0 {
-		packageLock.Lock()
-		structs := packageGenericPointerStructs
-		packageLock.Unlock()
-
-		for _, instance := range structs {
+		for _, instance := range packageGenericPointerStructs {
 			if instance != structType && types.Identical(instance, structType) {
 				return genericStructLiftOf(instance)
 			}
@@ -464,9 +459,7 @@ func genericStructLiftOf(structType *types.Struct) (*genericStructLift, []types.
 		return nil, nil
 	}
 
-	packageLock.Lock()
 	lift = packageGenericStructLiftShapes[shape]
-	packageLock.Unlock()
 
 	if lift == nil {
 		return nil, nil
@@ -634,9 +627,6 @@ func genericStructLiftDeclaration(structType *ast.StructType) *genericStructLift
 
 // genericStructLiftParamNames answers the names of the type parameters in every declaration of the lift's shape.
 func genericStructLiftParamNames(lift *genericStructLift) []string {
-	packageLock.Lock()
-	defer packageLock.Unlock()
-
 	var names []string
 
 	for _, declaration := range packageGenericStructLifts {
