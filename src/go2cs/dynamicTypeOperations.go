@@ -1101,6 +1101,11 @@ func packageDeclaredInterfaces(pkg *types.Package) []*types.Interface {
 			for i := range x.NumFields() {
 				walk(x.Field(i).Type(), depth+1)
 			}
+		case *types.Named:
+			// The arguments of a generic type, `Pair[struct{ X int }, T]`; what the type itself declares is walked by its name.
+			for i := range x.TypeArgs().Len() {
+				walk(x.TypeArgs().At(i), depth+1)
+			}
 		case *types.Pointer:
 			walk(x.Elem(), depth+1)
 		case *types.Slice:
@@ -1520,6 +1525,11 @@ func packageDeclaredStructs(pkg *types.Package) []*types.Struct {
 
 			for i := range x.NumFields() {
 				walk(x.Field(i).Type(), depth+1)
+			}
+		case *types.Named:
+			// The arguments of a generic type, `Pair[struct{ X int }, T]`; what the type itself declares is walked by its name.
+			for i := range x.TypeArgs().Len() {
+				walk(x.TypeArgs().At(i), depth+1)
 			}
 		case *types.Pointer:
 			walk(x.Elem(), depth+1)
