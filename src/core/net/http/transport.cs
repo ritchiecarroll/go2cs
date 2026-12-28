@@ -381,6 +381,7 @@ internal static ж<godebug.Setting> http2client = godebug.New("http2client");
 // onceSetNextProtoDefaults initializes TLSNextProto.
 // It must be called via t.nextProtoOnce.Do.
 internal static void onceSetNextProtoDefaults⁔(/*this*/ ж<Transport> Ꮡt) {
+    GoFrame.TakeDeferredCall(); // Go: a recover further down is not the deferred call's
     ref var t = ref Ꮡt.DerefOrNull();
 
     t.tlsNextProtoWasNil = (t.TLSNextProto == nil);
@@ -2029,8 +2030,7 @@ internal static partial (ж<persistConn> pconn, error err) dialConn⁔(/*this*/ 
         // and leak a goroutine if the connection stops replying after
         // the TCP connect.
         var (connectCtx, cancel) = testHookProxyConnectTimeout(ctx, (time.Duration)(60000000000L));
-        var cancelʗ1 = cancel;
-        defer(() => cancelʗ1(), ref ᒐ, recovers: true);
+        defer((cancel is {} fnᴛ1 ? new Action(fnᴛ1) : null), ref ᒐ, recovers: true);
 
         var didReadResponse = new channel<EmptyStruct>(0); // closed after CONNECT write+read is done or fails
         ref var resp = ref heap<ж<Response>>(out var Ꮡresp);
@@ -2375,6 +2375,7 @@ internal static void cancelRequest⁔(/*this*/ ж<persistConn> Ꮡpc, error err)
 // This is what's called by the persistConn's idleTimer, and is run in its
 // own goroutine.
 internal static void closeConnIfStillIdle⁔(/*this*/ ж<persistConn> Ꮡpc) { GoFrame ᒐ = default; try {
+    GoFrame.TakeDeferredCall(); // Go: a recover further down is not the deferred call's
     ref var pc = ref Ꮡpc.DerefOrNull();
 
     var t = pc.t;
