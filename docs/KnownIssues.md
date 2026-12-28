@@ -7018,11 +7018,16 @@ is those that the compiler does not come back from. Later versions name the type
 
 **Workaround.** Give inner parts of the type names of their own, `type row [][]int`: 100 levels in four named types of 25
 build at once.
+
+A literal of arrays nested 20 deep, `[1][1]…int`, takes the compiler more than a minute, and one 30 deep does not end, in later
+versions too. Named types do not help there: put the inner ten levels in a variable of their own.
 <!-- 2026-12-23 (R): from Go's test/fixedbugs, two programs (docs/phase4/DATA-fixedbugs-conformance-2026-12-23.md). Not run
      again since, and the depth at which it begins was not looked for. The four named types: 2026-12-27, windows/amd64.
      2026-12-27 (P1): issue29264.go and issue29312.go. csc of .NET SDK 10.0.404 alone, against golib, linux/amd64:
      `slice<…>([[…42…]])` of depth 63 1.3 s, of depth 66 and more not done after 15 s (100: 60 s); 251 levels with the type named
-     every 32nd 2.6 s; the type alone, 100 deep, 1 s. Cured in collectionExpressionTargets.go; row NestedSliceLiterals. -->
+     every 32nd 2.6 s; the type alone, 100 deep, 1 s. Cured in collectionExpressionTargets.go; row NestedSliceLiterals.
+     2026-12-28, arrays (the reviewer's note): 20 levels 87 s, 30 not in 7 minutes. P1 at d5bc387fb1, linux/amd64 on a loaded
+     box: 30 levels in three named types of 10 not in 11 minutes; in three variables, 30 levels build and print as in Go. -->
 
 ## <a id="a-line-comment-inside-one-expression-does-not-change-the-line-that-is-reported"></a>With go2cs 1.26.12.2 or earlier, a `/*line*/` comment inside one expression can leave the reported line as it was {#a-line-comment-inside-one-expression-does-not-change-the-line-that-is-reported}
 
