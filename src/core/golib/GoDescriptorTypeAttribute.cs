@@ -39,14 +39,15 @@ namespace go;
 /// the carrier on the field's declaring type as <c>[GoMemberRecord(field, GoMemberFact.Descriptor,
 /// typeof(carrier))]</c>, in the package's metadata file, so converted code carries neither
 /// (docs/PLAN-marker-comment-parity.md, section 11). A hand-written field keeps the attribute, and
-/// golib reads either. <see cref="Self"/> is the position's own type. <see cref="Elem"/> and
+/// golib reads either. On a DEFINED type, <c>type Args []Any</c>, <see cref="Self"/> is its underlying
+/// type, <c>typeof(slice&lt;Any&#x1D05;&gt;)</c>. <see cref="Self"/> is the position's own type. <see cref="Elem"/> and
 /// <see cref="Key"/> are declared for the hops <c>Elem()</c> and <c>Key()</c> hand down and are
 /// NOT read yet — a slice/pointer/map element's carrier has to ride on the DESCRIPTOR rather than
 /// be re-read per access, which is a descriptor-shape change deliberately sequenced after this one.
 /// They exist here so the attribute's shape does not change when that lands.
 /// </para>
 /// </remarks>
-[AttributeUsage(AttributeTargets.Field | AttributeTargets.Parameter | AttributeTargets.ReturnValue)]
+[AttributeUsage(AttributeTargets.Field | AttributeTargets.Parameter | AttributeTargets.ReturnValue | AttributeTargets.Struct | AttributeTargets.Class | AttributeTargets.Delegate)]
 [EditorBrowsable(EditorBrowsableState.Never)] public sealed class GoDescriptorTypeAttribute : Attribute
 {
     /// <summary>The carrier for the position's OWN Go type.</summary>

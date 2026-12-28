@@ -100,9 +100,9 @@ public static partial class fnlib_package
 // the body's frame as the Go method.
 // <MethodForwarders>
 partial class fnlibᴛGetter {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static T Get<T>(this Getter<T> g) => fnlib_package.Get⁔<T>(g);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static T Get<T>(this Getter<T> g) => fnlib_package.Get⁔<T>(g);
 }
 partial class fnlibᴛHandler {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Handle<T>(this Handler<T> h, any v) => fnlib_package.Handle⁔<T>(h, v);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static @string Handle<T>(this Handler<T> h, any v) => fnlib_package.Handle⁔<T>(h, v);
 }
 // </MethodForwarders>

@@ -84,6 +84,9 @@ try {
     # 2026-12-28 on linux-x64 from an empty home without Go, for websocket, pq and mysql).
     foreach ($kind in @('package', 'repository')) {
         Check "the $kind page asks for no Go" (-not $pages[$kind].Contains('need Go') -and -not $pages[$kind].Contains('With Go') -and $pages[$kind].Contains('.NET 10 SDK and git')) 'it asks for Go, or not for git'
+        $guide = @($pages[$kind] -split "`n" | Where-Object { $_ -match '^## |ConsumingGoFromCSharp' } | ForEach-Object { $_ -replace '\].*', ']' })
+        Check "the $kind page leads from its example to the guide, once" (($guide -join '|') -like '*## Example|`[How each part of Go looks in C#`]|## If something does not work*' -and
+            @($guide | Where-Object { $_ -notlike '##*' }).Count -eq 1) ($guide -join '|')
         Check "the $kind page says where to report a fault" ($pages[$kind].Contains('https://github.com/ritchiecarroll/go2cs/issues/new/choose')) 'no address'
     }
     Check 'a repository page without the checksum' ((@(Test-NugetgoPageForm ($pages.repository -replace '(?m)^\| Checksum .*\n', '') repository $id) -join ';').Contains('no checksum')) 'accepted'

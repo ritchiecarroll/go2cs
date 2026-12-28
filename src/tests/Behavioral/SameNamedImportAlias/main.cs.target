@@ -52,7 +52,7 @@ internal static void main() {
     fmt.Println(one((nint)1), two((nint)2), ersatz.Of(1), ersatz0.Of(1), new ersatz.List(new nint[]{1}.slice()), new ersatz0.List(new @string[]{"a"}.slice()));
     var (ᴛ1, ᴛ2) = fn([GoFunc("main.func1")] (nint i) => i + 1, [GoFunc("main.func2")] (@string s) => s + "b"u8);
     fmt.Println(ᴛ1, ᴛ2);
-    fmt.Println(slice<ersatzꓸReturn>([(nint)1]), slice<ersatzꓸReturn>([(@string)"x"]), new map<ersatzꓸAny, ersatzꓸAny>{[(nint)1] = (nint)2});
+    fmt.Println(global::go.golib.DeclaredType.Of(slice<ersatzꓸReturn>([(nint)1]), typeof(slice<go.SameNamedImportAlias.ersatz_package.Returnᴅ>)), global::go.golib.DeclaredType.Of(slice<ersatzꓸReturn>([(@string)"x"]), typeof(slice<go.SameNamedImportAlias.other.ersatz_package.Returnᴅ>)), global::go.golib.DeclaredType.Of(new map<ersatzꓸAny, ersatzꓸAny>{[(nint)1] = (nint)2}, typeof(map<go.SameNamedImportAlias.ersatz_package.Anyᴅ, go.SameNamedImportAlias.other.ersatz_package.Anyᴅ>)));
     fmt.Println(kind((ersatz.ID)1), kind((ersatz0.ID)(@string)"s"), kind(new ersatz0.Token(T: 3)), kind(Ꮡ(new ersatz.Err(Msg: "m"))), kind(Ꮡ(new ersatz0.Err(Msg: "m"))), kind(2.5D), kind(default));
     ersatzꓸNum n = 3;
     ersatzꓸNum m = n;

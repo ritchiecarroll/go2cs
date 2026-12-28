@@ -2636,6 +2636,12 @@ Over a variable of type `any`, `typ` is the number of the type word above, so on
 the other shapes, and a number that names no type is refused by name. Over an interface type with methods Go's first word
 is an itab's address, and this shape is not served there. The behavioral `RuntimeLinknamePull` reads and stores it.
 
+**The two words as an array.** `w := (*[2]unsafe.Pointer)(unsafe.Pointer(&i))` is golib's `InterfaceWordsBox`. A whole store of
+the array is `w.Assign(v)`, and a generic one `assign(p, v)`: both end in `array`'s `Assign`, which tells the box, and the box commits
+the two words as a header struct's are committed (`InterfaceHeaderShape.Commit`). A parameter of that type which is stored through, or is given to a
+function that stores through it, stays a box (`isViewedInterfaceWords`), since a `ref` alias would store into the copy. A store of one
+word, `w[1] = d`, is not committed, and the next access of the box refuses it by name.
+
 **An interface reached through a pointer value.** `(*iface)(ptr)` over a field's address, or a cast to a defined pointer type,
 `efacePtr(unsafe.Pointer(&v))`, is not `Reinterpret` but a number or pointer conversion. golib compiles the header view for
 the header types a compilation registers, as it does for slice headers: go2cs-gen registers each struct shaped as an
@@ -4144,7 +4150,10 @@ collision-named field.
     read from lives. A whole store in a parallel assignment goes to a temporary and is stored after the statement,
     through the pointer read before it;
   - a parameter or receiver the function stores through is declared as a pointer-typed local, and a receiver as a
-    box receiver, because a `ref` alias to the struct writes the box's copy and commits nothing;
+    box receiver, because a `ref` alias to the struct writes the box's copy and commits nothing. A func literal captures that
+    parameter as it is; only one that is also assigned another pointer is boxed at entry, so the literal and the function share it;
+  - a field that a `select` receives into, `case h.Len = <-ch:`, gets the value from a temporary in the case's body, since a property
+    is no `out` argument;
   - the pointer is always the box. A defined pointer type (`type P *sliceHeader`) is a struct around it, so the store
     casts it, `((ж<sliceHeader>)p).Len = n`; a field promoted through an embedded pointer names that pointer,
     `w.sliceHeader.Len = n`; and `(*pp).Len`, `pp` a `**sliceHeader`, stores through `*pp`. An unnamed struct of the
@@ -6254,6 +6263,17 @@ too — `Ꮡs.Value.d.note(Ꮡs.OrTypedNil())` for `s.d.note(s)` inside a nested
 shape). Guarded by `PointerValueToInterfaceArg` (a minimal sync.Pool-shaped free list round-tripping
 a `*pp` via both a pointer receiver and a pointer param, each `.(*pp)`-asserted after the `any` hop —
 the 2nd pool Get panicked before the fix) and the `NestedLambdaReceiverField` receiver-in-closure case.
+
+## `unsafe.Pointer(v.Pointer())` and `unsafe.Pointer(v.UnsafeAddr())` keep the variable (unsafe's rule 5)
+
+Go allows both conversions of a `reflect.Value`'s address in one expression, and the pointer they give keeps the variable alive. The number alone keeps nothing, so converted as written, `(@unsafe.Pointer)v.Pointer()`, the variable could be collected between the two conversions: a later write through the pointer was lost with no report, and a read panicked. The pointer is asked of the `Value` instead (converter `reflectAddressPointer.go`):
+
+```csharp
+return v.PointerPointer();                      // unsafe.Pointer(v.Pointer())
+return v.Elem().Field(i).UnsafeAddrPointer();   // unsafe.Pointer(v.Elem().Field(i).UnsafeAddr())
+```
+
+Both are the hand-written `reflect`'s own (`core/reflect/value_impl.cs`). `PointerPointer` gives the pointer that `UnsafePointer` gives, which Go documents as the same as `Pointer`'s, and refuses a value that has none under `Pointer`'s name, as Go does. `UnsafeAddrPointer` is `UnsafeAddr`'s number carried with its box, so the numbers a program reads back are the same as before. A method promoted through an embedding struct, and a number stored in a variable and converted later, stay as written. (Guarded by the behavioral test `ReflectAddressKeepsStorage`.)
 
 ---
 

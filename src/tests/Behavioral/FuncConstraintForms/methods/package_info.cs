@@ -99,14 +99,12 @@ public static partial class methods_package
     // <ShapeWitnesses>
     internal interface inline_FΔshape<T> { static abstract @string Name(T self); }
     internal interface named_NΔshape<T> { static abstract @string Name(T self); }
-    internal readonly partial struct Aᴠinline_FΔshape : inline_FΔshape<A> { public static @string Name(A self) => self.Name(); }
+    internal readonly partial struct inline_FΔshapeDyn<T> : inline_FΔshape<T> { static global::System.Func<T, @string> ᴛName; public static @string Name(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛName, typeof(T), "Name")(self); }
     internal readonly partial struct inline_FΔshapeOf<T> : inline_FΔshape<T> where T : inline_F { public static @string Name(T self) => self.Name(); }
     internal readonly partial struct inline_FΔshapeViaMeth<T, W> : inline_FΔshape<T> where W : struct, MethΔshape<T> { public static @string Name(T self) => W.Name(self); }
     internal readonly partial struct named_NΔshapeOf<T> : named_NΔshape<T> where T : named_N { public static @string Name(T self) => self.Name(); }
     internal readonly partial struct named_NΔshapeViaMeth<T, W> : named_NΔshape<T> where W : struct, MethΔshape<T> { public static @string Name(T self) => W.Name(self); }
     public interface MethΔshape<T> { static abstract @string Name(T self); static abstract (nint, error) Twice(T self, nint n); }
-    public readonly partial struct AᴠMethΔshape : MethΔshape<A> { public static @string Name(A self) => self.Name(); public static (nint, error) Twice(A self, nint n) => self.Twice(n); }
-    public readonly partial struct BᴠMethΔshape : MethΔshape<B> { public static @string Name(B self) => self.Name(); public static (nint, error) Twice(B self, nint n) => self.Twice(n); }
     public readonly partial struct MethΔshapeDyn<T> : MethΔshape<T> { static global::System.Func<T, @string> ᴛName; public static @string Name(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛName, typeof(T), "Name")(self); static global::System.Func<T, nint, (nint, error)> ᴛTwice; public static (nint, error) Twice(T self, nint n) => global::go.golib.GoShapeWitness.Bind(ref ᴛTwice, typeof(T), "Twice")(self, n); }
     public readonly partial struct MethΔshapeOf<T> : MethΔshape<T> where T : Meth { public static @string Name(T self) => self.Name(); public static (nint, error) Twice(T self, nint n) => self.Twice(n); }
     // </ShapeWitnesses>
@@ -131,14 +129,14 @@ public static partial class methods_package
 // <MethodForwarders>
 partial class methodsᴛA {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Name(this A a) => methods_package.Name⁔(a);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (nint, error) Twice(this A a, nint n) => methods_package.Twice⁔(a, n);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static (nint, error) Twice(this A a, nint n) => methods_package.Twice⁔(a, n);
 }
 partial class methodsᴛB {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Name(this B b) => methods_package.Name⁔(b);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (nint, error) Twice(this B b, nint n) => methods_package.Twice⁔(b, n);
 }
 partial class methodsᴛHolder {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Do<F, FΔMeth>(this Holder<F, FΔMeth> h) where F : /* interface{~func(int) int} */ global::System.Delegate where FΔMeth : struct, MethΔshape<F> => methods_package.Do⁔<F, FΔMeth>(h);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static @string Do<F, FΔMeth>(this Holder<F, FΔMeth> h) where F : /* interface{~func(int) int} */ global::System.Delegate where FΔMeth : struct, MethΔshape<F> => methods_package.Do⁔<F, FΔMeth>(h);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Set<F, FΔMeth>(this ref Holder<F, FΔMeth> h, Func<nint, nint> f) where F : /* interface{~func(int) int} */ global::System.Delegate where FΔMeth : struct, MethΔshape<F> => methods_package.Set⁔<F, FΔMeth>(ref h, f);
 }
 // </MethodForwarders>

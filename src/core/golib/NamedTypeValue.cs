@@ -43,6 +43,22 @@ namespace go.golib;
     /// </summary>
     internal Type? Refuted { get; }
 
+    /// <summary>
+    /// The value of an assertion that has asked for its Go type and found it (<see cref="Operand"/>): what is left is to take the value out.
+    /// </summary>
+    private bool Granted { get; init; }
+
+    /// <summary>The operand itself, or the value of one that an assertion has found to be of the type it names.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static object? Taken(object? target) => target is NamedTypeValue { Granted: true } granted ? granted.Value : target;
+
+    /// <summary>
+    /// <paramref name="target"/> as the operand of a type switch: a value whose type is stated beside it (<see cref="DeclaredType"/>) shows it,
+    /// so that the C# type pattern of <c>case []chan int:</c> passes a <c>[]&lt;-chan int</c> by.
+    /// </summary>
+    internal static object SwitchOperand(object target) =>
+        DeclaredType.Find(target) is { } declared ? new NamedTypeValue(target, declared) { Granted = true } : target;
+
     // An assertion has asked already: the type that the C# type argument names is not the one it asked for.
     private readonly bool m_asked;
 
@@ -59,8 +75,21 @@ namespace go.golib;
     }
 
     /// <summary><paramref name="value"/> as an interface holds it, where reflect has the type <paramref name="stated"/> for it.</summary>
-    public static object Of(object value, Type? stated) =>
-        GoReflect.IsBuiltOverCarrier(stated) && GoReflect.StoredTypeOf(stated).IsInstanceOfType(value) ? new NamedTypeValue(value, stated) : value;
+    /// <remarks>
+    /// One that names the directions of channels alone stays the plain value, with its type beside it (<see cref="DeclaredType"/>), and so
+    /// does a value that the program itself declared, wherever reflect read it.
+    /// </remarks>
+    /// <param name="declared">Whether a variable of the program holds the value, which reflect read and did not make.</param>
+    public static object Of(object value, Type? stated, bool declared = false)
+    {
+        if (!GoReflect.IsBuiltOverCarrier(stated) || !GoReflect.StoredTypeOf(stated).IsInstanceOfType(value) || DeclaredType.Find(value) == stated)
+            return value;
+
+        if (!declared && GoReflect.NamesInterface(stated))
+            return new NamedTypeValue(value, stated);
+
+        return value is INilPointer { IsNilPointer: true } ? GoReflect.DeclaredNilPointer(value, stated) : DeclaredType.State(value, stated);
+    }
 
     /// <summary>
     /// The operand of an assertion that names the Go type <paramref name="named"/>: the stored value where it is of that type,
@@ -77,7 +106,7 @@ namespace go.golib;
         {
             NamedTypeValue wrapped => wrapped.Type,
             NilFuncValue nilFunc when GoReflect.IsBuiltOverCarrier(nilFunc.Type) => nilFunc.Type,
-            _ => null
+            _ => DeclaredType.Find(value)
         };
 
         if (type is null || value is NamedTypeValue { m_asked: true })
@@ -85,11 +114,20 @@ namespace go.golib;
 
         object stored = (value as NamedTypeValue)?.Value ?? value!;
 
-        if (type == named)
-            return stored is NilFuncValue ? GoReflect.CanonicalNilFunc(GoReflect.StoredTypeOf(type)) : stored;
+        if (type == named && stored is NilFuncValue)
+            return GoReflect.CanonicalNilFunc(GoReflect.StoredTypeOf(type));
 
-        // Two managed types with one Go name: a func type may be built in more than one way. It stays undecided.
-        return new NamedTypeValue(stored, type, GoReflect.GoTypeName(type) == GoReflect.GoTypeName(named) ? null : named);
+        bool declared = value is NilFuncValue { Declared: true } or not (NilFuncValue or NamedTypeValue { Granted: false });
+
+        if (type == named)
+            return declared ? new NamedTypeValue(stored, type, null) { Granted = true } : stored;
+
+        // Two managed types with one Go name: a func type may be built in more than one way. It stays undecided, but for a value that
+        // the program declared.
+        if (GoReflect.GoTypeName(type) != GoReflect.GoTypeName(named))
+            return new NamedTypeValue(stored, type, named);
+
+        return new NamedTypeValue(stored, type, null) { Granted = declared };
     }
 
     /// <summary>The stored value where it is of the Go type <paramref name="named"/>, and <paramref name="target"/> itself where not.</summary>
@@ -102,7 +140,7 @@ namespace go.golib;
         !GoReflect.CarriersInUse || typeof(T).IsInterface || typeof(T) == typeof(object) ? target : Operand(target, typeof(T));
 
     /// <summary>Whether this value refuses to say if it is of the managed type <paramref name="stored"/>, which stores it.</summary>
-    internal bool IsUndecided(Type stored) => Refuted is null && StoredType == stored;
+    internal bool IsUndecided(Type stored) => Refuted is null && !Granted && StoredType == stored;
 
     // A nil func's value is golib's carrier of its type.
     private Type StoredType => Value is NilFuncValue ? GoReflect.StoredTypeOf(Type) : Value.GetType();

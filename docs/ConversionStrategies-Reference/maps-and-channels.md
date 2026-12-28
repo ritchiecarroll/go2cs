@@ -558,6 +558,25 @@ fmt.Println("slice element:", @is((sl[0]).AsRecvOnly()));
 Interface `==` and a `map[any]` key compare the direction too: one channel held as `chan int` and as `<-chan int` makes
 two different interface values. `==` between two channels compares identity alone, as in Go. (Guarded by the
 `ChanDirectionAssert` behavioral test, output-compared with Go, and by `TestChanTypeAssertForms`.)
+
+A value says nothing of a channel's direction where the channel is inside its type: a `[]<-chan int` is a `slice<channel<nint>>`, as a
+`[]chan int` is, and either may be empty. There golib has a name for each direction, `RecvChanᴅ<T>` and `SendChanᴅ<T>`, interfaces that
+no value is of, and the converter states the type with them where the value goes into an `any`, and where the program asks for the type:
+
+<!-- source: src/tests/Behavioral/ChannelDirectionInTypes/lib/lib.cs:9-14 -->
+```csharp
+case slice<channel<nint>> vΔ1: {
+    return "both";
+}
+case {} ΔvΔ1 when ΔvΔ1.AsGoType(typeof(slice<global::go.golib.RecvChanᴅ<nint>>))._<slice</*<-*/channel<nint>>>(out var vΔ1): {
+    return "receive";
+}
+```
+
+The first `case` keeps its type pattern: the operand of the switch, `v.type()`, shows the stated type, so a `[]<-chan int` passes it by.
+[Empty interface](empty-interface.md#a-named-empty-interface-is-an-alias-to-object-whether-it-is-spelled-any-or-interface) has the forms, which
+a type over a defined interface shares, and what generic code does. (Guarded by the `ChannelDirectionInTypes` behavioral test, output-compared
+with Go.)
 <!-- Census at the change: 7 assertions to an unnamed channel type in the standard library (context 4, net/http 2, time 1)
 and no switch arm, the same on linux, windows and darwin; 4 more in its tests. -->
 

@@ -46,7 +46,9 @@ using static go.main_package;
 // same rule and seeds rather than deciding again, and refuses a production set that admits differently.
 // The section exists only while there is a record to hold.
 // <InlineArrays>
-[assembly: go.golib.GoInlineArrayKeys(2, "7acfb0b79fce9bc6")]
+[assembly: go.golib.GoInlineArrayKeys(4, "18450e9cfa28a999")]
+[assembly: go.golib.GoInlineArrayType("Grid23")]
+[assembly: go.golib.GoInlineArrayType("Grid24")]
 [assembly: go.golib.GoInlineArrayType("Key3")]
 [assembly: go.golib.GoInlineArrayType("Key4")]
 // </InlineArrays>
@@ -58,6 +60,7 @@ using static go.main_package;
 // go2cs-gen emits a field property on the pointer for each of their fields.
 [assembly: GoFieldAccess(typeof(ConfigA))]
 [assembly: GoFieldAccess(typeof(EnvB))]
+[assembly: GoFieldAccess(typeof(Grid24))]
 [assembly: GoFieldAccess(typeof(Key4))]
 [assembly: GoFieldAccess(typeof(LimitsA))]
 [assembly: GoFieldAccess(typeof(LimitsB))]
@@ -92,8 +95,8 @@ public static partial class main_package
     public partial struct EnvA {}
     public partial struct EnvB {}
     public partial struct EnvsB {}
-    [GoValueClone("K")] public partial struct Grid23 {}
-    [GoBoxViews] [GoValueClone("K")] public partial struct Grid24 {}
+    public partial struct Grid23 {}
+    [GoBoxViews] public partial struct Grid24 {}
     [GoValueClone("K")] public partial struct Grid32 {}
     [GoBoxViews] [GoValueClone("K")] public partial struct Grid42 {}
     public partial struct HeadA {}

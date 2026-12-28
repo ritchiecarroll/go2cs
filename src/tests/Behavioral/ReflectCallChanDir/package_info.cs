@@ -69,7 +69,7 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    [GoValueClone("A")] internal partial struct deep {}
+    [GoValueClone("A")] [GoMemberRecord("Rs", GoMemberFact.Descriptor, typeof(slice<global::go.golib.RecvChanᴅ<nint>>))] [GoMemberRecord("Ws", GoMemberFact.Descriptor, typeof(slice<global::go.golib.SendChanᴅ<nint>>))] [GoMemberRecord("A", GoMemberFact.Descriptor, typeof(array<global::go.golib.RecvChanᴅ<nint>>))] [GoMemberRecord("M", GoMemberFact.Descriptor, typeof(map<@string, global::go.golib.SendChanᴅ<nint>>))] [GoMemberRecord("MR", GoMemberFact.Descriptor, typeof(map<@string, global::go.golib.RecvChanᴅ<nint>>))] [GoMemberRecord("P", GoMemberFact.Descriptor, typeof(ж<global::go.golib.RecvChanᴅ<nint>>))] [GoMemberRecord("F", GoMemberFact.Descriptor, typeof(Func<global::go.golib.RecvChanᴅ<nint>, @string>))] internal partial struct deep {}
     internal partial struct holder {}
     internal partial struct main_args {}
     [GoValueClone("f")] internal partial struct main_callees {}

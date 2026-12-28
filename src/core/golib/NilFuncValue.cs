@@ -30,9 +30,16 @@ namespace go;
     /// <summary>The managed delegate type this nil func carries — Go's eface type word.</summary>
     public Type Type { get; }
 
-    internal NilFuncValue(Type type)
+    /// <summary>
+    /// Whether the program itself stated the type (<see cref="go.golib.DeclaredType"/>): the nil func then answers what only its C# type is asked for,
+    /// as it did before it had a name.
+    /// </summary>
+    internal bool Declared { get; }
+
+    internal NilFuncValue(Type type, bool declared = false)
     {
         Type = type;
+        Declared = declared;
     }
 }
 

@@ -127,11 +127,11 @@ partial class locᴛHeld {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (nint sum, @string tag) Walk<S, SΔSurface>(this Held<S, SΔSurface> h) where SΔSurface : struct, storeꓸSurfaceΔshape<S> => loc_package.Walk⁔<S, SΔSurface>(h);
 }
 partial class locᴛReader {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Names<E, C, CΔCodec>(this ref Reader<E, C, CΔCodec> r) where CΔCodec : struct, storeꓸCodecΔshape<C, E> => loc_package.Names⁔<E, C, CΔCodec>(ref r);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static nint Names<E, C, CΔCodec>(this ref Reader<E, C, CΔCodec> r) where CΔCodec : struct, storeꓸCodecΔshape<C, E> => loc_package.Names⁔<E, C, CΔCodec>(ref r);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static store.Codec<E> Held<E, C, CΔCodec>(this ref Reader<E, C, CΔCodec> r) where CΔCodec : struct, storeꓸCodecΔshape<C, E> => loc_package.Held⁔<E, C, CΔCodec>(ref r);
 }
 partial class locᴛfactory {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (store.Backend, error) Create<T, TΔBackend>(this ref factory<T, TΔBackend> f) where TΔBackend : struct, storeꓸBackendΔshape<T> => loc_package.Create⁔<T, TΔBackend>(ref f);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static (store.Backend, error) Create<T, TΔBackend>(this ref factory<T, TΔBackend> f) where TΔBackend : struct, storeꓸBackendΔshape<T> => loc_package.Create⁔<T, TΔBackend>(ref f);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string Describe<T, TΔBackend>(this ref factory<T, TΔBackend> f) where TΔBackend : struct, storeꓸBackendΔshape<T> => loc_package.Describe⁔<T, TΔBackend>(ref f);
 }
 // </MethodForwarders>

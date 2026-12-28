@@ -104,6 +104,7 @@ func (v *Visitor) visitDeferStmt(deferStmt *ast.DeferStmt) {
 		v.dropLateCalleeBoxCapture(deferStmt, deferStmt.Call)
 		v.dropThunkCalleeCapture(deferStmt)
 		v.dropInterfaceGroupCapture(deferStmt, deferStmt.Call)
+		v.dropAddressedOperandCapture(deferStmt, deferStmt.Call)
 		v.prepareStmtCaptures(deferStmt)
 
 		// If call expression parameter counts match those of target function signature,
@@ -1858,6 +1859,129 @@ func (v *Visitor) calleeIsVariable(callee *ast.Ident) bool {
 	_, isVar := v.info.ObjectOf(callee).(*types.Var)
 
 	return isVar
+}
+
+// dropAddressedOperandCapture removes a variable from the statement's capture copies when a call that the statement makes
+// at once gets its address: `x` of `defer pick(&x.n)()`, `defer x.next()()`, `defer sum(x.k[:])()` and
+// `defer see(x.n)(bump(&x.n))`. Go makes a call inside the callee, and one in an argument, at the statement, and it reads a
+// callee that is a func value there (`defer x.fs[0](bump(&x.n))`). So does every form of the emission (lateFuncValue), so
+// there is nothing to capture, and the call wrote to the copy (`var xʗ1 = x; defer(pick(ref xʗ1.n), …)`), which nothing
+// reads. The receiver of the deferred call itself, `x` of `defer x.close()`, is not one of them: see
+// addressedLateReceiverBox and captureModeMethodValueReceiver. It keeps its copy beside an argument too, because the
+// emission evaluates such an argument before it makes the copy.
+func (v *Visitor) dropAddressedOperandCapture(stmt ast.Stmt, call *ast.CallExpr) {
+	captures := v.lambdaCapture.stmtCaptures[stmt]
+
+	if len(captures) == 0 {
+		return
+	}
+
+	var early []ast.Expr
+
+	if v.lateFuncValue(call.Fun) {
+		early = append(early, call.Fun)
+	} else {
+		ast.Inspect(call.Fun, func(n ast.Node) bool {
+			switch node := n.(type) {
+			case *ast.FuncLit:
+				return false
+			case *ast.CallExpr:
+				early = append(early, node)
+
+				return false
+			}
+
+			return true
+		})
+	}
+
+	if len(early) == 0 {
+		return
+	}
+
+	readLate := map[types.Object]bool{}
+
+	for ident := range captures {
+		isEarly := slices.ContainsFunc(early, func(expr ast.Expr) bool {
+			return expr.Pos() <= ident.Pos() && ident.Pos() < expr.End()
+		})
+
+		if !isEarly {
+			readLate[v.info.ObjectOf(ident)] = true
+		}
+	}
+
+	addressed := v.addressedRoots(early)
+
+	for obj := range v.addressedRoots(call.Args) {
+		if !readLate[obj] {
+			addressed[obj] = true
+		}
+	}
+
+	for ident := range captures {
+		if addressed[v.info.ObjectOf(ident)] {
+			delete(captures, ident)
+		}
+	}
+}
+
+// addressedRoots returns the variables whose own storage exprs take the address of, outside func literals: by `&x.n`, by
+// slicing an array, `x.k[:]`, and by a pointer method on a value, `x.next()`.
+func (v *Visitor) addressedRoots(exprs []ast.Expr) map[types.Object]bool {
+	addressed := map[types.Object]bool{}
+
+	addRoot := func(expr ast.Expr) {
+		if root := v.receiverStorageRoot(expr); root != nil {
+			addressed[v.info.ObjectOf(root)] = true
+		}
+	}
+
+	for _, expr := range exprs {
+		ast.Inspect(expr, func(n ast.Node) bool {
+			switch node := n.(type) {
+			case *ast.FuncLit:
+				return false
+			case *ast.UnaryExpr:
+				if node.Op == token.AND {
+					addRoot(node.X)
+				}
+			case *ast.SliceExpr:
+				if _, isArray := arrayCore(v.getType(node.X, false)); isArray {
+					addRoot(node.X)
+				}
+			case *ast.SelectorExpr:
+				if v.implicitAddressReceiver(node) {
+					addRoot(node.X)
+				}
+			}
+
+			return true
+		})
+	}
+
+	return addressed
+}
+
+// implicitAddressReceiver reports whether selector is a pointer method on an addressable value, for which Go takes the
+// value's address (`x.next()` with `func (c *cell) next()`).
+func (v *Visitor) implicitAddressReceiver(selector *ast.SelectorExpr) bool {
+	selection, ok := v.info.Selections[selector]
+
+	if !ok || selection.Kind() != types.MethodVal {
+		return false
+	}
+
+	signature, ok := selection.Obj().Type().(*types.Signature)
+
+	if !ok || signature.Recv() == nil {
+		return false
+	}
+
+	_, pointerMethod := types.Unalias(signature.Recv().Type()).(*types.Pointer)
+	_, pointerOperand := v.info.TypeOf(selector.X).Underlying().(*types.Pointer)
+
+	return pointerMethod && !pointerOperand
 }
 
 // calleeHasCaptureCopy reports whether the go or defer statement being converted copies callee into a capture variable

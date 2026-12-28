@@ -1813,10 +1813,15 @@ func (v *Visitor) convCgoClosureArgumentValue(argument cgoClosureArgument, conte
 // cgoTargetDefaults makes a cgo package's project default to the one target its bindings were converted for: layout
 // L3's own defaults are the corpus's (windows, amd64), and a build of another target would compile no bindings. It
 // also makes the project hold to that target (cgoTargetBlocks).
+//
+// A target the standard library is not laid out for (windows/arm64) builds as the one that serves it
+// (cgoReferenceTarget): the output root's Directory.Build.props names that one, and is read before the project, so a
+// default of windows/arm64 here was never taken and the project refused its own build (release-smoke 52319774611, J541).
 func cgoTargetDefaults(projectFileContents, targetPlatform string) string {
 	goos, goarch, _ := strings.Cut(targetPlatform, "/")
+	buildOS, buildArch := cgoReferenceTarget(goos, goarch)
 
-	for property, value := range map[string]string{platformTargetOSProperty: goos, platformTargetArchProperty: goarch} {
+	for property, value := range map[string]string{platformTargetOSProperty: buildOS, platformTargetArchProperty: buildArch} {
 		projectFileContents = regexp.MustCompile(`<`+property+`>[^<]*</`+property+`>`).
 			ReplaceAllLiteralString(projectFileContents, "<"+property+">"+value+"</"+property+"> <!-- the one target of this package's cgo bindings -->")
 	}
@@ -1842,15 +1847,25 @@ const cgoTargetCheckName = "GoCheckCgoTarget"
 // library's own default is the corpus's, so a build that names no target would compile these bindings beside the
 // windows standard library, and say nothing. What it hands down is the target the standard library is LAID OUT for
 // (cgoReferenceTarget), which is not always the bindings' own.
+//
+// Where the two differ, the project builds as the library does, so the layout's own globs do not reach the bindings'
+// folder: the project names it. That build target cannot tell the two architectures apart, so a build that names the
+// other one by its runtime identifier is refused here too; golib refuses the rest by name when the assembly loads.
 func cgoTargetBlocks(goos, goarch string) string {
 	target := goos + "/" + goarch
 	build := "$(" + platformTargetOSProperty + ")/$(" + platformTargetArchProperty + ")"
 	referenceOS, referenceArch := cgoReferenceTarget(goos, goarch)
+	reference := referenceOS + "/" + referenceArch
+	ownFolder := ""
 
-	return "  <!-- This package's cgo bindings were converted for " + target + ", and are for no other target. A build for\r\n" +
+	if reference != target {
+		ownFolder = cgoOwnFolderBlocks(goos, goarch, reference)
+	}
+
+	return ownFolder + "  <!-- This package's cgo bindings were converted for " + target + ", and are for no other target. A build for\r\n" +
 		"       another would compile no bindings file and fail far from the cause, so it is refused here by name. -->\r\n" +
 		"  <Target Name=\"" + cgoTargetCheckName + "\" BeforeTargets=\"BeforeBuild;CoreCompile\">\r\n" +
-		"    <Error Condition=\"'" + build + "'!='" + target + "'\"\r\n" +
+		"    <Error Condition=\"'" + build + "'!='" + reference + "'\"\r\n" +
 		"           Text=\"go2cs: this package's cgo bindings were converted for " + target + ", and this build is for " + build +
 		". A cgo package builds only for the target it was converted for: build it for " + target +
 		", or convert it again with -cgo on a " + build + " host.\" />\r\n" +
@@ -1863,6 +1878,24 @@ func cgoTargetBlocks(goos, goarch string) string {
 		"      <AdditionalProperties>" + platformTargetOSProperty + "=" + referenceOS + ";" + platformTargetArchProperty + "=" + referenceArch + "</AdditionalProperties>\r\n" +
 		"    </ProjectReference>\r\n" +
 		"  </ItemDefinitionGroup>\r\n\r\n"
+}
+
+// cgoOwnFolderBlocks compiles the bindings of a target the standard library is not laid out for, whose project builds as
+// reference, and refuses a build that names another architecture by its runtime identifier.
+func cgoOwnFolderBlocks(goos, goarch, reference string) string {
+	target, folder := goos+"/"+goarch, goos+"-"+goarch
+
+	return "  <!-- This package's cgo bindings were converted for " + target + ". The standard library has no build of its own for\r\n" +
+		"       that target: its " + reference + " one runs there, so this project builds as " + reference + " and names the\r\n" +
+		"       bindings' folder itself. -->\r\n" +
+		"  <ItemGroup>\r\n" +
+		"    <Compile Include=\"" + folder + "/*.cs\" />\r\n" +
+		"  </ItemGroup>\r\n\r\n" +
+		"  <Target Name=\"" + cgoTargetCheckName + "Architecture\" BeforeTargets=\"BeforeBuild;CoreCompile\">\r\n" +
+		"    <Error Condition=\"'$(RuntimeIdentifier)'!='' And !$(RuntimeIdentifier.EndsWith('-" + goarch + "'))\"\r\n" +
+		"           Text=\"go2cs: this package's cgo bindings were converted for " + target + ", and this build is for $(RuntimeIdentifier)" +
+		". A cgo package builds only for the target it was converted for.\" />\r\n" +
+		"  </Target>\r\n\r\n"
 }
 
 // cgoReferenceTarget is the target a cgo package's project references are built for. The converted standard library is

@@ -20,6 +20,8 @@ Advanced options: converting:
   -gopath <dir>                Override the detected Go path
   -module-safe-tag             With -recurse: apply the safe, purego and noasm build tags (default
                                on)
+  -module-portable <list>      With -recurse: modules or packages to convert from their portable Go
+                               files where assembly does not convert, or all, or none
   -convert-timeout <duration>  With -stdlib: the cap on one package's conversion
   -allow-stale-converter       With -stdlib or -tests: run even when this binary is older than its
                                sources

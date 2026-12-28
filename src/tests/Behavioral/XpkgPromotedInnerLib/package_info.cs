@@ -105,6 +105,6 @@ partial class XpkgPromotedInnerLibᴛInner {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (nint, error) Pair(this Inner i) => XpkgPromotedInnerLib_package.Pair⁔(i);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Set(this ref Inner i, nint v) => XpkgPromotedInnerLib_package.Set⁔(ref i, v);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string String(this Inner i) => XpkgPromotedInnerLib_package.String⁔(i);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static bool Where(this Inner i) => XpkgPromotedInnerLib_package.Where⁔(i);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static bool Where(this Inner i) => XpkgPromotedInnerLib_package.Where⁔(i);
 }
 // </MethodForwarders>

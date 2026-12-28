@@ -70,6 +70,8 @@ internal static void main() {
     foreach (var (_, c) in range(cases)) {
         fmt.Printf("%d %q -> %s\n"u8, c.kind, c.s, zone(c.kind, c.s));
     }
+
+    labeled();
 }
 
 } // end main_package

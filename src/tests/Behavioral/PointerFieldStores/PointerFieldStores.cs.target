@@ -54,11 +54,9 @@ internal static void ranged(ж<ж<int32>> p, slice<ж<int32>> vs) {
     }
 }
 
-internal static void captured(ж<ж<int32>> pʗp, ж<int32> v) {
-    ref var p = ref heap(pʗp, out var Ꮡp);
-
+internal static void captured(ж<ж<int32>> p, ж<int32> v) {
     func([GoFunc("captured.func1")] () => {
-        global::go.golib.HeaderStore.StoreSlot(Ꮡp.ValueSlot, v);
+        global::go.golib.HeaderStore.StoreSlot(p, v);
     })();
 }
 

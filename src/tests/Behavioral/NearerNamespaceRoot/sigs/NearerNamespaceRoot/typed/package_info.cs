@@ -123,9 +123,9 @@ partial class typedᴛGatewayList {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string GetName(this ref GatewayList l) => typed_package.GetName⁔(ref l);
 }
 partial class typedᴛhandlerFor {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string Handle<T>(this ref handlerFor<T> h, any at) => typed_package.Handle⁔<T>(ref h, at);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static @string Handle<T>(this ref handlerFor<T> h, any at) => typed_package.Handle⁔<T>(ref h, at);
 }
 partial class typedᴛnaming {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string Handle<T>(this naming<T> n, any at) => typed_package.Handle⁔<T>(n, at);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static @string Handle<T>(this naming<T> n, any at) => typed_package.Handle⁔<T>(n, at);
 }
 // </MethodForwarders>

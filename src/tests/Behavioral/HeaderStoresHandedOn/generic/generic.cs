@@ -42,12 +42,11 @@ public static void Each<T>(slice<ж<T>> ps, T v) {
     }
 }
 
-public static Action Later<T>(ж<T> pʗp, T v) {
+public static Action Later<T>(ж<T> p, T v) {
     v = v.ΔCopy();
-    ref var p = ref heap(pʗp, out var Ꮡp);
 
     return [GoFunc("Later[...].func1")] () => {
-        assign(Ꮡp.ValueSlot, v);
+        assign(p, v);
     };
 }
 

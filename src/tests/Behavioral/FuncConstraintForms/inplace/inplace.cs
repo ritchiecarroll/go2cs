@@ -38,7 +38,7 @@ public static void Run() {
             return len(s) + s[0].N;
         }));
     @try("iface", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("Run.func8")] () => lib.Iface([GoFunc("Run.func8.1")] nint (FuncConstraintForms.inplace.lib_package.Iface_v v) => v.M(), (m)4));
-    @try("meth", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("Run.func9")] () => lib.Meth<SF, SFᴠlibꓸMeth_FΔshape>(new SF([GoFunc("Run.func9.1")] (FuncConstraintForms.inplace.lib_package.Over_type s) => s.N)));
+    @try("meth", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("Run.func9")] () => lib.Meth<SF, lib.Meth_FΔshapeDyn<SF>>(new SF([GoFunc("Run.func9.1")] (FuncConstraintForms.inplace.lib_package.Over_type s) => s.N)));
 }
 
 } // end inplace_package
