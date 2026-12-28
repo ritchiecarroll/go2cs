@@ -340,6 +340,41 @@ One setting overrides yours: `StackTraceSupport=false` makes the .NET SDK fold e
      names 616.2 -> 657.3 MB (+7%); same output (the demo, and 17,422 of 17,422 corpus files). Owner ruling 2026-11-15:
      keep the SDK default in the templates and document the opt-out here. -->
 
+<a id="what-a-trimmed-publish-removes"></a>
+
+**A trimmed publish removes unused code from .NET and from the `go.*` packages, and nothing from your own code.** A
+converted program publishes trimmed by default (`TrimMode=partial`), as ReadyToRun or as Native AOT. From the release
+after 1.26.12.2 that includes golib and the `go.*` packages; up to then they were kept whole. Your program, the modules
+it uses and every other .NET library are still kept whole, so a library that works by reflection, such as Newtonsoft.Json
+or Dapper, finds the members it looks for. On `win-x64` the README walkthrough's program became 11% smaller as a
+ReadyToRun publish and 21% smaller as Native AOT.
+
+| You want | How |
+|:--|:--|
+| The `go.*` packages whole, as before | `<GoTrimPackages>false</GoTrimPackages>` in the program's project file, or `-p:GoTrimPackages=false` on one publish |
+| Everything trimmed, your code included | `<TrimMode>full</TrimMode>` |
+
+- **When to keep the packages whole.** If a trimmed program fails or prints less than `dotnet run` does, and .NET code in
+  it looks up a `go.*` type or member by its name at run time, try `GoTrimPackages=false`.
+- **`full` is your own choice, and it can go wrong with no error.** It also removes members of your own C# classes that
+  only a library reaches by reflection: Newtonsoft.Json then writes `{}` for a class with values in it. On the README
+  walkthrough's program it saved about 1% more.
+- **Native AOT has limits of its own for such libraries, in any .NET program.** Dapper writes code at run time and fails
+  there. Newtonsoft.Json reads lists, arrays and dictionaries into your classes, but not a `HashSet<T>`,
+  `ObservableCollection<T>`, `SortedDictionary<K, V>` or `Queue<T>`. Keeping the `go.*` packages whole does not change this.
+- **Delete the program's `obj` folder when you change one of these on the command line.** The .NET SDK does not trim
+  again when only a property changed, so a second ReadyToRun publish can silently be the first one again.
+<!-- 2026-12-27 (i9 seat claude/i9-trimmable-packages). The mark: src/core/Directory.Build.props; the switch: golib's
+     buildTransitive/go.lib.trim.targets. Sizes, win-x64, SDK 10.0.405, bytes without .pdb: ReadyToRun 106,831,081 ->
+     95,343,612, Native AOT 271,438,848 -> 215,661,568, on master c0e9d4a44d with this change; full against partial was read
+     before that merge, 94,545,636 to 95,159,292 and 207,012,864 to 209,231,872. The libraries: seen in
+     docs/phase4/DATA-trim-modes.md and held by src/tests/TrimLibraries. The obj folder: Microsoft.NET.ILLink.targets
+     (10.0.16) runs _RunILLink by Inputs/Outputs, which hold files and no property; three publishes of one program with
+     partial, partial + GoTrimPackages=false and full gave the same 93,809,432 bytes. The collections: Native AOT,
+     linux-x64 and win-x64, 13 shapes read by Newtonsoft.Json 13.0.3; the four fail in a plain .NET program and with the
+     packages whole. List<T> fails in a plain .NET program for linux-x64 only; golib's GoTypeRegistry keeps its constructor. Native AOT writes its settings to a
+     response file that is an input, so it does run again. -->
+
 <a id="native-aot-debug-symbols"></a>
 
 **A Native AOT publish writes no native debug symbols unless the project asks for them.** With native debug symbols
