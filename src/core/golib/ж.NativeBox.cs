@@ -595,9 +595,9 @@ namespace go;
     // A box over an order token has no address to measure a distance from.
     object? INativeRooted.NativeDerivedFrom => m_aliasesAnOrderToken ? null : m_retainedSource;
 
-    private protected override bool NumberIsItsPlace => !m_aliasesAnOrderToken && NativeDerivation.HeldFieldOf(m_retainedSource) is not null;
+    private protected override bool NumberIsItsPlace => !m_aliasesAnOrderToken && NativeDerivation.PlacedSource(m_retainedSource) is not null;
 
-    private protected override nuint registerPlace() => FieldPlaces.RegisterDerived(this, NativeDerivation.HeldFieldOf(m_retainedSource)!);
+    private protected override nuint registerPlace() => FieldPlaces.RegisterDerived(this, NativeDerivation.PlacedSource(m_retainedSource)!);
 
     // What a box derived from this one retains in its place (NativeDerivation.Kept). A box that owns no pin holds its
     // source and nothing else: the source is what keeps the storage where this box's address says it is, and a box

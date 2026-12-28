@@ -537,8 +537,13 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
         if (index > int.MaxValue)
             return builtin.FarElement(array, index);
 
-        return new ElemRefBox<Telem>(array, (int)index) { IsOfPackageVariable = IsArrayPointee && isOfPackageVariable };
+        return elementBox(array, (int)index);
     }
+
+    // The element keeps the pointer to an array that is in a struct or in another array (HeldArrays.cs).
+    private ElemRefBox<Telem> elementBox<Telem>(IArray<Telem> array, int index) =>
+        IsArrayPointee && ArrayInVariable is { } held ? new ElemRefBox<Telem>(array, index, held) :
+        new ElemRefBox<Telem>(array, index) { IsOfPackageVariable = IsArrayPointee && isOfPackageVariable };
 
     /// <summary>
     /// <see cref="at{Telem}(nint)"/> for an UNSIGNED index, checked at its full value before any narrowing
@@ -566,7 +571,7 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
         if (index > int.MaxValue)
             return builtin.FarElement(array, (nint)index);
 
-        return new ElemRefBox<Telem>(array, (int)index) { IsOfPackageVariable = IsArrayPointee && isOfPackageVariable };
+        return elementBox(array, (int)index);
     }
 
     /// <summary>
@@ -1106,7 +1111,9 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
         if (!array.IndexIsValid(index))
             throw RuntimeErrorPanic.IndexOutOfRange(index, array.Length);
 
-        return GoReflect.ElementAliasAt((IGoReflectSequence)array, index);
+        object element = GoReflect.ElementAliasAt((IGoReflectSequence)array, index);
+
+        return ArrayInVariable is { } held ? HeldArrays.Join(element, held) : element;
     }
 
     // ---- the dereference operator and equality operators ----
@@ -1265,9 +1272,17 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
     // the value, and a window over its old address would read and write whatever is there now.
     internal static unsafe ж<T> FromNumber(uintptr value, object? carried, nint arrayLength, Func<nuint, nint, object?, object?, ж<T>?>? arrayOpener, bool bare = false)
     {
-        // Moved out of the array it was made from, into the field, the row or the element beside it.
-        if (carried is NativeBox<byte> moved && moved.IsOutside<T>((nuint)value.Value) && resolveBeside(moved, (nuint)value.Value) is { } beside)
-            return beside;
+        // Moved out of the array it was made from, into the field, the row or the element beside it; or to an array around it, of
+        // which no address says where its elements are.
+        bool outside = false;
+
+        if (carried is NativeBox<byte> moved && (IsArrayPointee || moved.IsOutside<T>((nuint)value.Value)))
+        {
+            if (resolveBeside(moved, (nuint)value.Value) is { } beside)
+                return beside;
+
+            outside = moved.IsOutside<byte>((nuint)value.Value);
+        }
 
         // A pointer to MANAGED storage has no address to have been converted from: what a
         // reflect projection handed out was an order token (see ManagedPointerTokens). Recover
@@ -1276,7 +1291,9 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
         // ONE resolve, its result classified rather than re-queried: the Q44 §10.5 census needs to
         // distinguish "resolved to another pointee type" from "did not resolve", and calling Resolve
         // twice could answer differently across a collection.
-        object? resolved = ManagedPointerTokens.Resolve((nuint)value.Value);
+        // Another object that lies where such a pointer was moved to, which no variable is known around, is not what is beside the
+        // array in Go. It was read and written in silence.
+        object? resolved = outside ? null : ManagedPointerTokens.Resolve((nuint)value.Value);
 
         // A NUMBER NO POINTER ANSWERS: one that carries nothing, in user memory, that resolved to nothing. Every arm below that
         // is not the fall-through asks for a resolved box, an order token (its tag is a bit no user address has) or an array
@@ -1429,6 +1446,12 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
         {
             return root as ж<T> ?? new FieldRefBox<T>(root, RootReinterpretRef);
         }
+
+        // THE VARIABLE AROUND IT. The number is a variable's and its first field's, an array's and its first element's, and only
+        // the inner one was registered: `(*T)(unsafe.Add(unsafe.Pointer(&t.b), -8))` after `uintptr(unsafe.Pointer(&t.a))`. The
+        // pointer that was moved knows the variable, and so does the table of the variables that numbers were made in.
+        if (resolved is not null && ManagedPointerTokens.IsTaggedToken((nuint)value.Value) && (resolveCarried(carried, (nuint)value.Value) ?? resolveElementSibling((nuint)value.Value)) is { } around)
+            return around;
 
         // THE REFUSAL. A number inside a LIVE token's own 4 GiB block, that is not that token, is
         // a token somebody did arithmetic on — `unsafe.Add(unsafe.Pointer(&v), offset)` over storage
@@ -1617,6 +1640,9 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
         // What the pointer CARRIED is kept here and only here, and only where the resolve kept nothing: a number that
         // missed the registry (an interior address of Go memory: only a box's own address is registered) used to
         // mint a box with no source and no pin under a pointer still in use.
+        if (s_isStruct && (carried ?? resolved) is IGoReflectBox inside && aroundAt(inside, (nuint)value.Value) is { } whole)
+            return whole;
+
         if (resolved is null && carried is NativeBox<byte> mover && mover.Onward<T>((nuint)value.Value) is { } onward)
             return onward;
 
@@ -1661,6 +1687,24 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
 
         return resolveCarried(source, number) ?? (ManagedPointerTokens.IsTaggedToken(number) ? resolveElementSibling(number) : null);
     }
+
+    /// <summary>
+    /// The struct around an array, by a pointer to an element: `(*T)(unsafe.Pointer(&amp;t.a[0]))` is &amp;t where a is t's first field.
+    /// Null for a T that is no struct, or none that starts there, and where the array's variable is not known.
+    /// </summary>
+    internal static ж<T>? Around(object pointer) =>
+        s_isStruct && KnowsVariable(pointer) ? resolveCarried(pointer, ((INilPointer)pointer).PointerOrderToken) : null;
+
+    // The same, by the pointer or by one that was moved from it.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static ж<T>? aroundAt(IGoReflectBox pointer, nuint address) =>
+        pointer is NativeBox<byte> moved && NativeDerivation.SourceOf(moved) is { } source ? KnowsVariable(source) ? resolveBeside(moved, address) : null :
+        pointer.NativeArgumentAddress() == address ? Around(pointer) : null;
+
+    private static bool KnowsVariable(object pointer) => NativeDerivation.OutermostSource(pointer) is IHeldElement element && element.KnowsVariable(s_beginsWithArray);
+
+    private static readonly bool s_isStruct = typeof(T).IsValueType && !typeof(T).IsPrimitive && GoReflect.KindOf(typeof(T)) is GoReflect.Struct;
+    private static readonly bool s_beginsWithArray = s_isStruct && GoReflect.BeginsWithArray(typeof(T));
 
     private static ж<T>? resolveInterior(object baseBox, nuint offset, bool fromArm3)
     {

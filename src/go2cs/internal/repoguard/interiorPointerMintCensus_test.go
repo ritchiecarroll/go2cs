@@ -174,9 +174,9 @@ var nativeMints = map[string]interiorMintRow{
 		"opaque box does not hold the box that owns the pin (read 2026-11-14, not changed: its callers are windows call sites that hand the pointer to " +
 		"a kernel-facing field, and whether each holds its box across the use is not read)"},
 	mintGolib + "ж.ShadowArrayBox.cs|Over": {1, "C memory or the runtime's own OS memory: the shadow box itself; see builtin.NativeArrayPointer"},
-	mintGolib + "ж.cs|FromNumber": {4, "one carries: the box an exact address resolved to, else NativeDerivation.Kept of what the pointer carried (design 4.1); " +
+	mintGolib + "ж.cs|FromNumber": {5, "one carries: the box an exact address resolved to, else NativeDerivation.Kept of what the pointer carried (design 4.1); " +
 		"two have nothing to carry: a user address that came with no source and that no box is registered at, once outside every address the program took " +
-		"and once where no Go memory answers for it; one, for a computed number, carries NativeDerivation.Kept of the box that holds still the array the number is in (PinnedRuns)"},
+		"and once where no Go memory answers for it; one, for a computed number, carries NativeDerivation.Kept of the box that holds still the array the number is in (PinnedRuns); one carries the live pointer whose order token the number is"},
 	mintGolib + "ж.PointerHelpers.cs|viewHeldField": {1, "carries: the FieldHold on the number field the number names, whose own address the box is cut at"},
 	mintUnsafe + "unsafe.cs|Add":                    {1, "carries: NativeDerivation.Kept of the typed pointer it moves"},
 	mintUnsafe + "unsafe.cs|Slice":                  {4, "carries: the anchor for NativeDerivation.Kept of the pointer, on both arms (a marked C struct's native struct window over C memory, and the native span). The third site is ONE element no slice or array holds, a variable or a field held still by the uintptr conversion's pin: its anchor is the pointer itself, so the slice keeps it and its element is it (NativeSliceAnchors.SourceAt; COORD 063714Z SF1, NOTE 4). The fourth has nothing to carry: C memory alone, a pointer with no source and no pin over elements that hold no reference"},

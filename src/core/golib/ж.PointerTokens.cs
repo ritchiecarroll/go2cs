@@ -423,7 +423,79 @@ namespace go;
     private sealed class IdentityCell(ulong id)
     {
         internal readonly ulong Id = id;
+
+        // Of an array's storage (HeldArrays.cs): the place of element 0, 0 until it is asked; a pointer to the array in a
+        // variable, once one is known, and its place; and whether the place of element 0 counts from that variable.
+        internal nuint Place;
+        internal HeldArrayPointer? Holder;
+        internal nuint HolderPlace;
+        internal bool Counted;
+
+        // Of a storage of arrays: Go's size of one, plus 1.
+        internal nuint Stride;
     }
+
+    internal static nuint StrideOfStorage(object storage, object rows, Func<object, nuint> read)
+    {
+        IdentityCell cell = s_identities.GetValue(storage, static _ => new IdentityCell(NextIdentity()));
+
+        if (cell.Stride == 0)
+            cell.Stride = read(rows) + 1;
+
+        return cell.Stride - 1;
+    }
+
+    /// <summary>
+    /// The place of element 0 of an array's storage: that of the array in its variable, which <paramref name="array"/> points
+    /// to, or the storage's own number where the first who asked knew no variable (HeldArrays.cs).
+    /// </summary>
+    internal static nuint PlaceOfStorage(object storage, object? array)
+    {
+        IdentityCell cell = s_identities.GetValue(storage, static _ => new IdentityCell(NextIdentity()));
+        nuint place = Volatile.Read(ref cell.Place);
+
+        if (place != 0 && array is null)
+            return place;
+
+        nuint known = storage is Array elements ? HeldArrays.PlaceIn(array, elements) : 0;
+
+        if (place != 0 && (known == 0 || known == Volatile.Read(ref cell.HolderPlace)))
+            return place;
+
+        HeldArrayPointer? holder = known == 0 ? null : new HeldArrayPointer(array!);
+
+        lock (cell)
+        {
+            if (known != 0)
+            {
+                cell.Holder = holder;
+                Volatile.Write(ref cell.HolderPlace, known);
+            }
+
+            // A struct that moved, `return t`, took the storage along: it is part of the variable it was last reached through.
+            if (cell.Place == 0 || known != 0 && cell.Counted)
+            {
+                cell.Counted = known != 0;
+                Volatile.Write(ref cell.Place, known != 0 ? known : AllocationBaseOf(cell.Id));
+            }
+
+            return cell.Place;
+        }
+    }
+
+    // The same where it was asked before, else 0.
+    internal static nuint KnownPlaceOfStorage(object storage) =>
+        s_identities.TryGetValue(storage, out IdentityCell? cell) ? Volatile.Read(ref cell.Place) : 0;
+
+    /// <summary>
+    /// The pointer to the array in a variable that a storage is of, or null where none is known or, <paramref name="counted"/>,
+    /// where the storage's places do not count from that variable.
+    /// </summary>
+    internal static object? HolderOf(object storage, bool counted = true) =>
+        s_identities.TryGetValue(storage, out IdentityCell? cell) && (cell.Counted || !counted) ? cell.Holder?.Pointer : null;
+
+    // Whether a storage's places count from a variable, which may be gone since.
+    internal static bool CountsFromVariable(object storage) => s_identities.TryGetValue(storage, out IdentityCell? cell) && cell.Counted;
 
     /// <summary>
     /// The one number a Go pointer projects to wherever a Go program can compare two projections: reflect's
@@ -711,11 +783,16 @@ namespace go;
         object root = pointer.ReferentObject is IGoReflectBox whole ? whole : NativeDerivation.OutermostSource(carried);
         nuint token = CurrentToken(root);
 
-        if (token == 0 || token >> 32 != number >> 32 || number < token)
+        // Out of an array, whose own places may count from itself: up through the arrays on the way to the variable.
+        if (token != 0 && root is IHeldElement { Holder: { } array } element && unchecked((long)(number - token)) is > int.MinValue and < int.MaxValue)
+            root = HeldArrays.VariableOf(element, array, unchecked(number - token), out offset);
+        else if (token == 0 || token >> 32 != number >> 32)
             return null;
+        else
+            offset = unchecked(number - token);
 
-        offset = number - token;
-        return root;
+        // The variable of `var m [3][4]int` is its storage: what lies beside a row of it is another row, and beside `&s[i]` another element.
+        return root is IHeldElement row ? row.Step(ref offset) : (nint)offset >= 0 ? root : null;
     }
 
     /// <summary>

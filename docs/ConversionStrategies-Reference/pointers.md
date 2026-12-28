@@ -2194,8 +2194,10 @@ defined type the rule is the same (`HeldArrays`). Places decide `==`, the key of
 The record of a storage's place is kept with the storage's identity (`ManagedPointerTokens.PlaceOfStorage`) and holds the variable weakly. The first
 question about a place settles it. A pointer that was made through the array's field knows the variable; an element of a slice,
 `&s[0]` with `s := t.rows[:]`, does not, and where it is asked first the storage counts from itself for as long as it lives. Pointers
-stay right then, since `==`, the hash and a move compare the innermost array that both are in. The numbers are at no distance from
-the variable's.
+stay right then: `==` compares the innermost array that both are in, and a move from the element finds the variable once another pointer
+has named it. Until then a move out of the array panics by name, and two moved elements of two slices are unequal
+([Known issues](../KnownIssues.md#a-pointer-moved-past-the-end-of-an-array-is-unequal-to-the-pointer-of-what-lies-beside-it)). The numbers are
+at no distance from the variable's.
 
 **The exception is the number of an array whose elements have an address.** `uintptr(unsafe.Pointer(&t.buf[1]))` with buf a `[64]byte`
 is where the byte lies in memory and not a place, because a program may leave the number in memory that the kernel or C reads. So the

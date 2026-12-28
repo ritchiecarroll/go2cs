@@ -49,6 +49,12 @@ namespace go.golib;
 
     /// <summary>Go's <c>&amp;x.f</c>, a <c>*[N]T</c>, from the pointer to the field in its struct.</summary>
     internal abstract object PointerTo(object fieldBox);
+
+    /// <summary>
+    /// The pointer that converted code reaches an element through, <c>Ꮡx.of(X.Ꮡf).ΔInlineArray&lt;E&gt;()</c>: E is the member's own
+    /// element type, an inline array where the array holds arrays.
+    /// </summary>
+    internal abstract object ElementsOf(object box);
 }
 
 /// <inheritdoc cref="GoInlineArrayDoor"/>
@@ -91,6 +97,8 @@ namespace go.golib;
         if (s_element is not null)
             throw new PanicException($"go2cs: reflect: the address of a {GoReflect.GoTypeName(typeof(TArray))} held in its struct is not supported: its elements are arrays held there too");
 
-        return ((ж<TArray>)fieldBox).ΔInlineArray<T>();
+        return ElementsOf(fieldBox);
     }
+
+    internal override object ElementsOf(object box) => ((ж<TArray>)box).ΔInlineArray<T>();
 }

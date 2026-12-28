@@ -864,7 +864,7 @@ the rest are tracked in `src/go2cs/ToDo.md`:
   library; the standard library's pure-Go paths cover the need in the meantime.
 - **Accessibility "publicizing" as a source-generator pass**, a cosmetic change.
 
-### <a id="a-number-for-every-variable-that-a-collection-does-not-change"></a>A number for every variable that a collection does not change {#a-number-for-every-variable-that-a-collection-does-not-change}
+### <a id="a-number-for-every-variable-that-a-collection-does-not-change"></a>A number for every variable that a collection does not change
 
 **In short.** An idea, not scheduled. It would make a `uintptr` taken from a Go variable stay right for as long as the variable
 lives, as it does in Go in practice, although Go's own rules forbid keeping one and `go vet` reports it.

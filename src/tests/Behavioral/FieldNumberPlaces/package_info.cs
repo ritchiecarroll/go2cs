@@ -27,6 +27,8 @@ using static go.main_package;
 // when referenced.
 
 // <ExportedTypeAliases>
+[assembly: GoDynamicTypeLift("7374727563747b6e616d6520737472696e673b206d20676f3263732f4669656c644e756d626572506c616365732e6d61747269787d", "flatWalks_type")]
+[assembly: GoDynamicTypeLift("7374727563747b7720666c6f617433323b206279746573205b355d5b335d696e74383b2070747320676f3263732f4669656c644e756d626572506c616365732e706169727d", "defined_in")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -38,6 +40,21 @@ using static go.main_package;
 // <InterfaceImplementations>
 // </InterfaceImplementations>
 
+// The struct types whose arrays this package holds inline (the go.arrays family), as the converter
+// admitted them: a `GoInlineArrayType` record per named type, a `GoInlineArrayKeys` record with the
+// count and a digest of every admitted type (anonymous ones included), a `GoInlineArrayAnonymous`
+// record per admitted anonymous type, a `GoInlineArraySeed` record per -inline-arrays seed, and a
+// `GoInlineArrays` record naming the rule when it is not the default. A -tests conversion applies the
+// same rule and seeds rather than deciding again, and refuses a production set that admits differently.
+// The section exists only while there is a record to hold.
+// <InlineArrays>
+[assembly: go.golib.GoInlineArrayKeys(4, "25c5ca4f88af610a")]
+[assembly: go.golib.GoInlineArrayType("cell")]
+[assembly: go.golib.GoInlineArrayType("mid")]
+[assembly: go.golib.GoInlineArrayType("numbers")]
+[assembly: go.golib.GoInlineArrayType("row")]
+// </InlineArrays>
+
 // <ImplicitConversions>
 // </ImplicitConversions>
 
@@ -45,6 +62,17 @@ using static go.main_package;
 // go2cs-gen emits a field property on the pointer for each of their fields.
 [assembly: GoFieldAccess(typeof(@in))]
 [assembly: GoFieldAccess(typeof(T))]
+[assembly: GoFieldAccess(typeof(cell))]
+[assembly: GoFieldAccess(typeof(defined))]
+[assembly: GoFieldAccess(typeof(flat))]
+[assembly: GoFieldAccess(typeof(mid))]
+[assembly: GoFieldAccess(typeof(nestedTables_holder))]
+[assembly: GoFieldAccess(typeof(numbers))]
+[assembly: GoFieldAccess(typeof(outer))]
+[assembly: GoFieldAccess(typeof(point))]
+[assembly: GoFieldAccess(typeof(row))]
+[assembly: GoFieldAccess(typeof(sheet))]
+[assembly: GoFieldAccess(typeof(Δrecord))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -54,7 +82,11 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABs8lKKClIKCyoKClIKCgoKUgoKCgoKClIKUgqqUloKygoKCgoKUgoKCgpSCgoIACQaCgoKCgoKCgoI=", "", "", "62=Sprintf/1/2/1,Sprintf/2/2/1")]
+[assembly: GoPositionMap("defined.go", "defined.cs", "AB48soKCpoKCgpSCgoKCgoKCgoKCgoKC", "31-35:1", "", "", "", "35:49,36:9")]
+[assembly: GoPositionMap("flat.go", "flat.cs", "AA8iooKCpqaigpQACgqCgpSCgpSIgpSCgpSCgpSCgpaCgg==")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABs8lKKClIKCyoKClIKCgoKUgoKCgoKClIKUgqqUloKygoKCgoKUgoKCgpSCgoIACQaCgoKCgoKCgoKCgoKC", "", "", "62=Sprintf/1/2/1,Sprintf/2/2/1")]
+[assembly: GoPositionMap("nested.go", "nested.cs", "ACxaAA0egqKCgoKCgoKCgpSCgoKktLS0tLSCgoLKAAoKgoKAgJKClpKAooCigKSYioKCloKC", "101-101:1;102-102:2;103-103:3;104-104:4;108-108:5;109-109:6;110-110:7")]
+[assembly: GoPositionMap("rows.go", "rows.cs", "ABw6ooKSgoKUgpSCgoKCgoKmooKCggAIDoKCgoKCgpSCgoKCgg==")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -71,6 +103,23 @@ public static partial class main_package
 
     // <TypeAccessibility>
     [GoBoxViews] internal partial struct @in {}
+    [GoBoxViews] internal partial struct cell {}
+    [GoBoxViews] [GoValueClone("first", "@in", "tab")] internal partial struct defined {}
+    [GoBoxViews] [GoValueClone("bytes", "pts")] internal partial struct defined_in {}
+    [GoBoxViews] [GoValueClone("rows", "tail")] internal partial struct flat {}
+    [GoBoxViews] [GoValueClone("m")] internal partial struct flatWalks_type {}
+    internal partial struct matrix {}
+    [GoBoxViews] internal partial struct mid {}
+    [GoBoxViews] [GoLocalName("holder", Number = 1)] [GoValueClone("arr")] internal partial struct nestedTables_holder {}
+    [GoBoxViews] internal partial struct numbers {}
+    [GoBoxViews] [GoValueClone("arr", "t")] internal partial struct outer {}
+    internal partial struct pair {}
+    internal partial struct place {}
+    [GoBoxViews] internal partial struct point {}
+    [GoBoxViews] internal partial struct row {}
+    [GoBoxViews] [GoValueClone("rows", "tail")] internal partial struct sheet {}
+    internal partial struct table {}
+    [GoBoxViews] [GoValueClone("v")] internal partial struct Δrecord {}
     [GoBoxViews] [GoValueClone("arr")] public partial struct T {}
     // </TypeAccessibility>
 

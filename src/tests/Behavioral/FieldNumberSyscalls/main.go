@@ -242,8 +242,38 @@ func firsts() {
 	fmt.Println("atomic", b.last, a.last)
 }
 
+// An array field whose elements hold arrays themselves: its number and its elements' are places too.
+type packet struct {
+	name string
+	rows [2]struct {
+		id   uint32
+		data [12]byte
+	}
+	tail int64
+}
+
+func rows() {
+	var p [2]int
+	syscall.Pipe(p[:])
+	k := &packet{name: "k"}
+	syscall.Write(p[1], []byte("abcdefghijklmnopqrstuvwxyzABCDEF"))
+	fmt.Println("rows", call("rows", syscall.SYS_READ, uintptr(p[0]), uintptr(unsafe.Pointer(&k.rows)), 8), k.rows)
+	fmt.Println("rows", call("rows", syscall.SYS_READ, uintptr(p[0]), uintptr(unsafe.Pointer(&k.rows[1])), 16), k.rows)
+	fmt.Println("rows", call("rows", syscall.SYS_READ, uintptr(p[0]), uintptr(unsafe.Pointer(&k.rows[0].data)), 2), k.rows[0].data)
+	word := uintptr(unsafe.Pointer(&k.rows[1].data[8]))
+	fmt.Println("rows", call("rows", syscall.SYS_READ, uintptr(p[0]), word, 4), k.rows[1].data)
+	io := [2]iovec{{(*byte)(unsafe.Pointer(&k.rows[1])), 1}, {&k.rows[1].data[8], 4}}
+	fmt.Println("rows", call("rows", syscall.SYS_WRITEV, uintptr(p[1]), uintptr(unsafe.Pointer(&io[0])), 2))
+	buf := make([]byte, 7)
+	syscall.Read(p[0], buf)
+	fmt.Println("rows", string(buf), k.name, k.tail)
+	syscall.Close(p[0])
+	syscall.Close(p[1])
+}
+
 func main() {
 	firsts()
+	rows()
 	doors("new", &T{s: strings.Repeat("s", 3)})
 	var t T
 	doors("var", &t)
