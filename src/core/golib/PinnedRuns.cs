@@ -77,6 +77,9 @@ internal static class PinnedRuns
         // The box a pointer computed from an address in the array is derived from: the variable's own box, or an element's.
         private readonly WeakReference<object> m_source = new(source!);
 
+        /// <summary>Whether the array is held still for as long as the program runs.</summary>
+        internal bool IsLasting => m_lasting is not null;
+
         // Whether that box holds the array where it was, which it does from then on for as long as it lives. Written after the
         // box and read before it.
         private bool m_held;
@@ -201,6 +204,32 @@ internal static class PinnedRuns
             slot.Set(run, first, SourceFor(box, run), (box as IRunElements)?.ElementsOf(run));
             AddBlocks(first, slot.Last - 1);
         }
+    }
+
+    /// <summary>
+    /// The address of the array <paramref name="element"/> is in, which is held still from here on for as long as the program runs:
+    /// the bytes of a string in a package variable, whose number a program takes once and reads from ever after.
+    /// </summary>
+    internal static nuint HoldForGood(ж<byte> element)
+    {
+        Array run = RunOf(element)!;
+        nuint first = AddressOf(run);
+
+        if (LineOf(first) is { IsLasting: true } line && line.IsOf(run, first))
+            return first;
+
+        lock (s_runs)
+            return (LineOf(first) = Lasting(run, element))?.First ?? throw new InvalidOperationException("the bytes of a string cannot be held still");
+    }
+
+    /// <summary>Whether <paramref name="number"/> is in, or at the end of, an array that is held still for as long as the program runs.</summary>
+    internal static bool IsHeldForGood(nuint number)
+    {
+        if (!InHeap(number))
+            return false;
+
+        lock (s_runs)
+            return LastingAt(number) is not null;
     }
 
     // The entry of a package variable's array, made the first time, or null where the array cannot be held. Under the lock.

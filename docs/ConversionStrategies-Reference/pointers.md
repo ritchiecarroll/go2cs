@@ -3982,7 +3982,8 @@ collision-named field.
   element while `HeaderNumberHold` keeps that header's box. One computed from an address the program took itself,
   `uintptr(unsafe.Pointer(&b[0])) + n`, names its element while the array has not moved: `PinnedRuns` remembers the last 256
   arrays whose address was taken, weakly, and finds an older one through a pointer that is still alive. The array of a package variable
-  is held still from the first time an address in it is taken, since Go never moves one. That holds for a number
+  is held still from the first time an address in it is taken, since Go never moves one, and so are the bytes of a string in one from
+  the first time a header's `Data` names them. That holds for a number
   whose own box `HeaderNumberHold` has let go, while the array is alive where it was. The slice or string
   read from the header then holds the array still. A variable's memory counts as an array of one, so a number computed into a
   struct variable or into the middle of an `int64` names those bytes, when they hold no references. The number of a number field in a

@@ -6823,6 +6823,28 @@ one expression, `unsafe.Pointer(uintptr(unsafe.Pointer(&s[0])) + 16)`, as Go's r
      2026-12-27 (P6, issue 70): cured in golib PinnedRuns.cs, which keeps the arrays whose address a program took, by range. Guards:
      row ComputedNumbers, GolibTests ComputedNumberTests. -->
 
+## <a id="the-header-of-a-package-level-string-has-another-number-than-the-string"></a>With go2cs 1.26.12.2 or earlier, the header of a package-level string gives another `Data` than `unsafe.StringData` {#the-header-of-a-package-level-string-has-another-number-than-the-string}
+
+**Symptom.** With `var g = "alpha"` at package level and `h := (*reflect.StringHeader)(unsafe.Pointer(&g))`, Go's
+`h.Data == uintptr(unsafe.Pointer(unsafe.StringData(g)))` is true. In those releases it is false, with no message, although `h.Data` reads
+the right bytes. A test whether two strings share their bytes says no where Go says yes, and a map keyed by the number has no entry. It is
+the same with a string field of any struct, with a variable of another package, and with a header type of the program's own whose first
+word is a `uintptr`. A string in a local variable is right, and so is every slice.
+
+Where such a string shares the bytes of a `[]byte` and the program changed them, the next read of the header panics:
+`string header refused: the bytes behind a package-level string changed after go2cs copied them`. And the string of every such field stays in
+memory for as long as the program runs, with a second copy of its bytes.
+
+**Cause.** The number named a copy of the bytes that is never moved, since `modernc.org/sqlite` takes such a number once and reads
+from it for the program's life.
+
+**Fix.** A later go2cs, with the `go.*` packages of its release: the string's own bytes are held still, and there is one number. With an older one,
+read the header of a local copy, `s := g`, before any header of `g` is read, or call `unsafe.StringData(g)`.
+<!-- 2026-12-28 (P6, J526; found by P3 at 1.26.12.1, 1.26.12.2 and 35a7529ae6). golib StringHeaderBox.NumberFor, PinnedRuns.HoldForGood;
+     docs/phase4/DESIGN-sqlite-ccgo-ts.md, section 11. A program of 38 lines at 73a99b3765, linux/amd64: a local, a field, package variables of
+     every making, an element of an array, a slice and a pointer in one, another package's, kept numbers, stores. Guards: row HeaderReadBack,
+     GolibTests StringHeaderNumberTests. -->
+
 ## <a id="stores-by-generic-code-range-or-select-through-a-view-are-lost"></a>With go2cs 1.26.12.2 or earlier, a store that generic code, a `range` or a `select` makes through a pointer to a header, or to a field read as another type, is lost {#stores-by-generic-code-range-or-select-through-a-view-are-lost}
 
 **Symptom.** Go code reads a slice, a string or an interface as its header, `h := (*reflect.SliceHeader)(unsafe.Pointer(&b))` or

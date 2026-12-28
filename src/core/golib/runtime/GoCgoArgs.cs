@@ -1211,6 +1211,13 @@ namespace go.golib;
         if (ManagedPointerTokens.IsTaggedToken(number))
             return "a token for a Go value that has no address (it holds Go references)";
 
+        // Bytes held still for as long as the program runs, as Go's own of a literal are: C may keep the number too.
+        if (PinnedRuns.IsHeldForGood(number))
+        {
+            address = number;
+            return null;
+        }
+
         // A registered element of C memory alone is not Go memory: an element box registers its address when it is
         // converted to a number, whatever memory it names (C2). Only a box that keeps no root qualifies (G1).
         if (ManagedPointerTokens.Resolve(number) is { } registered && registered is not INativeRooted { IsGenuinelyNativeRoot: true })

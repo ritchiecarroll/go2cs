@@ -11,12 +11,11 @@ namespace GolibTests;
 // reflect.StringHeader's shape: a header whose Data is a NUMBER (uintptr), not an unsafe.Pointer. ccgo, which
 // modernc.org/sqlite and modernc.org/libc are generated with, takes the base of a package's C string literals once as
 // `__ccgo_ts = (*reflect.StringHeader)(unsafe.Pointer(&__ccgo_ts1)).Data` and reads every literal at `__ccgo_ts + N` for
-// the program's life (docs/phase4/DESIGN-sqlite-ccgo-ts.md, section 10 as amended by 10.1-10.3).
+// the program's life (docs/phase4/DESIGN-sqlite-ccgo-ts.md, sections 10 and 11).
 //
-// (L) a header over PACKAGE-LEVEL storage reads the base of an immortal native copy of the backing. (H) every other
-// header reads the number of the backing's element 0 through the element box's pin-only hold, as &b[0] does. QW-9: an
-// (H) read whose backing already has an (L) copy takes that copy. Every arm here was red at the base, where the header
-// read panicked with the address route's Q44 arm-2a refusal.
+// The number is the address of the string's own bytes, which unsafe.StringData names too. (L) a header over PACKAGE-LEVEL
+// storage holds them still for as long as the program runs; (H) every other header through the element box's pin-only hold, as
+// &b[0] does.
 [TestClass]
 public unsafe class StringHeaderNumberTests
 {
@@ -65,7 +64,7 @@ public unsafe class StringHeaderNumberTests
         Assert.AreEqual("%s=%d", CString(ts + 12));
     }
 
-    // W1b: the vfs pair. A second package-level literal has its own copy, its own stable number and its own bytes.
+    // W1b: the vfs pair. A second package-level literal has its own stable number and its own bytes.
     [TestMethod]
     public void W1b_ASecondPackageLevelLiteralHasItsOwnNumberAndBytes()
     {
@@ -108,7 +107,7 @@ public unsafe class StringHeaderNumberTests
         Assert.AreEqual("stable", CString(DataOf(Ꮡsub)));
     }
 
-    // W3: a package-level copy's bytes survive forced compacting collections with finalizers.
+    // W3: a package-level string's bytes survive forced compacting collections with finalizers.
     [TestMethod]
     public void W3_APackageLevelCopySurvivesForcedCollections()
     {
@@ -120,27 +119,75 @@ public unsafe class StringHeaderNumberTests
         Assert.AreEqual("w3-survives", CString(at));
     }
 
-    // W4 (P3's item 5): the ORDER. A local copy read BEFORE the package variable gets (H)'s number, which is the
-    // string's own bytes (StringData == Data, as in Go); the package read gets (L)'s; every read after that, of either,
-    // gets (L)'s (QW-9). Both numbers read the literal's bytes.
+    // W4: one string has one number, whichever header is read first and wherever the string is kept, and it is StringData's.
     [TestMethod]
-    public void W4_ALocalReadBeforeThePackageReadGetsHAndEveryLaterReadGetsL()
+    [DataRow(false)]
+    [DataRow(true)]
+    public void W4_EveryHeaderOverOneStringReadsStringDatasNumber(bool packageFirst)
     {
         @string literal = "w4-order\x00";
         ref @string local = ref heap(literal, out ж<@string> Ꮡlocal);
         ж<@string> Ꮡpkg = new StaticBox<@string>(literal);
 
-        nuint before = DataOf(Ꮡlocal);
-        nuint stringData = (nuint)(uintptr)@unsafe.StringData(literal);
-        Assert.AreEqual(stringData, before, "(H) before any (L) copy: Data is the string's own bytes, as in Go");
+        nuint first = DataOf(packageFirst ? Ꮡpkg : Ꮡlocal), second = DataOf(packageFirst ? Ꮡlocal : Ꮡpkg);
+        Assert.AreEqual(first, second);
+        Assert.AreEqual((nuint)(uintptr)@unsafe.StringData(literal), first);
+        Assert.AreEqual((nuint)(uintptr)@unsafe.StringData(literal[3..]), first + 3);
 
-        nuint pkg = DataOf(Ꮡpkg);
-        Assert.AreNotEqual(before, pkg, "the package read takes (L)'s copy");
-
-        Assert.AreEqual(pkg, DataOf(Ꮡlocal), "a local read after the package read takes (L)'s copy too (QW-9)");
-        Assert.AreEqual("w4-order", CString(before));
-        Assert.AreEqual("w4-order", CString(pkg));
+        Churn();
+        Assert.AreEqual(first, DataOf(Ꮡpkg));
+        Assert.AreEqual((nuint)(uintptr)@unsafe.StringData(literal), first);
+        Assert.AreEqual("w4-order", CString(first));
         GC.KeepAlive(Ꮡlocal);
+    }
+
+    private struct named
+    {
+        public @string name;
+
+        internal static ref @string Ꮡname(ref named instance) => ref instance.name;
+    }
+
+    private static @string HeapString(string text) => new(System.Text.Encoding.ASCII.GetBytes(text));
+
+    // W4b: a string made at run time, a field of a package variable and an element of an array in one. Each number is right for
+    // as long as the program runs.
+    [TestMethod]
+    public void W4b_APackageVariablesStringOfAnyMakingAndPlaceReadsStringDatasNumber()
+    {
+        ж<@string> Ꮡmade = new StaticBox<@string>(HeapString("w4b-made\0"));
+        ж<named> Ꮡone = new StaticBox<named>(new named { name = HeapString("w4b-field\0") });
+        ж<array<@string>> Ꮡlist = new StaticBox<array<@string>>(new array<@string>(new[] { HeapString("w4b-zero\0"), HeapString("w4b-one\0") }));
+        (nuint made, nuint field, nuint element) = (DataOf(Ꮡmade), DataOf(Ꮡone.of(named.Ꮡname)), DataOf(Ꮡlist.at<@string>(1)));
+
+        Churn();
+        Assert.AreEqual((nuint)(uintptr)@unsafe.StringData(Ꮡmade.Value), made);
+        Assert.AreEqual((nuint)(uintptr)@unsafe.StringData(Ꮡone.Value.name), field);
+        Assert.AreEqual((nuint)(uintptr)@unsafe.StringData(Ꮡlist.Value[1]), element);
+        Assert.AreEqual("w4b-made w4b-field w4b-one", $"{CString(made)} {CString(field)} {CString(element)}");
+        Assert.IsTrue(((ж<byte>)(uintptr)(made + 4)) == @unsafe.StringData(Ꮡmade.Value[4..]));
+    }
+
+    // W4c: the string of any other struct's field is not kept by a header read over it, once the goroutine's last four numbers
+    // are others (HeaderNumberHold).
+    [TestMethod]
+    public void W4c_AStringInAStructOnTheHeapIsNotKept()
+    {
+        WeakReference bytes = ReadField();
+
+        for (int i = 0; i < 4; i++)
+            ReadField();
+
+        Churn();
+        Assert.IsFalse(bytes.IsAlive);
+    }
+
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private static WeakReference ReadField()
+    {
+        ж<named> Ꮡs = Ꮡ(new named { name = HeapString("w4c-field") });
+        Assert.AreEqual((nuint)(uintptr)@unsafe.StringData(Ꮡs.Value.name), DataOf(Ꮡs.of(named.Ꮡname)));
+        return new WeakReference(Ꮡs.Value.name.UnsafeBackingWindow().m_array);
     }
 
     // W5 (F4): an empty string reads Data 0, Len 0; under (L) a zero-length window of a non-empty backing reads
@@ -169,7 +216,7 @@ public unsafe class StringHeaderNumberTests
         Assert.AreEqual((nuint)0, DataOf(Ꮡend));
     }
 
-    // W7: the cgo door crosses (L)'s number (native memory, as Go's rodata is not a Go pointer to cgoIsGoPointer) and
+    // W7: the cgo door crosses (L)'s number (held for good, as Go's rodata is not a Go pointer to cgoIsGoPointer) and
     // refuses (H)'s (Go heap memory, as &b[0] is refused under 3.1). (H)'s EXACT number is refused by the pin registry,
     // and an INTERIOR one (h + 2) by the pin-extent index: the element box's pin covers the whole backing.
     [TestMethod]
@@ -179,6 +226,8 @@ public unsafe class StringHeaderNumberTests
         nuint l = DataOf(Ꮡlit);
         GoCgoArgs.VoidPointer(new @unsafe.Pointer((uintptr)l), "f");
         GoCgoArgs.VoidPointer(new @unsafe.Pointer((uintptr)(l + 2)), "f");
+        Assert.AreEqual(l, (nuint)(uintptr)@unsafe.StringData(Ꮡlit.Value));
+        GoCgoArgs.VoidPointer(new @unsafe.Pointer((uintptr)l), "f");
 
         ref @string s = ref heap(new @string(System.Text.Encoding.ASCII.GetBytes("w7-heap")), out ж<@string> Ꮡs);
         ж<NumberStringHeader> sh = Ꮡs.Reinterpret<@string, NumberStringHeader>();
@@ -218,10 +267,9 @@ public unsafe class StringHeaderNumberTests
         }
     }
 
-    // W12 (P3's F1): a string over a REUSED buffer. Through (H) the header reads the NEW bytes. Behind a package-level
-    // variable the second read is refused by name, so the old bytes are never handed out again (R-a).
+    // W12 (P3's F1): a string over a REUSED buffer reads the NEW bytes, behind a package-level variable too.
     [TestMethod]
-    public void W12_AReusedBufferReadsNewBytesThroughHAndIsRefusedBehindAPackageVariable()
+    public void W12_AReusedBufferReadsNewBytes()
     {
         byte[] buffer = System.Text.Encoding.ASCII.GetBytes("old!");
 
@@ -236,8 +284,8 @@ public unsafe class StringHeaderNumberTests
         buffer[1] = (byte)'e';
         buffer[2] = (byte)'w';
 
-        PanicException refused = Assert.ThrowsException<PanicException>(() => DataOf(Ꮡpkg));
-        StringAssert.Contains(refused.Message, "changed after go2cs copied them");
+        Assert.AreEqual("new!", Bytes(h, 4));
+        Assert.AreEqual(h, DataOf(Ꮡpkg));
         GC.KeepAlive(Ꮡlocal);
     }
 
@@ -249,13 +297,10 @@ public unsafe class StringHeaderNumberTests
         public nint Cap;
     }
 
-    // W9: churn. 100,000 distinct heap strings read through (H) make NO copy and no compare (the (L) table is touched
-    // only by package-level reads and their shared backings), and the heap returns near its start after collection; 64
-    // distinct package-level literals make exactly 64 copies of exactly their bytes.
+    // W9: churn. 100,000 distinct heap strings read through (H) are not kept.
     [TestMethod]
-    public void W9_HeapChurnMakesNoCopyAndPackageReadsCopyOncePerBacking()
+    public void W9_HeapChurnIsNotKept()
     {
-        long copies = StringLiteralCopies.Copies, bytes = StringLiteralCopies.CopiedBytes;
         GC.Collect(2, GCCollectionMode.Forced, blocking: true, compacting: true);
         long heapBefore = GC.GetTotalMemory(forceFullCollection: true);
 
@@ -265,32 +310,17 @@ public unsafe class StringHeaderNumberTests
             _ = DataOf(Ꮡs);
         }
 
-        Assert.AreEqual(copies, StringLiteralCopies.Copies, "(H) makes no copy");
         Churn();
         long heapAfter = GC.GetTotalMemory(forceFullCollection: true);
         Assert.IsTrue(heapAfter - heapBefore < 16 << 20, $"the heap returns near its start after the churn: {heapBefore} -> {heapAfter}");
-
-        long expected = 0;
-
-        for (int i = 0; i < 64; i++)
-        {
-            byte[] literal = System.Text.Encoding.ASCII.GetBytes($"w9-literal-{i}\x00");
-            expected += literal.Length;
-            _ = DataOf(new StaticBox<@string>(new @string(literal)));
-        }
-
-        Assert.AreEqual(copies + 64, StringLiteralCopies.Copies, "one copy per package-level backing");
-        Assert.AreEqual(bytes + expected, StringLiteralCopies.CopiedBytes, "each copy is exactly its backing's bytes");
     }
 
-    // W10: the (L) table's first read, raced by 4 threads on each of 2,000 fresh package-level strings. Every thread reads
-    // the same number for a string, and every block a losing offer built was freed: the table accepted exactly one copy
-    // per string.
+    // W10: the first read, raced by 4 threads on each of 2,000 fresh package-level strings: every thread reads the same
+    // number for a string, and it stays right.
     [TestMethod]
-    public void W10_RacedFirstReadsAgreeOnOneNumberAndFreeEveryLoser()
+    public void W10_RacedFirstReadsAgreeOnOneNumber()
     {
         const int strings = 2_000, threads = 4;
-        long copies = StringLiteralCopies.Copies;
         var boxes = new ж<@string>[strings];
         nuint[,] got = new nuint[strings, threads];
         int[] arrived = new int[strings];
@@ -322,6 +352,8 @@ public unsafe class StringHeaderNumberTests
         foreach (System.Threading.Thread worker in workers)
             worker.Join();
 
+        Churn();
+
         for (int i = 0; i < strings; i++)
         {
             for (int t = 1; t < threads; t++)
@@ -329,8 +361,6 @@ public unsafe class StringHeaderNumberTests
 
             Assert.AreEqual($"w10-{i}", Bytes(got[i, 0], $"w10-{i}".Length));
         }
-
-        Assert.AreEqual(copies + strings, StringLiteralCopies.Copies, "exactly one accepted copy per string; every loser was freed, not kept");
     }
 
     // W13's precursor and W15 (QW-8, P3's item 1): the pointer FromHeaderData answers CARRIES the element box, so a

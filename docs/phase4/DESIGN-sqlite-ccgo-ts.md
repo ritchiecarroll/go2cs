@@ -710,3 +710,26 @@ COORD's review SHOULD-FIX, a commit on top of `c9a9409f16` (310 carries that tip
   2927 TRX rows identical in outcome to the `c9a9409f16` reading. Predicted as worded, and MET.
 
 — H (2026-11-15)
+
+## 11. Amended 2026-12-28 (P6, J526): one number for a string, and (L) without a copy
+
+P3 measured on 1.26.12.1, 1.26.12.2 and the tree after them that `StringData != Data` at package level (D4's first
+difference) answers wrong where Go answers right, with no message: a test whether two strings share their bytes, a map keyed
+by the number. The cure also found a wider case. (L) was chosen by the box's class, and a field's box is of the class
+whatever the struct is, so every string FIELD read the copy, a field of a struct on the heap too, and its bytes and the copy
+were kept for the program's life.
+
+**(L) now holds the string's own bytes still for as long as the program runs** (`PinnedRuns.HoldForGood`), and the number is
+their address, the one `unsafe.StringData` names. It is chosen by the storage: a package variable, a field of one, or an
+element of an array in one. What section 10 asked of (L) is kept:
+
+- `__ccgo_ts + N` is right for the program's life (W1, W3 and the row `CcgoStringTable`).
+- The number crosses to C. A void pointer of a number inside bytes held for good is let through, as Go's rodata is (W7).
+- The memory held is one backing for each one read this way, as before, and no longer a copy beside it.
+
+**What it replaces:** the copies and their table (`StringLiteralCopies.cs`), R-a's compare on each read, and QW-9. The bytes are
+live, so a package variable over a reused buffer reads the new bytes, as in Go (W12). One string has one number in every order of
+the reads (W4), and a header store shares the bytes.
+
+**The cost.** A pointer made from such a number is looked up, since it is in the collector's heap, where the copy's number was
+not. modernc's sqlite was timed for it; the figure is in the commit.
