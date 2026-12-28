@@ -133,6 +133,17 @@ func pastInt32(x uint32, w uint64, i int64) {
 	println(w == lowBits|0x80000000<<4, i == 0xF0000000%1000)
 }
 
+func refusedSteps(s int32, x uint32, b uint8, w uint64, d uint) {
+	const past = 1<<40 + 4
+	println(s == 100/0x80000000+7, x == (5-0x80000003)+0x80000004, b == (4096&^1024)>>9, mode(x) == (lowBits+1)>>36)
+	println(w == (31>>36)<<5, d == -5&7, x == (past-1)&7, w == lowBits&^(past-1))
+}
+
+func refusedStepsControls(s int32, x uint32, b uint8, w uint64) {
+	const past = 1<<40 + 4
+	println(s == 1024>>3|1, x == lowBits>>2, b == lowBits&3, x == past&7, w == past>>9, s == 3&^1)
+}
+
 func shiftedControls(x uint32, w uint64) {
 	fmt.Println(x == 3<<30, x == 1024*3<<4, w > (1<<32)-2, 1024*3>>4)
 }
@@ -220,6 +231,8 @@ func main() {
 	shifted(1, 2, 3)
 	shiftedControls(1, 2)
 	pastInt32(1, 2, 3)
+	refusedSteps(1, 2, 3, 4, 5)
+	refusedStepsControls(1, 2, 3, 4)
 	accepted()
 	panics()
 }
@@ -402,6 +415,30 @@ func TestLiteralPastInt32TakesTheConstantsType(t *testing.T) {
 
 	if strings.Contains(past, "0x80000000U << 4") {
 		t.Errorf("a shift past uint32 runs in C#'s uint and loses the high bits:\n%s", past)
+	}
+}
+
+// TestConstantOperatorsThatCSharpRefusesFold requires the value of a constant whose type holds it while C# refuses the operators:
+// a literal past int32 in an int32, a step below zero beside one in an unsigned type, a shift by the width of the type of what is
+// computed, a shift by 32 or more beside another step, and a bitwise step on a number that the type does not hold.
+func TestConstantOperatorsThatCSharpRefusesFold(t *testing.T) {
+	isolateConverterPathGlobals(t)
+
+	cs := convertConstExprFixture(t)
+	refused := funcBody(t, cs, "refusedSteps(")
+
+	for _, want := range []string{"s == (int32)(7L)", "x == (uint32)(6UL)", "b == (uint8)(8UL)", "(mode)(0UL)", "w == 0UL", "d == (nuint)(3UL)", "(uint32)(3UL)", "& ~(uint64)("} {
+		if !strings.Contains(refused, want) {
+			t.Errorf("C# refuses the operators of the constant, want %q:\n%s", want, refused)
+		}
+	}
+
+	controls := funcBody(t, cs, "refusedStepsControls(")
+
+	for _, want := range []string{"1024 >> 3 | 1", "(uint32)lowBits >> 2", "(uint8)lowBits & 3", "(uint32)past & 7", "(uint64)past >> 9", "3 & ~1"} {
+		if !strings.Contains(controls, want) {
+			t.Errorf("a constant whose operators C# takes was folded, want %q:\n%s", want, controls)
+		}
 	}
 }
 

@@ -13217,11 +13217,10 @@ Tracked in [#231](https://github.com/ritchiecarroll/go2cs/issues/231).
      src/go2cs/convBinaryExpr.go, literalStepLosesBitsInInt32 (claude/p2-const-shift-past-int32). Guards: the behavioral row
      ConstSubexprOverflow and TestShiftOfAStepPastInt32Folds. -->
 
-## <a id="a-number-like-0xf0000000-in-a-constant-expression-beside-a-uint64-does-not-build"></a>With go2cs 1.26.12.2 or earlier, a number like `0xF0000000` in a constant expression beside a `uint64` does not build
+## <a id="some-constant-expressions-with-a-large-number-or-a-long-shift-do-not-build"></a>With go2cs 1.26.12.2 or earlier, some constant expressions with a number like `0xF0000000`, or with a long shift, do not build
 
-**Symptom.** The C# code has a compile error where a number from 2147483648 to 4294967295 stands in a constant expression of an unsigned
-type: beside a named constant under `|`, `&`, `^` or `&^` (`CS0019`), and beside any number under `/` or `%` (`CS0034`, `CS1503`, `CS0266` or
-`CS0029`):
+**Symptom.** The C# code has a compile error at a constant expression that Go takes. A number from 2147483648 to 4294967295 beside a
+`uint64` is the form met first:
 
 ```go
 const low = 0x0F
@@ -13231,18 +13230,25 @@ var y uint64 = 0xF000000F
 fmt.Println(y == 0xF0000000|low) // CS0019: Operator '|' cannot be applied to operands of type 'nint' and 'ulong'
 ```
 
-As an argument, an assigned value and an element of a slice it is the same. A sum, a difference, a product and a shift build, and so does such
-a number alone.
+These forms do it, as an argument, an assigned value, an operand and an element of a slice:
 
-**Cause.** Go gives the type `uint64` to the whole constant, and leaves its operands without one. The converted code wrote such an
-operand as a signed native integer, which C# does not combine with a `ulong`.
+| Form | Example | Error |
+|---|---|---|
+| such a number in an unsigned constant, beside a name under `\|`, `&`, `^`, `&^`, or under `/`, `%` | `0xF0000000\|low` as a `uint64` | `CS0019`, `CS0034` |
+| such a number in a signed constant of 32 bits or less | `100/0x80000000 + 7` as an `int32` | `CS1503`, `CS0266` |
+| a step below zero beside such a number in an unsigned constant | `(5 - 0x80000003) + 0x80000004` | `CS0220` |
+| a shift by the width of the type or more, of a bitwise expression, or of any expression in a type of your own | `(4096 &^ 1024) >> 9` as a `uint8` | `CS0315`, `CS0019` |
+| a shift by 32 or more beside another step in an unsigned constant | `(31 >> 36) << 5` as a `uint64` | `CS0034`, `CS1503` |
+| a bitwise step on an expression that the type does not hold | `(big - 1) & 7` as a `uint32`, `big` being `1 << 40` | `CS0221` |
 
-**Fix.** Use a go2cs after 1.26.12.2, which writes the number as an unsigned one, `0xF0000000U`.
+**Cause.** Go computes a constant as it is and gives the type to the result alone. The converted code kept the operators, and C# gives each
+number and each step a type of its own.
 
-**Workaround.** Give the number the type, `uint64(0xF0000000)|low`, or give the whole constant a name, `const both = 0xF0000000 | low`.
-<!-- 2026-12-28 (P2), found by random constant expressions beside Go after J543. Each operator beside a uint64, and the forms as
-     argument, assignment and slice element, read with the published 1.26.12.2, linux/amd64; both ways round equal go1.26.12 with it. Of 2,100
-     random expressions, 20 did not build before the cure and 9 after, none silently wrong in either: what is left is a shift by 32 or more inside
-     an operand, a step below zero, and an int32 constant. The cure: src/go2cs/untypedConstOperations.go, propagateUntypedConstContext
-     (claude/p2-literal-past-int32). Guards: the behavioral row ConstSubexprOverflow, literalsPastInt32, and
-     TestLiteralPastInt32TakesTheConstantsType. -->
+**Fix.** Use a go2cs after 1.26.12.2. It gives the type to the number, `0xF0000000U`, or writes the value where C# has no operator form.
+
+**Workaround.** Give the whole constant a name and its type, `const both uint64 = 0xF0000000 | low`: its value is then written.
+<!-- 2026-12-28 (P2), found by random constant expressions beside Go after J543. The first form with each operator, and one program for each other
+     form, read with the published 1.26.12.2, linux/amd64; the named constant equals go1.26.12 with it for all of them. A comparison with the
+     second form builds, an argument does not. The cure: src/go2cs/untypedConstOperations.go, propagateUntypedConstContext, and
+     src/go2cs/convBinaryExpr.go, constOperatorsAreRefused (claude/p2-literal-past-int32). Guards: the behavioral row ConstSubexprOverflow,
+     literalsPastInt32 and constSteps, TestLiteralPastInt32TakesTheConstantsType and TestConstantOperatorsThatCSharpRefusesFold. -->
