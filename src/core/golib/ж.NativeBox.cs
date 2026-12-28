@@ -313,6 +313,13 @@ namespace go;
     /// <inheritdoc/>
     public override unsafe ref T ValueSlot => ref s_isNamedArrayShaped ? ref NamedArray() : ref Unsafe.AsRef<T>(ValueAddress());
 
+    /// <summary>
+    /// The elements of a defined array type over this memory (<c>p := (*addr)(unsafe.Pointer(&amp;b[4]))</c>), as a window: they
+    /// have no .NET array that the element door (<c>&amp;p[i]</c>, and reflection's <c>Index</c>) could publish.
+    /// </summary>
+    internal override IArray? TryGetNativeArrayView(Type elementType) =>
+        s_isNamedArrayShaped && !IsNilPointer && GoArrayShape<T>.Of is { } shape && shape.Element == elementType ? shape.Window(ref NamedArray()) : null;
+
     // The value handed out by a pointer to a type defined over an array. Beside the box, which nearly never is one.
     private sealed class NamedArrayValue(T made)
     {

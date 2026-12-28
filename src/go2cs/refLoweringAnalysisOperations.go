@@ -2040,6 +2040,13 @@ func (a *refLoweringAnalysis) classifyLocalUse(ident *ast.Ident, bodyRoot ast.No
 					// mere fact of a pointer receiver. An already-pointer operand
 					// (t0 := new(T); t0.M()) carries its own box and takes no address of the
 					// local, so it never reaches here.
+					//
+					// A method of an array held inline is called on the array's address (inlineArrayPointerReceiver), which is
+					// a pointer into the local's box whatever the receiver is emitted as.
+					if inlineArrayMethodAddress(p, a.info) {
+						return "inline-array-receiver", true
+					}
+
 					return receiverUseKeptReason(p, method, parents), true
 				}
 

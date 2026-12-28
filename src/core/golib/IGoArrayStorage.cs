@@ -93,6 +93,18 @@ internal abstract class GoArrayShape<T> : GoArrayShape
     // The pointer to value's elements where they lie in memory of another kind, else null.
     internal abstract ж<T>? PointerToMemory(ref T value);
 
+    /// <summary>
+    /// The Go value of an array held inline, from <paramref name="copy"/>, a boxed golib array of its elements that names none
+    /// of the defined types in it (<see cref="GoInlineArrayNamedAttribute"/>).
+    /// </summary>
+    internal abstract T Named(object copy);
+
+    /// <summary>The pointer to this type from <paramref name="pointer"/>, a pointer to golib's array of the same elements.</summary>
+    internal abstract ж<T> NamedPointer(object pointer);
+
+    /// <summary>A slice of all the elements of <paramref name="value"/>, which shares them.</summary>
+    internal abstract IArray Window(ref T value);
+
     // Puts back made, a value over memory, where value has been replaced whole: the elements it was given go to the memory.
     internal abstract void Settle(ref T value, in T made);
 }
@@ -132,6 +144,29 @@ internal sealed class GoArrayShape<T, E> : GoArrayShape<T> where T : struct, IGo
         return typeof(T) == typeof(array<E>)
             ? (ж<T>)(object)builtin.NativeArrayPointer<E>(elements.MemoryAddress, elements.Length, elements.MemoryRoot)
             : new NativeBox<T>(elements.MemoryAddress, retainedSource: elements.MemoryRoot);
+    }
+
+    internal override T Named(object copy)
+    {
+        if (copy is array<E> elements)
+            return T.FromElements(elements);
+
+        // The elements are arrays that have names of their own, or hold ones that do.
+        IArray source = (IArray)copy;
+        E[] named = AllocationCounter.NewArray<E>(source.Length);
+
+        for (int i = 0; i < named.Length; i++)
+            named[i] = GoArrayShape<E>.Of!.Named(source[i]!);
+
+        return T.FromElements(new array<E>(named));
+    }
+
+    internal override ж<T> NamedPointer(object pointer) => ((ж<array<E>>)pointer).Reinterpret<array<E>, T>();
+
+    internal override IArray Window(ref T value)
+    {
+        array<E> elements = T.ElementsOf(ref value);
+        return (IArray)((IGoReflectSequence)elements).ReflectWindow(0, elements.Length);
     }
 
     internal override void Settle(ref T value, in T made)

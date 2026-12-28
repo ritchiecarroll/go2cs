@@ -153,6 +153,9 @@ type Visitor struct {
 	// each with the array type the go.arrays member is named after.
 	inlineArrayLiterals map[*ast.CompositeLit]*types.Array
 
+	// inlineArrayStoredValues marks the values of a defined array type that an inline array takes (inlineArrayNamed.go).
+	inlineArrayStoredValues map[ast.Expr]bool
+
 	// inlineArrayFieldAddressOf is the inline array whose field address convUnaryExpr is asked for, without the
 	// pointer to its elements it adds elsewhere (inlineArrayFieldAddress).
 	inlineArrayFieldAddressOf ast.Expr
