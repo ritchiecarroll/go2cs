@@ -2257,7 +2257,8 @@ Tracked in [#164](https://github.com/ritchiecarroll/go2cs/issues/164).
 
 **Symptom.** On an Arm64 machine, `dotnet publish` with `PublishAot` ends with a linker error (`LNK2013` on Windows), or the publish succeeds and
 the program stops at once with an illegal instruction and no output. A small program is right: one over `fmt` and `strings` has 114 MB of code, and
-runs as Go does. One over `net/http`, `crypto`, `math/big` and `regexp` is too large, with `TrimMode=full` too.
+runs as Go does. One that prints in color with `github.com/fatih/color` is too large already, and so is one over `net/http`, `crypto`,
+`math/big` and `regexp`, with `TrimMode=full` too.
 
 **Cause.** A jump on Arm64 reaches 128 MB. The Native AOT compiler of .NET 10 writes jumps that go further, and does not check. The cure is in
 the sources of .NET 11 ([dotnet/runtime#103073](https://github.com/dotnet/runtime/issues/103073)). A converted program meets the limit early, since the standard library's packages are kept whole.
@@ -2268,7 +2269,8 @@ the sources of .NET 11 ([dotnet/runtime#103073](https://github.com/dotnet/runtim
      52312870648, 52316945268): fmt and strings, whole, 0x722dc1c = 114 MiB, runs; with TrimMode=full, 0x5d7a4ac = 93 MiB, runs; the program of 18
      lines over net/http, crypto, math/big and regexp does not link whole; with TrimMode=full it links, 0xd1324e0 = 209 MiB, and exits 132 with no
      output. win-arm64 (runs 52307377356, 52320517763): the small one runs, .text 119 MiB whole and 98 with TrimMode=full; the large one ends in LNK2013, both ways.
-     Self-contained without Native AOT: 18 of 18 lines equal on both. macOS on Apple silicon: not measured above the limit. -->
+     fatih/color, win-arm64 (i9): 167 MiB whole, and
+     137 with the go.* packages trimmed, as the next release does. Self-contained without Native AOT: 18 of 18 lines equal on both. macOS on Apple silicon: not measured above the limit. -->
 
 ## <a id="native-aot-async-twins-size"></a>A Native AOT executable is larger because the standard library carries its async twins
 
