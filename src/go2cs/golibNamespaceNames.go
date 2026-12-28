@@ -216,6 +216,7 @@ var golibFriendNamespaceTypes = nameSet(
 	"IHeaderCommit",
 	"IHeaderView",
 	"IHeldStorage",
+	"IInterfaceHeader",
 	"IInteriorPointer",
 	"INativeIdentity",
 	"INativeRooted",

@@ -414,20 +414,14 @@ A build, `dotnet run` and a publish without Native AOT are not affected.
 
 The converted standard library carries [async twins](AsyncTwins.md): copies of its functions that the M:N scheduler
 runs. A Native AOT publish compiles them even for a program that never opts in to M:N, so its executable is larger
-([Known issues](KnownIssues.md#native-aot-async-twins-size)). The fix has three parts.
+([Known issues](KnownIssues.md#native-aot-async-twins-size)). The fix is planned next, in two parts.
 
-- **Trimmable `go.*` packages: comes with the release after 1.26.12.2.** golib and each `go.*` package mark themselves
-  as trimmable, so the default publish drops code of theirs that a program never reaches. The README walkthrough's
-  program becomes about a fifth smaller with Native AOT and publishes faster
-  ([what a trimmed publish removes](Tuning.md#what-a-trimmed-publish-removes)).
-  <!-- 2026-12-27 (i9 seat claude/i9-trimmable-packages). This bullet said that a setting in the referencing program is
-       not honored. That is true of the SDK's TrimmableAssembly list under Native AOT, not of the TrimMode metadata on a
-       reference, which both compilers honor (docs/phase4/DATA-trim-modes.md). -->
-- **A shorter list of what golib keeps.** golib finds Go methods by reflection, so a trimmed publish still keeps every
-  function of each package class the program uses, the twins among them. The next step keeps only what that lookup can
-  need.
-  <!-- docs/phase4/DESIGN-go-method-list.md (i9, 2026-12-27), under review: at most 13 to 14 MB of a trimmed program and
-       21 to 23 MB of a native one on win-x64. -->
+- **Trimmable `go.*` packages.** Each package marks itself as trimmable, and the twins move out of the class the
+  packages' extension host reads by reflection, so a publish drops the code a program never reaches, twins included.
+  Marking alone is not enough: under a full trim that reflection still keeps most of the twins. The mark has to be on
+  each package: a setting in the program that references the packages is not honored. This is also how the same work
+  reaches its other goal, a faster Native AOT publish, since the compiler then compiles only the code the program
+  reaches.
 - **A stub in place of each twin, for a program that does not opt in.** This smaller step can come first. When the
   packages are packed, a list of their twins is written with them. For a program that does not opt in to M:N, the
   Native AOT compiler replaces the body of each twin on that list with a stub of a few bytes, so the program carries

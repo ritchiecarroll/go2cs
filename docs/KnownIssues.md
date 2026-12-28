@@ -1783,11 +1783,8 @@ that gates each release publishes a C# consumer of the packages and runs it on `
 not measured when it does not. A project that sets no trim mode of its own gets the packages' default, `partial`,
 which is the setting a converted project carries in its generated project file.
 
-A full trim (`TrimMode` set to `full`) produces a program that runs as well: on `win-x64`, 269 test programs were
-published with it, and none differed from Go because of the trim. It can break .NET code beside the converted Go
-([what a trimmed publish removes](Tuning.md#what-a-trimmed-publish-removes)).
-<!-- 2026-12-27 (i9): hosted run 52024785469, stage behavioral-trim, JIT and Native AOT. 26 readings differed from Go with
-     the default trim as well, so the full trim is not their cause. -->
+A full trim (`TrimMode` set to `full`) produces a program that runs as well. That was measured on `win-x64` with
+older packages and has not been re-measured since; the hosted check measures the default.
 
 **What it costs.** With `partial`, Native AOT compiles every `go.*` assembly the program references in
 full, not only the parts the program uses. With the published 1.26.11.1 packages, on a 4-core `linux-x64` cloud
@@ -1805,12 +1802,6 @@ unless the project asks for them, which makes the publish a little faster
 <!-- 2026-11-28 (i9 seat claude/i9-aot-fold-default): the fold-off default. The 18 min 9 s reading is P3's on the
      published 1.26.11.1 packages, which predate it; no publish with the new default has been timed on that machine,
      so no figure is given. -->
-
-**From the release after 1.26.12.2** the default trim also removes unused code from golib and the `go.*` packages. On
-`win-x64` the same program's Native AOT publish went from 264 MB to 209 MB and took about a sixth less time. It is still
-large: golib keeps every function of each package class the program uses, because it finds Go methods by reflection.
-<!-- 2026-12-27 (i9 seat claude/i9-trimmable-packages): 263,602,688 -> 209,231,872 bytes without .pdb; the time is
-     docs/phase4/DATA-trim-modes.md's, 346 -> 290 s, one publish each, with the same trim asked for in another way. -->
 
 **Memory.** The compiler needs memory in proportion to the program, 13 to 15 GB for small tools such as gron and direnv. In a container it can end
 with `Insufficient memory` although memory is free: [the next entry](#in-a-container-a-native-aot-publish-can-end-with-insufficient-memory).
@@ -2028,10 +2019,9 @@ packages carry no twins, so this begins with 1.26.12.1.
   quarter slower on the same machine, whether or not it opts in to M:N. Its loop is the same code with and without
   the twins; the larger image changes where that code is placed.
 
-No setting leaves the twins out of a publish that references the `go.*` packages. The first half of the fix comes with
-the release after 1.26.12.2: the `go.*` assemblies are trimmable, so a publish leaves out package code a program never
-reaches. The twins of the package classes it does reach are still kept. The second half moves them out of the class the
-packages' extension host reads by reflection.
+No setting leaves the twins out of a publish that references the `go.*` packages. A fix is planned for a later release: the
+twins move out of the class the packages' extension host reads by reflection, and the `go.*` assemblies become trimmable, so
+that a publish leaves out the standard-library code a program never calls.
 The plan to close this gap is on the [Roadmap](Roadmap.md#closing-the-native-aot-size-gap).
 
 Tracked in [#164](https://github.com/ritchiecarroll/go2cs/issues/164).
