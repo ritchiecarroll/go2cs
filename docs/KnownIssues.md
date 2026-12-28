@@ -6469,8 +6469,9 @@ wazero that is while the program starts, in `github.com/dchest/siphash` at the f
 **Cause.** The functions are written in assembly, which go2cs does not convert. The module has them in Go too, in a file for
 the processors it has no assembly for (`//go:build !amd64`), and no `-tags` setting selects that file.
 
-**Fix.** Re-convert with a later go2cs, which takes the module's Go files for other processors
-([Assembly in a module](ConvertingAModule.md#assembly-in-a-module)).
+**Fix.** Re-convert with a later go2cs. It has a list of modules that ran beside Go, fzf, wazero and siphash among them, and
+takes their Go files for other processors by itself. For any other module that has such files, the conversion names the option
+that takes them ([Assembly in a module](ConvertingAModule.md#assembly-in-a-module)).
 
 **Workaround on 1.26.12.2.** Copy the module's folder, whose path is the `Dir` that `go list -m -json <module>` prints, into your
 project and make the files writable. In the copy, delete the `.s` files and the Go files that declare the functions without a

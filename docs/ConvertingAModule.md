@@ -308,20 +308,70 @@ explicit `-tags` replaces the default tags entirely. To convert the files a plai
 ## Assembly in a module
 
 Some packages have assembly that no build tag turns off: a file `sum_amd64.s`, and beside it a `sum_generic.go` that Go
-takes only on processors without such a file. go2cs does not convert assembly, so it converts that package from the
-files that Go chooses for a processor the module has no assembly for, and says so:
+takes only on processors without such a file. go2cs does not convert assembly. Each function written in it converts to a stub
+that throws when called, and the conversion names it ([`GO2CS2012`](DiagnosticCodes.md)).
+
+For the packages in this table, go2cs takes the other files instead: the ones that Go chooses for a processor the module has
+no assembly for. A converted program that uses the package printed what the Go program prints with its assembly, or the
+package's own tests gave what they give in Go.
+
+| Module | Packages | Versions that were run |
+|---|---|---|
+| `github.com/RoaringBitmap/roaring/v2` | its first | v2.37.0 |
+| `github.com/aead/chacha20` | `chacha` | v0.0.0-20180709150244-8b13a72661da |
+| `github.com/aead/siphash` | its first | v1.0.1 |
+| `github.com/cloudflare/bn256` | its first | v0.0.0-20260909220639-22942e3c14a0 |
+| `github.com/cockroachdb/crlib` | `crbytes` | v0.0.0-20261124235842-79757bfad8dc |
+| `github.com/dchest/siphash` | its first | v1.2.3 |
+| `github.com/dgraph-io/ristretto/v2` | `z/simd` | v2.4.2 |
+| `github.com/junegunn/fzf` | `src/algo` | v0.77.0 |
+| `github.com/kilic/bls12-381` | its first | v0.1.0 |
+| `github.com/klauspost/crc32` | its first | v1.3.0 |
+| `github.com/minio/blake2b-simd` | its first | v0.0.0-20160723061019-3f5f724cb5b1 |
+| `github.com/nspcc-dev/tzhash` | `gf127`, `tz` | v1.8.4 |
+| `github.com/petermattis/goid` | its first | v0.0.0-20261227110605-a29de45ea577 |
+| `github.com/phuslu/goid` | its first | v1.0.2 |
+| `github.com/prysmaticlabs/gohashtree` | its first | v0.0.5-beta |
+| `github.com/tetratelabs/wazero` | its first, `internal/engine/wazevo/backend/isa/amd64` | v1.8.0 |
+| `github.com/tmthrgd/go-byte-test` | its first | v0.0.0-20190904060354-2794345b9929 |
+| `github.com/tmthrgd/go-hex` | its first | v0.0.0-20190904060850-447a3041c3bc |
+| `github.com/tmthrgd/go-memset` | its first | v0.0.0-20190904060434-6fb7a21f88f1 |
+| `github.com/tmthrgd/go-popcount` | its first | v0.0.0-20190904054823-afb1ace8b04f |
+| `github.com/zeebo/blake3` | `internal/alg/compress/compress_avx512`, `internal/alg/compress/compress_sse41`, `internal/alg/hash/hash_avx2`, `internal/alg/hash/hash_avx512` | v0.3.0 |
+| `lukechampine.com/blake3` | `guts` | v1.5.3 |
+
+The log names each such package and its files:
 
 ```text
 github.com/petermattis/goid: its assembly does not convert; go2cs uses the module's portable Go files (goid_slow.go)
 ```
 
-So the program runs the module's own Go code, which is slower than its assembly and gives the same results as on such a
-processor. `runtime.GOARCH` stays the real one. A package that chooses by processor whether that assembly runs, as wazero
-does between its compiler and its interpreter, is converted from the other files too. With `-tests`, Go's `go test` runs the
-same files, and the module's `MODULE.md` lists these packages, with each exported name the other files do not have.
+So the program runs the module's own Go code, which is slower than its assembly. `runtime.GOARCH` stays the real one. A
+package that chooses by processor whether that assembly runs, as wazero does between its compiler and its interpreter, is
+converted from the other files too. With `-tests`, Go's `go test` runs the same files, and the module's `MODULE.md` lists these
+packages, with each exported name the other files do not have.
 
-go2cs takes the other files only where a program cannot tell the difference. A package keeps its target files in these cases,
-and the log gives the reason:
+### Another module's portable files
+
+For a package that is not in the table, the end of the conversion says that such files exist. To convert from them, name the
+module or the package, several with commas:
+
+```shell
+go2cs -recurse -module-portable=example.com/sum path/to/program out_root
+```
+
+`-module-portable=all` takes them for every package that has them. This is not the default because no rule can tell from a
+module's code that its portable files give the results of its assembly: a function there can compile, run and give a wrong
+answer, where the stub stops the program and names itself.
+
+So compare first. Convert the module's own tests [with `-tests`](#validate-a-converted-modules-tests) and
+`-module-portable=all`, and run Go's own `go test` as well, which uses the assembly. If both pass, the package can come into the
+table: [open an issue](https://github.com/ritchiecarroll/go2cs/issues) with the module, its version and the two results.
+
+### When go2cs keeps the target's files
+
+Another version of a module in the table can differ from the one that was run. So go2cs also checks the files, and keeps the
+target's in these cases, with the reason in the log:
 
 - something that uses the package would not compile;
 - a file for the other processor holds numbers of that machine: system calls or a page size;
@@ -332,9 +382,9 @@ and the log gives the reason:
 
 A package also keeps them where a function would have no Go body in the other files either.
 
-Each function left in assembly converts to a stub that throws when called, and the conversion names it
-([`GO2CS2012`](DiagnosticCodes.md)). `-module-portable=false` turns the choice off for every package, and so does
-`-module-safe-tag=false`.
+For a package that `-module-portable` names, the second, third and fourth case are warnings, and the package converts from its
+portable files. `-module-portable=none` turns the table off. `-module-safe-tag=false` does the same, and the packages that
+`-module-portable` names still take their portable files.
 
 ## Validate a converted module's tests
 

@@ -289,7 +289,7 @@ func main() {
 	var recurseVal recurseMode
 	commandLine.Var(&recurseVal, "recurse", clihelp.Summary("recurse"))
 	moduleSafeTagCmd := commandLine.Bool("module-safe-tag", true, clihelp.Summary("module-safe-tag"))
-	modulePortableCmd := commandLine.Bool("module-portable", true, clihelp.Summary("module-portable"))
+	modulePortableCmd := commandLine.String("module-portable", "", clihelp.Summary("module-portable"))
 	var nugetMapVals, nugetMapExcludeVals stringListFlag
 	commandLine.Var(&nugetMapVals, "nuget-map", clihelp.Summary("nuget-map"))
 	nugetMapOnlyCmd := commandLine.Bool("nuget-map-only", false, clihelp.Summary("nuget-map-only"))
@@ -399,6 +399,12 @@ func main() {
 			platformsExplicit = true
 		}
 	})
+
+	modulePortable, err := parseModulePortable(*modulePortableCmd)
+
+	if err != nil {
+		log.Fatalf("%v\n", err)
+	}
 
 	buildTags := resolveBuildTags(convertStdLib, *convertTestsCmd, recurseVal.enabled, *moduleSafeTagCmd, tagsExplicit, parseBuildTags(*buildTagsCmd))
 
@@ -607,7 +613,8 @@ func main() {
 		testAllowHandOwn:    *testAllowHandOwnCmd,
 		recurse:             recurseVal.enabled,
 		moduleOnly:          recurseVal.moduleOnly,
-		noModulePortable:    !*modulePortableCmd || !*moduleSafeTagCmd, // a plain go build selects neither
+		modulePortable:      modulePortable,
+		noPortableList:      !*moduleSafeTagCmd,
 		nugetRefs:           recurseVal.nuget,
 		nugetMap:            nugetMapOpts,
 		targetPlatform:      targetPlatforms[0],

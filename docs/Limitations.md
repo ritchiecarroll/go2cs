@@ -928,14 +928,14 @@ differences above.
 
 The [validated modules](ValidatedModules.md) page lists the modules validated so far.
 
-* **A dependency's assembly converts to methods that throw when called, unless the module has the same in Go.**
+* **A dependency's assembly converts to methods that throw when called, unless the module has the same in Go and go2cs may use it.**
   A plain `-recurse` (your module plus its dependencies) applies `safe`, `purego` and `noasm` for
   you, so a fast path behind `!purego` or `!noasm` is replaced by the library's pure-Go fallback
   ([Build tags for a module](ConvertingAModule.md#build-tags-for-a-module)). Where a file is
-  gated on the architecture alone, go2cs takes the Go files the module ships for other processors, where a
-  program cannot tell the difference ([Assembly in a module](ConvertingAModule.md#assembly-in-a-module)). A
-  package that has none, or whose constants, types or answers differ there, keeps the stubs, and the
-  conversion names each one (`warning GO2CS2012`). The portable code is slower than the assembly.
+  gated on the architecture alone, go2cs takes the Go files the module ships for other processors, for a
+  list of modules that ran beside Go and for those you name with `-module-portable`
+  ([Assembly in a module](ConvertingAModule.md#assembly-in-a-module)). Every other package keeps the stubs,
+  and the conversion names each one (`warning GO2CS2012`). The portable code is slower than the assembly.
   Where the same package already holds the answer in Go under another name, go2cs
   forwards the stub to it: zeebo/xxh3's `accumNEON` and `accumBlockNEON`, which its arm64 build calls for
   every input over 240 bytes, are forwarded to its own `accumScalar` and `accumBlockScalar`, so plain xxh3

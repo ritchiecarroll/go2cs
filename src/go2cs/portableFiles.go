@@ -35,15 +35,17 @@ import (
 // A Go function without a body is written in assembly, which go2cs does not convert: it becomes a stub that throws
 // (GO2CS2012). Many modules also hold a plain Go form of the same functions for the processors they have no assembly
 // for, and the `purego` and `noasm` tags do not always choose it: fzf's `algo` package names the processor alone. For
-// such a package -recurse chooses the files again as Go would for portableArch, a processor few modules write assembly
-// for, and converts those when every rule below holds; otherwise the package converts as before, stubs included.
+// such a package, where it is on go2cs's list or -module-portable names it (portableList.go), -recurse chooses the files
+// again as Go would for portableArch, a processor few modules write assembly for. A package of the list converts from those
+// when every rule below holds, for another version of its module can differ from the one that ran; otherwise it converts as
+// before, stubs included. For a package the option names, rules 3 and 4 only warn: whoever wrote the option has decided.
 //
 //  1. No function without a body is left that go2cs cannot answer.
 //  2. The package, and everything that imports it, type-checks as well as before. A package of the module being
 //     converted, which others can import, also keeps every exported name.
 //  3. No file that comes in only because it names that processor touches system calls or the page size: those numbers
 //     belong to another machine.
-//  4. No program can tell by a value (portableDifference). A constant, a type, a function's signature or a variable's
+//  4. No program can tell by a value (portableDifferences). A constant, a type, a function's signature or a variable's
 //     type that is exported, or that a file of both choices reads, is the same in both; an unexported bool constant may
 //     differ, for it says which form runs. And no function or variable of the portable files answers with a constant
 //     number, string or nil where the target's files compute one: a cycle counter that always answers 0 would replace a
@@ -56,10 +58,10 @@ import (
 //
 // A module can also decide in a package of its own whether that assembly runs: wazero 1.8.0 takes its interpreter for
 // every processor its compiler has no code for, in a file of its first package. So a package of the same module that
-// reaches such a stub is chosen again too, under stricter rules, since its own files do convert: every file that comes
-// in is for a processor nobody names and has no function that only panics, and no exported constant, size or name
-// changes. A package that reaches no stub keeps the target's files, whatever it holds for other processors: wazero
-// reads a file's inode on amd64 and arm64 alone, and its programs would lose it.
+// reaches such a stub is chosen again too, under stricter rules that -module-portable does not loosen, since its own
+// files do convert: every file that comes in is for a processor nobody names and has no function that only panics, and
+// no exported constant, size or name changes. A package that reaches no stub keeps the target's files, whatever it
+// holds for other processors: wazero reads a file's inode on amd64 and arm64 alone, and its programs would lose it.
 //
 // Under -tests a package's Go tests are chosen with its files, and `go test` runs with the same choice, so both sides
 // of the comparison are one program (portableTestOverlay, portableOracleOverlay).
@@ -100,6 +102,8 @@ type portablePackage struct {
 	addedTests   []string
 	removedTests []string
 	changes      []string // what differs in the package's exported constants, sizes and names
+	byName       bool     // -module-portable names it, so a rule that would refuse it only warns
+	warnings     []string // what those rules found
 }
 
 // portablePackages are the packages of this run that convert from portable files, by import path; empty for every run
@@ -596,10 +600,6 @@ func portableTestFile(dir string, name string) (selected bool, differs bool) {
 // reaches such a package. It records them in portablePackages and answers the closure as those files make it. loaded is
 // cfg's load of pattern; it comes back when nothing changes.
 func (m *ModuleConverter) usePortableModuleFiles(loaded []*packages.Package, cfg *packages.Config, pattern string) ([]*packages.Package, error) {
-	if m.options.noModulePortable {
-		return loaded, nil
-	}
-
 	selection := maps.Clone(portablePackages)
 	found := map[string]*portablePackage{}
 
@@ -628,10 +628,23 @@ func (m *ModuleConverter) usePortableModuleFiles(loaded []*packages.Package, cfg
 			follows = follows || imported.Module != nil && imported.Module.Path == pkg.Module.Path && reaches[imported.PkgPath]
 		}
 
-		portable, refusal, stubs := choosePortableFiles(pkg, follows, m.options)
+		chooser := portableChooserOf(pkg, m.options)
+		portable, refusal, stubs := choosePortableFiles(pkg, follows, chooser == portableByName, m.options)
 		reaches[pkg.PkgPath] = follows || stubs || selection[pkg.PkgPath] != nil
 
 		if selection[pkg.PkgPath] != nil || m.portableExamined[pkg.PkgPath] {
+			return
+		}
+
+		if chooser == portableNobody {
+			if portable != nil && stubs {
+				if m.portableOffers == nil {
+					m.portableOffers = map[string]portableOffer{}
+				}
+
+				m.portableOffers[pkg.PkgPath] = portableOffer{pkg.Module.Path, portable.fileNames()}
+			}
+
 			return
 		}
 
@@ -750,6 +763,10 @@ func (m *ModuleConverter) reportPortablePackages() {
 		}
 
 		fmt.Printf("%s: %s\n", path, portablePackageSentence(portablePackages[path]))
+
+		for _, difference := range portablePackages[path].warnings {
+			showWarning("%s: a program can tell its portable Go files from its assembly: %s", path, difference)
+		}
 	}
 
 	slices.SortFunc(m.portableRefusals, func(a, b portableRefusal) int { return strings.Compare(a.path, b.path) })
@@ -812,7 +829,7 @@ func (portable *portablePackage) fileNames() string {
 
 // removeReplacedOutputs removes from a package's output folder what an earlier conversion made of the target's own files
 // that the portable ones replace. The project compiles every .cs in the folder, so both would declare the same functions
-// where an output root is converted into again: after an update of go2cs, or a run with -module-portable=false. As when a
+// where an output root is converted into again: after an update of go2cs, or a run with -module-portable=none. As when a
 // file is converted again, one that carries the manual conversion marker stays.
 func removeReplacedOutputs(portable *portablePackage, packageOutputPath string) {
 	if portable == nil {
@@ -868,7 +885,7 @@ func portableModuleSection() string {
 // choosePortableFiles chooses pkg's files as for portableArch, and says whether the package has stubs. It answers nil and
 // no reason when the package needs none (go2cs answers every function without a body, and pkg does not follow a package
 // with stubs) or the module has none, and a reason when they break rule 3.
-func choosePortableFiles(pkg *packages.Package, follows bool, options Options) (portable *portablePackage, refusal string, stubs bool) {
+func choosePortableFiles(pkg *packages.Package, follows bool, byName bool, options Options) (portable *portablePackage, refusal string, stubs bool) {
 	hasAssembly := slices.ContainsFunc(pkg.OtherFiles, func(file string) bool { return strings.EqualFold(filepath.Ext(file), ".s") })
 
 	if !hasAssembly && !follows {
@@ -886,13 +903,13 @@ func choosePortableFiles(pkg *packages.Package, follows bool, options Options) (
 		return nil, "", false
 	}
 
-	portable, refusal = portableChoice(pkg, target, unanswered, options)
+	portable, refusal = portableChoice(pkg, target, unanswered, byName, options)
 
 	return portable, refusal, len(unanswered) > 0
 }
 
 // portableChoice is choosePortableFiles for a package that has the unanswered functions, or none and follows one.
-func portableChoice(pkg *packages.Package, target []portableSource, unanswered map[string]bool, options Options) (*portablePackage, string) {
+func portableChoice(pkg *packages.Package, target []portableSource, unanswered map[string]bool, byName bool, options Options) (*portablePackage, string) {
 	follows := len(unanswered) == 0
 
 	entries, err := os.ReadDir(pkg.Dir)
@@ -913,7 +930,7 @@ func portableChoice(pkg *packages.Package, target []portableSource, unanswered m
 	own := asmBuildContext(pkg.Dir, options.targetPlatform, options.buildTags)
 	own.CgoEnabled = options.parseCgoTargets
 
-	portable := &portablePackage{dir: pkg.Dir, follows: follows}
+	portable := &portablePackage{dir: pkg.Dir, follows: follows, byName: byName && !follows}
 	var sources []portableSource
 
 	for _, entry := range entries {
@@ -965,7 +982,13 @@ func portableChoice(pkg *packages.Package, target []portableSource, unanswered m
 				}
 
 				if fact := parsed[0].machineFact(); fact != "" {
-					return nil, fmt.Sprintf("%s is for another processor (%s) and %s", name, portableArch, fact)
+					broken := fmt.Sprintf("%s is for another processor (%s) and %s", name, portableArch, fact)
+
+					if !portable.byName {
+						return nil, broken
+					}
+
+					portable.warnings = append(portable.warnings, broken)
 				}
 			}
 		}
@@ -1230,7 +1253,7 @@ func (m *ModuleConverter) dropPortableWithoutTheirNames(before []*packages.Packa
 	packages.Visit(before, nil, func(pkg *packages.Package) {
 		portable := declared[pkg.PkgPath]
 
-		if found[pkg.PkgPath] == nil || pkg.ID != pkg.PkgPath || dropped[pkg.PkgPath] != "" || portable == nil || pkg.Types == nil || m.classify(pkg) != classApp {
+		if found[pkg.PkgPath] == nil || found[pkg.PkgPath].byName || pkg.ID != pkg.PkgPath || dropped[pkg.PkgPath] != "" || portable == nil || pkg.Types == nil || m.classify(pkg) != classApp {
 			return
 		}
 
@@ -1342,8 +1365,12 @@ func (m *ModuleConverter) dropPortableThatDiffer(before []*packages.Package, aft
 			return
 		}
 
-		if difference := portableDifference(was, pkg); difference != "" {
-			dropped[pkg.PkgPath] = difference
+		differences := portableDifferences(was, pkg)
+
+		if portable := found[pkg.PkgPath]; portable.byName {
+			portable.warnings = append(portable.warnings, differences...)
+		} else if len(differences) > 0 {
+			dropped[pkg.PkgPath] = differences[0]
 		} else if changes := exportedChanges(was.Types, pkg.Types); found[pkg.PkgPath].follows && len(changes) > 0 {
 			dropped[pkg.PkgPath] = changes[0]
 		}
@@ -1719,8 +1746,8 @@ func (side *portableSide) reads(files []*ast.File) map[string]bool {
 	return names
 }
 
-// portableDifference is rule 4: what a program could tell by between the target's files and the portable ones, or "".
-func portableDifference(target *packages.Package, portable *packages.Package) string {
+// portableDifferences is rule 4: what a program could tell by between the target's files and the portable ones.
+func portableDifferences(target *packages.Package, portable *packages.Package) (differences []string) {
 	was, now := newPortableSide(target, portable), newPortableSide(portable, target)
 	read, called := now.reads(now.common), now.reads(portable.Syntax)
 
@@ -1733,7 +1760,7 @@ func portableDifference(target *packages.Package, portable *packages.Package) st
 		}
 
 		if difference := portableObjectDifference(was, now, before, after); difference != "" {
-			return difference
+			differences = append(differences, difference)
 		}
 	}
 
@@ -1747,12 +1774,12 @@ func portableDifference(target *packages.Package, portable *packages.Package) st
 
 		if answer, constant := now.answer(now.functions[name], 0); constant {
 			if same, _ := was.answer(function, 0); same != answer && (function.Name.IsExported() || !was.canAnswer(function, answer)) {
-				return fmt.Sprintf("%s only returns %s there", name, answer)
+				differences = append(differences, fmt.Sprintf("%s only returns %s there", name, answer))
 			}
 		}
 	}
 
-	return ""
+	return differences
 }
 
 // portableObjectDifference compares one name that an importer, or a file of both choices, can read. An unexported one

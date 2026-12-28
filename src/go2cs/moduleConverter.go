@@ -70,6 +70,8 @@ type ModuleConverter struct {
 
 	portableRefusals []portableRefusal // packages whose portable Go files broke a rule (portableFiles.go)
 	portableExamined map[string]bool   // the same packages by import path, so none is examined twice
+
+	portableOffers map[string]portableOffer // packages with stubs whose portable Go files nobody chose, by import path
 }
 
 // NewModuleConverter creates a recursive end-user module converter.

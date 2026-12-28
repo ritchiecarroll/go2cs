@@ -9,9 +9,11 @@
 package main
 
 import (
+	"fmt"
 	"go/build"
 	"go/version"
 	"io"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -120,6 +122,16 @@ func Loops() (all []func() int) {
 	"dep/unsupported/fast_other.go": "//go:build !ARCH\n\npackage unsupported\n\nfunc Fast() bool { return false }\n",
 }
 
+// listPortable puts packages of a fixture's module on go2cs's list for one test, as if they had run beside Go.
+func listPortable(t *testing.T, module string, packages ...string) {
+	t.Helper()
+
+	previous := portableModules
+	portableModules = maps.Clone(previous)
+	portableModules[module] = portableListed{versions: []string{"v0.0.0"}, packages: packages}
+	t.Cleanup(func() { portableModules = previous })
+}
+
 // TestPortableDifference is rule 4, one package per case: the target's own file, the portable one, and the file of both.
 // The first cases are forms that printed another number than Go with exit code 0.
 func TestPortableDifference(t *testing.T) {
@@ -174,6 +186,8 @@ func TestPortableDifference(t *testing.T) {
 			write("one_PROCESSOR.s", "")
 			write("one_other.go", "//go:build !PROCESSOR\n\npackage one\n\n"+test.portable)
 
+			listPortable(t, "example.test/one", "")
+
 			options := godebugTestOptions()
 			options.recurse = true
 			options.targetPlatform = runtime.GOOS + "/" + runtime.GOARCH
@@ -203,6 +217,8 @@ func TestPortableFilesKeepTheTargetsNumbers(t *testing.T) {
 	const common = "package g\n\nfunc Sum(b []byte) uint64 { return sum(b) }\nfunc Pad(n int) int { return (n + BlockSize - 1) / BlockSize * BlockSize }\nfunc Chunks(n int) int { return (n + chunk - 1) / chunk }\n"
 	const probe = "func probe() uint64 { return uint64(len(Arch)) }\n"
 
+	listPortable(t, "example.com/app", "g", "h")
+
 	out, stdout, _ := convertModuleFiles(t, map[string]string{
 		"app/go.mod": "module example.com/app\n\ngo 1.24\n",
 		"app/main.go": "package main\n\nimport (\n\t\"fmt\"\n\t\"runtime\"\n\t\"unsafe\"\n\n\t\"example.com/app/g\"\n\t\"example.com/app/h\"\n)\n\n" +
@@ -228,6 +244,158 @@ func TestPortableFilesKeepTheTargetsNumbers(t *testing.T) {
 		if !fileExists(filepath.Join(folder, name+"_amd64.cs")) || fileExists(filepath.Join(folder, name+"_other.cs")) {
 			t.Errorf("%s must convert from the target's files", name)
 		}
+	}
+}
+
+// unlisted are packages whose portable files give other numbers than their assembly in forms the rules do not see: P3's
+// reading of the seat before the list (PF03 and PF04 of 2026-12-28). A program that only reads one of them would print
+// another number with exit code 0, where the assembly stub stops and names itself.
+var unlisted = map[string]string{
+	"app/go.mod": "module example.com/app\n\ngo 1.24\n",
+	"app/main.go": "package main\n\nimport (\n\t\"example.com/app/argument\"\n\t\"example.com/app/invalid\"\n\t\"example.com/app/lines\"\n\t\"example.com/app/stored\"\n\t\"example.com/app/switched\"\n)\n\n" +
+		"func main() {\n\tprintln(stored.Pad(100), stored.Sum(nil), invalid.Valid(nil), lines.Sum(nil), argument.Update(1, nil), switched.Sum(nil))\n}\n",
+
+	// The width is a constant in one choice and a variable that init stores in the other.
+	"app/stored/stored.go":       "package stored\n\nfunc Sum(b []byte) uint64 { return sum(b) }\nfunc Pad(n int) int { return (n + width - 1) / width * width }\n",
+	"app/stored/stored_amd64.go": "package stored\n\nconst width = 64\n\nfunc sum(b []byte) uint64\n",
+	"app/stored/stored_amd64.s":  "",
+	"app/stored/stored_other.go": "//go:build !amd64\n\npackage stored\n\nvar width int\n\nfunc init() { width = 16 }\n\nfunc sum(b []byte) (s uint64) {\n\tfor _, x := range b {\n\t\ts += uint64(x)\n\t}\n\n\treturn s\n}\n",
+
+	// `false` is this function's answer, not a word for "not supported".
+	"app/invalid/invalid.go":       "package invalid\n\nimport \"runtime\"\n\nfunc Valid(b []byte) bool { return runtime.GOARCH != \"amd64\" || validAsm(b) }\n",
+	"app/invalid/invalid_amd64.go": "package invalid\n\nfunc validAsm(b []byte) bool\n",
+	"app/invalid/invalid_amd64.s":  "",
+	"app/invalid/invalid_other.go": "//go:build !amd64\n\npackage invalid\n\nfunc validAsm(b []byte) bool { return false }\n",
+
+	// A stub of two lines, and one that hands its argument back.
+	"app/lines/lines.go":             "package lines\n\nimport \"runtime\"\n\nfunc Sum(b []byte) uint64 {\n\tif runtime.GOARCH == \"amd64\" {\n\t\treturn sumAsm(b)\n\t}\n\n\treturn uint64(len(b))\n}\n",
+	"app/lines/lines_amd64.go":       "package lines\n\nfunc sumAsm(b []byte) uint64\n",
+	"app/lines/lines_amd64.s":        "",
+	"app/lines/lines_other.go":       "//go:build !amd64\n\npackage lines\n\nfunc sumAsm(b []byte) uint64 {\n\tvar s uint64\n\treturn s\n}\n",
+	"app/argument/argument.go":       "package argument\n\nimport \"runtime\"\n\nfunc Update(crc uint32, p []byte) uint32 {\n\tif runtime.GOARCH == \"amd64\" {\n\t\treturn updateAsm(crc, p)\n\t}\n\n\treturn crc + uint32(len(p))\n}\n",
+	"app/argument/argument_amd64.go": "package argument\n\nfunc updateAsm(crc uint32, p []byte) uint32\n",
+	"app/argument/argument_amd64.s":  "",
+	"app/argument/argument_other.go": "//go:build !amd64\n\npackage argument\n\nfunc updateAsm(crc uint32, p []byte) uint32 { return crc }\n",
+
+	// A switch that another package sets.
+	"app/switched/switched.go":       "package switched\n\nfunc Sum(b []byte) uint64 {\n\tif UseAsm {\n\t\treturn sumFast(b)\n\t}\n\n\treturn uint64(len(b))\n}\n",
+	"app/switched/switched_amd64.go": "package switched\n\nvar UseAsm = true\n\nfunc sumFast(b []byte) uint64\n",
+	"app/switched/switched_amd64.s":  "",
+	"app/switched/switched_other.go": "//go:build !amd64\n\npackage switched\n\nvar UseAsm = false\n\nfunc sumFast(b []byte) uint64 { return 0 }\n",
+}
+
+// A package that nobody chose keeps the target's files and its stubs, and the end of the run names the option for it.
+func TestPortableFilesOnlyWhereChosen(t *testing.T) {
+	names := []string{"argument", "invalid", "lines", "stored", "switched"}
+
+	out, stdout, stderr := convertModuleFiles(t, unlisted)
+	want := "\nPackages above whose module also has Go files for such functions, meant for processors it has no assembly for:\n"
+
+	for _, name := range names {
+		want += "  example.com/app/" + name + ": " + name + "_other.go\n"
+		folder := filepath.Join(out, "src", "example.com", "app", name)
+
+		if !fileExists(filepath.Join(folder, name+"_amd64.cs")) || fileExists(filepath.Join(folder, name+"_other.cs")) {
+			t.Errorf("%s must convert from the target's files", name)
+		}
+	}
+
+	want += "go2cs has not compared them with the assembly. To convert from them: -module-portable=example.com/app\n"
+
+	if !strings.Contains(stdout, want) || strings.Contains(stdout, "go2cs uses the module's portable Go files") {
+		t.Errorf("the run must end with %q:\n%s", want, stdout)
+	}
+
+	if stubs := strings.Count(stderr, diagnosticAsmStubUnforwarded); stubs != len(names) {
+		t.Errorf("%d warnings of a function without a body, want %d:\n%s", stubs, len(names), stderr)
+	}
+}
+
+// -module-portable takes a module's packages, one package or every one, and the rules that would refuse one warn.
+func TestPortableFilesByName(t *testing.T) {
+	const stored = "example.com/app/stored: its assembly does not convert; go2cs uses the module's portable Go files (stored_other.go)"
+	const numbers = "example.com/app/numbers: a program can tell its portable Go files from its assembly: "
+
+	files := maps.Clone(unlisted)
+	files["app/main.go"] = strings.ReplaceAll(files["app/main.go"], "import (\n", "import (\n\t_ \"example.com/app/numbers\"\n")
+	files["app/numbers/numbers_amd64.go"] = "package numbers\n\nconst BlockSize = 64\nconst Lanes = 8\n\nfunc Ticks() uint64\n"
+	files["app/numbers/numbers_amd64.s"] = ""
+	files["app/numbers/numbers_other.go"] = "//go:build !amd64\n\npackage numbers\n\nconst BlockSize = 16\nconst Lanes = 1\n\nfunc Ticks() uint64 { return 0 }\n"
+
+	for _, test := range []struct {
+		value    string
+		packages int
+	}{{"all", 6}, {"example.com/app", 6}, {"example.com/app/stored", 1}, {"example.com/app/stored,example.com/app/numbers", 2}, {"example.com/ap", 0}, {"none", 0}} {
+		t.Run(test.value, func(t *testing.T) {
+			_, stdout, stderr := convertModuleFiles(t, files, func(options *Options) {
+				names, err := parseModulePortable(test.value)
+
+				if err != nil {
+					t.Fatal(err)
+				}
+
+				options.modulePortable = names
+			})
+
+			if len(portablePackages) != test.packages || strings.Contains(stdout, stored) != (test.packages > 0) {
+				t.Errorf("%d packages converted from portable files, want %d:\n%s", len(portablePackages), test.packages, stdout)
+			}
+
+			for _, warning := range []string{"BlockSize is 16 there and 64 here", "Lanes is 1 there and 8 here", "Ticks only returns 0 there"} {
+				if strings.Contains(stderr, numbers+warning) != (test.packages > 1) {
+					t.Errorf("the warning %q must stand exactly where the option names numbers:\n%s", warning, stderr)
+				}
+			}
+		})
+	}
+
+	for _, value := range []string{"true", "false", "all,example.com/app", "none,all"} {
+		if _, err := parseModulePortable(value); err == nil {
+			t.Errorf("-module-portable=%s must be refused", value)
+		}
+	}
+}
+
+// TestPortableListIsDocumented compares go2cs's list with the page's table, which says what ran beside Go.
+func TestPortableListIsDocumented(t *testing.T) {
+	page, err := os.ReadFile(filepath.Join("..", "..", "docs", "ConvertingAModule.md"))
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var rows []string
+
+	for line := range strings.Lines(string(page)) {
+		if strings.HasPrefix(line, "| `") {
+			rows = append(rows, strings.TrimRight(line, "\r\n"))
+		}
+	}
+
+	var want []string
+
+	for _, module := range slices.Sorted(maps.Keys(portableModules)) {
+		listed := portableModules[module]
+
+		if len(listed.versions) == 0 || len(listed.packages) == 0 {
+			t.Errorf("%s names no version or no package", module)
+		}
+
+		packages := make([]string, 0, len(listed.packages))
+
+		for _, name := range listed.packages {
+			if name == "" {
+				packages = append(packages, "its first")
+			} else {
+				packages = append(packages, "`"+name+"`")
+			}
+		}
+
+		want = append(want, fmt.Sprintf("| `%s` | %s | %s |", module, strings.Join(packages, ", "), strings.Join(listed.versions, ", ")))
+	}
+
+	if !slices.Equal(rows, want) {
+		t.Errorf("docs/ConvertingAModule.md's table must be:\n%s\nit is:\n%s", strings.Join(want, "\n"), strings.Join(rows, "\n"))
 	}
 }
 
@@ -264,6 +432,7 @@ func TestPortableFilesReplaceAssembly(t *testing.T) {
 	}
 
 	options, moduleDir := portableTestModule(t)
+	listPortable(t, "example.test/dep", "complete", "fewer", "partial", "lacking", "numbers", "pagesize", "gotsc", "tsc", "refused", "unsupported")
 
 	// An earlier conversion's output of the target's own files goes, and a file written by hand stays.
 	stale := filepath.Join(options.recurseOutputRoot, "pkg", "example.test", "dep", "complete", "count_"+runtime.GOARCH+".cs")
@@ -377,7 +546,7 @@ func TestTestsRecurseRunsPortableFiles(t *testing.T) {
 	}
 
 	outRoot := filepath.Join(root, "out")
-	output, err := runTestsRecurseAction(t, "all", filepath.Join(root, "prog"), outRoot)
+	output, err := runTestsRecurseAction(t, "all", filepath.Join(root, "prog"), outRoot, "-module-portable=all")
 
 	if err != nil || !strings.Contains(output, "Validated 2 tests against go test") {
 		t.Errorf("the program's two tests were not validated against go test: %v\n%s", err, output)
@@ -394,14 +563,15 @@ func TestPortableFilesOff(t *testing.T) {
 	}
 
 	options, moduleDir := portableTestModule(t)
-	options.noModulePortable = true
+	listPortable(t, "example.test/dep", "complete", "fewer")
+	options.modulePortable = []string{portableNone}
 
 	if _, err := NewModuleConverter(options).loadClosure(moduleDir); err != nil {
 		t.Fatal(err)
 	}
 
 	if len(portablePackages) != 0 {
-		t.Errorf("-module-portable=false still changed %v", portablePackages)
+		t.Errorf("-module-portable=none still changed %v", portablePackages)
 	}
 }
 
@@ -412,6 +582,7 @@ func TestPortableFilesOfATestedPackage(t *testing.T) {
 	}
 
 	options, moduleDir := portableTestModule(t)
+	listPortable(t, "example.test/dep", "complete", "fewer", "refused", "unsupported")
 	dependencyDir := filepath.Join(filepath.Dir(moduleDir), "dep")
 	writeModuleFile(t, filepath.Join(dependencyDir, "complete", "count_test.go"), "package complete\n\nimport \"testing\"\n\nfunc TestCount(t *testing.T) { Count(1) }\n")
 	writeModuleFile(t, filepath.Join(dependencyDir, "refused", "open_"+runtime.GOARCH+".go"), "package refused\n\nconst direct = 1\n\nfunc Open() error\n")
@@ -527,6 +698,7 @@ func TestPortableFilesFollowAssembly(t *testing.T) {
 		{"a panic alone", "func Engine(x uint64) string { panic(\"no engine\") }\n", false, line + ", and the module's portable Go files are not used: Engine only panics there"},
 	} {
 		t.Run(test.name, func(t *testing.T) {
+			listPortable(t, "example.com/asmlib", "", "stat", "internal/bits")
 			files := followFixture()
 			files["asmlib/engine_others.go"] = "//go:build !amd64\n\npackage asmlib\n\n" + test.others
 			out, stdout, stderr := convertModuleFiles(t, files)
@@ -565,6 +737,8 @@ func TestPortableFilesOfATestClosure(t *testing.T) {
 	}
 
 	isolateConverterPathGlobals(t)
+	listPortable(t, "example.com/asmlib", "", "internal/bits")
+	listPortable(t, "example.com/app", "")
 
 	files := followFixture()
 	files["app/main.go"] = "package main\n\nfunc main() { println(half(4)) }\n"
