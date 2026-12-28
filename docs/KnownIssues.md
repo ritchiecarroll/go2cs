@@ -1432,7 +1432,7 @@ the Windows build in `lib/`. A build resolves its platform the way .NET does at 
   first package without a folder for it.
 - **`GO2CS3004`, a warning**, on a Windows platform the packages do not ship (`win-arm64`): the Windows build is
   that operating system's, so the program runs. What Go decides by architecture when the package was converted
-  follows `amd64`.
+  follows `amd64`. A project that go2cs converted does not give the warning, and runs all the same.
 
 A cross-build for a shipped platform from an unshipped host is not affected: it names its platform with
 `-r <rid>` (`RuntimeIdentifier`), and that platform has its folder.
