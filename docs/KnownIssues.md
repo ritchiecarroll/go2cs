@@ -11217,3 +11217,31 @@ Where the interface needs methods of more than one embedded type, or a type asse
      build with the published 1.26.12.2 and 1.26.11.1, and the three workarounds equal go1.26.12 with both, linux/amd64. The converter's adapter
      routes asked for a named type (src/go2cs/interfaceConversion.go); src/go2cs/foreignUnnamedStruct.go is the route for these. Guards: behavioral row
      ForeignUnnamedStructInterface, TestAnInternalTestAdaptsThePackagesUnnamedStruct. -->
+
+## <a id="prometheus-memory-metrics-and-runtime-metrics-read-0"></a>Prometheus' `go_memstats_` metrics and the memory metrics of `runtime/metrics` read 0 {#prometheus-memory-metrics-and-runtime-metrics-read-0}
+
+**Symptom.** A program that serves metrics with `github.com/prometheus/client_golang` reports 0 for nearly all of `go_memstats_*`, such as
+`go_memstats_heap_alloc_bytes`, `go_memstats_alloc_bytes_total` and `go_memstats_sys_bytes`, and for `go_threads`. There is **no
+message**. The client's default collector reads them, so every such program has them. `metrics.Read` of the package `runtime/metrics` gives 0 in
+the same way for `/memory/classes/...`, `/gc/heap/allocs:bytes`, `/gc/heap/allocs:objects` and `/gc/cycles/total:gc-cycles`.
+
+Right are `go_goroutines`, `go_gc_duration_seconds`, `go_memstats_last_gc_time_seconds`, all `process_*` metrics, among them
+`process_resident_memory_bytes`, and every metric of your own.
+
+**Cause.** Go's runtime counts these in its own memory allocator, and a converted program uses .NET's. `runtime.ReadMemStats` asks .NET and
+gives real numbers for `Alloc`, `HeapAlloc`, `TotalAlloc`, `Sys`, `HeapReleased` and `NumGC`; `runtime/metrics`, which the Prometheus client reads,
+still asks the counters that nothing fills.
+
+**Workaround.** Watch `process_resident_memory_bytes`, or register a metric of your own over `runtime.ReadMemStats`:
+
+```go
+prometheus.MustRegister(prometheus.NewGaugeFunc(prometheus.GaugeOpts{Name: "app_heap_alloc_bytes"}, func() float64 {
+	var ms runtime.MemStats
+	runtime.ReadMemStats(&ms)
+	return float64(ms.HeapAlloc)
+}))
+```
+<!-- 2026-12-28 (C2), found by client_golang v1.25.0's own tests (TestMemStatsEquivalence; 577 of its 578 tests equal Go with the state for the next
+     release). A program that gathers the default registry, beside go1.26.12, linux/amd64, with the published 1.26.12.2: 20 of its 22 go_memstats_ metrics are
+     0 where none is in Go, and go_threads. The workaround was run with it. With 1.26.11.1 the client does not build. The divergence between ReadMemStats and
+     runtime/metrics is stated in src/core/runtime/managed_impl.cs at readMetricsManaged, ratified on 2026-08-21 until a consumer needs it. -->
