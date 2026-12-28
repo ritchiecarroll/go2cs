@@ -7,6 +7,7 @@
 using System;
 using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
+using System.Runtime.CompilerServices;
 using go.golib;
 
 namespace go;
@@ -39,6 +40,7 @@ public static partial class builtin
         DynamicallyAccessedMemberTypes.PublicFields |
         DynamicallyAccessedMemberTypes.NonPublicFields
     )] T>(this object target, params ReadOnlySpan<nint> dims) =>
+        dims.IsEmpty && AssertHit(target, out T hit) ? hit :
         SizedAssert(target, default, dims, out T value) ? value : throw RuntimeErrorPanic.TypeAssertion(typeof(object), target, typeof(T), dims.IsEmpty ? null : dims.ToArray(), null);
 
     /// <summary>
@@ -68,13 +70,14 @@ public static partial class builtin
     /// <param name="dims">The asserted type's array lengths, outermost first.</param>
     /// <returns>Tuple of the value, or the zero value of the asserted length, and success boolean.</returns>
     [EditorBrowsable(EditorBrowsableState.Never)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static (T, bool) _<[DynamicallyAccessedMembers(
         DynamicallyAccessedMemberTypes.PublicMethods |
         DynamicallyAccessedMemberTypes.PublicConstructors |
         DynamicallyAccessedMemberTypes.PublicFields |
         DynamicallyAccessedMemberTypes.NonPublicFields
     )] T>(this object target, bool _, params ReadOnlySpan<nint> dims) =>
-        SizedAssert(target, default, dims, out T value) ? (value, true) : (SizedZero<T>(dims), false);
+        dims.IsEmpty ? UnsizedAssert(target, out T value) ? (value, true) : (value, false) : target._<T>(_, default, dims);
 
     /// <summary>
     /// Attempts type assert of <paramref name="target"/> as <typeparamref name="T"/>, whose Go array lengths are <paramref name="dims"/>.
@@ -85,19 +88,14 @@ public static partial class builtin
     /// <param name="dims">The asserted type's array lengths, outermost first.</param>
     /// <returns><c>true</c> if type assertion was successful; otherwise, <c>false</c>.</returns>
     [EditorBrowsable(EditorBrowsableState.Never)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool _<[DynamicallyAccessedMembers(
         DynamicallyAccessedMemberTypes.PublicMethods |
         DynamicallyAccessedMemberTypes.PublicConstructors |
         DynamicallyAccessedMemberTypes.PublicFields |
         DynamicallyAccessedMemberTypes.NonPublicFields
-    )] T>(this object target, out T value, params ReadOnlySpan<nint> dims)
-    {
-        if (SizedAssert(target, default, dims, out value))
-            return true;
-
-        value = SizedZero<T>(dims);
-        return false;
-    }
+    )] T>(this object target, out T value, params ReadOnlySpan<nint> dims) =>
+        dims.IsEmpty ? UnsizedAssert(target, out value) : target._<T>(out value, default, dims);
 
     /// <summary>
     /// Type asserts <paramref name="target"/> as <typeparamref name="T"/>, whose Go array lengths are <paramref name="dims"/>.
@@ -174,6 +172,23 @@ public static partial class builtin
             return true;
 
         value = SizedZero<T>(dims);
+        return false;
+    }
+
+    // The assertion of generic code, `x._<T>(ᐧ, [])`: no lengths are given, which the compiler sees where the call is written, so
+    // it answers in place, as the plain forms do. A value that reflect built over a defined interface type is no T and refuses.
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static bool UnsizedAssert<[DynamicallyAccessedMembers(
+        DynamicallyAccessedMemberTypes.PublicMethods |
+        DynamicallyAccessedMemberTypes.PublicConstructors |
+        DynamicallyAccessedMemberTypes.PublicFields |
+        DynamicallyAccessedMemberTypes.NonPublicFields
+    )] T>(object? target, out T value)
+    {
+        if (AssertHit(target, out value) || TryTypeAssert(target, out value))
+            return true;
+
+        value = GoZeroUnchecked<T>();
         return false;
     }
 
