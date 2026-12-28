@@ -117,10 +117,10 @@ partial class runtime_package
     public static uint32 GoLinknameCheaprand() => (uint32)System.Random.Shared.NextInt64(1L << 32);
 
     /// <summary><c>runtime.cheaprand64</c>: 63 random bits.</summary>
-    public static int64 GoLinknameCheaprand64() => (int64)GoLinknameCheaprand() << 31 ^ (int64)GoLinknameCheaprand();
+    public static int64 GoLinknameCheaprand64() => System.Random.Shared.NextInt64();
 
     /// <summary><c>runtime.cheaprandn</c>: a random number below <paramref name="n"/>, and 0 for 0.</summary>
-    public static uint32 GoLinknameCheaprandn(uint32 n) => (uint32)(((uint64)GoLinknameCheaprand() * n) >> 32);
+    public static uint32 GoLinknameCheaprandn(uint32 n) => (uint32)System.Random.Shared.NextInt64(n);
 
     /// <summary><c>runtime.wakep</c>: starts an M for an idle P. Every goroutine here has its thread already.</summary>
     public static void GoLinknameWakep() { }

@@ -4,6 +4,17 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // Use of this source code is governed by a BSD-style license
 // that can be found in the LICENSE file.
+//
+// This file is derived from or inspired by Go, whose notice it carries (license of record:
+// LICENSES/BSD-3-Clause.txt):
+//
+// Copyright 2010 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+//
+// PROVENANCE, part by part:
+// - GoLinknameShlVU, GoLinknameAddMulVVW: DERIVED FROM src/math/big/arith_decl.go, Go 1.26.12, funcs shlVU, addMulVVW. Go's bodies.
+// - The rest: original go2cs code, one call each.
 
 // go2cs HAND-OWNED: the bodies that a module's //go:linkname pull of a math/big word loop forwards to (the converter's
 // linknamePullBodies, linknamePulls.go). Go keeps these seven linkable for github.com/remyoudompheng/bigfft, which

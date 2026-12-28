@@ -18,6 +18,7 @@ own crypto/internal/boring/sig/sig_impl.cs
 own crypto/internal/constanttime/constant_time_impl.cs
 own crypto/internal/fips140/nistec/fiat/p256_impl.cs
 own crypto/rand/rand_impl.cs
+own crypto/tls/linkname_impl.cs
 own crypto/x509/internal/macos/darwin/corefoundation_impl.cs
 own embed/embed_impl.cs
 own hash/crc32/arm64/crc32_arm64_impl.cs
@@ -51,6 +52,8 @@ own math/math_impl.cs
 own math/rand/rand_impl.cs
 own math/rand/v2/rand_impl.cs
 own net/dnsclient_impl.cs
+own net/http/linkname_impl.cs
+own net/url/linkname_impl.cs
 own os/deadline_prepay_impl.cs
 own os/linux/pidfd_linux_impl.cs
 own os/proc_impl.cs
