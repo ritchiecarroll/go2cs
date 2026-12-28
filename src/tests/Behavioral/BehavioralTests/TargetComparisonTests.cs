@@ -1951,6 +1951,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckHeaderStoreCommits() => CheckTarget("HeaderStoreCommits");
 
     [TestMethod]
+    public void CheckHeaderStoresHandedOn() => CheckTarget("HeaderStoresHandedOn");
+
+    [TestMethod]
     public void CheckHeapFoldShapes() => CheckTarget("HeapFoldShapes");
 
     [TestMethod]

@@ -2864,7 +2864,7 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 						// Check if it's a receiver or parameter pointer variable
 						if selVar, ok := obj.(*types.Var); ok {
 							// If it's a receiver, skip dereferencing
-							if v.currentFuncSignature.Recv() == selVar && !v.pointerParamIsBoxedLocal(selVar) {
+							if v.currentFuncSignature.Recv() == selVar && !v.pointerParamIsLocal(selVar) {
 								return fmt.Sprintf("%s.%s", v.convExpr(selectorExpr.X, nil), v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr)))
 							}
 

@@ -256,9 +256,7 @@ internal static void interfaces() {
     fmt.Println("nil:", i == nil);
 }
 
-internal static void setData(ж<eface> eʗp, @unsafe.Pointer data) {
-    ref var e = ref heap(eʗp, out var Ꮡe);
-
+internal static void setData(ж<eface> e, @unsafe.Pointer data) {
     e.data = data;
     global::go.golib.HeaderStore.Commit(e);
 }

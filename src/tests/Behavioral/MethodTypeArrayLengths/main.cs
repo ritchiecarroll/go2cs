@@ -76,12 +76,11 @@ partial struct Box<T> {
     internal T last;
 }
 
-public static error Keep<T>(this ref Box<T> b, /*[2]*/ array<T> args, ж<T> Ꮡreply) {
+public static error Keep<T>(this ref Box<T> b, /*[2]*/ array<T> args, ж<T> reply) {
     args = args.Clone();
-    ref var reply = ref Ꮡreply.DerefOrNull();
 
     assign(ref b.last, args[1]);
-    assign(ref reply, b.last);
+    assign(reply, b.last);
     return default;
 }
 

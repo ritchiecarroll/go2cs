@@ -204,16 +204,15 @@ internal static void clear⁔<A, T>(/*this*/ ref holder<A, T> h)
     where A : /* ~[2]T */ IArray<T>, new()
 { assign(ref h.v, builtin.ArrayToType<A, T>(new T[]{}.array(2))); }
 
-internal static A reset⁔<A, T>(/*this*/ ref holder<A, T> h, ж<A> Ꮡp, slice<A> s, A a)
+internal static A reset⁔<A, T>(/*this*/ ref holder<A, T> h, ж<A> p, slice<A> s, A a)
     where A : /* ~[2]T */ IArray<T>, new()
 {
     a = a.ΔCopy();
-    ref var p = ref Ꮡp.DerefOrNull();
 
-    ref var pᴛ1 = ref p;
+    var pᴛ1 = p;
     ref var sᴛ1 = ref s[0];
     (var pᴛ2, var sᴛ2) = (builtin.ArrayToType<A, T>(new T[]{}.array(2)), builtin.ArrayToType<A, T>(new T[]{}.array(2)));
-    assign(ref pᴛ1, pᴛ2);
+    assign(pᴛ1, pᴛ2);
     assign(ref sᴛ1, sᴛ2);
     assign(ref a, builtin.ArrayToType<A, T>(new T[]{}.array(2)));
     return a;

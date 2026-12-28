@@ -15,13 +15,9 @@ internal static ж<T> conv<T>(ж<T> v)
     return q;
 }
 
-internal static void setVia<T>(ж<T> Ꮡp, T v)
+internal static void setVia<T>(ж<T> p, T v)
     /* where P : *T (erased: P renders as ж<T>) */
-{
-    ref var p = ref Ꮡp.DerefOrNull();
-
-    assign(ref p, v);
-}
+{ assign(p, v); }
 
 internal static (bool, bool, bool, bool) sameAndBox<T>(ж<T> v, ж<T> w)
     /* where P : *T (erased: P renders as ж<T>) */
@@ -52,13 +48,9 @@ internal static ж<T> countDown<T>(nint n, ж<T> p)
 }
 // type ptrTo[T any] = *T
 
-internal static void storeVia<T>(ж<T> Ꮡp, T v)
+internal static void storeVia<T>(ж<T> p, T v)
     /* where P : *T (erased: P renders as ж<T>) */
-{
-    ref var p = ref Ꮡp.DerefOrNull();
-
-    assign(ref p, v);
-}
+{ assign(p, v); }
 
 internal static void erasedValues() {
     ref var c = ref heap<cell>(new cell(v: 1), out var Ꮡc);
