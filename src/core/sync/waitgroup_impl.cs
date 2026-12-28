@@ -27,6 +27,13 @@ namespace go;
 using static sync_package;
 
 partial class sync_package {
+
+// PUBLIC SURFACE: up to 1.26.12.2 the state was not in Go's fields, and reflect.DeepEqual had to ask for it here. Now the fields
+// hold it, and the answer is Go's == over them: every field of a WaitGroup is a number or empty, so == and DeepEqual agree.
+public partial struct WaitGroup : IGoDeepEquatable {
+    bool IGoDeepEquatable.GoDeepEquals(object other) => Equals(other);
+}
+
 } partial class syncᴛWaitGroup {
 
 // The M:N twin of Wait, which a twinned program's twin awaits (M:N scheduler, opt-in: GoTwins=true and GO2CS_MN=1; inert
