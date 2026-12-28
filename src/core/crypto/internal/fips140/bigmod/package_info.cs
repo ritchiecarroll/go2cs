@@ -69,7 +69,6 @@ using System.Runtime.CompilerServices;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("crypto/internal/fips140/bigmod/nat.go", "nat.cs", "ACFGzICYtIKCABIssoKosoKUgoKCgpSCgoKosoKCpoKCAAIQ8oKClKjWgoKUlKjCgoKssq7igoKigoKCgpSUgqYABhIACQKCgpSClAAGEAAIAoKCyoKUgqqigpSmgpKCooKUgoKUgpSs0oKCAAIQAAgEgoKUgoKUrMSClIKClKzEgpSCpoKClAACEgAIAoKCqJKClKiSgoKCgoKUgpQAAhAACASCgpSCgrgAAhAACQSCgpSCgpQAAhAACQSCgpSClAACEAAJBIKClIKUAAIQAAgEgpSClIKCpoKCgqaCgriu1IKUgoKmrLKmgoKUABIqsoKCgriUggAKFriCgpSCyoKCgoK4rgAKDoKClAACENKCrsKCgoKC1OaCgoKUgoKClKiSqJKotoKCAAIQAAgCpoKCggAIEoKCgoKCgoKCypQAAhQACwLcpoKClIKCpoKClKzSrNIAAhwADQKCpoIAAhIACQKUgoKCrLKCpgACEgAIAoKCAAIUAAsGrviCggACFAALAoKCgpSmgoKUnMKCABImgsrcggALGIL+goKCgoKCgoKUgraCgoKCgoKCgpSCtoKCgoKCgoKClIK2AAIQ8oKCgqaCgoKClAACEgAKAqaCpoKClKaCgpSmgrjKgoKClKSCgoKUpIKCgpQAAxgACwKCAAcQ3IKCpoKCgoKCpoKCgqaCgriCuAACEgAIAoLKgoKCgoKmAAIWAAoCgoKUgpSuwoKClAAIEAAiMoKUgqaCgpSCgoKCggAOHqaCgoKClIKCyoK4goKCgpSCpoKCgpSCuILMkoKUgoKClAAEFNKCpoKCpA==", "", "", "1095=NewNat/1/15/2,NewNat/2/15/2,NewNat/3/15/2,NewNat/4/15/2,NewNat/5/15/2,NewNat/6/15/3,NewNat/7/15/3,NewNat/8/15/3,NewNat/9/15/3,NewNat/10/15/3,NewNat/11/15/4,NewNat/12/15/4,NewNat/13/15/4,NewNat/14/15/4,NewNat/15/15/4")]
-[assembly: GoPositionMap("crypto/internal/fips140/bigmod/nat_noasm.go", "nat_noasm.cs", "AAoWgqaCpoI=")]
 // </GoSourcePositionMaps>
 
 namespace go.crypto.@internal.fips140;

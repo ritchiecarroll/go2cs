@@ -338,21 +338,19 @@ public class FieldAccessGenerator : ISourceGenerator
 
     /// <summary>
     /// Whether <paramref name="type"/> is shaped as a Go interface header, as golib's InterfaceHeaderBox requires: an
-    /// <c>unsafe.Pointer</c> Type word, or a pointer to an itab of exactly two <c>unsafe.Pointer</c> fields, then an
-    /// <c>unsafe.Pointer</c> Data word. A blank field is left to golib, which knows whether its array is empty.
+    /// <c>unsafe.Pointer</c> or <c>uintptr</c> Type word, or a pointer to an itab or to a type (golib leaves an <c>*abi.Type</c>
+    /// out), then an <c>unsafe.Pointer</c> Data word. A blank field is left to golib, which knows whether its array is empty.
     /// </summary>
     internal static bool IsInterfaceHeaderShaped(INamedTypeSymbol type)
     {
         IFieldSymbol[] fields = InstanceFields(type).Where(field => field.Name.Trim('_').Length > 0).ToArray();
 
-        return fields.Length == 2 && IsPointerWord(fields[1].Type) && (IsPointerWord(fields[0].Type) || IsItabPointer(fields[0].Type));
+        return fields.Length == 2 && IsPointerWord(fields[1].Type) && (IsPointerWord(fields[0].Type) || IsNumberWord(fields[0].Type) || IsTypePointer(fields[0].Type));
     }
 
-    // A ж<S>, S a struct of exactly two unsafe.Pointer fields.
-    private static bool IsItabPointer(ITypeSymbol type) =>
-        type is INamedTypeSymbol { Name: PointerPrefix, TypeArguments.Length: 1 } pointer &&
-        pointer.TypeArguments[0] is INamedTypeSymbol { TypeKind: TypeKind.Struct } itab &&
-        InstanceFields(itab).ToArray() is { Length: 2 } words && words.All(word => IsPointerWord(word.Type));
+    // A ж<S>.
+    private static bool IsTypePointer(ITypeSymbol type) =>
+        type is INamedTypeSymbol { Name: PointerPrefix, TypeArguments.Length: 1 } pointer && pointer.TypeArguments[0].ToDisplayString() != "go.@internal.abi_package.Type";
 
     private static IEnumerable<IFieldSymbol> InstanceFields(INamedTypeSymbol type) =>
         type.GetMembers().OfType<IFieldSymbol>().Where(field => !field.IsStatic && !field.IsConst && !field.IsImplicitlyDeclared);
@@ -361,7 +359,7 @@ public class FieldAccessGenerator : ISourceGenerator
     private static bool IsPointerWord(ITypeSymbol type) =>
         type is INamedTypeSymbol { TypeKind: TypeKind.Class } word && word.AllInterfaces.Any(face => face.ToDisplayString() == "go.IUnsafePointer");
 
-    // golib's uintptr, the Data of reflect.SliceHeader and reflect.StringHeader.
+    // golib's uintptr, the Data of reflect.SliceHeader and reflect.StringHeader, and the Type word of xsync's iface.
     private static bool IsNumberWord(ITypeSymbol type) =>
         type is INamedTypeSymbol { Name: "uintptr", TypeKind: TypeKind.Struct } word && word.ContainingNamespace.ToDisplayString() == "go";
 
@@ -546,7 +544,7 @@ public class FieldAccessGenerator : ISourceGenerator
         // Embedded structs, by their ref accessors (see the remarks).
         foreach (IPropertySymbol property in type.GetMembers().OfType<IPropertySymbol>())
         {
-            if (property.IsStatic || !property.ReturnsByRef || property.IsIndexer || property.IsImplicitlyDeclared)
+            if (property.IsStatic || !property.ReturnsByRef || property.IsIndexer || property.IsImplicitlyDeclared || TwinFields.IsTwinProperty(property))
                 continue;
 
             string name = property.Name;

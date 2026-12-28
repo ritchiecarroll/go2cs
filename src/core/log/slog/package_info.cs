@@ -66,7 +66,6 @@ using System.Runtime.CompilerServices;
 
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
-[assembly: GoFieldAccess(typeof(LevelVar))]
 [assembly: GoFieldAccess(typeof(Logger))]
 [assembly: GoFieldAccess(typeof(Source))]
 [assembly: GoFieldAccess(typeof(commonHandler))]
@@ -83,7 +82,7 @@ using System.Runtime.CompilerServices;
 [assembly: GoPositionMap("log/slog/attr.go", "attr.cs", "ABEkkqiSqqKokqiSqJKqoqiSAAIUAAkCAAIQ8qaCmIKClKqiqJKmgqqi")]
 [assembly: GoPositionMap("log/slog/handler.go", "handler.cs", "AGDIAYLcgqzigoKCgoKCgqaCpoIAS5gBlAANHKKCgpSmxoKUlIKCgoKCgriCgoKmppSmgoKCqtKCgoKmgoKUgoKCgoKUuIKCgoKUpoKCgpSUgoKCgpSUgoKUgoKCpsSCgoKCgtyCgsqCgoKCgoKUlIKCppSCprqSgpQADh6Cgsai7oKClKaCgpSCgpSmgoIABhKigoKClIKmgrqSgpSkgoK8ooKCgqas0oKCgoKmlKaCpoKCgpSClLiClMqUgpSCgpSCuIKUpoKmgoKClJSClJSokoKUgoKCtIK0pKaCgoKSpoKkAAgKopLcgoK4uIKClJSClJSigpTIisKCgoKCysiCgoI=", "350-355:1;586-601:1", "", "208=Clip/1/2/3,Clip/2/2/5;411=New/1/1/5", "", "617:62,618:9")]
 [assembly: GoPositionMap("log/slog/json_handler.go", "json_handler.cs", "ABw80oKUAAkYoqqipoIAAj4AHgLosqaUgpKmopS01AAICoCS1ubUtIKCgIKU1qQACBKUpoKCuKKClJKClIKmgqaCggAKENKAkoCkgoKCgoKUgpSClLS0tMaCgqSCgpSCgoKUgoKCAAgSgoKUgoKCgpSUgpQADRo=", "159-167:1;184-184:1;185-185:2", "", "", "", "207:53,209:9")]
-[assembly: GoPositionMap("log/slog/level.go", "level.cs", "ADl2AAkCgoKUgoKUppSkpKS82AACENKCgpSqoqqiAAIQ0uaigoK4goKCgoKCpqS0tLS0lIKqkAAKGJKokqaCqqKqoqqigoKUgg==", "60-69:1;127-131:1", "", "", "", "144:50,145:9")]
+[assembly: GoPositionMap("log/slog/level.go", "level.cs", "ADl2AAkCgoKUgoKUppSkpKS82AACENKCgpSqoqqiAAIQ0uaigoK4goKCgoKCpqS0tLS0lIKqkAAKGLKosqaCqqKqoqqigoKUgg==", "60-69:1;127-131:1", "", "", "", "144:50,145:9")]
 [assembly: GoPositionMap("log/slog/logger.go", "logger.cs", "ABtYABgCgoKmgqiAnvLugoKCAAsYgoKSlIKEkoK4goKCAA0agoKogJrigpSCkgACEgAIAoKUgoKokoKUqLKokoKUrLIAAhoADAKosqiyqLKosqiyqLKosqiyqLKs0oKUgpSCgpSClIKCqLKClIKUgoKUgpSCgqiyqLKosqiyqLKosqiyqLKosqiy")]
 [assembly: GoPositionMap("log/slog/multi_handler.go", "multi_handler.cs", "AAsasoKCAAkUgoKCpqaygoKCkrimgoKClKaCgoKU")]
 [assembly: GoPositionMap("log/slog/record.go", "record.cs", "AC900gAHFtKCqLKqwoKCpoKCAAoOwoKCgoKUgriCgpSCtoKCgoIABBDSgoKCgpSCgpSClMySgoKCgqYABRbilIKUprYAFyjCgoKUgpSClKiwqtKCpoKC")]
@@ -129,7 +128,7 @@ public static partial class slog_package
     public partial struct JSONHandler {}
     public partial struct Kind {}
     public partial struct Level {}
-    [GoBoxViews] public partial struct LevelVar {}
+    public partial struct LevelVar {}
     public partial struct Logger {}
     public partial struct MultiHandler {}
     [GoValueClone("front")] public partial struct Record {}

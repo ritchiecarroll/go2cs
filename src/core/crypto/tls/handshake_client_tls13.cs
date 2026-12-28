@@ -110,7 +110,7 @@ internal static error handshake⁔(/*this*/ ref clientHandshakeStateTLS13 hs) {
         confTranscript.Write(new slice<byte>(8));
         confTranscript.Write(hs.serverHello.original[38..]);
         var recvʗ1 = hs.suite.hash;
-        var h = () => recvʗ1.New();
+        var h = [GoWrapper("Hash.New-fm", "crypto")] () => recvʗ1.New();
         var (prk, err) = hkdf.Extract(h, hs.echContext.innerHello.random, default);
         if (err != nil) {
             c.sendAlert(alertInternalError);
@@ -195,7 +195,7 @@ internal static error handshake⁔(/*this*/ ref clientHandshakeStateTLS13 hs) {
         return new ECHRejectionErrorжerror(Ꮡ(new ECHRejectionError(hs.echContext.retryConfigs)));
     }
 
-    c.ᏑisHandshakeComplete.Store(true);
+    c.isHandshakeComplete.Store(true);
 
     return default;
 }
@@ -332,7 +332,7 @@ internal static error processHelloRetryRequest⁔(/*this*/ ref clientHandshakeSt
             hrrHello = bytes.Replace(hrrHello, hs.serverHello.encryptedClientHello, new slice<byte>(8), 1);
             confTranscript.Write(hrrHello);
             var recvʗ1 = hs.suite.hash;
-            var h = () => recvʗ1.New();
+            var h = [GoWrapper("Hash.New-fm", "crypto")] () => recvʗ1.New();
             var (prk, errΔ2) = hkdf.Extract(h, hs.echContext.innerHello.random, default);
             if (errΔ2 != nil) {
                 c.sendAlert(alertInternalError);
@@ -571,7 +571,7 @@ internal static error establishHandshakeKeys⁔(/*this*/ ref clientHandshakeStat
     var earlySecret = hs.earlySecret;
     if (!hs.usingPSK) {
         var recvʗ1 = hs.suite.hash;
-        earlySecret = tls13.NewEarlySecret<hash.Hash>(() => recvʗ1.New(), default);
+        earlySecret = tls13.NewEarlySecret<hash.Hash>([GoWrapper("Hash.New-fm", "crypto")] () => recvʗ1.New(), default);
     }
 
     var handshakeSecret = earlySecret.HandshakeSecret(sharedKey);
@@ -761,7 +761,8 @@ internal static error readServerCertificate⁔(/*this*/ ref clientHandshakeState
     // See RFC 8446, Section 4.4.3.
     // We don't use hs.hello.supportedSignatureAlgorithms because it might
     // include PKCS#1 v1.5 and SHA-1 if the ClientHello also supported TLS 1.2.
-    if (!isSupportedSignatureAlgorithm(certVerify.signatureAlgorithm, supportedSignatureAlgorithms(c.vers)) || !isSupportedSignatureAlgorithm(certVerify.signatureAlgorithm, signatureSchemesForPublicKey(c.vers, c.peerCertificates[0].PublicKey))) {
+    var evalᴛ2 = supportedSignatureAlgorithms(c.vers);
+    if (!isSupportedSignatureAlgorithm(certVerify.signatureAlgorithm, evalᴛ2) || ((signatureSchemesForPublicKey(c.vers, c.peerCertificates[0].PublicKey)) is var evalᴛ3 && !isSupportedSignatureAlgorithm(certVerify.signatureAlgorithm, evalᴛ3))) {
         c.sendAlert(alertIllegalParameter);
         return errors.New(tlsCertificateUsedWithˢ);
     }
@@ -994,7 +995,7 @@ internal static error handleNewSessionTicket⁔(/*this*/ ж<Conn> Ꮡc, ж<newSe
 
     var evalᴛ1 = cipherSuite.hash.Size();
     var recvʗ1 = cipherSuite.hash;
-    var psk = tls13.ExpandLabel<hash.Hash>(() => recvʗ1.New(), c.resumptionSecret, resumptionˢ,
+    var psk = tls13.ExpandLabel<hash.Hash>([GoWrapper("Hash.New-fm", "crypto")] () => recvʗ1.New(), c.resumptionSecret, resumptionˢ,
         msg.nonce, evalᴛ1);
 
     var session = c.sessionState();

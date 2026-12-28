@@ -4,6 +4,8 @@
 # run 45019685798, GOROOT exported. A whole-suite run only: a filtered run is not compared.
 ABoxDerivedFromStorageThatCannotBePinnedIsItsOwnClassWhateverThePointee  # NOT MEASURED: the native-box dereference census is off. Set GO2CS_NATIVEBOX_CENSUS to run this control.
 ABoxedReferenceRvalueIsCollectedOnceTheBoxIsCleared  # measures the caller-spill condition, Ꮡ NOT inlined at full optimization: run GolibTests -c Release with DOTNET_JitNoInline=1 (in a small frame Ꮡ inlines, and...
+ACapNotReachedSaysNothing  # the cap on memory mappings is Linux's; golib checks nothing elsewhere
+ACapReachedEndsTheProgramWithGosReport  # the cap on memory mappings is Linux's; golib checks nothing elsewhere
 ACensusPathWithoutPidIsMadePerProcess_BecauseASharedPathDESTROYSBlocks  # NOT MEASURED: the Q44 census is off. Set GO2CS_Q44_CENSUS to run this control; a green here with the instrument off would be a lie about a counter nothing dr...
 AFoldedReferenceInitIsCollectedOnceTheLocalIsCleared  # measures fips140cache's condition, heap NOT inlined at full optimization: run GolibTests -c Release with DOTNET_JitNoInline=1 (in a small frame heap inlines,...
 AFoldedStructInitDropsAFieldOnceTheFieldIsCleared  # measures fips140cache's condition, heap NOT inlined at full optimization: run GolibTests -c Release with DOTNET_JitNoInline=1 (in a small frame heap inlines,...
@@ -19,7 +21,7 @@ AStructThatHoldsAReferenceAndWasNotRefusedIsB2b  # NOT MEASURED: the native-box 
 AThreadsSamplesAddUpToTheCpuTimeItUsed  # the per-thread on-CPU reading here is linux's /proc/thread-self/schedstat
 ATimedOutChildIsDescribedWithItsParkedFrameBeforeItIsKilled  # the parked-frame assertion is measured on Linux only
 AToolchainChildThatSetsItsOwnGodebugKeepsTheJunctionSetting  # symbolic links were staged (the privilege is held): no junction, nothing to compose
-AValueKindPointeeThatHoldsAReferenceIsB2a  # NOT MEASURED: the native-box dereference census is off. Set GO2CS_NATIVEBOX_CENSUS to run this control.
+AValueKindPointeeThatHoldsAReferenceIsRefusedAndNotCounted  # NOT MEASURED: the native-box dereference census is off. Set GO2CS_NATIVEBOX_CENSUS to run this control.
 AdjacentRangesCoalesceIntoOne  # the memory primitives are the linux flavour's
 AnAbandonedTestsLateDescriptorLimitChangeIsUndoneAndNamed  # RLIMIT_NOFILE is not readable on this host
 AnAssemblyFirstBoundUnderAnAnonymousTokenLoadsOnceTheClosureIsPreloaded  # the premise needs two unloaded closure members, found 0 (a prior test bound them)

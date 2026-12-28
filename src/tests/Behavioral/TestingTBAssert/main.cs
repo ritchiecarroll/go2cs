@@ -50,7 +50,7 @@ internal static void @try(@string what, Action f) { GoFrame ᒐ = default; try {
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static bool @is<T>(any v) {
-    var (_, ok) = v._<T>(ᐧ);
+    var (_, ok) = v._<T>(ᐧ, []);
     return ok;
 }
 

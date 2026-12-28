@@ -112,6 +112,16 @@ var refLoweringHandOwnCallers = map[string]bool{
 	"runtime.lockWithRankMayAcquire": true, // same call site as getLockRank
 }
 
+// refLoweringHandOwnRefs names the functions a hand-owned file declares with every pointer parameter as a `ref T`, so a
+// call passes the place itself (`ref T[i]`) and makes no pointer object. The vetoes above, and those that ask what a body
+// does with a pointer, do not apply to them: the body is written by hand, and must neither keep the place nor hand it on as
+// a pointer. TestHandOwnRefsAreDeclaredByRef checks the declarations. Keyed as above.
+var refLoweringHandOwnRefs = map[string]bool{
+	"crypto/internal/fips140/bigmod.addMulVVW1024": true, // nat_noasm.cs
+	"crypto/internal/fips140/bigmod.addMulVVW1536": true,
+	"crypto/internal/fips140/bigmod.addMulVVW2048": true,
+}
+
 // refCanonicalPkgPath normalizes a loaded package path for the CURATED registry lookups (the
 // hand-own-caller set above and the linkname registries): a `-stdlib` load that resolves GOROOT's
 // std module without cmd/go's special-casing reports `std/hash/crc32`-shaped paths (observed on
@@ -710,6 +720,15 @@ func (a *refLoweringAnalysis) classifyFile(file *ast.File, parents map[ast.Node]
 
 			target := refPosKey{PkgPath: callee.Pkg().Path(), Func: callee.Name(), Index: paramIndex}
 			shape, detail := a.classifyArgShape(arg, deferGo)
+
+			if !namesPointerSlot(shape, detail) {
+				if param := params.At(paramIndex).Type(); isUnsafePointerPointerType(param) {
+					shape, detail = refShapeOtherVeto, "word-slot"
+				} else if isViewHanded(param, a.info.TypeOf(arg)) {
+					shape, detail = refShapeOtherVeto, "header-view"
+				}
+			}
+
 			position := a.positionOf(arg)
 
 			a.result.CallArgs = append(a.result.CallArgs, refCallArg{
@@ -789,6 +808,35 @@ func callIsDeferOrGo(call *ast.CallExpr, parents map[ast.Node]ast.Node) bool {
 	default:
 		return false
 	}
+}
+
+// namesPointerSlot reports whether an argument for a *unsafe.Pointer parameter, of the given shape, is certainly the address
+// of an unsafe.Pointer. A pointer that is kept can stand for a slot of another type: `(*unsafe.Pointer)(unsafe.Pointer(&p))` is
+// the slot of a *int, a map or a func, and only its box knows how to read and write that. A `ref` has no address to give for
+// it, so a parameter that is handed one keeps the box (#68).
+func namesPointerSlot(shape, detail string) bool {
+	switch shape {
+	case refShapeNilLit, refShapeLocalAddr, refShapeFieldAddr, refShapeElemAddr, refShapeDeferGo, refShapeOtherVeto:
+		return true
+	case refShapeTempNeeded:
+		return detail == "new"
+	default:
+		return false
+	}
+}
+
+// isViewHanded reports whether an argument of the given type, for a parameter p of type *T with T a type parameter, may be
+// golib's view of a variable of another type, which is told of a store through its box (headerStore.go). A `ref` has
+// none to tell, so a parameter that is handed one anywhere keeps the box.
+func isViewHanded(param, arg types.Type) bool {
+	pointer, isPointer := types.Unalias(param).(*types.Pointer)
+
+	if !isPointer || !mayBeViewedTypeParam(pointer.Elem()) {
+		return false
+	}
+
+	handed, isPointer := arg.Underlying().(*types.Pointer)
+	return isPointer && (isCommittedPointee(handed.Elem()) || isViewedInterfaceWords(handed.Elem()))
 }
 
 // classifyArgShape classifies one argument expression at a lowered-candidate position into the
@@ -1067,8 +1115,11 @@ func (a *refLoweringAnalysis) classifyParamUses(funcDecl *ast.FuncDecl, parents 
 		}
 
 		// A header stored through the parameter commits through its box (headerStoredThroughParam), which a managed ref
-		// has not.
-		if headerStoredThroughParam(funcDecl.Body, obj, a.info) {
+		// has not. A type parameter's value may be a header: the calls say whether one is handed over (isViewHanded).
+		pointer, isPointer := types.Unalias(obj.Type()).(*types.Pointer)
+		mayStoreHeader := !isPointer || !mayBeViewedTypeParam(pointer.Elem())
+
+		if mayStoreHeader && headerStoredThroughParam(funcDecl.Body, obj, a.info) || foreignStructReadThroughParam(funcDecl.Body, obj, a.info) {
 			param.Vetoes = appendUnique(param.Vetoes, refVetoX3Repr)
 			return true
 		}
@@ -1691,6 +1742,14 @@ func resolveRefLoweringFixedPoint(funcs map[string]*refFuncVerdict, callArgs []r
 	forwardsByPos := map[refPosKey][]refForward{}
 
 	for _, verdict := range funcs {
+		if refLoweringHandOwnRefs[refCanonicalPkgPath(verdict.PkgPath)+"."+verdict.Name] {
+			for _, param := range verdict.Params {
+				lowered[refPosKey{PkgPath: verdict.PkgPath, Func: verdict.Name, Index: param.Index}] = true
+			}
+
+			continue
+		}
+
 		if len(verdict.FuncVetoes) > 0 {
 			continue
 		}
@@ -1999,6 +2058,13 @@ func (a *refLoweringAnalysis) classifyLocalUse(ident *ast.Ident, bodyRoot ast.No
 					// mere fact of a pointer receiver. An already-pointer operand
 					// (t0 := new(T); t0.M()) carries its own box and takes no address of the
 					// local, so it never reaches here.
+					//
+					// A method of an array held inline is called on the array's address (inlineArrayPointerReceiver), which is
+					// a pointer into the local's box whatever the receiver is emitted as.
+					if inlineArrayMethodAddress(p, a.info) {
+						return "inline-array-receiver", true
+					}
+
 					return receiverUseKeptReason(p, method, parents), true
 				}
 

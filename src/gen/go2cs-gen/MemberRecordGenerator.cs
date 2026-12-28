@@ -346,7 +346,9 @@ public static class MemberMarkers
 
         string member = TwinFields.MemberNameOf(field.Declaration.Variables[0].Identifier.ValueText, "");
 
-        return owner.Members.OfType<PropertyDeclarationSyntax>().FirstOrDefault(property => property.Identifier.ValueText == member)?.Type;
+        TypeSyntax? type = owner.Members.OfType<PropertyDeclarationSyntax>().FirstOrDefault(property => property.Identifier.ValueText == member)?.Type;
+
+        return type is RefTypeSyntax reference ? reference.Type : type;
     }
 
     /// <summary>The dims comment before a type declaration's first modifier (or its keyword).</summary>

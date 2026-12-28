@@ -89,7 +89,7 @@ public sealed class BoundedGoroutineInterceptorGenerator : IIncrementalGenerator
     }
 
     // One record as plain data: the position it names and where the record itself is written, for its diagnostic.
-    private sealed record Record(string File, int Line, int Column, string RecordPath, TextSpan RecordSpan, LinePositionSpan RecordLineSpan);
+    private sealed record Record(string File, int Line, int Column, bool? ReturnsValue, string RecordPath, TextSpan RecordSpan, LinePositionSpan RecordLineSpan);
 
     private static ImmutableArray<Record> ReadRecords(ImmutableArray<AttributeData> attributes)
     {
@@ -106,8 +106,9 @@ public sealed class BoundedGoroutineInterceptorGenerator : IIncrementalGenerator
             string file = arguments.Length > 0 && arguments[0].Value is string text ? text : string.Empty;
             int line = arguments.Length > 1 && arguments[1].Value is int lineValue ? lineValue : 0;
             int column = arguments.Length > 2 && arguments[2].Value is int columnValue ? columnValue : 0;
+            bool? returnsValue = arguments.Length > 4 && arguments[4].Value is bool returnsValueValue ? returnsValueValue : null;
 
-            records.Add(new Record(file, line, column, syntax.SyntaxTree.FilePath, location.SourceSpan, location.GetLineSpan().Span));
+            records.Add(new Record(file, line, column, returnsValue, syntax.SyntaxTree.FilePath, location.SourceSpan, location.GetLineSpan().Span));
         }
 
         return records.ToImmutable();
@@ -179,7 +180,7 @@ public sealed class BoundedGoroutineInterceptorGenerator : IIncrementalGenerator
             // generator adds (a GoFieldAccess field property, a TypeGenerator member): generators all read the same input.
             // The rung the final compilation binds is then read from the call's own shape.
             if (method is null && symbolInfo.CandidateReason == CandidateReason.OverloadResolutionFailure)
-                method = RungByShape(semanticModel, invocation, symbolInfo.CandidateSymbols, builtin, goStack, out undecided, cancellationToken);
+                method = RungByShape(semanticModel, invocation, record.ReturnsValue, symbolInfo.CandidateSymbols, builtin, goStack, out undecided, cancellationToken);
 
             if (method is null)
             {
@@ -242,7 +243,7 @@ public sealed class BoundedGoroutineInterceptorGenerator : IIncrementalGenerator
     // function returns a value, which the delegate argument says without the member it is missing: a lambda's block body
     // returns a value or not, an expression body and a method group have a type or a method of their own. Anything else
     // stays undecided, and the record is GO2CS0010 rather than an interception of a guessed rung.
-    private static IMethodSymbol? RungByShape(SemanticModel semanticModel, InvocationExpressionSyntax invocation, ImmutableArray<ISymbol> candidates,
+    private static IMethodSymbol? RungByShape(SemanticModel semanticModel, InvocationExpressionSyntax invocation, bool? recorded, ImmutableArray<ISymbol> candidates,
         INamedTypeSymbol builtin, INamedTypeSymbol goStack, out string? undecided, CancellationToken cancellationToken)
     {
         int arguments = invocation.ArgumentList.Arguments.Count;
@@ -268,7 +269,12 @@ public sealed class BoundedGoroutineInterceptorGenerator : IIncrementalGenerator
             return null;
         }
 
-        bool? returnsValue = ReturnsValue(semanticModel, invocation.ArgumentList.Arguments[0].Expression, cancellationToken);
+        // The converter states it for a call of another package's method: its receiver can be a box a sibling generator adds
+        // (`s.ᏑP.Stop`, `l.of(Line.ᏑPump).Stop`, `(ᴛ0, ᴛ1) => ᴛ0.StopN(ᴛ1)` over one), and a method of that name in this
+        // compilation is another method. A lambda with a block body is read as written.
+        ExpressionSyntax function = invocation.ArgumentList.Arguments[0].Expression;
+        bool stated = recorded is not null && function is not AnonymousFunctionExpressionSyntax { Block: not null };
+        bool? returnsValue = stated ? recorded : ReturnsValue(semanticModel, function, cancellationToken);
 
         if (returnsValue is null)
         {
@@ -277,10 +283,10 @@ public sealed class BoundedGoroutineInterceptorGenerator : IIncrementalGenerator
         }
 
         // A lambda says how many parameters its delegate takes (Action against WaitCallback), and so does a method group
-        // whose methods agree on it.
-        ExpressionSyntax function = invocation.ArgumentList.Arguments[0].Expression;
+        // whose methods agree on it. A stated one takes the call's own arguments: a bound method has no other parameters.
         int? parameterCount = function switch
         {
+            _ when stated && function is not AnonymousFunctionExpressionSyntax => arguments - 1,
             ParenthesizedLambdaExpressionSyntax lambda => lambda.ParameterList.Parameters.Count,
             SimpleLambdaExpressionSyntax => 1,
             IdentifierNameSyntax or MemberAccessExpressionSyntax or GenericNameSyntax => GroupParameterCount(semanticModel, function, cancellationToken),

@@ -3,6 +3,8 @@ namespace go;
 using fmt = fmt_package;
 using reflect = reflect_package;
 using Δsync = sync_package;
+using lib = GenericReceiversSameMethod.lib_package;
+using GenericReceiversSameMethod;
 
 partial class main_package {
 
@@ -361,6 +363,19 @@ internal static void main() {
     var r2 = box.Func.Call(new reflect.Value[]{reflect.ValueOf(@new<Two<nint>>()), reflect.ValueOf(c), reflect.ValueOf(array<nint>([29, 30, 31])), reflect.ValueOf([GoFunc("main.func5")] ([GoArrayDims(5)] array<nint> _Δp0) => {
     })}.slice());
     fmt.Println(r2[0]);
+
+    foreach (var (_, s) in range(slice<lib.Set<@string>>([lib.Safe<@string>((@string)"a", (@string)"b"), lib.Unsafe<@string>((@string)"c")]))) {
+        foreach (var v in s.Iter()) {
+            fmt.Print(v, " ");
+        }
+
+        fmt.Println(s.Pair(array<@string>(["x", "y"])));
+        methods(s);
+    }
+
+    foreach (var (_, f) in range(lib.Exprs<nint>())) {
+        fmt.Println(reflect.TypeOf(f));
+    }
 }
 
 } // end main_package

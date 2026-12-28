@@ -40,7 +40,7 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
 `unsafe`, assembly fast paths, cgo, or tests that pull in testify.
 
 * **Your code must build with the Go release go2cs tracks**, the one in
-  [Requirements](README.md#requirements), which the go2cs dotnet tool downloads for you.
+  [Requirements](DotnetTool.md#requirements), which the go2cs dotnet tool downloads for you.
 * **cgo converts only through `-cgo`**: calls of C functions a shared library defines, calls of the package's own
   C, C globals, and callbacks C makes into Go through a function pointer, each within limits ([cgo](#cgo)). In go2cs
   1.26.11.1, only calls of C functions a shared library defines.
@@ -78,11 +78,10 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
 * **Hand-written assembly.** A function whose body lives in a `.s` file usually becomes a stub. The
   conversion names each one (`warning GO2CS2012`, [diagnostic codes](DiagnosticCodes.md)), the
   project builds clean, and the first call throws a `NotImplementedException` saying
-  `no implementation reached this compilation`. Convert with the library's pure-Go build tag
-  ([below](#third-party-modules-where-they-trip-today)), or write the body in C#. `//go:linkname` into
-  the runtime gets the same stub, outside a short list the converter knows. `github.com/petermattis/goid`,
-  which lazygit and go-deadlock use, has such assembly and a
-  [workaround](KnownIssues.md#a-program-stops-in-goid-get-with-no-implementation-reached-this-compilation).
+  `no implementation reached this compilation`. A module you convert with `-recurse` gets the pure-Go
+  version instead where it ships one
+  ([Build tags for a module](ConvertingAModule.md#build-tags-for-a-module)); otherwise write the body
+  in C#. `//go:linkname` into the runtime gets the same stub, outside a short list the converter knows.
 * **A few generics forms.** `type Cell[T any] = struct{ Row, Col T }`, a generic alias of an anonymous
   struct or interface, gets a warning, and every use is a C# compile error. Name the struct instead. A generic
   function whose method-set constraint go2cs meets through a shape witness stops the run with `error GO2CS2013` at a
@@ -93,7 +92,7 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
   with `error GO2CS2015`, naming the identifier. Rename it.
 * **Another package's unexported interface method, met through an embedded struct.** Converting `type U struct{ lib.T }`
   to `lib.I`, where `I` declares an unexported `m()`, stops the run with `error GO2CS2016` when `T` itself has `m` only
-  through an interface in a field `lib` does not export, or when `T` is generic and `m`'s signature names its type parameters ([known issue](KnownIssues.md#another-packages-unexported-interface-method-met-through-an-embedded-struct-is-refused)).
+  through an interface in a field `lib` does not export, and implements that interface by pointer alone ([known issue](KnownIssues.md#another-packages-unexported-interface-method-met-through-an-embedded-struct-is-refused)).
 * **Code that doesn't type-check for the target** still converts, with the literal text `invalid type`
   where a type is missing (`error GO2CS1003`), and the C# build stops there.
 
@@ -128,8 +127,8 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
   by value instead, `fmt.Println(s)`.
   <!-- docs/phase4/DESIGN-array-value-storage.md, 7.7 and its block of 2026-12-26. Until 1.26.12.1 every reflective use of
        such a struct panicked ("reflection does not read or address it"), and a slice of an array held inline panicked
-       when the struct around it held a reference too; golib cures both, whichever structs the converter holds inline.
-       Guards: GolibTests InlineArrayReflectionTests and InlineSliceStorageTests. -->
+       when the struct around it held a reference too; both are cured with issue 100. Guards: GolibTests
+       InlineArrayReflectionTests and InlineSliceStorageTests, row InlineArrayWholeUses (reflected, nested). -->
 * **By default, goroutines are operating-system threads** ([why](ConversionStrategies.md#goroutines)). A goroutine
   holds its thread for as long as it lives; when it ends, the thread runs the next `go` statement, so starting
   goroutines one after another is cheap and holding many alive at once is not. On Windows x64, ten thousand parked
@@ -147,13 +146,13 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
          goroutines;
        - osx-x64, macOS 15.7.9: kern.num_taskthreads 3072; the first failure at 3,051.
        Each is the cap less about 21 runtime and host threads, exact to the thread. The go statement itself throws
-       System.OutOfMemoryException, synchronously, from the thread start at src/core/golib/runtime/Goroutine.cs:1377
+       System.OutOfMemoryException, synchronously, from the thread start at src/core/golib/runtime/Goroutine.cs:1426
        (`GoroutineThreadPool.Run(() => Run(body, goroutine, bubble), stack);`); a smaller stack reserve does not raise
        the cap. Found when internal/synctest's TestWaitGroupManyBubbles (about 10,100 live goroutines) died on both mac
        runners at the 1.26.10.3 re-bank. A developer Mac's cap may differ. -->
   <!-- [Sizing M:N scheduling](DESIGN-mn-scheduler-sizing.md) has the measurements and what removing
        the limit would take (internal record, unlinked 2026-10-26, OQ-1). -->
-  <!-- Thread reuse: src/core/golib/runtime/Goroutine.cs:1377 `GoroutineThreadPool.Run(() => Run(body, goroutine, bubble), stack);`.
+  <!-- Thread reuse: src/core/golib/runtime/Goroutine.cs:1426 `GoroutineThreadPool.Run(() => Run(body, goroutine, bubble), stack);`.
        The figures are lane R's ParkStorm reading in docs/DESIGN-mn-scheduler-sizing.md §1 (Windows x64, 16 hardware
        threads, 31 GB RAM, Go 1.26.10, Release, today's 256 MiB stack reserve): 10,000 parked at 622 MB and 4.4 s against
        Go's 99 MB and 0.07 s; 100,000 at 5,904 MB and 302 s; 1,000,000 never parked within 600 s. -->
@@ -162,7 +161,7 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
   `sync.Cond` or a `sync.RWMutex`, and no timer is pending. The report comes about a second after the last goroutine
   blocks, where Go's is immediate. It differs from Go's in these ways:
   * Only a goroutine waiting on a nil channel or an empty `select {}` prints its frames. Every other goroutine prints
-    `[stack unavailable: ...]` under its header.
+    one function under its header, the one it started in, and the report ends with a line that says so.
   * A deadlock that involves a `sync.Mutex`, or a `sync.RWMutex` writer waiting behind another writer, hangs: golib
     cannot tell when a goroutine waiting for a mutex has been woken.
   * Detection is off under `GO2CS_DEADLOCK=0`, in a program that uses cgo, under the M:N scheduler (`GO2CS_MN=1`), in
@@ -175,8 +174,8 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
   <!-- The waits checked: src/core/golib/runtime/Goroutine.Deadlock.cs:60 `internal static bool IsAsleepWait(WaitReason reason) =>`;
        where it runs: :144 `internal static bool DeadlockDetectionEnabled(string? setting, bool multiplexed, bool goProgram) =>`
        and src/core/golib/runtime/GoCgoLibraries.cs:65 `System.Threading.Volatile.Write(ref s_anyRegistered, true);`;
-       the frames: src/core/runtime/managed_impl.cs:1985 `private const string ForeignStackPlaceholder =`. The forever
-       rule, which also runs in a test host: src/core/golib/runtime/Goroutine.cs:1121
+       the frames: src/core/runtime/managed_impl.cs:2019 `private static bool appendForeignFrames(StringBuilder trace, Goroutine goroutine)`. The forever
+       rule, which also runs in a test host: src/core/golib/runtime/Goroutine.cs:1170
        `internal static bool IsForeverWait(WaitReason reason) =>`. Rows: Behavioral DeadlockAsleepShapes and
        DeadlockNearMisses, GolibTests AsleepDeadlockDecisionTests (G, 2026-12-01). -->
 * **Stacks don't grow.** By default, `main` runs on a thread that reserves 1 GiB, which covers Go's 1 GB limit for it, and
@@ -294,17 +293,17 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
   until the function returns, so "drop the reference, call `runtime.GC()`, expect the finalizer" can
   wait forever. `GOGC` and `GOMEMLIMIT` are read and reported, by `debug.SetGCPercent` for example, but
   .NET's collector does not follow them.
-  <!-- src/core/runtime/managed_impl.cs:1717 `internal static void gcinitController() => ᏑgcController.init(readGOGC(), readGOMEMLIMIT());`;
+  <!-- src/core/runtime/managed_impl.cs:1751 `internal static void gcinitController() => ᏑgcController.init(readGOGC(), readGOMEMLIMIT());`;
        nothing in src/core/runtime or src/core/golib sets a GCSettings value or a GC heap limit from them. -->
 * **Runtime introspection is thinner than Go's.** A dump of all goroutines lists each one and what it waits on,
-  with frames for the calling goroutine only. `pprof.StartCPUProfile` gives a profile with no samples (profile with
+  with all frames for the calling goroutine and one, the function it started in, for each other. `pprof.StartCPUProfile` gives a profile with no samples (profile with
   .NET's tools). `debug.ReadBuildInfo()` reports the module, its dependencies, `GOOS`, `GOARCH`, `CGO_ENABLED` and
   `DefaultGODEBUG`, but no `-compiler`, `-buildmode`, `GOAMD64` or `vcs.*` settings and no replacements, and nothing
   for a program converted outside a module ([how](ConversionStrategies.md#package-conversion)). On Windows,
   `time.LoadLocation("Europe/Berlin")` fails until you import `time/tzdata`, or set `ZONEINFO` or `GOROOT`
   ([why](KnownIssues.md#on-windows-timeloadlocation-finds-no-time-zone-unless-the-program-brings-the-zone-data)).
   <!-- Goroutine dump: docs/ConversionStrategies-Reference/manual-conversions.md, "runtime.Stack(all: true) enumerates
-       every goroutine" (another goroutine prints `[stack unavailable: ...]`). CPU samples need the opt-in companion
+       every goroutine" (what another goroutine prints). CPU samples need the opt-in companion
        src/core/go2cs.CpuProfiler, which only generated test projects set and which is not packaged
        (src/core/go2cs.CpuProfiler/go2cs.CpuProfiler.csproj:31 `<IsPackable>false</IsPackable>`). Build info:
        docs/ConversionStrategies.md, "A main package's project also carries the program's build info"; the missing => lines
@@ -463,8 +462,9 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
   initializer has none, so a call there that passes a pointer (`var n = first(syscall.SyscallN(p.Addr(),
   uintptr(unsafe.Pointer(&b))))`, or `var r, _, _ = syscall.Syscall(...)`) stops the conversion with an error that
   names the call; make the call from a function, `init` included, as Go programs usually do. Inside a function, a
-  case label, the post statement of a `for` loop (`a[first(syscall.SyscallN(...))]++` there) and any other position
-  with no statement before it stop the same way; assign the call's results first with `:=` or `=`. A `var`
+  case label and any other position with no statement before it stop the same way; assign the call's results first
+  with `:=` or `=`. A call of a function marked `//go:uintptrescapes`, as Windows' `proc.Call` is, converts in any
+  position. A `var`
   declaration of several names inside a function converts. The temporary reads the pointer where Go reads it, at
   the argument: in the statement before the call when the call is the first thing its statement evaluates, and at
   the argument itself anywhere else (after `&&` or `||`, after an earlier operand, in a `for` condition that does
@@ -497,6 +497,14 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
      closes the callback binder where Native AOT can see it; a type no call site shows (or one a module initializer
      cannot name) has no closed binder, and the JIT's reflective path is not available under Native AOT. Measured by
      TestSyscallNewCallbackNativeAot's "through any" line (2026-11-28). -->
+* **Under Native AOT on Windows, a panic in a callback cannot be recovered by the code that made the call.** When Windows
+  calls a func from `syscall.NewCallback` and that func panics, a deferred `recover` in the Go caller does not get the
+  panic: the program prints it and ends with exit code 2. Go, and go2cs without Native AOT, recover it. Call `recover` in
+  a `defer` inside the callback itself; that works.
+  <!-- J497, 2026-12-27 (i9), win-x64, Native AOT, go1.26.12 beside it: a callback of EnumTimeFormatsEx, converter and
+       packages 1.26.12.1 from nuget.org. Behavioral row WindowsNewCallback, line callback-panic-unwinds, shows it at
+       1.26.12.2 (master c0e9d4a44d) too. The suite runs the row under the JIT, where it is right. The cause was not
+       looked for in the code. -->
 * **On Windows, `syscall.NewCallback` takes a func of 0 to 16 arguments.** Go takes any number whose argument frame fits
   64 words. A func of 17 or more panics with "N-argument callbacks are not implemented in this port"; under Native
   AOT it panics with "no native code for callback type" instead, since a func of that many arguments has no type a
@@ -690,7 +698,7 @@ check runs at the package's first C call rather than when it loads.
        the host only (this section's text at the tag: "One package, one machine").
      - The net resolver: no merge in trains 1 to 7 converts it. -->
 
-<!-- src/go2cs/internal/clihelp/options.go, the -cgo entry's history comment ("Not combinable with -stdlib or -tests. With -recurse, every non-standard-library package of the module loads cgo-on and each cgo package converts this way"); src/go2cs/csproj-template.xml:135 (`<ProjectReference Include="$(go2csPath)gen/go2cs-gen/go2cs-gen.csproj"`) and src/go2cs/csproj-template.xml:187 (`<ProjectReference Include="$(go2csPath)core/golib/golib.csproj" />`). COORD's ruling O2, 2026-11-14 (cgo 3.1's release-path seat). -->
+<!-- src/go2cs/internal/clihelp/options.go, the -cgo entry's history comment ("Not combinable with -stdlib or -tests. With -recurse, every non-standard-library package of the module loads cgo-on and each cgo package converts this way"); src/go2cs/csproj-template.xml:151 (`<ProjectReference Include="$(go2csPath)gen/go2cs-gen/go2cs-gen.csproj"`) and src/go2cs/csproj-template.xml:203 (`<ProjectReference Include="$(go2csPath)core/golib/golib.csproj" />`). COORD's ruling O2, 2026-11-14 (cgo 3.1's release-path seat). -->
 
 **What is refused, by name.** Each of these is not supported yet; [the Roadmap](Roadmap.md#cgo) says what is planned.
 - a pointer into Go memory handed to C as a `void *`, or to `C.GoBytes`, `C.GoString` or `C.GoStringN`, when that
@@ -921,13 +929,13 @@ differences above.
 
 The [validated modules](ValidatedModules.md) page lists the modules validated so far.
 
-* **A dependency's assembly converts to methods that throw when called, unless a tag deselects it.**
+* **A dependency's assembly converts to methods that throw when called, unless the module has the same in Go.**
   A plain `-recurse` (your module plus its dependencies) applies `safe`, `purego` and `noasm` for
   you, so a fast path behind `!purego` or `!noasm` is replaced by the library's pure-Go fallback
-  ([Build tags for a module](ConvertingAModule.md#build-tags-for-a-module)). A file gated on the
-  architecture alone has no such fallback, and the conversion names each stub it leaves
-  (`warning GO2CS2012`). A program that calls such a stub while its packages initialize builds and stops at every start:
-  github.com/junegunn/fzf 0.76.0 does, on `windows/amd64`.
+  ([Build tags for a module](ConvertingAModule.md#build-tags-for-a-module)). Where a file is
+  gated on the architecture alone, go2cs takes the Go files the module ships for other processors, if they
+  offer the same exported API. A module that has none, or whose API differs there, keeps the stubs, and the
+  conversion names each one (`warning GO2CS2012`). The portable code is slower than the assembly.
   Where the same package already holds the answer in Go under another name, go2cs
   forwards the stub to it: zeebo/xxh3's `accumNEON` and `accumBlockNEON`, which its arm64 build calls for
   every input over 240 bytes, are forwarded to its own `accumScalar` and `accumBlockScalar`, so plain xxh3
@@ -1022,8 +1030,9 @@ The [validated modules](ValidatedModules.md) page lists the modules validated so
        header. UnsafeHeaderViewRefusals has both variable arms; the "last access" arm prints the wrong 3 on purpose. -->
 * **Some stores through a slice or string header are lost.** Go code can view a slice as its header,
   `h := (*reflect.SliceHeader)(unsafe.Pointer(&b))`, and change the slice by storing into the header. Stores to a
-  field (`h.Len = n`) and of the whole header (`*h = other`) change `b`, as in Go. A store through a pointer to one of
-  the fields (`p := &h.Len; *p = n`), and a few rarer forms, do not reach `b`.
+  field (`h.Len = n`), through the address of the length or the capacity (`p := &h.Len; *p = n`), and of the whole header
+  (`*h = other`) change `b`, as in Go. A store through the address of `Data` (`p := &h.Data; *p = d`), and a few rarer forms,
+  do not reach `b`.
   [Known issues](KnownIssues.md#some-stores-through-a-slice-or-string-header-are-lost) lists them, says which ones the
   conversion warns about (`GO2CS2029`), and gives the way around: `unsafe.Slice` and `unsafe.String`.
   <!-- P6, the whole-header-store seat (T39), COORD 20261221T211023Z: SliceHeaderBox and StringHeaderBox, limit L1. A
@@ -1048,7 +1057,7 @@ verdict, by full test name. That's a real bar, and narrower than the word sounds
 * **Tests only.** Examples, benchmarks and fuzz targets never run. No race detector either. A program that calls
   `testing.Main`, runs the result of `testing.MainStart`, gives `testing.RunExamples` a list, or gives
   `testing.RunBenchmarks` one with `-test.bench` set, panics with a text that says so.
-  <!-- src/go2cs/testConversion.go:4554 `entry.Kind, entry.Status, entry.Reason = "fuzz", "unsupported", "fuzz execution is deferred to Phase 4D"`;
+  <!-- src/go2cs/testConversion.go:4548 `entry.Kind, entry.Status, entry.Reason = "fuzz", "unsupported", "fuzz execution is deferred to Phase 4D"`;
        Example- and Benchmark-only test files are left out of the compile set, :879
        `// Phase-4D file exclusion (option-a ruling): drop Example/Benchmark-only test files from the`. -->
 * **Matched is not passed.** A test that skips on both sides counts as a match and measures nothing.
@@ -1073,14 +1082,14 @@ verdict, by full test name. That's a real bar, and narrower than the word sounds
 ## Platforms and toolchain
 
 * **Go's security fixes arrive with go2cs releases.** The converted standard library is a conversion of
-  the Go release in [Requirements](README.md#requirements). A fix Go issues later reaches you when go2cs
+  the Go release in [Requirements](DotnetTool.md#requirements). A fix Go issues later reaches you when go2cs
   converts and publishes that patch. A project converted with `-recurse=nuget` takes it on its next
   restore, because its `GoStdLibVersion` is the Go minor with a float, such as `1.26.*`
   ([Roadmap](Roadmap.md#go-releases)). One that references a module's own `nugetgo` package takes it when you convert it again.
   <!-- The float: src/go2cs/toolchainResolution.go:525 `return strings.TrimPrefix(minor, "go") + ".*"`; the release
        lines: docs/PLAN-version-lines.md (master carries the current Go line with patch hops). -->
 * **One Go release, built for .NET 10.** Convert with the Go release in
-  [Requirements](README.md#requirements), which the go2cs dotnet tool downloads for you; building the
+  [Requirements](DotnetTool.md#requirements), which the go2cs dotnet tool downloads for you; building the
   converter from a clone needs Go 1.26.12 or later (the release `src/go2cs/go.mod` names). `go2cs -version`
   should show that one release throughout. Rebuild after
   every pull. Each [GitHub release](https://github.com/ritchiecarroll/go2cs/releases) carries the converter
@@ -1095,9 +1104,19 @@ verdict, by full test name. That's a real bar, and narrower than the word sounds
 * **Where it runs.** The standard library is validated on x64 Windows, on Linux, x64 and Arm64 (glibc, on
   Microsoft's build of .NET: Ubuntu's own package has an entry in [Known issues](KnownIssues.md)), and on macOS,
   Intel and Apple silicon. The [roster](ValidatedTestPackages.md) shows each package's counts on each platform; the
-  Windows-only packages have no Linux or macOS reading. The packages ship `win-x64`, `linux-x64`, `linux-arm64`, `osx-x64` and `osx-arm64`; a build for any other platform
-  is refused or warned about
-  ([Known issues](KnownIssues.md#platforms-the-packages-do-not-ship)).
+  Windows-only packages have no Linux or macOS reading. The packages ship `win-x64`, `linux-x64`, `linux-arm64`, `osx-x64` and `osx-arm64`.
+* **Windows on Arm64 works too, and is not validated yet.** The go2cs tool runs there natively, and a converted program
+  runs with the `win-x64` build of the packages on Arm64 .NET. cgo is not supported there. A build for any other platform is
+  refused ([Known issues](KnownIssues.md#platforms-the-packages-do-not-ship)).
+  <!-- 2026-12-28 (COORD, on the owner's question). Windows 11 on Arm64 (GitHub's windows-11-arm), the published tool and packages of
+       1.26.12.2, .NET 10.0.405: a program of 18 lines over goroutines, files, exec, HTTP, JSON, gzip, SHA-256, math/big, regexp, unsafe sizes
+       and a kernel32 call prints what go1.26.12 windows/arm64 prints, runtime.GOARCH included, from a build and from a self-contained publish
+       for win-arm64 (runs 52302937607, 52307377356). Its Native AOT publish ends in LNK2013, BRANCH26 fixup overflow, whole and with
+       TrimMode=full. golib's tests at the release: 4,371 pass; the 19 that fail call a C library that the test build has for x64 only
+       (run 52299534276). Go's own library tests have not been run there. -->
+* **Native AOT on Arm64 is for small programs.** On Linux and Windows, .NET 10 cannot make a native executable with more than 128 MB of
+  code, and one that uses `net/http`, `crypto` and `regexp` has more
+  ([Known issues](KnownIssues.md#on-arm64-a-native-aot-program-with-more-than-128-mb-of-code-does-not-link-or-stops-at-its-start)). A self-contained publish without Native AOT has no such limit.
   <!-- linux-arm64: the roster's Linux line (236 of 236 banked at linux-arm64, S7 waves, DATA-la64-s7-bank-plan.md). -->
 * **One conversion, one operating system.** Go picks build-tagged files at conversion time, so convert
   once per OS (`-platforms linux/amd64`), into separate output folders.

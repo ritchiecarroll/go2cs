@@ -53,8 +53,9 @@ internal class InterfaceImplTemplate : TemplateBase
 
     // The methods the struct's method holders already declare (the converter's own Go method set entries): a method
     // there has its forms already, and a second `ж<S>` form beside the holder's would make every box call ambiguous
-    // (CS0121). The converter writes its deep forwarders only for an interface Go does NOT select whole through the
-    // field, which is never a Promoted pair, so this is a guard, not a filter any case is known to need.
+    // (CS0121). The names of the methods that an embed on the way has itself are here too: a type defined over a struct
+    // with an embedded interface (`type F lib.Wrap`) has them by the converter's forwarders, and the type generator
+    // promotes them (ImplementGenerator.SelectsMethodBelow).
     public HashSet<string> HolderDeclaredMethods = [];
 
     // A GENERIC struct's type-parameter names (`T, U`, no brackets) and its constraint clause. The
@@ -134,6 +135,10 @@ internal class InterfaceImplTemplate : TemplateBase
     // The foreign value embed's method holders, by the name of each method they declare: the converter declares a
     // type's methods in the type's holder, beside the package class, so the static call of one names its holder.
     public Dictionary<string, string>? ValueEmbedHopHolderClasses;
+
+    // The value-set methods of the foreign value embed whose static form takes it BY REF: one it promotes through a pointer
+    // embed, `[GoCopyBound] Write(this ref ByPointer)`.
+    public HashSet<string> ValueEmbedHopByRefMethods = [];
 
     // The members Go promotes through another package's exported struct over fields that package does not export, by
     // name, each with its value-embed path to that struct (ImplementGenerator.ForeignInstanceMemberPath): the member is
@@ -242,17 +247,18 @@ internal class InterfaceImplTemplate : TemplateBase
             // stays `internal`, as above.
             string pointerForms = PointerFormMethods;
 
+            string methodSource = PromotedMethodSource;
+
+            PromotedMethodSourceHost = methodSource.Length > 0 ? $"global::{PackageNamespace}.{className}" : null;
+
             if (pointerForms.Length == 0 || !StructIsPublic)
-            {
-                PromotedMethodSourceHost = PromotedMethodSource.Length > 0 ? $"global::{PackageNamespace}.{className}" : null;
-                return $"\r\n\r\ninternal static class {className}\r\n{{{twins}{pointerForms}{PromotedMethodSource}\r\n}}";
-            }
+                return $"\r\n\r\ninternal static class {className}\r\n{{{twins}{pointerForms}{methodSource}\r\n}}";
 
             // A public class is a promoted method host, tier-2 generated plumbing (docs/PublicSurface.md), marked as the
             // type generator marks its own promoted host (StructTypeTemplate): its NAME is hidden from IntelliSense, while
             // the `ж<S>` forms it carries are contract members, the Go method's pointer form, and stay visible. The value
             // twins beside them stay `internal`.
-            return $"\r\n\r\n[{GeneratedCodeAttribute}, {NonUserCodeAttribute}, {HiddenAttribute}]\r\npublic static class {className}\r\n{{{twins}{pointerForms}\r\n}}";
+            return $"\r\n\r\n[{GeneratedCodeAttribute}, {NonUserCodeAttribute}, {HiddenAttribute}]\r\npublic static class {className}\r\n{{{twins}{pointerForms}{methodSource}\r\n}}";
         }
     }
 
@@ -308,9 +314,7 @@ internal class InterfaceImplTemplate : TemplateBase
 
                 result.Append($"\r\n\r\n    // Go method set entry for the promoted '{GetSimpleName(OpenInterfaceName)}.{simpleMethodName}()':\r\n");
                 string goNameStamp = method.GoName is { } goName ? $"[global::go.GoName(\"{goName}\")] " : "";
-                string methodGenerics = method.GetGenericSignature();
-                string twinGenerics = StructTypeParameters.Length == 0 ? methodGenerics :
-                    methodGenerics.Length == 0 ? $"<{StructTypeParameters}>" : $"<{StructTypeParameters}, {methodGenerics.Substring(1)}";
+                string twinGenerics = StructAndMethodGenerics(method);
                 result.Append($"    {goNameStamp}internal static {method.ReturnType} {EscapeCsKeyword(simpleMethodName)}{twinGenerics}({parameterList}){StructConstraintClause}{method.GetWhereConstraints()} => ");
                 result.Append($"{receiver}.{embedField}.{simpleMethodName}{method.GetGenericSignature()}({callParameters});");
             }
@@ -360,17 +364,26 @@ internal class InterfaceImplTemplate : TemplateBase
         }
     }
 
+    // The type parameters of a method entry: the struct's own, then the method's.
+    private string StructAndMethodGenerics(MethodInfo method)
+    {
+        string methodGenerics = method.GetGenericSignature();
+
+        return StructTypeParameters.Length == 0 ? methodGenerics :
+            methodGenerics.Length == 0 ? $"<{StructTypeParameters}>" : $"<{StructTypeParameters}, {methodGenerics.Substring(1)}";
+    }
+
     // A deep-promoted method called through a POINTER: the converter writes `w.LocalAddr()` on the box `ж<Wrapper>`, and
     // nothing bound it (CS1929 from the struct's own package, CS1061 from any other, where the internal twin above is
     // out of sight too). The form calls the member the partial struct declares through the box's value, as golib's
     // value-method `ж<X>` forms do, and it sits in the SAME class as the twin it mirrors because that is how golib's
     // method-set scan knows it for the same Go method (IsValueMethodTwin keys on the declaring type), so *S's method set
-    // still holds the method once. Generic structs are left out: no case needs them.
+    // still holds the method once. A generic struct's form takes the struct's own type parameters, as the twin does.
     private string PointerFormMethods
     {
         get
         {
-            if (!Promoted || !PromotedThroughStructEmbed || StructTypeParameters.Length > 0)
+            if (!Promoted || !PromotedThroughStructEmbed)
                 return "";
 
             StringBuilder result = new();
@@ -395,7 +408,7 @@ internal class InterfaceImplTemplate : TemplateBase
                 string goNameStamp = method.GoName is { } goName ? $"[global::go.GoName(\"{goName}\")] " : "";
 
                 result.Append($"\r\n\r\n    // Go method set entry for the promoted '{GetSimpleName(OpenInterfaceName)}.{simpleMethodName}()', called through a pointer:\r\n");
-                result.Append($"    {goNameStamp}{access} static {method.ReturnType} {EscapeCsKeyword(simpleMethodName)}{method.GetGenericSignature()}({parameterList}){method.GetWhereConstraints()} => ");
+                result.Append($"    {goNameStamp}{access} static {method.ReturnType} {EscapeCsKeyword(simpleMethodName)}{StructAndMethodGenerics(method)}({parameterList}){StructConstraintClause}{method.GetWhereConstraints()} => ");
                 result.Append($"{receiver}.Value.{simpleMethodName}{method.GetGenericSignature()}({method.GetCallParameters(false)});");
             }
 
@@ -506,8 +519,9 @@ internal class InterfaceImplTemplate : TemplateBase
                     {
                         if (ValueEmbedHopStaticClass is not null)
                         {
-                            string staticArgs = string.IsNullOrEmpty(method.CallParameters) ? $"this.{ValueEmbedHop}" : $"this.{ValueEmbedHop}, {method.CallParameters}";
                             string staticMember = forwardName.TrimStart('@');
+                            string staticReceiver = $"{(ValueEmbedHopByRefMethods.Contains(staticMember) ? "ref " : "")}this.{ValueEmbedHop}";
+                            string staticArgs = string.IsNullOrEmpty(method.CallParameters) ? staticReceiver : $"{staticReceiver}, {method.CallParameters}";
                             string staticClass = ValueEmbedHopPromotedMethods?.Contains(staticMember) is true ? ValueEmbedHopPromotedClass! :
                                 ValueEmbedHopHolderClasses is not null && ValueEmbedHopHolderClasses.TryGetValue(staticMember, out string? holderClass) ? holderClass : ValueEmbedHopStaticClass;
                             result.Append($"[{ForwarderAttributes}] {method.ReturnType} {method.GetSignature()} => {staticClass}.{forwardName}{method.GetGenericSignature()}({staticArgs});");

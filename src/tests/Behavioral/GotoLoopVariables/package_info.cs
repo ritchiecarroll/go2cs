@@ -48,7 +48,7 @@ using static go.main_package;
 
 // The go statements whose goroutine the converter proved cannot recurse, by the file, line and column of
 // their goǃ call: go2cs-gen starts each on golib's bounded stack reservation rather than the Go-scale default.
-[assembly: GoBoundedGoroutine("main.cs", 344, 9, 0)]
+[assembly: GoBoundedGoroutine("main.cs", 344, 9, 0, false)]
 [assembly: GoBoundedGoroutine("main.cs", 411, 9, 1)]
 [assembly: GoBoundedGoroutine("main.cs", 553, 9, 2)]
 

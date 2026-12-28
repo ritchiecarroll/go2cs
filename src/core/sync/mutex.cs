@@ -24,8 +24,8 @@
 // co-designed with the state machine — starvation-mode ownership is handed off to one specific waiter
 // with exact ticket semantics — and cannot be reproduced faithfully on top of any .NET primitive
 // (an emulated semaphore trips "inconsistent mutex state" / "unlock of unlocked mutex" under sustained
-// contention). So the LOCK PROTOCOL is reimplemented natively, inside Go's own layout: a Mutex is Go's
-// eight bytes, {state int32; sema uint32}, and nothing else.
+// contention). So the LOCK PROTOCOL is reimplemented natively, inside Go's own fields: a Mutex is Go's
+// {_ noCopy; mu isync.Mutex}, whose {state int32; sema uint32} are its eight bytes, and nothing else.
 //
 // - `state` is the classic three-state futex lock: 0 unlocked, 1 locked, 2 locked and a waiter may be
 //   blocked. Lock takes 0 -> 1 with one CompareAndSwap (Go's fast path); a contended Lock swaps in 2 and
@@ -81,9 +81,8 @@
 //   here. Under such a scheduler the population counted on queues is goroutines, not OS threads, so
 //   the peak a stripe keeps queues for can be far larger: re-read the keep-every-queue rule
 //   (QueueStripe) then.
-// - Go 1.26 declares sync.Mutex as one field, an internal/sync.Mutex that holds the two words. Reflect
-//   sees `state` and `sema` on sync.Mutex itself here: the same eight bytes, one level flatter.
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using System.Threading;
 // Aliased rather than imported wholesale: this file needs exactly three golib types, and a blanket
 // `using go.golib` would also pull that namespace's extension methods into a hand-owned file sitting
@@ -91,6 +90,7 @@ using System.Threading;
 using FatalReport = go.golib.FatalReport;
 using Goroutine = go.golib.Goroutine;
 using WaitReason = go.golib.WaitReason;
+using isync = go.@internal.sync_package;
 
 // Hand-owned native replacement of the converted mutex.go output — the converter skips regenerating a
 // file that carries this marker, so a -stdlib reconvert preserves it (see containsManualConversionMarker).
@@ -124,13 +124,20 @@ internal static partial void fatal(@string s) => FatalReport.Fatal(s, userFault:
 // The zero value for a Mutex is an unlocked mutex.
 //
 // A Mutex must not be copied after first use.
-[GoType] public partial struct Mutex {
-    // Go's layout (internal/sync.Mutex): the lock word and the semaphore word, eight bytes, no managed
-    // reference. `state`: 0 unlocked, 1 locked, 2 locked with a waiter possibly blocked. `sema`: the
-    // handle of this mutex's wait queue (queueOf), 0 while no goroutine waits.
-    internal int32 state;
-    internal uint32 sema;
+[GoType] [StructLayout(LayoutKind.Explicit, Size = 8)] public partial struct Mutex {
+    // Go's fields. `mu` holds the lock word and the semaphore word, eight bytes, no managed reference (see
+    // stateOf and semaOf). Its own methods are never called: the lock below works on its two words.
+    [FieldOffset(0)] internal readonly noCopy _;
+    [FieldOffset(0)] internal isync.Mutex mu;
 }
+
+// The lock word: 0 unlocked, 1 locked, 2 locked with a waiter possibly blocked.
+[UnsafeAccessor(UnsafeAccessorKind.Field, Name = "state")]
+internal static extern ref int32 stateOf(ref isync.Mutex mu);
+
+// The semaphore word: the handle of the mutex's wait queue (queueOf), 0 while no goroutine waits.
+[UnsafeAccessor(UnsafeAccessorKind.Field, Name = "sema")]
+internal static extern ref uint32 semaOf(ref isync.Mutex mu);
 
 // A Locker represents an object that can be locked and unlocked.
 [GoType] public partial interface Locker {
@@ -312,7 +319,7 @@ internal static WaitQueue? queueOf(uint32 handle) {
 // call it are `ref Mutex` primaries, and the mutex can live where no box reaches it.
 internal static WaitQueue gateOf(ref Mutex m) {
     while (true) {
-        uint32 seen = Volatile.Read(ref m.sema);
+        uint32 seen = Volatile.Read(ref semaOf(ref m.mu));
         QueueStripe stripe;
 
         if (seen != 0) {
@@ -323,7 +330,7 @@ internal static WaitQueue gateOf(ref Mutex m) {
                     // The second read: the mutex still holds the handle now that the queue is known to
                     // be in the table, so the queue is this mutex's, and not another's under a handle
                     // the sequence came round to since the first read.
-                    if (Volatile.Read(ref m.sema) != seen) {
+                    if (Volatile.Read(ref semaOf(ref m.mu)) != seen) {
                         continue;
                     }
 
@@ -340,7 +347,7 @@ internal static WaitQueue gateOf(ref Mutex m) {
             // was given up, since the read: look again.
             uint32 handle = stripe.newHandle();
 
-            if (Interlocked.CompareExchange(ref m.sema, handle, seen) == seen) {
+            if (Interlocked.CompareExchange(ref semaOf(ref m.mu), handle, seen) == seen) {
                 return stripe.install(handle);
             }
         }
@@ -357,7 +364,7 @@ internal static void leave(ref Mutex m, WaitQueue queue) {
     lock (stripe) {
         if (--queue.waiters == 0) {
             stripe.retire(queue);
-            Interlocked.CompareExchange(ref m.sema, 0, handle);
+            Interlocked.CompareExchange(ref semaOf(ref m.mu), 0, handle);
         }
     }
 }
@@ -371,7 +378,7 @@ internal static readonly System.TimeSpan s_starvationThreshold = System.TimeSpan
 // the lock reads 2, and finds the entry in handOff.
 internal static global::go.golib.GoParkSlot? starve(ж<Mutex> Ꮡm, WaitQueue queue) {
     lock (stripeOf(queue.handle)) {
-        if (Interlocked.Exchange(ref Ꮡm.Value.state, 2) == 0) {
+        if (Interlocked.Exchange(ref stateOf(ref Ꮡm.Value.mu), 2) == 0) {
             return null;
         }
 
@@ -403,7 +410,7 @@ internal static bool handOff(ref Mutex m, WaitQueue queue, uint32 handle) {
             return false;
         }
 
-        if (Interlocked.Exchange(ref m.state, 2) != 0) {
+        if (Interlocked.Exchange(ref stateOf(ref m.mu), 2) != 0) {
             return true;
         }
 
@@ -464,7 +471,7 @@ internal static bool handOff(ref Mutex m, WaitQueue queue, uint32 handle) {
 [GoRecv, MethodImpl(MethodImplOptions.NoInlining)] public static void Lock(this ref Mutex m) {
     // The fast path, Go's CompareAndSwap(0, mutexLocked) before lockSlow: a free lock is taken before
     // any wait accounting, so an uncontended Lock parks nowhere and allocates nothing.
-    if (Interlocked.CompareExchange(ref m.state, 1, 0) == 0) {
+    if (Interlocked.CompareExchange(ref stateOf(ref m.mu), 1, 0) == 0) {
         return;
     }
     WaitQueue gate = gateOf(ref m);
@@ -473,7 +480,7 @@ internal static bool handOff(ref Mutex m, WaitQueue queue, uint32 handle) {
     if (!(block || mutex)) {
         try {
             using (Goroutine.Park(WaitReason.SyncMutexLock)) {
-                while (Interlocked.Exchange(ref m.state, 2) != 0) {
+                while (Interlocked.Exchange(ref stateOf(ref m.mu), 2) != 0) {
                     gate.Wait();
                 }
             }
@@ -492,7 +499,7 @@ internal static bool handOff(ref Mutex m, WaitQueue queue, uint32 handle) {
     // and every later Unlock pays the side-table lookup; and it must still give the queue back.
     try {
         using (Goroutine.Park(WaitReason.SyncMutexLock)) {
-            while (Interlocked.Exchange(ref m.state, 2) != 0) {
+            while (Interlocked.Exchange(ref stateOf(ref m.mu), 2) != 0) {
                 gate.Wait();
             }
         }
@@ -579,7 +586,7 @@ internal static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Se
 } partial class syncᴛMutex {
 
 // TryLock tries to lock m and reports whether it succeeded.
-[GoRecv] public static bool TryLock(this ref Mutex m) => Interlocked.CompareExchange(ref m.state, 1, 0) == 0;
+[GoRecv] public static bool TryLock(this ref Mutex m) => Interlocked.CompareExchange(ref stateOf(ref m.mu), 1, 0) == 0;
 
 // The M:N twin of Lock, which a twinned program's twin awaits (M:N scheduler, experimental, opt-in: GoTwins=true and
 // GO2CS_MN=1; inert otherwise). FROZEN SURFACE from .5 (design decision, commit 7ad503ca6d, docs/phase4/FREEZE-mn-surface.md;
@@ -615,7 +622,7 @@ internal static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Se
 [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
 [global::go.golib.GoParkWeak]
 public static global::go.golib.GoTask Lockꞏtwin(this ж<Mutex> Ꮡm) {
-    if (Interlocked.CompareExchange(ref Ꮡm.Value.state, 1, 0) == 0) {
+    if (Interlocked.CompareExchange(ref stateOf(ref Ꮡm.Value.mu), 1, 0) == 0) {
         return default;
     }
     if (!global::go.golib.GoScheduler.OnCarrier || runtime_package.GoBlockProfileOn || runtime_package.GoMutexProfileOn) {
@@ -631,7 +638,7 @@ private static async global::go.golib.GoTask lockSlowAsync(ж<Mutex> Ꮡm) {
     try {
         Goroutine.ParkScope scope = Goroutine.ParkTwin(WaitReason.SyncMutexLock);
         try {
-            while (Interlocked.Exchange(ref Ꮡm.Value.state, 2) != 0) {
+            while (Interlocked.Exchange(ref stateOf(ref Ꮡm.Value.mu), 2) != 0) {
                 if (System.Diagnostics.Stopwatch.GetElapsedTime(began) > s_starvationThreshold) {
                     if (starve(Ꮡm, gate) is { } handed) {
                         await handed;
@@ -685,7 +692,7 @@ private static async global::go.golib.GoTask lockSlowAsync(ж<Mutex> Ꮡm) {
 // semrelease1 does before it readies the waiter. NoInlining for the same reason as Lock: this frame is
 // the mutex event's top frame (Go's sync.(*Mutex).Unlock).
 [GoRecv, MethodImpl(MethodImplOptions.NoInlining)] public static void Unlock(this ref Mutex m) {
-    int32 old = Interlocked.Exchange(ref m.state, 0);
+    int32 old = Interlocked.Exchange(ref stateOf(ref m.mu), 0);
     if (old != 1 && old != 2) {
         fatal("sync: unlock of unlocked mutex"u8);
     }
@@ -694,7 +701,7 @@ private static async global::go.golib.GoTask lockSlowAsync(ж<Mutex> Ꮡm) {
     // has not yet swapped 2 back in is still Go's dequeued waiter, as the stamp rule above states.
     bool stamped = Volatile.Read(ref WaitStamps.s_outstanding) != 0;
     uint32 handle;
-    if ((old == 2 || stamped) && (handle = Volatile.Read(ref m.sema)) != 0 && queueOf(handle) is { } gate) {
+    if ((old == 2 || stamped) && (handle = Volatile.Read(ref semaOf(ref m.mu))) != 0 && queueOf(handle) is { } gate) {
         if (stamped && s_waitStamps.TryGetValue(gate, out WaitStamps? stamps) && stamps.TryHandoff(out int64 dt)) {
             runtime_package.GoSyncMutexEvent(dt);
         }

@@ -94,7 +94,7 @@ partial class reflect_package {
 // plus, when the Value is ADDRESSABLE (flagAddr), the ж<T> box it ALIASES: every read goes
 // through the box lazily (a write through another alias of the same box — poser.As's direct
 // `x.Value = …` — must be visible to a later Interface() read), and Set writes through it.
-partial struct Value : IGoDeepEquatable {
+partial struct Value : IGoDeepEquatable, go.golib.IReflectValueWords {
     [GoReflectCompanion] internal object? boxed;
     [GoReflectCompanion] internal object? addrBox;
 
@@ -108,6 +108,9 @@ partial struct Value : IGoDeepEquatable {
     // The LIVE value this Value represents (read-through for an addressable Value). A Type.Method(i).Func is
     // carried unbound (GoReflect.LazyMethodFunc) and binds here, at its first use.
     internal object? live => addrBox is null ? (boxed is GoReflect.LazyMethodFunc lazy ? lazy.Func : boxed) : GoReflect.ReadPointerSlot(addrBox);
+
+    // The words of `(*iface)(unsafe.Pointer(&v))`, a program's own read of a Value's first two words (golib's ValueHeaderBox).
+    (object? Type, object? Storage, object? Held) go.golib.IReflectValueWords.HeaderSources => (typ_, addrBox, live);
 
     // Go compares two Values as structs: typ_, ptr and flag. Its ptr is the datum's ADDRESS -- an
     // addressable Value's slot, a pointer-shaped value itself (pointer, map, chan, func,
@@ -216,6 +219,10 @@ internal static Value makeReflectValue(object? boxed) {
     object datum = unwrapShell(boxed);
     var t = abi.TypeOf(datum);
     var v = new Value(t, default!, ((flag)(uintptr)(uint8)GoReflect.KindOf(GoReflect.GoDynamicTypeOf(datum))));
+    if (datum is go.golib.NamedTypeValue named) {
+        v.boxed = named.Value; // t is the type beside it (packInterfaceValue)
+        return v;
+    }
     v.boxed = datum;
     v.shell = ReferenceEquals(datum, boxed) ? null : boxed;
     return v;
@@ -351,6 +358,9 @@ public static (T, bool) TypeAssert<T>(Value v) {
     }
     if (v.kind() != Interface && typeof(T) != typeof(object)) {
         if (!typeof(T).IsInterface) {
+            if (v.typ_ != nil && GoReflect.IsBuiltOverCarrier(v.typ_.Value.sysType)) {
+                return valueInterface(v, false)._<T>(ᐧ, []);
+            }
             if (v.addrBox is ж<T> box) {
                 return (box.Value, true);
             }
@@ -362,7 +372,7 @@ public static (T, bool) TypeAssert<T>(Value v) {
             return (default!, false);
         }
     }
-    return valueInterface(v, false)._<T>(ᐧ);
+    return valueInterface(v, false)._<T>(ᐧ, []);
 }
 
 // packInterfaceValue is the bridge's packEface: it builds the interface value for v, and Go's
@@ -390,6 +400,12 @@ public static (T, bool) TypeAssert<T>(Value v) {
 // NilBox nor a generated wrapper's NilInstance) keeps the null it had, so this can only ever
 // ADD type information, never substitute a wrong one.
 internal static any /*i*/ packInterfaceValue(Value v) {
+    any packed = packDatum(v);
+    // A type that reflect built over a defined interface type, []main.Any, keeps its name beside the value.
+    return packed is null or NilFuncValue || v.typ_ == nil ? packed! : go.golib.NamedTypeValue.Of(packed, v.typ_.Value.sysType);
+}
+
+private static any /*i*/ packDatum(Value v) {
     object? cur = v.live;
     if (cur is not null) {
         if (v.addrBox is not null && ownsArrayStorage(cur)) {
@@ -441,7 +457,7 @@ internal static any /*i*/ packInterfaceValue(Value v) {
         return cur!;
     }
     System.Type? st = v.typ_ == nil ? null : v.typ_.Value.sysType;
-    return (st is null ? null : GoReflect.CanonicalNilPointer(st))!;
+    return (st is null ? null : GoReflect.CanonicalNilPointer(GoReflect.IsBuiltOverCarrier(st) ? GoReflect.StoredTypeOf(st) : st))!;
 }
 
 // Whether Go's Interface() of an ADDRESSABLE Value of kind k copies the datum (packEface's IfaceIndir arm). A
@@ -484,8 +500,20 @@ internal static object? transferDatum(Value x, System.Type slotType, GoChanDir s
 // asks it alone: the methods of the value held do not count, and neither does its being nil. The marshalling below sees
 // the held value only, so a zeroer holding a Stringer was stored into a Stringer slot, and an any holding an int into an
 // int slot, where Go panics.
+//
+// Go refuses too where the two types differ only in the name of a defined interface type: a []interface {} for a slot of
+// type []main.Any. Both are stored as slice<object>, so the marshalling below sees one type.
 internal static bool refusesInterfaceSource(Value x, System.Type slotType) {
-    if (x.kind() != Interface || x.typ_.Value.sysType is not { } declared || declared == slotType || slotType == typeof(object)) {
+    if (x.kind() != Interface && x.typ_ != nil && x.typ_.Value.sysType is { } given && given != slotType &&
+        (GoReflect.IsBuiltOverCarrier(given) || GoReflect.IsBuiltOverCarrier(slotType)) && GoReflect.StoredTypeOf(given) == GoReflect.StoredTypeOf(slotType)) {
+        return true;
+    }
+    if (x.kind() != Interface || x.typ_.Value.sysType is not { } declared) {
+        return false;
+    }
+    declared = GoReflect.StoredTypeOf(declared);
+    slotType = GoReflect.StoredTypeOf(slotType);
+    if (declared == slotType || slotType == typeof(object)) {
         return false;
     }
     return !slotType.IsInterface || !GoReflect.GoImplements(slotType, declared);
@@ -494,7 +522,7 @@ internal static bool refusesInterfaceSource(Value x, System.Type slotType) {
 // The type Go names when it refuses x: x's own. For an interface-typed x that is the interface, not what it holds, and a
 // channel's has its direction, which only the Value's type has.
 internal static string sourceTypeName(Value x) =>
-    x.kind() == Interface || x.kind() == Chan ? (string)x.Type().String() : GoReflect.GoTypeName(x.live?.GetType());
+    x.kind() == Interface || x.kind() == Chan || x.typ_ != nil && GoReflect.IsBuiltOverCarrier(x.typ_.Value.sysType) ? (string)x.Type().String() : GoReflect.GoTypeName(x.live?.GetType());
 
 private static bool ownsArrayStorage([System.Diagnostics.CodeAnalysis.NotNullWhen(true)] object? datum) =>
     datum is IArray and not ISlice or IGoValueClone;
@@ -1303,8 +1331,8 @@ public static Value Elem(this Value v) {
             // An OPAQUE managed handle, not a pointer box — the value-side twin of the descent
             // rule. KindOf reports Pointer for every managed reference it does not otherwise
             // recognize (one word wide, never looked inside), and a hand-owned shim's backing
-            // object is exactly that: sync.WaitGroup's WaitGroupState (sync.Mutex's SemaphoreSlim gate and
-            // sync.RWMutex's RWState were two more, until each took Go's layout).
+            // object is exactly that: sync.Pool's poolState (sync.Mutex, sync.RWMutex and
+            // sync.WaitGroup each held one more, until they took Go's layout).
             // Nothing behind such a handle has a Go representation, so there is no pointee to
             // hand back and the walk STOPS here with the invalid Value — the same answer a nil
             // pointer already gives. Reading a slot instead threw "Not a pointer box type" and
@@ -1340,6 +1368,12 @@ public static Value Elem(this Value v) {
         // A MAP pointee's KEY dims descend from the descriptor: abi.TypeOf filled them from the carrier
         // or, for a live pointer, from the map itself (GoReflect.PointeeMapKeyDims).
         nint[]? pointeeKeyDims = v.typ_ == nil ? null : v.typ_.Value.keyDims;
+        // The box holds a value of `type Any interface{}` as an object; only the descriptor has the type's own name, in a
+        // descriptor carrier. reflect.New(t).Elem().Type() is t.
+        if (v.typ_ != nil && v.typ_.Value.sysType is { } stated && stated != cur.GetType() &&
+            GoReflect.TryPointerBoxElement(stated, out System.Type? named) && named != pointee && GoReflect.StoredTypeOf(named) == pointee) {
+            pointee = named;
+        }
         var t = abi.synthType(pointee, dims, null, pointeeDir, pointeeKeyDims);
         var elem = new Value(t, default!, ((flag)(uintptr)(uint8)GoReflect.KindOf(pointee)) | flagAddr | flagIndir | ((flag)(v.flag & flagRO)));
         // The pointee's address box is the ж<T> itself, never a named-pointer wrapper around it:
@@ -1369,6 +1403,10 @@ public static Value Addr(this Value v) {
         throw panic("reflect.Value.Addr of value with no aliased storage");
     }
     var p = makeReflectValue(v.addrBox);
+    // A pointer to a value whose type names a defined interface type names it too: *main.Any, *[]main.Any.
+    if (v.typ_ != nil && v.typ_.Value.sysType is { } pointee && GoReflect.StoredTypeOf(pointee) != pointee) {
+        p.typ_ = PointerTo(v.Type()).common();
+    }
     // Preserve flagRO instead of using v.flag.ro() so that v.Addr().Elem() is equivalent to v.
     p.flag |= (flag)(v.flag & flagRO);
     return p;
@@ -1558,7 +1596,7 @@ public static Value Field(this Value v, nint i) {
     // indistinguishable through this projection.
     flag ro = (flag)((flag)(v.flag & flagStickyRO) | (f.Exported ? default : f.Embedded ? flagEmbedRO : flagStickyRO));
     if (v.addrBox is not null) {
-        var elem = makeTypedValue(null, f.GoType, f.ArrayDims ?? f.ChanCargo?.ElemDims, ro, f.ChanCargo?.DirChain, f.KeyDims);
+        var elem = makeTypedValue(null, valueFieldType(st, f), f.ArrayDims ?? f.ChanCargo?.ElemDims, ro, f.ChanCargo?.DirChain, f.KeyDims);
         elem.flag |= flagAddr | flagIndir;
         elem.addrBox = GoReflect.FieldAliasBox(v.addrBox, f);
         return elem;
@@ -1578,7 +1616,7 @@ public static Value Field(this Value v, nint i) {
     if (cur is null) {
         throw panic(Ꮡ(new ValueError("reflect.Value.Field", v.kind())));
     }
-    return makeTypedValue(f.Read(cur), f.GoType, f.ArrayDims ?? f.ChanCargo?.ElemDims, ro, f.ChanCargo?.DirChain, f.KeyDims);
+    return makeTypedValue(f.Read(cur), valueFieldType(st, f), f.ArrayDims ?? f.ChanCargo?.ElemDims, ro, f.ChanCargo?.DirChain, f.KeyDims);
 }
 
 // UnsafePointer returns v's value as an unsafe.Pointer (v must be a Chan, Func, Map, Pointer, or
@@ -1593,7 +1631,10 @@ public static @unsafe.Pointer UnsafePointer(this Value v) {
     uintptr token = reflectPointerToken(v);
     // An unsafe.Pointer value IS the answer, as in Go. Its number alone drops the storage it retains: rebuilt from the
     // number, a pointer to a pointer variable had only native memory to read (`**(**int)(v.UnsafePointer())`).
-    return unsafePointerOf(v.live) ?? ((@unsafe.Pointer)token);
+    // A pointer value carries its box, as `unsafe.Pointer(p)` does: `(*[2]string)(v.Index(1).Addr().UnsafePointer())`.
+    return unsafePointerOf(v.live) ?? (unwrapAdapters(v.live) is INilPointer box && typeDescriptorNumber(box) is null
+        ? @unsafe.Pointer.FromReflectPointer(box, token)
+        : ((@unsafe.Pointer)token));
 }
 
 // Pointer returns v's value as a uintptr (the deprecated form of UnsafePointer).
@@ -1625,6 +1666,18 @@ public static uintptr UnsafeAddr(this Value v) {
         throw panic("reflect.Value.UnsafeAddr of unaddressable value");
     }
     return reflectPointerToken(v.Addr(), asNumber: false);
+}
+
+// The converter's emission of `unsafe.Pointer(v.UnsafeAddr())`, which unsafe's rule 5 makes a pointer that keeps the
+// variable: the number UnsafeAddr gives, carried with the box it names. Converted as a number alone, nothing held the
+// variable once v was gone, and after a collection a write through the pointer was lost. (`unsafe.Pointer(v.Pointer())`
+// is emitted as v.UnsafePointer(), which Go documents as that pointer.)
+[global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
+public static @unsafe.Pointer UnsafeAddrPointer(this Value v) {
+    uintptr number = v.UnsafeAddr(); // UnsafeAddr's refusals, under its own name
+    return unwrapAdapters(v.Addr().live) is INilPointer box
+        ? @unsafe.Pointer.FromReflectPointer(box, number)
+        : ((@unsafe.Pointer)number);
 }
 
 // InterfaceData returns a pair of unspecified uintptr values.
@@ -1729,6 +1782,11 @@ private static uintptr delegateMethodToken(Delegate d) {
     // of T.M through one `-fm` wrapper whose pc is not T.M's (ManagedPointerTokens.IsMethodValue).
     if (ManagedPointerTokens.IsMethodValue(d)) {
         return ((uintptr)ManagedPointerTokens.IdentityToken(ManagedPointerTokens.MethodValueKey(method)));
+    }
+    // A value-receiver method value is a lambda, one at each place it is written, and so is a method expression with no C#
+    // method to name: they token by Go's one wrapper.
+    if (ManagedPointerTokens.WrapperKey(method) is { } wrapperKey) {
+        return ((uintptr)ManagedPointerTokens.IdentityToken(wrapperKey));
     }
     return ((uintptr)ManagedPointerTokens.IdentityToken(ManagedPointerTokens.MethodKey(method)));
 }
@@ -1887,7 +1945,7 @@ internal static @unsafe.Pointer? unsafePointerOf(object? value) {
 // none of the numbers that golib tags.
 //
 // Returns null for anything that is not a descriptor, and for a descriptor with no managed type or no name.
-private static uintptr? typeDescriptorNumber(object box) {
+internal static uintptr? typeDescriptorNumber(object box) {
     ref readonly abi.Type descriptor = ref System.Runtime.CompilerServices.Unsafe.NullRef<abi.Type>();
     switch (box) {
     case ж<rtype> Ꮡrt:
@@ -2261,11 +2319,13 @@ public static Value NewAt(Type typ, @unsafe.Pointer p) {
     System.Type pt = typeof(ж<>).MakeGenericType(st);
     object box = GoReflect.ResolveNewAtSource(p?.RetainedSource, (nuint)(uintptr)p, st) ??
                  GoReflect.ResolveNewAtPointee((nuint)(uintptr)p, st) ?? GoReflect.ResolveNewAtCarried(p?.RetainedSource, (nuint)(uintptr)p, st) ??
+                 GoReflect.BoxOfWordSlot(p?.RetainedSource, st) ??
+                 arrayOnElementAt(typ, p, dims, pt) ??
                  GoReflect.ReinterpretNewAtSource(p?.RetainedSource, (nuint)(uintptr)p, st, pt) ??
                  GoReflect.OpenNewAtPointerArray((nuint)(uintptr)p, st, dims) ??
-                 steppedPointerAt(typ, p) ??
+                 steppedPointerAt(typ, p, dims, pt) ??
                  GoReflect.NewPointerBox(st, GoReflect.ZeroValueOf(st, dims, chanDir));
-    return makeTypedValue(box, pt, null, default, chanDir);
+    return makeTypedValue(arrayOfLength(typ, box, dims), pt, null, default, chanDir);
 }
 
 // GoLinknameTypedmemmove is the body a //go:linkname pull of reflect.typedmemmove forwards to (the converter's
@@ -2307,17 +2367,18 @@ private static Value typedmemmoveTarget(Type t, @unsafe.Pointer p, string which,
     if (st is null) {
         throw panic(fn + " of non-synthesized type");
     }
+    // AOT-CONSTRUCT: type-only -- the same construction as NewAt above: typedmemmoveTarget is NewAt for the linkname pulls
+    System.Type pt = typeof(ж<>).MakeGenericType(st);
     nint[]? dims = arrayDimsOfReflectType(t);
     object? box = which == "source" ? GoReflect.MapBoxOfWordSlot(p?.RetainedSource, st) : null;
     box ??= GoReflect.ResolveNewAtSource(p?.RetainedSource, (nuint)(uintptr)p, st) ??
             GoReflect.ResolveNewAtPointee((nuint)(uintptr)p, st) ?? GoReflect.ResolveNewAtCarried(p?.RetainedSource, (nuint)(uintptr)p, st) ??
-            GoReflect.OpenNewAtPointerArray((nuint)(uintptr)p, st, dims) ??
-            steppedPointerAt(t, p);
+            arrayOnElementAt(t, p, dims, pt) ?? GoReflect.OpenNewAtPointerArray((nuint)(uintptr)p, st, dims) ??
+            steppedPointerAt(t, p, dims, pt);
     if (box is null) {
         throw panic($"{fn}: the {which} pointer names no {t.String()} storage this runtime can resolve (go2cs)");
     }
-    // AOT-CONSTRUCT: type-only -- the same construction as NewAt above: typedmemmoveTarget is NewAt for the linkname pulls
-    return makeTypedValue(box, typeof(ж<>).MakeGenericType(st), null, default, chanDirOfReflectType(t));
+    return makeTypedValue(box, pt, null, default, chanDirOfReflectType(t));
 }
 
 // ---- reflect2's map and allocation pulls (T36 MAP-FORWARDS) ----
@@ -2599,12 +2660,51 @@ private static object pointerAt(Type t, @unsafe.Pointer p) {
 // (Data + i*size). Such a pointer still carries what it was computed from (unsafe.Pointer.Moved): a byte view at the
 // address where the element holds no reference, or the slice's own element beside an order token where it does. Go's
 // (*T)(p) reaches the element from either, or refuses by name. A pointer still at its source's own token was not moved.
-private static object? steppedPointerAt(Type t, @unsafe.Pointer p) {
+private static object? steppedPointerAt(Type t, @unsafe.Pointer p, nint[]? dims, System.Type pointer) {
     return p is { RetainedSource: { } carried } &&
            (carried is ж<byte> { IsNative: true } ||
             (nuint)(uintptr)p is var number && ManagedPointerTokens.IsTaggedToken(number) && (carried as INilPointer)?.PointerOrderToken != number)
-        ? pointerAt(t, p)
+        ? arrayPointerAt(t, p, dims, pointer, stepped: true) ?? pointerAt(t, p)
         : null;
+}
+
+// arrayOnElementAt is Go's `(*[N]E)(p)` where p points to an element of a slice or an array of E: NewAt(TypeOf([2]E{}),
+// ValueOf(s).UnsafePointer()) reads and writes s[0] and s[1]. A pointer made from a number, `unsafe.Pointer(v.Pointer())`,
+// names the element too. Null for every other type or pointer.
+private static object? arrayOnElementAt(Type t, @unsafe.Pointer? p, nint[]? dims, System.Type pointer) {
+    return p?.RetainedSource is null ? null : arrayPointerAt(t, p, dims, pointer, stepped: false);
+}
+
+// arrayPointerAt is Go's `(*[N]E)(p)` for an array type known only at run time, N and the lengths of the arrays inside in dims.
+// Null for another type, for an array type whose length is not known, and, but for a pointer stepped from another, where p
+// names no element.
+private static object? arrayPointerAt(Type t, @unsafe.Pointer p, nint[]? dims, System.Type pointer, bool stepped) {
+    if (dims is not { Length: > 0 } || t.Kind() != Array) {
+        return null;
+    }
+    object array = arrayElementFace(t).ReflectSliceAt(new ArrayPointerBuilder(p, dims, stepped), 1);
+    // A defined array type, `type pair [2]E`, is the same array under its name.
+    return array != (object)p && GoReflect.TryConvertPointer(array, pointer, out object? named) ? named : null;
+}
+
+// arrayOfLength is the pointer NewAt found, over t's own lengths: a pointer to a [4]int read as a *[2]int has two elements, and
+// a store of a [2]int through it leaves the other two alone.
+private static object arrayOfLength(Type t, object box, nint[]? dims) {
+    return dims is { Length: > 0 } && t.Kind() == Array ? arrayElementFace(t).ReflectSliceAt(new ArrayPointerBuilder(box, dims), 1) : box;
+}
+
+private static go.golib.IGoReflectSliceAt arrayElementFace(Type t) {
+    return (go.golib.IGoReflectSliceAt)GoReflect.ZeroValueOf(sysTypeOfReflectType(SliceOf(t.Elem()))!, null)!;
+}
+
+// The array pointer over an unsafe.Pointer, or over a pointer already found. The pointer it was given where there is none.
+private sealed class ArrayPointerBuilder(object pointer, nint[] dims, bool stepped = false) : go.golib.IGoSliceAtBuilder {
+    public object SliceAt<T>(nint length) {
+        long[] lengths = System.Array.ConvertAll(dims, dim => (long)dim);
+        return pointer is @unsafe.Pointer p
+            ? (object?)@unsafe.Pointer.ReflectArrayOnElement<T>(p, stepped, lengths) ?? p
+            : @unsafe.Pointer.ReflectArrayOfLength<T>(pointer, lengths);
+    }
 }
 
 private sealed class PointerAtBuilder : go.golib.IGoSliceAtBuilder {
@@ -2885,7 +2985,7 @@ public static slice<Value> Call(this Value v, slice<Value> @in) {
         throw panic("reflect.Value.Call: call of nil function");
     }
     var del = (Delegate)fn;
-    if (!GoReflect.TryFuncShape(del.GetType(), out System.Type[]? ins, out System.Type[]? outs, out bool isVariadic)) {
+    if (!GoReflect.TryFuncShape(funcTypeOf(v, del), out System.Type[]? ins, out System.Type[]? outs, out bool isVariadic)) {
         throw panic("reflect.Value.Call: not a func value");
     }
     GoChanDir[]? dirs = callChanDirs(v, del, ins);
@@ -2981,6 +3081,17 @@ internal static bool marshalIntoSlot(Value arg, System.Type want, out object? ma
     return GoReflect.TryMarshalAssignable(source, want, out marshalled, GoReflect.GoTypeRelation.Assignable, openChanDir(source, want, wantDir));
 }
 
+// The type of a field's Value. One of a struct that StructOf made has the type StructOf was given, []main.Any too. A
+// declared struct's field of type Any has that type as well. One of type []Any reads as []interface {} here (Known issues):
+// its value is the program's own, and with the other type an assertion in generic code would refuse it.
+internal static System.Type valueFieldType(System.Type owner, GoReflect.GoFieldInfo f) =>
+    f.DescriptorSelf is { } self && (self.IsInterface || owner.Assembly.IsDynamic) ? self : f.GoType;
+
+// The func type that a call of v goes by: the delegate's own, or v's where that one names a defined interface type,
+// func(main.Any), which the delegate has as object.
+internal static System.Type funcTypeOf(Value v, Delegate del) =>
+    v.typ_ != nil && GoReflect.IsBuiltOverCarrier(v.typ_.Value.sysType) ? v.typ_.Value.sysType : del.GetType();
+
 // The direction a channel slot is asked for. `channel<T>` is one managed type for `chan T`, `<-chan T` and `chan<- T`, and
 // the element of a slice, map or channel type and the parameter of a func literal do not say which they are. Go assigns a
 // one-way channel to a slot of its own direction, so a slot whose direction is not known takes it: a right program runs,
@@ -3072,7 +3183,7 @@ public static slice<Value> CallSlice(this Value v, slice<Value> @in) {
         throw panic("reflect.Value.CallSlice: call of nil function");
     }
     var del = (Delegate)fn;
-    if (!GoReflect.TryFuncShape(del.GetType(), out System.Type[]? ins, out System.Type[]? outs, out bool isVariadic)) {
+    if (!GoReflect.TryFuncShape(funcTypeOf(v, del), out System.Type[]? ins, out System.Type[]? outs, out bool isVariadic)) {
         throw panic("reflect.Value.CallSlice: not a func value");
     }
     // Go's three gates for the CallSlice form, with its own text. Unlike Call, the argument count
@@ -5104,7 +5215,8 @@ public static Value Convert(this Value v, Type t) {
     }
     // An interface-typed v converts by its declared type, whatever it holds: Go's convertOp admits another interface that
     // the declared one implements and nothing else, so an any holding an int does not convert to int.
-    if (v.kind() == reflect_package.Interface && convertOp(t.common(), v.typ()) is null) {
+    // So does one of two types that differ in the name of a defined interface type, []main.Any and []interface {}.
+    if ((v.kind() == reflect_package.Interface || GoReflect.IsBuiltOverCarrier(dstType) || GoReflect.IsBuiltOverCarrier(v.typ_.Value.sysType)) && convertOp(t.common(), v.typ()) is null) {
         throw panic("reflect.Value.Convert: value of type " + v.Type().String() + " cannot be converted to type " + t.String());
     }
     if (tryConvertOnlyShape(v, t, dstType, out Value only)) {

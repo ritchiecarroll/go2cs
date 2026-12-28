@@ -1,0 +1,2 @@
+# module-path	nuget-id	status	source-repo	registered	contact
+github.com/go-sql-driver/mysql	nugetgo.github.com.go-sql-driver.mysql	community	https://github.com/ritchiecarroll/mysql-cs	2026-12-26	ritchiecarroll

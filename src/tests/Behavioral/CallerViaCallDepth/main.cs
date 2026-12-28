@@ -93,6 +93,30 @@ internal static void logExpr(logr.Logger logger) {
     }
 }
 
+internal static void logReport(logr.Logger logger) {
+    for (nint i = 0; i < 1; i++) {
+        kloglike.Report(logger, "report", "k", i);
+    }
+}
+
+internal static void logDispatch(logr.Logger logger) {
+    for (nint i = 0; i < 1; i++) {
+        kloglike.Dispatch(logger, "dispatch", "k", i);
+    }
+}
+
+internal static void logLiteral(logr.Logger logger) {
+    for (nint i = 0; i < 1; i++) {
+        kloglike.ReportLiteral(logger, "literal", i);
+    }
+}
+
+internal static void logLocate() {
+    for (nint i = 0; i < 1; i++) {
+        last = kloglike.Locate("locate");
+    }
+}
+
 internal static void run(Action f) {
     f();
     @string first = last;
@@ -136,6 +160,21 @@ internal static void main() {
     var loggerʗ7 = logger;
     run([GoFunc("main.func7")] () => {
         logExpr(loggerʗ7);
+    });
+    var loggerʗ8 = logger;
+    run([GoFunc("main.func8")] () => {
+        logReport(loggerʗ8);
+    });
+    var loggerʗ9 = logger;
+    run([GoFunc("main.func9")] () => {
+        logDispatch(loggerʗ9);
+    });
+    var loggerʗ10 = logger;
+    run([GoFunc("main.func10")] () => {
+        logLiteral(loggerʗ10);
+    });
+    run([GoFunc("main.func11")] () => {
+        logLocate();
     });
 }
 

@@ -16,9 +16,8 @@
 // DESIGN-zh-box-reduction.md); this record replaces that closure argument with a published verdict
 // for the cross-package case.
 //
-// What C0 does NOT do, deliberately: nothing CONSUMES importedRefPrimaries yet — the call-site
-// binding is the next increment's (I3), where its emission is measured — so this increment removes
-// no box and is scored at ZERO reduction. The section is OMITTED when it would be empty, so a
+// The call sites consume the records through calleePublishesRefPrimary, fieldOfRefAlias and atomicFieldInPlace below. The
+// section is OMITTED when it would be empty, so a
 // conversion with the dual-recv flags off (the corpus default) emits a package_info.cs byte-identical
 // to today's; and only a declaration a FOREIGN package can bind is published (an exported method on
 // an exported type — an unexported one has no cross-package caller to inform).
@@ -84,17 +83,15 @@ var packageRefPrimaryRecords []string
 // importedRefPrimaries records `[assembly: GoRefPrimary("T", "m")]` lines parsed from IMPORTED
 // packages' package_info files (and from the embedded stdlib metadata), keyed by
 // refPrimaryRecordKey — the existence proof that the foreign assembly declares a `ref` primary for
-// the method. Populated by loadPackageImplementLines; nothing consumes it at C0 (see the file
-// comment). Reset with its siblings.
+// the method. Populated by loadPackageImplementLines, read by calleePublishesRefPrimary. Reset with
+// its siblings.
 var importedRefPrimaries hashset.HashSet[string]
 
 // refPrimaryHandOwns is the curated registry of primaries that HAND-OWNED files declare, keyed
 // "<pkgPath>.<Type>.<method>" (the refLoweringHandOwnCallers shape): a hand-own does not dual-emit,
 // so its primary is published only through an entry here — and only after the converter has found
-// the declaration in the package's hand-owned output (refPrimaryHandOwnDeclared). EMPTY at C0 by
-// design: registering the `ref` forms hand-owns already declare (sync/atomic, sync.Pool, …) would
-// let a consumer bind them and REMOVE boxes, which is a reduction, and C0 is scored at zero. Each
-// later increment registers what it needs and names the registration as part of its footprint.
+// the declaration in the package's hand-owned output (refPrimaryHandOwnDeclared). sync/atomic's are
+// added by the init below.
 var refPrimaryHandOwns = map[string]bool{
 	// I3's registrations, and the registry's FIRST consumers. sync/mutex.cs is a whole-file
 	// hand-own whose three public methods do nothing but reach `gateOf`, which itself only ever
@@ -128,12 +125,28 @@ var refPrimaryHandOwns = map[string]bool{
 	"internal/poll.fdMutex.rwunlock":       true,
 }
 
+// sync/atomic's hand-owned types (type.cs, value.cs) declare each of their methods `[GoRecv] … this ref T`, so an atomic
+// that is a field is read and written in place: `wg.state.Add(1)`, with no object made for the field's address. None of
+// them can keep its receiver, since a `ref` parameter cannot be stored. Pointer[T] is left out: its methods take the box.
+func init() {
+	integers := []string{"Load", "Store", "Swap", "CompareAndSwap", "Add", "And", "Or"}
+
+	for typeName, methods := range map[string][]string{
+		"Bool": integers[:4], "Int32": integers, "Int64": integers, "Uint32": integers, "Uint64": integers, "Uintptr": integers,
+		"Value": integers[:4],
+	} {
+		for _, method := range methods {
+			refPrimaryHandOwns[refPrimaryHandOwnKey("sync/atomic", typeName, method)] = true
+		}
+	}
+}
+
 // refPrimaryRecordKey composes the ONE spelling of a published primary that both sides of the
 // lookup compute — the LOAD side reading a dependency's records, and the USE side (I3) asking
 // whether an imported method carries a primary. Keyed by the declaring package's NAME like the
 // implement-record sets, so the two families are looked up the same way.
-func refPrimaryRecordKey(declaringPackageName string, typeName string, methodName string) string {
-	return declaringPackageName + "|" + typeName + "|" + methodName
+func refPrimaryRecordKey(declaringPackagePath string, typeName string, methodName string) string {
+	return refCanonicalPkgPath(declaringPackagePath) + "|" + typeName + "|" + methodName
 }
 
 // refPrimaryHandOwnKey composes the registry key for a hand-declared primary.
@@ -520,7 +533,7 @@ func applyRecordSection(packageInfoLines []string, records []string, mergeExisti
 // loadRefPrimaryLines records a converted package's published primaries from an already-read
 // package-info line set into importedRefPrimaries — the third record family
 // loadPackageImplementLines carries, alongside the pointer- and value-form implement pairs.
-func loadRefPrimaryLines(lines []string, rootPackageName string) {
+func loadRefPrimaryLines(lines []string, importPath string) {
 	pairs := parseRefPrimaryLines(lines)
 
 	if len(pairs) == 0 {
@@ -530,10 +543,131 @@ func loadRefPrimaryLines(lines []string, rootPackageName string) {
 	packageLock.Lock()
 
 	for _, pair := range pairs {
-		importedRefPrimaries.Add(refPrimaryRecordKey(rootPackageName, pair[0], pair[1]))
+		importedRefPrimaries.Add(refPrimaryRecordKey(importPath, pair[0], pair[1]))
 	}
 
 	packageLock.Unlock()
+}
+
+// fieldOfRefAlias reports whether expr is a value field of a pointer the body holds as a ref alias: the current method's
+// receiver, or a pointer parameter (`fd.l`).
+func (v *Visitor) fieldOfRefAlias(expr ast.Expr) bool {
+	sel, ok := expr.(*ast.SelectorExpr)
+
+	return ok && v.exprIsCaptureModeFieldBase(expr) && (v.exprIsCurrentDirectBoxReceiver(sel.X) || v.exprIsDerefAliasedPointer(sel.X))
+}
+
+// calleeIsSyncAtomic reports whether the method a selector calls is one of sync/atomic's. They never park. A method that
+// can, as Mutex.Lock, takes the field in place only through fieldOfRefAlias: under the M:N model its call is awaited on
+// the field's box, which the twin generator finds behind a ref alias and not behind a pointer's field property.
+func (v *Visitor) calleeIsSyncAtomic(selectorExpr *ast.SelectorExpr) bool {
+	callee := v.info.ObjectOf(selectorExpr.Sel)
+
+	return callee != nil && callee.Pkg() != nil && refCanonicalPkgPath(callee.Pkg().Path()) == "sync/atomic"
+}
+
+// atomicFieldInPlace renders expr, the receiver of a sync/atomic call, as a C# ref to the field itself, so that the method's
+// `[GoRecv] this ref T` form works on the field without an object for its address. expr must be a path of direct value
+// fields (`x.a.b`) from one of:
+//   - a pointer to a struct (`w.canWriteContinue`, `cr.conn.curState`);
+//   - a package variable (`ctrl.total`).
+//
+// ok is false for any other expr, which keeps the box arms. A LOCAL struct variable is one of them: its box exists
+// already, and in a closure its name may be a copy.
+//
+// The pointer may point into C memory, where a field lies at its GO offset. The generated field property answers the first
+// field there; a ref to the whole struct, and any step inside a struct value, use the C# layout. That one is Go's only for
+// a struct without a managed field (csManagedField). So a struct value the path goes THROUGH must have none, and a receiver
+// or parameter is read through its ref alias (`rw.readerCount`) only when its own struct has none, else through its box
+// (`Ꮡs.hits`; a function that needs no alias spells its box parameter by the Go name, `s.hits`).
+func (v *Visitor) atomicFieldInPlace(expr ast.Expr) (string, bool) {
+	path := []*ast.SelectorExpr{}
+
+	for {
+		sel, ok := expr.(*ast.SelectorExpr)
+
+		if !ok {
+			return "", false
+		}
+
+		selection := v.info.Selections[sel]
+
+		if selection == nil || selection.Kind() != types.FieldVal || len(selection.Index()) != 1 {
+			return "", false
+		}
+
+		if _, isPointer := types.Unalias(selection.Type()).Underlying().(*types.Pointer); isPointer {
+			return "", false
+		}
+
+		path = append(path, sel)
+
+		if pointer, isPointer := types.Unalias(v.info.TypeOf(sel.X)).(*types.Pointer); isPointer {
+			return v.atomicFieldThroughPointer(path, pointer.Elem())
+		}
+
+		if ident, isIdent := sel.X.(*ast.Ident); isIdent {
+			variable, isVar := v.info.ObjectOf(ident).(*types.Var)
+
+			if !isVar || variable.Pkg() == nil || variable.Parent() != variable.Pkg().Scope() {
+				return "", false
+			}
+
+			if _, isPointer := variable.Type().Underlying().(*types.Pointer); isPointer {
+				return "", false // of a defined pointer type: the path goes through a pointer after all
+			}
+
+			return v.convExpr(path[0], nil), true
+		}
+
+		expr = sel.X
+	}
+}
+
+// atomicFieldThroughPointer renders atomicFieldInPlace's path, listed from its end to the field selected through a pointer
+// to pointee.
+func (v *Visitor) atomicFieldThroughPointer(path []*ast.SelectorExpr, pointee types.Type) (string, bool) {
+	first := path[len(path)-1]
+	aliased := v.exprIsCurrentDirectBoxReceiver(first.X) || v.exprIsDerefAliasedPointer(first.X)
+
+	if aliased && !csManagedField(pointee, 0) {
+		return v.convExpr(path[0], nil), true
+	}
+
+	if v.fieldAccessLocal(first.X) != nil || !v.fieldPropertyServesSelection(first, pointee) {
+		return "", false
+	}
+
+	for _, through := range path[1:] {
+		if csManagedField(v.info.TypeOf(through), 0) {
+			return "", false
+		}
+	}
+
+	if !aliased {
+		return v.convExpr(path[0], nil), true
+	}
+
+	if !v.exprIsCurrentDirectBoxReceiver(first.X) && !v.exprIsDerefdPointerParam(first.X) {
+		return "", false // a `this ref T` receiver has no box
+	}
+
+	name := v.convExpr(first.X, nil)
+	text := v.identBoxExpr(first.X.(*ast.Ident))
+
+	for i := len(path) - 1; i >= 0; i-- {
+		field := v.convIdent(path[i].Sel, v.getSelIdentContext(path[i]))
+
+		if field == name {
+			return "", false // the scan for a use of the alias would take the field for one, and keep the alias
+		}
+
+		text += "." + field
+	}
+
+	v.recordFieldAccessType(pointee)
+
+	return text, true
 }
 
 // calleePublishesRefPrimary reports whether the method a selector calls is one an IMPORTED package
@@ -546,7 +680,7 @@ func loadRefPrimaryLines(lines []string, rootPackageName string) {
 // simply not exist in the other assembly, and binding it would be CS1929 at the call site.
 //
 // The key is composed exactly as the LOAD side composes it (refPrimaryRecordKey over the declaring
-// package's NAME), so the two cannot drift apart — the same single-spelling discipline the record
+// package's import PATH), so the two cannot drift apart — the same single-spelling discipline the record
 // key was introduced for.
 func (v *Visitor) calleePublishesRefPrimary(selectorExpr *ast.SelectorExpr) bool {
 	funcObj, ok := v.info.ObjectOf(selectorExpr.Sel).(*types.Func)
@@ -589,7 +723,7 @@ func (v *Visitor) calleePublishesRefPrimary(selectorExpr *ast.SelectorExpr) bool
 		return declared
 	}
 
-	key := refPrimaryRecordKey(funcObj.Pkg().Name(), named.Obj().Name(), funcObj.Name())
+	key := refPrimaryRecordKey(funcObj.Pkg().Path(), named.Obj().Name(), funcObj.Name())
 
 	packageLock.Lock()
 	published := importedRefPrimaries.Contains(key)

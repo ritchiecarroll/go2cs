@@ -40,7 +40,7 @@ namespace GolibTests
                 (child, goLine, reserve) = interceptedgo_package.spawn();
             }).GetAwaiter().GetResult();
 
-            Match createdBy = Regex.Match(child, @"\ncreated by (\S+) in goroutine (\d+)\n\t(.+):(\d+)\n$");
+            Match createdBy = Regex.Match(child, @"\ncreated by (\S+) in goroutine (\d+)\n\t(.+):(\d+) \+0x[0-9a-f]+\n$");
             Assert.IsTrue(createdBy.Success, "the child's block must end with created by and a position line: " + child);
             Assert.AreEqual("interceptedgo.spawn", createdBy.Groups[1].Value, child);
             StringAssert.EndsWith(createdBy.Groups[3].Value, "InterceptedGoCreatorTests.cs", child);

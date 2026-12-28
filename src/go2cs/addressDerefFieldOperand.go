@@ -88,9 +88,15 @@ func normalizeDerefFieldAddressOperandsInLoad(loaded []*packages.Package) pendin
 }
 
 // normalizeLoadSyntax runs the load-time rewrites of the syntax, in the one order every driver shares, before anything
-// reads a function body or a declaration: `type PX (lib.ID[int])` loses its parentheses (parenTypeSpec.go), and so does
+// reads a function body or a declaration: the files of a partly converted package that do not convert are dropped
+// (keepPartialPackageFiles), `type PX (lib.ID[int])` and `box[(int)]` lose their parentheses (parenTypeSpec.go), and so does
 // an assignment's target, `(*p), y = y, (*p)` (parenTargets.go; first, since the rewrites below read and make targets),
 // and a variable that holds a pointer, `x := (p)` (parenPointerNames.go),
+// a pointer read out of an unsafe.Pointer variable by the variable's address becomes a conversion of the variable
+// (pointerWordDeref.go),
+// the body that hides a pointer from escape analysis, `x := uintptr(p); return unsafe.Pointer(x ^ 0)`, returns p
+// (noEscapeIdentity.go),
+// a test's call of a promoted method that a test file declares names the embedded field (testDeclaredPromotion.go),
 // `&(*r).c` becomes `&r.c` (normalizeDerefFieldAddressOperandsInLoad), range-over-func loops direct calls
 // (rangeFuncLowering.go), a parenthesized method call `(o.Read)()` is `o.Read()` in each of parenRoots
 // (parenMethodCalls.go; the -tests driver normalizes none), and LAST the void call statements whose method takes its
@@ -100,9 +106,14 @@ func normalizeDerefFieldAddressOperandsInLoad(loaded []*packages.Package) pendin
 // method whose only method value on its receiver is a parenthesized callee takes it by reference once the call is
 // normalized. It returns the range-over-func lowering's counts.
 func normalizeLoadSyntax(loaded, parenRoots []*packages.Package) map[*packages.Package]rangeFuncCounts {
+	keepPartialPackageFiles(loaded)
 	normalizeParenTypeSpecsInLoad(loaded)
 	normalizeParenTargetsInLoad(loaded)
 	normalizeParenPointerNamesInLoad(loaded)
+	normalizePointerWordDerefsInLoad(loaded)
+	normalizeNoEscapeIdentitiesInLoad(loaded)
+
+	spellTestDeclaredPromotions(loaded)
 
 	voidStatements := normalizeDerefFieldAddressOperandsInLoad(loaded)
 	rangeFuncLoad := lowerRangeFuncLoopsInLoad(loaded)

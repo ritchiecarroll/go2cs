@@ -7,8 +7,8 @@ which is the package's own for that RID, and the host it ran on. No row stands f
 
 | RID | Host | Assembly | Outputs equal |
 |:--|:--|:--|:--|
-| win-x64 | windows-latest (image win25-vs2026 20261103.298.1) (Windows X64: Microsoft Windows 10.0.26100) | `github.com.inconshreveable.mousetrap.dll sha256-562067734645376c62a57c7def437f3383f94cbcb58b995c89eb8f55b650fbf0` | true (go go1.26.11, dotnet 10.0.404) |
-| linux-x64 | ubuntu-latest (image ubuntu26 20261111.196.1) (Linux X64: Ubuntu 26.04.1 LTS) | `github.com.inconshreveable.mousetrap.dll sha256-a756271c0bf5c6b4f00351648c066f7dead309c53366c78597b1abf076377356` | true (go go1.26.11, dotnet 10.0.404) |
-| osx-x64 | macos-15-intel (image macos15 20260824.0482.1) (macOS X64: macOS 15.7.9) | `github.com.inconshreveable.mousetrap.dll sha256-a756271c0bf5c6b4f00351648c066f7dead309c53366c78597b1abf076377356` | true (go go1.26.11, dotnet 10.0.404) |
-| osx-arm64 | macos-15 (image macos15 20261104.0514.1) (macOS ARM64: macOS 15.8.2) | `github.com.inconshreveable.mousetrap.dll sha256-a756271c0bf5c6b4f00351648c066f7dead309c53366c78597b1abf076377356` | true (go go1.26.11, dotnet 10.0.404) |
-| linux-arm64 | ubuntu-24.04-arm (image ubuntu24-arm64 20261111.182.1) (Linux ARM64: Ubuntu 24.04.5 LTS) | `github.com.inconshreveable.mousetrap.dll sha256-a756271c0bf5c6b4f00351648c066f7dead309c53366c78597b1abf076377356` | true (go go1.26.11, dotnet 10.0.404) |
+| win-x64 | windows-latest (image win25-vs2026 20261213.340.1) (Windows X64: Microsoft Windows 10.0.26100) | `github.com.inconshreveable.mousetrap.dll sha256-d9ff7d34d46b9d1754620b852bba0bde749fae154eebd9937887ac189e0be092` | true (go go1.26.12, dotnet 10.0.405) |
+| linux-x64 | ubuntu-latest (image ubuntu26 20261214.36.1) (Linux X64: Ubuntu 26.04.1 LTS) | `github.com.inconshreveable.mousetrap.dll sha256-284263bbca86b44ee40581f5342f3eff1562ec229d5474bf255aba0227d54af1` | true (go go1.26.12, dotnet 10.0.405) |
+| osx-x64 | macos-15-intel (image macos15 20261215.0925.1) (macOS X64: macOS 15.8.3) | `github.com.inconshreveable.mousetrap.dll sha256-284263bbca86b44ee40581f5342f3eff1562ec229d5474bf255aba0227d54af1` | true (go go1.26.12, dotnet 10.0.405) |
+| linux-arm64 | ubuntu-24.04-arm (image ubuntu24-arm64 20261213.212.1) (Linux ARM64: Ubuntu 24.04.5 LTS) | `github.com.inconshreveable.mousetrap.dll sha256-284263bbca86b44ee40581f5342f3eff1562ec229d5474bf255aba0227d54af1` | true (go go1.26.12, dotnet 10.0.405) |
+| osx-arm64 | macos-15 (image macos15 20261215.0602.1) (macOS ARM64: macOS 15.8.3) | `github.com.inconshreveable.mousetrap.dll sha256-284263bbca86b44ee40581f5342f3eff1562ec229d5474bf255aba0227d54af1` | true (go go1.26.12, dotnet 10.0.405) |

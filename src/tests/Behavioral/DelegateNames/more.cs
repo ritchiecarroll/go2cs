@@ -88,7 +88,7 @@ internal static void more(Handler hʗp) {
     fmt.Println(inc.ΔInvoke(1), inc(1), inc.ΔCombine(inc));
     
     var incʗ1 = inc;
-    var pf = (nint p1) => incʗ1.ΔInvoke(p1);
+    var pf = [GoWrapper("Pipe[...].Invoke-fm", TypeArguments = "int")] (nint p1) => incʗ1.ΔInvoke(p1);
     fmt.Println(pf(7), ((Func<Pipe<nint>, nint, nint>)(main_package.ΔInvoke))(inc, 8));
 
     fmt.Println(through<nint>(new Pipeᴠtransformer<nint>(inc), 6), new holder<nint>(inc).ΔInvoke(7), wrapped<@string>([GoFunc("more.func2")] @string (@string s) => s + "."u8).Invoke((@string)"q"));

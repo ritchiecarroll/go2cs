@@ -130,7 +130,7 @@ func main() {
 		{"(out var v, \"func([3])\"):", "its sibling of another length"},
 		{"case rows v:", "a named label"},
 		{"typed._<T>(ᐧ, Tᴀ.Dims)", "a type parameter given an array carries its lengths"},
-		{"generic._<T>()", "one given none keeps its form"},
+		{"generic._<T>([])", "one given none says that its argument decides"},
 	} {
 		if !strings.Contains(mainCs, want.line) {
 			t.Errorf("missing %q (%s) in:\n%s", want.line, want.why, mainCs)

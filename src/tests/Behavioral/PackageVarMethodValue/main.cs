@@ -110,7 +110,7 @@ internal static void main() {
     fmt.Println("reassign", gw.n);
 
     var recvʗ1 = gv;
-    var peek = () => recvʗ1.peek();
+    var peek = [GoWrapper("T.peek-fm")] () => recvʗ1.peek();
     gv.n = 7;
     fmt.Println("valrecv ", peek(), gv.n);
 

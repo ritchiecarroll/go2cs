@@ -128,6 +128,9 @@ public sealed class GoTypeOps<T> : IGoTypeOps, GoTypeOps.IDimsBox, GoTypeOps.INa
         return PointerExtensions.FirstFieldDefinitionOf<T>(box);
     }
 
+    object GoTypeOps.IStorageViews.CarriedView(object box) =>
+        ((GoTypeOps.IStorageViews)this).View(box) ?? ж<T>.FromNumber(new uintptr(((INilPointer)box).StableAddress()), box);
+
     // PointerExtensions.Reinterpret's native arm: the address is the pointer, and an order token names the box it was made for.
     private static ж<T> NativeView(object box, nuint address) =>
         ManagedPointerTokens.IsTaggedToken(address)
@@ -294,6 +297,13 @@ public interface IGoMethodSet
         /// pointer at the same address, or the first field a definition names. <c>null</c> where the storage does not alias.
         /// </summary>
         object? View(object box);
+
+        /// <summary>
+        /// <see cref="View"/>, or where the storage does not alias a pointer to this type that has <paramref name="box"/>'s
+        /// number and keeps it, as <c>(*T)(p)</c> answers for an <c>unsafe.Pointer</c> that carries the box: a program may
+        /// compare it and pass it on, and a read through it panics by name.
+        /// </summary>
+        object CarriedView(object box);
     }
 
     private static readonly ConcurrentDictionary<Type, IGoTypeOps> s_ops = new();
@@ -321,6 +331,10 @@ public interface IGoMethodSet
         register<@string>();
         register<object>();
         register<error>();
+
+        // struct{} is golib's own type: no package's generated part names it, and a program that only asks reflect.New of it
+        // had no code for it under Native AOT (row InterfaceWordNumbers).
+        register<EmptyStruct>();
     }
 
     private static void register<T>()

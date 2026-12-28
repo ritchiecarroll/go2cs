@@ -131,16 +131,18 @@ func main() {
 
 	fmt.Println(boxRefCapturedValueNamedAfterType()) // 220
 
-	bm := boxMembers{ReinterpretUnaliased: 4, IsOrderTokenAt: 5}
+	bm := boxMembers{ReinterpretUnaliased: 4, IsOrderTokenAt: 5, Value: 6}
 	got := bumpBoxMembers(&bm)
-	fmt.Println(got, bm.ReinterpretUnaliased, bm.IsOrderTokenAt) // 1415 14 15
+	fmt.Println(got, bm.ReinterpretUnaliased, bm.IsOrderTokenAt, bm.Value) // 1428 14 15 13
 }
 
 // boxMembers' fields are named like members of golib's pointer box ж<T>: ReinterpretUnaliased (an extension
-// method over ж<T>) and IsOrderTokenAt (an instance method). Through a pointer, Go's p.f names the field.
+// method over ж<T>), IsOrderTokenAt (an instance method) and Value (a property). Through a pointer, Go's p.f names
+// the field. The first two names are reserved, so those fields take the Δ; Value is not, and goes through its box.
 type boxMembers struct {
 	ReinterpretUnaliased int
 	IsOrderTokenAt       int
+	Value                int
 	label                string // a managed field: the route serves only a struct the CLR tracks
 }
 
@@ -151,5 +153,6 @@ func bumpBoxMembers(p *boxMembers) int {
 	q := (*boxMembers)(unsafe.Pointer(p))
 	q.ReinterpretUnaliased += 10
 	q.IsOrderTokenAt *= 3
-	return q.ReinterpretUnaliased*100 + q.IsOrderTokenAt
+	q.Value += 7
+	return q.ReinterpretUnaliased*100 + q.IsOrderTokenAt + q.Value
 }

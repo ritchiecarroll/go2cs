@@ -35,13 +35,6 @@ public static partial @string Pointer<T>(T vʗp)
     return lib.Name<fmt.Stringer>(((any)(Ꮡv).OrTypedNilOf())?._<fmt.Stringer>());
 }
 
-public partial interface Nil_PT<T> /*dyn*/ :
-    fmt.Stringer
-{
-    //  Type constraints: *T
-    // Derived operators: none
-}
-
 public static partial @string Nil<T>()
     /* where PT : *T (erased: PT renders as ж<T>) */
 {
@@ -54,8 +47,10 @@ public partial interface Pointers_PT<T> /*dyn*/ {
     @string String();
 }
 
-public static (@string, ж<T>) Pointers<T>(params variadic<T> vsʗp)
-    /* where PT : *T (erased: PT renders as ж<T>) */
+public static (@string, ж<T>) Pointers<T, PTΔPointers_PT, PTΔlibꓸStringer>(params variadic<T> vsʗp)
+    /* where PT : Pointers_PT<T> (erased: PT renders as ж<T>) */
+    where PTΔPointers_PT : struct, Pointers_PTΔshape<ж<T>, T>
+    where PTΔlibꓸStringer : struct, lib.fmtꓸStringerΔshape<ж<T>>
 {
     var vs = vsʗp.slice();
 
@@ -65,9 +60,9 @@ public static (@string, ж<T>) Pointers<T>(params variadic<T> vsʗp)
         ps = append(ps, (ж<T>)(Ꮡ(vs, i)));
     }
 
-    var (n, last) = (lib.Last<fmt.Stringer>(builtin.widen<ж<T>, fmt.Stringer>(ps, elemᴛ0 => ((any)(elemᴛ0).OrTypedNilOf())?._<fmt.Stringer>())) switch { var ᴛr => (ᴛr.Item1, ᴛr.Item2 switch { { } ᴛv => ᴛv._<ж<T>>(), _ => default! }) });
+    var (n, last) = lib.Last<ж<T>, PTΔlibꓸStringer>(ps);
 
-    return (fmt.Sprint(n, lib.Variadic<fmt.Stringer>(builtin.widen<ж<T>, fmt.Stringer>(ps, elemᴛ0 => ((any)(elemᴛ0).OrTypedNilOf())?._<fmt.Stringer>()).ꓸꓸꓸ), lib.Variadic<fmt.Stringer>(((any)(ps[0]).OrTypedNilOf())?._<fmt.Stringer>(), ((any)(ps[1]).OrTypedNilOf())?._<fmt.Stringer>())), last);
+    return (fmt.Sprint(n, lib.Variadic<ж<T>, PTΔlibꓸStringer>(ps.ꓸꓸꓸ), lib.Variadic<ж<T>, PTΔlibꓸStringer>(ps[0], ps[1])), last);
 }
 
 public partial interface Written_S /*dyn*/ {
@@ -78,12 +73,13 @@ public static partial @string Written<S>(S s)
     where S : Written_S
 { return lib.Name<fmt.Stringer>(((any)(s).OrTypedNilOf())?._<fmt.Stringer>()); }
 
-public static @string Local<S>(S s)
-    where S : stringish
+public static @string Local<S, SΔstringish, SΔlibꓸStringer>(S s)
+    where SΔstringish : struct, stringishΔshape<S>
+    where SΔlibꓸStringer : struct, lib.fmtꓸStringerΔshape<S>
 {
     s = s.ΔCopy();
 
-    return lib.Name<fmt.Stringer>(((any)(s.ΔCopy()).OrTypedNilOf())?._<fmt.Stringer>()) + lib.Variadic<fmt.Stringer>(((any)(s.ΔCopy()).OrTypedNilOf())?._<fmt.Stringer>(), ((any)(s.ΔCopy()).OrTypedNilOf())?._<fmt.Stringer>());
+    return lib.Name<fmt.Stringer>(((any)(s.ΔCopy()).OrTypedNilOf())?._<fmt.Stringer>()) + lib.Variadic<S, SΔlibꓸStringer>(s.ΔCopy(), s.ΔCopy());
 }
 
 public static partial @string Wide<S>(S s)
@@ -100,15 +96,17 @@ public partial interface Number_S<ΔT> /*dyn; operators = Sum, Arithmetic, Integ
     @string String();
 }
 
-public static @string Number<S>(S s)
-    where S : Number_S<S>, new()
+public static @string Number<S, SΔNumber_S>(S s)
+    where S : /* interface{~int | ~int64} */ IAdditionOperators<S, S, S>, ISubtractionOperators<S, S, S>, IMultiplyOperators<S, S, S>, IDivisionOperators<S, S, S>, IIncrementOperators<S>, IDecrementOperators<S>, IUnaryNegationOperators<S, S>, IModulusOperators<S, S, S>, IBitwiseOperators<S, S, S>, IShiftOperators<S, int, S>, IEqualityOperators<S, S, bool>, IComparisonOperators<S, S, bool>, new()
+    where SΔNumber_S : struct, Number_SΔshape<S>
 {
     return fmt.Sprint(lib.Name<fmt.Stringer>(((any)(s).OrTypedNilOf())?._<fmt.Stringer>()), s + builtin.ConvertToType<S>(1));
 }
 
-public static partial S Back<S>(slice<S> ss)
-    where S : stringish
-{ return (lib.First<fmt.Stringer>(builtin.widen<S, fmt.Stringer>(ss, elemᴛ0 => ((any)(elemᴛ0).OrTypedNilOf())?._<fmt.Stringer>())) switch { { } ᴛv => ᴛv._<S>(), _ => default! }); }
+public static partial S Back<S, SΔstringish, SΔlibꓸStringer>(slice<S> ss)
+    where SΔstringish : struct, stringishΔshape<S>
+    where SΔlibꓸStringer : struct, lib.fmtꓸStringerΔshape<S>
+{ return lib.First<S, SΔlibꓸStringer>(ss); }
 
 public static Func<S, @string> Value<S, SΔstringish>()
     where SΔstringish : struct, stringishΔshape<S>

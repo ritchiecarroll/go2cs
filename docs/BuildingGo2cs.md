@@ -6,14 +6,25 @@ its error codes mean, and where things live in the repository.
 
 ## Build the converter
 
-You need the Go release named in the README's [Requirements](README.md#requirements) and the .NET 10
+You need the Go release that the tool's page names under [Requirements](DotnetTool.md#requirements) and the .NET 10
 SDK, version 10.0.400 or later, with your Go environment set up (`GOROOT`/`GOPATH`). The repository's
 [`global.json`](https://github.com/ritchiecarroll/go2cs/blob/master/global.json) sets that floor, so an
 earlier 10.0 SDK stops at the first `dotnet` command with "A compatible .NET SDK was not found". Converted projects target the framework named by
 [`src/Directory.Build.props`](https://github.com/ritchiecarroll/go2cs/blob/master/src/Directory.Build.props).
-The converter's module path is plain `go2cs`, so it cannot be installed by URL: clone the repository and
-install from the clone, as the README's [Installing the converter](README.md#installing-the-converter)
-shows. Go produces a self-contained native binary; to target another
+The converter's module path is plain `go2cs`, so it cannot be installed by URL: install it from a clone.
+
+`go install` puts the `go2cs` binary in
+`GOBIN`, or `$(go env GOPATH)/bin` when `GOBIN` is not set. Go's installers do not always put that directory on your
+`PATH` (a Go unpacked from an archive, or the Go the dotnet tool downloads, does not), so add it if `go2cs` is not
+found:
+
+```shell
+git clone https://github.com/ritchiecarroll/go2cs.git
+cd go2cs/src/go2cs
+go install .
+```
+
+Go produces a self-contained native binary; to target another
 platform, use Go's standard cross-compilation (`GOOS`/`GOARCH`). Rebuild after every pull, with the
 same Go release you convert with.
 
@@ -64,7 +75,7 @@ Every validated package ships its **converted C# test sources** next to the prod
 [`src/core`](https://github.com/ritchiecarroll/go2cs/tree/master/src/core) (for example,
 [`unicode/utf8/utf8_test.cs`](https://github.com/ritchiecarroll/go2cs/blob/master/src/core/unicode/utf8/utf8_test.cs)),
 so you can read the exact C# that runs — and re-run the validation yourself. You need the Go
-release in the README's [Requirements](README.md#requirements) (for the reference `go test` run), the
+release under [Requirements](DotnetTool.md#requirements) (for the reference `go test` run), the
 .NET 10 SDK 10.0.400 or later, and `go2cs` on your `PATH` (see [Build the converter](#build-the-converter)).
 
 Run it from the root of your clone. The first argument is the package's Go source, and the second is
@@ -177,3 +188,6 @@ behaves differently from Go, a small program that reproduces it makes the best
 [issue](https://github.com/ritchiecarroll/go2cs/issues/new/choose). [Known Issues](KnownIssues.md) and
 [Limitations](Limitations.md) list what is already known. For anything sizable, start a
 [Discussion](https://github.com/ritchiecarroll/go2cs/discussions) first so we can agree on an approach.
+
+go2cs is a personal project, worked on in spare time. Issues, ideas and pull requests are welcome and are read,
+but replies are best-effort and can take a while.

@@ -52,6 +52,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
+[assembly: GoPositionMap("binds.go", "binds.cs", "AAoQgg==")]
 [assembly: GoPositionMap("lib.go", "lib.cs", "AAoMkqCiooKUlII=")]
 // </GoSourcePositionMaps>
 
@@ -70,8 +71,12 @@ public static partial class lib_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial struct hidden {}
     public partial struct Base {}
+    public partial struct Closed {}
     public partial struct Logger {}
+    public partial struct Outer {}
+    public partial struct Part {}
     public partial struct Wrap {}
     // </TypeAccessibility>
 
@@ -82,6 +87,7 @@ public static partial class lib_package
     // item of the project guarantees.
 
     // <ImportInitializers>
+    [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
     // </ImportInitializers>
 }
 
@@ -93,6 +99,7 @@ public static partial class lib_package
 
 // <MethodHolders>
 [GoMethodHost(typeof(lib_package.Logger)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛLogger;
+[GoMethodHost(typeof(lib_package.Part)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛPart;
 // </MethodHolders>
 
 // A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
@@ -106,5 +113,9 @@ partial class libᴛLogger {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Prefix(this ж<Logger> Ꮡl) => lib_package.Prefix⁔(Ꮡl);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string MustPrefix(this ref Logger l) => lib_package.MustPrefix⁔(ref l);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Copy(this Logger l) => lib_package.Copy⁔(l);
+}
+partial class libᴛPart {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void M(this ref Part p, nint _) => lib_package.M⁔(ref p, _);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Add(this ref Part p) => lib_package.Add⁔(ref p);
 }
 // </MethodForwarders>

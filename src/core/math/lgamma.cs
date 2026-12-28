@@ -303,7 +303,7 @@ public static (float64 lgamma, nint sign) Lgamma(float64 x) {
         break;
     }
     case {} when x is < 8D: { // 2 <= x < 8
-        nint i = (nint)x;
+        nint i = builtin.trunc<nint>(x);
         var y = x - (float64)i;
         var p = y * (_lgamS[0] + y * (_lgamS[1] + y * (_lgamS[2] + y * (_lgamS[3] + y * (_lgamS[4] + y * (_lgamS[5] + y * _lgamS[6]))))));
         var q = 1D + y * (_lgamR[1] + y * (_lgamR[2] + y * (_lgamR[3] + y * (_lgamR[4] + y * (_lgamR[5] + y * _lgamR[6])))));
@@ -363,7 +363,7 @@ internal static float64 sinPi(float64 x) {
     nint n = default;
     if (z != x) { // inexact
         x = Mod(x, 2D);
-        n = (nint)(x * 4D);
+        n = builtin.trunc<nint>(x * 4D);
     } else {
         if (x >= Two53) { // x must be even
             x = 0D;

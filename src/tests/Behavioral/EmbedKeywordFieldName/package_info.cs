@@ -36,10 +36,23 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<@out, keeper>(Pointer = true)]
+[assembly: GoImplement<@out, keeper>]
+[assembly: GoImplement<@ref, keeper>(Pointer = true)]
+[assembly: GoImplement<@ref, keeper>]
+[assembly: GoImplement<byGeneric, keeper>(Pointer = true)]
+[assembly: GoImplement<byGeneric, keeper>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
 // </ImplicitConversions>
+
+// The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
+// go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(@fixed))]
+[assembly: GoFieldAccess(typeof(@in))]
+[assembly: GoFieldAccess(typeof(@is<>))]
+[assembly: GoFieldAccess(typeof(holder))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -49,7 +62,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAoUgIDogIDogIDogIDogIDogIDogIAADBqCqNiCgoKClIKUgpSC")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAoUgIDogIDogIDogIDogIDogIDogIAADBqCqAALFKCAgKQAHyyUgoKCgpSClIKUgpSCgoKCgoKCgoI=")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -65,14 +78,22 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial interface keeper {}
     internal partial struct @base {}
     internal partial struct @checked {}
     internal partial struct @event {}
+    [GoBoxViews] internal partial struct @fixed {}
+    internal partial struct @in {}
+    [GoBoxViews] [GoValueClone("v")] internal partial struct @is<T> {}
     internal partial struct @object {}
     internal partial struct @operator {}
+    internal partial struct @out {}
     internal partial struct @params {}
-    internal partial struct @string {}
+    internal partial struct @ref {}
+    internal partial struct byGeneric {}
+    [GoBoxViews] internal partial struct holder {}
     internal partial struct mid {}
+    internal partial struct Δstring {}
     [GoBoxViews] public partial struct Lexer {}
     // </TypeAccessibility>
 

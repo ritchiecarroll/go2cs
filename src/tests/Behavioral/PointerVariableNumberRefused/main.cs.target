@@ -9,17 +9,11 @@ using sync;
 
 partial class main_package {
 
-internal static @unsafe.Pointer noescape(@unsafe.Pointer p) {
-    var x = (uintptr)p;
-    return (@unsafe.Pointer)((uintptr)(x ^ 0));
-}
+internal static @unsafe.Pointer noescape(@unsafe.Pointer p) { return p; }
 
 internal static Func<@unsafe.Pointer, @unsafe.Pointer> hide = noescape;
 
-internal static ж<T> typed<T>(ж<T> p) {
-    var x = (uintptr)p;
-    return @unsafe.Pointer.To<T>((@unsafe.Pointer)((uintptr)(x ^ 0)));
-}
+internal static ж<T> typed<T>(ж<T> p) { return p; }
 
 partial struct node {
     internal int64 v;
@@ -204,8 +198,8 @@ internal static void main() {
     fmt.Println("a field and an element", value(h.p), es[2] == nil);
     fmt.Println("arithmetic in one expression", value(@unsafe.Pointer.LoadWord(@unsafe.Pointer.To<@unsafe.Pointer>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(h), /* unsafe.Offsetof(h.p) */ (uintptr)8)))),
         value(@unsafe.Pointer.LoadWord(@unsafe.Pointer.To<@unsafe.Pointer>(@unsafe.Add(@unsafe.Pointer.FromBox(Ꮡ(es, 0)), 8)))));
-    fmt.Println("reflect", value(@unsafe.Pointer.LoadWord(@unsafe.Pointer.To<@unsafe.Pointer>((@unsafe.Pointer)reflect.ValueOf(h.OrTypedNil()).Elem().Field(1).UnsafeAddr()))),
-        value(@unsafe.Pointer.LoadWord(@unsafe.Pointer.To<@unsafe.Pointer>((@unsafe.Pointer)reflect.ValueOf(h.Ꮡp).Pointer()))), value(@unsafe.Pointer.LoadWord(@unsafe.Pointer.To<@unsafe.Pointer>(reflect.ValueOf(h.Ꮡp).UnsafePointer()))));
+    fmt.Println("reflect", value(@unsafe.Pointer.LoadWord(@unsafe.Pointer.To<@unsafe.Pointer>(reflect.ValueOf(h.OrTypedNil()).Elem().Field(1).UnsafeAddrPointer()))),
+        value(@unsafe.Pointer.LoadWord(@unsafe.Pointer.To<@unsafe.Pointer>(reflect.ValueOf(h.Ꮡp).UnsafePointer()))), value(@unsafe.Pointer.LoadWord(@unsafe.Pointer.To<@unsafe.Pointer>(reflect.ValueOf(h.Ꮡp).UnsafePointer()))));
     fmt.Println("a generic noescape", value(@unsafe.Pointer.LoadWord(typed(h.Ꮡp))));
     fmt.Println("a *int64 in one expression", value(~Ꮡ(@unsafe.Pointer.FromPinnedBox(i))));
 

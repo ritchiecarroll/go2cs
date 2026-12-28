@@ -329,7 +329,7 @@ func TestArrayPointerElementDoorReplacesTheWholeArrayBox(t *testing.T) {
 		{"compound", "@unsafe.Pointer.ElementRef<int32>(p, i, 4) += 3;"},
 		{"compound", "@unsafe.Pointer.ElementRef<int32>(p, i, 4)++;"},
 		{"named", "@unsafe.Pointer.ElementRef<byte>(p, n, 1125899906842623) = 0;"},
-		{"wide", "return @unsafe.Pointer.ElementRef<int32>(p, (nint)(i), 4);"},
+		{"wide", "return @unsafe.Pointer.ElementRef<int32>(p, i, 4);"},
 		{"arg", "return take(@unsafe.Pointer.ElementRef<int32>(p, 1, 4));"},
 		{"field", "@unsafe.Pointer.ElementRef<pair>(p, 1, 3).a = 5;"},
 		{"addr", "return @unsafe.Pointer.Element<int32>(p, 2, 4);"},

@@ -55,13 +55,9 @@ internal static @string both<T, U>(ж<T> Ꮡfirst, U second)
     return fmt.Sprintf("%+v %+v"u8, (first.ΔCopy()).OrTypedNilOf(), (second).OrTypedNilOf());
 }
 
-internal static void set<T>(ж<T> Ꮡtarget, T value)
+internal static void set<T>(ж<T> target, T value)
     /* where P : *T (erased: P renders as ж<T>) */
-{
-    ref var target = ref Ꮡtarget.DerefOrNull();
-
-    assign(ref target, value);
-}
+{ assign(target, value); }
 
 partial struct client {
     internal @string @base;

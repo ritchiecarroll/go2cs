@@ -137,26 +137,29 @@ public class FieldArrayViewOverGoStructTests
     }
 
     /// <summary>
-    /// The defect itself: the view has no <c>array&lt;T&gt;</c> to hand out, and it says so. Before, <c>Value</c>
-    /// answered the field's bytes read as an array header.
+    /// The view's <c>Value</c> is an array over the field's own bytes (ArrayMemory.cs), so a store through it lands in
+    /// the field. It once answered the field's bytes read as an array header.
     /// </summary>
     [TestMethod]
-    public void TheViewNeverAnswersAnArrayHeaderMadeOfTheFieldsBytes()
+    public void TheViewsValueIsAnArrayOverTheFieldsBytes()
     {
         ж<Header> header = NewHeader();
         ж<array<byte>> p = @unsafe.ArrayPointer<byte>.Of(header.of(Header.ᏑPort), 2);
 
-        StringAssert.Contains(PanicText(() => Touch(p)), "has no array<T> to dereference");
-        GC.KeepAlive(header);
-    }
+        ref array<byte> value = ref p.Value;
 
-    // A reference to the slot and no copy of it: a copy would put the fabricated reference where the collector reads.
-    [MethodImpl(MethodImplOptions.NoInlining)]
-    private static void Touch(ж<array<byte>> p)
-    {
-        ref array<byte> slot = ref p.Value;
+        Assert.AreEqual((nint)2, value.Length);
 
-        GC.KeepAlive(Unsafe.IsNullRef(ref slot));
+        value[0] = 0x21;
+        value[1] = 0x43;
+
+        Assert.AreEqual((ushort)0x4321, header.Value.Port);
+
+        GC.Collect();
+        value[1] = 0x65;
+
+        Assert.AreEqual((ushort)0x6521, header.Value.Port);
+        GC.KeepAlive(p);
     }
 
     /// <summary>
@@ -383,17 +386,21 @@ public class FieldArrayViewOverGoStructTests
     }
 
     /// <summary>
-    /// The view's own Value still refuses by name: nothing here made an array out of the field's bytes.
+    /// The helper's load is a copy, and the view's own Value is not.
     /// </summary>
     [TestMethod]
-    public void TheHelpersDoNotGoThroughValue()
+    public void TheHelpersLoadIsACopyAndValueIsNot()
     {
         ж<Header> header = NewHeader();
         ж<array<byte>> p = @unsafe.ArrayPointer<byte>.Of(header.of(Header.ᏑPort), 2);
 
-        _ = @unsafe.ArrayPointer<byte>.Load(p);
+        array<byte> copy = @unsafe.ArrayPointer<byte>.Load(p);
+        byte was = copy[0];
 
-        StringAssert.Contains(PanicText(() => _ = p.Value), "has no array<T> to dereference");
+        p.Value[0] = (byte)(was + 1);
+
+        Assert.AreEqual(was, copy[0]);
+        Assert.AreEqual((byte)(was + 1), (byte)header.Value.Port);
     }
 
     // ---- a view of the field's own type (the ARRAY-ALIAS-SCALAR-FIELD seat) ----

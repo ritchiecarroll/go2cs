@@ -807,7 +807,8 @@ HandleB:
                 }
 
                 // Remove < that was written above.
-                d.buf.Truncate(d.buf.Len() - 1);
+                var evalᴛ1 = d.buf.Len();
+                d.buf.Truncate(evalᴛ1 - 1);
 
                 // Look for terminator.
                 byte b0 = default, b1 = default;

@@ -29,7 +29,7 @@
 // Only a SAME-package chain is followed to its declaration. An alias declared in another package has no TypeSpec in
 // this package's syntax, nor has a generic alias's instantiation a literal of its own: those are declared from the
 // alias's go/types target where an emitter takes one (slice, array, map, chan: emitDefinedOverAliasTarget; pointer:
-// definedOverNamedPointer), and refused by name where none does (func, struct: definedOverAliasTargetRefusal.go). A
+// definedOverNamedPointer), and from a literal written from it where none does (func, struct: aliasTargetLiteral.go). A
 // chain that ends at a NAMED type keeps its current route.
 
 package main
@@ -152,8 +152,8 @@ func packageLevelAliasSpec(syntax []*ast.File, info *types.Info) func(*types.Typ
 // channel literal that definedOverAliasLiteral could not follow to a literal of this package: another package's alias
 // (`type DS lib.SA`), one reached through a dot import, a same-package alias of such an alias, or an instantiated
 // generic alias. The declaration is built from the alias's go/types target by the emitter the literal itself uses.
-// It reports whether it declared the type. A func or struct target is refused before conversion
-// (definedOverAliasTargetRefusal.go), a pointer target takes visitIdent's named-pointer route, and an interface
+// It reports whether it declared the type. A func or struct target is written as a literal before
+// (aliasTargetLiteral.go), a pointer target takes visitIdent's named-pointer route, and an interface
 // target takes visitTypeSpec's interface-alias route.
 func (v *Visitor) emitDefinedOverAliasTarget(rhs ast.Expr, identType types.Type, name string) bool {
 	alias, ok := v.info.TypeOf(rhs).(*types.Alias)

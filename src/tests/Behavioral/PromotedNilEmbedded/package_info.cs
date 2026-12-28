@@ -45,10 +45,23 @@ using System.Runtime.CompilerServices;
 [assembly: GoImplement<pair, init_b>]
 [assembly: GoImplement<pair, kinder>(Pointer = true)]
 [assembly: GoImplement<service, enabler>(Pointer = true)]
+[assembly: GoImplement<tree, quieter>]
+[assembly: GoImplement<tree, selfer>(Pointer = true)]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
 // </ImplicitConversions>
+
+// The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
+// go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(below))]
+[assembly: GoFieldAccess(typeof(branch))]
+[assembly: GoFieldAccess(typeof(gen<>))]
+[assembly: GoFieldAccess(typeof(outer))]
+
+// The go statements whose goroutine the converter proved cannot recurse, by the file, line and column of
+// their goǃ call: go2cs-gen starts each on golib's bounded stack reservation rather than the Go-scale default.
+[assembly: GoBoundedGoroutine("main.cs", 345, 9, 0)]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -58,7 +71,8 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AA4gkqCigoKCggAJDIIAKSaCgoKmgsSCgoCAkoKAgICSgICAkoKAgICSgoCAgJKCgoKCgoKCgoCApICAkoCAkoKAgJCSgoKAgJCkgoCAkoKCgoCAkoIADhKCgICSgICSgICSgICSgICSgoq4kqCkgoKCgoI=", "49-53:1;58-58:1;59-59:2;60-60:3;61-61:4;62-62:5;63-63:6;64-64:7;65-65:8;66-66:9;67-67:10;68-68:11;69-69:12;70-70:13;71-71:14;72-72:15;73-73:16;74-74:17;75-75:18;77-77:19;78-78:20;79-79:21;80-80:22;81-81:23;82-82:24;83-83:25;85-85:26;86-86:27;87-87:28;88-88:29;89-89:30;90-90:31;91-91:32;92-92:33;102-102:1;103-103:2;104-104:3;105-105:4;106-106:5;107-114:6;121-121:1;122-122:2;123-126:3", "", "", "", "81:39,82:9")]
+[assembly: GoPositionMap("binds.go", "binds.cs", "AA8ggpKAgKKCABckgICkopKCggAKDpSigqaCgJKClIKSgICigqKSlJKAgLaClIKCgoKCgoKUkLCAkpCAgJKQgLCAkpCwkpDwgKKQkpCikNCAopCAgJKQgICSkICAkpCAgJKQgICSkICAkpCAgJKQgICSkoCytpCSkoKmkJKQkpCwgJKQkpCAgJKQopCSkJKQkICSkJKAkoCQgJKAkpCAgIKQgJKQkICCgICigICQgJKAgJKAgLCAkoCAoICCgICgkoCggIKAsoDCkICggICCgJKAgLCAkoCAsICSkJCAppCgkpCgpoKygoKCsoKCgoKClIKCooKCgoKCgoKSgoKCgpKCgoI=", "59-59:1;87-87:1;88-88:2;89-89:3;90-90:4;91-91:5;92-92:6;93-93:7;94-94:8;95-95:9;96-96:10;97-97:11;98-98:12;99-99:13;100-100:14;101-101:15;102-102:16;103-107:17;108-108:18;109-113:19;114-114:20;115-115:21;116-116:22;117-117:23;118-118:24;119-119:25;120-120:26;121-121:27;122-122:28;123-123:29;124-124:30;125-125:31;126-126:32;127-127:33;128-128:34;129-129:35;130-130:36;131-131:37;132-132:38;133-133:39;134-134:40;135-135:41;136-136:42;137-137:43;138-138:44;139-139:45;140-140:46;141-141:47;142-142:48;143-143:49;146-146:50;147-147:51", "119=main.part.v", "", "", "82:40,83:9")]
+[assembly: GoPositionMap("main.go", "main.cs", "AA8gkqCigoKCggAJDIIAKSaCgoKmgsSCgoCAkoKAgICSgICAkoKAgICSgoCAgJKCgoKCgoKCgoCApICAkoCAkoKAgJCSgoKAgJCkgoCAkoKCgoCAkoKUAA4SgoCAkoCAkoCAkoCAkoCAkoKKuJKgpIKCgoKCAAcQgoKCADY+lIKCgoKCgoKCgoKCgoKCgoKAgJKAgJKAgJKAgJKAgJKCgJCSgICAkoCAkoKCgJCSkpCQkpKQkJKQkJKSkJCSkpKSkpCQpoKCgJCSgICSgICQ", "49-53:1;58-58:1;59-59:2;60-60:3;61-61:4;62-62:5;63-63:6;64-64:7;65-65:8;66-66:9;67-67:10;68-68:11;69-69:12;70-70:13;71-71:14;72-72:15;73-73:16;74-74:17;75-75:18;77-77:19;78-78:20;79-79:21;80-80:22;81-81:23;82-82:24;83-83:25;85-85:26;86-86:27;87-87:28;88-88:29;89-89:30;90-90:31;91-91:32;92-92:33;104-104:1;105-105:2;106-106:3;107-107:4;108-108:5;109-116:6;123-123:1;124-124:2;125-128:3;179-179:1;180-180:2;181-181:3;182-182:4;183-183:5;184-184:6;185-185:7;186-186:8;187-187:9;188-188:10;189-189:11;190-190:12;191-191:13;192-192:14;193-193:15;194-194:16;195-195:17;196-196:18;197-197:19;198-198:20;199-199:21;200-200:22;201-201:23;202-202:24;203-203:25;204-204:26;205-205:27;206-206:28;207-207:29;208-208:30;209-209:31;210-210:32;214-214:33;215-215:34;216-216:35;217-217:36", "", "", "340:21,341:21,345:19,368:21,408:21", "82:39,83:9")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -80,18 +94,39 @@ public static partial class main_package
     internal partial interface enabler {}
     internal partial interface init_b {}
     internal partial interface kinder {}
+    internal partial interface quieter {}
+    internal partial interface selfer {}
+    [GoBoxViews] internal partial struct atStart {}
+    [GoBoxViews] internal partial struct below {}
     [GoValueClone("v")] internal partial struct box<T> {}
+    [GoBoxViews] internal partial struct branch {}
     internal partial struct deep {}
+    internal partial struct forest {}
+    internal partial struct garden<T> {}
+    [GoBoxViews] [GoValueClone("t")] internal partial struct gen<T> {}
     internal partial struct generic {}
-    internal partial struct inner {}
+    internal partial struct grove {}
+    internal partial struct hold {}
+    [GoBoxViews] internal partial struct inner {}
+    internal partial struct leaf {}
     internal partial struct node {}
     internal partial struct one {}
+    [GoBoxViews] internal partial struct outer {}
     internal partial struct pair {}
+    internal partial struct park {}
+    internal partial struct part {}
+    [GoBoxViews] [GoValueClone("pad")] internal partial struct plant<T> {}
     internal partial struct service {}
     internal partial struct three {}
+    [GoBoxViews] internal partial struct tree {}
+    internal partial struct treeAtStart {}
     internal partial struct two {}
     internal partial struct viaBase {}
+    internal partial struct viaLib {}
+    internal partial struct viaPtr {}
+    internal partial struct viaTwo {}
     internal partial struct viaWrap {}
+    [GoBoxViews] internal partial struct wraps {}
     // </TypeAccessibility>
 
     // Go initializes the packages of a program, then runs main. This program's packages initialize from
@@ -110,6 +145,9 @@ public static partial class main_package
 
     // <ImportInitializers>
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
+    [GoInit] internal static void initᴛᴛimportꓸgo2csꓸPromotedNilEmbeddedꓸlib() => builtin.initPackage(typeof(PromotedNilEmbedded.lib_package));
+    [GoInit] internal static void initᴛᴛimportꓸreflect() => builtin.initPackage(typeof(reflect_package));
+    [GoInit] internal static void initᴛᴛimportꓸruntime() => builtin.initPackage(typeof(runtime_package));
     // </ImportInitializers>
 }
 
@@ -120,6 +158,7 @@ public static partial class main_package
 // in Go's declaration order.
 
 // <MethodHolders>
+[GoMethodHost(typeof(main_package.box<>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class mainᴛbox;
 [GoMethodHost(typeof(main_package.node)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class mainᴛnode;
 [GoMethodHost(typeof(main_package.service)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class mainᴛservice;
 // </MethodHolders>
@@ -129,6 +168,10 @@ public static partial class main_package
 // forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
 // the body's frame as the Go method.
 // <MethodForwarders>
+partial class mainᴛbox {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string tag<T>(this ref box<T> b) => main_package.tag⁔<T>(ref b);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static T get<T>(this ref box<T> b) => main_package.get⁔<T>(ref b);
+}
 partial class mainᴛnode {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string kind(this ref node n) => main_package.kind⁔(ref n);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static nint sum(this ref node n, params ꓸꓸꓸnint aʗp) => main_package.sum⁔(ref n, aʗp);

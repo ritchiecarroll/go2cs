@@ -109,6 +109,20 @@ Its sample program is committed at `T` under `src/tests/ModuleBehavior/M@V/`: `m
 `-Packs release -BehaviorProofDir <rows>`. Step 4's `-provenance` applies to it as to any module (mousetrap is
 Apache-2.0).
 
+**A dependency that is published at a higher version than the module asks for** (COORD ruling 2026-12-26: zap asks for
+multierr v1.10.0, and the package is v1.11.0). The row's `RaisedRequirement` names the dependency and the version.
+`Invoke-NugetgoRepack.ps1` then works from a copy of the module in which that one line of `go.mod` is raised: the tests, `PR`
+and every platform's flavor in the pack (`-ModuleSource`), which refuses a copy that differs in anything but `go.mod` and
+`go.sum`. The package's page and the conversion README say so. Without it the pack refuses: it compares the version each
+package was compiled against with the version `-ThirdPartyPackage` names.
+
+**A module whose tests need a server** (COORD ruling 2026-12-26: lib/pq, go-sql-driver/mysql). No server is installed on a
+lane's machine. The hosted stage `nugetgo-repack` ([CIMatrix.md](CIMatrix.md)) starts it and runs `Invoke-NugetgoRepack.ps1`
+beside it; its artifact holds the kit's parts. The page names the server.
+
+**A count is what a run reads, and a test that fails in Go too is matched.** Where some do, the page says how many, and why
+(COORD ruling 2026-12-26: pkg/errors, gorilla/websocket).
+
 ## 2. Pack (lane, at `T`)
 
 Two packs from the same two roots: the rehearsal for int.nugettest.org, and the release candidate. Neither is signed
@@ -207,9 +221,54 @@ conversion compiled; only its revision may differ. The icon defaults to the go2c
 conversion repository name the tag `nuget-<PV>` (COORD ruling, 2026-10-10; section 4, step 5); a rehearsal package
 names its release's tag, because a rehearsal version is never tagged.
 
+### The form of the pages
+
+The repository's README.md and the package page have one form (owner, 2026-12-27; the texts are lane C5's,
+`docs/phase4/package-readmes`). `src/tools/nugetgo/NugetgoPages.psm1` writes both from two sources:
+
+- **What a person writes**, in `src/tools/nugetgo/pages/<conversion repository>/`: `page.psd1` (what the module is, where its Go
+  source is, two or three sentences about it, what .NET has for the same work, the differences that are the module's own, the
+  thanks), `program.txt` (the example) and `output.txt` (what it printed). The module's help says what each key holds. A missing
+  part is refused by name.
+- **What the pack knows**: the five badges, the install line, the test counts, the versions with the module's checksum, the recipe
+  and the license.
+
+For a new module, write the parts; look for the module's own differences before you write `Limits = @()`. The rest is the tool's:
+
+1. `Invoke-NugetgoRepack.ps1` checks the parts before its long steps, and its rehearsal pack writes `PR/src/M/nuget/README.md`, the
+   package page.
+2. It takes the example out of that page, runs it with the rehearsal package (`Invoke-NugetgoPageExample.ps1`), and holds the output to the
+   one the page shows. The record, `kit/example-run.txt`, holds for this program, this output, this version of the module and this
+   go2cs release.
+3. The release pack takes that record.
+4. `New-NugetgoConversionRepository.ps1` writes `kit/conversion`: the conversion commit of section 4, step 5, with its README.md.
+
+To try a page's example by hand, with a published package or the converted source:
+
+```powershell
+./src/tools/nugetgo/Invoke-NugetgoPageExample.ps1 -Page <page> -Id nugetgo.github.com.stretchr.objx -Version 0.5.3
+./src/tools/nugetgo/Invoke-NugetgoPageExample.ps1 -Page <page> -Project <PR>/src/<M>/<assembly>.csproj -ClosureVersion <R>
+```
+
+An example that the pack's machine cannot run as the page shows it (a database driver's, which prints "connection refused" where there
+is no server) is run elsewhere before, with `-Record run.txt`, and `run.txt` lies beside its parts. It counts only while it holds for
+the page: a rebuild for another release needs a new one.
+
+**The pack refuses, by name:** a page without one of the badges or sections, or with them out of order; a release with no parts; a
+release whose example has no record, or the record of another program, output, version or release; a page that does not say how many
+of its matched tests fail in Go too; and, given `-ConversionReadme`, a repository page that is not in the form. `Assert-NugetgoConversionRepository.ps1` holds the repository's page to it
+once more before the push. `Test-NugetgoPages.ps1` has a red arm for each badge and each section. A rehearsal of a module that has no parts
+still packs, with the page it had.
+
+The pages of packages that nuget.org had before stay as they were, since a published version cannot change: each gets the new
+page with its next version.
+
 ### Customizing the package page
 
 The package page belongs to the module's author; the pack keeps its facts true (COORD ruling, 2026-10-10).
+
+This is for a module with no parts in `pages/`: a module's author, who writes the page alone. Where there are parts, the pack
+writes the whole page from them each time.
 
 - **The README** is `nuget/README.md` in the converted module's directory (`PR/src/M/nuget/README.md`; in a flat
   conversion repository that is `nuget/README.md` at its root). When it is absent, the pack SEEDS it: the package ID
@@ -238,7 +297,7 @@ The package page belongs to the module's author; the pack keeps its facts true (
 
 ### The conversion repository's README
 
-The conversion repository's root `README.md` is written by hand for each conversion; no tool generates it. A
+The conversion repository's root `README.md` is in *The form of the pages* above. A
 THIRD-PARTY conversion, one published by the go2cs project and not by the module's maintainers, ENDS it with an offer
 to them (owner item, COORD ruling 2026-10-11). The author form (hashset-cs) carries no such section.
 
@@ -251,8 +310,7 @@ New-NugetgoMaintainersSection -ModulePath github.com/golang-jwt/jwt/v5 -Maintain
 `github.com/google/uuid`, jwt-cs names the org, `golang-jwt`. Paste the section at the end of the README.
 `nugetgo-pack.ps1 -ConversionReadme <path to the root README.md>` checks it (`Test-NugetgoConversionReadme`): a
 third-party README that does not end with the section for the module is refused by name, and so is an author README
-that carries one. `-ConversionReadme` is OPTIONAL today. It becomes MANDATORY for release packs, never rehearsal packs,
-in the same train as the author-owned package README, when the next sheet is cut.
+that carries one. `-ConversionReadme` is OPTIONAL: `Assert-NugetgoConversionRepository.ps1` reads the page that is pushed.
 
 **Gate: both packs exit 0.** The pack itself refuses, by name: a host path in any packed file, a restored `go.*`
 closure that is not the published `R`, a proof whose input digest is not the packed project's, any read-back
@@ -414,6 +472,15 @@ COORD rules sections 1-3 green before this step. The owner works this step from 
    the dll it built carried the same version and copyright attributes as the packed one, which is what lets a rebuild
    from the repository reproduce the package's assembly attributes.
 
+   **The links, last of all (COORD, 2026-12-28).** When the tags stand and before the owner starts the sheet, open every link of
+   every page once, from a machine with the open internet and without credentials:
+   ```
+   pwsh -NoProfile -File src/tools/nugetgo/Invoke-NugetgoLinkCheck.ps1 -Ref 'origin/claude/<the wave's kit refs>-*'
+   ```
+   It reads the pages of `conversion/` and the README inside each release package, names each dead link with its pages, and
+   exits 1 when there is one. A file that a page names on `master`, such as a disclosure file, has to be there by then: a published
+   page cannot be corrected.
+
 ## 5. The registry row (owner, through the nugetgo repository's CI)
 
 A module whose row exists needs no new row for a rebuild or a later version: the row names the package ID, not a
@@ -434,11 +501,12 @@ so that the next row checked against `R` passes check 4(b).
    (`GoTypeAlias`, `GoImplement`, `GoRefPrimary`, `GoSStringTwin`), so a fresh conversion must reproduce them exactly:
    1. Extract `go2cs/source-metadata.txt` from the package version checks 2 to 4 read, and read its `module`,
       `module-version`, `go2cs-release`, `require` and `package` lines.
-   2. Build go2cs at the tag `nuget-<go2cs-release>`. The pack guards do not change these records, so the tag
-      reproduces what `T` wrote.
+   2. Install the published go2cs of that release, `dotnet tool install go2cs --version <go2cs-release> --tool-path <dir>`. One built at
+      the tag refuses `-recurse=nuget`, which is the released tool's. A module with no `go.mod` (`github.com/pkg/errors`) gets the one line the Go module
+      proxy serves for it.
    3. Convert `<module>@<module-version>` into an empty root `FR` with the `P` the pull request states:
       `go2cs -recurse=nuget -platforms P -go2cspath <go2cs>/src <SRC> <FR>`.
-   4. In `src/go2cs`, regenerate the self-description: `go run ./internal/gensourcemeta -src <FR>/src -module <module>
+   4. In `src/go2cs` at the tag `nuget-<go2cs-release>`, regenerate the self-description: `go run ./internal/gensourcemeta -src <FR>/src -module <module>
       -module-version <module-version> -go2cs-release <go2cs-release> -out fresh.txt`, with one
       `-package <import path>=<assembly>` per `package` line and one `-require <module>@<version>=<nuget-id>` per
       `require` line.

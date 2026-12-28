@@ -284,4 +284,67 @@ public class DefinedOverTwinFieldForwardTests
         CollectionAssert.AreEqual(new[] { "CS8156", "CS8156" }, codes, "exactly the two by-name forwards: " + string.Join("; ", errors.Take(5)));
         Assert.IsTrue(errors.All(error => error.Location.GetLineSpan().Path.EndsWith("tdfmain_package.DB.g.cs", StringComparison.Ordinal)), "both in DB's forward");
     }
+
+    // Fields of a generic type, stored as that type over a stand-in, whose property returns a reference: in a plain struct and in
+    // a generic one, where the attribute names the unbound type and the property says the closed one.
+    private const string ShapePackage =
+        """
+        using go;
+
+        namespace go;
+
+        [GoPackage("shp")]
+        public static partial class shp_package
+        {
+            public partial struct Wrap<T> {
+                public nint N;
+                public slice<T> Items;
+            }
+
+            public partial struct A {
+                public B B;
+            }
+
+            public partial struct B {
+                [global::go.golib.GoTwinField(typeof(Wrap<A>), "Kids")] internal Wrap<EmptyStruct> ᵂKids;
+                [global::System.Diagnostics.CodeAnalysis.UnscopedRef] public readonly ref Wrap<A> Kids => ref global::go.golib.GoTwin.Shape<Wrap<EmptyStruct>, Wrap<A>>(ref global::System.Runtime.CompilerServices.Unsafe.AsRef(in ᵂKids));
+            }
+
+            public partial struct GA<T> {
+                public GB<T> B;
+            }
+
+            public partial struct GB<T> {
+                [global::go.golib.GoTwinField(typeof(Wrap<>), "Kids")] internal Wrap<EmptyStruct> ᵂKids;
+                [global::System.Diagnostics.CodeAnalysis.UnscopedRef] public readonly ref Wrap<GA<T>> Kids => ref global::go.golib.GoTwin.Shape<Wrap<EmptyStruct>, Wrap<GA<T>>>(ref global::System.Runtime.CompilerServices.Unsafe.AsRef(in ᵂKids));
+            }
+
+            public partial struct DB /*B*/;
+
+            public static nint Probe()
+            {
+                var d = new DB();
+                d.Kids.N = 2;
+                DB.ᏑKids(ref d).N++;
+                var g = new GB<nint>();
+                GB<nint>.ᏑKids(ref g).N = d.Kids.N;
+                return g.Kids.N;
+            }
+        }
+        """;
+
+    [TestMethod]
+    public void AFieldStoredOverAStandInIsTheGoField()
+    {
+        (Dictionary<string, string> generated, Diagnostic[] errors) = Run(ShapePackage, @"C:\go2cs\src\core\shp\shp.cs", "shp");
+        string b = GeneratedFor(generated, "shp_package.B.g.cs"), gb = GeneratedFor(generated, "shp_package.GB_T_.g.cs"), db = GeneratedFor(generated, "shp_package.DB.g.cs");
+
+        StringAssert.Contains(b, " ᏑKids(ref B instance) => ref global::go.golib.GoTwin.Shape<global::go.shp_package.Wrap<global::go.EmptyStruct>, global::go.shp_package.Wrap<global::go.shp_package.A>>(ref instance.ᵂKids);");
+        StringAssert.Contains(b, "\"Kids\" => ((ж<B>)parentBox).of(ᏑKids),");
+        StringAssert.Contains(gb, " ᏑKids(ref GB<T> instance) => ref global::go.golib.GoTwin.Shape<global::go.shp_package.Wrap<global::go.EmptyStruct>, global::go.shp_package.Wrap<global::go.shp_package.GA<T>>>(ref instance.ᵂKids);");
+        StringAssert.Contains(gb, "\"Kids\" => ((ж<GB<T>>)parentBox).of(ᏑKids),", "the storage's own name is no Go field");
+        Assert.AreEqual(1, Count(db, " Kids => "), "forwarded once, and never as an embed");
+
+        Assert.AreEqual(0, errors.Length, "the package compiles: " + string.Join("; ", errors.Take(5)));
+    }
 }

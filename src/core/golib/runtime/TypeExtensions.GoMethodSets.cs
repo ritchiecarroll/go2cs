@@ -615,8 +615,10 @@ public static partial class TypeExtensions
     }
 
     // The generated method source of a constructed generic value type, reached through its zero value (as
-    // GoReflect.FieldAliasBox reaches IGoFieldBoxSource), or null when the type carries none.
+    // GoReflect.FieldAliasBox reaches IGoFieldBoxSource), or null when the type carries none. A func type is a delegate and
+    // carries none itself: its source is registered (GoFuncMethodSources).
     private static object? GoMethodSource(Type valueElement) =>
+        typeof(Delegate).IsAssignableFrom(valueElement) ? global::go.golib.GoFuncMethodSources.Find(valueElement) :
         s_goMethodSources.GetOrAdd(valueElement, static type => GoTypeOps.Uninitialized(type) is { } zero and (IGoMethodSource or IGoPromotedMethodSource) ? zero : null);
 
     // The emitted method's type arguments, read off the receiver: its element is the generic definition over the

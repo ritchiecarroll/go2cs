@@ -111,14 +111,14 @@ public static partial class syscall_package
     public partial interface Conn {}
     public partial interface RawConn {}
     public partial interface Sockaddr {}
-    public partial struct AddrinfoW {}
+    [global::go.golib.GoCgoStruct] public partial struct AddrinfoW {}
     public partial struct ByHandleFileInformation {}
-    public partial struct CertChainContext {}
+    [global::go.golib.GoCgoStruct] public partial struct CertChainContext {}
     public partial struct CertChainElement {}
     public partial struct CertChainPara {}
     public partial struct CertChainPolicyPara {}
     public partial struct CertChainPolicyStatus {}
-    public partial struct CertContext {}
+    [global::go.golib.GoCgoStruct] public partial struct CertContext {}
     public partial struct CertEnhKeyUsage {}
     public partial struct CertInfo {}
     public partial struct CertRevocationCrlInfo {}
@@ -129,7 +129,7 @@ public static partial class syscall_package
     public partial struct CertUsageMatch {}
     public partial struct DNSMXData {}
     public partial struct DNSPTRData {}
-    [GoValueClone("Data")] public partial struct DNSRecord {}
+    [GoValueClone("Data")] [global::go.golib.GoCgoStruct] public partial struct DNSRecord {}
     public partial struct DNSSRVData {}
     [GoValueClone("StringArray")] public partial struct DNSTXTData {}
     public partial struct Errno {}

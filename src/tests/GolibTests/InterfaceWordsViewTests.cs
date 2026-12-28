@@ -111,7 +111,46 @@ public class InterfaceWordsViewTests
     }
 
     [TestMethod]
-    public void AWriteThroughTheViewIsRefusedByName()
+    public void AStoreOfBothWordsIsTheInterface()
+    {
+        builtin.heap((object?)(nint)1, out ж<object?> x);
+        builtin.heap((object?)(@string)"two", out ж<object?> y);
+
+        Words(x).Assign(Words(y).Value);
+        Assert.AreEqual((@string)"two", x.ValueSlot, "*hx = *hy");
+
+        x.ValueSlot = 1.5;
+        ж<array<@unsafe.Pointer>> left = Words(x), right = Words(y);
+        builtin.swap(left, right);
+        Assert.AreEqual((@string)"two", x.ValueSlot, "*hx, *hy = *hy, *hx in a generic body");
+        Assert.AreEqual(1.5, y.ValueSlot);
+
+        ж<long> pointer = new StandardBox<long>(7L);
+        y.ValueSlot = pointer;
+        builtin.assign(left, right.Value);
+        Assert.AreSame(pointer, x.ValueSlot, "a pointer is its own Data word");
+
+        x.ValueSlot = null;
+        right.Assign(left.Value);
+        Assert.IsNull(y.ValueSlot, "two nil words are the nil interface");
+        Assert.AreEqual((nuint)0, Number(right.Value[0]), "and the view reads on");
+    }
+
+    [TestMethod]
+    public void WordsThatNameNoValueAreRefusedByName()
+    {
+        builtin.heap((object?)(nint)1, out ж<object?> x);
+        ж<array<@unsafe.Pointer>> words = Words(x);
+        array<@unsafe.Pointer> wrong = Words(x).Value;
+        wrong[0] = @unsafe.Pointer.FromBoxObject(new StandardBox<long>(9L));
+
+        PanicException refusal = Assert.ThrowsException<PanicException>(() => words.Assign(wrong));
+        StringAssert.Contains(refusal.Message, "interface words not committed");
+        Assert.AreEqual((nint)1, x.ValueSlot);
+    }
+
+    [TestMethod]
+    public void AWriteOfOneWordThroughTheViewIsRefusedByName()
     {
         builtin.heap((object?)new StandardBox<long>(1L), out ж<object?> x);
         ж<array<@unsafe.Pointer>> words = Words(x);

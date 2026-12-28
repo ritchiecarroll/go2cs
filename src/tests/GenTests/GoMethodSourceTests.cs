@@ -163,6 +163,11 @@ public class GoMethodSourceTests
             }
 
             public static nint Name<T>(this named<T> c) => 2;
+
+            // Through an embedded pointer, the embed's pointer methods are the struct's own value methods.
+            public partial struct held<T> {
+                internal partial ref ж<gate> gate { get; }
+            }
         }
         """;
 
@@ -202,6 +207,13 @@ public class GoMethodSourceTests
         string named = source("named");
         Assert.AreEqual(2, named.Split("(\"Name\", false) =>").Length, "one Name, the type's own:\n" + named);
         StringAssert.Contains(named, "etest_package.Name<T>).Method", "the type's own:\n" + named);
+
+        // golib asks a value of `held` for Lock by reference, and a pointer to one for the ж<T> form.
+        string held = source("held");
+        StringAssert.Contains(held, "(\"Lock\", false) =>", "a pointer embed's pointer method, of the value:\n" + held);
+        StringAssert.Contains(held, "(\"Lock\", true) =>", "and of a pointer to it:\n" + held + "\n" + part("held"));
+        StringAssert.Contains(held, "(\"Name\", false) =>", "a pointer embed's value method:\n" + held);
+        Assert.IsFalse(held.Contains("(\"Name\", true)"), "a value method is one candidate:\n" + held);
 
         // The delegates and the method groups bind: no error lies in a method source. (GenTests' Roslyn has no partial
         // properties, so the embeds' own declarations report errors, as in GenericPointerEmbedPromotionTests.)
@@ -273,6 +285,28 @@ public class GoMethodSourceTests
             diagnostic.Location.SourceTree?.FilePath.Contains("ImplementGenerator") == true)];
 
         Assert.AreEqual(0, errors.Length, string.Join("\n", errors.Take(5)) + shown);
+    }
+
+    // A defined type over anything but a func is a struct in C#, so it carries the table too.
+    [TestMethod]
+    [DataRow("num:nint")]
+    [DataRow("@string")]
+    [DataRow("[3]T")]
+    [DataRow("[]T")]
+    [DataRow("map[@string, T]")]
+    [DataRow("chan T")]
+    public void ADefinedTypeOfEveryStructKindCarriesTheSource(string definition)
+    {
+        string package = $"using go;\n\nnamespace go;\n\n[GoPackage(\"stest\")]\npublic static partial class stest_package\n{{\n    public partial struct Defined<T> /*{definition}*/;\n\n    public static nint Get<T>(this Defined<T> d) => 1;\n}}\n";
+        CSharpParseOptions options = new(LanguageVersion.Preview);
+
+        CSharpGeneratorDriver.Create(new TypeGenerator())
+            .WithUpdatedParseOptions(options)
+            .RunGeneratorsAndUpdateCompilation(CSharpCompilation.Create("stest", [CSharpSyntaxTree.ParseText(package, options, path: Path)], References(),
+                new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, allowUnsafe: true)), out Compilation output, out _);
+
+        StringAssert.Contains(string.Concat(output.SyntaxTrees.Where(tree => tree.FilePath.EndsWith(".MethodSource.g.cs", StringComparison.Ordinal))),
+            "(\"Get\", false) => ((ᴛGoMethod0)global::go.stest_package.Get<T>).Method,");
     }
 
     [TestMethod]

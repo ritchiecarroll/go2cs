@@ -19,15 +19,10 @@ partial struct T {
     internal slice<ж<T>> s;
 }
 
-internal static void setT<X>(ref X p, X v) { assign(ref p, v); }
+internal static void setT<X>(ж<X> p, X v) { assign(p, v); }
 internal static void appT<X>(ref slice<X> p, X v) { p = append(p, v.ΔCopy()); }
-internal static void swapT<X>(ref X p, ref X q) { swap(ref p, ref q); }
-
-internal static void set(ж<ж<int32>> pʗp, ж<int32> v) {
-    ref var p = ref heap(pʗp, out var Ꮡp);
-
-    global::go.golib.HeaderStore.StoreSlot(p, v);
-}
+internal static void swapT<X>(ж<X> p, ж<X> q) { swap(p, q); }
+internal static void set(ж<ж<int32>> p, ж<int32> v) { global::go.golib.HeaderStore.StoreSlot(p, v); }
 
 internal static (ж<int32>, error) two() {
     ref var v = ref heap<int32>((int32)22, out var Ꮡv);
@@ -36,7 +31,7 @@ internal static (ж<int32>, error) two() {
 
 internal static void setP<P>(P p, ж<int32> v)
     where P : /* ~**int32 */ ICorePointer<P, ж<int32>>
-{ p.ValueSlot = v; }
+{ global::go.golib.HeaderStore.StoreSlot((p?.Box), v); }
 
 partial struct named /*ж<ж<int32>>*/;
 
@@ -45,40 +40,29 @@ partial struct setter {
 }
 
 internal static void set⁔(/*this*/ setter s, ж<int32> v) { global::go.golib.HeaderStore.StoreSlot(s.vp, v); }
-internal static ж<int32> /*v*/ result(ж<ж<int32>> pʗp) {
+internal static ж<int32> /*v*/ result(ж<ж<int32>> p) {
     ж<int32> v = default;
-    ref var p = ref heap(pʗp, out var Ꮡp);
 
     v = @new<int32>();
     v.Value = 9;
     global::go.golib.HeaderStore.StoreSlot(p, v);
     return v;
 }
-internal static void ranged(ж<ж<int32>> pʗp, slice<ж<int32>> vs) {
-    ref var p = ref heap(pʗp, out var Ꮡp);
-
+internal static void ranged(ж<ж<int32>> p, slice<ж<int32>> vs) {
     foreach (var (_, v) in range(vs)) {
         global::go.golib.HeaderStore.StoreSlot(p, v);
     }
 }
 
-internal static void captured(ж<ж<int32>> pʗp, ж<int32> v) {
-    ref var p = ref heap(pʗp, out var Ꮡp);
-
+internal static void captured(ж<ж<int32>> p, ж<int32> v) {
     func([GoFunc("captured.func1")] () => {
-        global::go.golib.HeaderStore.StoreSlot(Ꮡp.ValueSlot, v);
+        global::go.golib.HeaderStore.StoreSlot(p, v);
     })();
 }
 
-internal static void values(ж<slice<word>> pʗp, ж<T> v) {
-    ref var p = ref heap(pʗp, out var Ꮡp);
+internal static void values(ж<slice<word>> p, ж<T> v) { global::go.golib.HeaderStore.AppendSlot(p, new word(@unsafe.Pointer.FromPinnedBox(v)), new word()); }
 
-    global::go.golib.HeaderStore.AppendSlot(p, new word(@unsafe.Pointer.FromPinnedBox(v)), new word());
-}
-
-internal static void condition(ж<ж<int32>> pʗp, ж<int32> v) {
-    ref var p = ref heap(pʗp, out var Ꮡp);
-
+internal static void condition(ж<ж<int32>> p, ж<int32> v) {
     global::go.golib.HeaderStore.StoreSlot(p, func([GoFunc("condition.func1")] ж<int32> () => {
         return v;
     })());
@@ -164,21 +148,21 @@ internal static void refusals() {
     pin("generic", lost, [GoFunc("refusals.func1")] () => {
         var t = Ꮡ(new T());
         var vp = at(t);
-        setT(ref (vp).DerefOrNull(), Ꮡa);
+        setT(vp, Ꮡa);
         return vp.ValueSlot != nil && t.e != nil;
     });
     pin("generic zero", lost, [GoFunc("refusals.func2")] () => {
         ref var e = ref heap<Enum>((Enum)1, out var Ꮡe);
         var t = Ꮡ(new T(e: Ꮡe));
         var vp = at(t);
-        setT(ref (vp).DerefOrNull(), (ж<int32>)(nil));
+        setT(vp, (ж<int32>)(nil));
         return vp.ValueSlot == nil && t.e == nil;
     });
     pin("generic swap", lost, [GoFunc("refusals.func3")] () => {
         var (t, u) = (Ꮡ(new T()), Ꮡ(new T()));
         global::go.golib.HeaderStore.StoreSlot(at(t), Ꮡa);
         var (vp, wp) = (at(t), at(u));
-        swapT(ref (vp).DerefOrNull(), ref (wp).DerefOrNull());
+        swapT(vp, wp);
         return vp.ValueSlot == nil && (wp.ValueSlot).Value == 1 && t.e == nil;
     });
     pin("generic append", lost, [GoFunc("refusals.func4")] () => {
@@ -197,7 +181,7 @@ internal static void refusals() {
         var t = Ꮡ(new T());
         var vp = at(t);
         foreach (var (_, vᴛ1) in range(slice<ж<int32>>([Ꮡa, Ꮡb]))) {
-            vp.ValueSlot = vᴛ1;
+            global::go.golib.HeaderStore.StoreSlot(vp, vᴛ1);
 
         }
         return (vp.ValueSlot).Value == 2 && t.e.Value == 2;

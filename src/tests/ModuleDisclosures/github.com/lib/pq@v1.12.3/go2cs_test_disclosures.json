@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "disclosures": [
+    {
+      "name": "TestRowsColumnTypes",
+      "class": "deferred",
+      "signature": "reflect: array index out of range",
+      "reason": "the test compares two slices of a struct of its own with reflect.DeepEqual. The struct has a field of type Null[[2]int64], a generic struct of the module's internal/pqtest package, and the values that leave the field out hold an array of length 0 where Go's hold two zeros. C# carries an array's length in its value and not in its type, so the zero value of a generic struct over an unnamed array has none (Known issues: The zero value of a type parameter whose type argument is an array). The driver itself declares no such type: only this test does. Its column names, types, lengths and scan types are what the test is about, and other tests of the package read them.",
+      "want": "the zero value of Null[[2]int64] holds an array of length 2",
+      "reading": "an array of length 0 -- go1.26.12 against the published go.* 1.26.12.1, Release with tiering off, beside PostgreSQL 18.7 on linux",
+      "plan": "issue #104 (docs/KnownIssues.md, the-zero-value-of-a-type-parameter-whose-type-argument-is-an-array): the length of an array type argument reaches the zero value outside generic code."
+    }
+  ]
+}

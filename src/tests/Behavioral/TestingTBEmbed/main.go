@@ -107,7 +107,16 @@ func main() {
 		new(fake).Name()
 	}()
 	fmt.Println(f.failed)
+
+	// Another package's interface that embeds TB, asked for a struct of this one that has TB's methods from a testing.T.
+	for _, v := range []any{&testing.T{}, holdsT{&testing.T{}}, &holdsT{&testing.T{}}, &holdsTValue{}, f, r, wrapped{r}, 1} {
+		ok, name := lib.Asks(v)
+		fmt.Printf("%T %v %s\n", v, ok, name)
+	}
 }
+
+type holdsT struct{ *testing.T }
+type holdsTValue struct{ testing.T }
 
 // wrapped embeds another package's struct that embeds TB.
 type wrapped struct{ *lib.Recorder }

@@ -10,7 +10,7 @@ namespace GolibTests;
 /// Guards the field-view cache (golib <c>ж.Views.cs</c>, docs/phase4/DESIGN-field-view-cache.md): a
 /// box's <c>of()</c> returns ONE cached <c>FieldRefBox</c> per (box, accessor) for the box's life,
 /// the slot on consumer-type boxes (<c>SlottedStandardBox&lt;T&gt;</c>) and on views, the weak table
-/// for every other box, the nil box never caching. The arms are the design's §5: identity across
+/// for every other box, the nil box having no view (Go panics there). The arms are the design's §5: identity across
 /// calls (the contract the address-keyed semaphores key on — equal views are now the SAME object),
 /// the +8/+0 byte split by type, a chain's inner hop caching on the outer view's slot, the fallback
 /// for a box minted before its type flipped, the nil box, a negative arm that disables the cache
@@ -328,17 +328,18 @@ public class FieldViewCacheTests
     }
 
     [TestMethod]
-    public void TheNilBoxNeverCaches()
+    public void TheNilBoxHasNoFieldView()
     {
         FieldViewCache.Disabled = false;
         // `go.ж<outer>` spelled out: in MEMBER-ACCESS position the bare `ж<outer>` binds to golib's
         // dereference method group `builtin.ж<T>(in ж<T>)` (the static using), not the pointer type
         ж<outer> nilBox = go.ж<outer>.NilBox;
         Assert.IsTrue(nilBox.IsNilPointer);
-        ж<inner> a = nilBox.of(outer.ᏑI);
-        ж<inner> b = nilBox.of(outer.ᏑI);
-        Assert.IsFalse(ReferenceEquals(a, b), "the nil box mints fresh views and retains nothing");
-        Assert.IsTrue(a.Equals(b), "which still compare equal, as before");
+        // `&p.i` dereferences p, so Go panics there for a nil p, whether the pointer is used or not
+        PanicException first = Assert.ThrowsException<PanicException>(() => nilBox.of(outer.ᏑI));
+        PanicException second = Assert.ThrowsException<PanicException>(() => nilBox.of(outer.ᏑI));
+        StringAssert.Contains(first.Message, "nil pointer dereference");
+        StringAssert.Contains(second.Message, "nil pointer dereference");
     }
 
     [TestMethod]

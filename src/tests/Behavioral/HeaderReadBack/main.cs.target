@@ -356,6 +356,8 @@ internal static void main() {
         v.S += "d"u8;
         return fmt.Sprint(v, p.Value);
     });
+
+    capacities();
 }
 
 partial struct threeWords {

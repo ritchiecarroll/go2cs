@@ -88,7 +88,7 @@ internal static void main() {
     var (ᴛ4, ᴛ5, ᴛ6) = gen(2.5D, 0.5D);
     fmt.Println(ᴛ4, ᴛ5, ᴛ6);
     var (a, b) = ((F)2.75D, (F)1.5D);
-    fmt.Println("floats:", (a * b) - b, a / (a + b), (nint)(a * b) * 2);
+    fmt.Println("floats:", (a * b) - b, a / (a + b), trunc<nint>(a * b) * 2);
     S s = (S)(@string)"ab";
     S t = (S)(@string)"cd";
     fmt.Println("strings:", ((S)(s + t)).Up(), ((S)(s + t)) == s + t, ((S)(s + t))[1..3], len((S)(s + t)));

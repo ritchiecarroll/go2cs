@@ -502,7 +502,7 @@ partial interface number {
 
 partial struct real /*num:float64*/;
 
-internal static nint sign(this real f) { return (nint)f; }
+internal static nint sign(this real f) { return trunc<nint>(f); }
 
 partial struct count /*num:nint*/;
 

@@ -91,6 +91,18 @@ public static partial class main_package
     // <ImportInitializers>
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
     // </ImportInitializers>
+
+    // A generic declaration under a non-self method-set constraint can take a SHAPE WITNESS: its type
+    // parameter stays the Go type itself, and a method call through it goes through a witness struct.
+    // Each constraint's witness interface, its generic witness for a type that implements it in C#, and
+    // one witness per (pointer, constraint) pair are declared once here, so every use names the same type.
+
+    // <ShapeWitnesses>
+    public interface ShapeΔshape<T> { static abstract float64 Area(T self); static abstract @string Name(T self); }
+    public readonly partial struct CircleжShapeΔshape : ShapeΔshape<ж<Circle>> { public static float64 Area(ж<Circle> self) => self.Area(); public static @string Name(ж<Circle> self) => self.Name(); }
+    public readonly partial struct ShapeΔshapeOf<T> : ShapeΔshape<T> where T : Shape { public static float64 Area(T self) => self.Area(); public static @string Name(T self) => self.Name(); }
+    public readonly partial struct SquareжShapeΔshape : ShapeΔshape<ж<Square>> { public static float64 Area(ж<Square> self) => self.Area(); public static @string Name(ж<Square> self) => self.Name(); }
+    // </ShapeWitnesses>
 }
 
 // A Go method is an extension method on its receiver type. The methods of one type are

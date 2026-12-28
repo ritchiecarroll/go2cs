@@ -66,11 +66,13 @@ internal static UntypedInt rwmutexMaxReaders => /* 1 << 30 */ 1073741824;
 // call excludes new readers from acquiring the lock. See the
 // documentation on the [RWMutex] type.
 internal static void RLock⁔(/*this*/ ж<RWMutex> Ꮡrw) {
+    ref var rw = ref Ꮡrw.DerefOrNull();
+
     if (race.Enabled) {
         race.Read(@unsafe.Pointer.FromPinnedBox(Ꮡrw.Ꮡw));
         race.Disable();
     }
-    if (Ꮡrw.ᏑreaderCount.Add(1) < 0) {
+    if (rw.readerCount.Add(1) < 0) {
         // A writer is pending, wait for it.
         runtime_SemacquireRWMutexR(Ꮡrw.ᏑreaderSem, false, 0);
     }
@@ -86,19 +88,21 @@ internal static void RLock⁔(/*this*/ ж<RWMutex> Ꮡrw) {
 // and use of TryRLock is often a sign of a deeper problem
 // in a particular use of mutexes.
 internal static bool TryRLock⁔(/*this*/ ж<RWMutex> Ꮡrw) {
+    ref var rw = ref Ꮡrw.DerefOrNull();
+
     if (race.Enabled) {
         race.Read(@unsafe.Pointer.FromPinnedBox(Ꮡrw.Ꮡw));
         race.Disable();
     }
     for (;;) {
-        var c = Ꮡrw.ᏑreaderCount.Load();
+        var c = rw.readerCount.Load();
         if (c < 0) {
             if (race.Enabled) {
                 race.Enable();
             }
             return false;
         }
-        if (Ꮡrw.ᏑreaderCount.CompareAndSwap(c, c + 1)) {
+        if (rw.readerCount.CompareAndSwap(c, c + 1)) {
             if (race.Enabled) {
                 race.Enable();
                 race.Acquire(@unsafe.Pointer.FromPinnedBox(Ꮡrw.ᏑreaderSem));
@@ -113,12 +117,14 @@ internal static bool TryRLock⁔(/*this*/ ж<RWMutex> Ꮡrw) {
 // It is a run-time error if rw is not locked for reading
 // on entry to RUnlock.
 internal static void RUnlock⁔(/*this*/ ж<RWMutex> Ꮡrw) {
+    ref var rw = ref Ꮡrw.DerefOrNull();
+
     if (race.Enabled) {
         race.Read(@unsafe.Pointer.FromPinnedBox(Ꮡrw.Ꮡw));
         race.ReleaseMerge(@unsafe.Pointer.FromPinnedBox(Ꮡrw.ᏑwriterSem));
         race.Disable();
     }
-    var r = Ꮡrw.ᏑreaderCount.Add(-1); if (r < 0) {
+    var r = rw.readerCount.Add(-1); if (r < 0) {
         // Outlined slow-path to allow the fast-path to be inlined
         Ꮡrw.rUnlockSlow(r);
     }
@@ -132,12 +138,14 @@ internal static ref readonly @string syncRUnlockOfUnlockedˢ => ref syncRUnlockO
 private static readonly @string syncRUnlockOfUnlockedˢᵇ = "sync: RUnlock of unlocked RWMutex"u8;
 
 internal static void rUnlockSlow⁔(/*this*/ ж<RWMutex> Ꮡrw, int32 r) {
+    ref var rw = ref Ꮡrw.DerefOrNull();
+
     if (r + 1 == 0 || r + 1 == (int32)(-rwmutexMaxReaders)) {
         race.Enable();
         fatal(syncRUnlockOfUnlockedˢ);
     }
     // A writer is pending.
-    if (Ꮡrw.ᏑreaderWait.Add(-1) == 0) {
+    if (rw.readerWait.Add(-1) == 0) {
         // The last reader unblocks the writer.
         runtime_Semrelease(Ꮡrw.ᏑwriterSem, false, 1);
     }
@@ -156,9 +164,9 @@ internal static void Lock⁔(/*this*/ ж<RWMutex> Ꮡrw) {
     // First, resolve competition with other writers.
     rw.w.Lock();
     // Announce to readers there is a pending writer.
-    var r = Ꮡrw.ᏑreaderCount.Add(-rwmutexMaxReaders) + (int32)rwmutexMaxReaders;
+    var r = rw.readerCount.Add(-rwmutexMaxReaders) + (int32)rwmutexMaxReaders;
     // Wait for active readers.
-    if (r != 0 && Ꮡrw.ᏑreaderWait.Add(r) != 0) {
+    if (r != 0 && rw.readerWait.Add(r) != 0) {
         runtime_SemacquireRWMutex(Ꮡrw.ᏑwriterSem, false, 0);
     }
     if (race.Enabled) {
@@ -186,7 +194,7 @@ internal static bool TryLock⁔(/*this*/ ж<RWMutex> Ꮡrw) {
         }
         return false;
     }
-    if (!Ꮡrw.ᏑreaderCount.CompareAndSwap(0, -rwmutexMaxReaders)) {
+    if (!rw.readerCount.CompareAndSwap(0, -rwmutexMaxReaders)) {
         rw.w.Unlock();
         if (race.Enabled) {
             race.Enable();
@@ -221,7 +229,7 @@ internal static void Unlock⁔(/*this*/ ж<RWMutex> Ꮡrw) {
     }
 
     // Announce to readers there is no active writer.
-    var r = Ꮡrw.ᏑreaderCount.Add(rwmutexMaxReaders);
+    var r = rw.readerCount.Add(rwmutexMaxReaders);
     if (r >= rwmutexMaxReaders) {
         race.Enable();
         fatal(syncUnlockOfUnlockedˢ);
@@ -245,8 +253,10 @@ internal static void Unlock⁔(/*this*/ ж<RWMutex> Ꮡrw) {
 // For more details see the syscall package.
 //
 //go:linkname syscall_hasWaitingReaders syscall.hasWaitingReaders
-public static bool syscall_hasWaitingReaders(ж<RWMutex> rw) {
-    var r = rw.ᏑreaderCount.Load();
+public static bool syscall_hasWaitingReaders(ж<RWMutex> Ꮡrw) {
+    ref var rw = ref Ꮡrw.DerefOrNull();
+
+    var r = rw.readerCount.Load();
     return r < 0 && r + (int32)rwmutexMaxReaders > 0;
 }
 

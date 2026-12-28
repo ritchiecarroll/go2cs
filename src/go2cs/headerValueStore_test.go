@@ -215,3 +215,99 @@ func silent(b []byte, h *sliceHeader, up unsafe.Pointer) []byte {
 		t.Errorf("warnings\n got %q\nwant %q\n%s", got, want, stderr.String())
 	}
 }
+
+// An interface stored into a header the program built is written to the header by golib's InterfaceSlot, alone and in a
+// tuple, whatever the type word's type; one stored through a pointer that goes on is warned about (GO2CS2029). A struct that
+// is not an interface's header, and the standard library's own headers, keep their emission.
+func TestInterfaceStoredIntoAHeaderIsWritten(t *testing.T) {
+	dir := t.TempDir()
+
+	writeModuleFiles(t, dir, map[string]string{
+		"go.mod": "module example/repro\n\ngo 1.24\n",
+		"repro.go": `package repro
+
+import "unsafe"
+
+type rtype struct{ size uintptr }
+
+type typed struct {
+	typ *rtype
+	ptr unsafe.Pointer
+}
+
+type words struct{ typ, ptr unsafe.Pointer }
+
+type other struct {
+	n   int
+	ptr unsafe.Pointer
+}
+
+func direct(v any) (h typed, w words, o other) {
+	*(*any)(unsafe.Pointer(&h)) = v
+	*(*any)(unsafe.Pointer(&h)), *(*any)(unsafe.Pointer(&w)) = v, v
+	*(*any)(unsafe.Pointer(&o)) = v
+	return
+}
+
+func read(h typed) any {
+	p := (*any)(unsafe.Pointer(&h))
+	return *p
+}
+
+func set(p *any, v any) { *p = v }
+
+func kept(h typed, v any) *any {
+	p := (*any)(unsafe.Pointer(&h))
+	*p = v
+	set(p, v)
+	return p
+}
+
+func filled(v any) (h typed) {
+	e := (*typed)(unsafe.Pointer(&v))
+	e.typ = h.typ
+	return *e
+}
+`,
+	})
+
+	treeSrc, err := filepath.Abs("..")
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	output := t.TempDir()
+
+	var stderr bytes.Buffer
+	cmd := exec.Command(driverBinary(t), "-go2cspath", treeSrc, dir, output)
+	cmd.Env = append(os.Environ(), "GOWORK=off", "GOFLAGS=", "CGO_ENABLED=0")
+	cmd.Stdout, cmd.Stderr = &bytes.Buffer{}, &stderr
+
+	if err := cmd.Run(); err != nil {
+		t.Fatalf("conversion failed: %v\nstderr:\n%s", err, stderr.String())
+	}
+
+	var got []string
+
+	for _, warning := range regexp.MustCompile(`repro\.go\((\d+),\d+\): warning GO2CS2029: a store (?:to|through) ([^\n]*?) does not reach the header it points to, ([^\n]*?):`).FindAllStringSubmatch(stderr.String(), -1) {
+		got = append(got, strings.Join(warning[1:], " "))
+	}
+
+	if want := []string{"35 *p h", "36 p h", "37 p h"}; !slices.Equal(got, want) {
+		t.Errorf("warnings\n got %q\nwant %q\n%s", got, want, stderr.String())
+	}
+
+	emission := readGenerated(t, filepath.Join(output, "repro.cs"))
+
+	for text, count := range map[string]int{
+		"HeaderStore.Into(\u13d1h.Reinterpret<typed, any>()).Value": 2,
+		"HeaderStore.Into(\u13d1w.Reinterpret<words, any>()).Value": 1,
+		"HeaderStore.Into(":   3,
+		"HeaderStore.Commit(": 1,
+	} {
+		if got := strings.Count(emission, text); got != count {
+			t.Errorf("%s: %d times, want %d\n%s", text, got, count, emission)
+		}
+	}
+}

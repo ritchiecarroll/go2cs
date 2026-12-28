@@ -196,9 +196,47 @@ namespace go;
         underlying.Method is { DeclaringType: not null } method &&
         method.Name.Length > 0 && method.Name[0] != '<';
 
+    // A VALUE-receiver method value is a lambda over a copy of the receiver, one at each place it is written, and so is a
+    // method expression with no C# method to name (`I.M`). The converter marks each with the name of Go's one wrapper
+    // (GoWrapperAttribute, `T.M-fm`, `I.M`). The name with its package, and the type arguments where the name does not say
+    // it, is what those lambdas have in common, so it is their key.
+    private static readonly ConcurrentDictionary<System.Reflection.MethodInfo, object?> s_wrapperKeys = new();
+    private static readonly ConcurrentDictionary<(string Package, string Name, string? TypeArguments), object> s_wrapperNameKeys = new();
+
+    /// <summary>
+    /// The identity the lambda of a method value or a method expression tokens by, one object per wrapper of Go's, or
+    /// <c>null</c> when <paramref name="method"/> is no such lambda or its name leaves the instantiation open.
+    /// </summary>
+    public static object? WrapperKey(System.Reflection.MethodInfo method)
+    {
+        // The name test keeps every other func value off the attribute read, and a DynamicMethod out of the table.
+        if (method.DeclaringType is null || method.Name.Length == 0 || method.Name[0] != '<')
+            return null;
+
+        return s_wrapperKeys.GetOrAdd(method, static method =>
+        {
+            if (method.GetCustomAttributes(typeof(GoWrapperAttribute), inherit: false) is not [GoWrapperAttribute wrapper] ||
+                wrapper.TypeArguments is null && wrapper.GoName.Contains("[...]", StringComparison.Ordinal))
+                return null;
+
+            Type packageClass = method.DeclaringType!;
+
+            while (packageClass.DeclaringType is { } outer)
+                packageClass = outer;
+
+            string package = wrapper.PackagePath ?? GoReflect.GoPackageClassPath(packageClass);
+
+            return s_wrapperNameKeys.GetOrAdd((package, wrapper.GoName, wrapper.TypeArguments), static _ => new object());
+        });
+    }
+
     /// <summary>The identity a method value of <paramref name="method"/> tokens by: one object per method.</summary>
+    /// <remarks>
+    /// A method promoted from an embedded field is the field type's: Go's <c>e.P</c> and <c>t.P</c> run through one wrapper,
+    /// where go2cs-gen writes a forwarder for <c>e.P</c>.
+    /// </remarks>
     public static object MethodValueKey(System.Reflection.MethodInfo method) =>
-        s_methodValueKeys.GetOrAdd(method, static _ => new object());
+        s_methodValueKeys.GetOrAdd(GoReflect.PromotedMethod(method), static _ => new object());
 
     // Native AOT builds a new MethodInfo on every read of Delegate.Method, equal to the last one and a different object, so
     // a token of the object was a new number each time. The first one seen stands for the method there. The JIT runtime
@@ -456,6 +494,13 @@ namespace go;
     internal static bool IsElementWord(object? source, nuint number) =>
         IsIdentityToken(number) && source is INilPointer element and not IUnsafePointer && ElementWord(element) == number;
 
+    // The element that number, an ElementWord or one stepped from it, names in a slice's or a string's storage, and the bytes
+    // left inside that element. Null where the storage is not known, or is collected.
+    internal static object? ElementOfWord(nuint number, out nuint inside) =>
+        ElementStorages.Element(orderTokenOfWord(number), out inside);
+
+    private static nuint orderTokenOfWord(nuint number) => number & ~(nuint)(IdentityBand & ~TagBit);
+
     // The next id of the ONE id space identity tokens and ж tokens share: 29 bits, never 0.
     internal static ulong NextIdentity()
     {
@@ -649,8 +694,8 @@ namespace go;
         if (!IsTaggedToken(number) || carried is not INilPointer { IsNilPointer: false } pointer)
             return null;
 
-        // The whole object where it is a box; an element's is an array, and the element itself is asked.
-        object root = pointer.ReferentObject is IGoReflectBox whole ? whole : carried;
+        // The whole object where it is a box. An element's is an array, and the element itself is asked, for a field too.
+        object root = pointer.ReferentObject is IGoReflectBox whole ? whole : NativeDerivation.OutermostSource(carried);
         nuint token = CurrentToken(root);
 
         if (token == 0 || token >> 32 != number >> 32 || number < token)
@@ -759,7 +804,7 @@ namespace go;
         // An element token over a managed backing array remembers that backing, so a number stepped from it by the
         // element's Go size resolves to the sibling element (C45-INTERIOR-REACH (a), ж.ElementStorage.cs).
         if (box is IElementStorageAnchor anchor)
-            anchor.RememberStorage(token);
+            anchor.RememberStorage(IsElementWord(box, token) ? orderTokenOfWord(token) : token);
 
         // Remember a delegate's METHOD strongly beside the weak box, so the token still answers its
         // name after every delegate sharing it has been collected. Written before the weak store is

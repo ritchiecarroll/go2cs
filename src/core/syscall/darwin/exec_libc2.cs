@@ -290,15 +290,15 @@ internal static (nint pid, Errno err1) forkAndExecInChild(ж<byte> argv0, slice<
 
     // Time to exec.
     var ᴋ4 = argv0;
-    var ᴋ5 = @unsafe.Pointer.FromBox(Ꮡ(argv, 0));
-    var ᴋ6 = @unsafe.Pointer.FromBox(Ꮡ(envv, 0));
+    var ᴋ5 = Ꮡ(argv, 0);
+    var ᴋ6 = Ꮡ(envv, 0);
         (_, _, err1) = rawSyscall(abi.FuncPCABI0(libc_execve_trampoline), (uintptr)ᴋ4, (uintptr)ᴋ5, (uintptr)ᴋ6);
     System.GC.KeepAlive(ᴋ4);
     System.GC.KeepAlive(ᴋ5);
     System.GC.KeepAlive(ᴋ6);
 
 childerror:
-    var ᴋ7 = @unsafe.Pointer.FromBox(Ꮡerr1);
+    var ᴋ7 = Ꮡerr1;
         rawSyscall(abi.FuncPCABI0(libc_write_trampoline), (uintptr)pipe, (uintptr)ᴋ7, /* unsafe.Sizeof(err1) */ (uintptr)8);
     System.GC.KeepAlive(ᴋ7);
     // send error code on pipe

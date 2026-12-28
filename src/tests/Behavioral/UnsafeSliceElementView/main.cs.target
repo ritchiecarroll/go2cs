@@ -7,6 +7,9 @@ using slices = slices_package;
 using sort = sort_package;
 using strings = strings_package;
 using @unsafe = unsafe_package;
+using System.Runtime.InteropServices;
+using go.arrays;
+using go.golib;
 
 partial class main_package {
 
@@ -69,18 +72,18 @@ partial struct KeyB {
     public @string N;
 }
 
-partial struct Key3 {
-    public array<byte> K = new(3);
+[global::go.golib.GoInlineLayout(Size = 3, Align = 1), StructLayout(LayoutKind.Explicit, Size = 3)] partial struct Key3 {
+    [FieldOffset(0)] public array3<byte> K;
 }
-partial struct Key4 {
-    public array<byte> K = new(4);
+[global::go.golib.GoInlineLayout(Size = 4, Align = 1), StructLayout(LayoutKind.Explicit, Size = 4)] partial struct Key4 {
+    [FieldOffset(0)] public array4<byte> K;
 }
 
-partial struct Grid23 {
-    public array<array<byte>> K = new(2, () => new(3));
+[global::go.golib.GoInlineLayout(Size = 6, Align = 1), StructLayout(LayoutKind.Explicit, Size = 6)] partial struct Grid23 {
+    [FieldOffset(0)] public array2<array3<byte>> K;
 }
-partial struct Grid24 {
-    public array<array<byte>> K = new(2, () => new(4));
+[global::go.golib.GoInlineLayout(Size = 8, Align = 1), StructLayout(LayoutKind.Explicit, Size = 8)] partial struct Grid24 {
+    [FieldOffset(0)] public array2<array4<byte>> K;
 }
 partial struct Grid32 {
     public array<array<byte>> K = new(3, () => new(2));
@@ -350,7 +353,7 @@ internal static void main() {
         return fmt.Sprint(@in, @out);
     });
     @try("pointer form, another length", [GoFunc("main.func29")] () => {
-        ref var k = ref heap<Key3>(new Key3(K: array<byte>([1, 2, 3])), out var Ꮡk);
+        ref var k = ref heap<Key3>(new Key3(K: new array3<byte>(1, 2, 3)), out var Ꮡk);
         var v = Ꮡk.Reinterpret<Key3, Key4>();
         nint count = 0;
             var vʗ2 = v;
@@ -361,25 +364,25 @@ internal static void main() {
 
             var vʗ5 = v;
         return fmt.Sprintf("%s, %s, %s, %s"u8,
-            fourOrRefused([GoFunc("main.func29.1")] () => len(vʗ2.of(Key4.ᏑK).slice())),
+            fourOrRefused([GoFunc("main.func29.1")] () => len(vʗ2.ᏑK.ΔInlineSlice<byte>()[..])),
             fourOrRefused([GoFunc("main.func29.2")] () => {
-                foreach (var _ᴛ1 in range(len(vʗ3.of(Key4.ᏑK).slice()))) {
+                foreach (var _ᴛ1 in range(len(vʗ3.ᏑK.ΔInlineSlice<byte>()[..]))) {
                     count++;
                 }
                 return count;
             }),
             fourOrRefused([GoFunc("main.func29.3")] () => {
-                var a = vʗ4.K.Clone();
+                var a = vʗ4.K.ΔCopy();
                 return len(a[..]);
             }),
             fourOrRefused([GoFunc("main.func29.4")] () => {
                 nint i = 3;
-                _ = vʗ5.of(Key4.ᏑK).ElementRef(i);
+                _ = vʗ5.K[i];
                 return 4;
             }));
     });
     @try("many dimensions, another length", [GoFunc("main.func30")] () => {
-        ref var g = ref heap<Grid23>(new Grid23(K: new array<byte>[]{array<byte>([1, 2, 3]), array<byte>([5, 6, 7])}.array()), out var Ꮡg);
+        ref var g = ref heap<Grid23>(new Grid23(K: new array2<array3<byte>>(new array3<byte>(1, 2, 3), new array3<byte>(5, 6, 7))), out var Ꮡg);
         var v = Ꮡg.Reinterpret<Grid23, Grid24>();
         ref var h = ref heap<Grid32>(new Grid32(K: new array<byte>[]{array<byte>([1, 2]), array<byte>([3, 4]), array<byte>([5, 6])}.array()), out var Ꮡh);
         var w = Ꮡh.Reinterpret<Grid32, Grid42>();
@@ -389,10 +392,11 @@ internal static void main() {
 
             var wʗ1 = w;
         return fmt.Sprintf("%s, %s, %s"u8,
-            fourOrRefused([GoFunc("main.func30.1")] () => len(vʗ6.of(Grid24.ᏑK).ElementRef(0)[..])),
-            wantOrRefused(6, [GoFunc("main.func30.2")] () => (nint)vʗ7.of(Grid24.ᏑK).ElementRef(1)[0]),
+            fourOrRefused([GoFunc("main.func30.1")] () => len(vʗ6.ᏑK.ΔInlineArray<array4<byte>>().at<array4<byte>>(0).ΔInlineSlice<byte>()[..])),
+            wantOrRefused(6, [GoFunc("main.func30.2")] () => (nint)vʗ7.K[1][0]),
             fourOrRefused([GoFunc("main.func30.3")] () => len(GoReflect.WithElemDims(wʗ1.of(Grid42.ᏑK).slice(), 2))));
     });
+    maps();
 }
 
 } // end main_package

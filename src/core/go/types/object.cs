@@ -622,7 +622,7 @@ internal static void writeObject(ж<bytes.Buffer> Ꮡbuf, Object obj, Qualifier 
     buf.WriteByte((byte)' ');
 
     // For package-level objects, qualify the name.
-    if (obj.Pkg() != nil && AreEqual(obj.Pkg().scope.Lookup(obj.Name()), obj)) {
+    if (obj.Pkg() != nil && ((obj.Pkg()) is var evalᴛ1 && (obj.Name()) is var evalᴛ2 && AreEqual(evalᴛ1.scope.Lookup(evalᴛ2), obj))) {
         buf.WriteString(packagePrefix(obj.Pkg(), qf));
     }
     buf.WriteString(obj.Name());

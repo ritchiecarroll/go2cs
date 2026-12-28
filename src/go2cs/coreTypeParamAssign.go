@@ -31,7 +31,8 @@ import (
 //     (`c.AsChannel().AsRecvOnly()`, chanDirNarrowedValue).
 // The positions are the ones chanDirNarrowedValue hooks: return, typed var, assignment and argument. The slice
 // ARGUMENT keeps its older route, convCallExpr's wrapArgWithNew, which already emits the same constructor; this
-// helper's argument arm takes only the map suffix.
+// helper's argument arm takes only the map and channel suffixes. An element or field of a composite literal and the operand
+// of a send are recorded per file and converted by convExpr (sliceIntoTypeParamSlots).
 
 // coreTypeParamValue returns rendered materialized as dst, or "" when the value is not a slice-, map- or channel-cored type
 // parameter or dst is not its core type. dst is the static target type, src the value's own type.
@@ -156,7 +157,7 @@ func (v *Visitor) markSliceIntoTypeParamSlots(file *ast.File) {
 		}
 	}
 
-	// A literal's slot and a send have no statement of their own that takes a map or channel out of a type parameter.
+	// A literal's slot and a send have no statement of their own that takes a value out of a type parameter.
 	markSlot := func(dst types.Type, expr ast.Expr) {
 		mark(dst, expr)
 
@@ -166,7 +167,7 @@ func (v *Visitor) markSliceIntoTypeParamSlots(file *ast.File) {
 
 		expr = ast.Unparen(expr)
 
-		if _, isSlice := types.Unalias(dst).(*types.Slice); !isSlice && v.coreTypeParamValue(dst, v.info.TypeOf(expr), "x") != "" {
+		if v.coreTypeParamValue(dst, v.info.TypeOf(expr), "x") != "" {
 			if v.sliceIntoTypeParamSlots == nil {
 				v.sliceIntoTypeParamSlots = map[ast.Expr]types.Type{}
 			}
@@ -250,8 +251,8 @@ func (v *Visitor) markSliceIntoTypeParamSlots(file *ast.File) {
 	})
 }
 
-// sliceIntoTypeParamSlot applies a recorded slot (markSliceIntoTypeParamSlots) to expr's rendering, or reports false
-// when expr fills no such slot. A hoisted temp holds the wrapped value already: the prelude rendered it from here.
+// sliceIntoTypeParamSlot applies a recorded slot of either direction (markSliceIntoTypeParamSlots) to expr's rendering, or
+// reports false when expr fills no such slot. A hoisted temp holds the wrapped value already: the prelude rendered it from here.
 func (v *Visitor) sliceIntoTypeParamSlot(expr ast.Expr, contexts []ExprContext) (string, bool) {
 	dst, marked := v.sliceIntoTypeParamSlots[expr]
 

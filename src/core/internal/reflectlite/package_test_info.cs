@@ -173,7 +173,7 @@ public static partial class reflectlite_test_package
     internal partial struct typeᴛ28_x {}
     internal partial struct typeᴛ29_x {}
     internal partial struct visitor {}
-    [GoLocalName("Loopy")] public partial interface Loopyᴅ {}
+    [GoLocalName("Loopy", Stored = typeof(object))] public partial interface Loopyᴅ {}
     public partial interface Δtypeᴛ30 {}
     public partial struct A {}
     public partial struct B<T> {}

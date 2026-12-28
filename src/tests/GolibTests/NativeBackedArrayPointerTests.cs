@@ -1,4 +1,5 @@
 using System;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using go;
@@ -158,7 +159,7 @@ public class NativeBackedArrayPointerTests
     }
 
     [TestMethod]
-    public void DereferencingTheArrayIsRefusedByName()
+    public void DereferencingTheArrayAnswersAnArrayOverTheMemory()
     {
         nuint addr = AllocBlock();
 
@@ -166,11 +167,16 @@ public class NativeBackedArrayPointerTests
         {
             ж<array<Elem>> p = NativeArrayBox<Elem>.Over(addr, N);
 
-            // There is no array<Elem> at the address to return a ref to. Refusing by name is the
-            // point of the kind: the alternative is reading element bytes AS an array header and
-            // handing back a garbage Elem[] — the prestub null read this replaces.
-            PanicException thrown = Assert.ThrowsException<PanicException>(() => p.Value);
-            StringAssert.Contains(thrown.Message, "no array", "the refusal must say what it refuses");
+            // No array<Elem> lies at the address: reading the element bytes AS an array header would hand back a garbage
+            // Elem[]. The one answered is over the memory (ArrayMemory.cs), so its elements are the pointer's.
+            ref array<Elem> value = ref p.Value;
+
+            Assert.AreEqual((nint)N, value.Length);
+
+            for (nint i = 0; i < N; i++)
+                Assert.IsTrue(Unsafe.AreSame(ref p.at<Elem>(i).Value, ref value[i]), $"element {i} is the memory's own");
+
+            Assert.ThrowsException<PanicException>(() => p.Value[N], "the array's own bound");
         }
         finally
         {

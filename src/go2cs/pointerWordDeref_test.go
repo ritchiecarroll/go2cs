@@ -1,0 +1,70 @@
+// pointerWordDeref_test.go - Gbtc
+// Copyright © 2026 The go2cs Authors. All rights reserved.
+//
+// SPDX-License-Identifier: AGPL-3.0-only
+// Use of this source code is governed by the GNU Affero General Public License
+// version 3 only, which can be found in the LICENSE file.
+// Additional permission for emitted output: see LICENSE-EXCEPTION (AGPL section 7).
+
+// Guards normalizePointerWordDerefsInLoad: a pointer read out of an unsafe.Pointer or uintptr variable by the variable's
+// own address emits what the conversion of the variable emits. The behavioral row PointerWordDeref compares the values
+// with Go.
+
+package main
+
+import (
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+func TestAPointerReadByItsVariablesAddressEmitsAsTheConversion(t *testing.T) {
+	const prologue = `package main
+
+import "unsafe"
+
+type rec struct {
+	next *rec
+	name string
+	word unsafe.Pointer
+}
+
+type R = rec
+
+func main() {}
+
+`
+
+	// Each pair is the long spelling and the short one.
+	pairs := [][2]string{
+		{`func f(p unsafe.Pointer) { **(**bool)(unsafe.Pointer(&p)) = true }`, `func f(p unsafe.Pointer) { *(*bool)(p) = true }`},
+		{`func f(p unsafe.Pointer) string { return **(**string)(unsafe.Pointer(&p)) }`, `func f(p unsafe.Pointer) string { return *(*string)(p) }`},
+		{`func f(p unsafe.Pointer) *R { return *(**R)(unsafe.Pointer(&p)) }`, `func f(p unsafe.Pointer) *R { return (*R)(p) }`},
+		{`func f(p, w unsafe.Pointer) { **(**unsafe.Pointer)(unsafe.Pointer(&p)) = w }`, `func f(p, w unsafe.Pointer) { *(*unsafe.Pointer)(p) = w }`},
+		{`func f(p unsafe.Pointer) { **(**unsafe.Pointer)(unsafe.Pointer(&p)) = nil }`, `func f(p unsafe.Pointer) { *(*unsafe.Pointer)(p) = nil }`},
+		{`func f(r *rec) *rec { return *((**rec))((unsafe.Pointer)(&(r.word))) }`, `func f(r *rec) *rec { return (*rec)(r.word) }`},
+		{`func f(u uintptr) *rec { return *(**rec)(unsafe.Pointer(&u)) }`, `func f(u uintptr) *rec { return (*rec)(unsafe.Pointer(u)) }`},
+		{`func f(p unsafe.Pointer) { (*(**rec)(unsafe.Pointer(&p))).name = "a" }`, `func f(p unsafe.Pointer) { ((*rec)(p)).name = "a" }`},
+	}
+
+	emission := func(text string) string {
+		return readGenerated(t, filepath.Join(convertKnownIssueModule(t, "word", map[string]string{"main.go": prologue + text}), "main.cs"))
+	}
+
+	for _, pair := range pairs {
+		if long, short := emission(pair[0]), emission(pair[1]); long != short {
+			t.Errorf("%s emits\n%s\nwant, as %s,\n%s", pair[0], long, pair[1], short)
+		}
+	}
+
+	// These are the variable p, not a value read out of it, or a variable of a type that is no address.
+	for _, text := range []string{
+		`func f(p unsafe.Pointer, q *rec) unsafe.Pointer { *(**rec)(unsafe.Pointer(&p)) = q; return p }`,
+		`func f(p unsafe.Pointer) **rec { return &*(**rec)(unsafe.Pointer(&p)) }`,
+		`func f(p *rec) *R { return *(**R)(unsafe.Pointer(&p)) }`,
+	} {
+		if text := emission(text); !strings.Contains(text, "\u13d1p") {
+			t.Errorf("the address of p is gone:\n%s", text)
+		}
+	}
+}

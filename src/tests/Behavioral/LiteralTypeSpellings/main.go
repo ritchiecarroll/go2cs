@@ -64,4 +64,9 @@ func main() {
 	var i interface{ M(any) } = impl{}
 	var j interface{ M(interface{}) } = i
 	j.M(s[0].A)
+
+	localAliases()
+	fmt.Println(firstC() == secondC(), firstC() == thirdC())
+	embedSpellings()
+	nestedEmbedSpellings()
 }

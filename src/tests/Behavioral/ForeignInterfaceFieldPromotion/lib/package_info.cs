@@ -39,8 +39,21 @@ using System.Runtime.CompilerServices;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<ByPointer, Writer>]
+[assembly: GoImplement<Counter, Writer>(Pointer = true)]
+[assembly: GoImplement<Decoder, decoder>]
+[assembly: GoImplement<Far, Decoder>(Promoted = true)]
+[assembly: GoImplement<Hidden, Decoder>]
+[assembly: GoImplement<Hidden, decoder>(Promoted = true)]
+[assembly: GoImplement<Near, Decoder>(Promoted = true)]
+[assembly: GoImplement<Near, Decoder>]
+[assembly: GoImplement<Outer, decoder>(Promoted = true)]
 [assembly: GoImplement<T, I>(Pointer = true)]
 [assembly: GoImplement<T, I>]
+[assembly: GoImplement<Text, stringer>(Promoted = true)]
+[assembly: GoImplement<ToHidden, decoder>(Promoted = true)]
+[assembly: GoImplement<V, Decoder>(Pointer = true)]
+[assembly: GoImplement<V, Decoder>]
 [assembly: GoImplement<mark, Sentinel>]
 // </InterfaceImplementations>
 
@@ -56,6 +69,7 @@ using System.Runtime.CompilerServices;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("lib.go", "lib.cs", "AA0egpaWAAgQlpaCgg==")]
+[assembly: GoPositionMap("missed.go", "missed.cs", "ABoeAAgMAAwS2oCA")]
 // </GoSourcePositionMaps>
 
 namespace go.ForeignInterfaceFieldPromotion;
@@ -72,10 +86,25 @@ public static partial class lib_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial interface decoder {}
     internal partial struct mark {}
+    public partial interface Decoder {}
     public partial interface I {}
     public partial interface Sentinel {}
+    public partial interface Writer {}
+    public partial interface stringer {}
+    public partial struct ByPointer {}
+    public partial struct ByPointer2 {}
+    public partial struct ByValue {}
+    public partial struct Counter {}
+    public partial struct Far {}
+    public partial struct Hidden {}
+    public partial struct Near {}
+    public partial struct Outer {}
     public partial struct T {}
+    public partial struct Text {}
+    public partial struct ToHidden {}
+    public partial struct V {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -85,6 +114,7 @@ public static partial class lib_package
     // item of the project guarantees.
 
     // <ImportInitializers>
+    [GoInit] internal static void initᴛᴛimportꓸstrconv() => builtin.initPackage(typeof(strconv_package));
     // </ImportInitializers>
 }
 
@@ -95,7 +125,9 @@ public static partial class lib_package
 // in Go's declaration order.
 
 // <MethodHolders>
+[GoMethodHost(typeof(lib_package.Counter)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛCounter;
 [GoMethodHost(typeof(lib_package.T)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛT;
+[GoMethodHost(typeof(lib_package.V)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛV;
 [GoMethodHost(typeof(lib_package.mark)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛmark;
 // </MethodHolders>
 
@@ -104,9 +136,15 @@ public static partial class lib_package
 // forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
 // the body's frame as the Go method.
 // <MethodForwarders>
+partial class libᴛCounter {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Write(this ref Counter c) => lib_package.Write⁔(ref c);
+}
 partial class libᴛT {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string m(this T t) => lib_package.m⁔(t);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Name(this T t) => lib_package.Name⁔(t);
+}
+partial class libᴛV {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Decode(this V v) => lib_package.Decode⁔(v);
 }
 partial class libᴛmark {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void sentinel(this mark _) => lib_package.sentinel⁔(_);

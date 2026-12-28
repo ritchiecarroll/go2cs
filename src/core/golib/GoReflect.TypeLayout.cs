@@ -2638,6 +2638,10 @@ public static partial class GoReflect
         return declaredMethod(element, name) ?? method;
     });
 
+    // The method a promoted method's forwarder stands for, or `method` itself. An instantiation keeps its own identity.
+    internal static MethodInfo PromotedMethod(MethodInfo method) =>
+        recordedMethod(method) is { ContainsGenericParameters: false } recorded ? recorded : method;
+
     // The method Go's selector rule finds for `name` on `element`: its own, else the shallowest of its embedded fields'.
     private static MethodInfo? declaredMethod(Type element, string name)
     {

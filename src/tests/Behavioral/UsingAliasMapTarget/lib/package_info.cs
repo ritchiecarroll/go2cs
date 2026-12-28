@@ -100,8 +100,8 @@ public static partial class lib_package
 
     // <TypeAccessibility>
     internal partial struct name {}
-    [GoLocalName("Source")] public partial interface Sourceᴅ {}
-    [GoLocalName("Value")] public partial interface Valueᴅ {}
+    [GoLocalName("Source", Stored = typeof(go.io_package.Reader))] public partial interface Sourceᴅ {}
+    [GoLocalName("Value", Stored = typeof(object))] public partial interface Valueᴅ {}
     [GoValueClone("V")] public partial struct Box<T> {}
     public partial struct Header {}
     [GoValueClone("Key", "Val")] public partial struct Pair<K, V> {}

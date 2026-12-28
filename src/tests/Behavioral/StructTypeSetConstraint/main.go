@@ -1,7 +1,7 @@
 // A type parameter whose constraint is a struct type, `~struct{ X, Y int }`. Go allows no field access through such a
 // parameter, so C# needs nothing from the constraint but the parameterless constructor, and every operation below is
-// one Go allows for the parameter. (A struct literal of the parameter and a conversion to or from it are listed in
-// docs/KnownIssues.md.)
+// one Go allows for the parameter. (A struct literal of the parameter and its conversions are in the row
+// StructTypeParameterForms.)
 package main
 
 import "fmt"

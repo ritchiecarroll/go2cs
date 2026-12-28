@@ -58,11 +58,11 @@ internal static nint IncC(this ref @checked b) {
     return b.n;
 }
 
-partial struct @string {
+partial struct Δstring {
     internal nint n;
 }
 
-internal static nint IncS(this ref @string b) {
+internal static nint IncS(this ref Δstring b) {
     b.n++;
     return b.n;
 }
@@ -74,7 +74,7 @@ partial struct Lexer {
     /*embed*/ internal @params @params;
     /*embed*/ internal @operator @operator;
     /*embed*/ internal @checked @checked;
-    /*embed*/ internal @string @string;
+    /*embed*/ internal Δstring @string;
 }
 
 internal static nint all(this ref Lexer l) {
@@ -86,6 +86,54 @@ internal static nint viaValue(this Lexer l) { return l.@base.Inc() + l.@string.I
 partial struct mid {
     /*embed*/ public Lexer Lexer;
 }
+
+partial struct @in {
+    internal nint n;
+}
+
+internal static ж<@in> kept;
+
+internal static nint Keep(this ж<@in> Ꮡi) {
+    ref var i = ref Ꮡi.DerefOrNull();
+
+    i.n++;
+    kept = Ꮡi;
+    return kept.n;
+}
+
+internal static nint Count(this @in i) { return i.n; }
+
+partial interface keeper {
+    nint Keep();
+    nint Count();
+}
+
+partial struct holder {
+    /*embed*/ internal @in @in;
+}
+
+partial struct @ref {
+    /*embed*/ internal ж<holder> holder;
+}
+
+partial struct @fixed {
+    /*embed*/ internal holder holder;
+}
+
+partial struct @out {
+    /*embed*/ internal ж<@fixed> @fixed;
+}
+
+partial struct @is<T> {
+    /*embed*/ internal @in @in;
+    internal T v;
+}
+
+partial struct byGeneric {
+    /*embed*/ internal ж<@is<nint>> @is;
+}
+
+internal static partial void keep(keeper k) { fmt.Println("keep:", k.Keep(), k.Count()); }
 
 internal static void main() {
     Lexer l = new(nil);
@@ -101,6 +149,17 @@ internal static void main() {
 
     var p = Ꮡ(new Lexer());
     fmt.Println("ptr:", p.of(Lexer.Ꮡbase).Inc(), p.of(Lexer.Ꮡevent).IncE());
+
+    var h = Ꮡ(new holder(new @in(10)));
+    keep(new @ref(h));
+    keep(new refжkeeper(Ꮡ(new @ref(h))));
+    var f = Ꮡ(new @fixed(new holder(new @in(20))));
+    keep(new @out(f));
+    keep(new outжkeeper(Ꮡ(new @out(f))));
+    var g = Ꮡ(new @is<nint>(new @in(30), 1));
+    keep(new byGeneric(g));
+    keep(new byGenericжkeeper(Ꮡ(new byGeneric(g))));
+    fmt.Println("kept:", h.n, f.n, g.n, kept == g.Ꮡin);
 }
 
 } // end main_package

@@ -142,7 +142,7 @@ func (v *Visitor) tupleResultsComeFirst(targets, values []ast.Expr) bool {
 	}
 
 	for i, target := range targets {
-		declared, actual := v.info.TypeOf(target), tuple.At(i).Type()
+		declared, actual := v.assignedType(target), tuple.At(i).Type()
 
 		if declared == nil || types.Identical(declared, actual) {
 			continue
@@ -156,7 +156,7 @@ func (v *Visitor) tupleResultsComeFirst(targets, values []ast.Expr) bool {
 			continue
 		}
 
-		if v.tupleElementConverts(target, declared, actual) {
+		if v.tupleElementConverts(declared, actual) {
 			return true
 		}
 	}
@@ -165,11 +165,11 @@ func (v *Visitor) tupleResultsComeFirst(targets, values []ast.Expr) bool {
 }
 
 // tupleElementConverts reports whether one result of a multi-value expression, of type actual, converts where it is
-// stored into target, of type declared: into a func of another type, between a type parameter and its core type, into a
+// stored into a target of type declared: into a func of another type, between a type parameter and its core type, into a
 // channel that gains a direction, or into the empty interface, where a nil pointer or func keeps its type (`x, err =
 // f()` with an x of type any and an f that returns a nil *T: Go's x is not nil). C# tuple deconstruction does none.
-func (v *Visitor) tupleElementConverts(target ast.Expr, declared, actual types.Type) bool {
-	if _, isFunc := v.funcConversion(target, declared, nil, actual); isFunc {
+func (v *Visitor) tupleElementConverts(declared, actual types.Type) bool {
+	if _, isFunc := v.funcConversion(declared, nil, actual); isFunc {
 		return true
 	}
 
@@ -177,8 +177,8 @@ func (v *Visitor) tupleElementConverts(target ast.Expr, declared, actual types.T
 }
 
 // convertTupleElement renders the conversion that tupleElementConverts reports, of the result that name holds.
-func (v *Visitor) convertTupleElement(target ast.Expr, declared, actual types.Type, name string) string {
-	if targetName, isFunc := v.funcConversion(target, declared, nil, actual); isFunc {
+func (v *Visitor) convertTupleElement(declared, actual types.Type, name string) string {
+	if targetName, isFunc := v.funcConversion(declared, nil, actual); isFunc {
 		return v.nilSafeDelegateCopy(targetName, name)
 	}
 
@@ -197,6 +197,11 @@ func (v *Visitor) cloneValueCopy(lhs ast.Expr, rhs ast.Expr, rhsExpr string) str
 	}
 
 	if !v.exprReadsValueNeedingClone(rhs) {
+		return rhsExpr
+	}
+
+	// An array held inline takes a copy of the value it is assigned (inlineArrayStoreSpelled).
+	if lhs != nil && v.isInlineArrayExpr(lhs) {
 		return rhsExpr
 	}
 
@@ -829,14 +834,12 @@ func (v *Visitor) interfaceHeaderStore(lhs ast.Expr, rhs ast.Expr) (string, bool
 
 // isInterfaceHeaderStruct reports whether t is a struct laid out as Go's interface header: exactly two non-blank fields,
 // both unsafe.Pointer (Type, then Data), with any blank field an EMPTY array (protobuf's `_ [0]any`, which takes no
-// storage), so the two words sit at offsets 0 and 8. The first may instead be a pointer to an itab, a struct of exactly
-// two unsafe.Pointer fields (reflect2's `iface{itab *itab; data unsafe.Pointer}`), which heads an interface that has
-// methods. golib's InterfaceHeaderBox admits the same shapes.
+// storage), so the two words sit at offsets 0 and 8. The first may instead be a pointer to a type of the program's own,
+// `struct{ typ *rtype; ptr unsafe.Pointer }`, or to an itab, a struct of exactly two unsafe.Pointer fields (reflect2's
+// `iface{itab *itab; data unsafe.Pointer}`), which heads an interface that has methods, or a uintptr, the Type word's
+// number (xsync's `iface{typ uintptr; word unsafe.Pointer}`), which heads an any. The standard library's headers, whose
+// first word is an *abi.Type, are not among them. golib's InterfaceHeaderBox admits the same shapes.
 func isInterfaceHeaderStruct(t types.Type) bool {
-	return hasInterfaceHeaderWords(t, true)
-}
-
-func hasInterfaceHeaderWords(t types.Type, admitItab bool) bool {
 	st, isStruct := t.Underlying().(*types.Struct)
 
 	if !isStruct {
@@ -856,10 +859,11 @@ func hasInterfaceHeaderWords(t types.Type, admitItab bool) bool {
 			return false
 		}
 
-		itab, isPointer := types.Unalias(field.Type()).(*types.Pointer)
-		isItab := admitItab && words == 0 && isPointer && hasInterfaceHeaderWords(itab.Elem(), false)
+		pointer, isPointer := types.Unalias(field.Type()).(*types.Pointer)
+		isTypeWord := words == 0 && (isPointer && types.TypeString(pointer.Elem(), nil) != "internal/abi.Type" ||
+			isBasicKind(field.Type(), types.Uintptr))
 
-		if !isItab && !isBasicKind(field.Type(), types.UnsafePointer) {
+		if !isTypeWord && !isBasicKind(field.Type(), types.UnsafePointer) {
 			return false
 		}
 
@@ -1552,6 +1556,14 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 				rhs = ast.Unparen(addressOf.X)
 			}
 
+			// A func literal's parameters and results are part of its box type (`h := func(s struct{ K int }) int {…}` with
+			// `&h` taken), and take their lift from here too (see liftFuncTypeAnonStructs).
+			if funcLit, ok := rhs.(*ast.FuncLit); ok {
+				v.indentLevel++
+				v.liftFuncTypeAnonStructs(funcLit.Type, v.getIdentName(lhsIdent), nil)
+				v.indentLevel--
+			}
+
 			if compositeLit, ok := rhs.(*ast.CompositeLit); ok {
 				if structType, exprType := v.extractStructType(compositeLit.Type); structType != nil && !v.liftedTypeExists(structType) {
 					var indentOffset int
@@ -1718,7 +1730,10 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 	// actual hazard (defineStoresEarly: a later RHS names a written target, or runs code that can reach it) so
 	// drift stays minimal. An element `var` cannot type (an int, a string, an unsafe.Pointer or a function
 	// value) takes its explicit type from the per-element declared prefix below.
-	parallelHazard := rhsLen == lhsLen && reassignedCount > 0 && reassignedCount < lhsLen && v.defineStoresEarly(lhsExprs, rhsExprs)
+	//
+	// An assignment with a blank target beside another (`_, a[next()] = first(), 1`) takes the tuple form too. Go runs
+	// the calls of the targets first, then the values, then stores; one statement per target ran first before next.
+	parallelHazard := rhsLen == lhsLen && reassignedCount > 0 && reassignedCount < lhsLen && (assignStmt.Tok == token.ASSIGN || v.defineStoresEarly(lhsExprs, rhsExprs))
 
 	// An all-new parallel define whose right-hand side holds a FUNCTION VALUE -- a func literal, a method group, a
 	// method value or a generic func instantiation -- cannot take the tuple form either: those render as a C#
@@ -1873,7 +1888,7 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 			ident := getIdentifier(lhsExprs[i])
 			context := DefaultIdentContext()
 
-			if (!v.isPointer(ident) || v.identIsParameter(ident)) && i < rhsLen {
+			if ident != nil && !isDiscardedVar(ident.Name) && (!v.isPointer(ident) || v.identIsParameter(ident)) && i < rhsLen {
 				// If rhs is a address of expression, we need to convert identifier to its pointer variable.
 				// NOT when the LHS is an INTERFACE local: `r = &rb` with `var r ResourceBody` converts
 				// the RHS through the pointer-interface adapter (the adapter IS the interface value), so
@@ -2038,6 +2053,11 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 				lhsType := v.info.TypeOf(lhs)
 				root := valueAssignTempRoot(lhs)
 				target := v.valueAssignTarget(lhs, lhsType, lhsExpr)
+				box, isHeader := v.headerStoreBox(lhs)
+
+				if isHeader = isHeader && mayBeViewedTypeParam(lhsType); isHeader {
+					target = box
+				}
 
 				if _, isIdent := ast.Unparen(lhs).(*ast.Ident); !isIdent {
 					captured := v.getTempVarName(root)
@@ -2052,7 +2072,12 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 				}
 
 				tupleTemp = v.getTempVarName(root)
-				tupleInPlaceAssigns = append(tupleInPlaceAssigns, v.valueAssignCall(v.valueAssignMethodAt(lhs), target, tupleTemp))
+
+				if isHeader {
+					tupleInPlaceAssigns = append(tupleInPlaceAssigns, v.headerStoreCall(lhsType, lhsType, target, tupleTemp))
+				} else {
+					tupleInPlaceAssigns = append(tupleInPlaceAssigns, v.valueAssignCall(v.valueAssignMethodAt(lhs), target, tupleTemp))
+				}
 
 				if tupleInForPost {
 					tupleLocations = append(tupleLocations, fmt.Sprintf("%s %s", v.getCSharpTypeName(lhsType), tupleTemp))
@@ -2064,18 +2089,18 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 			if tupleTemp == "" && lhsLen > 1 && tupleInPlaceOK && assignStmt.Tok == token.ASSIGN {
 				if box, isHeader := v.headerStoreBox(lhs); isHeader {
 					captured := v.getTempVarName(valueAssignTempRoot(lhs))
-					typeArg := ""
+					var source types.Type
 
 					if lhsLen == rhsLen {
-						typeArg = v.headerStoreTypeArg(v.info.TypeOf(lhs), v.info.TypeOf(assignStmt.Rhs[i]))
+						source = v.info.TypeOf(assignStmt.Rhs[i])
 					} else if tuple, ok := v.info.TypeOf(assignStmt.Rhs[0]).(*types.Tuple); ok && i < tuple.Len() {
-						typeArg = v.headerStoreTypeArg(v.info.TypeOf(lhs), tuple.At(i).Type())
+						source = tuple.At(i).Type()
 					}
 
 					tupleLocations = append(tupleLocations, fmt.Sprintf("var %s = %s", captured, box))
 
 					tupleTemp = v.getTempVarName(valueAssignTempRoot(lhs))
-					tupleInPlaceAssigns = append(tupleInPlaceAssigns, fmt.Sprintf("%s.%s%s(%s, %s)", headerStoreClass, headerStoreMethod(v.info.TypeOf(lhs)), typeArg, captured, tupleTemp))
+					tupleInPlaceAssigns = append(tupleInPlaceAssigns, v.headerStoreCall(v.info.TypeOf(lhs), source, captured, tupleTemp))
 
 					// A pointer or a slice may be given a bare nil, from which C# infers no type.
 					if isPointerWordPointee(v.info.TypeOf(lhs)) {
@@ -2084,6 +2109,22 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 
 					if tupleInForPost {
 						tupleLocations = append(tupleLocations, fmt.Sprintf("%s %s", v.getCSharpTypeName(v.info.TypeOf(lhs)), tupleTemp))
+					}
+				} else if operand, isWord := v.unsafePointerWordOperand(lhs); isWord {
+					// A word written through a *unsafe.Pointer, the same way (unsafePointerWordStore).
+					captured := v.getTempVarName(valueAssignTempRoot(lhs))
+
+					if v.hoistedDecls.Len() == 0 {
+						v.hoistedDecls.WriteString(v.newline)
+					}
+
+					v.hoistedDecls.WriteString(fmt.Sprintf("%svar %s = %s;%s", v.indent(v.indentLevel), captured, v.unsafePointerWordBox(operand), v.newline))
+
+					tupleTemp, tupleTempType = v.getTempVarName(valueAssignTempRoot(lhs)), v.getCSharpTypeName(v.info.TypeOf(lhs))
+					tupleInPlaceAssigns = append(tupleInPlaceAssigns, fmt.Sprintf("@unsafe.Pointer.StoreWord(%s, %s)", captured, tupleTemp))
+
+					if tupleInForPost {
+						v.hoistedDecls.WriteString(fmt.Sprintf("%s%s %s;%s", v.indent(v.indentLevel), tupleTempType, tupleTemp, v.newline))
 					}
 				}
 			}
@@ -2096,19 +2137,25 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 			// with such a target keeps its targets, and its elements convert on the right (tupleElementConversions).
 			if tupleTemp == "" && lhsLen > 1 && rhsLen == 1 && tupleInPlaceOK {
 				if tuple, ok := v.info.TypeOf(assignStmt.Rhs[0]).(*types.Tuple); ok && i < tuple.Len() {
-					if lhsType := v.info.TypeOf(lhs); lhsType != nil {
+					if lhsType := v.assignedType(lhs); lhsType != nil {
 						// A type parameter and its core type, a channel that takes a direction and a nil pointer into `any` go
 						// the same way (tupleElementConverts).
-						converts := v.tupleElementConverts(lhs, lhsType, tuple.At(i).Type())
+						converts := v.tupleElementConverts(lhsType, tuple.At(i).Type())
+						convert := func(element string) string { return v.convertTupleElement(lhsType, tuple.At(i).Type(), element) }
+
+						// An array of arrays held inline, or one of a defined type, converts from the value of Go's type
+						// (inlineArrayMemberValue); a plain one converts by itself.
+						if !converts && v.isInlineArrayExpr(lhs) && (!inlineArrayIsPlain(lhsType) || inlineArrayIsDefined(lhsType)) {
+							converts = true
+							convert = func(element string) string { return v.inlineArrayMemberValue(tuple.At(i).Type(), element, 1) }
+						}
 
 						if converts && !tupleOfVariables {
-							tupleElementConversions[i] = func(element string) string {
-								return v.convertTupleElement(lhs, lhsType, tuple.At(i).Type(), element)
-							}
+							tupleElementConversions[i] = convert
 						} else if converts {
 							tupleTemp = v.getTempVarName(valueAssignTempRoot(lhs))
 
-							tupleInPlaceAssigns = append(tupleInPlaceAssigns, fmt.Sprintf("%s = %s", lhsExpr, v.convertTupleElement(lhs, lhsType, tuple.At(i).Type(), tupleTemp)))
+							tupleInPlaceAssigns = append(tupleInPlaceAssigns, fmt.Sprintf("%s = %s", lhsExpr, convert(tupleTemp)))
 
 							if tupleInForPost {
 								tupleLocations = append(tupleLocations, fmt.Sprintf("%s %s", v.getCSharpTypeName(tuple.At(i).Type()), tupleTemp))
@@ -2125,6 +2172,11 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 				return v.targetsCanOverlap(earlier, lhs)
 			}) {
 				lhsType, target := v.getCSharpTypeName(v.info.TypeOf(lhs)), lhsExpr
+
+				// An array held inline takes the member's type, which the value converts to (inlineArrayStoreSpelled).
+				if array, isArray := inlineArrayTypeOf(v.info.TypeOf(lhs)); isArray && v.isInlineArrayExpr(lhs) {
+					lhsType = v.inlineArrayTypeName(array)
+				}
 
 				if !v.targetKeepsItsLocation(lhs, lhsExprs) {
 					target = v.getTempVarName(valueAssignTempRoot(lhs))
@@ -2539,11 +2591,18 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 
 			// A func value reaching a slot of a different func type: a defined func type and its unnamed
 			// signature convert implicitly in Go (see funcValueForSlot).
-			rhsExpr = v.funcValueForTarget(lhs, v.info.TypeOf(lhs), rhs, rhsExpr)
+			rhsExpr = v.funcValueForSlot(v.assignedType(lhs), rhs, rhsExpr)
 
 			// A slice- or map-cored type parameter assigned to its core type (see coreTypeParamValue).
 			if materialized := v.coreTypeParamValue(v.info.TypeOf(lhs), v.info.TypeOf(rhs), rhsExpr); materialized != "" {
 				rhsExpr = materialized
+			}
+
+			// A func value a blank target drops has no C# type of its own (discardTargetTypeName).
+			if ident != nil && isDiscardedVar(ident.Name) {
+				if discardCastType := v.discardTargetTypeName(rhs); discardCastType != "" {
+					rhsExpr = castOf(discardCastType, v.nonNilMethodValue(rhs, rhsExpr))
+				}
 			}
 
 			// Narrow-integer arithmetic RHS assigned to a narrow LHS needs a cast back to the LHS
@@ -3033,9 +3092,7 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 					result.WriteRune(')')
 				}
 
-				if format.includeSemiColon || i < lhsLen-1 {
-					result.WriteRune(';')
-				}
+				result.WriteString(v.assignSeparator(format, i == lhsLen-1))
 			} else {
 				if v.isReassignment(ident) {
 					target := signedAssignTarget
@@ -3083,7 +3140,7 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 
 					// `x, n := f, 1` with x declared before, of a func type f does not have: x is assigned, and f
 					// converts as an assignment statement converts it.
-					rhsExpr = v.funcValueForTarget(lhs, v.info.TypeOf(lhs), rhs, rhsExpr)
+					rhsExpr = v.funcValueForSlot(v.assignedType(lhs), rhs, rhsExpr)
 
 					// A GUARDED shift-assign (`lhs.RshAssign(`) takes the count widened to uint64.
 					if shiftAssignGuarded {
@@ -3105,9 +3162,7 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 						result.WriteRune(')')
 					}
 
-					if format.includeSemiColon || i < lhsLen-1 {
-						result.WriteRune(';')
-					}
+					result.WriteString(v.assignSeparator(format, i == lhsLen-1))
 
 					result.WriteString(reAlias)
 				} else {
@@ -3152,19 +3207,17 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 						}
 					} else if !foldHeapInit {
 						// A `:=` declaration initialized from a bare function/method reference (a C#
-						// METHOD GROUP, e.g. `state := lexText`) cannot be typed with `var` — C# cannot
-						// infer a delegate type from a method group (CS8917). Go infers the local's type
-						// as the UNNAMED signature `func(*lexer) stateFn`; naming it structurally emits a
-						// `Func<…>` delegate that is a DISTINCT C# type from the `stateFn` delegate the
-						// method group produces and that later `state = state(l)` assignments yield
-						// (CS0029). When the signature matches a package named func type, declare the
-						// local with that named delegate so the method group binds and same-type
-						// reassignments stay interconvertible. See namedFuncTypeNameForSignature.
+						// METHOD GROUP) takes `var`: the group's natural type is the structural delegate of
+						// Go's unnamed signature. The local of a state machine, `state := lexText` and then
+						// `state = state(l)`, takes the named delegate its reassignments yield, where no use
+						// of it can tell (see stateFuncLocalType).
 						methodGroupDelegateType := ""
 
 						if !isDiscarded && !v.isReassignment(ident) && v.exprIsMethodGroup(rhs) {
 							if sig, ok := v.getExprType(rhs).(*types.Signature); ok {
-								methodGroupDelegateType = v.namedFuncTypeNameForSignature(sig)
+								if named := v.stateFuncLocalType(ident, sig); named != nil {
+									methodGroupDelegateType = getSanitizedIdentifier(named.Obj().Name())
+								}
 
 								// A VARIADIC signature with no named func type of its own cannot be
 								// left to `var` either: the RHS renders as a forwarding lambda whose
@@ -3265,7 +3318,7 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 
 					// A func value reaching a slot of a different func type: a defined func type and its unnamed
 					// signature convert implicitly in Go (see funcValueForSlot).
-					rhsExpr = v.funcValueForTarget(lhs, v.info.TypeOf(lhs), rhs, rhsExpr)
+					rhsExpr = v.funcValueForSlot(v.assignedType(lhs), rhs, rhsExpr)
 
 					// A slice- or map-cored type parameter assigned to its core type (see coreTypeParamValue).
 					if materialized := v.coreTypeParamValue(v.info.TypeOf(lhs), v.info.TypeOf(rhs), rhsExpr); materialized != "" {
@@ -3276,7 +3329,7 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 					// parentheses are load-bearing for the lambda form: `(Func<…>)(nint p1) => …`
 					// does not parse as a cast.
 					if discardCastType != "" {
-						rhsExpr = castOf(discardCastType, v.nonNilMethodValue(rhs, rhsExpr))
+						rhsExpr = castOf(discardCastType, rhsExpr)
 					}
 
 					_, rhsIsTypeAssert := rhs.(*ast.TypeAssertExpr)
@@ -3295,9 +3348,7 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 						result.WriteString(value)
 					}
 
-					if format.includeSemiColon || i < lhsLen-1 {
-						result.WriteRune(';')
-					}
+					result.WriteString(v.assignSeparator(format, i == lhsLen-1))
 				}
 			}
 		}

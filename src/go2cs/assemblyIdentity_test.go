@@ -11,6 +11,7 @@ package main
 import (
 	"go/build"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -53,18 +54,102 @@ func TestStdLibAssemblyNamesAreTheirPackageIds(t *testing.T) {
 	}
 }
 
+// TestProgramHasTheNameOfGoBuild: a converted program has the name `go build` and `go install` give it. direnv's module is
+// github.com/direnv/direnv/v2, and its program came out as v2 (J506); a module or folder with a dot in its name lost all
+// before the dot. The names come from the go command itself, as the file `go install` writes (go list's Target).
+func TestProgramHasTheNameOfGoBuild(t *testing.T) {
+	isolateConverterPathGlobals(t)
+
+	for _, row := range []struct{ module, folder, want string }{
+		{"example.com/mycmd", ".", "mycmd"},
+		{"example.com/mycmd/v2", ".", "mycmd"},
+		{"example.com/mycmd/v11", ".", "mycmd"},
+		{"example.com/mycmd/v2", "cmd/sub", "sub"},
+		{"example.com/mycmd/v2", "cmd/sub/v3", "sub"},
+		{"example.com/mycmd", "v1", "v1"},
+		{"example.com/mycmd", "v2x", "v2x"},
+		{"example.com/mycmd", "cmd/my.tool", "my.tool"},
+		{"gopkg.in/tool.v3", ".", "tool.v3"},
+		{"gopkg.in/tool.v3", "cmd/sub", "sub"},
+		{"words", ".", "words"},
+		{"words.example", ".", "words.example"},
+	} {
+		t.Run(row.module+" "+row.folder, func(t *testing.T) {
+			dir := t.TempDir()
+
+			writeModuleFiles(t, dir, map[string]string{
+				"go.mod": "module " + row.module + "\n\ngo 1.23\n",
+				filepath.ToSlash(filepath.Join(row.folder, "main.go")): "package main\n\nfunc main() {}\n",
+			})
+
+			inputPath := filepath.Join(dir, filepath.FromSlash(row.folder))
+
+			list := exec.Command("go", "list", "-f", "{{.Target}}", ".")
+			list.Dir = inputPath
+			list.Env = append(os.Environ(), "GOBIN="+dir, "GOFLAGS=")
+
+			target, err := list.Output()
+			if err != nil {
+				t.Fatalf("go list: %v", err)
+			}
+
+			goName := strings.TrimSuffix(filepath.Base(strings.TrimSpace(string(target))), ".exe")
+			if goName != row.want {
+				t.Fatalf("go install names the program %q, and this row says %q", goName, row.want)
+			}
+
+			resetPackageState(&packages.Package{})
+			packageNamespace = "go"
+
+			options := Options{goRoot: build.Default.GOROOT, indentSpaces: 4, targetPlatform: runtime.GOOS + "/" + runtime.GOARCH}
+
+			loaded, err := packages.Load(&packages.Config{Mode: packages.LoadAllSyntax, Dir: inputPath}, ".")
+			if err != nil || len(loaded) != 1 || loaded[0].Types == nil {
+				t.Fatalf("fixture did not load: %v", err)
+			}
+
+			outputPath := t.TempDir()
+			projectName, namespace := getProjectName(inputPath, options)
+
+			projectFileName, projectFileContents, err := prepareProjectFiles(projectName, namespace, outputPath)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			if err := writeProjectFile(projectFileName, projectFileContents, outputPath, loaded[0].Types, options); err != nil {
+				t.Fatal(err)
+			}
+
+			body, err := os.ReadFile(projectFileName)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			if got := declaredAssemblyName(string(body)); got != goName {
+				t.Errorf("the program of %s in %s is named %q, and go build names it %q", row.module, row.folder, got, goName)
+			}
+		})
+	}
+}
+
 // TestProgramTestAssemblyFollowsTheExecutableName: x/sys v0.47.0's unix/internal/mkmerge is a package main whose
 // internal tests reach its unexported codeSet. Its executable is named mkmerge, as `go build` names it, and grants
 // InternalsVisibleTo mkmerge.tests; the test project was named example.com.mkmerge.tests, outside the grant, and its
 // metadata failed CS0122 on `main_package.codeSet`. The test assembly must be the production assembly's name plus
-// ".tests" for a program as for a library.
+// ".tests" for a program as for a library, and for one whose module path ends in a major version.
 func TestProgramTestAssemblyFollowsTheExecutableName(t *testing.T) {
+	for _, module := range []string{"example.com/mkmerge", "example.com/mkmerge/v2"} {
+		t.Run(module, func(t *testing.T) { testProgramTestAssemblyFollowsTheExecutableName(t, module) })
+	}
+}
+
+func testProgramTestAssemblyFollowsTheExecutableName(t *testing.T, module string) {
 	isolateConverterPathGlobals(t)
 
 	dir := t.TempDir()
 
 	writeModuleFiles(t, dir, map[string]string{
-		"go.mod": "module example.com/mkmerge\n\ngo 1.23\n",
+		"go.mod": "module " + module + "\n\ngo 1.23\n",
 		"main.go": "package main\n\ntype codeSet struct{ set map[string]bool }\n\n" +
 			"func newCodeSet() *codeSet { return &codeSet{map[string]bool{}} }\n\n" +
 			"func main() { println(len(newCodeSet().set)) }\n",

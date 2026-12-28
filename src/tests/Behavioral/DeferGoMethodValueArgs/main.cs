@@ -42,9 +42,9 @@ internal static partial void viaParam(ж<node> Ꮡn) { GoFrame ᒐ = default; tr
 
     var ready = new channel<bool>(0);
     var recvʗ1 = n;
-    goǃ((ᴛ1, ᴛ2) => goUse("go param", ᴛ1, ᴛ2), () => recvʗ1.Val(), ready);
+    goǃ((ᴛ1, ᴛ2) => goUse("go param", ᴛ1, ᴛ2), [GoWrapper("node.Val-fm")] () => recvʗ1.Val(), ready);
     var recvʗ2 = n;
-    defer(ᴛ1 => use("defer param", ᴛ1), () => recvʗ2.Val(), ref ᒐ);
+    defer(ᴛ1 => use("defer param", ᴛ1), [GoWrapper("node.Val-fm")] () => recvʗ2.Val(), ref ᒐ);
     n.kind = 77;
     ready.ᐸꟷ(true);
     ᐸꟷ(ready);
@@ -53,13 +53,13 @@ internal static partial void viaParam(ж<node> Ꮡn) { GoFrame ᒐ = default; tr
 internal static partial void viaField(ref holder h) { GoFrame ᒐ = default; try {
     var (first, second) = (new channel<bool>(0), new channel<bool>(0));
     var recvʗ1 = ~h.attrs;
-    goǃ((ᴛ1, ᴛ2) => goUse("go field", ᴛ1, ᴛ2), () => recvʗ1.Val(), first);
+    goǃ((ᴛ1, ᴛ2) => goUse("go field", ᴛ1, ᴛ2), [GoWrapper("node.Val-fm")] () => recvʗ1.Val(), first);
     var recvʗ2 = h.inner;
-    goǃ((ᴛ1, ᴛ2) => goUse("go value field", ᴛ1, ᴛ2), () => recvʗ2.Val(), second);
+    goǃ((ᴛ1, ᴛ2) => goUse("go value field", ᴛ1, ᴛ2), [GoWrapper("node.Val-fm")] () => recvʗ2.Val(), second);
     var recvʗ3 = ~h.attrs;
-    defer(ᴛ1 => use("defer field", ᴛ1), () => recvʗ3.Val(), ref ᒐ);
+    defer(ᴛ1 => use("defer field", ᴛ1), [GoWrapper("node.Val-fm")] () => recvʗ3.Val(), ref ᒐ);
     var recvʗ4 = h.inner;
-    defer(ᴛ1 => use("defer value field", ᴛ1), () => recvʗ4.Val(), ref ᒐ);
+    defer(ᴛ1 => use("defer value field", ᴛ1), [GoWrapper("node.Val-fm")] () => recvʗ4.Val(), ref ᒐ);
     h.attrs.kind = 78;
     h.inner.kind = 79;
     first.ᐸꟷ(true);
@@ -72,9 +72,9 @@ internal static partial void valueLocal() { GoFrame ᒐ = default; try {
     ref var v = ref heap<node>(new node(kind: 1), out var Ꮡv);
     var ready = new channel<bool>(0);
     var vʗ1 = v;
-    goǃ((ᴛ1, ᴛ2) => goUse("go local", ᴛ1, ᴛ2), () => vʗ1.Val(), ready);
+    goǃ((ᴛ1, ᴛ2) => goUse("go local", ᴛ1, ᴛ2), [GoWrapper("node.Val-fm")] () => vʗ1.Val(), ready);
     var vʗ2 = v;
-    defer(ᴛ1 => use("defer local", ᴛ1), () => vʗ2.Val(), ref ᒐ);
+    defer(ᴛ1 => use("defer local", ᴛ1), [GoWrapper("node.Val-fm")] () => vʗ2.Val(), ref ᒐ);
     v = new node(kind: 2);
     ready.ᐸꟷ(true);
     ᐸꟷ(ready);
@@ -106,9 +106,9 @@ internal static Action inLiteral(ж<holder> h) {
     return [MethodImpl(MethodImplOptions.NoInlining), GoFunc("inLiteral.func1")] () => { GoFrame ᒐ = default; try {
         var ready = new channel<bool>(0);
         var recvʗ1 = ~h.Value.attrs;
-        goǃ((ᴛ1, ᴛ2) => goUse("go literal", ᴛ1, ᴛ2), () => recvʗ1.Val(), ready);
+        goǃ((ᴛ1, ᴛ2) => goUse("go literal", ᴛ1, ᴛ2), [GoWrapper("node.Val-fm")] () => recvʗ1.Val(), ready);
         var recvʗ2 = ~h.Value.attrs;
-        defer(ᴛ1 => use("defer literal", ᴛ1), () => recvʗ2.Val(), ref ᒐ);
+        defer(ᴛ1 => use("defer literal", ᴛ1), [GoWrapper("node.Val-fm")] () => recvʗ2.Val(), ref ᒐ);
         h.Value.attrs.kind = 81;
         ready.ᐸꟷ(true);
         ᐸꟷ(ready);
@@ -122,7 +122,7 @@ internal static void literalArgument(ж<node> Ꮡn) { GoFrame ᒐ = default; try
 
     defer(run, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("literalArgument.func1")] nint () => {
         var recvʗ1 = Ꮡn.Value;
-        return call(() => recvʗ1.Val());
+        return call([GoWrapper("node.Val-fm")] () => recvʗ1.Val());
     }, ref ᒐ);
     n.kind = 82;
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }

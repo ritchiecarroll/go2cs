@@ -138,12 +138,14 @@ internal static uintptr f64hash(@unsafe.Pointer p, uintptr h) {
 
 internal static uintptr c64hash(@unsafe.Pointer p, uintptr h) {
     var x = @unsafe.Pointer.ToArray<float32>(p, 2);
-    return f32hash(@unsafe.Pointer.FromPinnedBox(x.at<float32>(1)), f32hash(@unsafe.Pointer.FromPinnedBox(x.at<float32>(0)), h));
+    var evalᴛ1 = f32hash(@unsafe.Pointer.FromPinnedBox(x.at<float32>(0)), h);
+    return f32hash(@unsafe.Pointer.FromPinnedBox(x.at<float32>(1)), evalᴛ1);
 }
 
 internal static uintptr c128hash(@unsafe.Pointer p, uintptr h) {
     var x = @unsafe.Pointer.ToArray<float64>(p, 2);
-    return f64hash(@unsafe.Pointer.FromPinnedBox(x.at<float64>(1)), f64hash(@unsafe.Pointer.FromPinnedBox(x.at<float64>(0)), h));
+    var evalᴛ1 = f64hash(@unsafe.Pointer.FromPinnedBox(x.at<float64>(0)), h);
+    return f64hash(@unsafe.Pointer.FromPinnedBox(x.at<float64>(1)), evalᴛ1);
 }
 
 internal static uintptr interhash(@unsafe.Pointer p, uintptr h) {

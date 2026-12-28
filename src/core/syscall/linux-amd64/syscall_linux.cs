@@ -162,7 +162,7 @@ internal static bool isCapDacOverrideSet() {
     System.GC.KeepAlive(ᴋ0);
     System.GC.KeepAlive(ᴋ1);
 
-    return err == 0 && (c.data[0].effective & capToMask(_CAP_DAC_OVERRIDE)) != 0;
+    return err == 0 && ((capToMask(_CAP_DAC_OVERRIDE)) is var evalᴛ1 && (c.data[0].effective & evalᴛ1) != 0);
 }
 
 //sys	faccessat(dirfd int, path string, mode uint32) (err error)
@@ -700,7 +700,7 @@ internal static (nint count, error err) ptracePeek(nint req, nint pid, uintptr a
         if (err != nil) {
             return (0, err);
         }
-        n += copy(@out, buf.slice((nint)(addr % (uintptr)sizeofPtr)));
+        n += copy(@out, buf.slice(addr % (uintptr)sizeofPtr));
         @out = @out.slice(n);
     }
 
@@ -742,7 +742,7 @@ internal static (nint count, error err) ptracePoke(nint pokeReq, nint peekReq, n
         if (err != nil) {
             return (0, err);
         }
-        n += copy(buf.slice((nint)(addr % (uintptr)sizeofPtr)), data);
+        n += copy(buf.slice(addr % (uintptr)sizeofPtr), data);
         var word = (Ꮡbuf.at<byte>(0).Reinterpret<byte, uintptr>()).Value;
         err = ptrace(pokeReq, pid, addr - addr % (uintptr)sizeofPtr, word);
         if (err != nil) {

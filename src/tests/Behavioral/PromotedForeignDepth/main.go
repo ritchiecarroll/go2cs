@@ -356,4 +356,5 @@ func main() {
 	interfaceTies()
 	definedTies()
 	twoNames()
+	twoPointers()
 }

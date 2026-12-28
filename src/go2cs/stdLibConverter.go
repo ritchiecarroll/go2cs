@@ -12,9 +12,12 @@ package main
 import (
 	"errors"
 	"fmt"
+	"go/ast"
 	"log"
+	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -279,6 +282,38 @@ func isNonConvertedStdLibPackage(importPath string) bool {
 	return false
 }
 
+// stdLibPartialPackages are the packages converted beside `std`, each with the files that convert. `go list std` leaves
+// runtime/cgo out at CGO_ENABLED=0, though a package without C code imports it for cgo.Handle, which is plain Go over a
+// sync.Map. Every other file there serves a program with C code.
+var stdLibPartialPackages = map[string][]string{
+	"runtime/cgo": {"handle.go"},
+}
+
+// keepPartialPackageFiles drops from each loaded stdLibPartialPackages package the files that do not convert, so no
+// analysis reads them. Its test files stay.
+func keepPartialPackageFiles(loaded []*packages.Package) {
+	for _, pkg := range loaded {
+		files, partial := stdLibPartialPackages[pkg.PkgPath]
+
+		if !partial {
+			continue
+		}
+
+		dropped := func(path string) bool {
+			name := filepath.Base(path)
+
+			return !slices.Contains(files, name) && !strings.HasSuffix(name, "_test.go")
+		}
+
+		pkg.GoFiles = slices.DeleteFunc(pkg.GoFiles, dropped)
+		pkg.CompiledGoFiles = slices.DeleteFunc(pkg.CompiledGoFiles, dropped)
+
+		pkg.Syntax = slices.DeleteFunc(pkg.Syntax, func(file *ast.File) bool {
+			return dropped(pkg.Fset.PositionFor(file.Pos(), false).Filename)
+		})
+	}
+}
+
 // stdLibLoadConfig builds the go/packages configuration the standard-library driver loads through:
 // GOPATH mode (GO111MODULE=off) rooted at dir, carrying the run's build tags and its target platform.
 //
@@ -294,8 +329,8 @@ func stdLibLoadConfig(options Options, mode packages.LoadMode, dir string) *pack
 		Dir:        dir,
 		BuildFlags: options.loaderBuildFlags(),
 		Env:        converterLoaderEnv("GO111MODULE=off"), // Disable module mode
-		ParseFile:  parseFileUnparenAddressOperands,
 	}
+	loadConfig.ParseFile = parseFor(loadConfig)
 
 	// Set the target platform in the environment if specified
 	if options.targetPlatform != "" {
@@ -325,8 +360,8 @@ func (c *StdLibConverter) scanStdLib() error {
 
 	fmt.Println("Loading standard library packages (this may take a while)...")
 
-	// Load "std" pattern to get all standard library packages
-	pkgs, err := packages.Load(loadConfig, "std")
+	// Load "std" pattern to get all standard library packages, and the packages converted beside it
+	pkgs, err := packages.Load(loadConfig, append([]string{"std"}, slices.Sorted(maps.Keys(stdLibPartialPackages))...)...)
 
 	if err != nil {
 		return fmt.Errorf("failed to load standard library packages: %w", err)

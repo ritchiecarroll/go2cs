@@ -55,6 +55,10 @@ namespace go;
 //                                        map-element-hop route, where no zero instance has anything
 //                                        to measure. The two cover disjoint cases and both are
 //                                        emitted.
+//   IGoValueClone, IGoValueAssign        a Go COPY of a value that holds an array. The array is a struct over storage of its
+//   and IGoZeroConstructed               own, so a plain C# copy shares it: `m.Set(n)`, `Interface()` and Append gave two values
+//                                        one array (J440). go2cs-gen writes the three for a declared struct with such a field,
+//                                        and golib and reflect ask a type for them, so the mint emits them by the same rule.
 //   [GoTag] on a field                   StructField.Tag (goTagOf).
 //   [GoArrayDims] / [GoMapKeyDims]       the pointer-hop and map hops (FieldStampedDims /
 //                                        FieldMapKeyDims) — stamped under exactly the converter's
@@ -392,7 +396,7 @@ namespace go;
         Type[] named = new Type[fields.Length];
 
         for (int i = 0; i < named.Length; i++)
-            named[i] = fields[i].Type;
+            named[i] = GoReflect.StoredTypeOf(fields[i].Type);
 
         ModuleBuilder module = SharedModuleFor(named);
 
@@ -428,6 +432,8 @@ namespace go;
         // Only the SEEDED fields are collected: the constructor below is the one thing emitted after
         // the field walk, and it touches nothing else.
         List<(FieldBuilder field, int slot)>? seeded = null;
+        // The fields that own array storage, which a Go copy of the struct copies too (emitValueCopy).
+        List<FieldBuilder>? owning = null;
         // The EMBEDDED fields, kept as they are defined so the promoted-method emission below has
         // the FieldBuilder to load from without re-deriving a name through clrFieldName's blank
         // counter (which is stateful across the walk and would not replay).
@@ -436,10 +442,17 @@ namespace go;
 
         foreach (GoSynthField field in fields)
         {
-            FieldBuilder fb = tb.DefineField(clrFieldName(field, ref blanks), field.Type, FieldAttributes.Public);
+            // A field of a type that a descriptor carrier names (`type Any interface{}`) is declared as a converted struct
+            // declares it: with the type that stores its value, and the carrier beside it for the name.
+            Type stored = GoReflect.StoredTypeOf(field.Type);
+            FieldBuilder fb = tb.DefineField(clrFieldName(field, ref blanks), stored, FieldAttributes.Public);
 
-            if (field.Embedded)
-                (embedded ??= []).Add((fb, field.Type));
+            if (stored != field.Type)
+                fb.SetCustomAttribute(new CustomAttributeBuilder(s_goDescriptorTypeCtor, [], [s_goDescriptorTypeSelf], [field.Type]));
+
+            // The empty interface, which is object, has no method to promote.
+            if (field.Embedded && stored != typeof(object))
+                (embedded ??= []).Add((fb, stored));
 
             if (field.Tag.Length > 0)
                 fb.SetCustomAttribute(new CustomAttributeBuilder(s_goTagCtor, new object[] { field.Tag }));
@@ -463,6 +476,9 @@ namespace go;
             // its own evidence, not a side effect of this one.
             bool isArray = GoReflect.KindOf(field.Type) == GoReflect.Array;
 
+            if (ownsArrayStorage(field.Type))
+                (owning ??= []).Add(fb);
+
             if (field.ArrayDims is { Length: > 0 } stamped)
                 fb.SetCustomAttribute(new CustomAttributeBuilder(s_goArrayDimsCtor, new object[] { toLongDims(stamped) }));
 
@@ -479,11 +495,23 @@ namespace go;
             {
                 if (field.KeyDims is { Length: > 0 } keyStamped)
                     fb.SetCustomAttribute(new CustomAttributeBuilder(s_goMapKeyDimsCtor, new object[] { toIntDims(keyStamped) }));
+
+                // A struct whose zero value its own constructor builds, as one that holds an array is: `default` leaves the
+                // array out, and Index on it panicked.
+                if (field.Type.IsValueType && typeof(IGoZeroConstructed).IsAssignableFrom(field.Type))
+                {
+                    int slot = s_nextSeedSlot++;
+                    s_seeds[slot] = new FieldSeed(field.Type, []);
+                    (seeded ??= []).Add((fb, slot));
+                }
             }
         }
 
         if (seeded is not null)
             emitZeroConstructor(tb, seeded);
+
+        if (owning is not null)
+            emitValueCopy(tb, owning);
 
         if (embedded is not null)
             emitPromotedMethods(tb, embedded);
@@ -712,7 +740,90 @@ namespace go;
         }
 
         il.Emit(OpCodes.Ret);
+
+        // object IGoZeroConstructed.GoZeroNew() => new Self();
+        tb.AddInterfaceImplementation(typeof(IGoZeroConstructed));
+        MethodBuilder zeroNew = tb.DefineMethod("go.IGoZeroConstructed.GoZeroNew", ExplicitMember, typeof(object), Type.EmptyTypes);
+
+        il = zeroNew.GetILGenerator();
+        il.Emit(OpCodes.Newobj, cb);
+        il.Emit(OpCodes.Box, tb);
+        il.Emit(OpCodes.Ret);
+        tb.DefineMethodOverride(zeroNew, s_goZeroNew);
     }
+
+    // Whether a field's value holds array storage that a C# copy of it shares: an array, or a struct that holds one
+    // (array<T>.ElementNeedsDeepCopy's rule, read off the type).
+    private static bool ownsArrayStorage(Type type) =>
+        type.IsValueType && (typeof(IArray).IsAssignableFrom(type) && !typeof(ISlice).IsAssignableFrom(type) || typeof(IGoValueClone).IsAssignableFrom(type));
+
+    // Go's two copies of a struct that owns array storage, as go2cs-gen writes them for a declared one (StructTypeTemplate's
+    // ValueCloneImplementation and ValueAssignImplementation): a new value with arrays of its own, and an assignment into the
+    // arrays that a variable already has, so a slice or a pointer into one sees it.
+    //
+    //   object ICloneable.Clone() { Self copy = this; copy.f = GoValueAssign.Copy(this.f); … return copy; }
+    //   Self IGoValueAssign<Self>.AssignedFrom(in Self source) { Self target = source; target.f = this.f; GoValueAssign.CopyInto(ref target.f, source.f); … return target; }
+    private static void emitValueCopy(TypeBuilder tb, List<FieldBuilder> owning)
+    {
+        tb.AddInterfaceImplementation(typeof(IGoValueClone));
+        MethodBuilder clone = tb.DefineMethod("System.ICloneable.Clone", ExplicitMember, typeof(object), Type.EmptyTypes);
+
+        ILGenerator il = clone.GetILGenerator();
+        LocalBuilder copy = il.DeclareLocal(tb);
+
+        il.Emit(OpCodes.Ldarg_0);
+        il.Emit(OpCodes.Ldobj, tb);
+        il.Emit(OpCodes.Stloc, copy);
+
+        foreach (FieldBuilder field in owning)
+        {
+            il.Emit(OpCodes.Ldloca, copy);
+            il.Emit(OpCodes.Ldarg_0);
+            il.Emit(OpCodes.Ldflda, field);
+            il.Emit(OpCodes.Call, s_copy.MakeGenericMethod(field.FieldType));
+            il.Emit(OpCodes.Stfld, field);
+        }
+
+        il.Emit(OpCodes.Ldloc, copy);
+        il.Emit(OpCodes.Box, tb);
+        il.Emit(OpCodes.Ret);
+        tb.DefineMethodOverride(clone, s_clone);
+
+        Type assignable = typeof(golib.IGoValueAssign<>).MakeGenericType(tb);
+        tb.AddInterfaceImplementation(assignable);
+
+        // An `in` parameter of an interface's member carries a required modifier, and an override must state it.
+        MethodBuilder assignedFrom = tb.DefineMethod("go.golib.IGoValueAssign.AssignedFrom", ExplicitMember, CallingConventions.HasThis,
+            tb, null, null, [tb.MakeByRefType()], [[typeof(System.Runtime.InteropServices.InAttribute)]], null);
+
+        il = assignedFrom.GetILGenerator();
+        LocalBuilder target = il.DeclareLocal(tb);
+
+        il.Emit(OpCodes.Ldarg_1);
+        il.Emit(OpCodes.Ldobj, tb);
+        il.Emit(OpCodes.Stloc, target);
+
+        foreach (FieldBuilder field in owning)
+        {
+            il.Emit(OpCodes.Ldloca, target);
+            il.Emit(OpCodes.Ldarg_0);
+            il.Emit(OpCodes.Ldfld, field);
+            il.Emit(OpCodes.Stfld, field);
+
+            il.Emit(OpCodes.Ldloca, target);
+            il.Emit(OpCodes.Ldflda, field);
+            il.Emit(OpCodes.Ldarg_1);
+            il.Emit(OpCodes.Ldflda, field);
+            il.Emit(OpCodes.Call, s_copyInto.MakeGenericMethod(field.FieldType));
+        }
+
+        il.Emit(OpCodes.Ldloc, target);
+        il.Emit(OpCodes.Ret);
+        tb.DefineMethodOverride(assignedFrom, TypeBuilder.GetMethod(assignable, s_assignedFrom));
+    }
+
+    private const MethodAttributes ExplicitMember =
+        MethodAttributes.Private | MethodAttributes.Virtual | MethodAttributes.Final | MethodAttributes.HideBySig | MethodAttributes.NewSlot;
 
     // GoPackagePath(t) is GoPackageClassPath(t.DeclaringType), which is the declaring class's
     // NAMESPACE (minus the `go` emission root, dots to slashes) plus the class name with `_package`
@@ -775,6 +886,13 @@ namespace go;
     private static readonly ConstructorInfo s_ignoresAccessChecksToCtor = typeof(System.Runtime.CompilerServices.IgnoresAccessChecksToAttribute).GetConstructor([typeof(string)])!;
     private static readonly ConstructorInfo s_goTagCtor = typeof(GoTagAttribute).GetConstructor([typeof(string)])!;
     private static readonly ConstructorInfo s_goArrayDimsCtor = typeof(GoArrayDimsAttribute).GetConstructor([typeof(long[])])!;
+    private static readonly ConstructorInfo s_goDescriptorTypeCtor = typeof(GoDescriptorTypeAttribute).GetConstructor([])!;
+    private static readonly PropertyInfo s_goDescriptorTypeSelf = typeof(GoDescriptorTypeAttribute).GetProperty(nameof(GoDescriptorTypeAttribute.Self))!;
     private static readonly ConstructorInfo s_goMapKeyDimsCtor = typeof(GoMapKeyDimsAttribute).GetConstructor([typeof(int[])])!;
+    private static readonly MethodInfo s_goZeroNew = typeof(IGoZeroConstructed).GetMethod(nameof(IGoZeroConstructed.GoZeroNew))!;
+    private static readonly MethodInfo s_clone = typeof(ICloneable).GetMethod(nameof(ICloneable.Clone))!;
+    private static readonly MethodInfo s_assignedFrom = typeof(golib.IGoValueAssign<>).GetMethod("AssignedFrom")!;
+    private static readonly MethodInfo s_copy = typeof(golib.GoValueAssign).GetMethod(nameof(golib.GoValueAssign.Copy))!;
+    private static readonly MethodInfo s_copyInto = typeof(golib.GoValueAssign).GetMethod(nameof(golib.GoValueAssign.CopyInto))!;
     private static readonly MethodInfo s_fieldSeedValue = typeof(GoStructSynthesis).GetMethod(nameof(FieldSeedValue), BindingFlags.Public | BindingFlags.Static)!;
 }

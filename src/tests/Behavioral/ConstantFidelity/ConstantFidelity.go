@@ -102,6 +102,24 @@ func div128[T complex128](a, b T) T {
 	return q
 }
 
+// divTargets divides targets that are evaluated once: an index by a call, a pointer and a map's element by a call.
+func divTargets[T ~complex64 | ~complex128](a, b T) (int, []T) {
+	calls := 0
+	next := func() int { calls++; return calls - 1 }
+
+	xs := []T{a, a, a}
+	xs[next()] /= b
+	xs[next()] /= b
+
+	p := &xs[2]
+	*p /= b
+
+	m := map[int]T{2: a}
+	m[next()] /= b
+
+	return calls, append(xs, m[2])
+}
+
 // S6, declarations: a `:=` of a float or complex constant expression that names an untyped constant takes the
 // default type, and its value is Go's exact constant rounded once.
 const a1 = 0.1
@@ -131,6 +149,10 @@ func constantDeclarations() {
 	fmt.Printf("%v %T\n", c, c)
 	var z complex128
 	fmt.Println(div(complex(1, 0), z), div(complex64(complex(1, 1)), complex64(z)), div(C128(complex(1, 0)), C128(z)), div128(complex(1, 0), z))
+	fmt.Println(divTargets(complex(1, 0), z))
+	fmt.Println(divTargets(complex64(complex(1, 1)), complex64(z)))
+	fmt.Println(divTargets(C128(complex(1, 0)), C128(z)))
+	fmt.Println(divTargets(complex(2, 4), complex(1, 1)))
 	// a bare named constant in a tuple declaration takes the default type too; near misses: a literal-only
 	// expression and an ordinary generic quotient
 	pi, lit := math.Pi, 2*1.5

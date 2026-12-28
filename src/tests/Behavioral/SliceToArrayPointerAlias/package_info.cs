@@ -54,7 +54,8 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAc+goKCgoKogoKCqIKCgoKCgoKUgoKC7qCmooKm7gALEIKAkoKUmIKCgoKCgoKUgoKCgoKCsoKCgoKUgoKUtoKCkoKCgoKUgpCSkJKCkJKQuIKCgoKCgoKCgoKCgoKCwqSCgpSUgoKCgoKCgoKCgoKUgoKCgpCAkpKAuIKCgoKCgoKCgsKCgqKSgoKCgpKCpIKCgoKCkJCCgoKCgpSCgoKCgoKCgqaCgoKCgpaCgoKWgoKWgpaCgpaCgpaWyoKCloKopA==", "90-90:1;137-137:1;138-138:2;140-140:3;141-141:4;185-185:1;187-187:2;203-206:1;218-218:2", "129=main.tag.first", "218=Invoke/1/1/3", "", "74:45,75:9")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAc+goKCgoKogoKCqIKCgoKCgoKUgoKC7qCmooKm7gALEIKAkoKUmIKCgoKCgoKUgoKCgoKCsoKCgoKUgoKUtoKCkoKCgoKUgpCSkJKCkJKQuIKCgoKCgoKCgoKCgoKCwqSCgpSUgoKCgoKCgoKCgoKUgoKCgpCAkpKAuIKCgoKCgoKCgsKCgqKSgoKCgpKCpIKCgoKCkJCCgoKCgpSCgoKCgoKCgqaCgoKCgpaCgoKWgoKWgpaCgpaCgpaWyoKCloKWqKQ=", "90-90:1;137-137:1;138-138:2;140-140:3;141-141:4;185-185:1;187-187:2;203-206:1;218-218:2", "129=main.tag.first", "218=Invoke/1/1/3", "", "74:45,75:9")]
+[assembly: GoPositionMap("reflected.go", "reflected.cs", "AAgYgoKCgoKCgoKCgoKCgsqCgoKCgoKCgoKCgoKUgoKCgpSCgpSCgoKClJCSkA==", "60-60:1;61-61:2")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -75,6 +76,7 @@ public static partial class main_package
     internal partial struct cellPointers {}
     [GoValueClone("key")] internal partial struct holder {}
     internal partial struct tag {}
+    internal partial struct wide {}
     // </TypeAccessibility>
 
     // Go initializes the packages of a program, then runs main. This program's packages initialize from
@@ -93,5 +95,6 @@ public static partial class main_package
 
     // <ImportInitializers>
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
+    [GoInit] internal static void initᴛᴛimportꓸreflect() => builtin.initPackage(typeof(reflect_package));
     // </ImportInitializers>
 }

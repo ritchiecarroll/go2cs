@@ -24,7 +24,7 @@ internal static void fillNumber(uintptr p, byte b) {
 }
 
 internal static void memcpy(uintptr dest, uintptr src, uintptr n) {
-    copy(@unsafe.Pointer.View<byte>((@unsafe.Pointer)dest, 0, (nint)(n), (nint)(n), 1048576), @unsafe.Pointer.View<byte>((@unsafe.Pointer)src, 0, (nint)(n), (nint)(n), 1048576));
+    copy(@unsafe.Pointer.View<byte>((@unsafe.Pointer)dest, 0, n, n, 1048576), @unsafe.Pointer.View<byte>((@unsafe.Pointer)src, 0, n, n, 1048576));
 }
 
 internal static void main() {

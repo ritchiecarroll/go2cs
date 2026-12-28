@@ -54,6 +54,12 @@ namespace go;
     /// arm64: <see cref="VariadicStackSlot"/> keys only on the two variadic-capable entries.
     /// </summary>
     NegatedErrno,
+    /// <summary>
+    /// The function is libc's <c>syscall(2)</c> and the first argument the system call's NUMBER: failure when the whole
+    /// result is -1. The number is the one named argument of a variadic function, so on Apple silicon every other one
+    /// travels on the stack (<see cref="GoLibcCall.CallByNumber"/>).
+    /// </summary>
+    SystemCall,
 }
 
 /// <summary>
@@ -119,14 +125,16 @@ namespace go;
         if (fn == 0)
             throw new ArgumentException("go2cs: libc call through a null function pointer — the address was never resolved", nameof(fn));
 
-        if (args.Length > MaxArgs)
+        // A system call by number has its number in front of the nine.
+        if (args.Length > MaxArgs && (rule != GoLibcErrnoRule.SystemCall || args.Length > MaxArgs + 1))
             throw new ArgumentException($"go2cs: libc call with {args.Length} arguments; the keystone family tops out at {MaxArgs}", nameof(args));
 
         // Apple silicon reads a variadic argument from the stack; Go's runtime stores it there as well as in
         // its register, per entry (VariadicStackSlot). Everywhere else the plain register call below.
         int variadicSlot = VariadicStackSlot(args.Length, rule, s_darwinArm64);
 
-        nuint r = variadicSlot >= 0 ? CallWithVariadicStackSlot(fn, args, args[variadicSlot]) : args.Length switch
+        nuint r = rule == GoLibcErrnoRule.SystemCall ? CallByNumber(fn, args, s_darwinArm64) :
+            variadicSlot >= 0 ? CallWithVariadicStackSlot(fn, args, args[variadicSlot]) : args.Length switch
         {
             0 => ((delegate* unmanaged[Cdecl]<nuint>)fn)(),
             1 => ((delegate* unmanaged[Cdecl]<nuint, nuint>)fn)(args[0]),
@@ -143,7 +151,7 @@ namespace go;
         bool failed = rule switch
         {
             GoLibcErrnoRule.Int32MinusOne or GoLibcErrnoRule.NegatedErrno => unchecked((int)(uint)r) == -1,
-            GoLibcErrnoRule.Int64MinusOne => unchecked((long)(ulong)r) == -1L,
+            GoLibcErrnoRule.Int64MinusOne or GoLibcErrnoRule.SystemCall => unchecked((long)(ulong)r) == -1L,
             GoLibcErrnoRule.NullPointer => r == 0,
             GoLibcErrnoRule.AlwaysRead => true,
             _ => false,
@@ -267,6 +275,25 @@ namespace go;
 
         return ((delegate* unmanaged[Cdecl]<nuint, nuint, nuint, nuint, nuint, nuint, nuint, nuint, nuint, nuint>)fn)(
             r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7], stackValue);
+    }
+
+    /// <summary>
+    /// Calls libc's variadic <c>syscall(2)</c>: <paramref name="args"/> is the number and up to nine arguments. With
+    /// <paramref name="onStack"/> (Apple silicon) the arguments stand on the stack from <c>[sp]</c> on, where its
+    /// <c>syscall</c> loads them from, behind eight filled registers; elsewhere they follow the number in the registers.
+    /// An argument that the call does not have is 0, which no system call reads.
+    /// </summary>
+    internal static nuint CallByNumber(nint fn, ReadOnlySpan<nuint> args, bool onStack)
+    {
+        Span<nuint> a = stackalloc nuint[MaxArgs + 1];
+        a.Clear();
+        args.CopyTo(a);
+
+        return onStack ?
+            ((delegate* unmanaged[Cdecl]<nuint, nuint, nuint, nuint, nuint, nuint, nuint, nuint, nuint, nuint, nuint, nuint, nuint, nuint, nuint, nuint, nuint, nuint>)fn)(
+                a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8], a[9]) :
+            ((delegate* unmanaged[Cdecl]<nuint, nuint, nuint, nuint, nuint, nuint, nuint, nuint, nuint, nuint, nuint>)fn)(
+                a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8], a[9]);
     }
 
     /// <summary>

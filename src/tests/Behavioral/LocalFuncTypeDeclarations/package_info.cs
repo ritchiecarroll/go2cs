@@ -29,7 +29,6 @@ using static go.main_package;
 // <ExportedTypeAliases>
 [assembly: GoDynamicTypeLift("676f3263732f4c6f63616c46756e63547970654465636c61726174696f6e732e736f75726365", "Run_source")]
 [assembly: GoDynamicTypeLift("696e746572666163657b4c656e282920696e747d", "func_P1")]
-[assembly: GoDynamicTypeLift("696e746572666163657b4d616b65282920676f3263732f4c6f63616c46756e63547970654465636c61726174696f6e732e6e6578747d", "Run_source")]
 [assembly: GoDynamicTypeLift("7374727563747b4720666c6f617436347d", "func_P0ᴛ1")]
 [assembly: GoDynamicTypeLift("7374727563747b5820696e743b205920696e747d", "apply_f")]
 [assembly: GoDynamicTypeLift("7374727563747b5820696e747d", "func_P0")]

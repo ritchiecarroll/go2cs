@@ -198,7 +198,7 @@ internal static void wbBufFlush1(ж<p> Ꮡpp) {
     // Get the buffered pointers.
     var start = (uintptr)@unsafe.Pointer.FromBox(Ꮡpp.of(p.ᏑwbBuf).at(wbBuf.Ꮡbuf, 0));
     var n = (pp.wbBuf.next - start) / /* unsafe.Sizeof(pp.wbBuf.buf[0]) */ (uintptr)8;
-    var ptrs = pp.wbBuf.buf.slice(0, (nint)(n));
+    var ptrs = pp.wbBuf.buf.slice(0, n);
 
     // Poison the buffer to make extra sure nothing is enqueued
     // while we're processing the buffer.

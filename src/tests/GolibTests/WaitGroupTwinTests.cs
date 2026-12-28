@@ -23,7 +23,7 @@ namespace GolibTests;
 
 // sync.WaitGroup.Waitꞏtwin (docs/phase4/DESIGN-mn-waitgroup-twin.md, the owner's .5 ruling). A goroutine on the M:N
 // scheduler that waits in the plain Wait blocks its carrier until the count reaches zero, so K waiters hold K carriers.
-// The twin registers its goroutine and a park slot under the WaitGroup's lock, parks through ParkTwin, and gives the
+// The twin queues its goroutine and a park slot on the WaitGroup's semaphore, parks through ParkTwin, and gives the
 // carrier back; the Add that reaches zero readies it and wakes the slot.
 //
 // GO2CS_MN is read once per process, so the carrier rows run in a CHILD (GoroutineRunTwinTests' pattern). Each row prints
@@ -275,8 +275,8 @@ public class WaitGroupTwinTests
 
         Row("twin-zero-count-on-a-carrier");
 
-        // MIXED: K twinned waiters and one goroutine in the plain Wait share a WaitGroup. The waker serves both halves
-        // of each (goroutine, slot) entry: the slot for a twin, the event for a plain waiter. One Done must finish all
+        // MIXED: K twinned waiters and one goroutine in the plain Wait share a WaitGroup, and so one semaphore queue. The
+        // release wakes a slot for a twin and an event for a plain waiter. One Done must finish all
         // K+1, so a defect in either half fails here by name.
         {
             ж<Δsync.WaitGroup> wg = NewWaitGroup();
@@ -304,10 +304,10 @@ public class WaitGroupTwinTests
 
         Row("mixed-waiters-one-done-wakes-all");
 
-        // RACE: the twin reads the count, registers and enters its park under ONE hold of the WaitGroup's lock, the lock
-        // Add writes the count under. So a Done that reaches zero runs either before the read (the twin returns at once)
-        // or after the waiter is registered (it wakes the slot); a twin that read the count, let the lock go and
-        // registered later would sleep through a Done in between, and this row would stop at its deadline.
+        // RACE: the twin counts itself in the state word and then queues on the semaphore. A Done that reaches zero runs
+        // before the count (the twin returns at once), between the two (its permit waits in the semaphore, and the twin
+        // takes it) or after the queueing (it wakes the slot). A twin that missed the permit would sleep through the
+        // Done, and this row would stop at its deadline.
         //
         // The row must put the Done on BOTH sides of the registration, or it shows nothing. Each round records whether
         // the twin's task was incomplete at return (it registered and its park is pending: the Done came after) or
@@ -360,12 +360,11 @@ public class WaitGroupTwinTests
         Row("twin-survives-a-done-race");
 
         // REFUSED PARK: a twin records one park in a step and the scheduler refuses a second (GoScheduler.ParkPending
-        // throws). The body here keeps a park on a slot of its own pending and calls Waitꞏtwin in the same step, so the
-        // twin's park is refused AFTER it registered its waiter and published its wait reason. Three things must hold.
-        // The refusal reaches the caller. The goroutine's wait reason is cleared, so it no longer reads as waiting on the
-        // WaitGroup. And the WaitGroup does not keep the entry: nothing will ever wake that slot, and the Done below
-        // would ready a goroutine that does not wait here, which panics in Goroutine.Ready before Add clears its list and
-        // releases the plain waiters, so every other waiter would stay blocked.
+        // throws). The body here keeps a park on a slot of its own pending and calls Waitꞏtwin in the same step. Three
+        // things must hold. The refusal reaches the caller. The goroutine does not read as waiting on the WaitGroup. And the
+        // WaitGroup does not count it: a waiter left in the state word has no entry in the semaphore's queue, so the Done
+        // that reaches zero leaves a permit behind for it, and the NEXT correct Wait takes that permit, returns from its
+        // sleep early and panics as a reuse (G's MUST 1 of 20261227T094654Z). So the row uses the WaitGroup again.
         {
             ж<Δsync.WaitGroup> wg = NewWaitGroup();
             wg.Add(1);
@@ -411,14 +410,42 @@ public class WaitGroupTwinTests
             held.Wake();
             Assert.IsTrue(done.Wait(TimeoutMs), "the body finished on its own slot's wake");
             Assert.IsNull(failure, failure?.ToString());
+
+            wg.Add(1);
+            Exception? nextThrew = null;
+            int nextEnded = 0;
+            Goroutine? next = null;
+
+            Goroutine.Start(() =>
+            {
+                Volatile.Write(ref next, Goroutine.Current);
+
+                try
+                {
+                    wg.Wait();
+                }
+                catch (Exception ex)
+                {
+                    nextThrew = ex;
+                }
+
+                Volatile.Write(ref nextEnded, 1);
+            });
+
+            SpinWait.SpinUntil(() => Volatile.Read(ref nextEnded) == 1 || Volatile.Read(ref next) is { State: GoroutineState.Parked, Reason: WaitReason.SyncWaitGroupWait }, TimeoutMs);
+            bool early = Volatile.Read(ref nextEnded) == 1;
+            wg.Done();
+            Assert.IsTrue(SpinWait.SpinUntil(() => Volatile.Read(ref nextEnded) == 1, TimeoutMs), "the next Wait ended");
+            Assert.IsNull(nextThrew, $"the next, correct Wait after a refused twin threw {nextThrew}");
+            Assert.IsFalse(early, "the next Wait returned before its Done");
         }
 
         Row("twin-refused-park-leaves-no-waiter");
 
         // REUSED, the twins (docs/phase4/DESIGN-waitgroup-reuse.md). Go's Wait re-reads the state after its wake and
-        // panics when it is not zero: the count was raised again before the waiter returned. K twinned waiters park;
-        // Done and Add(1) run under one hold of the WaitGroup's lock (WaitGroupReuseTests says why), so every waiter
-        // reads a count of 1. Each awaited twin throws Go's panic, and none hands a P off to do it.
+        // panics when it is not zero: the count was raised again before the waiter returned. K twinned waiters park and
+        // are released into a count of 1 (WaitGroupReuseTests says how). Each awaited twin throws Go's panic, and none
+        // hands a P off to do it.
         {
             ж<Δsync.WaitGroup> wg = NewWaitGroup();
             wg.Add(1);
@@ -428,11 +455,7 @@ public class WaitGroupTwinTests
             run.AwaitEntered();
             run.AwaitParked(WaitReason.SyncWaitGroupWait);
 
-            lock (WaitGroupReuseTests.GateOf(wg))
-            {
-                wg.Done();
-                wg.Add(1);
-            }
+            WaitGroupWords.WakeInto(wg, waiters, WaitGroupWords.CountOfOne);
 
             IReadOnlyList<Exception> thrown = run.AwaitEnded();
             long handoffs = Counter("handoffs") - handoffsBefore;
@@ -452,9 +475,8 @@ public class WaitGroupTwinTests
 
         Row("reused-twins-panic-as-go-does");
 
-        // REUSED, mixed: K twinned waiters and one goroutine in the plain Wait on one count, the same calls under the
-        // same hold. All K+1 panic: the slot wakes the twins, the lock's pulse wakes the plain waiter, and each reads
-        // the state for itself.
+        // REUSED, mixed: K twinned waiters and one goroutine in the plain Wait on one count, released the same way. All
+        // K+1 panic: each reads the state for itself.
         {
             ж<Δsync.WaitGroup> wg = NewWaitGroup();
             wg.Add(1);
@@ -484,11 +506,7 @@ public class WaitGroupTwinTests
             run.AwaitParked(WaitReason.SyncWaitGroupWait);
             Assert.IsTrue(SpinWait.SpinUntil(() => Volatile.Read(ref plain) is { State: GoroutineState.Parked, Reason: WaitReason.SyncWaitGroupWait }, TimeoutMs), "the plain waiter parked");
 
-            lock (WaitGroupReuseTests.GateOf(wg))
-            {
-                wg.Done();
-                wg.Add(1);
-            }
+            WaitGroupWords.WakeInto(wg, waiters + 1, WaitGroupWords.CountOfOne);
 
             IReadOnlyList<Exception> thrown = run.AwaitEnded();
             bool plainEnded = plainDone.Wait(2_000);

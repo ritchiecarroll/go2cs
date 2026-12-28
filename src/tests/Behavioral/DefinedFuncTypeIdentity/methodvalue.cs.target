@@ -74,7 +74,7 @@ internal static void methodValueLocals() {
     var c = new counter(4);
     
     var cʗ1 = c;
-    var tg = () => cʗ1.Get();
+    var tg = [GoWrapper("counter.Get-fm")] () => cʗ1.Get();
     fmt.Printf("method value local: %%T=%T\n"u8, (tg).OrTypedNilFunc());
     switch (((any)(tg).OrTypedNilFunc()).type()) {
     case {} ᴛ0 when ᴛ0._ᶠ<NF>(out var _): {

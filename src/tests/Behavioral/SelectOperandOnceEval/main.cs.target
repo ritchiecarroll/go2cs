@@ -53,7 +53,8 @@ internal static void main() {
     repl.ᐸꟷ(8);
     var chᴛ1 = ch;
     switch (select(ᐸꟷ(chᴛ1, ꓸꓸꓸ))) {
-    case 0 when chᴛ1.ꟷᐳ(out sink[swap(ref ch, repl)]): {
+    case 0 when chᴛ1.ꟷᐳ(out var valueᴛ1): {
+        sink[swap(ref ch, repl)] = valueᴛ1;
         fmt.Println("S3 sink[0] =", sink[0], "len(ch) =", len(ch), "len(repl) =", len(repl));
         break;
     }}

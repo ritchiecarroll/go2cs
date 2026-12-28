@@ -743,11 +743,10 @@ internal static uintptr heapSetTypeNoHeader(uintptr x, uintptr dataSize, ж<_typ
 internal static ref readonly @string runtimePointerToHeapTypeˢ => ref runtimePointerToHeapTypeˢᵇ;
 private static readonly @string runtimePointerToHeapTypeˢᵇ = "runtime: pointer to heap type header nil?"u8;
 
-internal static uintptr heapSetTypeSmallHeader(uintptr x, uintptr dataSize, ж<_type> typ, ж<ж<_type>> Ꮡheader, ж<mspan> Ꮡspan) {
-    ref var header = ref Ꮡheader.DerefOrNull();
+internal static uintptr heapSetTypeSmallHeader(uintptr x, uintptr dataSize, ж<_type> typ, ж<ж<_type>> header, ж<mspan> Ꮡspan) {
     ref var span = ref Ꮡspan.DerefOrNull();
 
-    if (Ꮡheader == nil) {
+    if (header == nil) {
         // This nil check and throw is almost pointless. Normally we would
         // expect header to never be nil. However, this is called on potentially
         // freshly-allocated virtual memory. As of 2025, the compiler-inserted
@@ -767,9 +766,9 @@ internal static uintptr heapSetTypeSmallHeader(uintptr x, uintptr dataSize, ж<_
         // spanInlineMarkBits.
         @throw(runtimePointerToHeapTypeˢ);
     }
-    header = typ;
+    global::go.golib.HeaderStore.StoreSlot(header, typ);
     if (doubleCheckHeapSetType) {
-        doubleCheckHeapType(x, dataSize, typ, Ꮡheader, Ꮡspan);
+        doubleCheckHeapType(x, dataSize, typ, header, Ꮡspan);
     }
     return span.elemsize;
 }
@@ -1633,7 +1632,7 @@ private static readonly @string progToPointerMaskˢᵇ = "progToPointerMask: ove
 // The resulting bitvector will have no more than size/goarch.PtrSize bits.
 internal static bitvector progToPointerMask(ж<byte> prog, uintptr size) {
     var n = (size / (uintptr)goarch.PtrSize + 7) / 8;
-    var x = @unsafe.Pointer.View<byte>(persistentalloc(n + 1, 1, Ꮡmemstats.Ꮡbuckhash_sys), 0, (nint)(n + 1), 1073741824);
+    var x = @unsafe.Pointer.View<byte>(persistentalloc(n + 1, 1, Ꮡmemstats.Ꮡbuckhash_sys), 0, n + 1, 1073741824);
     x[len(x) - 1] = 0xa1; // overflow check sentinel
     n = runGCProg(prog, Ꮡ(x, 0));
     if (x[len(x) - 1] != 0xa1) {

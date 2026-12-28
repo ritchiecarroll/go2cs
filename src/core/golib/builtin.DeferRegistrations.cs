@@ -17,7 +17,8 @@ namespace go;
 // WHAT LIVES HERE
 //   An ARITY LADDER of `defer<T1…Tn>(Action<T1…Tn>, T1 arg1, …, ref GoFrame frame, bool recovers = false)` rungs from 1
 //   to 16 parameters, each with a `Func<…, TResult>` twin that discards the result, plus a
-//   nullary rung. Every rung has the same one-line body: push a closure onto the frame.
+//   nullary rung. Every rung has the same one-line body: push the function with its arguments onto the frame, as one
+//   object that golib can ask for the function (GoFrame.ArgumentCalls.cs), which a closure over the two would hide.
 //
 // WHY THE TRAILING `ref GoFrame` PARAMETER
 //   Go's `defer` is scoped to the ENCLOSING FUNCTION, so something has to name which function is
@@ -44,11 +45,10 @@ namespace go;
 // WHY THE TRAILING `recovers` PARAMETER
 //   Go's recover works only when called DIRECTLY by the deferred function, and whether a function is the
 //   deferred one depends on how it was called. A defer whose callee calls recover() passes `recovers: true`, and
-//   the rung registers its call through GoFrame.Recovering, which marks the thread just before the call; the
-//   callee's first line takes the mark (GoFrame.TakeDeferredCall). The rung hands `action` on as well: a func value may
-//   hold a function that does not recover and calls one that does, and only the named one may take the mark. Every other
-//   defer passes nothing and is
-//   registered exactly as before.
+//   the frame registers its call as a GoFrame.RecoveringCall, which marks the thread just before the call; the
+//   callee's first line takes the mark (GoFrame.TakeDeferredCall). A func value may hold a function that does not
+//   recover and calls one that does, and only the one the defer names may take the mark. Every other defer passes
+//   nothing and is registered as it is.
 
 // EXTENDING IT
 //   Add a rung only when a corpus package actually needs that arity, and add BOTH forms — the
@@ -64,7 +64,7 @@ public static partial class builtin
     /// <param name="frame">Registering function's frame.</param>
     public static void defer(Action action, ref GoFrame frame, bool recovers = false)
     {
-        frame.Push(GoFrame.Recovering(action, recovers));
+        frame.Push(action, recovers);
     }
 
     /// <summary>
@@ -78,12 +78,7 @@ public static partial class builtin
     [EditorBrowsable(EditorBrowsableState.Never)]
     public static void deferᶠ<TResult>(Func<TResult> action, ref GoFrame frame, bool recovers = false)
     {
-        GoFrame.DiscardingCall<TResult> call = new(action);
-
-        if (recovers)
-            frame.Push(GoFrame.Recovering(call.Invoke, recovers, action));
-        else
-            frame.PushDiscarding(call);
+        frame.Push(new GoFrame.DiscardingCall<TResult>(action), recovers);
     }
 
     /// <summary>
@@ -95,13 +90,13 @@ public static partial class builtin
     /// <param name="frame">Registering function's frame.</param>
     public static void defer<T>(Action<T> action, T arg, ref GoFrame frame, bool recovers = false)
     {
-        frame.Push(GoFrame.Recovering(() => action(arg), recovers, action));
+        frame.Push(new GoFrame.ArgumentCall<T>(action, arg), recovers);
     }
 
     /// <summary>Registers a deferred call to a value-returning function, discarding the result.</summary>
     public static void defer<T, TResult>(Func<T, TResult> action, T arg, ref GoFrame frame, bool recovers = false)
     {
-        frame.Push(GoFrame.Recovering(() => { action(arg); }, recovers, action));
+        frame.Push(new GoFrame.DiscardingCall<T, TResult>(action, arg), recovers);
     }
 
     /// <summary>
@@ -115,13 +110,13 @@ public static partial class builtin
     /// <param name="frame">Registering function's frame.</param>
     public static void defer<T1, T2>(Action<T1, T2> action, T1 arg1, T2 arg2, ref GoFrame frame, bool recovers = false)
     {
-        frame.Push(GoFrame.Recovering(() => action(arg1, arg2), recovers, action));
+        frame.Push(new GoFrame.ArgumentCall<T1, T2>(action, arg1, arg2), recovers);
     }
 
     /// <summary>Registers a deferred call to a value-returning function, discarding the result.</summary>
     public static void defer<T1, T2, TResult>(Func<T1, T2, TResult> action, T1 arg1, T2 arg2, ref GoFrame frame, bool recovers = false)
     {
-        frame.Push(GoFrame.Recovering(() => { action(arg1, arg2); }, recovers, action));
+        frame.Push(new GoFrame.DiscardingCall<T1, T2, TResult>(action, arg1, arg2), recovers);
     }
 
     /// <summary>
@@ -137,13 +132,13 @@ public static partial class builtin
     /// <param name="frame">Registering function's frame.</param>
     public static void defer<T1, T2, T3>(Action<T1, T2, T3> action, T1 arg1, T2 arg2, T3 arg3, ref GoFrame frame, bool recovers = false)
     {
-        frame.Push(GoFrame.Recovering(() => action(arg1, arg2, arg3), recovers, action));
+        frame.Push(new GoFrame.ArgumentCall<T1, T2, T3>(action, arg1, arg2, arg3), recovers);
     }
 
     /// <summary>Registers a deferred call to a value-returning function, discarding the result.</summary>
     public static void defer<T1, T2, T3, TResult>(Func<T1, T2, T3, TResult> action, T1 arg1, T2 arg2, T3 arg3, ref GoFrame frame, bool recovers = false)
     {
-        frame.Push(GoFrame.Recovering(() => { action(arg1, arg2, arg3); }, recovers, action));
+        frame.Push(new GoFrame.DiscardingCall<T1, T2, T3, TResult>(action, arg1, arg2, arg3), recovers);
     }
 
     /// <summary>
@@ -161,13 +156,13 @@ public static partial class builtin
     /// <param name="frame">Registering function's frame.</param>
     public static void defer<T1, T2, T3, T4>(Action<T1, T2, T3, T4> action, T1 arg1, T2 arg2, T3 arg3, T4 arg4, ref GoFrame frame, bool recovers = false)
     {
-        frame.Push(GoFrame.Recovering(() => action(arg1, arg2, arg3, arg4), recovers, action));
+        frame.Push(new GoFrame.ArgumentCall<T1, T2, T3, T4>(action, arg1, arg2, arg3, arg4), recovers);
     }
 
     /// <summary>Registers a deferred call to a value-returning function, discarding the result.</summary>
     public static void defer<T1, T2, T3, T4, TResult>(Func<T1, T2, T3, T4, TResult> action, T1 arg1, T2 arg2, T3 arg3, T4 arg4, ref GoFrame frame, bool recovers = false)
     {
-        frame.Push(GoFrame.Recovering(() => { action(arg1, arg2, arg3, arg4); }, recovers, action));
+        frame.Push(new GoFrame.DiscardingCall<T1, T2, T3, T4, TResult>(action, arg1, arg2, arg3, arg4), recovers);
     }
 
     /// <summary>
@@ -187,13 +182,13 @@ public static partial class builtin
     /// <param name="frame">Registering function's frame.</param>
     public static void defer<T1, T2, T3, T4, T5>(Action<T1, T2, T3, T4, T5> action, T1 arg1, T2 arg2, T3 arg3, T4 arg4, T5 arg5, ref GoFrame frame, bool recovers = false)
     {
-        frame.Push(GoFrame.Recovering(() => action(arg1, arg2, arg3, arg4, arg5), recovers, action));
+        frame.Push(new GoFrame.ArgumentCall<T1, T2, T3, T4, T5>(action, arg1, arg2, arg3, arg4, arg5), recovers);
     }
 
     /// <summary>Registers a deferred call to a value-returning function, discarding the result.</summary>
     public static void defer<T1, T2, T3, T4, T5, TResult>(Func<T1, T2, T3, T4, T5, TResult> action, T1 arg1, T2 arg2, T3 arg3, T4 arg4, T5 arg5, ref GoFrame frame, bool recovers = false)
     {
-        frame.Push(GoFrame.Recovering(() => { action(arg1, arg2, arg3, arg4, arg5); }, recovers, action));
+        frame.Push(new GoFrame.DiscardingCall<T1, T2, T3, T4, T5, TResult>(action, arg1, arg2, arg3, arg4, arg5), recovers);
     }
 
     /// <summary>
@@ -215,13 +210,13 @@ public static partial class builtin
     /// <param name="frame">Registering function's frame.</param>
     public static void defer<T1, T2, T3, T4, T5, T6>(Action<T1, T2, T3, T4, T5, T6> action, T1 arg1, T2 arg2, T3 arg3, T4 arg4, T5 arg5, T6 arg6, ref GoFrame frame, bool recovers = false)
     {
-        frame.Push(GoFrame.Recovering(() => action(arg1, arg2, arg3, arg4, arg5, arg6), recovers, action));
+        frame.Push(new GoFrame.ArgumentCall<T1, T2, T3, T4, T5, T6>(action, arg1, arg2, arg3, arg4, arg5, arg6), recovers);
     }
 
     /// <summary>Registers a deferred call to a value-returning function, discarding the result.</summary>
     public static void defer<T1, T2, T3, T4, T5, T6, TResult>(Func<T1, T2, T3, T4, T5, T6, TResult> action, T1 arg1, T2 arg2, T3 arg3, T4 arg4, T5 arg5, T6 arg6, ref GoFrame frame, bool recovers = false)
     {
-        frame.Push(GoFrame.Recovering(() => { action(arg1, arg2, arg3, arg4, arg5, arg6); }, recovers, action));
+        frame.Push(new GoFrame.DiscardingCall<T1, T2, T3, T4, T5, T6, TResult>(action, arg1, arg2, arg3, arg4, arg5, arg6), recovers);
     }
 
     /// <summary>
@@ -245,13 +240,13 @@ public static partial class builtin
     /// <param name="frame">Registering function's frame.</param>
     public static void defer<T1, T2, T3, T4, T5, T6, T7>(Action<T1, T2, T3, T4, T5, T6, T7> action, T1 arg1, T2 arg2, T3 arg3, T4 arg4, T5 arg5, T6 arg6, T7 arg7, ref GoFrame frame, bool recovers = false)
     {
-        frame.Push(GoFrame.Recovering(() => action(arg1, arg2, arg3, arg4, arg5, arg6, arg7), recovers, action));
+        frame.Push(new GoFrame.ArgumentCall<T1, T2, T3, T4, T5, T6, T7>(action, arg1, arg2, arg3, arg4, arg5, arg6, arg7), recovers);
     }
 
     /// <summary>Registers a deferred call to a value-returning function, discarding the result.</summary>
     public static void defer<T1, T2, T3, T4, T5, T6, T7, TResult>(Func<T1, T2, T3, T4, T5, T6, T7, TResult> action, T1 arg1, T2 arg2, T3 arg3, T4 arg4, T5 arg5, T6 arg6, T7 arg7, ref GoFrame frame, bool recovers = false)
     {
-        frame.Push(GoFrame.Recovering(() => { action(arg1, arg2, arg3, arg4, arg5, arg6, arg7); }, recovers, action));
+        frame.Push(new GoFrame.DiscardingCall<T1, T2, T3, T4, T5, T6, T7, TResult>(action, arg1, arg2, arg3, arg4, arg5, arg6, arg7), recovers);
     }
 
     /// <summary>
@@ -277,13 +272,13 @@ public static partial class builtin
     /// <param name="frame">Registering function's frame.</param>
     public static void defer<T1, T2, T3, T4, T5, T6, T7, T8>(Action<T1, T2, T3, T4, T5, T6, T7, T8> action, T1 arg1, T2 arg2, T3 arg3, T4 arg4, T5 arg5, T6 arg6, T7 arg7, T8 arg8, ref GoFrame frame, bool recovers = false)
     {
-        frame.Push(GoFrame.Recovering(() => action(arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8), recovers, action));
+        frame.Push(new GoFrame.ArgumentCall<T1, T2, T3, T4, T5, T6, T7, T8>(action, arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8), recovers);
     }
 
     /// <summary>Registers a deferred call to a value-returning function, discarding the result.</summary>
     public static void defer<T1, T2, T3, T4, T5, T6, T7, T8, TResult>(Func<T1, T2, T3, T4, T5, T6, T7, T8, TResult> action, T1 arg1, T2 arg2, T3 arg3, T4 arg4, T5 arg5, T6 arg6, T7 arg7, T8 arg8, ref GoFrame frame, bool recovers = false)
     {
-        frame.Push(GoFrame.Recovering(() => { action(arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8); }, recovers, action));
+        frame.Push(new GoFrame.DiscardingCall<T1, T2, T3, T4, T5, T6, T7, T8, TResult>(action, arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8), recovers);
     }
 
     /// <summary>
@@ -311,13 +306,13 @@ public static partial class builtin
     /// <param name="frame">Registering function's frame.</param>
     public static void defer<T1, T2, T3, T4, T5, T6, T7, T8, T9>(Action<T1, T2, T3, T4, T5, T6, T7, T8, T9> action, T1 arg1, T2 arg2, T3 arg3, T4 arg4, T5 arg5, T6 arg6, T7 arg7, T8 arg8, T9 arg9, ref GoFrame frame, bool recovers = false)
     {
-        frame.Push(GoFrame.Recovering(() => action(arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8, arg9), recovers, action));
+        frame.Push(new GoFrame.ArgumentCall<T1, T2, T3, T4, T5, T6, T7, T8, T9>(action, arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8, arg9), recovers);
     }
 
     /// <summary>Registers a deferred call to a value-returning function, discarding the result.</summary>
     public static void defer<T1, T2, T3, T4, T5, T6, T7, T8, T9, TResult>(Func<T1, T2, T3, T4, T5, T6, T7, T8, T9, TResult> action, T1 arg1, T2 arg2, T3 arg3, T4 arg4, T5 arg5, T6 arg6, T7 arg7, T8 arg8, T9 arg9, ref GoFrame frame, bool recovers = false)
     {
-        frame.Push(GoFrame.Recovering(() => { action(arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8, arg9); }, recovers, action));
+        frame.Push(new GoFrame.DiscardingCall<T1, T2, T3, T4, T5, T6, T7, T8, T9, TResult>(action, arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8, arg9), recovers);
     }
 
     /// <summary>
@@ -347,13 +342,13 @@ public static partial class builtin
     /// <param name="frame">Registering function's frame.</param>
     public static void defer<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10>(Action<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10> action, T1 arg1, T2 arg2, T3 arg3, T4 arg4, T5 arg5, T6 arg6, T7 arg7, T8 arg8, T9 arg9, T10 arg10, ref GoFrame frame, bool recovers = false)
     {
-        frame.Push(GoFrame.Recovering(() => action(arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8, arg9, arg10), recovers, action));
+        frame.Push(new GoFrame.ArgumentCall<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10>(action, arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8, arg9, arg10), recovers);
     }
 
     /// <summary>Registers a deferred call to a value-returning function, discarding the result.</summary>
     public static void defer<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, TResult>(Func<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, TResult> action, T1 arg1, T2 arg2, T3 arg3, T4 arg4, T5 arg5, T6 arg6, T7 arg7, T8 arg8, T9 arg9, T10 arg10, ref GoFrame frame, bool recovers = false)
     {
-        frame.Push(GoFrame.Recovering(() => { action(arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8, arg9, arg10); }, recovers, action));
+        frame.Push(new GoFrame.DiscardingCall<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, TResult>(action, arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8, arg9, arg10), recovers);
     }
 
     /// <summary>
@@ -385,13 +380,13 @@ public static partial class builtin
     /// <param name="frame">Registering function's frame.</param>
     public static void defer<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11>(Action<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11> action, T1 arg1, T2 arg2, T3 arg3, T4 arg4, T5 arg5, T6 arg6, T7 arg7, T8 arg8, T9 arg9, T10 arg10, T11 arg11, ref GoFrame frame, bool recovers = false)
     {
-        frame.Push(GoFrame.Recovering(() => action(arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8, arg9, arg10, arg11), recovers, action));
+        frame.Push(new GoFrame.ArgumentCall<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11>(action, arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8, arg9, arg10, arg11), recovers);
     }
 
     /// <summary>Registers a deferred call to a value-returning function, discarding the result.</summary>
     public static void defer<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, TResult>(Func<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, TResult> action, T1 arg1, T2 arg2, T3 arg3, T4 arg4, T5 arg5, T6 arg6, T7 arg7, T8 arg8, T9 arg9, T10 arg10, T11 arg11, ref GoFrame frame, bool recovers = false)
     {
-        frame.Push(GoFrame.Recovering(() => { action(arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8, arg9, arg10, arg11); }, recovers, action));
+        frame.Push(new GoFrame.DiscardingCall<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, TResult>(action, arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8, arg9, arg10, arg11), recovers);
     }
 
     /// <summary>
@@ -425,13 +420,13 @@ public static partial class builtin
     /// <param name="frame">Registering function's frame.</param>
     public static void defer<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12>(Action<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12> action, T1 arg1, T2 arg2, T3 arg3, T4 arg4, T5 arg5, T6 arg6, T7 arg7, T8 arg8, T9 arg9, T10 arg10, T11 arg11, T12 arg12, ref GoFrame frame, bool recovers = false)
     {
-        frame.Push(GoFrame.Recovering(() => action(arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8, arg9, arg10, arg11, arg12), recovers, action));
+        frame.Push(new GoFrame.ArgumentCall<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12>(action, arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8, arg9, arg10, arg11, arg12), recovers);
     }
 
     /// <summary>Registers a deferred call to a value-returning function, discarding the result.</summary>
     public static void defer<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, TResult>(Func<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, TResult> action, T1 arg1, T2 arg2, T3 arg3, T4 arg4, T5 arg5, T6 arg6, T7 arg7, T8 arg8, T9 arg9, T10 arg10, T11 arg11, T12 arg12, ref GoFrame frame, bool recovers = false)
     {
-        frame.Push(GoFrame.Recovering(() => { action(arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8, arg9, arg10, arg11, arg12); }, recovers, action));
+        frame.Push(new GoFrame.DiscardingCall<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, TResult>(action, arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8, arg9, arg10, arg11, arg12), recovers);
     }
 
     /// <summary>
@@ -467,13 +462,13 @@ public static partial class builtin
     /// <param name="frame">Registering function's frame.</param>
     public static void defer<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13>(Action<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13> action, T1 arg1, T2 arg2, T3 arg3, T4 arg4, T5 arg5, T6 arg6, T7 arg7, T8 arg8, T9 arg9, T10 arg10, T11 arg11, T12 arg12, T13 arg13, ref GoFrame frame, bool recovers = false)
     {
-        frame.Push(GoFrame.Recovering(() => action(arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8, arg9, arg10, arg11, arg12, arg13), recovers, action));
+        frame.Push(new GoFrame.ArgumentCall<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13>(action, arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8, arg9, arg10, arg11, arg12, arg13), recovers);
     }
 
     /// <summary>Registers a deferred call to a value-returning function, discarding the result.</summary>
     public static void defer<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, TResult>(Func<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, TResult> action, T1 arg1, T2 arg2, T3 arg3, T4 arg4, T5 arg5, T6 arg6, T7 arg7, T8 arg8, T9 arg9, T10 arg10, T11 arg11, T12 arg12, T13 arg13, ref GoFrame frame, bool recovers = false)
     {
-        frame.Push(GoFrame.Recovering(() => { action(arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8, arg9, arg10, arg11, arg12, arg13); }, recovers, action));
+        frame.Push(new GoFrame.DiscardingCall<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, TResult>(action, arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8, arg9, arg10, arg11, arg12, arg13), recovers);
     }
 
     /// <summary>
@@ -511,13 +506,13 @@ public static partial class builtin
     /// <param name="frame">Registering function's frame.</param>
     public static void defer<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14>(Action<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14> action, T1 arg1, T2 arg2, T3 arg3, T4 arg4, T5 arg5, T6 arg6, T7 arg7, T8 arg8, T9 arg9, T10 arg10, T11 arg11, T12 arg12, T13 arg13, T14 arg14, ref GoFrame frame, bool recovers = false)
     {
-        frame.Push(GoFrame.Recovering(() => action(arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8, arg9, arg10, arg11, arg12, arg13, arg14), recovers, action));
+        frame.Push(new GoFrame.ArgumentCall<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14>(action, arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8, arg9, arg10, arg11, arg12, arg13, arg14), recovers);
     }
 
     /// <summary>Registers a deferred call to a value-returning function, discarding the result.</summary>
     public static void defer<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14, TResult>(Func<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14, TResult> action, T1 arg1, T2 arg2, T3 arg3, T4 arg4, T5 arg5, T6 arg6, T7 arg7, T8 arg8, T9 arg9, T10 arg10, T11 arg11, T12 arg12, T13 arg13, T14 arg14, ref GoFrame frame, bool recovers = false)
     {
-        frame.Push(GoFrame.Recovering(() => { action(arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8, arg9, arg10, arg11, arg12, arg13, arg14); }, recovers, action));
+        frame.Push(new GoFrame.DiscardingCall<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14, TResult>(action, arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8, arg9, arg10, arg11, arg12, arg13, arg14), recovers);
     }
 
     /// <summary>
@@ -557,13 +552,13 @@ public static partial class builtin
     /// <param name="frame">Registering function's frame.</param>
     public static void defer<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14, T15>(Action<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14, T15> action, T1 arg1, T2 arg2, T3 arg3, T4 arg4, T5 arg5, T6 arg6, T7 arg7, T8 arg8, T9 arg9, T10 arg10, T11 arg11, T12 arg12, T13 arg13, T14 arg14, T15 arg15, ref GoFrame frame, bool recovers = false)
     {
-        frame.Push(GoFrame.Recovering(() => action(arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8, arg9, arg10, arg11, arg12, arg13, arg14, arg15), recovers, action));
+        frame.Push(new GoFrame.ArgumentCall<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14, T15>(action, arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8, arg9, arg10, arg11, arg12, arg13, arg14, arg15), recovers);
     }
 
     /// <summary>Registers a deferred call to a value-returning function, discarding the result.</summary>
     public static void defer<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14, T15, TResult>(Func<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14, T15, TResult> action, T1 arg1, T2 arg2, T3 arg3, T4 arg4, T5 arg5, T6 arg6, T7 arg7, T8 arg8, T9 arg9, T10 arg10, T11 arg11, T12 arg12, T13 arg13, T14 arg14, T15 arg15, ref GoFrame frame, bool recovers = false)
     {
-        frame.Push(GoFrame.Recovering(() => { action(arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8, arg9, arg10, arg11, arg12, arg13, arg14, arg15); }, recovers, action));
+        frame.Push(new GoFrame.DiscardingCall<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14, T15, TResult>(action, arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8, arg9, arg10, arg11, arg12, arg13, arg14, arg15), recovers);
     }
 
     /// <summary>
@@ -605,12 +600,12 @@ public static partial class builtin
     /// <param name="frame">Registering function's frame.</param>
     public static void defer<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14, T15, T16>(Action<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14, T15, T16> action, T1 arg1, T2 arg2, T3 arg3, T4 arg4, T5 arg5, T6 arg6, T7 arg7, T8 arg8, T9 arg9, T10 arg10, T11 arg11, T12 arg12, T13 arg13, T14 arg14, T15 arg15, T16 arg16, ref GoFrame frame, bool recovers = false)
     {
-        frame.Push(GoFrame.Recovering(() => action(arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8, arg9, arg10, arg11, arg12, arg13, arg14, arg15, arg16), recovers, action));
+        frame.Push(new GoFrame.ArgumentCall<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14, T15, T16>(action, arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8, arg9, arg10, arg11, arg12, arg13, arg14, arg15, arg16), recovers);
     }
 
     /// <summary>Registers a deferred call to a value-returning function, discarding the result.</summary>
     public static void defer<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14, T15, T16, TResult>(Func<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14, T15, T16, TResult> action, T1 arg1, T2 arg2, T3 arg3, T4 arg4, T5 arg5, T6 arg6, T7 arg7, T8 arg8, T9 arg9, T10 arg10, T11 arg11, T12 arg12, T13 arg13, T14 arg14, T15 arg15, T16 arg16, ref GoFrame frame, bool recovers = false)
     {
-        frame.Push(GoFrame.Recovering(() => { action(arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8, arg9, arg10, arg11, arg12, arg13, arg14, arg15, arg16); }, recovers, action));
+        frame.Push(new GoFrame.DiscardingCall<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14, T15, T16, TResult>(action, arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8, arg9, arg10, arg11, arg12, arg13, arg14, arg15, arg16), recovers);
     }
 }

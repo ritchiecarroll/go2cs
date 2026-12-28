@@ -23,7 +23,7 @@ namespace go2cs.Tests;
 /// local method further down, rather than guess: forwarding to the foreign member built and printed the wrong value
 /// when the hidden member was the deeper one. The walk reads an embed by its resolved type, so a generic embed and an
 /// alias embed rank and refuse the same way; and two foreign members, neither of whose hidden depth can be read, are
-/// refused. docs/KnownIssues.md discloses the refusal; the behavioral guard for the ranked cases is
+/// refused, unless the struct holds the member itself. docs/KnownIssues.md has the refusal among the older versions; the behavioral guard for the ranked cases is
 /// PromotedThroughExportedForeignEmbed's Shallow, A3, A6 and A9 arms.
 /// </summary>
 [TestClass]
@@ -129,6 +129,10 @@ public class ForeignHiddenDepthRankTests
 
         [assembly: GoImplement<global::go.example.main_package.Shallow, global::go.example.lib_package.Decoder>(Pointer = true)]
         [assembly: GoImplement<global::go.example.main_package.Unranked, global::go.example.lib_package.Decoder>(Pointer = true)]
+        [assembly: GoImplement<global::go.example.main_package.Said, global::go.example.lib_package.Decoder>]
+        [assembly: GoImplement<global::go.example.main_package.Said, global::go.example.lib_package.Decoder>(Pointer = true)]
+        [assembly: GoImplement<global::go.example.main_package.Forwarded, global::go.example.lib_package.Decoder>]
+        [assembly: GoImplement<global::go.example.main_package.Forwarded, global::go.example.lib_package.Decoder>(Pointer = true)]
         [assembly: GoImplement<global::go.example.main_package.Plain, global::go.example.lib_package.Decoder>(Pointer = true)]
         [assembly: GoImplement<global::go.example.main_package.ShallowGeneric, global::go.example.lib_package.Decoder>(Pointer = true)]
         [assembly: GoImplement<global::go.example.main_package.ShallowAlias, global::go.example.lib_package.Decoder>(Pointer = true)]
@@ -183,6 +187,24 @@ public class ForeignHiddenDepthRankTests
                 /*embed*/ public global::go.example.lib_package.Far Far;
                 /*embed*/ public M M;
             }
+
+            // The same embeds, and the struct has the answer: a method of its own, and the forwarder that the converter
+            // writes from Go's selection.
+            public partial struct Said
+            {
+                /*embed*/ public global::go.example.lib_package.Far Far;
+                /*embed*/ public M M;
+            }
+
+            public static long Decode(this Said s) => 3;
+
+            public partial struct Forwarded
+            {
+                /*embed*/ public global::go.example.lib_package.Far Far;
+                /*embed*/ public M M;
+            }
+
+            [global::go.GoPromoted(Depth = 2)] public static long Decode(this Forwarded recv) => recv.Far.Decode();
 
             public partial struct Plain
             {
@@ -414,6 +436,24 @@ public class ForeignHiddenDepthRankTests
         StringAssert.Contains(refusals[0].GetMessage(), "'Decode'", "the refusal names the member");
         StringAssert.Contains(refusals[0].GetMessage(), "through 'Far'", "the refusal names the foreign embed");
         StringAssert.Contains(refusals[0].GetMessage(), "through 'M.L.X'", "the refusal names the local embed it could not rank");
+    }
+
+    [TestMethod]
+    [DataRow("Said")]
+    [DataRow("Forwarded")]
+    public void AStructThatHoldsTheMemberItselfIsNotRefused(string structName)
+    {
+        // Issue 148: the walk ranked the embeds and refused, though the struct declares the method, as the refusal's own
+        // text advises, or has the forwarder the converter wrote for the one Go selects.
+        (Dictionary<string, string> sources, ImmutableArray<Diagnostic> diagnostics) = Run();
+
+        Assert.AreEqual(0, Refusals(diagnostics, structName).Count, $"{structName} is not refused");
+
+        string pointer = PointerAdapter(sources, structName);
+        string value = ValueAdapter(sources, structName);
+
+        foreach (string embed in new[] { "Far", "M" })
+            Assert.IsFalse(pointer.Contains($"m_box.Value.{embed}.") || value.Contains($"this.{embed}."), $"{structName}: the member is the struct's own, not {embed}'s\n{pointer}\n{value}");
     }
 
     [TestMethod]

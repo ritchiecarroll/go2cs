@@ -36,9 +36,10 @@ public partial interface IArray<T>
         if (count <= 0 || GoZeroSizeFacts<T>.IsZeroSize)
             return;
 
-        Span<T> from = source is slice<T> { IsNativeStructWindow: true } window ? window.NativeStructValues() : ((IArray<T>)source).ToSpan();
-
-        GoElementCopy.CopyInto<T>(from[..(int)count], ToSpan()[..(int)count]);
+        if (source is slice<T> { IsNativeStructWindow: true } window)
+            GoElementCopy.CopyInto<T>(window.NativeStructValues().AsSpan(0, (int)count), builtin.SpanOf(this, count));
+        else
+            builtin.CopyElements((IArray<T>)source, this, count);
     }
 }
 

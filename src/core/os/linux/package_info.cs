@@ -116,7 +116,7 @@ using static go.os_package;
 [assembly: GoPositionMap("os/executable_procfs.go", "executable_procfs.cs", "ABMegoKkpKS4")]
 [assembly: GoPositionMap("os/file.go", "file.cs", "AD5+oAAIEpKSAB5IgraCAAIkAA8C7OKClILuAAgCgqaCtoKCgoKUgoKU6MKClIKClAAHEqIAChaCrPKClIKClIKmlIKmpp4ACQKClIKmgraCgoKClIKClKjCgpSCgpQABxKiAAoWggAGEPKClIKClIKUqqKCrLKCmIK4gpSCgriokoKClKqigoKUgoKCgpSUlIKCgqauwgACEuIAAhTygoKClJSmmrKCAAIS4gACENKqooKUAAYUsoKUgoKClAACGAAJAgAWIAANApSkgoLIgoKUtoKClLaCgoKClIKCyAAOIAANApSkgoLIgoKUtoKClLaCgoKClIKCyAAOFgAIApKktKSCpqSklAACKgARAJiQAAE0ABgCrsIAAhLi6qKClAADKAARAgACKAARAgAJFIKCgpSCyoKUrsKCgpSCgpSUlKqigoKUgoKUlJSmgoKClIKUgpSmgoKClIKUgpSmgoKClOiSgpSCgpSClK7CgoKUpKaCgpQAAhDSmrKClJS4gqaCgoKCgoKU3IKCAAQU0oKClIKClA==", "329-331:1", "", "", "982:17")]
 [assembly: GoPositionMap("os/file_open_unix.go", "file_open_unix.cs", "AAwcgoI=")]
-[assembly: GoPositionMap("os/file_posix.go", "file_posix.cs", "ABAo4oKUqtKCgqzigoKq0oKCqtKCgqiygoKUgpSCpqiSgoaClOiygpSClAACFPKGgpQAAhLihoKUAAYQ8oKUgpTs0oKUgpTs0oKUgpQAAhTygoKUpoKCgoKUpoKCrNKAgqSClIKCgqbokoKU6JKClOiSgpSqooKUAAIU8oKCgsySgoKC", "79-81:1;107-109:1;123-125:1;190-196:1")]
+[assembly: GoPositionMap("os/file_posix.go", "file_posix.cs", "ABAo4oKUqtKCgqzigoKq0oKCqtKCgqiygoKUgpSCpqiSgoaClOiygpSSlAACFPKGgpQAAhLihoKUAAYQ8oKUgpTs0oKUgpTs0oKUgpQAAhTygoKUpoKCgoKUpoKCrNKAgqSClIKCgqbokoKU6JKClOiSgpSqooKUAAIU8oKCgsySgoKC", "79-81:1;107-109:1;123-125:1;190-196:1")]
 [assembly: GoPositionMap("os/file_unix.go", "file_unix.cs", "ABYskqaCggAIEoKClIKCpoaClAAQJLKCAAcQgqaokoKCpoKClIKCAAIaAAoCgqYAGDSyAAoUAAkUgqSChgAHEILugtqCuJSClIKClAAKFoKCuIKmutKCAAgUooKCgri8goKUgriCyoKmkoKmgqqCgpSCpoKmgoKmooKUgpSCgoKUuIKu8qaUgoKssoaClKrqhoKUhoIACxiClAAKBoKCgoKUpqqihoKUrsKGgpSmgoKCkraClIKUggALGIKClIKClKaCpqIABxCCpoKCpoKC", "46-48:1;169-171:1;260-263:1;290-293:1;346-348:1;362-364:1;368-370:2;405-407:1;419-421:1;431-433:1")]
 [assembly: GoPositionMap("os/getwd.go", "getwd.cs", "ABg0AAsCyoKqooKCgoKUgoIABxCCyoLKgoKCuIKCgoKCgtyClJSC3IKCgpSCgqaCgoLKgpSUgoKCgsqCgoKClIKmuIKClA==")]
 [assembly: GoPositionMap("os/path.go", "path.cs", "AA0mAAgEgoKClAAHEIKClIKUgsqCgoLKgqaCgpSUAAIQ0qiSgpSClA==")]
@@ -176,7 +176,7 @@ public static partial class os_package
     internal partial struct newFileKind {}
     internal partial struct noReadFrom {}
     internal partial struct noWriteTo {}
-    [GoBoxViews] internal partial struct processHandle {}
+    internal partial struct processHandle {}
     internal partial struct rawConn {}
     internal partial struct readdirMode {}
     internal partial struct root {}

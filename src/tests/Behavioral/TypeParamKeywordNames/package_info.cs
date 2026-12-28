@@ -10,6 +10,9 @@
 // importing type aliases at a namespace level.
 
 // <ImportedTypeAliases>
+global using libꓸFrom = go.TypeParamKeywordNames.lib_package.Δfrom;
+global using libꓸNotInt = go.TypeParamKeywordNames.lib_package.Δnot<nint>;
+global using libꓸRune = go.TypeParamKeywordNames.lib_package.Δrune;
 // </ImportedTypeAliases>
 
 using go;
@@ -42,6 +45,7 @@ using System.Runtime.CompilerServices;
 [assembly: GoImplement<bell, go.TypeParamKeywordNames.lib_package.Eventer<@string>>]
 [assembly: GoImplement<click, namer>]
 [assembly: GoImplement<counter, source<nint>>(Pointer = true)]
+[assembly: GoImplement<holder, getter>]
 [assembly: GoImplement<id, ordered<id>>]
 [assembly: GoImplement<id, stringer>]
 [assembly: GoImplement<left<nint, @string>, either<nint, @string>>]
@@ -53,6 +57,9 @@ using System.Runtime.CompilerServices;
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
 [assembly: GoFieldAccess(typeof(go.TypeParamKeywordNames.lib_package.Stream<,>))]
+[assembly: GoFieldAccess(typeof(go.TypeParamKeywordNames.lib_package.Δclosed<>))]
+[assembly: GoFieldAccess(typeof(go.TypeParamKeywordNames.lib_package.Δnint<>))]
+[assembly: GoFieldAccess(typeof(go.TypeParamKeywordNames.lib_package.Δrune))]
 [assembly: GoFieldAccess(typeof(node<>))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
@@ -65,7 +72,8 @@ using System.Runtime.CompilerServices;
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("containers.go", "containers.cs", "ABMokqD+goC2ogAMCIKKiIKCooKSgoKCkpiUgqCSyqKilKaCysKClKaippCUgoKUAAgSsoKCgpSCgqaCgpSUAAgM+JCCwoKU1oKCkpKClIKCgoKCgoKCgoKCgpSCgpSkkpKCkoKAkoKC", "29-29:1;51-60:1;63-63:2;114-118:1;153-153:1;154-154:2;164-169:3;175-175:4", "", "71=Invoke/1/1/3", "", "146:53,147:9")]
 [assembly: GoPositionMap("forms.go", "forms.cs", "AAoWlLD+lKLCqNKCgoKCooKClJSigpSCgoKClISClIKUgqaCpKSklIKU/tKClAAIDpSigoKUAAwWlLKCguqUwoKigqYADByUgoKCgpQAChLCgpSCpqKCgpSSugAJDICApKKClKaCgpKCgoKCgoKCgoKCgoCAgIKCkIKCgoKCgoI=", "33-39:1;173-173:1;179-179:1;195-195:1;195-195:2;199-199:3;201-201:4;203-203:5;208-210:6;215-215:7;215-215:8")]
-[assembly: GoPositionMap("main.go", "main.cs", "ABUwooKC2pSUooKCgoCSpqCk0pTSlOKU4pTClOKU4pQACwKksNSCgpSCgoKSgoKCgoKCgpKSgoKC", "40-40:1;76-76:1")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABUwooKC2pSUooKCgoCSpqCk0pTSlOKU4pTClOKU4pQACwKksNSCgpSCgoKSgoKCgoKCgpKSgoKCkg==", "40-40:1;76-76:1")]
+[assembly: GoPositionMap("words.go", "words.cs", "ABcqgoKCsoKAkoKCgoKCkICSgoKCgpTUtKQ=", "26-26:1;32-32:2")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -84,6 +92,7 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial interface either<Δin, Δout> {}
+    internal partial interface getter {}
     internal partial interface namer {}
     internal partial interface number<ΔT> {}
     internal partial interface ordered<Δlock> {}
@@ -96,11 +105,12 @@ public static partial class main_package
     internal partial struct click {}
     internal partial struct conf {}
     internal partial struct counter {}
+    internal partial struct holder {}
     internal partial struct id {}
     [GoValueClone("v")] internal partial struct left<Δin, Δout> {}
     internal partial struct list<Δobject> {}
     [GoValueClone("@in", "@out")] internal partial struct local_cells<Δparams, Δout> {}
-    [GoLocalName("row")] [GoValueClone("key", "val")] internal partial struct local_row<Δparams, Δout> {}
+    [GoLocalName("row", Number = 1)] [GoValueClone("key", "val")] internal partial struct local_row<Δparams, Δout> {}
     internal partial struct named<Δis, Δoperator> {}
     [GoValueClone("value")] internal partial struct node<Δobject> {}
     internal partial struct own {}
@@ -109,6 +119,7 @@ public static partial class main_package
     [GoValueClone("v")] internal partial struct tree<Δobject> {}
     internal partial struct vec<Δfixed> {}
     [GoValueClone("@object")] internal partial struct wrap<Δin> {}
+    internal partial struct Δnot {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

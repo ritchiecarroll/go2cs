@@ -37,8 +37,11 @@
 //   physHugePageSize  — the sysfs file, parsed exactly as getHugePageSize parses it (leading decimal
 //                       digits; a non-power-of-two answers 0; an unreadable file answers 0). 0 is
 //                       Go's own value when the file cannot be read, and mallocinit accepts it.
+//   auxv              — /proc/self/auxv, the vector Go's sysargs copies off the stack, without its AT_NULL pair. Its readers
+//                       are golang.org/x/sys's cpu and unix packages, through runtime.getAuxv; nil where it cannot be read,
+//                       which they take as "no vector". (2026-12-26, lane P1)
 // WHAT STAYS ZERO / UNTOUCHED (the rest of osinit and sysargs): ncpu is already Environment.ProcessorCount
-// in the converted runtime2.cs; startupRand (AT_RANDOM), secureMode (AT_SECURE), the auxv copy,
+// in the converted runtime2.cs; startupRand (AT_RANDOM), secureMode (AT_SECURE),
 // archauxv/vdsoauxv (the vDSO tables), osArchInit (a no-op on linux/amd64) and the signal-mask
 // state are not set — none of them has a reaching consumer on the rows this increment measures,
 // and each is named here so the next reader finds the boundary rather than rediscovering it.
@@ -49,6 +52,7 @@
 using System;
 using System.IO;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using @unsafe = go.unsafe_package;
 
 using System.Threading;
@@ -67,6 +71,29 @@ partial class runtime_package
     {
         physPageSize = (uintptr)(nuint)Environment.SystemPageSize;
         physHugePageSize = readTransparentHugePageSize();
+        auxv = readAuxiliaryVector();
+    }
+
+    // The words of /proc/self/auxv, tag and value in turn, up to the AT_NULL tag that ends the vector.
+    private static slice<uintptr> readAuxiliaryVector()
+    {
+        ReadOnlySpan<nuint> words;
+
+        try
+        {
+            words = MemoryMarshal.Cast<byte, nuint>(File.ReadAllBytes("/proc/self/auxv"));
+        }
+        catch (Exception)
+        {
+            return default;
+        }
+
+        int count = 0;
+
+        while (count + 1 < words.Length && words[count] != 0) // AT_NULL
+            count += 2;
+
+        return MemoryMarshal.Cast<nuint, uintptr>(words[..count]).ToArray().slice();
     }
 
     // getHugePageSize's parse, over the file the managed host CAN read: the leading decimal digits

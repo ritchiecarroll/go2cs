@@ -142,6 +142,28 @@ public class RuntimeMemmoveTests
             Assert.IsNull(src[i], $"src[{i}] after memclr");
     }
 
+    /// <summary>
+    /// A Go bool is one byte, so a count of bytes is a count of bools. The size was asked of Marshal.SizeOf, which answers 4
+    /// for a bool: eight moved were two, eight cleared were two, and eight compared were two.
+    /// </summary>
+    [TestMethod]
+    public void ABoolIsOneByte()
+    {
+        slice<bool> on = new bool[] { true, true, true, true, true, true, true, true }.slice();
+        slice<bool> off = new(8);
+        unsafe_package.Pointer at(slice<bool> bools, int index) => new(Ꮡ(bools, index));
+
+        runtime_package.GoMemmove(at(off, 0), at(on, 0), 8);
+        CollectionAssert.AreEqual(on.ToArray(), off.ToArray(), "moved");
+
+        off[6] = false;
+        Assert.IsTrue(runtime_package.GoMemequal(at(on, 0), at(off, 0), 6), "the first six are equal");
+        Assert.IsFalse(runtime_package.GoMemequal(at(on, 0), at(off, 0), 8), "the seventh differs");
+
+        runtime_package.GoMemclrNoHeapPointers(at(on, 4), 4);
+        CollectionAssert.AreEqual(new[] { true, true, true, true, false, false, false, false }, on.ToArray(), "cleared");
+    }
+
     [TestMethod]
     public void MemclrOnBytesClears()
     {

@@ -13,9 +13,9 @@
 using @checked = go.AliasKeywordPackage.checked_package;
 using @internal = go.AliasKeywordPackage.internal_package;
 using @lock = go.AliasKeywordPackage.tokens_package;
+using @partial = go.AliasKeywordPackage.partial_package;
 using @record = go.AliasKeywordPackage.record_package;
 using @union = go.AliasKeywordPackage.union_package;
-using partial = go.AliasKeywordPackage.partial_package;
 // </ImportedTypeAliases>
 
 using go;
@@ -51,9 +51,9 @@ using System.Runtime.CompilerServices;
 // <ImplicitConversions>
 [assembly: GoImplicitConv<Bools, @checked.Token>(Inverted = true, ValueType = "uint64")]
 [assembly: GoImplicitConv<Bools, @lock.Kind>(Inverted = true, ValueType = "uint64")]
+[assembly: GoImplicitConv<Bools, @partial.Part>(Inverted = true, ValueType = "uint64")]
 [assembly: GoImplicitConv<Bools, @record.Entry>(Inverted = true, ValueType = "uint64")]
 [assembly: GoImplicitConv<Bools, @union.Set>(Inverted = true, ValueType = "uint64")]
-[assembly: GoImplicitConv<Bools, partial.Part>(Inverted = true, ValueType = "uint64")]
 // </ImplicitConversions>
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
@@ -73,9 +73,9 @@ using static go.AliasKeywordPackage.flags_package;
 using @checked = go.AliasKeywordPackage.checked_package;
 using @internal = go.AliasKeywordPackage.internal_package;
 using @lock = go.AliasKeywordPackage.tokens_package;
+using @partial = go.AliasKeywordPackage.partial_package;
 using @record = go.AliasKeywordPackage.record_package;
 using @union = go.AliasKeywordPackage.union_package;
-using partial = go.AliasKeywordPackage.partial_package;
 
 [GoPackage("flags")]
 public static partial class flags_package
@@ -122,6 +122,6 @@ partial class flagsᴛBools {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @lock.Kind Lock(this Bools b, @lock.Kind k) => flags_package.Lock⁔(b, k);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @union.Set Union(this Bools b, @union.Set s) => flags_package.Union⁔(b, s);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @record.Entry Record(this Bools b, @record.Entry e) => flags_package.Record⁔(b, e);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static partial.Part Partial(this Bools b, partial.Part p) => flags_package.Partial⁔(b, p);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @partial.Part Partial(this Bools b, @partial.Part p) => flags_package.Partial⁔(b, p);
 }
 // </MethodForwarders>

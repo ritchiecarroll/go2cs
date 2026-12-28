@@ -3,7 +3,7 @@ package main
 // A slice or a string built or resized by storing its HEADER through a reinterpreted pointer: whole (`*h = o`) and a
 // field at a time (`h.Len = n`), through reflect's header types and a program's own. Every arm must change the variable
 // the header views. The store may be written at the conversion, through a pointer variable, a parameter, a receiver, a
-// captured pointer or a struct field, and the pointer may reach a function as an unsafe.Pointer from a variable's
+// captured pointer or a struct field, or through the address of the length or the capacity, and the pointer may reach a function as an unsafe.Pointer from a variable's
 // address, a struct field's address or an interface's data word, which is how json-iterator's reflect2 stores a []byte
 // field. Each arm recovers, so a failing arm prints its panic and the arms after it still run.
 
@@ -118,6 +118,16 @@ func setInLiterals(h *sliceHeader, o sliceHeader) {
 	func() { h.Len = 1 }()
 }
 
+// The literals see the pointer h is given, and h the one a literal gives it.
+func setRepointed(h, other *sliceHeader, o sliceHeader) int {
+	func() { h.Len = 1 }()
+	h = other
+	func() { *h = o }()
+	func() { h = other }()
+	h.Len--
+	return h.Len
+}
+
 func setDeferred(h *sliceHeader, o sliceHeader) { defer func() { *h = o }() }
 
 func readLen(h *sliceHeader) int { return h.Len }
@@ -198,6 +208,11 @@ func wholeStores(data []byte) {
 	try("whole, struct field", func() any { var b []byte; v := holder{header(&b)}; *v.h = from; return string(b) })
 	try("whole, captured", func() any { var b []byte; h := header(&b); func() { *h = from }(); return string(b) })
 	try("whole, captured parameter", func() any { var b []byte; setInLiterals(header(&b), from); return string(b) })
+	try("whole, in literals, repointed", func() any {
+		a, b := data[:3], data[:2]
+		n := setRepointed(header(&a), header(&b), from)
+		return fmt.Sprint(string(a), string(b), n)
+	})
 	try("whole, deferred", func() any { var b []byte; setDeferred(header(&b), from); return string(b) })
 	try("whole, swap", func() any {
 		a, b := []byte("abc"), []byte("de")
@@ -543,8 +558,189 @@ func fieldStores(data []byte) {
 	try("field, no view", func() any { h := &numHeader{}; p := &h.Len; *p = 4; h.Cap++; return *h })
 }
 
+type names []string
+
+// The header embedded in a struct laid over another struct, and that struct in a larger one.
+type embedView struct {
+	id int
+	sliceHeader
+	n int
+}
+
+func setInt(p *int, n int) { *p = n }
+
+func setCore[P ~*sliceHeader](p P, n int) { (*p).Len = n }
+
+func setCoreWhole[P ~*sliceHeader](p P, o sliceHeader) { *p = o }
+
+func setConverted[P ~*sliceHeader](p P, n int) { (*sliceHeader)(p).Len = n }
+
+// The address of the length or the capacity is that of a word of the slice variable, so a store through it is one to the
+// slice, whoever made the pointer and whatever the slice holds by then.
+func wordStores(data []byte) {
+	try("word, length", func() any { b := []byte("abc"); p := &header(&b).Len; *p = 2; return string(b) })
+	try("word, capacity", func() any {
+		b := []byte("abc")[:2]
+		h := (*reflect.SliceHeader)(unsafe.Pointer(&b))
+		p := &h.Cap
+		*p--
+		return fmt.Sprint(string(b), cap(b), h.Len, h.Cap)
+	})
+	try("word, argument", func() any {
+		b := []byte("abc")
+		h := header(&b)
+		setInt(&h.Len, 1)
+		return fmt.Sprint(string(b), h.Len)
+	})
+	try("word, the slice changes", func() any {
+		b := []byte("abc")
+		p, q := &header(&b).Len, &header(&b).Cap
+		b = make([]byte, 5, 9)
+		n, c := *p, *q
+		*p += 2
+		b = append(b, 1, 2)
+		return fmt.Sprint(n, c, len(b), *p, *q == cap(b))
+	})
+	try("word, computed", func() any {
+		b := []byte("abc")
+		*(*int)(unsafe.Add(unsafe.Pointer(&b), 8)) = 2
+		*(*int)(add(unsafe.Pointer(&b), unsafe.Offsetof(sliceHeader{}.Cap))) = 2
+		return fmt.Sprint(string(b), cap(b))
+	})
+	try("word, computed from the header", func() any {
+		b := []byte("abc")
+		h := header(&b)
+		p := (*int)(unsafe.Add(unsafe.Pointer(h), unsafe.Offsetof(h.Len)))
+		*p = 1
+		return fmt.Sprint(string(b), p == &h.Len, p == &h.Cap)
+	})
+	try("word, unsigned", func() any {
+		s := names{"a", "b", "c"}
+		n := (*uintptr)(unsafe.Add(unsafe.Pointer(&s), 8))
+		*n--
+		return fmt.Sprint(s, *n)
+	})
+	try("word, struct field and element", func() any {
+		v := second{1, []byte("abc")}
+		s := [][]string{{"a", "b"}, {"c", "d"}}
+		*(*int)(unsafe.Add(unsafe.Pointer(&v), 16)) = 2
+		*(*int)(unsafe.Add(unsafe.Pointer(&s[1]), 8)) = 1
+		return fmt.Sprint(string(v.B), s)
+	})
+	try("word, collected between", func() any {
+		p, q := func() (*int, *[]byte) { b := []byte("abc"); return &header(&b).Len, &b }()
+		runtime.GC()
+		*p = 2
+		return string(*q)
+	})
+	try("reflection, field", func() any {
+		b := []byte("abc")
+		h := (*reflect.SliceHeader)(unsafe.Pointer(&b))
+		reflect.ValueOf(h).Elem().Field(1).SetInt(2)
+		reflect.ValueOf(h).Elem().FieldByName("Cap").SetInt(2)
+		return fmt.Sprint(string(b), cap(b))
+	})
+	try("reflection, whole", func() any {
+		var b []byte
+		reflect.ValueOf(header(&b)).Elem().Set(reflect.ValueOf(*header(&data)))
+		return string(b)
+	})
+	try("reflection, string", func() any {
+		s := "hello"
+		reflect.ValueOf((*reflect.StringHeader)(unsafe.Pointer(&s))).Elem().Field(1).SetInt(4)
+		return s
+	})
+	try("type parameter, field", func() any { b := []byte("abc"); setCore(header(&b), 2); return string(b) })
+	try("type parameter, whole", func() any { var b []byte; setCoreWhole(headerPointer(header(&b)), *header(&data)); return string(b) })
+	try("type parameter, converted", func() any { b := []byte("abc"); setConverted(header(&b), 2); return string(b) })
+	try("type parameter, nil", func() any { setCore((*sliceHeader)(nil), 2); return "no panic" })
+	try("type parameter, nil converted", func() any { setConverted((*sliceHeader)(nil), 2); return "no panic" })
+	try("embedded in a viewed struct", func() any {
+		r := record{7, []byte("hello"), 9}
+		(*embedView)(unsafe.Pointer(&r)).Len = 4
+		v := (*embedView)(unsafe.Pointer(&r))
+		v.Len--
+		(*v).Cap, v.id = 3, 8
+		v.n++
+		return fmt.Sprint(r.id, string(r.b), cap(r.b), r.n, v.Len)
+	})
+	try("embedded in a viewed struct, word", func() any {
+		r := record{7, []byte("hello"), 9}
+		p, q := &(*embedView)(unsafe.Pointer(&r)).Len, &(*recordView)(unsafe.Pointer(&r)).h.Cap
+		*p, *q = 2, 3
+		return fmt.Sprint(string(r.b), cap(r.b))
+	})
+	try("embedded, no view", func() any {
+		v := &embedView{n: 1}
+		v.Len = 4
+		p := &v.Cap
+		*p = 5
+		return fmt.Sprint(v.Len, v.Cap, v.n)
+	})
+}
+
+// received stores into a header's field by the receive of a select's clause.
+func received(data []byte) {
+	lens, words := make(chan int, 4), make(chan unsafe.Pointer, 2)
+
+	try("select: a slice's length", func() any {
+		b := data[:5]
+		h := header(&b)
+		lens <- 2
+		select {
+		case h.Len = <-lens:
+		}
+		return string(b)
+	})
+	try("select: length, then capacity with ok", func() any {
+		b := data[:5]
+		h := header(&b)
+		ok := false
+		lens <- 3
+		lens <- 4
+		select {
+		case h.Len = <-lens:
+		default:
+		}
+		select {
+		case h.Cap, ok = <-lens:
+		default:
+		}
+		return fmt.Sprint(string(b), cap(b), ok)
+	})
+	try("select: a string's length", func() any {
+		s := "abcdef"
+		h := (*stringHeader)(unsafe.Pointer(&s))
+		lens <- 3
+		select {
+		case h.Len = <-lens:
+		case <-words:
+		}
+		return s
+	})
+	try("select: a slice's data", func() any {
+		b := data[:2:2]
+		words <- unsafe.Pointer(&data[3])
+		select {
+		case header(&b).Data = <-words:
+		}
+		return string(b)
+	})
+	try("select: an interface's data", func() any {
+		var v any = 1.5
+		e := (*eface)(unsafe.Pointer(&v))
+		words <- dataWord(2.5)
+		select {
+		case e.data = <-words:
+		}
+		return v
+	})
+}
+
 func main() {
 	data := []byte("hi there")
 	wholeStores(data)
 	fieldStores(data)
+	wordStores(data)
+	received(data)
 }

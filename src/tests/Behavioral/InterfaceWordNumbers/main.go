@@ -274,3 +274,6 @@ func stored(m map[string]int, nm namedMap, c chan int, f func() int) {
 	named := reflect.ValueOf(c).Convert(reflect.TypeOf(namedChan(nil))).Interface().(namedChan)
 	fmt.Println("reflect:", toNamed["stored"], cap(named) == cap(c))
 }
+
+// directions asks reflect for these two map types. A Native AOT program makes only the map types that its code names.
+var _, _ any = map[int]namedChan{}, map[int]recvChan{}

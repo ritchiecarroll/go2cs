@@ -84,11 +84,11 @@ public static partial class crypto_package
     // <TypeAccessibility>
     public partial interface Decapsulator {}
     public partial interface Decrypter {}
-    [GoLocalName("DecrypterOpts")] public partial interface DecrypterOptsᴅ {}
+    [GoLocalName("DecrypterOpts", Stored = typeof(object))] public partial interface DecrypterOptsᴅ {}
     public partial interface Encapsulator {}
     public partial interface MessageSigner {}
-    [GoLocalName("PrivateKey")] public partial interface PrivateKeyᴅ {}
-    [GoLocalName("PublicKey")] public partial interface PublicKeyᴅ {}
+    [GoLocalName("PrivateKey", Stored = typeof(object))] public partial interface PrivateKeyᴅ {}
+    [GoLocalName("PublicKey", Stored = typeof(object))] public partial interface PublicKeyᴅ {}
     public partial interface Signer {}
     public partial interface SignerOpts {}
     public partial struct Hash {}

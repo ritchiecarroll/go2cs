@@ -1,0 +1,2 @@
+# module-path	nuget-id	status	source-repo	registered	contact
+github.com/stretchr/objx	nugetgo.github.com.stretchr.objx	community	https://github.com/ritchiecarroll/objx-cs	2026-12-26	ritchiecarroll

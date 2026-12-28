@@ -146,6 +146,16 @@ internal static void main() {
         return fmt.Sprint((uintptr)np, " ", @unsafe.Pointer.FromPinnedBox<pair>(np) == nil, " ",
             (uintptr)n2, " ", @unsafe.Pointer.FromPinnedBox<pair>(n2) == nil, " ", @unsafe.Pointer.FromPinnedBox<pair>(new P2(ppʗ9)) == @unsafe.Pointer.FromPinnedBox(ppʗ9));
     });
+    var ppʗ10 = pp;
+    @try("14 the box of a P in any", [GoFunc("main.func14")] () => {
+        var seen = new map<any, nint>{[((ж<pair>)(p1(ppʗ10))).OrTypedNil()] = 1};
+        seen[((ж<pair>)(new P2(ppʗ10))).OrTypedNil()]++;
+        var evalᴛ3 = p1(ppʗ10);
+        var evalᴛ4 = p1(nil);
+        return fmt.Sprintf("%d %T %T"u8, seen[ppʗ10.OrTypedNil()], ((ж<pair>)(evalᴛ3)).OrTypedNil(), ((ж<pair>)(evalᴛ4)).OrTypedNil());
+    });
 }
+
+internal static P p1(P p) { return p; }
 
 } // end main_package

@@ -221,21 +221,21 @@ internal static partial void plain(row r, ж<box> b, slot s) {
     r = r.ΔClone();
 
     var rʗ1 = r.ΔClone();
-    fmt.Println(((any)(() => rʗ1.Name()))._ᶠ<Func<@string>>()(), ((any)b.Name)._ᶠ<Func<@string>>()(), ((any)s.Name)._ᶠ<Func<@string>>()());
+    fmt.Println(((any)([GoWrapper("row.Name-fm")] () => rʗ1.Name()))._ᶠ<Func<@string>>()(), ((any)b.Name)._ᶠ<Func<@string>>()(), ((any)s.Name)._ᶠ<Func<@string>>()());
     var rʗ2 = r.ΔClone();
 
-    var (ᴛ7, ᴛ8) = ((any)((Funcꓸꓸꓸ<@string, nint, (@string, nint)>)((@string p1, params ꓸꓸꓸnint p2) => rʗ2.Log(p1, p2))))._ᶠ<Funcꓸꓸꓸ<@string, nint, (@string, nint)>>()("-", 1, 2);
+    var (ᴛ7, ᴛ8) = ((any)((Funcꓸꓸꓸ<@string, nint, (@string, nint)>)([GoWrapper("row.Log-fm")] (@string p1, params ꓸꓸꓸnint p2) => rʗ2.Log(p1, p2))))._ᶠ<Funcꓸꓸꓸ<@string, nint, (@string, nint)>>()("-", 1, 2);
     fmt.Println(ᴛ7, ᴛ8);
     var rʗ3 = r.ΔClone();
-    fmt.Println(logged((@string p1, params ꓸꓸꓸnint p2) => rʗ3.Log(p1, p2)), logged(b.Log), logged(s.Log));
+    fmt.Println(logged([GoWrapper("row.Log-fm")] (@string p1, params ꓸꓸꓸnint p2) => rʗ3.Log(p1, p2)), logged(b.Log), logged(s.Log));
     var rʗ4 = r.ΔClone();
-    fmt.Println(((Func<@string>)(() => rʗ4.Name()))(), ((Func<@string>)(b.Name))(), ((Func<@string>)(s.Name))());
+    fmt.Println(((Func<@string>)([GoWrapper("row.Name-fm")] () => rʗ4.Name()))(), ((Func<@string>)(b.Name))(), ((Func<@string>)(s.Name))());
     var rʗ5 = r.ΔClone();
-    var evalᴛ1 = ((Func<@string>)(() => rʗ5.Name())) != nil;
+    var evalᴛ1 = ((Func<@string>)([GoWrapper("row.Name-fm")] () => rʗ5.Name())) != nil;
     var evalᴛ2 = ((Func<@string>)(b.Name)) == nil;
     var evalᴛ3 = nil != ((Func<@string>)(s.Name));
     var rʗ6 = r.ΔClone();
-    fmt.Println(evalᴛ1, evalᴛ2, evalᴛ3, ((Func<@string>)((() => rʗ6.Name()))) != nil, ((any)b.Name) != nil);
+    fmt.Println(evalᴛ1, evalᴛ2, evalᴛ3, ((Func<@string>)(([GoWrapper("row.Name-fm")] () => rʗ6.Name()))) != nil, ((any)b.Name) != nil);
 }
 
 partial interface setter<T> {
@@ -275,7 +275,7 @@ internal static void main() {
     fmt.Println(flow.SameScores(new map<@string, nint>{["a"] = -1}, new map<@string, nint>{["a"] = 0}), flow.SameScores(default, new map<@string, nint>{["a"] = 0}));
 
     var rows = slice<row>([new("a", array<nint>([1, 2])), new("b", array<nint>([3, 4]))]);
-    var (names, logs) = flow.Names(rows);
+    var (names, logs) = flow.Names<row, flow.SlotΔshapeDyn<row>>(rows);
     rows[0].cells[0] = 100;
     rows[1].name = "changed";
     rows[1].cells[0] = 200;
@@ -287,7 +287,7 @@ internal static void main() {
     kr.values(new row("other", array<nint>([9, 10])));
 
     var list = slice<ж<box>>([Ꮡ(new box("one")), Ꮡ(new box("two"))]);
-    var (bnames, _) = flow.Names(builtin.widen<ж<box>, flow.Slot>(list, elemᴛ0 => new boxжSlot(elemᴛ0)));
+    var (bnames, _) = flow.Names<ж<box>, flow.SlotΔshapeDyn<ж<box>>>(list);
     list[0].label = "renamed";
     fmt.Println(bnames[0](), bnames[1]());
     var kb = Ꮡ(new keep<ж<box>, boxжslotΔshape>(slot: Ꮡ(new box("slot")), all: list));
@@ -308,7 +308,7 @@ internal static void main() {
             fmt.Println("recovered", recover() != nil);
         }, ref ᒐ);
         flow.Slot none = default;
-        (_, _) = flow.Names(slice<flow.Slot>([none]));
+        (_, _) = flow.Names<flow.Slot, flow.SlotΔshapeOf<flow.Slot>>(slice<flow.Slot>([none]));
         fmt.Println("not reached");
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
 
