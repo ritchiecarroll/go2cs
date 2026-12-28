@@ -862,30 +862,6 @@ Tracked in [#70](https://github.com/ritchiecarroll/go2cs/issues/70).
      address beside runtime.GC() in a loop, no pointer kept: the number changed in 23 of 60 runs, with the sharing switched
      off in 0 of 60, with the released 1.26.12.1 in 1 of 24. With the pointer kept, 0 of 80 runs. -->
 
-## <a id="unique-make-takes-a-value-that-go-cannot-hash-and-slows-down-with-each-new-one"></a>`unique.Make` takes a value that Go cannot hash, and slows down with each new one {#unique-make-takes-a-value-that-go-cannot-hash-and-slows-down-with-each-new-one}
-
-**Symptom.** Two, with one cause.
-- A value that holds a slice, a map or a func in an interface gets a handle, with no message. Go panics:
-
-  ```go
-  unique.Make[any]([]int{1}) // panic: runtime error: hash of unhashable type []int
-  ```
-
-- Each new value takes longer than the one before. The first 10,000 different ints take about 20 seconds; Go makes 100,000 in
-  a fifth of a second. A few hundred different values take a fraction of a second.
-
-**Cause.** The map behind `unique` gives every value the same hash, so it looks through all of them, and never asks whether the
-value can be hashed.
-
-**Workaround.** Where there are many values, keep them in a map of your own: `m[v]`, with `m` a `map[T]*T`, gives one pointer for
-equal values, and a map refuses what Go cannot hash. Unlike `unique`, it keeps a value until you delete it.
-
-Tracked in [#213](https://github.com/ritchiecarroll/go2cs/issues/213).
-<!-- 2026-12-27 (C3). Run on linux-x64 beside go1.26.12 with the released converters and packages of 1.26.11.1 and 1.26.12.1, the loop of
-     10,000 with the union of 1.26.12.2 at 96f2d87eba. 1.26.11.1 panics for [1]any{func() {}}, with another message. Handles are right for
-     equal and unequal values, zeros, NaN and structs. Cause, read: the Hasher that synthesizeMapType installs in
-     src/core/internal/abi/type_impl.cs answers the seed. Go's unique has a map of its own (canonmap.go), which uses it. -->
-
 ## <a id="a-large-array-pointer-over-a-slice-of-another-type-kept-in-a-variable-cannot-be-sliced"></a>A large array pointer over a slice of another type, kept in a variable, cannot be sliced {#a-large-array-pointer-over-a-slice-of-another-type-kept-in-a-variable-cannot-be-sliced}
 
 **Symptom.** For `data` a `[]byte`, `p := (*[1 << 29]uint16)(unsafe.Pointer(&data[0]))` converts, and `p[:n]` then panics
@@ -12066,3 +12042,32 @@ at functions, variables and types there, and not at methods.
 **Workaround on 1.26.12.2 or earlier.** Give the struct or the interface a name in its package.
 <!-- 2026-12-27 (C3, J502, found by P3 in the third form). Run on linux-x64 beside go1.26.12 with the released converter and packages of
      1.26.12.1: all three as described. Guards: row MethodsWithUnnamedTypes, TestAWitnessNamesTheLiftOfAForeignMethod. -->
+
+## <a id="unique-make-takes-a-value-that-go-cannot-hash-and-slows-down-with-each-new-one"></a>With go2cs 1.26.12.2 or earlier, `unique.Make` takes a value that Go cannot hash, and slows down with each new one {#unique-make-takes-a-value-that-go-cannot-hash-and-slows-down-with-each-new-one}
+
+**Symptom.** Two, with one cause.
+- A value that holds a slice, a map or a func in an interface got a handle, with no message. Go panics:
+
+  ```go
+  unique.Make[any]([]int{1}) // panic: runtime error: hash of unhashable type []int
+  ```
+
+- Each new value took longer than the one before. The first 10,000 different ints took about 20 seconds; Go makes 100,000 in
+  a fifth of a second. A few hundred different values took a fraction of a second.
+
+**Cause.** The map behind `unique` gave every value the same hash, so it looked through all of them, and never asked whether the
+value can be hashed.
+
+**Fixed in the release after 1.26.12.2.** 100,000 different ints take 4 to 6 seconds there, in even time for each. That is still about 20 times
+as long as in Go.
+
+**Workaround on 1.26.12.2 or earlier.** Where there are many values, keep them in a map of your own: `m[v]`, with `m` a `map[T]*T`, gives one pointer for
+equal values, and a map refuses what Go cannot hash. Unlike `unique`, it keeps a value until you delete it.
+
+Tracked in [#213](https://github.com/ritchiecarroll/go2cs/issues/213).
+<!-- 2026-12-27 (C3). Run on linux-x64 beside go1.26.12 with the released converters and packages of 1.26.11.1 and 1.26.12.1, the loop of
+     10,000 with the union of 1.26.12.2 at 96f2d87eba. 1.26.11.1 panics for [1]any{func() {}}, with another message. Handles are right for
+     equal and unequal values, zeros, NaN and structs. Cause, read: the Hasher that synthesizeMapType installs in
+     src/core/internal/abi/type_impl.cs answers the seed. Go's unique has a map of its own (canonmap.go), which uses it.
+     2026-12-28 (C3): both seen again with the published 1.26.12.2 (4,000 ints in 2.3 seconds). Cured: newCanonMap in
+     src/core/unique/canonmap_impl.cs hashes a key as a map of the program does. Guard: row UniqueMakeHashes. -->
