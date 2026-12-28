@@ -57,11 +57,10 @@ namespace go;
 /// nothing. The box compares each fresh materialization against what it last handed out and panics naming the class on
 /// its NEXT access; a box never accessed again says nothing. A WHOLE store (<c>*hdr = h</c>) reaches the box as a
 /// <c>ref</c> too, so the converter emits <see cref="HeaderStore"/> for it, which commits as the setter does.</item>
-/// <item>(L2) An INCONSISTENT header (a nil Data with a non-zero Cap, Len above Cap, a Cap past the backing) is HELD:
-/// the header reads back its own words, and the variable keeps its last consistent slice until a later store makes the
-/// header consistent. Go shows the broken words in the variable too; a read of the variable in between differs from
-/// Go. A Len that fits under a Cap that does not is held too, but the variable gets the slice with the capacity that is
-/// there. The runtime's addrRanges stores Cap before Data, and its writers stay hand-owned at the write
+/// <item>(L2) An INCONSISTENT header (a nil Data with a non-zero Cap, Len above Cap, a Cap past the backing) is HELD: the
+/// header reads back its own words, and the variable keeps its last consistent slice until a later store makes the header
+/// consistent. Under a Cap past the backing alone it shows the elements, with the capacity that is there. Go shows the broken
+/// words in the variable too. The runtime's addrRanges stores Cap before Data, and its writers stay hand-owned at the write
 /// (<c>runtime/mranges_impl.cs</c>, re-basing over <see cref="slice{T}.OverNativeMemory(nuint, nint, nint)"/>).</item>
 /// <item>(L3) A Data that names neither an array's element nor native memory (a heap box, a field, an order token), or an
 /// element of another type where either type holds references, is refused by name at the store, never approximated.</item>

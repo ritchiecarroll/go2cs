@@ -11917,7 +11917,7 @@ The commit has three limits, each stated by golib rather than hidden:
 - A store through the address of a field, such as `p := &hdr.Len; *p = n`, commits nothing, and the next access
   of the header panics naming it. A `ref` to such a field does not compile.
 - A header that does not yet describe a valid slice, such as `Len` above `Cap`, is held, and the variable
-  keeps its last valid value until a later store makes the header valid.
+  keeps its last valid value until a later store makes the header valid. Under a `Cap` larger than the memory it shows the elements.
 - A `Data` that names neither an element of the slice's own element type nor native memory is refused by
   name, as a Go panic, at the store.
 
