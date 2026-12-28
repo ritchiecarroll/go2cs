@@ -4824,12 +4824,12 @@ func (v *Visitor) shapeWitnessPairDecl(pair shapeWitnessPair) string {
 
 			if implementation, isMethod := found.(*types.Func); isMethod {
 				forwardName = getMethodName(implementation, method.Name())
-				target = v.shapeWitnessPromotionTarget(pair, implementation, index)
+				target = shapeWitnessNilCheckedTarget(v.shapeWitnessPromotionTarget(pair, implementation, index), pair, implementation, index)
 
 				// `self.Value()` on a pointer to a func type calls the func (getMethodName), so a method Value declared
 				// on the func type itself, which keeps its name, is called on the func.
 				if pair.pointer && forwardName == "Value" && isFuncTypeMethod(implementation) {
-					target = "(~self)"
+					target = "(~" + target + ")"
 				}
 			}
 		}

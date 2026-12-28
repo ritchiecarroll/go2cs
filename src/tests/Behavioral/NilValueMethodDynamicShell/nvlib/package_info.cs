@@ -39,6 +39,11 @@ using System.Runtime.CompilerServices;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement(typeof(FG<>), typeof(Shower))]
+[assembly: GoImplement<D, Shower>]
+[assembly: GoImplement<P, Shower>(Pointer = true)]
+[assembly: GoImplement<T, Shower>(Pointer = true)]
+[assembly: GoImplement<T, Shower>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -52,7 +57,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("lib.go", "lib.cs", "AAoUlNjYoKQ=")]
+[assembly: GoPositionMap("lib.go", "lib.cs", "AAoUlNjYoKTaooKU7JA=")]
 // </GoSourcePositionMaps>
 
 namespace go.go;
@@ -69,8 +74,10 @@ public static partial class nilvaluelib_package
     // via declarations below.
 
     // <TypeAccessibility>
+    public partial interface Shower {}
     public partial struct D {}
     [GoValueClone("v")] public partial struct FG<E> {}
+    public partial struct P {}
     public partial struct T {}
     // </TypeAccessibility>
 
@@ -93,6 +100,7 @@ public static partial class nilvaluelib_package
 
 // <MethodHolders>
 [GoMethodHost(typeof(nilvaluelib_package.FG<>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class nilvaluelibᴛFG;
+[GoMethodHost(typeof(nilvaluelib_package.P)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class nilvaluelibᴛP;
 [GoMethodHost(typeof(nilvaluelib_package.T)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class nilvaluelibᴛT;
 // </MethodHolders>
 
@@ -103,6 +111,9 @@ public static partial class nilvaluelib_package
 // <MethodForwarders>
 partial class nilvaluelibᴛFG {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Show<E>(this FG<E> f) => nilvaluelib_package.Show⁔<E>(f);
+}
+partial class nilvaluelibᴛP {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Show(this ж<P> Ꮡp) => nilvaluelib_package.Show⁔(Ꮡp);
 }
 partial class nilvaluelibᴛT {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Show(this T t) => nilvaluelib_package.Show⁔(t);

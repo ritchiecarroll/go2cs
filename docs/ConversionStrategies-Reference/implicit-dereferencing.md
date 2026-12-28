@@ -51,6 +51,8 @@ Every route by which an interface calls a value method through the `*T` it holds
 pointer adapter, for a conversion written in the source, reads the pointee of a method `T` declares through
 `GoReflect.ValueMethodRecv`, whether `T` is the package's own type or another package's (`time.Time` through
 `fmt.Stringer`), and names the method as Go does (`event`, not the C# escape `@event`).
+A type parameter whose argument is a `*T` reaches the method the same way: the generated constraint proxy and the
+pointer's shape witness in `package_info.cs` call it on `GoReflect.ValueMethodRecv(self, "Name")`.
 The two interface shells built at run time, for a type assertion or type switch from
 `any`, do the same: go2cs-gen's typed shell reads the pointee through
 `GoReflect.ValueMethodPointee` with the method its binder bound, and golib's object shell (the Native AOT tier,

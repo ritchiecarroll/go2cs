@@ -2803,6 +2803,10 @@ type at the call, as it can when the conversion and the call are in one function
 and prints the nil-pointer text instead, so Go's message depends on its optimizer. A call in another function, such
 as one taking the interface as a parameter that Go does not inline, prints the wrapper's text in both programs.
 
+In a generic function it is the other way round with go2cs 1.26.12.2 or earlier: for a nil `*T` given to
+`func show[S I](v S) { v.M() }`, Go prints the `value method ...` text and the converted program the nil-pointer
+text. The release after 1.26.12.2 prints Go's text there.
+
 **Workaround.** Test a recovered panic as a `runtime.Error` rather than by its text.
 
 Tracked in [#208](https://github.com/ritchiecarroll/go2cs/issues/208).
@@ -2817,7 +2821,13 @@ Tracked in [#208](https://github.com/ritchiecarroll/go2cs/issues/208).
      Pinned by NilValueMethodDynamicShell (routes 1 and 2; its nvlib sibling package and time.Time for a foreign
      struct), NilPointerValueReceiverCall (route 1), GolibTests NilValueMethodShellTests (route 3) and GenTests
      PointerAdapterValueMethodNilTests and ForeignPointerAdapterValueMethodNilTests (route 1). klog v2.140.0
-     -tests: 12 verdicts failed on this text, all through route 2. -->
+     -tests: 12 verdicts failed on this text, all through route 2.
+     2026-12-27 (C2): the generic half, found while trying #208 on the next release, and cured: a constraint proxy
+     (ImplementGenerator.ProxyReceiver) and a pointer's shape witness (shapeWitnessNilReceiver.go) check the receiver with
+     ValueMethodRecv as the adapter does. NilValueMethodDynamicShell's generic.go: 31 cases, the same text from Go
+     with and without optimization. The first half stays: Go's rule within one function (cmd/compile's devirtualize)
+     could be copied, what its inliner adds could not. Of the 120 calls that go build -gcflags=-m std turns into direct
+     calls on a pointer type, none calls a value method. -->
 
 ## <a id="package-initialization-outside-the-standard-library"></a>Package initialization outside the standard library: the limits
 A package outside the standard library initializes as Go does: package `main`'s entry point
@@ -4029,20 +4039,6 @@ Tracked in [#102](https://github.com/ritchiecarroll/go2cs/issues/102).
      another package, a func value, a method value, a struct field, a view returned, a copy, a slice and an element's address,
      each equal to go run over a struct of scalars. Up to 1.26.12.2 they held for every struct. -->
 
-## <a id="a-type-parameter-with-the-name-of-its-own-type-does-not-build"></a>A type parameter with the name of its own type does not build
-
-**Symptom.** `type Box[Box any] struct{ v Box }` stops the C# build with CS0694, "Type parameter 'Box' has the same name as the
-containing type, or method". In Go the parameter hides the type's name inside the declaration. A function with such a parameter,
-`func Same[Same any](x Same) Same`, builds and runs as in Go.
-
-**Workaround.** Give the parameter another name: `type Box[T any] struct{ v T }`. The package `vdaf/prio3/arith` of
-`github.com/cloudflare/circl` v1.6.5 is written so (`Vec` and `Poly`), and its `prio3` packages import it.
-
-Tracked in [#194](https://github.com/ritchiecarroll/go2cs/issues/194).
-<!-- 2026-12-27, found by P2 while measuring issue 143's branch over 25 modules. Read by C2 with the published 1.26.12.1, linux/amd64: a
-     struct and a constraint interface (`type Vec[Vec ~[]E, E any] interface`), one CS0694 each; the renamed form equals go run of
-     go1.26.12. circl itself was read by P2, not here. -->
-
 ## <a id="an-interface-compared-with-a-nil-pointer-variable-gives-the-wrong-answer"></a>With the go.* 1.26.12.2 packages or earlier, an interface compared with a nil pointer variable gives the wrong answer
 
 **Symptom.** An interface that has methods, compared with a variable that holds a nil pointer, gave the opposite of Go's
@@ -5085,6 +5081,54 @@ These issues are fixed and affect only the releases each entry names.
      releases before 1.26.11.1". The named-context shift entry below is in 1.26.11.1 itself (its Limitations bullet is
      at nuget-1.26.11.1, line 236 of that tag's Limitations page) and cured on master, so the sentence now says what every entry here
      shares. -->
+
+## <a id="a-generic-interface-with-another-packages-constraint-does-not-build"></a>With go2cs 1.26.12.2 or earlier, a generic interface with another package's constraint does not build
+**Symptom.** A package declares a generic interface that has a method, and a type parameter of it is constrained by a type of another
+package. The C# build stops in a generated file with CS0246 or CS0234 (the other package's name is not found) and CS0314:
+
+```go
+package arith
+
+type Vec[V ~[]E, E any] interface {
+	~[]E
+	Size() int
+}
+```
+
+```go
+type Gadget[V arith.Vec[V, E], E any] interface{ Eval(V) E }
+```
+
+A generic struct or function with such a constraint is right.
+
+**Cause.** go2cs-gen writes two classes for such an interface and copied the constraint's text into their file, where the import's name is
+not known.
+
+**Fix.** Fixed in the release after go2cs 1.26.12.2; build with its packages.
+
+**Workaround.** Declare the constraint in the package itself: `type vec[V ~[]E, E any] interface { ~[]E; Size() int }`.
+
+Tracked in [#215](https://github.com/ritchiecarroll/go2cs/issues/215).
+<!-- 2026-12-27 (C2), found behind issue 194 in github.com/cloudflare/circl v1.6.5, vdaf/prio3/internal/flp. The program of the entry with
+     the published 1.26.12.1, linux/amd64: CS0246 and CS0314; the workaround equals go run. Cured the same day
+     (claude/c2-foreign-constraint-on-a-generic-interface): TypeGenerator writes the clauses from the symbols. Row
+     GenericHolderForeignConstraint, readers.go. circl's prio3 meets issues 128 and 202 beside this one. -->
+
+## <a id="a-type-parameter-with-the-name-of-its-own-type-does-not-build"></a>With go2cs 1.26.12.2 or earlier, a type parameter with the name of its own type does not build
+**Symptom.** `type Box[Box any] struct{ v Box }` stopped the C# build with CS0694, "Type parameter 'Box' has the same name as the
+containing type, or method". In Go the parameter hides the type's name inside the declaration. A function with such a parameter,
+`func Same[Same any](x Same) Same`, builds and runs as in Go. The package `vdaf/prio3/arith` of `github.com/cloudflare/circl` v1.6.5
+is written so (`Vec` and `Poly`), and its `prio3` packages import it.
+
+**Fix.** Fixed in the release after go2cs 1.26.12.2; convert again with it.
+
+**Workaround.** Give the parameter another name: `type Box[T any] struct{ v T }`.
+
+Tracked in [#194](https://github.com/ritchiecarroll/go2cs/issues/194).
+<!-- 2026-12-27, found by P2 while measuring issue 143's branch over 25 modules. Read by C2 with the published 1.26.12.1, linux/amd64: a
+     struct and a constraint interface (`type Vec[Vec ~[]E, E any] interface`), one CS0694 each; the renamed form equals go run of
+     go1.26.12. Cured the same day (C2, claude/c2-i194-type-parameter-named-as-its-type): the parameter takes a suffix where the
+     file is parsed, Box<Boxᴛ>, in the type and in a method whose receiver names it so. Row PredeclaredNameShadows, ownname.go. -->
 
 ## <a id="reflect-loses-the-direction-of-a-channel-inside-a-container"></a>With go2cs 1.26.12.2 or earlier, `reflect` loses the direction of a channel inside a container
 

@@ -225,7 +225,7 @@ public static partial class main_package
     internal readonly partial struct midꓸAжall_PΔshape : all_PΔshape<ж<global::go.PromotedInterfaceDepth.mid_package.A>, global::go.PromotedInterfaceDepth.mid_package.A> { public static @string Speak(ж<global::go.PromotedInterfaceDepth.mid_package.A> self) => self.Value.Wrap.Speaker.Speak(); }
     internal readonly partial struct midꓸBжall_PΔshape : all_PΔshape<ж<global::go.PromotedInterfaceDepth.mid_package.B>, global::go.PromotedInterfaceDepth.mid_package.B> { public static @string Speak(ж<global::go.PromotedInterfaceDepth.mid_package.B> self) => self.Value.Hid.Value.Speak(); }
     internal readonly partial struct saidByPointerжlibꓸSpeakerΔshape : libꓸSpeakerΔshape<ж<saidByPointer>> { public static @string Speak(ж<saidByPointer> self) => self.Speak(); }
-    internal readonly partial struct saidжlibꓸSpeakerΔshape : libꓸSpeakerΔshape<ж<said>> { public static @string Speak(ж<said> self) => self.Speak(); }
+    internal readonly partial struct saidжlibꓸSpeakerΔshape : libꓸSpeakerΔshape<ж<said>> { public static @string Speak(ж<said> self) => global::go.GoReflect.ValueMethodRecv(self, "Speak").Speak(); }
     public interface libꓸSpeakerΔshape<T> { static abstract @string Speak(T self); }
     public readonly partial struct DMжlibꓸSpeakerΔshape : libꓸSpeakerΔshape<ж<DM>> { public static @string Speak(ж<DM> self) => self.Value.Wrap.Speaker.Speak(); }
     public readonly partial struct FжlibꓸSpeakerΔshape : libꓸSpeakerΔshape<ж<F>> { public static @string Speak(ж<F> self) => self.Value.Speaker.Speak(); }

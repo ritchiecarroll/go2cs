@@ -825,10 +825,7 @@ public class TypeGenerator : ISourceGenerator
                             ShellTypeParameters = genericInterface ?
                                 interfaceDeclaration.TypeParameterList!.Parameters.Select(parameter => parameter.Identifier.Text).ToArray() :
                                 [],
-                            // From the symbol, since the written clause may use the file's aliases (`where T : fmt.Stringer`).
-                            ShellConstraintClauses = genericInterface && semanticModel.GetDeclaredSymbol(interfaceDeclaration) is INamedTypeSymbol interfaceSymbol ?
-                                ImplementGenerator.GetGenericConstraintClause(interfaceSymbol.TypeParameters) :
-                                "",
+                            ShellConstraintClauses = genericInterface ? ShellConstraints(interfaceDeclaration, semanticModel) : "",
                             EmitAssertOverload = shellEligible && !genericInterface,
                             UsingStatements = usingStatements
                         }
@@ -1935,5 +1932,25 @@ public class TypeGenerator : ISourceGenerator
 
         fallbackMembers.UnionWith(interfaceMembers);
         return fallbackMembers;
+    }
+
+    // A generic interface's `where` clauses for its shells, which stand in a file of their own: by symbol, since the source text
+    // names another package's constraint through that file's alias (`where V : arith.Vec<V, E>`), which the shells' file has not
+    // (CS0246). A constraint that does not resolve here, one that another generator writes, keeps the text.
+    private static string ShellConstraints(InterfaceDeclarationSyntax declaration, SemanticModel semanticModel)
+    {
+        ITypeParameterSymbol[] parameters = (semanticModel.GetDeclaredSymbol(declaration) as INamedTypeSymbol)?.TypeParameters.ToArray() ?? [];
+
+        return parameters.SelectMany(parameter => parameter.ConstraintTypes).All(resolves) ?
+            ImplementGenerator.GetGenericConstraintClause(parameters).TrimStart() :
+            declaration.ConstraintClauses.ToString();
+
+        static bool resolves(ITypeSymbol type) => type switch
+        {
+            IErrorTypeSymbol => false,
+            INamedTypeSymbol named => named.TypeArguments.All(resolves),
+            IArrayTypeSymbol array => resolves(array.ElementType),
+            _ => true
+        };
     }
 }
