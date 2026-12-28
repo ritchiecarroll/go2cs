@@ -393,6 +393,7 @@ internal static void main() {
             wantOrRefused(6, [GoFunc("main.func30.2")] () => (nint)vʗ7.of(Grid24.ᏑK).ElementRef(1)[0]),
             fourOrRefused([GoFunc("main.func30.3")] () => len(GoReflect.WithElemDims(wʗ1.of(Grid42.ᏑK).slice(), 2))));
     });
+    maps();
 }
 
 } // end main_package

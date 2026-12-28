@@ -1215,6 +1215,9 @@ internal static class ReinterpretAliasing
         if (src.IsSZArray && dst.IsSZArray)
             return ElementsCompatible(src.GetElementType()!, dst.GetElementType()!, comparedElements ?? []);
 
+        if (MapOf(src) is { } srcMap && MapOf(dst) is { } dstMap)
+            return MapsCompatible(srcMap, dstMap, comparedElements ?? []);
+
         // Go's struct-embedding idiom and the generated named-type wrappers: one side is a
         // (possibly nested) single-field wrapper over the other, so the wrapped field starts at
         // offset 0 and carries the whole layout.
@@ -1225,7 +1228,8 @@ internal static class ReinterpretAliasing
 
         // A type defined over a struct (go/types' `type Term term`), or a struct of one struct, has the layout of the struct it
         // holds, which may be the other side's shape by its fields: golang.org/x/tools reads its own term as a types.Term.
-        if ((srcShape != src || dstShape != dst) && GoReflect.KindOf(srcShape) == GoReflect.Struct && GoReflect.KindOf(dstShape) == GoReflect.Struct)
+        // So has a type defined over a slice: `type Names []Name` and a []string.
+        if ((srcShape != src || dstShape != dst) && GoReflect.KindOf(srcShape) is var kind && kind == GoReflect.KindOf(dstShape) && (kind == GoReflect.Struct || kind == GoReflect.Slice))
             return LayoutCompatible(srcShape, dstShape, comparedElements);
 
         // Otherwise require the same fields in the same order, all the way down — two spellings
@@ -1259,12 +1263,17 @@ internal static class ReinterpretAliasing
             if (lengths == false)
                 return false;
 
-            if (srcFields[i] != dstFields[i] && !LayoutCompatible(srcFields[i], dstFields[i], comparedElements, sameLength || lengths == true))
+            if (srcFields[i] != dstFields[i] && !SameBits(srcFields[i], dstFields[i]) && !LayoutCompatible(srcFields[i], dstFields[i], comparedElements, sameLength || lengths == true))
                 return false;
         }
 
         return true;
     }
+
+    // Two values of one size with no reference in them, an int32 and a uint32: whatever is read is some value of the type.
+    private static bool SameBits(Type src, Type dst) =>
+        src.IsValueType && dst.IsValueType && RuntimeHelpers.SizeOf(src.TypeHandle) == RuntimeHelpers.SizeOf(dst.TypeHandle) &&
+        !NativeStructMarshal.ContainsReferences(src) && !NativeStructMarshal.ContainsReferences(dst);
 
     private static bool IsFixedArray(Type type) => type.IsGenericType && type.GetGenericTypeDefinition() == typeof(array<>);
 
@@ -1302,9 +1311,40 @@ internal static class ReinterpretAliasing
         if (!src.IsValueType || !dst.IsValueType || RuntimeHelpers.SizeOf(src.TypeHandle) != RuntimeHelpers.SizeOf(dst.TypeHandle))
             return false;
 
-        return !NativeStructMarshal.ContainsReferences(src) && !NativeStructMarshal.ContainsReferences(dst) ||
-               LayoutCompatible(src, dst, compared);
+        return SameBits(src, dst) || LayoutCompatible(src, dst, compared);
     }
+
+    // Two maps whose keys are one shape and whose elements are: Go has one table for both, and here each type has a store of
+    // its own, linked to the other's (LinkedMapStores), so the slot that holds the map is all they share.
+    private static bool MapsCompatible(Type src, Type dst, HashSet<(Type, Type)> compared)
+    {
+        if (src == dst)
+            return true;
+
+        Type[] from = src.GetGenericArguments(), to = dst.GetGenericArguments();
+
+        if (!ElementsCompatible(from[0], to[0], compared) || !ElementsCompatible(from[1], to[1], compared))
+            return false;
+
+        LinkedMapStores.InUse = true;
+        return true;
+    }
+
+    // The map a type is, or is a struct of one field over: `type ResourceList map[Name]Quantity`.
+    private static Type? MapOf(Type type)
+    {
+        while (!IsMap(type))
+        {
+            if (FieldTypes(type) is not [var field])
+                return null;
+
+            type = field;
+        }
+
+        return type;
+    }
+
+    private static bool IsMap(Type type) => type.IsGenericType && type.GetGenericTypeDefinition() == typeof(map<,>);
 
     private static readonly ConcurrentDictionary<Type, nint[]> s_clrOffsets = new();
 

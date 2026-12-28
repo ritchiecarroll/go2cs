@@ -659,7 +659,8 @@ private static IDictionary? mapBacking(object? boxed) {
     if (value is IStrongBox holder) {
         value = holder.Value;
     }
-    return value as IDictionary ?? (value is IMap ? mapBacking(value) : null);
+    // A map read as another map type holds the first type's store in that field, and has its own beside it.
+    return value is IDictionary backing ? (boxed as IGoReflectMap)?.ReflectEntries ?? backing : value is IMap ? mapBacking(value) : null;
 }
 
 private static bool isMapHolder(System.Type fieldType) {

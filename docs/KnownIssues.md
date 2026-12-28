@@ -417,10 +417,11 @@ Tracked in [#68](https://github.com/ritchiecarroll/go2cs/issues/68).
      probe against go run (go1.26.12) at e1e1c70955, and each workaround probed the same way. The NewAt sentence on a
      byte element read as a wider type is the census's S2, a refusal by name. -->
 
-## <a id="a-slice-of-pointers-or-a-map-read-as-one-of-another-type-is-refused"></a>A slice of pointers, or a map, read as one of another type is refused {#a-slice-of-pointers-or-a-map-read-as-one-of-another-type-is-refused}
+## <a id="a-slice-of-pointers-or-a-map-read-as-one-of-another-type-is-refused"></a>A slice or a map of pointers read as one of another type is refused {#a-slice-of-pointers-or-a-map-read-as-one-of-another-type-is-refused}
 
-`*(*[]*B)(unsafe.Pointer(&as))`, where `as` is a `[]*A`, and `*(*map[string]B)(unsafe.Pointer(&am))`, where `am` is a
-`map[string]A`, panic even when `A` and `B` have the same fields, nil or not. The text is `runtime error: dereference of
+`*(*[]*B)(unsafe.Pointer(&as))`, where `as` is a `[]*A`, and `*(*map[string]*B)(unsafe.Pointer(&am))`, where `am` is a
+`map[string]*A`, panic even when `A` and `B` have the same fields, nil or not. So does a slice or a map of structs that hold
+such a pointer. The text is `runtime error: dereference of
 a managed pointer with no address (…)`, or `runtime error: unsafe pointer arithmetic on a managed pointer with no
 address (…)` when the value is a struct field. Go reads the same storage under the other type. Here the elements are
 typed .NET references, and a reference of one type cannot be read as another. A `[]*T` read as a slice of a struct that
@@ -433,11 +434,9 @@ An array of arrays is refused the same way when a length differs at any level: `
 even of one size: `[2][3]int8` read as `[2][3]uint8`, or the other way. An array field of one level whose elements are
 of another sign, `[3]int8` read as `[3]uint8`, works as in Go.
 A slice of structs, strings or numbers read as a slice of another type works as in Go, sharing one array, when the two
-element types have one size and the same fields at the same places. Some shapes of the same layout are still refused:
-- a reference field (a map, func, interface, channel or pointer) beside a number field of another type:
-  `[]struct{ M map[string]int; N int32 }` read as the same struct with `N uint32`;
+element types have one size and the same fields at the same places. So does a map whose key types and element types are such
+pairs, `map[v1.Name]Q` read as `map[core.Name]Q`. Some shapes of the same layout are still refused:
 - a slice of arrays read as one of arrays of another element type: `[][2]int32` as `[][2]uint32`;
-- a defined slice type on one side: `[]B` read as `type BS []B`, and `[]string` as `type Strs []Str`;
 - elements of another size: `[]int64` read as `[]int32`;
 - a defined array type on one side: for `type A3 [3]byte`, `struct{ K A3; N string }` read as
   `struct{ K [3]byte; N string }`, or the other way. Go reads and writes `v.K[0]`; here it panics, because a defined
