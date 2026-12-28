@@ -67,6 +67,10 @@ var cgoWrapperTargets = []cgoWrapperTarget{
 	// The UCRT's _close(-1) would raise the invalid-parameter handler, so windows' errno arm is exp's overflow (ERANGE).
 	{"windows", "ucrtbase.dll", "ucrtbase.dll", "int32", "func _C2func_exp(p0 _Ctype_double) (r1 _Ctype_double, r2 error) { return }", cgoWindowsStructs,
 		map[string]string{"PtInRect": "user32.dll", "UnionRect": "user32.dll", "GetSystemTime": "kernel32.dll"}, []string{"ucrtbase", "user32", "kernel32"}, "amd64"},
+	// Windows on Arm64 runs an arm64 process, so its GolibTests leg (windows-11-arm) compiles bindings converted for
+	// windows/arm64, as linux's and darwin's do, though the packages it runs are the windows/amd64 build.
+	{"windows", "ucrtbase.dll", "ucrtbase.dll", "int32", "func _C2func_exp(p0 _Ctype_double) (r1 _Ctype_double, r2 error) { return }", cgoWindowsStructs,
+		map[string]string{"PtInRect": "user32.dll", "UnionRect": "user32.dll", "GetSystemTime": "kernel32.dll"}, []string{"ucrtbase", "user32", "kernel32"}, "arm64"},
 }
 
 // The struct arms per OS. div by value everywhere; the by-value argument is inet_ntoa's struct in_addr on linux and
