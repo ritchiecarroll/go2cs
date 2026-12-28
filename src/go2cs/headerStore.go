@@ -826,6 +826,33 @@ var (
 	viewedTypes   map[*packages.Package][]types.Type
 )
 
+// A viewFile is a source file as a load reads it: its name, its size and the number of its declarations.
+type viewFile struct {
+	name         string
+	size         int
+	declarations int
+}
+
+// The declarations that convert an unsafe.Pointer to a pointer, by index, of each file that typesViewedIn has read for
+// viewFilesTarget. Each package of a module is loaded with everything it imports, so the same files of the standard library
+// are asked about once for each package converted, and few of their declarations convert one. Which do is the same in every
+// load of one target; the types are each load's own.
+var (
+	viewFilesTarget string
+	viewFiles       = map[viewFile][]int{}
+)
+
+// keepViewFilesOf forgets the files read for another target: a type that a file names can be declared elsewhere there.
+func keepViewFilesOf(target string) {
+	packageLock.Lock()
+	defer packageLock.Unlock()
+
+	if viewFilesTarget != target {
+		viewFilesTarget = target
+		clear(viewFiles)
+	}
+}
+
 // isViewedHeader reports whether the package being converted, or the one that declares header, converts an unsafe.Pointer
 // to a pointer to header (for an interface's, isInterfaceHeaderView), or header is one of reflect's two, which exist for
 // that. Any other struct of the shape is a plain struct as far as those two packages show, and a store to it needs no commit.
@@ -878,33 +905,69 @@ func isViewedType(t types.Type) bool {
 	return isNamed && named.Obj().Pkg() != nil && named.Obj().Pkg() != loaded.Types && viewedIn(loadedPackageInGraph(loaded, named.Obj().Pkg()))
 }
 
-// typesViewedIn answers the types pkg's source converts an unsafe.Pointer to a pointer to.
+// typesViewedIn answers the types pkg's source converts an unsafe.Pointer to a pointer to. The caller holds packageLock.
 func typesViewedIn(pkg *packages.Package) []types.Type {
 	var viewed []types.Type
 
 	for _, file := range pkg.Syntax {
-		ast.Inspect(file, func(node ast.Node) bool {
-			call, isCall := node.(*ast.CallExpr)
+		var source viewFile
 
-			if !isCall || len(call.Args) != 1 || !pkg.TypesInfo.Types[call.Fun].IsType() {
-				return true
+		if pkg.Fset != nil {
+			if read := pkg.Fset.File(file.FileStart); read != nil {
+				source = viewFile{read.Name(), read.Size(), len(file.Decls)}
+			}
+		}
+
+		converting, isKnown := viewFiles[source]
+
+		if isKnown {
+			for _, i := range converting {
+				viewed = append(viewed, typesViewedBy(file.Decls[i], pkg.TypesInfo)...)
 			}
 
-			source := pkg.TypesInfo.TypeOf(call.Args[0])
+			continue
+		}
 
-			if source == nil {
-				return true
+		for i, decl := range file.Decls {
+			if views := typesViewedBy(decl, pkg.TypesInfo); len(views) > 0 {
+				viewed = append(viewed, views...)
+				converting = append(converting, i)
 			}
+		}
 
-			basic, isBasic := source.Underlying().(*types.Basic)
-
-			if ptr, isPointer := pkg.TypesInfo.TypeOf(call.Fun).Underlying().(*types.Pointer); isPointer && isBasic && basic.Kind() == types.UnsafePointer {
-				viewed = append(viewed, ptr.Elem())
-			}
-
-			return true
-		})
+		if source.name != "" {
+			viewFiles[source] = converting
+		}
 	}
+
+	return viewed
+}
+
+// typesViewedBy answers the types a declaration converts an unsafe.Pointer to a pointer to.
+func typesViewedBy(decl ast.Decl, info *types.Info) []types.Type {
+	var viewed []types.Type
+
+	ast.Inspect(decl, func(node ast.Node) bool {
+		call, isCall := node.(*ast.CallExpr)
+
+		if !isCall || len(call.Args) != 1 || !info.Types[call.Fun].IsType() {
+			return true
+		}
+
+		source := info.TypeOf(call.Args[0])
+
+		if source == nil {
+			return true
+		}
+
+		basic, isBasic := source.Underlying().(*types.Basic)
+
+		if ptr, isPointer := info.TypeOf(call.Fun).Underlying().(*types.Pointer); isPointer && isBasic && basic.Kind() == types.UnsafePointer {
+			viewed = append(viewed, ptr.Elem())
+		}
+
+		return true
+	})
 
 	return viewed
 }
