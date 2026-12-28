@@ -2971,21 +2971,6 @@ A package outside the standard library initializes as Go does: package `main`'s 
 initializes every package of the program in Go's order before `main`
 ([Package-Level Variable Initialization Order](ConversionStrategies-Reference/variable-initialization-order.md)).
 go2cs 1.26.11.1 initializes such a package when .NET first touches it. These limits remain.
-**With tiered compilation off, a package whose `init` starts a goroutine and waits for it hangs.**
-*Symptom.* A program published or run with `DOTNET_TieredCompilation=0`, `DOTNET_TC_QuickJit=0`, or the same setting in its
-project file or `runtimeconfig.json`, prints nothing and never ends. It needs a package outside the standard library whose
-`init` function starts a goroutine and waits for it. `github.com/prometheus/client_golang` is one: its
-`init` registers collectors that way. With .NET's defaults the program runs, in a Debug build and published with ReadyToRun
-too. *Cause.* The optimizing compiler, when it compiles the program's own initializer, already loads the packages that
-initializer names. So they initialize before the program has taken their initialization over, each inside its module
-initializer, whose lock the goroutine waits on. *Workaround.* Leave tiered compilation and quick JIT on, as
-[Tuning converted code](Tuning.md#net-runtime-settings) advises.
-<!-- 2026-12-25 (H, for January), win-x64, packages of 90b6bccf64. caddy v2 stops at its start with TieredCompilation=0, 4 of 4
-     runs, with and without ReadyToRun: dotnet-stack shows prometheus's init in Registry.Register's receive, under
-     the module's static constructor and initPackageOnce, and the goroutine's worker thread in native frames. A 40-line module of the same shape
-     hangs with TieredCompilation=0 (3 of 3) and TC_QuickJit=0; runs with the defaults, TC_QuickJitForLoops=0, TieredPGO=0,
-     Debug and ReadyToRun. 1.26.11.1 hangs with the defaults and with TieredCompilation=0. Tried by hand in the emission: NoInlining on
-     the [GoInit] import initializers of package_info.cs makes the module run with tiering off. -->
 **Without a converted Go program, packages initialize in .NET's order.**
 *Symptom.* In a library used from C#, in a converted program run from a host other than its own entry point (a C#
 host, or the test host of a package `main`), and in the host that runs a package's converted tests (`-tests`), an imported
@@ -3029,7 +3014,7 @@ Tracked in [#105](https://github.com/ritchiecarroll/go2cs/issues/105).
      limit now covers them too, as its Symptom line says: .NET's order, and the goroutine that waits from `init`.
      2026-12-27 (P1, claude/p1-i62-indirect-goroutine-init): the first limit, an initializer that reaches its goroutine
      indirectly, is cured and stands at the end of the page, under 1.26.12.2 or earlier. What is left of it is the limit "Without a
-     converted Go program". -->
+     converted Go program". The limit "With tiered compilation off" stands there too, under 1.26.12.1 or earlier. -->
 
 ## <a id="another-packages-unexported-interface-method-met-through-an-embedded-struct-is-refused"></a>Another package's unexported interface method, met through an embedded struct, is refused {#another-packages-unexported-interface-method-met-through-an-embedded-struct-is-refused}
 
@@ -10549,3 +10534,29 @@ outside the type initializer. Or pass the goroutine the values it needs as argum
      start a goroutine that runs code of the package. Beside go1.26.12, 25 programs of these shapes, linux-x64,
      Debug: at 9cd44078ba 23 wait for ever, with the cure all 25 print what Go prints.
      Guards: the behavioral row PackageVarGoroutineIndirectStart, the converter test TestInitializerMayStartAGoroutine. -->
+
+## <a id="with-tiered-compilation-off-a-package-whose-init-waits-for-a-goroutine-hangs"></a>With go2cs 1.26.12.1 or earlier, with tiered compilation off, a package whose `init` starts a goroutine and waits for it hangs {#with-tiered-compilation-off-a-package-whose-init-waits-for-a-goroutine-hangs}
+
+**Symptom.** A program published or run with `DOTNET_TieredCompilation=0`, `DOTNET_TC_QuickJit=0`, or the same setting in its
+project file or `runtimeconfig.json`, prints nothing and never ends. It needs a package outside the standard library whose
+`init` function starts a goroutine and waits for it. `github.com/prometheus/client_golang` is one: its
+`init` registers collectors that way. With .NET's defaults the program ran, in a Debug build and published with ReadyToRun
+too.
+
+**Cause.** The optimizing compiler, when it compiles the program's own initializer, already loads the packages that
+initializer names. So they initialized before the program had taken their initialization over, each inside its module
+initializer, whose lock the goroutine waits on.
+
+**Fixed in 1.26.12.2.** An imported package now leaves its initialization to the program's entry point in this order too. On an
+older release, leave tiered compilation and quick JIT on.
+<!-- 2026-12-25 (H, for January), win-x64, packages of 90b6bccf64. caddy v2 stops at its start with TieredCompilation=0, 4 of 4
+     runs, with and without ReadyToRun: dotnet-stack shows prometheus's init in Registry.Register's receive, under
+     the module's static constructor and initPackageOnce, and the goroutine's worker thread in native frames. A 40-line module of the same shape
+     hangs with TieredCompilation=0 (3 of 3) and TC_QuickJit=0; runs with the defaults, TC_QuickJitForLoops=0, TieredPGO=0,
+     Debug and ReadyToRun. 1.26.11.1 hangs with the defaults and with TieredCompilation=0. Tried by hand in the emission: NoInlining on
+     the [GoInit] import initializers of package_info.cs makes the module run with tiering off.
+     2026-12-28 (P1): moved here from "Package initialization outside the standard library: the limits". Cured by 3a5b07d770
+     (2026-12-26, golib: an imported package leaves its initialization to the program's entry point under Native AOT), which is
+     in 1.26.12.2. linux-x64, Release, a program whose imported package waits in `init`: 1.26.12.1 ends with the defaults and
+     waits for ever with TieredCompilation=0 and with TC_QuickJit=0; 1.26.12.2 prints what Go prints with all three.
+     Guard: the behavioral row PackageVarImportInitGoroutine, which starts itself again with both settings; with 1.26.12.1 it runs into its time limit. -->

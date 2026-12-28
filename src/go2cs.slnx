@@ -613,6 +613,8 @@
     <Project Path="tests/Behavioral/PackageVarGoroutineIndirectStart/runner/PackageVarGoroutineIndirectStart.runner.csproj" />
     <Project Path="tests/Behavioral/PackageVarGoroutineIndirectStart/taskstart/PackageVarGoroutineIndirectStart.taskstart.csproj" />
     <Project Path="tests/Behavioral/PackageVarGoroutineIndirectStart/typestart/PackageVarGoroutineIndirectStart.typestart.csproj" />
+    <Project Path="tests/Behavioral/PackageVarImportInitGoroutine/PackageVarImportInitGoroutine.csproj" />
+    <Project Path="tests/Behavioral/PackageVarImportInitGoroutine/waits/PackageVarImportInitGoroutine.waits.csproj" />
     <Project Path="tests/Behavioral/PackageVarReadsChangedVar/PackageVarReadsChangedVar.csproj" />
     <Project Path="tests/Behavioral/PanicWhilePrintingPanic/PanicWhilePrintingPanic.csproj" />
     <Project Path="tests/Behavioral/ParenthesizedPointer/ParenthesizedPointer.csproj" />

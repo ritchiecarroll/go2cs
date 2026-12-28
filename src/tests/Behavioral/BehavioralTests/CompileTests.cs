@@ -3280,6 +3280,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckPackageVarGoroutineWaitInit() => CheckTarget("PackageVarGoroutineWaitInit");
 
     [TestMethod]
+    public void CheckPackageVarImportInitGoroutine() => CheckTarget("PackageVarImportInitGoroutine");
+
+    [TestMethod]
     public void CheckPackageVarInitFuncGoroutine() => CheckTarget("PackageVarInitFuncGoroutine");
 
     [TestMethod]

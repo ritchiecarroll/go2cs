@@ -3280,6 +3280,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckPackageVarGoroutineWaitInit() => CheckTarget("PackageVarGoroutineWaitInit");
 
     [TestMethod]
+    public void CheckPackageVarImportInitGoroutine() => CheckTarget("PackageVarImportInitGoroutine");
+
+    [TestMethod]
     public void CheckPackageVarInitFuncGoroutine() => CheckTarget("PackageVarInitFuncGoroutine");
 
     [TestMethod]

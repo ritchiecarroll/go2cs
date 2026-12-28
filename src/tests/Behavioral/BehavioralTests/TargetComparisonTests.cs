@@ -3283,6 +3283,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckPackageVarGoroutineWaitInit() => CheckTarget("PackageVarGoroutineWaitInit");
 
     [TestMethod]
+    public void CheckPackageVarImportInitGoroutine() => CheckTarget("PackageVarImportInitGoroutine");
+
+    [TestMethod]
     public void CheckPackageVarInitFuncGoroutine() => CheckTarget("PackageVarInitFuncGoroutine");
 
     [TestMethod]
