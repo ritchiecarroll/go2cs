@@ -891,10 +891,8 @@ struct and skips the hidden hop (`ch.Total` through `Chain{ link }`, `link{ *Tal
     var cht = () => recvʗ3.Total();
 ```
 Before, it was `ch.Chain.Value.link.Tally.Value`: CS0122. When the value the method is declared on lies past
-the hidden embed itself (`pi.Read` through `PtrIn{ *counter }`), no path this package can write takes Go's
-copy. A method value, a deferred call or a `go` statement's call of such a method is refused with
-[GO2CS2026](../DiagnosticCodes.md), which names the binding; a plain call converts. See
-[Known issues](../KnownIssues.md#method-value-past-unexported-embed-refused).
+the hidden embed itself (`pi.Read` through `PtrIn{ *counter }`), golib takes Go's copy:
+[`builtin.boundEmbed`](struct-embedding.md#a-bound-method-below-an-embed-of-another-package-is-bound-on-the-struct-that-holds-it).
 <!-- Seat AL2, 2026-12-16 (COORD 002741Z; ruling 011028Z: class B refuses by name for .5, since a census of std on
      three targets, std with tests, client-go and the target atlas found no site outside the row). The row was red at
      its base with CS0122 x4, at the row's three method values and its deferred call. -->

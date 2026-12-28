@@ -137,7 +137,7 @@ func TestSealedPairsThroughEmbed(t *testing.T) {
 		{"no unexported method", `type T struct{ lib.Text }`, ""},
 		{"another signature", `type T struct{ lib.V }; func (T) Decode() int { return 0 }`, ""},
 		{"an embedded interface implements itself", `type T struct{ lib.Sealed }`, ""},
-		{"an unexported field holds the interface", `type T struct{ lib.Wrap }`, ""},
+		{"an unexported field holds the interface", `type T struct{ lib.Wrap }`, "Marker *Marker"},
 		{"two embeds tie for a method", `type T struct { lib.Text; lib.V }`, ""},
 		{"no struct", `type T []lib.V`, ""},
 	} {

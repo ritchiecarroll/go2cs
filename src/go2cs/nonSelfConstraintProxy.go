@@ -471,8 +471,8 @@ func (v *Visitor) recordNonSelfConstraintProxy(elemNamed *types.Named, open *typ
 
 	packageLock.Lock()
 	constraintProxies[key+elementRecord+"|"+interfaceFullName] = [3]string{elementRecord, interfaceFullName, proxyName}
-	v.recordProxyPromotions(elementRecord, elemNamed, open)
 	packageLock.Unlock()
+	v.recordProxyPromotions(elementRecord, elemNamed, open)
 }
 
 // genericInterfaceReceiver is the instantiated generic interface whose method fun selects from an interface value, or nil.

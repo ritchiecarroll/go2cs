@@ -73,6 +73,11 @@ type Wrap struct{ hidden }
 
 func NewWrap() Wrap { return Wrap{T{}} }
 
+// Half has Name by pointer alone, so a value of it does not meet hidden.
+type Half struct{ hidden }
+
+func (*Half) Name() string { return "Half" }
+
 type inner struct{}
 
 func (inner) m() string { return "inner.m" }
@@ -100,6 +105,10 @@ type Fn func() string
 
 func (f Fn) m() string  { return f() }
 func (Fn) Name() string { return "Fn" }
+
+// Over has m through a struct that has no name, so no type of lib's can forward it.
+type Open = struct{ inner }
+type Over struct{ Open }
 
 type anyM interface{ m() string }
 
@@ -151,12 +160,12 @@ type J interface {
 	m() string
 }
 
-type U struct{ lib.Wrap }
+type U struct{ lib.Half }
 
-func (U) m() string { return "main.m" }
+func (*U) m() string { return "main.m" }
 
 func main() {
-	var j J = U{}
+	var j J = &U{}
 	fmt.Println(j.Name(), j.m(), lib.CallM(j))
 }
 `
@@ -183,14 +192,14 @@ func TestForeignUnexportedPromotionRefusedThroughTheCommandLine(t *testing.T) {
 	stderr, err := runConverterOnFixture(t, dir, "CGO_ENABLED=0")
 
 	if err == nil {
-		t.Fatalf("U meets lib.I's m only through the unexported interface field hidden of lib.Wrap; the conversion must be refused with a non-zero exit\nstderr:\n%s", stderr)
+		t.Fatalf("U meets lib.I's m only through the unexported interface field hidden of lib.Half; the conversion must be refused with a non-zero exit\nstderr:\n%s", stderr)
 	}
 
 	if !strings.Contains(stderr, "Refusing to convert: package example/fup") {
 		t.Errorf("the human-readable refusal line is missing\nstderr:\n%s", stderr)
 	}
 
-	requireStderrLine(t, stderr, dir, "main.go", "(19,12): error GO2CS2016: U is converted to J, whose unexported method m it satisfies only through example/fup/lib.hidden's m, promoted from package example/fup/lib. The adapter reaches that method through the embedded field hidden, which is unexported in package example/fup/lib and so cannot be reached from example/fup. go2cs refuses this conversion")
+	requireStderrLine(t, stderr, dir, "main.go", "(19,12): error GO2CS2016: *U is converted to J, whose unexported method m it satisfies only through example/fup/lib.hidden's m, promoted from package example/fup/lib. The adapter reaches that method through the embedded field hidden, which is unexported in package example/fup/lib and so cannot be reached from example/fup. go2cs refuses this conversion")
 }
 
 // TestForeignUnexportedPromotionSites: each conversion form the gate reads is refused, and each near miss converts.
@@ -200,48 +209,54 @@ func TestForeignUnexportedPromotionSites(t *testing.T) {
 		body    string
 		refused int
 	}{
-		// Refused: every form of conversion of a U to lib.I, which U meets only through the unexported interface field of lib.Wrap.
-		{"argument", `func main() { _ = lib.CallM(U{}) }`, 1},
-		{"pointer argument", `func main() { _ = lib.CallM(&U{}) }`, 1},
-		{"typed var", `func main() { var i lib.I = U{}; _ = i }`, 1},
-		{"assignment", `func main() { var i lib.I; i = U{}; _ = i }`, 1},
-		{"return", `func f() lib.I { return U{} }; func main() { _ = f() }`, 1},
-		{"composite", `func main() { _ = []lib.I{U{}, U{}} }`, 2},
-		{"map value", `func main() { _ = map[string]lib.I{"a": U{}} }`, 1},
-		{"struct field", `type H struct{ I lib.I }; func main() { _ = H{I: U{}} }`, 1},
-		{"send", `func main() { c := make(chan lib.I, 1); c <- U{} }`, 1},
-		{"conversion", `func main() { _ = lib.I(U{}) }`, 1},
-		{"variadic", `func g(is ...lib.I) {}; func main() { g(U{}, &U{}) }`, 2},
-		{"comparison", `func main() { var i lib.I; _ = i == U{} }`, 1},
-		{"closure return", `func main() { f := func() lib.I { return U{} }; _ = f }`, 1},
-		{"multi-value assignment", `func f() (U, error) { return U{}, nil }; func main() { var i lib.I; var err error; i, err = f(); _, _ = i, err }`, 1},
-		{"multi-value var", `func f() (U, U) { return U{}, U{} }; func main() { var i, j lib.I = f(); _, _ = i, j }`, 2},
-		{"multi-value return", `func f() (U, error) { return U{}, nil }; func g() (lib.I, error) { return f() }; func main() { _, _ = g() }`, 1},
-		{"multi-value argument", `func f() (U, U) { return U{}, U{} }; func g(a, b lib.I) {}; func main() { g(f()) }`, 2},
-		{"redeclared by define", `func f() (U, error) { return U{}, nil }; func main() { var i lib.I; i, err := f(); _, _ = i, err }`, 1},
-		{"switch case", `func main() { var i lib.I; switch i { case U{}: } }`, 1},
-		{"switch tag", `func main() { var i lib.I; switch (U{}) { case i: } }`, 1},
-		{"map index", `func main() { m := map[lib.I]int{}; _ = m[U{}] }`, 1},
-		{"delete", `func main() { m := map[lib.I]int{}; delete(m, U{}) }`, 1},
-		{"append", `func main() { var s []lib.I; s = append(s, U{}); _ = s }`, 1},
-		{"range assignment", `func main() { var i lib.I; for _, i = range []U{{}} {}; _ = i }`, 1},
-		{"type argument", `func main() { _ = lib.F(U{}) }`, 1},
-		{"explicit type argument", `func main() { _ = lib.F[U](U{}) }`, 1},
-		{"no rival", `type X struct{ lib.Wrap }; func main() { var i lib.I = X{lib.NewWrap()}; _ = i }`, 1},
-		{"unexported interface field, the foreign type itself", `func main() { var i lib.I = lib.NewWrap(); _ = i }`, 1},
-		{"type parameter in the signature", `type G struct{ lib.Of[int] }; func main() { var i lib.Valuer[int] = G{}; _ = i }`, 1},
-
-		{"void method naming a type parameter, through a proxy", `type G struct{ lib.Of[int] }; func main() { lib.Put(&G{}, 1); lib.Put(&lib.Of[int]{}, 1) }`, 2},
-		{"void method naming a type parameter, through a witness", `type G struct{ lib.Of[int] }; func main() { lib.PutZero(&G{}, 1); lib.PutZero(&lib.Of[int]{}, 1) }`, 2},
-		{"void method naming a type parameter, through a generic type", `type G struct{ lib.Of[int] }; func main() { lib.KeptPut[int, *G]{V: &G{}}.Do(1); lib.KeptPut[int, *lib.Of[int]]{V: &lib.Of[int]{}}.Do(1) }`, 2},
+		// Refused: a method behind an unexported field, where lib's struct has no member for it: a value of lib.Half does not meet hidden.
+		{"half", `type V struct{ lib.Half }; func main() { _ = lib.CallM(&V{}) }`, 1},
+		{"half, every form", `type V struct{ lib.Half }; func f() (*V, error) { return &V{}, nil }; func main() { i, err := lib.I(nil), error(nil); i, err = f(); m := map[lib.I]int{&V{}: 1}; _ = m[&V{}]; _ = i == &V{}; _ = lib.F(&V{}); _ = err }`, 5},
+		{"half, the foreign type itself", `func main() { var i lib.I = &lib.Half{}; _ = i }`, 1},
 		{"a generic type over a type parameter, through a generic type", `type G[E any] struct{ lib.Marks; e E }; func f[E any]() { lib.Kept[*G[E]]{V: &G[E]{}}.Do() }; func main() { f[int]() }`, 1},
+
+		// Converts: every form of conversion of a U to lib.I, which U meets only through the unexported interface field of lib.Wrap. lib's
+		// Wrap has the method as a member (row SealedInterfaceHiddenField runs them).
+		{"argument", `func main() { _ = lib.CallM(U{}) }`, 0},
+		{"pointer argument", `func main() { _ = lib.CallM(&U{}) }`, 0},
+		{"typed var", `func main() { var i lib.I = U{}; _ = i }`, 0},
+		{"assignment", `func main() { var i lib.I; i = U{}; _ = i }`, 0},
+		{"return", `func f() lib.I { return U{} }; func main() { _ = f() }`, 0},
+		{"composite", `func main() { _ = []lib.I{U{}, U{}} }`, 0},
+		{"map value", `func main() { _ = map[string]lib.I{"a": U{}} }`, 0},
+		{"struct field", `type H struct{ I lib.I }; func main() { _ = H{I: U{}} }`, 0},
+		{"send", `func main() { c := make(chan lib.I, 1); c <- U{} }`, 0},
+		{"conversion", `func main() { _ = lib.I(U{}) }`, 0},
+		{"variadic", `func g(is ...lib.I) {}; func main() { g(U{}, &U{}) }`, 0},
+		{"comparison", `func main() { var i lib.I; _ = i == U{} }`, 0},
+		{"closure return", `func main() { f := func() lib.I { return U{} }; _ = f }`, 0},
+		{"multi-value assignment", `func f() (U, error) { return U{}, nil }; func main() { var i lib.I; var err error; i, err = f(); _, _ = i, err }`, 0},
+		{"multi-value var", `func f() (U, U) { return U{}, U{} }; func main() { var i, j lib.I = f(); _, _ = i, j }`, 0},
+		{"multi-value return", `func f() (U, error) { return U{}, nil }; func g() (lib.I, error) { return f() }; func main() { _, _ = g() }`, 0},
+		{"multi-value argument", `func f() (U, U) { return U{}, U{} }; func g(a, b lib.I) {}; func main() { g(f()) }`, 0},
+		{"redeclared by define", `func f() (U, error) { return U{}, nil }; func main() { var i lib.I; i, err := f(); _, _ = i, err }`, 0},
+		{"switch case", `func main() { var i lib.I; switch i { case U{}: } }`, 0},
+		{"switch tag", `func main() { var i lib.I; switch (U{}) { case i: } }`, 0},
+		{"map index", `func main() { m := map[lib.I]int{}; _ = m[U{}] }`, 0},
+		{"delete", `func main() { m := map[lib.I]int{}; delete(m, U{}) }`, 0},
+		{"append", `func main() { var s []lib.I; s = append(s, U{}); _ = s }`, 0},
+		{"range assignment", `func main() { var i lib.I; for _, i = range []U{{}} {}; _ = i }`, 0},
+		{"type argument", `func main() { _ = lib.F(U{}) }`, 0},
+		{"explicit type argument", `func main() { _ = lib.F[U](U{}) }`, 0},
+		{"no rival", `type X struct{ lib.Wrap }; func main() { var i lib.I = X{lib.NewWrap()}; _ = i }`, 0},
+		{"unexported interface field, the foreign type itself", `func main() { var i lib.I = lib.NewWrap(); _ = i }`, 0},
+		{"type parameter in the signature", `type G struct{ lib.Of[int] }; func main() { var i lib.Valuer[int] = G{}; _ = i }`, 0},
+
+		{"void method naming a type parameter, through a proxy", `type G struct{ lib.Of[int] }; func main() { lib.Put(&G{}, 1); lib.Put(&lib.Of[int]{}, 1) }`, 0},
+		{"void method naming a type parameter, through a witness", `type G struct{ lib.Of[int] }; func main() { lib.PutZero(&G{}, 1); lib.PutZero(&lib.Of[int]{}, 1) }`, 0},
+		{"void method naming a type parameter, through a generic type", `type G struct{ lib.Of[int] }; func main() { lib.KeptPut[int, *G]{V: &G{}}.Do(1); lib.KeptPut[int, *lib.Of[int]]{V: &lib.Of[int]{}}.Do(1) }`, 0},
 
 		// Recorded for the adapter instead (TestForeignPromotionRecords).
 		{"reachable, with a rival", `type R struct{ lib.T }; func (R) m() string { return "main.m" }; func main() { _ = lib.CallM(R{}); _ = lib.F(R{}) }`, 0},
 		{"reachable, value result", `type R struct{ *lib.T }; func main() { _ = lib.CallM(R{}); _ = lib.CallM(&R{}) }`, 0},
 		{"unexported struct field on the path", `type W struct{ lib.Outer }; func (W) m() string { return "main.m" }; func main() { var i lib.I = W{}; _ = i }`, 0},
 		{"interface below an unexported struct field, with a rival", `type W struct{ lib.Deep }; func (W) m() string { return "main.m" }; func main() { var i lib.I = W{}; _ = i; _ = lib.F(&W{}) }`, 0},
-		{"interface below an unexported struct field, a type declared over that struct", `type W lib.Deep; func main() { var i lib.I = W{}; _ = i }`, 1},
+		{"interface below an unexported struct field, a type declared over that struct", `type W lib.Deep; func main() { var i lib.I = W{}; _ = i }`, 0},
 		{"the other package's own types", `func main() { _ = lib.CallM(lib.Fn(nil)); _ = lib.Any(lib.T{}); _ = lib.Any(lib.Outer{}); _ = lib.CallM(lib.Outer{}) }`, 0},
 		{"the other package's own generic type, its parameter in the signature", `func main() { var i lib.Valuer[int] = lib.Of[int]{}; _ = i }`, 0},
 		{"void marker with a rival", `type V struct{ lib.UnimplementedSealed }; func (V) mustEmbedSealed() {}; func main() { _ = lib.Greet(V{}) }`, 0},
@@ -400,6 +415,7 @@ func main() {
 		`[assembly: GoForeignPromotion(typeof(Witnessed), "mark", "Marks", PointerReceiver = true)]`,
 		`[assembly: GoForeignPromotion(typeof(go.example.fup.lib_package.Fn), "m")]`,
 		`[assembly: GoForeignPromotion(typeof(go.example.fup.lib_package.Marks), "mark", PointerReceiver = true)]`,
+		`[assembly: GoForeignPromotion(typeof(go.example.fup.lib_package.Of<>), "v", Signature = new[] { "E" })]`,
 		`[assembly: GoForeignPromotion(typeof(go.example.fup.lib_package.Outer), "m", Forwarded = true)]`,
 		`[assembly: GoForeignPromotion(typeof(go.example.fup.lib_package.T), "m")]`,
 	}
@@ -417,9 +433,8 @@ func TestForeignPromotionStubWarnsUnderItsOwnCode(t *testing.T) {
 import "example/fup/lib"
 
 func main() {
-	var i lib.Valuer[int] = lib.Of[int]{}
-	_ = i
-	_ = lib.Valuer[int](lib.Of[int]{})
+	_ = lib.Any(lib.Over{})
+	_ = lib.Any(lib.Over{})
 }
 `
 
@@ -429,7 +444,7 @@ func main() {
 		t.Fatalf("the conversion must succeed: %v\nstderr:\n%s", err, stderr)
 	}
 
-	if got := strings.Count(stderr, "warning "+diagnosticForeignPromotionStub+": example/fup/lib.Of[int] is converted to an interface whose unexported method v is package example/fup/lib's"); got != 1 {
+	if got := strings.Count(stderr, "warning "+diagnosticForeignPromotionStub+": example/fup/lib.Over is converted to an interface whose unexported method m is package example/fup/lib's"); got != 1 {
 		t.Errorf("%d %s warning(s), want 1\nstderr:\n%s", got, diagnosticForeignPromotionStub, stderr)
 	}
 

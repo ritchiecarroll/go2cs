@@ -40,6 +40,18 @@ func embedHiddenFrom(field *types.Var, from *types.Package) bool {
 	return field != nil && !field.Exported() && field.Pkg() != nil && from != nil && field.Pkg().Path() != from.Path()
 }
 
+// firstForeignUnexportedHop is the index of the first embed on path that is unexported and declared in a package other
+// than from, or -1.
+func firstForeignUnexportedHop(from *types.Package, path []*types.Var) int {
+	for i, field := range path {
+		if !field.Exported() && field.Pkg() != nil && field.Pkg() != from {
+			return i
+		}
+	}
+
+	return -1
+}
+
 // pathBeforeHiddenEmbed cuts an embed path at its first field that is hidden from here, so a walk ends at the last
 // struct whose members bind.
 func (v *Visitor) pathBeforeHiddenEmbed(path []*types.Var) []*types.Var {

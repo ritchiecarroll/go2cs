@@ -2606,8 +2606,8 @@ func (v *Visitor) constraintProxyFor(typeParam *types.TypeParam, typeArg types.T
 
 	packageLock.Lock()
 	constraintProxies[elementFullName+"|"+interfaceFullName] = [3]string{elementFullName, interfaceFullName, placeholder}
-	v.recordProxyPromotions(elementFullName, elemNamed, interfaceOrigin)
 	packageLock.Unlock()
+	v.recordProxyPromotions(elementFullName, elemNamed, interfaceOrigin)
 
 	return proxyName, true
 }

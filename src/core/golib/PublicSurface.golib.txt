@@ -294,6 +294,7 @@ AreEqual
 array
 bitcast
 BoolToType
+boundEmbed
 ByteSeqToType
 cap
 clear

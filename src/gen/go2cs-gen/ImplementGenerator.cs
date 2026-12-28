@@ -434,7 +434,7 @@ public class ImplementGenerator : ISourceGenerator
                 structType is INamedTypeSymbol { IsGenericType: true } constructedTarget &&
                 interfaceType is INamedTypeSymbol { IsGenericType: true } closedInterface &&
                 SymbolEqualityComparer.Default.Equals(structType.ContainingAssembly, context.Compilation.Assembly) &&
-                ReopenInterfaceOverTarget(constructedTarget, closedInterface, context.Compilation, pointerReceivers: pointer) is { } openInterface)
+                ReopenInterfaceOverTarget(constructedTarget, closedInterface, context.Compilation, pointerReceivers: pointer, foreignPromotions) is { } openInterface)
             {
                 interfaceType = openInterface;
                 interfaceName = interfaceType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
@@ -4719,10 +4719,11 @@ public class ImplementGenerator : ISourceGenerator
     /// <paramref name="constructedTarget"/>: every occurrence of the target itself and of each of its type
     /// arguments becomes the open target and its type parameters. Returns null when nothing re-opens, or
     /// when any member of the candidate is not satisfied by a Go method the open target declares (a
-    /// package-class extension method over its receiver), in which case the closed form is kept. An argument
+    /// package-class extension method over its receiver) or has by a record of another package's unexported method
+    /// (<see cref="ForeignPromotions.Records"/>), in which case the closed form is kept. An argument
     /// equal to several of the target's arguments is tried at each of their parameters.
     /// </summary>
-    private static INamedTypeSymbol? ReopenInterfaceOverTarget(INamedTypeSymbol constructedTarget, INamedTypeSymbol closedInterface, Compilation compilation, bool pointerReceivers = false)
+    private static INamedTypeSymbol? ReopenInterfaceOverTarget(INamedTypeSymbol constructedTarget, INamedTypeSymbol closedInterface, Compilation compilation, bool pointerReceivers = false, ForeignPromotions? foreignPromotions = null)
     {
         INamedTypeSymbol openTarget = constructedTarget.OriginalDefinition;
 
@@ -4794,7 +4795,7 @@ public class ImplementGenerator : ISourceGenerator
                 .SelectMany(iface => iface.GetMembers().OfType<IMethodSymbol>())
                 .Where(method => method.MethodKind == MethodKind.Ordinary && !method.IsStatic && !IsTwinMember(method));
 
-            if (members.All(member => DeclaresGoMethod(packageClass, openTarget, member, pointerReceivers)))
+            if (members.All(member => DeclaresGoMethod(packageClass, openTarget, member, pointerReceivers) || foreignPromotions?.Records(openTarget, member) == true))
                 return candidate;
         }
 
@@ -4906,7 +4907,7 @@ public class ImplementGenerator : ISourceGenerator
     }
 
     // Whether method's result and its parameters from index skip on equal member's, without tuple element names.
-    private static bool SameSignature(IMethodSymbol method, IMethodSymbol member, int skip)
+    internal static bool SameSignature(IMethodSymbol method, IMethodSymbol member, int skip)
     {
         if (!SymbolEqualityComparer.Default.Equals(WithoutTupleNames(method.ReturnType), WithoutTupleNames(member.ReturnType)))
             return false;
@@ -4925,7 +4926,7 @@ public class ImplementGenerator : ISourceGenerator
 
     // The type with every tuple's element names removed, at any depth of its type arguments: `(T value, string etag)`
     // is `(T, string)`, which C# converts to by identity. A type nested in a generic type is answered as it is.
-    private static ITypeSymbol WithoutTupleNames(ITypeSymbol type)
+    internal static ITypeSymbol WithoutTupleNames(ITypeSymbol type)
     {
         if (type is not INamedTypeSymbol { IsGenericType: true } named || named.ContainingType is { IsGenericType: true })
             return type;

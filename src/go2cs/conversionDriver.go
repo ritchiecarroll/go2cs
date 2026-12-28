@@ -506,13 +506,6 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 			return refusePackage(options, diagnosticFuncTypeParamRefused, refusal)
 		}
 
-		// ...and a method value of a value method promoted through a pointer past another package's unexported embed, whose
-		// binding walk would name that embed (methodValuePastPointerRefusal.go).
-		if refusal := refuseMethodValuesPastPointer(pkg); refusal != nil {
-			refusal.report()
-			return refusePackage(options, diagnosticMethodValuePastPointerRefused, refusal)
-		}
-
 		// ...and a write through `(*unsafe.Pointer)(unsafe.Pointer(p))` whose converted conversion is a box over a copy, which
 		// would lose the write (unsafeSlotWrite.go).
 		if refusal := refuseUnsafeSlotWrites(pkg); refusal != nil {

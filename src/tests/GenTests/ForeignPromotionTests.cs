@@ -45,6 +45,16 @@ public class ForeignPromotionTests
             // Has before from a field no other package can name.
             [GoType] public partial struct Keeps { /*embed*/ internal Named hidden; }
 
+            // Its method's signature names its parameter.
+            public partial interface Taker<E> { (E, bool) take(slice<E> from, nint at); }
+            [GoType] public partial struct Box<E> { public E V; }
+
+            // Has mark as a public member, from an interface no other package can name.
+            public partial interface Marker { @string mark(); }
+            internal partial interface marker { @string mark(); }
+            [GoType] public partial struct Marked : marker { /*embed*/ internal marker marker; public @string mark() => marker.mark(); }
+
+            internal static (E, bool) take<E>(this Box<E> b, slice<E> from, nint at) => (b.V, true);
             internal static nint before(this Named o, @string note) => 1;
             internal static nint before(this ж<Counting> o, @string note) => ++o.Value.Calls;
             internal static void count(this ж<Counting> o) => o.Value.Calls += 10;
@@ -136,6 +146,10 @@ public class ForeignPromotionTests
             {
                 /*embed*/ public lib_package.Keeps Keeps;
             }
+
+            [GoType] internal partial struct intBox { /*embed*/ public lib_package.Box<nint> Box; }
+            [GoType] internal partial struct anyBox<T> { /*embed*/ public lib_package.Box<T> Box; internal nint n; }
+            [GoType("lib_package.Marked")] internal partial struct marked;
 
             // retry's own method of the promoted one's name, which Go keeps apart.
             internal static nint before(this retry _, @string note) => -1;
@@ -270,6 +284,40 @@ public class ForeignPromotionTests
         StringAssert.Contains(text, "=> promotedᴛ.before(global::go.builtin.Ꮡ(this.Keeps), note);");
         StringAssert.Contains(text, "=> promotedᴛ.before(m_box.of(global::go.a_package.keeper.ᏑKeeps), note);");
         StringAssert.Contains(Accessors(parts), "UnsafeAccessorType(\"go.libᴛKeepsᴛpkg, lib\")] object? ᴛhost, ж<global::go.lib_package.Keeps> ᴛrecv, ");
+    }
+
+    [TestMethod]
+    public void AMethodWhoseSignatureNamesItsTypesParameterIsDeclaredOverIt()
+    {
+        (_, Dictionary<string, string> parts, string[] errors) = Run(
+            """
+            [assembly: GoForeignPromotion(typeof(global::go.a_package.intBox), "take", "Box", Signature = new[] { "(E, bool)", "slice<E>", "nint" })]
+            [assembly: GoForeignPromotion(typeof(global::go.a_package.anyBox<>), "take", "Box", Signature = new[] { "(E, bool)", "slice<E>", "nint" })]
+            [assembly: GoImplement<global::go.a_package.intBox, global::go.lib_package.Taker<nint>>]
+            [assembly: GoImplement<global::go.a_package.anyBox<bool>, global::go.lib_package.Taker<bool>>(Pointer = true)]
+
+            """ + Records);
+
+        string text = string.Join("\r\n", parts.Values);
+
+        Assert.AreEqual(0, errors.Length, string.Join("\r\n", errors));
+        StringAssert.Contains(text, "private static extern (E, bool) takeᴛ<E>(");
+        StringAssert.Contains(text, "=> promotedᴛ.take(this.Box, from, at);");
+        StringAssert.Contains(text, "class anyBoxжTaker<T> : global::go.lib_package.Taker<T>", "the closed pair is opened by the recorded signature");
+    }
+
+    [TestMethod]
+    public void ATypeDefinedOverAnotherPackagesStructConvertsToIt()
+    {
+        (_, Dictionary<string, string> parts, string[] errors) = Run(
+            """
+            [assembly: GoForeignPromotion(typeof(global::go.a_package.marked), "mark", Forwarded = true)]
+            [assembly: GoImplement<global::go.a_package.marked, global::go.lib_package.Marker>]
+
+            """ + Records);
+
+        Assert.AreEqual(0, errors.Length, string.Join("\r\n", errors));
+        StringAssert.Contains(string.Join("\r\n", parts.Values), "=> ((global::go.lib_package.Marked)this).mark();");
     }
 
     [TestMethod]

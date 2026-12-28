@@ -395,7 +395,7 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 
 	// The unexported methods the value meets by promotion from another package, whose calls the adapter cannot compose from
 	// the names alone: each travels in a record of its own (foreignPromotionRecord.go).
-	foreignPromotions := foreignUnexportedPromotions(targetType, checkType, v.pkg)
+	foreignPromotions := v.spellOpenSignatures(foreignUnexportedPromotions(targetType, checkType, v.pkg))
 
 	recordableBase := !targetIsIface && recordSatisfiesIface &&
 		interfaceTypeName != "" && interfaceTypeName != "nil" &&

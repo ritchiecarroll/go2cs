@@ -373,6 +373,7 @@ var golibBuiltinMembers = nameSet(
 	"appendꓸꓸꓸ",
 	"array",
 	"bitcast",
+	"boundEmbed",
 	"cap",
 	"clear",
 	"close",
