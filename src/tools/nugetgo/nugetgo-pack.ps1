@@ -553,11 +553,11 @@ foreach ($flavor in Get-NugetgoFlavors -RidFlavors $ridFlavors) {
     $log = Join-Path $flavorDir "$(Get-NugetgoFlavorFolder $flavor).log"
     $target = if ($flavor -ceq $proofFlavor) { $proofTarget } else { $flavor }
     $cgoArgs = @()
-    $savedCc = @{ GoStdLibVersion = $env:GoStdLibVersion; CC = $env:CC; CGO_ENABLED = $env:CGO_ENABLED; CGO_CFLAGS = $env:CGO_CFLAGS; CGO_CPPFLAGS = $env:CGO_CPPFLAGS; CGO_CXXFLAGS = $env:CGO_CXXFLAGS; CGO_LDFLAGS = $env:CGO_LDFLAGS }
+    $savedCc = @{ GoStdLibVersion = $env:GoStdLibVersion; SOURCE_DATE_EPOCH = $env:SOURCE_DATE_EPOCH; CC = $env:CC; CGO_ENABLED = $env:CGO_ENABLED; CGO_CFLAGS = $env:CGO_CFLAGS; CGO_CPPFLAGS = $env:CGO_CPPFLAGS; CGO_CXXFLAGS = $env:CGO_CXXFLAGS; CGO_LDFLAGS = $env:CGO_LDFLAGS }
     if ($Cgo) {
         # The flavor's own C compiler: the converter's R3 reads its triple back and refuses one that is not the target's.
         # No flag the caller's shell carries reaches a flavor (P3's INC 2b read, NIT 5): each converts with the pin alone.
-        $cgoArgs = @('-cgo=true'); $env:CC = Get-NugetgoCgoCompiler -Zig $Zig -Flavor $flavor; $env:CGO_ENABLED = '1'
+        $cgoArgs = @('-cgo=true'); $env:CC = Get-NugetgoCgoCompiler -Zig $Zig -Flavor $flavor; $env:CGO_ENABLED = '1'; $env:SOURCE_DATE_EPOCH = Get-NugetgoCgoSourceDate
         foreach ($flag in 'CGO_CFLAGS', 'CGO_CPPFLAGS', 'CGO_CXXFLAGS', 'CGO_LDFLAGS') { Remove-Item "env:$flag" -ErrorAction SilentlyContinue }
         Write-Host "  cgo: $flavor converts at $target with CC=$env:CC"
     }

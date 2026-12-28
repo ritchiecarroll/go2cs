@@ -1,0 +1,16 @@
+using go;
+using go.database;
+using static go.builtin;
+using sql = go.database.sql_package;
+using sqlite3 = go.github.com.mattn.go_sqlite3_package;
+
+_ = new sqlite3.SQLiteDriver(); // registers the driver, as an import does in Go
+var (db, err) = sql.Open("sqlite3", ":memory:");
+if (err != null) throw new Exception(err.Error());
+
+(_, err) = db.Exec("create table birds(name text, wings real); insert into birds values ('wren', 7.5), ('heron', 95)");
+if (err != null) throw new Exception(err.Error());
+
+var name = Ꮡ<@string>("");
+err = db.QueryRow("select name from birds order by wings desc").Scan(name);
+Console.WriteLine(err == null ? name.Value : err.Error());

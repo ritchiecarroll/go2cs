@@ -79,10 +79,16 @@ function Get-NugetgoCgoCompiler([Parameter(Mandatory)][string]$Zig, [Parameter(M
     "$path cc -target $(Get-NugetgoCgoTriple $Flavor)"
 }
 
+# The date a C build of ours carries, in seconds since 1970: 1980-01-01. A Windows library's header holds the time it was linked,
+# and zig takes that from SOURCE_DATE_EPOCH. With one date two builds of a module's C are the same bytes on all five platforms (go-sqlite3
+# v1.14.55, 2026-12-28), so a reader can build a package's native libraries again and compare them.
+$script:SourceDate = '315532800'
+function Get-NugetgoCgoSourceDate { $script:SourceDate }
+
 # Is -Zig the pinned zig? Returns the reason it is not, or $null.
 function Test-NugetgoCgoZig([Parameter(Mandatory)][string]$Zig) {
     if (-not (Test-Path -LiteralPath $Zig -PathType Leaf)) { return "-Zig: no file at $Zig" }
-    $version = "$(& $Zig version 2>&1 | Select-Object -First 1)".Trim()
+    $version = "$(@(& $Zig version 2>&1)[0])".Trim()
     if ($LASTEXITCODE -ne 0) { return "-Zig: $Zig version exited $LASTEXITCODE" }
     if ($version -cne $script:ZigVersion) { return "-Zig: $Zig is zig $version, not the pinned $($script:ZigVersion) (.github/cgo-toolchain.ps1)" }
     $null
@@ -222,4 +228,4 @@ function Test-NugetgoCgoSurface {
 }
 
 Export-ModuleMember -Function Get-NugetgoCgoExcludedRids, Get-NugetgoCgoRidFlavors, Get-NugetgoCgoZigVersion, Get-NugetgoCgoTriple,
-    Get-NugetgoCgoCompiler, Test-NugetgoCgoZig, Get-NugetgoCgoStatement, New-NugetgoCgoRidGuard, Test-NugetgoReferenceAssembly, Test-NugetgoCgoSurface, Test-NugetgoCgoGoLibFloor, Get-NugetgoCgoA6Note
+    Get-NugetgoCgoCompiler, Get-NugetgoCgoSourceDate, Test-NugetgoCgoZig, Get-NugetgoCgoStatement, New-NugetgoCgoRidGuard, Test-NugetgoReferenceAssembly, Test-NugetgoCgoSurface, Test-NugetgoCgoGoLibFloor, Get-NugetgoCgoA6Note
