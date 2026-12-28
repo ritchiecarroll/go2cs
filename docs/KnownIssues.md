@@ -13205,8 +13205,10 @@ product that does not fit is an error there, but a shift drops the high bits wit
 
 **Fix.** Use a go2cs after 1.26.12.2, which writes the value of such a constant.
 
-**Workaround.** Give the constant a name: `const limit = 4096 * 15 << 16`.
-<!-- 2026-12-28 (P2), found by the tests of github.com/RoaringBitmap/roaring/v2 v2.37.0. The program above, a switch and a uintptr compared with
-     (8<<10)<<26 read wrong with the published 1.26.12.2, linux/amd64. Random constant expressions beside uint32, uint, uintptr, uint64, int64 and
-     defined types: 5 of 500 silently wrong before, 0 of 2,100 after. The cure: src/go2cs/convBinaryExpr.go, literalStepLosesBitsInInt32.
-     Guard: the behavioral row ConstSubexprOverflow and TestShiftOfAStepPastInt32Folds. -->
+**Workaround.** Give the constant a name, `const limit = 4096 * 15 << 16`, write the value itself, `0xF0000000`, or give the first number the
+type, `uint32(4096)*15<<16`.
+<!-- 2026-12-28 (P2, J543), found by the tests of github.com/RoaringBitmap/roaring/v2 v2.37.0. The comparison above, a `case` and a uintptr beside
+     (8<<10)<<26 read wrong with the published 1.26.12.2, linux/amd64; the three ways round equal go1.26.12 with it, the named constant in a
+     comparison, a case, a return and beside a uint and a uint64. Random constant expressions beside uint32, uint, uintptr, uint64, int64 and defined
+     types: 5 of 500 silently wrong before the cure, 0 of 2,100 after. The cure: src/go2cs/convBinaryExpr.go, literalStepLosesBitsInInt32
+     (claude/p2-const-shift-past-int32). Guards: the behavioral row ConstSubexprOverflow and TestShiftOfAStepPastInt32Folds. -->
