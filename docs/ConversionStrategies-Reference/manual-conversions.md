@@ -1392,9 +1392,10 @@ Guarded by the behavioral `ReflectTypedmemmovePull`, `ReflectMapLinknamePull` an
 `MapLinknameForwardTests`, and the converter's `linknameForward_test.go`.
 
 **The runtime functions that modules pull take the same bridges.** Go keeps `runtime.memhash`, `strhash`, `nanotime`,
-`cputicks`, `memclrNoHeapPointers`, `memmove`, `mallocgc` and `throw` linkable because published modules pull them, and
-names some of those modules in its own comments: ristretto, badger's cache, hashes every key with `memhash`;
-go-ethereum's clock is `nanotime`; pebble takes the buffer of every write batch from `mallocgc`. Each bridge is a public
+`cputicks`, `memclrNoHeapPointers`, `memmove`, `mallocgc`, `throw` and `getAuxv` linkable because published modules pull
+them, and names some of those modules in its own comments: ristretto, badger's cache, hashes every key with `memhash`;
+go-ethereum's clock is `nanotime`; pebble takes the buffer of every write batch from `mallocgc`; `Auxv` of
+`golang.org/x/sys/unix` is `getAuxv`, the auxiliary vector, which is empty outside Linux. Each bridge is a public
 `runtime.GoLinkname…` function in `core/runtime/linkname_impl.cs` that calls the runtime's own function, which keeps its
 Go access. `mallocgc` answers the request those modules make, bytes with no type, with the address of a new byte slice's
 first element, so the slice taken over the address is that slice's storage; a request with a type panics by name.
@@ -1418,12 +1419,7 @@ public static slice<byte> New(nint len, nint cap) {
 `internal/poll`, which pulls `runtime.nanotime` too, has a body of its own for it and keeps that
 (`linknameForwardOwnBodies`). The other runtime functions a module may pull, such as `growslice`, `newarray`,
 `typedmemmove` and the `mapassign_fast` family, are not forwarded and stay stubs. Guarded by the behavioral
-`RuntimeLinknamePull`.
-
-`runtime.getAuxv`, which `golang.org/x/sys` pulls for `unix.Auxv` and its `cpu` package, needs no bridge: it has an ordinary Go
-body. The vector it returns is filled at the runtime's start on Linux, from `/proc/self/auxv`
-(`core/runtime/linux/os_linux_impl.cs`), and is empty on macOS and Windows, as Go's is. Guarded by
-`src/tests/PackageTests/XSysCpuStart` and GolibTests' `RuntimeBootstrapConstantsTests`.<!-- 2026-12-26 -->
+`RuntimeLinknamePull` and `RuntimeAuxv`, and for `unix.Auxv` itself by the program `src/tests/PackageTests/XSysCpuStart`.
 
 **A pure-JMP ASSEMBLY TRAMPOLINE takes the same forwarder** (`asmTrampolines.go`).<!-- 2026-09-24 --> A bodyless
 function whose platform-selected `.s` block holds ONE instruction, a jump to a Go function, is Go's own
@@ -1480,7 +1476,8 @@ takes the linkname forwarder above, a body calling `global::go.golib.GoCpu.Cpuid
 
 **The signature is checked.** A listed function declared with another signature refuses its package
 (`GO2CS2011`) before any file is written: the body would answer another question. The table keys on the
-module path alone, so the standard library's vendored copy (`vendor/golang.org/x/sys/cpu`) is untouched.
+module path alone, so the standard library's vendored copy (`vendor/golang.org/x/sys/cpu`) is not forwarded: its companion
+`arm64/cpu_gc_arm64_impl.cs` answers for it, and its x86 pair keeps its stubs.
 
 **Some modules carry a copy of the two functions under names of their own** (wazero, gmsm, decred's blake256).
 Default tags leave most of these files out; with `-module-safe-tag=false` or with `-tags` of your own they are converted. A
@@ -1492,9 +1489,13 @@ types, keeps its stub, and a module that has the function in Go for other proces
 **A stub that stays is named.** Any bodyless function of a module outside GOROOT that nothing forwards
 (assembly, or a `//go:linkname` pull go2cs does not forward) keeps its throwing stub, and the conversion
 reports it as `GO2CS2012`, a warning naming the function. A program that never calls it is unaffected.
-x/sys/cpu's four arm64 ID-register reads (`getisar0`, `getisar1`, `getpfr0`, `getzfr0`) stay such stubs on
-purpose: x/sys/cpu reads them only on freebsd, which go2cs does not target, so no body for them could be
-run on any target to check it.
+
+**The arm64 ID registers are synthesised too.** x/sys/cpu reads four of them (`getisar0`, `getisar1`, `getpfr0`,
+`getzfr0`) on linux/arm64 when it cannot read `/proc/self/auxv`, as in a program with file capabilities. `GoCpu` builds
+each register from the kernel's own feature bits, which libc's `getauxval` still has, with the value in each field that
+the Arm architecture gives the feature. The standard library's vendored copy and `internal/cpu` call the same bodies from
+hand-written companions.<!-- 2026-12-28 (R, issue 106): this page said that x/sys/cpu reads them only on freebsd; doinit in
+cpu_linux_arm64.go reads them on linux as well. -->
 
 **Guarded by:**
 - the converter's `TestAsmForwardBodiesEmission` (both forwards, the stub kept, the warning naming only the

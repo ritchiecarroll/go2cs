@@ -1354,32 +1354,6 @@ architecture (`linux-x64` run on `linux-arm64`).
      512, 1024; O_APPEND 1024, 1024, 8; O_SYNC 1052672, 4096, 128. runtime.GOOS, os.PathSeparator and os.DevNull read
      linux in all three; nothing was printed on standard error. -->
 
-## <a id="on-linux-arm64-15-standard-library-members-throw-when-called"></a>On arm64, a few standard-library members throw when called
-
-The arm64 builds of the standard library, linux-arm64 and osx-arm64, have a few members that Go
-implements in arm64 assembly and that have no managed body yet, so each throws when called: `getisar0` and `getpfr0`
-in `internal/cpu`; `getisar0`, `getisar1`, `getpfr0` and `getzfr0` in `vendor/golang.org/x/sys/cpu`; `load_g`,
-`save_g`, `spillArgs`, `unspillArgs`, `asmcgocall_no_g`, `emptyfunc`, `panicBounds` and `panicExtend` in `runtime`;
-and `rawVforkSyscall` in `syscall`. Most of them exist only in the arm64 builds; the rest are routines that the other
-builds also leave without a body. On osx-arm64 the list is the same less `rawVforkSyscall`, which only linux has, plus
-`getMIDR` in `internal/cpu`, which only linux calls.
-<!-- 2026-11-29 (visitor docs audit, the arm64 entry): since D6 the shared arm64 folders (internal/cpu/arm64,
-     vendor/golang.org/x/sys/cpu/arm64, runtime/arm64) compile into the darwin/arm64 flavour too, read at 3d30de24b9;
-     rawVforkSyscall is in syscall/linux-arm64 only. The osx-arm64 list (less rawVforkSyscall, plus getMIDR) is P5's
-     census, relayed by COORD 2026-11-29 194746Z (the audit's item (e)). -->
-<!-- 2026-11-15 (P4, docs audit Q3): the heading and text no longer carry the census counts (15; nine and six), which
-     no standing process re-measures; the explicit id keeps the old anchor, which published pages link. -->
-
-**To avoid it**, do not call these members. All of them are internal to the standard library, so a program reaches
-one only through a standard-library path; if yours does, report the call path.
-
-Tracked in [#106](https://github.com/ritchiecarroll/go2cs/issues/106).
-<!-- Added 2026-11-11 (P2, seat S6, COORD ruling Q2 of the S6 plan delta): the count and the names are the 15 stubbed
-     rows of the complete linux-arm64 declaration table in docs/phase4/DATA-la64-s3-census.md ("Amendment, 2026-11-10",
-     57 declarations, 42 bodied, 15 stubbed), re-read at master 50dd9a065c by G (docs/phase4/DATA-la64-s7-bank-plan.md
-     section 9.2 on claude/g-la64-s7-e1, member for member). Six of the 15 are each architecture's own assembly and are
-     stubbed at linux/amd64 too; nine exist only at linux/arm64. -->
-
 ## On macOS, a `go` statement past the system's thread limit ends the program
 
 By default each goroutine is an operating-system thread, and macOS caps how many threads one process may run. When a
@@ -5098,6 +5072,36 @@ These issues are fixed and affect only the releases each entry names.
      at nuget-1.26.11.1, line 236 of that tag's Limitations page) and cured on master, so the sentence now says what every entry here
      shares. -->
 
+## <a id="on-linux-arm64-15-standard-library-members-throw-when-called"></a>With go2cs 1.26.12.2 or earlier, reading the processor's features can throw on linux-arm64
+
+**Symptom.** A program on linux-arm64 that may not read `/proc/self/auxv` throws `System.NotImplementedException` while it
+starts, naming `getisar0`, if it uses `golang.org/x/sys/cpu`, as many modules do. File capabilities (`setcap`) make that
+file unreadable. On Linux and macOS a call of `unix.Auxv` throws as well: [its own entry](#unix-auxv-of-golang-org-x-sys-throws).
+
+**Fix.** Fixed in the release after 1.26.12.2. For `golang.org/x/sys` in your own modules, convert again.
+
+**Workaround on 1.26.12.2.** Run the program without file capabilities.
+
+A few other members of the arm64 builds have no managed body either: `load_g`, `save_g`, `spillArgs`, `unspillArgs`,
+`asmcgocall_no_g`, `panicBounds` and `panicExtend` in `runtime`, `rawVforkSyscall` in `syscall`, and on osx-arm64
+`getMIDR` in `internal/cpu`. In Go they are steps of its own scheduler, its assembly code or its start of a process. go2cs does
+those in another way, so no program reaches one.
+<!-- 2026-11-29 (visitor docs audit, the arm64 entry): since D6 the shared arm64 folders (internal/cpu/arm64,
+     vendor/golang.org/x/sys/cpu/arm64, runtime/arm64) compile into the darwin/arm64 flavour too, read at 3d30de24b9;
+     rawVforkSyscall is in syscall/linux-arm64 only. The osx-arm64 list (less rawVforkSyscall, plus getMIDR) is P5's
+     census, relayed by COORD 2026-11-29 194746Z (the audit's item (e)). -->
+<!-- 2026-11-15 (P4, docs audit Q3): the heading and text no longer carry the census counts (15; nine and six), which
+     no standing process re-measures; the explicit id keeps the old anchor, which published pages link. -->
+<!-- Added 2026-11-11 (P2, seat S6, COORD ruling Q2 of the S6 plan delta): the count and the names are the 15 stubbed
+     rows of the complete linux-arm64 declaration table in docs/phase4/DATA-la64-s3-census.md ("Amendment, 2026-11-10",
+     57 declarations, 42 bodied, 15 stubbed), re-read at master 50dd9a065c by G (docs/phase4/DATA-la64-s7-bank-plan.md
+     section 9.2 on claude/g-la64-s7-e1, member for member). Six of the 15 are each architecture's own assembly and are
+     stubbed at linux/amd64 too; nine exist only at linux/arm64. -->
+<!-- 2026-12-28 (R, issue 106): moved here. The callers were read at b8af1740ee: getisar0 to getzfr0 from x/sys/cpu's doinit
+     (cpu_linux_arm64.go); rawVforkSyscall only from forkAndExecInChild1 and doCheckClonePidfd, which os/exec's own start and
+     pidfd_linux_impl.cs stand in for; asmcgocall_no_g only from darwin's usleep_no_g; the others from assembly. unix.Auxv:
+     row RuntimeAuxv, which pulls runtime.getAuxv as that package does. -->
+
 ## <a id="a-generic-interface-with-another-packages-constraint-does-not-build"></a>With go2cs 1.26.12.2 or earlier, a generic interface with another package's constraint does not build
 **Symptom.** A package declares a generic interface that has a method, and a type parameter of it is constrained by a type of another
 package. The C# build stops in a generated file with CS0246 or CS0234 (the other package's name is not found) and CS0314:
@@ -6795,7 +6799,6 @@ the one it points into.
      latter, and the memory of 600 arrays of 1 MiB came back. -->
 
 Tracked in [#221](https://github.com/ritchiecarroll/go2cs/issues/221).
-
 
 ## <a id="a-program-stops-in-goid-get-with-no-implementation-reached-this-compilation"></a>With go2cs 1.26.12.2 or earlier, a program stops in `goid.Get` with `getg: no implementation reached this compilation`
 
@@ -8694,8 +8697,8 @@ and arrays over C memory, a number, or a struct that go2cs holds inline.
 **Symptom.** A program that calls `unix.Auxv` ends with a `NotImplementedException` that names `runtime_getAuxv`. The conversion
 warns of that name with `GO2CS2012`, for a program that uses the module's `cpu` package too, which starts and runs.
 
-**Fix.** Re-convert with a later go2cs. On Linux the vector is the kernel's, read from `/proc/self/auxv`; on macOS and Windows it is
-empty, as Go's is.
+**Fix.** Re-convert with a later go2cs. On Linux the vector is the kernel's, also where the program may not read
+`/proc/self/auxv`; on macOS and Windows it is empty, as Go's is.
 
 **Workaround.** Read `/proc/self/auxv`: pairs of machine words, a tag and its value, up to the tag 0.
 <!-- 2026-12-26 (P1, claude/p1-jan-x-sys-auxv). Found with the program src/tests/PackageTests/XSysCpuStart. The pull of

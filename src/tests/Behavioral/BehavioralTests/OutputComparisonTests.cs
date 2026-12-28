@@ -4268,6 +4268,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckRuneStringConstraint() => CheckTarget("RuneStringConstraint");
 
     [TestMethod]
+    public void CheckRuntimeAuxv() => CheckTarget("RuntimeAuxv");
+
+    [TestMethod]
     public void CheckRuntimeCallerFrames() => CheckTarget("RuntimeCallerFrames");
 
     [TestMethod]

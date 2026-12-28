@@ -4330,6 +4330,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckRuneStringConstraint() => CheckTarget("RuneStringConstraint");
 
     [TestMethod]
+    public void CheckRuntimeAuxv() => CheckTarget("RuntimeAuxv");
+
+    [TestMethod]
     public void CheckRuntimeCallerFrames() => CheckTarget("RuntimeCallerFrames");
 
     [TestMethod]
