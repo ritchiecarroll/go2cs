@@ -54,7 +54,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("lib.go", "lib.cs", "AA8YooKmgt4=")]
+[assembly: GoPositionMap("lib.go", "lib.cs", "AA8YooKmgt4ADRoABxCU")]
 // </GoSourcePositionMaps>
 
 namespace go.ForeignUnnamedStructMove;
@@ -71,10 +71,12 @@ public static partial class lib_package
     // via declarations below.
 
     // <TypeAccessibility>
+    public partial struct None {}
     [GoValueClone("Data")] public partial struct Row {}
     [GoValueClone("Cells")] public partial struct Row_Data {}
     public partial struct Span {}
     public partial struct Span_Start {}
+    public partial struct Unit {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -95,6 +97,7 @@ public static partial class lib_package
 // in Go's declaration order.
 
 // <MethodHolders>
+[GoMethodHost(typeof(lib_package.None)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛNone;
 [GoMethodHost(typeof(lib_package.Span)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛSpan;
 // </MethodHolders>
 
@@ -103,6 +106,9 @@ public static partial class lib_package
 // forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
 // the body's frame as the Go method.
 // <MethodForwarders>
+partial class libᴛNone {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string String(this None _) => lib_package.String⁔(_);
+}
 partial class libᴛSpan {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ж<Span> SetStart(this ж<Span> Ꮡs, Span_Start at) => lib_package.SetStart⁔(Ꮡs, at);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string String(this Span s) => lib_package.String⁔(s);

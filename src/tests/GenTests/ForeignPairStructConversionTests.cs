@@ -121,6 +121,8 @@ public class ForeignPairStructConversionTests
             public struct @string { }
 
             public struct NilType { }
+
+            public struct EmptyStruct { public EmptyStruct(NilType _) { } }
         }
         """;
 
@@ -229,6 +231,22 @@ public class ForeignPairStructConversionTests
         Assert.AreEqual(1, run.GeneratedSources.Length, "the record must generate its function");
         Assert.AreEqual(0, errors.Length, $"the call must compile: {Text(errors)}");
         StringAssert.Contains(run.GeneratedSources[0].SourceText.ToString(), "=> new global::go.lib_package.Unit();");
+    }
+
+    // golib's EmptyStruct, the C# type of `struct{}`, is in no package class: its functions take golib's name.
+    [TestMethod]
+    public void TheEmptyStructAndAForeignTypeConvertBothWays()
+    {
+        (GeneratorRunResult run, Diagnostic[] errors) = Run(Consumer(
+            """
+            [assembly: GoImplicitConv<EmptyStruct, go.lib_package.Unit>]
+            [assembly: GoImplicitConv<go.lib_package.Unit, EmptyStruct>]
+            """,
+            "    internal static EmptyStruct RoundTrip(EmptyStruct value) => golibꓸEmptyStruct(libꓸUnit(value));"));
+
+        Assert.AreEqual(2, run.GeneratedSources.Length, "each direction has its own function");
+        Assert.AreEqual(0, errors.Length, $"the round trip must compile: {Text(errors)}");
+        Assert.IsTrue(run.GeneratedSources.Any(source => source.SourceText.ToString().Contains("=> new global::go.EmptyStruct();")), "the empty struct is built with no arguments");
     }
 
     // An import alias of the same spelling, `using libꓸPitch = …`, names the TYPE; the function of that

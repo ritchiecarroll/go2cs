@@ -123,6 +123,26 @@ func TestAStructConversionBetweenTwoForeignTypesCallsItsFunction(t *testing.T) {
 			"go.example.com.fp.lib_package.Span_Start -> other.Pitch", []string{"otherꓸPitch(s.Start).Hz"}, nil},
 		"moveliteral": {lib + "\n" + other, "func F(o other.Pitch) int { x := struct{ Hz int }(o); return x.Hz + struct{ Hz int }(o).Hz }",
 			"other.Pitch -> go.example.com.fp.lib_package.Span_Start", []string{"var x = libꓸSpan_Start(o);", "libꓸSpan_Start(o).Hz"}, nil},
+		// A result, a two-value form, a range clause, a map's key, a case and an argument of a defined func type move as well.
+		"movetuple": {lib + "\n" + other, "func F() (p other.Pitch) {\n\tvar ok bool\n\tp, ok = lib.Pair()\n\t_ = ok\n\treturn p\n}",
+			"go.example.com.fp.lib_package.Span_Start -> other.Pitch", []string{"= otherꓸPitch("}, nil},
+		"moverange": {lib + "\n" + other, "func F() (p other.Pitch) {\n\tfor _, p = range lib.Starts {\n\t}\n\treturn p\n}",
+			"go.example.com.fp.lib_package.Span_Start -> other.Pitch", []string{"= otherꓸPitch(vᴛ1);"}, nil},
+		"movekey": {lib + "\n" + other, "func F(m map[other.Pitch]int, s lib.Span) int { return m[s.Start] }",
+			"go.example.com.fp.lib_package.Span_Start -> other.Pitch", []string{"m[otherꓸPitch(s.Start)]"}, nil},
+		"movecase": {lib + "\n" + other, "func F(o other.Pitch, s lib.Span) int {\n\tswitch o {\n\tcase s.Start:\n\t\treturn 1\n\t}\n\tswitch s.Start {\n\tcase o:\n\t\treturn 2\n\t}\n\treturn 0\n}",
+			"go.example.com.fp.lib_package.Span_Start -> other.Pitch", []string{"== otherꓸPitch(s.Start)", "when otherꓸPitch(ᴛ) == o"}, nil},
+		"movefunc": {lib + "\n" + other, "type take func(p other.Pitch) int\n\nfunc F(f take, s lib.Span) int { return f(s.Start) }",
+			"go.example.com.fp.lib_package.Span_Start -> other.Pitch", []string{"f(otherꓸPitch(s.Start))"}, nil},
+		// The empty struct is golib's EmptyStruct in every package.
+		"emptyin": {lib, "func F(s struct{}) lib.None { return s }",
+			"EmptyStruct -> lib.None", []string{"return libꓸNone(s);"}, nil},
+		"emptyout": {lib, "func F(n lib.None) struct{} { return struct{}(n) }",
+			"lib.None -> EmptyStruct", []string{"return golibꓸEmptyStruct(n);"}, nil},
+		"emptyliteral": {lib, "func F(c chan lib.None) { c <- struct{}{} }",
+			"", []string{"c.ᐸꟷ(new lib.None());"}, nil},
+		"emptymine": {lib, "type none struct{}\n\nfunc F(s struct{}) none { return s }",
+			"EmptyStruct -> none", []string{"return s;"}, []string{"ꓸnone("}},
 		// This package's own named type, or its own lift of the unnamed one, hosts the operator.
 		"movemine": {lib, "type mine struct{ Hz int }\n\nfunc F(m mine) lib.Span { return lib.Span{Start: m} }",
 			"mine -> go.example.com.fp.lib_package.Span_Start", []string{"Start: m)"}, []string{"libꓸSpan_Start("}},
@@ -198,6 +218,12 @@ type Done struct{ C chan struct{} }
 type Box[T any] struct{ V T }
 
 type Span struct{ Start struct{ Hz int } }
+
+type None struct{}
+
+var Starts []struct{ Hz int }
+
+func Pair() (struct{ Hz int }, bool) { return struct{ Hz int }{1}, true }
 `)
 
 	var names, imports []string

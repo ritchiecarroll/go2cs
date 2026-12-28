@@ -1306,7 +1306,7 @@ func (v *Visitor) rangeAssignVar(rangeStmt *ast.RangeStmt, goExpr ast.Expr, rend
 // rangedFuncValue is the iteration temporary temp as the clause's variable goExpr takes it, the clause's key or its value:
 // a func value of another func type converts, as an assignment statement converts it (funcValueForSlot). `for _, w =
 // range fs`, fs a []func(string) int and w a defined func type of that signature, was CS0029. A value
-// stored into an interface converts too (rangedValueIntoInterface).
+// stored into an interface converts too (rangedValueIntoInterface), and so does a struct between two other packages' types.
 func (v *Visitor) rangedFuncValue(rangeStmt *ast.RangeStmt, goExpr ast.Expr, temp string) string {
 	source := rangedType(rangeStmt, goExpr, v.info.TypeOf(rangeStmt.X))
 
@@ -1316,6 +1316,10 @@ func (v *Visitor) rangedFuncValue(rangeStmt *ast.RangeStmt, goExpr ast.Expr, tem
 
 	if v.rangedValueIntoInterface(rangeStmt, goExpr) {
 		return v.spreadResultForParam(v.info.TypeOf(goExpr), source, temp)
+	}
+
+	if moved, ok := v.foreignStructMoveCall(v.info.TypeOf(goExpr), source, temp); ok {
+		return moved
 	}
 
 	return v.funcValueForResult(v.info.TypeOf(goExpr), source, temp)
