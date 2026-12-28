@@ -51,7 +51,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABQ6ooKCgpQAChaiqoKCuIKCuIKCuIKCuIKCuIKCAAUSgoK4goK8goKCgpSCgqaCgpSQkpCSkJKgkpCSkJKQ", "122-122:1;123-123:2;124-124:3;125-125:4;126-126:5;127-127:6;128-128:7")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABQ6ooKCgpQAChaiqoKCuIKCuIKCuIKCuIKCuIKCAAUSgoK4goK+goK4goK6goK4goK8goKCgpSCgqaCgpSQkpCSkJKgkpCSkJKQkpCSkJKQkoA=", "150-150:1;151-151:2;152-152:3;153-153:4;154-154:5;155-155:6;156-156:7;157-157:8;158-158:9;159-159:10;160-160:11")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -72,6 +72,14 @@ public static partial class main_package
     internal partial struct sink {}
     // </TypeAccessibility>
 
+    // Go initializes the packages of a program, then runs main. This program's packages initialize from
+    // ᴛᴛinit (package_init.cs), which the entry point runs before main, outside every
+    // module initializer. Registering it here, first, tells the imported packages that it will.
+
+    // <PackageInitializers>
+    [GoInit] internal static void initᴛᴛprogram() => builtin.initProgram(ᴛᴛinit);
+    // </PackageInitializers>
+
     // Go initializes an imported package before the importing package, for every import
     // form - not only the blank one. .NET would never load an assembly nothing has touched
     // yet, so each import that initializes anything is forced below: once per assembly, and
@@ -79,6 +87,7 @@ public static partial class main_package
     // item of the project guarantees.
 
     // <ImportInitializers>
+    [GoInit] internal static void initᴛᴛimportꓸCallerViaCallDepthꓸkloglike() => builtin.initPackage(typeof(CallerViaCallDepth.kloglike_package));
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
     [GoInit] internal static void initᴛᴛimportꓸpathꓸfilepath() => builtin.initPackage(typeof(path.filepath_package));
     [GoInit] internal static void initᴛᴛimportꓸruntime() => builtin.initPackage(typeof(runtime_package));

@@ -5239,6 +5239,26 @@ These issues are fixed and affect only the releases each entry names.
      at nuget-1.26.11.1, line 236 of that tag's Limitations page) and cured on master, so the sentence now says what every entry here
      shares. -->
 
+## <a id="a-log-line-names-a-caller-further-up-when-the-logger-is-reached-through-a-list-of-functions"></a>With go2cs 1.26.12.2 or earlier, a log line names a caller further up when the logger is reached through a list of functions
+
+**Symptom.** In optimized code, a call depth such as logr's `WithCallDepth(3)` or `runtime.Caller(3)` can answer the line
+of a caller further up than Go's. It happens where the function that counts is called through a function value, such as an
+entry of a list of handlers, or through an interface. With Kubernetes' `utilruntime.HandleErrorWithLogger`, the log line
+then names the line that called your function, and not the line in it.
+
+**Cause.** go2cs keeps .NET's JIT compiler from inlining the small functions a depth counts, but it found them
+through direct calls only.
+
+**Fix.** Fixed in the release after 1.26.12.2; convert again with it.
+
+**Workaround on 1.26.12.2.** Run with `DOTNET_JITMinOpts=1`, which keeps every frame, or build without optimization. Both
+cost speed.
+<!-- Cured 2026-12-27 (R, claude/r-j429-call-depth-through-a-func-value; found by P4 in client-go's TestHandleError).
+     Behavioral row CallerViaCallDepth, lines report and dispatch, windows/amd64, TieredCompilation off: 144 and 145 before,
+     Go's 110 and 116 after. Default tiering gave Go's lines in this row both before and after.
+     Second commit, the same day, from P4's 20-line program (20261227T073058Z-P4): the function that counts can be a func
+     literal, and its skip a variable. Rows literal and locate: 159 and 136 before, Go's 123 and 129 after. -->
+
 ## <a id="in-generic-code-x--b-on-a-target-whose-index-is-a-call-can-divide-complex-values-by-nets-rule"></a>With go2cs 1.26.12.2 or earlier, `x /= -1` in generic code can end the program
 
 **Symptom.** The program ends with .NET's `OverflowException`, which `recover` does not see. It happens in a generic
