@@ -162,8 +162,10 @@ var linknamePullRefusals = map[string]string{
 	"runtime.getm":              "a program reads the fields of the runtime's m through it by their offsets, and a .NET thread has none",
 	"runtime.chanbuf":           "a .NET channel has no buffer that a program can address",
 	"runtime.findObject":        "the .NET collector has no spans to look an address up in",
-	"runtime.findfunc":          "a .NET program has no table of functions to look a program counter up in; runtime.CallersFrames answers it",
-	"runtime.funcline1":         "a .NET program has no table of functions to look a program counter up in; runtime.CallersFrames answers it",
+	"runtime.findfunc":          noFunctionTableReason,
+	"runtime.funcline1":         noFunctionTableReason,
+	"runtime.funcInfo.entry":    noFunctionTableReason,
+	"runtime.srcFunc.name":      noFunctionTableReason,
 	"runtime.newInlineUnwinder": "a .NET program has no table of inlined calls; runtime.CallersFrames answers a program counter",
 
 	"runtime.growslice":        noGrownHeaderReason,
@@ -193,9 +195,10 @@ var linknamePullRefusals = map[string]string{
 }
 
 const (
-	noGrownHeaderReason = "it answers the words of a slice header; append and reflect.Value.Grow grow a slice"
-	noForkReason        = "a .NET process cannot go on in a child that it forked; os/exec starts a program"
-	noTypeOffsetReason  = "a .NET type has no offsets into the tables of a Go program"
+	noGrownHeaderReason   = "it answers the words of a slice header; append and reflect.Value.Grow grow a slice"
+	noForkReason          = "a .NET process cannot go on in a child that it forked; os/exec starts a program"
+	noFunctionTableReason = "a .NET program has no table of functions to look a program counter up in; runtime.CallersFrames answers it"
+	noTypeOffsetReason    = "a .NET type has no offsets into the tables of a Go program"
 )
 
 // noMapSlotReason is why no form of the runtime's map assignment has an answer: Go returns the address of the entry.

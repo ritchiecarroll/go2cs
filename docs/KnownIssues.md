@@ -6595,7 +6595,8 @@ Go's source names 161 that well-known modules pull; before this fix 20 of them w
 stop at the call, and the text says why, such as `it returns the address of a map's entry, which a .NET map does not have`. Among
 them are `runtime.mapassign` and its fast forms, `runtime.growslice`, `runtime.gopark` and `goready`, `runtime.getm` and
 `crypto/tls.cipherSuitesTLS13`. The conversion names each one that a module pulls, with its reason. A module that never calls such
-a name builds and runs.
+a name builds and runs. `phuslu/log` writes what it writes in Go
+as long as `Caller` stays 0; with it, the first line stops at `runtime.findfunc`.
 
 **Workaround on 1.26.12.2 or earlier.** Give the function a body in the module's Go source. Some modules leave their pulls out under a tag, as
 `ugorji/go/codec` does with `safe`; `-recurse` sets that one by itself, and an explicit `-tags` has to name it again.
