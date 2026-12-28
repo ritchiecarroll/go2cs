@@ -308,6 +308,15 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 		return rendered
 	}
 
+	// A call to a function declared //go:uintptrescapes keeps what its pointer arguments name (uintptrEscapesCalls.go).
+	if rendered, ok := v.convUintptrEscapesCall(callExpr, context); ok {
+		return rendered
+	}
+
+	if rendered, ok := v.convHeldPointerArg(callExpr, context); ok {
+		return rendered
+	}
+
 	// The call's `)` bounds the comments its argument list writes after its last argument (convExprList).
 	firstArg := token.NoPos
 
@@ -1126,6 +1135,11 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 
 					// An unnamed struct has the methods of what it embeds: `Namer(struct{ Dog }{d})`.
 					if _, unnamed := types.Unalias(argType).(*types.Struct); declared || unnamed {
+						return fmt.Sprintf("((%s)%s)", targetTypeName, v.convertToInterfaceType(callTargetType, argType, ifaceOperandCopy(v.convExpr(arg, nil))))
+					}
+
+					// An unnamed struct has the methods of what it embeds, and may be another package's (foreignUnnamedStruct.go).
+					if st, ok := types.Unalias(argType).(*types.Struct); ok && !isEmptyStructType(st) {
 						return fmt.Sprintf("((%s)%s)", targetTypeName, v.convertToInterfaceType(callTargetType, argType, ifaceOperandCopy(v.convExpr(arg, nil))))
 					}
 				}
@@ -4103,6 +4117,8 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 		if ident.Name == "recover" {
 			if site, ok := packageRecoverForms[callExpr]; ok {
 				switch site.form {
+				case recoverFormExported:
+					return fmt.Sprintf("%s(GoFrame.IsDeferredCall())", v.golibCall("recover"))
 				case recoverFormFlagged:
 					return fmt.Sprintf("%s(%s)", v.golibCall("recover"), site.local)
 				case recoverFormChecked:

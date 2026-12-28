@@ -56,6 +56,8 @@ partial class sync_package {
 // If f panics, Do considers it to have returned; future calls of Do return
 // without calling f.
 internal static void Do⁔(/*this*/ ж<Once> Ꮡo, Action f) {
+    ref var o = ref Ꮡo.DerefOrNull();
+
     // Note: Here is an incorrect implementation of Do:
     //
     //	if o.done.CompareAndSwap(false, true) {
@@ -70,7 +72,7 @@ internal static void Do⁔(/*this*/ ж<Once> Ꮡo, Action f) {
     // This is why the slow path falls back to a mutex, and why
     // the o.done.Store must be delayed until after f returns.
 
-    if (!Ꮡo.of(Once.Ꮡdone).Load()) {
+    if (!o.done.Load()) {
         // Outlined slow-path to allow inlining of the fast-path.
         Ꮡo.doSlow(f);
     }
@@ -81,7 +83,7 @@ internal static void doSlow⁔(/*this*/ ж<Once> Ꮡo, Action f) { GoFrame ᒐ =
 
     o.m.Lock();
     defer(Ꮡo.of(Once.Ꮡm).Unlock, ref ᒐ);
-    if (!Ꮡo.of(Once.Ꮡdone).Load()) {
+    if (!o.done.Load()) {
         defer(Ꮡo.of(Once.Ꮡdone).Store, (bool)true, ref ᒐ);
         f();
     }

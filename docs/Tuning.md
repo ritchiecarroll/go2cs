@@ -229,6 +229,41 @@ takes about a quarter off the start. The restic backup program, about 600 packag
 What the switch costs restic in a long run, Native AOT, and other systems were not measured. A shorter start is being worked
 on for a later release.
 
+**For a command that starts, does one thing and ends, set the call-counting delay too.** `GoCallCountingDelayMs=runtime`
+([below](#start-up-or-steady-state-the-call-counting-delay)) keeps the optimizing compiler from working while the program
+still starts, and the two add up:
+
+```shell
+dotnet publish -c Release -r linux-x64 --self-contained true -p:GoReadyToRunUserCode=true -p:GoCallCountingDelayMs=runtime
+```
+
+A gRPC program of about 310 packages that starts a server, calls it once and ends, on `linux-x64` with 4 cores, medians of ten
+runs:
+
+| The gRPC program | Whole run | Processor time |
+|:--|--:|--:|
+| Go | 0.01 s | 0.01 s |
+| converted, the default publish | 4.0 s | 5.2 s |
+| with `GoReadyToRunUserCode=true` | 3.5 s | 4.6 s |
+| with `GoCallCountingDelayMs=runtime` | 3.0 s | 2.8 s |
+| with both | 2.5 s | 2.4 s |
+
+Leave both alone for a service that runs for days, and for a program whose time goes into a hot loop that it enters once.
+`GoReadyToRunUserCode` can leave that loop in its slower precompiled form, as the ratios of the benchmarks further up show, and
+the delay makes the program reach its full speed later.
+
+<!-- Source: P1, 2026-12-28 (COORD 20261228T090052Z), linux-x64, 4 cores, 16 GB, .NET 10.0.16, go1.26.12, runtime 1.26.12.2, two
+     self-contained publishes with 313 converted assemblies each (268 and 284 MB), five arms in turn, ten rounds, at a raised
+     priority on a machine with other work. Wall s, median (min-max), processor s: default 4.00 (2.88-5.70), 5.19;
+     GoReadyToRunUserCode 3.52 (3.22-4.90), 4.56; delay 3.02 (2.74-3.17), 2.84; both 2.53 (2.42-2.96), 2.38. The delay's arms
+     are the same publishes with DOTNET_TC_CallCountingDelayMs. On the quiet machine before: 3.64, 2.83, 2.90 and 2.33 s; a Release build
+     under the JIT 4.43, with the delay 3.65.
+     What does NOT shorten it, measured on the same program: crossgen2 --opt-cross-module:* (5,000 instead of 13,000 methods
+     compiled at the start, no time won, images 356 instead of 218 MB); --inputbubble over all assemblies (2.03 against 2.18 s);
+     --non-local-generics-module; the garbage collector's gen0 size, and its concurrent mode off; W^X off. In golib: field
+     pointers found without type parameters, 2 % (2.47 to 2.41 s), about 5 % estimated for all of golib's generic boxes. A
+     class loads in 18 us with 42 virtual methods or with none, in 46 us with 14 more interfaces. -->
+
 <!-- Source: R, 2026-12-25 (COORD 20261225T105904Z; the cures are J257 and J297, January). restic 0.20.0 without its Azure client
      and with the workaround of J299 in two files, 603 packages converted, packages 1.26.12.1-ci.51720193366, runtime 10.0.16,
      two self-contained publishes run in turn, five times each: 14104 13889 13864 13905 13911 ms and 10778 10303 10250 10449

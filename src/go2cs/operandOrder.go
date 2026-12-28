@@ -2606,10 +2606,22 @@ func methodValueCopiesPointee(selection *types.Selection, recvType types.Type) b
 }
 
 // orderWithinHoists returns hoists with what a read inside each of them moves, ahead of it: `w.part.v(f())` that moves as a
-// whole still runs f before it reads w.
+// whole still runs f before it reads w. What each one moves is asked once for the outermost list: a chain of calls,
+// `b.Set(f).Set(g)…`, holds a hoist for every link, each of which holds all those below it, and asking anew doubled the work with
+// each link (J529, the 40 links of mongo-driver's bsoncodec).
 func (v *Visitor) orderWithinHoists(hoists []ast.Expr) (ordered []ast.Expr) {
+	if v.plansWithinHoists == nil {
+		v.plansWithinHoists = map[ast.Expr][]ast.Expr{}
+		defer func() { v.plansWithinHoists = nil }()
+	}
+
 	for _, hoist := range hoists {
-		within := v.operandOrderPlan(nil, false, []ast.Expr{hoist}, true)
+		within, planned := v.plansWithinHoists[hoist]
+
+		if !planned {
+			within = v.operandOrderPlan(nil, false, []ast.Expr{hoist}, true)
+			v.plansWithinHoists[hoist] = within
+		}
 
 		if !slices.ContainsFunc(within, func(inner ast.Expr) bool {
 			_, isTuple := v.getExprType(inner).(*types.Tuple)

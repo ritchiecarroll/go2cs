@@ -6,6 +6,7 @@ import (
 	"fmt"
 
 	"FuncConstraintForms/across"
+	"FuncConstraintForms/inplace"
 	"FuncConstraintForms/methods"
 	"FuncConstraintForms/nils"
 	"FuncConstraintForms/several"
@@ -26,4 +27,6 @@ func main() {
 	several.Run()
 	fmt.Println("across")
 	across.Run()
+	fmt.Println("in place")
+	inplace.Run()
 }

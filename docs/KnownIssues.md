@@ -859,6 +859,94 @@ Tracked in [#102](https://github.com/ritchiecarroll/go2cs/issues/102).
      Measured with a converted probe at cb4422509e and 4b93b6807c: the same at both, never silent. A window clamped to what is
      there would make p[:] short in silence; arrays over other memory (the next release) can say it. -->
 
+## <a id="a-named-array-in-a-struct-laid-over-bytes-loses-its-name"></a>A field of a named array type loses its name in a struct laid over bytes {#a-named-array-in-a-struct-laid-over-bytes-loses-its-name}
+
+**Symptom.** A program lays a struct over a byte slice, as code for packets and file formats does, and a field of the struct is an array type
+with a name:
+
+```go
+type addr [4]byte
+
+func (a addr) String() string { return fmt.Sprintf("%d.%d.%d.%d", a[0], a[1], a[2], a[3]) }
+
+type header struct {
+	Ver, TTL byte
+	Len      [2]byte
+	Src, Dst addr
+}
+
+h := (*header)(unsafe.Pointer(&b[0]))
+fmt.Println(h.Src) // Go: 10.0.0.1, the converted program: [10 0 0 1]
+```
+
+The program goes on with exit code 0 and no warning. The field's value in an interface is a plain `[4]byte`: `Println` and `%v` do not call
+`String`, `%s` does not print the text, `%T` says `[4]uint8`, `x.(fmt.Stringer)` and `x.(addr)` are false, `==` with an `addr` in an
+interface is false, and `reflect` names no type. `%+v` of the whole struct prints the field the same way. The bytes themselves are right.
+
+A method called on the field, `h.Src.IsZero()` or `h.Len.Set(20)`, does not build (`CS1929`, "'array4<byte>' does not contain a definition
+for ...").
+
+A struct that is not laid over bytes, or whose field is an unnamed `[4]byte`, is not affected.
+
+**Cause.** go2cs keeps the arrays of such a struct in the struct's own memory, so that it has Go's layout. The C# type of such a field holds
+the length and the elements, and not the name.
+
+**Workaround.** Make the named value from the bytes, or from the elements, and use that:
+
+```go
+src := addr(b[4:8]) // or addr{h.Src[0], h.Src[1], h.Src[2], h.Src[3]}
+fmt.Println(src)
+```
+
+Do not copy the field as a whole for it: `src := h.Src` and `copy(src[:], h.Src[:])` make the conversion warn (`GO2CS2009`) and the
+program panic where it lays the struct over the bytes ("cannot read native memory as main.header").
+<!-- 2026-12-28 (C3, J525). Run on linux-x64 beside go1.26.12 with the published converters and packages: the program above prints the wrong
+     line with 1.26.11.1, 1.26.12.1 and 1.26.12.2 (before 1.26.12.2 reflection of such a struct, %+v, panics by name); the list of symptoms, both ways round, a loop over the elements, and the two whole copies
+     with 1.26.12.2; a method on the field (CS1929) with 1.26.11.1 and 1.26.12.2. -->
+
+## <a id="a-matrix-in-a-struct-laid-over-bytes-can-end-the-process"></a>An array of arrays in a struct laid over bytes can end the process {#a-matrix-in-a-struct-laid-over-bytes-can-end-the-process}
+
+**Symptom.** A program lays a struct over a byte slice, a field of the struct is an array of arrays, and somewhere in the package the field is
+used as a whole:
+
+```go
+type mesh struct {
+	M [3][4]int32
+	N int32
+}
+
+h := (*mesh)(unsafe.Pointer(&b[0]))
+fmt.Println(h.M[2][1]) // Go prints the element
+m := h.M
+```
+
+The converted program ends at the read of the element, `h.M[2][1]`, with `Fatal error. System.AccessViolationException` and exit code 134.
+`recover` does not see it. With other bytes in the field it is a nil pointer panic, and it can read memory that is not the program's data.
+The conversion warns with [`GO2CS2009`](DiagnosticCodes.md), "mesh is converted whole through unsafe.Pointer but keeps array<T> storage",
+and names the line that uses the field as a whole: a copy (`m := h.M`), a store (`h.M = m`), an argument, a comparison, or the address of a
+row (`&h.M[1]`).
+
+Without such a use the field is right: reading and writing its elements, `len`, and printing it with `fmt.Println(h.M)`.
+
+**Cause.** With such a use go2cs keeps the arrays outside the struct, and the struct no longer has the layout of the bytes. A read of the
+element took the bytes at the field for a .NET array.
+
+**Workaround.** Copy the elements, and do not use the field as a whole:
+
+```go
+var m [3][4]int32
+for i := range m {
+	for j := range m[i] {
+		m[i][j] = h.M[i][j]
+	}
+}
+```
+
+Where the conversion gives no `GO2CS2009` warning for the struct, the program is not affected.
+<!-- 2026-12-28 (C3). Run on linux-x64 beside go1.26.12 with the published converters and packages. The program above: exit code 134 with
+     1.26.11.1 and 1.26.12.2. With 1.26.12.2 also the store and the row's address, the uses that are right, and the way round. The nil
+     pointer panic: the same with float32 elements 1, 2.7, 4.4. -->
+
 ## <a id="a-pointer-variable-that-a-windows-call-fills-with-an-address-cannot-be-read"></a>A pointer variable that a Windows call fills with an address cannot be read {#a-pointer-variable-that-a-windows-call-fills-with-an-address-cannot-be-read}
 
 **Symptom.** Some Windows functions return a structure by storing its address in a variable of yours. With that variable a Go
@@ -1500,19 +1588,6 @@ Tracked in [#165](https://github.com/ritchiecarroll/go2cs/issues/165).
      PublicSurface.golib.txt's [mn-frozen] section. Behavioral MnInvisible V5 (Blocks) and V6 (MayBlock), from the
      fixture's hand_impl.cs. -->
 
-## <a id="generic-make-with-capacity-minus-one"></a>In a generic function, `make(S, n, -1)` does not panic {#generic-make-with-capacity-minus-one}
-
-In a generic function that makes a slice of its type parameter, `func mk[S ~[]E, E any](n, c int) S { return make(S, n, c) }`,
-a capacity of exactly `-1` is taken as if none were given, so `mk[[]int](5, -1)` returns a slice of capacity 5 where Go
-panics with `makeslice: cap out of range`. Every other capacity below the length panics as in Go, and so does `-1` when
-the slice type is written out, `make([]int, n, c)`. **Workaround:** test the capacity before the call.
-
-Tracked in [#44](https://github.com/ritchiecarroll/go2cs/issues/44).
-<!-- 2026-12-21, i9 claude/i9-syncmap-go-equality. golib's make<T>(nint p1, nint p2 = -1) reads -1 as "no capacity", and
-     that default value is compiled into every package already built against golib, so the mark cannot move without them.
-     The slice constructor had the same mark and took an overload of its own; a call of make<T> with two arguments has the
-     signature of the call with one. Measured with a probe of 55 lines against go run: this is the only difference. -->
-
 ## <a id="slice-element-ceiling"></a>A slice, array or string holds at most about 2.1 billion elements {#slice-element-ceiling}
 
 A Go slice, array or string is backed by one .NET array, and a .NET array holds at most `Array.MaxLength` elements,
@@ -1835,18 +1910,26 @@ program needs much memory too. Measured on `linux-x64` with 4 cores:
 **Workaround.** Publish without `-p:PublishAot=true`: `dotnet publish -r linux-x64` took about a minute for direnv.
 `gron -h` then starts in 0.8 seconds, and as a native executable in 0.5.
 
-For a native executable, raise the limit for the publish, and give the container the memory of the table, or swap:
+For a native executable, let .NET use 90 percent of the container's memory, and compact what it uses:
+
+```shell
+export DOTNET_GCHeapHardLimitPercent=5A DOTNET_GCConserveMemory=9
+dotnet publish -r linux-x64 -p:PublishAot=true
+```
+
+With these two settings gron builds in the same container, without swap, in 16 minutes and with 12.5 GB. `5A` is 90 in hexadecimal, as .NET
+expects it. With 85 percent it still stopped. On another machine, a container of 16 GB, 85 percent was enough.
+
+direnv needs more, and still stopped. Add memory or swap (6 GB here), and raise the limit further:
 
 ```shell
 DOTNET_GCHeapHardLimit=500000000 dotnet publish -r linux-x64 -p:PublishAot=true
 ```
 
-The number is hexadecimal and must be written without `0x`, or the compiler ignores it: `500000000` is 21 GB. This limit alone does
-not help where the memory is missing: the system then kills the compiler, as it did for direnv here.
+This number is hexadecimal too, and is written without `0x`, or the compiler ignores it: `500000000` is 21 GB. Where the
+memory is missing, the system kills the compiler instead, as it did for direnv without the swap.
 
-None of the settings tried makes the need small. `DOTNET_GCConserveMemory=9`, set in the same way, lowered it by an eighth for the
-program of 30 lines, from 7.4 to 6.4 GB in the same time, and gron still stopped at the limit with it. Fewer compiler threads
-(`-p:IlcSingleThreaded=true`) saved almost nothing and took twice as long.
+A single compiler thread (`-p:IlcSingleThreaded=true`) saved almost nothing and took twice as long.
 
 On a machine without such a limit .NET can use all of the memory; how these programs fare there with 16 GB was not tried. The same
 words can also mean that the program's symbol table is too large
@@ -1865,7 +1948,9 @@ Tracked in [#164](https://github.com/ritchiecarroll/go2cs/issues/164).
      (286); DOTNET_GCConserveMemory=9 6,220,080 (309); both variables 6,389,636 (316) and 6,080,224 (323); DOTNET_GCHeapHardLimit of
      5 GiB, 4 GiB and 3 GiB: "Insufficient memory" or a failed code generation, exit 1, at 5 GiB with both variables too. TrimMode=full
      6,043,660 (265), not named above, since it can change what a program does. gron with both variables, no swap and the
-     container's own limit: exit 1.
+     container's own limit: exit 1. The same day, gron without swap, DOTNET_GCConserveMemory=9 and DOTNET_GCHeapHardLimitPercent: 55
+     (12,187,542,732 bytes) exit 1 after 969 s at 11,737,420 kB; 5A exit 0 after 942 s at 12,246,488 kB, 452,747,424 bytes, output as
+     Go's. direnv with 5A: exit 1 after 1,210 s at 12,428,124 kB. The container of 16 GB is i9's reading: gron at 55 and at 5A, exit 0.
      The sqlite row is P6's, with the 1.26.12.1 packages: -->
 <!-- 2026-12-23 (P6), packages 1.26.12.1-ci.51355785113, ILC of SDK 10.0.404: sqlite-cs's demo at 2a68008, a
      container of 14,338,224,128 bytes with 10 GB of swap. Four publishes ended in OutOfMemoryException in
@@ -2446,6 +2531,47 @@ Go holds the old one. A `return m["k"], f()` of a function literal does the same
 
 Tracked in [#75](https://github.com/ritchiecarroll/go2cs/issues/75).
 
+## <a id="a-method-value-in-an-interface-beside-a-call-can-have-a-later-receiver"></a>With go2cs 1.26.12.2 or earlier, a method value that becomes an interface value beside a call can have a later receiver {#a-method-value-in-an-interface-beside-a-call-can-have-a-later-receiver}
+
+**Symptom.** A statement puts a method value into an `any` or another interface, and a later call in the same statement changes the
+receiver. The converted program's method value holds the changed receiver, where Go's holds the one from before the call. Nothing reports it:
+
+```go
+type counter struct{ n int }
+
+func (c counter) show() string { return fmt.Sprint("n=", c.n) }
+func (c *counter) Inc() int    { c.n++; return c.n }
+
+c := counter{1}
+callbacks := []any{c.show, c.Inc()}
+fmt.Println(callbacks[0].(func() string)()) // Go: n=1, the converted program: n=2
+```
+
+It is the same with `i.show` of an interface variable `i` and `p.show` of a pointer `p` where the later call replaces `i` or `p`. It
+happens in the elements of a slice or a struct literal, in arguments for parameters of an interface type
+(`register(c.show, c.Inc())`), in the results of a `return`, and in `var a, b any = c.show, c.Inc()` and `a, b = c.show, c.Inc()`.
+
+These are right: a parameter, variable or field of a func type, where Go itself takes the later receiver; a statement with no call after the method
+value; and a call that does not change the receiver.
+
+**Cause.** Go's compiler finds the receiver of a method value after the calls of its statement, but it copies a value that becomes an
+interface value at its place among them. go2cs finds the receiver after the calls in both cases.
+
+**Workaround.** Take the method value in a statement of its own first:
+
+```go
+show := c.show
+callbacks := []any{show, c.Inc()} // n=1
+```
+<!-- 2026-12-28 (P5, J527, COORD 20261228T091251Z; found while the four lines of issue 76 were cured). Go 1.26.12, linux/amd64, beside the
+     published 1.26.12.2, Release. A program with each form named above: 11 of its 12 values for an interface type differ, each time with the
+     receiver from after the call; `list(h.c.ptrShow, h.swap())`, a pointer method of a field that is not replaced, is the one that does not.
+     The forms named right and the way round (value, interface, pointer and field receiver) are as in Go. Go prints the same with
+     -gcflags="-N -l". A wider program has 65 lines, of which 47 differ.
+     A map literal can differ in Go itself: in map[string]any{"a": i.show, "b": b.swap()} Go finds the later i where it inlines swap, and
+     the earlier one with -gcflags=-l.
+     The cure waits for the release after 1.26.12.2: claude/p5-i33-nil-receiver-arguments (88814b34bd). -->
+
 ## <a id="a-multiple-assignment-that-panics-can-leave-other-values-than-in-go"></a>An assignment that panics can leave other values than in Go {#a-multiple-assignment-that-panics-can-leave-other-values-than-in-go}
 
 **Symptom.** An assignment panics part way, and the program recovers and then reads one of its targets, or returns one as
@@ -2562,6 +2688,10 @@ as one type. They also disagree, in a program too, where the struct holds anothe
 The struct written out with the type argument, `a.(*struct{ X int })` for `T` = `int`, reads false for the generic
 function's value everywhere. The other way round is the same: a value written out, `&struct{ X int }{1}`, that a
 generic function asks for as `a.(*struct{ X T })`, reads false.
+
+A func over such a struct meets the same where two libraries each write the struct in a constraint, `func Over[F ~func(struct{ N int }) int](f F) int`
+in both: a func value that goes to one of them cannot be called by the other, which is **not silent**. It panics: `go2cs: a func of the C# type …
+cannot be used as a …`. With one such library it is right.
 
 **Workaround.** Give the struct type a name.
 
@@ -3154,6 +3284,10 @@ and nowhere else:
   instead: `GO2CS2019` at each instantiation of a generic struct that holds its type parameter by value with an
   unnamed array type argument. The zero value of that struct (a `var`, `new`, `make`, a map miss, or a literal that
   leaves the field out) holds a length-0 array.
+
+A type parameter whose constraint states an array type, `[T ~[2]int]` or `[T [2]int]`, is not affected: the length is the
+constraint's, from the release after 1.26.12.2 on
+([before](#a-constraint-that-is-an-array-type-with-no-tilde-does-not-build)).
 
 A named array type (`type A2 [2]int`) converts to a type that knows its length, and is not affected by either. Nor is a
 struct that holds an array (`type S struct{ id [3]int }`): its constructor knows the length, and golib runs it for the
@@ -3807,39 +3941,6 @@ Tracked in [#102](https://github.com/ritchiecarroll/go2cs/issues/102).
      another package, a func value, a method value, a struct field, a view returned, a copy, a slice and an element's address,
      each equal to go run over a struct of scalars. Up to 1.26.12.2 they held for every struct. -->
 
-## <a id="a-constraint-that-is-an-array-type-with-no-tilde-does-not-build"></a>A constraint that is an array type with no tilde does not build {#a-constraint-that-is-an-array-type-with-no-tilde-does-not-build}
-
-**Symptom.** `type Quad interface{ [4]byte }`, or an interface whose one term is a struct type with an array in it, fails to
-build with CS0527. A slice, a map, a channel, a func and a struct type without an array build there.
-
-**Cause.** go2cs takes the array for an interface that `Quad` embeds. It does so on purpose for now: C# has no length for an array
-that is a type argument, and a few zero values of such a type parameter would be arrays of length 0 with no message
-([The zero value of a type parameter whose type argument is an array](#the-zero-value-of-a-type-parameter-whose-type-argument-is-an-array)).
-
-**Workaround.** Write `interface{ ~[4]byte }`, which takes `[4]byte` too, and put the array in a struct, or name its type, where a
-generic type holds a value of the parameter.
-
-Tracked in [#154](https://github.com/ritchiecarroll/go2cs/issues/154).
-<!-- 2026-12-24 (COORD, row 519, on C3's 2025c3bcd4): exprIsTypeConstraint; TestAnArrayAloneInAConstraintIsNoTerm. The second
-     reader's ZzN15: `s := set[K]{n: 1}; return s.last` printed [] for Go's [0 0 0 0], where the program did not build before. -->
-
-## <a id="in-generic-code-x--b-on-a-target-whose-index-is-a-call-can-divide-complex-values-by-nets-rule"></a>In generic code, `x /= b` on a target whose index is a call can divide complex values by .NET's rule {#in-generic-code-x--b-on-a-target-whose-index-is-a-call-can-divide-complex-values-by-nets-rule}
-**Symptom.** In a generic function whose type parameter allows `complex128`, `xs[next()] /= b` divides by .NET's
-rule for complex numbers, so a zero divisor gives `(NaN+NaNi)` where Go gives `(+Inf+NaNi)` for `(1+0i)/0`. A finite,
-non-zero divisor gives the same value in both.
-**Cause.** go2cs divides `complex128` values with a port of Go's runtime division
-([A complex128 division calls golib's `quo`](ConversionStrategies-Reference/native-and-narrow-integers.md#a-complex128-division-calls-golibs-quo-gos-runtime-division)).
-For `x /= b` on a type parameter it writes `x = quo(x, b)` where `x` can be read twice without repeating a call, a
-map element included. Any other target keeps C#'s `/=`, which takes .NET's operator. This is new in 1.26.12.1; in
-1.26.11.1 every `complex128` division takes .NET's operator.
-**Workaround.** Read the index once: `k := next()` and then `xs[k] /= b`.
-
-Tracked in [#51](https://github.com/ritchiecarroll/go2cs/issues/51).
-<!-- 2026-12-01, i9 (claude/i9-constant-fidelity, P3's early read 20261201T003704Z NIT 2): complexDivision.go's
-     complexCompoundAssign declines a type parameter's target that isSideEffectFreeLvalue rejects, because the
-     `ref this` QuoAssign twin needs a struct constraint on a type parameter. P3's probe: `xs[next()] /= b` over a
-     `T Cplx` emits `xs[next()] /= b;`. -->
-
 ## <a id="a-type-parameter-with-the-name-of-its-own-type-does-not-build"></a>A type parameter with the name of its own type does not build {#a-type-parameter-with-the-name-of-its-own-type-does-not-build}
 
 **Symptom.** `type Box[Box any] struct{ v Box }` stops the C# build with CS0694, "Type parameter 'Box' has the same name as the
@@ -4111,6 +4212,10 @@ newer golib, answers false to `x.([]Any)` on such a value, as it did. `Convertib
 says true. A field `P *Any` or `S []Any` does not take such a value either: `v.Field(i).Set(reflect.New(anyType))` panics with
 `value of type *main.Any is not assignable to type *interface {}`.
 
+Telling the two types apart has a cost. A type switch in generic code, `switch x.(type) { case T: case []T: case *T: }`, takes 2 to 5 times
+as long from its second case on as with go2cs 1.26.12.1: its third case took 39 ns where it took 12, and 52 where it took 11 in a Native
+AOT program. Go takes 2.
+
 **Cause.** go2cs keeps such a variable as the interface itself, a plain C# `object` or `io.Reader`, so `[]Any` and `[]any` are one
 C# type. Only the struct field remembers the name.
 
@@ -4122,30 +4227,36 @@ Tracked in [#151](https://github.com/ritchiecarroll/go2cs/issues/151).
 <!-- 2026-12-27 (G, claude/g-i98-built-types; COORD's J474, from the reviewer's reading of 38f8d9099f): measured on windows/amd64 beside go run
      (go1.26.12), 174 lines: 59 as Go with 1.26.12.1, 168 here, 1 the refusal above, 5 the silent lines above. With 1.26.12.1 a
      value of most built types could not be made. A package compiled by 1.26.12.1 beside new code: 77 lines, each the answer of Go
-     or the refusal, but for the declared values above. Guard: behavioral row ReflectDefinedInterfaceSlot, `built over` and `asserted`. -->
+     or the refusal, but for the declared values above. Guard: behavioral row ReflectDefinedInterfaceSlot, `built over` and `asserted`.
+     2026-12-28 (G, claude/g-assert-cost ca701d4b28), the cost: windows/amd64, median of 3 runs, before #98's work (c0e9d4a44d) and there.
+     Second case 12.9 and 24.7 ns, native 9.5 and 30.3; third 12.3 and 39.1, native 11.2 and 52.4; Go 2.2 and 2.0. The cases were bare C#
+     type patterns, which cannot tell []Any from []any. Open: a way back to one test for each case. -->
 
-## <a id="a-recover-in-a-literal-passed-to-a-deferred-literal-can-stop-the-panic"></a>A `recover` in a function literal passed to a deferred literal can stop the panic {#a-recover-in-a-literal-passed-to-a-deferred-literal-can-stop-the-panic}
+## <a id="a-recover-in-a-literal-passed-to-a-deferred-literal-can-stop-the-panic"></a>A `recover` in a function that the deferred function calls can stop the panic {#a-recover-in-a-literal-passed-to-a-deferred-literal-can-stop-the-panic}
 
-**Symptom.** In `defer func(g func()) { g() }(f)`, where `f` is a function literal that calls `recover`, that `recover`
-stops the panic once the code is optimized: after the function has run some dozens of times, or in a program published
-with ReadyToRun or Native AOT. In Go it returns nil and the panic goes on, because `f` is not the deferred function. The
-same holds for every literal deferred with arguments that ends by calling `f`, such as `g := func(n int) { f() }` with
-`defer g(1)`. In a Native AOT program published with `StackTraceSupport` set to `false`, it holds for every function
-literal that calls `recover` and is called by a deferred function, and for every named one that a deferred func value calls
-(`f := helper; defer f()`, where `helper` calls a function that recovers).
+**Symptom.** In Go `recover` returns nil in a function that the deferred function calls, and the panic goes on. In the converted
+program it stops the panic when the two functions have the same name and `recover` is in an exported function or method of a
+package other than `main`:
 
-So does a named function that calls `recover`, when the deferred function calls it, does not recover itself, and is deferred
-in one of four ways: as a method value kept in a variable (`f := t.clean; defer f()`), as a func value of a defined type, as
-a func value with a result, or as a func made by `reflect.MakeFunc`. It does so too when the two have the same name, as when a
-deferred `A.handle`, kept in a variable, calls `B.handle`.
+```go
+func (c *Conn) Close() { c.guard.Close() } // guard is of another package, and its Close calls recover
 
-**Cause.** go2cs reads from the stack which function called the literal. When the call is the last thing the deferred
-literal does, optimized code leaves no frame for that literal. go2cs then compares the literal with the function that was
-deferred, and it does not know that function when it was deferred with arguments. Without stack-trace data it has no name
-to compare. A named function is compared by its name, and in the four ways above a small function
-that go2cs or reflect makes is deferred, which hides that name.
+defer c.Close() // Go: the panic goes on; converted: guard's Close stops it
+```
 
-**Workaround.** Call `recover` in the deferred function itself. To let the panic go on, do not call `recover` in `f`.
+In a program published with Native AOT it stops the panic in two more cases:
+
+- a function that only calls one that recovers, `func helper() { lib.Catch() }`, where it is a method or is deferred with an argument,
+  or where it is variadic, or comes from `reflect` or `sync.OnceFunc`;
+- where the program is published with `StackTraceSupport` set to `false`: every function that calls `recover` and is called by a deferred
+  function that does not.
+
+**Cause.** go2cs compares the function that calls `recover` with the one that was deferred, by name. A name says nothing about two
+functions that share it. Under Native AOT a program keeps no code of its closures to read a name from, and
+without stack-trace data there is no name at all.
+
+**Workaround.** Call `recover` in the deferred function itself, or defer a function literal that calls the method:
+`defer func() { c.Close() }()`.
 
 Tracked in [#77](https://github.com/ritchiecarroll/go2cs/issues/77).
 <!-- 2026-12-22 (i9), claude/i9-aot-recover-frame. Found by the Native AOT pass at a9131cf867: row DeferRecoverInDeferred,
@@ -4155,28 +4266,15 @@ Tracked in [#77](https://github.com/ritchiecarroll/go2cs/issues/77).
      row RecoverThroughFuncValue pins the cure, each case run 160 times so that the JIT optimizes it; it has no case of
      this entry's shape. GolibTests RecoverModelTests.ALiteralPassedToADeferredLiteralRecoversWhenOptimized pins today's
      wrong answer. defer g(1): P3's review of d3352034de. Without stack-trace data, win-x64: 30 of the 62 answer wrong,
-     each a recover too many, none lost. -->
-
-## <a id="a-deferred-func-value-can-lose-its-recover"></a>A deferred func value can lose its `recover` {#a-deferred-func-value-can-lose-its-recover}
-
-**Symptom.** A `recover` that works in Go returns nil, and the panic goes on, when the deferred func was made by
-`reflect.MakeFunc` from a function literal that calls `recover`:
-`f := reflect.MakeFunc(t, func(...) {...}).Interface().(func())` and then `defer f()`. A named function or a method in place of the literal recovers as in Go, if the package also has a named
-function of `f`'s own type that calls `recover`. Without one, it loses its `recover` too.
-
-**Cause.** go2cs decides at run time whether the function that calls `recover` is the deferred one. Here reflect's own code
-stands between the two.
-
-**Workaround.** Defer a function of your own that recovers.
-
-Tracked in [#77](https://github.com/ritchiecarroll/go2cs/issues/77).
-<!-- 2026-12-22, P3's review of claude/i9-aot-recover-frame d3352034de (20261222T232424Z, items 1 and 3), linux-x64; both
-     are older than that branch. Measured again on win-x64 at d3352034de against go1.26.12: me(t) loses the recover on the
-     JIT, plain and with DOTNET_TieredCompilation=0, with GO2CS_MN=1 and without; defer t.rec(), defer (*T).rec(t) and a
-     method value agree with Go. Native AOT not measured. The review's other case, a literal that waits, in a program
-     built with async twins, is cured with claude/i9-recover-twin-pair: the generated pair's Invoke stood between the
-     literal and its caller. A method expression kept in a variable, also one of an interface, and a func value taken from
-     a slice or a map were cured on 2026-12-23 (COORD, coord/masked-shift-width): row RecoverThroughFuncValue. -->
+     each a recover too many, none lost.
+     2026-12-27 (P1, claude/p1-i34-recover-direct): the function literal of this entry's first form, the method value of a type of
+     the package, the func value of a defined type or with a result, two functions of one name, and reflect.MakeFunc are
+     cured and stand at the end of the page. The three forms left were measured beside go1.26.12 on linux-x64, Release, 160
+     runs each, all 160 wrong; the workaround too.
+     2026-12-28 (P1): a program of 73 forms over two packages, each 160 times: equal to go1.26.12 in Debug, in Release, and with
+     TieredCompilation, TieredPGO and QuickJit off. Published with Native AOT, 8 of the 73 stop the panic that Go lets go on, and
+     none loses a recover: a function with an argument or a receiver, a method from reflect, a variadic function, a method
+     value handed to another package, and sync.OnceFunc, each of which only calls the one that recovers. -->
 
 ## <a id="a-function-deferred-by-another-package-loses-its-recover"></a>A function deferred by another package loses its `recover` {#a-function-deferred-by-another-package-loses-its-recover}
 
@@ -5076,40 +5174,6 @@ Tracked in [#79](https://github.com/ritchiecarroll/go2cs/issues/79).
      true, with the published go2cs 1.26.11.1 and 1.26.12.2, with no error. The type-switch case and the alias form
      were run with 1.26.12.2; the alias form answers true. -->
 
-## <a id="a-nil-pointer-to-a-slice-map-channel-interface-func-or-pointer-can-be-read-and-written"></a>A nil pointer to a slice, map, channel, interface, func or pointer can be read and written {#a-nil-pointer-to-a-slice-map-channel-interface-func-or-pointer-can-be-read-and-written}
-
-**Symptom.** With go2cs 1.26.12.2 or earlier, a pointer to one of these types that is nil by the word `nil` or by a conversion of it
-does not panic when the program reads or writes through it, and nothing reports it:
-
-```go
-type options struct{ names *[]string }
-
-o := options{names: nil}
-*o.names = []string{"x"} // Go panics; the converted program goes on
-
-p := (*[]string)(nil)
-fmt.Println(*p) // Go panics; the converted program prints [x]
-```
-
-A read gives the zero value until something is stored. What is stored stays: all such nil pointers of one type share one place in the
-program, so the value shows up through every other one, as `[x]` does above. All of them still compare equal to `nil`.
-
-It concerns `*[]T`, `*map[K]V`, `*chan T`, `*any`, `*error` and other interfaces, `*func()`, `**T`, pointers to a defined type over one
-of these, and in a generic function a pointer to its type parameter, where the nil is
-
-- a conversion, `(*[]string)(nil)`, also in a variable, a slice or an interface;
-- the word `nil` for a field in a struct literal, or as an argument, `f(nil)`.
-
-The nil of a variable or field that has its zero value, of a slice or map element, and of `return nil` panics as in Go. So does every
-nil pointer to a number, string, struct or array outside a generic function.
-
-**Workaround.** Declare the pointer and leave out the nil: `var p *[]string` for the conversion, no `names:` in the literal, `f(p)` for the
-argument. Or test the pointer before it is used, `if p != nil`, which is right for all of them.
-<!-- 2026-12-28 (P5, J518). Found with the row of the nil receiver arguments (ef82904fe5). Measured on linux/amd64, Release, with the published
-     1.26.12.1 and 1.26.12.2 beside go run at 1.26.12: a program of 44 forms, 36 output lines differ; a second one with the shared
-     value and each way round above, where the ways round read as Go; a third for the kinds of pointee and for a type parameter. golib: the box of the nil has m_isNull set, and ValueSlot, the
-     accessor for a pointee that can itself be null, hands out m_val of that box, which GoBoxTables shares for the type. -->
-
 ## <a id="printing-a-sync-type-shows-other-fields-than-go"></a>Printing a `sync` type, or a struct that holds one, shows other fields than Go {#printing-a-sync-type-shows-other-fields-than-go}
 
 `fmt.Println` of a struct that holds a `sync.Mutex` prints another text than Go, with no error, and so do `%v`, `%+v` and
@@ -5140,45 +5204,6 @@ Tracked in [#65](https://github.com/ritchiecarroll/go2cs/issues/65).
      hand-written; mutex.cs says at its struct that it is one level flatter. 2026-12-27 (R, issue 66): WaitGroup is Go's own
      code and prints as Go's. -->
 
-## <a id="on-windows-a-buffer-passed-to-proc-call-can-move-during-the-call"></a>On Windows, a buffer passed to a function through `Proc.Call` can move during the call {#on-windows-a-buffer-passed-to-proc-call-can-move-during-the-call}
-
-**Symptom.** With go2cs 1.26.12.2 or earlier, a program calls a Windows function through `(*syscall.LazyProc).Call` or
-`(*syscall.Proc).Call`, or through the same methods of `golang.org/x/sys/windows`, and passes the address of a Go variable or of an
-element of a slice:
-
-```go
-buf := make([]byte, 64)
-var n uint32
-readFile.Call(h, uintptr(unsafe.Pointer(&buf[0])), 64, uintptr(unsafe.Pointer(&n)), 0)
-```
-
-If a garbage collection moves `buf` while the function runs, Windows writes to the place where `buf` was. `buf` and `n` keep their old
-values, the bytes land in memory that another value may use by then, and the program can crash later. Nothing reports it. A function
-that returns at once leaves little time for that; one that waits, as `ReadFile` on a pipe does, leaves much.
-
-The same holds on every system for a function of your own, or of a module, that is marked `//go:uintptrescapes`.
-`syscall.Syscall`, `syscall.SyscallN` and the functions of the standard library that call them keep the buffer in place.
-
-**Cause.** go2cs keeps memory in place for as long as the pointer to it lives, and here nothing keeps the pointer after its number was
-taken. Go promises to, for each function with that mark, and these methods have it.
-
-**Workaround.** Give each pointer a name, and keep it alive after the call:
-
-```go
-b, pn := &buf[0], &n
-readFile.Call(h, uintptr(unsafe.Pointer(b)), 64, uintptr(unsafe.Pointer(pn)), 0)
-runtime.KeepAlive(b)
-runtime.KeepAlive(pn)
-```
-
-`runtime.KeepAlive(buf)` is not enough: it keeps the bytes alive, not in their place. For a call that `defer` or `go` starts, put these
-lines into a function and defer or start that.
-<!-- 2026-12-28 (P5, J517). Read in the emission: `readFile.Call(h, (uintptr)(Ꮡ(buf, 0)), ...)`, where the box is a temporary, and the number is no
-     root for the collector. Measured on linux/amd64 in Release with the published 1.26.12.2 beside go run at 1.26.12, with functions
-     marked //go:uintptrescapes that collect garbage and then write through the number: all of the first six forms lost the write and the
-     program ended with a segmentation fault. With each pointer named and kept, seven forms read as Go; with only the slice kept, the
-     write was lost. In Debug the temporaries live to the end of the method, and nothing is lost. Not run on Windows yet. -->
-
 ## <a id="issues-in-older-versions"></a>Issues in older versions {#issues-in-older-versions}
 
 These issues are fixed and affect only the releases each entry names.
@@ -5200,6 +5225,45 @@ These issues are fixed and affect only the releases each entry names.
      releases before 1.26.11.1". The named-context shift entry below is in 1.26.11.1 itself (its Limitations bullet is
      at nuget-1.26.11.1, line 236 of that tag's Limitations page) and cured on master, so the sentence now says what every entry here
      shares. -->
+
+## <a id="in-generic-code-x--b-on-a-target-whose-index-is-a-call-can-divide-complex-values-by-nets-rule"></a>With go2cs 1.26.12.2 or earlier, `x /= -1` in generic code can end the program {#in-generic-code-x--b-on-a-target-whose-index-is-a-call-can-divide-complex-values-by-nets-rule}
+
+**Symptom.** The program ends with .NET's `OverflowException`, which `recover` does not see. It happens in a generic
+function, at `x /= b` or `x %= b` on an `int`, `int32` or `int64` value of the type parameter, when the most negative value
+is divided by `-1` and the target contains a call, a pointer or a computed index, such as `xs[next()] /= b` or `*p /= b`.
+Go gives the same value back, and `0` for the remainder.
+
+On the same targets, a `complex128` divided by zero gives `(NaN+NaNi)` where Go gives `(+Inf+NaNi)` for `(1+0i)/0`. Every
+other division gives Go's value. In the same places a generic `x <<= n` or `x >>= n` can be a C# error, `CS1510`
+or `CS0206`: on a field of a call's result, and on an element of a map whose type is a type parameter.
+
+**Fix.** Fixed in the release after 1.26.12.2; convert again with it.
+
+**Workaround.** Divide outside the assignment, reading the target once: `k := next()` and then
+`xs[k] = xs[k] / b`; for a pointer, `*p = *p / b`.
+
+Tracked in [#51](https://github.com/ritchiecarroll/go2cs/issues/51).
+<!-- 2026-12-01, i9 (claude/i9-constant-fidelity, P3's early read 20261201T003704Z NIT 2), for complex128. The integer half and
+     the shifts found and all cured 2026-12-27 (R, issue 51): golib's QuoAssign<T>(ref T, T), RemAssign and their map twins.
+     Rows MinIntDivide (the released converter's program dies at "generic compound"), ConstantFidelity, MapIndexShiftCount. -->
+
+## <a id="generic-make-with-capacity-minus-one"></a>With go2cs 1.26.12.2 or earlier, `make(S, n, -1)` in a generic function does not panic {#generic-make-with-capacity-minus-one}
+
+**Symptom.** In a generic function that makes a slice of its type parameter, `func mk[S ~[]E, E any](n, c int) S { return make(S, n, c) }`,
+a capacity of exactly `-1` is taken as if none were given, so `mk[[]int](5, -1)` returns a slice of capacity 5 where Go
+panics with `makeslice: cap out of range`. Every other capacity below the length panics as in Go, and so does `-1` when
+the slice type is written out, `make([]int, n, c)`.
+
+**Fix.** Fixed in the release after 1.26.12.2; build the converted code again with its packages.
+
+**Workaround.** Test the capacity before the call.
+
+Tracked in [#44](https://github.com/ritchiecarroll/go2cs/issues/44).
+<!-- 2026-12-21, i9 claude/i9-syncmap-go-equality. golib's make<T>(nint p1, nint p2 = -1) reads -1 as "no capacity", and
+     that default value is compiled into every package already built against golib, so the mark cannot move without them.
+     Measured with a probe of 55 lines against go run: this is the only difference.
+     Cured 2026-12-27 (R, issue 44): make<T>(nint, in nint) takes a call that gives a capacity, by overload priority; the
+     older method keeps its meaning for a package built earlier. Row MakeSlicePanicRange, MakeCapacityGivenTests. -->
 
 ## <a id="stores-by-generic-code-range-or-select-through-a-view-are-lost"></a>With go2cs 1.26.12.2 or earlier, a store that generic code, a `range` or a `select` makes through a pointer to a header, or to a field read as another type, is lost {#stores-by-generic-code-range-or-select-through-a-view-are-lost}
 
@@ -5420,7 +5484,9 @@ Fixed on master after go2cs 1.26.12.2, in the converter: convert the module agai
 
 <!-- 2026-12-28 (C4, claude/c4-fix-func-constraint-forms; issue 141): methods beside a func term are called by the shape witness, a set with
      another type takes no clause, the types of a func term are shared lifts, and several values are converted around the call
-     (funcTypeParams.go). GO2CS2025 is retired. Row FuncConstraintForms. -->
+     (funcTypeParams.go). GO2CS2025 is retired. Row FuncConstraintForms. The same day, from the reviewer of it: a range over a channel
+     (several/ranges.go), and an unnamed struct that only a constraint of another package spells (inplace): its lift is public, and the
+     importer takes it. -->
 
 ## <a id="a-method-value-of-a-hidden-interface-below-a-pointer-reads-a-later-value"></a>With go2cs 1.26.12.2 or earlier, a method value of an interface below another package's unexported pointer embed calls a later value {#a-method-value-of-a-hidden-interface-below-a-pointer-reads-a-later-value}
 
@@ -6492,6 +6558,58 @@ value as a constant.
      Go. Old: not a change of 1.26.12.1. literalFloatConstFold.go folds a scalar constant expression whose C# steps miss
      Go's value; the arguments of complex did not reach it. Cured 2026-12-27 (R, issue 173): foldedComplexArgument (complexParts.go).
      Row ComplexConstantParts and TestConstantExpressionInComplexIsGosValue hold it. -->
+
+## <a id="a-weak-pointer-made-from-a-converted-pointer-is-lost-at-once"></a>With go2cs 1.26.12.2 or earlier, a weak pointer, a cleanup or a finalizer over a converted pointer ends too early {#a-weak-pointer-made-from-a-converted-pointer-is-lost-at-once}
+
+**Symptom.** A converted pointer is one that a conversion makes from another: `(*byte)(unsafe.Pointer(p))` and every other
+conversion through `unsafe.Pointer`, `(*[4]int)(s)` from a slice, and `&b[i]` where `b` comes from `unsafe.Slice`. Given to `weak.Make`,
+`runtime.AddCleanup` or `runtime.SetFinalizer`, it stands for the object only as long as the program holds that same pointer:
+
+```go
+p := &rec{name: "x"}
+x, y := (*byte)(unsafe.Pointer(p)), (*byte)(unsafe.Pointer(p))
+fmt.Println(x == y)                       // true, as in Go
+fmt.Println(weak.Make(x) == weak.Make(y)) // Go: true; the converted program: false
+
+s := []int{1, 2, 3, 4}
+runtime.AddCleanup((*[4]int)(s), release, id) // Go: runs when s is gone; the converted program: at the next collection
+```
+
+- Two weak pointers made from equal converted pointers are unequal, so a map or a set keyed by them finds nothing.
+- `Value` of such a weak pointer gives nil after a garbage collection, although the object is in use.
+- The cleanup or the finalizer runs after a garbage collection, although the object is in use. If it closes or frees something, the
+  program goes on with a closed thing.
+
+Nothing reports any of it. The pointer from `new`, `&x` or `&T{}`, the address of a field, and the address of an element of an ordinary
+slice or array are right.
+
+**Fix.** Re-convert with a later go2cs. The three functions then use the object that the pointer points into, however the
+pointer was made, and two equal pointers give two equal weak pointers.
+
+**Workaround on 1.26.12.2 or earlier.** Give these functions the object's own pointer, `weak.Make(p)`, and convert what `Value` returns. If only the converted
+pointer is at hand, convert it back first: `(*rec)(unsafe.Pointer(x))` is `p` again. For an array made from a slice, or where the type
+of the object is not known, convert once, keep the result in a field beside the object, and use that one pointer each time.
+
+**`go-deadlock`.** `github.com/sasha-s/go-deadlock` keeps the order of locks in a map keyed by such weak pointers. With these releases it
+stops before that, [at its first lock](#a-program-stops-in-goid-get-with-no-implementation-reached-this-compilation), and
+`deadlock.Opts.Disable = true` is the way round there. With a later one it finds a wrong order of locks as in Go.
+
+**Cause.** go2cs makes a new object for a converted pointer. The weak pointer, cleanup or finalizer was tied to that object, and not to
+the one it points into.
+
+Tracked in [#221](https://github.com/ritchiecarroll/go2cs/issues/221).
+
+<!-- 2026-12-28 (P2, J524), found when go-deadlock v0.3.9 no longer stopped (issue 97's work) and then found no wrong order of locks. Measured on
+     linux/amd64, Debug, with the published packages of 1.26.12.2 and 1.26.12.1 beside go run at 1.26.12, 11 forms each: a byte of a
+     struct with and without references and of an array, an array over a slice, a struct over an array, a struct and a string over a
+     slice's header, and an element of unsafe.Slice are unequal, nil after a collection, and cleaned up early; a field, an element and a
+     whole array are right. SetFinalizer the same for two of the forms. The program does not build with 1.26.11.1. A second program has
+     the ways round of this entry, all as Go: the own pointer, one kept view, the view converted back. Golib: weak/pointer.cs and
+     runtime/mfinal.cs hold the box of the pointer, and each conversion makes one.
+     2026-12-28 (P2, claude/p2-weak-converted-pointer): cured, with the entry moved here. ReferentObject of a converted pointer
+     is that of the pointer it was made from; golib KeptPointers.cs keeps a pointer without holding its object still. go-deadlock v0.3.9 with
+     goid from its Go file: two programs with a wrong order of locks print as go run. Guards: the behavioral test
+     WeakPointersOfConvertedPointers and KeptPointersTests. -->
 
 ## <a id="a-program-stops-in-goid-get-with-no-implementation-reached-this-compilation"></a>With go2cs 1.26.12.2 or earlier, a program stops in `goid.Get` with `getg: no implementation reached this compilation` {#a-program-stops-in-goid-get-with-no-implementation-reached-this-compilation}
 
@@ -11759,7 +11877,7 @@ constrain the function with it, or move one of the two functions to a package of
 **Symptom.** Go panics wherever a nil pointer is dereferenced, also where the program does nothing with the value. The
 converted program did not panic in the cases below, and nothing reported it. A dereference whose value the program
 uses panicked as in Go, with Go's text, except in
-[the next entry](#a-nil-pointer-to-a-value-that-may-be-nil-is-read-and-written).
+[this entry](#a-nil-pointer-to-a-slice-map-channel-interface-func-or-pointer-can-be-read-and-written).
 
 A read that is thrown away: `_ = *p`, `_ = p.v`, or `x := p.v` with `_ = x`, where `p` is a parameter or a method's
 receiver. Go programs write this as a nil check ahead of a side effect, and `net/http` does so in `Client.do`:
@@ -12471,38 +12589,6 @@ c.rows[c.n][c.next()] = v }`, and give a blank target's value a statement of its
      the same two: 19 lines wrong, all without an error; with the cure, none.
      Guards: behavioral rows RangeAssignPairOrder, targets.go, and AssignmentStoreOrder, blank.go. -->
 
-## <a id="a-nil-pointer-to-a-value-that-may-be-nil-is-read-and-written"></a>With go2cs 1.26.12.2 or earlier, a nil pointer to a slice, a map or a type parameter's type can be read and written {#a-nil-pointer-to-a-value-that-may-be-nil-is-read-and-written}
-
-**Symptom.** Go panics where a nil pointer is read or written. The converted program went on, with no error, where both
-of these held:
-
-- the pointer points to a slice, a map, a channel, a func, an interface or another pointer, or to a type parameter's
-  type: `*p` with `p *[]int`, or with `p *T` or `p P` in `func load[P ~*T, T any](p P) T { return *p }`;
-- the nil came from the word `nil`: `load[*int](nil)`, `p := (*[]int)(nil)`, or an interface that such a pointer was
-  put in.
-
-A read gave the zero value. A store was kept, and a later read through **any** nil pointer of the same type gave the
-stored value:
-
-```go
-p := (*[]int)(nil)
-*p = []int{7}          // Go panics here
-
-q := (*[]int)(nil)
-fmt.Println(*q)        // the converted program printed [7]
-```
-
-A pointer variable that was never set (`var p *[]int`), a field left out of a literal and a function that returns `nil`
-panicked as in Go. So did a parameter `p *[]int` that its function only reads or writes through.
-
-**Fixed in the release after 1.26.12.2.** On an older release compare the pointer with nil before you use it.
-<!-- 2026-12-27, J473 (the A reviewer's reading of 096168d705, COORD 20261227T130619Z: `_ = *p` through a type parameter
-     with a pointer core). Its cause was wider than a value nothing takes: the converter writes `p.ValueSlot` for these
-     values, and StandardBox.ValueSlot had no nil test, so the one nil object of a type (NilBox) gave its own storage.
-     The row's file slots.go beside go1.26.12 on linux/amd64, Debug: 28 of 37 arms wrong before, none after.
-     Cured by claude/p5-nil-pointer-slot: ValueSlot refuses the nil pointer (src/core/golib/ж.StandardBox.cs).
-     Guard: behavioral row NilPointerPanic, slots.go. -->
-
 ## <a id="a-pointer-method-of-a-nil-pointer-panics-too-early-in-a-func-literal"></a>With go2cs 1.26.12.2 or earlier, a pointer method called on a nil pointer in a func literal panics before it runs {#a-pointer-method-of-a-nil-pointer-panics-too-early-in-a-func-literal}
 
 **Symptom.** A func literal calls a pointer method on a pointer parameter, or on the receiver, of the function around it,
@@ -12741,3 +12827,294 @@ Tracked in [#158](https://github.com/ritchiecarroll/go2cs/issues/158).
 <!-- 2026-12-25 (P6): both forms run on linux/amd64 beside go1.26.12 with the converter and packages of 1.26.11.1, and the workaround.
      2026-12-28 (C3, J502 and J521): both forms and the interface form run with the cure as Go does, and fail with the published
      1.26.12.2. Guards: row MethodsWithUnnamedTypes, TestAMethodTakesAnUnnamedInterfaceOfAnotherPackage. -->
+
+## <a id="gjson-getbytes-panics-at-a-string-with-an-escape"></a>With go2cs 1.26.12.2 or earlier, `gjson.GetBytes` panics at a string with an escape {#gjson-getbytes-panics-at-a-string-with-an-escape}
+
+**Symptom.** `gjson.GetBytes` of `github.com/tidwall/gjson` ends the program where the string it finds is written with a backslash, such as
+`"say \"hi\""` or `"a\tb"`:
+
+```text
+panic: go2cs: a gjson.sliceHeader read as a []uint8 names no value that can be built: its capacity, 12, passes the end of
+the array its Data points into
+```
+
+`gjson.GetManyBytes` does the same. Strings without an escape, numbers, objects and lists are right, and so is a string that is read
+out of such an object or list afterwards. With go2cs 1.26.11.1, `GetBytes` panics at every value, with another message.
+
+**Workaround.** Use `gjson.Get(string(b), path)` or `gjson.ParseBytes(b).Get(path)`. Both are right in all these releases.
+
+**Cause.** gjson builds the header of a slice itself, and writes a capacity into it that is larger than the memory behind it. It only
+reads the slice's elements, so Go never uses that number. go2cs refused to build a slice with it. Your own code is concerned when it does
+the same:
+
+```go
+h := sliceHeader{data: unsafe.Pointer(&b[0]), len: 5, cap: 8} // b has 5 bytes
+s := string(*(*[]byte)(unsafe.Pointer(&h)))                  // Go: the 5 bytes; go2cs: the panic
+```
+
+Written over a slice, with `h := (*reflect.SliceHeader)(unsafe.Pointer(&s))` and a store to `h.Cap`, or as a whole header, such a capacity leaves
+`s` as it was, and there is **no message**. Write the capacity that the memory has.
+
+**Fix.** Use the go.* packages after 1.26.12.2. A program that was converted with 1.26.12.1 or 1.26.12.2 needs only the new packages.
+
+Tracked in [#220](https://github.com/ritchiecarroll/go2cs/issues/220).
+<!-- 2026-12-28 (C2, J522), found by gjson v1.22.2's own tests (TestBasic4). A program of twelve calls beside go1.26.12, linux/amd64, with the
+     published tools and packages of 1.26.12.2, 1.26.12.1 (the same five calls panic) and 1.26.11.1 (every GetBytes call panics: "dereference of a
+     managed pointer with no address"). The two workarounds equal Go with all three. golib: HeaderValues.Build, readSlice, which also has the
+     check for memory it views in place. The silent form: SliceHeaderBox.OnHeaderStore holds such words and the variable keeps its slice (s stays
+     empty where Go gives 5 bytes), read with the 1.26.12.2 converter over the repository's golib of that release. -->
+
+## <a id="a-test-variable-with-an-unnamed-struct-of-the-packages-own-type-does-not-build"></a>With go2cs 1.26.12.2 or earlier, a test file's package variable that fills an unnamed struct field does not build {#a-test-variable-with-an-unnamed-struct-of-the-packages-own-type-does-not-build}
+
+**Symptom.** With `-tests`, the test project of a package does not build: `CS1503`, "cannot convert from" a type named `Δtype`. A
+variable at package level in a `_test.go` file holds a struct of the package under test, and its value writes an unnamed struct out:
+
+```go
+// request.go
+type Request struct{ Acting struct{ Token string } }
+
+// request_test.go
+var req = Request{Acting: struct{ Token string }{"a"}} // CS1503
+```
+
+The program and the package itself build; only its tests do not. `golang.org/x/oauth2` has one package of this kind. An unnamed interface
+is concerned in the same way, and so is a field of an unexported struct.
+
+**Cause.** go2cs makes one C# type for the unnamed struct where the package declares it. For the variable it made a second one, because
+it did not know there whether the first is public.
+
+**Fix.** Use a go2cs after 1.26.12.2.
+
+**Workaround.** Let a function build the value: `var req = newRequest()`.
+
+Still so: an exported variable of the test file, `var Seen = struct{ Count int }{1}`, has a type of its own where only an unexported struct of the
+package has that unnamed struct, and is not assignable to its field.
+
+Tracked in [#223](https://github.com/ritchiecarroll/go2cs/issues/223).
+<!-- 2026-12-28 (C2), found by golang.org/x/oauth2 v0.38.0's own tests (google/internal/stsexchange), with the published 1.26.12.2 on
+     linux/amd64. The cure reads the access of the package's lifts from its package_info.cs (src/go2cs/productionPublicLifts.go).
+     Guard: TestATestVariablesLiteralIsOfProductionsUnnamedType. The workaround was built and run with 1.26.12.2. -->
+
+## <a id="another-packages-unnamed-struct-does-not-convert-to-an-interface"></a>With go2cs 1.26.12.2 or earlier, another package's unnamed struct does not convert to an interface {#another-packages-unnamed-struct-does-not-convert-to-an-interface}
+
+**Symptom.** The build stops with `CS1503`, `CS0029` or `CS0030`, "cannot convert" from a type such as `cl_package.Doc_Part` to the
+interface. A package declares a field whose type is an unnamed struct that embeds a type with methods, and another package gives the field's
+value, or a pointer to it, to an interface with those methods:
+
+```go
+// package cl
+type Common struct{ Type string }
+
+func (c *Common) Kind() string { return c.Type }
+
+type Doc struct{ Part *struct { Common; Year string } }
+
+// another package
+type Kinder interface{ Kind() string }
+
+var k Kinder = d.Part // d is a *cl.Doc: CS0029
+```
+
+An argument, a result, an element and a written conversion are concerned in the same way. Within package `cl` it builds, and so does a call of the
+method, `d.Part.Kind()`. With `-tests`, a `_test.go` file of package `cl` itself is concerned too (`CS0426`), and in every
+package the literal `holder{d.Part}` without field names, also with a struct of its own.
+
+**Cause.** The struct gets a C# type in the package that declares it. For a named type of another package go2cs writes an adapter
+class to the interface, and it did not do so for this one.
+
+**Fix.** Convert the program with a go2cs after 1.26.12.2.
+
+**Workaround.** Give the embedded part to the interface, `var k Kinder = &d.Part.Common`, or for a struct held by value `d.Val.Value`.
+Where the interface needs methods of more than one embedded type, or a type assertion follows, go through `any`:
+`any(d.Part).(Kinder)`.
+<!-- 2026-12-28 (C2), found by golang.org/x/text v0.45.0's own tests (date, unicode/cldr); its library builds. A program of nine forms does not
+     build with the published 1.26.12.2 and 1.26.11.1, and the three workarounds equal go1.26.12 with both, linux/amd64. The converter's adapter
+     routes asked for a named type (src/go2cs/interfaceConversion.go); src/go2cs/foreignUnnamedStruct.go is the route for these. Guards: behavioral row
+     ForeignUnnamedStructInterface, TestAnInternalTestAdaptsThePackagesUnnamedStruct. -->
+
+## <a id="on-windows-a-buffer-passed-to-proc-call-can-move-during-the-call"></a>On Windows, a buffer passed to a function through `Proc.Call` can move during the call {#on-windows-a-buffer-passed-to-proc-call-can-move-during-the-call}
+
+**Symptom.** With go2cs 1.26.12.2 or earlier, a program calls a Windows function through `(*syscall.LazyProc).Call` or
+`(*syscall.Proc).Call`, or through the same methods of `golang.org/x/sys/windows`, and passes the address of a Go variable or of an
+element of a slice:
+
+```go
+buf := make([]byte, 64)
+var n uint32
+readFile.Call(h, uintptr(unsafe.Pointer(&buf[0])), 64, uintptr(unsafe.Pointer(&n)), 0)
+```
+
+If a garbage collection moved `buf` while the function ran, Windows wrote to the place where `buf` had been. `buf` and `n` kept their
+old values, the bytes landed in memory that another value may use by then, and the program could crash later. Nothing reported it. A
+function that returns at once leaves little time for that; one that waits, as `ReadFile` on a pipe does, leaves much.
+
+The same held on every system for a function of your own, or of a module, that is marked `//go:uintptrescapes`.
+`syscall.Syscall`, `syscall.SyscallN` and the functions of the standard library that call them kept the buffer in place.
+
+**Cause.** go2cs keeps memory in place for as long as the pointer to it lives, and here nothing kept the pointer after its number was
+taken. Go promises to, for each function with that mark, and these methods have it.
+
+**Fixed in a release after 1.26.12.2.** The pointer lives until the call returns, for each function that is marked so, on every system,
+also in a call that `defer` or `go` starts, in a `case` label, and in the initial value of a package variable. On an older release,
+give each pointer a name, and keep it alive after the call:
+
+```go
+b, pn := &buf[0], &n
+readFile.Call(h, uintptr(unsafe.Pointer(b)), 64, uintptr(unsafe.Pointer(pn)), 0)
+runtime.KeepAlive(b)
+runtime.KeepAlive(pn)
+```
+
+`runtime.KeepAlive(buf)` is not enough: it keeps the bytes alive, not in their place. For a call that `defer` or `go` starts, put these
+lines into a function and defer or start that.
+
+Tracked in [#218](https://github.com/ritchiecarroll/go2cs/issues/218).
+<!-- 2026-12-28 (P5, J517). The box of the pointer was a temporary, and the number is no root for the collector. Measured on linux/amd64 in
+     Release with the published 1.26.12.2 beside go run at 1.26.12, with functions marked //go:uintptrescapes that collect garbage and
+     then write through the number: the first six forms lost the write and the program ended with a segmentation fault. In Debug the
+     temporaries live to the end of the method, and nothing was lost. On a hosted Windows machine (run 52244449565), row
+     WindowsProcCallBuffers, whose ReadFile waits on a pipe through (*LazyProc).Call, did not print what Go prints before the cure.
+     Guards: behavioral rows UintptrEscapesArguments and WindowsProcCallBuffers. -->
+
+## <a id="a-nil-pointer-to-a-slice-map-channel-interface-func-or-pointer-can-be-read-and-written"></a>A nil pointer to a slice, map, channel, interface, func or pointer can be read and written {#a-nil-pointer-to-a-slice-map-channel-interface-func-or-pointer-can-be-read-and-written}
+
+**Symptom.** With go2cs 1.26.12.2 or earlier, a pointer to one of these types that is nil by the word `nil` or by a conversion of it
+did not panic when the program read or wrote through it, and nothing reported it:
+
+```go
+type options struct{ names *[]string }
+
+o := options{names: nil}
+*o.names = []string{"x"} // Go panics; the converted program went on
+
+p := (*[]string)(nil)
+fmt.Println(*p) // Go panics; the converted program printed [x]
+```
+
+A read gave the zero value until something was stored. What was stored stayed: all such nil pointers of one type share one place in the
+program, so the value showed up through every other one, as `[x]` does above. All of them still compared equal to `nil`.
+
+It concerned `*[]T`, `*map[K]V`, `*chan T`, `*any`, `*error` and other interfaces, `*func()`, `**T`, pointers to a defined type over one
+of these, and in a generic function a pointer to its type parameter, where the nil was
+
+- a conversion, `(*[]string)(nil)`, also in a variable, a slice or an interface;
+- the word `nil` for a field in a struct literal, or as an argument, `f(nil)`.
+
+The nil of a variable or field that has its zero value, of a slice or map element, and of `return nil` panicked as in Go. So did every
+nil pointer to a number, string, struct or array outside a generic function.
+
+**Fixed in a release after 1.26.12.2.** On an older one, declare the pointer and leave out the nil: `var p *[]string` for the conversion,
+no `names:` in the literal, `f(p)` for the argument. Or test the pointer before it is used, `if p != nil`, which is right for all of
+them.
+
+Tracked in [#219](https://github.com/ritchiecarroll/go2cs/issues/219).
+<!-- 2026-12-28 (P5, J518). Found with the row of the nil receiver arguments (ef82904fe5). Measured on linux/amd64, Release, with the
+     published 1.26.12.1 and 1.26.12.2 beside go run at 1.26.12: a program of 44 forms, 36 output lines differ. golib: ValueSlot, the accessor
+     for a pointee that can itself be null, handed out m_val of the nil's box, which GoBoxTables shares for the type; it panics now.
+     J473 cured the same on 27 Dec (P5, claude/p5-nil-pointer-slot).
+     Guards: behavioral rows NilPointerToReference and NilPointerPanic, slots.go. -->
+
+## <a id="a-constraint-that-is-an-array-type-with-no-tilde-does-not-build"></a>With go2cs 1.26.12.2 or earlier, a constraint that is an array type does not build, or with a tilde gives some empty arrays {#a-constraint-that-is-an-array-type-with-no-tilde-does-not-build}
+
+**Symptom.** `type Quad interface{ [4]byte }`, or an interface whose one term is a struct type with an array in it, did not build
+(CS0527).
+
+`type Quad interface{ ~[4]byte }` built, and with `[4]byte` as the type argument three things were wrong, some with **no message**:
+
+- Zero values. With `type cell[T Quad] struct{ v T }`, `cell[T]{}`, `make([]cell[T], n)` and `var c cell[[4]byte]` outside the
+  generic code held an array of length 0. `var c cell[T]`, `var v T` in a method and a closed `chan T` panicked with `the zero value
+  of a type parameter whose type argument is an array has no length in C#`.
+- A failed `v, ok := x.(T)` in a method or an exported function gave `v` as an array of length 0.
+- `x.(T)` and `case T:` there took an array of another length, a `[8]byte` for a `T` that is `[4]byte`.
+
+A defined array type (`type addr [4]byte`) as the type argument was right.
+
+**Cause.** The C# type of an unnamed array has no length, and go2cs did not read it from the constraint.
+
+**Workaround.** Write `interface{ ~[4]byte }`, which takes `[4]byte` too, and give the array a name for the type argument.
+
+**Fixed in the release after 1.26.12.2.** Convert again with that release.
+
+Tracked in [#154](https://github.com/ritchiecarroll/go2cs/issues/154).
+<!-- 2026-12-24 (COORD, row 519, on C3's 2025c3bcd4): the refusal was deliberate. The second reader's ZzN15: `s := set[K]{n: 1}; return
+     s.last` printed [] for Go's [0 0 0 0], where the program did not build before. -->
+<!-- 2026-12-27 (C2, claude/c2-i154-array-term): cured, and moved here from the open entries. Read at b09fa57c9a, linux/amd64, beside
+     go1.26.12: of 41 zeros of ~[4]byte with an unnamed array 27 differed; now none. arrayCoreZero (arrayTypeArgZero.go), assertedDims
+     (assertedArrayDims.go); go2cs-gen keeps a field's start value (GetInitializedTypeParameterMembers). Guard: behavioral row
+     TypeParamArrayConstraint, TestATypeLiteralAloneInAConstraintIsATerm, TestAZeroTakesItsArrayLengthFromTheConstraint. -->
+
+## <a id="prometheus-memory-metrics-and-runtime-metrics-read-0"></a>Prometheus' `go_memstats_` metrics and the memory metrics of `runtime/metrics` read 0 {#prometheus-memory-metrics-and-runtime-metrics-read-0}
+
+**Symptom.** A program that serves metrics with `github.com/prometheus/client_golang` reports 0 for nearly all of `go_memstats_*`, such as
+`go_memstats_heap_alloc_bytes`, `go_memstats_alloc_bytes_total` and `go_memstats_sys_bytes`, and for `go_threads`. There is **no
+message**. The client's default collector reads them, so every such program has them. `metrics.Read` of the package `runtime/metrics` gives 0 in
+the same way for `/memory/classes/...`, `/gc/heap/allocs:bytes`, `/gc/heap/allocs:objects` and `/gc/cycles/total:gc-cycles`.
+
+Right are `go_goroutines`, `go_gc_duration_seconds`, `go_memstats_last_gc_time_seconds`, all `process_*` metrics, among them
+`process_resident_memory_bytes`, and every metric of your own.
+
+**Cause.** Go's runtime counts these in its own memory allocator, and a converted program uses .NET's. `runtime.ReadMemStats` asks .NET and
+gives real numbers for `Alloc`, `HeapAlloc`, `TotalAlloc`, `Sys`, `HeapReleased` and `NumGC`; `runtime/metrics`, which the Prometheus client reads,
+still asks the counters that nothing fills.
+
+**Workaround.** Watch `process_resident_memory_bytes`, or register a metric of your own over `runtime.ReadMemStats`:
+
+```go
+prometheus.MustRegister(prometheus.NewGaugeFunc(prometheus.GaugeOpts{Name: "app_heap_alloc_bytes"}, func() float64 {
+	var ms runtime.MemStats
+	runtime.ReadMemStats(&ms)
+	return float64(ms.HeapAlloc)
+}))
+```
+<!-- 2026-12-28 (C2), found by client_golang v1.25.0's own tests (TestMemStatsEquivalence; 577 of its 578 tests equal Go with the state for the next
+     release). A program that gathers the default registry, beside go1.26.12, linux/amd64, with the published 1.26.12.2: 20 of its 22 go_memstats_ metrics are
+     0 where none is in Go, and go_threads. The workaround was run with it. With 1.26.11.1 the client does not build. The divergence between ReadMemStats and
+     runtime/metrics is stated in src/core/runtime/managed_impl.cs at readMetricsManaged, ratified on 2026-08-21 until a consumer needs it. -->
+
+## <a id="with-go2cs-126122-or-earlier-a-recover-can-stop-a-panic-that-it-should-not-or-miss-one"></a><a id="a-deferred-func-value-can-lose-its-recover"></a><a id="a-function-deferred-by-another-package-loses-its-recover"></a>With go2cs 1.26.12.2 or earlier, a `recover` can stop a panic that it should not, or miss one, when a func value is deferred {#with-go2cs-126122-or-earlier-a-recover-can-stop-a-panic-that-it-should-not-or-miss-one}
+
+**Symptom.** In `defer func(g func()) { g() }(f)`, where `f` is a function literal that calls `recover`, that `recover`
+stops the panic once the code is optimized: after the function has run some dozens of times, or in a program published
+with ReadyToRun or Native AOT. In Go it returns nil and the panic goes on, because `f` is not the deferred function. The
+same holds for every literal deferred with arguments that ends by calling `f`, such as `g := func(n int) { f() }` with
+`defer g(1)`.
+
+So does a named function that calls `recover`, when the deferred function calls it, does not recover itself, and is deferred
+in one of four ways: as a method value kept in a variable (`f := t.clean; defer f()`), as a func value of a defined type, as
+a func value with a result, or as a func made by `reflect.MakeFunc`. It does so too when the two have the same name, as when a
+deferred `A.handle`, kept in a variable, calls `B.handle`.
+
+So does every exported function of a package other than `main` that calls `recover`, whoever calls it: in
+`defer func() { lib.Catch() }()` it stops the panic. And so does a named function that calls `recover`, when the deferred
+function that calls it is a method that reflect hands out, a method value of a type that another package declares, or a variadic
+function kept in a variable.
+
+The other way round, a `recover` that works in Go returns nil, and the panic goes on, in two cases:
+
+- another package defers the function: `lib.Run(cleanup)`, where `Run` is `func Run(f func()) { defer f(); … }`, or it defers
+  the method of an interface that it is handed. It is so for a function or method that is not exported, and for every one of package `main`;
+- the deferred func was made by `reflect.MakeFunc` from a function literal that calls `recover`. It is so for a named function or
+  a method in place of the literal too, unless the package also has a named function of the made func's own type that calls
+  `recover`.
+
+**Cause.** go2cs reads from the stack which function called the literal. When the call is the last thing the deferred
+literal does, optimized code leaves no frame for that literal. go2cs then compared the literal with the function that was
+deferred, and it did not know that function when it was deferred with arguments, or behind a function that go2cs or reflect made. For
+a named function the package that defers it said that it recovers, and another package does not know.
+
+**Fix.** Convert again with a later release, and build with its packages. What is left is in
+[a `recover` in a function that the deferred function calls](#a-recover-in-a-literal-passed-to-a-deferred-literal-can-stop-the-panic).
+
+**Workaround.** Call `recover` in the deferred function itself. To let the panic go on, do not call `recover` in `f`. Where
+another package defers your function, hand it a function literal that calls `recover` itself.
+<!-- 2026-12-22, P3's review of claude/i9-aot-recover-frame d3352034de (20261222T232424Z, items 1 and 3), linux-x64; both
+     are older than that branch. Measured again on win-x64 at d3352034de against go1.26.12: me(t) loses the recover on the
+     JIT, plain and with DOTNET_TieredCompilation=0, with GO2CS_MN=1 and without; defer t.rec(), defer (*T).rec(t) and a
+     method value agree with Go. Native AOT not measured. The review's other case, a literal that waits, in a program
+     built with async twins, is cured with claude/i9-recover-twin-pair: the generated pair's Invoke stood between the
+     literal and its caller. A method expression kept in a variable, also one of an interface, and a func value taken from
+     a slice or a map were cured on 2026-12-23 (COORD, coord/masked-shift-width): row RecoverThroughFuncValue.
+     2026-12-27 (P1, claude/p1-i34-recover-direct, issue 77): this comment and the text above come from two entries. golib keeps a call
+     with arguments as the function beside them (GoFrame.ArgumentCalls.cs) and sees through the converter's thunk and
+     reflect.MakeFunc (GoFrame.RegisteredCall); a method that does not recover takes the mark (recoverForms.go, packageMarkClearers).
+     Guard: the behavioral row RecoverDeferredFunction, 89 forms run 160 times each. -->

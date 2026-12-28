@@ -591,7 +591,7 @@ func (v *Visitor) visitValueSpec(valueSpec *ast.ValueSpec, doc, declDoc *ast.Com
 								// initializers (and AppendZeroValueInitializers) execute —
 								// `default` skips them, leaving a null backing (len 0 / NRE on
 								// index). Mirrors go2cs-gen's NeedsConstruction.
-								v.writeOutput("%s %s = new();", csTypeName, csIDName)
+								v.writeOutput("%s %s = %s;", csTypeName, csIDName, v.constructedStructZero(def.Type()))
 							} else if nilChan := v.chanDirNilValue(def.Type()); nilChan != "" {
 								// A DIRECTIONAL channel local (`var left chan<- chan T`): the
 								// direction is part of the Go type and `default` erases it, so

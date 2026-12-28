@@ -260,22 +260,25 @@ internal static class HeaderValues
             if (cap < len)
                 throw refusal($"its capacity, {cap}, is less than its length, {len}");
 
+            // A length that fits under a capacity that does not: the slice gets the capacity that is there, so cap() says that
+            // number and not the header's. Go checks neither, and reading the elements is right there (gjson.GetBytes writes the
+            // length of one string as the capacity of another); what lies past the memory is nobody's to use.
             switch (kind)
             {
-                case HeaderData.Kind.Nil when cap == 0:
+                case HeaderData.Kind.Nil when len == 0:
                     return nil;
 
-                case HeaderData.Kind.ZeroBase when cap == 0:
+                case HeaderData.Kind.ZeroBase when len == 0:
                     return nil.ReflectRebase(((IElementRun)nil.ReflectElementZero()).RunBacking!, 0, 0, 0)!;
 
                 case HeaderData.Kind.Native:
                     return nil.ReflectOverNativeMemory(address, len, cap, NativeDerivation.Kept(kept));
 
                 case HeaderData.Kind.Run when nil.ReflectRebase(backing!, 0, 0, 0) is not null:
-                    if (cap > backing!.Length - index)
-                        throw refusal($"its capacity, {cap}, passes the end of the array its Data points into");
+                    if (len > backing!.Length - index)
+                        throw refusal($"its length, {len}, passes the end of the array its Data points into");
 
-                    return nil.ReflectRebase(backing, index, index + len, index + cap)!;
+                    return nil.ReflectRebase(backing, index, index + len, index + nint.Min(cap, backing.Length - index))!;
 
                 // Another element type, `h.Len *= 4` over an []int32 read as a []byte, or a number between two elements: the
                 // array's memory, viewed in place and held still by the element box the slice keeps. An array of references has
@@ -284,10 +287,12 @@ internal static class HeaderValues
                     long stride = RuntimeHelpers.SizeOf(run.GetType().GetElementType()!.TypeHandle);
                     nuint at = dataWord is DataWord.Number or DataWord.Words || kept is PinnedRuns.HeldRun ? number : start;
 
-                    if (cap > ((long)start + (run.Length - element.RunIndex) * stride - (long)at) / RuntimeHelpers.SizeOf(sliceType.GetGenericArguments()[0].TypeHandle))
-                        throw refusal($"its capacity, {cap}, passes the end of the array its Data points into");
+                    long there = ((long)start + (run.Length - element.RunIndex) * stride - (long)at) / RuntimeHelpers.SizeOf(sliceType.GetGenericArguments()[0].TypeHandle);
 
-                    return nil.ReflectOverNativeMemory(at, len, cap, kept);
+                    if (len > there)
+                        throw refusal($"its length, {len}, passes the end of the array its Data points into");
+
+                    return nil.ReflectOverNativeMemory(at, len, (nint)long.Min(cap, there), kept);
 
                 default:
                     throw refusal(unreadable());
@@ -401,6 +406,10 @@ internal sealed class HeaderValueBox<TDst> : HeaderViewBox<TDst>, IGoReflectBox,
     internal override ulong AllocationId => ((IAllocationIdentity)m_source).AllocationId;
 
     public override object ReferentObject => ((INilPointer)m_source).ReferentObject;
+
+    private protected override object? ViewSource => m_source;
+
+    private protected override object CopyOver(object? source, nuint address) => new HeaderValueBox<TDst>((IGoReflectBox)source!, m_header);
 
     // `unsafe.Pointer(p)` is the header's address, and reads nothing out of the header.
     nuint IGoReflectBox.TransientSlotAddress() => m_source.TransientSlotAddress();

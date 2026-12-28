@@ -393,6 +393,11 @@ internal class InheritedTypeTemplate : TemplateBase
         // box and the nil box alike, so nil == nil), with nothing boxed.
         "Pointer" => "left.m_value == right.m_value",
         UnsafePointerTypeClass => "left.m_value == right.m_value",
+        // The values' own ==. Such a wrapper has no Equals of its own type: left.Equals(right) boxed both sides and compared
+        // by reflection for a string, bool or channel, and boxed one side for an array.
+        "Channel" => "left.m_value == right.m_value",
+        "Array" => $"left.{Value} == right.{Value}",
+        _ when TypeName is "@string" or "bool" => "left.m_value == right.m_value",
         _ => "left.Equals(right)"
     };
 

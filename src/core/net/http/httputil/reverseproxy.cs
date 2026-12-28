@@ -464,10 +464,9 @@ internal static partial void ServeHTTP⁔(/*this*/ ж<ReverseProxy> Ꮡp, http.R
     } else if (rw._<http.CloseNotifier>(out var cn)) {
         context.CancelFunc cancel = default;
         (ctx, cancel) = context.WithCancel(ctx);
-        var cancelʗ1 = cancel;
-        defer(() => cancelʗ1(), ref ᒐ);
+        defer(ᴛ0 => ᴛ0(), cancel, ref ᒐ);
         var notifyChan = cn.CloseNotify();
-        var cancelʗ2 = cancel;
+        var cancelʗ1 = cancel;
         var ctxʗ1 = ctx;
         var notifyChanʗ1 = notifyChan;
         goǃ([GoFunc("(*ReverseProxy).ServeHTTP.func1")] () => {
@@ -475,7 +474,7 @@ internal static partial void ServeHTTP⁔(/*this*/ ж<ReverseProxy> Ꮡp, http.R
             var selᴛ4 = ctxʗ1.Done();
             switch (select(ᐸꟷ(notifyChanᴛ1, ꓸꓸꓸ), ᐸꟷ(selᴛ4, ꓸꓸꓸ))) {
             case 0 when notifyChanᴛ1.ꟷᐳ(out _): {
-                cancelʗ2();
+                cancelʗ1();
                 break;
             }
             case 1 when selᴛ4.ꟷᐳ(out _): {
@@ -1091,7 +1090,7 @@ partial struct noopCloseReader {
 }
 
 internal static error Close⁔(/*this*/ ж<noopCloseReader> Ꮡncr) {
-    Ꮡncr.Ꮡclosed.Store(true);
+    Ꮡncr.closed.Store(true);
     return default;
 }
 
@@ -1102,7 +1101,7 @@ private static readonly @string reverseProxyDoesAnˢᵇ = "ReverseProxy does an 
 internal static (nint, error) Read⁔(/*this*/ ж<noopCloseReader> Ꮡncr, slice<byte> p) {
     ref var ncr = ref Ꮡncr.DerefOrNull();
 
-    if (Ꮡncr.Ꮡclosed.Load()) {
+    if (Ꮡncr.closed.Load()) {
         return (0, errors.New(reverseProxyDoesAnˢ));
     }
     return ncr.readCloser.Read(p);

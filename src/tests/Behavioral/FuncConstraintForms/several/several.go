@@ -68,4 +68,5 @@ func Run() {
 	h, m := back(Fn(one(8)))
 	fmt.Printf("%T %d %d\n", h, h(), m)
 	fmt.Println(rng[Fn]([]func() int{one(1), one(2), one(3)}), fields[Fn]())
+	channels()
 }

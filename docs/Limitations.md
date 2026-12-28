@@ -462,8 +462,9 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
   initializer has none, so a call there that passes a pointer (`var n = first(syscall.SyscallN(p.Addr(),
   uintptr(unsafe.Pointer(&b))))`, or `var r, _, _ = syscall.Syscall(...)`) stops the conversion with an error that
   names the call; make the call from a function, `init` included, as Go programs usually do. Inside a function, a
-  case label, the post statement of a `for` loop (`a[first(syscall.SyscallN(...))]++` there) and any other position
-  with no statement before it stop the same way; assign the call's results first with `:=` or `=`. A `var`
+  case label and any other position with no statement before it stop the same way; assign the call's results first
+  with `:=` or `=`. A call of a function marked `//go:uintptrescapes`, as Windows' `proc.Call` is, converts in any
+  position. A `var`
   declaration of several names inside a function converts. The temporary reads the pointer where Go reads it, at
   the argument: in the statement before the call when the call is the first thing its statement evaluates, and at
   the argument itself anywhere else (after `&&` or `||`, after an earlier operand, in a `for` condition that does

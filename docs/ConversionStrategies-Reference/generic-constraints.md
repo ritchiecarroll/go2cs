@@ -298,10 +298,9 @@ convention (`partial interface PtrOf<T> { /* Type constraints: *T */ }`): a poin
 a type-set term, not an embeddable interface (an interface inheriting `ж<T>` is CS0527), and a GENERIC
 constraint interface carries its own `<T>` list, so the
 arity-0 `<ΔT>` marker list and its generated operator machinery are both suppressed for it.
-A slice, a map, a channel, a func or a struct type that stands alone in a constraint (`interface{ []byte }`, with no tilde
-and no union) follows the same convention (guarded by `TypeLiteralConstraint`, red at its base with CS0527). An array, or a
-struct that holds one, does not build there yet
-([Known issues](../KnownIssues.md#a-constraint-that-is-an-array-type-with-no-tilde-does-not-build)).
+A slice, a map, a channel, a func, an array or a struct type that stands alone in a constraint (`interface{ []byte }`, with no
+tilde and no union) follows the same convention (guarded by `TypeLiteralConstraint` and `TypeParamArrayConstraint`, red at their
+bases with CS0527).
 
 **An erased parameter crossing into an interface is the pointer.** Go's interface holds the `*T`, so
 at a REAL empty-interface boundary a `P` value takes the `*T` treatment: the box crosses under the
@@ -3895,6 +3894,15 @@ constraint derived no operators (CS0019 x7). -->
 
 `AreEqual` itself is not a performance tax on that path: a generic overload `AreEqual<T>(T, T)` — automatically preferred by overload resolution exactly where both operands share the type parameter — takes `EqualityComparer<T>.Default.Equals` for value-type arguments, which the JIT specializes per type and devirtualizes to the type's own `IEquatable<T>` (operator-comparable speed, no reflection or boxing; golib wrappers emit `operator ==` and `Equals` as consistent pairs, so semantics match). Reference/interface type arguments delegate to the reflective `AreEqual(object, object)` overload, preserving its typed-null and runtime-type semantics. (A constraint-differentiated overload pair is not expressible — C# treats `where` clauses as outside the signature, CS0111 — and a source-generated `==` twin is unnecessary given the `EqualityComparer<T>.Default` JIT intrinsic.) (The behavioral `GenericVariadicFunc` golden captures the erased form with unchanged output.)
 
+**A defined string, bool or channel type compares the value it holds.** Such a wrapper (`type Name string`) has no
+`Equals` or `GetHashCode` of its own, and .NET's box both sides and read the field by reflection. So its generated `==` is
+`left.m_value == right.m_value` (a defined array's compares the two arrays), and golib reads the value in place wherever it
+compares or hashes one: in a generic `==`, in a map's keys, in an array's elements and in the hash of a struct with such a
+field (`DefinedEquality`, chosen once for each type). An interface key that holds one takes its hash from
+`IGoBasicValue`, which the wrapper interfaces carry. No generated type has a member for it, and a type that states its own
+`IEquatable<T>` keeps it. Guarded by the behavioral row `DefinedTypeMapKeys`, `GolibTests.DefinedTypeKeyTests` and
+`GenTests.EqualityWithoutBoxingTests`.
+
 **Floating-point equality follows Go's IEEE-754 `==`, not `Equals`.** The `Equals`-based fast path
 above is wrong for exactly one family: `double`/`float` report `NaN.Equals(NaN)` as *true* (and
 `Complex`/golib `complex64` inherit that componentwise), while Go's `==` — the operation `AreEqual`
@@ -5508,11 +5516,40 @@ the elements of `make([]T, n)` with its spare capacity, of `[2]T`, and those a l
 `T` field is read the same way by the constructors go2cs-gen writes, so `var b Box[S]`, `Box[S]{}`, `new(Box[S])` and a
 miss of `map[K]Box[S]` hold a whole `S`. For every other type argument the test is a constant that the JIT removes.
 
+**A constraint that states the array type states its length.** With `[T ~[4]byte]` or `[T [4]byte]`, every zero above is golib's
+`ArrayZero` of that length, which leaves a defined array type its own, and none is refused or short:
+
+<!-- source: src/tests/Behavioral/TypeParamArrayConstraint/methods.cs.target:63-65 -->
+```csharp
+internal static ж<T> New<T>(this ref store<T> c)
+    where T : /* four */ IArray<byte>, new()
+{ return Ꮡ(builtin.ArrayZero<T, byte>(4)); }
+```
+
+A package-level struct's field starts from it, and go2cs-gen's constructors leave that value standing where a literal omits the field:
+
+<!-- source: src/tests/Behavioral/TypeParamArrayConstraint/tilde.cs.target:29-34 -->
+```csharp
+partial struct cell<T>
+    where T : /* Quad */ IArray<byte>, new()
+{
+    internal nint n;
+    internal T v = builtin.ArrayZero<T, byte>(4);
+}
+```
+
+A struct type written inside a function, or unnamed, has no such initializer, since one C# struct can serve functions with
+different constraints: its zero names the fields where it is made, `new local_loc<T>(v: ...)`. A closed channel and an assertion to
+`T` take the length as they do for a written `[4]byte`: `new channel<T>(0, ChanCargo.Of(null, new nint[] { 4 }))`, `x._<T>(ᐧ, 4)`.
+A struct that also holds a parameter with no such constraint (`pair[A, B]` with `B any`) keeps the test for that one.
+(`arrayCoreZero`, `arrayTypeArgZero.go`; behavioral test `TypeParamArrayConstraint`.)
+
 **A concrete instantiation is warned.** Outside generic code (`var c Cell[[2]int]`) no type parameter is
 left to test when the program runs, so the converter reports warning `GO2CS2019` at each instantiation
 site of a generic struct that holds its type parameter by value with an unnamed array type argument.
 A named array type argument converts to a struct that knows its own length and is not warned; neither is
-a pointer or slice type argument, nor a struct that holds the parameter only through a pointer.
+a pointer or slice type argument, nor a struct that holds the parameter only through a pointer, nor a parameter whose
+constraint states the array type.
 
 **Limits.** All of these are for a type argument that is itself an unnamed array. A zero that Go builds and never shows refuses too: a `var zero T` returned only on one branch (a stack's
 `Pop`, whose other branch returns an element) refuses on every call. A named result that the first statement overwrites

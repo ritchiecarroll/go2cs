@@ -76,7 +76,6 @@ using static go.main_package;
 // go2cs-gen emits a field property on the pointer for each of their fields.
 [assembly: GoFieldAccess(typeof(Pod))]
 [assembly: GoFieldAccess(typeof(cache<,>))]
-[assembly: GoFieldAccess(typeof(hits))]
 [assembly: GoFieldAccess(typeof(intLister))]
 [assembly: GoFieldAccess(typeof(nearer))]
 [assembly: GoFieldAccess(typeof(sync_package.Cond))]
@@ -89,7 +88,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("generic_struct.go", "generic_struct.cs", "AEyIAaKClKaygoKmgoKCgpSCgoL2iIKUgtaCgoKCgoKCgoKClIKCgoKUgoKCgoKClIKCgoKCkoKCgoKUgpSCgoKCgoKCgpSCgpSClIKCgv6C")]
+[assembly: GoPositionMap("generic_struct.go", "generic_struct.cs", "AEyIAaKClKaygoKmgoKCgpSCgoL2iIKUgtaCgoKCgoKCgoKClIKCgoKUgoKCgoKClIKCgoKCkoKCgoKUgpSCgoKCgoKCgpSCgpSClIKCgv6goqA=")]
 [assembly: GoPositionMap("main.go", "main.cs", "AAwW2gA7WgAJEIKCgoKCtIKClIKCloKClIKUgpSCmIKCgoKSloKCgoKCgpKWgoKCgoKWgoKCgoKUgg==")]
 [assembly: GoPositionMap("repeated_embed.go", "repeated_embed.cs", "AFykAYKCgpSkpKaCooKUsoKygqKCsoKygg==")]
 // </GoSourcePositionMaps>
@@ -127,7 +126,7 @@ public static partial class main_package
     internal partial struct genIndexer<T> {}
     internal partial struct genPtr<T> {}
     internal partial struct guarded<T> {}
-    [GoBoxViews] internal partial struct hits {}
+    internal partial struct hits {}
     [GoValueClone("v")] internal partial struct inG<T> {}
     internal partial struct inV {}
     [GoBoxViews] internal partial struct indexes {}

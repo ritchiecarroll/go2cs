@@ -1033,6 +1033,8 @@ func (v *Visitor) convFuncLit(funcLit *ast.FuncLit, context LambdaContext) strin
 	// statement inside this body, where it would hold a box of the OUTER frame from the wrong one
 	// and leave the enclosing statement with nothing. Convert the body against an empty list,
 	// require it drained by the body's own statements, and restore the enclosing statement's.
+	savedKeepsNothing := v.keepsNothing
+	v.keepsNothing = false
 	savedPendingKeepAlive := v.pendingSyscallKeepAlive
 	v.pendingSyscallKeepAlive = nil
 
@@ -1053,6 +1055,7 @@ func (v *Visitor) convFuncLit(funcLit *ast.FuncLit, context LambdaContext) strin
 
 	v.assertNoPendingKeepAlive("func literal")
 	v.pendingSyscallKeepAlive = savedPendingKeepAlive
+	v.keepsNothing = savedKeepsNothing
 	v.syscallKeepAliveAheadDecls = savedAheadDecls
 
 	v.hoistedDecls, v.caseLabelDecls = savedHoist, savedLabelDecls

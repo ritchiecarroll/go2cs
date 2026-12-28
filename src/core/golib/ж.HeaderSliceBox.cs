@@ -136,6 +136,9 @@ internal sealed class HeaderSliceBox<T, TDst> : HeaderViewBox<TDst>
     /// <summary>The slice is the header variable seen through another type, so it orders and compares as that variable's box.</summary>
     public override nuint PointerOrderToken => m_source.PointerOrderToken;
 
+    /// <inheritdoc/>
+    public override object ReferentObject => m_source.ReferentObject;
+
     internal override ulong AllocationId => m_source.AllocationId;
 
     public override bool Equals(ж<TDst>? other)
@@ -157,13 +160,7 @@ internal sealed class HeaderSliceBox<T, TDst> : HeaderViewBox<TDst>
     protected override bool IsCurrent() => WordsNow() == m_words && !IsStored;
 
     // Another window, or the same one over other memory: a slice is its words, and not what its elements hold.
-    private bool IsStored => SliceWords(m_value!) != SliceWords(m_handedOut!);
-
-    private static (object? backing, nint low, nint len, nint cap, nuint address) SliceWords(object slice)
-    {
-        (object? backing, nint low, nint len, nint cap) = ((IGoReflectSlice)slice).ReflectDescribe();
-        return (backing, low, len, cap, ((ISliceBacking)slice).NativeBase);
-    }
+    private bool IsStored => HeaderSliceBox.SliceWords(m_value!) != HeaderSliceBox.SliceWords(m_handedOut!);
 
     protected override void Build()
     {

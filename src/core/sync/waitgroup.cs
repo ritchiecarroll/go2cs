@@ -82,6 +82,8 @@ private static readonly @string syncWaitGroupAddCalledˢ2ᵇ = "sync: WaitGroup.
 // new Add calls must happen after all previous Wait calls have returned.
 // See the WaitGroup example.
 internal static void Add⁔(/*this*/ ж<WaitGroup> Ꮡwg, nint delta) { GoFrame ᒐ = default; try {
+    ref var wg = ref Ꮡwg.DerefOrNull();
+
     if (race.Enabled) {
         if (delta < 0) {
             // Synchronize decrements with Wait.
@@ -105,7 +107,7 @@ internal static void Add⁔(/*this*/ ж<WaitGroup> Ꮡwg, nint delta) { GoFrame 
         }
         case var ᴛ when ᴛ == synctest.CurrentBubble: {
             bubbled = true;
-            var stateΔ2 = Ꮡwg.Ꮡstate.Or(waitGroupBubbleFlag);
+            var stateΔ2 = wg.state.Or(waitGroupBubbleFlag);
             if (stateΔ2 != 0 && (stateΔ2 & (uint64)waitGroupBubbleFlag) == 0) {
                 // Add has been called from outside this bubble.
                 fatal(syncWaitGroupAddCalledˢ2);
@@ -113,7 +115,7 @@ internal static void Add⁔(/*this*/ ж<WaitGroup> Ꮡwg, nint delta) { GoFrame 
             break;
         }}
     }
-    var state = Ꮡwg.Ꮡstate.Add((uint64)delta << 32);
+    var state = wg.state.Add((uint64)delta << 32);
     if ((state & (uint64)waitGroupBubbleFlag) != 0 && !bubbled) {
         // Add has been called from within a synctest bubble (and we aren't in one).
         fatal(syncWaitGroupAddCalledˢ2);
@@ -140,11 +142,11 @@ internal static void Add⁔(/*this*/ ж<WaitGroup> Ꮡwg, nint delta) { GoFrame 
     // - Adds must not happen concurrently with Wait,
     // - Wait does not increment waiters if it sees counter == 0.
     // Still do a cheap sanity check to detect WaitGroup misuse.
-    if (Ꮡwg.Ꮡstate.Load() != state) {
+    if (wg.state.Load() != state) {
         throw panic("sync: WaitGroup misuse: Add called concurrently with Wait");
     }
     // Reset waiters count to 0.
-    Ꮡwg.Ꮡstate.Store(0);
+    wg.state.Store(0);
     if (bubbled) {
         // Adds must not happen concurrently with wait when counter is 0,
         // so we can safely disassociate wg from its current bubble.
@@ -170,11 +172,13 @@ internal static void Done⁔(/*this*/ ж<WaitGroup> Ꮡwg) {
 
 // Wait blocks until the [WaitGroup] task counter is zero.
 internal static void Wait⁔(/*this*/ ж<WaitGroup> Ꮡwg) {
+    ref var wg = ref Ꮡwg.DerefOrNull();
+
     if (race.Enabled) {
         race.Disable();
     }
     for (;;) {
-        var state = Ꮡwg.Ꮡstate.Load();
+        var state = wg.state.Load();
         var v = (int32)(state >> 32);
         var w = (uint32)(state & 0x7fffffff);
         if (v == 0) {
@@ -186,14 +190,14 @@ internal static void Wait⁔(/*this*/ ж<WaitGroup> Ꮡwg) {
             if (w == 0 && (state & (uint64)waitGroupBubbleFlag) != 0 && synctest.IsAssociated(Ꮡwg)) {
                 // Adds must not happen concurrently with wait when counter is 0,
                 // so we can disassociate wg from its current bubble.
-                if (Ꮡwg.Ꮡstate.CompareAndSwap(state, 0)) {
+                if (wg.state.CompareAndSwap(state, 0)) {
                     synctest.Disassociate(Ꮡwg);
                 }
             }
             return;
         }
         // Increment waiters count.
-        if (Ꮡwg.Ꮡstate.CompareAndSwap(state, state + 1)) {
+        if (wg.state.CompareAndSwap(state, state + 1)) {
             if (race.Enabled && w == 0) {
                 // Wait must be synchronized with the first Add.
                 // Need to model this is as a write to race with the read in Add.
@@ -216,7 +220,7 @@ internal static void Wait⁔(/*this*/ ж<WaitGroup> Ꮡwg) {
                 }
             }
             runtime_SemacquireWaitGroup(Ꮡwg.Ꮡsema, synctestDurable);
-            var isReset = Ꮡwg.Ꮡstate.Load() != 0;
+            var isReset = wg.state.Load() != 0;
             if (race.Enabled) {
                 race.Enable();
                 race.Acquire(@unsafe.Pointer.FromPinnedBox(Ꮡwg));

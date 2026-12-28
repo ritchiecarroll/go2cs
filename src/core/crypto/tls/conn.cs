@@ -644,7 +644,7 @@ internal static error readRecordOrCCS⁔(/*this*/ ж<Conn> Ꮡc, bool expectChan
     if (c.@in.err != nil) {
         return c.@in.err;
     }
-    var handshakeComplete = Ꮡc.ᏑisHandshakeComplete.Load();
+    var handshakeComplete = Ꮡc.isHandshakeComplete.Load();
 
     // This function modifies c.rawInput, which owns the c.input memory.
     if (c.input.Len() != 0) {
@@ -1309,11 +1309,11 @@ internal static (nint, error) Write⁔(/*this*/ ж<Conn> Ꮡc, slice<byte> b) { 
 
     // interlock with Close below
     for (;;) {
-        var x = Ꮡc.ᏑactiveCall.Load();
+        var x = Ꮡc.activeCall.Load();
         if ((x & 1) != 0) {
             return (0, net.ErrClosed);
         }
-        if (Ꮡc.ᏑactiveCall.CompareAndSwap(x, x + 2)) {
+        if (Ꮡc.activeCall.CompareAndSwap(x, x + 2)) {
             break;
         }
     }
@@ -1330,7 +1330,7 @@ internal static (nint, error) Write⁔(/*this*/ ж<Conn> Ꮡc, slice<byte> b) { 
         return (0, errΔ2);
     }
 
-    if (!Ꮡc.ᏑisHandshakeComplete.Load()) {
+    if (!Ꮡc.isHandshakeComplete.Load()) {
         return (0, alertInternalError);
     }
 
@@ -1413,7 +1413,7 @@ internal static error handleRenegotiation⁔(/*this*/ ж<Conn> Ꮡc) { GoFrame �
     c.handshakeMutex.Lock();
     /* defer c.handshakeMutex.Unlock() */ ᒐd1 = true;
 
-    Ꮡc.ᏑisHandshakeComplete.Store(false);
+    Ꮡc.isHandshakeComplete.Store(false);
     c.handshakeErr = Ꮡc.clientHandshake(context.Background()); if (c.handshakeErr == nil) {
         c.handshakes++;
     }
@@ -1567,11 +1567,11 @@ internal static error Close⁔(/*this*/ ж<Conn> Ꮡc) {
     // Interlock with Conn.Write above.
     int32 x = default;
     for (;;) {
-        x = Ꮡc.ᏑactiveCall.Load();
+        x = Ꮡc.activeCall.Load();
         if ((x & 1) != 0) {
             return net.ErrClosed;
         }
-        if (Ꮡc.ᏑactiveCall.CompareAndSwap(x, x | 1)) {
+        if (Ꮡc.activeCall.CompareAndSwap(x, x | 1)) {
             break;
         }
     }
@@ -1586,7 +1586,7 @@ internal static error Close⁔(/*this*/ ж<Conn> Ꮡc) {
     }
 
     error alertErr = default;
-    if (Ꮡc.ᏑisHandshakeComplete.Load()) {
+    if (Ꮡc.isHandshakeComplete.Load()) {
         var err = Ꮡc.closeNotify(); if (err != nil) {
             alertErr = fmt.Errorf("tls: failed to send closeNotify alert (but connection was closed anyway): %w"u8, err);
         }
@@ -1606,7 +1606,7 @@ internal static error errEarlyCloseWrite = errors.New("tls: CloseWrite called be
 // called once the handshake has completed and does not call CloseWrite on the
 // underlying connection. Most callers should just use [Conn.Close].
 internal static error CloseWrite⁔(/*this*/ ж<Conn> Ꮡc) {
-    if (!Ꮡc.ᏑisHandshakeComplete.Load()) {
+    if (!Ꮡc.isHandshakeComplete.Load()) {
         return errEarlyCloseWrite;
     }
 
@@ -1673,7 +1673,7 @@ internal static error /*ret*/ handshakeContext⁔(/*this*/ ж<Conn> Ꮡc, contex
     // Fast sync/atomic-based exit if there is no handshake in flight and the
     // last one succeeded without an error. Avoids the expensive context setup
     // and mutex for most Read and Write calls.
-    if (Ꮡc.ᏑisHandshakeComplete.Load()) {
+    if (Ꮡc.isHandshakeComplete.Load()) {
         ret = default; goto ᒐdone;
     }
 
@@ -1681,8 +1681,7 @@ internal static error /*ret*/ handshakeContext⁔(/*this*/ ж<Conn> Ꮡc, contex
     // Note: defer this before calling context.AfterFunc
     // so that we can tell the difference between the input being canceled and
     // this cancellation. In the former case, we need to close the connection.
-    var cancelʗ1 = cancel;
-    defer(() => cancelʗ1(), ref ᒐ);
+    defer(ᴛ0 => ᴛ0(), cancel, ref ᒐ);
 
     if (c.quic != nil) {
         c.quic.ctx = handshakeCtx;
@@ -1709,7 +1708,7 @@ internal static error /*ret*/ handshakeContext⁔(/*this*/ ж<Conn> Ꮡc, contex
             ret = err; goto ᒐdone;
         }
     }
-    if (Ꮡc.ᏑisHandshakeComplete.Load()) {
+    if (Ꮡc.isHandshakeComplete.Load()) {
         ret = default; goto ᒐdone;
     }
 
@@ -1725,10 +1724,10 @@ internal static error /*ret*/ handshakeContext⁔(/*this*/ ж<Conn> Ꮡc, contex
         c.flush();
     }
 
-    if (c.handshakeErr == nil && !Ꮡc.ᏑisHandshakeComplete.Load()) {
+    if (c.handshakeErr == nil && !Ꮡc.isHandshakeComplete.Load()) {
         c.handshakeErr = errors.New(tlsInternalErrorˢ4);
     }
-    if (c.handshakeErr != nil && Ꮡc.ᏑisHandshakeComplete.Load()) {
+    if (c.handshakeErr != nil && Ꮡc.isHandshakeComplete.Load()) {
         throw panic("tls: internal error: handshake returned an error but is marked successful");
     }
 
@@ -1776,7 +1775,7 @@ internal static ConnectionState connectionStateLocked⁔(/*this*/ ж<Conn> Ꮡc)
     ref var c = ref Ꮡc.DerefOrNull();
 
     ConnectionState state = default;
-    state.HandshakeComplete = Ꮡc.ᏑisHandshakeComplete.Load();
+    state.HandshakeComplete = Ꮡc.isHandshakeComplete.Load();
     state.Version = c.vers;
     state.NegotiatedProtocol = c.clientProtocol;
     state.DidResume = c.didResume;
@@ -1844,7 +1843,7 @@ internal static error VerifyHostname⁔(/*this*/ ж<Conn> Ꮡc, @string host) { 
     if (!c.isClient) {
         return errors.New(tlsVerifyHostnameCalledˢ);
     }
-    if (!Ꮡc.ᏑisHandshakeComplete.Load()) {
+    if (!Ꮡc.isHandshakeComplete.Load()) {
         return errors.New(tlsHandshakeHasNotYetˢ);
     }
     if (len(c.verifiedChains) == 0) {

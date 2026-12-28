@@ -387,8 +387,7 @@ internal static ж<point> /*r*/ namedResultReturned(ж<point> b) { ж<point> r =
     defer(ᴛ0 => ᴛ0.Say(), r, ref ᒐ);
     var recvʗ1 = r;
     var f = () => recvʗ1.Say();
-    var fʗ1 = f;
-    defer(() => fʗ1(), ref ᒐ);
+    defer(ᴛ0 => ᴛ0(), f, ref ᒐ);
     r = b;
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return r; }
 

@@ -615,8 +615,16 @@ func (v *Visitor) mapReadShapedZero(mapType *types.Map, indexExpr *ast.IndexExpr
 			return fmt.Sprintf("() => GoArrayZero.Of<%s, %s>()", v.getCSharpTypeName(elemType), companion)
 		}
 
+		if zero := v.arrayCoreZero(elemType); zero != "" {
+			return "() => " + zero
+		}
+
 		// With no companion the miss panics by name for an array type argument, unless its value is never seen.
 		return v.unsizedMapReadZero(elemType, indexExpr)
+	}
+
+	if zero := v.arrayCoreZero(elemType); zero != "" {
+		return "() => " + zero
 	}
 
 	// An element struct that holds a type parameter by value (a miss of `map[K]Cell[T]`) tests it the same way.

@@ -31,8 +31,10 @@ internal static (ж<os.File>, syscall.Handle) pipe() {
     @string name = @"\\.\pipe\go2cs-pipeshared-"u8 + strconv.Itoa(os.Getpid()) + "-"u8 + strconv.FormatUint(Ꮡcounter.Add(1), 10);
     var (wname, _) = syscall.UTF16PtrFromString(name);
 
-    var (h, _, e) = procCreateNamedPipe.Call((uintptr)wname, (uintptr)((uintptr)pipeAccessDuplex | (uintptr)fileFlagOverlapped),
+    var ᴋ0 = wname;
+    var (h, _, e) = procCreateNamedPipe.Call((uintptr)ᴋ0, (uintptr)((uintptr)pipeAccessDuplex | (uintptr)fileFlagOverlapped),
         (uintptr)((uintptr)pipeTypeByte | (uintptr)pipeReadModeByte), 1, 4096, 4096, 0, 0);
+    System.GC.KeepAlive(ᴋ0);
     if (((syscall.Handle)h) == syscall.InvalidHandle) {
         throw panic(fmt.Sprintf("CreateNamedPipe: %v"u8, e));
     }

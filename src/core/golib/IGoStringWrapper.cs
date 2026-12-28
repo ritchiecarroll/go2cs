@@ -25,8 +25,10 @@ namespace go.golib;
 /// </remarks>
 /// <typeparam name="TSelf">The implementing wrapper.</typeparam>
 [EditorBrowsable(EditorBrowsableState.Never)]
-public interface IGoStringWrapper<TSelf>
+public interface IGoStringWrapper<TSelf> : IGoBasicValue
 {
+    int IGoBasicValue.KeyHash() => HashCode.Of((TSelf)this);
+
     /// <summary>Go's <c>T(s)</c> of a string <paramref name="value"/>, as <see cref="builtin.StringToType{T}(@string)"/> converts it.</summary>
     TSelf FromString(@string value);
 }

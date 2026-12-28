@@ -58,8 +58,6 @@ using System.Runtime.CompilerServices;
 
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
-[assembly: GoFieldAccess(typeof(Float))]
-[assembly: GoFieldAccess(typeof(Int))]
 [assembly: GoFieldAccess(typeof(Map))]
 [assembly: GoFieldAccess(typeof(go.expvar_package.String))]
 
@@ -71,7 +69,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("expvar/expvar.go", "expvar.cs", "AD50gqaCpoKmgqaCAAcQgqaCpoKokoKCgoKCgsySABAggqaCpoKCgoKCpoKCgoKClIKCgpS0xMaCgoKosoKCgoKosoKUgoKUgpSCgoKmuIKCgriokoKCgoKCyoK6koKCgoKCyoK6soKCgoKClJrSgoKCgoKU7oKCqqKmgqaC7oKmgoIACRKygpSCgoKCmKKqkoKCpoKCgqaCgoKmgoKCrLIACAaCgqyypoKmgoKCpoKClJSC6JKCgoKUlLS0tLTWtLaC", "136-136:1;139-139:2;145-160:3")]
+[assembly: GoPositionMap("expvar/expvar.go", "expvar.cs", "AD50oqaCpqKmoqaiAAcQoqaCpqKosoKCgoKCgsyyABAggqaCpoKCgoKCpoKCgoKClIKCgpS0xMaCgoKosoKCgoKosoKUgoKUgpSCgoKmuIKCgriokoKCgoKCyoK6koKCgoKCyoK6soKCgoKClJrSgoKCgoKU7oKCqqKmgqaC7oKmgoIACRKygpSCgoKCmKKqkoKCpoKCgqaCgoKmgoKCrLIACAaCgqyypoKmgoKCpoKClJSC6JKCgoKUlLS0tLTWtLaC", "136-136:1;139-139:2;145-160:3")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -90,11 +88,11 @@ public static partial class expvar_package
     // <TypeAccessibility>
     internal partial interface jsonVar {}
     public partial interface Var {}
-    [GoBoxViews] public partial struct Float {}
-    [GoBoxViews] public partial struct Int {}
+    public partial struct Float {}
+    public partial struct Int {}
     public partial struct KeyValue {}
     [GoBoxViews] public partial struct Map {}
-    [GoBoxViews] public partial struct String {}
+    public partial struct String {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

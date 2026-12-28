@@ -2640,10 +2640,30 @@ public static partial class builtin
     /// <returns>New object.</returns>
     /// <remarks>The type's own <c>Make</c> answers every call, <c>make(M)</c> and <c>make(S, 0)</c> included.
     /// <c>new T()</c> on a defined map or slice type is its zero value, nil, and Go's <c>make</c> never returns nil.
+    /// A <paramref name="p2"/> of -1 stands for no capacity. A call that gives one binds to the overload below; only a
+    /// package built against an earlier golib still gives one here.
     /// </remarks>
+    [OverloadResolutionPriority(-1)]
     public static T make<T>(nint p1 = 0, nint p2 = -1) where T : ISupportMake<T>, new()
     {
         return T.Make(p1, p2);
+    }
+
+    /// <summary>
+    /// Allocates and initializes a new object with a given capacity, <c>make(S, n, c)</c>.
+    /// </summary>
+    /// <param name="p1">Length.</param>
+    /// <param name="p2">Capacity, by reference only to make this another signature than the overload above.</param>
+    /// <typeparam name="T">Type of object.</typeparam>
+    /// <returns>New object.</returns>
+    /// <remarks>
+    /// The type's <c>Make</c> reads a capacity of -1 as none given, so a given -1 is passed on as -2: Go panics with
+    /// <c>makeslice: cap out of range</c> for every negative capacity alike.
+    /// </remarks>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public static T make<T>(nint p1, in nint p2) where T : ISupportMake<T>, new()
+    {
+        return T.Make(p1, p2 == -1 ? -2 : p2);
     }
 
     /// <summary>
@@ -4708,6 +4728,9 @@ public static partial class builtin
             // or two zerobase pointers) were unequal through generic == while equal through ж's ==; Go has one ==.
             return EqualityComparer<T>.Default.Equals(left!, right!);
         }
+
+        if (DefinedEquality.Applies<T>())
+            return DefinedEquality.Equal(left!, right!);
 
         return default(T) is null ?
             AreEqual(left, (object?)right) :

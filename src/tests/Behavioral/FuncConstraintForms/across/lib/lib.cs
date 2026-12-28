@@ -79,7 +79,7 @@ public static (V, ж<V>, slice<V>, map<@string, V>) Keep<V>(V vʗp)
     return (v, Ꮡv, slice<V>([v]), new map<@string, V>{["v"] = v});
 }
 
-partial struct Rowᴛ1 /*dyn*/ {
+public partial struct Rowᴛ1 /*dyn*/ {
     public nint ID;
     public @string Name;
 }

@@ -116,7 +116,7 @@ internal static void unsubscribeTraceStartWriter⁔(/*this*/ ж<traceMultiplexer
 internal static error addedSubscriber⁔(/*this*/ ж<traceMultiplexer> Ꮡt) {
     ref var t = ref Ꮡt.DerefOrNull();
 
-    if (Ꮡt.Ꮡenabled.Load()) {
+    if (Ꮡt.enabled.Load()) {
         // This is necessary for the trace reader goroutine to pick up on the new subscriber.
         runtime_traceAdvance(false);
     } else {
@@ -137,7 +137,7 @@ internal static void removingSubscriber⁔(/*this*/ ж<traceMultiplexer> Ꮡt) {
     t.subscribers--;
     if (t.subscribers == 0) {
         runtime.StopTrace();
-        Ꮡt.Ꮡenabled.Store(false);
+        Ꮡt.enabled.Store(false);
     } else {
         // This is necessary to avoid missing trace data when the system is under high load.
         runtime_traceAdvance(false);
@@ -211,7 +211,7 @@ internal static partial error startLocked⁔(/*this*/ ж<traceMultiplexer> Ꮡt)
             }
         }
     });
-    Ꮡt.Ꮡenabled.Store(true);
+    Ꮡt.enabled.Store(true);
     return default;
 }
 
