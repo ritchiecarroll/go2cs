@@ -1450,10 +1450,10 @@ it**, work in chunks, or stream through an `io.Reader` and `io.Writer`.
 <!-- 2026-11-30 (P6, COORD 164349Z; the owner asked for a Known issues entry). Found by H's zstd first reading: the
      package's own tests matched 51 of 52, the other one meeting this limit (mailbox 20261130, H -> COORD, zstd FIRST
      READING). Read at master 4e3850f0b8. make:
-     src/core/golib/slice.cs:785 `if (length < 0 || length > Array.MaxLength)`
-     and :788 `if (capacity > Array.MaxLength)`, after the zero-size exemption at
-     :762 `if (GoZeroSizeFacts<T>.IsZeroSize)`. append: :2148 `if (neededLength > Array.MaxLength)`.
-     A zero-size slice read as a span: :1221 `if (m_length > Array.MaxLength)`. String concatenation:
+     src/core/golib/slice.cs:790 `if (length < 0 || length > Array.MaxLength)`
+     and :793 `if (capacity > Array.MaxLength)`, after the zero-size exemption at
+     :767 `if (GoZeroSizeFacts<T>.IsZeroSize)`. append: :2153 `if (neededLength > Array.MaxLength)`.
+     A zero-size slice read as a span: :1226 `if (m_length > Array.MaxLength)`. String concatenation:
      src/core/golib/string.cs:857 `byte[] bytes = AllocationCounter.NewArray<byte>(sa.Length + sb.Length);`
      with no length check, and RuntimeErrorPanic.TryAsPanic adopts neither OutOfMemoryException nor
      OverflowException. A string is one byte[], so a []byte/string conversion cannot pass the limit.
