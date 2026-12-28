@@ -179,3 +179,8 @@ Each ends with exit 0 and converts all its packages, with both. Versions: client
 - With "a chain of calls is ordered once for each link" goes its test's commit "the test of a long chain leaves no converter state behind".
 - P6 ac48feabad (must fix on 100 and 120): clean, golib and the row InlineArrayWholeUses. P6's next seat takes the needless box of a pointer parameter in a func literal away (67).
 - C2's rows equal Go: ConstantFidelity 54 lines, MakeSlicePanicRange 77, MapIndexShiftCount 16, MinIntDivide 44.
+- P6 ac48feabad was merged at a36cc01d53 before COORD's word (crossed mails); d37ced20ac is the tip without it. WAITING too: C2 a91637accc (J532, tests of x/sys/unix do not build since 100/120), C2 452a48dd16 (154).
+- Golib's tests on division, make's capacity, the public surface and shared code with C2's 44 and 51: 18 passed, none failed.
+- Group 14 at 941a5e62fe, complete: 2,509 rows none changed, 2 of 2 equal Go, library none, GolibTests 4,534 passed 0 failed 102 skipped, GenTests 1,349, go test the four citation tests.
+- J519: DefinedTypeMapKeys 34 lines equal Go; GenTests at a36cc01d53 1,353 of 1,353.
+- P6 ac48feabad at a36cc01d53: InlineArrayWholeUses 363 lines, HeaderStoresHandedOn 64, equal Go; golib's tests on places, views, inline and native memory 748 passed, none failed, 17 skipped. J519's: 445 passed, 4 skipped.
