@@ -60,7 +60,8 @@ namespace go;
 /// <item>(L2) An INCONSISTENT header (a nil Data with a non-zero Cap, Len above Cap, a Cap past the backing) is HELD:
 /// the header reads back its own words, and the variable keeps its last consistent slice until a later store makes the
 /// header consistent. Go shows the broken words in the variable too; a read of the variable in between differs from
-/// Go. The runtime's addrRanges stores Cap before Data, and its writers stay hand-owned at the write
+/// Go. A Len that fits under a Cap that does not is held too, but the variable gets the slice with the capacity that is
+/// there. The runtime's addrRanges stores Cap before Data, and its writers stay hand-owned at the write
 /// (<c>runtime/mranges_impl.cs</c>, re-basing over <see cref="slice{T}.OverNativeMemory(nuint, nint, nint)"/>).</item>
 /// <item>(L3) A Data that names neither a run of the slice's own element type nor native memory (a heap box, a field,
 /// an array of another element type, an order token) is refused by name at the store, never approximated.</item>
@@ -853,6 +854,8 @@ internal sealed class SliceHeaderBox<TDst> : HeaderViewBox<TDst>, IHeaderDataCar
                     rebuilt = nilSlice.ReflectRebase(backing!, index, index + len, index + cap) ?? throw Refusal(data!, $"its Data names an element of a {backing.GetType().Name}");
                 else if (nilSlice.ReflectRebase(backing!, 0, 0, 0) is null)
                     throw Refusal(data!, $"its Data names an element of a {backing!.GetType().Name}");
+                else if (shape && len <= backing!.Length - index)
+                    write(nilSlice.ReflectRebase(backing, index, index + len, backing.Length)!); // the elements are all there; the header keeps its Cap, for a Data stored after it
                 break;
 
             case HeaderData.Kind.ZeroBase:
