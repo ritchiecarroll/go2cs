@@ -128,7 +128,8 @@ internal static void Add⁔(/*this*/ ж<Float> Ꮡv, float64 delta) {
 internal static void Set⁔(/*this*/ ж<Float> Ꮡv, float64 value) {
     ref var v = ref Ꮡv.DerefOrNull();
 
-    v.f.Store(Δmath.Float64bits(value));
+    var evalᴛ1 = Δmath.Float64bits(value);
+    v.f.Store(evalᴛ1);
 }
 
 // Map is a string-to-Var map variable that satisfies the [Var] interface.
