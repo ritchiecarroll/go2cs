@@ -4773,8 +4773,8 @@ Tracked in [#163](https://github.com/ritchiecarroll/go2cs/issues/163).
      string, each defined (20 of 20), and for a map key of the defined chan and string. A defined func type passed all
      four. The workaround, with map[int]T{} and make(chan T, 1) in compiled code: the map value and the channel passed for
      the defined chan, map and slice, and so did map[T]int{} for a defined chan key; not measured for a slice type. A
-     defined bool, float or array type is by the cause, not measured. The row InterfaceWordNumbers reaches the entry at
-     MakeMap(MapOf(int, namedChan)); a copy of it with the two map types in compiled code prints Go's 109 lines.
+     defined bool, float or array type is by the cause, not measured. The row InterfaceWordNumbers reached the entry at
+     MakeMap(MapOf(int, namedChan)); a copy of it with the two map types in compiled code prints Go's 109 lines. The row names both since 2026-12-28.
      recover missed it at that commit because RuntimeErrorPanic.TryAsPanic did not know NotSupportedException; since
      claude/c1-recoverable-refusals it does (the C1 note above). -->
 
