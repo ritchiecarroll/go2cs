@@ -4285,6 +4285,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckRuntimeLinknamePull() => CheckTarget("RuntimeLinknamePull");
 
     [TestMethod]
+    public void CheckRuntimeMetricsMemory() => CheckTarget("RuntimeMetricsMemory");
+
+    [TestMethod]
     public void CheckSealedInterfaceHiddenField() => CheckTarget("SealedInterfaceHiddenField");
 
     [TestMethod]

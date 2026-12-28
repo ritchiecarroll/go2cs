@@ -5261,6 +5261,41 @@ These issues are fixed and affect only the releases each entry names.
      at nuget-1.26.11.1, line 236 of that tag's Limitations page) and cured on master, so the sentence now says what every entry here
      shares. -->
 
+## <a id="prometheus-memory-metrics-and-runtime-metrics-read-0"></a>With go2cs 1.26.12.2 or earlier, Prometheus' `go_memstats_` metrics and the memory metrics of `runtime/metrics` read 0 {#prometheus-memory-metrics-and-runtime-metrics-read-0}
+
+**Symptom.** A program that serves metrics with `github.com/prometheus/client_golang` reports 0 for nearly all of `go_memstats_*`, such as
+`go_memstats_heap_alloc_bytes`, `go_memstats_alloc_bytes_total` and `go_memstats_sys_bytes`, and for `go_threads`. There is **no
+message**. The client's default collector reads them, so every such program has them. `metrics.Read` of the package `runtime/metrics` gives 0 in
+the same way for `/memory/classes/...`, `/gc/heap/allocs:bytes`, `/gc/heap/allocs:objects` and `/gc/cycles/total:gc-cycles`.
+
+Right are `go_goroutines`, `go_gc_duration_seconds`, `go_memstats_last_gc_time_seconds`, all `process_*` metrics, among them
+`process_resident_memory_bytes`, and every metric of your own.
+
+**Cause.** Go's runtime counts these in its own memory allocator, and a converted program uses .NET's. `runtime.ReadMemStats` asks .NET and
+gives real numbers for `Alloc`, `HeapAlloc`, `TotalAlloc`, `Sys`, `HeapReleased` and `NumGC`; `runtime/metrics`, which the Prometheus client reads,
+still asks the counters that nothing fills.
+
+**Fix.** Fixed in the release after 1.26.12.2: `runtime/metrics` reports what `runtime.ReadMemStats` does, for the bytes in use, allocated,
+freed and returned to the system, the goal, the number of collections and their pauses, and `go_threads` counts the threads of the process. Some
+metrics still read 0, since .NET does not measure them: `go_memstats_mallocs_total`, `go_memstats_frees_total`, `go_memstats_heap_objects`,
+`go_memstats_buck_hash_sys_bytes`, `go_memstats_gc_sys_bytes`, `go_memstats_other_sys_bytes`, and those with `stack_`, `mspan_` and `mcache_` in
+their names. No conversion is needed; build against the new packages.
+
+**Workaround on 1.26.12.2.** Watch `process_resident_memory_bytes`, or register a metric of your own over `runtime.ReadMemStats`:
+
+```go
+prometheus.MustRegister(prometheus.NewGaugeFunc(prometheus.GaugeOpts{Name: "app_heap_alloc_bytes"}, func() float64 {
+	var ms runtime.MemStats
+	runtime.ReadMemStats(&ms)
+	return float64(ms.HeapAlloc)
+}))
+```
+<!-- 2026-12-28 (C2), found by client_golang v1.25.0's own tests (TestMemStatsEquivalence; 577 of its 578 tests equal Go with the state for the next
+     release). A program that gathers the default registry, beside go1.26.12, linux/amd64, with the published 1.26.12.2: 20 of its 22 go_memstats_ metrics are
+     0 where none is in Go, and go_threads. The workaround was run with it. With 1.26.11.1 the client does not build. The divergence between ReadMemStats and
+     runtime/metrics was stated in src/core/runtime/managed_impl.cs at readMetricsManaged, ratified on 2026-08-21 until a consumer needs it. Cured
+     2026-12-28 (R, J534): managed_impl.cs, ManagedHeap. Behavioral row RuntimeMetricsMemory. -->
+
 ## <a id="in-generic-code-x--b-on-a-target-whose-index-is-a-call-can-divide-complex-values-by-nets-rule"></a>With go2cs 1.26.12.2 or earlier, `x /= -1` in generic code can end the program {#in-generic-code-x--b-on-a-target-whose-index-is-a-call-can-divide-complex-values-by-nets-rule}
 
 **Symptom.** The program ends with .NET's `OverflowException`, which `recover` does not see. It happens in a generic
@@ -13033,31 +13068,3 @@ Tracked in [#219](https://github.com/ritchiecarroll/go2cs/issues/219).
      for a pointee that can itself be null, handed out m_val of the nil's box, which GoBoxTables shares for the type; it panics now.
      J473 cured the same on 27 Dec (P5, claude/p5-nil-pointer-slot).
      Guards: behavioral rows NilPointerToReference and NilPointerPanic, slots.go. -->
-
-## <a id="prometheus-memory-metrics-and-runtime-metrics-read-0"></a>Prometheus' `go_memstats_` metrics and the memory metrics of `runtime/metrics` read 0 {#prometheus-memory-metrics-and-runtime-metrics-read-0}
-
-**Symptom.** A program that serves metrics with `github.com/prometheus/client_golang` reports 0 for nearly all of `go_memstats_*`, such as
-`go_memstats_heap_alloc_bytes`, `go_memstats_alloc_bytes_total` and `go_memstats_sys_bytes`, and for `go_threads`. There is **no
-message**. The client's default collector reads them, so every such program has them. `metrics.Read` of the package `runtime/metrics` gives 0 in
-the same way for `/memory/classes/...`, `/gc/heap/allocs:bytes`, `/gc/heap/allocs:objects` and `/gc/cycles/total:gc-cycles`.
-
-Right are `go_goroutines`, `go_gc_duration_seconds`, `go_memstats_last_gc_time_seconds`, all `process_*` metrics, among them
-`process_resident_memory_bytes`, and every metric of your own.
-
-**Cause.** Go's runtime counts these in its own memory allocator, and a converted program uses .NET's. `runtime.ReadMemStats` asks .NET and
-gives real numbers for `Alloc`, `HeapAlloc`, `TotalAlloc`, `Sys`, `HeapReleased` and `NumGC`; `runtime/metrics`, which the Prometheus client reads,
-still asks the counters that nothing fills.
-
-**Workaround.** Watch `process_resident_memory_bytes`, or register a metric of your own over `runtime.ReadMemStats`:
-
-```go
-prometheus.MustRegister(prometheus.NewGaugeFunc(prometheus.GaugeOpts{Name: "app_heap_alloc_bytes"}, func() float64 {
-	var ms runtime.MemStats
-	runtime.ReadMemStats(&ms)
-	return float64(ms.HeapAlloc)
-}))
-```
-<!-- 2026-12-28 (C2), found by client_golang v1.25.0's own tests (TestMemStatsEquivalence; 577 of its 578 tests equal Go with the state for the next
-     release). A program that gathers the default registry, beside go1.26.12, linux/amd64, with the published 1.26.12.2: 20 of its 22 go_memstats_ metrics are
-     0 where none is in Go, and go_threads. The workaround was run with it. With 1.26.11.1 the client does not build. The divergence between ReadMemStats and
-     runtime/metrics is stated in src/core/runtime/managed_impl.cs at readMetricsManaged, ratified on 2026-08-21 until a consumer needs it. -->

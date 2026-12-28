@@ -116,12 +116,12 @@
 //     one ring, one snapshot shared with runtime/debug.readGCStats); HeapReleased is
 //     max(0, committedHighWater - currentCommitted). Both are docs/phase4/DESIGN-readmemstats-
 //     surface.md, ratified 2026-08-21 — read the recorder's own header for the mechanism, the
-//     measured boundaries and the GO2CS_GC_PAUSE_HISTORY=0 escape hatch. Two MemStats invariants
-//     stated here rather than repaired, because repairing either would mean inventing or clamping a
-//     measured number (§4.4): `Sys == StackSys + MSpanSys + ... + OtherSys` is FALSE (Sys is
-//     committed bytes while every breakdown term is an allocator arena the CLR does not partition),
-//     and `HeapIdle >= HeapReleased` can be false after a large release (HeapIdle is instantaneous,
-//     HeapReleased is a difference against a historical high-water mark). GCCPUFraction stays ZERO
+//     measured boundaries and the GO2CS_GC_PAUSE_HISTORY=0 escape hatch. Sys and HeapSys are the
+//     committed bytes and the released ones, as in Go, so HeapIdle >= HeapReleased holds. One MemStats
+//     invariant is stated here rather than repaired, because repairing it would mean inventing a
+//     number (§4.4): `Sys == StackSys + MSpanSys + ... + OtherSys` is FALSE, since every breakdown
+//     term is an allocator arena the CLR does not partition. runtime/metrics.Read reports the heap from
+//     the same reading (ManagedHeap). GCCPUFraction stays ZERO
 //     for the same rule: the adjacent CLR quantity, PauseTimePercentage, is pause time as a share of
 //     wall time since the last GC, where Go's field is GC's share of the program's available CPU
 //     since it started — a number in the right range and of the wrong kind.
@@ -1222,7 +1222,17 @@ partial class runtime_package
         // mark termination takes (stwGCMarkTerm, a GC pause in /sched/pauses).
         worldStop stw = stopTheWorldGC(stwGCMarkTerm);
         System.GC.Collect(System.GC.MaxGeneration, GCCollectionMode.Forced, blocking: true, compacting: true);
-        startTheWorldGC(stw);
+
+        // The pause of this collection is the CLR's own number, as it is for every other one
+        // (catchUpGCPauses, at the end of this method). Only with the recorder off does this stop stand in for it.
+        if (GcPauseRecorder.Enabled)
+        {
+            releaseWorldsema();
+            semrelease(Ꮡgcsema);
+        }
+        else
+            startTheWorldGC(stw);
+
         System.GC.WaitForPendingFinalizers();
 
         // The CLR wait above only drains the CLR's OWN finalizer queue, and a GoFinalizerSentinel's
@@ -1267,6 +1277,7 @@ partial class runtime_package
 
         // Go's cycle ends in gcMarkTermination, which is where work.cpuStats is written.
         catchUpCPUStats();
+        catchUpGCPauses();
 
         // And where memstats.last_gc_nanotime is written: the time the periodic GC measures from.
         noteGCEnd();
@@ -1360,6 +1371,8 @@ partial class runtime_package
 
             if (System.GC.CollectionCount(2) != Volatile.Read(ref LastGen2Count))
                 noteGCEnd();
+
+            catchUpGCPauses();
 
             if (!new gcTrigger(kind: gcTriggerTime, now: nanotime()).test())
                 return;
@@ -1496,6 +1509,12 @@ partial class runtime_package
         else
             StwPauses.TotalOther.record(total);
 
+        releaseWorldsema();
+    }
+
+    // startTheWorld's second half, on its own for runtime.GC, whose pause is recorded another way.
+    private static void releaseWorldsema()
+    {
         long me = semaHolderKey();
 
         if (Interlocked.CompareExchange(ref s_worldsemaHolder, 0, me) == me)
@@ -1515,6 +1534,24 @@ partial class runtime_package
         internal static readonly PauseHistogram StoppingOther = new(Ꮡsched.of(schedt.ᏑstwStoppingTimeOther));
         internal static readonly PauseHistogram TotalGC = new(Ꮡsched.of(schedt.ᏑstwTotalTimeGC));
         internal static readonly PauseHistogram TotalOther = new(Ꮡsched.of(schedt.ᏑstwTotalTimeOther));
+    }
+
+    // The pauses of the full collections, in /gc/pauses:seconds and /sched/pauses/total/gc:seconds (one
+    // histogram in Go): what golib's recorder saw since the last call, the same pauses whose sum is
+    // MemStats.PauseTotalNs. Called wherever a reader or the ring could otherwise miss one: before the
+    // metrics are read, at the end of runtime.GC, and from sysmon's tick.
+    private static readonly uint64[] s_gcPauses = new uint64[2 * GcPauseRecorder.RingLength];
+    private static long s_gcPausesCycle;
+
+    private static void catchUpGCPauses()
+    {
+        lock (s_gcPauses)
+        {
+            int count = GcPauseRecorder.ReadPausesSince(ref s_gcPausesCycle, s_gcPauses);
+
+            for (int i = 0; i < count; i++)
+                StwPauses.TotalGC.record((int64)s_gcPauses[i]);
+        }
     }
 
     private sealed class PauseHistogram
@@ -1894,18 +1931,18 @@ partial class runtime_package
     // runtime/metrics/sample.cs builds its own Float64Histogram over the same two slices. Histograms
     // are the only kind that sets metricValue.pointer (float64HistOrInit is its one writer).
     //
-    // ⚠ A STATED DIVERGENCE, deliberately not repaired here (⟨OQ-4⟩ of DESIGN-readmemstats-surface.md,
-    // ratified 2026-08-21): runtime/metrics does NOT read the ReadMemStats surface. Its compute
-    // closures stay auto-converted over Go's own memstats/gcController/consistentHeapStats — and
-    // consistentHeapStats.read is hand-owned above to return the ZERO delta, because nothing ever
-    // writes a heapStatsDelta. So after the pause recorder landed, go2cs answers "how many bytes did
-    // this process return to the OS" with a real number on MemStats.HeapReleased and with 0 on
-    // /memory/classes/heap/released:bytes, where Go documents the two as the same quantity;
-    // /gc/pauses:seconds and /gc/cycles/total:gc-cycles are likewise unwired. Rewiring them converts
-    // auto-converted closures into hand-owns on a banked package for no consuming test — the banked
-    // runtime/metrics row is TestNames + TestDocs, which asserts no VALUE — so the divergence is
-    // recorded rather than papered over, and the wiring waits for a consumer that demands it.
-    public static void readMetricsManaged(slice<@string> names, slice<nint> kinds, slice<uint64> scalars, slice<slice<uint64>> histCounts, slice<slice<float64>> histBuckets)
+    // THE HEAP'S METRICS are the numbers ReadMemStats reports (⟨OQ-4⟩ of DESIGN-readmemstats-surface.md;
+    // its consumer is Prometheus' client, whose default collector reads the heap here). Go's compute
+    // functions read a statAggregate, which nothing fills from .NET's heap, so the reader puts a
+    // ManagedHeap into it, and the functions stay Go's own. Go's own structures under the aggregate
+    // (consistentHeapStats, gcController) stay at zero on purpose: readmemstats_m reads those too, and
+    // TestReadMemStats compares it with a count over Go's spans, of which there are none.
+    public static void readMetricsManaged(slice<@string> names, slice<nint> kinds, slice<uint64> scalars, slice<slice<uint64>> histCounts, slice<slice<float64>> histBuckets) =>
+        readMetricsManaged(readManagedHeap(), names, kinds, scalars, histCounts, histBuckets);
+
+    // With the heap read by the caller: metrics.Read reads it before it allocates anything of its own, so a
+    // program that calls ReadMemStats and then metrics.Read does not find Read's own slices in the heap.
+    public static void readMetricsManaged(ManagedHeap heap, slice<@string> names, slice<nint> kinds, slice<uint64> scalars, slice<slice<uint64>> histCounts, slice<slice<float64>> histBuckets)
     {
         metricsLock();
 
@@ -1914,15 +1951,16 @@ partial class runtime_package
 
         // Account any GC cycle completed since the last reading (catchUpCPUStats above).
         catchUpCPUStats();
+        catchUpGCPauses();
 
-        readMetricsBatchLocked(names, kinds, scalars, histCounts, histBuckets);
+        readMetricsBatchLocked(heap, true, names, kinds, scalars, histCounts, histBuckets);
 
         metricsUnlock();
     }
 
     // readMetricsLocked's batch, over plain managed values: one defensive agg clear, then
     // per-sample ensure+compute in order. metricsLock must be held and initMetrics called.
-    private static void readMetricsBatchLocked(slice<@string> names, slice<nint> kinds, slice<uint64> scalars, slice<slice<uint64>> histCounts, slice<slice<float64>> histBuckets)
+    private static void readMetricsBatchLocked(ManagedHeap heap, bool heapTaken, slice<@string> names, slice<nint> kinds, slice<uint64> scalars, slice<slice<uint64>> histCounts, slice<slice<float64>> histBuckets)
     {
         // Clear agg defensively.
         agg = new statAggregate(nil);
@@ -1941,10 +1979,24 @@ partial class runtime_package
             // Ensure we have all the stats we need. agg is populated lazily.
             Ꮡagg.ensure(Ꮡdata.of(metricData.Ꮡdeps));
 
+            if (heapTaken)
+                heap.FillIn(ref agg);
+
             // Compute the value based on the stats we have.
             ref var value = ref heap<metricValue>(out var Ꮡvalue);
             value = new metricValue(nil);
             data.compute(Ꮡagg, Ꮡvalue);
+
+            // Two values that Go does not take from the aggregate's heap: the live bytes come straight from
+            // gcController, and the threads are counted only for a program that asks, since that costs a
+            // call to the system.
+            if (heapTaken)
+            {
+                if (names[i] == "/gc/heap/live:bytes")
+                    value.scalar = heap.Live;
+                else if (names[i] == "/sched/threads/total:threads")
+                    value.scalar = (uint64)processThreadCount();
+            }
 
             kinds[i] = (nint)value.kind;
             scalars[i] = value.scalar;
@@ -1956,6 +2008,43 @@ partial class runtime_package
                 histBuckets[i] = hist.Value.buckets;
             }
         }
+    }
+
+    // The threads of this process, for /sched/threads/total:threads and ThreadCreateProfile. Go counts the
+    // threads its runtime made; here they are the CLR's, the collector's and the compiler's among them, as
+    // they are the garbage collector's workers in Go. Linux names each thread in a directory (about 20 us);
+    // elsewhere .NET asks the system for its process table (milliseconds on Windows).
+    private static int processThreadCount()
+    {
+        if (OperatingSystem.IsLinux())
+        {
+            int count = 0;
+
+            foreach (string _ in System.IO.Directory.EnumerateDirectories("/proc/self/task"))
+                count++;
+
+            return count;
+        }
+
+        using var self = System.Diagnostics.Process.GetCurrentProcess();
+
+        return self.Threads.Count;
+    }
+
+    // threadCreateProfileInternal (mprof.go), behind ThreadCreateProfile and runtime/pprof's threadcreate
+    // profile. Go walks the list of its Ms and gives each one's creation stack; here the threads are the
+    // CLR's, and none has one, so each record is the empty one Go gives a thread it knows no creator of.
+    internal static (nint n, bool ok) threadCreateProfileInternal(nint size, Action<profilerecord.StackRecord> copyFn)
+    {
+        nint n = processThreadCount();
+
+        if (n > size)
+            return (n, false);
+
+        for (nint i = 0; i < n; i++)
+            copyFn(new profilerecord.StackRecord(Stack: new slice<uintptr>(32)));
+
+        return (n, true);
     }
 
     // readMetricsLocked (metrics.go), the REVERSED crossing (ruling 2026-09-28 02:10, Q2). Its one
@@ -1976,7 +2065,10 @@ partial class runtime_package
         Action<@unsafe.Pointer, nint, ReadMetricsBatch> crossing = MetricSamplesCrossing ??
             throw new PanicException("runtime: readMetricsLocked: the samples' address names runtime/metrics.Sample values, and runtime/metrics has not registered its crossing");
 
-        crossing(samplesp, n, readMetricsBatchLocked);
+        // No reading of .NET's heap here: this caller compares the metrics with readmemstats_m, which reads
+        // Go's own structures.
+        crossing(samplesp, n, static (names, kinds, scalars, histCounts, histBuckets) =>
+            readMetricsBatchLocked(default, false, names, kinds, scalars, histCounts, histBuckets));
     }
 
     // Goexit terminates the goroutine that calls it. No other goroutine is affected. Goexit runs
@@ -4559,6 +4651,86 @@ partial class runtime_package
         }
     }
 
+    /// <summary>
+    /// One reading of what .NET measures of the heap, in Go's terms. <c>runtime.ReadMemStats</c> and
+    /// <c>runtime/metrics.Read</c> both report the heap from here and from nowhere else, so the two
+    /// cannot disagree. Taking one allocates nothing and collects nothing.
+    /// </summary>
+    public readonly struct ManagedHeap
+    {
+        /// <summary>The bytes of the objects in the heap (MemStats.HeapAlloc), read now.</summary>
+        internal readonly uint64 Objects;
+
+        /// <summary>The bytes allocated since the program started (MemStats.TotalAlloc), read now.</summary>
+        internal readonly uint64 Allocated;
+
+        /// <summary>The bytes the heap has from the system, those in Objects among them.</summary>
+        internal readonly uint64 Committed;
+
+        /// <summary>The bytes the heap gave back to the system and has not taken again (HeapReleased).</summary>
+        internal readonly uint64 Released;
+
+        /// <summary>The bytes the last full collection left alive (/gc/heap/live:bytes).</summary>
+        internal readonly uint64 Live;
+
+        /// <summary>MemStats.NextGC.</summary>
+        internal readonly uint64 Goal;
+
+        /// <summary>The full collections (MemStats.NumGC), and those the program asked for.</summary>
+        internal readonly uint64 Cycles, ForcedCycles;
+
+        internal ManagedHeap(GcPauseSnapshot gc)
+        {
+            Objects = (uint64)System.GC.GetTotalMemory(forceFullCollection: false);
+
+            // Read after the objects, and never below them: what is in the heap was allocated, and has its
+            // memory from the system. The committed bytes are as old as the last full collection.
+            Allocated = Math.Max((uint64)System.GC.GetTotalAllocatedBytes(precise: false), Objects);
+            Committed = Math.Max(gc.CommittedBytes, Objects);
+            Released = gc.HeapReleased;
+            Live = gc.LiveBytes;
+            Goal = gc.HeapSizeBytes;
+            Cycles = gc.NumGC;
+            ForcedCycles = Math.Min(gc.NumForcedGC, gc.NumGC);
+        }
+
+        // Puts the reading where runtime/metrics' own compute functions look for it (metrics.go), so that
+        // each metric is still worked out by Go's arithmetic: free is committed less what is in use, total
+        // is the sum. What .NET does not measure stays 0 in the aggregate: the COUNTS of objects, the
+        // stacks, the spans and the caches.
+        internal void FillIn(ref statAggregate a)
+        {
+            a.heapStats.inObjects = Objects;
+            a.heapStats.totalAllocated = Allocated;
+            a.heapStats.totalFreed = Allocated - Objects;
+            a.heapStats.heapStatsDelta.inHeap = (int64)Objects;
+            a.heapStats.heapStatsDelta.committed = (int64)Committed;
+            a.heapStats.heapStatsDelta.released = (int64)Released;
+            a.sysStats.heapGoal = Goal;
+            a.sysStats.gcCyclesDone = Cycles;
+            a.sysStats.gcCyclesForced = ForcedCycles;
+        }
+    }
+
+    /// <summary>Takes the reading of the heap that <c>runtime/metrics.Read</c> reports.</summary>
+    public static ManagedHeap readManagedHeap()
+    {
+        ensureCommittedSample();
+
+        return new ManagedHeap(GcPauseRecorder.Read());
+    }
+
+    // The committed bytes come from the pause recorder's sample of the last full collection. Before the
+    // first one, or with GO2CS_GC_PAUSE_HISTORY=0, there is none, and the CLR is asked (288 B a call).
+    private static void ensureCommittedSample()
+    {
+        if (GcPauseRecorder.HasCommittedSample)
+            return;
+
+        GCMemoryInfo info = System.GC.GetGCMemoryInfo();
+        GcPauseRecorder.SampleCommitted(info.TotalCommittedBytes, info.HeapSizeBytes, info.HeapSizeBytes - info.FragmentedBytes);
+    }
+
     // ReadMemStats populates m with memory allocator statistics.
     public static void ReadMemStats(ж<MemStats> Ꮡm)
     {
@@ -4587,11 +4759,7 @@ partial class runtime_package
         // as of the last GC in EITHER case, and is now as of the last observed GEN2 collection. It is
         // therefore fresh at every point a Go test reads it — runtime.GC() and debug.FreeOSMemory()
         // both drain the recorder before returning — and as stale as the last full cycle elsewhere.
-        if (!GcPauseRecorder.HasCommittedSample)
-        {
-            GCMemoryInfo info = System.GC.GetGCMemoryInfo();
-            GcPauseRecorder.SampleCommitted(info.TotalCommittedBytes, info.HeapSizeBytes);
-        }
+        ensureCommittedSample();
 
         // One snapshot under one lock, filling the caller's own PauseNs/PauseEnd backing storage
         // in place. This is the SAME snapshot runtime/debug.readGCStats reads, which is what makes
@@ -4599,22 +4767,22 @@ partial class runtime_package
         // source for them to disagree with.
         GcPauseSnapshot gc = GcPauseRecorder.ReadInto(m.PauseNs, m.PauseEnd);
 
-        uint64 live = (uint64)System.GC.GetTotalMemory(forceFullCollection: false);
-        uint64 committed = gc.CommittedBytes;
+        // The heap's numbers, by the reading runtime/metrics.Read takes as well.
+        var heap = new ManagedHeap(gc);
 
-        m.Alloc = live;
-        m.HeapAlloc = live;
-        m.TotalAlloc = (uint64)System.GC.GetTotalAllocatedBytes(precise: false);
-        m.Sys = committed;
-        m.HeapSys = committed;
-        m.HeapInuse = live;
-        m.HeapIdle = committed > live ? committed - live : 0;
-        m.HeapReleased = gc.HeapReleased;
-        m.NextGC = gc.HeapSizeBytes;
+        m.Alloc = heap.Objects;
+        m.HeapAlloc = heap.Objects;
+        m.TotalAlloc = heap.Allocated;
+        m.Sys = heap.Committed + heap.Released;
+        m.HeapSys = heap.Committed + heap.Released;
+        m.HeapInuse = heap.Objects;
+        m.HeapIdle = heap.Committed + heap.Released - heap.Objects;
+        m.HeapReleased = heap.Released;
+        m.NextGC = heap.Goal;
         m.LastGC = gc.LastGcEndUnixNs;
         m.PauseTotalNs = gc.PauseTotalNs;
-        m.NumGC = (uint32)gc.NumGC;
-        m.NumForcedGC = gc.NumForcedGC;
+        m.NumGC = (uint32)heap.Cycles;
+        m.NumForcedGC = (uint32)heap.ForcedCycles;
         m.EnableGC = true;
 
         // Deliberately left zero: Mallocs/Frees/Lookups/HeapObjects/BySize, the Stack/MSpan/MCache/
