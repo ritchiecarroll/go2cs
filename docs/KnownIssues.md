@@ -2399,6 +2399,38 @@ the sources of .NET 11 ([dotnet/runtime#103073](https://github.com/dotnet/runtim
      fatih/color, win-arm64 (i9): 167 MiB whole, and
      137 with the go.* packages trimmed, as the next release does. Self-contained without Native AOT: 18 of 18 lines equal on both. macOS on Apple silicon: not measured above the limit. -->
 
+## <a id="with-trimmode-full-an-assertion-to-a-type-parameter-can-miss-a-pointer"></a>Published native with `TrimMode=full`, an assertion to a type parameter can miss a pointer
+
+**Symptom.** A program published with Native AOT and `-p:TrimMode=full` takes a wrong branch, with no message. In a generic function
+whose type parameter has a method constraint, `v.(T)` answers false for a pointer that is a `T`:
+
+```go
+type lener interface{ Len() int }
+
+type counted struct{ n int }
+
+func (c *counted) Len() int { return c.n }
+
+func find[T lener](v any) (T, bool) { found, ok := v.(T); return found, ok }
+
+func lenOf[T lener](v any) int {
+	if found, ok := find[T](v); ok { // Go: true for lenOf[*counted](&counted{3}), go2cs: false
+		return found.Len()
+	}
+	return -1
+}
+```
+
+**Cause.** A generated C# class stands for the pointer type `*counted` in such a function. Nothing but the type argument names it here,
+so the full trim removes its constructor, and the assertion cannot make one.
+
+**Workaround.** Leave out `TrimMode=full`. The default of a converted project, `TrimMode=partial`, keeps the program's own code whole,
+and the assertion answers as in Go.
+<!-- 2026-12-28 (i9, COORD's question of the same day): the program of the row AssertKeptMembers, converted with the published 1.26.12.2
+     (-recurse=nuget, go.* 1.26.12.2), win-x64. TrimMode=full: false for lenOf[*counted] and for a generic struct's pointer,
+     lenOf[*boxed[string]]; every other line as Go. TrimMode=partial: all lines as Go. Not run: a trimmed publish without Native AOT.
+     Cured by go2cs-gen registering the class for trimming, branch claude/i9-proxy-trim. -->
+
 ## <a id="native-aot-async-twins-size"></a>A Native AOT executable is larger because the standard library carries its async twins
 
 <!-- 2026-11-29 (P4; owner ruling of 2026-11-29 relayed by COORD 20261129T025332Z: disclose for the 1.26.11.2
