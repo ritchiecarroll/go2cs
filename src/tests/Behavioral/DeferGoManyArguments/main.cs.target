@@ -186,7 +186,7 @@ internal static partial void main() {
     @try("nil func", [GoFunc("main.func8")] () => { GoFrame ᒐ = default; try {
         Action<nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint> f = default;
         var fʗ1 = f;
-        defer(ᴛ1 => fʗ1(ᴛ1.Item1, ᴛ1.Item2, ᴛ1.Item3, ᴛ1.Item4, ᴛ1.Item5, ᴛ1.Item6, ᴛ1.Item7, ᴛ1.Item8, ᴛ1.Item9, ᴛ1.Item10, ᴛ1.Item11, ᴛ1.Item12, ᴛ1.Item13, ᴛ1.Item14, ᴛ1.Item15, ᴛ1.Item16, ᴛ1.Item17), (x, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16), ref ᒐ);
+        defer(ᴛ1 => ᴛ1.Item1(ᴛ1.Item2, ᴛ1.Item3, ᴛ1.Item4, ᴛ1.Item5, ᴛ1.Item6, ᴛ1.Item7, ᴛ1.Item8, ᴛ1.Item9, ᴛ1.Item10, ᴛ1.Item11, ᴛ1.Item12, ᴛ1.Item13, ᴛ1.Item14, ᴛ1.Item15, ᴛ1.Item16, ᴛ1.Item17, ᴛ1.Item18), (fʗ1, x, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16), ref ᒐ);
         fmt.Println("reached");
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     @try("nil deref", [GoFunc("main.func9")] () => { GoFrame ᒐ = default; try {
@@ -308,9 +308,9 @@ internal static partial void main() {
         
         var g = ((Action<ж<T>, @string, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint>)(main_package.P));
         var fʗ2 = f;
-        defer(ᴛ1 => fʗ2(ᴛ1.Item1, ᴛ1.Item2, ᴛ1.Item3, ᴛ1.Item4, ᴛ1.Item5, ᴛ1.Item6, ᴛ1.Item7, ᴛ1.Item8, ᴛ1.Item9, ᴛ1.Item10, ᴛ1.Item11, ᴛ1.Item12, ᴛ1.Item13, ᴛ1.Item14, ᴛ1.Item15, ᴛ1.Item16, ᴛ1.Item17, ᴛ1.Item18), ((@string)"value", x, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16), ref ᒐ);
+        defer(ᴛ1 => ᴛ1.Item1(ᴛ1.Item2, ᴛ1.Item3, ᴛ1.Item4, ᴛ1.Item5, ᴛ1.Item6, ᴛ1.Item7, ᴛ1.Item8, ᴛ1.Item9, ᴛ1.Item10, ᴛ1.Item11, ᴛ1.Item12, ᴛ1.Item13, ᴛ1.Item14, ᴛ1.Item15, ᴛ1.Item16, ᴛ1.Item17, ᴛ1.Item18, ᴛ1.Item19), (fʗ2, (@string)"value", x, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16), ref ᒐ);
         var gʗ1 = g;
-        defer(ᴛ1 => gʗ1(ᴛ1.Item1, ᴛ1.Item2, ᴛ1.Item3, ᴛ1.Item4, ᴛ1.Item5, ᴛ1.Item6, ᴛ1.Item7, ᴛ1.Item8, ᴛ1.Item9, ᴛ1.Item10, ᴛ1.Item11, ᴛ1.Item12, ᴛ1.Item13, ᴛ1.Item14, ᴛ1.Item15, ᴛ1.Item16, ᴛ1.Item17, ᴛ1.Item18, ᴛ1.Item19), (Ꮡt, (@string)"expr", x, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16), ref ᒐ);
+        defer(ᴛ1 => ᴛ1.Item1(ᴛ1.Item2, ᴛ1.Item3, ᴛ1.Item4, ᴛ1.Item5, ᴛ1.Item6, ᴛ1.Item7, ᴛ1.Item8, ᴛ1.Item9, ᴛ1.Item10, ᴛ1.Item11, ᴛ1.Item12, ᴛ1.Item13, ᴛ1.Item14, ᴛ1.Item15, ᴛ1.Item16, ᴛ1.Item17, ᴛ1.Item18, ᴛ1.Item19, ᴛ1.Item20), (gʗ1, Ꮡt, (@string)"expr", x, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16), ref ᒐ);
         defer((ᴛ1, ᴛ2) => ((Action<T, @string, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint>)(main_package.V))(ᴛ1, "texpr", ᴛ2, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16), t.ΔClone(), x, ref ᒐ);
         defer((ᴛ1, ᴛ2) => ((Action<I, @string, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint>)([GoWrapper("I.V")] (p0, p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11, p12, p13, p14, p15, p16, p17, p18) => builtin.wrapperRecv(p0).V(p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11, p12, p13, p14, p15, p16, p17, p18)))(ᴛ1, "iexpr", ᴛ2, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16), t.ΔClone(), x, ref ᒐ);
         t.s = "changed";

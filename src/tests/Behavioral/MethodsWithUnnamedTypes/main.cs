@@ -3,6 +3,7 @@ namespace go;
 using fmt = fmt_package;
 using Δio = io_package;
 using os = os_package;
+using strings = strings_package;
 using lib = MethodsWithUnnamedTypes.lib_package;
 using MethodsWithUnnamedTypes;
 
@@ -59,6 +60,25 @@ internal static partial MethodsWithUnnamedTypes.lib_package.Backend_x Take(this 
     return new lib_ListᴠBackend_x(new lib.List(x.Len() * (nint)o + s.A - s.B));
 }
 
+partial struct files {
+    internal nint closed;
+}
+partial struct @file {
+    internal ж<files> @in;
+}
+
+internal static error Close(this ref @file f) {
+    f.@in.closed++;
+    return default;
+}
+
+internal static partial error Walk(this ж<files> Ꮡf, Func<MethodsWithUnnamedTypes.lib_package.Walk_func_c, error> fn) {
+    var err = fn(io_ReadCloserᴠWalk_func_c.ᐧFrom(Δio.NopCloser(new strings_ReaderжReader(strings.NewReader("x"))))); if (err != nil) {
+        return err;
+    }
+    return fn(new fileжWalk_func_c(Ꮡ(new @file(Ꮡf))));
+}
+
 internal static partial void main() {
     var i = Ꮡ(new lib.Impl(N: "impl"));
     new Box<ж<lib.Impl>, libꓸImplжlibꓸBackendΔshape>(i).Run();
@@ -80,6 +100,8 @@ internal static partial void main() {
     fmt.Println(evalᴛ4.X, t.P.ΔB["k"].X, t.P.ΔB["z"].X, evalᴛ5.X, ps[1].ΔA.X, evalᴛ6, evalᴛ7, evalᴛ8);
     Local l = ((own)2);
     fmt.Println(l.Take(new lib_ListᴠBackend_x(new lib.List(new nint[]{1, 2}.slice())), new Local_s(3, 1)).Len());
+    var f = Ꮡ(new files());
+    fmt.Println(lib.Walk(new filesжWalker(f)), f.closed);
 }
 
 } // end main_package

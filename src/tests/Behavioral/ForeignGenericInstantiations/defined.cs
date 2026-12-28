@@ -52,7 +52,8 @@ internal static (bool, nint) use<T>(ж<gdefined<T>> Ꮡg, T t) { GoFrame ᒐ = d
 
     getter i = new gdefinedжgetter<T>(Ꮡg);
     i.Add(10);
-    var f = (nint p1) => Ꮡg.Add(p1);
+    var recvʗ1 = Ꮡg.of(gdefined<T>.Ꮡcounter);
+    var f = (nint p1) => recvʗ1.Add(p1);
     f(100);
     defer(Ꮡg.Add, (nint)1000, ref ᒐ);
     return g.Tagged(t);

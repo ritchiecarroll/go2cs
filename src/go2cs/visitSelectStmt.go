@@ -374,7 +374,16 @@ func (v *Visitor) visitSelectStmtCore(selectStmt *ast.SelectStmt, label string) 
 
 								var boundName, boxDecl string
 
-								if v.valueAssignInPlace(assignStmt, lhs) {
+								received := selectReceivedType(v.getType(unaryExpr.X, false))
+
+								if _, isHeader := v.headerStoreBox(lhs); isHeader && assignStmt.Tok == token.ASSIGN {
+									// A header, or a word, that is a view (headerStore.go): the store tells golib.
+									temp := v.getTempVarName(valueAssignTempRoot(lhs))
+									store, _ := v.headerStoreValue(lhs, received, temp)
+
+									v.outputBuilder.WriteString("var " + temp)
+									commBoxDecls = append(commBoxDecls, store)
+								} else if v.valueAssignInPlace(assignStmt, lhs) {
 									// An existing location that owns array storage (P5's C5): receive into a temporary and
 									// take it in place first in the clause body, so what was taken from the location before
 									// the select still names it.
@@ -387,11 +396,15 @@ func (v *Visitor) visitSelectStmtCore(selectStmt *ast.SelectStmt, label string) 
 									v.outputBuilder.WriteString("var " + temp)
 									commBoxDecls = append(commBoxDecls, v.valueAssignCall(v.valueAssignMethodAt(lhs), target, temp)+";")
 								} else {
-									boundName, boxDecl = v.selectCommBinding(lhs, assignStmt.Tok == token.DEFINE, selectReceivedType(v.getType(unaryExpr.X, false)))
+									boundName, boxDecl = v.selectCommBinding(lhs, assignStmt.Tok == token.DEFINE, received)
 									v.outputBuilder.WriteString(boundName)
 
 									if boxDecl != "" {
 										commBoxDecls = append(commBoxDecls, boxDecl)
+									}
+
+									if commit := v.headerFieldCommitAfter(lhs); commit != "" {
+										commBoxDecls = append(commBoxDecls, strings.TrimSpace(commit))
 									}
 								}
 

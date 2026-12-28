@@ -44,6 +44,8 @@ using static go.main_package;
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
 [assembly: GoFieldAccess(typeof(cell))]
+[assembly: GoFieldAccess(typeof(counter))]
+[assembly: GoFieldAccess(typeof(parted<>))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -53,7 +55,8 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ACJUloKCpoKCpoKCpoKCqpCUkJSQmIKCpqqCgqaCgoKmgpSUpoKCpoKCuIKUgoKCgoKCgoKCgoKClIKCgoKUgoKCgoKClIKCgoKClIKCgoKUgoKCgoKUgoKCgoKClIKCgpSYgoKClIKClIKCgoKClIKCgpSCgoKCgpSCgoKCpoKGgg==", "109-113:1;119-119:1;120-120:2;121-121:3;122-122:4;123-123:5;124-124:6;125-125:7;126-131:8;132-137:9;138-138:10;139-145:11;146-152:12;153-158:13;159-165:14;166-173:15;174-178:16;179-182:17;183-187:18;188-191:19;192-198:20;199-203:21;204-210:22;211-217:23;219-221:24;222-222:25;223-223:26", "", "", "", "101:39,102:9")]
+[assembly: GoPositionMap("generic.go", "generic.cs", "ABUggIAACBCggKjCgoKCgoKCoICSgoKCgoKCgoKCpsKCgoKCgqaigoKCgoKCgoKCgoKmgoKCgoKCgoKCgoKCgpSAkoI=", "35-35:1;87-87:1", "", "", "", "114:51,115:9")]
+[assembly: GoPositionMap("main.go", "main.cs", "ACJUloKCpoKCpoKCpoKCqpCUkJSQ2KKCgpSClIKQgJKUgoKClKaigoKUprKCqoKCpqqCgqaCgoKmgpSUpoKCpoKCuIKUgoKCgoKCgoKCgoKCgpSCgoKClIKCgoKCgpSCgoKCgpSCgoKClIKCgoKClIKCgoKCgpSCgoKUmIKCgoKUgoKCgoKUgoKClIKClIKCgoKClIKCgpSCgoKCgpSCgoKCpoKGgg==", "84-84:1;144-148:1;155-155:1;156-156:2;157-157:3;158-158:4;159-159:5;160-160:6;161-161:7;162-167:8;168-173:9;174-174:10;175-181:11;182-188:12;189-194:13;195-201:14;202-209:15;210-214:16;215-218:17;219-224:18;225-225:19;226-231:20;232-236:21;237-240:22;241-247:23;248-252:24;253-259:25;260-266:26;268-270:27;271-271:28;272-272:29", "", "", "", "149:39,150:9")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -69,8 +72,17 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial interface cplx<ΔT> {}
+    internal partial interface signed<ΔT> {}
+    internal partial struct byKey {}
     internal partial struct cell {}
+    internal partial struct counter {}
+    [GoValueClone("x")] internal partial struct genericTargets_c<T> {}
     internal partial struct holder {}
+    internal partial struct id {}
+    internal partial struct ids {}
+    internal partial struct named {}
+    [GoValueClone("v", "a")] internal partial struct parted<T> {}
     internal partial struct small {}
     internal partial struct word {}
     // </TypeAccessibility>

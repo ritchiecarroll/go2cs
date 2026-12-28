@@ -136,7 +136,10 @@ public class HeaderSliceReinterpretTests
         Assert.AreEqual(6, (int)cap(read));
         Assert.AreEqual((byte)7, managed[3], "the slice shares the array the element box names");
 
+        // A capacity past the array is cut to it, a length is not.
         sl.cap = 7;
+        Assert.AreEqual(6, (int)cap(~Ꮡsl.Reinterpret<NativeHeaderShape, slice<byte>>()));
+        sl.len = 7;
         PanicException refusal = Assert.ThrowsException<PanicException>(() => _ = ~Ꮡsl.Reinterpret<NativeHeaderShape, slice<byte>>());
         StringAssert.Contains(refusal.Message, "passes the end of the array");
     }

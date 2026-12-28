@@ -530,10 +530,10 @@ func resolveGo2CSPath(options *Options, outputAnchor string, selfLocate bool) {
 	go2csRootWarned = true
 
 	// %s, not %q: on Windows %q escapes every separator in the path it is telling the reader to fix.
-	showWarning("go2cs runtime root \"%s\" is not a converted go2cs tree — no %s under it.\n"+
-		"         Imported-type-alias metadata cannot be read from it, so emitted package_info.cs\n"+
-		"         <ImportedTypeAliases> blocks will be empty and $(go2csPath)core project references\n"+
-		"         may not resolve. Pass -go2cspath <root>, set GO2CSPATH, or stage a root with deploy-core.",
+	showWarning("what this conversion writes cannot build here. It refers to a converted standard library under\n"+
+		"         \"%s\", and there is none (no %s).\n"+
+		"         To take the standard library from NuGet: go2cs -recurse=nuget <input> <output>\n"+
+		"         To use one of your own: name its folder with -go2cspath, or in GO2CSPATH.",
 		options.go2csPath, filepath.Join("core", "golib", "golib.csproj"))
 }
 

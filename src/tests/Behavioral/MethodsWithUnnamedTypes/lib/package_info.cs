@@ -31,6 +31,7 @@ using System.Runtime.CompilerServices;
 
 // <ExportedTypeAliases>
 [assembly: GoDynamicTypeLift("696e746572666163657b436170282920696e743b204c656e282920696e747d", "Backend_y")]
+[assembly: GoDynamicTypeLift("696e746572666163657b436c6f73652829206572726f727d", "Walk_func_c")]
 [assembly: GoDynamicTypeLift("696e746572666163657b496e287920696e746572666163657b4c656e282920696e747d2920696e746572666163657b4c656e282920696e747d7d", "Backend_xᴛ1")]
 [assembly: GoDynamicTypeLift("696e746572666163657b4c656e282920696e747d", "Backend_x")]
 [assembly: GoDynamicTypeLift("7374727563747b4b20696e747d", "Backend_m")]
@@ -62,7 +63,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("lib.go", "lib.cs", "ACky0oiGgKSClKKClJSIlIYABxIACQyClIKUuIKC", "33-33:1")]
+[assembly: GoPositionMap("lib.go", "lib.cs", "ACky0oiGgKSClKKClJSIlIYABxIACQyClIKUuIKCAAkOgg==", "33-33:1;88-88:1")]
 // </GoSourcePositionMaps>
 
 namespace go.MethodsWithUnnamedTypes;
@@ -84,6 +85,8 @@ public static partial class lib_package
     public partial interface Backend_x {}
     public partial interface Backend_xᴛ1 {}
     public partial interface Backend_y {}
+    public partial interface Walk_func_c {}
+    public partial interface Walker {}
     public partial struct Backend_m {}
     public partial struct Backend_r {}
     public partial struct Each_f {}

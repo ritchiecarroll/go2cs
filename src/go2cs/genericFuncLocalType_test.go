@@ -64,7 +64,7 @@ func TestAGenericFunctionsLocalTypesBindItsParameters(t *testing.T) {
 		"partial struct key_list<T> /*[]nint*/;",
 		"partial struct key_over<T> /*other<nint>*/;",
 		"partial struct key_keys<T> /*map[key_key<T>, key_num<T>]*/;",
-		"partial struct key_ptr /*ж<nint>*/;",
+		"partial struct key_ptr<T> /*ж<nint>*/;",
 		"partial interface key_seen<T> ",
 		"partial struct key_anon<T> ",
 		"partial struct mark_mark<V> ",

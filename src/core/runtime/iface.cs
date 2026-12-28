@@ -736,13 +736,13 @@ internal static abi.InterfaceSwitchCache emptyInterfaceSwitchCache = new abi.Int
 // Do not remove or change the type signature.
 //
 //go:linkname reflect_ifaceE2I reflect.ifaceE2I
-internal static void reflect_ifaceE2I(ж<interfacetype> inter, eface e, ref iface dst) {
-    dst = new iface(assertE2I(inter, e._type), e.data);
+internal static void reflect_ifaceE2I(ж<interfacetype> inter, eface e, ж<iface> dst) {
+    global::go.golib.HeaderStore.Store(dst, new iface(assertE2I(inter, e._type), e.data));
 }
 
 //go:linkname reflectlite_ifaceE2I internal/reflectlite.ifaceE2I
-internal static void reflectlite_ifaceE2I(ж<interfacetype> inter, eface e, ref iface dst) {
-    dst = new iface(assertE2I(inter, e._type), e.data);
+internal static void reflectlite_ifaceE2I(ж<interfacetype> inter, eface e, ж<iface> dst) {
+    global::go.golib.HeaderStore.Store(dst, new iface(assertE2I(inter, e._type), e.data));
 }
 
 internal static void iterate_itabs(Action<ж<itab>> fn) {

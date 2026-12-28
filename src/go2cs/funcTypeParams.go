@@ -19,6 +19,7 @@ import (
 	"go/ast"
 	"go/token"
 	"go/types"
+	"iter"
 	"strings"
 
 	"golang.org/x/tools/go/packages"
@@ -68,6 +69,18 @@ func interfaceTermsAreFuncs(iface *types.Interface) bool {
 	}
 
 	return len(terms) > 0
+}
+
+// funcTermSignatures yields the signature of each func term of a type parameter's constraint.
+func funcTermSignatures(typeParam *types.TypeParam) iter.Seq[*types.Signature] {
+	return func(yield func(*types.Signature) bool) {
+		for _, term := range typeParamTermTypes(typeParam) {
+			// A defined func type spells its signature itself.
+			if signature, ok := types.Unalias(term).(*types.Signature); ok && !yield(signature) {
+				return
+			}
+		}
+	}
 }
 
 // typeParamHasFuncTerm reports whether some term of a type parameter's constraint is a func type, `[F int | func()]`. A delegate has no
@@ -152,9 +165,16 @@ func (r *funcTypeParamRewriter) Visit(node ast.Node) ast.Visitor {
 			node.X = r.convert(core, node.X)
 		}
 
-		if node.Tok == token.ASSIGN && node.Value != nil {
-			if t, ok := coreTypeOf(r.info.TypeOf(node.X)).(interface{ Elem() types.Type }); ok && r.converts(r.info.TypeOf(node.Value), t.Elem()) {
-				r.rangeValue(node)
+		if t, ok := coreTypeOf(r.info.TypeOf(node.X)).(interface{ Elem() types.Type }); ok && node.Tok == token.ASSIGN {
+			// A channel's element is the one variable of its range, `for f = range ch`.
+			target := node.Value
+
+			if _, isChan := t.(*types.Chan); isChan {
+				target = node.Key
+			}
+
+			if target != nil && !isBlank(target) && r.converts(r.info.TypeOf(target), t.Elem()) {
+				r.rangeValue(node, target, t.Elem())
 			}
 		}
 	case *ast.ReturnStmt:
@@ -321,9 +341,9 @@ func (r *funcTypeParamRewriter) tuple(call ast.Expr, target func(int) types.Type
 	r.info.Types[call] = tv
 }
 
-// rangeValue gives a range clause that assigns its value to a variable of another type, `for i, f = range fs`, variables of its own,
-// and assigns from them where the body begins.
-func (r *funcTypeParamRewriter) rangeValue(node *ast.RangeStmt) {
+// rangeValue gives a range clause that assigns an element to a variable of another type, `for i, f = range fs`, variables of its own,
+// and assigns from them where the body begins. The element goes to target.
+func (r *funcTypeParamRewriter) rangeValue(node *ast.RangeStmt, target ast.Expr, elem types.Type) {
 	assign := &ast.AssignStmt{Tok: token.ASSIGN, TokPos: node.TokPos}
 
 	own := func(expr ast.Expr, name string) ast.Expr {
@@ -333,8 +353,8 @@ func (r *funcTypeParamRewriter) rangeValue(node *ast.RangeStmt) {
 
 		t := r.info.TypeOf(expr)
 
-		if expr == node.Value {
-			t = coreTypeOf(r.info.TypeOf(node.X)).(interface{ Elem() types.Type }).Elem()
+		if expr == target {
+			t = elem
 		}
 
 		variable := types.NewVar(expr.Pos(), nil, name, t)

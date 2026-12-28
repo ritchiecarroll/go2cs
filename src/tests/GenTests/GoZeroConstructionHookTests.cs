@@ -50,6 +50,10 @@ public class GoZeroConstructionHookTests
 
             partial struct Box<T> { internal T v; }
 
+            partial struct Sized<T> where T : IArray<byte>, new() { internal T v = builtin.ArrayZero<T, byte>(4); internal T @in = builtin.ArrayZero<T, byte>(4); internal Lift<T> w = new Lift<T>(v: builtin.ArrayZero<T, byte>(4)); }
+
+            partial struct Lift<T> { internal T v; }
+
             partial struct Holds { internal Box<Plain> b; internal nint n; }
 
             partial struct Points<T> { internal ж<Box<T>> next; internal ж<T> p; internal slice<T> list; }
@@ -150,6 +154,20 @@ public class GoZeroConstructionHookTests
         StringAssert.Contains(part, "object global::go.IGoZeroConstructed.GoZeroNew() => new Box<T>();");
         StringAssert.Contains(part, "this.v = global::go.golib.GoTypeArgZero.Of<T>();", "the zero-value constructors");
         StringAssert.Contains(part, "this.v = v;", "a literal's constructor stores its argument and asks nothing");
+    }
+
+    [TestMethod]
+    public void AFieldTheConverterGaveAStartValueKeepsIt()
+    {
+        // Where T's constraint states an array type, the converter writes the field's zero, whose length golib cannot ask of T
+        // (src/go2cs/arrayTypeArgZero.go). No constructor writes over it, an omitted argument included.
+        string part = PartFor("Sized<T>");
+
+        StringAssert.Contains(part, "object global::go.IGoZeroConstructed.GoZeroNew() => new Sized<T>();");
+        Assert.IsFalse(part.Contains("GoTypeArgZero"), "the zero-value constructors leave the start value");
+
+        foreach (string field in new[] { "v", "@in", "w" })
+            StringAssert.Contains(part, $"if (!global::go.golib.GoOmittedEmbed.IsDefaultValue({field}))", $"an omitted {field} keeps it too");
     }
 
     [TestMethod]

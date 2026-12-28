@@ -96,6 +96,7 @@ func resetLoadScopedCaches() {
 	importedGenericFuncDecls = map[*types.Package]map[*types.Func]*ast.FuncDecl{}
 	importedGenericFuncInfo = map[*types.Package]*types.Info{}
 	loadedMethodDecls = map[*types.Package]map[*types.Func]*ast.FuncDecl{}
+	uintptrHolders = map[*types.Package]map[*types.Func]bool{}
 	packageLock.Unlock()
 
 	declaredStructsLock.Lock()
@@ -645,7 +646,7 @@ func scanFileForCaptureModeMethods(file *ast.File, info *types.Info) {
 		// set a by-ref receiver took the value-receiver preamble instead and boxed a COPY of the pointee, so
 		// `n.v++` beside `q := &n` never reached the caller (P3's read of C2): the box is the receiver here too,
 		// so the declaration, the body and the call sites read one source.
-		recvAddressTaken := recvObj != nil && addressTakenPointerParams(funcDecl, info, isPlainPointerType)[recvObj]
+		_, recvAddressTaken := addressTakenPointerParams(funcDecl, info, isPlainPointerType)[recvObj]
 
 		if recvIsFunc || recvAddressTaken || bodyTakesReceiverFieldAddress(funcDecl.Body, recvName, recvObj, info) || bodyReturnsReceiver(funcDecl.Body, recvName) || bodyReassignsReceiver(funcDecl.Body, recvName, signature.Recv(), info) || bodyUsesReceiverAsPointerValue(funcDecl.Body, recvName, info) || bodyCapturesReceiverInClosure(funcDecl.Body, recvName, signature.Recv(), info) || bodyHasPointerMethodValueOnReceiver(funcDecl.Body, recvName, info) || bodyCapturesReceiverInValueMethodValue(funcDecl.Body, recvName, info) || bodyHasGoStmtLambdaCapturingReceiver(funcDecl.Body, recvName, signature.Recv(), info) || bodyHasGoStmtBoxMethodGroupOnReceiver(funcDecl.Body, recvName, signature.Recv(), info) || bodyPassesReceiverAsPointerArg(funcDecl.Body, recvName, info) || bodyWrappedInDeferContext(funcDecl.Body, recvName, info) || bodyCallsValueMethodOnReceiver(funcDecl.Body, recvName, info) {
 			// Key by the generic origin so instantiated call sites (Set[int]) match.
@@ -1977,7 +1978,7 @@ func (v *Visitor) identResolvesToReceiver(ident *ast.Ident, recvName string) boo
 			if obj := v.info.ObjectOf(ident); obj != nil {
 				// A receiver whose own address is taken is declared as a heap-boxed local and renders as one
 				// (see addressTakenPointerParams).
-				return obj == recv && !v.pointerParamIsBoxedLocal(obj)
+				return obj == recv && !v.pointerParamIsLocal(obj)
 			}
 		}
 	}

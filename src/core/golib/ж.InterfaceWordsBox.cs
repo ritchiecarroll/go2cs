@@ -105,10 +105,10 @@ internal static class InterfaceWordsViews
 }
 
 /// <summary>
-/// An interface variable seen as <c>[2]unsafe.Pointer</c>, Go's (Type, Data) words, materialized on every read.
+/// An interface variable seen as <c>[2]unsafe.Pointer</c>, Go's (Type, Data) words, built anew when the interface changed.
 /// Read only: a write through it is refused by name on the next access.
 /// </summary>
-internal sealed class InterfaceWordsBox<TDst> : ж<TDst>
+internal sealed class InterfaceWordsBox<TDst> : HeaderViewBox<TDst>
 {
     // unsafe.Pointer.FromInterfaceWord, registered with the one instantiation that applies.
     private static Func<object?, object>? s_wordOf;
@@ -140,8 +140,8 @@ internal sealed class InterfaceWordsBox<TDst> : ж<TDst>
 
     private readonly IGoReflectBox m_source;
     private readonly object m_sourceObject;
-    private TDst m_value = default!;
     private object?[]? m_handedOut;
+    private object? m_read;   // the interface's value the words were built from
 
     private InterfaceWordsBox(IGoReflectBox source, object sourceObject)
     {
@@ -149,17 +149,6 @@ internal sealed class InterfaceWordsBox<TDst> : ж<TDst>
         m_sourceObject = sourceObject;
         AllocationCounter.Count();
     }
-
-    public override ref TDst Value
-    {
-        get
-        {
-            Materialize();
-            return ref m_value;
-        }
-    }
-
-    public override ref TDst ValueSlot => ref Value;
 
     public override bool IsNull => false;
 
@@ -172,6 +161,9 @@ internal sealed class InterfaceWordsBox<TDst> : ж<TDst>
     /// <summary>The words are the interface variable seen through another type, so they order and compare as its box.</summary>
     public override nuint PointerOrderToken => ManagedPointerTokens.CurrentToken(m_sourceObject);
 
+    /// <inheritdoc/>
+    public override object ReferentObject => ((INilPointer)m_source).ReferentObject;
+
     internal override ulong AllocationId => ManagedPointerTokens.AllocationIdOf(m_sourceObject);
 
     public override bool Equals(ж<TDst>? other) => other is InterfaceWordsBox<TDst> words && ReferenceEquals(words.m_sourceObject, m_sourceObject);
@@ -181,13 +173,15 @@ internal sealed class InterfaceWordsBox<TDst> : ж<TDst>
     /// <summary>A whole store through the view cannot reach the interface: refused by name.</summary>
     public override void OnHeaderStore() => throw Refusal();
 
-    private void Materialize()
+    protected override bool IsCurrent() => ReferenceEquals(m_source.ReadBoxSlot(), m_read) && StillAsHandedOut();
+
+    protected override void Build()
     {
         if (m_handedOut is not null && !StillAsHandedOut())
             throw Refusal();
 
         // ReadBoxSlot reads the slot: an interface variable holding nil is a real slot, which Value refuses.
-        object? value = m_source.ReadBoxSlot();
+        object? value = m_read = m_source.ReadBoxSlot();
         object? typeWord = null, dataWord = null;
 
         if (value is not null)
@@ -211,15 +205,16 @@ internal sealed class InterfaceWordsBox<TDst> : ж<TDst>
     // The words the last read handed out, still in place: a write through the view replaces one of them, or the array.
     private bool StillAsHandedOut()
     {
-        if (((IArray)m_value!).Source is not { Length: 2 } storage)
+        if (m_handedOut is not { } words || ((IArray)m_value!).Source is not { Length: 2 } storage)
             return false;
 
-        return ReferenceEquals(storage.GetValue(0), m_handedOut![0]) && ReferenceEquals(storage.GetValue(1), m_handedOut[1]);
+        return ReferenceEquals(storage.GetValue(0), words[0]) && ReferenceEquals(storage.GetValue(1), words[1]);
     }
 
     private PanicException Refusal()
     {
         m_handedOut = null;
+        Stale();
 
         return new PanicException($"interface words written through a reinterpretation: a {GoReflect.GoTypeName(typeof(TDst))} read over an interface variable is a copy of its two words, so the write was never committed to the interface (go2cs; the view is read only)");
     }

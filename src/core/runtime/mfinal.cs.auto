@@ -275,7 +275,9 @@ internal static void runFinalizers() {
                     if (len(ityp.Methods) != 0) {
                         // convert to interface with methods
                         // this conversion is guaranteed to succeed - we checked in SetFinalizer
-                        (@unsafe.Pointer.To<iface>(r)).Value.tab = assertE2I(ityp, (@unsafe.Pointer.To<eface>(r)).Value._type);
+                        var headerᴛ3 = @unsafe.Pointer.To<iface>(r);
+                        headerᴛ3.Value.tab = assertE2I(ityp, (@unsafe.Pointer.To<eface>(r)).Value._type);
+                        global::go.golib.HeaderStore.Commit(headerᴛ3);
                     }
                     break;
                 }

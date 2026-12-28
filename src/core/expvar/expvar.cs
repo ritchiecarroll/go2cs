@@ -61,7 +61,9 @@ partial struct Int {
 }
 
 internal static int64 Value⁔(/*this*/ ж<Int> Ꮡv) {
-    return Ꮡv.Ꮡi.Load();
+    ref var v = ref Ꮡv.DerefOrNull();
+
+    return v.i.Load();
 }
 
 internal static @string String⁔(/*this*/ ж<Int> Ꮡv) {
@@ -69,15 +71,21 @@ internal static @string String⁔(/*this*/ ж<Int> Ꮡv) {
 }
 
 internal static slice<byte> appendJSON⁔(/*this*/ ж<Int> Ꮡv, slice<byte> b) {
-    return strconv.AppendInt(b, Ꮡv.Ꮡi.Load(), 10);
+    ref var v = ref Ꮡv.DerefOrNull();
+
+    return strconv.AppendInt(b, v.i.Load(), 10);
 }
 
 internal static void Add⁔(/*this*/ ж<Int> Ꮡv, int64 delta) {
-    Ꮡv.Ꮡi.Add(delta);
+    ref var v = ref Ꮡv.DerefOrNull();
+
+    v.i.Add(delta);
 }
 
 internal static void Set⁔(/*this*/ ж<Int> Ꮡv, int64 value) {
-    Ꮡv.Ꮡi.Store(value);
+    ref var v = ref Ꮡv.DerefOrNull();
+
+    v.i.Store(value);
 }
 
 // Float is a 64-bit float variable that satisfies the [Var] interface.
@@ -86,7 +94,9 @@ partial struct Float {
 }
 
 internal static float64 Value⁔(/*this*/ ж<Float> Ꮡv) {
-    return Δmath.Float64frombits(Ꮡv.Ꮡf.Load());
+    ref var v = ref Ꮡv.DerefOrNull();
+
+    return Δmath.Float64frombits(v.f.Load());
 }
 
 internal static @string String⁔(/*this*/ ж<Float> Ꮡv) {
@@ -94,17 +104,21 @@ internal static @string String⁔(/*this*/ ж<Float> Ꮡv) {
 }
 
 internal static slice<byte> appendJSON⁔(/*this*/ ж<Float> Ꮡv, slice<byte> b) {
-    return strconv.AppendFloat(b, Δmath.Float64frombits(Ꮡv.Ꮡf.Load()), (byte)'g', -1, 64);
+    ref var v = ref Ꮡv.DerefOrNull();
+
+    return strconv.AppendFloat(b, Δmath.Float64frombits(v.f.Load()), (byte)'g', -1, 64);
 }
 
 // Add adds delta to v.
 internal static void Add⁔(/*this*/ ж<Float> Ꮡv, float64 delta) {
+    ref var v = ref Ꮡv.DerefOrNull();
+
     for (;;) {
-        var cur = Ꮡv.Ꮡf.Load();
+        var cur = v.f.Load();
         var curVal = Δmath.Float64frombits(cur);
         var nxtVal = curVal + delta;
         var nxt = Δmath.Float64bits(nxtVal);
-        if (Ꮡv.Ꮡf.CompareAndSwap(cur, nxt)) {
+        if (v.f.CompareAndSwap(cur, nxt)) {
             return;
         }
     }
@@ -112,8 +126,10 @@ internal static void Add⁔(/*this*/ ж<Float> Ꮡv, float64 delta) {
 
 // Set sets v to value.
 internal static void Set⁔(/*this*/ ж<Float> Ꮡv, float64 value) {
+    ref var v = ref Ꮡv.DerefOrNull();
+
     var evalᴛ1 = Δmath.Float64bits(value);
-    Ꮡv.Ꮡf.Store(evalᴛ1);
+    v.f.Store(evalᴛ1);
 }
 
 // Map is a string-to-Var map variable that satisfies the [Var] interface.
@@ -290,7 +306,7 @@ partial struct String {
 }
 
 internal static @string Value⁔(/*this*/ ж<String> Ꮡv) {
-    var (p, _) = Ꮡv.Ꮡs.Load()._<@string>(ᐧ);
+    var (p, _) = Ꮡv.s.Load()._<@string>(ᐧ);
     return p;
 }
 
@@ -305,7 +321,7 @@ internal static slice<byte> appendJSON⁔(/*this*/ ж<String> Ꮡv, slice<byte> 
 }
 
 internal static void Set⁔(/*this*/ ж<String> Ꮡv, @string value) {
-    Ꮡv.Ꮡs.Store(value);
+    Ꮡv.s.Store(value);
 }
 
 // Func implements [Var] by calling the function

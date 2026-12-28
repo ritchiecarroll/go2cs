@@ -604,14 +604,15 @@ func (v *Visitor) fieldPropertyServesSelection(selectorExpr *ast.SelectorExpr, p
 // spells it, the same as through the unnamed `*point` (TS row C18). The named pointer is go2cs-gen's wrapper struct
 // over the box, so the site records the WRAPPER, and FieldAccessGenerator gives the wrapper the pointee's field
 // properties, each forwarding to the box's own body. ok is false where no property serves the selection (the list
-// above fieldPropertySelector, a wrapper hand-owned or never emitted, and a field named like the wrapper's own static
-// NilInstance): the caller then reads the field through the wrapper's Value.
+// above fieldPropertySelector, a wrapper hand-owned or never emitted, a field named like the wrapper's own static
+// NilInstance, and a generic wrapper that points to its own type parameter, `type again[T any] *T`, whose definition
+// names no struct to give it properties for): the caller then reads the field through the wrapper's Value.
 func (v *Visitor) namedPointerFieldSelector(selectorExpr *ast.SelectorExpr, wrapper *types.Named, pointee types.Type, xContexts []ExprContext) (string, bool) {
 	pkg := wrapper.Obj().Pkg()
 
 	if pkg == nil || isHandOwnedType(wrapper) || slices.Contains(nonConvertedStdLibPackages, pkg.Path()) ||
 		removeLeadingSanitizationMarker(getCoreSanitizedIdentifier(selectorExpr.Sel.Name)) == "NilInstance" ||
-		!v.fieldPropertyServesSelection(selectorExpr, pointee) {
+		!v.fieldPropertyServesSelection(selectorExpr, pointee) || pointsToOwnTypeParam(wrapper) {
 		return "", false
 	}
 
@@ -619,6 +620,20 @@ func (v *Visitor) namedPointerFieldSelector(selectorExpr *ast.SelectorExpr, wrap
 	v.recordPromotedFieldView(selectorExpr, pointee)
 
 	return fmt.Sprintf("%s.%s", v.convExpr(selectorExpr.X, xContexts), v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr))), true
+}
+
+// pointsToOwnTypeParam reports whether wrapper is an instantiation of a generic named pointer type that is declared
+// over one of its own type parameters, `type again[T any] *T`.
+func pointsToOwnTypeParam(wrapper *types.Named) bool {
+	pointer, ok := wrapper.Origin().Underlying().(*types.Pointer)
+
+	if !ok {
+		return false
+	}
+
+	_, isTypeParam := types.Unalias(pointer.Elem()).(*types.TypeParam)
+
+	return isTypeParam
 }
 
 // promotedFieldWalkable reports whether go2cs-gen's promoted-field property walks the embeds of path, a selection's

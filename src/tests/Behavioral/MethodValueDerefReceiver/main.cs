@@ -88,7 +88,11 @@ internal static partial void field(this ж<plain> Ꮡp, nint v) {
     f(v);
 }
 
-internal static int32 atomicCall(this ж<plain> Ꮡp) { return Ꮡp.Ꮡn.Add(1); }
+internal static int32 atomicCall(this ж<plain> Ꮡp) {
+    ref var p = ref Ꮡp.DerefOrNull();
+
+    return p.n.Add(1);
+}
 
 internal static partial int32 atomicValue(this ж<plain> Ꮡp) {
     var f = Ꮡp.Ꮡn.Add;
@@ -231,7 +235,7 @@ internal static void main() {
     p.field(11);
     var evalᴛ1 = p.atomicCall();
     var evalᴛ2 = p.atomicValue();
-    var evalᴛ3 = p.Ꮡn.Load();
+    var evalᴛ3 = p.n.Load();
     fmt.Println(p.@in.w, evalᴛ1, evalᴛ2, evalᴛ3);
     p.passed(12);
     fmt.Println(p.v);

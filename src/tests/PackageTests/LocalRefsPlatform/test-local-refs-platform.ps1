@@ -33,6 +33,9 @@
                  takes what the library references from where that is built, and the program runs. The same through a C#
                  library that has the property too, with a satellite assembly of what that one references; its publish holds
                  all of it.
+      TWO VERSIONS  two such libraries, each over its own version of one assembly, and a program with the property over both:
+                 whichever of them the program names first, it runs with the higher version, as with .NET's default, and
+                 its publish holds that one with its .pdb and its satellite assembly.
       TWIN       a module that brings golang.org/x/net/dns/dnsmessage beside net, which imports the standard library's own
                  copy of that package: the program and its -tests host run and pass, since the host's project names both
                  packages (J475). So does the project that go2cs 1.26.12.2 and earlier write, which leaves out the
@@ -73,6 +76,8 @@ $work = Join-Path ([System.IO.Path]::GetTempPath()) ("local-refs-platform-" + [S
 New-Item -ItemType Directory -Path $work | Out-Null
 $env:DOTNET_CLI_TELEMETRY_OPTOUT = '1'
 $env:MSBUILDDISABLENODEREUSE = '1'
+# A copy that is a link to the built file never goes out of date, and OLD COPIES would find none.
+Remove-Item Env:CreateHardLinksForCopyFilesToOutputDirectoryIfPossible, Env:CreateHardLinksForCopyAdditionalFilesIfPossible, Env:CreateHardLinksForCopyLocalIfPossible, Env:CreateHardLinksForPublishFilesIfPossible -ErrorAction SilentlyContinue
 $hostOS = if ($IsWindows) { 'windows' } elseif ($IsMacOS) { 'darwin' } else { 'linux' }
 $withCopies = '-p:GoCopyReferencesToLibraryOutput=true'
 $verdicts = @()
@@ -117,7 +122,9 @@ try {
     $archive = Join-Path $work 'runtime.tar'
     & git -C $Repository archive --format=tar -o $archive HEAD src/core src/gen src/go2cs/fieldAccessCollisions.txt src/Directory.Build.props src/Directory.Build.targets src/version.props src/deploy-core.ps1 src/_paths.ps1
     if ($LASTEXITCODE -ne 0) { throw "git archive of $Repository exited $LASTEXITCODE" }
-    & tar -xf $archive -C $runtime
+    # Windows' own: the tar of Git Bash, first in the path there, takes the C: of the archive's name for a host.
+    $tar = if ($IsWindows) { Join-Path $env:SystemRoot 'System32/tar.exe' } else { 'tar' }
+    & $tar -xf $archive -C $runtime
     if ($LASTEXITCODE -ne 0) { throw "extracting the runtime root exited $LASTEXITCODE" }
     Remove-Item $archive
     $runtimeRoot = Join-Path $runtime 'src'
@@ -251,6 +258,32 @@ try {
             $missing = @(@('*greet.dll', 'words.dll', 'de/words.resources.dll', 'golib.dll') | Where-Object { -not (Test-Path (Join-Path $published $_)) })
             if ($code -eq 0 -and $said -match 'two zwei$' -and $publishCode -eq 0 -and $missing.Count -eq 0) { $verdicts += "PASS (NOT PASSED ON): the same through a library with that property, with a satellite assembly; the library's publish holds them all" }
             else { $verdicts += "FAIL (NOT PASSED ON): through a library with that property the program exited $code and printed '$said'; the library's publish exited $publishCode and lacks '$($missing -join ', ')'" }
+
+            # TWO VERSIONS: the text and the satellite assembly are those of the version that runs.
+            foreach ($version in 1, 2) {
+                $word = Join-Path $app "word$version"
+                $user = Join-Path $app "user$version"
+                New-Item -ItemType Directory -Path $word, $user | Out-Null
+                Set-Content (Join-Path $word "word$version.csproj") (& $project "<AssemblyName>word</AssemblyName><RootNamespace>word</RootNamespace><AssemblyVersion>$version.0.0.0</AssemblyVersion>" @())
+                Set-Content (Join-Path $word 'word.cs') ('public static class Word { public static string Say() => "version NUMBER " + new System.Resources.ResourceManager("word.Text", typeof(Word).Assembly).GetString("two", new System.Globalization.CultureInfo("de")); }'.Replace('NUMBER', $version))
+                foreach ($text in 'Text.resx', 'Text.de.resx') { Set-Content (Join-Path $word $text) ((Get-Content -Raw (Join-Path $words $text)) -replace '<value>(two|zwei)</value>', "<value>`$1 $version</value>") }
+                Set-Content (Join-Path $user "user$version.csproj") (& $project $hidden @(Join-Path $word "word$version.csproj"))
+                Set-Content (Join-Path $user 'user.cs') "public static class User$version { public static string Say() => Word.Say(); }"
+            }
+            foreach ($order in @(1, 2), @(2, 1)) {
+                $name = "first$($order[0])"
+                $folder = Join-Path $app $name
+                New-Item -ItemType Directory -Path $folder | Out-Null
+                Set-Content (Join-Path $folder "$name.csproj") (& $project "$hidden<OutputType>Exe</OutputType><PredefinedCulturesOnly>false</PredefinedCulturesOnly>" @($order | ForEach-Object { Join-Path $app "user$_/user$_.csproj" }))
+                Set-Content (Join-Path $folder "$name.cs") 'System.Console.WriteLine(User1.Say() + ", " + User2.Say());'
+                $said = (& dotnet run --project $folder -c Debug 2>&1 | ForEach-Object { "$_" }) -join "`n"
+                $code = $LASTEXITCODE
+                $published = Join-Path $work "published-$name"
+                $publishCode = Invoke-Logged (Join-Path $work "publish-$name.log") { & dotnet publish $folder -c Debug -nologo -v:m -p:IsPublishable=true -o $published }
+                $missing = @(@('word.dll', 'word.pdb', 'de/word.resources.dll') | Where-Object { -not (Test-Path (Join-Path $published $_)) })
+                if ($code -eq 0 -and $said -eq 'version 2 zwei 2, version 2 zwei 2' -and $publishCode -eq 0 -and $missing.Count -eq 0) { $verdicts += "PASS (TWO VERSIONS): with version $($order[0]) named first the program runs with version 2, and its publish holds it" }
+                else { $verdicts += "FAIL (TWO VERSIONS): with version $($order[0]) named first the program exited $code and printed '$said'; its publish exited $publishCode$(Get-FirstError (Join-Path $work "publish-$name.log")) and lacks '$($missing -join ', ')'" }
+            }
 
             # OVERRIDE: a global property beats the default and reaches the referenced runtime projects.
             $code = Invoke-Logged (Join-Path $work 'override.log') { & dotnet build -c Debug -nologo -v:m -p:GoTargetArch=riscv64 }

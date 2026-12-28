@@ -185,7 +185,7 @@ internal static void End⁔(/*this*/ ж<Region> Ꮡr) {
 // The information is advisory only. The tracing status
 // may have changed by the time this function returns.
 public static bool IsEnabled() {
-    return Ꮡtracing.Ꮡenabled.Load();
+    return tracing.enabled.Load();
 }
 
 //

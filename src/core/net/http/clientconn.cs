@@ -355,6 +355,8 @@ internal static Action<ж<ClientConn>> shouldRunStateHook⁔(/*this*/ ж<ClientC
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡcc.DerefOrNull().stateHookMu.Unlock(); ᒐ.Run(); } }
 
 internal static partial void maybeRunStateHook⁔(/*this*/ ж<ClientConn> Ꮡcc) {
+    GoFrame.TakeDeferredCall(); // Go: a recover further down is not the deferred call's
+
     ref var hook = ref heap<Action<ж<ClientConn>>>(Ꮡcc.shouldRunStateHook(false), out var Ꮡhook);
     if (hook == nil) {
         return;

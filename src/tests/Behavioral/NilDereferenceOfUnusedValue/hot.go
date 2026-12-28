@@ -2,9 +2,9 @@ package main
 
 import "time"
 
-// A read whose value nothing uses, in optimized code. A Release build of go2cs 1.26.12.1 printed "hot empty steps 1
-// recovered: <nil>" here, and so did its native AOT build. The loop makes the runtime optimize the two functions. A
-// Debug build does not optimize, so there the lines were right.
+// A read whose value nothing uses, in an optimized build. A Release build with go2cs 1.26.12.1 and the .NET SDK 10.0.405
+// printed "hot empty steps 1 recovered: <nil>" here: its C# compiler wrote no load for `switch n.v { }`. A Debug build, and
+// the compiler of SDK 11.0.101, kept one. The loop is there so that code the runtime has optimized again runs too.
 
 func hotEmpty(n *node) {
 	switch n.v {

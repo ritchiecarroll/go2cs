@@ -61,14 +61,13 @@ internal static T /*low*/ lowest<T, TΔLesser>(params variadic<Func<T>> makersʗ
     return low;
 }
 
-internal static partial void lower<T, TΔLesser>(ж<T> Ꮡp, T v)
+internal static partial void lower<T, TΔLesser>(ж<T> p, T v)
     where TΔLesser : struct, LesserΔshape<T, T>
 {
     v = v.ΔCopy();
-    ref var p = ref Ꮡp.DerefOrNull();
 
-    if (TΔLesser.Less(v, p)) {
-        assign(ref p, v);
+    if (TΔLesser.Less(v, p.ValueSlot)) {
+        assign(p, v);
     }
 }
 

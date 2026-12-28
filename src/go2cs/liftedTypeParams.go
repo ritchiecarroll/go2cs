@@ -160,15 +160,10 @@ func mentionedTypeParams(t types.Type) []*types.TypeParam {
 
 // localTypeEnclosingParams returns the type parameters of the function a function-local named type is declared in,
 // in declaration order: a generic function's own, or a method's receiver parameters. A type declared in a function
-// without type parameters gets none. Nor does a pointer type (`type ptr *int`), whose declaration has no generic form
-// (genericNamedPointerRefusal.go): the uses alone took the arguments (CS0308). A local type with parameters of its own
+// without type parameters gets none. A local type with parameters of its own
 // gets them too (localGenericOuterParams), unless one of its own has the name of an enclosing one, which its C#
 // declaration could not list twice. Some generic ones list only those that they mention (listsMentionedParamsOnly).
 func localTypeEnclosingParams(named *types.Named) []*types.TypeParam {
-	if _, isPointer := named.Underlying().(*types.Pointer); isPointer {
-		return nil
-	}
-
 	scope := localTypeFuncScope(named)
 
 	if scope == nil {

@@ -108,6 +108,10 @@ internal sealed class SliceElementViewBox<TDst> : ж<TDst>, IReinterpretView, IP
 
     public override object ReferentObject => ((INilPointer)m_source).ReferentObject;
 
+    private protected override object? ViewSource => m_source;
+
+    private protected override object CopyOver(object? source, nuint address) => new SliceElementViewBox<TDst>((IReinterpretSource)source!, m_from);
+
     // Its number is the variable's.
     nuint IPointerNumberForwarder.ForwardedNumber() => ((INilPointer)m_source).StableAddress();
 

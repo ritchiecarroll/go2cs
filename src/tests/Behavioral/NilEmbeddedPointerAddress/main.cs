@@ -229,8 +229,8 @@ internal static void main() {
     arr.Value[0] = 7;
     el.Value = 8;
     x.Value = 9;
-    var evalᴛ1 = a.Ꮡhits.Load();
-    var evalᴛ2 = b.Ꮡhits.Load();
+    var evalᴛ1 = a.hits.Load();
+    var evalᴛ2 = b.hits.Load();
     fmt.Println(a.n, evalᴛ1, a.c.v, a.arr.Clone(), a.@in, b.n, evalᴛ2, b.c.v, b.arr.Clone(), b.@in);
     fmt.Println(p == a.Ꮡn, p == Ꮡh.of(handler.Ꮡn), p == b.Ꮡn);
     gh.conn = a;
@@ -243,8 +243,8 @@ internal static void main() {
     ph.conn = b;
     pp.Value += 5;
     pf(1);
-    var evalᴛ3 = a.Ꮡhits.Load();
-    var evalᴛ4 = b.Ꮡhits.Load();
+    var evalᴛ3 = a.hits.Load();
+    var evalᴛ4 = b.hits.Load();
     fmt.Println(a.n, evalᴛ3, b.n, evalᴛ4);
     d.handler = ph;
     var dp = Ꮡd.of(deep.Ꮡn);
@@ -282,8 +282,8 @@ internal static void main() {
         defer(Ꮡh.Value.session.conn.add, ref ᒐ);
         Ꮡh.Value.conn = bʗ1;
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
-    var evalᴛ6 = a.Ꮡhits.Load();
-    var evalᴛ7 = b.Ꮡhits.Load();
+    var evalᴛ6 = a.hits.Load();
+    var evalᴛ7 = b.hits.Load();
     fmt.Println(a.n, evalᴛ6, b.n, evalᴛ7);
     h.conn = a;
     Ꮡh.of(handler.Ꮡhits).Add(1);
@@ -295,7 +295,7 @@ internal static void main() {
         h.conn = b;
         pΔ17.Value = 44;
     }
-    fmt.Println(a.Ꮡhits.Load(), a.c, a.arr.Clone(), a.@in, b.@in);
+    fmt.Println(a.hits.Load(), a.c, a.arr.Clone(), a.@in, b.@in);
     var l = new main_local(Ꮡh);
     var lp = Ꮡ(l).of(main_local.Ꮡn);
     h.conn = a;

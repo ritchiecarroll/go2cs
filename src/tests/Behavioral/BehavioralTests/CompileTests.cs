@@ -70,6 +70,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckAliasImportLib() => CheckTarget("AliasImportLib");
 
     [TestMethod]
+    public void CheckAliasInConstraint() => CheckTarget("AliasInConstraint");
+
+    [TestMethod]
     public void CheckAliasKeywordPackage() => CheckTarget("AliasKeywordPackage");
 
     [TestMethod]
@@ -365,6 +368,9 @@ public class B2_CompileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckAtlasNamedRefusals() => CheckTarget("AtlasNamedRefusals");
+
+    [TestMethod]
+    public void CheckAtomicFieldInPlace() => CheckTarget("AtomicFieldInPlace");
 
     [TestMethod]
     public void CheckAtomicFieldThroughPointer() => CheckTarget("AtomicFieldThroughPointer");
@@ -1024,6 +1030,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckDefinedTypeEntryAliasedImport() => CheckTarget("DefinedTypeEntryAliasedImport");
 
     [TestMethod]
+    public void CheckDefinedTypeMapKeys() => CheckTarget("DefinedTypeMapKeys");
+
+    [TestMethod]
     public void CheckDefinedTypeHiddenMethodValue() => CheckTarget("DefinedTypeHiddenMethodValue");
 
     [TestMethod]
@@ -1501,6 +1510,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckForeignUnexportedPtrEmbed() => CheckTarget("ForeignUnexportedPtrEmbed");
 
     [TestMethod]
+    public void CheckForeignUnnamedStructInterface() => CheckTarget("ForeignUnnamedStructInterface");
+
+    [TestMethod]
     public void CheckForeignUnnamedStructMove() => CheckTarget("ForeignUnnamedStructMove");
 
     [TestMethod]
@@ -1792,7 +1804,13 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckGenericNamedFuncArg() => CheckTarget("GenericNamedFuncArg");
 
     [TestMethod]
+    public void CheckGenericNamedPointers() => CheckTarget("GenericNamedPointers");
+
+    [TestMethod]
     public void CheckGenericNegation() => CheckTarget("GenericNegation");
+
+    [TestMethod]
+    public void CheckGenericNilArguments() => CheckTarget("GenericNilArguments");
 
     [TestMethod]
     public void CheckGenericPointerInterfaceImpl() => CheckTarget("GenericPointerInterfaceImpl");
@@ -2018,6 +2036,9 @@ public class B2_CompileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckHeaderStoreCommits() => CheckTarget("HeaderStoreCommits");
+
+    [TestMethod]
+    public void CheckHeaderStoresHandedOn() => CheckTarget("HeaderStoresHandedOn");
 
     [TestMethod]
     public void CheckHeapFoldShapes() => CheckTarget("HeapFoldShapes");
@@ -3202,6 +3223,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckNilPointerParamValueCallTC0() => CheckTarget("NilPointerParamValueCallTC0");
 
     [TestMethod]
+    public void CheckNilPointerToReference() => CheckTarget("NilPointerToReference");
+
+    [TestMethod]
     public void CheckNilPointerUintptr() => CheckTarget("NilPointerUintptr");
 
     [TestMethod]
@@ -3935,6 +3959,12 @@ public class B2_CompileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckReceiverShadowsImport() => CheckTarget("ReceiverShadowsImport");
+
+    [TestMethod]
+    public void CheckRecoverAcrossPackages() => CheckTarget("RecoverAcrossPackages");
+
+    [TestMethod]
+    public void CheckRecoverDeferredFunction() => CheckTarget("RecoverDeferredFunction");
 
     [TestMethod]
     public void CheckRecoverHostRefusal() => CheckTarget("RecoverHostRefusal");
@@ -4846,6 +4876,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckTypeParamArrayLengths() => CheckTarget("TypeParamArrayLengths");
 
     [TestMethod]
+    public void CheckTypeParamArrayConstraint() => CheckTarget("TypeParamArrayConstraint");
+
+    [TestMethod]
     public void CheckTypeParamArrayLit() => CheckTarget("TypeParamArrayLit");
 
     [TestMethod]
@@ -4994,6 +5027,9 @@ public class B2_CompileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckUintptrAliasAndNot() => CheckTarget("UintptrAliasAndNot");
+
+    [TestMethod]
+    public void CheckUintptrEscapesArguments() => CheckTarget("UintptrEscapesArguments");
 
     [TestMethod]
     public void CheckUintptrUnsafePointerIdiom() => CheckTarget("UintptrUnsafePointerIdiom");
@@ -5383,6 +5419,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckWaitGroupValue() => CheckTarget("WaitGroupValue");
 
     [TestMethod]
+    public void CheckWeakPointersOfConvertedPointers() => CheckTarget("WeakPointersOfConvertedPointers");
+
+    [TestMethod]
     public void CheckWholeValueAndItsParts() => CheckTarget("WholeValueAndItsParts");
 
     [TestMethod]
@@ -5405,6 +5444,9 @@ public class B2_CompileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckWindowsNewCallback() => CheckTarget("WindowsNewCallback");
+
+    [TestMethod]
+    public void CheckWindowsProcCallBuffers() => CheckTarget("WindowsProcCallBuffers");
 
     [TestMethod]
     public void CheckWindowsForeignStructFields() => CheckTarget("WindowsForeignStructFields");

@@ -146,7 +146,7 @@ public static Value MakeFunc(Type typ, Func<slice<Value>, slice<Value>> fn) {
     catch (NotSupportedException) {
         throw panic($"go2cs: reflect cannot make the func {typ.String()}: no compiled code constructs this func type and this runtime cannot create it");
     }
-    Delegate del = GoReflect.MakeGoFuncDelegate(st, invoke);
+    Delegate del = GoReflect.MakeGoFuncDelegate(st, invoke, fn);
     // The returned Value rides typ's OWN descriptor box (not a fresh synthType), so the dims cargo
     // survives and Type() interns back to the caller's wrapper — `MakeFunc(t, fn).Type() == t`.
     var v = new Value(Ꮡt, default!, ((flag)(uintptr)(nuint)Func));

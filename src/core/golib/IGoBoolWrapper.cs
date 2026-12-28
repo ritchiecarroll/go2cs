@@ -18,8 +18,10 @@ namespace go.golib;
 /// </remarks>
 /// <typeparam name="TSelf">The implementing wrapper.</typeparam>
 [EditorBrowsable(EditorBrowsableState.Never)]
-public interface IGoBoolWrapper<TSelf>
+public interface IGoBoolWrapper<TSelf> : IGoBasicValue
 {
+    int IGoBasicValue.KeyHash() => HashCode.Of((TSelf)this);
+
     /// <summary>Go's <c>T(b)</c> of a bool <paramref name="value"/>.</summary>
     TSelf FromBool(bool value);
 

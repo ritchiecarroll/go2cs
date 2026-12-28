@@ -621,25 +621,6 @@ func (v *Visitor) assertNoPendingKeepAlive(where string) {
 	}
 }
 
-// rejectForClauseKeepAlive panics when a `for` INIT or POST clause names a box for a KeepAlive.
-// Both clauses are emitted INSIDE the C# `for (…; …; …)` header, where no statement can follow
-// them, so the drain visitStmt runs after every other statement has nowhere to land there. The
-// shape has no member in the corpus (measured 2026-09-05, three targets); a loud refusal beats a
-// KeepAlive spliced into the header.
-func (v *Visitor) rejectForClauseKeepAlive(stmt ast.Stmt) {
-	if len(v.pendingSyscallKeepAlive) > 0 {
-		// An entry is a box name or a door statement behind its marker prefix: print each as the statement
-		// it would have run.
-		statements := make([]string, len(v.pendingSyscallKeepAlive))
-
-		for i, name := range v.pendingSyscallKeepAlive {
-			statements[i] = keepAliveStatement(name)
-		}
-
-		panic(fmt.Sprintf("@rejectForClauseKeepAlive - for-clause statement %s queues %s, which has no statement to follow it", v.getPrintedNode(stmt), strings.Join(statements, " ")))
-	}
-}
-
 // dedupeKeepAliveNames keeps one KeepAlive per name in first-seen order: the wrapper class names a
 // frame-minted BOX rather than a fresh temp, so a statement whose call takes the same box twice
 // (`f(noescape(unsafe.Pointer(&x)), noescape(unsafe.Pointer(&x)))`) records it twice.

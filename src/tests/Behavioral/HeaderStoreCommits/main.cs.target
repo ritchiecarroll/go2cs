@@ -100,39 +100,22 @@ internal static @unsafe.Pointer add(@unsafe.Pointer p, uintptr offset) { return 
 
 internal static void unsafeSet(@unsafe.Pointer ptr, @unsafe.Pointer val) { global::go.golib.HeaderStore.Copy(@unsafe.Pointer.To<sliceHeader>(ptr), @unsafe.Pointer.To<sliceHeader>(val)); }
 
-internal static void setWhole(ж<sliceHeader> hʗp, sliceHeader o) {
-    ref var h = ref heap(hʗp, out var Ꮡh);
+internal static void setWhole(ж<sliceHeader> h, sliceHeader o) { global::go.golib.HeaderStore.Store(h, o); }
 
-    global::go.golib.HeaderStore.Store(h, o);
-}
-
-internal static void setThenTrim(ж<sliceHeader> hʗp, sliceHeader o) {
-    ref var h = ref heap(hʗp, out var Ꮡh);
-
+internal static void setThenTrim(ж<sliceHeader> h, sliceHeader o) {
     global::go.golib.HeaderStore.Store(h, o);
     h.Len--;
 }
 
-internal static void setLen(ж<sliceHeader> hʗp, nint n) {
-    ref var h = ref heap(hʗp, out var Ꮡh);
+internal static void setLen(ж<sliceHeader> h, nint n) { h.Len = n; }
 
-    h.Len = n;
-}
-
-internal static void setNumLen(ж<reflect.SliceHeader> hʗp, nint n) {
-    ref var h = ref heap(hʗp, out var Ꮡh);
-
-    h.Len = n;
-}
+internal static void setNumLen(ж<reflect.SliceHeader> h, nint n) { h.Len = n; }
 
 internal static void forward(ж<sliceHeader> h, sliceHeader o) { setWhole(h, o); }
 
 internal static void setPointed(ref ж<sliceHeader> h, sliceHeader o) { global::go.golib.HeaderStore.Store(h, o); }
 
-internal static void swap(ж<sliceHeader> aʗp, ж<sliceHeader> bʗp) {
-    ref var a = ref heap(aʗp, out var Ꮡa);
-    ref var b = ref heap(bʗp, out var Ꮡb);
-
+internal static void swap(ж<sliceHeader> a, ж<sliceHeader> b) {
     var aᴛ1 = a;
     var bᴛ1 = b;
     (var aᴛ2, var bᴛ2) = (b.Value, a.Value);
@@ -173,30 +156,17 @@ internal static void setEmbedded(embedded e, nint n) { e.sliceHeader.Len = n; }
 
 internal static void trimEmbedded(this ref embedded e, nint n) { e.sliceHeader.Len = n; }
 
-internal static void copyNum(ж<reflect.SliceHeader> dstʗp, ж<reflect.SliceHeader> Ꮡsrc) {
+internal static void copyNum(ж<reflect.SliceHeader> dst, ж<reflect.SliceHeader> Ꮡsrc) {
     ref var src = ref Ꮡsrc.DerefOrNull();
-    ref var dst = ref heap(dstʗp, out var Ꮡdst);
 
     global::go.golib.HeaderStore.Store(dst, src);
 }
 
-internal static void set(this ж<sliceHeader> hʗp, sliceHeader o) {
-    ref var h = ref heap(hʗp, out var Ꮡh);
+internal static void set(this ж<sliceHeader> h, sliceHeader o) { global::go.golib.HeaderStore.Store(h, o); }
 
-    global::go.golib.HeaderStore.Store(h, o);
-}
+internal static void trim(this ж<sliceHeader> h, nint n) { h.Len = n; }
 
-internal static void trim(this ж<sliceHeader> hʗp, nint n) {
-    ref var h = ref heap(hʗp, out var Ꮡh);
-
-    h.Len = n;
-}
-
-internal static void set(this ж<stringHeader> hʗp, stringHeader o) {
-    ref var h = ref heap(hʗp, out var Ꮡh);
-
-    global::go.golib.HeaderStore.Store(h, o);
-}
+internal static void set(this ж<stringHeader> h, stringHeader o) { global::go.golib.HeaderStore.Store(h, o); }
 
 internal partial struct wholeStores_type /*dyn*/ {
     public @unsafe.Pointer Data;

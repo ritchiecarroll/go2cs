@@ -130,6 +130,25 @@ public class PointerNilPredicateTests
         Assert.IsNull(GoReflect.ReadPointerSlot(new namedPointer(canonicalNilPointer)));
     }
 
+    // One box is every nil *T of the program, so a store that lands in it shows through all of them (J518).
+    [TestMethod]
+    public void TheNilPointerHasNoSlotWhateverItsPointee()
+    {
+        assertNoSlot<ж<nint>>(new StandardBox<nint>(1));
+        assertNoSlot<slice<nint>>(new nint[] { 1 }.slice());
+        assertNoSlot<object>("kept");
+        assertNoSlot<nint>(1);
+    }
+
+    private static void assertNoSlot<T>(T value)
+    {
+        ж<T> nilPointer = global::go.ж<T>.NilBox;
+
+        Assert.ThrowsException<PanicException>(() => _ = nilPointer.ValueSlot);
+        Assert.ThrowsException<PanicException>(() => nilPointer.ValueSlot = value);
+        Assert.AreEqual(default(T), (T?)GoReflect.ReadPointerSlot(nilPointer), "reflect asks a nil pointer for its zero value");
+    }
+
     [TestMethod]
     public void DerefOrNilOfARealAddressReturnsTheRealSlot()
     {

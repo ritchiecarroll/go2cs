@@ -2540,6 +2540,13 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 							return fmt.Sprintf("%s.%s", boundRecv, v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr)))
 						}
 
+						// The address of a promoted method's embed, which Go finds here and panics if the pointer is nil.
+						if v.promotedBindCanPanic(selectorExpr) {
+							if box := v.pointerMethodFinalBox(selectorExpr, true); box != "" {
+								return fmt.Sprintf("%s.%s", box, v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr)))
+							}
+						}
+
 						// A pointer-typed IDENT base whose plain rendering is the deref'd ref-local
 						// — the [GoRecv] receiver `s` itself (`s.register` inside another method of
 						// *Setting) or a deref'd pointer param. The isPointer ident context renders
@@ -2869,7 +2876,7 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 						// Check if it's a receiver or parameter pointer variable
 						if selVar, ok := obj.(*types.Var); ok {
 							// If it's a receiver, skip dereferencing
-							if v.currentFuncSignature.Recv() == selVar && !v.pointerParamIsBoxedLocal(selVar) {
+							if v.currentFuncSignature.Recv() == selVar && !v.pointerParamIsLocal(selVar) {
 								return fmt.Sprintf("%s.%s", v.convExpr(selectorExpr.X, nil), v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr)))
 							}
 
@@ -3515,16 +3522,20 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 	// without it the box must stay, because an unpublished primary may simply not exist in the other
 	// assembly and the call would be CS1929.
 	//
-	// The BASE test is deliberately narrower than exprIsCaptureModeFieldBase's. That predicate also
-	// admits a bare pointer IDENT, whose rendering is the BOX (`e`), and `e.field` does not compile
-	// on a ж<T> — the field is reached through `.Value`, which this spelling does not produce. Only
-	// a base that renders as a ref LVALUE qualifies: the current method's deref-aliased receiver, or
-	// a deref-aliased pointer parameter. Anything else falls through to the box arm below unchanged.
-	if context.isCallExpr && v.calleePublishesRefPrimary(selectorExpr) && v.exprIsCaptureModeFieldBase(selectorExpr.X) {
-		if baseSel, baseIsSel := selectorExpr.X.(*ast.SelectorExpr); baseIsSel &&
-			(v.exprIsCurrentDirectBoxReceiver(baseSel.X) || v.exprIsDerefAliasedPointer(baseSel.X)) {
-			return v.aliasResolvedSelector(selectorExpr, fmt.Sprintf("%s.%s", v.convExpr(selectorExpr.X, nil),
-				v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr))))
+	// Only a base that renders as a ref LVALUE qualifies: the current method's deref-aliased receiver, or
+	// a deref-aliased pointer parameter, and for sync/atomic every base of atomicFieldInPlace. Anything else
+	// falls through to the box arms below unchanged.
+	if context.isCallExpr && v.calleePublishesRefPrimary(selectorExpr) {
+		field, inPlace := "", false
+
+		if v.calleeIsSyncAtomic(selectorExpr) {
+			field, inPlace = v.atomicFieldInPlace(selectorExpr.X)
+		} else if v.fieldOfRefAlias(selectorExpr.X) {
+			field, inPlace = v.convExpr(selectorExpr.X, nil), true
+		}
+
+		if inPlace {
+			return v.aliasResolvedSelector(selectorExpr, fmt.Sprintf("%s.%s", field, v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr))))
 		}
 	}
 
@@ -4422,14 +4433,14 @@ func (v *Visitor) hoistPointerMethodFinalBox(selectorExpr *ast.SelectorExpr) str
 	// A path whose only pointer is the receiver expression itself binds the same box while that expression does: only a
 	// receiver variable a later write can re-point needs it read here (`f := t.Errorf` on a parameter t that is never
 	// written keeps its wrapper).
-	if promotedPointerEmbedCount(promotedPathCrossingPointer(sel)) == 0 {
+	if promotedPointerEmbedCount(promotedPathCrossingPointer(sel)) == 0 && !v.promotedBindCanPanic(selectorExpr) {
 		if ident, isIdent := ast.Unparen(selectorExpr.X).(*ast.Ident); !isIdent || !v.liveReceiverRootChanges(ident) {
 			return ""
 		}
 	}
 
 	if v.packageReceiverCopySink() {
-		return v.declarePackageReceiverCopy(pointerMethodFinalBoxType(v.pkg, sel, v.info.TypeOf(selectorExpr.X)), v.nilCheckedFinalBox(selectorExpr, v.pointerMethodFinalBox(selectorExpr, true)))
+		return v.declarePackageReceiverCopy(v.pointerMethodFinalBoxType(selectorExpr), v.nilCheckedFinalBox(selectorExpr, v.pointerMethodFinalBox(selectorExpr, true)))
 	}
 
 	var tempName, base string

@@ -227,9 +227,10 @@ const (
 	// conversion is refused instead, naming the cycle and the field that closes it (structLoadCycleRefusal.go).
 	diagnosticStructLoadCycleRefused = "GO2CS2021"
 
-	// diagnosticGenericNamedPointerRefused: a generic named pointer type (`type G[T any] *T`), or a defined type over an
-	// instantiation of one. Its pointer struct takes no type parameters, so the package would not compile; the
-	// conversion is refused, naming the declaration (genericNamedPointerRefusal.go).
+	// diagnosticGenericNamedPointerRefused: RETIRED, no longer reported. It refused a generic named pointer type
+	// (`type G[T any] *T`) and a defined type over an instantiation of one, which now convert
+	// (namedPointerGenericDefinition, visitTypeSpec.go). The code stays registered so its number is not given to another
+	// refusal.
 	diagnosticGenericNamedPointerRefused = "GO2CS2022"
 
 	// diagnosticDefinedOverAliasTargetRefused: a defined type over another package's alias of a func or struct literal

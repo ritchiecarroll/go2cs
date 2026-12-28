@@ -185,7 +185,8 @@ func (v *Visitor) convIndexExpr(indexExpr *ast.IndexExpr, context IndexExprConte
 			// A POINTER key looked up in an `any`-keyed map crosses as its BOX (see the tuple
 			// arm above and typedNilInterfaceBoxing.go).
 			contexts = v.emptyInterfacePointerContexts(mapType.Key(), indexExpr.Index, contexts)
-		} else if ptr, isPtr := types.Unalias(typeAndVal.Type).Underlying().(*types.Pointer); isPtr {
+		} else if ptr, isPtr := types.Unalias(typeAndVal.Type).Underlying().(*types.Pointer); isPtr && !typeAndVal.IsType() {
+			// (The base of `ref[int]`, with `type ref[T any] *T`, is a type, and has no value to reach through.)
 			// A NAMED pointer type (`type Features *flagSet`) indexes through its wrapper's Value the same way:
 			// Go indexes a named pointer to an array as it does the unnamed one.
 			// The deref-aliased-parameter exception applies only when the base ITSELF is the
@@ -614,8 +615,16 @@ func (v *Visitor) mapReadShapedZero(mapType *types.Map, indexExpr *ast.IndexExpr
 			return fmt.Sprintf("() => GoArrayZero.Of<%s, %s>()", v.getCSharpTypeName(elemType), companion)
 		}
 
+		if zero := v.arrayCoreZero(elemType); zero != "" {
+			return "() => " + zero
+		}
+
 		// With no companion the miss panics by name for an array type argument, unless its value is never seen.
 		return v.unsizedMapReadZero(elemType, indexExpr)
+	}
+
+	if zero := v.arrayCoreZero(elemType); zero != "" {
+		return "() => " + zero
 	}
 
 	// An element struct that holds a type parameter by value (a miss of `map[K]Cell[T]`) tests it the same way.

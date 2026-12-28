@@ -136,6 +136,7 @@ func resetPackageState(pkg *packages.Package) {
 	packageGenericStructLifts = make(map[*ast.StructType]*genericStructLift)
 	packageGenericStructLiftShapes = make(map[string]*genericStructLift)
 	packageGenericStructLiftFields = make(map[*types.Var]*genericStructLift)
+	packageGenericPointerStructs = nil
 	packageConversionOnlyInterfaceLiterals = make(map[string]bool)
 	packageSharedAnonTypes = make(map[string]bool)
 	packageAssertedAnonTypes = nil
@@ -170,6 +171,7 @@ func resetPackageState(pkg *packages.Package) {
 	packageRecoverForms = make(map[*ast.CallExpr]recoverCallSite)
 	packageRecovererFlagNames = make(map[*ast.FuncDecl]string)
 	packageDeferRecoverMarks = make(map[*ast.DeferStmt]bool)
+	packageMarkClearers = make(map[*ast.FuncDecl]bool)
 	packageMovedInitVars = make(map[types.Object]int)
 	packageMovedInitMethods = make(map[int]string)
 	packageHoistedLits = make(map[*ast.BasicLit]*hoistedLiteral)

@@ -51,7 +51,7 @@ internal static slice<E> declaredTwo<E>(E a, E b) {
     ref var v = ref heap<E>(a, out var Ꮡv);
     ref var w = ref heap<E>(b, out var Ꮡw);
     var (p, q) = (Ꮡv, Ꮡw);
-    swap(ref p.ValueSlot, ref q.ValueSlot);
+    swap(p, q);
     return [v.ΔCopy(), w.ΔCopy()];
 }
 

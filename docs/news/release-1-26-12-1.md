@@ -3156,7 +3156,7 @@ changes the announcement names.
 | 15a239694c | An update of a map element keyed by `string(b)` reaches the map. |
 | 3e63308a6c | An unexported method named with a C# keyword is found through a pointer embed. |
 | 588e1542f6 | A pointer to an unnamed struct that names a type parameter, made by one generic function, is found by another's assertion. |
-| 4cdb66dc25 | The right side of `&&` and `||` over a dereferenced `*bool` parameter is read only when the left side lets it. |
+| 4cdb66dc25 | The right side of `&&` and <code>&#124;&#124;</code> over a dereferenced `*bool` parameter is read only when the left side lets it. |
 | f7611ce792 | `math.Log` of a denormal number gives the bits of Go's assembly on x64. |
 | c53b0f2cb2 | `runtime.Callers` and `debug.Stack` in a deferred function show the functions that panicked, for every runtime error. |
 | d2827d0530 | `testing.Testing()` is false in a program that is not a test; the package has its missing names. |

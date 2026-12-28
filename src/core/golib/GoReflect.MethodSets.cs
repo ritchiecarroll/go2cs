@@ -431,7 +431,7 @@ public static partial class GoReflect
                 for (int i = 1; i < ps.Length; i++)
                     call[i] = args[i];
 
-                return Expression.Lambda(funcType, Expression.Call(key.Method, call), args).Compile();
+                return Expression.Lambda(funcType, Expression.Call(key.Method, call), key.Method.Name, args).Compile();
             });
         }
 
@@ -445,7 +445,7 @@ public static partial class GoReflect
                     .. m.GetParameters().Skip(1).Select(static p => Expression.Parameter(p.ParameterType, p.Name))
                 ];
 
-                return Expression.Lambda(funcType, Expression.Call(m, args), args).Compile();
+                return Expression.Lambda(funcType, Expression.Call(m, args), m.Name, args).Compile();
             });
         }
 
@@ -768,6 +768,31 @@ public static partial class GoReflect
         return s_goFuncDelegateFactories.GetOrAdd(delegateType, static t => CompileGoFuncFactory(t))(invoker);
     }
 
+    // The function reflect.MakeFunc was given for each delegate it made. A recover in that function is right where the made
+    // func is the deferred one, and the delegate itself names no Go function (GoFrame.RegisteredCall).
+    private static readonly ConditionalWeakTable<Delegate, Delegate> s_madeFrom = [];
+
+    /// <summary>
+    /// <see cref="MakeGoFuncDelegate(Type, Func{object[], object})"/> for a func value that <paramref name="body"/>
+    /// implements, as <c>reflect.MakeFunc</c> makes one: deferred, it stands for that function where Go's <c>recover</c>
+    /// asks which function was deferred.
+    /// </summary>
+    /// <param name="delegateType">The delegate type the result must have (a converted Go func type).</param>
+    /// <param name="invoker">Receives the boxed arguments and calls <paramref name="body"/> with them.</param>
+    /// <param name="body">The Go function the made func calls.</param>
+    /// <returns>A delegate of <paramref name="delegateType"/> backed by <paramref name="invoker"/>.</returns>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public static Delegate MakeGoFuncDelegate(Type delegateType, Func<object?[], object?> invoker, Delegate body)
+    {
+        Delegate made = MakeGoFuncDelegate(delegateType, invoker);
+        s_madeFrom.Add(made, body);
+
+        return made;
+    }
+
+    internal static bool TryMadeFrom(Delegate made, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out Delegate? body) =>
+        s_madeFrom.TryGetValue(made, out body);
+
     // Compiles the ONE-per-delegate-type wrapper factory: an outer lambda taking the invoker, whose
     // body IS the typed delegate boxing its arguments through to that invoker.
     [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("AOT", "IL3050", Justification = global::go.GoTypeRegistry.AotReferenceTypeJustification)]
@@ -954,7 +979,9 @@ public static partial class GoReflect
 
         Expression self = throughPointer ? Pointee(receiver, method, receiverType) : Expression.Convert(receiver, receiverType);
         Expression body = Expression.Call(method, [self, .. arguments]);
-        LambdaExpression bound = Expression.Lambda(delegateType, body, arguments);
+
+        // The delegate has the method's name: a function that recovers asks which one was deferred (GoFrame.StandsFor).
+        LambdaExpression bound = Expression.Lambda(delegateType, body, method.Name, arguments);
 
         return Expression.Lambda<Func<object?, Delegate>>(Expression.Convert(bound, typeof(Delegate)), receiver).Compile();
     }

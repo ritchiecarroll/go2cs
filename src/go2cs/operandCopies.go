@@ -59,6 +59,61 @@ func (w *operandOrderWalk) enclose(expr ast.Expr, first int) {
 	w.record(expr, operandOrderEarly)
 }
 
+// methodValueBoxed reports whether expr is a method value that is converted to the interface target.
+func (v *Visitor) methodValueBoxed(expr ast.Expr, target types.Type) bool {
+	if _, isTypeParam := types.Unalias(target).(*types.TypeParam); isTypeParam || !types.IsInterface(target) {
+		return false
+	}
+
+	selector, isSelector := ast.Unparen(expr).(*ast.SelectorExpr)
+
+	if !isSelector {
+		return false
+	}
+
+	selection := v.info.Selections[selector]
+	return selection != nil && selection.Kind() == types.MethodVal
+}
+
+// walkBoxedMethodValue visits a method value that is converted to an interface. gc finds its receiver at its place among
+// the calls, and panics there where it is nil: in `variadic(i.m, f())` f does not run. For a parameter of the func type it
+// finds the receiver after the calls (walk). So what the method value reads belongs to one early form.
+func (w *operandOrderWalk) walkBoxedMethodValue(selector ast.Expr) {
+	first := len(w.events)
+	w.walk(selector)
+	readsOperand := false
+
+	for _, event := range w.events[first:] {
+		readsOperand = readsOperand || event.kind == operandOrderRead && len(event.ancestors) == len(w.stack)
+	}
+
+	if w.boxed == nil {
+		w.boxed = map[ast.Expr]bool{}
+	}
+
+	w.boxed[selector] = true
+
+	if !readsOperand {
+		return
+	}
+
+	recorded := false
+
+	for i := first; i < len(w.events); i++ {
+		w.events[i].receiverRead = false
+
+		if w.events[i].node == selector && w.events[i].kind != operandOrderRead {
+			recorded = true
+		} else {
+			w.events[i].ancestors[selector] = true
+		}
+	}
+
+	if !recorded {
+		w.record(selector, operandOrderEarly)
+	}
+}
+
 // walkBound visits a bound of a slice expression. A bare variable is read after the calls, like any other operand:
 // `s.text[s.pos-1 : s.scan()]` reads s.pos before the scan and s.text after it.
 func (w *operandOrderWalk) walkBound(bound ast.Expr) {

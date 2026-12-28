@@ -1289,6 +1289,11 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
         if (p is null || p.IsNull)
             return ж<array<E>>.NilBoxOfDims(lengths.ToArray());
 
+        // The converter names this door for a struct that holds an array. Where its arrays are held inline (go.arrays) it is
+        // plain bytes, and its array is opened as a number's is.
+        if (!RuntimeHelpers.IsReferenceOrContainsReferences<E>())
+            return ToArray<E>(p, lengths[0]);
+
         ж<array<E>> array = ConvertedFrom<E>(p) ?? ArrayOnElement<E>(p, (nint)lengths[0]) ?? To<array<E>>(p);
 
         // A native box over pinned Go storage of another type. An order token refuses its reads itself.

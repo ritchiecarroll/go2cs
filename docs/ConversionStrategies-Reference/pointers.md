@@ -4,7 +4,7 @@
 [Reference index](README.md) · [Summary of this topic](../ConversionStrategies.md#pointers)
 Pointer conversions use the golib heap box [`ж<T>`](https://github.com/ritchiecarroll/go2cs/blob/master/src/core/golib/%D0%B6.cs) (read "zhe"). Taking the address of a value uses the address-of operator `Ꮡ` (e.g. `Ꮡx`); an escaping local is allocated via `heap(...)`, and addresses of a struct field or array element are taken through `.of(Type.ᏑField)` / `.at<T>(index)`.
 
-The box's value accessors follow one naming scheme <!-- history: unified 2026-07-02; the checked accessor was previously `val`. -->: **`Value`** is the strict dereference (`ref`-returning; panics on a nil pointer, as Go does), **`ValueSlot`** is its no-check twin (the identical real slot — for reads/writes of a held value that may legally be nil), and **`DerefOrNull()`** is the null-box-tolerant extension every pointer ENTRY alias binds through (an *extension method* is the only ref-returning form C# permits on a possibly-null receiver; it returns a NULL ref when nil, so the alias binds and the panic lands at the body's own deref). The same `Value` name is used by the generated named-type wrappers for their underlying-value accessor and by the golib `uintptr` struct for its raw word — converted code has exactly one spelling for "the value behind this thing". A Go struct **field** named `val` still emits as `.val` (it is the user's identifier, not the accessor):
+The box's value accessors follow one naming scheme <!-- history: unified 2026-07-02; the checked accessor was previously `val`. -->: **`Value`** is the strict dereference (`ref`-returning; panics on a nil pointer, as Go does), **`ValueSlot`** is its twin for a held value that may legally be nil (the identical real slot; only the pointer's own nil panics), and **`DerefOrNull()`** is the null-box-tolerant extension every pointer ENTRY alias binds through (an *extension method* is the only ref-returning form C# permits on a possibly-null receiver; it returns a NULL ref when nil, so the alias binds and the panic lands at the body's own deref). The same `Value` name is used by the generated named-type wrappers for their underlying-value accessor and by the golib `uintptr` struct for its raw word — converted code has exactly one spelling for "the value behind this thing". A Go struct **field** named `val` still emits as `.val` (it is the user's identifier, not the accessor):
 
 <!-- illustration: not converter output -->
 ```csharp
@@ -440,7 +440,7 @@ The converter reads a dereference's operand through its parentheses, so `*(p)` t
 A package-level global of **pointer type** whose address is taken — `var head *node` with `pp := &head` — is heap-boxed like any addressed global, yielding a **double box**: `ж<ж<node>> Ꮡhead`. Three rules make the classic linked-list walk (`for pp := &head; *pp != nil; pp = &(*pp).next { … *pp = n }`) faithful:
 
 1. **One star is ONE deref.** `*pp` on a `**T` yields a `*T` — a single `.Value`/`.ValueSlot` hop, never two. <!-- history: an older arm added an extra .Value per pointer depth, double-dereferencing every single-star of a double-pointer field; runtime mheap.go's specialsIter walk failed CS0029 in both assignment directions. --> A genuine `**pp` is two nested `StarExpr`s, each contributing its own hop. Likewise a *field read through an explicit single star* on a `**T` — `(*outer.ptr).Value` — keeps the base pointer-typed after one star, so normal pointer-base field handling supplies the remaining auto-deref: `(~(outer.ptr.Value)).Value`.
-2. **A deref whose *result* is still reference-like reads `ValueSlot`, not `Value`.** Go's `*pp` may legally yield nil (`*pp != nil` is the loop condition); only *dereferencing* that nil panics. golib's strict `Value` accessor nil-checks the slot, so a deref (or boxed-global property) producing a pointer/slice/map/chan/func/interface value routes through `ж<T>.ValueSlot` — the **identical real slot with no nil check** — and reads *and writes* both persist: `pp.ValueSlot = n` lands in the original global storage. A deref producing a plain **value** keeps the strict `Value` (a nil `*node` deref must panic, as in Go). The boxed global's ref-property follows the same split: `internal static ref ж<node> head => ref Ꮡhead.ValueSlot;` for the pointer-typed global, `=> ref Ꮡg.Value;` for a value-typed one.
+2. **A deref whose *result* is still reference-like reads `ValueSlot`, not `Value`.** Go's `*pp` may legally yield nil (`*pp != nil` is the loop condition); only *dereferencing* that nil panics. golib's strict `Value` accessor nil-checks the slot, so a deref (or boxed-global property) producing a pointer/slice/map/chan/func/interface value routes through `ж<T>.ValueSlot` — the **identical real slot, without the check of the value it holds**; a `pp` that is itself nil has no slot, and panics there too — and reads *and writes* both persist: `pp.ValueSlot = n` lands in the original global storage. A deref producing a plain **value** keeps the strict `Value` (a nil `*node` deref must panic, as in Go). The boxed global's ref-property follows the same split: `internal static ref ж<node> head => ref Ꮡhead.ValueSlot;` for the pointer-typed global, `=> ref Ꮡg.Value;` for a value-typed one.
 3. **`&global` on an addressed global is the identity box, never a copy.** `&allm` (where `var allm *m` is boxed) emits `Ꮡallm` — the existing box — not `Ꮡ(allm)`, which would heap-allocate a *copy* and silently disconnect writes. And `&(*pprev).alllink` (address of a field behind one explicit star) peels the star and goes through the field-box accessor: `(pprev.ValueSlot).of(m.Ꮡalllink)` (rule 2 — `*pprev` yields a pointer).
 4. **`&p` of a pointer parameter or receiver boxes the parameter.** `func(head *node) { for pp := &head; … }` declares the variable at entry, `ref var head = ref heap(headʗp, out var Ꮡhead);`, in a declared function, a method and a function literal alike, so a store through `pp` re-points `head`. A parameter without a `&p` stays the pointer it arrives as. (Guarded by the `PointerParamAddressOf` behavioral test, whose `literals.go` holds the literals.)
 
@@ -573,7 +573,7 @@ var pʗ1 = p;
 
 A **pointer (or other inherently-heap) local** captured by a closure that takes its address needs the box too, but reaches it by a different route. A local of an *inherently heap-allocated* type — a pointer, slice, map, channel, interface, or func — is already a reference, so it normally gets **no** heap box (the `convertToHeapTypeDecl` path returns nothing for such types). But when one is captured by a closure that takes its address (`mToFlush := &node{…}; run(func(){ prev := &mToFlush; … *prev = mToFlush.next })`), the closure needs a *shared* box so writes through `&mToFlush` inside it reach the outer function's storage. The converter detects this as the same *box-ref* mark used above (an inherently-heap local whose address is taken inside a lambda), and for a box-ref local it emits the heap box even though the type is inherently heap — `ref var mToFlush = ref heap<ж<node>>(out var ᏑmToFlush)` — so the box `ᏑmToFlush` (a `ж<ж<node>>`, i.e. a `**node`) exists for the closure to reference. Without it the closure would emit `ᏑmToFlush` for `&mToFlush` against a never-declared box (CS0103); a same-function `&ptr` with **no** closure takes the `Ꮡ(ptr)` copy form (a copy is fine there — no shared storage is needed).
 
-Reading such a box needs care, because for a box-of-pointer the held value can legitimately be nil while the box itself is a real allocation. `Ꮡm` here is a `ж<ж<node>>` (a `**node`), so `Ꮡm.Value` reads the *held pointer value* — not a dereference of `Ꮡm` — and in Go reading `*(&p)` when `p` is a nil `*T`/slice/map yields the nil value, with no dereference and no panic. The strict `ж<T>.Value` getter (which panics on a null stored value by design, so a genuine `*p` on a nil pointer still throws) would wrongly panic on that read. So the converter emits the golib `ж<T>.ValueSlot` accessor for these box-of-pointer reads — identical to `.Value` but without the nil-pointer-dereference check, returning the *real* slot so reads and writes both persist (and unlike the retired `DerefOrNil`, which yielded a throwaway slot for a genuinely-nil box). `ValueSlot` is selected here for a box-ref **local** of inherently-heap type, and of `unsafe.Pointer`, a C# class whose nil is null too (a defined type over it is a struct and keeps `.Value`; behavioral row `NilUnsafePointerInClosures`); a deref'd pointer *parameter* reaches the same slot through `DerefOrNull()`, whose non-nil path IS `ValueSlot` — see [The THREE deref accessors of `ж<T>`](nil-and-zero-values.md#the-three-deref-accessors-of-жt--when-each-is-needed-and-how-the-converter-picks). The `heap(out …)` / `heap(target, out …)` helpers likewise return `ref pointer.ValueSlot`: a freshly allocated box is structurally non-nil, so the getter's nil check there is always spurious (identical to `.Value` for a value-type box; it just avoids a spurious panic when establishing the `ref var mToFlush = ref heap<ж<node>>(out var ᏑmToFlush)` alias). A genuine dereference of the held pointer (the second `.Value` in `ᏑmToFlush.ValueSlot.Value.v`) stays strict and still panics on nil — preserving Go's "panic ⇒ panic" semantics, and complementing the deliberate strict-`.Value` design at every genuine USE site. (Guarded by the `ClosureCapturedPointerAddress` behavioral test — a closure that takes the address of a captured pointer local, walks a linked list by reassigning *through* that address and mutating each node, with the outer function observing both the reassignment-to-nil and the persisted mutations, proving the box is shared rather than copied. Mirrors runtime's `trace.go` `mToFlush := allm; systemstack(func(){ prev := &mToFlush; … mToFlush = mToFlush.next })`, which failed CS0103.) <!-- ~4 CS0103 at the time. -->
+Reading such a box needs care, because for a box-of-pointer the held value can legitimately be nil while the box itself is a real allocation. `Ꮡm` here is a `ж<ж<node>>` (a `**node`), so `Ꮡm.Value` reads the *held pointer value* — not a dereference of `Ꮡm` — and in Go reading `*(&p)` when `p` is a nil `*T`/slice/map yields the nil value, with no dereference and no panic. The strict `ж<T>.Value` getter (which panics on a null stored value by design, so a genuine `*p` on a nil pointer still throws) would wrongly panic on that read. So the converter emits the golib `ж<T>.ValueSlot` accessor for these box-of-pointer reads — identical to `.Value` but without the check of the held value, returning the *real* slot so reads and writes both persist (and unlike the retired `DerefOrNil`, which yielded a throwaway slot for a genuinely-nil box). `ValueSlot` is selected here for a box-ref **local** of inherently-heap type, and of `unsafe.Pointer`, a C# class whose nil is null too (a defined type over it is a struct and keeps `.Value`; behavioral row `NilUnsafePointerInClosures`); a deref'd pointer *parameter* reaches the same slot through `DerefOrNull()`, whose non-nil path IS `ValueSlot` — see [The THREE deref accessors of `ж<T>`](nil-and-zero-values.md#the-three-deref-accessors-of-жt--when-each-is-needed-and-how-the-converter-picks). The `heap(out …)` / `heap(target, out …)` helpers likewise return `ref pointer.ValueSlot`: a freshly allocated box is structurally non-nil, so the getter's nil check there is always spurious (identical to `.Value` for a value-type box; it just avoids a spurious panic when establishing the `ref var mToFlush = ref heap<ж<node>>(out var ᏑmToFlush)` alias). A genuine dereference of the held pointer (the second `.Value` in `ᏑmToFlush.ValueSlot.Value.v`) stays strict and still panics on nil — preserving Go's "panic ⇒ panic" semantics, and complementing the deliberate strict-`.Value` design at every genuine USE site. (Guarded by the `ClosureCapturedPointerAddress` behavioral test — a closure that takes the address of a captured pointer local, walks a linked list by reassigning *through* that address and mutating each node, with the outer function observing both the reassignment-to-nil and the persisted mutations, proving the box is shared rather than copied. Mirrors runtime's `trace.go` `mToFlush := allm; systemstack(func(){ prev := &mToFlush; … mToFlush = mToFlush.next })`, which failed CS0103.) <!-- ~4 CS0103 at the time. -->
 
 A pointer-receiver method called **through a FIELD of such a boxed pointer local**, inside the closure, field-refs through the **held pointer**, not the box. The receiver of `c.flushGen.Store(…)` (runtime `mcache.go`'s `allocmcache`, inside `systemstack`) is taken via the &-machinery, and inside a lambda the box-ref address form substitutes the capturable box for the uncapturable ref-local alias. For a *value*-struct local (box `ж<T>`) and a deref'd pointer *parameter* (box `ж<T>` — the Go pointer itself) the bare box is the correct `.of()` receiver — but a boxed pointer LOCAL's box is `ж<ж<T>>`, one level above the `ж<T>` the field accessor projects from, and feeding it to `.of` fails inference (CS0411 — the one error that skip-cascaded every package behind `runtime` <!-- ~237 at the time -->). Such a base declines the bare-box form and falls through to the pointer-variable field arm, whose ident render reads the box the same way every other in-lambda value use does: `Ꮡc.ValueSlot.of(mcache.ᏑflushGen).Store(…)` — `.ValueSlot` because reading the held pointer out of the box must not nil-check (the dereference happens in `.of`, preserving panic semantics), and because that slot IS what the enclosing `ref var c = ref heap<ж<mcache>>(out var Ꮡc)` alias reads. When such a local is **named after its own type** (`gauge := newGauge()`), the accessor's owning-type name additionally qualifies with the package class (`Ꮡgauge.ValueSlot.of(main_package.gauge.Ꮡv)`): the enclosing `ж<gauge>`-declared local stays visible inside the lambda, so the bare type name binds the uncapturable ref-local (CS8175) with no identical-simple-name fallback — the declared type differs from the type name. (Guarded by the `ClosurePtrLocalFieldMethod` behavioral test — the `allocmcache` shape: a pointer local written inside a closure and immediately method-called through a value field, read back after the closure, plus the named-after-type variant; output-compared vs Go, proving the write-through and the field-method call both bind the one shared box.)
 
@@ -751,7 +751,7 @@ The nested `Ꮡf.of(Flag.Ꮡc).of(Counter.Ꮡn)` chain resolves each level throu
 
 This field-address routing applies only to **value** fields. When the field is itself a **pointer** — e.g. cpuProfile's `log *profBuf`, accessed as `cpuprof.log` where `cpuprof` is a heap-boxed global — its C# value is *already* a `ж<profBuf>` box, so a direct-ж method binds to it directly: `cpuprof.log.close()`. Taking the field's address (`Ꮡcpuprof.of(cpuProfile.Ꮡlog)`) would double-box to `ж<ж<profBuf>>` (CS1929). The heap-boxed-receiver routing recognizes that a field selector or indexed element whose own type is a Go pointer is already a box and skips the `&`-machinery for it. This discriminates a pointer *field* of a boxed global (already a box) from a deref'd pointer *parameter* (`s` in `s.Prev()`, a value alias whose box is `Ꮡs`): the latter is a bare identifier, not a selector/index, so it is correctly still routed through `Ꮡs`. The same exclusion applies when the pointer field is reached through a pointer **local** rather than a boxed global — `s := sl.mspan; s.gcmarkBits.bytep(…)` where `s` is a `*mspan` local — which otherwise routed through the pointer-local-field address path (`s.of(mspan.ᏑgcmarkBits)`); the field value `(~s).gcmarkBits` is already the `ж<gcBits>`. (Guarded by the `PointerFieldOfBoxedGlobal` behavioral test, covering both the boxed-global `cpuprof.log.write`/`.close` form and the pointer-local `s.log.push` form; runtime exercises both pervasively, e.g. `mspan.sweep`.)
 
-The same applies when the value field belongs to a **package global** rather than a receiver — `ctrl.total.Add(5)` where `var ctrl controller` and `total` is an atomic field. The method's box address goes through the field-address machinery, `Ꮡctrl.of(controller.Ꮡtotal).Add(5)`, not a bare `Ꮡ` prefix on `ctrl.total` (which would bind to the box variable `Ꮡctrl`, whose value type has no `total` member → CS1061). This is the form runtime uses pervasively for `gcController`, `sched`, `memstats`, etc. The **method call itself** triggers heap-boxing the global: when a pointer-receiver method is called on a (possibly nested) value field of a package value global, the escape pass marks that global address-taken so its box exists — the call site needs the box even when the global is never explicitly `&`-addressed elsewhere. This is gated on the method being ж-only (a pointer receiver): a same-package method known to be capture-mode, **or** any pointer-receiver method whose package's capture-mode set is not locally available — the latter covers cross-package atomic methods (`func (x *Uint32) Store`), which are likewise emitted with only a box receiver, so a plain value/ref of the field cannot bind them (CS1929). The walk to the global root bails at any pointer hop (a field reached through a pointer already has a real address and is handled by the pointer-local / receiver paths), so a receiver/parameter field such as `f.c` is never disturbed. (Guarded by the `AtomicValues` behavioral test's global-atomic-field case; runtime exercises this for `prof.signalLock`, `trace.seqlock`, `scavenge.gcPercentGoal`, etc.)
+The same applies when the value field belongs to a **package global** rather than a receiver — `ctrl.total.Add(5)` where `var ctrl controller` and `total` is a field of one of the runtime's own atomic types (for `sync/atomic` see [below](#a-syncatomic-method-takes-the-field-in-place)). The method's box address goes through the field-address machinery, `Ꮡctrl.of(controller.Ꮡtotal).Add(5)`, not a bare `Ꮡ` prefix on `ctrl.total` (which would bind to the box variable `Ꮡctrl`, whose value type has no `total` member → CS1061). This is the form runtime uses pervasively for `gcController`, `sched`, `memstats`, etc. The **method call itself** triggers heap-boxing the global: when a pointer-receiver method is called on a (possibly nested) value field of a package value global, the escape pass marks that global address-taken so its box exists — the call site needs the box even when the global is never explicitly `&`-addressed elsewhere. This is gated on the method being ж-only (a pointer receiver): a same-package method known to be capture-mode, **or** any pointer-receiver method whose package's capture-mode set is not locally available — the latter covers cross-package atomic methods (`func (x *Uint32) Store`), which are likewise emitted with only a box receiver, so a plain value/ref of the field cannot bind them (CS1929). The walk to the global root bails at any pointer hop (a field reached through a pointer already has a real address and is handled by the pointer-local / receiver paths), so a receiver/parameter field such as `f.c` is never disturbed. (Guarded by the `AtomicValues` behavioral test's global-atomic-field case; runtime exercises this for `prof.signalLock`, `trace.seqlock`, `scavenge.gcPercentGoal`, etc.)
 
 It also applies when the receiver is an **indexed element** of such a field — `trace.stackTab[i].dump()` (boxed global) — where the element's address goes through the box-field accessor: `Ꮡ(trace.stackTab, i).dump()` for a slice field, or `Ꮡtrace.of(T.ᏑstackTab).at<E>(i).dump()` for an array field. The same routing covers an indexed element of an array/slice reached through a **pointer** — `bh.Value[i].Load()`, where `bh` is a pointer and the element is an atomic value — emitted `bh.of(T.Ꮡval).at<E>(i).Load()`. This is gated on the called method being **direct-ж** (a box receiver): an ordinary `ref` method binds to an addressable element directly, so it is left as `container[i].method()` and only a direct-ж method (which truly needs the box) is routed — avoiding needless churn on the common case. (Guarded by the `IndexedElementDirectBoxMethod` behavioral test — a direct-ж method on an array-element-through-a-pointer-parameter, with mutation persistence verified; runtime hits this on `mprof`'s `bh.Value[i].Load()`/`.StoreNoWB()`.)
 
@@ -824,6 +824,27 @@ emission. -->
 The bare-ident-base exclusion above holds **only for `ref` methods** (which bind on the addressable value alias directly). A **direct-ж** (box-receiver) method — `func (s *scavengeIndex) find(…)` and the like, emitted with a `ж<T>` receiver — needs the *box*, so calling it on a value field-chain rooted at a deref-aliased pointer **parameter or (direct-ж) receiver** is `CS1929`: `Δp.scav.index.find(force)` (root `p`, a `*pageAlloc` receiver), `mp.trace.seqlock.Load()` (root `mp`, a `*m` parameter), `h.userArena.readyList.remove(s)`. These are routed through the box-field accessor too — `Ꮡp.of(pageAlloc.Ꮡscav).of(pageAlloc_scav.Ꮡindex).find(force)` — never a `Ꮡ(value)` copy (which would lose an atomic write). The `&`-machinery recurses through the value field-chain to the param/receiver box: `&Δp.scav.index` builds `Ꮡp.of(…).of(…)`, where the box base is the **raw** parameter name (`Ꮡp`, not the shadow-renamed `ᏑΔp` — a deref param `p`→`Δp` is `ref var Δp = ref Ꮡp.DerefOrNull()`, box `Ꮡp`). The routing is gated to direct-ж so a `ref` method on the same chain keeps binding directly (no churn); a receiver root additionally requires the *enclosing* method to be direct-ж (only then does its receiver box `Ꮡrecv` exist). (Guarded by the `FieldChainBoxReceiver` behavioral test — a direct-ж method on a value field-chain rooted at a pointer parameter and at a direct-ж receiver, both with write-through verified; runtime exercises this pervasively for `scavengeIndex`/`mSpanList`/`timers` methods and `m.trace` atomic fields.)
 
 For the **receiver-root** case, the enclosing method only *becomes* direct-ж through the capture-mode pre-pass's transitive fixpoint: a pointer-receiver method that calls a direct-ж method on a value field-chain of its own receiver — `func (p *pageAlloc) free(…) { … p.scav.index.free(…) }` — is promoted to direct-ж so its receiver box `Ꮡp` exists for the routing above. This detection walks the **full** value field-chain `recvName.f1.…fn.method` (every hop a value, non-pointer field), not just one level: `p.scav.index.free(…)` roots `free` at the receiver `p` through two value fields (`scav`→`index`). A one-level chain (`b.u.Load()` on an embedded atomic) is the simplest case; the walk covers any depth. A pointer field anywhere in the chain stops the walk — that subexpression is already a box and roots the call elsewhere (the pointer-field paths above), so it must not trigger promotion. The promotion is transitive: once `pageAlloc.free` is direct-ж, its caller `func (h *mheap) freeSpanLocked(…) { … h.pages.free(…) }` is in turn promoted (it calls a direct-ж method on `h.pages`), and so on up the call graph until a root holding the value through a real box/pointer. (The multi-level receiver-root promotion is covered by the `FieldChainBoxReceiver` test's `deep.bumpDeep` case — `d.mid.c.inc()`, a direct-ж `inc` on a two-level value field-chain of a receiver with no other direct-ж trigger, write-through verified; runtime exercises it on `pageAlloc.free`/`freeSpanLocked`.)
+
+### A `sync/atomic` method takes the field in place
+
+The methods of `sync/atomic`'s `Bool`, `Int32`, `Int64`, `Uint32`, `Uint64`, `Uintptr` and `Value` have a second form that takes the value by `ref`, and none of them keeps its receiver. So a call of one on a field needs no address object: it is written as in Go, and works on the field itself.
+
+<!-- source: src/tests/Behavioral/AtomicFieldInPlace/main.go:58-60 -->
+```go
+func (s *server) hit() int64          { return s.stats.hits.Add(1) }
+func (s *server) hitNext() int64      { return s.next.stats.hits.Add(1) }
+func through(s *server) int64         { return s.stats.hits.Add(1) }
+```
+<!-- source: src/tests/Behavioral/AtomicFieldInPlace/main.cs.target:64-66 -->
+```csharp
+internal static int64 hit(this ж<server> Ꮡs) { return Ꮡs.stats.hits.Add(1); }
+internal static int64 hitNext(this ref server s) { return s.next.stats.hits.Add(1); }
+internal static int64 through(ж<server> s) { return s.stats.hits.Add(1); }
+```
+
+The field may hang off a pointer (a receiver, a parameter, a local, a field or a call result) or a package variable, through any number of direct value fields. The first field is the generated property on the pointer, which answers it at Go's offset even where the pointer points into C memory. The rest of the path uses the C# layout of the struct values it goes through, so one with a managed field in it (a string, a pointer, a map) keeps the address object: `Ꮡs.Ꮡmixed.Ꮡuses.Add(1)`. A receiver or a parameter is read through its ref alias, `rw.readerCount.Add(1)`, when its own struct has no managed field.
+
+The object also stays for a local struct variable, a slice or array element and a promoted field; for a method value and for a `go` or `defer` of the method, which outlive the statement; and for `atomic.Pointer[T]`. `Mutex` takes the field in place only behind a receiver or a pointer parameter, because `Lock` can park. (Guarded by the `AtomicFieldInPlace` behavioral test and by `TestAtomicFieldCallTakesTheFieldInPlace`.)
 
 ## `unsafe.Alignof` / `unsafe.Offsetof` name a TYPE, resolved through `go/types`
 Go defines `Sizeof`, `Alignof` and `Offsetof` against the **static type** of their operand — and never
@@ -1284,7 +1305,39 @@ internal static uintptr int32Hash(uint32 iʗp, uintptr seed) {
 }
 ```
 
-Boundaries, each guarded in `syscallFunnelSet_test.go`: a BARE `f(unsafe.Pointer(&x))` argument is not bridged (the Pointer retains its box through the call) and records nothing; a package-level variable's box is a static field and records nothing; an outer CONVERSION (`n := uintptr(noescape(unsafe.Pointer(&i)))`, runtime's `stdcallN` / `mstart0` shape) records nothing, because a stored number is outside the class — a KeepAlive after the store would hold the box exactly as far as the store. The drain is per STATEMENT: a box named inside an `if` condition is kept alive by the first statement after the call (inside the body or after the `if` — a use on any path after the call keeps the local live at it); a `for` INIT/POST clause, emitted inside the C# header where no statement can follow, is refused by name (`rejectForClauseKeepAlive`), as a deferred or spawned call is (the contract is statement-scoped and a `defer` runs at unwind); a function literal converts its body against an EMPTY pending list and restores the enclosing statement's afterwards, so a box the enclosing call named before its literal argument was converted is never drained inside the lambda. `src/archived/scripts/syscall-keepalive-census.ps1` (archived; no gate runs it) walks the converted emission: every captured temp has exactly one KeepAlive (arm 1), hand-own pointer arguments are held across their call (arm 2), and no raw pointer-derived funnel argument remains (arm 3) <!-- arm 3 was red on the pre-cut darwin emission, which had never been through the funnel path: RED 104 -->.
+Boundaries, each guarded in `syscallFunnelSet_test.go`: a BARE `f(unsafe.Pointer(&x))` argument is not bridged (the Pointer retains its box through the call) and records nothing; a package-level variable's box is a static field and records nothing; an outer CONVERSION (`n := uintptr(noescape(unsafe.Pointer(&i)))`, runtime's `stdcallN` / `mstart0` shape) records nothing, because a stored number is outside the class — a KeepAlive after the store would hold the box exactly as far as the store. The drain is per STATEMENT: a box named inside an `if` condition is kept alive by the first statement after the call (inside the body or after the `if` — a use on any path after the call keeps the local live at it); a box named in a `for` INIT clause is kept alive by the loop's body, and a POST clause that names one moves to the end of the body, where its KeepAlive follows it; a deferred or spawned funnel call is refused by name (the contract is statement-scoped and a `defer` runs at unwind); a function literal converts its body against an EMPTY pending list and restores the enclosing statement's afterwards, so a box the enclosing call named before its literal argument was converted is never drained inside the lambda. `src/archived/scripts/syscall-keepalive-census.ps1` (archived; no gate runs it) walks the converted emission: every captured temp has exactly one KeepAlive (arm 1), hand-own pointer arguments are held across their call (arm 2), and no raw pointer-derived funnel argument remains (arm 3) <!-- arm 3 was red on the pre-cut darwin emission, which had never been through the funnel path: RED 104 -->.
+
+### A call of a function marked `//go:uintptrescapes` keeps its pointer arguments the same way
+
+Go gives a function its author marks `//go:uintptrescapes` the funnel's promise: what a `uintptr(unsafe.Pointer(p))` in the argument list names stays alive, and in its place, until the call returns. Windows' `(*syscall.Proc).Call` and `(*syscall.LazyProc).Call` carry the mark, and so do those of `golang.org/x/sys/windows`. `uintptrEscapesCalls.go` finds it in the callee's source, in any loaded package, as gc does: on the declaration that follows it, with or without a blank line between. The call converts as any other call does, with each pointer's box named and kept:
+
+```go
+p.Call(uintptr(unsafe.Pointer(&s[1])), 5)
+```
+
+<!-- source: src/tests/Behavioral/UintptrEscapesArguments/main.cs:146-148 -->
+```csharp
+    var ᴋ8 = Ꮡ(s, 1);
+    p.Call((uintptr)ᴋ8, 5);
+    System.GC.KeepAlive(ᴋ8);
+```
+
+A call that `defer` or `go` starts keeps the box in its thunk, which runs after the statement:
+
+<!-- source: src/tests/Behavioral/UintptrEscapesArguments/main.cs:271-272 -->
+```csharp
+    var ᴋ30 = Ꮡ(Ꮡs.ValueSlot, 0);
+    goǃ((ᴛ1, ᴛ2) => { signal(ᴛ1, ᴛ2, 30); System.GC.KeepAlive(ᴋ30); }, done, (uintptr)ᴋ30);
+```
+
+Where no statement can stand before the call and after it, as in a `case` label or the initial value of a package variable, the expression itself keeps the box, through golib's `GoHeldPointer`: `Take` names it, and `Until` reads the name once the call has returned.
+
+<!-- source: src/tests/Behavioral/UintptrEscapesArguments/main.cs:92 -->
+```csharp
+internal static uintptr earlyValue = global::go.golib.GoHeldPointer.Until(call((uintptr)global::go.golib.GoHeldPointer.Take(Ꮡ(early, 1), out var ᴋ0), 34), ᴋ0);
+```
+
+**Limits.** A call through a func value, a method value or an interface keeps nothing, and neither does `f(words...)` with numbers taken earlier: Go promises nothing there either. Guards: rows `UintptrEscapesArguments` and, on Windows, `WindowsProcCallBuffers`; `uintptrEscapesCalls_test.go`.
 
 **The address of a pointer variable is the variable's box, never the address of the .NET reference.** A Windows function that returns a structure stores its address in a pointer of the caller: `var p *T` and `uintptr(unsafe.Pointer(&p))`. In an argument of a funnel function, and of `Call` on a `Proc` or `LazyProc` of `syscall` and `golang.org/x/sys/windows`, the conversion is emitted as the box (`markSystemCallPointers`), as it is for every other pointee. The box's number is a token, because a pointer has no address in .NET, and `NativeStructMarshal.CallDeep` resolves it: the function writes a word of a copy, and a changed word becomes a pointer to native memory in the variable. Anywhere else `unsafe.Pointer(&p)` stays `@unsafe.Pointer.FromBox(Ꮡp)`, whose number is where the reference lies at that moment, and so does an address taken into a variable before the call.
 
@@ -1580,7 +1633,7 @@ returned, the target of a tuple assignment, any other word into a map, a channel
 the first word of a struct or an array, read or written. It is emitted as the conversion of any other pointer is, and golib
 answers a pointer to the variable, through which `LoadWord`, `StoreWord` and the atomic functions read and write it:
 
-<!-- source: src/tests/Behavioral/UnsafePointerKeptSlot/main.cs.target:229-230 -->
+<!-- source: src/tests/Behavioral/UnsafePointerKeptSlot/main.cs.target:225-226 -->
 ```csharp
         var a = @unsafe.Pointer.To<@unsafe.Pointer>(@unsafe.Pointer.FromBox(Ꮡp));
         @unsafe.Pointer.StoreWord(a, @unsafe.Pointer.FromPinnedBox(Ꮡy));
@@ -2436,7 +2489,10 @@ interface variable as Go's two words. An interface here is one object reference,
 first read. golib's `InterfaceHeaderBox` serves `Reinterpret<I, H>` when `I` is an interface and `H` has exactly two
 non-blank fields, both `unsafe.Pointer` (or one of the two shapes below), with any blank an EMPTY array
 (protoreflect's `_ [0]any`), so the words sit at offsets 0 and 8. Go's own typed shapes (`abi.EmptyInterface`, runtime's `eface`) are not that shape and keep
-their emission. It materializes the header from the live interface on each access:
+their emission. It builds the header from the live interface, and again when the interface holds another value. A read of
+an interface that has not changed writes nothing and takes no lock, since any number of goroutines may read one header
+(xsync's `MapOf`); so it is with every such view of an interface, a `reflect.Value`, a slice or a string (golib's
+`HeaderViewBox`):
 
 - **Type** is an `unsafe.Pointer` to the canonical `*abi.Type` of the dynamic type, the descriptor `reflect.TypeOf`
   hands out, so one type has one word and `unpackEFace(x).rtype == unpackEFace(reflect.TypeOf(x)).data`, by `==`
@@ -2445,8 +2501,8 @@ their emission. It materializes the header from the live interface on each acces
 - **Data** of a Go pointer is the pointer, the box; reflect's `Type` holds its `*rtype` through an adapter, and the
   word is the `*rtype`, not the adapter. A named pointer type (`type P *T`) is a pointer too: it is emitted as a
   generated struct over the `ж<T>` box, and its Data is the box the struct holds, nil for P's nil, so
-  `unpackEFace(P(p)).data == unsafe.Pointer(p)` as in Go. Every other dynamic type reads a pointer to a fresh box
-  holding a copy. Go's word for a live `struct{ P *T }` or `[1]*T` is the P. Here it is the copy's address too, and the
+  `unpackEFace(P(p)).data == unsafe.Pointer(p)` as in Go. Every other dynamic type reads a pointer to a box
+  holding a copy, one box while the pointer to the header and the value are the same. Go's word for a live `struct{ P *T }` or `[1]*T` is the P. Here it is the copy's address too, and the
   copy remembers the P (`InterfaceHeaders.OnePointerIn`): a program that keeps the word in a variable and loads a pointer
   through that variable's address, `*(*unsafe.Pointer)(unsafe.Pointer(&word))`, gets the P (`Pointer.LoadWord`), which is
   json-iterator's read wherever reflect2's `LikePtr` answers true. The P packed as Data under such a type is the value
@@ -2486,8 +2542,8 @@ implement the interface are refused by name. The limits are in
 [Known issues](../KnownIssues.md#an-interfaces-type-and-data-words-through-unsafe-have-four-limits).
 
 A FIELD store, `e.rtype = r; e.data = d` (reflect2's `packEFace`), commits too. The converter follows the assignment with
-`global::go.golib.HeaderStore.Commit(e);` (`headerStore.go`) when the pointer's struct is an interface header the package
-being converted views an interface through somewhere; a pointer that is no variable, `(*eface)(unsafe.Pointer(&i)).data = d`,
+`global::go.golib.HeaderStore.Commit(e);` (`headerStore.go`) when the pointer's struct has the shape of an interface header and the package
+being converted, or the one that declares the struct, converts an `unsafe.Pointer` to a pointer to it somewhere; a pointer that is no variable, `(*eface)(unsafe.Pointer(&i)).data = d`,
 is read once into a temporary, after the calls that Go runs before it. A pointer of a defined type, `(*pp).data` and a field promoted through an embedded header
 pointer commit the same way. The store through a field's address, one in a `for` clause, which has no room for the
 commit, and one beside a target that may be the interface itself, which the commit would overwrite
@@ -3573,8 +3629,61 @@ underlying type is a pointer as the pointer struct the StarExpr arm emits for `t
 `namedPointerToNamedPointer` (convCallExpr.go) renders a conversion between two named pointer types over one
 pointer type as `new Target((ж<T>)operand)`; and go2cs-gen's pointer struct converts to its box, to `uintptr` and to
 `void*` with `value.m_value`, a null box for a nil `P`, so it reaches `unsafe.Pointer` and `uintptr` as 0, as in Go.
-A GENERIC named pointer type (`type G[T any] *T`) is refused by name, `GO2CS2022`, because its struct takes no type
-parameters ([known issue](../KnownIssues.md#generic-named-pointer-refused)). <!-- history: P5-DEFINED-NAMEDPTR,
+
+**A named pointer type with type parameters** is the same struct with the same parameters and constraints, and so is a
+defined type over an instantiation of one. Go's `type ref[T any] *T`, `type pairRef ref[pair]` and
+`type again[T any] ref[T]`:
+
+<!-- source: src/tests/Behavioral/GenericNamedPointers/main.cs:12-15 -->
+```csharp
+partial struct @ref<T> /*ж<T>*/;
+
+partial struct pairRef /*ж<pair>*/;
+partial struct again<T> /*ж<T>*/;
+```
+
+A field of the pointee is reached as through any named pointer, `pr.a = 7`. The one form that is not is a pointer type over its
+own type parameter: the fields of `again<pair>` are those of the type argument, which go2cs-gen does not see at the
+declaration, so the converter writes `ag.Value.b = 9` for Go's `ag.b = 9` (`pointsToOwnTypeParam`, fieldAccess.go).
+
+A pointer type that a generic function or method declares takes the function's type parameters, as every other local type
+does, whether it names them or not: in Go, `ptr` of `func local[T any]() any { type ptr *int; … }` is a type of its own for
+each instantiation, and `%T` prints `main.ptr[int]`.
+
+<!-- source: src/tests/Behavioral/GenericNamedPointers/main.cs:69-73 -->
+```csharp
+internal partial struct local_ptr<T> /*ж<nint>*/;
+
+internal static any local<T>() {
+    return (local_ptr<T>)nil;
+}
+```
+
+A pointer type over an unnamed struct gives the struct a C# name and the parameters it uses, and a value written out in the
+same package names it. Go's `type entry[K comparable, V any] *struct{ Key K; Val V }`, and a use:
+
+<!-- source: src/tests/Behavioral/GenericNamedPointers/unnamed.cs:7-12 -->
+```csharp
+    partial struct Δtype<K, V> /*dyn*/ {
+        public K Key;
+        public V Val;
+    }
+
+partial struct entry<K, V> /*ж<Δtype<K, V>>*/;
+```
+
+<!-- source: src/tests/Behavioral/GenericNamedPointers/unnamed.cs:109 -->
+```csharp
+    var q = new entry<nint, nint>(Ꮡ(new Δtype<nint, nint>(3, 4)));
+```
+
+Two such types whose structs differ only in the names of the parameters share one, as they do in Go
+(`collectGenericPointerStructs`, genericStructLift.go). [What does not convert or build](../KnownIssues.md#an-anonymous-struct-or-interface-over-a-type-parameter-is-refused)
+is a known issue.
+
+(Guarded by the `GenericNamedPointers` behavioral test, output-compared vs `go run`, with pointers of another package, and by
+`TestGenericNamedPointersDeclareTheirTypeParameters` and `TestGenericPointersOverAnUnnamedStruct`.) <!-- 2026-12-27 (P1,
+#150): GO2CS2022 refused these until go2cs 1.26.12.2; the code is retired. history of the non-generic form: P5-DEFINED-NAMEDPTR,
 2026-12-08 (COORD ruling 20261208T153623Z, option A, the class wrapper of the underlying pointer's shape). Before
 it the converter emitted `partial struct P2 /*P*/;`, a struct holding P's class, and the build read CS0019 (`??` on
 P2), CS1061 (field A on P2) and CS0030 (P2 to ж<pair>, and between P and P2). The nil-safe outbound operator was
@@ -4070,9 +4179,13 @@ collision-named field.
   length and capacity golib answers with a pointer to the slice variable's own word, `SliceWordBox`, so there is nothing to
   commit, and `(*int)(unsafe.Add(unsafe.Pointer(&b), 8))` is the same pointer. golib's slice keeps `Data` as a reference and
   its string keeps the length as an `int`, so the address of either is that of the header box's copy, and a store through it is
-  lost. So is one that a generic function makes through the header pointer as a `*T`. The conversion warns where the address is
-  taken and where the pointer is handed over, when the package, or the one that declares the struct, views a slice or string
-  through that struct (`GO2CS2029`, `reportLostHeaderStores`). A view made only in a third package is not found. Reflection
+  lost. The conversion warns where the address is
+  taken, when the package, or the one that declares the struct, views a slice or string
+  through that struct (`GO2CS2029`, `reportLostHeaderStores`). A view made only in a third package is not found. Generic code
+  may be handed such a pointer as a `*T`, so its store `*p = v` is `assign(p, v)` where the type set of `T` holds
+  more than numbers, strings and bools (`mayBeViewedTypeParam`), and `*a, *b = *b, *a` is `swap(a, b)`: both
+  are plain stores for a pointer that views nothing. A `range` or a `select` that stores into `*h` or `e.data` tells golib in
+  the same words, first in the loop's or the case's body. Reflection
   stores through `IGoReflectBox.WriteBoxSlot`, which tells the header box.
 
   A header struct declared over another named type of the program (`type H reflect.SliceHeader`) has no header view:

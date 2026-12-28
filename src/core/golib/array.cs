@@ -157,7 +157,7 @@ internal static class GoArrayElement<T>
 [Serializable]
 [System.Diagnostics.DebuggerDisplay("len = {Length}")]
 [System.Diagnostics.DebuggerTypeProxy(typeof(array<>.DebugView))]
-public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>, IEquatable<IArray>, IGoZeroShaped, IGoEquatable, IGoValueAssign<array<T>>, IUnsizedArray, IGoArrayStorage<array<T>, T>
+public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>, IEquatable<IArray>, IEquatable<array<T>>, IGoZeroShaped, IGoEquatable, IGoValueAssign<array<T>>, IUnsizedArray, IGoArrayStorage<array<T>, T>
 {
     // A default array (no constructor ran) has no backing at all, where every array the conversion builds has one,
     // even an empty [0]T. Reflection reads that as "no length was recorded" rather than as length 0.

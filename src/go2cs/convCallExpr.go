@@ -308,6 +308,15 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 		return rendered
 	}
 
+	// A call to a function declared //go:uintptrescapes keeps what its pointer arguments name (uintptrEscapesCalls.go).
+	if rendered, ok := v.convUintptrEscapesCall(callExpr, context); ok {
+		return rendered
+	}
+
+	if rendered, ok := v.convHeldPointerArg(callExpr, context); ok {
+		return rendered
+	}
+
 	// The call's `)` bounds the comments its argument list writes after its last argument (convExprList).
 	firstArg := token.NoPos
 
@@ -1126,6 +1135,11 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 
 					// An unnamed struct has the methods of what it embeds: `Namer(struct{ Dog }{d})`.
 					if _, unnamed := types.Unalias(argType).(*types.Struct); declared || unnamed {
+						return fmt.Sprintf("((%s)%s)", targetTypeName, v.convertToInterfaceType(callTargetType, argType, ifaceOperandCopy(v.convExpr(arg, nil))))
+					}
+
+					// An unnamed struct has the methods of what it embeds, and may be another package's (foreignUnnamedStruct.go).
+					if st, ok := types.Unalias(argType).(*types.Struct); ok && !isEmptyStructType(st) {
 						return fmt.Sprintf("((%s)%s)", targetTypeName, v.convertToInterfaceType(callTargetType, argType, ifaceOperandCopy(v.convExpr(arg, nil))))
 					}
 				}
@@ -2438,9 +2452,11 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 			// is the walk holding both the parameter's type and the argument's index; convExprList
 			// consumes it. runtime's `sigprocmask(_SIG_SETMASK, &sigset_all, nil)` is the shape.
 			if paramHasArg && callExprContext != nil && callExprContext.nilArrayTypes != nil &&
-				v.identIsUniverseNilExpr(callExpr.Args[i]) &&
-				v.nilArrayPtrValueForTarget(params.At(i).Type()) != "" {
-				callExprContext.nilArrayTypes[i] = params.At(i).Type()
+				v.identIsUniverseNilExpr(callExpr.Args[i]) {
+				// A generic callee's `*[2]T` is the type that this call gives it: T has no meaning here.
+				if nilType := v.nilArgumentType(callExpr, i, params.At(i).Type()); v.nilArrayPtrValueForTarget(nilType) != "" {
+					callExprContext.nilArrayTypes[i] = nilType
+				}
 			}
 
 			if paramHasArg {
@@ -2491,9 +2507,11 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 					// renders golib's `nil`, which infers ᴛ1 as NilType and converts at the call; any other
 					// renders the typeless `default`, from which C# infers nothing (x/crypto ssh's `go
 					// a.SendRequest("hello", false, nil)`). unsafe.Pointer is cast too; it converts from NilType.
+					// A *T slot that goes to a `ref` parameter is cast as well: the thunk reads it through DerefOrNull, a method
+					// of the box, which NilType does not have (`defer store(nil, 1)`, CS0411).
 					_, pointerParam := deferParamType.Underlying().(*types.Pointer)
 
-					if !context.renderParams || !pointerParam {
+					if !context.renderParams || !pointerParam || refLoweredPositions[i] {
 						if tv, ok := v.info.Types[callExpr.Args[i]]; ok && tv.IsNil() {
 							if callExprContext.castArgToType == nil {
 								callExprContext.castArgToType = make(map[int]string)
@@ -4103,6 +4121,8 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 		if ident.Name == "recover" {
 			if site, ok := packageRecoverForms[callExpr]; ok {
 				switch site.form {
+				case recoverFormExported:
+					return fmt.Sprintf("%s(GoFrame.IsDeferredCall())", v.golibCall("recover"))
 				case recoverFormFlagged:
 					return fmt.Sprintf("%s(%s)", v.golibCall("recover"), site.local)
 				case recoverFormChecked:
@@ -7747,6 +7767,12 @@ func (v *Visitor) isConstructorCall(callExpr *ast.CallExpr) bool {
 		obj = v.info.ObjectOf(funExpr)
 	case *ast.SelectorExpr:
 		obj = v.info.ObjectOf(funExpr.Sel)
+	case *ast.IndexExpr, *ast.IndexListExpr:
+		// An instance of a generic named pointer type (`ref[int](&x)`, with `type ref[T any] *T`) constructs the
+		// pointer's struct, as `P(&x)` does.
+		tv, ok := v.info.Types[funExpr]
+
+		return ok && tv.IsType() && isNamedPointerType(tv.Type)
 	default:
 		return false
 	}
@@ -9982,6 +10008,11 @@ func (v *Visitor) namedPointerToNamedPointer(callExpr *ast.CallExpr, arg ast.Exp
 
 	if !ok || !types.Identical(targetPointer, argType.Underlying()) {
 		return "", false
+	}
+
+	// An instance is named from its type: targetTypeName has Go's brackets (`again[pair]`).
+	if targetType.TypeArgs().Len() > 0 {
+		targetTypeName = v.getCSharpTypeName(targetType)
 	}
 
 	return fmt.Sprintf("new %s((%s)%s)", targetTypeName, v.getCSharpTypeName(targetPointer), v.convExpr(arg, nil)), true

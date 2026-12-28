@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"reflect"
+	"sync"
 	"unsafe"
 )
 
@@ -228,6 +229,81 @@ func oneMap() {
 	}
 }
 
+type numbered struct {
+	typ  uintptr
+	word unsafe.Pointer
+}
+
+// four reads one view in four goroutines at once, and tells how many reads were right.
+func four(name string, right func() bool) {
+	var group sync.WaitGroup
+	var counts [4]int
+	start := make(chan struct{})
+
+	for g := range counts {
+		group.Add(1)
+		go func() {
+			defer group.Done()
+			<-start
+			for range 5000 {
+				if right() {
+					counts[g]++
+				}
+			}
+		}()
+	}
+
+	close(start)
+	group.Wait()
+	fmt.Println(name, counts)
+}
+
+// A hasher as xsync's MapOf makes one: every goroutine that uses the map reads the header of the one key.
+func hasher[K comparable](key K) func() uintptr {
+	var k any = key
+	i := (*numbered)(unsafe.Pointer(&k))
+	return func() uintptr { return i.typ }
+}
+
+// A read of a header that is only a read, by several goroutines.
+func readers() {
+	hash := hasher("key")
+	want := hash()
+	four("xsync", func() bool { return hash() == want && want != 0 })
+
+	var v any = 42
+	words := (*iface)(unsafe.Pointer(&v))
+	four("interface", func() bool { return words.typ != nil && *(*int)(words.ptr) == 42 })
+	pair := (*[2]unsafe.Pointer)(unsafe.Pointer(&v))
+	four("two words", func() bool { return pair[0] == words.typ && *(*int)(pair[1]) == 42 })
+	fmt.Println(words.ptr == words.ptr, pair[1] == pair[1])
+
+	value := reflect.ValueOf("text")
+	four("Value", func() bool { return *(*string)(wordOf(&value)) == "text" })
+	ofValue := (*iface)(unsafe.Pointer(&value))
+	four("one view of a Value", func() bool { return ofValue.typ != nil && *(*string)(ofValue.ptr) == "text" })
+
+	b, s := []byte("0123456789"), "0123456789"
+	for i := range 3 {
+		b, s = b[1:], s[1:]
+		data, text := uintptr(unsafe.Pointer(&b[0])), uintptr(unsafe.Pointer(unsafe.StringData(s)))
+		ofSlice := (*reflect.SliceHeader)(unsafe.Pointer(&b))
+		four("slice", func() bool { return ofSlice.Data == data && ofSlice.Len == 9-i })
+		first := (*reflect.StringHeader)(unsafe.Pointer(&b))
+		four("slice's first words", func() bool { return first.Data == data && first.Len == 9-i })
+		ofString := (*reflect.StringHeader)(unsafe.Pointer(&s))
+		four("string", func() bool { return ofString.Data == text && ofString.Len == 9-i })
+	}
+
+	header := struct {
+		data     *byte
+		len, cap int
+	}{&b[0], 3, 5}
+	of := (*[]byte)(unsafe.Pointer(&header))
+	four("slice of a header", func() bool { return len(*of) == 3 && cap(*of) == 5 && (*of)[2] == '5' })
+	four("string of a slice", func() bool { return text(unsafe.Pointer(&b)) == "3456789" })
+}
+
 func main() {
 	firstWords()
 	numbers()
@@ -237,4 +313,5 @@ func main() {
 	containers()
 	slices()
 	pointers()
+	readers()
 }

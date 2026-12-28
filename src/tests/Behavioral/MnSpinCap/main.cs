@@ -30,13 +30,13 @@ internal static void spinner(this ж<arm> Ꮡa) { GoFrame ᒐ = default; try {
     ᐸꟷ(a.start);
 
     int64 n = default;
-    while (!Ꮡa.Ꮡstop.Load()) {
+    while (!Ꮡa.stop.Load()) {
         n++;
         if (!pure) {
             runtime.Gosched();
         }
     }
-    Ꮡa.Ꮡspins.Add(n);
+    Ꮡa.spins.Add(n);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void waker(this ж<arm> Ꮡa) { GoFrame ᒐ = default; try {
@@ -53,8 +53,8 @@ internal static void sleeper(this ж<arm> Ꮡa) { GoFrame ᒐ = default; try {
 
     defer(Ꮡa.Ꮡdone.Done, ref ᒐ);
     nint v = ᐸꟷ(a.wake);
-    Ꮡa.Ꮡgot.Store((int64)v);
-    Ꮡa.Ꮡstop.Store(true);
+    Ꮡa.got.Store((int64)v);
+    Ꮡa.stop.Store(true);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static partial void main() {
@@ -86,13 +86,13 @@ internal static partial void main() {
     var elapsed = time.Since(began);
 
     fmt.Println("spinners beyond the P count:", spinners > procs);
-    fmt.Println("the sleeper received:", a.Ꮡgot.Load());
-    fmt.Println("every spinner stopped:", a.Ꮡstop.Load());
-    fmt.Println("the spinners ran:", a.Ꮡspins.Load() > 0);
+    fmt.Println("the sleeper received:", a.got.Load());
+    fmt.Println("every spinner stopped:", a.stop.Load());
+    fmt.Println("the spinners ran:", a.spins.Load() > 0);
 
     if (os.Getenv("MN_SPIN_READING") == "1"u8) {
         var evalᴛ1 = elapsed.Microseconds();
-        var evalᴛ2 = a.Ꮡspins.Load();
+        var evalᴛ2 = a.spins.Load();
         fmt.Fprintf(new os.FileжWriter(os.Stderr), "reading: procs=%d spinners=%d elapsed_ms=%.1f spins=%d\n"u8,
             procs, spinners, (float64)evalᴛ1 / 1000D, evalᴛ2);
     }

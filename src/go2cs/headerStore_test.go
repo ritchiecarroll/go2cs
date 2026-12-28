@@ -286,6 +286,23 @@ func order(es []*eface, a []int)                 { a[next()], es[0].rtype = next
 func moved(e, o *eface, d unsafe.Pointer)        { e.data, e = d, o }
 func beside(e *eface, d unsafe.Pointer) (r error) { e.data, r = d, nil; return r }
 func itself(e *eface, i *interface{}, o interface{}) { e.rtype, *i = nil, o }
+func ranged(e *eface, ds []unsafe.Pointer, es chan eface) {
+	for _, e.data = range ds {
+	}
+	for *e = range es {
+	}
+}
+func recv(e *eface, ds chan unsafe.Pointer, es chan eface) {
+	select {
+	case e.data = <-ds:
+	case *e = <-es:
+	}
+}
+
+// The view is made from a pointer to an interface, and only here.
+type viaPtr struct{ rtype, data unsafe.Pointer }
+
+func ofPtr(i *interface{}, d unsafe.Pointer) { v := (*viaPtr)(unsafe.Pointer(i)); v.data = d }
 
 type efacePtr *eface
 type holder struct{ *eface }
@@ -308,6 +325,9 @@ func main() {
 	moved(e, e, nil)
 	beside(e, nil)
 	itself(e, &i, nil)
+	ranged(e, nil, nil)
+	recv(e, nil, nil)
+	ofPtr(&i, nil)
 	var f error
 	face(f, nil)
 	unnamed(f, nil, nil)
@@ -336,6 +356,9 @@ func main() {
 		"moved":   {"var headerᴛ1 = e;", "(headerᴛ1.data, e) = (d, o);", commit + "headerᴛ1);"},
 		"beside":  {"(e.data, r) = (d, ", commit + "e);"},
 		"embed":   {"var headerᴛ1 = w.eface;", "headerᴛ1.Value.data = d;", commit + "headerᴛ1);"},
+		"ranged":  {"foreach (", "e.data = vᴛ1; " + commit + "e);", "foreach (", headerStoreClass + ".Store(e, iᴛ1);"},
+		"recv":    {"(out e.data)", commit + "e);", "(out var eᴛ1)", headerStoreClass + ".Store(e, eᴛ1);"},
+		"ofPtr":   {"v.data = d;", commit + "v);"},
 	} {
 		body := funcBody(t, mainCs, " "+name+"(")
 		rest := body
@@ -588,8 +611,8 @@ func Wrap(b *[]byte) Wrapper { return Wrapper{(*hidden)(unsafe.Pointer(b))} }
 		t.Fatalf("conversion failed: %v\nstderr:\n%s", err, stderr.String())
 	}
 
-	warnings := regexp.MustCompile(`repro\.go\((\d+),\d+\): warning GO2CS2029: a store (?:through &|by range or select to |to |that a generic function makes through |in a for clause to )([^\n]*?) (?:does not reach|may be lost)`).FindAllStringSubmatch(stderr.String(), -1)
-	want := []string{"31 h.Data", "33 (*reflect.StringHeader)(unsafe.Pointer(b)).Len", "47 *h", "50 *h", "65 e.data", "67 e.rtype", "67 e.data", "76 w.Len", "96 v.h", "102 d.Len", "103 v.h.Data", "118 h", "128 e.data", "129 e.rtype", "130 e.data"}
+	warnings := regexp.MustCompile(`repro\.go\((\d+),\d+\): warning GO2CS2029: a store (?:through &|to |in a for clause to )([^\n]*?) (?:does not reach|may be lost)`).FindAllStringSubmatch(stderr.String(), -1)
+	want := []string{"31 h.Data", "33 (*reflect.StringHeader)(unsafe.Pointer(b)).Len", "65 e.data", "67 e.rtype", "67 e.data", "76 w.Len", "102 d.Len", "103 v.h.Data", "128 e.data", "129 e.rtype", "130 e.data"}
 
 	for i := range warnings {
 		if got := warnings[i][1] + " " + warnings[i][2]; i >= len(want) || got != want[i] {
@@ -713,6 +736,23 @@ func element(p **int32)                   { **p = 3 }
 func struct2(p *[]struct{ a, b unsafe.Pointer }) { *p = nil }
 func param(p **int32, v *int32) int32     { *p = (v); return *v }
 
+type holder[T any] struct{ p *T }
+
+func Generic[T any](g *T, v T)            { *g = v }
+func Exchange[T any](a, b *T)             { *a, *b = *b, *a }
+func Pair[T any](a, b *T, v, w T)         { *a, *b = v, w }
+func Number[T int | float64](k *T, v T)   { *k = v }
+func (h holder[T]) set(v T)               { *h.p = v }
+func viewed[T any](u *T, v T)             { *u = v }
+func plain[T any](l *T, v T)              { *l = v }
+
+func hand(p unsafe.Pointer) (n int) {
+	viewed(cast(p), nil)
+	viewed(&n, 1)
+	plain(&n, 1)
+	return n
+}
+
 func main() {}
 `)
 
@@ -721,14 +761,20 @@ func main() {}
 		"HeaderStore.AppendSlot(@unsafe.Pointer.To<slice<word>>(p), v)",
 		"(ж<int32> pᴛ2, n) = (default, 1)",
 		"HeaderStore.StoreSlot(p, Ꮡv)",
+		" assign(g, v)",
+		" swap(a, b)",
+		" assign(aᴛ1, aᴛ2)",
+		" assign(h.p, v)",
+		" assign(u, v)",
+		"plain<T>(ref T l, T v)",
 	} {
 		if !strings.Contains(mainCs, want) {
 			t.Errorf("no %q in:\n%s", want, mainCs)
 		}
 	}
 
-	if count := strings.Count(mainCs, "StoreSlot"); count != 3 {
-		t.Errorf("%d committing stores, want 3 in:\n%s", count, mainCs)
+	if count := strings.Count(mainCs, "StoreSlot") + strings.Count(mainCs, " assign(") - strings.Count(mainCs, " assign(ref "); count != 8 {
+		t.Errorf("%d committing stores, want 8 in:\n%s", count, mainCs)
 	}
 }
 
@@ -743,6 +789,8 @@ func TestPointerWordStoreThatCannotCommitIsWarned(t *testing.T) {
 import (
 	"reflect"
 	"unsafe"
+
+	"example/repro/lib"
 )
 
 type word struct{ p unsafe.Pointer }
@@ -763,19 +811,24 @@ func plain(p **int64, q *[]string)  { generic(p, nil); grow(q, ""); reflect.Valu
 
 func stores(p, s unsafe.Pointer, other func(**int32)) {
 	vp, sp := (**int32)(p), (*[]word)(s)
-	generic(vp, nil) // want
+	generic(vp, nil)
+	lib.Each(vp, nil)
+	lib.Every(nil, vp)
+	lib.Set(vp, nil)
 	grow(sp, word{}) // want
-	over(vp)         // want
+	over(vp)
+	lib.Over(vp) // want
 	other(vp)        // want
 	reflect.ValueOf(vp)
-	for _, *vp = range []*int32{nil} { // want
+	for _, *vp = range []*int32{nil} {
 	}
 	(*sp)[0] = word{} // want
-	copy(*sp, nil)    // want
-	h := holder[*int32]{1, vp}       // want
-	_ = holder[*int32]{n: 1, p: vp}  // want
-	_ = list[*int32]{vp}             // want
-	h.p = vp                         // want
+	copy(*sp, []word{}) // want
+	lib.Fill(*sp, word{}) // want
+	h := holder[*int32]{1, vp}
+	_ = lib.Holder[*int32]{P: vp}
+	_ = list[*int32]{vp}
+	h.p = vp
 	var held func(**int32, *int32) = generic
 	held(vp, nil) // want
 	instance := generic[*int32]
@@ -793,6 +846,23 @@ func stores(p, s unsafe.Pointer, other func(**int32)) {
 	*vp = nil
 	*sp = append(*sp, word{})
 }
+`,
+		"lib/lib.go": `package lib
+
+type Holder[T any] struct{ P *T }
+
+func Each[T any](p *T, vs []T) {
+	for _, *p = range vs {
+	}
+}
+
+func Every[T any](v T, ps ...*T) { *ps[0] = v }
+
+func Set[T any](p *T, v T) { *p = v }
+
+func Over[P ~**int32](p P) { *p = nil }
+
+func Fill[T any](s []T, v T) { s[0] = v }
 `,
 	})
 

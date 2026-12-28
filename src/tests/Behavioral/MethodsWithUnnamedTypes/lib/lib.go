@@ -78,3 +78,12 @@ type List []int
 func (l List) Len() int                                           { return len(l) }
 func (l List) Cap() int                                           { return cap(l) }
 func (l List) In(y interface{ Len() int }) interface{ Len() int } { return y }
+
+// Walker's method takes a function of an interface without a name.
+type Walker interface {
+	Walk(fn func(interface{ Close() error }) error) error
+}
+
+func Walk(w Walker) error {
+	return w.Walk(func(c interface{ Close() error }) error { return c.Close() })
+}

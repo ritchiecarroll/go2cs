@@ -253,6 +253,17 @@ _Expected output:_
 <!-- measured 2026-11-09 on linux-x64 with the go2cs dotnet tool 1.26.10.3, steps 1-4 end to end (bash forms):
      5 projects, build 0 warnings 0 errors, prints "hello from fatih/color" (user-facing docs audit). -->
 
+## Convert again after a change
+
+Change the Go program, run the same command again, and the C# in the output folder is brought up to date. The file
+`go2cs.outputs.lock` at the top of that folder says what go2cs wrote there; commit it to git together with the C#. With it go2cs sees
+what a person did in between. A converted file or project that you changed by hand is not lost: the new conversion takes its place, and
+your text is kept beside it as `main.cs.edited`. The C# of a Go file that you deleted or renamed is set aside as `main.cs.old`, so that no
+build takes it. The end of the run names both. C# files of your own in the same folder stay as they are.
+
+<!-- 2026-12-28 (C5; COORD's order): src/go2cs/outputsLock.go, staleOutputs.go; TestFileChangedByHandIsKept, TestCSharpOfARemovedGoFileIsSetAside,
+     TestSecondConversionWritesTheSameBytes. The first release after 1.26.12.2. An output with no such file is written over as before. -->
+
 ## Use a converted library from C#
 
 A library has no program to run. To use one, reference its converted project from a C# project. This makes a console

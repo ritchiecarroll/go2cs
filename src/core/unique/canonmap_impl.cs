@@ -41,6 +41,8 @@ using System.Collections.Generic;
 namespace go;
 
 using @unsafe = unsafe_package;
+using go.golib;
+using weak = weak_package;
 using go.sync;
 
 partial class unique_package
@@ -59,12 +61,22 @@ partial class unique_package
     // bits it gives over all 64, since the map reads the highest first.
     private static uintptr keyHash<T>(@unsafe.Pointer p, uintptr seed)
     {
-        T key = @unsafe.Pointer.To<T>(p).Value;
+        // A nil interface is a key like another: the slot is read as it is, since the pointer's Value refuses one.
+        T key = @unsafe.Pointer.To<T>(p).ValueSlot;
         ulong hash = key is null ? 0 : (uint)(GoEqualityComparer.ForKeys<T>() ?? EqualityComparer<T>.Default).GetHashCode(key);
 
         hash = (hash ^ (ulong)seed) * 0x9E3779B97F4A7C15;
         hash = (hash ^ hash >> 32) * 0xD6E8FEB86659FD93;
         return (uintptr)(hash ^ hash >> 32);
+    }
+
+    // As converted, but for Exempt: the canonical value is seen through Handle.Value alone, which copies it.
+    internal static (ж<entry<T>>, ж<T>, weak.Pointer<T>) newEntryNode<T>(T key, uintptr hash)
+    {
+        ж<T> k = Ꮡ(key.ΔCopy());
+        ArrayOwners.Exempt(k);
+        weak.Pointer<T> wp = weak.Make(k);
+        return (Ꮡ(new entry<T>(node: new node<T>(isEntry: true), key: wp, hash: hash)), k, wp);
     }
 
     internal static partial uint64 runtime_rand()

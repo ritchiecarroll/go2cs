@@ -58,8 +58,8 @@ internal sealed class GoThreadState
     // callee's first line: Go's "called directly by the deferred function" rule (GoFrame.TakeDeferredCall).
     internal bool DeferredCallPending;
 
-    // The function that defer named, while DeferredCallPending is set: no other function may take the mark.
-    internal Delegate? DeferredCallee;
+    // That deferred call, while it runs: only the function it stands for may take the mark.
+    internal GoFrame.RecoveringCall? DeferredCallee;
 
     // Set by GoFrame.Capture when a deferring frame's catch takes a Goexit the MAIN goroutine raised, and taken by that
     // frame's Run, which raises it again once its deferred calls have run (docs/DESIGN-goexit-main.md).

@@ -45,8 +45,8 @@
   now reads as in Go, and a store of nil or of an address from outside Go is written. A store that cannot be written panics by
   name. With it `github.com/danieljoos/wincred` reads a stored sign-in without attributes. 1.26.12.1 and earlier have it.
   <!-- converter foreignStructs.go, golib's GoCgoStruct accessors, slice.OverNativeMemory (a list of no elements); row
-       WindowsForeignStructFields, TestAStructASystemCallAllocatesIsMarked. Issue 107, second part. TO CHECK before it goes
-       out: the hosted run of wincred with a stored entry. -->
+       WindowsForeignStructFields, TestAStructASystemCallAllocatesIsMarked. Issue 107, second part. A stored entry, on hosted
+       Windows: run 52289426553, 2026-12-28. -->
 
 - SEAT claude/c5-program-name — **Fixed: a program whose module path ends in `/v2` was named `v2`.** `github.com/direnv/direnv/v2`
   built `v2` and `v2.dll`, where Go builds `direnv`. A dot in the name lost what stands before it: `gopkg.in/tool.v3` gave `v3`,
@@ -89,3 +89,39 @@
   testify, OpenTelemetry, go-cmp and `encoding/json/v2` do this. Other types built at run time are still open.
   <!-- go2cs-gen EscapeRegistryGenerator NeighbourTypes; GenTests TheContainersALibraryBuildsFromATypeAreRegistered; row
        ReflectNeighbourTypes. Part of issue 163. -->
+- SEAT claude/c5-no-go-mod-message — **A folder without `go.mod` gets an instruction in place of an error.** `go2cs -recurse` names the
+  folder and the two commands that write the file, and says how to run them where no Go is installed. This refusal and three others that
+  stop a run before it starts, a folder with no Go files, a newer Go and a `go.mod` that cannot be read, no longer begin with a date
+  and "Recursive module conversion failed".
+  <!-- src/go2cs/moduleInputRefusal.go; TestModuleInputRefusalsStandAlone. The exit code is 1 as before. -->
+- SEAT claude/c5-no-go-mod-message — **A program that imports a package its `go.mod` does not list no longer converts "in full".**
+  `go2cs -recurse` ended with "1/1 packages converted" and exit code 0, and the build then stopped with `CS0246`. The run counts such
+  a package as incomplete, ends with exit code 1, and names the package and the cure, `go mod tidy`. The files stay written.
+  <!-- src/go2cs/unlistedImports.go; TestUnlistedImportFailsTheRun. A script that took exit code 0 for such a module sees 1 now. -->
+- SEAT claude/c5-newcomers-ten — **Fixed: a Go file deleted or renamed stayed in the C# program.** `go2cs -recurse` into the folder of
+  an earlier conversion left the old C# file there, and every build took it. A deleted `String` method still wrote its text where Go
+  wrote a number, with no error; a renamed file stopped the build with `CS0111`. The conversion now sets such a file aside as
+  `<name>.cs.old`, which is not built, and names it. Files of your own in that folder stay as they are.
+  <!-- src/go2cs/staleOutputs.go; TestCSharpOfARemovedGoFileIsSetAside. In 1.26.12.2, measured; earlier releases were not tried.
+       Converting for two targets (-platforms) into one folder sets the first one's own files aside: the two never built together. -->
+- SEAT claude/c5-newcomers-ten — **A program with cgo is told of `-cgo`.** Without the option its cgo files are left out. That was "no
+  packages found", or C# that could not build with exit code 0. The run names the files and the option now, and ends with 1.
+  <!-- src/go2cs/cgoLeftOut.go; TestCgoProgramWithoutTheOptionNamesIt. -->
+- SEAT claude/c5-newcomers-ten — **`go2cs <folder> <output>` says that its output needs `-recurse=nuget` to build** where no converted
+  standard library is at hand, in place of a warning on "ImportedTypeAliases blocks".
+  <!-- TestConversionWithoutAStandardLibraryNamesRecurseNuget. -->
+- SEAT claude/c5-newcomers-ten — **The last line of `go2cs -recurse` is the next step:** `Run it: dotnet run --project <folder>`, or
+  `Reference it: <project>` for a library. The program lies some folders deep in the output, and no line named it.
+  <!-- src/go2cs/runHint.go; TestRunEndsWithTheCommandThatStartsTheProgram. -->
+- SEAT claude/c5-newcomers-ten — **A module that cannot be downloaded is named first,** with the question whether `go mod download` works in
+  that folder, and then the go command's own words. A private repository without credentials is the usual case.
+  <!-- goModDownloadFailure; TestDownloadFailureAsksForGoModDownload. -->
+- SEAT claude/c5-newcomers-ten — **A converted file that you changed by hand is no longer lost at the next conversion.** `go2cs -recurse`
+  wrote over it with no word, and over a package that `dotnet add package` had put into the project. The changed text is kept beside the
+  new file as `<name>.edited`, and the run names it. The new file `go2cs.outputs.lock` in the output folder makes that possible: commit
+  it with the C#. An output of 1.26.12.2 or before has none until it is converted again
+  ([Convert again after a change](ConvertingAModule.md#convert-again-after-a-change)).
+  <!-- src/go2cs/outputsLock.go; TestFileChangedByHandIsKept. -->
+- SEAT claude/c5-newcomers-ten — **Fixed: the second conversion into a folder changed the projects of dependencies once more.** go2cs took
+  its own copy of a dependency's `LICENSE` for a file of yours, and wrote the project in another form.
+  <!-- src/go2cs/licensing.go, isModuleLicenseCopy; TestSecondConversionWritesTheSameBytes. -->

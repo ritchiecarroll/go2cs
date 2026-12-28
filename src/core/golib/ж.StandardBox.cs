@@ -130,8 +130,9 @@ namespace go;
     }
 
     /// <inheritdoc/>
+    // The pinnable slot is asked first: a pointer to a number pays nothing for the nil pointer's test.
     public override ref T ValueSlot =>
-        ref m_isNull ? ref nilPointerSlot() : ref m_slot is null ? ref m_val! : ref MemoryMarshal.GetArrayDataReference(m_slot);
+        ref m_slot is not null ? ref MemoryMarshal.GetArrayDataReference(m_slot) : ref m_isNull ? ref nilPointerSlot() : ref m_val!;
 
     // The value-peeking IsNull, standard-kind only (see the base's doc): a real heap box whose
     // reference-typed value is null answers nil for DEREFERENCE guards. s_valueCanBeNull folds at
@@ -183,8 +184,10 @@ namespace go;
     internal override bool NamesZeroBase => GoZeroSizeFacts<T>.IsZeroSize && !m_isNull;
 
     /// <inheritdoc/>
-    // The zerobase's referent is the zerobase, which runtime treats as outside every heap span.
-    public override object ReferentObject => NamesZeroBase ? GoZeroBase.Box : this;
+    // The zerobase's referent is the zerobase, which runtime treats as outside every heap span. An array is its elements, so
+    // `&a` names what `&a[0]` names, and `(*[4]int)(s)`, a box for each conversion, what s does (ж.ArrayIdentity.cs).
+    public override object ReferentObject =>
+        NamesZeroBase ? GoZeroBase.Box : IsArrayPointee && TryArrayStart(out _, out Array backing, out _) ? backing : this;
 
     // A field view's MANAGED-EXACT root (IPlainHeapRoot): non-nil, and not the zerobase, whose distinct boxes are one
     // pointer while their ids differ. What remains compares by identity alone (Equals below), in every subclass.

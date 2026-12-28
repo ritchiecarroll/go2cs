@@ -96,6 +96,28 @@ internal static T div128<T>(T a, T b)
     return q;
 }
 
+internal static (nint, slice<T>) divTargets<T>(T a, T b)
+    where T : /* ~complex64 | ~complex128 */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IEqualityOperators<T, T, bool>, new()
+{
+    nint calls = 0;
+    [GoFunc("divTargets[...].func1")] nint next() {
+        calls++;
+        return calls - 1;
+    }
+
+    var xs = slice<T>([a, a, a]);
+    QuoAssign(ref xs[next()], b);
+    QuoAssign(ref xs[next()], b);
+
+    var p = Ꮡ(xs, 2);
+    QuoAssign(ref p.ValueSlot, b);
+
+    var m = new map<nint, T>{[2] = a};
+    m.QuoAssign(next(), b);
+
+    return (calls, append(xs, m[2]));
+}
+
 internal static UntypedFloat a1 => 0.1;
 internal static UntypedFloat b2 => 0.2;
 
@@ -123,6 +145,14 @@ internal static void constantDeclarations() {
     fmt.Printf("%v %T\n"u8, c, c);
     complex128 z = default;
     fmt.Println(div(complex(1D, 0D), z), div((complex64)complex(1F, 1F), (complex64)z), div((C128)complex(1D, 0D), (C128)z), div128(complex(1D, 0D), z));
+    var (ᴛ1, ᴛ2) = divTargets(complex(1D, 0D), z);
+    fmt.Println(ᴛ1, ᴛ2);
+    var (ᴛ3, ᴛ4) = divTargets((complex64)complex(1F, 1F), (complex64)z);
+    fmt.Println(ᴛ3, ᴛ4);
+    var (ᴛ5, ᴛ6) = divTargets((C128)complex(1D, 0D), (C128)z);
+    fmt.Println(ᴛ5, ᴛ6);
+    var (ᴛ7, ᴛ8) = divTargets(complex(2D, 4D), complex(1D, 1D));
+    fmt.Println(ᴛ7, ᴛ8);
     var (pi, lit) = ((float64)Δmath.Pi, 2D * 1.5D);
     fmt.Printf("%v %T %v %T %v\n"u8, pi, pi, lit, lit, div(complex(2D, 4D), complex(1D, 1D)));
 }

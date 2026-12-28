@@ -974,6 +974,10 @@ public static class Common
         if (identifier.StartsWith(ShadowVarMarker, StringComparison.Ordinal))
             identifier = identifier.Substring(ShadowVarMarker.Length);
 
+        // TypeGenerator asks with the type parameters, `Δtype<K, V>`, which are no part of the name a lift is told by.
+        if (identifier.IndexOf('<') is var typeParameters and >= 0)
+            identifier = identifier.Substring(0, typeParameters);
+
         if (identifier.Length == 0)
             return "internal";
 

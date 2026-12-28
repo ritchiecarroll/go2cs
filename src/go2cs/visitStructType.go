@@ -836,8 +836,8 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 		// GoReflect.FieldChanDir reads it back off a cached zero instance. This is the position
 		// reflectlite's `struct{ x chan<- string }` row reads through Field(0).Type(): there is no
 		// channel VALUE to measure and no attribute to consult, only the zero the field declares.
-		if chanInitializer := v.chanDirNilValue(fieldType); chanInitializer != "" {
-			fieldInitializer = " = " + chanInitializer
+		if startValue := v.fieldStartValue(fieldType, lifted); startValue != "" {
+			fieldInitializer = " = " + startValue
 		}
 
 		// An array field of a struct admitted to inline arrays (the layout arc's inline mode, zeroSizeFieldLayout.go):
@@ -1600,7 +1600,7 @@ func (v *Visitor) structHasPromotedEmbeds(t types.Type) bool {
 // the caller's earlier structHasPromotedEmbeds check — this predicate still recurses for it so a
 // NESTED field whose own type carries a promoted embed (or array) also constructs.
 func (v *Visitor) structZeroValueNeedsConstruction(t types.Type) bool {
-	return v.structZeroValueNeedsConstructionRec(t, map[*types.Struct]bool{})
+	return startsFromArrayCore(t) || v.structZeroValueNeedsConstructionRec(t, map[*types.Struct]bool{})
 }
 
 func (v *Visitor) structZeroValueNeedsConstructionRec(t types.Type, seen map[*types.Struct]bool) bool {

@@ -171,7 +171,7 @@ public class TypeGenerator : ISourceGenerator
                             StructName = identifier,
                             FullyQualifiedStructType = fullyQualifiedIdentifier,
                             StructMembers = structDeclaration.GetStructMembers(context.Compilation, true),
-                            ChanDirInitializerMembers = structDeclaration.GetChanDirInitializerMembers(),
+                            ChanDirInitializerMembers = structDeclaration.GetChanDirInitializerMembers(), InitializedTypeParameterMembers = structDeclaration.GetInitializedTypeParameterMembers(),
                             HasInstanceFieldInitializer = structDeclaration.HasInstanceFieldInitializer(),
                             ReadOnlyZeroSizeMembers = structDeclaration.GetReadOnlyExplicitLayoutMembers(),
                             AlignmentCarrierMembers = structDeclaration.GetAlignmentCarrierMembers(),
@@ -318,7 +318,7 @@ public class TypeGenerator : ISourceGenerator
                     // A defined pointer type (`type PT *int`) is a single-field STRUCT over the box, `partial struct PT
                     // /*ж<nint>*/;`, so its storage is the box's own word: `(**int)(&pt)` aliases pt as Go's does, and
                     // its zero value, default(PT), is Go's nil pointer (option A, COORD 2026-12-15).
-                    case StructDeclarationSyntax when typeDefinition.StartsWith($"{PointerPrefix}<"): // pointer
+                    case StructDeclarationSyntax pointerDeclaration when typeDefinition.StartsWith($"{PointerPrefix}<"): // pointer
                         // The pointee may be spelled through the file's alias of its package (log/slog's
                         // `ж<time.Location>`), which this generated part has no using for.
                         typeName = QualifySourceAliasReferences(typeDefinition[2..^1], syntaxTree, semanticModel, targetSyntax);
@@ -334,6 +334,7 @@ public class TypeGenerator : ISourceGenerator
                             TypeName = $"{PointerPrefix}<{typeName}>",
                             TargetTypeName = typeName,
                             TypeClass = "Pointer",
+                            ConstraintClauses = string.Join(" ", pointerDeclaration.ConstraintClauses.Select(clause => clause.WithoutTrivia().NormalizeWhitespace().ToFullString())),
                             UsingStatements = usingStatements
                         }
                         .Generate();

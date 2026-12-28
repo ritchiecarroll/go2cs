@@ -116,15 +116,14 @@ public static partial error /*err*/ CoordinateFuzzing(context.Context ctx, Coord
 
     // fuzzCtx is used to stop workers, for example, after finding a crasher.
     var (fuzzCtx, cancelWorkers) = context.WithCancel(ctx);
-    var cancelWorkersʗ1 = cancelWorkers;
-    defer(() => cancelWorkersʗ1(), ref ᒐ);
+    defer(ᴛ0 => ᴛ0(), cancelWorkers, ref ᒐ);
     ref var doneC = ref heap</*<-*/channel<EmptyStruct>>(ctx.Done(), out var ᏑdoneC);
 
     // stop is called when a worker encounters a fatal error.
     ref var fuzzErr = ref heap<error>(out var ᏑfuzzErr);
     var stopping = false;
     var cʗ1 = c;
-    var cancelWorkersʗ2 = cancelWorkers;
+    var cancelWorkersʗ1 = cancelWorkers;
     var fuzzCtxʗ1 = fuzzCtx;
     [MethodImpl(MethodImplOptions.NoInlining), GoFunc("CoordinateFuzzing.func1")] void stop(error errΔ2) {
         if (shouldPrintDebugInfo()) {
@@ -153,7 +152,7 @@ public static partial error /*err*/ CoordinateFuzzing(context.Context ctx, Coord
             return;
         }
         stopping = true;
-        cancelWorkersʗ2();
+        cancelWorkersʗ1();
         ᏑdoneC.ValueSlot = default;
     }
 

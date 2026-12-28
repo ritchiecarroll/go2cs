@@ -3627,7 +3627,7 @@ internal class StructTypeTemplate : TemplateBase
             }
 
             // `v T` of `Box[T]`, or `b Box[S]`: `default` unless the type argument holds an array (golib's GoTypeArgZero).
-            if (!IsBlankMember(memberName) && TypeArgMayNeedConstruction(typeName, isReferenceType))
+            if (!IsBlankMember(memberName) && !InitializedTypeParameterMembers.Contains(memberName) && TypeArgMayNeedConstruction(typeName, isReferenceType))
             {
                 result.Append($"{TypeElemIndent}    this.{memberName} = global::go.golib.GoTypeArgZero.Of<{typeName}>();\r\n");
                 continue;
@@ -3960,8 +3960,8 @@ internal class StructTypeTemplate : TemplateBase
                 $"{EmbedStorage(memberName)} = {memberValue};" :
                 IsFixedArrayMember(typeName, isReferenceType) ?
                     $"if ({memberName}.Source is not null)\r\n{TypeElemIndent}        this.{memberName} = {memberName};" :
-                    ChanDirInitializerMembers.Contains(memberName) ?
-                        $"if ({memberName} != {NilArgument})\r\n{TypeElemIndent}        this.{memberName} = {memberName};" :
+                    KeepsStartValue(memberName) ?
+                        $"if ({IsGivenArgument(memberName)})\r\n{TypeElemIndent}        this.{memberName} = {memberName};" :
                         IsNeedyValueStructMember(typeName, isReferenceType, isPromotedStruct) ?
                             $"this.{memberName} = {memberName} ?? new {typeName}({NilArgument});" :
                             $"this.{memberName} = {memberName};").Append("\r\n");
@@ -4076,4 +4076,17 @@ internal class StructTypeTemplate : TemplateBase
         $"global::go.golib.HashCode.Combine({string.Join(", ", parts)})" :
         CombineNested([.. parts.Select((part, index) => (part, index)).GroupBy(item => item.index / 8)
             .Select(group => CombineNested([.. group.Select(item => item.part)]))]);
+
+    // The fields holding a type parameter by value that the converter gave a start value (see GetInitializedTypeParameterMembers):
+    // the constraint states an array type, `[T ~[4]byte]`, whose length the type argument alone does not carry.
+    public HashSet<string> InitializedTypeParameterMembers = [];
+
+    // Whether an omitted argument leaves the member's field initializer standing.
+    private bool KeepsStartValue(string memberName) =>
+        ChanDirInitializerMembers.Contains(memberName) || InitializedTypeParameterMembers.Contains(memberName);
+
+    // The test that a constructor's argument for such a member was given. A value over an array holds the array's storage, so its
+    // bits are never all zero.
+    private string IsGivenArgument(string memberName) => InitializedTypeParameterMembers.Contains(memberName) ?
+        $"!global::go.golib.GoOmittedEmbed.IsDefaultValue({memberName})" : $"{memberName} != {NilArgument}";
 }

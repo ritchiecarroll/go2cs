@@ -462,8 +462,9 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
   initializer has none, so a call there that passes a pointer (`var n = first(syscall.SyscallN(p.Addr(),
   uintptr(unsafe.Pointer(&b))))`, or `var r, _, _ = syscall.Syscall(...)`) stops the conversion with an error that
   names the call; make the call from a function, `init` included, as Go programs usually do. Inside a function, a
-  case label, the post statement of a `for` loop (`a[first(syscall.SyscallN(...))]++` there) and any other position
-  with no statement before it stop the same way; assign the call's results first with `:=` or `=`. A `var`
+  case label and any other position with no statement before it stop the same way; assign the call's results first
+  with `:=` or `=`. A call of a function marked `//go:uintptrescapes`, as Windows' `proc.Call` is, converts in any
+  position. A `var`
   declaration of several names inside a function converts. The temporary reads the pointer where Go reads it, at
   the argument: in the statement before the call when the call is the first thing its statement evaluates, and at
   the argument itself anywhere else (after `&&` or `||`, after an earlier operand, in a `for` condition that does
@@ -1104,9 +1105,17 @@ verdict, by full test name. That's a real bar, and narrower than the word sounds
 * **Where it runs.** The standard library is validated on x64 Windows, on Linux, x64 and Arm64 (glibc, on
   Microsoft's build of .NET: Ubuntu's own package has an entry in [Known issues](KnownIssues.md)), and on macOS,
   Intel and Apple silicon. The [roster](ValidatedTestPackages.md) shows each package's counts on each platform; the
-  Windows-only packages have no Linux or macOS reading. The packages ship `win-x64`, `linux-x64`, `linux-arm64`, `osx-x64` and `osx-arm64`; a build for any other platform
-  is refused or warned about
+  Windows-only packages have no Linux or macOS reading. The packages ship `win-x64`, `linux-x64`, `linux-arm64`, `osx-x64` and `osx-arm64`.
+* **Windows on Arm64 works too, and is not validated yet.** The go2cs tool runs there natively, and a converted program
+  runs with the `win-x64` build of the packages on Arm64 .NET. A Native AOT publish for it does not link, and cgo is
+  not supported there. A build for any other platform is refused
   ([Known issues](KnownIssues.md#platforms-the-packages-do-not-ship)).
+  <!-- 2026-12-28 (COORD, on the owner's question). Windows 11 on Arm64 (GitHub's windows-11-arm), the published tool and packages of
+       1.26.12.2, .NET 10.0.405: a program of 18 lines over goroutines, files, exec, HTTP, JSON, gzip, SHA-256, math/big, regexp, unsafe sizes
+       and a kernel32 call prints what go1.26.12 windows/arm64 prints, runtime.GOARCH included, from a build and from a self-contained publish
+       for win-arm64 (runs 52302937607, 52307377356). Its Native AOT publish ends in LNK2013, BRANCH26 fixup overflow, whole and with
+       TrimMode=full. golib's tests at the release: 4,371 pass; the 19 that fail call a C library that the test build has for x64 only
+       (run 52299534276). Go's own library tests have not been run there. -->
   <!-- linux-arm64: the roster's Linux line (236 of 236 banked at linux-arm64, S7 waves, DATA-la64-s7-bank-plan.md). -->
 * **One conversion, one operating system.** Go picks build-tagged files at conversion time, so convert
   once per OS (`-platforms linux/amd64`), into separate output folders.

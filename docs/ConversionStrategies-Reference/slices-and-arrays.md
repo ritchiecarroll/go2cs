@@ -1304,6 +1304,10 @@ golib's `array<T>` over the struct's own bytes (`ArrayMemory.cs`). The same arra
 any Go value that has an address, so `(*[4]byte)(b)`, with `b` a view of a `uint64`, works as in Go. A copy of it
 is an ordinary array.
 
+An element of such an array is an address to golib, and a field of the element, `&o.Rows[1].A`, is a field of that address. As an
+`unsafe.Pointer` it is still the place in `o` that Go names: it equals `&o.Rows[1]` where `A` is the first field, `&o.Rows[1].A[0]`
+and `unsafe.Add(unsafe.Pointer(o), n)`, and is the same key of a map (`GoReflect.OrderPlace`).
+
 **What the automatic rule still keeps out** (GO2CS2009 names the field, the use and the line), because the family has no
 spelling for it:
 
@@ -1325,7 +1329,10 @@ kept, passed to another package, returned and stored. In the converter,
      never holds its arrays inline, is read as them; its sockaddr decode works as before.
      2026-12-27 (P6), the review of issue 100: `p := (*[4]uint32)(unsafe.Pointer(&rs[1].A)); *p` was right in 1.26.12.1, whose
      rule kept any type out whose array's address was taken, and a panic by name with the array inline. The census over
-     x/sys, x/net, x/crypto, libc and sqlite, three systems: no admission changes. -->
+     x/sys, x/net, x/crypto, libc and sqlite, three systems: no admission changes.
+     2026-12-28 (P6), the review of the union: `unsafe.Pointer(&o.Rows[1]) == unsafe.Pointer(&o.Rows[1].A)` was false with Rows
+     inline, and right in 1.26.12.2. The field's order token counted from the element's raw address. All pairs of twenty places over
+     seven kinds of variable: places.go in the row. -->
 
 ## Nil-vs-empty slice identity (`s == nil` is representation nilness, not emptiness)
 Go distinguishes a **nil** slice (nil backing pointer) from a **non-nil empty** slice (a real backing

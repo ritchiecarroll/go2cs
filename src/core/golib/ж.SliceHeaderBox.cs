@@ -35,7 +35,7 @@ namespace go;
 /// front of the runtime row's twelve <c>bytesHash</c> rows, one frame BEFORE the hash stub it hid behind.
 /// </para>
 /// <para>
-/// This box MATERIALIZES the header from the LIVE slice on every access: <c>array</c> is the
+/// This box MATERIALIZES the header from the LIVE slice, anew when it changed (HeaderViewBox): <c>array</c> is the
 /// element-0 box of the slice's backing at its low index wrapped by the pointer type's own
 /// <c>FromBox</c> — a TRANSIENT address that RETAINS the element box (no pin, no provenance entry,
 /// no finalizable holder; the consumer that matters, <c>runtime.memhash</c>, reads the retained box,
@@ -57,10 +57,10 @@ namespace go;
 /// nothing. The box compares each fresh materialization against what it last handed out and panics naming the class on
 /// its NEXT access; a box never accessed again says nothing. A WHOLE store (<c>*hdr = h</c>) reaches the box as a
 /// <c>ref</c> too, so the converter emits <see cref="HeaderStore"/> for it, which commits as the setter does.</item>
-/// <item>(L2) An INCONSISTENT header (a nil Data with a non-zero Cap, Len above Cap, a Cap past the backing) is HELD:
-/// the header reads back its own words, and the variable keeps its last consistent slice until a later store makes the
-/// header consistent. Go shows the broken words in the variable too; a read of the variable in between differs from
-/// Go. The runtime's addrRanges stores Cap before Data, and its writers stay hand-owned at the write
+/// <item>(L2) An INCONSISTENT header (a nil Data with a non-zero Cap, Len above Cap, a Cap past the backing) is HELD: the
+/// header reads back its own words, and the variable keeps its last consistent slice until a later store makes the header
+/// consistent. Under a Cap past the backing alone it shows the elements, with the capacity that is there. Go shows the broken
+/// words in the variable too. The runtime's addrRanges stores Cap before Data, and its writers stay hand-owned at the write
 /// (<c>runtime/mranges_impl.cs</c>, re-basing over <see cref="slice{T}.OverNativeMemory(nuint, nint, nint)"/>).</item>
 /// <item>(L3) A Data that names neither an array's element nor native memory (a heap box, a field, an order token), or an
 /// element of another type where either type holds references, is refused by name at the store, never approximated.</item>
@@ -588,7 +588,7 @@ internal static class SliceHeaderViews
     }
 }
 
-internal sealed class SliceHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier, IHeaderView, IHeaderCommit
+internal sealed class SliceHeaderBox<TDst> : HeaderViewBox<TDst>, IHeaderDataCarrier, IHeaderView, IHeaderCommit
 {
     // ---- the shape, resolved once per header type ----
 
@@ -687,7 +687,6 @@ internal sealed class SliceHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier, IHead
     private readonly Type m_sliceType;         // its slice<X>, for the commit's nil slice and the refusals' names
     private readonly object m_nilSlice;        // that slice type's nil value
     private readonly bool m_readOnly;          // over an interface's data word: a copy, so a store is refused by name
-    private TDst m_value = default!;   // the header handed out through Value (a ref into this field)
     private TDst m_handedOut = default!; // what that header held when it was handed out
     private bool m_materialized;
     private object? m_pointer;          // the cached pointer object, minted for (m_pointerBacking, m_pointerLow, cap == 0); for the number shape, the element-0 box itself
@@ -699,7 +698,7 @@ internal sealed class SliceHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier, IHead
     private bool m_pointerZeroCapacity;  // a cap-0 slice names the zerobase, so cap 0 is part of the key
     private bool m_wordsGiven;           // a pointer to the variable's length or capacity was made from this header
     private bool m_held;                 // L2: the header holds inconsistent words the slice does not show
-    private (object? backing, nint low, nint len, nint cap) m_heldOver; // the slice's words when the header was held
+    private (object? backing, nint low, nint len, nint cap) m_over; // the slice's words when the header was built, or held
 
     private SliceHeaderBox(IGoReflectBox source, Type sliceType, bool readOnly)
     {
@@ -754,17 +753,6 @@ internal sealed class SliceHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier, IHead
 
     private IGoReflectSlice nilSlice => (IGoReflectSlice)m_nilSlice;
 
-    public override ref TDst Value
-    {
-        get
-        {
-            Materialize();
-            return ref m_value;
-        }
-    }
-
-    public override ref TDst ValueSlot => ref Value;
-
     public override bool IsNull => false;
 
     public override object? PinnableStorage => null;
@@ -772,12 +760,15 @@ internal sealed class SliceHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier, IHead
     /// <inheritdoc/>
     // NEVER an address, stated here rather than inherited from a pinnability question. The value
     // is materialized on demand, so `fixed` would hand out the address of a temporary that the
-    // next Materialize replaces — the address route over a header box has a recorded native
+    // next Build replaces — the address route over a header box has a recorded native
     // crash behind it. This kind must stay tokenised and now says so in its own file.
     public override PointerStorage StorageKind => PointerStorage.None;
 
     /// <summary>The header is the slice variable seen through another type, so it orders and compares as that variable's box.</summary>
     public override nuint PointerOrderToken => ((INilPointer)m_source).PointerOrderToken;
+
+    /// <inheritdoc/>
+    public override object ReferentObject => ((INilPointer)m_source).ReferentObject;
 
     internal override ulong AllocationId => ((IAllocationIdentity)m_source).AllocationId;
 
@@ -833,6 +824,8 @@ internal sealed class SliceHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier, IHead
     /// </summary>
     public override void OnHeaderStore()
     {
+        Stale();
+
         if (m_readOnly)
         {
             m_materialized = false;
@@ -920,6 +913,8 @@ internal sealed class SliceHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier, IHead
                     rebuilt = nilSlice.ReflectRebase(backing!, index, index + len, index + cap) ?? throw Refusal(data!, $"its Data names an element of a {backing.GetType().Name}");
                 else if (nilSlice.ReflectRebase(backing!, 0, 0, 0) is null)
                     throw Refusal(data!, $"its Data names an element of a {backing!.GetType().Name}");
+                else if (shape && len <= backing!.Length - index)
+                    write(nilSlice.ReflectRebase(backing, index, index + len, backing.Length)!); // the elements are all there; the header keeps its Cap, for a Data stored after it
                 break;
 
             case HeaderData.Kind.ZeroBase:
@@ -944,7 +939,7 @@ internal sealed class SliceHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier, IHead
             // L2: hold the words; the variable keeps its last consistent slice.
             HeaderPending.Hold(this);
             m_held = true;
-            m_heldOver = current().ReflectDescribe();
+            m_over = current().ReflectDescribe();
             m_handedOut = m_value;
 
             // The held Data is a stored word too, so its box is kept until the store that completes the header.
@@ -1020,10 +1015,11 @@ internal sealed class SliceHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier, IHead
         (m_value, m_handedOut, m_materialized) = (box.m_value, box.m_handedOut, box.m_materialized);
         (m_pointer, m_number, m_mintNumber, m_wordFromStore) = (box.m_pointer, box.m_number, box.m_mintNumber, box.m_wordFromStore);
         (m_pointerBacking, m_pointerLow, m_pointerZeroCapacity) = (box.m_pointerBacking, box.m_pointerLow, box.m_pointerZeroCapacity);
-        (m_held, m_heldOver) = (box.m_held, box.m_heldOver);
+        (m_held, m_over) = (box.m_held, box.m_over);
 
         // The other view starts again from the variable, or takes the words back.
         (box.m_pointer, box.m_pointerLow, box.m_wordFromStore, box.m_held, box.m_materialized) = (null, -1, false, false, false);
+        box.Stale();
     }
 
     private void RefuseLostStore()
@@ -1032,7 +1028,16 @@ internal sealed class SliceHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier, IHead
             throw new PanicException($"slice header written through a reinterpretation: a {typeof(TDst).Name} built over a {GoReflect.GoTypeName(m_sliceType)} was assigned through the header without its generated setter, so the write landed on a detached copy and was never committed to the managed slice (a store through &hdr.field or a ref to the field; see SliceHeaderBox, limit L1)");
     }
 
-    private void Materialize()
+    protected override bool IsCurrent() =>
+        current().ReflectDescribe() == m_over && (m_readOnly || !HeaderPending.HoldsOther(this)) && EqualityComparer<TDst>.Default.Equals(m_value, m_handedOut);
+
+    protected override void HandedOut()
+    {
+        if (s_dataIsNumber && !m_held)
+            HeaderNumberHold.Hold(m_pointer);
+    }
+
+    protected override void Build()
     {
         RefuseLostStore();
 
@@ -1049,11 +1054,11 @@ internal sealed class SliceHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier, IHead
         // direct assignment to a Go slice overwrites its header.
         if (m_held)
         {
-            if (ReferenceEquals(backing, m_heldOver.backing) && (low, len, cap) == (m_heldOver.low, m_heldOver.len, m_heldOver.cap))
+            if ((backing, low, len, cap) == m_over)
                 return;
 
             // A store through &h.Len, or an assignment to the variable? The first would complete the header, the second drop it.
-            if (m_wordsGiven && ReferenceEquals(backing, m_heldOver.backing) && low == m_heldOver.low)
+            if (m_wordsGiven && ReferenceEquals(backing, m_over.backing) && low == m_over.low)
             {
                 Unhold();
                 throw new PanicException($"slice header not committed: a {typeof(TDst).Name} over a {GoReflect.GoTypeName(m_sliceType)} was half stored through the header and half through a pointer to its length or capacity (store all three words one way)");
@@ -1094,9 +1099,7 @@ internal sealed class SliceHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier, IHead
         m_value = (TDst)boxed;
         m_handedOut = m_value;
         m_materialized = true;
-
-        if (s_dataIsNumber)
-            HeaderNumberHold.Hold(m_pointer);
+        m_over = (backing, low, len, cap);
     }
 }
 
@@ -1167,8 +1170,20 @@ internal static class HeaderPending
     }
 
     /// <summary>Whether another view of the variable <paramref name="view"/> is a view of holds words the variable does not show.</summary>
-    internal static bool HoldsOther<TBox>(TBox view) where TBox : class =>
-        t_pending is { } ring && Array.Exists(ring.Boxes, held => held is TBox box && !ReferenceEquals(box, view) && box.Equals(view));
+    // Every read of a header asks this, so it makes no closure.
+    internal static bool HoldsOther<TBox>(TBox view) where TBox : class
+    {
+        if (t_pending is not { } ring)
+            return false;
+
+        foreach (object? held in ring.Boxes)
+        {
+            if (held is TBox box && !ReferenceEquals(box, view) && box.Equals(view))
+                return true;
+        }
+
+        return false;
+    }
 
     // By reference: a box's own Equals answers for the variable, and two views of one variable are two boxes here.
     private static int IndexOf(Ring ring, object box)

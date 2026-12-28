@@ -47,7 +47,7 @@ var options = []Option{
 			"[Converting a real-world Go module](ConvertingAModule.md).\n\n" +
 			"`-recurse=module`: Same, but convert only the module's own packages: third-party packages are " +
 			"referenced into `pkg\\` but not converted, and are listed at the end of the run. It changes the scope " +
-			"only: alone it keeps plain `-recurse`'s local references, and `-recurse=module,nuget` gives NuGet ones. " +
+			"only: alone it keeps plain `-recurse`'s local references, and `\"-recurse=module,nuget\"` gives NuGet ones. " +
 			"See [converting the module " +
 			"only](ConvertingAModule.md#optional-convert-the-module-only-and-deal-with-its-dependencies-later).\n\n" +
 			"`-recurse=nuget`: Same, but the standard library, the `golib` runtime and the analyzer come from NuGet " +
@@ -57,7 +57,8 @@ var options = []Option{
 			"maps are referenced as published packages when a qualifying version exists, and converted locally " +
 			"otherwise (see [Mapping modules to NuGet " +
 			"packages](ConvertingAModule.md#mapping-modules-to-nuget-packages)). Scope and reference style combine: " +
-			"`-recurse=module,nuget`. The published packages match the Go release go2cs is built with; go2cs checks " +
+			"`\"-recurse=module,nuget\"` (PowerShell needs the quotes for the comma). " +
+			"The published packages match the Go release go2cs is built with; go2cs checks " +
 			"the module against that release first, and refuses a mismatch, naming both versions.",
 	},
 	{

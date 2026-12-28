@@ -481,6 +481,8 @@ internal static void main() {
     });
     fmt.Println(m, x, c);
     receivers();
+    boxed();
+    boxedValues();
 }
 
 } // end main_package

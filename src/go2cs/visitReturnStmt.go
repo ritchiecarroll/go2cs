@@ -150,6 +150,12 @@ func (v *Visitor) lambdaFuncLitReturnCastType(targetType types.Type, expr ast.Ex
 }
 
 func (v *Visitor) visitReturnStmt(returnStmt *ast.ReturnStmt) {
+	// What an enclosing condition queued goes before the jump, as in visitBranchStmt. A return with results writes it
+	// with its own, below.
+	if len(returnStmt.Results) == 0 {
+		v.drainSyscallKeepAlive()
+	}
+
 	recvIndex := -1
 	refReturnForwardIndex := -1
 	var capturedRecvName string
@@ -408,6 +414,10 @@ func (v *Visitor) visitReturnStmt(returnStmt *ast.ReturnStmt) {
 			basicLitContext.spanTargetUnsupported = true
 		}
 
+		savedKeepsNothing := v.keepsNothing
+		v.keepsNothing = recvIndex != -1 || refReturnForwardIndex != -1
+		defer func() { v.keepsNothing = savedKeepsNothing }()
+
 		lambdaContext := DefaultLambdaContext()
 
 		resultParams := signature.Results()
@@ -487,7 +497,7 @@ func (v *Visitor) visitReturnStmt(returnStmt *ast.ReturnStmt) {
 			// and would read an operand BEFORE a later call mutates it. Emit gc's own rewrite where
 			// that difference is observable — see returnOperandOrder.go, and lhsReusedInLaterRhs for
 			// the parallel-assignment sibling of the same C#-sequencing-versus-Go-freedom problem.
-			hoistThrough := v.returnMultiValueHoistThrough(returnStmt.Results)
+			hoistThrough := v.returnMultiValueHoistThrough(returnStmt.Results, v.operandResultTargets(returnStmt))
 
 			for i, expr := range returnStmt.Results {
 				if i > 0 {
@@ -764,14 +774,13 @@ func (v *Visitor) visitReturnStmt(returnStmt *ast.ReturnStmt) {
 		// The return-statement drain (Q49): every keep-alive recorded while converting the results
 		// is written after their hoisted temps and before the `return`. Shapes whose result is not
 		// a plain expression the hoist above can capture — a receiver return, a ref-return
-		// forwarding, the named-return defer protocol — refuse loudly rather than emit a KeepAlive
-		// that fires after the return; Go 1.23.12 has no such site (the census found the class in
-		// plain returns only).
+		// forwarding — refuse loudly rather than emit a KeepAlive that fires after the return; Go
+		// 1.23.12 has no such site (the census found the class in plain returns only).
 		if len(v.pendingSyscallKeepAlive) > 0 {
-			if namedDefer || recvIndex != -1 || refReturnForwardIndex != -1 {
+			if recvIndex != -1 || refReturnForwardIndex != -1 {
 				panic(fmt.Sprintf(
-					"@visitReturnStmt - a keep-alive was recorded inside a return statement the hoist cannot carry (namedDefer=%v recv=%v refForward=%v): %s -- names: %v",
-					namedDefer, recvIndex != -1, refReturnForwardIndex != -1, v.getPrintedNode(returnStmt), v.pendingSyscallKeepAlive,
+					"@visitReturnStmt - a keep-alive was recorded inside a return statement the hoist cannot carry (recv=%v refForward=%v): %s -- names: %v",
+					recvIndex != -1, refReturnForwardIndex != -1, v.getPrintedNode(returnStmt), v.pendingSyscallKeepAlive,
 				))
 			}
 

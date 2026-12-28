@@ -330,11 +330,11 @@ A constant -1 divisor folds when converting. `a / -1` is `unchecked(-a)`. `a % -
 that never goes through a pointer). Otherwise it is `a * 0`, so `f() % -1` still calls `f` and
 `p.x % -1` with a nil `p` still panics. Every other division keeps C#'s operator.
 
-<!-- source: src/tests/Behavioral/MinIntDivide/main.go:121 -->
+<!-- source: src/tests/Behavioral/MinIntDivide/main.go:157 -->
 ```go
 arm("int64", func() string { return fmt.Sprint(i64/int64(m1), " ", i64%int64(m1)) })
 ```
-<!-- source: src/tests/Behavioral/MinIntDivide/main.cs.target:113 -->
+<!-- source: src/tests/Behavioral/MinIntDivide/main.cs.target:162 -->
 ```csharp
 arm("int64", [GoFunc("main.func3")] () => fmt.Sprint(quo(i64, (int64)m1), " ", rem(i64, (int64)m1)));
 ```
@@ -353,11 +353,11 @@ prints its result under the label.
 - A constant -1 folds: `x /= -1` is `x *= -1` (C#'s unchecked multiply wraps the most negative value to
   itself, as Go's quotient does), and `x %= -1` is `x = 0`.
 
-<!-- source: src/tests/Behavioral/MinIntDivide/main.go:156 -->
+<!-- source: src/tests/Behavioral/MinIntDivide/main.go:192 -->
 ```go
 sl[counted(1)] /= m1
 ```
-<!-- source: src/tests/Behavioral/MinIntDivide/main.cs.target:148 -->
+<!-- source: src/tests/Behavioral/MinIntDivide/main.cs.target:197 -->
 ```csharp
 sl[counted(1)].QuoAssign(m1);
 ```

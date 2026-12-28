@@ -70,6 +70,41 @@ func mod[T ~int8 | ~int16 | ~int32](a, b T) T { return a % b }
 
 func quoAny[T ~int | ~int64 | ~uint8](a, b T) T { return a / b }
 
+// genericTargets divides targets that are evaluated once: an index by a call, a pointer, a call's field and a map's
+// element.
+func genericTargets[T ~int | ~int32 | ~int64](a, b T) []T {
+	xs := []T{a, a, a}
+	xs[counted(0)] /= b
+	xs[counted(1)] %= b
+
+	p := &xs[2]
+	*p /= b
+
+	c := &struct{ x T }{a}
+	same := func() *struct{ x T } { calls++; return c }
+	same().x /= b
+
+	m := map[string]T{"k": a}
+	m[key()] /= b
+	xs = append(xs, c.x, m["k"])
+	m[key()] %= b
+
+	return append(xs, m["k"])
+}
+
+func genericMinusOne[T int32 | int64](a T) []T {
+	xs := []T{a, a}
+	xs[counted(0)] /= -1
+	xs[counted(1)] %= -1
+
+	return xs
+}
+
+func genericMap[M ~map[string]T, T ~int64](m M, b T) {
+	m[key()] /= b
+	m[key()] /= b
+}
+
 // localRem declares a local named rem in the statement whose initializer takes a remainder: C#'s
 // local is in scope in its own initializer, so the converted remainder must not bind to it.
 func localRem() string {
@@ -116,6 +151,7 @@ func arm(class string, f func() string) {
 }
 
 func main() {
+	genericCompound()
 	arm("int", func() string { return fmt.Sprint(i/m1 == math.MinInt, " ", i%m1) })
 	arm("int32", func() string { return fmt.Sprint(i32/int32(m1), " ", i32%int32(m1)) })
 	arm("int64", func() string { return fmt.Sprint(i64/int64(m1), " ", i64%int64(m1)) })
@@ -179,6 +215,19 @@ func main() {
 	arm("generic", func() string {
 		return fmt.Sprint(div(i64, int64(m1)), " ", div(w, word(m1)), " ", mod(i32, int32(m1)), " ", mod(i8, int8(m1)),
 			" ", quoAny(i, m1), " ", quoAny(uint8(200), uint8(3)))
+	})
+	arm("generic compound", func() string {
+		calls = 0
+		a, b := genericTargets(i64, int64(m1)), genericTargets(w, word(m1))
+		c, d := genericTargets(small(-7), small(2)), genericTargets(i, m1)
+		return fmt.Sprint(a, " ", b, " ", c, " ", d, " calls ", calls)
+	})
+	arm("generic compound constant -1", func() string { return fmt.Sprint(genericMinusOne(i64), " ", genericMinusOne(i32)) })
+	arm("generic compound map type", func() string {
+		calls = 0
+		m := map[string]int64{"k": math.MinInt64}
+		genericMap(m, int64(m1))
+		return fmt.Sprint(m["k"], " calls ", calls)
 	})
 	arm("constant -1 remainder of a nil selector", func() string {
 		var c *cell

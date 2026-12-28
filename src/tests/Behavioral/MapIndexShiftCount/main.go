@@ -55,6 +55,25 @@ func shrIndex[T ~uint8 | ~uint32](m map[int]T, n uint) T {
 	return m[1]
 }
 
+// The targets of a type parameter that are evaluated once: a call's field, a pointer, and an element of a map whose own
+// type is a type parameter.
+func shlField[T ~uint8 | ~uint32](x T, n uint) T {
+	c := &struct{ x T }{x}
+	same := func() *struct{ x T } { calls++; return c }
+	same().x <<= n
+	return c.x
+}
+
+func shrPointer[T ~int8 | ~int64](x T, n uint) T {
+	p := &x
+	*p >>= n
+	return x
+}
+
+func shlMapType[M ~map[int]T, T ~uint8 | ~uint32](m M, n uint) {
+	m[key()] <<= n
+}
+
 func main() {
 	arm("uint32 const right", func() string {
 		m := map[int]uint32{1: 0xFFFFFFFF}
@@ -123,6 +142,13 @@ func main() {
 	})
 	arm("type parameter negative count", func() string {
 		return fmt.Sprint(shrSigned(int8(1), neg))
+	})
+	arm("type parameter evaluated once", func() string {
+		calls = 0
+		m := map[int]uint32{1: 0xFF}
+		shlMapType(m, 4)
+		return fmt.Sprint(shlField(uint8(0xFF), nine), " ", shlField(uint32(0xFF), 4), " ", shrPointer(int8(-8), wide), " ",
+			shrPointer(big, 38), " ", m[1], " ", calls)
 	})
 	arm("type parameter map", func() string {
 		return fmt.Sprint(shrIndex(map[int]uint8{1: 0xFF}, nine), " ", shrIndex(map[int]uint32{1: 0xFFFFFFFF}, wide))

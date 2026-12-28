@@ -56,6 +56,8 @@ type ModuleConverter struct {
 	includeTestClosure   bool                       // -tests -recurse: widen the convert-set by the module's test closure (moduleTestsDriver.go)
 	importerSeeds        map[string][]string        // import path -> the inline-array seeds its importers demand (inlineArrayImporterSeed.go)
 	testClosures         map[string]map[string]bool // -tests -recurse: tested package -> every import path its test variants reach (moduleTestsDriver.go)
+	unlisted, cgoLeftOut map[string][]string        // by package: the imports go.mod does not list, the cgo files a run without -cgo left out
+	programs             map[string]bool            // the module's packages main (runHint.go)
 	refused              []refusedPackage           // packages refused at a pre-emission gate and skipped (recurseRefusal.go)
 	failed               []string                   // packages that failed to load or panicked, and were skipped (recurseRefusal.go)
 	writeFailed          []string                   // of those, the packages that could not write their output (outputWriteError)
@@ -91,6 +93,12 @@ func NewModuleConverter(options Options) *ModuleConverter {
 // packages in dependency order (least dependencies first). The standard library is not converted —
 // its imports emit $(go2csPath)core references to a pre-converted stdlib (staged by deploy-core).
 func (m *ModuleConverter) ConvertModule(moduleDir string) (result error) {
+	// A run that ends with an error names the files it moved as well. finishRun empties both lists, so nothing is said twice.
+	defer func() {
+		fmt.Print(takeStaleOutputSummary())
+		fmt.Print(takeEditedOutputSummary())
+	}()
+
 	// Under -tests -recurse the directory is already the copy of a go.mod-less release, and the copy is gone when the
 	// user reads this: name the release (remapCopiedPaths is the identity otherwise).
 	fmt.Printf("Recursively converting module at %s\n", remapCopiedPaths(moduleDir))
@@ -124,8 +132,8 @@ func (m *ModuleConverter) ConvertModule(moduleDir string) (result error) {
 	//     than by the preflight's "no modules specified" (INC 4 review, fold 1). All on the ABSOLUTE directory,
 	//     which moduleCacheGoMod relates to GOMODCACHE (review of INC 4, MUST 1).
 	if _, ok := goModFile(moduleRootDir(m.options.mainModuleDir)); !ok {
-		return fmt.Errorf("-recurse needs a module: no go.mod covers %s (none in it or above it), and it is not a module-cache release whose synthesized go.mod the cache holds (%s/cache/download)",
-			m.options.mainModuleDir, goModCacheDir())
+		// By its text alone, with the commands that write one (moduleInputRefusal.go).
+		return refuseFolderWithoutGoMod(m.options.mainModuleDir, goModCacheDir())
 	}
 
 	if goModSource := moduleCacheReleaseGoMod(m.options.mainModuleDir); goModSource != "" {
@@ -253,6 +261,10 @@ func (m *ModuleConverter) ConvertModule(moduleDir string) (result error) {
 	m.reportPortablePackages()
 
 	// 4. Convert the convert-set in dependency order.
+	if err := m.openRecurseOutputs(); err != nil {
+		return err
+	}
+
 	m.convertAll()
 
 	// 4b. Record the dependency versions now in the root, with the main module's go.sum hash for each
@@ -358,7 +370,7 @@ func (m *ModuleConverter) loadClosure(moduleDir string) (map[string]*packages.Pa
 	}
 
 	if len(pkgs) == 0 {
-		return nil, fmt.Errorf("no packages found in module at %q", moduleDir)
+		return nil, refuseModuleWithoutPackages(moduleDir, m.options)
 	}
 
 	// Report load errors on the root (app) packages as warnings — non-fatal, since a package with
@@ -611,10 +623,11 @@ func (m *ModuleConverter) buildEdges(closure map[string]*packages.Package) {
 
 		imports := make([]string, 0, len(pkg.Imports))
 
-		for importPath := range pkg.Imports {
-			imports = append(imports, importPath)
+		for importPath, imported := range pkg.Imports {
+			imports = append(imports, m.noteImport(pkgPath, importPath, imported))
 		}
 
+		m.notePackage(pkg)
 		m.graph.addImportEdges(pkgPath, imports)
 	}
 }
@@ -743,13 +756,14 @@ func (m *ModuleConverter) convertAll() {
 		csproj := filepath.Join(outputDir, projectFileBaseName(projectName)+".csproj")
 		m.convertedProjects = append(m.convertedProjects, csproj)
 		m.convertedCsproj[pkgPath] = csproj
+		recordOutputs(csproj)
 	}
 
 	fmt.Printf("\nRecursive conversion complete in %s: %d/%d packages converted",
-		formatDuration(time.Since(m.startTime)), total-len(failed)-len(m.refused), total)
+		formatDuration(time.Since(m.startTime)), total-len(failed)-len(m.refused)-m.incomplete(), total)
 
-	if len(m.refused) > 0 {
-		fmt.Printf(" (%d refused)", len(m.refused))
+	if note := m.refusedNote(); note != "" {
+		fmt.Print(note)
 	}
 
 	if len(failed) > 0 {

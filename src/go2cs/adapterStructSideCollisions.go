@@ -53,6 +53,7 @@ func adapterQualifierSegments(spelling string) []string {
 		spelling = spelling[:idx]
 	}
 
+	spelling = strings.TrimPrefix(spelling, "global::")
 	dot := strings.LastIndex(spelling, ".")
 
 	if dot < 0 {

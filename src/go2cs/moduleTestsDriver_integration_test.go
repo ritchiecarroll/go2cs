@@ -937,3 +937,173 @@ func TestTestsRecurseClosedInstanceBuildsAndRuns(t *testing.T) {
 		}
 	}
 }
+
+// writeProductionWitnessModule is a package whose production files instantiate a witnessed generic with a pointer (X)
+// and a func value (F), and whose internal test instantiates it with both again and with a type of its own (Z), the
+// MCP Go SDK's shape.
+func writeProductionWitnessModule(t *testing.T, root string) string {
+	t.Helper()
+
+	moduleDir := filepath.Join(root, "witness")
+	writeModuleFile(t, filepath.Join(moduleDir, "go.mod"), "module example.test/witness\n\ngo 1.23\n")
+	writeModuleFile(t, filepath.Join(moduleDir, "pw", "pw.go"), `package pw
+
+type Params interface {
+	isParams()
+	Kind() string
+}
+
+type X struct{ t string }
+
+func (x *X) isParams() {}
+
+func (x *X) Kind() string {
+	if x == nil {
+		return "X"
+	}
+	return x.t
+}
+
+type Req[P Params] struct{ P P }
+
+func (r *Req[P]) Zero() string {
+	var p P
+	return p.Kind()
+}
+
+func Handle(h func(*Req[*X]) string) string { return h(&Req[*X]{P: &X{"run"}}) }
+
+func Production() string {
+	return Handle(func(r *Req[*X]) string { return r.Zero() + r.P.Kind() })
+}
+
+type F func() string
+
+func (F) isParams() {}
+
+func (f F) Kind() string {
+	if f == nil {
+		return "F"
+	}
+	return f()
+}
+
+func Use[P Params](p P) string {
+	var z P
+	return z.Kind() + p.Kind()
+}
+
+func Funcs() string { return Use(F(func() string { return "f" })) }
+`)
+	writeModuleFile(t, filepath.Join(moduleDir, "pw", "pw_internal_test.go"), `package pw
+
+import "testing"
+
+type Z struct{}
+
+func (*Z) isParams() {}
+
+func (*Z) Kind() string { return "Z" }
+
+func TestProductionsPointer(t *testing.T) {
+	got := Handle(func(r *Req[*X]) string { return r.Zero() + "/" + r.P.Kind() })
+	if got != "X/run" || Production() != "Xrun" {
+		t.Error(got, Production())
+	}
+}
+
+func TestProductionsFunc(t *testing.T) {
+	got := Use(F(func() string { return "g" }))
+	if got != "Fg" || Funcs() != "Ff" {
+		t.Error(got, Funcs())
+	}
+}
+
+func TestTestOnlyType(t *testing.T) {
+	r := &Req[*Z]{P: &Z{}}
+	if got := r.Zero() + r.P.Kind(); got != "ZZ" {
+		t.Error(got)
+	}
+}
+`)
+	writeModuleFile(t, filepath.Join(moduleDir, "pw", "pw_external_test.go"), `package pw_test
+
+import (
+	"testing"
+
+	"example.test/witness/pw"
+)
+
+func TestExternal(t *testing.T) {
+	got := pw.Handle(func(r *pw.Req[*pw.X]) string { return r.Zero() + "+" + r.P.Kind() })
+	if got != "X+run" {
+		t.Error(got)
+	}
+}
+`)
+
+	return moduleDir
+}
+
+// TestTestsRecurseVariantsUseProductionsWitnesses: a test file's `Req[*X]` is the type production's signatures name, so
+// the variant declares no second `XжParamsΔshape` (nor `FᴠParamsΔshape`) for its files to bind (CS1661, CS1678: the
+// MCP Go SDK's main package). The witness over the test's own type is still the variant's (the control).
+func TestTestsRecurseVariantsUseProductionsWitnesses(t *testing.T) {
+	if testing.Short() {
+		t.Skip("integration test: builds the converter and converts a module with its tests")
+	}
+
+	root := t.TempDir()
+	moduleDir := writeProductionWitnessModule(t, root)
+	outRoot := filepath.Join(root, "out")
+
+	output, err := runTestsRecurse(t, moduleDir, outRoot)
+
+	if err != nil {
+		t.Fatalf("go2cs -tests -recurse failed: %v\n%s", err, output)
+	}
+
+	dir := filepath.Join(outRoot, "src", "example.test", "witness", "pw")
+	production := readGenerated(t, filepath.Join(dir, "package_info.cs"))
+	tests := readGenerated(t, filepath.Join(dir, "package_info_internal_test.cs")) + readGenerated(t, filepath.Join(dir, "package_test_info.cs"))
+
+	for _, name := range []string{"XжParamsΔshape", "FᴠParamsΔshape"} {
+		declaration := "partial struct " + name + " "
+
+		if !strings.Contains(production, declaration) {
+			t.Errorf("production no longer declares %s:\n%s", name, production)
+		}
+
+		if strings.Contains(tests, declaration) {
+			t.Errorf("a test variant declares production's %s again:\n%s", name, tests)
+		}
+	}
+
+	if !strings.Contains(tests, "partial struct ZжParamsΔshape ") {
+		t.Errorf("control: the variant no longer declares the witness over its own type:\n%s", tests)
+	}
+}
+
+// TestTestsRecurseProductionsWitnessesBuildAndRun is the same module built and run against go test.
+func TestTestsRecurseProductionsWitnessesBuildAndRun(t *testing.T) {
+	if os.Getenv(testsE2EEnv) != "1" {
+		t.Skipf("opt-in (%s=1): builds and runs the converted tests against the converted standard library", testsE2EEnv)
+	}
+
+	if _, err := exec.LookPath("dotnet"); err != nil {
+		t.Fatalf("%s=1 needs the .NET SDK on PATH: %v", testsE2EEnv, err)
+	}
+
+	root := t.TempDir()
+	moduleDir := writeProductionWitnessModule(t, root)
+
+	output, err := runTestsRecurseAction(t, "all", moduleDir, filepath.Join(root, "out"))
+
+	if err != nil {
+		t.Errorf("go2cs -tests -recurse -test-action all failed: %v\n%s", err, output)
+	}
+
+	if want := "-tests example.test/witness/pw: validated"; !strings.Contains(output, want) {
+		t.Errorf("missing %q\n%s", want, output)
+	}
+}

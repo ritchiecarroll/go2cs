@@ -714,7 +714,7 @@ internal static error handshake⁔(/*this*/ ж<clientHandshakeState> Ꮡhs) {
     }
 
     c.ekm = ekmFromMasterSecret(c.vers, hs.suite, hs.masterSecret, hs.hello.random, hs.serverHello.random);
-    c.ᏑisHandshakeComplete.Store(true);
+    c.isHandshakeComplete.Store(true);
 
     return default;
 }

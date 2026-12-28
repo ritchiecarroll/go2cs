@@ -1326,6 +1326,12 @@ type testVariantConversionResult struct {
 func convertTestVariants(model testProjectModel, production, internal, external *packages.Package, compileExcluded map[string]bool, inputPath, outputPath, projectNamespace string, supported hashset.HashSet[string], options Options) (testVariantConversionResult, error) {
 	internalUnitListed := false
 
+	if model.referencesProduction() {
+		shapeWitnessProductionDeclared = readShapeWitnessDeclarations(packageInfoPath(outputPath, true, options))
+
+		defer func() { shapeWitnessProductionDeclared = map[string]bool{} }()
+	}
+
 	// Package main decides which of its types keep a method holder from its production files and the names its
 	// test files add, read as the production conversion reads them, so the variants name the classes it emitted.
 	siblingSignals := collectSiblingTestSignals(production.Dir, production.Name, options)
@@ -3286,11 +3292,6 @@ func convertTestVariant(pkg *packages.Package, testEntries []FileEntry, outputPa
 		return nil, nil, refusal
 	}
 
-	if refusal := refuseGenericNamedPointers(pkg); refusal != nil {
-		refusal.report()
-		return nil, nil, refusal
-	}
-
 	writeAliasTargetLiterals(pkg)
 
 	if refusal := refuseDefinedOverAliasTargets(pkg); refusal != nil {
@@ -3468,7 +3469,6 @@ func convertTestVariant(pkg *packages.Package, testEntries []FileEntry, outputPa
 	// Go's direct-call rule for recover, over the test files as well (recoverForms.go).
 	collectRecoverForms(allEntries, pkg.Types, pkg.TypesInfo)
 
-	collectCaptureModeMethods(pkg)
 	collectTypeSpecRHS(pkg)
 
 	// The production-file entry list (manual-conversion flags resolved against the production
@@ -3523,6 +3523,10 @@ func convertTestVariant(pkg *packages.Package, testEntries []FileEntry, outputPa
 		packageInlineAdmission = admission
 		packageInlineArrayRecords = inlineArrayStampRecords(admission, inlineArrayMode(pkg.Types.Path(), pkg.Dir, stampedOptions(options, pkg.Types.Path(), stamp.mode, stamp.seeds)))
 	}
+
+	// After the inline arrays, as in processConversion: a method that slices an array its receiver holds inline takes the box,
+	// and asked before, the suite named x/sys/unix's FdSet.Zero as a method over a ref (CS1929).
+	collectCaptureModeMethods(pkg)
 
 	// B2's D2 sites (valueDecodeSites.go), over every file the variant emits, test files included: a test that reads a
 	// kept-out struct through a pointer reads it as the production code does.

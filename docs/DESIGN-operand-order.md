@@ -110,6 +110,12 @@ the pointer cannot be nil: nothing assigns the variable after its declaration, a
 call, an assertion or a literal runs at its place, ahead of the arguments. The func value `w.f` of a call `w.f(g())` is not
 a receiver: it stays ahead of its arguments.
 
+**A method value that becomes an interface value is an early form**, as `&w.part` is. gc converts it at its place (`OCONVIFACE`
+in order.go copies a value that is not addressable and boxes by address), so in `variadic(w.part.m, f())` a nil `w` panics
+before `f` runs, and `[]any{c.v, c.Inc()}` holds the `c` from before `Inc` (`walkBoxedMethodValue` in
+`src/go2cs/operandCopies.go`). Where another read moves the later call ahead, the method value moves with it, in its turn
+(`hoistBoxedCopies`).
+
 ## What is never moved
 
 - The right operand of `&&` or `||` on its own: it runs only after the left one. An `&&` or `||` that holds a
@@ -297,10 +303,13 @@ of an earlier one.
 **Limits, which keep C#'s order:**
 
 - a boxed value in a map literal beside a call that gc inlines: `map[string]any{"x": x, "b": b()}` holds the `x` from
-  before `b` in the converted program, as it does in Go with inlining off (`-gcflags=-l`) or when `b` is not inlined.
+  before `b` in the converted program, as it does in Go with inlining off (`-gcflags=-l`) or when `b` is not inlined. The same
+  holds for a method value, `map[string]any{"m": i.m, "b": b()}`.
 - a comparison of two interface values and a conversion of a slice to an array, which can panic: gc runs the statement's
   calls before them, and C# panics at its place. A comparison of interfaces is common and seldom panics, so making it a
   read would move calls out of many statements for a program that stops either way.
+- a call inside a pointer argument, `uintptr(unsafe.Pointer(ptr(2)))`, of a function marked `//go:uintptrescapes`: gc keeps
+  the pointer in a temporary that it fills before the statement's other calls, so `ptr` runs first. The language orders calls from left to right, and gc does so too under `defer`; the converted program does in both.
 
 A `case` expression, the right side of `&&` and `||`, and a package variable's initializer left this list in the release
 after 1.26.12.1. The first two run only when Go reaches them, so their calls are named inside the condition,

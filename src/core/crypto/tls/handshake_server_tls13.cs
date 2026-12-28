@@ -124,7 +124,7 @@ internal static error handshake⁔(/*this*/ ж<serverHandshakeStateTLS13> Ꮡhs)
         }
     }
 
-    c.ᏑisHandshakeComplete.Store(true);
+    c.isHandshakeComplete.Store(true);
 
     return default;
 }

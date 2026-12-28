@@ -40,7 +40,8 @@ import (
 //	    that call is the file's ordinal-th goǃ call (internal/golauncher, the count go2cs-gen and the converter share),
 //	    so a record a merge left on a NEIGHBOUR's goǃ fails too; a record without the ordinal is one it cannot read;
 //	(b) GoPositionMap: the table decodes, its C# lines increase, no mapped line is past the end of the
-//	    file, every calls key is a table line, and every thunk's column follows "=>".
+//	    file, every calls key is a table line, and every thunk's column follows "=>", or "=> {" in a thunk whose
+//	    body is a block: it has two entries, for the first sequence point of a Debug build and of a Release one.
 //
 // The .cs file is looked for beside the info file, then in the directories that compile with it
 // (lineKeyedCompanionDirs: layout L3's platform folders); a record passes when it fits one of them (an L3 package's
@@ -63,6 +64,7 @@ var (
 	boundedGoroutineRecord = regexp.MustCompile(`^\s*\[assembly:\s*(?:global::)?(?:go\.)?GoBoundedGoroutine\(\s*"([^"]+)"\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*(-?\d+)\s*(?:,\s*(?:true|false)\s*)?\)\]`)
 	positionMapRecordLine  = regexp.MustCompile(`^\s*\[assembly:\s*(?:global::)?(?:go\.)?GoPositionMap\((.*)\)\]\s*$`)
 	quotedArgument         = regexp.MustCompile(`"((?:[^"\\]|\\.)*)"`)
+	thunkBodyStart         = regexp.MustCompile(`=>[ \t]*(?:\{[ \t]*)?$`)
 	packageInfoFileName    = regexp.MustCompile(`^package_(?:info|test_info|info_internal_test)\.cs$`)
 )
 
@@ -286,7 +288,7 @@ func positionMapProblems(lines []string, table, calls, thunks string) []string {
 
 		before, ok := textBeforeColumn(lines[line-1], column)
 
-		if !ok || !strings.HasSuffix(strings.TrimRight(before, " \t"), "=>") {
+		if !ok || !thunkBodyStart.MatchString(before) {
 			problems = append(problems, fmt.Sprintf("thunk %s does not follow \"=>\" (line %d reads %q)", thunk, line, truncateForReport(strings.TrimSpace(lines[line-1]))))
 		}
 	}
@@ -477,6 +479,8 @@ func TestLineKeyedRecordScannerFires(t *testing.T) {
 	// consecutive lines, so a record one line off still begins a goǃ call (the neighbour's), and only its ordinal tells.
 	clean := []string{"    goǃ(f, x);", "", "    defer(() => where(), ref ᒐ);"}
 	neighbours := []string{"    goǃ(f, x);", "    goǃ(g, y);"}
+	// h.cs: line 3 a thunk whose body is a block: "{" at column 17, its first statement at column 19, its second at 28.
+	block := []string{"", "", "    defer(() => { where(); keep(); }, ref ᒐ);"}
 	// "gJA=" is two packed table records, bytes 0x80 0x90: C# line 1 and C# line 3, both Go line 0.
 	table := "gJA="
 
@@ -489,7 +493,7 @@ func TestLineKeyedRecordScannerFires(t *testing.T) {
 		return fmt.Sprintf("[assembly: GoPositionMap(\"a.go\", \"a.cs\", \"%s\", \"\", \"\", \"%s\", \"%s\")]", table, calls, thunks)
 	}
 
-	sources := map[string][]string{"p/a.cs": clean, "p/b.cs": append([]string{"// shifted"}, clean...), "p/n.cs": neighbours}
+	sources := map[string][]string{"p/a.cs": clean, "p/b.cs": append([]string{"// shifted"}, clean...), "p/n.cs": neighbours, "p/h.cs": block}
 	readSource := func(p string) ([]string, bool) { lines, ok := sources[p]; return lines, ok }
 
 	cases := []struct {
@@ -506,6 +510,8 @@ func TestLineKeyedRecordScannerFires(t *testing.T) {
 		{"bounded past the end", "[assembly: GoBoundedGoroutine(\"a.cs\", 9, 5, 0)]", "past the end of the file"},
 		{"record the guard cannot read", "[assembly: GoBoundedGoroutine(\"a.cs\", line: 1, 5, 0)]", "cannot read"},
 		{"thunk shifted", strings.Replace(record("", "3:17"), "\"a.cs\"", "\"b.cs\"", 1), "does not follow \"=>\""},
+		{"thunk with a block", strings.Replace(record("", "3:17,3:19"), "\"a.cs\"", "\"h.cs\"", 1), ""},
+		{"thunk at a block's second statement", strings.Replace(record("", "3:28"), "\"a.cs\"", "\"h.cs\"", 1), "does not follow \"=>\""},
 		{"calls key not a table line", record("2=where/1/1/0", ""), "keyed by a line the table does not map"},
 		// "gPA=" maps C# lines 1 and 9 (bytes 0x80 0xF0) against the 3-line file.
 		{"table past the end", strings.Replace(record("", ""), table, "gPA=", 1), "past the end of the file"},

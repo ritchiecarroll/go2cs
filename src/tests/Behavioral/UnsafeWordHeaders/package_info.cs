@@ -46,7 +46,10 @@ using static go.main_package;
 // go2cs-gen emits a field property on the pointer for each of their fields.
 [assembly: GoFieldAccess(typeof(counted))]
 [assembly: GoFieldAccess(typeof(iface))]
+[assembly: GoFieldAccess(typeof(numbered))]
 [assembly: GoFieldAccess(typeof(one))]
+[assembly: GoFieldAccess(typeof(reflect_package.SliceHeader))]
+[assembly: GoFieldAccess(typeof(reflect_package.StringHeader))]
 [assembly: GoFieldAccess(typeof(words))]
 [assembly: GoFieldAccess(typeof(Δslice))]
 
@@ -58,7 +61,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AClahKaEqIKoooKCpoKmgqaCgJKCgoKmgrKigoKCgoLWgpSCssiCgqaCgoKCgpSCgoKClIKmgoKCgoKClIKCgpSypoKClIKCpoKCgoKCgoKCABwIgoKCiIKCgoKCgoiCgoKCABEglJaC8oKUgoKCgoKCAAoIgriCgriCgoKCgoKCgg==", "76-76:1", "", "", "", "71:42,72:9")]
+[assembly: GoPositionMap("main.go", "main.cs", "ACpchKaEqIKoooKCpoKmgqaCgJKCgoKmgrKigoKCgoLWgpSCssiCgqaCgoKCgpSCgoKClIKmgoKCgoKClIKCgpSypoKClIKCpoKCgoKCgoKCABwIgoKCiIKCgoKCgoiCgoKCABEglJaC8oKUgoKCgoKCAAoIgriCggAIFIKCgpSCgpKCgoKCpqaCgqiiooIACwiCgoKkkoKSgqKUgoKCpLKCgoKCkoKSgraIgpKmgoKCgoKCgoKC", "77-77:1;245-253:1;265-265:1;272-272:1;276-276:2;278-278:3;282-282:4;284-284:5;291-291:6;293-293:7;295-295:8;303-303:9;304-304:10", "", "", "", "72:42,73:9")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -84,9 +87,11 @@ public static partial class main_package
     internal partial struct firstWords_two {}
     internal partial struct iface {}
     internal partial struct labels {}
+    internal partial struct numbered {}
     [GoLocalName("inner")] internal partial struct oneMap_inner {}
     [GoLocalName("outer")] internal partial struct oneMap_outer {}
     internal partial struct raw {}
+    internal partial struct readers_header {}
     [GoBoxViews] internal partial struct words {}
     internal partial struct Δslice {}
     public partial struct empty {}
@@ -104,5 +109,6 @@ public static partial class main_package
     // <ImportInitializers>
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
     [GoInit] internal static void initᴛᴛimportꓸreflect() => builtin.initPackage(typeof(reflect_package));
+    [GoInit] internal static void initᴛᴛimportꓸsync() => builtin.initPackage(typeof(sync_package));
     // </ImportInitializers>
 }

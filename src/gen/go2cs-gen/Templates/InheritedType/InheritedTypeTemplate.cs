@@ -107,6 +107,10 @@ internal class InheritedTypeTemplate : TemplateBase
     // and indexing bind IArray). Null for every other inherited kind.
     public string? UnderlyingArrayElementType = null;
 
+    // The constraint clauses of a generic declaration as it writes them, on one line, for a member generic over the same
+    // parameters (PointerTypeTemplate.DerefAlias); empty where the declaration has none.
+    public string ConstraintClauses = "";
+
     // Whether that array converts to and from this type: each wrapper of the chain converts the next one.
     public bool ConvertsFromUnderlyingArray = false;
 
@@ -389,6 +393,11 @@ internal class InheritedTypeTemplate : TemplateBase
         // box and the nil box alike, so nil == nil), with nothing boxed.
         "Pointer" => "left.m_value == right.m_value",
         UnsafePointerTypeClass => "left.m_value == right.m_value",
+        // The values' own ==. Such a wrapper has no Equals of its own type: left.Equals(right) boxed both sides and compared
+        // by reflection for a string, bool or channel, and boxed one side for an array.
+        "Channel" => "left.m_value == right.m_value",
+        "Array" => $"left.{Value} == right.{Value}",
+        _ when TypeName is "@string" or "bool" => "left.m_value == right.m_value",
         _ => "left.Equals(right)"
     };
 
@@ -1175,7 +1184,7 @@ internal class InheritedTypeTemplate : TemplateBase
         $"\r\n\r\n    partial {ObjectKind} {ObjectName} : global::go.IGoEquatable{(StructEquality ? $", global::System.IEquatable<{ObjectName}>" : "")}\r\n    {{\r\n        bool global::go.IGoEquatable.GoEquals(object? other) => other is {ObjectName} value && this == value;\r\n    }}";
 
     // A named pointer's deref alias, an extension method of the package class (PointerTypeTemplate.DerefAlias).
-    private string PointerDerefAlias => TypeClass == "Pointer" ? PointerTypeTemplate.DerefAlias(MemberScope, ObjectName, TargetTypeName) : "";
+    private string PointerDerefAlias => TypeClass == "Pointer" ? PointerTypeTemplate.DerefAlias(MemberScope, ObjectName, TargetTypeName, ConstraintClauses) : "";
 
     public override string TemplateBody =>
         $$"""

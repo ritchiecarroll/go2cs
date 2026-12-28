@@ -36,9 +36,9 @@ internal static void main() {
     var evalᴛ1 = Ꮡp.Load();
     fmt.Println("ptr swap:", old.Value, evalᴛ1.Value);
 
-    ᏑgHolder.Ꮡcount.Store(42);
-    ᏑgHolder.Ꮡcount.Add(8);
-    fmt.Println("global field:", ᏑgHolder.Ꮡcount.Load());
+    gHolder.count.Store(42);
+    gHolder.count.Add(8);
+    fmt.Println("global field:", gHolder.count.Load());
 }
 
 } // end main_package

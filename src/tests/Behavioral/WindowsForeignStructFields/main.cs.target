@@ -124,9 +124,7 @@ internal static slice<byte> blob(ж<byte> p, uint32 n) {
     return b;
 }
 
-internal static nint attributes(ж<credential> pʗp) {
-    ref var p = ref heap(pʗp, out var Ꮡp);
-
+internal static nint attributes(ж<credential> p) {
     var list = ~Ꮡ(new reflect.SliceHeader(Data: (uintptr)p.Attribute, Len: (nint)p.Count, Cap: (nint)p.Count)).Reinterpret<reflect.SliceHeader, slice<attribute>>();
     nint n = 0;
     foreach (var _ᴛ1 in range(len(list))) {
@@ -135,30 +133,10 @@ internal static nint attributes(ж<credential> pʗp) {
     return n;
 }
 
-internal static @string names(ж<credential> pʗp) {
-    ref var p = ref heap(pʗp, out var Ꮡp);
-
-    return text(p.Name) + text(p.User);
-}
-
-internal static @string name(this ж<credential> pʗp) {
-    ref var p = ref heap(pʗp, out var Ꮡp);
-
-    return text(p.Name);
-}
-
-internal static void clearName(ж<credential> pʗp) {
-    ref var p = ref heap(pʗp, out var Ꮡp);
-
-    p.Name = default;
-}
-
-internal static void setName(ж<credential> pʗp, ж<uint16> q) {
-    ref var p = ref heap(pʗp, out var Ꮡp);
-
-    p.Name = q;
-}
-
+internal static @string names(ж<credential> p) { return text(p.Name) + text(p.User); }
+internal static @string name(this ж<credential> p) { return text(p.Name); }
+internal static void clearName(ж<credential> p) { p.Name = default; }
+internal static void setName(ж<credential> p, ж<uint16> q) { p.Name = q; }
 internal static void setHeld(ref holder h, ж<uint16> q) { h.cred.Name = q; }
 internal static void storeThrough(ref ж<uint16> at, ж<uint16> q) { at = q; }
 

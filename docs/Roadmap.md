@@ -190,7 +190,7 @@ Compiling is not the same as running correctly, which is what Phase 4 is for.
      c2591d5b95, read from the Phase 4 progress header of docs/ValidatedTestPackages.md, which carries
      the current figures. -->
 
-## <a id="the-next-two-releases"></a>1.26.12.2, and the release after it {#the-next-two-releases}
+## <a id="the-next-two-releases"></a>1.26.12.2, and the release after it
 <!-- 2026-11-23 .5 docs pass (P1), at master 97cca467a2: rewritten from "The next two releases" (see the provenance
      block at the top). The old section planned 1.26.11.1 and listed the release after it; the 2026-11-14 owner
      rulings it cited are in the 2026-11-15 block above. -->
@@ -410,7 +410,7 @@ and the standard library's async twins add to the size; the plan to close that g
 [the next subsection](#closing-the-native-aot-size-gap).
 A build, `dotnet run` and a publish without Native AOT are not affected.
 
-### <a id="closing-the-native-aot-size-gap"></a>Closing the Native AOT size gap from M:N twins {#closing-the-native-aot-size-gap}
+### <a id="closing-the-native-aot-size-gap"></a>Closing the Native AOT size gap from M:N twins
 
 The converted standard library carries [async twins](AsyncTwins.md): copies of its functions that the M:N scheduler
 runs. A Native AOT publish compiles them even for a program that never opts in to M:N, so its executable is larger
@@ -458,7 +458,7 @@ runs. A Native AOT publish compiles them even for a program that never opts in t
 ## Platforms
 
 **In short.** go2cs is validated on x64 Windows, on Linux, x64 and Arm64, and on macOS, Intel and Apple
-silicon. Other platforms are not supported yet.
+silicon. Windows on Arm64 works and is not validated yet. Other platforms are not supported yet.
 
 **Windows and Linux.** The converter runs on both, and the standard library is multi-target on disk:
 platform-shared files sit flat, and a package whose Go source varies by platform keeps one folder per target.
@@ -482,8 +482,12 @@ chips used the `darwin/amd64` build
 without a macOS reading. The compile is checked daily in CI on macOS arm64 and x64 runners
 ([`CIMatrix.md`](CIMatrix.md)).
 
-**Other platforms.** A build for a platform the packages do not ship is refused, or, on `win-arm64`, warned
-about ([Known issues](KnownIssues.md#platforms-the-packages-do-not-ship)).
+**Windows on Arm64.** The converter runs there natively, and converted programs run with the `win-x64` build of the packages
+([what works and what does not](Limitations.md#platforms-and-toolchain)). Next is the validation: Go's own library tests on a
+Windows Arm64 machine, as on the other platforms.
+
+**Other platforms.** A build for any other platform that the packages do not ship is refused
+([Known issues](KnownIssues.md#platforms-the-packages-do-not-ship)).
 
 ## Real-world Go modules
 
@@ -816,10 +820,8 @@ issue on GitHub, where the work on it is followed. The order inside a group is n
 - [#147](https://github.com/ritchiecarroll/go2cs/issues/147): CS0246 / CS0266: returning a value as a generic interface from a generic function ([entry](KnownIssues.md#a-few-values-returned-as-a-generic-interface-in-a-generic-function-do-not-build))
 - [#148](https://github.com/ritchiecarroll/go2cs/issues/148): A few conversions to another package's interface with an unexported method are refused (GO2CS2016), and some assertions to one miss ([entry](KnownIssues.md#another-packages-unexported-interface-method-met-through-an-embedded-struct-is-refused))
 - [#149](https://github.com/ritchiecarroll/go2cs/issues/149): GO2CS2021: a struct that reaches itself through a generic type is refused ([entry](KnownIssues.md#struct-load-cycle-refused))
-- [#150](https://github.com/ritchiecarroll/go2cs/issues/150): GO2CS2022: a generic named pointer type (type G\[T any\] \*T) is refused ([entry](KnownIssues.md#generic-named-pointer-refused))
 - [#151](https://github.com/ritchiecarroll/go2cs/issues/151): GO2CS2024: a generic type defined over a named interface is refused, and reflect names the interface ([entry](KnownIssues.md#generic-defined-interface-refused))
 - [#152](https://github.com/ritchiecarroll/go2cs/issues/152): CS0121 / CS0019 / CS0314: constraints that mix a method with cmp.Ordered, \*T or comparable ([entry](KnownIssues.md#constraints-that-mix-methods-with-types-can-fail-to-build))
-- [#154](https://github.com/ritchiecarroll/go2cs/issues/154): CS0527: a constraint that is an array type with no tilde, interface{ \[4\]byte } ([entry](KnownIssues.md#a-constraint-that-is-an-array-type-with-no-tilde-does-not-build))
 - [#155](https://github.com/ritchiecarroll/go2cs/issues/155): Modules that do not convert or build yet: the MCP go-sdk, goccy/go-json, golang-set v2, bun ([entry](KnownIssues.md#some-widely-used-modules-do-not-convert-yet))
 - [#156](https://github.com/ritchiecarroll/go2cs/issues/156): Three shapes of sigs.k8s.io/controller-runtime do not build (CS0103, CS1929, CS0234) ([entry](KnownIssues.md#three-shapes-that-controller-runtime-uses-do-not-build))
 - [#157](https://github.com/ritchiecarroll/go2cs/issues/157): CS1503 'method group': Wrap(Create) for func Wrap\[B Backend\](f func(n string) B), with a pointer (restic) ([entry](KnownIssues.md#a-generic-function-given-a-func-that-returns-its-type-parameter-may-not-build-at-a-pointer))

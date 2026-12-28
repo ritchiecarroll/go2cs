@@ -802,7 +802,7 @@ func (v *Visitor) emitFuncDecl(funcDecl *ast.FuncDecl) {
 	v.closureRepointedParams = nil
 
 	for obj := range closureRepointedPointerParams(funcDecl, v.info) {
-		if _, isPtr := v.paramPointerType(obj.Type()); !isPtr || v.pointerParamIsBoxedLocal(obj) {
+		if _, isPtr := v.paramPointerType(obj.Type()); !isPtr || v.pointerParamIsLocal(obj) {
 			continue
 		}
 
@@ -820,7 +820,7 @@ func (v *Visitor) emitFuncDecl(funcDecl *ast.FuncDecl) {
 	// A pointer parameter a view may reach is read through its box the same way (arrayViewParams.go): the entry
 	// alias would dereference a view, which has no array<E> to answer.
 	for _, obj := range v.arrayViewParamsOf(funcDecl, signature) {
-		if _, isPtr := v.paramPointerType(obj.Type()); !isPtr || v.pointerParamIsBoxedLocal(obj) {
+		if _, isPtr := v.paramPointerType(obj.Type()); !isPtr || v.pointerParamIsLocal(obj) {
 			continue
 		}
 
@@ -1206,7 +1206,7 @@ func (v *Visitor) emitFuncDecl(funcDecl *ast.FuncDecl) {
 			// paramPointerType also classifies an ERASED pointer-core type parameter (`p P` under
 			// `[P *T]` renders as `ж<T> Ꮡp` — see pointerCoreConstraint), so it takes the same
 			// deref-alias and box conventions as a plain pointer parameter.
-			if pointerType, ok := v.paramPointerType(param.Type()); ok && !v.pointerParamIsBoxedLocal(param) {
+			if pointerType, ok := v.paramPointerType(param.Type()); ok && !v.pointerParamIsLocal(param) {
 				if i == 0 && funcDecl.Recv != nil && !directBoxReceiver {
 					// Skip receiver parameter (direct-ж receivers get the deref below, so
 					// the box parameter `Ꮡx` resolves to the value `x` in the body).
@@ -1424,6 +1424,8 @@ func (v *Visitor) emitFuncDecl(funcDecl *ast.FuncDecl) {
 		// take it: Go's direct-call rule (recoverForms.go).
 		if local, ok := packageRecovererFlagNames[funcDecl]; ok {
 			blockPrefix += fmt.Sprintf("%s%svar %s = GoFrame.TakeDeferredCall(); // Go: is this call the deferred one?", v.newline, v.indent(v.indentLevel+1), local)
+		} else if packageMarkClearers[funcDecl] {
+			blockPrefix += fmt.Sprintf("%s%sGoFrame.TakeDeferredCall(); // Go: a recover further down is not the deferred call's", v.newline, v.indent(v.indentLevel+1))
 		}
 
 		blockPrefix += resultParameters.String()
@@ -1455,7 +1457,7 @@ func (v *Visitor) emitFuncDecl(funcDecl *ast.FuncDecl) {
 
 		namelessFuncReceiver := directBoxReceiver && isNamelessFuncReceiver(signature)
 
-		if implicitPointers.Len() > 0 || paramHeapBoxes.Len() > 0 || skippedDeadPointerAlias || hasRefLoweredParams || namelessFuncReceiver {
+		if implicitPointers.Len() > 0 || paramHeapBoxes.Len() > 0 || skippedDeadPointerAlias || hasRefLoweredParams || namelessFuncReceiver || directBoxReceiver && v.pointerParamIsLocal(signature.Recv()) {
 			updatedSignature := strings.Builder{}
 			dupBlankParams := hasDuplicateBlankParams(parameters) || bodyUsesBlankDiscard(funcDecl)
 
@@ -1500,6 +1502,14 @@ func (v *Visitor) emitFuncDecl(funcDecl *ast.FuncDecl) {
 							updatedSignature.WriteRune('_')
 						} else if v.pointerParamIsBoxedLocal(param) {
 							updatedSignature.WriteString(getHeapBoxParamName(param))
+						} else if v.pointerParamIsLocal(param) {
+							receiverName := param.Name()
+
+							if adjusted, ok := v.varNames[param]; ok && adjusted != "" {
+								receiverName = adjusted
+							}
+
+							updatedSignature.WriteString(getSanitizedIdentifier(receiverName))
 						} else {
 							updatedSignature.WriteString(AddressPrefix + param.Name())
 						}
@@ -1586,7 +1596,7 @@ func (v *Visitor) emitFuncDecl(funcDecl *ast.FuncDecl) {
 					updatedSignature.WriteString(v.getCSharpTypeName(param.Type()))
 					updatedSignature.WriteRune(' ')
 
-					if _, ok := v.paramPointerType(param.Type()); ok && !v.pointerParamIsBoxedLocal(param) {
+					if _, ok := v.paramPointerType(param.Type()); ok && !v.pointerParamIsLocal(param) {
 						// An unnamed or blank (`_`) pointer param is never referenced (no deref alias
 						// above), so emit a plain name without the box `Ꮡ` convention — synthesized
 						// unique only when blanks would collide (else a lone `_` is kept).
@@ -1945,7 +1955,7 @@ func (v *Visitor) identIsParameter(ident *ast.Ident) bool {
 	if obj := v.info.ObjectOf(ident); obj != nil && v.paramObjects != nil {
 		// A pointer parameter whose own address is taken is declared as a heap-boxed local and renders as one
 		// (see addressTakenPointerParams).
-		return v.paramObjects[obj] && !v.pointerParamIsBoxedLocal(obj)
+		return v.paramObjects[obj] && !v.pointerParamIsLocal(obj)
 	}
 
 	return true

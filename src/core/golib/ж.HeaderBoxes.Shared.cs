@@ -79,6 +79,13 @@ internal static class StringHeaderBox
 /// </summary>
 internal static class HeaderSliceBox
 {
+    // A slice's words: its window, and the address where the memory is not an array's.
+    internal static (object? backing, nint low, nint len, nint cap, nuint address) SliceWords(object slice)
+    {
+        (object? backing, nint low, nint len, nint cap) = ((IGoReflectSlice)slice).ReflectDescribe();
+        return (backing, low, len, cap, ((ISliceBacking)slice).NativeBase);
+    }
+
     internal static (bool nil, bool native, nuint address) WordsOf(object pointer)
     {
         IGoReflectBox box = (IGoReflectBox)pointer;

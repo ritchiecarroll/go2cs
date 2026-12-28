@@ -108,6 +108,14 @@ internal static class NativeDerivation
     internal static object? KeptResolved(object? resolved, bool aliasesAnOrderToken) =>
         aliasesAnOrderToken || resolved is INativeIdentity { NativeIdentityOrZero: not 0 } ? null : resolved;
 
+    // The pointer to the Go value that a pointer to its memory was derived from, or null for C memory.
+    internal static INilPointer? SourceOf(object box) => HeldSource(box) switch
+    {
+        FieldHold { Pointer: INilPointer field } => field,
+        INilPointer source => source,
+        _ => null
+    };
+
     // unsafe.Add over an unsafe.Pointer that carries its box: the box the moved pointer carries, a native box AT the
     // new value that retains what the pointer carried. Null where there is nothing to keep (the pointer carried
     // nothing, or C memory alone), and for a token, whose arithmetic keeps its own route and which no door lets
@@ -137,6 +145,13 @@ internal static class NativeDerivation
             if (kept is INativeViewAnchor { AnchoredRoot: { } root })
             {
                 kept = root;
+                continue;
+            }
+
+            // A field of an element of such a view, `&o.rows[1].n`.
+            if (ViewUnder(kept) is { } view)
+            {
+                kept = view;
                 continue;
             }
 
@@ -178,6 +193,24 @@ internal static class NativeDerivation
         INativeViewAnchor { AnchoredRoot: { } root } and INativeIdentity { NativeIdentityOrZero: var address } => token(address, root),
         _ => 0
     };
+
+    // The variable or the element that a field view is a view of, however many fields deep, or the pointer itself.
+    internal static object OutermostSource(object pointer)
+    {
+        while (pointer is IFieldHolder { FieldSource: { } source })
+            pointer = source;
+
+        return pointer;
+    }
+
+    // The element that a field view is a view of, however many fields deep, where the element is one of a view that was cut over
+    // a Go value: `&o.rows[1]` for `&o.rows[1].n`, rows held inline in o. Null for any other pointer.
+    internal static INativeIdentity? ViewUnder(object pointer)
+    {
+        object root = OutermostSource(pointer);
+
+        return !ReferenceEquals(root, pointer) && root is INativeViewAnchor { AnchoredRoot: not null } and INativeIdentity { NativeIdentityOrZero: not 0 } view ? view : null;
+    }
 
     // The hold on the number field a pointer to native memory was cut or moved from, or null. Such a pointer's number is its
     // place in the field's variable, as the field's own is (FieldPlaces.cs).

@@ -10,6 +10,7 @@ using System;
 using System.Collections;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using go.golib;
 
 namespace go;
 
@@ -98,6 +99,10 @@ internal static partial class GoEqualityComparer
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     internal static bool RootsEqual(object? x, object? y)
     {
+        // Two values of one defined string, bool or numeric type: neither is an adapter, and the type's == is the answer.
+        if (x is IGoBasicValue && y is not null && x.GetType() == y.GetType() && x is IGoEquatable basic)
+            return basic.GoEquals(y);
+
         object? left = RootOf(x);
         object? right = RootOf(y);
 
@@ -142,6 +147,8 @@ internal static partial class GoEqualityComparer
                 return go.golib.HashCode.Of(number);
             case complex64 number:
                 return go.golib.HashCode.Of(number);
+            case IGoBasicValue defined:
+                return defined.KeyHash();
         }
 
         object? root = RootOf(value);
@@ -173,7 +180,8 @@ internal static partial class GoEqualityComparer
         if (root is not (null or IConvertible or @string) && s_unhashableTypes.GetOrAdd(root.GetType(), static t => isUnhashable(t, 0)))
             throw go.golib.RuntimeErrorPanic.ErrorString($"hash of unhashable type {GoReflect.GoTypeName(root.GetType())}");
 
-        return root?.GetHashCode() ?? 0;
+        // A defined string or bool that an adapter held has the hash it has without one.
+        return root is IGoBasicValue basic ? basic.KeyHash() : root?.GetHashCode() ?? 0;
     }
 }
 
@@ -226,7 +234,8 @@ internal static partial class GoEqualityComparer
         if (typeof(T) == typeof(complex64))
             return (IEqualityComparer<T>)(object)s_complex64Keys;
 
-        return null;
+        // A defined string, bool or channel, which has no equality of its own (DefinedEquality).
+        return DefinedEquality.Applies<T>() ? new DefinedKeyComparer<T>() : null;
     }
 
     private static readonly Float64KeyComparer s_float64Keys = new();

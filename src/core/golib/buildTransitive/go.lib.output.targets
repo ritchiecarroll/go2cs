@@ -76,6 +76,26 @@
       <_GoReferenceTaken Include="@(ReferenceCopyLocalPaths)" GoPlace="%(ReferenceCopyLocalPaths.DestinationSubDirectory)%(ReferenceCopyLocalPaths.Filename)%(ReferenceCopyLocalPaths.Extension)" />
       <_GoMissingReference GoPlace="%(_GoMissingReference.DestinationSubDirectory)%(_GoMissingReference.Filename)%(_GoMissingReference.Extension)" />
       <_GoMissingReference Remove="@(_GoReferenceTaken)" MatchOnMetadata="GoPlace" MatchOnMetadataOptions="CaseInsensitive" />
+    </ItemGroup>
+    <!-- Two libraries can hand on two versions of one assembly. .NET's own task chooses the higher; of two that are equal the
+         first stays, as in .NET. The .pdb, the .xml and the satellite assemblies beside the other one go with it. -->
+    <ResolvePackageFileConflicts ReferenceCopyLocalPaths="@(_GoMissingReference)">
+      <Output TaskParameter="ReferenceCopyLocalPathsWithoutConflicts" ItemName="_GoReferenceChosen" />
+    </ResolvePackageFileConflicts>
+    <ItemGroup>
+      <_GoReferenceChosen GoFile="%(_GoReferenceChosen.FullPath)" />
+    </ItemGroup>
+    <RemoveDuplicates Inputs="@(_GoReferenceChosen->'%(GoPlace)')">
+      <Output TaskParameter="Filtered" ItemName="_GoReferencePlace" />
+    </RemoveDuplicates>
+    <ItemGroup>
+      <_GoReferenceLost Include="%(_GoMissingReference.FullPath)" Condition="'%(_GoMissingReference.Extension)' == '.dll' and '%(_GoMissingReference.DestinationSubDirectory)' == ''" />
+      <_GoReferenceLost Remove="@(_GoReferencePlace->'%(GoFile)')" />
+      <_GoReferenceLost GoBeside="%(_GoReferenceLost.RootDir)%(_GoReferenceLost.Directory)%(_GoReferenceLost.Filename)" />
+      <_GoMissingReference GoBeside="%(_GoMissingReference.RootDir)%(_GoMissingReference.Directory)%(_GoMissingReference.Filename)" />
+      <_GoMissingReference Condition="'%(_GoMissingReference.DestinationSubDirectory)' != ''"
+                           GoBeside="$([System.IO.Path]::GetFullPath('%(_GoMissingReference.RootDir)%(_GoMissingReference.Directory)../'))$([System.IO.Path]::GetFileNameWithoutExtension('%(_GoMissingReference.Filename)'))" />
+      <_GoMissingReference Remove="@(_GoReferenceLost)" MatchOnMetadata="GoBeside" MatchOnMetadataOptions="PathLike" />
       <ReferenceCopyLocalPaths Include="@(_GoMissingReference)" />
       <ReferenceDependencyPaths Include="@(_GoMissingReference)" Condition="'%(Extension)' == '.dll' and '%(_GoMissingReference.DestinationSubDirectory)' == ''" />
       <ReferenceSatellitePaths Include="@(_GoMissingReference)" Condition="'%(_GoMissingReference.DestinationSubDirectory)' != ''" />

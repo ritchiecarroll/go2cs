@@ -34,6 +34,7 @@ import (
 	"go/constant"
 	"go/token"
 	"go/types"
+	"os"
 	"path/filepath"
 	"reflect"
 	"regexp"
@@ -106,6 +107,49 @@ var (
 type shapeWitnessPairKey struct {
 	elem  string
 	iface types.Object
+}
+
+// shapeWitnessProductionDeclared is, while a -tests conversion converts the variants of a test project that references
+// production's, each witness struct production's own package_info.cs declares. A variant that declared one again would
+// bind its test files to the copy, another C# type than the one in production's signatures (CS1661, CS1678: the MCP
+// Go SDK). convertTestVariants sets and clears it, so resetShapeWitnessState leaves it alone.
+var shapeWitnessProductionDeclared = map[string]bool{}
+
+var shapeWitnessStructName = regexp.MustCompile(`\breadonly (?:partial )?struct ([^\s<:]+)`)
+
+// readShapeWitnessDeclarations is the witness structs the ShapeWitnesses section of packageInfoFile declares.
+func readShapeWitnessDeclarations(packageInfoFile string) map[string]bool {
+	declared := map[string]bool{}
+	content, err := os.ReadFile(packageInfoFile)
+
+	if err != nil {
+		return declared
+	}
+
+	inSection := false
+
+	for _, line := range strings.Split(string(content), "\n") {
+		switch {
+		case strings.Contains(line, "<"+ShapeWitnessSection+">"):
+			inSection = true
+		case strings.Contains(line, "</"+ShapeWitnessSection+">"):
+			inSection = false
+		case inSection:
+			if match := shapeWitnessStructName.FindStringSubmatch(line); match != nil {
+				declared[match[1]] = true
+			}
+		}
+	}
+
+	return declared
+}
+
+// shapeWitnessProductionDeclares reports whether production already declares the witness name, which serves objects. A
+// witness over anything a _test.go file declares is the tests' own, whatever its name.
+func (v *Visitor) shapeWitnessProductionDeclares(name string, objects ...types.Object) bool {
+	return shapeWitnessProductionDeclared[name] && !slices.ContainsFunc(objects, func(object types.Object) bool {
+		return isTestFileObject(v.fset, object)
+	})
 }
 
 // ShapeWitnessSection is package_info.cs's section of per-pair witnesses, inside the package class.
@@ -3212,7 +3256,7 @@ func (v *Visitor) shapeWitnessPointerPair(x *types.Pointer, iface *types.Named, 
 	name := fmt.Sprintf("%s%s%s%s", key.elem, PointerPrefix, strings.TrimPrefix(ifaceName, "Δ"), ShapeWitnessSuffix)
 	v.recordShapeWitnessInterface(iface)
 
-	if _, recorded := shapeWitnessPairs[name]; !recorded {
+	if _, recorded := shapeWitnessPairs[name]; !recorded && !v.shapeWitnessProductionDeclares(name, elem.Obj(), key.iface) {
 		// Files convert sequentially (processConversion), and this may run inside a type rendering a caller does
 		// under packageLock, so the record takes no lock of its own. The name is taken before its declaration renders: a
 		// constraint whose method names a carrier over itself (`Owner() *Graph[N]`) names this pair in its own signature.
@@ -4938,7 +4982,7 @@ func (v *Visitor) shapeWitnessViaArg(x *types.TypeParam, enclosing, iface *types
 	v.recordShapeWitnessInterface(plan.callee)
 	v.recordShapeWitnessInterface(plan.caller)
 
-	if _, recorded := shapeWitnessPairs[bridge]; !recorded {
+	if _, recorded := shapeWitnessPairs[bridge]; !recorded && !v.shapeWitnessProductionDeclares(bridge, plan.callee.Obj(), plan.caller.Obj()) {
 		shapeWitnessPairs[bridge] = v.shapeWitnessViaDecl(bridge, plan.callee, plan.caller)
 	}
 

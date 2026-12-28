@@ -85,6 +85,15 @@ type FileEntry struct {
 	cgoBindings bool
 }
 
+// outputStem is the name of the file's converted C#, with no extension.
+func (entry FileEntry) outputStem() string {
+	if entry.outputBase != "" {
+		return entry.outputBase
+	}
+
+	return goFileOutputStem(entry.filePath)
+}
+
 // CapturedVarInfo tracks information about captured variables
 type CapturedVarInfo struct {
 	origIdent *ast.Ident // Original identifier
@@ -180,6 +189,9 @@ type Visitor struct {
 	// arm's (methodValueReceiverSources).
 	operandOrderAssigns bool
 
+	// plansWithinHoists is what each hoist of the statement being ordered moves inside it, while orderWithinHoists runs.
+	plansWithinHoists map[ast.Expr][]ast.Expr
+
 	// The types the operands of the next beginOperandOrder are converted to, one for each, or nil: an assignment's left
 	// sides, a function's results, a channel's element (operandCopies.go). The plan takes and clears it.
 	operandOrderTargets []types.Type
@@ -259,6 +271,25 @@ type Visitor struct {
 	// statement evaluates before them (collectSyscallFunnelRoots): there a pointer argument's keep-alive temp may take
 	// the box ahead of the statement, and everywhere else it takes the box at the argument (convSyscallFunnelCall).
 	syscallFunnelRootCalls map[*ast.CallExpr]bool
+
+	// heldPointerCall is the call convUintptrEscapesCall is converting, and heldPointerArgs its pointer arguments not yet
+	// converted, true where the box is taken ahead of the statement. heldPointerIndent is the indent of the names.
+	heldPointerCall   *ast.CallExpr
+	heldPointerArgs   map[ast.Expr]bool
+	heldPointerIndent int
+
+	// heldPointerInExpression is set where no statement can keep the call's pointers, and heldPointerTaken names those
+	// that the call's expression keeps instead.
+	heldPointerInExpression bool
+	heldPointerInThunk      bool
+	heldPointerTaken        []string
+
+	// thunkKeepAlive names the boxes that the thunk of the deferred or spawned call being converted keeps (heldByThunk).
+	thunkKeepAlive []string
+
+	// keepsNothing is set in a return that no keep-alive can precede (visitReturnStmt). There convUintptrEscapesCall
+	// keeps the pointers in the expression.
+	keepsNothing bool
 
 	// syscallKeepAliveAheadDecls counts the keep-alive temps convSyscallFunnelCall declared with their box read ahead of
 	// the statement, so visitForStmt can tell whether a loop condition that did not spill declared one. A function

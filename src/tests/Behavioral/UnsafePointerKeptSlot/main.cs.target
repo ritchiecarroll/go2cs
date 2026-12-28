@@ -34,11 +34,7 @@ internal static void @try(@string name, Func<any> f) { GoFrame ᒐ = default; tr
 
 internal static void set(ж<@unsafe.Pointer> a, @unsafe.Pointer v) { @unsafe.Pointer.StoreWord(a, v); }
 
-internal static void setT(ж<ж<nint>> aʗp, ж<nint> v) {
-    ref var a = ref heap(aʗp, out var Ꮡa);
-
-    global::go.golib.HeaderStore.StoreSlot(a, v);
-}
+internal static void setT(ж<ж<nint>> a, ж<nint> v) { global::go.golib.HeaderStore.StoreSlot(a, v); }
 
 internal static @unsafe.Pointer peek(ж<@unsafe.Pointer> a) { return @unsafe.Pointer.LoadWord(a); }
 internal static void poke(ж<@unsafe.Pointer> a, @unsafe.Pointer v) { @unsafe.Pointer.StoreWord(a, v); }

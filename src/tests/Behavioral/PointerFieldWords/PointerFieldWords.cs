@@ -73,8 +73,7 @@ internal static partial uintptr off(@string name) {
     return f.Offset;
 }
 
-internal static void set(ж<ж<int32>> vpʗp, int32 vʗp) {
-    ref var vp = ref heap(vpʗp, out var Ꮡvp);
+internal static void set(ж<ж<int32>> vp, int32 vʗp) {
     ref var v = ref heap(vʗp, out var Ꮡv);
 
     global::go.golib.HeaderStore.StoreSlot(vp, Ꮡv);

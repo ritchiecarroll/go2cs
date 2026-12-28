@@ -118,7 +118,7 @@ internal static partial nint /*r*/ btop(channel<nint> c) { nint r = default; GoF
     r = v;
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return r; }
 
-internal static void broot(channel<nint> c, channel<nint> d) {
+internal static partial void broot(channel<nint> c, channel<nint> d) {
     nint v = btop(c);
     d.ᐸꟷ(v);
 }

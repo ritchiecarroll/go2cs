@@ -429,6 +429,10 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 
 	if iface, ok := checkType.Underlying().(*types.Interface); ok && !iface.Empty() && !typeContainsTypeParams(targetType) {
 		recordSatisfiesIface = types.Satisfies(targetType, iface)
+
+		if exprResult != "" && recordSatisfiesIface {
+			v.refuseMethodLiftMismatch(interfaceType, targetType)
+		}
 	}
 
 	// The unexported methods the value meets by promotion from another package, whose calls the adapter cannot compose from
@@ -440,6 +444,17 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 		interfaceTypeName != targetTypeName &&
 		interfaceTypeName != "any" &&
 		!strings.Contains(targetTypeName, "interface{")
+
+	// An unnamed struct of another assembly has a route of its own (foreignUnnamedStruct.go).
+	if recordableBase {
+		if owner, typeName := v.foreignUnnamedStructOwner(targetType, targetTypeName); owner != nil {
+			if !pointerTarget && unnamedStructImplementsAtHome(owner, interfaceType, targetTypeName, recordKeyInterfaceName) {
+				return exprResult
+			}
+
+			return v.convertForeignUnnamedStruct(owner.Name(), targetType, pointerTarget, interfaceTypeName, typeName, exprResult, foreignPromotions)
+		}
+	}
 
 	recordable := recordableBase && v.isLocalImplType(targetType)
 
@@ -3254,6 +3269,11 @@ func (v *Visitor) interfaceSlotTypeName(interfaceType types.Type) string {
 		} else if name := lookupDynamicTypeName(liftSignature(interfaceType)); name != "" {
 			interfaceTypeName = name
 		} else if name := lookupProductionDynamicTypeName(liftSignature(interfaceType)); name != "" {
+			interfaceTypeName = name
+		} else if name := v.importedIdenticalInterfaceLift(iface); name != "" {
+			// This package's own spelling of an interface that an import has lifted already takes that lift when it is visited
+			// (visitInterfaceType.go), a method's parameter list after its body. Named here at once, because the adapter's
+			// class is composed of the last part of the name, and a marker's replacement brings the whole of it.
 			interfaceTypeName = name
 		} else {
 			interfaceTypeName = dynamicTypeMarker(liftSignature(interfaceType))

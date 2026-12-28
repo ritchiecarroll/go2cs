@@ -33,6 +33,13 @@ func main() {
 	try("zeros", func() any { return unique.Make(0.0) == unique.Make(math.Copysign(0, -1)) })
 	try("nan", func() any { return unique.Make(math.NaN()) == unique.Make(math.NaN()) })
 	try("structs", func() any { return unique.Make(box{"x", 1.5}) == unique.Make(box{"x", 1.5}) })
+	try("nil any", func() any {
+		return unique.Make[any](nil) == unique.Make[any](nil) && unique.Make[any](nil).Value() == nil
+	})
+	try("nil any and zero", func() any { return unique.Make[any](nil) == unique.Make[any](0) })
+	try("nil error", func() any { return unique.Make[error](nil).Value() == nil })
+	try("nil in a struct", func() any { return unique.Make(box{"n", nil}) == unique.Make(box{name: "n"}) })
+	try("nil in an array", func() any { return unique.Make([2]any{1: 1}).Value() })
 }
 
 // many makes 20,000 values twice: one handle for equal ones, and its value. With one hash for all it took minutes.

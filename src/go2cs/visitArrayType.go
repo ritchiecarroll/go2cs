@@ -522,6 +522,10 @@ func (v *Visitor) zeroValueInitializer(t types.Type) string {
 // `default` for every other type argument.
 func (v *Visitor) typeParamZero(t types.Type) string {
 	if _, isTypeParam := types.Unalias(t).(*types.TypeParam); !isTypeParam {
+		if zero := v.arrayCoreZero(t); zero != "" {
+			return zero
+		}
+
 		// A struct that holds a type parameter by value (`var c Cell[T]`): its zero tests the parameter the same way.
 		return v.unsizedStructZero(t)
 	}
@@ -530,6 +534,11 @@ func (v *Visitor) typeParamZero(t types.Type) string {
 	// site supplied, since an array type argument's length is not in its C# type (arrayDimsCompanion.go).
 	if companion := v.arrayDimsCompanionFor(t); companion != "" {
 		return fmt.Sprintf("GoArrayZero.Of<%s, %s>()", v.getCSharpTypeName(t), companion)
+	}
+
+	// A constraint that states the array type states its length.
+	if zero := v.arrayCoreZero(t); zero != "" {
+		return zero
 	}
 
 	// No companion: builtin.GoZero<T>() panics by name when the type argument is an array, whose length nothing here
@@ -550,6 +559,10 @@ func (v *Visitor) arrayElemFactory(elemType types.Type) string {
 	// or the plain zero where it supplied none (arrayDimsCompanion.go).
 	if companion := v.arrayDimsCompanionFor(elemType); companion != "" {
 		return fmt.Sprintf("GoArrayZero.Of<%s, %s>()", v.getCSharpTypeName(elemType), companion)
+	}
+
+	if zero := v.arrayCoreZero(elemType); zero != "" {
+		return zero
 	}
 
 	// A NAMED element keeps its own zero-value handling — an array wrapper allocates its backing

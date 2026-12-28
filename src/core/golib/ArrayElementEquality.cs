@@ -126,6 +126,17 @@ internal static class ArrayElementEquality<T>
             return true;
         }
 
+        if (DefinedEquality.Applies<T>())
+        {
+            for (int i = 0; i < left.Length; i++)
+            {
+                if (!DefinedEquality.Equal(left[i], right[i]))
+                    return false;
+            }
+
+            return true;
+        }
+
         return left.SequenceEqual(right);
     }
 

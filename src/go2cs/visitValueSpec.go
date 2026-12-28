@@ -591,7 +591,7 @@ func (v *Visitor) visitValueSpec(valueSpec *ast.ValueSpec, doc, declDoc *ast.Com
 								// initializers (and AppendZeroValueInitializers) execute —
 								// `default` skips them, leaving a null backing (len 0 / NRE on
 								// index). Mirrors go2cs-gen's NeedsConstruction.
-								v.writeOutput("%s %s = new();", csTypeName, csIDName)
+								v.writeOutput("%s %s = %s;", csTypeName, csIDName, v.constructedStructZero(def.Type()))
 							} else if nilChan := v.chanDirNilValue(def.Type()); nilChan != "" {
 								// A DIRECTIONAL channel local (`var left chan<- chan T`): the
 								// direction is part of the Go type and `default` erases it, so
@@ -820,18 +820,7 @@ func (v *Visitor) visitValueSpec(valueSpec *ast.ValueSpec, doc, declDoc *ast.Com
 					// the field's own name back, giving one class a type and a field both called
 					// `_ᴛ1ʗ` (CS0102). Passing `_` finds the blank var among the package's defs and
 					// bumps the type to `_ᴛ1`, distinct from the field by construction.
-					if valueSpec.Type != nil {
-						if subStructType, exprType := v.extractStructType(valueSpec.Type); subStructType != nil && !v.liftedTypeExists(subStructType) {
-							v.visitStructType(subStructType, exprType, goIDName, valueSpec.Comment, true, nil)
-						}
-
-						v.liftDeclaredAnonStructTypeArgs(valueSpec.Type, goIDName)
-						v.liftFuncTypeAnonStructs(valueSpec.Type, goIDName, nil)
-
-						if subInterfaceType, exprType := v.extractInterfaceType(valueSpec.Type); subInterfaceType != nil && !v.liftedTypeExists(subInterfaceType) {
-							v.visitInterfaceType(subInterfaceType, exprType, goIDName, valueSpec.Comment, true, nil)
-						}
-					}
+					v.liftDeclaredValueType(valueSpec, goIDName)
 
 					var csTypeName string
 					var typeLenDeviation token.Pos
@@ -1061,6 +1050,9 @@ func (v *Visitor) visitValueSpec(valueSpec *ast.ValueSpec, doc, declDoc *ast.Com
 			if isAnyType {
 				csTypeName = "any"
 			} else if valueSpec.Type != nil {
+				// `var g interface{ Get() int } = getter(7)`: a constant converts to the unnamed interface as any other value.
+				v.liftDeclaredValueType(valueSpec, goIDName)
+
 				// An EXPLICITLY typed spec keeps its DECLARED type — this constant-initializer
 				// arm otherwise retypes the var from the VALUE (os's `var Kill Signal =
 				// syscall.SIGKILL` emitted syscall's ΔSignal where the os.Signal INTERFACE was
@@ -2334,4 +2326,23 @@ func (v *Visitor) localIotaInScope(ident *ast.Ident) bool {
 	}
 
 	return false
+}
+
+// liftDeclaredValueType lifts the anonymous structs and interfaces the declared type of a var with a value reaches, under
+// the var's name, so the declaration and the value's conversion both name the lifted type.
+func (v *Visitor) liftDeclaredValueType(valueSpec *ast.ValueSpec, goIDName string) {
+	if valueSpec.Type == nil {
+		return
+	}
+
+	if subStructType, exprType := v.extractStructType(valueSpec.Type); subStructType != nil && !v.liftedTypeExists(subStructType) {
+		v.visitStructType(subStructType, exprType, goIDName, valueSpec.Comment, true, nil)
+	}
+
+	v.liftDeclaredAnonStructTypeArgs(valueSpec.Type, goIDName)
+	v.liftFuncTypeAnonStructs(valueSpec.Type, goIDName, nil)
+
+	if subInterfaceType, exprType := v.extractInterfaceType(valueSpec.Type); subInterfaceType != nil && !v.liftedTypeExists(subInterfaceType) {
+		v.visitInterfaceType(subInterfaceType, exprType, goIDName, valueSpec.Comment, true, nil)
+	}
 }

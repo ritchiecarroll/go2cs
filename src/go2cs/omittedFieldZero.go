@@ -78,7 +78,8 @@ func (v *Visitor) omittedFieldZeros(compositeLit *ast.CompositeLit, litType type
 			continue
 		}
 
-		if v.zeroBuiltForEveryTypeArg(declared.Field(i).Type(), 0) {
+		// A field whose constraint states an array type has its start value in a package-level struct's declaration.
+		if v.zeroBuiltForEveryTypeArg(declared.Field(i).Type(), 0) || hasFieldInitializers(litType) && holdsArrayCore(declared.Field(i).Type(), 0) {
 			continue
 		}
 
@@ -102,6 +103,10 @@ func (v *Visitor) typeArgZero(t types.Type) string {
 		if v.structZeroValueNeedsConstruction(t) {
 			return "new()"
 		}
+	}
+
+	if zero := v.arrayCoreZero(t); zero != "" {
+		return zero
 	}
 
 	if typeArgMayHoldArray(t, 0) {

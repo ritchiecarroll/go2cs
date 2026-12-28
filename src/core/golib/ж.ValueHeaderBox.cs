@@ -20,13 +20,14 @@ namespace go
     /// The Value here holds its storage as a box, not as a word, so the header is built from the Value on each read. A store
     /// into it would not reach the Value, and is refused by name where it can be seen.
     /// </remarks>
-    internal sealed class ValueHeaderBox<T, TDst> : ж<TDst>
+    internal sealed class ValueHeaderBox<T, TDst> : HeaderViewBox<TDst>
     {
         internal static readonly bool Applies = typeof(IReflectValueWords).IsAssignableFrom(typeof(T)) && InterfaceHeaderBox<TDst>.IsBare;
 
         private readonly ж<T> m_source;
-        private TDst m_value = default!;
         private TDst m_handedOut = default!;
+        private object? m_type;   // the sources the header was built from
+        private object? m_data;
 
         internal ValueHeaderBox(ж<T> source)
         {
@@ -34,22 +35,24 @@ namespace go
             AllocationCounter.Count();
         }
 
-        public override ref TDst Value
+        // An addressable Value's data word is its storage's address. Any other holds what an interface would.
+        protected override bool IsCurrent()
         {
-            get
-            {
-                RefuseStore();
-                (object? descriptor, object? storage, object? held) = ((IReflectValueWords)m_source.Value!).HeaderSources;
-
-                // An addressable Value's data word is its storage's address. Any other holds what an interface would.
-                object? data = storage ?? (held is null ? null : InterfaceHeaders.WordSourcesOf(held, typeof(TDst), typeof(object)).Data);
-
-                m_value = m_handedOut = InterfaceHeaderBox<TDst>.HeaderOf(descriptor, data);
-                return ref m_value;
-            }
+            (object? type, object? storage, object? held) = ((IReflectValueWords)m_source.Value!).HeaderSources;
+            return ReferenceEquals(type, m_type) && ReferenceEquals(storage ?? held, m_data) && !IsStored;
         }
 
-        public override ref TDst ValueSlot => ref Value;
+        protected override void Build()
+        {
+            if (IsStored)
+                throw Refusal();
+
+            (object? type, object? storage, object? held) = ((IReflectValueWords)m_source.Value!).HeaderSources;
+            object? data = storage ?? (held is null ? null : InterfaceHeaders.WordSourcesOf(held, typeof(TDst), typeof(object)).Data);
+
+            m_value = m_handedOut = InterfaceHeaderBox<TDst>.HeaderOf(type, data);
+            (m_type, m_data) = (type, storage ?? held);
+        }
 
         public override bool IsNull => false;
 
@@ -59,6 +62,9 @@ namespace go
         public override PointerStorage StorageKind => PointerStorage.None;
 
         public override nuint PointerOrderToken => m_source.PointerOrderToken;
+
+        /// <inheritdoc/>
+        public override object ReferentObject => m_source.ReferentObject;
 
         internal override ulong AllocationId => ((IAllocationIdentity)m_source).AllocationId;
 
@@ -71,11 +77,7 @@ namespace go
 
         internal override void OnHeaderFieldStore() => throw Refusal();
 
-        private void RefuseStore()
-        {
-            if (!EqualityComparer<TDst>.Default.Equals(m_value, m_handedOut))
-                throw Refusal();
-        }
+        private bool IsStored => !EqualityComparer<TDst>.Default.Equals(m_value, m_handedOut);
 
         private static PanicException Refusal() =>
             new($"interface header not stored: a {typeof(TDst).Name} built over a reflect.Value reads its two words, and a store into it does not change the Value (use the Value's own methods)");

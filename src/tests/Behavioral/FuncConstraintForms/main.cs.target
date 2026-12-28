@@ -2,6 +2,7 @@ namespace go;
 
 using fmt = fmt_package;
 using across = FuncConstraintForms.across_package;
+using inplace = FuncConstraintForms.inplace_package;
 using methods = FuncConstraintForms.methods_package;
 using nils = FuncConstraintForms.nils_package;
 using several = FuncConstraintForms.several_package;
@@ -24,6 +25,8 @@ internal static void main() {
     several.Run();
     fmt.Println("across");
     across.Run();
+    fmt.Println("in place");
+    inplace.Run();
 }
 
 } // end main_package

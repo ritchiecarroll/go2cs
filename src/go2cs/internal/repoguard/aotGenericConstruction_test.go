@@ -41,7 +41,7 @@ import (
 //	reference-only      every type argument is a reference type, which shares canonical code;
 //	type-only           the call constructs a System.Type and nothing at the site runs code over that instantiation
 //	                    (a later use that does is its own site, with its own class; COORD's ruling, 2026-12-09);
-//	KnownIssues: <id>   a disclosed AOT limitation; <id> is an explicit {#id} anchor in docs/KnownIssues.md.
+//	KnownIssues: <id>   a disclosed AOT limitation; <id> is the <a id="id"></a> of a heading in docs/KnownIssues.md.
 //
 // A site that cannot be classified honestly is a FINDING, posted and not marked. Until it is ruled it sits in
 // aotConstructionPending with its owner, as do the sites another seat is removing. A pending row that answers no line,
@@ -67,7 +67,7 @@ var aotConstructionMarkerAny = regexp.MustCompile(`//.*\bAOT-CONSTRUCT\b`)
 var aotConstructionMarker = regexp.MustCompile(`//\s*AOT-CONSTRUCT:\s*(closed-set|guarded|reference-only|type-only|KnownIssues:\s*([A-Za-z0-9_-]+))\s+--\s+\S`)
 
 // knownIssuesAnchor is an explicit heading anchor in docs/KnownIssues.md.
-var knownIssuesAnchor = regexp.MustCompile(`\{#([A-Za-z0-9_-]+)\}`)
+var knownIssuesAnchor = regexp.MustCompile(`<a id="([A-Za-z0-9_-]+)"></a>`)
 
 // aotConstructionPending is "path under src/core: the line, trimmed" -> who owns it and why it is not marked yet.
 var aotConstructionPending = map[string]string{
@@ -114,7 +114,7 @@ func aotConstructionFindings(files map[string]string, anchors map[string]bool, p
 			}
 
 			if m[2] != "" && !anchors[m[2]] {
-				findings = append(findings, fmt.Sprintf("AOT-CONSTRUCT MARKER NAMES NO KNOWN ISSUE: src/core/%s:%d: docs/KnownIssues.md has no {#%s} anchor",
+				findings = append(findings, fmt.Sprintf("AOT-CONSTRUCT MARKER NAMES NO KNOWN ISSUE: src/core/%s:%d: docs/KnownIssues.md has no heading with the anchor %s",
 					rel, i+1, m[2]))
 				continue
 			}
@@ -165,7 +165,7 @@ func aotConstructionFindings(files map[string]string, anchors map[string]bool, p
 	return findings, scanned, calls
 }
 
-// knownIssuesAnchors reads the explicit {#id} anchors of docs/KnownIssues.md.
+// knownIssuesAnchors reads the anchors, <a id="id"></a>, of docs/KnownIssues.md.
 func knownIssuesAnchors(t *testing.T, root string) map[string]bool {
 	raw, err := os.ReadFile(filepath.Join(root, "docs", "KnownIssues.md"))
 
@@ -180,7 +180,7 @@ func knownIssuesAnchors(t *testing.T, root string) map[string]bool {
 	}
 
 	if len(anchors) < 10 {
-		t.Fatalf("docs/KnownIssues.md yields %d {#id} anchors, too few: the anchor reader is not seeing them", len(anchors))
+		t.Fatalf("docs/KnownIssues.md yields %d anchors, too few: the anchor reader is not seeing them", len(anchors))
 	}
 
 	return anchors

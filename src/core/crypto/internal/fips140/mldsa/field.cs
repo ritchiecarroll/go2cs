@@ -123,7 +123,7 @@ partial struct ringElement /*[256]fieldElement*/;
 internal static T /*s*/ polyAdd<T>(T a, T b)
     where T : /* ~[256]crypto/internal/fips140/mldsa.fieldElement */ IArray<fieldElement>, new()
 {
-    T s = builtin.GoZero<T>();
+    T s = builtin.ArrayZero<T, fieldElement>(256);
     a = a.ΔCopy();
     b = b.ΔCopy();
 
@@ -137,7 +137,7 @@ internal static T /*s*/ polyAdd<T>(T a, T b)
 internal static T /*s*/ polySub<T>(T a, T b)
     where T : /* ~[256]crypto/internal/fips140/mldsa.fieldElement */ IArray<fieldElement>, new()
 {
-    T s = builtin.GoZero<T>();
+    T s = builtin.ArrayZero<T, fieldElement>(256);
     a = a.ΔCopy();
     b = b.ΔCopy();
 

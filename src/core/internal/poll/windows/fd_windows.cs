@@ -428,7 +428,7 @@ internal static void addOffset⁔(/*this*/ ref FD fd, nint off) {
 internal static bool pollable⁔(/*this*/ ж<FD> Ꮡfd) {
     ref var fd = ref Ꮡfd.DerefOrNull();
 
-    return fd.pd.pollable() && !Ꮡfd.Ꮡdisassociated.Load();
+    return fd.pd.pollable() && !Ꮡfd.disassociated.Load();
 }
 
 // fileKind describes the kind of file.

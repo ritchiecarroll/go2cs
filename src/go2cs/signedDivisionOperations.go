@@ -292,11 +292,8 @@ type signedCompoundForm struct {
 //     itself, as Go's quotient does) and `x %= -1` is `x = 0`, the target evaluated once either way;
 //   - a target that can be read twice without effect takes `x = quo(x, b)`;
 //   - any other target takes golib's `ref this` twin, `x.QuoAssign(b)`, so it is evaluated once; a map
-//     element has no ref, so it takes the map and its key, `m.QuoAssign(key, b)`.
-//
-// A type parameter's target folds or takes `x = quo(x, b)` when it can be read twice; otherwise the
-// plain operator stays, since a `ref this` receiver of a type parameter needs a struct constraint
-// that a Go constraint never carries.
+//     element has no ref, so it takes the map and its key, `m.QuoAssign(key, b)`, and a type parameter's
+//     target is passed by ref, `QuoAssign(ref x, b)` (compoundOnceForm).
 func (v *Visitor) signedCompoundAssign(assignStmt *ast.AssignStmt) (signedCompoundForm, bool) {
 	if len(assignStmt.Lhs) != 1 || len(assignStmt.Rhs) != 1 {
 		return signedCompoundForm{}, false
@@ -332,21 +329,57 @@ func (v *Visitor) signedCompoundAssign(assignStmt *ast.AssignStmt) (signedCompou
 		return signedCompoundForm{}, false
 	case readTwice:
 		return signedCompoundForm{operator: fmt.Sprintf(" = %s(%s, ", v.golibCall(name), v.convExpr(lhs, nil)), close: true}, true
-	case class == signedDivisionTypeParam:
-		return signedCompoundForm{}, false
 	}
 
-	if index, ok := ast.Unparen(lhs).(*ast.IndexExpr); ok {
-		if containerType := v.info.TypeOf(index.X); containerType != nil {
-			if _, isMap := containerType.Underlying().(*types.Map); isMap {
-				return signedCompoundForm{
-					target:   v.convExpr(index.X, nil),
-					operator: fmt.Sprintf(".%s(%s, ", assignName, v.convExpr(index.Index, nil)),
-					close:    true,
-				}, true
-			}
+	return v.compoundOnceForm(lhs, assignName), true
+}
+
+// compoundOnceForm renders a compound assignment through golib's helper name on a target that is evaluated once:
+//   - a map element has no ref, so the helper takes the map and its key, `m.QuoAssign(key, b)`;
+//   - a type parameter's target is passed by ref, `QuoAssign(ref xs[f()], b)`, since a `ref this` receiver of a type
+//     parameter needs a struct constraint that a Go constraint never carries;
+//   - any other target is the receiver, `x.QuoAssign(b)`.
+func (v *Visitor) compoundOnceForm(lhs ast.Expr, name string) signedCompoundForm {
+	if index, ok := v.mapElementTarget(lhs); ok {
+		return signedCompoundForm{
+			target:   v.convExpr(index.X, nil),
+			operator: fmt.Sprintf(".%s(%s, ", name, v.convExpr(index.Index, nil)),
+			close:    true,
 		}
 	}
 
-	return signedCompoundForm{operator: "." + assignName + "(", close: true}, true
+	if _, typeParam := types.Unalias(v.info.TypeOf(lhs)).(*types.TypeParam); typeParam {
+		return signedCompoundForm{target: fmt.Sprintf("%s(ref %s", v.golibCall(name), v.compoundRefTarget(lhs)), operator: ", ", close: true}
+	}
+
+	return signedCompoundForm{operator: "." + name + "(", close: true}
+}
+
+// mapElementTarget reports whether an assignment's target is an element of a map, or of a type parameter whose core
+// type is one, and returns its index expression.
+func (v *Visitor) mapElementTarget(lhs ast.Expr) (*ast.IndexExpr, bool) {
+	index, ok := ast.Unparen(lhs).(*ast.IndexExpr)
+
+	if !ok {
+		return nil, false
+	}
+
+	_, isMap := coreTypeOf(v.info.TypeOf(index.X)).(*types.Map)
+
+	return index, isMap
+}
+
+// compoundRefTarget renders a compound assignment's target for a ref argument, as the assignment writer renders it on
+// the left: a read's text can be a value, which has no ref (`(~f()).x`, where the target is `f().Value.x`).
+func (v *Visitor) compoundRefTarget(lhs ast.Expr) string {
+	assignContext := DefaultLambdaContext()
+	assignContext.isAssignment = true
+
+	indexContext := DefaultIndexExprContext()
+	indexContext.isAssignmentTarget = true
+
+	starContext := DefaultStarExprContext()
+	starContext.inLhsAssign = true
+
+	return v.convExpr(lhs, []ExprContext{assignContext, indexContext, starContext})
 }

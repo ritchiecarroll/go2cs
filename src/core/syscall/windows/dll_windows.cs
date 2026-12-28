@@ -46,10 +46,10 @@
 //
 // A pointer-derived argument to any entry point that funnels through syscalln below (every named
 // Syscall/Syscall6/…/SyscallN, and Proc.Call/LazyProc.Call) is NOT resolved or pinned inside this
-// file at all — the caller's own converted statement does the work, before syscalln is ever
-// reached. convSyscallFunnelCall (src/go2cs/syscallKeepAliveAnalysis.go) captures each pointer-
-// derived argument's ж<T> box into a statement-scoped temp — `var ᴋ0 = Ꮡbuf; … syscalln(…, (uintptr)
-// ᴋ0, …); GC.KeepAlive(ᴋ0);` — so by the time execution reaches the calli dispatch below, every
+// file at all — the caller's own converted statement does the work, before syscalln is reached:
+// convSyscallFunnelCall (src/go2cs/syscallKeepAliveAnalysis.go), and convUintptrEscapesCall
+// (uintptrEscapesCalls.go) for both Call methods, put each pointer argument's ж<T> box in a temp — `var
+// ᴋ0 = Ꮡbuf; … (uintptr)ᴋ0 …; GC.KeepAlive(ᴋ0);` — so when execution reaches the calli dispatch below, every
 // live pointer argument is already held by a named local in a frame that has not yet returned, and
 // stays held until after this call returns. That is an ordinary CLR liveness guarantee, not a pin:
 // nothing here needs to resolve an address back to an object, because the object was never let go.

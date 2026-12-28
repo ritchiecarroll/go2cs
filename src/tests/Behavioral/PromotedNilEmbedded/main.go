@@ -90,6 +90,8 @@ func main() {
 	try("service interface", func() any { var e enabler = &service{}; return e.Enabled() })
 	try("via base", func() any { return viaBase{}.Enabled() })
 	try("via wrap", func() any { return viaWrap{}.Enabled() })
+
+	promotedMethodValues()
 }
 
 // Two pointer embeds: each method comes from the one that declares it.
