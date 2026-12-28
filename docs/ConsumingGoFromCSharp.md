@@ -375,6 +375,24 @@ string back = hello;                // and back (UTF-8 to UTF-16)
 `len` counts UTF-8 bytes, as in Go, even on a C# string: `len("héllo")` is 6. To count characters, count runes:
 `len(hello)` is 14 bytes, and `utf8.RuneCountInString(hello)` counts its 9 runes.
 
+**A C# string in a Go `any` is not equal to Go's string.** Where a Go function takes a string, C# converts yours. Where it takes `any`,
+which is `object` in C#, nothing is converted, and there is no error. Go prints the text and says that it is a string, but `==` with a Go
+string is false, a map does not find it as a key, and `reflect.DeepEqual` is false. Write the conversion yourself, also for the
+values that you put into a Go map or slice of `any`:
+
+<!-- illustration: adapted, owed a real excerpt -->
+```csharp
+query.Run((@string)"Dune");                                          // a parameter of type any
+var input = new map<@string, object> { ["title"] = (@string)"Dune" };   // a value of type any
+```
+
+A C# `List` or `Dictionary` is no Go slice or map: in an `any` Go sees an unknown type. Build a `slice<object>` or a
+`map<@string, object>`, with numbers as `nint` or `double`.
+
+<!-- 2026-12-28 (C5; COORD's order, J572): a console project that references a converted func Describe(x any), linux-x64, the packages of the
+     next release's rehearsal: "hi" and a string variable is=true eq=false map=0 DeepEqual=false, (@string)"hi" all true; the same for a value
+     of map[string]any and an element of []any. %T of a List<string> is List[string], of a Dictionary Dictionary[string,interface {}]. -->
+
 ## Printing Go values
 
 Print a Go value through `fmt`, or call its `String()` or `Error()` method, and you get the text Go prints:
@@ -456,6 +474,26 @@ error wrapped = fmt.Errorf("reading config: %w", bad);
 // wrapped.Error() == "reading config: strconv.Atoi: parsing \"forty-two\": invalid syntax"
 // errors.Is(wrapped, strconv.ErrSyntax) is true
 ```
+
+`errors.Is` asks for one certain error. To ask for a kind of error, and to read its fields, use `errors.AsType`, with the type as Go
+code would write it, `*strconv.NumError`:
+
+<!-- illustration: adapted, owed a real excerpt -->
+```csharp
+var (numError, isNumError) = errors.AsType<ж<strconv.NumError>>(wrapped);
+if (isNumError)
+{
+    Console.WriteLine($"{numError.Value.Func}: {numError.Value.Num}");   // Atoi: forty-two
+}
+```
+
+Do not use C#'s own `is` or `switch` for this. `bad is ж<strconv.NumError>` compiles, and is always false: when a pointer is
+stored in an `error`, C# sees the object that holds the pointer, and that object has a type of its own. An error that is
+wrapped in another one is not found by `is` either.
+
+<!-- 2026-12-28 (C5; COORD's order): run on linux-x64 with the published go.* packages 1.26.12.2, from an empty home: AsType true with
+     "Atoi: forty-two" for the wrapped error; `is` false for ж<strconv.NumError> as an error and as an object, whose type is
+     NumErrorжerror. A type that Go uses without a pointer, syscall.Errno, does answer to `is`; the advice holds for it all the same. -->
 
 Compare an error with `nil`. To produce a nil error from C#, write `null` (or `default`), and make a Go error with
 `errors.New`:

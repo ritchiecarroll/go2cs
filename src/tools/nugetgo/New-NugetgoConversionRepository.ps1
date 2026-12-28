@@ -169,11 +169,11 @@ elseif ($nested) { $here += "`n`n" + (Format-NugetgoPageText "The module sits on
 
 $shown = @(if ((Split-Path $projects[0]) -ceq $moduleRoot -or $projects.Count -gt 4) { $projects[0] } else { $projects })
 $build = '```' + "`n" + $(if ($base) { "cd $base`n" }) + (@($shown | ForEach-Object { "dotnet build $(& $relative $moduleRoot $_) -c Release -p:GoStdLibVersion=$release" }) -join "`n") + "`n" + '```' + "`n`n" +
-    (Format-NugetgoPageText "The restore takes the ``go.*`` packages from nuget.org. ``-p:GoStdLibVersion=$release`` pins the go2cs standard-library release the package was built against; without it the build takes the newest ``$(($release -split '\.')[0..1] -join '.').*``.")
+    (Format-NugetgoPageText "This needs the .NET 10 SDK alone. The restore takes the ``go.*`` packages from nuget.org. ``-p:GoStdLibVersion=$release`` pins the go2cs standard-library release the package was built against; without it the build takes the newest ``$(($release -split '\.')[0..1] -join '.').*``.")
 
 $made = "Converted with ``go2cs -recurse=nuget -platforms linux/amd64`` at go2cs commit ``$($Commit.Substring(0, 10))``, against the ``go.*`` packages of release $release. Built and packed with the .NET SDK $SdkVersion."
 $made += if ($behavior) { ' The package ships the runs of the sample program as `VALIDATION.md`.' }
-         else { " The module's Go tests were converted and compared at the same commit: $(@($counts | ForEach-Object { "``$($_.Path)`` $($_.Matched) matched, $($_.Disclosed) disclosed" }) -join '; ').$(if ($both) { " $both of the matched tests fail in Go as well: *What was tested* and *Differences and limits* say why." }) The package ships that report as ``VALIDATION.md``." }
+         else { " The module's Go tests were converted and compared at the same commit: $(@($counts | ForEach-Object { "``$($_.Path)`` $($_.Matched) matched, $($_.Disclosed) disclosed" }) -join '; ').$(if ($both) { " $both of the matched tests fail in Go as well: *$(if ((@($read.Parts.Tested) -join ' ') -match "\b$both of the") { 'What was tested' } else { 'Differences and limits' })* says why." }) The package ships that report as ``VALIDATION.md``." }
 
 $goVersionPlain = $goVersion.TrimStart('v')
 $notes = "A rebuild of the same Go version adds a fourth, revision part: ``$goVersionPlain.N``, where N counts up from 1. The package holds " +
@@ -187,7 +187,7 @@ if ($reasons.Count) { Refuse "the example: $($reasons -join '; ')" }
 $run = @((Read-NugetgoPageText $ExampleRun) -split "`n" | Where-Object { $_.StartsWith('ran ') })[0]
 if ($run -notmatch '^ran (?<day>\S+) on (?<rid>\S+) with (?<with>.+)$') { Refuse "$ExampleRun gives no run" }
 $day, $rid, $with = $Matches['day'], $Matches['rid'], $Matches['with']
-if ($with -match '-int\.\d+$') { $with = 'a rehearsal build of this package' }
+if ($with -match '-int\.\d+$') { $with = 'this package' } # the rehearsal package has the release's assemblies, and its name says nothing to a visitor
 $badges = @((& $textOf 'README.md') -split "`r?`n" | Where-Object { $_.StartsWith('[![') } | ForEach-Object { $_ -replace '\\$' }) -join "`n"
 $license = "The conversion is a derivative of the upstream source and carries its license. [$licenseName]($licenseName) is the upstream license, verbatim ($($row.LicenseSpdx))." +
     $(if ($notices.Count) { " [$($notices[0])]($($notices[0])) is the upstream's notice, verbatim." })

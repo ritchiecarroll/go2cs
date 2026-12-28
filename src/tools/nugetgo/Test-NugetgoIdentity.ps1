@@ -168,7 +168,7 @@ try {
     # Its README.md in the form of the pages (owner, 2026-12-27; the form's own arms are Test-NugetgoPages.ps1's).
     $badges = @('converted by go2cs', 'Tests', 'C# Source', 'Go module', 'go2cs' | ForEach-Object { "[![$_](https://example.com)](https://example.com)" }) -join ' '
     $fence = '```'
-    $page = "# repo`n`n$badges`n`n## Install`n`n$fence`ndotnet add package fixture`n$fence`n`n## Example`n`n${fence}csharp`nx`n$fence`n`n${fence}text`ny`n$fence`n`n## What was tested`n`n## Versions`n`n" +
+    $page = "# repo`n`n$badges`n`n## Install`n`n$fence`ndotnet add package fixture`n$fence`n`n## Example`n`n${fence}csharp`nx`n$fence`n`n${fence}text`ny`n$fence`n`n## If something does not work`n`n## What was tested`n`n## Versions`n`n" +
         "| Checksum | ``h1:abc=`` |`n`n## Differences and limits`n`n## Convert it yourself`n`n## What is here`n`n## License and thanks`n"
     Set-Content -LiteralPath (Join-Path $repo 'README.md') -Value $page
     $said = "$(& $shell -NoProfile -File $assert -Package $nupkg -Folder $repo)"
