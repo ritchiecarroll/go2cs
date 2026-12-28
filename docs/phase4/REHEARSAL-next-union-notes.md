@@ -1,6 +1,6 @@
 # Notes of the rehearsal of the union after 1.26.12.2
 
-Branch claude/c1-next-union-rehearsal, tip b6329a8cd2. In merge order: which seats meet, where, what is right. Kept by C1; the real union is COORD's.
+Branch claude/c1-next-union-rehearsal, tip 817e6f607a. In merge order: which seats meet, where, what is right. Kept by C1; the real union is COORD's.
 
 # THE REAL UNION MAY NOT GO WITHOUT (as of 28 Dec 15:25)
 | in the union | what is wrong | cure |
@@ -326,3 +326,5 @@ Each ends with exit 0 and converts all its packages, with both. Versions: client
 - MUST FIX left: R's J556, P6's one rule. Coming: G f605e41295 and 905331e5a0 (J531; its page paragraph conflicts, take ours).
 - C4's 73: its 22 rows and SyncMapNewestKey, SyncTypeFields equal Go at ac206a60b3.
 - Group 21 at b6329a8cd2: PointerMethodConstraint 64 and ConstSubexprOverflow 43 lines equal Go; COORD runs rows and golib on Linux and Windows. Coming after COORD's word: G's two of J531, C2 65e4a9aa65 (J542), C5 2afaac3c06, C3 0d48ba902d, C2 14746d9982, C4's rest of 148 with J560.
+- G 905331e5a0 (J531, generic switch) at 817e6f607a: page: G's numbers into the open entry on generic code. golib at b6329a8cd2 green on Linux and Windows (COORD, hosted).
+- MUST FIX: R's J556, P6's one rule, C3's J568 (828774cb3f: a step back of J530's second half, a pointer to a struct with an array of arrays through reflect refused by name where its package views it through unsafe). C3 also: 52ce73f5c9 (J550, fixes 238), 0d48ba902d; both add a line at one place of go2cs.slnx.
