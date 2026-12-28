@@ -236,14 +236,14 @@ try {
             foreach ($text in @('Text.resx', 'two'), @('Text.de.resx', 'zwei')) {
                 Set-Content (Join-Path $words $text[0]) ('<root><resheader name="resmimetype"><value>text/microsoft-resx</value></resheader><resheader name="version"><value>2.0</value></resheader><resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader><resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader><data name="two"><value>{0}</value></data></root>' -f $text[1])
             }
-            Set-Content (Join-Path $between 'between.csproj') (& $project "$hidden<IsPublishable>true</IsPublishable>" @($greet, (Join-Path $words 'words.csproj')))
+            Set-Content (Join-Path $between 'between.csproj') (& $project $hidden @($greet, (Join-Path $words 'words.csproj')))
             Set-Content (Join-Path $between 'between.cs') 'public static class Between { public static string Say() => typeof(go.example.com.localrefsplatform.greet_package).GetMethod("Greeting").Invoke(null, null) + " " + Words.Two("en") + " " + Words.Two("de"); }'
             Set-Content (Join-Path $through 'through.csproj') (& $project "$hidden<OutputType>Exe</OutputType><PredefinedCulturesOnly>false</PredefinedCulturesOnly>" @(Join-Path $between 'between.csproj'))
             Set-Content (Join-Path $through 'through.cs') 'System.Console.WriteLine(Between.Say());'
             $said = (& dotnet run --project $through -c Debug 2>&1 | ForEach-Object { "$_" }) -join "`n"
             $code = $LASTEXITCODE
             $published = Join-Path $work 'published-between'
-            $publishCode = Invoke-Logged (Join-Path $work 'publish-between.log') { & dotnet publish $between -c Debug -nologo -v:m -o $published }
+            $publishCode = Invoke-Logged (Join-Path $work 'publish-between.log') { & dotnet publish $between -c Debug -nologo -v:m -p:IsPublishable=true -o $published }
             $missing = @(@('*greet.dll', 'words.dll', 'de/words.resources.dll', 'golib.dll') | Where-Object { -not (Test-Path (Join-Path $published $_)) })
             if ($code -eq 0 -and $said -match 'two zwei$' -and $publishCode -eq 0 -and $missing.Count -eq 0) { $verdicts += "PASS (NOT PASSED ON): the same through a library with that property, with a satellite assembly; the library's publish holds them all" }
             else { $verdicts += "FAIL (NOT PASSED ON): through a library with that property the program exited $code and printed '$said'; the library's publish exited $publishCode and lacks '$($missing -join ', ')'" }

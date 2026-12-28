@@ -67,8 +67,10 @@
       <Output TaskParameter="TargetOutputs" ItemName="_GoLibraryReference" />
     </MSBuild>
     <ItemGroup>
+      <_GoMissingReference Include="@(_GoLibraryReference)" Condition="'%(_GoLibraryReference.DestinationSubDirectory)' == ''"
+                           KeepDuplicates="false" KeepMetadata="DestinationSubDirectory" CopyLocal="true" />
       <_GoMissingReference Include="@(_GoLibraryReference)"
-                           Condition="'%(_GoLibraryReference.DestinationSubDirectory)' == '' or $([System.String]::new('%(_GoLibraryReference.Filename)%(_GoLibraryReference.Extension)').EndsWith('.resources.dll'))"
+                           Condition="'%(_GoLibraryReference.DestinationSubDirectory)' != '' and $([System.String]::new('%(_GoLibraryReference.Filename)%(_GoLibraryReference.Extension)').EndsWith('.resources.dll'))"
                            KeepDuplicates="false" KeepMetadata="DestinationSubDirectory;OriginalItemSpec" CopyLocal="true" />
       <_GoMissingReference Remove="@(ReferenceCopyLocalPaths)" MatchOnMetadata="DestinationSubDirectory;Filename;Extension" MatchOnMetadataOptions="PathLike" />
       <ReferenceCopyLocalPaths Include="@(_GoMissingReference)" />
