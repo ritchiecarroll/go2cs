@@ -27,6 +27,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Security;
+using go.golib;
 using go.testing_runtime;
 using any = System.Object;
 using ꓸꓸꓸany = go.variadic<System.Object>;
@@ -800,9 +801,15 @@ public static partial class testing_package
 
     [MethodImpl(MethodImplOptions.NoInlining), DynamicSecurityMethod] public static void Skipf(this ж<T> t, @string format, params ꓸꓸꓸany args) => Skipf(ref t.Value, format, args);
 
+    // testing.(*M).Run, for a traceback of all goroutines (Goroutine.EnterFunction).
+    private static readonly System.Reflection.MethodBase s_mRun =
+        typeof(testing_package).GetMethod(nameof(Run), [typeof(M).MakeByRefType()])!;
+
     [GoRecv] public static nint Run(this ref M m)
     {
         TestRunner runner = m.Runner ?? throw new PanicException(NoRunner);
+
+        using Goroutine.RunsInScope running = Goroutine.EnterFunction(s_mRun);
 
         // Go counts every m.Run first (`m.numRun++`), before the parse.
         m.NumRun++;

@@ -2037,14 +2037,27 @@ partial class runtime_package
         CallerFrameRecord? entry = goroutine.Entry is { } started ? methodFrameRecord(startedFunction(started), methodValue: false) : null;
         string? site = goroutine.WaitSite is { } wait ? goFrameName(wait.Function, null) : null;
 
+        // What a test host stands in for, beneath the calls: testing.tRunner under a test, testing.(*M).Run under the tests of main.
+        string? host = goroutine.RunsIn is { } runsIn ? stackRootOf(runsIn)?.Function ?? goFrameName(runsIn, null) : null;
+
         if (site is not null)
             frame(site, null);
 
         if (entry is not null)
             frame(entry.Function, entry);
-        else if (goroutine.IsMain)
+
+        if (host is not null)
+        {
+            // Go's main goroutine waits for a test from inside testing.runTests, which is run by tRunner too.
+            if (goroutine.IsMain && site is not null)
+                frame("testing.tRunner", null);
+
+            frame(host, null);
+        }
+
+        if (entry is null && goroutine.IsMain)
             frame("main.main", null);
-        else if (site is null)
+        else if (entry is null && site is null && host is null)
             frame("runtime._ExternalCode", null);
 
         return true;

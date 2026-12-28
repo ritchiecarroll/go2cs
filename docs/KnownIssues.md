@@ -5657,7 +5657,8 @@ frames]`, which a program that takes the dump apart cannot read.
 **Fix.** Fixed in the release after go2cs 1.26.12.2: under each header stands the function that the goroutine started in, in
 Go's form, and goleak's checks answer as in Go. The calls in progress are still missing, so a filter on a function in the
 middle of another goroutine's stack, such as `goleak.IgnoreAnyFunction` with one, does not find it
-([Limitations](Limitations.md)).
+([Limitations](Limitations.md)). A test's goroutine and the one that runs the tests also show `testing.tRunner` and
+`testing.(*M).Run` there, by which other leak checks, such as gRPC's own, leave the test framework's goroutines out.
 
 **Workaround.** Do not call goleak's checks in the converted tests.
 
@@ -5668,7 +5669,9 @@ Tracked in [#92](https://github.com/ritchiecarroll/go2cs/issues/92).
      managed_impl.cs). Go passes both.
      Cured 2026-12-26 (P2, issue 92; draft 49): runtime appendForeignFrames. goleak v1.3.0's VerifyNone, VerifyTestMain, a leak,
      IgnoreTopFunction, IgnoreAnyFunction and IgnoreCurrent end as in go test, linux/amd64. Guard: behavioral row
-     GoroutineDumpParses, which has goleak's parser. -->
+     GoroutineDumpParses, which has goleak's parser.
+     2026-12-28 lane P4: testing.tRunner and testing.(*M).Run on test goroutines (Goroutine.EnterFunction), read on
+     google.golang.org/grpc v1.86.0. Guard: TestTestsRecurseTestRunDumpsNameTheFramesGoNames (GO2CS_TESTS_E2E=1). -->
 
 ## <a id="two-unnamed-structs-that-embed-local-aliases-of-one-name-are-one-type"></a>With go2cs 1.26.12.2 or earlier, two unnamed structs that embed local aliases of one name are one type
 
