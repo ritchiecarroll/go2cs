@@ -293,6 +293,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckArraySliceKeepsItsObject() => CheckTarget("ArraySliceKeepsItsObject");
 
     [TestMethod]
+    public void CheckArrayViewBesideReferences() => CheckTarget("ArrayViewBesideReferences");
+
+    [TestMethod]
     public void CheckAssertExactType() => CheckTarget("AssertExactType");
 
     [TestMethod]
