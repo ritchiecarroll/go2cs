@@ -2968,6 +2968,7 @@ var linknameForwardTargets = map[string]bool{
 	"runtime.memmove":              true,
 	"runtime.mallocgc":             true,
 	"runtime.throw":                true,
+	"runtime.getAuxv":              true,
 }
 
 // linknameForwardOwnBodies names the pulls that are NOT forwarded because the pulling package answers them itself, in
@@ -3058,6 +3059,7 @@ var linknameForwardBridges = map[string]string{
 	"runtime.memmove":              "runtime.GoLinknameMemmove",
 	"runtime.mallocgc":             "runtime.GoLinknameMallocgc",
 	"runtime.throw":                "runtime.GoLinknameThrow",
+	"runtime.getAuxv":              "runtime.GoLinknameGetAuxv",
 }
 
 // linknameForwardPushOnly names linknameForwardBridges rows whose target Go's reflect does NOT DECLARE at all: the
@@ -3079,7 +3081,7 @@ var linknameForwardPushOnly = map[string]string{
 // generated wrapper keeps its Go access. Explicit rows naming the target, never a general loosening of the bodyless
 // rule (COORD's T36 ruling (c)). The runtime rows: mallocgc's body is Go's own allocator over memory a managed process
 // does not have, throw's is hand-owned (panic_impl.cs), cputicks has a body on some architectures and none on others,
-// and nanotime stands with them so that the runtime's own functions keep their Go access.
+// and nanotime and getAuxv stand with them so that the runtime's own functions keep their Go access.
 var linknameForwardBridgeOverBody = map[string]bool{
 	"reflect.mapassign":  true,
 	"syscall.getsockopt": true,
@@ -3088,6 +3090,7 @@ var linknameForwardBridgeOverBody = map[string]bool{
 	"runtime.cputicks":   true,
 	"runtime.mallocgc":   true,
 	"runtime.throw":      true,
+	"runtime.getAuxv":    true,
 }
 
 // linknameBridgeIterWords is a linknameForwardBridgeShapes parameter element that is not a basic kind: a pointer to a
@@ -3118,6 +3121,10 @@ const (
 // internal/unsafeheader's Slice there and reflect2 passes its own sliceHeader, one layout under two names. The
 // forwarder passes the header's Data and Len, which are the words Go's typedslicecopy reads.
 const linknameBridgeSliceHeader types.BasicKind = -6
+
+// linknameBridgeUintptrSlice is a linknameForwardBridgeShapes result element, []uintptr: getAuxv's pairs. It is the same
+// golib slice type on both sides of the forward.
+const linknameBridgeUintptrSlice types.BasicKind = -7
 
 // linknameBridgeShape is the one pull shape a linknameForwardBridges bridge answers: the puller's parameter kinds and
 // result kinds, in order, with no variadic.
@@ -3172,6 +3179,8 @@ var linknameForwardBridgeShapes = map[string]linknameBridgeShape{
 	"runtime.mallocgc": {params: []types.BasicKind{types.Uintptr, types.UnsafePointer, types.Bool}, results: []types.BasicKind{types.UnsafePointer}},
 	// func throw(s string)
 	"runtime.throw": {params: []types.BasicKind{types.String}},
+	// func runtime_getAuxv() []uintptr
+	"runtime.getAuxv": {params: []types.BasicKind{}, results: []types.BasicKind{linknameBridgeUintptrSlice}},
 }
 
 // linknameBridgeShapeHolds reports whether a pull's own declaration has the one shape its bridge answers.
@@ -3240,7 +3249,7 @@ func linknameSignatureHasShape(signature *types.Signature, shape linknameBridgeS
 }
 
 // linknameResultHasKind reports whether t is a linknameForwardBridgeShapes result element: a basic kind, or one of the
-// slice elements linknameBridgePointerSlice and linknameBridgeInt32Slices name.
+// slice elements linknameBridgePointerSlice, linknameBridgeInt32Slices and linknameBridgeUintptrSlice name.
 func linknameResultHasKind(t types.Type, kind types.BasicKind) bool {
 	switch kind {
 	case linknameBridgePointerSlice:
@@ -3249,6 +3258,8 @@ func linknameResultHasKind(t types.Type, kind types.BasicKind) bool {
 		return isSliceOf(t, func(elem types.Type) bool {
 			return isSliceOf(elem, func(inner types.Type) bool { return isBasicKind(inner, types.Int32) })
 		})
+	case linknameBridgeUintptrSlice:
+		return isSliceOf(t, func(elem types.Type) bool { return isBasicKind(elem, types.Uintptr) })
 	case linknameBridgeError:
 		return types.Identical(t, types.Universe.Lookup("error").Type())
 	}

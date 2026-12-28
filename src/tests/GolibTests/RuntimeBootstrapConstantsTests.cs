@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using go;
 using static go.runtime_package;
@@ -46,6 +48,31 @@ public class RuntimeBootstrapConstantsTests
 
         Assert.AreEqual(expected, hugePageSize, "the runtime holds what the file says, or 0 when it cannot be read");
         Assert.AreEqual((nuint)0, hugePageSize & (hugePageSize - 1), "zero or a power of two — mallocinit's own check");
+    }
+
+    [TestMethod]
+    public void TheAuxiliaryVectorIsReadWithoutTheKernelsFile()
+    {
+        if (!OnLinux) Assert.Inconclusive("the auxiliary vector is the linux flavour's");
+
+        // Issue 106: a program with file capabilities cannot read /proc/self/auxv. libc has the same values.
+        Dictionary<nuint, nuint> file = Pairs(GoReadAuxv("/proc/self/auxv"));
+        Dictionary<nuint, nuint> libc = Pairs(GoReadAuxv("/proc/self/no-such-file"));
+
+        Assert.AreEqual((nuint)Environment.SystemPageSize, file[6], "AT_PAGESZ from the file");
+        Assert.IsTrue(file.ContainsKey(16) && file.ContainsKey(23), "AT_HWCAP and AT_SECURE from the file");
+
+        foreach ((nuint tag, nuint value) in file)
+        {
+            // getauxval knows no tag 1 (AT_IGNORE), and this program asks for none past 63.
+            if (tag is > 1 and < 64)
+                Assert.AreEqual(value, libc.TryGetValue(tag, out nuint asked) ? asked : (nuint?)null, $"tag {tag} from libc");
+        }
+
+        Assert.IsTrue(libc.Keys.All(file.ContainsKey), "libc answers no tag that the kernel did not give");
+
+        static Dictionary<nuint, nuint> Pairs(nuint[] vector) =>
+            vector.Chunk(2).ToDictionary(pair => pair[0], pair => pair[1]);
     }
 
     [TestMethod]

@@ -407,18 +407,10 @@ type flavourRow struct {
 // rows of declaredErasedByDesign now.
 var declaredFlavourOnlyStubs = map[string]flavourRow{
 	// Stubbed at both arm64 targets: i9's triage rows 7 to 15, read at linux/arm64. At darwin/arm64 none is
-	// reached: internal/cpu's register readers are called only by cpu_arm64_freebsd.go, x/sys/cpu's archInit
-	// takes setMinimalFeatures on darwin (cpu_arm64.go:46-55), and load_g, save_g and emptyfunc are called
-	// from assembly only.
-	"internal/cpu.getisar0":                {atArm64, flavourRefused},
-	"internal/cpu.getpfr0":                 {atArm64, flavourRefused},
-	"runtime.emptyfunc":                    {atArm64, flavourRefused},
-	"runtime.load_g":                       {atArm64, flavourGoSide},
-	"runtime.save_g":                       {atArm64, flavourGoSide},
-	"vendor/golang.org/x/sys/cpu.getisar0": {atArm64, flavourRefused},
-	"vendor/golang.org/x/sys/cpu.getisar1": {atArm64, flavourRefused},
-	"vendor/golang.org/x/sys/cpu.getpfr0":  {atArm64, flavourRefused},
-	"vendor/golang.org/x/sys/cpu.getzfr0":  {atArm64, flavourRefused},
+	// reached: load_g and save_g are called from assembly only. The register readers of internal/cpu and
+	// x/sys/cpu, and emptyfunc, have bodies since issue 106.
+	"runtime.load_g": {atArm64, flavourGoSide},
+	"runtime.save_g": {atArm64, flavourGoSide},
 
 	// Stubbed at darwin/arm64 alone, and MASKED: the body is linux-arm64/cpu_arm64_hwcap_impl.cs. Its one Go
 	// caller is cpu_arm64_hwcap.go (linux), and darwin/arm64's osInit (cpu_arm64_darwin.go) reads sysctl.

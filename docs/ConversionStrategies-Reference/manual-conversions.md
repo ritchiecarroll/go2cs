@@ -1471,14 +1471,19 @@ takes the linkname forwarder above, a body calling `global::go.golib.GoCpu.Cpuid
 
 **The signature is checked.** A listed function declared with another signature refuses its package
 (`GO2CS2011`) before any file is written: the body would answer another question. The table keys on the
-module path alone, so the standard library's vendored copy (`vendor/golang.org/x/sys/cpu`) is untouched.
+module path alone, so the standard library's vendored copy (`vendor/golang.org/x/sys/cpu`) is not forwarded: its companion
+`arm64/cpu_gc_arm64_impl.cs` answers for it, and its x86 pair keeps its stubs.
 
 **A stub that stays is named.** Any bodyless function of a module outside GOROOT that nothing forwards
 (assembly, or a `//go:linkname` pull go2cs does not forward) keeps its throwing stub, and the conversion
 reports it as `GO2CS2012`, a warning naming the function. A program that never calls it is unaffected.
-x/sys/cpu's four arm64 ID-register reads (`getisar0`, `getisar1`, `getpfr0`, `getzfr0`) stay such stubs on
-purpose: x/sys/cpu reads them only on freebsd, which go2cs does not target, so no body for them could be
-run on any target to check it.
+
+**The arm64 ID registers are synthesised too.** x/sys/cpu reads four of them (`getisar0`, `getisar1`, `getpfr0`,
+`getzfr0`) on linux/arm64 when it cannot read `/proc/self/auxv`, as in a program with file capabilities. `GoCpu` builds
+each register from the kernel's own feature bits, which libc's `getauxval` still has, with the value in each field that
+the Arm architecture gives the feature. The standard library's vendored copy and `internal/cpu` call the same bodies from
+hand-written companions.<!-- 2026-12-28 (R, issue 106): this page said that x/sys/cpu reads them only on freebsd; doinit in
+cpu_linux_arm64.go reads them on linux as well. -->
 
 **Guarded by:**
 - the converter's `TestAsmForwardBodiesEmission` (both forwards, the stub kept, the warning naming only the

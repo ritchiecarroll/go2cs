@@ -62,7 +62,7 @@
 //     core types the two can differ. If the file cannot be read it answers 0, whose implementer byte
 //     is not 'A', so IsNeoverse stays false. Only the isNeoverse GODEBUG option reads it in the corpus.
 //
-// getisar0 and getpfr0 keep their generated stubs: parseARM64SystemRegisters, their only caller, is
+// getisar0 and getpfr0 are in arm64/cpu_arm64_impl.cs: parseARM64SystemRegisters, their only caller, is
 // reached from the BSDs' osInit, never from linux's.
 //
 // LIBC: getauxval is glibc 2.16 and musl 1.1.0. "libc" binds on glibc, as every other libc import in the

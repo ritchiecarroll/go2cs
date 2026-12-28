@@ -191,7 +191,8 @@ func TestRecurseLinknameRuntimeBridges(t *testing.T) {
 			"//go:linkname mallocgc runtime.mallocgc\nfunc mallocgc(size uintptr, typ unsafe.Pointer, needzero bool) unsafe.Pointer\n\n"+
 			"//go:linkname mallocTyped runtime.mallocgc\nfunc mallocTyped(size uintptr, typ *rtype, needzero bool) unsafe.Pointer\n\n"+
 			"//go:linkname throw runtime.throw\nfunc throw(s string)\n\n"+
-			"func main() {\n\t_ = nanos()\n\t_ = memhash(nil, 0, 0)\n\t_ = mallocgc(0, nil, false)\n\t_ = mallocTyped(0, nil, false)\n\tthrow(\"\")\n}\n")
+			"//go:linkname auxv runtime.getAuxv\nfunc auxv() []uintptr\n\n"+
+			"func main() {\n\t_ = nanos()\n\t_ = auxv()\n\t_ = memhash(nil, 0, 0)\n\t_ = mallocgc(0, nil, false)\n\t_ = mallocTyped(0, nil, false)\n\tthrow(\"\")\n}\n")
 
 	goRoot := build.Default.GOROOT
 	if goRoot == "" {
@@ -222,6 +223,7 @@ func TestRecurseLinknameRuntimeBridges(t *testing.T) {
 
 	for _, call := range []string{
 		"go.runtime_package.GoLinknameNanotime()",
+		"go.runtime_package.GoLinknameGetAuxv()",
 		"go.runtime_package.GoLinknameMemhash(p, (uintptr)h, (uintptr)s)",
 		"go.runtime_package.GoLinknameMallocgc((uintptr)size, typ, needzero)",
 		"go.runtime_package.GoLinknameThrow(s)",
