@@ -98,4 +98,16 @@ internal static nint Len⁔(/*this*/ List l) { return len(l); }
 internal static nint Cap⁔(/*this*/ List l) { return cap(l); }
 internal static Backend_x In⁔(/*this*/ List l, Backend_x y) { return y; }
 
+partial interface Walker {
+    error Walk(Func<Walk_func_c, error> fn);
+}
+
+public partial interface Walk_func_c /*dyn*/ {
+    error Close();
+}
+
+public static error Walk(Walker w) {
+    return w.Walk([GoFunc("Walk.func1")] (Walk_func_c c) => c.Close());
+}
+
 } // end lib_package

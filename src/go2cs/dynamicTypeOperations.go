@@ -796,6 +796,8 @@ type ambiguousImportedLift struct {
 	signature  string
 	position   string
 	candidates []string
+
+	reason string // the message, where it is not that of transitiveInterfaceLift (methodLiftMismatch.go)
 }
 
 // ambiguousImportedLifts accumulates those records for the life of the process, as unresolvedDynamicTypes does, and
@@ -812,6 +814,11 @@ func (v *Visitor) recordAmbiguousImportedLift(declarer *types.Package, iface *ty
 		record.position = v.fset.Position(iface.ExplicitMethod(0).Pos()).String()
 	}
 
+	keepAmbiguousImportedLift(record)
+}
+
+// keepAmbiguousImportedLift reports record and keeps it, unless its package and signature have one already.
+func keepAmbiguousImportedLift(record ambiguousImportedLift) {
 	packageLock.Lock()
 
 	for _, existing := range ambiguousImportedLifts {
@@ -829,6 +836,10 @@ func (v *Visitor) recordAmbiguousImportedLift(declarer *types.Package, iface *ty
 
 // text is the diagnostic's message for one ambiguity.
 func (record ambiguousImportedLift) text() string {
+	if record.reason != "" {
+		return record.reason
+	}
+
 	return fmt.Sprintf("package %s uses the anonymous interface %s that %s spells, and %d packages it imports each publish a lift of it: %s. "+
 		"The C# type of a value of that interface cannot be chosen, so the conversion is refused rather than guessing one",
 		record.pkgPath, record.signature, record.declarer, len(record.candidates), strings.Join(record.candidates, ", "))

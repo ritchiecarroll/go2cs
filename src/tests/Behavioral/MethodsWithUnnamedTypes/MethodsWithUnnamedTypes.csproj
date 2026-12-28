@@ -205,6 +205,7 @@
     <ProjectReference Include="$(go2csPath)core/fmt/fmt.csproj" />
     <ProjectReference Include="$(go2csPath)core/io/io.csproj" />
     <ProjectReference Include="$(go2csPath)core/os/os.csproj" />
+    <ProjectReference Include="$(go2csPath)core/strings/strings.csproj" />
     <ProjectReference Include="lib/MethodsWithUnnamedTypes.lib.csproj" />
   </ItemGroup>
 

@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"strings"
 
 	"MethodsWithUnnamedTypes/lib"
 )
@@ -52,6 +53,20 @@ func (o own) Take(x interface{ Len() int }, s struct{ A, B int }) interface{ Len
 	return make(lib.List, x.Len()*int(o)+s.A-s.B)
 }
 
+// files has lib.Walker's method, whose body makes values of the interface without a name: of another package's interface and of a
+// type of this package, before the method's own parameter list is converted.
+type files struct{ closed int }
+type file struct{ in *files }
+
+func (f *file) Close() error { f.in.closed++; return nil }
+
+func (f *files) Walk(fn func(interface{ Close() error }) error) error {
+	if err := fn(io.NopCloser(strings.NewReader("x"))); err != nil {
+		return err
+	}
+	return fn(&file{f})
+}
+
 func main() {
 	i := &lib.Impl{N: "impl"}
 	Box[*lib.Impl]{i}.Run()
@@ -65,4 +80,6 @@ func main() {
 	fmt.Println(t.P.First().X, t.P.B["k"].X, t.P.B["z"].X, ps[0].First().X, ps[1].A.X, ps[0].B.Len(), ps[1].B.Len(), lib.Take(lib.Pair[struct{ X int }, int]{A: ps[1].A, B: 5}))
 	var l Local = own(2)
 	fmt.Println(l.Take(lib.List{1, 2}, struct{ A, B int }{3, 1}).Len())
+	f := &files{}
+	fmt.Println(lib.Walk(f), f.closed)
 }

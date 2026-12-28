@@ -2965,36 +2965,28 @@ Tracked in [#116](https://github.com/ritchiecarroll/go2cs/issues/116).
      (aliasTargetLiteral.go) and takes the alias's place before the conversion. Row DefinedOverForeignLiteralAlias;
      TestDefinedOverAliasTargetRefused has the refusals that are left. -->
 
-## <a id="an-interface-method-that-writes-an-unnamed-struct-out-does-not-build-in-every-package"></a>An interface method that writes an unnamed struct out can fail to build in another package {#an-interface-method-that-writes-an-unnamed-struct-out-does-not-build-in-every-package}
+## <a id="a-method-with-an-unnamed-type-from-two-packages-that-do-not-import-each-other-is-refused"></a>A type does not meet another package's interface through a method with an unnamed type, when neither package imports the other {#a-method-with-an-unnamed-type-from-two-packages-that-do-not-import-each-other-is-refused}
 
-**Symptom.** Package `lib` has an interface with a method that writes an unnamed struct out:
+**Symptom.** Package `store` has an interface whose method writes an interface or a struct without a name, package `impl` has a type with
+that method, and neither imports the other. A third package puts the type in the interface:
 
 ```go
-type Face interface{ Get() struct{ A int } }
+type Wide interface{ Each(f func(interface{ Close() error }) error) error } // store
+func (m *Imp) Each(f func(interface{ Close() error }) error) error          // impl
+var w store.Wide = &impl.Imp{}                                              // main
 ```
 
-Two uses of it in another package do not build:
+The conversion stops with [`GO2CS2020`](DiagnosticCodes.md), which names the method, the type and both packages. go2cs 1.26.12.2 stops with
+"unresolved dynamic type" where the method makes such a value itself.
 
-- A type of that package that has the method is given to the interface: `func (x impl) Get() struct{ A int }` and
-  `var f lib.Face = impl{5}` (CS0029).
-- A generic struct of that package, `type Box[T lib.Face] struct{ V T }`, with a pointer as its type argument,
-  `Box[*lib.P]` (CS1056, "Unexpected character '«'", in `package_info.cs`). go2cs 1.26.11.1 refuses this one with GO2CS2005.
+**Cause.** go2cs gives an unnamed type a name in C#, and a package uses the name that a package it imports has given. These two do not see
+each other, so there are two C# types, and a method that takes one cannot stand for a method that takes the other.
 
-A type of `lib` itself builds in the interface, in a generic function and, by value, in `Box`.
-
-**Cause.** Each package gives an unnamed struct a C# type of its own, and the two packages do not use the same one here.
-
-**Workaround.** In the package of the interface, give the struct a name with an alias, and use that in the method and in the
-types that have it: `type Un = struct{ A int }`, `Get() Un`, and `func (x impl) Get() lib.Un` in the other package. It
-stays the same type for Go, so callers do not change.
-
-Tracked in [#158](https://github.com/ritchiecarroll/go2cs/issues/158).
-<!-- 2026-12-25 (P6, with the cure of J289 and J291, whose two entries this one replaces: an `unsafe.Pointer` and an alias
-     of an unnamed type in a constraint of a generic struct build now, row WitnessFuncMapTypes). What is left of J291's entry
-     is this form, which 1.26.11.1 does not build either. Run on linux/amd64 beside go1.26.12 with the cure and with the
-     converter and packages of 1.26.11.1: the type in main and in lib; the interface, a generic function and a generic struct;
-     a value and a pointer. The workaround run with a value and a pointer in the interface and in the generic struct; with
-     1.26.11.1 with a value, because it refuses the pointer. -->
+**Workaround.** Write a named type that both packages can import, in both methods: `io.Closer` for `interface{ Close() error }`. Or let the
+package with the type import the package with the interface, `var _ store.Wide = (*Imp)(nil)`; with 1.26.12.2 only the first works.
+<!-- 2026-12-28 (C3, J521). Run on linux-x64 beside go1.26.12: the program above and both ways round with the cure, and with the published
+     1.26.12.2, where the program and the second way stop with "unresolved dynamic type". Guard:
+     TestAMethodTakesAnUnnamedInterfaceOfAnotherPackage. -->
 
 ## <a id="a-method-value-in-a-for-clause-beside-another-variable-does-not-build"></a>A method value declared beside another variable in a `for` clause does not build {#a-method-value-in-a-for-clause-beside-another-variable-does-not-build}
 
@@ -12722,3 +12714,35 @@ name for the same type.
      (getMethodName, src/go2cs/identifierNaming.go), and generated code calls an unmarked `Value` of a func type on the
      func (shapeWitness.go; ImplementGenerator.cs). reflect, runtime.Caller and a traceback give the Go name.
      Guard: behavioral row ReservedNameShadows, pointermembers.go. -->
+
+## <a id="an-interface-method-that-writes-an-unnamed-struct-out-does-not-build-in-every-package"></a>With go2cs 1.26.12.2 or earlier, an interface method that writes an unnamed struct out can fail to build in another package {#an-interface-method-that-writes-an-unnamed-struct-out-does-not-build-in-every-package}
+
+**Symptom.** Package `lib` has an interface with a method that writes an unnamed struct out:
+
+```go
+type Face interface{ Get() struct{ A int } }
+```
+
+Two uses of it in another package do not build:
+
+- A type of that package that has the method is given to the interface: `func (x impl) Get() struct{ A int }` and
+  `var f lib.Face = impl{5}` (CS0029).
+- A generic struct of that package, `type Box[T lib.Face] struct{ V T }`, with a pointer as its type argument,
+  `Box[*lib.P]` (CS1056, "Unexpected character '«'", in `package_info.cs`). go2cs 1.26.11.1 refuses this one with GO2CS2005.
+
+With an interface in place of the struct, and a value of it made in the method, `return fn(io.NopCloser(r))` for
+`fn func(interface{ Close() error }) error`, the conversion stops with "unresolved dynamic type".
+
+**Cause.** The package that uses the interface gave the struct a C# type of its own instead of the one of `lib`. It uses that of `lib` now.
+
+**Fixed in the release after 1.26.12.2.** One form is left, where
+[neither package imports the other](#a-method-with-an-unnamed-type-from-two-packages-that-do-not-import-each-other-is-refused).
+
+**Workaround on 1.26.12.2 or earlier.** In the package of the interface, give the struct a name with an alias, and use that in the method and
+in the types that have it: `type Un = struct{ A int }`, `Get() Un`, and `func (x impl) Get() lib.Un` in the other package. It
+stays the same type for Go, so callers do not change.
+
+Tracked in [#158](https://github.com/ritchiecarroll/go2cs/issues/158).
+<!-- 2026-12-25 (P6): both forms run on linux/amd64 beside go1.26.12 with the converter and packages of 1.26.11.1, and the workaround.
+     2026-12-28 (C3, J502 and J521): both forms and the interface form run with the cure as Go does, and fail with the published
+     1.26.12.2. Guards: row MethodsWithUnnamedTypes, TestAMethodTakesAnUnnamedInterfaceOfAnotherPackage. -->

@@ -837,6 +837,8 @@
     <None Include="$(MSBuildThisFileDirectory)methodHolder_test.go" />
     <None Include="$(MSBuildThisFileDirectory)multiNameDeclaration_test.go" />
     <None Include="$(MSBuildThisFileDirectory)methodHolderHandOwned_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)methodLiftMismatch.go" />
+    <None Include="$(MSBuildThisFileDirectory)methodLiftMismatch_test.go" />
     <None Include="$(MSBuildThisFileDirectory)methodSetConstraintNeed_test.go" />
     <None Include="$(MSBuildThisFileDirectory)methodlessFuncTypeLocal_test.go" />
     <None Include="$(MSBuildThisFileDirectory)methodSetConstraintNeed.go" />
