@@ -7734,7 +7734,8 @@ Tracked in [#170](https://github.com/ritchiecarroll/go2cs/issues/170).
 <!-- 2026-12-26 (P2, J389). Run on linux/amd64 beside go1.26.12 with the published 1.26.11.1 and 1.26.12.1: *T, *B, *F, a struct that
      embeds TB, *T, or nothing, each asked for TB, for an interface that embeds TB, and for one with Run too. The change of 1.26.12.1 is
      b0cf25273a, which gave TB its private(). Cure: [GoType] on TB, so go2cs-gen writes its shell, and private on T, B and F.
-     Guard: behavioral row TestingTBAssert. -->
+     Guard: behavioral row TestingTBAssert. Another package's interface that embeds TB (J433) was cured by the change for a promoted
+     unexported method over a package border (J415), and row TestingTBEmbed holds it. -->
 
 ## <a id="a-struct-that-holds-a-testing-t-by-value-does-not-build"></a>With go2cs 1.26.12.1 or earlier, a struct that holds a `testing.T` by value does not build {#a-struct-that-holds-a-testing-t-by-value-does-not-build}
 
@@ -7748,7 +7749,9 @@ type of `testing`, stops the C# build with `CS0019`, "Operator '==' cannot be ap
 **Workaround on 1.26.12.1.** Hold a pointer: `type mockT struct{ *testing.T }`, made with `mockT{&testing.T{}}`.
 <!-- 2026-12-26 (P2, beside J389). Run on linux/amd64 beside go1.26.12: CS0019 with the published 1.26.12.1, the same and CS0117 with
      1.26.11.1; the workaround is the case holdsPointer of the guard. Cure: [GoType] on the structs of src/core/testing/testing.cs. Guard:
-     behavioral row TestingTBAssert, which also holds that comparing two of them in interfaces panics as in Go. -->
+     behavioral row TestingTBAssert, which also holds that comparing two of them in interfaces panics as in Go.
+     Left, by COORD 2026-12-27 a note alone (J434): any(testing.BenchmarkResult{N: 1}) == any(testing.BenchmarkResult{N: 1}) is true,
+     and Go panics: Go's struct holds a map (Extra), and go2cs's has N and Nanoseconds alone. -->
 
 ## <a id="a-float32-constant-written-with-a-shift-can-round-differently-from-go"></a>With go2cs 1.26.12.1 or earlier, a float32 constant written with a shift can round differently from Go {#a-float32-constant-written-with-a-shift-can-round-differently-from-go}
 
