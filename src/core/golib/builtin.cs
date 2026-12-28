@@ -4727,13 +4727,24 @@ public static partial class builtin
     /// </remarks>
     public static bool AreEqual<T>(object? left, ж<T>? right)
     {
+        // Pointers of two types are never equal, nil or not. A box of another type needs none of the overload's probes.
+        // A value is no box: the first test spares it the search of its interfaces.
+        if (left is not ValueType)
+        {
+            if (left is IжAdapter adapter)
+                left = adapter.Box;
+
+            if (left is null || left is not ж<T> && left is IPointerBoxType)
+                return false;
+        }
+
         return AreEqual(left, (object)right.OrTypedNil());
     }
 
     /// <inheritdoc cref="AreEqual{T}(object?, ж{T}?)"/>
     public static bool AreEqual<T>(ж<T>? left, object? right)
     {
-        return AreEqual((object)left.OrTypedNil(), right);
+        return AreEqual(right, left);
     }
 
     /// <summary>
