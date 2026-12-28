@@ -93,7 +93,7 @@ func main() {
 		fmt.Println("09", string(t), resp.StatusCode)
 	}
 	s.Close()
-	out, err := exec.Command("cmd", "/c", "echo", "child").Output()
+	out, err := exec.Command("go", "env", "GOOS").Output()
 	fmt.Println("10", strings.TrimSpace(string(out)), err)
 	fmt.Println("11", math.Sqrt(2), math.FMA(0.1, 10, -1), float32(0.1)*3, math.Float64bits(math.Exp(1)))
 	x := new(big.Int).Exp(big.NewInt(3), big.NewInt(500), nil)
@@ -102,9 +102,7 @@ func main() {
 	k := []string{"b", "a", "c"}
 	sort.Strings(k)
 	fmt.Println("14", k, regexp.MustCompile(`(\w+)@(\w+)`).FindStringSubmatch("me@home"))
-	tick := syscall.NewLazyDLL("kernel32.dll").NewProc("GetTickCount64")
-	v, _, _ := tick.Call()
-	fmt.Println("15", v > 1000)
+	fmt.Println("15", syscall.Getpid() == os.Getpid())
 	t0 := time.Now()
 	time.Sleep(20 * time.Millisecond)
 	fmt.Println("16", time.Since(t0) >= 20*time.Millisecond)
@@ -121,14 +119,17 @@ go2cs -recurse=nuget . ../out 2>&1 | Select-Object -Last 6; "PROBE convert exit 
 Set-Location ../out
 $p = Get-ChildItem -Recurse -Filter *.csproj | Where-Object { (Get-Content $_ -Raw) -match '<OutputType>Exe' } | Select-Object -First 1; "PROBE project $($p.Name)"
 function Arm($label, $dir) {
-    $exe = Get-ChildItem $dir -Recurse -Filter *.exe | Where-Object Name -ne 'createdump.exe' | Select-Object -First 1
+    $exe = if ($IsWindows) { Get-ChildItem $dir -Recurse -Filter *.exe | Where-Object Name -ne 'createdump.exe' | Select-Object -First 1 } else { Get-Item "$dir/$($p.BaseName)", "$dir/hello" -ErrorAction SilentlyContinue | Select-Object -First 1 }
+    Remove-Item ../cs.txt, ../cs.err -ErrorAction SilentlyContinue
+    if (-not $exe) { "PROBE RESULT $label NO EXECUTABLE"; Get-ChildItem $dir | Select-Object -First 12 | ForEach-Object { "PROBE   $($_.Name)" }; return }
     & $exe.FullName > ../cs.txt 2> ../cs.err; $x = $LASTEXITCODE
     $d = Compare-Object (Get-Content ../go.txt) (Get-Content ../cs.txt)
     "PROBE RESULT $label exit $x lines $((Get-Content ../cs.txt).Count) differ $(@($d).Count) bytes $($exe.Length)"
     $d | ForEach-Object { "PROBE   $($_.SideIndicator) $($_.InputObject)" }; Get-Content ../cs.err | Select-Object -First 8
 }
 dotnet build $p.FullName -c Release -o ../b1 2>&1 | Select-String 'warning|error|Warn|Elapsed' | Sort-Object -Unique | Select-Object -First 8; Arm 'build' ../b1
-dotnet publish $p.FullName -c Release -r win-arm64 --self-contained true -o ../b2 2>&1 | Select-String 'warning|error|Elapsed' | Sort-Object -Unique | Select-Object -First 8; Arm 'publish win-arm64' ../b2
-Remove-Item -Recurse -Force ../b3 -ErrorAction SilentlyContinue
-dotnet publish $p.FullName -c Release -r win-arm64 -p:PublishAot=true -p:TrimMode=full -o ../b3 2>&1 | Select-String 'LNK|error|Elapsed|CS3004' | Sort-Object -Unique | Select-Object -First 5; Arm 'native win-arm64 full trim' ../b3
+$rid = if ($IsWindows) { "win-arm64" } else { "linux-arm64" }
+dotnet publish $p.FullName -c Release -r $rid --self-contained true -o ../b2 2>&1 | Select-String 'warning|error|Elapsed' | Sort-Object -Unique | Select-Object -First 8; Arm 'publish arm64' ../b2
+dotnet publish $p.FullName -c Release -r $rid -p:PublishAot=true -o ../b3 2>&1 | Select-String 'LNK|error|Elapsed' | Sort-Object -Unique | Select-Object -First 5; Arm 'native whole' ../b3
+if ($IsLinux) { Get-Item ../b3/* | ForEach-Object { "PROBE   $($_.Name) $($_.Length)" }; Get-ChildItem ../b3 -File | Where-Object { $_.Extension -eq '' } | Select-Object -First 1 | ForEach-Object { readelf -SW $_.FullName | Select-String 'text|managed' | ForEach-Object { "PROBE   $_" } } }
 exit 0
