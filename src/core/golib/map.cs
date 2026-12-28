@@ -416,13 +416,42 @@ public readonly struct map<TKey, TValue> : IMap<TKey, TValue>, ISupportMake<map<
     private static readonly bool s_keyMayHoldClonable = typeof(TKey).IsInterface || typeof(TKey) == typeof(object);
 
     // In a slot that is read as another map type (LinkedMapStores) this holds that type's store: null and identity are
-    // asked of it, and nothing else is. What reads or writes entries asks Entries, or takes the InUse branch.
+    // asked of it, and nothing else is. What reads or writes entries asks Entries, or takes the isLinked branch.
     private readonly NilKeyDictionary m_map;
 
     private NilKeyDictionary Entries
     {
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        get => LinkedMapStores.InUse ? ownStore(Unsafe.As<NilKeyDictionary, object?>(ref Unsafe.AsRef(in m_map)))! : m_map;
+        get => !LinkedMapStores.InUse || holdsOwnType ? m_map : ownStore(slot)!;
+    }
+
+    // The one field of a map as an object. The class is sealed, so of a field declared as a NilKeyDictionary the compiler knows
+    // the type of what it holds, however it is read: a test for that type is then always true (Native AOT answered so).
+    private readonly struct AnyStore
+    {
+        public readonly object? Value;
+    }
+
+    private object? slot
+    {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        get => Unsafe.As<map<TKey, TValue>, AnyStore>(ref Unsafe.AsRef(in this)).Value;
+    }
+
+    // Asked of every map once a program has read one as another type, and answered in place: only a map that was read so
+    // goes on to ownStore or to the linked changes. The store cannot be marked instead. A slot that is read as another type
+    // may be given a map made before or after, which nothing has marked, and the type of its store always tells.
+    private bool holdsOwnType
+    {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        get => slot is not { } store || store.GetType() == typeof(NilKeyDictionary);
+    }
+
+    // Whether a change of this map has to be made in other stores as well, or in a store that is not in the slot.
+    private bool isLinked
+    {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        get => LinkedMapStores.InUse && (!holdsOwnType || m_map is { Links: not null });
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
@@ -531,7 +560,7 @@ public readonly struct map<TKey, TValue> : IMap<TKey, TValue>, ISupportMake<map<
             if (m_map is null)
                 throw RuntimeErrorPanic.NilMapAssignment(typeof(TKey), typeof(TValue));
 
-            if (LinkedMapStores.InUse)
+            if (isLinked)
             {
                 storeLinked(key, value);
                 return;
@@ -614,7 +643,7 @@ public readonly struct map<TKey, TValue> : IMap<TKey, TValue>, ISupportMake<map<
         if (m_map is null)
             throw RuntimeErrorPanic.NilMapAssignment(typeof(TKey), typeof(TValue));
 
-        if (LinkedMapStores.InUse)
+        if (isLinked)
         {
             addLinked(key, value);
             return;
@@ -638,7 +667,7 @@ public readonly struct map<TKey, TValue> : IMap<TKey, TValue>, ISupportMake<map<
         if (m_map is null)
             throw RuntimeErrorPanic.NilMapAssignment(typeof(TKey), typeof(TValue));
 
-        if (LinkedMapStores.InUse)
+        if (isLinked)
         {
             storeLinked(key, value);
             return;
@@ -661,7 +690,7 @@ public readonly struct map<TKey, TValue> : IMap<TKey, TValue>, ISupportMake<map<
     }
 
     /// <inheritdoc />
-    public bool Remove(TKey key) => LinkedMapStores.InUse ? removeLinked(key) : removeEntry(key);
+    public bool Remove(TKey key) => isLinked ? removeLinked(key) : removeEntry(key);
 
     private bool removeEntry(TKey key)
     {
@@ -682,7 +711,7 @@ public readonly struct map<TKey, TValue> : IMap<TKey, TValue>, ISupportMake<map<
         if (m_map is null)
             return;
 
-        if (LinkedMapStores.InUse)
+        if (isLinked)
             clearLinked();
         else
             clearEntries();
@@ -735,8 +764,8 @@ public readonly struct map<TKey, TValue> : IMap<TKey, TValue>, ISupportMake<map<
 
     #region [ Linked stores ]
 
-    // The four changes of a map in a program that reads one map type as another: this type's store changes as it does
-    // elsewhere, and then the stores it is linked to. Out of line, behind LinkedMapStores.InUse.
+    // The four changes of a map that was read as another map type: this type's store changes as it does
+    // elsewhere, and then the stores it is linked to. Out of line, behind isLinked.
 
     [MethodImpl(MethodImplOptions.NoInlining)]
     private void storeLinked(TKey key, TValue value)
