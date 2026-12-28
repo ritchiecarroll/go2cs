@@ -5103,7 +5103,7 @@ These issues are fixed and affect only the releases each entry names.
      at nuget-1.26.11.1, line 236 of that tag's Limitations page) and cured on master, so the sentence now says what every entry here
      shares. -->
 
-## <a id="a-copy-of-a-used-waitgroup-shares-its-count"></a>With go2cs 1.26.12.1 or earlier, a copy of a used `sync.WaitGroup` shares its count {#a-copy-of-a-used-waitgroup-shares-its-count}
+## <a id="a-copy-of-a-used-waitgroup-shares-its-count"></a>With go2cs 1.26.12.2 or earlier, a copy of a used `sync.WaitGroup` shares its count {#a-copy-of-a-used-waitgroup-shares-its-count}
 
 **Symptom.** After `a.Add(1)` and `b := a`, a call of `b.Done()` ends `a.Wait()`, with no error. In Go the copy counts for
 itself, and `a.Wait()` keeps waiting. The same holds when a struct with a `WaitGroup` in it is copied, and when a slice of
@@ -5113,10 +5113,10 @@ copy.
 A comparison also differs: `==` on two used `WaitGroup`s, or on two structs that hold one, is false where Go compares the
 counts, also when both counts are zero.
 
-**Fix.** Fixed in the release after 1.26.12.1: a `WaitGroup` is Go's own code over Go's own fields. No conversion is needed;
+**Fix.** Fixed in the release after 1.26.12.2: a `WaitGroup` is Go's own code over Go's own fields. No conversion is needed;
 build against the new packages.
 
-**Workaround on 1.26.12.1.** Do not copy a `WaitGroup` that has been used: pass a pointer to it. Compare the fields you mean.
+**Workaround on 1.26.12.2 or earlier.** Do not copy a `WaitGroup` that has been used: pass a pointer to it. Compare the fields you mean.
 <!-- 2026-12-23 (C5), linux/amd64, 906f4ea721 and the published 1.26.11.1 alike, beside go1.26.12: the struct copy's Done let
      a.wg.Wait return within 300 ms, Go still waits. A WaitGroup held a reference to a state object, made at its first use.
      Cured 2026-12-27 (R, issue 66; docs/phase4/DESIGN-waitgroup-reuse.md section 9): src/core/sync/waitgroup.cs is the
