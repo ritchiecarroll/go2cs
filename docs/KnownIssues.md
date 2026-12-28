@@ -10932,3 +10932,31 @@ A pointer to a named struct builds, and so does the assignment `h.k, h.v = 1, 2`
 `for k, v := range xs { h.k, h.v = k, v }`.
 <!-- 2026-12-26 (P5, J394, found by the reviewer of claude/p5-jan-tuple-call-order). The select form was found with the cure.
      Built with 1.26.11.1 and with master 41428c7ddc's converter. Guard: behavioral row UnnamedStructTargets. -->
+
+## <a id="gjson-getbytes-panics-at-a-string-with-an-escape"></a>With go2cs 1.26.12.2 or earlier, `gjson.GetBytes` panics at a string with an escape {#gjson-getbytes-panics-at-a-string-with-an-escape}
+
+**Symptom.** `gjson.GetBytes` of `github.com/tidwall/gjson` ends the program where the string it finds is written with a backslash, such as
+`"say \"hi\""` or `"a\tb"`:
+
+```text
+panic: go2cs: a gjson.sliceHeader read as a []uint8 names no value that can be built: its capacity, 12, passes the end of
+the array its Data points into
+```
+
+`gjson.GetManyBytes` does the same. Strings without an escape, numbers, objects and lists are right, and so is a string that is read
+out of such an object or list afterwards. With go2cs 1.26.11.1, `GetBytes` panics at every value, with another message.
+
+**Workaround.** Use `gjson.Get(string(b), path)` or `gjson.ParseBytes(b).Get(path)`. Both are right in all these releases.
+
+**Cause.** gjson builds the header of a slice itself, and writes a capacity into it that is larger than the memory behind it. It only
+reads the slice's elements, so Go never uses that number. go2cs refused to build a slice with it. Your own code is concerned when it does
+the same:
+
+```go
+h := sliceHeader{data: unsafe.Pointer(&b[0]), len: 5, cap: 8} // b has 5 bytes
+s := string(*(*[]byte)(unsafe.Pointer(&h)))                  // Go: the 5 bytes; go2cs: the panic
+```
+<!-- 2026-12-28 (C2, J522), found by gjson v1.22.2's own tests (TestBasic4). A program of twelve calls beside go1.26.12, linux/amd64, with the
+     published tools and packages of 1.26.12.2, 1.26.12.1 (the same five calls panic) and 1.26.11.1 (every GetBytes call panics: "dereference of a
+     managed pointer with no address"). The two workarounds equal Go with all three. golib: HeaderValues.Build, readSlice, which also has the
+     check for memory it views in place. -->
