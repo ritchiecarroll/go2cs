@@ -85,7 +85,7 @@ internal static Driver Driver⁔(/*this*/ counting recvᴛ) => recvᴛ.Connector
 ```csharp
 partial class mainᴛcounting {
     [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static Driver Driver(this counting recvᴛ) => main_package.Driver⁔(recvᴛ);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string Name(this ref counting c) => main_package.Name⁔(ref c);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static @string Name(this ref counting c) => main_package.Name⁔(ref c);
 }
 ```
 
@@ -1776,10 +1776,10 @@ The same holds over a package's own interface, through a chain of any length and
 `type Shape interface{ Area() int }`, `type Solid Shape`, `type Brick Solid` and `type Block Brick`, `var bl Block =
 &Sq{3}` is `Block bl = new SqжShape(Ꮡ(new Sq(3)));`, and a `case Block:` in a type switch is a case on `Shape`.
 
-One C# type has two edges Go does not share. A generic instantiated at each (`Box[Solid]` and `Box[Shape]`) is one
-C# type where Go has two, so an assertion between them that Go refuses can succeed. And reflection reports the
-interface's name for a value of the defined type, and for `reflect.TypeFor` of it
-([Known issues](../KnownIssues.md#defined-interface-reflect-name)).
+One C# type has an edge Go does not share. A generic instantiated at each (`Box[Solid]` and `Box[Shape]`) is one
+C# type where Go has two, so an assertion between them that Go refuses can succeed. Reflection has the name of the defined type, from its
+descriptor carrier, and so has a type over it, `[]Solid` or `*Solid`
+([Empty interface](empty-interface.md#a-named-empty-interface-is-an-alias-to-object-whether-it-is-spelled-any-or-interface)).
 (Guarded by the `DefinedInterfaceOverNamed` behavioral test, output-compared against `go run`.)
 <!-- 2026-12-01, wall 7 (moby/go-archive's breakoutError). Three sites named the defined type by its Go name:
 interfaceConversion recorded `GoImplement<breakoutError, error>` and wrapped the identity in `breakoutErrorᴠerror`,

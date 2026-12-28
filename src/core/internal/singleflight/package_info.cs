@@ -85,7 +85,7 @@ public static partial class singleflight_package
     // via declarations below.
 
     // <TypeAccessibility>
-    [GoBoxViews] internal partial struct call {}
+    [GoBoxViews] [GoMemberRecord("chans", GoMemberFact.Descriptor, typeof(slice<global::go.golib.SendChanᴅ<Result>>))] internal partial struct call {}
     public partial struct Group {}
     public partial struct Result {}
     // </TypeAccessibility>
@@ -118,7 +118,7 @@ public static partial class singleflight_package
 // <MethodForwarders>
 partial class singleflightᴛGroup {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (any v, error err, bool shared) Do(this ж<Group> Ꮡg, @string key, Func<(any, error)> fn) => singleflight_package.Do⁔(Ꮡg, key, fn);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static /*<-*/channel<Result> DoChan(this ж<Group> Ꮡg, @string key, Func<(any, error)> fn) => singleflight_package.DoChan⁔(Ꮡg, key, fn);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static /*<-*/channel<Result> DoChan(this ж<Group> Ꮡg, @string key, Func<(any, error)> fn) => singleflight_package.DoChan⁔(Ꮡg, key, fn);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void doCall(this ж<Group> Ꮡg, ж<call> Ꮡc, @string key, Func<(any, error)> fn) => singleflight_package.doCall⁔(Ꮡg, Ꮡc, key, fn);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static bool ForgetUnshared(this ж<Group> Ꮡg, @string key) => singleflight_package.ForgetUnshared⁔(Ꮡg, key);
 }

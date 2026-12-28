@@ -11,7 +11,7 @@ public delegate @string Name();
 
 internal static partial @string String⁔(/*this*/ Name n) { return "n:"u8 + n(); }
 
-public static @string Of(@string s) { return lib.Names<Name, NameᴠlibꓸfmtꓸStringerΔshape>(new Name([GoFunc("Of.func1")] () => s)) + lib.Names<time.Duration, lib.fmtꓸStringerΔshapeDyn<time.Duration>>(time.Second); }
+public static @string Of(@string s) { return lib.Names<Name, lib.fmtꓸStringerΔshapeDyn<Name>>(new Name([GoFunc("Of.func1")] () => s)) + lib.Names<time.Duration, lib.fmtꓸStringerΔshapeDyn<time.Duration>>(time.Second); }
 
 public partial interface Pass_S /*dyn*/ {
     @string String();

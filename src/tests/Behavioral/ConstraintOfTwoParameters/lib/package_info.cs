@@ -110,6 +110,6 @@ public static partial class lib_package
 // the body's frame as the Go method.
 // <MethodForwarders>
 partial class libᴛLog {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static T Add<T, K, TΔPairing>(this ref Log<T, K, TΔPairing> l, T x, K k) where TΔPairing : struct, PairingΔshape<T, T, K> => lib_package.Add⁔<T, K, TΔPairing>(ref l, x, k);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static T Add<T, K, TΔPairing>(this ref Log<T, K, TΔPairing> l, T x, K k) where TΔPairing : struct, PairingΔshape<T, T, K> => lib_package.Add⁔<T, K, TΔPairing>(ref l, x, k);
 }
 // </MethodForwarders>

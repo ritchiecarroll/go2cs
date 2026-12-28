@@ -307,8 +307,7 @@ var _ = Keyed[int, *cell]{}
 
 // TestShapeWitnessInterfaceKeepsItsClause: an exported function that hands T to a generic interface with a constraint of its
 // own (`func Arg[W wrap[T], T Word]` over `type wrap[T Value] interface{ … }`, the standard library's
-// internal/runtime/gc/internal/gen) takes a witness for W alone. An interface's C# clause stays, so a witness for T refused
-// the package.
+// internal/runtime/gc/internal/gen) takes a witness for each of the two, and the interface keeps none of its own.
 func TestShapeWitnessInterfaceKeepsItsClause(t *testing.T) {
 	pkg := loadShapeWitnessFixture(t, "swi", `package swi
 
@@ -342,8 +341,8 @@ var _ = Arg[W64](1)
 		t.Fatalf("refused %d site(s):\n%s", len(refusal.sites), refusal.Error())
 	}
 
-	if decl := shapeWitnessDecls[pkg.Types.Scope().Lookup("Arg")]; decl == nil || decl.tps[0] == nil || decl.tps[1] != nil {
-		t.Errorf("Arg: want a witness for W alone, got %+v", decl)
+	if decl := shapeWitnessDecls[pkg.Types.Scope().Lookup("Arg")]; decl == nil || decl.tps[0] == nil || decl.tps[1] == nil {
+		t.Errorf("Arg: want a witness for W and one for T, got %+v", decl)
 	}
 }
 
@@ -696,7 +695,7 @@ type fn func() string
 
 func (fn) Name() string { return "" }
 
-var _ a.Set[fn] // REFUSED foreign-func-value
+var _ a.Set[fn] // ALLOWED foreign-func-value
 
 var _ a.Set[a.Tag] // ALLOWED home-value
 
@@ -756,15 +755,7 @@ func TestShapeWitnessForeignInstantiations(t *testing.T) {
 		}
 	}
 
-	for marker, reason := range map[string]string{
-		"REFUSED foreign-func-value": "is a func type",
-	} {
-		if line := shapeWitnessFixtureLine(t, shapeWitnessForeignRoot, marker); !strings.Contains(got[line], reason) {
-			t.Errorf("line %d (%s): want a refusal naming %q, got %q", line, marker, reason, got[line])
-		}
-	}
-
-	for _, marker := range []string{"ALLOWED foreign-dyn", "ALLOWED foreign-pair", "ALLOWED foreign-value", "ALLOWED foreign-generic-value", "ALLOWED foreign-generic-own-promoted", "ALLOWED foreign-generic-promoted", "ALLOWED foreign-generic-hidden-rival", "ALLOWED foreign-generic-through-pointer", "ALLOWED foreign-generic-through-pointer-box", "ALLOWED home-generic-value", "ALLOWED home-value-unsettled", "ALLOWED home-generic-unsettled", "ALLOWED home-generic-unsettled-call", "ALLOWED open-t", "ALLOWED open-t-value", "ALLOWED home-value", "ALLOWED home-value-generic", "ALLOWED generic-foreign-value"} {
+	for _, marker := range []string{"ALLOWED foreign-dyn", "ALLOWED foreign-func-value", "ALLOWED foreign-pair", "ALLOWED foreign-value", "ALLOWED foreign-generic-value", "ALLOWED foreign-generic-own-promoted", "ALLOWED foreign-generic-promoted", "ALLOWED foreign-generic-hidden-rival", "ALLOWED foreign-generic-through-pointer", "ALLOWED foreign-generic-through-pointer-box", "ALLOWED home-generic-value", "ALLOWED home-value-unsettled", "ALLOWED home-generic-unsettled", "ALLOWED home-generic-unsettled-call", "ALLOWED open-t", "ALLOWED open-t-value", "ALLOWED home-value", "ALLOWED home-value-generic", "ALLOWED generic-foreign-value"} {
 		if line := shapeWitnessFixtureLine(t, shapeWitnessForeignRoot, marker); got[line] != "" {
 			t.Errorf("line %d (%s): want no refusal, got %q", line, marker, got[line])
 		}
@@ -1564,8 +1555,14 @@ func Sizes() int { return size(&item{}) + held[*item](&item{}) }
 
 	carriers := map[string]bool{}
 
+	var sizeObject types.Object
+
 	for object, decl := range shapeWitnessDecls {
 		carriers[object.Name()] = decl.carrier
+
+		if object.Name() == "size" {
+			sizeObject = object
+		}
 	}
 
 	for name, carrier := range map[string]bool{
@@ -1578,77 +1575,14 @@ func Sizes() int { return size(&item{}) + held[*item](&item{}) }
 		}
 	}
 
-	// size names the selected keyHolder in its own type parameter list alone. Bound by it, E would stay the pointer while
-	// D's argument is widened over key, and the call would not compile (crypto/mlkem's testRoundTrip, CS0311). held takes
-	// the interface as a parameter's type, which the control shows still binds.
-	if _, selected := carriers["size"]; selected {
-		t.Error("size is selected through its type parameter's constraint; its call widens D over key's interface form")
+	// size names the selected keyHolder in its own type parameter list alone. Bound by it at E, which stays the pointer, it
+	// takes a witness for D too: D's argument widened over key would not compile (crypto/mlkem's testRoundTrip, CS0311).
+	if decl := shapeWitnessDecls[sizeObject]; decl == nil || decl.tps[0] == nil || decl.tps[1] == nil {
+		t.Errorf("size: want a witness for E and one for D, got %+v", decl)
 	}
 
 	if _, selected := carriers["held"]; !selected {
 		t.Error("control: held, which takes a keyHolder[E], is not selected")
-	}
-}
-
-// TestShapeWitnessConstraintOnlyInterfaceKnownIssue pins KnownIssues.md's entry on a generic interface that a function
-// names only in its own type parameter list. With no witness the function keeps its C# constraint, which a value holder
-// at a pointer element does not meet (CS0311 in C#); with one, the package is refused. The interface as a parameter's
-// type is the workaround. A change here is likely a cure: retire the entry with it.
-func TestShapeWitnessConstraintOnlyInterfaceKnownIssue(t *testing.T) {
-	const declarations = `
-
-type key interface{ Bytes() []byte }
-
-type holder[E key] interface{ Key() E }
-
-type smallKey struct{ b []byte }
-
-func (k *smallKey) Bytes() []byte { return k.b }
-
-type pocket struct{ k *smallKey }
-
-func (p pocket) Key() *smallKey { return p.k }
-`
-
-	refusal := prepareShapeWitness(loadShapeWitnessFixture(t, "coi", "package coi"+declarations+`
-func size[E key, D holder[E]](d D) int { return len(d.Key().Bytes()) }
-
-func Size() int { return size(pocket{&smallKey{}}) }
-`))
-
-	if refusal != nil {
-		t.Fatalf("size is refused, where it converts to a call that does not compile:\n%s", refusal.Error())
-	}
-
-	for object := range shapeWitnessDecls {
-		if object.Name() == "size" {
-			t.Error("size takes a witness; check whether its call at a value holder now compiles")
-		}
-	}
-
-	refusal = prepareShapeWitness(loadShapeWitnessFixture(t, "coi", "package coi"+declarations+`
-func fill[E key, D holder[E]](dst map[string]E, d D) { dst["a"] = d.Key() }
-
-func Fill() { fill(map[string]*smallKey{}, pocket{&smallKey{}}) }
-`))
-
-	if refusal == nil {
-		t.Error("fill, whose E needs a witness, is no longer refused")
-	}
-
-	refusal = prepareShapeWitness(loadShapeWitnessFixture(t, "coi", "package coi"+declarations+`
-func size[E key](h holder[E]) int { return len(h.Key().Bytes()) }
-
-func fill[E key](dst map[string]E, h holder[E]) { dst["a"] = h.Key() }
-
-func Both() int {
-	fill(map[string]*smallKey{}, pocket{&smallKey{}})
-	return size[*smallKey](pocket{&smallKey{}})
-}
-`))
-
-	if refusal != nil {
-		t.Errorf("the workaround is refused:\n%s", refusal.Error())
 	}
 }
 

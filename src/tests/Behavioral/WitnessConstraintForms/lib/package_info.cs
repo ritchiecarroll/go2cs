@@ -118,7 +118,7 @@ public static partial class lib_package
 // the body's frame as the Go method.
 // <MethodForwarders>
 partial class libᴛAgain {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Len<T, TΔRow_T>(this Again<T, TΔRow_T> a) where TΔRow_T : struct, Row_TΔshape<T> => lib_package.Len⁔<T, TΔRow_T>(a);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static nint Len<T, TΔRow_T>(this Again<T, TΔRow_T> a) where TΔRow_T : struct, Row_TΔshape<T> => lib_package.Len⁔<T, TΔRow_T>(a);
 }
 partial class libᴛRow {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint /*n*/ Total<T, TΔRow_T>(this ref Row<T, TΔRow_T> r) where TΔRow_T : struct, Row_TΔshape<T> => lib_package.Total⁔<T, TΔRow_T>(ref r);

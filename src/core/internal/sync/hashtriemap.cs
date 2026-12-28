@@ -97,6 +97,9 @@ using @unsafe = go.unsafe_package;
 // reconvert.
 [module: go.GoManualConversion]
 
+// sync hands the mark on, and nobody else can set it (keepTypesApart).
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("go.sync")]
+
 namespace go.@internal;
 
 using static sync_package;
@@ -184,6 +187,9 @@ internal delegate bool equalFunc(@unsafe.Pointer _Δp0, @unsafe.Pointer _Δp1);
 // nothing, so EqualityComparer<valueCell<V>>.Default IS reference equality, which is reflexive for
 // every V. One allocation per store; Go allocates an `entry` per store too, so it is faithful, not
 // wasteful. The same holder carries the nil key (below), so there is one cell type, not two.
+// Whether two reflect.Types that == calls equal, though they differ, share an entry.
+internal enum typeKeys { Shared, StoredApart, Apart }
+
 #pragma warning disable CS8714
 internal sealed class mapStore<K, V> : ConcurrentDictionary<K, valueCell<V>>
 {
@@ -202,6 +208,9 @@ internal sealed class mapStore<K, V> : ConcurrentDictionary<K, valueCell<V>>
     // lock and no second dictionary. Inert for a value-type K, where null never arrives and the JIT
     // drops the branch.
     internal valueCell<V>? nilKey;
+
+    // What the store makes of two reflect.Types that are equal and differ (keepTypesApart).
+    internal volatile typeKeys types;
 
     // A hooked store is built through hookedHash; an unhooked one takes `map`'s own key comparer. For a
     // concrete K that is null, i.e. ConcurrentDictionary's default, which keeps the fast path (the one
@@ -250,7 +259,7 @@ internal sealed partial class hookedHash<K> : IEqualityComparer<K>
 // dictionary and the nil key alike (see mapStore). A plain V could not serve either role: V may be a
 // value type, so for the nil key "absent" would be indistinguishable from a stored zero; and for the
 // dictionary a V comparison is the non-reflexive-equality trap mapStore's header records.
-internal sealed class valueCell<V>
+internal class valueCell<V>
 {
     internal readonly V value;
 
@@ -260,6 +269,24 @@ internal sealed class valueCell<V>
     {
         this.value = value.ΔCopy();
     }
+}
+
+// THE KEY OF AN OVERWRITE. Go's swap and compareAndSwap make a new entry of the key they are given, so the map holds the newest of
+// equal keys. That shows only where equal keys can be told apart: 0 and -0 (GoEqualityComparer.KeyMayCarryZero, map's own rule). The dictionary
+// keeps the key it was first given, so the cell of such a store carries its key, and an iteration yields that one.
+internal sealed class keyedCell<K, V> : valueCell<V>
+{
+    internal readonly K key;
+
+    internal keyedCell(K key, V value) : base(value)
+    {
+        this.key = key.ΔCopy();
+    }
+
+    private static readonly bool s_needed = GoEqualityComparer.MayHoldSignedZero(typeof(K));
+
+    internal static valueCell<V> cellOf(K key, V value) =>
+        s_needed && GoEqualityComparer.KeyMayCarryZero(key) ? new keyedCell<K, V>(key, value) : new valueCell<V>(value);
 }
 #pragma warning restore CS8714
 
@@ -299,7 +326,60 @@ public static (V value, bool ok) Load<K, V>(this ж<HashTrieMap<K, V>> Ꮡht, K 
     if (store.TryGetValue(key, out valueCell<V>? found)) {
         return (found!.value.ΔCopy(), true);
     }
+    if (default(K) is null && GoReflect.CarriersInUse && store.types != typeKeys.Apart && GoReflect.IsSharedTypeKey(key) && store.TryGetValue(entryKey(store, key), out found)) {
+        return (found!.value.ΔCopy(), true);
+    }
     return (zeroValue<V>(), false);
+}
+
+// A reflect.Type can be equal to one that is there though the two differ (golib's GoReflect.SharedTypes.cs). As in a map, an operation is about the
+// entry of the key itself, and without one about that of an equal key, whose key it keeps. The keys that can be equal are looked for under a
+// lock, so that two goroutines that store under two of them make one entry. The library can except a map of its own (keepTypesApart).
+private static K entryKey<K, V>(mapStore<K, V> store, K key)
+{
+    if (store.ContainsKey(key)) {
+        return key;
+    }
+    K found = key;
+    int count = 0;
+    GoReflect.TryRelatives(key, other => {
+        if (store.ContainsKey(other) && count++ == 0) {
+            found = other;
+        }
+        return false;
+    });
+    if (count < 2) {
+        return found;
+    }
+    foreach ((K stored, _) in store) {
+        if (AreEqual((object?)stored, (object?)key)) {
+            return stored;
+        }
+    }
+    return found;
+}
+
+private readonly ref struct typeKeyLock(object? store) {
+    public void Dispose() {
+        if (store is not null) {
+            Monitor.Exit(store);
+        }
+    }
+}
+
+private static typeKeyLock lockTypeKey<K, V>(mapStore<K, V> store, ref K key)
+{
+    if (default(K) is not null || !GoReflect.CarriersInUse || store.types != typeKeys.Shared || !GoReflect.IsSharedTypeKey(key)) {
+        return default;
+    }
+    Monitor.Enter(store);
+    try {
+        key = entryKey(store, key);
+    } catch {
+        Monitor.Exit(store);
+        throw;
+    }
+    return new typeKeyLock(store);
 }
 
 // LoadOrStore returns the existing value for the key if present.
@@ -320,6 +400,7 @@ public static (V result, bool loaded) LoadOrStore<K, V>(this ж<HashTrieMap<K, V
         valueCell<V>? existingCell = Interlocked.CompareExchange(ref store.nilKey, candidate, null);
         return existingCell is null ? (value.ΔCopy(), false) : (existingCell.value.ΔCopy(), true);
     }
+    using typeKeyLock held = lockTypeKey(store, ref key);
     valueCell<V> fresh = new(value);
     while (ᐧ) {
         if (store.TryGetValue(key, out valueCell<V>? existing)) {
@@ -350,13 +431,14 @@ public static void Store<K, V>(this ж<HashTrieMap<K, V>> Ꮡht, K key, V old)
 public static (V previous, bool loaded) Swap<K, V>(this ж<HashTrieMap<K, V>> Ꮡht, K key, V @new)
 {
     mapStore<K, V> store = storeOf(ref Ꮡht.Value);
-    valueCell<V> replacement = new(@new);
+    valueCell<V> replacement = keyedCell<K, V>.cellOf(key, @new);
     // Unconditional publish, so the nil key's slot takes a plain exchange rather than a compare (see
     // mapStore.nilKey): whatever cell was there is the previous value, and null means absent.
     if (key is null) {
         valueCell<V>? prior = Interlocked.Exchange(ref store.nilKey, replacement);
         return prior is null ? (zeroValue<V>(), false) : (prior.value.ΔCopy(), true);
     }
+    using typeKeyLock held = lockTypeKey(store, ref key);
     while (ᐧ) {
         if (store.TryGetValue(key, out valueCell<V>? prior)) {
             // TryUpdate's comparison is against the CELL, i.e. reference identity, which is Go's
@@ -382,7 +464,7 @@ public static bool /*swapped*/ CompareAndSwap<K, V>(this ж<HashTrieMap<K, V>> �
     // 1.24's STATIC panic: Go reads `valEqual == nil` straight after init, before the key is hashed
     // or looked up (see mustBeStaticallyComparable). The dynamic panic below is the second of the two.
     mustBeStaticallyComparable<V>("CompareAndSwap");
-    valueCell<V> replacement = new(@new);
+    valueCell<V> replacement = keyedCell<K, V>.cellOf(key, @new);
     // The nil key's conditional replace, spelled against its own slot: the CAS succeeds only if the
     // cell we compared is still the published one, so a racing Swap cannot have its value replaced
     // out from under it (see mapStore.nilKey).
@@ -394,6 +476,7 @@ public static bool /*swapped*/ CompareAndSwap<K, V>(this ж<HashTrieMap<K, V>> �
         return valuesEqual(prior.value, old) &&
                ReferenceEquals(Interlocked.CompareExchange(ref store.nilKey, replacement, prior), prior);
     }
+    using typeKeyLock held = lockTypeKey(store, ref key);
     while (ᐧ) {
         // Go reaches its value comparison only once the key is found, and only then can that
         // comparison panic — mirror both the order and the panic (see valuesEqual).
@@ -424,6 +507,7 @@ public static (V value, bool loaded) LoadAndDelete<K, V>(this ж<HashTrieMap<K, 
         valueCell<V>? prior = Interlocked.Exchange(ref store.nilKey, null);
         return prior is null ? (zeroValue<V>(), false) : (prior.value.ΔCopy(), true);
     }
+    using typeKeyLock held = lockTypeKey(store, ref key);
     // TryRemove's atomic remove-and-report IS Go's "delete the entry and return what was there":
     // exactly one racing caller observes loaded == true, which is the guarantee unique's cleanup
     // pass and sync.Map's LoadAndDelete both rest on.
@@ -461,6 +545,7 @@ public static bool /*deleted*/ CompareAndDelete<K, V>(this ж<HashTrieMap<K, V>>
         return valuesEqual(cell.value, old) &&
                ReferenceEquals(Interlocked.CompareExchange(ref store.nilKey, null, cell), cell);
     }
+    using typeKeyLock held = lockTypeKey(store, ref key);
     // Go reaches its value comparison only once the key is found, and only then can that comparison
     // panic — mirror both the order and the panic (see valuesEqual).
     if (!store.TryGetValue(key, out valueCell<V>? current)) {
@@ -497,7 +582,7 @@ public static Action<Func<K, V, bool>> All<K, V>(this ж<HashTrieMap<K, V>> Ꮡh
             return;
         }
         foreach (KeyValuePair<K, valueCell<V>> pair in store) {
-            if (!yield(pair.Key, pair.Value.value)) {
+            if (!yield(pair.Value is keyedCell<K, V> overwritten ? overwritten.key : pair.Key, pair.Value.value)) {
                 return;
             }
         }
@@ -528,8 +613,8 @@ public static void Clear<K, V>(this ж<HashTrieMap<K, V>> Ꮡht)
 {
     ref HashTrieMap<K, V> ht = ref Ꮡht.Value;
 
-    _ = storeOf(ref ht);
-    setStore(ref ht, new mapStore<K, V>(ReferenceEquals(ht.ΔkeyHash, unhooked) ? null : ht.ΔkeyHash, ht.seed));
+    mapStore<K, V> current = storeOf(ref ht);
+    setStore(ref ht, new mapStore<K, V>(ReferenceEquals(ht.ΔkeyHash, unhooked) ? null : ht.ΔkeyHash, ht.seed) { types = current.types });
 }
 
 } partial class sync_package {
@@ -584,6 +669,14 @@ internal static readonly hashFunc unhooked = static (_, _) =>
 private static readonly equalFunc noAddressEqual = static (_, _) =>
     throw new System.NotSupportedException("internal/sync: HashTrieMap.valEqual takes the addresses of two values, which go2cs does not have");
 
+// keepTypesApart is for a map of the library that says something of a type by itself, and that takes two entries for one type or two types for one
+// entry as an error: encoding/gob panics where a type is registered under two names. Every store is about the exact type then, and
+// with inLookups every lookup too. No program can ask for it.
+internal static void keepTypesApart<K, V>(ж<HashTrieMap<K, V>> Ꮡht, bool inLookups)
+{
+    storeOf(ref Ꮡht.Value).types = inLookups ? typeKeys.Apart : typeKeys.StoredApart;
+}
+
 // The zero V, spelled once. `@new<V>().ValueSlot` is the corpus idiom for Go's `*new(V)`, but it
 // cannot be written inside Swap or CompareAndSwap, whose Go-named `@new` parameter takes that
 // identifier; naming it here keeps ONE spelling of the zero in every method rather than two.
@@ -619,7 +712,7 @@ private static uintptr newSeed()
 internal static void installKeyHash<K, V>(ref HashTrieMap<K, V> ht, hashFunc hook)
 {
     mapStore<K, V> current = storeOf(ref ht);
-    mapStore<K, V> replacement = new(hook, ht.seed);
+    mapStore<K, V> replacement = new(hook, ht.seed) { types = current.types };
 
     replacement.nilKey = Volatile.Read(ref current.nilKey);
 

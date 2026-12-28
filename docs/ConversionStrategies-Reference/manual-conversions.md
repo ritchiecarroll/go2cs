@@ -673,7 +673,7 @@ Guards: the behavioral test `ReflectVariadicCall`; GolibTests' `GoReflectBridgeC
 <!-- golib: src/core/golib/GoReflect.VariadicRegistry.cs:26-28 (`go2cs-gen calls one of these for every variadic signature that can`),
      :49-53 (`GoDeferredRegistrations.EscapeRegistry.RunFor(familyType)`), :82-83
      (`if (!golib.TypeExtensions.IsDynamicCodeSupported && System.Array.Exists(typeArguments, static argument => argument.IsValueType))`),
-     :100 (`go2cs: reflect cannot call or make the variadic func`). go2cs-gen: src/gen/go2cs-gen/EscapeRegistryGenerator.cs:500
+     :100 (`go2cs: reflect cannot call or make the variadic func`). go2cs-gen: src/gen/go2cs-gen/EscapeRegistryGenerator.cs:502
      (`internal static string? VariadicRegistration(Compilation compilation, INamedTypeSymbol package, ITypeSymbol type)`),
      src/gen/go2cs-gen/MethodSet.cs:482 (`private static string? Registration(Compilation compilation, IReadOnlyList<string> parameters, string variadic, string returns)`),
      :443 (`Registration(compilation, [receiverType, .. shape.Parameters], shape.Variadic, shape.Returns)`), :137-138
@@ -1487,7 +1487,7 @@ Default tags leave most of these files out; with `-module-safe-tag=false` or wit
 function of a module whose whole assembly body is x/sys/cpu's `cpuid` or `xgetbv`, instruction for instruction with only the
 argument names free, takes the same forwarder (`asmCpuInstructionBlocks`). A body that does anything else, or declares other
 types, keeps its stub, and a module that has the function in Go for other processors
-[converts from those files](package-conversion.md#a-module-whose-assembly-no-tag-reaches-converts-from-its-portable-go-files).
+[converts from those files](package-conversion.md#portable-files-of-a-modules-package).
 
 **A stub that stays is named.** Any bodyless function of a module outside GOROOT that nothing forwards
 (assembly, or a `//go:linkname` pull go2cs does not forward) keeps its throwing stub, and the conversion
@@ -5693,13 +5693,13 @@ exactly what the descriptor's **dims cargo** already carries for every declared 
 construction is the `(managed type, dims)` pair `abi.TypeOf` reaches from a live `[n]T` value. The hand-own
 `reflect/value_impl.cs` builds it, beside its sibling constructor `PointerTo`:
 
-<!-- source: src/core/reflect/value_impl.cs:4501-4523 -->
+<!-- source: src/core/reflect/value_impl.cs:4604-4626 -->
 ```csharp
 public static Type ArrayOf(nint length, Type elem) {
     if (length < 0) {
         throw panic("reflect: negative length passed to ArrayOf");
     }
-    System.Type? st = sysTypeOfReflectType(elem);
+    System.Type? st = elementSysTypeOf(elem);
     …
     nint[]? elemDims = arrayDimsOfReflectType(elem);
     nint[] dims = new nint[1 + (elemDims is null ? 0 : elemDims.Length)];
@@ -5722,10 +5722,10 @@ through unshifted. So `[n][3]byte` and `[n]*[3]int` are both spelled `[n, 3]`, a
 takes back its own share. Repeated composition is therefore free, which is the shape `gob`'s
 depth-limit test builds 101 deep.
 
-What an array has **no slot** to hand down is a channel's DIRECTION or a map KEY's dims:
-`abi.Type.Elem` descends those through a POINTER only, so `[n]chan<- T` describes `[n]chan T` here.
-That is the cargo model's shape rather than this function's — a DECLARED `[n]chan<- T` reads back
-exactly the same way — so it is recorded, not worked around (the inverse-atomic rule).
+What an array has **no slot** to hand down is a map KEY's dims: `abi.Type.Elem` descends those through a POINTER only. A channel's
+direction goes into the managed type instead: `elementSysTypeOf` names a `chan<- T` element `SendChanᴅ<T>`, as the converter does for a
+declared `[n]chan<- T`, and `abi.synthType` takes it out again where the channel is the type itself
+([maps and channels](maps-and-channels.md#a-channels-direction-decides-an-assertion-a-type-switch-and-interface-equality)).
 
 Guarded by the **`ReflectArrayOf`** behavioral test, whose every row is that identity claim. The
 registry entry is `manualConversionFuncs["reflect"]["ArrayOf"]` (`manualTypeOperations.go`), which is
@@ -5990,6 +5990,20 @@ text.
 arithmetic at every boundary fiat's input contract admits, and Go's own output for whole ECDH, ECDSA and
 `crypto/elliptic` operations. P-384's fiat multiply has the same shape off the start-up path and is not
 displaced.
+
+**The same rule covers the word loops that Go writes in assembly.** RSA spends its time in
+`crypto/internal/fips140/bigmod`'s `Nat.montgomeryMul`, and `math/big` in six functions over slices of words: `addVV`,
+`subVV`, `lshVU`, `rshVU`, `mulAddVWW` and `addMulVVWW`. go2cs converts Go's portable versions of them, which give the
+right numbers, but each word passes through a slice index, a generated struct and a tuple. `bigmod/nat_impl.cs` and
+`math/big/arith_decl_impl.cs` hold the same loops over spans. `montgomeryMul` is constant time as in Go: its loops run
+over the public size of the modulus, and the last subtraction is chosen by a mask.
+<!-- MEASURED linux-x64, Release, .NET 10.0.16, 4 cores, against go1.26.12 (assembly), 2026-12-28, beside the same tree with
+     issue 168's rows by ref (nat_noasm.cs) but without nat_impl.cs, best of 12 rounds, 3 runs each in turn: a signature with 2048,
+     3072 and 4096 bits 3.6-3.9, 11.0-11.5 and 23.8-24.0 ms before, 3.4-3.5, 9.0-9.6 and 18.9-19.3 after, Go 0.95, 2.95 and 6.0;
+     a verification 0.11, 0.52 and 0.85 before, 0.09, 0.19 and 0.32 after, Go 0.03, 0.24 and 0.44. math/big: product of 4,000 bits 13.95
+     to 5.8 us (Go 1.4), sum of 60,000 bits 2.77 to 1.14 us, shift 2.1 to 0.54 us, decimal text 2,131 to 998 us. -->
+Guards: GolibTests `BigmodDifferentialTests` against .NET's `BigInteger`, the `RsaDeterministicBytes` and
+`BigIntWordLoops` behavioral tests, and a source pin for each function.
 
 Guarded by: `TestHandOwnedReimplementationsMatchPinnedGoSource` and its positive control
 `TestHandOwnSourcePinScannerFires` (repoguard), GolibTests `P521FieldDifferentialTests`, the `P521CurveBytes`

@@ -108,10 +108,10 @@ public static partial class kloglike_package
 // the body's frame as the Go method.
 // <MethodForwarders>
 partial class kloglikeᴛVerbose {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void InfoS(this Verbose v, @string msg, params ꓸꓸꓸany keysAndValuesʗp) => kloglike_package.InfoS⁔(v, msg, keysAndValuesʗp);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void InfoSDepth(this Verbose v, nint depth, @string msg, params ꓸꓸꓸany keysAndValuesʗp) => kloglike_package.InfoSDepth⁔(v, depth, msg, keysAndValuesʗp);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static void InfoS(this Verbose v, @string msg, params ꓸꓸꓸany keysAndValuesʗp) => kloglike_package.InfoS⁔(v, msg, keysAndValuesʗp);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static void InfoSDepth(this Verbose v, nint depth, @string msg, params ꓸꓸꓸany keysAndValuesʗp) => kloglike_package.InfoSDepth⁔(v, depth, msg, keysAndValuesʗp);
 }
 partial class kloglikeᴛinfoWriter {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void write(this infoWriter _, logr.Logger logger, @string msg, params ꓸꓸꓸany keysAndValuesʗp) => kloglike_package.write⁔(_, logger, msg, keysAndValuesʗp);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static void write(this infoWriter _, logr.Logger logger, @string msg, params ꓸꓸꓸany keysAndValuesʗp) => kloglike_package.write⁔(_, logger, msg, keysAndValuesʗp);
 }
 // </MethodForwarders>

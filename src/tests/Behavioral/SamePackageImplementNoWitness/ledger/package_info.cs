@@ -126,7 +126,7 @@ partial class ledgerᴛGauge {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Value(this Gauge g) => ledger_package.Value⁔(g);
 }
 partial class ledgerᴛMeter {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Value(this Meter m) => ledger_package.Value⁔(m);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static nint Value(this Meter m) => ledger_package.Value⁔(m);
 }
 partial class ledgerᴛTally {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Value(this ref Tally t) => ledger_package.Value⁔(ref t);

@@ -104,7 +104,7 @@ public static partial class names_package
 // the body's frame as the Go method.
 // <MethodForwarders>
 partial class namesᴛAction {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Run(this Action a, System.Action f) => names_package.Run⁔(a, f);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static @string Run(this Action a, System.Action f) => names_package.Run⁔(a, f);
 }
 partial class namesᴛException {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Error(this ref Exception e) => names_package.Error⁔(ref e);

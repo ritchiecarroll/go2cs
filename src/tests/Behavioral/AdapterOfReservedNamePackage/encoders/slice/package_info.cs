@@ -102,6 +102,6 @@ partial class sliceᴛEncoder {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Encode(this ref Encoder e, @string subject) => slice_package.Encode⁔(ref e, subject);
 }
 partial class sliceᴛFunc {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Encode(this Func f, @string subject) => slice_package.Encode⁔(f, subject);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static @string Encode(this Func f, @string subject) => slice_package.Encode⁔(f, subject);
 }
 // </MethodForwarders>

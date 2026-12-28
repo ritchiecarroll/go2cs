@@ -293,6 +293,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckArraySliceKeepsItsObject() => CheckTarget("ArraySliceKeepsItsObject");
 
     [TestMethod]
+    public void CheckArrayViewBesideReferences() => CheckTarget("ArrayViewBesideReferences");
+
+    [TestMethod]
     public void CheckAssertExactType() => CheckTarget("AssertExactType");
 
     [TestMethod]
@@ -390,6 +393,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckBclTypeNameShadow() => CheckTarget("BclTypeNameShadow");
+
+    [TestMethod]
+    public void CheckBigIntWordLoops() => CheckTarget("BigIntWordLoops");
 
     [TestMethod]
     public void CheckBigUntypedConstComparison() => CheckTarget("BigUntypedConstComparison");
@@ -540,6 +546,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckChannelCapLen() => CheckTarget("ChannelCapLen");
+
+    [TestMethod]
+    public void CheckChannelDirectionInTypes() => CheckTarget("ChannelDirectionInTypes");
 
     [TestMethod]
     public void CheckChannelReceiveFromClosed() => CheckTarget("ChannelReceiveFromClosed");
@@ -846,6 +855,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckDeferFrameScopes() => CheckTarget("DeferFrameScopes");
+
+    [TestMethod]
+    public void CheckDeferGoAddressedOperand() => CheckTarget("DeferGoAddressedOperand");
 
     [TestMethod]
     public void CheckDeferGoManyArguments() => CheckTarget("DeferGoManyArguments");
@@ -1218,6 +1230,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckEscapedParamDerefInLambda() => CheckTarget("EscapedParamDerefInLambda");
+
+    [TestMethod]
+    public void CheckExecBesideSignals() => CheckTarget("ExecBesideSignals");
 
     [TestMethod]
     public void CheckExplicitAddressReceiverWrites() => CheckTarget("ExplicitAddressReceiverWrites");
@@ -2091,6 +2106,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckInitStatementScope() => CheckTarget("InitStatementScope");
+
+    [TestMethod]
+    public void CheckInlineArrayElementFields() => CheckTarget("InlineArrayElementFields");
 
     [TestMethod]
     public void CheckInlineArrayFields() => CheckTarget("InlineArrayFields");
@@ -4241,6 +4259,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckRootedUsingCapture() => CheckTarget("RootedUsingCapture");
 
     [TestMethod]
+    public void CheckRsaDeterministicBytes() => CheckTarget("RsaDeterministicBytes");
+
+    [TestMethod]
     public void CheckRuneLiteralContexts() => CheckTarget("RuneLiteralContexts");
 
     [TestMethod]
@@ -4496,6 +4517,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckSliceOfArrayTypeName() => CheckTarget("SliceOfArrayTypeName");
 
     [TestMethod]
+    public void CheckSliceOfDefinedInterface() => CheckTarget("SliceOfDefinedInterface");
+
+    [TestMethod]
     public void CheckSlicePointerIdentity() => CheckTarget("SlicePointerIdentity");
 
     [TestMethod]
@@ -4685,7 +4709,13 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckSwitchPointerSentinelCase() => CheckTarget("SwitchPointerSentinelCase");
 
     [TestMethod]
+    public void CheckSwitchStringLabels() => CheckTarget("SwitchStringLabels");
+
+    [TestMethod]
     public void CheckSwitchStringLiteralTag() => CheckTarget("SwitchStringLiteralTag");
+
+    [TestMethod]
+    public void CheckSyncMapNewestKey() => CheckTarget("SyncMapNewestKey");
 
     [TestMethod]
     public void CheckSyncTimerChannel() => CheckTarget("SyncTimerChannel");
@@ -4968,6 +4998,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckTypedPointerCastDeref() => CheckTarget("TypedPointerCastDeref");
+
+    [TestMethod]
+    public void CheckTypesOfGenericCode() => CheckTarget("TypesOfGenericCode");
 
     [TestMethod]
     public void CheckUdpLoopbackRoundTrip() => CheckTarget("UdpLoopbackRoundTrip");
@@ -5424,6 +5457,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckWitnessDynCrossAssembly() => CheckTarget("WitnessDynCrossAssembly");
+
+    [TestMethod]
+    public void CheckWitnessEveryParameter() => CheckTarget("WitnessEveryParameter");
 
     [TestMethod]
     public void CheckWitnessForeignCarrierAlias() => CheckTarget("WitnessForeignCarrierAlias");

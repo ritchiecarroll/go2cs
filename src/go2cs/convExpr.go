@@ -80,6 +80,11 @@ type CallExprContext struct {
 	// value reaches an unnamed array has no backing or store to carry the lengths, so it crosses as the interned box
 	// that carries them (typedNilInterfaceBoxing.go's container arm, typedNilContainerAccessorFor).
 	anyBoxedContainerArgs map[int]bool
+	// castArgToNamedAny marks an argument that castArgToType casts to a defined empty interface, `type Any interface{}`: its name says
+	// nothing about a constant, which takes Go's default type there as in an `any`.
+	castArgToNamedAny map[int]bool
+	// anyBoxedStatedArgs marks the values, at the same slots, whose Go type their C# type does not say (statedForInterface).
+	anyBoxedStatedArgs map[int]bool
 	// anyBoxedTypeParamArgs is the TYPE-PARAMETER sibling of the three maps above, at the same slots: inside a generic
 	// body a value of type E may be a nil pointer, func or unsafe.Pointer at run time, so it takes golib's
 	// OrTypedNilOf, which decides per type argument (typedNilInterfaceBoxing.go, applyTypedNilTypeParamBox).
@@ -224,6 +229,15 @@ func (c *CallExprContext) markAnyBoxedUnsafePointerArg(i int) {
 	}
 
 	c.anyBoxedUnsafePointerArgs[i] = true
+}
+
+// markAnyBoxedStatedArg marks slot i for statedForInterface (see anyBoxedStatedArgs), creating the map on first use.
+func (c *CallExprContext) markAnyBoxedStatedArg(i int) {
+	if c.anyBoxedStatedArgs == nil {
+		c.anyBoxedStatedArgs = make(map[int]bool)
+	}
+
+	c.anyBoxedStatedArgs[i] = true
 }
 
 // markAnyBoxedContainerArg marks slot i for the typed-nil boundary's container arm (see anyBoxedContainerArgs),

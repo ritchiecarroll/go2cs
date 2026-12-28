@@ -141,6 +141,6 @@ public static partial class main_package
 // <MethodForwarders>
 partial class mainᴛholder {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static nint inc(this ref holder b) => main_package.inc⁔(ref b);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static nint swap(this ref holder b) => main_package.swap⁔(ref b);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static nint swap(this ref holder b) => main_package.swap⁔(ref b);
 }
 // </MethodForwarders>

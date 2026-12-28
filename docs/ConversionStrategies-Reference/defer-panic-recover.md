@@ -1508,6 +1508,38 @@ names alias one channel object; the fix matters for ref-local-boxed value locals
 func literal, a deferred NAMED callee, and a go-statement literal, each inside an IIFE, with the
 mutations landing on the deferred copies and the source read back untouched, output-compared vs Go.)
 
+## A call that a defer/go statement makes at once writes to the variable itself
+Go makes two kinds of calls while it runs the `defer` or `go` statement: the calls in its arguments, `defer show(bump(&x.n, 7))`,
+and the calls that produce the function to run later, `defer pick(&x.n)()` and `defer s.lock()()`. C# makes them at the statement
+too, outside every lambda, so a variable that has no box is passed by `ref`, as in any other statement:
+
+<!-- source: src/tests/Behavioral/DeferGoAddressedOperand/main.cs.target:163, 190, 203, 338 -->
+```csharp
+    defer(show, bump(ref x.n, 7), ref ᒐ);
+…
+    defer(show, bump(ref b[at(1)], 7), ref ᒐ);
+…
+    defer(show, bump(ref builtin.nonnil(ref p).n, 7), ref ᒐ);
+…
+    defer(pick(ref x.n), ref ᒐ);
+```
+
+- **An argument.** The arguments are converted as if they stood in a lambda, where a `ref` to a local of the function is not
+  allowed, so an address there goes through the variable's box. That form is kept for a variable that has a box. Escape analysis
+  gives none to a local or a parameter whose address goes only to `ref` parameters, and the address was then taken of a copy,
+  `Ꮡ(x).Ꮡn`, so the write was lost without a word. For an array element and for a field of a `ref` pointer parameter it named a
+  box that does not exist (CS0103).
+- **The function to run later.** A statement copies the variables that its callee reads (`var xʗ1 = x;`), because some forms read
+  them when the function runs. Not copied is a variable that a call made at the statement gets the address of: `&x.n`, a slice of
+  an array variable, `x.k[:]`, or the receiver of a pointer method, `x.next()`. That call wrote to the copy. The call can stand
+  in the callee, `defer pick(&x.n)()`, or in an argument beside a callee that reads the variable at the statement too,
+  `defer see(x.n)(bump(&x.n, 5))` and `defer x.funcs[1](bump(&x.n, 5))`. The receiver of the deferred call itself, `x` of
+  `defer x.close()`, keeps the rules of the sections below.
+
+(Guarded by the `DeferGoAddressedOperand` behavioral test, output compared with Go: each kind of place as an argument, in the
+callee and in both, for a local, a parameter, a named result, a loop variable and a variable shared with a closure, under
+`defer` and `go`, and `defer s.lock()()` with a mutex in the struct.)
+
 ## A func-literal ARGUMENT inside an `if`/`for` condition hoists its captures before the statement
 The same capture-snapshot hazard occurs when a capturing func literal is passed as a call argument
 **inside a condition**. `go/types` is dense with this shape — `underIs(t, func(u Type) bool { … })`,

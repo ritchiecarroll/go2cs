@@ -20,6 +20,7 @@ own crypto/internal/fips140/nistec/fiat/p256_impl.cs
 own crypto/rand/rand_impl.cs
 own crypto/x509/internal/macos/darwin/corefoundation_impl.cs
 own embed/embed_impl.cs
+own encoding/gob/type_impl.cs
 own hash/crc32/arm64/crc32_arm64_impl.cs
 own internal/abi/funcpc_impl.cs
 own internal/buildcfg/darwin-amd64/zbootstrap_darwin_impl.cs
@@ -86,6 +87,7 @@ own runtime/windows/lock_sema_impl.cs
 own runtime/windows/nanotime_impl.cs
 own runtime/windows/netpoll_windows_impl.cs
 own sync/atomic/doc_impl.cs
+own sync/map_impl.cs
 own sync/runtime_impl.cs
 own syscall/linux-amd64/syscall_linux_amd64_impl.cs
 own syscall/linux/syscall_linux_impl.cs

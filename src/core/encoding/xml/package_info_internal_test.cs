@@ -190,7 +190,7 @@ partial class xml_internal_testᴛcustomUnmarshalerNode {
 }
 partial class xml_internal_testᴛdownCaser {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (byte c, error err) ReadByte(this ref downCaser d) => xml_internal_test_package.ReadByte⁔(ref d);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Read(this ref downCaser d, slice<byte> p) => xml_internal_test_package.Read⁔(ref d, p);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static (nint, error) Read(this ref downCaser d, slice<byte> p) => xml_internal_test_package.Read⁔(ref d, p);
 }
 partial class xml_internal_testᴛerrWriter {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint n, error err) Write(this errWriter _, slice<byte> p) => xml_internal_test_package.Write⁔(_, p);

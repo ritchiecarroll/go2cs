@@ -8727,7 +8727,7 @@ name in a comment, `bool /*ok*/`. Go's `return true` becomes `ok = true;`, becau
 returned after the `finally`. A function literal that defers gets its own `ᒐ` inside its lambda
 ([Function Values and Closures](#function-values-and-closures)).
 
-<!-- Verified against src/go2cs/refLoweringEmissionOperations.go:542#01f1ae (the eager `builtin.nonnil(ref …)` wrap on a
+<!-- Verified against src/go2cs/refLoweringEmissionOperations.go:550#01f1ae (the eager `builtin.nonnil(ref …)` wrap on a
 pointer's deref alias, golden DirectBoxReceiverPassedWhole/main.cs.target:18#1511b7), src/core/golib/builtin.cs
 `nonnil`, src/core/golib/ж.cs `operator ~` and ж.StandardBox.cs `Value`, all throwing
 RuntimeErrorPanic.NilPointerDereference(). No divide check is emitted anywhere in src/go2cs.
@@ -9029,7 +9029,7 @@ Anything the proof cannot follow keeps the full stack, unrecorded. That includes
 func value, a range-over-func loop, and a goroutine that reaches either through the standard library, so a
 goroutine that does I/O, formats with `fmt` or serves a connection keeps the default 256 MiB
 reservation. A mistaken mark would crash where Go grows the stack, so the proof gives up rather than guess.
-<!-- The proof: src/go2cs/goroutineStackAnalysis.go; the mark: src/go2cs/visitGoStmt.go:371
+<!-- The proof: src/go2cs/goroutineStackAnalysis.go; the mark: src/go2cs/visitGoStmt.go:377
      `recorded := bounded && v.boundedGoRecordable()`, recorded by src/go2cs/goroutineStackRecords.go:168
      `func applyBoundedGoRecords(packageInfoLines []string, packageInfoFileName string, mergeExisting bool) []string {`;
      the interception: src/gen/go2cs-gen/BoundedGoroutineInterceptorGenerator.cs:55
@@ -12212,7 +12212,7 @@ is the delegate's `Invoke`. So when a function's last statement calls a function
 function of the same package that reads its caller's frame, the converter marks the calling function too:
 on linux/amd64, a method marked `NoInlining` was measured to make no implicit tail call. For a marked
 pointer-receiver method, the `ж<T>` overload that `RecvGenerator` writes carries the same two attributes.
-<!-- go2cs-gen: src/gen/go2cs-gen/NoInliningPartialGenerator.cs:37#4a0c19 (AttributeFor), :68#3747bf (CallerFrameAttribute = "global::System.Security.DynamicSecurityMethod"), :242#113df9 (the declaring part takes AttributeFor(callerFrame); callerFrame is true when a public System.Security.DynamicSecurityMethodAttribute is in view, which golib declares: src/core/golib/DynamicSecurityMethodAttribute.cs, whose remarks name RequireSecObject and the VM's canTailCall). The ж<T> forwarder: src/gen/go2cs-gen/RecvGenerator.cs:51#984c99, :126#03de0e; Templates/ReceiverMethod/ReceiverMethodTemplate.cs:60-61#f0facf. The caller-side mark: src/go2cs/callerInliningAnalysis.go:487#4e8118 ("a [MethodImpl(NoInlining)] method makes no implicit tail call (measured on linux/amd64 ...)"), :601#df5783 (markTailCalledObservingValues). Guards: src/go2cs/tailCalledFuncValue_test.go:156#8d30b9 (TestTailCalledFuncValueKeepsTheCallersFrame); GolibTests TailCallFrameGuardTests. -->
+<!-- go2cs-gen: src/gen/go2cs-gen/NoInliningPartialGenerator.cs:37#4a0c19 (AttributeFor), :68#3747bf (CallerFrameAttribute = "global::System.Security.DynamicSecurityMethod"), :256#113df9 (the declaring part takes AttributeFor(callerFrame); callerFrame is true when a public System.Security.DynamicSecurityMethodAttribute is in view, which golib declares: src/core/golib/DynamicSecurityMethodAttribute.cs, whose remarks name RequireSecObject and the VM's canTailCall). The ж<T> forwarder: src/gen/go2cs-gen/RecvGenerator.cs:51#984c99, :126#03de0e; Templates/ReceiverMethod/ReceiverMethodTemplate.cs:60-61#f0facf. The caller-side mark: src/go2cs/callerInliningAnalysis.go:487#4e8118 ("a [MethodImpl(NoInlining)] method makes no implicit tail call (measured on linux/amd64 ...)"), :601#df5783 (markTailCalledObservingValues). Guards: src/go2cs/tailCalledFuncValue_test.go:156#8d30b9 (TestTailCalledFuncValueKeepsTheCallersFrame); GolibTests TailCallFrameGuardTests. -->
 
 A function literal cannot be `partial`, so a marked literal keeps the attribute itself:
 `var lit = [MethodImpl(MethodImplOptions.NoInlining)] @string () => here();`. A marked `init` keeps
@@ -12936,7 +12936,7 @@ pass and nothing else.
      `Applying build tags: purego,math_big_pure_go (default; pass -tags to override)`
      (../src/go2cs/stdLibConverter.go:61 (`fmt.Println(c.options.buildTagsAnnouncement("purego"))`), the line built at
      ../src/go2cs/commandLineOptions.go:567 (`return "Applying build tags: " + strings.Join(o.buildTags, ",") + suffix`));
-     a -recurse run prints its own the same way (../src/go2cs/moduleConverter.go:94
+     a -recurse run prints its own the same way (../src/go2cs/moduleConverter.go:101
      (`fmt.Println(m.options.buildTagsAnnouncement("module"))`)); -tests shares the stdlib default and prints it only
      with -recurse. -->
 
@@ -13048,8 +13048,8 @@ this usually ship a fallback for builds tagged `safe`, so with the tag the fallb
 `-recurse` run prints the tags it applies at its start. When a module is validated, Go's own `go test` run
 gets the same tags, so the two sides compile the same files. The tag `appengine`, which some libraries read
 the same way as `safe`, is not added, because it also changes unrelated behavior. A library that ties its assembly
-to the processor alone, with no tag to deselect it, converts from the Go files it ships for other processors, if they
-offer the same API ([Reference](ConversionStrategies-Reference/package-conversion.md#a-module-whose-assembly-no-tag-reaches-converts-from-its-portable-go-files)).
+to the processor alone, with no tag to deselect it, converts from the Go files it ships for other processors, where
+a program cannot tell the difference ([Reference](ConversionStrategies-Reference/package-conversion.md#portable-files-of-a-modules-package)).
 `-module-safe-tag=false` turns all of this off. See
 [Reference → Default build tags](ConversionStrategies-Reference/package-conversion.md#default-build-tags-purego-for-the-standard-library-safe-purego-and-noasm-for-modules).
 

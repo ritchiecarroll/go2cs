@@ -109,7 +109,7 @@ func runTestsRecurse(t *testing.T, moduleDir string, outRoot string) (string, er
 }
 
 // runTestsRecurseAction runs -tests -recurse with -test-action action over moduleDir, against this tree's src.
-func runTestsRecurseAction(t *testing.T, action string, moduleDir string, outRoot string) (string, error) {
+func runTestsRecurseAction(t *testing.T, action string, moduleDir string, outRoot string, flags ...string) (string, error) {
 	t.Helper()
 
 	treeSrc, err := filepath.Abs("..")
@@ -118,7 +118,8 @@ func runTestsRecurseAction(t *testing.T, action string, moduleDir string, outRoo
 		t.Fatal(err)
 	}
 
-	cmd := exec.Command(driverBinary(t), "-tests", "-test-action", action, "-recurse", "-go2cspath", treeSrc, moduleDir, outRoot)
+	arguments := append([]string{"-tests", "-test-action", action, "-recurse", "-go2cspath", treeSrc}, flags...)
+	cmd := exec.Command(driverBinary(t), append(arguments, moduleDir, outRoot)...)
 	cmd.Env = append(os.Environ(), "GOWORK=off", "GOFLAGS=")
 	output, err := cmd.CombinedOutput()
 
@@ -1045,7 +1046,7 @@ func TestExternal(t *testing.T) {
 }
 
 // TestTestsRecurseVariantsUseProductionsWitnesses: a test file's `Req[*X]` is the type production's signatures name, so
-// the variant declares no second `XжParamsΔshape` (nor `FᴠParamsΔshape`) for its files to bind (CS1661, CS1678: the
+// the variant declares no second `XжParamsΔshape` (nor a `FᴠParamsΔshape`) for its files to bind (CS1661, CS1678: the
 // MCP Go SDK's main package). The witness over the test's own type is still the variant's (the control).
 func TestTestsRecurseVariantsUseProductionsWitnesses(t *testing.T) {
 	if testing.Short() {
@@ -1066,11 +1067,12 @@ func TestTestsRecurseVariantsUseProductionsWitnesses(t *testing.T) {
 	production := readGenerated(t, filepath.Join(dir, "package_info.cs"))
 	tests := readGenerated(t, filepath.Join(dir, "package_info_internal_test.cs")) + readGenerated(t, filepath.Join(dir, "package_test_info.cs"))
 
-	for _, name := range []string{"XжParamsΔshape", "FᴠParamsΔshape"} {
+	// F, a func type, takes the constraint's dynamic witness, which nothing declares per type (issue 142).
+	for name, declared := range map[string]bool{"XжParamsΔshape": true, "FᴠParamsΔshape": false} {
 		declaration := "partial struct " + name + " "
 
-		if !strings.Contains(production, declaration) {
-			t.Errorf("production no longer declares %s:\n%s", name, production)
+		if strings.Contains(production, declaration) != declared {
+			t.Errorf("production declares %s: %v, want %v:\n%s", name, !declared, declared, production)
 		}
 
 		if strings.Contains(tests, declaration) {

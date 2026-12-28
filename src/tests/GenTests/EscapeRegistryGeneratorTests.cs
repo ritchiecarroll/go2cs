@@ -394,6 +394,8 @@ public class EscapeRegistryGeneratorTests
                     object plain = (Func<nint, nint>)(x => x);
                     var held = (byte b, params variadic<byte> bs) => b;
                     object carried = held.OrTypedNilFunc();
+                    object stated = global::go.golib.DeclaredType.Of<Funcꓸꓸꓸ<channel<uint>, uint>>(static (params variadic<channel<uint>> xs) => 1, typeof(Funcꓸꓸꓸ<global::go.golib.RecvChanᴅ<uint>, uint>));
+                    object chans = global::go.golib.DeclaredType.Of(default(slice<channel<ushort>>), typeof(slice<global::go.golib.RecvChanᴅ<ushort>>));
                     object nested = default(Func<Funcꓸꓸꓸ<sbyte, sbyte, sbyte>, (Actionꓸꓸꓸ<long, ulong>, slice<short>)>);
                 }
 
@@ -419,6 +421,7 @@ public class EscapeRegistryGeneratorTests
         [
             "RegisterVariadicAction<int, uint>",                                               // a pointer's target
             "RegisterVariadicFunc<byte, byte, byte>",                                          // through golib's typed-nil carrier (OrTypedNilFunc)
+            "RegisterVariadicFunc<global::go.channel<uint>, uint>",                            // with its Go type stated (DeclaredType.Of)
             "RegisterVariadicFunc<bool, byte, nint>",                                          // a converted struct's func field
             "RegisterVariadicFunc<global::go.@string, global::go.@string, global::go.@string>", // a method group (natural type)
             "RegisterVariadicFunc<nint, nint, nint>",                                          // a lambda (natural type)
@@ -429,6 +432,8 @@ public class EscapeRegistryGeneratorTests
         CollectionAssert.AreEqual(expected.OrderBy(name => name, StringComparer.Ordinal).ToArray(), registered, "registered: " + string.Join(", ", registered));
         Assert.IsTrue(output.SyntaxTrees.Any(tree => tree.ToString().Contains("global::go.GoTypeOps.Register(global::go.GoTypeOps<global::go.slice<short>>.Instance);")),
             "a container inside a func's multi-return is walked like any other element");
+        Assert.IsTrue(output.SyntaxTrees.Any(tree => tree.ToString().Contains("global::go.GoTypeOps.Register(global::go.GoTypeOps<global::go.slice<global::go.channel<ushort>>>.Instance);")),
+            "a container whose Go type is stated is registered as one that is converted to object");
 
         Diagnostic[] errors = output.GetDiagnostics().Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error).ToArray();
         Assert.AreEqual(0, errors.Length, "the registry binds: " + string.Join("; ", errors.Take(3)));

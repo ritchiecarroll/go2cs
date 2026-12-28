@@ -338,7 +338,18 @@ internal interface IFirstFieldView
     // Consistent with Equals on both arms: a native-rooted reference hashes by the address it compares
     // by (NativeBox hashes the same number), every other one by its source identity.
     public override int GetHashCode() =>
-        NativeSlotAddress is var address and not 0 ? golib.DerivedPlaces.HashOf(this, address) : IsArrayPointee && TryArrayHash(out int hash) ? hash : SourceIdentityHash(m_source);
+        NativeSlotAddress is var address and not 0 ? golib.DerivedPlaces.HashOf(this, address) : IsArrayPointee && TryArrayHash(out int hash) ? hash :
+        !IsManagedExact && NativeDerivation.ViewUnder(this) is { } view && !TargetsSharedZeroSizeSlot ? inlineElementHash(view) : SourceIdentityHash(m_source);
+
+    // A field of an element of an array held inline, `&h.rows[1].n`, hashes by its own address, as the moved pointer does that equals it.
+    // Its element's hash is the hash of the place where the element starts: over a []byte, that of another byte.
+    private unsafe int inlineElementHash(INativeIdentity view)
+    {
+        nuint address = (nuint)Unsafe.AsPointer(ref ValueSlot);
+        int hash = golib.DerivedPlaces.HashOf(view, address);
+        GC.KeepAlive(this);
+        return hash;
+    }
 
     /// <inheritdoc/>
     bool INativeRooted.IsNativeRooted => IsNativeRootedView;

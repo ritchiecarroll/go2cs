@@ -49,8 +49,9 @@ func TestAsmStubsAreNamedAtTheEndOfTheRun(t *testing.T) {
 		t.Errorf("each function has a warning of its own where its package converts: want 7, got %d:\n%s", got, output)
 	}
 
-	if !strings.HasSuffix(output, want) {
-		t.Errorf("the run must end with\n%s\nand it is:\n%s", want, output)
+	// Only the next step follows (runHint.go).
+	if !strings.Contains(output, want+"\nRun it") {
+		t.Errorf("the run must end with\n%s\nand the command that starts the program, and it is:\n%s", want, output)
 	}
 }
 

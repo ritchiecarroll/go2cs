@@ -113,9 +113,9 @@ public static partial class ctrl_package
 // the body's frame as the Go method.
 // <MethodForwarders>
 partial class ctrlᴛController {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Run<T, TΔObject>(this Controller<T, TΔObject> c, T o) where TΔObject : struct, lib.ObjectΔshape<T> => ctrl_package.Run⁔<T, TΔObject>(c, o);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static @string Run<T, TΔObject>(this Controller<T, TΔObject> c, T o) where TΔObject : struct, lib.ObjectΔshape<T> => ctrl_package.Run⁔<T, TΔObject>(c, o);
 }
 partial class ctrlᴛadapter {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error Reconcile<T>(this ref adapter<T> a, Request r) => ctrl_package.Reconcile⁔<T>(ref a, r);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static error Reconcile<T>(this ref adapter<T> a, Request r) => ctrl_package.Reconcile⁔<T>(ref a, r);
 }
 // </MethodForwarders>

@@ -146,4 +146,30 @@ func main() {
 	try("not addressable", func() any {
 		return unsafe.Pointer(reflect.ValueOf(1).UnsafeAddr())
 	})
+	refusals()
+}
+
+type named string
+
+// refusals asks a value of every kind for its pointer, by each of the three ways. The kinds that have none are refused under
+// the name of the method that the source calls.
+func refusals() {
+	x := pair{1, 2}
+	var held any = 1
+	values := []reflect.Value{
+		{}, reflect.ValueOf(true), reflect.ValueOf(7), reflect.ValueOf(int8(7)), reflect.ValueOf(int16(7)), reflect.ValueOf(int32(7)),
+		reflect.ValueOf(int64(7)), reflect.ValueOf(uint(7)), reflect.ValueOf(uint8(7)), reflect.ValueOf(uint16(7)), reflect.ValueOf(uint32(7)),
+		reflect.ValueOf(uint64(7)), reflect.ValueOf(uintptr(7)), reflect.ValueOf(float32(7)), reflect.ValueOf(7.5), reflect.ValueOf(complex64(7)),
+		reflect.ValueOf(7i), reflect.ValueOf([2]int{1, 2}), reflect.ValueOf(make(chan int)), reflect.ValueOf(main), reflect.ValueOf(&held).Elem(),
+		reflect.ValueOf(map[int]int{1: 1}), reflect.ValueOf(&x), reflect.ValueOf([]int{1}), reflect.ValueOf("s"), reflect.ValueOf(x),
+		reflect.ValueOf(unsafe.Pointer(&x)), reflect.ValueOf(named("n")), reflect.ValueOf(&x).Elem().Field(0),
+		reflect.ValueOf((chan int)(nil)), reflect.ValueOf((func())(nil)), reflect.ValueOf(map[int]int(nil)), reflect.ValueOf([]int(nil)),
+		reflect.ValueOf(unsafe.Pointer(nil)),
+	}
+	for _, v := range values {
+		kind := v.Kind().String()
+		try(kind+" Pointer", func() any { return v.Pointer() != 0 })
+		try(kind+" UnsafePointer", func() any { return v.UnsafePointer() != nil })
+		try(kind+" unsafe.Pointer(Pointer)", func() any { return unsafe.Pointer(v.Pointer()) != nil })
+	}
 }

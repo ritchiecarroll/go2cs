@@ -79,14 +79,13 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
   conversion names each one (`warning GO2CS2012`, [diagnostic codes](DiagnosticCodes.md)), the
   project builds clean, and the first call throws a `NotImplementedException` saying
   `no implementation reached this compilation`. A module you convert with `-recurse` gets the pure-Go
-  version instead where it ships one
-  ([Build tags for a module](ConvertingAModule.md#build-tags-for-a-module)); otherwise write the body
+  version instead where it ships one that gives the same answers
+  ([Assembly in a module](ConvertingAModule.md#assembly-in-a-module)); otherwise write the body
   in C#. `//go:linkname` into the runtime gets the same stub, outside a short list the converter knows.
 * **A few generics forms.** `type Cell[T any] = struct{ Row, Col T }`, a generic alias of an anonymous
   struct or interface, gets a warning, and every use is a C# compile error. Name the struct instead. A generic
   function whose method-set constraint go2cs meets through a shape witness stops the run with `error GO2CS2013` at a
-  site the witness cannot reach yet, such as a func type handed to another package's generic function that takes a
-  witness. Each site is named.
+  site the witness cannot reach yet, mostly under a constraint with an unexported method. Each site is named.
 * **An identifier spelled like a name go2cs generates.** A package that declares a name with a letter go2cs writes into
   generated names (`Ꮡ`, `ᴛ`, `ж` and others), or a `Δ` name equal to one go2cs generates in that package, stops the run
   with `error GO2CS2015`, naming the identifier. Rename it.
@@ -929,13 +928,14 @@ differences above.
 
 The [validated modules](ValidatedModules.md) page lists the modules validated so far.
 
-* **A dependency's assembly converts to methods that throw when called, unless the module has the same in Go.**
+* **A dependency's assembly converts to methods that throw when called, unless the module has the same in Go and go2cs may use it.**
   A plain `-recurse` (your module plus its dependencies) applies `safe`, `purego` and `noasm` for
   you, so a fast path behind `!purego` or `!noasm` is replaced by the library's pure-Go fallback
   ([Build tags for a module](ConvertingAModule.md#build-tags-for-a-module)). Where a file is
-  gated on the architecture alone, go2cs takes the Go files the module ships for other processors, if they
-  offer the same exported API. A module that has none, or whose API differs there, keeps the stubs, and the
-  conversion names each one (`warning GO2CS2012`). The portable code is slower than the assembly.
+  gated on the architecture alone, go2cs takes the Go files the module ships for other processors, for a
+  list of modules that ran beside Go and for those you name with `-module-portable`
+  ([Assembly in a module](ConvertingAModule.md#assembly-in-a-module)). Every other package keeps the stubs,
+  and the conversion names each one (`warning GO2CS2012`). The portable code is slower than the assembly.
   Where the same package already holds the answer in Go under another name, go2cs
   forwards the stub to it: zeebo/xxh3's `accumNEON` and `accumBlockNEON`, which its arm64 build calls for
   every input over 240 bytes, are forwarded to its own `accumScalar` and `accumBlockScalar`, so plain xxh3

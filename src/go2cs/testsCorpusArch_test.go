@@ -10,6 +10,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"os"
 	"os/exec"
@@ -356,6 +357,61 @@ func TestHostTargetPropsMirrorTheConverter(t *testing.T) {
 	for _, importer := range []string{"../Directory.Build.props", "../core/Directory.Build.props"} {
 		if text, err := os.ReadFile(filepath.FromSlash(importer)); err != nil || !strings.Contains(string(text), "GoHostTarget.props") {
 			t.Errorf("%s does not import GoHostTarget.props (%v)", importer, err)
+		}
+	}
+}
+
+// GoHostTarget.props completes a target that is named in part: this machine's operating system alone has this machine's
+// architecture. A converted tree hands the library nothing where its own target is the machine's, and the tree completes
+// GoTargetOS=linux with the architecture it was converted for, so on linux/arm64 the library built linux/amd64 beside it.
+func TestHostTargetPropsCompleteAnOperatingSystem(t *testing.T) {
+	if testing.Short() {
+		t.Skip("runs dotnet msbuild")
+	}
+
+	dotnet, err := exec.LookPath("dotnet")
+
+	if err != nil {
+		t.Skip("no dotnet on the path")
+	}
+
+	props, err := filepath.Abs(filepath.Join("..", "core", "GoHostTarget.props"))
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	project := filepath.Join(t.TempDir(), "named.proj")
+
+	if err := os.WriteFile(project, []byte("<Project><Import Project=\""+props+"\" /></Project>\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
+
+	for _, arm := range []struct{ machine, goos, goarch, want string }{
+		{"linux/arm64", "", "", "linux/arm64"},
+		{"linux/arm64", "linux", "", "linux/arm64"},
+		{"darwin/arm64", "darwin", "", "darwin/arm64"},
+		{"linux/arm64", "linux", "amd64", "linux/amd64"},
+		{"linux/amd64", "", "arm64", "linux/arm64"},
+		// Another system's architecture, and Windows' own pair, are each project's default.
+		{"linux/arm64", "darwin", "", "darwin/"},
+		{"windows/amd64", "", "", "/"},
+		{"windows/amd64", "linux", "", "linux/"},
+	} {
+		command := exec.Command(dotnet, "msbuild", project, "-nologo", "-p:GoHostTarget="+arm.machine, "-getProperty:GoTargetOS", "-getProperty:GoTargetArch")
+		command.Env = append(os.Environ(), "GoTargetOS="+arm.goos, "GoTargetArch="+arm.goarch)
+		output, err := command.Output()
+
+		var read struct {
+			Properties struct{ GoTargetOS, GoTargetArch string }
+		}
+
+		if err != nil || json.Unmarshal(output, &read) != nil {
+			t.Fatalf("dotnet msbuild: %v\n%s", err, output)
+		}
+
+		if got := read.Properties.GoTargetOS + "/" + read.Properties.GoTargetArch; got != arm.want {
+			t.Errorf("on %s with GoTargetOS=%q GoTargetArch=%q: %s, want %s", arm.machine, arm.goos, arm.goarch, got, arm.want)
 		}
 	}
 }

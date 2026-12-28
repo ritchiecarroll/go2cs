@@ -21,11 +21,16 @@
     <GoHostTarget Condition="$([MSBuild]::IsOSPlatform('OSX')) and '$(_GoHostArchitecture)' == 'Arm64'">darwin/arm64</GoHostTarget>
   </PropertyGroup>
 
-  <!-- A target somebody named wins, on the command line, in the environment or in a file above. An operating system alone
-       keeps its architecture default, amd64; an architecture alone is one of this machine's system. -->
+  <!-- What somebody named wins, on the command line, in the environment or in a file above, and this machine fills in the
+       rest where it can: an architecture alone is one of this machine's system, and this machine's system alone has this
+       machine's architecture. Another operating system alone keeps its default, amd64. A converted tree relies on it: it
+       names nothing to the library where its own target is GoHostTarget, also when the environment has named half of that. -->
   <PropertyGroup Condition="'$(GoTargetOS)' == '' and '$(GoHostTarget)' != 'windows/amd64'">
     <GoTargetOS>$(GoHostTarget.Split('/')[0])</GoTargetOS>
-    <GoTargetArch Condition="'$(GoTargetArch)' == ''">$(GoHostTarget.Split('/')[1])</GoTargetArch>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(GoTargetArch)' == '' and '$(GoHostTarget)' != 'windows/amd64' and $(GoHostTarget.StartsWith('$(GoTargetOS)/'))">
+    <GoTargetArch>$(GoHostTarget.Split('/')[1])</GoTargetArch>
   </PropertyGroup>
 
 </Project>

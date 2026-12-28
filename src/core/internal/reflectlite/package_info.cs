@@ -150,8 +150,8 @@ partial class reflectliteᴛValueError {
 partial class reflectliteᴛflag {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static Kind kind(this flag f) => reflectlite_package.kind⁔(f);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static flag ro(this flag f) => reflectlite_package.ro⁔(f);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void mustBeExported(this flag f) => reflectlite_package.mustBeExported⁔(f);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void mustBeAssignable(this flag f) => reflectlite_package.mustBeAssignable⁔(f);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static void mustBeExported(this flag f) => reflectlite_package.mustBeExported⁔(f);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static void mustBeAssignable(this flag f) => reflectlite_package.mustBeAssignable⁔(f);
 }
 partial class reflectliteᴛname {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static ж<byte> data(this name n, nint off, @string whySafe) => reflectlite_package.data⁔(n, off, whySafe);

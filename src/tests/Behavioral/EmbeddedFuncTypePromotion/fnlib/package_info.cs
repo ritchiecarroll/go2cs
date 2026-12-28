@@ -103,8 +103,8 @@ public static partial class fnlib_package
 // the body's frame as the Go method.
 // <MethodForwarders>
 partial class fnlibᴛHandler {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Serve(this Handler h, nint x) => fnlib_package.Serve⁔(h, x);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Twice(this Handler h, nint x) => fnlib_package.Twice⁔(h, x);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static nint Serve(this Handler h, nint x) => fnlib_package.Serve⁔(h, x);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static nint Twice(this Handler h, nint x) => fnlib_package.Twice⁔(h, x);
 }
 partial class fnlibᴛNamed {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Name(this Named n) => fnlib_package.Name⁔(n);
