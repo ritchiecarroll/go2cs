@@ -5411,26 +5411,27 @@ Tracked in [#98](https://github.com/ritchiecarroll/go2cs/issues/98).
 ## <a id="a-recover-in-a-literal-passed-to-a-deferred-literal-can-stop-the-panic"></a>A `recover` in a function that the deferred function calls can stop the panic {#a-recover-in-a-literal-passed-to-a-deferred-literal-can-stop-the-panic}
 
 **Symptom.** In Go `recover` returns nil in a function that the deferred function calls, and the panic goes on. In the converted
-program it stops the panic when the deferred function does not call `recover` itself and is one of these:
+program it stops the panic when the two functions have the same name and `recover` is in an exported function or method of a
+package other than `main`:
 
-- a method that reflect hands out: `f := reflect.ValueOf(t).MethodByName("Close").Interface().(func())` and then `defer f()`;
-- a method value of a type that another package declares: `f := lib.Hook(rec).Fire` and then `defer f()`, where `Fire` calls `rec`;
-- a named function with a variadic parameter, kept in a variable: `f := closeAll` and then `defer f(a, b)`.
+```go
+func (c *Conn) Close() { c.guard.Close() } // guard is of another package, and its Close calls recover
 
-The package has to have a named function of the same signature as `f` that calls `recover`. A method that is deferred by its name, `defer t.Close()`,
-is right.
+defer c.Close() // Go: the panic goes on; converted: guard's Close stops it
+```
 
-In a Native AOT program published with `StackTraceSupport` set to `false`, it holds for every function literal that calls
-`recover` and is called by a deferred function, and for every named one that a deferred func value calls (`f := helper;
-defer f()`, where `helper` calls a function that recovers).
+In a program published with Native AOT it stops the panic in two more cases:
 
-An exported function of a package other than `main` recovers whoever calls it.
+- a function that only calls one that recovers, `func helper() { lib.Catch() }`, where the defer has arguments or defers a method value;
+- where the program is published with `StackTraceSupport` set to `false`: every function that calls `recover` and is called by a deferred
+  function that does not.
 
-**Cause.** go2cs compares the function that calls `recover` with the one that was deferred, by name. In the cases of the list a small function that
-go2cs or reflect makes is deferred, which hides that name. Without stack-trace data there is no name to compare.
+**Cause.** go2cs compares the function that calls `recover` with the one that was deferred, by name. A name says nothing about two
+functions that share it. Under Native AOT a program keeps no code of its closures to read a name from, and
+without stack-trace data there is no name at all.
 
 **Workaround.** Call `recover` in the deferred function itself, or defer a function literal that calls the method:
-`defer func() { f() }()`.
+`defer func() { c.Close() }()`.
 
 Tracked in [#77](https://github.com/ritchiecarroll/go2cs/issues/77).
 <!-- 2026-12-22 (i9), claude/i9-aot-recover-frame. Found by the Native AOT pass at a9131cf867: row DeferRecoverInDeferred,
@@ -10536,13 +10537,23 @@ in one of four ways: as a method value kept in a variable (`f := t.clean; defer 
 a func value with a result, or as a func made by `reflect.MakeFunc`. It does so too when the two have the same name, as when a
 deferred `A.handle`, kept in a variable, calls `B.handle`.
 
-The other way round, a `recover` that works in Go returns nil, and the panic goes on, when the deferred func was made by
-`reflect.MakeFunc` from a function literal that calls `recover`. It is so for a named function or a method in place of the
-literal too, unless the package also has a named function of the made func's own type that calls `recover`.
+So does every exported function of a package other than `main` that calls `recover`, whoever calls it: in
+`defer func() { lib.Catch() }()` it stops the panic. And so does a named function that calls `recover`, when the deferred
+function that calls it is a method that reflect hands out, a method value of a type that another package declares, or a variadic
+function kept in a variable.
+
+The other way round, a `recover` that works in Go returns nil, and the panic goes on, in two cases:
+
+- another package defers the function: `lib.Run(cleanup)`, where `Run` is `func Run(f func()) { defer f(); … }`, or it defers
+  the method of an interface that it is handed. It is so for a function or method that is not exported, and for every one of package `main`;
+- the deferred func was made by `reflect.MakeFunc` from a function literal that calls `recover`. It is so for a named function or
+  a method in place of the literal too, unless the package also has a named function of the made func's own type that calls
+  `recover`.
 
 **Cause.** go2cs reads from the stack which function called the literal. When the call is the last thing the deferred
 literal does, optimized code leaves no frame for that literal. go2cs then compared the literal with the function that was
-deferred, and it did not know that function when it was deferred with arguments, or behind a function that go2cs or reflect made.
+deferred, and it did not know that function when it was deferred with arguments, or behind a function that go2cs or reflect made. For
+a named function the package that defers it said that it recovers, and another package does not know.
 
 **Fix.** Convert again with a later release, and build with its packages. What is left is in
 [a `recover` in a function that the deferred function calls](#a-recover-in-a-literal-passed-to-a-deferred-literal-can-stop-the-panic).

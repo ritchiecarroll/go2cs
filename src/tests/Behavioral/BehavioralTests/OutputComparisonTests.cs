@@ -3734,6 +3734,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckReceiverShadowsImport() => CheckTarget("ReceiverShadowsImport");
 
     [TestMethod]
+    public void CheckRecoverAcrossPackages() => CheckTarget("RecoverAcrossPackages");
+
+    [TestMethod]
     public void CheckRecoverDeferredFunction() => CheckTarget("RecoverDeferredFunction");
 
     [TestMethod]

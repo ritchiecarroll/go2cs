@@ -423,7 +423,7 @@ public static partial class GoReflect
                 for (int i = 1; i < ps.Length; i++)
                     call[i] = args[i];
 
-                return Expression.Lambda(funcType, Expression.Call(key.Method, call), args).Compile();
+                return Expression.Lambda(funcType, Expression.Call(key.Method, call), key.Method.Name, args).Compile();
             });
         }
 
@@ -437,7 +437,7 @@ public static partial class GoReflect
                     .. m.GetParameters().Skip(1).Select(static p => Expression.Parameter(p.ParameterType, p.Name))
                 ];
 
-                return Expression.Lambda(funcType, Expression.Call(m, args), args).Compile();
+                return Expression.Lambda(funcType, Expression.Call(m, args), m.Name, args).Compile();
             });
         }
 
@@ -966,7 +966,9 @@ public static partial class GoReflect
 
         Expression self = throughPointer ? Pointee(receiver, method, receiverType) : Expression.Convert(receiver, receiverType);
         Expression body = Expression.Call(method, [self, .. arguments]);
-        LambdaExpression bound = Expression.Lambda(delegateType, body, arguments);
+
+        // The delegate has the method's name: a function that recovers asks which one was deferred (GoFrame.StandsFor).
+        LambdaExpression bound = Expression.Lambda(delegateType, body, method.Name, arguments);
 
         return Expression.Lambda<Func<object?, Delegate>>(Expression.Convert(bound, typeof(Delegate)), receiver).Compile();
     }

@@ -937,10 +937,20 @@ internal static void catchError(ж<error> Ꮡerr) { GoFrame ᒐ = default; try {
   closure that calls it. A func value of a defined type or with a result goes to golib itself; where C# needs a thunk, it
   is `ᴛ0 => ᴛ0()`, which calls its first argument, so that argument is the deferred function. A func made by
   `reflect.MakeFunc` stands for the function it was made from (`RecoverDeferredFunction`).
-- A method value, `f := t.clean`, is a closure that hides its method. Where the method does not recover, but calls a
-  function that does, the method takes the mark as its first line, `GoFrame.TakeDeferredCall();`, so that nothing it calls
-  finds it. A function with the name of a recovering one (`A.handle` and `B.handle`) does the same, because golib
-  compares names.
+- An EXPORTED function that calls `recover()` takes no mark, because another package can defer it and does not know that
+  it recovers. It asks golib where it recovers, `recover(GoFrame.IsDeferredCall())`, which compares its name with the
+  function that was deferred, and only while a panic is waiting. Package `main` exports nothing, so its functions take the
+  mark.
+- The other way round, a package defers functions that it knows by their type alone, `defer f()` over a `func()` that it
+  was handed, and sets no mark. There a function that recovers compares its name with the deferred one too
+  (`RecoverAcrossPackages`).
+- Many calls are deferred inside a closure, `() => lib.CatchAll("a", "b")`, and a method value, `f := t.clean`, is one,
+  `() => t.clean()`. golib reads the closure's own code to learn which function it calls. A build that keeps no
+  such code (Native AOT) reads the stack instead. A method that `reflect` hands out is a function made at run time that
+  has the method's name.
+- A method that is used as a value in its own package, does not recover, and calls a function that does, takes the mark as its first line,
+  `GoFrame.TakeDeferredCall();`, so that nothing it calls finds it, in a Native AOT program too. A function with the
+  name of a recovering one (`A.handle` and `B.handle`) does the same, because golib compares names.
 - `defer recover()` counts as a call by the function that writes it. It stops the panic that function was deferred by,
   and never a panic of the function's own, which is what the common `defer recover()` at the top of a function meets.
   golib's `deferredRecover`, called at the defer, takes the panic the function may recover, by the function's own form:
@@ -949,21 +959,16 @@ internal static void catchError(ж<error> Ꮡerr) { GoFrame ᒐ = default; try {
   is never the deferred one, so there it reads `recover(calledByDefer: false)` (`DeferRecoverInDeferred`).
 
 **Stated limits.**
-- **A few deferred functions stay unknown.** A method that reflect hands out, a method value of another package's type, and a
-  named function with a variadic parameter behind a func value: when one of them does not recover and calls a function
-  that does, that function recovers
+- **A function of the same name.** A deferred method `Close` that does not recover, and calls another type's exported `Close` that does,
+  cannot be told from it: that one recovers, where Go's returns nil
   ([Known issues](../KnownIssues.md#a-recover-in-a-literal-passed-to-a-deferred-literal-can-stop-the-panic)).
-- **Exported functions keep `recover()`.** An EXPORTED function that calls `recover()` emits plain `recover()`. Another
-  package may defer it, and that defer site cannot know to set the mark, so the function cannot tell a deferred
-  call from a helper call. It recovers in both, a false true where Go would read nil. Package `main` exports
-  nothing and is exempt.
+- **Native AOT without a closure's code.** Optimized code leaves no stack frame for a function whose last act is a call. When a
+  function behind a closure only calls one that recovers, the stack does not show it, and the panic is recovered.
 - **Dynamic callees are matched by signature.** A defer whose callee is a func value, a func-typed field or an
   interface method is marked only when its signature matches a recovering function of the package (for an
   interface method, a recovering method of the same name). A method that a struct promotes from an embedded interface
   is an interface method too. A matched callee that does not itself recover leaves
   the mark for the first recovering function it calls, which reads it only while a panic is waiting.
-- **Unexported recoverers that escape their package are not marked.** An unexported recovering function handed
-  to another package as a func value and deferred there is not marked at that defer, so it reads nil.
 <!-- The shared-slot case above is closed: GoFrame.cs and GoFuncRoot.cs cite runtime's TestIssue43920, TestIssue43921 and TestRecoverMatching. The direct-call rule was NOT closed then: builtin.cs at 2b51b02d50 said `Known divergence, accepted: a recover() in a HELPER`. An earlier comment here implied both were resolved. Probe 2026-10-22, Go 1.26.10 on linux/amd64: `func helper() any { return recover() }` called from `defer func() { … helper() … }()` in a panicking function, under an outer deferred recover, printed `outer: boom` in Go (the helper read nil).
      CLOSED 2026-10-22 by the recover-in-helper seat (COORD ruling, Option B): the "One divergence is accepted" paragraph that stood here is replaced by the section above. Guard: src/tests/Behavioral/RecoverInHelper, Go-compared, arms 1-7 (helper reads nil; direct; defer f(&err) and the gob ref-lowered thunk; method value with and without args; defer recover(); a named recoverer called normally from the deferred literal; a func value). Red at hop tip 2b51b02d50 on arms 1, 5 and 6; green under Release, Release TC0 and Debug. Plants, each restored byte-identical: no mark (arm 3 onward panics), TakeDeferredCall always true (arms 1 and 6), recover(bool) ignoring its argument (arms 1, 5 and 6). -->
 

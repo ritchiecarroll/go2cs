@@ -38,21 +38,25 @@ import (
 // function's own form, `defer(builtin.deferredRecover(calledByDefer), ref ᒐ)`. A literal called where it is written is
 // never the deferred function, so there the statement reads `defer(() => recover(calledByDefer: false), ref ᒐ)`.
 //
-// STATED LIMITS. An EXPORTED function that calls recover is kept as it was (`recover()`): another package can
-// defer it, and that defer site cannot know to set the mark, so the function cannot tell a deferred call from a
-// helper call and recovers in both (the false-true case; package main exports nothing and is exempt). A defer
-// whose callee is DYNAMIC (a func value, a func-typed field, an interface method) is marked only when its
+// An EXPORTED function that calls recover takes no mark: another package can defer it, and that defer site cannot know to
+// set one. It asks golib at the call instead, `recover(GoFrame.IsDeferredCall())`, which compares its name with the
+// function that was deferred, and only while a panic waits (package main exports nothing and is exempt).
+//
+// STATED LIMITS. An exported function called by a deferred one of the SAME name (a method Close that calls another type's
+// Close) cannot be told from it, and recovers though Go returns nil.
+//
+// A defer whose callee is DYNAMIC (a func value, a func-typed field, an interface method) is marked only when its
 // signature matches a recovering function of this package (for an interface method, a recovering method of the
 // same name): a dynamic call cannot be resolved, and an unmatched one cannot reach such a function. A dynamic callee may
 // also be a function that does not recover and calls one that does, which must not take the mark: golib knows that by the
 // name of the function that was deferred, and where the name does not say, that function clears the mark itself
-// (collectMarkClearers). A function of another package does not: deferred as a method value, and calling back a recovering
-// function of this package, it leaves the mark to that function.
+// (collectMarkClearers).
 
 type recoverForm int
 
 const (
-	recoverFormPlain         recoverForm = iota // `recover()`: the deferred literal itself, or an exported function
+	recoverFormPlain         recoverForm = iota // `recover()`: the deferred literal itself
+	recoverFormExported                         // `recover(GoFrame.IsDeferredCall())`: an exported function, deferred without a mark elsewhere
 	recoverFormFlagged                          // `recover(calledByDefer)`: a named function that took the mark
 	recoverFormChecked                          // `recoverChecked()`: a literal that is not the deferred literal
 	recoverFormNeverDeferred                    // `recover(calledByDefer: false)`: `defer recover()` in a literal called where it is written
@@ -138,7 +142,15 @@ func collectRecoverForms(files []FileEntry, pkg *types.Package, info *types.Info
 
 			calls := directRecoverCalls(funcDecl.Body, info)
 
-			if len(calls) == 0 || funcDecl.Name.IsExported() && !exportExempt {
+			if funcDecl.Name.IsExported() && !exportExempt {
+				for _, call := range calls {
+					packageRecoverForms[call] = recoverCallSite{form: recoverFormExported}
+				}
+
+				continue
+			}
+
+			if len(calls) == 0 {
 				continue
 			}
 
@@ -505,6 +517,8 @@ func deferredRecoverCall(deferStmt *ast.DeferStmt, info *types.Info) string {
 	}
 
 	switch site := packageRecoverForms[deferStmt.Call]; site.form {
+	case recoverFormExported:
+		return "builtin.deferredRecover(GoFrame.IsDeferredCall())"
 	case recoverFormFlagged:
 		return fmt.Sprintf("builtin.deferredRecover(%s)", site.local)
 	case recoverFormChecked:
