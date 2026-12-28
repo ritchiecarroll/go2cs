@@ -51,7 +51,7 @@ internal static ref sync.RWMutex driversMu => ref ((StaticBox<sync.RWMutex>)Ꮡd
 // See go.dev/issue/67401.
 //
 //go:linkname drivers
-internal static map<@string, driver.Driver> drivers = new map<@string, driver.Driver>();
+public static map<@string, driver.Driver> drivers = new map<@string, driver.Driver>();
 
 // nowFunc returns the current time; it's overridden in tests.
 internal static Func<time.Time> nowFunc = time.Now;

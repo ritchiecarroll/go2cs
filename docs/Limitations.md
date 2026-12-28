@@ -81,7 +81,8 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
   `no implementation reached this compilation`. A module you convert with `-recurse` gets the pure-Go
   version instead where it ships one
   ([Build tags for a module](ConvertingAModule.md#build-tags-for-a-module)); otherwise write the body
-  in C#. `//go:linkname` into the runtime gets the same stub, outside a short list the converter knows.
+  in C#. `//go:linkname` into the standard library works for the names that well-known modules pull; where .NET has nothing
+  to answer one with, such as the address of a map's entry, the call panics and says so. Any other name gets the same stub.
 * **A few generics forms.** `type Cell[T any] = struct{ Row, Col T }`, a generic alias of an anonymous
   struct or interface, gets a warning, and every use is a C# compile error. Name the struct instead. A generic
   function whose method-set constraint go2cs meets through a shape witness stops the run with `error GO2CS2013` at a

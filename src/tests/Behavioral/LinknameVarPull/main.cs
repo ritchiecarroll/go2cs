@@ -6,7 +6,7 @@ using fmt = fmt_package;
 
 partial class main_package {
 
-internal static @string secret { get => go.LinknameVarPullLib_package.secret; set => go.LinknameVarPullLib_package.secret = value; }
+internal static @string secret { get => global::go.LinknameVarPullLib_package.secret; set => global::go.LinknameVarPullLib_package.secret = value; }
 
 internal static nint limit;
 

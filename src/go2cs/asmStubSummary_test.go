@@ -27,7 +27,7 @@ var asmStubFiles = map[string]string{
 // what happens when the program calls one. A visitor who converted fzf saw three warnings in the middle of its log, a
 // clean build, and a program that stopped at every start (J506).
 func TestAsmStubsAreNamedAtTheEndOfTheRun(t *testing.T) {
-	const want = "\nFunctions with no Go body: 7 (warning GO2CS2012). The program builds, and stops with NotImplementedException\n" +
+	const want = "\nFunctions with no Go body: 7 (warning GO2CS2012). The program builds, and stops\n" +
 		"when it calls one of them; if a package calls one while it initializes, the program stops at every start.\n" +
 		"One that is never called does no harm. What to do: https://go2cs.net/DiagnosticCodes.html\n" +
 		"  example.com/finder/fast: cpuHas, f1, f2, f3, f4 and 2 more\n"

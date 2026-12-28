@@ -2291,6 +2291,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckLinknameVarPull() => CheckTarget("LinknameVarPull");
 
     [TestMethod]
+    public void CheckLinknameWellKnownNames() => CheckTarget("LinknameWellKnownNames");
+
+    [TestMethod]
     public void CheckLinuxSpawnBasics() => CheckTarget("LinuxSpawnBasics");
 
     [TestMethod]

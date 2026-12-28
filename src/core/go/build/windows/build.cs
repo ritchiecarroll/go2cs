@@ -1753,7 +1753,7 @@ internal static (bool shouldBuild, bool binaryOnly, error err) shouldBuild⁔(/*
 // See go.dev/issue/67401.
 //
 //go:linkname parseFileHeader
-internal static (slice<byte> trimmed, slice<byte> goBuild, bool sawBinaryOnly, error err) parseFileHeader(slice<byte> content) {
+public static (slice<byte> trimmed, slice<byte> goBuild, bool sawBinaryOnly, error err) parseFileHeader(slice<byte> content) {
     slice<byte> goBuild = default;
     bool sawBinaryOnly = default;
 

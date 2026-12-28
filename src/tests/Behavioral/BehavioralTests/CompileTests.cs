@@ -2338,6 +2338,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckLinknameVarPullLib() => CheckTarget("LinknameVarPullLib");
 
     [TestMethod]
+    public void CheckLinknameWellKnownNames() => CheckTarget("LinknameWellKnownNames");
+
+    [TestMethod]
     public void CheckLinuxSpawnBasics() => CheckTarget("LinuxSpawnBasics");
 
     [TestMethod]

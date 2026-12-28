@@ -6575,6 +6575,26 @@ body, and delete the `//go:build` and `// +build` lines of the Go files that hav
      blake256 v1.1.0 equal Go at the base already, by `purego`. The workaround was run on the base with siphash. Held by
      portableFiles_test.go and TestAsmCpuInstructionForwards. -->
 
+## <a id="a-module-that-pulls-a-name-of-the-standard-library-stops-or-does-not-build"></a>With go2cs 1.26.12.2 or earlier, a module that pulls a name of the standard library with `//go:linkname` stops at the call, or does not build {#a-module-that-pulls-a-name-of-the-standard-library-stops-or-does-not-build}
+
+**Symptom.** A module declares a function with no body, or a variable, and `//go:linkname` to a name of the standard library.
+The conversion warns with `GO2CS2012`, and the first call throws a `NotImplementedException` that says
+`no implementation reached this compilation`. Some do not build: a variable whose name go2cs keeps internal gives `CS0122`.
+Go's source names 161 that well-known modules pull; before this fix 20 of them worked.
+
+**Cause.** Nothing joined the module's declaration to the name, or the module declares it with another signature than Go does.
+
+**Fix.** Re-convert with a later go2cs. Of the 161 names, 121 give what Go gives there and 3 more exist only on macOS. The others
+stop at the call, and the text says why, such as `it returns the address of a map's entry, which a .NET map does not have`. Among
+them are `runtime.mapassign` and its fast forms, `runtime.growslice`, `runtime.gopark` and `goready`, `runtime.getm` and
+`crypto/tls.cipherSuitesTLS13`; the [list of all names](phase4/DATA-linkname-names-go1.26.12.md) gives the reason for each. A module
+that never calls such a name builds and runs.
+
+**Workaround on 1.26.12.2 or earlier.** Give the function a body in the module's Go source. Some modules leave their pulls out under a tag, as
+`ugorji/go/codec` does with `safe`; `-recurse` sets that one by itself, and an explicit `-tags` has to name it again.
+<!-- 2026-12-28 (P2, J512): each name in a package of its own, declared as its best-known user declares it, linux/amd64, Debug,
+     go1.26.12: 20 of the names equal on the union 941a5e62fe, 121 after. The row LinknameWellKnownNames has 130 pulls. -->
+
 ## <a id="a-program-that-imports-runtime-cgo-and-has-no-c-code-does-not-restore"></a>With go2cs 1.26.12.2 or earlier, a program that imports `runtime/cgo` and has no C code does not restore {#a-program-that-imports-runtime-cgo-and-has-no-c-code-does-not-restore}
 
 **Symptom.** A Go program without `import "C"` uses `cgo.NewHandle` to pass a Go value as a number. It converts, and `dotnet build`
@@ -10442,7 +10462,8 @@ hashes every key that way; go-ethereum reads its clock and pebble takes a write 
 **Cause.** The runtime's function is in the converted `runtime` package, and nothing joined the module's declaration to it.
 
 **Fix.** Fixed in go2cs 1.26.12.1 for `memhash`, `strhash`, `nanotime`, `cputicks`, `memclrNoHeapPointers`, `memmove`,
-`mallocgc` with no type, and `throw`. Any other runtime function keeps the stub, but for the ones that reach `reflect`'s maps
+`mallocgc` with no type, and `throw`. Any other runtime function keeps the stub in 1.26.12.1 and 1.26.12.2
+([what later ones have](#a-module-that-pulls-a-name-of-the-standard-library-stops-or-does-not-build)), but for the ones that reach `reflect`'s maps
 and slices, `runtime.fastrand` and the few more that worked before.
 The stores of badger v4 and pebble v1 get past these calls and still stop later, with a message that names the place: their
 skip list reads its nodes out of one block of bytes.

@@ -1032,7 +1032,7 @@ private static readonly @string prefixᶜᵇ = "Basic "u8;
 // See go.dev/issue/67401.
 //
 //go:linkname parseBasicAuth
-internal static (@string username, @string password, bool ok) parseBasicAuth(@string auth) {
+public static (@string username, @string password, bool ok) parseBasicAuth(@string auth) {
     @string username = default;
     @string password = default;
     bool ok = default;
@@ -1138,7 +1138,7 @@ private static readonly @string malformedHttpVersionˢᵇ = "malformed HTTP vers
 // See go.dev/issue/67401.
 //
 //go:linkname readRequest
-internal static (ж<Request> req, error err) readRequest(ж<bufio.Reader> b) { ж<Request> req = default; heap<error>(out var Ꮡerr); GoFrame ᒐ = default; try {
+public static (ж<Request> req, error err) readRequest(ж<bufio.Reader> b) { ж<Request> req = default; heap<error>(out var Ꮡerr); GoFrame ᒐ = default; try {
     ref var err = ref Ꮡerr.ValueSlot;
 
     var tp = newTextprotoReader(b);

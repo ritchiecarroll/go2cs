@@ -88,6 +88,9 @@ partial class time_package
         return (sec, nsec, mono);
     }
 
+    // What a module's //go:linkname pull of time.now forwards to (go2cs's linknamePullBodies).
+    public static (int64 sec, int32 nsec, int64 mono) GoLinknameNow() => now();
+
     // runtimeNow returns the current time, and at Go 1.24 it is what time.Now() calls: Now()'s body
     // changed from `now()` to `runtimeNow()` at the hop, so EVERY converted program's first
     // time.Now() reached the throwing stub this body replaces (i9 measured it ending os/user and os

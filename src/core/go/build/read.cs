@@ -258,7 +258,7 @@ internal static void readImport⁔(/*this*/ ref importReader r) {
 // See go.dev/issue/67401.
 //
 //go:linkname readComments
-internal static (slice<byte>, error) readComments(io.Reader f) {
+public static (slice<byte>, error) readComments(io.Reader f) {
     var r = newImportReader(""u8, f);
     r.peekByte(true);
     if (r.err == nil && !r.eof) {

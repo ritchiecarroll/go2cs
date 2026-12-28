@@ -111,4 +111,13 @@ internal static partial @unsafe.Pointer runtime_getProfLabel() {
     return (global::go.golib.Goroutine.GetProfileLabels() as @unsafe.Pointer)!;
 }
 
+// What a module's //go:linkname pull of the two forwards to (go2cs's linknamePullBodies).
+public static void GoLinknameSetProfLabel(@unsafe.Pointer labels) {
+    runtime_setProfLabel(labels);
+}
+
+public static @unsafe.Pointer GoLinknameGetProfLabel() {
+    return runtime_getProfLabel();
+}
+
 } // end pprof_package

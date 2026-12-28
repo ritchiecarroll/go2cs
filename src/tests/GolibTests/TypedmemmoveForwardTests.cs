@@ -67,7 +67,7 @@ public class TypedmemmoveForwardTests
         PanicException refusal = Assert.ThrowsException<PanicException>(() =>
             reflect.GoLinknameTypedmemmove(notAType, @unsafe.Pointer.FromBoxObject(box), @unsafe.Pointer.FromBoxObject(box)));
 
-        StringAssert.Contains(refusal.Message, "reflect.typedmemmove: the type word names no reflect type descriptor");
+        StringAssert.Contains(refusal.Message, "reflect.typedmemmove: the type word names no type descriptor");
     }
 
     [TestMethod]

@@ -80,4 +80,10 @@ partial class pprof_package
     // 0. Routing the value across the assembly boundary is a separate change, taken when a consumer
     // measures the need; no runtime/pprof test reads start_line (go1.24.13's *_test.go, grepped).
     internal static partial nint runtime_FrameStartLine(ж<runtime.Frame> f) => 0;
+
+    // ---- What a module's //go:linkname pull of the two forwards to (go2cs's linknamePullBodies) ----
+
+    public static slice<uintptr> GoLinknameExpandFinalInlineFrame(slice<uintptr> stk) => runtime_expandFinalInlineFrame(stk);
+
+    public static @string GoLinknameFrameSymbolName(ж<runtime.Frame> f) => runtime_FrameSymbolName(f);
 }

@@ -2334,13 +2334,19 @@ public static void GoLinknameTypedmemmove(@unsafe.Pointer rtype, @unsafe.Pointer
     to.Elem().Set(from.Elem());
 }
 
-// linknameType is the reflect.Type a linkname pull's type word names: reflect2 passes the Data word of a reflect.Type
-// interface, which the interface header view reads as the *rtype box. Refused by name otherwise.
+// linknameType is the reflect.Type that the type word of a linkname pull names. Go has one word for it, the address of the
+// type's descriptor, which a module reads as the Data word of a reflect.Type interface (reflect2) or as the first word of
+// an `any` that holds a value of the type (ugorji/go/codec, goccy/go-json). Here the first is reflect's *rtype and the
+// second internal/abi's *Type. Refused by name otherwise.
 private static Type linknameType(@unsafe.Pointer rtype, string fn) {
-    if (rtype?.RetainedSource is not ж<rtype> descriptor || descriptor == nil) {
-        throw panic(fn + ": the type word names no reflect type descriptor (go2cs reads the Data word of a reflect.Type interface)");
+    switch (rtype?.RetainedSource ?? GoReflect.ResolveNewAtPointee((nuint)(uintptr)rtype, typeof(abi.Type))) {
+        case ж<rtype> descriptor when descriptor != nil:
+            return new rtypeжType(descriptor);
+        case ж<abi.Type> descriptor when descriptor != nil:
+            return toType(descriptor);
+        default:
+            throw panic(fn + ": the type word names no type descriptor (go2cs reads the Data word of a reflect.Type interface and the first word of an any)");
     }
-    return new rtypeжType(descriptor);
 }
 
 // typedmemmoveTarget is NewAt(t, p) for a linkname bridge, refusing by name where NewAt would answer its zero box.
@@ -2412,6 +2418,8 @@ private static @unsafe.Pointer linknameEntryWord(Value entry) {
 private sealed class linknameIterState {
     internal ж<MapIter> iter = default!;
     internal bool done;
+    internal @unsafe.Pointer key = default!;
+    internal @unsafe.Pointer elem = default!;
 }
 
 private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<object, linknameIterState> s_linknameIters = new();
@@ -2444,12 +2452,59 @@ private static void linknameIterStep(linknameIterState state, ref @unsafe.Pointe
     ref MapIter iter = ref state.iter.Value;
     if (state.done || !iter.Next()) {
         state.done = true;
-        key = nil;
-        elem = nil;
+        state.key = key = nil;
+        state.elem = elem = nil;
         return;
     }
-    key = linknameEntryWord(iter.Key());
-    elem = linknameEntryWord(iter.Value());
+    state.key = key = linknameEntryWord(iter.Key());
+    state.elem = elem = linknameEntryWord(iter.Value());
+}
+
+// GoLinknameMapiterkey and GoLinknameMapiterelem are the bodies that pulls of reflect.mapiterkey and reflect.mapiterelem
+// forward to: the entry that the iterator stands at, or nil past the end.
+public static @unsafe.Pointer GoLinknameMapiterkey(object it) {
+    return linknameIterStarted(it, "reflect.mapiterkey").key;
+}
+
+public static @unsafe.Pointer GoLinknameMapiterelem(object it) {
+    return linknameIterStarted(it, "reflect.mapiterelem").elem;
+}
+
+private static linknameIterState linknameIterStarted(object it, string fn) {
+    if (it is null || !s_linknameIters.TryGetValue(it, out linknameIterState? state)) {
+        throw panic(fn + ": the iterator was not started by reflect.mapiterinit (go2cs keeps the range beside the iterator)");
+    }
+    return state;
+}
+
+// GoLinknameMaplen is the body that a pull of reflect.maplen forwards to: the count of the map that the word names, which
+// is the map or a pointer to a variable that holds one (see "A map's WORD is read two ways" above). A nil word is a nil map.
+public static nint GoLinknameMaplen(@unsafe.Pointer m) {
+    if (m is null || m == nil) {
+        return 0;
+    }
+    object? held = m.RetainedSource;
+    if ((held as IMap ?? (held is null ? null : GoReflect.ReadPointerSlot(held)) as IMap) is not { } map) {
+        throw panic("reflect.maplen: the word names no map (go2cs)");
+    }
+    return map.Length;
+}
+
+// GoLinknameTypedmemclr is the body that a pull of reflect.typedmemclr forwards to: the variable at ptr takes the zero
+// value of the type that the word names.
+public static void GoLinknameTypedmemclr(@unsafe.Pointer rtype, @unsafe.Pointer ptr) {
+    typedmemmoveTarget(linknameType(rtype, "reflect.typedmemclr"), ptr, "destination", "reflect.typedmemclr").Elem().SetZero();
+}
+
+// GoLinknameIfaceE2I is the body that a pull of reflect.ifaceE2I forwards to: the variable at dst, of the interface type
+// that the word names, takes src.
+public static void GoLinknameIfaceE2I(@unsafe.Pointer rtype, any src, @unsafe.Pointer dst) {
+    typedmemmoveTarget(linknameType(rtype, "reflect.ifaceE2I"), dst, "destination", "reflect.ifaceE2I").Elem().Set(ValueOf(src));
+}
+
+// GoLinknameAdd is reflect.add, which has a Go body, under a public name.
+public static @unsafe.Pointer GoLinknameAdd(@unsafe.Pointer p, uintptr x, @string whySafe) {
+    return add(p, x, whySafe);
 }
 
 // GoLinknameMakemap is the body a //go:linkname pull of reflect.makemap forwards to: reflect2's
@@ -2482,6 +2537,84 @@ public static @unsafe.Pointer GoLinknameMapaccess(@unsafe.Pointer rtype, @unsafe
     Value k = typedmemmoveTarget(t.Key(), key, "key", "reflect.mapaccess").Elem();
     Value found = mv.MapIndex(k);
     return found.IsValid() ? linknameEntryWord(found) : nil;
+}
+
+// The runtime's own map functions, for the pulls that github.com/ugorji/go/codec makes without its safe tag. Go's
+// mapaccess2 answers the address of a zero value for an absent key, where reflect.mapaccess answers nil.
+public static (@unsafe.Pointer val, bool ok) GoLinknameMapaccess2(@unsafe.Pointer rtype, @unsafe.Pointer m, @unsafe.Pointer key) {
+    Type t = linknameType(rtype, "runtime.mapaccess2");
+    return linknameMapaccess2(t, m, typedmemmoveTarget(t.Key(), key, "key", "runtime.mapaccess2").Elem(), "runtime.mapaccess2");
+}
+
+public static (@unsafe.Pointer val, bool ok) GoLinknameMapaccess2Fast32(@unsafe.Pointer rtype, @unsafe.Pointer m, uint32 key) {
+    Type t = linknameType(rtype, "runtime.mapaccess2_fast32");
+    return linknameMapaccess2(t, m, linknameNumberKey(t.Key(), 4, key, unchecked((int32)key), "runtime.mapaccess2_fast32"), "runtime.mapaccess2_fast32");
+}
+
+public static (@unsafe.Pointer val, bool ok) GoLinknameMapaccess2Fast64(@unsafe.Pointer rtype, @unsafe.Pointer m, uint64 key) {
+    Type t = linknameType(rtype, "runtime.mapaccess2_fast64");
+    return linknameMapaccess2(t, m, linknameNumberKey(t.Key(), 8, key, unchecked((int64)key), "runtime.mapaccess2_fast64"), "runtime.mapaccess2_fast64");
+}
+
+public static (@unsafe.Pointer val, bool ok) GoLinknameMapaccess2Faststr(@unsafe.Pointer rtype, @unsafe.Pointer m, @string key) {
+    Type t = linknameType(rtype, "runtime.mapaccess2_faststr");
+    if (t.Key().Kind() != reflect_package.String) {
+        throw panic("runtime.mapaccess2_faststr: the map's key is no string (go2cs)");
+    }
+    Value k = New(t.Key()).Elem();
+    k.SetString(key);
+    return linknameMapaccess2(t, m, k, "runtime.mapaccess2_faststr");
+}
+
+private static (@unsafe.Pointer val, bool ok) linknameMapaccess2(Type t, @unsafe.Pointer m, Value key, string fn) {
+    Value found = linknameMap(t, m, fn).MapIndex(key);
+    return found.IsValid() ? (linknameEntryWord(found), true) : (@unsafe.Pointer.FromBoxObject(New(t.Elem()).live), false);
+}
+
+// linknameNumberKey is the key that a fast map function takes as a number, in the map's own key type.
+private static Value linknameNumberKey(Type t, uintptr size, uint64 word, int64 signed, string fn) {
+    Value k = New(t).Elem();
+    if (t.Size() == size && k.CanInt()) {
+        k.SetInt(signed);
+    } else if (t.Size() == size && k.CanUint()) {
+        k.SetUint(word);
+    } else {
+        throw panic(fn + ": the map's key is no whole number of this size (go2cs)");
+    }
+    return k;
+}
+
+public static void GoLinknameMapdelete(@unsafe.Pointer rtype, @unsafe.Pointer m, @unsafe.Pointer key) {
+    Type t = linknameType(rtype, "runtime.mapdelete");
+    Value mv = linknameMap(t, m, "runtime.mapdelete");
+    if (mv.Len() > 0) {
+        mv.SetMapIndex(typedmemmoveTarget(t.Key(), key, "key", "runtime.mapdelete").Elem(), new Value());
+    }
+}
+
+// GoLinknameRuntimeMakemap is runtime.makemap: reflect.makemap, but a hint below zero is none, and Go fills a map that
+// the caller gives it.
+public static @unsafe.Pointer GoLinknameRuntimeMakemap(@unsafe.Pointer rtype, nint hint, @unsafe.Pointer h) {
+    if (h is not null && h != nil) {
+        throw panic("runtime.makemap: the caller gives the memory of the map, which a .NET map does not take (go2cs)");
+    }
+    return GoLinknameMakemap(rtype, hint < 0 ? 0 : hint);
+}
+
+// GoLinknameMakeslice is runtime.makeslice: the array of a new slice.
+public static @unsafe.Pointer GoLinknameMakeslice(@unsafe.Pointer rtype, nint len, nint cap) {
+    if (len < 0) {
+        throw global::go.golib.RuntimeErrorPanic.MakeSliceLenOutOfRange();
+    }
+    if (len > cap) {
+        throw global::go.golib.RuntimeErrorPanic.MakeSliceCapOutOfRange();
+    }
+    return GoLinknameUnsafeNewArray(rtype, cap);
+}
+
+// GoLinknameToType is reflect.toType: the reflect.Type of a type word, and nil for a nil one.
+public static Type GoLinknameToType(@unsafe.Pointer rtype) {
+    return rtype is null || rtype == nil ? default! : linknameType(rtype, "reflect.toType");
 }
 
 // GoLinknameUnsafeNew is the body a //go:linkname pull of reflect.unsafe_New forwards to: reflect2's

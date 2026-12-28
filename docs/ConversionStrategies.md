@@ -12482,7 +12482,8 @@ Reading the C#:
 
 The converter cannot tell from the directive alone whether the target has a C# body: in Go, many linkname
 targets are themselves assembly. So it forwards only to targets on a list, kept inside the converter, of
-functions known to have one. Any other pull keeps the throwing stub described at the end of this section.
+functions known to have one. A second list has the names that well-known modules pull and .NET has nothing to answer with,
+such as `runtime.mapassign`; their stub panics and says why. Any other pull keeps the throwing stub described at the end of this section.
 A target on the list can be converted Go, as here, or hand-written C#: `testing/cryptotest` pulls
 `testing.checkParallel`, which the hand-written `testing` package provides, and its forwarder calls that.
 <!-- linknameForwardTargets: src/go2cs/visitFuncDecl.go:2732 (`"time.registerLoadFromEmbeddedTZData": true`),

@@ -58,7 +58,7 @@ public static bool iscgo;
 // See go.dev/issue/67401.
 //
 //go:linkname set_crosscall2
-internal static Action set_crosscall2;
+public static Action set_crosscall2;
 
 // cgoHasExtraM is set on startup when an extra M is created for cgo.
 // The extra M must be created before any C/C++ code calls cgocallback.

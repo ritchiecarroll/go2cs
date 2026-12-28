@@ -91,7 +91,7 @@ internal static bool equalASCIIName(dnsmessage.Name x, dnsmessage.Name y) {
 // See go.dev/issue/67401.
 //
 //go:linkname isDomainName
-internal static bool isDomainName(@string s) {
+public static bool isDomainName(@string s) {
     // The root domain name is valid. See golang.org/issue/45715.
     if (s == "."u8) {
         return true;

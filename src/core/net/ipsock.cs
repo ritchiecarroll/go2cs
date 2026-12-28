@@ -364,7 +364,7 @@ internal static (addrList, error) internetAddrList⁔(/*this*/ ж<Resolver> Ꮡr
 // See go.dev/issue/67401.
 //
 //go:linkname loopbackIP
-internal static IP loopbackIP(@string net) {
+public static IP loopbackIP(@string net) {
     if (net != ""u8 && net[len(net) - 1] == '6') {
         return IPv6loopback;
     }

@@ -422,7 +422,7 @@ internal static ref listenerBacklogCacheᴛ1 listenerBacklogCache => ref ((Stati
 // See go.dev/issue/67401.
 //
 //go:linkname listenerBacklog
-internal static nint listenerBacklog() {
+public static nint listenerBacklog() {
     ᏑlistenerBacklogCache.of(listenerBacklogCacheᴛ1.ᏑOnce).Do([GoFunc("listenerBacklog.func1")] () => {
         listenerBacklogCache.val = maxListenerBacklog();
     });

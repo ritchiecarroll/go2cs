@@ -1515,6 +1515,7 @@
     <Project Path="tests/Behavioral/LineMarkerPackageVars/LineMarkerPackageVars.csproj" />
     <Project Path="tests/Behavioral/LinknameVarPull/LinknameVarPull.csproj" />
     <Project Path="tests/Behavioral/LinknameVarPullLib/LinknameVarPullLib.csproj" />
+    <Project Path="tests/Behavioral/LinknameWellKnownNames/LinknameWellKnownNames.csproj" />
     <Project Path="tests/Behavioral/LinuxSpawnBasics/LinuxSpawnBasics.csproj" />
     <Project Path="tests/Behavioral/LiteralFloatConstFold/LiteralFloatConstFold.csproj" />
     <Project Path="tests/Behavioral/LiteralInterfaceField/LiteralInterfaceField.csproj" />

@@ -228,7 +228,7 @@ internal static (syscall.SockaddrInet6, error) ipToSockaddrInet6(IP ip, nint por
 // See go.dev/issue/67401.
 //
 //go:linkname ipToSockaddr
-internal static (syscall.Sockaddr, error) ipToSockaddr(nint family, IP ip, nint port, @string zone) {
+public static (syscall.Sockaddr, error) ipToSockaddr(nint family, IP ip, nint port, @string zone) {
     switch (family) {
     case var ᴛ when ᴛ == syscall.AF_INET: {
         ref var sa = ref heap<syscall.SockaddrInet4>(out var Ꮡsa);

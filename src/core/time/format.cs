@@ -215,7 +215,7 @@ internal static bool startsWithLowerCase(@string str) {
 // See go.dev/issue/67401.
 //
 //go:linkname nextStdChunk
-internal static (@string prefix, nint std, @string suffix) nextStdChunk(@string layout) {
+public static (@string prefix, nint std, @string suffix) nextStdChunk(@string layout) {
     for (nint i = 0; i < len(layout); i++) {
         nint c = (nint)layout[i];
         switch (c) {

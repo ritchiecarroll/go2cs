@@ -59,7 +59,7 @@ func takeAsmStubSummary() string {
 	var summary strings.Builder
 
 	// The code is in the text: a constant with a use beside the warning calls is an error to TestGo2csDiagnosticCodeRegistry.
-	fmt.Fprintf(&summary, "\nFunctions with no Go body: %d (warning GO2CS2012). The program builds, and stops with NotImplementedException\n"+
+	fmt.Fprintf(&summary, "\nFunctions with no Go body: %d (warning GO2CS2012). The program builds, and stops\n"+
 		"when it calls one of them; if a package calls one while it initializes, the program stops at every start.\n"+
 		"One that is never called does no harm. What to do: https://go2cs.net/DiagnosticCodes.html\n",
 		total)

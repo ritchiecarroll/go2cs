@@ -269,7 +269,7 @@ func (v *Visitor) funcAsmTrampolineForward(funcDecl *ast.FuncDecl) (alias string
 		return "", getSanitizedFunctionName(name), forward, true
 	}
 
-	return v.linknameTargetAlias(pkgPath), getSanitizedFunctionName(name), forward, true
+	return v.linknameTargetAlias(pkgPath, funcDecl), getSanitizedFunctionName(name), forward, true
 }
 
 // noErrorSignaturesMatch reports whether a raw-SYSCALL NoError block's Go declaration can forward to

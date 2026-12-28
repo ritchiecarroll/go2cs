@@ -428,6 +428,13 @@ func (v *Visitor) visitValueSpec(valueSpec *ast.ValueSpec, doc, declDoc *ast.Com
 
 						csTypeName := convertToCSTypeName(v.getAliasQualifiedTypeName(def.Type(), false))
 
+						if reason := v.varLinknameRefusal(goIDName, def.Type(), pkgPath, declDoc, valueSpec.Doc); reason != "" {
+							v.reportRefusedLinknameVar(ident, reason)
+							v.writeOutput("%s static %s %s { get => throw panic(%s); set => throw panic(%s); }", getGoAccess(ident.Name), csTypeName, csIDName, strconv.Quote("go2cs: "+reason), strconv.Quote("go2cs: "+reason))
+							v.writeComment(valueSpec.Comment, valueSpec.End())
+							continue
+						}
+
 						// A pull whose direct reference would close a project cycle (math/bits pulling
 						// runtime.overflowError at go1.26.9, where runtime imports math/bits) reaches the
 						// remote by name instead: the same storage, no ProjectReference. The one
@@ -441,6 +448,11 @@ func (v *Visitor) visitValueSpec(valueSpec *ast.ValueSpec, doc, declDoc *ast.Com
 								getGoAccess(ident.Name), csTypeName, csIDName, class, assembly, csTypeName, typeName, remote, csTypeName, typeName, remote)
 							v.writeComment(valueSpec.Comment, valueSpec.End())
 							continue
+						}
+
+						// Beside a package of go/, or in a module with a directory of that name, `go` names the inner namespace.
+						if currentPackageOutsideGoroot {
+							ref = rootEscapePrefix + ref
 						}
 
 						v.importQueue.Add(pkgPath)

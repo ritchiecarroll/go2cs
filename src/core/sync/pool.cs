@@ -291,7 +291,7 @@ internal static (poolLocal, nint) pinSlow(poolState state) {
 // is the aging step that lets a Pool release what it cached; Go's runtime runs it at the start of each
 // GC cycle with the world stopped, and here it runs once per collection without stopping the world
 // (see the file header), so allPoolsMu serializes it against pinSlow.
-internal static void poolCleanup() {
+public static void poolCleanup() {
     lock (allPoolsMu) {
         // Drop victim caches from all pools.
         foreach (poolState state in oldPools) {

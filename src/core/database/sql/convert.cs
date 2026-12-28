@@ -239,7 +239,7 @@ nextCheck:
 // See go.dev/issue/67401.
 //
 //go:linkname convertAssign
-internal static error convertAssign(any dest, any src) {
+public static error convertAssign(any dest, any src) {
     return convertAssignRows(dest, src, nil);
 }
 

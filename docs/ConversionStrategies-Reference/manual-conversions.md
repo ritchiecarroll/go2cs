@@ -1315,7 +1315,7 @@ The forwarder is the implementing part of a partial method, opened by the `/*lin
 
 The target alias is **whatever the importing file actually emitted** for the target package, not the bare last path segment: an explicit `import r "runtime"` is looked up in the file's recorded import aliases, and otherwise the canonical alias is taken through the same collision-rename the import machinery applies. That rename is not hypothetical — a file that pulls from `runtime` while any `go.runtime.*` namespace is in scope emits `using Δruntime = runtime_package;`, because a bare `runtime` alias would bind the **namespace**, and a forwarder spelled `runtime.<fn>` is then CS0234 (sync's `oncefunc_test.go`).
 
-**Forwarding is gated on an explicit whitelist of implemented targets** (`linknameForwardTargets`, `visitFuncDecl.go`; among them `syscall.loadlibrary`/`loadsystemlibrary`/`getprocaddress`, the native P/Invokes in `core/syscall/windows/dll_windows.cs`, plus `runtime.blockUntilEmptyFinalizerQueue`, the finalizer-queue drain that sync's and runtime's own tests pull and that `mfinal.cs` answers with `GC.WaitForPendingFinalizers`). This is not optional prudence: a linkname target is **indistinguishable at conversion time** from any other bodyless assembly/intrinsic Go function — `syscall.loadlibrary` and `runtime.reflectcall` are *both* bodyless `//go:` asm in Go — so only the whitelisted targets are known to have a real C# implementation to call. Every other linkname pull stays a bodyless stub, the pre-forwarder behavior: a method-receiver PUSH (`//go:linkname X reflect.(*rtype).Align`, reflect's `badlinkname.go` "pushes linknames of the methods"), a same-package pull (`//go:linkname unusedIfaceIndir reflect.ifaceIndir` inside reflect), and an unimplemented intrinsic (`//go:linkname call runtime.reflectcall`) would each otherwise emit an uncompilable forwarder (a nonexistent `reflect.(*rtype)`/`runtime.reflectcall` member, or a package alias that doesn't exist for the package's own name). Extend the whitelist when a new native linkname target gains a hand-written C# implementation — and remember the **accessibility** half: Go's linkname crosses the package boundary the way C# `public` does, so an unexported target (which the exported-ness rule emits `internal`) is invisible to the forwarder in the pulling *assembly* and must be widened where it is declared (`runtime.blockUntilEmptyFinalizerQueue` is `public` in the hand-owned `mfinal.cs` for exactly this reason). Guarded by `TestRecurseLinknameForwarder` (asserts the whitelisted `syscall.loadlibrary` forwarder body + the uintptr result bridge, and that a non-whitelisted `runtime.reflectcall` target stays a stub).
+**Forwarding is gated on an explicit whitelist of implemented targets** (`linknameForwardTargets`, `visitFuncDecl.go`; among them `syscall.loadlibrary`/`loadsystemlibrary`/`getprocaddress`, the native P/Invokes in `core/syscall/windows/dll_windows.cs`, plus `runtime.blockUntilEmptyFinalizerQueue`, the finalizer-queue drain that sync's and runtime's own tests pull and that `mfinal.cs` answers with `GC.WaitForPendingFinalizers`). This is not optional prudence: a linkname target is **indistinguishable at conversion time** from any other bodyless assembly/intrinsic Go function — `syscall.loadlibrary` and `runtime.reflectcall` are *both* bodyless `//go:` asm in Go — so only the whitelisted targets are known to have a real C# implementation to call. Every other linkname pull stays a bodyless stub, but for the names of the two tables [below](#pulled-names-with-a-body-of-their-own): a method-receiver PUSH (`//go:linkname X reflect.(*rtype).Align`, reflect's `badlinkname.go` "pushes linknames of the methods"), a same-package pull (`//go:linkname unusedIfaceIndir reflect.ifaceIndir` inside reflect), and an unimplemented intrinsic (`//go:linkname call runtime.reflectcall`) would each otherwise emit an uncompilable forwarder (a nonexistent `reflect.(*rtype)`/`runtime.reflectcall` member, or a package alias that doesn't exist for the package's own name). Extend the whitelist when a new native linkname target gains a hand-written C# implementation — and remember the **accessibility** half: Go's linkname crosses the package boundary the way C# `public` does, so an unexported target (which the exported-ness rule emits `internal`) is invisible to the forwarder in the pulling *assembly* and must be widened where it is declared (`runtime.blockUntilEmptyFinalizerQueue` is `public` in the hand-owned `mfinal.cs` for exactly this reason). Guarded by `TestRecurseLinknameForwarder` (asserts the whitelisted `syscall.loadlibrary` forwarder body + the uintptr result bridge, and that a non-whitelisted `runtime.reflectcall` target stays a stub).
 
 **A whitelisted target may be ORDINARY CONVERTED GO, and then the converter widens it itself.** Every
 entry above answers a *hand-written* body. `time.registerLoadFromEmbeddedTZData` is the first that does
@@ -1416,9 +1416,45 @@ public static slice<byte> New(nint len, nint cap) {
 ```
 
 `internal/poll`, which pulls `runtime.nanotime` too, has a body of its own for it and keeps that
-(`linknameForwardOwnBodies`). The other runtime functions a module may pull, such as `growslice`, `newarray`,
-`typedmemmove` and the `mapassign_fast` family, are not forwarded and stay stubs. Guarded by the behavioral
-`RuntimeLinknamePull`.
+(`linknameForwardOwnBodies`). Guarded by the behavioral `RuntimeLinknamePull`.
+
+<a id="pulled-names-with-a-body-of-their-own"></a>**The other names that published modules pull are answered from two tables** (`linknamePulls.go`). Go's source lists the
+best known of these modules in a comment on each function ("Notable members of the hall of shame include"), and
+`linknamePullBodies` and `linknamePullRefusals` hold what is not a plain forward:
+
+* **A body for each signature.** Go checks no signature across a linkname, so a module may declare its own: phuslu/log
+  declares `runtime.callers` with a pointer and two ints where Go has a slice. `linknamePullBodies` is keyed by the target
+  and then by the declared signature, and names a public C# method in a hand-owned file: `runtime.cheaprandn`,
+  `runtime.procPin`, `runtime.mapiterinit`, `sync.runtime_Semacquire`, `runtime/pprof.runtime_FrameSymbolName`, the word
+  loops of `math/big`, `crypto/tls.aeadAESGCMTLS13`, `time.now` and more. A method is pulled under its Go name,
+  `net/url.(*URL).setPath`.
+* **A reason.** `linknamePullRefusals` holds the names that .NET has nothing to answer with, such as `runtime.mapassign`,
+  which returns the address of a map's entry. The pull converts to a body that panics with the reason, so a module that
+  never calls it builds and runs. A pull whose signature no body has panics in the same way, and says both signatures. Each
+  one is reported as [`GO2CS2012`](../DiagnosticCodes.md).
+
+<!-- source: src/tests/Behavioral/LinknameWellKnownNames/runtime_names.cs -->
+```csharp
+/*linkname*/ internal static partial uint32 runtimeCheaprandn(uint32 n) {
+    return Δruntime.GoLinknameCheaprandn(n);
+}
+
+internal static @unsafe.Pointer runtimeGetitab(@unsafe.Pointer inter, @unsafe.Pointer typ, bool canfail) {
+    throw panic("go2cs: runtimeGetitab pulls runtime.getitab through //go:linkname, and go2cs has no body for it: a .NET interface value has no itab");
+}
+```
+
+The directive may stand away from the declaration: Go reads it anywhere in the package's files, and so does the converter
+for a module (`linknamePullTarget`). A pulled variable is the target's own variable, through a property, where the module
+declares it with the target's type; with another type it is a property that panics (`varLinknameRefusal`).
+
+`runtime.procPin` answers a number below `GOMAXPROCS` that no other goroutine holds until `procUnpin`, which is what a
+module that keeps an array per processor asks of it. The goroutine is not held on its processor, since .NET has no such
+state. Where a word names a map's entry, `mapaccess2` and the iterators answer the address of a copy of the entry, as the
+`reflect` bridges do.
+
+Guarded by the behavioral `LinknameWellKnownNames`, and by the converter's `TestLinknamePullBodies`, which finds each name's
+directive in Go's source, `TestLinknamePullSignature` and `TestRecurseLinknamePulls`.
 
 `runtime.getAuxv`, which `golang.org/x/sys` pulls for `unix.Auxv` and its `cpu` package, needs no bridge: it has an ordinary Go
 body. The vector it returns is filled at the runtime's start on Linux, from `/proc/self/auxv`

@@ -1679,6 +1679,15 @@ func (v *Visitor) emitFuncDecl(funcDecl *ast.FuncDecl) {
 			linknameAlias, linknameFunc, linknamePanic, hasLinknameForward = v.funcLinknamePush(funcDecl)
 		}
 
+		// A name that a published module reaches, which a hand-owned body answers or .NET cannot (linknamePulls.go).
+		if !hasLinknameForward {
+			linknameAlias, linknameFunc, linknamePanic, hasLinknameForward = v.funcLinknamePull(funcDecl)
+
+			if linknamePanic != "" {
+				v.reportRefusedLinkname(funcDecl, linknamePanic)
+			}
+		}
+
 		// A forwardable assembly block (asmTrampolines.go) is the same frame-compatible shape as a
 		// linkname pull, so it takes the same forwarder.
 		if !hasLinknameForward {
@@ -2993,6 +3002,34 @@ var linknameForwardTargets = map[string]bool{
 	// library's copy of cpu. An ordinary Go body under a one-arg handle (runtime.go); the runtime's hand-owned start fills
 	// the vector on Linux (os_linux_impl.cs), and it is empty where Go's is, on macOS and Windows.
 	"runtime.getAuxv": true,
+	// The names of Go's "hall of shame" comments whose own bodies answer a module: ordinary converted Go under a one-arg
+	// handle, with a signature that a program outside the package can write. Their users, by those comments: bytes.Repeat and
+	// math.Float32bits, quant1x/num; database/sql.convertAssign, entcache; go/build's two, bazel-gazelle; internal/cpu's,
+	// bytedance/gopkg on macOS; internal/poll's, opencontainers/runc; net's, tfo-go and sing; net/http's, sing, v2ray and
+	// xray; syscall.mmap, modernc.org/memory and go-sqlite3; sync.poolCleanup, bytedance/gopkg; the others, searKing/golang.
+	"bytes.Repeat":                      true,
+	"database/sql.convertAssign":        true,
+	"go/build.parseFileHeader":          true,
+	"go/build.readComments":             true,
+	"internal/cpu.sysctlEnabled":        true,
+	"internal/poll.IsPollDescriptor":    true,
+	"math.Float32bits":                  true,
+	"net.ipToSockaddr":                  true,
+	"net.isDomainName":                  true,
+	"net.listenerBacklog":               true,
+	"net.loopbackIP":                    true,
+	"net/http.cloneMultipartFileHeader": true,
+	"net/http.cloneMultipartForm":       true,
+	"net/http.cloneOrMakeHeader":        true,
+	"net/http.cloneTLSConfig":           true,
+	"net/http.cloneURL":                 true,
+	"net/http.cloneURLValues":           true,
+	"net/http.parseBasicAuth":           true,
+	"net/http.readRequest":              true,
+	"runtime.FuncForPC":                 true,
+	"syscall.mmap":                      true,
+	"sync.poolCleanup":                  true,
+	"time.nextStdChunk":                 true,
 }
 
 // linknameForwardOwnBodies names the pulls that are NOT forwarded because the pulling package answers them itself, in
@@ -3464,64 +3501,56 @@ func (v *Visitor) funcLinknameForward(funcDecl *ast.FuncDecl) (alias string, tar
 		return "", "", false
 	}
 
-	if funcDecl.Doc == nil {
+	// //go:linkname <local> <pkgpath>.<func>
+	target := linknamePullTarget(funcDecl)
+
+	if target == "" {
 		return v.xsysDarwinLibcTwinForward(funcDecl.Name.Name)
 	}
 
-	for _, comment := range funcDecl.Doc.List {
-		fields := strings.Fields(comment.Text)
-
-		// //go:linkname <local> <pkgpath>.<func>
-		if len(fields) != 3 || fields[0] != "//go:linkname" || fields[1] != funcDecl.Name.Name {
-			continue
-		}
-
-		target := fields[2]
-
-		// A linkname target implemented as a golib BUILTIN forwards as `builtin.<name>(args)`: the
-		// plumbing names are always qualified, so no Go declaration can capture the call (golibCall.go)
-		// (maps.clone → mapclone, Go's runtime.mapclone shallow-clone intrinsic).
-		if builtin, isBuiltin := linknameForwardBuiltins[target]; isBuiltin {
-			return "builtin", builtin, true
-		}
-
-		// golang.org/x/sys's darwin libc pulls forward to syscall's PUBLIC twin of each target (see
-		// xsysDarwinLibcTwins). Only x/sys and its vendored copy: they are the pullers Go authorizes.
-		if twin, isTwin := xsysDarwinLibcTwins[target]; isTwin && isXSysPackagePath(currentPackagePath) {
-			dot := strings.LastIndex(twin, ".")
-
-			return v.linknameTargetAlias(twin[:dot]), twin[dot+1:], true
-		}
-
-		if !linknameForwardTargets[target] {
-			return "", "", false
-		}
-
-		// A package that answers this pull in its own companion keeps that body.
-		if _, hasOwnBody := linknameForwardOwnBodies[target][currentPackagePath]; hasOwnBody {
-			return "", "", false
-		}
-
-		// A symbol Go defines under another name forwards to that definition, whose value also
-		// carries the package: a method-shaped symbol (time.Time.abs) has no package at its last dot.
-		if definition, isDefined := linknameForwardDefinitions[target]; isDefined {
-			target = definition
-		} else if bridge, isBridge := linknameForwardBridges[target]; isBridge {
-			// A bodyless target the managed model answers with a hand-owned public bridge (linknameForwardBridges),
-			// for the one pull shape it answers (linknameForwardBridgeShapes); any other shape is not forwarded.
-			if !v.linknameBridgeShapeHolds(funcDecl, target) {
-				return "", "", false
-			}
-
-			target = bridge
-		}
-
-		dot := strings.LastIndex(target, ".")
-
-		return v.linknameTargetAlias(target[:dot]), getSanitizedFunctionName(target[dot+1:]), true
+	// A linkname target implemented as a golib BUILTIN forwards as `builtin.<name>(args)`: the
+	// plumbing names are always qualified, so no Go declaration can capture the call (golibCall.go)
+	// (maps.clone → mapclone, Go's runtime.mapclone shallow-clone intrinsic).
+	if builtin, isBuiltin := linknameForwardBuiltins[target]; isBuiltin {
+		return "builtin", builtin, true
 	}
 
-	return v.xsysDarwinLibcTwinForward(funcDecl.Name.Name)
+	// golang.org/x/sys's darwin libc pulls forward to syscall's PUBLIC twin of each target (see
+	// xsysDarwinLibcTwins). Only x/sys and its vendored copy: they are the pullers Go authorizes.
+	if twin, isTwin := xsysDarwinLibcTwins[target]; isTwin && isXSysPackagePath(currentPackagePath) {
+		dot := strings.LastIndex(twin, ".")
+
+		return v.linknameTargetAlias(twin[:dot], funcDecl), twin[dot+1:], true
+	}
+
+	if !linknameForwardTargets[target] {
+		return "", "", false
+	}
+
+	// A package that answers this pull in its own companion keeps that body.
+	if _, hasOwnBody := linknameForwardOwnBodies[target][currentPackagePath]; hasOwnBody {
+		return "", "", false
+	}
+
+	// A symbol Go defines under another name forwards to that definition, whose value also
+	// carries the package: a method-shaped symbol (time.Time.abs) has no package at its last dot.
+	if definition, isDefined := linknameForwardDefinitions[target]; isDefined {
+		target = definition
+	} else if bridge, isBridge := linknameForwardBridges[target]; isBridge {
+		// A bodyless target the managed model answers with a hand-owned public bridge (linknameForwardBridges),
+		// for the one pull shape it answers (linknameForwardBridgeShapes); any other shape is not forwarded.
+		if !v.linknameBridgeShapeHolds(funcDecl, target) {
+			return "", "", false
+		}
+
+		target = bridge
+	} else if !v.linknamePullFitsTarget(funcDecl, target) {
+		return "", "", false
+	}
+
+	dot := strings.LastIndex(target, ".")
+
+	return v.linknameTargetAlias(target[:dot], funcDecl), getSanitizedFunctionName(target[dot+1:]), true
 }
 
 // xsysDarwinLibcTwinForward finds a twin-forwarded x/sys pull whose directive is NOT in the declaration's
@@ -3542,7 +3571,7 @@ func (v *Visitor) xsysDarwinLibcTwinForward(name string) (alias string, targetFu
 
 	dot := strings.LastIndex(twin, ".")
 
-	return v.linknameTargetAlias(twin[:dot]), twin[dot+1:], true
+	return v.linknameTargetAlias(twin[:dot], nil), twin[dot+1:], true
 }
 
 // linknameTargetAlias returns the qualifier a linkname forwarder must spell to reach pkgPath's
@@ -3560,11 +3589,30 @@ func (v *Visitor) xsysDarwinLibcTwinForward(name string) (alias string, targetFu
 // and unsafe, never `time`, yet its `init()` calls `time.registerLoadFromEmbeddedTZData`. Queue the
 // path so the PROJECT reference is emitted; for a package the file already imports this is a no-op.
 // (The var-pull arm does the same — see visitValueSpec's varLinknamePull site.)
-func (v *Visitor) linknameTargetAlias(pkgPath string) string {
+func (v *Visitor) linknameTargetAlias(pkgPath string, funcDecl *ast.FuncDecl) string {
 	v.importQueue.Add(pkgPath)
 
+	qualified := globalQualifyRooted(RootNamespace + "." + convertImportPathToNamespace(pkgPath, PackageSuffix))
+
+	// A parameter of the alias's name hides it in the forwarder: `func loopbackIP(net string) net.IP`, tfo-go's pull.
+	unlessHidden := func(alias string) string {
+		if funcDecl == nil {
+			return alias
+		}
+
+		for _, field := range funcDecl.Type.Params.List {
+			for _, name := range field.Names {
+				if getSanitizedIdentifier(name.Name) == alias {
+					return qualified
+				}
+			}
+		}
+
+		return alias
+	}
+
 	if emitted, ok := v.importPathAliases[pkgPath]; ok && emitted != "" {
-		return emitted
+		return unlessHidden(emitted)
 	}
 
 	// No IMPORT SPEC means no `using` alias in this file, so the call must be fully qualified —
@@ -3572,12 +3620,12 @@ func (v *Visitor) linknameTargetAlias(pkgPath string) string {
 	// with no alias at all. A bare `time.` here would bind the `go.time` CHILD NAMESPACE (tzdata's
 	// own), not the package class: CS0234.
 	if !v.canonicalAliasImported.Contains(pkgPath) {
-		return globalQualifyRooted(RootNamespace + "." + convertImportPathToNamespace(pkgPath, PackageSuffix))
+		return qualified
 	}
 
 	alias, _ := packageUsingAlias(pkgPath)
 
-	return emittedUsingAlias(alias)
+	return unlessHidden(emittedUsingAlias(alias))
 }
 
 // funcLinknamePush recognizes the CONSUMING side of a `//go:linkname` PUSH: a bodyless function
@@ -3614,7 +3662,7 @@ func (v *Visitor) funcLinknamePush(funcDecl *ast.FuncDecl) (alias string, target
 
 	dot := strings.LastIndex(push.source, ".")
 
-	return v.linknameTargetAlias(push.source[:dot]), getSanitizedFunctionName(push.source[dot+1:]), "", true
+	return v.linknameTargetAlias(push.source[:dot], funcDecl), getSanitizedFunctionName(push.source[dot+1:]), "", true
 }
 
 // linknamePushDeclMatches reports whether a bodyless declaration's own syntax is the consumer shape

@@ -21,7 +21,7 @@ partial class http_package {
 // See go.dev/issue/67401.
 //
 //go:linkname cloneURLValues
-internal static url.Values cloneURLValues(url.Values v) {
+public static url.Values cloneURLValues(url.Values v) {
     if (v == nil) {
         return default;
     }
@@ -39,7 +39,7 @@ internal static url.Values cloneURLValues(url.Values v) {
 // See go.dev/issue/67401.
 //
 //go:linkname cloneURL
-internal static ж<url.URL> cloneURL(ж<url.URL> Ꮡu) {
+public static ж<url.URL> cloneURL(ж<url.URL> Ꮡu) {
     ref var u = ref Ꮡu.DerefOrNull();
 
     if (Ꮡu == nil) {
@@ -63,7 +63,7 @@ internal static ж<url.URL> cloneURL(ж<url.URL> Ꮡu) {
 // See go.dev/issue/67401.
 //
 //go:linkname cloneMultipartForm
-internal static ж<multipart.Form> cloneMultipartForm(ж<multipart.Form> Ꮡf) {
+public static ж<multipart.Form> cloneMultipartForm(ж<multipart.Form> Ꮡf) {
     ref var f = ref Ꮡf.DerefOrNull();
 
     if (Ꮡf == nil) {
@@ -95,7 +95,7 @@ internal static ж<multipart.Form> cloneMultipartForm(ж<multipart.Form> Ꮡf) {
 // See go.dev/issue/67401.
 //
 //go:linkname cloneMultipartFileHeader
-internal static ж<multipart.FileHeader> cloneMultipartFileHeader(ж<multipart.FileHeader> Ꮡfh) {
+public static ж<multipart.FileHeader> cloneMultipartFileHeader(ж<multipart.FileHeader> Ꮡfh) {
     ref var fh = ref Ꮡfh.DerefOrNull();
 
     if (Ꮡfh == nil) {
@@ -119,7 +119,7 @@ internal static ж<multipart.FileHeader> cloneMultipartFileHeader(ж<multipart.F
 // See go.dev/issue/67401.
 //
 //go:linkname cloneOrMakeHeader
-internal static Header cloneOrMakeHeader(Header hdr) {
+public static Header cloneOrMakeHeader(Header hdr) {
     var clone = hdr.Clone();
     if (clone == nil) {
         clone = new Header(0);

@@ -795,6 +795,8 @@
     <None Include="$(MSBuildThisFileDirectory)linknameForwardRegistry_test.go" />
     <None Include="$(MSBuildThisFileDirectory)linknameLateBound_test.go" />
     <None Include="$(MSBuildThisFileDirectory)linknameOperations.go" />
+    <None Include="$(MSBuildThisFileDirectory)linknamePulls.go" />
+    <None Include="$(MSBuildThisFileDirectory)linknamePulls_test.go" />
     <None Include="$(MSBuildThisFileDirectory)linknamePush_test.go" />
     <None Include="$(MSBuildThisFileDirectory)linknamePushRegistry_test.go" />
     <None Include="$(MSBuildThisFileDirectory)linknameVarAlias_test.go" />

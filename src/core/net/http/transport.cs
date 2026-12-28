@@ -3530,7 +3530,7 @@ internal static void Unlock⁔(/*this*/ fakeLocker _) { }
 // See go.dev/issue/67401.
 //
 //go:linkname cloneTLSConfig
-internal static ж<tls.Config> cloneTLSConfig(ж<tls.Config> cfg) {
+public static ж<tls.Config> cloneTLSConfig(ж<tls.Config> cfg) {
     if (cfg == nil) {
         return Ꮡ(new tls.Config());
     }

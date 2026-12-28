@@ -337,3 +337,20 @@ func (v *Visitor) reportAsmStub(funcDecl *ast.FuncDecl) {
 		"%s.%s has no Go body (assembly, or a linkname go2cs does not forward): it converts to a stub that throws NotImplementedException when called",
 		currentPackagePath, name))
 }
+
+// reportRefusedLinkname names a pull that .NET cannot answer (linknamePullRefusals): it converts to a body that panics with
+// the reason, and the warning gives it.
+func (v *Visitor) reportRefusedLinkname(funcDecl *ast.FuncDecl, reason string) {
+	recordAsmStub(currentPackagePath, funcDecl.Name.Name)
+
+	reportWarningDiagnostic(v.fset.Position(funcDecl.Pos()).String(), diagnosticAsmStubUnforwarded, fmt.Sprintf(
+		"%s.%s has no Go body: it converts to a stub that panics when called (%s)", currentPackagePath, funcDecl.Name.Name, reason))
+}
+
+// reportRefusedLinknameVar names a variable that pulls one of another type: it converts to a property that panics.
+func (v *Visitor) reportRefusedLinknameVar(ident *ast.Ident, reason string) {
+	recordAsmStub(currentPackagePath, ident.Name)
+
+	reportWarningDiagnostic(v.fset.Position(ident.Pos()).String(), diagnosticAsmStubUnforwarded, fmt.Sprintf(
+		"%s.%s is no variable of its own: it converts to a property that panics when read or written (%s)", currentPackagePath, ident.Name, reason))
+}

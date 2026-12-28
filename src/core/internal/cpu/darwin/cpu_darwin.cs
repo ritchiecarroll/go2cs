@@ -28,7 +28,7 @@ internal static partial int32 sysctlbynameBytes(slice<byte> name, slice<byte> @o
 // See go.dev/issue/67401.
 //
 //go:linkname sysctlEnabled
-internal static bool sysctlEnabled(slice<byte> name) {
+public static bool sysctlEnabled(slice<byte> name) {
     var (ret, value) = sysctlbynameInt32(name);
     if (ret < 0) {
         return false;

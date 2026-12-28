@@ -963,7 +963,7 @@ var linknameVarAliasStorage = func() map[string]bool {
 
 // typeIsPubliclyAccessible reports whether a value of type t can be exposed by a `public` member —
 // every NAMED type it references must be exported (or already publicized, or a universe type like
-// `error`). Composites recurse to their element; an anonymous struct/signature and any other shape is
+// `error`). Composites recurse to their element, and `func()` names no type; an anonymous struct and any other shape is
 // conservatively NOT accessible (its emission may reference unexported members), so its handle var
 // stays internal rather than risk CS0052/CS0053.
 func typeIsPubliclyAccessible(t types.Type) bool {
@@ -987,6 +987,10 @@ func typeIsPubliclyAccessible(t types.Type) bool {
 		return typeIsPubliclyAccessible(t.Elem())
 	case *types.Array:
 		return typeIsPubliclyAccessible(t.Elem())
+	case *types.Map:
+		return typeIsPubliclyAccessible(t.Key()) && typeIsPubliclyAccessible(t.Elem())
+	case *types.Signature:
+		return t.Params().Len() == 0 && t.Results().Len() == 0
 	default:
 		return false
 	}
@@ -1102,51 +1106,34 @@ func varLinknamePull(name string, options Options, docs ...*ast.CommentGroup) (r
 		return "", "", false, false
 	}
 
-	for _, doc := range docs {
-		if doc == nil {
-			continue
-		}
+	target := linknamePullTargetOf(name, docs...)
+	dot := strings.LastIndex(target, ".")
 
-		for _, comment := range doc.List {
-			fields := strings.Fields(comment.Text)
-
-			// //go:linkname <local> <pkgpath>.<remote>
-			if len(fields) != 3 || fields[0] != "//go:linkname" || fields[1] != name {
-				continue
-			}
-
-			target := fields[2]
-			dot := strings.LastIndex(target, ".")
-
-			if dot < 0 {
-				continue
-			}
-
-			pkgPath = target[:dot]
-
-			if linknameTargetIsConstant(pkgPath, target[dot+1:], options) {
-				return "", "", false, false
-			}
-
-			remote := getSanitizedIdentifier(target[dot+1:])
-			class := RootNamespace + "." + convertImportPathToNamespace(pkgPath, PackageSuffix)
-
-			// A pull whose forwarding reference would form a project-ref cycle is reached late-bound
-			// (lateBound above). A pull of the package's OWN symbol is not a cross-assembly pull at all
-			// and keeps its plain field, as before.
-			if linknamePullWouldCycle(pkgPath, options) {
-				if pkgPath == currentPackagePath {
-					return "", "", false, false
-				}
-
-				return class + "." + remote, pkgPath, true, true
-			}
-
-			return class + "." + remote, pkgPath, false, true
-		}
+	if dot < 0 {
+		return "", "", false, false
 	}
 
-	return "", "", false, false
+	pkgPath = target[:dot]
+
+	if linknameTargetIsConstant(pkgPath, target[dot+1:], options) {
+		return "", "", false, false
+	}
+
+	remote := getSanitizedIdentifier(target[dot+1:])
+	class := RootNamespace + "." + convertImportPathToNamespace(pkgPath, PackageSuffix)
+
+	// A pull whose forwarding reference would form a project-ref cycle is reached late-bound
+	// (lateBound above). A pull of the package's OWN symbol is not a cross-assembly pull at all
+	// and keeps its plain field, as before.
+	if linknamePullWouldCycle(pkgPath, options) {
+		if pkgPath == currentPackagePath {
+			return "", "", false, false
+		}
+
+		return class + "." + remote, pkgPath, true, true
+	}
+
+	return class + "." + remote, pkgPath, false, true
 }
 
 // varLinknameAliasForward recognizes a package var that is the FORWARDING side of an inverted
@@ -1184,5 +1171,5 @@ func (v *Visitor) varLinknameAliasForward(goIDName string) (ref string, ok bool)
 		return "", false
 	}
 
-	return v.linknameTargetAlias(alias.storage[:dot]) + "." + getSanitizedIdentifier(alias.storage[dot+1:]), true
+	return v.linknameTargetAlias(alias.storage[:dot], nil) + "." + getSanitizedIdentifier(alias.storage[dot+1:]), true
 }
