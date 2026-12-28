@@ -238,7 +238,9 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 		}
 	}
 
-	if loadsPackageSubtree(inputFilePath, options) {
+	if own := options.closure.packageToConvert(options.packageImportPath, inputFilePath, cfg); own != nil {
+		pkgs = []*packages.Package{own}
+	} else if loadsPackageSubtree(inputFilePath, options) {
 		pkgs, err = packages.Load(cfg, "./...")
 	} else {
 		pkgs, err = packages.Load(cfg, loadPattern)
