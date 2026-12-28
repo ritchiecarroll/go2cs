@@ -253,3 +253,5 @@ Each ends with exit 0 and converts all its packages, with both. Versions: client
 - The rows for Windows (22 that a check on Linux skips) are to be converted for windows/amd64 with each group: winrows of 28 Dec, one commit after b76344f080: J517's lines in WindowsForeignStructFields and WindowsPointerOutArgument, 18 project files.
 - 168 on the union: crypto/internal/fips140/bigmod validates with its own tests, 79, 4 skipped alike.
 - **Group 19**: the load walks (claude/c1-load-walks-unsafe with its test), before i9's branch: converter only.
+- Group 17 at 55dda2fd45: library no difference.
+- WAITING: P6 4b38a474ed (67, three forms, on 73a99b3765; the needless box of a pointer parameter goes with it). P2's J536 and it both change ж.InterfaceHeaderBox.cs: P2 takes P6's InterfaceCommit as it is, its own part is the static constructor and the two helpers beside Commit's callers.
