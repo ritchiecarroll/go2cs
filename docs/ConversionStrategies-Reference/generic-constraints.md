@@ -3707,6 +3707,15 @@ constraint derived no operators (CS0019 x7). -->
 
 `AreEqual` itself is not a performance tax on that path: a generic overload `AreEqual<T>(T, T)` — automatically preferred by overload resolution exactly where both operands share the type parameter — takes `EqualityComparer<T>.Default.Equals` for value-type arguments, which the JIT specializes per type and devirtualizes to the type's own `IEquatable<T>` (operator-comparable speed, no reflection or boxing; golib wrappers emit `operator ==` and `Equals` as consistent pairs, so semantics match). Reference/interface type arguments delegate to the reflective `AreEqual(object, object)` overload, preserving its typed-null and runtime-type semantics. (A constraint-differentiated overload pair is not expressible — C# treats `where` clauses as outside the signature, CS0111 — and a source-generated `==` twin is unnecessary given the `EqualityComparer<T>.Default` JIT intrinsic.) (The behavioral `GenericVariadicFunc` golden captures the erased form with unchanged output.)
 
+**A defined string, bool or channel type compares the value it holds.** Such a wrapper (`type Name string`) has no
+`Equals` or `GetHashCode` of its own, and .NET's box both sides and read the field by reflection. So its generated `==` is
+`left.m_value == right.m_value` (a defined array's compares the two arrays), and golib reads the value in place wherever it
+compares or hashes one: in a generic `==`, in a map's keys, in an array's elements and in the hash of a struct with such a
+field (`DefinedEquality`, chosen once for each type). An interface key that holds one takes its hash from
+`IGoBasicValue`, which the wrapper interfaces carry. No generated type has a member for it, and a type that states its own
+`IEquatable<T>` keeps it. Guarded by the behavioral row `DefinedTypeMapKeys`, `GolibTests.DefinedTypeKeyTests` and
+`GenTests.EqualityWithoutBoxingTests`.
+
 **Floating-point equality follows Go's IEEE-754 `==`, not `Equals`.** The `Equals`-based fast path
 above is wrong for exactly one family: `double`/`float` report `NaN.Equals(NaN)` as *true* (and
 `Complex`/golib `complex64` inherit that componentwise), while Go's `==` — the operation `AreEqual`

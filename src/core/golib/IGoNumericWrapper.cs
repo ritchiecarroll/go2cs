@@ -29,7 +29,7 @@ namespace go.golib;
 /// </remarks>
 /// <typeparam name="TSelf">The implementing wrapper.</typeparam>
 [EditorBrowsable(EditorBrowsableState.Never)]
-public interface IGoNumericWrapper<TSelf>
+public interface IGoNumericWrapper<TSelf> : IGoBasicValue
 {
     /// <summary>Go's <c>T(x)</c> of an unsigned integer <paramref name="value"/>, as <see cref="builtin.ConvertToType{T}(ulong)"/> converts it.</summary>
     TSelf FromUInt64(ulong value);

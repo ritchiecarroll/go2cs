@@ -994,6 +994,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckDefinedTypeEntryAliasedImport() => CheckTarget("DefinedTypeEntryAliasedImport");
 
     [TestMethod]
+    public void CheckDefinedTypeMapKeys() => CheckTarget("DefinedTypeMapKeys");
+
+    [TestMethod]
     public void CheckDefinedTypeOverEmbed() => CheckTarget("DefinedTypeOverEmbed");
 
     [TestMethod]

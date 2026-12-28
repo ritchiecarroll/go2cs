@@ -965,6 +965,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckDefinedTypeEntryAliasedImport() => CheckTarget("DefinedTypeEntryAliasedImport");
 
     [TestMethod]
+    public void CheckDefinedTypeMapKeys() => CheckTarget("DefinedTypeMapKeys");
+
+    [TestMethod]
     public void CheckDefinedTypeOverEmbed() => CheckTarget("DefinedTypeOverEmbed");
 
     [TestMethod]
