@@ -114,6 +114,159 @@ public class EscapeRegistryGeneratorTests
         Assert.AreEqual(0, errors.Length, "the registry binds: " + string.Join("; ", errors.Take(3)));
     }
 
+    // No generator sees what another wrote, and TypeGenerator writes a struct's constructor and its field references,
+    // RecvGenerator a method's pointer twin. A container that reached an interface only through one of them was registered
+    // nowhere: json-iterator's Marshal of a `row{"results", []result{...}}` field panicked under Native AOT (2026-12-23).
+    // Each shape below has a type of its own; GeneratedSignatures declares what the call needs.
+    [TestMethod]
+    [DataRow("a literal by position", "var x = new Reply(1, new slice<uint>(1));")]
+    [DataRow("a literal by name", "var x = new Reply(Data: new slice<uint>(1));")]
+    [DataRow("a literal in a literal", "var x = new Outer(new Reply(1, new slice<uint>(1)), 2);")]
+    [DataRow("a pointer to a literal", "var x = Ꮡ(new Reply(1, new slice<uint>(1)));")]
+    [DataRow("a target-typed literal in a slice", "var x = slice<Reply>([new(1, new slice<uint>(1))]);")]
+    [DataRow("a pointer in a field", "var x = new Reply(1, Ꮡ(new slice<uint>(1)));")]
+    [DataRow("a field behind a ref property", "var x = new Embeds(new Item(1), 1, new slice<uint>(1));")]
+    [DataRow("a generic struct", "var x = new Box<nint>(1, new slice<uint>(1));")]
+    [DataRow("a generic struct over any", "var x = new Box<any>(new slice<uint>(1), 1);")]
+    [DataRow("a pointer method", "ж<Item> p = default!; p.put(new slice<uint>(1));")]
+    [DataRow("a pointer method's variadic tail", "ж<Item> p = default!; p.puts(1, new slice<uint>(1));")]
+    [DataRow("a value method through a pointer", "ж<Item> p = default!; p.with(new slice<uint>(1));")]
+    [DataRow("a promoted pointer method", "ж<Embeds> p = default!; p.of(Embeds.ᏑItem).put(new slice<uint>(1));")]
+    [DataRow("a pointer method's result", "ж<Item> p = default!; object x = p.items();")]
+    [DataRow("a variable of a pointer method's result", "ж<Item> p = default!; var x = p.items(); object y = x;")]
+    public void AContainerIsRegisteredThroughWhatTheOtherGeneratorsWrite(string shape, string statements)
+    {
+        Assert.AreEqual("global::go.slice<uint>", string.Join(", ", RegisteredBy(statements)), shape);
+    }
+
+    [TestMethod]
+    [DataRow("a field that is no interface", "var x = new Plain(1, new slice<uint>(1));")]
+    [DataRow("a parameter that is no interface", "ж<Item> p = default!; p.take(new slice<uint>(1));")]
+    [DataRow("a twin source declares itself", "ж<Item> p = default!; p.own(new slice<uint>(1));")]
+    public void AContainerThatReachesNoInterfaceIsNotRegistered(string shape, string statements)
+    {
+        Assert.AreEqual("", string.Join(", ", RegisteredBy(statements)), shape);
+    }
+
+    // A table generator writes one string to a line and joins them, thousands deep. The rewriter that declares the signatures
+    // went down the initializer one call per level, and the generator failed (CS8785, InsufficientExecutionStackException)
+    // for 5,000 of them, so nothing of the package was registered.
+    [TestMethod]
+    [DataRow("joined strings", "internal static string table = \"\"", " + \"0123\"", ";")]
+    [DataRow("a constant of joined strings", "internal const string table = \"\"", " + \"0123\"", ";")]
+    [DataRow("joined strings in a property", "internal static string table { get; } = \"\"", " + \"0123\"", ";")]
+    [DataRow("elements", "internal static int[] table = [0", ", 1", "];")]
+    [DataRow("elements of a slice", "internal static slice<nint> table = new nint[]{0", ", 1", "}.slice();")]
+    public void APackageWithAVeryLongInitializerIsRead(string shape, string start, string item, string end)
+    {
+        string members = start + string.Concat(Enumerable.Repeat("\n" + item, 10_000)) + end + " internal static void Use() { object x = new slice<uint>(1); }";
+        string[] registered = [];
+
+        // A build's compiler works on threads of about this size; a test's own thread has several times as much.
+        System.Threading.Thread thread = new(() => registered = RunOn("tpkg", members, goTargetOS: null, perOSSource: false).registered, 1024 * 1024);
+        thread.Start();
+        thread.Join();
+
+        CollectionAssert.Contains(registered, "global::go.slice<uint>", shape);
+    }
+
+    // `decode[T]` hands its *T to json.Unmarshal, so the container stands in no conversion of a closed type: it is the
+    // type argument of the call. A decode into a struct with a map of slices panicked under Native AOT (2026-12-23).
+    [TestMethod]
+    [DataRow("the type argument", "decode<slice<uint>>();")]
+    [DataRow("a field of the type argument", "decode<Plain>();")]
+    [DataRow("a container over the type parameter", "list<uint>();")]
+    [DataRow("through another generic function", "both<slice<uint>, bool>();")]
+    [DataRow("a type parameter's container handed on", "nested<uint>();")]
+    [DataRow("a generic type's method", "Client<slice<uint>> c = default; c.get();")]
+    [DataRow("a generic type's method through a pointer", "ж<Client<slice<uint>>> c = default!; c.fetch();")]
+    [DataRow("a function value", "Action f = decode<slice<uint>>;")]
+    [DataRow("a function that calls itself", "again<slice<uint>>(1);")]
+    [DataRow("a type defined over a struct", "decode<Other>();")]
+    public void AContainerIsRegisteredThroughAGenericFunction(string shape, string statements)
+    {
+        Assert.AreEqual("global::go.slice<uint>", string.Join(", ", RegisteredBy(statements)), shape);
+    }
+
+    [TestMethod]
+    [DataRow("Index", "global::go.map<global::go.@string, global::go.slice<uint>>")]
+    [DataRow("Rows", "global::go.slice<global::go.slice<uint>>")]
+    [DataRow("Pair", "global::go.array<global::go.slice<uint>>")]
+    [DataRow("Queue", "global::go.channel<global::go.slice<uint>>")]
+    public void TheContainerATypeIsDefinedOverIsRegisteredWithItsElements(string type, string underlying)
+    {
+        CollectionAssert.AreEquivalent(new[] { underlying, "global::go.slice<uint>" }, RegisteredBy($"object x = default({type});"));
+    }
+
+    [TestMethod]
+    public void TheContainerATypeOfAnotherPackageIsDefinedOverIsRegisteredWithItsElements()
+    {
+        CSharpParseOptions options = new(LanguageVersion.Preview);
+
+        CSharpCompilation library = CSharpCompilation.Create("olib",
+            [CSharpSyntaxTree.ParseText("namespace go; [GoPackage(\"olib\")] public static partial class olib_package { [GoType(\"map[@string, slice<uint>]\")] public partial struct Table; }", options),
+             CSharpSyntaxTree.ParseText(TemplateUsings, options)],
+            References(), new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, allowUnsafe: true));
+
+        CSharpGeneratorDriver.Create([new TypeGenerator()], parseOptions: options).RunGeneratorsAndUpdateCompilation(library, out Compilation output, out _);
+
+        using System.IO.MemoryStream image = new();
+        Microsoft.CodeAnalysis.Emit.EmitResult emitted = output.Emit(image);
+        Assert.IsTrue(emitted.Success, string.Join("; ", emitted.Diagnostics.Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error).Take(3)));
+
+        string[] registered = RunOn("lpkg", "internal static void Use() { object x = default(olib_package.Table); }", goTargetOS: null, perOSSource: false, MetadataReference.CreateFromImage(image.ToArray())).registered;
+        CollectionAssert.AreEquivalent(new[] { "global::go.map<global::go.@string, global::go.slice<uint>>", "global::go.slice<uint>" }, registered);
+    }
+
+    [TestMethod]
+    [DataRow("a generic function that converts nothing", "first<slice<uint>>(default);")]
+    [DataRow("a type parameter that is not converted", "both<bool, slice<uint>>();")]
+    [DataRow("golib's own", "var x = append(default(slice<slice<uint>>), default(slice<uint>));")]
+    public void AContainerThatAGenericFunctionKeepsIsNotRegistered(string shape, string statements)
+    {
+        Assert.AreEqual("", string.Join(", ", RegisteredBy(statements)), shape);
+    }
+
+    private static string[] RegisteredBy(string statements) =>
+        RunOn("lpkg",
+            $$"""
+            partial struct Item { internal nint n; }
+            partial struct Reply { internal nint Code; internal any Data; }
+            partial struct Outer { internal Reply r; internal nint n; }
+            partial struct Embeds { internal partial ref Item Item { get; } internal nint Code; internal any Data; }
+            partial struct Box<T> { internal T V; internal any Data; }
+            partial struct Plain { internal nint Code; internal slice<uint> Data; }
+
+            internal static void put(this ref Item r, any v) { }
+            internal static void puts(this ref Item r, nint n, params Span<any> v) { }
+            internal static void take(this ref Item r, slice<uint> v) { }
+            internal static void own(this ref Item r, any v) { }
+            internal static void own(this ж<Item> r, slice<uint> v) { }
+            internal static void with(this Item r, any v) { }
+            internal static slice<uint> items(this ref Item r) => default;
+
+            partial struct Client<T> { internal @string body; }
+            partial struct Index /*map[@string, slice<uint>]*/;
+            [GoType("[]slice<uint>")] partial struct Rows;
+            partial struct Pair /*[2]slice<uint>*/;
+            partial struct Queue /*chan slice<uint>*/;
+            partial struct Other /*Plain*/;
+
+            internal static void decode<T>() { ж<T> v = default!; any x = v; }
+            internal static void list<T>() { slice<T> v = default; any x = v; }
+            internal static void both<T, U>() { U u = default!; decode<T>(); first(u); }
+            internal static void nested<T>() => decode<slice<T>>();
+            internal static T first<T>(T v) => v;
+            internal static void again<T>(nint n) { if (n == 0) decode<T>(); else again<T>(n - 1); }
+            internal static void get<T>(this Client<T> c) => decode<T>();
+            internal static void fetch<T>(this ref Client<T> c) => decode<T>();
+
+            internal static void Use()
+            {
+                {{statements}}
+            }
+            """, goTargetOS: null, perOSSource: false).registered;
+
     // A variadic func value reflect can hold is called through a trampoline closed over its signature, which Native AOT has
     // only when compiled code names it (golib's GoReflect.VariadicRegistry.cs; the varfunc probe threw NotSupportedException
     // at `reflect.ValueOf(join).Call`, 2026-10-21). The registry names the family of every variadic func type the package

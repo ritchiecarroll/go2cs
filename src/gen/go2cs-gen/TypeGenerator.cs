@@ -1180,7 +1180,7 @@ public class TypeGenerator : ISourceGenerator
 
     // The type definition a [GoType] attribute carries as its first constructor argument, or empty for a
     // plain [GoType].
-    private static string GetTypeDefinition(AttributeSyntax attribute)
+    internal static string GetTypeDefinition(AttributeSyntax attribute)
     {
         (string _, string value)[] arguments = attribute.GetArgumentValues();
 
@@ -1275,7 +1275,7 @@ public class TypeGenerator : ISourceGenerator
     private static string NamedUnderlyingTypeClass(string underlyingName) =>
         TemplateKindTypeClasses.Contains(underlyingName) ? $"named {underlyingName}" : underlyingName;
 
-    private static (string keyTypeName, string valueTypeName) SplitMapTypes(string typeDefinition)
+    internal static (string keyTypeName, string valueTypeName) SplitMapTypes(string typeDefinition)
     {
         string mapTypes = typeDefinition[4..^1];
         int depth = 0;
