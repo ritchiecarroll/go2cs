@@ -639,6 +639,23 @@ Tracked in [#104](https://github.com/ritchiecarroll/go2cs/issues/104).
 <!-- 2026-12-25 (C4, J337): the third case. In 1.26.11.1 two nil array pointers of any lengths were equal, but for the zero
      value beside one that was passed in, which is the regression: 3 of 9,145 random questions. Measured on linux/amd64. -->
 
+## <a id="a-pointer-to-a-variable-of-an-unnamed-func-or-interface-type-does-not-convert-to-the-named-one"></a>A pointer to a variable of an unnamed func or interface type does not convert to a pointer to the named type
+
+With `type F func(int) string` and `v := func(i int) string { … }`, the conversion `(*F)(&v)` stops the C# build with `CS0030`: "Cannot convert
+type 'go.ж<System.Func<nint, go.@string>>' to 'go.ж<go.main_package.F>'". The same holds for `(*q.I)(&v)`, where `I` is an interface type of
+another package and `v` is declared with the unnamed interface type of the same methods. The conversions of the values, `F(v)` and `q.I(v)`,
+build.
+
+**Why.** Both pointers must reach one variable, and in C# the variable is a delegate of one type, or a reference to one interface type. A
+pointer of the other type could read a copy, but a store through it would be lost, so it is refused.
+
+**Workaround.** Declare the variable with the named type, and take its address without a conversion: `var v F = func(i int) string { … }`, then
+`p := &v`. Such a `v` still goes where a `func(int) string` is wanted. `var v q.I = …` does the same for the interface.
+<!-- 2026-12-28 (P5; J566, J567), found with random programs of types without a name in two packages (seeds 5, 6 and 8). CS0030 for both with
+     the go.* 1.26.12.2 packages and with the converter after it. The box ж<T> hands out a ref T to its variable, so a view of another delegate
+     or interface type has nothing to hand out. The workaround and the conversions of the values were run with the 1.26.12.2 packages and
+     print what Go prints. -->
+
 ## <a id="a-pointer-moved-from-an-array-to-the-field-beside-it-cannot-be-read-or-written"></a>A pointer moved from an array to the field beside it cannot be read or written
 
 **Symptom.** For `type T struct { tag byte; arr [4]int; n int }` and `t` a `*T`, Go's
