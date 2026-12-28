@@ -198,6 +198,8 @@ Add-Verdict 'RUN' {
     $pairs = Read-Pairs 'RUN' (Join-Path $work 'bin/Release/net10.0')
     if ($line -notmatch $frame) { return "FAIL (RUN): the go.sort frame has no file:line ($line)" }
     if ($pairs.Count -eq 0 -or $pairs.Matched -ne $pairs.Count) { return "FAIL (RUN): $($pairs.Count - $pairs.Matched) of $($pairs.Count) dependency assemblies lack a matching .pdb" }
+    # Windows on Arm64 has no folder of its own in the packages: it runs the win-x64 one (GO2CS3004).
+    if ($IsWindows -and -not (Test-Path (Join-Path $work "bin/Release/net10.0/runtimes/$portableRid"))) { $portableRid = 'win-x64' }
     $platform = Join-Path $work "bin/Release/net10.0/runtimes/$portableRid/lib/net10.0"
     $pairs = if (Test-Path $platform) { Read-Pairs "RUN runtimes/$portableRid" $platform } else { [pscustomobject]@{ Count = 0; Matched = 0 } }
     if ($pairs.Count -eq 0) { return "FAIL (RUN): no assembly under runtimes/$portableRid, where the platform-split packages' own are" }

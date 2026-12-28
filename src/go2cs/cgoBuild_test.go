@@ -504,6 +504,10 @@ func TestACgoProjectBuiltWithNoTargetTakesItsOwnTargetsStandardLibrary(t *testin
 // (DESIGN-cgo-phase3-marshaling §15, R5's second half; first read on the hosted leg 43335132134). The references take
 // the flavour the library has for the package's operating system. The project's own refusal still names the bindings'
 // own target.
+//
+// Its own build is the same flavour's: the output root's Directory.Build.props names that flavour before the project is
+// read, so a project held to windows/arm64 refused every build of itself (release-smoke 52319774611, J541). It names the
+// bindings' folder, which the layout's globs do not reach there, and refuses a runtime identifier of another architecture.
 func TestACgoProjectHandsItsReferencesATargetTheStandardLibraryIsLaidOutFor(t *testing.T) {
 	for _, arm := range []struct{ target, reference string }{
 		{"windows/amd64", "windows/amd64"},
@@ -526,8 +530,32 @@ func TestACgoProjectHandsItsReferencesATargetTheStandardLibraryIsLaidOutFor(t *t
 			t.Errorf("%s: the project does not hand its references %s:\n%s", arm.target, arm.reference, blocks)
 		}
 
-		if want := "!='" + arm.target + "'\""; !strings.Contains(blocks, want) {
-			t.Errorf("%s: the project's own refusal does not hold it to its bindings' target:\n%s", arm.target, blocks)
+		if want := "!='" + arm.reference + "'\""; !strings.Contains(blocks, want) {
+			t.Errorf("%s: the project's own refusal does not hold it to the target it builds as:\n%s", arm.target, blocks)
+		}
+
+		if want := "bindings were converted for " + arm.target + ", and this build is for "; !strings.Contains(blocks, want) {
+			t.Errorf("%s: the project's own refusal does not name its bindings' target:\n%s", arm.target, blocks)
+		}
+
+		served := arm.target != arm.reference
+
+		for _, line := range []string{
+			"<Compile Include=\"" + goos + "-" + goarch + "/*.cs\" />",
+			"<Error Condition=\"'$(RuntimeIdentifier)'!='' And !$(RuntimeIdentifier.EndsWith('-" + goarch + "'))\"",
+		} {
+			if strings.Contains(blocks, line) != served {
+				t.Errorf("%s: %s is in the project: %v, want %v:\n%s", arm.target, line, !served, served, blocks)
+			}
+		}
+
+		// The layout's own defaults, as a package with an arch folder carries them.
+		defaults := cgoTargetDefaults(platformPropertyBlock+platformArchPropertyBlock+"</Project>", arm.target)
+
+		for _, line := range []string{"<GoTargetOS>" + referenceOS + "</GoTargetOS>", "<GoTargetArch>" + referenceArch + "</GoTargetArch>"} {
+			if !strings.Contains(defaults, line) {
+				t.Errorf("%s: the project's default lacks %s:\n%s", arm.target, line, defaults)
+			}
 		}
 	}
 }
