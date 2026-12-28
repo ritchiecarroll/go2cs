@@ -1,0 +1,40 @@
+<Project>
+  <!--
+    go.lib.trim.targets - Gbtc
+    Copyright © 2026 The go2cs Authors. All rights reserved.
+
+    Use of this source code is governed by an MIT-style license
+    that can be found in the LICENSE file.
+  -->
+
+  <!--
+    KEEP THE go.* ASSEMBLIES WHOLE: GoTrimPackages=false. golib and every go.* assembly carry the mark that lets a
+    trimmer remove what a program does not reach (src/core/Directory.Build.props), so a publish with TrimMode=partial
+    trims them and the .NET framework, and keeps the program's own code and every other library whole. A program that
+    reaches a go.* type or member only by reflection golib cannot see, such as a .NET library that reads one by its name,
+    can set GoTrimPackages=false: each go.* assembly the program references is then a root and is kept whole, and the
+    publish is as large as it was before the mark. Without the property nothing here acts, and a build or `dotnet run`
+    is the same either way.
+
+    TrimmerRootAssembly is the SDK's documented item for this, read by ILLink and by the Native AOT compiler. It names
+    assemblies the program really references: ILLink refuses a root it cannot find, so the list is taken from the
+    resolved references and not written down.
+
+    THREE importers: go.lib.targets (every NuGet consumer of a go.* package), the Directory.Build.targets that
+    `go2cs -recurse` generates (a module conversion in local-reference mode, whose program references golib's project and so
+    never reads buildTransitive) and the repository's src/Directory.Build.targets. The guard property keeps a second
+    import inert.
+  -->
+  <PropertyGroup>
+    <GoLibTrimTargetsImported>true</GoLibTrimTargetsImported>
+  </PropertyGroup>
+
+  <Target Name="_GoKeepPackagesWhole" AfterTargets="ResolveAssemblyReferences"
+          Condition="'$(GoTrimPackages)' == 'false' and '$(PublishTrimmed)' == 'true'">
+    <ItemGroup>
+      <_GoReference Include="@(ReferencePath->'%(Filename)');@(ReferenceDependencyPaths->'%(Filename)')" />
+      <TrimmerRootAssembly Include="@(_GoReference->Distinct())"
+                           Condition="'%(Identity)' == 'golib' or $([System.String]::Copy('%(Identity)').StartsWith('go.'))" />
+    </ItemGroup>
+  </Target>
+</Project>

@@ -452,3 +452,38 @@ func TestRecurseLocalRefsImportTheAotFoldDefault(t *testing.T) {
 		}
 	}
 }
+
+// TestLocalRefsImportTheTrimSwitch: golib and every go.* assembly carry the mark that lets a trimmer remove what a
+// program does not reach (src/core/Directory.Build.props), and GoTrimPackages=false keeps them whole (golib's
+// go.lib.trim.targets). A package consumer reads the switch through go.lib.targets; a local-reference program and the
+// repository's own programs reference golib's PROJECT, so buildTransitive never reaches them and their
+// Directory.Build.targets import the file. A path that loses the import ignores the switch and says nothing.
+func TestLocalRefsImportTheTrimSwitch(t *testing.T) {
+	const want = `<Import Project="$(go2csPath)core/golib/buildTransitive/go.lib.trim.targets"`
+
+	root := t.TempDir()
+
+	NewModuleConverter(Options{go2csPath: filepath.Join(root, "runtime"), recurseOutputRoot: root, recurse: true, targetPlatform: "linux/amd64"}).generateRecurseBuildFiles()
+
+	targets := readGenerated(t, filepath.Join(root, "Directory.Build.targets"))
+
+	if !strings.Contains(targets, want) || !strings.Contains(targets, "'$(GoLibTrimTargetsImported)' != 'true'") {
+		t.Errorf("output-root Directory.Build.targets does not import golib's go.lib.trim.targets under its guard:\n%s", targets)
+	}
+
+	core := filepath.Join("..", "core")
+	golib := filepath.Join(core, "golib")
+
+	for _, check := range []struct{ file, text string }{
+		{filepath.Join(core, "Directory.Build.props"), `<AssemblyMetadata Include="IsTrimmable" Value="True" />`},
+		{filepath.Join(golib, "buildTransitive", "go.lib.trim.targets"), "<GoLibTrimTargetsImported>true</GoLibTrimTargetsImported>"},
+		{filepath.Join(golib, "buildTransitive", "go.lib.trim.targets"), `Condition="'$(GoTrimPackages)' == 'false' and '$(PublishTrimmed)' == 'true'"`},
+		{filepath.Join(golib, "buildTransitive", "go.lib.targets"), `<Import Project="$(MSBuildThisFileDirectory)go.lib.trim.targets" Condition="'$(GoLibTrimTargetsImported)' != 'true'" />`},
+		{filepath.Join(golib, "golib.csproj"), `<None Include="buildTransitive/go.lib.trim.targets" Pack="true" PackagePath="buildTransitive/" />`},
+		{filepath.Join("..", "Directory.Build.targets"), `<Import Project="$(MSBuildThisFileDirectory)core/golib/buildTransitive/go.lib.trim.targets"`},
+	} {
+		if text := readGenerated(t, check.file); !strings.Contains(text, check.text) {
+			t.Errorf("%s lacks %q", check.file, check.text)
+		}
+	}
+}

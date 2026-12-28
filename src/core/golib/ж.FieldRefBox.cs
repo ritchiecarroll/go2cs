@@ -620,9 +620,8 @@ internal interface IFirstFieldView
     // (FieldPlaces.cs). So is that of a field of a view cut over such a field while it was held still.
     private bool NamesHeldField() =>
         OrderTokenIsExact && (IsNativeRootedView
-            ? m_source is golib.IFieldHolder { NumberIsItsPlace: true }
-            : !RuntimeHelpers.IsReferenceOrContainsReferences<T>() && RootHoldsReferences && StorageKind is not PointerStorage.None &&
-              m_source is not INativeIdentity { NativeIdentityOrZero: not 0 });
+            ? NumbersItsPlace(m_source)
+            : !RuntimeHelpers.IsReferenceOrContainsReferences<T>() && IsHeldRoot(m_source) && StorageKind is not PointerStorage.None);
 
     // A REINTERPRET view -- Reinterpret's aliasing kind, whose accessor is ж<TSource>.ReinterpretRef<T> -- is its source's
     // own storage read as another type: `(*U)(unsafe.Pointer(p))` is p's address, so the hop is Go offset 0 whatever the
