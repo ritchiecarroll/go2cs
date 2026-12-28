@@ -190,7 +190,7 @@ Compiling is not the same as running correctly, which is what Phase 4 is for.
      c2591d5b95, read from the Phase 4 progress header of docs/ValidatedTestPackages.md, which carries
      the current figures. -->
 
-## <a id="the-next-two-releases"></a>1.26.12.2, and the release after it {#the-next-two-releases}
+## <a id="the-next-two-releases"></a>1.26.12.2, and the release after it
 <!-- 2026-11-23 .5 docs pass (P1), at master 97cca467a2: rewritten from "The next two releases" (see the provenance
      block at the top). The old section planned 1.26.11.1 and listed the release after it; the 2026-11-14 owner
      rulings it cited are in the 2026-11-15 block above. -->
@@ -410,7 +410,7 @@ and the standard library's async twins add to the size; the plan to close that g
 [the next subsection](#closing-the-native-aot-size-gap).
 A build, `dotnet run` and a publish without Native AOT are not affected.
 
-### <a id="closing-the-native-aot-size-gap"></a>Closing the Native AOT size gap from M:N twins {#closing-the-native-aot-size-gap}
+### <a id="closing-the-native-aot-size-gap"></a>Closing the Native AOT size gap from M:N twins
 
 The converted standard library carries [async twins](AsyncTwins.md): copies of its functions that the M:N scheduler
 runs. A Native AOT publish compiles them even for a program that never opts in to M:N, so its executable is larger
