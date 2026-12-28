@@ -11368,3 +11368,30 @@ among this package's own types.
 <!-- 2026-12-28 (C2), found by github.com/rs/zerolog v1.35.1's own tests (internal/cbor). A program of some twenty such places stops with the published 1.26.12.2
      and 1.26.11.1, linux/amd64; the workaround equals go1.26.12 with both. The cure: src/go2cs/dynamicTypeOperations.go, dynamicStructTypeName. Guard: behavioral row
      ForeignUnnamedStructInterface, fields.go. -->
+
+## <a id="a-shift-of-a-product-or-a-sum-of-numbers-has-another-value-past-int32"></a>With go2cs 1.26.12.2 or earlier, a constant like `4096*15<<16` can have another value beside a uint32, uint or uintptr
+
+**Symptom.** A comparison with the constant has the wrong answer, a `case` with it is not taken, and nothing is said:
+
+```go
+var x uint32 = 0xF0000000
+
+fmt.Println(x == 4096*15<<16) // Go prints true, the converted program false
+```
+
+It needs a constant written with numbers alone, in which a product, a sum, a quotient or a shift is shifted again and some step is
+2147483648 or more. A number shifted by itself, `3 << 30`, is right, and so is an expression that names a constant. Beside a `uint` or a
+`uint64`, and in `return 4096*15<<16`, the C# code does not build instead (`CS0034`, `CS0029`).
+
+**Cause.** The converted code kept the expression as it stands, and C# computes numbers without a type as 32-bit signed ones. A sum or a
+product that does not fit is an error there, but a shift drops the high bits with no message.
+
+**Fix.** Use a go2cs after 1.26.12.2, which writes the value of such a constant.
+
+**Workaround.** Give the constant a name, `const limit = 4096 * 15 << 16`, write the value itself, `0xF0000000`, or give the first number the
+type, `uint32(4096)*15<<16`.
+<!-- 2026-12-28 (P2, J543), found by the tests of github.com/RoaringBitmap/roaring/v2 v2.37.0. The comparison above, a `case` and a uintptr beside
+     (8<<10)<<26 read wrong with the published 1.26.12.2, linux/amd64; the three ways round equal go1.26.12 with it, the named constant in a
+     comparison, a case, a return and beside a uint and a uint64. Random constant expressions beside uint32, uint, uintptr, uint64, int64 and defined
+     types: 5 of 500 silently wrong before the cure, 0 of 2,100 after. The cure: src/go2cs/convBinaryExpr.go, literalStepLosesBitsInInt32
+     (claude/p2-const-shift-past-int32). Guards: the behavioral row ConstSubexprOverflow and TestShiftOfAStepPastInt32Folds. -->
