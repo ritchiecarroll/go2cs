@@ -258,3 +258,4 @@ Each ends with exit 0 and converts all its packages, with both. Versions: client
 - Group 18 at b76344f080: GenTests 1,355; go test the four citation tests and TestCommentParityCensus (two functions hand-written now, renewed at 93f4cabcdf).
 - Group 19 so far: master 3a689eb862, C5 b09fa2a4a8, i9 b21328f9d9 (only DRAFT-news-next.md met: both). Rows to run there: all headers, all that i9 names.
 - Group 17 at 55dda2fd45 complete: GolibTests Failed: 0, Passed: 4585, Skipped: 102. GenTests with i9's branch, 2db762ca35: 1,355 of 1,355.
+- i9 b21328f9d9 at 2db762ca35: golib's tests on headers, registration, trimming, shared code, interfaces, inline arrays 946 passed, 13 skipped; HeaderStoreCommits 105 lines, HeaderReadBack 49, UnsafeWordHeaders 55, InterfaceWordNumbers 148 equal Go; C5's converter tests pass.
