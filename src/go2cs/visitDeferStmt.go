@@ -459,6 +459,11 @@ func (v *Visitor) visitDeferStmt(deferStmt *ast.DeferStmt) {
 
 	if paramCount == 0 && spreadCallee && recvArg != "" && !variadicCallee && packageDeferRecoverMarks[deferStmt] {
 		directCallee = v.deferredFuncValue(deferStmt.Call.Fun, recvArg)
+
+		// The delegate of a defined func type is one of its underlying signature, so that signature's results count.
+		if signature, ok := v.getType(deferStmt.Call.Fun, true).(*types.Signature); ok && directCallee != "" {
+			hasResults = signature.Results().Len() > 0
+		}
 	}
 
 	if paramCount == 0 {

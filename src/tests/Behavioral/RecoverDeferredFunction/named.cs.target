@@ -392,7 +392,7 @@ internal static void cancelled() { GoFrame ᒐ = default; try {
         inner = builtin.recoverChecked();
         return errors.New("x");
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } };
-    defer((c is {} fnᴛ1 ? new Func<error>(fnᴛ1) : null), ref ᒐ, recovers: true);
+    deferᶠ((c is {} fnᴛ1 ? new Func<error>(fnᴛ1) : null), ref ᒐ, recovers: true);
     throw panic("cancel");
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
@@ -401,7 +401,7 @@ internal static void cancelledOther() { GoFrame ᒐ = default; try {
         lit();
         return errors.New("x");
     };
-    defer((c is {} fnᴛ1 ? new Func<error>(fnᴛ1) : null), ref ᒐ, recovers: true);
+    deferᶠ((c is {} fnᴛ1 ? new Func<error>(fnᴛ1) : null), ref ᒐ, recovers: true);
     throw panic("cancel other");
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
