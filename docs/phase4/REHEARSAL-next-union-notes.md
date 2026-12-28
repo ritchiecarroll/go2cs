@@ -1,6 +1,6 @@
 # Notes of the rehearsal of the union after 1.26.12.2
 
-Branch claude/c1-next-union-rehearsal, tip bd501a8382. In merge order: which seats meet, where, what is right. Kept by C1; the real union is COORD's.
+Branch claude/c1-next-union-rehearsal, tip b75d86d759. In merge order: which seats meet, where, what is right. Kept by C1; the real union is COORD's.
 
 # THE REAL UNION MAY NOT GO WITHOUT (as of 28 Dec 15:25)
 | in the union | what is wrong | cure |
@@ -274,3 +274,9 @@ Each ends with exit 0 and converts all its packages, with both. Versions: client
 - R 782291bea5 (65; fixes 65): three pages. J465, 66 and 65 are in one tree at 80b14d6d09.
 - FOUND by reading P4 f0ba503380, older than it: reflect.Value.Pointer and UnsafePointer refuse no wrong kind (Go panics by name), silent; asked COORD at 16:55 whether C1 cures it.
 - R 782291bea5: sync 49, internal/sync 106, sync/atomic 108, unique 27 validate; the disclosure of TestMapClearOneAllocation is orphaned.
+- C5 f069558656, master 04686fde46, C2 8dd97b2f28 (J546; fixes 236), i9 c80a5afc39: clean or pages only.
+- P6 4b38a474ed (67, three forms): i9's trim moved the commit of an interface's two words to InterfaceHeaderShape.Commit (static, with variable and type), which P6's InterfaceCommit was made for: keep i9's, take InterfaceHeaderBox.cs as it is, let InterfaceWordsBox.OnHeaderStore call it, and since the box is a HeaderViewBox set m_read and call Stale() after the commit (and Stale() before a refusal). "InterfaceCommit" leaves golibNamespaceNames.go and pointers.md. closureRepointedParams.go: headerStoredThroughParam OR foreignStructReadThroughParam, boxed only where assigned AND named by a literal.
+- J547 (C1, 6cf16e5296): reflect's Pointer and UnsafePointer refuse as Go; P4's emission is v.PointerPointer(). reflect 451, internal/fmtsort 3, fmt 62, encoding/json 550, hash/maphash 66 validate.
+- Group 19 = 23c4abedfd: rows 2,540 ok, three files renewed at b75d86d759 (NilPointerToReference under P6's rule, SyncTypeFields' project file).
+- Coming: C2's J542 changes 287 forwarder lines in 113 package_info.cs: take ours and run the script C2 names. C2's sentence for the news of 140 (mail 16:58).
+- P2 d5b685500e (J536 branch): isCommittedPointee 2.2 s -> 0.8 s; measure caddy with it.
