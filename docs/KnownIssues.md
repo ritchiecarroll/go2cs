@@ -801,6 +801,48 @@ Tracked in [#70](https://github.com/ritchiecarroll/go2cs/issues/70).
      difference. As Go: both workarounds, the numbers of the two pointers, and a number converted back unchanged from
      &arr[2].y. A walk from the struct's own number in a struct that holds a pointer is as Go too. -->
 
+## <a id="a-weak-pointer-made-from-a-converted-pointer-is-lost-at-once"></a>With go2cs 1.26.12.2 or earlier, a weak pointer, a cleanup or a finalizer over a converted pointer ends too early {#a-weak-pointer-made-from-a-converted-pointer-is-lost-at-once}
+
+**Symptom.** A converted pointer is one that a conversion makes from another: `(*byte)(unsafe.Pointer(p))` and every other
+conversion through `unsafe.Pointer`, `(*[4]int)(s)` from a slice, and `&b[i]` where `b` comes from `unsafe.Slice`. Given to `weak.Make`,
+`runtime.AddCleanup` or `runtime.SetFinalizer`, it stands for the object only as long as the program holds that same pointer:
+
+```go
+p := &rec{name: "x"}
+x, y := (*byte)(unsafe.Pointer(p)), (*byte)(unsafe.Pointer(p))
+fmt.Println(x == y)                       // true, as in Go
+fmt.Println(weak.Make(x) == weak.Make(y)) // Go: true; the converted program: false
+
+s := []int{1, 2, 3, 4}
+runtime.AddCleanup((*[4]int)(s), release, id) // Go: runs when s is gone; the converted program: at the next collection
+```
+
+- Two weak pointers made from equal converted pointers are unequal, so a map or a set keyed by them finds nothing.
+- `Value` of such a weak pointer gives nil after a garbage collection, although the object is in use.
+- The cleanup or the finalizer runs after a garbage collection, although the object is in use. If it closes or frees something, the
+  program goes on with a closed thing.
+
+Nothing reports any of it. The pointer from `new`, `&x` or `&T{}`, the address of a field, and the address of an element of an ordinary
+slice or array are right.
+
+**Workaround.** Give these functions the object's own pointer, `weak.Make(p)`, and convert what `Value` returns. If only the converted
+pointer is at hand, convert it back first: `(*rec)(unsafe.Pointer(x))` is `p` again. For an array made from a slice, or where the type
+of the object is not known, convert once, keep the result in a field beside the object, and use that one pointer each time.
+
+**`go-deadlock`.** `github.com/sasha-s/go-deadlock` keeps the order of locks in a map keyed by such weak pointers. With these releases it
+stops before that, [at its first lock](#a-program-stops-in-goid-get-with-no-implementation-reached-this-compilation), and
+`deadlock.Opts.Disable = true` is the way round there.
+
+**Cause.** go2cs makes a new object for a converted pointer. The weak pointer, cleanup or finalizer was tied to that object, and not to
+the one it points into.
+<!-- 2026-12-28 (P2, J524), found when go-deadlock v0.3.9 no longer stopped (issue 97's work) and then found no wrong order of locks. Measured on
+     linux/amd64, Debug, with the published packages of 1.26.12.2 and 1.26.12.1 beside go run at 1.26.12, 11 forms each: a byte of a
+     struct with and without references and of an array, an array over a slice, a struct over an array, a struct and a string over a
+     slice's header, and an element of unsafe.Slice are unequal, nil after a collection, and cleaned up early; a field, an element and a
+     whole array are right. SetFinalizer the same for two of the forms. The program does not build with 1.26.11.1. A second program has
+     the ways round of this entry, all as Go: the own pointer, one kept view, the view converted back. Golib: weak/pointer.cs and
+     runtime/mfinal.cs hold the box of the pointer, and each conversion makes one. -->
+
 ## <a id="the-number-of-a-go-variable-is-wrong-after-a-garbage-collection"></a>The number of a Go variable, kept as a `uintptr`, is wrong after a garbage collection {#the-number-of-a-go-variable-is-wrong-after-a-garbage-collection}
 
 **Symptom.** `u := uintptr(unsafe.Pointer(&a[3]))`, a garbage collection, then `*(*int)(unsafe.Pointer(u))`, in a Release build:
@@ -858,6 +900,51 @@ Tracked in [#102](https://github.com/ritchiecarroll/go2cs/issues/102).
 <!-- 2026-12-22, P4's census of the shape in golang.org/x/sys/windows/registry and go-winio (x/sys v0.51.0 slices at once).
      Measured with a converted probe at cb4422509e and 4b93b6807c: the same at both, never silent. A window clamped to what is
      there would make p[:] short in silence; arrays over other memory (the next release) can say it. -->
+
+## <a id="a-named-array-in-a-struct-laid-over-bytes-loses-its-name"></a>A field of a named array type loses its name in a struct laid over bytes {#a-named-array-in-a-struct-laid-over-bytes-loses-its-name}
+
+**Symptom.** A program lays a struct over a byte slice, as code for packets and file formats does, and a field of the struct is an array type
+with a name:
+
+```go
+type addr [4]byte
+
+func (a addr) String() string { return fmt.Sprintf("%d.%d.%d.%d", a[0], a[1], a[2], a[3]) }
+
+type header struct {
+	Ver, TTL byte
+	Len      [2]byte
+	Src, Dst addr
+}
+
+h := (*header)(unsafe.Pointer(&b[0]))
+fmt.Println(h.Src) // Go: 10.0.0.1, the converted program: [10 0 0 1]
+```
+
+The program goes on with exit code 0 and no warning. The field's value in an interface is a plain `[4]byte`: `Println` and `%v` do not call
+`String`, `%s` does not print the text, `%T` says `[4]uint8`, `x.(fmt.Stringer)` and `x.(addr)` are false, `==` with an `addr` in an
+interface is false, and `reflect` names no type. `%+v` of the whole struct prints the field the same way. The bytes themselves are right.
+
+A method called on the field, `h.Src.IsZero()` or `h.Len.Set(20)`, does not build (`CS1929`, "'array4<byte>' does not contain a definition
+for ...").
+
+A struct that is not laid over bytes, or whose field is an unnamed `[4]byte`, is not affected.
+
+**Cause.** go2cs keeps the arrays of such a struct in the struct's own memory, so that it has Go's layout. The C# type of such a field holds
+the length and the elements, and not the name.
+
+**Workaround.** Make the named value from the bytes, or from the elements, and use that:
+
+```go
+src := addr(b[4:8]) // or addr{h.Src[0], h.Src[1], h.Src[2], h.Src[3]}
+fmt.Println(src)
+```
+
+Do not copy the field as a whole for it: `src := h.Src` and `copy(src[:], h.Src[:])` make the conversion warn (`GO2CS2009`) and the
+program panic where it lays the struct over the bytes ("cannot read native memory as main.header").
+<!-- 2026-12-28 (C3, J525). Run on linux-x64 beside go1.26.12 with the published converters and packages: the program above prints the wrong
+     line with 1.26.11.1, 1.26.12.1 and 1.26.12.2 (before 1.26.12.2 reflection of such a struct, %+v, panics by name); the list of symptoms, both ways round, a loop over the elements, and the two whole copies
+     with 1.26.12.2; a method on the field (CS1929) with 1.26.11.1 and 1.26.12.2. -->
 
 ## <a id="a-pointer-variable-that-a-windows-call-fills-with-an-address-cannot-be-read"></a>A pointer variable that a Windows call fills with an address cannot be read {#a-pointer-variable-that-a-windows-call-fills-with-an-address-cannot-be-read}
 
@@ -2445,6 +2532,47 @@ Go holds the old one. A `return m["k"], f()` of a function literal does the same
 `x := pick(g, b)` reads `g` after the call in both languages.
 
 Tracked in [#75](https://github.com/ritchiecarroll/go2cs/issues/75).
+
+## <a id="a-method-value-in-an-interface-beside-a-call-can-have-a-later-receiver"></a>With go2cs 1.26.12.2 or earlier, a method value that becomes an interface value beside a call can have a later receiver {#a-method-value-in-an-interface-beside-a-call-can-have-a-later-receiver}
+
+**Symptom.** A statement puts a method value into an `any` or another interface, and a later call in the same statement changes the
+receiver. The converted program's method value holds the changed receiver, where Go's holds the one from before the call. Nothing reports it:
+
+```go
+type counter struct{ n int }
+
+func (c counter) show() string { return fmt.Sprint("n=", c.n) }
+func (c *counter) Inc() int    { c.n++; return c.n }
+
+c := counter{1}
+callbacks := []any{c.show, c.Inc()}
+fmt.Println(callbacks[0].(func() string)()) // Go: n=1, the converted program: n=2
+```
+
+It is the same with `i.show` of an interface variable `i` and `p.show` of a pointer `p` where the later call replaces `i` or `p`. It
+happens in the elements of a slice or a struct literal, in arguments for parameters of an interface type
+(`register(c.show, c.Inc())`), in the results of a `return`, and in `var a, b any = c.show, c.Inc()` and `a, b = c.show, c.Inc()`.
+
+These are right: a parameter, variable or field of a func type, where Go itself takes the later receiver; a statement with no call after the method
+value; and a call that does not change the receiver.
+
+**Cause.** Go's compiler finds the receiver of a method value after the calls of its statement, but it copies a value that becomes an
+interface value at its place among them. go2cs finds the receiver after the calls in both cases.
+
+**Workaround.** Take the method value in a statement of its own first:
+
+```go
+show := c.show
+callbacks := []any{show, c.Inc()} // n=1
+```
+<!-- 2026-12-28 (P5, J527, COORD 20261228T091251Z; found while the four lines of issue 76 were cured). Go 1.26.12, linux/amd64, beside the
+     published 1.26.12.2, Release. A program with each form named above: 11 of its 12 values for an interface type differ, each time with the
+     receiver from after the call; `list(h.c.ptrShow, h.swap())`, a pointer method of a field that is not replaced, is the one that does not.
+     The forms named right and the way round (value, interface, pointer and field receiver) are as in Go. Go prints the same with
+     -gcflags="-N -l". A wider program has 65 lines, of which 47 differ.
+     A map literal can differ in Go itself: in map[string]any{"a": i.show, "b": b.swap()} Go finds the later i where it inlines swap, and
+     the earlier one with -gcflags=-l.
+     The cure waits for the release after 1.26.12.2: claude/p5-i33-nil-receiver-arguments (88814b34bd). -->
 
 ## <a id="a-multiple-assignment-that-panics-can-leave-other-values-than-in-go"></a>An assignment that panics can leave other values than in Go {#a-multiple-assignment-that-panics-can-leave-other-values-than-in-go}
 
@@ -12739,3 +12867,68 @@ Tracked in [#158](https://github.com/ritchiecarroll/go2cs/issues/158).
 <!-- 2026-12-25 (P6): both forms run on linux/amd64 beside go1.26.12 with the converter and packages of 1.26.11.1, and the workaround.
      2026-12-28 (C3, J502 and J521): both forms and the interface form run with the cure as Go does, and fail with the published
      1.26.12.2. Guards: row MethodsWithUnnamedTypes, TestAMethodTakesAnUnnamedInterfaceOfAnotherPackage. -->
+
+## <a id="gjson-getbytes-panics-at-a-string-with-an-escape"></a>With go2cs 1.26.12.2 or earlier, `gjson.GetBytes` panics at a string with an escape {#gjson-getbytes-panics-at-a-string-with-an-escape}
+
+**Symptom.** `gjson.GetBytes` of `github.com/tidwall/gjson` ends the program where the string it finds is written with a backslash, such as
+`"say \"hi\""` or `"a\tb"`:
+
+```text
+panic: go2cs: a gjson.sliceHeader read as a []uint8 names no value that can be built: its capacity, 12, passes the end of
+the array its Data points into
+```
+
+`gjson.GetManyBytes` does the same. Strings without an escape, numbers, objects and lists are right, and so is a string that is read
+out of such an object or list afterwards. With go2cs 1.26.11.1, `GetBytes` panics at every value, with another message.
+
+**Workaround.** Use `gjson.Get(string(b), path)` or `gjson.ParseBytes(b).Get(path)`. Both are right in all these releases.
+
+**Cause.** gjson builds the header of a slice itself, and writes a capacity into it that is larger than the memory behind it. It only
+reads the slice's elements, so Go never uses that number. go2cs refused to build a slice with it. Your own code is concerned when it does
+the same:
+
+```go
+h := sliceHeader{data: unsafe.Pointer(&b[0]), len: 5, cap: 8} // b has 5 bytes
+s := string(*(*[]byte)(unsafe.Pointer(&h)))                  // Go: the 5 bytes; go2cs: the panic
+```
+
+Written over a slice, with `h := (*reflect.SliceHeader)(unsafe.Pointer(&s))` and a store to `h.Cap`, or as a whole header, such a capacity leaves
+`s` as it was, and there is **no message**. Write the capacity that the memory has.
+
+**Fix.** Use the go.* packages after 1.26.12.2. A program that was converted with 1.26.12.1 or 1.26.12.2 needs only the new packages.
+
+Tracked in [#220](https://github.com/ritchiecarroll/go2cs/issues/220).
+<!-- 2026-12-28 (C2, J522), found by gjson v1.22.2's own tests (TestBasic4). A program of twelve calls beside go1.26.12, linux/amd64, with the
+     published tools and packages of 1.26.12.2, 1.26.12.1 (the same five calls panic) and 1.26.11.1 (every GetBytes call panics: "dereference of a
+     managed pointer with no address"). The two workarounds equal Go with all three. golib: HeaderValues.Build, readSlice, which also has the
+     check for memory it views in place. The silent form: SliceHeaderBox.OnHeaderStore holds such words and the variable keeps its slice (s stays
+     empty where Go gives 5 bytes), read with the 1.26.12.2 converter over the repository's golib of that release. -->
+
+## <a id="a-test-variable-with-an-unnamed-struct-of-the-packages-own-type-does-not-build"></a>With go2cs 1.26.12.2 or earlier, a test file's package variable that fills an unnamed struct field does not build {#a-test-variable-with-an-unnamed-struct-of-the-packages-own-type-does-not-build}
+
+**Symptom.** With `-tests`, the test project of a package does not build: `CS1503`, "cannot convert from" a type named `Δtype`. A
+variable at package level in a `_test.go` file holds a struct of the package under test, and its value writes an unnamed struct out:
+
+```go
+// request.go
+type Request struct{ Acting struct{ Token string } }
+
+// request_test.go
+var req = Request{Acting: struct{ Token string }{"a"}} // CS1503
+```
+
+The program and the package itself build; only its tests do not. `golang.org/x/oauth2` has one package of this kind. An unnamed interface
+is concerned in the same way, and so is a field of an unexported struct.
+
+**Cause.** go2cs makes one C# type for the unnamed struct where the package declares it. For the variable it made a second one, because
+it did not know there whether the first is public.
+
+**Fix.** Use a go2cs after 1.26.12.2.
+
+**Workaround.** Let a function build the value: `var req = newRequest()`.
+
+Still so: an exported variable of the test file, `var Seen = struct{ Count int }{1}`, has a type of its own where only an unexported struct of the
+package has that unnamed struct, and is not assignable to its field.
+<!-- 2026-12-28 (C2), found by golang.org/x/oauth2 v0.38.0's own tests (google/internal/stsexchange), with the published 1.26.12.2 on
+     linux/amd64. The cure reads the access of the package's lifts from its package_info.cs (src/go2cs/productionPublicLifts.go).
+     Guard: TestATestVariablesLiteralIsOfProductionsUnnamedType. The workaround was built and run with 1.26.12.2. -->
