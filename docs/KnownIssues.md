@@ -12477,7 +12477,7 @@ Tracked in [#179](https://github.com/ritchiecarroll/go2cs/issues/179).
 
 ## <a id="with-go2cs-126122-or-earlier-a-method-that-takes-or-returns-an-unnamed-struct-or-interface-does-not-convert-or-build"></a>With go2cs 1.26.12.2 or earlier, a method that takes or returns an unnamed struct or interface does not convert or build {#with-go2cs-126122-or-earlier-a-method-that-takes-or-returns-an-unnamed-struct-or-interface-does-not-convert-or-build}
 
-**Symptom.** Three forms of one kind:
+**Symptom.** Four forms of one kind:
 
 ```go
 type Sizer interface {
@@ -12487,21 +12487,24 @@ type Sizer interface {
 b.Each(func(s struct{ R io.Reader }) int { … }) // Each is a method of another package
 
 type Box[T lib.Backend] struct{ V T } // a method of lib.Backend spells an unnamed struct
+
+p := lib.Get() // func Get() Pair[struct{ X int }, int], a generic type of lib
 ```
 
 - The first stops the conversion of the file with [`GO2CS2008`](DiagnosticCodes.md), "strings: negative Repeat count".
 - The second converts, and the C# build stops with `CS1661` or `CS1503`: the caller's struct and the library's are two C# types. A
   function in place of the method builds.
 - The third converts with exit code 0, and `package_info.cs` holds text that is no C#, `«DYNTYPE:…:DYNTYPE»` (`CS1003`).
+- The fourth stops the run with "unresolved dynamic type", or the C# build stops with `CS0029`.
 
 **Cause.** go2cs gives such a type a name in C#, and an importer looks the name up in the package that declares the type. It looked
-at functions, variables and types there, and not at methods.
+at functions, variables and types there, and neither at methods nor at the arguments of a generic type.
 
 **Fixed in the release after 1.26.12.2.** What cannot be named in `package_info.cs` ends the run with an error, as in every other file.
 
 **Workaround on 1.26.12.2 or earlier.** Give the struct or the interface a name in its package.
 <!-- 2026-12-27 (C3, J502, found by P3 in the third form). Run on linux-x64 beside go1.26.12 with the released converter and packages of
-     1.26.12.1: all three as described. Guards: row MethodsWithUnnamedTypes, TestAWitnessNamesTheLiftOfAForeignMethod. -->
+     1.26.12.1: all three as described. 2026-12-28 (C3): the fourth with the published 1.26.12.2. Guards: row MethodsWithUnnamedTypes, TestAWitnessNamesTheLiftOfAForeignMethod. -->
 
 ## <a id="unique-make-takes-a-value-that-go-cannot-hash-and-slows-down-with-each-new-one"></a>With go2cs 1.26.12.2 or earlier, `unique.Make` takes a value that Go cannot hash, and slows down with each new one {#unique-make-takes-a-value-that-go-cannot-hash-and-slows-down-with-each-new-one}
 

@@ -69,6 +69,29 @@ internal static partial nint Nest⁔(/*this*/ ref Impl i, Backend_xᴛ1 x) {
     return x.In(new List(new nint[]{1, 2, 3}.slice())).Len();
 }
 
+partial struct Pair<A, B> {
+    public A ΔA;
+    public B ΔB;
+}
+
+internal static A First⁔<A, B>(/*this*/ Pair<A, B> p) { return p.ΔA.ΔCopy(); }
+
+partial struct Table {
+    public ж<Pair<NewTable_type, map<@string, NewTable_type>>> P;
+}
+
+public partial struct NewTable_type /*dyn*/ {
+    public nint X;
+}
+
+public static Table NewTable() {
+    return new Table(Ꮡ(new Pair<NewTable_type, map<@string, NewTable_type>>(new NewTable_type(3), new map<@string, NewTable_type>{["k"] = new(4)})));
+}
+public static slice<Pair<NewTable_type, Backend_x>> Pairs() {
+    return [new(new NewTable_type(1), new List(new nint[]{1, 2}.slice()))];
+}
+public static nint Take(Pair<NewTable_type, nint> p) { return p.ΔA.X + p.ΔB; }
+
 partial struct List /*[]nint*/;
 
 internal static nint Len⁔(/*this*/ List l) { return len(l); }

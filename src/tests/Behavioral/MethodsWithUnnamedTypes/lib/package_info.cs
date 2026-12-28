@@ -36,6 +36,7 @@ using System.Runtime.CompilerServices;
 [assembly: GoDynamicTypeLift("7374727563747b4b20696e747d", "Backend_m")]
 [assembly: GoDynamicTypeLift("7374727563747b4e20696e747d", "Backend_r")]
 [assembly: GoDynamicTypeLift("7374727563747b5720696f2e5772697465723b20462066756e6328696f2e57726974657229206572726f727d", "Each_f")]
+[assembly: GoDynamicTypeLift("7374727563747b5820696e747d", "NewTable_type")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -61,7 +62,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("lib.go", "lib.cs", "ACky0oiGgKSClKKClJSIlIbKgoI=", "33-33:1")]
+[assembly: GoPositionMap("lib.go", "lib.cs", "ACky0oiGgKSClKKClJSIlIYABxIACQyClIKUuIKC", "33-33:1")]
 // </GoSourcePositionMaps>
 
 namespace go.MethodsWithUnnamedTypes;
@@ -88,6 +89,9 @@ public static partial class lib_package
     public partial struct Each_f {}
     public partial struct Impl {}
     public partial struct List {}
+    public partial struct NewTable_type {}
+    [GoValueClone("ΔA", "ΔB")] public partial struct Pair<A, B> {}
+    public partial struct Table {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -110,6 +114,7 @@ public static partial class lib_package
 // <MethodHolders>
 [GoMethodHost(typeof(lib_package.Impl)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛImpl;
 [GoMethodHost(typeof(lib_package.List)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛList;
+[GoMethodHost(typeof(lib_package.Pair<,>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛPair;
 // </MethodHolders>
 
 // A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
@@ -129,5 +134,8 @@ partial class libᴛList {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Len(this List l) => lib_package.Len⁔(l);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Cap(this List l) => lib_package.Cap⁔(l);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static Backend_x In(this List l, Backend_x y) => lib_package.In⁔(l, y);
+}
+partial class libᴛPair {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static A First<A, B>(this Pair<A, B> p) => lib_package.First⁔<A, B>(p);
 }
 // </MethodForwarders>
