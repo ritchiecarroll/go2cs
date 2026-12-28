@@ -938,6 +938,7 @@
     <Project Path="tests/Behavioral/RecoverAcrossPackages/lib/RecoverAcrossPackages.lib.csproj" />
     <Project Path="tests/Behavioral/RecoverDeferredFunction/RecoverDeferredFunction.csproj" />
     <Project Path="tests/Behavioral/RecoverWithoutRuntime/RecoverWithoutRuntime.csproj" />
+    <Project Path="tests/Behavioral/ReflectAddressKeepsStorage/ReflectAddressKeepsStorage.csproj" />
     <Project Path="tests/Behavioral/ReflectArrayOverSlice/ReflectArrayOverSlice.csproj" />
     <Project Path="tests/Behavioral/ReflectCopyArrayElements/ReflectCopyArrayElements.csproj" />
     <Project Path="tests/Behavioral/ReflectDefinedArraySlices/ReflectDefinedArraySlices.csproj" />

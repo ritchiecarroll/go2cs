@@ -4033,6 +4033,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckRefPrimaryFieldReceiver() => CheckTarget("RefPrimaryFieldReceiver");
 
     [TestMethod]
+    public void CheckReflectAddressKeepsStorage() => CheckTarget("ReflectAddressKeepsStorage");
+
+    [TestMethod]
     public void CheckReflectArrayDimsCarriers() => CheckTarget("ReflectArrayDimsCarriers");
 
     [TestMethod]
