@@ -1480,6 +1480,12 @@ public class ImplementGenerator : ISourceGenerator
                     }
                 }
 
+                // `m_box.Value(...)` on a pointer to a func type calls the func: Value is a property of ж<T>, and C# calls a
+                // property whose type is a delegate. The converter marks a method Value where its receiver is the pointer;
+                // one declared on the func type itself keeps its name, and is called on the func.
+                if (structType.TypeKind == TypeKind.Delegate && !forwardStaticCalls.ContainsKey("Value"))
+                    forwardReceivers["Value"] = $"{ValueMethodRecvCall("Value")}.Value";
+
                 // Interface members with NO struct method forward through a single embedded-pointer
                 // hop, mirroring the value-form template (Go method promotion through `*abi.Type`).
                 if (embedHops.Count == 1)
@@ -3244,7 +3250,7 @@ public class ImplementGenerator : ISourceGenerator
                 string arguments = string.Join(", ", method.Parameters.Select((parameter, index) => MarshalAcrossProxy(SafeParameterName(parameter.Name, index), parameter.Type, forms, false, true, 0)));
 
                 string call = foreignPromotions.Find(elementType, MemberOverBox(context.Compilation, elementType, interfaceDef, method), packageNamespace, packageClassName)
-                    ?.Text("m_box", isBox: true, open: false, arguments) ?? $"{ProxyReceiver(context.Compilation, elementType, method, "m_box")}.{methodName}({arguments})";
+                    ?.Text("m_box", isBox: true, open: false, arguments) ?? $"{BoxMethodCall(ProxyReceiver(context.Compilation, elementType, method, "m_box"), elementType, method.Name, context.Compilation.Assembly)}({arguments})";
 
                 methods.Append($"{returnType} {declaringRef}.{methodName}({parameters}) => {(method.ReturnsVoid ? call : MarshalAcrossProxy(call, method.ReturnType, forms, true, true, 0))};");
             }
@@ -3616,7 +3622,7 @@ public class ImplementGenerator : ISourceGenerator
             string? call = member is null ? null : foreignPromotions.Find(elementType, MemberOverBox(context.Compilation, elementType, interfaceDef, member), packageNamespace, packageClassName)
                 ?.Text("recv", isBox: true, open: false, arguments);
 
-            bindings.Append($"{proxyRef}.{slot.Name} = static ({parameters}) => {call ?? $"{receiver}.{EscapeCsKeyword(memberName)}({arguments})"};");
+            bindings.Append($"{proxyRef}.{slot.Name} = static ({parameters}) => {call ?? $"{BoxMethodCall(receiver, elementType, memberName, context.Compilation.Assembly)}({arguments})"};");
         }
 
         // Each lambda calls the element's box extension methods, declared in the element's package class: bring that
@@ -4630,6 +4636,16 @@ public class ImplementGenerator : ISourceGenerator
             return marked;
 
         return depth;
+    }
+
+    // The call of elementType's Go method named member on box, a pointer to it, up to its arguments. On a pointer to a func
+    // type `box.Value(...)` calls the func: Value is a property of ж<T>, and C# calls a property whose type is a delegate.
+    // A method Value that the converter did not mark is one the func type itself declares, and is called on the func.
+    private static string BoxMethodCall(string box, ITypeSymbol elementType, string member, IAssemblySymbol current)
+    {
+        string name = EscapeCsKeyword(DelegateForwardName(elementType, member, current) ?? member);
+
+        return name == "Value" && elementType.TypeKind == TypeKind.Delegate ? $"(~{box}).{name}" : $"{box}.{name}";
     }
 
     // The marked name a forward to structType's Go method named member must call, where Go selects a func type's method

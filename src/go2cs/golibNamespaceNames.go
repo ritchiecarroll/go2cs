@@ -463,3 +463,33 @@ var golibBuiltinMembers = nameSet(
 	"ꓸꓸꓸ",
 	"ꟷ",
 )
+
+// golibPointerMembers holds what golib declares for its pointer type ж. First, the public instance members that a
+// call without type arguments binds: its methods, and its properties of the type it points to, which C# calls
+// where that is a func type. C# takes such a member before any extension method, and a Go method is an extension
+// method. Second, golib's own extension methods over any pointer, which emitted code calls (DerefOrNull) and a Go
+// method of the same name would take the call of. So a Go name on this list is reserved (identifierNaming.go).
+var golibPointerMembers = nameSet(
+	"CompareExchangePointerWord",
+	"DerefOrNil",
+	"DerefOrNull",
+	"Equals",
+	"ExchangePointerWord",
+	"GetHashCode",
+	"GetType",
+	"GoValue",
+	"IsOrderTokenAt",
+	"IsPinnedAt",
+	"OnHeaderStore",
+	"OrTypedNil",
+	"OrTypedNilKeyDims",
+	"PrintPointer",
+	"ReadPointerWord",
+	"Reinterpret",
+	"ReinterpretOtherLengths",
+	"ReinterpretUnaliased",
+	"ToString",
+	"Value",
+	"ValueSlot",
+	"nilcheck",
+)

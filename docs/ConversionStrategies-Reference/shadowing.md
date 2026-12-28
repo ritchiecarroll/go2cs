@@ -1228,6 +1228,26 @@ public static partial @string ΔInvoke(this Handler h, @string s) { return "["u8
 
 Only a method declared on a func type is renamed. The same name on a struct, and an interface's own `Invoke`, keep their spelling, and the generated adapters forward the interface's `Invoke` to the func type's `ΔInvoke`, through an embedded field too. Reflection still reports the Go name, and so do `runtime.Caller`, `runtime.FuncForPC` and a traceback, for these and for any other function or type the converter renamed (`ΔToString`, `ΔMain`). (Guarded by the `DelegateNames` behavioral test. GenTests' `SystemDelegateMemberNamesTests` compares the list of names with the framework's own members, and `DelegateMethodForwardTests` covers the adapters.) <!-- 2026-12-21, COORD order 221645Z item 2 (P2, claude/p2-delegate-names): delegateMemberNames/getMethodName in identifierNaming.go, Common.IsDelegateMemberName in go2cs-gen. `ReferenceEquals`, the one member of System.Object the reserved list lacked, joined it in the same change. -->
 
+## A method named like a member of golib's pointer type takes the `Δ`
+
+A Go pointer is golib's `ж<T>`, which has public members of its own, and a Go method is an extension method. C# takes the member first, so `p.GoValue()` ran `ж<T>.GoValue` and never the Go method, with no diagnostic. The names of those members are reserved, for every Go declaration, as `ToString` is:
+
+<!-- source: src/tests/Behavioral/ReservedNameShadows/pointermembers.cs.target:216 -->
+```csharp
+    fmt.Println("local:", p.ΔGoValue(), p.ΔIsPinnedAt(7), p.ΔIsOrderTokenAt(7), p.ΔReadPointerWord());
+```
+
+The converter reads the names from `golibPointerMembers` (`src/go2cs/golibNamespaceNames.go`), which GolibTests' `GolibNamespaceNamesTests` writes from golib's own assembly: the public instance methods without a type parameter, the properties of the type pointed to, and golib's own extension methods over a pointer to any type. The last are not taken before a Go method but after it, and converted code calls them itself: with a Go method `DerefOrNull`, the converted code's own `Ꮡt.DerefOrNull()` reached the Go method. A method with a type parameter of its own (`of`, `at`, `field`) is not listed, since no Go call gives C# that type, and C# goes on to the Go method.
+
+`Value` is on the list and is not reserved, because it is a property, and C# passes over a property in a call unless its type is a delegate. Only a pointer to a func type therefore hides a method `Value`, and there `p.Value()` ran the func that `p` points to. Such a method is renamed where its receiver is the pointer. One declared on the func type itself is called on the func and keeps its name, as `expvar.Func`'s does. Where generated code holds the pointer (an interface over it, or a type argument), it calls such a method on `(~p)`, the func:
+
+<!-- source: src/tests/Behavioral/ReservedNameShadows/pointermembers.cs.target:69 -->
+```csharp
+internal static partial @string Value(this plain p) { return "plain Value of "u8 + p(); }
+```
+
+(Guarded by the `ReservedNameShadows` behavioral test and `GolibNamespaceNamesTests`.) <!-- 2026-12-28, J509 (P5, on P3's finding). GoValue came with the value decode of 2026-11-15 (B2); a local pointer's call has been wrong since. -->
+
 ## A Go name spelled with a go2cs marker letter refuses its package
 
 go2cs and go2cs-gen name what they generate with marker letters: `Ꮡx` (the address of `x`), `ᴛ1` (a temporary),
