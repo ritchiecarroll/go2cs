@@ -63,7 +63,7 @@ internal static (E, S) byKind<S, E, I>(S s, I i)
     where S : /* ~[]E */ ISlice<E>, ISupportMake<S>, ISliceWrap<S, E>, new()
     where I : /* ~int64 | ~uint8 | ~uint64 */ IAdditionOperators<I, I, I>, ISubtractionOperators<I, I, I>, IMultiplyOperators<I, I, I>, IDivisionOperators<I, I, I>, IIncrementOperators<I>, IDecrementOperators<I>, IUnaryNegationOperators<I, I>, IModulusOperators<I, I, I>, IBitwiseOperators<I, I, I>, IShiftOperators<I, int, I>, IEqualityOperators<I, I, bool>, IComparisonOperators<I, I, bool>, new()
 {
-    return (s[(nint)(builtin.ConvertToUInt64<I>(i))].ΔCopy(), builtin.subslice<S, E>(s, global::go.golib.SliceBound.Of(i)));
+    return (s[global::go.golib.SliceBound.Index(i)].ΔCopy(), builtin.subslice<S, E>(s, global::go.golib.SliceBound.Of(i)));
 }
 
 internal static (E, E) @fixed<A, E>(A a, uint64 i, int64 j)
@@ -270,7 +270,6 @@ internal static (table<K, V>, slice<map<K, V>>) tabled<M, K, V>(M m)
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 private static readonly @string abcdefˢ = "abcdef"u8;
-private static readonly @string abcˢ = "abc"u8;
 
 internal static void main() {
     var seven = slice<nint>([10, 11, 12, 13, 14, 15, 16]);
@@ -341,6 +340,8 @@ internal static void main() {
 
     var (none, _) = tabled<counts, @string, nint>((counts)default);
     fmt.Println(none.m == nil, keep<names, @string>((names)default).v == nil, keep<names, @string>(new names(new @string[]{}.slice())).v == nil);
+
+    indexes();
 }
 
 } // end main_package
