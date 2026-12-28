@@ -264,3 +264,5 @@ Each ends with exit 0 and converts all its packages, with both. Versions: client
 - H f02dbd330f (162, the rest): EscapeRegistryGenerator.Reach: both registrations of a func (variadic, FuncMethodSourceGenerator) under !open. The page entry of the generic decode: H's Fix text with "1.26.12.2 or earlier".
 - C3 5ff8919524 (J530, first half; fixes 234): the entry on the store of nil stands on master too, C3's is the longer one, keep one. e561ac22b1 follows after COORD's word.
 - R bb04f0062f: sync's own tests validate, 48; AtomicValues equal.
+- WAITING: i9 c80a5afc39 (ilc in a container with little memory), on top of the trim, after COORD's word.
+- Group 18 at b76344f080: rows 2,535 ok, none changed; H f02dbd330f on the tip: GenTests 1,368 of 1,368.
