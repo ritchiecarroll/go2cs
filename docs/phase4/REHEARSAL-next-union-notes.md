@@ -1,6 +1,6 @@
 # Notes of the rehearsal of the union after 1.26.12.2
 
-Branch claude/c1-next-union-rehearsal, tip 37b96d090b. In merge order: which seats meet, where, what is right. Kept by C1; the real union is COORD's.
+Branch claude/c1-next-union-rehearsal, tip 7f9cbc26fb. In merge order: which seats meet, where, what is right. Kept by C1; the real union is COORD's.
 
 # THE REAL UNION MAY NOT GO WITHOUT (as of 28 Dec 14:15; still open: J253 with P2's list; C4's 73 with the equality of types, not in; P6 b9bd82fcaa; C3's J530, not in; P5's J537)
 | in the union | what is wrong | cure |
@@ -230,3 +230,7 @@ Each ends with exit 0 and converts all its packages, with both. Versions: client
 - P6 b9bd82fcaa: clean beside J524. OPEN (COORD 14:27, must fix): uintptr(&o.Rows) - uintptr(&o) is a huge number on the union, 0 in Go and 1.26.12.2; P6 has it.
 - i9 b21328f9d9 (trim and J514 on 55dda2fd45): dry merge on 37b96d090b clean; waits for COORD, proposed first of group 19. Re-cite after it.
 - COORD 14:32: i9 b21328f9d9 is taken, after its runs; if a seat moves the generic pointer classes (P6 next, G J531) much, i9 goes in before it.
+- master 176f855f8e. C3 c33c04d69c (J525): slices-and-arrays.md keeps P6's paragraph and C3's.
+- caddy's extra time, processor seconds of one conversion: 1.26.12.2 204, group 6 (r12) 214, group 12 (r17) 206, group 15 (r21) 203: it came AFTER group 15.
+- WAITING: P6 1010f70f85 (70 in part, J526, on 73a99b3765). P6's words for the join (14:42): ж.StringHeaderBox.cs takes P6's NumberFor, DataBox and the comment above s_dataIsNumber, and the comment on P2's IsCurrent() loses the copies; ж.FromNumber keeps both this and b9bd82fcaa (resolveBeside first, then the panic). ComputedNumberTests.AtTheEndItIsAPointerToNoElement and InlineElementPlaceTests must both pass.
+- KnownIssues.md: the entry on the lost recover stands twice at 335d557c4d; it goes with P1's join (d965aec6da's lane), else take it out by hand (COORD 14:40).
