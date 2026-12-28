@@ -589,6 +589,7 @@ $flavorConfig = Join-Path $flavorDir 'nuget.config'
 [System.IO.File]::WriteAllText($flavorConfig, (Get-NugetgoRestoreConfig -Feed $Feed -LocalClosure $LocalClosure), (New-Object System.Text.UTF8Encoding($false)))
 $flavorAssemblies = @{}
 $flavorRefs = @{}   # -Cgo: each flavor's reference assemblies, by file name; lib/ takes the reference flavor's
+$flavorNatives = @{}   # -Cgo: each flavor's native libraries, built from the module's own C, by file name; runtimes/<rid>/native/ takes them
 $flavorPdbs = New-Object System.Collections.Generic.List[string]
 $isolated = Join-Path $Scratch 'nuget-packages'
 New-Item -ItemType Directory -Force $isolated | Out-Null
@@ -612,6 +613,9 @@ try {
                 $refPath = (& dotnet msbuild $p.FullName -getProperty:TargetRefPath -p:Configuration=Release | Out-String).Trim()
                 if (-not $refPath -or -not (Test-Path -LiteralPath $refPath -PathType Leaf)) { throw "the $flavor flavor of $($p.Name) built no reference assembly at '$refPath' (a -Cgo pack's lib/ is reference assemblies)" }
                 $flavorRefs[$flavor][(Split-Path -Leaf $targetPath)] = [System.IO.File]::ReadAllBytes($refPath)
+                if (-not $flavorNatives.Contains($flavor)) { $flavorNatives[$flavor] = @{} }
+                $sideLibraries = Get-NugetgoCgoSideLibraries -ProjectFile $p.FullName
+                foreach ($name in $sideLibraries.Keys) { $flavorNatives[$flavor][$name] = [System.IO.File]::ReadAllBytes($sideLibraries[$name]) }
             }
             $flavorPdbs.Add([System.IO.Path]::ChangeExtension($targetPath, '.pdb'))
         }
@@ -629,7 +633,7 @@ if ($Cgo) {
 }
 # A cgo package's C binding is per target, so a -Cgo pack is RID-specific whatever the material check reads.
 $ridSpecific = $flavorDecision.RidSpecific -or $Cgo
-$layoutArgs = if ($Cgo) { @{ RidFlavors = $ridFlavors; LibAssemblies = $flavorRefs[(Get-NugetgoReferenceFlavor)] } } else { @{} }
+$layoutArgs = if ($Cgo) { @{ RidFlavors = $ridFlavors; LibAssemblies = $flavorRefs[(Get-NugetgoReferenceFlavor)]; Natives = $flavorNatives } } else { @{} }
 # Third-party requires, per TFM: the union of every flavor's (COORD ruling 2026-10-12). A neutral package's flavors agree,
 # so for one the union is -RecurseRoot's own list.
 $flavorRequires = @{}
@@ -868,7 +872,7 @@ try {
     New-Item -ItemType Directory -Force $libDir | Out-Null
     $libFiles = @($zip.Entries | Where-Object { $_.FullName -like 'lib/*.dll' } | ForEach-Object {
         $out = Join-Path $libDir $_.Name; [System.IO.Compression.ZipFileExtensions]::ExtractToFile($_, $out, $true); $out })
-    $runtimeFiles = @($zip.Entries | Where-Object { $_.FullName -like 'runtimes/*.dll' } | ForEach-Object {
+    $runtimeFiles = @($zip.Entries | Where-Object { $_.FullName -like 'runtimes/*/lib/*.dll' } | ForEach-Object {
         $out = Join-Path $libDir ($_.FullName -replace '[\\/]', '_'); [System.IO.Compression.ZipFileExtensions]::ExtractToFile($_, $out, $true); $out })
 }
 finally { $zip.Dispose() }
@@ -945,6 +949,9 @@ if ($Cgo) {
     if ($surface.Compared -ne $expectedSurface) { $cgoReasons.Add("R7 compared $($surface.Compared) of $expectedSurface assemblies") }
     if ($cgoReasons.Count) { Remove-Item -LiteralPath $nupkg; throw "REFUSED: the -Cgo pack -- $($cgoReasons -join '; ')" }
     Write-Host "    cgo: lib/ reference assemblies only; build/ and buildTransitive/$($id.Id).targets packed; R7 clean, $($surface.Compared) assemblies compared with lib/"
+    foreach ($rid in $ridFlavors.Keys) { foreach ($name in @($flavorNatives[$ridFlavors[$rid]].Keys | Sort-Object)) {
+        $bytes = $flavorNatives[$ridFlavors[$rid]][$name]; $sha = [System.Security.Cryptography.SHA256]::Create()
+        try { Write-Host "    native: runtimes/$rid/native/$name  $($bytes.Length) bytes  sha256 $(-join ($sha.ComputeHash($bytes) | ForEach-Object { $_.ToString('x2') }))" } finally { $sha.Dispose() } } }
 }
 if (@($entries | Where-Object { $_ -like 'lib/*.dll' }).Count -ne $libraries.Count) { throw "lib/ carries $(@($entries | Where-Object { $_ -like 'lib/*.dll' }).Count) assemblies for $($libraries.Count) packages" }
 # Each assembly's copyright and company, read from the dll taken back OUT of the nupkg: its version resource, the
