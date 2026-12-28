@@ -543,6 +543,15 @@ func publicizeSharedAnonTypes(t types.Type, pkg *types.Package, shared map[strin
 // (publicMemberLiftAccess). It runs after collectPublicizedTypes, which knows the unexported types that are public. A
 // `_test.go` file's declarations are left out: production is converted without them.
 func collectPublicMemberAnonTypes(pkg *types.Package, fset *token.FileSet) {
+	public, generic := publicMemberAnonTypes(pkg, func(obj types.Object) bool { return !isTestFileObject(fset, obj) })
+
+	packageLock.Lock()
+	packagePublicMemberAnonTypes, packagePublicMemberGenericStructs = public, generic
+	packageLock.Unlock()
+}
+
+// publicMemberAnonTypes returns the types collectPublicMemberAnonTypes records, for the declarations that include takes.
+func publicMemberAnonTypes(pkg *types.Package, include func(types.Object) bool) (*typeutil.Map, map[string]bool) {
 	public := new(typeutil.Map)
 	generic := map[string]bool{}
 	seen := map[types.Type]bool{}
@@ -651,14 +660,12 @@ func collectPublicMemberAnonTypes(pkg *types.Package, fset *token.FileSet) {
 	for _, name := range pkg.Scope().Names() {
 		obj := pkg.Scope().Lookup(name)
 
-		if (obj.Exported() || packagePublicizedTypes[obj]) && !isTestFileObject(fset, obj) {
+		if (obj.Exported() || packagePublicizedTypes[obj]) && include(obj) {
 			visit(obj.Type())
 		}
 	}
 
-	packageLock.Lock()
-	packagePublicMemberAnonTypes, packagePublicMemberGenericStructs = public, generic
-	packageLock.Unlock()
+	return public, generic
 }
 
 // publicMemberLiftAccess returns the access of the lift liftName, which declares the anonymous type t for the whole

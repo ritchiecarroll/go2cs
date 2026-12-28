@@ -231,7 +231,7 @@ func (v *Visitor) visitInterfaceType(interfaceType *ast.InterfaceType, identType
 		if signatureType := v.getType(interfaceType, false); signatureType != nil && len(capturedTypeParams) == 0 && !declared && !witnessLift {
 			signature := liftSignature(signatureType)
 			existing := lookupDynamicTypeName(signature)
-			admissible := existing != "" && (v.inFunction || !liftNameNeedsPublicType(name) || liftDeclaredPublic(existing) || noPublicMemberNames(signatureType))
+			admissible := existing != "" && (v.inFunction || !liftNameNeedsPublicType(name) || liftDeclaredPublic(existing) || noPublicMemberNames(signatureType) || v.noTestDeclarationNames(signatureType))
 
 			// The PRODUCTION-registry arm carries an accessibility question the same-pass arm above
 			// cannot have: its candidate may live in ANOTHER assembly, and this arm emits no
@@ -249,7 +249,7 @@ func (v *Visitor) visitInterfaceType(interfaceType *ast.InterfaceType, identType
 			if existing == "" {
 				existing = lookupProductionDynamicTypeName(signature)
 				admissible = productionLiftReuseReachable(existing, v.options) &&
-					(v.inFunction || !liftNameNeedsPublicType(name))
+					(v.inFunction || !liftNameNeedsPublicType(name) || v.productionLiftFitsLiteral(signature, signatureType))
 			}
 
 			// An IMPORTED package's public lift of an identical interface (importedIdenticalInterfaceLift), the twin of
