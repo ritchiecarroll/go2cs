@@ -72,7 +72,10 @@
       <_GoMissingReference Include="@(_GoLibraryReference)"
                            Condition="'%(_GoLibraryReference.DestinationSubDirectory)' != '' and $([System.String]::new('%(_GoLibraryReference.Filename)%(_GoLibraryReference.Extension)').EndsWith('.resources.dll'))"
                            KeepDuplicates="false" KeepMetadata="DestinationSubDirectory;OriginalItemSpec" CopyLocal="true" />
-      <_GoMissingReference Remove="@(ReferenceCopyLocalPaths)" MatchOnMetadata="DestinationSubDirectory;Filename;Extension" MatchOnMetadataOptions="PathLike" />
+      <!-- By one piece of metadata, not by the three it is made of: a match on several fails where one of them is empty. -->
+      <_GoReferenceTaken Include="@(ReferenceCopyLocalPaths)" GoPlace="%(ReferenceCopyLocalPaths.DestinationSubDirectory)%(ReferenceCopyLocalPaths.Filename)%(ReferenceCopyLocalPaths.Extension)" />
+      <_GoMissingReference GoPlace="%(_GoMissingReference.DestinationSubDirectory)%(_GoMissingReference.Filename)%(_GoMissingReference.Extension)" />
+      <_GoMissingReference Remove="@(_GoReferenceTaken)" MatchOnMetadata="GoPlace" MatchOnMetadataOptions="CaseInsensitive" />
       <ReferenceCopyLocalPaths Include="@(_GoMissingReference)" />
       <ReferenceDependencyPaths Include="@(_GoMissingReference)" Condition="'%(Extension)' == '.dll' and '%(_GoMissingReference.DestinationSubDirectory)' == ''" />
       <ReferenceSatellitePaths Include="@(_GoMissingReference)" Condition="'%(_GoMissingReference.DestinationSubDirectory)' != ''" />
