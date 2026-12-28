@@ -2503,6 +2503,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckMapCommaOkArrayCopy() => CheckTarget("MapCommaOkArrayCopy");
 
     [TestMethod]
+    public void CheckMapDeleteConstantKey() => CheckTarget("MapDeleteConstantKey");
+
+    [TestMethod]
     public void CheckMapIndexShiftCount() => CheckTarget("MapIndexShiftCount");
 
     [TestMethod]
