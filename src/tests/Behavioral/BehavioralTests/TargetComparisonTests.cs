@@ -1252,6 +1252,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckEscapedParamDerefInLambda() => CheckTarget("EscapedParamDerefInLambda");
 
     [TestMethod]
+    public void CheckExecBesideSignals() => CheckTarget("ExecBesideSignals");
+
+    [TestMethod]
     public void CheckExplicitAddressReceiverWrites() => CheckTarget("ExplicitAddressReceiverWrites");
 
     [TestMethod]

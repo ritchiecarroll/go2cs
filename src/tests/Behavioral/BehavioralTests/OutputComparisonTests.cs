@@ -1223,6 +1223,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckEscapedParamDerefInLambda() => CheckTarget("EscapedParamDerefInLambda");
 
     [TestMethod]
+    public void CheckExecBesideSignals() => CheckTarget("ExecBesideSignals");
+
+    [TestMethod]
     public void CheckExplicitAddressReceiverWrites() => CheckTarget("ExplicitAddressReceiverWrites");
 
     [TestMethod]
