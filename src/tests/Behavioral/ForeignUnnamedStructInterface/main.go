@@ -129,4 +129,6 @@ func main() {
 	d.Part = nil
 	k = d.Part
 	fmt.Println("nil pointer", k == nil, any(k) == nil)
+
+	fields()
 }
