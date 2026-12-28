@@ -121,7 +121,7 @@ go2cs -recurse=nuget . ../out 2>&1 | Select-Object -Last 6; "PROBE convert exit 
 Set-Location ../out
 $p = Get-ChildItem -Recurse -Filter *.csproj | Where-Object { (Get-Content $_ -Raw) -match '<OutputType>Exe' } | Select-Object -First 1; "PROBE project $($p.Name)"
 function Arm($label, $dir) {
-    $exe = Get-ChildItem $dir -Recurse -Filter *.exe | Select-Object -First 1
+    $exe = Get-ChildItem $dir -Recurse -Filter *.exe | Where-Object Name -ne 'createdump.exe' | Select-Object -First 1
     & $exe.FullName > ../cs.txt 2> ../cs.err; $x = $LASTEXITCODE
     $d = Compare-Object (Get-Content ../go.txt) (Get-Content ../cs.txt)
     "PROBE RESULT $label exit $x lines $((Get-Content ../cs.txt).Count) differ $(@($d).Count) bytes $($exe.Length)"
@@ -129,5 +129,6 @@ function Arm($label, $dir) {
 }
 dotnet build $p.FullName -c Release -o ../b1 2>&1 | Select-String 'warning|error|Warn|Elapsed' | Sort-Object -Unique | Select-Object -First 8; Arm 'build' ../b1
 dotnet publish $p.FullName -c Release -r win-arm64 --self-contained true -o ../b2 2>&1 | Select-String 'warning|error|Elapsed' | Sort-Object -Unique | Select-Object -First 8; Arm 'publish win-arm64' ../b2
-dotnet publish $p.FullName -c Release -r win-arm64 -p:PublishAot=true -o ../b3 2>&1 | Select-String 'warning G|error|Elapsed|CS3004' | Sort-Object -Unique | Select-Object -First 8; Arm 'native win-arm64' ../b3
+Remove-Item -Recurse -Force ../b3 -ErrorAction SilentlyContinue
+dotnet publish $p.FullName -c Release -r win-arm64 -p:PublishAot=true -p:TrimMode=full -o ../b3 2>&1 | Select-String 'LNK|error|Elapsed|CS3004' | Sort-Object -Unique | Select-Object -First 5; Arm 'native win-arm64 full trim' ../b3
 exit 0
