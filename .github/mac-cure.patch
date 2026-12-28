@@ -1,5 +1,5 @@
 diff --git a/src/core/runtime/darwin/signal_posix_darwin_impl.cs b/src/core/runtime/darwin/signal_posix_darwin_impl.cs
-index 06e6d1af9d..31e320c678 100644
+index 06e6d1af9d..43d1880d17 100644
 --- a/src/core/runtime/darwin/signal_posix_darwin_impl.cs
 +++ b/src/core/runtime/darwin/signal_posix_darwin_impl.cs
 @@ -160,46 +160,37 @@ partial class runtime_package
@@ -68,7 +68,17 @@ index 06e6d1af9d..31e320c678 100644
          }
      }
  
-@@ -760,15 +751,16 @@ partial class runtime_package
+@@ -247,7 +238,8 @@ partial class runtime_package
+             (ulong handler, uint32 mask, int32 flags) action;
+             try
+             {
+-                action = GoSigactionQuery(donor);
++                // Of a donor that the program ignores, .NET's handler is the one ignoreAtKernel put away.
++                action = ((s_kernelIgnoredMask >> donor) & 1) != 0 ? s_displacedActions[donor] : GoSigactionQuery(donor);
+             }
+             catch
+             {
+@@ -760,15 +752,16 @@ partial class runtime_package
      // ignoreAtKernel (called under s_sigPosixLock) installs SIG_IGN for sig as the KERNEL
      // disposition, saving what it displaces ONCE — Go's setsig(sig, _SIG_IGN) with the fwdSig
      // discipline the restore needs. Idempotent: a second Ignore keeps the first save, which is the
@@ -89,7 +99,7 @@ index 06e6d1af9d..31e320c678 100644
          s_kernelIgnoredMask |= bit;
      }
 diff --git a/src/core/syscall/darwin/exec_libc2_impl.cs b/src/core/syscall/darwin/exec_libc2_impl.cs
-index 47cf27c9f4..3525b80f03 100644
+index 47cf27c9f4..1caf140b07 100644
 --- a/src/core/syscall/darwin/exec_libc2_impl.cs
 +++ b/src/core/syscall/darwin/exec_libc2_impl.cs
 @@ -562,23 +562,19 @@ public static error /*err*/ Exec(@string argv0, slice<@string> argv, slice<@stri
@@ -102,10 +112,11 @@ index 47cf27c9f4..3525b80f03 100644
 -                    changed.Add((sig, Δruntime.GoSigactionQuery(sig)));
                      // A handler that does nothing, C's abs, and not the default: until execve the rest of the program goes
 -                    // on, and a write to a closed pipe would end it there. execve resets a caught signal.
+-                    Δruntime.GoSigactionInstall(sig, (ulong)NativeLibrary.GetExport(NativeLibrary.GetMainProgramHandle(), "abs"), 0, SA_RESTARTʟ);
 +                    // on, and a write to a closed pipe would end it there. execve resets a caught signal. The handler stays when
 +                    // execve fails: to a program it is the same as "ignored", and to change it back can end the program
 +                    // (signal_spawn).
-                     Δruntime.GoSigactionInstall(sig, (ulong)NativeLibrary.GetExport(NativeLibrary.GetMainProgramHandle(), "abs"), 0, SA_RESTARTʟ);
++                    Δruntime.GoSigactionInstall(sig, (ulong)NativeLibrary.GetExport(NativeLibrary.GetMainProgramHandle(), "abs"), 0, SA_RESTARTʟ | SA_ONSTACKʟ);
                  }
              }
              int rc = execve(argv0ʋ, argvʋ, envvʋ);
@@ -120,3 +131,11 @@ index 47cf27c9f4..3525b80f03 100644
          });
          runtime_AfterExec();
          return err1;
+@@ -661,6 +657,7 @@ internal const short POSIX_SPAWN_SETSIGMASK = 0x0008;
+ internal const short POSIX_SPAWN_SETSID = 0x0400;
+ internal const int SIG_BLOCK = 1;
+ internal const int SA_RESTARTʟ = 2;
++internal const int SA_ONSTACKʟ = 1; // on the thread's signal stack: a write near the end of its own has no room for a signal
+ internal const int SIG_SETMASK = 3;
+ 
+ private const string libSystemB = "/usr/lib/libSystem.B.dylib";

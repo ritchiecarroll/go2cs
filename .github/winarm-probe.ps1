@@ -15,7 +15,7 @@ function Run($exe) {
 }
 function Arm($name, $times) {
     foreach ($r in $rows) {
-        $b = dotnet build "$root/src/tests/Behavioral/$r/$r.csproj" -c Release -o "$W/$name-$r" -p:go2csPath="$root/src/" 2>&1
+        $b = dotnet build "$root/src/tests/Behavioral/$r/$r.csproj" -c Release "-p:OutDir=$W/$name-$r/" -p:go2csPath="$root/src/" 2>&1
         "PROBE $name build $r exit $LASTEXITCODE"; if ($LASTEXITCODE) { $b | Select-String 'error' | Select-Object -First 4 | ForEach-Object { "PROBE   $_" }; continue }
         $g = Run "$W/go-$r"; "PROBE $name go $r exit $($g.code) lines $(($g.out -split "`n").Count)"
         $c = @{}; $t0 = Get-Date
