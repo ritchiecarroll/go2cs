@@ -1172,6 +1172,8 @@
     <None Include="$(MSBuildThisFileDirectory)testConversion.go" />
     <None Include="$(MSBuildThisFileDirectory)testConversion_test.go" />
     <None Include="$(MSBuildThisFileDirectory)testDeadline_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)testDeclaredPromotion.go" />
+    <None Include="$(MSBuildThisFileDirectory)testDeclaredPromotion_test.go" />
     <None Include="$(MSBuildThisFileDirectory)testDepsClosureReferences_test.go" />
     <None Include="$(MSBuildThisFileDirectory)testEmbeddedTestingT_test.go" />
     <None Include="$(MSBuildThisFileDirectory)testEntryNoOptimization_integration_test.go" />

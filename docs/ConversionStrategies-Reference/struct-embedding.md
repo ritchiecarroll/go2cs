@@ -1238,6 +1238,19 @@ fmt.Println(m["a"].node.kind());
 
 A variable's call keeps the Go form, `o.kind()`. (Guarded by `PromotedPtrMethodOnTemporary`.)
 
+## A promoted method that a test file declares is called through the embedded fields
+
+A `_test.go` file may add a method to a type of the package: `func (c *baseClient) Pool() *pool` in go-redis's
+`export_test.go`. In Go every struct that embeds `*baseClient` has it. In C# the member that passes a promoted call on is
+generated with the struct, in the package's own assembly, and that assembly holds no test file. So a converted test names the
+embedded fields: `c.Pool()` is `c.baseClient.Pool()`, and the method value `o.Add` through a value embed is
+`o.ᏑbyValue.Add`. The pass runs on the syntax tree after the load (`testDeclaredPromotion.go`), only for a method that a test
+file declares on a type of another file.
+
+Two uses still do not build: the struct as an interface that has the method, `var a adder = lib.NewOther()`, and the method
+expression `(*Other).Add`. (Guarded by `TestATestDeclaredPromotedMethodIsCalledThroughItsEmbeds` and
+`TestATestDeclaredPromotedMethodBuildsAndRuns`.)
+
 ## A nil embedded pointer is holdable and assignable — only its dereference panics
 
 Go permits an embedded pointer to *be* nil: constructing `&Setting{name: name}` with the embedded

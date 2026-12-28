@@ -3257,6 +3257,26 @@ that is never shown, as in the stack above, ran there and panics now.
      (control: probe g27z reads 1; the same walk counts 59 non-zero array type arguments). Guards: ArrayTypeArgZeroRefusals, TestArrayTypeArgZero,
      GolibTests.GoZeroArrayRefusalTests. -->
 
+## <a id="a-method-a-test-file-adds-to-an-embedded-struct"></a>A method that a test file adds to an embedded struct is not in an interface of the outer struct {#a-method-a-test-file-adds-to-an-embedded-struct}
+
+**Symptom.** With `-tests`, the test project of a package does not build. A `_test.go` file of the package adds a method to a
+struct, as `func (b *byValue) Add(k int) int` in an `export_test.go`, another struct `Other` of the package embeds that
+struct, and a test uses the method on `Other` in one of these ways:
+
+- as an interface, `var a adder = NewOther()` or `x.(adder)`: error `CS1929` in a generated file;
+- as a method expression, `(*Other).Add`: error `CS0234`.
+
+With go2cs 1.26.12.2 or earlier the plain call `o.Add(1)` through an embedded pointer, a call of a method with a value receiver
+and the method value `o.Add` fail as well, with `CS1929`.
+
+**Cause.** The member through which `Other` has `Add` is generated in the package's own assembly, which holds no test file.
+
+**Workaround.** Name the embedded field, `o.byValue.Add(1)`, in a test inside the package. In a `_test` package, which cannot
+name it, add a function to the `export_test.go`: `func Add(o *Other, k int) int { return o.byValue.Add(k) }`. For the interface, declare
+the method on `Other` in the package itself.
+<!-- 2026-12-28 (P5, claude/p5-test-declared-promotion). Found in the tests of go-redis v8 (15 errors CS1929 of one method, Pool).
+     The calls and method values are cured by testDeclaredPromotion.go; guard TestATestDeclaredPromotedMethodBuildsAndRuns. -->
+
 ## <a id="some-assertions-to-a-type-that-holds-an-array-ignore-its-length"></a>Some assertions to a type that holds an array ignore its length {#some-assertions-to-a-type-that-holds-an-array-ignore-its-length}
 
 **Symptom.** An assertion or a type-switch case succeeds for an array of another length, where Go's fails. **Nothing

@@ -379,6 +379,7 @@ Each topic is its own page. The summary, [Conversion Strategies](../ConversionSt
   - [A promotion forwarder's receiver never shares a name with the method's parameters](struct-embedding.md#a-promotion-forwarders-receiver-never-shares-a-name-with-the-methods-parameters)
   - [A struct's promotion forwarders live in a class of the struct's own](struct-embedding.md#a-structs-promotion-forwarders-live-in-a-class-of-the-structs-own)
   - [A pointer method promoted through a pointer is callable on a value that is not a variable](struct-embedding.md#a-pointer-method-promoted-through-a-pointer-is-callable-on-a-value-that-is-not-a-variable)
+  - [A promoted method that a test file declares is called through the embedded fields](struct-embedding.md#a-promoted-method-that-a-test-file-declares-is-called-through-the-embedded-fields)
   - [A nil embedded pointer is holdable and assignable — only its dereference panics](struct-embedding.md#a-nil-embedded-pointer-is-holdable-and-assignable--only-its-dereference-panics)
   - [A field promoted through an embedded POINTER is rooted at the POINTED-TO allocation](struct-embedding.md#a-field-promoted-through-an-embedded-pointer-is-rooted-at-the-pointed-to-allocation)
 - **[Interfaces](interfaces.md)**
