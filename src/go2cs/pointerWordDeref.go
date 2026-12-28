@@ -32,15 +32,7 @@ import (
 // A deref that is written to, `*(**T)(unsafe.Pointer(&p)) = q`, or whose address is taken, is the variable p and stays.
 // A tree a test variant shares with its production package is rewritten once; the rewrite is idempotent.
 func normalizePointerWordDerefsInLoad(loaded []*packages.Package) {
-	packages.Visit(loaded, nil, func(pkg *packages.Package) {
-		if pkg.TypesInfo == nil {
-			return
-		}
-
-		for _, file := range pkg.Syntax {
-			normalizePointerWordDerefs(file, pkg.TypesInfo)
-		}
-	})
+	visitUnsafePointerFiles(loaded, normalizePointerWordDerefs)
 }
 
 func normalizePointerWordDerefs(file *ast.File, info *types.Info) {

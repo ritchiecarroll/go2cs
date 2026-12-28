@@ -32,20 +32,14 @@ import (
 // Only that shape is rewritten: the number is used once, in an exclusive or with the constant 0, in the one result of
 // the return statement that follows it. A tree a test variant shares with its production package is rewritten once.
 func normalizeNoEscapeIdentitiesInLoad(loaded []*packages.Package) {
-	packages.Visit(loaded, nil, func(pkg *packages.Package) {
-		if pkg.TypesInfo == nil {
-			return
-		}
+	visitUnsafePointerFiles(loaded, func(file *ast.File, info *types.Info) {
+		ast.Inspect(file, func(node ast.Node) bool {
+			if body, ok := node.(*ast.BlockStmt); ok {
+				normalizeNoEscapeIdentity(body, info)
+			}
 
-		for _, file := range pkg.Syntax {
-			ast.Inspect(file, func(node ast.Node) bool {
-				if body, ok := node.(*ast.BlockStmt); ok {
-					normalizeNoEscapeIdentity(body, pkg.TypesInfo)
-				}
-
-				return true
-			})
-		}
+			return true
+		})
 	})
 }
 
