@@ -5278,8 +5278,8 @@ still asks the counters that nothing fills.
 **Fix.** Fixed in the release after 1.26.12.2: `runtime/metrics` reports what `runtime.ReadMemStats` does, for the bytes in use, allocated,
 freed and returned to the system, the goal, the number of collections and their pauses, and `go_threads` counts the threads of the process. Some
 metrics still read 0, since .NET does not measure them: `go_memstats_mallocs_total`, `go_memstats_frees_total`, `go_memstats_heap_objects`,
-`go_memstats_buck_hash_sys_bytes`, `go_memstats_gc_sys_bytes`, `go_memstats_other_sys_bytes`, and those with `stack_`, `mspan_` and `mcache_` in
-their names. No conversion is needed; build against the new packages.
+and `stack_inuse`, `mspan_inuse` and `mcache_inuse`. The others that end in `_sys_bytes`, such as `go_memstats_other_sys_bytes`, count what the
+converted runtime itself takes from the system beside the heap, which in most programs is 0. No conversion is needed; build against the new packages.
 
 **Workaround on 1.26.12.2.** Watch `process_resident_memory_bytes`, or register a metric of your own over `runtime.ReadMemStats`:
 

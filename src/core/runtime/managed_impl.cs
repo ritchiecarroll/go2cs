@@ -116,11 +116,11 @@
 //     one ring, one snapshot shared with runtime/debug.readGCStats); HeapReleased is
 //     max(0, committedHighWater - currentCommitted). Both are docs/phase4/DESIGN-readmemstats-
 //     surface.md, ratified 2026-08-21 — read the recorder's own header for the mechanism, the
-//     measured boundaries and the GO2CS_GC_PAUSE_HISTORY=0 escape hatch. Sys and HeapSys are the
-//     committed bytes and the released ones, as in Go, so HeapIdle >= HeapReleased holds. One MemStats
-//     invariant is stated here rather than repaired, because repairing it would mean inventing a
-//     number (§4.4): `Sys == StackSys + MSpanSys + ... + OtherSys` is FALSE, since every breakdown
-//     term is an allocator arena the CLR does not partition. runtime/metrics.Read reports the heap from
+//     measured boundaries and the GO2CS_GC_PAUSE_HISTORY=0 escape hatch. HeapSys is the
+//     committed bytes and the released ones, as in Go, so HeapIdle >= HeapReleased holds; and Sys is the
+//     sum Go documents, HeapSys + StackSys + MSpanSys + MCacheSys + BuckHashSys + GCSys + OtherSys, whose
+//     other terms are Go's own counters of what the converted runtime took from the system beside the
+//     heap (0 in most programs). runtime/metrics.Read reports the heap from
 //     the same reading (ManagedHeap). GCCPUFraction stays ZERO
 //     for the same rule: the adjacent CLR quantity, PauseTimePercentage, is pause time as a share of
 //     wall time since the last GC, where Go's field is GC's share of the program's available CPU
@@ -4773,7 +4773,6 @@ partial class runtime_package
         m.Alloc = heap.Objects;
         m.HeapAlloc = heap.Objects;
         m.TotalAlloc = heap.Allocated;
-        m.Sys = heap.Committed + heap.Released;
         m.HeapSys = heap.Committed + heap.Released;
         m.HeapInuse = heap.Objects;
         m.HeapIdle = heap.Committed + heap.Released - heap.Objects;
@@ -4785,8 +4784,20 @@ partial class runtime_package
         m.NumForcedGC = (uint32)heap.ForcedCycles;
         m.EnableGC = true;
 
-        // Deliberately left zero: Mallocs/Frees/Lookups/HeapObjects/BySize, the Stack/MSpan/MCache/
-        // BuckHash/GC/OtherSys breakdown, GCCPUFraction and DebugGC. A field is answered only when a
+        // What the runtime's own converted code took from the system beside the heap: the permanent
+        // allocator's chunks, the tracer's buffers. sysAlloc counts it as Go does, runtime/metrics reads
+        // the same counters, and none of it is .NET's heap. Most programs take none, and these are 0.
+        // The fields are read directly, since a field's box would allocate.
+        m.StackSys = (uint64)memstats.stacks_sys;
+        m.MSpanSys = (uint64)memstats.mspan_sys;
+        m.MCacheSys = (uint64)memstats.mcache_sys;
+        m.BuckHashSys = (uint64)memstats.buckhash_sys;
+        m.GCSys = (uint64)memstats.gcMiscSys;
+        m.OtherSys = (uint64)memstats.other_sys;
+        m.Sys = m.HeapSys + m.StackSys + m.MSpanSys + m.MCacheSys + m.BuckHashSys + m.GCSys + m.OtherSys;
+
+        // Deliberately left zero: Mallocs/Frees/Lookups/HeapObjects/BySize, the Stack/MSpan/MCacheInuse
+        // fields, GCCPUFraction and DebugGC. A field is answered only when a
         // managed measurement means the SAME THING the Go field means; where the CLR measures
         // something adjacent-but-different, the field stays zero and the header names the adjacent
         // quantity and why it was refused (§4.3).

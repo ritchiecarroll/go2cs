@@ -252,13 +252,12 @@ public class GcPauseHistorySurfaceTests
         // time since it started. Different numerator, different denominator, different window.
         Assert.AreEqual(0d, m.GCCPUFraction, "GCCPUFraction must stay zero — no managed measurement means what it means.");
 
-        // Go allocator arenas the CLR has no corresponding partition to report.
-        Assert.AreEqual(0UL, m.StackSys, "StackSys must stay zero.");
-        Assert.AreEqual(0UL, m.MSpanSys, "MSpanSys must stay zero.");
-        Assert.AreEqual(0UL, m.MCacheSys, "MCacheSys must stay zero.");
-        Assert.AreEqual(0UL, m.BuckHashSys, "BuckHashSys must stay zero.");
-        Assert.AreEqual(0UL, m.GCSys, "GCSys must stay zero.");
-        Assert.AreEqual(0UL, m.OtherSys, "OtherSys must stay zero.");
+        // Go allocator arenas the CLR has no corresponding partition to report. (The *Sys fields are not
+        // among them: they count what the converted runtime itself took from the system, and Sys is their
+        // sum with HeapSys. RuntimeMetricsHeapTests.)
+        Assert.AreEqual(0UL, m.StackInuse, "StackInuse must stay zero.");
+        Assert.AreEqual(0UL, m.MSpanInuse, "MSpanInuse must stay zero.");
+        Assert.AreEqual(0UL, m.MCacheInuse, "MCacheInuse must stay zero.");
         Assert.IsFalse(m.DebugGC, "DebugGC must stay false — Go's own field is unused.");
 
         // And the fields this arc DID make real, so a regression that quietly zeroes them again is

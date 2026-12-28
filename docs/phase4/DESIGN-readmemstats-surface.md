@@ -1126,6 +1126,8 @@ Each carries this lane's recommendation. None is self-ruled.
   > reports the reading `ReadMemStats` takes (`ManagedHeap` in `managed_impl.cs`). No compute closure became a
   > hand-own: the reader fills the `statAggregate` they work from. With it, `Sys` and `HeapSys` count released
   > memory, as Go's do, so §4.4's second stated divergence (`HeapIdle >= HeapReleased`) is gone.
+  > The first is gone as well: `StackSys` to `OtherSys` are Go's own counters of what the converted runtime took from the
+  > system beside the heap (they are 0 in most programs), and `Sys` is their sum with `HeapSys`.
 * **⟨OQ-5⟩ — `PauseTotalNs` redefinition** (§2, §4.2). *Recommendation:* **the ring's gen2 running
   sum**, replacing today's all-generation `GC.GetTotalPauseDuration()`. It follows from the one
   definition of a Go cycle; it makes an existing answer smaller; nothing banked reads it (`sync`'s

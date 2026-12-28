@@ -43,8 +43,7 @@ public class RuntimeMetricsHeapTests
 
         ulong[] v = Read("/memory/classes/heap/objects:bytes", "/memory/classes/total:bytes", "/gc/cycles/total:gc-cycles",
             "/gc/heap/allocs:objects", "/gc/heap/objects:objects", "/memory/classes/heap/stacks:bytes",
-            "/memory/classes/metadata/mspan/inuse:bytes", "/memory/classes/metadata/mcache/inuse:bytes",
-            "/memory/classes/metadata/other:bytes", "/memory/classes/other:bytes");
+            "/memory/classes/metadata/mspan/inuse:bytes", "/memory/classes/metadata/mcache/inuse:bytes");
 
         Assert.IsTrue(v[0] > 0, "the objects' bytes are measured");
         Assert.IsTrue(v[1] >= v[0], $"the total holds the objects: {v[1]:N0} against {v[0]:N0}");
@@ -52,6 +51,29 @@ public class RuntimeMetricsHeapTests
 
         for (int i = 3; i < v.Length; i++)
             Assert.AreEqual(0UL, v[i], $"sample {i} has no .NET measurement and must not be given a number");
+    }
+
+    /// <summary>
+    /// What the converted runtime takes from the system beside the heap is counted by Go's own counters, on both
+    /// surfaces: here two of the permanent allocator's blocks, each large enough to come straight from the system.
+    /// </summary>
+    [TestMethod]
+    public void WhatTheRuntimeTakesBesideTheHeapIsInBothSurfacesAndInSys()
+    {
+        ж<Δruntime.MemStats> stats = @new<Δruntime.MemStats>();
+        Δruntime.ReadMemStats(stats);
+        ulong before = stats.Value.OtherSys;
+
+        Δruntime.GoPersistentAllocProbe(300 << 10);
+        ulong[] v = Read("/memory/classes/other:bytes", "/memory/classes/heap/objects:bytes", "/memory/classes/heap/unused:bytes",
+            "/memory/classes/heap/free:bytes", "/memory/classes/heap/released:bytes", "/memory/classes/total:bytes");
+        Δruntime.ReadMemStats(stats);
+        ref Δruntime.MemStats m = ref stats.Value;
+
+        Assert.IsTrue(m.OtherSys >= before + (600 << 10), $"the blocks are counted: {before:N0} -> {m.OtherSys:N0}");
+        Assert.AreEqual(m.OtherSys, v[0], "metrics.Read gives the same number");
+        Assert.AreEqual((ulong)m.HeapSys + m.StackSys + m.MSpanSys + m.MCacheSys + m.BuckHashSys + m.GCSys + m.OtherSys, m.Sys, "Sys is the sum of its parts");
+        Assert.IsTrue(v[5] >= v[1] + v[2] + v[3] + v[4] + v[0], "the total holds the heap and what is beside it");
     }
 
     [TestMethod]

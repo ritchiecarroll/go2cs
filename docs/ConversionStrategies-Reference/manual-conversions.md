@@ -4484,11 +4484,14 @@ and one recorder supplies the missing half:
   when the heap reacquires, and the monotone form drifts upward with every release cycle;<!-- measured about 33.6 MB per cycle; platform not recorded -->
 * **`Sys` and `HeapSys` are the committed bytes and the released ones**, and `HeapIdle` is what of them
   holds no object, as in Go, where released memory is still the heap's. So `HeapIdle >= HeapReleased` holds;<!-- since 2026-12-28; before, HeapSys was the committed bytes alone and the relation could fail after a large release -->
+* **`StackSys`, `MSpanSys`, `MCacheSys`, `BuckHashSys`, `GCSys` and `OtherSys` are Go's own counters** of what the converted
+  runtime took from the system beside the heap, such as the tracer's buffers, and `Sys` is their sum with `HeapSys`, as Go
+  documents it. In most programs they are 0;<!-- 2026-12-28 (J534): metrics.Read always read these counters and ReadMemStats did not, so the two disagreed once another test in the same process had used the permanent allocator (hosted golib run, 34,076,160 B) -->
 * **`runtime/metrics.Read` takes the same reading** (`runtime`'s `ManagedHeap`), so a metrics client and
   `ReadMemStats` cannot disagree. Go's compute functions stay as converted: the reader puts the reading into the
   `statAggregate` they work from. `/gc/pauses:seconds` holds the pauses whose sum is `PauseTotalNs`, two for each
   collection as in Go; the CLR gives the second as 0 where a blocking collection needed only one. What .NET does not
-  measure stays 0 there too: the numbers of objects, and the stack, span and cache memory;<!-- 2026-12-28, ⟨OQ-4⟩ of the design: its consumer is Prometheus' client. Go's own structures (consistentHeapStats, gcController) are not filled, since readmemstats_m reads them and TestReadMemStats compares it with a count over Go's spans, of which there are none -->
+  measure stays 0 there too: the numbers of objects, and the stack, span and cache memory in use;<!-- 2026-12-28, ⟨OQ-4⟩ of the design: its consumer is Prometheus' client. Go's own structures (consistentHeapStats, gcController) are not filled, since readmemstats_m reads them and TestReadMemStats compares it with a count over Go's spans, of which there are none -->
 * **`ReadMemStats` is allocation-free**, and that is a precondition rather than a nicety:
   `net/textproto`'s validated `TestReadMIMEHeaderAllocations` brackets each header read between two
   `ReadMemStats` calls. `GC.GetGCMemoryInfo()` allocates a `GCMemoryInfoData` box per call<!-- 288 B
