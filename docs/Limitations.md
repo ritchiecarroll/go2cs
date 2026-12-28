@@ -79,8 +79,8 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
   conversion names each one (`warning GO2CS2012`, [diagnostic codes](DiagnosticCodes.md)), the
   project builds clean, and the first call throws a `NotImplementedException` saying
   `no implementation reached this compilation`. A module you convert with `-recurse` gets the pure-Go
-  version instead where it ships one
-  ([Build tags for a module](ConvertingAModule.md#build-tags-for-a-module)); otherwise write the body
+  version instead where it ships one that gives the same answers
+  ([Assembly in a module](ConvertingAModule.md#assembly-in-a-module)); otherwise write the body
   in C#. `//go:linkname` into the standard library works for the names that well-known modules pull; where .NET has nothing
   to answer one with, such as the address of a map's entry, the call panics and says so. Any other name gets the same stub.
 * **A few generics forms.** `type Cell[T any] = struct{ Row, Col T }`, a generic alias of an anonymous
@@ -933,8 +933,9 @@ The [validated modules](ValidatedModules.md) page lists the modules validated so
   A plain `-recurse` (your module plus its dependencies) applies `safe`, `purego` and `noasm` for
   you, so a fast path behind `!purego` or `!noasm` is replaced by the library's pure-Go fallback
   ([Build tags for a module](ConvertingAModule.md#build-tags-for-a-module)). Where a file is
-  gated on the architecture alone, go2cs takes the Go files the module ships for other processors, if they
-  offer the same exported API. A module that has none, or whose API differs there, keeps the stubs, and the
+  gated on the architecture alone, go2cs takes the Go files the module ships for other processors, where a
+  program cannot tell the difference ([Assembly in a module](ConvertingAModule.md#assembly-in-a-module)). A
+  package that has none, or whose constants, types or answers differ there, keeps the stubs, and the
   conversion names each one (`warning GO2CS2012`). The portable code is slower than the assembly.
   Where the same package already holds the answer in Go under another name, go2cs
   forwards the stub to it: zeebo/xxh3's `accumNEON` and `accumBlockNEON`, which its arm64 build calls for

@@ -67,6 +67,9 @@ type ModuleConverter struct {
 	thirdPartyPackages map[string]string // import path -> module path, for every third-party package of the closure
 	nugetDecisions     []nugetMapDecision
 	nugetWarnings      []string
+
+	portableRefusals []portableRefusal // packages whose portable Go files broke a rule (portableFiles.go)
+	portableExamined map[string]bool   // the same packages by import path, so none is examined twice
 }
 
 // NewModuleConverter creates a recursive end-user module converter.
@@ -150,11 +153,6 @@ func (m *ModuleConverter) ConvertModule(moduleDir string) (result error) {
 	closure, err := m.loadClosure(moduleDir)
 
 	if err != nil {
-		return err
-	}
-
-	// 1b. A module whose assembly no tag deselects converts from its own portable Go files (portableFiles.go).
-	if err := m.selectPortableFiles(closure); err != nil {
 		return err
 	}
 
@@ -247,6 +245,8 @@ func (m *ModuleConverter) ConvertModule(moduleDir string) (result error) {
 	if !m.options.moduleOnly {
 		m.importerSeeds = importerInlineArraySeeds(m.graph.sortedQueue, closure, m.options)
 	}
+
+	m.reportPortablePackages()
 
 	// 4. Convert the convert-set in dependency order.
 	m.convertAll()
@@ -342,7 +342,12 @@ func (m *ModuleConverter) loadClosure(moduleDir string) (map[string]*packages.Pa
 	}
 	cfg.ParseFile = parseFor(cfg)
 
-	pkgs, err := packages.Load(cfg, "./...")
+	resetPortablePackages()
+	pkgs, err := loadPackages(cfg, "./...")
+
+	if err == nil {
+		pkgs, err = m.usePortableModuleFiles(pkgs, cfg, "./...")
+	}
 
 	if err != nil {
 		return nil, fmt.Errorf("failed to load module at %q: %w", moduleDir, err)

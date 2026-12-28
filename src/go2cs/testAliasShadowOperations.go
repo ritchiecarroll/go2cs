@@ -83,10 +83,6 @@ func collectSiblingTestSignals(packageDir, packageName string, options Options) 
 	buildContext.ReleaseTags = loaderReleaseTags(packageDir)
 	buildContext.ToolTags = loaderToolTags(packageDir, options.targetPlatform)
 
-	if options.portableSelectionAt(packageDir) != nil {
-		buildContext = portableBuildContext(packageDir, options)
-	}
-
 	entries, err := os.ReadDir(packageDir)
 	if err != nil {
 		return siblingTestSignals{}
@@ -106,6 +102,11 @@ func collectSiblingTestSignals(packageDir, packageName string, options Options) 
 		}
 
 		selected, constraintErr := buildContext.MatchFile(packageDir, entry.Name())
+
+		if portable, differs := portableTestFile(packageDir, entry.Name()); differs {
+			selected = portable
+		}
+
 		if constraintErr != nil || !selected {
 			continue
 		}

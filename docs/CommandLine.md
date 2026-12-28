@@ -196,6 +196,7 @@ Options that change a default, tune a run, or drive a maintainer's instrument. `
 | [`-goroot <dir>`](#option-goroot) | Converting | Override the detected Go root. |
 | [`-gopath <dir>`](#option-gopath) | Converting | Override the detected Go path. |
 | [`-module-safe-tag`](#option-module-safe-tag) | Converting | With -recurse: apply the safe, purego and noasm build tags (default on). |
+| [`-module-portable`](#option-module-portable) | Converting | With -recurse: use a package's portable Go files where its assembly does not convert (default on). |
 | [`-convert-timeout <duration>`](#option-convert-timeout) | Converting | With -stdlib: the cap on one package's conversion. |
 | [`-allow-stale-converter`](#option-allow-stale-converter) | Converting | With -stdlib or -tests: run even when this binary is older than its sources. |
 | [`-stack-append <mode>`](#option-stack-append) | Converting | Emit Go's stack-append buffer: on, off or auto. |
@@ -252,7 +253,13 @@ Override the detected Go path (GOPATH).
 
 Advanced option, converting.
 
-With `-recurse`: convert the module, and with `-tests` run its `go test` baseline, with the build tags `safe`, `purego` and `noasm`, so a library that ships a fallback for something converted code cannot do uses it: `safe` for unsafe pointer arithmetic into Go runtime internals, `purego` and `noasm` for hand-written assembly. It also lets a module whose assembly no tag deselects convert from the Go files it ships for other processors. On by default. `-module-safe-tag=false` converts and validates the module without either, using the files a plain `go build` selects; an explicit `-tags` replaces the three tags. See [Build tags](ConvertingAModule.md#build-tags-for-a-module).
+With `-recurse`: convert the module, and with `-tests` run its `go test` baseline, with the build tags `safe`, `purego` and `noasm`, so a library that ships a fallback for something converted code cannot do uses it: `safe` for unsafe pointer arithmetic into Go runtime internals, `purego` and `noasm` for hand-written assembly. On by default. `-module-safe-tag=false` converts and validates the module without them, using the files a plain `go build` selects, and turns `-module-portable` off; an explicit `-tags` replaces the three tags. See [Build tags](ConvertingAModule.md#build-tags-for-a-module).
+
+#### <a id="option-module-portable"></a>`-module-portable`
+
+Advanced option, converting.
+
+With `-recurse`: a package that Go builds with assembly go2cs does not convert is converted from the module's own portable Go files, the ones Go chooses for a processor the module has no assembly for, when it has a complete set of them and no program can tell the difference. The log, and with `-tests` the module's `MODULE.md`, name each such package and its files. On by default. `-module-portable=false` keeps the target's files, and a function written in assembly converts to a stub that throws when called (GO2CS2012). See [Assembly in a module](ConvertingAModule.md#assembly-in-a-module).
 
 #### <a id="option-convert-timeout"></a>`-convert-timeout <duration>`
 

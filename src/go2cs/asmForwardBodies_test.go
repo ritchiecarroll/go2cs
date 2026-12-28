@@ -135,7 +135,7 @@ func TestAsmForwardBodiesEmission(t *testing.T) {
 // A module's own copy of the CPUID and XGETBV functions forwards by what its assembly is, under any name, while a body
 // that does more keeps its stub. Its portable file lacks an exported name, so the module keeps its assembly otherwise.
 func TestAsmCpuInstructionForwards(t *testing.T) {
-	out, _, stderr := convertPortableFixture(t, map[string]string{
+	out, _, stderr := convertModuleFiles(t, map[string]string{
 		"app/go.mod":       "module example.com/app\n\ngo 1.23\n",
 		"app/main.go":      "package main\n\nimport \"example.com/app/cpu\"\n\nfunc main() { println(cpu.MaxLeaf, cpu.HasAVX()) }\n",
 		"app/cpu/other.go": "//go:build !amd64\n\npackage cpu\n\nfunc HasAVX() bool { return false }\n",
