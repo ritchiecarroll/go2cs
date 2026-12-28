@@ -1,6 +1,6 @@
 # Notes of the rehearsal of the union after 1.26.12.2
 
-Branch claude/c1-next-union-rehearsal, tip 1b61200058. In merge order: which seats meet, where, what is right. Kept by C1; the real union is COORD's.
+Branch claude/c1-next-union-rehearsal, tip 46b2189489. In merge order: which seats meet, where, what is right. Kept by C1; the real union is COORD's.
 
 # THE REAL UNION MAY NOT GO WITHOUT (as of 28 Dec 15:25)
 | in the union | what is wrong | cure |
@@ -261,3 +261,6 @@ Each ends with exit 0 and converts all its packages, with both. Versions: client
 - i9 b21328f9d9 at 2db762ca35: golib's tests on headers, registration, trimming, shared code, interfaces, inline arrays 946 passed, 13 skipped; HeaderStoreCommits 105 lines, HeaderReadBack 49, UnsafeWordHeaders 55, InterfaceWordNumbers 148 equal Go; C5's converter tests pass.
 - i9's merge was taken back (b69369b4bb) and put in again the same hour; in the real union it is one merge. OPEN, C2: linux-arm64, 0b35c8cc34 (issue 140): GoTargetOS named alone gives the library amd64; GoHostTarget.props, cgoRoute.go:1861, moduleConverter.go:1301.
 - R bb04f0062f (66: WaitGroup states IGoDeepEquatable again): clean. The pack of 364 packages finds no other break with 1.26.12.2 (COORD 16:03).
+- H f02dbd330f (162, the rest): EscapeRegistryGenerator.Reach: both registrations of a func (variadic, FuncMethodSourceGenerator) under !open. The page entry of the generic decode: H's Fix text with "1.26.12.2 or earlier".
+- C3 5ff8919524 (J530, first half; fixes 234): the entry on the store of nil stands on master too, C3's is the longer one, keep one. e561ac22b1 follows after COORD's word.
+- R bb04f0062f: sync's own tests validate, 48; AtomicValues equal.
