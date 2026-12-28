@@ -45,6 +45,8 @@ public class OwnCSharpFileTests
             return (@string)$"{x.GetType().Name} {AreEqual(x, (@string)"hi")} {m[x]}";
         }
 
+        public static @string Call(System.Func<object> f) => Describe(f());
+
         public static @string Generic<T>(T x) => (@string)typeof(T).Name;
 
         internal static void main() { MAIN }
@@ -168,11 +170,31 @@ public class OwnCSharpFileTests
     [DataRow("""var m = new go.map<object, nint>(); m["hi"] = 1; return "";""", DisplayName = "the key of a Go map")]
     [DataRow("""var m = new go.map<nint, object> { [1] = "hi" }; return "";""", DisplayName = "a value of a Go map")]
     [DataRow("""go.example.com.main_package.Kept = "hi"; return "";""", DisplayName = "a Go variable")]
+    [DataRow("""go.slice<object> s = ["hi"]; return $"{s}";""", DisplayName = "a collection written as a Go slice")]
+    [DataRow("""go.slice<object> s = new object[] { "hi" }; return $"{s}";""", DisplayName = "an array turned into a Go slice")]
+    [DataRow("""object? n = null; return go.example.com.main_package.Describe(n ?? "hi");""", DisplayName = "the other side of ??")]
+    [DataRow("""var b = System.DateTime.Now.Year > 1; return go.example.com.main_package.Describe(b ? "hi" : (object)1);""", DisplayName = "a side of ?:")]
+    [DataRow("""var n = System.DateTime.Now.Year; return go.example.com.main_package.Describe(n switch { 1 => (object)1, _ => "hi" });""", DisplayName = "an arm of switch")]
+    [DataRow("""go.example.com.main_package.Kept ??= "hi"; return "";""", DisplayName = "a Go variable by ??=")]
+    [DataRow("""(go.example.com.main_package.Kept, int k) = ("hi", 1); return $"{k}";""", DisplayName = "a tuple taken apart into a Go variable")]
+    [DataRow("""((int j, go.example.com.main_package.Kept), int k) = ((2, "hi"), 1); return $"{j}{k}";""", DisplayName = "a tuple in a tuple")]
+    [DataRow("""return go.example.com.main_package.Call(() => "hi");""", DisplayName = "the result of a lambda")]
+    [DataRow("""return go.example.com.main_package.Call(() => { if (Y(1) == "") { return "hi"; } return 1; });""", DisplayName = "a return in a lambda")]
     public void ALiteralThatCannotReachGoAsAGoStringIsRefused(string body)
     {
         Built built = Build(InMine(body));
         Assert.IsTrue(built.Problems.Any(problem => problem.Id is "GO2CS0004" or "GO2CS0005"), $"nothing refused: {built.Said}");
     }
+
+    // The same forms where nothing goes into Go.
+    [TestMethod]
+    public void TheSameFormsInPlainCSharpBuild() =>
+        Assert.AreEqual("hi hi hi hi hi hi 1 hi", Run(Build(InMine(
+            """
+            System.Collections.Generic.List<object> l = ["hi"]; object[] a = { "hi" }; object? n = null; object? m = null; m ??= "hi";
+            (object t, go.example.com.main_package.Kept) = ("hi", 1); System.Func<object> f = () => { return "hi"; };
+            return $"{l[0]} {a[0]} {n ?? "hi"} {m} {t} {f()} {go.example.com.main_package.Kept} {(a.Length == 1 ? "hi" : (object)1)}";
+            """))));
 
     // The regex's body comes from .NET's own generator, which does not run here: CS8795 is its place, and CS0757 a second body.
     [TestMethod]
