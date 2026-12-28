@@ -2815,6 +2815,47 @@ Go holds the old one. A `return m["k"], f()` of a function literal does the same
 
 Tracked in [#75](https://github.com/ritchiecarroll/go2cs/issues/75).
 
+## <a id="a-method-value-in-an-interface-beside-a-call-can-have-a-later-receiver"></a>With go2cs 1.26.12.2 or earlier, a method value that becomes an interface value beside a call can have a later receiver {#a-method-value-in-an-interface-beside-a-call-can-have-a-later-receiver}
+
+**Symptom.** A statement puts a method value into an `any` or another interface, and a later call in the same statement changes the
+receiver. The converted program's method value holds the changed receiver, where Go's holds the one from before the call. Nothing reports it:
+
+```go
+type counter struct{ n int }
+
+func (c counter) show() string { return fmt.Sprint("n=", c.n) }
+func (c *counter) Inc() int    { c.n++; return c.n }
+
+c := counter{1}
+callbacks := []any{c.show, c.Inc()}
+fmt.Println(callbacks[0].(func() string)()) // Go: n=1, the converted program: n=2
+```
+
+It is the same with `i.show` of an interface variable `i` and `p.show` of a pointer `p` where the later call replaces `i` or `p`. It
+happens in the elements of a slice or a struct literal, in arguments for parameters of an interface type
+(`register(c.show, c.Inc())`), in the results of a `return`, and in `var a, b any = c.show, c.Inc()` and `a, b = c.show, c.Inc()`.
+
+These are right: a parameter, variable or field of a func type, where Go itself takes the later receiver; a statement with no call after the method
+value; and a call that does not change the receiver.
+
+**Cause.** Go's compiler finds the receiver of a method value after the calls of its statement, but it copies a value that becomes an
+interface value at its place among them. go2cs finds the receiver after the calls in both cases.
+
+**Workaround.** Take the method value in a statement of its own first:
+
+```go
+show := c.show
+callbacks := []any{show, c.Inc()} // n=1
+```
+<!-- 2026-12-28 (P5, J527, COORD 20261228T091251Z; found while the four lines of issue 76 were cured). Go 1.26.12, linux/amd64, beside the
+     published 1.26.12.2, Release. A program with each form named above: 11 of its 12 values for an interface type differ, each time with the
+     receiver from after the call; `list(h.c.ptrShow, h.swap())`, a pointer method of a field that is not replaced, is the one that does not.
+     The forms named right and the way round (value, interface, pointer and field receiver) are as in Go. Go prints the same with
+     -gcflags="-N -l". A wider program has 65 lines, of which 47 differ.
+     A map literal can differ in Go itself: in map[string]any{"a": i.show, "b": b.swap()} Go finds the later i where it inlines swap, and
+     the earlier one with -gcflags=-l.
+     The cure waits for the release after 1.26.12.2: claude/p5-i33-nil-receiver-arguments (88814b34bd). -->
+
 ## <a id="a-condition-with-and-or-or-reads-a-variable-before-the-call-beside-it"></a>In a condition with `&&` or `||`, a variable read beside a call can have its value from before the call {#a-condition-with-and-or-or-reads-a-variable-before-the-call-beside-it}
 
 **Symptom.** One side of an `&&` or `||` reads a variable or a field and also calls a function that changes it. The converted
