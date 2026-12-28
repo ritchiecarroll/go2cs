@@ -99,8 +99,11 @@ func (v *Visitor) recordStructFieldInterfaceCasts(compositeLit *ast.CompositeLit
 								implSource = types.Unalias(ptr.Elem())
 							}
 
-							if named, ok := implSource.(*types.Named); ok {
-								if _, eltIsIface := named.Underlying().(*types.Interface); !eltIsIface {
+							// A pointer to an unnamed struct has the methods of what the struct embeds.
+							_, toUnnamed := implSource.(*types.Struct)
+
+							if _, isNamed := implSource.(*types.Named); isNamed || toUnnamed {
+								if _, eltIsIface := implSource.Underlying().(*types.Interface); !eltIsIface {
 									if iface, ok := fieldType.Underlying().(*types.Interface); ok && types.Implements(eltType, iface) {
 										eltImplementsIface = true
 									}

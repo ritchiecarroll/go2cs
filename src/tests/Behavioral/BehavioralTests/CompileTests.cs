@@ -1504,6 +1504,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckForeignUnexportedPtrEmbed() => CheckTarget("ForeignUnexportedPtrEmbed");
 
     [TestMethod]
+    public void CheckForeignUnnamedStructInterface() => CheckTarget("ForeignUnnamedStructInterface");
+
+    [TestMethod]
     public void CheckForeignUnnamedStructMove() => CheckTarget("ForeignUnnamedStructMove");
 
     [TestMethod]

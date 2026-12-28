@@ -1220,6 +1220,8 @@
     <Project Path="tests/Behavioral/ForeignSlicePointerView/dom/ForeignSlicePointerView.dom.csproj" />
     <Project Path="tests/Behavioral/ForeignUnexportedPromotion/ForeignUnexportedPromotion.csproj" />
     <Project Path="tests/Behavioral/ForeignUnexportedPromotion/lib/ForeignUnexportedPromotion.lib.csproj" />
+    <Project Path="tests/Behavioral/ForeignUnnamedStructInterface/ForeignUnnamedStructInterface.csproj" />
+    <Project Path="tests/Behavioral/ForeignUnnamedStructInterface/lib/ForeignUnnamedStructInterface.lib.csproj" />
     <Project Path="tests/Behavioral/ForeignUnnamedStructMove/ForeignUnnamedStructMove.csproj" />
     <Project Path="tests/Behavioral/ForeignUnnamedStructMove/lib/ForeignUnnamedStructMove.lib.csproj" />
     <Project Path="tests/Behavioral/ForeignUnnamedStructMove/v2/ForeignUnnamedStructMove.v2.csproj" />
