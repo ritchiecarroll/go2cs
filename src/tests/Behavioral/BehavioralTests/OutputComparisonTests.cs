@@ -4685,6 +4685,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckSwitchStringLiteralTag() => CheckTarget("SwitchStringLiteralTag");
 
     [TestMethod]
+    public void CheckSyncMapNewestKey() => CheckTarget("SyncMapNewestKey");
+
+    [TestMethod]
     public void CheckSyncTimerChannel() => CheckTarget("SyncTimerChannel");
 
     [TestMethod]

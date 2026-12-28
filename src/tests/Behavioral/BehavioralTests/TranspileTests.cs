@@ -4756,6 +4756,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckSwitchStringLiteralTag() => CheckTarget("SwitchStringLiteralTag");
 
     [TestMethod]
+    public void CheckSyncMapNewestKey() => CheckTarget("SyncMapNewestKey");
+
+    [TestMethod]
     public void CheckSyncTimerChannel() => CheckTarget("SyncTimerChannel");
 
     [TestMethod]

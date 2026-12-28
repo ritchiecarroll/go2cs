@@ -250,7 +250,7 @@ internal sealed partial class hookedHash<K> : IEqualityComparer<K>
 // dictionary and the nil key alike (see mapStore). A plain V could not serve either role: V may be a
 // value type, so for the nil key "absent" would be indistinguishable from a stored zero; and for the
 // dictionary a V comparison is the non-reflexive-equality trap mapStore's header records.
-internal sealed class valueCell<V>
+internal class valueCell<V>
 {
     internal readonly V value;
 
@@ -260,6 +260,24 @@ internal sealed class valueCell<V>
     {
         this.value = value.ΔCopy();
     }
+}
+
+// THE KEY OF AN OVERWRITE. Go's swap and compareAndSwap make a new entry of the key they are given, so the map holds the newest of
+// equal keys. That shows only where equal keys can be told apart: 0 and -0 (GoEqualityComparer.KeyMayCarryZero, map's own rule). The dictionary
+// keeps the key it was first given, so the cell of such a store carries its key, and an iteration yields that one.
+internal sealed class keyedCell<K, V> : valueCell<V>
+{
+    internal readonly K key;
+
+    internal keyedCell(K key, V value) : base(value)
+    {
+        this.key = key.ΔCopy();
+    }
+
+    private static readonly bool s_needed = GoEqualityComparer.MayHoldSignedZero(typeof(K));
+
+    internal static valueCell<V> cellOf(K key, V value) =>
+        s_needed && GoEqualityComparer.KeyMayCarryZero(key) ? new keyedCell<K, V>(key, value) : new valueCell<V>(value);
 }
 #pragma warning restore CS8714
 
@@ -350,7 +368,7 @@ public static void Store<K, V>(this ж<HashTrieMap<K, V>> Ꮡht, K key, V old)
 public static (V previous, bool loaded) Swap<K, V>(this ж<HashTrieMap<K, V>> Ꮡht, K key, V @new)
 {
     mapStore<K, V> store = storeOf(ref Ꮡht.Value);
-    valueCell<V> replacement = new(@new);
+    valueCell<V> replacement = keyedCell<K, V>.cellOf(key, @new);
     // Unconditional publish, so the nil key's slot takes a plain exchange rather than a compare (see
     // mapStore.nilKey): whatever cell was there is the previous value, and null means absent.
     if (key is null) {
@@ -382,7 +400,7 @@ public static bool /*swapped*/ CompareAndSwap<K, V>(this ж<HashTrieMap<K, V>> �
     // 1.24's STATIC panic: Go reads `valEqual == nil` straight after init, before the key is hashed
     // or looked up (see mustBeStaticallyComparable). The dynamic panic below is the second of the two.
     mustBeStaticallyComparable<V>("CompareAndSwap");
-    valueCell<V> replacement = new(@new);
+    valueCell<V> replacement = keyedCell<K, V>.cellOf(key, @new);
     // The nil key's conditional replace, spelled against its own slot: the CAS succeeds only if the
     // cell we compared is still the published one, so a racing Swap cannot have its value replaced
     // out from under it (see mapStore.nilKey).
@@ -497,7 +515,7 @@ public static Action<Func<K, V, bool>> All<K, V>(this ж<HashTrieMap<K, V>> Ꮡh
             return;
         }
         foreach (KeyValuePair<K, valueCell<V>> pair in store) {
-            if (!yield(pair.Key, pair.Value.value)) {
+            if (!yield(pair.Value is keyedCell<K, V> overwritten ? overwritten.key : pair.Key, pair.Value.value)) {
                 return;
             }
         }
