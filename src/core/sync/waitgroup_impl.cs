@@ -26,7 +26,8 @@ namespace go;
 
 using static sync_package;
 
-partial class syncᴛWaitGroup {
+partial class sync_package {
+} partial class syncᴛWaitGroup {
 
 // The M:N twin of Wait, which a twinned program's twin awaits (M:N scheduler, opt-in: GoTwins=true and GO2CS_MN=1; inert
 // otherwise). FROZEN SURFACE from .5 (the owner's ruling of 2026-11-27, docs/phase4/FREEZE-mn-surface.md;
