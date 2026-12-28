@@ -1457,6 +1457,37 @@ Tracked in [#192](https://github.com/ritchiecarroll/go2cs/issues/192).
 <!-- 2026-12-27 (C5), beside go1.26.12 on linux/amd64 with the published 1.26.12.1: readv and writev over &in of a [2]syscall.Iovec
      fail, over &in[0] of a slice both are right. The other two right forms are the issue's words. -->
 
+## <a id="on-linux-a-flood-of-signals-can-stop-the-program-for-ever"></a>On Linux, a flood of signals can stop the program for ever
+
+A program that receives tens of thousands of signals faster than it can take them in can stop and never go on. It says nothing
+and uses no processor time. This one sends itself 400,000:
+
+```go
+signal.Ignore(syscall.SIGTERM)
+
+for range 4 {
+	go func() {
+		for range 100000 {
+			syscall.Kill(os.Getpid(), syscall.SIGTERM)
+		}
+	}()
+}
+```
+
+Go drops an ignored signal and joins the ones that wait into one. .NET, which receives the signals of a converted program, writes
+each into a pipe of 64 KB that one of its own threads empties. When the pipe is full, that thread can be interrupted by the next
+signal, and then waits for room that only it could make. The program above stops in 9 of 12 runs, and as often with `signal.Notify` in
+place of `signal.Ignore`.
+
+**To avoid it**, let the sender wait between two signals: with a pause of 20 microseconds a test went through in 20 of 20 runs.
+Nothing in the program that receives them helps.
+
+<!-- 2026-12-28 (R, J549), linux-x64 under WSL, the go.* packages 1.26.12.2 from nuget.org on .NET 10, each form beside the Go binary, which
+     ended in every run. Killed at 15 s, 12 runs each: signal.Ignore 9, signal.Notify with a goroutine that drops what comes 9, and
+     signal.Ignore in a program started under `trap '' TERM` 9. Looked at after 60 s: 2 ticks of processor time in 20 s, and .NET's
+     thread ".NET SigHandler" in anon_pipe_write beside the four senders. Only SIGTERM was run. Found by the row ExecBesideSignals,
+     which hung in 2 of 11 runs until its sender paused for 20 microseconds. macOS not run. -->
+
 ## <a id="signals-that-net-keeps-do-not-reach-the-program"></a>SIGSEGV, SIGBUS, SIGFPE, SIGILL and SIGTRAP sent by another program do not reach a converted one
 
 **Symptom.** `kill -SEGV` on a Go program prints its goroutines and ends it with status 2, and `signal.Notify(c, syscall.SIGSEGV)`
@@ -2686,6 +2717,65 @@ Tracked in [#75](https://github.com/ritchiecarroll/go2cs/issues/75).
 <!-- C3, 2026-12-22, found beside claude/c3-callee-value-order (Go's test/fixedbugs/issue50672.go). The Go specification
      orders the calls and leaves the read of the variable open; go1.26.12 reads it last. docs/DESIGN-operand-order.md
      already ruled that a func variable stays in place. Pinned by TestAFuncVariableStaysAheadOfItsArguments. -->
+
+## <a id="an-assertion-can-call-the-unexported-method-of-another-package"></a>An assertion can call the unexported method of another package that has the same name
+
+**Symptom.** Two packages each have an unexported method `m`, and your struct has both: one from a struct of package `a`, one from
+an interface of package `b` that it embeds. In Go they are two methods, and `a` gets its own.
+
+```go
+package a
+
+type T struct{}
+
+func (T) m() string { return "a" }
+
+type K interface{ m() string }
+
+func Ask(v any) string {
+	p, ok := v.(interface{ m() string })
+	if !ok {
+		return "no"
+	}
+	return p.m()
+}
+```
+
+```go
+package b
+
+type I interface{ m() string }
+
+type T struct{}
+
+func (T) m() string { return "b" }
+```
+
+```go
+package main
+
+type U struct {
+	a.T
+	b.I
+}
+
+fmt.Println(a.Ask(U{I: b.T{}})) // Go: a, here: b
+```
+
+**Nothing reports it.** `a.Ask(U{})`, where the interface is nil, prints `a` in Go and stops with a nil pointer panic here. The
+same happens for `&u`, in a type switch, for an interface that `a` does not export, and for a struct that embeds U.
+
+It takes an exported interface in `a` with that method, such as `K`. Without one the assertion answers false, also with no message.
+
+**Workaround.** In `a`, assert to the exported interface: `v.(K)` calls the right method. Where `a` is not yours, pass it the
+value it knows, `a.Ask(u.T)`. A named field for the interface, `I b.I`, does not help: the assertion is false then.
+
+**Cause.** The converted U has a method `m` that calls the one of `b.I`. To see which package that method belongs to, the library
+looks at the interfaces that U implements, and takes the first one with an `m`. That can be `a.K`, and then the method of `b` passes for one of `a`.
+<!-- 2026-12-28 (C4, J560; found by P3 in a reading of claude/c4-fix-foreign-promotion-at-run-time). go1.26.12, linux/amd64, the published 1.26.12.2: a
+     literal, an unexported interface and a type switch of a, by value and by pointer, the two embeds in either order, a.T by pointer, b.I one struct
+     further down, and a struct that embeds U; all call b's. With v.(K) all are Go's. a.Ask(u.T) and v.(K) were run, a.Ask(U{}) too. Not measured:
+     1.26.12.1, Native AOT, other platforms. -->
 
 ## <a id="an-unnamed-struct-behind-a-pointer-that-another-packages-function-makes-is-another-type"></a>An unnamed struct behind a pointer that another package's function makes is another type
 
@@ -13726,9 +13816,13 @@ name fails with a certificate error, and one by an IP address before that, since
 
 **Workaround.** For `pgx`, write `sslmode=verify-ca` beside `sslrootcert`; in Go that is the same. In your own code, turn the condition round, so that the
 `fallthrough` needs no label: `if root == "" { skip = true; break }`, and then `fallthrough`.
+
+Tracked in [#239](https://github.com/ritchiecarroll/go2cs/issues/239).
 <!-- 2026-12-28 (C2), found by pgx v5.14.1's own tests (pgconn, TestParseConfigVerifyCAWithoutRootsVerifiesHostName and
      TestParseConfigHomeDirTLSDefaultsSurviveExplicitUserAndPassword). A program of the shape above, linux/amd64: 1.26.12.2 and 1.26.11.1 both leave the switch; the
-     workaround equals go1.26.12 with both. What a connection does is read in pgx's configTLS, not run against a server. pgx's place is the only one in 24,518 Go files, the standard library's among them. The cure:
+     workaround equals go1.26.12 with both. pgconn.ParseConfig itself, with a root certificate and
+     1.26.12.2: `require` has neither InsecureSkipVerify nor its own check, as described, and `verify-ca` has both and accepts the certificate for another host
+     name, as go1.26.12 does for both modes. What a connection by an address does is read in configTLS, not run against a server. pgx's place is the only one in 24,518 Go files, the standard library's among them. The cure:
      src/go2cs/visitSwitchStmt.go, splitLabeledFallthroughs. Guard: behavioral row SwitchBreakBeforeFallthrough, labeled.go. -->
 
 ## <a id="a-store-into-a-sync-map-over-an-equal-key-keeps-the-old-key"></a>With go2cs 1.26.12.2 or earlier, a store into a sync.Map over an equal key keeps the old key
