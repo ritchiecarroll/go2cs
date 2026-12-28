@@ -13862,3 +13862,36 @@ copy(b[1:], r.Tag[:])
 <!-- 2026-12-28 (C3; found by random layouts). Run on linux-x64 beside go1.26.12 with the published converters and packages: the program above, the
      two other forms and the way round, the same with 1.26.11.1, 1.26.12.1 and 1.26.12.2. The struct without a reference (its array's address
      taken) and the panics: 1.26.12.2. Cured the same day: row ArrayViewBesideReferences, golib FieldHoldTests. -->
+
+## <a id="a-method-expression-through-another-packages-hidden-pointer-does-not-build"></a>With go2cs 1.26.12.2 or earlier, a method expression through a pointer that another package hides does not build
+
+**Symptom.** The converted project does not build. The error is `CS0117`, "'libᴛmeter' does not contain a definition for 'Turn'", at a method that is
+named through its type. `lib` embeds a pointer to an unexported struct in an exported one, and your struct embeds that one:
+
+```go
+package lib
+
+type meter struct{ n int }
+
+func (m *meter) Turn(d int) int { m.n += d; return m.n }
+
+type Gauge struct{ *meter }
+
+package main
+
+type panel struct{ lib.Gauge }
+
+turn := panel.Turn // does not build
+```
+
+The plain call `p.Turn(1)`, the method value `p.Turn`, the expression over the pointer type, `(*panel).Turn`, and `lib.Gauge.Turn` are right.
+
+**Cause.** The converter looked for the pointer on the way to the method, found it only in the field that `lib` hides, and named the method's own class,
+which `lib` does not export the method of.
+
+**Fix.** Convert the program with a go2cs after 1.26.12.2.
+
+**Workaround.** Write a function in its place: `turn := func(p panel, d int) int { return p.Turn(d) }`.
+<!-- 2026-12-28 (P5, J558), found by a random program of embedded structs in two packages. go1.26.12, linux/amd64: 1.26.12.1, 1.26.12.2 and master alike. The cure:
+     convSelectorExpr.go, the walk of crossPackagePointerPromotion that stops above a hidden pointer embed. Guard: the behavioral row
+     PromotedThroughHiddenEmbed, expressions.go. -->

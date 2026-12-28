@@ -2058,7 +2058,17 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 						recv = v.methodExpressionWrapperReceiver(sel)
 					}
 
-					if hop := v.crossPackagePointerPromotionHop(recv, recvIsPtr, sel.Recv(), v.pathBeforeHiddenEmbed(path)); hop != "" {
+					visible := v.pathBeforeHiddenEmbed(path)
+					hop := v.crossPackagePointerPromotionHop(recv, recvIsPtr, sel.Recv(), visible)
+
+					// A value receiver's walk that stops above a hidden POINTER embed ends in a struct value, not in a box
+					// (`panel.Turn`, panel embedding lib.Gauge over `type Gauge struct{ *meter }`). The pointer is in that
+					// struct, whose own package forwards the method on it: `(p0, p1) => p0.Gauge.Turn(p1)`.
+					if hop == "" && len(visible) > 0 && len(visible) < len(path) {
+						hop = crossPackagePromotionHop(recv, recvIsPtr, sel.Recv(), visible)
+					}
+
+					if hop != "" {
 						v.addMethodPackageNamespaceUsing(fn.Pkg())
 
 						return fmt.Sprintf("((%s)(%s(%s) => %s.%s(%s)))", delegateType, v.methodExpressionWrapperMark(sel, recvIsPtr),
