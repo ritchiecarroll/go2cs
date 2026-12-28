@@ -527,7 +527,7 @@ internal static nint findnull(ж<byte> s) {
     if (GOOS == "plan9"u8) {
         var p = array<byte>.AliasPointer(s, unchecked((nint)140737488355327));
         nint l = 0;
-        while (p.Value[l] != 0) {
+        while (p.ElementRef(l) != 0) {
             l++;
         }
         return l;
@@ -565,7 +565,7 @@ internal static nint findnullw(ж<uint16> s) {
     }
     var p = array<uint16>.AliasPointer(s, unchecked((nint)70368744177663));
     nint l = 0;
-    while (p.Value[l] != 0) {
+    while (p.ElementRef(l) != 0) {
         l++;
     }
     return l;
@@ -582,17 +582,17 @@ internal static @string gostringw(ж<uint16> strw) {
     array<byte> buf = new(8);
     var str = array<uint16>.AliasPointer(strw, unchecked((nint)70368744177663));
     nint n1 = 0;
-    for (nint i = 0; str.Value[i] != 0; i++) {
-        n1 += encoderune(buf[..], (rune)str.Value[i]);
+    for (nint i = 0; str.ElementRef(i) != 0; i++) {
+        n1 += encoderune(buf[..], (rune)str.ElementRef(i));
     }
     var (s, b) = rawstring(n1 + 4);
     nint n2 = 0;
-    for (nint i = 0; str.Value[i] != 0; i++) {
+    for (nint i = 0; str.ElementRef(i) != 0; i++) {
         // check for race
         if (n2 >= n1) {
             break;
         }
-        n2 += encoderune(b.slice(n2), (rune)str.Value[i]);
+        n2 += encoderune(b.slice(n2), (rune)str.ElementRef(i));
     }
     b[n2] = 0; // for luck
     return s.slice(0, n2);

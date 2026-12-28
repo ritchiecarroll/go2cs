@@ -548,6 +548,9 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
         if (array is slice<Telem> { IsNativeStructWindow: true } window)
             return builtin.Ꮡ(window, index);
 
+        if (index > int.MaxValue)
+            return builtin.FarElement(array, index);
+
         return new ElemRefBox<Telem>(array, (int)index);
     }
 
@@ -573,6 +576,9 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
 
         if (array is slice<Telem> { IsNativeStructWindow: true } window)
             return builtin.Ꮡ(window, (nint)index);
+
+        if (index > int.MaxValue)
+            return builtin.FarElement(array, (nint)index);
 
         return new ElemRefBox<Telem>(array, (int)index);
     }
@@ -1126,7 +1132,7 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
         if (!array.IndexIsValid(index))
             throw RuntimeErrorPanic.IndexOutOfRange(index, array.Length);
 
-        return ((IGoReflectSequence)array).ReflectElementAlias((int)index);
+        return GoReflect.ElementAliasAt((IGoReflectSequence)array, index);
     }
 
     // ---- the dereference operator and equality operators ----

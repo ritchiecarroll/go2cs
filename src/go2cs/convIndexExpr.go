@@ -421,8 +421,8 @@ func (v *Visitor) convIndexExpr(indexExpr *ast.IndexExpr, context IndexExprConte
 		}
 	}
 
-	// `(*p)[i]`, p a local bound by the field view, is the same element, in place.
-	if star, ok := ast.Unparen(indexExpr.X).(*ast.StarExpr); ok && ptrDeref == "" && (v.isNativeFieldArrayViewLocal(star.X) || v.isKeptArrayDoorLocal(star.X)) {
+	// `(*p)[i]`, p a local bound by the field view or a pointer to an array wider than any here, is the same element, in place.
+	if star, ok := ast.Unparen(indexExpr.X).(*ast.StarExpr); ok && ptrDeref == "" && (v.isNativeFieldArrayViewLocal(star.X) || v.isKeptArrayDoorLocal(star.X) || v.pointsToWideArray(star.X)) {
 		return fmt.Sprintf("%s.ElementRef(%s)", v.convExpr(star.X, xContexts), index)
 	}
 
@@ -481,7 +481,34 @@ func (v *Visitor) convIndexExpr(indexExpr *ast.IndexExpr, context IndexExprConte
 		return fmt.Sprintf("%s.ElementRef(%s)", baseExpr, index)
 	}
 
+	// And so does a pointer to an array wider than any here, `data *[1 << 40]byte` over a mapped file: whatever it was
+	// bound to, what it points to is native memory.
+	if ptrDeref == ".Value" && v.pointsToWideArray(indexExpr.X) {
+		return fmt.Sprintf("%s.ElementRef(%s)", baseExpr, index)
+	}
+
 	return fmt.Sprintf("%s%s[%s]", baseExpr, ptrDeref, index)
+}
+
+// pointsToWideArray reports whether expr is a pointer to an array of more elements than a .NET array can have. Go
+// programs give a mapped file such a type, with a length no file has. No Go value of it exists, so the pointer has no
+// array<T> for Value to return.
+func (v *Visitor) pointsToWideArray(expr ast.Expr) bool {
+	exprType := v.info.TypeOf(expr)
+
+	if exprType == nil {
+		return false
+	}
+
+	ptrType, isPointer := exprType.Underlying().(*types.Pointer)
+
+	if !isPointer {
+		return false
+	}
+
+	arrayType, isArray := ptrType.Elem().Underlying().(*types.Array)
+
+	return isArray && arrayType.Len() > maxManagedSliceLength
 }
 
 // isMapElementMap reports whether expr is a map that is itself another map's element, `m[a]` in `m[a][b]++`. A map is

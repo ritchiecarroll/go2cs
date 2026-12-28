@@ -216,14 +216,15 @@ internal sealed class NativeArrayBox<T> : ж<array<T>>, IGoReflectBox, INativeRo
     internal nint Length => m_length;
 
     /// <summary>
-    /// Whether the block has more elements than one span can hold, so that no slice over the whole of it exists: Go's
-    /// <c>*[0xFFFFFFFFFFFF]byte</c> over a mapped file, whose length is a bound and not the size of the mapping.
+    /// Whether the block has more elements than one span can hold: Go's <c>*[0xFFFFFFFFFFFF]byte</c> over a mapped file,
+    /// whose length is a bound and not the size of the mapping. An element box's index is an Int32, so <c>&amp;p[i]</c> is
+    /// taken through <see cref="WideElement"/>.
     /// </summary>
     internal bool IsWiderThanASpan => GoSliceLimit.ExceedsManagedSpan<T>(m_length);
 
     /// <summary>
     /// Go's <c>&amp;p[i]</c> where <see cref="IsWiderThanASpan"/>: the element box over a window that starts at the element
-    /// and is as long as the block's rest and a span allow. The window keeps this box's root, as the view of the whole does.
+    /// and is as long as the block's rest. The window keeps this box's root, as the view of the whole does.
     /// </summary>
     internal ж<T> WideElement(nint index)
     {
@@ -231,9 +232,6 @@ internal sealed class NativeArrayBox<T> : ж<array<T>>, IGoReflectBox, INativeRo
             throw RuntimeErrorPanic.IndexOutOfRange(index, m_length);
 
         nint room = m_length - index;
-
-        if (GoSliceLimit.ExceedsManagedSpan<T>(room))
-            room = Array.MaxLength;
 
         return new ElemRefBox<T>(slice<T>.OverNativeMemory(m_nativeAddr + (nuint)index * (nuint)Unsafe.SizeOf<T>(), room, room, m_anchor), 0);
     }

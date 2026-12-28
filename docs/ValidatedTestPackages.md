@@ -1037,7 +1037,7 @@ not sum to a Disclosed figure.
 | Class | Entries | What it means (one line) |
 |:--|:--:|:--|
 | `deferred` | 158 | An allocation-count assert the CLR can meet in principle; it carries Go's want, a measured reading and a retirement plan. |
-| `structural` | 7 |<!-- Until 2026-11-25: 8, before testing's TestTBHelper entry retired. --> Its reason proves that no managed implementation can meet the assert, so it carries no plan. |
+| `structural` | 6 |<!-- Until 2026-12-27: 7, before runtime's TestMemmoveOverflow entry retired. --><!-- Until 2026-11-25: 8, before testing's TestTBHelper entry retired. --> Its reason proves that no managed implementation can meet the assert, so it carries no plan. |
 | `alloc-count-semantics` | 8 | An allocation-count assert whose allocations golib's counter never sees, so the host reports only bytes; nothing to retire. |
 | `codegen-liveness` | 16 | A test asserts from its own frame that an object it just stopped using is collectible; the CLR can still report that slot live. |
 | `runtime-capability` | 118 |<!-- Until 2026-12-22: 120, before reflect's TestValuePointerAndUnsafePointer/channel and /map entries retired. --><!-- Until 2026-12-17: 121, before reflect's TestPtrToGC entry retired. --><!-- Until 2026-12-09: 123, before reflect's TestStructOf and TestStructOfAnonymous entries retired. --><!-- Until 2026-11-28: 124, before reflect's TestValuePointerAndUnsafePointer/pointer entry retired. --> A facility defined over the replaced runtime's own internals, which the managed runtime cannot truthfully describe. |
@@ -1100,7 +1100,7 @@ The classes in full:
   <!-- Source (new to this page, 2026-09-30): the same 2026-09-05 ruling (structuralClass in
        src/go2cs/testConversion.go; manual-conversions.md's label table: no plan, since naming one
        contradicts the claim). The manifests also use it beyond allocation counts, each with its proof
-       in the reason: runtime's TestLFStack, TestLFStackStress, TestMemmoveOverflow,
+       in the reason: runtime's TestLFStack, TestLFStackStress,
        TestCallersDeferNilFuncPanicWithLoop and TestLineNumber (owner ruling 2026-09-28: disclose, no
        emission change), and one half of runtime's TestReadMetricsConsistency. -->
 - **`alloc-count-semantics`** — an allocation-count assert whose unit the managed runtime cannot

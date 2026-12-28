@@ -158,8 +158,19 @@ partial class runtime_package
         {
             unsafe
             {
-                int n = checked((int)size.Value);
-                bool equal = new ReadOnlySpan<byte>((void*)left, n).SequenceEqual(new ReadOnlySpan<byte>((void*)right, n));
+                // One span holds at most Int32.MaxValue bytes, and memory of the platform can be longer.
+                const nuint Piece = 1 << 30;
+                nuint done = 0;
+                bool equal = true;
+
+                for (; equal && size.Value - done > Piece; done += Piece)
+                    equal = new ReadOnlySpan<byte>((byte*)left + done, (int)Piece).SequenceEqual(new ReadOnlySpan<byte>((byte*)right + done, (int)Piece));
+
+                if (equal)
+                {
+                    int rest = (int)(size.Value - done);
+                    equal = new ReadOnlySpan<byte>((byte*)left + done, rest).SequenceEqual(new ReadOnlySpan<byte>((byte*)right + done, rest));
+                }
 
                 System.GC.KeepAlive(leftHold);
                 System.GC.KeepAlive(rightHold);
@@ -196,7 +207,7 @@ partial class runtime_package
         {
             unsafe
             {
-                new Span<byte>((void*)address, checked((int)n.Value)).Clear();
+                System.Runtime.InteropServices.NativeMemory.Clear((void*)address, n.Value);
             }
 
             System.GC.KeepAlive(hold);

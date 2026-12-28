@@ -257,7 +257,7 @@ internal sealed class StringHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier, IHea
                 {
                     unsafe
                     {
-                        rebuilt = new @string(new ReadOnlySpan<byte>((void*)address, (int)len));
+                        rebuilt = new @string(new ReadOnlySpan<byte>((void*)address, checked((int)len)));
                     }
                 }
                 break;

@@ -2467,6 +2467,12 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckMapMutateDuringRange() => CheckTarget("MapMutateDuringRange");
 
     [TestMethod]
+    public void CheckMappedCopyOverTwoGB() => CheckTarget("MappedCopyOverTwoGB");
+
+    [TestMethod]
+    public void CheckMappedOverTwoGB() => CheckTarget("MappedOverTwoGB");
+
+    [TestMethod]
     public void CheckMapPointerElementLiteral() => CheckTarget("MapPointerElementLiteral");
 
     [TestMethod]

@@ -209,7 +209,7 @@ with zero bytes allocated, Go's aliasing and equality, the chunk cost, a type wi
 fresh boxes, and a dropped backing being collected.)
 <!-- The table: src/core/golib/ж.ElemRefBox.cs:168 (`internal static ж<T> OfArrayElement(array<T> array, int index)`),
      the chunk: src/core/golib/ж.ElemRefBox.cs:160 (`private const int ElementBoxChunk = 64;`), the first of the
-     three Ꮡ(array<T>, …) overloads: src/core/golib/builtin.cs:2899 (`return ElemRefBox<T>.OfArrayElement(target, index);`).
+     three Ꮡ(array<T>, …) overloads: src/core/golib/builtin.cs:2942 (`return ElemRefBox<T>.OfArrayElement(target, index);`).
      Commits 8a714cf6dd, edb753ebca, 29d469bc11. The slice<T> overloads keep a fresh box per expression. -->
 
 (Guarded by the `SlicePointerIdentity` behavioral output test — self identity, distinctness, re-slice and re-slice-of-re-slice aliasing, the in-capacity `append` result, array-vs-slice-over-that-array, struct elements, a write through an element pointer observed through both views, and `map[*int]` store/overwrite/lookup/miss including a lookup keyed through a *different* window — vs `go run`. Counter-proven: pre-fix **every** identity assertion printed `false`, both map lookups returned empty, and `len(m)` grew from 2 to 3 on the overwrite.)
@@ -4543,6 +4543,10 @@ as a constant. As with [the view doors](#a-slice-taken-through-ntp-aliases-the-m
 
 `E` is the array's element type, also for a named array. Each door does what Go does, in Go's order: the nil
 check, then the index against `N` with Go's index panic, then the element.
+
+**A pointer to an array longer than any .NET array.** bbolt holds a mapped file as `data *[0xFFFFFFFFFFFF]byte`. No `array<byte>` of
+that length exists, so `data[i]` is `data.ElementRef(i)` and not `data.Value[i]`, whatever `data` was bound to; `data[i:j]` is a
+window of any length over the file. `MappedOverTwoGB` holds both.
 
 **The index is a location.** `ElementRef` answers a `ref E`, so a read, a store, a compound assignment, an
 increment and a field of a struct element are all the one emitted form:
