@@ -1,6 +1,6 @@
 # Notes of the rehearsal of the union after 1.26.12.2
 
-Branch claude/c1-next-union-rehearsal, tip 5dd4316fc5. In merge order: which seats meet, where, what is right. Kept by C1; the real union is COORD's.
+Branch claude/c1-next-union-rehearsal, tip b6329a8cd2. In merge order: which seats meet, where, what is right. Kept by C1; the real union is COORD's.
 
 # THE REAL UNION MAY NOT GO WITHOUT (as of 28 Dec 15:25)
 | in the union | what is wrong | cure |
@@ -13,7 +13,7 @@ Branch claude/c1-next-union-rehearsal, tip 5dd4316fc5. In merge order: which sea
 | 155 in P2 2c7e93ebc2/35a7529ae6 | needs J524 (weak pointers) | P2 2d23aeff93, in |
 | unique/canonmap_impl.cs (C3, 27 Dec) | the package unique is red: a nil interface as a key, arrays | C3 7e6e99d20e AND d45f13597c of the rehearsal (it meets J524), in |
 | issue 98, a0bec01c57 (by reading) | an assembly that 1.26.12.2 compiled, beside the new library: reflect.Set refuses a []any for a defined interface type, json and gob, loud (J545) | cured by C4's branch for 73, OPEN: C4's branch goes in only as a WHOLE with its last commit; 76bc661c83 alone makes a silent error (a type switch with case *Any over v.Field(0).Addr().Interface() goes to default) |
-| a generic func that hands T and PT on | refused, 1.26.12.1 ran it (J544) | OPEN: P5 |
+| a generic func that hands T and PT on | refused, 1.26.12.1 ran it (J544) | in, 2b88cfbeae |
 | 100/120 | uintptr(&o.Rows) - uintptr(&o) is a huge number | OPEN: P6 |
 | a write through a struct's address in a defer or go statement | can be lost (J537) | in, 5e399db9b8 |
 | 100/120 in a -tests conversion | x/sys/unix's tests do not build | C2 a91637accc (J532), in |
@@ -319,3 +319,8 @@ Each ends with exit 0 and converts all its packages, with both. Versions: client
 - WAITING: C2 65e4a9aa65 (J542, log lines): take ours in package_info.cs, then docs/phase4/data/j542-forwarders/mark-forwarders.py over src/core prod, src/core test, src/tests prod, also where nothing conflicts.
 - The next release is 1.26.12.3 (COORD 19:20). Entries that say "1.26.12.2 or earlier" and "the release after 1.26.12.2" stay right.
 - After C4's 73: G's paragraph on the cost of a generic type switch goes into the open entry on generic code (5dd4316fc5); G asked to measure again.
+- Group 20 (e3e99a89c1) complete: GolibTests 4,626 passed, 100 skipped. COORD's hosted rows there: Linux, 1,838, every program right.
+- The release smoke at C2's 21b04ae865 (on 46b2189489): green on five systems, the pack with the comparison against 1.26.12.2 and cgo too.
+- P5 c3656d2d3d (J544, fixes 235) clean; P2 9ea8f9b898 (J543, fixes 231): the entry stands on master too, P2's stays; master 70b836d391. Tip b6329a8cd2 = group 21.
+- C4's 73 at ac206a60b3: golib's tests on types, maps, channels, interfaces 1,144 passed, 21 skipped.
+- MUST FIX left: R's J556, P6's one rule. Coming: G f605e41295 and 905331e5a0 (J531; its page paragraph conflicts, take ours).
