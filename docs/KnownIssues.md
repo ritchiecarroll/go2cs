@@ -13216,3 +13216,32 @@ Tracked in [#231](https://github.com/ritchiecarroll/go2cs/issues/231).
      types: 5 of 500 silently wrong before the cure, 0 of 2,600 after. 65536<<7>>38 printed 131072 with the published 1.26.12.2. The cure:
      src/go2cs/convBinaryExpr.go, literalStepLosesBitsInInt32 (claude/p2-const-shift-past-int32). Guards: the behavioral row
      ConstSubexprOverflow and TestShiftOfAStepPastInt32Folds. -->
+
+## <a id="a-named-constant-past-32-bits-shifted-right-into-a-uint32-is-zero-or-too-small"></a>With go2cs 1.26.12.2 or earlier, a named constant past 32 bits, shifted right into a `uint32`, loses its high bits
+
+**Symptom.** A value is 0 or too small, and nothing is said:
+
+```go
+const big = 1<<40 + 5
+
+var high uint32 = big >> 9
+
+fmt.Println(high) // Go prints 2147483648, the converted program 0
+```
+
+It needs a constant with a name that a `uint32` does not hold, 4294967296 or more, shifted right into a `uint32` or a type of your own over
+`uint32`. An argument, a comparison, an element of a slice and `uint32(big>>9)` are the same as the assignment. Every other integer type is
+right, and so are a number without a name, `1<<40>>9`, a quotient, `big / 512`, and a constant declared with the type,
+`const high uint32 = big >> 9`.
+
+**Cause.** The converted code gave the constant the type first, `(uint32)big >> 9`, which keeps its low 32 bits only. Go shifts the constant as
+it is, and gives the type to the result.
+
+**Fix.** Use a go2cs after 1.26.12.2, which writes `(uint32)(big >> 9)`.
+
+**Workaround.** Give the result a name with the type, `const high uint32 = big >> 9`, or divide, `big / 512`.
+<!-- 2026-12-28 (P2), found by random constant expressions with large names beside Go. The assignment, the argument, the comparison, the slice
+     element and the defined type read wrong with the published 1.26.12.2, linux/amd64; the quotient, the typed constant and the other integer
+     types equal go1.26.12 with it. The cure: src/go2cs/convBinaryExpr.go, the arm of the wide shift types that asks
+     constShiftOperandOutsideType. Guards: the behavioral row ConstShiftAtOperandWidth, w22 to w24, and
+     TestConstantRightShiftKeepsTheOperandsWidth. -->

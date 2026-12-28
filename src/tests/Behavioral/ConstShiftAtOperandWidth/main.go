@@ -70,6 +70,18 @@ func main() {
 	show("w20", Size(1)<<40+1)
 	_, isSize := any(huge + 1).(Size)
 	fmt.Println("w21", isSize, map[any]int{huge + 1: 5}[Size(1<<40+1)])
+	// A named constant past 32 bits, shifted into a uint32 or a type over it.
+	const past = 1<<40 + 5
+	var u1 uint32 = past >> 9
+	var u2 M = past >> 17
+	u3 := u1 + past>>12
+	fmt.Println("w22", u1, u2, u3, u1 == past>>9, u1&(past>>30), []uint32{past >> 9, past >> 40}, uint32(past>>10))
+	show("w23", M(past>>9))
+	u1 ^= past >> 9
+	switch u2 {
+	case past >> 17:
+		fmt.Println("w24", u1)
+	}
 	// CONTROLS -- C# computes these as Go does.
 	var b int64 = 300 >> 40
 	var c uint = 300 >> 40
@@ -89,4 +101,9 @@ func main() {
 	var q6 uint32 = 1 << 33 >> 2
 	var q7 uint16 = -(-(1 << 40)) >> 30
 	fmt.Println("k4", q1, q2, q3, q4, q5, q6, q7)
+	var r1 uint64 = past >> 9
+	var r2 uint = past >> 9
+	var r3 uint32 = sm >> 3
+	var r4 uint32 = past / 512
+	fmt.Println("k5", r1, r2, r3, r4)
 }
