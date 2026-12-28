@@ -273,7 +273,7 @@ namespace go;
         // Go answers by the method set, so a value whose method set satisfies the interface must not read as a miss
         // because this build has no code for the shell: that is a silent wrong answer. It fails loud, by name. A value
         // that does not satisfy the interface still answers false, here and in a type switch.
-        if (factory is null && closeRefused && TryBindMethodSet(valueType, interfaceType, spec, out _))
+        if (factory is null && closeRefused && TryBindMethodSet(valueType, interfaceType, spec, true, out _))
             throw ShellUnavailable(valueType, interfaceType);
 
         // The same for a value that has a method of the interface through an embedded struct alone, which only the object shell can call. A shell that
@@ -300,7 +300,7 @@ namespace go;
         // package's method of the value can have too.
         if (FirstEmbeddedMethod(valueType, interfaceType) is not null)
         {
-            Func<object, object>? shell = BuildObjectShellFactory(valueType, interfaceType, spec, ref closeRefused);
+            Func<object, object>? shell = BuildObjectShellFactory(valueType, interfaceType, spec, true, ref closeRefused);
 
             return shell is null ? null : CacheShellInstances(shell);
         }
@@ -314,15 +314,19 @@ namespace go;
             // P3 eligibility (DESIGN-iface-shell-caching 6.4): the object shell holds the boxed value
             // by reference, so it is cached; the generic shell over a value type COPIES the struct in
             // its constructor, so it is never cached.
-            Func<object, object>? objectShell = BuildObjectShellFactory(valueType, interfaceType, spec, ref closeRefused);
+            Func<object, object>? objectShell = BuildObjectShellFactory(valueType, interfaceType, spec, false, ref closeRefused);
 
-            return objectShell is not null ?
-                CacheShellInstances(objectShell) :
-                BuildGenericShellFactory(valueType, interfaceType, spec, ref closeRefused);
+            if (objectShell is null && BuildGenericShellFactory(valueType, interfaceType, spec, ref closeRefused) is { } genericShell)
+                return genericShell;
+
+            // Native AOT cannot close the generic shell over a struct. A generic interface with a variadic method has this one left.
+            objectShell ??= BuildObjectShellFactory(valueType, interfaceType, spec, true, ref closeRefused);
+
+            return objectShell is null ? null : CacheShellInstances(objectShell);
         }
 
         // A reference-typed dynamic value: either tier holds the same reference.
-        Func<object, object>? factory = BuildGenericShellFactory(valueType, interfaceType, spec, ref closeRefused) ?? BuildObjectShellFactory(valueType, interfaceType, spec, ref closeRefused);
+        Func<object, object>? factory = BuildGenericShellFactory(valueType, interfaceType, spec, ref closeRefused) ?? BuildObjectShellFactory(valueType, interfaceType, spec, true, ref closeRefused);
 
         return factory is null ? null : CacheShellInstances(factory);
     }
@@ -430,14 +434,14 @@ namespace go;
         }
     }
 
-    private static Func<object, object>? BuildObjectShellFactory(Type valueType, Type interfaceType, GoInterfaceShellAttribute spec, ref bool closeRefused)
+    private static Func<object, object>? BuildObjectShellFactory(Type valueType, Type interfaceType, GoInterfaceShellAttribute spec, bool typedAtCall, ref bool closeRefused)
     {
         if (spec.ObjectShell is null)
             return null;
 
         try
         {
-            if (!TryBindMethodSet(valueType, interfaceType, spec, out GoShellBinding? binding))
+            if (!TryBindMethodSet(valueType, interfaceType, spec, typedAtCall, out GoShellBinding? binding))
                 return null;
 
             // A GENERIC interface's object shell is generic over the interface's own type parameters. The interface
@@ -494,12 +498,10 @@ namespace go;
     // Resolves one receiver method per interface method, honoring Go's receiver rule: a pointer
     // source prefers its ж-receiver overload and otherwise calls the value-receiver method on the
     // DEREFERENCED pointee; a value source has only the by-value half to draw from.
-    private static bool TryBindMethodSet(Type valueType, Type interfaceType, GoInterfaceShellAttribute spec, [NotNullWhen(true)] out GoShellBinding? binding)
+    // The delegate type of a generic interface's variadic member is known to its shell alone, which names it at the call. Without typedAtCall such a
+    // member of the value's own binds nothing here: the delegate shell answers where it can.
+    private static bool TryBindMethodSet(Type valueType, Type interfaceType, GoInterfaceShellAttribute spec, bool typedAtCall, [NotNullWhen(true)] out GoShellBinding? binding)
     {
-        // The delegate type of a generic interface's variadic member is known to its shell alone, which names it at the call. Where the delegate shell
-        // can answer, it does.
-        bool typedAtCall = FirstEmbeddedMethod(valueType, interfaceType) is not null;
-
         GoTypeExtensions.ResolveReceiverElement(valueType, out Type element, out bool isPointer);
 
         binding = null;
