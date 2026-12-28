@@ -5617,11 +5617,21 @@ dynamic type was emitted as raw Go source, names the file and line, and stops be
   function or a method of a generic type: `interface{ Get() T }(b).Get()`;
 - a type assertion or a type-switch case whose type holds, inside a slice, map, pointer or another type, an
   anonymous struct or interface that names a type parameter: `v.([]struct{ V T })`;
+- a generic named pointer type with such a struct inside a func type or as a type argument:
+  `type F[T any] *func(struct{ V T })`, `type B[T any] *Box[struct{ V T }]`;
 - a defined map whose value is a func type returning an anonymous struct:
   `type FN map[string]func(int) struct{ Y int }`.
 
 A call that passes a defined struct for a parameter written as such a struct, `show(p)` with `func show[T any](v struct{ x, y T })`
 and `type pt struct{ x, y int }`, stops the C# build with CS1503; so does a result assigned to a `pt` (CS0029).
+
+A generic named pointer type over an anonymous struct, `type G[T any] *struct{ X T }`, works in its own package. Three uses of
+such types stop the C# build:
+
+- another package makes a value of the type from the struct written out, `lib.G[int](&struct{ X int }{3})` (CS1503, CS0029);
+- the pointer is to an anonymous interface, `type I[T any] *interface{ Get() T }`, and a value is made from the address of a variable (CS1503);
+- two pointer types have one struct only at some type arguments, `type A[T any] *struct{ X T; Y int }` and
+  `type B[T any] *struct{ X int; Y T }`, and a value of `A[int]` is converted to `B[int]` (CS0030).
 
 **Cause.** go2cs gives an anonymous struct or interface a C# name of its own (a lift). A defined map's or a
 conversion's lift is a non-generic type, so a literal that names a type parameter is left as Go text, and the
@@ -5631,10 +5641,13 @@ made for an anonymous struct inside a func type.
 **Workaround.** Declare the struct or interface at package level as a named generic type (`type entry[T any]
 struct{ V T }`, `type getter[T any] interface{ Get() T }`) and use the name in place of the literal; for the func
 type, name its result (`type result struct{ Y int }`). With `type pair[T any] struct{ x, y T }` the call is `show(pair[int](p))`.
+A pointer type is declared over the name: `type I[T any] *getter[T]`.
 
 Tracked in [#146](https://github.com/ritchiecarroll/go2cs/issues/146).
 <!-- 2026-12-27 (C2, J451): the call with a defined struct, read with the published 1.26.12.1, linux/amd64; the workaround, for a call, a
-     result and defer, equals Go. The pointer and slice forms of such a parameter do not build with an unnamed struct either. -->
+     result and defer, equals Go. The pointer and slice forms of such a parameter do not build with an unnamed struct either.
+     2026-12-28 (P1, with #150, linux/amd64): the pointer types, one program each. Until 1.26.12.2 every generic named pointer type is
+     refused (GO2CS2022). -->
 
 <!-- 2026-12-16, P6 item D fold (P3 SEAT READ D 015045Z SHOULD-FIX 1 and 2; COORD 015456Z: keep the refusal for a
      literal that mentions a type parameter, pin both shapes, disclose the older equal-emission CS0246 sites, pin and
@@ -6820,7 +6833,8 @@ pointer type `*T` directly.
      source grep for function-local `type X *...`): no such declaration is in a generic function. The pair A fold
      walks the whole type rather than eight levels deep: 9 refused shapes, 7 admitted.
      2026-12-27 (P1): the pointer's struct takes the parameters (visitTypeSpec.go, visitIdent.go, liftedTypeParams.go, PointerTypeTemplate.cs) and
-     the refusal is gone. Row GenericNamedPointers. -->
+     the refusal is gone. Row GenericNamedPointers. 2026-12-28 (P1): the pointee written as an unnamed struct that names the
+     parameters, `type Pair[K comparable, V any] *struct{ Key K; Val V }`, takes them too (genericStructLift.go). -->
 
 ## <a id="a-named-pointer-converted-to-its-unnamed-type-and-put-in-an-any-does-not-build"></a>With go2cs 1.26.12.2 or earlier, a named pointer that is converted to its unnamed type and put in an `any` does not build {#a-named-pointer-converted-to-its-unnamed-type-and-put-in-an-any-does-not-build}
 

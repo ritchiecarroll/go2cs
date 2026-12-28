@@ -14,6 +14,9 @@
 
 using go;
 using static go.main_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // For encountered type alias declarations, e.g., `type Table = map[string]int`,
 // go2cs code converter will generate a `global using` statement for the alias in
@@ -27,6 +30,7 @@ using static go.main_package;
 // when referenced.
 
 // <ExportedTypeAliases>
+[assembly: GoDynamicTypeLift("7374727563747b4e20696e747d", "Δtypeᴛ8")]
 [assembly: GoTypeAlias("Alias", "go.GenericNamedPointers.lib_package.Ref<go.@string>")]
 // </ExportedTypeAliases>
 
@@ -61,10 +65,13 @@ using static go.main_package;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("foreign.go", "foreign.cs", "ABYogoKUgoIABxKUoKSigqaCgoKSlIKCgpSCgoKCgoKCgpSCgoKUgoKCgJKUgoKClIKClIKCgpSSgoKUgoKUpIKCgoKUgoKCgoKCgoKCgoCCpII=", "73-73:1;95-95:2")]
-[assembly: GoPositionMap("main.go", "main.cs", "ACVSwoKmppSigqamoIDGgsiCyKKEgoIACQaCjIKCAAgKgtiCgoKCgpKSlIKCgoKCgoKUgoKUgoKCgpSCgoKCgoKCgoKCgoKClIKUgqKkgpSCgoKCgoKUlLS0toKCgoK0goKCgpSCgoCSgoKC", "182-186:1;183-183:1.1", "", "214=Invoke/1/1/4", "", "215:46,216:13")]
+[assembly: GoPositionMap("main.go", "main.cs", "ACVSwoKmppSigqamoIDGgsiCyKKEgoIACQaCjIKCAAgKgtiCgoKCgpKSlIKCgoKCgoKUgoKUgoKCgpSCgoKCgoKCgoKCgoKClIKUgqKkgpSCgoKCgoKUlLS0toKCgoK0goKCgpSCgoCSgoKCgg==", "182-186:1;183-183:1.1", "", "214=Invoke/1/1/4", "", "215:46,216:13")]
+[assembly: GoPositionMap("unnamed.go", "unnamed.cs", "AD9OABEagqyUlPSChIKmgoKCgoKIgoKCgoiCgoKCgoKClIKCgoKCgoKCgpSCgoKkiIiUgoKUioKClIiCgpSIgpSCgpSCgoKUgoKCgoI=")]
 // </GoSourcePositionMaps>
 
 namespace go;
+
+using static go.main_package;
 
 [GoPackage("main")]
 [GoTestMatchingConsoleOutput]
@@ -78,12 +85,22 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial interface num<ΔT> {}
+    [GoValueClone("B")] internal partial struct @base<T> {}
     internal partial struct @ref<T> {}
     internal partial struct again<T> {}
     internal partial struct block<T> {}
     [GoBoxViews] [GoValueClone("v")] internal partial struct box<T> {}
+    internal partial struct branch<K, V> {}
+    internal partial struct byName<K> {}
+    internal partial struct cell<T> {}
+    internal partial struct cells<T> {}
     internal partial struct count<N> {}
+    internal partial struct embeds<T> {}
+    internal partial struct entry<K, V> {}
+    internal partial struct flag {}
     internal partial struct fun<T> {}
+    [GoLocalName("local")] internal partial struct inFunction_local<T> {}
+    [GoValueClone("v")] internal partial struct inFunction_type<T> {}
     [GoLocalName("entry")] [GoValueClone("k", "v")] internal partial struct inner_entry<K, V> {}
     [GoLocalName("ep")] internal partial struct inner_ep<K, V> {}
     internal partial struct link<T> {}
@@ -92,16 +109,32 @@ public static partial class main_package
     [GoLocalName("ptr")] internal partial struct local_ptr<T> {}
     [GoLocalName("pt")] internal partial struct named_pt<T> {}
     [GoValueClone("val")] internal partial struct node<T> {}
+    internal partial struct other<U> {}
     internal partial struct own<T> {}
     internal partial struct pair {}
     internal partial struct pairRef {}
+    internal partial struct plain<T> {}
     internal partial struct point {}
     internal partial struct pointRef {}
+    internal partial struct sameName<V> {}
     internal partial struct self<T> {}
     internal partial struct table<K, V> {}
+    internal partial struct tagOnly<T> {}
     internal partial struct tagged<K, V> {}
     [GoValueClone("val")] internal partial struct tree<T> {}
+    internal partial struct twice<T> {}
     [GoLocalName("vp")] internal partial struct typed_vp<T> {}
+    public partial struct chained<T> {}
+    [GoValueClone("A", "B")] public partial struct typeᴛ5_Inner<V> {}
+    [GoValueClone("Key", "Val")] public partial struct Δtype<K, V> {}
+    [GoValueClone("Val")] public partial struct Δtypeᴛ1<T> {}
+    [GoValueClone("ΔV")] public partial struct Δtypeᴛ2<T> {}
+    [GoValueClone("A")] public partial struct Δtypeᴛ3<T> {}
+    [GoValueClone("Name")] public partial struct Δtypeᴛ4<K> {}
+    [GoValueClone("Key", "Inner")] public partial struct Δtypeᴛ5<K, V> {}
+    [GoValueClone("V")] public partial struct Δtypeᴛ6<T> {}
+    [GoBoxViews] [GoValueClone("@base")] public partial struct Δtypeᴛ7<T> {}
+    public partial struct Δtypeᴛ8 {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -115,3 +148,23 @@ public static partial class main_package
     [GoInit] internal static void initᴛᴛimportꓸreflect() => builtin.initPackage(typeof(reflect_package));
     // </ImportInitializers>
 }
+
+// A Go method is an extension method on its receiver type. The methods of one type are
+// in a class of their own beside the package class, so that a method and a package-level
+// type, constant or variable can share a name as they do in Go. Each class is declared
+// below with the type it holds the methods of; its blocks are in the converted sources,
+// in Go's declaration order.
+
+// <MethodHolders>
+[GoMethodHost(typeof(main_package.@base<>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class mainᴛbase;
+// </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class mainᴛbase {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static T get<T>(this ref @base<T> b) => main_package.get⁔<T>(ref b);
+}
+// </MethodForwarders>
