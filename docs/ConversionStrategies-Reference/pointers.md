@@ -3659,10 +3659,31 @@ internal static any local<T>() {
 }
 ```
 
+A pointer type over an unnamed struct gives the struct a C# name and the parameters it uses, and a value written out in the
+same package names it. Go's `type entry[K comparable, V any] *struct{ Key K; Val V }`, and a use:
+
+<!-- source: src/tests/Behavioral/GenericNamedPointers/unnamed.cs:7-12 -->
+```csharp
+    partial struct Δtype<K, V> /*dyn*/ {
+        public K Key;
+        public V Val;
+    }
+
+partial struct entry<K, V> /*ж<Δtype<K, V>>*/;
+```
+
+<!-- source: src/tests/Behavioral/GenericNamedPointers/unnamed.cs:109 -->
+```csharp
+    var q = new entry<nint, nint>(Ꮡ(new Δtype<nint, nint>(3, 4)));
+```
+
+Two such types whose structs differ only in the names of the parameters share one, as they do in Go
+(`collectGenericPointerStructs`, genericStructLift.go). [What does not convert or build](../KnownIssues.md#an-anonymous-struct-or-interface-over-a-type-parameter-is-refused)
+is a known issue.
+
 (Guarded by the `GenericNamedPointers` behavioral test, output-compared vs `go run`, with pointers of another package, and by
-`TestGenericNamedPointersDeclareTheirTypeParameters`.) <!-- 2026-12-27 (P1, #150): GO2CS2022 refused these until go2cs
-1.26.12.2; the code is retired. A pointer over an unnamed interface that names the parameter, `type iface[T any] *interface{
-Get() T }`, still stops as every such interface does. history of the non-generic form: P5-DEFINED-NAMEDPTR,
+`TestGenericNamedPointersDeclareTheirTypeParameters` and `TestGenericPointersOverAnUnnamedStruct`.) <!-- 2026-12-27 (P1,
+#150): GO2CS2022 refused these until go2cs 1.26.12.2; the code is retired. history of the non-generic form: P5-DEFINED-NAMEDPTR,
 2026-12-08 (COORD ruling 20261208T153623Z, option A, the class wrapper of the underlying pointer's shape). Before
 it the converter emitted `partial struct P2 /*P*/;`, a struct holding P's class, and the build read CS0019 (`??` on
 P2), CS1061 (field A on P2) and CS0030 (P2 to ж<pair>, and between P and P2). The nil-safe outbound operator was
