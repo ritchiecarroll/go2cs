@@ -1,6 +1,6 @@
 # Notes of the rehearsal of the union after 1.26.12.2
 
-Branch claude/c1-next-union-rehearsal, tip a36cc01d53. In merge order: which seats meet, where, what is right. Kept by C1; the real union is COORD's.
+Branch claude/c1-next-union-rehearsal, tip ac8e97dec6. In merge order: which seats meet, where, what is right. Kept by C1; the real union is COORD's.
 
 # THE REAL UNION MAY NOT GO WITHOUT (as of 28 Dec 09:38)
 | in the union | what is wrong | cure |
@@ -10,7 +10,7 @@ Branch claude/c1-next-union-rehearsal, tip a36cc01d53. In merge order: which sea
 | P5 7c89a5f297 (76) | a statement that is a long chain of calls never ends (bsoncodec, J529) | the commit "a chain of calls is ordered once for each link" on the rehearsal, C1 |
 | C4 810da56eee (141) | two rare forms fail later than the old refusal, loud | C4, commit on top |
 | P6 abf3d9eda8 (100, 120) | &o == &o.Rows[0].A is false for a struct in an array in a struct, silent | P6 ac48feabad, in the rehearsal |
-| 155 in P2 2c7e93ebc2/35a7529ae6 | needs J524 (weak pointers) | P2 2d23aeff93, after COORD's word |
+| 155 in P2 2c7e93ebc2/35a7529ae6 | needs J524 (weak pointers) | P2 2d23aeff93, in the rehearsal |
 | unique/canonmap_impl.cs (C3, 27 Dec) | the package unique is red on the union: a nil interface as a key, five results (P2) | C3 |
 
 # REAL MODULES, one run each, linux x64, a box with other work: read the times as "not slower", not as a speed
@@ -184,3 +184,8 @@ Each ends with exit 0 and converts all its packages, with both. Versions: client
 - Group 14 at 941a5e62fe, complete: 2,509 rows none changed, 2 of 2 equal Go, library none, GolibTests 4,534 passed 0 failed 102 skipped, GenTests 1,349, go test the four citation tests.
 - J519: DefinedTypeMapKeys 34 lines equal Go; GenTests at a36cc01d53 1,353 of 1,353.
 - P6 ac48feabad at a36cc01d53: InlineArrayWholeUses 363 lines, HeaderStoresHandedOn 64, equal Go; golib's tests on places, views, inline and native memory 748 passed, none failed, 17 skipped. J519's: 445 passed, 4 skipped.
+- P2 2d23aeff93 (J524) meets P6 ac48feabad in DerivedPlaces.cs: take J524's functions, and in PlaceOf `GoReflect.OrderPlace(pointer)` for `pointer.PointerOrderToken`. git shows only one of the two places; the other, in KeptPointers.cs, goes through PlaceOf and is right with it.
+- C2 52603eb079 (J522): clean. master ad46656be5. COORD: ac48feabad stays in.
+- x/sys v0.51.0 with its own tests at a36cc01d53: cpu, execabs, mkmerge, mkwinsyscall validate; unix's tests do not build (CS1929 twice, J532).
+- C2 b5db9ba020 (J528) before C4 0d3a47d999 (141): a clean merge that does not compile. dynamicTypeOperations.go, packageDeclaredStructs: C2's walk has no depth, so C4's `walk(signature, 0)` becomes `walk(signature)`.
+- Five old goldens (COORD 11:57): R 6d9c271e45's records in sync/atomic/package_info.cs change EmbeddedGenericPromotion, MethodValueDerefReceiver, NilEmbeddedPointerAddress; P5 0e4150d27b (J499) changes ForeignGenericEmbedMethods and LocalDefinedPromotedMethods; NilPointerPanic was P6 73a99b3765, renewed with J518. After a merge that touches a library package_info.cs, convert ALL rows.
