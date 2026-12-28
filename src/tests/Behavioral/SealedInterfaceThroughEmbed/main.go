@@ -235,6 +235,7 @@ func main() {
 
 	behindField(v)
 	keywordMethods()
+	unnamed(v)
 }
 
 type gated[T any] struct {
