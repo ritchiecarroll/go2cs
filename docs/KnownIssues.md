@@ -354,7 +354,9 @@ Tracked in [#68](https://github.com/ritchiecarroll/go2cs/issues/68).
 <!-- 2026-12-27, P6 (claude/p6-i25-pointer-slot-view, issue 68): a conversion that is kept or written in a tuple names the
      variable (golib's PointerVariableView), and so does the first word of a struct or an array at every use. In 1.26.12.1 the
      kept write was lost with no word and the struct's word was the struct's own address. Row UnsafePointerKeptSlot, 57 forms
-     against go run; unsafeSlotWrite_test.go. -->
+     against go run; unsafeSlotWrite_test.go. A function that is only ever handed a kept pointer, `func get(a *unsafe.Pointer)`,
+     took it by reference and panicked at the call (P2's probe); such a parameter keeps the pointer (refLoweringAnalysis_test.go,
+     four forms more in the row). -->
 <!-- 2026-12-21, claude/g-unsafe-slot-write (COORD's L1 seat, ruled a cure 2026-12-20): the conversion's carrying form
      (convCallExpr.go reinterpretManagedEmission) is a fresh box over the slot's word, so every write landed in that box;
      the cure writes the slot's own box (unsafeSlotWrite.go, golib sync/atomic doc_impl.cs's ж<ж<T>> overloads), and

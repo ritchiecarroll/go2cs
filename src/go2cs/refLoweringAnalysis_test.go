@@ -189,6 +189,16 @@ type ptrT *int
 
 func namedPtr(p ptrT) { _ = p }
 
+// A *unsafe.Pointer that is kept may stand for a slot of another type, which only its box can reach; the address of an
+// unsafe.Pointer is always that variable.
+func wordOf(p *unsafe.Pointer) unsafe.Pointer { return *p }
+func wordAt(p *unsafe.Pointer) unsafe.Pointer { return *p }
+
+func words(kept *unsafe.Pointer) bool {
+	var word unsafe.Pointer
+	return wordOf(&word) == wordOf(kept) && wordAt(&word) == wordAt(new(unsafe.Pointer))
+}
+
 // X5-func-value: otherwise clean, but taken as a value below.
 func fwdValue(p *uint64) { sub(p, p) }
 
@@ -215,7 +225,7 @@ func TestRefLoweringClassificationCore(t *testing.T) {
 		fn    string
 		index int
 	}{
-		{"sub", 0}, {"sub", 1}, {"fieldFwd", 0}, {"fwd", 0}, {"chainFwd", 0},
+		{"sub", 0}, {"sub", 1}, {"fieldFwd", 0}, {"fwd", 0}, {"chainFwd", 0}, {"wordAt", 0},
 	} {
 		param := paramOf(t, result, tc.fn, tc.index)
 
@@ -250,6 +260,10 @@ func TestRefLoweringClassificationCore(t *testing.T) {
 		if !hasVeto(param, tc.tag) {
 			t.Errorf("%s#%d missing veto %s (recorded %v)", tc.fn, tc.index, tc.tag, param.Vetoes)
 		}
+	}
+
+	if kept := paramOf(t, result, "wordOf", 0); kept.LoweredA || !strings.HasPrefix(kept.StrippedBy, refVetoCallerShape+":word-slot") {
+		t.Errorf("wordOf#0 must keep its box for the kept pointer it is handed (lowered %v, strippedBy %q)", kept.LoweredA, kept.StrippedBy)
 	}
 
 	// A variadic ...*T parameter is a slice, never a candidate.

@@ -710,6 +710,11 @@ func (a *refLoweringAnalysis) classifyFile(file *ast.File, parents map[ast.Node]
 
 			target := refPosKey{PkgPath: callee.Pkg().Path(), Func: callee.Name(), Index: paramIndex}
 			shape, detail := a.classifyArgShape(arg, deferGo)
+
+			if isUnsafePointerPointerType(params.At(paramIndex).Type()) && !namesPointerSlot(shape, detail) {
+				shape, detail = refShapeOtherVeto, "word-slot"
+			}
+
 			position := a.positionOf(arg)
 
 			a.result.CallArgs = append(a.result.CallArgs, refCallArg{
@@ -786,6 +791,21 @@ func callIsDeferOrGo(call *ast.CallExpr, parents map[ast.Node]ast.Node) bool {
 		return parent.Call == call
 	case *ast.GoStmt:
 		return parent.Call == call
+	default:
+		return false
+	}
+}
+
+// namesPointerSlot reports whether an argument for a *unsafe.Pointer parameter, of the given shape, is certainly the address
+// of an unsafe.Pointer. A pointer that is kept can stand for a slot of another type: `(*unsafe.Pointer)(unsafe.Pointer(&p))` is
+// the slot of a *int, a map or a func, and only its box knows how to read and write that. A `ref` has no address to give for
+// it, so a parameter that is handed one keeps the box (#68).
+func namesPointerSlot(shape, detail string) bool {
+	switch shape {
+	case refShapeNilLit, refShapeLocalAddr, refShapeFieldAddr, refShapeElemAddr, refShapeDeferGo, refShapeOtherVeto:
+		return true
+	case refShapeTempNeeded:
+		return detail == "new"
 	default:
 		return false
 	}
