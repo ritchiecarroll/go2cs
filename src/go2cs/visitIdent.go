@@ -174,6 +174,8 @@ func (v *Visitor) localTypeUsedTypeParams(t types.Type) []string {
 		return nil
 	}
 
+	declared := map[*types.TypeParam]bool{}
+
 	used := map[string]bool{}
 
 	var mentioned []string
@@ -188,6 +190,11 @@ func (v *Visitor) localTypeUsedTypeParams(t types.Type) []string {
 
 		switch shape := current.(type) {
 		case *types.TypeParam:
+			// A generic local type declares this one itself (`type box[K any] struct{ k K }`).
+			if declared[shape] {
+				return
+			}
+
 			// An ERASED parameter is not in the emitted generic parameter list: it renders as its pointer type, so a
 			// local type over it binds what that pointer type mentions (`struct{ p P }` under `[P *T, T any]` binds
 			// T, under `[P *cell]` nothing).
@@ -236,9 +243,15 @@ func (v *Visitor) localTypeUsedTypeParams(t types.Type) []string {
 			// (`main.plain[int,string]` for `type plain struct{ n int }` in `func f[K comparable, V any]`): each
 			// instantiation is a type of its own, so two lifts that bound only the parameters the type uses were one
 			// C# type where Go has two. An erased parameter binds what its pointer type mentions.
-			if shape.TypeArgs().Len() == 0 && functionLocalNamed(shape) {
-				for _, typeParam := range localTypeEnclosingParams(shape) {
+			if functionLocalNamed(shape) {
+				for _, typeParam := range localTypeEnclosingParams(shape.Origin()) {
 					walk(typeParam, depth+1)
+				}
+
+				if shape.Origin() == shape {
+					for i := range shape.TypeParams().Len() {
+						declared[shape.TypeParams().At(i)] = true
+					}
 				}
 			}
 

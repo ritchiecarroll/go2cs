@@ -16,7 +16,7 @@ The generator also chooses the access modifier from the Go name (exported → `p
 
 The synthesized value-equality body compares the struct's fields against a parameter named `other` (`public bool Equals(Person other) => this.Name == other.Name && this.Age == other.Age;`). Each comparison's **left operand is qualified with `this.`** so a Go field whose name happens to collide with the parameter — a field literally named `other` — still binds field-to-field. Without the qualification a `type holder struct { mark int; other int }` would emit `other == other.other`, where the left `other` resolves to the *parameter* (a `holder`) rather than the field (an `int`), failing to compile with CS0019 (`==` cannot be applied to `holder` and `int`). `GetHashCode`/`ToString` reference the same field names but have no colliding parameter, so they need no qualification. (Guarded by the `StructFieldNamedOther` behavioral test.)
 
-**A blank field is left out of equality and of the hash**, as Go's `==` leaves it out: for `type T struct{ a int; _ int; b int }`, `T{1, 7, 2} == T{1, 8, 2}` is true and the two are one map key. Go also never stores the value a composite literal passes for a blank field, only evaluates it, so the generated constructor keeps the parameter and leaves the field at its Go zero, and `fmt.Println(T{1, 7, 2})` prints `{1 0 2}`. (Guarded by the `GenericStructEquality` and `BlankFieldValue` behavioral tests: `==`, a comparison through `any`, map keys, and nested, generic and anonymous structs.) A Go field may itself be named `__`, an ordinary field. The converter spells a struct's second blank field that way too, so it stamps the ordinary one, `[GoName("__")] internal nint __;`, and the generator takes only an unstamped all-underscore name for a blank one. <!-- 2026-12-21, lane R (COORD 231603Z, C3's find): StructTypeTemplate's ComparedMembers and GenerateConstructor. A struct whose blank field is not comparable stays not comparable, and comparing two through `any` still panics as Go does. -->
+**A blank field is left out of equality and of the hash**, as Go's `==` leaves it out: for `type T struct{ a int; _ int; b int }`, `T{1, 7, 2} == T{1, 8, 2}` is true and the two are one map key. Go also never stores the value a composite literal passes for a blank field, only evaluates it, so the generated constructor keeps the parameter and leaves the field at its Go zero, and `fmt.Println(T{1, 7, 2})` prints `{1 0 2}`. A variable of a struct whose only arrays are blank, `type T struct{ a int; _ [2]int }`, is declared `T x = default;`, with no constructor call, since converted code never reads the field; `fmt` and `reflect.DeepEqual` read it through `reflect`, and golib builds the array's zero there, so `x` prints `{0 [0 0]}` (`blankzero.go` of `GenericStructEquality`). (Guarded by the `GenericStructEquality` and `BlankFieldValue` behavioral tests: `==`, a comparison through `any`, map keys, and nested, generic and anonymous structs.) A Go field may itself be named `__`, an ordinary field. The converter spells a struct's second blank field that way too, so it stamps the ordinary one, `[GoName("__")] internal nint __;`, and the generator takes only an unstamped all-underscore name for a blank one. <!-- 2026-12-21, lane R (COORD 231603Z, C3's find): StructTypeTemplate's ComparedMembers and GenerateConstructor. A struct whose blank field is not comparable stays not comparable, and comparing two through `any` still panics as Go does. -->
 
 A combined Go field declaration — `x, y int` — emits a single combined C# line (`internal nint x, y;`) so the output mirrors the Go source's line grouping. The combined form is only used when every name in the group shares the same emitted type and access modifier and none needs per-name special handling; otherwise the converter falls back to one line per name. The fallback applies when any of these hold: a blank field `_` (renamed per occurrence — `_`, `__`, …), a name equal to the enclosing struct type (renamed with the `Δ` collision marker), a per-field array initializer (` = new(N)`), or a mix of exported and unexported names in the same group (`X, y int` → `public nint X;` / `internal nint y;`). Field comments and tags attach to the whole Go field, so they never diverge within a group.
 
@@ -1219,9 +1219,19 @@ package scope under a function-prefixed name. Two Go type-identity rules ride th
 - **A named type written in a generic function prints with its type arguments.** Go makes a type for each
   instantiation, and `%T` of `type item struct{ V T }` in `one[T any]` is `main.item[int]`. The lift is
   `one_item<T>`, stamped `[GoLocalName("item")]`, and golib writes the name from the stamp and the arguments from the
-  C# type. The lift binds every parameter of the function, mentioned or not, except for a pointer type and a type with
-  type parameters of its own ([KnownIssues.md](../KnownIssues.md#a-local-pointer-or-generic-type-in-a-generic-function-is-one-type)).
+  C# type. The lift binds every parameter of the function, mentioned or not, except for a pointer type
+  ([KnownIssues.md](../KnownIssues.md#a-local-pointer-or-generic-type-in-a-generic-function-is-one-type)).
   (Guarded by `GenericLocalTypeNames` and `GenericFuncLocalIdentity`.)
+- **A local type with parameters of its own lists the function's first.** `type box[K any] struct{ k K }` in `boxOf[T any]`
+  is `boxOf_box<T, K>`, and `box[int]{1}` is `new boxOf_box<T, nint>(1)`. Go writes the two groups with a semicolon between
+  them, `main.box[string;int]`, so the stamp says how many come from the function: `[GoLocalName("box", Enclosing = 1)]`.
+  An interface, and a struct that has a promoted method over its own parameters, list only the function's parameters that
+  they name: the implement record of `getter[int]` or of `wrap[string]` could not name `T`.
+  (Guarded by `LocalGenericTypeIdentity`.)
+- **A local type in a type argument prints with Go's number.** `%T` of `G[loc]{}` is `main.G[main.loc·1]`: Go numbers the
+  defined types of the package's function bodies in file order, and writes the number only inside a type argument. The
+  converter stamps it, `[GoLocalName("loc", Number = 1)]`, on the types the package uses as a type argument.
+  (Guarded by `LocalGenericTypeIdentity`.)
 - **A lifted local NAMED type carries its original Go name** via the golib `[GoLocalName]`
   attribute — a SEPARATE attribute, never a definition-comment token (the TypeGenerator
   matches that slot by exact string and throws on unknown forms). The reflection bridge's
@@ -2254,8 +2264,32 @@ harness expresses; the `core/path/filepath` and io/ioutil builds exercise it.)
 **A lift is found by type identity, not by spelling.** A lifted literal is registered under the text of its Go type, and Go writes one
 type in several ways: `struct{ V any }` and `struct{ V interface{} }`, `byte` and `uint8`, an alias and its type. `liftSignature`
 (`dynamicTypeOperations.go`) gives every spelling the text the package asked about first, by `types.Identical`, so all of them reach
-one lift; `package_info.cs` publishes the lift under each text. An interface literal that embeds an interface and one that writes
-its methods out are one Go type too, but keep a lift each, since the first has the interface as its C# base. (Guarded by `LiteralTypeSpellings`, values vs Go.)
+one lift; `package_info.cs` publishes the lift under each text. A type written with an alias that a function declares is keyed by
+that declaration too: `type C = int32` in one block and `type C = uint32` in the next write `struct{ C }` for two types.
+
+An interface literal that embeds an interface and one that writes its methods out are one Go type too. The lift has an embedded
+interface as its C# base, so a package that writes both declares one lift with the bases of both (`collectUnitedInterfaces`,
+`unitedInterfaceLifts.go`), before it converts the first file:
+
+```go
+type mover interface{ M(any) }
+
+func take(ms []interface{ M(any) }) []interface{ mover } { return ms }
+```
+
+<!-- illustration: the lift of the Go lines above; the row's own program is LiteralTypeSpellings/embeds.go -->
+```csharp
+internal partial interface take_R0 /*dyn*/ :
+    mover
+{
+}
+
+internal static slice<take_R0> take(slice<take_R0> ms) { return ms; }
+```
+
+A method that the spelling writes out and a base has too is declared `new`. An embedded interface that a function declares can't be a
+base of a lift at package level, so that spelling keeps a lift of its own. (Guarded by `LiteralTypeSpellings`, values vs Go, and
+`TestAnInterfaceSpelledWithDifferentEmbedsHasOneLift`.)
 
 **A func type renders structurally in EVERY type-name path — the signature never stringifies.**
 `getAliasQualifiedTypeName` now carries a `*types.Signature` arm (`signatureTypeName`, beside `iifeDelegateType`)

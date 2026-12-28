@@ -741,8 +741,13 @@ func (v *Visitor) liftLocalTypeDecl(name string, identType types.Type) (liftedNa
 	// resolves through liftedTypeMap and must name a bound type (`localSlice_ts<T>` for `type ts []T`), while the
 	// declaration keeps the bare name and writes the parameters itself (liftedDeclTypeParams). A local type that
 	// references none of the enclosing parameters registers the bare name, exactly as before.
+	// A generic one registers its bare name too: each use writes the arguments (localGenericOuterParams).
 	if identType != nil {
-		v.liftedTypeMap[identType] = name + liftedTypeParamList(v.localTypeUsedTypeParams(identType))
+		v.liftedTypeMap[identType] = name
+
+		if !declaresTypeParams(identType) {
+			v.liftedTypeMap[identType] = name + liftedTypeParamList(v.localTypeUsedTypeParams(identType))
+		}
 	}
 
 	return name, target, func() {
@@ -762,7 +767,7 @@ func (v *Visitor) liftLocalTypeDecl(name string, identType types.Type) (liftedNa
 // unbound T (CS0246). Constraints stay empty, as for a lifted struct: the enclosing function's clause governs. At
 // package scope, or over a local type that references none, it is typeParams unchanged.
 func (v *Visitor) liftedDeclTypeParams(identType types.Type, typeParams string) string {
-	if typeParams != "" || !v.inFunction || identType == nil {
+	if typeParams != "" || !v.inFunction || identType == nil || declaresTypeParams(identType) {
 		return typeParams
 	}
 
@@ -830,7 +835,7 @@ func (v *Visitor) localNameAttrFor(identType types.Type) string {
 	}
 
 	if named, ok := identType.(*types.Named); ok {
-		return fmt.Sprintf("[GoLocalName(\"%s\")] ", named.Obj().Name())
+		return v.goLocalNameStamp(named)
 	}
 
 	return ""

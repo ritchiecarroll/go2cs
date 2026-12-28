@@ -651,6 +651,7 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 				collectPackageLevelLiteralStructFieldTypes(files, packageTypes, info)
 				collectPendingPackageAnonStructLifts(files, info)
 				collectConversionOnlyInterfaceLiterals(files, info)
+				collectUnitedInterfaces(files, info, packageTypes)
 				collectPublicizedTypes(packageTypes, fset)
 				collectSharedAnonTypes(files, info, packageTypes)
 				collectPublicMemberAnonTypes(packageTypes, fset)
@@ -808,6 +809,7 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 		collectPackageLevelLiteralStructFieldTypes(files, packageTypes, info)
 		collectPendingPackageAnonStructLifts(files, info)
 		collectConversionOnlyInterfaceLiterals(files, info)
+		collectUnitedInterfaces(files, info, packageTypes)
 		collectPublicizedTypes(packageTypes, fset)
 		collectSharedAnonTypes(files, info, packageTypes)
 		collectPublicMemberAnonTypes(packageTypes, fset)
@@ -818,6 +820,9 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 		// (The ref-lowering pass above reads its OWN production-file linkname scan — never this
 		// global — so this ordering is a display concern only; see performRefLoweringAnalysis.)
 		collectLinknameHandles(pkg.Syntax)
+
+		// Go's numbers of the function-local types this package uses as type arguments (localTypeNumbers.go).
+		collectLocalTypeNumbers(pkg)
 
 		// Bind this package's //go:cgo_import_dynamic pragmas to the trampoline declarations they
 		// stand for, so package_info.cs can publish the records golib's GoCgoDynamicImports resolves

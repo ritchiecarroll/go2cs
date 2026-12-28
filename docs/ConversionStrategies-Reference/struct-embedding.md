@@ -779,6 +779,9 @@ cross-package promotion. The uniqueness count that gates those forwarders reads 
 uncounted, a name it provides never read as unique, and another package's func type added nothing to the
 run-time method set that type assertions read. A pointer-receiver method on the func type promotes through the
 box-field descent shim, as any value embed's does.
+
+Where the struct has another embed with a method of the same name, a func type of another package is ranked as a
+struct of another package is: the shallower method is promoted, and two equally deep promote neither.
 <!-- Increment 2026-12-05 (G, C2's embedded-func-type-promotion class). Before it: CS0149 at every
      delegate-embed constructor, and CS1929 at every promoted call; C2's roots measured go-redis v8 at 2327
      CS1929 (`ж<Client>` has no `Ping`) + 27 CS0149, mongo-driver 10 CS1929 + 8 CS0149, gomega 3 CS0149,

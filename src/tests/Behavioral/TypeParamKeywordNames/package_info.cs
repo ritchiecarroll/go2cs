@@ -110,7 +110,7 @@ public static partial class main_package
     [GoValueClone("v")] internal partial struct left<Δin, Δout> {}
     internal partial struct list<Δobject> {}
     [GoValueClone("@in", "@out")] internal partial struct local_cells<Δparams, Δout> {}
-    [GoLocalName("row")] [GoValueClone("key", "val")] internal partial struct local_row<Δparams, Δout> {}
+    [GoLocalName("row", Number = 1)] [GoValueClone("key", "val")] internal partial struct local_row<Δparams, Δout> {}
     internal partial struct named<Δis, Δoperator> {}
     [GoValueClone("value")] internal partial struct node<Δobject> {}
     internal partial struct own {}

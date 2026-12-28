@@ -596,6 +596,7 @@
     <Project Path="tests/Behavioral/LineComments/LineComments.csproj" />
     <Project Path="tests/Behavioral/LaterValuePanics/LaterValuePanics.csproj" />
     <Project Path="tests/Behavioral/LiteralTypeSpellings/LiteralTypeSpellings.csproj" />
+    <Project Path="tests/Behavioral/LocalGenericTypeIdentity/LocalGenericTypeIdentity.csproj" />
     <Project Path="tests/Behavioral/LocalTypeLift/LocalTypeLift.csproj" />
     <Project Path="tests/Behavioral/MakeFuncGoroutine/MakeFuncGoroutine.csproj" />
     <Project Path="tests/Behavioral/MathExpBits/MathExpBits.csproj" />
@@ -891,6 +892,8 @@
     <Project Path="tests/Behavioral/ReflectArrayOverSlice/ReflectArrayOverSlice.csproj" />
     <Project Path="tests/Behavioral/ReflectCopyArrayElements/ReflectCopyArrayElements.csproj" />
     <Project Path="tests/Behavioral/ReflectDefinedArraySlices/ReflectDefinedArraySlices.csproj" />
+    <Project Path="tests/Behavioral/ReflectDefinedInterfaceType/ReflectDefinedInterfaceType.csproj" />
+    <Project Path="tests/Behavioral/ReflectDefinedInterfaceType/lib/ReflectDefinedInterfaceType.lib.csproj" />
     <Project Path="tests/Behavioral/ReflectFieldByNameFunc/ReflectFieldByNameFunc.csproj" />
     <Project Path="tests/Behavioral/ReflectStructOfArrays/ReflectStructOfArrays.csproj" />
     <Project Path="tests/Behavioral/ReflectStructOfUnexported/ReflectStructOfUnexported.csproj" />

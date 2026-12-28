@@ -221,8 +221,11 @@ func (v *Visitor) visitInterfaceType(interfaceType *ast.InterfaceType, identType
 		// own `-tests`, both false, 0 in the five reflect-importer canaries' `-tests`.)
 		// A lift that closes over type parameters is never reused or registered by signature: its
 		// signature text names `T`/`V`, which mean something different in every generic declaration.
-		// The same holds for a generic interface declared in a function, whose parameters are its own.
-		if signatureType := v.getType(interfaceType, false); signatureType != nil && len(capturedTypeParams) == 0 && !declaresTypeParams(identType) && !witnessLift {
+		// Nor does `type near interface{ N() }` in a function reuse the lift of `interface{ N() }`, or lend it its own: a
+		// declared type is identical to no other.
+		_, declared := identType.(*types.Named)
+
+		if signatureType := v.getType(interfaceType, false); signatureType != nil && len(capturedTypeParams) == 0 && !declared && !witnessLift {
 			signature := liftSignature(signatureType)
 			existing := lookupDynamicTypeName(signature)
 			admissible := existing != "" && (v.inFunction || !liftNameNeedsPublicType(name) || liftDeclaredPublic(existing) || noPublicMemberNames(signatureType))
@@ -285,7 +288,7 @@ func (v *Visitor) visitInterfaceType(interfaceType *ast.InterfaceType, identType
 		// (crypto/x509's `permitted` and `excluded`): reuse the first lift, never across declarations.
 		capturedKey := ""
 
-		if len(capturedTypeParams) > 0 {
+		if len(capturedTypeParams) > 0 && !declaresTypeParams(identType) {
 			capturedKey = capturedLiftKey(capturedTypeParams, v.getType(interfaceType, false))
 
 			if existing, ok := v.capturedLiftNames[capturedKey]; ok {
@@ -313,7 +316,8 @@ func (v *Visitor) visitInterfaceType(interfaceType *ast.InterfaceType, identType
 			v.capturedLiftNames[capturedKey] = interfaceTypeName
 		}
 
-		if len(capturedTypeParams) > 0 {
+		// A generic one keeps its bare name here: each use writes the arguments (localGenericOuterParams).
+		if len(capturedTypeParams) > 0 && !declaresTypeParams(identType) {
 			liftedReference += liftedTypeParamList(capturedTypeParamNames(capturedTypeParams))
 			v.registerCapturedInterfaceLift(v.getType(interfaceType, false), interfaceTypeName, access)
 		}
@@ -337,7 +341,10 @@ func (v *Visitor) visitInterfaceType(interfaceType *ast.InterfaceType, identType
 		}
 
 		if t := v.getType(interfaceType, false); t != nil && shared {
-			registerDynamicTypeName(liftSignature(t), interfaceTypeName)
+			if !declared {
+				registerDynamicTypeName(liftSignature(t), interfaceTypeName)
+			}
+
 			access = publicMemberLiftAccess(t, interfaceTypeName, access)
 			recordLiftDeclaredPublic(interfaceTypeName, access)
 		}
@@ -429,6 +436,15 @@ func (v *Visitor) visitInterfaceType(interfaceType *ast.InterfaceType, identType
 		baseSupplied[name] = true
 	}
 
+	// An unnamed interface the package spells with other embeds too has those as its bases (unitedInterfaceLifts.go).
+	var united *unitedInterface
+
+	if lifted && len(capturedTypeParams) == 0 {
+		if iface, ok := v.getType(interfaceType, false).(*types.Interface); ok && spellsNamedEmbeds(iface) {
+			united = unitedInterfaceOf(iface)
+		}
+	}
+
 	for _, method := range interfaceType.Methods.List {
 		if len(method.Names) == 1 {
 			// A declared member covered by a structural base is inherited, not re-declared —
@@ -471,7 +487,9 @@ func (v *Visitor) visitInterfaceType(interfaceType *ast.InterfaceType, identType
 			// the marker resolves to `new ` exactly then, and to nothing everywhere else.
 			memberModifier := ""
 
-			if lifted && len(capturedTypeParams) == 0 {
+			if united != nil && united.supplies(goMethodName) {
+				memberModifier = "new "
+			} else if lifted && len(capturedTypeParams) == 0 {
 				memberModifier = dynamicNewMarker(interfaceTypeName)
 			} else if !lifted && baseSupplied[goMethodName] {
 				memberModifier = "new "
@@ -595,6 +613,20 @@ func (v *Visitor) visitInterfaceType(interfaceType *ast.InterfaceType, identType
 	// (getStructuralInterfaceBases), re-declared the same way unless the interface already declares it.
 	v.writeStructuralSplitMethods(result, interfaceType, structuralSplit, innerIndent)
 
+	if united != nil {
+		iface := v.getType(interfaceType, false).(*types.Interface)
+		own, _ := namedEmbedsOf(iface)
+
+		for _, embed := range united.embeds {
+			if !holdsType(own, embed) {
+				inheritedInterfaces = append(inheritedInterfaces, v.getCSharpTypeName(embed))
+				canonicalInheritedInterfaces = append(canonicalInheritedInterfaces, convertToCSTypeName(v.getFullyQualifiedTypeName(embed, false)))
+			}
+		}
+
+		v.writeUnitedMethods(result, iface, united, innerIndent)
+	}
+
 	v.indentLevel--
 	result.WriteString(v.indent(v.indentLevel))
 	result.WriteRune('}')
@@ -696,7 +728,7 @@ func (v *Visitor) visitInterfaceType(interfaceType *ast.InterfaceType, identType
 
 	if lifted && v.inFunction {
 		if named, ok := identType.(*types.Named); ok {
-			localNameAttr = fmt.Sprintf("[GoLocalName(\"%s\")] ", named.Obj().Name())
+			localNameAttr = v.goLocalNameStamp(named)
 		}
 	} else if !v.inFunction {
 		// A package-level interface whose Go name starts with Δ keeps it in a [GoName] stamp (localNameAttrFor).

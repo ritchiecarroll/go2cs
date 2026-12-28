@@ -130,6 +130,7 @@ func resetPackageState(pkg *packages.Package) {
 	globalTempVarCount = make(map[string]int)
 	packageDynamicTypeNames = make(map[string]string)
 	packageLiftSpellings = typeutil.Map{}
+	packageInterfaceSpellings, packageUnitedInterfaces = typeutil.Map{}, typeutil.Map{}
 	packagePendingAnonStructLifts = make(map[string]*ast.StructType)
 	packageDeclaredAnonStructLiftNames = make(map[string]string)
 	packageGenericStructLifts = make(map[*ast.StructType]*genericStructLift)
@@ -159,6 +160,7 @@ func resetPackageState(pkg *packages.Package) {
 	packageInlineArrayRecords = nil
 	packageValueDecodeSites = nil
 	packageCgoStructIndexSites = nil
+	packageLocalTypeNumbers = nil
 	productionHoistedConstOrdinals = nil
 	metadataAnchorClassPrefix = ""
 	metadataAnchorLocalTypes = false

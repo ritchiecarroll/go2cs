@@ -2488,20 +2488,6 @@ Tracked in [#148](https://github.com/ritchiecarroll/go2cs/issues/148).
      (CS1501 in the adapter); both measured. Each half alone is pinned by the seat's rows,
      PromotedMethodNamedLikeStruct and PromotedThroughHiddenEmbed. -->
 
-## <a id="an-unnamed-interface-that-embeds-another-and-one-that-writes-its-methods-out-are-two-types"></a>An unnamed interface that embeds another, and one that writes its methods out, are two types {#an-unnamed-interface-that-embeds-another-and-one-that-writes-its-methods-out-are-two-types}
-
-**Symptom.** With `type mover interface{ M(any) }`, the types `[]interface{ mover }` and `[]interface{ M(any) }` are one type in
-Go. In the converted program they are two: an assertion or a type switch from one to the other reads false, with no message,
-and an assignment between them does not build (CS0266). The same for a map's element, a func's parameter, and
-`[]interface{ io.Reader }` beside the slice of the interface that spells `Read` out. The two interfaces themselves, not inside a
-slice, a map or a func, are right.
-
-**Workaround.** Give the interface type a name, or write it one way.
-
-Tracked in [#58](https://github.com/ritchiecarroll/go2cs/issues/58).
-<!-- 2026-12-24 (P3, reading row 414; the same answer at 84bc0bf84d and with the row). What row 414 cured is in "With go2cs
-     1.26.11.1 or earlier, an unnamed struct or interface type spelled in two ways is two types". -->
-
 ## <a id="an-unnamed-struct-behind-a-pointer-that-another-packages-function-makes-is-another-type"></a>An unnamed struct behind a pointer that another package's function makes is another type {#an-unnamed-struct-behind-a-pointer-that-another-packages-function-makes-is-another-type}
 
 **Symptom.** Package `lib` has `func Ptr() any { return &struct{ X int }{1} }`, and package `main` asks
@@ -2526,61 +2512,6 @@ Tracked in [#84](https://github.com/ritchiecarroll/go2cs/issues/84).
 <!-- 2026-12-24 (C3, J173). Measured on linux/amd64 beside go run at 1.26.12, at cc63af27b8 with the row PointerToLiteralAssert; one
      package with the published 1.26.11.1 too. The type parameter: found by P3, 2026-12-24 13:40Z (program D), J184, row
      GenericPointerToLiteralAssert and TestAssertedPointerLiftIsSharedWithoutArrays. -->
-
-## <a id="two-unnamed-structs-that-embed-local-aliases-of-one-name-are-one-type"></a>Two unnamed structs that embed local aliases of one name are one type {#two-unnamed-structs-that-embed-local-aliases-of-one-name-are-one-type}
-
-One function declares `type C = int32` in one block and `type C = uint32` in another, and writes `struct{ C }{}` in both. Go
-has two types there. The converted program has one, so the two values in an `any` compare equal and share one map key, with
-no error. `struct{ F C }` is the same, and a value stored in a field of the second one often does not build (CS1503). Both blocks
-have to be in one function. Any unnamed struct that embeds an alias or a generic type also prints another type name: `%T` of `struct{ Base }{}`
-with `type Base = lib.Meta` gives `struct { Base lib.Meta }`, where Go gives `struct { lib.Meta }`. Named structs are right. **Workaround:** give the two
-aliases different names, or declare the struct as a named type.
-
-Tracked in [#48](https://github.com/ritchiecarroll/go2cs/issues/48).
-<!-- 2026-12-23 (C4, truth pass): Go's test/fixedbugs/issue50190.go. Measured on linux/amd64 beside go run at 1.26.12. -->
-
-## <a id="two-embeds-with-one-method-implement-the-interface-if-one-is-another-packages-func-type"></a>Two embeds with the same method implement the interface if one is another package's func type {#two-embeds-with-one-method-implement-the-interface-if-one-is-another-packages-func-type}
-
-**Symptom.** A struct embeds two types that both have a method `Name`. Go promotes neither, so the struct does not
-implement an interface with `Name`. If one of the two is a func type of another package, an assertion on the converted struct
-succeeds, and the method of the first of the two embeds is called. Nothing reports it:
-
-```go
-// package lib: type Func func() int, with the method Name
-
-type local struct{}
-
-func (local) Name() string { return "local" }
-
-type both struct {
-    local
-    lib.Func
-}
-
-_, ok := any(both{}).(interface{ Name() string })
-fmt.Println(ok) // Go: false, go2cs: true
-```
-
-A pointer to the struct and a generic func type of another package are the same. An embedded struct, map, slice, array,
-channel, string or number type of another package answers as Go does, and so does a func type of your own package.
-go2cs 1.26.11.1 does not build such a struct.
-
-**Workaround.** Embed a func type of your own that calls the other's method: `type myFunc lib.Func` with
-`func (f myFunc) Name() string { return lib.Func(f).Name() }`.
-
-Tracked in [#89](https://github.com/ritchiecarroll/go2cs/issues/89).
-<!-- 2026-12-25 (P5; COORD 20261225T185503Z; the cure is J324, January). Found and run as the entry above; 1.26.11.1 stops with
-     CS0149. Fourteen structs of two embeds with one method: a func type, a generic func type, either order, and a func type beside
-     a map type of the same package are wrong; a map, slice, array, chan, string, int, a pointer to a struct, time.Duration beside a
-     String method, and the workaround are right. Cause not read. -->
-
-## <a id="t-of-a-generic-type-over-a-function-local-type-leaves-out-gos-number"></a>`%T` of a generic type over a function-local type leaves out Go's number {#t-of-a-generic-type-over-a-function-local-type-leaves-out-gos-number}
-
-With `type loc struct{ n int }` declared inside `main`, `%T` of `G[loc]{}` prints `main.G[main.loc]`, where Go prints
-`main.G[main.loc·1]`. The same holds for `reflect.Type.String`. Only a program that compares the text can tell.
-
-Tracked in [#49](https://github.com/ritchiecarroll/go2cs/issues/49).
-<!-- 2026-12-23 (C4, truth pass): truth pass finding N3. Measured on linux/amd64 beside go run at 1.26.12. -->
 
 ## <a id="a-value-method-through-a-nil-pointer-panics-with-the-wrapper-text"></a>A value method called through a nil pointer can panic with Go's wrapper text where Go prints the nil-pointer text {#a-value-method-through-a-nil-pointer-panics-with-the-wrapper-text}
 
@@ -3136,8 +3067,6 @@ Tracked in [#152](https://github.com/ritchiecarroll/go2cs/issues/152).
 
 **Symptom.** The converted package fails to build (CS0234, CS0246, CS0314, CS1503, CS1061 or CS0029) at one of these Go shapes:
 
-- a generic type that is declared inside a generic function and names one of that function's type parameters:
-  `func run[T any](v T) { type L[K any] struct{ k K; t T }; l := L[int]{1, v} }`;
 - a type declared inside a generic function that holds a package-level generic type over the function's type parameter,
   where that type's constraint has methods: `func wrap[S labeler](v S) { type loc struct{ h holder[S] } }` with
   `type holder[S labeler] struct{ v S }`;
@@ -3156,7 +3085,10 @@ Tracked in [#152](https://github.com/ritchiecarroll/go2cs/issues/152).
 **Cause.** go2cs gives an anonymous or local type in a generic function a C# name of its own with the function's
 type parameters (`pairs_R0<K, V>`). Go treats the struct as one type whatever its spelling; in C# the lifted
 type and the same struct written with concrete types are two types, and a local alias cannot carry type
-parameters at all. The first shape's lift does not declare the function's parameter.
+parameters at all.
+
+With go2cs 1.26.12.2 or earlier a generic type that is declared inside a generic function and names one of that function's type
+parameters does not build either: `func run[T any](v T) { type L[K any] struct{ k K; t T }; l := L[int]{1, v} }`.
 
 **Workaround.** Declare the type at package level, as a named generic type (`type pair[K comparable, V any]
 struct{ K K; V V }`), and use it in every place the anonymous struct appeared.
@@ -3189,19 +3121,28 @@ Tracked in [#146](https://github.com/ritchiecarroll/go2cs/issues/146).
      stand in the order in which the struct mentions them. Pin 4 is removed; the row GenericCallOfLiteralAddress carries
      the shape, output-compared against go run. -->
 
-## <a id="a-local-pointer-or-generic-type-in-a-generic-function-is-one-type"></a>A pointer type, or a type with parameters of its own, declared in a generic function is one type for every instantiation {#a-local-pointer-or-generic-type-in-a-generic-function-is-one-type}
+## <a id="a-local-pointer-or-generic-type-in-a-generic-function-is-one-type"></a>A pointer type declared in a generic function is one type for every instantiation {#a-local-pointer-or-generic-type-in-a-generic-function-is-one-type}
 
-**Symptom.** `func f[T any]() any { type box[K any] struct{ k K }; return box[int]{1} }`: Go says that `f[int]()` and
-`f[string]()` hold values of two types, so they are not equal; the converted program says they are equal, and `%T` prints
-`main.box[int]` where Go prints `main.box[int;int]`. A defined pointer type, `type ptr *int` in `f`, is one type in the
-same way. Every other type declared in a generic function is a type of its own for each instantiation.
+**Symptom.** `func f[T any]() any { type ptr *int; return ptr(nil) }`: Go says that `f[int]()` and `f[string]()` hold values
+of two types, so they are not equal; the converted program says they are equal, and `%T` prints `main.ptr` where Go prints
+`main.ptr[int]`. The same holds for two kinds of type with parameters of their own, when they name none of `f`'s: an interface,
+`type getter[E any] interface{ Get() E }`, and a struct with an embedded field that gives it a method over its parameter,
+`type wrap[K any] struct{ base[K] }` with `func (b base[K]) Key() K`. Every other type declared in a generic function is a type of its own for each instantiation.
+
+With go2cs 1.26.12.2 or earlier it is so for a type with parameters of its own too: `type box[K any] struct{ k K }` in `f`,
+with `%T` printing `main.box[int]` for Go's `main.box[int;int]`. Where such a type names a type parameter of `f`, the C# build
+stops with `CS0246`.
 
 **Workaround.** Declare the type at package level with the function's type parameter as one of its own:
 `type box[T, K any] struct{ k K }`.
 
 Tracked in [#50](https://github.com/ritchiecarroll/go2cs/issues/50).
 <!-- 2026-12-22 (C3, claude/c3-conformance-4): src/go2cs/liftedTypeParams.go localBoundTypeParams. Go's
-     test/typeparam/nested.go. -->
+     test/typeparam/nested.go.
+     2026-12-26 (P1, claude/p1-i7-local-generic-type): the lift of a type with parameters of its own binds the enclosing
+     function's ahead of them (liftedTypeParams.go, localGenericOuterParams). Guard: the behavioral row
+     LocalGenericTypeIdentity. The pointer type is left: C# has no generic form for a named pointer here
+     (genericNamedPointerRefusal.go). -->
 
 ## <a id="the-zero-value-of-a-type-parameter-whose-type-argument-is-an-array"></a>The zero value of a type parameter whose type argument is an array {#the-zero-value-of-a-type-parameter-whose-type-argument-is-an-array}
 
@@ -4238,6 +4179,12 @@ reports `TypedRateLimiter[interface {}]` where Go reports `RateLimiter`. `String
 a pointer to the interface are one type: with `n` a `RateLimiter`, `any(&n).(*TypedRateLimiter[any])` succeeds where
 Go's fails, and a type switch with both pointer cases takes the first.
 
+The same holds for a defined type over an unnamed interface, `type Any interface{}`, inside another type: `%T` of a
+`[]Any` is `[]interface {}`, and `any(s).([]interface{})` succeeds for it. The type of a struct field `A Any` does have its
+name, so a type that reflection makes from the field's type is not the one that the program writes: with `at` the
+field's type, `reflect.SliceOf(at) == reflect.TypeOf([]Any{})` is false where Go says true, and so is `AssignableTo`
+between the two. `Interface()` of the made value holds a `[]Any` all the same.
+
 **Cause.** go2cs declares such a type as a `using` alias of the interface, so the two are one C# type, as their
 method sets are one in Go, and an alias leaves no name behind at run time. Renaming the type at a direct
 `reflect.TypeFor[X]()` alone would break what Go guarantees and std's reflect `TestTypeFor` checks: that
@@ -4245,6 +4192,7 @@ method sets are one in Go, and an alias leaves no name behind at run time. Renam
 
 **Workaround.** Compare reflected types with each other rather than by name, or declare the type as an interface
 literal (`type RateLimiter interface{ TypedRateLimiter[any] }`), which is a real C# interface with its own name.
+For an empty interface, write an alias: `type Any = interface{}`.
 
 Tracked in [#151](https://github.com/ritchiecarroll/go2cs/issues/151).
 <!-- 2026-12-14, P2, seat claude/p2-defined-generic-iface-alias: measured by the row DefinedTypeOverGenericInterface
@@ -4255,15 +4203,15 @@ Tracked in [#151](https://github.com/ritchiecarroll/go2cs/issues/151).
      today because both sides name the interface, and would fail with only one side renamed. Census of direct
      reflect.TypeFor / TypeOf((*X)(nil)).Elem() over such an X (go/types, scratch tool): std x3 with tests 2 sites,
      both in reflect's own tests (myiface, structFieldType); behavioral 3, all in this row; client-go 0.
-     The pointer sentence is by reading (P3 NIT 2, 2026-12-14 21:29Z): `ж<X>` over the alias is `ж<I>`; not run. -->
+     The pointer sentence is by reading (P3 NIT 2, 2026-12-14 21:29Z): `ж<X>` over the alias is `ж<I>`; not run.
+     2026-12-26 (P1, claude/p1-i55-defined-empty-interface): the paragraph on `type Any interface{}` was run beside go run. -->
 
 ## <a id="a-slice-or-map-over-a-defined-interface-type-has-the-type-over-the-interface"></a>`[]Any` and `[]any` are one type when `Any` is `type Any interface{}` {#a-slice-or-map-over-a-defined-interface-type-has-the-type-over-the-interface}
 
 **Symptom.** For `type Any interface{}` or `type Rd io.Reader`, a slice, map, array, channel, func or pointer type that names it
 is the type over the interface itself, **which is silent**. `reflect.TypeOf([]Any{1})` is `[]interface {}`, and so is the
 type of a struct field `S []Any`, where Go says `[]main.Any`. `reflect.DeepEqual([]Any{1}, []any{1})` is true, and
-`any([]Any{1}).([]any)` succeeds, where Go answers false to both. The `Value` of a declared field `A Any` has the type
-`interface {}`; its `reflect.StructField` has the right one.
+`any([]Any{1}).([]any)` succeeds, where Go answers false to both. The `Value` of a field `A Any` has the right type.
 
 A type that `reflect` builds over such a field's type, `reflect.SliceOf(field.Type)`, `MapOf`, `ArrayOf`, `ChanOf`, `FuncOf`,
 `PointerTo` or `StructOf`, is right and has the name. An assertion and a type switch on a value of it answer as in Go, but
@@ -5120,17 +5068,6 @@ Tracked in [#79](https://github.com/ritchiecarroll/go2cs/issues/79).
      each still differs. The four matches Go refuses are so in one package too. Measured on linux/amd64 beside go run
      at 1.26.12. -->
 
-## <a id="blank-array-field-prints-empty"></a>A blank field that holds an array prints empty in a `var` declaration {#blank-array-field-prints-empty}
-
-`var x T` for `type T struct{ a int; _ [2]int }` prints `{0 []}` where Go prints `{0 [0 0]}`, when every field of `T`
-that holds an array is blank. `T{}`, `new(T)` and a literal with fields print as in Go. Only printing and `reflect` show it: a
-program cannot read a blank field, and `==` leaves it out.
-
-Tracked in [#56](https://github.com/ritchiecarroll/go2cs/issues/56).
-<!-- 2026-12-22 (lane R, claude/r-promoted-field-address; COORD 20261222T070525Z ruled it a line here): the converter
-     declares such a variable as `default`, which runs no field initializer; the generator's constructors build the
-     field. Behavioral row GenericStructEquality (blank.go) holds the constructed forms. -->
-
 ## <a id="printing-a-sync-type-shows-other-fields-than-go"></a>Printing a `sync` type, or a struct that holds one, shows other fields than Go {#printing-a-sync-type-shows-other-fields-than-go}
 
 `fmt.Println` of a struct that holds a `sync.Mutex` prints another text than Go, with no error, and so do `%v`, `%+v` and
@@ -5198,6 +5135,111 @@ These issues are fixed and affect only the releases each entry names.
      releases before 1.26.11.1". The named-context shift entry below is in 1.26.11.1 itself (its Limitations bullet is
      at nuget-1.26.11.1, line 236 of that tag's Limitations page) and cured on master, so the sentence now says what every entry here
      shares. -->
+
+## <a id="two-unnamed-structs-that-embed-local-aliases-of-one-name-are-one-type"></a>With go2cs 1.26.12.2 or earlier, two unnamed structs that embed local aliases of one name are one type {#two-unnamed-structs-that-embed-local-aliases-of-one-name-are-one-type}
+
+One function declares `type C = int32` in one block and `type C = uint32` in another, and writes `struct{ C }{}` in both. Go
+has two types there. The converted program had one, so the two values in an `any` compare equal and share one map key, with
+no error. `struct{ F C }` is the same, and a value stored in a field of the second one often does not build (CS1503). Both blocks
+have to be in one function. Any unnamed struct that embeds an alias or a generic type also prints another type name: `%T` of `struct{ Base }{}`
+with `type Base = lib.Meta` gives `struct { Base lib.Meta }`, where Go gives `struct { lib.Meta }`. Named structs are right.
+
+**Fix.** Convert again with a later release.
+
+**Workaround.** Give the two aliases different names, or declare the struct as a named type.
+<!-- 2026-12-23 (C4, truth pass): Go's test/fixedbugs/issue50190.go. Measured on linux/amd64 beside go run at 1.26.12.
+     2026-12-26 (P1, claude/p1-i5-unnamed-type-identity): the lift is keyed by where the function declares the alias too
+     (liftText). Guard: row LiteralTypeSpellings, aliases.go. The printed name of the type is the cure of J310 (row
+     AnonStructTypeText). -->
+
+## <a id="an-unnamed-interface-that-embeds-another-and-one-that-writes-its-methods-out-are-two-types"></a>With go2cs 1.26.12.2 or earlier, an unnamed interface that embeds another, and one that writes its methods out, are two types {#an-unnamed-interface-that-embeds-another-and-one-that-writes-its-methods-out-are-two-types}
+
+**Symptom.** With `type mover interface{ M(any) }`, the types `[]interface{ mover }` and `[]interface{ M(any) }` are one type in
+Go. In the converted program they are two: an assertion or a type switch from one to the other reads false, with no message,
+and an assignment between them does not build (CS0266). The same for a map's element, a func's parameter, and
+`[]interface{ io.Reader }` beside the slice of the interface that spells `Read` out. The two interfaces themselves, not inside a
+slice, a map or a func, are right.
+
+**Fix.** Convert again with a later release. They are still two types where the embedded interface is declared in a function, and
+where one package writes the interface one way and another package the other: see [the same anonymous struct written in two packages](#the-same-anonymous-struct-written-in-two-functions-compares-unequal-in-an-interface).
+
+**Workaround.** Give the interface type a name, or write it one way.
+<!-- 2026-12-24 (P3, reading row 414; the same answer at 84bc0bf84d and with the row). What row 414 cured is in "With go2cs
+     1.26.11.1 or earlier, an unnamed struct or interface type spelled in two ways is two types".
+     2026-12-26 (P1, claude/p1-i5-unnamed-type-identity): one lift with the embeds of every spelling in the package
+     (unitedInterfaceLifts.go). A spelling that embeds an interface declared in a function keeps a lift of its own. Guard: row
+     LiteralTypeSpellings, embeds.go. -->
+
+## <a id="two-embeds-with-one-method-implement-the-interface-if-one-is-another-packages-func-type"></a>With go2cs 1.26.12.1 and 1.26.12.2, two embeds with the same method implement the interface if one is another package's func type {#two-embeds-with-one-method-implement-the-interface-if-one-is-another-packages-func-type}
+
+**Symptom.** A struct embeds two types that both have a method `Name`. Go promotes neither, so the struct does not
+implement an interface with `Name`. If one of the two is a func type of another package, an assertion on the converted struct
+succeeds, and the method of the first of the two embeds is called. Nothing reports it:
+
+```go
+// package lib: type Func func() int, with the method Name
+
+type local struct{}
+
+func (local) Name() string { return "local" }
+
+type both struct {
+    local
+    lib.Func
+}
+
+_, ok := any(both{}).(interface{ Name() string })
+fmt.Println(ok) // Go: false, go2cs 1.26.12.1: true
+```
+
+A pointer to the struct and a generic func type of another package are the same. An embedded struct, map, slice, array,
+channel, string or number type of another package answer as Go does, and so does a func type of your own package.
+go2cs 1.26.11.1 does not build such a struct.
+
+**Fix.** Build with the packages of a later release.
+
+**Workaround.** Embed a func type of your own that calls the other's method: `type myFunc lib.Func` with
+`func (f myFunc) Name() string { return lib.Func(f).Name() }`.
+<!-- 2026-12-25 (P5; COORD 20261225T185503Z; the cure is J324, January). Found and run as the entry above; 1.26.11.1 stops with
+     CS0149. Fourteen structs of two embeds with one method: a func type, a generic func type, either order, and a func type beside
+     a map type of the same package are wrong; a map, slice, array, chan, string, int, a pointer to a struct, time.Duration beside a
+     String method, and the workaround are right. Cause not read.
+     2026-12-26 (P1, claude/p1-i46-embedded-func-method): the generator ranks the methods of another package's embed beside this
+     package's (StructTypeTemplate.ForeignMethodsBelow) and looked the embed up as a struct; a defined func type is a delegate.
+     Guards: behavioral row EmbeddedFuncTypePromotion (tie.go), GenTests EmbeddedFuncTypePromotionTests. -->
+
+## <a id="blank-array-field-prints-empty"></a>With go2cs 1.26.12.2 or earlier, a blank field that holds an array prints empty in a `var` declaration {#blank-array-field-prints-empty}
+
+**Symptom.** `var x T` for `type T struct{ a int; _ [2]int }` prints `{0 []}` where Go prints `{0 [0 0]}`, when every
+field of `T` that holds an array is blank. A named result of type `T` prints the same, and so does a field of type `T` in
+another struct, `struct{ p T }{}`; `reflect` gives that array the length 0. `T{}`, `new(T)`, an element of a slice, an array or a
+map and a literal with fields print as in Go, and `==` and `reflect.DeepEqual` answer as in Go.
+
+**Fix.** Build with the packages of a later release.
+
+**Workaround.** Write `x := T{}` for `var x T`.
+<!-- 2026-12-22 (lane R, claude/r-promoted-field-address; COORD 20261222T070525Z ruled it a line here): the converter
+     declares such a variable as `default`, which runs no field initializer; the generator's constructors build the
+     field. Behavioral row GenericStructEquality (blank.go) holds the constructed forms.
+     2026-12-26 (P1, claude/p1-i13-blank-array-field): golib's projection of the field builds the zero when reflect reads it
+     (GoReflect.FieldAccess.cs, IsBlankOverArray); the emitted code is the same. Guard: the row's blankzero.go. -->
+
+## <a id="t-of-a-generic-type-over-a-function-local-type-leaves-out-gos-number"></a>With go2cs 1.26.12.2 or earlier, `%T` of a generic type over a function-local type leaves out Go's number {#t-of-a-generic-type-over-a-function-local-type-leaves-out-gos-number}
+
+With `type loc struct{ n int }` declared inside `main`, `%T` of `G[loc]{}` prints `main.G[main.loc]`, where Go prints
+`main.G[main.loc·1]`. The same holds for `reflect.Type.String`. Only a program that compares the text can tell.
+<!-- 2026-12-23 (C4, truth pass): truth pass finding N3. Measured on linux/amd64 beside go run at 1.26.12.
+     2026-12-26 (P1, claude/p1-i7-local-generic-type): the converter stamps the number on the type
+     (localTypeNumbers.go, GoLocalNameAttribute.Number). Guard: the behavioral row LocalGenericTypeIdentity. -->
+
+## <a id="an-interface-type-declared-in-a-function-is-the-unnamed-interface-with-its-methods"></a>With go2cs 1.26.12.2 or earlier, an interface type declared in a function is the unnamed interface with its methods {#an-interface-type-declared-in-a-function-is-the-unnamed-interface-with-its-methods}
+
+With `type near interface{ N() }` declared inside a function, `any([]near{}).([]interface{ N() })` succeeds, where in Go it
+fails: a slice, map, pointer, channel or func of the declared type and one of the unnamed interface are different types. So are those of
+two functions that each declare such a type. **To avoid it**, declare the interface type at package level.
+<!-- 2026-12-26 (P1, claude/p1-i7-local-generic-type): the converter wrote one C# interface for all of them
+     (visitInterfaceType.go looked for an earlier lift of the same methods before it asked whether the type is declared).
+     Guard: the behavioral row LocalGenericTypeIdentity (forms.go, declared). -->
 
 ## <a id="after-the-build-of-its-tests-a-programs-executable-runs-the-tests"></a>With go2cs 1.26.12.2 or earlier, a converted program's executable runs its tests once they are built {#after-the-build-of-its-tests-a-programs-executable-runs-the-tests}
 
