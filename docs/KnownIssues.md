@@ -3312,6 +3312,10 @@ and nowhere else:
   unnamed array type argument. The zero value of that struct (a `var`, `new`, `make`, a map miss, or a literal that
   leaves the field out) holds a length-0 array.
 
+A type parameter whose constraint states an array type, `[T ~[2]int]` or `[T [2]int]`, is not affected: the length is the
+constraint's, from the release after 1.26.12.2 on
+([before](#a-constraint-that-is-an-array-type-with-no-tilde-does-not-build)).
+
 A named array type (`type A2 [2]int`) converts to a type that knows its length, and is not affected by either. Nor is a
 struct that holds an array (`type S struct{ id [3]int }`): its constructor knows the length, and golib runs it for the
 zero values of generic code too, the elements of `make([]T, n)` included.
@@ -3963,22 +3967,6 @@ Tracked in [#102](https://github.com/ritchiecarroll/go2cs/issues/102).
      2026-12-27 (P6, with issue 100): over memory with an address the limits are gone, since an array can lie over any memory:
      another package, a func value, a method value, a struct field, a view returned, a copy, a slice and an element's address,
      each equal to go run over a struct of scalars. Up to 1.26.12.2 they held for every struct. -->
-
-## <a id="a-constraint-that-is-an-array-type-with-no-tilde-does-not-build"></a>A constraint that is an array type with no tilde does not build {#a-constraint-that-is-an-array-type-with-no-tilde-does-not-build}
-
-**Symptom.** `type Quad interface{ [4]byte }`, or an interface whose one term is a struct type with an array in it, fails to
-build with CS0527. A slice, a map, a channel, a func and a struct type without an array build there.
-
-**Cause.** go2cs takes the array for an interface that `Quad` embeds. It does so on purpose for now: C# has no length for an array
-that is a type argument, and a few zero values of such a type parameter would be arrays of length 0 with no message
-([The zero value of a type parameter whose type argument is an array](#the-zero-value-of-a-type-parameter-whose-type-argument-is-an-array)).
-
-**Workaround.** Write `interface{ ~[4]byte }`, which takes `[4]byte` too, and put the array in a struct, or name its type, where a
-generic type holds a value of the parameter.
-
-Tracked in [#154](https://github.com/ritchiecarroll/go2cs/issues/154).
-<!-- 2026-12-24 (COORD, row 519, on C3's 2025c3bcd4): exprIsTypeConstraint; TestAnArrayAloneInAConstraintIsNoTerm. The second
-     reader's ZzN15: `s := set[K]{n: 1}; return s.last` printed [] for Go's [0 0 0 0], where the program did not build before. -->
 
 ## <a id="a-type-parameter-with-the-name-of-its-own-type-does-not-build"></a>A type parameter with the name of its own type does not build {#a-type-parameter-with-the-name-of-its-own-type-does-not-build}
 
@@ -13033,3 +13021,32 @@ Tracked in [#219](https://github.com/ritchiecarroll/go2cs/issues/219).
      for a pointee that can itself be null, handed out m_val of the nil's box, which GoBoxTables shares for the type; it panics now.
      J473 cured the same on 27 Dec (P5, claude/p5-nil-pointer-slot).
      Guards: behavioral rows NilPointerToReference and NilPointerPanic, slots.go. -->
+
+## <a id="a-constraint-that-is-an-array-type-with-no-tilde-does-not-build"></a>With go2cs 1.26.12.2 or earlier, a constraint that is an array type does not build, or with a tilde gives some empty arrays {#a-constraint-that-is-an-array-type-with-no-tilde-does-not-build}
+
+**Symptom.** `type Quad interface{ [4]byte }`, or an interface whose one term is a struct type with an array in it, did not build
+(CS0527).
+
+`type Quad interface{ ~[4]byte }` built, and with `[4]byte` as the type argument three things were wrong, some with **no message**:
+
+- Zero values. With `type cell[T Quad] struct{ v T }`, `cell[T]{}`, `make([]cell[T], n)` and `var c cell[[4]byte]` outside the
+  generic code held an array of length 0. `var c cell[T]`, `var v T` in a method and a closed `chan T` panicked with `the zero value
+  of a type parameter whose type argument is an array has no length in C#`.
+- A failed `v, ok := x.(T)` in a method or an exported function gave `v` as an array of length 0.
+- `x.(T)` and `case T:` there took an array of another length, a `[8]byte` for a `T` that is `[4]byte`.
+
+A defined array type (`type addr [4]byte`) as the type argument was right.
+
+**Cause.** The C# type of an unnamed array has no length, and go2cs did not read it from the constraint.
+
+**Workaround.** Write `interface{ ~[4]byte }`, which takes `[4]byte` too, and give the array a name for the type argument.
+
+**Fixed in the release after 1.26.12.2.** Convert again with that release.
+
+Tracked in [#154](https://github.com/ritchiecarroll/go2cs/issues/154).
+<!-- 2026-12-24 (COORD, row 519, on C3's 2025c3bcd4): the refusal was deliberate. The second reader's ZzN15: `s := set[K]{n: 1}; return
+     s.last` printed [] for Go's [0 0 0 0], where the program did not build before. -->
+<!-- 2026-12-27 (C2, claude/c2-i154-array-term): cured, and moved here from the open entries. Read at b09fa57c9a, linux/amd64, beside
+     go1.26.12: of 41 zeros of ~[4]byte with an unnamed array 27 differed; now none. arrayCoreZero (arrayTypeArgZero.go), assertedDims
+     (assertedArrayDims.go); go2cs-gen keeps a field's start value (GetInitializedTypeParameterMembers). Guard: behavioral row
+     TypeParamArrayConstraint, TestATypeLiteralAloneInAConstraintIsATerm, TestAZeroTakesItsArrayLengthFromTheConstraint. -->

@@ -391,6 +391,30 @@ public static class StructDeclarationSyntaxExtensions
     }
 
     /// <summary>
+    /// The fields with an initializer whose type is one of the struct's type parameters, or a struct over one that is lifted
+    /// out of this declaration (<c>Queue_item&lt;T&gt;</c>). The converter writes one where the constraint states an array type,
+    /// <c>[T ~[4]byte]</c>: the length of the field's zero, which the type argument alone does not carry
+    /// (src/go2cs/arrayTypeArgZero.go, arrayCoreZero). An array or a channel has rules of its own.
+    /// </summary>
+    public static HashSet<string> GetInitializedTypeParameterMembers(this StructDeclarationSyntax structDeclaration)
+    {
+        string[] typeParameters = TypeArgumentSubstitution.TypeParameters(structDeclaration);
+
+        return new HashSet<string>(structDeclaration.Members
+            .OfType<FieldDeclarationSyntax>()
+            .Where(field => field.Declaration.Type switch
+            {
+                IdentifierNameSyntax type => typeParameters.Contains(type.Identifier.Text),
+                GenericNameSyntax { Identifier.Text: not ("array" or "channel") } type => type.TypeArgumentList.Arguments
+                    .OfType<IdentifierNameSyntax>().Any(argument => typeParameters.Contains(argument.Identifier.Text)),
+                _ => false
+            })
+            .SelectMany(field => field.Declaration.Variables)
+            .Where(variable => variable.Initializer is not null)
+            .Select(variable => variable.Identifier.Text), StringComparer.Ordinal);
+    }
+
+    /// <summary>
     /// The members the converter emitted READONLY under an explicit layout: the Go ZERO-SIZE fields of the
     /// zero-size-field layout arc (src/go2cs/zeroSizeFieldLayout.go). Only that arc emits `readonly` fields
     /// under <c>[StructLayout(LayoutKind.Explicit)]</c>, and the arc is bounded to unmanaged structs, so the

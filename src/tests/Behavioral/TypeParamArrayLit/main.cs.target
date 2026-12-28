@@ -106,7 +106,7 @@ internal static inStruct_R0<A> inStruct<A>()
 partial struct holder<A, T>
     where A : /* ~[2]T */ IArray<T>, new()
 {
-    internal A v;
+    internal A v = builtin.ArrayZero<A, T>(2);
 }
 
 internal static void set⁔<A, T>(/*this*/ ref holder<A, T> h, T x, T y)

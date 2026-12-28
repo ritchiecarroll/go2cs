@@ -295,6 +295,7 @@ appendꓸꓸꓸ
 AreEqual
 array
 ArrayToType
+ArrayZero
 AsGoType
 assign
 bitcast

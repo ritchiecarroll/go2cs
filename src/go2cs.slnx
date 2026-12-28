@@ -2447,6 +2447,8 @@
     <Project Path="tests/Behavioral/TypeConversionInterfaceParam/TypeConversionInterfaceParam.csproj" />
     <Project Path="tests/Behavioral/TypeNamedAsWrapperMember/TypeNamedAsWrapperMember.csproj" />
     <Project Path="tests/Behavioral/TypeParamArrayLengths/TypeParamArrayLengths.csproj" />
+    <Project Path="tests/Behavioral/TypeParamArrayConstraint/TypeParamArrayConstraint.csproj" />
+    <Project Path="tests/Behavioral/TypeParamArrayConstraint/keylib/TypeParamArrayConstraint.keylib.csproj" />
     <Project Path="tests/Behavioral/TypeParamArrayLit/TypeParamArrayLit.csproj" />
     <Project Path="tests/Behavioral/TypeParamCaseLabel/TypeParamCaseLabel.csproj" />
     <Project Path="tests/Behavioral/TypeParamCompositeLit/TypeParamCompositeLit.csproj" />
