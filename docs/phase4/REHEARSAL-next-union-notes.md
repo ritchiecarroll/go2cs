@@ -1,6 +1,6 @@
 # Notes of the rehearsal of the union after 1.26.12.2
 
-Branch claude/c1-next-union-rehearsal, tip 4f650fb249. In merge order: which seats meet, where, what is right. Kept by C1; the real union is COORD's.
+Branch claude/c1-next-union-rehearsal, tip dbbfd9d2e5. In merge order: which seats meet, where, what is right. Kept by C1; the real union is COORD's.
 
 # THE REAL UNION MAY NOT GO WITHOUT (as of 28 Dec 15:25)
 | in the union | what is wrong | cure |
@@ -289,3 +289,7 @@ Each ends with exit 0 and converts all its packages, with both. Versions: client
 - Coming after COORD's word: C5 6d6ce01bf6 (J553) on f069558656, R e51c87a535 on 170039a751 (macOS), C2 40a29addf2 (J551), C3 ff74cd151f (J552), C4 73 and 142, P2 J507, P1's one load.
 - G's clock on the walks, windows/amd64, quiet box, client-go/rest v0.37.3, 663 files, six rounds: 1.26.12.2 145 to 151 s, b76344f080 157 to 161 s, with the walks asked only of files that import unsafe 151 to 152 s. Left: addressTakenPointers 2.0 s, selectModulesPortableFiles 1.4, liftUnplacedAnonTypes 0.9 (processor time).
 - Group 19 at 23c4abedfd: library no difference.
+- Group 19: go test only the four citation tests.
+- C4 0068cf9467 (142): KnownIssues only; afterwards convert FuncConstraintForms (inplace takes the dynamic witness). P1 d965aec6da: DRAFT-news-next only. C3 ff74cd151f (J552): KnownIssues; hashtriemap.cs merges by itself beside R's 65 and is right.
+- The entry on a recover lost across packages: cured one stays, the open copy out (22db325bd2).
+- A new entry at the very top of KnownIssues (master 47fb23bb54) goes first.
