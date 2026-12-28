@@ -4225,6 +4225,10 @@ newer golib, answers false to `x.([]Any)` on such a value, as it did. `Convertib
 says true. A field `P *Any` or `S []Any` does not take such a value either: `v.Field(i).Set(reflect.New(anyType))` panics with
 `value of type *main.Any is not assignable to type *interface {}`.
 
+Telling the two types apart has a cost. A type switch in generic code, `switch x.(type) { case T: case []T: case *T: }`, takes 2 to 5 times
+as long from its second case on as with go2cs 1.26.12.1: its third case took 39 ns where it took 12, and 52 where it took 11 in a Native
+AOT program. Go takes 2.
+
 **Cause.** go2cs keeps such a variable as the interface itself, a plain C# `object` or `io.Reader`, so `[]Any` and `[]any` are one
 C# type. Only the struct field remembers the name.
 
@@ -4236,7 +4240,10 @@ Tracked in [#151](https://github.com/ritchiecarroll/go2cs/issues/151).
 <!-- 2026-12-27 (G, claude/g-i98-built-types; COORD's J474, from the reviewer's reading of 38f8d9099f): measured on windows/amd64 beside go run
      (go1.26.12), 174 lines: 59 as Go with 1.26.12.1, 168 here, 1 the refusal above, 5 the silent lines above. With 1.26.12.1 a
      value of most built types could not be made. A package compiled by 1.26.12.1 beside new code: 77 lines, each the answer of Go
-     or the refusal, but for the declared values above. Guard: behavioral row ReflectDefinedInterfaceSlot, `built over` and `asserted`. -->
+     or the refusal, but for the declared values above. Guard: behavioral row ReflectDefinedInterfaceSlot, `built over` and `asserted`.
+     2026-12-28 (G, claude/g-assert-cost ca701d4b28), the cost: windows/amd64, median of 3 runs, before #98's work (c0e9d4a44d) and there.
+     Second case 12.9 and 24.7 ns, native 9.5 and 30.3; third 12.3 and 39.1, native 11.2 and 52.4; Go 2.2 and 2.0. The cases were bare C#
+     type patterns, which cannot tell []Any from []any. Open: a way back to one test for each case. -->
 
 ## <a id="a-recover-in-a-literal-passed-to-a-deferred-literal-can-stop-the-panic"></a>A `recover` in a function literal passed to a deferred literal can stop the panic {#a-recover-in-a-literal-passed-to-a-deferred-literal-can-stop-the-panic}
 
