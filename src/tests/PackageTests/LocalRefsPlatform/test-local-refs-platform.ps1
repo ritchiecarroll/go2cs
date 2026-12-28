@@ -30,7 +30,9 @@
       PUBLISH    `dotnet publish` of the library itself writes what the library references too, and the library loads from
                  there; its build folder still holds the library alone.
       NOT PASSED ON  a program with DisableTransitiveProjectReferences=true that references the library alone: its build
-                 takes what the library references from where that is built, and the program runs.
+                 takes what the library references from where that is built, and the program runs. The same through a C#
+                 library that has the property too, with a satellite assembly of what that one references; its publish holds
+                 all of it.
       TWIN       a module that brings golang.org/x/net/dns/dnsmessage beside net, which imports the standard library's own
                  copy of that package: the program and its -tests host run and pass, since the host's project names both
                  packages (J475). So does the project that go2cs 1.26.12.2 and earlier write, which leaves out the
@@ -183,7 +185,7 @@ try {
             [System.IO.File]::WriteAllText($voice, [System.IO.File]::ReadAllText($voice).Replace('good day', 'good evening'))
             if ($code -eq 0) { $code = Invoke-Logged (Join-Path $work 'new-build.log') { & dotnet build $greet -c Debug -nologo -v:m } }
             $told = Select-String -Path (Join-Path $work 'new-build.log') -Pattern 'warning GO2CS3006: .*out of date.*greet' -Quiet
-            if ($code -eq 0) { $code = Invoke-Logged (Join-Path $work 'silenced.log') { & dotnet build $greet -c Debug -nologo -v:m -p:NoWarn=GO2CS3006 } }
+            if ($code -eq 0) { $code = Invoke-Logged (Join-Path $work 'silenced.log') { & dotnet build $greet -c Debug -nologo -v:m -warnAsMessage:GO2CS3006 } }
             $toldSilenced = Select-String -Path (Join-Path $work 'silenced.log') -SimpleMatch 'out of date' -Quiet
             $kept = @(Get-ChildItem $env:GREET_FOLDER -Filter *.dll).Count
             Remove-Item -LiteralPath $env:GREET_FOLDER -Recurse -Force
@@ -193,7 +195,7 @@ try {
             $left = @(Get-ChildItem $env:GREET_FOLDER -Filter *.dll).Count
             if ($code -eq 0 -and $before -eq 'GOOD DAY' -and $told -and -not $toldSilenced -and $had -gt 1 -and $kept -eq $had -and -not $toldAgain -and $left -eq 1 -and $after -match 'Could not load file or assembly') {
                 $verdicts += "PASS (OLD COPIES): the build names the folder and deletes nothing; with the folder deleted it holds the library alone"
-            } else { $verdicts += "FAIL (OLD COPIES): build exited $code; before '$before', $had assemblies, warned: $([bool] $told), with NoWarn: $([bool] $toldSilenced), $kept kept; folder deleted: $left, warned: $([bool] $toldAgain), after '$after'" }
+            } else { $verdicts += "FAIL (OLD COPIES): build exited $code; before '$before', $had assemblies, warned: $([bool] $told), silenced: $([bool] $toldSilenced), $kept kept; folder deleted: $left, warned: $([bool] $toldAgain), after '$after'" }
 
             # PUBLISH: under an output root a library is not publishable unless asked for.
             $published = Join-Path $work 'published'
@@ -222,6 +224,33 @@ try {
             $code = Invoke-Logged (Join-Path $work 'alone.log') { & dotnet run --project $alone -c Debug }
             if ($code -eq 0) { $verdicts += "PASS (NOT PASSED ON): a program that references the library alone, with DisableTransitiveProjectReferences=true, runs with what the library references" }
             else { $verdicts += "FAIL (NOT PASSED ON): the program that references the library alone exited $code$(Get-FirstError (Join-Path $work 'alone.log'))" }
+
+            # NOT PASSED ON, through a library of the user's own that has the property too.
+            $words = Join-Path $app 'words'
+            $between = Join-Path $app 'between'
+            $through = Join-Path $app 'through'
+            New-Item -ItemType Directory -Path $words, $between, $through | Out-Null
+            $project = { param($Lines, $References)
+                $items = ($References | ForEach-Object { '<ProjectReference Include="{0}" />' -f $_ }) -join ''
+                '<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net10.0</TargetFramework>{0}</PropertyGroup><ItemGroup>{1}</ItemGroup></Project>' -f $Lines, $items
+            }
+            $hidden = '<DisableTransitiveProjectReferences>true</DisableTransitiveProjectReferences>'
+            Set-Content (Join-Path $words 'words.csproj') (& $project '' @())
+            Set-Content (Join-Path $words 'words.cs') 'public static class Words { public static string Two(string culture) => new System.Resources.ResourceManager("words.Text", typeof(Words).Assembly).GetString("two", new System.Globalization.CultureInfo(culture)); }'
+            foreach ($text in @('Text.resx', 'two'), @('Text.de.resx', 'zwei')) {
+                Set-Content (Join-Path $words $text[0]) ('<root><resheader name="resmimetype"><value>text/microsoft-resx</value></resheader><resheader name="version"><value>2.0</value></resheader><resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader><resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader><data name="two"><value>{0}</value></data></root>' -f $text[1])
+            }
+            Set-Content (Join-Path $between 'between.csproj') (& $project $hidden @($greet, (Join-Path $words 'words.csproj')))
+            Set-Content (Join-Path $between 'between.cs') 'public static class Between { public static string Say() => typeof(go.example.com.localrefsplatform.greet_package).GetMethod("Greeting").Invoke(null, null) + " " + Words.Two("en") + " " + Words.Two("de"); }'
+            Set-Content (Join-Path $through 'through.csproj') (& $project "$hidden<OutputType>Exe</OutputType><PredefinedCulturesOnly>false</PredefinedCulturesOnly>" @(Join-Path $between 'between.csproj'))
+            Set-Content (Join-Path $through 'through.cs') 'System.Console.WriteLine(Between.Say());'
+            $said = (& dotnet run --project $through -c Debug 2>&1 | ForEach-Object { "$_" }) -join "`n"
+            $code = $LASTEXITCODE
+            $published = Join-Path $work 'published-between'
+            $publishCode = Invoke-Logged (Join-Path $work 'publish-between.log') { & dotnet publish $between -c Debug -nologo -v:m -p:IsPublishable=true -o $published }
+            $missing = @(@('*greet.dll', 'words.dll', 'de/words.resources.dll', 'golib.dll') | Where-Object { -not (Test-Path (Join-Path $published $_)) })
+            if ($code -eq 0 -and $said -match 'two zwei$' -and $publishCode -eq 0 -and $missing.Count -eq 0) { $verdicts += "PASS (NOT PASSED ON): the same through a library with that property, with a satellite assembly; the library's publish holds them all" }
+            else { $verdicts += "FAIL (NOT PASSED ON): through a library with that property the program exited $code and printed '$said'; the library's publish exited $publishCode and lacks '$($missing -join ', ')'" }
 
             # OVERRIDE: a global property beats the default and reaches the referenced runtime projects.
             $code = Invoke-Logged (Join-Path $work 'override.log') { & dotnet build -c Debug -nologo -v:m -p:GoTargetArch=riscv64 }
