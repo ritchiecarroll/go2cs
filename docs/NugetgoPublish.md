@@ -163,7 +163,7 @@ RID's flavor, with every flavor's `go.*` dependencies. The pack prints which it 
 the pack builds a converter from its own tree. That matches `G` only when `G` was built from the same directory with
 the same toolchain.
 
-**Cgo** (COORD's ruling (a), 2026-11-21; *not yet publishable*). A module with a cgo package packs with
+**Cgo** (COORD's ruling (a), 2026-11-21). A module with a cgo package packs with
 `-Cgo -Zig <zig>`, where `<zig>` is the pinned zig of `.github/cgo-toolchain.ps1` (0.17.0), and `PR` converted with
 `-recurse=nuget -cgo`. Each flavor converts with `-cgo`, and its `CC` is that zig with the flavor's target
 (`x86_64-windows-gnu`, `x86_64-linux-gnu`, `x86_64-macos`, `aarch64-linux-gnu`, `aarch64-macos`). A cgo package's C binding is per
@@ -189,10 +189,18 @@ target, so the package is always RID-specific, and differs from the layout above
 
 The read-back also checks R7: each RID's assembly has exactly the public surface of `lib/`'s reference assembly
 (ApiCompat, strict mode). **A `-Cgo` pack is pushed only when the `go.lib` it was packed against carries the run-time
-target check**, which its `go2cs/source-metadata.txt` records (`a6:`). Before it pushes anything, `src/_nugetpush.ps1`
+target check**, which its `go2cs/source-metadata.txt` records (`a6:`). The published `go.lib` 1.26.12.2 carries it. Before it pushes anything, `src/_nugetpush.ps1`
 refuses a `-Cgo` package without that record: one whose `build/<id>.targets` carries `NUGETGOCGO001`, or whose `lib/`
 holds a reference assembly beside `runtimes/`. `-Cgo` runs under
 PowerShell 7 only.
+
+**What a program converts against a `-Cgo` package with.** The same record tells the converter that the package was converted with cgo
+on. A program converted with `-cgo` is served by it. In a run without `-cgo`, Go sees the module's other files, if it has any: a program that
+names the package is refused with `GO2CS2001`, by the file that names it, and one that imports it for its registration alone, `_ "..."`, is
+served. A package made without `-Cgo` is refused under `-cgo` when its module has other files for cgo.
+<!-- 2026-12-28 (C2): go2cs up to 1.26.12.2 refuses every published package with such files under -cgo, a -Cgo one too, so go-sqlite3's
+     package waits for the release after it (docs/PLAN-nugetgo-sqlite.md; COORD's ruling of 2026-12-28). GoCgoRunTimeTargetCheck was read in
+     buildTransitive/go.lib.targets of go.lib 1.26.12.2 from nuget.org. -->
 
 **A local closure** (`-LocalClosure <folder>`; COORD's ruling (1) for the cgo item's hosted proof, 2026-11-22). Before a
 published `go.lib` declares A6, a `-Cgo` pack can be made only against `go.*` packages built from the tree. The folder

@@ -29,6 +29,7 @@ type nugetSubstitution struct {
 	nugetID        string
 	packageVersion string
 	description    sourcemeta.Description
+	cgo            bool // the package was converted with cgo on
 }
 
 // nugetSubstitutions holds this run's substitutions by module path. ModuleConverter sets it for the run it
@@ -173,7 +174,7 @@ func substituteNuGetMappings(decisions []nugetMapDecision, modules map[string]th
 		}
 
 		substitutions[decision.module] = &nugetSubstitution{module: decision.module, version: mod.version, nugetID: decision.nugetID,
-			packageVersion: choice.packageVersion, description: choice.description}
+			packageVersion: choice.packageVersion, description: choice.description, cgo: choice.cgo}
 
 		if entry, ok := lock[decision.module]; ok {
 			entry.packageVersion, entry.contentHash = choice.packageVersion, choice.contentHash

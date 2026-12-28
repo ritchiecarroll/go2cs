@@ -129,6 +129,7 @@ type nugetPackageChoice struct {
 	packageVersion string
 	contentHash    string
 	description    sourcemeta.Description
+	cgo            bool // converted with cgo on (nugetgo-pack.ps1 -Cgo)
 }
 
 // selectNuGetPackage selects the published version a mapped module is referenced as. It returns no choice
@@ -248,7 +249,8 @@ func qualifyNuGetPackage(nugetID, version string, data []byte, mod thirdPartyMod
 			label, description.Go2csRelease, corpusRelease())
 	}
 
-	return nugetPackageChoice{nugetID: nugetID, packageVersion: version, contentHash: nugetContentHash(data), description: description}, ""
+	return nugetPackageChoice{nugetID: nugetID, packageVersion: version, contentHash: nugetContentHash(data), description: description,
+		cgo: sourcemeta.PackedWithCgo(text)}, ""
 }
 
 // nugetContentHash is the SHA-512 of a nupkg's bytes, the form the lock records.

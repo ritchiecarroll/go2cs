@@ -182,6 +182,28 @@ func TestParseAcceptsCommentsAndBlankLines(t *testing.T) {
 	}
 }
 
+// The pack's own words, in both of its scripts, are what the converter reads: a -Cgo pack's note begins with "a6: ", and Generate
+// writes a note as a comment line.
+func TestAPackMadeWithCgoIsReadFromItsNote(t *testing.T) {
+	if PackedWithCgo([]byte(Magic + "\n# Cgo: a word on the platforms\nmodule a6: x\n")) {
+		t.Error("a description without the note reads as a -Cgo pack")
+	}
+
+	if !PackedWithCgo([]byte(Magic + "\n" + comment + "\n# a6: the go.lib this package was packed against\nmodule example.com/m\n")) {
+		t.Error("a -Cgo pack's description is not read as one")
+	}
+
+	script, err := os.ReadFile(filepath.Join("..", "..", "..", "tools", "nugetgo", "NugetgoCgo.psm1"))
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if !strings.Contains(string(script), "\n    \""+strings.TrimPrefix(cgoPackPrefix, "# ")) {
+		t.Errorf("NugetgoCgo.psm1 writes no note that begins with %q", strings.TrimPrefix(cgoPackPrefix, "# "))
+	}
+}
+
 // A malformed self-description makes the consumer fall back to local conversion (COORD ruling 2026-10-02),
 // and the warning must say WHAT is malformed -- so every refusal names its line and its fault.
 func TestParseNamesWhatIsMalformed(t *testing.T) {
