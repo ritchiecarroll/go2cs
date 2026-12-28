@@ -3313,21 +3313,6 @@ Tracked in [#104](https://github.com/ritchiecarroll/go2cs/issues/104).
      nil pointer and `[][][3]int{nil}` now refuse another length; the bullets name what is left. Measured on linux/amd64
      beside go run at 1.26.12. -->
 
-## <a id="a-conversion-between-a-type-parameter-and-its-array-type-does-not-build"></a>A conversion between a type parameter and its array type does not build {#a-conversion-between-a-type-parameter-and-its-array-type-does-not-build}
-
-**Symptom.** In a generic function with `[T ~[4]byte]`, `[4]byte(t)` with `t` of type `T`, and `T(a)` with `a` a `[4]byte`,
-do not build: CS1503 or CS1955 at the first, CS0030 at the second.
-
-**Cause.** `T` renders as a type parameter constrained to `IArray<byte>`, and C# has no conversion between a type parameter
-and `array<byte>`.
-
-**Workaround.** Copy the elements into a declared value: `var a [4]byte; for i, x := range t { a[i] = x }`, and
-`var t T; for i := range a { t[i] = a[i] }`. Both build and give Go's values.
-
-Tracked in [#153](https://github.com/ritchiecarroll/go2cs/issues/153).
-<!-- 2026-12-24, C1, COORD's order of 12:46Z. Measured at 4fa527aad2 (CS1503, CS0030) and with the published 1.26.11.1
-     (CS1955, CS0030), linux-x64; the workaround beside go run on go1.26.12, for a named and an unnamed array. -->
-
 ## <a id="slices-grow-on-a-nil-slice-of-an-unnamed-array-type-gives-elements-of-length-0"></a>`slices.Grow` on a nil slice of an unnamed array type gives elements of length 0 {#slices-grow-on-a-nil-slice-of-an-unnamed-array-type-gives-elements-of-length-0}
 
 **Symptom.** After `var s [][2]int`, `s = slices.Grow(s, 4)[:2]` holds two arrays of length 0, and the first index
@@ -11755,3 +11740,23 @@ Tracked in [#193](https://github.com/ritchiecarroll/go2cs/issues/193).
      and its own packages, linux/amd64, beside go1.26.12. The three workarounds (the literal, new and *p, the named result) equal Go
      with 1.26.12.1. Cured by claude/c2-zero-of-a-generic-struct-under-a-method-constraint: unsizedStructZero, arrayTypeArgZero.go.
      Guard: behavioral row ZeroValueNeedyStructPaths, constrained.go. -->
+
+## <a id="a-conversion-between-a-type-parameter-and-its-array-type-does-not-build"></a>With go2cs 1.26.12.2 or earlier, a conversion between a type parameter and its array type does not build {#a-conversion-between-a-type-parameter-and-its-array-type-does-not-build}
+
+**Symptom.** In a generic function with `[T ~[4]byte]`, `[4]byte(t)` with `t` of type `T`, and `T(a)` with `a` a `[4]byte`, did
+not build: CS1503 or CS1955 at the first, CS0030 at the second. `T(s)` and `[4]byte(s)`, from a slice or a type parameter over
+one, were the same.
+
+**Cause.** `T` renders as a type parameter constrained to `IArray<byte>`, and C# has no conversion between a type parameter
+and `array<byte>`.
+
+**Workaround.** Copy the elements into a declared value: `var a [4]byte; for i, x := range t { a[i] = x }`, and
+`var t T; for i := range a { t[i] = a[i] }`. Both build and give Go's values.
+
+**Fixed in the release after 1.26.12.2.** Convert again with that release.
+
+Tracked in [#153](https://github.com/ritchiecarroll/go2cs/issues/153).
+<!-- 2026-12-24, C1, COORD's order of 12:46Z. Measured at 4fa527aad2 (CS1503, CS0030) and with the published 1.26.11.1
+     (CS1955, CS0030), linux-x64; the workaround beside go run on go1.26.12, for a named and an unnamed array. -->
+<!-- 2026-12-27 (C2, claude/c2-i153-type-parameter-array-conversion): cured, and moved here from the open entries.
+     arrayTypeParamConversion.go. Guard: behavioral row TypeParamArrayLit, conversions.go, red at b09fa57c9a. -->

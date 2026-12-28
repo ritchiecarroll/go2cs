@@ -30,7 +30,7 @@
 - SEAT claude/h-i119-escape-registry — **Fixed: under Native AOT, a decode in a generic function, `reflect.New` and
   json-iterator could panic for a slice, map or array of your own type.** `decode[page](s)` with `var v T` and
   `json.Unmarshal(data, &v)` inside stopped with "holds no compiled code for the types this operation needs". The JIT was
-  right. 1.26.12.1 and earlier have it. Left open: a generic function of another package that writes the slice, map or array
+  right. 1.26.12.2 and earlier have it. Left open: a generic function of another package that writes the slice, map or array
   over its type parameter itself.
   <!-- P6's claude/p6-escape-registry-2 on master: go2cs-gen EscapeRegistryGenerator, GenericCalls, GeneratedSignatures;
        GenTests EscapeRegistryGeneratorTests. Part of issue 162. -->

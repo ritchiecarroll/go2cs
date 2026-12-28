@@ -299,6 +299,8 @@ internal static void main() {
     var (_, ok) = boxedE<array<nint>>()._<array<nint>>(ᐧ, 2);
     fmt.Println(ok, AreEqual(boxedE<array<nint>>(), ((any)new nint[]{}.array(2))), AreEqual(boxed<array<nint>>(), ((any)array<nint>([5, 6]))));
     omitted();
+
+    arrayConversions();
 }
 
 } // end main_package

@@ -1362,6 +1362,11 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 			return converted
 		}
 
+		// An array type parameter on either end, `T(a)` or `[4]byte(t)` with T ~[4]byte (arrayTypeParamConversion.go).
+		if converted, ok := v.arrayTypeParamConversion(callExpr, arg, expr); ok {
+			return converted
+		}
+
 		if targetTypeName == "@string" {
 			// Check if it is a generic type parameter - Go will have already
 			// validated constraint, so we can just cast to string directly
@@ -7376,6 +7381,11 @@ func (v *Visitor) isTypeConversion(callExpr *ast.CallExpr) (bool, string) {
 			// the golib copy ctor.
 			if arrType, ok := types.Unalias(targetType).(*types.Array); ok {
 				if slc, ok := argType.Underlying().(*types.Slice); ok && types.Identical(arrType.Elem(), slc.Elem()) {
+					return true, v.getAliasQualifiedTypeName(targetType, false)
+				}
+
+				// The same, and `[4]byte(t)`, from a type parameter over a slice or an array (arrayTypeParamConversion.go).
+				if arrayFromTypeParam(arrType, argType) {
 					return true, v.getAliasQualifiedTypeName(targetType, false)
 				}
 			}

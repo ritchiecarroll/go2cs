@@ -4575,6 +4575,8 @@ internal static slice<byte> toCore<T>(T x)
 
 A constraint whose terms have different underlying slices, `~[]byte | ~[]rune`, has no core slice, and a conversion of it does not build. (`sliceTypeParamConversion.go`; behavioral test `SliceTypeParamConversion`.)
 
+An array type parameter converts both ways too. From `T ~[4]byte`, the constraint `IArray<byte>` gives the elements, copied: `[4]byte(t)` is `t.ToSpan().ToArray().array(4)`. The length is the constraint's, since a zero `T` made from its C# type alone can have none. To `T`, golib's `ArrayToType<T, byte>` builds the value, as it does for a literal of `T`: `T(a)` is `builtin.ArrayToType<T, byte>(a.Clone())`. A slice converts to `T` through the array first, with Go's panic where it is too short. (`arrayTypeParamConversion.go`; behavioral test `TypeParamArrayLit`, `conversions.go`.)
+
 ## A constraint with a type term and methods takes its implementer as a type argument
 
 A Go constraint that lists both a type term and methods (`interface{ ~string; String() string }`, `interface{ ~int; String() string }`) has no type parameter of its own in Go, but it lifts to a C# interface over its implementer, `Stringer<ΔT>`, because the term's operators (`+`, `<` and the rest) are static abstract members that must name the implementing type. A type parameter it constrains is checked as `where T : Stringer<T>`. Beside the lifted interface the constraint keeps the surface the same term takes without methods: `IByteSeq<T, byte>` for `~string` or `~string | ~[]byte`, so `len`, indexing, sub-slicing, `string(t)` and `[]byte(t)` read through the byte sequence; `ISlice<E>`, `ISupportMake<T>` and `ISliceWrap<T, E>` for `~[]E`; and `IMap<K, V>`, `ISupportMake<T>` for `~map[K]V`:
