@@ -48,6 +48,10 @@ func TestLoadScopedCachesEmptyAtEachRoot(t *testing.T) {
 	packageClassMethodTypes.Store(named, true)
 	shapeWitnessForeign[stale.Path()] = &shapeWitnessForeignPackage{selection: map[types.Object]*shapeWitnessDecl{fn: {obj: fn}}}
 
+	shapeWitnessAliasViewsLock.Lock()
+	shapeWitnessAliasViews[named.Obj()] = named
+	shapeWitnessAliasViewsLock.Unlock()
+
 	resetLoadScopedCaches()
 
 	packageClassMethodTypeCount := 0
@@ -63,6 +67,7 @@ func TestLoadScopedCachesEmptyAtEachRoot(t *testing.T) {
 		"declaredInterfacesByPackage": len(declaredInterfacesByPackage),
 		"packageClassMethodTypes":     packageClassMethodTypeCount,
 		"shapeWitnessForeign":         len(shapeWitnessForeign),
+		"shapeWitnessAliasViews":      len(shapeWitnessAliasViews),
 	}
 
 	for name, size := range sizes {
