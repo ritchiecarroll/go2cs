@@ -1,12 +1,13 @@
 # Notes of the rehearsal of the union after 1.26.12.2
 
-Branch claude/c1-next-union-rehearsal, tip de834631e5. In merge order: which seats meet, where, what is right. Kept by C1; the real union is COORD's.
+Branch claude/c1-next-union-rehearsal, tip 4f5a66b5e1. In merge order: which seats meet, where, what is right. Kept by C1; the real union is COORD's.
 
 # THE REAL UNION MAY NOT GO WITHOUT (as of 28 Dec 09:38)
 | in the union | what is wrong | cure |
 |---|---|---|
 | P1 J253 (13f54c9236 to 4adbe54b8b) | gotsc and hrtime count a constant 0, silent | P2's commit on the tip: J507 (c0917f3206) in its place, with wazero 1.8.0's whole-module choice; after J516 |
 | P5 7c89a5f297 (76) | a method value of a nil interface that becomes an interface value beside a call, silent | P5 88814b34bd, not ready (with J527) |
+| P5 7c89a5f297 (76) | a statement that is a long chain of calls never ends (bsoncodec, J529) | the commit "a chain of calls is ordered once for each link" on the rehearsal, C1 |
 | C4 810da56eee (141) | two rare forms fail later than the old refusal, loud | C4, commit on top |
 | P6 abf3d9eda8 (100, 120) | &o == &o.Rows[0].A is false for a struct in an array in a struct, silent | P6, on the newest tip |
 | 155 in P2 2c7e93ebc2/35a7529ae6 | needs J524 (weak pointers) | J524 |
@@ -141,3 +142,8 @@ Branch claude/c1-next-union-rehearsal, tip de834631e5. In merge order: which sea
 - P1 row GenericNamedPointers changes with P6 67 (assign over the pointer). H e048ffc742 (two commits on 941a5e62fe): InterfaceWordNumbers names its map types; issue 196 stood twice on the page.
 - P2 35a7529ae6 with i9 03cf983525: HeaderSliceBox`2.SliceWords goes to the class HeaderSliceBox in HeaderBoxes.Shared.cs (GenericSharedCodeTests). Rows GenericNamedPointers, HeaderStoresHandedOn, UnsafeWordHeaders, PromotedNilEmbedded, InterfaceWordNumbers equal Go; 320 golib tests.
 - 941a5e62fe native on Windows (COORD): ReflectNeighbourTypes 10 lines, EmbeddedGenericPromotion 41, equal Go: MethodSource.cs joined is right there too.
+## Group 16
+- R 6d9c271e45 (J465) with P5 7c89a5f297 (76): expvar/expvar.cs and its map conflict, both generated: convert the library again. Row AtomicFieldInPlace takes both (evalᴛ11 = set(); kept.stats.hits.Add(evalᴛ11)). master 93a1ce77cd.
+- P1 e7ced78cfa, G 606731867f: no conflict.
+- WAITING for COORD's word: G fff9591d26 (J519, on 1931bfa892; early in the group, it compiles into every defined type; mail 20261228T095631Z names three moved lines in documents), C4 f2b7bc9a2e (73, on 941a5e62fe; convert the library once after it), P5 88814b34bd (76, J527).
+- InterfaceWordNumbers native on Windows: 149 lines equal Go (COORD).
