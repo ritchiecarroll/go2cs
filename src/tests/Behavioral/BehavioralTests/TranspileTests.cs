@@ -5440,6 +5440,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckWitnessDynCrossAssembly() => CheckTarget("WitnessDynCrossAssembly");
 
     [TestMethod]
+    public void CheckWitnessEveryParameter() => CheckTarget("WitnessEveryParameter");
+
+    [TestMethod]
     public void CheckWitnessForeignCarrierAlias() => CheckTarget("WitnessForeignCarrierAlias");
 
     [TestMethod]

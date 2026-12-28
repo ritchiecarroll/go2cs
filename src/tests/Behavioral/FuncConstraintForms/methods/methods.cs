@@ -90,13 +90,13 @@ internal static partial @string iface<F, FΔMeth>(F f)
 public static void Run() {
     var a = new A([GoFunc("Run.func1")] (nint n) => n + 1);
     var b = new B([GoFunc("Run.func2")] (nint n) => n * 2);
-    fmt.Println(use<A, AᴠMethΔshape>(a, 1), use<B, BᴠMethΔshape>(b, 5));
-    fmt.Println(inline<A, Aᴠinline_FΔshape>(a), pass<A, AᴠMethΔshape>(a), pass<B, BᴠMethΔshape>(b));
-    fmt.Println(mk<A>([GoFunc("Run.func3")] (nint n) => -n)(4), nilf<B, BᴠMethΔshape>());
-    var h = new Holder<B, BᴠMethΔshape>(b);
+    fmt.Println(use<A, MethΔshapeDyn<A>>(a, 1), use<B, MethΔshapeDyn<B>>(b, 5));
+    fmt.Println(inline<A, inline_FΔshapeDyn<A>>(a), pass<A, MethΔshapeDyn<A>>(a), pass<B, MethΔshapeDyn<B>>(b));
+    fmt.Println(mk<A>([GoFunc("Run.func3")] (nint n) => -n)(4), nilf<B, MethΔshapeDyn<B>>());
+    var h = new Holder<B, MethΔshapeDyn<B>>(b);
     fmt.Println(h.Do());
     h.Set([GoFunc("Run.func4")] (nint n) => 7);
-    fmt.Println(h.Do(), iface<A, AᴠMethΔshape>(a), iface<B, BᴠMethΔshape>(b));
+    fmt.Println(h.Do(), iface<A, MethΔshapeDyn<A>>(a), iface<B, MethΔshapeDyn<B>>(b));
 }
 
 } // end methods_package

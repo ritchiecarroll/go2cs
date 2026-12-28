@@ -18,7 +18,7 @@ internal static partial @string String(this label l) { return "label "u8 + l(); 
 
 internal static void main() {
     fmt.Println(lib.Strings<time.Duration, lib.StringerΔshapeDyn<time.Duration>>(time.Second, (time.Duration)(120000000000L)), lib.Strings<lib.ID, lib.StringerΔshapeOf<lib.ID>>((lib.ID)1), lib.Strings<own, lib.StringerΔshapeDyn<own>>((own)3));
-    fmt.Println(lib.Strings<lib.Namer, libꓸNamerᴠlibꓸStringerΔshape>(new lib.Namer([GoFunc("main.func1")] () => "named")), lib.Strings<time.Month, lib.StringerΔshapeDyn<time.Month>>());
+    fmt.Println(lib.Strings<lib.Namer, lib.StringerΔshapeDyn<lib.Namer>>(new lib.Namer([GoFunc("main.func1")] () => "named")), lib.Strings<time.Month, lib.StringerΔshapeDyn<time.Month>>());
     fmt.Println(lib.Longest<time.Duration, lib.StringerΔshapeDyn<time.Duration>>(slice<time.Duration>([time.Second, 1500 * time.Millisecond, time.Hour])));
 
     fmt.Println(lib.Count<lib.ID, lib.KeyedΔshapeOf<lib.ID>>((lib.ID)1, (lib.ID)1, (lib.ID)2), lib.Count<time.Duration, lib.KeyedΔshapeDyn<time.Duration>>(time.Second, time.Second, time.Minute), lib.Count<own, lib.KeyedΔshapeDyn<own>>((own)1, (own)1));
@@ -42,8 +42,8 @@ internal static void main() {
         name += "b"u8;
         return name;
     };
-    fmt.Println(lib.Strings<lib.Namer, libꓸNamerᴠlibꓸStringerΔshape>([GoFunc("main.func3")] () => name, (next is {} fnᴛ1 ? new lib.Namer(fnᴛ1) : null), next is {} fnᴛ2 ? new lib.Namer(fnᴛ2) : null), lib.Strings<label, labelᴠlibꓸStringerΔshape>((next is {} fnᴛ3 ? new label(fnᴛ3) : null)), name);
-    fmt.Println(lib.Strings<lib.Marks, lib.StringerΔshapeOf<lib.Marks>>(slice<nint>([1, 2]), (lib.Marks)(default)), lib.Strings<lib.Pipe<@string>, libꓸPipeᴠlibꓸStringerΔshape<@string>>([GoFunc("main.func4")] (@string s) => s));
+    fmt.Println(lib.Strings<lib.Namer, lib.StringerΔshapeDyn<lib.Namer>>([GoFunc("main.func3")] () => name, (next is {} fnᴛ1 ? new lib.Namer(fnᴛ1) : null), next is {} fnᴛ2 ? new lib.Namer(fnᴛ2) : null), lib.Strings<label, lib.StringerΔshapeDyn<label>>((next is {} fnᴛ3 ? new label(fnᴛ3) : null)), name);
+    fmt.Println(lib.Strings<lib.Marks, lib.StringerΔshapeOf<lib.Marks>>(slice<nint>([1, 2]), (lib.Marks)(default)), lib.Strings<lib.Pipe<@string>, lib.StringerΔshapeDyn<lib.Pipe<@string>>>([GoFunc("main.func4")] (@string s) => s));
 
     forms();
 }

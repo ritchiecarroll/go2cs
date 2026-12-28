@@ -98,15 +98,15 @@ partial interface Node<T>
     bool Next();
 }
 
-public static slice<@string> Walk<T, N, TΔObject>(N n)
-    where N : Node<T>
+public static slice<@string> Walk<T, N, TΔObject, NΔNode>(N n)
     where TΔObject : struct, ObjectΔshape<T>
+    where NΔNode : struct, NodeΔshape<N, T>
 {
     n = n.ΔCopy();
 
     slice<@string> names = default;
-    while (n.Next()) {
-        names = append(names, TΔObject.Name(n.Value()));
+    while (NΔNode.Next(n)) {
+        names = append(names, TΔObject.Name(NΔNode.Value(n)));
     }
     return names;
 }

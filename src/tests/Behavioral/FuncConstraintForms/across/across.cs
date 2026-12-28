@@ -194,11 +194,11 @@ internal static nint /*s*/ seq<F>(Action<Func<nint, Func<nint>, bool>> yes)
 public static void Run() {
     var h = new H([GoFunc("Run.func1")] (@string sΔ1) => errors.New(sΔ1));
     var g = new G([GoFunc("Run.func2")] (@string sΔ2) => default);
-    fmt.Println(lib.Serve<H, HᴠlibꓸHandlerΔshape>(h, "a"), lib.Serve<G, GᴠlibꓸHandlerΔshape>(g, "b"), lib.ServeAll<H, HᴠlibꓸHandlerΔshape>("c", h, h));
-    var mux = NewMux<@string, H, HᴠHandlerΔshape, HᴠlibꓸHandlerΔshape>().Handle((@string)"x", h);
+    fmt.Println(lib.Serve<H, lib.HandlerΔshapeDyn<H>>(h, "a"), lib.Serve<G, lib.HandlerΔshapeDyn<G>>(g, "b"), lib.ServeAll<H, lib.HandlerΔshapeDyn<H>>("c", h, h));
+    var mux = NewMux<@string, H, HandlerΔshapeDyn<H>, lib.HandlerΔshapeDyn<H>>().Handle((@string)"x", h);
     fmt.Println(mux.Do((@string)"x", "d"), mux.Do((@string)"y", ""), mux.Raw((@string)"x")("raw"));
     ref var c = ref heap(new conf(), out var Ꮡc);
-    fmt.Println(lib.Apply<conf, With, WithᴠlibꓸOptΔshape<conf>>(Ꮡc, new With([GoFunc("Run.func3")] (ж<conf> cΔ1) => {
+    fmt.Println(lib.Apply<conf, With, lib.OptΔshapeDyn<With, conf>>(Ꮡc, new With([GoFunc("Run.func3")] (ж<conf> cΔ1) => {
         cΔ1.n++;
     }), new With([GoFunc("Run.func4")] (ж<conf> cΔ2) => {
         cΔ2.n += 5;
@@ -209,8 +209,8 @@ public static void Run() {
     var (n, q, _, _) = lib.Keep((nint)6);
     fmt.Println(n, q.Value);
     fmt.Println(lib.Each([GoFunc("Run.func7")] bool (FuncConstraintForms.across.lib_package.Rowᴛ1 r) => r.ID > 1), lib.Each(new Pred([GoFunc("Run.func8")] (FuncConstraintForms.across.lib_package.Rowᴛ1 r) => r.Name == "r"u8)), lib.Each([GoFunc("Run.func9")] bool (libꓸRow r) => r.ID == 0));
-    fmt.Println(local<M, Mᴠlocal_FΔshape>(new M([GoFunc("Run.func10")] (nint nΔ1) => nΔ1 * nΔ1)));
-    fmt.Println(all<B2, B2ᴠbothΔshape, B2ᴠlibꓸHandlerΔshape>(new B2([GoFunc("Run.func11")] (@string sΔ3) => default)));
+    fmt.Println(local<M, local_FΔshapeDyn<M>>(new M([GoFunc("Run.func10")] (nint nΔ1) => nΔ1 * nΔ1)));
+    fmt.Println(all<B2, bothΔshapeDyn<B2>, lib.HandlerΔshapeDyn<B2>>(new B2([GoFunc("Run.func11")] (@string sΔ3) => default)));
     var one = [GoFunc("Run.func12")] nint () => 1;
     var two = [GoFunc("Run.func13")] nint () => 2;
     var (a, b) = swap(one, two);

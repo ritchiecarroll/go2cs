@@ -241,6 +241,17 @@ func (v *Visitor) inlineConstraintNamed(typeParam *types.TypeParam) (constraint 
 	return named, resolved, isNamed
 }
 
+// inlinePointerLifts holds the synthetic interfaces whose constraint mentions its own pointer, `[T any, PT interface{ *T; Next() PT }]`.
+var inlinePointerLifts = map[*types.TypeName]bool{}
+
+// inlineLiftNamesPointer reports whether name is the lift of such a constraint. Its methods say ж<T> where Go says PT.
+func inlineLiftNamesPointer(name *types.TypeName) bool {
+	inlineConstraintOriginsLock.Lock()
+	defer inlineConstraintOriginsLock.Unlock()
+
+	return inlinePointerLifts[name]
+}
+
 // inlineConstraintOrigin builds (or reuses) the synthetic generic interface: the lift's name, one fresh
 // parameter per captured one, and the constraint's method set rewritten over them. foreignName is the name
 // a foreign declaration's package published, empty for a declaration in this package. pkg is the declaration's package.
@@ -292,6 +303,14 @@ func (v *Visitor) inlineConstraintOrigin(pkg *types.Package, iface *types.Interf
 
 	origin = types.NewNamed(types.NewTypeName(position, pkg, name, nil), nil, nil)
 	origin.SetTypeParams(fresh)
+
+	for _, param := range captured {
+		if _, pointerMethod := pointerMethodCore(param); pointerMethod {
+			inlineConstraintOriginsLock.Lock()
+			inlinePointerLifts[origin.Obj()] = true
+			inlineConstraintOriginsLock.Unlock()
+		}
+	}
 
 	underlying, _ := substituteTypeParams(iface, mapping).(*types.Interface)
 
@@ -488,6 +507,7 @@ func typeParamDecl(pkg *types.Package, typeParam *types.TypeParam) (inlineConstr
 func resetInlineConstraintState() {
 	inlineConstraintOriginsLock.Lock()
 	inlineConstraintOrigins = map[*types.Interface]*types.Named{}
+	inlinePointerLifts = map[*types.TypeName]bool{}
 	inlineConstraintOriginsLock.Unlock()
 
 	inlineConstraintLiftsLock.Lock()

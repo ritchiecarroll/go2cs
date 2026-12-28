@@ -541,7 +541,7 @@ func Next[N interface {
 	Node
 	Next() N
 }, S any](n N) int {
-	return n.Next().Pos() // REFUSED self-referential
+	return n.Next().Pos() // CONVERTS self-referential
 }
 
 func Witnessed[N interface {
@@ -561,7 +561,7 @@ type Box[N interface {
 }, S any] struct{ s S }
 
 func (b Box[N, S]) Pos() int {
-	return N(&b.s).Pos() // REFUSED generic-type-method
+	return N(&b.s).Pos() // CONVERTS generic-type-method
 }
 
 func (b Box[N, S]) Size() int {
@@ -597,13 +597,9 @@ func Use() { _ = Witnessed[*Lit](); _ = Sel[Lit, *Lit]{}.Pos() }
 // non-empty interface is the box of an unknown T, which implements nothing in C# statically (CS1503 in the x/text
 // census, through x/tools' inspector.All). It is not refused: it converts through the dynamic type at run time, and
 // the second half reads that emission. A declaration whose body selects a method through one is WITNESSED from its own
-// source (class B), so nothing in the package need instantiate it: PosOf's call converts, and PosValue's method VALUE
-// is refused for the witness delegate go2cs does not emit. A pointer-method position the witness cannot take (Next's
-// self-referential constraint) stays unwitnessed, and a method through it is refused by name (GO2CS2013): it would be
-// read off the dereferenced T, which has no methods in C# (CS1929, found by the UnwitnessedPointerMethodNearMiss row).
-// A method of a generic type is refused the same way when it selects a method through its receiver's pointer-method
-// parameter (Box.Pos): an unselected type keeps that parameter as itself in each receiver, with no witness for its
-// methods. Box.Size, which selects none, converts, and its receiver keeps N though Witnessed's N shares its position.
+// source (class B), so nothing in the package need instantiate it: PosOf's call converts, and PosValue's method value,
+// and Next, whose constraint mentions its own parameter. So is a generic type one of whose methods does (Box.Pos); Box.Size,
+// which selects none, takes the type's witness too. Bag's methods select none, and it is not selected.
 // The witnessed sibling converts the same way (its clause is dropped as well), and a conversion to an empty interface
 // and a methodless pointer core are not refused.
 func TestUnwitnessedPointerMethodConvertsToInterface(t *testing.T) {
@@ -618,25 +614,24 @@ func TestUnwitnessedPointerMethodConvertsToInterface(t *testing.T) {
 
 	sort.Strings(selected)
 
-	if fmt.Sprint(selected) != fmt.Sprint([]string{"PosOf", "PosValue", "Sel", "Witnessed"}) {
-		t.Errorf("selected %v, want the instantiated Witnessed and Sel and the method-selecting PosOf and PosValue", selected)
+	if fmt.Sprint(selected) != fmt.Sprint([]string{"Box", "Next", "PosOf", "PosValue", "Sel", "Witnessed"}) {
+		t.Errorf("selected %v, want the instantiated Witnessed and Sel and the method-selecting Box, Next, PosOf and PosValue", selected)
 	}
 
-	if refusal == nil {
-		t.Fatal("no site was refused; the fixture holds a method value through a witnessed parameter and a method through an unwitnessed one")
+	if refusal != nil {
+		t.Fatalf("refused %d site(s):\n%s", len(refusal.sites), refusal.Error())
 	}
 
-	// Box is never instantiated here, so it owns no witness, and its methods' receiver N stays itself (P3, SF2 on the
-	// class-B fold): Box's N shares Witnessed's name and position, and must not borrow Witnessed's witness, which would
-	// erase it in the receiver only (Size<N, S>(this Box<ж<S>, S>), CS1929 and CS0411 at build).
+	// Box's N shares Witnessed's name and position, and must not borrow Witnessed's witness, which would erase it in the
+	// receiver only (Size<N, S>(this Box<ж<S>, S>), CS1929 and CS0411 at build; P3, SF2 on the class-B fold).
 	box := pkg.Types.Scope().Lookup("Box").Type().(*types.Named)
 	witnessed := pkg.Types.Scope().Lookup("Witnessed").Type().(*types.Signature)
 
 	for i := range box.NumMethods() {
 		recvN := box.Method(i).Signature().RecvTypeParams().At(0)
 
-		if decl := shapeWitnessDeclOwning(recvN); decl != nil {
-			t.Errorf("Box.%s's receiver %s is owned by %s's witness; Box is not selected", box.Method(i).Name(), recvN.Obj().Name(), decl.obj.Name())
+		if decl := shapeWitnessDeclOwning(recvN); decl == nil || decl.obj.Name() != "Box" {
+			t.Errorf("Box.%s's receiver %s is not owned by Box's witness", box.Method(i).Name(), recvN.Obj().Name())
 		}
 	}
 
@@ -666,39 +661,6 @@ func TestUnwitnessedPointerMethodConvertsToInterface(t *testing.T) {
 		if decl := shapeWitnessDeclOwning(recvN); decl == nil || decl.obj.Name() != "Sel" {
 			t.Errorf("Sel.%s's receiver %s is not owned by Sel's witness", sel.Method(i).Name(), recvN.Obj().Name())
 		}
-	}
-
-	// The CONVERTS lines are in no reason: a refusal there is reported as unexpected below.
-	reasons := map[string]string{
-		"REFUSED self-referential":    "the method n.Next through the type parameter N of Next reaches nothing",
-		"REFUSED generic-type-method": "the method N(&b.s).Pos through the type parameter N of Box reaches nothing",
-	}
-
-	got := map[int]string{}
-
-	for _, site := range refusal.sites {
-		got[site.position.Line] += site.text + "\n"
-	}
-
-	for marker, reason := range reasons {
-		line := shapeWitnessFixtureLine(t, unwitnessedPointerMethodFixture, marker)
-
-		if !strings.Contains(got[line], reason) {
-			t.Errorf("line %d (%s): want a refusal naming %q, got %q", line, marker, reason, got[line])
-		}
-
-		delete(got, line)
-	}
-
-	for _, marker := range []string{"CONVERTS unwitnessed-argument", "CONVERTS unwitnessed-return", "CONVERTS method-call through its own witness", "CONVERTS method-value", "CONVERTS witnessed", "CONVERTS named-constraint type method"} {
-		if line := shapeWitnessFixtureLine(t, unwitnessedPointerMethodFixture, marker); got[line] != "" {
-			t.Errorf("line %d (%s): converts, but was refused: %s", line, marker, got[line])
-			delete(got, line)
-		}
-	}
-
-	for line, text := range got {
-		t.Errorf("unexpected refusal at line %d: %s", line, text)
 	}
 
 	// The emission: each conversion position of an unwitnessed parameter's value to Node goes through the dynamic type,
