@@ -1,6 +1,6 @@
 # Notes of the rehearsal of the union after 1.26.12.2
 
-Branch claude/c1-next-union-rehearsal, tip 26bf182c4c. In merge order: which seats meet, where, what is right. Kept by C1; the real union is COORD's.
+Branch claude/c1-next-union-rehearsal, tip d2bde76f73. In merge order: which seats meet, where, what is right. Kept by C1; the real union is COORD's.
 
 # THE REAL UNION MAY NOT GO WITHOUT (as of 28 Dec 15:25)
 | in the union | what is wrong | cure |
@@ -356,3 +356,5 @@ Each ends with exit 0 and converts all its packages, with both. Versions: client
 - C5 8290a7f8c8 moves the file-name rule of go2cs-gen into IsUnmarkedSourceFile: TestConvertedOutputNeverMatchesHandOwnPredicate was red, re-pointed at 4ffe8b508c (it goes with C5's seat in the real union).
 - C5 61dafd1256: DRAFT-news-next.md, both sides stay. Tip 26bf182c4c.
 - Own row checks: RuntimeAuxv 6, RuntimeLinknamePull 39 lines equal.
+- Round at 5fc18eb4a1: the library equal on five targets; go test: citations, plus the file-name guard (4ffe8b508c), TestInternalTestPackageInfoSeedAnchorsBridgeClass (C5's TestSecondConversionWritesTheSameBytes leaked state: isolateConverterPathGlobals) and the comment baseline (renewed): both in the commit after 26bf182c4c.
+- COORD 23:00: C5 b0b344de78 goes into group 24. Coming before noon Central: C4 384ea645a3 (J560 with 148, fixes 242), P2 b3ed4254b1 (J575), G d802dbd5c9 (map keys), J549, J548, P4's J555 with J576, C4's J557 and J559, P6's rule. Rows once, at the commit of the whole group. P1 writes the release's documents from these notes; R tries each cured issue on the tip.
