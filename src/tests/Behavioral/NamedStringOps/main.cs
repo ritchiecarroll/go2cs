@@ -27,10 +27,10 @@ internal static T maxOf<T>(params variadic<T> xsʗp)
 
 internal static @string describe(Tag t) {
     switch (ᐧ) {
-    case {} when t == (Tag)("alpha"u8): {
+    case {} when t == "alpha"u8: {
         return "first";
     }
-    case {} when t == (Tag)("omega"u8): {
+    case {} when t == "omega"u8: {
         return "last";
     }}
 

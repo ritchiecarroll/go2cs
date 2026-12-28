@@ -99,6 +99,6 @@ public static partial class template_package
 // the body's frame as the Go method.
 // <MethodForwarders>
 partial class templateᴛTemplate {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Render(this ref Template t, @string name, @string arg) => template_package.Render⁔(ref t, name, arg);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static @string Render(this ref Template t, @string name, @string arg) => template_package.Render⁔(ref t, name, arg);
 }
 // </MethodForwarders>

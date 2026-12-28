@@ -339,7 +339,7 @@ func (v *Visitor) visitTypeSwitchStmtCore(typeSwitchStmt *ast.TypeSwitchStmt) {
 				// such a value otherwise.
 				statement, undecided := v.assertedGoType(v.info.TypeOf(expr), v.info.TypeOf(guardOperand))
 
-				if labelArgs == "" && !undecided && !v.namesInterfaceCarrier(v.info.TypeOf(expr)) {
+				if labelArgs == "" && !undecided && !v.needsStatedType(v.info.TypeOf(expr)) {
 					statement = "" // `case [2]any:` is a type pattern
 				}
 
@@ -440,6 +440,16 @@ func (v *Visitor) visitTypeSwitchStmtCore(typeSwitchStmt *ast.TypeSwitchStmt) {
 					caseExpr = fmt.Sprintf("%s %s when %s.Length == %d", caseExpr, caseBinding, caseBinding, arrayType.Len())
 				} else {
 					caseBinding := bindIdent
+
+					// `case any:` takes every value there is, and binds the guard's own value: the switch's operand is that value
+					// with the Go type that is stated beside it (golib's type(object, StatedType)).
+					if v.bindsGuardAsAny(caseClause, targetIdent) && guardExpr != "" {
+						if caseBinding = "_"; boxBindingDecl == "" {
+							valueCopyDecl = fmt.Sprintf("any %s = %s;", bindIdent, guardExpr)
+						} else {
+							boxBindingDecl = strings.Replace(boxBindingDecl, v.typeSwitchBindingCopy(caseClause, bindIdent), "((any)"+guardExpr+")", 1)
+						}
+					}
 
 					caseExpr = fmt.Sprintf("%s %s", caseExpr, caseBinding)
 
@@ -839,12 +849,17 @@ func (v *Visitor) typeSwitchHasRebindArm(caseClauses []*ast.CaseClause, targetId
 			return true
 		}
 
-		if v.nilArmReadsBinding(caseClause) {
+		if v.nilArmReadsBinding(caseClause) || v.bindsGuardAsAny(caseClause, targetIdent) {
 			return true
 		}
 	}
 
 	return false
+}
+
+// bindsGuardAsAny reports whether a clause is a lone `case any:` that binds its variable.
+func (v *Visitor) bindsGuardAsAny(caseClause *ast.CaseClause, targetIdent string) bool {
+	return len(caseClause.List) == 1 && targetIdent != "" && targetIdent != "_" && !isNilCaseLabel(caseClause) && isEmptyInterfaceTarget(v.getType(ast.Unparen(caseClause.List[0]), false))
 }
 
 // nilArmReadsBinding reports whether a type-switch clause is a lone `case nil:` whose body refers to
@@ -887,6 +902,10 @@ func caseLabelType(caseExpr string) string {
 	depth := 0
 
 	for i, r := range caseExpr {
+		if opensChannelArrow(caseExpr, i) {
+			continue
+		}
+
 		switch r {
 		case '<', '(', '[':
 			depth++

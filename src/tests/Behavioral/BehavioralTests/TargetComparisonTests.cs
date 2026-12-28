@@ -301,6 +301,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckArraySliceKeepsItsObject() => CheckTarget("ArraySliceKeepsItsObject");
 
     [TestMethod]
+    public void CheckArrayViewBesideReferences() => CheckTarget("ArrayViewBesideReferences");
+
+    [TestMethod]
     public void CheckAssertExactType() => CheckTarget("AssertExactType");
 
     [TestMethod]
@@ -398,6 +401,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckBclTypeNameShadow() => CheckTarget("BclTypeNameShadow");
+
+    [TestMethod]
+    public void CheckBigIntWordLoops() => CheckTarget("BigIntWordLoops");
 
     [TestMethod]
     public void CheckBigUntypedConstComparison() => CheckTarget("BigUntypedConstComparison");
@@ -551,6 +557,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckChannelCapLen() => CheckTarget("ChannelCapLen");
+
+    [TestMethod]
+    public void CheckChannelDirectionInTypes() => CheckTarget("ChannelDirectionInTypes");
 
     [TestMethod]
     public void CheckChannelReceiveFromClosed() => CheckTarget("ChannelReceiveFromClosed");
@@ -875,6 +884,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckDeferFrameScopes() => CheckTarget("DeferFrameScopes");
+
+    [TestMethod]
+    public void CheckDeferGoAddressedOperand() => CheckTarget("DeferGoAddressedOperand");
 
     [TestMethod]
     public void CheckDeferGoManyArguments() => CheckTarget("DeferGoManyArguments");
@@ -1247,6 +1259,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckEscapedParamDerefInLambda() => CheckTarget("EscapedParamDerefInLambda");
+
+    [TestMethod]
+    public void CheckExecBesideSignals() => CheckTarget("ExecBesideSignals");
 
     [TestMethod]
     public void CheckExplicitAddressReceiverWrites() => CheckTarget("ExplicitAddressReceiverWrites");
@@ -2137,7 +2152,13 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckInitStatementScope() => CheckTarget("InitStatementScope");
 
     [TestMethod]
+    public void CheckInlineArrayElementFields() => CheckTarget("InlineArrayElementFields");
+
+    [TestMethod]
     public void CheckInlineArrayFields() => CheckTarget("InlineArrayFields");
+
+    [TestMethod]
+    public void CheckInlineArrayMatrix() => CheckTarget("InlineArrayMatrix");
 
     [TestMethod]
     public void CheckInlineArrayNamedTypes() => CheckTarget("InlineArrayNamedTypes");
@@ -2501,6 +2522,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckMapCommaOkArrayCopy() => CheckTarget("MapCommaOkArrayCopy");
+
+    [TestMethod]
+    public void CheckMapDeleteConstantKey() => CheckTarget("MapDeleteConstantKey");
 
     [TestMethod]
     public void CheckMapIndexShiftCount() => CheckTarget("MapIndexShiftCount");
@@ -3209,6 +3233,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckNilIntoAnyTuples() => CheckTarget("NilIntoAnyTuples");
+
+    [TestMethod]
+    public void CheckNilMapAndChannelOverBytes() => CheckTarget("NilMapAndChannelOverBytes");
 
     [TestMethod]
     public void CheckNilMapKey() => CheckTarget("NilMapKey");
@@ -4030,6 +4057,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckRefPrimaryFieldReceiver() => CheckTarget("RefPrimaryFieldReceiver");
 
     [TestMethod]
+    public void CheckReflectAddressKeepsStorage() => CheckTarget("ReflectAddressKeepsStorage");
+
+    [TestMethod]
     public void CheckReflectArrayDimsCarriers() => CheckTarget("ReflectArrayDimsCarriers");
 
     [TestMethod]
@@ -4286,6 +4316,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckRootedUsingCapture() => CheckTarget("RootedUsingCapture");
+
+    [TestMethod]
+    public void CheckRsaDeterministicBytes() => CheckTarget("RsaDeterministicBytes");
 
     [TestMethod]
     public void CheckRuneLiteralContexts() => CheckTarget("RuneLiteralContexts");
@@ -4549,6 +4582,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckSliceOfArrayTypeName() => CheckTarget("SliceOfArrayTypeName");
 
     [TestMethod]
+    public void CheckSliceOfDefinedInterface() => CheckTarget("SliceOfDefinedInterface");
+
+    [TestMethod]
     public void CheckSlicePointerIdentity() => CheckTarget("SlicePointerIdentity");
 
     [TestMethod]
@@ -4741,7 +4777,13 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckSwitchPointerSentinelCase() => CheckTarget("SwitchPointerSentinelCase");
 
     [TestMethod]
+    public void CheckSwitchStringLabels() => CheckTarget("SwitchStringLabels");
+
+    [TestMethod]
     public void CheckSwitchStringLiteralTag() => CheckTarget("SwitchStringLiteralTag");
+
+    [TestMethod]
+    public void CheckSyncMapNewestKey() => CheckTarget("SyncMapNewestKey");
 
     [TestMethod]
     public void CheckSyncTimerChannel() => CheckTarget("SyncTimerChannel");
@@ -4754,6 +4796,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckSyscallKeystonePulls() => CheckTarget("SyscallKeystonePulls");
+
+    [TestMethod]
+    public void CheckSyncTypeFields() => CheckTarget("SyncTypeFields");
 
     [TestMethod]
     public void CheckSystemCertVerify() => CheckTarget("SystemCertVerify");
@@ -5024,6 +5069,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckTypedPointerCastDeref() => CheckTarget("TypedPointerCastDeref");
+
+    [TestMethod]
+    public void CheckTypesOfGenericCode() => CheckTarget("TypesOfGenericCode");
 
     [TestMethod]
     public void CheckUdpLoopbackRoundTrip() => CheckTarget("UdpLoopbackRoundTrip");
@@ -5486,6 +5534,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckWitnessDynCrossAssembly() => CheckTarget("WitnessDynCrossAssembly");
+
+    [TestMethod]
+    public void CheckWitnessEveryParameter() => CheckTarget("WitnessEveryParameter");
 
     [TestMethod]
     public void CheckWitnessForeignCarrierAlias() => CheckTarget("WitnessForeignCarrierAlias");

@@ -1922,7 +1922,7 @@ partial class runtimeᴛtimers {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void initHeap(this ref timers ts) => runtime_package.initHeap⁔(ref ts);
 }
 partial class runtimeᴛtraceAdvancerState {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void start(this ж<traceAdvancerState> Ꮡs) => runtime_package.start⁔(Ꮡs);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static void start(this ж<traceAdvancerState> Ꮡs) => runtime_package.start⁔(Ꮡs);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void stop(this ref traceAdvancerState s) => runtime_package.stop⁔(ref s);
 }
 partial class runtimeᴛtraceBuf {

@@ -10,26 +10,26 @@ partial interface key {
 }
 
 partial interface keyHolder<E> 
-    where E : key{
+    /* where E : key (not a C# clause: a pointer does not implement key) */{
     @string ID();
     E Key();
 }
 
-internal static partial void roundTrip<E, D>(Func<(D, error)> generate, Func<slice<byte>, (E, error)> parse)
-    where E : key
-    where D : keyHolder<E>
+internal static partial void roundTrip<E, D, EΔkey, DΔkeyHolder>(Func<(D, error)> generate, Func<slice<byte>, (E, error)> parse)
+    where EΔkey : struct, keyΔshape<E>
+    where DΔkeyHolder : struct, keyHolderΔshape<D, E>
 {
     var (d, err) = generate();
     if (err != nil) {
         fmt.Println(err);
         return;
     }
-    (var e, err) = parse(d.Key().Bytes());
+    (var e, err) = parse(EΔkey.Bytes(DΔkeyHolder.Key(d)));
     if (err != nil) {
         fmt.Println(err);
         return;
     }
-    fmt.Println(d.ID(), d.Key().Seal("held"), e.Seal("parsed"), (@string)e.Bytes());
+    fmt.Println(DΔkeyHolder.ID(d), EΔkey.Seal(DΔkeyHolder.Key(d), "held"), EΔkey.Seal(e, "parsed"), (@string)EΔkey.Bytes(e));
 }
 
 partial struct smallKey {
@@ -66,8 +66,8 @@ internal static (ж<largeHolder>, error) newLarge() { return (Ꮡ(new largeHolde
 internal static (ж<largeKey>, error) parseLarge(slice<byte> b) { return (Ꮡ(new largeKey(append(b, (byte)'*'))), default); }
 
 internal static void siblings() {
-    roundTrip<key, keyHolder<key>>(builtin.widenResult<ж<smallHolder>, keyHolder<key>>(newSmall, elemᴛ0 => new smallHolderжkeyHolder(elemᴛ0)), builtin.widen<slice<byte>, ж<smallKey>, key>(parseSmall, elemᴛ1 => new smallKeyжkey(elemᴛ1)));
-    roundTrip<key, keyHolder<key>>(builtin.widenResult<ж<largeHolder>, keyHolder<key>>(newLarge, elemᴛ0 => new largeHolderжkeyHolder(elemᴛ0)), builtin.widen<slice<byte>, ж<largeKey>, key>(parseLarge, elemᴛ1 => new largeKeyжkey(elemᴛ1)));
+    roundTrip<ж<smallKey>, ж<smallHolder>, smallKeyжkeyΔshape, smallHolderжkeyHolderΔshape>(newSmall, parseSmall);
+    roundTrip<ж<largeKey>, ж<largeHolder>, largeKeyжkeyΔshape, largeHolderжkeyHolderΔshape>(newLarge, parseLarge);
 }
 
 } // end main_package

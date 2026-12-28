@@ -102,8 +102,8 @@ public static partial class glyphlib_package
 // <MethodForwarders>
 partial class glyphlibᴛBox {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Put(this ref Box b, nint v) => glyphlib_package.Put⁔(ref b, v);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Take(this ref Box b) => glyphlib_package.Take⁔(ref b);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static nint Take(this ref Box b) => glyphlib_package.Take⁔(ref b);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static slice<@string> Trail(this ref Box b) => glyphlib_package.Trail⁔(ref b);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Pass(this Box b, nint n) => glyphlib_package.Pass⁔(b, n);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static @string Pass(this Box b, nint n) => glyphlib_package.Pass⁔(b, n);
 }
 // </MethodForwarders>

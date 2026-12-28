@@ -560,7 +560,7 @@ func (v *Visitor) visitTypeSpec(typeSpec *ast.TypeSpec, doc *ast.CommentGroup) {
 
 				localName, localNameRecord := v.recordedLocalName(identType, getSanitizedIdentifier(name))
 				typeParams, constraints := v.namedPointerGenericDefinition(identType)
-				v.recordTypeAccessibility("struct", getSanitizedIdentifier(name), typeParams, access, localNameRecord+v.goTypeArgsAttr(identType))
+				v.recordTypeAccessibility("struct", getSanitizedIdentifier(name), typeParams, access, localNameRecord+v.goTypeArgsAttr(identType)+v.definedShapeAttr(identType))
 
 				goTypeAttr, goTypeComment := goTypeMarker(rootGoTypeDescriptor(pointerTypeName))
 				v.writeString(target, "%s%s%s%spartial struct %s%s%s%s;", localName, goTypeAttr, overNamedDimsComment(identType), access, getSanitizedIdentifier(name), typeParams, goTypeComment, constraints)
@@ -609,7 +609,7 @@ func (v *Visitor) visitTypeSpec(typeSpec *ast.TypeSpec, doc *ast.CommentGroup) {
 			// visitMapType); the GoType string names the instantiation in those parameters' terms.
 			typeParams, constraints := v.getGenericDefinition(identType)
 			typeParams = v.liftedDeclTypeParams(identType, typeParams)
-			inlineAttrs := v.recordTypeAccessibility("struct", getSanitizedIdentifier(name), typeParams, access, localNameRecord+v.goTypeArgsAttr(identType)+wrapperValueCloneAttr(rhsType)+v.tiedPromotionAttrs(identType))
+			inlineAttrs := v.recordTypeAccessibility("struct", getSanitizedIdentifier(name), typeParams, access, localNameRecord+v.goTypeArgsAttr(identType)+v.definedShapeAttr(identType)+wrapperValueCloneAttr(rhsType)+v.tiedPromotionAttrs(identType))
 
 			// cmd/cgo writes a C struct no preamble defines as a type over runtime/cgo's Incomplete (cmd/cgo gcc.go,
 			// `incomplete`), a zero-size type Go only ever holds by pointer. A converted package does not reference
@@ -659,7 +659,7 @@ func (v *Visitor) visitTypeSpec(typeSpec *ast.TypeSpec, doc *ast.CommentGroup) {
 
 			localName, localNameRecord := v.recordedLocalName(identType, getSanitizedIdentifier(name))
 			typeParams, constraints := v.namedPointerGenericDefinition(identType)
-			v.recordTypeAccessibility("struct", getSanitizedIdentifier(name), typeParams, access, localNameRecord+v.goTypeArgsAttr(identType))
+			v.recordTypeAccessibility("struct", getSanitizedIdentifier(name), typeParams, access, localNameRecord+v.goTypeArgsAttr(identType)+v.definedShapeAttr(identType))
 			// A defined POINTER-TO-ARRAY type carries the array's dims on the wrapper as TYPE-level descriptor
 			// cargo (increment E3 follow-up 7g): `[GoType("ж<array<byte>>")]` spells the pointee's managed type
 			// and nothing of its length, so a nil and a live value of `type P *[0]byte` synthesized two
@@ -1143,7 +1143,8 @@ func (v *Visitor) descriptorCarrierFor(t types.Type) string {
 
 	obj := named.Obj()
 
-	if obj == nil || obj.Pkg() == nil || obj.IsAlias() {
+	// One declared in a function has no carrier, and one of the same name at package level is another type's.
+	if obj == nil || obj.Pkg() == nil || obj.IsAlias() || obj.Parent() != obj.Pkg().Scope() {
 		return ""
 	}
 

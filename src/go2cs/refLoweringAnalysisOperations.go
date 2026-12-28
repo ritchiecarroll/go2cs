@@ -836,7 +836,7 @@ func isViewHanded(param, arg types.Type) bool {
 	}
 
 	handed, isPointer := arg.Underlying().(*types.Pointer)
-	return isPointer && isCommittedPointee(handed.Elem())
+	return isPointer && (isCommittedPointee(handed.Elem()) || isViewedInterfaceWords(handed.Elem()))
 }
 
 // classifyArgShape classifies one argument expression at a lowered-candidate position into the

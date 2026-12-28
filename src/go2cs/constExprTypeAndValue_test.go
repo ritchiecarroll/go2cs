@@ -120,6 +120,16 @@ func refused() {
 	fmt.Println(h, sum, 1.0<<3)
 }
 
+// POSITIVE -- a shift of a step that C# computes in int32, dropping bits without an error.
+func shifted(x uint32, u uint, w uint64) {
+	fmt.Println(x == 4096*15<<16, u == (8<<10)<<26, w == 7%0xff<<30, w+(65536<<7)>>38)
+}
+
+// CONTROL -- a literal shifted by itself, a step within int32, and one beside a long: unchanged.
+func shiftedControls(x uint32, w uint64) {
+	fmt.Println(x == 3<<30, x == 1024*3<<4, w > (1<<32)-2, 1024*3>>4)
+}
+
 // CONTROL -- uint arithmetic that stays in uint32, and an integer shift: unchanged.
 func accepted() {
 	var keep uint64 = 0xffffffff - 1
@@ -200,6 +210,8 @@ func main() {
 	pastInt64()
 	within64()
 	refused()
+	shifted(1, 2, 3)
+	shiftedControls(1, 2)
 	accepted()
 	panics()
 }
@@ -340,6 +352,29 @@ func TestLiteralArithmeticCSharpRefusesFolds(t *testing.T) {
 	for _, want := range []string{"0xffffffffU - 1", "8000000000L - 4000000000U", "2147483648L - 1", "(nint)(1 << 3)"} {
 		if !strings.Contains(accepted, want) {
 			t.Errorf("arithmetic C# accepts was changed, want %q:\n%s", want, accepted)
+		}
+	}
+}
+
+// TestShiftOfAStepPastInt32Folds requires the fold where C# shifts a step in int32: it drops the high bits with no error,
+// and `x == 4096*15<<16` was false for the uint32 that Go finds equal. A right shift there takes its count modulo 32.
+func TestShiftOfAStepPastInt32Folds(t *testing.T) {
+	isolateConverterPathGlobals(t)
+
+	cs := convertConstExprFixture(t)
+	shifted := funcBody(t, cs, "shifted(")
+
+	for _, want := range []string{"x == unchecked((uint32)(4026531840UL))", "u == unchecked((nuint)(549755813888UL))", "w == 7516192768UL", "w + 0UL"} {
+		if !strings.Contains(shifted, want) {
+			t.Errorf("the shifted step is computed in C#'s int, want %q:\n%s", want, shifted)
+		}
+	}
+
+	controls := funcBody(t, cs, "shiftedControls(")
+
+	for _, want := range []string{"x == (uint32)3 << 30", "x == 1024 * 3 << 4", "(4294967296L) - 2", "1024 * 3 >> 4"} {
+		if !strings.Contains(controls, want) {
+			t.Errorf("a form that was right was changed, want %q:\n%s", want, controls)
 		}
 	}
 }

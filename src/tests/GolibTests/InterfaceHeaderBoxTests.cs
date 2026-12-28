@@ -175,11 +175,14 @@ public class InterfaceHeaderBoxTests
         Assert.AreEqual((nint)5, a, "the interface keeps its value");
     }
 
+    // Whether a variable of the type face reads as the header H.
+    private static bool ReadsAs<H>(Type face) => HeaderShape<H>.Of is { } shape && shape.AppliesTo(face);
+
     [TestMethod]
     public void ANumberFirstHeaderIsOfAnyAlone()
     {
-        Assert.IsTrue(InterfaceHeaderBox<NumberFirst>.AppliesTo(typeof(object)));
-        Assert.IsFalse(InterfaceHeaderBox<NumberFirst>.AppliesTo(typeof(error)), "Go's first word there is an itab's address");
+        Assert.IsTrue(ReadsAs<NumberFirst>(typeof(object)));
+        Assert.IsFalse(ReadsAs<NumberFirst>(typeof(error)), "Go's first word there is an itab's address");
     }
 
     [TestMethod]
@@ -349,15 +352,15 @@ public class InterfaceHeaderBoxTests
     [TestMethod]
     public void OnlyTheTwoPointerShapeIsAdmitted()
     {
-        Assert.IsTrue(InterfaceHeaderBox<Eface>.AppliesTo(typeof(object)));
-        Assert.IsTrue(InterfaceHeaderBox<Eface>.AppliesTo(typeof(IMarker)));
-        Assert.IsTrue(InterfaceHeaderBox<IfaceHeader>.AppliesTo(typeof(object)), "an empty blank array takes no storage");
-        Assert.IsFalse(InterfaceHeaderBox<Padded>.Applies, "a blank that takes storage moves the words");
-        Assert.IsTrue(InterfaceHeaderBox<TypedFirst>.AppliesTo(typeof(object)), "any's first word is a pointer to a type");
-        Assert.IsTrue(InterfaceHeaderBox<TypedFirst>.AppliesTo(typeof(IMarker)), "go-json reads a reflect.Type's data word through it");
-        Assert.IsFalse(InterfaceHeaderBox<Eface>.AppliesTo(typeof(long)), "the source must be an interface");
-        Assert.IsTrue(InterfaceHeaderBox<Iface>.AppliesTo(typeof(IMarker)), "an itab is a non-empty interface's first word");
-        Assert.IsFalse(InterfaceHeaderBox<Iface>.AppliesTo(typeof(object)), "and not any's, which is the type itself");
+        Assert.IsTrue(ReadsAs<Eface>(typeof(object)));
+        Assert.IsTrue(ReadsAs<Eface>(typeof(IMarker)));
+        Assert.IsTrue(ReadsAs<IfaceHeader>(typeof(object)), "an empty blank array takes no storage");
+        Assert.IsNull(HeaderShape<Padded>.Of, "a blank that takes storage moves the words");
+        Assert.IsTrue(ReadsAs<TypedFirst>(typeof(object)), "any's first word is a pointer to a type");
+        Assert.IsTrue(ReadsAs<TypedFirst>(typeof(IMarker)), "go-json reads a reflect.Type's data word through it");
+        Assert.IsFalse(ReadsAs<Eface>(typeof(long)), "the source must be an interface");
+        Assert.IsTrue(ReadsAs<Iface>(typeof(IMarker)), "an itab is a non-empty interface's first word");
+        Assert.IsFalse(ReadsAs<Iface>(typeof(object)), "and not any's, which is the type itself");
     }
 
     [TestMethod]

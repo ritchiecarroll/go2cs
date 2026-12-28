@@ -1254,6 +1254,11 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 			pointerName := v.unsafePointerConversionName(callExpr.Fun)
 			targetTypeName = pointerName
 
+			// Go's unsafe RULE 5 over a reflect.Value's address methods (reflectAddressPointer.go).
+			if emission, ok := v.reflectAddressPointerEmission(arg); ok {
+				return emission
+			}
+
 			// Go's unsafe RULE 6 on a reflect header's Data field: `unsafe.Pointer(h.Data)` in ONE expression, with h a
 			// *reflect.StringHeader or *reflect.SliceHeader (spelled `h.Data`, `(*h).Data`, or the inline conversion's
 			// `.Data`). Go's pointer keeps what the header describes alive, and the number the field holds keeps nothing,
@@ -3299,7 +3304,7 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 			// type-parameter shape as the instantiated-pointer carve-out above) — route it to
 			// the pointer arm so a P-typed argument supplies its box (`clone(p)` inside another
 			// erased generic must pass `Ꮡp`, not the deref'd value alias).
-			if needsInterfaceCast, isEmpty := isInterface(paramType); needsInterfaceCast && !v.instantiatedParamIsPointer(callExpr, paramType, i) && !signatureErasedParamPointerOk(funcSignature, paramType) {
+			if needsInterfaceCast, isEmpty := isInterface(paramType); needsInterfaceCast && !v.instantiatedParamIsPointer(callExpr, paramType, i) && !signatureErasedParamPointerOk(funcSignature, paramType) && !v.paramTypeIsErasedInScope(paramType) {
 				callExprContext.u8StringArgOK[i] = false
 
 				// A variadic interface parameter (`...Type` / `...any`) receives EVERY trailing
@@ -3340,7 +3345,7 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 				}
 
 				replacementArgs[i] = v.refLoweredArgReplacement(callExpr.Args[i], v.nilArgumentType(callExpr, i, paramType), callExprContext.deferredDecls)
-			} else if paramHasArg && (isPointer(paramType) || signatureErasedParamPointerOk(funcSignature, paramType) || v.instantiatedParamIsPointer(callExpr, paramType, i)) && !(callExprContext.hasSpreadOperator && i == params.Len()-1) {
+			} else if paramHasArg && (isPointer(paramType) || v.paramTypeIsErasedInScope(paramType) || signatureErasedParamPointerOk(funcSignature, paramType) || v.instantiatedParamIsPointer(callExpr, paramType, i)) && !(callExprContext.hasSpreadOperator && i == params.Len()-1) {
 				// paramHasArg guards Args[i]: a variadic pointer parameter called with no
 				// trailing arguments (e.g. `In(r)` for `In(r rune, ...*RangeTable)`) has no
 				// arg at the variadic index, so indexing Args[i] would panic.
@@ -3976,6 +3981,14 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 									callExprContext.castArgToType = make(map[int]string)
 								}
 								callExprContext.castArgToType[i] = elemCSType
+
+								if elemCSType != "any" && isEmptyInterfaceTarget(sliceUnder.Elem()) {
+									if callExprContext.castArgToNamedAny == nil {
+										callExprContext.castArgToNamedAny = make(map[int]bool)
+									}
+
+									callExprContext.castArgToNamedAny[i] = true
+								}
 							}
 						}
 					}
@@ -3999,6 +4012,10 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 
 								if typedNilContainerAccessorFor(argType) != "" {
 									callExprContext.markAnyBoxedContainerArg(i)
+								}
+
+								if v.needsStatedType(argType) {
+									callExprContext.markAnyBoxedStatedArg(i)
 								}
 
 								// The type-parameter sibling: a value of type E that may be a nil pointer or func at run time.
@@ -4111,6 +4128,12 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 						callExprContext.anyBoxedPtrArgs[1] = true
 					}
 				}
+			}
+		}
+
+		if ident.Name == "delete" && len(callExpr.Args) == 2 && len(context.callArgs) == 0 {
+			if key := v.unsignedConstDeleteKey(callExpr); key != "" {
+				return fmt.Sprintf("%s(%s, %s)", v.golibCall("delete"), v.convExpr(callExpr.Args[0], nil), key)
 			}
 		}
 
@@ -8764,6 +8787,11 @@ func stripTrailingTypeArgs(funcName string) string {
 		case '>':
 			depth++
 		case '<':
+			// `TypeFor<slice</*<-*/channel<nint>>>`: the arrow in the comment closes nothing.
+			if opensChannelArrow(funcName, i) {
+				continue
+			}
+
 			depth--
 			if depth == 0 {
 				return funcName[:i]
@@ -9850,6 +9878,10 @@ func (v *Visitor) markInterfaceParamArg(callExprContext *CallExprContext, callEx
 			// The container sibling: a nil slice or map of arrays has nothing to carry its lengths.
 			if typedNilContainerAccessorFor(argType) != "" && isEmptyInterfaceTarget(paramType) {
 				callExprContext.markAnyBoxedContainerArg(j)
+			}
+
+			if v.needsStatedType(argType) && isEmptyInterfaceTarget(paramType) {
+				callExprContext.markAnyBoxedStatedArg(j)
 			}
 
 			// The type-parameter sibling: a value of type E that may be a nil pointer or func at run time. An ERASED

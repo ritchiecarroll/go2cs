@@ -18,11 +18,19 @@ namespace go2cs;
 /// <remarks>
 /// A generic function of this compilation is read: what its body converts, and what the generic functions it calls convert,
 /// with the type arguments put in. One of another assembly has no body here, so each type argument of a call counts as
-/// converted. golib's own generic functions (append, make, heap) hand no value to reflect, and are left out;
+/// converted, and with them the containers over its type parameters that its own package recorded (<see cref="Recorded"/>).
+/// golib's own generic functions (append, make, heap) hand no value to reflect, and are left out;
 /// the one that does is OrTypedNilFunc (EscapeRegistryGenerator.Escaping).
 /// </remarks>
-internal sealed class GenericCalls
+internal sealed class GenericCalls(Compilation compilation)
 {
+    // The record of one generic function that another package can call: [assembly: AssemblyMetadata("go2cs.GenericEscapes", "...")]
+    // with the function's documentation id and the ids of the containers over its type parameters that it converts to an
+    // interface, a space between them. `func Decode[T any](s string) (map[string][]T, error)` records map[string][]T, so
+    // that a package that calls Decode[item] can register map[string][]item.
+    internal const string RecordKey = "go2cs.GenericEscapes";
+
+    private readonly Dictionary<IAssemblySymbol, Dictionary<string, string[]>> m_records = new(SymbolEqualityComparer.Default);
     private readonly Dictionary<IMethodSymbol, HashSet<ITypeSymbol>> m_escapes = new(SymbolEqualityComparer.Default);
     private readonly Dictionary<IMethodSymbol, HashSet<IMethodSymbol>> m_inner = new(SymbolEqualityComparer.Default);
     private readonly Dictionary<INamedTypeSymbol, HashSet<IMethodSymbol>> m_outer = new(SymbolEqualityComparer.Default);
@@ -54,52 +62,121 @@ internal sealed class GenericCalls
     {
         foreach (KeyValuePair<INamedTypeSymbol, HashSet<IMethodSymbol>> pair in m_outer)
         {
-            HashSet<IMethodSymbol> read = new(SymbolEqualityComparer.Default);
-            Stack<(IMethodSymbol called, int depth)> pending = new(pair.Value.Select(called => (called, 0)));
+            foreach (ITypeSymbol source in Converted(pair.Value))
+                yield return (pair.Key, source);
+        }
+    }
 
-            while (pending.Count > 0)
+    // The types that a generic function of this package converts, over its own type parameters.
+    public IEnumerable<ITypeSymbol> Converted(IMethodSymbol generic) => Converted([generic]);
+
+    private IEnumerable<ITypeSymbol> Converted(IEnumerable<IMethodSymbol> calls)
+    {
+        HashSet<IMethodSymbol> read = new(SymbolEqualityComparer.Default);
+        Stack<(IMethodSymbol called, int depth)> pending = new(calls.Select(called => (called, 0)));
+
+        while (pending.Count > 0)
+        {
+            (IMethodSymbol called, int depth) = pending.Pop();
+
+            if (depth > 16 || !read.Add(called))
+                continue;
+
+            if (WithBody(called) is not { } body)
             {
-                (IMethodSymbol called, int depth) = pending.Pop();
+                foreach (ITypeSymbol argument in called.TypeArguments)
+                    yield return argument;
 
-                if (depth > 16 || !read.Add(called))
-                    continue;
+                foreach (ITypeSymbol container in Recorded(called))
+                    yield return container;
 
-                if (!HasBody(called))
+                continue;
+            }
+
+            IMethodSymbol definition = body.OriginalDefinition;
+
+            if (m_escapes.TryGetValue(definition, out HashSet<ITypeSymbol>? escapes))
+            {
+                foreach (ITypeSymbol escape in escapes)
                 {
-                    foreach (ITypeSymbol argument in called.TypeArguments)
-                        yield return (pair.Key, argument);
-
-                    continue;
+                    if (Close(escape, body) is { } source)
+                        yield return source;
                 }
+            }
 
-                IMethodSymbol definition = called.OriginalDefinition;
-
-                if (m_escapes.TryGetValue(definition, out HashSet<ITypeSymbol>? escapes))
+            if (m_inner.TryGetValue(definition, out HashSet<IMethodSymbol>? inner))
+            {
+                foreach (IMethodSymbol call in inner)
                 {
-                    foreach (ITypeSymbol escape in escapes)
-                    {
-                        if (Close(escape, called) is { } source)
-                            yield return (pair.Key, source);
-                    }
-                }
+                    ITypeSymbol?[] arguments = [.. call.TypeArguments.Select(argument => Close(argument, body))];
 
-                if (m_inner.TryGetValue(definition, out HashSet<IMethodSymbol>? inner))
-                {
-                    foreach (IMethodSymbol call in inner)
-                    {
-                        ITypeSymbol?[] arguments = [.. call.TypeArguments.Select(argument => Close(argument, called))];
-
-                        if (arguments.All(argument => argument is not null))
-                            pending.Push((call.OriginalDefinition.Construct([.. arguments.OfType<ITypeSymbol>()]), depth + 1));
-                    }
+                    if (arguments.All(argument => argument is not null))
+                        pending.Push((call.OriginalDefinition.Construct([.. arguments.OfType<ITypeSymbol>()]), depth + 1));
                 }
             }
         }
     }
 
+    // The method whose body a call runs, if this compilation has it: the method itself, or the one its ж<T> twin stands for.
+    private static IMethodSymbol? WithBody(IMethodSymbol method)
+    {
+        if (HasBody(method.OriginalDefinition))
+            return method;
+
+        return Written(method.OriginalDefinition) is { } written && HasBody(written) ? written.Construct([.. method.TypeArguments]) : null;
+    }
+
+    // The method of Go's source that a generated ж<T> twin stands for: the one beside it whose receiver is the T itself.
+    private static IMethodSymbol? Written(IMethodSymbol twin) =>
+        twin.Parameters is [{ Type: INamedTypeSymbol { Name: "ж", TypeArguments: [{ } pointee] } }, ..]
+            ? twin.ContainingType.GetMembers(twin.Name).OfType<IMethodSymbol>().FirstOrDefault(other =>
+                other.Arity == twin.Arity && other.Parameters.Length == twin.Parameters.Length &&
+                SymbolEqualityComparer.Default.Equals(pointee.OriginalDefinition, other.Parameters[0].Type.OriginalDefinition))
+            : null;
+
     // Source of this compilation, but no signature that GeneratedSignatures declared.
-    private static bool HasBody(IMethodSymbol method) =>
-        method.OriginalDefinition.DeclaringSyntaxReferences.Any(reference => !GeneratedSignatures.Declared(reference.GetSyntax()));
+    private static bool HasBody(IMethodSymbol definition) =>
+        definition.DeclaringSyntaxReferences.Any(reference => !GeneratedSignatures.Declared(reference.GetSyntax()));
+
+    // The containers that a call of another assembly's generic function converts, as that function's own package recorded
+    // them. A type that this compilation cannot find (one of an assembly it does not reference) is left out.
+    private IEnumerable<ITypeSymbol> Recorded(IMethodSymbol called)
+    {
+        if (Written(called.OriginalDefinition) is { } written)
+            called = written.Construct([.. called.TypeArguments]);
+
+        IMethodSymbol definition = called.OriginalDefinition;
+
+        if (definition.ContainingAssembly is not { } assembly || definition.GetDocumentationCommentId() is not { } id)
+            return [];
+
+        if (!m_records.TryGetValue(assembly, out Dictionary<string, string[]>? records))
+        {
+            m_records[assembly] = records = [];
+
+            foreach (AttributeData attribute in assembly.GetAttributes())
+            {
+                if (attribute.AttributeClass?.Name == "AssemblyMetadataAttribute" && attribute.ConstructorArguments is [{ Value: RecordKey }, { Value: string record }])
+                {
+                    string[] ids = record.Split(' ');
+                    records[ids[0]] = [.. ids.Skip(1)];
+                }
+            }
+        }
+
+        return records.TryGetValue(id, out string[]? containers)
+            ? containers.Select(container => DocumentationCommentId.GetFirstSymbolForReferenceId(container, compilation))
+                .OfType<ITypeSymbol>().Select(container => Close(container, called)).OfType<ITypeSymbol>()
+            : [];
+    }
+
+    // The record of a generic function, or null for one that converts no container over its type parameters.
+    public static string? Record(IMethodSymbol generic, IEnumerable<ITypeSymbol> containers)
+    {
+        string[] ids = [.. containers.Select(DocumentationCommentId.CreateReferenceId).Distinct().OrderBy(id => id, System.StringComparer.Ordinal)];
+
+        return ids.Length > 0 && generic.GetDocumentationCommentId() is { } id ? $"{id} {string.Join(" ", ids)}" : null;
+    }
 
     // A type of a generic function's body with the call's type arguments in place of the type parameters, or null for one
     // that still holds a type parameter.

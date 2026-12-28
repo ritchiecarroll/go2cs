@@ -206,6 +206,8 @@ public static partial class builtin
         while (target is IInterfaceAdapter { Value: { } inner })
             target = inner;
 
+        target = NamedTypeValue.Taken(target);
+
         // A value of a type that reflect built over a defined interface type (TryTypeAssert).
         if (target is NamedTypeValue named)
         {

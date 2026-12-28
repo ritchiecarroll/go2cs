@@ -141,6 +141,49 @@ func sameKinds() {
 	fmt.Printf("%#v %#v\n", swapped(number(0), unsafe.Pointer(&bits)), swapped(int64(0), unsafe.Pointer(&page[1])))
 }
 
+func words(v *any) *[2]unsafe.Pointer { return (*[2]unsafe.Pointer)(unsafe.Pointer(v)) }
+
+func set[T any](p *T, v T) { *p = v }
+
+var n8 any = int8(8)
+
+func setWords(p *[2]unsafe.Pointer, v [2]unsafe.Pointer) { *p = v }
+
+func swap[T any](a, b *T) { *a, *b = *b, *a }
+
+// bothWords stores an interface's two words at once, as an array.
+func bothWords() {
+	n := 7
+	var x, y any = 1, "two"
+	*words(&x) = *words(&y)
+	fmt.Println(x, y)
+
+	x = 1.5
+	swap(words(&x), words(&y))
+	fmt.Println(x, y)
+
+	y = &n
+	set(words(&x), *words(&y))
+	fmt.Println(x == any(&n), *x.(*int))
+
+	setWords(words(&x), *words(&n8))
+	fmt.Println(x)
+
+	y = nil
+	hx, hy := words(&x), words(&y)
+	*hx = *hy
+	fmt.Println(x, hx[0] == nil, hx[1] == nil)
+
+	*hx, *hy = [2]unsafe.Pointer(unpackWords(number(3))), *hx
+	fmt.Println(x, y)
+
+	var s stringer = number(4)
+	*(*[2]unsafe.Pointer)(unsafe.Pointer(&x)) = [2]unsafe.Pointer{unpackEFace(s).rtype, unpackEFace(s).data}
+	fmt.Println(x)
+}
+
+func unpackWords(v any) []unsafe.Pointer { return words(&v)[:] }
+
 func main() {
 	p := &point{1, 2}
 	m := map[string]int{"a": 1}
@@ -171,4 +214,5 @@ func main() {
 	fmt.Println("message state", mm.state.atomicMessageInfo.name, ms.message() == mm, ms.message().name)
 
 	sameKinds()
+	bothWords()
 }

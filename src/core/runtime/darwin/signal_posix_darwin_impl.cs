@@ -160,46 +160,37 @@ partial class runtime_package
     /// </summary>
     /// <remarks>
     /// posix_spawn can set a signal to its default in the child and to nothing else, and a child inherits SIG_IGN only from the
-    /// kernel's disposition of its parent. So the signals the program ignores and the bridge swallows in a handler are SIG_IGN for
-    /// the time of the call. One that arrives then is dropped, as the handler would have dropped it. SIGUSR1 is left as it is: the
-    /// CLR suspends its threads by it. The lock keeps a Notify of another goroutine out until the handlers are back.
+    /// kernel's disposition of its parent. So a signal that the program ignores and the bridge swallows in a handler becomes the
+    /// kernel's to ignore, as Go's own Ignore makes it, and stays so until a Notify. It does not go back after the call: macOS stores a new
+    /// disposition without the lock that a delivery holds, and a delivery that finds SIG_IGN in the handler's place jumps to address
+    /// 1. One change for an Ignore is what Go risks too; one for every child is not. SIGUSR1 is left as it is: the CLR suspends its
+    /// threads by it. The lock keeps a Notify of another goroutine out until the child has started.
     /// </remarks>
     public static int signal_spawn(Func<uint, int> start)
     {
         lock (s_sigPosixLock)
         {
             uint onlyIgnoredHere = 0;
-            List<(int sig, (ulong handler, uint32 mask, int32 flags) action)> displaced = new();
 
-            try
+            for (int sig = 1; sig <= 31; sig++)
             {
-                for (int sig = 1; sig <= 31; sig++)
+                if (sig is 9 or 17)
+                    continue;       // SIGKILL and SIGSTOP have one disposition
+
+                bool ignored = GoSigactionQuery(sig).handler == 1;
+                bool held = signal_heldIgnored((uint32)sig);
+
+                if (ignored && !held)
                 {
-                    if (sig is 9 or 17)
-                        continue;       // SIGKILL and SIGSTOP have one disposition
-
-                    var action = GoSigactionQuery(sig);
-                    bool ignored = action.handler == 1;
-                    bool held = signal_heldIgnored((uint32)sig);
-
-                    if (ignored && !held)
-                    {
-                        onlyIgnoredHere |= 1u << sig;
-                    }
-                    else if (held && !ignored && sig != sigUSR1)
-                    {
-                        displaced.Add((sig, action));
-                        sys_signal(sig, SIG_IGN);
-                    }
+                    onlyIgnoredHere |= 1u << sig;
                 }
+                else if (held && !ignored && sig != sigUSR1)
+                {
+                    ignoreAtKernel((uint32)sig);
+                }
+            }
 
-                return start(onlyIgnoredHere);
-            }
-            finally
-            {
-                foreach (var (sig, action) in displaced)
-                    GoSigactionInstall(sig, action.handler, action.mask, action.flags);
-            }
+            return start(onlyIgnoredHere);
         }
     }
 
@@ -247,7 +238,8 @@ partial class runtime_package
             (ulong handler, uint32 mask, int32 flags) action;
             try
             {
-                action = GoSigactionQuery(donor);
+                // Of a donor that the program ignores, .NET's handler is the one ignoreAtKernel put away.
+                action = ((s_kernelIgnoredMask >> donor) & 1) != 0 ? s_displacedActions[donor] : GoSigactionQuery(donor);
             }
             catch
             {
@@ -760,15 +752,16 @@ partial class runtime_package
     // ignoreAtKernel (called under s_sigPosixLock) installs SIG_IGN for sig as the KERNEL
     // disposition, saving what it displaces ONCE — Go's setsig(sig, _SIG_IGN) with the fwdSig
     // discipline the restore needs. Idempotent: a second Ignore keeps the first save, which is the
-    // disposition that predates both.
+    // disposition that predates both, unless something has put a handler in the place of our SIG_IGN since.
     private static void ignoreAtKernel(uint32 sig)
     {
         uint bit = 1u << (int)sig;
-        if ((s_kernelIgnoredMask & bit) != 0)
+        var action = GoSigactionQuery((int)sig);
+        if (action.handler == 1 && (s_kernelIgnoredMask & bit) != 0)
         {
             return;
         }
-        s_displacedActions[(int)sig] = GoSigactionQuery((int)sig);
+        s_displacedActions[(int)sig] = action;
         sys_signal((int)sig, SIG_IGN);
         s_kernelIgnoredMask |= bit;
     }

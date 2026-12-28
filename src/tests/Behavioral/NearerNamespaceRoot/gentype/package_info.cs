@@ -118,9 +118,9 @@ public static partial class gentype_package
 // the body's frame as the Go method.
 // <MethodForwarders>
 partial class gentypeᴛClient {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (T, @string) Get<T, TΔobjectWithMeta>(this ref Client<T, TΔobjectWithMeta> c) where TΔobjectWithMeta : struct, objectWithMetaΔshape<T> => gentype_package.Get⁔<T, TΔobjectWithMeta>(ref c);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static (T, @string) Get<T, TΔobjectWithMeta>(this ref Client<T, TΔobjectWithMeta> c) where TΔobjectWithMeta : struct, objectWithMetaΔshape<T> => gentype_package.Get⁔<T, TΔobjectWithMeta>(ref c);
 }
 partial class gentypeᴛClientWithList {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (L, @string) List<T, L, TΔobjectWithMeta, LΔObject>(this ref ClientWithList<T, L, TΔobjectWithMeta, LΔObject> c) where TΔobjectWithMeta : struct, objectWithMetaΔshape<T> where LΔObject : struct, metaꓸObjectΔshape<L> => gentype_package.List⁔<T, L, TΔobjectWithMeta, LΔObject>(ref c);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static (L, @string) List<T, L, TΔobjectWithMeta, LΔObject>(this ref ClientWithList<T, L, TΔobjectWithMeta, LΔObject> c) where TΔobjectWithMeta : struct, objectWithMetaΔshape<T> where LΔObject : struct, metaꓸObjectΔshape<L> => gentype_package.List⁔<T, L, TΔobjectWithMeta, LΔObject>(ref c);
 }
 // </MethodForwarders>

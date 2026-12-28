@@ -107,7 +107,6 @@ public static partial class mid_package
     // <ShapeWitnesses>
     public interface Pass_SΔshape<T> { static abstract @string String(T self); }
     public interface fmtꓸStringerΔshape<T> { static abstract @string String(T self); }
-    public readonly partial struct NameᴠlibꓸfmtꓸStringerΔshape : global::go.ForeignValueSlice.lib_package.fmtꓸStringerΔshape<Name> { public static @string String(Name self) => self.String(); }
     public readonly partial struct Pass_SΔshapeDyn<T> : Pass_SΔshape<T> { static global::System.Func<T, @string> ᴛString; public static @string String(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛString, typeof(T), "String")(self); }
     public readonly partial struct Pass_SΔshapeOf<T> : Pass_SΔshape<T> where T : Pass_S { public static @string String(T self) => self.String(); }
     public readonly partial struct fmtꓸStringerΔshapeDyn<T> : fmtꓸStringerΔshape<T> { static global::System.Func<T, @string> ᴛString; public static @string String(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛString, typeof(T), "String")(self); }
@@ -135,6 +134,6 @@ partial class midᴛLevel {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string String(this Level l) => mid_package.String⁔(l);
 }
 partial class midᴛName {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string String(this Name n) => mid_package.String⁔(n);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static @string String(this Name n) => mid_package.String⁔(n);
 }
 // </MethodForwarders>

@@ -130,7 +130,7 @@ partial class mainᴛbase {
 }
 partial class mainᴛcounting {
     [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static Driver Driver(this counting recvᴛ) => main_package.Driver⁔(recvᴛ);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string Name(this ref counting c) => main_package.Name⁔(ref c);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static @string Name(this ref counting c) => main_package.Name⁔(ref c);
 }
 partial class mainᴛfbase {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (driver.Conn, error) Connect(this fbase _Δp0, context.Context _Δp1) => main_package.Connect⁔(_Δp0, _Δp1);
@@ -138,6 +138,6 @@ partial class mainᴛfbase {
 }
 partial class mainᴛfcounting {
     [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static driver.Driver Driver(this fcounting recvᴛ) => main_package.Driver⁔(recvᴛ);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (driver.Conn, error) Connect(this ref fcounting c, context.Context ctx) => main_package.Connect⁔(ref c, ctx);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static (driver.Conn, error) Connect(this ref fcounting c, context.Context ctx) => main_package.Connect⁔(ref c, ctx);
 }
 // </MethodForwarders>

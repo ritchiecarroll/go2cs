@@ -85,6 +85,15 @@ type FileEntry struct {
 	cgoBindings bool
 }
 
+// outputStem is the name of the file's converted C#, with no extension.
+func (entry FileEntry) outputStem() string {
+	if entry.outputBase != "" {
+		return entry.outputBase
+	}
+
+	return goFileOutputStem(entry.filePath)
+}
+
 // CapturedVarInfo tracks information about captured variables
 type CapturedVarInfo struct {
 	origIdent *ast.Ident // Original identifier

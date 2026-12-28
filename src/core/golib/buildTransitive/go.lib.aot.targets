@@ -126,6 +126,152 @@
     </PropertyGroup>
   </Target>
   <!--
+    NATIVE AOT IN A CONTAINER: THE COMPILER MAY USE MORE OF THE MEMORY. Where a container has a memory limit, .NET gives
+    a program at most three quarters of it for its heap, and the Native AOT compiler (ILC) is a .NET program: a publish
+    ended with "Insufficient memory" while a quarter of the container was free. So there, and only there, ILC gets all of
+    the limit but 1.7 GB, and never more than 90 percent: dotnet, MSBuild and what ILC holds beside its heap need that; and it compacts its heap
+    rather than let it grow (DOTNET_GCHeapHardLimitPercent and DOTNET_GCConserveMemory, for the ILC process alone).
+    Under about 7 GB that is no more than .NET gives by itself, and nothing is set.
+
+    A container with a limit is one whose /sys/fs/cgroup shows a number: memory.max (cgroup v2, which has no such file
+    outside a container) or memory/memory.limit_in_bytes (v1, where no limit reads as a number of 19 digits).
+    Everywhere else, and on Windows and macOS, nothing is read and nothing changes.
+
+    A value of yours wins, each for itself: DOTNET_GCHeapHardLimit or DOTNET_GCHeapHardLimitPercent keeps the share out,
+    DOTNET_GCConserveMemory the compacting. GoNativeCompilerMemory=false, in the project or on the command line, turns
+    the whole of it off (docs/Tuning.md#native-aot-compiler-memory).
+
+    _IlcEnvironmentVariables is a private property of the ILCompiler package, which hands it to the ILC process. Should a
+    later package rename it, a publish is as it was without this target; TestNativeCompilerMemoryReachesTheCompiler
+    goes red. The Inputs and Outputs are those of IlcCompile, so the line is printed when the compiler runs and not when
+    its output is up to date.
+  -->
+  <Target Name="_GoNativeCompilerMemoryInContainer"
+          BeforeTargets="IlcCompile"
+          Inputs="@(IlcCompileInput);@(IlcReference)"
+          Outputs="@(ManagedBinary->'%(IlcOutputFile)')"
+          Condition="'$(PublishAot)' == 'true' and '$(GoNativeCompilerMemory)' != 'false' and $([MSBuild]::IsOSPlatform('Linux'))">
+    <PropertyGroup>
+      <_GoContainerLimitFile Condition="'$(_GoContainerLimitFile)' == '' and Exists('/sys/fs/cgroup/memory.max')">/sys/fs/cgroup/memory.max</_GoContainerLimitFile>
+      <_GoContainerLimitFile Condition="'$(_GoContainerLimitFile)' == '' and Exists('/sys/fs/cgroup/memory/memory.limit_in_bytes')">/sys/fs/cgroup/memory/memory.limit_in_bytes</_GoContainerLimitFile>
+      <_GoContainerLimit Condition="'$(_GoContainerLimitFile)' != ''">$([System.IO.File]::ReadAllText('$(_GoContainerLimitFile)').Trim())</_GoContainerLimit>
+      <_GoContainerLimit Condition="!$([System.Text.RegularExpressions.Regex]::IsMatch('$(_GoContainerLimit)', '^[0-9]{10,14}$'))"></_GoContainerLimit>
+    </PropertyGroup>
+    <PropertyGroup Condition="'$(_GoContainerLimit)' != ''">
+      <_GoCompilerShare>$([MSBuild]::Divide($([MSBuild]::Multiply($([MSBuild]::Subtract($(_GoContainerLimit), 1700000000)), 100)), $(_GoContainerLimit)))</_GoCompilerShare>
+      <_GoCompilerShare>$(_GoCompilerShare.Split('.')[0])</_GoCompilerShare>
+      <_GoCompilerShare Condition="$(_GoCompilerShare) &gt; 90">90</_GoCompilerShare>
+    </PropertyGroup>
+    <PropertyGroup Condition="'$(_GoCompilerShare)' != '' and $(_GoCompilerShare) &gt; 75">
+      <_GoCompilerMemory Condition="'$(DOTNET_GCHeapHardLimit)$(DOTNET_GCHeapHardLimitPercent)' == ''">DOTNET_GCHeapHardLimitPercent=$([System.Convert]::ToInt32($(_GoCompilerShare)).ToString('X'));</_GoCompilerMemory>
+      <_GoCompilerMemory Condition="'$(DOTNET_GCConserveMemory)' == ''">$(_GoCompilerMemory)DOTNET_GCConserveMemory=9;</_GoCompilerMemory>
+      <_IlcEnvironmentVariables>$(_GoCompilerMemory)$(_IlcEnvironmentVariables)</_IlcEnvironmentVariables>
+      <_GoContainerMegabytes>$([MSBuild]::Divide($(_GoContainerLimit), 1000000))</_GoContainerMegabytes>
+    </PropertyGroup>
+    <Message Condition="'$(_GoCompilerMemory)' != ''" Importance="high"
+             Text="go2cs: this container's memory limit is $(_GoContainerMegabytes.Split('.')[0]) MB. The Native AOT compiler runs with $(_GoCompilerMemory.TrimEnd(';').Replace(';', ' ')) ($(_GoCompilerShare) percent of the limit for its heap); GoNativeCompilerMemory=false turns this off." />
+  </Target>
+  <!--
+    NATIVE AOT ON ARM64: AT MOST 128 MIB OF CODE. A branch on Arm64 reaches 128 MiB. The Native AOT compiler (ILC) writes
+    all code of a program into one section, and where a method calls another further away than that, it cuts the distance
+    to what fits and says nothing: the program links and stops at its start with an illegal instruction. A call of the
+    runtime's own helpers goes through the linker, which refuses it, so a program may also fail at the link with "BRANCH26 fixup
+    overflow" or "relocation truncated". So a publish for Linux or Windows on Arm64 is stopped here, before the link,
+    where the section in ILC's object file is over 128 MiB.
+
+    Not for macOS: there ILC leaves every branch to Apple's linker (ObjectWriter.cs, _usesSubsectionsViaSymbols).
+
+    Every .NET version, on purpose. The cure (dotnet/runtime pull request 137652) was merged into release/11.0 after the
+    tag v11.0.1, and no release was seen to have it when this was written. When one was, let the target run below that
+    version only (issue 233). GoArm64BranchCheck=false, in the project or on the command line, turns the check off.
+
+    After IlcCompile, and also where that was up to date: a second publish must not link what the first one refused.
+  -->
+  <PropertyGroup Label="Go2csDiagnosticCodes">
+    <Go2csDiagnosticArm64Reach>GO2CS3007</Go2csDiagnosticArm64Reach>
+  </PropertyGroup>
+
+  <!-- The size of the managed code section of an ELF or COFF object file, where it is over Limit; otherwise 0. Only the section
+       headers are read, and a name only of a section that large. -->
+  <UsingTask TaskName="GoManagedCodeOverLimit" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)/Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <ObjectFile ParameterType="System.String" Required="true" />
+      <Limit ParameterType="System.Int64" Required="true" />
+      <Mebibytes ParameterType="System.Int64" Output="true" />
+    </ParameterGroup>
+    <Task>
+      <Using Namespace="System.IO" />
+      <Using Namespace="System.Text" />
+      <Code Type="Fragment" Language="cs"><![CDATA[
+        using (var file = new BinaryReader(new BufferedStream(File.OpenRead(ObjectFile), 1 << 20)))
+        {
+            Func<long, uint> u32 = at => { file.BaseStream.Position = at; return file.ReadUInt32(); };
+            Func<long, long> i64 = at => { file.BaseStream.Position = at; return file.ReadInt64(); };
+            Func<long, string> text = at =>
+            {
+                file.BaseStream.Position = at;
+                var name = new StringBuilder();
+                for (int c; name.Length < 64 && (c = file.BaseStream.ReadByte()) > 0;) name.Append((char)c);
+                return name.ToString();
+            };
+            Action<long, Func<string>> look = (size, name) =>
+            {
+                if (size > Limit && name().TrimStart('.', '_').StartsWith("managedcode")) Mebibytes = Math.Max(Mebibytes, (size + (1 << 20) - 1) >> 20);
+            };
+            uint magic = u32(0);
+            if (magic == 0x464C457F)
+            {
+                long headers = i64(40);
+                uint counts = u32(60), count = counts & 0xFFFF, names = counts >> 16;
+                if (count == 0) count = (uint)i64(headers + 32);
+                if (names == 0xFFFF) names = u32(headers + 40);
+                long strings = i64(headers + 64L * names + 24);
+                for (long h = headers, end = headers + 64L * count; h < end; h += 64)
+                {
+                    long header = h;
+                    look(i64(h + 32), () => text(strings + u32(header)));
+                }
+            }
+            else
+            {
+                bool big = magic == 0xFFFF0000;
+                uint count = big ? u32(44) : u32(0) >> 16;
+                long strings = big ? u32(48) + 20L * u32(52) : u32(8) + 18L * u32(12);
+                for (long h = big ? 56 : 20, end = h + 40L * count; h < end; h += 40)
+                {
+                    long header = h;
+                    look(u32(h + 16), () =>
+                    {
+                        string name = text(header);
+                        long offset;
+                        return name.StartsWith("/") && long.TryParse(name.Substring(1, Math.Min(7, name.Length - 1)), out offset) ? text(strings + offset) : name;
+                    });
+                }
+            }
+        }
+      ]]></Code>
+    </Task>
+  </UsingTask>
+
+  <Target Name="_GoArm64BranchReach"
+          AfterTargets="IlcCompile"
+          Condition="'$(PublishAot)' == 'true' and '$(GoArm64BranchCheck)' != 'false'">
+    <PropertyGroup Condition="'$(_GoArm64LongBranchesUnchecked)' == ''">
+      <_GoArm64LongBranchesUnchecked Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('$(RuntimeIdentifier)', '^(linux|win).*-arm64$'))">true</_GoArm64LongBranchesUnchecked>
+    </PropertyGroup>
+    <GoManagedCodeOverLimit Condition="'$(_GoArm64LongBranchesUnchecked)' == 'true' and Exists('$(NativeObject)')" ObjectFile="$(NativeObject)" Limit="134217728">
+      <Output TaskParameter="Mebibytes" PropertyName="_GoArm64CodeSize" />
+    </GoManagedCodeOverLimit>
+    <PropertyGroup>
+      <_GoArm64WayRound>Publish without Native AOT (leave out PublishAot=true): the program then runs with the JIT compiler, which has no such limit.</_GoArm64WayRound>
+      <_GoArm64WayRound Condition="'$(GoTrimPackages)' == 'false' and '$(_GoArm64CodeSize)' != '' and $(_GoArm64CodeSize) &lt; 160">Leave out GoTrimPackages=false first: with the go.* packages trimmed the program may fit. Otherwise publish without Native AOT (leave out PublishAot=true).</_GoArm64WayRound>
+    </PropertyGroup>
+    <Error Condition="'$(_GoArm64CodeSize)' != '' and '$(_GoArm64CodeSize)' != '0'"
+           Code="$(Go2csDiagnosticArm64Reach)"
+           Text="The native code of $(MSBuildProjectName) is $(_GoArm64CodeSize) MB, and on Arm64 .NET's Native AOT compiler can handle at most 128 MB: beyond that the program may link and then crash when it starts. $(_GoArm64WayRound) .NET 10 has this limit and will keep it; a fix is in .NET's sources for version 11, after 11.0.1. GoArm64BranchCheck=false turns this error off. See https://github.com/ritchiecarroll/go2cs/blob/master/docs/KnownIssues.md#on-arm64-a-native-aot-program-with-more-than-128-mb-of-code-does-not-link-or-stops-at-its-start" />
+  </Target>
+
+  <!--
     A PUBLISH WITHOUT THE .NET RUNTIME IS NOT TRIMMED. A converted program's project trims and compresses what it
     publishes, which the SDK does only where the runtime is part of the publish: `dotnet publish` with
     `self-contained false` stopped with NETSDK1102, and with a single file NETSDK1176. There is no framework in such a

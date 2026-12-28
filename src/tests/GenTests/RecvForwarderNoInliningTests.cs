@@ -41,6 +41,9 @@ public class RecvForwarderNoInliningTests
                 [MethodImpl(MethodImplOptions.NoInlining)] [GoRecv] public static void Log(this ref Logger l, int level) { }
 
                 [GoRecv] public static void Plain(this ref Logger l, int level) { }
+
+                // The converter's own forwarder of a marked method, in package_info.cs.
+                [MethodImpl(MethodImplOptions.NoInlining), System.Security.DynamicSecurityMethod] [GoRecv] public static void Line(this ref Logger l) { }
             }
         }
         """;
@@ -69,6 +72,14 @@ public class RecvForwarderNoInliningTests
     {
         StringAssert.Contains(ForwarderFor("Log"), "MethodImplOptions.NoInlining",
             "the forwarder of a NoInlining source method must not be inlinable either");
+    }
+
+    // package_info.cs spells the converter's own forwarder of such a method with both marks; the box form of it stands
+    // between the Go caller and the method as the forwarder does, so the mark goes on.
+    [TestMethod]
+    public void AMarkedForwarderYieldsANoInliningForwarder()
+    {
+        StringAssert.Contains(ForwarderFor("Line"), "MethodImplOptions.NoInlining");
     }
 
     [TestMethod]

@@ -67,4 +67,62 @@ public class SwitchCompareTests
         Assert.IsFalse(empty == text);
         Assert.IsTrue(text.Equals((object)(@string)"abcabc"u8));
     }
+
+    private interface ISpoken
+    {
+        string Text();
+    }
+
+    private sealed class Spoken(@string value) : ISpoken, IValueAdapter
+    {
+        public object? Value => value;
+
+        public string Text() => value.ToString();
+    }
+
+    [TestMethod]
+    public void AnInterfaceMeetsTheBytesOfALiteralAsItMeetsTheString()
+    {
+        byte[][] literals = ["get"u8.ToArray(), [], "gets"u8.ToArray(), "é"u8.ToArray()];
+
+        object?[] values =
+        [
+            null, (@string)"get", (@string)"", default(@string), (@string)"é", ((@string)"xget")[1..], "get", (nint)3, true, 'g', 2.5D,
+            new Spoken("get"), new Spoken("gets"), new slice<byte>("get"u8.ToArray()), Ꮡ((@string)"get"), new object()
+        ];
+
+        foreach (byte[] literal in literals)
+        {
+            foreach (object? value in values)
+                Assert.AreEqual(AreEqual(value, (object)new @string(literal)), AreEqual(value, literal.AsSpan()), $"{value ?? "null"} == {literal.Length} bytes");
+        }
+
+        Assert.IsTrue(AreEqual(new Spoken("get"), "get"u8));
+        Assert.IsTrue(AreEqual((@string)"get", "get"u8));
+        Assert.IsFalse(AreEqual(null, ""u8));
+
+        // `case nil:` is written with a default, which is the nil interface and no empty text; bytes held in a value stay one.
+        Assert.IsTrue(AreEqual(null, default));
+        Assert.IsFalse(AreEqual((object)(@string)"", default));
+        Assert.IsFalse(AreEqual((object)(@string)"get", "get"u8.ToArray()));
+    }
+
+    [TestMethod]
+    public void AStringLabelAllocatesNothing()
+    {
+        object value = (@string)"a text of some length";
+        object other = (nint)3;
+        bool any = false;
+
+        for (int i = 0; i < 200; i++)
+            any |= AreEqual(value, "another text of some length"u8) || AreEqual(other, "another text of some length"u8);
+
+        long before = GC.GetAllocatedBytesForCurrentThread();
+
+        for (int i = 0; i < 1000; i++)
+            any |= AreEqual(value, "another text of some length"u8) || AreEqual(other, "another text of some length"u8);
+
+        Assert.AreEqual(0L, GC.GetAllocatedBytesForCurrentThread() - before);
+        Assert.IsFalse(any);
+    }
 }

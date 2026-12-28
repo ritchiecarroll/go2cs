@@ -121,4 +121,39 @@ public class NamedInlineArrayTests
         pointer.at<byte>(2).Value = 77;
         Assert.AreEqual((byte)77, bytes[3]);
     }
+
+    // A struct that keeps golib's arrays, read whole out of bytes: `v := *h` with `T tab`, `type tab [2]hw`.
+    public struct Kept
+    {
+        public uint Id;
+        public array<hw> Tab = new(2, () => new hw(new array<byte>(6)));
+
+        public Kept() {}
+    }
+
+    [TestMethod]
+    public void ACopyOfAKeptStructReadsItsDefinedArrays()
+    {
+        slice<byte> bytes = new slice<byte>(16);
+
+        for (int i = 0; i < bytes.Length; i++)
+            bytes[i] = (byte)(i + 1);
+
+        Kept value = builtin.Ꮡ(bytes, 0).Reinterpret<byte, Kept>().GoValue();
+
+        Assert.AreEqual(0x04030201u, value.Id);
+        Assert.AreEqual((byte)5, value.Tab[0][0]);
+        Assert.AreEqual((byte)16, value.Tab[1][5], "an element of a defined array type");
+    }
+
+    [TestMethod]
+    public void AnArrayOfArraysGoesInByElement()
+    {
+        array<array<int>> rows = new array<array<int>>([new array<int>([1, 2, 3]), new array<int>([4, 5, 6])]);
+        array2<array3<int>> member = rows.ΔSelect(static e => (array3<int>)e);
+
+        Assert.AreEqual(6, member[1][2]);
+        member[1][2] = 60;
+        Assert.AreEqual(6, rows[1][2], "a copy");
+    }
 }

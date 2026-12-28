@@ -373,6 +373,12 @@ func warnClosedCarrierTypeArguments(pkg *packages.Package) {
 		for i := range min(typeParams.Len(), instance.TypeArgs.Len()) {
 			typeArg, constraint := instance.TypeArgs.At(i), typeParams.At(i).Constraint()
 
+			// A pointer-method parameter, `PT interface{ *T; Next() PT }`, is erased: C# has no constraint there, and a shape witness
+			// calls the methods.
+			if _, pointerMethod := pointerMethodCore(typeParams.At(i)); pointerMethod {
+				continue
+			}
+
 			if closedCarrierRouteOf(typeArg, constraint, pkg.Types) == closedCarrierNone {
 				continue
 			}

@@ -227,6 +227,10 @@ public abstract partial class ж<T>
 
     void IArrayPointer.LearnArrayField(nuint start, nuint size, object view)
     {
+        // Every array is a reference. The compiler answers this for each T, and the rest is in no program for a T without one.
+        if (!RuntimeHelpers.IsReferenceOrContainsReferences<T>())
+            return;
+
         if ((view as IFirstFieldView)?.ArrayFieldStep(this, start, size) is not { } step)
             return;
 

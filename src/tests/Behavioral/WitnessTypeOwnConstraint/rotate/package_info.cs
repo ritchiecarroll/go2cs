@@ -119,8 +119,8 @@ public static partial class rotate_package
 // the body's frame as the Go method.
 // <MethodForwarders>
 partial class rotateᴛRotating {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static error Handle<H, HΔRotating_H>(this ref Rotating<H, HΔRotating_H> r, @string s) where HΔRotating_H : struct, Rotating_HΔshape<H> => rotate_package.Handle⁔<H, HΔRotating_H>(ref r, s);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void reopen<H, HΔRotating_H>(this ref Rotating<H, HΔRotating_H> r) where HΔRotating_H : struct, Rotating_HΔshape<H> => rotate_package.reopen⁔<H, HΔRotating_H>(ref r);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static error Handle<H, HΔRotating_H>(this ref Rotating<H, HΔRotating_H> r, @string s) where HΔRotating_H : struct, Rotating_HΔshape<H> => rotate_package.Handle⁔<H, HΔRotating_H>(ref r, s);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static void reopen<H, HΔRotating_H>(this ref Rotating<H, HΔRotating_H> r) where HΔRotating_H : struct, Rotating_HΔshape<H> => rotate_package.reopen⁔<H, HΔRotating_H>(ref r);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static H Inner<H, HΔRotating_H>(this ref Rotating<H, HΔRotating_H> r) where HΔRotating_H : struct, Rotating_HΔshape<H> => rotate_package.Inner⁔<H, HΔRotating_H>(ref r);
 }
 // </MethodForwarders>

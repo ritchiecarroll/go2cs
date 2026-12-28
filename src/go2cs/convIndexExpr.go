@@ -285,6 +285,15 @@ func (v *Visitor) convIndexExpr(indexExpr *ast.IndexExpr, context IndexExprConte
 			return fmt.Sprintf("%s%s<%s>", v.convExpr(indexExpr.X, xContexts), ptrDeref, strings.Join(completed, ", "))
 		}
 
+		// `reflect.TypeFor[[]<-chan int]` as a value names the type as a call of it does (renderedTypeArgs).
+		if funIdent := getCallFunIdent(indexExpr.X); funIdent != nil && isReflectTypeForSelector(v.info, funIdent) {
+			if inst, ok := v.info.Instances[funIdent]; ok && inst.TypeArgs != nil {
+				if rendered := v.renderedTypeArgs(funIdent, inst.TypeArgs); len(rendered) == 1 && rendered[0] != v.getCSharpTypeName(inst.TypeArgs.At(0)) {
+					return fmt.Sprintf("%s%s<%s>", v.convExpr(indexExpr.X, xContexts), ptrDeref, rendered[0])
+				}
+			}
+		}
+
 		return fmt.Sprintf("%s%s<%s>", v.convExpr(indexExpr.X, xContexts), ptrDeref, v.convExpr(indexExpr.Index, contexts))
 	}
 

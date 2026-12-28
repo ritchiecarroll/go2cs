@@ -131,8 +131,8 @@ partial class libᴛImpl {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Each(this ж<Impl> Ꮡi, Func<Each_f, nint> f) => lib_package.Each⁔(Ꮡi, f);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (slice<Backend_r> r, map<@string, ж<Backend_m>> m) Rows(this ref Impl i, nint n) => lib_package.Rows⁔(ref i, n);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Add(this ref Impl i, Backend_m k, params ꓸꓸꓸBackend_m moreʗp) => lib_package.Add⁔(ref i, k, moreʗp);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static Backend_y /*y*/ Grow(this ref Impl i, Backend_x x) => lib_package.Grow⁔(ref i, x);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Nest(this ref Impl i, Backend_xᴛ1 x) => lib_package.Nest⁔(ref i, x);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static Backend_y /*y*/ Grow(this ref Impl i, Backend_x x) => lib_package.Grow⁔(ref i, x);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static nint Nest(this ref Impl i, Backend_xᴛ1 x) => lib_package.Nest⁔(ref i, x);
 }
 partial class libᴛList {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Len(this List l) => lib_package.Len⁔(l);

@@ -11,7 +11,9 @@ package main
 import (
 	"fmt"
 	"go/ast"
+	"go/token"
 	"go/types"
+	"strings"
 )
 
 // AN INLINE ARRAY OF A DEFINED TYPE (`type addr [4]byte`, a field `Src addr` of a struct laid over bytes)
@@ -84,25 +86,45 @@ func (v *Visitor) inlineArrayValueReceiver(sel *ast.SelectorExpr) bool {
 	return method != nil && method.Kind() == types.MethodVal && inlineArrayIsDefined(v.info.TypeOf(sel.X)) && !methodTakesPointer(method)
 }
 
-// inlineArrayPointerReceiver is the address of the inline array sel.X when sel is a method with a pointer receiver of the array's
-// defined type, or "".
+// inlineArrayPointerReceiver is the address of sel.X when sel is a method with a pointer receiver selected on storage inside an inline
+// array, or on one of a defined type (inlineArrayMethodAddress), or "".
 func (v *Visitor) inlineArrayPointerReceiver(sel *ast.SelectorExpr) string {
 	if !inlineArrayMethodAddress(sel, v.info) {
 		return ""
 	}
 
-	address, _ := v.inlineArrayAddress(sel.X)
-
-	return address
+	return v.convUnaryExpr(&ast.UnaryExpr{OpPos: sel.X.Pos(), Op: token.AND, X: sel.X}, DefaultUnaryExprContext())
 }
 
-// inlineArrayMethodAddress reports whether sel selects a method with a pointer receiver on an inline array: it takes the array's
-// address, `x.f.Set` is `(&x.f).Set`, so each address walk gives the variable that holds the array its box, as for `x.f[:]`
-// (inlineSliceStorageRoot). A method on another field's value needs none, since C# passes that field by reference.
+// inlineArrayMethodAddress reports whether sel selects a method with a pointer receiver on an inline array, or on storage in an element
+// of one (`x.f[i].Bump()`, `x.f[i].g.Bump()`): it takes the address, `x.f.Set` is `(&x.f).Set`, so each address walk gives the
+// variable that holds the array its box, as for `x.f[:]` (inlineSliceStorageRoot). A method on another field's value needs
+// none, since C# passes that field by reference.
 func inlineArrayMethodAddress(sel *ast.SelectorExpr, info *types.Info) bool {
 	method := info.Selections[sel]
 
-	return method != nil && method.Kind() == types.MethodVal && isInlineArrayExprIn(sel.X, info) && inlineArrayIsDefined(info.TypeOf(sel.X)) && methodTakesPointer(method)
+	if method == nil || method.Kind() != types.MethodVal || !methodTakesPointer(method) || method.Indirect() || len(method.Index()) != 1 {
+		return false
+	}
+
+	if isInlineArrayExprIn(sel.X, info) {
+		return inlineArrayIsDefined(info.TypeOf(sel.X))
+	}
+
+	for expr := ast.Unparen(sel.X); ; {
+		switch e := expr.(type) {
+		case *ast.IndexExpr:
+			if isInlineArrayExprIn(e.X, info) {
+				return true
+			}
+
+			expr = ast.Unparen(e.X)
+		case *ast.SelectorExpr:
+			expr = ast.Unparen(e.X)
+		default:
+			return false
+		}
+	}
 }
 
 // inlineArrayMethodRootsAt reports whether sel takes the address of an inline array in the storage of obj itself.
@@ -129,19 +151,19 @@ func methodTakesPointer(selection *types.Selection) bool {
 	return isPointer
 }
 
-// markInlineArrayStoredValue marks value, which an inline array takes, when it is of a defined array type and no member itself: the
-// member converts from the array and not from the type defined over it.
+// markInlineArrayStoredValue marks value, which an inline array takes, when it is of a defined array type or an array of arrays, and
+// no member itself: the member converts from the array of its elements, and not from the type defined over it.
 func (v *Visitor) markInlineArrayStoredValue(value ast.Expr) {
 	if _, isLiteral := ast.Unparen(value).(*ast.CompositeLit); !isLiteral && !v.isInlineArrayExpr(value) {
 		v.storeInlineArrayValue(value)
 	}
 }
 
-// storeInlineArrayValue marks value, an inline array's one or not, when it is of a defined array type.
+// storeInlineArrayValue marks value, an inline array's one or not, when the member does not convert from it as it is.
 func (v *Visitor) storeInlineArrayValue(value ast.Expr) {
 	value = ast.Unparen(value)
 
-	if !inlineArrayIsDefined(v.info.TypeOf(value)) {
+	if t := v.info.TypeOf(value); !inlineArrayIsDefined(t) && inlineArrayIsPlain(t) {
 		return
 	}
 
@@ -160,11 +182,34 @@ func (v *Visitor) inlineArrayStoredValue(expr ast.Expr, contexts []ExprContext) 
 
 	delete(v.inlineArrayStoredValues, expr)
 
-	array, _ := inlineArrayTypeOf(v.info.TypeOf(expr))
 	rendered := v.convExpr(expr, contexts)
 	v.inlineArrayStoredValues[expr] = true
 
-	return fmt.Sprintf("(array<%s>)%s", v.inlineArrayElementTypeName(array), rendered), true
+	return v.inlineArrayMemberValue(v.info.TypeOf(expr), rendered, 1), true
+}
+
+// inlineArrayMemberValue renders rendered, a value of the array type t, as one that the member for t converts from: the array t is
+// defined over, and an array of arrays with its elements as members, `m.ΔSelect(static Δe1 => (array4<int32>)Δe1)`.
+func (v *Visitor) inlineArrayMemberValue(t types.Type, rendered string, depth int) string {
+	array, _ := inlineArrayTypeOf(t)
+
+	if inlineArrayIsDefined(t) {
+		rendered = fmt.Sprintf("(array<%s>)%s", v.inlineArrayElementTypeName(array), rendered)
+	}
+
+	inner, nested := inlineArrayTypeOf(array.Elem())
+
+	if !nested || inner.Len() == 0 {
+		return rendered
+	}
+
+	element := fmt.Sprintf("Δe%d", depth)
+
+	if inlineArrayIsDefined(t) || strings.HasPrefix(rendered, PointerDerefOp) {
+		rendered = "(" + rendered + ")"
+	}
+
+	return fmt.Sprintf("%s.ΔSelect(static %s => (%s)%s)", rendered, element, v.inlineArrayTypeName(inner), v.inlineArrayMemberValue(array.Elem(), element, depth+1))
 }
 
 // inlineArrayNameAttribute is the attribute that tells reflection the Go type of the inline array field fieldType declares, or "" when

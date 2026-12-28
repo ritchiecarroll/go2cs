@@ -951,7 +951,7 @@ partial class httpᴛClientConn {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static error Reserve(this ж<ClientConn> Ꮡcc) => http_package.Reserve⁔(Ꮡcc);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Release(this ж<ClientConn> Ꮡcc) => http_package.Release⁔(Ꮡcc);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static Action<ж<ClientConn>> shouldRunStateHook(this ж<ClientConn> Ꮡcc, bool stopRunning) => http_package.shouldRunStateHook⁔(Ꮡcc, stopRunning);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void maybeRunStateHook(this ж<ClientConn> Ꮡcc) => http_package.maybeRunStateHook⁔(Ꮡcc);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static void maybeRunStateHook(this ж<ClientConn> Ꮡcc) => http_package.maybeRunStateHook⁔(Ꮡcc);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void SetStateHook(this ж<ClientConn> Ꮡcc, Action<ж<ClientConn>> f) => http_package.SetStateHook⁔(Ꮡcc, f);
 }
 partial class httpᴛConnState {
@@ -973,7 +973,7 @@ partial class httpᴛDir {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (File, error) Open(this Dir d, @string name) => http_package.Open⁔(d, name);
 }
 partial class httpᴛHandlerFunc {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void ServeHTTP(this HandlerFunc f, ResponseWriter w, ж<Request> Ꮡr) => http_package.ServeHTTP⁔(f, w, Ꮡr);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static void ServeHTTP(this HandlerFunc f, ResponseWriter w, ж<Request> Ꮡr) => http_package.ServeHTTP⁔(f, w, Ꮡr);
 }
 partial class httpᴛHeader {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Add(this Header h, @string key, @string value) => http_package.Add⁔(h, key, value);
@@ -1064,10 +1064,10 @@ partial class httpᴛServeMux {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (ж<routingNode>, slice<@string> matches, ж<urlpkg.URL> redirectTo) matchOrRedirect(this ж<ServeMux> Ꮡmux, @string host, @string method, @string path, ж<urlpkg.URL> Ꮡu) => http_package.matchOrRedirect⁔(Ꮡmux, host, method, path, Ꮡu);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static slice<@string> matchingMethods(this ж<ServeMux> Ꮡmux, @string host, @string path) => http_package.matchingMethods⁔(Ꮡmux, host, path);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void ServeHTTP(this ж<ServeMux> Ꮡmux, ResponseWriter w, ж<Request> Ꮡr) => http_package.ServeHTTP⁔(Ꮡmux, w, Ꮡr);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Handle(this ж<ServeMux> Ꮡmux, @string pattern, Handler handler) => http_package.Handle⁔(Ꮡmux, pattern, handler);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void HandleFunc(this ж<ServeMux> Ꮡmux, @string pattern, Action<ResponseWriter, ж<Request>> handler) => http_package.HandleFunc⁔(Ꮡmux, pattern, handler);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void register(this ж<ServeMux> Ꮡmux, @string pattern, Handler handler) => http_package.register⁔(Ꮡmux, pattern, handler);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error registerErr(this ж<ServeMux> Ꮡmux, @string patstr, Handler handler) => http_package.registerErr⁔(Ꮡmux, patstr, handler);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static void Handle(this ж<ServeMux> Ꮡmux, @string pattern, Handler handler) => http_package.Handle⁔(Ꮡmux, pattern, handler);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static void HandleFunc(this ж<ServeMux> Ꮡmux, @string pattern, Action<ResponseWriter, ж<Request>> handler) => http_package.HandleFunc⁔(Ꮡmux, pattern, handler);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static void register(this ж<ServeMux> Ꮡmux, @string pattern, Handler handler) => http_package.register⁔(Ꮡmux, pattern, handler);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static error registerErr(this ж<ServeMux> Ꮡmux, @string patstr, Handler handler) => http_package.registerErr⁔(Ꮡmux, patstr, handler);
 }
 partial class httpᴛServer {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static ж<conn> newConn(this ж<Server> Ꮡs, net.Conn rwc) => http_package.newConn⁔(Ꮡs, rwc);
@@ -1075,13 +1075,13 @@ partial class httpᴛServer {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static int64 initialReadLimitSize(this ref Server s) => http_package.initialReadLimitSize⁔(ref s);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static time.Duration tlsHandshakeTimeout(this ref Server s) => http_package.tlsHandshakeTimeout⁔(ref s);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static error Close(this ж<Server> Ꮡs) => http_package.Close⁔(Ꮡs);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static error Shutdown(this ж<Server> Ꮡs, context.Context ctx) => http_package.Shutdown⁔(Ꮡs, ctx);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static error Shutdown(this ж<Server> Ꮡs, context.Context ctx) => http_package.Shutdown⁔(Ꮡs, ctx);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void RegisterOnShutdown(this ж<Server> Ꮡs, Action f) => http_package.RegisterOnShutdown⁔(Ꮡs, f);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static bool closeIdleConns(this ж<Server> Ꮡs) => http_package.closeIdleConns⁔(Ꮡs);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error closeListenersLocked(this ref Server s) => http_package.closeListenersLocked⁔(ref s);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static error ListenAndServe(this ж<Server> Ꮡs) => http_package.ListenAndServe⁔(Ꮡs);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static bool shouldConfigureHTTP2ForServe(this ref Server s) => http_package.shouldConfigureHTTP2ForServe⁔(ref s);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static error Serve(this ж<Server> Ꮡs, net.Listener lʗp) => http_package.Serve⁔(Ꮡs, lʗp);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static error Serve(this ж<Server> Ꮡs, net.Listener lʗp) => http_package.Serve⁔(Ꮡs, lʗp);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static error ServeTLS(this ж<Server> Ꮡs, net.Listener l, @string certFile, @string keyFile) => http_package.ServeTLS⁔(Ꮡs, l, certFile, keyFile);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static Protocols protocols(this ref Server s) => http_package.protocols⁔(ref s);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static bool trackListener(this ж<Server> Ꮡs, ж<net.Listener> Ꮡln, bool add) => http_package.trackListener⁔(Ꮡs, Ꮡln, add);
@@ -1110,7 +1110,7 @@ partial class httpᴛTransport {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static Protocols protocols(this ref Transport t) => http_package.protocols⁔(ref t);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static bool useRegisteredProtocol(this ref Transport t, ж<Request> Ꮡreq) => http_package.useRegisteredProtocol⁔(ref t, Ꮡreq);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static RoundTripper alternateRoundTripper(this ж<Transport> Ꮡt, ж<Request> Ꮡreq) => http_package.alternateRoundTripper⁔(Ꮡt, Ꮡreq);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (ж<Response>, error err) roundTrip(this ж<Transport> Ꮡt, ж<Request> Ꮡreq) => http_package.roundTrip⁔(Ꮡt, Ꮡreq);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static (ж<Response>, error err) roundTrip(this ж<Transport> Ꮡt, ж<Request> Ꮡreq) => http_package.roundTrip⁔(Ꮡt, Ꮡreq);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void RegisterProtocol(this ж<Transport> Ꮡt, @string scheme, RoundTripper rt) => http_package.RegisterProtocol⁔(Ꮡt, scheme, rt);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void CloseIdleConnections(this ж<Transport> Ꮡt) => http_package.CloseIdleConnections⁔(Ꮡt);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static context.CancelCauseFunc prepareTransportCancel(this ж<Transport> Ꮡt, ж<Request> Ꮡreq, context.CancelCauseFunc origCancel) => http_package.prepareTransportCancel⁔(Ꮡt, Ꮡreq, origCancel);
@@ -1119,17 +1119,17 @@ partial class httpᴛTransport {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void putOrCloseIdleConn(this ж<Transport> Ꮡt, ж<persistConn> Ꮡpconn) => http_package.putOrCloseIdleConn⁔(Ꮡt, Ꮡpconn);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static nint maxIdleConnsPerHost(this ref Transport t) => http_package.maxIdleConnsPerHost⁔(ref t);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error tryPutIdleConn(this ж<Transport> Ꮡt, ж<persistConn> Ꮡpconn) => http_package.tryPutIdleConn⁔(Ꮡt, Ꮡpconn);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static bool /*delivered*/ queueForIdleConn(this ж<Transport> Ꮡt, ж<wantConn> Ꮡw) => http_package.queueForIdleConn⁔(Ꮡt, Ꮡw);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static bool /*delivered*/ queueForIdleConn(this ж<Transport> Ꮡt, ж<wantConn> Ꮡw) => http_package.queueForIdleConn⁔(Ꮡt, Ꮡw);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static bool removeIdleConn(this ж<Transport> Ꮡt, ж<persistConn> Ꮡpconn) => http_package.removeIdleConn⁔(Ꮡt, Ꮡpconn);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static bool removeIdleConnLocked(this ref Transport t, ж<persistConn> Ꮡpconn) => http_package.removeIdleConnLocked⁔(ref t, Ꮡpconn);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (net.Conn, error) dial(this ref Transport t, context.Context ctx, @string network, @string addr) => http_package.dial⁔(ref t, ctx, network, addr);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (net.Conn conn, error err) customDialTLS(this ref Transport t, context.Context ctx, @string network, @string addr) => http_package.customDialTLS⁔(ref t, ctx, network, addr);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (ж<persistConn>, error err) getConn(this ж<Transport> Ꮡt, ж<transportRequest> Ꮡtreq, connectMethod cm) => http_package.getConn⁔(Ꮡt, Ꮡtreq, cm);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void queueForDial(this ж<Transport> Ꮡt, ж<wantConn> Ꮡw) => http_package.queueForDial⁔(Ꮡt, Ꮡw);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void startDialConnForLocked(this ж<Transport> Ꮡt, ж<wantConn> Ꮡw) => http_package.startDialConnForLocked⁔(Ꮡt, Ꮡw);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static void startDialConnForLocked(this ж<Transport> Ꮡt, ж<wantConn> Ꮡw) => http_package.startDialConnForLocked⁔(Ꮡt, Ꮡw);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void dialConnFor(this ж<Transport> Ꮡt, ж<wantConn> Ꮡw) => http_package.dialConnFor⁔(Ꮡt, Ꮡw);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void decConnsPerHost(this ж<Transport> Ꮡt, connectMethodKey key) => http_package.decConnsPerHost⁔(Ꮡt, key);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (ж<persistConn> pconn, error err) dialConn(this ж<Transport> Ꮡt, context.Context ctx, connectMethod cm, bool isClientConn, Action internalStateHook) => http_package.dialConn⁔(Ꮡt, ctx, cm, isClientConn, internalStateHook);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static (ж<persistConn> pconn, error err) dialConn(this ж<Transport> Ꮡt, context.Context ctx, connectMethod cm, bool isClientConn, Action internalStateHook) => http_package.dialConn⁔(Ꮡt, ctx, cm, isClientConn, internalStateHook);
 }
 partial class httpᴛbody {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint n, error err) Read(this ж<body> Ꮡb, slice<byte> p) => http_package.Read⁔(Ꮡb, p);
@@ -1190,7 +1190,7 @@ partial class httpᴛconnReader {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void @lock(this ж<connReader> Ꮡcr) => http_package.lock⁔(Ꮡcr);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void unlock(this ж<connReader> Ꮡcr) => http_package.unlock⁔(Ꮡcr);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void releaseConn(this ж<connReader> Ꮡcr) => http_package.releaseConn⁔(Ꮡcr);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void startBackgroundRead(this ж<connReader> Ꮡcr) => http_package.startBackgroundRead⁔(Ꮡcr);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static void startBackgroundRead(this ж<connReader> Ꮡcr) => http_package.startBackgroundRead⁔(Ꮡcr);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void backgroundRead(this ж<connReader> Ꮡcr) => http_package.backgroundRead⁔(Ꮡcr);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void abortPendingRead(this ж<connReader> Ꮡcr) => http_package.abortPendingRead⁔(Ꮡcr);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void setReadLimit(this ref connReader cr, int64 remain) => http_package.setReadLimit⁔(ref cr, remain);
@@ -1250,7 +1250,7 @@ partial class httpᴛfileInfoDirs {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string name(this fileInfoDirs d, nint i) => http_package.name⁔(d, i);
 }
 partial class httpᴛfileTransport {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (ж<Response> resp, error err) RoundTrip(this fileTransport t, ж<Request> Ꮡreq) => http_package.RoundTrip⁔(t, Ꮡreq);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static (ж<Response> resp, error err) RoundTrip(this fileTransport t, ж<Request> Ꮡreq) => http_package.RoundTrip⁔(t, Ꮡreq);
 }
 partial class httpᴛfinishAsyncByteRead {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint n, error err) Read(this finishAsyncByteRead fr, slice<byte> p) => http_package.Read⁔(fr, p);
@@ -1269,7 +1269,7 @@ partial class httpᴛhtmlSig {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string match(this htmlSig h, slice<byte> data, nint firstNonWS) => http_package.match⁔(h, data, firstNonWS);
 }
 partial class httpᴛhttp1ClientConn {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (ж<Response>, error) RoundTrip(this http1ClientConn cc, ж<Request> Ꮡreq) => http_package.RoundTrip⁔(cc, Ꮡreq);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static (ж<Response>, error) RoundTrip(this http1ClientConn cc, ж<Request> Ꮡreq) => http_package.RoundTrip⁔(cc, Ꮡreq);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error Close(this http1ClientConn cc) => http_package.Close⁔(cc);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error Err(this http1ClientConn cc) => http_package.Err⁔(cc);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static nint Available(this http1ClientConn cc) => http_package.Available⁔(cc);
@@ -1297,9 +1297,9 @@ partial class httpᴛhttp2ClientConn {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void forceCloseConn(this ref http2ClientConn cc) => http_package.forceCloseConn⁔(ref cc);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void closeIfIdle(this ж<http2ClientConn> Ꮡcc) => http_package.closeIfIdle⁔(Ꮡcc);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static bool isDoNotReuseAndIdle(this ж<http2ClientConn> Ꮡcc) => http_package.isDoNotReuseAndIdle⁔(Ꮡcc);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static error Shutdown(this ж<http2ClientConn> Ꮡcc, context.Context ctx) => http_package.Shutdown⁔(Ꮡcc, ctx);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static error Shutdown(this ж<http2ClientConn> Ꮡcc, context.Context ctx) => http_package.Shutdown⁔(Ꮡcc, ctx);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error sendGoAway(this ж<http2ClientConn> Ꮡcc) => http_package.sendGoAway⁔(Ꮡcc);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void goAwayAndClose(this ж<http2ClientConn> Ꮡcc, http2ErrCode code) => http_package.goAwayAndClose⁔(Ꮡcc, code);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static void goAwayAndClose(this ж<http2ClientConn> Ꮡcc, http2ErrCode code) => http_package.goAwayAndClose⁔(Ꮡcc, code);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void closeForError(this ж<http2ClientConn> Ꮡcc, error err) => http_package.closeForError⁔(Ꮡcc, err);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static error Close(this ж<http2ClientConn> Ꮡcc) => http_package.Close⁔(Ꮡcc);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void closeForLostPing(this ж<http2ClientConn> Ꮡcc) => http_package.closeForLostPing⁔(Ꮡcc);
@@ -1307,7 +1307,7 @@ partial class httpᴛhttp2ClientConn {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void decrStreamReservations(this ж<http2ClientConn> Ꮡcc) => http_package.decrStreamReservations⁔(Ꮡcc);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void decrStreamReservationsLocked(this ref http2ClientConn cc) => http_package.decrStreamReservationsLocked⁔(ref cc);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (ж<Response>, error) RoundTrip(this ж<http2ClientConn> Ꮡcc, ж<Request> Ꮡreq) => http_package.RoundTrip⁔(Ꮡcc, Ꮡreq);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (ж<Response>, error) roundTrip(this ж<http2ClientConn> Ꮡcc, ж<Request> Ꮡreq, Action<ж<http2clientStream>> streamf) => http_package.roundTrip⁔(Ꮡcc, Ꮡreq, streamf);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static (ж<Response>, error) roundTrip(this ж<http2ClientConn> Ꮡcc, ж<Request> Ꮡreq, Action<ж<http2clientStream>> streamf) => http_package.roundTrip⁔(Ꮡcc, Ꮡreq, streamf);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error awaitOpenSlotForStreamLocked(this ref http2ClientConn cc, ж<http2clientStream> Ꮡcs) => http_package.awaitOpenSlotForStreamLocked⁔(ref cc, Ꮡcs);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error writeHeaders(this ref http2ClientConn cc, uint32 streamID, bool endStream, nint maxFrameSize, slice<byte> hdrs) => http_package.writeHeaders⁔(ref cc, streamID, endStream, maxFrameSize, hdrs);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (slice<byte>, error) encodeTrailers(this ref http2ClientConn cc, Header trailer) => http_package.encodeTrailers⁔(ref cc, trailer);
@@ -1316,7 +1316,7 @@ partial class httpᴛhttp2ClientConn {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void forgetStreamID(this ж<http2ClientConn> Ꮡcc, uint32 id) => http_package.forgetStreamID⁔(Ꮡcc, id);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void readLoop(this ж<http2ClientConn> Ꮡcc) => http_package.readLoop⁔(Ꮡcc);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void countReadFrameError(this ref http2ClientConn cc, error err) => http_package.countReadFrameError⁔(ref cc, err);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static error Ping(this ж<http2ClientConn> Ꮡcc, context.Context ctx) => http_package.Ping⁔(Ꮡcc, ctx);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static error Ping(this ж<http2ClientConn> Ꮡcc, context.Context ctx) => http_package.Ping⁔(Ꮡcc, ctx);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void writeStreamReset(this ж<http2ClientConn> Ꮡcc, uint32 streamID, http2ErrCode code, bool ping, error err) => http_package.writeStreamReset⁔(Ꮡcc, streamID, code, ping, err);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void logf(this ref http2ClientConn cc, @string format, params ꓸꓸꓸany argsʗp) => http_package.logf⁔(ref cc, format, argsʗp);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void vlogf(this ref http2ClientConn cc, @string format, params ꓸꓸꓸany argsʗp) => http_package.vlogf⁔(ref cc, format, argsʗp);
@@ -1464,7 +1464,7 @@ partial class httpᴛhttp2Transport {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static bool disableKeepAlives(this ref http2Transport t) => http_package.disableKeepAlives⁔(ref t);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static time.Duration expectContinueTimeout(this ref http2Transport t) => http_package.expectContinueTimeout⁔(ref t);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (ж<http2ClientConn>, error) NewClientConn(this ж<http2Transport> Ꮡt, net.Conn c) => http_package.NewClientConn⁔(Ꮡt, c);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (ж<http2ClientConn>, error) newClientConn(this ж<http2Transport> Ꮡt, net.Conn c, bool singleUse, Action internalStateHook) => http_package.newClientConn⁔(Ꮡt, c, singleUse, internalStateHook);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static (ж<http2ClientConn>, error) newClientConn(this ж<http2Transport> Ꮡt, net.Conn c, bool singleUse, Action internalStateHook) => http_package.newClientConn⁔(Ꮡt, c, singleUse, internalStateHook);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void vlogf(this ref http2Transport t, @string format, params ꓸꓸꓸany argsʗp) => http_package.vlogf⁔(ref t, format, argsʗp);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void logf(this ref http2Transport t, @string format, params ꓸꓸꓸany argsʗp) => http_package.logf⁔(ref t, format, argsʗp);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static time.Duration idleConnTimeout(this ref http2Transport t) => http_package.idleConnTimeout⁔(ref t);
@@ -1490,8 +1490,8 @@ partial class httpᴛhttp2chunkWriter {
 partial class httpᴛhttp2clientConnPool {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (ж<http2ClientConn>, error) GetClientConn(this ж<http2clientConnPool> Ꮡp, ж<Request> Ꮡreq, @string addr) => http_package.GetClientConn⁔(Ꮡp, Ꮡreq, addr);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (ж<http2ClientConn>, error) getClientConn(this ж<http2clientConnPool> Ꮡp, ж<Request> Ꮡreq, @string addr, bool dialOnMiss) => http_package.getClientConn⁔(Ꮡp, Ꮡreq, addr, dialOnMiss);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static ж<http2dialCall> getStartDialLocked(this ж<http2clientConnPool> Ꮡp, context.Context ctx, @string addr) => http_package.getStartDialLocked⁔(Ꮡp, ctx, addr);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (bool used, error err) addConnIfNeeded(this ж<http2clientConnPool> Ꮡp, @string key, ж<http2Transport> Ꮡt, net.Conn c) => http_package.addConnIfNeeded⁔(Ꮡp, key, Ꮡt, c);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static ж<http2dialCall> getStartDialLocked(this ж<http2clientConnPool> Ꮡp, context.Context ctx, @string addr) => http_package.getStartDialLocked⁔(Ꮡp, ctx, addr);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static (bool used, error err) addConnIfNeeded(this ж<http2clientConnPool> Ꮡp, @string key, ж<http2Transport> Ꮡt, net.Conn c) => http_package.addConnIfNeeded⁔(Ꮡp, key, Ꮡt, c);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void addConnLocked(this ref http2clientConnPool p, @string key, ж<http2ClientConn> Ꮡcc) => http_package.addConnLocked⁔(ref p, key, Ꮡcc);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void MarkDead(this ж<http2clientConnPool> Ꮡp, ж<http2ClientConn> Ꮡcc) => http_package.MarkDead⁔(Ꮡp, Ꮡcc);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void closeIdleConnections(this ж<http2clientConnPool> Ꮡp) => http_package.closeIdleConnections⁔(Ꮡp);
@@ -1521,7 +1521,7 @@ partial class httpᴛhttp2clientStream {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void abortStream(this ж<http2clientStream> Ꮡcs, error err) => http_package.abortStream⁔(Ꮡcs, err);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void abortStreamLocked(this ж<http2clientStream> Ꮡcs, error err) => http_package.abortStreamLocked⁔(Ꮡcs, err);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void abortRequestBodyWrite(this ж<http2clientStream> Ꮡcs) => http_package.abortRequestBodyWrite⁔(Ꮡcs);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void closeReqBodyLocked(this ж<http2clientStream> Ꮡcs) => http_package.closeReqBodyLocked⁔(Ꮡcs);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static void closeReqBodyLocked(this ж<http2clientStream> Ꮡcs) => http_package.closeReqBodyLocked⁔(Ꮡcs);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void doRequest(this ж<http2clientStream> Ꮡcs, ж<Request> Ꮡreq, Action<ж<http2clientStream>> streamf) => http_package.doRequest⁔(Ꮡcs, Ꮡreq, streamf);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error /*err*/ writeRequest(this ж<http2clientStream> Ꮡcs, ж<Request> Ꮡreq, Action<ж<http2clientStream>> streamf) => http_package.writeRequest⁔(Ꮡcs, Ꮡreq, streamf);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error encodeAndWriteHeaders(this ж<http2clientStream> Ꮡcs, ж<Request> Ꮡreq) => http_package.encodeAndWriteHeaders⁔(Ꮡcs, Ꮡreq);
@@ -1696,7 +1696,7 @@ partial class httpᴛhttp2responseWriter {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error EnableFullDuplex(this ref http2responseWriter w) => http_package.EnableFullDuplex⁔(ref w);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void Flush(this ref http2responseWriter w) => http_package.Flush⁔(ref w);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error FlushError(this ref http2responseWriter w) => http_package.FlushError⁔(ref w);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static /*<-*/channel<bool> CloseNotify(this ref http2responseWriter w) => http_package.CloseNotify⁔(ref w);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static /*<-*/channel<bool> CloseNotify(this ref http2responseWriter w) => http_package.CloseNotify⁔(ref w);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static Header Header(this ref http2responseWriter w) => http_package.Header⁔(ref w);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void WriteHeader(this ref http2responseWriter w, nint code) => http_package.WriteHeader⁔(ref w, code);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint n, error err) Write(this ref http2responseWriter w, slice<byte> p) => http_package.Write⁔(ref w, p);
@@ -1739,18 +1739,18 @@ partial class httpᴛhttp2serverConn {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void closeAllStreamsOnConnClose(this ж<http2serverConn> Ꮡsc) => http_package.closeAllStreamsOnConnClose⁔(Ꮡsc);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void stopShutdownTimer(this ref http2serverConn sc) => http_package.stopShutdownTimer⁔(ref sc);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void notePanic(this ж<http2serverConn> Ꮡsc) => http_package.notePanic⁔(Ꮡsc);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void serve(this ж<http2serverConn> Ꮡsc, http2http2Config conf) => http_package.serve⁔(Ꮡsc, conf);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static void serve(this ж<http2serverConn> Ꮡsc, http2http2Config conf) => http_package.serve⁔(Ꮡsc, conf);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void handlePingTimer(this ж<http2serverConn> Ꮡsc, time.Time lastFrameReadTime) => http_package.handlePingTimer⁔(Ꮡsc, lastFrameReadTime);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void onSettingsTimer(this ref http2serverConn sc) => http_package.onSettingsTimer⁔(ref sc);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void onIdleTimer(this ref http2serverConn sc) => http_package.onIdleTimer⁔(ref sc);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void onReadIdleTimer(this ref http2serverConn sc) => http_package.onReadIdleTimer⁔(ref sc);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void onShutdownTimer(this ref http2serverConn sc) => http_package.onShutdownTimer⁔(ref sc);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void sendServeMsg(this ref http2serverConn sc, any msg) => http_package.sendServeMsg⁔(ref sc, msg);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error readPreface(this ж<http2serverConn> Ꮡsc) => http_package.readPreface⁔(Ꮡsc);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static error readPreface(this ж<http2serverConn> Ꮡsc) => http_package.readPreface⁔(Ꮡsc);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error writeDataFromHandler(this ref http2serverConn sc, ж<http2stream> Ꮡstream, slice<byte> data, bool endStream) => http_package.writeDataFromHandler⁔(ref sc, Ꮡstream, data, endStream);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error writeFrameFromHandler(this ref http2serverConn sc, http2FrameWriteRequest wr) => http_package.writeFrameFromHandler⁔(ref sc, wr);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void writeFrame(this ж<http2serverConn> Ꮡsc, http2FrameWriteRequest wr) => http_package.writeFrame⁔(Ꮡsc, wr);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void startFrameWrite(this ж<http2serverConn> Ꮡsc, http2FrameWriteRequest wr) => http_package.startFrameWrite⁔(Ꮡsc, wr);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static void startFrameWrite(this ж<http2serverConn> Ꮡsc, http2FrameWriteRequest wr) => http_package.startFrameWrite⁔(Ꮡsc, wr);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void wroteFrame(this ж<http2serverConn> Ꮡsc, http2frameWriteResult res) => http_package.wroteFrame⁔(Ꮡsc, res);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void scheduleFrameWrite(this ж<http2serverConn> Ꮡsc) => http_package.scheduleFrameWrite⁔(Ꮡsc);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void startGracefulShutdown(this ж<http2serverConn> Ꮡsc) => http_package.startGracefulShutdown⁔(Ꮡsc);
@@ -1770,15 +1770,15 @@ partial class httpᴛhttp2serverConn {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error processData(this ж<http2serverConn> Ꮡsc, ж<http2DataFrame> Ꮡf) => http_package.processData⁔(Ꮡsc, Ꮡf);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error processGoAway(this ж<http2serverConn> Ꮡsc, ж<http2GoAwayFrame> Ꮡf) => http_package.processGoAway⁔(Ꮡsc, Ꮡf);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error processHeaders(this ж<http2serverConn> Ꮡsc, ж<http2MetaHeadersFrame> Ꮡf) => http_package.processHeaders⁔(Ꮡsc, Ꮡf);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void upgradeRequest(this ж<http2serverConn> Ꮡsc, ж<Request> Ꮡreq) => http_package.upgradeRequest⁔(Ꮡsc, Ꮡreq);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static void upgradeRequest(this ж<http2serverConn> Ꮡsc, ж<Request> Ꮡreq) => http_package.upgradeRequest⁔(Ꮡsc, Ꮡreq);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error checkPriority(this ж<http2serverConn> Ꮡsc, uint32 streamID, http2PriorityParam p) => http_package.checkPriority⁔(Ꮡsc, streamID, p);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error processPriority(this ж<http2serverConn> Ꮡsc, ж<http2PriorityFrame> Ꮡf) => http_package.processPriority⁔(Ꮡsc, Ꮡf);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static ж<http2stream> newStream(this ж<http2serverConn> Ꮡsc, uint32 id, uint32 pusherID, http2streamState state) => http_package.newStream⁔(Ꮡsc, id, pusherID, state);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (ж<http2responseWriter>, ж<Request>, error) newWriterAndRequest(this ж<http2serverConn> Ꮡsc, ж<http2stream> Ꮡst, ж<http2MetaHeadersFrame> Ꮡf) => http_package.newWriterAndRequest⁔(Ꮡsc, Ꮡst, Ꮡf);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (ж<http2responseWriter>, ж<Request>, error) newWriterAndRequestNoBody(this ж<http2serverConn> Ꮡsc, ж<http2stream> Ꮡst, httpcommon.ServerRequestParam rp) => http_package.newWriterAndRequestNoBody⁔(Ꮡsc, Ꮡst, rp);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static ж<http2responseWriter> newResponseWriter(this ж<http2serverConn> Ꮡsc, ж<http2stream> Ꮡst, ж<Request> Ꮡreq) => http_package.newResponseWriter⁔(Ꮡsc, Ꮡst, Ꮡreq);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error scheduleHandler(this ж<http2serverConn> Ꮡsc, ж<http2stream> Ꮡst, ж<http2responseWriter> Ꮡrw, ж<Request> Ꮡreq, Action<ResponseWriter, ж<Request>> handler) => http_package.scheduleHandler⁔(Ꮡsc, Ꮡst, Ꮡrw, Ꮡreq, handler);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void handlerDone(this ж<http2serverConn> Ꮡsc) => http_package.handlerDone⁔(Ꮡsc);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static error scheduleHandler(this ж<http2serverConn> Ꮡsc, ж<http2stream> Ꮡst, ж<http2responseWriter> Ꮡrw, ж<Request> Ꮡreq, Action<ResponseWriter, ж<Request>> handler) => http_package.scheduleHandler⁔(Ꮡsc, Ꮡst, Ꮡrw, Ꮡreq, handler);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static void handlerDone(this ж<http2serverConn> Ꮡsc) => http_package.handlerDone⁔(Ꮡsc);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void runHandler(this ж<http2serverConn> Ꮡsc, ж<http2responseWriter> Ꮡrw, ж<Request> Ꮡreq, Action<ResponseWriter, ж<Request>> handler) => http_package.runHandler⁔(Ꮡsc, Ꮡrw, Ꮡreq, handler);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error writeHeaders(this ref http2serverConn sc, ж<http2stream> Ꮡst, ж<http2writeResHeaders> ᏑheaderData) => http_package.writeHeaders⁔(ref sc, Ꮡst, ᏑheaderData);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void write100ContinueHeaders(this ref http2serverConn sc, ж<http2stream> Ꮡst) => http_package.write100ContinueHeaders⁔(ref sc, Ꮡst);
@@ -1954,7 +1954,7 @@ partial class httpᴛpattern {
 }
 partial class httpᴛpersistConn {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static bool shouldRetryRequest(this ж<persistConn> Ꮡpc, ж<Request> Ꮡreq, error err) => http_package.shouldRetryRequest⁔(Ꮡpc, Ꮡreq, err);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error addTLS(this ref persistConn pconn, context.Context ctx, @string name, bool onlyH1, ж<httptrace.ClientTrace> Ꮡtrace) => http_package.addTLS⁔(ref pconn, ctx, name, onlyH1, Ꮡtrace);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static error addTLS(this ref persistConn pconn, context.Context ctx, @string name, bool onlyH1, ж<httptrace.ClientTrace> Ꮡtrace) => http_package.addTLS⁔(ref pconn, ctx, name, onlyH1, Ꮡtrace);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static int64 maxHeaderResponseSize(this ref persistConn pc) => http_package.maxHeaderResponseSize⁔(ref pc);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint n, error err) Read(this ref persistConn pc, slice<byte> p) => http_package.Read⁔(ref pc, p);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static bool isBroken(this ж<persistConn> Ꮡpc) => http_package.isBroken⁔(Ꮡpc);
@@ -2063,7 +2063,7 @@ partial class httpᴛsocksConn {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static net.Addr BoundAddr(this ж<socksConn> Ꮡc) => http_package.BoundAddr⁔(Ꮡc);
 }
 partial class httpᴛsocksDialer {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (net.Addr, error ctxErr) connect(this ж<socksDialer> Ꮡd, context.Context ctx, net.Conn c, @string address) => http_package.connect⁔(Ꮡd, ctx, c, address);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static (net.Addr, error ctxErr) connect(this ж<socksDialer> Ꮡd, context.Context ctx, net.Conn c, @string address) => http_package.connect⁔(Ꮡd, ctx, c, address);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (net.Conn, error) DialContext(this ж<socksDialer> Ꮡd, context.Context ctx, @string network, @string address) => http_package.DialContext⁔(Ꮡd, ctx, network, address);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (net.Addr, error) DialWithConn(this ж<socksDialer> Ꮡd, context.Context ctx, net.Conn c, @string network, @string address) => http_package.DialWithConn⁔(Ꮡd, ctx, c, network, address);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (net.Conn, error) Dial(this ж<socksDialer> Ꮡd, @string network, @string address) => http_package.Dial⁔(Ꮡd, network, address);
@@ -2093,7 +2093,7 @@ partial class httpᴛtimeoutError {
 }
 partial class httpᴛtimeoutHandler {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string errorBody(this ref timeoutHandler h) => http_package.errorBody⁔(ref h);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void ServeHTTP(this ж<timeoutHandler> Ꮡh, ResponseWriter w, ж<Request> Ꮡr) => http_package.ServeHTTP⁔(Ꮡh, w, Ꮡr);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static void ServeHTTP(this ж<timeoutHandler> Ꮡh, ResponseWriter w, ж<Request> Ꮡr) => http_package.ServeHTTP⁔(Ꮡh, w, Ꮡr);
 }
 partial class httpᴛtimeoutWriter {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error Push(this ref timeoutWriter tw, @string target, ж<PushOptions> Ꮡopts) => http_package.Push⁔(ref tw, target, Ꮡopts);
@@ -2113,7 +2113,7 @@ partial class httpᴛtransferReader {
 }
 partial class httpᴛtransferWriter {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static bool shouldSendChunkedRequestBody(this ж<transferWriter> Ꮡt) => http_package.shouldSendChunkedRequestBody⁔(Ꮡt);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void probeRequestBody(this ж<transferWriter> Ꮡt) => http_package.probeRequestBody⁔(Ꮡt);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static void probeRequestBody(this ж<transferWriter> Ꮡt) => http_package.probeRequestBody⁔(Ꮡt);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static bool shouldSendContentLength(this ref transferWriter t) => http_package.shouldSendContentLength⁔(ref t);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error writeHeader(this ref transferWriter t, io.Writer w, ж<httptrace.ClientTrace> Ꮡtrace) => http_package.writeHeader⁔(ref t, w, Ꮡtrace);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error /*err*/ writeBody(this ж<transferWriter> Ꮡt, io.Writer w) => http_package.writeBody⁔(Ꮡt, w);

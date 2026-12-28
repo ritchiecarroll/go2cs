@@ -134,6 +134,6 @@ public static partial class hand_package
 // the body's frame as the Go method.
 // <MethodForwarders>
 partial class handᴛHolder {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Name<S>(this Holder<S> h) => hand_package.Name⁔<S>(h);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static @string Name<S>(this Holder<S> h) => hand_package.Name⁔<S>(h);
 }
 // </MethodForwarders>
