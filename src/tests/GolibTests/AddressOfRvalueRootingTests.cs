@@ -97,6 +97,49 @@ public class AddressOfRvalueRootingTests
         return dies;
     }
 
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static WeakReference StorageOf(ж<array<byte>> box) => new(box.ValueSlot.Source);
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static void Drop(ж<array<byte>> box) => box.ValueSlot = default;
+
+    // `x := new([N]byte)`: Ꮡ(new array<byte>(N)). The array's header is a struct of 16 bytes over its storage, and Windows x64 passes
+    // it by the address of a copy in this frame, which the JIT reports live until the method returns.
+    [MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.AggressiveOptimization)]
+    private static bool ArrayRvalueBoxed()
+    {
+        ж<array<byte>> box = Ꮡ(new array<byte>(100_000));
+        WeakReference weak = StorageOf(box);
+        Drop(box);
+        bool dies = Dies(weak);
+        GC.KeepAlive(box);
+        return dies;
+    }
+
+    // An escaping variable: heap(new array<byte>(N), out var Ꮡx).
+    [MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.AggressiveOptimization)]
+    private static bool ArrayRvalueEscapes()
+    {
+        heap(new array<byte>(100_000), out ж<array<byte>> box);
+        WeakReference weak = StorageOf(box);
+        Drop(box);
+        bool dies = Dies(weak);
+        GC.KeepAlive(box);
+        return dies;
+    }
+
+    // Red on Windows until 2026-12-28 (J512, Go's TestUserArenaClearsPointerBits): Ꮡ cleared its parameter by a store that the JIT
+    // dropped, since nothing read the parameter after it. Green on Linux either way, where the header comes in registers.
+    [TestMethod]
+    public void ABoxedArrayRvalueLeavesNothingInItsCallersFrame()
+    {
+        if (typeof(AddressOfRvalueRootingTests).Assembly.GetCustomAttribute<System.Diagnostics.DebuggableAttribute>() is { IsJITOptimizerDisabled: true })
+            Assert.Inconclusive("a Debug build keeps every temporary of a frame: run GolibTests with -c Release");
+
+        Assert.IsTrue(ArrayRvalueBoxed(), "the storage of the array that Ꮡ boxed is held by the frame of its caller");
+        Assert.IsTrue(ArrayRvalueEscapes(), "the storage of the array that heap boxed is held by the frame of its caller");
+    }
+
     private static Type[] LocalTypes(string frame) =>
         typeof(AddressOfRvalueRootingTests).GetMethod(frame, BindingFlags.NonPublic | BindingFlags.Static)!
             .GetMethodBody()!.LocalVariables.Select(local => local.LocalType).ToArray();
