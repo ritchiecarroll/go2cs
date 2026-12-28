@@ -213,10 +213,10 @@ internal static void main() {
         return ziʗ1[..1];
     });
     var zʗ2 = z;
-    @try("number", [GoFunc("main.func34")] () => reflect.NewAt(reflect.TypeFor<node>(), reflect.ValueOf(zʗ2.slice(0, 0, 0)).UnsafePointer()).Type());
-    @try("number int", [GoFunc("main.func35")] () => reflect.NewAt(reflect.TypeFor<nint>(), reflect.ValueOf(slice<nint>([])).UnsafePointer()).Type());
+    @try("number", [GoFunc("main.func34")] () => reflect.NewAt(reflect.TypeFor<node>(), reflect.ValueOf(zʗ2.slice(0, 0, 0)).PointerPointer()).Type());
+    @try("number int", [GoFunc("main.func35")] () => reflect.NewAt(reflect.TypeFor<nint>(), reflect.ValueOf(slice<nint>([])).PointerPointer()).Type());
     var nʗ2 = n;
-    @try("number node", [GoFunc("main.func36")] () => reflect.NewAt(reflect.TypeFor<node>(), reflect.ValueOf(nʗ2).UnsafePointer()).Type());
+    @try("number node", [GoFunc("main.func36")] () => reflect.NewAt(reflect.TypeFor<node>(), reflect.ValueOf(nʗ2).PointerPointer()).Type());
     runtime.KeepAlive(z);
 }
 
