@@ -1,6 +1,6 @@
 # Notes of the rehearsal of the union after 1.26.12.2
 
-Branch claude/c1-next-union-rehearsal, tip ac8e97dec6. In merge order: which seats meet, where, what is right. Kept by C1; the real union is COORD's.
+Branch claude/c1-next-union-rehearsal, tip 55dda2fd45. In merge order: which seats meet, where, what is right. Kept by C1; the real union is COORD's.
 
 # THE REAL UNION MAY NOT GO WITHOUT (as of 28 Dec 09:38)
 | in the union | what is wrong | cure |
@@ -189,3 +189,7 @@ Each ends with exit 0 and converts all its packages, with both. Versions: client
 - x/sys v0.51.0 with its own tests at a36cc01d53: cpu, execabs, mkmerge, mkwinsyscall validate; unix's tests do not build (CS1929 twice, J532).
 - C2 b5db9ba020 (J528) before C4 0d3a47d999 (141): a clean merge that does not compile. dynamicTypeOperations.go, packageDeclaredStructs: C2's walk has no depth, so C4's `walk(signature, 0)` becomes `walk(signature)`.
 - Five old goldens (COORD 11:57): R 6d9c271e45's records in sync/atomic/package_info.cs change EmbeddedGenericPromotion, MethodValueDerefReceiver, NilEmbeddedPointerAddress; P5 0e4150d27b (J499) changes ForeignGenericEmbedMethods and LocalDefinedPromotedMethods; NilPointerPanic was P6 73a99b3765, renewed with J518. After a merge that touches a library package_info.cs, convert ALL rows.
+- Group 15 at de834631e5: 2,515 rows, seven files changed, in ForeignGenericEmbedMethods, LocalDefinedPromotedMethods (J499) and NilPointerPanic (67); all renewed since (27debb9eba, db8d299536).
+- J524 with P6's places: a probe of 14 lines, weak pointers and cleanups on elements of an inline array and their fields, equals Go. Converter tests near J528 and 141 pass.
+- C2 452a48dd16 (154): PublicSurface.golib.txt, builtin.ArrayLiterals.cs and TypeParamArrayLiteralTests.cs take both sides; StructTypeTemplate.cs takes 154's side with `{NilArgument}` for nil in IsGivenArgument. Rows: assign and swap for CopyInto. C2 38612bf3b7 for J522: a citation only.
+- WeakPointersOfConvertedPointers 133 lines, HeaderReadBack 49, InlineArrayWholeUses 363 equal Go with J524 and J522.
