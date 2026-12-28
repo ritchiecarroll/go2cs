@@ -27,8 +27,8 @@ public static partial class GoReflect
     /// asks here first. Before, <c>reflect.New</c> of a struct field's type <c>Any</c> made a slot that refused every
     /// value, and <c>NumMethod</c> of <c>type Reader io.Reader</c>, read from a field, was 0.
     /// <para>
-    /// A carrier that names no stored type is one of an earlier release, which does not say whether it stands for the
-    /// empty interface. It is left as it is, and refuses values by name as it did.
+    /// A carrier that names no stored type is one of an earlier release. What its package says elsewhere is asked then
+    /// (GoReflect.EarlierCarriers.cs); one of which it says nothing is left as it is, and refuses values by name.
     /// </para>
     /// </remarks>
     [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("AOT", "IL3050", Justification = "Only the arguments that are carriers change, and those are reference types, whose code is shared.")]
@@ -40,7 +40,7 @@ public static partial class GoReflect
 
         Type found = s_storedTypes.GetOrAdd(t, static type =>
         {
-            if (type.IsInterface && goLocalNameOf(type)?.Stored is { } stored)
+            if (type.IsInterface && goLocalNameOf(type) is { } carrier && (carrier.Stored ?? earlierStoredTypeOf(type)) is { } stored)
                 return stored;
 
             if (!type.IsConstructedGenericType)
