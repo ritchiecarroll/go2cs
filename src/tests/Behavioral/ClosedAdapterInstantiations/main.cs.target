@@ -200,8 +200,8 @@ internal static void main() {
     showEnds<nint>(new bothжendsᴛ2(Ꮡ(new both<nint, nint>(1, 2))));
     showEnds<@string>(new bothжends(Ꮡ(new both<@string, @string>("k", "v"))));
 
-    boxlib.Tagged<nint> ti = new boxlib_SameᴠTaggedᴛ2(new boxlib.Same<nint, nint>(S: "t1"));
-    boxlib.Tagged<bool> tb = new boxlib_SameᴠTagged(new boxlib.Same<@string, bool>(S: "t2"));
+    boxlib.Tagged<nint> ti = new boxlib_SameᴠTagged<nint, nint, nint>(new boxlib.Same<nint, nint>(S: "t1"));
+    boxlib.Tagged<bool> tb = new boxlib_SameᴠTagged<@string, bool, bool>(new boxlib.Same<@string, bool>(S: "t2"));
     fmt.Println(ti.Tag(), tb.Tag());
 
     boxlib.Getter<slice<nint>> gi = new boxlib.Ints(V: [1, 2]);
