@@ -81,6 +81,8 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+# The build takes the packages of this system, and without the variable those of Windows on any host.
+if (-not $env:GoTargetOS) { $env:GoTargetOS = $Goos }
 $behavioral = $PSScriptRoot
 $src = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 $fullArms = @('jit', 'native')
@@ -163,7 +165,7 @@ function Get-Summary([object[]] $Plan, [object[]] $Rows, [bool] $WantProof) {
         else { "FAILED: without the keep marks $(if ($red) { "$($red.State) $($red.Detail)" } else { 'no reading' }), with them $(if ($grn) { "$($grn.State) $($grn.Detail)" } else { 'no reading' })" }
     }
 
-    $ok = $trim.Count -eq 0 -and $unread.Count -eq 0 -and $missing.Count -eq 0 -and $run.Count -gt 0 -and -not $proof.StartsWith('FAILED')
+    $ok = $trim.Count -eq 0 -and $unread.Count -eq 0 -and $missing.Count -eq 0 -and ($green['jit'] + $green['native']) -gt 0 -and -not $proof.StartsWith('FAILED')
     $skipped = @($Plan | Where-Object { $_.Skip })
     $lines = @(
         "$(if ($ok) { 'PASS' } else { 'NOT PASSED' }): $($run.Count) programs to run; green with ${modeName}: $($green['jit']) jit, $($green['native']) native"
@@ -196,6 +198,7 @@ if ($SelfTest) {
     Check 'an empty plan is not green' @() @() $false $false 'NOT PASSED'
     Check 'red in the trim, green with the packages whole: the trim' (Plan 'A') @($g[0], (Row 'A' 'native' 'RED' 'stdout'), (Row 'A' 'native-whole' 'GREEN')) $false $false 'TRIM         A native: stdout'
     Check 'red in both: not the trim, and listed' (Plan 'A') @($g[0], (Row 'A' 'native' 'RED' 'stdout'), (Row 'A' 'native-whole' 'RED')) $false $true 'NOT THE TRIM A native: stdout'
+    Check 'nothing green is not a pass: the build itself is wrong' (Plan 'A') @('jit', 'jit-whole', 'native', 'native-whole' | ForEach-Object { Row 'A' $_ 'RED' 'exit 2' }) $false $false 'NOT PASSED'
     Check 'red with no reading of the packages whole is not measured' (Plan 'A') @($g[0], (Row 'A' 'native' 'RED' 'stdout')) $false $false 'NOT MEASURED A native: RED'
     Check 'a publish with the packages whole that timed out answers nothing' (Plan 'A') @($g[0], (Row 'A' 'native' 'RED' 'x'), (Row 'A' 'native-whole' 'TIMEOUT')) $false $false 'NOT MEASURED A native: RED'
     Check 'a timeout is not measured' (Plan 'A') @($g[0], (Row 'A' 'native' 'TIMEOUT' 'publish')) $false $false 'NOT MEASURED A native: TIMEOUT publish'
