@@ -2231,6 +2231,22 @@ A publish that is not a single file never makes a composite image, so it is not 
      unixpacket does not exist on darwin or windows. Residual, stated: the socket path is now 63 bytes plus TMPDIR
      against Go's 42, so a linux TMPDIR of 45 to 65 bytes still skips that one test where Go passes. -->
 
+## A plain publish after a composite ReadyToRun publish gives a program that does not start
+
+If you publish a program with `-p:PublishReadyToRunComposite=true`, and then publish the same project again without that
+switch, the second publish reports success, but its program ends at once, without a message, with exit code `0xC0000602`
+(shown as `-1073740286`) on Windows. The .NET SDK takes an assembly that the composite publish left in `obj`, and that
+assembly works only together with the composite image. This is a fault of the .NET SDK, and a C# program without go2cs
+has it too.
+
+**To avoid it**, delete the project's `obj` folder between the two publishes. The other order, a plain publish and then a
+composite one, works.
+<!-- 2026-12-28 (R, from G's reading of J457, 20261228T013418Z-G): G measured it on a converted program and on a C# one,
+     Windows, .NET SDK 10.0.400. R again, a one-line C# console program, win-x64, self-contained, net10.0, .NET SDK 11.0.101:
+     plain, composite, plain: the last ends with -1073740286; after deleting obj, the same publish prints its line.
+     Of all the published files only the program's own dll differs from the clean publish's, and it is byte for byte the
+     composite publish's. Not measured: Linux and macOS. Not reported to the .NET SDK. -->
+
 ## A conversion keeps a Go build cache of its own
 
 <!-- Measured 2026-11-20 on linux/amd64, go1.26.11, converter 47ce71a520, github.com/yuin/goldmark v1.7.13 with
