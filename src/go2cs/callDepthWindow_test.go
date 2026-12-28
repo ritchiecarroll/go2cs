@@ -606,6 +606,26 @@ func callsLocateAll(ls []locator) (out int) {
 	return out
 }
 
+type placer interface{ place() int }
+
+type byAlias struct{}
+
+type aliasOfPointer = *byAlias
+
+func (aliasOfPointer) place() (out int) {
+	for i := 0; i < 2; i++ {
+		out += at(3)
+	}
+	return out
+}
+
+func placeAll(ps []placer) (out int) {
+	for _, p := range ps {
+		out += p.place()
+	}
+	return out
+}
+
 var literals = []func(string) int{func(s string) int {
 	_, _, line, _ := runtime.Caller(2)
 	return line + len(s)
@@ -670,6 +690,7 @@ func TestRuntimeCallerWindowFollowsDynamicCalls(t *testing.T) {
 		"locate":         true,
 		"locateAll":      true, // reaches locate through an interface
 		"callsLocateAll": false,
+		"placeAll":       true, // the same, and the method's receiver is an alias of a pointer type
 
 		"runLiterals":      true, // reaches a func literal through a function value
 		"callsRunLiterals": false,

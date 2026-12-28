@@ -1598,7 +1598,7 @@ func implementsInterface(method *types.Func, iface types.Type) bool {
 
 	recv := method.Type().(*types.Signature).Recv().Type()
 
-	if pointer, ok := recv.(*types.Pointer); ok {
+	if pointer, ok := types.Unalias(recv).(*types.Pointer); ok {
 		recv = pointer.Elem()
 	}
 
