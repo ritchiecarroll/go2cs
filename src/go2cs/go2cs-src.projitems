@@ -1219,6 +1219,8 @@
     <None Include="$(MSBuildThisFileDirectory)typeSpecTrailingComment_test.go" />
     <None Include="$(MSBuildThisFileDirectory)typeSwitchNamedFuncCase_test.go" />
     <None Include="$(MSBuildThisFileDirectory)uint8SliceLiteralConversion_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)uintptrEscapesCalls.go" />
+    <None Include="$(MSBuildThisFileDirectory)uintptrEscapesCalls_test.go" />
     <None Include="$(MSBuildThisFileDirectory)uniformLineEndings_test.go" />
     <None Include="$(MSBuildThisFileDirectory)unsafePointerWordRead_test.go" />
     <None Include="$(MSBuildThisFileDirectory)untypedConstAnalysisOperations.go" />

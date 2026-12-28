@@ -10671,3 +10671,47 @@ A pointer to a named struct builds, and so does the assignment `h.k, h.v = 1, 2`
 `for k, v := range xs { h.k, h.v = k, v }`.
 <!-- 2026-12-26 (P5, J394, found by the reviewer of claude/p5-jan-tuple-call-order). The select form was found with the cure.
      Built with 1.26.11.1 and with master 41428c7ddc's converter. Guard: behavioral row UnnamedStructTargets. -->
+
+## <a id="on-windows-a-buffer-passed-to-proc-call-can-move-during-the-call"></a>On Windows, a buffer passed to a function through `Proc.Call` can move during the call {#on-windows-a-buffer-passed-to-proc-call-can-move-during-the-call}
+
+**Symptom.** With go2cs 1.26.12.2 or earlier, a program calls a Windows function through `(*syscall.LazyProc).Call` or
+`(*syscall.Proc).Call`, or through the same methods of `golang.org/x/sys/windows`, and passes the address of a Go variable or of an
+element of a slice:
+
+```go
+buf := make([]byte, 64)
+var n uint32
+readFile.Call(h, uintptr(unsafe.Pointer(&buf[0])), 64, uintptr(unsafe.Pointer(&n)), 0)
+```
+
+If a garbage collection moved `buf` while the function ran, Windows wrote to the place where `buf` had been. `buf` and `n` kept their
+old values, the bytes landed in memory that another value may use by then, and the program could crash later. Nothing reported it. A
+function that returns at once leaves little time for that; one that waits, as `ReadFile` on a pipe does, leaves much.
+
+The same held on every system for a function of your own, or of a module, that is marked `//go:uintptrescapes`.
+`syscall.Syscall`, `syscall.SyscallN` and the functions of the standard library that call them kept the buffer in place.
+
+**Cause.** go2cs keeps memory in place for as long as the pointer to it lives, and here nothing kept the pointer after its number was
+taken. Go promises to, for each function with that mark, and these methods have it.
+
+**Fixed in a release after 1.26.12.2.** The pointer lives until the call returns, for each function that is marked so, on every system,
+also in a call that `defer` or `go` starts, in a `case` label, and in the initial value of a package variable. On an older release,
+give each pointer a name, and keep it alive after the call:
+
+```go
+b, pn := &buf[0], &n
+readFile.Call(h, uintptr(unsafe.Pointer(b)), 64, uintptr(unsafe.Pointer(pn)), 0)
+runtime.KeepAlive(b)
+runtime.KeepAlive(pn)
+```
+
+`runtime.KeepAlive(buf)` is not enough: it keeps the bytes alive, not in their place. For a call that `defer` or `go` starts, put these
+lines into a function and defer or start that.
+
+Tracked in [#218](https://github.com/ritchiecarroll/go2cs/issues/218).
+<!-- 2026-12-28 (P5, J517). The box of the pointer was a temporary, and the number is no root for the collector. Measured on linux/amd64 in
+     Release with the published 1.26.12.2 beside go run at 1.26.12, with functions marked //go:uintptrescapes that collect garbage and
+     then write through the number: the first six forms lost the write and the program ended with a segmentation fault. In Debug the
+     temporaries live to the end of the method, and nothing was lost. On a hosted Windows machine (run 52244449565), row
+     WindowsProcCallBuffers, whose ReadFile waits on a pipe through (*LazyProc).Call, did not print what Go prints before the cure.
+     Guards: behavioral rows UintptrEscapesArguments and WindowsProcCallBuffers. -->

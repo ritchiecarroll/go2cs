@@ -54,7 +54,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AA8kgoKCpoK4ooKUgoKmpqiigqialqKCqIKCAAcQloKCpoKmlKKAkqaC1oKUgoKUgoKUgoKUgrKUgoKmgoKmgoKUgoKClIKClIKClIKSlIKUlIKCgpSUgpKSkoKUgoKCgpSClIKCgpSCgoKCgoKClJKCgqY=", "90-90:1;161-164:1;190-194:2", "", "168=Invoke/1/1/3;200=Invoke/1/1/4", "173:27,179:21", "88:42,89:9")]
+[assembly: GoPositionMap("main.go", "main.cs", "AA8kgoKCpoK4ooKUgoKmpqiigqialqKCqIKCAAcQloKCpoKmlpSQpJS2gpSkpKaUpqaigJLmggAJBoKUgqKUgqKUgsKUgvKUgqKmgqLGgqKUgoKilIKClIKClILSlILElIKCgIKhppSCkqKygpKClIKCksSUgoKSgpSC1IKCgpSCgqKioqKilJKCoqaUgpQ=", "118-118:1;189-194:1;227-231:2", "", "243=Invoke/1/1/5;307=Invoke/1/1/4", "247:27,247:29,251:27,251:29,254:27,254:29,272:21,272:23", "121:42,122:9")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -73,6 +73,14 @@ public static partial class main_package
     internal partial struct proc {}
     [GoBoxViews] [GoValueClone("@in")] internal partial struct Δrecord {}
     // </TypeAccessibility>
+
+    // Go initializes the packages of a program, then runs main. This program's packages initialize from
+    // ᴛᴛinit (package_init.cs), which the entry point runs before main, outside every
+    // module initializer. Registering it here, first, tells the imported packages that it will.
+
+    // <PackageInitializers>
+    [GoInit] internal static void initᴛᴛprogram() => builtin.initProgram(ᴛᴛinit);
+    // </PackageInitializers>
 
     // Go initializes an imported package before the importing package, for every import
     // form - not only the blank one. .NET would never load an assembly nothing has touched

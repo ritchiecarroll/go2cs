@@ -48,7 +48,9 @@ internal static void pointerParameters(ж<syscall.LazyProc> enumSystemLocalesW, 
 
     var p = Ꮡ(new pair(1, 2));
     [GoFunc("pointerParameters.func2")] void each(uintptr cb, @unsafe.Pointer arg) {
-        enumTimeFormatsEx.Call(cb, 0, 0, (uintptr)arg);
+        var ᴋ0 = arg;
+        enumTimeFormatsEx.Call(cb, 0, 0, (uintptr)ᴋ0);
+        System.GC.KeepAlive(ᴋ0);
     }
     var pʗ1 = p;
     each(syscall.NewCallback([GoFunc("pointerParameters.func3")] uintptr (ж<uint16> format, ж<pair> q) => {

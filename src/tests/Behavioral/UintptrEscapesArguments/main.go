@@ -86,6 +86,34 @@ func fresh() []int64 {
 
 func value() uintptr { return 100 }
 
+//go:uintptrescapes
+func pair(dst, value uintptr) (uintptr, string) { return write(dst, value), "pair" }
+
+var early, late = fresh(), fresh()
+
+var earlyValue = call(uintptr(unsafe.Pointer(&early[1])), 34)
+
+var lateValue, lateText = pair(uintptr(unsafe.Pointer(&late[2])), 35)
+
+// label calls in its case labels, which no statement stands before or after.
+func label(n uintptr, s []int64) string {
+	switch {
+	case n == 0:
+		return "zero"
+	case call(uintptr(unsafe.Pointer(&s[0])), 36) == n:
+		return "first"
+	case n > 36 && call(uintptr(unsafe.Pointer(&s[1])), 37) == n:
+		return "second"
+	}
+
+	switch n {
+	case call(uintptr(unsafe.Pointer(&s[2])), 38), call(uintptr(unsafe.Pointer(&s[3])), 39):
+		return "third"
+	}
+
+	return "none"
+}
+
 func result(p *proc, s []int64) (n uintptr, err error) {
 	defer func() { recover() }()
 	return p.Call(uintptr(unsafe.Pointer(&s[2])), 14)
@@ -161,8 +189,17 @@ func main() {
 	func() {
 		defer tell(uintptr(unsafe.Pointer(&s[1])), value())
 		defer p.Call(uintptr(unsafe.Pointer(&s[2])), 28, uintptr(unsafe.Pointer(&s[3])), 29)
+		first := unsafe.Pointer(&s[0])
+		defer tell(uintptr(unsafe.Pointer((uintptr(first)+7)&^7)), value())
 	}()
 	fmt.Println("deferred", s)
+
+	s = fresh()
+	third := unsafe.Pointer(&s[2])
+	if s[0] == 1 || call(uintptr(unsafe.Pointer(uintptr(third)+value()-92)), 31) == 31 {
+		tell(uintptr(unsafe.Pointer((uintptr(third)-1)&^7)), 32)
+	}
+	fmt.Println("arithmetic", s)
 
 	s = fresh()
 	done := make(chan bool)
@@ -192,6 +229,11 @@ func main() {
 		p.Call(uintptr(unsafe.Pointer(&s[1])), 27)
 		fmt.Println("in a function literal", s)
 	}()
+
+	fmt.Println("package variables", early, earlyValue, late, lateValue, lateText)
+
+	s = fresh()
+	fmt.Println("case labels", label(0, s), label(36, s), label(37, s), label(39, s), label(40, s), s)
 
 	fmt.Println("calls", p.calls)
 }

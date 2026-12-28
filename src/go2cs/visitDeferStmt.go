@@ -152,6 +152,11 @@ func (v *Visitor) visitDeferStmt(deferStmt *ast.DeferStmt) {
 		if paramCount > 0 && v.slotDeferredCall(deferStmt.Call) {
 			renderLambdaParams = true
 		}
+
+		// A call that keeps its pointer arguments alive keeps them in the thunk (heldByThunk).
+		if v.thunkHoldsPointers(deferStmt.Call) {
+			renderLambdaParams = true
+		}
 	}
 
 	// A VALUE-receiver method callee has no C# method group to pass: every Go named type emits a C#
@@ -532,6 +537,7 @@ func (v *Visitor) visitDeferStmt(deferStmt *ast.DeferStmt) {
 
 			result.WriteString(" => ")
 			result.WriteString(v.thunkBodySentinel())
+			callExpr = v.heldByThunk(callExpr)
 		} else {
 			// A matching-arity pointer-receiver method group has the same CS1113 as the
 			// nullary form (see above) — bind the BOX overload here too. A method WITH results

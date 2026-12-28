@@ -191,10 +191,8 @@ func (v *Visitor) visitStmt(stmt ast.Stmt, contexts []StmtContext) {
 	// (measured in internal/concurrent's emission: still correct by liveness, since a use on any
 	// path after the call keeps the local live at it, but placed by accident, and a body with no
 	// draining statement would have carried the box into the next function). A `for` INIT or POST
-	// clause is emitted inside the header, where nothing can follow it: refuse loudly instead.
-	if format := getStmtContext[FormattingContext](contexts); v.inForPost || format.forInit {
-		v.rejectForClauseKeepAlive(stmt)
-	} else {
+	// clause is emitted inside the header, where nothing can follow it: visitForStmt places what it queues.
+	if format := getStmtContext[FormattingContext](contexts); format.includeSemiColon || !v.inForPost && !format.forInit {
 		v.drainSyscallKeepAlive()
 	}
 }

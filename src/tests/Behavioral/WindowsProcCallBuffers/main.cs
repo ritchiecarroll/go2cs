@@ -49,8 +49,12 @@ internal static partial void main() {
         var buf = new slice<byte>(64);
         var count = new slice<uint32>(1);
         goǃ(send, pipe[1], text);
-        var (ok, _, _) = lazy.Call((uintptr)pipe[0], (uintptr)Ꮡ(buf, 0), (uintptr)len(buf),
-            (uintptr)Ꮡ(count, 0), 0);
+        var ᴋ0 = false ? Ꮡ(buf, 0) : default;
+        var ᴋ1 = false ? Ꮡ(count, 0) : default;
+        var (ok, _, _) = lazy.Call((uintptr)pipe[0], (uintptr)(ᴋ0 = Ꮡ(buf, 0)), (uintptr)len(buf),
+            (uintptr)(ᴋ1 = Ꮡ(count, 0)), 0);
+        System.GC.KeepAlive(ᴋ0);
+        System.GC.KeepAlive(ᴋ1);
 
         if (ok != 0 && ((sstring)(buf.slice(0, (nint)(count[0])))) == text) {
             whole++;
@@ -70,8 +74,12 @@ internal static partial void main() {
         ref var count = ref heap(new uint32(), out var Ꮡcount);
         goǃ(send, pipe[1], text);
 
-        var (ok, _, _) = proc.Call((uintptr)pipe[0], (uintptr)Ꮡ(buf, 0), (uintptr)len(buf),
-            (uintptr)Ꮡcount, 0); if (ok != 0 && ((sstring)(buf.slice(0, (nint)(count)))) == text) {
+        var ᴋ2 = false ? Ꮡ(buf, 0) : default;
+        var ᴋ3 = false ? Ꮡcount : default;
+        var (ok, _, _) = proc.Call((uintptr)pipe[0], (uintptr)(ᴋ2 = Ꮡ(buf, 0)), (uintptr)len(buf),
+            (uintptr)(ᴋ3 = Ꮡcount), 0);
+        System.GC.KeepAlive(ᴋ2);
+        System.GC.KeepAlive(ᴋ3); if (ok != 0 && ((sstring)(buf.slice(0, (nint)(count)))) == text) {
             whole++;
         }
     }
