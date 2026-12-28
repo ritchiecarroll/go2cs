@@ -2952,7 +2952,7 @@ public static slice<T> Slice<T, TLen>(ж<T> ptr, TLen len) where TLen : System.N
         return window;
 
     // Elements that are arrays, over the storage of the array ptr points to.
-    if (ArrayElements(ptr, n, out window))
+    if (ArrayElements(ptr, count, out window))
         return window;
 
     // No window on a T[] — a heap box, a struct field, or a REINTERPRETING pointer over an element neither window above
