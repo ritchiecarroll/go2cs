@@ -6065,6 +6065,25 @@ func deleteHandle(h uintptr)  { handles.Delete(h) }
      run beside Go. From a source tree (-go2cspath) the build fails too, CS0246 at `using cgo = runtime.cgo_package;`. 2026-12-26 (P6, issue 137): `-stdlib` converts
      runtime/cgo with handle.go alone (stdLibPartialPackages). Guard: behavioral test RuntimeCgoHandle. -->
 
+## <a id="sha-256-and-sha-512-take-twice-the-time"></a>With the go.* 1.26.12.1 or 1.26.12.2 packages, SHA-256 and SHA-512 take twice the time {#sha-256-and-sha-512-take-twice-the-time}
+
+Those two releases need about twice the time of 1.26.11.1 for `crypto/sha256` and `crypto/sha512`, a quarter more for
+`crypto/sha1` and a fifth more for `crypto/sha3`. What hashes a lot is slower with them: TLS, git, container images, checksums of
+files. The results are right.
+
+**Cause.** In `math/bits`, a rotation computes `n - 1` from the constant `const n = 64`. Those releases compute arithmetic on untyped
+constants in 128 bits, for constants above the largest `int64`, and they did so for every constant.
+
+**Fixed in the release after 1.26.12.2.** Take its `go.*` packages. Constants that fit in 64 bits are computed in 64 bits again.
+
+**Workaround on 1.26.12.1 or 1.26.12.2.** There is none for the hashes of the library. In a hot loop of your own, give the constant
+a type: `const n uint = 64`.
+<!-- 2026-12-28 (P6, J503): 64 KB on linux/amd64, microseconds with 1.26.11.1, before the cure and with it:
+     SHA-256 698, 1306, 692; SHA-512 411, 828, 412; SHA-1 552, 699, 550; SHA-3 488, 588, 497.
+     36 other loops of the library (ciphers, math/bits, rand, compress, image, encoding, strconv, math, big) read the same before
+     and with the cure. Cause: golib UntypedInt's operators through Int128 since 2026-12-22. Guard of the values:
+     UntypedIntUnsignedArithmeticTests.EveryOperatorAgreesWithBigIntegerOnBothSidesOfEachBorder. -->
+
 ## <a id="a-write-through-the-address-of-a-func-literals-pointer-parameter-is-lost"></a>With go2cs 1.26.12.2 or earlier, a write through the address of a function literal's pointer parameter is lost {#a-write-through-the-address-of-a-func-literals-pointer-parameter-is-lost}
 
 **Symptom.** In a function literal with a pointer parameter `p`, a pointer stored through `&p` does not change `p`. **Nothing
