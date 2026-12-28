@@ -86,8 +86,9 @@ maps to C# (with [`ConversionStrategies-Reference/`](ConversionStrategies-Refere
 ## What the C# shows that Go does for you
 
 Go does some things that your source does not mention. The C# writes them out, so a converted file can also teach you something
-about your Go. Each example here was converted and run, and prints the same in both languages. Signs such as `Ꮡ` and `ᴛ` are in
-[the table of glyphs](ConversionStrategies.md#reading-converted-code-names-and-glyphs).
+about your Go. Each example here was converted and run, and prints the same in both languages. A
+[table of glyphs](ConversionStrategies.md#reading-converted-code-names-and-glyphs) explains signs such as `Ꮡ` and `ᴛ`, which you will
+meet in every converted file.
 
 **Go takes an address for you.** `wg.Wait()` looks like a call on a value. But `sync` declares the method on a pointer,
 `func (wg *WaitGroup) Wait()`, so Go calls `(&wg).Wait()`:
