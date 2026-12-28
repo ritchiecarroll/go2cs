@@ -124,6 +124,27 @@ internal static class InlineRows
 {
     private static readonly ConditionalWeakTable<object, Dictionary<(nuint Address, Type Array), WeakReference<object>>> s_pointers = new();
 
+    // The pointers of defined types, `type grid [2]row`, by the unnamed pointer each was made of, and that one by them: either keeps the other.
+    private static readonly ConditionalWeakTable<object, Dictionary<GoArrayShape, object>> s_named = new();
+
+    private static readonly ConditionalWeakTable<object, object> s_unnamed = new();
+
+    internal static object NamedOver(object pointer, GoArrayShape shape)
+    {
+        Dictionary<GoArrayShape, object> known = s_named.GetValue(pointer, static _ => new());
+
+        lock (known)
+        {
+            if (!known.TryGetValue(shape, out object? named))
+            {
+                known[shape] = named = shape.NewNamedPointer(pointer);
+                s_unnamed.Add(named, pointer);
+            }
+
+            return named;
+        }
+    }
+
     internal static object PointerAt(object fieldBox, nuint address, Type arrayType, Func<IArray> rows)
     {
         object variable = (NativeDerivation.SourceOf(fieldBox) ?? (INilPointer)fieldBox).ReferentObject;
