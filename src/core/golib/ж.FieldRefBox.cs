@@ -126,7 +126,7 @@ internal interface IFirstFieldView
 
 [EditorBrowsable(EditorBrowsableState.Never)] public sealed partial class FieldRefBox<T> : ж<T>, INativeRooted, IInteriorPointer, IExactOrderToken, IFirstFieldView, IReinterpretView, IPackageLevelStorage
 {
-    private readonly object m_source;
+    private object m_source; // one for the pointer's life: only CopyOver writes it, to a copy that nobody has yet
     private readonly FieldRefFunc<T> m_accessor;
     private readonly Delegate m_token;
 
@@ -523,6 +523,13 @@ internal interface IFirstFieldView
     // allocation of its own. The chain is finite — each `of` wraps a strictly outer pointer.
     public override object ReferentObject =>
         m_source is INilPointer parent ? parent.ReferentObject : m_source;
+
+    private protected override object CopyOver(object? source, nuint address)
+    {
+        FieldRefBox<T> copy = (FieldRefBox<T>)base.CopyOver(source, address);
+        (copy.m_source, copy.m_views) = (source!, null);
+        return copy;
+    }
 
     // ---- the promoted-field identity arm (COORD 2026-10-12) ----
 

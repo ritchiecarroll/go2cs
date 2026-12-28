@@ -108,6 +108,14 @@ internal static class NativeDerivation
     internal static object? KeptResolved(object? resolved, bool aliasesAnOrderToken) =>
         aliasesAnOrderToken || resolved is INativeIdentity { NativeIdentityOrZero: not 0 } ? null : resolved;
 
+    // The pointer to the Go value that a pointer to its memory was derived from, or null for C memory.
+    internal static INilPointer? SourceOf(object box) => HeldSource(box) switch
+    {
+        FieldHold { Pointer: INilPointer field } => field,
+        INilPointer source => source,
+        _ => null
+    };
+
     // unsafe.Add over an unsafe.Pointer that carries its box: the box the moved pointer carries, a native box AT the
     // new value that retains what the pointer carried. Null where there is nothing to keep (the pointer carried
     // nothing, or C memory alone), and for a token, whose arithmetic keeps its own route and which no door lets
