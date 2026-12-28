@@ -11203,7 +11203,8 @@ var k Kinder = d.Part // d is a *cl.Doc: CS0029
 
 An argument, a result, an element and a written conversion are concerned in the same way. Within package `cl` it builds, and so does a call of the
 method, `d.Part.Kind()`. With `-tests`, a `_test.go` file of package `cl` itself is concerned too (`CS0426`), and in every
-package the literal `holder{d.Part}` without field names, also with a struct of its own.
+package the literal `holder{d.Part}` without field names, also with a struct of its own. Where the struct lies three or more levels of
+`[]*struct{...}` down, the errors are `CS1056` and `CS1526`, at a `«` in the converted code.
 
 **Cause.** The struct gets a C# type in the package that declares it. For a named type of another package go2cs writes an adapter
 class to the interface, and it did not do so for this one.
@@ -11213,6 +11214,8 @@ class to the interface, and it did not do so for this one.
 **Workaround.** Give the embedded part to the interface, `var k Kinder = &d.Part.Common`, or for a struct held by value `d.Val.Value`.
 Where the interface needs methods of more than one embedded type, or a type assertion follows, go through `any`:
 `any(d.Part).(Kinder)`.
+
+Tracked in [#225](https://github.com/ritchiecarroll/go2cs/issues/225).
 <!-- 2026-12-28 (C2), found by golang.org/x/text v0.45.0's own tests (date, unicode/cldr); its library builds. A program of nine forms does not
      build with the published 1.26.12.2 and 1.26.11.1, and the three workarounds equal go1.26.12 with both, linux/amd64. The converter's adapter
      routes asked for a named type (src/go2cs/interfaceConversion.go); src/go2cs/foreignUnnamedStruct.go is the route for these. Guards: behavioral row
@@ -11245,3 +11248,31 @@ prometheus.MustRegister(prometheus.NewGaugeFunc(prometheus.GaugeOpts{Name: "app_
      release). A program that gathers the default registry, beside go1.26.12, linux/amd64, with the published 1.26.12.2: 20 of its 22 go_memstats_ metrics are
      0 where none is in Go, and go_threads. The workaround was run with it. With 1.26.11.1 the client does not build. The divergence between ReadMemStats and
      runtime/metrics is stated in src/core/runtime/managed_impl.cs at readMetricsManaged, ratified on 2026-08-21 until a consumer needs it. -->
+
+## <a id="a-test-suite-that-reads-a-package-of-its-own-packages-name-does-not-build"></a>With go2cs 1.26.12.2 or earlier, a test suite that reads a package of its own package's name beside it does not build {#a-test-suite-that-reads-a-package-of-its-own-packages-name-does-not-build}
+
+**Symptom.** With `-tests`, the test project of a package does not build: `CS0426`, "the type name 'lzw_ReaderжReader' does not exist in
+the type 'lzw_test_package'". The package's tests import another package with the same name, and give a type of each, with the same name too,
+to one interface:
+
+```go
+package lzw // example.com/lzw
+
+import stdlzw "compress/lzw"
+
+func drain(r io.Reader) string { b, _ := io.ReadAll(r); return string(b) }
+
+drain(lzw.New(src))                                          // *lzw.Reader of this package
+drain(stdlzw.NewReader(src, stdlzw.LSB, 8).(*stdlzw.Reader)) // *lzw.Reader of the standard library
+```
+
+The package and programs that use both build; only the tests do not. `lzw` and `gzip` of `github.com/klauspost/compress` are of this kind.
+
+**Cause.** go2cs writes one adapter class for each of the two types and names them apart by their packages' paths. In a test project the
+converted code used the short name.
+
+**Fix.** Use a go2cs after 1.26.12.2.
+
+**Workaround.** Take one of the two as the interface it comes as: `drain(stdlzw.NewReader(src, stdlzw.LSB, 8))`.
+<!-- 2026-12-28 (C2), found by klauspost/compress v1.21.0's own tests. A module of two test files does not build with the published 1.26.12.2,
+     linux/amd64. The cure: src/go2cs/adapterNameCollisions.go, resolveAdapterNameMarkers. Guard: TestATestsAdaptersOfSameNamedPackagesTakeTheDepth. -->
