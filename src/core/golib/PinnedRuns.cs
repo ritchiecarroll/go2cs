@@ -23,17 +23,21 @@ namespace go.golib;
 /// memory, though the array it lies in could move at the next collection. Two facts are kept when an address inside an
 /// array is registered. The first is the 4 MB blocks of address space the array lies in: the collector's heap takes whole blocks, so a
 /// number in one is never native memory, and is refused by name when nothing answers for it. The second is the array, for
-/// the last 256 taken, held weakly with the addresses it had.
+/// the last 256 taken, held weakly with the addresses it had. One of <see cref="BufferSize"/> bytes or more that is alive when
+/// its turn is over is kept beside them, up to 4,096: a buffer the system filled with pointers into itself, whose address the
+/// program took once and whose words it reads long after.
 /// </para>
 /// <para>
 /// The array answers for the number while it is alive and has not moved, and the box that answers holds it still from then
-/// on. As in the registry, the array taken last owns an address that two arrays had in turn. An array older than the
-/// last 256 is found through the registry while a pointer to it is alive.
+/// on. As in the registry, the array taken last owns an address that two arrays had in turn. An array older than these
+/// is found through the registry while a pointer to it is alive.
 /// </para>
 /// </remarks>
 internal static class PinnedRuns
 {
     private const int Capacity = 256;
+    private const int BufferCapacity = 4096;
+    private const int BufferSize = 64;
     private const int BlockShift = 22;
 
     // One of the last arrays taken. It is written again for a later array, under the lock: a converted C library takes the address
@@ -58,6 +62,18 @@ internal static class PinnedRuns
         }
 
         internal bool TryRun([NotNullWhen(true)] out Array? run) => m_run.TryGetTarget(out run);
+
+        /// <summary>Whether the array is alive and large enough to hold a pointer into itself beside what it points at.</summary>
+        internal bool IsBuffer => Last - First >= BufferSize && m_run.TryGetTarget(out _);
+
+        /// <summary>Whether the array is alive, at the address it had.</summary>
+        internal bool IsThere => m_run.TryGetTarget(out Array? run) && AddressOf(run) == First;
+
+        /// <summary>The array's generation, or -1 where it is gone or has moved.</summary>
+        internal int Age => m_run.TryGetTarget(out Array? run) && AddressOf(run) == First ? GC.GetGeneration(run) : -1;
+
+        /// <summary>Whether both had one array at one address.</summary>
+        internal bool IsSameAs(Slot other) => First == other.First && Last == other.Last && other.m_run.TryGetTarget(out Array? run) && IsOf(run, First);
 
         /// <summary>The array as it was taken, which outlives the slot, or null where it is gone.</summary>
         internal Entry? Kept() =>
@@ -146,6 +162,11 @@ internal static class PinnedRuns
     private static readonly List<Slot> s_runs = new(Capacity);
     private static int s_latest = -1;
 
+    // The buffers that left that list alive, in no order, and by the hash of the address the place of the last one there.
+    private static readonly List<Slot> s_buffers = [];
+    private static int s_latestBuffer = -1;
+    private static readonly short[] s_bufferPlaces = new short[BufferCapacity];
+
     // The last holds on fields, held weakly.
     private static readonly WeakReference<FieldHold>?[] s_holds = new WeakReference<FieldHold>?[64];
     private static int s_latestHold = -1;
@@ -198,12 +219,47 @@ internal static class PinnedRuns
 
             if (s_latest == s_runs.Count)
                 s_runs.Add(new Slot());
+            else if (s_runs[s_latest].IsBuffer)
+                s_runs[s_latest] = KeepBuffer(s_runs[s_latest]);
 
             Slot slot = s_runs[s_latest];
 
             slot.Set(run, first, SourceFor(box, run), (box as IRunElements)?.ElementsOf(run));
             AddBlocks(first, slot.Last - 1);
         }
+    }
+
+    // Keeps the slot among the buffers and answers one to write over: the oldest there, a new one, or the slot itself where the
+    // same array is kept already. Under the lock.
+    private static Slot KeepBuffer(Slot slot)
+    {
+        ref short place = ref s_bufferPlaces[(int)((slot.First >> 4) * 0x9E3779B1u >> 12) & BufferCapacity - 1];
+
+        if (place < s_buffers.Count && s_buffers[place].IsSameAs(slot))
+            return slot;
+
+        if (s_buffers.Count < BufferCapacity)
+        {
+            place = (short)s_buffers.Count;
+            s_buffers.Add(slot);
+            return new Slot();
+        }
+
+        // The youngest of the next few, or the first that is gone, so that a buffer in use outlasts many that are not.
+        int youngest = 0, age = int.MaxValue;
+
+        for (int i = 0; i < 16 && age > 0; i++)
+        {
+            s_latestBuffer = (s_latestBuffer + 1) % BufferCapacity;
+
+            if (s_buffers[s_latestBuffer].Age is var next && next < age)
+                (youngest, age) = (s_latestBuffer, next);
+        }
+
+        Slot gone = s_buffers[youngest];
+        s_buffers[youngest] = slot;
+        place = (short)youngest;
+        return gone;
     }
 
     /// <summary>
@@ -416,19 +472,28 @@ internal static class PinnedRuns
     private static Slot? Latest(nuint number, out bool atEnd)
     {
         Slot? ending = null;
+        atEnd = false;
 
         for (int i = 0; i < s_runs.Count; i++)
         {
             Slot slot = s_runs[(s_latest - i + s_runs.Count) % s_runs.Count];
 
             if (slot.First <= number && number < slot.Last)
-            {
-                atEnd = false;
                 return slot;
-            }
 
             if (number == slot.Last)
                 ending ??= slot;
+        }
+
+        foreach (Slot slot in s_buffers)
+        {
+            if (slot.First > number || number > slot.Last || !slot.IsThere)
+                continue;
+
+            if (number < slot.Last)
+                return slot;
+
+            ending ??= slot;
         }
 
         atEnd = true;

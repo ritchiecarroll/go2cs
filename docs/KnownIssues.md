@@ -691,6 +691,10 @@ The number of a package variable of numbers, of its elements and of its fields s
 Go. One case is left where nothing is reported: another variable whose address the program took later is now where `a` was. The
 load then answers that variable's value, and a store changes it.
 
+A number that is still right is refused with the same message in one case: the variable is smaller than 64 bytes, no pointer to it
+is in use, and the program took the addresses of 256 others since. A larger one, such as a buffer that the system filled with
+pointers into itself, is found for as long as it is alive and has not moved.
+
 **In 1.26.12.2 and earlier no case is reported**: the load answers a wrong number, and a store goes to other memory of the .NET
 heap, which can end the program later. There the number of a package variable goes wrong too, and that of a `uintptr` or an
 `unsafe.Pointer` variable can go wrong even while the pointer is in use.
@@ -729,7 +733,9 @@ Tracked in [#70](https://github.com/ritchiecarroll/go2cs/issues/70).
      off in 0 of 60, with the released 1.26.12.1 in 1 of 24. With the pointer kept, 0 of 80 runs.
      2026-12-28 (P6, issue 70): the array behind a package variable is held still from the first time an address in it is taken
      (PinnedRuns.Lasting); nine such numbers of tables, a table of tables, a number, a struct and an array of structs, no pointer kept, two
-     rounds of collections: wrong before, equal to go run after. -->
+     rounds of collections: wrong before, equal to go run after.
+     2026-12-28 (P6, COORD 20261228T151954Z): the 256 are PinnedRuns' last arrays; one of 64 bytes or more that is alive goes to a
+     second list, 4,096 long, when its turn is over (PinnedRuns.KeepBuffer). -->
 
 ## <a id="a-finalizer-that-sets-itself-again-ends-the-program"></a>A finalizer that sets itself again ends the program {#a-finalizer-that-sets-itself-again-ends-the-program}
 

@@ -87,6 +87,66 @@ public class ComputedNumberTests
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static nuint TakeNumber(slice<long> s) => NumberOf(Ꮡ(s, 0)).Value;
 
+    // A buffer the system filled with pointers into itself, as Windows does (GetTokenInformation). No pointer into it was made from
+    // them before, and none to it is left.
+    [TestMethod]
+    public void ANumberWrittenIntoItsOwnBufferIsThere()
+    {
+        byte[] buffer = GC.AllocateArray<byte>(256, pinned: true);
+        nint first = Marshal.UnsafeAddrOfPinnedArrayElement(buffer, 0);
+
+        for (int i = 0; i < 4; i++)
+        {
+            Marshal.WriteIntPtr(first, i * 8, first + 128 + i * 16);
+            buffer[128 + i * 16] = (byte)(i + 1);
+        }
+
+        TakeNumber(buffer);
+
+        for (int i = 0; i < 3; i++)
+            GC.Collect();
+
+        for (int i = 0; i < 4; i++)
+        {
+            ж<byte> place = At<byte>((nuint)Marshal.ReadIntPtr(first, i * 8));
+            Assert.AreEqual((byte)(i + 1), place.Value);
+            Assert.IsTrue(place == Ꮡ((slice<byte>)buffer, 128 + i * 16));
+        }
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static void TakeNumber(byte[] buffer) => NumberOf(Ꮡ((slice<byte>)buffer, 0));
+
+    // Many more arrays than the table of the latest and that of the buffers hold, and no pointer to the buffer: it is there as long
+    // as the program holds it.
+    [TestMethod]
+    [DataRow(256, 2000)]
+    [DataRow(200_000, int.MaxValue)]
+    public void ABufferIsFoundLongAfterItsAddressWasTaken(int length, int collectAfter)
+    {
+        byte[] buffer = GC.AllocateArray<byte>(length, pinned: true);
+        nuint first = (nuint)Marshal.UnsafeAddrOfPinnedArrayElement(buffer, 0);
+
+        for (int round = 0; round < 3; round++)
+        {
+            TakeNumber(buffer);
+
+            for (int i = 0; i < 20000; i++)
+            {
+                NumberOf(Ꮡ((slice<long>)new long[100], 0));
+
+                if (i % collectAfter == collectAfter - 1)
+                    GC.Collect();
+            }
+
+            ж<byte> place = At<byte>(first + 100);
+            place.Value++;
+            Assert.IsTrue(place == Ꮡ((slice<byte>)buffer, 100));
+        }
+
+        Assert.AreEqual((byte)3, buffer[100]);
+    }
+
     // One past the end is a pointer in Go, equal to no element.
     [TestMethod]
     public void AtTheEndItIsAPointerToNoElement()

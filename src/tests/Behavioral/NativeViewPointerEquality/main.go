@@ -15,6 +15,7 @@ package main
 
 import (
 	"fmt"
+	"runtime"
 	"syscall"
 	"unsafe"
 )
@@ -50,4 +51,29 @@ func main() {
 
 	*r = 42
 	fmt.Println("one storage                           :", *q, b[4], *rebuilt)
+	answered()
+}
+
+var shared []byte
+
+// A number the kernel writes into a Go buffer, which leads into the same buffer: epoll answers the word it was given.
+func answered() {
+	shared = make([]byte, 256) // in the heap: a stack moves when it grows
+	buf := shared
+	copy(buf[128:], "in the buffer")
+	word := uint64(uintptr(unsafe.Pointer(&buf[128])))
+	var p [2]int
+	syscall.Pipe(p[:])
+	poll, _ := syscall.EpollCreate1(0)
+	ev := syscall.EpollEvent{Events: syscall.EPOLLIN, Fd: int32(uint32(word)), Pad: int32(uint32(word >> 32))}
+	fmt.Println("epoll", syscall.EpollCtl(poll, syscall.EPOLL_CTL_ADD, p[0], &ev))
+	syscall.Write(p[1], []byte("x"))
+	n, _, _ := syscall.Syscall6(syscall.SYS_EPOLL_PWAIT, uintptr(poll), uintptr(unsafe.Pointer(&buf[0])), 2, 0, 0, 0)
+	runtime.GC()
+	got := (*syscall.EpollEvent)(unsafe.Pointer(&buf[0]))
+	name := (*byte)(unsafe.Pointer(uintptr(uint32(got.Fd)) | uintptr(uint32(got.Pad))<<32))
+	fmt.Println("epoll", n, string(unsafe.Slice(name, 13)), name == &buf[128])
+	syscall.Close(poll)
+	syscall.Close(p[0])
+	syscall.Close(p[1])
 }

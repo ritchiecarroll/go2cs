@@ -461,6 +461,9 @@ internal static ж<SID> nativeSid(nuint address, byte[] buffer) {
     if (address == 0) {
         return default!;
     }
+    // golib answers for a number in Go memory whose address the program took, and refuses any other by name. The buffer's is
+    // taken here as well, for one that did not come through GetTokenInformation.
+    _ = (uintptr)new @unsafe.Pointer(Ꮡ(new slice<byte>(buffer), 0));
     var sid = (ж<SID>)(uintptr)address;
     s_tokenInfoAnchors.AddOrUpdate(sid, buffer);
     return sid;

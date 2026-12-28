@@ -1,6 +1,7 @@
 namespace go;
 
 using fmt = fmt_package;
+using runtime = runtime_package;
 using syscall = syscall_package;
 using @unsafe = unsafe_package;
 
@@ -37,6 +38,32 @@ internal static void main() { GoFrame ᒐ = default; try {
 
     r.Value = 42;
     fmt.Println("one storage                           :", q.Value, b[4], rebuilt.Value);
+    answered();
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+internal static slice<byte> shared;
+
+internal static void answered() {
+    shared = new slice<byte>(256);
+    var buf = shared;
+    copy(buf[128..], "in the buffer"u8);
+    var word = (uint64)(uintptr)Ꮡ(buf, 128);
+    array<nint> p = new(2);
+    syscall.Pipe(p[..]);
+    var (poll, _) = syscall.EpollCreate1(0);
+    ref var ev = ref heap<syscall.EpollEvent>(new syscall.EpollEvent(Events: syscall.EPOLLIN, Fd: (int32)(uint32)word, Pad: (int32)(uint32)(word >> 32)), out var Ꮡev);
+    fmt.Println("epoll", syscall.EpollCtl(poll, syscall.EPOLL_CTL_ADD, p[0], Ꮡev));
+    syscall.Write(p[1], slice<byte>("x"u8));
+    var ᴋ0 = Ꮡ(buf, 0);
+        var (n, _, _) = syscall.Syscall6(syscall.SYS_EPOLL_PWAIT, (uintptr)poll, (uintptr)ᴋ0, 2, 0, 0, 0);
+    System.GC.KeepAlive(ᴋ0);
+    runtime.GC();
+    var got = Ꮡ(buf, 0).Reinterpret<byte, syscall.EpollEvent>();
+    var name = @unsafe.Pointer.To<byte>((@unsafe.Pointer)((uintptr)((uintptr)(uint32)got.Fd | (uintptr)(uint32)got.Pad << 32)));
+    fmt.Println("epoll", n, (@string)@unsafe.Slice(name, 13), name == Ꮡ(buf, 128));
+    syscall.Close(poll);
+    syscall.Close(p[0]);
+    syscall.Close(p[1]);
+}
 
 } // end main_package

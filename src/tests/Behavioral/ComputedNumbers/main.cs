@@ -81,6 +81,37 @@ internal static void pkg() {
     fmt.Println("end", at<uint8>(n[0] + 64) == Ꮡtable.at<uint8>(63), at<uint8>(n[0] + 63) == Ꮡtable.at<uint8>(63), @unsafe.Slice(at<uint8>(n[0]), 8));
 }
 
+partial struct entry {
+    internal uintptr name;
+    internal uint32 size;
+    internal uintptr next;
+}
+
+internal static slice<byte> shared;
+
+internal static void written() {
+    shared = new slice<byte>(512);
+    var buf = shared;
+    var size = /* unsafe.Sizeof(entry{}) */ (uintptr)24;
+    var @base = num(Ꮡ(buf, 0));
+    for (var i = (uintptr)0; i < 3; i++) {
+        var e = Ꮡ(buf, i * size).Reinterpret<byte, entry>();
+        e.name = @base + 256 + i * 8;
+        e.size = (uint32)copy(buf.slice((nint)(256 + i * 8)), slice<@string>(["one", "two", "three"])[i]);
+        if (i < 2) {
+            e.next = @base + (i + 1) * size;
+        }
+    }
+    for (var e = at<entry>(@base); e != nil; e = at<entry>(e.next)) {
+        churn();
+        var evalᴛ1 = at<byte>(e.name);
+        var evalᴛ2 = at<byte>(e.name);
+        fmt.Print((@string)@unsafe.Slice(evalᴛ1, e.size), " ", evalᴛ2 == Ꮡ(buf, e.name - @base), " ");
+    }
+    fmt.Println("written");
+    runtime.KeepAlive(buf);
+}
+
 internal partial struct main_st /*dyn*/ {
     internal uintptr p;
     internal nint k;
@@ -158,6 +189,7 @@ internal static void main() {
     runtime.KeepAlive(s);
     runtime.KeepAlive(v.OrTypedNil());
     pkg();
+    written();
 }
 
 } // end main_package

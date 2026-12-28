@@ -44,6 +44,7 @@ using static go.main_package;
 
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(entry))]
 [assembly: GoFieldAccess(typeof(nums))]
 [assembly: GoFieldAccess(typeof(pt))]
 [assembly: GoFieldAccess(typeof(rec))]
@@ -56,7 +57,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ACA6lJSCgoKUgqgAChSCgqaCgoKCgpSCgoKCgoKCgoKCgoL2goKCgoKCkoKCgoKUgoKCgpSCgoKCgoKCgoKUgoKCgoKCgoKCgpSCgoKCgpSCgpSCgtSCgoKCgoiCgoI=", "", "", "156=num/1/1/3")]
+[assembly: GoPositionMap("main.go", "main.cs", "ACA6lJSCgoKUgqgAChSCgqaCgoKCgpSCgoKCgoKCgoKCgoIAChiCgoKCgoKCgoKCpoKCtIL2goKCgoKCkoKCgoKUgoKCgpSCgoKCgoKCgoKUgoKCgoKCgoKCgpSCgoKCgpSCgpSCgtSCgoKCgoiCgoKC", "", "", "187=num/1/1/3")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -72,6 +73,7 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial struct entry {}
     internal partial struct main_st {}
     [GoBoxViews] [GoValueClone("c")] internal partial struct nums {}
     [GoBoxViews] [GoValueClone("z")] internal partial struct pt {}

@@ -77,6 +77,36 @@ func pkg() {
 	fmt.Println("end", at[uint8](n[0]+64) == &table[63], at[uint8](n[0]+63) == &table[63], unsafe.Slice(at[uint8](n[0]), 8))
 }
 
+// A buffer that holds pointers into itself as numbers, as Windows fills one (GetTokenInformation, GetAdaptersAddresses).
+type entry struct {
+	name uintptr
+	size uint32
+	next uintptr
+}
+
+var shared []byte
+
+func written() {
+	shared = make([]byte, 512) // in the heap: a stack moves when it grows
+	buf := shared
+	size := unsafe.Sizeof(entry{})
+	base := num(&buf[0])
+	for i := uintptr(0); i < 3; i++ {
+		e := (*entry)(unsafe.Pointer(&buf[i*size]))
+		e.name = base + 256 + i*8
+		e.size = uint32(copy(buf[256+i*8:], []string{"one", "two", "three"}[i]))
+		if i < 2 {
+			e.next = base + (i+1)*size
+		}
+	}
+	for e := at[entry](base); e != nil; e = at[entry](e.next) {
+		churn()
+		fmt.Print(string(unsafe.Slice(at[byte](e.name), e.size)), " ", at[byte](e.name) == &buf[e.name-base], " ")
+	}
+	fmt.Println("written")
+	runtime.KeepAlive(buf)
+}
+
 func main() {
 	s := make([]int64, 5)
 	n := num(&s[0]) + 16
@@ -147,4 +177,5 @@ func main() {
 	runtime.KeepAlive(s)
 	runtime.KeepAlive(v)
 	pkg()
+	written()
 }
