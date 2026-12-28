@@ -1658,7 +1658,7 @@ static unsafe partial class cgotestꓸC_package
     // The package's C libraries, as the converter captured them, registered with golib's resolver for this
     // assembly's own [LibraryImport] bindings when the module loads.
     [global::System.Runtime.CompilerServices.ModuleInitializer]
-    internal static void registerᴍlibraries() => global::go.golib.GoCgoLibraries.Register(typeof(cgotestꓸC_package).Assembly, "windows/amd64",
+    internal static void registerᴍlibraries() => global::go.golib.GoCgoLibraries.Register(typeof(cgotestꓸC_package).Assembly, "windows/arm64",
         new global::go.golib.GoCgoLibrary("-lgo2csprobe", "go2csprobe.dll"),
         new global::go.golib.GoCgoLibrary("-lkernel32", "kernel32.dll"),
         new global::go.golib.GoCgoLibrary("-lucrtbase", "ucrtbase.dll"),
