@@ -881,11 +881,7 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 				visitor.visitFile(fileEntry.file)
 
 				var outputFileName string
-				baseName := goFileOutputStem(fileEntry.filePath)
-
-				if fileEntry.outputBase != "" {
-					baseName = fileEntry.outputBase
-				}
+				baseName := fileEntry.outputStem()
 
 				if !isDir {
 					// A single-file conversion writes the ONE file the user named. The package's other files were
@@ -1111,7 +1107,30 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 		restoreUnchangedMarkedSources(outputFileNames)
 
 		// What an earlier conversion wrote for a Go file that is gone would still be built (staleOutputs.go).
-		if err := setAsideStaleOutputs(packageOutputPath, pkg.Dir, outputFileNames, options); err != nil {
+		// A file the converter failed on has its Go file still, so its C# of the run before stays (droppedFiles.go).
+		current := slices.Clone(outputFileNames)
+
+		for _, fileEntry := range files {
+			name := fileEntry.outputStem() + ".cs"
+
+			if fileEntry.cgoBindings {
+				name = filepath.Base(route.bindingsPath(packageOutputPath, packageName))
+			}
+
+			if slices.ContainsFunc(outputFileNames, func(written string) bool { return filepath.Base(written) == name }) {
+				continue
+			}
+
+			current = append(current, name)
+
+			if recurseOutputs != nil && !fileEntry.manualConversion {
+				if err := recurseOutputs.keepAsBefore(packageOutputPath, name); err != nil {
+					return &outputWriteError{pkg.PkgPath, err}
+				}
+			}
+		}
+
+		if err := setAsideStaleOutputs(packageOutputPath, pkg.Dir, current, options); err != nil {
 			return &outputWriteError{pkg.PkgPath, err}
 		}
 
@@ -1137,7 +1156,7 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 			// A cgo-on conversion into a root seeded from the corpus: the C# of each cgo-off file this load deselects
 			// goes, or both selections compile (cgoDeselectedOutputs.go; DESIGN-cgo-phase3-marshaling 19.6).
 			if err := removeCgoDeselectedOutputs(pkg, packageOutputPath, options); err != nil {
-				log.Fatalf("%v\n", err)
+				return &outputWriteError{pkg.PkgPath, err}
 			}
 		}
 

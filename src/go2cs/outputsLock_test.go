@@ -286,3 +286,142 @@ func TestSecondConversionWritesTheSameBytes(t *testing.T) {
 		t.Errorf("the user's own license was not kept as theirs: %q", own)
 	}
 }
+
+// TestFileTheConverterFailsOnKeepsItsCSharp: a Go file that the converter fails on (GO2CS2008) is still in the program, so its C#
+// of the run before stays, with a change made by hand in it, and stays in the record. Before, it was set aside as a file whose Go
+// is gone. The control is gone.go, which is.
+func TestFileTheConverterFailsOnKeepsItsCSharp(t *testing.T) {
+	isolateConverterPathGlobals(t)
+	fixture := newModuleProxyFixture(t)
+	dir := newcomerModule(t, map[string]string{
+		"main.go": "package main\n\nfunc main() { println(money(1).String()) }\n",
+		"text.go": "package main\n\ntype money int\n\nfunc (m money) String() string { return \"x\" }\n",
+		"gone.go": "package main\n\nfunc gone() {}\n",
+	})
+
+	takeDroppedFiles()
+	t.Cleanup(func() { takeDroppedFiles(); visitFileFaultHook = nil })
+
+	convert := func(failing string) string {
+		t.Helper()
+
+		visitFileFaultHook = func(path string) {
+			if filepath.Base(path) == failing {
+				panic("planted visitor fault")
+			}
+		}
+
+		output := captureRecurseTagStdout(t, func() {
+			if err := NewModuleConverter(fixture.options).ConvertModule(dir); err != nil {
+				t.Fatal(err)
+			}
+		})
+
+		if dropped := len(takeDroppedFiles()); (dropped == 1) != (failing != "") {
+			t.Fatalf("%d files dropped, with %q to fail", dropped, failing)
+		}
+
+		return output
+	}
+
+	project := filepath.Join(fixture.options.recurseOutputRoot, "src", "example.com", "prog")
+	record := func() string { return readText(t, fixture.options.recurseOutputRoot, outputsLockFileName) }
+	textLine := func() string {
+		for _, line := range strings.Split(record(), "\n") {
+			if strings.HasSuffix(line, "/text.cs") {
+				return line
+			}
+		}
+
+		return ""
+	}
+
+	convert("")
+	first := textLine()
+
+	if err := os.Remove(filepath.Join(dir, "gone.go")); err != nil {
+		t.Fatal(err)
+	}
+
+	output := convert("text.go")
+
+	if !fileExists(filepath.Join(project, "text.cs")) || !fileExists(filepath.Join(project, "gone.cs.old")) || fileExists(filepath.Join(project, "gone.cs")) {
+		t.Errorf("text.cs must stay, and gone.cs be set aside:\n%s", output)
+	}
+
+	if first == "" || textLine() != first {
+		t.Errorf("the record of text.cs: %q, then %q", first, textLine())
+	}
+
+	// Changed by hand, and the converter fails on it: the change is in place, not beside.
+	appendText(t, "// my work\n", project, "text.cs")
+
+	if output := convert("text.go"); !strings.Contains(readText(t, project, "text.cs"), "my work") || fileExists(filepath.Join(project, "text.cs.edited")) ||
+		strings.Contains(output, "by hand") || textLine() != first {
+		t.Errorf("a changed file the converter fails on:\n%s", output)
+	}
+
+	// The next conversion that writes it keeps the change.
+	if output := convert(""); !strings.Contains(readText(t, project, "text.cs.edited"), "my work") || !strings.Contains(output, "by hand") {
+		t.Errorf("the conversion after it:\n%s", output)
+	}
+
+	// The same with no record, as an output of 1.26.12.2 has none.
+	if err := os.Remove(filepath.Join(fixture.options.recurseOutputRoot, outputsLockFileName)); err != nil {
+		t.Fatal(err)
+	}
+
+	if output := convert("text.go"); !fileExists(filepath.Join(project, "text.cs")) {
+		t.Errorf("with no record text.cs must stay:\n%s", output)
+	}
+}
+
+// TestRunThatEndsWithAnErrorNamesWhatItMoved: a run moved files and then ended with an error, a go2cs.modules.lock it could not
+// write, and said nothing of them. A folder in the lock's place stands for a read-only file, which does not stop root.
+func TestRunThatEndsWithAnErrorNamesWhatItMoved(t *testing.T) {
+	isolateConverterPathGlobals(t)
+	fixture := newModuleProxyFixture(t)
+	dir := fixture.app(t, "app", "v1.0.0")
+	writeModuleFile(t, filepath.Join(dir, "gone.go"), "package main\n\nfunc gone() {}\n")
+
+	if err := NewModuleConverter(fixture.options).ConvertModule(dir); err != nil {
+		t.Fatal(err)
+	}
+
+	project := filepath.Join(fixture.options.recurseOutputRoot, "src", "example.test", "app")
+	appendText(t, "// my work\n", project, "main.cs")
+
+	if err := os.Remove(filepath.Join(dir, "gone.go")); err != nil {
+		t.Fatal(err)
+	}
+
+	// The lock is read when the run starts, so it becomes unwritable while a file is visited.
+	lock := modulesLockPath(fixture.options.recurseOutputRoot)
+	t.Cleanup(func() { visitFileFaultHook = nil })
+
+	visitFileFaultHook = func(string) {
+		visitFileFaultHook = nil
+
+		if err := os.Remove(lock); err != nil {
+			t.Error(err)
+		}
+
+		if err := os.Mkdir(lock, 0o755); err != nil {
+			t.Error(err)
+		}
+	}
+
+	var failure error
+
+	output := captureRecurseTagStdout(t, func() { failure = NewModuleConverter(fixture.options).ConvertModule(dir) })
+
+	if failure == nil || !strings.Contains(failure.Error(), modulesLockFileName) {
+		t.Fatalf("the run must end with the lock's error, not %v", failure)
+	}
+
+	for _, moved := range []string{"gone.cs.old", "main.cs.edited"} {
+		if !fileExists(filepath.Join(project, moved)) || strings.Count(output, moved) != 1 {
+			t.Errorf("%s must be there, and be named once:\n%s", moved, output)
+		}
+	}
+}

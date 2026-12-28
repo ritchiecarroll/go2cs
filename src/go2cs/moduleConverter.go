@@ -86,6 +86,12 @@ func NewModuleConverter(options Options) *ModuleConverter {
 // packages in dependency order (least dependencies first). The standard library is not converted —
 // its imports emit $(go2csPath)core references to a pre-converted stdlib (staged by deploy-core).
 func (m *ModuleConverter) ConvertModule(moduleDir string) (result error) {
+	// A run that ends with an error names the files it moved as well. finishRun empties both lists, so nothing is said twice.
+	defer func() {
+		fmt.Print(takeStaleOutputSummary())
+		fmt.Print(takeEditedOutputSummary())
+	}()
+
 	// Under -tests -recurse the directory is already the copy of a go.mod-less release, and the copy is gone when the
 	// user reads this: name the release (remapCopiedPaths is the identity otherwise).
 	fmt.Printf("Recursively converting module at %s\n", remapCopiedPaths(moduleDir))

@@ -23,9 +23,10 @@ import (
 //
 // Such a file is set aside, not deleted: it keeps its folder and gets the extension .old, which nothing builds, since somebody may
 // have worked on it. Only a file of go2cs's own is touched: the record of the earlier conversion names it (outputsLock.go), or,
-// where there is none, it holds the line that closes a converted file's class. It is not marked as hand-owned (GoManualConversion) and has no hand-written companion (<name>_impl.cs), and it is neither a file
-// of this conversion nor one of the package's metadata files, nor one of its tests. It runs for the packages of a -recurse conversion alone, never
-// under -tests, and never in the repository's corpus, whose folders hold more than one conversion writes.
+// where there is none, it holds the line that closes a converted file's class. It is not marked as hand-owned
+// (GoManualConversion) and has no hand-written companion (<name>_impl.cs), and it is neither a file of this conversion nor one of
+// the package's metadata files, nor one of its tests. It runs for the packages of a -recurse conversion alone, the
+// first part of a -tests -recurse run included, and never in the repository's corpus, whose folders hold more than one conversion writes.
 
 // staleOutputsSetAside holds what the run set aside, "<path> -> <name>.old (why)", for the lines at its end.
 var staleOutputsSetAside []string
@@ -56,7 +57,7 @@ func setAsideStaleOutputs(packageOutputPath, sourceDir string, outputFileNames [
 	}
 
 	// The names an earlier conversion recorded for this package, nil where it left no record.
-	var recorded map[string]bool
+	var recorded map[string]string
 
 	if recurseOutputs != nil {
 		recorded = recurseOutputs.before[packageOutputPath]
@@ -71,7 +72,7 @@ func setAsideStaleOutputs(packageOutputPath, sourceDir string, outputFileNames [
 
 		path := filepath.Join(packageOutputPath, name)
 
-		if recorded != nil && !recorded[name] {
+		if _, listed := recorded[name]; recorded != nil && !listed {
 			continue
 		}
 
