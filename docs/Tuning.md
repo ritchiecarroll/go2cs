@@ -417,18 +417,31 @@ time; the ratio is PGO off against the default:
      with the defaults). Only the JIT was swept with PGO off. Raw: docs/phase4/DATA-hop126-perf/sweep/sweep-verdict.tsv
      (rows JG/JP), samples sww-arms-1.tsv and sww-arms-2.tsv. -->
 
-The settings, if you need them, each in three equivalent forms: a property in the project file, a value in
-`runtimeconfig.json`, or an environment variable for one run.
+The settings, if you need them, each in three equivalent forms: a property in the project file, an environment variable for one
+run, or a value in `runtimeconfig.json`.
 
-| Setting | Project file | `runtimeconfig.json` | Environment |
-|:--|:--|:--|:--|
-| Tiered compilation | `<TieredCompilation>false</TieredCompilation>` | `"System.Runtime.TieredCompilation": false` | `DOTNET_TieredCompilation=0` |
-| Dynamic PGO | `<TieredPGO>false</TieredPGO>` | `"System.Runtime.TieredPGO": false` | `DOTNET_TieredPGO=0` |
-| Quick JIT for loops | `<TieredCompilationQuickJitForLoops>false</TieredCompilationQuickJitForLoops>` | `"System.Runtime.TieredCompilation.QuickJitForLoops": false` | `DOTNET_TC_QuickJitForLoops=0` |
-| Call-counting delay | `<GoCallCountingDelayMs>0</GoCallCountingDelayMs>` (a converted program's own property) | `"System.Runtime.TieredCompilation.CallCountingDelayMs": 0` | `DOTNET_TC_CallCountingDelayMs=0` |
-| Server garbage collection | `<ServerGarbageCollection>true</ServerGarbageCollection>` | `"System.GC.Server": true` | `DOTNET_gcServer=1` |
-| Dynamic adaptation (DATAS) | `<GarbageCollectionAdaptationMode>0</GarbageCollectionAdaptationMode>` | `"System.GC.DynamicAdaptationMode": 0` | `DOTNET_GCDynamicAdaptationMode=0` |
-| Concurrent garbage collection | `<ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>` | `"System.GC.Concurrent": false` | `DOTNET_gcConcurrent=0` |
+| Setting | Property in the project file | Environment variable |
+|:--|:--|:--|
+| Tiered compilation | `TieredCompilation`: `false` | `DOTNET_TieredCompilation=0` |
+| Dynamic PGO | `TieredPGO`: `false` | `DOTNET_TieredPGO=0` |
+| Quick JIT for loops | `TieredCompilationQuickJitForLoops`: `false` | `DOTNET_TC_QuickJitForLoops=0` |
+| Call-counting delay | `GoCallCountingDelayMs`: `0` | `DOTNET_TC_CallCountingDelayMs=0` |
+| Server garbage collection | `ServerGarbageCollection`: `true` | `DOTNET_gcServer=1` |
+| Dynamic adaptation (DATAS) | `GarbageCollectionAdaptationMode`: `0` | `DOTNET_GCDynamicAdaptationMode=0` |
+| Concurrent garbage collection | `ConcurrentGarbageCollection`: `false` | `DOTNET_gcConcurrent=0` |
+
+A property goes into a `<PropertyGroup>`, as `<TieredCompilation>false</TieredCompilation>`. `GoCallCountingDelayMs` is one of
+converted programs only.
+
+| Setting | Value in `runtimeconfig.json` |
+|:--|:--|
+| Tiered compilation | `"System.Runtime.TieredCompilation": false` |
+| Dynamic PGO | `"System.Runtime.TieredPGO": false` |
+| Quick JIT for loops | `"System.Runtime.TieredCompilation.QuickJitForLoops": false` |
+| Call-counting delay | `"System.Runtime.TieredCompilation.CallCountingDelayMs": 0` |
+| Server garbage collection | `"System.GC.Server": true` |
+| Dynamic adaptation (DATAS) | `"System.GC.DynamicAdaptationMode": 0` |
+| Concurrent garbage collection | `"System.GC.Concurrent": false` |
 
 Microsoft documents every runtime compilation setting in
 [Runtime configuration options for compilation](https://learn.microsoft.com/dotnet/core/runtime-config/compilation). The garbage collector's settings are in
