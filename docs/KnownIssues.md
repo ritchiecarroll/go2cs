@@ -1514,6 +1514,11 @@ Tracked in [#100](https://github.com/ritchiecarroll/go2cs/issues/100).
 
 ## <a id="on-linux-an-inherited-ignored-sigquit-stays-ignored"></a>On Linux, a program that a shell script starts with `&` ignores SIGQUIT {#on-linux-an-inherited-ignored-sigquit-stays-ignored}
 
+**Fixed in the release after 1.26.12.2.** As in Go, an inherited ignore is now kept for SIGHUP and SIGINT only: `kill
+-QUIT` ends the program with status 2, `signal.Ignored` answers false for the other signals, and on Linux a program
+started with SIGTERM ignored ends on SIGTERM. On macOS that last case is unchanged. What follows describes 1.26.12.2 and
+earlier.
+
 A shell script starts a command with `&` so that it ignores SIGINT and SIGQUIT. A Go program takes SIGQUIT back: `kill
 -QUIT` prints the goroutine stacks and ends it with status 2. A converted program goes on ignoring SIGQUIT:
 
@@ -1536,7 +1541,10 @@ Tracked in [#57](https://github.com/ritchiecarroll/go2cs/issues/57).
 <!-- 2026-12-23, C1, linux-x64 at dbcca8e098 (the signal.Notify form at 6c4e43450c), each against the Go binary; found when
      os/exec's TestWaitInterrupt/SIGQUIT waited for ever in a run started with `&`. Cause: .NET installs SIGINT, SIGQUIT and
      SIGCONT at start-up and leaves one that is ignored alone; src/core/runtime/linux/signal_posix_impl.cs keeps the ignore
-     until Notify for all three, and Go does so for SIGHUP and SIGINT only. macOS not run. -->
+     until Notify for all three, and Go does so for SIGHUP and SIGINT only. macOS not run.
+     2026-12-28 (P4, issue 57): cured after 1.26.12.2, row InheritedIgnoredSignals (compared with Go). Measured on linux-x64
+     before the cure, each signal ignored at start: QUIT, TERM survived where Go ends; signal.Ignored answered true for
+     QUIT, USR1, USR2, CONT, TTIN and WINCH where Go answers false. macOS changed the same way, not run. -->
 
 ## <a id="goroutines-on-a-shared-pool-of-threads-mn-are-experimental-and-off-unless-you-build-and-run-for-them"></a>Goroutines on a shared pool of threads (M:N) are experimental, and off unless you build and run for them {#goroutines-on-a-shared-pool-of-threads-mn-are-experimental-and-off-unless-you-build-and-run-for-them}
 

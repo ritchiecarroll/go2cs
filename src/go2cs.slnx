@@ -1315,6 +1315,7 @@
     <Project Path="tests/Behavioral/IndexChainAddressBox/IndexChainAddressBox.csproj" />
     <Project Path="tests/Behavioral/IndexExprCaseLabel/IndexExprCaseLabel.csproj" />
     <Project Path="tests/Behavioral/InferredForeignTypeNoImport/InferredForeignTypeNoImport.csproj" />
+    <Project Path="tests/Behavioral/InheritedIgnoredSignals/InheritedIgnoredSignals.csproj" />
     <Project Path="tests/Behavioral/InitFrameNames/InitFrameNames.csproj" />
     <Project Path="tests/Behavioral/InitImportsInternalPath/InitImportsInternalPath.csproj" />
     <Project Path="tests/Behavioral/InitImportsInternalPath/internal/reader/InitImportsInternalPath.internal.reader.csproj" />

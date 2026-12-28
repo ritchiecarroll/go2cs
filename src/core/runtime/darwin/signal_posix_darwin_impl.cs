@@ -129,6 +129,12 @@ partial class runtime_package
     // (signal_enable clears the bit, correctly), so the handler's die decision consults the snapshot.
     private static uint s_inheritedIgnoredMask;
 
+    // Every signal the kernel read as SIG_IGN at start-up: what decides whether a disposition must be cleared or
+    // armed before .NET can deliver it. Go RECORDS an ignore only for SIGHUP and SIGINT (the mask above,
+    // sigInstallGoHandler); on the other signals it installs its handler over the ignore, so signal.Ignored
+    // answers false and the signal's default behaviour applies.
+    private static uint s_bornIgnoredMask;
+
     // The signals whose KERNEL disposition this bridge set to SIG_IGN on Go's behalf (sigignore), and
     // the sigaction each displaced, put back verbatim by sigenable — Go's fwdSig discipline applied
     // to the one handler the bridge cannot reinstall by itself, .NET's own. Both under s_sigPosixLock.
@@ -211,7 +217,7 @@ partial class runtime_package
     private static void armStartupSignal(uint32 sig)
     {
         uint bit = 1u << (int)sig;
-        if (!sigNetDecidesAtStartup(sig) || ((s_inheritedIgnoredMask >> (int)sig) & 1) == 0 || (s_armedMask & bit) != 0)
+        if (!sigNetDecidesAtStartup(sig) || ((s_bornIgnoredMask >> (int)sig) & 1) == 0 || (s_armedMask & bit) != 0)
             return;
 
         if (!readAgreeingDonor(out (ulong handler, uint32 mask, int32 flags) donor, out string detail))
@@ -235,6 +241,10 @@ partial class runtime_package
         s_armedMask |= bit;
         s_armRefusal = null;
     }
+
+    // TEST SEAM: whether the kernel read sig as SIG_IGN at start-up, which sig.ignored answers for SIGHUP and
+    // SIGINT only. An inherited-ignore test needs it to know that its child did start that way.
+    public static bool GoBornIgnoredProbe(uint sig) => ((s_bornIgnoredMask >> (int)sig) & 1) != 0;
 
     // TEST SEAM (GolibTests is outside runtime's InternalsVisibleTo grant): the donors' agreement on THIS
     // runtime, and the last arm refusal, if any.
@@ -417,7 +427,7 @@ partial class runtime_package
         uint32 s = sig;
         // Not for .NET's start-up three: .NET decided those at start-up and will install nothing after the
         // clear, so it would turn an inherited ignore into a death (sigNetDecidesAtStartup, 2026-11-08).
-        if (((s_inheritedIgnoredMask >> (int)sig) & 1) != 0 && !sigNetDecidesAtStartup(sig))
+        if (((s_bornIgnoredMask >> (int)sig) & 1) != 0 && !sigNetDecidesAtStartup(sig))
         {
             sys_signal((int)sig, SIG_DFL);
         }
@@ -497,8 +507,13 @@ partial class runtime_package
 
             if (handler == 1)
             {
-                sigInitIgnored((uint32)signum);
-                s_inheritedIgnoredMask |= 1u << signum;
+                s_bornIgnoredMask |= 1u << signum;
+
+                if (signum is 1 or 2)
+                {
+                    sigInitIgnored((uint32)signum);
+                    s_inheritedIgnoredMask |= 1u << signum;
+                }
             }
             else if (handler != 0 && caught is not null)
             {
@@ -509,7 +524,7 @@ partial class runtime_package
         if (caught is not null)
         {
             // The design's §2.3 log: the CLR's own catches, so the mac runners STATE their map.
-            Console.Error.WriteLine("[go2cs] darwin signal bridge: inherited handlers on {" + caught + "}; inherited SIG_IGN mask 0x" + s_inheritedIgnoredMask.ToString("x"));
+            Console.Error.WriteLine("[go2cs] darwin signal bridge: inherited handlers on {" + caught + "}; inherited SIG_IGN mask 0x" + s_bornIgnoredMask.ToString("x"));
         }
 
         lock (s_sigPosixLock)
@@ -528,6 +543,9 @@ partial class runtime_package
                     installPosixSignal(sig, ps.Value);
                 }
             }
+
+            // Go's handler takes SIGQUIT over an inherited ignore (the linux flavour's note).
+            armStartupSignal(sigQUIT);
         }
     }
 

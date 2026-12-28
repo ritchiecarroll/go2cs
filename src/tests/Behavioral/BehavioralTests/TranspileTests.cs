@@ -2017,6 +2017,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckInferredInterfaceArgument() => CheckTarget("InferredInterfaceArgument");
 
     [TestMethod]
+    public void CheckInheritedIgnoredSignals() => CheckTarget("InheritedIgnoredSignals");
+
+    [TestMethod]
     public void CheckInitFrameNames() => CheckTarget("InitFrameNames");
 
     [TestMethod]
