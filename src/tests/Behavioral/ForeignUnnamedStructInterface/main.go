@@ -56,6 +56,15 @@ func main() {
 	ch <- d.Part
 	fmt.Println("sent", (<-ch).Kind())
 
+	// Structs four levels down.
+	for _, one := range d.One {
+		for _, two := range one.Two {
+			for _, three := range two.Three {
+				fmt.Println("levels", kind(one), kind(two), kind(three), kind(three.Four[0]))
+			}
+		}
+	}
+
 	// Another package's interface over another package's struct.
 	var s fmt.Stringer = d.Part
 	err = d.Val
@@ -91,6 +100,10 @@ func main() {
 	}{lib.Common{Type: "literal"}, true}))
 
 	fmt.Println("own in a field", holder{&struct{ lib.Common }{lib.Common{Type: "field"}}}.k.Kind())
+
+	// Conversions that lib makes too.
+	var shown, label lib.Namer = lib.Shown, lib.Ptr
+	fmt.Println("at home", shown.Name(), label.Name(), label == lib.Own, shown == lib.Namer(lib.Shown))
 
 	d.Part = nil
 	k = d.Part

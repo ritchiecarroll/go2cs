@@ -31,8 +31,14 @@ using System.Runtime.CompilerServices;
 
 // <ExportedTypeAliases>
 [assembly: GoDynamicTypeLift("7374727563747b2a466f726569676e556e6e616d6564537472756374496e746572666163652f6c69622e436f6d6d6f6e3b2044656570202a7374727563747b466f726569676e556e6e616d6564537472756374496e746572666163652f6c69622e436f6d6d6f6e3b2053697a6520696e747d7d", "Doc_List")]
+[assembly: GoDynamicTypeLift("7374727563747b466f726569676e556e6e616d6564537472756374496e746572666163652f6c69622e436f6d6d6f6e3b20466f7572205b5d2a7374727563747b466f726569676e556e6e616d6564537472756374496e746572666163652f6c69622e436f6d6d6f6e3b204c65616620696e747d7d", "Doc_One_Two_Three")]
+[assembly: GoDynamicTypeLift("7374727563747b466f726569676e556e6e616d6564537472756374496e746572666163652f6c69622e436f6d6d6f6e3b204c65616620696e747d", "Doc_One_Two_Three_Four")]
 [assembly: GoDynamicTypeLift("7374727563747b466f726569676e556e6e616d6564537472756374496e746572666163652f6c69622e436f6d6d6f6e3b2053697a6520696e747d", "Doc_List_Deep")]
+[assembly: GoDynamicTypeLift("7374727563747b466f726569676e556e6e616d6564537472756374496e746572666163652f6c69622e436f6d6d6f6e3b205468726565205b5d2a7374727563747b466f726569676e556e6e616d6564537472756374496e746572666163652f6c69622e436f6d6d6f6e3b20466f7572205b5d2a7374727563747b466f726569676e556e6e616d6564537472756374496e746572666163652f6c69622e436f6d6d6f6e3b204c65616620696e747d7d7d", "Doc_One_Two")]
+[assembly: GoDynamicTypeLift("7374727563747b466f726569676e556e6e616d6564537472756374496e746572666163652f6c69622e436f6d6d6f6e3b2054776f205b5d2a7374727563747b466f726569676e556e6e616d6564537472756374496e746572666163652f6c69622e436f6d6d6f6e3b205468726565205b5d2a7374727563747b466f726569676e556e6e616d6564537472756374496e746572666163652f6c69622e436f6d6d6f6e3b20466f7572205b5d2a7374727563747b466f726569676e556e6e616d6564537472756374496e746572666163652f6c69622e436f6d6d6f6e3b204c65616620696e747d7d7d7d", "Doc_One")]
 [assembly: GoDynamicTypeLift("7374727563747b466f726569676e556e6e616d6564537472756374496e746572666163652f6c69622e436f6d6d6f6e3b205965617220737472696e677d", "Doc_Part")]
+[assembly: GoDynamicTypeLift("7374727563747b466f726569676e556e6e616d6564537472756374496e746572666163652f6c69622e4c6162656c3b204e20696e747d", "Δtype")]
+[assembly: GoDynamicTypeLift("7374727563747b466f726569676e556e6e616d6564537472756374496e746572666163652f6c69622e4e616d65727d", "Shownᴛ1")]
 [assembly: GoDynamicTypeLift("7374727563747b466f726569676e556e6e616d6564537472756374496e746572666163652f6c69622e56616c75653b205320737472696e677d", "Doc_Val")]
 // </ExportedTypeAliases>
 
@@ -43,6 +49,11 @@ using System.Runtime.CompilerServices;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<Item, Namer>(Pointer = true)]
+[assembly: GoImplement<Item, Namer>]
+[assembly: GoImplement<Label, Namer>(Pointer = true)]
+[assembly: GoImplement<Shownᴛ1, Namer>(Promoted = true)]
+[assembly: GoImplement<Δtype, Namer>(Pointer = true)]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -60,7 +71,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("lib.go", "lib.cs", "AAgMgoLYggAbKIKYggABFKig")]
+[assembly: GoPositionMap("lib.go", "lib.cs", "AAgMgoLYggAwQoKYggABFAAAGoKCgoKCgoKCgoKogoKooAAJDNjW9Jo=")]
 // </GoSourcePositionMaps>
 
 namespace go.ForeignUnnamedStructInterface;
@@ -77,13 +88,22 @@ public static partial class lib_package
     // via declarations below.
 
     // <TypeAccessibility>
+    public partial interface Namer {}
     public partial struct Common {}
     public partial struct Doc {}
     public partial struct Doc_List {}
     public partial struct Doc_List_Deep {}
+    public partial struct Doc_One {}
+    public partial struct Doc_One_Two {}
+    public partial struct Doc_One_Two_Three {}
+    public partial struct Doc_One_Two_Three_Four {}
     public partial struct Doc_Part {}
     public partial struct Doc_Val {}
+    public partial struct Item {}
+    public partial struct Label {}
+    public partial struct Shownᴛ1 {}
     public partial struct Value {}
+    public partial struct Δtype {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -104,6 +124,8 @@ public static partial class lib_package
 
 // <MethodHolders>
 [GoMethodHost(typeof(lib_package.Common)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛCommon;
+[GoMethodHost(typeof(lib_package.Item)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛItem;
+[GoMethodHost(typeof(lib_package.Label)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛLabel;
 [GoMethodHost(typeof(lib_package.Value)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛValue;
 // </MethodHolders>
 
@@ -116,6 +138,12 @@ partial class libᴛCommon {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Kind(this ref Common c) => lib_package.Kind⁔(ref c);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Rename(this ref Common c, @string s) => lib_package.Rename⁔(ref c, s);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string String(this ref Common c) => lib_package.String⁔(ref c);
+}
+partial class libᴛItem {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Name(this Item _) => lib_package.Name⁔(_);
+}
+partial class libᴛLabel {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Name(this ref Label l) => lib_package.Name⁔(ref l);
 }
 partial class libᴛValue {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Num(this Value v) => lib_package.Num⁔(v);

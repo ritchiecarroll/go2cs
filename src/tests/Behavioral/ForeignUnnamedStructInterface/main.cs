@@ -57,7 +57,7 @@ internal partial struct main_typeᴛ1 /*dyn*/ {
     /*embed*/ public ForeignUnnamedStructInterface.lib_package.Common Common;
 }
 
-internal static partial void main() {
+internal static void main() {
     var d = lib.New();
 
     fmt.Println("argument", kind(new lib_Doc_PartжKinder(d.Part)), kinds(new lib_Doc_PartжKinder(d.Part), new lib_Doc_ListжKinder(d.List[0]), new lib_Doc_List_DeepжKinder((~d.List[0]).Deep)));
@@ -73,6 +73,14 @@ internal static partial void main() {
     var ch = new channel<Kinder>(1);
     ch.ᐸꟷ(new lib_Doc_PartжKinder(d.Part));
     fmt.Println("sent", (ᐸꟷ(ch)).Kind());
+
+    foreach (var (_, one) in range(d.One)) {
+        foreach (var (_, twoΔ1) in range((~one).Two)) {
+            foreach (var (_, three) in range((~twoΔ1).Three)) {
+                fmt.Println("levels", kind(new lib_Doc_OneжKinder(one)), kind(new lib_Doc_One_TwoжKinder(twoΔ1)), kind(new lib_Doc_One_Two_ThreeжKinder(three)), kind(new lib_Doc_One_Two_Three_FourжKinder((~three).Four[0])));
+            }
+        }
+    }
 
     fmt.Stringer s = new lib_Doc_PartжStringer(d.Part);
     err = new lib_Doc_Valᴠerror(d.Val);
@@ -99,6 +107,9 @@ internal static partial void main() {
     fmt.Println("own", num(own), ((Nummer)own).Num(), kind(new main_typeжKinder(Ꮡ(new main_type(new lib.Common(Type: "literal"), true)))));
 
     fmt.Println("own in a field", new holder(new main_typeᴛ1жKinder(Ꮡ(new main_typeᴛ1(new lib.Common(Type: "field"))))).k.Kind());
+
+    lib.Namer shown = lib.Shown, label = new lib_ΔtypeжNamer(lib.Ptr);
+    fmt.Println("at home", shown.Name(), label.Name(), AreEqual(label, lib.Own), AreEqual(shown, ((lib.Namer)lib.Shown)));
 
     d.Part = default;
     k = new lib_Doc_PartжKinder(d.Part);

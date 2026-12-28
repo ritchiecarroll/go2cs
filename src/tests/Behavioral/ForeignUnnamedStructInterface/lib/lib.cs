@@ -37,10 +37,31 @@ partial struct Doc_List /*dyn*/ {
     public ж<Doc_List_Deep> Deep;
 }
 
+partial struct Doc_One_Two_Three_Four /*dyn*/ {
+    /*embed*/ public Common Common;
+    public nint Leaf;
+}
+
+partial struct Doc_One_Two_Three /*dyn*/ {
+    /*embed*/ public Common Common;
+    public slice<ж<Doc_One_Two_Three_Four>> Four;
+}
+
+partial struct Doc_One_Two /*dyn*/ {
+    /*embed*/ public Common Common;
+    public slice<ж<Doc_One_Two_Three>> Three;
+}
+
+partial struct Doc_One /*dyn*/ {
+    /*embed*/ public Common Common;
+    public slice<ж<Doc_One_Two>> Two;
+}
+
 partial struct Doc {
     public ж<Doc_Part> Part;
     public Doc_Val Val;
     public slice<ж<Doc_List>> List;
+    public slice<ж<Doc_One>> One;
 }
 
 public static ж<Doc> New() {
@@ -49,7 +70,23 @@ public static ж<Doc> New() {
     d.Val.N = 7;
     d.List = append(d.List, Ꮡ(new Doc_List(Common: Ꮡ(new Common("listed")), Deep: Ꮡ(new Doc_List_Deep(new Common("deep"), 3))
     )));
+    d.One = new slice<ж<Doc_One>>(1);
+    fill(ref (Ꮡ(d.One, 0)).DerefOrNull()).Value.Type = "one";
+    var one = d.One[0];
+    one.Value.Two = append((~one).Two, (ж<Doc_One_Two>)(nil));
+    fill(ref (Ꮡ((~one).Two, 0)).DerefOrNull()).Value.Type = "two";
+    var two = (~one).Two[0];
+    two.Value.Three = append((~two).Three, (ж<Doc_One_Two_Three>)(nil));
+    fill(ref (Ꮡ((~two).Three, 0)).DerefOrNull()).Value.Type = "three";
+    var three = (~two).Three[0];
+    three.Value.Four = append((~three).Four, (ж<Doc_One_Two_Three_Four>)(nil));
+    fill(ref (Ꮡ((~three).Four, 0)).DerefOrNull()).Value.Type = "four";
     return d;
+}
+
+internal static ж<T> fill<T>(ref ж<T> p) {
+    p = @new<T>();
+    return p;
 }
 
 public static any Part(ж<Doc> Ꮡd) {
@@ -57,5 +94,36 @@ public static any Part(ж<Doc> Ꮡd) {
 
     return d.Part.OrTypedNil();
 }
+
+partial interface Namer {
+    @string Name();
+}
+
+partial struct Item {
+}
+
+internal static @string Name⁔(/*this*/ Item _) { return "item"; }
+
+partial struct Label {
+    public @string Text;
+}
+
+internal static @string Name⁔(/*this*/ ref Label l) { return l.Text; }
+
+
+partial struct Shownᴛ1 /*dyn*/ {
+    /*embed*/ public Namer Namer;
+}
+public static readonly ж<Shownᴛ1> ᏑShown = new StaticBox<Shownᴛ1>(new Shownᴛ1(new Item()));
+public static ref Shownᴛ1 Shown => ref ((StaticBox<Shownᴛ1>)ᏑShown).ValueSlot;
+
+
+partial struct Δtype /*dyn*/ {
+    /*embed*/ public Label Label;
+    public nint N;
+}
+public static ж<Δtype> Ptr = Ꮡ(new Δtype(new Label("label"), 1));
+
+public static Namer Own = new ΔtypeжNamer(Ptr);
 
 } // end lib_package

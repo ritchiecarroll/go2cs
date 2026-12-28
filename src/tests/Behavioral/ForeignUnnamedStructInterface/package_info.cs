@@ -38,11 +38,16 @@ using static go.main_package;
 // <InterfaceImplementations>
 [assembly: GoImplement<go.ForeignUnnamedStructInterface.lib_package.Doc_List, Kinder>(Pointer = true)]
 [assembly: GoImplement<go.ForeignUnnamedStructInterface.lib_package.Doc_List_Deep, Kinder>(Pointer = true)]
+[assembly: GoImplement<go.ForeignUnnamedStructInterface.lib_package.Doc_One, Kinder>(Pointer = true)]
+[assembly: GoImplement<go.ForeignUnnamedStructInterface.lib_package.Doc_One_Two, Kinder>(Pointer = true)]
+[assembly: GoImplement<go.ForeignUnnamedStructInterface.lib_package.Doc_One_Two_Three, Kinder>(Pointer = true)]
+[assembly: GoImplement<go.ForeignUnnamedStructInterface.lib_package.Doc_One_Two_Three_Four, Kinder>(Pointer = true)]
 [assembly: GoImplement<go.ForeignUnnamedStructInterface.lib_package.Doc_Part, Kinder>(Pointer = true)]
 [assembly: GoImplement<go.ForeignUnnamedStructInterface.lib_package.Doc_Part, Renamer>(Pointer = true)]
 [assembly: GoImplement<go.ForeignUnnamedStructInterface.lib_package.Doc_Part, fmt_package.Stringer>(Pointer = true)]
 [assembly: GoImplement<go.ForeignUnnamedStructInterface.lib_package.Doc_Val, Nummer>]
 [assembly: GoImplement<go.ForeignUnnamedStructInterface.lib_package.Doc_Val, error>]
+[assembly: GoImplement<go.ForeignUnnamedStructInterface.lib_package.Δtype, go.ForeignUnnamedStructInterface.lib_package.Namer>(Pointer = true)]
 [assembly: GoImplement<main_own, Nummer>]
 [assembly: GoImplement<main_type, Kinder>(Pointer = true)]
 [assembly: GoImplement<main_typeᴛ1, Kinder>(Pointer = true)]
@@ -63,7 +68,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABcylLKClKaUlAATCIKUgoKCgoKCgoKCgoKCloKCloKCgoLGgoiCgoKCloialIKC")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABcylLKClKaUlAATCIKUgoKCgoKCgoKCgoKCloKCgsyCgpaCgoKCxoKIgoKCgpaImpaClIKC")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -88,6 +93,14 @@ public static partial class main_package
     public partial interface Renamer {}
     // </TypeAccessibility>
 
+    // Go initializes the packages of a program, then runs main. This program's packages initialize from
+    // ᴛᴛinit (package_init.cs), which the entry point runs before main, outside every
+    // module initializer. Registering it here, first, tells the imported packages that it will.
+
+    // <PackageInitializers>
+    [GoInit] internal static void initᴛᴛprogram() => builtin.initProgram(ᴛᴛinit);
+    // </PackageInitializers>
+
     // Go initializes an imported package before the importing package, for every import
     // form - not only the blank one. .NET would never load an assembly nothing has touched
     // yet, so each import that initializes anything is forced below: once per assembly, and
@@ -95,6 +108,7 @@ public static partial class main_package
     // item of the project guarantees.
 
     // <ImportInitializers>
+    [GoInit] internal static void initᴛᴛimportꓸForeignUnnamedStructInterfaceꓸlib() => builtin.initPackage(typeof(ForeignUnnamedStructInterface.lib_package));
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
     // </ImportInitializers>
 }
