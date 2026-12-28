@@ -1,6 +1,6 @@
 # Notes of the rehearsal of the union after 1.26.12.2
 
-Branch claude/c1-next-union-rehearsal, tip ac206a60b3. In merge order: which seats meet, where, what is right. Kept by C1; the real union is COORD's.
+Branch claude/c1-next-union-rehearsal, tip 5dd4316fc5. In merge order: which seats meet, where, what is right. Kept by C1; the real union is COORD's.
 
 # THE REAL UNION MAY NOT GO WITHOUT (as of 28 Dec 15:25)
 | in the union | what is wrong | cure |
@@ -318,3 +318,4 @@ Each ends with exit 0 and converts all its packages, with both. Versions: client
 - Group 20: go test only the four citation tests.
 - WAITING: C2 65e4a9aa65 (J542, log lines): take ours in package_info.cs, then docs/phase4/data/j542-forwarders/mark-forwarders.py over src/core prod, src/core test, src/tests prod, also where nothing conflicts.
 - The next release is 1.26.12.3 (COORD 19:20). Entries that say "1.26.12.2 or earlier" and "the release after 1.26.12.2" stay right.
+- After C4's 73: G's paragraph on the cost of a generic type switch goes into the open entry on generic code (5dd4316fc5); G asked to measure again.
