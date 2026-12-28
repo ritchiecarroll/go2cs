@@ -177,7 +177,8 @@ func enumerate(filter string, asSlice bool) ([]entry, error) {
 func listedOrRefused(want entry) (good bool) {
 	defer func() {
 		if r := recover(); r != nil {
-			good = strings.Contains(fmt.Sprint(r), "cannot read native memory as")
+			text := fmt.Sprint(r)
+			good = strings.Contains(text, "cannot alias native memory") || strings.Contains(text, "cannot read native memory as")
 		}
 	}()
 

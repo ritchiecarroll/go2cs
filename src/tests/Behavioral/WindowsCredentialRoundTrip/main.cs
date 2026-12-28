@@ -176,7 +176,8 @@ internal static (slice<entry>, error) enumerate(@string filter, bool asSlice) { 
 internal static bool /*good*/ listedOrRefused(entry want) { bool good = default; GoFrame ᒐ = default; try {
     defer([GoFunc("listedOrRefused.func1")] () => {
         var r = recover(); if (r != nil) {
-            good = strings.Contains(fmt.Sprint(r), "cannot read native memory as");
+            @string text = fmt.Sprint(r);
+            good = strings.Contains(text, "cannot alias native memory") || strings.Contains(text, "cannot read native memory as");
         }
     }, ref ᒐ);
 
