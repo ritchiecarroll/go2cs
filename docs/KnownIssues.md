@@ -13234,16 +13234,21 @@ your own over `uint32`. An argument, a comparison, an operand, an element of a s
 assignment. Every other integer type is right, and so are a larger constant, a number without a name, `1<<40>>9`, a mask, `big & 0xffff`, a
 shift left, and a constant declared with a type, `const big uint64 = 1<<40 + 5`.
 
+Into a type of your own over `uint32`, a shift right by 32 to 63 is wrong for every untyped constant with a name, a small one too: with
+`type mode uint32` and `const small = 300`, `var m mode = small >> 40` is 1, where Go has 0. Into a plain `uint32` it is right.
+
 **Cause.** The converted code gave the constant the type first, `(uint32)big >> 9`, which keeps its low 32 bits only. Go shifts the constant as
-it is, and gives the type to the result.
+it is, and gives the type to the result. In C#, moreover, a 32-bit shift takes its count modulo 32, so 40 is 8.
 
 **Fix.** Use a go2cs after 1.26.12.2, which writes `(uint32)(big >> 9)`.
 
 **Workaround.** Give the result a name with the type, `const high uint32 = big >> 9`, or divide instead, `big / 512`, or shift a variable,
-`v := uint64(big)` and `uint32(v >> 9)`.
+`v := uint64(big)` and `uint32(v >> 9)`. All three are right for a type of your own as well, `const none mode = small >> 40`.
 <!-- 2026-12-28 (P2, J575), found by random constant expressions with large names beside Go. The assignment, the argument, the comparison, the
      operand, the slice element, the map key, the conversion and the defined type read wrong with the published 1.26.12.2, linux/amd64. Read with it
      and equal to go1.26.12: the three ways round in each of these places, ten slot types from int8 to a defined uint8, constants of 1<<63 + 9 and
      1<<70 + 1<<35, thirteen shifts left, twelve masks, and nine shifts of typed constants. The standard library has no constant right shift of type
-     uint32 (go/types over every package). The cure: src/go2cs/convBinaryExpr.go, the arm of the wide shift types that asks
-     constShiftOperandOutsideType. Guards: the behavioral row ConstShiftAtOperandWidth, w22 to w24, and TestConstantRightShiftKeepsTheOperandsWidth. -->
+     uint32 (go/types over every package). The shift by 32 to 63 into a defined uint32 is P1's find: 3,420 shifts of nine constants by nineteen
+     counts into eleven integer types and a defined type over each, 37 wrong with 1.26.12.2, all of them into uint32 and the type over it, and none
+     with the cure. The cure: src/go2cs/convBinaryExpr.go, constShiftLosesBitsInType. Guards: the behavioral row ConstShiftAtOperandWidth, w22 to
+     w25, and TestConstantRightShiftKeepsTheOperandsWidth. -->

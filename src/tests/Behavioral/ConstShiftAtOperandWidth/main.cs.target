@@ -77,6 +77,10 @@ internal static void main() {
         break;
     }}
 
+    UntypedInt less = 300;
+    M u4 = (M)(uint32)(less >> 40);
+    var u5 = (M)7;
+    fmt.Println("w25", u4, u5 + (uint32)((M)(uint32)(less >> 33)), u5 > (uint32)((M)(uint32)(less >> 36)), slice<M>([(M)(uint32)(less >> 32), (M)(uint32)(past >> 40)]), (M)(uint32)(less >> 63));
     int64 b = ((int64)300 >> 40);
     nuint c = ((nuint)300 >> 40);
     uint64 d = ((uint64)300 >> 40);
@@ -99,7 +103,9 @@ internal static void main() {
     nuint r2 = ((nuint)past >> 9);
     uint32 r3 = ((uint32)sm >> 3);
     uint32 r4 = past / 512;
-    fmt.Println("k5", r1, r2, r3, r4);
+    M r5 = (M)((uint32)less >> 3);
+    N r6 = (N)((int64)less >> 40);
+    fmt.Println("k5", r1, r2, r3, r4, r5, r6, (uint32)(((uint32)less).Rsh((uint64)40)), ((M)less) >> (uint64)40);
 }
 
 } // end main_package
