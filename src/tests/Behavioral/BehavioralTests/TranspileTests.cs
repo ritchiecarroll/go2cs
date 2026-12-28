@@ -5383,6 +5383,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckWaitGroupValue() => CheckTarget("WaitGroupValue");
 
     [TestMethod]
+    public void CheckWeakPointersOfConvertedPointers() => CheckTarget("WeakPointersOfConvertedPointers");
+
+    [TestMethod]
     public void CheckWholeValueAndItsParts() => CheckTarget("WholeValueAndItsParts");
 
     [TestMethod]

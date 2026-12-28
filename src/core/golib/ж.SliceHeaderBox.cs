@@ -779,6 +779,9 @@ internal sealed class SliceHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier, IHead
     /// <summary>The header is the slice variable seen through another type, so it orders and compares as that variable's box.</summary>
     public override nuint PointerOrderToken => ((INilPointer)m_source).PointerOrderToken;
 
+    /// <inheritdoc/>
+    public override object ReferentObject => ((INilPointer)m_source).ReferentObject;
+
     internal override ulong AllocationId => ((IAllocationIdentity)m_source).AllocationId;
 
     // One slice variable, one header pointer: by its box, or by the variable's order token, since the number conversion
