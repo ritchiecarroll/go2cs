@@ -6594,13 +6594,14 @@ Go's source names 161 that well-known modules pull; before this fix 20 of them w
 **Fix.** Re-convert with a later go2cs. Of the 161 names, 121 give what Go gives there and 3 more exist only on macOS. The others
 stop at the call, and the text says why, such as `it returns the address of a map's entry, which a .NET map does not have`. Among
 them are `runtime.mapassign` and its fast forms, `runtime.growslice`, `runtime.gopark` and `goready`, `runtime.getm` and
-`crypto/tls.cipherSuitesTLS13`; the [list of all names](phase4/DATA-linkname-names-go1.26.12.md) gives the reason for each. A module
-that never calls such a name builds and runs.
+`crypto/tls.cipherSuitesTLS13`. The conversion names each one that a module pulls, with its reason. A module that never calls such
+a name builds and runs.
 
 **Workaround on 1.26.12.2 or earlier.** Give the function a body in the module's Go source. Some modules leave their pulls out under a tag, as
 `ugorji/go/codec` does with `safe`; `-recurse` sets that one by itself, and an explicit `-tags` has to name it again.
 <!-- 2026-12-28 (P2, J512): each name in a package of its own, declared as its best-known user declares it, linux/amd64, Debug,
-     go1.26.12: 20 of the names equal on the union 941a5e62fe, 121 after. The row LinknameWellKnownNames has 130 pulls. -->
+     go1.26.12: 20 of the names equal on the union 941a5e62fe, 121 after. The row LinknameWellKnownNames has 130 pulls. Every
+     name, who pulls it and what a converted module gets: phase4/DATA-linkname-names-go1.26.12.md. -->
 
 ## <a id="a-program-that-imports-runtime-cgo-and-has-no-c-code-does-not-restore"></a>With go2cs 1.26.12.2 or earlier, a program that imports `runtime/cgo` and has no C code does not restore {#a-program-that-imports-runtime-cgo-and-has-no-c-code-does-not-restore}
 
