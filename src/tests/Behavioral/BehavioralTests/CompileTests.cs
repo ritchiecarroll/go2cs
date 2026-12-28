@@ -361,6 +361,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckArrayZeroComparison() => CheckTarget("ArrayZeroComparison");
 
     [TestMethod]
+    public void CheckAssertKeptMembers() => CheckTarget("AssertKeptMembers");
+
+    [TestMethod]
     public void CheckAssignThroughTypeAssert() => CheckTarget("AssignThroughTypeAssert");
 
     [TestMethod]

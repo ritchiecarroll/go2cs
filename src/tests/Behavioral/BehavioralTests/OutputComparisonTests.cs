@@ -356,6 +356,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckArrayZeroComparison() => CheckTarget("ArrayZeroComparison");
 
     [TestMethod]
+    public void CheckAssertKeptMembers() => CheckTarget("AssertKeptMembers");
+
+    [TestMethod]
     public void CheckAssignThroughTypeAssert() => CheckTarget("AssignThroughTypeAssert");
 
     [TestMethod]

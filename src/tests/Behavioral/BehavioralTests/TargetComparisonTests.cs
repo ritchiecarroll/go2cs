@@ -364,6 +364,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckArrayZeroComparison() => CheckTarget("ArrayZeroComparison");
 
     [TestMethod]
+    public void CheckAssertKeptMembers() => CheckTarget("AssertKeptMembers");
+
+    [TestMethod]
     public void CheckAssignThroughTypeAssert() => CheckTarget("AssignThroughTypeAssert");
 
     [TestMethod]
