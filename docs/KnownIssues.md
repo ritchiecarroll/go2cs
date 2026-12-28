@@ -11446,3 +11446,35 @@ type, `uint32(4096)*15<<16`.
      comparison, a case, a return and beside a uint and a uint64. Random constant expressions beside uint32, uint, uintptr, uint64, int64 and defined
      types: 5 of 500 silently wrong before the cure, 0 of 2,100 after. The cure: src/go2cs/convBinaryExpr.go, literalStepLosesBitsInInt32
      (claude/p2-const-shift-past-int32). Guards: the behavioral row ConstSubexprOverflow and TestShiftOfAStepPastInt32Folds. -->
+
+## <a id="a-store-of-nil-through-a-pointer-to-a-channel-over-memory-clears-the-field-behind-it"></a>With go2cs 1.26.12.2 or earlier, a store of nil through a pointer to a channel in a struct laid over bytes clears the field behind it
+
+**Symptom.** A program lays a struct over memory, and stores nil in a channel field through a pointer to the field:
+
+```go
+type rec struct {
+	C chan int
+	N uint64
+}
+
+raw := []uint64{0, 12}
+r := (*rec)(unsafe.Pointer(&raw[0]))
+pc := &r.C
+*pc = nil
+fmt.Println(raw) // Go: [0 12], the converted program: [0 0]
+```
+
+The program goes on with exit code 0 and no warning. Up to eight bytes behind the channel are zero: the next field, or, where the channel is
+the last, what follows the struct in memory. A copy of the channel, `c := *pc`, takes those bytes for a .NET reference, which can end the
+program at a later garbage collection.
+
+A map field is not affected, nor is a struct that is an ordinary variable.
+
+**Cause.** golib's channel is two words wide and Go's is one. Both were read and written at the field's address.
+
+**Fixed in the release after 1.26.12.2.** A zero word there is a nil channel, and a store of nil writes nothing beside it. A channel that is not
+nil has no place in such memory: a read of one panics by name ("cannot read native memory as chan int").
+
+**Workaround on 1.26.12.2 or earlier.** Declare the field as a `uintptr`, and compare it with 0 and store 0.
+<!-- 2026-12-28 (C3, J530, after P3's read of its first half). Run on linux-x64 beside go1.26.12 with the published converters and packages: the
+     store with 1.26.11.1, 1.26.12.1 and 1.26.12.2. The end of the program was not seen, only that the copy holds the bytes. -->
