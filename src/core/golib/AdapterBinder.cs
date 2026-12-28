@@ -300,7 +300,7 @@ namespace go;
         // package's method of the value can have too.
         if (FirstEmbeddedMethod(valueType, interfaceType) is not null)
         {
-            Func<object, object>? shell = BuildObjectShellFactory(valueType, interfaceType, spec, true, ref closeRefused);
+            Func<object, object>? shell = BuildObjectShellFactory(valueType, interfaceType, spec, ref closeRefused);
 
             return shell is null ? null : CacheShellInstances(shell);
         }
@@ -314,19 +314,19 @@ namespace go;
             // P3 eligibility (DESIGN-iface-shell-caching 6.4): the object shell holds the boxed value
             // by reference, so it is cached; the generic shell over a value type COPIES the struct in
             // its constructor, so it is never cached.
-            Func<object, object>? objectShell = BuildObjectShellFactory(valueType, interfaceType, spec, false, ref closeRefused);
+            Func<object, object>? objectShell = ObjectShellFactory(valueType, interfaceType, spec, false, ref closeRefused);
 
             if (objectShell is null && BuildGenericShellFactory(valueType, interfaceType, spec, ref closeRefused) is { } genericShell)
                 return genericShell;
 
             // Native AOT cannot close the generic shell over a struct. A generic interface with a variadic method has this one left.
-            objectShell ??= BuildObjectShellFactory(valueType, interfaceType, spec, true, ref closeRefused);
+            objectShell ??= BuildObjectShellFactory(valueType, interfaceType, spec, ref closeRefused);
 
             return objectShell is null ? null : CacheShellInstances(objectShell);
         }
 
         // A reference-typed dynamic value: either tier holds the same reference.
-        Func<object, object>? factory = BuildGenericShellFactory(valueType, interfaceType, spec, ref closeRefused) ?? BuildObjectShellFactory(valueType, interfaceType, spec, true, ref closeRefused);
+        Func<object, object>? factory = BuildGenericShellFactory(valueType, interfaceType, spec, ref closeRefused) ?? BuildObjectShellFactory(valueType, interfaceType, spec, ref closeRefused);
 
         return factory is null ? null : CacheShellInstances(factory);
     }
@@ -434,7 +434,10 @@ namespace go;
         }
     }
 
-    private static Func<object, object>? BuildObjectShellFactory(Type valueType, Type interfaceType, GoInterfaceShellAttribute spec, bool typedAtCall, ref bool closeRefused)
+    private static Func<object, object>? BuildObjectShellFactory(Type valueType, Type interfaceType, GoInterfaceShellAttribute spec, ref bool closeRefused) =>
+        ObjectShellFactory(valueType, interfaceType, spec, true, ref closeRefused);
+
+    private static Func<object, object>? ObjectShellFactory(Type valueType, Type interfaceType, GoInterfaceShellAttribute spec, bool typedAtCall, ref bool closeRefused)
     {
         if (spec.ObjectShell is null)
             return null;
