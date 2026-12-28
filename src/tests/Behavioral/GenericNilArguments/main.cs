@@ -21,13 +21,11 @@ internal static void store<T>(ref T p, T x) { GoFrame ᒐ = default; try {
     assign(ref p, x);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void isNil<T>(@string what, ж<T> Ꮡp, T x) {
-    ref var p = ref Ꮡp.DerefOrNull();
-
-    if (Ꮡp != nil) {
-        assign(ref p, x);
+internal static void isNil<T>(@string what, ж<T> p, T x) {
+    if (p != nil) {
+        assign(p, x);
     }
-    fmt.Println(what, Ꮡp == nil);
+    fmt.Println(what, p == nil);
 }
 
 internal static void signal<T>(ref T p, T x, channel<bool> done) { GoFrame ᒐ = default; try {
@@ -40,18 +38,16 @@ internal static void signal<T>(ref T p, T x, channel<bool> done) { GoFrame ᒐ =
     assign(ref p, x);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void both<A, B>(ж<A> Ꮡa, ж<B> Ꮡb, A x, B y) {
+internal static void both<A, B>(ж<A> a, ж<B> b, A x, B y) {
     x = x.ΔCopy();
     y = y.ΔCopy();
-    ref var a = ref Ꮡa.DerefOrNull();
-    ref var b = ref Ꮡb.DerefOrNull();
 
-    fmt.Println(Ꮡa == nil, Ꮡb == nil, (x.ΔCopy()).OrTypedNilOf(), (y.ΔCopy()).OrTypedNilOf());
-    if (Ꮡa != nil) {
-        assign(ref a, x);
+    fmt.Println(a == nil, b == nil, (x.ΔCopy()).OrTypedNilOf(), (y.ΔCopy()).OrTypedNilOf());
+    if (a != nil) {
+        assign(a, x);
     }
-    if (Ꮡb != nil) {
-        assign(ref b, y);
+    if (b != nil) {
+        assign(b, y);
     }
 }
 
@@ -82,12 +78,11 @@ partial struct set<T> {
     internal slice<T> items;
 }
 
-internal static void put<T>(this ref set<T> s, ж<T> Ꮡp, T x) {
+internal static void put<T>(this ref set<T> s, ж<T> p, T x) {
     x = x.ΔCopy();
-    ref var p = ref Ꮡp.DerefOrNull();
 
-    if (Ꮡp != nil) {
-        assign(ref p, x);
+    if (p != nil) {
+        assign(p, x);
     }
     s.items = append(s.items, x.ΔCopy());
 }
