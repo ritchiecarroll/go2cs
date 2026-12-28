@@ -825,7 +825,10 @@ public class TypeGenerator : ISourceGenerator
                             ShellTypeParameters = genericInterface ?
                                 interfaceDeclaration.TypeParameterList!.Parameters.Select(parameter => parameter.Identifier.Text).ToArray() :
                                 [],
-                            ShellConstraintClauses = genericInterface ? interfaceDeclaration.ConstraintClauses.ToString() : "",
+                            // From the symbol, since the written clause may use the file's aliases (`where T : fmt.Stringer`).
+                            ShellConstraintClauses = genericInterface && semanticModel.GetDeclaredSymbol(interfaceDeclaration) is INamedTypeSymbol interfaceSymbol ?
+                                ImplementGenerator.GetGenericConstraintClause(interfaceSymbol.TypeParameters) :
+                                "",
                             EmitAssertOverload = shellEligible && !genericInterface,
                             UsingStatements = usingStatements
                         }

@@ -37,3 +37,27 @@ namespace go.golib;
 
 /// <summary>Stands for a record's eighth element type parameter.</summary>
 [EditorBrowsable(EditorBrowsableState.Never)] public readonly struct GoTypeParameter7;
+
+/// <summary>Stands for a record's ninth element type parameter.</summary>
+[EditorBrowsable(EditorBrowsableState.Never)] public readonly struct GoTypeParameter8;
+
+/// <summary>Stands for a record's tenth element type parameter.</summary>
+[EditorBrowsable(EditorBrowsableState.Never)] public readonly struct GoTypeParameter9;
+
+/// <summary>Stands for a record's eleventh element type parameter.</summary>
+[EditorBrowsable(EditorBrowsableState.Never)] public readonly struct GoTypeParameter10;
+
+/// <summary>Stands for a record's twelfth element type parameter.</summary>
+[EditorBrowsable(EditorBrowsableState.Never)] public readonly struct GoTypeParameter11;
+
+/// <summary>Stands for a record's thirteenth element type parameter.</summary>
+[EditorBrowsable(EditorBrowsableState.Never)] public readonly struct GoTypeParameter12;
+
+/// <summary>Stands for a record's fourteenth element type parameter.</summary>
+[EditorBrowsable(EditorBrowsableState.Never)] public readonly struct GoTypeParameter13;
+
+/// <summary>Stands for a record's fifteenth element type parameter.</summary>
+[EditorBrowsable(EditorBrowsableState.Never)] public readonly struct GoTypeParameter14;
+
+/// <summary>Stands for a record's sixteenth element type parameter.</summary>
+[EditorBrowsable(EditorBrowsableState.Never)] public readonly struct GoTypeParameter15;

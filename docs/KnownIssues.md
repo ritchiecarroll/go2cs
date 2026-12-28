@@ -3303,33 +3303,6 @@ Tracked in [#146](https://github.com/ritchiecarroll/go2cs/issues/146).
      stand in the order in which the struct mentions them. Pin 4 is removed; the row GenericCallOfLiteralAddress carries
      the shape, output-compared against go run. -->
 
-## <a id="a-local-pointer-or-generic-type-in-a-generic-function-is-one-type"></a>Two kinds of generic type declared in a generic function are one type for every instantiation
-
-**Symptom.** A generic function `f[T any]` declares a type with type parameters of its own. Go says that `f[int]()` and
-`f[string]()` hold values of two types, so they are not equal, and `%T` prints `main.wrap[int;int]`. The converted program
-says they are equal and prints `main.wrap[int]`, for two kinds of type, when they name no type parameter of `f`:
-
-- an interface, `type getter[E any] interface{ Get() E }`;
-- a struct with an embedded field that gives it a method over its own parameter, `type wrap[K any] struct{ base[K] }` with
-  `func (b base[K]) Key() K`.
-
-Every other type declared in a generic function is a type of its own for each instantiation.
-
-With go2cs 1.26.12.2 or earlier it is so for a pointer type and for every type with parameters of its own too:
-`type ptr *int` in `f`, with `%T` printing `main.ptr` for Go's `main.ptr[int]`, and `type box[K any] struct{ k K }`. Where such a
-type with parameters names a type parameter of `f`, the C# build stops with `CS0246`.
-
-**Workaround.** Declare the type at package level with the function's type parameter as one of its own:
-`type wrap[T, K any] struct{ base[K] }`.
-
-Tracked in [#50](https://github.com/ritchiecarroll/go2cs/issues/50).
-<!-- 2026-12-22 (C3, claude/c3-conformance-4): src/go2cs/liftedTypeParams.go localBoundTypeParams. Go's
-     test/typeparam/nested.go.
-     2026-12-26 (P1, claude/p1-i7-local-generic-type): the lift of a type with parameters of its own binds the enclosing
-     function's ahead of them (liftedTypeParams.go, localGenericOuterParams). Guard: the behavioral row
-     LocalGenericTypeIdentity. 2026-12-27 (P1, with #150): the pointer type too, row GenericNamedPointers. The two kinds left
-     are listsMentionedParamsOnly's: their implement records are assembly attributes, which can name no T of the function. -->
-
 ## <a id="the-zero-value-of-a-type-parameter-whose-type-argument-is-an-array"></a>The zero value of a type parameter whose type argument is an array
 
 **Symptom.** A program panics with `go2cs: the zero value of a type parameter whose type argument is an array has no
@@ -5509,6 +5482,24 @@ pointer type `*T` directly.
      the refusal is gone. Row GenericNamedPointers. 2026-12-28 (P1): the pointee written as an unnamed struct that names the
      parameters, `type Pair[K comparable, V any] *struct{ Key K; Val V }`, takes them too (genericStructLift.go). -->
 
+## <a id="a-local-pointer-or-generic-type-in-a-generic-function-is-one-type"></a>With go2cs 1.26.12.2 or earlier, a pointer type or a generic type declared in a generic function is one type for every instantiation
+
+A generic function `f[T any]` declares a pointer type, `type ptr *int`, or a type with type parameters of its own,
+`type box[K any] struct{ k K }`. Go says that `f[int]()` and `f[string]()` hold values of two types, so they are not equal, and
+`%T` prints `main.ptr[int]` and `main.box[int;int]`. The converted program says they are equal and prints `main.ptr` and
+`main.box[int]`. Where such a type with parameters names a type parameter of `f`, the C# build stops with `CS0246`.
+
+**Workaround.** Declare the type at package level with the function's type parameter as one of its own: `type box[T, K any] struct{ k K }`.
+<!-- 2026-12-22 (C3, claude/c3-conformance-4): src/go2cs/liftedTypeParams.go localBoundTypeParams. Go's
+     test/typeparam/nested.go.
+     2026-12-26 (P1, claude/p1-i7-local-generic-type): the lift of a type with parameters of its own binds the enclosing
+     function's ahead of them (liftedTypeParams.go, localGenericOuterParams). Guard: the behavioral row
+     LocalGenericTypeIdentity. 2026-12-27 (P1, with #150): the pointer type too, row GenericNamedPointers. The two kinds left
+     are listsMentionedParamsOnly's: their implement records are assembly attributes, which can name no T of the function.
+     2026-12-28 (P1): the two kinds that were left, an interface and a struct with a promoted method over its own
+     parameter, take the function's parameters too, with the adapter of the entries above. listsMentionedParamsOnly is gone.
+     Rows LocalGenericTypeIdentity and ParameterizedInterfaceAdapters. -->
+
 ## <a id="a-named-pointer-converted-to-its-unnamed-type-and-put-in-an-any-does-not-build"></a>With go2cs 1.26.12.2 or earlier, a named pointer that is converted to its unnamed type and put in an `any` does not build
 
 With `type P *pair` and a `p` of type `P`, `fmt.Println((*pair)(p))` and `var a any = (*pair)(p)` stop the C# build with `CS0411`: "The type
@@ -6110,6 +6101,9 @@ a generic struct that meets the constraint, in two cases:
   and the package names a type at it twice, once with the struct's own type argument for the constraint
   (`Marked[Far[bool], bool]`) and once with another (`Marked[Far[bool], string]`). Either of the two alone builds.
 
+In a generic function, a type with no type parameters fails too, with `CS0315`, where the constraint is over the function's own:
+`func f[T any](t T) string { return NameOf(plain{}, t) }`.
+
 **Cause.** go2cs records that the struct has the constraint's methods. In the first case one record names `U`, which is
 the function's and means nothing outside it. In the second there are two records, `Marker<E>` and `Marker<string>`, and
 C# does not let one generic struct implement both.
@@ -6118,7 +6112,8 @@ Fixed on master after go2cs 1.26.12.2, in the converter: convert the module agai
 refused with `GO2CS2005`, converts as well.
 
 **Workaround on 1.26.12.2 or earlier.** In the first case, write the type arguments in the call: `NameOf[Far[int], int](Far[int]{...}, 1)`. In
-the second, declare the method on the struct: `func (f Far[E]) Name() string { return f.Tag.Name() }`.
+the second, declare the method on the struct: `func (f Far[E]) Name() string { return f.Tag.Name() }`. For the plain
+type, declare it generic, `type plain[T any] struct{}`, and pass `plain[T]{}`.
 
 <!-- 2026-12-23, found by P3 in the read of claude/p1-witness-home-instance (note 3); older than that seat, same at its
      base. Programs built and run at d0b013ade0's converter on linux/amd64. Call form: fails with the struct's own
@@ -6130,7 +6125,8 @@ the second, declare the method on the struct: `func (f Far[E]) Name() string { r
 <!-- 2026-12-27 (C4, claude/c4-fix-unnamed-constraint-parameter; issue 144): the struct implements the constraint at its first
      choice (takesFirstInterfaceChoice) and takes the constraint's dynamic witness at every other, and a pointer takes it at all
      (shapeWitnessBeyondFirstChoice, shapeWitnessUnsettledPointer). A func type's pair is generic over the parameter that no
-     method names. Built on P1's cure of issue 175. Row UnnamedConstraintParameter. -->
+     method names. Built on P1's cure of issue 175. Row UnnamedConstraintParameter. 2026-12-28 (P1): the plain type in a generic
+     function, at the constraint's dynamic witness too. Row ParameterizedInterfaceAdapters, constraint.go. -->
 
 ## <a id="under-native-aot-a-generic-decode-reflectnew-and-json-iterator-can-panic-for-a-slice-of-your-own-type"></a>With go2cs 1.26.12.2 or earlier, under Native AOT, a decode in a generic function, `reflect.New` and json-iterator can panic for a slice, map or array of your own type
 
@@ -6500,67 +6496,58 @@ Tracked in [#211](https://github.com/ritchiecarroll/go2cs/issues/211).
 
 ## <a id="a-generic-type-converted-to-one-generic-interface-by-two-choices-of-its-type-parameters-does-not-build"></a>With go2cs 1.26.12.2 or earlier, a generic type converted to one generic interface by two choices of its type parameters does not build
 
-**Symptom.** A package converts a generic type to a generic interface over the type's own parameters, choosing a
-different parameter in two places (`func AsA[A, B any](s string) Named[A] { return &pair[A, B]{s} }` and
-`func AsB[A, B any](s string) Named[B] { return &pair[A, B]{s} }`), and the converted project fails to build: CS0246
-for the pointer adapter `pairжNamed<,>` at both sites, or CS0029 at both sites when the type is converted by value.
+A package converts a generic type to a generic interface over the type's own parameters, and takes a different parameter in two
+places: `func AsA[A, B any](s string) Named[A] { return &pair[A, B]{s} }` and
+`func AsB[A, B any](s string) Named[B] { return &pair[A, B]{s} }`. The C# build stops at both, with `CS0246` for a pointer
+and `CS0029` for a value.
 
-**Cause.** go2cs records such a type once, by its definition, with the positions of the parameters the interface
-takes, and one record serves every instantiation. Two different choices cannot share one record, so the type is
-not recorded and no adapter is generated for it.
-
-Fixed on master after go2cs 1.26.12.2, in the converter: convert the module again.
-
-**Workaround on 1.26.12.2 or earlier.** Give one of the two conversions a type of its own that forwards the methods the interface needs,
-so each type is converted with one choice.
-
+**Workaround.** Give one of the two conversions a type of its own that forwards the methods the interface needs.
 <!-- 2026-12-14, P1 adapter-classes seat, NIT1 fold (P3 verdict 065845Z, COORD 073443Z). The record-neither rule is
      recordGenericInterfaceImplementation in interfaceConversion.go. Measured at the fold tip with a built probe
      (compiled on linux, the converter unit test's program): CS0246 on pairжNamed<,> at main.cs(34,58) and
      other.cs(5,58), CS0029 at main.cs(36,54) and other.cs(7,54); go run prints `a b 1 2 c`. Master fails too and the
      workaround builds, both by reading, not measured: master records no such pair at all. Pinned by
      TestGenericInterfaceRecordWithTwoChoicesRecordsNeither (src/go2cs), which asserts neither pair is recorded and a
-     one-choice control keeps its record; a cure turns it red and retires this entry. -->
-<!-- 2026-12-27 (C4, claude/c4-fix-fixed-type-as-generic-interface; issue 147): the first choice that the type implements the
-     interface at has the class (takesFirstInterfaceChoice), any other takes golib's run-time adapter. The pin is
-     TestGenericInterfaceRecordKeepsTheFirstChoice now. Row FixedTypeAsGenericInterface, choices.go. -->
+     one-choice control keeps its record; a cure turns it red and retires this entry.
+     2026-12-27 (C4, issue 147): cured first with golib's run-time adapter for all but the first choice, row
+     FixedTypeAsGenericInterface. 2026-12-28 (P1): with the entry above, a class for every choice; the test is now
+     TestGenericInterfaceRecordServesTwoChoices. -->
 
 ## <a id="a-few-values-returned-as-a-generic-interface-in-a-generic-function-do-not-build"></a>With go2cs 1.26.12.2 or earlier, a few values returned as a generic interface in a generic function do not build
 
-**Symptom.** With `type Option[T any] interface{ Name() string }`, a function generic over `T` can return a value whose
-type does not mention `T` as an `Option[T]`. The converted package fails to build (CS0246) when that value is:
+With `type Option[T any] interface{ Name() string }`, a function generic over `T` can return a value whose type does not
+mention `T` as an `Option[T]`. The C# build stops with `CS0246` when that value is one instantiation of a generic type,
+`func f[T any]() Option[T] { return Some[int]{3} }`, or a value of a type that implements the interface for some type
+arguments only, `return One{}` as a `Getter[K, int]`, where `Getter[K, V]` has `Get() V` and `One` has `Get() int`. It stops with
+`CS0029` where a generic type implements an interface at some of its own arguments only: `return pair[T, string]{v, "n"}` as an
+`interface{ Name() string }`, where the method of `pair[A, B]` is `Name() B`.
 
-- one instantiation of a generic type: `func f[T any]() Option[T] { return Some[int]{3} }`;
-- a value of a type that implements the interface for some type arguments only: `return One{}` as a `Getter[K, int]`,
-  where `Getter[K, V]` has `Get() V` and `One` has `Get() int`.
+A generic interface with an interface of another package as a constraint can stop the build by itself, with `CS0314` and
+`CS0246`: `type source[T fmt.Stringer] interface{ Get() T }`.
 
-A call that gives a literal `nil` to a method of an interface constrained by itself does not build either (CS1503):
-`w.Same(nil)`, with `w` an `I[*S]` and `type I[T I[T]] interface{ Same(T) bool }`, in your own package or another. Write
-`w.Same((*S)(nil))`.
+A literal `nil` given to a method of an interface constrained by itself stops the build with `CS1503`: `w.Same(nil)`, with `w` an
+`I[*S]` and `type I[T I[T]] interface{ Same(T) bool }`. A method value of such an interface, `f := w.Same`, stops it where a
+`func(*S) bool` is needed, and so does `defer w.Same(s)`.
 
-A type with no type parameters that implements the interface for every `T`, such as `None{}`, converts and runs as in Go.
-
-**Cause.** The C# class that carries the value behind the interface is generic over the interface's type parameters. In
-these shapes it would need the parameters of the value's own type, or a fixed argument, as well.
-
-Fixed on master after go2cs 1.26.12.2, in the converter: convert the module again.
-
-**Workaround on 1.26.12.2 or earlier.** For the first, embed the value in a struct type of your own and return that:
-`type someInt struct{ Some[int] }` and `return someInt{Some[int]{3}}`. For the second, make the type generic over the
-argument it fixes, `type One[V any] struct{ v V }`, and return `One[V]{v}` as a `Getter[K, V]`.
-
-Each shape fails at build time; none builds and then runs differently.
-
+**Workaround.** For the first, embed the value in a struct type of your own and return that: `type someInt struct{ Some[int] }`
+and `return someInt{Some[int]{3}}`. For the second, make the type generic over the argument it fixes, `type One[V any] struct{ v V }`,
+and return `One[V]{v}` as a `Getter[K, V]`. For `pair`, return a type of your own that forwards the method:
+`type named[T any] struct{ p pair[T, string] }` with `func (n named[T]) Name() string { return n.p.Name() }`. For the constraint,
+declare the interface in your package, `type stringer interface{ String() string }`, and use it in place of `fmt.Stringer`. For the
+literal, write `w.Same((*S)(nil))`. For the method value and the `defer`, write a function literal:
+`func(s *S) bool { return w.Same(s) }`.
 <!-- 2026-12-22 (C3, claude/c3-generic-interface-return). Measured on linux/amd64, Release: CS0246 on the record
      `GoImplement<Some<nint>, Option<T>>`, CS0266 at the interface source, CS0246 on `Getter<K, nint>`; the self-constrained
      shape is Go's test/typeparam/issue48306 (CS0246 on the unqualified package name in the record). The workarounds were
      converted and run against go run.
      2026-12-26 (G, 20261226T195738Z; run beside go run at the converter of a6dc9887b8, windows/amd64, go1.26.12): `return n`
      for a Namer of the package, of another package and with more methods than Option, by value and by pointer, is as Go
-     now, and so are `var _ a.I[*S] = &S{}`, `w.Same(s)`, `use(s, s)` and `w.(*S) == s`. `w.Same(nil)`: CS1503. -->
-<!-- 2026-12-27 (C4, claude/c4-fix-fixed-type-as-generic-interface; issue 147): the value takes the adapter that golib builds for an
-     assertion (runtimeAdapter in convertToInterfaceTypeSlot); a literal nil is cast to the pointer type
-     (proxiedMethodParameterBox). Row FixedTypeAsGenericInterface. -->
+     now, and so are `var _ a.I[*S] = &S{}`, `w.Same(s)`, `use(s, s)` and `w.(*S) == s`. `w.Same(nil)`: CS1503.
+     2026-12-28 (P1): one adapter class for a pair, generic over the type's parameters and those the methods leave open
+     (parameterizedInterfaceAdapter.go; InterfaceTypeArguments in the record). The literal: proxiedParameterBox takes a
+     method's parameter too. Row ParameterizedInterfaceAdapters. The two workarounds for `pair` and the constraint were
+     converted with 1.26.12.2 and run beside go run (linux/amd64); the constraint alone gives CS0314 and CS0246 there, cured by
+     TypeGenerator's ShellConstraintClauses. Method values and deferred calls: proxiedInterfaceMethodValue (convCallExpr.go). -->
 
 ## <a id="method-value-code-pointers-differ"></a>With go2cs 1.26.12.2 or earlier, two method values of one method can report different code pointers
 

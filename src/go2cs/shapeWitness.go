@@ -3099,7 +3099,10 @@ func (v *Visitor) shapeWitnessArg(arg types.Type, constraint types.Type, scope s
 		// A GENERIC constraint's nominal record is closed over this instantiation (`GoImplement<Ptr<u8, …>, Δwrap<…>>`),
 		// so the use site makes it; a non-generic one is recorded declaration-driven with its interface.
 		if iface.TypeArgs() != nil && iface.TypeArgs().Len() > 0 && !types.IsInterface(x) {
+			converting := v.convertingToConstraint
+			v.convertingToConstraint = true
 			v.convertToInterfaceType(iface, x, "")
+			v.convertingToConstraint = converting
 		}
 
 		// The cut makes the nominal record DECLARATION-driven for a selected interface (recordShapeWitnessImplementations):
