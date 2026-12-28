@@ -1108,3 +1108,105 @@ func TestTestsRecurseProductionsWitnessesBuildAndRun(t *testing.T) {
 		t.Errorf("missing %q\n%s", want, output)
 	}
 }
+
+// writeDumpsModule is a module whose one test reads a dump of all goroutines and counts the frames go test's has: every
+// goroutine of a test, and main's while it waits for one, stands in testing.tRunner, and main's alone in testing.(*M).Run.
+// Leak checkers in many modules (go.uber.org/goleak, grpc's internal/leakcheck) pass over the framework's goroutines so.
+func writeDumpsModule(t *testing.T, root string) string {
+	t.Helper()
+
+	moduleDir := filepath.Join(root, "dumps")
+	writeModuleFile(t, filepath.Join(moduleDir, "go.mod"), "module example.test/dumps\n\ngo 1.23\n")
+	writeModuleFile(t, filepath.Join(moduleDir, "dumps.go"), "package dumps\n")
+	writeModuleFile(t, filepath.Join(moduleDir, "dumps_test.go"), `package dumps
+
+import (
+	"runtime"
+	"slices"
+	"strings"
+	"testing"
+)
+
+// frames are the function names of each goroutine of a dump of all goroutines, the calling goroutine's first.
+func frames() [][]string {
+	buf := make([]byte, 1<<20)
+	buf = buf[:runtime.Stack(buf, true)]
+	var goroutines [][]string
+
+	for _, block := range strings.Split(strings.TrimSpace(string(buf)), "\n\n") {
+		var names []string
+		lines := strings.Split(block, "\n")
+
+		if !strings.HasPrefix(lines[0], "goroutine ") {
+			continue
+		}
+
+		for _, line := range lines[1:] {
+			if open := strings.LastIndex(line, "("); open > 0 && !strings.HasPrefix(line, "\t") && !strings.HasPrefix(line, "created by ") {
+				names = append(names, line[:open])
+			}
+		}
+
+		goroutines = append(goroutines, names)
+	}
+
+	return goroutines
+}
+
+var dumped [][]string
+
+func TestParked(t *testing.T) {
+	t.Parallel()
+}
+
+func TestDumps(t *testing.T) {
+	// Dumped from a subtest: this test's two goroutines, the parked one and main's, which waits in (*T).Run.
+	t.Run("dump", func(t *testing.T) { dumped = frames() })
+
+	for _, names := range dumped {
+		t.Log(strings.Join(names, " <- "))
+	}
+
+	with := func(name string) (found int) {
+		for _, names := range dumped {
+			if slices.Contains(names, name) {
+				found++
+			}
+		}
+		return found
+	}
+
+	if len(dumped) != 4 {
+		t.Errorf("%d goroutines", len(dumped))
+	}
+
+	if found := with("testing.tRunner"); found != len(dumped) {
+		t.Errorf("testing.tRunner is in %d of %d goroutines", found, len(dumped))
+	}
+
+	if found := with("testing.(*M).Run"); found != 1 {
+		t.Errorf("testing.(*M).Run is in %d goroutines", found)
+	}
+}
+`)
+
+	return moduleDir
+}
+
+// TestTestsRecurseTestRunDumpsNameTheFramesGoNames runs writeDumpsModule's test against go test.
+func TestTestsRecurseTestRunDumpsNameTheFramesGoNames(t *testing.T) {
+	if os.Getenv(testsE2EEnv) != "1" {
+		t.Skipf("opt-in (%s=1): builds and runs the converted tests against the converted standard library", testsE2EEnv)
+	}
+
+	if _, err := exec.LookPath("dotnet"); err != nil {
+		t.Fatalf("%s=1 needs the .NET SDK on PATH: %v", testsE2EEnv, err)
+	}
+
+	root := t.TempDir()
+	output, err := runTestsRecurseAction(t, "all", writeDumpsModule(t, root), filepath.Join(root, "out"))
+
+	if err != nil {
+		t.Errorf("go2cs -tests -recurse -test-action all failed: %v\n%s", err, output)
+	}
+}
