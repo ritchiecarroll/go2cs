@@ -58,3 +58,11 @@
   `GO2CS2012` stand in the middle of the log, the build after them is clean, and the program stops when it calls one. The end of the
   run lists them by package and says so.
   <!-- J506. src/go2cs/asmStubSummary.go; TestAsmStubsAreNamedAtTheEndOfTheRun. Found with fzf 0.77.0, which stops at every start. -->
+- SEAT claude/i9-shared-box-code — **Native AOT programs hold less repeated code.** golib's generic classes held helpers that
+  did not depend on their type, and Native AOT compiles a method of a generic class once for each type argument: about 1,600
+  copies of each in a program of some size. Each is now in the program once, which takes 12.5 MB out of the README's first
+  program on Windows. The other fixes of this release add 11 MB to it, so it stays at the size it has with 1.26.12.2: 270 MB,
+  against 271 MB.
+  <!-- golib PointerHelpers, FieldRefBox, InterfaceHeaderBox, SliceHelpers, MapHelpers and others, all in namespace go.golib;
+       GolibTests GenericSharedCodeTests. win-x64, packages whole: 282,663,936 -> 270,136,320 bytes on C1's union 287be44dd1;
+       master with claude/i9-trimmable-packages-merge 271,438,848. J510. -->

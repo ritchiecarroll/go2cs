@@ -744,7 +744,7 @@ internal sealed class SliceHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier, IHead
     // variable does not show, and one over a copy, keep a pointer to the header's own field.
     object? IHeaderView.WordAt(Delegate field)
     {
-        if (m_readOnly || m_held || HeaderPending.HoldsOther(this) || FieldRefBox<nint>.FieldNameOf(field) is not { } name)
+        if (m_readOnly || m_held || HeaderPending.HoldsOther(this) || FieldRefBox.FieldNameOf(field) is not { } name)
             return null;
 
         SliceWordBox? word = name == s_fields![1].Name ? SliceWordBox.Of(m_source, 1) : name == s_fields[2].Name ? SliceWordBox.Of(m_source, 2) : null;

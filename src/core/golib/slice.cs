@@ -26,6 +26,7 @@ using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using go.golib;
+using static go.golib.SliceHelpers;
 
 namespace go;
 
@@ -948,17 +949,6 @@ public readonly partial struct slice<T> : ISlice<T>, IList<T>, IReadOnlyList<T>,
         return ref Unsafe.AsRef<T>(NativeElementPointer(index));
     }
 
-    // A native window whose base is a number this runtime MINTED (bit 63: caller or order token,
-    // synthetic PC) names no memory, and reading it faults: fatally on Windows, where linux catches
-    // it as a nil dereference. Refused as linux answers, at every read funnel of a native window. See
-    // ManagedPointerTokens.NamesNoUserMemory for the class and the threshold. NativeElementAddress
-    // does not ask: forming a pointer is not a read, and Go does not fault on it either.
-    private static void RefuseNoUserMemory(nuint nativeBase)
-    {
-        if (ManagedPointerTokens.NamesNoUserMemory(nativeBase))
-            throw RuntimeErrorPanic.NilPointerDereference();
-    }
-
     // Every element of a zero-size slice IS the same element: Go computes `&s[i]` as
     // `data + i*0`, so each index names the one address the slice was built over — the runtime's
     // global `zerobase` for a `make`d one. Answering the single shared slot is that, exactly, and it
@@ -1260,11 +1250,6 @@ public readonly partial struct slice<T> : ISlice<T>, IList<T>, IReadOnlyList<T>,
 
         return new Span<T>(m_array, (int)m_low, (int)count);
     }
-
-    // A count no span holds is refused by name where the span is asked for: narrowed, 2^32 + k would be k elements,
-    // silently. Only a native window can be that long.
-    private static nint SpanLength(nint count) =>
-        GoSliceLimit.LongerThanAnySpan(count) ? throw RuntimeErrorPanic.NativeSliceBeyondManagedSpan(count) : count;
 
     /// <summary>
     /// <c>copy</c> of the first <paramref name="count"/> elements between two native windows, with 64-bit lengths. The two
@@ -2233,34 +2218,6 @@ public readonly partial struct slice<T> : ISlice<T>, IList<T>, IReadOnlyList<T>,
     // The dims GrowCapacity reads for an unnamed array element: those of the first appended element.
     private static nint[]? AppendedElemDims(ReadOnlySpan<T> elems) =>
         GoGrowthFacts<T>.SizedByValue ? GoGrowthFacts<T>.ValueDims(elems[0]) : null;
-
-    // Go's nextslicecap (runtime/slice.go): double below 256 elements of capacity, then step by
-    // (newcap + 3*256) / 4, a smooth transition toward x1.25; a need past double the old capacity takes
-    // the need itself.
-    private static nint NextSliceCap(nint newLen, nint oldCap)
-    {
-        nint newcap = oldCap;
-        nint doublecap = newcap + newcap;
-
-        if (newLen > doublecap)
-            return newLen;
-
-        const nint threshold = 256;
-
-        if (oldCap < threshold)
-            return doublecap;
-
-        while (true)
-        {
-            newcap += (newcap + 3 * threshold) >> 2;
-
-            // Also true when newcap overflowed, since newLen is positive.
-            if ((nuint)newcap >= (nuint)newLen)
-                break;
-        }
-
-        return newcap <= 0 ? newLen : newcap;
-    }
 }
 
 [EditorBrowsable(EditorBrowsableState.Never)] public static partial class SliceExtensions

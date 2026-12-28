@@ -394,14 +394,14 @@ namespace go;
         if (!HasProvenFields || (nuint)offset >= (nuint)ProvenFields.At.Length || !ReferenceEquals(ProvenFields.At[offset], fieldRefFunc))
         {
             nint slot = offset;
-            offset = FieldRefBox<TF>.GoFieldOffsetOf(this, fieldRefFunc);
+            offset = FieldRefBox.GoFieldOffsetOf(this, fieldRefFunc);
 
             if (offset < 0)
                 return ref fieldRefFunc(ref Value);
 
             if (NativeFieldLayout<TF>.Mismatch is { } reason)
                 throw reason.Length == 0
-                    ? RuntimeErrorPanic.NativeStructLayoutMismatch(typeof(T), $"field {FieldRefBox<TF>.FieldNameOf(fieldRefFunc)} is a managed reference where Go stores the value inline")
+                    ? RuntimeErrorPanic.NativeStructLayoutMismatch(typeof(T), $"field {FieldRefBox.FieldNameOf(fieldRefFunc)} is a managed reference where Go stores the value inline")
                     : RuntimeErrorPanic.NativeStructLayoutMismatch(typeof(TF), reason);
 
             if (HasProvenFields && slot == offset && (nuint)slot < (nuint)ProvenFields.At.Length)
