@@ -2627,9 +2627,22 @@ func methodValueCopiesPointee(selection *types.Selection, recvType types.Type) b
 
 // orderWithinHoists returns hoists with what a read inside each of them moves, ahead of it: `w.part.v(f())` that moves as a
 // whole still runs f before it reads w.
+//
+// The plan of one hoist orders its own hoists too, and in a chain `a.m(x).m(y).m(z)` each call is a hoist that holds all
+// calls before it, so the outermost plan keeps the plan of each: without that a chain costs twice as much with every link.
 func (v *Visitor) orderWithinHoists(hoists []ast.Expr) (ordered []ast.Expr) {
+	if v.plansWithinHoists == nil {
+		v.plansWithinHoists = map[ast.Expr][]ast.Expr{}
+		defer func() { v.plansWithinHoists = nil }()
+	}
+
 	for _, hoist := range hoists {
-		within := v.operandOrderPlan(nil, false, []ast.Expr{hoist}, true)
+		within, planned := v.plansWithinHoists[hoist]
+
+		if !planned {
+			within = v.operandOrderPlan(nil, false, []ast.Expr{hoist}, true)
+			v.plansWithinHoists[hoist] = within
+		}
 
 		if !slices.ContainsFunc(within, func(inner ast.Expr) bool {
 			_, isTuple := v.getExprType(inner).(*types.Tuple)

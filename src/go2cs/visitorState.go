@@ -184,6 +184,9 @@ type Visitor struct {
 	// ends (interfaceHeaderFieldCommits): the calls before it move. operandOrderPlan takes it and clears it.
 	operandOrderAhead token.Pos
 
+	// plansWithinHoists holds the plan of each hoist while the outermost orderWithinHoists runs.
+	plansWithinHoists map[ast.Expr][]ast.Expr
+
 	// The multi-value call that is the whole right side of the next beginOperandOrder's statement: it never moves, and its
 	// arguments' calls do (tupleOperands).
 	operandOrderRoot ast.Expr
