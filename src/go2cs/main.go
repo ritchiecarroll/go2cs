@@ -400,17 +400,17 @@ func main() {
 		}
 	})
 
-	modulePortable, err := parseModulePortable(*modulePortableCmd)
-
-	if err != nil {
-		log.Fatalf("%v\n", err)
-	}
-
 	buildTags := resolveBuildTags(convertStdLib, *convertTestsCmd, recurseVal.enabled, *moduleSafeTagCmd, tagsExplicit, parseBuildTags(*buildTagsCmd))
 
 	if err != nil || (!convertStdLib && len(inputFilePath) == 0) {
 		writeUsageError(err, os.Args[1:], os.Stderr)
 		os.Exit(1)
+	}
+
+	modulePortable, err := parseModulePortable(*modulePortableCmd)
+
+	if err != nil {
+		log.Fatalf("%v\n", err)
 	}
 
 	// GOROOT must describe the toolchain that will actually LOAD the packages, not whichever one is
