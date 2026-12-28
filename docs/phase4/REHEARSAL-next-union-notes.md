@@ -1,6 +1,6 @@
 # Notes of the rehearsal of the union after 1.26.12.2
 
-Branch claude/c1-next-union-rehearsal, tip 46b2189489. In merge order: which seats meet, where, what is right. Kept by C1; the real union is COORD's.
+Branch claude/c1-next-union-rehearsal, tip 80b14d6d09. In merge order: which seats meet, where, what is right. Kept by C1; the real union is COORD's.
 
 # THE REAL UNION MAY NOT GO WITHOUT (as of 28 Dec 15:25)
 | in the union | what is wrong | cure |
@@ -266,3 +266,9 @@ Each ends with exit 0 and converts all its packages, with both. Versions: client
 - R bb04f0062f: sync's own tests validate, 48; AtomicValues equal.
 - WAITING: i9 c80a5afc39 (ilc in a container with little memory), on top of the trim, after COORD's word.
 - Group 18 at b76344f080: rows 2,535 ok, none changed; H f02dbd330f on the tip: GenTests 1,368 of 1,368.
+- Group 18: all 23 new rows equal Go, run singly at tips between 55dda2fd45 and 46b2189489 (the runner refuses below 25 GB). Library: one file, bigmod's package_info.cs, the position record of nat.go; to renew after R 62575e4d89.
+- H f02dbd330f and C3 5ff8919524 on 46b2189489: golib's tests on bytes, native memory, reinterpretation, shared code, censuses 593 passed, 24 skipped; NilMapAndChannelOverBytes 11 lines, InlineArrayWholeUses 501, HeaderStoreCommits 105 equal Go.
+- R 1e9e9abe45 (signal row): clean. MUST FIX, R: on macOS the row dies in about every second run, 0edf850134's Exec (SIGPIPE).
+- C3 e561ac22b1 (J525, J530 whole; fixes 222 and 234): only KnownIssues; the matrix entry stands on master too, C3's stays.
+- P4 f0ba503380 (J539; fixes 237): cherry-pick, clean, goldens hold.
+- R 782291bea5 (65; fixes 65): three pages. J465, 66 and 65 are in one tree at 80b14d6d09.
