@@ -308,6 +308,8 @@ of an earlier one.
 - a comparison of two interface values and a conversion of a slice to an array, which can panic: gc runs the statement's
   calls before them, and C# panics at its place. A comparison of interfaces is common and seldom panics, so making it a
   read would move calls out of many statements for a program that stops either way.
+- a call inside a pointer argument, `uintptr(unsafe.Pointer(ptr(2)))`, of a function marked `//go:uintptrescapes`: gc keeps
+  the pointer in a temporary that it fills before the statement's other calls, so `ptr` runs first. The language orders calls from left to right, and gc does so too under `defer`; the converted program does in both.
 
 A `case` expression, the right side of `&&` and `||`, and a package variable's initializer left this list in the release
 after 1.26.12.1. The first two run only when Go reaches them, so their calls are named inside the condition,

@@ -2178,6 +2178,17 @@ Go holds the old one. A `return m["k"], f()` of a function literal does the same
 <!-- 2026-12-23, P3's read of claude/c4-append-literal-results (finding 1, 20261223T064146Z), beside go run at 1.26.12 on
      linux/amd64; the same before that change. operandCopies.go takes a bare type parameter as not boxed by address. -->
 
+In a call of a function marked `//go:uintptrescapes`, such as the `Call` method of a Windows `syscall.Proc`, Go first runs the
+calls inside the arguments of the form `uintptr(unsafe.Pointer(...))`, and then the statement's other calls. The converted
+program runs all of them from left to right, as Go's specification says and as Go itself does under `defer`:
+`call(uintptr(num(1)), uintptr(unsafe.Pointer(ptr(2))))` runs `ptr` before `num` in Go, and `num` before `ptr` in the converted
+program.
+<!-- 2026-12-28, C1's probe beside claude/p5-uintptr-escapes-calls (issue 218); COORD 20261228T105601Z: written down, no cure.
+     go1.26.12 on linux/amd64, with inlining on and off: l.find("x").call(uintptr(unsafe.Pointer(&mk(1)[0])), uintptr(num(2)),
+     uintptr(unsafe.Pointer(ptr(3)))) prints mk ptr find num, and find mk num ptr under defer. A pointer argument with no call
+     in it moves nothing. go2cs 1.26.12.2 prints find mk num ptr for both. syscall.Syscall (//go:uintptrkeepalive) is as in Go:
+     its pointer arguments are named before the statement. -->
+
 **Workaround.** Make the call its own statement first, then read the variable: `b := bump()` and then
 `x := pick(g, b)` reads `g` after the call in both languages.
 
