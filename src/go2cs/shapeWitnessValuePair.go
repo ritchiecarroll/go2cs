@@ -389,7 +389,7 @@ func (v *Visitor) shapeWitnessValuePairArg(x, iface *types.Named, ifaceType *typ
 
 	// Files convert sequentially (processConversion), and this may run inside a type rendering a caller does under
 	// packageLock, so the record takes no lock of its own.
-	if _, recorded := shapeWitnessPairs[name]; !recorded {
+	if _, recorded := shapeWitnessPairs[name]; !recorded && !v.shapeWitnessProductionDeclares(name, x.Obj(), iface.Obj()) {
 		shapeWitnessPairs[name] = v.shapeWitnessPairDecl(shapeWitnessPair{name: name, elem: elem, pointer: false, iface: constraint, home: home, open: open})
 	}
 

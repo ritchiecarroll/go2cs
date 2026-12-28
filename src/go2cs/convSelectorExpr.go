@@ -1911,6 +1911,11 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 		}
 	}
 
+	// A pointer-receiver method of an inline array's defined type is called on, or bound to, the array's address.
+	if address := v.inlineArrayPointerReceiver(selectorExpr); address != "" {
+		return fmt.Sprintf("%s.%s", address, v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr)))
+	}
+
 	// A Go METHOD EXPRESSION — `(*timers).run`, the unbound method as a func value whose first
 	// parameter is the receiver (runtime time.go's `abi.FuncPCABIInternal((*timers).run)`) —
 	// selects a method off a TYPE. Emitting the selector naively renders the type in value
@@ -3522,16 +3527,20 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 	// without it the box must stay, because an unpublished primary may simply not exist in the other
 	// assembly and the call would be CS1929.
 	//
-	// The BASE test is deliberately narrower than exprIsCaptureModeFieldBase's. That predicate also
-	// admits a bare pointer IDENT, whose rendering is the BOX (`e`), and `e.field` does not compile
-	// on a ж<T> — the field is reached through `.Value`, which this spelling does not produce. Only
-	// a base that renders as a ref LVALUE qualifies: the current method's deref-aliased receiver, or
-	// a deref-aliased pointer parameter. Anything else falls through to the box arm below unchanged.
-	if context.isCallExpr && v.calleePublishesRefPrimary(selectorExpr) && v.exprIsCaptureModeFieldBase(selectorExpr.X) {
-		if baseSel, baseIsSel := selectorExpr.X.(*ast.SelectorExpr); baseIsSel &&
-			(v.exprIsCurrentDirectBoxReceiver(baseSel.X) || v.exprIsDerefAliasedPointer(baseSel.X)) {
-			return v.aliasResolvedSelector(selectorExpr, fmt.Sprintf("%s.%s", v.convExpr(selectorExpr.X, nil),
-				v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr))))
+	// Only a base that renders as a ref LVALUE qualifies: the current method's deref-aliased receiver, or
+	// a deref-aliased pointer parameter, and for sync/atomic every base of atomicFieldInPlace. Anything else
+	// falls through to the box arms below unchanged.
+	if context.isCallExpr && v.calleePublishesRefPrimary(selectorExpr) {
+		field, inPlace := "", false
+
+		if v.calleeIsSyncAtomic(selectorExpr) {
+			field, inPlace = v.atomicFieldInPlace(selectorExpr.X)
+		} else if v.fieldOfRefAlias(selectorExpr.X) {
+			field, inPlace = v.convExpr(selectorExpr.X, nil), true
+		}
+
+		if inPlace {
+			return v.aliasResolvedSelector(selectorExpr, fmt.Sprintf("%s.%s", field, v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr))))
 		}
 	}
 

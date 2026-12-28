@@ -126,7 +126,8 @@ on. [Requirements](DotnetTool.md#requirements) says how to require .NET 10 inste
 
 Windows on x64, Linux on x64 and Arm64, and macOS on Intel and Apple silicon: the converted standard
 library is validated against Go's own tests on each, and the [roster](ValidatedTestPackages.md) shows
-each package's counts. One conversion targets one operating system, so you convert
+each package's counts. Windows on Arm64 works as well, but is
+[not validated yet](Limitations.md#platforms-and-toolchain). One conversion targets one operating system, so you convert
 once for each. [Platforms](Roadmap.md#platforms) has the rest.
 
 ## What does the generated C# look like?
@@ -170,7 +171,7 @@ order, and writes a solution that restores and builds. A dependency already publ
 package is referenced instead of converted
 ([Converting a real-world Go module](ConvertingAModule.md)). Not every module converts cleanly yet. A
 dependency that uses assembly or `unsafe` shortcuts may need its pure-Go build tag, and real code still
-turns up converter bugs. When one dependency blocks you, `-recurse=module,nuget` converts your own packages
+turns up converter bugs. When one dependency blocks you, `"-recurse=module,nuget"` converts your own packages
 first. [Third-party modules: where they trip today](Limitations.md#third-party-modules-where-they-trip-today)
 is the honest list, and [Validated Modules](ValidatedModules.md) names the modules that pass their own
 tests.

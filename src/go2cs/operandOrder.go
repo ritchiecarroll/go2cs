@@ -75,6 +75,9 @@ type operandOrderWalk struct {
 	// early form holding its receiver.
 	copies map[ast.Expr]bool
 
+	// boxed are the method values that become an interface value (walkBoxedMethodValue).
+	boxed map[ast.Expr]bool
+
 	// spreads, when set, opens the ordered units that hold one of these spreads where it always runs (operandOrderPlan):
 	// an && or || whose left operand holds it, and a map literal. Their calls become events, so what Go runs before the
 	// spread can move ahead of it; an && or || keeps its right operand as one conditional unit, which never moves alone.
@@ -187,6 +190,11 @@ func (w *operandOrderWalk) walkUnit(unit ast.Expr, kind operandOrderKind, target
 // walkTo visits expr, assigned to target (nil when not known): a value boxed to an interface there is an early form
 // when gc reads it at its place (operandBoxedEarly).
 func (w *operandOrderWalk) walkTo(expr ast.Expr, target types.Type) {
+	if target != nil && w.v.methodValueBoxed(expr, target) {
+		w.walkBoxedMethodValue(ast.Unparen(expr))
+		return
+	}
+
 	if target != nil && w.v.operandBoxedEarly(expr, target) {
 		// `&x`, a function's name and a conversion of either move nothing unless they read an operand a call can write
 		// (`&s[i]`, a func variable).
@@ -266,7 +274,7 @@ func (w *operandOrderWalk) walk(expr ast.Expr) {
 					for _, elt := range e.Elts {
 						if kv, ok := elt.(*ast.KeyValueExpr); ok {
 							w.walk(kv.Key)
-							w.walk(kv.Value)
+							w.walkTo(kv.Value, literalType.(*types.Map).Elem())
 						} else {
 							w.walk(elt)
 						}
@@ -662,7 +670,7 @@ func (v *Visitor) operandBoxedEarly(expr ast.Expr, target types.Type) bool {
 	case *ast.FuncLit:
 		return false
 	case *ast.SelectorExpr:
-		// A method value has its own order (walk).
+		// A method value has its own order (walkBoxedMethodValue).
 		if selection := v.info.Selections[e]; selection != nil && selection.Kind() != types.FieldVal {
 			return false
 		}
@@ -1436,6 +1444,7 @@ func (v *Visitor) operandOrderPlan(stores []ast.Expr, readStores bool, exprs []a
 		}
 	}
 
+	hoistBoxedCopies(walk, sources, last)
 	readLast := last
 
 	for i, event := range walk.events {
@@ -1443,6 +1452,8 @@ func (v *Visitor) operandOrderPlan(stores []ast.Expr, readStores bool, exprs []a
 			last = i - 1
 		}
 	}
+
+	hoistBoxedCopies(walk, sources, last)
 
 	// What moves only for a spread moves as whole units: a call inside another moved unit runs when that unit runs, and
 	// every event between them in the walk's order lies inside it, so `newHolder().get()` stays one temp. An event inside
@@ -1485,6 +1496,23 @@ func (v *Visitor) operandOrderPlan(stores []ast.Expr, readStores bool, exprs []a
 	}
 
 	return hoists
+}
+
+// hoistBoxedCopies takes out of sources each method value that becomes an interface value (walkBoxedMethodValue) and has a
+// call after it among the events up to last, which move. The copies of the others are declared after every call that moves.
+// gc copies this one before the calls that follow it, so it moves with them, in its turn.
+func hoistBoxedCopies(walk *operandOrderWalk, sources map[ast.Expr]bool, last int) {
+	followed := false
+
+	for i := last; i >= 0; i-- {
+		event := walk.events[i]
+
+		if followed && walk.boxed[event.node] {
+			delete(sources, event.node)
+		}
+
+		followed = followed || event.kind == operandOrderCall && !operandEnclosedBy(event.ancestors, sources)
+	}
 }
 
 // copyHoldsHoist reports whether the one call that moves is in a method value's receiver. The receiver's copy is declared
@@ -1532,6 +1560,8 @@ func (v *Visitor) spreadOrderPlan(walk *operandOrderWalk, sources map[ast.Expr]b
 		}
 	}
 
+	sources = maps.Clone(sources)
+	hoistBoxedCopies(walk, sources, last)
 	moved := map[ast.Expr]bool{}
 
 	for _, event := range walk.events[:last+1] {
@@ -2596,10 +2626,22 @@ func methodValueCopiesPointee(selection *types.Selection, recvType types.Type) b
 }
 
 // orderWithinHoists returns hoists with what a read inside each of them moves, ahead of it: `w.part.v(f())` that moves as a
-// whole still runs f before it reads w.
+// whole still runs f before it reads w. What each one moves is asked once for the outermost list: a chain of calls,
+// `b.Set(f).Set(g)…`, holds a hoist for every link, each of which holds all those below it, and asking anew doubled the work with
+// each link (J529, the 40 links of mongo-driver's bsoncodec).
 func (v *Visitor) orderWithinHoists(hoists []ast.Expr) (ordered []ast.Expr) {
+	if v.plansWithinHoists == nil {
+		v.plansWithinHoists = map[ast.Expr][]ast.Expr{}
+		defer func() { v.plansWithinHoists = nil }()
+	}
+
 	for _, hoist := range hoists {
-		within := v.operandOrderPlan(nil, false, []ast.Expr{hoist}, true)
+		within, planned := v.plansWithinHoists[hoist]
+
+		if !planned {
+			within = v.operandOrderPlan(nil, false, []ast.Expr{hoist}, true)
+			v.plansWithinHoists[hoist] = within
+		}
 
 		if !slices.ContainsFunc(within, func(inner ast.Expr) bool {
 			_, isTuple := v.getExprType(inner).(*types.Tuple)

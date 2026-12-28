@@ -96,6 +96,7 @@ func resetLoadScopedCaches() {
 	importedGenericFuncDecls = map[*types.Package]map[*types.Func]*ast.FuncDecl{}
 	importedGenericFuncInfo = map[*types.Package]*types.Info{}
 	loadedMethodDecls = map[*types.Package]map[*types.Func]*ast.FuncDecl{}
+	uintptrHolders = map[*types.Package]map[*types.Func]bool{}
 	packageLock.Unlock()
 
 	declaredStructsLock.Lock()
@@ -1644,6 +1645,14 @@ func bodyTakesReceiverFieldAddress(body *ast.BlockStmt, recvName string, recvObj
 			if selectsPointerMethod(selectorExpr, info) && receiverTypeParamArrayElement(selectorExpr.X, recvName, recvObj, info) {
 				found = true
 				return false
+			}
+
+			// One selected on an array held inline takes the array's (inlineArrayPointerReceiver).
+			if inlineArrayMethodAddress(selectorExpr, info) {
+				if root, _, ok := inlineSliceStorageRoot(selectorExpr.X, info); ok && root.Name == recvName && (recvObj == nil || info.ObjectOf(root) == recvObj) {
+					found = true
+					return false
+				}
 			}
 
 			return true

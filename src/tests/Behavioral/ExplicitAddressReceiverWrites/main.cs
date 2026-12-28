@@ -183,7 +183,7 @@ internal static void main() {
         c++;
     });
     fmt.Println("box once:", c);
-    w.Ꮡst.Ꮡn.Store(7);
+    w.st.n.Store(7);
     fmt.Println("box store:", w.of(wrap.Ꮡn).Load());
     fmt.Println("box lock inside method held:", !w.lockInside());
 

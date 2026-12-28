@@ -38,7 +38,7 @@ namespace go;
 /// what the caller's own frame already rooted.
 /// </para>
 /// </remarks>
-[EditorBrowsable(EditorBrowsableState.Never)] public sealed class NativeBox<T> : ж<T>, INativeRooted
+[EditorBrowsable(EditorBrowsableState.Never)] public sealed class NativeBox<T> : ж<T>, INativeRooted, IConvertedPointer
 {
     // The native address this box aliases — never managed storage it owns.
     private readonly nuint m_nativeAddr;
@@ -132,6 +132,12 @@ namespace go;
 
         return (void*)m_nativeAddr;
     }
+
+    /// <summary>
+    /// Whether a <typeparamref name="TOther"/> at <paramref name="address"/>, where this pointer was moved, is not all inside the
+    /// Go value that it was made from.
+    /// </summary>
+    internal bool IsOutside<TOther>(nuint address) => m_extent is not null && !m_extent.Covers(address, NativeBox<TOther>.s_used);
 
     /// <summary>
     /// This pointer moved to <paramref name="address"/> and read as a <typeparamref name="TOther"/>: it keeps what this one
@@ -307,6 +313,13 @@ namespace go;
     /// <inheritdoc/>
     public override unsafe ref T ValueSlot => ref s_isNamedArrayShaped ? ref NamedArray() : ref Unsafe.AsRef<T>(ValueAddress());
 
+    /// <summary>
+    /// The elements of a defined array type over this memory (<c>p := (*addr)(unsafe.Pointer(&amp;b[4]))</c>), as a window: they
+    /// have no .NET array that the element door (<c>&amp;p[i]</c>, and reflection's <c>Index</c>) could publish.
+    /// </summary>
+    internal override IArray? TryGetNativeArrayView(Type elementType) =>
+        s_isNamedArrayShaped && !IsNilPointer && GoArrayShape<T>.Of is { } shape && shape.Element == elementType ? shape.Window(ref NamedArray()) : null;
+
     // The value handed out by a pointer to a type defined over an array. Beside the box, which nearly never is one.
     private sealed class NamedArrayValue(T made)
     {
@@ -453,6 +466,16 @@ namespace go;
     /// kernel-returned native boxes.
     /// </summary>
     public object? RetainedSource => m_retainedSource;
+
+    /// <inheritdoc/>
+    // `(*byte)(unsafe.Pointer(p))` names p's object, whose life and identity a finalizer, a cleanup or a weak pointer asks
+    // for; this box is one conversion's. Without a source, an order token still says which object it is. C memory has none.
+    public override object ReferentObject => ((IConvertedPointer)this).ConvertedFrom is { } source ? source.ReferentObject : this;
+
+    INilPointer? IConvertedPointer.ConvertedFrom => !m_aliasesAnOrderToken ? NativeDerivation.SourceOf(this) :
+        (m_retainedSource ?? ManagedPointerTokens.Resolve(m_nativeAddr)) is INilPointer { IsNilPointer: false } source && !ReferenceEquals(source, this) ? source : null;
+
+    private protected override object CopyOver(object? source, nuint address) => new NativeBox<T>(address, retainedSource: source);
 
     /// <summary>
     /// Whether this box's address is INTO managed storage, held still by a pin (see the constructor), rather than a

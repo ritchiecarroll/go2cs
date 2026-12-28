@@ -39,6 +39,15 @@ public class GoFuncConversionTests
         Assert.AreSame(f, Same<Func<nint, nint>>(f));
     }
 
+    // Two packages each lift the unnamed struct of one Go signature: a delegate over one is none over the other.
+    [TestMethod]
+    public void TwoLiftsOfOneSignatureAreRefusedInAPanic()
+    {
+        Func<(nint, nint), nint> f = v => v.Item1;
+
+        StringAssert.Contains(Assert.ThrowsException<PanicException>(() => GoFuncConversion.As<Step>(f)).Message, "two packages each have a C# type");
+    }
+
     [TestMethod]
     public void NilStaysNil()
     {

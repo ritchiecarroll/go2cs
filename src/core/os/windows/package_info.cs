@@ -165,7 +165,7 @@ public static partial class os_package
     internal partial struct newFileKind {}
     internal partial struct noReadFrom {}
     internal partial struct noWriteTo {}
-    [GoBoxViews] internal partial struct processHandle {}
+    internal partial struct processHandle {}
     internal partial struct processStatus {}
     internal partial struct rawConn {}
     internal partial struct readdirMode {}
@@ -175,7 +175,7 @@ public static partial class os_package
     [GoBoxViews] public partial struct File {}
     public partial struct LinkError {}
     public partial struct ProcAttr {}
-    [GoBoxViews] public partial struct Process {}
+    public partial struct Process {}
     public partial struct ProcessState {}
     public partial struct Root {}
     public partial struct SyscallError {}

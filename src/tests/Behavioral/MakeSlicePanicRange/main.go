@@ -57,11 +57,25 @@ func capacities() {
 	tryCap("generic", func() (int, int) { s := makeOf[ints](l, c); return len(s), cap(s) })
 	tryCap("generic in range", func() (int, int) { s := makeOf[[]string](c, l); return len(s), cap(s) })
 	tryCap("generic big", func() (int, int) { s := makeOf[ints](1<<33, l); return len(s), cap(s) })
+	for _, c := range []int{-1, -2, 2} {
+		tryCap(fmt.Sprint("generic cap ", c), func() (int, int) { s := makeOf[ints](5, c); return len(s), cap(s) })
+		tryCap(fmt.Sprint("generic []int cap ", c), func() (int, int) { s := makeOf[[]int](5, c); return len(s), cap(s) })
+		tryCap(fmt.Sprint("generic empty cap ", c), func() (int, int) { s := makeOf[[]int](0, c); return len(s), cap(s) })
+		tryCap(fmt.Sprint("generic len -1 cap ", c), func() (int, int) { s := makeOf[[]int](-1, c); return len(s), cap(s) })
+	}
+	for _, c := range []int{-1, 5, 6} {
+		tryCap(fmt.Sprint("generic arrays 5 ", c), func() (int, int) { s := makeOf[[][2]int](5, c); return len(s), cap(s) })
+		tryCap(fmt.Sprint("generic int64 0 ", c), func() (int, int) { s := makeOf64[ints](0, int64(c)); return len(s), cap(s) })
+	}
+	tryCap("generic len and a constant", func() (int, int) { s := makeSum(ints{}); return len(s), cap(s) })
 	tryCap("generic no cap", func() (int, int) { s := makeLen[ints](l); return len(s), cap(s) })
 }
 
 func makeOf[S ~[]E, E any](l, c int) S { return make(S, l, c) }
 func makeLen[S ~[]E, E any](l int) S   { return make(S, l) }
+
+func makeOf64[S ~[]E, E any, I ~int64](l int, c I) S { return make(S, l, c) }
+func makeSum[S ~[]E, E any](s S) S                   { return make(S, 0, len(s)+-1) }
 
 func main() {
 	fmt.Println(tryMake(4, -1))       // in range: no panic

@@ -22,14 +22,15 @@ import (
 // spelling, and the automatic rule keeps a seed out when an array field in its closure is used, in the declaring
 // package's NON-TEST files, through a face that has none; GO2CS2009 names the face and its site. The spelled faces are an
 // element (indexed, selected through, assigned, compound-assigned), len and cap, range, the whole array boxed into an
-// interface and, for a plain array (inlineArrayIsPlain: no name of its own, elements that are not arrays), also
+// interface and, for a plain array (inlineArrayIsPlain: elements that are not arrays), also
 //
 //   - the whole array read as a value: copied, passed, returned, compared (inlineArrayValueRead.go);
 //   - a value stored into it, by `=` or by a struct literal (inlineArrayStoreSpelled);
 //   - a slice of it, its address and an element's (inlineArraySliceBase, inlineArrayAddress). The *[N]T is golib's array
 //     over the struct's own bytes (ArrayMemory.cs), whoever holds it.
 //
-// The address of an array of a defined type, or of an array of arrays, stays unspelled, and so does one below its element.
+// An array of a defined type (`type addr [4]byte`) is plain too, and so are its methods (inlineArrayNamed.go). The address of an
+// array of arrays stays unspelled, and so does one below its element.
 //
 // Forced mode does not consult the faces: an unspelled face there is a C# compile error, as 7.7.4 has it, and so is one
 // in a _test.go file or in another package.
@@ -84,7 +85,7 @@ func collectUnspelledFaces(file *ast.File, fset *token.FileSet, info *types.Info
 }
 
 // collectStructLitFace records the face of a struct literal that stores a whole array value into an array field. A plain
-// array (inlineArrayIsPlain) takes any value there. An array of arrays, or one of a defined type, spells exactly one, an
+// array (inlineArrayIsPlain) takes any value there. An array of arrays spells exactly one, an
 // array literal, through the member's constructor (nested array literals likewise, inlineArrayEmission.go). Any other
 // value (a variable, a dereference, a call) is a whole value stored. A literal's key is an identifier, not a selection, so the
 // selection walk above never saw this store: x/sys/windows' RawSockaddrBth was admitted and SockaddrBth.sockaddr's
@@ -140,7 +141,8 @@ func collectStructLitFace(lit *ast.CompositeLit, fset *token.FileSet, info *type
 }
 
 // unspelledArrayLitValue returns the first value, at or below value, that initializes an inline array of type array
-// without being an array literal, or nil when every one is a literal (an element of a nested array is itself inline).
+// without being an array literal, or nil when every one is a literal (an element of a nested array is itself inline). A
+// plain array as an element takes any value, which the member's constructor converts.
 func unspelledArrayLitValue(value ast.Expr, array *types.Array) ast.Expr {
 	lit, isLit := ast.Unparen(value).(*ast.CompositeLit)
 
@@ -150,7 +152,7 @@ func unspelledArrayLitValue(value ast.Expr, array *types.Array) ast.Expr {
 
 	inner, isArray := array.Elem().Underlying().(*types.Array)
 
-	if !isArray || inner.Len() == 0 {
+	if !isArray || inner.Len() == 0 || inlineArrayIsPlain(array.Elem()) {
 		return nil
 	}
 
@@ -277,7 +279,10 @@ func unspelledFace(subject ast.Expr, stack []ast.Node, info *types.Info) string 
 			if method := info.Selections[g]; method != nil && method.Kind() == types.MethodVal && ast.Unparen(g.X) == top {
 				if signature, ok := method.Obj().Type().(*types.Signature); ok && signature.Recv() != nil {
 					if _, pointerRecv := signature.Recv().Type().Underlying().(*types.Pointer); pointerRecv {
-						if _, elemIsPointer := info.TypeOf(top).Underlying().(*types.Pointer); !elemIsPointer {
+						// The array of a field below an element takes its own address, `&x.f[i].g` (inlineArrayAddress).
+						arrayOfField := plain && top != p && inlineArrayIsPlain(info.TypeOf(top))
+
+						if _, elemIsPointer := info.TypeOf(top).Underlying().(*types.Pointer); !elemIsPointer && !arrayOfField {
 							return "an element's address (a pointer-receiver method of x.f[i])"
 						}
 					}
@@ -341,7 +346,17 @@ func unspelledFace(subject ast.Expr, stack []ast.Node, info *types.Info) string 
 			return "its address (&x.f)"
 		}
 	case *ast.SelectorExpr:
-		return "" // x.f.m: a method of the array type, which go2cs does not declare on an unnamed array
+		// x.f.m, a method of the array's defined type. One with a pointer receiver takes the array's address.
+		if method := info.Selections[p]; method != nil && !plain && methodTakesPointer(method) {
+			return "its address (a pointer-receiver method of x.f)"
+		}
+
+		return ""
+	case *ast.AssignStmt:
+		// A defined type's value goes in through a conversion that a tuple of results has no place for.
+		if len(p.Lhs) != len(p.Rhs) && inlineArrayIsDefined(info.TypeOf(subject)) {
+			return "a call's result among several (x.f, err = g())"
+		}
 	}
 
 	if plain {

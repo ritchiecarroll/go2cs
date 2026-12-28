@@ -4197,6 +4197,7 @@ internal static void unregisterConn⁔(/*this*/ ж<http2serverInternalState> Ꮡ
 }
 
 internal static void startGracefulShutdown⁔(/*this*/ ж<http2serverInternalState> Ꮡs) {
+    GoFrame.TakeDeferredCall(); // Go: a recover further down is not the deferred call's
     ref var s = ref Ꮡs.DerefOrNull();
 
     if (Ꮡs == nil) {
@@ -5200,13 +5201,29 @@ internal static ж<http2serverMessage> http2shutdownTimerMsg = @new<http2serverM
 internal static ж<http2serverMessage> http2gracefulShutdownMsg = @new<http2serverMessage>();
 internal static ж<http2serverMessage> http2handlerDoneMsg = @new<http2serverMessage>();
 
-internal static void onSettingsTimer⁔(/*this*/ ref http2serverConn sc) { sc.sendServeMsg(http2settingsTimerMsg.OrTypedNil()); }
+internal static void onSettingsTimer⁔(/*this*/ ref http2serverConn sc) {
+    GoFrame.TakeDeferredCall(); // Go: a recover further down is not the deferred call's
 
-internal static void onIdleTimer⁔(/*this*/ ref http2serverConn sc) { sc.sendServeMsg(http2idleTimerMsg.OrTypedNil()); }
+    sc.sendServeMsg(http2settingsTimerMsg.OrTypedNil());
+}
 
-internal static void onReadIdleTimer⁔(/*this*/ ref http2serverConn sc) { sc.sendServeMsg(http2readIdleTimerMsg.OrTypedNil()); }
+internal static void onIdleTimer⁔(/*this*/ ref http2serverConn sc) {
+    GoFrame.TakeDeferredCall(); // Go: a recover further down is not the deferred call's
 
-internal static void onShutdownTimer⁔(/*this*/ ref http2serverConn sc) { sc.sendServeMsg(http2shutdownTimerMsg.OrTypedNil()); }
+    sc.sendServeMsg(http2idleTimerMsg.OrTypedNil());
+}
+
+internal static void onReadIdleTimer⁔(/*this*/ ref http2serverConn sc) {
+    GoFrame.TakeDeferredCall(); // Go: a recover further down is not the deferred call's
+
+    sc.sendServeMsg(http2readIdleTimerMsg.OrTypedNil());
+}
+
+internal static void onShutdownTimer⁔(/*this*/ ref http2serverConn sc) {
+    GoFrame.TakeDeferredCall(); // Go: a recover further down is not the deferred call's
+
+    sc.sendServeMsg(http2shutdownTimerMsg.OrTypedNil());
+}
 
 internal static void sendServeMsg⁔(/*this*/ ref http2serverConn sc, any msg) {
     sc.serveG.checkNotOn(); // NOT
@@ -6259,6 +6276,8 @@ internal static void endStream⁔(/*this*/ ж<http2stream> Ꮡst) {
 // copyTrailersToHandlerRequest is run in the Handler's goroutine in
 // its Request.Body.Read just before it gets io.EOF.
 internal static void copyTrailersToHandlerRequest⁔(/*this*/ ref http2stream st) {
+    GoFrame.TakeDeferredCall(); // Go: a recover further down is not the deferred call's
+
     foreach (var (k, vv) in st.trailer) {
         var (_, ok) = st.reqTrailer[k, ꟷ]; if (ok) {
             // Only copy it over it was pre-declared.
@@ -6270,6 +6289,8 @@ internal static void copyTrailersToHandlerRequest⁔(/*this*/ ref http2stream st
 // onReadTimeout is run on its own goroutine (from time.AfterFunc)
 // when the stream's ReadTimeout has fired.
 internal static void onReadTimeout⁔(/*this*/ ref http2stream st) {
+    GoFrame.TakeDeferredCall(); // Go: a recover further down is not the deferred call's
+
     if (st.body != nil) {
         // Wrap the ErrDeadlineExceeded to avoid callers depending on us
         // returning the bare error.
@@ -6281,6 +6302,8 @@ internal static void onReadTimeout⁔(/*this*/ ref http2stream st) {
 // onWriteTimeout is run on its own goroutine (from time.AfterFunc)
 // when the stream's WriteTimeout has fired.
 internal static void onWriteTimeout⁔(/*this*/ ref http2stream st) {
+    GoFrame.TakeDeferredCall(); // Go: a recover further down is not the deferred call's
+
     st.sc.writeFrameFromHandler(new http2FrameWriteRequest(write: new http2StreamError(
         StreamID: st.id,
         Code: http2ErrCodeInternal,
@@ -8081,6 +8104,7 @@ internal static http2ClientConnPool connPool⁔(/*this*/ ж<http2Transport> Ꮡt
 }
 
 internal static void initConnPool⁔(/*this*/ ж<http2Transport> Ꮡt) {
+    GoFrame.TakeDeferredCall(); // Go: a recover further down is not the deferred call's
     ref var t = ref Ꮡt.DerefOrNull();
 
     if (t.ConnPool != nil) {
@@ -8706,14 +8730,14 @@ internal static partial (ж<http2ClientConn>, error) newClientConn⁔(/*this*/ �
 }
 
 internal static void healthCheck⁔(/*this*/ ж<http2ClientConn> Ꮡcc) { GoFrame ᒐ = default; try {
+    GoFrame.TakeDeferredCall(); // Go: a recover further down is not the deferred call's
     ref var cc = ref Ꮡcc.DerefOrNull();
 
     var pingTimeout = cc.pingTimeout;
     // We don't need to periodically ping in the health check, because the readLoop of ClientConn will
     // trigger the healthCheck again if there is no frame received.
     var (ctx, cancel) = context.WithTimeout(context.Background(), pingTimeout);
-    var cancelʗ1 = cancel;
-    defer(() => cancelʗ1(), ref ᒐ, recovers: true);
+    defer((cancel is {} fnᴛ1 ? new Action(fnᴛ1) : null), ref ᒐ, recovers: true);
     cc.vlogf("http2: Transport sending health check");
     var err = Ꮡcc.Ping(ctx);
     if (err != nil) {
@@ -8960,6 +8984,8 @@ internal static bool tooIdleLocked⁔(/*this*/ ref http2ClientConn cc) {
 // connection. The timer could just call closeIfIdle, but this is more
 // clear.
 internal static void onIdleTimeout⁔(/*this*/ ж<http2ClientConn> Ꮡcc) {
+    GoFrame.TakeDeferredCall(); // Go: a recover further down is not the deferred call's
+
     Ꮡcc.closeIfIdle();
 }
 
@@ -8976,6 +9002,8 @@ internal static void closeConn⁔(/*this*/ ж<http2ClientConn> Ꮡcc) { GoFrame 
 // A tls.Conn.Close can hang for a long time if the peer is unresponsive.
 // Try to shut it down more aggressively.
 internal static void forceCloseConn⁔(/*this*/ ref http2ClientConn cc) {
+    GoFrame.TakeDeferredCall(); // Go: a recover further down is not the deferred call's
+
     var (tc, ok) = cc.tconn._<ж<tls.Conn>>(ᐧ);
     if (!ok) {
         return;
@@ -10965,6 +10993,8 @@ internal static ж<http2clientStream> streamByIDLocked⁔(/*this*/ ref http2clie
 }
 
 internal static void copyTrailers⁔(/*this*/ ref http2clientStream cs) {
+    GoFrame.TakeDeferredCall(); // Go: a recover further down is not the deferred call's
+
     foreach (var (k, vv) in cs.trailer) {
         var t = cs.resTrailer;
         if (t.ValueSlot == nil) {

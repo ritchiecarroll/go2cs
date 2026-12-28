@@ -190,8 +190,17 @@ partial struct hits {
     internal atomic.Int64 count;
 }
 
-internal static void Hit(this ж<hits> Ꮡh) { Ꮡh.Ꮡcount.Add(1); }
-internal static int64 Hits(this ж<hits> Ꮡh) { return Ꮡh.Ꮡcount.Load(); }
+internal static void Hit(this ж<hits> Ꮡh) {
+    ref var h = ref Ꮡh.DerefOrNull();
+
+    h.count.Add(1);
+}
+
+internal static int64 Hits(this ж<hits> Ꮡh) {
+    ref var h = ref Ꮡh.DerefOrNull();
+
+    return h.count.Load();
+}
 
 partial struct @base<K, V> {
     /*embed*/ internal hits hits;

@@ -71,8 +71,8 @@ internal static nint forSpill() {
         var ᴋ4 = b;
         var (ᴛ10, ᴛ11, ᴛ12) = syscall.SyscallN(procLstrlenA.Addr(), (uintptr)ᴋ4);
         if (!(first(ᴛ10, ᴛ11, ᴛ12) != 0 && n < 10)) break;
-        n++;
         System.GC.KeepAlive(ᴋ4);
+        n++;
         b = Ꮡ(words[n], 0);
     }
     return n;

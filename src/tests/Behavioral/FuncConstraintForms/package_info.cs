@@ -49,7 +49,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AA0ggoKCgoKCgoKCgoKC")]
+[assembly: GoPositionMap("main.go", "main.cs", "AA4igoKCgoKCgoKCgoKCgoI=")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -75,6 +75,7 @@ public static partial class main_package
 
     // <ImportInitializers>
     [GoInit] internal static void initᴛᴛimportꓸFuncConstraintFormsꓸacross() => builtin.initPackage(typeof(FuncConstraintForms.across_package));
+    [GoInit] internal static void initᴛᴛimportꓸFuncConstraintFormsꓸinplace() => builtin.initPackage(typeof(FuncConstraintForms.inplace_package));
     [GoInit] internal static void initᴛᴛimportꓸFuncConstraintFormsꓸmethods() => builtin.initPackage(typeof(FuncConstraintForms.methods_package));
     [GoInit] internal static void initᴛᴛimportꓸFuncConstraintFormsꓸnils() => builtin.initPackage(typeof(FuncConstraintForms.nils_package));
     [GoInit] internal static void initᴛᴛimportꓸFuncConstraintFormsꓸseveral() => builtin.initPackage(typeof(FuncConstraintForms.several_package));

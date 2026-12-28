@@ -178,7 +178,7 @@ partial struct buf /*[]byte*/;
 partial struct box<T>
     where T : /* ~[4]byte */ IArray<byte>, new()
 {
-    internal T v;
+    internal T v = builtin.ArrayZero<T, byte>(4);
 }
 
 internal static void set<T>(this ref box<T> b, /*[4]*/ array<byte> a)

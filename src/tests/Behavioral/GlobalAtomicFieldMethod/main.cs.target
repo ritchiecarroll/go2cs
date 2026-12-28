@@ -16,14 +16,14 @@ internal static ref controller ctrl => ref ((StaticBox<controller>)Ꮡctrl).Valu
 internal static partial void keep(ж<controller> c) { _ = c; }
 
 internal static void bump() {
-    Ꮡctrl.Ꮡtotal.Add(5);
+    ctrl.total.Add(5);
 }
 
 internal static void main() {
     keep(Ꮡctrl);
     bump();
     bump();
-    fmt.Println(Ꮡctrl.Ꮡtotal.Load());
+    fmt.Println(ctrl.total.Load());
 }
 
 } // end main_package
