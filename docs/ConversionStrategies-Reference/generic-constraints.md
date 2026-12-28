@@ -2652,7 +2652,7 @@ package's generic, and type assertions.)
 An adapter written for one instantiation carries no type arguments in its name, so a package that converts two of
 them to one interface needs two names. The second record in `package_info.cs` is numbered:
 
-<!-- source: src/tests/Behavioral/ClosedAdapterInstantiations/package_info.cs:63-66 -->
+<!-- source: src/tests/Behavioral/ClosedAdapterInstantiations/package_info.cs:62-65 -->
 ```csharp
 [assembly: GoImplement<pair<point, @string>, valuer>(Closed = true)]
 [assembly: GoImplement<pair<point, bool>, valuer>(Pointer = true, Closed = true)]
@@ -3938,17 +3938,16 @@ A LOCAL generic converted to a generic interface over its OWN type parameters (`
 order; when they are not the type's parameters in order, the record lists the parameter position each argument
 takes, and `ImplementGenerator` constructs the interface from those positions:
 
-<!-- source: src/tests/Behavioral/GenericStructInterfaceRecord/package_info.cs:39-42 -->
+<!-- source: src/tests/Behavioral/GenericStructInterfaceRecord/package_info.cs:39-41 -->
 ```csharp
 [assembly: GoImplement(typeof(Result<>), typeof(Value<>))]
 [assembly: GoImplement(typeof(listMerger<,>), typeof(Value<>), Pointer = true, InterfaceArguments = new[] { 1 })]
 [assembly: GoImplement(typeof(once<>), typeof(Value<>), Pointer = true)]
-[assembly: GoImplement(typeof(swapFunc<,>), typeof(Pair<,>), InterfaceArguments = new[] { 1, 0 })]
 ```
 
 `listMerger[T, V]` satisfies `Value[V]`, its second parameter, so go2cs-gen builds `listMergerжValue<T, V> :
-Value<V>`; `swapFunc[K, E]` satisfies `Pair[E, K]` and takes `swapFuncᴠPair<K, E> : Pair<E, K>`. An argument that
-is not one of the type's parameters (`listFunc[T]` as `Value[[]T]`) has no position to name. That record spells the
+Value<V>`. (`swapFunc[K, E]` satisfies `Pair[E, K]`, but no method of `Pair` names its second parameter: it takes the
+adapter described next.) An argument that is not one of the type's parameters (`listFunc[T]` as `Value[[]T]`) has no position to name. That record spells the
 interface over the type's parameters, read from the type's own methods, with golib's placeholder for each:
 `GoImplement(typeof(once<>), typeof(Value<slice<go.golib.GoTypeParameter0>>))`, from which go2cs-gen writes
 `once<T> : Value<slice<T>>`. A type instantiated at such an argument itself (`box[[]T]` as `Value[[]T]`) takes the
@@ -4002,19 +4001,19 @@ The type may also settle some of the interface's parameters, or have parameters 
 adapter is generic over the type's parameters and, after those, over the interface's parameters that no method of the
 type settles:
 
-<!-- source: src/tests/Behavioral/ParameterizedInterfaceAdapters/main.go:56 -->
+<!-- source: src/tests/Behavioral/ParameterizedInterfaceAdapters/main.go:54 -->
 ```go
 func someInt[T any]() Option[T]     { return Some[int]{3} }
 ```
-<!-- source: src/tests/Behavioral/ParameterizedInterfaceAdapters/main.go:65 -->
+<!-- source: src/tests/Behavioral/ParameterizedInterfaceAdapters/main.go:64 -->
 ```go
 func someKV[K, V any](v V) Getter[K, V]      { return Some[V]{v} }
 ```
-<!-- source: src/tests/Behavioral/ParameterizedInterfaceAdapters/main.cs.target:75 -->
+<!-- source: src/tests/Behavioral/ParameterizedInterfaceAdapters/main.cs.target:77 -->
 ```csharp
 internal static Option<T> someInt<T>() { return new SomeᴠOption<nint, T>(new Some<nint>(3)); }
 ```
-<!-- source: src/tests/Behavioral/ParameterizedInterfaceAdapters/main.cs.target:85 -->
+<!-- source: src/tests/Behavioral/ParameterizedInterfaceAdapters/main.cs.target:87 -->
 ```csharp
 internal static Getter<K, V> someKV<K, V>(V v) { return new SomeᴠGetter<V, K>(new Some<V>(v.ΔCopy())); }
 ```
@@ -4024,16 +4023,16 @@ arguments in order. golib's placeholders stand in them for the adapter's paramet
 the open ones. For `Some`, `GoTypeParameter0` is its `T` and `GoTypeParameter1` is the open parameter. An argument that
 a method settles is written out, over the type's parameters where it names them (`Get() []T` as a `Getter[K, []T]`):
 
-<!-- source: src/tests/Behavioral/ParameterizedInterfaceAdapters/package_info.cs:42 -->
+<!-- source: src/tests/Behavioral/ParameterizedInterfaceAdapters/package_info.cs:45 -->
 ```csharp
 [assembly: GoImplement(typeof(Cnt), typeof(Getter<,>), Pointer = true, InterfaceTypeArguments = new[] { typeof(go.golib.GoTypeParameter0), typeof(nint) })]
 ```
-<!-- source: src/tests/Behavioral/ParameterizedInterfaceAdapters/package_info.cs:48-49 -->
+<!-- source: src/tests/Behavioral/ParameterizedInterfaceAdapters/package_info.cs:51-52 -->
 ```csharp
 [assembly: GoImplement(typeof(Some<>), typeof(Getter<,>), InterfaceTypeArguments = new[] { typeof(go.golib.GoTypeParameter1), typeof(go.golib.GoTypeParameter0) })]
 [assembly: GoImplement(typeof(Some<>), typeof(Option<>), InterfaceTypeArguments = new[] { typeof(go.golib.GoTypeParameter1) })]
 ```
-<!-- source: src/tests/Behavioral/ParameterizedInterfaceAdapters/package_info.cs:51 -->
+<!-- source: src/tests/Behavioral/ParameterizedInterfaceAdapters/package_info.cs:54 -->
 ```csharp
 [assembly: GoImplement(typeof(Vals<>), typeof(Getter<,>), Pointer = true, InterfaceTypeArguments = new[] { typeof(go.golib.GoTypeParameter1), typeof(slice<go.golib.GoTypeParameter0>) })]
 ```
@@ -4042,7 +4041,7 @@ The methods may ask for an argument of the type's own as well. `duo[A, B]`, whos
 `Text() string` only where `B` is a string. A function generic over `T` can return a `duo[T, string]`, and the adapter is
 generic over the parameters that are left:
 
-<!-- source: src/tests/Behavioral/ParameterizedInterfaceAdapters/partial.go:55 -->
+<!-- source: src/tests/Behavioral/ParameterizedInterfaceAdapters/partial.go:59 -->
 ```go
 func text[T comparable](v T) texter            { return duo[T, string]{v, "text"} }
 ```
@@ -4053,7 +4052,7 @@ internal static texter text<T>(T v) { return new duoᴠtexter<T>(new duo<T, @str
 
 `duoᴠtexter<A> : texter` holds a `duo<A, @string>`. The record writes the type's arguments out, with the same placeholders:
 
-<!-- source: src/tests/Behavioral/ParameterizedInterfaceAdapters/package_info.cs:42 -->
+<!-- source: src/tests/Behavioral/ParameterizedInterfaceAdapters/package_info.cs:69 -->
 ```csharp
 [assembly: GoImplement(typeof(duo<,>), typeof(texter), StructTypeArguments = new[] { typeof(go.golib.GoTypeParameter0), typeof(@string) })]
 ```
