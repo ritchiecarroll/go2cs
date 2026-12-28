@@ -1526,9 +1526,12 @@ the Windows build in `lib/`. A build resolves its platform the way .NET does at 
 - **`GO2CS3003`, an error**, on another operating system, or on Linux with another architecture: linux-riscv64 would
   run the Windows build, and the `linux-x64` build makes x64 system calls. The message names the platform and the
   first package without a folder for it.
-- **`GO2CS3004`, a warning**, on a Windows platform the packages do not ship (`win-arm64`): the Windows build is
+- **`GO2CS3004`, a warning**, on a Windows platform the packages do not ship (`win-x86`): the Windows build is
   that operating system's, so the program runs. What Go decides by architecture when the package was converted
   follows `amd64`. A project that go2cs converted does not give the warning, and runs all the same.
+
+Windows on Arm64 is not one of these: it runs the Windows build, and Go's own tests are read there
+([Limitations](Limitations.md#platforms-and-toolchain)). With 1.26.12.2 or earlier a build for `win-arm64` still gives `GO2CS3004`; it changes nothing.
 
 A cross-build for a shipped platform from an unshipped host is not affected: it names its platform with
 `-r <rid>` (`RuntimeIdentifier`), and that platform has its folder.

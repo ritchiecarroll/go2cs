@@ -284,7 +284,7 @@ runs fifteen arms:
 - a control that proves the arm can fail. On Linux and macOS, `-p:GoRidCompileAssets=false` must fail
   with CS0426. On Windows, the reference platform, the control is the no-op proof: the `runtimes/win-x64`
   twin is byte-identical to `lib/`. Windows on Arm64 runs that same build, so its control reads the same twin, and a
-  sixteenth arm there builds without a RID and must warn `GO2CS3004` naming `win-arm64`.
+  further arm there builds without a RID and must not warn `GO2CS3004`.
 - UNSHIPPED: a build for a RID no go.* package resolves (`-UnshippedRid`, `linux-arm64` by default) must fail with
   `GO2CS3003` naming that RID. The fixture touches the Windows surface there, so without the refusal the build
   succeeds, which is the defect the refusal closes. The gate refuses to read the arm if go.syscall ships that RID.
@@ -294,7 +294,8 @@ runs fifteen arms:
   build still fails with `GO2CS3003`.
 - ALPINE: `-r linux-musl-x64` must build against the linux surface. It resolves to `linux-x64` through the RID graph,
   as the host resolves it at run time.
-- WIN-ARM64: `-r win-arm64` must build, with warning `GO2CS3004` naming it.
+- WIN-ARM64: `-r win-arm64` must build without warning `GO2CS3004`: the Windows build is that platform's.
+- WIN-X86: `-r win-x86` must build, with warning `GO2CS3004` naming it.
 - OTHER-PLATFORM: a program compiled for another shipped platform (`-p:GoCompileRuntimeIdentifier=osx-arm64` on Linux, which gives
   the build a Mac makes) must run and warn on standard error that files can be emptied. With
   `-p:GoAllowReferenceFlavor=true` as well, and built for its host, it must not warn.

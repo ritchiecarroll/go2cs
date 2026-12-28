@@ -1114,19 +1114,26 @@ verdict, by full test name. That leaves some things out:
        GitHub Release with the archives, SHA256SUMS and the attestation bundle. src/sign-release-binaries.ps1 (the
        release machine) signs the Windows executables and SHA256SUMS on the draft; .github/workflows/attest-release.yml
        attests the archives as the draft then holds them. Signing began with the 1.26.10.2 release. -->
-* **Where it runs.** The standard library is validated on x64 Windows, on Linux, x64 and Arm64 (glibc, on
+* **Where it runs.** The standard library is validated on Windows, x64 and Arm64, on Linux, x64 and Arm64 (glibc, on
   Microsoft's build of .NET: Ubuntu's own package has an entry in [Known issues](KnownIssues.md)), and on macOS,
   Intel and Apple silicon. The [roster](ValidatedTestPackages.md) shows each package's counts on each platform; the
   Windows-only packages have no Linux or macOS reading. The packages ship `win-x64`, `linux-x64`, `linux-arm64`, `osx-x64` and `osx-arm64`.
-* **Windows on Arm64 works too, and is not validated yet.** The go2cs tool runs there natively, and a converted program
-  runs with the `win-x64` build of the packages on Arm64 .NET. cgo is not supported there. A build for any other platform is
-  refused ([Known issues](KnownIssues.md#platforms-the-packages-do-not-ship)).
+* **Windows on Arm64 uses the Windows build of the packages.** The go2cs tool runs there natively, and a converted program
+  runs with the `win-x64` build of the packages on Arm64 .NET. Go's own tests were read there against Go for Arm64: 238 of 239
+  packages, and [`runtime`](ValidatedTestPackages.md) is still open. Code that Go picks by processor when it is converted is the `amd64`
+  choice. cgo works there with the release after 1.26.12.2. A build for any other platform is refused
+  ([Known issues](KnownIssues.md#platforms-the-packages-do-not-ship)).
+* **A call back from C needs some stack.** Go runs a callback on a stack of its own; a converted program runs it on the C
+  thread's. When C calls back with almost none of the thread's stack left, the program ends with a stack overflow.
+  <!-- 2026-12-28 (J541): runtime's TestBigStackCallbackSyscall, a 16 MB C thread filled 64 KB at a time, ends the test program on windows-11-arm
+       (run 52392446013). On x64 a C# program of the same shape ran its callback with 32 KB left and overflowed with 28. -->
   <!-- 2026-12-28 (COORD, on the owner's question). Windows 11 on Arm64 (GitHub's windows-11-arm), the published tool and packages of
        1.26.12.2, .NET 10.0.405: a program of 18 lines over goroutines, files, exec, HTTP, JSON, gzip, SHA-256, math/big, regexp, unsafe sizes
        and a kernel32 call prints what go1.26.12 windows/arm64 prints, runtime.GOARCH included, from a build and from a self-contained publish
        for win-arm64 (runs 52302937607, 52307377356). Its Native AOT publish ends in LNK2013, BRANCH26 fixup overflow, whole and with
        TrimMode=full. golib's tests at the release: 4,371 pass; the 19 that fail call a C library that the test build has for x64 only
-       (run 52299534276). Go's own library tests have not been run there. -->
+       (run 52299534276). Go's own library tests: runs 52319825975, 52328262106, 52346032632, 52356328991, 52367702884, 52377513548 and
+       52392446013, by package in the roster. cgo and the package checks: run 52338784901, at 38d7d2b81e. -->
 * **Native AOT on Arm64 is for small programs.** On Linux and Windows, .NET 10 cannot make a native executable with more than 128 MB of
   code, and one that uses `net/http`, `crypto` and `regexp` has more
   ([Known issues](KnownIssues.md#on-arm64-a-native-aot-program-with-more-than-128-mb-of-code-does-not-link-or-stops-at-its-start)). A self-contained publish without Native AOT has no such limit.

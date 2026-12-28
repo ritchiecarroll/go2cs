@@ -54,8 +54,9 @@
     whether or not the swap is on. On a platform of another operating system, or of the same one with
     another system-call ABI (linux-riscv64 against the linux-x64 flavour), the program would run code
     that does not describe its host: GO2CS3003, a build error naming the RID and the first package.
-    On a Windows platform the packages do not ship (win-arm64), the Windows flavour IS that operating
-    system's, so it is GO2CS3004, a warning, and the build goes on. A cross-build for a shipped RID
+    On a Windows platform the packages do not ship (win-x86), the Windows flavour IS that operating
+    system's, so it is GO2CS3004, a warning, and the build goes on. win-arm64 gets neither: the Windows
+    flavour is its build, held to Go's own tests there (docs/ValidatedTestPackages.md). A cross-build for a shipped RID
     from an unshipped host sets RuntimeIdentifier and never reaches either. GoAllowReferenceFlavor=true
     turns both off, and the program then RUNS THE WINDOWS FLAVOUR wherever it runs. It is honoured
     ONLY as a global property (-p:GoAllowReferenceFlavor=true): this file is imported after the
@@ -210,7 +211,7 @@
            Condition="'@(_GoRidUnshipped)' != '' and '$(_GoRidWindowsOs)' != 'true'"
            Text="The go.* packages do not ship the $(GoCompileRuntimeIdentifier) platform: $(_GoRidUnshippedFirst), one of $(_GoRidUnshippedCount) platform-specific go.* package(s) in this build, has no flavour for it, so the program would compile against, and run, the Windows flavour. Build for a RID the packages ship, or pass -p:GoAllowReferenceFlavor=true to compile against the Windows flavour knowingly: the program then runs the Windows flavour. See https://github.com/ritchiecarroll/go2cs/blob/master/docs/KnownIssues.md#platforms-the-packages-do-not-ship" />
     <Warning Code="$(Go2csDiagnosticUnshippedWindowsRid)"
-             Condition="'@(_GoRidUnshipped)' != '' and '$(_GoRidWindowsOs)' == 'true'"
+             Condition="'@(_GoRidUnshipped)' != '' and '$(_GoRidWindowsOs)' == 'true' and '$(GoCompileRuntimeIdentifier)' != 'win-arm64'"
              Text="The go.* packages do not ship the $(GoCompileRuntimeIdentifier) platform: $(_GoRidUnshippedFirst), one of $(_GoRidUnshippedCount) platform-specific go.* package(s) in this build, compiles against, and runs, its Windows flavour. That is this platform's operating system, so the program runs, but what Go decides by architecture when the package was converted follows amd64. Pass -p:GoAllowReferenceFlavor=true to silence this. See https://github.com/ritchiecarroll/go2cs/blob/master/docs/KnownIssues.md#platforms-the-packages-do-not-ship" />
   </Target>
 
