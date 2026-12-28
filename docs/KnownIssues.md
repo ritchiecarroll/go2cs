@@ -5422,7 +5422,8 @@ defer c.Close() // Go: the panic goes on; converted: guard's Close stops it
 
 In a program published with Native AOT it stops the panic in two more cases:
 
-- a function that only calls one that recovers, `func helper() { lib.Catch() }`, where the defer has arguments or defers a method value;
+- a function that only calls one that recovers, `func helper() { lib.Catch() }`, where it is a method or is deferred with an argument,
+  or where it is variadic, or comes from `reflect` or `sync.OnceFunc`;
 - where the program is published with `StackTraceSupport` set to `false`: every function that calls `recover` and is called by a deferred
   function that does not.
 
@@ -5445,7 +5446,11 @@ Tracked in [#77](https://github.com/ritchiecarroll/go2cs/issues/77).
      2026-12-27 (P1, claude/p1-i34-recover-direct): the function literal of this entry's first form, the method value of a type of
      the package, the func value of a defined type or with a result, two functions of one name, and reflect.MakeFunc are
      cured and stand at the end of the page. The three forms left were measured beside go1.26.12 on linux-x64, Release, 160
-     runs each, all 160 wrong; the workaround too. -->
+     runs each, all 160 wrong; the workaround too.
+     2026-12-28 (P1): a program of 73 forms over two packages, each 160 times: equal to go1.26.12 in Debug, in Release, and with
+     TieredCompilation, TieredPGO and QuickJit off. Published with Native AOT, 8 of the 73 stop the panic that Go lets go on, and
+     none loses a recover: a function with an argument or a receiver, a method from reflect, a variadic function, a method
+     value handed to another package, and sync.OnceFunc, each of which only calls the one that recovers. -->
 
 ## <a id="the-stack-trace-of-a-panic-that-ends-the-program-can-stop-early"></a>The stack trace of a panic that ends the program can stop early {#the-stack-trace-of-a-panic-that-ends-the-program-can-stop-early}
 
@@ -10524,7 +10529,7 @@ A pointer to a named struct builds, and so does the assignment `h.k, h.v = 1, 2`
 <!-- 2026-12-26 (P5, J394, found by the reviewer of claude/p5-jan-tuple-call-order). The select form was found with the cure.
      Built with 1.26.11.1 and with master 41428c7ddc's converter. Guard: behavioral row UnnamedStructTargets. -->
 
-## <a id="with-go2cs-126122-or-earlier-a-recover-can-stop-a-panic-that-it-should-not-or-miss-one"></a><a id="a-deferred-func-value-can-lose-its-recover"></a>With go2cs 1.26.12.2 or earlier, a `recover` can stop a panic that it should not, or miss one, when a func value is deferred {#with-go2cs-126122-or-earlier-a-recover-can-stop-a-panic-that-it-should-not-or-miss-one}
+## <a id="with-go2cs-126122-or-earlier-a-recover-can-stop-a-panic-that-it-should-not-or-miss-one"></a><a id="a-deferred-func-value-can-lose-its-recover"></a><a id="a-function-deferred-by-another-package-loses-its-recover"></a>With go2cs 1.26.12.2 or earlier, a `recover` can stop a panic that it should not, or miss one, when a func value is deferred {#with-go2cs-126122-or-earlier-a-recover-can-stop-a-panic-that-it-should-not-or-miss-one}
 
 **Symptom.** In `defer func(g func()) { g() }(f)`, where `f` is a function literal that calls `recover`, that `recover`
 stops the panic once the code is optimized: after the function has run some dozens of times, or in a program published
@@ -10558,7 +10563,8 @@ a named function the package that defers it said that it recovers, and another p
 **Fix.** Convert again with a later release, and build with its packages. What is left is in
 [a `recover` in a function that the deferred function calls](#a-recover-in-a-literal-passed-to-a-deferred-literal-can-stop-the-panic).
 
-**Workaround.** Call `recover` in the deferred function itself. To let the panic go on, do not call `recover` in `f`.
+**Workaround.** Call `recover` in the deferred function itself. To let the panic go on, do not call `recover` in `f`. Where
+another package defers your function, hand it a function literal that calls `recover` itself.
 <!-- 2026-12-22, P3's review of claude/i9-aot-recover-frame d3352034de (20261222T232424Z, items 1 and 3), linux-x64; both
      are older than that branch. Measured again on win-x64 at d3352034de against go1.26.12: me(t) loses the recover on the
      JIT, plain and with DOTNET_TieredCompilation=0, with GO2CS_MN=1 and without; defer t.rec(), defer (*T).rec(t) and a
