@@ -347,6 +347,9 @@ The log names each such package and its files:
 github.com/petermattis/goid: its assembly does not convert; go2cs uses the module's portable Go files (goid_slow.go)
 ```
 
+The table's version is the one that was compared with Go. Another version of the module takes its portable files too, and the
+log then names the version that was compared.
+
 So the program runs the module's own Go code, which is slower than its assembly. `runtime.GOARCH` stays the real one. A
 package that chooses by processor whether that assembly runs, as wazero does between its compiler and its interpreter, is
 converted from the other files too. With `-tests`, Go's `go test` runs the same files, and the module's `MODULE.md` lists these

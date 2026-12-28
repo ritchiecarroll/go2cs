@@ -72,6 +72,8 @@ type ModuleConverter struct {
 	portableRefusals []portableRefusal // packages whose portable Go files broke a rule (portableFiles.go)
 	portableExamined map[string]bool   // the same packages by import path, so none is examined twice
 
+	portableSeen map[string]bool // the import paths of every module and package whose files the run may choose
+
 	portableOffers map[string]portableOffer // packages with stubs whose portable Go files nobody chose, by import path
 }
 

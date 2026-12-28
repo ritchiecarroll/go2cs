@@ -128,7 +128,7 @@ func listPortable(t *testing.T, module string, packages ...string) {
 
 	previous := portableModules
 	portableModules = maps.Clone(previous)
-	portableModules[module] = portableListed{versions: []string{"v0.0.0"}, packages: packages}
+	portableModules[module] = portableListed{versions: []string{""}, packages: packages} // a module in a directory has no version
 	t.Cleanup(func() { portableModules = previous })
 }
 
@@ -337,6 +337,10 @@ func TestPortableFilesByName(t *testing.T) {
 				options.modulePortable = names
 			})
 
+			if unknown := "\n-module-portable=example.com/ap: no module or package of this conversion has that name.\n"; strings.Contains(stdout, unknown) != (test.value == "example.com/ap") || strings.Count(stdout, "has that name") > 1 {
+				t.Errorf("a name that is no package, and only such a name, must be told:\n%s", stdout)
+			}
+
 			if len(portablePackages) != test.packages || strings.Contains(stdout, stored) != (test.packages > 0) {
 				t.Errorf("%d packages converted from portable files, want %d:\n%s", len(portablePackages), test.packages, stdout)
 			}
@@ -349,9 +353,47 @@ func TestPortableFilesByName(t *testing.T) {
 		})
 	}
 
-	for _, value := range []string{"true", "false", "all,example.com/app", "none,all"} {
+	for _, value := range []string{"true", "false", "all,example.com/app", "none,all", "-recurse"} {
 		if _, err := parseModulePortable(value); err == nil {
 			t.Errorf("-module-portable=%s must be refused", value)
+		}
+	}
+}
+
+// An output root is converted into again with another choice: the C# of the files that this one leaves out goes, in both
+// directions, and what is written by hand stays. A listed package that an option turned off is not called uncompared, and
+// the log names the version that was compared when the module is at another.
+func TestPortableFilesInOneRootTwice(t *testing.T) {
+	listPortable(t, "example.com/app", "stored")
+	portableModules["example.com/app"] = portableListed{versions: []string{"v1.2.3"}, packages: []string{"stored"}}
+
+	shared := t.TempDir()
+	folder := filepath.Join(shared, "src", "example.com", "app", "stored")
+	byHand := filepath.Join(folder, "stored_arm.cs")
+	writeModuleFile(t, byHand, "[module: GoManualConversion]\nnamespace go;\n")
+
+	files := maps.Clone(unlisted)
+	files["app/stored/stored_arm.go"] = "package stored\n\nconst unused = 1\n"
+
+	for run, portable := range []bool{true, false, true} {
+		_, stdout, _ := convertModuleFiles(t, files, func(options *Options) {
+			options.go2csPath = shared
+
+			if !portable {
+				options.modulePortable = []string{portableNone}
+			}
+		})
+
+		if fileExists(filepath.Join(folder, "stored_amd64.cs")) == portable || fileExists(filepath.Join(folder, "stored_other.cs")) != portable || !fileExists(byHand) {
+			t.Errorf("run %d: the folder holds the files of another choice, or lost the one written by hand", run+1)
+		}
+
+		if want := "(stored_other.go); they were compared with Go at v1.2.3, not at this version\n"; strings.Contains(stdout, want) != portable {
+			t.Errorf("run %d: %q must stand exactly where the list chose the files:\n%s", run+1, want, stdout)
+		}
+
+		if want := "These are on go2cs's list of packages compared with Go, which this run's options turned off. To convert from them: -module-portable=example.com/app\n"; strings.Contains(stdout, want) == portable {
+			t.Errorf("run %d: %q must stand exactly where an option turned the list off:\n%s", run+1, want, stdout)
 		}
 	}
 }

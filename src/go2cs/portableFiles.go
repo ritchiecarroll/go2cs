@@ -104,6 +104,7 @@ type portablePackage struct {
 	changes      []string // what differs in the package's exported constants, sizes and names
 	byName       bool     // -module-portable names it, so a rule that would refuse it only warns
 	warnings     []string // what those rules found
+	ranVersions  []string // the versions of its module that ran beside Go, where the list chose it and this is another
 }
 
 // portablePackages are the packages of this run that convert from portable files, by import path; empty for every run
@@ -632,6 +633,12 @@ func (m *ModuleConverter) usePortableModuleFiles(loaded []*packages.Package, cfg
 		portable, refusal, stubs := choosePortableFiles(pkg, follows, chooser == portableByName, m.options)
 		reaches[pkg.PkgPath] = follows || stubs || selection[pkg.PkgPath] != nil
 
+		if m.portableSeen == nil {
+			m.portableSeen = map[string]bool{}
+		}
+
+		m.portableSeen[pkg.PkgPath], m.portableSeen[pkg.Module.Path] = true, true
+
 		if selection[pkg.PkgPath] != nil || m.portableExamined[pkg.PkgPath] {
 			return
 		}
@@ -642,7 +649,7 @@ func (m *ModuleConverter) usePortableModuleFiles(loaded []*packages.Package, cfg
 					m.portableOffers = map[string]portableOffer{}
 				}
 
-				m.portableOffers[pkg.PkgPath] = portableOffer{pkg.Module.Path, portable.fileNames()}
+				m.portableOffers[pkg.PkgPath] = portableOffer{pkg.Module.Path, portable.fileNames(), portableIsListed(pkg)}
 			}
 
 			return
@@ -654,6 +661,11 @@ func (m *ModuleConverter) usePortableModuleFiles(loaded []*packages.Package, cfg
 
 		if portable != nil {
 			portable.app = m.classify(pkg) == classApp
+
+			if versions := portableModules[pkg.Module.Path].versions; chooser == portableByList && !slices.Contains(versions, moduleVersionInUse(pkg.Module)) {
+				portable.ranVersions = versions
+			}
+
 			found[pkg.PkgPath] = portable
 		}
 	})
@@ -811,11 +823,26 @@ func (m *ModuleConverter) reportPortablePackages() {
 
 // portablePackageSentence is what the log and MODULE.md say of one package.
 func portablePackageSentence(portable *portablePackage) string {
+	reason, ran := "its assembly does not convert", ""
+
 	if portable.follows {
-		return fmt.Sprintf("it picks by processor what reaches assembly; go2cs uses the module's portable Go files (%s)", portable.fileNames())
+		reason = "it picks by processor what reaches assembly"
 	}
 
-	return fmt.Sprintf("its assembly does not convert; go2cs uses the module's portable Go files (%s)", portable.fileNames())
+	if len(portable.ranVersions) > 0 {
+		ran = fmt.Sprintf("; they were compared with Go at %s, not at this version", strings.Join(portable.ranVersions, " and "))
+	}
+
+	return fmt.Sprintf("%s; go2cs uses the module's portable Go files (%s)%s", reason, portable.fileNames(), ran)
+}
+
+// moduleVersionInUse is the version of the module whose files the run reads: a replacement's own, "" for a directory.
+func moduleVersionInUse(module *packages.Module) string {
+	if module.Replace != nil {
+		return module.Replace.Version
+	}
+
+	return module.Version
 }
 
 // fileNames names the files that differ from the target's own choice.
@@ -827,16 +854,34 @@ func (portable *portablePackage) fileNames() string {
 	return strings.Join(portable.added, ", ")
 }
 
-// removeReplacedOutputs removes from a package's output folder what an earlier conversion made of the target's own files
-// that the portable ones replace. The project compiles every .cs in the folder, so both would declare the same functions
-// where an output root is converted into again: after an update of go2cs, or a run with -module-portable=none. As when a
-// file is converted again, one that carries the manual conversion marker stays.
-func removeReplacedOutputs(portable *portablePackage, packageOutputPath string) {
-	if portable == nil {
+// removeReplacedOutputs removes from the output folder of a module's package what an earlier conversion made of Go files
+// that this one does not choose. The project compiles every .cs in the folder, so both choices would declare the same
+// functions where an output root is converted into again: after an update of go2cs, or with another -module-portable. As
+// when a file is converted again, one that carries the manual conversion marker stays.
+func removeReplacedOutputs(pkg *packages.Package, packageOutputPath string, options Options) {
+	if !options.recurse {
 		return
 	}
 
-	for _, name := range slices.Concat(portable.removed, portable.removedTests) {
+	// IgnoredFiles are the target's own choice, whatever the portable one takes from them.
+	var replaced, chosen []string
+
+	for _, file := range pkg.IgnoredFiles {
+		if strings.HasSuffix(file, ".go") {
+			replaced = append(replaced, filepath.Base(file))
+		}
+	}
+
+	if portable := portablePackages[pkg.PkgPath]; portable != nil {
+		replaced = slices.Concat(replaced, portable.removed, portable.removedTests)
+		chosen = slices.Concat(portable.added, portable.addedTests)
+	}
+
+	for _, name := range replaced {
+		if slices.Contains(chosen, name) {
+			continue
+		}
+
 		output := filepath.Join(packageOutputPath, goFileOutputStem(name)+".cs")
 
 		if !fileExists(output) {
@@ -847,7 +892,7 @@ func removeReplacedOutputs(portable *portablePackage, packageOutputPath string) 
 			showWarning("%v", err)
 			continue
 		} else if handOwned {
-			showWarning("%s is written by hand and stays, though this package now converts from other files: %s", output, portable.fileNames())
+			showWarning("%s is written by hand and stays, though this package does not convert from %s", output, name)
 			continue
 		}
 
