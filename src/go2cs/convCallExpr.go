@@ -1843,9 +1843,12 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 		// `(*extensionMap)(p)` with `p *map[int32]ExtensionField` was a bare `(ж<extensionMap>)p` cast
 		// (CS0030). In a dereference (`*(*extensionMap)(p) = …`) the raw-address route above already took
 		// Reinterpret; only the bare pointer value reached here.
+		//
+		// A named CHANNEL and a named POINTER type are single-field structs over the channel<T> and the ж<T> as well, so
+		// `p := (*Events)(&c)` with `c chan int` and `p := (*Ref)(&r)` with `r *int` take it too (CS0030 before).
 		if targetPtr, ok := types.Unalias(v.info.TypeOf(callExpr)).(*types.Pointer); ok {
 			if targetNamed, ok := types.Unalias(targetPtr.Elem()).(*types.Named); ok {
-				if isSliceOrMapType(targetNamed.Underlying()) {
+				if wrapsOneReference(targetNamed.Underlying()) {
 					if argPtr, ok := types.Unalias(v.info.TypeOf(arg)).(*types.Pointer); ok {
 						if _, argElemIsNamed := types.Unalias(argPtr.Elem()).(*types.Named); !argElemIsNamed {
 							if types.Identical(argPtr.Elem().Underlying(), targetNamed.Underlying()) {
@@ -10022,6 +10025,17 @@ func isSliceOrMapType(t types.Type) bool {
 	}
 
 	return false
+}
+
+// wrapsOneReference reports whether a defined type over t is emitted as a struct whose one field is t's own C# type, so that
+// a pointer to a variable of type t can be read as a pointer to the defined type.
+func wrapsOneReference(t types.Type) bool {
+	switch t.(type) {
+	case *types.Chan, *types.Pointer:
+		return true
+	}
+
+	return isSliceOrMapType(t)
 }
 
 // namedPointerToNamedPointer renders a conversion between two distinct named pointer types whose underlying

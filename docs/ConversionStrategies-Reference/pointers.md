@@ -2451,6 +2451,37 @@ path it always covered, plus write-back through an argument-position reinterpret
 named→named struct reinterpret held in a local and written through a field selector, and a basic→named
 `(*namedString)(&s)`; verified to FAIL on stdout with the fix neutered.)
 
+### A pointer to a channel or to a pointer, read as a pointer to a defined type over it, aliases too
+`(*Events)(&c)`, with `type Events chan int` and `c` a `chan int`, and `(*PT)(ip)`, with `type PT *int` and `ip` a `**int`, name the one
+variable: what is stored through the new pointer is read through the variable, and the reverse. A defined channel type and a defined
+pointer type are structs whose one field is the `channel<T>` or the `ж<T>`, the layout that golib's `Reinterpret` aliases, so
+the conversion takes the arm that slices and maps take (see `NamedSlicePointerReinterpret` in [slices-and-arrays.md](slices-and-arrays.md)).
+
+```go
+func refOf(ip **int) *PT { return (*PT)(ip) }
+```
+
+<!-- source: src/tests/Behavioral/DefinedPointerStorageReinterpret/kept.cs.target:36 -->
+```csharp
+internal static ж<PT> refOf(ж<ж<nint>> ip) { return ip.Reinterpret<ж<nint>, PT>(); }
+```
+
+<!-- source: src/tests/Behavioral/DefinedPointerStorageReinterpret/kept.cs.target:68-72 -->
+```csharp
+    ref var c = ref heap<channel<nint>>(out var Ꮡc);
+    var q = Ꮡc.Reinterpret<channel<nint>, Events>();
+    fmt.Println("kept channel", q.ValueSlot == nil);
+    c = new channel<nint>(2);
+    q.ValueSlot.ᐸꟷ(5);
+```
+
+A defined func type and a defined interface type have no such struct, and a pointer to one of them is not made from a pointer to a variable of
+the unnamed type (`CS0030`).
+
+**The rule in the converter**: `wrapsOneReference` (convCallExpr.go) names the four kinds of type, a slice, a map, a channel and a pointer.
+(Guarded by the behavioral test `DefinedPointerStorageReinterpret`, `keptArm`: the pointer kept in a variable, a field, an argument
+and a result, a store from each side, a nil, a slice's element and a struct's field, output-compared vs Go.)
+
 ## A prefix upcast to the first field's DEFINED type views that field — `(*messageState)(unsafe.Pointer(m))`
 
 protobuf's impl reaches every message's state through `(*messageState)(unsafe.Pointer(m))`, where the message's
