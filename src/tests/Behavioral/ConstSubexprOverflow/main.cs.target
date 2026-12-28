@@ -11,13 +11,13 @@ internal static void main() {
 
     var i16 = slice<int16>([(int16)((1 << 15) - 1)]);
     var u32 = slice<uint32>([unchecked((uint32)(4294967295UL))]);
-    var u64 = slice<uint64>([(uint64)(1099511627776L + 1), 18446744073709551615UL]);
-    var ptr = slice<uintptr>([(uintptr)(1099511627776L + 1)]);
+    var u64 = slice<uint64>([1099511627777UL, 18446744073709551615UL]);
+    var ptr = slice<uintptr>([unchecked((nuint)(1099511627777UL))]);
     var ints = slice<nint>([(nint)(2147483648L - 1)]);
 
     int32 n32 = (int32)(2147483648L - 1);
     var c32 = (int32)(2147483648L - 1);
-    uintptr nptr = (uintptr)(1099511627776L + 1);
+    uintptr nptr = unchecked((nuint)(1099511627777UL));
 
     foreach (var (_, v) in range(i32)) {
         fmt.Println(v);
@@ -108,6 +108,33 @@ internal static void main() {
     fmt.Println(negAssign, negConv, rows);
     showInt32((int32)(-(2147483648L - 1)));
     showInt32((int32)((2147483648L - 1) - 2));
+    shiftedSteps(4026531840U, 4026531840U, 4026531840U, unchecked((nuint)549755813888UL), 7516192768D);
+}
+
+internal static void shiftedSteps(uint32 x, nuint u, uint64 w, uintptr p, float64 f) {
+    fmt.Println(x == unchecked((uint32)(4026531840UL)), x < unchecked((uint32)(4026531840UL)), x >= unchecked((uint32)(3221225472UL)), u == (nuint)(4026531840UL), w == 4026531840UL);
+    fmt.Println((uint32)(x & (unchecked((uint32)(4026531840UL)))), x - unchecked((uint32)(3221225472UL)), w + 547608330240UL, p == unchecked((nuint)(549755813888UL)), f == 7516192768D);
+
+    switch (x) {
+    case var ᴛ when ᴛ == unchecked((uint32)(4026531840UL)): {
+        fmt.Println("the constant");
+        break;
+    }
+    default: {
+        fmt.Println("another");
+        break;
+    }}
+
+    x -= unchecked((uint32)(2147483648UL));
+    showUint32(x);
+    showUint32(unchecked((uint32)(4026531840UL)));
+    var (ᴛ1, ᴛ2) = func([GoFunc("shiftedSteps.func1")] (@string, uint32) () => {
+        return ("returned", unchecked((uint32)(3221225472UL)));
+    })();
+    fmt.Println(ᴛ1, ᴛ2);
+    fmt.Println(new map<uint32, uint64>{[unchecked((uint32)(4026531840UL))] = 8796093018112UL}, (nuint)((nuint)4096 << 18) << 7, slice<nuint>([unchecked((nuint)(137438953472UL))]));
+
+    fmt.Println(x == (uint32)(2147483648L - 1), slice<uint32>([(uint32)3 << 30, 1024 * 3 << 4]), w > (uint64)1 << 40);
 }
 
 partial struct row {

@@ -1973,7 +1973,8 @@ func (v *Visitor) overflowingConstLiteral(expr ast.Expr) string {
 		// the value lies past uint32: `var h uint64 = 0xffffffff * 0xffffffff` and
 		// `var sum uint64 = 4000000000 + 4000000000` emitted `uint` arithmetic that overflows (CS0220).
 		// See uintLiteralArithmeticOverflowsUint32.
-		smallLiteralOverflow := v.smallLiteralArithmeticOverflowsInt32(expr, val) || v.uintLiteralArithmeticOverflowsUint32(expr, val)
+		smallLiteralOverflow := v.smallLiteralArithmeticOverflowsInt32(expr, val) || v.uintLiteralArithmeticOverflowsUint32(expr, val) ||
+			v.literalStepLosesBitsInInt32(expr)
 
 		targetIsPlainBasic := false
 
@@ -2302,6 +2303,43 @@ func (v *Visitor) uintLiteralArithmeticOverflowsUint32(expr ast.Expr, val consta
 	}
 
 	return rendersIn32Bits(root, false) && hasUintLiteral
+}
+
+// literalStepLosesBitsInInt32 reports whether a constant expression of integer literals has a step past int32 that C#
+// computes in `int` although the value belongs to an unsigned type. In `4096*15<<16` the product is an `int`, so C# shifts it as
+// one and drops the high bits with no error: the constant is negative, and a uint32 compared with it is never equal to it. In
+// `7%0xff<<30`, `(8<<10)<<26` and `0x7fffffff*(8<<9)` it is the same. A literal shifted by itself is no such step, since it carries
+// the type (`(uint32)3 << 30`), and an expression of `+`, `-` and `*` alone is one for the two predicates above.
+func (v *Visitor) literalStepLosesBitsInInt32(expr ast.Expr) bool {
+	if !constExprIsIntLiteralArithmetic(expr) || isBitwiseExpr(expr) {
+		return false
+	}
+
+	shifts, loses := false, false
+
+	ast.Inspect(expr, func(n ast.Node) bool {
+		step, isBinary := n.(*ast.BinaryExpr)
+
+		if !isBinary {
+			return true
+		}
+
+		_, ofLiteral := ast.Unparen(step.X).(*ast.BasicLit)
+
+		switch step.Op {
+		case token.ADD, token.SUB, token.MUL:
+		default:
+			shifts = true
+		}
+
+		if tv, ok := v.info.Types[step]; ok && tv.Value != nil && !(step.Op == token.SHL && ofLiteral) && !fitsInt32(constant.ToInt(tv.Value)) {
+			loses = true
+		}
+
+		return true
+	})
+
+	return shifts && loses
 }
 
 // uncheckedIfBeyond32Bit renders a folded constant's narrowing cast to a native-width C# target
