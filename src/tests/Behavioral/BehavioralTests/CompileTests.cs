@@ -5158,6 +5158,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckUnsafeSliceElementView() => CheckTarget("UnsafeSliceElementView");
 
     [TestMethod]
+    public void CheckUnsafeSliceOfArrays() => CheckTarget("UnsafeSliceOfArrays");
+
+    [TestMethod]
     public void CheckUnsafeSliceOfOtherSize() => CheckTarget("UnsafeSliceOfOtherSize");
 
     [TestMethod]

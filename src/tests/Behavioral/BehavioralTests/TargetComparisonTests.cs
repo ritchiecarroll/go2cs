@@ -5161,6 +5161,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckUnsafeSliceElementView() => CheckTarget("UnsafeSliceElementView");
 
     [TestMethod]
+    public void CheckUnsafeSliceOfArrays() => CheckTarget("UnsafeSliceOfArrays");
+
+    [TestMethod]
     public void CheckUnsafeSliceOfOtherSize() => CheckTarget("UnsafeSliceOfOtherSize");
 
     [TestMethod]

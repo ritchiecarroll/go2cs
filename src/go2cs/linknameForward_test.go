@@ -397,6 +397,53 @@ func TestRecurseLinknameMapBridgeShapes(t *testing.T) {
 	}
 }
 
+// TestRecurseLinknameAuxiliaryVector holds the forward of golang.org/x/sys's pull of runtime.getAuxv (cpu/runtime_auxv_go121.go and
+// unix/auxv.go, both of this shape): it was a throwing stub, so unix.Auxv ended every converted program that called it.
+func TestRecurseLinknameAuxiliaryVector(t *testing.T) {
+	isolateConverterPathGlobals(t)
+	if testing.Short() {
+		t.Skip("integration test: runs the real -recurse converter over a module fixture")
+	}
+
+	root := t.TempDir()
+	appDir := filepath.Join(root, "app")
+
+	writeModuleFile(t, filepath.Join(appDir, "go.mod"), "module example.com/lnauxv\n\ngo 1.23\n")
+	writeModuleFile(t, filepath.Join(appDir, "main.go"),
+		"package main\n\nimport _ \"unsafe\"\n\n"+
+			"//go:linkname runtime_getAuxv runtime.getAuxv\nfunc runtime_getAuxv() []uintptr\n\n"+
+			"func main() {\n\t_ = runtime_getAuxv()\n}\n")
+
+	goRoot := build.Default.GOROOT
+	if goRoot == "" {
+		goRoot = runtime.GOROOT()
+	}
+
+	options := Options{
+		goRoot:              goRoot,
+		goPath:              build.Default.GOPATH,
+		go2csPath:           filepath.Join(root, "out"),
+		recurse:             true,
+		targetPlatform:      "linux/amd64",
+		indentSpaces:        4,
+		preferVarDecl:       true,
+		useChannelOperators: true,
+	}
+
+	build.Default.GOROOT = options.goRoot
+	build.Default.GOPATH = options.goPath
+
+	if err := NewModuleConverter(options).ConvertModule(appDir); err != nil {
+		t.Fatalf("ConvertModule: %v", err)
+	}
+
+	mainCs := readGenerated(t, filepath.Join(options.go2csPath, "src", "example.com", "lnauxv", "main.cs"))
+
+	if want := "return go.runtime_package.getAuxv();"; strings.Count(mainCs, want) != 1 {
+		t.Errorf("want one forward %q:\n%s", want, mainCs)
+	}
+}
+
 // TestRecurseLinknameSocketOptionShapes holds the socket option forwards to golang.org/x/net's two declarations
 // (internal/socket/sys_unix.go): a *uint32 length for getsockopt, a uintptr length for setsockopt, an error result.
 // A pull whose length is a *int32, and one that answers a bool, stay bodyless partials.

@@ -2978,6 +2978,10 @@ var linknameForwardTargets = map[string]bool{
 	"runtime.memmove":              true,
 	"runtime.mallocgc":             true,
 	"runtime.throw":                true,
+	// golang.org/x/sys's pull of the ELF auxiliary vector, in its cpu and unix packages (unix.Auxv), and in the standard
+	// library's copy of cpu. An ordinary Go body under a one-arg handle (runtime.go); the runtime's hand-owned start fills
+	// the vector on Linux (os_linux_impl.cs), and it is empty where Go's is, on macOS and Windows.
+	"runtime.getAuxv": true,
 }
 
 // linknameForwardOwnBodies names the pulls that are NOT forwarded because the pulling package answers them itself, in

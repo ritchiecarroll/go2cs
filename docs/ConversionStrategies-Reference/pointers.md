@@ -4321,6 +4321,13 @@ reverse, with the values `go run` prints.
 A pointer to an ARRAY of the element type, `unsafe.Slice((*byte)(unsafe.Pointer(&a)), 4)`, answers the same window,
 through the array's own pointer to its element 0.
 
+Elements that are arrays, `unsafe.Slice((*[2]uintptr)(unsafe.Pointer(&words[0])), n)` or `unsafe.Slice(&a, 1)`, are each a window
+on the storage of the array the pointer names, and on what follows it there (golib's `ArrayElements`). Every store of a whole
+element writes into the element's storage, so it reaches `words` or `a` as in Go. A pointer whose array has no such storage (C
+memory, a number read as an array, an array held inline in a struct, a defined array type over elements) is still refused by name.
+Guarded by the behavioral `UnsafeSliceOfArrays` and GolibTests' `UnsafeSliceOneElementTests`.
+<!-- 2026-12-26 (P1, claude/p1-jan-x-sys-auxv); refused by name before it. -->
+
 Every other pointer names its storage by address: a heap box, a struct field, or a REINTERPRETING pointer that neither
 window takes. The box that holds the storage still says how many bytes follow the address
 (`IHeldStorage.HeldBytesFrom`), and the slice is a native window over them, anchored on that box, as the array-pointer
