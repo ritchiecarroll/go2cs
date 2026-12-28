@@ -1,6 +1,6 @@
 # Notes of the rehearsal of the union after 1.26.12.2
 
-Branch claude/c1-next-union-rehearsal, tip cfc162b8a1. In merge order: which seats meet, where, what is right. Kept by C1; the real union is COORD's.
+Branch claude/c1-next-union-rehearsal, tip c182781ef0. In merge order: which seats meet, where, what is right. Kept by C1; the real union is COORD's.
 
 # THE REAL UNION MAY NOT GO WITHOUT (as of 28 Dec 15:25)
 | in the union | what is wrong | cure |
@@ -329,3 +329,6 @@ Each ends with exit 0 and converts all its packages, with both. Versions: client
 - G 905331e5a0 (J531, generic switch) at 817e6f607a: page: G's numbers into the open entry on generic code. golib at b6329a8cd2 green on Linux and Windows (COORD, hosted).
 - MUST FIX: R's J556, P6's one rule, C3's J568 (828774cb3f: a step back of J530's second half, a pointer to a struct with an array of arrays through reflect refused by name where its package views it through unsafe). C3 also: 52ce73f5c9 (J550, fixes 238), 0d48ba902d; both add a line at one place of go2cs.slnx.
 - Group 22: G f605e41295 clean; C2 65e4a9aa65 (J542, fixes 232) clean, then mark-forwarders.py: nine lines of WitnessEveryParameter, nothing else; all 81 touched rows convert as committed. H 4a7ccc3077 (J541): os-matrix.yml, both Arm runners 1.5 times but not for behavioral-trim. P2 467b2bdd1e: finishRun in unlistedImports.go says unknownPortableNames too. Tip cfc162b8a1.
+- C5 f53daa1717 (whole; fixes 240) at af59d9ef61: DRAFT-news-next both; finishRun: P2's three texts in the first Print, then C5's two summaries. P2's removeReplacedOutputs deleted what C5 sets aside: out, setAsideStaleOutputs covers both directions of a choice of portable files; for test files, which C5 leaves alone, setAsideReplacedTests (portableFiles.go) sets aside, moduleTestsDriver.go says it after phase B; the reason "gives way to the module's portable Go files" (setAsideOutput). TestPortableFilesReplaceAssembly's stand-in needs the closing line of a converted file.
+- Group 21 at b6329a8cd2: rows 2,571 ok, GenTests 1,368, go test: the four citation tests and six guards, cured at c182781ef0; they belong to C4's 73 (channelArrow_test.go header, handown-unheaded.txt two rows, value_impl.cs IsNilPointer, section11AttributesGuard_test.go isDelegateLine) and to J507 (ConvertingAModule.md quotes "-module-portable=example.com/sum").
+- MUST FIX: J556 (R), P6's one rule, J568 (C3 828774cb3f), J569 (C5: a user's own .cs beside the converted ones). C4's d5915662ee only with claude/c4-fix-method-of-another-package.
