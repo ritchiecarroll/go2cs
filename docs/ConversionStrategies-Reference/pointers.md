@@ -4258,7 +4258,8 @@ the same widths: an `int` as a `uint64`, a `*T` as an `unsafe.Pointer`, a `[]int
 as another of the same parts. Any other pair panics by name when the func is read (`int and float64 are not passed in the same
 registers`). So do an array as another array, an `error` as an `any` and a slice of pointers as one of other pointers, which Go passes
 alike, a variadic func, one with another number of parameters or results, and one with eight results or more. A store through the pointer,
-`*p = g`, is followed by `p.OnHeaderStore();`, which stores the func the other way round into the variable.
+`*p = g`, is followed by `p.OnHeaderStore();`, which stores the func the other way round into the variable; `*(*F)(e) = g`, with `e`
+an `unsafe.Pointer`, is `unsafe.Pointer.StoreFunc(e, g)`, which does the same.
 `runtime.Caller`, `runtime.FuncForPC` and a traceback see the first func alone. A func read under Native AOT is interpreted, which is
 slower than a call. Guarded by the behavioral row `FuncReadAsOtherFunc` and GolibTests' `OtherTypeReadTests`.
 

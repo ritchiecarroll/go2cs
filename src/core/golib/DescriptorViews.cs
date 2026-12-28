@@ -90,7 +90,7 @@ public static class DescriptorViews
     public static void Register(Func<object, DescriptorWords?> wordsOf) => s_wordsOf = wordsOf;
 
     /// <summary>The storage of a <paramref name="read"/> over <paramref name="descriptor"/>, for a FieldRefBox, or null where it is no view.</summary>
-    internal static object? Over(object descriptor, Type read)
+    internal static object? WordsOf(object descriptor, Type read)
     {
         if (s_wordsOf is null || !read.IsValueType)
             return null;

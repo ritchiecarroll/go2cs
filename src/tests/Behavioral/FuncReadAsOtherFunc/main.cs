@@ -324,25 +324,41 @@ internal static partial void variables() {
     });
     @try("a store", [GoFunc("variables.func4")] () => {
         ref var f = ref heap<Func<uint64, uintptr>>([GoFunc("variables.func4.1")] uintptr (uint64 v) => (uintptr)(1), out var Ꮡf);
-        global::go.golib.HeaderStore.StoreSlot(Ꮡf.Reinterpret<Func<uint64, uintptr>, Func<nint, uintptr>>(), [GoFunc("variables.func4.2")] (nint v) => (uintptr)(v * -2));
+        @unsafe.Pointer.StoreFunc(@unsafe.Pointer.FromPinnedBox(Ꮡf), [GoFunc("variables.func4.2")] (nint v) => (uintptr)(v * -2));
         fmt.Println(f(18446744073709551612UL));
     });
-    @try("a store of nil", [GoFunc("variables.func5")] () => {
+    @try("a store through a pointer", [GoFunc("variables.func5")] () => {
         ref var f = ref heap<Func<uint64, uintptr>>([GoFunc("variables.func5.1")] uintptr (uint64 v) => (uintptr)(1), out var Ꮡf);
+        @unsafe.Pointer e = @unsafe.Pointer.FromPinnedBox(Ꮡf);
+        @unsafe.Pointer.StoreFunc(e, [GoFunc("variables.func5.2")] (nint v) => (uintptr)(v * -3));
+        fmt.Println(f(18446744073709551612UL), (@unsafe.Pointer.To<Func<nint, uintptr>>(e)).ValueSlot(-5));
+    });
+    @try("a store into a field and an element", [GoFunc("variables.func6")] () => {
+        ref var h = ref heap<hooks>(new hooks(1, default), out var Ꮡh);
+        var all = slice<Func<uint64, uintptr>>([default, qword]);
+        @unsafe.Pointer.StoreFunc(@unsafe.Pointer.FromPinnedBox(Ꮡh.Ꮡcall), [GoFunc("variables.func6.1")] (nint v) => (uintptr)(v * -4));
+        @unsafe.Pointer.StoreFunc(@unsafe.Pointer.FromPinnedBox(Ꮡ(all, 0)), [GoFunc("variables.func6.2")] (nint v) => (uintptr)(v * -5));
+        var evalᴛ1 = h.call(18446744073709551612UL);
+        var evalᴛ2 = all[0](18446744073709551612UL);
+        var evalᴛ3 = all[1](4);
+        fmt.Println(h.id, evalᴛ1, evalᴛ2, evalᴛ3);
+    });
+    @try("a store of nil", [GoFunc("variables.func7")] () => {
+        ref var f = ref heap<Func<uint64, uintptr>>([GoFunc("variables.func7.1")] uintptr (uint64 v) => (uintptr)(1), out var Ꮡf);
         var p = Ꮡf.Reinterpret<Func<uint64, uintptr>, Func<nint, uintptr>>();
         global::go.golib.HeaderStore.StoreSlot<Func<nint, uintptr>>(p, default);
         fmt.Println(f == nil);
     });
-    @try("a store kept", [GoFunc("variables.func6")] () => {
-        ref var f = ref heap<Func<uint64, uintptr>>([GoFunc("variables.func6.1")] uintptr (uint64 v) => (uintptr)(1), out var Ꮡf);
+    @try("a store kept", [GoFunc("variables.func8")] () => {
+        ref var f = ref heap<Func<uint64, uintptr>>([GoFunc("variables.func8.1")] uintptr (uint64 v) => (uintptr)(1), out var Ꮡf);
         var p = Ꮡf.Reinterpret<Func<uint64, uintptr>, Func<nint, uintptr>>();
-        global::go.golib.HeaderStore.StoreSlot(p, [GoFunc("variables.func6.2")] (nint v) => (uintptr)(v + 1));
+        global::go.golib.HeaderStore.StoreSlot(p, [GoFunc("variables.func8.2")] (nint v) => (uintptr)(v + 1));
         fmt.Println(f(5), p.ValueSlot(6));
         f = default;
         fmt.Println(p.ValueSlot == nil);
     });
-    @try("the caller", [GoFunc("variables.func7")] () => {
-        ref var f = ref heap<Func<uint64, uintptr>>([MethodImpl(MethodImplOptions.NoInlining), GoFunc("variables.func7.1")] (uint64 v) => {
+    @try("the caller", [GoFunc("variables.func9")] () => {
+        ref var f = ref heap<Func<uint64, uintptr>>([MethodImpl(MethodImplOptions.NoInlining), GoFunc("variables.func9.1")] (uint64 v) => {
             var (_, @file, line, ok) = runtime.Caller(1);
             return (uintptr)line * 10 + (uintptr)len(@file.slice(len(@file) - 7)) + new map<bool, uintptr>{[true] = 1}[ok];
         }, out var Ꮡf);
@@ -351,8 +367,8 @@ internal static partial void variables() {
         fmt.Println(runtime.FuncForPC(reflect.ValueOf((g).OrTypedNilFunc()).Pointer()).Name() == runtime.FuncForPC(reflect.ValueOf((f).OrTypedNilFunc()).Pointer()).Name());
         fmt.Println(reflect.ValueOf((g).OrTypedNilFunc()).Call(slice<reflect.Value>([reflect.ValueOf((nint)3)]))[0].Uint() > 0);
     });
-    @try("passed on", [GoFunc("variables.func8")] () => {
-        [GoFunc("variables.func8.1")] uintptr apply(Func<int32, uintptr> f, int32 v) => f(v);
+    @try("passed on", [GoFunc("variables.func10")] () => {
+        [GoFunc("variables.func10.1")] uintptr apply(Func<int32, uintptr> f, int32 v) => f(v);
         fmt.Println(apply((Ꮡdword.Reinterpret<Func<uint32, uintptr>, Func<int32, uintptr>>()).ValueSlot, 9));
     });
 }

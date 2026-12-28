@@ -1115,7 +1115,7 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 	if lhsLen == 1 && rhsLen == 1 && assignStmt.Tok == token.ASSIGN {
 		store, isStore := v.interfaceHeaderStore(lhsExprs[0], rhsExprs[0])
 
-		if !isStore {
+		if !isStore && !v.funcStoreKeepsItsDoor(assignStmt) {
 			store, isStore = v.headerStore(lhsExprs[0], rhsExprs[0])
 		}
 

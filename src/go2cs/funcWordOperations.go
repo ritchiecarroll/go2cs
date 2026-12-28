@@ -391,6 +391,31 @@ func recognizeFuncWordStore(assign *ast.AssignStmt, info *types.Info) *funcWordS
 	return nil
 }
 
+// funcStoreKeepsItsDoor reports whether assign stores through a converted pointer, `*(*F)(p) = fn`, in one of the shapes above,
+// or into a variable of F itself. Neither is a store through a view of another func (headerStore): the first also takes a
+// word, and the second is that variable's own box.
+func (v *Visitor) funcStoreKeepsItsDoor(assign *ast.AssignStmt) bool {
+	if recognizeFuncWordStore(assign, v.info) != nil {
+		return true
+	}
+
+	star, isStar := unparenthesize(assign.Lhs[0]).(*ast.StarExpr)
+
+	if !isStar {
+		return false
+	}
+
+	elem, arg, isConversion := pointerConversionOf(star.X, v.info)
+
+	if !isConversion || !isFuncType(elem) {
+		return false
+	}
+
+	operand, isAddress := unsafePointerOfAddress(arg, v.info)
+
+	return isAddress && types.Identical(elem, v.info.TypeOf(operand))
+}
+
 // recognizeInterfaceWordRead matches m1: a function with one interface parameter and a uintptr result
 // whose whole body returns `(*[2]uintptr)(unsafe.Pointer(&f))[1]`, f that parameter.
 func recognizeInterfaceWordRead(funcDecl *ast.FuncDecl, info *types.Info) (*ast.IndexExpr, *funcWordShape) {

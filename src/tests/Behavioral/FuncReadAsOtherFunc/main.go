@@ -258,6 +258,19 @@ func variables() {
 		*(*func(int) uintptr)(unsafe.Pointer(&f)) = func(v int) uintptr { return uintptr(v * -2) }
 		fmt.Println(f(1<<64 - 4))
 	})
+	try("a store through a pointer", func() {
+		f := func(v uint64) uintptr { return 1 }
+		e := unsafe.Pointer(&f)
+		*(*func(int) uintptr)(e) = func(v int) uintptr { return uintptr(v * -3) }
+		fmt.Println(f(1<<64-4), (*(*func(int) uintptr)(e))(-5))
+	})
+	try("a store into a field and an element", func() {
+		h := hooks{1, nil}
+		all := []func(uint64) uintptr{nil, qword}
+		*(*func(int) uintptr)(unsafe.Pointer(&h.call)) = func(v int) uintptr { return uintptr(v * -4) }
+		*(*func(int) uintptr)(unsafe.Pointer(&all[0])) = func(v int) uintptr { return uintptr(v * -5) }
+		fmt.Println(h.id, h.call(1<<64-4), all[0](1<<64-4), all[1](4))
+	})
 	try("a store of nil", func() {
 		f := func(v uint64) uintptr { return 1 }
 		p := (*func(int) uintptr)(unsafe.Pointer(&f))

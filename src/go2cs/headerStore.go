@@ -113,7 +113,8 @@ func isTypedHeaderView(t types.Type) bool {
 		return false
 	}
 
-	if _, isPointer := types.Unalias(st.Field(0).Type()).(*types.Pointer); !isPointer {
+	// A node of a list, `struct{ next *node; v int }`, has the layout too, and no slice's elements are its own header.
+	if pointer, isPointer := types.Unalias(st.Field(0).Type()).(*types.Pointer); !isPointer || types.Identical(pointer.Elem(), t) {
 		return false
 	}
 

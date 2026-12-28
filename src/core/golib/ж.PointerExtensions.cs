@@ -546,7 +546,7 @@ namespace go;
             return parent;
 
         // A pointer to a type descriptor read as a struct of the program's own that repeats Go's layout of it (DescriptorViews).
-        return DescriptorViews.Over(ReinterpretAliasing.UltimateRoot(box), typeof(TDst)) is { } words ? new FieldRefBox<TDst>(words, ж<TDst>.RootReinterpretRef) : null;
+        return DescriptorViews.WordsOf(ReinterpretAliasing.UltimateRoot(box), typeof(TDst)) is { } words ? new FieldRefBox<TDst>(words, ж<TDst>.RootReinterpretRef) : null;
     }
 
     /// <summary>

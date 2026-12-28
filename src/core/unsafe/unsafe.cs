@@ -1913,11 +1913,9 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
 
         if (slot is IUntypedSlotAccess func && slotType is not null)
         {
-            // The slot's own delegate type: a func of another type with the same signature is rebound to it, and one
-            // that cannot be is refused by name there.
-            Delegate? value = fn is null || fn.GetType() == slotType ? fn : GoFuncCookie.ResolveAs(GoFuncCookie.Of(fn), slotType);
-
-            if (func.TryStoreThrough(value))
+            // The slot's own delegate type: a func of another type is stored as Go's word calls it (GoFuncViews), and
+            // one that cannot be called so is refused by name there.
+            if (func.TryStoreThrough(GoFuncViews.As(fn, slotType)))
                 return;
         }
 

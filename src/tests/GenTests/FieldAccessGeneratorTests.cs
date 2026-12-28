@@ -587,7 +587,7 @@ public class FieldAccessGeneratorTests
     private const string Headers = """
         namespace go;
 
-        [GoFieldAccess(typeof(Slice), typeof(String), typeof(notHeader), typeof(typedHeader))]
+        [GoFieldAccess(typeof(Slice), typeof(String), typeof(notHeader), typeof(typedHeader), typeof(node))]
         partial class unsafeheader_package
         {
             public partial struct Slice { public unsafe_package.Pointer Data; public nint Len; public nint Cap; }
@@ -597,6 +597,8 @@ public class FieldAccessGeneratorTests
             public partial struct notHeader { public unsafe_package.Pointer Data; public nint Len; public uint Cap; }
 
             public partial struct typedHeader { public ж<byte> Data; public nint Len; public nint Cap; }
+
+            public partial struct node { public ж<node> Next; public nint Lo; public nint Hi; }
         }
         """;
 
@@ -714,7 +716,8 @@ public class FieldAccessGeneratorTests
         StringAssert.Contains(generated, $"{Register}global::go.reflect_package.SliceHeader>();", "the uintptr shape");
         Assert.IsFalse(generated.Contains($"{Register}global::go.unsafeheader_package.String>"), "a string header is two words");
         Assert.IsFalse(generated.Contains($"{Register}global::go.unsafeheader_package.notHeader>"), "a uint cap is not an int");
-        Assert.IsFalse(generated.Contains($"{Register}global::go.unsafeheader_package.typedHeader>"), "a typed pointer is not a word");
+        StringAssert.Contains(generated, $"{Register}global::go.unsafeheader_package.typedHeader>();", "Data as a pointer to an element");
+        Assert.IsFalse(generated.Contains($"{Register}global::go.unsafeheader_package.node>"), "a pointer to the struct itself is a list");
     }
 
     // reflect2's two interface headers, xsync's, bun's (its first word a pointer to the type), and two shapes that are none.

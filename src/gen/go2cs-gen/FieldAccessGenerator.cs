@@ -324,7 +324,7 @@ public class FieldAccessGenerator : ISourceGenerator
     /// Whether <paramref name="type"/> is shaped as a Go slice header, as golib's SliceHeaderBox requires: exactly three
     /// instance fields, in declaration order a pointer word (an <c>unsafe.Pointer</c>, the one class implementing golib's
     /// <c>IUnsafePointer</c>, a <c>uintptr</c>, reflect.SliceHeader's <c>Data</c>, or a pointer to an element) and then two
-    /// <c>int</c> fields.
+    /// <c>int</c> fields. A node of a list, whose first field points to the struct itself, is none.
     /// </summary>
     internal static bool IsSliceHeaderShaped(INamedTypeSymbol type)
     {
@@ -333,7 +333,7 @@ public class FieldAccessGenerator : ISourceGenerator
         if (fields.Length != 3)
             return false;
 
-        return (IsPointerWord(fields[0].Type) || IsNumberWord(fields[0].Type) || IsPointer(fields[0].Type)) &&
+        return (IsPointerWord(fields[0].Type) || IsNumberWord(fields[0].Type) || IsPointer(fields[0].Type) && !SymbolEqualityComparer.Default.Equals(((INamedTypeSymbol)fields[0].Type).TypeArguments[0], type)) &&
                fields.Skip(1).All(field => field.Type.SpecialType is SpecialType.System_IntPtr);
     }
 
