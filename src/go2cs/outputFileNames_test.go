@@ -86,9 +86,14 @@ func TestConvertedOutputNeverMatchesHandOwnPredicate(t *testing.T) {
 		t.Fatalf("read Common.cs: %v", err)
 	}
 
-	body := regexp.MustCompile(`(?s)static bool IsConvertedSourceFile\(.*?\n    \}`).FindString(string(common))
+	// IsConvertedSourceFile holds what a file declares; the names are in IsUnmarkedSourceFile, which it asks first.
+	if !regexp.MustCompile(`static bool IsConvertedSourceFile\([^)]*\) => IsUnmarkedSourceFile\(syntaxTree\) &&`).Match(common) {
+		t.Fatalf("Common.cs: IsConvertedSourceFile does not ask IsUnmarkedSourceFile first -- re-point this guard")
+	}
+
+	body := regexp.MustCompile(`(?s)static bool IsUnmarkedSourceFile\(.*?\n    \}`).FindString(string(common))
 	if body == "" {
-		t.Fatalf("Common.cs: no IsConvertedSourceFile body -- the predicate moved; re-point this guard")
+		t.Fatalf("Common.cs: no IsUnmarkedSourceFile body -- the predicate moved; re-point this guard")
 	}
 
 	var genSuffixes, genStems []string
