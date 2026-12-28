@@ -422,11 +422,12 @@ partial class runtime_package
     // one blank line between blocks. Go reports from the scheduler, so no goroutine is the current one:
     // every block is a parked goroutine, and its frames are the ones it captured on its own thread as it
     // entered its forever wait (Goroutine.ForeverWaitStack), because the CLR cannot walk another thread.
-    // A goroutine with no capture prints the placeholder renderStack prints for any foreign stack.
+    // A goroutine with no capture prints what renderStack prints for any foreign stack.
     // System goroutines are left out, as a user-fault fatal leaves them out of Go's.
     private static string deadlockTraceback()
     {
         StringBuilder trace = new();
+        bool partial = false;
 
         foreach (Goroutine goroutine in Goroutine.DeadlockReportGoroutines())
         {
@@ -440,10 +441,13 @@ partial class runtime_package
             if (goroutine.ForeverWaitStack is StackTrace stack)
                 printGoFrames(trace, collectGoFrames(stack.GetFrames(), site: null, atCalls: true));
             else
-                trace.Append(ForeignStackPlaceholder);
+                partial = appendForeignFrames(trace, goroutine);
 
             appendCreatedBy(trace, goroutine);
         }
+
+        if (partial)
+            trace.Append(PartialStacksNote);
 
         return trace.ToString();
     }
@@ -2009,18 +2013,90 @@ partial class runtime_package
     private static readonly bool s_tracebackShowsSystem =
         Environment.GetEnvironmentVariable("GOTRACEBACK") is "system" or "crash";
 
-    // The one line go2cs prints where Go prints another goroutine's frames.
+    // The frames go2cs prints where Go prints another goroutine's. The CLR walks only the calling thread's stack, so
+    // what is printed is what the registry KNOWS to be on it, and nothing else, innermost first:
+    //   - the function a hand-written wait stands in, where that wait says so (Goroutine.WaitIn);
+    //   - the function the goroutine started in (Goroutine.Entry, Go's gp.startpc): the last frame of Go's own
+    //     traceback, at the position of its first statement. The goroutine profile answers with the same function;
+    //   - for the main goroutine, main.main;
+    //   - where none of these is known, Go's own name for code outside Go's text, runtime._ExternalCode (a thread that a
+    //     host entered).
+    // That is a subset of Go's answer, not an invention. The calls between are missing, and the note at the end of the
+    // report says so (PartialStacksNote).
     //
-    // Deliberately NOT a frame: no tab-indented position line beneath it, nothing that could be
-    // mistaken for `<pkg>.<Func>()` by a program grepping a traceback, and no package-qualified name
-    // anywhere in it. Fabricating frames for a goroutine whose stack was never walked would be the
-    // one thing a traceback must never do — the whole surface exists to be read literally.
+    // The form is Go's, `<func>(...)` over a tab-indented position, because programs take a traceback apart. Until
+    // 2026-12-26 this was one sentence in square brackets, chosen so that nobody could take it for a frame, and
+    // go.uber.org/goleak's parser panicked on it: a converted test that asks for leaks failed even where none was.
     //
-    // Stage B of docs/phase4/DESIGN-cooperative-scheduler.md replaces it with the parking
-    // goroutine's OWN stack, captured at park time and symbolized through the synthetic-PC registry;
-    // until that registry exists, the honest answer is this sentence.
-    private const string ForeignStackPlaceholder =
-        "[stack unavailable: go2cs does not capture another goroutine's frames]\n";
+    // Stage B of docs/phase4/DESIGN-cooperative-scheduler.md replaces it with the parking goroutine's OWN stack,
+    // captured at park time.
+    //
+    // Answers true: the block is partial.
+    private static bool appendForeignFrames(StringBuilder trace, Goroutine goroutine)
+    {
+        CallerFrameRecord? entry = goroutine.Entry is { } started ? methodFrameRecord(startedFunction(started), methodValue: false) : null;
+        string? site = goroutine.WaitSite is { } wait ? goFrameName(wait.Function, null) : null;
+
+        if (site is not null)
+            frame(site, null);
+
+        if (entry is not null)
+            frame(entry.Function, entry);
+        else if (goroutine.IsMain)
+            frame("main.main", null);
+        else if (site is null)
+            frame("runtime._ExternalCode", null);
+
+        return true;
+
+        // Where no position can be named, Go's spelling for an unknown one, as beneath `created by`.
+        void frame(string name, CallerFrameRecord? at)
+        {
+            trace.Append(name).Append("(...)\n\t");
+            trace.Append(at is { File.Length: > 0 } ? $"{at.File}:{at.Line}" : "?:0").Append('\n');
+        }
+    }
+
+    // The Go function a goroutine's entry stands for. `go f(x, 2)`, `go v.M()` with M on a value and `go i.M()` start a
+    // method of the converter's or of go2cs-gen's: a lambda that holds the arguments, a class that answers for the
+    // interface, a forwarder. Each ends in ONE call, to the function the statement names, or to the next such method. A
+    // function literal carries its Go name and is the function itself. Under Native AOT there is no IL to read, and the
+    // entry is the answer.
+    private static System.Reflection.MethodBase startedFunction(System.Reflection.MethodBase entry)
+    {
+        for (int step = 0; step < 4 && isMadeForCall(entry) && calledLast(entry) is { } called; step++)
+            entry = called;
+
+        return entry;
+
+        static bool isMadeForCall(System.Reflection.MethodBase method) =>
+            method.Name.StartsWith('<')
+                ? goFuncLiteral(method) is null && goImportPathOf(method.DeclaringType) is not null
+                : method.DeclaringType is { } declaring && (typeof(IGoAdapter).IsAssignableFrom(declaring) || goImportPathOf(declaring) is not null && !isGoSourceFrame(method));
+
+        static System.Reflection.MethodBase? calledLast(System.Reflection.MethodBase method)
+        {
+            if (callSiteOffsets(method) is not [.., int last] sites || calleeAt(method, last) is not { } called)
+                return null;
+
+            // A method expression, `go T.M(v)`, is called through a delegate made on the spot: ldftn, newobj, Invoke.
+            if (!typeof(Delegate).IsAssignableFrom(called.DeclaringType))
+                return called;
+
+            int load = sites is [int made, _] ? made - 6 : -1;
+            byte[]? il = method.GetMethodBody()?.GetILAsByteArray();
+
+            return load >= 0 && il is not null && il[load] == 0xFE && il[load + 1] == 0x06 ? calleeAt(method, load) : null;
+        }
+    }
+
+    // The last line of a report with a partial block, in a paragraph of its own: the parsers skip a paragraph that does
+    // not open with a header, and a filter that cuts each block after its first line reads an empty one. Two things in its
+    // text are for programs. It has no "goroutine" with a space after it, which they count (runtime's TestNumGoroutine).
+    // And it has a parenthesis: goleak reads on to the next header after a block without a `created by` line (the main
+    // goroutine's), and panics on a line without one.
+    private const string PartialStacksNote =
+        "\n[go2cs: every stack after the first is partial (it shows the functions known to be on it, not the calls in progress)]\n";
 
     // Stack formats a stack trace of the calling goroutine into buf and returns the number of
     // bytes written to buf.
@@ -2104,9 +2180,11 @@ partial class runtime_package
 
         if (all)
         {
+            bool partial = false;
+
             // Every OTHER live goroutine, in goid order, as Go dumps them: one blank-line-separated
             // block each, carrying a real header — the id the registry minted and the wait reason
-            // the park accounting recorded — and the honest placeholder in place of frames.
+            // the park accounting recorded — and the frames that are known (appendForeignFrames).
             //
             // The HEADER is the half this runtime can now answer truthfully, and it is the half Go's
             // own consumers read: `runtime/pprof`'s awaitBlockedGoroutine matches on the bracketed
@@ -2127,9 +2205,12 @@ partial class runtime_package
 
                 trace.Append('\n');
                 appendGoroutineHeader(trace, goroutine);
-                trace.Append(ForeignStackPlaceholder);
+                partial = appendForeignFrames(trace, goroutine);
                 appendCreatedBy(trace, goroutine);
             }
+
+            if (partial)
+                trace.Append(PartialStacksNote);
         }
 
         return trace.ToString();
@@ -2211,9 +2292,12 @@ partial class runtime_package
         // "running" covers Go's _Grunnable too, and cannot be split from it: Go distinguishes a
         // goroutine QUEUED on a P from one executing, and under the CLR a thread waiting for a core
         // is indistinguishable from one running on it. Stated rather than approximated.
-        status ??= goroutine is { State: GoroutineState.Parked }
-            ? WaitReasons.Text(goroutine.Reason)
-            : "running";
+        status ??= goroutine switch
+        {
+            { WaitSite: { } site } => WaitReasons.Text(site.Reason),
+            { State: GoroutineState.Parked } => WaitReasons.Text(goroutine.Reason),
+            _ => "running"
+        };
 
         trace.Append("goroutine ").Append(id).Append(" [").Append(status);
         appendGoroutineLabels(trace, goroutine);

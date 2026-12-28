@@ -1978,6 +1978,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckGolibIntrinsicShadow() => CheckTarget("GolibIntrinsicShadow");
 
     [TestMethod]
+    public void CheckGoroutineDumpParses() => CheckTarget("GoroutineDumpParses");
+
+    [TestMethod]
     public void CheckGoroutinePanicAfterDeferredDone() => CheckTarget("GoroutinePanicAfterDeferredDone");
 
     [TestMethod]

@@ -4895,13 +4895,27 @@ dump can print. Adopted sites and the reason each names:
 **What the dump renders.** The calling goroutine first, with real frames, exactly as before; then one
 blank-line-separated block per other live goroutine, in goid order, each with a truthful header — the
 id golib's registry minted and the reason its park recorded. Where Go prints the other goroutine's
-frames, go2cs prints ONE line, `[stack unavailable: go2cs does not capture another goroutine's
-frames]`, deliberately shaped so nothing could mistake it for a frame (no tab-indented position line,
-no package-qualified name). **The CLR has no supported cross-thread stack walk** — `Thread.Suspend` is
-gone, and ClrMD or EventPipe would mean a process snapshot per call inside what is typically a spin
-loop — so the honest answer is a sentence, and fabricating plausible frames for a stack that was never
-walked is the one thing a traceback must never do. Capturing a goroutine's OWN stack at park time is
-Stage B of the scheduler design, held behind the synthetic-PC registry that would symbolize it.
+frames, go2cs prints what the registry knows to be on that stack, in Go's form,
+`main.(*worker).loop(...)` over its position. **The CLR has no supported cross-thread stack walk** —
+`Thread.Suspend` is gone, and ClrMD or EventPipe would mean a process snapshot per call inside what is
+typically a spin loop — so the calls in progress are missing, and the dump ends with a paragraph that
+says so: `[go2cs: every stack after the first is partial (it shows the functions known to be on it, not
+the calls in progress)]`. The frames are, in this order:
+
+- the function a hand-written wait stands in, where that wait says which one it is
+  (`Goroutine.WaitIn`): a subtest that waits in `t.Parallel` shows `testing.(*T).Parallel`, as in Go;
+- the function the goroutine started in (`Goroutine.Entry`), which is the last frame of Go's own
+  traceback. The converter starts some goroutines in a method of its own, `go f(x, 2)` in a lambda
+  that holds the arguments, `go i.M()` in the class that answers for the interface: `startedFunction`
+  follows the one call at the end of such a method to the function the statement names;
+- `main.main` for the main goroutine, and Go's own name for code outside Go's text,
+  `runtime._ExternalCode`, for a thread that a host entered.
+
+Until 2026-12-26 there was one sentence in square brackets instead, `[stack unavailable: ...]`, and a
+program that takes a dump apart, as `go.uber.org/goleak` does, stopped on it. (Guarded by the
+`GoroutineDumpParses` behavioral test, which has goleak's parser.) Capturing a goroutine's OWN stack at
+park time is Stage B of the scheduler design, held behind the synthetic-PC registry that would
+symbolize it.
 
 Three further limits are stated rather than approximated: `running` covers Go's `_Grunnable` as well
 as `_Grunning` (there is no P and no run queue, so a thread waiting for a core is indistinguishable
