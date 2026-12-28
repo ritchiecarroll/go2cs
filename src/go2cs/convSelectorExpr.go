@@ -2297,6 +2297,10 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 			return value
 		}
 
+		if value, ok := v.proxiedInterfaceMethodValue(selectorExpr); ok {
+			return value
+		}
+
 		// One through a type parameter that keeps its C# constraint is a method group over the value, which C# boxes
 		// here. The boxed struct shares its arrays with the variable it was read from, so it takes Go's receiver copy.
 		if recvType := v.getExprType(selectorExpr.X); recvType != nil && typeIsTypeParam(recvType) && v.exprReadsValueNeedingClone(selectorExpr.X) {

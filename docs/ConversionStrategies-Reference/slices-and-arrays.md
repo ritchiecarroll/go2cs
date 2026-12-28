@@ -1295,7 +1295,8 @@ pinned; one that also holds a string, a slice, a map, an interface or a pointer 
 `FieldHold` that `unsafe.Slice` over such a field uses.
 
 `fmt`, `reflect` and `encoding/binary` see the field as a Go `[N]T`: golib reads it as an `array<T>` copy, and writes and
-addresses it in the struct. The address of an element of an array of arrays is refused by name there.
+addresses it in the struct. For an array of arrays each row is a window on its place in
+the struct (`InlineArrayMatrix`, `ReflectInlineArrayMatrix`).
 
 **The array's address** is a `*[N]T` like any other, kept, passed, returned or stored: `p := &x.f` is
 `ᏑF.ΔInlineArray<T>()`, and a pointer to an array made from the field's address, from an element's or from a slice of it,

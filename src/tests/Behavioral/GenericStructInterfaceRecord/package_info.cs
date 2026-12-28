@@ -39,7 +39,7 @@ using static go.main_package;
 [assembly: GoImplement(typeof(Result<>), typeof(Value<>))]
 [assembly: GoImplement(typeof(listMerger<,>), typeof(Value<>), Pointer = true, InterfaceArguments = new[] { 1 })]
 [assembly: GoImplement(typeof(once<>), typeof(Value<>), Pointer = true)]
-[assembly: GoImplement(typeof(swapFunc<,>), typeof(Pair<,>), InterfaceArguments = new[] { 1, 0 })]
+[assembly: GoImplement(typeof(swapFunc<,>), typeof(Pair<,>), InterfaceTypeArguments = new[] { typeof(go.golib.GoTypeParameter1), typeof(go.golib.GoTypeParameter2) })]
 [assembly: GoImplement<counter, Value<nint>>(Pointer = true)]
 // </InterfaceImplementations>
 

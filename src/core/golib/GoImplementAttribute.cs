@@ -74,6 +74,24 @@ namespace go;
     public int[]? TargetArguments { get; set; }
 
     /// <summary>
+    /// Gets or sets, for an unbound generic <see cref="InterfaceType"/>, its type arguments in order. A <c>GoTypeParameterN</c>
+    /// placeholder is the type definition's Nth parameter, and one past those is a parameter of the interface that no
+    /// method of the type settles: <c>one</c>, with <c>Get() int</c>, as a <c>getter[K, int]</c> is <c>InterfaceTypeArguments =
+    /// new[] { typeof(GoTypeParameter0), typeof(nint) }</c>. The adapter is then generic over the type's parameters and those left
+    /// open, <c>oneᴠgetter&lt;K&gt;</c>. A generic type's definition takes the types after it as its arguments, <c>typeof(list&lt;&gt;),
+    /// typeof(GoTypeParameter0)</c> for <c>list[N]</c>, where the type has a constraint that a placeholder does not meet.
+    /// </summary>
+    public Type[]? InterfaceTypeArguments { get; set; }
+
+    /// <summary>
+    /// Gets or sets, for a <see cref="StructDefinition"/> that implements the interface at some of its type arguments only, those
+    /// arguments in order, with the placeholders of <see cref="InterfaceTypeArguments"/>: <c>pair[A, B]</c>, with
+    /// <c>Name() B</c>, behind <c>Name() string</c> is <c>StructTypeArguments = new[] { typeof(GoTypeParameter0), typeof(@string)
+    /// }</c>. The adapter is then generic over the parameters left, <c>pairᴠnamer&lt;A&gt;</c>, and holds that instantiation.
+    /// </summary>
+    public Type[]? StructTypeArguments { get; set; }
+
+    /// <summary>
     /// Gets or sets flag indicating the record is a CONSTRAINT PROXY's, as on
     /// <see cref="GoImplementAttribute{TStruct, TInterface}.ConstraintProxy"/>: a pointer to the generic type is a type
     /// argument under a method constraint (<c>least[*node[T]]</c>), so the generated proxy is generic over the type

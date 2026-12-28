@@ -90,6 +90,7 @@ internal static void typeParams() {
     var p = newPair<@string, nint>((@string)"e", 7);
     fmt.Println(p.first(), p.error, p.b);
     fmt.Println(outside(5), inner((@string)"q"), convert<int32, int64>(9));
+    ownNames();
 }
 
 } // end main_package

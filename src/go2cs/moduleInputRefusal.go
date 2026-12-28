@@ -69,9 +69,8 @@ func refuseFolderWithoutGoMod(dir, cacheDir string) error {
 
 	return refuseModuleInput("%s has no go.mod file, and neither has a folder above it.\n"+
 		"go2cs reads the program's name and the versions of its packages from that file. %s\n"+
-		"  go mod init %s\n"+
-		"  go mod tidy\n"+
-		"No Go installed? \"go2cs toolchain env\" prints the path of a go command (GO=...) that does both.", dir, where, suggestedModulePath(dir))
+		"  %[3]s mod init %[4]s\n"+
+		"  %[3]s mod tidy", dir, where, goCommandForUser(), suggestedModulePath(dir))
 }
 
 // suggestedModulePath is a module path go mod init accepts for the program in dir: the folder's name under example.com, or

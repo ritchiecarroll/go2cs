@@ -3201,8 +3201,13 @@ func (v *Visitor) methodValueTakesNoReceiverSnapshot(sel *ast.SelectorExpr) bool
 		return true
 	}
 
-	// A method value through a witnessed type parameter saves its own receiver (shapeWitnessBoundReceiver).
+	// A method value through a witnessed type parameter saves its own receiver (shapeWitnessBoundReceiver), and so does one of
+	// an interface method over a constraint proxy (proxiedInterfaceMethodValue).
 	if v.shapeWitnessReceiverCall(sel.X) != "" {
+		return true
+	}
+
+	if _, proxied := v.interfaceMethodTakesProxy(sel); proxied {
 		return true
 	}
 

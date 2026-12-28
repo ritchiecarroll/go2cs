@@ -207,6 +207,10 @@ func (v *Visitor) visitGoStmt(goStmt *ast.GoStmt) {
 		renderLambdaParams = true
 	}
 
+	if paramCount > 0 && v.calleeTakesProxy(goStmt.Call) {
+		renderLambdaParams = true
+	}
+
 	// Go evaluates the receiver on the CURRENT goroutine at the `go` statement. The lambda form read it on the
 	// new one when it ran: `() => cʗ1[i].Close()` indexed the array copy then, and an array copy shares its
 	// elements, so `c[i] = other` after the statement leaked in. A VALUE receiver that is not a plain

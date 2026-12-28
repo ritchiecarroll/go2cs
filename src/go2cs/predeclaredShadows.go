@@ -29,12 +29,14 @@ import (
 //     Go string, and `any`, `int` or `len` rendered as nothing at all (CS1031). One named like a C# keyword is no better
 //     off, `func conv[in, out any]`: its declaration is written from the name (CS1031, CS1960), and the '@' a variable
 //     of that name takes does not survive go2cs-gen, which spells a type's parameters from symbols (typeParamNameTaken);
+//   - a type parameter with the name of the type that declares it, `type Box[Box any] struct{ v Box }`. Go's hides the type
+//     inside the declaration; C# refuses it (CS0694), and in a method's receiver, `Box[Box]`, both are written;
 //   - a function-level `nil`. golib's nil is a member C# finds by its simple name, so a local of that name hides it for
 //     the whole block, a use above the declaration included (CS0841); and rules throughout the converter read an
 //     identifier spelled `nil` as the zero value, so `switch nil := x.(type)` wrote `case nint default:` (CS1003). A
 //     local TYPE named nil keeps its name: it is lifted under a name of its own, and %T and reflect print it.
 //
-// Each takes the Δ prefix of any other rename, `Δstring` or `Δnil`, where the file is parsed and before go/types runs,
+// Each takes the Δ prefix of any other rename, `Δstring` or `Δnil`, and one named as its type the ᴛ suffix, `Boxᴛ`, where the file is parsed and before go/types runs,
 // as a blank type parameter takes its name (blankTypeParams.go). Every later pass then sees an ordinary name. The
 // parser has already resolved each identifier within its function, so a rename reaches its own uses and no others.
 
@@ -65,11 +67,17 @@ func namePredeclaredShadows(file *ast.File, filename string, reader *declaration
 	shadows := map[*ast.Object]bool{}
 	typeParams := map[*ast.Object]bool{}
 
-	markTypeParams := func(idents []*ast.Ident) {
+	// The type parameters with the name of their own type; in a receiver, their identifiers.
+	ownNames := map[*ast.Object]bool{}
+	ownNamed := map[*ast.Ident]bool{}
+
+	// owner is the name of the type that declares the parameters, empty for a function's.
+	markTypeParams := func(owner string, idents []*ast.Ident) {
 		for _, ident := range idents {
-			if ident != nil && ident.Obj != nil && typeParamNameTaken(ident.Name) {
+			if ident != nil && ident.Obj != nil && (typeParamNameTaken(ident.Name) || ident.Name == owner) {
 				shadows[ident.Obj] = true
 				typeParams[ident.Obj] = true
+				ownNames[ident.Obj] = ident.Name == owner
 			}
 		}
 	}
@@ -84,12 +92,12 @@ func namePredeclaredShadows(file *ast.File, filename string, reader *declaration
 		switch n := node.(type) {
 		case *ast.FuncDecl:
 			if n.Recv != nil && len(n.Recv.List) == 1 {
-				receiverUses(file, n, shadowed)
+				receiverUses(file, n, shadowed, ownNamed)
 			}
 
-			markTypeParams(fieldListIdents(n.Type.TypeParams))
+			markTypeParams("", fieldListIdents(n.Type.TypeParams))
 		case *ast.TypeSpec:
-			markTypeParams(fieldListIdents(n.TypeParams))
+			markTypeParams(n.Name.Name, fieldListIdents(n.TypeParams))
 		case *ast.StructType:
 			for _, ident := range fieldListIdents(n.Fields) {
 				members[ident.Obj] = true
@@ -140,7 +148,12 @@ func namePredeclaredShadows(file *ast.File, filename string, reader *declaration
 			return true
 		}
 
-		ident.Name = ShadowVarMarker + ident.Name
+		// ΔBox is the class go2cs-gen writes for a constraint Box, so a parameter of that name takes a suffix: Box<Boxᴛ>.
+		if ownNames[ident.Obj] || ownNamed[ident] {
+			ident.Name += TempVarMarker
+		} else {
+			ident.Name = ShadowVarMarker + ident.Name
+		}
 
 		blankTypeParamLock.Lock()
 		blankTypeParamDefs[ident] = true
@@ -150,12 +163,12 @@ func namePredeclaredShadows(file *ast.File, filename string, reader *declaration
 	})
 }
 
-// receiverUses adds to shadowed the type parameters decl's receiver declares under a taken name, with their uses.
-// The parser declares a receiver's type parameters in the method's scope and gives neither them nor their uses an
+// receiverUses adds to shadowed the type parameters decl's receiver declares under a taken name, or its type's, with their uses,
+// and to ownNamed those of the last kind. The parser declares a receiver's type parameters in the method's scope and gives neither them nor their uses an
 // object (go.dev/issue/50956), but it reports every other name it cannot resolve, a predeclared one included. So an
 // identifier of that name which has no object and is not reported is a use, unless the parser never looks it up: a
-// selected name, a literal's key, a label or the method's own name.
-func receiverUses(file *ast.File, decl *ast.FuncDecl, shadowed map[*ast.Ident]bool) {
+// selected name, a literal's key, a label, the method's own name or the receiver type's.
+func receiverUses(file *ast.File, decl *ast.FuncDecl, shadowed, ownNamed map[*ast.Ident]bool) {
 	recv := decl.Recv.List[0].Type
 
 	if star, isPointer := recv.(*ast.StarExpr); isPointer {
@@ -167,10 +180,19 @@ func receiverUses(file *ast.File, decl *ast.FuncDecl, shadowed map[*ast.Ident]bo
 		return
 	}
 
+	var owner *ast.Ident
+
+	switch typed := recv.(type) {
+	case *ast.IndexExpr:
+		owner, _ = typed.X.(*ast.Ident)
+	case *ast.IndexListExpr:
+		owner, _ = typed.X.(*ast.Ident)
+	}
+
 	names := map[string]bool{}
 
 	for _, ident := range receiverTypeParamIdents(recv) {
-		if ident != nil && typeParamNameTaken(ident.Name) {
+		if ident != nil && (typeParamNameTaken(ident.Name) || owner != nil && ident.Name == owner.Name) {
 			names[ident.Name] = true
 		}
 	}
@@ -179,7 +201,7 @@ func receiverUses(file *ast.File, decl *ast.FuncDecl, shadowed map[*ast.Ident]bo
 		return
 	}
 
-	otherwise := map[*ast.Ident]bool{decl.Name: true}
+	otherwise := map[*ast.Ident]bool{decl.Name: true, owner: true}
 
 	for _, ident := range file.Unresolved {
 		otherwise[ident] = true
@@ -200,6 +222,7 @@ func receiverUses(file *ast.File, decl *ast.FuncDecl, shadowed map[*ast.Ident]bo
 		case *ast.Ident:
 			if names[n.Name] && n.Obj == nil && !otherwise[n] {
 				shadowed[n] = true
+				ownNamed[n] = owner != nil && n.Name == owner.Name
 			}
 		}
 

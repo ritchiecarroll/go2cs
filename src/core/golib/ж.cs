@@ -471,6 +471,11 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
                 if (value is not IArray view || !check.Accepts(view))
                     throw notAnArrayOrSlice();
 
+                // A window on memory that is no T[], a row of an array of arrays held inline in its struct (GoInlineArrayDoor.WindowOver),
+                // has its storage: there is none to publish.
+                if (view.IsMemoryWindow)
+                    return view;
+
                 // Materializes the lazy backing on the boxed copy, and hands back the RAW backing
                 // reference — the identity token the fast path compares against. (Only the lazy
                 // wrappers reach here; everything whose Source is defined to copy was excluded by
@@ -541,9 +546,13 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
     }
 
     // The element keeps the pointer to an array that is in a struct or in another array (HeldArrays.cs).
-    private ElemRefBox<Telem> elementBox<Telem>(IArray<Telem> array, int index) =>
-        IsArrayPointee && ArrayInVariable is { } held ? new ElemRefBox<Telem>(array, index, held) :
-        new ElemRefBox<Telem>(array, index) { IsOfPackageVariable = IsArrayPointee && isOfPackageVariable };
+    private ж<Telem> elementBox<Telem>(IArray<Telem> array, int index)
+    {
+        ElemRefBox<Telem> element = IsArrayPointee && ArrayInVariable is { } held ? new ElemRefBox<Telem>(array, index, held) :
+            new ElemRefBox<Telem>(array, index) { IsOfPackageVariable = IsArrayPointee && isOfPackageVariable };
+
+        return ж<Telem>.IsArrayPointee ? ж<Telem>.PlaceInMemory(element) : element;
+    }
 
     /// <summary>
     /// <see cref="at{Telem}(nint)"/> for an UNSIGNED index, checked at its full value before any narrowing
@@ -939,6 +948,10 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
     // box's own storage. Any other T has no lazy backing and pins what it was given.
     private unsafe void* pinnedArrayData(IArray arr)
     {
+        // Such a window lies where its root holds it.
+        if (arr.IsMemoryWindow && GoArrayShape<T>.Of?.PointerToMemory(ref ValueSlot) is { NativeAddress: var address and not 0 })
+            return (void*)address;
+
         if (m_pin is null)
         {
             if (s_publishArrayBacking)
@@ -1073,6 +1086,13 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
 
     // The deep funnel's pointer-field word (NativeStructMarshal.CallDeep): the same conversion a syscall argument takes.
     nuint IGoReflectBox.NativeArgumentAddress() => MemoryAddress(this);
+
+    object IGoReflectBox.InMemory() => IsArrayPointee ? PlaceInMemory(this) : this;
+
+    // The pointer to an array that is a window on memory, a row of an array of arrays held inline in its struct, is the pointer to that memory,
+    // as `&x.m[1]` makes it from the struct. For an array pointee.
+    internal static ж<T> PlaceInMemory(ж<T> pointer) =>
+        !pointer.IsNilPointer && GoArrayShape<T>.Of?.PointerToMemory(ref pointer.ValueSlot) is { } memory ? memory : pointer;
 
     void IGoReflectBox.WriteBoxSlot(object? value)
     {

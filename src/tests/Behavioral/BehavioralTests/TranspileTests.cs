@@ -3514,6 +3514,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckParallelDerefCastAssign() => CheckTarget("ParallelDerefCastAssign");
 
     [TestMethod]
+    public void CheckParameterizedInterfaceAdapters() => CheckTarget("ParameterizedInterfaceAdapters");
+
+    [TestMethod]
     public void CheckParenCommaOkMethodExprElems() => CheckTarget("ParenCommaOkMethodExprElems");
 
     [TestMethod]
@@ -4030,6 +4033,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckReflectFieldByNameFunc() => CheckTarget("ReflectFieldByNameFunc");
 
     [TestMethod]
+    public void CheckReflectInlineArrayMatrix() => CheckTarget("ReflectInlineArrayMatrix");
+
+    [TestMethod]
     public void CheckReflectNeighbourTypes() => CheckTarget("ReflectNeighbourTypes");
 
     [TestMethod]
@@ -4327,6 +4333,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckRuneStringConstraint() => CheckTarget("RuneStringConstraint");
 
     [TestMethod]
+    public void CheckRuntimeAuxv() => CheckTarget("RuntimeAuxv");
+
+    [TestMethod]
     public void CheckRuntimeCallerFrames() => CheckTarget("RuntimeCallerFrames");
 
     [TestMethod]
@@ -4334,6 +4343,9 @@ public class A1_TranspileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckRuntimeLinknamePull() => CheckTarget("RuntimeLinknamePull");
+
+    [TestMethod]
+    public void CheckRuntimeMetricsMemory() => CheckTarget("RuntimeMetricsMemory");
 
     [TestMethod]
     public void CheckSealedInterfaceHiddenField() => CheckTarget("SealedInterfaceHiddenField");

@@ -769,6 +769,10 @@ var manualConversionFuncs = map[string]map[string]goosScope{
 		"debugLogReader.printVal":     goosAny,
 		"printDebugLogImpl":           goosAny,
 		"printDebugLogPC":             goosAny,
+		// threadCreateProfileInternal, behind runtime.ThreadCreateProfile and runtime/pprof's threadcreate
+		// profile, walks Go's list of its Ms (allm), and there are none: the threads are the CLR's, so the
+		// count was 0 (Prometheus' go_threads). The hand-own counts the process's threads.
+		"threadCreateProfileInternal": goosAny,
 		// PRINT FIDELITY (ruling 2026-09-30, R1 with S1 and S3): every print reaches gwrite through
 		// golib's print sink (managed_impl.cs), so its two walls are hand-owned. writeErrData writes
 		// standard error through golib's managed writer on every target (it was write(2) -> on windows

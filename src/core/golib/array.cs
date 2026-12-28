@@ -610,7 +610,7 @@ public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>,
         // has cap 4. Identical to the previous unbounded form for every full-window array (there
         // the array IS the backing); it is an Alias window that would otherwise report the rest of
         // the slice it aliases as spare capacity.
-        return m_low < 0 ? MemorySlice(start, length) : new slice<T>(Backing, m_low + start, m_low + start + length, m_low + m_length);
+        return new slice<T>(m_array, m_low, start, length, m_length);
     }
 
     public slice<T> Slice(nint start, nint length)
@@ -1122,20 +1122,20 @@ public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>,
 
     public bool Equals(array<T> other)
     {
-        // The second half is for a call from generic code only, and apart so that this one stays small enough to inline.
-        return ArrayElementEquality<T>.Equal(ToSpan(), other.ToSpan()) || m_length != other.m_length && EqualsUnsizedZero(other);
+        // Two lengths come from generic code only: apart, so that this stays small enough to inline.
+        return m_length == other.m_length ? ArrayElementEquality<T>.Equal(ToSpan(), other.ToSpan()) : EqualsUnsizedZero(m_array, m_low, m_length, other.m_array, other.m_low, other.m_length);
     }
 
     // Go compares two arrays of one type, so of one length. Where just one side is empty, it is the zero value of a type
     // argument whose length generic code does not have (`x == A{}`, `o == Option[T]{}`), and the other side has it: that
     // one is compared with the zero of its own shape, by Go's == (-0.0 is one).
     [MethodImpl(MethodImplOptions.NoInlining)]
-    private bool EqualsUnsizedZero(array<T> other)
+    private static bool EqualsUnsizedZero(T[]? array, int low, int length, T[]? other, int otherLow, int otherLength)
     {
-        if (m_length != 0 && other.m_length != 0)
+        if (length != 0 && otherLength != 0)
             return false;
 
-        array<T> sized = m_length == 0 ? other : this;
+        array<T> sized = length == 0 ? new array<T>(other!, otherLow, otherLength) : new array<T>(array!, low, length);
         return ArrayElementEquality<T>.Equal(sized.ToSpan(), ((array<T>)((IGoZeroShaped)sized).GoZeroLike()).ToSpan());
     }
 
