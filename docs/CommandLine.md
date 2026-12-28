@@ -43,9 +43,19 @@ go2cs -tests -test-action all goroot_pkg_dir converted_pkg_dir
 # validate a whole module against its own tests:
 go2cs -tests -recurse -test-action all -go2cspath <go2cs_clone>/src module_dir out_root
 
+# convert for another operating system:
+go2cs -platforms linux/amd64 -recurse=nuget module_dir out-linux
+
 # the Go toolchain go2cs converts with (see below):
 go2cs toolchain env
 ```
+
+**Which one for which task:**
+
+- `-recurse=nuget`: convert a module and its third-party dependencies, in dependency order; a dependency already published as a converted NuGet package is referenced instead of converted. The standard library, the runtime and the source generators are NuGet package references, so nothing is staged on your machine. Start here.
+- `-recurse=module,nuget`: convert only the module's own packages, and reference the dependencies without converting them. Use it when a dependency does not convert yet; the solution builds once the dependencies are in place.
+- `-tests`: also convert the Go test suite. With `-test-action all`, build it, run it, and compare its results with `go test`. For a module it takes plain `-recurse`, not `=nuget` or `=module`, and `-go2cspath` with the absolute path of a go2cs clone's `src` folder, whose converted standard library the tests build against.
+- `-tags <list>`: The build tags to select files with, as in `go build -tags`. Under `-recurse` it replaces the default `safe,purego,noasm`, so restate those beside your own.
 
 ## Options
 

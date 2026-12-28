@@ -111,12 +111,12 @@ Read about the journey: [How AI is used in this project](AIAssistance.md).
 ## Which Go and .NET versions does it use?
 
 One Go release and one .NET release at a time, both named in the README's
-[Requirements](README.md#requirements). The Go release it tracks is supported upstream. The
+[Requirements](DotnetTool.md#requirements). The Go release it tracks is supported upstream. The
 [Roadmap](Roadmap.md#go-releases) says which Go releases come next and in what order.
 
 The packages target .NET 10 and are validated on it. A newer .NET SDK also builds a converted program, and on a
 machine that has no .NET 10 runtime the program runs on the newer runtime, which the packages are not validated
-on. The README's [Requirements](README.md#requirements) says how to require .NET 10 instead.
+on. [Requirements](DotnetTool.md#requirements) says how to require .NET 10 instead.
 <!-- 2026-11-23 .5 docs pass (P1), UX-12, at master 97cca467a2: the FAQ said "exactly one ... .NET release at a
      time", which the README's Requirements contradicts since go.lib's buildTransitive targets give an executable
      RollForward=Major when no .NET 10 runtime is present (src/core/golib/buildTransitive/go.lib.rollforward.targets:47 `<RollForward>Major</RollForward>`, split out of go.lib.targets 2026-11-25;
@@ -136,7 +136,7 @@ embedded struct's fields are promoted. Names keep Go's spelling, so they do not 
 conventions, and a few Go ideas with no C# spelling use letters you will not find on your keyboard, such
 as `ж<T>` for a pointer. The [glyph table](ConversionStrategies.md#reading-converted-code-names-and-glyphs)
 explains each one. To judge it on real code, see
-[Real standard-library conversions, side by side](README.md#real-standard-library-conversions-side-by-side):
+[Real standard-library conversions, side by side](Features.md#real-standard-library-conversions-side-by-side):
 converted files beside their Go source, from simple to complex.
 
 It is readable, and it is still generated code. Do not edit a converted file by hand, because the next
@@ -241,8 +241,7 @@ And of the converter's own license:
 The same page's table gives the rest: the runtime library and the source generators are MIT, and the
 converted standard library is BSD-3-Clause, with Go's upstream notices.
 
-Running the converter, locally or in your own build, triggers no AGPL obligation; see the README's
-[License](README.md#license) section.
+Running the converter, locally or in your own build, triggers no AGPL obligation.
 
 ## Can it convert C# to Go?
 
