@@ -85,7 +85,7 @@ public static partial class singleflight_package
     // via declarations below.
 
     // <TypeAccessibility>
-    [GoBoxViews] internal partial struct call {}
+    [GoBoxViews] [GoMemberRecord("chans", GoMemberFact.Descriptor, typeof(slice<global::go.golib.SendChanᴅ<Result>>))] internal partial struct call {}
     public partial struct Group {}
     public partial struct Result {}
     // </TypeAccessibility>

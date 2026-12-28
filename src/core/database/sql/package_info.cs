@@ -167,7 +167,7 @@ public static partial class sql_package
     public partial struct Out {}
     public partial struct RawBytes {}
     public partial struct Row {}
-    [GoBoxViews] public partial struct Rows {}
+    [GoBoxViews] [GoMemberRecord("lastcols", GoMemberFact.Descriptor, typeof(slice<go.database.sql.driver_package.Valueᴅ>))] public partial struct Rows {}
     [GoBoxViews] public partial struct Stmt {}
     [GoBoxViews] public partial struct Tx {}
     public partial struct TxOptions {}

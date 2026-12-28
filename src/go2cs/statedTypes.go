@@ -112,7 +112,7 @@ func (v *Visitor) fieldCarrier(t types.Type) string {
 	}
 
 	if v.needsStatedType(t) {
-		return v.carrierTypeName(t)
+		return v.recordCarrierTypeName(t)
 	}
 
 	return ""
@@ -122,6 +122,16 @@ func (v *Visitor) fieldCarrier(t types.Type) string {
 // `type Done []<-chan int`: `[GoDescriptorType(Self = typeof(slice<Anyᴅ>))]`, trailing-spaced. A generic one has none: C# takes no type
 // parameter in an attribute.
 func (v *Visitor) definedShapeAttr(identType types.Type) string {
+	return v.definedShapeAttrBy(identType, v.recordCarrierTypeName)
+}
+
+// delegateShapeAttr is definedShapeAttr for a func type, whose C# delegate has the attribute in the converted file itself, beside that
+// file's import aliases.
+func (v *Visitor) delegateShapeAttr(identType types.Type) string {
+	return v.definedShapeAttrBy(identType, v.carrierTypeName)
+}
+
+func (v *Visitor) definedShapeAttrBy(identType types.Type, name func(types.Type) string) string {
 	named, isNamed := types.Unalias(identType).(*types.Named)
 
 	if !isNamed || named.TypeParams().Len() > 0 {
@@ -134,5 +144,5 @@ func (v *Visitor) definedShapeAttr(identType types.Type) string {
 		return ""
 	}
 
-	return fmt.Sprintf("[GoDescriptorType(Self = typeof(%s))] ", v.carrierTypeName(underlying))
+	return fmt.Sprintf("[GoDescriptorType(Self = typeof(%s))] ", name(underlying))
 }
