@@ -432,50 +432,50 @@ public class RecoverModelTests
 
     // `defer run(f)` is `defer(ᴛ1 => run(ᴛ1), f, ref ᒐ, recovers: true)`: here the first argument is not the deferred
     // function, and run, which recovers, takes the mark. A lost recover would end a program that Go keeps running.
+    private static void Run(Action g)
+    {
+        bool calledByDefer = GoFrame.TakeDeferredCall();
+        s_read = $"{recover(calledByDefer) ?? "nil"}";
+        g();
+    }
+
     [TestMethod]
     public void AFunctionBehindAThunkTakesTheMarkWhateverItsArgumentIs()
     {
-        object? read = null;
-
-        void run(Action g)
-        {
-            bool calledByDefer = GoFrame.TakeDeferredCall("run");
-            read = recover(calledByDefer);
-            g();
-        }
+        s_read = "not run";
 
         PanicException? escaped = RunInFrame((ref GoFrame frame) =>
         {
-            defer(ᴛ1 => run(ᴛ1), [GoFunc("behind.func1")] () => { }, ref frame, recovers: true);
+            defer(ᴛ1 => Run(ᴛ1), [GoFunc("behind.func1")] () => { }, ref frame, recovers: true);
             throw panic("behind a thunk");
         });
 
-        Assert.AreEqual("behind a thunk", read?.ToString());
+        Assert.AreEqual("behind a thunk", s_read);
         Assert.IsNull(escaped);
     }
 
     // `f := t.clean; defer f()` registers a closure, which hides that clean does not recover. clean says so itself: its
     // first line takes the mark, so the recovering function that it calls finds none.
+    private static void Recovers() => s_read = $"{recover(GoFrame.TakeDeferredCall()) ?? "nil"}";
+
+    private static void Clean()
+    {
+        GoFrame.TakeDeferredCall();
+        Recovers();
+    }
+
     [TestMethod]
     public void AFunctionThatDoesNotRecoverTakesTheMarkFromTheOneItCalls()
     {
-        object? read = "not run";
-
-        void rec() => read = recover(GoFrame.TakeDeferredCall("rec"));
-
-        void clean()
-        {
-            GoFrame.TakeDeferredCall("clean");
-            rec();
-        }
+        s_read = "not run";
 
         PanicException? escaped = RunInFrame((ref GoFrame frame) =>
         {
-            defer(() => clean(), ref frame, recovers: true);
+            defer(() => Clean(), ref frame, recovers: true);
             throw panic("helper of a method value");
         });
 
-        Assert.IsNull(read);
+        Assert.AreEqual("nil", s_read);
         Assert.AreEqual("helper of a method value", escaped?.State?.ToString());
     }
 
