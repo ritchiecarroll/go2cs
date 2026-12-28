@@ -91,16 +91,11 @@ internal sealed class HeaderSliceBox<T, TDst> : ж<TDst>
 
         // The array box's identity: nil, native, and the native address (0 for a managed element box). Through the box's
         // untyped face (trim stage 3c-2a), so nothing closes a generic method over the pointee.
-        s_words = static pointer =>
-        {
-            IGoReflectBox box = (IGoReflectBox)pointer;
-            return (box.IsNilPointer, box.NativeAddress != 0, box.NativeAddress);
-        };
+        s_words = HeaderSliceBox.WordsOf;
 
         // The single creation door, through the target slice type's own face (ISlice<T>'s default member, trim stage
         // 3c-2a): TDst IS that slice type, so a zero value of it carries the member, compiled for it.
-        IGoReflectSlice target0 = (IGoReflectSlice)(object)default(TDst)!;
-        s_rebase = (address, len, cap, root) => target0.ReflectOverNativeMemory(address, len, cap, root);
+        s_rebase = HeaderSliceBox.RebaseOf((IGoReflectSlice)(object)default(TDst)!);
         Applies = true;
     }
 

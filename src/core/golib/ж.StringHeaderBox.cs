@@ -8,6 +8,7 @@ using System;
 using System.Collections.Generic;
 using System.Reflection;
 using go.golib;
+using static go.golib.StringHeaderBox;
 
 namespace go;
 
@@ -475,11 +476,5 @@ internal sealed class StringHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier, IHea
 
         if (s_dataIsNumber)
             HeaderNumberHold.Hold(m_pointer);
-    }
-
-    // The same window over the same backing: Go's two words, compared as words rather than as bytes.
-    private static bool SameWindow(@string left, @string right)
-    {
-        return left.SameWindowAs(right);
     }
 }

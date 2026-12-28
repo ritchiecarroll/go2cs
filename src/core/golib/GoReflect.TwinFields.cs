@@ -104,6 +104,15 @@ public static partial class GoReflect
         return value is null;
     }
 
+    /// <summary>
+    /// The type a path goes on from, here so that it is compiled once (GenericSharedCodeTests).
+    /// </summary>
+    private static class EmbedPath
+    {
+        internal static Type Pointee(Type type) =>
+            TryBoxPointee(type, out Type? pointee) ? pointee : type;
+    }
+
     // The fields of such a walk, found by name once for each struct type and list of embeds: a type has few of them, and the
     // converter writes the names as literals, so the list is found by reference. A field that trimming removed ends the path
     // with null.
@@ -120,7 +129,7 @@ public static partial class GoReflect
             }
 
             List<(FieldInfo?, bool)> path = [];
-            Type type = Pointee(typeof(T));
+            Type type = EmbedPath.Pointee(typeof(T));
 
             foreach (string embed in embeds)
             {
@@ -130,7 +139,7 @@ public static partial class GoReflect
                 if (field is null)
                     break;
 
-                type = Pointee(GoFieldTypeOf(field));
+                type = EmbedPath.Pointee(GoFieldTypeOf(field));
             }
 
             (FieldInfo?, bool)[] found = [.. path];
@@ -140,9 +149,6 @@ public static partial class GoReflect
 
             return found;
         }
-
-        private static Type Pointee(Type type) =>
-            TryBoxPointee(type, out Type? pointee) ? pointee : type;
     }
 
     /// <summary>The instance field of <paramref name="type"/> holding the Go field <paramref name="goName"/>, twin or not.</summary>

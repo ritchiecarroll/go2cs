@@ -11,6 +11,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using go.golib;
+using static go.golib.PointerHelpers;
 
 namespace go;
 

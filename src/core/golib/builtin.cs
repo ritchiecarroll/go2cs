@@ -1740,7 +1740,7 @@ public static partial class builtin
     /// </para>
     /// </remarks>
     public static T GoZero<T>() =>
-        typeof(T).IsValueType && UnsizedZero<T>.IsArray && !ShortArrayZeroAllowed ? throw UnsizedZero<T>.Refusal() : GoZeroUnchecked<T>();
+        typeof(T).IsValueType && UnsizedZero<T>.IsArray && !ShortArrayZeroAllowed ? throw UnsizedZeroRefusal() : GoZeroUnchecked<T>();
 
     /// <summary>
     /// Whether the zero of a type parameter whose type argument is an array is a length-0 array instead of a refusal: what
@@ -1814,13 +1814,8 @@ public static partial class builtin
         internal static void Check()
         {
             if (typeof(T).IsValueType && IsArray && !ShortArrayZeroAllowed)
-                throw Refusal();
+                throw UnsizedZeroRefusal();
         }
-
-        internal static PanicException Refusal() => panic(
-            "go2cs: the zero value of a type parameter whose type argument is an array has no length in C#: an " +
-            "array-dims companion reaches only an unexported generic function, not a method of a generic type or a " +
-            "struct holding the parameter (see Known issues)");
     }
 
     /// <summary>
@@ -1832,7 +1827,12 @@ public static partial class builtin
         typeof(T).IsValueType && RuntimeHelpers.IsReferenceOrContainsReferences<T>() && UnsizedZero<T>.IsArray;
 
     /// <summary>The panic <see cref="GoZero{T}()"/> raises for a bare array <typeparamref name="T"/>.</summary>
-    internal static PanicException UnsizedZeroRefusal<T>() => UnsizedZero<T>.Refusal();
+    internal static PanicException UnsizedZeroRefusal<T>() => UnsizedZeroRefusal();
+
+    private static PanicException UnsizedZeroRefusal() => panic(
+        "go2cs: the zero value of a type parameter whose type argument is an array has no length in C#: an " +
+        "array-dims companion reaches only an unexported generic function, not a method of a generic type or a " +
+        "struct holding the parameter (see Known issues)");
 
     // Whether zero is GoZero<T>() for a bare array T, so that calling it panics: a map that knows the length does not ask it.
     internal static bool UnsizedZeroRefuses<T>(Func<T> zero) => UnsizedZero<T>.IsArray && zero == RefusingZero<T>.Factory;
@@ -2250,6 +2250,30 @@ public static partial class builtin
     }
 
     /// <summary>
+    /// The walk of <see cref="OrderedFacts{T}"/>, here so that it is compiled once (GenericSharedCodeTests).
+    /// </summary>
+    private static class OrderedFacts
+    {
+        [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("Trimming", "IL2070", Justification = GoTypeRegistry.RegisteredTypeJustification)]
+        internal static int Classify(Type type)
+        {
+            if (type == typeof(double))
+                return 8;
+
+            if (type == typeof(float))
+                return 4;
+
+            if (!type.IsValueType || type.IsPrimitive || type.IsEnum)
+                return 0;
+
+            // A generated numeric wrapper carries exactly one instance field, its underlying value.
+            FieldInfo[] fields = type.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+
+            return fields.Length == 1 ? Classify(fields[0].FieldType) : 0;
+        }
+    }
+
+    /// <summary>
     /// The per-<typeparamref name="T"/> facts Go's <c>min</c>/<c>max</c> need about an ORDERED type:
     /// whether its value set contains a NaN, and how to recognize one.
     /// </summary>
@@ -2288,7 +2312,7 @@ public static partial class builtin
         // Reporting "not floating" there costs Go's NaN rule for a type nothing emits; reporting a
         // wrong NaN would corrupt every comparison it touched.
         private static readonly int s_floatWidth =
-            Classify(typeof(T)) is int width && width != 0 && Unsafe.SizeOf<T>() == width ? width : 0;
+            OrderedFacts.Classify(typeof(T)) is int width && width != 0 && Unsafe.SizeOf<T>() == width ? width : 0;
 
         internal static readonly bool IsFloating = s_floatWidth != 0;
 
@@ -2314,24 +2338,6 @@ public static partial class builtin
                 4 => float.IsNegative(Unsafe.As<T, float>(ref Unsafe.AsRef(in value))),
                 _ => false
             };
-        }
-
-        [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("Trimming", "IL2070", Justification = GoTypeRegistry.RegisteredTypeJustification)]
-        private static int Classify(Type type)
-        {
-            if (type == typeof(double))
-                return 8;
-
-            if (type == typeof(float))
-                return 4;
-
-            if (!type.IsValueType || type.IsPrimitive || type.IsEnum)
-                return 0;
-
-            // A generated numeric wrapper carries exactly one instance field, its underlying value.
-            FieldInfo[] fields = type.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
-
-            return fields.Length == 1 ? Classify(fields[0].FieldType) : 0;
         }
     }
 
@@ -4059,6 +4065,8 @@ public static partial class builtin
         internal static readonly bool IsDynamic = typeof(T).IsDynamicType();
     }
 
+    private static bool TakesOneArgument(ConstructorInfo constructor) => constructor.GetParameters().Length == 1;
+
     // Wraps the box a constraint proxy T is over (`plainжnamerᴾ`, go2cs-gen's ConstraintProxyImplTemplate) in a T; null where
     // T is no proxy, or its constructor was trimmed (Native AOT): the assertion is then a miss. The proxy is the only adapter
     // class a type argument names, and its constructor takes the box.
@@ -4073,7 +4081,7 @@ public static partial class builtin
             if (typeof(T).IsInterface || typeof(T).IsValueType || !typeof(IжAdapter).IsAssignableFrom(typeof(T)))
                 return null;
 
-            ConstructorInfo? constructor = typeof(T).GetConstructors().FirstOrDefault(each => each.GetParameters().Length == 1);
+            ConstructorInfo? constructor = typeof(T).GetConstructors().FirstOrDefault(TakesOneArgument);
 
             if (constructor is null)
                 return null;
