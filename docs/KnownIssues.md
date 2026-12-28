@@ -5533,7 +5533,7 @@ arguments for method 'PointerExtensions.OrTypedNil<T>(ж<T>?)' cannot be inferre
 <!-- 2026-12-27 (P1), found with #150: `(ж<pair>)(p).OrTypedNil()` calls the method on p. Cured in typedNilInterfaceBoxing.go, rendersAsCast.
      Row DefinedNamedPointer, line 14. The same with the converters of 1.26.12.1 and 9cd44078ba. -->
 
-## <a id="a-pointer-to-a-channel-or-a-pointer-kept-as-a-pointer-to-a-defined-type-does-not-build"></a>With go2cs 1.26.12.2 or earlier, a pointer to a channel or to a pointer, kept as a pointer to a defined type, does not build
+## <a id="a-pointer-to-a-channel-or-a-pointer-kept-as-a-pointer-to-a-defined-type-does-not-build"></a>With go2cs 1.26.12.3 or earlier, a pointer to a channel or to a pointer, kept as a pointer to a defined type, does not build
 
 With `type Events chan int` and a `chan int` in `c`, `p := (*Events)(&c)` stops the C# build with `CS0030`: "Cannot convert type
 'go.ж<go.channel<nint>>' to 'go.ж<go.main_package.Events>'". So does `p := (*Ref)(&r)` with `type Ref *int` and a `*int` in `r`, and both as
@@ -13175,7 +13175,7 @@ Tracked in [#225](https://github.com/ritchiecarroll/go2cs/issues/225).
      routes asked for a named type (src/go2cs/interfaceConversion.go); src/go2cs/foreignUnnamedStruct.go is the route for these. Guards: behavioral row
      ForeignUnnamedStructInterface, TestAnInternalTestAdaptsThePackagesUnnamedStruct. -->
 
-## <a id="a-variable-named-like-the-first-part-of-a-module-path-can-stop-the-build"></a>With go2cs 1.26.12.2 or earlier, a variable named like the first part of a module path can stop the build
+## <a id="a-variable-named-like-the-first-part-of-a-module-path-can-stop-the-build"></a>With go2cs 1.26.12.3 or earlier, a variable named like the first part of a module path can stop the build
 
 **Symptom.** The build stops with `CS0841`, "Cannot use local variable 'example' before it is declared", or with `CS1061`, "does not
 contain a definition for 'com'". The program takes the address of a field of a struct with no name that another package declares, with `&`
@@ -13200,7 +13200,7 @@ Where the variable has its type from `lib.Point` alone (`point := lib.Point`), t
 **Cause.** A struct with no name has no name in the program that could be written, so go2cs writes the whole C# name of the type that it
 made for it, `example.com.app.lib_package.Pointᴛ1`. In an expression C# takes the first part for the variable.
 
-**Fix.** Convert the program with a go2cs after 1.26.12.2.
+**Fix.** Convert the program with a go2cs after 1.26.12.3.
 
 **Workaround.** Give the variable another name.
 <!-- 2026-12-28 (P5, J561), found by random programs of types with no name in two packages. go1.26.12, linux/amd64. The cure: convUnaryExpr.go, boxAccessorType writes
@@ -13930,7 +13930,7 @@ copy(b[1:], r.Tag[:])
      two other forms and the way round, the same with 1.26.11.1, 1.26.12.1 and 1.26.12.2. The struct without a reference (its array's address
      taken) and the panics: 1.26.12.2. Cured the same day: row ArrayViewBesideReferences, golib FieldHoldTests. -->
 
-## <a id="a-method-expression-through-another-packages-hidden-pointer-does-not-build"></a>With go2cs 1.26.12.2 or earlier, a method expression through a pointer that another package hides does not build
+## <a id="a-method-expression-through-another-packages-hidden-pointer-does-not-build"></a>With go2cs 1.26.12.3 or earlier, a method expression through a pointer that another package hides does not build
 
 **Symptom.** The converted project does not build. The error is `CS0117`, "'libᴛmeter' does not contain a definition for 'Turn'", at a method that is
 named through its type. `lib` embeds a pointer to an unexported struct in an exported one, and your struct embeds that one:
@@ -13956,14 +13956,14 @@ The plain call `p.Turn(1)`, the method value `p.Turn`, the expression over the p
 **Cause.** The converter looked for the pointer on the way to the method, found it only in the field that `lib` hides, and named the method's own class,
 which `lib` does not export the method of.
 
-**Fix.** Convert the program with a go2cs after 1.26.12.2.
+**Fix.** Convert the program with a go2cs after 1.26.12.3.
 
 **Workaround.** Write a function in its place: `turn := func(p panel, d int) int { return p.Turn(d) }`.
 <!-- 2026-12-28 (P5, J558), found by a random program of embedded structs in two packages. go1.26.12, linux/amd64: 1.26.12.1, 1.26.12.2 and master alike. The cure:
      convSelectorExpr.go, the walk of crossPackagePointerPromotion that stops above a hidden pointer embed. Guard: the behavioral row
      PromotedThroughHiddenEmbed, expressions.go. -->
 
-## <a id="a-conversion-between-other-packages-structs-that-hold-an-unnamed-struct-does-not-build"></a>With go2cs 1.26.12.2 or earlier, a conversion between two structs of other packages does not build where a field holds an unnamed struct
+## <a id="a-conversion-between-other-packages-structs-that-hold-an-unnamed-struct-does-not-build"></a>With go2cs 1.26.12.3 or earlier, a conversion between two structs of other packages does not build where a field holds an unnamed struct
 
 **Symptom.** The build stops with `CS0030`, `CS0029` or `CS1503`, "cannot convert". A package converts or assigns between two struct types of
 other packages that have the same fields, and the type of a field is, or contains, an unnamed struct. `struct{}` counts too:
@@ -13985,14 +13985,14 @@ A conversion from or to a type that the package itself declares builds.
 **Cause.** go2cs writes a function for such a conversion. It did not do so for these types, since two packages can each have a C# type of their
 own for an unnamed struct. It did not look whether they have.
 
-**Fix.** Convert the program with a go2cs after 1.26.12.2. What is left is
+**Fix.** Convert the program with a go2cs after 1.26.12.3. What is left is
 [the case of two C# types](#two-packages-structs-that-each-write-an-unnamed-struct-do-not-convert).
 
 **Workaround.** Convert field by field: `t := lib.Task{Done: j.Done}`.
 <!-- 2026-12-28 (P5, J562), found by random programs of types with no name in two packages. go1.26.12, linux/amd64. The cure:
      foreignPairStructConversion.go, foreignStructsShareLifts. Guard: the behavioral row ForeignPairStructConversion, nested.go. -->
 
-## <a id="the-empty-struct-and-another-packages-empty-type-do-not-convert"></a>With go2cs 1.26.12.2 or earlier, `struct{}{}` does not convert to another package's `type E struct{}`
+## <a id="the-empty-struct-and-another-packages-empty-type-do-not-convert"></a>With go2cs 1.26.12.3 or earlier, `struct{}{}` does not convert to another package's `type E struct{}`
 
 **Symptom.** The build stops with `CS0029`, `CS1503` or `CS0030`, "cannot convert", where a program gives `struct{}{}`, or another value of the
 type `struct{}`, to a variable, a parameter, a channel or a map of another package's type without fields, and the other way round:
@@ -14015,7 +14015,7 @@ assigns to a variable declared before it, the key of a map, a `case`, and an arg
 **Cause.** Neither C# type belongs to the package that converts, and C# lets only one of the two types declare a conversion. go2cs writes a
 function for such a pair and calls it. It did not do so for the empty struct, nor in the places named above.
 
-**Fix.** Convert the program with a go2cs after 1.26.12.2.
+**Fix.** Convert the program with a go2cs after 1.26.12.3.
 
 **Workaround.** Write the value with its named type, `events <- lib.Event{}`. For a struct with fields, take the value into a variable of its own
 first and assign that: `at, ok := points["a"]`, then `p = at`.
