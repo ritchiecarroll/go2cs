@@ -4259,28 +4259,31 @@ Tracked in [#151](https://github.com/ritchiecarroll/go2cs/issues/151).
      Second case 12.9 and 24.7 ns, native 9.5 and 30.3; third 12.3 and 39.1, native 11.2 and 52.4; Go 2.2 and 2.0. The cases were bare C#
      type patterns, which cannot tell []Any from []any. Open: a way back to one test for each case. -->
 
-## <a id="a-recover-in-a-literal-passed-to-a-deferred-literal-can-stop-the-panic"></a>A `recover` in a function literal passed to a deferred literal can stop the panic {#a-recover-in-a-literal-passed-to-a-deferred-literal-can-stop-the-panic}
+## <a id="a-recover-in-a-literal-passed-to-a-deferred-literal-can-stop-the-panic"></a>A `recover` in a function that the deferred function calls can stop the panic {#a-recover-in-a-literal-passed-to-a-deferred-literal-can-stop-the-panic}
 
-**Symptom.** In `defer func(g func()) { g() }(f)`, where `f` is a function literal that calls `recover`, that `recover`
-stops the panic once the code is optimized: after the function has run some dozens of times, or in a program published
-with ReadyToRun or Native AOT. In Go it returns nil and the panic goes on, because `f` is not the deferred function. The
-same holds for every literal deferred with arguments that ends by calling `f`, such as `g := func(n int) { f() }` with
-`defer g(1)`. In a Native AOT program published with `StackTraceSupport` set to `false`, it holds for every function
-literal that calls `recover` and is called by a deferred function, and for every named one that a deferred func value calls
-(`f := helper; defer f()`, where `helper` calls a function that recovers).
+**Symptom.** In Go `recover` returns nil in a function that the deferred function calls, and the panic goes on. In the converted
+program it stops the panic when the two functions have the same name and `recover` is in an exported function or method of a
+package other than `main`:
 
-So does a named function that calls `recover`, when the deferred function calls it, does not recover itself, and is deferred
-in one of four ways: as a method value kept in a variable (`f := t.clean; defer f()`), as a func value of a defined type, as
-a func value with a result, or as a func made by `reflect.MakeFunc`. It does so too when the two have the same name, as when a
-deferred `A.handle`, kept in a variable, calls `B.handle`.
+```go
+func (c *Conn) Close() { c.guard.Close() } // guard is of another package, and its Close calls recover
 
-**Cause.** go2cs reads from the stack which function called the literal. When the call is the last thing the deferred
-literal does, optimized code leaves no frame for that literal. go2cs then compares the literal with the function that was
-deferred, and it does not know that function when it was deferred with arguments. Without stack-trace data it has no name
-to compare. A named function is compared by its name, and in the four ways above a small function
-that go2cs or reflect makes is deferred, which hides that name.
+defer c.Close() // Go: the panic goes on; converted: guard's Close stops it
+```
 
-**Workaround.** Call `recover` in the deferred function itself. To let the panic go on, do not call `recover` in `f`.
+In a program published with Native AOT it stops the panic in two more cases:
+
+- a function that only calls one that recovers, `func helper() { lib.Catch() }`, where it is a method or is deferred with an argument,
+  or where it is variadic, or comes from `reflect` or `sync.OnceFunc`;
+- where the program is published with `StackTraceSupport` set to `false`: every function that calls `recover` and is called by a deferred
+  function that does not.
+
+**Cause.** go2cs compares the function that calls `recover` with the one that was deferred, by name. A name says nothing about two
+functions that share it. Under Native AOT a program keeps no code of its closures to read a name from, and
+without stack-trace data there is no name at all.
+
+**Workaround.** Call `recover` in the deferred function itself, or defer a function literal that calls the method:
+`defer func() { c.Close() }()`.
 
 Tracked in [#77](https://github.com/ritchiecarroll/go2cs/issues/77).
 <!-- 2026-12-22 (i9), claude/i9-aot-recover-frame. Found by the Native AOT pass at a9131cf867: row DeferRecoverInDeferred,
@@ -4290,28 +4293,15 @@ Tracked in [#77](https://github.com/ritchiecarroll/go2cs/issues/77).
      row RecoverThroughFuncValue pins the cure, each case run 160 times so that the JIT optimizes it; it has no case of
      this entry's shape. GolibTests RecoverModelTests.ALiteralPassedToADeferredLiteralRecoversWhenOptimized pins today's
      wrong answer. defer g(1): P3's review of d3352034de. Without stack-trace data, win-x64: 30 of the 62 answer wrong,
-     each a recover too many, none lost. -->
-
-## <a id="a-deferred-func-value-can-lose-its-recover"></a>A deferred func value can lose its `recover` {#a-deferred-func-value-can-lose-its-recover}
-
-**Symptom.** A `recover` that works in Go returns nil, and the panic goes on, when the deferred func was made by
-`reflect.MakeFunc` from a function literal that calls `recover`:
-`f := reflect.MakeFunc(t, func(...) {...}).Interface().(func())` and then `defer f()`. A named function or a method in place of the literal recovers as in Go, if the package also has a named
-function of `f`'s own type that calls `recover`. Without one, it loses its `recover` too.
-
-**Cause.** go2cs decides at run time whether the function that calls `recover` is the deferred one. Here reflect's own code
-stands between the two.
-
-**Workaround.** Defer a function of your own that recovers.
-
-Tracked in [#77](https://github.com/ritchiecarroll/go2cs/issues/77).
-<!-- 2026-12-22, P3's review of claude/i9-aot-recover-frame d3352034de (20261222T232424Z, items 1 and 3), linux-x64; both
-     are older than that branch. Measured again on win-x64 at d3352034de against go1.26.12: me(t) loses the recover on the
-     JIT, plain and with DOTNET_TieredCompilation=0, with GO2CS_MN=1 and without; defer t.rec(), defer (*T).rec(t) and a
-     method value agree with Go. Native AOT not measured. The review's other case, a literal that waits, in a program
-     built with async twins, is cured with claude/i9-recover-twin-pair: the generated pair's Invoke stood between the
-     literal and its caller. A method expression kept in a variable, also one of an interface, and a func value taken from
-     a slice or a map were cured on 2026-12-23 (COORD, coord/masked-shift-width): row RecoverThroughFuncValue. -->
+     each a recover too many, none lost.
+     2026-12-27 (P1, claude/p1-i34-recover-direct): the function literal of this entry's first form, the method value of a type of
+     the package, the func value of a defined type or with a result, two functions of one name, and reflect.MakeFunc are
+     cured and stand at the end of the page. The three forms left were measured beside go1.26.12 on linux-x64, Release, 160
+     runs each, all 160 wrong; the workaround too.
+     2026-12-28 (P1): a program of 73 forms over two packages, each 160 times: equal to go1.26.12 in Debug, in Release, and with
+     TieredCompilation, TieredPGO and QuickJit off. Published with Native AOT, 8 of the 73 stop the panic that Go lets go on, and
+     none loses a recover: a function with an argument or a receiver, a method from reflect, a variadic function, a method
+     value handed to another package, and sync.OnceFunc, each of which only calls the one that recovers. -->
 
 ## <a id="a-function-deferred-by-another-package-loses-its-recover"></a>A function deferred by another package loses its `recover` {#a-function-deferred-by-another-package-loses-its-recover}
 
@@ -13078,3 +13068,51 @@ prometheus.MustRegister(prometheus.NewGaugeFunc(prometheus.GaugeOpts{Name: "app_
      release). A program that gathers the default registry, beside go1.26.12, linux/amd64, with the published 1.26.12.2: 20 of its 22 go_memstats_ metrics are
      0 where none is in Go, and go_threads. The workaround was run with it. With 1.26.11.1 the client does not build. The divergence between ReadMemStats and
      runtime/metrics is stated in src/core/runtime/managed_impl.cs at readMetricsManaged, ratified on 2026-08-21 until a consumer needs it. -->
+
+## <a id="with-go2cs-126122-or-earlier-a-recover-can-stop-a-panic-that-it-should-not-or-miss-one"></a><a id="a-deferred-func-value-can-lose-its-recover"></a><a id="a-function-deferred-by-another-package-loses-its-recover"></a>With go2cs 1.26.12.2 or earlier, a `recover` can stop a panic that it should not, or miss one, when a func value is deferred {#with-go2cs-126122-or-earlier-a-recover-can-stop-a-panic-that-it-should-not-or-miss-one}
+
+**Symptom.** In `defer func(g func()) { g() }(f)`, where `f` is a function literal that calls `recover`, that `recover`
+stops the panic once the code is optimized: after the function has run some dozens of times, or in a program published
+with ReadyToRun or Native AOT. In Go it returns nil and the panic goes on, because `f` is not the deferred function. The
+same holds for every literal deferred with arguments that ends by calling `f`, such as `g := func(n int) { f() }` with
+`defer g(1)`.
+
+So does a named function that calls `recover`, when the deferred function calls it, does not recover itself, and is deferred
+in one of four ways: as a method value kept in a variable (`f := t.clean; defer f()`), as a func value of a defined type, as
+a func value with a result, or as a func made by `reflect.MakeFunc`. It does so too when the two have the same name, as when a
+deferred `A.handle`, kept in a variable, calls `B.handle`.
+
+So does every exported function of a package other than `main` that calls `recover`, whoever calls it: in
+`defer func() { lib.Catch() }()` it stops the panic. And so does a named function that calls `recover`, when the deferred
+function that calls it is a method that reflect hands out, a method value of a type that another package declares, or a variadic
+function kept in a variable.
+
+The other way round, a `recover` that works in Go returns nil, and the panic goes on, in two cases:
+
+- another package defers the function: `lib.Run(cleanup)`, where `Run` is `func Run(f func()) { defer f(); … }`, or it defers
+  the method of an interface that it is handed. It is so for a function or method that is not exported, and for every one of package `main`;
+- the deferred func was made by `reflect.MakeFunc` from a function literal that calls `recover`. It is so for a named function or
+  a method in place of the literal too, unless the package also has a named function of the made func's own type that calls
+  `recover`.
+
+**Cause.** go2cs reads from the stack which function called the literal. When the call is the last thing the deferred
+literal does, optimized code leaves no frame for that literal. go2cs then compared the literal with the function that was
+deferred, and it did not know that function when it was deferred with arguments, or behind a function that go2cs or reflect made. For
+a named function the package that defers it said that it recovers, and another package does not know.
+
+**Fix.** Convert again with a later release, and build with its packages. What is left is in
+[a `recover` in a function that the deferred function calls](#a-recover-in-a-literal-passed-to-a-deferred-literal-can-stop-the-panic).
+
+**Workaround.** Call `recover` in the deferred function itself. To let the panic go on, do not call `recover` in `f`. Where
+another package defers your function, hand it a function literal that calls `recover` itself.
+<!-- 2026-12-22, P3's review of claude/i9-aot-recover-frame d3352034de (20261222T232424Z, items 1 and 3), linux-x64; both
+     are older than that branch. Measured again on win-x64 at d3352034de against go1.26.12: me(t) loses the recover on the
+     JIT, plain and with DOTNET_TieredCompilation=0, with GO2CS_MN=1 and without; defer t.rec(), defer (*T).rec(t) and a
+     method value agree with Go. Native AOT not measured. The review's other case, a literal that waits, in a program
+     built with async twins, is cured with claude/i9-recover-twin-pair: the generated pair's Invoke stood between the
+     literal and its caller. A method expression kept in a variable, also one of an interface, and a func value taken from
+     a slice or a map were cured on 2026-12-23 (COORD, coord/masked-shift-width): row RecoverThroughFuncValue.
+     2026-12-27 (P1, claude/p1-i34-recover-direct, issue 77): this comment and the text above come from two entries. golib keeps a call
+     with arguments as the function beside them (GoFrame.ArgumentCalls.cs) and sees through the converter's thunk and
+     reflect.MakeFunc (GoFrame.RegisteredCall); a method that does not recover takes the mark (recoverForms.go, packageMarkClearers).
+     Guard: the behavioral row RecoverDeferredFunction, 89 forms run 160 times each. -->

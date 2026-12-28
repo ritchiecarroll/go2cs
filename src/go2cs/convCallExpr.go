@@ -4117,6 +4117,8 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 		if ident.Name == "recover" {
 			if site, ok := packageRecoverForms[callExpr]; ok {
 				switch site.form {
+				case recoverFormExported:
+					return fmt.Sprintf("%s(GoFrame.IsDeferredCall())", v.golibCall("recover"))
 				case recoverFormFlagged:
 					return fmt.Sprintf("%s(%s)", v.golibCall("recover"), site.local)
 				case recoverFormChecked:

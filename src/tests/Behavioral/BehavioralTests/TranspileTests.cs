@@ -3955,6 +3955,12 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckReceiverShadowsImport() => CheckTarget("ReceiverShadowsImport");
 
     [TestMethod]
+    public void CheckRecoverAcrossPackages() => CheckTarget("RecoverAcrossPackages");
+
+    [TestMethod]
+    public void CheckRecoverDeferredFunction() => CheckTarget("RecoverDeferredFunction");
+
+    [TestMethod]
     public void CheckRecoverHostRefusal() => CheckTarget("RecoverHostRefusal");
 
     [TestMethod]

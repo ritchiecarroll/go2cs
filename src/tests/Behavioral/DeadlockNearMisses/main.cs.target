@@ -234,8 +234,7 @@ internal static @string report(@string shape) { GoFrame ᒐ = default; try {
         limit = (time.Duration)(4000000000L);
     }
     var (ctx, cancel) = context.WithTimeout(context.Background(), limit);
-    var cancelʗ1 = cancel;
-    defer(() => cancelʗ1(), ref ᒐ);
+    defer(ᴛ0 => ᴛ0(), cancel, ref ᒐ);
 
     var cmd = exec.CommandContext(ctx, Δos.Args[0]);
     cmd.Env = append(Δos.Environ(), "DEADLOCK_NEAR_CHILD="u8 + shape, (@string)"GO2CS_DEADLOCK_CENSUS=1",
