@@ -443,7 +443,7 @@ func rets2(b *node) (bool, int) { return b.v == b.up() && b.ok, b.v }
 return (((b.up()) is var evalᴛ1 && b.v == evalᴛ1) && b.ok, b.v);
 ```
 
-A constant never moves.
+A constant never moves. The receiver of a method call counts as a read where finding it can panic, as in `w.part.m(f())` with `w` a pointer that may be nil: Go runs `f` and then panics, so `f` is named ahead. Where the function shows that `w` is not nil, because it holds `&T{...}` or a statement before went through it, the call stays as it is written.
 
 **Where the prelude goes.** Before an expression statement, a send, a `return`, an assignment and a local `var` declaration; before an `if`, in the block form an init statement uses; for an `else if`, inside a braced `else`; for a loop condition or post, into the body, where the converter already spills them, so it runs on every pass; before a `range` loop and a `switch` tag (a tag holding a multi-value spread, `switch f(g())`, is evaluated there once into a temp, the spread's results just ahead of it, and the switch reads the temp); and for `go` and `defer`, into the capture block that holds the arguments until the call runs (only the calls among the function value and the arguments move, never the deferred call). A label stays first, so it lands on the first prelude line and a `goto` runs the prelude again:
 

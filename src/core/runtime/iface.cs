@@ -109,7 +109,8 @@ finish:
     // The cached result doesn't record which
     // interface function was missing, so initialize
     // the itab again to get the missing function name.
-    throw panic(Ꮡ(new TypeAssertionError(concrete: Ꮡtyp, asserted: Ꮡinter.ᏑType, missingMethod: itabInit(m, false))));
+    var evalᴛ1 = itabInit(m, false);
+    throw panic(Ꮡ(new TypeAssertionError(concrete: Ꮡtyp, asserted: Ꮡinter.ᏑType, missingMethod: evalᴛ1)));
 }
 
 // find finds the given interface/type pair in t.

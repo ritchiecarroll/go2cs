@@ -1245,7 +1245,8 @@ internal static scavChunkData load⁔(/*this*/ ж<atomicScavChunkData> Ꮡsc) {
 // store packs and writes a new scavChunkData. store must be serialized
 // with other calls to store.
 internal static void store⁔(/*this*/ ж<atomicScavChunkData> Ꮡsc, scavChunkData ssc) {
-    Ꮡsc.Ꮡvalue.Store(ssc.pack());
+    var evalᴛ1 = ssc.pack();
+    Ꮡsc.Ꮡvalue.Store(evalᴛ1);
 }
 
 // scavChunkData tracks information about a palloc chunk for

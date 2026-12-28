@@ -1275,7 +1275,8 @@ internal static (handshakeMessage, error) unmarshalHandshakeMessage⁔(/*this*/ 
         break;
     }
     default: {
-        return (default, c.@in.setErrorLocked(Ꮡc.sendAlert(alertUnexpectedMessage)));
+        var evalᴛ1 = Ꮡc.sendAlert(alertUnexpectedMessage);
+        return (default, c.@in.setErrorLocked(evalᴛ1));
     }}
 
     // The handshake message unmarshalers
@@ -1284,7 +1285,8 @@ internal static (handshakeMessage, error) unmarshalHandshakeMessage⁔(/*this*/ 
     data = appendꓸꓸꓸ(slice<byte>(default), data);
 
     if (!m.unmarshal(data)) {
-        return (default, c.@in.setErrorLocked(Ꮡc.sendAlert(alertDecodeError)));
+        var evalᴛ2 = Ꮡc.sendAlert(alertDecodeError);
+        return (default, c.@in.setErrorLocked(evalᴛ2));
     }
 
     if (transcript != nil) {

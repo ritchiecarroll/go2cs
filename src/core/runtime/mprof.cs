@@ -518,7 +518,8 @@ internal static int64 start⁔(/*this*/ ref mLockProfile prof) {
 
 internal static void end⁔(/*this*/ ж<mLockProfile> Ꮡprof, int64 start) {
     if (start != 0) {
-        Ꮡprof.ᏑwaitTime.Add((nanotime() - start) * (int64)gTrackingPeriod);
+        var evalᴛ1 = nanotime();
+        Ꮡprof.ᏑwaitTime.Add((evalᴛ1 - start) * (int64)gTrackingPeriod);
     }
 }
 

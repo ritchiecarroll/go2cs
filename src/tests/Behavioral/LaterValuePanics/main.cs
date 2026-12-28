@@ -482,6 +482,7 @@ internal static void main() {
         (mʗ4[0], xʗ24[1]) = (1, xʗ24[nine]);
     });
     fmt.Println(m, x, c);
+    receivers();
 }
 
 } // end main_package

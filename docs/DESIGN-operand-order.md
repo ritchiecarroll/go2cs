@@ -101,6 +101,15 @@ difference is unobservable. That is the owner's rule for this class (2026-10-16)
 observe. It is also what keeps the footprint narrow. The common statement `x := f(a, g(b))` over plain locals is
 untouched.
 
+**A receiver that can panic counts as a read too**, though no call writes it. gc finds the receiver of `w.part.m(f())`,
+the address in `use(&w.part, f())` and the receiver of the method value in `use(w.part.m, f())` after the statement's
+calls, and panics there where `w` is nil or an index is out of range. So `f` moves ahead (`receiverPathCanPanic`,
+`addressCanPanic`, `methodValueBindsLate` in `src/go2cs/nilReceiverOrder.go`). It does not move where
+the pointer cannot be nil: nothing assigns the variable after its declaration, and it was declared as `&T{...}` or
+`new(T)`, or a statement that always runs before this one went through it (`pointerCanBeNil`). A receiver that is itself a
+call, an assertion or a literal runs at its place, ahead of the arguments. The func value `w.f` of a call `w.f(g())` is not
+a receiver: it stays ahead of its arguments.
+
 ## What is never moved
 
 - The right operand of `&&` or `||` on its own: it runs only after the left one. An `&&` or `||` that holds a

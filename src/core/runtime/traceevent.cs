@@ -77,9 +77,10 @@ internal static traceArg stack⁔(/*this*/ traceLocker tl, nint skip) {
 // passed to write.
 internal static traceArg startPC⁔(/*this*/ traceLocker tl, uintptr pc) {
     // +PCQuantum because makeTraceFrame expects return PCs and subtracts PCQuantum.
+    var evalᴛ1 = startPCForTrace(pc);
     return (traceArg)Ꮡtrace.at(traceᴛ1.ᏑstackTab, (ulong)(tl.gen % 2)).put(slice<uintptr>([
         logicalStackSentinel,
-        startPCForTrace(pc) + (uintptr)sys.PCQuantum
+        evalᴛ1 + (uintptr)sys.PCQuantum
     ]));
 }
 

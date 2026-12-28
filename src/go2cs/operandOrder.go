@@ -396,6 +396,10 @@ func (w *operandOrderWalk) walk(expr ast.Expr) {
 				w.walk(literal)
 			} else {
 				w.walkStore(e.X)
+
+				if v.addressCanPanic(e.X) {
+					w.record(e, operandOrderRead)
+				}
 			}
 		default:
 			w.walk(e.X)
@@ -438,7 +442,7 @@ func (w *operandOrderWalk) walk(expr ast.Expr) {
 		// field, an element) is read as gc reads any other operand, after the statement's calls: its reads stand outside
 		// the unit, so a later call that can write the receiver moves ahead of the copy, `use3(0, c.Get, c.Inc())`
 		// binds the incremented c.
-		if selector, isSelector := e.(*ast.SelectorExpr); isSelector && w.copies[selector] {
+		if selector, isSelector := e.(*ast.SelectorExpr); isSelector && w.copies[selector] && !v.methodValueBindsLate(selector) {
 			first := len(w.events)
 			w.walkUnit(selector, operandOrderEarly, nil, selector.X)
 			receiver := w.events[first : len(w.events)-1]
@@ -468,6 +472,20 @@ func (w *operandOrderWalk) walk(expr ast.Expr) {
 			return
 		}
 
+		// The address that a pointer method's value binds, and the value that a value method's copies from what a call
+		// returns, gc finds after the statement's calls.
+		if selector, isSelector := e.(*ast.SelectorExpr); isSelector && v.methodValueBindsLate(selector) {
+			if v.operandReceiverAddressed(selector) {
+				w.walkStore(selector.X)
+			} else {
+				w.walk(selector.X)
+			}
+
+			w.record(selector, operandOrderRead)
+			w.events[len(w.events)-1].receiverRead = true
+			return
+		}
+
 		// A method value that binds its receiver without a copy, an interface or a pointer (`i.Get`, `p.Get`), reads
 		// that receiver as gc reads any other operand, after the statement's calls; the delegate binds it where C#
 		// evaluates it, so a later call that can write it moves ahead: `use3(0, i.Get, reset())` binds the new i.
@@ -479,7 +497,7 @@ func (w *operandOrderWalk) walk(expr ast.Expr) {
 					if methodValueCopiesPointee(selection, recvType) {
 						w.record(selector.X, operandOrderRead)
 						w.events[len(w.events)-1].receiverRead = true
-					} else if w.v.operandIsMutable(selector.X) {
+					} else if types.IsInterface(recvType) || w.v.operandIsMutable(selector.X) {
 						w.record(selector.X, operandOrderRead)
 						w.events[len(w.events)-1].receiverRead = true
 					}
@@ -537,15 +555,29 @@ func (w *operandOrderWalk) walk(expr ast.Expr) {
 				operands = append([]ast.Expr{e.Fun}, operands...)
 				targets = append([]types.Type{nil}, targets...)
 			} else if selector, ok := ast.Unparen(e.Fun).(*ast.SelectorExpr); ok && !v.isPackageQualifier(selector.X) {
+				// gc finds the receiver after the calls among the arguments, and panics there.
+				findsLate := v.receiverPathCanPanic(selector) &&
+					slices.ContainsFunc(e.Args, func(arg ast.Expr) bool { return operandHoldsCall(v, arg) })
+
 				if v.operandReceiverAddressed(selector) {
 					// A pointer method called on a value takes the value's address, which reads nothing a call can
 					// change: only what locates the value (an index, a pointer) is evaluated, as for an assignment.
 					w.stack = append(w.stack, e)
 					w.walkStore(selector.X)
 					w.stack = w.stack[:len(w.stack)-1]
-				} else {
+				} else if !findsLate {
 					operands = append([]ast.Expr{selector.X}, operands...)
 					targets = append([]types.Type{nil}, targets...)
+				} else {
+					w.stack = append(w.stack, e)
+					w.walk(selector.X)
+					w.stack = w.stack[:len(w.stack)-1]
+				}
+
+				if findsLate {
+					w.stack = append(w.stack, e)
+					w.record(selector.X, operandOrderRead)
+					w.stack = w.stack[:len(w.stack)-1]
 				}
 			} else if _, isIdent := ast.Unparen(e.Fun).(*ast.Ident); !isIdent {
 				operands = append([]ast.Expr{e.Fun}, operands...)
@@ -694,6 +726,9 @@ func (w *operandOrderWalk) walkStore(expr ast.Expr) {
 		} else if !w.v.isPackageQualifier(e.X) {
 			w.walkStore(e.X)
 		}
+	case *ast.CallExpr, *ast.TypeAssertExpr, *ast.CompositeLit, *ast.UnaryExpr:
+		// No place but a value: mk().m(f()) reaches m through a pointer that mk's result embeds, and mk runs first.
+		w.walk(e)
 	}
 }
 
@@ -1365,7 +1400,11 @@ func (v *Visitor) operandOrderPlan(stores []ast.Expr, readStores bool, exprs []a
 		opened := walkAll(&operandOrderWalk{v: v, spreads: sources, copies: copies})
 
 		if hoists, ok := v.spreadOrderPlan(opened, sources, stores, exprs); ok {
-			return hoists
+			if copyHoldsHoist(copies, hoists) {
+				return nil
+			}
+
+			return v.orderWithinHoists(hoists)
 		}
 	}
 
@@ -1441,7 +1480,27 @@ func (v *Visitor) operandOrderPlan(stores []ast.Expr, readStores bool, exprs []a
 		return nil
 	}
 
+	if copyHoldsHoist(copies, hoists) {
+		return nil
+	}
+
 	return hoists
+}
+
+// copyHoldsHoist reports whether the one call that moves is in a method value's receiver. The receiver's copy is declared
+// ahead of the statement and runs that call, which needs no temp of its own.
+func copyHoldsHoist(copies map[ast.Expr]bool, hoists []ast.Expr) bool {
+	if len(hoists) != 1 {
+		return false
+	}
+
+	for copied := range copies {
+		if copied.Pos() <= hoists[0].Pos() && hoists[0].End() <= copied.End() {
+			return true
+		}
+	}
+
+	return false
 }
 
 // spreadOrderPlan is operandOrderPlan's spread trigger over a walk that opened the ordered units holding a spread
@@ -2534,4 +2593,27 @@ func methodValueCopiesPointee(selection *types.Selection, recvType types.Type) b
 	}
 
 	return !isPointerUnderlying(signature.Recv().Type())
+}
+
+// orderWithinHoists returns hoists with what a read inside each of them moves, ahead of it: `w.part.v(f())` that moves as a
+// whole still runs f before it reads w.
+func (v *Visitor) orderWithinHoists(hoists []ast.Expr) (ordered []ast.Expr) {
+	for _, hoist := range hoists {
+		within := v.operandOrderPlan(nil, false, []ast.Expr{hoist}, true)
+
+		if !slices.ContainsFunc(within, func(inner ast.Expr) bool {
+			_, isTuple := v.getExprType(inner).(*types.Tuple)
+			return isTuple || inner == hoist
+		}) {
+			for _, inner := range within {
+				if !slices.Contains(ordered, inner) {
+					ordered = append(ordered, inner)
+				}
+			}
+		}
+
+		ordered = append(ordered, hoist)
+	}
+
+	return ordered
 }

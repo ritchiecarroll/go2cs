@@ -2373,7 +2373,7 @@ way; only the `:=` local's dynamic type differs, so the symptom needs the local 
 
 **Symptom.** A call through a func variable, a func field or an element has an argument whose call assigns that same
 variable, as in `h.f(h.reset())` where `reset` sets `h.f`. Go calls the new function; the converted program calls the
-old one.
+old one. With a nil `h`, Go calls `g` of `h.f(g())` and then panics; the converted program panics before the call.
 
 **Cause.** gc reads a func value that runs no call itself after the arguments, and C# reads it before them. Moving the
 arguments ahead of every call through a func field would make common code harder to read for a shape that is very rare.
@@ -8436,6 +8436,34 @@ release use two statements, `v := x[9]` and then `n = 2`.
      #a-multiple-assignment-that-panics-can-leave-other-values-than-in-go, whose first and third forms stay; the measurements
      of 2026-12-22 and 12-23 in that entry's comment are of this form too. A program of 203 lines beside go run at 1.26.12 on
      linux/amd64: 45 lines differ with the converter of 41428c7ddc and 47 with 1.26.11.1, 0 with the cure. Guard: behavioral row LaterValuePanics. -->
+
+## <a id="a-method-call-through-a-nil-pointer-panics-before-its-arguments-run"></a>With go2cs 1.26.12.2 or earlier, a method call through a nil pointer panics before its arguments run {#a-method-call-through-a-nil-pointer-panics-before-its-arguments-run}
+
+**Symptom.** `w.part.m(f())`, with `w` a nil pointer to a struct whose field `part` has the pointer method `m`, panics in Go
+after it has called `f`. The converted program panicked before the call, so what `f` does was missing: a line it prints, a
+counter it raises, a lock it frees. Nothing reported it, since the panic itself is the same. It was so for
+
+- a promoted method, `w.m(f())`, and an element past the end, `s[k].m(f())`;
+- the same calls behind `defer` and `go`, and there also a call through a nil interface, `defer i.m(f())`;
+- a method value or an address beside a call, `use(w.part.m, f())`, `use(i.m, f())`, `use(&w.part, f())` and
+  `g, x := w.m, f()`.
+
+A method that takes a value and not a pointer was right in most places. It was wrong where `w` is a parameter and the method
+is promoted, `w.v(f())`, and where a call returns the nil pointer, `defer mk().v(f())` and `use(mk().v, f())`. `i.m(f())` on its own, a call of a nil func in a variable and a call in which nothing panics were right.
+
+**Cause.** Go's compiler runs the calls among the arguments first and then finds the receiver. C# finds the receiver first.
+
+**Fixed in the release after 1.26.12.2**: where finding the receiver can panic, the calls run ahead of it. On an older
+release make the call its own statement, `x := f()` and then `w.part.m(x)`. A func that is a field, `w.f(g())`, still
+panics before `g` runs where `w` is nil: it is read first, as in
+[A func variable called with arguments that replace it](#a-func-value-replaced-by-its-own-arguments).
+<!-- 2026-12-27 (P5, claude/p5-i33-nil-receiver-arguments), part of issue 76. Found while that issue was cured; ordered by COORD.
+     Measured beside go run at 1.26.12 on linux/amd64: 47 of the 300 lines of behavioral row LaterValuePanics differ with the
+     converter of 421b23c16f merged with b157b98131, 0 with the cure. 4,200 random statements over nil and non-nil receivers:
+     about 1 in 8 differed, 9 of all do now (read with claude/p5-i43-optimized-read and the cure for a stored method of a nil
+     pointer in the same tree). 2 of the 9 call a func field, in 5 two operands panic and C# meets the other one first, and 2
+     have a method value in the left side of an &&.
+     Guard: behavioral row LaterValuePanics, receivers.go. -->
 
 ## <a id="a-blank-target-in-the-header-of-a-for"></a>With go2cs 1.26.12.2 or earlier, a blank target in the header of a `for` does not compile {#a-blank-target-in-the-header-of-a-for}
 

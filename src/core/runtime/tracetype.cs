@@ -32,7 +32,8 @@ internal static uint64 put⁔(/*this*/ ж<traceTypeTable> Ꮡt, ж<abi.Type> Ꮡ
         return 0;
     }
     // Insert the pointer to the type itself.
-    var (id, _) = Ꮡt.Ꮡtab.put(noescape(@unsafe.Pointer.FromBox(Ꮡ(typ))), goarch.PtrSize);
+    var evalᴛ1 = noescape(@unsafe.Pointer.FromBox(Ꮡ(typ)));
+    var (id, _) = Ꮡt.Ꮡtab.put(evalᴛ1, goarch.PtrSize);
     System.GC.KeepAlive(Ꮡtyp);
     return id;
 }
