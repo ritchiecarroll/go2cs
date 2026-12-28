@@ -127,6 +127,11 @@ public class ImplicitConvGenerator : ISourceGenerator
             bool indirect = bool.Parse(arguments.FirstOrDefault(arg => arg.name.Equals("Indirect")).value?.Trim() ?? "false");
             string? valueType = arguments.FirstOrDefault(arg => arg.name.Equals("ValueType")).value?.Trim();
 
+            // A record can name one type in two spellings (`GoImplicitConv<Lit_V, chk.Lit_V>`, in a recompiled test suite that
+            // writes out an unnamed struct its package has lifted). A type needs no conversion to itself (CS0555).
+            if (SymbolEqualityComparer.Default.Equals(sourceType, targetType))
+                continue;
+
             List<(string typeName, string memberName)> structMembers;
             bool foreignStructTarget = false;
             string? genericHost = null;
@@ -415,8 +420,16 @@ public class ImplicitConvGenerator : ISourceGenerator
             // A FOREIGN side is told apart by its qualified name, the spelling the operator declares it by: two
             // packages may each declare a `Pitch`, and by simple name the second one's record read as a repeat of
             // the first, so its cast had no operator (CS0030).
-            string sourceKey = (inverted ? lhTypeNameOverride : rhTypeNameOverride) ?? sourceTypeName;
-            string targetKey = (inverted ? rhTypeNameOverride : lhTypeNameOverride) ?? targetTypeName;
+            // So is a type of another package's class in this assembly (a recompiled test suite has two).
+            string sourceKey = (inverted ? lhTypeNameOverride : rhTypeNameOverride) ?? NameInClass(sourceType, sourceTypeName);
+            string targetKey = (inverted ? rhTypeNameOverride : lhTypeNameOverride) ?? NameInClass(targetType, targetTypeName);
+
+            string NameInClass(ITypeSymbol type, string name) =>
+                IsPackageClassHere(type.ContainingType) && type.ContainingType!.Name != packageClassName ? $"{type.ContainingType.Name}.{name}" : name;
+
+            bool IsPackageClassHere(INamedTypeSymbol? holder) =>
+                holder is not null && holder.Name.EndsWith(PackageSuffix, StringComparison.Ordinal) &&
+                SymbolEqualityComparer.Default.Equals(holder.ContainingAssembly, context.Compilation.Assembly);
 
             if (!emittedConversions.Add($"{sourceKey}->{targetKey}|{inverted}"))
                 continue;
@@ -434,21 +447,27 @@ public class ImplicitConvGenerator : ISourceGenerator
                 ITypeSymbol hostType = hostIsTarget ? targetType : sourceType;
                 INamedTypeSymbol? hostHolder = hostType.ContainingType;
 
-                if (IsCgoPseudoPackageClass(hostHolder))
+                // Another package's class of this assembly hosts its own type too: the recompiled chk_package.Named, whose
+                // conversion to the test package's Named the test package records.
+                if (IsCgoPseudoPackageClass(hostHolder) || IsPackageClassHere(hostHolder) && hostHolder!.Name != packageClassName)
                 {
                     packageName = hostHolder!.Name[..^PackageSuffix.Length];
                     hostTypeNameOverride = EscapeCsRefusedTypeName(hostType.GetFullTypeName());
                 }
 
+                // The same holds for a type of another package's class in this assembly: a recompiled test suite holds
+                // chk_package and chk_test_package in one, and `partial struct mine { operator mine(Named src) }` did not
+                // find chk_package's Named (CS0246; issue 118).
                 // A name an earlier arm already qualified (a foreign target's display string) is left as it is.
-                string CgoName(ITypeSymbol type, string name) =>
-                    IsCgoPseudoPackageClass(type.ContainingType) && !SymbolEqualityComparer.Default.Equals(type.ContainingType, hostHolder) && !name.Contains('.')
+                string NameInHost(ITypeSymbol type, string name) =>
+                    (IsCgoPseudoPackageClass(type.ContainingType) || IsPackageClassHere(type.ContainingType)) &&
+                    !SymbolEqualityComparer.Default.Equals(type.ContainingType, hostHolder) && !name.Contains('.')
                         ? $"{type.ContainingType!.Name}.{name}"
                         : name;
 
                 (ITypeSymbol lhType, string lhName) = inverted ? (sourceType, sourceTypeName) : (targetType, targetTypeName);
                 (ITypeSymbol rhType, string rhName) = inverted ? (targetType, targetTypeName) : (sourceType, sourceTypeName);
-                string lhQualified = CgoName(lhType, lhName), rhQualified = CgoName(rhType, rhName);
+                string lhQualified = NameInHost(lhType, lhName), rhQualified = NameInHost(rhType, rhName);
 
                 if (lhQualified != lhName && lhTypeNameOverride is null)
                 {

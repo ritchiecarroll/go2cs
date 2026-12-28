@@ -118,8 +118,7 @@ internal static (ж<ж<node>> pos, ж<node> parent) locate⁔(/*this*/ ж<tree> 
     ж<node> parent = default;
     ref var t = ref Ꮡt.DerefOrNull();
 
-    pos = Ꮡt.Ꮡroot;
-    var x = t.root;
+    (pos, var x) = (Ꮡt.Ꮡroot, t.root);
     while (x != nil) {
         nint sign = compareKey(k, x.key);
         if (sign < 0) {
@@ -155,7 +154,7 @@ internal static iter.Seq<ж<File>> all⁔(/*this*/ ж<tree> Ꮡt) {
             } else {
                 // deleted
                 var (ᴛ1, ᴛ2) = Ꮡt.locate(x.key);
-                x = Ꮡt.Value.nextAfter(ᴛ1, ᴛ2);
+                x = Ꮡt.nextAfter(ᴛ1, ᴛ2);
             }
         }
     };

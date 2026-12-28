@@ -14,6 +14,7 @@ import (
 	"go/token"
 	"go/types"
 	"slices"
+	"strconv"
 	"strings"
 )
 
@@ -38,7 +39,9 @@ import (
 // unread in the else branch) and a `!ok || x` guard with v unread in the body (maps.Equal).
 //
 // A CONCRETE instantiation (`var c Cell[[2]int]`, outside any generic) has no type parameter to test at run time and
-// is warned at conversion instead (reportArrayTypeArgStructs, GO2CS2019).
+// is warned at conversion instead (reportArrayTypeArgStructs, GO2CS2019). And where a program instantiates a type or a function
+// whose code builds such a zero, `Queue[[2]int]` with `var zero T` in Pop, the same code says so at the instantiation, before the
+// program runs and panics (unsizedZeroUse.go).
 
 // unsizedZeroMaxParams is the most type parameters golib's builtin.GoZero and @new overloads test beside the zero type.
 const unsizedZeroMaxParams = 3
@@ -52,7 +55,7 @@ func (v *Visitor) unsizedZeroParams(t types.Type) (params []*types.TypeParam, is
 	}
 
 	if typeParam, ok := types.Unalias(t).(*types.TypeParam); ok {
-		if v.arrayDimsCompanionFor(typeParam) != "" || !typeParamMayBeUnnamedArray(typeParam) {
+		if v.arrayDimsCompanionFor(typeParam) != "" || !typeParamMayBeUnnamedArray(typeParam) || typeParamArrayCore(typeParam) != nil {
 			return nil, true
 		}
 
@@ -77,7 +80,7 @@ func unsizedParamsHeld(t types.Type) (params []*types.TypeParam) {
 		t = types.Unalias(t)
 
 		if typeParam, ok := t.(*types.TypeParam); ok {
-			if typeParamMayBeUnnamedArray(typeParam) && !slices.Contains(params, typeParam) {
+			if typeParamMayBeUnnamedArray(typeParam) && typeParamArrayCore(typeParam) == nil && !slices.Contains(params, typeParam) {
 				params = append(params, typeParam)
 			}
 
@@ -192,12 +195,22 @@ func (v *Visitor) unsizedStructZero(t types.Type) string {
 		return fmt.Sprintf("builtin.GoZero<%s>()", typeArgs)
 	}
 
+	// No array can be the type argument, `Cell[T]` with T under a constraint that has a method, but a struct that holds one can:
+	// its zero is built, which `default` is not.
+	if _, isStruct := t.Underlying().(*types.Struct); isStruct && typeArgMayHoldArray(t, 0) {
+		return fmt.Sprintf("golib.GoTypeArgZero.Of<%s>()", v.getCSharpTypeName(t))
+	}
+
 	return ""
 }
 
 // unsizedStructNew renders `new(t)` of a struct that holds a type parameter by value as @new<t, T1, ...>(), or "" when
 // t is no such struct.
 func (v *Visitor) unsizedStructNew(t types.Type) string {
+	if zero := v.arrayCoreZero(t); zero != "" {
+		return fmt.Sprintf("%s(%s)", AddressPrefix, zero)
+	}
+
 	if _, isParam := types.Unalias(t).(*types.TypeParam); isParam {
 		return ""
 	}
@@ -530,11 +543,16 @@ func (v *Visitor) reportArrayTypeArgStructs(file *ast.File) {
 				continue
 			}
 
+			// A constraint that states the array type states its length, and the field starts from it (arrayCoreZero).
+			if typeParamArrayCore(typeParams.At(i)) != nil {
+				continue
+			}
+
 			sites = append(sites, site{ident.Pos(), fmt.Sprintf(
 				"%s holds its type parameter %s by value, and the type argument %s is an array: the zero value of %s[...] "+
 					"(a var, new, make, a map miss, a literal that leaves the field out) holds a length-0 array, because C# keeps "+
-					"an array's length in the value and not in its type; give the field a value, or use a pointer or slice type argument",
-				origin.Obj().Name(), typeParams.At(i).Obj().Name(), types.TypeString(arg, nil), origin.Obj().Name())})
+					"an array's length in the value and not in its type; %s, or give the field a value",
+				origin.Obj().Name(), typeParams.At(i).Obj().Name(), types.TypeString(arg, nil), origin.Obj().Name(), arrayTypeArgWayRound(types.TypeString(arg, nil)))})
 
 			break
 		}
@@ -581,4 +599,148 @@ func typeHoldsTypeParam(t types.Type, typeParam *types.TypeParam) bool {
 	}
 
 	return holds(t)
+}
+
+// arrayCoreZero renders the zero value of a type parameter whose constraint states one array type, `[T ~[4]byte]` or
+// `[T [4]byte]`, or "" for any other type. The length its type argument's C# type does not carry is the constraint's, so the
+// zero is golib's ArrayZero, which leaves a defined array type its own. A parameter that an array-dims companion
+// serves keeps that one, which gives the same value.
+//
+// A struct that holds such a parameter by value builds it in a field initializer, which its parameterless constructor runs.
+// A struct written inside a function, or unnamed, has none: one C# struct can serve functions with different constraints. Its
+// zero names the fields where it is made, `new f_loc<T>(v: ...)`.
+func (v *Visitor) arrayCoreZero(t types.Type) string {
+	if core := typeArgArrayCore(t); core != nil {
+		if v.arrayDimsCompanionFor(t) != "" {
+			return ""
+		}
+
+		return fmt.Sprintf("builtin.ArrayZero<%s, %s>(%s)", v.getCSharpTypeName(t), v.getCSharpTypeName(core.Elem()),
+			v.arrayZeroValueArgs(strconv.FormatInt(core.Len(), 10), core))
+	}
+
+	if t == nil || hasFieldInitializers(t) {
+		return ""
+	}
+
+	structType, isStruct := t.Underlying().(*types.Struct)
+
+	if !isStruct || !holdsArrayCore(t, 0) {
+		return ""
+	}
+
+	var zeros []string
+
+	for i := range structType.NumFields() {
+		field := structType.Field(i)
+
+		if field.Name() == "_" {
+			continue
+		}
+
+		zero := v.arrayCoreFieldZero(field.Type())
+
+		// The constructor builds the zero of a field that names no type parameter.
+		if zero == "" {
+			continue
+		}
+
+		zeros = append(zeros, fmt.Sprintf("%s: %s", structFieldParameterName(field.Name(), getCoreSanitizedIdentifier(field.Name()), t), zero))
+	}
+
+	return fmt.Sprintf("new %s(%s)", v.getCSharpTypeName(t), strings.Join(zeros, ", "))
+}
+
+// arrayCoreFieldZero renders the zero of a field of a struct whose zero arrayCoreZero writes out, or "" where the field's type
+// holds no type parameter by value. A parameter that an array can be, and whose length nothing states, is refused by name
+// there as anywhere (typeParamZero).
+func (v *Visitor) arrayCoreFieldZero(t types.Type) string {
+	if array, isArray := types.Unalias(t).(*types.Array); isArray {
+		if params, _ := v.unsizedZeroParams(array.Elem()); len(params) == 0 && !holdsArrayCore(array.Elem(), 0) {
+			return ""
+		}
+
+		return fmt.Sprintf("new(%s)", v.arrayZeroValueArgs(strconv.FormatInt(array.Len(), 10), array))
+	}
+
+	if zero := v.typeParamZero(t); zero != "" || !holdsArrayCore(t, 0) {
+		return zero
+	}
+
+	return "new()"
+}
+
+// constructedStructZero renders the zero of a struct whose constructor builds it. One that holds both a type parameter
+// arrayCoreZero sizes and one that nothing does, `pair[A, B]` with A ~[2]int and B any, has the second tested by golib, since
+// its constructor alone would leave it short.
+func (v *Visitor) constructedStructZero(t types.Type) string {
+	if startsFromArrayCore(t) {
+		if zero := v.unsizedStructZero(t); zero != "" {
+			return zero
+		}
+	}
+
+	return "new()"
+}
+
+// fieldStartValue renders the initializer of a struct's field that `default` would leave short of its Go type, or "": a
+// directional channel's nil, and the zeros of a type parameter whose constraint states an array type, which start as
+// `x [4]byte` does. A lifted struct's zero names the latter where it is made (arrayCoreZero).
+func (v *Visitor) fieldStartValue(t types.Type, lifted bool) string {
+	if zero := v.arrayCoreZero(t); zero != "" && !lifted {
+		return zero
+	}
+
+	return v.chanDirNilValue(t)
+}
+
+// startsFromArrayCore reports whether t is a package-level struct with a field that fieldStartValue gives such zeros, at any
+// depth: `new()` runs the initializers, and `default` does not.
+func startsFromArrayCore(t types.Type) bool {
+	return t != nil && hasFieldInitializers(t) && holdsArrayCore(t, 0)
+}
+
+// typeArgArrayCore returns the array type that t, a type parameter, stands for by its constraint, or nil.
+func typeArgArrayCore(t types.Type) *types.Array {
+	if t == nil {
+		return nil
+	}
+
+	if typeParam, isParam := types.Unalias(t).(*types.TypeParam); isParam {
+		return typeParamArrayCore(typeParam)
+	}
+
+	return nil
+}
+
+// holdsArrayCore reports whether t is a type parameter with an array core, or holds one by value.
+func holdsArrayCore(t types.Type, depth int) bool {
+	if typeArgArrayCore(t) != nil {
+		return true
+	}
+
+	if _, isParam := types.Unalias(t).(*types.TypeParam); isParam || depth > 32 {
+		return false
+	}
+
+	switch underlying := t.Underlying().(type) {
+	case *types.Array:
+		return holdsArrayCore(underlying.Elem(), depth+1)
+	case *types.Struct:
+		for i := range underlying.NumFields() {
+			if underlying.Field(i).Name() != "_" && holdsArrayCore(underlying.Field(i).Type(), depth+1) {
+				return true
+			}
+		}
+	}
+
+	return false
+}
+
+// hasFieldInitializers reports whether t is a struct declared at package level, whose fields start from initializers in its own
+// C# declaration, with the constraints of its own type parameters.
+func hasFieldInitializers(t types.Type) bool {
+	named, isNamed := types.Unalias(t).(*types.Named)
+
+	return isNamed && named.Obj().Pkg() != nil && named.Obj().Parent() == named.Obj().Pkg().Scope()
 }

@@ -176,8 +176,18 @@ public static class GeneratedPartials
         key[0] = null;
 
         return method.ContainingType.GetMembers(method.Name).OfType<IMethodSymbol>()
-            .Any(candidate => !SymbolEqualityComparer.Default.Equals(candidate, method) && candidate.IsExtensionMethod && KeyMatches(candidate, key));
+            .Any(candidate => !SymbolEqualityComparer.Default.Equals(candidate, method) && HasReceiver(candidate) && KeyMatches(candidate, key));
     }
+
+    /// <summary>
+    /// The suffix that ends a Go method's BODY in its package class (the converter's GlyphMethodSuffix, U+2054): the body is
+    /// a plain static <c>&lt;Name&gt;⁔(/*this*/ recv, …)</c> and the Go-named extension method is a forwarder to it.
+    /// </summary>
+    internal const string MethodBodySuffix = "\u2054";
+
+    // Whether the first parameter is a Go method's receiver: an extension method's, or its body's.
+    private static bool HasReceiver(IMethodSymbol method) =>
+        method.IsExtensionMethod || method.Name.EndsWith(MethodBodySuffix, System.StringComparison.Ordinal);
 
     /// <summary>
     /// Whether RecvGenerator adds a <c>ж&lt;T&gt;</c> overload beside <paramref name="method"/>, by its own rule: a pointer

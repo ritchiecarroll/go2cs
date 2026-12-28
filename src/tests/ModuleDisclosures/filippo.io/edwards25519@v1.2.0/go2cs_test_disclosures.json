@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "disclosures": [
+    {
+      "name": "TestAllocations",
+      "class": "deferred",
+      "signature": "expected zero allocations, got ",
+      "reason": "want-zero AllocsPerRun assert over a point addition and the encoding of a scalar and a point, the same test as crypto/internal/fips140test's TestEdwards25519Allocations: Go's escape analysis keeps every Point, Scalar and field-element temporary off the heap, while the managed model puts each one on it. The go2cs runtime counter reports 73 allocations per run on linux, an allocation count in Go's own units and a lower bound. Deferred, with no floor: these temporaries do not escape, and planned work removes them; the entry retires only at zero bytes.",
+      "want": "0 allocations per run",
+      "reading": "73 per run on linux -- go1.26.12 against the published go.* 1.26.12.1, Release with tiering off: 7,300 go2cs-runtime object allocations (692,000 bytes) over 100 runs; the standard library's twin of the test reads the same 73 on windows and linux; unit COUNT, a LOWER BOUND",
+      "plan": "docs/phase4/DESIGN-nonescaping-locals.md (REC-B) for the point, scalar and slice temporaries; docs/phase4/DESIGN-array-value-storage.md (REC-A) for the fiat field-element arrays; docs/phase4/DESIGN-zh-box-b-prime.md (B′) for the receiver boxes. No floor. A want-0 entry retires only at ZERO BYTES (testing.cs)."
+    },
+    {
+      "name": "TestMultiScalarMult2NoAllocs",
+      "class": "deferred",
+      "signature": "MultiScalarMult allocated ",
+      "reason": "want-zero AllocsPerRun assert over MultiScalarMult of two scalars and two points: Go's escape analysis keeps the lookup tables, the digit slices and every point and field-element temporary off the heap, while the managed model puts each one on it. The go2cs runtime counter reports 4,112 allocations per run on linux, an allocation count in Go's own units and a lower bound. Deferred, with no floor: these temporaries do not escape, and planned work removes them; the entry retires only at zero bytes.",
+      "want": "0 allocations per run",
+      "reading": "4,112 per run on linux -- go1.26.12 against the published go.* 1.26.12.1, Release with tiering off: 411,200 go2cs-runtime object allocations (32,088,800 bytes) over 100 runs; unit COUNT, a LOWER BOUND",
+      "plan": "docs/phase4/DESIGN-nonescaping-locals.md (REC-B) for the point, scalar and slice temporaries; docs/phase4/DESIGN-array-value-storage.md (REC-A) for the fiat field-element arrays; docs/phase4/DESIGN-zh-box-b-prime.md (B′) for the receiver boxes. No floor. A want-0 entry retires only at ZERO BYTES (testing.cs)."
+    }
+  ]
+}

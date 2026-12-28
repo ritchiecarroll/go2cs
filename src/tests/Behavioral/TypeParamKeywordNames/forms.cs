@@ -79,17 +79,17 @@ internal static (slice<Δout> res, map<Δin, ж<Δout>> m, error err) all<Δin, 
 
 internal static @string kinds<Δobject>(any v) {
     switch (v.type()) {
-    case {} Δx when Δx._<Δobject>(out var x): {
+    case {} Δx when Δx._<Δobject>(out var x, []): {
         x = x.ΔCopy();
         return fmt.Sprintf("object %v"u8, (x).OrTypedNilOf());
     }
-    case slice<Δobject> x: {
+    case {} Δx when Δx._<slice<Δobject>>(out var x, []): {
         return fmt.Sprintf("objects %d"u8, len(x));
     }
-    case {} Δx when Δx._ᶠ<Func<Δobject>>(out var x): {
+    case {} Δx when Δx._ᶠ<Func<Δobject>>(out var x, ""): {
         return fmt.Sprintf("func %v"u8, (x()).OrTypedNilOf());
     }}
-    var (_, ok) = v._<map<@string, Δobject>>(ᐧ); if (ok) {
+    var (_, ok) = v._<map<@string, Δobject>>(ᐧ, []); if (ok) {
         return "map";
     }
     return "other";

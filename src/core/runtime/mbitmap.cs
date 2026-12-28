@@ -743,11 +743,10 @@ internal static uintptr heapSetTypeNoHeader(uintptr x, uintptr dataSize, ж<_typ
 internal static ref readonly @string runtimePointerToHeapTypeˢ => ref runtimePointerToHeapTypeˢᵇ;
 private static readonly @string runtimePointerToHeapTypeˢᵇ = "runtime: pointer to heap type header nil?"u8;
 
-internal static uintptr heapSetTypeSmallHeader(uintptr x, uintptr dataSize, ж<_type> typ, ж<ж<_type>> Ꮡheader, ж<mspan> Ꮡspan) {
-    ref var header = ref Ꮡheader.DerefOrNull();
+internal static uintptr heapSetTypeSmallHeader(uintptr x, uintptr dataSize, ж<_type> typ, ж<ж<_type>> header, ж<mspan> Ꮡspan) {
     ref var span = ref Ꮡspan.DerefOrNull();
 
-    if (Ꮡheader == nil) {
+    if (header == nil) {
         // This nil check and throw is almost pointless. Normally we would
         // expect header to never be nil. However, this is called on potentially
         // freshly-allocated virtual memory. As of 2025, the compiler-inserted
@@ -767,9 +766,9 @@ internal static uintptr heapSetTypeSmallHeader(uintptr x, uintptr dataSize, ж<_
         // spanInlineMarkBits.
         @throw(runtimePointerToHeapTypeˢ);
     }
-    header = typ;
+    global::go.golib.HeaderStore.StoreSlot(header, typ);
     if (doubleCheckHeapSetType) {
-        doubleCheckHeapType(x, dataSize, typ, Ꮡheader, Ꮡspan);
+        doubleCheckHeapType(x, dataSize, typ, header, Ꮡspan);
     }
     return span.elemsize;
 }

@@ -102,6 +102,6 @@ public class AtomicPointerOverNilVariableTests
         Assert.ThrowsException<PanicException>(() => atomic.LoadPointer(none));
         Assert.ThrowsException<PanicException>(() => atomic.StorePointer(global::go.ж<global::go.ж<nint>>.NilBox, global::go.ж<nint>.NilBox));
         Assert.ThrowsException<PanicException>(() => atomic.LoadPointer(global::go.ж<global::go.ж<nint>>.NilBox));
-        Assert.IsNull(none.ValueSlot, "a store through a nil address must not reach the process-wide nil box");
+        Assert.ThrowsException<PanicException>(() => none.ValueSlot, "the process-wide nil box gives no slot for a store to reach");
     }
 }

@@ -139,4 +139,7 @@ func main() {
 	fmt.Println("hop on a pointer:", hopped, ptr.val)
 	hopped = val.hop()
 	fmt.Println("hop on a value:", hopped, val.val)
+
+	literalUses()
+	literalCalls()
 }

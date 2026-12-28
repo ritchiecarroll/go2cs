@@ -2,8 +2,8 @@
 // embedded in a struct on that struct and writes each member as a PUBLIC method of it, so every type in those
 // signatures must be public: x/net's websocket.Conn embeds the unexported frameHandler, whose HandleFrame takes and
 // returns the unexported frameReader (CS0050, CS0051). Shapes 1-6 are that class (direct, generic, two deep, an
-// unexported member); shapes 2 and 3 are the CONTROLS, methods promoted from an embedded struct, which are not written
-// as public members of the outer struct. Shapes 8 and 9 are a public method's generic type argument and func-typed
+// unexported member); shapes 2 and 3 are methods promoted from an embedded struct, whose types are public too, so that
+// another package can call them (PromotedThroughExportedForeignEmbed). Shapes 8 and 9 are a public method's generic type argument and func-typed
 // parameter (CS0050, CS0051); shape 7 is the control the rule always covered.
 package main
 

@@ -28,18 +28,18 @@ func (v *Visitor) rangePairStores(rangeStmt *ast.RangeStmt, keyStore, valueStore
 // then stores. So `for i, a[i] = range x` stores each value at the index the PREVIOUS iteration left in i, while the
 // emitted loop body stores one target after the other. Storing the value first gives its operands the old key.
 //
-// The order changes only where the value's target can read the key: one of its operands spells the key's target, or
-// runs a call, which may read it. A key target that runs a call itself keeps the written order of the two calls, and a
-// value target inside the key's variable (`for k, k[0] = range m`, k an array) must be stored last, as Go stores it.
+// The order changes only where the value's target can read the key: one of its operands spells the key's target. A clause
+// with a call in a target does not come here: it is an assignment in the body (rangeTargetOrder.go). A value target
+// inside the key's variable (`for k, k[0] = range m`, k an array) must be stored last, as Go stores it.
 //
 // A range over a function is not asked: there the Go compiler itself stores the key, then evaluates the value's target
 // (its rangefunc rewrite makes two statements), as the emitted body does.
 func (v *Visitor) rangeValueStoredFirst(rangeStmt *ast.RangeStmt) bool {
-	if rangeStmt.Key == nil || rangeStmt.Value == nil || v.exprRunsCallOrReceive(rangeStmt.Key) {
+	if rangeStmt.Key == nil || rangeStmt.Value == nil {
 		return false
 	}
 
-	// A blank key is never spelled in an operand, and a call then swaps nothing, since the key has no store.
+	// A blank key is never spelled in an operand.
 	key := types.ExprString(ast.Unparen(rangeStmt.Key))
 	target := ast.Unparen(rangeStmt.Value)
 	var operands []ast.Expr
@@ -73,10 +73,6 @@ func (v *Visitor) rangeValueStoredFirst(rangeStmt *ast.RangeStmt) bool {
 	}
 
 	for _, operand := range operands {
-		if v.exprRunsCallOrReceive(operand) {
-			return true
-		}
-
 		reads := false
 
 		ast.Inspect(operand, func(node ast.Node) bool {

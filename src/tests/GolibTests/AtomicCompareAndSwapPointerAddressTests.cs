@@ -87,7 +87,7 @@ public class AtomicCompareAndSwapPointerAddressTests
         PanicException panic = Assert.ThrowsException<PanicException>(() => atomic.CompareAndSwapPointer(nilAddr, (@unsafe.Pointer)nil, installed));
 
         StringAssert.Contains(panic.Message, "nil pointer dereference");
-        Assert.IsNull(global::go.ж<@unsafe.Pointer>.NilBox.ValueSlot, "the shared nil box's slot still holds nothing");
+        Assert.ThrowsException<PanicException>(() => global::go.ж<@unsafe.Pointer>.NilBox.ValueSlot, "the shared nil box gives no slot, to a swap or to anyone");
     }
 
     // A swap through a POINTER VARIABLE'S word, `CompareAndSwapPointer((*unsafe.Pointer)(unsafe.Pointer(&v)), nil, x)` with

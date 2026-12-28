@@ -741,14 +741,14 @@ namespace go.golib;
     }
 
     /// <summary>
-    /// A NAMED platform bound, not a Go panic: a window over native memory longer than
-    /// <see cref="Array.MaxLength"/> elements, which Go allows. A span cannot express it, so every bulk
-    /// operation over it would have narrowed the length (2^32 + k read k elements, silently).
-    /// Recoverable and named, as <see cref="MakeChanSizeBeyondManagedBuffer"/> is for a channel.
+    /// A NAMED platform bound, not a Go panic: an operation that needs a span over the whole of a slice of native memory
+    /// (a mapped file) longer than <see cref="Array.MaxLength"/> elements. Go does it; no span is that long, and a narrowed
+    /// length would do it to a part, silently (2^32 + k read k elements). Recoverable and named, as
+    /// <see cref="MakeChanSizeBeyondManagedBuffer"/> is for a channel.
     /// </summary>
     public static PanicException NativeSliceBeyondManagedSpan(nint length)
     {
-        return new PanicException($"native-backed slice: length {length} exceeds the {Array.MaxLength}-element window a managed span can address (Go allows it; a platform bound of go2cs)");
+        return new PanicException($"go2cs: a slice of {length} elements over mapped memory was given whole to an operation that takes at most {Array.MaxLength} at once (a platform bound of go2cs; Go has none): give it shorter slices of the memory, one after the other");
     }
 
     /// <summary>
@@ -991,7 +991,10 @@ namespace go.golib;
                 break;
         }
 
-        Type? concrete = target is NilFuncValue nilFunc ? nilFunc.Type : target?.GetType();
+        Type? concrete = target switch { NilFuncValue nilFunc => nilFunc.Type, NamedTypeValue named => named.Type, _ => target?.GetType() };
+
+        // The Go type that the assertion names, where the managed one is only what stores it.
+        asserted = (target as NamedTypeValue)?.Refuted ?? asserted;
         string assertedName = GoReflect.GoTypeName(asserted, dims);
 
         if (asserted.IsInterface || asserted == typeof(object))

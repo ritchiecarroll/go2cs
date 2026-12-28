@@ -1,5 +1,10 @@
 <Project>
 
+  <!-- The target of the converted standard library that a build takes where none is named: this machine's own. The tests and
+       tools beside src/core read GoTargetOS and GoTargetArch in their own project files, so they have it from here, and the
+       library they reference comes to the same one. -->
+  <Import Project="$(MSBuildThisFileDirectory)core/GoHostTarget.props" />
+
   <!--
     The repository-wide TARGET FRAMEWORK, and the one line a .NET hop edits.
 

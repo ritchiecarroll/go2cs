@@ -1,0 +1,15 @@
+using go;
+using static go.builtin;
+using yaml = go.go.yaml.@in.yaml.v3.yaml_package;
+
+var settings = Ꮡ(new map<@string, object>());
+var err = yaml.Unmarshal((slice<byte>)(@string)"""
+    title: Books
+    server:
+      port: 8080
+    """, settings);
+if (err != null) throw new Exception(err.Error());
+
+settings.Value["title"] = (@string)"Films";
+var (text, failure) = yaml.Marshal(settings.Value);
+Console.Write(failure == null ? (@string)text : failure.Error());

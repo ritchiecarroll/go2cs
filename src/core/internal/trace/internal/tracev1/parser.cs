@@ -225,7 +225,7 @@ internal static (Trace, error) parse⁔(/*this*/ ж<parser> Ꮡp) { GoFrame ᒐ 
         var freq = 1e9D / (float64)p.ticksPerSec;
         for (nint i = 0; i < events.Len(); i++) {
             var ev = events.Ptr(i);
-            ev.Ts = (Timestamp)(int64)((float64)(ev.Ts - minTs) * freq);
+            ev.Ts = (Timestamp)trunc<int64>((float64)(ev.Ts - minTs) * freq);
             // Move timers and syscalls to separate fake Ps.
             if (p.timerGoids[ev.G] && ev.Type == EvGoUnblock) {
                 ev.P = TimerP;
@@ -363,8 +363,8 @@ internal static (ж<Event>, bool) Peek⁔(/*this*/ ref Events l) {
 
 internal static Action<Func<ж<Event>, bool>> All⁔(/*this*/ ж<Events> Ꮡl) {
     return [GoFunc("(*Events).All.func1")] (Func<ж<Event>, bool> yield) => {
-        for (nint i = 0; i < Ꮡl.Value.Len(); i++) {
-            var (a, b) = Ꮡl.Value.index(i + Ꮡl.Value.off);
+        for (nint i = 0; i < Ꮡl.Len(); i++) {
+            var (a, b) = Ꮡl.index(i + Ꮡl.Value.off);
             var ptr = Ꮡl.Value.buckets[a].at<Event>(b);
             if (!yield(ptr)) {
                 return;

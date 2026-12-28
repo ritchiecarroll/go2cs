@@ -1,0 +1,97 @@
+// ж.HeaderBoxes.Shared.cs - Gbtc
+// Copyright © 2026 The go2cs Authors. All rights reserved.
+//
+// Use of this source code is governed by an MIT-style license
+// that can be found in the LICENSE file.
+
+using System;
+using System.Reflection;
+
+namespace go.golib;
+
+/// <summary>
+/// The methods of <see cref="InterfaceHeaderBox{TDst}"/> that never use TDst, here so that each is compiled once (GenericSharedCodeTests).
+/// </summary>
+internal static class InterfaceHeaderBox
+{
+    // The struct S of a ж<S> field that is Go's *itab as reflect2 declares it: exactly two unsafe.Pointer fields.
+    internal static Type? ItabOf(Type field)
+    {
+        if (!field.IsGenericType || field.GetGenericTypeDefinition() != typeof(ж<>) ||
+            field.GetGenericArguments()[0] is not { IsValueType: true, IsPrimitive: false, IsEnum: false } itab)
+        {
+            return null;
+        }
+
+        FieldInfo[] words = GoFieldMetadata.InstanceFields(itab);
+
+        return words.Length == 2 && Array.TrueForAll(words, static word => word.FieldType.IsClass && typeof(IUnsafePointer).IsAssignableFrom(word.FieldType)) ? itab : null;
+    }
+
+    // The type descriptor a type word's pointer names. A word read off reflect, `unpackEFace(reflect.TypeOf(x)).data`
+    // (reflect2), carries reflect's *rtype, a reinterpret view of the descriptor: its root is the descriptor itself. A pointer
+    // to a struct of the program's own that cannot alias the descriptor has its number (GoTypeOps.IStorageViews.CarriedView).
+    internal static object DescriptorIn(object pointer)
+    {
+        object root = ReinterpretAliasing.UltimateRoot(pointer);
+
+        // A pointer to a descriptor's first field is a pointer to the descriptor: `struct{ typ *uintptr; ptr unsafe.Pointer }`.
+        while (InterfaceHeaders.SystemTypeOf(root) is null && root is IFirstFieldView { FirstFieldParent: { } parent })
+            root = ReinterpretAliasing.UltimateRoot(parent);
+
+        return root is IGoReflectBox { NativeAddress: var number } && ManagedPointerTokens.IsTaggedToken(number) && ManagedPointerTokens.Resolve(number) is { } named
+            ? ReinterpretAliasing.UltimateRoot(named)
+            : root;
+    }
+
+    internal static bool IsNumber(Type type) => GoReflect.KindOf(type) is >= GoReflect.Int and <= GoReflect.Complex128;
+
+    // The E of a Go pointer type: the type argument of the ж<E> it is or derives from.
+    internal static Type? PointeeOf(Type pointer)
+    {
+        for (Type? type = pointer; type is not null; type = type.BaseType)
+        {
+            if (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(ж<>))
+                return type.GetGenericArguments()[0];
+        }
+
+        return null;
+    }
+
+    // unsafe.Pointer is a box of its number (StringHeaderBox reads it the same way): nil is a null reference or number 0.
+    internal static bool IsNilWord(object? word) => word is null || word is ж<uintptr> number && (number.IsNull || number.Value.Value == 0);
+}
+
+/// <summary>
+/// The part of <see cref="StringHeaderBox{TDst}"/> that never uses TDst, here so that it is compiled once (GenericSharedCodeTests).
+/// </summary>
+internal static class StringHeaderBox
+{
+    // The same window over the same backing: Go's two words, compared as words rather than as bytes.
+    internal static bool SameWindow(@string left, @string right)
+    {
+        return left.SameWindowAs(right);
+    }
+}
+
+/// <summary>
+/// The part of <see cref="HeaderSliceBox{T, TDst}"/> that never uses its types, here so that it is compiled once (GenericSharedCodeTests).
+/// </summary>
+internal static class HeaderSliceBox
+{
+    // A slice's words: its window, and the address where the memory is not an array's.
+    internal static (object? backing, nint low, nint len, nint cap, nuint address) SliceWords(object slice)
+    {
+        (object? backing, nint low, nint len, nint cap) = ((IGoReflectSlice)slice).ReflectDescribe();
+        return (backing, low, len, cap, ((ISliceBacking)slice).NativeBase);
+    }
+
+    internal static (bool nil, bool native, nuint address) WordsOf(object pointer)
+    {
+        IGoReflectBox box = (IGoReflectBox)pointer;
+        return (box.IsNilPointer, box.NativeAddress != 0, box.NativeAddress);
+    }
+
+    internal static Func<nuint, nint, nint, object?, object> RebaseOf(IGoReflectSlice zero) =>
+        (address, len, cap, root) => zero.ReflectOverNativeMemory(address, len, cap, root);
+}

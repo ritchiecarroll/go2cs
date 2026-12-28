@@ -96,16 +96,17 @@ public static partial class GoReflect
     [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("Trimming", "IL2070", Justification = GoTypeRegistry.RegisteredTypeJustification)]
     public static object? CanonicalNilPointer(Type pointerType)
     {
-        pointerType = StorageType(pointerType);
         return s_canonicalNils.GetOrAdd(pointerType, static t =>
         {
-            // Fix W with the M exemption: a ж box at any base-chain depth answers the base's
-            // static NilBox (read off the WALKED ж<T> type, where the static lives — identical to
-            // reading off t itself today, when every box type sits at depth 0). @unsafe.Pointer is
-            // exempt and keeps its NilInstance-probe fall-through: its canonical nil is its own,
-            // never the raw ж<uintptr> box's.
+            // @unsafe.Pointer's canonical nil is its own, never the raw ж<uintptr> box's. It has no NilInstance, so the
+            // probe below answered null for it, and the nil unsafe.Pointer of a slot left reflect as the nil interface.
+            if (typeof(IUnsafePointer).IsAssignableFrom(t))
+                return TypedNilOfExtensions.UnsafePointerNilOf(t);
+
+            // Fix W: a ж box at any base-chain depth answers the base's static NilBox (read off the WALKED ж<T> type,
+            // where the static lives — identical to reading off t itself today, when every box type sits at depth 0).
             // The pointee's operations (trim stage 3c-2b: GoTypeOps, named by compiled code) answer ж<pointee>.NilBox.
-            if (!typeof(IUnsafePointer).IsAssignableFrom(t) && TryBoxPointee(t, out Type? pointee))
+            if (TryBoxPointee(t, out Type? pointee))
                 return GoTypeOps.Of(pointee).NilBox();
 
             // A generated NAMED pointer wrapper exposes its canonical typed nil as NilInstance
@@ -127,7 +128,6 @@ public static partial class GoReflect
     /// </summary>
     public static object? CanonicalNilPointer(Type pointerType, nint[]? arrayDims)
     {
-        pointerType = StorageType(pointerType);
         if (arrayDims is not { Length: > 0 } || typeof(IUnsafePointer).IsAssignableFrom(pointerType) || !TryBoxPointee(pointerType, out Type? pointee))
             return CanonicalNilPointer(pointerType);
         long[] dims = new long[arrayDims.Length];
@@ -214,8 +214,8 @@ public static partial class GoReflect
         if (ifaceType is null || valueType is null)
             return false;
 
-        ifaceType = StorageType(ifaceType);
-        valueType = StorageType(valueType);
+        ifaceType = StoredTypeOf(ifaceType);
+        valueType = StoredTypeOf(valueType);
 
         if (!ifaceType.IsInterface && ifaceType != typeof(object))
             return false;
@@ -356,8 +356,8 @@ public static partial class GoReflect
                                             GoTypeRelation relation = GoTypeRelation.Convertible,
                                             GoChanDir dstChanDir = GoChanDir.Unstamped)
     {
-        dstType = StorageType(dstType);
         marshalled = null;
+        dstType = StoredTypeOf(dstType);
 
         // `any` destination — Go's EMPTY interface holds the value DIRECTLY, and every type is
         // assignable to it. System.Object reports IsInterface false (the same trap KindOf and
@@ -723,7 +723,8 @@ public static partial class GoReflect
     [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("Trimming", "IL2067", Justification = GoTypeRegistry.RegisteredTypeJustification)]
     public static object? ZeroValueOf(Type t, nint[]? arrayDims = null, GoChanDir chanDir = GoChanDir.Unstamped)
     {
-        t = StorageType(t);
+        t = StoredTypeOf(t);
+
         switch (KindOf(t))
         {
             case UnsafePointer when t.IsValueType:
@@ -802,7 +803,6 @@ public static partial class GoReflect
         "package consumer, trim stage 3c-2a).")]
     public static object? DefaultValueOf(Type t)
     {
-        t = StorageType(t);
         return t.IsValueType && Nullable.GetUnderlyingType(t) is null ? RuntimeHelpers.GetUninitializedObject(t) : null;
     }
 
@@ -814,7 +814,6 @@ public static partial class GoReflect
     [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("Trimming", "IL2067", Justification = GoTypeRegistry.RegisteredGenericJustification)]
     public static object MakeSizedArray(Type arrayType, nint[] dims, int level)
     {
-        arrayType = StorageType(arrayType);
         Type? elem = ElementType(arrayType);
 
         if (elem is null)
@@ -919,10 +918,9 @@ public static partial class GoReflect
     /// </summary>
     public static object MakeContainer(Type containerType, nint p1 = 0, nint p2 = -1)
     {
-        containerType = StorageType(containerType);
         // The container type's own static Make, through ISupportMake<T>'s default member (trim stage 3c-2a), asked of a zero
         // value of the type: the member reads nothing of it.
-        return s_containerMakers.GetOrAdd(containerType, static ct =>
+        return s_containerMakers.GetOrAdd(StoredTypeOf(containerType), static ct =>
             uninitializedFace<IGoReflectMake>(ct, nameof(MakeContainer))).ReflectMake(p1, p2);
     }
 
@@ -938,54 +936,13 @@ public static partial class GoReflect
             throw new PanicException($"go2cs: reflect: {operation}: {type} does not implement {typeof(TFace).Name}");
     }
 
-    // -------- the type a value is stored as --------
-
-    private static readonly ConcurrentDictionary<Type, Type> s_storageTypes = new();
-
-    /// <summary>
-    /// The C# type of a variable whose Go type <paramref name="t"/> describes. A defined type over an interface is a
-    /// <c>using</c> alias in C#, and its descriptor names a carrier that no value is ever of, so that reflection can say the
-    /// type's name (<see cref="GoLocalNameAttribute.Underlying"/>). The carrier stands for the interface, also inside a pointer, a
-    /// container or a func type that reflection made from it: a <c>slice&lt;Anyᴅ&gt;</c> describes a <c>slice&lt;object&gt;</c>.
-    /// Any other type is its own.
-    /// </summary>
-    [UnconditionalSuppressMessage("Trimming", "IL2055", Justification = GoTypeRegistry.RegisteredGenericJustification)]
-    [UnconditionalSuppressMessage("AOT", "IL3050", Justification = GoTypeRegistry.AotReflectOnlyJustification)]
-    public static Type StorageType(Type t)
-    {
-        if (!t.IsInterface && !t.IsGenericType)
-            return t;
-
-        return s_storageTypes.GetOrAdd(t, static type =>
-        {
-            if (type.IsInterface && goLocalNameOf(type)?.Underlying is { } underlying)
-                return underlying;
-
-            if (!type.IsGenericType || type.IsGenericTypeDefinition)
-                return type;
-
-            Type[] arguments = type.GetGenericArguments();
-            bool changed = false;
-
-            for (int i = 0; i < arguments.Length; i++)
-            {
-                Type storage = StorageType(arguments[i]);
-                changed |= storage != arguments[i];
-                arguments[i] = storage;
-            }
-
-            return changed ? type.GetGenericTypeDefinition().MakeGenericType(arguments) : type;
-        });
-    }
-
     // -------- pointer-box construction (reflect.New) --------
 
     /// <summary>A fresh heap box <c>ж&lt;T&gt;</c> holding <paramref name="value"/> — <c>reflect.New</c>'s allocation.</summary>
     /// <remarks>Through the pointee's operations (trim stage 3c-2b: GoTypeOps, named by compiled code).</remarks>
     public static object NewPointerBox(Type pointeeType, object? value)
     {
-        pointeeType = StorageType(pointeeType);
-        return GoTypeOps.Of(pointeeType).NewBox(value);
+        return GoTypeOps.Of(StoredTypeOf(pointeeType)).NewBox(value);
     }
 
     /// <summary>
@@ -1001,11 +958,10 @@ public static partial class GoReflect
     /// </remarks>
     public static object NewPointerBox(Type pointeeType, object? value, nint[]? dims, nint[]? keyDims)
     {
-        pointeeType = StorageType(pointeeType);
         if (dims is not { Length: > 0 } && keyDims is not { Length: > 0 })
             return NewPointerBox(pointeeType, value);
 
-        if (GoTypeOps.Of(pointeeType) is not GoTypeOps.IDimsBox ops)
+        if (GoTypeOps.Of(StoredTypeOf(pointeeType)) is not GoTypeOps.IDimsBox ops)
             return NewPointerBox(pointeeType, value);
 
         return ops.NewBoxOfDims(value,
@@ -1138,8 +1094,8 @@ public static partial class GoReflect
     /// </summary>
     public static bool TryConvertTo(object? src, Type dstType, out object? result)
     {
-        dstType = StorageType(dstType);
         result = null;
+        dstType = StoredTypeOf(dstType);
 
         // `any` destination: everything (including nil) passes through unchanged.
         if (dstType == typeof(object))
@@ -1298,7 +1254,9 @@ public static partial class GoReflect
                 return tryWideFloat(src, out double f64) ? f64 : null;
         }
 
-        if (!tryWideInteger(src, out long wide))
+        bool toUnsigned = dstKind is Uint or Uint8 or Uint16 or Uint32 or Uint64 or Uintptr;
+
+        if (!tryWideInteger(src, toUnsigned, out long wide))
             return null;
 
         return dstKind switch
@@ -1318,7 +1276,9 @@ public static partial class GoReflect
         };
     }
 
-    private static bool tryWideInteger(object src, out long wide)
+    // A float converts as Go's reflect does it, cvtFloatInt's int64(f) or cvtFloatUint's uint64(f), and the destination
+    // kind then keeps the low bits.
+    private static bool tryWideInteger(object src, bool toUnsigned, out long wide)
     {
         switch (src)
         {
@@ -1333,10 +1293,12 @@ public static partial class GoReflect
             case sbyte sb: wide = sb; return true;
             case byte bt: wide = bt; return true;
             case uintptr up: wide = unchecked((long)up.Value); return true;
-            case double d: wide = unchecked((long)d); return true;
-            case float f: wide = unchecked((long)f); return true;
+            case double d: wide = truncated(d); return true;
+            case float f: wide = truncated(f); return true;
             default: wide = 0; return false;
         }
+
+        long truncated(double value) => toUnsigned ? unchecked((long)builtin.trunc<ulong>(value)) : builtin.trunc<long>(value);
     }
 
     private static bool tryWideFloat(object src, out double wide)
@@ -1346,7 +1308,7 @@ public static partial class GoReflect
             case double d: wide = d; return true;
             case float f: wide = f; return true;
             default:
-                bool ok = tryWideInteger(src, out long l);
+                bool ok = tryWideInteger(src, false, out long l);
                 wide = l;
                 return ok;
         }

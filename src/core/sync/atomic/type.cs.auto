@@ -27,14 +27,22 @@ partial class atomic_package {
 internal static bool Load⁔(/*this*/ ж<Bool> Ꮡx) { return LoadUint32(Ꮡx.of(Bool.Ꮡv)) != 0; }
 
 // Store atomically stores val into x.
-internal static void Store⁔(/*this*/ ж<Bool> Ꮡx, bool val) { StoreUint32(Ꮡx.of(Bool.Ꮡv), b32(val)); }
+internal static void Store⁔(/*this*/ ж<Bool> Ꮡx, bool val) {
+    var evalᴛ1 = b32(val);
+    StoreUint32(Ꮡx.of(Bool.Ꮡv), evalᴛ1);
+}
 
 // Swap atomically stores new into x and returns the previous value.
-internal static bool /*old*/ Swap⁔(/*this*/ ж<Bool> Ꮡx, bool @new) { return SwapUint32(Ꮡx.of(Bool.Ꮡv), b32(@new)) != 0; }
+internal static bool /*old*/ Swap⁔(/*this*/ ж<Bool> Ꮡx, bool @new) {
+    var evalᴛ1 = b32(@new);
+    return SwapUint32(Ꮡx.of(Bool.Ꮡv), evalᴛ1) != 0;
+}
 
 // CompareAndSwap executes the compare-and-swap operation for the boolean value x.
 internal static bool /*swapped*/ CompareAndSwap⁔(/*this*/ ж<Bool> Ꮡx, bool old, bool @new) {
-    return CompareAndSwapUint32(Ꮡx.of(Bool.Ꮡv), b32(old), b32(@new));
+    var evalᴛ1 = b32(old);
+    var evalᴛ2 = b32(@new);
+    return CompareAndSwapUint32(Ꮡx.of(Bool.Ꮡv), evalᴛ1, evalᴛ2);
 }
 
 // b32 returns a uint32 0 or 1 representing b.

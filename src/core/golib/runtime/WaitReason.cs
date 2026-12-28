@@ -123,8 +123,8 @@ namespace go.golib;
     /// <summary>
     /// "sync.WaitGroup.Wait (durable)" — a bubble member waiting on a WaitGroup its own bubble added to,
     /// new at Go 1.25 (runtime's waitReasonSynctestWaitGroupWait, passed by SemacquireWaitGroup). Declared
-    /// with the runtime map's arm (runtime stubs_impl.cs, mapWaitReason); sync's hand-owned waitgroup.cs
-    /// parks with it.
+    /// with the runtime map's arm (runtime stubs_impl.cs, mapWaitReason); sync's
+    /// runtime_SemacquireWaitGroup parks with it.
     /// </summary>
     SynctestWaitGroupWait
 }

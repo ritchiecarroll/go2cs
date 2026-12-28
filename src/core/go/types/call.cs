@@ -172,9 +172,9 @@ internal static ж<Signature> /*res*/ instantiateSignature⁔(/*this*/ ж<Checke
     var targsʗ1 = targs;
     var xlistʗ1 = xlist;
     check.later([GoFunc("(*Checker).instantiateSignature.func2")] () => {
-        var tparams = Ꮡtyp.Value.TypeParams().list();
+        var tparams = Ꮡtyp.TypeParams().list();
         // check type constraints
-        var (i, err) = Ꮡcheck.verify(pos, tparams, targsʗ1, Ꮡcheck.Value.context()); if (err != nil) {
+        var (i, err) = Ꮡcheck.verify(pos, tparams, targsʗ1, Ꮡcheck.context()); if (err != nil) {
             // best position for error reporting
             token.Pos posΔ1 = pos;
             if (i < len(xlistʗ1)) {

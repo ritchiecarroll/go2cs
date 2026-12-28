@@ -1,0 +1,2 @@
+# module-path	nuget-id	status	source-repo	registered	contact
+golang.org/x/time	nugetgo.golang.org.x.time	community	https://github.com/ritchiecarroll/time-cs	2026-12-26	ritchiecarroll

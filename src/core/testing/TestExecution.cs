@@ -724,6 +724,14 @@ public sealed partial class TestExecution
 
     internal void Wait() => Completion.GetAwaiter().GetResult();
 
+    // testing.(*T).Parallel, where a parallel test stands until the serial tests are done.
+    private static readonly System.Reflection.MethodBase s_parallelWait =
+        typeof(testing_package).GetMethod(nameof(testing_package.Parallel), [typeof(testing_package.T).MakeByRefType()])!;
+
+    // A test's runner stands in testing.(*T).Run, on a channel receive, until the test is done or reaches t.Parallel. A traceback says
+    // so, for the leak checkers that pass over the test framework's own goroutines by it (go.uber.org/goleak's isTestStack).
+    internal static Goroutine.WaitScope WaitInRun() => Goroutine.WaitIn(s_tRunCreator, WaitReason.ChanReceive);
+
     internal void ReleaseParallel() => m_parallelGate.Set();
 
     /// <summary>
@@ -1615,7 +1623,9 @@ public sealed partial class TestExecution
         else
             Interlocked.Exchange(ref m_runningSince, 0);
         ParallelSource.TrySetResult();
-        m_parallelGate.Wait();
+
+        using (Goroutine.WaitIn(s_parallelWait, WaitReason.ChanReceive))
+            m_parallelGate.Wait();
 
         // Released from the serial-phase gate; now compete for a -parallel slot so at most
         // Options.Parallel parallel tests RUN simultaneously (Go's -parallel semantics).
@@ -1754,7 +1764,12 @@ public sealed partial class TestExecution
                     {
                         // The run root is this run's own sandbox, so the stable name cannot meet another process.
                         made = Path.Combine(m_runner.RunRoot, ".tmp", TempDirName(Name));
-                        Directory.CreateDirectory(made);
+
+                        // Go makes this one with os.MkdirTemp: no other user may enter it.
+                        if (OperatingSystem.IsWindows())
+                            Directory.CreateDirectory(made);
+                        else
+                            Directory.CreateDirectory(made, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
                     }
 
                     m_tempDirParent = made;

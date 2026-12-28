@@ -52,14 +52,14 @@ internal static partial @string viaFieldMethodValue(this ж<widget> Ꮡw) {
     ref var w = ref Ꮡw.DerefOrNull();
 
     var recvʗ1 = w.id;
-    return call(() => recvʗ1.render());
+    return call([GoWrapper("label.render-fm")] () => recvʗ1.render());
 }
 
 internal static partial @string viaBareMethodValue(this ж<widget> Ꮡw) {
     ref var w = ref Ꮡw.DerefOrNull();
 
     var recvʗ1 = w;
-    return call(() => recvʗ1.tag());
+    return call([GoWrapper("widget.tag-fm")] () => recvʗ1.tag());
 }
 
 internal static partial void main() {

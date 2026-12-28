@@ -31,7 +31,7 @@ using System.Runtime.CompilerServices;
 
 // <ExportedTypeAliases>
 [assembly: GoInlineConstraintLift("IdentInline", 1, "IdentInline_P")]
-[assembly: GoInlineConstraintLift("Slot", 1, "Slot_P")]
+[assembly: GoInlineConstraintLift("Slot", 1, "IdentInline_P")]
 [assembly: GoInlineConstraintLift("Slots", 1, "Slots_P")]
 // </ExportedTypeAliases>
 
@@ -65,7 +65,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("shape.go", "shape.cs", "AA8gkJSQlpCUkPbYAAgS0OqUoIDMlJYACw6QAAsUlNwAChSU")]
+[assembly: GoPositionMap("shape.go", "shape.cs", "AA8gkJSQlpCUkPbYAAgS0OqUoIDMlJYACw6QAAUUlNwAChSU")]
 // </GoSourcePositionMaps>
 
 namespace go.ShapeWitnessForeignElement;
@@ -87,7 +87,6 @@ public static partial class shape_package
     public partial interface Named {}
     public partial interface Namer {}
     public partial interface PtrTo<S> {}
-    public partial interface Slot_P<S> {}
     public partial interface Slots_P<S> {}
     [GoTypeArgs("T")] [GoValueClone("V")] public partial struct Box<T, TΔNamed> {}
     [GoTypeArgs("T", "U")] [GoValueClone("V")] public partial struct Holder<T, U, TΔGetter> {}

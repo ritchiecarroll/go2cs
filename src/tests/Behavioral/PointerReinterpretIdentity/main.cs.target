@@ -6,8 +6,7 @@ using @unsafe = unsafe_package;
 partial class main_package {
 
 internal static @unsafe.Pointer noescape(@unsafe.Pointer p) {
-    var x = (uintptr)p;
-    return (@unsafe.Pointer)((uintptr)(x ^ 0));
+    return p;
 }
 
 partial struct builder {

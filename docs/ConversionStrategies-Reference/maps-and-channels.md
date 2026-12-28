@@ -633,9 +633,8 @@ Two completions of the same rule, both demonstrated by `encoding/gob`'s test sui
   the body, its `partial struct X /*ж<…>*/;` is `CS1525 Invalid expression term 'partial'` (gob's
   `codec_test.go` `type Rec ***Rec`) and takes the rest of the function with it. The lift is taken
   **before** `convStarExpr` renders the pointer text so a self-referential declaration resolves its
-  own name through `liftedTypeMap`. A pointer type a generic function declares over its type parameters
-  (`type pt *T`) is the exception: it would lift as a generic named pointer, whose class takes no type
-  parameters, so the conversion refuses it by name (`GO2CS2022`, see the Known issues).
+  own name through `liftedTypeMap`. In a generic function it takes the function's type parameters, as the
+  other kinds do: `type pt *T` in `func f[T any]` is `partial struct f_pt<T> /*ж<T>*/;`.
 * **A SELF-REFERENTIAL local type re-resolves its element after the hoist.** The array/map/channel
   emitters resolve the element/key/value name *before* the declaration's own hoist registers its
   lifted name, so `type recursiveSlice []recursiveSlice` / `type recursiveMap
@@ -1200,12 +1199,12 @@ fmt.Println("chosen:", m["chosen"])
 var readyᴛ1 = ready;
 var idleᴛ1 = idle;
 switch (select(ᐸꟷ(readyᴛ1, ꓸꓸꓸ), ᐸꟷ(idleᴛ1, ꓸꓸꓸ))) {
-case 0 when readyᴛ1.ꟷᐳ(out var mᴛ4): {
-    m[key("chosen")] = mᴛ4;
+case 0 when readyᴛ1.ꟷᐳ(out var valueᴛ1): {
+    m[key("chosen")] = valueᴛ1;
     break;
 }
-case 1 when idleᴛ1.ꟷᐳ(out var mᴛ5): {
-    m[key("not chosen")] = mᴛ5;
+case 1 when idleᴛ1.ꟷᐳ(out var valueᴛ2): {
+    m[key("not chosen")] = valueᴛ2;
     break;
 }}
 fmt.Println("chosen:", m["chosen"]);
@@ -1213,7 +1212,8 @@ fmt.Println("chosen:", m["chosen"]);
 
 The comma-ok form (`case m[k], ok = <-ch:`) binds the temp and keeps `out ok`, and a closed channel stores the zero
 value, as Go does. Every other target (a variable, a field, a slice element, a pointer's target) is a C# variable
-and keeps the direct `out` binding, unless its type differs from the received one (next section).
+and keeps the direct `out` binding, unless its type differs from the received one (next section) or the target holds a
+call, `case a[i][next()] = <-ch:`. Such a target is stored in the clause body, as a key that is a call is above.
 
 The store is the map's assignment, never the read form. A map whose element is an array reads through an indexer that
 takes a zero-value factory (so a missing key yields a fresh array), and that indexer has no setter; the store uses the
@@ -1511,7 +1511,7 @@ local's form). A plain `out var result` in the comm-clause label would leave `�
 (`visitSelectStmt.go`) receives into a uniquely-numbered temp and opens the clause body with the
 entry-time box pattern proven by the escaping-parameter preamble:
 
-<!-- source: src/core/internal/fuzz/fuzz.cs:268-269 -->
+<!-- source: src/core/internal/fuzz/fuzz.cs:267-268 -->
 ```csharp
 case 2 when selᴛ3.ꟷᐳ(out var resultᴛ1): {
     ref var result = ref heap(resultᴛ1, out var Ꮡresult);

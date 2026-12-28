@@ -129,7 +129,7 @@ internal static Type parseUnion(ж<Checker> Ꮡcheck, ast.Expr uexpr) {
                     Ꮡcheck.errorf(ast_Exprᴠpositioner.ᐧFrom(tlistʗ1[i]), InvalidUnion, "cannot use %s in union (%s contains methods)", t.OrTypedNil(), t.OrTypedNil());
                     break;
                 }
-                case {} when AreEqual((~t).typ, universeComparable.Type()): {
+                case {} when ((universeComparable.Type()) is var evalᴛ1 && AreEqual((~t).typ, evalᴛ1)): {
                     Ꮡcheck.error(ast_Exprᴠpositioner.ᐧFrom(tlistʗ1[i]), InvalidUnion, cannotUseComparableInˢ);
                     break;
                 }

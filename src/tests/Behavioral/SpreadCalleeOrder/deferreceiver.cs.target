@@ -115,75 +115,77 @@ internal static void printDeferredReceivers() {
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     rdefer("pointer read", [GoFunc("printDeferredReceivers.func5")] () => { GoFrame ᒐ = default; try {
         var evalᴛ6 = rpmk(1);
-        var (ᴛ9, ᴛ10) = rpair(wh(2));
-        defer((ᴛ0, ᴛ1) => ᴛ0.show(ᴛ1), (~evalᴛ6), rcount(ᴛ9, ᴛ10), ref ᒐ);
+        var evalᴛ7 = wh(2);
+        var (ᴛ9, ᴛ10) = rpair(evalᴛ7);
+        var evalᴛ8 = rcount(ᴛ9, ᴛ10);
+        defer((ᴛ0, ᴛ1) => ᴛ0.show(ᴛ1), (~evalᴛ6), evalᴛ8, ref ᒐ);
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     rdefer("dereference", [GoFunc("printDeferredReceivers.func6")] () => { GoFrame ᒐ = default; try {
-        var evalᴛ7 = rpmk(1);
-        var evalᴛ8 = wh(2);
-        var (ᴛ11, ᴛ12) = rpair(evalᴛ8);
-        var evalᴛ9 = rcount(ᴛ11, ᴛ12);
-        defer((ᴛ0, ᴛ1) => ᴛ0.show(ᴛ1), (evalᴛ7.Value), evalᴛ9, ref ᒐ);
+        var evalᴛ9 = rpmk(1);
+        var evalᴛ10 = wh(2);
+        var (ᴛ11, ᴛ12) = rpair(evalᴛ10);
+        var evalᴛ11 = rcount(ᴛ11, ᴛ12);
+        defer((ᴛ0, ᴛ1) => ᴛ0.show(ᴛ1), (evalᴛ9.Value), evalᴛ11, ref ᒐ);
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     rdefer("promoted", [GoFunc("printDeferredReceivers.func7")] () => { GoFrame ᒐ = default; try {
-        var evalᴛ10 = remk(1);
+        var evalᴛ12 = remk(1);
         var (ᴛ13, ᴛ14) = rpair(wh(2));
-        defer((ᴛ0, ᴛ1) => ᴛ0.show(ᴛ1), evalᴛ10, rcount(ᴛ13, ᴛ14), ref ᒐ);
+        defer((ᴛ0, ᴛ1) => ᴛ0.show(ᴛ1), evalᴛ12, rcount(ᴛ13, ᴛ14), ref ᒐ);
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     rdefer("field", [GoFunc("printDeferredReceivers.func8")] () => { GoFrame ᒐ = default; try {
-        var evalᴛ11 = remk(1);
+        var evalᴛ13 = remk(1);
         var (ᴛ15, ᴛ16) = rpair(wh(2));
-        defer((ᴛ0, ᴛ1) => ᴛ0.show(ᴛ1), evalᴛ11.rbox, rcount(ᴛ15, ᴛ16), ref ᒐ);
+        defer((ᴛ0, ᴛ1) => ᴛ0.show(ᴛ1), evalᴛ13.rbox, rcount(ᴛ15, ᴛ16), ref ᒐ);
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     rdefer("element", [GoFunc("printDeferredReceivers.func9")] () => { GoFrame ᒐ = default; try {
-        var evalᴛ12 = wh(1);
-        var evalᴛ13 = wh(2);
-        var (ᴛ17, ᴛ18) = rpair(evalᴛ13);
-        var evalᴛ14 = rcount(ᴛ17, ᴛ18);
-        defer((ᴛ0, ᴛ1) => ᴛ0.show(ᴛ1), rlist[evalᴛ12], evalᴛ14, ref ᒐ);
+        var evalᴛ14 = wh(1);
+        var evalᴛ15 = wh(2);
+        var (ᴛ17, ᴛ18) = rpair(evalᴛ15);
+        var evalᴛ16 = rcount(ᴛ17, ᴛ18);
+        defer((ᴛ0, ᴛ1) => ᴛ0.show(ᴛ1), rlist[evalᴛ14], evalᴛ16, ref ᒐ);
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     rdefer("variadic", [GoFunc("printDeferredReceivers.func10")] () => { GoFrame ᒐ = default; try {
-        var evalᴛ15 = rmk(1);
+        var evalᴛ17 = rmk(1);
         var (ᴛ19, ᴛ20) = rpair(wh(2));
-        var evalᴛ16 = rcount(ᴛ19, ᴛ20);
-        var evalᴛ17 = wh(4);
+        var evalᴛ18 = rcount(ᴛ19, ᴛ20);
+        var evalᴛ19 = wh(4);
         var (ᴛ21, ᴛ22) = rpair(wh(5));
-        defer((ᴛ0, ᴛ1, ᴛ2, ᴛ3) => ᴛ0.many(ᴛ1, ᴛ2, ᴛ3), evalᴛ15, evalᴛ16, evalᴛ17, rcount(ᴛ21, ᴛ22), ref ᒐ);
+        defer((ᴛ0, ᴛ1, ᴛ2, ᴛ3) => ᴛ0.many(ᴛ1, ᴛ2, ᴛ3), evalᴛ17, evalᴛ18, evalᴛ19, rcount(ᴛ21, ᴛ22), ref ᒐ);
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     rdefer("spread in the receiver", [GoFunc("printDeferredReceivers.func11")] () => { GoFrame ᒐ = default; try {
         var (ᴛ23, ᴛ24) = rpair(wh(1));
-        var evalᴛ18 = rmk(rcount(ᴛ23, ᴛ24));
+        var evalᴛ20 = rmk(rcount(ᴛ23, ᴛ24));
         var (ᴛ25, ᴛ26) = rpair(wh(2));
-        defer((ᴛ0, ᴛ1) => ᴛ0.show(ᴛ1), evalᴛ18, rcount(ᴛ25, ᴛ26), ref ᒐ);
+        defer((ᴛ0, ᴛ1) => ᴛ0.show(ᴛ1), evalᴛ20, rcount(ᴛ25, ᴛ26), ref ᒐ);
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     rdefer("read beside", [GoFunc("printDeferredReceivers.func12")] () => { GoFrame ᒐ = default; try {
-        var evalᴛ19 = rmk(1);
-        var evalᴛ20 = wh(2);
-        var (ᴛ27, ᴛ28) = rpair(evalᴛ20);
-        var evalᴛ21 = rcount(ᴛ27, ᴛ28);
-        defer((ᴛ0, ᴛ1) => ᴛ0.show(ᴛ1), evalᴛ19, rlist[1].n + evalᴛ21, ref ᒐ);
+        var evalᴛ21 = rmk(1);
+        var evalᴛ22 = wh(2);
+        var (ᴛ27, ᴛ28) = rpair(evalᴛ22);
+        var evalᴛ23 = rcount(ᴛ27, ᴛ28);
+        defer((ᴛ0, ᴛ1) => ᴛ0.show(ᴛ1), evalᴛ21, rlist[1].n + evalᴛ23, ref ᒐ);
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     rdefer("own spread", [GoFunc("printDeferredReceivers.func13")] () => { GoFrame ᒐ = default; try {
-        var evalᴛ22 = wh(1);
-        var evalᴛ23 = wh(2);
-        var (ᴛ29, ᴛ30) = rpair(evalᴛ23);
-        var evalᴛ24 = rcount(ᴛ29, ᴛ30);
-        var evalᴛ25 = rpair(evalᴛ24);
-        defer((ᴛ0, ᴛ1) => ᴛ0.two(ᴛ1.Item1, ᴛ1.Item2), rlist[evalᴛ22], evalᴛ25, ref ᒐ);
+        var evalᴛ24 = wh(1);
+        var evalᴛ25 = wh(2);
+        var (ᴛ29, ᴛ30) = rpair(evalᴛ25);
+        var evalᴛ26 = rcount(ᴛ29, ᴛ30);
+        var evalᴛ27 = rpair(evalᴛ26);
+        defer((ᴛ0, ᴛ1) => ᴛ0.two(ᴛ1.Item1, ᴛ1.Item2), rlist[evalᴛ24], evalᴛ27, ref ᒐ);
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     rdefer("own spread, call", [GoFunc("printDeferredReceivers.func14")] () => { GoFrame ᒐ = default; try {
-        var evalᴛ26 = rmk(1);
-        defer((ᴛ0, ᴛ1) => ᴛ0.two(ᴛ1.Item1, ᴛ1.Item2), evalᴛ26, rpair(wh(2)), ref ᒐ);
+        var evalᴛ28 = rmk(1);
+        defer((ᴛ0, ᴛ1) => ᴛ0.two(ᴛ1.Item1, ᴛ1.Item2), evalᴛ28, rpair(wh(2)), ref ᒐ);
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     rdefer("pointer method", [GoFunc("printDeferredReceivers.func15")] () => { GoFrame ᒐ = default; try {
-        var evalᴛ27 = rpmk(1);
+        var evalᴛ29 = rpmk(1);
         var (ᴛ31, ᴛ32) = rpair(wh(2));
-        defer(evalᴛ27.pshow, rcount(ᴛ31, ᴛ32), ref ᒐ);
+        defer(evalᴛ29.pshow, rcount(ᴛ31, ᴛ32), ref ᒐ);
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     rdefer("interface", [GoFunc("printDeferredReceivers.func16")] () => { GoFrame ᒐ = default; try {
-        var evalᴛ28 = rimk(1);
+        var evalᴛ30 = rimk(1);
         var (ᴛ33, ᴛ34) = rpair(wh(2));
-        defer(evalᴛ28.show, rcount(ᴛ33, ᴛ34), ref ᒐ);
+        defer(evalᴛ30.show, rcount(ᴛ33, ᴛ34), ref ᒐ);
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     rdefer("no call", [GoFunc("printDeferredReceivers.func17")] () => { GoFrame ᒐ = default; try {
         ref var b = ref heap<rbox>(new rbox(5), out var Ꮡb);
@@ -194,24 +196,24 @@ internal static void printDeferredReceivers() {
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     rdefer("loop", [GoFunc("printDeferredReceivers.func18")] () => { GoFrame ᒐ = default; try {
         foreach (var i in range(2)) {
-            var evalᴛ29 = rmk(i);
+            var evalᴛ31 = rmk(i);
             var (ᴛ37, ᴛ38) = rpair(wh(i + 5));
-            defer((ᴛ0, ᴛ1) => ᴛ0.show(ᴛ1), evalᴛ29, rcount(ᴛ37, ᴛ38), ref ᒐ);
+            defer((ᴛ0, ᴛ1) => ᴛ0.show(ᴛ1), evalᴛ31, rcount(ᴛ37, ᴛ38), ref ᒐ);
         }
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     rdefer("go", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("printDeferredReceivers.func19")] () => {
         var c = new channel<nint>(0);
-        var evalᴛ30 = rmk(1);
+        var evalᴛ32 = rmk(1);
         var (ᴛ39, ᴛ40) = rpair(wh(2));
-        goǃ((ᴛ0, ᴛ1, ᴛ2) => ᴛ0.send(ᴛ1, ᴛ2), evalᴛ30, c.AsSendOnly(), rcount(ᴛ39, ᴛ40));
+        goǃ((ᴛ0, ᴛ1, ᴛ2) => ᴛ0.send(ᴛ1, ᴛ2), evalᴛ32, c.AsSendOnly(), rcount(ᴛ39, ᴛ40));
         ᐸꟷ(c);
     });
     rdefer("go literal", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("printDeferredReceivers.func20")] () => {
         var c = new channel<nint>(0);
-        var evalᴛ31 = wh(1);
-        var evalᴛ32 = wh(3);
+        var evalᴛ33 = wh(1);
+        var evalᴛ34 = wh(3);
         var (ᴛ41, ᴛ42) = rpair(wh(2));
-        goǃ((ᴛ0, ᴛ1, ᴛ2) => ᴛ0.send(ᴛ1, ᴛ2), new rbox(evalᴛ31), c.AsSendOnly(), evalᴛ32 + rcount(ᴛ41, ᴛ42));
+        goǃ((ᴛ0, ᴛ1, ᴛ2) => ᴛ0.send(ᴛ1, ᴛ2), new rbox(evalᴛ33), c.AsSendOnly(), evalᴛ34 + rcount(ᴛ41, ᴛ42));
         ᐸꟷ(c);
     });
 }

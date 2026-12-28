@@ -53,6 +53,38 @@ func (l Lexer) viaValue() int { return l.Inc() + l.IncS() }
 
 type mid struct{ Lexer }
 
+// The same names in an interface, below a pointer embed. Keep stores its receiver, so the call needs the address of the
+// embedded value itself, not a copy.
+type in struct{ n int }
+
+var kept *in
+
+func (i *in) Keep() int { i.n++; kept = i; return kept.n }
+
+func (i in) Count() int { return i.n }
+
+type keeper interface {
+	Keep() int
+	Count() int
+}
+
+type holder struct{ in }
+
+type ref struct{ *holder }
+
+type fixed struct{ holder }
+
+type out struct{ *fixed }
+
+type is[T any] struct {
+	in
+	v T
+}
+
+type byGeneric struct{ *is[int] }
+
+func keep(k keeper) { fmt.Println("keep:", k.Keep(), k.Count()) }
+
 func main() {
 	var l Lexer
 	fmt.Println("local:", l.Inc(), l.IncO(), l.IncE(), l.IncP(), l.IncR(), l.IncC(), l.IncS())
@@ -67,4 +99,15 @@ func main() {
 
 	p := &Lexer{}
 	fmt.Println("ptr:", p.Inc(), p.IncE())
+
+	h := &holder{in{10}}
+	keep(ref{h})
+	keep(&ref{h})
+	f := &fixed{holder{in{20}}}
+	keep(out{f})
+	keep(&out{f})
+	g := &is[int]{in{30}, 1}
+	keep(byGeneric{g})
+	keep(&byGeneric{g})
+	fmt.Println("kept:", h.n, f.n, g.n, kept == &g.in)
 }

@@ -1,0 +1,12 @@
+using go;
+using go.github.com.rs;
+using cors = go.github.com.rs.cors_package;
+using fmt = go.fmt_package;
+using http = go.net.http_package;
+
+http.HandleFunc("/", (w, r) => fmt.Fprintln(w, "hello"));
+var pages = new http.ServeMuxжHandler(http.DefaultServeMux);
+var policy = cors.New(new cors.Options(AllowedOrigins: new @string[] { "https://example.com" }.slice()));
+
+var err = http.ListenAndServe("127.0.0.1:8080", policy.Handler(pages));
+Console.WriteLine(err.Error());

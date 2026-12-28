@@ -372,6 +372,35 @@ func (v *Visitor) importedUnnamedTypeHomes() map[string][]importedHome {
 	return packageImportedHomes
 }
 
+// publishedUnnamedTypeHome returns the package and the C# name of the lift that the code of pkg uses for t: pkg's own public
+// one, or that of the first package it imports, directly or not, that publishes one. nil where t has no key or no record tells.
+func (v *Visitor) publishedUnnamedTypeHome(pkg *types.Package, t types.Type) (*types.Package, string) {
+	key, ok := unnamedTypeKey(t)
+
+	if !ok {
+		return nil, ""
+	}
+
+	closure := importClosure(pkg)
+
+	if pkg != v.pkg {
+		closure = append([]*types.Package{pkg}, closure...)
+	}
+
+	packageHomesLock.Lock()
+	defer packageHomesLock.Unlock()
+
+	for _, declarer := range closure {
+		if meta, ok := importPackageDirs[declarer.Path()]; ok {
+			if lift, published := publishedHomes(declarer, meta, v.options)[key]; published {
+				return declarer, lift.name
+			}
+		}
+	}
+
+	return nil, ""
+}
+
 // importClosure returns every package pkg imports, directly or not, by import path.
 func importClosure(pkg *types.Package) []*types.Package {
 	var closure []*types.Package

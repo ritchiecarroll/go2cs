@@ -128,6 +128,9 @@ internal static void nils() {
     fmt.Println(ᴛ9, ᴛ10);
     fmt.Println(keys(3));
     fmt.Println(genericKeys(3));
+    foreignKeys(3);
+    foreignMapKeys();
+    nilFields();
     fmt.Printf("%T %+v\n"u8, localType(), localType());
 }
 

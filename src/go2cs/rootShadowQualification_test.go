@@ -40,22 +40,22 @@ func setShadowState(t *testing.T, namespace string, childNamespaces map[string]b
 	packageChildNamespaces = childNamespaces
 }
 
-// TestGlobalQualifyRootedNamesReachesEveryTypeArgument holds the escape of a whole type: each name that starts at the
+// TestGlobalQualifyEveryRootedLeavesOtherNames holds the escape of a whole type: each name that starts at the
 // root takes it, and a `go` further down a name, or one escaped already, does not.
-func TestGlobalQualifyRootedNamesReachesEveryTypeArgument(t *testing.T) {
+func TestGlobalQualifyEveryRootedLeavesOtherNames(t *testing.T) {
 	const name = "go.main_package.Lookup<go.@string, nint, global::go.x_package.T<go.go.y_package.U[], Δgo.V>>"
 
 	setShadowState(t, "go", map[string]bool{"go.go": true})
 
 	const want = "global::go.main_package.Lookup<global::go.@string, nint, global::go.x_package.T<global::go.go.y_package.U[], Δgo.V>>"
 
-	if got := globalQualifyRootedNames(name); got != want {
+	if got := globalQualifyEveryRooted(name); got != want {
 		t.Errorf("got  %s\nwant %s", got, want)
 	}
 
 	setShadowState(t, "go", map[string]bool{})
 
-	if got := globalQualifyRootedNames(name); got != name {
+	if got := globalQualifyEveryRooted(name); got != name {
 		t.Errorf("with no `go.go` namespace the name stays as it is; got %s", got)
 	}
 }
@@ -109,6 +109,34 @@ func TestGlobalQualifyRootedForcesGlobalUnderRootShadow(t *testing.T) {
 				t.Errorf("globalQualifyRooted(%q) = %q, want %q", tc.rooted, got, tc.want)
 			}
 		})
+	}
+}
+
+// TestGlobalQualifyEveryRootedReachesTheArguments: a rendered type names the root in its arguments too, and a `go.go`
+// namespace shadows each of them (Behavioral DefinedTypeOverGenericInterface, CS0234).
+func TestGlobalQualifyEveryRootedReachesTheArguments(t *testing.T) {
+	const own, rendered = "object", "go.main_package.Lookup<go.@string, map<go.cargo.x_package.T, (go.@string, nint)>>"
+
+	for _, tc := range []struct {
+		name            string
+		childNamespaces map[string]bool
+		want            string
+	}{
+		{"no shadow", nil, rendered},
+		{"go/* in the import closure", map[string]bool{"go.go": true},
+			"global::go.main_package.Lookup<global::go.@string, map<global::go.cargo.x_package.T, (global::go.@string, nint)>>"},
+	} {
+		setShadowState(t, "go", tc.childNamespaces)
+
+		// `type Loopy any`, in reflect's own tests: what is not rooted stays as it is (global::object is no C#).
+		if got := globalQualifyEveryRooted(own); got != own {
+			t.Errorf("%s: %q, want %q", tc.name, got, own)
+		}
+
+		// The second pass finds nothing left to qualify.
+		if got := globalQualifyEveryRooted(globalQualifyEveryRooted(rendered)); got != tc.want {
+			t.Errorf("%s: %q, want %q", tc.name, got, tc.want)
+		}
 	}
 }
 

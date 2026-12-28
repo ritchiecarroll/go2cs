@@ -11,7 +11,8 @@ using @internal;
 partial class net_package {
 
 internal static error setNoDelay(ж<netFD> fd, bool noDelay) {
-    var err = fd.Ꮡpfd.SetsockoptInt(syscall.IPPROTO_TCP, syscall.TCP_NODELAY, boolint(noDelay));
+    var evalᴛ1 = boolint(noDelay);
+    var err = fd.Ꮡpfd.SetsockoptInt(syscall.IPPROTO_TCP, syscall.TCP_NODELAY, evalᴛ1);
     runtime.KeepAlive(fd.OrTypedNil());
     return wrapSyscallError(setsockoptˢ, err);
 }

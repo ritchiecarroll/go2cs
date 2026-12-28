@@ -72,4 +72,38 @@ public static partial class builtin
     {
         return value is null ? throw RuntimeErrorPanic.NilPointerDereference() : value;
     }
+
+    /// <summary>
+    /// Returns the struct <paramref name="value"/>, or panics when the interface it embeds is nil, as Go does where a method
+    /// value is taken from that interface. The converter emits it where the interface is embedded below a field that another
+    /// package does not export, so that the call site cannot name it.
+    /// </summary>
+    /// <typeparam name="T">Struct type.</typeparam>
+    /// <param name="value">Struct value, or a pointer to one.</param>
+    /// <param name="embeds">The embedded fields from the struct down to the interface.</param>
+    /// <returns><paramref name="value"/>.</returns>
+    /// <remarks>
+    /// A field that trimming removed cannot be read, and the value is returned: a nil interface then panics at the call.
+    /// </remarks>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public static T nonnilEmbed<T>(T value, params string[] embeds)
+    {
+        return GoReflect.HoldsNilEmbed(value, embeds) ? throw RuntimeErrorPanic.NilPointerDereference() : value;
+    }
+
+    /// <summary>
+    /// Returns a copy of the struct <paramref name="value"/> in which each pointer down the named embedded fields points at a copy.
+    /// Go copies the receiver of a method value, and of a deferred or spawned call, where it is taken. The converter emits this
+    /// where the receiver is embedded below a pointer that another package does not export, so that the call site cannot name it: the
+    /// method is called on the copy, which no later write reaches. Panics where Go does, for a nil pointer on the way.
+    /// </summary>
+    /// <typeparam name="T">Struct type.</typeparam>
+    /// <param name="value">Struct value.</param>
+    /// <param name="embeds">The embedded fields from the struct down to the receiver.</param>
+    /// <returns>The copy.</returns>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public static T boundEmbed<T>(T value, params string[] embeds)
+    {
+        return GoReflect.BindEmbed(value, embeds);
+    }
 }

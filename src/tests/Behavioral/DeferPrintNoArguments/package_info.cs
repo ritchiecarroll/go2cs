@@ -45,7 +45,7 @@ using static go.main_package;
 // their goǃ call: go2cs-gen starts each on golib's bounded stack reservation rather than the Go-scale default.
 [assembly: GoBoundedGoroutine("main.cs", 38, 5, 0)]
 [assembly: GoBoundedGoroutine("main.cs", 39, 5, 1)]
-[assembly: GoBoundedGoroutine("main.cs", 42, 5, 2)]
+[assembly: GoBoundedGoroutine("main.cs", 42, 5, 2, false)]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it

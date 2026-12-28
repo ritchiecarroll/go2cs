@@ -44,18 +44,14 @@ internal static partial bool Below⁔<T>(/*this*/ Make2<T> m, T t)
     return m.New().Less(t);
 }
 
-public partial interface Make_T<T> /*dyn*/ {
-    bool Less(T _);
-}
-
 partial struct Make<T>
-    where T : Make_T<T>
+    where T : Ord_T<T>
 {
     public Func<T> New;
 }
 
 internal static partial bool Below⁔<T>(/*this*/ Make<T> m, T t)
-    where T : Make_T<T>
+    where T : Ord_T<T>
 {
     t = t.ΔCopy();
 

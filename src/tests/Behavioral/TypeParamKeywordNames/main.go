@@ -90,4 +90,5 @@ func main() {
 	a, b, c, d := w5(1, 2, 3, 4)
 	fmt.Println(a, b, cap(c), d)
 	fmt.Println(w9("x", 1))
+	words()
 }

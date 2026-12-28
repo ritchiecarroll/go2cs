@@ -1,0 +1,2 @@
+# module-path	nuget-id	status	source-repo	registered	contact
+github.com/rs/cors	nugetgo.github.com.rs.cors	community	https://github.com/ritchiecarroll/cors-cs	2026-12-26	ritchiecarroll

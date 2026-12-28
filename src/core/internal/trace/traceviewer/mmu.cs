@@ -184,7 +184,7 @@ internal static void HandlePlot⁔(/*this*/ ж<mmu> Ꮡm, http.ResponseWriter w,
     UntypedInt samples = 100;
     var plot = new slice<slice<float64>>(samples);
     for (nint i = 0; i < samples; i++) {
-        var window = (time.Duration)(int64)math.Exp((float64)i / /* (samples - 1) */ 99D * (logMax - logMin) + logMin);
+        var window = (time.Duration)trunc<int64>(math.Exp((float64)i / /* (samples - 1) */ 99D * (logMax - logMin) + logMin));
         if (quantiles == nil) {
             plot[i] = new slice<float64>(2);
             var evalᴛ1 = mmuCurve.MMU(window);

@@ -61,6 +61,11 @@ func (v *Visitor) structTypeLiteralConversion(callExpr *ast.CallExpr) (string, b
 	// The lift is named, or found, exactly as the callee rendering named it before.
 	targetName := v.convExpr(structLit, nil)
 
+	// A type parameter's value has no operator to the lift (genericStructConversion.go).
+	if converted, ok := v.structTypeParamConversion(structType, v.info.TypeOf(arg), arg); ok {
+		return converted, true
+	}
+
 	// An operand of the SAME unnamed type under another lift is cast as well (recordStructLiftMove).
 	v.structLiftCasts = append(v.structLiftCasts, [2]types.Type{v.info.TypeOf(arg), structType})
 
@@ -100,6 +105,26 @@ func (v *Visitor) namedUnnamedStructComparison(binaryExpr *ast.BinaryExpr) (stri
 
 	if lhsType == nil || rhsType == nil {
 		return "", false
+	}
+
+	// Beside a type parameter over a struct the two C# types differ as well, and golib's comparison answered false. The unnamed
+	// operand moves to the parameter's type (foreignUnnamedStructMove.go).
+	if typeParamStructMove(lhsType, rhsType) {
+		left, right := v.convExpr(binaryExpr.X, nil), v.convExpr(binaryExpr.Y, nil)
+
+		if _, unnamedLeft := types.Unalias(lhsType).(*types.Struct); unnamedLeft {
+			left = v.structcastOf(rhsType, lhsType, left)
+		} else {
+			right = v.structcastOf(lhsType, rhsType, right)
+		}
+
+		equal := v.golibCall("AreEqual") + "(" + left + ", " + right + ")"
+
+		if binaryExpr.Op == token.NEQ {
+			equal = "!" + equal
+		}
+
+		return equal, true
 	}
 
 	var named, unnamed ast.Expr

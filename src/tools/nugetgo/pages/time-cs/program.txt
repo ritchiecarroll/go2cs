@@ -1,0 +1,7 @@
+using go.golang.org.x.time;
+using rate = go.golang.org.x.time.rate_package;
+
+// One event each second, and up to three at once.
+var limiter = rate.NewLimiter(1, 3);
+for (var i = 1; i <= 5; i++)
+    Console.WriteLine($"request {i}: {(limiter.Allow() ? "allowed" : "refused")}");

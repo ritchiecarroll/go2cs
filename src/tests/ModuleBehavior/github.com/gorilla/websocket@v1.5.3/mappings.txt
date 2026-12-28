@@ -1,0 +1,2 @@
+# module-path	nuget-id	status	source-repo	registered	contact
+github.com/gorilla/websocket	nugetgo.github.com.gorilla.websocket	community	https://github.com/ritchiecarroll/gorilla-websocket-cs	2026-12-26	ritchiecarroll

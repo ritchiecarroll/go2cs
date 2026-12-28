@@ -28,7 +28,7 @@ public static partial class builtin
         Span<T> window = InlineArrayWindow<TArray, T>(ref dst, low, high);
         int count = (int)Math.Min(window.Length, src.Length);
 
-        GoElementCopy.CopyInto<T>(src.ToSpan()[..count], window[..count]);
+        GoElementCopy.CopyInto<T>(src.SpanOf(count), window[..count]);
 
         return count;
     }
@@ -43,7 +43,7 @@ public static partial class builtin
         Span<T> window = InlineArrayWindow<TArray, T>(ref src, low, high);
         int count = (int)Math.Min(window.Length, dst.Length);
 
-        GoElementCopy.CopyInto<T>(window[..count], dst.ToSpan()[..count]);
+        GoElementCopy.CopyInto<T>(window[..count], dst.SpanOf(count));
 
         return count;
     }

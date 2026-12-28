@@ -148,7 +148,7 @@ internal static error writePAXHeader⁔(/*this*/ ж<Writer> Ꮡtw, ж<Header> �
     ref var hdr = ref Ꮡhdr.DerefOrNull();
 
     @string realName = hdr.Name;
-    var realSize = hdr.Size;
+    var realSize = builtin.nonnil(ref hdr).Size;
 
     // TODO(dsnet): Re-enable this when adding sparse support.
     // See https://golang.org/issue/22735

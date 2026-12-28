@@ -309,3 +309,53 @@ func TestPathsCorpusFlavorArchMatchesTheConverter(t *testing.T) {
 		}
 	}
 }
+
+// src/core/GoHostTarget.props answers, for the machine that builds, the flavour corpusFlavourOf answers for its target
+// (issue 140). MSBuild cannot be told that it runs on another system, so the file's own conditions are read here, for every
+// system and architecture the two know apart; the assignments are applied in order, as MSBuild applies them.
+func TestHostTargetPropsMirrorTheConverter(t *testing.T) {
+	data, err := os.ReadFile(filepath.Join("..", "core", "GoHostTarget.props"))
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	assignment := regexp.MustCompile(`<GoHostTarget(?: Condition="\$\(\[MSBuild\]::IsOSPlatform\('(\w+)'\)\)(?: and '\$\(_GoHostArchitecture\)' == '(\w+)')?")?>([^<]+)</GoHostTarget>`)
+	assignments := assignment.FindAllStringSubmatch(string(data), -1)
+
+	if want := strings.Count(string(data), "<GoHostTarget"); len(assignments) != want || want < 2 {
+		t.Fatalf("%d of the file's %d assignments could be read", len(assignments), want)
+	}
+
+	systems := map[string]string{"windows": "Windows", "linux": "Linux", "darwin": "OSX", "freebsd": "FreeBSD"}
+	architectures := map[string]string{"amd64": "X64", "arm64": "Arm64", "386": "X86", "riscv64": "RiscV64"}
+
+	for goos, system := range systems {
+		for goarch, architecture := range architectures {
+			got := ""
+
+			for _, found := range assignments {
+				if (found[1] == "" || found[1] == system) && (found[2] == "" || found[2] == architecture) {
+					got = found[3]
+				}
+			}
+
+			want := corpusFlavourOf(corpusLattice(), goos+"/"+goarch)
+
+			// A system the library is not laid out for has no flavour; it keeps the default every project file has.
+			if len(corpusLattice().targetsOfGOOS(goos)) == 0 {
+				want = "windows/amd64"
+			}
+
+			if got != want {
+				t.Errorf("on %s/%s the props answer %s, and the converter %s", goos, goarch, got, want)
+			}
+		}
+	}
+
+	for _, importer := range []string{"../Directory.Build.props", "../core/Directory.Build.props"} {
+		if text, err := os.ReadFile(filepath.FromSlash(importer)); err != nil || !strings.Contains(string(text), "GoHostTarget.props") {
+			t.Errorf("%s does not import GoHostTarget.props (%v)", importer, err)
+		}
+	}
+}

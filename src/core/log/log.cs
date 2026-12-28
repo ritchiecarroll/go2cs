@@ -84,7 +84,7 @@ internal static void SetOutput⁔(/*this*/ ж<Logger> Ꮡl, Δio.Writer w) { GoF
     l.outMu.Lock();
     /* defer l.outMu.Unlock() */ ᒐd1 = true;
     l.@out = w;
-    Ꮡl.ᏑisDiscard.Store(AreEqual(w, Δio.Discard));
+    Ꮡl.isDiscard.Store(AreEqual(w, Δio.Discard));
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { if (ᒐd1) Ꮡl.DerefOrNull().outMu.Unlock(); ᒐ.Run(); } }
 
 internal static ж<Logger> std = New(new os.FileжWriter(os.Stderr), "", LstdFlags);
@@ -207,7 +207,7 @@ internal static partial error Output⁔(/*this*/ ж<Logger> Ꮡl, nint calldepth
 internal static partial error output⁔(/*this*/ ж<Logger> Ꮡl, uintptr pc, nint calldepth, Func<slice<byte>, slice<byte>> appendOutput) { GoFrame ᒐ = default; try {
     ref var l = ref Ꮡl.DerefOrNull();
 
-    if (Ꮡl.ᏑisDiscard.Load()) {
+    if (Ꮡl.isDiscard.Load()) {
         return default;
     }
 
@@ -344,13 +344,13 @@ internal static partial void Panicln⁔(/*this*/ ж<Logger> Ꮡl, params ꓸꓸ�
 // Flags returns the output flags for the logger.
 // The flag bits are [Ldate], [Ltime], and so on.
 internal static nint Flags⁔(/*this*/ ж<Logger> Ꮡl) {
-    return (nint)Ꮡl.Ꮡflag.Load();
+    return (nint)Ꮡl.flag.Load();
 }
 
 // SetFlags sets the output flags for the logger.
 // The flag bits are [Ldate], [Ltime], and so on.
 internal static void SetFlags⁔(/*this*/ ж<Logger> Ꮡl, nint flag) {
-    Ꮡl.Ꮡflag.Store((int32)flag);
+    Ꮡl.flag.Store((int32)flag);
 }
 
 // Prefix returns the output prefix for the logger.

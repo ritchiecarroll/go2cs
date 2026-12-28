@@ -39,7 +39,7 @@ internal static partial error LoadNamed⁔(/*this*/ ref Mem m, store.LoadFunc fn
 internal static partial error List⁔(/*this*/ ref Mem m, Func<store.Info, error> fn) { return fn(new store.Info(N: len(m.Text))); }
 
 internal static Func<(io.Reader, error)> Open⁔(/*this*/ ж<Mem> Ꮡm) {
-    return [GoFunc("(*Mem).Open.func1")] () => (Ꮡm.Value.reader(), default);
+    return [GoFunc("(*Mem).Open.func1")] () => (Ꮡm.reader(), default);
 }
 
 internal static map<@string, io.Reader> Parts⁔(/*this*/ ref Mem m) {

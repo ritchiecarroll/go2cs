@@ -107,16 +107,30 @@ func nonNilInterface(receiver string) string {
 	return "builtin.nonnil(" + receiver + ")"
 }
 
+// typeParamMethodValue reports a method value off a type parameter that keeps its C# constraint. Its type argument can be an
+// interface, whose value can be nil.
+func (v *Visitor) typeParamMethodValue(expr ast.Expr) bool {
+	selector, ok := ast.Unparen(expr).(*ast.SelectorExpr)
+
+	if !ok || !selectsInterfaceMethod(v.info.Selections[selector]) {
+		return false
+	}
+
+	recvType := v.getExprType(selector.X)
+
+	return recvType != nil && typeIsTypeParam(recvType) && v.shapeWitnessReceiverCall(selector.X) == ""
+}
+
 // nonNilMethodValue nil-checks the receiver of a rendered interface method value whose result is discarded. C# drops a
 // delegate nothing uses, and with it the null check that creating the delegate makes; Go still panics for `_ = c.Close`.
 func (v *Visitor) nonNilMethodValue(expr ast.Expr, rendered string) string {
-	if !v.interfaceMethodValue(expr) {
+	if !v.interfaceMethodValue(expr) && !v.typeParamMethodValue(expr) {
 		return rendered
 	}
 
 	dot := strings.LastIndex(rendered, ".")
 
-	if dot <= 0 || !isPlainIdentifier(rendered[dot+1:]) {
+	if dot <= 0 || !isPlainIdentifier(rendered[dot+1:]) || strings.HasPrefix(rendered, "builtin.nonnilEmbed(") {
 		return rendered
 	}
 
@@ -125,18 +139,23 @@ func (v *Visitor) nonNilMethodValue(expr ast.Expr, rendered string) string {
 
 // deferGoInterfaceReceiver renders the interface a deferred or spawned call's method is promoted from, walked embed by
 // embed, when it lies two or more embeds down (`outer{ *wrap }`, `wrap{ Closer }`): `defer(o.wrap.Value.Closer.Close, …)`.
-// The struct's own promoted member would bind over the struct and read the interface when the call ran. "" for one embed
-// down, which convSelectorExpr already walks, and past an embed hidden in another package, which does not bind from here.
+// The struct's own promoted member would bind over the struct and read the interface when the call ran. Past an embed hidden in
+// another package it renders what a method value binds (promotedInterfaceReceiver). "" for one embed down, which
+// convSelectorExpr already walks.
 func (v *Visitor) deferGoInterfaceReceiver(selectorExpr *ast.SelectorExpr) string {
 	selection := v.info.Selections[selectorExpr]
 
-	if !v.interfaceMethodValue(selectorExpr) || len(selection.Index()) < 3 {
+	if !v.interfaceMethodValue(selectorExpr) {
 		return ""
 	}
 
 	path, _ := promotedPath(selection)
 
-	if path == nil || len(v.pathBeforeHiddenEmbed(path)) != len(path) {
+	if path != nil && len(v.pathBeforeHiddenEmbed(path)) != len(path) {
+		return v.promotedInterfaceReceiver(selectorExpr)
+	}
+
+	if path == nil || len(path) < 2 {
 		return ""
 	}
 

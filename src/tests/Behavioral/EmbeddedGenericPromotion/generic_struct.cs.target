@@ -4,10 +4,12 @@ using json = encoding.json_package;
 using fmt = fmt_package;
 using strings = strings_package;
 using Δsync = sync_package;
+using atomic = go.sync.atomic_package;
 using time = time_package;
 using lib = EmbeddedGenericPromotion.lib_package;
 using EmbeddedGenericPromotion;
 using encoding;
+using go.sync;
 
 partial class main_package {
 
@@ -176,6 +178,42 @@ internal static void genericStructs() {
 
     (_, ok) = ((any)new kinds<ж<Pod>, lib.ObjectΔshapeDyn<ж<Pod>>>(lib.NewKinds<ж<Pod>, lib.ObjectΔshapeDyn<ж<Pod>>>(Ꮡ(new Pod(Name: "p")))))._<KindLister>(ᐧ);
     fmt.Println(ok);
+
+    ref var counted = ref heap<indexes>(new indexes(Ꮡ(new @base<@string, lib.Indexer<nint>>())), out var Ꮡcounted);
+    foreach (var (_, h) in range(slice<hitter>([counted, new indexesжhitter(Ꮡcounted)]))) {
+        h.Hit();
+        fmt.Println(h.Hits(), Ꮡcounted.of(indexes.Ꮡcount).Load());
+    }
+}
+
+partial struct hits {
+    internal atomic.Int64 count;
+}
+
+internal static void Hit(this ж<hits> Ꮡh) {
+    ref var h = ref Ꮡh.DerefOrNull();
+
+    h.count.Add(1);
+}
+
+internal static int64 Hits(this ж<hits> Ꮡh) {
+    ref var h = ref Ꮡh.DerefOrNull();
+
+    return h.count.Load();
+}
+
+partial struct @base<K, V> {
+    /*embed*/ internal hits hits;
+    internal map<K, V> m;
+}
+
+partial struct indexes {
+    /*embed*/ internal ж<@base<@string, EmbeddedGenericPromotion.lib_package.Indexer<nint>>> @base;
+}
+
+partial interface hitter {
+    void Hit();
+    int64 Hits();
 }
 
 } // end main_package

@@ -19,7 +19,7 @@ internal static any mk() { return new mk_type((nint)1); }
 internal static any mk2() { return new mk_type((nint)1); }
 
 internal static bool has<T>(any v) {
-    var (_, ok) = v._<T>(ᐧ);
+    var (_, ok) = v._<T>(ᐧ, []);
     return ok;
 }
 

@@ -64,7 +64,7 @@ internal static void objDecl⁔(/*this*/ ж<Checker> Ꮡcheck, Object obj) { GoF
             var p = recover(); if (p != nil) {
                 throw panic(p);
             }
-            Ꮡcheck.Value.popPos();
+            Ꮡcheck.popPos();
         }, ref ᒐ);
     }
 
@@ -642,7 +642,7 @@ internal static void typeDecl⁔(/*this*/ ж<Checker> Ꮡcheck, ж<TypeName> Ꮡ
             Ꮡcheck.validType(t);
         }
         // If typ is local, an error was already reported where typ is specified/defined.
-        _ = !versionErr && Ꮡcheck.Value.isImportedConstraint(Ꮡrhs.ValueSlot) && Ꮡcheck.verifyVersionf(ast_Exprᴠpositioner.ᐧFrom(Ꮡtdecl.Value.Type), go1_18, "using type constraint %s", Ꮡrhs.ValueSlot);
+        _ = !versionErr && Ꮡcheck.isImportedConstraint(Ꮡrhs.ValueSlot) && Ꮡcheck.verifyVersionf(ast_Exprᴠpositioner.ᐧFrom(Ꮡtdecl.Value.Type), go1_18, "using type constraint %s", Ꮡrhs.ValueSlot);
     }).describef(new TypeNameжpositioner(Ꮡobj), "validType(%s)", Ꮡobj.of(TypeName.Ꮡobject).Name());
 
     // First type parameter, or nil.
@@ -1093,9 +1093,9 @@ internal static void declStmt⁔(/*this*/ ж<Checker> Ꮡcheck, ast.Decl d) {
             // the innermost containing block."
             token.Pos scopePos = dΔ2.spec.Name.Pos();
             Ꮡcheck.declare(Ꮡcheck.Value.scope, dΔ2.spec.Name, new TypeNameжObject(obj), scopePos);
-            Ꮡcheck.Value.push(new TypeNameжObject(obj)); // mark as grey
+            Ꮡcheck.push(new TypeNameжObject(obj)); // mark as grey
             Ꮡcheck.typeDecl(obj, dΔ2.spec);
-            Ꮡcheck.Value.pop();
+            Ꮡcheck.pop();
             break;
         }
         default: {

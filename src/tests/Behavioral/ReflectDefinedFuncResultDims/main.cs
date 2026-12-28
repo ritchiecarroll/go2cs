@@ -175,7 +175,7 @@ internal static void main() {
     ref var x = ref heap<byPointer<nint>>(out var Ꮡx);
     x = new byPointer<nint>(2);
     var wʗ1 = w;
-    foreach (var (i, g) in range(new generic<nint>[]{twice<nint>, (nint p1) => wʗ1.pair(p1), Ꮡx.pair, [GoFunc("main.func12")] [return: GoSigDims("func()([2])")] (nint n) => array<nint>([n, 4])}.slice())) {
+    foreach (var (i, g) in range(new generic<nint>[]{twice<nint>, [GoWrapper("byValue.pair-fm")] (nint p1) => wʗ1.pair(p1), Ꮡx.pair, [GoFunc("main.func12")] [return: GoSigDims("func()([2])")] (nint n) => array<nint>([n, 4])}.slice())) {
         fmt.Println(i, AreEqual(reflect.TypeOf((g).OrTypedNilFunc()), reflect.TypeFor<generic<nint>>()), g.second(5), g(6));
     }
     fmt.Println(reflect.TypeFor<generic<@string>>().Out(0), AreEqual(reflect.TypeFor<generic<@string>>(), reflect.TypeFor<generic<nint>>()));

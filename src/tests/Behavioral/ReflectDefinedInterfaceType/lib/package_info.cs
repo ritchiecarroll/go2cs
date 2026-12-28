@@ -65,9 +65,9 @@ public static partial class lib_package
     // via declarations below.
 
     // <TypeAccessibility>
-    [GoLocalName("Any", Underlying = typeof(object))] public partial interface Anyᴅ {}
+    [GoLocalName("Any", Stored = typeof(object))] public partial interface Anyᴅ {}
     public partial interface Rd {}
-    [GoLocalName("Rd2", Underlying = typeof(go.ReflectDefinedInterfaceType.lib_package.Rd))] public partial interface Rd2ᴅ {}
+    [GoLocalName("Rd2", Stored = typeof(go.ReflectDefinedInterfaceType.lib_package.Rd))] public partial interface Rd2ᴅ {}
     [GoMemberRecord("A", GoMemberFact.Descriptor, typeof(Anyᴅ))] [GoMemberRecord("R", GoMemberFact.Descriptor, typeof(Rd2ᴅ))] public partial struct Holder {}
     // </TypeAccessibility>
 

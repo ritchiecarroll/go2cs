@@ -45,7 +45,7 @@ internal static void main() {
     fmt.Println("declared", take(declared) != nil);
     fmt.Println("qualified", take(((Funcꓸꓸꓸ<any, @string>)(fmt.Sprint))) != nil);
     var hʗ1 = h;
-    fmt.Println("methodval", take(() => hʗ1.method()) != nil);
+    fmt.Println("methodval", take([GoWrapper("holder.method-fm")] () => hʗ1.method()) != nil);
     fmt.Println("literal ", take([GoFunc("main.func1")] () => {
     }) != nil);
 

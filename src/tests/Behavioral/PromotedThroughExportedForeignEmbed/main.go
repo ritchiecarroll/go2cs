@@ -326,4 +326,6 @@ func main() {
 
 	// The method expressions of each entry, which named no entry for a type over a generic instantiation (CS0103).
 	fmt.Println("MX", D.Decode(D{}), (*D).Decode(&D{}), DG.Decode(DG(lib.NewGen[int]("mx"))), D5.Decode(D5{}), DH.Decode(DH(lib.NewHandle("mh"))))
+
+	chains()
 }

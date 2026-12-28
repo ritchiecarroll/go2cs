@@ -181,6 +181,11 @@ internal interface IErrorTarget
         {
             s_ErrorByVal = extensionMethod.CreateStaticDelegate(typeof(ErrorByVal)) as ErrorByVal;
             s_ErrorByValMethod = extensionMethod;
+
+            // Go has one Error per type. Beside a value method, the box overload is the forwarder go2cs-gen writes for
+            // calls (RecvGenerator): it reads the pointee itself, so a nil *T would raise the nil-pointer fault there.
+            if (s_ErrorByVal is not null)
+                s_ErrorByPtr = null;
         }
 
         if (s_ErrorByPtr is null && s_ErrorByVal is null)

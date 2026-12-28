@@ -1,0 +1,2 @@
+# module-path	nuget-id	status	source-repo	registered	contact
+github.com/lib/pq	nugetgo.github.com.lib.pq	community	https://github.com/ritchiecarroll/pq-cs	2026-12-26	ritchiecarroll

@@ -26,12 +26,10 @@ internal static T getThrough<T>(ж<T> Ꮡp)
     return p.ΔCopy();
 }
 
-internal static void setThrough<T>(ж<T> Ꮡp, T v)
+internal static void setThrough<T>(ж<T> p, T v)
     /* where P : *T (erased: P renders as ж<T>) */
 {
-    ref var p = ref Ꮡp.DerefOrNull();
-
-    assign(ref p, v);
+    assign(p, v);
 }
 
 internal static ж<T> cloneRev<T>(ж<T> Ꮡp)
@@ -68,7 +66,7 @@ internal static void aliasWrite<T>(ж<T> p, T v)
     /* where P : *T (erased: P renders as ж<T>) */
 {
     var q = p;
-    assign(ref q.ValueSlot, v);
+    assign(q, v);
 }
 
 internal static T orZero<T>(ж<T> Ꮡp)
@@ -182,7 +180,7 @@ internal static @string viaDeref<T>(ж<T> Ꮡp)
 {
     ref var p = ref Ꮡp.DerefOrNull();
 
-    _ = p;
+    _ = builtin.nonnil(ref p);
     return typeOf(Ꮡp.OrTypedNil());
 }
 

@@ -451,6 +451,55 @@ namespace go.golib;
         }
     }
 
+    // Where the goroutine stands while hand-written code waits for it, and Go's word for that wait: the top frame of a
+    // stack that this runtime cannot walk from another thread (WaitIn). Null at any other time.
+    internal (System.Reflection.MethodBase Function, WaitReason Reason)? WaitSite => (m_waitSite as WaitSiteRecord)?.Site;
+
+    private sealed record WaitSiteRecord((System.Reflection.MethodBase Function, WaitReason Reason) Site);
+
+    private volatile object? m_waitSite;
+
+    /// <summary>
+    /// Says where the calling goroutine stands until the returned scope is disposed: in <paramref name="function"/>, waiting on
+    /// <paramref name="reason"/>.
+    /// </summary>
+    /// <remarks>
+    /// For a wait in hand-written code that stands in for a Go function. A traceback of all goroutines prints that function and
+    /// reason for the goroutine, as Go's does: the leak checkers read <c>testing.(*T).Run</c> in <c>[chan receive]</c> to know the
+    /// goroutine of a test that waits for its subtest. It parks nothing: neither the scheduler nor the deadlock report reads it.
+    /// </remarks>
+    public static WaitScope WaitIn(System.Reflection.MethodBase function, WaitReason reason)
+    {
+        if (t_current is not { } goroutine)
+            return default;
+
+        object? previous = goroutine.m_waitSite;
+        goroutine.m_waitSite = new WaitSiteRecord((function, reason));
+
+        return new WaitScope(goroutine, previous);
+    }
+
+    /// <summary>
+    /// Restores what a matching <see cref="WaitIn"/> replaced.
+    /// </summary>
+    public readonly struct WaitScope : IDisposable
+    {
+        private readonly Goroutine? m_goroutine;
+        private readonly object? m_previous;
+
+        internal WaitScope(Goroutine goroutine, object? previous)
+        {
+            m_goroutine = goroutine;
+            m_previous = previous;
+        }
+
+        public void Dispose()
+        {
+            if (m_goroutine is not null)
+                m_goroutine.m_waitSite = m_previous;
+        }
+    }
+
     // Go's isSystemGoroutine (runtime/traceback.go): a goroutine whose start function lives in the
     // runtime package -- less runtime.main, which has no creator here and is never system. Decided
     // from the START FUNCTION (Entry), as Go decides from gp.startpc, and from the creator only where

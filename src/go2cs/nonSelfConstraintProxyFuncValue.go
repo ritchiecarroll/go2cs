@@ -582,7 +582,7 @@ func (v *Visitor) constrainedFuncValueArgument(funIdent *ast.Ident, instance typ
 
 	// A func-typed parameter whose result projects through the adapter: the caller's delegate widens per invocation.
 	if route.kind == funcValueFuncResult {
-		return v.funcResultWidening(funIdent, instance.TypeArgs, index, originType, name)
+		return v.funcResultWidening(funIdent, instance.TypeArgs, index, name)
 	}
 
 	// A func-typed parameter that mentions a proxied T: its delegate is over the proxy, so the caller's delegate is

@@ -46,7 +46,7 @@ internal static void main() {
     }
 
     var elapsed = time.Now().UnixNano() - start;
-    fmt.Println("checksum:", (int64)total);
+    fmt.Println("checksum:", trunc<int64>(total));
     fmt.Println("elapsed_ns:", elapsed);
 }
 

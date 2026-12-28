@@ -74,10 +74,7 @@ internal static class FieldPlaces
 
     private static void rememberRoot(object field)
     {
-        object root = field;
-
-        while (root is IFieldHolder { FieldSource: { } source })
-            root = source;
+        object root = NativeDerivation.OutermostSource(field);
 
         if (root is IPlainHeapRoot { IsPlainHeapRoot: true } && root is INilPointer { PointerOrderToken: var start })
             ElementStorages.RememberVariable(start, root);

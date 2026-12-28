@@ -717,35 +717,53 @@ public class FieldAccessGeneratorTests
         Assert.IsFalse(generated.Contains($"{Register}global::go.unsafeheader_package.typedHeader>"), "a typed pointer is not a word");
     }
 
-    // reflect2's two interface headers, and two shapes that are neither.
+    // reflect2's two interface headers, xsync's, bun's (its first word a pointer to the type), and two shapes that are none.
     private const string InterfaceHeaders = """
         namespace go;
 
         [GoFieldAccess(typeof(eface))]
         [GoFieldAccess(typeof(iface))]
+        [GoFieldAccess(typeof(numberFirst))]
         [GoFieldAccess(typeof(typedFirst))]
         [GoFieldAccess(typeof(longIface))]
+        [GoFieldAccess(typeof(abiFirst))]
+        [GoFieldAccess(typeof(typedData))]
         partial class iface_package
         {
             public partial struct eface { public unsafe_package.Pointer rtype; public unsafe_package.Pointer data; }
             public partial struct itab { public unsafe_package.Pointer ignore; public unsafe_package.Pointer rtype; }
             public partial struct iface { public ж<itab> itab; public unsafe_package.Pointer data; }
+            public partial struct numberFirst { public uintptr typ; public unsafe_package.Pointer word; }
             public partial struct typedFirst { public ж<int> typ; public unsafe_package.Pointer data; }
             public partial struct longItab { public unsafe_package.Pointer ignore; public unsafe_package.Pointer rtype; public uint hash; }
             public partial struct longIface { public ж<longItab> itab; public unsafe_package.Pointer data; }
+            public partial struct abiFirst { public ж<@internal.abi_package.Type> typ; public unsafe_package.Pointer data; }
+            public partial struct typedData { public unsafe_package.Pointer typ; public ж<int> data; }
+        }
+        """;
+
+    private const string AbiType = """
+        namespace go.@internal;
+
+        partial class abi_package
+        {
+            public partial struct Type { public uint hash; }
         }
         """;
 
     [TestMethod]
     public void AnInterfaceHeaderShapedRecordIsRegisteredAsAHeaderView()
     {
-        string generated = GenerateFiles([("", Headers), ("", InterfaceHeaders), ("", SliceHeaderRegistry)]);
+        string generated = GenerateFiles([("", Headers), ("", InterfaceHeaders), ("", AbiType), ("", SliceHeaderRegistry)]);
         const string Register = "global::go.golib.SliceHeaderViewRegistrations.Register<global::go.iface_package.";
 
         StringAssert.Contains(generated, $"{Register}eface>();", "two unsafe.Pointer words");
         StringAssert.Contains(generated, $"{Register}iface>();", "a pointer to an itab, then a word");
-        Assert.IsFalse(generated.Contains($"{Register}typedFirst>"), "a typed first word is not an itab");
-        Assert.IsFalse(generated.Contains($"{Register}longIface>"), "nor is a pointer to a longer struct");
+        StringAssert.Contains(generated, $"{Register}numberFirst>();", "the Type word's number, then a word");
+        StringAssert.Contains(generated, $"{Register}typedFirst>();", "a pointer to the type, then a word");
+        StringAssert.Contains(generated, $"{Register}longIface>();", "a pointer to a struct longer than an itab is one too");
+        Assert.IsFalse(generated.Contains($"{Register}abiFirst>"), "an *abi.Type first word is the standard library's own header");
+        Assert.IsFalse(generated.Contains($"{Register}typedData>"), "a typed second word is not a data word");
     }
 
     [TestMethod]

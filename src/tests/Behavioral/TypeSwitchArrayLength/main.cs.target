@@ -6,18 +6,18 @@ partial class main_package {
 
 internal static slice<T> asSlice<T>(any v) {
     switch (v.type()) {
-    case array<T> a when a.Length == 0: {
+    case {} Δa when Δa._<array<T>>(out var a, 0): {
         return [];
     }
-    case array<T> a when a.Length == 1: {
+    case {} Δa when Δa._<array<T>>(out var a, 1): {
         a = a.Clone();
         return [a[0].ΔCopy()];
     }
-    case array<T> a when a.Length == 2: {
+    case {} Δa when Δa._<array<T>>(out var a, 2): {
         a = a.Clone();
         return [a[0].ΔCopy(), a[1].ΔCopy()];
     }
-    case array<T> a when a.Length == 3: {
+    case {} Δa when Δa._<array<T>>(out var a, 3): {
         a = a.Clone();
         return [a[0].ΔCopy(), a[1].ΔCopy(), a[2].ΔCopy()];
     }}

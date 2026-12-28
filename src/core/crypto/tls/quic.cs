@@ -353,7 +353,7 @@ internal static error SendSessionTicket⁔(/*this*/ ref QUICConn q, QUICSessionT
     if (c.config.SessionTicketsDisabled) {
         return default;
     }
-    if (!c.ᏑisHandshakeComplete.Load()) {
+    if (!c.isHandshakeComplete.Load()) {
         return quicError(errors.New(tlsSendSessionTicketˢ));
     }
     if (c.isClient) {

@@ -840,7 +840,7 @@ internal static nat expNNWindowed⁔(/*this*/ nat z, ж<stack> Ꮡstk, nat x, na
 
     // zz is used to avoid allocating in mul as otherwise
     // the arguments would alias.
-    defer(Ꮡstk.restore, Ꮡstk.Value.save(), ref ᒐ);
+    defer(Ꮡstk.restore, Ꮡstk.save(), ref ᒐ);
     nint w = (nint)((logM + (nuint)_W - 1) / (nuint)_W);
     var zz = stk.nat(w);
 

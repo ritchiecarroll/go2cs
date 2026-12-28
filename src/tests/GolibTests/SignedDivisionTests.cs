@@ -134,6 +134,35 @@ public class SignedDivisionTests
         Assert.AreEqual((nint)2, (nint)len(n));
     }
 
+    [TestMethod]
+    public void TheTypeParameterTwinsEvaluateTheTargetOnceAndDivideAsGo()
+    {
+        Assert.AreEqual((int64.MinValue, 0L, int64.MinValue, 0L, 4), Divide(int64.MinValue, (int64)s_minusOne));
+        Assert.AreEqual((int32.MinValue, 0, int32.MinValue, 0, 4), Divide(int32.MinValue, (int32)s_minusOne));
+        Assert.AreEqual(((uint8)66, (uint8)2, (uint8)66, (uint8)2, 4), Divide((uint8)200, (uint8)3));
+
+        // complex128's own operator answers (NaN+NaNi) for (1+0i)/0; Go answers (+Inf+NaNi).
+        complex128 quotient = new(1, 0);
+        QuoAssignOf(ref quotient, new complex128(0, 0));
+        Assert.IsTrue(double.IsPositiveInfinity(quotient.Real) && double.IsNaN(quotient.Imaginary));
+
+        static void QuoAssignOf<T>(ref T x, T b) where T : System.Numerics.IDivisionOperators<T, T, T> => QuoAssign(ref x, b);
+
+        static (T, T, T, T, int) Divide<T>(T a, T b) where T : System.Numerics.IDivisionOperators<T, T, T>, System.Numerics.IModulusOperators<T, T, T>
+        {
+            int reads = 0;
+            slice<T> xs = new T[] { a, a }.slice();
+            QuoAssign(ref xs[Index(ref reads, 0)], b);
+            RemAssign(ref xs[Index(ref reads, 1)], b);
+
+            map<@string, T> m = new() { ["k"u8] = a, ["r"u8] = a };
+            m.QuoAssign(Key(ref reads, "k"u8), b);
+            m.RemAssign(Key(ref reads, "r"u8), b);
+
+            return (xs[0], xs[1], m["k"u8], m["r"u8], reads);
+        }
+    }
+
     private static int Index(ref int reads, int index)
     {
         reads++;

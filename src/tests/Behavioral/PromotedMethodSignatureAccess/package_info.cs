@@ -84,7 +84,6 @@ public static partial class main_package
     internal partial interface handler {}
     internal partial interface marker {}
     internal partial interface sealer {}
-    internal partial struct cursor {}
     internal partial struct hImpl {}
     internal partial struct inner {}
     internal partial struct intGetter {}
@@ -92,7 +91,6 @@ public static partial class main_package
     internal partial struct mk {}
     internal partial struct rd {}
     internal partial struct sl {}
-    internal partial struct token {}
     internal partial struct walker {}
     public partial interface reader {}
     public partial struct Box {}
@@ -104,11 +102,13 @@ public static partial class main_package
     public partial struct Sealed {}
     public partial struct Walk {}
     [GoValueClone("v")] public partial struct cell<T> {}
+    public partial struct cursor {}
     public partial struct mark {}
     public partial struct mile {}
     public partial struct secret {}
     public partial struct stamp {}
     public partial struct tick {}
+    public partial struct token {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

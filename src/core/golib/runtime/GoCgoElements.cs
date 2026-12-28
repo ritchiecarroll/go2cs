@@ -70,7 +70,7 @@ namespace go.golib;
 
     /// <summary>The element form over an array: its elements are checked.</summary>
     public static GoCgoWindow Of<T>(array<T> a) =>
-        a.m_array is null ? default : new(Form.Slice, a.m_array, a.Low, a.Low + a.Length);
+        a.m_array is null || a.IsMemoryWindow ? default : new(Form.Slice, a.m_array, a.Low, a.Low + a.Length);
 
     /// <summary>The element form over a pointer to an array (<c>(*p)[i]</c>).</summary>
     /// <remarks>

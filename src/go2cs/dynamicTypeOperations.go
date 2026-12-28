@@ -14,6 +14,7 @@ import (
 	"go/ast"
 	"go/token"
 	"go/types"
+	"iter"
 	"os"
 	"path/filepath"
 	"slices"
@@ -96,6 +97,10 @@ func (v *Visitor) deferredDynamicTypeName(t types.Type) string {
 	}
 
 	if name := lookupProductionDynamicTypeName(signature); name != "" {
+		return name
+	}
+
+	if name := v.liftFunctionAnonLiteral(t, signature); name != "" {
 		return name
 	}
 
@@ -586,12 +591,22 @@ func recordDeclaredAnonStructLift(node *ast.StructType, signature, name string) 
 	}
 }
 
-// lookupDeclaredAnonStructLift returns the lift recorded under a declaredAnonStructLiftKey, or "".
+// lookupDeclaredAnonStructLift returns the lift recorded under a declaredAnonStructLiftKey, or "". The chosen expression is not
+// visited when a struct AROUND it reuses an earlier lift (`var v struct{ A struct{ B struct{ N int } } }` above
+// `type t struct{ C struct{ B struct{ N int } } }`: C is v's A). The lift that the earlier one registered is then the answer.
 func lookupDeclaredAnonStructLift(key string) string {
 	packageLock.Lock()
 	defer packageLock.Unlock()
 
-	return packageDeclaredAnonStructLiftNames[key]
+	if name := packageDeclaredAnonStructLiftNames[key]; name != "" {
+		return name
+	}
+
+	if signature, ok := strings.CutPrefix(key, declaredAnonStructLiftKey("")); ok {
+		return packageDynamicTypeNames[signature]
+	}
+
+	return ""
 }
 
 // constraintLiftKey names a generic TYPE's index'th type parameter's inline constraint by its
@@ -620,6 +635,11 @@ func registerConstraintLift(key, csTypeName string) {
 // file has not been visited yet (the deferred marker then resolves it at the barrier).
 func lookupConstraintLift(key string) string {
 	packageLock.Lock()
+
+	if lifted, ok := equalInlineConstraintOwners[key]; ok {
+		key = inlineConstraintKey(lifted)
+	}
+
 	name := packageConstraintLiftNames[key]
 	packageLock.Unlock()
 	return name
@@ -783,6 +803,8 @@ type ambiguousImportedLift struct {
 	signature  string
 	position   string
 	candidates []string
+
+	reason string // the message, where it is not that of transitiveInterfaceLift (methodLiftMismatch.go)
 }
 
 // ambiguousImportedLifts accumulates those records for the life of the process, as unresolvedDynamicTypes does, and
@@ -799,6 +821,11 @@ func (v *Visitor) recordAmbiguousImportedLift(declarer *types.Package, iface *ty
 		record.position = v.fset.Position(iface.ExplicitMethod(0).Pos()).String()
 	}
 
+	keepAmbiguousImportedLift(record)
+}
+
+// keepAmbiguousImportedLift reports record and keeps it, unless its package and signature have one already.
+func keepAmbiguousImportedLift(record ambiguousImportedLift) {
 	packageLock.Lock()
 
 	for _, existing := range ambiguousImportedLifts {
@@ -816,6 +843,10 @@ func (v *Visitor) recordAmbiguousImportedLift(declarer *types.Package, iface *ty
 
 // text is the diagnostic's message for one ambiguity.
 func (record ambiguousImportedLift) text() string {
+	if record.reason != "" {
+		return record.reason
+	}
+
 	return fmt.Sprintf("package %s uses the anonymous interface %s that %s spells, and %d packages it imports each publish a lift of it: %s. "+
 		"The C# type of a value of that interface cannot be chosen, so the conversion is refused rather than guessing one",
 		record.pkgPath, record.signature, record.declarer, len(record.candidates), strings.Join(record.candidates, ", "))
@@ -1096,6 +1127,11 @@ func packageDeclaredInterfaces(pkg *types.Package) []*types.Interface {
 			for i := range x.NumFields() {
 				walk(x.Field(i).Type(), depth+1)
 			}
+		case *types.Named:
+			// The arguments of a generic type, `Pair[struct{ X int }, T]`; what the type itself declares is walked by its name.
+			for i := range x.TypeArgs().Len() {
+				walk(x.TypeArgs().At(i), depth+1)
+			}
 		case *types.Pointer:
 			walk(x.Elem(), depth+1)
 		case *types.Slice:
@@ -1143,6 +1179,10 @@ func packageDeclaredInterfaces(pkg *types.Package) []*types.Interface {
 		}
 	}
 
+	for signature := range packageConstraintSignatures(pkg) {
+		walkSignature(signature, 0)
+	}
+
 	declaredInterfacesLock.Lock()
 	declaredInterfacesByPackage[pkg] = interfaces
 	declaredInterfacesLock.Unlock()
@@ -1177,7 +1217,7 @@ func (v *Visitor) importedStructLift(st *types.Struct) string {
 // package's: `type IA = interface{ IsDir() bool }` in a package whose import declares the same alias reused the
 // import's IAᴛ1, and the RHS read `go.main_package.lib_package.IAᴛ1` (CS0426) until the interface arm recorded it too.
 func importedLiftCodeName(pkg *types.Package, name string) string {
-	qualified := getSanitizedImport(packageClassPath(pkg.Path(), pkg.Name())+PackageSuffix) + "." + name
+	qualified := getSanitizedImport(packageClassPath(trimGo2CSModulePrefix(pkg.Path()), pkg.Name())+PackageSuffix) + "." + name
 	codeName := convertToCSTypeName(qualified)
 
 	packageLock.Lock()
@@ -1453,10 +1493,75 @@ var (
 	declaredStructsByPackage = map[*types.Package][]*types.Struct{}
 )
 
+// packageMethodSignatures is the signature of each method of pkg's defined types, and of each method that its defined
+// interfaces declare, in scope order.
+func packageMethodSignatures(pkg *types.Package) iter.Seq[*types.Signature] {
+	return func(yield func(*types.Signature) bool) {
+		scope := pkg.Scope()
+
+		for _, name := range scope.Names() {
+			obj, ok := scope.Lookup(name).(*types.TypeName)
+
+			if !ok {
+				continue
+			}
+
+			named, ok := obj.Type().(*types.Named)
+
+			if !ok || obj.IsAlias() {
+				continue
+			}
+
+			if iface, ok := named.Underlying().(*types.Interface); ok {
+				for method := range iface.ExplicitMethods() {
+					if !yield(method.Signature()) {
+						return
+					}
+				}
+			}
+
+			for method := range named.Methods() {
+				if !yield(method.Signature()) {
+					return
+				}
+			}
+		}
+	}
+}
+
+// packageConstraintSignatures is the signature of each func term in the constraints of pkg's generic functions and types, in scope
+// order: `func Over[F ~func(struct{ N int }) int](f F) int` calls the func of its caller with its own lift.
+func packageConstraintSignatures(pkg *types.Package) iter.Seq[*types.Signature] {
+	return func(yield func(*types.Signature) bool) {
+		scope := pkg.Scope()
+
+		for _, name := range scope.Names() {
+			var typeParams *types.TypeParamList
+
+			switch t := scope.Lookup(name).Type().(type) {
+			case *types.Named:
+				typeParams = t.TypeParams()
+			case *types.Signature:
+				typeParams = t.TypeParams()
+			}
+
+			for typeParam := range typeParams.TypeParams() {
+				for signature := range funcTermSignatures(typeParam) {
+					if !yield(signature) {
+						return
+					}
+				}
+			}
+		}
+	}
+}
+
 // packageDeclaredStructs returns every anonymous struct that appears in pkg's package-level declarations: an alias
 // target, a variable, a function signature, or a field of a defined struct, through pointers, slices, arrays, maps and
-// channels, in scope order (scope.Names is sorted). It is walked once per package and kept: an importer asks it once
-// per anonymous struct it lifts, and libc's scope is large.
+// channels, in scope order (scope.Names is sorted), and after those the ones that a method spells, of an interface or of a
+// defined type: a caller hands the method its lift as it does a function (J502). It is walked once per package and kept: an importer asks it once
+// per anonymous struct it lifts, and libc's scope is large. Of a named type only the arguments are entered, so the walk ends by
+// itself: a limit of depth left out what lies three or four levels of []*struct down (x/text's CLDR document).
 func packageDeclaredStructs(pkg *types.Package) []*types.Struct {
 	declaredStructsLock.Lock()
 	cached, ok := declaredStructsByPackage[pkg]
@@ -1468,10 +1573,10 @@ func packageDeclaredStructs(pkg *types.Package) []*types.Struct {
 
 	seen := map[types.Type]bool{}
 	var structs []*types.Struct
-	var walk func(t types.Type, depth int)
+	var walk func(t types.Type)
 
-	walk = func(t types.Type, depth int) {
-		if t == nil || depth > 8 || seen[t] {
+	walk = func(t types.Type) {
+		if t == nil || seen[t] {
 			return
 		}
 
@@ -1479,31 +1584,36 @@ func packageDeclaredStructs(pkg *types.Package) []*types.Struct {
 
 		switch x := t.(type) {
 		case *types.Alias:
-			walk(types.Unalias(x), depth)
+			walk(types.Unalias(x))
 		case *types.Struct:
 			structs = append(structs, x)
 
 			for i := range x.NumFields() {
-				walk(x.Field(i).Type(), depth+1)
+				walk(x.Field(i).Type())
+			}
+		case *types.Named:
+			// The arguments of a generic type, `Pair[struct{ X int }, T]`; what the type itself declares is walked by its name.
+			for i := range x.TypeArgs().Len() {
+				walk(x.TypeArgs().At(i))
 			}
 		case *types.Pointer:
-			walk(x.Elem(), depth+1)
+			walk(x.Elem())
 		case *types.Slice:
-			walk(x.Elem(), depth+1)
+			walk(x.Elem())
 		case *types.Array:
-			walk(x.Elem(), depth+1)
+			walk(x.Elem())
 		case *types.Map:
-			walk(x.Key(), depth+1)
-			walk(x.Elem(), depth+1)
+			walk(x.Key())
+			walk(x.Elem())
 		case *types.Chan:
-			walk(x.Elem(), depth+1)
+			walk(x.Elem())
 		case *types.Signature:
 			for i := range x.Params().Len() {
-				walk(x.Params().At(i).Type(), depth+1)
+				walk(x.Params().At(i).Type())
 			}
 
 			for i := range x.Results().Len() {
-				walk(x.Results().At(i).Type(), depth+1)
+				walk(x.Results().At(i).Type())
 			}
 		}
 	}
@@ -1514,13 +1624,21 @@ func packageDeclaredStructs(pkg *types.Package) []*types.Struct {
 		switch obj := scope.Lookup(name).(type) {
 		case *types.TypeName:
 			if named, ok := obj.Type().(*types.Named); ok {
-				walk(named.Underlying(), 0)
+				walk(named.Underlying())
 			} else {
-				walk(obj.Type(), 0)
+				walk(obj.Type())
 			}
 		case *types.Var, *types.Func:
-			walk(obj.Type(), 0)
+			walk(obj.Type())
 		}
+	}
+
+	for signature := range packageMethodSignatures(pkg) {
+		walk(signature)
+	}
+
+	for signature := range packageConstraintSignatures(pkg) {
+		walk(signature)
 	}
 
 	declaredStructsLock.Lock()

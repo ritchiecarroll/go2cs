@@ -869,7 +869,7 @@ internal static void bandMMU⁔(/*this*/ ref mmuSeries c, nint bandIdx, time.Dur
         // utilization function is 1/window, so we can always
         // advance the time by at least (mu - mmu) * window
         // without dropping below mmu.
-        var minTime = timeΔ1 + (int64)((mu - acc.bound) * (float64)window);
+        var minTime = timeΔ1 + trunc<int64>((mu - acc.bound) * (float64)window);
 
         // Advance the window to the next time where either
         // the left or right edge of the window encounters a

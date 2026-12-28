@@ -104,19 +104,19 @@ Read about the journey: [How AI is used in this project](AIAssistance.md).
 - **An identifier spelled like a name go2cs generates** (a `Ꮡ`, `ᴛ` or `ж` in it, or a `Δ` name go2cs also
   generates), refused with `GO2CS2015`.
 - **Another package's unexported interface method met only through an interface in a field that package does not
-  export**, or through a generic type whose parameters the method names, refused with `GO2CS2016`.
+  export**, where that package's struct implements the interface by pointer alone, refused with `GO2CS2016`.
 
 [What won't make the trip](Limitations.md#what-wont-make-the-trip) has the detail and the workarounds.
 
 ## Which Go and .NET versions does it use?
 
 One Go release and one .NET release at a time, both named in the README's
-[Requirements](README.md#requirements). The Go release it tracks is supported upstream. The
+[Requirements](DotnetTool.md#requirements). The Go release it tracks is supported upstream. The
 [Roadmap](Roadmap.md#go-releases) says which Go releases come next and in what order.
 
 The packages target .NET 10 and are validated on it. A newer .NET SDK also builds a converted program, and on a
 machine that has no .NET 10 runtime the program runs on the newer runtime, which the packages are not validated
-on. The README's [Requirements](README.md#requirements) says how to require .NET 10 instead.
+on. [Requirements](DotnetTool.md#requirements) says how to require .NET 10 instead.
 <!-- 2026-11-23 .5 docs pass (P1), UX-12, at master 97cca467a2: the FAQ said "exactly one ... .NET release at a
      time", which the README's Requirements contradicts since go.lib's buildTransitive targets give an executable
      RollForward=Major when no .NET 10 runtime is present (src/core/golib/buildTransitive/go.lib.rollforward.targets:47 `<RollForward>Major</RollForward>`, split out of go.lib.targets 2026-11-25;
@@ -126,7 +126,8 @@ on. The README's [Requirements](README.md#requirements) says how to require .NET
 
 Windows on x64, Linux on x64 and Arm64, and macOS on Intel and Apple silicon: the converted standard
 library is validated against Go's own tests on each, and the [roster](ValidatedTestPackages.md) shows
-each package's counts. One conversion targets one operating system, so you convert
+each package's counts. Windows on Arm64 works as well, but is
+[not validated yet](Limitations.md#platforms-and-toolchain). One conversion targets one operating system, so you convert
 once for each. [Platforms](Roadmap.md#platforms) has the rest.
 
 ## What does the generated C# look like?
@@ -136,7 +137,7 @@ embedded struct's fields are promoted. Names keep Go's spelling, so they do not 
 conventions, and a few Go ideas with no C# spelling use letters you will not find on your keyboard, such
 as `ж<T>` for a pointer. The [glyph table](ConversionStrategies.md#reading-converted-code-names-and-glyphs)
 explains each one. To judge it on real code, see
-[Real standard-library conversions, side by side](README.md#real-standard-library-conversions-side-by-side):
+[Real standard-library conversions, side by side](Features.md#real-standard-library-conversions-side-by-side):
 converted files beside their Go source, from simple to complex.
 
 It is readable, and it is still generated code. Do not edit a converted file by hand, because the next
@@ -170,7 +171,7 @@ order, and writes a solution that restores and builds. A dependency already publ
 package is referenced instead of converted
 ([Converting a real-world Go module](ConvertingAModule.md)). Not every module converts cleanly yet. A
 dependency that uses assembly or `unsafe` shortcuts may need its pure-Go build tag, and real code still
-turns up converter bugs. When one dependency blocks you, `-recurse=module,nuget` converts your own packages
+turns up converter bugs. When one dependency blocks you, `"-recurse=module,nuget"` converts your own packages
 first. [Third-party modules: where they trip today](Limitations.md#third-party-modules-where-they-trip-today)
 is the honest list, and [Validated Modules](ValidatedModules.md) names the modules that pass their own
 tests.
@@ -179,8 +180,10 @@ tests.
 
 It runs, and it costs you. A converted program can be published with Native AOT and starts much faster
 than the same program under the JIT. The publish itself is slow and the executable is large, because
-every converted package the program references is compiled in full. Once running, the program is slower
-than under the JIT on most rows of the [performance comparison](Performance.md), measured on `win-x64`.
+every converted package the program references is compiled in full. In a container with a memory limit it can
+[run out of memory](KnownIssues.md#in-a-container-a-native-aot-publish-can-end-with-insufficient-memory) even for a
+small tool. Once running, the program is slower than under the JIT on most rows of the
+[performance comparison](Performance.md), measured on `win-x64`.
 [Known issues](KnownIssues.md#a-native-aot-publish-of-a-program-that-references-the-packages-is-slow-and-large)
 has the measured cost and the platform it was measured on, and the
 [Roadmap](Roadmap.md#native-aot-and-trimming) has the work under way to reduce it.
@@ -241,8 +244,7 @@ And of the converter's own license:
 The same page's table gives the rest: the runtime library and the source generators are MIT, and the
 converted standard library is BSD-3-Clause, with Go's upstream notices.
 
-Running the converter, locally or in your own build, triggers no AGPL obligation; see the README's
-[License](README.md#license) section.
+Running the converter, locally or in your own build, triggers no AGPL obligation.
 
 ## Can it convert C# to Go?
 

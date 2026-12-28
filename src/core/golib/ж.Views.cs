@@ -39,7 +39,7 @@
 // converter-emitted attribute is the deterministic form and is built only if a row shows the early
 // boxes mattering (the design, §3).
 //
-// The nil box never caches: it is a shared static per T and carries no field to alias. Retention is
+// The nil box has no view: the address of a field of a nil pointer panics, as in Go. Retention is
 // the cost that is not per call: a parent keeps one view per distinct field asked of it, for its
 // lifetime (the parent → view → parent cycle collects together).
 
@@ -48,6 +48,7 @@ using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 using System.Threading;
+using go.golib;
 
 namespace go;
 
@@ -96,12 +97,19 @@ internal sealed class ViewTable
 {
 }
 
-/// <summary>Per-T shape decision: does a fresh standard box of T carry the view slot?</summary>
+/// <summary>Per-T shape decisions: does a fresh standard box of T carry the view slot, and how does the box get its value?</summary>
 [EditorBrowsable(EditorBrowsableState.Never)] public static class BoxShape<T>
 {
     // volatile: the lazy flip races benignly with minting; a box minted before the flip simply
     // has no slot and uses the weak table.
     public static volatile bool Slotted = typeof(T).IsDefined(typeof(GoBoxViewsAttribute), inherit: false);
+
+    // Whether the argument is a copy in the CALLER's frame that is handed over by its address: a struct of more than 8 bytes on Windows
+    // x64, and of more than 16 on ARM64 (from 8 on is asked there too, which costs a call and no more). System V x64 passes one in
+    // registers, or on the stack below the frame. It matters for a struct that holds a reference: the JIT keeps the caller's copy
+    // live for the whole of that method, so what it references is kept until the method returns.
+    internal static readonly bool PassedByReference = typeof(T).IsValueType && RuntimeHelpers.IsReferenceOrContainsReferences<T>() && Unsafe.SizeOf<T>() > sizeof(long) &&
+        (OperatingSystem.IsWindows() || System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture != System.Runtime.InteropServices.Architecture.X64);
 }
 
 /// <summary>A standard box that carries the view slot (a consumer type's box).</summary>
@@ -131,6 +139,63 @@ internal sealed class ViewTable
     /// JIT too, so the identity assertions run that form where tests run. Never set outside a test.
     /// </summary>
     public static volatile bool CompareByDelegateEquals;
+
+    /// <summary>The place <paramref name="offset"/> bytes into the array that the view kept in <paramref name="views"/> for this
+    /// very token points to, if there is one (GoReflect.ArrayPlaces.cs). The view of an equal token is not looked for.</summary>
+    internal static bool TryPlaceInView<TElem>(object? views, Delegate token, nuint offset, out nuint place)
+    {
+        for (ViewEntry? entry = views as ViewEntry; entry is not null; entry = entry.Next)
+        {
+            if (ReferenceEquals(entry.Token, token))
+                return ((IArrayPointer)entry.View).TryElementPlace(offset, out place);
+        }
+
+        if (views is FieldRefBox<TElem> single && ReferenceEquals(single.ViewToken, token))
+            return ((IArrayPointer)single).TryElementPlace(offset, out place);
+
+        place = 0;
+        return false;
+    }
+
+    // The view a slot holds for this token, or null: a walk of its list, or its one view. A token names one field, so a
+    // single view that can match it is a FieldRefBox<TElem>: exact type tests only, no interface cast. A view of
+    // another element type cannot be this token's. (Interface casts here cost PerfFieldView's fresh element boxes, three
+    // misses each, about 9% under Native AOT; R-LAPTOP, 2026-11-21.)
+    internal static ж<TElem>? findIn<TElem>(object head, Delegate token)
+    {
+        if (head is ViewEntry list)
+        {
+            for (ViewEntry? e = list; e is not null; e = e.Next)
+            {
+                if (sameAccessor(e.Token, token))
+                    return (ж<TElem>)e.View;
+            }
+
+            return null;
+        }
+
+        return head is FieldRefBox<TElem> single && sameAccessor(single.ViewToken, token) ? single : null;
+    }
+
+    // Delegate.Equals, answered without it. Every `&x.f` site converts the accessor method group to its
+    // OWN cached delegate, so one field reaches a box's list as several instances, and a lookup compares
+    // its token against every entry ahead of its own. Delegate.Equals settles two distinct instances in
+    // the runtime's method-handle comparison, which made the walk most of the run time of crypto/x509's
+    // TestBetterTLS (P-256 field arithmetic, three views a point). For a single-cast delegate the same
+    // delegate type, target and method is Delegate.Equals' own answer; Method is cached on the delegate
+    // after its first read, and its handle names the one runtime method, as Delegate.Equals compares. A
+    // multicast delegate's Target and Method name only its LAST entry, so one still asks Delegate.Equals.
+    //
+    // Under Native AOT the costs reverse. Delegate.Method is a reflection lookup there, about 0.9 us per read and
+    // not cached, while Delegate.Equals compares function pointers in about 12 ns: with the Method form,
+    // PerfFieldView read 95 s under AOT against 4.8 s with Delegate.Equals (R-LAPTOP, 2026-10-28; the JIT read
+    // 3.4 s against 7.8 s the other way round). IsDynamicCodeSupported is a constant to both compilers, so each
+    // takes its own form and the other folds away. run-fieldview-aot-bound.ps1 is the gate.
+    internal static bool sameAccessor(Delegate entry, Delegate token) =>
+        ReferenceEquals(entry, token) ||
+        (RuntimeFeature.IsDynamicCodeSupported && !FieldViewCache.CompareByDelegateEquals && entry.HasSingleTarget && token.HasSingleTarget
+            ? ReferenceEquals(entry.Target, token.Target) && entry.Method.MethodHandle.Equals(token.Method.MethodHandle) && entry.GetType() == token.GetType()
+            : entry.Equals(token));
 }
 
 public abstract partial class ж<T>
@@ -159,14 +224,17 @@ public abstract partial class ж<T>
 
     /// <summary>
     /// The untyped overload's cached view: minted through <paramref name="fieldRefFunc"/> on the first
-    /// request and reused afterwards. The nil box never caches.
+    /// request and reused afterwards. The nil box has no view: Go's <c>&amp;p.f</c> panics when <c>p</c> is nil.
     /// </summary>
     private ж<TElem> viewOf<TElem>(FieldRefFunc<TElem> fieldRefFunc)
     {
         if (this is NativeBox<T> && nativeRootField<TElem>(fieldRefFunc) is { } native)
             return native;
 
-        if (m_isNull || FieldViewCache.Disabled)
+        if (m_isNull)
+            throw RuntimeErrorPanic.NilPointerDereference();
+
+        if (FieldViewCache.Disabled)
             return new FieldRefBox<TElem>(this, fieldRefFunc);
 
         if (tryFindView(fieldRefFunc, out ж<TElem>? found))
@@ -243,7 +311,16 @@ public abstract partial class ж<T>
         if (this is NativeBox<T> && nativeRootField<TElem>(fieldRefFunc) is { } native)
             return native;
 
-        if (m_isNull || FieldViewCache.Disabled)
+        // Go dereferences p at `&p.f`: a nil p panics where the address is taken, used or not. The hit path above does not
+        // ask, since a nil box never holds a view.
+        if (m_isNull)
+            throw RuntimeErrorPanic.NilPointerDereference();
+
+        // A slice header's Len and Cap are the slice variable's own.
+        if (typeof(TElem) == typeof(nint) && this is IHeaderView header && header.WordAt(fieldRefFunc) is ж<TElem> word)
+            return word;
+
+        if (FieldViewCache.Disabled)
             return new FieldRefBox<TElem>(this, FieldRefWrappers<TElem>.For(fieldRefFunc), fieldRefFunc);
 
         if (tryFindView(fieldRefFunc, out ж<TElem>? found))
@@ -285,50 +362,10 @@ public abstract partial class ж<T>
 
         // An empty slot is answered here, as in publishView: the first view of a box needs no search, and findIn is one
         // more method to compile per (struct, field type).
-        view = viewsHead() is { } head ? findIn<TElem>(head, token) : null;
+        view = viewsHead() is { } head ? FieldViewCache.findIn<TElem>(head, token) : null;
 
         return view is not null;
     }
-
-    // The view a slot holds for this token, or null: a walk of its list, or its one view. A token names one field, so a
-    // single view that can match it is a FieldRefBox<TElem>: exact type tests only, no interface cast. A view of
-    // another element type cannot be this token's. (Interface casts here cost PerfFieldView's fresh element boxes, three
-    // misses each, about 9% under Native AOT; R-LAPTOP, 2026-11-21.)
-    private static ж<TElem>? findIn<TElem>(object head, Delegate token)
-    {
-        if (head is ViewEntry list)
-        {
-            for (ViewEntry? e = list; e is not null; e = e.Next)
-            {
-                if (sameAccessor(e.Token, token))
-                    return (ж<TElem>)e.View;
-            }
-
-            return null;
-        }
-
-        return head is FieldRefBox<TElem> single && sameAccessor(single.ViewToken, token) ? single : null;
-    }
-
-    // Delegate.Equals, answered without it. Every `&x.f` site converts the accessor method group to its
-    // OWN cached delegate, so one field reaches a box's list as several instances, and a lookup compares
-    // its token against every entry ahead of its own. Delegate.Equals settles two distinct instances in
-    // the runtime's method-handle comparison, which made the walk most of the run time of crypto/x509's
-    // TestBetterTLS (P-256 field arithmetic, three views a point). For a single-cast delegate the same
-    // delegate type, target and method is Delegate.Equals' own answer; Method is cached on the delegate
-    // after its first read, and its handle names the one runtime method, as Delegate.Equals compares. A
-    // multicast delegate's Target and Method name only its LAST entry, so one still asks Delegate.Equals.
-    //
-    // Under Native AOT the costs reverse. Delegate.Method is a reflection lookup there, about 0.9 us per read and
-    // not cached, while Delegate.Equals compares function pointers in about 12 ns: with the Method form,
-    // PerfFieldView read 95 s under AOT against 4.8 s with Delegate.Equals (R-LAPTOP, 2026-10-28; the JIT read
-    // 3.4 s against 7.8 s the other way round). IsDynamicCodeSupported is a constant to both compilers, so each
-    // takes its own form and the other folds away. run-fieldview-aot-bound.ps1 is the gate.
-    private static bool sameAccessor(Delegate entry, Delegate token) =>
-        ReferenceEquals(entry, token) ||
-        (RuntimeFeature.IsDynamicCodeSupported && !FieldViewCache.CompareByDelegateEquals && entry.HasSingleTarget && token.HasSingleTarget
-            ? ReferenceEquals(entry.Target, token.Target) && entry.Method.MethodHandle.Equals(token.Method.MethodHandle) && entry.GetType() == token.GetType()
-            : entry.Equals(token));
 
     private ж<TElem> publishView<TElem>(Delegate token, FieldRefBox<TElem> view)
     {
@@ -347,7 +384,7 @@ public abstract partial class ж<T>
             // concurrency arm read it on its first run, in both configurations.)
             object? seen = head;
 
-            if (seen is not null && findIn<TElem>(seen, token) is { } racer)
+            if (seen is not null && FieldViewCache.findIn<TElem>(seen, token) is { } racer)
                 return racer;
 
             // The first view goes into the slot itself, with no list node. A second field turns the slot into a list

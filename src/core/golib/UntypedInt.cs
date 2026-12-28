@@ -104,7 +104,10 @@ namespace go;
     }
 
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-    public bool Equals(UntypedInt other) => Compare(this, other) == 0;
+    public bool Equals(UntypedInt other) =>
+        // Compare(this, other) == 0, which the JIT does not fold as far: one bit pattern is one value, unless one side reads it as
+        // negative and the other as 2^63 or more.
+        m_value == other.m_value && (m_unsigned == other.m_unsigned || m_value >= 0);
 
     public override bool Equals(object? obj)
     {
@@ -149,6 +152,10 @@ namespace go;
     // Int128, which holds every operand (at most 65 bits) and every sum, difference, quotient, remainder and shift of
     // them; a product past 127 bits wraps and keeps its low 64 bits. FromValue stores the result signed where it fits
     // int64 and unsigned where it fits only uint64.
+    //
+    // A constant in a function is a local of this struct, and `const n = 64; … & (n - 1)` in math/bits' rotations is such a
+    // subtraction for every round of a hash. So each operator first asks whether int64 holds both operands and the result,
+    // which the compiler answers itself for constants and then folds to a number. The rest is out of line.
     private Int128 Value => m_unsigned ? (Int128)CastTo<uint64>(m_value) : (Int128)m_value;
 
     // A result past both 64-bit ranges has no exact home here; it keeps its low 64 bits, as every operator did before.
@@ -163,38 +170,168 @@ namespace go;
         return new UntypedInt(unchecked((int64)value));
     }
 
-    public static UntypedInt operator +(UntypedInt left, UntypedInt right) => FromValue(left.Value + right.Value);
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    public static UntypedInt operator +(UntypedInt left, UntypedInt right)
+    {
+        if (!left.m_unsigned && !right.m_unsigned)
+        {
+            int64 sum = unchecked(left.m_value + right.m_value);
 
-    public static UntypedInt operator -(UntypedInt left, UntypedInt right) => FromValue(left.Value - right.Value);
+            if (((left.m_value ^ sum) & (right.m_value ^ sum)) >= 0)
+                return new UntypedInt(sum);
+        }
 
-    public static UntypedInt operator -(UntypedInt value) => FromValue(-value.Value);
+        return AddWide(left, right);
+    }
+
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private static UntypedInt AddWide(UntypedInt left, UntypedInt right) => FromValue(left.Value + right.Value);
+
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    public static UntypedInt operator -(UntypedInt left, UntypedInt right)
+    {
+        if (!left.m_unsigned && !right.m_unsigned)
+        {
+            int64 difference = unchecked(left.m_value - right.m_value);
+
+            if (((left.m_value ^ right.m_value) & (left.m_value ^ difference)) >= 0)
+                return new UntypedInt(difference);
+        }
+
+        return SubtractWide(left, right);
+    }
+
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private static UntypedInt SubtractWide(UntypedInt left, UntypedInt right) => FromValue(left.Value - right.Value);
+
+    public static UntypedInt operator -(UntypedInt value) => new UntypedInt(0L) - value;
 
     // Without its own unary plus, `+bigc` bound int's through the implicit 32-bit conversion and read 0 for 1 << 40.
     public static UntypedInt operator +(UntypedInt value) => value;
 
-    public static UntypedInt operator *(UntypedInt left, UntypedInt right) => FromValue(left.Value * right.Value);
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    public static UntypedInt operator *(UntypedInt left, UntypedInt right)
+    {
+        if (!left.m_unsigned && !right.m_unsigned)
+        {
+            if (left.m_value == (int32)left.m_value && right.m_value == (int32)right.m_value)
+                return new UntypedInt(left.m_value * right.m_value);
+        }
 
-    public static UntypedInt operator /(UntypedInt left, UntypedInt right) => FromValue(left.Value / right.Value);
+        return MultiplyWide(left, right);
+    }
 
-    public static UntypedInt operator %(UntypedInt left, UntypedInt right) => FromValue(left.Value % right.Value);
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private static UntypedInt MultiplyWide(UntypedInt left, UntypedInt right) => FromValue(left.Value * right.Value);
+
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    public static UntypedInt operator /(UntypedInt left, UntypedInt right)
+    {
+        if (!left.m_unsigned && !right.m_unsigned)
+        {
+            if (right.m_value > 0)
+                return new UntypedInt(left.m_value / right.m_value);
+        }
+
+        return DivideWide(left, right);
+    }
+
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private static UntypedInt DivideWide(UntypedInt left, UntypedInt right) => FromValue(left.Value / right.Value);
+
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    public static UntypedInt operator %(UntypedInt left, UntypedInt right)
+    {
+        if (!left.m_unsigned && !right.m_unsigned)
+        {
+            if (right.m_value > 0)
+                return new UntypedInt(left.m_value % right.m_value);
+        }
+
+        return RemainderWide(left, right);
+    }
+
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private static UntypedInt RemainderWide(UntypedInt left, UntypedInt right) => FromValue(left.Value % right.Value);
 
     // The bitwise operators work on the value's two's complement, which Int128 holds exactly. Without them C# bound the
     // int operator through the implicit UntypedInt -> int conversion, which keeps 32 bits: `m | 1 > half` was false
     // where Go has true.
-    public static UntypedInt operator &(UntypedInt left, UntypedInt right) => FromValue(left.Value & right.Value);
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    public static UntypedInt operator &(UntypedInt left, UntypedInt right)
+    {
+        if (!left.m_unsigned && !right.m_unsigned)
+        {
+            return new UntypedInt(left.m_value & right.m_value);
+        }
 
-    public static UntypedInt operator |(UntypedInt left, UntypedInt right) => FromValue(left.Value | right.Value);
+        return AndWide(left, right);
+    }
 
-    public static UntypedInt operator ^(UntypedInt left, UntypedInt right) => FromValue(left.Value ^ right.Value);
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private static UntypedInt AndWide(UntypedInt left, UntypedInt right) => FromValue(left.Value & right.Value);
+
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    public static UntypedInt operator |(UntypedInt left, UntypedInt right)
+    {
+        if (!left.m_unsigned && !right.m_unsigned)
+        {
+            return new UntypedInt(left.m_value | right.m_value);
+        }
+
+        return OrWide(left, right);
+    }
+
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private static UntypedInt OrWide(UntypedInt left, UntypedInt right) => FromValue(left.Value | right.Value);
+
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    public static UntypedInt operator ^(UntypedInt left, UntypedInt right)
+    {
+        if (!left.m_unsigned && !right.m_unsigned)
+        {
+            return new UntypedInt(left.m_value ^ right.m_value);
+        }
+
+        return ExclusiveOrWide(left, right);
+    }
+
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private static UntypedInt ExclusiveOrWide(UntypedInt left, UntypedInt right) => FromValue(left.Value ^ right.Value);
 
     public static UntypedInt operator ~(UntypedInt value) => FromValue(~value.Value);
 
     // A count of 64 or more leaves no bit of a 64-bit home (Int128 would mask the count to 7 bits).
-    public static UntypedInt operator <<(UntypedInt left, int right) => right >= 64 ? new UntypedInt(0L) : FromValue(left.Value << right);
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    public static UntypedInt operator <<(UntypedInt left, int right)
+    {
+        if (!left.m_unsigned && (uint32)right < 64)
+        {
+            int64 shifted = left.m_value << right;
+
+            if (shifted >> right == left.m_value)
+                return new UntypedInt(shifted);
+        }
+
+        return ShiftLeftWide(left, right);
+    }
+
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private static UntypedInt ShiftLeftWide(UntypedInt left, int right) => right >= 64 ? new UntypedInt(0L) : FromValue(left.Value << right);
 
     // Int128 shifts arithmetically, which on the mathematical value is Go's shift of a constant; any count of 127 or more
     // leaves only the sign.
-    public static UntypedInt operator >>(UntypedInt left, int right) => FromValue(left.Value >> (right > 127 ? 127 : right));
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    public static UntypedInt operator >>(UntypedInt left, int right)
+    {
+        if (!left.m_unsigned && (uint32)right < 64)
+            return new UntypedInt(left.m_value >> right);
+
+        return ShiftRightWide(left, right);
+    }
+
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private static UntypedInt ShiftRightWide(UntypedInt left, int right) => FromValue(left.Value >> (right > 127 ? 127 : right));
 
     public override string ToString() => m_unsigned ? CastTo<uint64>(m_value).ToString() : m_value.ToString();
 

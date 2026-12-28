@@ -36,6 +36,8 @@ internal static partial void main() {
     lib.Sentinel sentinel = new R(lib.Mark);
     fmt.Println(sentinel != nil, lib.IsMarked(sentinel));
     fmt.Println(lib.IsMarked(lib.Mark));
+
+    missed();
 }
 
 } // end main_package

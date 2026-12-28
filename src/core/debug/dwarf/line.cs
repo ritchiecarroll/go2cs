@@ -422,7 +422,8 @@ internal static (@string path, uint64 mtime, uint64 size, error err) readLNCT⁔
             break;
         }
         case var ᴛ when ᴛ == formDwarfBlock: {
-            r.buf.bytes((nint)r.buf.@uint());
+            var evalᴛ2 = r.buf.@uint();
+            r.buf.bytes((nint)evalᴛ2);
             break;
         }
         case var ᴛ when ᴛ == formUdata: {

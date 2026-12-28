@@ -49,10 +49,10 @@ using static go.main_package;
 [assembly: GoBoundedGoroutine("SelectStatement.cs", 108, 5, 3)]
 [assembly: GoBoundedGoroutine("SelectStatement.cs", 109, 5, 4)]
 [assembly: GoBoundedGoroutine("SelectStatement.cs", 110, 5, 5)]
-[assembly: GoBoundedGoroutine("SelectStatement.cs", 169, 5, 6)]
-[assembly: GoBoundedGoroutine("SelectStatement.cs", 170, 5, 7)]
-[assembly: GoBoundedGoroutine("SelectStatement.cs", 171, 5, 8)]
-[assembly: GoBoundedGoroutine("SelectStatement.cs", 190, 5, 10)]
+[assembly: GoBoundedGoroutine("SelectStatement.cs", 171, 5, 6)]
+[assembly: GoBoundedGoroutine("SelectStatement.cs", 172, 5, 7)]
+[assembly: GoBoundedGoroutine("SelectStatement.cs", 173, 5, 8)]
+[assembly: GoBoundedGoroutine("SelectStatement.cs", 192, 5, 10)]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -62,7 +62,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("SelectStatement.go", "SelectStatement.cs", "AAgSgqaCpoKCgpSmgpKCtLSCyoKogpKCgt6CgryCgoLMgoKCgoKCgoKUgsqCpoKUgpSClIKCgoKUgoKClILUtLS0zIKU5LS0tLS2lIKCgoKSgoKCgqKClJSUlpSCgoCAgICCgpCClIKCgoKCgoKUgqyCtKTMgqTGAAcWgoKCgqIACQqC", "44-50:1;153-158:1;168-170:2;221-226:1")]
+[assembly: GoPositionMap("SelectStatement.go", "SelectStatement.cs", "AAgSgqaCpoKCgpSmgpKCtLSCyoKogpKCgt6CgryCgoLMgoKCgoKCgoKUgsqCpoKUgpSClIKCgoKUgoKClILUtLSygsyClOS0tLSygraUgoKCgpKCgoKCooKUlJSWlIKCgICAgIKCkIKUgoKCgoKCgpSCrIK0pMyCpMYABxaCgoKCogAJCoI=", "44-50:1;153-158:1;168-170:2;221-226:1")]
 // </GoSourcePositionMaps>
 
 namespace go;

@@ -10,6 +10,8 @@ package main
 
 import (
 	"encoding/hex"
+	"os"
+	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
@@ -206,5 +208,41 @@ func TestAdapterNameMarkerIdentity(t *testing.T) {
 
 	if got, want := valueAdapterNameMarker("util_KindᴠShower", "util_Kind", "Shower"), valueAdapterNameMarkerPrefix+hex.EncodeToString([]byte("util_KindᴠShower|util_Kind|Shower"))+valueAdapterNameMarkerSuffix; got != want {
 		t.Errorf("identity-free value marker changed: %q", got)
+	}
+}
+
+// A test project's adapters are nested in its metadata file's class, and the class is named there by the same depth: klauspost/
+// compress's lzw reads the standard library's lzw beside its own (CS0426 at lzw_test_package.lzw_ReaderжReader). An internal
+// test spells the package's own type with its class and carries no identity.
+func TestATestsAdaptersOfSameNamedPackagesTakeTheDepth(t *testing.T) {
+	const own, std, reader = "global::go.github.com.klauspost.compress.lzw_package.Reader", "go.compress.lzw_package.Reader", "io_package.Reader"
+
+	savedPairs, savedAnchors := emittedPointerAdapterPairs, emittedAdapterPairAnchors
+	t.Cleanup(func() { emittedPointerAdapterPairs, emittedAdapterPairAnchors = savedPairs, savedAnchors })
+
+	emittedPointerAdapterPairs = [][2]string{{own, reader}, {std, reader}, {"go.strings_package.Reader", reader}}
+	emittedAdapterPairAnchors = map[string]string{}
+
+	fileName := filepath.Join(t.TempDir(), "lzw_test.cs")
+	casts := []string{adapterTypeRef(own, reader), adapterTypeRef("lzw_Reader", reader, own), adapterTypeRef("lzw_Reader", reader, "compress.lzw_package.Reader"), adapterTypeRef("strings_Reader", reader, "strings_package.Reader")}
+
+	if err := os.WriteFile(fileName, []byte(strings.Join(casts, "\n")), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	resolveAdapterNameMarkers([]string{fileName}, "lzw_test_package")
+
+	got, err := os.ReadFile(fileName)
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	want := []string{"klauspost_compress_lzw_ReaderжReader", "klauspost_compress_lzw_ReaderжReader", "go_compress_lzw_ReaderжReader", "strings_ReaderжReader"}
+
+	for i, line := range strings.Fields(string(got)) {
+		if line != "lzw_test_package."+want[i] {
+			t.Errorf("cast %d = %q, want %q in lzw_test_package", i, line, want[i])
+		}
 	}
 }

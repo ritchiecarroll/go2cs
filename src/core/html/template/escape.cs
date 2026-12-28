@@ -795,7 +795,7 @@ internal static (context, bool) escapeTemplateBody⁔(/*this*/ ref escaper e, co
             // Do not update the input escaper, e.
             return false;
         }
-        var evalᴛ1 = Ꮡt.Value.Name();
+        var evalᴛ1 = Ꮡt.Name();
         if (!e1.called[evalᴛ1]) {
             // If t is not recursively called, then c1 is an
             // accurate output context.

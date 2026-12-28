@@ -18,7 +18,7 @@ namespace go.golib;
 /// </remarks>
 /// <typeparam name="TSelf">The implementing wrapper.</typeparam>
 [EditorBrowsable(EditorBrowsableState.Never)]
-public interface IGoComplexWrapper<TSelf>
+public interface IGoComplexWrapper<TSelf> : IGoBasicValue
 {
     /// <summary>
     /// The wrapper over the constant given at both precisions: a complex128 kind takes <paramref name="value"/> and a

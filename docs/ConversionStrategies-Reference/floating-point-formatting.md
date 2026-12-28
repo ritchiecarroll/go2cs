@@ -95,9 +95,9 @@ secondsEastOfUTC := int((8 * time.Hour).Seconds())
 <!-- illustration: not converter output -->
 ```csharp
 var d = (time.Duration)(28800000000000L);
-nint secondsEastOfUTC = (nint)((time.Duration)(28800000000000L)).Seconds();
+nint secondsEastOfUTC = trunc<nint>(((time.Duration)(28800000000000L)).Seconds());
 ```
-<!-- src/tests/Behavioral/PackageNameShadowing/main.go:43 `d := 8 * time.Hour` -> main.cs.target:26 `var d = (Δtime.Duration)(28800000000000L);` and :27 `(nint)((Δtime.Duration)(28800000000000L)).Seconds()`; the golden spells `Δtime` because that test shadows the package name. -->
+<!-- src/tests/Behavioral/PackageNameShadowing/main.go:43 `d := 8 * time.Hour` -> main.cs.target:26 `var d = (Δtime.Duration)(28800000000000L);` and :27 `trunc<nint>(((Δtime.Duration)(28800000000000L)).Seconds())`; the golden spells `Δtime` because that test shadows the package name. -->
 
 `wholeExprIsCastOfType` recognizes that shape, so enclosing paths do not re-wrap it. The generated wrapper
 converts implicitly from its underlying, so the cast is always legal, and Go's own parentheses around a

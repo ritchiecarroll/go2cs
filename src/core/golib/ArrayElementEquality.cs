@@ -91,16 +91,16 @@ internal static class ArrayElementEquality<T>
             return false;
 
         if (typeof(T) == typeof(double))
-            return EqualFloat64(Reinterpret<double>(left), Reinterpret<double>(right));
+            return ArrayElementEquality.EqualFloat64(Reinterpret<double>(left), Reinterpret<double>(right));
 
         if (typeof(T) == typeof(float))
-            return EqualFloat32(Reinterpret<float>(left), Reinterpret<float>(right));
+            return ArrayElementEquality.EqualFloat32(Reinterpret<float>(left), Reinterpret<float>(right));
 
         if (typeof(T) == typeof(Complex))
-            return EqualComplex128(Reinterpret<Complex>(left), Reinterpret<Complex>(right));
+            return ArrayElementEquality.EqualComplex128(Reinterpret<Complex>(left), Reinterpret<Complex>(right));
 
         if (typeof(T) == typeof(complex64))
-            return EqualComplex64(Reinterpret<complex64>(left), Reinterpret<complex64>(right));
+            return ArrayElementEquality.EqualComplex64(Reinterpret<complex64>(left), Reinterpret<complex64>(right));
 
         if (PointerNilIdentity<T>.IsPointerType)
         {
@@ -119,7 +119,18 @@ internal static class ArrayElementEquality<T>
         {
             for (int i = 0; i < left.Length; i++)
             {
-                if (!InterfaceEqual(left[i], right[i]))
+                if (!ArrayElementEquality.InterfaceEqual(left[i], right[i]))
+                    return false;
+            }
+
+            return true;
+        }
+
+        if (DefinedEquality.Applies<T>())
+        {
+            for (int i = 0; i < left.Length; i++)
+            {
+                if (!DefinedEquality.Equal(left[i], right[i]))
                     return false;
             }
 
@@ -129,10 +140,20 @@ internal static class ArrayElementEquality<T>
         return left.SequenceEqual(right);
     }
 
+    // The span's elements as the type they are: T is that type here, checked by the caller's typeof test.
+    private static ReadOnlySpan<TElement> Reinterpret<TElement>(ReadOnlySpan<T> span) =>
+        MemoryMarshal.CreateReadOnlySpan(ref Unsafe.As<T, TElement>(ref MemoryMarshal.GetReference(span)), span.Length);
+}
+
+/// <summary>
+/// The loops of <see cref="ArrayElementEquality{T}"/> over one known element type, here so that each is compiled once (GenericSharedCodeTests).
+/// </summary>
+internal static class ArrayElementEquality
+{
     // Go's interface == on two elements. The dynamic types Go code holds most (int, int32, int64, bool, string) are
     // never an adapter and never NaN, so a pair of one of them compares directly; every other pair, a mixed one
     // included, takes builtin.AreEqual's full rule (adapters, the dynamic-type match, the uncomparable-type panic).
-    private static bool InterfaceEqual(object? left, object? right) => (left, right) switch
+    internal static bool InterfaceEqual(object? left, object? right) => (left, right) switch
     {
         (nint x, nint y) => x == y,
         (@string x, @string y) => x == y,
@@ -142,11 +163,7 @@ internal static class ArrayElementEquality<T>
         _ => builtin.AreEqual(left, right)
     };
 
-    // The span's elements as the type they are: T is that type here, checked by the caller's typeof test.
-    private static ReadOnlySpan<TElement> Reinterpret<TElement>(ReadOnlySpan<T> span) =>
-        MemoryMarshal.CreateReadOnlySpan(ref Unsafe.As<T, TElement>(ref MemoryMarshal.GetReference(span)), span.Length);
-
-    private static bool EqualFloat64(ReadOnlySpan<double> left, ReadOnlySpan<double> right)
+    internal static bool EqualFloat64(ReadOnlySpan<double> left, ReadOnlySpan<double> right)
     {
         for (int i = 0; i < left.Length; i++)
         {
@@ -157,7 +174,7 @@ internal static class ArrayElementEquality<T>
         return true;
     }
 
-    private static bool EqualFloat32(ReadOnlySpan<float> left, ReadOnlySpan<float> right)
+    internal static bool EqualFloat32(ReadOnlySpan<float> left, ReadOnlySpan<float> right)
     {
         for (int i = 0; i < left.Length; i++)
         {
@@ -168,7 +185,7 @@ internal static class ArrayElementEquality<T>
         return true;
     }
 
-    private static bool EqualComplex128(ReadOnlySpan<Complex> left, ReadOnlySpan<Complex> right)
+    internal static bool EqualComplex128(ReadOnlySpan<Complex> left, ReadOnlySpan<Complex> right)
     {
         for (int i = 0; i < left.Length; i++)
         {
@@ -179,7 +196,7 @@ internal static class ArrayElementEquality<T>
         return true;
     }
 
-    private static bool EqualComplex64(ReadOnlySpan<complex64> left, ReadOnlySpan<complex64> right)
+    internal static bool EqualComplex64(ReadOnlySpan<complex64> left, ReadOnlySpan<complex64> right)
     {
         for (int i = 0; i < left.Length; i++)
         {

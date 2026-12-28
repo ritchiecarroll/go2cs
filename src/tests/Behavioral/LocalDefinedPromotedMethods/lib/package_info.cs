@@ -56,7 +56,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("lib.go", "lib.cs", "AAwa2IIAXhSChIKCkoKCgoKCgoKCABMGgo6CgrKCABAGgoKGgoIADwiChqKC", "61-68:1", "55=go2cs/LocalDefinedPromotedMethods/lib.inner.Len", "196=Invoke/1/1/7")]
+[assembly: GoPositionMap("lib.go", "lib.cs", "AAwa2IIAXhSChIKCkoKCgoKCgoKCABMGgo6CgrKCABAGgoKGgoIADwiChrKC", "61-68:1", "55=go2cs/LocalDefinedPromotedMethods/lib.inner.Len", "196=Invoke/1/1/7")]
 // </GoSourcePositionMaps>
 
 namespace go.LocalDefinedPromotedMethods;
@@ -81,7 +81,7 @@ public static partial class lib_package
     [GoLocalName("local")] internal partial struct Literal_local {}
     [GoBoxViews] [GoLocalName("local")] [GoAmbiguousPromotion("Len", 1)] internal partial struct Run_local {}
     [GoLocalName("base")] internal partial struct Value_base {}
-    [GoLocalName("local")] internal partial struct Value_local {}
+    [GoBoxViews] [GoLocalName("local")] internal partial struct Value_local {}
     internal partial struct inner {}
     [GoBoxViews] public partial struct Base {}
     // </TypeAccessibility>

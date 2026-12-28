@@ -45,6 +45,15 @@ partial class crc32_package
 
     private static uint32 armCrc32Update(uint32 crc, slice<byte> p, bool castagnoli)
     {
+        // One span holds at most Int32.MaxValue bytes; a longer slice, over mapped memory, goes in pieces.
+        const int Piece = 1 << 30;
+
+        while (len(p) > Piece)
+        {
+            crc = armCrc32Update(crc, p.slice(0, Piece), castagnoli);
+            p = p.slice(Piece);
+        }
+
         ReadOnlySpan<byte> s = p.ToSpan();
         int i = 0;
 
