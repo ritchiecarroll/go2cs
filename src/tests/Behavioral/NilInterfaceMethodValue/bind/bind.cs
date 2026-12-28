@@ -254,7 +254,7 @@ public static void Run() {
         keep = builtin.nonnilEmbed(new lib.Deep().Hid, "hidden").Speak;
     });
     @try("lib pdeep", [GoFunc("Run.func36")] () => {
-        keep = builtin.nonnilEmbed(new lib.PTwo(), "mid", "hidden").Speak;
+        keep = builtin.boundEmbed(new lib.PTwo(), "mid", "hidden").Speak;
     });
     @try("lib pointers", [GoFunc("Run.func37")] () => {
         keep = builtin.nonnilEmbed((Ꮡ(new lib.Hid())).Value, "hidden").Speak;

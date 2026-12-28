@@ -38,7 +38,10 @@ public static void Run() {
     raw[24] = 3;
     var rs = new slice<rec>(3, () => new());
 
-    foreach (var (i, r) in range(slice<ж<rec>>([Ꮡ(rs, 1), @new<rec>(), at(raw), at(raw[20..])]))) {
+    var evalᴛ1 = at(raw);
+    var evalᴛ2 = raw[20..];
+    var evalᴛ3 = at(evalᴛ2);
+    foreach (var (i, r) in range(slice<ж<rec>>([Ꮡ(rs, 1), @new<rec>(), evalᴛ1, evalᴛ3]))) {
         var s = window(@unsafe.Pointer.FromPinnedBox(r.ᏑA.ΔInlineArray<uint32>()), 4);
         s[2] = 5;
         fmt.Println(i, s, r.A.ΔCopy());
@@ -50,9 +53,9 @@ public static void Run() {
         s = words(r.ᏑA.ΔInlineArray<uint32>().at<uint32>(0), 4);
         s[0] = 7;
         store(@unsafe.Pointer.FromPinnedBox(r.ᏑA.ΔInlineArray<uint32>()), 3);
-        var evalᴛ1 = load(@unsafe.Pointer.FromPinnedBox(r.ᏑA.ΔInlineArray<uint32>()), 2);
-        var evalᴛ2 = whole(@unsafe.Pointer.FromPinnedBox(r.ᏑA.ΔInlineArray<uint32>()));
-        fmt.Println(i, s, r.A.ΔCopy(), evalᴛ1, evalᴛ2);
+        var evalᴛ4 = load(@unsafe.Pointer.FromPinnedBox(r.ᏑA.ΔInlineArray<uint32>()), 2);
+        var evalᴛ5 = whole(@unsafe.Pointer.FromPinnedBox(r.ᏑA.ΔInlineArray<uint32>()));
+        fmt.Println(i, s, r.A.ΔCopy(), evalᴛ4, evalᴛ5);
 
         assign(@unsafe.Pointer.FromPinnedBox(r.ᏑA.ΔInlineArray<uint32>()), array<uint32>([9, 8, 7, 6]));
         var q = r.ᏑA.ΔInlineArray<uint32>().Reinterpret<array<uint32>, part>();
