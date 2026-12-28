@@ -37,7 +37,7 @@ internal static void reset<T>(this ref cell<T> c)
     where T : namer
 {
     cell<T> z = golib.GoTypeArgZero.Of<cell<T>>();
-    c = z.ΔClone();
+    c.AssignFrom(z);
 }
 
 internal static cell<T> cellVar<T>()
