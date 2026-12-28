@@ -153,7 +153,7 @@ internal sealed class GoArrayShape<T, E> : GoArrayShape<T> where T : struct, IGo
 
         // The elements are arrays that have names of their own, or hold ones that do.
         IArray source = (IArray)copy;
-        E[] named = new E[source.Length];
+        E[] named = AllocationCounter.NewArray<E>(source.Length);
 
         for (int i = 0; i < named.Length; i++)
             named[i] = GoArrayShape<E>.Of!.Named(source[i]!);
