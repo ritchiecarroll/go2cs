@@ -47,6 +47,7 @@ public class ForeignPromotionTests
 
             // Its method's signature names its parameter.
             public partial interface Taker<E> { (E, bool) take(slice<E> from, nint at); }
+            public partial interface Tagged<U> { nint before(@string note); }
             [GoType] public partial struct Box<E> { public E V; }
 
             // Has mark as a public member, from an interface no other package can name.
@@ -149,6 +150,7 @@ public class ForeignPromotionTests
 
             [GoType] internal partial struct intBox { /*embed*/ public lib_package.Box<nint> Box; }
             [GoType] internal partial struct anyBox<T> { /*embed*/ public lib_package.Box<T> Box; internal nint n; }
+            [GoType] internal partial struct tagged<T> { /*embed*/ public lib_package.Named Named; internal T v; }
             [GoType("lib_package.Marked")] internal partial struct marked;
 
             // retry's own method of the promoted one's name, which Go keeps apart.
@@ -304,6 +306,22 @@ public class ForeignPromotionTests
         StringAssert.Contains(text, "private static extern (E, bool) takeᴛ<E>(");
         StringAssert.Contains(text, "=> promotedᴛ.take(this.Box, from, at);");
         StringAssert.Contains(text, "class anyBoxжTaker<T> : global::go.lib_package.Taker<T>", "the closed pair is opened by the recorded signature");
+    }
+
+    [TestMethod]
+    public void AnInterfaceWhoseMethodsNameNoParameterStaysClosed()
+    {
+        // Nothing says that nint is T in Tagged<nint>. Opened, it met Tagged<@string> on one type (CS0695).
+        (_, Dictionary<string, string> parts, string[] errors) = Run(
+            """
+            [assembly: GoForeignPromotion(typeof(global::go.a_package.tagged<>), "before", "Named")]
+            [assembly: GoImplement<global::go.a_package.tagged<nint>, global::go.lib_package.Tagged<@string>>]
+            [assembly: GoImplement<global::go.a_package.tagged<nint>, global::go.lib_package.Tagged<nint>>]
+
+            """ + Records);
+
+        Assert.AreEqual(0, errors.Length, string.Join("\r\n", errors));
+        Assert.IsFalse(string.Join("\r\n", parts.Values).Contains("Tagged<T>", StringComparison.Ordinal));
     }
 
     [TestMethod]

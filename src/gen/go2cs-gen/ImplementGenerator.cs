@@ -4790,12 +4790,17 @@ public class ImplementGenerator : ISourceGenerator
             if (SymbolEqualityComparer.Default.Equals(candidate, closedInterface))
                 continue;
 
-            IEnumerable<IMethodSymbol> members = candidate.GetAllBaseInterfaces(compilation)
+            IMethodSymbol[] members = [.. candidate.GetAllBaseInterfaces(compilation)
                 .Concat([candidate])
                 .SelectMany(iface => iface.GetMembers().OfType<IMethodSymbol>())
-                .Where(method => method.MethodKind == MethodKind.Ordinary && !method.IsStatic && !IsTwinMember(method));
+                .Where(method => method.MethodKind == MethodKind.Ordinary && !method.IsStatic && !IsTwinMember(method))];
 
-            if (members.All(member => DeclaresGoMethod(packageClass, openTarget, member, pointerReceivers) || foreignPromotions?.Records(openTarget, member) == true))
+            // A recorded method opens the interface only beside one whose signature names a parameter. Where none does (`Hid[U]` with
+            // `name() string`), nothing says that an argument is the target's own, and `Holds<nint>` may be a `Hid<nint>` and a
+            // `Hid<@string>`: opened, the two are one interface over types that may unify (CS0695).
+            ForeignPromotions? records = members.Any(ForeignPromotions.NamesTypeParameter) ? foreignPromotions : null;
+
+            if (members.All(member => DeclaresGoMethod(packageClass, openTarget, member, pointerReceivers) || records?.Records(openTarget, member) == true))
                 return candidate;
         }
 

@@ -249,7 +249,7 @@ internal sealed class ForeignPromotions(GeneratorExecutionContext context)
 
             if (record.Signature is null)
             {
-                if (!wanted.Any(MentionsTypeParameter))
+                if (!NamesTypeParameter(member))
                     return true;
 
                 continue;
@@ -270,8 +270,16 @@ internal sealed class ForeignPromotions(GeneratorExecutionContext context)
         return false;
 
         static string SimpleNames(string type) => Regex.Replace(type, @"global::|(?:@?\w+\.)+(?=@?\w)|[@\s]", "");
+    }
 
-        static bool MentionsTypeParameter(ITypeSymbol type) => type is ITypeParameterSymbol || type is INamedTypeSymbol named && named.TypeArguments.Any(MentionsTypeParameter);
+    /// <summary>
+    /// Whether the signature of <paramref name="member"/> names a type parameter.
+    /// </summary>
+    public static bool NamesTypeParameter(IMethodSymbol member)
+    {
+        return names(member.ReturnType) || member.Parameters.Any(parameter => names(parameter.Type));
+
+        static bool names(ITypeSymbol type) => type is ITypeParameterSymbol || type is INamedTypeSymbol named && named.TypeArguments.Any(names);
     }
 
     /// <summary>
