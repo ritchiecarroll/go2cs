@@ -737,8 +737,13 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 
 	var parameterized *parameterizedInterface
 
-	if recordableBase && !productionPointerImplemented {
+	if recordableBase {
 		parameterized = v.parameterizedInterfaceAdapter(targetType, interfaceType, targetTypeName, interfaceTypeName)
+
+		// Production's record of a pair does not say which parameters its class has, so a test has a class of its own.
+		if productionPointerImplemented && parameterized != nil && parameterized.adapterArguments == "" {
+			parameterized = nil
+		}
 	}
 
 	// An adapter class does not meet a constraint, for which the type itself has to implement the interface.
@@ -1168,8 +1173,9 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 	if parameterized != nil && parameterized.adapterArguments != "" && exprResult != "" {
 		adapterTarget, identity := closedCarrierBareName(targetTypeName), ""
 
-		// Another package's type is named with its package in front, as every adapter of a foreign type is.
-		if named := conversionTargetNamed(targetType); named.Obj().Pkg() != nil && (named.Obj().Pkg() != v.pkg || whiteboxProductionTarget) {
+		// Another package's type is named with its package in front, as every adapter of a foreign type is, and so is a
+		// production type in its own package's test.
+		if named := conversionTargetNamed(targetType); named.Obj().Pkg() != nil && (named.Obj().Pkg() != v.pkg || v.whiteboxProductionObject(named.Obj())) {
 			_, simpleTarget := splitAdapterStructReference(adapterTarget)
 			adapterTarget, identity = adapterPackagePrefix(named.Obj().Pkg())+simpleTarget, targetTypeName
 		}

@@ -17,11 +17,9 @@ import (
 )
 
 // TestTwoInstancesToOneClosedGenericInterface: another package's `TBox[int]` and `TBox[bool]`, each converted by pointer
-// to `Tagged[string]`, whose method does not mention its parameter. Neither pair takes the open route (the interface is
-// generic, and its argument is not the type's own), so each is recorded CLOSED, and the pointer adapter go2cs-gen writes
-// for a closed record is named from the type and the interface without their type arguments. The second adapter of a name
-// takes a number, which its record and its cast both carry; without it one class was defined twice
-// (CS0102/CS0111/CS8646).
+// to `Tagged[string]`, whose method does not mention its parameter. The two take one adapter class, which is generic over
+// the parameters of both (parameterizedInterfaceAdapter.go), and each cast names it at its own arguments. A closed record
+// for each defined one class twice (CS0102/CS0111/CS8646).
 func TestTwoInstancesToOneClosedGenericInterface(t *testing.T) {
 	isolateConverterPathGlobals(t)
 
@@ -80,25 +78,17 @@ func main() {
 	appOut := filepath.Join(options.go2csPath, "src", "example.com", "tagtwo")
 	main := readGenerated(t, filepath.Join(appOut, "main.cs"))
 
-	for _, cast := range []string{"new lib_TBoxжTagged(Ꮡ(", "new lib_TBoxжTaggedᴛ2(Ꮡ("} {
+	for _, cast := range []string{"new lib_TBoxжTagged<nint, @string>(Ꮡ(", "new lib_TBoxжTagged<bool, @string>(Ꮡ("} {
 		if got := strings.Count(main, cast); got != 1 {
-			t.Errorf("each cast should name an adapter of its own, %s; found %d in:\n%s", cast, got, main)
+			t.Errorf("each cast should name the adapter at its own arguments, %s; found %d in:\n%s", cast, got, main)
 		}
 	}
 
 	info := readGenerated(t, filepath.Join(appOut, "package_info.cs"))
 
-	for _, instance := range []string{"TBox<nint>", "TBox<bool>"} {
-		recorded := false
+	record := "[assembly: GoImplement(typeof(go.example.com.tagtwo.lib_package.TBox<>), typeof(go.example.com.tagtwo.lib_package.Tagged<>), Pointer = true, InterfaceTypeArguments = new[] { typeof(go.golib.GoTypeParameter1) })]"
 
-		for _, line := range strings.Split(info, "\n") {
-			if strings.Contains(line, "[assembly: GoImplement<") && strings.Contains(line, instance) && strings.Contains(line, "Tagged<@string>>(Pointer = true") {
-				recorded = true
-			}
-		}
-
-		if !recorded {
-			t.Errorf("the pair of %s is not recorded closed in:\n%s", instance, info)
-		}
+	if got := strings.Count(info, "[assembly: GoImplement"); got != 1 || !strings.Contains(info, record) {
+		t.Errorf("the pair should have the one record %s in:\n%s", record, info)
 	}
 }

@@ -25,8 +25,9 @@ import (
 //   - n2iface: the interface is declared by the test.
 //   - n2never: the interface is production's, but production never converts the type to it.
 //   - n3: a generic interface whose method does not mention its parameter (`Tagged[string]`).
+//   - n4: production converts to that interface too, and the test does it in a generic function as well.
 //
-// Each of the last three failed with CS0308: the test recorded a closed pair, a closed class, and the cast named it
+// Each of n2iface, n2never and n3 failed with CS0308: the test recorded a closed pair, a closed class, and the cast named it
 // with the arguments trailing.
 func writeWhiteboxGenericInstanceModule(t *testing.T, root string) string {
 	t.Helper()
@@ -124,6 +125,58 @@ func TestUnusedParameter(t *testing.T) {
 	}
 }
 `)
+	writeModuleFile(t, filepath.Join(moduleDir, "n4", "p.go"), `package n4
+
+// Tagged never uses its parameter.
+type Tagged[U any] interface{ Name() string }
+
+type tbox[T any] struct{ v T }
+
+func (b *tbox[T]) Name() string { return "tbox" }
+
+type none struct{}
+
+func (none) Name() string { return "none" }
+
+var Default Tagged[string] = &tbox[int]{v: 1}
+
+func None[T any]() Tagged[T] { return none{} }
+
+func NonePointer[T any]() Tagged[T] { return &none{} }
+`)
+	writeModuleFile(t, filepath.Join(moduleDir, "n4", "p_internal_test.go"), `package n4
+
+import "testing"
+
+func box[T, U any](v T) Tagged[U] { return &tbox[T]{v: v} }
+
+func empty[U any](pointer bool) Tagged[U] {
+	if pointer {
+		return &none{}
+	}
+
+	return none{}
+}
+
+func TestProductionConvertsToo(t *testing.T) {
+	var a Tagged[string] = &tbox[int]{v: 1}
+	var b Tagged[bool] = &tbox[string]{v: "b"}
+	names := Default.Name() + a.Name() + b.Name() + box[int, bool](1).Name()
+	names += None[int]().Name() + NonePointer[int]().Name() + empty[int](true).Name() + empty[bool](false).Name()
+
+	if want := "tboxtboxtboxtboxnonenonenonenone"; names != want {
+		t.Fatalf("got %v, want %v", names, want)
+	}
+
+	if box[int, bool](1) == box[int, bool](1) || empty[int](false) != None[int]() {
+		t.Fatal("two pointers are equal, or two values are not")
+	}
+
+	if _, isBox := box[int, bool](1).(*tbox[int]); !isBox {
+		t.Fatal("the value is not the pointer that was converted")
+	}
+}
+`)
 
 	return moduleDir
 }
@@ -133,7 +186,8 @@ func TestUnusedParameter(t *testing.T) {
 //     and records nothing of its own;
 //   - n2iface and n2never record the pair by its DEFINITION and name the test's one generic adapter, as the foreign
 //     open route does;
-//   - n3, whose interface is generic, keeps its closed record and names the closed class bare.
+//   - n3, whose interface is generic, records both definitions, and its one adapter takes the interface's argument too;
+//   - n4 has such an adapter of its own beside production's.
 //
 // Production's own cast is the control.
 func TestTestsRecurseWhiteboxGenericInstanceAdapters(t *testing.T) {
@@ -181,8 +235,10 @@ func TestTestsRecurseWhiteboxGenericInstanceAdapters(t *testing.T) {
 			"new n2iface_boxжsizer<nint>("},
 		{"n2never", "[assembly: GoImplement(typeof(global::go.example.test.wbf.n2never_package.box<>), typeof(global::go.example.test.wbf.n2never_package.Sizer), Pointer = true)]",
 			"new n2never_boxжSizer<nint>("},
-		{"n3", "[assembly: GoImplement<global::go.example.test.wbf.n3_package.tbox<nint>, global::go.example.test.wbf.n3_package.Tagged<@string>>(Pointer = true)]",
-			"new n3_internal_test_package.n3_tboxжTagged(Ꮡ("},
+		{"n3", "[assembly: GoImplement(typeof(global::go.example.test.wbf.n3_package.tbox<>), typeof(global::go.example.test.wbf.n3_package.Tagged<>), Pointer = true, InterfaceTypeArguments = new[] { typeof(go.golib.GoTypeParameter1) })]",
+			"new n3_tboxжTagged<nint, @string>(Ꮡ("},
+		{"n4", "[assembly: GoImplement(typeof(global::go.example.test.wbf.n4_package.none), typeof(global::go.example.test.wbf.n4_package.Tagged<>), Pointer = true",
+			"new n4_internal_test_package.n4_noneжTagged<U>(Ꮡ("},
 	} {
 		if info := readGenerated(t, filepath.Join(pkgDir(arm.pkg), "package_test_info.cs")); !strings.Contains(info, arm.record) {
 			t.Errorf("%s: missing the record %s in:\n%s", arm.pkg, arm.record, info)
@@ -214,7 +270,7 @@ func TestTestsRecurseWhiteboxGenericInstanceBuildsAndRuns(t *testing.T) {
 		t.Errorf("go2cs -tests -recurse -test-action all failed: %v\n%s", err, output)
 	}
 
-	for _, pkg := range []string{"sf1", "n2iface", "n2never", "n3"} {
+	for _, pkg := range []string{"sf1", "n2iface", "n2never", "n3", "n4"} {
 		if want := "-tests example.test/wbf/" + pkg + ": validated"; !strings.Contains(output, want) {
 			t.Errorf("missing %q\n%s", want, output)
 		}
