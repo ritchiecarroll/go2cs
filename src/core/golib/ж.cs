@@ -1133,7 +1133,10 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
 
         object element = GoReflect.ElementAliasAt((IGoReflectSequence)array, index);
 
-        return ArrayInVariable is { } held ? HeldArrays.Join(element, held) : element;
+        if (ArrayInVariable is { } held)
+            HeldArrays.Join(element, held);
+
+        return element is IGoReflectBox box ? box.InMemory() : element;
     }
 
     // ---- the dereference operator and equality operators ----
