@@ -2,7 +2,8 @@
 <#
 .SYNOPSIS
     FULL-TRIM: publish the behavioral programs a full trim can break, with TrimMode=full, and compare each with Go. With
-    -Mode go-only, the same reading of the trim every program gets by default.
+    -Mode go-only, the same reading of the trim every program gets by default. With -Mode all, that trim over every program
+    of the suite, native only.
 
 .DESCRIPTION
     go.lib and every converted project publish with TrimMode=partial: the trimmer removes unused code from the .NET framework
@@ -18,10 +19,14 @@
     also takes every program marked for the platform of the run, and every one that starts a process through os/exec: that
     trim cuts the packages, and reflection inside them, a Windows callback's for one, does not show in the program's own
     files. A Native AOT program for Linux could not start a process at all. A program marked for another platform, or one the
-    suite does not compare with Go, is skipped and listed by name.
+    suite does not compare with Go, is skipped and listed by name. -Mode all takes every program the suite compares, some 1,800:
+    for hosted machines, in many parts, before a large release.
 
-    PER PROGRAM, two publishes with the mode's trim: `jit` (self-contained, ILLink) and `native` (Native AOT). Each is run
-    and compared as BehavioralRunner compares: exit code, all of stdout, the first line of stderr. A difference is run
+    A program with an expected-output.txt is compared with that file, as BehavioralRunner does: its converted form stops on
+    purpose where Go's goes on.
+
+    PER PROGRAM, two publishes with the mode's trim: `jit` (self-contained, ILLink) and `native` (Native AOT); with -Mode all
+    the native one alone. Each is run and compared as BehavioralRunner compares: exit code, all of stdout, the first line of stderr. A difference is run
     again on both sides, up to three times; agreement on a later try is GREEN-ON-RERUN, listed by name. An arm that stays
     red is published once more with TrimMode=partial and GoTrimPackages=false, which keeps golib and the go.* packages
     whole: red there too means that trimming converted code is not the cause. That publish is the same in both modes. A plain
@@ -39,10 +44,12 @@
     A program that is red with the packages whole too is listed and does not fail the run.
 
 .PARAMETER Mode
-    full (default): TrimMode=full. go-only: TrimMode=partial, the default of a converted project.
+    full (default): TrimMode=full. go-only: TrimMode=partial, the default of a converted project. all: that trim, for every
+    program that has an output to compare, under Native AOT only.
 
 .PARAMETER Shard
-    i/n: run the i-th of n parts of the plan (every n-th program, in ordinal name order). Default 1/1.
+    i/n: run the i-th of n parts of the plan (every n-th program, in ordinal name order). i,j/n runs those parts. Default 1/1.
+    With -Merge it says which parts were asked for.
 
 .PARAMETER Only
     Comma-separated project names: run these instead of a shard, whether or not the plan selects them.
@@ -51,7 +58,8 @@
     Where plan.tsv, results.tsv, summary.md and the logs of red arms go. Must be empty of a results.tsv.
 
 .PARAMETER Merge
-    Read no program: read every results.tsv below this folder against the whole plan, and write ONE summary to -OutDir.
+    Read no program: read every results.tsv below this folder against the plan, or against the parts of it that -Shard names,
+    and write ONE summary to -OutDir.
 
 .PARAMETER List
     Print the plan and stop.
@@ -63,7 +71,7 @@
     pwsh ./check-full-trim.ps1 -Only DeepEqual,LocalTypeLift -OutDir D:/scratch/trim
 #>
 param(
-    [ValidateSet('full', 'go-only')] [string] $Mode = 'full',
+    [ValidateSet('full', 'go-only', 'all')] [string] $Mode = 'full',
     [string] $Shard = '1/1',
     [string] $Only,
     [string] $OutDir,
@@ -85,7 +93,7 @@ $ErrorActionPreference = 'Stop'
 if (-not $env:GoTargetOS) { $env:GoTargetOS = $Goos }
 $behavioral = $PSScriptRoot
 $src = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
-$fullArms = @('jit', 'native')
+$fullArms = @(if ($Mode -ne 'all') { 'jit' }; 'native')
 $proofArms = @('proof-red', 'proof-green')
 $modeTrim = if ($Mode -eq 'full') { 'full' } else { 'partial' }
 $modeName = if ($Mode -eq 'full') { 'the full trim' } else { 'the go-only trim' }
@@ -117,14 +125,54 @@ function Get-Plan {
             if ($Mode -eq 'go-only' -and $Goos -cin $os) { 'platform' }
             if ($Mode -eq 'go-only' -and $go -cmatch '"os/exec"') { 'exec' }
         )
+        if ($why.Count -eq 0 -and $Mode -eq 'all') { $why = @('all') }
         if ($why.Count -eq 0) { continue }
         $arch = @(Get-Marked $info 'GoArchExclusive')
         $skip = if ($os.Count -gt 0 -and $Goos -cnotin $os) { "for $($os -join ', ') only" }
             elseif ($arch.Count -gt 0 -and $Goarch -cnotin $arch) { "for $($arch -join ', ') only" }
-            elseif ($info -cnotmatch '(?m)^\s*\[(?:go\.)?GoTestMatchingConsoleOutput') { "the suite does not compare it with Go" }
+            elseif ($info -cnotmatch '(?m)^\s*\[(?:go\.)?GoTestMatchingConsoleOutput' -and -not (Test-Path -LiteralPath (Join-Path $dir 'expected-output.txt'))) { "the suite does not compare it with Go" }
             else { '' }
         [pscustomobject]@{ Name = $name; Why = $why -join ','; Skip = $skip }
     }
+}
+
+# The parts i,j of n: every n-th program from each. The skipped programs are dealt out apart from the others, so every part
+# gets an equal share of the work.
+function Select-Part([object[]] $Plan, [string] $Part) {
+    if ($Part -notmatch '^([1-9][0-9]*(?:,[1-9][0-9]*)*)/([1-9][0-9]*)$') { throw "-Shard must be i/n or i,j/n; got '$Part'" }
+    $count = [int] $Matches[2]
+    $indexes = @($Matches[1].Split(',') | ForEach-Object { [int] $_ } | Sort-Object -Unique)
+    if ($indexes[-1] -gt $count) { throw "-Shard must be i/n with 1 <= i <= n; got '$Part'" }
+    foreach ($kind in @($Plan | Where-Object { -not $_.Skip }), @($Plan | Where-Object { $_.Skip })) {
+        for ($i = 0; $i -lt $kind.Count; $i++) { if (($i % $count + 1) -in $indexes) { $kind[$i] } }
+    }
+}
+
+function Short([string] $Text, [int] $Max = 160) {
+    $t = ($Text -replace '\s+', ' ').Trim()
+    if ($t.Length -gt $Max) { return $t.Substring(0, $Max) + '...' }
+    return $t
+}
+
+# '' when the two runs agree as BehavioralRunner reads them, else what differs first.
+function Compare-Runs($Cs, $Go) {
+    if ($Cs.Code -ne $Go.Code) { return "exit $($Cs.Code), Go $($Go.Code); stderr: $(Short $Cs.Err)" }
+    if ($Cs.Out -cne $Go.Out) {
+        $a = $Cs.Out.Split("`n"); $b = $Go.Out.Split("`n")
+        for ($i = 0; $i -lt [Math]::Max($a.Count, $b.Count); $i++) {
+            if ($i -ge $a.Count -or $i -ge $b.Count -or $a[$i] -cne $b[$i]) { return "stdout line $($i + 1): '$(Short $a[$i] 70)', Go '$(Short $b[$i] 70)'" }
+        }
+    }
+    if ($Cs.Err.Split("`n")[0] -cne $Go.Err.Split("`n")[0]) { return "stderr line 1: '$(Short $Cs.Err.Split("`n")[0] 70)', Go '$(Short $Go.Err.Split("`n")[0] 70)'" }
+    return ''
+}
+
+# What a program with an expected-output.txt has in place of a run of Go: that text, exit 2, and a refusal of go2cs as the first
+# line of stderr, whichever one it is.
+function Get-ExpectedRun([string] $File, $Cs) {
+    $first = $Cs.Err.Split("`n")[0]
+    $refusal = if ($first.StartsWith('panic: go2cs:', [StringComparison]::Ordinal)) { $first } else { 'panic: go2cs: (a refusal)' }
+    return [pscustomobject]@{ Code = 2; TimedOut = $false; Out = [System.Text.Encoding]::Latin1.GetString([System.IO.File]::ReadAllBytes($File)).Replace("`r", ''); Err = $refusal }
 }
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -165,10 +213,10 @@ function Get-Summary([object[]] $Plan, [object[]] $Rows, [bool] $WantProof) {
         else { "FAILED: without the keep marks $(if ($red) { "$($red.State) $($red.Detail)" } else { 'no reading' }), with them $(if ($grn) { "$($grn.State) $($grn.Detail)" } else { 'no reading' })" }
     }
 
-    $ok = $trim.Count -eq 0 -and $unread.Count -eq 0 -and $missing.Count -eq 0 -and ($green['jit'] + $green['native']) -gt 0 -and -not $proof.StartsWith('FAILED')
+    $ok = $trim.Count -eq 0 -and $unread.Count -eq 0 -and $missing.Count -eq 0 -and ($green.Values | Measure-Object -Sum).Sum -gt 0 -and -not $proof.StartsWith('FAILED')
     $skipped = @($Plan | Where-Object { $_.Skip })
     $lines = @(
-        "$(if ($ok) { 'PASS' } else { 'NOT PASSED' }): $($run.Count) programs to run; green with ${modeName}: $($green['jit']) jit, $($green['native']) native"
+        "$(if ($ok) { 'PASS' } else { 'NOT PASSED' }): $($run.Count) programs to run; green with ${modeName}: $(@($fullArms | ForEach-Object { "$($green[$_]) $_" }) -join ', ')"
         "red because of ${modeName}: $($trim.Count); red with the packages whole too: $($both.Count); not measured: $($unread.Count); not reached: $($missing.Count); skipped: $($skipped.Count)"
         if ($WantProof) { "proof that the comparison can fail: $proof" }
         $trim | ForEach-Object { "TRIM         $_" }
@@ -209,6 +257,30 @@ if ($SelfTest) {
     Check 'a proof that was not read fails the run' (Plan 'A') $g $true $false 'FAILED: without the keep marks no reading'
     Check 'a proof that did not go green again fails the run' (Plan 'A') ($g + @($proved[0], (Row 'P' 'proof-green' 'RED' 'x'))) $true $false 'with them RED x'
     Check 'a skipped program is named, not run' @((Plan 'A'), [pscustomobject]@{ Name = 'L'; Why = 'reflect'; Skip = 'for linux only' }) $g $false $true 'SKIPPED      L: for linux only'
+    function Same([string] $what, [string] $got, [string] $want) {
+        if ($got -cne $want) { Write-Host "FAIL $what`n  want '$want', got '$got'"; $script:fail++ } else { Write-Host "ok   $what" }
+    }
+    $five = @(Plan 'A', 'B', 'C', 'D', 'E')
+    Same 'a part is every n-th program' (@(Select-Part $five '2/3') | ForEach-Object Name) 'B E'
+    Same 'two parts are both, each program once' (@(Select-Part $five '3,1,3/3') | ForEach-Object Name) 'A C D'
+    Same 'the parts together are the plan' @(1..3 | ForEach-Object { Select-Part $five "$_/3" }).Count '5'
+    foreach ($bad in '4/3', '1,4/3', '0/3', '1,/3', 'all') {
+        $refused = try { [void] (Select-Part $five $bad); 'no' } catch { 'yes' }
+        Same "part $bad is refused" $refused 'yes'
+    }
+    $file = [System.IO.Path]::GetTempFileName()
+    try {
+        [System.IO.File]::WriteAllText($file, "one`r`n")
+        function Expected([int] $code, [string] $out, [string] $err) { $cs = [pscustomobject]@{ Code = $code; Out = $out; Err = $err }; Compare-Runs $cs (Get-ExpectedRun $file $cs) }
+        Same 'the expected output and a refusal agree' (Expected 2 "one`n" "panic: go2cs: x`nmore") ''
+        Same 'another output differs' ((Expected 2 "two`n" 'panic: go2cs: x') -like 'stdout line 1*') 'True'
+        Same 'another panic differs' ((Expected 2 "one`n" 'panic: y') -like 'stderr line 1*') 'True'
+        Same 'a program that went on differs' ((Expected 0 "one`n" '') -like 'exit 0*') 'True'
+    }
+    finally { Remove-Item -LiteralPath $file -Force }
+    $fullArms = @('native')
+    Check 'with -Mode all the native arm is the whole reading' (Plan 'A') @($g[1]) $false $true 'green with the full trim: 1 native'
+    Check 'with -Mode all a program without it is not reached' (Plan 'A') @($g[0]) $false $false 'NOT REACHED  A'
     if ($fail) { Write-Host "check-full-trim self-test: $fail FAILED"; exit 1 }
     Write-Host 'check-full-trim self-test: all passed'
     exit 0
@@ -221,14 +293,7 @@ if ($Only) {
     if ($unknown.Count) { throw "no such behavioral project: $($unknown -join ', ')" }
     $mine = @($asked | ForEach-Object { [pscustomobject]@{ Name = $_; Why = 'asked for'; Skip = '' } })
 }
-elseif ($Merge) { $mine = $plan }
-else {
-    if ($Shard -notmatch '^([1-9][0-9]*)/([1-9][0-9]*)$' -or [int] $Matches[1] -gt [int] $Matches[2]) { throw "-Shard must be i/n with 1 <= i <= n; got '$Shard'" }
-    $index = [int] $Matches[1]; $count = [int] $Matches[2]
-    # The skipped programs are dealt out apart from the others, so every shard gets an equal share of the work.
-    $work = @($plan | Where-Object { -not $_.Skip }); $skips = @($plan | Where-Object { $_.Skip })
-    $mine = @(for ($i = $index - 1; $i -lt $work.Count; $i += $count) { $work[$i] }) + @(for ($i = $index - 1; $i -lt $skips.Count; $i += $count) { $skips[$i] })
-}
+else { $mine = @(Select-Part $plan $Shard) }
 
 if ($List) {
     $mine | ForEach-Object { "$($_.Name)`t$($_.Why)`t$($_.Skip)" }
@@ -297,25 +362,6 @@ function Invoke-Process([string] $File, [string[]] $Arguments, [string] $Dir, [i
     return [pscustomobject]@{ Code = $(if ($timedOut) { -1 } else { $p.ExitCode }); TimedOut = $timedOut; Out = & $text $o; Err = & $text $e }
 }
 
-function Short([string] $Text, [int] $Max = 160) {
-    $t = ($Text -replace '\s+', ' ').Trim()
-    if ($t.Length -gt $Max) { return $t.Substring(0, $Max) + '...' }
-    return $t
-}
-
-# '' when the two runs agree as BehavioralRunner reads them, else what differs first.
-function Compare-Runs($Cs, $Go) {
-    if ($Cs.Code -ne $Go.Code) { return "exit $($Cs.Code), Go $($Go.Code); stderr: $(Short $Cs.Err)" }
-    if ($Cs.Out -cne $Go.Out) {
-        $a = $Cs.Out.Split("`n"); $b = $Go.Out.Split("`n")
-        for ($i = 0; $i -lt [Math]::Max($a.Count, $b.Count); $i++) {
-            if ($i -ge $a.Count -or $i -ge $b.Count -or $a[$i] -cne $b[$i]) { return "stdout line $($i + 1): '$(Short $a[$i] 70)', Go '$(Short $b[$i] 70)'" }
-        }
-    }
-    if ($Cs.Err.Split("`n")[0] -cne $Go.Err.Split("`n")[0]) { return "stderr line 1: '$(Short $Cs.Err.Split("`n")[0] 70)', Go '$(Short $Go.Err.Split("`n")[0] 70)'" }
-    return ''
-}
-
 function Write-Row([string] $Program, [string] $Arm, [string] $State, [double] $Seconds, [double] $MB, [string] $Detail) {
     $row = @($Program, $Arm, $State, $Seconds.ToString('0'), $MB.ToString('0.0', [cultureinfo]::InvariantCulture), (Short $Detail 300)) -join "`t"
     [System.IO.File]::AppendAllText($resultFile, "$row`n", $utf8)
@@ -328,6 +374,7 @@ function Write-Row([string] $Program, [string] $Arm, [string] $State, [double] $
 function Measure-Arm([string] $Name, [string] $Arm, [string] $GoExe, [bool] $Native, [bool] $Whole) {
     $dir = Join-Path $behavioral $Name
     $out = Join-Path $work "$Name-$Arm"
+    $expected = Join-Path $dir 'expected-output.txt'
     $log = Join-Path $OutDir "$Name-$Arm.log"
     $arguments = @('publish', (Join-Path $dir "$Name.csproj"), '-c', 'Release', '-r', $rid, "-m:$MaxCpu", '-nologo', '-o', $out,
         '-p:UseSharedCompilation=false', "-p:go2csPath=$($src.Replace('\', '/'))/", "-p:TrimMode=$(if ($Whole) { 'partial' } else { $modeTrim })") +
@@ -351,8 +398,8 @@ function Measure-Arm([string] $Name, [string] $Arm, [string] $GoExe, [bool] $Nat
     else {
         $mb = if ($Native) { (Get-Item -LiteralPath $bin).Length / 1e6 } else { (Get-ChildItem -LiteralPath $out -Recurse -File | Measure-Object Length -Sum).Sum / 1e6 }
         for ($try = 1; $try -le 3; $try++) {
-            $go = Invoke-Process $GoExe @() $behavioral $RunTimeoutSeconds
             $cs = Invoke-Process $bin @() $behavioral $RunTimeoutSeconds
+            $go = if (Test-Path -LiteralPath $expected) { Get-ExpectedRun $expected $cs } else { Invoke-Process $GoExe @() $behavioral $RunTimeoutSeconds }
             if ($cs.TimedOut -or $go.TimedOut) { $state = 'TIMEOUT'; $detail = "run, after $RunTimeoutSeconds s ($(if ($go.TimedOut) { 'Go' } else { 'C#' }) side)"; break }
             $difference = Compare-Runs $cs $go
             if (-not $difference) { $state = if ($try -eq 1) { 'GREEN' } else { 'GREEN-ON-RERUN' }; if ($try -gt 1) { $detail = "try ${try}; before: $detail" }; break }
