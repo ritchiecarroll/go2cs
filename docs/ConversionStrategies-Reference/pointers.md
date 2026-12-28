@@ -1305,7 +1305,39 @@ internal static uintptr int32Hash(uint32 iʗp, uintptr seed) {
 }
 ```
 
-Boundaries, each guarded in `syscallFunnelSet_test.go`: a BARE `f(unsafe.Pointer(&x))` argument is not bridged (the Pointer retains its box through the call) and records nothing; a package-level variable's box is a static field and records nothing; an outer CONVERSION (`n := uintptr(noescape(unsafe.Pointer(&i)))`, runtime's `stdcallN` / `mstart0` shape) records nothing, because a stored number is outside the class — a KeepAlive after the store would hold the box exactly as far as the store. The drain is per STATEMENT: a box named inside an `if` condition is kept alive by the first statement after the call (inside the body or after the `if` — a use on any path after the call keeps the local live at it); a `for` INIT/POST clause, emitted inside the C# header where no statement can follow, is refused by name (`rejectForClauseKeepAlive`), as a deferred or spawned call is (the contract is statement-scoped and a `defer` runs at unwind); a function literal converts its body against an EMPTY pending list and restores the enclosing statement's afterwards, so a box the enclosing call named before its literal argument was converted is never drained inside the lambda. `src/archived/scripts/syscall-keepalive-census.ps1` (archived; no gate runs it) walks the converted emission: every captured temp has exactly one KeepAlive (arm 1), hand-own pointer arguments are held across their call (arm 2), and no raw pointer-derived funnel argument remains (arm 3) <!-- arm 3 was red on the pre-cut darwin emission, which had never been through the funnel path: RED 104 -->.
+Boundaries, each guarded in `syscallFunnelSet_test.go`: a BARE `f(unsafe.Pointer(&x))` argument is not bridged (the Pointer retains its box through the call) and records nothing; a package-level variable's box is a static field and records nothing; an outer CONVERSION (`n := uintptr(noescape(unsafe.Pointer(&i)))`, runtime's `stdcallN` / `mstart0` shape) records nothing, because a stored number is outside the class — a KeepAlive after the store would hold the box exactly as far as the store. The drain is per STATEMENT: a box named inside an `if` condition is kept alive by the first statement after the call (inside the body or after the `if` — a use on any path after the call keeps the local live at it); a box named in a `for` INIT clause is kept alive by the loop's body, and a POST clause that names one moves to the end of the body, where its KeepAlive follows it; a deferred or spawned funnel call is refused by name (the contract is statement-scoped and a `defer` runs at unwind); a function literal converts its body against an EMPTY pending list and restores the enclosing statement's afterwards, so a box the enclosing call named before its literal argument was converted is never drained inside the lambda. `src/archived/scripts/syscall-keepalive-census.ps1` (archived; no gate runs it) walks the converted emission: every captured temp has exactly one KeepAlive (arm 1), hand-own pointer arguments are held across their call (arm 2), and no raw pointer-derived funnel argument remains (arm 3) <!-- arm 3 was red on the pre-cut darwin emission, which had never been through the funnel path: RED 104 -->.
+
+### A call of a function marked `//go:uintptrescapes` keeps its pointer arguments the same way
+
+Go gives a function its author marks `//go:uintptrescapes` the funnel's promise: what a `uintptr(unsafe.Pointer(p))` in the argument list names stays alive, and in its place, until the call returns. Windows' `(*syscall.Proc).Call` and `(*syscall.LazyProc).Call` carry the mark, and so do those of `golang.org/x/sys/windows`. `uintptrEscapesCalls.go` finds it in the callee's source, in any loaded package, as gc does: on the declaration that follows it, with or without a blank line between. The call converts as any other call does, with each pointer's box named and kept:
+
+```go
+p.Call(uintptr(unsafe.Pointer(&s[1])), 5)
+```
+
+<!-- source: src/tests/Behavioral/UintptrEscapesArguments/main.cs:146-148 -->
+```csharp
+    var ᴋ8 = Ꮡ(s, 1);
+    p.Call((uintptr)ᴋ8, 5);
+    System.GC.KeepAlive(ᴋ8);
+```
+
+A call that `defer` or `go` starts keeps the box in its thunk, which runs after the statement:
+
+<!-- source: src/tests/Behavioral/UintptrEscapesArguments/main.cs:271-272 -->
+```csharp
+    var ᴋ30 = Ꮡ(Ꮡs.ValueSlot, 0);
+    goǃ((ᴛ1, ᴛ2) => { signal(ᴛ1, ᴛ2, 30); System.GC.KeepAlive(ᴋ30); }, done, (uintptr)ᴋ30);
+```
+
+Where no statement can stand before the call and after it, as in a `case` label or the initial value of a package variable, the expression itself keeps the box, through golib's `GoHeldPointer`: `Take` names it, and `Until` reads the name once the call has returned.
+
+<!-- source: src/tests/Behavioral/UintptrEscapesArguments/main.cs:92 -->
+```csharp
+internal static uintptr earlyValue = global::go.golib.GoHeldPointer.Until(call((uintptr)global::go.golib.GoHeldPointer.Take(Ꮡ(early, 1), out var ᴋ0), 34), ᴋ0);
+```
+
+**Limits.** A call through a func value, a method value or an interface keeps nothing, and neither does `f(words...)` with numbers taken earlier: Go promises nothing there either. Guards: rows `UintptrEscapesArguments` and, on Windows, `WindowsProcCallBuffers`; `uintptrEscapesCalls_test.go`.
 
 **The address of a pointer variable is the variable's box, never the address of the .NET reference.** A Windows function that returns a structure stores its address in a pointer of the caller: `var p *T` and `uintptr(unsafe.Pointer(&p))`. In an argument of a funnel function, and of `Call` on a `Proc` or `LazyProc` of `syscall` and `golang.org/x/sys/windows`, the conversion is emitted as the box (`markSystemCallPointers`), as it is for every other pointee. The box's number is a token, because a pointer has no address in .NET, and `NativeStructMarshal.CallDeep` resolves it: the function writes a word of a copy, and a changed word becomes a pointer to native memory in the variable. Anywhere else `unsafe.Pointer(&p)` stays `@unsafe.Pointer.FromBox(Ꮡp)`, whose number is where the reference lies at that moment, and so does an address taken into a variable before the call.
 

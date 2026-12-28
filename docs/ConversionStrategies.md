@@ -4872,7 +4872,7 @@ a stack-only pack of the arguments that, for a spread call `f(s...)`, carries th
 The parameter is renamed with a `ʗp` suffix, which marks an incoming parameter the body redeclares, so
 the body can declare the Go name `xs` as a slice ([Names and Glyphs](#reading-converted-code-names-and-glyphs)).
 <!-- A type-parameter element type has no legal alias name and keeps `params variadic<T>`. -->
-<!-- The ʗp suffix is also used for a boxed VALUE parameter (src/go2cs/convFuncLit.go:942#b268ee, :991#0e4ad6, :1071#075a45), so it is not glossed as "pack"; glyph table: this page's Reading Converted Code section (#reading-converted-code-names-and-glyphs). -->
+<!-- The ʗp suffix is also used for a boxed VALUE parameter (src/go2cs/convFuncLit.go:942#b268ee, :991#0e4ad6, :1074#075a45), so it is not glossed as "pack"; glyph table: this page's Reading Converted Code section (#reading-converted-code-names-and-glyphs). -->
 
 <!-- source: src/tests/Behavioral/VariadicPackPassThrough/VariadicPackPassThrough.go:10-19 -->
 ```go
@@ -7337,8 +7337,8 @@ foreach (var (iᴛ1, vᴛ1) in range(nums)) {
 `slice<nint>([…])` builds a golib [slice](#slices-and-arrays), Go's `int` becomes `nint`, and
 `default` is Go's zero value ([Nil and Zero Values](#nil-and-zero-values)).
 
-<!-- A defer or go call that references i also selects the per-iteration form (src/go2cs/visitForStmt.go:480#ffb24c);
-the copy-back fires when the body writes i or the variable is heap-boxed (visitForStmt.go:494#8ec6f5; golden
+<!-- A defer or go call that references i also selects the per-iteration form (src/go2cs/visitForStmt.go:511#ffb24c);
+the copy-back fires when the body writes i or the variable is heap-boxed (visitForStmt.go:525#8ec6f5; golden
 src/tests/Behavioral/ForLoopPerIterationVars/main.cs.target:51-54#d6f362, where the body only takes &i). -->
 **Loop variables are per-iteration.** Go gives each iteration of `for i := …` its own `i`. A C# `for`
 shares one variable across all iterations, so closures made in the loop would all see its last value.
@@ -11628,7 +11628,7 @@ layout rules and writes the number into the C#. The Go expression stays beside i
 ([Struct Types](#struct-types)), and `default` is its zero value
 ([Nil and Zero Values](#nil-and-zero-values)). The operand is never evaluated, as in Go. The numbers are
 Go's for the target architecture, here amd64.
-<!-- the fold reads go/types' constant (src/go2cs/convCallExpr.go:4744-4767#45bb74); packages load with the target platform's GOARCH, src/go2cs/conversionDriver.go:152#c8dfe1, and the emitted layout uses the same sizes, src/go2cs/zeroSizeFieldLayout.go:70-83#03aa04 (types.SizesFor("gc", arch), amd64 by default). UnsafeOperations' golden is converted for amd64. -->
+<!-- the fold reads go/types' constant (src/go2cs/convCallExpr.go:4753-4776#45bb74); packages load with the target platform's GOARCH, src/go2cs/conversionDriver.go:152#c8dfe1, and the emitted layout uses the same sizes, src/go2cs/zeroSizeFieldLayout.go:70-83#03aa04 (types.SizesFor("gc", arch), amd64 by default). UnsafeOperations' golden is converted for amd64. -->
 
 `Alignof` and `Offsetof` fold the same way: `unsafe.Offsetof(x.c)` becomes
 `/* unsafe.Offsetof(x.c) */ (uintptr)16`.
@@ -11929,7 +11929,8 @@ internal/unsafeheader's own tests, which build a slice and a string this way, pa
 <!-- emission: a probe at 8c091fc3a (the field-by-field build of internal/unsafeheader's TestWriteThroughHeader over a local `type sliceHeader struct { Data unsafe.Pointer; Len, Cap int }`) converts to `var hdr = Ꮡalias.Reinterpret<slice<byte>, sliceHeader>();` then `hdr.Data = @unsafe.Pointer.FromPinnedBox(Ꮡ(s, 0)); hdr.Cap = cap(s); hdr.Len = len(s);`. Dispatch: src/core/golib/ж.PointerExtensions.cs:354-360#b13170 (SliceHeaderBox, StringHeaderBox). The setter: src/gen/go2cs-gen/FieldAccessGenerator.cs:54-60#458b4d (remarks), :538 (`{receiver}.OnHeaderStore();`, the setter, receiver being ʗp or the box a named pointer wrapper holds), :928-942#863233 (IsHeaderShaped). The commit and limits L1-L3: src/core/golib/ж.SliceHeaderBox.cs:48-67#f5c46a (remarks), :810#9f58e1 (OnHeaderStore); the string half: src/core/golib/ж.StringHeaderBox.cs:15-44#fe18e1. Guards: GolibTests HeaderWriteThroughTests; GenTests AHeaderShapedStructGetsGetSetPropertiesWhoseSetterCommitsTheHeader, ANearMissOfTheHeaderShapeKeepsItsRefProperties. Reference: docs/ConversionStrategies-Reference/pointers.md:3877-4020#a53744. Platform: see the note above. -->
 
 **A pointer passed to a system call stays alive until the call returns, as in Go.** Go guarantees this
-for `uintptr(unsafe.Pointer(p))` written directly in a `syscall.Syscall` argument list. The converter
+for `uintptr(unsafe.Pointer(p))` written directly in the argument list of `syscall.Syscall`, and of a function
+marked `//go:uintptrescapes`, as Windows' `(*syscall.Proc).Call` is. The converter
 moves the pointer into a temporary whose name starts with `ᴋ`, casts it for the call, then calls
 `GC.KeepAlive` on it. The cast pins the storage, and keeping the box alive keeps it pinned, so the
 kernel writes into storage that cannot move.

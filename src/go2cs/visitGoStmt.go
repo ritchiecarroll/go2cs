@@ -185,6 +185,11 @@ func (v *Visitor) visitGoStmt(goStmt *ast.GoStmt) {
 		renderLambdaParams = true
 	}
 
+	// A call that keeps its pointer arguments alive keeps them in the thunk (heldByThunk).
+	if v.thunkHoldsPointers(goStmt.Call) {
+		renderLambdaParams = true
+	}
+
 	// A MULTI-VALUE call as the SOLE argument (`go f(g())`) always takes the temp-parameter form —
 	// exact mirror of the arm in visitDeferStmt. Go evaluates `g()` on the CURRENT goroutine at the
 	// `go` statement and only `f` runs on the new one, so the whole tuple is the eager argument and
@@ -454,6 +459,7 @@ func (v *Visitor) visitGoStmt(goStmt *ast.GoStmt) {
 
 			result.WriteString(" => ")
 			result.WriteString(v.thunkBodySentinel())
+			callExpr = v.heldByThunk(callExpr)
 		} else {
 			// A matching-arity pointer-receiver method group has the same CS1113 as the
 			// nullary form — the deref-alias render is a struct VALUE against the [GoRecv]

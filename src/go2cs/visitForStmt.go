@@ -65,9 +65,32 @@ func (v *Visitor) loopBodyLines(hoisted string) string {
 	return lines.String()
 }
 
-// loopCondPrefix opens a loop body with a spilling condition: its pre-statements, then the test.
+// loopCondPrefix opens a loop body with a spilling condition: its pre-statements, the test, then what it keeps alive.
 func (v *Visitor) loopCondPrefix(hoisted string, cond string) string {
-	return fmt.Sprintf("%s%s%sif (!(%s)) break;", v.loopBodyLines(hoisted), v.newline, v.indent(v.indentLevel+1), cond)
+	return fmt.Sprintf("%s%s%sif (!(%s)) break;%s", v.loopBodyLines(hoisted), v.newline, v.indent(v.indentLevel+1), cond, v.takeLoopKeepAlives())
+}
+
+// takeLoopKeepAlives renders the queued keep-alives as lines of the loop's body and empties the queue: a clause that
+// left the header keeps its boxes alive where it now stands.
+func (v *Visitor) takeLoopKeepAlives() string {
+	var lines strings.Builder
+
+	for _, name := range dedupeKeepAliveNames(v.pendingSyscallKeepAlive) {
+		lines.WriteString(v.newline + v.indent(v.indentLevel+1) + keepAliveStatement(name))
+	}
+
+	v.pendingSyscallKeepAlive = nil
+	return lines.String()
+}
+
+// rejectForInitStatement panics when a `for` INIT clause queues a statement that must run once, after the call: the
+// clause has no statement after it that runs once. A KeepAlive may stand in the body, which only has to use the box.
+func (v *Visitor) rejectForInitStatement(init ast.Stmt) {
+	for _, name := range v.pendingSyscallKeepAlive {
+		if strings.HasPrefix(name, overlappedDoorStatementPrefix) {
+			panic(fmt.Sprintf("@rejectForInitStatement - for-clause statement %s queues %s, which has no statement to follow it", v.getPrintedNode(init), keepAliveStatement(name)))
+		}
+	}
 }
 
 func (v *Visitor) visitForStmt(forStmt *ast.ForStmt, target LabeledStmtContext) {
@@ -116,7 +139,8 @@ func (v *Visitor) visitForStmt(forStmt *ast.ForStmt, target LabeledStmtContext) 
 	// The POST runs after every pass, so a spilling post leaves the header and closes the body,
 	// after the end-of-body continue label and the per-iteration copy-backs, and every continue to
 	// the loop is routed through that label (continueTargetEntry.forcesLabel). A loop whose clauses
-	// spill nothing emits exactly as before.
+	// spill nothing emits exactly as before. A post that keeps a call's pointer alive leaves the header for the
+	// KeepAlive after it; what an init keeps alive is kept by the condition or by the body, which follow it.
 	var condPrefix, postLowered string
 	postSpilled := false
 
@@ -237,6 +261,7 @@ func (v *Visitor) visitForStmt(forStmt *ast.ForStmt, target LabeledStmtContext) 
 			v.hoistedDecls = initHoistBuf
 			v.visitStmt(forStmt.Init, []StmtContext{initFormat})
 			v.hoistedDecls = savedHoist
+			v.rejectForInitStatement(forStmt.Init)
 		}
 
 		// Convert the condition AFTER the init (preserving capture-counter ordering). Any func-literal
@@ -306,6 +331,8 @@ func (v *Visitor) visitForStmt(forStmt *ast.ForStmt, target LabeledStmtContext) 
 			savedInForPost, savedForPostReAlias := v.inForPost, v.forPostReAlias
 			v.inForPost = true
 			v.forPostReAlias = nil
+			savedKeepAlive := v.pendingSyscallKeepAlive
+			v.pendingSyscallKeepAlive = nil
 			v.visitStmt(forStmt.Post, contexts)
 			postReAlias := v.forPostReAlias
 			v.inForPost, v.forPostReAlias = savedInForPost, savedForPostReAlias
@@ -313,7 +340,7 @@ func (v *Visitor) visitForStmt(forStmt *ast.ForStmt, target LabeledStmtContext) 
 
 			// A post that spilled leaves the header: its rendering is cut back out of the output and
 			// closes the body instead (see condPrefix above).
-			if postHoistBuf.Len() > 0 || clausesInBody {
+			if postHoistBuf.Len() > 0 || len(v.pendingSyscallKeepAlive) > 0 || clausesInBody {
 				emitted := v.outputBuilder.String()
 				postSpilled = true
 				postLowered = v.loopBodyLines(postHoistBuf.String()) + v.newline + v.indent(v.indentLevel+1) + emitted[postStart:] + ";"
@@ -322,6 +349,8 @@ func (v *Visitor) visitForStmt(forStmt *ast.ForStmt, target LabeledStmtContext) 
 				for _, reAlias := range postReAlias {
 					postLowered += " " + reAlias + ";"
 				}
+
+				postLowered += v.takeLoopKeepAlives()
 
 				v.outputBuilder.Reset()
 				v.outputBuilder.WriteString(emitted[:postStart])
@@ -337,6 +366,8 @@ func (v *Visitor) visitForStmt(forStmt *ast.ForStmt, target LabeledStmtContext) 
 					v.outputBuilder.WriteString(", " + reAlias)
 				}
 			}
+
+			v.pendingSyscallKeepAlive = savedKeepAlive
 		}
 	}
 

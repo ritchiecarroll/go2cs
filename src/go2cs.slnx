@@ -2504,6 +2504,7 @@
     <Project Path="tests/Behavioral/UdpWriteMsgAddrPort/UdpWriteMsgAddrPort.csproj" />
     <Project Path="tests/Behavioral/Uint8SliceLiteralConversion/Uint8SliceLiteralConversion.csproj" />
     <Project Path="tests/Behavioral/UintptrAliasAndNot/UintptrAliasAndNot.csproj" />
+    <Project Path="tests/Behavioral/UintptrEscapesArguments/UintptrEscapesArguments.csproj" />
     <Project Path="tests/Behavioral/UintptrUnsafePointerIdiom/UintptrUnsafePointerIdiom.csproj" />
     <Project Path="tests/Behavioral/UnaryPlusKeepsType/UnaryPlusKeepsType.csproj" />
     <Project Path="tests/Behavioral/UnarySignStack/UnarySignStack.csproj" />
@@ -2691,6 +2692,7 @@
     <Project Path="tests/Behavioral/WindowsIocpRearmUnderCancel/WindowsIocpRearmUnderCancel.csproj" />
     <Project Path="tests/Behavioral/WindowsIocpTwoOverlappeds/WindowsIocpTwoOverlappeds.csproj" />
     <Project Path="tests/Behavioral/WindowsNewCallback/WindowsNewCallback.csproj" />
+    <Project Path="tests/Behavioral/WindowsProcCallBuffers/WindowsProcCallBuffers.csproj" />
     <Project Path="tests/Behavioral/WindowsForeignStructFields/WindowsForeignStructFields.csproj" />
     <Project Path="tests/Behavioral/WindowsPointerOutArgument/WindowsPointerOutArgument.csproj" />
     <Project Path="tests/Behavioral/WindowsSyscallFloatReturn/WindowsSyscallFloatReturn.csproj" />

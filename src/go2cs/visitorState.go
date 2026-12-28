@@ -263,6 +263,25 @@ type Visitor struct {
 	// the box ahead of the statement, and everywhere else it takes the box at the argument (convSyscallFunnelCall).
 	syscallFunnelRootCalls map[*ast.CallExpr]bool
 
+	// heldPointerCall is the call convUintptrEscapesCall is converting, and heldPointerArgs its pointer arguments not yet
+	// converted, true where the box is taken ahead of the statement. heldPointerIndent is the indent of the names.
+	heldPointerCall   *ast.CallExpr
+	heldPointerArgs   map[ast.Expr]bool
+	heldPointerIndent int
+
+	// heldPointerInExpression is set where no statement can keep the call's pointers, and heldPointerTaken names those
+	// that the call's expression keeps instead.
+	heldPointerInExpression bool
+	heldPointerInThunk      bool
+	heldPointerTaken        []string
+
+	// thunkKeepAlive names the boxes that the thunk of the deferred or spawned call being converted keeps (heldByThunk).
+	thunkKeepAlive []string
+
+	// keepsNothing is set in a return that no keep-alive can precede (visitReturnStmt). There convUintptrEscapesCall
+	// keeps the pointers in the expression.
+	keepsNothing bool
+
 	// syscallKeepAliveAheadDecls counts the keep-alive temps convSyscallFunnelCall declared with their box read ahead of
 	// the statement, so visitForStmt can tell whether a loop condition that did not spill declared one. A function
 	// literal's body restores it (convFuncLit): its temps live in the literal.

@@ -187,6 +187,41 @@ public class PinLifetimeAtTheNativeBoundaryTests
         GC.KeepAlive(control);
     }
 
+    // The same remedy within one expression, for a call that no statement can follow (GoHeldPointer). The call stands in a
+    // frame of its own, so that nothing but the expression holds the box, in a Debug build too.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static bool CallHeldInExpression(slice<uint16> storage) =>
+        go.golib.GoHeldPointer.Until(ChurnDuring((uintptr)go.golib.GoHeldPointer.Take(Ꮡ(storage, 0), out var kept)), kept);
+
+    // Stands in for the callee: it collects, and only then writes through the number it was given.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static unsafe bool ChurnDuring(uintptr address)
+    {
+        Churn();
+        *(ushort*)(nuint)address = 0x1234;
+        return true;
+    }
+
+    [TestMethod]
+    public void AnExpressionHoldsThePinAcrossItsCall()
+    {
+        byte[] control = new byte[64];
+        nuint controlBefore = CurrentAddress(control);
+
+        slice<uint16> storage = new(8);
+        CallHeldInExpression(storage);
+
+        if (controlBefore == CurrentAddress(control))
+        {
+            Assert.Inconclusive("the control array did not move; this arm measured nothing");
+            return;
+        }
+
+        Assert.AreEqual<uint16>(0x1234, storage[0], "the storage moved while the call could still be using it");
+
+        GC.KeepAlive(control);
+    }
+
     // ---- ARM 4: THE FLIGHT REMEDY ----------------------------------------------------------------
 
     // The OverlappedOp.m_pins shape: the submitting frame parks the box on the operation record and

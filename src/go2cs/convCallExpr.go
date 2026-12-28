@@ -308,6 +308,15 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 		return rendered
 	}
 
+	// A call to a function declared //go:uintptrescapes keeps what its pointer arguments name (uintptrEscapesCalls.go).
+	if rendered, ok := v.convUintptrEscapesCall(callExpr, context); ok {
+		return rendered
+	}
+
+	if rendered, ok := v.convHeldPointerArg(callExpr, context); ok {
+		return rendered
+	}
+
 	// The call's `)` bounds the comments its argument list writes after its last argument (convExprList).
 	firstArg := token.NoPos
 

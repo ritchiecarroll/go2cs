@@ -30,6 +30,7 @@ func TestLoadScopedCachesEmptyAtEachRoot(t *testing.T) {
 	importedGenericFuncDecls[stale] = map[*types.Func]*ast.FuncDecl{fn: {}}
 	importedGenericFuncInfo[stale] = &types.Info{}
 	loadedMethodDecls[stale] = map[*types.Func]*ast.FuncDecl{fn: {}}
+	uintptrHolders[stale] = map[*types.Func]bool{fn: true}
 	packageLock.Unlock()
 
 	declaredStructsLock.Lock()
@@ -62,6 +63,7 @@ func TestLoadScopedCachesEmptyAtEachRoot(t *testing.T) {
 		"importedGenericFuncDecls":    len(importedGenericFuncDecls),
 		"importedGenericFuncInfo":     len(importedGenericFuncInfo),
 		"loadedMethodDecls":           len(loadedMethodDecls),
+		"uintptrHolders":              len(uintptrHolders),
 		"declaredStructsByPackage":    len(declaredStructsByPackage),
 		"descriptorCompanionCache":    len(descriptorCompanionCache),
 		"declaredInterfacesByPackage": len(declaredInterfacesByPackage),

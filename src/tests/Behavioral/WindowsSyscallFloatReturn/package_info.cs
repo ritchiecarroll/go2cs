@@ -50,6 +50,7 @@ using static go.main_package;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("main.go", "main.cs", "AApOgoKCppSCgpSClIKUgpSCgpSCgvaUgoKUgoKogoKUgqaClIKmgtiCgKSC", "102-102:1", "", "38=Float64bits/1/3/1,Float64bits/2/3/1,Float64bits/3/3/2", "", "80:43,81:9")]
+[assembly: GoPositionMap("main.go", "main.cs", "AApOgoKCppSCopSClIKUgpSCgpSCguaUgoKUgqKogoKUgqaClIKmgtiCgKSC", "102-102:1", "", "40=Float64bits/1/3/1,Float64bits/2/3/1,Float64bits/3/3/2", "", "83:43,84:9")]
 // </GoSourcePositionMaps>
 
 namespace go;
