@@ -33,6 +33,10 @@ namespace go.golib;
 /// until all are tied. So the cost grows with the registrations and never with their number times the slice's length (J488). What
 /// is left of a slice of more arrays than that, with fewer registrations, does not keep the slice.
 /// </para>
+/// <para>
+/// AN OBJECT WHOSE ARRAYS NO PROGRAM CAN REACH is let off (<see cref="Exempt"/>): unique's canonical values, which are only ever handed out as
+/// copies. There a tie can only do harm: a stack slot that still has the storage from a read inlined into the caller kept the value.
+/// </para>
 /// </remarks>
 [EditorBrowsable(EditorBrowsableState.Never)]
 public static class ArrayOwners
@@ -50,6 +54,8 @@ public static class ArrayOwners
     /// <summary>How many arrays one registration on an element ties of the slice's other elements.</summary>
     internal const int Share = 8192;
 
+    private static readonly ConditionalWeakTable<object, object> s_exempt = new();
+
     private static readonly ConcurrentDictionary<Type, bool> s_holdsArrays = new();
 
     private static readonly ConcurrentDictionary<Type, GoFieldInfo[]> s_arrayFields = new();
@@ -61,12 +67,25 @@ public static class ArrayOwners
     public static void Tie(INilPointer pointer) => TieCounted(pointer);
 
     /// <summary>
+    /// Says that no slice of an array in this variable, and no pointer into one, can be made outside the package that owns it. To be called ahead
+    /// of the first weak pointer, cleanup or finalizer.
+    /// </summary>
+    public static void Exempt<T>(ж<T> pointer)
+    {
+        if (holdsArrays(typeof(T)))
+            s_exempt.AddOrUpdate(pointer.ReferentObject, s_exempt);
+    }
+
+    /// <summary>
     /// <see cref="Tie"/>, answering how many arrays it looked at, as each method below does: the share is counted in arrays, and so
     /// does the test (ArrayOwnersTests).
     /// </summary>
     internal static long TieCounted(INilPointer pointer)
     {
         object owner = pointer.ReferentObject;
+
+        if (s_exempt.TryGetValue(owner, out _))
+            return 0;
 
         return owner is Array storage ? tiePlace(owner, pointer) + tieShare(storage) : tiePlace(owner, owner);
     }

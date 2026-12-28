@@ -62,6 +62,33 @@ public class ArrayOwnersTests
     }
 
     [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public void AnExemptVariableIsNotKeptByTheStorageOfItsArray(bool exempt)
+    {
+        (WeakReference variable, nint[] storage) = one(exempt);
+
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+
+        Assert.AreEqual(!exempt, variable.IsAlive);
+        GC.KeepAlive(storage);
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        static (WeakReference, nint[]) one(bool exempt)
+        {
+            ж<Record> box = Ꮡ(new Record());
+
+            if (exempt)
+                ArrayOwners.Exempt(box);
+
+            ArrayOwners.Tie(box);
+            return (new WeakReference(box), box.Value.A.Source);
+        }
+    }
+
+    [TestMethod]
     public void AnArrayOfAnyElementOfAShortSliceKeepsTheSlice()
     {
         (WeakReference storage, slice<nint> held) = tied();
