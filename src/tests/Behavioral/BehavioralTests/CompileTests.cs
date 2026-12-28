@@ -4972,6 +4972,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckTypeSwitchGuardShadow() => CheckTarget("TypeSwitchGuardShadow");
 
     [TestMethod]
+    public void CheckTypeSwitchHeldValues() => CheckTarget("TypeSwitchHeldValues");
+
+    [TestMethod]
     public void CheckTypeSwitchImpureTag() => CheckTarget("TypeSwitchImpureTag");
 
     [TestMethod]

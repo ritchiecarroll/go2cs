@@ -423,7 +423,8 @@ public readonly struct @string :
 
     public bool Equals(@string other)
     {
-        return Bytes.SequenceEqual(other.Bytes);
+        // The length first: most unequal strings differ in it, and then no span is made.
+        return m_length == other.m_length && Bytes.SequenceEqual(other.Bytes);
     }
 
     // Go compares strings as raw bytes; for valid UTF-8 this is also code-point order. Comparing the
