@@ -113,6 +113,34 @@ public static partial class GoReflect
             TryBoxPointee(type, out Type? pointee) ? pointee : type;
     }
 
+    /// <summary>
+    /// A copy of a struct whose pointers down its embedded fields point at copies, so that no later write reaches what lies at the
+    /// end. Panics where one of them, or an interface at the end, is nil.
+    /// </summary>
+    internal static T BindEmbed<T>(T source, string[] embeds)
+    {
+        return (T)bind(source, EmbedPath<T>.Of(embeds));
+
+        static object bind(object? value, ReadOnlySpan<(FieldInfo? Field, bool IsTwin)> path)
+        {
+            if (value is null or INilPointer { IsNilPointer: true })
+                throw RuntimeErrorPanic.NilPointerDereference();
+
+            if (value is INilPointer && ReadPointerSlot(value) is { } pointee)
+                return NewPointerBox(pointee.GetType(), bind(pointee, path));
+
+            if (path.IsEmpty)
+                return value is IGoValueClone clone ? clone.Clone() : value;
+
+            FieldInfo field = path[0].Field ?? throw new InvalidOperationException($"an embedded field of {value.GetType()} was removed by trimming: its method cannot be bound");
+
+            // value is a box of its own: the caller's copy, or the one that was read from a pointer or a field.
+            SetGoFieldValue(field, value, bind(GetGoFieldValue(field, value), path[1..]));
+
+            return value;
+        }
+    }
+
     // The fields of such a walk, found by name once for each struct type and list of embeds: a type has few of them, and the
     // converter writes the names as literals, so the list is found by reference. A field that trimming removed ends the path
     // with null.

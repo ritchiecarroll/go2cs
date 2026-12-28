@@ -139,18 +139,23 @@ func (v *Visitor) nonNilMethodValue(expr ast.Expr, rendered string) string {
 
 // deferGoInterfaceReceiver renders the interface a deferred or spawned call's method is promoted from, walked embed by
 // embed, when it lies two or more embeds down (`outer{ *wrap }`, `wrap{ Closer }`): `defer(o.wrap.Value.Closer.Close, …)`.
-// The struct's own promoted member would bind over the struct and read the interface when the call ran. "" for one embed
-// down, which convSelectorExpr already walks, and past an embed hidden in another package, which does not bind from here.
+// The struct's own promoted member would bind over the struct and read the interface when the call ran. Past an embed hidden in
+// another package it renders what a method value binds (promotedInterfaceReceiver). "" for one embed down, which
+// convSelectorExpr already walks.
 func (v *Visitor) deferGoInterfaceReceiver(selectorExpr *ast.SelectorExpr) string {
 	selection := v.info.Selections[selectorExpr]
 
-	if !v.interfaceMethodValue(selectorExpr) || len(selection.Index()) < 3 {
+	if !v.interfaceMethodValue(selectorExpr) {
 		return ""
 	}
 
 	path, _ := promotedPath(selection)
 
-	if path == nil || len(v.pathBeforeHiddenEmbed(path)) != len(path) {
+	if path != nil && len(v.pathBeforeHiddenEmbed(path)) != len(path) {
+		return v.promotedInterfaceReceiver(selectorExpr)
+	}
+
+	if path == nil || len(path) < 2 {
 		return ""
 	}
 

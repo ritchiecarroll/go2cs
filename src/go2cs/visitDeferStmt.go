@@ -15,6 +15,7 @@ import (
 	"go/printer"
 	"go/token"
 	"go/types"
+	"slices"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -870,7 +871,7 @@ func (v *Visitor) boxForwardsPastHiddenEmbed(selectorExpr *ast.SelectorExpr) boo
 // walked by name, a pointer embed before the last dereferenced (crossPackagePromotionHop). An unexported embed of another
 // package, which C# keeps internal, is skipped where Go promotes the next, exported, embed onto the struct holding it
 // (nameablePromotionPath): `hʗ1.Chain.Value.Tally.Plus` over `type Chain struct{ link }`, `type link struct{ *Tally }`.
-// "" for any other selection, and where the walk still names such an embed: GO2CS2026 refuses that call.
+// Where it is not, the box is one of the struct that holds the unexported embed (lastPointerEmbedBox). "" for any other selection.
 func (v *Visitor) pointerPromotedBoxGroup(selectorExpr *ast.SelectorExpr, methodSel string) string {
 	if box := v.pointerMethodFinalBox(selectorExpr, false); box != "" {
 		return v.nilCheckedFinalBox(selectorExpr, box) + methodSel
@@ -894,14 +895,14 @@ func (v *Visitor) pointerPromotedBox(selectorExpr *ast.SelectorExpr) string {
 // pointerPromotedBoxFrom is pointerPromotedBox from a receiver expression already rendered as base, which a method
 // value's receiver temp renders at its hoist site.
 func (v *Visitor) pointerPromotedBoxFrom(selectorExpr *ast.SelectorExpr, base string) string {
-	return v.lastPointerEmbedBox(selectorExpr, base, pointerPromotedBoxPath(v.info.Selections[selectorExpr]))
+	return v.lastPointerEmbedBox(selectorExpr, base, pointerPromotedBoxPath(v.info.Selections[selectorExpr]), nil)
 }
 
 // lastPointerEmbedBox renders the embedded pointer that ends path, a promotion path's prefix through a pointer embed,
 // walked from the receiver expression rendered as base: each hop by name, and an exported field Go promotes past
 // another package's unexported embed in that embed's place (nameablePromotionPath). "" when the walk cannot name that
-// pointer.
-func (v *Visitor) lastPointerEmbedBox(selectorExpr *ast.SelectorExpr, base string, path []*types.Var) string {
+// pointer. below is the value embed under it on the way to the method, if any.
+func (v *Visitor) lastPointerEmbedBox(selectorExpr *ast.SelectorExpr, base string, path []*types.Var, below *types.Var) string {
 	if len(path) == 0 || base == "" {
 		return ""
 	}
@@ -909,12 +910,28 @@ func (v *Visitor) lastPointerEmbedBox(selectorExpr *ast.SelectorExpr, base strin
 	last := path[len(path)-1]
 	xType := v.info.TypeOf(selectorExpr.X)
 	walked := v.nameablePromotionPath(xType, path)
+	_, xIsPtr := types.Unalias(xType).Underlying().(*types.Pointer)
 
-	if len(walked) == 0 || walked[len(walked)-1] != last || firstForeignUnexportedHop(v.pkg, walked) >= 0 {
-		return ""
+	// Past an embed that nothing here can name, the box is one of a copy of the struct that holds it. The copy keeps the
+	// pointer, and the struct's own forwarder calls the method on it; the pointers above that one are bound below the copy.
+	if len(walked) == 0 || walked[len(walked)-1] != last {
+		hidden := v.hiddenPointerPath(xType, path)
+
+		if hidden == nil {
+			return ""
+		}
+
+		holder := boundHiddenEmbed(crossPackagePromotionHop(base, xIsPtr && !v.exprIsDerefAliasedPointer(selectorExpr.X), xType, walked), hidden[:len(hidden)-1], xType, path)
+
+		// Go takes the address of a value below the pointer here, and panics where that is nil.
+		if below != nil {
+			hidden = append(slices.Clone(hidden), below)
+			holder = fmt.Sprintf("builtin.nonnilEmbed(%s, %s)", holder, hiddenEmbedNames(hidden, xType, path))
+		}
+
+		return fmt.Sprintf("%s(%s)", AddressPrefix, holder)
 	}
 
-	_, xIsPtr := types.Unalias(xType).Underlying().(*types.Pointer)
 	owner := xType
 
 	if len(walked) > 1 {
@@ -941,8 +958,8 @@ func (v *Visitor) lastPointerEmbedBox(selectorExpr *ast.SelectorExpr, base strin
 // pointer embed lies above a value tail of its own package renders that walk in the call itself
 // (`Ꮡop.Value.midv.of(midv.Ꮡpoint).Show()`), whose method group binds it, so "" leaves that call as it is unless
 // allHops is set: for a method value, and for a receiver variable a later write can re-point
-// (liveReceiverRootChanges). "" for any other selection, and where the walk to the box would name another package's
-// unexported embed (GO2CS2026 refuses that binding).
+// (liveReceiverRootChanges). "" for any other selection. Where the walk to the box would name another package's
+// unexported embed, the box is one of the struct that holds that embed (lastPointerEmbedBox).
 func (v *Visitor) pointerMethodFinalBox(selectorExpr *ast.SelectorExpr, allHops bool) string {
 	return v.pointerMethodFinalBoxFrom(selectorExpr, v.convExpr(selectorExpr.X, nil), allHops)
 }
@@ -966,7 +983,7 @@ func (v *Visitor) pointerMethodFinalBoxFrom(selectorExpr *ast.SelectorExpr, base
 	}
 
 	if lastPtr >= 0 {
-		return v.lastPointerEmbedBox(selectorExpr, base, path[:lastPtr+1])
+		return v.lastPointerEmbedBox(selectorExpr, base, path[:lastPtr+1], path[lastPtr+1])
 	}
 
 	// No embed is a pointer: the receiver expression is, and its box is the receiver.
@@ -998,16 +1015,25 @@ func (v *Visitor) nilCheckedFinalBox(selectorExpr *ast.SelectorExpr, box string)
 }
 
 // pointerMethodFinalBoxType is the type of the box pointerMethodFinalBox renders for a selection.
-func pointerMethodFinalBoxType(sel *types.Selection, xType types.Type) types.Type {
-	if path := pointerPromotedBoxPath(sel); path != nil {
-		return path[len(path)-1].Type()
+func pointerMethodFinalBoxType(from *types.Package, sel *types.Selection, xType types.Type) types.Type {
+	path := pointerPromotedBoxPath(sel)
+
+	if tail, lastPtr := pointerMethodValueTail(sel); path == nil && tail != nil && lastPtr >= 0 {
+		path = tail[:lastPtr+1]
 	}
 
-	if path, lastPtr := pointerMethodValueTail(sel); path != nil && lastPtr >= 0 {
-		return path[lastPtr].Type()
+	if path == nil {
+		return xType
 	}
 
-	return xType
+	// The struct that the walk stops at, past which lastPointerEmbedBox cannot name an embed.
+	if walked := nameablePromotionPath(from, xType, path); len(walked) == 0 {
+		return types.NewPointer(promotionDeref(xType))
+	} else if stop := walked[len(walked)-1]; stop != path[len(path)-1] {
+		return types.NewPointer(promotionDeref(stop.Type()))
+	}
+
+	return path[len(path)-1].Type()
 }
 
 // pointerMethodValueTail returns the promotion path of a POINTER-receiver method declared on a VALUE embed that the path

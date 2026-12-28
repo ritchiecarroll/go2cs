@@ -299,6 +299,7 @@ AsGoType
 assign
 bitcast
 BoolToType
+boundEmbed
 ByteSeqToType
 cap
 ChanToType

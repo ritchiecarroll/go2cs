@@ -433,6 +433,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckBoolTypeParam() => CheckTarget("BoolTypeParam");
 
     [TestMethod]
+    public void CheckBoundPastHiddenEmbed() => CheckTarget("BoundPastHiddenEmbed");
+
+    [TestMethod]
     public void CheckBoxedForeignDefinedEmbed() => CheckTarget("BoxedForeignDefinedEmbed");
 
     [TestMethod]
@@ -4259,6 +4262,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckRuntimeLinknamePull() => CheckTarget("RuntimeLinknamePull");
+
+    [TestMethod]
+    public void CheckSealedInterfaceHiddenField() => CheckTarget("SealedInterfaceHiddenField");
 
     [TestMethod]
     public void CheckSealedInterfaceBesideOwnMethod() => CheckTarget("SealedInterfaceBesideOwnMethod");

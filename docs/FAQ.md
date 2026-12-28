@@ -104,7 +104,7 @@ Read about the journey: [How AI is used in this project](AIAssistance.md).
 - **An identifier spelled like a name go2cs generates** (a `Ꮡ`, `ᴛ` or `ж` in it, or a `Δ` name go2cs also
   generates), refused with `GO2CS2015`.
 - **Another package's unexported interface method met only through an interface in a field that package does not
-  export**, or through a generic type whose parameters the method names, refused with `GO2CS2016`.
+  export**, where that package's struct implements the interface by pointer alone, refused with `GO2CS2016`.
 
 [What won't make the trip](Limitations.md#what-wont-make-the-trip) has the detail and the workarounds.
 

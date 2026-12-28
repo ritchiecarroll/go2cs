@@ -90,4 +90,20 @@ public static partial class builtin
     {
         return GoReflect.HoldsNilEmbed(value, embeds) ? throw RuntimeErrorPanic.NilPointerDereference() : value;
     }
+
+    /// <summary>
+    /// Returns a copy of the struct <paramref name="value"/> in which each pointer down the named embedded fields points at a copy.
+    /// Go copies the receiver of a method value, and of a deferred or spawned call, where it is taken. The converter emits this
+    /// where the receiver is embedded below a pointer that another package does not export, so that the call site cannot name it: the
+    /// method is called on the copy, which no later write reaches. Panics where Go does, for a nil pointer on the way.
+    /// </summary>
+    /// <typeparam name="T">Struct type.</typeparam>
+    /// <param name="value">Struct value.</param>
+    /// <param name="embeds">The embedded fields from the struct down to the receiver.</param>
+    /// <returns>The copy.</returns>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public static T boundEmbed<T>(T value, params string[] embeds)
+    {
+        return GoReflect.BindEmbed(value, embeds);
+    }
 }

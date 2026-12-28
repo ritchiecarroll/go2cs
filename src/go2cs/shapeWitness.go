@@ -3561,12 +3561,7 @@ func shapeWitnessUnboundMethod(ifaceType *types.Interface) bool {
 // recordShapeWitnessPromotions records every unexported method of another package that a type meets a constraint with, the
 // void ones too: a witness is called where an interface's adapter could hold a sealed marker that never is.
 func (v *Visitor) recordShapeWitnessPromotions(elem, constraint *types.Named) {
-	name := convertToCSTypeName(v.getFullyQualifiedTypeName(elem, false))
-
-	packageLock.Lock()
-	defer packageLock.Unlock()
-
-	v.recordProxyPromotions(name, elem, constraint)
+	v.recordProxyPromotions(convertToCSTypeName(v.getFullyQualifiedTypeName(elem, false)), elem, constraint)
 }
 
 // shapeWitnessDynamicValue says why the dynamic witness cannot serve a value of the named type under iface, or "" where

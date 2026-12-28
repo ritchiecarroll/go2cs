@@ -2532,31 +2532,6 @@ Tracked in [#75](https://github.com/ritchiecarroll/go2cs/issues/75).
      orders the calls and leaves the read of the variable open; go1.26.12 reads it last. docs/DESIGN-operand-order.md
      already ruled that a func variable stays in place. Pinned by TestAFuncVariableStaysAheadOfItsArguments. -->
 
-## <a id="a-method-named-like-its-struct-through-a-hidden-embed"></a>A method named like its own struct cannot be called from another package through an unexported embedded interface {#a-method-named-like-its-struct-through-a-hidden-embed}
-
-**Symptom.** A package declares an unexported interface and an exported struct named like one of its methods, which
-the struct gets by embedding it: `type writer interface{ Write() string }` and `type Write struct{ writer }`. Another
-package that calls `w.Write()` on that struct, or puts the struct in an interface of its own and calls `Write`
-through that, does not build. Go calls the promoted method.
-
-**Cause.** A C# member cannot share its enclosing type's name, so go2cs-gen implements the promoted method
-explicitly: interface dispatch reaches it, but a call by name does not. The embedded field that holds the method is
-unexported, so it is internal to the declaring package's assembly, and another package cannot call through it either.
-Either half alone converts: a promoted method named like its struct through an exported embed, or any other promoted
-method through an unexported one.
-
-**Workaround.** None in the calling package. The declaring package can add an exported method of another name that
-calls the promoted one.
-
-Tracked in [#148](https://github.com/ritchiecarroll/go2cs/issues/148).
-<!-- G, 2026-12-15, the atlas #1/#8/#9 seat (claude/g-atlas-hops), P3's NIT2 on its shape read, ruled a Known issue
-     entry by COORD. Measured on a throwaway probe (deleted): lib declares the interface `writer` and `struct Write`,
-     main calls w.Write(). At the seat's base the call hops through the field, CS0122; with the seat the call names
-     the struct's explicit member, CS1501. Through main's own interface, the generated value adapter forwards
-     through the field at base (CS0122) and, with the seat, names the struct's own member, which is the explicit one
-     (CS1501 in the adapter); both measured. Each half alone is pinned by the seat's rows,
-     PromotedMethodNamedLikeStruct and PromotedThroughHiddenEmbed. -->
-
 ## <a id="an-unnamed-struct-behind-a-pointer-that-another-packages-function-makes-is-another-type"></a>An unnamed struct behind a pointer that another package's function makes is another type {#an-unnamed-struct-behind-a-pointer-that-another-packages-function-makes-is-another-type}
 
 **Symptom.** Package `lib` has `func Ptr() any { return &struct{ X int }{1} }`, and package `main` asks
@@ -2699,36 +2674,31 @@ Tracked in [#105](https://github.com/ritchiecarroll/go2cs/issues/105).
 
 **Symptom.** Converting a package stops with error `GO2CS2016` at a conversion such as `lib.CallM(u)` or
 `var j J = U{}`, where `U` embeds a struct from another package (`type U struct{ lib.T }`) and the interface declares
-an unexported method of that package (`lib.I` with `m()`). Most such conversions work; three shapes are refused:
+an unexported method of that package (`lib.I` with `m()`). Two shapes are refused:
 
-- `m` is not `lib.T`'s own, and comes from an unexported field that holds an interface: `type T struct{ impl }` in `lib`,
-  where `impl` is an interface with `m`. A value of `lib.T` itself, converted in your package, is refused with it. One
-  struct further down, `type T struct{ inner }` over `type inner struct{ impl }`, both work, but for a type
-  of yours declared over it, `type D lib.T`;
-- `U` embeds a generic type and `m`'s signature names that type's parameters: `type U struct{ lib.Box[int] }` with
-  `func (Box[E]) m() E`;
+- `m` comes from an interface in an unexported field of `lib.T`, `type T struct{ impl }`, and `lib.T` meets `impl` by pointer alone, since
+  it declares another of `impl`'s methods with a pointer receiver;
 - another package's generic type, or its generic function that takes a
   [shape witness](ConversionStrategies-Reference/generic-constraints.md#another-packages-witness-declaration-takes-its-pair-or-its-dynamic-witness-iδshapedyn),
   is instantiated at a type over a type parameter of the function or type around it: `lib.Holder[*box[E]]` inside
   `func build[E any]`. `lib.Holder[*box[int]]` converts.
 
-A type argument checked against such an interface (`lib.F(u)` with `func F[X I](x X)`) is refused the same way. Where the
-type argument is a pointer that takes a [constraint proxy](ConversionStrategies-Reference/generic-constraints.md#a-pointer-under-a-generic-in-place-or-another-packages-constraint-takes-the-proxy-too),
-so is a `*lib.Box[int]` itself when `m`'s signature names `Box`'s parameters, and so it is as the type argument of
-`lib`'s generic type.
+A type argument checked against such an interface (`lib.F(u)` with `func F[X I](x X)`) is refused the same way.
+
+go2cs 1.26.12.1 and 1.26.12.2 refuse three more, fixed on master after go2cs 1.26.12.2, in the converter, the generator and the runtime
+(take the next release of all three, and convert the module again): any `m` from such a field of `lib.T`, also where your package converts
+a `lib.T` itself; a type declared over such a struct, `type D lib.T`; and a method of a generic type whose signature names that type's
+parameters, `type U struct{ lib.Box[int] }` with `func (Box[E]) m() E`. In these versions a `lib.Box[int]` that your package itself
+converts to such an interface can warn (`GO2CS2030`), and a call of `m` then answers a zero value.
 
 **Cause.** Go names an unexported method by its package, so `U` can hold two methods `m`: `lib.T`'s, promoted, and one
 `U` declares itself. `lib.I` is met by `lib.T`'s, which is internal to `lib`'s assembly. The converter records the fields
 that lead to it, and the generated adapter reads them and calls that method through .NET's `UnsafeAccessor`
 ([how](ConversionStrategies-Reference/struct-embedding.md#another-packages-unexported-method-is-called-on-the-embed-that-has-it)).
-It cannot read a field `lib` does not export. Where that field holds a struct, `lib`'s assembly has a method of `T`'s own to
-call instead; for an interface it has none. And the generated code does not yet spell a method's signature over the type
-parameters of a generic type in another assembly. For the third shape the converted program finds the adapter at run time
-by the closed type, and only the types the source names in full are registered. The refusal cannot be downgraded with
+It cannot read a field `lib` does not export: there it calls the member that `lib`'s assembly has for the
+method on the struct that holds the field, and in the first shape there is none. For the second shape the converted program finds the
+adapter at run time by the closed type, and only the types the source names in full are registered. The refusal cannot be downgraded with
 `-warn`.
-
-A `lib.Box[int]` that your package itself converts to such an interface of `lib`'s is not refused, since `lib` may supply the
-adapter. When it does not, the conversion warns (`GO2CS2030`), and a call of `m` answers a zero value.
 
 .NET looks the method up when the call first runs, so `lib` and the package that embeds its type have to come from matching
 conversions. With a `lib` built from another one, which may have renamed or dropped the method, the call throws a
@@ -2750,14 +2720,7 @@ declares the method (`v.(lib.I)`) works from go2cs 1.26.12.1. These still read f
   struct that has a method of that name still further down, from an interface: `struct { lib.DecodesBelow; own }`, where `own`
   embeds the type that has `Decode`, and in `lib` are `type DecodesBelow struct{ Decodes }` and
   `type Decodes struct{ Decoder }`, with `Decoder` an interface;
-- one of the three refused shapes above.
-
-A value of the first refused shape is worse off when your type has a method `m` of its own: the assertion is true and calls
-that one, where Go calls `lib`'s. It needs two unexported steps down to the interface: `type T struct{ lib.Outer }` over
-`type Outer struct{ inner }` and `type inner struct{ I }` in `lib`. The pointer `&T{}` reads false.
-<!-- 2026-12-24 (P2's finding, COORD's probe p2v at 2f38cb506a, windows/amd64): value "main's own", pointer "no I"; one step
-     down (`type Direct struct{ I }`, `type Plain struct{ impl }`) is right for both. 1.26.11.1 calls main's own in all six.
-     January, J146. -->
+- one of the refused shapes above.
 
 For a named type, a conversion in the package that declares it, `var _ lib.I = U{}`, makes the assertion to an exported
 interface work where that conversion compiles. A pointer takes its own: `var _ lib.I = &U{}`.
@@ -2836,94 +2799,6 @@ that binds the method and never calls it runs on. A direct call, a deferred call
 <!-- 2026-12-26 (P6, J378): `var f = () => pʗ1.Name();` for a plain pointer variable. A checked temporary in front of it would
      stand before every `f := t.Errorf` on a *testing.T. A path through an embedded POINTER has the temporary already, and
      takes the check there. -->
-
-## <a id="method-value-past-unexported-embed-refused"></a>A method value bound past another package's unexported embed is refused {#method-value-past-unexported-embed-refused}
-
-**Symptom.** Converting a package stops with error `GO2CS2026` at a method value such as `read := p.Read`, a deferred
-call such as `defer p.Show()`, or a `go` statement's call, where `p`'s method is a value-receiver method promoted
-through a pointer embed that lies past an unexported embed of another package: `type h struct{ *lib.In }`, with
-`type In struct{ *counter }` in `lib` and `Read` declared on `counter`. The diagnostic names the binding, the method,
-the unexported embed and the pointer embed. A deferred or `go` statement's call of a POINTER-receiver method promoted
-through a pointer embed past such an embed is refused the same way: `defer h.Inc()` over `type h struct{ *lib.PtrIn }`,
-with `type PtrIn struct{ *counter }` in `lib` and `Inc` declared on `*counter`, and so is one that returns a result,
-`defer h.N()`, whose earlier closure form built but read the pointer when the deferred call ran. So is a method value
-of such a pointer method, `f := h.Inc`, and a deferred, spawned or bound pointer method declared on a value embed
-below another package's unexported POINTER embed: `defer x.Add()` over `type x struct{ *lib.Row }`, with
-`type Row struct{ *cell }` and `type cell struct{ Tally }` in `lib` and `Add` declared on `*Tally`.
-
-**Cause.** Go binds a copy of the value the method is declared on, reached through the pointers when the binding
-runs, so a later write through the pointer does not change what the bound method reads. That value is reached only
-through `lib`'s unexported embed `counter`, which C# keeps `internal` to `lib`'s assembly, and stopping the walk at
-`lib.In` would copy the pointer and share the value Go copies. So no binding the converting package can write takes
-Go's copy, and the package is refused rather than written to fail at the C# build (CS0122). A plain call (`p.Read()`)
-converts and runs as in Go. A binding converts too when the path past the unexported embed reaches an exported field
-that Go promotes onto the struct (`ch.Total` through `type Chain struct{ link }`, `type link struct{ *Tally }`), or
-holds only value embeds from there on (`type Plain struct{ counter }`). For a deferred or spawned pointer method Go
-binds the pointer embed itself, `*counter`, when the statement runs; the walk to it names the unexported embed, and the
-generated forwarder on `lib.PtrIn` would read the pointer when the deferred call runs instead, so a later `Swap` of the
-embed would move the call. The same holds for a method value, and for a method on a value embed below that pointer,
-whose final receiver lies inside the pointee the unexported embed points at. It converts where Go promotes an exported
-pointer embed past the unexported one (`defer h.Plus()` through `type Chain struct{ link }`, `type link
-struct{ *Tally }`), and where the unexported embed is a VALUE below the last pointer, which the generated forwarder
-walks inside the pointee the statement already read (`bump := p.Bump` over `type Plain struct{ counter }`).
-
-**Workaround.** Call the method inside a func literal, `func() int { return p.Read() }`. It reads the value at each
-call, not at the binding, so bind it where no write follows, or copy what it needs first. For a deferred pointer method,
-`defer func() { h.Inc() }()` likewise reads the pointer when the deferred call runs, and `func() { h.Inc() }` does for
-a method value.
-
-**Cure.** go2cs-gen could emit, in `lib`, a binder on the struct that holds the unexported embed, which copies the
-value where the embed can be named. That is planned for a later release.
-
-Tracked in [#148](https://github.com/ritchiecarroll/go2cs/issues/148).
-<!-- 2026-12-16, P2, seat AL2 claude/p2-method-value-past-pointer (COORD 002741Z; ruling 011028Z: class B is refused
-     by name for .5 because the atlas census found no site). Census by the converter's own predicate
-     (pointerPromotedValuePath, then nameablePromotionPath keeping the whole path; a measurement harness, never
-     committed; positive control the row PromotedPointerEmbedUnexportedTail at its red commit, 3 sites found of 3):
-     0 sites in std on linux, windows and darwin, 0 in std with tests on linux, 0 in client-go v0.37.0, and 0 in the
-     package closure of each of the target atlas's top 100 modules (modules.tsv ranks 1-100; 29,589 package loads;
-     docker/docker loads only with cloudflare/cfssl pinned to v1.6.5, and 16 of its 2,077 packages kept load errors;
-     its 2 plain calls of the shape are not this route and convert). The row was
-     red at its base with CS0122 x4. Refusal in src/go2cs/methodValuePastPointerRefusal.go, pinned by
-     TestMethodValuePastPointerSites (9 refused shapes, 4 converting) and the command-line test. -->
-<!-- 2026-12-16, P2, NOTE 2 seat claude/p2-promoted-pointer-defer fold (P3 170100Z SF1): the deferred and spawned
-     pointer-method form joined the refusal. Census by the converter's own predicate (pointerPromotedBoxPath with a
-     foreign unexported hop; a measurement harness, never committed; positive control a probe module, 2 converting
-     and 4 refused sites found of 2 and 4): 0 sites in std on linux, windows and darwin, 0 in std with tests on linux.
-     At the seat tip the refused forms were CS0122 (`hʗ1.PtrIn.Value.counter.Inc`) or CS1503. Pinned by
-     TestMethodValuePastPointerSites (4 refused shapes added, 3 converting) and TestDeferredPointerMethodPastPointerText. -->
-<!-- 2026-12-16, P2, uniform-rule cut claude/p2-promoted-value-embed-defer (COORD 191851Z, 195716Z): a method value
-     of a pointer method past such a hop, and a pointer method on a value below another package's unexported pointer,
-     joined the refusal. Census by the converter's own predicate (refuseMethodValuesPastPointer at the cut; a
-     measurement harness, never committed; positive control a probe module, 3 refused sites found of 3): 0 sites in
-     std on windows, linux and darwin, and 0 in std with tests on all three. Pinned by TestMethodValuePastPointerSites
-     (5 refused shapes added, 3 converting) and TestPointerMethodValuePastPointerText. -->
-
-## <a id="a-method-promoted-through-hidden-fields-of-two-other-packages"></a>A method promoted through hidden fields of two other packages cannot be called from a third {#a-method-promoted-through-hidden-fields-of-two-other-packages}
-
-**Symptom.** A package declares an exported struct over an unexported interface it embeds:
-`type Inner struct{ decI }` in lib2. A second package holds that struct inside an unexported struct of its own and
-exports a struct over that: `type chainHolder struct{ lib2.Inner }` and `type Chain struct{ chainHolder }` in lib.
-Go promotes `Decode` to `Chain`. A third package that calls `c.Decode()` on a `lib.Chain`, embeds `lib.Chain` and
-calls `Decode` through it, or converts a `lib.Chain` to an interface with `Decode`, does not build (CS1061 at the
-call, CS0117 in the interface adapter).
-
-**Cause.** The middle package cannot name the first package's unexported interface, so it records nothing that
-ties `Chain` to the promoted method, and go2cs-gen writes `Chain` no member for it. The caller cannot walk to
-`Inner` either: the field between them is unexported, so it is internal to the middle package's assembly.
-
-**Workaround.** None in the calling package. The middle package can declare an exported method that calls the
-promoted one, `func (c Chain) Decode() string { return c.chainHolder.Decode() }`; with it, the third package's
-call, embed and interface conversion build and run as in Go.
-
-Tracked in [#148](https://github.com/ritchiecarroll/go2cs/issues/148).
-<!-- 2026-12-16 (G, NOTE2 seat, COORD's order to disclose and pin the chain found in the SF1-NOTE1 read). Measured
-     on a three-package row, plain and with the workaround, against go run: at the SF1-NOTE1 converter and
-     go2cs-gen the plain row fails in main (CS1061 x2, CS0117 x2) and the workaround matches go run. Before
-     SF1-NOTE1 the middle package recorded the promotion through lib2's decI and failed to build itself (CS0122),
-     with or without the workaround; this entry describes the shape once both seats land. Pinned by
-     TestPromotionChainThroughThreePackagesPinned (src/go2cs/promotionChainThreePackagesPin_test.go), which holds
-     on either side of SF1-NOTE1 and turns red when lib records the chain through something it can name. -->
 
 ## <a id="struct-load-cycle-refused"></a>A struct that reaches itself through an embedded generic type is refused {#struct-load-cycle-refused}
 
@@ -3107,6 +2982,35 @@ Tracked in [#158](https://github.com/ritchiecarroll/go2cs/issues/158).
      converter and packages of 1.26.11.1: the type in main and in lib; the interface, a generic function and a generic struct;
      a value and a pointer. The workaround run with a value and a pointer in the interface and in the generic struct; with
      1.26.11.1 with a value, because it refuses the pointer. -->
+
+## <a id="a-method-value-in-a-for-clause-beside-another-variable-does-not-build"></a>A method value declared beside another variable in a `for` clause does not build {#a-method-value-in-a-for-clause-beside-another-variable-does-not-build}
+
+**Symptom.** The C# build stops with CS8130, "Cannot infer the type of implicitly-typed deconstruction variable":
+
+```go
+for i, read := 0, p.Read; i < 3; i++ {
+	total += read()
+}
+```
+
+**Cause.** The two variables are declared in one C# deconstruction, and the lambda of a method value has no type there.
+
+**Workaround.** Declare the method value before the loop, `read := p.Read`, or alone in the clause.
+
+<!-- 2026-12-28 (C4, found beside issue 148): the published 1.26.12.1, on linux/amd64. Old, and not of an embed: `p` is any struct. -->
+
+## <a id="a-method-value-below-a-nil-embedded-pointer-panics-at-the-call"></a>A method value of a pointer method below a nil embedded pointer panics at the call {#a-method-value-below-a-nil-embedded-pointer-panics-at-the-call}
+
+**Symptom.** With `type M struct{ *low }`, `type low struct{ counter }` and a pointer method `Inc` of `counter`, Go panics at
+`f := m.Inc` where the embedded `*low` is nil, since it takes the address of the `counter` in it. The converted program panics at `f()`, or
+where a `defer m.Inc()` runs. The same holds for `l.Inc` with `l` a nil `*low`.
+
+**Cause.** The converted code binds the pointer itself, and the generated forwarder reads through it at the call.
+
+**Workaround.** Test the pointer for nil where the method value is taken.
+
+<!-- 2026-12-28 (C4, found beside issue 148): three of six lines of a probe at claude/c4-fix-hidden-promotions, linux/amd64. The same
+     below another package's unexported embed is right (lastPointerEmbedBox). -->
 
 ## <a id="another-packages-constraint-handed-to-a-narrower-one-does-not-build"></a>A type parameter under another package's constraint, handed to a function of your own that asks for less, does not build {#another-packages-constraint-handed-to-a-narrower-one-does-not-build}
 
@@ -5177,6 +5081,157 @@ These issues are fixed and affect only the releases each entry names.
      releases before 1.26.11.1". The named-context shift entry below is in 1.26.11.1 itself (its Limitations bullet is
      at nuget-1.26.11.1, line 236 of that tag's Limitations page) and cured on master, so the sentence now says what every entry here
      shares. -->
+
+## <a id="a-method-value-of-a-hidden-interface-below-a-pointer-reads-a-later-value"></a>With go2cs 1.26.12.2 or earlier, a method value of an interface below another package's unexported pointer embed calls a later value {#a-method-value-of-a-hidden-interface-below-a-pointer-reads-a-later-value}
+
+**Symptom.** A method value, or a deferred or `go` statement's call, runs the method of the value that the interface holds at the
+call, not at the statement, with no message:
+
+```go
+package lib
+
+type hold struct{ closer }        // closer is an interface with Close
+type Conn struct{ *hold }
+
+func (c Conn) Reset(n closer) { c.hold.closer = n }
+```
+
+```go
+f := conn.Close // Go keeps the closer of this moment
+conn.Reset(other)
+f()             // closes other; Go closes the first
+```
+
+Where the interface is nil, a deferred call panics when it runs, and Go panics at the statement.
+
+**Cause.** The converted code cannot name `hold`, so it kept a copy of `Conn`, which shares what `hold` points at.
+
+Fixed on master after go2cs 1.26.12.2, in the converter: convert the module again.
+
+**Workaround on 1.26.12.2.** Keep the interface value in the package that declares it, or call the method where the value is taken.
+
+<!-- 2026-12-28 (C4, claude/c4-fix-hidden-promotions, found beside issue 148): the published 1.26.12.1 prints the later value for a
+     method value and a deferred call, and does not panic at the statement, on linux/amd64. builtin.boundEmbed; row
+     BoundPastHiddenEmbed, closers. -->
+
+## <a id="a-method-named-like-its-struct-through-a-hidden-embed"></a>With go2cs 1.26.12.2 or earlier, a method named like its own struct cannot be called from another package through an unexported embedded interface {#a-method-named-like-its-struct-through-a-hidden-embed}
+
+**Symptom.** A package declares an unexported interface and an exported struct named like one of its methods, which
+the struct gets by embedding it: `type writer interface{ Write() string }` and `type Write struct{ writer }`. Another
+package that calls `w.Write()` on that struct, or puts the struct in an interface of its own and calls `Write`
+through that, does not build. Go calls the promoted method.
+
+**Cause.** A C# member cannot share its enclosing type's name, so go2cs-gen implements the promoted method
+explicitly: interface dispatch reaches it, but a call by name does not. The embedded field that holds the method is
+unexported, so it is internal to the declaring package's assembly, and another package cannot call through it either.
+Either half alone converts: a promoted method named like its struct through an exported embed, or any other promoted
+method through an unexported one.
+
+Fixed on master after go2cs 1.26.12.2, in the converter: convert the declaring package again. It gives the struct a forwarder of that name.
+
+**Workaround on 1.26.12.2.** None in the calling package. The declaring package can add an exported method of another name that
+calls the promoted one.
+
+<!-- G, 2026-12-15, the atlas #1/#8/#9 seat (claude/g-atlas-hops), P3's NIT2 on its shape read, ruled a Known issue
+     entry by COORD. Measured on a throwaway probe (deleted): lib declares the interface `writer` and `struct Write`,
+     main calls w.Write(). At the seat's base the call hops through the field, CS0122; with the seat the call names
+     the struct's explicit member, CS1501. Through main's own interface, the generated value adapter forwards
+     through the field at base (CS0122) and, with the seat, names the struct's own member, which is the explicit one
+     (CS1501 in the adapter); both measured. Each half alone is pinned by the seat's rows,
+     PromotedMethodNamedLikeStruct and PromotedThroughHiddenEmbed. -->
+<!-- 2026-12-28 (C4, claude/c4-fix-hidden-promotions; issue 148): unwrittenPromotions writes the forwarder. Row BoundPastHiddenEmbed, written and flushed. -->
+
+## <a id="method-value-past-unexported-embed-refused"></a>With go2cs 1.26.12.2 or earlier, a method value bound past another package's unexported embed is refused {#method-value-past-unexported-embed-refused}
+
+**Symptom.** Converting a package stops with error `GO2CS2026` at a method value such as `read := p.Read`, a deferred
+call such as `defer p.Show()`, or a `go` statement's call, where `p`'s method is a value-receiver method promoted
+through a pointer embed that lies past an unexported embed of another package: `type h struct{ *lib.In }`, with
+`type In struct{ *counter }` in `lib` and `Read` declared on `counter`. The diagnostic names the binding, the method,
+the unexported embed and the pointer embed. A deferred or `go` statement's call of a POINTER-receiver method promoted
+through a pointer embed past such an embed is refused the same way: `defer h.Inc()` over `type h struct{ *lib.PtrIn }`,
+with `type PtrIn struct{ *counter }` in `lib` and `Inc` declared on `*counter`, and so is one that returns a result,
+`defer h.N()`, whose earlier closure form built but read the pointer when the deferred call ran. So is a method value
+of such a pointer method, `f := h.Inc`, and a deferred, spawned or bound pointer method declared on a value embed
+below another package's unexported POINTER embed: `defer x.Add()` over `type x struct{ *lib.Row }`, with
+`type Row struct{ *cell }` and `type cell struct{ Tally }` in `lib` and `Add` declared on `*Tally`.
+
+**Cause.** Go binds a copy of the value the method is declared on, reached through the pointers when the binding
+runs, so a later write through the pointer does not change what the bound method reads. That value is reached only
+through `lib`'s unexported embed `counter`, which C# keeps `internal` to `lib`'s assembly, and stopping the walk at
+`lib.In` would copy the pointer and share the value Go copies. So no binding the converting package can write takes
+Go's copy, and the package is refused rather than written to fail at the C# build (CS0122). A plain call (`p.Read()`)
+converts and runs as in Go. A binding converts too when the path past the unexported embed reaches an exported field
+that Go promotes onto the struct (`ch.Total` through `type Chain struct{ link }`, `type link struct{ *Tally }`), or
+holds only value embeds from there on (`type Plain struct{ counter }`). For a deferred or spawned pointer method Go
+binds the pointer embed itself, `*counter`, when the statement runs; the walk to it names the unexported embed, and the
+generated forwarder on `lib.PtrIn` would read the pointer when the deferred call runs instead, so a later `Swap` of the
+embed would move the call. The same holds for a method value, and for a method on a value embed below that pointer,
+whose final receiver lies inside the pointee the unexported embed points at. It converts where Go promotes an exported
+pointer embed past the unexported one (`defer h.Plus()` through `type Chain struct{ link }`, `type link
+struct{ *Tally }`), and where the unexported embed is a VALUE below the last pointer, which the generated forwarder
+walks inside the pointee the statement already read (`bump := p.Bump` over `type Plain struct{ counter }`).
+
+Fixed on master after go2cs 1.26.12.2, in the converter: convert the module again. The binding
+keeps a copy of the struct that holds the unexported embed, in which that embed points where Go's copy does
+([how](ConversionStrategies-Reference/struct-embedding.md#a-bound-method-below-an-embed-of-another-package-is-bound-on-the-struct-that-holds-it)).
+The package that declares it need not be converted again.
+
+**Workaround on 1.26.12.2.** Call the method inside a func literal, `func() int { return p.Read() }`. It reads the value at each
+call, not at the binding, so bind it where no write follows, or copy what it needs first. For a deferred pointer method,
+`defer func() { h.Inc() }()` likewise reads the pointer when the deferred call runs, and `func() { h.Inc() }` does for
+a method value.
+
+<!-- 2026-12-16, P2, seat AL2 claude/p2-method-value-past-pointer (COORD 002741Z; ruling 011028Z: class B is refused
+     by name for .5 because the atlas census found no site). Census by the converter's own predicate
+     (pointerPromotedValuePath, then nameablePromotionPath keeping the whole path; a measurement harness, never
+     committed; positive control the row PromotedPointerEmbedUnexportedTail at its red commit, 3 sites found of 3):
+     0 sites in std on linux, windows and darwin, 0 in std with tests on linux, 0 in client-go v0.37.0, and 0 in the
+     package closure of each of the target atlas's top 100 modules (modules.tsv ranks 1-100; 29,589 package loads;
+     docker/docker loads only with cloudflare/cfssl pinned to v1.6.5, and 16 of its 2,077 packages kept load errors;
+     its 2 plain calls of the shape are not this route and convert). The row was
+     red at its base with CS0122 x4. Refusal in src/go2cs/methodValuePastPointerRefusal.go, pinned by
+     TestMethodValuePastPointerSites (9 refused shapes, 4 converting) and the command-line test. -->
+<!-- 2026-12-16, P2, NOTE 2 seat claude/p2-promoted-pointer-defer fold (P3 170100Z SF1): the deferred and spawned
+     pointer-method form joined the refusal. Census by the converter's own predicate (pointerPromotedBoxPath with a
+     foreign unexported hop; a measurement harness, never committed; positive control a probe module, 2 converting
+     and 4 refused sites found of 2 and 4): 0 sites in std on linux, windows and darwin, 0 in std with tests on linux.
+     At the seat tip the refused forms were CS0122 (`hʗ1.PtrIn.Value.counter.Inc`) or CS1503. Pinned by
+     TestMethodValuePastPointerSites (4 refused shapes added, 3 converting) and TestDeferredPointerMethodPastPointerText. -->
+<!-- 2026-12-16, P2, uniform-rule cut claude/p2-promoted-value-embed-defer (COORD 191851Z, 195716Z): a method value
+     of a pointer method past such a hop, and a pointer method on a value below another package's unexported pointer,
+     joined the refusal. Census by the converter's own predicate (refuseMethodValuesPastPointer at the cut; a
+     measurement harness, never committed; positive control a probe module, 3 refused sites found of 3): 0 sites in
+     std on windows, linux and darwin, and 0 in std with tests on all three. Pinned by TestMethodValuePastPointerSites
+     (5 refused shapes added, 3 converting) and TestPointerMethodValuePastPointerText. -->
+<!-- 2026-12-28 (C4, claude/c4-fix-hidden-promotions; issue 148): methodValuePastPointerRefusal.go is gone, GO2CS2026 is retired; hiddenPointerPath and boundHiddenEmbed. Row BoundPastHiddenEmbed, positions, counted and deeper. -->
+
+## <a id="a-method-promoted-through-hidden-fields-of-two-other-packages"></a>With go2cs 1.26.12.2 or earlier, a method promoted through hidden fields of two other packages cannot be called from a third {#a-method-promoted-through-hidden-fields-of-two-other-packages}
+
+**Symptom.** A package declares an exported struct over an unexported interface it embeds:
+`type Inner struct{ decI }` in lib2. A second package holds that struct inside an unexported struct of its own and
+exports a struct over that: `type chainHolder struct{ lib2.Inner }` and `type Chain struct{ chainHolder }` in lib.
+Go promotes `Decode` to `Chain`. A third package that calls `c.Decode()` on a `lib.Chain`, embeds `lib.Chain` and
+calls `Decode` through it, or converts a `lib.Chain` to an interface with `Decode`, does not build (CS1061 at the
+call, CS0117 in the interface adapter).
+
+**Cause.** The middle package cannot name the first package's unexported interface, so it records nothing that
+ties `Chain` to the promoted method, and go2cs-gen writes `Chain` no member for it. The caller cannot walk to
+`Inner` either: the field between them is unexported, so it is internal to the middle package's assembly.
+
+Fixed on master after go2cs 1.26.12.2, in the converter: convert the middle package and those that import it again.
+
+**Workaround on 1.26.12.2.** None in the calling package. The middle package can declare an exported method that calls the
+promoted one, `func (c Chain) Decode() string { return c.chainHolder.Decode() }`; with it, the third package's
+call, embed and interface conversion build and run as in Go.
+
+<!-- 2026-12-16 (G, NOTE2 seat, COORD's order to disclose and pin the chain found in the SF1-NOTE1 read). Measured
+     on a three-package row, plain and with the workaround, against go run: at the SF1-NOTE1 converter and
+     go2cs-gen the plain row fails in main (CS1061 x2, CS0117 x2) and the workaround matches go run. Before
+     SF1-NOTE1 the middle package recorded the promotion through lib2's decI and failed to build itself (CS0122),
+     with or without the workaround; this entry describes the shape once both seats land. Pinned by
+     TestPromotionChainThroughThreePackagesPinned (src/go2cs/promotionChainThreePackagesPin_test.go), which holds
+     on either side of SF1-NOTE1 and turns red when lib records the chain through something it can name. -->
+<!-- 2026-12-28 (C4, claude/c4-fix-hidden-promotions; issue 148): the calls came with issue 206, the method value (CS1113) with this. Row BoundPastHiddenEmbed, chained. -->
 
 ## <a id="a-copy-of-a-used-waitgroup-shares-its-count"></a>With go2cs 1.26.12.2 or earlier, a copy of a used `sync.WaitGroup` shares its count {#a-copy-of-a-used-waitgroup-shares-its-count}
 

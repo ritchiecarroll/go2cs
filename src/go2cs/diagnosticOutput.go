@@ -249,9 +249,9 @@ const (
 	// (funcTypeParamRefusal.go).
 	diagnosticFuncTypeParamRefused = "GO2CS2025"
 
-	// diagnosticMethodValuePastPointerRefused: a method value, or a deferred or spawned call, of a value method promoted
-	// through a pointer embed past another package's UNEXPORTED embed. Go binds a copy of the value the method is declared
-	// on, and the converted code cannot name the unexported embed to take it (methodValuePastPointerRefusal.go).
+	// diagnosticMethodValuePastPointerRefused: RETIRED, no longer reported. It refused a method value, or a deferred or
+	// spawned call, of a method promoted through a pointer embed past another package's UNEXPORTED embed, which now
+	// converts (boundHiddenEmbed). The code stays registered so its number is not given to another refusal.
 	diagnosticMethodValuePastPointerRefused = "GO2CS2026"
 
 	// diagnosticUnsafeSlotWriteRefused: a write through `(*unsafe.Pointer)(unsafe.Pointer(p))` whose converted conversion

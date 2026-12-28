@@ -4226,16 +4226,29 @@ func (v *Visitor) promotedInterfaceReceiver(selectorExpr *ast.SelectorExpr) stri
 		}
 	}
 
-	// Nothing here can name the interface below, so golib reads it: Go panics for a nil one where the value is taken.
-	names := make([]string, 0, len(path)-len(cut))
-	owner := stop
+	// Nothing here can name the interface below, so golib reads it: Go panics for a nil one where the value is taken. Below a
+	// pointer it is copied too, since Go keeps the interface value of that moment.
+	hidden := path[len(cut):]
 
-	for _, field := range path[len(cut):] {
-		names = append(names, fmt.Sprintf("\"%s\"", removeLeadingSanitizationMarker(embedHopName(field, promotionDeref(owner)))))
-		owner = field.Type()
+	if pathHasPointerEmbed(hidden) {
+		receiver = boundHiddenEmbed(receiver, hidden, v.info.TypeOf(selectorExpr.X), path)
+	} else {
+		receiver = fmt.Sprintf("builtin.nonnilEmbed(%s, %s)", receiver, hiddenEmbedNames(hidden, v.info.TypeOf(selectorExpr.X), path))
 	}
 
-	return fmt.Sprintf("builtin.nonnilEmbed(%s, %s)", receiver, strings.Join(names, ", "))
+	// An interface that the struct's own package cannot name, or a method of the struct's name, leaves the struct an extension
+	// (unwrittenPromotions), which makes no method group over a value type (CS1113) and one over its box.
+	named := promotionNamed(stop)
+
+	if len(definedOver) > 0 {
+		named = definedOver[len(definedOver)-1]
+	}
+
+	if named != nil && promotesByForwarder(named, path[len(path)-1], selectorExpr.Sel.Name) {
+		return fmt.Sprintf("%s(%s)", AddressPrefix, receiver)
+	}
+
+	return receiver
 }
 
 // foreignDefinedOver answers the types that named, a type of this package, is defined over, down to another package's struct
@@ -4416,7 +4429,7 @@ func (v *Visitor) hoistPointerMethodFinalBox(selectorExpr *ast.SelectorExpr) str
 	}
 
 	if v.packageReceiverCopySink() {
-		return v.declarePackageReceiverCopy(pointerMethodFinalBoxType(sel, v.info.TypeOf(selectorExpr.X)), v.nilCheckedFinalBox(selectorExpr, v.pointerMethodFinalBox(selectorExpr, true)))
+		return v.declarePackageReceiverCopy(pointerMethodFinalBoxType(v.pkg, sel, v.info.TypeOf(selectorExpr.X)), v.nilCheckedFinalBox(selectorExpr, v.pointerMethodFinalBox(selectorExpr, true)))
 	}
 
 	var tempName, base string
@@ -4470,15 +4483,64 @@ func (v *Visitor) pointerPromotedWalk(selectorExpr *ast.SelectorExpr, base strin
 	xType := v.info.TypeOf(selectorExpr.X)
 	_, xIsPtr := types.Unalias(xType).Underlying().(*types.Pointer)
 
-	return crossPackagePromotionHop(base, xIsPtr && !v.exprIsDerefAliasedPointer(selectorExpr.X), xType, v.nameablePromotionPath(xType, path))
+	walk := crossPackagePromotionHop(base, xIsPtr && !v.exprIsDerefAliasedPointer(selectorExpr.X), xType, v.nameablePromotionPath(xType, path))
+
+	return boundHiddenEmbed(walk, v.hiddenPointerPath(xType, path), xType, path)
+}
+
+// hiddenPointerPath is what nameablePromotionPath leaves off path: the embeds from the first that this package cannot name, where
+// one of them is a pointer; nil otherwise.
+func (v *Visitor) hiddenPointerPath(xType types.Type, path []*types.Var) []*types.Var {
+	walked := v.nameablePromotionPath(xType, path)
+
+	if len(walked) == 0 {
+		if firstForeignUnexportedHop(v.pkg, path) != 0 {
+			return nil
+		}
+	} else if last := slices.Index(path, walked[len(walked)-1]); last >= 0 {
+		path = path[last+1:]
+	}
+
+	if !pathHasPointerEmbed(path) {
+		return nil
+	}
+
+	return path
+}
+
+// boundHiddenEmbed wraps receiver, the struct that a walk down path stops at, in golib's copy of what lies below it
+// (builtin.boundEmbed), where a pointer does: a copy of the struct alone would share what that points at.
+func boundHiddenEmbed(receiver string, hidden []*types.Var, xType types.Type, path []*types.Var) string {
+	if !pathHasPointerEmbed(hidden) {
+		return receiver
+	}
+
+	return fmt.Sprintf("builtin.boundEmbed(%s, %s)", receiver, hiddenEmbedNames(hidden, xType, path))
+}
+
+// hiddenEmbedNames is the names of hidden, the end of path from a value of xType, as golib finds the fields.
+func hiddenEmbedNames(hidden []*types.Var, xType types.Type, path []*types.Var) string {
+	names := make([]string, 0, len(hidden))
+	owner := xType
+
+	if first := slices.Index(path, hidden[0]); first > 0 {
+		owner = path[first-1].Type()
+	}
+
+	for _, field := range hidden {
+		names = append(names, fmt.Sprintf("\"%s\"", removeLeadingSanitizationMarker(embedHopName(field, promotionDeref(owner)))))
+		owner = field.Type()
+	}
+
+	return strings.Join(names, ", ")
 }
 
 // nameablePromotionPath ends a promotion walk before its first hop this package cannot name: an UNEXPORTED embed of
 // another package, which C# keeps `internal` (CS0122 on `var recvʗ1 = p.Plain.Value.counter;` for `read := p.Read` over
 // `type h struct{ *lib.Plain }`, `type Plain struct{ counter }`). The struct holding that field is declared in the field's
-// own package, which forwards the method on it, so the walk stops there and the method is called on that struct. Only
-// where every hop from there on is a VALUE embed: a copy of that struct then copies the embed the method is declared on,
-// as Go's binding does, where through a pointer it would share it. The full path otherwise, as before.
+// own package, which forwards the method on it, so the walk stops there and the method is called on that struct. A copy of
+// that struct copies the embed the method is declared on, as Go's binding does, where every hop from there on is a VALUE
+// embed; through a pointer it would share it, and golib copies what lies below as well (boundHiddenEmbed).
 //
 // A hop past the unexported one that is itself EXPORTED is a field Go promotes onto that struct, and go2cs-gen forwards
 // it there, so the walk names it from the struct and skips the hop it cannot name: `ch.Chain.Value.Tally.Value` for
@@ -4508,12 +4570,6 @@ func nameablePromotionPath(from *types.Package, xType types.Type, path []*types.
 			owner = path[i+1].Type()
 			i++
 			continue
-		}
-
-		for _, rest := range path[i:] {
-			if _, isPtr := types.Unalias(rest.Type()).(*types.Pointer); isPtr {
-				return path
-			}
 		}
 
 		return walked
