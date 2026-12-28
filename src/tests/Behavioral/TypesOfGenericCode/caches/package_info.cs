@@ -34,6 +34,7 @@ using System.Runtime.CompilerServices;
 [assembly: GoDynamicTypeLift("7374727563747b43205b5d6368616e20696e747d", "plain_v")]
 [assembly: GoDynamicTypeLift("7374727563747b58205b5d5b5d54797065734f6647656e65726963436f64652f6361636865732e416e797d", "Run_vᴛ1")]
 [assembly: GoDynamicTypeLift("7374727563747b58205b5d5b5d616e797d", "Run_v")]
+[assembly: GoDynamicTypeLift("7374727563747b5820616e797d", "gany_h")]
 [assembly: GoTypeAlias("Any", "object")]
 // </ExportedTypeAliases>
 
@@ -77,17 +78,17 @@ public static partial class caches_package
     // via declarations below.
 
     // <TypeAccessibility>
-    internal partial struct Run_v {}
-    [GoMemberRecord("X", GoMemberFact.Descriptor, typeof(slice<slice<Anyᴅ>>))] internal partial struct Run_vᴛ1 {}
-    internal partial struct gany_h {}
     internal partial struct impl {}
-    [GoMemberRecord("C", GoMemberFact.Descriptor, typeof(slice<global::go.golib.RecvChanᴅ<nint>>))] internal partial struct named_v {}
-    internal partial struct plain_v {}
     [GoLocalName("Any", Stored = typeof(object))] public partial interface Anyᴅ {}
     public partial interface Named {}
     [GoValueClone("V")] public partial struct Box<T> {}
     [GoMemberRecord("L", GoMemberFact.Descriptor, typeof(slice<Anyᴅ>))] [GoMemberRecord("M", GoMemberFact.Descriptor, typeof(map<@string, Anyᴅ>))] [GoMemberRecord("F", GoMemberFact.Descriptor, typeof(Anyᴅ))] public partial struct NA {}
     public partial struct PA {}
+    public partial struct Run_v {}
+    [GoMemberRecord("X", GoMemberFact.Descriptor, typeof(slice<slice<Anyᴅ>>))] public partial struct Run_vᴛ1 {}
+    public partial struct gany_h {}
+    [GoMemberRecord("C", GoMemberFact.Descriptor, typeof(slice<global::go.golib.RecvChanᴅ<nint>>))] public partial struct named_v {}
+    public partial struct plain_v {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

@@ -61,7 +61,7 @@ internal static partial @string gb<T>(T vʗp) {
     var err = gob.NewDecoder(new bytes_BufferжReader(Ꮡb)).Decode(Ꮡw);
     return fmt.Sprintf("%T %v %v"u8, (w.ΔCopy()).OrTypedNilOf(), (w.ΔCopy()).OrTypedNilOf(), err);
 }
-internal partial struct gany_h /*dyn*/ {
+public partial struct gany_h /*dyn*/ {
     public any X;
 }
 
@@ -76,7 +76,7 @@ internal static partial @string gany(any v) {
     return fmt.Sprintf("%T %v %v"u8, w.X, w.X, err);
 }
 
-internal partial struct plain_v /*dyn*/ {
+public partial struct plain_v /*dyn*/ {
     public slice<channel<nint>> C;
 }
 
@@ -87,7 +87,7 @@ internal static void plain() {
     fmt.Println(gb(slice<any>([(nint)1, (@string)"x"])), gb(new PA(L: [(nint)1], M: new map<@string, any>{["k"] = (@string)"v"})));
     fmt.Println(gany(slice<any>([(nint)1, (nint)2])), gany(slice<channel<nint>>([])));
 }
-internal partial struct named_v /*dyn*/ {
+public partial struct named_v /*dyn*/ {
     public slice</*<-*/channel<nint>> C;
 }
 
@@ -122,11 +122,11 @@ internal static partial void maps(reflect.Type first, reflect.Type second) {
     fmt.Println(x[first] > 0, len(x));
 }
 
-internal partial struct Run_v /*dyn*/ {
+public partial struct Run_v /*dyn*/ {
     public slice<slice<any>> X;
 }
 
-internal partial struct Run_vᴛ1 /*dyn*/ {
+public partial struct Run_vᴛ1 /*dyn*/ {
     public slice<slice<Any>> X;
 }
 

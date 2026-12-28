@@ -57,7 +57,7 @@ internal static void @try(@string n, Func<any> f) { GoFrame ᒐ = default; try {
     fmt.Println(n, f());
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal partial struct Run_d /*dyn*/ {
+public partial struct Run_d /*dyn*/ {
     public D D;
     public DR R;
     public FD F;

@@ -27,6 +27,7 @@ using static go.TypesOfGenericCode.values_package;
 // when referenced.
 
 // <ExportedTypeAliases>
+[assembly: GoDynamicTypeLift("7374727563747b442054797065734f6647656e65726963436f64652f76616c7565732e443b20522054797065734f6647656e65726963436f64652f76616c7565732e44523b20462054797065734f6647656e65726963436f64652f76616c7565732e46447d", "Run_d")]
 [assembly: GoTypeAlias("Any", "object")]
 // </ExportedTypeAliases>
 
@@ -65,11 +66,11 @@ public static partial class values_package
     // via declarations below.
 
     // <TypeAccessibility>
-    internal partial struct Run_d {}
     [GoLocalName("Any", Stored = typeof(object))] public partial interface Anyᴅ {}
     [GoValueClone("V")] public partial struct Box<T> {}
     [GoDescriptorType(Self = typeof(slice<Anyᴅ>))] public partial struct D {}
     [GoDescriptorType(Self = typeof(slice<global::go.golib.RecvChanᴅ<nint>>))] public partial struct DR {}
+    public partial struct Run_d {}
     [GoValueClone("A")] [GoMemberRecord("L", GoMemberFact.Descriptor, typeof(slice<Anyᴅ>))] [GoMemberRecord("C", GoMemberFact.Descriptor, typeof(slice<global::go.golib.RecvChanᴅ<nint>>))] [GoMemberRecord("M", GoMemberFact.Descriptor, typeof(map<@string, Anyᴅ>))] [GoMemberRecord("F", GoMemberFact.Descriptor, typeof(Func<slice<Anyᴅ>, nint>))] [GoMemberRecord("A", GoMemberFact.Descriptor, typeof(array<Anyᴅ>))] [GoMemberRecord("P", GoMemberFact.Descriptor, typeof(ж<slice<Anyᴅ>>))] public partial struct S {}
     // </TypeAccessibility>
 

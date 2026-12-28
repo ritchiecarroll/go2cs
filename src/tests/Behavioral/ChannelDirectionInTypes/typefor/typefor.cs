@@ -49,7 +49,7 @@ partial struct fields {
     public Pair<@string, slice</*<-*/channel<nint>>> D;
 }
 
-internal partial struct Run_type /*dyn*/ {
+public partial struct Run_type /*dyn*/ {
     public slice</*<-*/channel<nint>> C;
 }
 

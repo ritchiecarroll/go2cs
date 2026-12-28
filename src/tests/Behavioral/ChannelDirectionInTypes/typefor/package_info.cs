@@ -71,7 +71,6 @@ public static partial class typefor_package
 
     // <TypeAccessibility>
     [GoLocalName("local", Number = 1)] [GoDescriptorType(Self = typeof(slice<global::go.golib.RecvChanᴅ<nint>>))] internal partial struct Run_local {}
-    [GoMemberRecord("C", GoMemberFact.Descriptor, typeof(slice<global::go.golib.RecvChanᴅ<nint>>))] internal partial struct Run_type {}
     internal partial struct fields {}
     [GoLocalName("Any", Stored = typeof(object))] public partial interface Anyᴅ {}
     [GoValueClone("V")] public partial struct Box<T> {}
@@ -82,6 +81,7 @@ public static partial class typefor_package
     [GoDescriptorType(Self = typeof(slice<global::go.golib.RecvChanᴅ<nint>>))] public partial struct DS {}
     public partial struct LS<T> {}
     [GoValueClone("ΔK", "ΔV")] public partial struct Pair<K, V> {}
+    [GoMemberRecord("C", GoMemberFact.Descriptor, typeof(slice<global::go.golib.RecvChanᴅ<nint>>))] public partial struct Run_type {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
