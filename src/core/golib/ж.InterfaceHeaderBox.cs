@@ -151,8 +151,8 @@ internal sealed class InterfaceHeaderBox<TDst> : HeaderViewBox<TDst>, IInterface
         // Without an itab a pointer is the type word itself. The standard library's own headers, whose first word is an
         // *abi.Type, are left to the code written by hand for them.
         bool typeIsNumber = words[0].FieldType == typeof(uintptr);
-        bool typedData = PointeeOf(word) is not null;
-        Type? typePointer = itab is null && !typeIsNumber && PointeeOf(words[0].FieldType) is not null ? words[0].FieldType : null;
+        bool typedData = !typeof(IUnsafePointer).IsAssignableFrom(word);
+        Type? typePointer = itab is null && !typeIsNumber && !typeof(IUnsafePointer).IsAssignableFrom(words[0].FieldType) ? words[0].FieldType : null;
 
         if (typePointer is not null && (PointeeOf(typePointer) is not { } pointee || pointee.FullName == "go.internal.abi_package+Type"))
             return;
