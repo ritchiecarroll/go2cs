@@ -339,7 +339,7 @@ internal sealed class StringHeaderBox<TDst> : HeaderViewBox<TDst>, IHeaderDataCa
 
         // (L): a package variable, a field of one, or an element of an array in one; a zero-length window included.
         if (((IRunElements)m_source).IsOfPackageVariable)
-            return PinnedRuns.HoldForGood(DataBox(new slice<byte>(backing))) + (nuint)window.Low;
+            return PinnedRuns.HoldForGood(ReadOnlyStringBacking.DataBox(new slice<byte>(backing))) + (nuint)window.Low;
 
         // (H) over a zero-length window: there is no element to box (W5b).
         if (source.Length == 0)
@@ -352,14 +352,10 @@ internal sealed class StringHeaderBox<TDst> : HeaderViewBox<TDst>, IHeaderDataCa
             return m_mintNumber;
         }
 
-        ж<byte> element = DataBox(window);
+        ж<byte> element = ReadOnlyStringBacking.DataBox(window);
         elementBox = element;
         return ((INilPointer)element).StableAddress();
     }
-
-    // The pointer unsafe.StringData answers for the window. A static backing (a literal, a one-byte string) can have a private
-    // copy for it (ReadOnlyStringBacking).
-    private static ж<byte> DataBox(in slice<byte> window) => ReadOnlyStringBacking.TryDataBox(window) ?? builtin.Ꮡ(window, 0);
 
     // L3: the store is dropped, as SliceHeaderBox's is.
     private PanicException Refusal(object data, string reason)

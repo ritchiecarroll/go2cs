@@ -51,6 +51,10 @@ internal static class HeldArrays
     // not known.
     internal static nuint PlaceIn(object? array, Array storage) => array is IArrayPointer pointer ? pointer.PlaceInVariable(storage) : 0;
 
+    // The place of element 0 of `storage`; `array` as in PlaceIn, or null.
+    internal static nuint PlaceOfStart(object storage, object? array) =>
+        storage is IAllocationIdentity ? PointerHelpers.AllocationBase(ManagedPointerTokens.AllocationIdOf(storage)) : ManagedPointerTokens.PlaceOfStorage(storage, array);
+
     // The variable or the element that a pointer's number counts from.
     internal static object RootOf(object pointer)
     {
@@ -125,6 +129,23 @@ internal sealed class HeldArrayPointer(object array)
     }
 
     ~HeldArrayPointer() => m_pointer.Dispose();
+}
+
+/// <summary>What an element's pointer has learnt (<c>ElemRefBox</c>).</summary>
+[Flags]
+internal enum ElementFacts : byte
+{
+    /// <summary>It was made through a pointer to an array of a package variable.</summary>
+    OfPackageVariable = 1,
+
+    /// <summary>It has told the storage which variable it is in. One pointer tells it once.</summary>
+    Told = 2,
+
+    /// <summary>The storage's places count from a variable.</summary>
+    Counts = 4,
+
+    /// <summary>They count from the storage itself.</summary>
+    CountsNot = 8
 }
 
 /// <summary>An element of a storage that a field may hold (<see cref="HeldArrays"/>).</summary>

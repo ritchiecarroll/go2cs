@@ -55,19 +55,23 @@ namespace go;
 
     private readonly nint m_index;
 
+    // What this box has learnt, in the one byte that is free beside the base's fields: a field more is 8 bytes of every element's pointer.
+    private ElementFacts m_facts;
+
     // Set by at() through a pointer to an array of a package variable; the fields above do not lead back to it.
-    internal bool IsOfPackageVariable { get; set; }
+    internal bool IsOfPackageVariable
+    {
+        get => (m_facts & ElementFacts.OfPackageVariable) != 0;
+        set => m_facts = value ? m_facts | ElementFacts.OfPackageVariable : m_facts & ~ElementFacts.OfPackageVariable;
+    }
 
     private protected override bool isOfPackageVariable => IsOfPackageVariable || m_backing is not null && (m_other as IRunElements)?.IsOfPackageVariable is true;
-
-    // Whether m_other has told the storage its variable. One box tells it once.
-    private bool m_told;
 
     // The place of the storage's element 0, for an element of the fast arm.
     private nuint storagePlace()
     {
-        nuint place = PlaceOfStart(m_backing!, m_told ? null : m_other);
-        m_told = true;
+        nuint place = HeldArrays.PlaceOfStart(m_backing!, (m_facts & ElementFacts.Told) != 0 ? null : m_other);
+        m_facts |= ElementFacts.Told;
         return place;
     }
 
@@ -354,15 +358,13 @@ namespace go;
     // A number settles the storage's base, as any question about a place does.
     private Array? HeldStorage => MayBeInHeldArray && countsFromVariable() ? m_backing : null;
 
-    // Whether the storage's places count from a variable, which does not change once it is settled: 1, or -1 where not.
-    private sbyte m_counted;
-
+    // Whether the storage's places count from a variable, which does not change once it is settled.
     private bool countsFromVariable()
     {
-        if (m_counted == 0)
-            m_counted = (sbyte)(storagePlace() != 0 && ManagedPointerTokens.CountsFromVariable(m_backing!) ? 1 : -1);
+        if ((m_facts & (ElementFacts.Counts | ElementFacts.CountsNot)) == 0)
+            m_facts |= storagePlace() != 0 && ManagedPointerTokens.CountsFromVariable(m_backing!) ? ElementFacts.Counts : ElementFacts.CountsNot;
 
-        return m_counted > 0;
+        return (m_facts & ElementFacts.Counts) != 0;
     }
 
     Array? IHeldElement.HeldStorage => HeldStorage;
@@ -400,7 +402,7 @@ namespace go;
             return;
 
         m_other = array;
-        m_told = false;
+        m_facts &= ~ElementFacts.Told;
     }
 
     // `&o.rows[1]` with rows an array of arrays.
@@ -449,13 +451,10 @@ namespace go;
 
     // The token of the element at an absolute index of a backing: the one an array's own pointer answers for element 0.
     // It counts from the place of element 0, which is the array's own place in its variable (HeldArrays.cs).
-    internal static nuint TokenAt(object storage, nint element, object? array = null) => tokenFrom(PlaceOfStart(storage, array), storage, element);
+    internal static nuint TokenAt(object storage, nint element, object? array = null) => tokenFrom(HeldArrays.PlaceOfStart(storage, array), storage, element);
 
     private static nuint tokenFrom(nuint start, object storage, nint element) =>
         unchecked(start + (nuint)(uint)((nuint)element * (StrideOf(storage) is var stride and not 0 ? stride : 1)));
-
-    private static nuint PlaceOfStart(object storage, object? array) =>
-        storage is IAllocationIdentity ? AllocationBase(ManagedPointerTokens.AllocationIdOf(storage)) : ManagedPointerTokens.PlaceOfStorage(storage, array);
 
     // Go's distance from one element to the next, or 0 where it is not known or is none. An array does not say its length by its
     // type, so elements that are arrays are asked: all of a storage have one length.
