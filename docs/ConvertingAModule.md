@@ -300,21 +300,40 @@ Each tag selects a fallback a library ships for something converted code cannot 
   CPU detection when the package loads; with `noasm` it uses its pure-Go version, which reports no CPU
   features, and libraries built on it, such as github.com/zeebo/xxh3, take their portable code paths.
 
-No tag reaches assembly that a library ties to the processor alone, with one file for `amd64` and another, in Go, for
-`!amd64`. When a module would keep such functions without a body, go2cs converts it from the files Go selects for a
-processor the module has no assembly for, and says so:
-
-```text
-Module github.com/dchest/siphash: its portable Go files convert in place of its assembly: github.com/dchest/siphash (Hash, Hash128, blocks, finalize, once)
-```
-
-It does so only where those files compile, hold a body for every function and export the same names with the same types,
-so the rest of the program converts as before. `runtime.GOARCH` stays the real one. Where a module does not pass, the run
-says why and names each function that stays without a body (`warning GO2CS2012`).
-
 When a module is validated, Go's own `go test` run uses the same tags and the same files, so both sides are compared on
 the same code (with `-tests` the tags are `purego,math_big_pure_go,safe,noasm`, the standard library's two first). An
 explicit `-tags` replaces the default tags entirely. To convert the files a plain `go build` selects instead, pass
+`-module-safe-tag=false`.
+
+## Assembly in a module
+
+Some packages have assembly that no build tag turns off: a file `sum_amd64.s`, and beside it a `sum_generic.go` that Go
+takes only on processors without such a file. go2cs does not convert assembly, so it converts that package from the
+files that Go chooses for a processor the module has no assembly for, and says so:
+
+```text
+github.com/petermattis/goid: its assembly does not convert; go2cs uses the module's portable Go files (goid_slow.go)
+```
+
+So the program runs the module's own Go code, which is slower than its assembly and gives the same results as on such a
+processor. `runtime.GOARCH` stays the real one. A package that chooses by processor whether that assembly runs, as wazero
+does between its compiler and its interpreter, is converted from the other files too. With `-tests`, Go's `go test` runs the
+same files, and the module's `MODULE.md` lists these packages, with each exported name the other files do not have.
+
+go2cs takes the other files only where a program cannot tell the difference. A package keeps its target files in these cases,
+and the log gives the reason:
+
+- something that uses the package would not compile;
+- a file for the other processor holds numbers of that machine: system calls or a page size;
+- a constant or a type has another value or size there, and it is exported or the rest of the package reads it. For example, a
+  `BlockSize` that is 16 in the other files and 64 in the target's;
+- a function would only return a constant there, such as a cycle counter that answers 0. It would run and be wrong with no
+  message. A function that answers `false`, for "not supported", is fine.
+
+A package also keeps them where a function would have no Go body in the other files either.
+
+Each function left in assembly converts to a stub that throws when called, and the conversion names it
+([`GO2CS2012`](DiagnosticCodes.md)). `-module-portable=false` turns the choice off for every package, and so does
 `-module-safe-tag=false`.
 
 ## Validate a converted module's tests

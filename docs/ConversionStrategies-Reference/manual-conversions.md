@@ -1487,7 +1487,7 @@ Default tags leave most of these files out; with `-module-safe-tag=false` or wit
 function of a module whose whole assembly body is x/sys/cpu's `cpuid` or `xgetbv`, instruction for instruction with only the
 argument names free, takes the same forwarder (`asmCpuInstructionBlocks`). A body that does anything else, or declares other
 types, keeps its stub, and a module that has the function in Go for other processors
-[converts from those files](package-conversion.md#a-module-whose-assembly-no-tag-reaches-converts-from-its-portable-go-files).
+[converts from those files](package-conversion.md#portable-files-of-a-modules-package).
 
 **A stub that stays is named.** Any bodyless function of a module outside GOROOT that nothing forwards
 (assembly, or a `//go:linkname` pull go2cs does not forward) keeps its throwing stub, and the conversion
