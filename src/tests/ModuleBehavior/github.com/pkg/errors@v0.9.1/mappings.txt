@@ -1,0 +1,2 @@
+# module-path	nuget-id	status	source-repo	registered	contact
+github.com/pkg/errors	nugetgo.github.com.pkg.errors	community	https://github.com/ritchiecarroll/pkg-errors-cs	2026-12-26	ritchiecarroll

@@ -1,0 +1,16 @@
+using go;
+using go.github.com.itchyny;
+using gojq = go.github.com.itchyny.gojq_package;
+
+var (query, err) = gojq.Parse(".books[] | select(.pages > 500) | .title");
+if (err != null) throw new Exception(err.Error());
+
+var (input, _) = gojq.Parse("""{"books": [{"title": "Dune", "pages": 612}, {"title": "Emma", "pages": 474}]}""");
+var (books, _) = input.Run(default!).Next();
+var results = query.Run(books);
+while (true)
+{
+    var (value, ok) = results.Next();
+    if (!ok) break;
+    Console.WriteLine(value is error failure ? $"error: {failure.Error()}" : value);
+}

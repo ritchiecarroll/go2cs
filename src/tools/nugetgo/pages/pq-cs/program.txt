@@ -1,0 +1,16 @@
+using go;
+using go.database;
+using static go.builtin;
+using pq = go.github.com.lib.pq_package;
+using sql = go.database.sql_package;
+
+Console.WriteLine(pq.QuoteIdentifier("my table"));
+Console.WriteLine(pq.QuoteLiteral("it's"));
+
+_ = new pq.Driver(); // registers the driver, as an import does in Go
+var (db, err) = sql.Open("postgres", "postgres://ann:secret@127.0.0.1:5432/books?sslmode=disable");
+if (err != null) throw new Exception(err.Error());
+
+var version = Ꮡ<@string>("");
+err = db.QueryRow("select version()").Scan(version);
+Console.WriteLine(err == null ? version.Value : err.Error());

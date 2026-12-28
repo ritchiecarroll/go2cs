@@ -165,6 +165,9 @@ function New-NugetgoGeneratedBlock {
     $blocks -join "`n`n"
 }
 
+# The generated block between its two markers, as a page carries it.
+function Add-NugetgoReadmeFence([string]$Block) { "$($script:FenceBegin)`n`n$Block`n`n$($script:FenceEnd)" }
+
 # The package README the pack SEEDS when the conversion has none (COORD ruling 2026-10-10): the package ID as the
 # title, then the fenced generated block, then the Go package's synopsis. From then on the file is the author's: the
 # title, the synopsis and anything added outside the fence are never touched, and every pack rewrites the fence.
@@ -362,6 +365,6 @@ function Test-NugetgoConversionReadme([string]$Text, [string]$ModulePath, [switc
 }
 
 Export-ModuleMember -Function ConvertTo-NugetgoShieldsText, Get-NugetgoRepositoryName, ConvertTo-NugetgoMarkdownText, Get-NugetgoProofTotals, Test-NugetgoSpdx,
-    Get-NugetgoModuleSourceUrl, New-NugetgoGeneratedBlock, New-NugetgoPackageReadme, Test-NugetgoReadmeFence, Merge-NugetgoReadme,
+    Get-NugetgoModuleSourceUrl, New-NugetgoGeneratedBlock, Add-NugetgoReadmeFence, New-NugetgoPackageReadme, Test-NugetgoReadmeFence, Merge-NugetgoReadme,
     Select-NugetgoIconSource, Test-NugetgoReadme, Resolve-NugetgoPackageIcon, New-NugetgoMaintainersSection,
     Test-NugetgoConversionReadme

@@ -146,5 +146,38 @@ Check 'nugetgo-pack.ps1 takes -ExcludePackage and selects its libraries through 
 Check 'the pack project resolves its libraries only, not their references' (
     $pack.Contains('<DisableTransitiveProjectReferences>true</DisableTransitiveProjectReferences>')) 'the pack project resolves transitive references into lib/'
 
+# RaisedRequirement (COORD ruling 2026-12-26): one require line and the version's two sums, in a copy; anything else is refused.
+$raise = Join-Path ([System.IO.Path]::GetTempPath()) ('nugetgo-raise-' + [guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory -Path $raise | Out-Null
+try {
+    $modText = "module example.com/m`n`ngo 1.19`n`nrequire (`n`texample.com/a v1.2.0`n`texample.com/ab v1.10.0 // indirect`n)`n"
+    function Reset-Raise { [System.IO.File]::WriteAllText("$raise/go.mod", $modText); [System.IO.File]::WriteAllText("$raise/go.sum", "example.com/a v1.2.0 h1:old=`n") }
+    function Raise-Refused([string]$dependency, [string]$version) {
+        Reset-Raise
+        try { Set-NugetgoRaisedRequirement -ModuleDir $raise -Dependency $dependency -Version $version -Sum 'h1:s=' -GoModSum 'h1:m=' | Out-Null; '' } catch { "$_" }
+    }
+    Reset-Raise
+    $was = Set-NugetgoRaisedRequirement -ModuleDir $raise -Dependency 'example.com/a' -Version 'v1.10.0' -Sum 'h1:s=' -GoModSum 'h1:m='
+    Check 'a raised requirement moves its one line and adds its two sums' (
+        $was -ceq 'v1.2.0' -and [System.IO.File]::ReadAllText("$raise/go.mod") -ceq $modText.Replace('example.com/a v1.2.0', 'example.com/a v1.10.0') -and
+        [System.IO.File]::ReadAllText("$raise/go.sum") -ceq "example.com/a v1.2.0 h1:old=`nexample.com/a v1.10.0 h1:s=`nexample.com/a v1.10.0/go.mod h1:m=`n") "was $was"
+    $copy = "$raise-copy"
+    New-Item -ItemType Directory -Path "$copy/sub" | Out-Null
+    New-Item -ItemType Directory -Path "$raise/sub" | Out-Null
+    foreach ($root in $raise, $copy) { [System.IO.File]::WriteAllText("$root/a.go", "package m`n"); [System.IO.File]::WriteAllText("$root/sub/b.go", "package sub`n") }
+    [System.IO.File]::WriteAllText("$copy/go.mod", $modText)
+    Check 'a module copy with another go.mod alone has nothing changed' (@(Compare-NugetgoModuleCopy -Copy $copy -ModuleDir $raise).Count -eq 0) "changed: $(@(Compare-NugetgoModuleCopy -Copy $copy -ModuleDir $raise) -join ', ')"
+    [System.IO.File]::WriteAllText("$copy/sub/b.go", "package sub // edited`n")
+    [System.IO.File]::WriteAllText("$copy/new.go", "package m`n")
+    [System.IO.File]::Delete("$copy/a.go")
+    Check 'an edited, an added and a missing file of a module copy are named' ((@(Compare-NugetgoModuleCopy -Copy $copy -ModuleDir $raise) -join ' ') -ceq 'a.go new.go sub/b.go') "changed: $(@(Compare-NugetgoModuleCopy -Copy $copy -ModuleDir $raise) -join ' ')"
+    Check 'the driver hands the raised copy to the pack, which converts every flavor from it' (
+        $driver.Contains("if (`$row.RaisedRequirement -or `$row.OwnFolder) { `$packArgs += @('-ModuleSource', `$SRC) }") -and $pack.Contains('$moduleCacheDir = (Resolve-Path -LiteralPath $ModuleSource).Path')) 'the pack converts the flavors from the module cache'
+    Check 'a dependency the module does not require is refused' ((Raise-Refused 'example.com/c' 'v1.0.0') -match 'nothing to raise') 'not refused'
+    Check 'the same version is refused' ((Raise-Refused 'example.com/a' 'v1.2.0') -match 'does not raise') 'not refused'
+    Check 'a lower version is refused, read as a number' ((Raise-Refused 'example.com/ab' 'v1.9.0') -match 'does not raise') 'not refused'
+}
+finally { foreach ($dir in $raise, "$raise-copy") { if (Test-Path -LiteralPath $dir) { Remove-Item -LiteralPath $dir -Recurse -Force } } }
+
 Write-Host "ran $ran, failed $failed"
 exit $failed

@@ -1,0 +1,6 @@
+using timefmt = go.github.com.itchyny.timefmt_go.timefmt_package;
+using time = go.time_package;
+
+var (t, err) = timefmt.Parse("2026/12/27 09:30", "%Y/%m/%d %H:%M");
+if (err != null) throw new Exception(err.Error());
+Console.WriteLine(timefmt.Format(t, "%A, %d %B %Y, %I:%M %p"));

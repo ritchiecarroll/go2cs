@@ -1,0 +1,2 @@
+# module-path	nuget-id	status	source-repo	registered	contact
+github.com/gorilla/mux	nugetgo.github.com.gorilla.mux	community	https://github.com/ritchiecarroll/gorilla-mux-cs	2026-12-26	ritchiecarroll
