@@ -1799,7 +1799,7 @@ witness for every other choice and for a pointer:
     var h = NameOf<Far<nint>, nint, MarkerΔshapeOf<Far<nint>, nint>>;
 ```
 
-<!-- source: src/tests/Behavioral/UnnamedConstraintParameter/package_info.cs:214-215 -->
+<!-- source: src/tests/Behavioral/UnnamedConstraintParameter/package_info.cs:213-214 -->
 ```csharp
     public readonly partial struct MarkerΔshapeDyn<T, U> : MarkerΔshape<T, U> { static global::System.Func<T, @string> ᴛName; public static @string Name(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛName, typeof(T), "Name")(self); }
     public readonly partial struct MarkerΔshapeOf<T, U> : MarkerΔshape<T, U> where T : Marker<U> { public static @string Name(T self) => self.Name(); }
