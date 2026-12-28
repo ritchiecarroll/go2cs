@@ -198,6 +198,7 @@ func resetPackageState(pkg *packages.Package) {
 	packageInitFunctionNames = nil
 	packageInitChainMain = false
 	packageFuncLitGoNames = map[*ast.FuncLit]string{}
+	packageKeptRangeBodies = map[*ast.RangeStmt]keptRangeBody{}
 	usesUnsafeCode = false
 	packageImportForces = hashset.HashSet[string]{}
 	packageImportInits = map[string]string{}

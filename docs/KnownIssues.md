@@ -2283,7 +2283,13 @@ results then live in the helper's frame, which ends when the helper returns.
      20261130T080938Z-P4.md, item 4): the departure was written only in the Reference's Limits paragraph. The row
      RangeFuncFrameNames (behavioral, output compared with Go) prints the name runtime.FuncForPC reads in each converted
      body, and its keptFirst and keptOuter functions hold a kept loop whose body is not printed, since it reports the
-     enclosing function. BOARD row 2026-11-30, P4. -->
+     enclosing function. BOARD row 2026-11-30, P4.
+     2026-12-28 (P4, issue 78): cured after 1.26.12.2. The conversion records each kept body's Go lines and name in the
+     file's GoPositionMap record, and RangeFuncFrameNames now prints inside the kept bodies too. -->
+**Fixed in the release after 1.26.12.2.** A frame on a kept loop body's lines takes the body's Go name. Under Native
+AOT, which reads [no source line](#in-optimized-code-runtimecaller-can-report-an-earlier-line-of-the-calling-function),
+such a body still reports the enclosing function. What follows describes 1.26.12.2 and earlier.
+
 **Symptom.** Inside the body of a `for … range` loop over an iterator function that converts to a `foreach`, such as
 a loop with a `defer` in its body, `runtime.Caller` and `runtime.FuncForPC` report the function that holds the loop,
 for example `main.f`. Go reports the loop body's own name, `main.f-range1`.

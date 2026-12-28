@@ -154,6 +154,7 @@ func pc() uintptr {
 }
 
 func main() {
+	loops()
 	expressions()
 	statements()
 	literals()

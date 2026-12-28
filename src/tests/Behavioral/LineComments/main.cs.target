@@ -139,6 +139,7 @@ internal static partial uintptr pc() {
 }
 
 internal static void main() {
+    loops();
     expressions();
     statements();
     literals();
