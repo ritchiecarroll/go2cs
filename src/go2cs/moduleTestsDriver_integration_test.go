@@ -1418,3 +1418,100 @@ func TestTestsRecurseTestRunRunsMethodsOfAnotherFilesType(t *testing.T) {
 		t.Errorf("go2cs -tests -recurse -test-action all failed: %v\n%s", err, output)
 	}
 }
+
+// writeTestVarsModule is a module whose test files register names from package variables that nothing reads, as
+// go.uber.org's and Kubernetes' suites register their cases (gocheck's `var _ = Suite(...)`, ginkgo's
+// `var _ = Describe(...)`), and an init that reads what they registered.
+func writeTestVarsModule(t *testing.T, root string) string {
+	t.Helper()
+
+	moduleDir := filepath.Join(root, "testvars")
+	writeModuleFile(t, filepath.Join(moduleDir, "go.mod"), "module example.test/testvars\n\ngo 1.23\n")
+	writeModuleFile(t, filepath.Join(moduleDir, "testvars.go"), "package testvars\n")
+	writeModuleFile(t, filepath.Join(moduleDir, "reg", "reg.go"),
+		"package reg\n\nvar Names []string\n\nfunc Register(name string) bool {\n\tNames = append(Names, name)\n\treturn true\n}\n")
+	writeModuleFile(t, filepath.Join(moduleDir, "vars_test.go"), `package testvars
+
+import (
+	"testing"
+
+	"example.test/testvars/reg"
+)
+
+var _ = reg.Register("blank variable of a test file")
+
+var unread = reg.Register("unread variable of a test file")
+
+var atInit int
+
+func init() {
+	atInit = len(reg.Names)
+}
+
+func TestRegistered(t *testing.T) {
+	if atInit < 2 {
+		t.Errorf("init saw %d names", atInit)
+	}
+
+	if len(reg.Names) != 3 {
+		t.Errorf("registered %q", reg.Names)
+	}
+}
+`)
+	writeModuleFile(t, filepath.Join(moduleDir, "external_test.go"),
+		"package testvars_test\n\nimport \"example.test/testvars/reg\"\n\nvar _ = reg.Register(\"blank variable of an external test file\")\n")
+
+	return moduleDir
+}
+
+// TestTestsRecurseHostRunsTheTestFilesVariables holds the converted test host to running them before the first test.
+func TestTestsRecurseHostRunsTheTestFilesVariables(t *testing.T) {
+	root := t.TempDir()
+	outRoot := filepath.Join(root, "out")
+
+	if output, err := runTestsRecurseAction(t, "convert", writeTestVarsModule(t, root), outRoot); err != nil {
+		t.Fatalf("%v\n%s", err, output)
+	}
+
+	projectDir := filepath.Join(outRoot, "src", "example.test", "testvars")
+
+	for file, class := range map[string]string{testHostFileName: "testvars_internal_test_package", testExternalVarsFileName: "testvars_test_package"} {
+		content := readGenerated(t, filepath.Join(projectDir, file))
+
+		if want := "global::go.builtin.initPackageVars(typeof(" + class + "));"; !strings.Contains(content, want) {
+			t.Errorf("%s holds no %q\n%s", file, want, content)
+		}
+	}
+
+	// Go's order: the internal test files' init functions, the external package's variables, its init functions.
+	project := readGenerated(t, filepath.Join(projectDir, "example.test.testvars.tests.csproj"))
+	last := -1
+
+	for _, file := range []string{testHostFileName, "vars_test.cs", testExternalVarsFileName, "external_test.cs"} {
+		next := strings.Index(project, "<Compile Include=\""+file+"\"")
+
+		if next <= last {
+			t.Errorf("%s is missing or out of order:\n%s", file, project)
+		}
+
+		last = next
+	}
+}
+
+// TestTestsRecurseTestRunRunsTheTestFilesVariables runs writeTestVarsModule's test against go test.
+func TestTestsRecurseTestRunRunsTheTestFilesVariables(t *testing.T) {
+	if os.Getenv(testsE2EEnv) != "1" {
+		t.Skipf("opt-in (%s=1): builds and runs the converted tests against the converted standard library", testsE2EEnv)
+	}
+
+	if _, err := exec.LookPath("dotnet"); err != nil {
+		t.Fatalf("%s=1 needs the .NET SDK on PATH: %v", testsE2EEnv, err)
+	}
+
+	root := t.TempDir()
+	output, err := runTestsRecurseAction(t, "all", writeTestVarsModule(t, root), filepath.Join(root, "out"))
+
+	if err != nil {
+		t.Errorf("go2cs -tests -recurse -test-action all failed: %v\n%s", err, output)
+	}
+}
