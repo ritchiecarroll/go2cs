@@ -487,7 +487,7 @@ func (v *Visitor) visitReturnStmt(returnStmt *ast.ReturnStmt) {
 			// and would read an operand BEFORE a later call mutates it. Emit gc's own rewrite where
 			// that difference is observable — see returnOperandOrder.go, and lhsReusedInLaterRhs for
 			// the parallel-assignment sibling of the same C#-sequencing-versus-Go-freedom problem.
-			hoistThrough := v.returnMultiValueHoistThrough(returnStmt.Results)
+			hoistThrough := v.returnMultiValueHoistThrough(returnStmt.Results, v.operandResultTargets(returnStmt))
 
 			for i, expr := range returnStmt.Results {
 				if i > 0 {

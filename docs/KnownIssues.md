@@ -8448,6 +8448,9 @@ counter it raises, a lock it frees. Nothing reported it, since the panic itself 
 - a method value or an address beside a call, `use(w.part.m, f())`, `use(i.m, f())`, `use(&w.part, f())` and
   `g, x := w.m, f()`.
 
+Where the method value or the address becomes an interface value, `fmt.Println(&w.part, f())`, Go panics before it calls `f`,
+and the converted program did the same.
+
 A method that takes a value and not a pointer was right in most places. It was wrong where `w` is a parameter and the method
 is promoted, `w.v(f())`, and where a call returns the nil pointer, `defer mk().v(f())` and `use(mk().v, f())`. `i.m(f())` on its own, a call of a nil func in a variable and a call in which nothing panics were right.
 
@@ -8464,6 +8467,29 @@ panics before `g` runs where `w` is nil: it is read first, as in
      pointer in the same tree). 2 of the 9 call a func field, in 5 two operands panic and C# meets the other one first, and 2
      have a method value in the left side of an &&.
      Guard: behavioral row LaterValuePanics, receivers.go. -->
+
+## <a id="a-method-value-in-an-interface-beside-a-call-can-have-a-later-receiver"></a>With go2cs 1.26.12.2 or earlier, a method value that becomes an interface value beside a call can have a later receiver {#a-method-value-in-an-interface-beside-a-call-can-have-a-later-receiver}
+
+**Symptom.** In `callbacks := []any{c.v, c.Inc()}`, with `v` a method that takes the value `c`, the func value holds in Go
+the `c` from before `Inc`. In the converted program it held the `c` that `Inc` left. The same happened to `i.m` and `p.m`
+where the later call replaces `i` or `p`, in arguments of an interface type (`register(c.v, c.Inc())`), in struct literals,
+in results and in an assignment to variables of an interface type. Nothing reported it. Where the parameter or the variable
+has a func type, Go itself takes the later receiver, and the converted program was right.
+
+**Cause.** Go's compiler finds the receiver of a method value after the calls of the statement, but it copies a value that it
+converts to an interface at its place. go2cs treated both alike.
+
+**Fixed in the release after 1.26.12.2.** On an older release store the method value first, `f := c.v`.
+
+**A map literal can still differ**: in `map[string]any{"a": i.m, "b": b.swap()}`, where `swap` replaces `i` and Go's compiler inlines it,
+Go finds the later `i`. The converted program holds the `i` from before, as Go does when `swap` is not inlined.
+<!-- 2026-12-28 (P5, claude/p5-i33-nil-receiver-arguments), part of issue 76. Read while the A reviewer's four lines were cured, where
+     the first cut of that branch ran the call before a nil interface's method value panicked: variadic(i.m, f()).
+     65 lines beside go run at 1.26.12 on linux/amd64: 47 differ with 1.26.12.2, 1 with the cure. That one was right in
+     1.26.12.2: a map literal beside a call that gc inlines, map[string]any{"a": i.m, "b": b.swap()}, where Go with
+     -gcflags=-l, or with a call it does not inline, gives the line the cure gives (docs/DESIGN-operand-order.md, Limits).
+     All other lines of Go are the same with -gcflags=-N and -l.
+     Guard: behavioral row LaterValuePanics, boxed.go and boxedValues.go. -->
 
 ## <a id="a-blank-target-in-the-header-of-a-for"></a>With go2cs 1.26.12.2 or earlier, a blank target in the header of a `for` does not compile {#a-blank-target-in-the-header-of-a-for}
 
