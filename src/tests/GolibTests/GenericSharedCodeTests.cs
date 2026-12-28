@@ -33,6 +33,7 @@ public class GenericSharedCodeTests
         ["InterfaceWordsBox`1.get_Applies"] = "whether TDst is shaped as two words",
         ["Itab`1.Record"] = "the resolvers found for TInterface",
         ["Itab`1.TryGetResolver"] = "the resolvers found for TInterface",
+        ["SliceElementViewBox`1.get_IsTarget"] = "whether TDst is a slice of elements that the view serves",
         ["StringHeaderBox`1.get_DataIsNumber"] = "how TDst declares its data word",
         ["StringHeaderBox`1.get_Fields"] = "the fields of TDst",
         ["StringHeaderBox`1.get_FromBoxMethod"] = "how TDst declares its data word",

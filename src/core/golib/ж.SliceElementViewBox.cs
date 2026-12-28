@@ -77,12 +77,10 @@ internal sealed class SliceElementViewBox<TDst> : ж<TDst>, IReinterpretView, IP
     internal TDst Read()
     {
         if (!slice<byte>.TryReadElementsAs(Unsafe.As<byte, slice<byte>>(ref m_source.RawSlot), m_from.Size, s_to!.Size, s_to.Element, out slice<byte> view))
-            throw new PanicException($"go2cs: this {NameOf(m_source.PointeeType)} cannot be read as a {NameOf(typeof(TDst))}: its elements have another size, and its array does not hold whole ones at its place");
+            throw new PanicException($"go2cs: this {GoReflect.GoTypeName(m_source.PointeeType)} cannot be read as a {GoReflect.GoTypeName(typeof(TDst))}: its elements have another size, and its array does not hold whole ones at its place");
 
         return Unsafe.As<slice<byte>, TDst>(ref view);
     }
-
-    private static string NameOf(Type type) => GoReflect.GoTypeName(type);
 
     public override ref TDst Value
     {
@@ -94,7 +92,7 @@ internal sealed class SliceElementViewBox<TDst> : ж<TDst>, IReinterpretView, IP
     }
 
     public override ref TDst ValueSlot =>
-        throw new PanicException($"go2cs: a {NameOf(m_source.PointeeType)} variable was used through a *{NameOf(typeof(TDst))}, whose elements have another size: read it where it is converted, `s := *(*{NameOf(typeof(TDst))})(unsafe.Pointer(&v))`; a store through it is not supported");
+        throw new PanicException($"go2cs: a {GoReflect.GoTypeName(m_source.PointeeType)} variable was used through a *{GoReflect.GoTypeName(typeof(TDst))}, whose elements have another size: read it where it is converted, `s := *(*{GoReflect.GoTypeName(typeof(TDst))})(unsafe.Pointer(&v))`; a store through it is not supported");
 
     public override bool IsNull => false;
 
