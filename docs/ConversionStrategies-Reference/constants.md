@@ -974,6 +974,9 @@ D h = (D)(int16)((0x7F00).Rsh((uint64)40));
 
 - **A named untyped constant shifts as an `int64`.** With `const big = 1 << 62`, `var c1 int8 = big >> 60`
   is `(int8)(((int64)(big)).Rsh((uint64)60))`.
+- **A named constant that a `uint32` does not hold is shifted as it is**, and the result takes the type: with
+  `const past = 1<<40 + 5`, `var u1 uint32 = past >> 9` is `(uint32)(past >> 9)`. The cast stood on the operand
+  before, `(uint32)past >> 9`, and dropped the bits the shift was about to bring down.<!-- 2026-12-28 -->
 - **Where C# already computes Go's value the Go text stays.** A count below the operand's width
   (`300 >> 8`, `0x100000000 >> 40`), and a 64-bit target, whose cast widens the operand before the shift:
   `var b int64 = 300 >> 40` is `((int64)300 >> 40)`.

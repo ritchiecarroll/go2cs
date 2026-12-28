@@ -191,7 +191,9 @@ func shiftWidth() {
 	var b uint8 = -(-0x4000000000000000 >> 60)
 	const big = 1 << 62
 	var nb int8 = big >> 60
-	fmt.Println(hi, s, md, b, nb, 300>>40)
+	var w32 uint32 = big >> 31
+	var nm mode = big >> 31
+	fmt.Println(hi, s, md, b, nb, w32, nm, 300>>40)
 }
 
 // CONTROL -- a count below the width C# shifts at, and a named constant, whose wrapper takes any count.
@@ -525,6 +527,8 @@ func TestConstantRightShiftKeepsTheOperandsWidth(t *testing.T) {
 		"b = unchecked((uint8)(4UL));",
 		"nb = (int8)(((int64)(big)).Rsh((uint64)60));",
 		"(nint)((300).Rsh((uint64)40))",
+		"w32 = (uint32)(big >> 31);",
+		"nm = (mode)(uint32)(big >> 31);",
 	} {
 		if !strings.Contains(width, want) {
 			t.Errorf("the shift does not run at the operand's width, want %q:\n%s", want, width)

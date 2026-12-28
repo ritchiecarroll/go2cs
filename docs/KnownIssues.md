@@ -13252,3 +13252,34 @@ number and each step a type of its own.
      second form builds, an argument does not. The cure: src/go2cs/untypedConstOperations.go, propagateUntypedConstContext, and
      src/go2cs/convBinaryExpr.go, constOperatorsAreRefused (claude/p2-literal-past-int32). Guards: the behavioral row ConstSubexprOverflow,
      literalsPastInt32 and constSteps, TestLiteralPastInt32TakesTheConstantsType and TestConstantOperatorsThatCSharpRefusesFold. -->
+
+## <a id="a-named-constant-past-32-bits-shifted-right-into-a-uint32-is-zero-or-too-small"></a>With go2cs 1.26.12.2 or earlier, a named constant past 32 bits, shifted right into a `uint32`, loses its high bits
+
+**Symptom.** A value is 0 or too small, and nothing is said:
+
+```go
+const big = 1<<40 + 5
+
+var high uint32 = big >> 9
+
+fmt.Println(high) // Go prints 2147483648, the converted program 0
+```
+
+It needs an untyped constant with a name, from 4294967296 to 9223372036854775807, shifted right by 31 or less into a `uint32` or a type of
+your own over `uint32`. An argument, a comparison, an operand, an element of a slice, a map key and `uint32(big>>9)` are the same as the
+assignment. Every other integer type is right, and so are a larger constant, a number without a name, `1<<40>>9`, a mask, `big & 0xffff`, a
+shift left, and a constant declared with a type, `const big uint64 = 1<<40 + 5`.
+
+**Cause.** The converted code gave the constant the type first, `(uint32)big >> 9`, which keeps its low 32 bits only. Go shifts the constant as
+it is, and gives the type to the result.
+
+**Fix.** Use a go2cs after 1.26.12.2, which writes `(uint32)(big >> 9)`.
+
+**Workaround.** Give the result a name with the type, `const high uint32 = big >> 9`, or divide instead, `big / 512`, or shift a variable,
+`v := uint64(big)` and `uint32(v >> 9)`.
+<!-- 2026-12-28 (P2, J575), found by random constant expressions with large names beside Go. The assignment, the argument, the comparison, the
+     operand, the slice element, the map key, the conversion and the defined type read wrong with the published 1.26.12.2, linux/amd64. Read with it
+     and equal to go1.26.12: the three ways round in each of these places, ten slot types from int8 to a defined uint8, constants of 1<<63 + 9 and
+     1<<70 + 1<<35, thirteen shifts left, twelve masks, and nine shifts of typed constants. The standard library has no constant right shift of type
+     uint32 (go/types over every package). The cure: src/go2cs/convBinaryExpr.go, the arm of the wide shift types that asks
+     constShiftOperandOutsideType. Guards: the behavioral row ConstShiftAtOperandWidth, w22 to w24, and TestConstantRightShiftKeepsTheOperandsWidth. -->

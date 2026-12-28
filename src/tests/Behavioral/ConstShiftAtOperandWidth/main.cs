@@ -64,6 +64,19 @@ internal static void main() {
     show("w20", (Size)unchecked((nint)(1099511627777L)));
     var (_, isSize) = ((any)((Size)unchecked((nint)(1099511627777L))))._<Size>(ᐧ);
     fmt.Println("w21", isSize, new map<any, nint>{[(Size)unchecked((nint)(1099511627777L))] = 5}[((Size)unchecked((nint)(1099511627777L)))]);
+    UntypedInt past = /* 1<<40 + 5 */ 1099511627781;
+    uint32 u1 = (uint32)(past >> 9);
+    M u2 = (M)(uint32)(past >> 17);
+    var u3 = u1 + (uint32)(past >> 12);
+    fmt.Println("w22", u1, u2, u3, u1 == (uint32)(past >> 9), (uint32)(u1 & ((uint32)(past >> 30))), slice<uint32>([(uint32)(past >> 9), (uint32)(((int64)(past)).Rsh((uint64)40))]), (uint32)((uint32)(past >> 10)));
+    show("w23", (M)(uint32)(past >> 9));
+    u1 ^= (uint32)((uint32)(past >> 9));
+    switch (u2) {
+    case var ᴛ when ᴛ == (M)((M)(uint32)(past >> 17)): {
+        fmt.Println("w24", u1);
+        break;
+    }}
+
     int64 b = ((int64)300 >> 40);
     nuint c = ((nuint)300 >> 40);
     uint64 d = ((uint64)300 >> 40);
@@ -82,6 +95,11 @@ internal static void main() {
     uint32 q6 = unchecked((uint32)(2147483648UL));
     uint16 q7 = unchecked((uint16)(1024UL));
     fmt.Println("k4", q1, q2, q3, q4, q5, q6, q7);
+    uint64 r1 = ((uint64)past >> 9);
+    nuint r2 = ((nuint)past >> 9);
+    uint32 r3 = ((uint32)sm >> 3);
+    uint32 r4 = past / 512;
+    fmt.Println("k5", r1, r2, r3, r4);
 }
 
 } // end main_package

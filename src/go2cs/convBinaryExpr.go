@@ -4062,6 +4062,15 @@ func (v *Visitor) convBinaryExprCore(binaryExpr *ast.BinaryExpr, context Pattern
 							if isNamed {
 								shiftExpr = fmt.Sprintf("(%s)%s", resolvedCS, shiftExpr)
 							}
+						} else if _, outside := v.constShiftOperandOutsideType(binaryExpr, leftOperand, basic); outside && isWideShiftType(underlyingCS) {
+							// A constant whose operand the type does not hold, `var v uint32 = big >> 9` with `const big = 1<<40 + 5`:
+							// the cast of the left operand below would drop bits that the shift moves into the type, and v was 0.
+							// The constant is shifted as it is, `(uint32)(big >> 9)`, and the result takes the type.
+							shiftExpr = fmt.Sprintf("(%s)%s", underlyingCS, shiftExpr)
+
+							if isNamed {
+								shiftExpr = fmt.Sprintf("(%s)%s", resolvedCS, shiftExpr)
+							}
 						} else if isWideShiftType(underlyingCS) {
 							// A type that does not promote to `int` in a C# shift (uint/ulong/long/
 							// nuint). Cast the LEFT operand so the shift is performed in that type —
