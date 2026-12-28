@@ -13312,3 +13312,25 @@ program panic where it lays the struct over the bytes ("cannot read native memor
      line with 1.26.11.1, 1.26.12.1 and 1.26.12.2; the list of symptoms, both ways round, a loop over the elements, and the two whole copies
      with 1.26.12.2; a method on the field (CS1929) with 1.26.11.1 and 1.26.12.2. Cured the same day: row InlineArrayNamedTypes,
      TestAnInlineArrayKeepsItsName, golib NamedInlineArrayTests. -->
+
+## <a id="a-store-into-a-sync-map-over-an-equal-key-keeps-the-old-key"></a>With go2cs 1.26.12.2 or earlier, a store into a sync.Map over an equal key keeps the old key
+
+**Symptom.** In Go a `Store`, a `Swap` or a successful `CompareAndSwap` puts the key it is given into the `sync.Map`, also where an equal one is
+there. The converted program keeps the first one. Equal keys can be told apart only where they hold a float or complex zero: `0` and `-0`.
+
+```go
+var m sync.Map
+m.Store(0.0, 1)
+m.Store(math.Copysign(0, -1), 2)
+m.Range(func(k, v any) bool { fmt.Println(k, v); return true }) // Go: -0 2, the converted program: 0 2
+```
+
+An ordinary `map` is not affected, and neither are the values.
+
+**Cause.** The .NET dictionary behind `sync.Map` keeps the key of the first store.
+
+**Fixed in the release after 1.26.12.2.**
+
+**Workaround on 1.26.12.2 or earlier.** `Delete` the key before the `Store`, where no other goroutine uses the map at that moment.
+<!-- 2026-12-28 (C3). Run on linux-x64 beside go1.26.12 with the published converters and packages: the program above and the way round with
+     1.26.11.1 and 1.26.12.2. Row SyncMapNewestKey. -->
