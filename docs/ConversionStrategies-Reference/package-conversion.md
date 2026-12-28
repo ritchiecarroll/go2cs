@@ -706,7 +706,7 @@ declared above the item that reads it. With nothing named, a build takes the mac
 `src/core/Directory.Build.props` imports ahead of every project, sets `GoTargetOS` and `GoTargetArch` to it on Linux
 and macOS. On Windows it sets nothing, and the `windows` above, the corpus's reference target (the first target of the
 `-platforms` run below), holds: there a plain `dotnet build` and `-p:GoTargetOS=windows` produce the same assembly.
-`-p:GoTargetOS=windows`, `linux` or `darwin` selects a flavor on any machine. A tree that `go2cs -recurse` wrote hands
+`-p:GoTargetOS=windows`, `linux` or `darwin` selects a flavor on any machine: at the machine's own architecture where the system is the machine's, else at amd64. A tree that `go2cs -recurse` wrote hands
 its platform to the library only where it is not the machine's own, so that MSBuild does not take one library project for
 two. <!-- 2026-12-27 (C2, issue 140): until then a plain build was the Windows flavor on every machine, and a C# project
 that referenced a converted module on Linux or macOS had to name the platform. --> <!-- history: when L3 landed, the plain build was verified
