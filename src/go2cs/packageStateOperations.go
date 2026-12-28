@@ -158,6 +158,7 @@ func resetPackageState(pkg *packages.Package) {
 	packageHoistedConstOrdinals = nil
 	packageInlineAdmission = nil
 	packageInlineArrayRecords = nil
+	packageForeignStructs = nil
 	packageValueDecodeSites = nil
 	packageCgoStructIndexSites = nil
 	packageLocalTypeNumbers = nil

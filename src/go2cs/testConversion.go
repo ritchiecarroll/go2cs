@@ -3546,6 +3546,7 @@ func convertTestVariant(pkg *packages.Package, testEntries []FileEntry, outputPa
 		allFiles = append(allFiles, entry.file)
 	}
 
+	packageForeignStructs = collectForeignStructs(allFiles, pkg.TypesInfo, pkg.Types)
 	packageValueDecodeSites = collectValueDecodeSites(allFiles, pkg.TypesInfo, packageInlineAdmission)
 	packageCgoStructIndexSites = collectCgoStructIndexSites(allFiles, pkg.TypesInfo)
 

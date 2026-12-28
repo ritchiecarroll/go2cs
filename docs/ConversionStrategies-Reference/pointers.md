@@ -1286,6 +1286,44 @@ internal static uintptr int32Hash(uint32 iʗp, uintptr seed) {
 
 Boundaries, each guarded in `syscallFunnelSet_test.go`: a BARE `f(unsafe.Pointer(&x))` argument is not bridged (the Pointer retains its box through the call) and records nothing; a package-level variable's box is a static field and records nothing; an outer CONVERSION (`n := uintptr(noescape(unsafe.Pointer(&i)))`, runtime's `stdcallN` / `mstart0` shape) records nothing, because a stored number is outside the class — a KeepAlive after the store would hold the box exactly as far as the store. The drain is per STATEMENT: a box named inside an `if` condition is kept alive by the first statement after the call (inside the body or after the `if` — a use on any path after the call keeps the local live at it); a `for` INIT/POST clause, emitted inside the C# header where no statement can follow, is refused by name (`rejectForClauseKeepAlive`), as a deferred or spawned call is (the contract is statement-scoped and a `defer` runs at unwind); a function literal converts its body against an EMPTY pending list and restores the enclosing statement's afterwards, so a box the enclosing call named before its literal argument was converted is never drained inside the lambda. `src/archived/scripts/syscall-keepalive-census.ps1` (archived; no gate runs it) walks the converted emission: every captured temp has exactly one KeepAlive (arm 1), hand-own pointer arguments are held across their call (arm 2), and no raw pointer-derived funnel argument remains (arm 3) <!-- arm 3 was red on the pre-cut darwin emission, which had never been through the funnel path: RED 104 -->.
 
+**The address of a pointer variable is the variable's box, never the address of the .NET reference.** A Windows function that returns a structure stores its address in a pointer of the caller: `var p *T` and `uintptr(unsafe.Pointer(&p))`. In an argument of a funnel function, and of `Call` on a `Proc` or `LazyProc` of `syscall` and `golang.org/x/sys/windows`, the conversion is emitted as the box (`markSystemCallPointers`), as it is for every other pointee. The box's number is a token, because a pointer has no address in .NET, and `NativeStructMarshal.CallDeep` resolves it: the function writes a word of a copy, and a changed word becomes a pointer to native memory in the variable. Anywhere else `unsafe.Pointer(&p)` stays `@unsafe.Pointer.FromBox(Ꮡp)`, whose number is where the reference lies at that moment, and so does an address taken into a variable before the call.
+
+```go
+var a *sid
+r, _, _ := syscall.SyscallN(toSid.Addr(), uintptr(unsafe.Pointer(text)), uintptr(unsafe.Pointer(&a)))
+```
+
+<!-- source: src/tests/Behavioral/WindowsPointerOutArgument/main.cs.target:38-43 -->
+```csharp
+    ref var a = ref heap<ж<sid>>(out var Ꮡa);
+    var ᴋ0 = text;
+    var ᴋ1 = Ꮡa;
+        var (r, _, _) = syscall.SyscallN(toSid.Addr(), (uintptr)ᴋ0, (uintptr)ᴋ1);
+    System.GC.KeepAlive(ᴋ0);
+    System.GC.KeepAlive(ᴋ1);
+```
+
+Guarded by: `WindowsPointerOutArgument` (Windows; `SyscallN`, `LazyProc.Call` and `Proc.Call`; a local, a field, an element, a `**T`, a variable that already points at Go memory, and a call that fails), output-compared vs `go run`, and `TestSyscallPointerArgumentIsItsBox` on every host.
+
+**A pointer field of a struct that Windows allocated has a getter and a setter, not a `ref`.** In that memory the field is an address, where the C# struct holds a reference, so no `ref` can stand for it. A struct type with a pointer field, declared in the package, is marked `[GoCgoStruct]` when a system call of the package returns a pointer to it (the argument is a `**T`), and so are the structs its pointer fields name (`foreignStructs.go`). It is the marker of a C struct under cgo: `go2cs-gen` writes `p.Name` as a property over `cgoPointerField`, which reads the reference of a struct in Go memory and the address of one in foreign memory. Every store goes through the setter. It writes nil and an address outside Go memory, and refuses a Go pointer by name; a `ref` to the field does not compile, so none can be written behind it. A parameter through which a field is read is a pointer-typed local, because the usual alias is a `ref` to the whole struct.
+
+```go
+func setName(p *credential, q *uint16) { p.Name = q }
+```
+
+<!-- source: src/tests/Behavioral/WindowsForeignStructFields/main.cs.target:156-160 -->
+```csharp
+internal static void setName(ж<credential> pʗp, ж<uint16> q) {
+    ref var p = ref heap(pʗp, out var Ꮡp);
+
+    p.Name = q;
+}
+```
+
+`*p` decodes a copy. Refused by name, as before: a store through `&p.Name`, `*p = T{}`, an array field, a pointer in a struct inside the struct, and a list of such structs that is not empty. A type that no system call returns keeps its `ref` properties, and its stores cost nothing more.
+
+Guarded by: `WindowsForeignStructFields` (Windows; each form of read and store) and `TestAStructASystemCallAllocatesIsMarked` on every host.
+
 ## A call that returns an `unsafe.Pointer` is emitted as the call itself — the pointer keeps what it carries
 
 Go's `unsafe.Pointer` keeps its referent alive, wherever it came from: a conversion, or the result of a call. A converted `unsafe.Pointer` [carries the box it was minted from](#converting-a-go-pointer-to-unsafepointer), and the box holds the pin that keeps its storage where the pointer's number says it is. So a call whose result type is `unsafe.Pointer` is emitted as the call, with nothing between it and whatever consumes it: a `return`, a variable, an argument, a comparison.

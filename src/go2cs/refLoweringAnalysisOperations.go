@@ -1068,7 +1068,7 @@ func (a *refLoweringAnalysis) classifyParamUses(funcDecl *ast.FuncDecl, parents 
 
 		// A header stored through the parameter commits through its box (headerStoredThroughParam), which a managed ref
 		// has not.
-		if headerStoredThroughParam(funcDecl.Body, obj, a.info) {
+		if headerStoredThroughParam(funcDecl.Body, obj, a.info) || foreignStructReadThroughParam(funcDecl.Body, obj, a.info) {
 			param.Vetoes = appendUnique(param.Vetoes, refVetoX3Repr)
 			return true
 		}

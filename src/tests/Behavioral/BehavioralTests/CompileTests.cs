@@ -5368,6 +5368,12 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckWindowsNewCallback() => CheckTarget("WindowsNewCallback");
 
     [TestMethod]
+    public void CheckWindowsForeignStructFields() => CheckTarget("WindowsForeignStructFields");
+
+    [TestMethod]
+    public void CheckWindowsPointerOutArgument() => CheckTarget("WindowsPointerOutArgument");
+
+    [TestMethod]
     public void CheckWindowsSyscallFloatReturn() => CheckTarget("WindowsSyscallFloatReturn");
 
     [TestMethod]

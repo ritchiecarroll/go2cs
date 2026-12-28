@@ -527,6 +527,7 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 		// automatic rule (GO2CS2009) and refuses the package when forced (GO2CS2010).
 		packageInlineAdmission = computeInlineArrayAdmission(pkg.Syntax, pkg.Fset, pkg.Types, pkg.TypesInfo, pkg.Dir, options)
 		packageInlineArrayRecords = inlineArrayStampRecords(packageInlineAdmission, inlineArrayMode(pkg.Types.Path(), pkg.Dir, options))
+		packageForeignStructs = collectForeignStructs(pkg.Syntax, pkg.TypesInfo, pkg.Types)
 		packageValueDecodeSites = collectValueDecodeSites(pkg.Syntax, pkg.TypesInfo, packageInlineAdmission)
 		packageCgoStructIndexSites = collectCgoStructIndexSites(pkg.Syntax, pkg.TypesInfo)
 
