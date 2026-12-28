@@ -1954,15 +1954,21 @@ func (v *Visitor) getGenericDefinition(srcType types.Type) (string, string) {
 	}
 
 	// ARRAY-DIMS COMPANIONS ride after the descriptor companions, in declared order, each bound to
-	// golib's IGoArrayDims (arrayDimsCompanion.go). Keyed by this declaration's own type parameters,
-	// so a generic named type's list finds nothing.
-	if len(v.currentFuncArrayDimsNames) > 0 {
+	// golib's IGoArrayDims (arrayDimsCompanion.go). Keyed by this declaration's own type parameters, or
+	// by those of the generic type it is, or is a method of (arrayDimsTypes.go).
+	arrayDimsNames := v.currentFuncArrayDimsNames
+
+	if owner := genericOwner(named, signature, typeParams); owner != nil {
+		arrayDimsNames = v.arrayDimsTypeNames(owner.Obj(), typeParams)
+	}
+
+	if len(arrayDimsNames) > 0 {
 		for i := range typeParams.Len() {
 			if erasedParams[i] {
 				continue
 			}
 
-			if companion, hasCompanion := v.currentFuncArrayDimsNames[typeParams.At(i)]; hasCompanion {
+			if companion, hasCompanion := arrayDimsNames[typeParams.At(i)]; hasCompanion {
 				emittedNames = append(emittedNames, companion)
 				constraintNames = append(constraintNames, fmt.Sprintf("%s%s    where %s : IGoArrayDims", v.newline, v.indent(v.indentLevel), companion))
 			}

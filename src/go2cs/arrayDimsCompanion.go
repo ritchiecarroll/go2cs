@@ -90,6 +90,7 @@ func arrayDimsOf(t types.Type) []int64 {
 // declaration owns (each name owned exactly once per side: production, or a `-tests` conversion's test files).
 type arrayDimsPackageFacts struct {
 	companions map[*types.Func][]int
+	types      map[*types.TypeName][]int // the generic types that carry one (arrayDimsTypes.go)
 	overloaded map[*types.Func]bool
 	ownedTypes map[*types.Func][][]int64
 }
@@ -137,6 +138,7 @@ func arrayDimsFactsFor(handle *packages.Package, inputs arrayDimsInputs) *arrayD
 
 type typeParamSlot struct {
 	fn    *types.Func
+	typ   *types.TypeName // the generic type the parameter belongs to, where it is no function's (arrayDimsTypes.go)
 	index int
 }
 
@@ -180,6 +182,9 @@ func computeArrayDimsFacts(handle *packages.Package, inputs arrayDimsInputs) *ar
 	// Every emitted function with a body, in source order: the owners a caller-side phantom can sit beside.
 	var emitted []*ast.FuncDecl
 
+	genericTypes := arrayDimsGenericTypes(handle, isTestFile, owner)
+	methods := map[*types.Func]*ast.FuncDecl{}
+
 	for _, file := range handle.Syntax {
 		for _, decl := range file.Decls {
 			funcDecl, isFunc := decl.(*ast.FuncDecl)
@@ -198,6 +203,14 @@ func computeArrayDimsFacts(handle *packages.Package, inputs arrayDimsInputs) *ar
 				emitted = append(emitted, funcDecl)
 			}
 
+			if typ := receiverTypeName(fn); typ != nil && genericTypes[typ] {
+				if displaced(funcDecl) {
+					delete(genericTypes, typ)
+				} else {
+					methods[fn] = funcDecl
+				}
+			}
+
 			if funcDecl.Recv != nil || funcDecl.Type.TypeParams == nil || arityIsPublic(fn) && displaced(funcDecl) {
 				continue
 			}
@@ -205,7 +218,7 @@ func computeArrayDimsFacts(handle *packages.Package, inputs arrayDimsInputs) *ar
 			typeParams := fn.Type().(*types.Signature).TypeParams()
 
 			for i := range typeParams.Len() {
-				owner[typeParams.At(i)] = typeParamSlot{fn, i}
+				owner[typeParams.At(i)] = typeParamSlot{fn: fn, index: i}
 			}
 
 			decls[fn] = funcDecl
@@ -233,7 +246,7 @@ func computeArrayDimsFacts(handle *packages.Package, inputs arrayDimsInputs) *ar
 	for fn, decl := range decls {
 		if indices, isPinned := pinned(fn); isPinned {
 			for _, index := range indices {
-				typeNeeded[typeParamSlot{fn, index}] = true
+				typeNeeded[typeParamSlot{fn: fn, index: index}] = true
 			}
 
 			continue
@@ -244,15 +257,25 @@ func computeArrayDimsFacts(handle *packages.Package, inputs arrayDimsInputs) *ar
 		}
 
 		for _, index := range zeroSinkTypeParams(info, decl, fn) {
-			zeroNeeded[typeParamSlot{fn, index}] = true
+			zeroNeeded[typeParamSlot{fn: fn, index: index}] = true
 		}
 
 		for _, index := range elementSinkTypeParams(info, decl, fn) {
-			zeroNeeded[typeParamSlot{fn, index}] = true
+			zeroNeeded[typeParamSlot{fn: fn, index: index}] = true
 		}
 
 		for _, index := range assertSinkTypeParams(info, decl, fn) {
-			zeroNeeded[typeParamSlot{fn, index}] = true
+			zeroNeeded[typeParamSlot{fn: fn, index: index}] = true
+		}
+	}
+
+	for fn, decl := range methods {
+		typ := receiverTypeName(fn)
+
+		for _, indices := range [][]int{zeroSinkTypeParams(info, decl, fn), elementSinkTypeParams(info, decl, fn), assertSinkTypeParams(info, decl, fn)} {
+			for _, index := range indices {
+				zeroNeeded[typeParamSlot{typ: typ, index: index}] = true
+			}
 		}
 	}
 
@@ -260,6 +283,7 @@ func computeArrayDimsFacts(handle *packages.Package, inputs arrayDimsInputs) *ar
 		ident    *ast.Ident
 		callee   *types.Func
 		typeArgs *types.TypeList
+		typ      *types.TypeName // the generic type that is instantiated, where callee is nil
 	}
 
 	// crossSide holds an own call that cannot shape its callee's arity (a test file instantiating a
@@ -267,6 +291,14 @@ func computeArrayDimsFacts(handle *packages.Package, inputs arrayDimsInputs) *ar
 	var instantiations, sinkCalls, crossSide []instantiation
 
 	for ident, instance := range info.Instances {
+		if typ, isType := info.Uses[ident].(*types.TypeName); isType && instance.TypeArgs != nil && genericTypes[typ] {
+			if !isTestFile(ident.Pos()) || isTestFile(typ.Pos()) {
+				instantiations = append(instantiations, instantiation{ident: ident, typeArgs: instance.TypeArgs, typ: typ})
+			}
+
+			continue
+		}
+
 		callee, isFunc := info.Uses[ident].(*types.Func)
 
 		if !isFunc || instance.TypeArgs == nil {
@@ -279,12 +311,12 @@ func computeArrayDimsFacts(handle *packages.Package, inputs arrayDimsInputs) *ar
 
 		if decl, inScope := decls[callee]; inScope {
 			if isTestFile(decl.Pos()) || !isTestFile(ident.Pos()) {
-				instantiations = append(instantiations, instantiation{ident, callee, instance.TypeArgs})
+				instantiations = append(instantiations, instantiation{ident: ident, callee: callee, typeArgs: instance.TypeArgs})
 			} else {
-				crossSide = append(crossSide, instantiation{ident, callee, instance.TypeArgs})
+				crossSide = append(crossSide, instantiation{ident: ident, callee: callee, typeArgs: instance.TypeArgs})
 			}
 		} else if inputs.foreign != nil && len(inputs.foreign(callee)) > 0 {
-			sinkCalls = append(sinkCalls, instantiation{ident, callee, instance.TypeArgs})
+			sinkCalls = append(sinkCalls, instantiation{ident: ident, callee: callee, typeArgs: instance.TypeArgs})
 		}
 	}
 
@@ -301,6 +333,10 @@ func computeArrayDimsFacts(handle *packages.Package, inputs arrayDimsInputs) *ar
 		slot, owned := owner[forwarded]
 
 		if owned {
+			if slot.typ != nil {
+				return slot, genericTypes[slot.typ]
+			}
+
 			if _, isPinned := pinned(slot.fn); isPinned {
 				return typeParamSlot{}, false
 			}
@@ -319,14 +355,32 @@ func computeArrayDimsFacts(handle *packages.Package, inputs arrayDimsInputs) *ar
 		}
 	}
 
+	// A type that a parameter reaches which can carry nothing (of an exported function of a library, of a generic interface,
+	// of an alias) keeps its arity: that declaration has no length to name it with.
+	blocked := map[typeParamSlot]bool{}
+
+	for _, inst := range instantiations {
+		if inst.typ == nil {
+			continue
+		}
+
+		for i := range inst.typeArgs.Len() {
+			if _, isTypeParam := types.Unalias(inst.typeArgs.At(i)).(*types.TypeParam); isTypeParam {
+				if slot, owned := ownedSlot(inst.typeArgs.At(i)); !owned || slot.fn != nil && arityIsPublic(slot.fn) {
+					blocked[typeParamSlot{typ: inst.typ, index: i}] = true
+				}
+			}
+		}
+	}
+
 	for changed := true; changed; {
 		changed = false
 
 		for _, inst := range instantiations {
 			for i := range inst.typeArgs.Len() {
-				calleeSlot := typeParamSlot{inst.callee, i}
+				calleeSlot := typeParamSlot{fn: inst.callee, typ: inst.typ, index: i}
 
-				if !zeroNeeded[calleeSlot] && !typeNeeded[calleeSlot] {
+				if !zeroNeeded[calleeSlot] && !typeNeeded[calleeSlot] || blocked[calleeSlot] {
 					continue
 				}
 
@@ -341,7 +395,7 @@ func computeArrayDimsFacts(handle *packages.Package, inputs arrayDimsInputs) *ar
 					changed = true
 				}
 
-				if zeroNeeded[calleeSlot] && !arityIsPublic(slot.fn) && !zeroNeeded[slot] {
+				if zeroNeeded[calleeSlot] && (slot.fn == nil || !arityIsPublic(slot.fn)) && !zeroNeeded[slot] {
 					zeroNeeded[slot] = true
 					changed = true
 				}
@@ -353,7 +407,7 @@ func computeArrayDimsFacts(handle *packages.Package, inputs arrayDimsInputs) *ar
 	overloaded := map[*types.Func]bool{}
 
 	for slot := range typeNeeded {
-		if arityIsPublic(slot.fn) {
+		if slot.fn != nil && arityIsPublic(slot.fn) {
 			carrying[slot] = true
 			overloaded[slot.fn] = true
 		}
@@ -363,14 +417,14 @@ func computeArrayDimsFacts(handle *packages.Package, inputs arrayDimsInputs) *ar
 		changed = false
 
 		for _, inst := range instantiations {
-			if arityIsPublic(inst.callee) {
+			if inst.callee != nil && arityIsPublic(inst.callee) {
 				continue
 			}
 
 			for i := range inst.typeArgs.Len() {
-				slot := typeParamSlot{inst.callee, i}
+				slot := typeParamSlot{fn: inst.callee, typ: inst.typ, index: i}
 
-				if !zeroNeeded[slot] && !typeNeeded[slot] || carrying[slot] {
+				if !zeroNeeded[slot] && !typeNeeded[slot] || carrying[slot] || blocked[slot] {
 					continue
 				}
 
@@ -387,10 +441,19 @@ func computeArrayDimsFacts(handle *packages.Package, inputs arrayDimsInputs) *ar
 		}
 	}
 
-	facts := &arrayDimsPackageFacts{companions: map[*types.Func][]int{}, overloaded: overloaded, ownedTypes: map[*types.Func][][]int64{}}
+	facts := &arrayDimsPackageFacts{companions: map[*types.Func][]int{}, types: map[*types.TypeName][]int{}, overloaded: overloaded, ownedTypes: map[*types.Func][][]int64{}}
 
 	for slot := range carrying {
+		if slot.typ != nil {
+			facts.types[slot.typ] = append(facts.types[slot.typ], slot.index)
+			continue
+		}
+
 		facts.companions[slot.fn] = append(facts.companions[slot.fn], slot.index)
+	}
+
+	for typ := range facts.types {
+		sort.Ints(facts.types[typ])
 	}
 
 	for fn := range facts.companions {
@@ -404,6 +467,11 @@ func computeArrayDimsFacts(handle *packages.Package, inputs arrayDimsInputs) *ar
 	pending := map[*types.Func]map[string][]int64{}
 
 	own := func(fn *types.Func, side bool, dims []int64) {
+		// Where a type carries, the package declares the dims types, beside its witnesses (recordArrayDimsType).
+		if len(facts.types) > 0 {
+			return
+		}
+
 		name := arrayDimsTypeName(dims)
 
 		if declared[side][name] {
@@ -529,7 +597,7 @@ func computeArrayDimsFacts(handle *packages.Package, inputs arrayDimsInputs) *ar
 // comma-ok alike; a store is not a read). Func literals inside the body count, named results included,
 // since they share the declaration's type parameters.
 func zeroSinkTypeParams(info *types.Info, decl *ast.FuncDecl, fn *types.Func) []int {
-	typeParams := fn.Type().(*types.Signature).TypeParams()
+	typeParams := dimsTypeParams(fn)
 	owned := make(map[*types.TypeParam]int, typeParams.Len())
 
 	for i := range typeParams.Len() {
@@ -622,7 +690,7 @@ func storeTargets(body *ast.BlockStmt) map[ast.Expr]bool {
 // an assertion, and unlike the zeros above, a generic whose arity is public is not refused for one: `make([]T, n)` whose
 // elements are all assigned is right, and common.
 func elementSinkTypeParams(info *types.Info, decl *ast.FuncDecl, fn *types.Func) []int {
-	typeParams := fn.Type().(*types.Signature).TypeParams()
+	typeParams := dimsTypeParams(fn)
 	seen := map[int]bool{}
 
 	// The type parameter at the bottom of a nesting of unnamed arrays. A named array type sizes its own elements, except a
@@ -746,7 +814,7 @@ func elementSinkTypeParams(info *types.Info, decl *ast.FuncDecl, fn *types.Func)
 // EXPORTED generic gains none (its arity is public) and is not refused for it either, unlike a zero value: its answer
 // is wrong only for a value of the same element type and another length. KnownIssues.md records that.
 func assertSinkTypeParams(info *types.Info, decl *ast.FuncDecl, fn *types.Func) []int {
-	typeParams := fn.Type().(*types.Signature).TypeParams()
+	typeParams := dimsTypeParams(fn)
 	seen := map[int]bool{}
 
 	mark := func(expr ast.Expr) {
@@ -1042,6 +1110,10 @@ func (v *Visitor) arrayDimsCompanionSupply(fn *types.Func, typeArgs *types.TypeL
 // collectArrayDimsCompanions maps fn's carrying type parameters to their companion identifiers: the
 // per-declaration set visitFuncDecl installs (currentFuncArrayDimsNames).
 func (v *Visitor) collectArrayDimsCompanions(fn *types.Func) map[*types.TypeParam]string {
+	if typ := receiverTypeName(fn); typ != nil && fn.Signature().RecvTypeParams() != nil {
+		return v.arrayDimsTypeNames(typ, fn.Signature().RecvTypeParams())
+	}
+
 	indices := v.arrayDimsCompanionParams(fn)
 
 	if len(indices) == 0 {
@@ -1086,6 +1158,7 @@ func (v *Visitor) arrayDimsCompanionArg(typeArg types.Type) string {
 	}
 
 	if dims := arrayDimsOf(typeArg); len(dims) > 0 {
+		v.recordArrayDimsType(dims)
 		return arrayDimsTypeName(dims)
 	}
 

@@ -31,6 +31,14 @@ func (v *Visitor) visitTypeSpec(typeSpec *ast.TypeSpec, doc *ast.CommentGroup) {
 	name := v.getIdentName(typeSpec.Name)
 	identType := v.getIdentType(typeSpec.Name)
 
+	// A generic type names the lengths of its array type arguments in its own fields (arrayDimsTypes.go).
+	if named, ok := identType.(*types.Named); ok && named.TypeParams().Len() > 0 {
+		saved := v.currentFuncArrayDimsNames
+		v.currentFuncArrayDimsNames = v.arrayDimsTypeNames(named.Origin().Obj(), named.TypeParams())
+
+		defer func() { v.currentFuncArrayDimsNames = saved }()
+	}
+
 	// The interfaces the type meets only through an unexported method another package's embed promotes to it are
 	// recorded once the declaration is written (sealedThroughEmbed.go).
 	if !typeSpec.Assign.IsValid() {

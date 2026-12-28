@@ -70,6 +70,11 @@ func (v *Visitor) Visit(node ast.Node) ast.Visitor {
 }
 
 func (v *Visitor) visitFile(file *ast.File) {
+	// Which generic types carry the lengths of their array type arguments, before any of them is named (arrayDimsTypeArity)
+	if v.pkg != nil && v.pkg.Name() == "main" {
+		arrayDimsFactsFor(descriptorCarrierPackage(v.pkg), v.arrayDimsInputs())
+	}
+
 	// Recover the contextual types go/types drops inside constant expressions (see
 	// markUntypedConstContexts) before any expression conversion renders a literal
 	v.markUntypedConstContexts(file)

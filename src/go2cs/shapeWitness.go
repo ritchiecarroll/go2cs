@@ -3801,8 +3801,12 @@ func (v *Visitor) shapeWitnessForeignQualifier(iface *types.Named, form shapeWit
 func (v *Visitor) shapeWitnessInstanceArgs(origin types.Object, typeArgs *types.TypeList, form shapeWitnessForm) []string {
 	decl := shapeWitnessDeclFor(origin)
 
-	if decl == nil || !decl.carrier || typeArgs == nil {
+	if typeArgs == nil {
 		return nil
+	}
+
+	if decl == nil || !decl.carrier {
+		return v.arrayDimsTypeArgs(origin, typeArgs, form)
 	}
 
 	scope := v.currentShapeWitnessScope()
@@ -3845,7 +3849,8 @@ func (v *Visitor) shapeWitnessInstanceArgs(origin types.Object, typeArgs *types.
 		}
 	}
 
-	return result
+	// The lengths of its array type arguments come last (arrayDimsTypes.go).
+	return append(result, v.arrayDimsTypeArgs(origin, typeArgs, form)...)
 }
 
 // shapeWitnessSealedEmbed reports whether arg is a struct without a name that embeds the constraint iface, or an interface that
@@ -6290,13 +6295,16 @@ func (v *Visitor) shapeWitnessBoundReceiver(selectorExpr *ast.SelectorExpr) stri
 }
 
 // shapeWitnessArity is the number of witness parameters a declaration adds to its C# arity: one per selected position
-// of a carrier and one per extra family (shapeWitnessDecl.extras), none otherwise.
+// of a carrier and one per extra family (shapeWitnessDecl.extras), and to a generic type one per array-dims companion
+// (arrayDimsTypes.go), which follows them.
 func shapeWitnessArity(object types.Object) int {
+	arity := arrayDimsTypeArity(object)
+
 	if decl := shapeWitnessDeclFor(object); decl != nil && decl.carrier {
-		return len(decl.tps) + shapeWitnessExtraCount(decl)
+		arity += len(decl.tps) + shapeWitnessExtraCount(decl)
 	}
 
-	return 0
+	return arity
 }
 
 // shapeWitnessArityDelta is how many C# type parameters a declaration has beyond its Go ones: its witness parameters,
@@ -6308,7 +6316,7 @@ func shapeWitnessArityDelta(object types.Object) int {
 	decl := shapeWitnessDeclFor(object)
 
 	if decl == nil {
-		return 0
+		return shapeWitnessArity(object)
 	}
 
 	delta := shapeWitnessArity(object)
@@ -6964,7 +6972,9 @@ func (v *Visitor) goTypeArgsAttr(identType types.Type) string {
 	typeParams := named.TypeParams()
 	witness := v.shapeWitnessDeclOfList(named, nil, typeParams)
 
-	if witness == nil {
+	carriesDims := arrayDimsTypeArity(named.Origin().Obj()) > 0
+
+	if witness == nil && !carriesDims {
 		return ""
 	}
 
@@ -6985,7 +6995,7 @@ func (v *Visitor) goTypeArgsAttr(identType types.Type) string {
 		typeParam := typeParams.At(i)
 		args[i] = strconv.Quote(csName(typeParam))
 
-		if witness.tps[i] == nil {
+		if witness == nil || witness.tps[i] == nil {
 			continue
 		}
 
@@ -7007,7 +7017,7 @@ func (v *Visitor) goTypeArgsAttr(identType types.Type) string {
 
 	// A CARRIER (a type whose own methods call T's) gains a witness type parameter after Go's own, which golib would
 	// otherwise print as an argument: `Funcs[*pod]` is `Funcs<ж<pod>, podжAgentΔshape>`.
-	if !erased && !witness.carrier {
+	if !erased && !carriesDims && !witness.carrier {
 		return ""
 	}
 

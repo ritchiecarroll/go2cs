@@ -847,11 +847,21 @@ public static partial class GoReflect
             if (pointer)
                 builder.Append('*');
 
-            builder.Append(goTypeArgumentName(args[index]));
+            // The length of an unnamed array argument is in the type's array-dims companion: `stack<array<nint>, ᴀ2>`.
+            int companion = System.Array.FindIndex(parameters, parameter => parameter.Name == parameterName + "ᴀ");
+
+            if (!pointer && companion >= 0 && companion < args.Length && dimsOfCompanion(args[companion]) is { Length: > 0 } dims)
+                builder.Append(goTypeArgumentName(args[index], dims));
+            else
+                builder.Append(goTypeArgumentName(args[index]));
         }
 
         return builder.ToString();
     }
+
+    // The dims that an array-dims companion names (IGoArrayDims): its public static property.
+    private static nint[]? dimsOfCompanion(Type companion) =>
+        typeof(IGoArrayDims).IsAssignableFrom(companion) ? companion.GetProperty(nameof(IGoArrayDims.Dims))?.GetValue(null) as nint[] : null;
 
     // Go qualifies the type ARGUMENTS of an instantiated type by IMPORT PATH, never by package
     // name — `B[internal/reflectlite_test.A]`, verified against the toolchain by reflectlite's
@@ -863,7 +873,7 @@ public static partial class GoReflect
     // self-referential CONSTRAINT PROXY is the one adapter that reaches a type argument: Go's
     // `lib.Ord2[*elem.Node]` is `lib.Ord2<lib.жLesser<elem.Node>>`. Nested in its package class, the
     // proxy has a package path of its own, so it is unwrapped before the path is read.
-    private static string goTypeArgumentName(Type t)
+    private static string goTypeArgumentName(Type t, nint[]? dims = null)
     {
         if (TryAdapterWrappedType(t, out Type? wrapped, out bool pointerSourced) && pointerSourced)
             return "*" + goTypeArgumentName(wrapped);
@@ -881,7 +891,7 @@ public static partial class GoReflect
 
             try
             {
-                return GoTypeName(t);
+                return dims is null ? GoTypeName(t) : GoTypeName(t, dims);
             }
             finally
             {
