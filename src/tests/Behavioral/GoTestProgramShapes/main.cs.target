@@ -78,7 +78,7 @@ internal partial struct fields_typeᴛ1<T> /*dyn*/ {
 
 internal static @string fields<T>(any x) {
     switch (x.type()) {
-    case {} Δv when Δv._<T>(out var v): {
+    case {} Δv when Δv._<T>(out var v, []): {
         v = v.ΔCopy();
         return fmt.Sprint("T ", (v).OrTypedNilOf());
     }

@@ -134,7 +134,7 @@ public static partial class builtin
             target = valueAdapter.Value;
 
         // A channel of a type that reflect built over a defined interface type (TryTypeAssert).
-        if (target is NamedTypeValue { Value: T } named)
+        if (target is NamedTypeValue { Value: T, Refuted: null } named)
             throw named.Undecided();
 
         if (target is T channel)

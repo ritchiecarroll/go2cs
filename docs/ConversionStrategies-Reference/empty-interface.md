@@ -15,9 +15,19 @@ stores a value and reads the method set by that one.
 
 A type that reflection builds over the carrier, `reflect.SliceOf(field.Type)`, keeps the name as well: it is `[]main.I`, and
 not `[]interface {}`. Its value is the `slice<object>` that any `[]I` is, so in an interface golib's `NamedTypeValue` holds the
-two together, and `%T`, `reflect.TypeOf` and `==` read the type there. `x.([]I)` and `x.([]any)` are one assertion in C#, and
-on such a value the assertion panics, because it cannot tell which one is asked. A type switch label that names
-the carrier inside, `case []I:`, is emitted as that assertion, in the guard form, so that it is refused and not passed by.
+two together, and `%T`, `reflect.TypeOf` and `==` read the type there. `x.([]I)` and `x.([]any)` name one C# type, so an
+assertion to a type with the carrier inside states it, and golib compares that with the value's:
+
+| Go | emitted | on a value that reflection built |
+|---|---|---|
+| `x.([]I)`, `case []I:` | `x.AsGoType(typeof(slice<Iᴅ>))._<slice<I>>(ᐧ)` | answered as in Go |
+| `x.([]any)`, `case []any:` | `x._<slice<any>>(ᐧ)`, as before | answered as in Go |
+| `x.(T)` and `x.([]T)` in generic code | `x._<T>(ᐧ, [])`, since `T` may be either | panics, and names the type |
+| `x.(chan any)` | `x._ᶜʰ<channel<any>>(ᐧ, GoChanDir.Both)`, as before | panics, and names the type |
+
+Every other value is asserted as before. A package that go2cs 1.26.12.1 or an earlier release converted, and that was compiled
+then, writes the second form for `x.([]I)` too. It binds golib's overloads without the last, defaulted parameter, and they
+panic as generic code does.
 
 <!-- source: src/tests/Behavioral/NamedEmptyInterface/main.go:9, 13, 17 -->
 ```go

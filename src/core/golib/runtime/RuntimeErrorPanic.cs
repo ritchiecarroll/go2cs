@@ -992,6 +992,9 @@ namespace go.golib;
         }
 
         Type? concrete = target switch { NilFuncValue nilFunc => nilFunc.Type, NamedTypeValue named => named.Type, _ => target?.GetType() };
+
+        // The Go type that the assertion names, where the managed one is only what stores it.
+        asserted = (target as NamedTypeValue)?.Refuted ?? asserted;
         string assertedName = GoReflect.GoTypeName(asserted, dims);
 
         if (asserted.IsInterface || asserted == typeof(object))

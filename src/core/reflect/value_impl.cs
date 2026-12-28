@@ -359,7 +359,7 @@ public static (T, bool) TypeAssert<T>(Value v) {
     if (v.kind() != Interface && typeof(T) != typeof(object)) {
         if (!typeof(T).IsInterface) {
             if (v.typ_ != nil && GoReflect.IsBuiltOverCarrier(v.typ_.Value.sysType)) {
-                return valueInterface(v, false)._<T>(ᐧ);
+                return valueInterface(v, false)._<T>(ᐧ, []);
             }
             if (v.addrBox is ж<T> box) {
                 return (box.Value, true);
@@ -372,7 +372,7 @@ public static (T, bool) TypeAssert<T>(Value v) {
             return (default!, false);
         }
     }
-    return valueInterface(v, false)._<T>(ᐧ);
+    return valueInterface(v, false)._<T>(ᐧ, []);
 }
 
 // packInterfaceValue is the bridge's packEface: it builds the interface value for v, and Go's

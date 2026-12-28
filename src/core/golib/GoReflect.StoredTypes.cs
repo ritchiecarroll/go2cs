@@ -66,6 +66,9 @@ public static partial class GoReflect
     // Whether any value was stored under a carrier's type so far. Most programs never do, and they ask no more than this.
     private static bool s_carriersInUse;
 
+    /// <summary>Whether a type that names a descriptor carrier was built: until then no value is a <see cref="NamedTypeValue"/>.</summary>
+    internal static bool CarriersInUse => s_carriersInUse;
+
     /// <summary>
     /// Whether <paramref name="t"/> is a type that reflect built over a descriptor carrier, <c>slice&lt;Any&#x1D05;&gt;</c>: it names
     /// <c>[]main.Any</c>, and its values are stored as <see cref="StoredTypeOf"/> says. The carrier itself is not one: a value

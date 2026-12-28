@@ -194,10 +194,9 @@ public static partial class builtin
         // A value of a type that reflect built over a defined interface type (TryTypeAssert).
         if (target is NamedTypeValue named)
         {
-            if (SizedAssert(named.Value, keyDims, dims, out value))
-                throw named.Undecided();
+            value = default!;
 
-            return false;
+            return named.Refuted is null && SizedAssert(named.Value, keyDims, dims, out value) ? throw named.Undecided() : false;
         }
 
         // An array no site sized (a receive from a closed `chan [3]int`, the T of a generic body) has no length to

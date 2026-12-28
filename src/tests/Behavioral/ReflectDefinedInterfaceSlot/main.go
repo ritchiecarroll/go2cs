@@ -218,10 +218,28 @@ func built(t reflect.Type, v reflect.Value) {
 	}
 }
 
-// asserted asks for the type itself. x.([]Any) and x.([]any) are one assertion in the converted program, which cannot tell
-// the two apart: it has to refuse by name, and never to give the other one's answer.
+type Other interface{}
+
+func is[T any](x any) bool { _, ok := x.(T); return ok }
+
+func isSlice[T any](x any) bool { _, ok := x.([]T); return ok }
+
+func inSwitch[T any](x any) bool {
+	switch x.(type) {
+	case []T:
+		return true
+	}
+	return false
+}
+
+// asserted asks for the type itself. []Any and []any are one C# type, so the converted program states which one it asks for.
+// It cannot where a type parameter is one or the other, nor for a channel: there it has to refuse by name, and never to
+// give the other one's answer.
 func asserted(t, named reflect.Type) {
 	ask := func(what string, want bool, f func() bool) {
+		try(what, func() any { return f() })
+	}
+	undecided := func(what string, want bool, f func() bool) {
 		defer func() {
 			if r := recover(); r != nil && !strings.Contains(fmt.Sprint(r), "does not tell the two apart") {
 				fmt.Println(" ", what, "PANIC", r)
@@ -236,13 +254,13 @@ func asserted(t, named reflect.Type) {
 	f := reflect.Zero(reflect.FuncOf([]reflect.Type{t}, nil, false))
 	ask("[]any", false, func() bool { _, ok := s.Interface().([]any); return ok })
 	ask("[]Any", true, func() bool { _, ok := s.Interface().([]Any); return ok })
-	ask("TypeAssert", false, func() bool { _, ok := reflect.TypeAssert[[]any](s); return ok })
+	undecided("TypeAssert", false, func() bool { _, ok := reflect.TypeAssert[[]any](s); return ok })
 	ask("map any", false, func() bool { _, ok := m.Interface().(map[string]any); return ok })
 	ask("map Any", true, func() bool { _, ok := m.Interface().(map[string]Any); return ok })
 	ask("[2]any", false, func() bool { _, ok := a.Interface().([2]any); return ok })
 	ask("[2]Any", true, func() bool { _, ok := a.Interface().([2]Any); return ok })
 	ask("[3]Any", false, func() bool { _, ok := a.Interface().([3]Any); return ok })
-	ask("chan any", false, func() bool { _, ok := c.Interface().(chan any); return ok })
+	undecided("chan any", false, func() bool { _, ok := c.Interface().(chan any); return ok })
 	ask("chan Any", true, func() bool { _, ok := c.Interface().(chan Any); return ok })
 	ask("func any", false, func() bool { _, ok := f.Interface().(func(any)); return ok })
 	ask("func Any", true, func() bool { _, ok := f.Interface().(func(Any)); return ok })
@@ -250,7 +268,34 @@ func asserted(t, named reflect.Type) {
 	ask("*Any", true, func() bool { _, ok := reflect.New(t).Interface().(*Any); return ok })
 	ask("*[]any", false, func() bool { _, ok := reflect.New(s.Type()).Interface().(*[]any); return ok })
 	ask("[]Namer", false, func() bool { _, ok := reflect.Zero(reflect.SliceOf(named)).Interface().([]Namer); return ok })
-	ask("== []any", false, func() bool { return a.Interface() == any([2]any{}) })
+	undecided("== []any", false, func() bool { return a.Interface() == any([2]any{}) })
+	ask("[]Other", false, func() bool { _, ok := s.Interface().([]Other); return ok })
+	ask("*[2]any", false, func() bool { _, ok := reflect.New(a.Type()).Interface().(*[2]any); return ok })
+	ask("*[2]Any", true, func() bool { _, ok := reflect.New(a.Type()).Interface().(*[2]Any); return ok })
+	ask("must any", false, func() bool { return s.Interface().([]any) == nil })
+	ask("must Other", false, func() bool { return s.Interface().([]Other) == nil })
+	ask("must func", false, func() bool { return f.Interface().(func(any)) == nil })
+	ask("must Any", true, func() bool { return len(s.Interface().([]Any)) == 1 })
+	sized := reflect.MakeFunc(reflect.FuncOf([]reflect.Type{a.Type()}, nil, false), func([]reflect.Value) []reflect.Value { return nil })
+	ask("func [2]any", false, func() bool { _, ok := sized.Interface().(func([2]any)); return ok })
+	ask("func [2]Any", true, func() bool { _, ok := sized.Interface().(func([2]Any)); return ok })
+	undecided("generic any", false, func() bool { return is[[]any](s.Interface()) })
+	undecided("generic Any", true, func() bool { return is[[]Any](s.Interface()) })
+	undecided("generic func", false, func() bool { return is[func(any)](f.Interface()) })
+	undecided("generic slice", false, func() bool { return isSlice[any](s.Interface()) })
+	undecided("generic switch", false, func() bool { return inSwitch[any](s.Interface()) })
+	ask("generic int", false, func() bool {
+		return is[int](s.Interface()) || isSlice[int](s.Interface()) || inSwitch[int](s.Interface())
+	})
+	ask("switch both", true, func() bool {
+		switch s.Interface().(type) {
+		case []any, []Other:
+			return false
+		case []Any:
+			return true
+		}
+		return false
+	})
 	ask("switch", true, func() bool {
 		switch x := s.Interface().(type) {
 		case int:
@@ -285,7 +330,6 @@ func asserted(t, named reflect.Type) {
 		}
 		return false
 	})
-	fmt.Println("asserted")
 }
 
 // declared asserts values of types that the program writes itself. Nothing is refused.
