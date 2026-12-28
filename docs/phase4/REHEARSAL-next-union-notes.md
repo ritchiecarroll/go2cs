@@ -1,6 +1,6 @@
 # Notes of the rehearsal of the union after 1.26.12.2
 
-Branch claude/c1-next-union-rehearsal, tip f653b35e12. In merge order: which seats meet, where, what is right. Kept by C1; the real union is COORD's.
+Branch claude/c1-next-union-rehearsal, tip 5fc18eb4a1. In merge order: which seats meet, where, what is right. Kept by C1; the real union is COORD's.
 
 # THE REAL UNION MAY NOT GO WITHOUT (as of 28 Dec 15:25)
 | in the union | what is wrong | cure |
@@ -344,3 +344,8 @@ Each ends with exit 0 and converts all its packages, with both. Versions: client
 - J568 is not ready: a guard of golib (two static tables per type in GoArrayShape`2); C3 moves them.
 - P1 6e27e20590 (fixes 50, 147, 150) at dab335f637: source-generators.md, two line numbers; then ParameterizedInterfaceAdapters/lib gets J542's mark on one forwarder (the converter writes it; mark-forwarders.py does too). 240 rows on generics, witnesses and adapters convert as committed.
 - COORD 21:34: larger groups, one round of checks, rows on the hosted machines at the commit I name.
+- Group 22's own run stopped (load 32 on 4 cores); its commit is in group 23, and its rows run hosted. Done of it: GenTests 1,373, integrity.
+- Group 23 goes on, one round for all (COORD 21:59, 22:01, the cut for 1.26.12.3): R dd9f657cae (J534; KnownIssues, prometheus: R's text, which has the cure), C5 8290a7f8c8 (J569, fixes 243) clean, C2 8c19050663 (J454, fixes 194 and 215, 208's half): TypeGenerator.cs, P1's 6e27e20590 and C2 both write the shells' where clauses from the symbols; C2's ShellConstraints stays, it keeps the text of a constraint that does not resolve; P1's inline form goes. H 5dc25cbe08 clean, R 8d03ee4afd (J556) clean, P4 f955cc06d5 (J554) cherry-picked (0bd622994d).
+- Master 32d72cd88a: KnownIssues, weak pointers: our Fix AND master's paragraph (Value later than in Go), both comment blocks. Limitations.md: master renamed the headings; on assembly in a module ours stays.
+- All 1,873 rows convert as committed at 0bd622994d, the 22 Windows rows with GOOS=windows. Own tests: bigmod 79, crypto/rsa 590, math/big 249, fips140/rsa 123; golib subset 1,070.
+- Tip 5fc18eb4a1 = group 23. STILL TO COME for the cut: J568 (C3 cea2c9d4d6), P6's one rule, C5 61dafd1256, R bd05469e70 (106), R eda0136ebe (J549), C4's J560 with 148, J557 with J559, G's map cure.
