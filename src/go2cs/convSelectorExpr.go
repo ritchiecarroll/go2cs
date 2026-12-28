@@ -200,6 +200,13 @@ func fieldCollidesWithTypeParam(goFieldName string, owner types.Type) bool {
 		return false
 	}
 
+	// `struct{ V T }` and `struct{ V V }` are one lift, whichever declares it, so the field takes one name for both.
+	if _, unnamed := types.Unalias(owner).(*types.Struct); unnamed {
+		if lift, _ := genericStructLiftOf(structType); lift != nil {
+			return slices.ContainsFunc(genericStructLiftParamNames(lift), collides)
+		}
+	}
+
 	// A field's ORIGIN is its declaration's: an instantiated copy of a lifted struct (`entries[string, int]`'s result,
 	// `struct{ K string; V int }`, emitted `entries_R0<@string, nint>`) carries no type parameter of its own, and the
 	// declaration it names still binds K and V. liftCapturedTypeParams is the walk the lifted declaration's own list

@@ -43,6 +43,15 @@ public class LiftedAliasAccessibilityTests
                     public int FfContext;
                     public t__WIDL_name_00000003ᴛ1 Fu;
                 }
+
+                [GoType] partial struct Δtypeᴛ2<K, V> {
+                    public K Key;
+                    public V Val;
+                }
+
+                [GoType] partial struct Δsock<K> {
+                    public K Key;
+                }
             }
         }
         """;
@@ -101,5 +110,16 @@ public class LiftedAliasAccessibilityTests
 
         StringAssert.Contains(GeneratedFor(sources, "t__WIDL_name_00000003ᴛ1"), "internal partial struct t__WIDL_name_00000003ᴛ1");
         Assert.IsTrue(errors.Any(error => error.Contains("CS0052") || error.Contains("CS0050")), "a bare lift under a public field must be an accessibility error");
+    }
+
+    // The struct of `type Pair[K comparable, V any] *struct{ Key K; Val V }` has no Go name: it is public, as the converter
+    // records it, and with type parameters too. A renamed Go type keeps the rule of its name.
+    [TestMethod]
+    public void ANamelessLiftWithTypeParametersIsPublic()
+    {
+        (Dictionary<string, string> sources, _) = RunTypeGenerator("public ");
+
+        StringAssert.Contains(sources.Single(source => source.Key.Contains(".Δtypeᴛ2")).Value, "public partial struct Δtypeᴛ2<K, V>");
+        StringAssert.Contains(sources.Single(source => source.Key.Contains(".Δsock")).Value, "internal partial struct Δsock<K>");
     }
 }

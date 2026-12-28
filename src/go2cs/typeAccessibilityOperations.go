@@ -843,6 +843,16 @@ func collectPublicizedTypes(pkg *types.Package, fset *token.FileSet) {
 				}
 			}
 
+			// The unnamed struct of a POINTER type lifts as a public Δtype (generatedTypeScope), whatever the pointer
+			// type's own name: `type chain *struct{ Next *chain }` has a public Next.
+			if pointer, ok := obj.Type().Underlying().(*types.Pointer); ok {
+				visitTypesIn(pointer, func(t types.Type) {
+					if structType, ok := t.(*types.Struct); ok {
+						collectUnexportedNamedTypes(structType, pkg)
+					}
+				})
+			}
+
 			structType, ok := obj.Type().Underlying().(*types.Struct)
 
 			if !ok {
