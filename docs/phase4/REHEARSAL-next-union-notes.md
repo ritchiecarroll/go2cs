@@ -10,7 +10,8 @@ Branch claude/c1-next-union-rehearsal, tip e33e38ccbf. In merge order: which sea
 | P5 7c89a5f297 (76) | a statement that is a long chain of calls never ends (bsoncodec, J529) | the commit "a chain of calls is ordered once for each link" on the rehearsal, C1 |
 | C4 810da56eee (141) | two rare forms fail later than the old refusal, loud | C4, commit on top |
 | P6 abf3d9eda8 (100, 120) | &o == &o.Rows[0].A is false for a struct in an array in a struct, silent | P6, on the newest tip |
-| 155 in P2 2c7e93ebc2/35a7529ae6 | needs J524 (weak pointers) | J524 |
+| 155 in P2 2c7e93ebc2/35a7529ae6 | needs J524 (weak pointers) | P2 2d23aeff93, after COORD's word |
+| unique/canonmap_impl.cs (C3, 27 Dec) | the package unique is red on the union: a nil interface as a key, five results (P2) | C3 |
 
 # REAL MODULES, one run each, linux x64, a box with other work: read the times as "not slower", not as a speed
 | module | packages | union 4f5a66b5e1, all / slowest package | 1.26.12.2, all / slowest package | functions with no body (GO2CS2012), union / 1.26.12.2 | structs kept from the inline layout (GO2CS2009), union / 1.26.12.2 |
@@ -168,3 +169,6 @@ Each ends with exit 0 and converts all its packages, with both. Versions: client
 - P5 5677e0d054 (J517): Windows rows with -platforms windows/amd64. WindowsSyscallFloatReturn with 76: the other values first, each address in the argument list, KeepAlive after the call. UintptrEscapesArguments: inline layout.
 - P5 891ec4b011 (J518) cures again what J473 (P5 8ee6cb3a3f) cured. ж.StandardBox.cs ValueSlot: pinnable slot first, then the nil pointer through nilPointerSlot(). ж.cs and the two tests: ours. KnownIssues: only J518's entry (#219), the link "the next entry" to J473's goes to it, guard NilPointerPanic slots.go named there.
 - C2 53587363d0 (44, 51): citations only (six documents); its two entries go to the older section. Rows ConstantFidelity, MakeSlicePanicRange, MapIndexShiftCount, MinIntDivide unchanged by the union.
+- C2 53587363d0 is in. WAITING for COORD's word (28 Dec 10:54): P2 2d23aeff93 (J524, with 155), C2 52603eb079 (J522), C2 b5db9ba020 (J528), C4 ead731a11a (73) and 0d3a47d999 (two notes on 141), G fff9591d26 (J519), P5 5aeb8a376d (76).
+- Calls in the pointer arguments of a //go:uintptrescapes function: no cure (COORD); P5 writes a sentence with 76.
+- WindowsForeignStructFields equal on Windows at de834631e5 (COORD).
