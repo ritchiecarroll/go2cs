@@ -4217,15 +4217,18 @@ A type that `reflect` builds over such a field's type, `reflect.SliceOf(field.Ty
 `PointerTo` or `StructOf`, is right and has the name. An assertion and a type switch on a value of it answer as in Go, but
 where the program cannot know which of the two types is asked for, they panic:
 `go2cs: a value of type []main.Any met the type []interface {}, and the converted program does not tell the two apart`. That is
-so in generic code (`x.(T)`, `x.([]T)`), in `reflect.TypeAssert`, for `x.(chan any)`, for a comparison with `==`, and in a
+so in generic code (`x.(T)`, `x.([]T)`; one that calls `reflect.TypeFor[T]()` takes a value of its own type), in `reflect.TypeAssert`, for `x.(chan any)`, for a comparison with `==`, and in a
 package that go2cs 1.26.12.1 or earlier converted and compiled. C# source that such a release converted, compiled again with a
 newer golib, answers false to `x.([]Any)` on such a value, as it did. `ConvertibleTo` from its `*main.Any` to `*interface {}` is false, where Go
-says true.
+says true. A field `P *Any` or `S []Any` does not take such a value either: `v.Field(i).Set(reflect.New(anyType))` panics with
+`value of type *main.Any is not assignable to type *interface {}`.
 
 **Cause.** go2cs keeps such a variable as the interface itself, a plain C# `object` or `io.Reader`, so `[]Any` and `[]any` are one
 C# type. Only the struct field remembers the name.
 
-**Workaround.** Read a built value through `reflect`, or declare the element as a struct with one field.
+**Workaround.** Read a built value through `reflect`, or declare the element as a struct with one field. To fill a field `P *Any`,
+make the value from the field's own `Value`, `reflect.New(v.Field(i).Type().Elem())`, and `reflect.MakeSlice(v.Field(i).Type(), n, n)`
+for `S []Any`.
 
 Tracked in [#151](https://github.com/ritchiecarroll/go2cs/issues/151).
 <!-- 2026-12-27 (G, claude/g-i98-built-types; COORD's J474, from the reviewer's reading of 38f8d9099f): measured on windows/amd64 beside go run

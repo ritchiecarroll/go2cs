@@ -2,8 +2,9 @@
 // `type Rd2 Rd`, a chain of two, one over error, and the same from another package. The converter writes such a type as an
 // alias of the interface and describes it by a carrier that no value is ever of. reflect.New, Zero, MakeSlice, MakeMap,
 // MakeChan, MakeFunc, ArrayOf and Convert took the carrier for the type of the storage, so reflect.New(field.Type) refused
-// every value, and the type's method set was empty. Each value also keeps the type's own name. A pointer or container over
-// such a type that reflect made is refused by name where the program states no type (Known issues, ReflectDefinedInterfaceSlot).
+// every value, and the type's method set was empty. Each value also keeps the type's own name. Generic code
+// that reads reflect.TypeFor[T]() gets back the pointer it made, `p.Interface().(*T)`. A field `P *Any` does not take one (Known
+// issues), so that is not here.
 package main
 
 import (
@@ -137,9 +138,50 @@ func composites() {
 		reflect.ValueOf(&r).Elem().Field(12).Set(f)
 		fmt.Println(r.F(nil).Read())
 	})
+	try("ptr", func() {
+		p := reflect.New(at)
+		p.Elem().Set(reflect.ValueOf(4))
+		q := p.Interface().(*Any)
+		fmt.Println(*q)
+		*q = "through"
+		fmt.Println(p.Elem())
+	})
 }
 
 func typeOf[T any]() reflect.Type { return reflect.TypeFor[T]() }
+
+func set[T any](v any) {
+	try("set", func() {
+		p := reflect.New(reflect.TypeFor[T]())
+		p.Elem().Set(reflect.ValueOf(v))
+		fmt.Println(*p.Interface().(*T))
+	})
+}
+
+// kind says which type over T a value is of.
+func kind[T any](v any) string {
+	_ = reflect.TypeFor[T]()
+	if _, ok := v.(map[string]T); ok {
+		return "map"
+	}
+	switch v := v.(type) {
+	case *T:
+		return fmt.Sprint("pointer ", *v)
+	case []T:
+		return fmt.Sprint("slice ", len(v))
+	case func(T) T:
+		return fmt.Sprint("func ", v == nil)
+	}
+	return "other"
+}
+
+func kinds() {
+	at := reflect.TypeFor[rec]().Field(0).Type
+	fmt.Println(kind[Any](reflect.New(at).Interface()), kind[Any](reflect.MakeSlice(reflect.SliceOf(at), 2, 2).Interface()),
+		kind[Any](reflect.MakeMap(reflect.MapOf(reflect.TypeFor[string](), at)).Interface()),
+		kind[Any](reflect.Zero(reflect.FuncOf([]reflect.Type{at}, []reflect.Type{at}, false)).Interface()),
+		kind[int](reflect.New(at).Interface()), kind[int](new(int)), kind[Rd2]([]Rd2{nil}))
+}
 
 // fill stores in every field of a struct the way a decoder does.
 func fill() {
@@ -169,4 +211,9 @@ func main() {
 	composites()
 	fill()
 	fmt.Println(typeOf[Any](), typeOf[Rd2](), typeOf[lib.Any]())
+	set[Any](1)
+	set[Rd2](file{"generic"})
+	set[Rd2](1)
+	set[lib.Any]("lib")
+	kinds()
 }

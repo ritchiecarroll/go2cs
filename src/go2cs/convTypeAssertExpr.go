@@ -170,6 +170,10 @@ func (v *Visitor) convTypeAssertExpr(typeAssertExpr *ast.TypeAssertExpr) string 
 // `x.AsGoType(typeof(slice<Anyᴅ>))._<slice<Any>>(ᐧ)`. In generic code the type argument decides, which the C# type does not
 // carry: undecided, and golib refuses such a value by name. With neither, the C# type says it all.
 //
+// A function that reads reflect.TypeFor[T]() has the name of T in a companion parameter (descriptorCompanion.go), so there
+// x.(*T) is `x.IfGoType(typeof(ж<Tᴺ>))._<ж<T>>([])`. That says yes and never no: for T = []Any the companion is slice<object>,
+// which does not name Any, so a value of another type stays undecided.
+//
 // Only an empty interface holds a value of an unnamed type, which has no methods.
 func (v *Visitor) assertedGoType(t types.Type, source types.Type) (statement string, undecided bool) {
 	if isIface, isEmpty := isInterface(source); isIface && !isEmpty {
@@ -180,8 +184,16 @@ func (v *Visitor) assertedGoType(t types.Type, source types.Type) (statement str
 		return "", false
 	}
 
-	if admitsUnnamedComposite(t) || holdsInner(t, isTypeParamType) {
+	if admitsUnnamedComposite(t) {
 		return "", true
+	}
+
+	if holdsInner(t, isTypeParamType) {
+		if holdsInner(t, v.hasDescriptorCompanion) {
+			statement = fmt.Sprintf("IfGoType(typeof(%s))", v.carrierTypeName(t))
+		}
+
+		return statement, true
 	}
 
 	// The forms that state lengths or directions are golib's undecided ones, so there an interface of any kind is stated.
@@ -197,13 +209,23 @@ func (v *Visitor) assertedGoType(t types.Type, source types.Type) (statement str
 	return fmt.Sprintf("AsGoType(typeof(%s))", v.carrierTypeName(t)), false
 }
 
-// carrierTypeName renders t with the descriptor carrier of each defined interface type in it: slice<Anyᴅ> for []Any.
-// The carrier is no Go type, so a placeholder of the package under conversion stands for it while t is rendered.
+// hasDescriptorCompanion reports whether t is a type parameter of the function being written whose Go name it is given.
+func (v *Visitor) hasDescriptorCompanion(t types.Type) bool {
+	param, ok := types.Unalias(t).(*types.TypeParam)
+	return ok && v.currentFuncCompanionNames[param] != ""
+}
+
+// carrierTypeName renders t with the descriptor carrier of each defined interface type in it, slice<Anyᴅ> for []Any, and the
+// companion of each type parameter that has one, slice<Tᴺ> for []T. The carrier is no Go type, so a placeholder of the package under conversion stands for it while t is rendered.
 func (v *Visitor) carrierTypeName(t types.Type) string {
 	var placeholders []string
 
 	named := substituteInner(t, func(inner types.Type) types.Type {
 		carrier := v.descriptorCarrierFor(types.Unalias(inner))
+
+		if v.hasDescriptorCompanion(inner) {
+			carrier = v.currentFuncCompanionNames[types.Unalias(inner).(*types.TypeParam)]
+		}
 
 		if carrier == "" {
 			return nil

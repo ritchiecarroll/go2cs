@@ -92,6 +92,10 @@ namespace go.golib;
         return new NamedTypeValue(stored, type, GoReflect.GoTypeName(type) == GoReflect.GoTypeName(named) ? null : named);
     }
 
+    /// <summary>The stored value where it is of the Go type <paramref name="named"/>, and <paramref name="target"/> itself where not.</summary>
+    internal static object? OperandOf(object? target, Type named) =>
+        Operand(target, named) is var operand and not NamedTypeValue ? operand : target;
+
     /// <summary><see cref="Operand"/> for an assertion to <typeparamref name="T"/> that names no other type.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static object? Stated<T>(object? target) =>

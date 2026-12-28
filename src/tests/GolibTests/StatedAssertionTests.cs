@@ -103,6 +103,28 @@ namespace GolibTests
             Assert.IsFalse(Func._ᶠ<Action<int>>(true, "").Item2);
         }
 
+        // `x.IfGoType(typeof(slice<Tᴺ>))._<slice<T>>(ᐧ, [])`: generic code that is given the name of T. A yes is certain. A no is
+        // not, since the name given for []Any is slice<object>.
+        [TestMethod]
+        public void GenericCodeThatHasTheNameSaysYesOrRefuses()
+        {
+            Assert.IsTrue(Slice.IfGoType(typeof(slice<stated_package.Anyᴅ>))._<slice<object>>(true, []).Item2);
+            Assert.AreEqual(1, (int)Slice.IfGoType(typeof(slice<stated_package.Anyᴅ>))._<slice<object>>([])[0]);
+            Assert.IsTrue(Func.IfGoType(typeof(Action<stated_package.Anyᴅ>))._ᶠ<Action<object>>(true, "").Item2);
+            Assert.IsTrue(NilFunc.IfGoType(typeof(Action<stated_package.Anyᴅ>))._ᶠ<Action<object>>(out Action<object>? nil, ""));
+            Assert.IsNull(nil);
+
+            Refuses(() => Slice.IfGoType(typeof(slice<stated_package.Otherᴅ>))._<slice<object>>(true, []));
+            Refuses(() => Slice.IfGoType(typeof(slice<object>))._<slice<object>>(true, []));
+            Refuses(() => Slice.IfGoType(typeof(slice<go.nested.stated_package.Anyᴅ>))._<slice<object>>(true, []));
+            Refuses(() => NilFunc.IfGoType(typeof(Action<stated_package.Otherᴅ>))._ᶠ<Action<object>>(true, ""));
+
+            Assert.IsFalse(Slice.IfGoType(typeof(slice<int>))._<slice<int>>(true, []).Item2);
+            object plain = new slice<object>([1]);
+            Assert.AreSame(plain, plain.IfGoType(typeof(slice<stated_package.Anyᴅ>)));
+            Assert.IsNull(((object?)null)!.IfGoType(typeof(slice<stated_package.Anyᴅ>)));
+        }
+
         // Two packages may both be `package stated` with a type Any. By their names the two are one, so the answer is not known,
         // and it stays so through the assertion that follows, whose C# type says []any.
         [TestMethod]
