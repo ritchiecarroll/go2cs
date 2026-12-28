@@ -272,14 +272,15 @@ partial class runtime_package
         StackFrame[] frames = crashExtendedSite(panic, thrown) ??
             (crashTail(panic, thrown, stack, caughtAbove) is { } below ? [.. stack.GetFrames(), .. below] : stack.GetFrames());
 
+        // The program's own C# frames print too, here and nowhere else (J564; see hostFrameName).
         if (prefix is not null)
         {
-            prefix.AddRange(collectGoFrames(frames, panic));
+            prefix.AddRange(collectGoFrames(frames, panic, host: true));
             printGoFrames(trace, prefix);
         }
         else
         {
-            appendGoFrames(trace, frames, panic);
+            printGoFrames(trace, collectGoFrames(frames, panic, host: true));
         }
 
         if (crashing is not null)
@@ -384,7 +385,7 @@ partial class runtime_package
             if (spliceableSite(link) is not { } accepted)
                 return null;
 
-            prefix.AddRange(collectGoFrames(accepted.site, link));
+            prefix.AddRange(collectGoFrames(accepted.site, link, host: true));
 
             // The link ends at the Run, so the Run is the last of its raw frames: the call whose place the line names.
             prefix.Add(("panic", rootFrameFile("runtime/panic.go"), GopanicCallsDeferredLine, false,
@@ -2500,7 +2501,8 @@ partial class runtime_package
     // frame's IL offset can fall short of its call (see goCallOffset), and is moved to it.
     // asCallers positions each frame as runtime.Callers does for the same stack: every frame but one that faulted is at the
     // call it made, which the frame above it names; above is the frame above the first of them.
-    private static List<(string name, string file, int line, bool inlined, int offset)> collectGoFrames(IEnumerable<StackFrame> frames, PanicException? site, bool atCalls = false, bool asCallers = false, StackFrame? above = null)
+    // host keeps the frames of the program's own C# as well (hostFrameName), which only the crash traceback asks for.
+    private static List<(string name, string file, int line, bool inlined, int offset)> collectGoFrames(IEnumerable<StackFrame> frames, PanicException? site, bool atCalls = false, bool asCallers = false, StackFrame? above = null, bool host = false)
     {
         System.Reflection.MethodBase? callee = above?.GetMethod();
         List<(string name, string file, int line, bool inlined, int offset)> printed = [];
@@ -2529,7 +2531,17 @@ partial class runtime_package
 
             // A [StackTraceHidden] linkname forwarder has no Go frame (isGoSourceFrame skips it for
             // Callers by the same predicate), and StackTrace.GetFrames() still returns it.
-            if (method is null || method.IsDefined(typeof(System.Diagnostics.StackTraceHiddenAttribute), inherit: false))
+            if (method is null)
+            {
+                // Native AOT keeps no method for a frame nothing reflects on, which the program's own C# is; the stack
+                // trace data still names it, and there is no IL to find a line by.
+                if (host && hostFrameName(frame) is { } named)
+                    printed.Add((named, string.Empty, 0, true, 0));
+
+                continue;
+            }
+
+            if (method.IsDefined(typeof(System.Diagnostics.StackTraceHiddenAttribute), inherit: false))
                 continue;
 
             bool calledGoBelow = calledGo;
@@ -2550,7 +2562,16 @@ partial class runtime_package
             else
             {
                 if (stackRootOf(method) is GoStackRootAttribute root)
+                {
                     printed.Add((root.Function, rootFrameFile(root.File), root.Line, false, frame.GetNativeOffset()));
+                }
+                else if (host && hostFrameName(method) is { } named)
+                {
+                    // The C# file and line, as .NET's own trace reads them: the last sequence point at or before the
+                    // frame's IL offset. No symbols, or no IL offset (Native AOT), and the name stands alone.
+                    (string? csFile, int csLine) = frame.GetILOffset() is >= 0 and int ilOffset ? methodSourcePosition(method, ilOffset) : (null, 0);
+                    printed.Add((named, csFile ?? string.Empty, csFile is null ? 0 : csLine, true, 0));
+                }
 
                 continue;
             }
@@ -5131,6 +5152,82 @@ partial class runtime_package
 
     private static GoStackRootAttribute? stackRootOf(System.Reflection.MethodBase method) =>
         s_stackRoots.GetOrAdd(method, static m => (GoStackRootAttribute?)Attribute.GetCustomAttribute(m, typeof(GoStackRootAttribute), inherit: false));
+
+    // THE PROGRAM'S OWN C# IN A CRASH (J564). A C# program that calls converted Go has frames of its own on the stack
+    // of a panic nobody recovered: the method that indexed a slice out of range, the lambda Go called back, the callers
+    // of the Go function that panicked. Go's traceback has no name for them and printed none, so the report said what
+    // went wrong and not where. The crash traceback prints such a frame in the form Go gives a frame whose arguments it
+    // cannot show, `Namespace.Type.Method(...)`, with the C# file and line beneath where the symbols have them, and
+    // no ` +0x` offset.
+    //
+    // WHICH FRAMES. One whose outermost type is in no namespace go2cs writes into (`go`, where every converted package,
+    // its hand-written files, the test host and golib are, and `go2cs`), is not .NET's (`System`, `Microsoft`,
+    // `Internal`, by namespace or by assembly), is not a type the C# compiler made at the top level (`<Module>`,
+    // `<PrivateImplementationDetails>`) and is not written by go2cs-gen. A converted Go program has no such frame,
+    // so its report is what it was, to the byte. runtime.Callers, runtime.Stack and the fatal report do not ask.
+    //
+    // The name is .NET's own for the method, a lambda's and a constructor's included: the reader is a C# developer.
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<System.Reflection.MethodBase, string?> s_hostFrameNames = new();
+
+    private static string? hostFrameName(System.Reflection.MethodBase method) =>
+        s_hostFrameNames.GetOrAdd(method, static m =>
+        {
+            if (m.DeclaringType is not { } declaring || isGeneratedByGo2cs(m) || isGeneratedByGo2cs(declaring))
+                return null;
+
+            string scope = declaring.Name;
+            Type outermost = declaring;
+
+            while (outermost.DeclaringType is { } outer)
+            {
+                scope = $"{outer.Name}.{scope}";
+                outermost = outer;
+            }
+
+            if (!string.IsNullOrEmpty(outermost.Namespace))
+                scope = $"{outermost.Namespace}.{scope}";
+
+            return isHostScope(scope, outermost.Name, declaring.Assembly.GetName().Name) ? $"{scope}.{m.Name}" : null;
+        });
+
+    // The same for a frame that has no method (Native AOT), from the names the stack trace data keeps.
+    private static string? hostFrameName(StackFrame frame)
+    {
+        if (DiagnosticMethodInfo.Create(frame) is not { DeclaringTypeName: { Length: > 0 } declaring } method)
+            return null;
+
+        string scope = declaring.Replace('+', '.');
+        int nested = declaring.IndexOf('+');
+        string outermost = nested < 0 ? declaring : declaring[..nested];
+
+        return isHostScope(scope, outermost[(outermost.LastIndexOf('.') + 1)..], method.DeclaringAssemblyName) ? $"{scope}.{method.Name}" : null;
+    }
+
+    private static bool isHostScope(string scope, string outermostName, string? assembly)
+    {
+        if (outermostName.StartsWith('<'))
+            return false;
+
+        foreach (string prefix in s_notHostNamespaces)
+        {
+            if (scope.StartsWith(prefix, StringComparison.Ordinal))
+                return false;
+        }
+
+        // An assembly's simple name; DiagnosticMethodInfo gives the display name.
+        if (assembly is not null && assembly.IndexOf(',') is >= 0 and int comma)
+            assembly = assembly[..comma];
+
+        return assembly is not ("golib" or "System" or "mscorlib" or "netstandard") &&
+            assembly?.StartsWith("System.", StringComparison.Ordinal) != true &&
+            assembly?.StartsWith("Microsoft.", StringComparison.Ordinal) != true;
+    }
+
+    private static readonly string[] s_notHostNamespaces = ["go.", "go2cs.", "System.", "Microsoft.", "Internal."];
+
+    private static bool isGeneratedByGo2cs(System.Reflection.MemberInfo member) =>
+        Attribute.GetCustomAttribute(member, typeof(System.CodeDom.Compiler.GeneratedCodeAttribute), inherit: false)
+            is System.CodeDom.Compiler.GeneratedCodeAttribute { Tool: { } tool } && tool.StartsWith("go2cs", StringComparison.Ordinal);
 
     // A modelled root frame's file (the GoStackRoot frame, the goexit tail) rooted by the rule a
     // RECORDED Go frame's file is (GoPositionMapRecord.ResolveGoFile): a GOROOT-relative form against

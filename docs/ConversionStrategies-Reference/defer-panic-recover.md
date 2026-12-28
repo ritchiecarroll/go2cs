@@ -1008,7 +1008,23 @@ with **exit code 2**. The report is the one Go prints (golib's `CrashReport`):
   positions. A frame the JIT inlined away is put back for an explicit `panic`
   ([how](../ConversionStrategies.md#a-partial-method-with-a-body-keeps-its-own-frame)). In a few shapes the
   traceback is shorter than Go's
-  ([Limitations](../Limitations.md#what-converts-but-doesnt-behave-exactly-like-go)).
+  ([Limitations](../Limitations.md#what-converts-but-doesnt-behave-exactly-like-go));
+- in a C# program that calls converted Go, the frames of the program's own C# as well, in stack order among Go's:
+  `Namespace.Type.Method(...)`, the form Go gives a frame whose arguments it cannot show, and beneath it the C#
+  file and line where the symbols have them, with no ` +0x` offset. Frames of .NET, of golib and of generated
+  code stay out, so a converted Go program's report is unchanged. Only this report prints them: `runtime.Callers`,
+  `runtime.Stack` and the fatal-error report show Go's frames alone. Under Native AOT a C# frame has its name and
+  no line.
+<!-- C# frames: src/core/runtime/managed_impl.cs `private static string? hostFrameName(System.Reflection.MethodBase method) =>`
+     and `prefix.AddRange(collectGoFrames(frames, panic, host: true));` (J564, 2026-12-28, P3). Which frames: the
+     outermost type is in no namespace go2cs writes into (`go`, `go2cs`), is not .NET's (`System`, `Microsoft`,
+     `Internal`, by namespace or by assembly), is not a top-level type the C# compiler made, and is not written by
+     go2cs-gen. Guards: GolibTests HostFramesInACrashTests; src/tests/CSharpConsumer checks 14 (a child process
+     that panics three calls deep, in a callback from strings.Map, and in a goroutine); behavioral row
+     CrashFramesAllGo (a program of Go alone: the frames are Go's and no more, under GOTRACEBACK single, none
+     and all). history: the report of an
+     index out of range in a C# method three calls deep was the panic line and `goroutine 1 [running]:` with no
+     frame beneath, in 1.26.12.2 or earlier. -->
 <!-- src/core/golib/runtime/CrashReport.cs:204 `oldest first, each after the first on a TAB, with <c> [recovered]</c>`;
      :285 `text.Append(repanicked[i] ? " [recovered, repanicked]" : " [recovered]");`. The traceback renderer is the
      converted runtime's (src/core/runtime/managed_impl.cs:235 `CrashReport.TracebackRenderer = crashTraceback;`).

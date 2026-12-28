@@ -262,7 +262,7 @@ keeps its name beside `Time`'s `Second()` method.
 
 A Go interface is a C# interface, so a C# class can implement one and hand it to Go:
 
-<!-- source: src/tests/CSharpConsumer/Program.cs:324-334 -->
+<!-- source: src/tests/CSharpConsumer/Program.cs:344-354 -->
 ```csharp
 sealed class CollectingWriter : io.Writer
 {
@@ -526,11 +526,51 @@ catch (PanicException panic)
 
 Here `panic.Message` starts `uuid: Parse(not-a-uuid)`.
 
+A panic that nothing catches ends the program as Go ends it: exit code 2, and Go's report on standard error. The
+report names your own C# methods in stack order, innermost first, among any Go functions on the stack, each with its
+file and line:
+
+<!-- source: src/tests/CSharpConsumer/Program.cs:373, 375, 377-381 -->
+```csharp
+static nint CrashOuter() => CrashMiddle() + 1;
+…
+static nint CrashMiddle() => CrashDeep() + 1;
+…
+static nint CrashDeep()
+{
+    slice<nint> one = new nint[] { 7 };
+    return one[3];                      // Go: panic: runtime error: index out of range [3] with length 1
+}
+```
+
+```text
+panic: runtime error: index out of range [3] with length 1
+
+goroutine 1 [running]:
+Program.CrashDeep(...)
+	/work/consumer/Program.cs:380
+Program.CrashMiddle(...)
+	/work/consumer/Program.cs:375
+Program.CrashOuter(...)
+	/work/consumer/Program.cs:373
+…
+```
+
+A Go function prints as Go names it (`strings.Map()`, with its Go file and line), a lambda with the name the C#
+compiler gave it, and a namespace stands before the type. The lines come from the program's `.pdb`; without it, and
+in a Native AOT build, a C# method prints with its name alone. A method the JIT inlined has no frame, as in a .NET
+stack trace. Frames of .NET and of go2cs's own runtime are left out.
+<!-- 2026-12-28 (P3, J564), go1.26.12, linux/amd64, Release, at claude/c1-next-union-rehearsal c182781ef0 with this
+     change: src/tests/CSharpConsumer run with `index`, `callback` and `goroutine` printed the reports its checks 14
+     read, exit 2 each; the report above is the first, its path shortened. In 1.26.12.2 or earlier the same program
+     printed the panic line and `goroutine 1 [running]:` with no frame. Code: src/core/runtime/managed_impl.cs
+     `hostFrameName`. -->
+
 The other way round, a C# exception thrown from C# code that Go calls (a C# `String()` method that `fmt` calls,
 say) reaches your C# caller unchanged. Go's deferred calls still run on the way out, and Go's `recover()` does not
 catch it, so Go code cannot swallow it:
 
-<!-- source: src/tests/CSharpConsumer/Program.cs:337-340 -->
+<!-- source: src/tests/CSharpConsumer/Program.cs:357-360 -->
 ```csharp
 sealed class NotReady : fmt.Stringer
 {

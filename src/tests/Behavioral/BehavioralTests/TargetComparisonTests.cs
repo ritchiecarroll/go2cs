@@ -778,6 +778,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckCrashDeferringFrames() => CheckTarget("CrashDeferringFrames");
 
     [TestMethod]
+    public void CheckCrashFramesAllGo() => CheckTarget("CrashFramesAllGo");
+
+    [TestMethod]
     public void CheckCrashGoroutineCreatedBy() => CheckTarget("CrashGoroutineCreatedBy");
 
     [TestMethod]
