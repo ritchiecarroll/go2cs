@@ -10546,5 +10546,6 @@ A goroutine that reads only its own arguments was not affected.
 outside the type initializer. Or pass the goroutine the values it needs as arguments.
 <!-- 2026-12-27 (P1, claude/p1-i62-indirect-goroutine-init, issue 105): moved here from "Package initialization outside the
      standard library: the limits", whose comment has its history. goroutineStartOperations.go asks whether an initializer may
-     start a goroutine that runs code of the package. Beside go1.26.12, GITALLY
+     start a goroutine that runs code of the package. Beside go1.26.12, 25 programs of these shapes, linux-x64,
+     Debug: at 9cd44078ba 23 wait for ever, with the cure all 25 print what Go prints.
      Guards: the behavioral row PackageVarGoroutineIndirectStart, the converter test TestInitializerMayStartAGoroutine. -->
