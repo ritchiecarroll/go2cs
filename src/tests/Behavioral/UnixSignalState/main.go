@@ -143,11 +143,11 @@ func main() {
 	signal.Notify(make(chan os.Signal, 1), syscall.SIGCHLD)
 	fmt.Println(exec.Command("true").Run())
 
-	// Each of these is dropped without a Notify and delivered with one.
-	c := make(chan os.Signal, 1)
-
+	// Each of these is dropped without a Notify and delivered with one. A channel for each: Go's runtime sends itself SIGURG to
+	// interrupt a goroutine, and a channel that hears it still would give that one in the place of the next.
 	for _, s := range []syscall.Signal{syscall.SIGALRM, syscall.SIGVTALRM, syscall.SIGXCPU, syscall.SIGXFSZ, syscall.SIGIO, syscall.SIGURG, syscall.SIGUSR1, syscall.SIGPROF} {
 		send(s)
+		c := make(chan os.Signal, 1)
 		signal.Notify(c, s)
 
 		if s == syscall.SIGPROF { // the profiler's

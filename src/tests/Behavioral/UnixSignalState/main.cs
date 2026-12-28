@@ -157,10 +157,9 @@ internal static void main() {
     signal.Notify(new channel<Δos.Signal>(1).AsSendOnly(), new syscall_SignalᴠSignal(syscall.SIGCHLD));
     fmt.Println(exec.Command("true").Run());
 
-    var c = new channel<Δos.Signal>(1);
-
     foreach (var (_, s) in range(slice<syscall.Signal>([syscall.SIGALRM, syscall.SIGVTALRM, syscall.SIGXCPU, syscall.SIGXFSZ, syscall.SIGIO, syscall.SIGURG, syscall.SIGUSR1, syscall.SIGPROF]))) {
         send(s);
+        var c = new channel<Δos.Signal>(1);
         signal.Notify(c.AsSendOnly(), new syscall_SignalᴠSignal(s));
 
         if (s == syscall.SIGPROF) {
