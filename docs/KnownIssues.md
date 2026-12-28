@@ -11555,3 +11555,42 @@ Reading and storing with such a key, `m[1]`, builds. So does `delete` where the 
 <!-- 2026-12-28 (C2), found by the tests of github.com/redis/go-redis/v9 v9.24.1 (internal/pool). A program of 60 deletes, linux/amd64: with 1.26.12.2 and
      1.26.11.1 the literal keys of uint64, byte, uintptr and a defined uint8 fail, and an expression of literals; the others build. The workarounds equal
      go1.26.12 with both releases. The cure: src/go2cs/constSlotKind.go, unsignedConstDeleteKey. Guard: behavioral row MapDeleteConstantKey. -->
+
+## <a id="a-write-through-a-pointer-from-reflect-is-lost"></a>With go2cs 1.26.12.2 or earlier, a write through `unsafe.Pointer(v.Pointer())` can be lost
+
+**Symptom.** A program makes a variable with `reflect`, keeps only `unsafe.Pointer(v.Pointer())` or `unsafe.Pointer(v.UnsafeAddr())`,
+and uses the pointer after a garbage collection. A value written through it can read back as another number, with no message:
+
+```go
+v := reflect.New(reflect.TypeOf(pair{}))
+p := unsafe.Pointer(v.Pointer()) // v is not used again
+
+runtime.GC()
+(*pair)(p).A = 13
+(*pair)(p).B = 14
+fmt.Println(*(*pair)(p)) // Go prints {13 14}; the converted program can print another number for A
+```
+
+The same pointer can also panic: `invalid memory address or nil pointer dereference`, `cannot read native memory as main.rec`, or
+`slice header not committed`. The last is what `json.Unmarshal` of `github.com/segmentio/encoding` 0.5.4 says for an array decoded into
+a slice of pointers, such as `[]*T`.
+
+**Cause.** The converted code kept the address as a number only. Go's rules for `unsafe.Pointer` say the variable stays alive, but the .NET
+garbage collector does not read numbers, so it can free the variable while the pointer is in use.
+
+**Fixed in the release after 1.26.12.2**, which keeps the variable with the pointer.
+
+**Workaround on 1.26.12.2 or earlier.** Where the type is known, take the pointer through it:
+
+```go
+p := unsafe.Pointer(v.Interface().(*pair))                      // for unsafe.Pointer(v.Pointer())
+q := unsafe.Pointer(v.Elem().Field(1).Addr().Interface().(*int)) // for unsafe.Pointer(v.Elem().Field(1).UnsafeAddr()), an exported field
+```
+
+Or keep `v` alive until the last use of the pointer, with `runtime.KeepAlive(v)` after it, or by storing `v` in a package variable.
+`v.UnsafePointer()` does not help on these releases. Where the failing code is in a dependency, as in `segmentio/encoding`, use
+`encoding/json` in its place.
+<!-- 2026-12-28 (P4, J539), found by the tests of github.com/modelcontextprotocol/go-sdk, whose segmentio decoder grows a slice this way. Run on
+     linux/amd64, Release, beside go1.26.12 with the published converters and packages: a write lost in silence with 1.26.12.1 and 1.26.12.2, the
+     panics with 1.26.12.2, and every way round above with 1.26.12.2 (the converter's and the packages'), three runs each. The cure:
+     src/go2cs/reflectAddressPointer.go and reflect's UnsafeAddrPointer. Guard: the behavioral row ReflectAddressKeepsStorage. -->
