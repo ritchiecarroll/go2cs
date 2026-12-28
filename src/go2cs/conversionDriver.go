@@ -850,7 +850,7 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 		// conversion that will write the file, not to the reset.
 		options.positionMapTarget = claimPositionMapTarget(packageInfoPath(packageOutputPath, isDir, options))
 
-		removeReplacedOutputs(portablePackages[pkg.PkgPath], packageOutputPath)
+		removeReplacedOutputs(pkg, packageOutputPath, options)
 
 		// The converted sources this conversion could not write (writeFailures, below the loop).
 		var writeFailures []string

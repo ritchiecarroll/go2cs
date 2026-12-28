@@ -80,6 +80,11 @@ func parseModulePortable(value string) ([]string, error) {
 	}
 
 	for _, name := range names {
+		// No import path begins with a dash: the value was left out, and the next option stands in its place.
+		if strings.HasPrefix(name, "-") {
+			return nil, fmt.Errorf("-module-portable needs a value, and the next word on the command line is %s: write %q, %q, or a list of modules and packages", name, portableNone, portableAll)
+		}
+
 		if name == "true" || name == "false" {
 			return nil, fmt.Errorf("-module-portable takes %q, %q, or a list of modules and packages: %s", portableNone, portableAll, value)
 		}
@@ -113,19 +118,45 @@ func portableChooserOf(pkg *packages.Package, options Options) portableChooser {
 		return portableNobody
 	}
 
-	below := strings.TrimPrefix(strings.TrimPrefix(pkg.PkgPath, pkg.Module.Path), "/")
-
-	if slices.Contains(portableModules[pkg.Module.Path].packages, below) {
+	if portableIsListed(pkg) {
 		return portableByList
 	}
 
 	return portableNobody
 }
 
+// portableIsListed reports whether pkg is on go2cs's list.
+func portableIsListed(pkg *packages.Package) bool {
+	below := strings.TrimPrefix(strings.TrimPrefix(pkg.PkgPath, pkg.Module.Path), "/")
+
+	return slices.Contains(portableModules[pkg.Module.Path].packages, below)
+}
+
 // portableOffer is a package that keeps its stubs though its module has portable files: nobody chose them.
 type portableOffer struct {
 	module string
 	files  string
+	listed bool // on go2cs's list, which an option of this run turned off
+}
+
+// unknownPortableNames says, at the end of a run, which names of -module-portable are neither a module nor a package whose
+// files the run chooses.
+func (m *ModuleConverter) unknownPortableNames() string {
+	var text strings.Builder
+
+	for _, name := range m.options.modulePortable {
+		if name != portableNone && name != portableAll && !m.portableSeen[name] {
+			fmt.Fprintf(&text, "\n-module-portable=%s: no module or package of this conversion has that name.", name)
+
+			if path, _, versioned := strings.Cut(name, "@"); versioned {
+				fmt.Fprintf(&text, " Write it without a version: %s", path)
+			}
+
+			text.WriteString("\n")
+		}
+	}
+
+	return text.String()
 }
 
 // takePortableOffers says, at the end of a run, which stubs an option would replace, and forgets them.
@@ -146,15 +177,27 @@ func (m *ModuleConverter) takePortableOffers() string {
 
 	text.WriteString("\nPackages above whose module also has Go files for such functions, meant for processors it has no assembly for:\n")
 
-	modules := map[string]bool{}
+	listed, others := map[string]bool{}, map[string]bool{}
 
 	for _, path := range slices.Sorted(maps.Keys(offers)) {
-		modules[offers[path].module] = true
-		fmt.Fprintf(&text, "  %s: %s\n", path, offers[path].files)
+		offer := offers[path]
+		fmt.Fprintf(&text, "  %s: %s\n", path, offer.files)
+
+		if offer.listed {
+			listed[offer.module] = true
+		} else {
+			others[offer.module] = true
+		}
 	}
 
-	fmt.Fprintf(&text, "go2cs has not compared them with the assembly. To convert from them: -module-portable=%s\n",
-		strings.Join(slices.Sorted(maps.Keys(modules)), ","))
+	sentence := func(compared string, modules map[string]bool) {
+		if len(modules) > 0 {
+			fmt.Fprintf(&text, "%s To convert from them: -module-portable=%s\n", compared, strings.Join(slices.Sorted(maps.Keys(modules)), ","))
+		}
+	}
+
+	sentence("go2cs has not compared them with the assembly.", others)
+	sentence("These are on go2cs's list of packages compared with Go, which this run's options turned off.", listed)
 
 	return text.String()
 }
