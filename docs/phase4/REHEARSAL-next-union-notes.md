@@ -1,6 +1,6 @@
 # Notes of the rehearsal of the union after 1.26.12.2
 
-Branch claude/c1-next-union-rehearsal, tip 4c005ac039. In merge order: which seats meet, where, what is right. Kept by C1; the real union is COORD's.
+Branch claude/c1-next-union-rehearsal, tip a8524e4941. In merge order: which seats meet, where, what is right. Kept by C1; the real union is COORD's.
 
 # THE REAL UNION MAY NOT GO WITHOUT (as of 28 Dec 13:30)
 | in the union | what is wrong | cure |
@@ -220,3 +220,6 @@ Each ends with exit 0 and converts all its packages, with both. Versions: client
 - LaterValuePanics 420 lines, GenericNilArguments: GenericNilArguments EQUAL (25 lines, exit 0)
 - P1 8a5845d98f (150 with Pair): clean; GenericNamedPointers 73 lines equal Go. master 2dcb6be70e does not register internal/repoguard/docsTableCells_test.go in go2cs-src.projitems: 4c005ac039.
 - Group 16's library at 9a400f3681: no difference.
+- P4 b2fd6a166f (go-sdk's tests build): cherry-pick, a8524e4941; shapeWitnessValuePair.go takes the union's code and P4's guard. R 9f90edd1fa: one sentence for J429.
+- OPEN, COORD 14:02: go.sync's WaitGroup lost IGoDeepEquatable with 66 (R cc04812d93); R brings it back. P4 cures a silent fault under go-sdk: unsafe.Pointer(v.Pointer()) and v.UnsafeAddr() hold nothing.
+- WAITING for COORD's word (14:02): P6 b9bd82fcaa, P2 1896f0794e (with J507's next commit), C2 40d268fb1a (J540), 4d1b5f2fea (J523), R 62575e4d89 (168 in part), G 171b2bb805 (J531; build it beside C4's SwitchValue), C4 69c9302d2f. Not yet: C3's J530 (a nil map over zeroed memory) and J525.
