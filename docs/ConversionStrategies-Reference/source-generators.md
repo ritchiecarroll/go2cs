@@ -456,6 +456,7 @@ For that attribute the C# compiler sets `RequireSecObject`, and the CLR then nei
 **What stands between the caller and a marked method takes the marks on.** The CLR asks the method it sees called. A Go
 method is called through its one-line forwarder in `package_info.cs`, so the converter writes a marked method's forwarder with both marks:
 
+<!-- source: src/core/log/package_info.cs:126 -->
 ```csharp
 [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static void Println(this ж<Logger> Ꮡl, params ꓸꓸꓸany vʗp) => log_package.Println⁔(Ꮡl, vʗp);
 ```
