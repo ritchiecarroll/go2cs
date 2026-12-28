@@ -1,0 +1,22 @@
+<Solution>
+  <Configurations>
+    <Platform Name="Any CPU" />
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Folder Name="/src/">
+    <Project Path="../buffer/go.uber.org.zap.buffer.csproj" />
+    <Project Path="../go.uber.org.zap.csproj" />
+    <Project Path="../internal/bufferpool/go.uber.org.zap.internal.bufferpool.csproj" />
+    <Project Path="../internal/color/go.uber.org.zap.internal.color.csproj" />
+    <Project Path="../internal/exit/go.uber.org.zap.internal.exit.csproj" />
+    <Project Path="../internal/go.uber.org.zap.internal.csproj" />
+    <Project Path="../internal/pool/go.uber.org.zap.internal.pool.csproj" />
+    <Project Path="../internal/stacktrace/go.uber.org.zap.internal.stacktrace.csproj" />
+    <Project Path="../zapcore/go.uber.org.zap.zapcore.csproj" />
+    <Project Path="go.uber.org.zap.zapgrpc.csproj" DefaultStartup="true" />
+  </Folder>
+  <Folder Name="/pkg/">
+    <Project Path="../../../../pkg/go.uber.org/multierr/go.uber.org.multierr.csproj" />
+  </Folder>
+</Solution>
