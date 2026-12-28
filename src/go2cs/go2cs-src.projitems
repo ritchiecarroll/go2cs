@@ -1277,6 +1277,8 @@
     <None Include="$(MSBuildThisFileDirectory)uintptrEscapesCalls.go" />
     <None Include="$(MSBuildThisFileDirectory)uintptrEscapesCalls_test.go" />
     <None Include="$(MSBuildThisFileDirectory)uniformLineEndings_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)unlistedImports.go" />
+    <None Include="$(MSBuildThisFileDirectory)unlistedImports_test.go" />
     <None Include="$(MSBuildThisFileDirectory)unsafePointerWordRead_test.go" />
     <None Include="$(MSBuildThisFileDirectory)untypedConstAnalysisOperations.go" />
     <None Include="$(MSBuildThisFileDirectory)untypedConstOperations.go" />

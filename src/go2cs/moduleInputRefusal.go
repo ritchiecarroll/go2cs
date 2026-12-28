@@ -32,12 +32,13 @@ func refuseModuleInput(format string, args ...any) error {
 }
 
 // exitModuleConversion ends a -recurse run that failed, with exit code 1: a moduleInputRefusal by its text alone, any other
-// error as the run's failure.
+// error as the run's failure. The text is err's and not the refusal's own: a release converts from a copy, and err has the
+// release's path written for the copy's (remapCopiedError).
 func exitModuleConversion(err error) {
 	var refusal *moduleInputRefusal
 
 	if errors.As(err, &refusal) {
-		fmt.Fprintln(os.Stderr, refusal.text)
+		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
 

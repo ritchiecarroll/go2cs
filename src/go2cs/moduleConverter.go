@@ -56,6 +56,7 @@ type ModuleConverter struct {
 	includeTestClosure   bool                       // -tests -recurse: widen the convert-set by the module's test closure (moduleTestsDriver.go)
 	importerSeeds        map[string][]string        // import path -> the inline-array seeds its importers demand (inlineArrayImporterSeed.go)
 	testClosures         map[string]map[string]bool // -tests -recurse: tested package -> every import path its test variants reach (moduleTestsDriver.go)
+	unlisted             map[string][]string        // a package's imports that no module in go.mod provides (unlistedImports.go)
 	refused              []refusedPackage           // packages refused at a pre-emission gate and skipped (recurseRefusal.go)
 	failed               []string                   // packages that failed to load or panicked, and were skipped (recurseRefusal.go)
 	writeFailed          []string                   // of those, the packages that could not write their output (outputWriteError)
@@ -602,8 +603,8 @@ func (m *ModuleConverter) buildEdges(closure map[string]*packages.Package) {
 
 		imports := make([]string, 0, len(pkg.Imports))
 
-		for importPath := range pkg.Imports {
-			imports = append(imports, importPath)
+		for importPath, imported := range pkg.Imports {
+			imports = append(imports, m.noteImport(pkgPath, importPath, imported))
 		}
 
 		m.graph.addImportEdges(pkgPath, imports)
@@ -737,10 +738,10 @@ func (m *ModuleConverter) convertAll() {
 	}
 
 	fmt.Printf("\nRecursive conversion complete in %s: %d/%d packages converted",
-		formatDuration(time.Since(m.startTime)), total-len(failed)-len(m.refused), total)
+		formatDuration(time.Since(m.startTime)), total-len(failed)-len(m.refused)-m.incomplete(), total)
 
-	if len(m.refused) > 0 {
-		fmt.Printf(" (%d refused)", len(m.refused))
+	if note := m.refusedNote(); note != "" {
+		fmt.Print(note)
 	}
 
 	if len(failed) > 0 {

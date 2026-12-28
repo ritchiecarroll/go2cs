@@ -82,10 +82,3 @@ func takeAsmStubSummary() string {
 
 	return summary.String()
 }
-
-// finishRun ends a -recurse run: the summary is its last output, whether or not a package was refused or failed.
-func (m *ModuleConverter) finishRun() error {
-	fmt.Print(takeAsmStubSummary())
-
-	return m.runError()
-}
