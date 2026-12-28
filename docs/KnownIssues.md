@@ -13216,3 +13216,33 @@ Tracked in [#231](https://github.com/ritchiecarroll/go2cs/issues/231).
      types: 5 of 500 silently wrong before the cure, 0 of 2,600 after. 65536<<7>>38 printed 131072 with the published 1.26.12.2. The cure:
      src/go2cs/convBinaryExpr.go, literalStepLosesBitsInInt32 (claude/p2-const-shift-past-int32). Guards: the behavioral row
      ConstSubexprOverflow and TestShiftOfAStepPastInt32Folds. -->
+
+## <a id="a-number-like-0xf0000000-in-a-constant-expression-beside-a-uint64-does-not-build"></a>With go2cs 1.26.12.2 or earlier, a number like `0xF0000000` in a constant expression beside a `uint64` does not build
+
+**Symptom.** The C# code has a compile error where a number from 2147483648 to 4294967295 stands in a constant expression of an unsigned
+type: beside a named constant under `|`, `&`, `^` or `&^` (`CS0019`), and beside any number under `/` or `%` (`CS0034`, `CS1503`, `CS0266` or
+`CS0029`):
+
+```go
+const low = 0x0F
+
+var y uint64 = 0xF000000F
+
+fmt.Println(y == 0xF0000000|low) // CS0019: Operator '|' cannot be applied to operands of type 'nint' and 'ulong'
+```
+
+As an argument, an assigned value and an element of a slice it is the same. A sum, a difference, a product and a shift build, and so does such
+a number alone.
+
+**Cause.** Go gives the type `uint64` to the whole constant, and leaves its operands without one. The converted code wrote such an
+operand as a signed native integer, which C# does not combine with a `ulong`.
+
+**Fix.** Use a go2cs after 1.26.12.2, which writes the number as an unsigned one, `0xF0000000U`.
+
+**Workaround.** Give the number the type, `uint64(0xF0000000)|low`, or give the whole constant a name, `const both = 0xF0000000 | low`.
+<!-- 2026-12-28 (P2), found by random constant expressions beside Go after J543. Each operator beside a uint64, and the forms as
+     argument, assignment and slice element, read with the published 1.26.12.2, linux/amd64; both ways round equal go1.26.12 with it. Of 2,100
+     random expressions, 20 did not build before the cure and 9 after, none silently wrong in either: what is left is a shift by 32 or more inside
+     an operand, a step below zero, and an int32 constant. The cure: src/go2cs/untypedConstOperations.go, propagateUntypedConstContext
+     (claude/p2-literal-past-int32). Guards: the behavioral row ConstSubexprOverflow, literalsPastInt32, and
+     TestLiteralPastInt32TakesTheConstantsType. -->

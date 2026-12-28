@@ -109,6 +109,7 @@ internal static void main() {
     showInt32((int32)(-(2147483648L - 1)));
     showInt32((int32)((2147483648L - 1) - 2));
     shiftedSteps(4026531840U, 4026531840U, 4026531840U, unchecked((nuint)549755813888UL), 7516192768D);
+    literalsPastInt32(1, 0xF000000FU, 0xF000000FU, 5, 9);
 }
 
 internal static void shiftedSteps(uint32 x, nuint u, uint64 w, uintptr p, float64 f) {
@@ -137,6 +138,37 @@ internal static void shiftedSteps(uint32 x, nuint u, uint64 w, uintptr p, float6
     fmt.Println((nint)(0L), u >> (int)(0L), (uint64)w + 0UL, p + ((nuint)(0UL)), slice<uint8>([unchecked((uint8)(0UL))]), f + 0D);
 
     fmt.Println(x == (uint32)(2147483648L - 1), slice<uint32>([(uint32)3 << 30, 1024 * 3 << 4]), w > (uint64)1 << 40, (uint64)(w & ((uint64)(1099511627776L - 1))), (nint)((1099511627776L >> 38)));
+}
+
+internal static UntypedInt lowBits => 0x0F;
+
+partial struct mode /*num:uint32*/;
+
+internal static void literalsPastInt32(uint32 x, nuint u, uint64 w, uintptr p, int64 i) {
+    showUint64((uint64)(0xF0000000U | (uint64)lowBits));
+    showUint64(0xF0000000U % 1000);
+    fmt.Println(w == (uint64)(0xF0000000U | (uint64)lowBits), w == 0xF0000000U / 16, (uint64)(w & ((uint64)0xF0000000U >> 4)), (uint64)((uint64)34359738368L | (uint64)lowBits) == w);
+    fmt.Println(u == (nuint)((nuint)0xF0000000U | (nuint)lowBits), x == (uint32)(0xF0000000U ^ (uint32)lowBits), ((mode)x) == (mode)(0xF0000000U & 0xffff0000U), p == (uintptr)((uintptr)0xF0000000U | (uintptr)lowBits));
+    fmt.Println(slice<uint64>([(uint64)(0xF0000000U | 1), (uint64)(0xF0000000U & ~(uint64)lowBits), (uint64)(4294967296L | 0x80000000U), (uint64)((uint64)lowBits | (uint64)34359738368L)]), slice<uint32>([(uint32)(0xF0000000U | 1), 0xF0000000U % 7]));
+
+    fmt.Println(i == (int64)4026531855L, (int64)(i | (4026531841L)), (nint)(unchecked((nint)0xF0000000L) % 1000));
+
+    switch (x) {
+    case var ᴛ when ᴛ == 0xF0000000U / 16: {
+        fmt.Println("a quotient");
+        break;
+    }
+    case var ᴛ when ᴛ == 7 % 0x80000000U / 7: {
+        fmt.Println("one");
+        break;
+    }}
+
+    w = 0xF0000000U / 7;
+    showUint64(w);
+}
+
+internal static void showUint64(uint64 v) {
+    fmt.Println(v);
 }
 
 partial struct row {

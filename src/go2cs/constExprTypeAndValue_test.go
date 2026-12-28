@@ -126,6 +126,13 @@ func shifted(x uint32, u uint, w uint64) {
 }
 
 // CONTROL -- a literal shifted by itself, a step within int32, and one beside a long: unchanged.
+const lowBits = 0x0F
+
+func pastInt32(x uint32, w uint64, i int64) {
+	println(w == 0xF0000000|lowBits, w == 0xF0000000/16, w&(0xF0000000>>4), x == 7%0x80000000)
+	println(w == lowBits|0x80000000<<4, i == 0xF0000000%1000)
+}
+
 func shiftedControls(x uint32, w uint64) {
 	fmt.Println(x == 3<<30, x == 1024*3<<4, w > (1<<32)-2, 1024*3>>4)
 }
@@ -212,6 +219,7 @@ func main() {
 	refused()
 	shifted(1, 2, 3)
 	shiftedControls(1, 2)
+	pastInt32(1, 2, 3)
 	accepted()
 	panics()
 }
@@ -376,6 +384,24 @@ func TestShiftOfAStepPastInt32Folds(t *testing.T) {
 		if !strings.Contains(controls, want) {
 			t.Errorf("a form that was right was changed, want %q:\n%s", want, controls)
 		}
+	}
+}
+
+// TestLiteralPastInt32TakesTheConstantsType requires the unsigned suffix on a literal past int32 inside a constant expression,
+// whose operands go/types leaves untyped. A shift past uint32 must not run in C#'s `uint`.
+func TestLiteralPastInt32TakesTheConstantsType(t *testing.T) {
+	isolateConverterPathGlobals(t)
+
+	past := funcBody(t, convertConstExprFixture(t), "pastInt32(")
+
+	for _, want := range []string{"(uint64)(0xF0000000U | (uint64)lowBits)", "w == 0xF0000000U / 16", "0xF0000000U >> 4", "x == 7 % 0x80000000U", "i == 0xF0000000L % 1000"} {
+		if !strings.Contains(past, want) {
+			t.Errorf("the literal does not take the type of the constant, want %q:\n%s", want, past)
+		}
+	}
+
+	if strings.Contains(past, "0x80000000U << 4") {
+		t.Errorf("a shift past uint32 runs in C#'s uint and loses the high bits:\n%s", past)
 	}
 }
 
