@@ -105,6 +105,27 @@ func main() {
 	var shown, label lib.Namer = lib.Shown, lib.Ptr
 	fmt.Println("at home", shown.Name(), label.Name(), label == lib.Own, shown == lib.Namer(lib.Shown))
 
+	// The same struct types, spelled in this package.
+	fmt.Println("spelled here", lib.OverPart(func(p *struct {
+		lib.Common
+		Year string
+	}) string {
+		var r Renamer = p
+		return r.Kind() + kind(p)
+	}, d), lib.OverVal(func(x struct {
+		lib.Value
+		S string
+	}) int {
+		var n Nummer = x
+		return n.Num() + num(x)
+	}, d))
+	var local struct {
+		lib.Value
+		S string
+	} = d.Val
+	var ln Nummer = local
+	fmt.Println("variable of the type", ln.Num(), ln == Nummer(d.Val))
+
 	d.Part = nil
 	k = d.Part
 	fmt.Println("nil pointer", k == nil, any(k) == nil)
