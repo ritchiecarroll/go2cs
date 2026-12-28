@@ -124,7 +124,7 @@ internal partial struct throughInterfaces_held /*dyn*/ {
 
 internal static void throughInterfaces() {
     failing narrow = new user_UnknownUserErrorᴠfailing(((user.UnknownUserError)(@string)"x"));
-    error err = new user_UnknownUserErrorᴠerror(((user.UnknownUserError)(@string)"x"));
+    error err = ((user.UnknownUserError)(@string)"x");
     var m = new map<any, nint>{[((user.UnknownUserError)(@string)"x")] = 1};
     m[narrow]++;
     m[err]++;

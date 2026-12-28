@@ -37,7 +37,6 @@ using static go.main_package;
 
 // <InterfaceImplementations>
 [assembly: GoImplement<error, failing>]
-[assembly: GoImplement<go.os.user_package.UnknownUserError, error>]
 [assembly: GoImplement<go.os.user_package.UnknownUserError, failing>]
 // </InterfaceImplementations>
 
