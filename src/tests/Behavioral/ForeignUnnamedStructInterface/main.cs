@@ -125,6 +125,8 @@ internal static void main() {
     d.Part = default;
     k = new lib_Doc_PartжKinder(d.Part);
     fmt.Println("nil pointer", k == nil, ((any)k) == nil);
+
+    fields();
 }
 
 } // end main_package

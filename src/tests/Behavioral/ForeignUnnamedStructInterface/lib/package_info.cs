@@ -31,6 +31,8 @@ using System.Runtime.CompilerServices;
 
 // <ExportedTypeAliases>
 [assembly: GoDynamicTypeLift("7374727563747b2a466f726569676e556e6e616d6564537472756374496e746572666163652f6c69622e436f6d6d6f6e3b2044656570202a7374727563747b466f726569676e556e6e616d6564537472756374496e746572666163652f6c69622e436f6d6d6f6e3b2053697a6520696e747d7d", "Doc_List")]
+[assembly: GoDynamicTypeLift("7374727563747b426f7820466f726569676e556e6e616d6564537472756374496e746572666163652f6c69622e426f783b20462066756e6328297d", "Oneᴛ1")]
+[assembly: GoDynamicTypeLift("7374727563747b426f7820466f726569676e556e6e616d6564537472756374496e746572666163652f6c69622e426f783b205465787420737472696e673b20417272205b325d696e747d", "Casesᴛ1")]
 [assembly: GoDynamicTypeLift("7374727563747b466f726569676e556e6e616d6564537472756374496e746572666163652f6c69622e436f6d6d6f6e3b20466f7572205b5d2a7374727563747b466f726569676e556e6e616d6564537472756374496e746572666163652f6c69622e436f6d6d6f6e3b204c65616620696e747d7d", "Doc_One_Two_Three")]
 [assembly: GoDynamicTypeLift("7374727563747b466f726569676e556e6e616d6564537472756374496e746572666163652f6c69622e436f6d6d6f6e3b204c65616620696e747d", "Doc_One_Two_Three_Four")]
 [assembly: GoDynamicTypeLift("7374727563747b466f726569676e556e6e616d6564537472756374496e746572666163652f6c69622e436f6d6d6f6e3b2053697a6520696e747d", "Doc_List_Deep")]
@@ -40,6 +42,8 @@ using System.Runtime.CompilerServices;
 [assembly: GoDynamicTypeLift("7374727563747b466f726569676e556e6e616d6564537472756374496e746572666163652f6c69622e4c6162656c3b204e20696e747d", "Δtype")]
 [assembly: GoDynamicTypeLift("7374727563747b466f726569676e556e6e616d6564537472756374496e746572666163652f6c69622e4e616d65727d", "Shownᴛ1")]
 [assembly: GoDynamicTypeLift("7374727563747b466f726569676e556e6e616d6564537472756374496e746572666163652f6c69622e56616c75653b205320737472696e677d", "Doc_Val")]
+[assembly: GoDynamicTypeLift("7374727563747b496e20466f726569676e556e6e616d6564537472756374496e746572666163652f6c69622e426f783b204d206d61705b737472696e675d696e747d", "Held_Part")]
+[assembly: GoDynamicTypeLift("7374727563747b496e20466f726569676e556e6e616d6564537472756374496e746572666163652f6c69622e426f787d", "Held_Ptr")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -62,6 +66,7 @@ using System.Runtime.CompilerServices;
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
 [assembly: GoFieldAccess(typeof(Doc))]
+[assembly: GoFieldAccess(typeof(Held))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -71,6 +76,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
+[assembly: GoPositionMap("cases.go", "cases.cs", "AAgMgvT8ABAagoKC")]
 [assembly: GoPositionMap("lib.go", "lib.cs", "AAgMgoLYggAwQoKYggABFAAAGoKCgoKCgoKCgoKogoKooAAJDNjW9JqWyKbI")]
 // </GoSourcePositionMaps>
 
@@ -89,6 +95,8 @@ public static partial class lib_package
 
     // <TypeAccessibility>
     public partial interface Namer {}
+    public partial struct Box {}
+    [GoValueClone("Arr")] public partial struct Casesᴛ1 {}
     public partial struct Common {}
     public partial struct Doc {}
     public partial struct Doc_List {}
@@ -99,8 +107,12 @@ public static partial class lib_package
     public partial struct Doc_One_Two_Three_Four {}
     public partial struct Doc_Part {}
     public partial struct Doc_Val {}
+    public partial struct Held {}
+    public partial struct Held_Part {}
+    public partial struct Held_Ptr {}
     public partial struct Item {}
     public partial struct Label {}
+    public partial struct Oneᴛ1 {}
     public partial struct Shownᴛ1 {}
     public partial struct Value {}
     public partial struct Δtype {}
@@ -123,6 +135,7 @@ public static partial class lib_package
 // in Go's declaration order.
 
 // <MethodHolders>
+[GoMethodHost(typeof(lib_package.Box)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛBox;
 [GoMethodHost(typeof(lib_package.Common)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛCommon;
 [GoMethodHost(typeof(lib_package.Item)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛItem;
 [GoMethodHost(typeof(lib_package.Label)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛLabel;
@@ -134,6 +147,10 @@ public static partial class lib_package
 // forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
 // the body's frame as the Go method.
 // <MethodForwarders>
+partial class libᴛBox {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Add(this ref Box b, nint n) => lib_package.Add⁔(ref b, n);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Get(this ref Box b) => lib_package.Get⁔(ref b);
+}
 partial class libᴛCommon {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Kind(this ref Common c) => lib_package.Kind⁔(ref c);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Rename(this ref Common c, @string s) => lib_package.Rename⁔(ref c, s);
