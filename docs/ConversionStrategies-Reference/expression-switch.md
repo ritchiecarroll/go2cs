@@ -317,6 +317,20 @@ The same cast applies to an ALL-literal switch over a named type, which would ot
 ambiguous bare `==` form. (Guarded by `NamedNumericSwitchLiteral`
 — a mixed named-const + literal switch including a multi-label clause, and an all-literal switch,
 output-compared vs Go.)
+
+A **string literal** needs no cast: it renders as a `"…"u8` span, and the wrapper of a defined string type has an `==` of its own
+for one, the same that `v == "get"` takes outside a switch. The cast would make a string at every test. A label
+whose type matters keeps it: a conversion, a constant that is not a plain literal, a literal with bytes that are no UTF-8.
+
+<!-- source: src/tests/Behavioral/SwitchStringLabels/main.cs.target:29-33 -->
+```csharp
+    switch (ᐧ) {
+    case {} when v == "get"u8 || v == "head"u8: {
+        return "read";
+    }
+    case {} when v == ""u8: {
+```
+(Guarded by `SwitchStringLabels`: every kind of string label under a defined string type and under an interface, output-compared vs Go.)
 <!-- at landing: full-stdlib footprint 12 files: socks_bundle, archive/zip, encoding/xml, go/printer, go/types,
 internal/poll and the syscall zsyscall shims. -->
 
@@ -329,10 +343,11 @@ converted to its default type, and the comparison then needs the same dynamic ty
 A label renders as C# writes the constant, which is not always that type. A small integer literal is a C#
 `int` (`System.Int32`), a named untyped constant is a golib `UntypedInt` or `UntypedFloat` wrapper, and a
 string literal is a `"…"u8` span. Rendered bare, `case 1:` is an Int32 constant pattern: a boxed Go `int`
-(a `nint`) never matches it, and a boxed `int32` does. A wrapper label matches no dynamic value at all,
-and a span cannot be passed to `AreEqual` (CS1503).
+(a `nint`) never matches it, and a boxed `int32` does. A wrapper label matches no dynamic value at all.
+Only the span is right as it stands: golib's `AreEqual(object, ReadOnlySpan<byte>)` asks whether the interface holds
+a `string` of those bytes, and makes no string to ask it.
 
-Each such label takes the cast the interface `==` takes (`untypedConstBoxCast`, the rule in
+Each other label takes the cast the interface `==` takes (`untypedConstBoxCast`, the rule in
 [empty-interface](empty-interface.md)), in the constant switch, in the guarded pattern switch and in the
 fallthrough chain:
 
@@ -348,7 +363,7 @@ fallthrough chain:
     case (rune)'a': {
         return "rune";
     }
-    case var ᴛ when AreEqual(ᴛ, (@string)("a"u8)): {
+    case var ᴛ when AreEqual(ᴛ, "a"u8): {
         return "string";
     }
 ```

@@ -137,7 +137,7 @@ internal static void main() {
 
     var exprᴛ11 = ((label)("abc"u8.slice(0, n)));
     switch (ᐧ) {
-    case {} when exprᴛ11 == (label)("ab"u8): {
+    case {} when exprᴛ11 == "ab"u8: {
         fmt.Println("defined type: match");
         break;
     }}

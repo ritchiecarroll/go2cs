@@ -35,7 +35,7 @@ internal static void main() {
     fmt.Println(vals["a"] == ((Kind)(@string)"x"), ((@string)vals["a"]) == "x"u8, vals["a"] + "z"u8);
     var exprᴛ1 = vals["a"];
     switch (ᐧ) {
-    case {} when exprᴛ1 == (Kind)("x"u8): {
+    case {} when exprᴛ1 == "x"u8: {
         fmt.Println("switch x");
         break;
     }
