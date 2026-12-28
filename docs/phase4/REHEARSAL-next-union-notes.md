@@ -1,6 +1,6 @@
 # Notes of the rehearsal of the union after 1.26.12.2
 
-Branch claude/c1-next-union-rehearsal, tip 66a2d2a146. In merge order: which seats meet, where, what is right. Kept by C1; the real union is COORD's.
+Branch claude/c1-next-union-rehearsal, tip 0e776ee9c4. In merge order: which seats meet, where, what is right. Kept by C1; the real union is COORD's.
 
 # THE REAL UNION MAY NOT GO WITHOUT (as of 28 Dec 15:25)
 | in the union | what is wrong | cure |
@@ -308,3 +308,9 @@ Each ends with exit 0 and converts all its packages, with both. Versions: client
 
 - Group 21 begins: P2 ef13496ed1 (J507) at 4fe0644eae. asmStubSummary.go loses finishRun (C5's in unlistedImports.go stays, with takePortableOffers); conversionDriver.go: packageToConvert first, then loadPackages/loadPackagesOf, no portableSelectionAt; moduleConverter.go: P2's loadClosure, sharedClosureLoad(closure) then reportPortablePackages; closureLoad.go without its second load; closureLoad_test.go on followFixture and listPortable.
 - Group 20 rows at e3e99a89c1: 2,557 ok, four goldens behind by J547, renewed: PointerVariableNumberRefused, ReflectArrayOverSlice, ReflectNewAtSlicePointer, UnsafeWordHeaders. They go with J547 in the real union.
+- J507 on real modules (4fe0644eae): fzf 0.77.0 (233 files) and a program over wazero 1.8.0 (349) the same bytes with one load and with a load for each package; both converted from the modules' portable files; the wazero program equals Go, fzf -f equals Go in seven searches, exit codes too.
+- R e51c87a535 (macOS: a signal goes to ignored once) at 3842983a24, clean, syscall and runtime compile for darwin/arm64; MUST FIX of the signal row cured by COORD's loop, 80 of 80.
+- C2 40a29addf2 (J551) at 0e776ee9c4, clean. Its commit lacks "Fixes #239": into the merge message, with 222, 229, 234, 236, 237.
+- Rows on Linux at 4f650fb249 (COORD, hosted): every program right, red only J547's four goldens.
+- Group 20 at e3e99a89c1: library no difference, GenTests 1,368.
+- MUST FIX still open: J556 (R: an array sliced doubles its function's frame), J544 (P5 c3656d2d3d, waits for rows), J545 with C4's 73, P6's rule of places (22 of 70,423).
