@@ -1668,6 +1668,18 @@ public static uintptr UnsafeAddr(this Value v) {
     return reflectPointerToken(v.Addr(), asNumber: false);
 }
 
+// The converter's emission of `unsafe.Pointer(v.UnsafeAddr())`, which unsafe's rule 5 makes a pointer that keeps the
+// variable: the number UnsafeAddr gives, carried with the box it names. Converted as a number alone, nothing held the
+// variable once v was gone, and after a collection a write through the pointer was lost. (`unsafe.Pointer(v.Pointer())`
+// is emitted as v.UnsafePointer(), which Go documents as that pointer.)
+[global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
+public static @unsafe.Pointer UnsafeAddrPointer(this Value v) {
+    uintptr number = v.UnsafeAddr(); // UnsafeAddr's refusals, under its own name
+    return unwrapAdapters(v.Addr().live) is INilPointer box
+        ? @unsafe.Pointer.FromReflectPointer(box, number)
+        : ((@unsafe.Pointer)number);
+}
+
 // InterfaceData returns a pair of unspecified uintptr values.
 //
 // THE CONTRACT HERE IS THE ABSENCE OF ONE, AND THAT IS WHAT MAKES THIS ANSWERABLE. Go's own doc

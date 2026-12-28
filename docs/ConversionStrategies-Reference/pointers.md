@@ -6223,6 +6223,17 @@ shape). Guarded by `PointerValueToInterfaceArg` (a minimal sync.Pool-shaped free
 a `*pp` via both a pointer receiver and a pointer param, each `.(*pp)`-asserted after the `any` hop —
 the 2nd pool Get panicked before the fix) and the `NestedLambdaReceiverField` receiver-in-closure case.
 
+## `unsafe.Pointer(v.Pointer())` and `unsafe.Pointer(v.UnsafeAddr())` keep the variable (unsafe's rule 5)
+
+Go allows both conversions of a `reflect.Value`'s address in one expression, and the pointer they give keeps the variable alive. The number alone keeps nothing, so converted as written, `(@unsafe.Pointer)v.Pointer()`, the variable could be collected between the two conversions: a later write through the pointer was lost with no report, and a read panicked. The pointer is asked of the `Value` instead (converter `reflectAddressPointer.go`):
+
+```csharp
+return v.UnsafePointer();                       // unsafe.Pointer(v.Pointer())
+return v.Elem().Field(i).UnsafeAddrPointer();   // unsafe.Pointer(v.Elem().Field(i).UnsafeAddr())
+```
+
+`UnsafePointer` is what Go documents as the same pointer as `Pointer`'s. `UnsafeAddrPointer` is golib's own (`core/reflect/value_impl.cs`): `UnsafeAddr`'s number carried with its box, so the numbers a program reads back are the same as before. A method promoted through an embedding struct, and a number stored in a variable and converted later, stay as written. (Guarded by the behavioral test `ReflectAddressKeepsStorage`.)
+
 ---
 
 [← Interfaces](interfaces.md) · [Index](README.md) · [Implicit Pointer Dereferencing →](implicit-dereferencing.md)
