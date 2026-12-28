@@ -3908,6 +3908,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckReflectFieldByNameFunc() => CheckTarget("ReflectFieldByNameFunc");
 
     [TestMethod]
+    public void CheckReflectNeighbourTypes() => CheckTarget("ReflectNeighbourTypes");
+
+    [TestMethod]
     public void CheckReflectNewAtSlicePointer() => CheckTarget("ReflectNewAtSlicePointer");
 
     [TestMethod]

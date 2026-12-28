@@ -84,7 +84,7 @@ public class EscapeRegistryGeneratorTests
         CSharpGeneratorDriver.Create(new EscapeRegistryGenerator()).WithUpdatedParseOptions(options)
             .RunGeneratorsAndUpdateCompilation(compilation, out Compilation output, out _);
 
-        string[] registered = output.SyntaxTrees.Select(tree => tree.ToString())
+        string[] registered = output.SyntaxTrees.Select(tree => WalkedPart(tree.ToString()))
             .SelectMany(source => Regex.Matches(source, @"global::go\.GoTypeOps\.Register\(global::go\.GoTypeOps<(.+)>\.Instance\);").Select(match => match.Groups[1].Value))
             .OrderBy(name => name, StringComparer.Ordinal).ToArray();
 
@@ -111,6 +111,31 @@ public class EscapeRegistryGeneratorTests
         Assert.IsFalse(registered.Any(name => name.Contains("<T>")), "an open container cannot be registered");
 
         Diagnostic[] errors = output.GetDiagnostics().Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error).ToArray();
+        Assert.AreEqual(0, errors.Length, "the registry binds: " + string.Join("; ", errors.Take(3)));
+    }
+
+    // The containers a library makes from a value's type with reflect.SliceOf, ArrayOf and MapOf (issue 163), one step only:
+    // a map's keys as a slice name no array of them.
+    [TestMethod]
+    [DataRow("a slice", "object x = default(slice<uint>);", "array<uint>")]
+    [DataRow("an array", "object x = default(array<uint>);", "slice<uint>")]
+    [DataRow("a slice of slices", "object x = default(slice<slice<uint>>);", "array<slice<uint>>", "array<uint>")]
+    [DataRow("a map", "object x = default(map<ulong, short>);", "map<ulong, EmptyStruct>", "slice<short>", "slice<ulong>")]
+    [DataRow("a map of structs", "object x = default(map<ulong, Point>);", "map<ulong, EmptyStruct>", "slice<P.Point>", "slice<ulong>")]
+    [DataRow("a slice of pointers", "object x = default(slice<ж<Point>>);")]
+    [DataRow("a map of pointers", "object x = default(map<ж<Point>, any>);", "map<ж<P.Point>, EmptyStruct>")]
+    [DataRow("a channel", "object x = default(channel<uint>);")]
+    public void TheContainersALibraryBuildsFromATypeAreRegistered(string shape, string statements, params string[] expected)
+    {
+        (_, string[] generated, Diagnostic[] errors) = RunOn("neighbours", $$"""
+            partial struct Point { internal nint x; }
+
+            internal static void Use() { {{statements}} }
+            """, null, false);
+
+        string[] names = Registered(generated.Select(source => source[WalkedPart(source).Length..])).Select(name => name.Replace("global::go.neighbours_package.", "P.").Replace("global::go.", "")).ToArray();
+
+        CollectionAssert.AreEqual(expected, names, $"{shape}: {string.Join(", ", names)}");
         Assert.AreEqual(0, errors.Length, "the registry binds: " + string.Join("; ", errors.Take(3)));
     }
 
@@ -317,7 +342,7 @@ public class EscapeRegistryGeneratorTests
         CSharpGeneratorDriver.Create(new EscapeRegistryGenerator()).WithUpdatedParseOptions(options)
             .RunGeneratorsAndUpdateCompilation(compilation, out Compilation output, out _);
 
-        string[] registered = output.SyntaxTrees.Select(tree => tree.ToString())
+        string[] registered = output.SyntaxTrees.Select(tree => WalkedPart(tree.ToString()))
             .SelectMany(source => Regex.Matches(source, @"global::go\.GoReflect\.(RegisterVariadic\w+<.+>)\(\);").Select(match => match.Groups[1].Value))
             .OrderBy(name => name, StringComparer.Ordinal).ToArray();
 
@@ -377,7 +402,7 @@ public class EscapeRegistryGeneratorTests
         CSharpGeneratorDriver.Create(new EscapeRegistryGenerator()).WithUpdatedParseOptions(options)
             .RunGeneratorsAndUpdateCompilation(a, out Compilation output, out _);
 
-        string[] registered = output.SyntaxTrees.Select(tree => tree.ToString())
+        string[] registered = output.SyntaxTrees.Select(tree => WalkedPart(tree.ToString()))
             .SelectMany(source => Regex.Matches(source, @"global::go\.GoTypeOps\.Register\(global::go\.GoTypeOps<(.+)>\.Instance\);").Select(match => match.Groups[1].Value))
             .ToArray();
 
@@ -546,6 +571,13 @@ public class EscapeRegistryGeneratorTests
     private static (string[] registered, string[] generated, Diagnostic[] errors) RunOn(string name, string members, string? goTargetOS, bool perOSSource, params MetadataReference[] references) =>
         RunIn(name, members, goTargetOS, null, perOSSource ? goTargetOS : null, references);
 
+    private static string[] Registered(IEnumerable<string> sources) =>
+        [.. sources.SelectMany(source => Regex.Matches(source, @"global::go\.GoTypeOps\.Register\(global::go\.GoTypeOps<(.+)>\.Instance\);").Select(match => match.Groups[1].Value))];
+
+    // A registry names what the walk found, then what a library builds from it (NeighbourTypes). Every test here but one asks
+    // for the first part.
+    private static string WalkedPart(string source) => source.Split(EscapeRegistryGenerator.NeighboursComment)[0];
+
     // RunOn with the arch axis: goTargetArch non-null also sets build_property.GoTargetArch, and folder non-null places the
     // package's source file in ProjectDirectory/<folder>/ (null: at the project root).
     private static (string[] registered, string[] generated, Diagnostic[] errors) RunIn(string name, string members, string? goTargetOS, string? goTargetArch, string? folder, params MetadataReference[] references)
@@ -571,7 +603,7 @@ public class EscapeRegistryGeneratorTests
             .RunGeneratorsAndUpdateCompilation(compilation, out Compilation output, out _);
 
         string[] generated = [.. output.SyntaxTrees.Skip(compilation.SyntaxTrees.Length).Select(tree => tree.ToString())];
-        string[] registered = [.. generated.SelectMany(source => Regex.Matches(source, @"global::go\.GoTypeOps\.Register\(global::go\.GoTypeOps<(.+)>\.Instance\);").Select(match => match.Groups[1].Value))];
+        string[] registered = Registered(generated.Select(WalkedPart));
 
         return (registered, generated, output.GetDiagnostics().Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error).ToArray());
     }

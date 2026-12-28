@@ -41,7 +41,7 @@ namespace go2cs;
 /// </remarks>
 internal static class MethodSource
 {
-    private const string Interface = "global::go.IGoMethodSource";
+    internal const string Interface = "global::go.IGoMethodSource";
 
     /// <summary>
     /// The source of a generated part of <paramref name="type"/> implementing <c>IGoMethodSource</c>, or <c>null</c> when
@@ -52,9 +52,18 @@ internal static class MethodSource
     /// <param name="generatedPart">The type's own generated part, which holds its promoted-method forwarders.</param>
     public static string? Source(string ns, INamedTypeSymbol? type, string generatedPart)
     {
-        if (type is not { IsGenericType: true, IsValueType: true } || !GeneratedPartials.CanReopen(type))
+        if (type is not { IsGenericType: true, IsValueType: true } || !GeneratedPartials.CanReopen(type) || Body(type, generatedPart) is not { } body)
             return null;
 
+        return GeneratedPartials.Source(ns, type, [], $" : {Interface}", body);
+    }
+
+    /// <summary>
+    /// The members that implement <c>IGoMethodSource</c> for the generic type <paramref name="type"/>, spelled over its own
+    /// type parameters, or <c>null</c> when it has no Go methods. <paramref name="generatedPart"/> is as in <see cref="Source"/>.
+    /// </summary>
+    internal static string? Body(INamedTypeSymbol type, string generatedPart)
+    {
         INamedTypeSymbol? package = type.ContainingType;
 
         while (package?.ContainingType is not null)
@@ -99,7 +108,7 @@ internal static class MethodSource
         body.Append("        _ => null\r\n");
         body.Append("    };\r\n");
 
-        return GeneratedPartials.Source(ns, type, [], $" : {Interface}", body.ToString());
+        return body.ToString();
     }
 
     // One arm: the method's metadata name, whether it is a pointer-receiver method, its delegate declaration (with

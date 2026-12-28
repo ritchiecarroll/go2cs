@@ -287,6 +287,28 @@ public class GoMethodSourceTests
         Assert.AreEqual(0, errors.Length, string.Join("\n", errors.Take(5)) + shown);
     }
 
+    // A defined type over anything but a func is a struct in C#, so it carries the table too.
+    [TestMethod]
+    [DataRow("num:nint")]
+    [DataRow("@string")]
+    [DataRow("[3]T")]
+    [DataRow("[]T")]
+    [DataRow("map[@string, T]")]
+    [DataRow("chan T")]
+    public void ADefinedTypeOfEveryStructKindCarriesTheSource(string definition)
+    {
+        string package = $"using go;\n\nnamespace go;\n\n[GoPackage(\"stest\")]\npublic static partial class stest_package\n{{\n    public partial struct Defined<T> /*{definition}*/;\n\n    public static nint Get<T>(this Defined<T> d) => 1;\n}}\n";
+        CSharpParseOptions options = new(LanguageVersion.Preview);
+
+        CSharpGeneratorDriver.Create(new TypeGenerator())
+            .WithUpdatedParseOptions(options)
+            .RunGeneratorsAndUpdateCompilation(CSharpCompilation.Create("stest", [CSharpSyntaxTree.ParseText(package, options, path: Path)], References(),
+                new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, allowUnsafe: true)), out Compilation output, out _);
+
+        StringAssert.Contains(string.Concat(output.SyntaxTrees.Where(tree => tree.FilePath.EndsWith(".MethodSource.g.cs", StringComparison.Ordinal))),
+            "(\"Get\", false) => ((ᴛGoMethod0)global::go.stest_package.Get<T>).Method,");
+    }
+
     [TestMethod]
     public void ANonGenericTypeCarriesNoSource()
     {

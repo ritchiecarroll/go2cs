@@ -4680,8 +4680,20 @@ affected:
 - `reflect.MakeChan(reflect.ChanOf(dir, t), n)`, for a struct, string or defined element type;
 - `reflect.MakeMap(reflect.MapOf(k, v))`, for a struct or defined key or value type, or a pointer key.
 
-It happens when no compiled code in the program uses that pointer, array, slice, channel or map type itself. Building
-the type alone works: `reflect.PointerTo`, `ArrayOf`, `SliceOf`, `ChanOf` and `MapOf` return Go's answer, and
+It happens when no compiled code in the program uses that pointer, array, slice, channel or map type itself. go2cs writes
+some of these types for you. If the program converts a slice, an array or a map to an interface, as a call of `fmt.Println`,
+`json.Marshal` or `reflect.ValueOf` does, or converts a value that holds or points to one, then these also run:
+
+- for a `[]T` or a `[N]T`: every array of `T`, and `[]T`;
+- for a `map[K]V`: `[]K`, `[]V` and `map[K]struct{}`.
+
+That covers testify's `ObjectsAreEqual`, OpenTelemetry's `attribute.Set`, go-cmp's `SortSlices` and `encoding/json/v2`. It
+goes one step: from a `map[K]V`, no array of `K`. Still open are a set of the elements, `map[T]struct{}` from a `[]T` or
+`map[V]struct{}` from a `map[K]V` (validator's `unique`), any other map, every channel, and every type over a `T` that the
+program never converts in a slice, an array or a map. The sets are left out because naming them all made a program 6 to 8
+percent larger; to use `unique` on a `[]Seat`, declare `var _ any = map[Seat]struct{}{}` once in your program. With the go.* 1.26.12.2 packages or earlier, none of them are written.
+
+Building the type alone works: `reflect.PointerTo`, `ArrayOf`, `SliceOf`, `ChanOf` and `MapOf` return Go's answer, and
 `reflect.New(t)` of a struct type `t`, `reflect.NewAt`, `MakeSlice` of a struct element, `Append`, `Value.Slice` and
 `Value.Slice3` run. The same calls over an unnamed pointer type (`reflect.New` of a `*T`, an array or channel of
 `*T`, a map from string to `*T`) run.
@@ -4701,7 +4713,12 @@ somewhere in the program (`make(chan T)`, `map[K]V{}`), so the compiler has the 
 Tracked in [#163](https://github.com/ritchiecarroll/go2cs/issues/163).
 <!-- 2026-12-22, C1 (claude/c1-recoverable-refusals): a probe published Native AOT linux-x64 calls reflect.New of an
      ArrayOf struct, MakeChan of a struct and of a string, and MakeMap of struct to struct, each under a deferred recover:
-     all four recover a Go string with the text above, and the program goes on. RuntimeErrorPanic.TryAsPanic. -->
+     all four recover a Go string with the text above, and the program goes on. RuntimeErrorPanic.TryAsPanic.
+     2026-12-27, H and COORD (20261227T133210Z), issue 163: go2cs-gen EscapeRegistryGenerator NeighbourTypes names the types
+     listed above. Native win-x64, full trim, one build each: row ReflectNeighbourTypes red before, as Go after. Size in MB,
+     before / as listed / with the sets of the elements too: that row 150.1 / 153.8 / 162.7, row SealedInterfaceThroughEmbed
+     159.4 / 162.3 / 169.3. The limit was 3 percent. The line for `unique` was read in the
+     generated registry, which then names the map; `_ = map[Seat]struct{}{}` does not. It was not run as a native program. -->
 <!-- 2026-12-09, P5 (seat P5-AOT-DEEPEQUAL, COORD rulings 20261209T121551Z (b): a limitation line in this seat, pinned by
      the probe cases, Native AOT only). Measured at master 1053fcf9ce with a 21-case probe published Native AOT linux-x64
      (ILC from the .NET 10.0.400 SDK, partial trim), one case per process, every case equal to go run on the JIT. With
@@ -5962,6 +5979,38 @@ Tracked in [#162](https://github.com/ritchiecarroll/go2cs/issues/162).
      2026-12-26 (H, claude/h-i119-escape-registry, which is P6's claude/p6-escape-registry-2, 38b55afeb3, on master): the generic
      function of the program's own package is cured too (go2cs-gen GenericCalls), and the one of another package that takes
      the type as its argument. Moved here from the open issues with its id; what is left has an entry of its own. -->
+
+## <a id="under-native-aot-an-assertion-panics-for-a-method-of-a-generic-func-type"></a>With the go.* 1.26.12.2 packages or earlier, under Native AOT, a type assertion panics for a method of a generic func type {#under-native-aot-an-assertion-panics-for-a-method-of-a-generic-func-type}
+
+**Symptom.** In a Native AOT executable (`PublishAot`), asking a value of a generic func type at run time for one of its
+methods panics. Go and the JIT run it:
+
+```go
+type Handler[T any] func(T) string
+
+func (h Handler[T]) Handle(v T) string { return h(v) }
+
+var v any = Handler[int](func(n int) string { return "int" })
+h, ok := v.(interface{ Handle(int) string })
+```
+
+The panic is `go2cs: cannot close method Handle of main.Handler[int] over its type arguments: the type has no generated
+method source (IGoMethodSource) and this runtime cannot generate code`. Calling `Handler[int](f).Handle(1)` works, and so does
+assigning it to a variable of the interface type, `var h handles = Handler[int](f)`.
+
+**Cause.** A .NET method of a generic type must be compiled for each type it is used with. For Native AOT, go2cs writes a
+table of these methods on each generic type, and a func type had none.
+
+**Fix.** Fixed in the release after 1.26.12.2.
+
+**Workaround on these versions.** Define the type over a struct that holds the func, `type Handler[T any] struct{ F func(T)
+string }`, or define it without a type parameter, `type IntHandler func(int) string`.
+<!-- 2026-12-27 (H, J448, issue 196; COORD 20261227T083624Z saw it in a native win-x64 program, row GenericReceiversSameMethod). Run by H
+     on win-x64 with the released 1.26.12.1, beside go1.26.12, on the JIT and on the JIT with
+     System.Runtime.CompilerServices.RuntimeFeature.IsDynamicCodeSupported set to false: the panic above for Handler[int], and
+     Go's output for the assignment and for both workarounds. Not run as a native program: the workarounds. Cured by
+     claude/h-j448-func-kind-source; rows GenericReceiversSameMethod and GenericDelegateAdapter, GenTests
+     FuncMethodSourceTests, GolibTests GenericMethodSourceTests. -->
 
 ## <a id="the-mcp-go-sdk-does-not-convert"></a>With go2cs 1.26.12.2 or earlier, the MCP SDK for Go does not convert {#the-mcp-go-sdk-does-not-convert}
 

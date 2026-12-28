@@ -76,3 +76,16 @@
   `reflect.New` of `struct{}` could stop there too, and no longer does.
   <!-- go2cs-gen MethodSource.PromotedArms, golib GoTypeOps; GenTests GoMethodSourceTests, GolibTests TrimStage3c2bTests; rows
        AliasReceiverForms, InterfaceWordNumbers. Issue 159. -->
+- SEAT claude/h-j448-func-kind-source — **Fixed: under Native AOT, a type assertion panicked for a method of a generic func
+  type.** With `type Handler[T any] func(T) string`, `any(h).(interface{ Handle(int) string })` stopped with "cannot close
+  method Handle of main.Handler[int]". The JIT was right. 1.26.12.2 and earlier have it. golib gains the public type
+  `go.golib.GoFuncMethodSources`, for generated code only.
+  <!-- go2cs-gen FuncMethodSourceGenerator, EscapeRegistryGenerator; golib GoFuncMethodSources; GenTests
+       FuncMethodSourceTests, GolibTests GenericMethodSourceTests; rows GenericReceiversSameMethod and
+       GenericDelegateAdapter. Issue 196. -->
+- SEAT claude/h-i120-neighbour-types — **Fixed in part: under Native AOT, a library that builds a slice, array or map type from
+  the type of your value could panic.** `reflect.New(reflect.ArrayOf(n, t.Elem()))` over a `[]T`, and `reflect.SliceOf` or
+  `reflect.MapOf(key, struct{})` over a `map[K]V`, stopped with "holds no compiled code for the types this operation needs".
+  testify, OpenTelemetry, go-cmp and `encoding/json/v2` do this. Other types built at run time are still open.
+  <!-- go2cs-gen EscapeRegistryGenerator NeighbourTypes; GenTests TheContainersALibraryBuildsFromATypeAreRegistered; row
+       ReflectNeighbourTypes. Part of issue 163. -->
