@@ -1196,7 +1196,17 @@ func writePackageInfoFile(packageInfoFileName string, mergeExisting bool) error 
 	// Write updated package info file, unless it is unchanged (incrementalWrites.go)
 	var contents strings.Builder
 
-	for _, line := range packageInfoLines {
+	for i, line := range packageInfoLines {
+		// A section rendered while the files were visited can hold a deferred dynamic-type marker, as a converted file can,
+		// and it is resolved and reported as there (resolveDynamicTypeMarkers). Until 2026-12-27 a shape witness of an
+		// interface whose method takes another package's unnamed struct left one here, under exit code 0 (J502).
+		line, unresolved := resolvedDynamicTypeText(line)
+
+		for _, signature := range unresolved {
+			showWarning("Unresolved dynamic type: %s in \"%s\"(%d)", signature, packageInfoFileName, i+1)
+			recordUnresolvedDynamicType(signature, packageInfoFileName, i+1)
+		}
+
 		contents.WriteString(line + "\r\n")
 	}
 

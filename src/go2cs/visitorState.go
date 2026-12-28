@@ -301,7 +301,7 @@ type Visitor struct {
 	// import aliases are not in scope: getFullyQualifiedTypeName then renders a func or map type element by element.
 	inShapeWitnessDecl bool
 
-	// shapeWitnessAliasPackages are the packages of the aliases a shape witness is spelling the target of, the innermost
+	// shapeWitnessAliasPackages are the packages of the aliases and methods a shape witness is spelling the types of, the innermost
 	// last, and shapeWitnessLiftOwners the import paths of the packages whose lifts it named (shapeWitnessLift).
 	shapeWitnessAliasPackages []*types.Package
 	shapeWitnessLiftOwners    []string

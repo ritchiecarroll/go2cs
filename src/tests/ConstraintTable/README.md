@@ -28,16 +28,18 @@ in at least one. The choice has no chance in it, and is the same on every run.
 python3 src/tests/ConstraintTable/read.py <go2cs program> <checkout, or a version such as 1.26.12.1> <scratch folder>
 ```
 
-It takes about 20 minutes on four cores. A second start with the same arguments carries on where the first stopped. Its last lines
+It takes 20 to 35 minutes on four cores. A second start with the same arguments carries on where the first stopped. Its last lines
 name every program that reads worse than in `last-reading.txt`; a silent difference is worse than a build that fails, and that is worse
 than a refusal with a code. A change to the way a constraint is written should end with none. Then copy the scratch folder's
 `reading.txt` over `last-reading.txt`.
 
 ## What the states mean
 
+`last-reading.txt` has only `SAME`. The other states are those of the readings before it:
+
 - `REFUSED` with `GO2CS2006`: go2cs copies the slice for the call, and the program could see that
   ([issue 80](https://github.com/ritchiecarroll/go2cs/issues/80), and [issue 179](https://github.com/ritchiecarroll/go2cs/issues/179)
-  for what is left: an alias).
+  for an alias).
 - `REFUSED` with `GO2CS2013`: one of the two functions takes a shape witness, and the other cannot.
 - `NOBUILD` with `CS0314`: the outer constraint does not embed the inner one. Go compares the methods, C# the names.
 - `DIFF`: a slice of values that go2cs copies, of a type from a third package. `GO2CS2006` does not look at these, so the program
@@ -49,6 +51,7 @@ Read on linux-x64 with go1.26.12:
 |---|---|---|---|---|
 | go2cs 1.26.12.1 | 104 | 287 | 183 | 2 |
 | the tree of 2026-12-27, before issue 80 | 138 | 273 | 163 | 2 |
-| with issue 80, `last-reading.txt` | 289 | 189 | 98 | 0 |
+| with issue 80 for every constraint but an alias | 289 | 189 | 98 | 0 |
+| with issues 80 and 179, `last-reading.txt` | 576 | 0 | 0 | 0 |
 
-The programs that build with neither release are part of the table on purpose: they show what a change gains.
+Programs that no release built are part of the table on purpose: they show what a change gains.

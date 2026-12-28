@@ -29,6 +29,7 @@ using static go.AliasConstraintHandedOn.lib_package;
 // <ExportedTypeAliases>
 [assembly: GoDynamicTypeLift("696e746572666163657b4944282920696e743b20416c696173436f6e73747261696e7448616e6465644f6e2f6c69622e4e616d65647d", "Wideᴛ1")]
 [assembly: GoDynamicTypeLift("696e746572666163657b4d657373616765282920737472696e677d", "Messagerᴛ1")]
+[assembly: GoTypeAlias("Again", "go.AliasConstraintHandedOn.lib_package.Messagerᴛ1")]
 [assembly: GoTypeAlias("Messager", "go.AliasConstraintHandedOn.lib_package.Messagerᴛ1")]
 [assembly: GoTypeAlias("Wide", "go.AliasConstraintHandedOn.lib_package.Wideᴛ1")]
 // </ExportedTypeAliases>
@@ -53,7 +54,7 @@ using static go.AliasConstraintHandedOn.lib_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("lib.go", "lib.cs", "ABwqooKClKbCgpSmwoKUqJCCkIKiqKKCgqaQ")]
+[assembly: GoPositionMap("lib.go", "lib.cs", "ACM6ooKCqKKCpqKCgpSmwoKUpsKClKiQgpCCoqiigoKmkA==")]
 // </GoSourcePositionMaps>
 
 namespace go.AliasConstraintHandedOn;
@@ -71,6 +72,7 @@ public static partial class lib_package
     public partial interface Entity {}
     public partial interface Messagerᴛ1 {}
     public partial interface Named {}
+    public partial interface Spelled {}
     public partial interface Wideᴛ1 {}
     // </TypeAccessibility>
 
@@ -92,7 +94,23 @@ public static partial class lib_package
 
     // <ShapeWitnesses>
     public interface EntityΔshape<T> { static abstract nint ID(T self); static abstract @string Message(T self); }
+    public interface HolderΔshape<TΔself, T> { static abstract T Get(TΔself self); }
+    public interface MessagerΔshape<T> { static abstract @string Message(T self); }
+    public interface NamedΔshape<T> { static abstract @string Message(T self); }
+    public interface SpelledΔshape<T> { static abstract nint ID(T self); static abstract @string Message(T self); }
+    public interface WideΔshape<T> : NamedΔshape<T> { static abstract nint ID(T self); }
     public readonly partial struct EntityΔshapeDyn<T> : EntityΔshape<T> { static global::System.Func<T, nint> ᴛID; public static nint ID(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛID, typeof(T), "ID")(self); static global::System.Func<T, @string> ᴛMessage; public static @string Message(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛMessage, typeof(T), "Message")(self); }
     public readonly partial struct EntityΔshapeOf<T> : EntityΔshape<T> where T : Entity { public static nint ID(T self) => self.ID(); public static @string Message(T self) => self.Message(); }
+    public readonly partial struct HolderΔshapeDyn<TΔself, T> : HolderΔshape<TΔself, T> { static global::System.Func<TΔself, T> ᴛGet; public static T Get(TΔself self) => global::go.golib.GoShapeWitness.Bind(ref ᴛGet, typeof(TΔself), "Get")(self); }
+    public readonly partial struct MessagerΔshapeDyn<T> : MessagerΔshape<T> { static global::System.Func<T, @string> ᴛMessage; public static @string Message(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛMessage, typeof(T), "Message")(self); }
+    public readonly partial struct MessagerΔshapeOf<T> : MessagerΔshape<T> where T : Messager { public static @string Message(T self) => self.Message(); }
+    public readonly partial struct MessagerΔshapeViaEntity<T, W> : MessagerΔshape<T> where W : struct, EntityΔshape<T> { public static @string Message(T self) => W.Message(self); }
+    public readonly partial struct MessagerΔshapeViaSpelled<T, W> : MessagerΔshape<T> where W : struct, SpelledΔshape<T> { public static @string Message(T self) => W.Message(self); }
+    public readonly partial struct NamedΔshapeDyn<T> : NamedΔshape<T> { static global::System.Func<T, @string> ᴛMessage; public static @string Message(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛMessage, typeof(T), "Message")(self); }
+    public readonly partial struct NamedΔshapeOf<T> : NamedΔshape<T> where T : Named { public static @string Message(T self) => self.Message(); }
+    public readonly partial struct SpelledΔshapeDyn<T> : SpelledΔshape<T> { static global::System.Func<T, nint> ᴛID; public static nint ID(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛID, typeof(T), "ID")(self); static global::System.Func<T, @string> ᴛMessage; public static @string Message(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛMessage, typeof(T), "Message")(self); }
+    public readonly partial struct SpelledΔshapeOf<T> : SpelledΔshape<T> where T : Spelled { public static nint ID(T self) => self.ID(); public static @string Message(T self) => self.Message(); }
+    public readonly partial struct WideΔshapeDyn<T> : WideΔshape<T> { static global::System.Func<T, nint> ᴛID; public static nint ID(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛID, typeof(T), "ID")(self); static global::System.Func<T, @string> ᴛMessage; public static @string Message(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛMessage, typeof(T), "Message")(self); }
+    public readonly partial struct WideΔshapeOf<T> : WideΔshape<T> where T : Wide { public static nint ID(T self) => self.ID(); public static @string Message(T self) => self.Message(); }
     // </ShapeWitnesses>
 }

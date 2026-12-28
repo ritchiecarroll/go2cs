@@ -4936,29 +4936,29 @@ Tracked in [#81](https://github.com/ritchiecarroll/go2cs/issues/81).
      v0.37.0 list json-iterator as an indirect dependency, whose run-time reach is not measured, so the entry does
      not name them. The scheduled cures are P5's T34 items; the W1 text is amended when they land. -->
 
-## <a id="a-generic-callee-can-miss-a-write-made-to-a-widened-slice-during-the-call"></a>A generic function whose constraint is an alias can miss a write made to a `[]*T` during the call {#a-generic-callee-can-miss-a-write-made-to-a-widened-slice-during-the-call}
+## <a id="a-slice-of-another-packages-unnamed-interface-with-an-unexported-method-is-refused"></a>A slice of another package's unnamed interface with an unexported method is refused as an argument of a generic function {#a-slice-of-another-packages-unnamed-interface-with-an-unexported-method-is-refused}
 
-**Symptom.** A generic function whose type parameter `N` is constrained by an alias of an interface that has no
-name (`type Messager = interface{ Message() string }`) calls a method on `N`, declares a `[]N` or `...N` parameter, and
-is called with a `[]*T`. During the call something writes an element of the caller's slice, and the function then reads
-that element: Go reads the new element, the converted program the old one, with no diagnostic. The same holds for a function
-that hands its slice on to such a one, or gets it from one, where one constraint embeds the other.
+**Symptom.** A package returns a slice of an interface that it writes in place, without a name, and that has an unexported method:
 
-go2cs refuses the call by name ([`GO2CS2006`](DiagnosticCodes.md)) where the function writes the slice, keeps it past
-the call, or itself makes a call that can run code its caller supplies and then reads the slice again. These writes it does not
-see: one by a callback that the function hands on to a declared function, one by a func value held by a concrete type whose method
-the function calls, one by an element's own method or through a package variable, and one by another goroutine. The refusal
-also takes in some calls that cannot differ from Go.
+```go
+package lib
 
-**Cause.** go2cs passes such an argument as an element-wise copy. Each element of the copy is an adapter over the caller's
-pointer, so a method call reaches the same object, but the copy is a new slice.
+type Sealed = interface{ Name() string; sealed() }
 
-**Workaround.** Give the interface a name: `type Messager interface{ Message() string }`, without the `=`. The
-function then has the caller's slice, as under every other constraint with methods.
+func Place() []interface{ Name() string; sealed() } { … }
+func Join[T Sealed](s []T) string                   { … }
+```
 
-Tracked in [#179](https://github.com/ritchiecarroll/go2cs/issues/179).
-<!-- 2026-12-27 (C3, issues 80 and 179): what is left of the entry below, "With go2cs 1.26.12.2 or earlier, a generic function
-     can miss a write". The alias's interface gets its C# name (Messagerᴛ1) while its file is written, after the witnesses are chosen. -->
+`lib.Join(lib.Place())` in another package stops the conversion with [`GO2CS2013`](DiagnosticCodes.md): "satisfies Sealed only
+structurally, and Sealed has an unexported method". go2cs 1.26.12.1 converted this call and it was right. `lib.Items()` with
+the result type `[]Sealed` converts, and so does the call inside `lib`.
+
+**Cause.** The generic function takes the slice as it is now, and the call has to spell its element type in C#. The interface
+has a C# name in its own package only. Go allows no other package to write the type down either, since the method belongs to `lib`.
+
+**Workaround.** Give the interface a name in its package, or an alias, and use that in the function's result.
+<!-- 2026-12-27 (C3, issue 80; COORD's ruling of the same day: the one form that 1.26.12.1 had right and that may stay refused, because
+     no other package can write the type, it is refused by name, and the library has a way round). Pin: TestASliceOfAnotherPackagesUnnamedSealedInterfaceIsRefused. -->
 
 ## <a id="a-generic-function-value-over-an-anonymous-struct-is-two-functions-across-packages"></a>A generic function value over an anonymous struct is two functions across packages {#a-generic-function-value-over-an-anonymous-struct-is-two-functions-across-packages}
 
@@ -10536,8 +10536,7 @@ function gets it and a third package declares `T`.
 
 **Cause.** The function was given a copy of the slice, made of adapters over the caller's pointers. It has the caller's slice now.
 
-**Fixed in the release after 1.26.12.2**, but for a constraint that is an alias of an unnamed interface
-([Known issues](#a-generic-callee-can-miss-a-write-made-to-a-widened-slice-during-the-call)). Re-convert your own code with it, and take its `go.*` packages for `ast.Walk`. A program that was
+**Fixed in the release after 1.26.12.2.** Re-convert your own code with it, and take its `go.*` packages for `ast.Walk`. A program that was
 converted with 1.26.12.2 or earlier stops with `CS0305` against a library converted with the new release where it calls such a
 function of the library: convert the program again.
 
@@ -11779,3 +11778,54 @@ Tracked in [#153](https://github.com/ritchiecarroll/go2cs/issues/153).
      (CS1955, CS0030), linux-x64; the workaround beside go run on go1.26.12, for a named and an unnamed array. -->
 <!-- 2026-12-27 (C2, claude/c2-i153-type-parameter-array-conversion): cured, and moved here from the open entries.
      arrayTypeParamConversion.go. Guard: behavioral row TypeParamArrayLit, conversions.go, red at b09fa57c9a. -->
+
+## <a id="a-generic-callee-can-miss-a-write-made-to-a-widened-slice-during-the-call"></a>With go2cs 1.26.12.2 or earlier, a generic function whose constraint is an alias can miss a write made to a `[]*T` during the call {#a-generic-callee-can-miss-a-write-made-to-a-widened-slice-during-the-call}
+
+**Symptom.** A generic function whose type parameter `N` is constrained by an alias of an interface that has no name
+(`type Messager = interface{ Message() string }`) calls a method on `N`, declares a `[]N` or `...N` parameter, and is called with a
+`[]*T`. During the call something writes an element of the caller's slice, and the function then reads that element: Go reads
+the new element, the converted program the old one, with no diagnostic. Where go2cs saw that the function could show the
+difference, it refused the call with [`GO2CS2006`](DiagnosticCodes.md).
+
+A function that hands its type parameter on to such a one did not build (`CS0314`, `CS0311`) where its own constraint wrote the
+methods out and did not embed the alias.
+
+**Cause.** The function was given a copy of the slice, made of adapters over the caller's pointers. It has the caller's slice now.
+
+**Fixed in the release after 1.26.12.2.**
+
+**Workaround on 1.26.12.2 or earlier.** Give the interface a name: `type Messager interface{ Message() string }`, without the
+`=`, and declare the parameter as `[]*T` where the function has to see the write.
+
+Tracked in [#179](https://github.com/ritchiecarroll/go2cs/issues/179).
+<!-- 2026-12-27 (C3, issues 80 and 179): the rest of "With go2cs 1.26.12.2 or earlier, a generic function can miss a write". Run:
+     src/tests/ConstraintTable, whose 189 refusals all had an alias. Guards: rows AliasConstraintHandedOn and ConstraintAliases, and
+     TestShapeWitnessOfAnAliasConstraint. -->
+
+## <a id="with-go2cs-126122-or-earlier-a-method-that-takes-or-returns-an-unnamed-struct-or-interface-does-not-convert-or-build"></a>With go2cs 1.26.12.2 or earlier, a method that takes or returns an unnamed struct or interface does not convert or build {#with-go2cs-126122-or-earlier-a-method-that-takes-or-returns-an-unnamed-struct-or-interface-does-not-convert-or-build}
+
+**Symptom.** Three forms of one kind:
+
+```go
+type Sizer interface {
+	Grow(x interface{ Len() int }) int // an interface literal in a method of an interface
+}
+
+b.Each(func(s struct{ R io.Reader }) int { … }) // Each is a method of another package
+
+type Box[T lib.Backend] struct{ V T } // a method of lib.Backend spells an unnamed struct
+```
+
+- The first stops the conversion of the file with [`GO2CS2008`](DiagnosticCodes.md), "strings: negative Repeat count".
+- The second converts, and the C# build stops with `CS1661` or `CS1503`: the caller's struct and the library's are two C# types. A
+  function in place of the method builds.
+- The third converts with exit code 0, and `package_info.cs` holds text that is no C#, `«DYNTYPE:…:DYNTYPE»` (`CS1003`).
+
+**Cause.** go2cs gives such a type a name in C#, and an importer looks the name up in the package that declares the type. It looked
+at functions, variables and types there, and not at methods.
+
+**Fixed in the release after 1.26.12.2.** What cannot be named in `package_info.cs` ends the run with an error, as in every other file.
+
+**Workaround on 1.26.12.2 or earlier.** Give the struct or the interface a name in its package.
+<!-- 2026-12-27 (C3, J502, found by P3 in the third form). Run on linux-x64 beside go1.26.12 with the released converter and packages of
+     1.26.12.1: all three as described. Guards: row MethodsWithUnnamedTypes, TestAWitnessNamesTheLiftOfAForeignMethod. -->

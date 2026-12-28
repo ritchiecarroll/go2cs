@@ -887,8 +887,7 @@ The constraint may be another package's, as in libopenapi's `func extractCompone
 own generics (`low.BuildableΔshapeDyn<ж<param>, param>`), and where `low` publishes none, its own package declares the witness
 interface (`lowꓸBuildableΔshape`). (Guarded by `PointerMethodForeignConstraint`, values vs Go.)
 
-One use needs a witness go2cs cannot place, and is refused by name with `GO2CS2013`: a pointer type argument that is
-not to a named type the package can name (another package's unexported type, reached by inference). A method value
+Another package's unexported type, reached by inference, is a pointer type argument like any other. A method value
 taken through `PT`
 (`f := p.Set`) binds the box, [as below](#a-method-value-taken-through-a-witnessed-type-parameter). A `PT` converted
 to a non-empty interface converts at run time through its dynamic type, as in the unwitnessed function below.
@@ -1016,14 +1015,13 @@ each comment and the written instantiation's kept arguments) and
 `TestPointerMethodIdiomHelperShapesEmitTheBox` (each helper shape's emitted box) in
 `pointerMethodConstraint_test.go`.
 
-### A pointer to another package's exported type takes its pair witness in the instantiating package
+### A pointer to another package's type takes its pair witness in the instantiating package
 
 A shape witness for a pointer type argument is a pair struct, `EжIΔshape`, implementing the constraint's witness
-interface at `ж<E>`. When `E` is an exported type of a package the instantiating package imports, the instantiating
+interface at `ж<E>`. When `E` is a type of a package the instantiating package imports, the instantiating
 package emits the pair: it can name `E`, while `E`'s package cannot name the constraint without an import cycle. The
 pair's name carries `E`'s package name (`metaꓸObjectMeta`). Go accepts a type of the instantiating package spelled that
-way, but go2cs refuses it (`ꓸ` is a letter it writes into generated names: `GO2CS2015`, or `GO2CS2013` first when that
-type would share the pair). The pair declaration sits inside the instantiating package's namespace, where a relative
+way, but go2cs refuses it (`ꓸ` is a letter it writes into generated names: `GO2CS2015`). The pair declaration sits inside the instantiating package's namespace, where a relative
 name's first segment can bind to a nearer namespace, so it names `E` from the global root
 (`global::go.<path>_package.<Type>`). client-go's tools/cache is the shape, instantiating its own handlers with
 `*metav1.ObjectMeta`:
@@ -1041,14 +1039,12 @@ name's first segment can bind to a nearer namespace, so it names `E` from the gl
 ```
 
 The pointer-method idiom takes the same pair (`Move[T any, PT Setter[T]]` over `meta.ObjectMeta` emits
-`Move<meta.ObjectMeta, metaꓸObjectMetaжSetterΔshape>`). A pointer to another package's unexported type, which only
-inference can reach, is refused with `GO2CS2013`, and so is a pointer to a type of a second imported package that
-shares the first one's package name and type name, since the two would share a pair name.
+`Move<meta.ObjectMeta, metaꓸObjectMetaжSetterΔshape>`). A pointer to a type of a second imported package that shares the first one's package name and type name takes the
+constraint's dynamic witness, since the first has the pair's name.
 
-Another package's unexported type can also be the VALUE of a witnessed argument, through an exported alias of that
-package: `urfave/cli` v3 declares `type StringFlag = FlagBase[string, StringConfig, stringValue]`, and an importer writes
-only `&cli.StringFlag{…}`. The package's own conversion makes every type that an exported alias names public, as the
-target or as a type argument, so the importer's witness can name it:
+Another package's unexported type can be a type argument too: it reaches the caller through an exported declaration of its
+package, whose own conversion declares every type of such a declaration public. An alias is one of them: `urfave/cli` v3 declares `type StringFlag = FlagBase[string, StringConfig, stringValue]`, and an importer writes
+only `&cli.StringFlag{…}`:
 
 <!-- source: src/tests/Behavioral/AliasOverHiddenWitness/lib/lib.go:62 -->
 ```go
@@ -1064,8 +1060,6 @@ target or as a type argument, so the importer's witness can name it:
 ```csharp
         level: Ꮡ(new lib.FlagBase<nint, lib.IntegerConfig, lib.intValue<nint>, lib.ValueCreatorΔshapeDyn<lib.intValue<nint>, nint, lib.IntegerConfig>>(Name: "level", Value: 4))
 ```
-
-A type that no exported alias names stays refused.
 
 A generic type that holds a witnessed declaration over its own type parameter takes a witness parameter of its own
 even where its package instantiates it only with values, because it must name that declaration's witness:
@@ -2442,34 +2436,41 @@ reaches it in its package; an exported one of a library always, so its C# arity 
      could show the difference (GO2CS2006); what it could not see converted and was wrong with no message. The design of
      2026-12-16 for a view in golib (claude/c1-widen-view-design) is not needed: a view would have made the proxy a struct. -->
 
-**One constraint keeps the copy**: an alias of an interface that has no name (`type Messager = interface{ Message() string }`).
-The interface gets its C# name only while its file is written, too late for a witness to be named after it. The functions that
-hand their type parameter to such a function, or take it from one, keep the copy with it, since a witness on one side alone
-could not be handed on (`settleShapeWitnessSelection`; row `AliasConstraintHandedOn`). That holds where one constraint embeds the
-other. Where it writes the same methods out instead, the hand-over is refused with `GO2CS2013`. In a copy the call projects the
-slice through the adapter:
+A constraint that is an alias of an interface without a name (`type Messager = interface{ Message() string }`) is no exception. The
+interface gets its C# name (`Messagerᴛ1`) only while its file is written, so its witnesses are named after the alias, through an
+alias of the alias too, and another package names them in the class of the package that declares the alias:
 
 <!-- source: src/tests/Behavioral/ConstraintAliases/aliaspointer.go:58 -->
 ```go
 fmt.Println(list([]*note{a, b}), list([]word{"p", "q"}))
 ```
 
-golib's `widen<T, TWide>(slice<T>, Func<T, TWide>)` copies the slice element by element into a new
-backing array. Each element is an adapter over the original box, so method calls through the
-projected slice act on the real objects. The new slice does not share the caller's backing array, so go2cs converts such a call
-only when the callee is proven to read the slice and nothing more: ranging over it, `len`, `cap`, a `nil` comparison, reading an
-element, using it as `copy`'s source or `append`'s spread source, or handing it to a declared function that is itself
-proven to read it. Any other use refuses the package before a file is written, with
-[`GO2CS2006`](../DiagnosticCodes.md) naming the call and the callee's first unproven use
-(`sliceWideningWriteRefusals.go`). A read inside a closure that may run after the call returns, or inside a `go` statement, is
-refused too, and so are a widened call that a `defer` or `go` statement runs and a callee that makes a call that can run code
-its caller supplies and then reads the slice again. The check over-approximates: it refuses a call that writes nothing, and a
-`defer f()` that runs after every read. What it cannot see, a callback handed on to a declared function or a write
-through an element's method or a package variable, is a [known issue](../KnownIssues.md#a-generic-callee-can-miss-a-write-made-to-a-widened-slice-during-the-call).
+<!-- source: src/tests/Behavioral/ConstraintAliases/aliaspointer.cs:54-92 -->
+```csharp
+internal static @string /*out*/ list<T, TΔMessager>(slice<T> items)
+    where TΔMessager : struct, MessagerΔshape<T>
+…
+        @out += TΔMessager.Message(item) + ";"u8;
+…
+    fmt.Println(list<ж<note>, noteжMessagerΔshape>(slice<ж<note>>([a, b])), list<word, MessagerΔshapeOf<word>>(slice<word>([(@string)"p", (@string)"q"])));
+```
+
+An alias with type parameters (`type Holder[T any] = interface{ Get() T }`) has the pair and the dynamic witness, and no
+`HolderΔshapeOf`, since C# has no interface of that name.
+
+**A hand-over that C# would not admit takes the witness on both sides.** `func list[E Entity](xs []E)` calls `join(xs)`, and
+`Entity` writes out the method of `join`'s constraint and does not embed it. Go compares the methods, and a C# clause compares the
+names (`CS0314`), so both functions take the witness, in a program that calls them with values alone too
+(`shapeWitnessHandoverDemand`). (Guarded by `AliasConstraintHandedOn`.)
+
+**A caller does not have to be able to name the element's type.** Another package's unexported type reaches a caller through a
+function's result, a variable or a field, and its package's conversion declares it public for that, so the call names it
+(`lib.Join<ж<lib.plain>, lib.NamerΔshapeDyn<ж<lib.plain>>>(lib.Plains())`). A struct without a name, `struct{ lib.Namer }`, or
+a pointer to one, takes the constraint's dynamic witness over its lifted type. (Guarded by `SliceOfATypeWithoutAName`.)
 
 (Guarded by `SlicesOfPointersToGenerics`, `ExplicitConstraintInstantiation`, `GenericInterfaceConstraint` and
-`NonSelfConstraintSliceArg`, output-compared with Go; `TestASliceOfPointersGoesInAsItIs`; and for the copy by
-`TestSliceWideningVerdictPerShape`, one call per proven read and per refused write.)
+`NonSelfConstraintSliceArg`, output-compared with Go; and `TestASliceOfPointersGoesInAsItIs`. `src/tests/ConstraintTable` reads
+576 programs over the forms of the two constraints.)
 
 A callee that calls no method through its type parameter drops the C# clause, so its call passes the caller's slice as
 it is (`lib.Zero(ps)` for `func Zero[T Namer](xs []T) any { var z T; return z }`). A func that returns the type parameter is

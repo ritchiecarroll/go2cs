@@ -14,6 +14,7 @@ import (
 	"go/ast"
 	"go/token"
 	"go/types"
+	"iter"
 	"os"
 	"path/filepath"
 	"slices"
@@ -1450,9 +1451,46 @@ var (
 	declaredStructsByPackage = map[*types.Package][]*types.Struct{}
 )
 
+// packageMethodSignatures is the signature of each method of pkg's defined types, and of each method that its defined
+// interfaces declare, in scope order.
+func packageMethodSignatures(pkg *types.Package) iter.Seq[*types.Signature] {
+	return func(yield func(*types.Signature) bool) {
+		scope := pkg.Scope()
+
+		for _, name := range scope.Names() {
+			obj, ok := scope.Lookup(name).(*types.TypeName)
+
+			if !ok {
+				continue
+			}
+
+			named, ok := obj.Type().(*types.Named)
+
+			if !ok || obj.IsAlias() {
+				continue
+			}
+
+			if iface, ok := named.Underlying().(*types.Interface); ok {
+				for method := range iface.ExplicitMethods() {
+					if !yield(method.Signature()) {
+						return
+					}
+				}
+			}
+
+			for method := range named.Methods() {
+				if !yield(method.Signature()) {
+					return
+				}
+			}
+		}
+	}
+}
+
 // packageDeclaredStructs returns every anonymous struct that appears in pkg's package-level declarations: an alias
 // target, a variable, a function signature, or a field of a defined struct, through pointers, slices, arrays, maps and
-// channels, in scope order (scope.Names is sorted). It is walked once per package and kept: an importer asks it once
+// channels, in scope order (scope.Names is sorted), and after those the ones that a method spells, of an interface or of a
+// defined type: a caller hands the method its lift as it does a function (J502). It is walked once per package and kept: an importer asks it once
 // per anonymous struct it lifts, and libc's scope is large.
 func packageDeclaredStructs(pkg *types.Package) []*types.Struct {
 	declaredStructsLock.Lock()
@@ -1518,6 +1556,10 @@ func packageDeclaredStructs(pkg *types.Package) []*types.Struct {
 		case *types.Var, *types.Func:
 			walk(obj.Type(), 0)
 		}
+	}
+
+	for signature := range packageMethodSignatures(pkg) {
+		walk(signature, 0)
 	}
 
 	declaredStructsLock.Lock()
