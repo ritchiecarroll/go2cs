@@ -681,17 +681,11 @@ namespace go;
     }
 
     /// <summary>
-    /// Whether <typeparamref name="TDst"/> is a Go struct whose offset-0 FIRST-field chain reaches
-    /// <typeparamref name="T"/>: the prefix-embed shape, <c>type entry struct { node; ... }</c>, and its nesting
-    /// (<c>type pair struct { first entry; ... }</c> reaches <c>node</c> too). Only such a pair can be Go's prefix
-    /// downcast, so only it pays the view check; a static readonly bool lets the tier-1 JIT drop the arm for every
-    /// other pair.
+    /// The walk of <see cref="PrefixChain{T, TDst}"/>, here so that it is compiled once (GenericSharedCodeTests).
     /// </summary>
-    internal static class PrefixChain<T, TDst>
+    private static class PrefixChain
     {
-        internal static readonly bool Value = Reaches(typeof(T), typeof(TDst));
-
-        private static bool Reaches(Type source, Type destination)
+        internal static bool Reaches(Type source, Type destination)
         {
             // A struct's first Go field is inline at offset 0; a pointer embed (a ж<X> box) is not, so the chain stops there.
             // A primitive reads back as its own single field (Int32's m_value), so a field of the type it sits in ends it too.
@@ -712,6 +706,18 @@ namespace go;
 
             return false;
         }
+    }
+
+    /// <summary>
+    /// Whether <typeparamref name="TDst"/> is a Go struct whose offset-0 FIRST-field chain reaches
+    /// <typeparamref name="T"/>: the prefix-embed shape, <c>type entry struct { node; ... }</c>, and its nesting
+    /// (<c>type pair struct { first entry; ... }</c> reaches <c>node</c> too). Only such a pair can be Go's prefix
+    /// downcast, so only it pays the view check; a static readonly bool lets the tier-1 JIT drop the arm for every
+    /// other pair.
+    /// </summary>
+    internal static class PrefixChain<T, TDst>
+    {
+        internal static readonly bool Value = PrefixChain.Reaches(typeof(T), typeof(TDst));
     }
 
     /// <summary>

@@ -79,12 +79,12 @@ namespace go;
         return UnsafePointerNil;
     }
 
-    // Decided once per T (AOT-safe: no MakeGenericType, only the existing typed-Type entry points).
-    private static class CanonicalNil<T>
+    /// <summary>
+    /// The nil of a type, found here so that it is compiled once (GenericSharedCodeTests).
+    /// </summary>
+    private static class CanonicalNil
     {
-        internal static readonly object? Value = compute(typeof(T));
-
-        private static object? compute(Type type)
+        internal static object? compute(Type type)
         {
             if (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(ж<>))
                 return GoReflect.CanonicalNilPointer(type);
@@ -102,5 +102,11 @@ namespace go;
 
             return null;
         }
+    }
+
+    // Decided once per T (AOT-safe: no MakeGenericType, only the existing typed-Type entry points).
+    private static class CanonicalNil<T>
+    {
+        internal static readonly object? Value = CanonicalNil.compute(typeof(T));
     }
 }

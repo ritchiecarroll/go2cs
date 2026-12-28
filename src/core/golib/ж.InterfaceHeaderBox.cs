@@ -10,6 +10,7 @@ using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using go.golib;
+using static go.golib.InterfaceHeaderBox;
 
 namespace go;
 
@@ -184,20 +185,6 @@ internal sealed class InterfaceHeaderBox<TDst> : ж<TDst>, IInterfaceHeader, IHe
         s_itabFields = itabWords;
         s_itabs = itab is null ? null : new ConcurrentDictionary<(Type face, object descriptor), object>();
         Applies = true;
-    }
-
-    // The struct S of a ж<S> field that is Go's *itab as reflect2 declares it: exactly two unsafe.Pointer fields.
-    private static Type? ItabOf(Type field)
-    {
-        if (!field.IsGenericType || field.GetGenericTypeDefinition() != typeof(ж<>) ||
-            field.GetGenericArguments()[0] is not { IsValueType: true, IsPrimitive: false, IsEnum: false } itab)
-        {
-            return null;
-        }
-
-        FieldInfo[] words = GoFieldMetadata.InstanceFields(itab);
-
-        return words.Length == 2 && Array.TrueForAll(words, static word => word.FieldType.IsClass && typeof(IUnsafePointer).IsAssignableFrom(word.FieldType)) ? itab : null;
     }
 
     /// <summary>The header of the variable <paramref name="source"/> names, whose type is the interface <paramref name="face"/> (<see cref="AppliesTo"/>).</summary>
@@ -436,22 +423,6 @@ internal sealed class InterfaceHeaderBox<TDst> : ж<TDst>, IInterfaceHeader, IHe
         }, word);
     }
 
-    // The type descriptor a type word's pointer names. A word read off reflect, `unpackEFace(reflect.TypeOf(x)).data`
-    // (reflect2), carries reflect's *rtype, a reinterpret view of the descriptor: its root is the descriptor itself. A pointer
-    // to a struct of the program's own that cannot alias the descriptor has its number (GoTypeOps.IStorageViews.CarriedView).
-    private static object DescriptorIn(object pointer)
-    {
-        object root = ReinterpretAliasing.UltimateRoot(pointer);
-
-        // A pointer to a descriptor's first field is a pointer to the descriptor: `struct{ typ *uintptr; ptr unsafe.Pointer }`.
-        while (InterfaceHeaders.SystemTypeOf(root) is null && root is IFirstFieldView { FirstFieldParent: { } parent })
-            root = ReinterpretAliasing.UltimateRoot(parent);
-
-        return root is IGoReflectBox { NativeAddress: var number } && ManagedPointerTokens.IsTaggedToken(number) && ManagedPointerTokens.Resolve(number) is { } named
-            ? ReinterpretAliasing.UltimateRoot(named)
-            : root;
-    }
-
     // Writes the value the two words name to the interface variable, or answers why they name none.
     private string? Commit(object? typeWord, object? dataWord)
     {
@@ -683,24 +654,7 @@ internal sealed class InterfaceHeaderBox<TDst> : ж<TDst>, IInterfaceHeader, IHe
         m_materialized = true;
     }
 
-    private static bool IsNumber(Type type) => GoReflect.KindOf(type) is >= GoReflect.Int and <= GoReflect.Complex128;
-
     private const string NoDescriptor = "its Type word is not a type descriptor this runtime minted";
-
-    // The E of a Go pointer type: the type argument of the ж<E> it is or derives from.
-    private static Type? PointeeOf(Type pointer)
-    {
-        for (Type? type = pointer; type is not null; type = type.BaseType)
-        {
-            if (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(ж<>))
-                return type.GetGenericArguments()[0];
-        }
-
-        return null;
-    }
-
-    // unsafe.Pointer is a box of its number (StringHeaderBox reads it the same way): nil is a null reference or number 0.
-    private static bool IsNilWord(object? word) => word is null || word is ж<uintptr> number && (number.IsNull || number.Value.Value == 0);
 
     private PanicException Refusal(string reason)
     {
@@ -710,4 +664,3 @@ internal sealed class InterfaceHeaderBox<TDst> : ж<TDst>, IInterfaceHeader, IHe
         return new PanicException($"interface header not committed: a {typeof(TDst).Name} stored over a {GoReflect.GoTypeName(m_face)} names no interface value, because {reason}");
     }
 }
-

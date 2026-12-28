@@ -149,6 +149,46 @@ internal sealed class ViewTable
         place = 0;
         return false;
     }
+
+    // The view a slot holds for this token, or null: a walk of its list, or its one view. A token names one field, so a
+    // single view that can match it is a FieldRefBox<TElem>: exact type tests only, no interface cast. A view of
+    // another element type cannot be this token's. (Interface casts here cost PerfFieldView's fresh element boxes, three
+    // misses each, about 9% under Native AOT; R-LAPTOP, 2026-11-21.)
+    internal static ж<TElem>? findIn<TElem>(object head, Delegate token)
+    {
+        if (head is ViewEntry list)
+        {
+            for (ViewEntry? e = list; e is not null; e = e.Next)
+            {
+                if (sameAccessor(e.Token, token))
+                    return (ж<TElem>)e.View;
+            }
+
+            return null;
+        }
+
+        return head is FieldRefBox<TElem> single && sameAccessor(single.ViewToken, token) ? single : null;
+    }
+
+    // Delegate.Equals, answered without it. Every `&x.f` site converts the accessor method group to its
+    // OWN cached delegate, so one field reaches a box's list as several instances, and a lookup compares
+    // its token against every entry ahead of its own. Delegate.Equals settles two distinct instances in
+    // the runtime's method-handle comparison, which made the walk most of the run time of crypto/x509's
+    // TestBetterTLS (P-256 field arithmetic, three views a point). For a single-cast delegate the same
+    // delegate type, target and method is Delegate.Equals' own answer; Method is cached on the delegate
+    // after its first read, and its handle names the one runtime method, as Delegate.Equals compares. A
+    // multicast delegate's Target and Method name only its LAST entry, so one still asks Delegate.Equals.
+    //
+    // Under Native AOT the costs reverse. Delegate.Method is a reflection lookup there, about 0.9 us per read and
+    // not cached, while Delegate.Equals compares function pointers in about 12 ns: with the Method form,
+    // PerfFieldView read 95 s under AOT against 4.8 s with Delegate.Equals (R-LAPTOP, 2026-10-28; the JIT read
+    // 3.4 s against 7.8 s the other way round). IsDynamicCodeSupported is a constant to both compilers, so each
+    // takes its own form and the other folds away. run-fieldview-aot-bound.ps1 is the gate.
+    internal static bool sameAccessor(Delegate entry, Delegate token) =>
+        ReferenceEquals(entry, token) ||
+        (RuntimeFeature.IsDynamicCodeSupported && !FieldViewCache.CompareByDelegateEquals && entry.HasSingleTarget && token.HasSingleTarget
+            ? ReferenceEquals(entry.Target, token.Target) && entry.Method.MethodHandle.Equals(token.Method.MethodHandle) && entry.GetType() == token.GetType()
+            : entry.Equals(token));
 }
 
 public abstract partial class ж<T>
@@ -315,50 +355,10 @@ public abstract partial class ж<T>
 
         // An empty slot is answered here, as in publishView: the first view of a box needs no search, and findIn is one
         // more method to compile per (struct, field type).
-        view = viewsHead() is { } head ? findIn<TElem>(head, token) : null;
+        view = viewsHead() is { } head ? FieldViewCache.findIn<TElem>(head, token) : null;
 
         return view is not null;
     }
-
-    // The view a slot holds for this token, or null: a walk of its list, or its one view. A token names one field, so a
-    // single view that can match it is a FieldRefBox<TElem>: exact type tests only, no interface cast. A view of
-    // another element type cannot be this token's. (Interface casts here cost PerfFieldView's fresh element boxes, three
-    // misses each, about 9% under Native AOT; R-LAPTOP, 2026-11-21.)
-    private static ж<TElem>? findIn<TElem>(object head, Delegate token)
-    {
-        if (head is ViewEntry list)
-        {
-            for (ViewEntry? e = list; e is not null; e = e.Next)
-            {
-                if (sameAccessor(e.Token, token))
-                    return (ж<TElem>)e.View;
-            }
-
-            return null;
-        }
-
-        return head is FieldRefBox<TElem> single && sameAccessor(single.ViewToken, token) ? single : null;
-    }
-
-    // Delegate.Equals, answered without it. Every `&x.f` site converts the accessor method group to its
-    // OWN cached delegate, so one field reaches a box's list as several instances, and a lookup compares
-    // its token against every entry ahead of its own. Delegate.Equals settles two distinct instances in
-    // the runtime's method-handle comparison, which made the walk most of the run time of crypto/x509's
-    // TestBetterTLS (P-256 field arithmetic, three views a point). For a single-cast delegate the same
-    // delegate type, target and method is Delegate.Equals' own answer; Method is cached on the delegate
-    // after its first read, and its handle names the one runtime method, as Delegate.Equals compares. A
-    // multicast delegate's Target and Method name only its LAST entry, so one still asks Delegate.Equals.
-    //
-    // Under Native AOT the costs reverse. Delegate.Method is a reflection lookup there, about 0.9 us per read and
-    // not cached, while Delegate.Equals compares function pointers in about 12 ns: with the Method form,
-    // PerfFieldView read 95 s under AOT against 4.8 s with Delegate.Equals (R-LAPTOP, 2026-10-28; the JIT read
-    // 3.4 s against 7.8 s the other way round). IsDynamicCodeSupported is a constant to both compilers, so each
-    // takes its own form and the other folds away. run-fieldview-aot-bound.ps1 is the gate.
-    private static bool sameAccessor(Delegate entry, Delegate token) =>
-        ReferenceEquals(entry, token) ||
-        (RuntimeFeature.IsDynamicCodeSupported && !FieldViewCache.CompareByDelegateEquals && entry.HasSingleTarget && token.HasSingleTarget
-            ? ReferenceEquals(entry.Target, token.Target) && entry.Method.MethodHandle.Equals(token.Method.MethodHandle) && entry.GetType() == token.GetType()
-            : entry.Equals(token));
 
     private ж<TElem> publishView<TElem>(Delegate token, FieldRefBox<TElem> view)
     {
@@ -377,7 +377,7 @@ public abstract partial class ж<T>
             // concurrency arm read it on its first run, in both configurations.)
             object? seen = head;
 
-            if (seen is not null && findIn<TElem>(seen, token) is { } racer)
+            if (seen is not null && FieldViewCache.findIn<TElem>(seen, token) is { } racer)
                 return racer;
 
             // The first view goes into the slot itself, with no list node. A second field turns the slot into a list

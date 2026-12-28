@@ -15,6 +15,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using go.golib;
+using static go.golib.ArrayHelpers;
 
 namespace go;
 
@@ -483,30 +484,10 @@ public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>,
         nint window = Math.Min(length, available);
 
         return window == array.Length ? p : new StandardBox<array<T>>(new array<T>(backing, (int)low, (int)window));
-
-        static nint product(nint[] dims)
-        {
-            nint count = 1;
-
-            foreach (nint dim in dims)
-                count *= dim;
-
-            return count;
-        }
     }
 
     private static nuint nativeElementAddress(ж<T> element) =>
         element.NativeAddress is var address and not 0 ? address : element is ElemRefBox<T> run ? run.NativeElementAddress : 0;
-
-    private static void checkArrayConversionLength(nint sourceLength, nint length)
-    {
-        // A PANIC, not an IndexOutOfRangeException: Go's `[N]T(s)` on a short slice is a
-        // recoverable runtime panic, and only a PanicException is both visible to `recover()` and
-        // excluded from a host containment policy (see the note on slice<T>'s windowing ctors).
-        // The message text is unchanged — it was already Go's.
-        if (sourceLength < length)
-            throw RuntimeErrorPanic.ArrayConversionLength(sourceLength, length);
-    }
 
     public array(Span<T> source)
     {

@@ -10,6 +10,7 @@ using System;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using go.golib;
+using static go.golib.PointerHelpers;
 
 namespace go;
 

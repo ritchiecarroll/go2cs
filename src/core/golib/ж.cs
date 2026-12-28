@@ -11,6 +11,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using go.golib;
+using static go.golib.PointerHelpers;
 
 [assembly:InternalsVisibleTo("go.unsafe")]
 [assembly:InternalsVisibleTo("GolibTests")]
@@ -200,11 +201,6 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
     /// <summary>Atomically compare-and-swaps the pointer-sized word a NATIVE-backed box aliases.</summary>
     public virtual bool CompareExchangePointerWord(nuint old, nuint @new) => throw NonNativeWordAccess();
 
-    // Callers branch on IsNative before the word ops (the documented contract); reaching a base
-    // body is a caller defect, kept loud exactly as the old wrong-kind arms were.
-    private static InvalidOperationException NonNativeWordAccess() =>
-        new("Pointer-word access is only meaningful for a NATIVE-backed pointer; callers branch on IsNative.");
-
     // ---- element machinery (ElemRefBox overrides; base defaults are the no-element answers) ----
 
     // The raw (collection, index) pair for an element reference that kept its ORIGINAL
@@ -266,16 +262,6 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
     {
         return nativeFieldView(viewOf(fieldRefFunc));
     }
-
-    // A field of a struct in NATIVE memory (Go's `&p.f` with p a native pointer) is a native box at the field's GO
-    // offset, not a managed view at its CLR slot. The CLR layout of a converted struct is not always Go's: a value
-    // embed's storage is declared after the converter's fields, and an array or pointer field is a managed
-    // reference. So the slot is not where Go, or a native callee, put the field: runtime's lfstack node
-    // `&n.LFNode` read 8 bytes past the 512-aligned node and failed its tagged-pointer pack. A managed root pays
-    // one type test; a root whose field offset cannot be known keeps its view. An array field is a native window
-    // with its declared Go length (FieldRefBox.NativeFieldBox), so its elements are reached at Go's bytes too.
-    private static ж<TElem> nativeFieldView<TElem>(ж<TElem> view) =>
-        view is FieldRefBox<TElem> fieldRef && fieldRef.NativeFieldBox() is { } native ? native : view;
 
     private static class FieldRefWrappers<TElem>
     {
@@ -522,9 +508,6 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
         }
     }
 
-    private static InvalidOperationException notAnArrayOrSlice() =>
-        new("Cannot get pointer to element at index, type is not an array or slice.");
-
     /// <summary>
     /// Gets a pointer to the element at <paramref name="index"/> of the array or slice this
     /// pointer references (Go's <c>&amp;p[i]</c> through a pointer-to-collection).
@@ -714,34 +697,6 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
     /// box → its own allocation base. Equal pointers always produce equal tokens.
     /// </remarks>
     public abstract nuint PointerOrderToken { get; }
-
-    // An allocation's token base: its UNIQUE allocation id (ManagedPointerTokens.NextIdentity: 29
-    // bits, never 0) lifted clear of the low 32 bits, so every base is 8-aligned and the whole low
-    // half is available to carry a within-allocation displacement -- and TAGGED non-canonical, so
-    // the value announces itself as a token.
-    //
-    // THE TAG (DESIGN-token-value-tag-refusal.md outcome B). x86-64 requires bits 63..47 of a
-    // valid user-mode address to be ALL EQUAL. Forcing bit 63 = 1 and bit 47 = 0 makes every
-    // token non-canonical, so no real address can be mistaken for a token and no token for an
-    // address -- by construction rather than by table, which is what lets the syscall trampoline
-    // refuse one from the VALUE alone (see ManagedPointerTokens.IsTaggedToken, which reads back
-    // exactly the two bits this sets -- they are declared there so mint and door cannot drift).
-    //
-    //     bit 63 | bit 62 | 61..48 id hi | bit 47 | 46..32 id lo | 31..0 displacement
-    //        1   |    0   |    14 bits   |    0   |    15 bits   |      32 bits
-    //
-    // The displacement stays 32 bits, so ElemRefBox's absolute index, FieldRefBox's offset and
-    // ManagedPointerTokens.IsTokenArithmetic's `& ~0xFFFFFFFF` are all untouched and the ordering
-    // contract is unchanged.
-    //
-    // THE ID (option 3, ruling 2026-09-30). The base was the CLR identity hash, which is not unique: two
-    // LIVE objects share one (the first pair among live boxes came after 4622 of them), and because a
-    // reference-bearing box registers its token on every uintptr conversion and the registry keeps the
-    // last writer, `(*T)(uintptr)p` of the first box's number resolved to the second -- a silent wrong
-    // object. An id names one allocation. Bit 62 is clear by construction (the 14-bit hi mask), so a
-    // base never meets ManagedPointerTokens' identity band. Ids wrap after 2^29 mints: only an
-    // allocation that stays live across that many token reads can share its id.
-    private protected static nuint AllocationBase(ulong id) => ManagedPointerTokens.AllocationBaseOf(id);
 
     // The allocation this pointer's token names. A heap box is its own allocation (StandardBox keeps
     // the id in m_id); element and field references name their storage's; any other kind asks the table.
@@ -1589,18 +1544,6 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
             return onward;
 
         return new NativeBox<T>((nuint)value.Value, retainedSource: NativeDerivation.KeptResolved(resolved, aliasesAnOrderToken) ?? NativeDerivation.Kept(carried), aliasesAnOrderToken: aliasesAnOrderToken);
-    }
-
-    // Puts the address of the field that `value` names in its place, and in `carried` the pointer that holds the field there.
-    private static bool viewHeldField(ref uintptr value, ref object? carried, ref object? resolved)
-    {
-        if (FieldPlaces.HoldAt((nuint)value.Value, out nuint at) is not { } hold)
-            return false;
-
-        value = (uintptr)at;
-        carried = new NativeBox<byte>(at, retainedSource: hold);
-        resolved = null;
-        return true;
     }
 
     // The element-stride step's one call shape: the element the number's stride names, then the interior walk for

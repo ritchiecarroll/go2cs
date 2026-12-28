@@ -13,6 +13,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using go.golib;
+using static go.golib.MapHelpers;
 
 namespace go;
 
@@ -753,9 +754,6 @@ public readonly struct map<TKey, TValue> : IMap<TKey, TValue>, ISupportMake<map<
     // sets MemProfileRate > 0 itself samples golib's other allocation doors but not a map's growth.
     // AllocationCounter (testing.AllocsPerRun) is untouched: it counts the store object only, by policy.
 
-    // Go's per-table limit, maxTableCapacity.
-    private const int GoMaxTableCapacity = 1024;
-
     // The model exists only in a program that can reach runtime/pprof (COORD ruling 2026-09-29 08:43,
     // option (a)): GoMemProfile.PprofReachable is a static readonly the JIT folds, so without runtime/pprof
     // a store compiles to exactly what it was before the model, with no mark load and no compare. With it,
@@ -816,16 +814,16 @@ public readonly struct map<TKey, TValue> : IMap<TKey, TValue>, ISupportMake<map<
         {
             // growToSmall: one group.
             setSampled(store, charge ? chargeTables(1, 0, GoMapLayout.GroupBytes) : null, null, replacesDirectory: false);
-            store.GoGrowAt = GoMapLayout.GroupSlots;
+            store.GoGrowAt = GroupSlots;
             return;
         }
 
-        if (mark == GoMapLayout.GroupSlots)
+        if (mark == GroupSlots)
         {
             // growToTable: a 16-slot table, then its one-entry directory.
-            object? table = charge ? chargeTables(1, 2 * GoMapLayout.GroupSlots, 0) : null;
+            object? table = charge ? chargeTables(1, 2 * GroupSlots, 0) : null;
             setSampled(store, table, charge ? chargeDirectory(1) : null, replacesDirectory: true);
-            store.GoGrowAt = growthLeft(2 * GoMapLayout.GroupSlots);
+            store.GoGrowAt = growthLeft(2 * GroupSlots);
             return;
         }
 
@@ -863,16 +861,16 @@ public readonly struct map<TKey, TValue> : IMap<TKey, TValue>, ISupportMake<map<
     // at make. A hint of 8 or less allocates nothing until the first insert.
     private static void growHinted(NilKeyDictionary store, nint hint)
     {
-        if (!GoMemProfile.PprofReachable || hint <= GoMapLayout.GroupSlots || hint > int.MaxValue)
+        if (!GoMemProfile.PprofReachable || hint <= GroupSlots || hint > int.MaxValue)
             return;
 
-        long target = (long)hint * GoMapLayout.GroupSlots / 7;
+        long target = (long)hint * GroupSlots / 7;
         long directory = alignUpPow2((target + GoMaxTableCapacity - 1) / GoMaxTableCapacity);
 
         if (directory > int.MaxValue / (2 * GoMaxTableCapacity))
             return;
 
-        int capacity = (int)alignUpPow2(System.Math.Max(GoMapLayout.GroupSlots, target / directory));
+        int capacity = (int)alignUpPow2(System.Math.Max(GroupSlots, target / directory));
 
         store.GoGrowAt = (int)directory * growthLeft(capacity);
 
@@ -882,21 +880,6 @@ public readonly struct map<TKey, TValue> : IMap<TKey, TValue>, ISupportMake<map<
         object? charged = chargeDirectory((int)directory);
         setSampled(store, chargeTables((int)directory, capacity, 0), charged, replacesDirectory: true);
     }
-
-    // A mark's table state: a map past 896 entries holds only full-size tables.
-    private static (int tables, int capacity) decodeMark(int mark)
-    {
-        int full = growthLeft(GoMaxTableCapacity);
-
-        return mark <= full ? (1, mark * GoMapLayout.GroupSlots / 7) : (mark / full, GoMaxTableCapacity);
-    }
-
-    // Go's resetGrowthLeft: a one-group table fills all but one slot, a larger one 7 slots of each 8.
-    private static int growthLeft(int capacity) =>
-        capacity <= GoMapLayout.GroupSlots ? capacity - 1 : capacity * 7 / GoMapLayout.GroupSlots;
-
-    private static long alignUpPow2(long n) =>
-        n <= 1 ? 1 : 1L << (64 - System.Numerics.BitOperations.LeadingZeroCount((ulong)(n - 1)));
 
     // Charges `tables` tables of `capacity` slots (newTable: new(table), then its groups), or, for the
     // small map, `groupBytes` alone. Returns the stand-in the allocations live and die with.
@@ -923,7 +906,7 @@ public readonly struct map<TKey, TValue> : IMap<TKey, TValue>, ISupportMake<map<
     private static void chargeTable(ref object? allocation, int capacity)
     {
         GoMemProfile.ChargeBytes(ref allocation, GoMapLayout.TableBytes, noscan: false, GoAllocEntry.NewObject);
-        GoMemProfile.ChargeBytes(ref allocation, capacity / GoMapLayout.GroupSlots * GoMapLayout.GroupBytes, GoMapLayout.GroupNoScan, GoAllocEntry.NewArray);
+        GoMemProfile.ChargeBytes(ref allocation, capacity / GroupSlots * GoMapLayout.GroupBytes, GoMapLayout.GroupNoScan, GoAllocEntry.NewArray);
     }
 
     // make([]*table, entries).
@@ -944,8 +927,6 @@ public readonly struct map<TKey, TValue> : IMap<TKey, TValue>, ISupportMake<map<
     // bytes on a 64-bit target and holds a pointer.
     private static class GoMapLayout
     {
-        internal const int GroupSlots = 8;
-
         internal const long TableBytes = 32;
 
         internal static readonly long GroupBytes;
@@ -975,19 +956,6 @@ public readonly struct map<TKey, TValue> : IMap<TKey, TValue>, ISupportMake<map<
                 Sized = false;
             }
         }
-
-        private static (long size, long align, bool pointers) slotField(System.Type type)
-        {
-            long size = GoReflect.GoSizeOf(type);
-
-            // abi.SwissMapMaxKeyBytes and SwissMapMaxElemBytes: a larger key or elem is stored indirect.
-            if (size > 128)
-                return (8, 8, true);
-
-            return (size, System.Math.Max(1, (long)GoReflect.GoAlignOf(type)), GoReflect.GoPtrBytesOf(type) > 0);
-        }
-
-        private static long alignUp(long n, long align) => align <= 1 ? n : (n + align - 1) / align * align;
     }
 
     #endregion
@@ -1181,11 +1149,6 @@ public readonly struct map<TKey, TValue> : IMap<TKey, TValue>, ISupportMake<map<
         // Enumerates through this map (not the raw dictionary) so a nil-key entry appears, and
         // renders a nil key or value as Go's fmt does.
         return $"map[{(m_map is null ? "<nil>" : string.Join(" ", this.Select(static kvp => $"{render(kvp.Key)}:{render(kvp.Value)}").Take(20)))}{(Count > 20 ? " ..." : "")}]";
-
-        static string render<T>(T value)
-        {
-            return value?.ToString() ?? "<nil>";
-        }
     }
 
     /// <inheritdoc />
