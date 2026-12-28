@@ -1,6 +1,6 @@
 # Notes of the rehearsal of the union after 1.26.12.2
 
-Branch claude/c1-next-union-rehearsal, tip dbbfd9d2e5. In merge order: which seats meet, where, what is right. Kept by C1; the real union is COORD's.
+Branch claude/c1-next-union-rehearsal, tip e3e99a89c1. In merge order: which seats meet, where, what is right. Kept by C1; the real union is COORD's.
 
 # THE REAL UNION MAY NOT GO WITHOUT (as of 28 Dec 15:25)
 | in the union | what is wrong | cure |
@@ -293,3 +293,5 @@ Each ends with exit 0 and converts all its packages, with both. Versions: client
 - C4 0068cf9467 (142): KnownIssues only; afterwards convert FuncConstraintForms (inplace takes the dynamic witness). P1 d965aec6da: DRAFT-news-next only. C3 ff74cd151f (J552): KnownIssues; hashtriemap.cs merges by itself beside R's 65 and is right.
 - The entry on a recover lost across packages: cured one stays, the open copy out (22db325bd2).
 - A new entry at the very top of KnownIssues (master 47fb23bb54) goes first.
+- Group 19 (23c4abedfd) complete: GolibTests 4,626 passed, 100 skipped.
+- With C4 0068cf9467: TestForeignValueConstraintWitness and TestTestsRecurseVariantsUseProductionsWitnesses to the dynamic witness of a func type (e3e99a89c1).
