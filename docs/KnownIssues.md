@@ -1587,19 +1587,6 @@ Tracked in [#165](https://github.com/ritchiecarroll/go2cs/issues/165).
      PublicSurface.golib.txt's [mn-frozen] section. Behavioral MnInvisible V5 (Blocks) and V6 (MayBlock), from the
      fixture's hand_impl.cs. -->
 
-## <a id="generic-make-with-capacity-minus-one"></a>In a generic function, `make(S, n, -1)` does not panic {#generic-make-with-capacity-minus-one}
-
-In a generic function that makes a slice of its type parameter, `func mk[S ~[]E, E any](n, c int) S { return make(S, n, c) }`,
-a capacity of exactly `-1` is taken as if none were given, so `mk[[]int](5, -1)` returns a slice of capacity 5 where Go
-panics with `makeslice: cap out of range`. Every other capacity below the length panics as in Go, and so does `-1` when
-the slice type is written out, `make([]int, n, c)`. **Workaround:** test the capacity before the call.
-
-Tracked in [#44](https://github.com/ritchiecarroll/go2cs/issues/44).
-<!-- 2026-12-21, i9 claude/i9-syncmap-go-equality. golib's make<T>(nint p1, nint p2 = -1) reads -1 as "no capacity", and
-     that default value is compiled into every package already built against golib, so the mark cannot move without them.
-     The slice constructor had the same mark and took an overload of its own; a call of make<T> with two arguments has the
-     signature of the call with one. Measured with a probe of 55 lines against go run: this is the only difference. -->
-
 ## <a id="slice-element-ceiling"></a>A slice, array or string holds at most about 2.1 billion elements {#slice-element-ceiling}
 
 A Go slice, array or string is backed by one .NET array, and a .NET array holds at most `Array.MaxLength` elements,
@@ -3988,23 +3975,6 @@ Tracked in [#154](https://github.com/ritchiecarroll/go2cs/issues/154).
 <!-- 2026-12-24 (COORD, row 519, on C3's 2025c3bcd4): exprIsTypeConstraint; TestAnArrayAloneInAConstraintIsNoTerm. The second
      reader's ZzN15: `s := set[K]{n: 1}; return s.last` printed [] for Go's [0 0 0 0], where the program did not build before. -->
 
-## <a id="in-generic-code-x--b-on-a-target-whose-index-is-a-call-can-divide-complex-values-by-nets-rule"></a>In generic code, `x /= b` on a target whose index is a call can divide complex values by .NET's rule {#in-generic-code-x--b-on-a-target-whose-index-is-a-call-can-divide-complex-values-by-nets-rule}
-**Symptom.** In a generic function whose type parameter allows `complex128`, `xs[next()] /= b` divides by .NET's
-rule for complex numbers, so a zero divisor gives `(NaN+NaNi)` where Go gives `(+Inf+NaNi)` for `(1+0i)/0`. A finite,
-non-zero divisor gives the same value in both.
-**Cause.** go2cs divides `complex128` values with a port of Go's runtime division
-([A complex128 division calls golib's `quo`](ConversionStrategies-Reference/native-and-narrow-integers.md#a-complex128-division-calls-golibs-quo-gos-runtime-division)).
-For `x /= b` on a type parameter it writes `x = quo(x, b)` where `x` can be read twice without repeating a call, a
-map element included. Any other target keeps C#'s `/=`, which takes .NET's operator. This is new in 1.26.12.1; in
-1.26.11.1 every `complex128` division takes .NET's operator.
-**Workaround.** Read the index once: `k := next()` and then `xs[k] /= b`.
-
-Tracked in [#51](https://github.com/ritchiecarroll/go2cs/issues/51).
-<!-- 2026-12-01, i9 (claude/i9-constant-fidelity, P3's early read 20261201T003704Z NIT 2): complexDivision.go's
-     complexCompoundAssign declines a type parameter's target that isSideEffectFreeLvalue rejects, because the
-     `ref this` QuoAssign twin needs a struct constraint on a type parameter. P3's probe: `xs[next()] /= b` over a
-     `T Cplx` emits `xs[next()] /= b;`. -->
-
 ## <a id="a-type-parameter-with-the-name-of-its-own-type-does-not-build"></a>A type parameter with the name of its own type does not build {#a-type-parameter-with-the-name-of-its-own-type-does-not-build}
 
 **Symptom.** `type Box[Box any] struct{ v Box }` stops the C# build with CS0694, "Type parameter 'Box' has the same name as the
@@ -5285,6 +5255,45 @@ These issues are fixed and affect only the releases each entry names.
      releases before 1.26.11.1". The named-context shift entry below is in 1.26.11.1 itself (its Limitations bullet is
      at nuget-1.26.11.1, line 236 of that tag's Limitations page) and cured on master, so the sentence now says what every entry here
      shares. -->
+
+## <a id="in-generic-code-x--b-on-a-target-whose-index-is-a-call-can-divide-complex-values-by-nets-rule"></a>With go2cs 1.26.12.2 or earlier, `x /= -1` in generic code can end the program {#in-generic-code-x--b-on-a-target-whose-index-is-a-call-can-divide-complex-values-by-nets-rule}
+
+**Symptom.** The program ends with .NET's `OverflowException`, which `recover` does not see. It happens in a generic
+function, at `x /= b` or `x %= b` on an `int`, `int32` or `int64` value of the type parameter, when the most negative value
+is divided by `-1` and the target contains a call, a pointer or a computed index, such as `xs[next()] /= b` or `*p /= b`.
+Go gives the same value back, and `0` for the remainder.
+
+On the same targets, a `complex128` divided by zero gives `(NaN+NaNi)` where Go gives `(+Inf+NaNi)` for `(1+0i)/0`. Every
+other division gives Go's value. In the same places a generic `x <<= n` or `x >>= n` can be a C# error, `CS1510`
+or `CS0206`: on a field of a call's result, and on an element of a map whose type is a type parameter.
+
+**Fix.** Fixed in the release after 1.26.12.2; convert again with it.
+
+**Workaround.** Divide outside the assignment, reading the target once: `k := next()` and then
+`xs[k] = xs[k] / b`; for a pointer, `*p = *p / b`.
+
+Tracked in [#51](https://github.com/ritchiecarroll/go2cs/issues/51).
+<!-- 2026-12-01, i9 (claude/i9-constant-fidelity, P3's early read 20261201T003704Z NIT 2), for complex128. The integer half and
+     the shifts found and all cured 2026-12-27 (R, issue 51): golib's QuoAssign<T>(ref T, T), RemAssign and their map twins.
+     Rows MinIntDivide (the released converter's program dies at "generic compound"), ConstantFidelity, MapIndexShiftCount. -->
+
+## <a id="generic-make-with-capacity-minus-one"></a>With go2cs 1.26.12.2 or earlier, `make(S, n, -1)` in a generic function does not panic {#generic-make-with-capacity-minus-one}
+
+**Symptom.** In a generic function that makes a slice of its type parameter, `func mk[S ~[]E, E any](n, c int) S { return make(S, n, c) }`,
+a capacity of exactly `-1` is taken as if none were given, so `mk[[]int](5, -1)` returns a slice of capacity 5 where Go
+panics with `makeslice: cap out of range`. Every other capacity below the length panics as in Go, and so does `-1` when
+the slice type is written out, `make([]int, n, c)`.
+
+**Fix.** Fixed in the release after 1.26.12.2; build the converted code again with its packages.
+
+**Workaround.** Test the capacity before the call.
+
+Tracked in [#44](https://github.com/ritchiecarroll/go2cs/issues/44).
+<!-- 2026-12-21, i9 claude/i9-syncmap-go-equality. golib's make<T>(nint p1, nint p2 = -1) reads -1 as "no capacity", and
+     that default value is compiled into every package already built against golib, so the mark cannot move without them.
+     Measured with a probe of 55 lines against go run: this is the only difference.
+     Cured 2026-12-27 (R, issue 44): make<T>(nint, in nint) takes a call that gives a capacity, by overload priority; the
+     older method keeps its meaning for a package built earlier. Row MakeSlicePanicRange, MakeCapacityGivenTests. -->
 
 ## <a id="stores-by-generic-code-range-or-select-through-a-view-are-lost"></a>With go2cs 1.26.12.2 or earlier, a store that generic code, a `range` or a `select` makes through a pointer to a header, or to a field read as another type, is lost {#stores-by-generic-code-range-or-select-through-a-view-are-lost}
 
