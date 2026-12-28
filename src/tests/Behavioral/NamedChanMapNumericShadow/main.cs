@@ -75,7 +75,7 @@ partial struct point {
 }
 
 /*[3]*/ partial struct Value /*ж<array<nint>>*/;
-partial struct ValueSlot /*ж<slice<nint>>*/;
+partial struct ΔValueSlot /*ж<slice<nint>>*/;
 /*[2]*/ partial struct IsNilPointer /*ж<array<nint>>*/;
 partial struct NilInstance /*ж<@string>*/;
 partial struct of /*ж<point>*/;
@@ -262,9 +262,9 @@ internal static void main() {
     fmt.Println("type Value:", pv.Value‿, v1, pv.Value‿[..2], /* len(pv) */ (nint)3, sum3, pv != nil);
     fmt.Println("type Value len/cap through a call:", len(through(pv), 3), cap(through(pv), 3));
     ref var sl = ref heap<slice<nint>>(slice<nint>([1, 2]), out var Ꮡsl);
-    ValueSlot ps = Ꮡsl;
-    ps.ΔValueSlot = append(ps.ΔValueSlot, (nint)3);
-    fmt.Println("type ValueSlot:", len(ps.ΔValueSlot), sl);
+    ΔValueSlot ps = Ꮡsl;
+    ps.ValueSlot = append(ps.ValueSlot, (nint)3);
+    fmt.Println("type ValueSlot:", len(ps.ValueSlot), sl);
     ref var arr = ref heap<array<nint>>(array<nint>([4, 5]), out var Ꮡarr);
     IsNilPointer pn = Ꮡarr;
     fmt.Println("type IsNilPointer:", pn.Value[1], /* len(pn) */ (nint)2, pn != nil);

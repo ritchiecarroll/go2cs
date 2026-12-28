@@ -126,6 +126,7 @@ internal static void main() {
     fmt.Println(count([GoFunc("main.func1")] (nint aΔ1, nint b) => aΔ1 == b, 1, 2, 1), new ΔEquals([GoFunc("main.func2")] (nint aΔ2, nint b) => aΔ2 > b)(2, 1));
     var (pd, es) = predeclLocals();
     fmt.Println(freeLen(), bx.len(), nilShadow(), keywordLocals(), pd, es, viewLen(slice<byte>("xyz"u8)), deferInShadowedPackage());
+    pointerMembers();
 }
 
 } // end main_package

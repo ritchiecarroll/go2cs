@@ -87,6 +87,31 @@ public class GolibNamespaceNamesTests
             .Distinct()
             .Order(StringComparer.Ordinal)];
 
+        // The public instance members of the pointer type that a call without type arguments binds: its methods, and the
+        // properties of the type it points to, which are called where that is a func type. C# takes one before any
+        // extension method, so a Go method of the same name, called on a pointer, would not be reached. A method that has a
+        // type parameter of its own takes it from an argument no Go method call passes (a FieldRefFunc) or from none at
+        // all (`at`), so it leaves the call to the Go method.
+        //
+        // The other way around for golib's own extension methods over any pointer (DerefOrNull, OrTypedNil): emitted code
+        // calls them on the box, and a Go method of that name is the better match there, so it would run in their place.
+        Type box = golib.GetType("go.ж`1", throwOnError: true)!;
+        const BindingFlags memberFlags = BindingFlags.Public | BindingFlags.Instance;
+
+        static bool isPointee(Type type) => (type.IsByRef ? type.GetElementType()! : type).IsGenericTypeParameter;
+
+        bool extendsAnyPointer(MethodInfo method) => method.IsDefined(typeof(ExtensionAttribute), inherit: false) &&
+            method.GetParameters()[0].ParameterType is { IsGenericType: true } receiver && receiver.GetGenericTypeDefinition() == box &&
+            receiver.GetGenericArguments()[0].IsGenericMethodParameter;
+
+        string[] pointerMembers = [.. box.GetMethods(memberFlags)
+            .Where(method => method is { IsSpecialName: false, IsGenericMethodDefinition: false })
+            .Select(method => method.Name)
+            .Concat(box.GetProperties(memberFlags).Where(property => isPointee(property.PropertyType)).Select(property => property.Name))
+            .Concat(golib.GetExportedTypes().SelectMany(type => type.GetMethods(BindingFlags.Public | BindingFlags.Static)).Where(extendsAnyPointer).Select(method => method.Name))
+            .Distinct()
+            .Order(StringComparer.Ordinal)];
+
         string[] friends = [.. golib.GetCustomAttributes<InternalsVisibleToAttribute>()
             .Select(grant => grant.AssemblyName.Split(',')[0].Trim())
             .Distinct()
@@ -180,6 +205,21 @@ public class GolibNamespaceNamesTests
             """);
 
         AppendNames(file, builtinMembers);
+
+        file.Append(
+            """
+            )
+
+            // golibPointerMembers holds what golib declares for its pointer type ж. First, the public instance members that a
+            // call without type arguments binds: its methods, and its properties of the type it points to, which C# calls
+            // where that is a func type. C# takes such a member before any extension method, and a Go method is an extension
+            // method. Second, golib's own extension methods over any pointer, which emitted code calls (DerefOrNull) and a Go
+            // method of the same name would take the call of. So a Go name on this list is reserved (identifierNaming.go).
+            var golibPointerMembers = nameSet(
+
+            """);
+
+        AppendNames(file, pointerMembers);
         file.Append(")\n");
 
         return file.ToString().Replace("\r\n", "\n");
@@ -240,6 +280,10 @@ public class GolibNamespaceNamesTests
         StringAssert.Contains(section("golibFriendAssemblies"), "\t\"go.runtime\",\n", "golib grants package runtime's assembly its internals");
         StringAssert.Contains(section("golibBuiltinMembers"), "\t\"len\",\n", "builtin.len, read bare through the global using static");
         Assert.IsFalse(section("golibBuiltinMembers").Contains("\t\"ReferenceEquals\",\n", StringComparison.Ordinal), "object's statics are not builtin's own members");
+        StringAssert.Contains(section("golibPointerMembers"), "\t\"GoValue\",\n", "ж<T>.GoValue(), an instance method");
+        StringAssert.Contains(section("golibPointerMembers"), "\t\"Value\",\n", "ж<T>.Value, a property of the type pointed to");
+        StringAssert.Contains(section("golibPointerMembers"), "\t\"DerefOrNull\",\n", "an extension method over any ж<T>");
+        Assert.IsFalse(section("golibPointerMembers").Contains("\t\"at\",\n", StringComparison.Ordinal), "ж<T>.at has a type parameter no argument gives");
         Assert.IsFalse(rendered.Contains('<'), "no compiler-generated type is named");
     }
 }

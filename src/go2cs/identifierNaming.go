@@ -199,6 +199,23 @@ var reserved = hashset.NewHashSet([]string{
 	PointerPrefix, TrueMarker, OverloadDiscriminator, EllipsisOperator,
 })
 
+// The members of golib's pointer type are reserved too. A Go method is a C# extension method, and C# takes an instance
+// member of the receiver's type first: `p.GoValue()` on a pointer ran ж<T>.GoValue, in silence, and never the Go method.
+// The names come from golib's assembly (golibNamespaceNames.go), so a member that golib gains is reserved with it.
+//
+// golib's own extension methods over a pointer to any type (DerefOrNull) are among them for the opposite reason: a Go
+// method on one type's pointer is the better candidate, and would take the calls that converted code makes to golib's.
+//
+// Value stays a free name here, for it is among the commonest method names there are. It is a property, which C# passes
+// over in a call unless its type is a delegate: only a pointer to a func type hides a method Value (getMethodName).
+func init() {
+	for name := range golibPointerMembers {
+		if name != "Value" {
+			reserved.Add(name)
+		}
+	}
+}
+
 // replaceInvalidIdentifierChars maps the characters a Go import-path element may contain that are
 // invalid in a C# identifier — the hyphen and tilde (Go allows `-._~` in path elements) — to an
 // underscore, so a module path such as github.com/mattn/go-isatty or gopkg.in/foo-bar renders a legal
@@ -465,8 +482,12 @@ var delegateMemberNames = hashset.NewHashSet([]string{
 // Go calls, without a diagnostic. The declaration and every use agree on the renamed form, as they do for
 // ToString; an interface keeps the Go name for its own method, and go2cs-gen and golib match the two as they
 // already match any Δ-renamed implementation.
+//
+// A pointer to a func type has one more: golib's pointer type has the property Value, of the type pointed to, and C#
+// calls a property whose type is a delegate. So `p.Value()` ran the func p points to. The method is renamed where its
+// receiver is the pointer; one on the func type itself is called on the func (`(~p).Value()`), which has no such member.
 func getMethodName(fn *types.Func, funcName string) string {
-	if fn != nil && delegateMemberNames.Contains(funcName) && isFuncTypeMethod(fn) {
+	if fn != nil && (delegateMemberNames.Contains(funcName) || funcName == "Value" && hasPointerReceiver(fn)) && isFuncTypeMethod(fn) {
 		return ShadowVarMarker + funcName
 	}
 
@@ -495,6 +516,19 @@ func isFuncTypeMethod(fn *types.Func) bool {
 	_, isFunc := receiver.Underlying().(*types.Signature)
 
 	return isFunc
+}
+
+// hasPointerReceiver reports whether fn is a method declared with a pointer receiver.
+func hasPointerReceiver(fn *types.Func) bool {
+	signature, ok := fn.Type().(*types.Signature)
+
+	if !ok || signature.Recv() == nil {
+		return false
+	}
+
+	_, isPointer := types.Unalias(signature.Recv().Type()).(*types.Pointer)
+
+	return isPointer
 }
 
 func getAccess(name string) string {

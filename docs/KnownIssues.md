@@ -9519,3 +9519,47 @@ method on that.
      from nuget.org are wrong alike. The row's file literals.go beside go1.26.12 on linux/amd64, Debug: the program ended
      at `around` before, whose deferred literal panics where Go returns; none differs after.
      Guard: behavioral row NilDereferenceOfUnusedValue, literals.go. -->
+
+## <a id="a-method-named-like-a-member-of-the-converted-pointer-type-is-not-called"></a>With go2cs 1.26.12.2 or earlier, a method named `GoValue`, and a few more, is not the one that runs {#a-method-named-like-a-member-of-the-converted-pointer-type-is-not-called}
+
+**Symptom.** A type of the program has a method with one of the names below, and the program calls it through a pointer.
+Another function ran in its place, and nothing reported it:
+
+```go
+type table struct{ rows int }
+
+func (t *table) GoValue() string { return "method" }
+
+p := &table{3}
+fmt.Println(p.GoValue()) // Go prints method; the converted program printed the struct, {3}
+```
+
+The converted pointer type has members of its own, and C# takes one of those before a Go method of the same name. The
+names are:
+
+- `GoValue`: the result was the value the pointer points to.
+- `IsPinnedAt` and `IsOrderTokenAt`, with one parameter of type `uintptr`: the result was `false`.
+- `OnHeaderStore`, `ReadPointerWord`, `ExchangePointerWord` and `CompareExchangePointerWord`: the first did nothing, and
+  the others ended the program with a .NET exception.
+- `Value` and `ValueSlot`, with a pointer receiver, on a func type only: the func itself ran. A method `Value` on any other
+  type was right.
+- `Value` with a value receiver on a func type, where the call goes through a pointer that an interface holds or that is a
+  type argument: the func itself ran.
+
+Where the result or the parameters of the method had other types than the member's, the converted code did not build. It did not build
+either with a method named `DerefOrNull`, `DerefOrNil`, `OrTypedNil`, `OrTypedNilKeyDims`, `Reinterpret`,
+`ReinterpretOtherLengths`, `ReinterpretUnaliased` or `nilcheck`, where the converted code needs its own function of that
+name for the same type.
+
+**Fixed in the release after 1.26.12.2.** On an older release give the method another name.
+<!-- 2026-12-28, J509 (P3's finding on claude/p5-nil-pointer-in-literal, COORD 20261228T012530Z): that branch wrote a call in a
+     func literal on the box, where it had been on the struct, and so brought the fault to calls that were right in
+     1.26.12.1; the call on a local pointer had it in every release. C# binds an instance member of ж<T> before an
+     extension method, and calls a property (`Value`) whose type is a delegate. The second list is golib's own extension
+     methods over ж<T>: a Go method on ж<table> is the better candidate, so it captured the calls converted code makes.
+     Cured by claude/p5-pointer-member-names: the names of ж<T>'s members are read from golib's assembly
+     (golibPointerMembers, src/go2cs/golibNamespaceNames.go; GolibTests' GolibNamespaceNamesTests) and are reserved, so the
+     method is declared and called as `ΔGoValue`; `Value` is renamed only with a pointer receiver on a func type
+     (getMethodName, src/go2cs/identifierNaming.go), and generated code calls an unmarked `Value` of a func type on the
+     func (shapeWitness.go; ImplementGenerator.cs). reflect, runtime.Caller and a traceback give the Go name.
+     Guard: behavioral row ReservedNameShadows, pointermembers.go. -->

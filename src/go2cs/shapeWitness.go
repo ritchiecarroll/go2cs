@@ -4110,6 +4110,7 @@ func (v *Visitor) shapeWitnessPairDecl(pair shapeWitnessPair) string {
 		resultType, params, args := v.shapeWitnessSignature(method)
 		// The implementing method's own spelling, which a func type's method may not share with the interface's.
 		forwardName := getSanitizedFunctionName(method.Name())
+		target := "self"
 
 		// Another package's unexported method is internal to its assembly: the call goes through the conversion to the
 		// constraint, whose adapter reaches it.
@@ -4129,10 +4130,16 @@ func (v *Visitor) shapeWitnessPairDecl(pair shapeWitnessPair) string {
 
 			if implementation, isMethod := found.(*types.Func); isMethod {
 				forwardName = getMethodName(implementation, method.Name())
+
+				// `self.Value()` on a pointer to a func type calls the func (getMethodName), so a method Value declared
+				// on the func type itself, which keeps its name, is called on the func.
+				if pair.pointer && forwardName == "Value" && isFuncTypeMethod(implementation) {
+					target = "(~self)"
+				}
 			}
 		}
 
-		members = append(members, fmt.Sprintf("public static %s %s(%s) => self.%s(%s);", resultType, getSanitizedFunctionName(method.Name()), shapeWitnessParams(self, params), forwardName, args))
+		members = append(members, fmt.Sprintf("public static %s %s(%s) => %s.%s(%s);", resultType, getSanitizedFunctionName(method.Name()), shapeWitnessParams(self, params), target, forwardName, args))
 	}
 
 	params, clauses := v.shapeWitnessPairParams(pair.elem.(*types.Named))
