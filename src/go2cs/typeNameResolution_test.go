@@ -260,3 +260,20 @@ func TestGoArrayDimsAttribute(t *testing.T) {
 		t.Errorf("goArrayDims([2][3]int) = %v, want [2 3]", dims)
 	}
 }
+
+func TestReplacePackagePathQualifier(t *testing.T) {
+	for _, test := range []struct{ typeName, path, want string }{
+		{"func(w net/http.ResponseWriter, r *net/http.Request)", "tp", "func(w net/http.ResponseWriter, r *net/http.Request)"},
+		{"map[go/ast.Node]go/ast.Expr", "ast", "map[go/ast.Node]go/ast.Expr"},
+		{"example.com/x-tp.T", "tp", "example.com/x-tp.T"},
+		{"gopkg.in/yaml.tp.T", "tp", "gopkg.in/yaml.tp.T"},
+		{"func(tp.K, *tp.V, chan tp.E) []tp.R", "tp", "func(K, *V, chan E) []R"},
+		{"func(.tp.T)", "tp", "func(.T)"},
+		{"~tp.T|tp.U", "tp", "~T|U"},
+		{"example.com/m.List[example.com/m.T]", "example.com/m", "List[T]"},
+	} {
+		if got := replacePackagePathQualifier(test.typeName, test.path, ""); got != test.want {
+			t.Errorf("replacePackagePathQualifier(%q, %q) = %q, want %q", test.typeName, test.path, got, test.want)
+		}
+	}
+}

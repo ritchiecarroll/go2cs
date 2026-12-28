@@ -2615,6 +2615,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckModuleLabelImportAlias() => CheckTarget("ModuleLabelImportAlias");
 
     [TestMethod]
+    public void CheckModulePathTail() => CheckTarget("ModulePathTail");
+
+    [TestMethod]
     public void CheckMultiFileInitOrder() => CheckTarget("MultiFileInitOrder");
 
     [TestMethod]
