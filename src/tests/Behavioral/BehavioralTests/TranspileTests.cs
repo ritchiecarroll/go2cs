@@ -2500,6 +2500,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckMapCommaOkArrayCopy() => CheckTarget("MapCommaOkArrayCopy");
 
     [TestMethod]
+    public void CheckMapDeleteConstantKey() => CheckTarget("MapDeleteConstantKey");
+
+    [TestMethod]
     public void CheckMapIndexShiftCount() => CheckTarget("MapIndexShiftCount");
 
     [TestMethod]

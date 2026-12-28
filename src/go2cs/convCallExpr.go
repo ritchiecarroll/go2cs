@@ -4114,6 +4114,12 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 			}
 		}
 
+		if ident.Name == "delete" && len(callExpr.Args) == 2 && len(context.callArgs) == 0 {
+			if key := v.unsignedConstDeleteKey(callExpr); key != "" {
+				return fmt.Sprintf("%s(%s, %s)", v.golibCall("delete"), v.convExpr(callExpr.Args[0], nil), key)
+			}
+		}
+
 		// Go's direct-call rule for recover (recoverForms.go): a named function's recover passes the deferred-call
 		// mark it took on entry, a literal that is not the deferred literal is checked by its caller, and
 		// `defer recover()` in a literal called where it is written never recovers. Every other recover() is direct and
