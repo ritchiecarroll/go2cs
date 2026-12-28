@@ -230,13 +230,22 @@ namespace go;
 
         // And of a slice or a string, which is a struct holding one: whatever words are there, a header's (HeaderValueBox
         // reads the ones a Go variable holds) or any other value's, the read took one of them for the reference.
-        if (s_isSliceOrString && address != null)
+        // An array<E> is one too. The pointer to a Go array over memory is NativeArrayBox where the elements are bytes, so this is an
+        // array of arrays, or of another type that holds a reference: `h.M[2][1]`, with `M [3][4]int32` in a struct over bytes that
+        // keeps golib's arrays. The read took the matrix's bytes for the header of its array, and the process ended with an access
+        // violation, which nothing recovers.
+        if ((s_isSliceOrString || s_isGolibArray) && address != null)
             throw RuntimeErrorPanic.NativeStructLayoutMismatch(typeof(T), ManagedReferenceReason);
 
         // Nor is a map or a channel in an unsafe.Pointer variable, `*(*map[K]V)(noescape(unsafe.Pointer(&p)))`: the reference
         // there is an unsafe.Pointer's (GoHeapNumbers), and the read took that object for the map.
         if (s_isMapOrChannel && GoHeapNumbers.IsUnsafePointer((nuint)address))
             throw RuntimeErrorPanic.NativeStructLayoutMismatch(typeof(T), "the variable at this number is an unsafe.Pointer, a managed reference");
+
+        // Nor in any other bytes: a map field of a struct laid over a buffer, reached through its address (`p := &h.M`, `len(*p)`).
+        // The word there named no golib map, and its first use was an access violation.
+        if (s_isMapOrChannel && address != null)
+            throw RuntimeErrorPanic.NativeStructLayoutMismatch(typeof(T), ManagedReferenceReason);
 
         // The dereference census (NativeBoxDereferenceCensus): a T that holds a reference and was not refused above, and
         // a box derived from storage that cannot be pinned. Counted after the refusals, so no refused read is counted.
@@ -294,6 +303,8 @@ namespace go;
     private static readonly bool s_isReference = !typeof(T).IsValueType;
 
     private static readonly bool s_isSliceOrString = HeaderValues.IsTarget(typeof(T));
+
+    private static readonly bool s_isGolibArray = typeof(T).IsGenericType && typeof(T).GetGenericTypeDefinition() == typeof(array<>);
 
     private static readonly bool s_isMapOrChannel = typeof(T).IsValueType && GoReflect.KindOf(typeof(T)) is GoReflect.Map or GoReflect.Chan;
 
