@@ -97,7 +97,7 @@ internal static void written() {
     for (var i = (uintptr)0; i < 3; i++) {
         var e = Ꮡ(buf, i * size).Reinterpret<byte, entry>();
         e.name = @base + 256 + i * 8;
-        e.size = (uint32)copy(buf.slice((nint)(256 + i * 8)), slice<@string>(["one", "two", "three"])[i]);
+        e.size = (uint32)copy(buf.slice(256 + i * 8), slice<@string>(["one", "two", "three"])[i]);
         if (i < 2) {
             e.next = @base + (i + 1) * size;
         }
