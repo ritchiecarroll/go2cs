@@ -68,6 +68,7 @@ func (v *Visitor) visitGoStmt(goStmt *ast.GoStmt) {
 	} else {
 		v.dropLateCalleeBoxCapture(goStmt, goStmt.Call)
 		v.dropInterfaceGroupCapture(goStmt, goStmt.Call)
+		v.dropAddressedOperandCapture(goStmt, goStmt.Call)
 		v.prepareStmtCaptures(goStmt)
 
 		// If call expression parameter counts match those of target function signature,

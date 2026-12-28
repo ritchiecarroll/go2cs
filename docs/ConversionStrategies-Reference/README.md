@@ -298,6 +298,7 @@ Each topic is its own page. The summary, [Conversion Strategies](../ConversionSt
   - [A PARENTHESIZED func-literal callee is the bare literal](defer-panic-recover.md#a-parenthesized-func-literal-callee-is-the-bare-literal)
   - [A PARENTHESIZED method callee is the plain call](defer-panic-recover.md#a-parenthesized-method-callee-is-the-plain-call)
   - [Defer/go EAGER arguments follow the enclosing closure's capture renames](defer-panic-recover.md#defergo-eager-arguments-follow-the-enclosing-closures-capture-renames)
+  - [A call that a defer/go statement makes at once writes to the variable itself](defer-panic-recover.md#a-call-that-a-defergo-statement-makes-at-once-writes-to-the-variable-itself)
   - [A func-literal ARGUMENT inside an `if`/`for` condition hoists its captures before the statement](defer-panic-recover.md#a-func-literal-argument-inside-an-iffor-condition-hoists-its-captures-before-the-statement)
   - [A func-literal ARGUMENT inside a return expression hoists its captures before the `return`](defer-panic-recover.md#a-func-literal-argument-inside-a-return-expression-hoists-its-captures-before-the-return)
   - [A func literal inside a RANGE expression hoists its captures before the loop](defer-panic-recover.md#a-func-literal-inside-a-range-expression-hoists-its-captures-before-the-loop)

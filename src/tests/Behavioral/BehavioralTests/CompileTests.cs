@@ -871,6 +871,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckDeferFrameScopes() => CheckTarget("DeferFrameScopes");
 
     [TestMethod]
+    public void CheckDeferGoAddressedOperand() => CheckTarget("DeferGoAddressedOperand");
+
+    [TestMethod]
     public void CheckDeferGoManyArguments() => CheckTarget("DeferGoManyArguments");
 
     [TestMethod]
