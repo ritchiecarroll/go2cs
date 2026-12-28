@@ -1387,19 +1387,6 @@ Tracked in [#165](https://github.com/ritchiecarroll/go2cs/issues/165).
      runs (bounded reserve 16 MiB and 1 MiB, three each) aborted at 16,226-16,229 threads. The record is the dated O1
      amendment in docs/phase4/DESIGN-mn-scheduler.md. -->
 
-## <a id="on-linux-readv-and-writev-over-an-array-of-iovec-give-bad-address"></a>On Linux, `readv` and `writev` over an array of `syscall.Iovec` give `bad address`
-
-**Symptom.** With `in := [2]syscall.Iovec{…}`,
-`syscall.Syscall(syscall.SYS_READV, fd, uintptr(unsafe.Pointer(&in)), 2)` returns -1 and `bad address` (`EFAULT`), where Go reads
-the bytes. `SYS_WRITEV` does the same. It takes the address of a whole array whose elements are structs with pointers. A slice of
-them is right, and so are an array with no pointer in it and a struct that holds the elements.
-
-**Workaround.** Give the address of the first element: `unsafe.Pointer(&in[0])`.
-
-Tracked in [#192](https://github.com/ritchiecarroll/go2cs/issues/192).
-<!-- 2026-12-27 (C5), beside go1.26.12 on linux/amd64 with the published 1.26.12.1: readv and writev over &in of a [2]syscall.Iovec
-     fail, over &in[0] of a slice both are right. The other two right forms are the issue's words. -->
-
 ## <a id="on-linux-a-flood-of-signals-can-stop-the-program-for-ever"></a>On Linux, a flood of signals can stop the program for ever
 
 A program that receives tens of thousands of signals faster than it can take them in can stop and never go on. It says nothing
@@ -8337,6 +8324,23 @@ Tracked in [#214](https://github.com/ritchiecarroll/go2cs/issues/214), the array
      encodeNumber), and a pointer to an array as the run from its first element (Crossing). x/sys v0.51.0's two ethtool
      functions answer as in Go, and the program of issue 192 (writev and readv with a [2]syscall.Iovec).
      Guards: behavioral row UnsafePointerFieldSyscall, GolibTests NativeStructMarshalDeepTests. -->
+
+## <a id="on-linux-readv-and-writev-over-an-array-of-iovec-give-bad-address"></a>With go2cs 1.26.12.2 or earlier, on Linux, `readv` and `writev` over an array of `syscall.Iovec` give `bad address`
+
+**Symptom.** With `in := [2]syscall.Iovec{…}`,
+`syscall.Syscall(syscall.SYS_READV, fd, uintptr(unsafe.Pointer(&in)), 2)` returns -1 and `bad address` (`EFAULT`), where Go reads
+the bytes. `SYS_WRITEV` does the same. It takes the address of a whole array whose elements are structs with pointers. A slice of
+them is right, and so are an array with no pointer in it and a struct that holds the elements.
+
+**Fix.** Fixed in go2cs 1.26.12.3. Build with its packages.
+
+**Workaround.** Give the address of the first element: `unsafe.Pointer(&in[0])`.
+
+Tracked in [#192](https://github.com/ritchiecarroll/go2cs/issues/192).
+<!-- 2026-12-27 (C5), beside go1.26.12 on linux/amd64 with the published 1.26.12.1: readv and writev over &in of a [2]syscall.Iovec
+     fail, over &in[0] of a slice both are right. The other two right forms are the issue's words.
+     2026-12-28 (P1): writev and readv over &out and &in of a [2]syscall.Iovec equal go run 1.26.12 on linux/amd64 with the cure of
+     issue 192 (8f2c76c7ab), so the entry moved here from the open ones. -->
 
 ## <a id="linux-message-header-beside-its-buffer-list"></a>With go2cs 1.26.12.1 or earlier, a message header that shares a struct with its buffer list is refused on Linux
 

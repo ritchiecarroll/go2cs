@@ -42,9 +42,11 @@ are in the C# that it writes. [When you update](#when-you-update) says what to l
 - Code that read or wrote through a nil pointer to a slice, a map, an interface or a func went on where Go panics.
   [Details](../KnownIssues.md#a-nil-pointer-to-a-slice-map-channel-interface-func-or-pointer-can-be-read-and-written)
 
-<!-- SEAL: the count. `Fixes #N` in the messages of origin/master..claude/c1-next-union-rehearsal d2bde76f73, with 222, 229, 234, 236, 237
-     and 239, which C1's notes name: 89. -->
-**About 90 reported issues are fixed in all.** [Known issues](../KnownIssues.md#issues-in-older-versions) has each one, with a
+<!-- SEAL: the count. origin/master..claude/c1-next-union-rehearsal 22ac39822e: 96 issues that a message fixes (`Fixes #N` and
+     `Fixes ritchiecarroll/go2cs#N`) or that C1's notes name, without 148, of which two forms are left: 95. With 18 whose entry moved to the
+     older versions as "1.26.12.2 or earlier" and that no message fixes (80 155 158 179 181 182 183 185 200 209 210 211 213 214 223
+     226 228 230): 113. -->
+**More than 100 reported issues are fixed in all.** [Known issues](../KnownIssues.md#issues-in-older-versions) has each one, with a
 way around it if you stay on an older release. Among them are generic code that was refused or did not build,
 methods of embedded types from other packages, `reflect` and `unsafe`, Windows calls that fill in a pointer, and Native AOT programs
 that stopped in a JSON decode.

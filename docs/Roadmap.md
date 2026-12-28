@@ -213,7 +213,7 @@ Smaller trimmed programs stay on the list as well ([Native AOT and trimming](#na
 <!-- 2026-12-28 (P1; COORD's order 20261228T230106Z). C5's list of 2026-12-27 had five pieces. Four are in 1.26.12.3: #80, #100 with #120, #66,
      and the trimmable packages (C1's notes of the union). -->
 
-**1.26.12.3** fixes about 90 reported issues, converts modules in about half to two thirds of the time, and keeps what you changed by hand when
+**1.26.12.3** fixes more than 100 reported issues, converts modules in about half to two thirds of the time, and keeps what you changed by hand when
 you convert again. [What is new](news/release-1-26-12-3.md) has the details. <!-- SEAL: the count -->
 
 **1.26.12.2** repaired three faults that came with 1.26.12.1, and more results that differed from Go with no error.

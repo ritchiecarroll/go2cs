@@ -14,7 +14,7 @@ their full text.
      heading's anchor. SEAL: the count of issues and the walkthrough program's size, as on the page. 2026-12-28 (P1; COORD's order
      20261228T230106Z). The sources of each number stand beside it on that page. -->
 
-**NuGet 1.26.12.3** fixes about 90 reported issues, and converts large modules in about half to two thirds of the time. The standard library
+**NuGet 1.26.12.3** fixes more than 100 reported issues, and converts large modules in about half to two thirds of the time. The standard library
 is still converted from Go 1.26.12. Update the tool with `dotnet tool update -g go2cs`, and convert your program again to get the fixes.
 
 **You may have met these. They are gone:**
