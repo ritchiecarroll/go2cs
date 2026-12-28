@@ -13192,7 +13192,10 @@ converted code used the short name.
 
 ```go
 var table = func() []struct{ name string } {
-    return []struct{ name string }{{"a"}, {"b"}}
+    return []struct{ name string }{
+        {"a"},
+        {"b"},
+    }
 }()
 ```
 
