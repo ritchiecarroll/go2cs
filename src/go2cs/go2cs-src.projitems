@@ -895,6 +895,7 @@
     <None Include="$(MSBuildThisFileDirectory)nestedMapStore_test.go" />
     <None Include="$(MSBuildThisFileDirectory)nestedMapStoreValue_test.go" />
     <None Include="$(MSBuildThisFileDirectory)nestedTypeSwitchTemps_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)newcomerHour_test.go" />
     <None Include="$(MSBuildThisFileDirectory)newcomerRuns_test.go" />
     <None Include="$(MSBuildThisFileDirectory)nilCompareCollections_test.go" />
     <None Include="$(MSBuildThisFileDirectory)nilCompareOperands_test.go" />
@@ -1360,6 +1361,7 @@
     <None Include="$(MSBuildThisFileDirectory)typeParamFloatConversion_test.go" />
     <None Include="$(MSBuildThisFileDirectory)typeParamInterfaceConversion_test.go" />
     <None Include="$(MSBuildThisFileDirectory)untypedConstMinMaxArg_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)userReferences.go" />
     <None Include="$(MSBuildThisFileDirectory)toolchainGoRootFix_test.go" />
     <None Include="$(MSBuildThisFileDirectory)warningClearEmission_test.go" />
     <None Include="$(MSBuildThisFileDirectory)warningEntries.go" />

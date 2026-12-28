@@ -154,8 +154,8 @@ Where Go's own semantics draw a C# warning in one file (a local whose every use 
 package variable nothing writes), an `.editorconfig` beside that `.csproj` turns it off for that file only
 ([Conversion Strategies](ConversionStrategies.md#package-conversion)).
 
-A `Package license is unspecified` warning matters only if you publish that converted module as a NuGet package. The
-converted code builds and runs without a license setting.
+A `Package license is unspecified` warning (go2cs 1.26.12.2 and earlier) matters only if you publish that converted module as
+a NuGet package. Later releases warn when you make the package, with `dotnet pack`.
 
 On Linux, converting `golang.org/x/sys/unix` prints one `warning GO2CS2009` line and one `unsafe.Sizeof`
 warning; on Windows, `golang.org/x/sys/windows` prints a run of `warning GO2CS2009` lines and three `unsafe.Sizeof`
@@ -256,13 +256,17 @@ _Expected output:_
 ## Convert again after a change
 
 Change the Go program, run the same command again, and the C# in the output folder is brought up to date. The file
-`go2cs.outputs.lock` at the top of that folder says what go2cs wrote there; commit it to git together with the C#. With it go2cs sees
-what a person did in between. A converted file or project that you changed by hand is not lost: the new conversion takes its place, and
-your text is kept beside it as `main.cs.edited`. The C# of a Go file that you deleted or renamed is set aside as `main.cs.old`, so that no
-build takes it. The end of the run names both. C# files of your own in the same folder stay as they are.
+`go2cs.outputs.lock` at the top of that folder says what go2cs wrote there. Commit it to git together with the C#; the build output in
+`.artifacts` stays out, by the `.gitignore` that go2cs puts there. With the record go2cs sees what a person changed in between, and keeps it:
+
+- **A converted file that you changed by hand** is not lost: the new conversion takes its place, and your text is kept beside it as
+  `main.cs.edited`. The end of the run names it.
+- **A package or project that you added** (`dotnet add package`, `dotnet add reference`) stays.
+- **The C# of a Go file that you deleted or renamed** is set aside as `main.cs.old`, so that no build takes it.
+- **C# files of your own** in the same folder stay as they are.
 
 <!-- 2026-12-28 (C5; COORD's order): src/go2cs/outputsLock.go, staleOutputs.go; TestFileChangedByHandIsKept, TestCSharpOfARemovedGoFileIsSetAside,
-     TestSecondConversionWritesTheSameBytes. The first release after 1.26.12.2. An output with no such file is written over as before. -->
+     TestSecondConversionWritesTheSameBytes, TestAddedReferenceStaysInItsProject, TestOutputHasAGitIgnore. The first release after 1.26.12.2. An output with no such file is written over as before. -->
 
 ## Use a converted library from C#
 

@@ -46,7 +46,7 @@ func TestUnlistedImportFailsTheRun(t *testing.T) {
 	}
 
 	want := "\n" + filepath.Join(dir, "go.mod") + " does not list a package the program imports, so what was written cannot build:\n" +
-		"  example.org/colors/color\nRun \"go mod tidy\" in that folder, then convert again.\n"
+		"  example.org/colors/color\nRun in that folder, then convert again:\n  go mod tidy\n"
 
 	if !strings.HasSuffix(output, want) {
 		t.Errorf("the run must end with\n%s", want)
