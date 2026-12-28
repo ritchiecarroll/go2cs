@@ -7162,7 +7162,7 @@ Tracked in [#162](https://github.com/ritchiecarroll/go2cs/issues/162).
      function of the program's own package is cured too (go2cs-gen GenericCalls), and the one of another package that takes
      the type as its argument. Moved here from the open issues with its id; what is left has an entry of its own.
      2026-12-28 (H, claude/h-i119-library-escapes): so is the one of another package that writes the container itself. Its
-     assembly records it (go2cs.GenericEscapes), and the caller's generator reads the record. -->
+     assembly records it (go2cs.GenericEscapes), and the caller's generator reads the record. P6's 26 cases, native on linux-x64 at 911cac2b4f with all packages built anew: 26 equal go run 1.26.12; 22 at a40b4b4677. -->
 
 ## <a id="a-type-with-thousands-of-methods-takes-the-c-compiler-very-long"></a>With go2cs 1.26.11.1 or earlier, a type with thousands of methods takes the C# compiler very long {#a-type-with-thousands-of-methods-takes-the-c-compiler-very-long}
 
