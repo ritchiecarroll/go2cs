@@ -180,6 +180,9 @@ type Visitor struct {
 	// arm's (methodValueReceiverSources).
 	operandOrderAssigns bool
 
+	// plansWithinHoists is what each hoist of the statement being ordered moves inside it, while orderWithinHoists runs.
+	plansWithinHoists map[ast.Expr][]ast.Expr
+
 	// The types the operands of the next beginOperandOrder are converted to, one for each, or nil: an assignment's left
 	// sides, a function's results, a channel's element (operandCopies.go). The plan takes and clears it.
 	operandOrderTargets []types.Type
