@@ -151,6 +151,56 @@ public unsafe class FieldHoldTests
         GC.KeepAlive(box);
     }
 
+    // `p := uintptr(unsafe.Pointer(&s[0]))` over such a field, and `p + 2` after a collection: the hold is what keeps the
+    // element's array where the number says, and it answers for the number (PinnedRuns).
+    [TestMethod]
+    public void ANumberComputedInTheFieldIsTheField()
+    {
+        slice<state> all = new[] { default, new state { name = "number", seq = 0x04030201 }, default };
+        slice<byte> s = @unsafe.Slice(Ꮡ(all, 1).of(state.Ꮡseq).Reinterpret<uint, byte>(), 4);
+        nuint first = NumberOf(s);
+        Assert.AreEqual((byte)1, @unsafe.Pointer.To<byte>((uintptr)first).Value);
+
+        Compact();
+        ж<byte> third = @unsafe.Pointer.To<byte>((uintptr)(first + 2));
+        Assert.AreEqual((byte)3, third.Value);
+        Assert.IsTrue(third == Ꮡ(s, 2));
+        third.Value = 9;
+        Assert.AreEqual(0x04090201u, all[1].seq);
+        GC.KeepAlive(s);
+    }
+
+    // The address the kernel is handed for such a slice, and one computed from it.
+    [TestMethod]
+    public void AnAddressComputedInTheFieldIsTheField()
+    {
+        slice<state> all = new[] { default, new state { name = "address", seq = 0x04030201 }, default };
+        ReadAndWriteTheThirdByte(Ꮡ(all, 1));
+        Assert.AreEqual(0x04090201u, all[1].seq);
+
+        ж<state> one = new StandardBox<state>(new state { name = "variable", seq = 0x04030201 });
+        ReadAndWriteTheThirdByte(one);
+        Assert.AreEqual(0x04090201u, one.Value.seq);
+    }
+
+    private static void ReadAndWriteTheThirdByte(ж<state> box)
+    {
+        slice<byte> s = @unsafe.Slice(box.of(state.Ꮡseq).Reinterpret<uint, byte>(), 4);
+        nuint first = StableAddressOf(s);
+        @unsafe.Slice(Ꮡ((slice<byte>)new byte[8], 0), 8)[0] = 1;
+
+        Compact();
+        Assert.AreEqual((byte)3, @unsafe.Pointer.To<byte>((uintptr)(first + 2)).Value);
+        @unsafe.Pointer.To<byte>((uintptr)(first + 2)).Value = 9;
+        GC.KeepAlive(s);
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static nuint StableAddressOf(slice<byte> s) => ((INilPointer)Ꮡ(s, 0)).StableAddress();
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static nuint NumberOf(slice<byte> s) => ((uintptr)@unsafe.Pointer.FromPinnedBox(Ꮡ(s, 0))).Value;
+
     // The CLR may put another field after this one than Go does, so the bytes end with the field, also for what is made from
     // the slice's own elements.
     [TestMethod]

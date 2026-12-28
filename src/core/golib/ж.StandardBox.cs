@@ -311,6 +311,8 @@ internal sealed class HandleBox<T> : StandardBox<T>
     }
 
     bool IPackageLevelStorage.IsPackageLevel => true;
+
+    private protected override bool isOfPackageVariable => true;
 }
 
 /// <summary>

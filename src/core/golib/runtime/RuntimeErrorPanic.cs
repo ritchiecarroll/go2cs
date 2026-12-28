@@ -84,6 +84,14 @@ namespace go.golib;
     }
 
     /// <summary>
+    /// A number in the garbage collector's memory, where nothing the program took the address of is now, converted to a pointer:
+    /// the value moved or was collected after its address was taken, or the number was computed past the value's end.
+    /// </summary>
+    internal static PanicException NumberInsideTheHeap(nuint number) =>
+        new((@string)($"go2cs: unsafe.Pointer(uintptr(0x{number:x})): the number is in the garbage collector's memory and no Go value whose address was taken is there. " +
+            "The value was collected or moved after its address was taken, or the number was computed outside it (keep a pointer to the value while its number is in use)"));
+
+    /// <summary>
     /// A read or a write through a pointer that arithmetic moved outside the Go array or variable it was made from
     /// (<c>golib.NativeExtent</c>): what lies there is not what lies there in Go.
     /// </summary>

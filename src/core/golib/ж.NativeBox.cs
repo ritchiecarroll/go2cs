@@ -65,6 +65,15 @@ namespace go;
     {
     }
 
+    /// <summary>
+    /// The pointer at a number the program computed inside the storage <paramref name="source"/> holds still, where that box is
+    /// what the pointer keeps and answers no extent, the program naming the storage by its number (PinnedRuns.Named).
+    /// </summary>
+    internal static NativeBox<T> InNamedStorage(nuint nativeAddress, object source) => new(nativeAddress, null, source, false, null);
+
+    /// <summary>The pointer at the end of the memory <paramref name="extent"/> spans, which <paramref name="source"/> holds still.</summary>
+    internal static NativeBox<T> AtTheEndOf(NativeExtent extent, object source) => new(extent.End, null, NativeDerivation.Kept(source), false, extent);
+
     private NativeBox(nuint nativeAddress, PinnedBuffer? pin, object? retainedSource, bool aliasesAnOrderToken, NativeExtent? extent)
         : base(isNull: nativeAddress == 0)
     {
