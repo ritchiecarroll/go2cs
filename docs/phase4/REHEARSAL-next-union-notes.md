@@ -1,6 +1,6 @@
 # Notes of the rehearsal of the union after 1.26.12.2
 
-Branch claude/c1-next-union-rehearsal, tip cef4bfc78d. In merge order: which seats meet, where, what is right. Kept by C1; the real union is COORD's.
+Branch claude/c1-next-union-rehearsal, tip 2db762ca35. In merge order: which seats meet, where, what is right. Kept by C1; the real union is COORD's.
 
 # THE REAL UNION MAY NOT GO WITHOUT (as of 28 Dec 15:25)
 | in the union | what is wrong | cure |
@@ -255,3 +255,5 @@ Each ends with exit 0 and converts all its packages, with both. Versions: client
 - **Group 19**: the load walks (claude/c1-load-walks-unsafe with its test), before i9's branch: converter only.
 - Group 17 at 55dda2fd45: library no difference.
 - WAITING: P6 4b38a474ed (67, three forms, on 73a99b3765; the needless box of a pointer parameter goes with it). P2's J536 and it both change ж.InterfaceHeaderBox.cs: P2 takes P6's InterfaceCommit as it is, its own part is the static constructor and the two helpers beside Commit's callers.
+- Group 18 at b76344f080: GenTests 1,355; go test the four citation tests and TestCommentParityCensus (two functions hand-written now, renewed at 93f4cabcdf).
+- Group 19 so far: master 3a689eb862, C5 b09fa2a4a8, i9 b21328f9d9 (only DRAFT-news-next.md met: both). Rows to run there: all headers, all that i9 names.
