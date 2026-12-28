@@ -65,6 +65,9 @@ internal abstract class GoArrayShape
 {
     // Whether value, of this shape's type, has its elements in memory of another kind (ArrayMemory.cs).
     internal abstract bool IsMemoryWindow(object value);
+
+    // The pointer to this shape's type, a defined one, over the arrays of `pointer`, which points to an array of unnamed ones (InlineRows.NamedOver).
+    internal abstract object NewNamedPointer(object pointer);
 }
 
 /// <summary>
@@ -166,16 +169,9 @@ internal sealed class GoArrayShape<T, E> : GoArrayShape<T> where T : struct, IGo
     // (InlineRows), so there is one of these too, and two addresses of the field are equal.
     internal override ж<T> NamedPointer(object pointer) => pointer is ж<array<E>> elements
         ? elements.Reinterpret<array<E>, T>()
-        : s_namedPointers.GetValue(pointer, static unnamed =>
-        {
-            ж<T> named = builtin.Ꮡ(Instance.Named(((IGoReflectBox)unnamed).ReadBoxSlot()!));
-            s_unnamedPointers.Add(named, unnamed);
-            return named;
-        });
+        : (ж<T>)InlineRows.NamedOver(pointer, this);
 
-    private static readonly ConditionalWeakTable<object, ж<T>> s_namedPointers = new();
-
-    private static readonly ConditionalWeakTable<ж<T>, object> s_unnamedPointers = new();
+    internal override object NewNamedPointer(object pointer) => builtin.Ꮡ(Named(((IGoReflectBox)pointer).ReadBoxSlot()!));
 
     internal override IArray Window(ref T value)
     {
