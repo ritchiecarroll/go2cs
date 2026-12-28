@@ -285,3 +285,5 @@ Each ends with exit 0 and converts all its packages, with both. Versions: client
 - Group 19: every one of its new and changed rows equals Go, run singly (the last six at b75d86d759). GenTests 1,368.
 - Group 20: i9 228d66a614 (GO2CS3007) and C2 21b04ae865 (140 on Arm64) clean; P5 89bf936c4a (J537, fixes 229) KnownIssues and NEWS only; master e53826e905, whose merge carries Fixes 222, 229, 234, 236, 237.
 - C2 21b04ae865 evaluated as on linux-arm64: nothing named arm64; GoTargetOS=linux by -p or in the environment arm64; darwin alone amd64; both named as named; amd64 alone amd64. So the red cgo leg is cured by evaluation, the smoke tells.
+- P5 89bf936c4a: DeferGoAddressedOperand 129 lines and the five older rows on defer and go equal Go.
+- Coming after COORD's word: C5 6d6ce01bf6 (J553) on f069558656, R e51c87a535 on 170039a751 (macOS), C2 40a29addf2 (J551), C3 ff74cd151f (J552), C4 73 and 142, P2 J507, P1's one load.
