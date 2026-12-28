@@ -67,7 +67,7 @@ internal static error escape() {
 internal static partial void main() {
     var err = check(true);
     ref var be = ref heap<breakoutError>(out var Ꮡbe);
-    fmt.Println(err, errors.As(err, Ꮡbe), be != nil, check(false) == nil);
+    fmt.Println(err, errors.As(err, global::go.golib.DeclaredType.Of(Ꮡbe, typeof(ж<breakoutErrorᴅ>))), be != nil, check(false) == nil);
 
     be = err;
     error back = be;

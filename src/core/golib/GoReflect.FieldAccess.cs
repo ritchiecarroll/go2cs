@@ -836,7 +836,7 @@ public static partial class GoReflect
         if (containerBox is not IGoReflectBox box)
             throw new PanicException($"go2cs: reflect: ElementAliasBoxOfBox: {containerBox.GetType()} is not a pointer box");
 
-        return box.ReflectElementAt(index, s_carriersInUse ? StoredTypeOf(elemType) : elemType);
+        return box.ReflectElementAt(index, CarrierUse.Any ? StoredTypeOf(elemType) : elemType);
     }
 
     /// <summary>
@@ -857,7 +857,7 @@ public static partial class GoReflect
     }
 
     // Whether a container's own type argument is the one the caller names, or what stores a value of it (StoredTypeOf).
-    private static bool stores(Type held, Type named) => held == named || s_carriersInUse && held == StoredTypeOf(named);
+    private static bool stores(Type held, Type named) => held == named || CarrierUse.Any && held == StoredTypeOf(named);
 
     // An element box's index is an Int32. Past it there is only a native window, whose element is the first of a window
     // that starts there.

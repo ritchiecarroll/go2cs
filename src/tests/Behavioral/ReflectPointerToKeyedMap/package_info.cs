@@ -72,7 +72,7 @@ public static partial class main_package
     internal partial struct holder {}
     internal partial struct lists {}
     internal partial struct of<T> {}
-    internal partial struct relay {}
+    [GoDescriptorType(Self = typeof(/*<-*/channel<global::go.golib.SendChanᴅ<nint>>))] internal partial struct relay {}
     public partial struct ByName {}
     public partial struct ByRow {}
     public partial struct Deep {}

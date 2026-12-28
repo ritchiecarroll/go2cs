@@ -27,7 +27,7 @@ internal static void main() {
     fmt.Println("nested:", lib.Nested());
 
     var values = slice<libꓸValue>([(nint)1, twoˢ, default]);
-    var same = new libꓸSame(Key: (@string)"k", Val: values);
+    var same = new libꓸSame(Key: (@string)"k", Val: global::go.golib.DeclaredType.Of(values, typeof(slice<go.UsingAliasMapTarget.lib_package.Valueᴅ>)));
     fmt.Println("same:", same.Swapped(), len(values), new libꓸByName{["x"] = same}["x"]);
 }
 

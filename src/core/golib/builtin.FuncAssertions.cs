@@ -149,6 +149,7 @@ public static partial class builtin
     // never a value type). A success may carry null: Go's typed nil func, asserted to its own type.
     private static bool TryFuncAssert<T>(object? target, out T? value) where T : Delegate
     {
+        target = NamedTypeValue.Taken(target);
         bool isAdapter = target is IGoAdapter;
 
         // The Go dynamic value, never the wrapper; a shell over a null func stands for the typed nil func it was built from.
@@ -183,10 +184,11 @@ public static partial class builtin
         // The canonical nil func asserts to exactly its own delegate type, yielding Go's nil func.
         if (target is NilFuncValue nilFunc)
         {
-            if (GoReflect.IsBuiltOverCarrier(nilFunc.Type) && GoReflect.StoredTypeOf(nilFunc.Type) == typeof(T))
-                throw NamedTypeValue.Undecided(nilFunc.Type, typeof(T));
-
             value = null;
+
+            if (GoReflect.IsBuiltOverCarrier(nilFunc.Type) && GoReflect.StoredTypeOf(nilFunc.Type) == typeof(T))
+                return nilFunc.Declared || !GoReflect.NamesInterface(nilFunc.Type) ? true : throw NamedTypeValue.Undecided(nilFunc.Type, typeof(T));
+
             return nilFunc.Type == typeof(T);
         }
 

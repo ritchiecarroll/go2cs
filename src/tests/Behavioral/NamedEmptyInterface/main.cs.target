@@ -76,7 +76,7 @@ internal static void main() {
     }}
 
     var list = slice<I>([(int8)1, (nint)2, threeˢ, new point(4, 4), default]);
-    fmt.Println(len(list), list);
+    fmt.Println(len(list), global::go.golib.DeclaredType.Of(list, typeof(slice<Iᴅ>)));
     var m = new map<@string, I>{["n"] = (nint)1, ["s"] = oneˢ};
     fmt.Println(m["n"], m["s"]);
 }

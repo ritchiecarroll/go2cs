@@ -48,7 +48,7 @@ internal static void main() {
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
 
     ref var rdst = ref heap(/*<-*/channel<nint>.RecvOnly, out var Ꮡrdst);
-    reflect.ValueOf(Ꮡrdst).Elem().Set(reflect.ValueOf(v.R.AsRecvOnly()));
+    reflect.ValueOf(global::go.golib.DeclaredType.Of(Ꮡrdst, typeof(ж<global::go.golib.RecvChanᴅ<nint>>))).Elem().Set(reflect.ValueOf(v.R.AsRecvOnly()));
     fmt.Println("set into directional local:", rdst == v.R, reflect.TypeOf(rdst.AsRecvOnly()));
 
     var dc = (C)ch;

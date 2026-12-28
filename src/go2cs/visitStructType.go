@@ -573,7 +573,7 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 		// field keeps the [GoDescriptorType] attribute a hand-written field uses.
 		var embedCarrier string
 
-		if carrier := v.descriptorCarrierFor(v.getType(field.Type, false)); carrier != "" {
+		if carrier := v.fieldCarrier(v.getType(field.Type, false)); carrier != "" {
 			switch {
 			case recordAbsorbs && len(field.Names) == 0:
 				embedCarrier = carrier

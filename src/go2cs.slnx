@@ -429,6 +429,8 @@
     <Project Path="tests/Behavioral/CaseAndPackageOperandOrder/CaseAndPackageOperandOrder.csproj" />
     <Project Path="tests/Behavioral/CaseLabelFuncLiteral/CaseLabelFuncLiteral.csproj" />
     <Project Path="tests/Behavioral/ChanDirectionTuples/ChanDirectionTuples.csproj" />
+    <Project Path="tests/Behavioral/ChannelDirectionInTypes/ChannelDirectionInTypes.csproj" />
+    <Project Path="tests/Behavioral/ChannelDirectionInTypes/lib/ChannelDirectionInTypes.lib.csproj" />
     <Project Path="tests/Behavioral/ChildProcessNulInText/ChildProcessNulInText.csproj" />
     <Project Path="tests/Behavioral/ClauseFuncLiterals/ClauseFuncLiterals.csproj" />
     <Project Path="tests/Behavioral/ClosedChannelArrayElem/ClosedChannelArrayElem.csproj" />
@@ -2157,6 +2159,8 @@
     <Project Path="tests/Behavioral/SliceIntoTypeParameter/SliceIntoTypeParameter.csproj" />
     <Project Path="tests/Behavioral/SliceOfATypeWithoutAName/SliceOfATypeWithoutAName.csproj" />
     <Project Path="tests/Behavioral/SliceOfATypeWithoutAName/lib/SliceOfATypeWithoutAName.lib.csproj" />
+    <Project Path="tests/Behavioral/SliceOfDefinedInterface/SliceOfDefinedInterface.csproj" />
+    <Project Path="tests/Behavioral/SliceOfDefinedInterface/lib/SliceOfDefinedInterface.lib.csproj" />
     <Project Path="tests/Behavioral/SliceTypeParamConversion/SliceTypeParamConversion.csproj" />
     <Project Path="tests/Behavioral/SStringElision/SStringElision.csproj" />
     <Project Path="tests/Behavioral/SStringTwinPilot/SStringTwinPilot.csproj" />

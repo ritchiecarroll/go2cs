@@ -452,7 +452,7 @@ internal static void asserted(reflect.Type t, reflect.Type named) {
     });
     var cʗ1 = c;
     undecided("chan any", false, [GoFunc("asserted.func11")] () => {
-        var (_, ok) = cʗ1.Interface()._ᶜʰ<channel<any>>(ᐧ, GoChanDir.Both);
+        var (_, ok) = cʗ1.Interface().AsGoType(typeof(channel<any>))._ᶜʰ<channel<any>>(ᐧ, GoChanDir.Both);
         return ok;
     });
     var cʗ2 = c;
@@ -597,7 +597,7 @@ internal static void asserted(reflect.Type t, reflect.Type named) {
 
 internal static void declared() {
     @string kinds = "";
-    foreach (var (_, x) in range(slice<any>([slice<Any>([(nint)1]), new map<@string, Any>{["k"] = (nint)1}, new Any[]{}.array(2), new channel<Any>(0), new /*<-*/channel<Any>(0, GoChanDir.Recv), @new<Any>(), slice<Named>([default, default]), (nint)1]))) {
+    foreach (var (_, x) in range(slice<any>([global::go.golib.DeclaredType.Of(slice<Any>([(nint)1]), typeof(slice<Anyᴅ>)), global::go.golib.DeclaredType.Of(new map<@string, Any>{["k"] = (nint)1}, typeof(map<@string, Anyᴅ>)), global::go.golib.DeclaredType.Of(new Any[]{}.array(2), typeof(array<Anyᴅ>)), global::go.golib.DeclaredType.Of(new channel<Any>(0), typeof(channel<Anyᴅ>)), global::go.golib.DeclaredType.Of(new /*<-*/channel<Any>(0, GoChanDir.Recv), typeof(/*<-*/channel<Anyᴅ>)), global::go.golib.DeclaredType.Of(@new<Any>(), typeof(ж<Anyᴅ>)), global::go.golib.DeclaredType.Of(slice<Named>([default, default]), typeof(slice<Namedᴅ>)), (nint)1]))) {
         switch (x.type()) {
         case nint y: {
             kinds += fmt.Sprint("int ", y);
@@ -631,8 +631,8 @@ internal static void declared() {
             break;
         }}
     }
-    var (_, ok) = ((any)slice<Any>([(nint)1])).AsGoType(typeof(slice<Anyᴅ>))._<slice<Any>>(ᐧ);
-    var (_, ok2) = ((any)new map<@string, Any>{}).AsGoType(typeof(map<@string, Anyᴅ>))._<map<@string, Any>>(ᐧ);
+    var (_, ok) = ((any)global::go.golib.DeclaredType.Of(slice<Any>([(nint)1]), typeof(slice<Anyᴅ>))).AsGoType(typeof(slice<Anyᴅ>))._<slice<Any>>(ᐧ);
+    var (_, ok2) = ((any)global::go.golib.DeclaredType.Of(new map<@string, Any>{}, typeof(map<@string, Anyᴅ>))).AsGoType(typeof(map<@string, Anyᴅ>))._<map<@string, Any>>(ᐧ);
     fmt.Println(kinds, ok, ok2);
 }
 

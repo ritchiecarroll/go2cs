@@ -73,8 +73,8 @@ public static partial class GoReflect
                         if (declaring.GetField(record.Member, DeclaredFields) is null)
                             throw new InvalidOperationException($"go2cs: [GoMemberRecord] on {declaring.FullName} records a descriptor carrier for '{record.Member}', but {declaring.Name} declares no field of that name");
 
-                        if (record.Carrier is not { IsInterface: true })
-                            throw new InvalidOperationException($"go2cs: [GoMemberRecord] on {declaring.FullName} records a descriptor carrier for '{record.Member}' that is not an interface ({record.Carrier?.FullName ?? "none"})");
+                        if (record.Carrier is null || !record.Carrier.IsInterface && StoredTypeOf(record.Carrier) == record.Carrier)
+                            throw new InvalidOperationException($"go2cs: [GoMemberRecord] on {declaring.FullName} records a descriptor carrier for '{record.Member}' that is neither an interface nor a type built over one ({record.Carrier?.FullName ?? "none"})");
 
                         break;
 

@@ -191,7 +191,7 @@ func (v *Visitor) emitDefinedArrayType(csTypeName, goTypeName string, eltType ty
 	typeParams, constraints := v.getGenericDefinition(identType)
 	typeParams = v.liftedDeclTypeParams(identType, typeParams)
 
-	v.recordTypeAccessibility("struct", getSanitizedIdentifier(name), typeParams, access, localNameRecord+v.goTypeArgsAttr(identType))
+	v.recordTypeAccessibility("struct", getSanitizedIdentifier(name), typeParams, access, localNameRecord+v.goTypeArgsAttr(identType)+v.definedShapeAttr(identType))
 	v.writeString(target, "%s%s%s%spartial struct %s%s%s%s;", keyDimsComment(definedContainerKeyDims(identType)), namedArrayElemDimsAttr(identType), definedContainerDimsComment(identType), access, getSanitizedIdentifier(name), typeParams, goTypeComment, constraints)
 	v.writeCommentString(target, comment, commentAnchor+typeLenDeviation)
 	v.writePendingTypeComment(target, identType)

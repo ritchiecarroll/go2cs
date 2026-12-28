@@ -71,8 +71,8 @@ public static partial class main_package
     // <TypeAccessibility>
     internal partial struct closeWaiter {}
     internal partial struct intQueue {}
-    internal partial struct sendSet {}
-    internal partial struct watchSet {}
+    [GoDescriptorType(Self = typeof(map<global::go.golib.SendChanᴅ<nint>, Func<nint, nint, (nint, error)>>))] internal partial struct sendSet {}
+    [GoDescriptorType(Self = typeof(map<global::go.golib.RecvChanᴅ<EmptyStruct>, EmptyStruct>))] internal partial struct watchSet {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

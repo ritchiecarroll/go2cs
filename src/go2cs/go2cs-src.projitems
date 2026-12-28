@@ -1142,6 +1142,7 @@
     <None Include="$(MSBuildThisFileDirectory)stackAppendProbeCacheOwner_unix.go" />
     <None Include="$(MSBuildThisFileDirectory)stackAppendProbeCacheTemp_unix_test.go" />
     <None Include="$(MSBuildThisFileDirectory)stallWatch_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)statedTypes.go" />
     <None Include="$(MSBuildThisFileDirectory)staticReadAccessor_test.go" />
     <None Include="$(MSBuildThisFileDirectory)stderrTail_test.go" />
     <None Include="$(MSBuildThisFileDirectory)stdLibConverter.go" />

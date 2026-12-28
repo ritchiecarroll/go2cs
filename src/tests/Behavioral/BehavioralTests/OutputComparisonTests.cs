@@ -533,6 +533,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckChannelCapLen() => CheckTarget("ChannelCapLen");
 
     [TestMethod]
+    public void CheckChannelDirectionInTypes() => CheckTarget("ChannelDirectionInTypes");
+
+    [TestMethod]
     public void CheckChannelReceiveFromClosed() => CheckTarget("ChannelReceiveFromClosed");
 
     [TestMethod]
@@ -4431,6 +4434,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckSliceOfArrayTypeName() => CheckTarget("SliceOfArrayTypeName");
+
+    [TestMethod]
+    public void CheckSliceOfDefinedInterface() => CheckTarget("SliceOfDefinedInterface");
 
     [TestMethod]
     public void CheckSlicePointerIdentity() => CheckTarget("SlicePointerIdentity");

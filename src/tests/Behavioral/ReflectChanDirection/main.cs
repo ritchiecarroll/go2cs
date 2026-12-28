@@ -76,9 +76,9 @@ internal static partial void main() {
     var ps = Ꮡ(channel/*<-*/<@string>.SendOnly);
     var pr = Ꮡ(/*<-*/channel<nint>.RecvOnly);
 
-    fmt.Printf("new chan<-: %v -> %v | dir=%v\n"u8, reflect.TypeOf(ps.OrTypedNil()), reflect.TypeOf(ps.OrTypedNil()).Elem(), reflect.TypeOf(ps.OrTypedNil()).Elem().ChanDir());
-    fmt.Printf("new <-chan: %v -> %v | dir=%v\n"u8, reflect.TypeOf(pr.OrTypedNil()), reflect.TypeOf(pr.OrTypedNil()).Elem(), reflect.TypeOf(pr.OrTypedNil()).Elem().ChanDir());
-    fmt.Printf("elem of new: %v | %v\n"u8, reflect.ValueOf(ps.OrTypedNil()).Elem().Type(), reflect.ValueOf(pr.OrTypedNil()).Elem().Type());
+    fmt.Printf("new chan<-: %v -> %v | dir=%v\n"u8, reflect.TypeOf(global::go.golib.DeclaredType.Of(ps.OrTypedNil(), typeof(ж<global::go.golib.SendChanᴅ<@string>>))), reflect.TypeOf(global::go.golib.DeclaredType.Of(ps.OrTypedNil(), typeof(ж<global::go.golib.SendChanᴅ<@string>>))).Elem(), reflect.TypeOf(global::go.golib.DeclaredType.Of(ps.OrTypedNil(), typeof(ж<global::go.golib.SendChanᴅ<@string>>))).Elem().ChanDir());
+    fmt.Printf("new <-chan: %v -> %v | dir=%v\n"u8, reflect.TypeOf(global::go.golib.DeclaredType.Of(pr.OrTypedNil(), typeof(ж<global::go.golib.RecvChanᴅ<nint>>))), reflect.TypeOf(global::go.golib.DeclaredType.Of(pr.OrTypedNil(), typeof(ж<global::go.golib.RecvChanᴅ<nint>>))).Elem(), reflect.TypeOf(global::go.golib.DeclaredType.Of(pr.OrTypedNil(), typeof(ж<global::go.golib.RecvChanᴅ<nint>>))).Elem().ChanDir());
+    fmt.Printf("elem of new: %v | %v\n"u8, reflect.ValueOf(global::go.golib.DeclaredType.Of(ps.OrTypedNil(), typeof(ж<global::go.golib.SendChanᴅ<@string>>))).Elem().Type(), reflect.ValueOf(global::go.golib.DeclaredType.Of(pr.OrTypedNil(), typeof(ж<global::go.golib.RecvChanᴅ<nint>>))).Elem().Type());
 
     var ht = reflect.TypeOf(new holder());
     for (nint i = 0; i < ht.NumField(); i++) {
@@ -92,8 +92,8 @@ internal static partial void main() {
     fmt.Printf("new elem: %T | %v\n"u8, reflect.New(st).Elem().Interface(), reflect.New(rt).Type());
 
     var ci = reflect.TypeOf(@new<channel<nint>>()).Elem();
-    var ri = reflect.TypeOf(Ꮡ(/*<-*/channel<nint>.RecvOnly)).Elem();
-    var si = reflect.TypeOf(Ꮡ(channel/*<-*/<nint>.SendOnly)).Elem();
+    var ri = reflect.TypeOf(global::go.golib.DeclaredType.Of(Ꮡ(/*<-*/channel<nint>.RecvOnly), typeof(ж<global::go.golib.RecvChanᴅ<nint>>))).Elem();
+    var si = reflect.TypeOf(global::go.golib.DeclaredType.Of(Ꮡ(channel/*<-*/<nint>.SendOnly), typeof(ж<global::go.golib.SendChanᴅ<nint>>))).Elem();
     fmt.Println("chan->recv:", ci.AssignableTo(ri), "recv->chan:", ri.AssignableTo(ci), "chan->send:", ci.AssignableTo(si), "send->recv:", si.AssignableTo(ri));
     fmt.Println("identical:", AreEqual(ci, reflect.TypeOf(both)), "distinct:", !AreEqual(ci, ri), !AreEqual(ri, si));
 

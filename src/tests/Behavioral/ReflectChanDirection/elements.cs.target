@@ -37,23 +37,23 @@ internal static void nilElements() {
         fmt.Println(name, AreEqual(xΔ1, want), AreEqual(want, xΔ1), seen[xΔ1], loaded, isRecv == wantRecv || isSend == !wantRecv, v.IsNil());
     }
 
-    show("slice", reflect.ValueOf(list).Index(0), recv);
-    show("slice made by reflect", reflect.MakeSlice(reflect.TypeOf(list), 1, 1).Index(0), recv);
-    show("array", reflect.ValueOf(new /*<-*/channel<nint>[]{}.array(2)).Index(1), recv);
+    show("slice", reflect.ValueOf(global::go.golib.DeclaredType.Of(list, typeof(slice<global::go.golib.RecvChanᴅ<nint>>))).Index(0), recv);
+    show("slice made by reflect", reflect.MakeSlice(reflect.TypeOf(global::go.golib.DeclaredType.Of(list, typeof(slice<global::go.golib.RecvChanᴅ<nint>>))), 1, 1).Index(0), recv);
+    show("array", reflect.ValueOf(global::go.golib.DeclaredType.Of(new /*<-*/channel<nint>[]{}.array(2), typeof(array<global::go.golib.RecvChanᴅ<nint>>))).Index(1), recv);
     show("array addressed", reflect.ValueOf(Ꮡt).Elem().Field(2).Index(0), recv);
-    show("map", reflect.ValueOf(by).MapIndex(reflect.ValueOf("a")), send);
-    show("map key", reflect.ValueOf(keyed).MapKeys()[0], recv);
-    var iter = reflect.ValueOf(by).MapRange();
+    show("map", reflect.ValueOf(global::go.golib.DeclaredType.Of(by, typeof(map<@string, global::go.golib.SendChanᴅ<nint>>))).MapIndex(reflect.ValueOf("a")), send);
+    show("map key", reflect.ValueOf(global::go.golib.DeclaredType.Of(keyed, typeof(map<global::go.golib.RecvChanᴅ<nint>, @string>))).MapKeys()[0], recv);
+    var iter = reflect.ValueOf(global::go.golib.DeclaredType.Of(by, typeof(map<@string, global::go.golib.SendChanᴅ<nint>>))).MapRange();
     iter.Next();
     show("map range", iter.Value(), send);
     show("field, slice", reflect.ValueOf(t.ΔClone()).Field(0).Index(1), recv);
     show("field, map", reflect.ValueOf(t.ΔClone()).Field(1).MapIndex(reflect.ValueOf("a")), send);
-    show("pointer to an element", reflect.ValueOf(Ꮡ(list, 1)).Elem(), recv);
-    show("result", reflect.ValueOf([GoWrapper("source.Done-fm")] () => new source().Done()).Call(default)[0], recv);
+    show("pointer to an element", reflect.ValueOf(global::go.golib.DeclaredType.Of(Ꮡ(list, 1), typeof(ж<global::go.golib.RecvChanᴅ<nint>>))).Elem(), recv);
+    show("result", reflect.ValueOf(global::go.golib.DeclaredType.Of<Func</*<-*/channel<nint>>>([GoWrapper("source.Done-fm")] () => new source().Done(), typeof(Func<global::go.golib.RecvChanᴅ<nint>>))).Call(default)[0], recv);
     show("method result", reflect.ValueOf(new source()).MethodByName("Done").Call(default)[0], recv);
-    show("one of two results", reflect.ValueOf(noChannel).Call(default)[0], recv);
+    show("one of two results", reflect.ValueOf(global::go.golib.DeclaredType.Of<Func<(/*<-*/channel<nint>, error)>>(noChannel, typeof(Func<(global::go.golib.RecvChanᴅ<nint>, error)>))).Call(default)[0], recv);
 
-    switch (reflect.ValueOf(list).Index(0).Interface().type()) {
+    switch (reflect.ValueOf(global::go.golib.DeclaredType.Of(list, typeof(slice<global::go.golib.RecvChanᴅ<nint>>))).Index(0).Interface().type()) {
     case /*<-*/channel<nint> ᴛ0 when ᴛ0.HasDirection(GoChanDir.Recv): {
         fmt.Println("switch: <-chan int");
         break;
@@ -65,7 +65,7 @@ internal static void nilElements() {
 
     var c = new channel<nint>(0);
     list[0] = c.AsRecvOnly();
-    var x = reflect.ValueOf(list).Index(0).Interface();
+    var x = reflect.ValueOf(global::go.golib.DeclaredType.Of(list, typeof(slice<global::go.golib.RecvChanᴅ<nint>>))).Index(0).Interface();
     var (_, one) = x._ᶜʰ</*<-*/channel<nint>>(ᐧ, GoChanDir.Recv);
     var (_, two) = x._ᶜʰ<channel<nint>>(ᐧ, GoChanDir.Both);
     fmt.Println("set:", AreEqual(x, ((any)c.AsRecvOnly())), AreEqual(x, ((any)c)), one, two);

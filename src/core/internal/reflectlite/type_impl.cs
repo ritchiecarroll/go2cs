@@ -59,7 +59,7 @@ partial class reflectlite_package
         // A POINTER hands its pointee's channel direction down unshifted, the hop `new(chan<- T)`
         // takes to reach Elem().String(); nothing else carries the cargo through.
         GoChanDir[]? elemChanDirChain = st is not null && GoReflect.KindOf(st) == GoReflect.Pointer ? self.Value.chanDirChain : null;
-        return toType(abi_package.synthType(GoReflect.ElementType(st), null, null, elemChanDirChain, null));
+        return toType(abi_package.synthType(GoReflect.DescribedElementType(st), null, null, elemChanDirChain, null));
     }
 
     // Implements reports whether the type implements the interface type u (Go method-set rules:
@@ -146,7 +146,7 @@ partial class reflectlite_package
             return haveIdenticalFuncShape(ᏑT, ᏑV, cmpTags);
 
         if (kind == abi_package.Interface)
-            return ᏑT.Value.sysType == typeof(object) && ᏑV.Value.sysType == typeof(object);
+            return GoReflect.StoredTypeOf(ᏑT.Value.sysType!) == typeof(object) && GoReflect.StoredTypeOf(ᏑV.Value.sysType!) == typeof(object);
 
         if (kind == abi_package.Map)
             return haveIdenticalType(ᏑT.Key(), ᏑV.Key(), cmpTags) && haveIdenticalType(ᏑT.Elem(), ᏑV.Elem(), cmpTags);
@@ -169,8 +169,8 @@ partial class reflectlite_package
         System.Type? vs = ᏑV.Value.sysType;
 
         if (ts is null || vs is null ||
-            !GoReflect.TryFuncShape(ts, out System.Type[]? tin, out System.Type[]? tout, out bool tVariadic) ||
-            !GoReflect.TryFuncShape(vs, out System.Type[]? vin, out System.Type[]? vout, out bool vVariadic))
+            !GoReflect.TryDescribedFuncShape(ts, out System.Type[]? tin, out System.Type[]? tout, out bool tVariadic) ||
+            !GoReflect.TryDescribedFuncShape(vs, out System.Type[]? vin, out System.Type[]? vout, out bool vVariadic))
         {
             return false;
         }

@@ -178,7 +178,7 @@ public class MemberRecordTests
 
         InvalidOperationException notInterface = Assert.ThrowsException<InvalidOperationException>(() => GoReflect.GoFields(typeof(memberrecord_package.DescriptorNotInterface)));
         StringAssert.Contains(notInterface.Message, "'tok'");
-        StringAssert.Contains(notInterface.Message, "not an interface");
+        StringAssert.Contains(notInterface.Message, "neither an interface nor a type built over one");
     }
 }
 

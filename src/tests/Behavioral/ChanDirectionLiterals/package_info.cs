@@ -72,10 +72,10 @@ public static partial class main_package
     // <TypeAccessibility>
     internal partial struct h {}
     internal partial struct hs {}
-    internal partial struct recvArray {}
-    internal partial struct recvChan {}
-    internal partial struct recvMap {}
-    internal partial struct recvSlice {}
+    [GoDescriptorType(Self = typeof(array<global::go.golib.RecvChanᴅ<nint>>))] internal partial struct recvArray {}
+    [GoDescriptorType(Self = typeof(channel<global::go.golib.RecvChanᴅ<nint>>))] internal partial struct recvChan {}
+    [GoDescriptorType(Self = typeof(map<@string, global::go.golib.RecvChanᴅ<nint>>))] internal partial struct recvMap {}
+    [GoDescriptorType(Self = typeof(slice<global::go.golib.RecvChanᴅ<nint>>))] internal partial struct recvSlice {}
     public partial struct C {}
     public partial struct RC {}
     // </TypeAccessibility>
