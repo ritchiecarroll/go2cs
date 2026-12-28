@@ -1,0 +1,7 @@
+using errors = go.github.com.pkg.errors_package;
+
+var cause = errors.New("no such file");
+var err = errors.Wrap(cause, "reading the settings");
+
+Console.WriteLine(err.Error());
+Console.WriteLine(ReferenceEquals(errors.Cause(err), cause));

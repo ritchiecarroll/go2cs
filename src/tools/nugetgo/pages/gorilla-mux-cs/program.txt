@@ -1,0 +1,12 @@
+using go;
+using go.github.com.gorilla;
+using fmt = go.fmt_package;
+using http = go.net.http_package;
+using mux = go.github.com.gorilla.mux_package;
+
+var router = mux.NewRouter();
+router.Value.HandleFunc("/books/{title}", (w, r) => fmt.Fprintln(w, "You asked for", mux.Vars(r)["title"]));
+
+http.HandleFunc("/", (w, r) => router.Value.ServeHTTP(w, r));
+var err = http.ListenAndServe("127.0.0.1:8080", default!);
+Console.WriteLine(err.Error());

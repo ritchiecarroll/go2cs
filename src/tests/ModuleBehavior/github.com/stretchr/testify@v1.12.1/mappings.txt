@@ -1,0 +1,4 @@
+# module-path	nuget-id	status	source-repo	registered	contact
+github.com/stretchr/objx	nugetgo.github.com.stretchr.objx	community	https://github.com/ritchiecarroll/objx-cs	2026-12-26	ritchiecarroll
+github.com/stretchr/testify	nugetgo.github.com.stretchr.testify	community	https://github.com/ritchiecarroll/testify-cs	2026-12-26	ritchiecarroll
+go.yaml.in/yaml/v3	nugetgo.go.yaml.in.yaml.v3	community	https://github.com/ritchiecarroll/go-yaml-v3-cs	2026-12-26	ritchiecarroll

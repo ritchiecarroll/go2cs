@@ -1,0 +1,7 @@
+using go;
+using go.go.uber.org;
+using zap = go.go.uber.org.zap_package;
+
+var log = zap.NewExample();
+log.Info("order received", zap.String("customer", "Ann"), zap.Int("items", 3));
+log.Value.Sync();

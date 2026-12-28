@@ -1,0 +1,18 @@
+using go;
+using assert = go.github.com.stretchr.testify.assert_package;
+
+var report = new Report();
+assert.Equal(report, (@string)"Oslo", (@string)"Oslo");
+assert.Contains(report, (@string)"Hello, Ann", (@string)"Bob", "the greeting names the guest");
+Console.WriteLine($"{report.Failures} of 2 checks failed");
+
+// What Go's *testing.T does for a Go test: it takes the message of a check that fails.
+class Report : assert.TestingT
+{
+    public int Failures;
+    public void Errorf(@string format, params variadic<object> args)
+    {
+        Failures++;
+        Console.WriteLine(go.fmt_package.Sprintf(format, args));
+    }
+}

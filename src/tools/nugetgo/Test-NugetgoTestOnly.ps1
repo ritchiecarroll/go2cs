@@ -50,11 +50,22 @@ try {
     Write-Go 'cmd/tool/main.go' "package main`n`nimport _ `"example.com/tmod/internal/cmdonly`"`n`nfunc main() {}`n"
     Write-Go 'internal/cmdonly/cmdonly.go' "package cmdonly`n"
 
+    # go list writes a go line into a go.mod that has a requirement and none (gopkg.in/yaml.v3 v3.0.1), and the module may be
+    # a read-only module-cache directory: the module's own files stay as they are.
+    $modOther = "$mod-other"
+    New-Item -ItemType Directory -Force $modOther | Out-Null
+    [System.IO.File]::WriteAllText("$modOther/go.mod", "module example.com/other`n`ngo 1.17`n")
+    [System.IO.File]::WriteAllText("$modOther/other.go", "package other`n")
+    $goModText = "module example.com/tmod`n`nrequire example.com/other v0.0.0`n`nreplace example.com/other => $($modOther -replace '\\', '/')`n"
+    Write-Go 'go.mod' $goModText
+
     $platforms = @(Get-NugetgoFlavorPlatforms)
     Check 'the platforms read are the RID map''s goos/goarch pairs' (($platforms -join ',') -ceq 'windows/amd64,linux/amd64,darwin/amd64,linux/arm64,darwin/arm64') "read [$($platforms -join ', ')]"
     $result = Get-NugetgoTestOnlyPackages -ModuleDir $mod -ModulePath 'example.com/tmod' -Platforms $platforms
     $excluded = @($result.Excluded | Sort-Object) -join ','
     $kept = @($result.Kept | Sort-Object) -join ','
+    Check 'the module''s own go.mod is not written, and no go.sum appears' (
+        [System.IO.File]::ReadAllText("$mod/go.mod") -ceq $goModText -and -not (Test-Path -LiteralPath "$mod/go.sum")) "go.mod reads [$([System.IO.File]::ReadAllText("$mod/go.mod"))]"
     Check 'test-only internal packages are excluded: the helper, what only it reaches, and an orphan' (
         $excluded -ceq 'example.com/tmod/internal/helper,example.com/tmod/internal/helper/deep,example.com/tmod/internal/orphan') "excluded [$excluded]"
     Check 'a test-only package with Go tests of its own is kept, as validated' ($kept -ceq 'example.com/tmod/internal/validated') "kept [$kept]"
@@ -62,7 +73,7 @@ try {
         Check "never excluded: $production" (@($result.Excluded) -notcontains $production -and @($result.Kept) -notcontains $production) "excluded [$excluded] kept [$kept]"
     }
 }
-finally { if (Test-Path $mod) { Remove-Item -Recurse -Force $mod } }
+finally { foreach ($dir in $mod, "$mod-other") { if (Test-Path $dir) { Remove-Item -Recurse -Force $dir } } }
 
 Write-Host 'the selection takes the test-only list'
 $root = Join-Path ([System.IO.Path]::GetTempPath()) ("nugetgo-testonly-sel-$PID-" + [DateTime]::UtcNow.Ticks)
