@@ -112,6 +112,6 @@ public static partial class main_package
 // the body's frame as the Go method.
 // <MethodForwarders>
 partial class mainᴛlogger {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static slice<@string> frames(this logger _) => main_package.frames⁔(_);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static slice<@string> frames(this logger _) => main_package.frames⁔(_);
 }
 // </MethodForwarders>

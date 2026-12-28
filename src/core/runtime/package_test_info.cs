@@ -684,7 +684,7 @@ partial class runtime_testᴛBytesKey {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void random(this ref BytesKey k, ж<global::go.math.rand_package.Rand> Ꮡr) => runtime_test_package.random⁔(ref k, Ꮡr);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static nint bits(this ref BytesKey k) => runtime_test_package.bits⁔(ref k);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void flipBit(this ref BytesKey k, nint i) => runtime_test_package.flipBit⁔(ref k, i);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static uintptr hash(this ref BytesKey k) => runtime_test_package.hash⁔(ref k);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static uintptr hash(this ref BytesKey k) => runtime_test_package.hash⁔(ref k);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string name(this ref BytesKey k) => runtime_test_package.name⁔(ref k);
 }
 partial class runtime_testᴛDLL {
@@ -695,7 +695,7 @@ partial class runtime_testᴛEfaceKey {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void random(this ref EfaceKey k, ж<global::go.math.rand_package.Rand> Ꮡr) => runtime_test_package.random⁔(ref k, Ꮡr);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static nint bits(this ref EfaceKey k) => runtime_test_package.bits⁔(ref k);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void flipBit(this ref EfaceKey k, nint i) => runtime_test_package.flipBit⁔(ref k, i);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static uintptr hash(this ref EfaceKey k) => runtime_test_package.hash⁔(ref k);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static uintptr hash(this ref EfaceKey k) => runtime_test_package.hash⁔(ref k);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string name(this ref EfaceKey k) => runtime_test_package.name⁔(ref k);
 }
 partial class runtime_testᴛHashSet {
@@ -713,7 +713,7 @@ partial class runtime_testᴛIfaceKey {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void random(this ref IfaceKey k, ж<global::go.math.rand_package.Rand> Ꮡr) => runtime_test_package.random⁔(ref k, Ꮡr);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static nint bits(this ref IfaceKey k) => runtime_test_package.bits⁔(ref k);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void flipBit(this ref IfaceKey k, nint i) => runtime_test_package.flipBit⁔(ref k, i);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static uintptr hash(this ref IfaceKey k) => runtime_test_package.hash⁔(ref k);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static uintptr hash(this ref IfaceKey k) => runtime_test_package.hash⁔(ref k);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string name(this ref IfaceKey k) => runtime_test_package.name⁔(ref k);
 }
 partial class runtime_testᴛInt32Key {
@@ -721,7 +721,7 @@ partial class runtime_testᴛInt32Key {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void random(this ref Int32Key k, ж<global::go.math.rand_package.Rand> Ꮡr) => runtime_test_package.random⁔(ref k, Ꮡr);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static nint bits(this ref Int32Key k) => runtime_test_package.bits⁔(ref k);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void flipBit(this ref Int32Key k, nint i) => runtime_test_package.flipBit⁔(ref k, i);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static uintptr hash(this ref Int32Key k) => runtime_test_package.hash⁔(ref k);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static uintptr hash(this ref Int32Key k) => runtime_test_package.hash⁔(ref k);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string name(this ref Int32Key k) => runtime_test_package.name⁔(ref k);
 }
 partial class runtime_testᴛInt64Key {
@@ -729,7 +729,7 @@ partial class runtime_testᴛInt64Key {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void random(this ref Int64Key k, ж<global::go.math.rand_package.Rand> Ꮡr) => runtime_test_package.random⁔(ref k, Ꮡr);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static nint bits(this ref Int64Key k) => runtime_test_package.bits⁔(ref k);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void flipBit(this ref Int64Key k, nint i) => runtime_test_package.flipBit⁔(ref k, i);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static uintptr hash(this ref Int64Key k) => runtime_test_package.hash⁔(ref k);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static uintptr hash(this ref Int64Key k) => runtime_test_package.hash⁔(ref k);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string name(this ref Int64Key k) => runtime_test_package.name⁔(ref k);
 }
 partial class runtime_testᴛT16 {
@@ -802,8 +802,8 @@ partial class runtime_testᴛfloat64Stream {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static float64Stream limit(this float64Stream f, float64 min, float64 max) => runtime_test_package.limit⁔(f, min, max);
 }
 partial class runtime_testᴛfoo {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void method1(this ref foo f) => runtime_test_package.method1⁔(ref f);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void method2(this ref foo f) => runtime_test_package.method2⁔(ref f);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static void method1(this ref foo f) => runtime_test_package.method1⁔(ref f);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static void method2(this ref foo f) => runtime_test_package.method2⁔(ref f);
 }
 partial class runtime_testᴛgcCycleResult {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static float64 goalRatio(this ref gcCycleResult r) => runtime_test_package.goalRatio⁔(ref r);
@@ -854,15 +854,15 @@ partial class runtime_testᴛstructKey {
 partial class runtime_testᴛstructWithMethod {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string caller(this structWithMethod s) => runtime_test_package.caller⁔(s);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static slice<uintptr> callers(this structWithMethod s) => runtime_test_package.callers⁔(s);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string stack(this structWithMethod s) => runtime_test_package.stack⁔(s);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static @string stack(this structWithMethod s) => runtime_test_package.stack⁔(s);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void nop(this structWithMethod s) => runtime_test_package.nop⁔(s);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void inlinablePanic(this structWithMethod s) => runtime_test_package.inlinablePanic⁔(s);
 }
 partial class runtime_testᴛtestTracebackGenericTyp {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static nint M<P>(this testTracebackGenericTyp<P> t, slice<byte> buf) => runtime_test_package.M⁔<P>(t, buf);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static nint Inlined<P>(this testTracebackGenericTyp<P> t, slice<byte> buf) => runtime_test_package.Inlined⁔<P>(t, buf);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static nint M<P>(this testTracebackGenericTyp<P> t, slice<byte> buf) => runtime_test_package.M⁔<P>(t, buf);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static nint Inlined<P>(this testTracebackGenericTyp<P> t, slice<byte> buf) => runtime_test_package.Inlined⁔<P>(t, buf);
 }
 partial class runtime_testᴛttiWrapper {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static ж<ttiResult> m1(this ttiWrapper w) => runtime_test_package.m1⁔(w);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static ж<ttiResult> m1(this ttiWrapper w) => runtime_test_package.m1⁔(w);
 }
 // </MethodForwarders>

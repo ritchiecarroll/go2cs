@@ -131,8 +131,8 @@ partial class bisectᴛMatcher {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static bool matchResult(this ref Matcher m, uint64 id) => bisect_package.matchResult⁔(ref m, id);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static bool FileLine(this ж<Matcher> Ꮡm, Writer w, @string @file, nint line) => bisect_package.FileLine⁔(Ꮡm, w, @file, line);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static bool fileLine(this ж<Matcher> Ꮡm, Writer w, @string @file, nint line) => bisect_package.fileLine⁔(Ꮡm, w, @file, line);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static bool Stack(this ж<Matcher> Ꮡm, Writer w) => bisect_package.Stack⁔(Ꮡm, w);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static bool stack(this ж<Matcher> Ꮡm, Writer w) => bisect_package.stack⁔(Ꮡm, w);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static bool Stack(this ж<Matcher> Ꮡm, Writer w) => bisect_package.Stack⁔(Ꮡm, w);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static bool stack(this ж<Matcher> Ꮡm, Writer w) => bisect_package.stack⁔(Ꮡm, w);
 }
 partial class bisectᴛdedup {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static bool seen(this ж<dedup> Ꮡd, uint64 h) => bisect_package.seen⁔(Ꮡd, h);

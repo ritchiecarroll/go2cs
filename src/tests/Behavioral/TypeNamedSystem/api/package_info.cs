@@ -124,10 +124,10 @@ partial class apiᴛClient {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ж<System> System(this ж<Client> Ꮡc) => api_package.System⁔(Ꮡc);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static error /*err*/ Watch(this ж<Client> Ꮡc, Func<nint, error> f, params variadic<Action<nint>> optsʗp) => api_package.Watch⁔(Ꮡc, f, optsʗp);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static Func<nint> Hook(this ж<Client> Ꮡc, @string name, Func<nint, nint> f) => api_package.Hook⁔(Ꮡc, name, f);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static /*<-*/channel<Func<@string>> Later(this ж<Client> Ꮡc, Func<@string> f) => api_package.Later⁔(Ꮡc, f);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static /*<-*/channel<Func<@string>> Later(this ж<Client> Ꮡc, Func<@string> f) => api_package.Later⁔(Ꮡc, f);
 }
 partial class apiᴛOp {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static System Apply(this Op o, System s) => api_package.Apply⁔(o, s);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static System Apply(this Op o, System s) => api_package.Apply⁔(o, s);
 }
 partial class apiᴛSystem {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string GC(this ref System s) => api_package.GC⁔(ref s);

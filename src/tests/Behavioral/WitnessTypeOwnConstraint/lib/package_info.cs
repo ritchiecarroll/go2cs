@@ -194,7 +194,7 @@ partial class libᴛBox {
 }
 partial class libᴛCursor {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (T, nint) Selected<T, TΔHasID>(this ref Cursor<T, TΔHasID> c) where TΔHasID : struct, HasIDΔshape<T> => lib_package.Selected⁔<T, TΔHasID>(ref c);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string SelectedID<T, TΔHasID>(this ref Cursor<T, TΔHasID> c) where TΔHasID : struct, HasIDΔshape<T> => lib_package.SelectedID⁔<T, TΔHasID>(ref c);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static @string SelectedID<T, TΔHasID>(this ref Cursor<T, TΔHasID> c) where TΔHasID : struct, HasIDΔshape<T> => lib_package.SelectedID⁔<T, TΔHasID>(ref c);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (nint index, bool found) Find<T, TΔHasID>(this ref Cursor<T, TΔHasID> c, Func<T, bool> want) where TΔHasID : struct, HasIDΔshape<T> => lib_package.Find⁔<T, TΔHasID>(ref c, want);
 }
 partial class libᴛFilteredList {
@@ -212,7 +212,7 @@ partial class libᴛItem {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Size(this ref Item i) => lib_package.Size⁔(ref i);
 }
 partial class libᴛSeal {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Text<S, SΔStamped>(this Seal<S, SΔStamped> s) where SΔStamped : struct, StampedΔshape<S> => lib_package.Text⁔<S, SΔStamped>(s);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static @string Text<S, SΔStamped>(this Seal<S, SΔStamped> s) where SΔStamped : struct, StampedΔshape<S> => lib_package.Text⁔<S, SΔStamped>(s);
 }
 partial class libᴛShelf {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ж<Holder<S, SΔLabeler>> Get<S, SΔBoth, SΔLabeler>(this Shelf<S, SΔBoth, SΔLabeler> s, @string k) where SΔBoth : struct, BothΔshape<S> where SΔLabeler : struct, LabelerΔshape<S> => lib_package.Get⁔<S, SΔBoth, SΔLabeler>(s, k);

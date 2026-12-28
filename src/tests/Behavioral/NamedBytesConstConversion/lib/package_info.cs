@@ -102,7 +102,7 @@ public static partial class lib_package
 // the body's frame as the Go method.
 // <MethodForwarders>
 partial class libᴛHandler {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Run(this Handler h, nint x) => lib_package.Run⁔(h, x);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static nint Run(this Handler h, nint x) => lib_package.Run⁔(h, x);
 }
 partial class libᴛName {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Len(this Name n) => lib_package.Len⁔(n);

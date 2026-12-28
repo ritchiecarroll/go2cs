@@ -131,7 +131,7 @@ partial class libᴛCents {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Compare(this Cents a, Cents b) => lib_package.Compare⁔(a, b);
 }
 partial class libᴛLow {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Meet<E, EΔMeeter>(this ref Low<E, EΔMeeter> l, E e) where EΔMeeter : struct, meetꓸMeeterΔshape<E, E> => lib_package.Meet⁔<E, EΔMeeter>(ref l, e);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static void Meet<E, EΔMeeter>(this ref Low<E, EΔMeeter> l, E e) where EΔMeeter : struct, meetꓸMeeterΔshape<E, E> => lib_package.Meet⁔<E, EΔMeeter>(ref l, e);
 }
 partial class libᴛMoney {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Compare(this Money a, Money b) => lib_package.Compare⁔(a, b);
@@ -141,7 +141,7 @@ partial class libᴛRef {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Compare(this ref Ref a, ж<Ref> Ꮡb) => lib_package.Compare⁔(ref a, Ꮡb);
 }
 partial class libᴛSource {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static E Bigger<E, EΔComparer>(this Source<E, EΔComparer> s) where EΔComparer : struct, ComparerΔshape<E, E> => lib_package.Bigger⁔<E, EΔComparer>(s);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static E Bigger<E, EΔComparer>(this Source<E, EΔComparer> s) where EΔComparer : struct, ComparerΔshape<E, E> => lib_package.Bigger⁔<E, EΔComparer>(s);
 }
 partial class libᴛTree {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Insert<E, EΔComparer>(this ref Tree<E, EΔComparer> t, E v) where EΔComparer : struct, ComparerΔshape<E, E> => lib_package.Insert⁔<E, EΔComparer>(ref t, v);

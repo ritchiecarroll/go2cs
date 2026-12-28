@@ -146,7 +146,7 @@ partial class context_testᴛafterFuncContext {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error Err(this ж<afterFuncContext> Ꮡc) => context_test_package.Err⁔(Ꮡc);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static any Value(this ref afterFuncContext c, any key) => context_test_package.Value⁔(ref c, key);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static Func<bool> AfterFunc(this ж<afterFuncContext> Ꮡc, Action f) => context_test_package.AfterFunc⁔(Ꮡc, f);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void cancel(this ж<afterFuncContext> Ꮡc, error err) => context_test_package.cancel⁔(Ꮡc, err);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static void cancel(this ж<afterFuncContext> Ꮡc, error err) => context_test_package.cancel⁔(Ꮡc, err);
 }
 partial class context_testᴛcustomCauseContext {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (time.Time deadline, bool ok) Deadline(this ref customCauseContext ccc) => context_test_package.Deadline⁔(ref ccc);

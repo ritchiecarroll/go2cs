@@ -147,10 +147,10 @@ public static partial class shape_package
 // the body's frame as the Go method.
 // <MethodForwarders>
 partial class shapeᴛBox {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Label<T, TΔNamed>(this Box<T, TΔNamed> b) where TΔNamed : struct, NamedΔshape<T> => shape_package.Label⁔<T, TΔNamed>(b);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static @string Label<T, TΔNamed>(this Box<T, TΔNamed> b) where TΔNamed : struct, NamedΔshape<T> => shape_package.Label⁔<T, TΔNamed>(b);
 }
 partial class shapeᴛHolder {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static U Got<T, U, TΔGetter>(this Holder<T, U, TΔGetter> h) where TΔGetter : struct, GetterΔshape<T, U> => shape_package.Got⁔<T, U, TΔGetter>(h);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static U Got<T, U, TΔGetter>(this Holder<T, U, TΔGetter> h) where TΔGetter : struct, GetterΔshape<T, U> => shape_package.Got⁔<T, U, TΔGetter>(h);
 }
 partial class shapeᴛOwn {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Name(this ref Own o) => shape_package.Name⁔(ref o);

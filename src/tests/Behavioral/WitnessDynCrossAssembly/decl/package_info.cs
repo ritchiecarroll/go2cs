@@ -142,7 +142,7 @@ public static partial class decl_package
 // the body's frame as the Go method.
 // <MethodForwarders>
 partial class declᴛApplier {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Apply<C, CΔnamed>(this ref Applier<C, CΔnamed> a, C c) where CΔnamed : struct, namedΔshape<C> => decl_package.Apply⁔<C, CΔnamed>(ref a, c);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static @string Apply<C, CΔnamed>(this ref Applier<C, CΔnamed> a, C c) where CΔnamed : struct, namedΔshape<C> => decl_package.Apply⁔<C, CΔnamed>(ref a, c);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static bool Same<C, CΔnamed>(this ref Applier<C, CΔnamed> a, C c) where CΔnamed : struct, namedΔshape<C> => decl_package.Same⁔<C, CΔnamed>(ref a, c);
 }
 partial class declᴛL {

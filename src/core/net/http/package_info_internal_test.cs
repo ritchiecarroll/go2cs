@@ -278,12 +278,12 @@ partial class http_internal_testᴛpattern {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static bool equal(this ref global::go.net.http_package.pattern p1, ж<global::go.net.http_package.pattern> Ꮡp2) => http_internal_test_package.equal⁔(ref p1, Ꮡp2);
 }
 partial class http_internal_testᴛroundTripFunc {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (ж<global::go.net.http_package.Response>, error) RoundTrip(this roundTripFunc f, ж<global::go.net.http_package.Request> Ꮡr) => http_internal_test_package.RoundTrip⁔(f, Ꮡr);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static (ж<global::go.net.http_package.Response>, error) RoundTrip(this roundTripFunc f, ж<global::go.net.http_package.Request> Ꮡr) => http_internal_test_package.RoundTrip⁔(f, Ꮡr);
 }
 partial class http_internal_testᴛroutingNode {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void print(this ж<global::go.net.http_package.routingNode> Ꮡn, io.Writer w, nint level) => http_internal_test_package.print⁔(Ꮡn, w, level);
 }
 partial class http_internal_testᴛwriterFunc {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Write(this writerFunc f, slice<byte> p) => http_internal_test_package.Write⁔(f, p);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static (nint, error) Write(this writerFunc f, slice<byte> p) => http_internal_test_package.Write⁔(f, p);
 }
 // </MethodForwarders>

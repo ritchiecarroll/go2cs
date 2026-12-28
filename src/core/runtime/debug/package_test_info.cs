@@ -122,10 +122,10 @@ public static partial class debug_test_package
 // the body's frame as the Go method.
 // <MethodForwarders>
 partial class debug_testᴛG {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void M<T>(this G<T> g) => debug_test_package.M⁔<T>(g);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static void M<T>(this G<T> g) => debug_test_package.M⁔<T>(g);
 }
 partial class debug_testᴛT {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static slice<byte> ptrmethod(this ref T t) => debug_test_package.ptrmethod⁔(ref t);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static slice<byte> method(this T t) => debug_test_package.method⁔(t);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static slice<byte> ptrmethod(this ref T t) => debug_test_package.ptrmethod⁔(ref t);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static slice<byte> method(this T t) => debug_test_package.method⁔(t);
 }
 // </MethodForwarders>

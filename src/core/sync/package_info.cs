@@ -181,7 +181,7 @@ partial class syncᴛWaitGroup {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Add(this ж<WaitGroup> Ꮡwg, nint delta) => sync_package.Add⁔(Ꮡwg, delta);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Done(this ж<WaitGroup> Ꮡwg) => sync_package.Done⁔(Ꮡwg);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Wait(this ж<WaitGroup> Ꮡwg) => sync_package.Wait⁔(Ꮡwg);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Go(this ж<WaitGroup> Ꮡwg, Action f) => sync_package.Go⁔(Ꮡwg, f);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static void Go(this ж<WaitGroup> Ꮡwg, Action f) => sync_package.Go⁔(Ꮡwg, f);
 }
 partial class syncᴛnoCopy {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void Lock(this ref noCopy _) => sync_package.Lock⁔(ref _);

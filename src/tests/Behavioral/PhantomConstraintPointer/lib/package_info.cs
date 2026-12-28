@@ -126,7 +126,7 @@ public static partial class lib_package
 // the body's frame as the Go method.
 // <MethodForwarders>
 partial class libᴛHolder {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Add<R, T, RΔSized>(this ref Holder<R, T, RΔSized> h, T v) where RΔSized : struct, SizedΔshape<R, T> => lib_package.Add⁔<R, T, RΔSized>(ref h, v);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static nint Add<R, T, RΔSized>(this ref Holder<R, T, RΔSized> h, T v) where RΔSized : struct, SizedΔshape<R, T> => lib_package.Add⁔<R, T, RΔSized>(ref h, v);
 }
 partial class libᴛPage {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static ж<@string> next(this ж<Page> Ꮡp) => lib_package.next⁔(Ꮡp);

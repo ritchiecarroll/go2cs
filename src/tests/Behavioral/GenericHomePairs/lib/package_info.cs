@@ -159,7 +159,7 @@ partial class libᴛCounter {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Name(this ref Counter c) => lib_package.Name⁔(ref c);
 }
 partial class libᴛFlip {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static E Merge<E, L, LΔMerger>(this Flip<E, L, LΔMerger> f, E a, E b) where LΔMerger : struct, MergerΔshape<L, E> => lib_package.Merge⁔<E, L, LΔMerger>(f, a, b);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static E Merge<E, L, LΔMerger>(this Flip<E, L, LΔMerger> f, E a, E b) where LΔMerger : struct, MergerΔshape<L, E> => lib_package.Merge⁔<E, L, LΔMerger>(f, a, b);
 }
 partial class libᴛLast {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static E Merge<E>(this Last<E> _, E a, E b) => lib_package.Merge⁔<E>(_, a, b);

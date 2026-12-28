@@ -279,7 +279,7 @@ partial class runtime_internal_testᴛScavengeIndex {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void SetEmpty(this ref ScavengeIndex s, ChunkIdx ci) => runtime_internal_test_package.SetEmpty⁔(ref s, ci);
 }
 partial class runtime_internal_testᴛScavenger {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Start(this ж<Scavenger> Ꮡs) => runtime_internal_test_package.Start⁔(Ꮡs);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static void Start(this ж<Scavenger> Ꮡs) => runtime_internal_test_package.Start⁔(Ꮡs);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static bool BlockUntilParked(this ж<Scavenger> Ꮡs, int64 timeout) => runtime_internal_test_package.BlockUntilParked⁔(Ꮡs, timeout);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static uintptr Released(this ж<Scavenger> Ꮡs) => runtime_internal_test_package.Released⁔(Ꮡs);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Wake(this ж<Scavenger> Ꮡs) => runtime_internal_test_package.Wake⁔(Ꮡs);

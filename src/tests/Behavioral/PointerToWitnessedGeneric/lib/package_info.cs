@@ -133,11 +133,11 @@ public static partial class lib_package
 // the body's frame as the Go method.
 // <MethodForwarders>
 partial class libᴛBox {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Size<S, SΔSizer>(this ref Box<S, SΔSizer> b) where SΔSizer : struct, SizerΔshape<S> => lib_package.Size⁔<S, SΔSizer>(ref b);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static nint Size<S, SΔSizer>(this ref Box<S, SΔSizer> b) where SΔSizer : struct, SizerΔshape<S> => lib_package.Size⁔<S, SΔSizer>(ref b);
 }
 partial class libᴛEqual {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Hash1<T, TΔItem>(this ref Equal<T, TΔItem> e, T o) where TΔItem : struct, ItemΔshape<T, T> => lib_package.Hash1⁔<T, TΔItem>(ref e, o);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static bool Equals2<T, TΔItem>(this ref Equal<T, TΔItem> e, T a, T b) where TΔItem : struct, ItemΔshape<T, T> => lib_package.Equals2⁔<T, TΔItem>(ref e, a, b);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static nint Hash1<T, TΔItem>(this ref Equal<T, TΔItem> e, T o) where TΔItem : struct, ItemΔshape<T, T> => lib_package.Hash1⁔<T, TΔItem>(ref e, o);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static bool Equals2<T, TΔItem>(this ref Equal<T, TΔItem> e, T a, T b) where TΔItem : struct, ItemΔshape<T, T> => lib_package.Equals2⁔<T, TΔItem>(ref e, a, b);
 }
 partial class libᴛStore {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (T, bool) Put<T, C, CΔComparator>(this ref Store<T, C, CΔComparator> s, T v) where CΔComparator : struct, ComparatorΔshape<C, T> => lib_package.Put⁔<T, C, CΔComparator>(ref s, v);

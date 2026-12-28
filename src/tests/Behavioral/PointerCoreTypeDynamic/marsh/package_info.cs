@@ -109,7 +109,7 @@ public static partial class marsh_package
 // the body's frame as the Go method.
 // <MethodForwarders>
 partial class marshᴛEncoder {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static error AppendObject(this ж<Encoder> Ꮡe, Marshaler m) => marsh_package.AppendObject⁔(Ꮡe, m);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static error AppendObject(this ж<Encoder> Ꮡe, Marshaler m) => marsh_package.AppendObject⁔(Ꮡe, m);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Add(this ref Encoder e, @string s) => marsh_package.Add⁔(ref e, s);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static slice<@string> Lines(this ref Encoder e) => marsh_package.Lines⁔(ref e);
 }

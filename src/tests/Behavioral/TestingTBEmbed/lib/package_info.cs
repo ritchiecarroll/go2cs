@@ -130,7 +130,7 @@ partial class libᴛRecorder {
     [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Skipf(this Recorder recvᴛ, @string format, params ꓸꓸꓸany argsʗp) => lib_package.Skipf⁔(recvᴛ, format, argsʗp);
     [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static bool Skipped(this Recorder recvᴛ) => lib_package.Skipped⁔(recvᴛ);
     [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string TempDir(this Recorder recvᴛ) => lib_package.TempDir⁔(recvᴛ);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Errorf(this ref Recorder r, @string format, params ꓸꓸꓸany argsʗp) => lib_package.Errorf⁔(ref r, format, argsʗp);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static void Errorf(this ref Recorder r, @string format, params ꓸꓸꓸany argsʗp) => lib_package.Errorf⁔(ref r, format, argsʗp);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Name(this ref Recorder r) => lib_package.Name⁔(ref r);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Count(this ref Recorder r) => lib_package.Count⁔(ref r);
 }

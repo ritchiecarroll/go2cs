@@ -255,7 +255,7 @@ partial class reflectᴛValue {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string stringNonString(this Value v) => reflect_package.stringNonString⁔(v);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (Value x, bool ok) TryRecv(this Value v) => reflect_package.TryRecv⁔(v);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static bool TrySend(this Value v, Value x) => reflect_package.TrySend⁔(v, x);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static Type typeSlow(this Value v) => reflect_package.typeSlow⁔(v);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static Type typeSlow(this Value v) => reflect_package.typeSlow⁔(v);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static ж<abi.Type> abiType(this Value v) => reflect_package.abiType⁔(v);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static ж<abi.Type> abiTypeSlow(this Value v) => reflect_package.abiTypeSlow⁔(v);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static bool CanUint(this Value v) => reflect_package.CanUint⁔(v);
@@ -286,7 +286,7 @@ partial class reflectᴛbitVector {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void append(this ref bitVector bv, uint8 bit) => reflect_package.append⁔(ref bv, bit);
 }
 partial class reflectᴛflag {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void panicNotMap(this flag f) => reflect_package.panicNotMap⁔(f);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static void panicNotMap(this flag f) => reflect_package.panicNotMap⁔(f);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static Kind kind(this flag f) => reflect_package.kind⁔(f);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static flag ro(this flag f) => reflect_package.ro⁔(f);
 }

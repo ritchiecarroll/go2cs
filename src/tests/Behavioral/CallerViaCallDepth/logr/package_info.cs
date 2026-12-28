@@ -101,6 +101,6 @@ public static partial class logr_package
 // <MethodForwarders>
 partial class logrᴛLogger {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static Logger WithCallDepth(this Logger l, nint depth) => logr_package.WithCallDepth⁔(l, depth);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Info(this Logger l, @string msg, params ꓸꓸꓸany keysAndValuesʗp) => logr_package.Info⁔(l, msg, keysAndValuesʗp);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static void Info(this Logger l, @string msg, params ꓸꓸꓸany keysAndValuesʗp) => logr_package.Info⁔(l, msg, keysAndValuesʗp);
 }
 // </MethodForwarders>

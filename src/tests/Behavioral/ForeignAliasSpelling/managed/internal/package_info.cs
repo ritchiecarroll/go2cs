@@ -105,6 +105,6 @@ public static partial class internal_package
 // the body's frame as the Go method.
 // <MethodForwarders>
 partial class internalᴛManager {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Apply(this ref Manager m, @string s) => internal_package.Apply⁔(ref m, s);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static @string Apply(this ref Manager m, @string s) => internal_package.Apply⁔(ref m, s);
 }
 // </MethodForwarders>

@@ -155,7 +155,7 @@ partial class libᴛNamed {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (@string, error) describe(this Named n, nint indent) => lib_package.describe⁔(n, indent);
 }
 partial class libᴛOptionFunc {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void apply(this OptionFunc f, ж<Settings> Ꮡs) => lib_package.apply⁔(f, Ꮡs);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static void apply(this OptionFunc f, ж<Settings> Ꮡs) => lib_package.apply⁔(f, Ꮡs);
 }
 partial class libᴛPath {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (@string, error) describe(this Path p, nint _) => lib_package.describe⁔(p, _);

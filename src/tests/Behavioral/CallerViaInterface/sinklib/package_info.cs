@@ -102,11 +102,11 @@ public static partial class sinklib_package
 // the body's frame as the Go method.
 // <MethodForwarders>
 partial class sinklibᴛCore {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string check(this ref Core c, @string msg) => sinklib_package.check⁔(ref c, msg);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Info(this ref Core c, @string msg) => sinklib_package.Info⁔(ref c, msg);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static @string check(this ref Core c, @string msg) => sinklib_package.check⁔(ref c, msg);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static @string Info(this ref Core c, @string msg) => sinklib_package.Info⁔(ref c, msg);
 }
 partial class sinklibᴛLogger {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Info(this Logger l, @string msg) => sinklib_package.Info⁔(l, msg);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static @string Info(this Logger l, @string msg) => sinklib_package.Info⁔(l, msg);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static Logger WithCallDepth(this Logger l, nint d) => sinklib_package.WithCallDepth⁔(l, d);
 }
 // </MethodForwarders>

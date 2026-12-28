@@ -206,7 +206,7 @@ partial class io_testᴛpipeTest {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string String(this pipeTest p) => io_test_package.String⁔(p);
 }
 partial class io_testᴛreaderFunc {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Read(this readerFunc f, slice<byte> p) => io_test_package.Read⁔(f, p);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static (nint, error) Read(this readerFunc f, slice<byte> p) => io_test_package.Read⁔(f, p);
 }
 partial class io_testᴛwantedAndErrReader {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Read(this wantedAndErrReader _, slice<byte> p) => io_test_package.Read⁔(_, p);
@@ -219,7 +219,7 @@ partial class io_testᴛwriteToChecker {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (int64, error) WriteTo(this ref writeToChecker wt, Δio.Writer w) => io_test_package.WriteTo⁔(ref wt, w);
 }
 partial class io_testᴛwriterFunc {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Write(this writerFunc f, slice<byte> p) => io_test_package.Write⁔(f, p);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static (nint, error) Write(this writerFunc f, slice<byte> p) => io_test_package.Write⁔(f, p);
 }
 partial class io_testᴛzeroErrReader {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Read(this zeroErrReader r, slice<byte> p) => io_test_package.Read⁔(r, p);

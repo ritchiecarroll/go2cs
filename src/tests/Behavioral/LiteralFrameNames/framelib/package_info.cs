@@ -101,9 +101,9 @@ public static partial class framelib_package
 // the body's frame as the Go method.
 // <MethodForwarders>
 partial class framelibᴛcounter {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string Name(this ж<counter> Ꮡc) => framelib_package.Name⁔(Ꮡc);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static @string Name(this ж<counter> Ꮡc) => framelib_package.Name⁔(Ꮡc);
 }
 partial class framelibᴛgauge {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string Name(this gauge g) => framelib_package.Name⁔(g);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static @string Name(this gauge g) => framelib_package.Name⁔(g);
 }
 // </MethodForwarders>

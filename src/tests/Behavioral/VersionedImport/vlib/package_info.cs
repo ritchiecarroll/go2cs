@@ -105,6 +105,6 @@ partial class vlibᴛPCG {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static uint64 Uint64(this ref PCG p) => vlib_package.Uint64⁔(ref p);
 }
 partial class vlibᴛRand {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint IntN(this ref Rand r, nint n) => vlib_package.IntN⁔(ref r, n);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static nint IntN(this ref Rand r, nint n) => vlib_package.IntN⁔(ref r, n);
 }
 // </MethodForwarders>

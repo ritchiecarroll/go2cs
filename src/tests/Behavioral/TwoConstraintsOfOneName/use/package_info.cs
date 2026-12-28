@@ -122,10 +122,10 @@ public static partial class use_package
 // the body's frame as the Go method.
 // <MethodForwarders>
 partial class useᴛLister {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string First<T, TΔObject>(this Lister<T, TΔObject> l) where TΔObject : struct, TwoConstraintsOfOneName_a_apiꓸObjectΔshape<T> => use_package.First⁔<T, TΔObject>(l);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static @string First<T, TΔObject>(this Lister<T, TΔObject> l) where TΔObject : struct, TwoConstraintsOfOneName_a_apiꓸObjectΔshape<T> => use_package.First⁔<T, TΔObject>(l);
 }
 partial class useᴛListerB {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string First<T, TΔObject>(this ListerB<T, TΔObject> l) where TΔObject : struct, TwoConstraintsOfOneName_b_apiꓸObjectΔshape<T> => use_package.First⁔<T, TΔObject>(l);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static @string First<T, TΔObject>(this ListerB<T, TΔObject> l) where TΔObject : struct, TwoConstraintsOfOneName_b_apiꓸObjectΔshape<T> => use_package.First⁔<T, TΔObject>(l);
 }
 partial class useᴛitem {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string Namea(this ref item i) => use_package.Namea⁔(ref i);

@@ -108,7 +108,7 @@ public static partial class unnamed_package
 // the body's frame as the Go method.
 // <MethodForwarders>
 partial class unnamedᴛH {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Do<F>(this H<F> h) where F : /* ~func(struct{N int}) int */ global::System.Delegate => unnamed_package.Do⁔<F>(h);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static nint Do<F>(this H<F> h) where F : /* ~func(struct{N int}) int */ global::System.Delegate => unnamed_package.Do⁔<F>(h);
 }
 partial class unnamedᴛT {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint M(this T t) => unnamed_package.M⁔(t);

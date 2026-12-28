@@ -809,7 +809,7 @@ partial class http_testᴛcloseWriteTestConn {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error CloseWrite(this ref closeWriteTestConn c) => http_test_package.CloseWrite⁔(ref c);
 }
 partial class http_testᴛcloserFunc {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error Close(this closerFunc f) => http_test_package.Close⁔(f);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static error Close(this closerFunc f) => http_test_package.Close⁔(f);
 }
 partial class http_testᴛcontextCounter {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static context.Context Track(this ж<contextCounter> Ꮡcc, context.Context ctx) => http_test_package.Track⁔(Ꮡcc, ctx);
@@ -942,7 +942,7 @@ partial class http_testᴛfuncRoundTripper {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (ж<Δhttp.Response>, error) RoundTrip(this funcRoundTripper fn, ж<Δhttp.Request> _) => http_test_package.RoundTrip⁔(fn, _);
 }
 partial class http_testᴛfuncWriter {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Write(this funcWriter f, slice<byte> p) => http_test_package.Write⁔(f, p);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static (nint, error) Write(this funcWriter f, slice<byte> p) => http_test_package.Write⁔(f, p);
 }
 partial class http_testᴛgzipResponseWriter {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Write(this gzipResponseWriter grw, slice<byte> b) => http_test_package.Write⁔(grw, b);
@@ -957,7 +957,7 @@ partial class http_testᴛhandlerBodyCloseTest {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string connectionHeader(this handlerBodyCloseTest t) => http_test_package.connectionHeader⁔(t);
 }
 partial class http_testᴛhandlerTest {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string rawResponse(this ж<handlerTest> Ꮡht, @string req) => http_test_package.rawResponse⁔(Ꮡht, req);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static @string rawResponse(this ж<handlerTest> Ꮡht, @string req) => http_test_package.rawResponse⁔(Ꮡht, req);
 }
 partial class http_testᴛhttp09Writer {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static Δhttp.Header Header(this http09Writer w) => http_test_package.Header⁔(w);
@@ -993,13 +993,13 @@ partial class http_testᴛissue18239Body {
 }
 partial class http_testᴛissue40382Body {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Read(this ref issue40382Body b, slice<byte> p) => http_test_package.Read⁔(ref b, p);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error Close(this ж<issue40382Body> Ꮡb) => http_test_package.Close⁔(Ꮡb);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static error Close(this ж<issue40382Body> Ꮡb) => http_test_package.Close⁔(Ꮡb);
 }
 partial class http_testᴛlockedBytesBuffer {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Write(this ж<lockedBytesBuffer> Ꮡb, slice<byte> p) => http_test_package.Write⁔(Ꮡb, p);
 }
 partial class http_testᴛlogWrites {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error WriteByte(this logWrites l, byte c) => http_test_package.WriteByte⁔(l, c);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static error WriteByte(this logWrites l, byte c) => http_test_package.WriteByte⁔(l, c);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint n, error err) Write(this logWrites l, slice<byte> p) => http_test_package.Write⁔(l, p);
 }
 partial class http_testᴛlogWritesConn {
@@ -1047,14 +1047,14 @@ partial class http_testᴛresponseWriterJustWriter {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void WriteHeader(this responseWriterJustWriter _Δp0, nint _Δp1) => http_test_package.WriteHeader⁔(_Δp0, _Δp1);
 }
 partial class http_testᴛroundTripFunc {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (ж<Δhttp.Response>, error) RoundTrip(this http_test_package.roundTripFunc f, ж<Δhttp.Request> Ꮡr) => http_test_package.RoundTrip⁔(f, Ꮡr);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static (ж<Δhttp.Response>, error) RoundTrip(this http_test_package.roundTripFunc f, ж<Δhttp.Request> Ꮡr) => http_test_package.RoundTrip⁔(f, Ꮡr);
 }
 partial class http_testᴛroundTripperGetBody {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (ж<Δhttp.Response>, error) RoundTrip(this ref roundTripperGetBody r, ж<Δhttp.Request> Ꮡreq) => http_test_package.RoundTrip⁔(ref r, Ꮡreq);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static (ж<Δhttp.Response>, error) RoundTrip(this ref roundTripperGetBody r, ж<Δhttp.Request> Ꮡreq) => http_test_package.RoundTrip⁔(ref r, Ꮡreq);
 }
 partial class http_testᴛroundTripperWithCloseIdle {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (ж<Δhttp.Response>, error) RoundTrip(this roundTripperWithCloseIdle _Δp0, ж<Δhttp.Request> _Δp1) => http_test_package.RoundTrip⁔(_Δp0, _Δp1);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void CloseIdleConnections(this roundTripperWithCloseIdle f) => http_test_package.CloseIdleConnections⁔(f);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static void CloseIdleConnections(this roundTripperWithCloseIdle f) => http_test_package.CloseIdleConnections⁔(f);
 }
 partial class http_testᴛroundTripperWithoutCloseIdle {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (ж<Δhttp.Response>, error) RoundTrip(this roundTripperWithoutCloseIdle _Δp0, ж<Δhttp.Request> _Δp1) => http_test_package.RoundTrip⁔(_Δp0, _Δp1);
@@ -1077,7 +1077,7 @@ partial class http_testᴛstringHandler {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void ServeHTTP(this stringHandler s, Δhttp.ResponseWriter w, ж<Δhttp.Request> Ꮡr) => http_test_package.ServeHTTP⁔(s, w, Ꮡr);
 }
 partial class http_testᴛterrorWriter {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Write(this terrorWriter w, slice<byte> p) => http_test_package.Write⁔(w, p);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static (nint, error) Write(this terrorWriter w, slice<byte> p) => http_test_package.Write⁔(w, p);
 }
 partial class http_testᴛtestCloseConn {
     [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static net.Addr LocalAddr(this testCloseConn recvᴛ) => http_test_package.LocalAddr⁔(recvᴛ);
@@ -1100,13 +1100,13 @@ partial class http_testᴛtestConnSet {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void check(this ж<testConnSet> Ꮡtcs, ж<testing.T> Ꮡt) => http_test_package.check⁔(Ꮡtcs, Ꮡt);
 }
 partial class http_testᴛtestErrorReader {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint n, error err) Read(this testErrorReader r, slice<byte> p) => http_test_package.Read⁔(r, p);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static (nint n, error err) Read(this testErrorReader r, slice<byte> p) => http_test_package.Read⁔(r, p);
 }
 partial class http_testᴛtestFileSystem {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (Δhttp.File, error) Open(this ref testFileSystem fs, @string name) => http_test_package.Open⁔(ref fs, name);
 }
 partial class http_testᴛtestLogWriter {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Write(this testLogWriter w, slice<byte> b) => http_test_package.Write⁔(w, b);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static (nint, error) Write(this testLogWriter w, slice<byte> b) => http_test_package.Write⁔(w, b);
 }
 partial class http_testᴛtestMockTCPConn {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (int64, error) ReadFrom(this ref testMockTCPConn c, io.Reader r) => http_test_package.ReadFrom⁔(ref c, r);
@@ -1115,10 +1115,10 @@ partial class http_testᴛtestMode {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string Scheme(this testMode m) => http_test_package.Scheme⁔(m);
 }
 partial class http_testᴛtestRoundTripper {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (ж<Δhttp.Response>, error) RoundTrip(this testRoundTripper t, ж<Δhttp.Request> Ꮡreq) => http_test_package.RoundTrip⁔(t, Ꮡreq);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static (ж<Δhttp.Response>, error) RoundTrip(this testRoundTripper t, ж<Δhttp.Request> Ꮡreq) => http_test_package.RoundTrip⁔(t, Ꮡreq);
 }
 partial class http_testᴛtlogWriter {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Write(this tlogWriter w, slice<byte> p) => http_test_package.Write⁔(w, p);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static (nint, error) Write(this tlogWriter w, slice<byte> p) => http_test_package.Write⁔(w, p);
 }
 partial class http_testᴛtrackLastConnListener {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (net.Conn c, error err) Accept(this trackLastConnListener l) => http_test_package.Accept⁔(l);
@@ -1129,12 +1129,12 @@ partial class http_testᴛtransport100ContinueTest {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void wantRequestDone(this ref transport100ContinueTest test, nint want) => http_test_package.wantRequestDone⁔(ref test, want);
 }
 partial class http_testᴛtransportDialTester {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static ж<transportDialTesterRoundTrip> roundTrip(this ж<transportDialTester> Ꮡdt, params ꓸꓸꓸany optsʗp) => http_test_package.roundTrip⁔(Ꮡdt, optsʗp);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static ж<transportDialTesterRoundTrip> roundTrip(this ж<transportDialTester> Ꮡdt, params ꓸꓸꓸany optsʗp) => http_test_package.roundTrip⁔(Ꮡdt, optsʗp);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static ж<transportDialTesterConn> wantDial(this ж<transportDialTester> Ꮡdt) => http_test_package.wantDial⁔(Ꮡdt);
 }
 partial class http_testᴛtransportDialTesterConn {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void finish(this ref transportDialTesterConn c, error err) => http_test_package.finish⁔(ref c, err);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void wantClosed(this ref transportDialTesterConn c) => http_test_package.wantClosed⁔(ref c);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static void wantClosed(this ref transportDialTesterConn c) => http_test_package.wantClosed⁔(ref c);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error Close(this ref transportDialTesterConn c) => http_test_package.Close⁔(ref c);
 }
 partial class http_testᴛtransportDialTesterRoundTrip {

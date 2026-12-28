@@ -122,7 +122,7 @@ public static partial class cache_package
 // the body's frame as the Go method.
 // <MethodForwarders>
 partial class cacheᴛItem {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Key<T, TΔObject>(this Item<T, TΔObject> i) where TΔObject : struct, ObjectΔshape<T> => cache_package.Key⁔<T, TΔObject>(i);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static @string Key<T, TΔObject>(this Item<T, TΔObject> i) where TΔObject : struct, ObjectΔshape<T> => cache_package.Key⁔<T, TΔObject>(i);
 }
 partial class cacheᴛinformer {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string Run(this ref informer i) => cache_package.Run⁔(ref i);

@@ -166,6 +166,6 @@ partial class pprof_internal_testᴛerrWriter {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Write(this errWriter _, slice<byte> p) => pprof_internal_test_package.Write⁔(_, p);
 }
 partial class pprof_internal_testᴛinlineWrapper {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void dump(this inlineWrapper h, slice<uintptr> pcs) => pprof_internal_test_package.dump⁔(h, pcs);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static void dump(this inlineWrapper h, slice<uintptr> pcs) => pprof_internal_test_package.dump⁔(h, pcs);
 }
 // </MethodForwarders>

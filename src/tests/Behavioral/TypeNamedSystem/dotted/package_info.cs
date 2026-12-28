@@ -104,6 +104,6 @@ public static partial class dotted_package
 // the body's frame as the Go method.
 // <MethodForwarders>
 partial class dottedᴛInner {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (@string, error) Run(this ref Inner i, Func<nint, @string> f) => dotted_package.Run⁔(ref i, f);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static (@string, error) Run(this ref Inner i, Func<nint, @string> f) => dotted_package.Run⁔(ref i, f);
 }
 // </MethodForwarders>

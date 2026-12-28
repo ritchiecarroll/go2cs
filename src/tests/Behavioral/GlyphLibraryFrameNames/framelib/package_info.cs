@@ -99,7 +99,7 @@ public static partial class framelib_package
 // the body's frame as the Go method.
 // <MethodForwarders>
 partial class framelibᴛCounter {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Name(this Counter c) => framelib_package.Name⁔(c);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Bump(this ref Counter c) => framelib_package.Bump⁔(ref c);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static @string Name(this Counter c) => framelib_package.Name⁔(c);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static @string Bump(this ref Counter c) => framelib_package.Bump⁔(ref c);
 }
 // </MethodForwarders>
