@@ -1981,19 +1981,8 @@ unless the project asks for them, which makes the publish a little faster
      published 1.26.11.1 packages, which predate it; no publish with the new default has been timed on that machine,
      so no figure is given. -->
 
-**Memory.** The compiler also needs memory in proportion to the program. With the 1.26.12.1 packages, a program that uses
-`modernc.org/sqlite` took about 23 minutes on a 4-core `linux-x64` machine, needed about 14 GB and made an executable of
-528 MB. When the compiler ends with `System.OutOfMemoryException` although memory is free, it has met .NET's own limit: in
-a container with a memory limit, .NET uses at most three quarters of it for its heap, 12 GB of 16. Give the container more
-memory, or add swap and raise the limit for the publish with the environment variable `DOTNET_GCHeapHardLimit`. Its value
-is in hexadecimal and must be written without `0x`: `DOTNET_GCHeapHardLimit=500000000` is 20 GB. The compiler ignores a
-value written with `0x`.
-<!-- 2026-12-23 (P6), packages 1.26.12.1-ci.51355785113, ILC of SDK 10.0.404: sqlite-cs's demo at 2a68008, a
-     container of 14,338,224,128 bytes with 10 GB of swap. Four publishes ended in OutOfMemoryException in
-     ElfObjectWriter.EmitRelocation with ILC at 10.5 GB: plain, with swap, with DOTNET_GCHeapHardLimit=0x500000000, and with
-     a larger vm.max_map_count. With 500000000 without 0x: rc 0, 1,372 s with the C# compiled beforehand, ILC peak
-     14,276,496 kB resident and swapped. A native program that prints GC.GetConfigurationVariables shows no
-     GCHeapHardLimit for the 0x form. Windows (COORD, the same day): 684 MB, 36 minutes. -->
+**Memory.** The compiler needs memory in proportion to the program, 13 to 15 GB for small tools such as gron and direnv. In a container it can end
+with `Insufficient memory` although memory is free: [the next entry](#in-a-container-a-native-aot-publish-can-end-with-insufficient-memory).
 
 With the 1.26.10.3 packages the walkthrough's program does not publish at
 all on `linux-x64`: the compiler stops at the native string table's 2 GiB ceiling
@@ -2045,6 +2034,59 @@ Tracked in [#164](https://github.com/ritchiecarroll/go2cs/issues/164).
      hours. Two such publishes run side by side on the same machine (ILC 8.7 and 10.3 GB, 1.3 GB left free) were
      both still compiling at the four-hour ceiling. The ~250 MB consumer above measured 243,136,000 bytes on the same
      machine and tree. -->
+
+## <a id="in-a-container-a-native-aot-publish-can-end-with-insufficient-memory"></a>In a container, a Native AOT publish can end with `Insufficient memory` although memory is free {#in-a-container-a-native-aot-publish-can-end-with-insufficient-memory}
+
+**Symptom.** `dotnet publish` with `-p:PublishAot=true` compiles for many minutes and then ends with:
+
+```
+EXEC : error : Insufficient memory to continue the execution of the program.
+error MSB3073: The command "…/ilc" … exited with code 1.
+```
+
+`gron`, a small command-line tool, ended so after 14 minutes, in a container with a memory limit of 14.3 GB.
+
+**Cause.** In a container with a memory limit, .NET uses at most three quarters of it for its heap, and the Native AOT compiler is a
+.NET program. Here it stopped at 10.6 GB. It compiles every `go.*` package that the program references in full, so a small
+program needs much memory too. Measured on `linux-x64` with 4 cores:
+
+| Program | Compiler's memory | Time | Executable |
+|:--|--:|--:|--:|
+| 30 lines, with `fmt` and `strings` | 6.7 GB | 5.5 min | 201 MB |
+| `gron` 0.7.1 | 13.2 GB | 14 min | 453 MB |
+| `direnv` 2.38.2 | 14.8 GB | 17 min | 523 MB |
+| A program over `modernc.org/sqlite` | 14.6 GB | 23 min | 528 MB |
+
+**Workaround.** Publish without `-p:PublishAot=true`: `dotnet publish -r linux-x64` took about a minute for direnv.
+`gron -h` then starts in 0.8 seconds, and as a native executable in 0.5.
+
+For a native executable, raise the limit for the publish, and give the container the memory of the table, or swap:
+
+```shell
+DOTNET_GCHeapHardLimit=500000000 dotnet publish -r linux-x64 -p:PublishAot=true
+```
+
+The number is hexadecimal and must be written without `0x`, or the compiler ignores it: `500000000` is 21 GB. This limit alone does
+not help where the memory is missing: the system then kills the compiler, as it did for direnv here.
+
+On a machine without such a limit .NET can use all of the memory; how these programs fare there with 16 GB was not tried. The same
+words can also mean that the program's symbol table is too large
+([how to recognize it](Tuning.md#native-aot-method-body-folding)). The output does not say which, so raise the limit first.
+
+Tracked in [#164](https://github.com/ritchiecarroll/go2cs/issues/164).
+<!-- 2026-12-28 (C5; COORD's order, J513). Packages and tool 1.26.12.2 from nuget.org, SDK 10.0.405, ILCompiler 10.0.16, a control group
+     with memory.limit_in_bytes 14,338,281,472, of which .NET made GCHeapHardLimit 10,753,711,104. gron without the variable: exit 1 after
+     854 s, peak 10,383,220 kB. With DOTNET_GCHeapHardLimit=500000000 and 6 GB of swap: exit 0, 852 s, peak 12,849,920 kB resident and
+     swapped, the executable's output as Go's in 5 calls, start 473 ms (median of 11). The 30 lines: 331 s, 6,535,560 kB. direnv: with
+     340000000 (13,958,643,712 bytes) and no swap the kernel killed the compiler after 1,092 s; with 500000000 and 6 GB of swap exit 0
+     after 1,042 s, peak 14,484,612 kB, at most 1,918,560 kB of it in swap, 523,092,416 bytes, `direnv version` right.
+     The sqlite row is P6's, with the 1.26.12.1 packages: -->
+<!-- 2026-12-23 (P6), packages 1.26.12.1-ci.51355785113, ILC of SDK 10.0.404: sqlite-cs's demo at 2a68008, a
+     container of 14,338,224,128 bytes with 10 GB of swap. Four publishes ended in OutOfMemoryException in
+     ElfObjectWriter.EmitRelocation with ILC at 10.5 GB: plain, with swap, with DOTNET_GCHeapHardLimit=0x500000000, and with
+     a larger vm.max_map_count. With 500000000 without 0x: rc 0, 1,372 s with the C# compiled beforehand, ILC peak
+     14,276,496 kB resident and swapped. A native program that prints GC.GetConfigurationVariables shows no
+     GCHeapHardLimit for the 0x form. Windows (COORD, the same day): 684 MB, 36 minutes. -->
 
 ## <a id="native-aot-async-twins-size"></a>A Native AOT executable is larger because the standard library carries its async twins {#native-aot-async-twins-size}
 
