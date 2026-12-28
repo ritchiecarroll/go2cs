@@ -115,6 +115,10 @@ func resetLoadScopedCaches() {
 	// THIS load, and its objects mean nothing against another load's.
 	shapeWitnessForeign = map[string]*shapeWitnessForeignPackage{}
 
+	shapeWitnessAliasViewsLock.Lock()
+	shapeWitnessAliasViews = map[*types.TypeName]*types.Named{}
+	shapeWitnessAliasViewsLock.Unlock()
+
 	descriptorCompanionCacheLock.Lock()
 	descriptorCompanionCache = map[*types.Func][]int{}
 	descriptorCompanionCacheLock.Unlock()
