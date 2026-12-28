@@ -40,6 +40,6 @@ public static E Core<P, E>(P p)
 
 public static void Store<P, E>(P p, E e)
     where P : /* ~*E */ ICorePointer<P, E>
-{ assign(ref p.ValueSlot, e); }
+{ assign((p?.Box), e); }
 
 } // end lib_package

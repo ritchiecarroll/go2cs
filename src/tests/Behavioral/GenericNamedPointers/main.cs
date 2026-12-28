@@ -47,7 +47,7 @@ internal static T /*total*/ sum<T>(link<T> head)
     return total;
 }
 
-internal static void set<T>(@ref<T> p, T v) { assign(ref p.ValueSlot, v); }
+internal static void set<T>(@ref<T> p, T v) { assign(((ж<T>)p), v); }
 
 internal static (T v, bool ok) get<T>(@ref<T> p) {
     T v = builtin.GoZero<T>();
@@ -84,7 +84,7 @@ internal static (any, T) named<T>(T vʗp) {
     ref var v = ref heap(vʗp.ΔCopy(), out var Ꮡv);
 
     var p = new named_pt<T>(Ꮡv);
-    assign(ref p.ValueSlot, v);
+    assign(((ж<T>)p), v);
     named_pt<T> q = p;
     return (q, q.ValueSlot.ΔCopy());
 }
