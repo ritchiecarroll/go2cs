@@ -11478,3 +11478,56 @@ nil has no place in such memory: a read of one panics by name ("cannot read nati
 **Workaround on 1.26.12.2 or earlier.** Declare the field as a `uintptr`, and compare it with 0 and store 0.
 <!-- 2026-12-28 (C3, J530, after P3's read of its first half). Run on linux-x64 beside go1.26.12 with the published converters and packages: the
      store with 1.26.11.1, 1.26.12.1 and 1.26.12.2. The end of the program was not seen, only that the copy holds the bytes. -->
+
+## <a id="a-generic-func-that-hands-on-t-alone-and-t-with-its-pointer-is-refused"></a>With go2cs 1.26.12.2, a generic func that hands on `T` alone and `T` with its pointer type is refused or does not build
+
+**Symptom.** The conversion stops with `GO2CS2013`, and nothing is written. 1.26.12.1 converts the same program, and it runs as in Go:
+
+```go
+type counter[T any] interface {
+	plus(n int) T
+	sum() int
+}
+
+type adder[T any] interface {
+	*T
+	add(n int)
+}
+
+func total[T counter[T]](v T) int { return v.sum() }
+
+func grow[T counter[T], P adder[T]](v T) T {
+	P(&v).add(3)
+	return v.plus(1)
+}
+
+func both[T counter[T], P adder[T]](v T) int {
+	return total(v) + grow[T, P](v).sum()
+}
+```
+
+> `error GO2CS2013: grow hands the witnessed type parameter T to grow's counter[T], which keeps its C# constraint: the witnessed value is the box or the value itself and does not implement it in C#`
+
+It takes these together:
+
+- A func has a type parameter `T` and a second one for its pointer, `P interface{ *T; add(int) }`.
+- The constraint of `T` has a method whose signature names `T` itself, as `plus` does.
+- The func hands `T` and `P` to another such func, which calls that method.
+- It also hands `T` alone to a generic func, or to a generic type, whose constraint has methods.
+
+Where the constraint of the last one is another interface, `total[T interface{ sum() int }]`, the program can convert and then not build (`CS0314`).
+
+**Cause.** 1.26.12.2 passes more type parameters than before by a second C# type parameter that holds their methods. For `T` beside such a `P`
+it chose that way in the func that calls, and not in the one that is called.
+
+**Workaround.** Each of these runs with 1.26.12.2 as in Go:
+
+- Give the func that takes `T` alone the second type parameter too: `func total[T counter[T], P adder[T]](v T) int`, called as `total[T, P](v)`.
+- Call the method in place, `v.sum()`.
+- Hand on a func instead of the constraint: `func total[T any](sum func(T) int, v T) int`, called as `total(func(x T) int { return x.sum() }, v)`.
+
+Or convert the program with 1.26.12.1.
+<!-- 2026-12-28 (P5, J544), found by random generic programs, 40 to 60 funcs each. Run on linux-x64, Release, beside go1.26.12: the program above with a struct
+     and a named int as T stops with the published 1.26.12.2 and equals Go with 1.26.12.1; the constraint of another interface gives CS0314 with 1.26.12.2
+     and equals Go with 1.26.12.1; the three ways round equal Go with both. New in 5bae8b19e4: shapeWitness.go, siblingHolding, counts P as a type
+     parameter that holds T. -->
