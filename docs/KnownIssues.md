@@ -10671,3 +10671,40 @@ A pointer to a named struct builds, and so does the assignment `h.k, h.v = 1, 2`
 `for k, v := range xs { h.k, h.v = k, v }`.
 <!-- 2026-12-26 (P5, J394, found by the reviewer of claude/p5-jan-tuple-call-order). The select form was found with the cure.
      Built with 1.26.11.1 and with master 41428c7ddc's converter. Guard: behavioral row UnnamedStructTargets. -->
+
+## <a id="a-nil-pointer-to-a-slice-map-channel-interface-func-or-pointer-can-be-read-and-written"></a>A nil pointer to a slice, map, channel, interface, func or pointer can be read and written {#a-nil-pointer-to-a-slice-map-channel-interface-func-or-pointer-can-be-read-and-written}
+
+**Symptom.** With go2cs 1.26.12.2 or earlier, a pointer to one of these types that is nil by the word `nil` or by a conversion of it
+did not panic when the program read or wrote through it, and nothing reported it:
+
+```go
+type options struct{ names *[]string }
+
+o := options{names: nil}
+*o.names = []string{"x"} // Go panics; the converted program went on
+
+p := (*[]string)(nil)
+fmt.Println(*p) // Go panics; the converted program printed [x]
+```
+
+A read gave the zero value until something was stored. What was stored stayed: all such nil pointers of one type share one place in the
+program, so the value showed up through every other one, as `[x]` does above. All of them still compared equal to `nil`.
+
+It concerned `*[]T`, `*map[K]V`, `*chan T`, `*any`, `*error` and other interfaces, `*func()`, `**T`, pointers to a defined type over one
+of these, and in a generic function a pointer to its type parameter, where the nil was
+
+- a conversion, `(*[]string)(nil)`, also in a variable, a slice or an interface;
+- the word `nil` for a field in a struct literal, or as an argument, `f(nil)`.
+
+The nil of a variable or field that has its zero value, of a slice or map element, and of `return nil` panicked as in Go. So did every
+nil pointer to a number, string, struct or array outside a generic function.
+
+**Fixed in a release after 1.26.12.2.** On an older one, declare the pointer and leave out the nil: `var p *[]string` for the conversion,
+no `names:` in the literal, `f(p)` for the argument. Or test the pointer before it is used, `if p != nil`, which is right for all of
+them.
+
+Tracked in [#219](https://github.com/ritchiecarroll/go2cs/issues/219).
+<!-- 2026-12-28 (P5, J518). Found with the row of the nil receiver arguments (ef82904fe5). Measured on linux/amd64, Release, with the
+     published 1.26.12.1 and 1.26.12.2 beside go run at 1.26.12: a program of 44 forms, 36 output lines differ. golib: ValueSlot, the accessor
+     for a pointee that can itself be null, handed out m_val of the nil's box, which GoBoxTables shares for the type; it panics now.
+     Guard: behavioral row NilPointerToReference. -->

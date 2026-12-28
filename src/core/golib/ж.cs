@@ -127,16 +127,16 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
     public abstract ref T Value { get; }
 
     /// <summary>
-    /// Gets a reference to the value slot WITHOUT the nil-pointer-dereference check that
-    /// <see cref="Value"/> performs — identical to <see cref="Value"/> except it never throws.
+    /// Gets a reference to the value slot WITHOUT the check of the held value that <see cref="Value"/>
+    /// performs: a pointer to a nil slice, map or pointer reads as that nil. A nil pointer names no slot
+    /// and panics here as it does there.
     /// </summary>
     /// <remarks>
     /// Used only where this box is a real heap allocation (created via <c>Ꮡ</c> / <c>heap</c>)
     /// AND its value is a <em>reference</em> type that may legitimately be null — there
     /// <c>.Value</c> would be a read of the held value, not a dereference of this box, and must
     /// not panic (Go: <c>*(&amp;p)</c> where <c>p</c> is a nil <c>*T</c>/slice/map yields the nil
-    /// value). Returns the <em>real</em> slot — reads and writes both persist. A genuine
-    /// nil-pointer dereference (<c>~Ꮡp</c>) still routes through the strict <see cref="Value"/>.
+    /// value). Returns the <em>real</em> slot — reads and writes both persist.
     /// </remarks>
     public abstract ref T ValueSlot { get; }
 
@@ -1056,8 +1056,8 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
     //
     // The same bodies the reflect bridge closed over T with MakeGenericMethod; as members of the box they are compiled
     // for every ж<T> the program has, which Native AOT requires.
-
-    object? IGoReflectBox.ReadBoxSlot() => ValueSlot;
+    // A nil pointer reads as the pointee's zero value, as ReadReflectSlot's does: a reader asks about the type.
+    object? IGoReflectBox.ReadBoxSlot() => m_isNull ? default(T) : ValueSlot;
 
     // The pointee for reflect's pointer conversion between two names of one array type (GoReflect.TryConvertPointer):
     // a named array's lazily filled backing is published into this box's own storage first, through the gate the

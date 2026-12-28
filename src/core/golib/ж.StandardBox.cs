@@ -129,8 +129,21 @@ namespace go;
     }
 
     /// <inheritdoc/>
-    public override ref T ValueSlot =>
-        ref m_slot is null ? ref m_val! : ref MemoryMarshal.GetArrayDataReference(m_slot);
+    public override ref T ValueSlot
+    {
+        get
+        {
+            if (m_slot is not null)
+                return ref MemoryMarshal.GetArrayDataReference(m_slot);
+
+            // The nil pointer names no slot, whatever its pointee: m_val here belongs to a box that every nil *T of the
+            // program may share (GoBoxTables), so a store through it would show in all of them.
+            if (m_isNull)
+                throw RuntimeErrorPanic.NilPointerDereference();
+
+            return ref m_val!;
+        }
+    }
 
     // The value-peeking IsNull, standard-kind only (see the base's doc): a real heap box whose
     // reference-typed value is null answers nil for DEREFERENCE guards. s_valueCanBeNull folds at
