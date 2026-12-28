@@ -9,11 +9,15 @@
 package main
 
 import (
+	"cmp"
 	"fmt"
 	"go/ast"
 	"go/token"
 	"go/types"
+	"maps"
+	"regexp"
 	"slices"
+	"strings"
 	"sync"
 )
 
@@ -49,16 +53,80 @@ var (
 	unsizedZeroSlots = map[genericSlot]unsizedZero{}
 )
 
-// recordUnsizedZero notes that the function being converted builds the zero of each of params without a length.
-func (v *Visitor) recordUnsizedZero(params ...*types.TypeParam) {
+// unsizedZeroCall finds the calls that build a type parameter's zero and panic for an unnamed array: `builtin.GoZero<T>`, also as the
+// factory of a map read, and `@new<T>()`.
+var unsizedZeroCall = regexp.MustCompile(`(?:builtin\.GoZero|@new)<`)
+
+// recordUnsizedZeros notes which type parameters of the function or its receiver have their zero built without a length in
+// text, the converted function. Only the finished text tells: the zero of `p := new(T)` before `*p = x`, or of a variable
+// that starts as the box of another value, is asked for on the way and then not written.
+func (v *Visitor) recordUnsizedZeros(funcDecl *ast.FuncDecl, text string) {
+	fn, ok := v.info.Defs[funcDecl.Name].(*types.Func)
+
+	if !ok || fn.Signature().TypeParams().Len()+fn.Signature().RecvTypeParams().Len() == 0 {
+		return
+	}
+
+	zeros := map[string]bool{}
+
+	for _, at := range unsizedZeroCall.FindAllStringIndex(text, -1) {
+		args := topLevelTypeArgs(text[at[1]:])
+
+		// A struct that holds T by value names itself first and then what it holds: `GoZero<Cell<T>, T>`.
+		if len(args) > 1 {
+			args = args[1:]
+		}
+
+		for _, arg := range args {
+			zeros[arg] = true
+		}
+	}
+
+	if len(zeros) == 0 {
+		return
+	}
+
+	builder := fn.Name()
+
+	if recv := fn.Signature().Recv(); recv != nil {
+		if typ := shapeWitnessReceiverNamed(recv.Type()); typ != nil {
+			builder = typ.Name() + "." + builder
+		}
+	}
+
 	unsizedZeroLock.Lock()
 	defer unsizedZeroLock.Unlock()
 
-	for _, param := range params {
-		if _, seen := unsizedZeros[param]; !seen && typeParamMayBeUnnamedArray(param) {
-			unsizedZeros[param] = unsizedZero{builder: v.currentFuncName}
+	for _, list := range []*types.TypeParamList{fn.Signature().TypeParams(), fn.Signature().RecvTypeParams()} {
+		for i := range list.Len() {
+			param := list.At(i)
+
+			if _, seen := unsizedZeros[param]; !seen && zeros[v.getCSharpTypeName(param)] && typeParamMayBeUnnamedArray(param) {
+				unsizedZeros[param] = unsizedZero{builder: builder}
+			}
 		}
 	}
+}
+
+// topLevelTypeArgs splits a C# type-argument list, text being what follows its `<`.
+func topLevelTypeArgs(text string) (args []string) {
+	depth, start := 0, 0
+
+	for i, r := range text {
+		switch {
+		case r == '<' || r == '(' || r == '[':
+			depth++
+		case r == '>' && depth == 0:
+			return append(args, strings.TrimSpace(text[start:i]))
+		case r == '>' || r == ')' || r == ']':
+			depth--
+		case r == ',' && depth == 0:
+			args = append(args, strings.TrimSpace(text[start:i]))
+			start = i + 1
+		}
+	}
+
+	return nil
 }
 
 // genericSlotOf is the slot of position index of the generic function or type object.
@@ -104,13 +172,17 @@ func reportUnsizedZeroUses(fset *token.FileSet, pkg *types.Package, info *types.
 		}
 	}
 
-	for param, zero := range unsizedZeros {
+	// In source order, so that the message names the first function that builds the zero, whatever the order of the files' visits.
+	params := slices.SortedFunc(maps.Keys(unsizedZeros), func(a, b *types.TypeParam) int {
+		from, to := fset.Position(a.Obj().Pos()), fset.Position(b.Obj().Pos())
+		return cmp.Or(strings.Compare(from.Filename, to.Filename), cmp.Compare(from.Offset, to.Offset))
+	})
+
+	for _, param := range params {
+		zero := unsizedZeros[param]
+
 		if slot, ok := owners[param]; ok {
 			if _, seen := unsizedZeroSlots[slot]; !seen {
-				if zero.builder != slot.name {
-					zero.builder = slot.name + "." + zero.builder
-				}
-
 				unsizedZeroSlots[slot] = zero
 			}
 		}

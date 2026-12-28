@@ -3822,10 +3822,6 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 				return fmt.Sprintf("@newOfDims<%s>(%s)", typeName, dimsLiteralArgs(dims))
 			}
 
-			if typeParam, ok := types.Unalias(newType).(*types.TypeParam); ok {
-				v.recordUnsizedZero(typeParam)
-			}
-
 			return fmt.Sprintf("@new<%s>()", typeName)
 		}
 

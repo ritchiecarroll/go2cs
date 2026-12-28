@@ -163,8 +163,6 @@ func (v *Visitor) unsizedZeroTypeArgs(t types.Type) string {
 		return ""
 	}
 
-	v.recordUnsizedZero(params...)
-
 	if isParam {
 		return v.getCSharpTypeName(t)
 	}

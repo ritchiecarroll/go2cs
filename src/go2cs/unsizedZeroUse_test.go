@@ -16,7 +16,8 @@ import (
 // TestAnArrayTypeArgumentIsWarnedWhereItsZeroIsBuilt: a queue of `[2]int` whose Pop has `var zero T` converts and builds, and the
 // program panics when Pop runs (issue 104). The conversion says so where the program names the array: through a constructor,
 // for a type of this package and of another one, once for each generic and array type. A named array has no such zero, and
-// neither has a container whose code builds none, nor a comma-ok read that shows none.
+// neither has a container whose code builds none, nor a comma-ok read that shows none, nor a function where the zero is only
+// asked for on the way to another text.
 func TestAnArrayTypeArgumentIsWarnedWhereItsZeroIsBuilt(t *testing.T) {
 	module := t.TempDir()
 
@@ -60,7 +61,21 @@ type Bag[T any] struct{ items map[string]T }
 func (b Bag[T]) Len() int          { return len(b.items) }
 func (b Bag[T]) Has(k string) bool { _, ok := b.items[k]; return ok }
 
+// The zero of new(T) is overwritten before anything reads it, and a range variable's box starts with its value: no zero is built.
+func box[T any](v T) *T {
+	p := new(T)
+	*p = v
+	return p
+}
+func pointers[T any](xs []T) (out []*T) {
+	for _, v := range xs {
+		out = append(out, &v)
+	}
+	return
+}
+
 func main() {
+	_, _ = box([2]int{}), pointers([][2]int{{1}})
 	q := NewQueue([2]int{1, 2}) // WARN Queue.Pop [2]int
 	r := NewQueue([2]int{3, 4})
 	var s Queue[[3]string] // WARN Queue.Pop [3]string
@@ -87,9 +102,9 @@ func main() {
 	}
 
 	wants := [][]string{
-		{"main.go(26,7)", "panics when Queue.Pop builds", "[2]int", "`type cell [2]int`"},
-		{"main.go(28,8)", "panics when Queue.Pop builds", "[3]string", "`type cell [3]string`"},
-		{"main.go(29,11)", "panics when Stack.Pop builds", "[2]int", "`type cell [2]int`"},
+		{"main.go(40,7)", "panics when Queue.Pop builds", "[2]int", "`type cell [2]int`"},
+		{"main.go(42,8)", "panics when Queue.Pop builds", "[3]string", "`type cell [3]string`"},
+		{"main.go(43,11)", "panics when Stack.Pop builds", "[2]int", "`type cell [2]int`"},
 	}
 
 	if len(warnings) != len(wants) {
