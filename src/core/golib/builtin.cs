@@ -4260,11 +4260,20 @@ public static partial class builtin
     /// </remarks>
     public static object type(this object target)
     {
+        // The commonest values are no adapter, and an exact type is one compare to test. The probe below
+        // looks through every interface of such a value before it says no, and nint and @string have many.
+        if (target is nint or @string)
+            return target;
+
         // Both adapter tiers below are gated on ONE IGoAdapter probe: an ordinary Go value is
         // neither kind, and settling that with a single failing interface test rather than one per
         // kind is what keeps a type switch off the ~3 ns-per-probe cost (see IGoAdapter).
         if (target is IGoAdapter)
         {
+            // The commonest adapter first: a pointer's, as nearly every error is one.
+            if (target is IжAdapter { Box: { } box })
+                return box;
+
             // Go interface-to-interface assignment preserves the original dynamic value — unwrap the
             // generated interface adapters so case patterns see that value (mirrors the type-assert
             // machinery in _<T>).

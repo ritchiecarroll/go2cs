@@ -4948,6 +4948,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckTypeSwitchGuardShadow() => CheckTarget("TypeSwitchGuardShadow");
 
     [TestMethod]
+    public void CheckTypeSwitchHeldValues() => CheckTarget("TypeSwitchHeldValues");
+
+    [TestMethod]
     public void CheckTypeSwitchImpureTag() => CheckTarget("TypeSwitchImpureTag");
 
     [TestMethod]

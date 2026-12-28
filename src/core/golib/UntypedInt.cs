@@ -104,7 +104,10 @@ namespace go;
     }
 
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-    public bool Equals(UntypedInt other) => Compare(this, other) == 0;
+    public bool Equals(UntypedInt other) =>
+        // Compare(this, other) == 0, which the JIT does not fold as far: one bit pattern is one value, unless one side reads it as
+        // negative and the other as 2^63 or more.
+        m_value == other.m_value && (m_unsigned == other.m_unsigned || m_value >= 0);
 
     public override bool Equals(object? obj)
     {

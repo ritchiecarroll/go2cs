@@ -4945,6 +4945,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckTypeSwitchGuardShadow() => CheckTarget("TypeSwitchGuardShadow");
 
     [TestMethod]
+    public void CheckTypeSwitchHeldValues() => CheckTarget("TypeSwitchHeldValues");
+
+    [TestMethod]
     public void CheckTypeSwitchImpureTag() => CheckTarget("TypeSwitchImpureTag");
 
     [TestMethod]
