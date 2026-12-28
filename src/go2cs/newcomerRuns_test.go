@@ -11,6 +11,7 @@ package main
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -92,7 +93,7 @@ func TestCSharpOfARemovedGoFileIsSetAside(t *testing.T) {
 			t.Errorf("%s.cs is still built, or not kept as %s.cs.old", name, name)
 		}
 
-		if !strings.Contains(output, "  "+filepath.Join(project, name+".cs")+" -> "+name+".cs.old\n") {
+		if !strings.Contains(output, "  "+filepath.Join(project, name+".cs")+" -> "+name+".cs.old ("+name+".go is gone)\n") {
 			t.Errorf("the run does not name %s.cs:\n%s", name, output)
 		}
 	}
@@ -171,5 +172,95 @@ func TestFolderWithoutGoModSaysWhatItSees(t *testing.T) {
 
 	if code != 1 || !strings.Contains(output, want) || strings.Contains(output, "go mod init") || strings.Contains(output, "three") {
 		t.Errorf("a folder above two modules (exit %d), want%s:\n%s", code, want, output)
+	}
+}
+
+// TestCSharpOfAnotherTargetIsSetAsideByItsName: a second conversion into the same folder, for another system, leaves out files the
+// first one had. They are set aside too, since the two never build together, and the run says for which target.
+func TestCSharpOfAnotherTargetIsSetAsideByItsName(t *testing.T) {
+	dir, out := newcomerModule(t, map[string]string{
+		"main.go":      "package main\n\nfunc main() { println(name()) }\n",
+		"n_windows.go": "package main\n\nfunc name() string { return \"windows\" }\n",
+		"n_linux.go":   "package main\n\nfunc name() string { return \"linux\" }\n",
+	}), t.TempDir()
+
+	newcomerRun(t, dir, out, "-platforms", "windows/amd64")
+	output, code := newcomerRun(t, dir, out, "-platforms", "linux/amd64")
+
+	if want := " -> n_windows.cs.old (n_windows.go is not built for linux/amd64)\n"; code != 0 || !strings.Contains(output, want) || strings.Contains(output, "is gone") {
+		t.Errorf("exit %d, want 0 and a line that ends with %q:\n%s", code, want, output)
+	}
+}
+
+// TestRunEndsWithTheCommandThatStartsTheProgram: the last line of a run is the next step. A folder of its own in the output, four
+// levels deep, was named nowhere, and dotnet run in any folder above it finds no project.
+func TestRunEndsWithTheCommandThatStartsTheProgram(t *testing.T) {
+	const program, library = "package main\n\nfunc main() {}\n", "package lib\n\nfunc One() int { return 1 }\n"
+	host := runtime.GOOS + "/" + runtime.GOARCH
+	other := "windows/amd64"
+
+	if host == other {
+		other = "linux/amd64"
+	}
+
+	for _, row := range []struct {
+		name, out string
+		files     map[string]string
+		platform  string
+		want      func(src string) string
+	}{
+		{"a program", "csharp", map[string]string{"main.go": program}, host,
+			func(src string) string { return "\nRun it: dotnet run --project " + src + "\n" }},
+		{"a folder with a space", "my programs", map[string]string{"main.go": program}, host,
+			func(src string) string { return "\nRun it: dotnet run --project \"" + src + "\"\n" }},
+		{"a library", "csharp", map[string]string{"lib.go": library}, host,
+			func(src string) string {
+				return "\nReference it: " + filepath.Join(src, "example.com.prog.csproj") + "\n"
+			}},
+		{"a library with two programs", "csharp", map[string]string{"lib.go": library, "cmd/one/main.go": program, "cmd/two/main.go": program}, host,
+			func(src string) string {
+				return "\nReference it: " + filepath.Join(src, "example.com.prog.csproj") + "\nRun one of the programs:\n  dotnet run --project " +
+					filepath.Join(src, "cmd", "one") + "\n  dotnet run --project " + filepath.Join(src, "cmd", "two") + "\n"
+			}},
+		{"packages with no root", "csharp", map[string]string{"a/lib.go": library, "b/lib.go": library}, host,
+			func(src string) string { return "\nReference its packages: 2 projects under " + src + "\n" }},
+		{"another system", "csharp", map[string]string{"main.go": program}, other,
+			func(src string) string { return "\nRun it on " + other + ": dotnet run --project " + src + "\n" }},
+	} {
+		t.Run(row.name, func(t *testing.T) {
+			dir, out := newcomerModule(t, row.files), filepath.Join(t.TempDir(), row.out)
+			t.Setenv("GoStdLibVersion", "1.26.12.2")
+			output, code := runCLIExit(t, dir, "-recurse=nuget", "-nuget-map", "off", "-platforms", row.platform, dir, out)
+			output = strings.ReplaceAll(output, "\r\n", "\n")
+
+			if want := row.want(filepath.Join(out, "src", "example.com", "prog")); code != 0 || !strings.HasSuffix(output, want) {
+				t.Errorf("exit %d, want 0 and at the end%s:\n%s", code, want, output)
+			}
+		})
+	}
+
+	// Where the C# cannot build there is nothing to run: no standard library at hand, or an import go.mod does not list.
+	dir := newcomerModule(t, map[string]string{"main.go": program})
+
+	if output, _ := newcomerRun(t, dir, t.TempDir()); strings.Contains(output, "Run it") {
+		t.Errorf("a program that cannot build here:\n%s", output)
+	}
+}
+
+// TestDownloadFailureAsksForGoModDownload: a private repository, or no network. The first line is go2cs's own, with the module.
+func TestDownloadFailureAsksForGoModDownload(t *testing.T) {
+	const git = "go: github.com/acme/secret@v1.0.0: reading github.com/acme/secret/go.mod at revision v1.0.0: exit status 128:\n" +
+		"\tfatal: could not read Username for 'https://github.com': terminal prompts disabled"
+
+	got := goModDownloadFailure("/work/prog", git).Error()
+	want := "go2cs could not download github.com/acme/secret@v1.0.0, so nothing was converted.\n" +
+		"Does \"go mod download\" work in this folder? /work/prog\nThe go command says:\n" + git
+
+	if got != want {
+		t.Errorf("got\n%s\nwant\n%s", got, want)
+	}
+
+	if got := goModDownloadFailure("/work/prog", "something else").Error(); !strings.HasPrefix(got, "go2cs could not download what the program needs, so nothing was converted.\n") {
+		t.Errorf("with no module named:\n%s", got)
 	}
 }

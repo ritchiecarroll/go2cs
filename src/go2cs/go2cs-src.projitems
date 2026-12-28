@@ -1351,6 +1351,7 @@
     <None Include="$(MSBuildThisFileDirectory)LICENSE" />
     <None Include="$(MSBuildThisFileDirectory)LICENSE-EXCEPTION" />
     <None Include="$(MSBuildThisFileDirectory)rootGoTypeDescriptor_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)runHint.go" />
     <None Include="$(MSBuildThisFileDirectory)typeParamNilArg_test.go" />
     <None Include="$(MSBuildThisFileDirectory)typeParamTypedNil_test.go" />
     <None Include="$(MSBuildThisFileDirectory)typeParamConstArg_test.go" />

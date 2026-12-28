@@ -34,6 +34,20 @@ func importsC(path string) bool {
 	return err == nil && slices.ContainsFunc(file.Imports, func(spec *ast.ImportSpec) bool { return spec.Path.Value == `"C"` })
 }
 
+// notePackage records what the end of the run says of pkg, a package of the convert-set: that it is a program (runHint.go), and the
+// cgo files it is converted without.
+func (m *ModuleConverter) notePackage(pkg *packages.Package) {
+	if pkg.Name == "main" {
+		if m.programs == nil {
+			m.programs = make(map[string]bool)
+		}
+
+		m.programs[pkg.PkgPath] = true
+	}
+
+	m.noteCgoLeftOut(pkg)
+}
+
 // noteCgoLeftOut records the files of pkg, a package of the convert-set, that a load without cgo left out, when the package has
 // errors without them. One that has a way without cgo, a file for !cgo, has none and converts as it always did.
 func (m *ModuleConverter) noteCgoLeftOut(pkg *packages.Package) {

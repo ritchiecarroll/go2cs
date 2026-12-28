@@ -110,3 +110,9 @@
 - SEAT claude/c5-newcomers-ten — **`go2cs <folder> <output>` says that its output needs `-recurse=nuget` to build** where no converted
   standard library is at hand, in place of a warning on "ImportedTypeAliases blocks".
   <!-- TestConversionWithoutAStandardLibraryNamesRecurseNuget. -->
+- SEAT claude/c5-newcomers-ten — **The last line of `go2cs -recurse` is the next step:** `Run it: dotnet run --project <folder>`, or
+  `Reference it: <project>` for a library. The program lies some folders deep in the output, and no line named it.
+  <!-- src/go2cs/runHint.go; TestRunEndsWithTheCommandThatStartsTheProgram. -->
+- SEAT claude/c5-newcomers-ten — **A module that cannot be downloaded is named first,** with the question whether `go mod download` works in
+  that folder, and then the go command's own words. A private repository without credentials is the usual case.
+  <!-- goModDownloadFailure; TestDownloadFailureAsksForGoModDownload. -->

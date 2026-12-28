@@ -57,6 +57,7 @@ type ModuleConverter struct {
 	importerSeeds        map[string][]string        // import path -> the inline-array seeds its importers demand (inlineArrayImporterSeed.go)
 	testClosures         map[string]map[string]bool // -tests -recurse: tested package -> every import path its test variants reach (moduleTestsDriver.go)
 	unlisted, cgoLeftOut map[string][]string        // by package: the imports go.mod does not list, the cgo files a run without -cgo left out
+	programs             map[string]bool            // the module's packages main (runHint.go)
 	refused              []refusedPackage           // packages refused at a pre-emission gate and skipped (recurseRefusal.go)
 	failed               []string                   // packages that failed to load or panicked, and were skipped (recurseRefusal.go)
 	writeFailed          []string                   // of those, the packages that could not write their output (outputWriteError)
@@ -607,7 +608,7 @@ func (m *ModuleConverter) buildEdges(closure map[string]*packages.Package) {
 			imports = append(imports, m.noteImport(pkgPath, importPath, imported))
 		}
 
-		m.noteCgoLeftOut(pkg)
+		m.notePackage(pkg)
 		m.graph.addImportEdges(pkgPath, imports)
 	}
 }

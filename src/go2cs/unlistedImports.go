@@ -85,7 +85,7 @@ func (m *ModuleConverter) refusedNote() string {
 }
 
 // finishRun ends a -recurse run: the functions left without a body, the files set aside, what a package could not build without,
-// and the run's error. The
+// and the run's error, or the next step where there is none (runHint.go). The
 // phase A of a -tests -recurse run goes on whatever its go.mod lacks: phase B judges each tested package itself.
 func (m *ModuleConverter) finishRun() error {
 	fmt.Print(takeAsmStubSummary())
@@ -114,6 +114,10 @@ func (m *ModuleConverter) finishRun() error {
 		} else {
 			err = want
 		}
+	}
+
+	if err == nil {
+		fmt.Print(m.runHint())
 	}
 
 	return err

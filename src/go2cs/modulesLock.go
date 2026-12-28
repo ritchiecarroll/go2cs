@@ -16,6 +16,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strings"
 )
@@ -256,6 +257,19 @@ func goModDownloadFailure(moduleDir, output string) error {
 		return refuseModuleInput("the go command cannot read %s, and nothing was converted:\n%s", filepath.Join(moduleDir, "go.mod"), output)
 	}
 
-	return refuseModuleInput("go mod download preflight failed in %s -- a dependency is missing from the module cache "+
-		"or fails go.sum verification, and nothing was converted:\n%s", moduleDir, output)
+	if strings.Contains(output, "checksum mismatch") || strings.Contains(output, "missing go.sum entry") {
+		return refuseModuleInput("A dependency of %s fails go.sum verification, and nothing was converted:\n%s", moduleDir, output)
+	}
+
+	what := "what the program needs"
+
+	if named := undownloadedModule.FindStringSubmatch(output); named != nil {
+		what = named[1]
+	}
+
+	return refuseModuleInput("go2cs could not download %s, so nothing was converted.\nDoes \"go mod download\" work in this folder? %s\n"+
+		"The go command says:\n%s", what, moduleDir, output)
 }
+
+// undownloadedModule finds the module in the go command's error: "go: example.com/m@v1.0.0: reading ...".
+var undownloadedModule = regexp.MustCompile(`(?m)^go: (\S+@\S+): `)

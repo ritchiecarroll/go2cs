@@ -27,15 +27,16 @@ import (
 // of this conversion nor one of the package's metadata files, nor one of its tests. It runs for the packages of a -recurse conversion alone, never
 // under -tests, and never in the repository's corpus, whose folders hold more than one conversion writes.
 
-// staleOutputsSetAside holds what the run set aside, "<path> -> <name>.old", for the lines at its end.
+// staleOutputsSetAside holds what the run set aside, "<path> -> <name>.old (why)", for the lines at its end.
 var staleOutputsSetAside []string
 
 // convertedFileEnd matches the line that closes the class of a converted file (visitFile.go).
 var convertedFileEnd = regexp.MustCompile(`(?m)^} // end \w+_package\r?$`)
 
 // setAsideStaleOutputs renames the C# files in packageOutputPath that an earlier conversion wrote and this one, which wrote
-// outputFileNames, did not.
-func setAsideStaleOutputs(packageOutputPath string, outputFileNames []string, options Options) error {
+// outputFileNames from the package in sourceDir, did not. The reason it notes is that the Go file is gone, or that it is still there
+// and this conversion's target or tags leave it out: a folder holds the program for one target.
+func setAsideStaleOutputs(packageOutputPath, sourceDir string, outputFileNames []string, options Options) error {
 	if !options.recurse || options.convertTests || len(outputFileNames) == 0 {
 		return nil
 	}
@@ -79,7 +80,13 @@ func setAsideStaleOutputs(packageOutputPath string, outputFileNames []string, op
 			return err
 		}
 
-		staleOutputsSetAside = append(staleOutputsSetAside, path+" -> "+filepath.Base(aside))
+		source, why := strings.TrimSuffix(name, ".cs")+".go", "is gone"
+
+		if fileExists(filepath.Join(sourceDir, source)) {
+			why = "is not built for " + options.targetPlatform
+		}
+
+		staleOutputsSetAside = append(staleOutputsSetAside, fmt.Sprintf("%s -> %s (%s %s)", path, filepath.Base(aside), source, why))
 	}
 
 	return nil
@@ -114,9 +121,9 @@ func takeStaleOutputSummary() string {
 		return ""
 	}
 
-	summary := fmt.Sprintf("\n%d C# %s from an earlier conversion %s no Go file in the program any more. The build would still take %s, so\n"+
-		"%s set aside under another name, and can be deleted:\n  %s\n", len(staleOutputsSetAside), plural(len(staleOutputsSetAside), "file", "files"),
-		plural(len(staleOutputsSetAside), "has", "have"), plural(len(staleOutputsSetAside), "it", "them"),
+	summary := fmt.Sprintf("\n%d C# %s of an earlier conversion %s no part of this one. The build would still take %s, so %s set aside\n"+
+		"under another name, and can be deleted:\n  %s\n", len(staleOutputsSetAside), plural(len(staleOutputsSetAside), "file", "files"),
+		plural(len(staleOutputsSetAside), "is", "are"), plural(len(staleOutputsSetAside), "it", "them"),
 		plural(len(staleOutputsSetAside), "it is", "they are"), strings.Join(staleOutputsSetAside, "\n  "))
 
 	staleOutputsSetAside = nil
