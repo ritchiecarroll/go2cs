@@ -2540,6 +2540,13 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 							return fmt.Sprintf("%s.%s", boundRecv, v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr)))
 						}
 
+						// The address of a promoted method's embed, which Go finds here and panics if the pointer is nil.
+						if v.promotedBindCanPanic(selectorExpr) {
+							if box := v.pointerMethodFinalBox(selectorExpr, true); box != "" {
+								return fmt.Sprintf("%s.%s", box, v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr)))
+							}
+						}
+
 						// A pointer-typed IDENT base whose plain rendering is the deref'd ref-local
 						// — the [GoRecv] receiver `s` itself (`s.register` inside another method of
 						// *Setting) or a deref'd pointer param. The isPointer ident context renders
@@ -4422,14 +4429,14 @@ func (v *Visitor) hoistPointerMethodFinalBox(selectorExpr *ast.SelectorExpr) str
 	// A path whose only pointer is the receiver expression itself binds the same box while that expression does: only a
 	// receiver variable a later write can re-point needs it read here (`f := t.Errorf` on a parameter t that is never
 	// written keeps its wrapper).
-	if promotedPointerEmbedCount(promotedPathCrossingPointer(sel)) == 0 {
+	if promotedPointerEmbedCount(promotedPathCrossingPointer(sel)) == 0 && !v.promotedBindCanPanic(selectorExpr) {
 		if ident, isIdent := ast.Unparen(selectorExpr.X).(*ast.Ident); !isIdent || !v.liveReceiverRootChanges(ident) {
 			return ""
 		}
 	}
 
 	if v.packageReceiverCopySink() {
-		return v.declarePackageReceiverCopy(pointerMethodFinalBoxType(v.pkg, sel, v.info.TypeOf(selectorExpr.X)), v.nilCheckedFinalBox(selectorExpr, v.pointerMethodFinalBox(selectorExpr, true)))
+		return v.declarePackageReceiverCopy(v.pointerMethodFinalBoxType(selectorExpr), v.nilCheckedFinalBox(selectorExpr, v.pointerMethodFinalBox(selectorExpr, true)))
 	}
 
 	var tempName, base string

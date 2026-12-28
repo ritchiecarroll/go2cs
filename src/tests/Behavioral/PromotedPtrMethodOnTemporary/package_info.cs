@@ -75,7 +75,7 @@ public static partial class main_package
     internal partial struct one {}
     internal partial struct three {}
     internal partial struct two {}
-    internal partial struct under {}
+    [GoBoxViews] internal partial struct under {}
     internal partial struct valued {}
     // </TypeAccessibility>
 

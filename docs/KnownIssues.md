@@ -3024,19 +3024,6 @@ for i, read := 0, p.Read; i < 3; i++ {
 
 <!-- 2026-12-28 (C4, found beside issue 148): the published 1.26.12.1, on linux/amd64. Old, and not of an embed: `p` is any struct. -->
 
-## <a id="a-method-value-below-a-nil-embedded-pointer-panics-at-the-call"></a>A method value of a pointer method below a nil embedded pointer panics at the call {#a-method-value-below-a-nil-embedded-pointer-panics-at-the-call}
-
-**Symptom.** With `type M struct{ *low }`, `type low struct{ counter }` and a pointer method `Inc` of `counter`, Go panics at
-`f := m.Inc` where the embedded `*low` is nil, since it takes the address of the `counter` in it. The converted program panics at `f()`, or
-where a `defer m.Inc()` runs. The same holds for `l.Inc` with `l` a nil `*low`.
-
-**Cause.** The converted code binds the pointer itself, and the generated forwarder reads through it at the call.
-
-**Workaround.** Test the pointer for nil where the method value is taken.
-
-<!-- 2026-12-28 (C4, found beside issue 148): three of six lines of a probe at claude/c4-fix-hidden-promotions, linux/amd64. The same
-     below another package's unexported embed is right (lastPointerEmbedBox). -->
-
 ## <a id="another-packages-constraint-handed-to-a-narrower-one-does-not-build"></a>A type parameter under another package's constraint, handed to a function of your own that asks for less, does not build {#another-packages-constraint-handed-to-a-narrower-one-does-not-build}
 
 **Symptom.** The converted package fails to build with CS0314 at the inner call:
@@ -11469,6 +11456,25 @@ Tracked in [#55](https://github.com/ritchiecarroll/go2cs/issues/55).
      2026-12-26, cured by claude/p5-i12-i43-nil-dereference: the box of an embedded nil pointer refuses a field's address
      (src/core/golib/ж.Views.cs). Guard: behavioral row NilEmbeddedPointerAddress. -->
 
+## <a id="a-promoted-method-value-of-a-nil-pointer-panics-late"></a>With go2cs 1.26.12.2 or earlier, the value of a promoted method of a nil pointer panics at the call, not where it is taken {#a-promoted-method-value-of-a-nil-pointer-panics-late}
+
+**Symptom.** For `type outer struct{ part }`, where `part` has the pointer method `m`, and a nil `o` of type `*outer`, Go panics
+at `f := o.m`. The converted program went on, and panicked with the same text when `f` was called. If `f` was only stored,
+compared with nil or passed on, nothing happened, and `f == nil` was false. It was the same in a `defer` or `go` statement's
+argument, and through an embedded pointer that is nil, `v.m` for `type via struct{ *outer }`. `go v.m()` could end the
+program, since the panic came in the new goroutine and not where the function's own `recover` finds it.
+
+**Cause.** The value of `o.m` is the value of `(&o.part).m`, and Go takes that address at once. go2cs bound the method to `o`,
+and the address was taken when the method ran.
+
+**Fixed in the release after 1.26.12.2**: the address is taken where the method value is. On an older release check the pointer
+for nil first. One form is left: where the embedded struct is an unexported field of another package's struct, as `common` in
+`testing.T`, the converted program cannot name the field, and a nil pointer still panics at the call.
+<!-- 2026-12-28 (P5, claude/p5-promoted-method-value-nil, J499). Found while claude/p5-i33-nil-receiver-arguments was cut; stands on it
+     and on claude/p5-i43-optimized-read, whose nil box refuses an embed's address. Measured beside go run at 1.26.12 on linux/amd64:
+     44 of the 60 lines of the row's binds.go differ with 1.26.12.1, 0 with the cure. The cure is promotedBindCanPanic,
+     src/go2cs/visitDeferStmt.go. Guard: behavioral row PromotedNilEmbedded, binds.go. -->
+
 ## <a id="a-method-value-of-a-nil-interface-that-is-never-used-does-not-panic"></a>With go2cs 1.26.12.2 or earlier, a method value taken from a nil interface and never used does not panic {#a-method-value-of-a-nil-interface-that-is-never-used-does-not-panic}
 
 **Symptom.** In Go, taking a method value from a nil interface panics where the value is taken. A converted program,
@@ -11714,8 +11720,9 @@ func (n *node) set(v int) {
 
 With a nil `n`, Go panics before `steps++`. The converted program added one to `steps` and panicked at `n.v = v`.
 
-The same was lost for the read in `switch n.v { }` with no cases, but only in optimized code: in a native AOT program, in
-a Release program once the function had run often, or with `DOTNET_TieredCompilation=0`. A Debug build panicked as in Go.
+The same was lost for the read in `switch n.v { }` with no cases, but only in a program built with optimization, as
+Release is, by the C# compiler of the .NET 10 SDK (seen with 10.0.405). With SDK 11.0.101, and in a Debug build, it panicked
+as in Go.
 
 The address of a field that is never used: `x := &p.w` with `_ = x`, where `p` is nil and reached the function as the
 word `nil`: `f(nil)`, `f((*node)(nil))`, a field set in a struct literal (`holder{p: nil}`), or a variable set from a
@@ -11743,7 +11750,10 @@ Tracked in [#86](https://github.com/ritchiecarroll/go2cs/issues/86).
      there.
      2026-12-26, cured by claude/p5-i12-i43-nil-dereference: the read is written with its check, `_ = builtin.nonnil(ref n);`
      (src/go2cs/discardedDereference.go), and the box of a nil pointer refuses a field's address
-     (src/core/golib/ж.Views.cs). Guard: behavioral row NilDereferenceOfUnusedValue. -->
+     (src/core/golib/ж.Views.cs). Guard: behavioral row NilDereferenceOfUnusedValue.
+     2026-12-27 (P5, and the A reviewer's readings): the empty switch is the C# compiler's doing, not the runtime's. The
+     same C#, `switch (n.v) { }`, built Release: SDK 10.0.405 (linux/amd64) writes no load, and no JIT setting changes that;
+     with -p:Optimize=false the program panics. SDK 11.0.101 (Windows) writes ldobj and pop, which faults on nil. -->
 
 ## <a id="append-of-a-defined-slice-of-unnamed-structs-does-not-build"></a>With go2cs 1.26.12.2 or earlier, spreading a defined slice of unnamed structs into `append` or a variadic function does not build {#append-of-a-defined-slice-of-unnamed-structs-does-not-build}
 

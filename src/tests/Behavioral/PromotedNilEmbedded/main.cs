@@ -35,8 +35,8 @@ partial struct box<T> {
     internal T v;
 }
 
-internal static @string tag<T>(this ref box<T> b) { return "box"; }
-internal static T get<T>(this ref box<T> b) { return b.v.ΔCopy(); }
+internal static @string tag⁔<T>(/*this*/ ref box<T> b) { return "box"; }
+internal static T get⁔<T>(/*this*/ ref box<T> b) { return b.v.ΔCopy(); }
 
 partial struct one {
     /*embed*/ internal ж<node> node;
@@ -123,8 +123,8 @@ internal static void main() {
     @try("two pointer", [GoFunc("main.func11")] () => (Ꮡ(new two())).kind());
     @try("three", [GoFunc("main.func12")] () => new three().two.Value.one.node.kind());
     @try("three outer", [GoFunc("main.func13")] () => new three(Ꮡ(new two())).two.Value.one.node.kind());
-    @try("deep", [GoFunc("main.func14")] () => new deep().inner.kind());
-    @try("deep filled", [GoFunc("main.func15")] () => new deep(Ꮡ(new inner())).inner.kind());
+    @try("deep", [GoFunc("main.func14")] () => new deep().inner.of(inner.Ꮡnode).kind());
+    @try("deep filled", [GoFunc("main.func15")] () => new deep(Ꮡ(new inner())).inner.of(inner.Ꮡnode).kind());
     @try("generic", [GoFunc("main.func16")] () => new generic().box.tag());
     @try("generic get", [GoFunc("main.func17")] () => new generic().box.get());
     @try("nil outer", [GoFunc("main.func18")] () => {
@@ -168,8 +168,10 @@ internal static void main() {
         enabler e = new serviceжenabler(Ꮡ(new service()));
         return e.Enabled();
     });
-    @try("via base", [GoFunc("main.func32")] () => new viaBase().Base.Enabled());
+    @try("via base", [GoFunc("main.func32")] () => new viaBase().Base.of(lib.Base.ᏑLogger).Enabled());
     @try("via wrap", [GoFunc("main.func33")] () => new viaWrap().Wrap.Logger.Enabled());
+
+    promotedMethodValues();
 }
 
 partial struct pair {
@@ -330,23 +332,23 @@ internal static void initΔ2() {
     });
     @try("tree argument", [GoFunc("init.2.func14")] () => called(ref (Ꮡt.of(tree.Ꮡleaf)).DerefOrNull()));
     @try("tree value bound", [GoFunc("init.2.func15")] () => {
-        var recvʗ1 = Ꮡt.Value.branch.nilcheck();
+        var recvʗ1 = Ꮡt.Value.branch.of(branch.Ꮡleaf);
         var q = recvʗ1.quiet;
         return q != nil;
     });
     @try("tree deferred", [GoFunc("init.2.func16")] () => { GoFrame ᒐ = default; try {
         defer(() => fmt.Println("tree deferred before"), ref ᒐ);
-        defer(ᴛ0 => ᴛ0.quiet(), Ꮡt.Value.branch.nilcheck(), ref ᒐ);
+        defer(ᴛ0 => ᴛ0.quiet(), Ꮡt.Value.branch.of(branch.Ꮡleaf), ref ᒐ);
         return (@string)"reached";
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } });
     @try("tree spawned", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("init.2.func17")] () => {
-        goǃ(ᴛ0 => ᴛ0.quiet(), Ꮡt.Value.branch.nilcheck());
+        goǃ(ᴛ0 => ᴛ0.quiet(), Ꮡt.Value.branch.of(branch.Ꮡleaf));
         return (@string)"reached";
     });
     @try("start self", [GoFunc("init.2.func18")] () => Ꮡs.Value.atStart.of(atStart.Ꮡleaf).self());
     @try("start isNil", [GoFunc("init.2.func19")] () => Ꮡs.Value.atStart.of(atStart.Ꮡleaf).isNil());
     @try("start value bound", [GoFunc("init.2.func20")] () => {
-        var recvʗ2 = Ꮡs.Value.atStart.nilcheck();
+        var recvʗ2 = Ꮡs.Value.atStart.of(atStart.Ꮡleaf);
         var q = recvʗ2.isNil;
         return q != nil;
     });
@@ -354,7 +356,7 @@ internal static void initΔ2() {
     @try("forest isNil", [GoFunc("init.2.func21")] () => Ꮡf.isNil());
     var fʗ2 = f;
     @try("forest value bound", [GoFunc("init.2.func22")] () => {
-        var recvʗ3 = fʗ2.tree.branch.nilcheck();
+        var recvʗ3 = fʗ2.tree.branch.of(branch.Ꮡleaf);
         var q = recvʗ3.quiet;
         return q != nil;
     });
@@ -363,12 +365,12 @@ internal static void initΔ2() {
     var grʗ2 = gr;
     @try("grove deferred", [GoFunc("init.2.func24")] () => { GoFrame ᒐ = default; try {
         var grʗ3 = grʗ2;
-        defer(ᴛ0 => ᴛ0.quiet(), grʗ3.tree.Value.branch.nilcheck(), ref ᒐ);
+        defer(ᴛ0 => ᴛ0.quiet(), grʗ3.tree.Value.branch.of(branch.Ꮡleaf), ref ᒐ);
         return (@string)"reached";
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } });
     var grʗ4 = gr;
     @try("grove value bound", [GoFunc("init.2.func25")] () => {
-        var recvʗ4 = grʗ4.tree.Value.branch.nilcheck();
+        var recvʗ4 = grʗ4.tree.Value.branch.of(branch.Ꮡleaf);
         var q = recvʗ4.quiet;
         return q != nil;
     });
@@ -376,7 +378,7 @@ internal static void initΔ2() {
     @try("garden isNil", [GoFunc("init.2.func26")] () => gʗ1.plant.of(plant<@string>.Ꮡleaf).isNil());
     var gʗ2 = g;
     @try("garden value bound", [GoFunc("init.2.func27")] () => {
-        var recvʗ5 = gʗ2.plant.nilcheck();
+        var recvʗ5 = gʗ2.plant.of(plant<@string>.Ꮡleaf);
         var q = recvʗ5.quiet;
         return q != nil;
     });
@@ -390,7 +392,7 @@ internal static void initΔ2() {
     @try("lib log", [GoFunc("init.2.func31")] () => vʗ2.Base.of(lib.Base.ᏑLogger).Log("abc"));
     var vʗ3 = v;
     @try("lib value bound", [GoFunc("init.2.func32")] () => {
-        var recvʗ6 = vʗ3.Base.nilcheck();
+        var recvʗ6 = vʗ3.Base.of(lib.Base.ᏑLogger);
         var q = recvʗ6.Enabled;
         return q != nil;
     });
@@ -398,12 +400,12 @@ internal static void initΔ2() {
     (t.branch, s.atStart) = (Ꮡ(new branch(leaf: new leaf(4))), Ꮡ(new atStart(new leaf(5))));
     @try("set tree", [GoFunc("init.2.func33")] () => fmt.Sprint(Ꮡt.Value.branch.of(branch.Ꮡleaf).isNil(), Ꮡt.Value.branch.of(branch.Ꮡleaf).quiet(), Ꮡt.Value.value(), AreEqual(Ꮡt.Value.branch.of(branch.Ꮡleaf).self(), ((any)(Ꮡt.of(tree.Ꮡleaf))))));
     @try("set start", [GoFunc("init.2.func34")] () => {
-        var recvʗ7 = Ꮡs.Value.atStart.nilcheck();
+        var recvʗ7 = Ꮡs.Value.atStart.of(atStart.Ꮡleaf);
         var q = recvʗ7.isNil;
         return q();
     });
     @try("set deferred", [GoFunc("init.2.func35")] () => { GoFrame ᒐ = default; try {
-        defer(ᴛ0 => ᴛ0.quiet(), Ꮡt.Value.branch.nilcheck(), ref ᒐ);
+        defer(ᴛ0 => ᴛ0.quiet(), Ꮡt.Value.branch.of(branch.Ꮡleaf), ref ᒐ);
         return (@string)"reached";
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } });
     @try("own method bound", [GoFunc("init.2.func36")] () => {
