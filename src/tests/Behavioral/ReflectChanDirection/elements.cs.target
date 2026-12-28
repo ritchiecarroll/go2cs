@@ -49,7 +49,7 @@ internal static void nilElements() {
     show("field, slice", reflect.ValueOf(t.ΔClone()).Field(0).Index(1), recv);
     show("field, map", reflect.ValueOf(t.ΔClone()).Field(1).MapIndex(reflect.ValueOf("a")), send);
     show("pointer to an element", reflect.ValueOf(Ꮡ(list, 1)).Elem(), recv);
-    show("result", reflect.ValueOf(() => new source().Done()).Call(default)[0], recv);
+    show("result", reflect.ValueOf([GoWrapper("source.Done-fm")] () => new source().Done()).Call(default)[0], recv);
     show("method result", reflect.ValueOf(new source()).MethodByName("Done").Call(default)[0], recv);
     show("one of two results", reflect.ValueOf(noChannel).Call(default)[0], recv);
 

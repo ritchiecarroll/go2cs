@@ -46,10 +46,18 @@ import (
 // Filled by collectFuncLitGoNames, which every driver runs from collectMovedInitVars, and reset per package.
 var packageFuncLitGoNames = map[*ast.FuncLit]string{}
 
+// keptRangeBody is the Go name of the body of a range-over-func loop kept on the coroutine, which has no function of
+// its own here, and the Go name of the function literal whose method it is part of ("" for a declaration's).
+type keptRangeBody struct{ name, holder string }
+
+// packageKeptRangeBodies maps each kept loop of the package being converted to its body's names.
+var packageKeptRangeBodies = map[*ast.RangeStmt]keptRangeBody{}
+
 // collectFuncLitGoNames names every function literal in syntax, the whole package as the compiler sees it (a test
 // variant's syntax holds its production files too, which is the file set Go numbers a test binary's literals over).
 func collectFuncLitGoNames(info *types.Info, syntax []*ast.File) {
 	names := map[*ast.FuncLit]string{}
+	kept := map[*ast.RangeStmt]keptRangeBody{}
 	initIndex := 0
 
 	for _, file := range syntax {
@@ -72,7 +80,7 @@ func collectFuncLitGoNames(info *types.Info, syntax []*ast.File) {
 			}
 
 			counter, ranges := 0, 0
-			numberFuncLits(info, funcDecl.Body, false, outer, ".func", &counter, &ranges, names)
+			numberFuncLits(info, funcDecl.Body, false, outer, ".func", "", &counter, &ranges, names, kept)
 		}
 	}
 
@@ -81,13 +89,14 @@ func collectFuncLitGoNames(info *types.Info, syntax []*ast.File) {
 
 		for _, initializer := range info.InitOrder {
 			if initializer.Rhs != nil {
-				numberFuncLits(info, initializer.Rhs, true, "init", ".func", &counter, &ranges, names)
+				numberFuncLits(info, initializer.Rhs, true, "init", ".func", "", &counter, &ranges, names, kept)
 			}
 		}
 	}
 
 	packageLock.Lock()
 	packageFuncLitGoNames = names
+	packageKeptRangeBodies = kept
 	packageLock.Unlock()
 }
 
@@ -99,13 +108,16 @@ func collectFuncLitGoNames(info *types.Info, syntax []*ast.File) {
 // names it apart: `<outer>-range<n>`, n counting the function's range bodies on from *ranges, nested ones included.
 // A literal inside a range body is named as if it stood in the function itself, so the walk reads through it. A
 // range-over-func loop the pass kept on the coroutine has no literal, but Go numbers its body all the same, so the
-// kept loop takes its number in source order and the lowered loops after it, or inside it, keep Go's numbers.
-func numberFuncLits(info *types.Info, root ast.Node, self bool, outer, infix string, counter, ranges *int,
-	names map[*ast.FuncLit]string) {
+// kept loop takes its number in source order and the lowered loops after it, or inside it, keep Go's numbers. Its
+// name goes into kept with holder, the Go name of the literal whose method the body is part of ("" for the
+// declaration's own), so that a frame on the body's lines can answer it (GoPositionMapAttribute.RangeBodies).
+func numberFuncLits(info *types.Info, root ast.Node, self bool, outer, infix, holder string, counter, ranges *int,
+	names map[*ast.FuncLit]string, kept map[*ast.RangeStmt]keptRangeBody) {
 	ast.Inspect(root, func(node ast.Node) bool {
 		if rangeStmt, ok := node.(*ast.RangeStmt); ok && info != nil {
 			if t := info.TypeOf(rangeStmt.X); rangeFuncYieldSignature(t) != nil || rangeFuncTypeParamOverFunc(t) {
 				*ranges++
+				kept[rangeStmt] = keptRangeBody{name: outer + "-range" + strconv.Itoa(*ranges), holder: holder}
 			}
 
 			return true
@@ -120,8 +132,9 @@ func numberFuncLits(info *types.Info, root ast.Node, self bool, outer, infix str
 		if isRangeFuncLit(lit) {
 			*ranges++
 			names[lit] = outer + "-range" + strconv.Itoa(*ranges)
+			numberFuncLits(info, lit.Body, false, outer, infix, names[lit], counter, ranges, names, kept)
 
-			return true
+			return false
 		}
 
 		*counter++
@@ -129,7 +142,7 @@ func numberFuncLits(info *types.Info, root ast.Node, self bool, outer, infix str
 		names[lit] = name
 
 		nested, nestedRanges := 0, 0
-		numberFuncLits(info, lit, false, name, ".", &nested, &nestedRanges, names)
+		numberFuncLits(info, lit, false, name, ".", name, &nested, &nestedRanges, names, kept)
 
 		return false // the recursion above owns this literal's children
 	})
@@ -300,6 +313,9 @@ func (v *Visitor) litAttributePrefix(funcLit *ast.FuncLit) string {
 // Parentheses are read as an attribute's argument list and consumed whole, so a bracket inside them does not end the
 // list: `[k(a[0]), [GoFunc("f.func1")] (nint v) => v]` fails too, and so does a method expression's wrapped lambda ahead
 // of the literal. An element after the first that itself opens with `(` ends the attributes: no attribute starts there.
+//
+// A method value's lambda, `[GoWrapper("T.M-fm")] () => …`, is an element as a literal is. A method expression's stands
+// inside the parentheses of its cast.
 func attributedLiteralOpensCollection(elements string) bool {
 	depth, elementStart := 0, false
 
@@ -358,7 +374,7 @@ func attributedLiteralOpensCollection(elements string) bool {
 				return false
 			}
 		case rest[0] == '[':
-			if strings.HasPrefix(rest, "[GoFunc(") || strings.HasPrefix(rest, "[MethodImpl(") {
+			if strings.HasPrefix(rest, "[GoFunc(") || strings.HasPrefix(rest, "[MethodImpl(") || depth <= 0 && strings.HasPrefix(rest, "[GoWrapper(") {
 				return true
 			}
 

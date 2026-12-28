@@ -4,6 +4,11 @@
        settings (src/Directory.Build.props, which owns $(TargetFramework)) must be imported
        explicitly or this file silently shadows them for everything beneath it. -->
   <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+
+  <!-- The target this machine builds where none is named. src/Directory.Build.props has it too, for the projects beside this
+       tree; a deployed root (deploy-core.ps1) has no such file above this one. -->
+  <Import Project="$(MSBuildThisFileDirectory)GoHostTarget.props" Condition="'$(GoHostTarget)' == ''" />
+
   <!--
     Pins $(go2csPath) for every project in the converted standard library (src/core/) to the
     repository's src root — this file's parent directory.
@@ -91,6 +96,17 @@
   </PropertyGroup>
   <ItemGroup>
     <CompilerVisibleProperty Include="GoStdlibTwins" />
+  </ItemGroup>
+
+  <!-- Every go.* assembly, golib included, says that a trimmer may remove what a program does not reach. Under
+       TrimMode=partial, the default a converted project and go.lib set, a trimmer keeps whole every assembly without this
+       mark: the program's own code and the .NET libraries it uses stay whole, and only the .NET framework and the go.*
+       assemblies are trimmed. What golib reaches by reflection is kept by its own annotations and by the lines go2cs-gen
+       writes. GoTrimPackages=false in a program keeps the go.* assemblies whole (go.lib.trim.targets).
+       The ATTRIBUTE and not the SDK's IsTrimmable property: the property also turns on the trim analyzer in every package.
+       A -tests project is a test host, which is never trimmed, so it carries no mark. -->
+  <ItemGroup Condition="!$(MSBuildProjectName.EndsWith('.tests'))">
+    <AssemblyMetadata Include="IsTrimmable" Value="True" />
   </ItemGroup>
 
   <!-- Shared NuGet version for every converted stdlib package (single source: src/version.props) -->

@@ -538,8 +538,7 @@ internal static (Conn, error) DialContext⁔(/*this*/ ж<Dialer> Ꮡd, context.C
     ref var d = ref Ꮡd.DerefOrNull();
 
     (ctx, var cancel) = d.dialCtx(ctx);
-    var cancelʗ1 = cancel;
-    defer(() => cancelʗ1(), ref ᒐ);
+    defer(ᴛ0 => ᴛ0(), cancel, ref ᒐ);
 
     // Shadow the nettrace (if any) during resolve so Connect events don't fire for DNS lookups.
     var resolveCtx = ctx;
@@ -630,8 +629,7 @@ internal static (ж<TCPConn>, error) DialTCP⁔(/*this*/ ж<Dialer> Ꮡd, contex
     ref var d = ref Ꮡd.DerefOrNull();
 
     (ctx, var cancel) = d.dialCtx(ctx);
-    var cancelʗ1 = cancel;
-    defer(() => cancelʗ1(), ref ᒐ);
+    defer(ᴛ0 => ᴛ0(), cancel, ref ᒐ);
     ж<TCPAddr> laddrTCP = default, raddrTCP = default;
     if (laddr.IsValid()) {
         laddrTCP = TCPAddrFromAddrPort(laddr);
@@ -654,8 +652,7 @@ internal static (ж<UDPConn>, error) DialUDP⁔(/*this*/ ж<Dialer> Ꮡd, contex
     ref var d = ref Ꮡd.DerefOrNull();
 
     (ctx, var cancel) = d.dialCtx(ctx);
-    var cancelʗ1 = cancel;
-    defer(() => cancelʗ1(), ref ᒐ);
+    defer(ᴛ0 => ᴛ0(), cancel, ref ᒐ);
     ж<UDPAddr> laddrUDP = default, raddrUDP = default;
     if (laddr.IsValid()) {
         laddrUDP = UDPAddrFromAddrPort(laddr);
@@ -678,8 +675,7 @@ internal static (ж<IPConn>, error) DialIP⁔(/*this*/ ж<Dialer> Ꮡd, context.
     ref var d = ref Ꮡd.DerefOrNull();
 
     (ctx, var cancel) = d.dialCtx(ctx);
-    var cancelʗ1 = cancel;
-    defer(() => cancelʗ1(), ref ᒐ);
+    defer(ᴛ0 => ᴛ0(), cancel, ref ᒐ);
     ж<IPAddr> laddrIP = default, raddrIP = default;
     if (laddr.IsValid()) {
         laddrIP = ipAddrFromAddr(laddr);
@@ -702,8 +698,7 @@ internal static (ж<UnixConn>, error) DialUnix⁔(/*this*/ ж<Dialer> Ꮡd, cont
     ref var d = ref Ꮡd.DerefOrNull();
 
     (ctx, var cancel) = d.dialCtx(ctx);
-    var cancelʗ1 = cancel;
-    defer(() => cancelʗ1(), ref ᒐ);
+    defer(ᴛ0 => ᴛ0(), cancel, ref ᒐ);
     return dialUnix(ctx, Ꮡd, network, laddr, raddr);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
@@ -755,8 +750,7 @@ internal static partial (Conn, error) dialParallel⁔(/*this*/ ж<sysDialer> Ꮡ
 
     // Start the main racer.
     var (primaryCtx, primaryCancel) = context.WithCancel(ctx);
-    var primaryCancelʗ1 = primaryCancel;
-    defer(() => primaryCancelʗ1(), ref ᒐ);
+    defer(ᴛ0 => ᴛ0(), primaryCancel, ref ᒐ);
     var startRacerʗ1 = startRacer;
     goǃ(startRacerʗ1, primaryCtx, (bool)true);
 
@@ -771,8 +765,7 @@ internal static partial (Conn, error) dialParallel⁔(/*this*/ ж<sysDialer> Ꮡ
         switch (select(ᐸꟷ(selᴛ7, ꓸꓸꓸ), ᐸꟷ(resultsᴛ2, ꓸꓸꓸ))) {
         case 0 when selᴛ7.ꟷᐳ(out _): {
             var (fallbackCtx, fallbackCancel) = context.WithCancel(ctx);
-            var fallbackCancelʗ1 = fallbackCancel;
-            defer(() => fallbackCancelʗ1(), ref ᒐ);
+            defer(ᴛ0 => ᴛ0(), fallbackCancel, ref ᒐ);
             var startRacerʗ2 = startRacer;
             goǃ(startRacerʗ2, fallbackCtx, (bool)false);
             break;
@@ -834,8 +827,7 @@ internal static (Conn, error) dialSerial⁔(/*this*/ ж<sysDialer> Ꮡsd, contex
                 if (partialDeadlineΔ1.Before(deadline)) {
                     context.CancelFunc cancel = default;
                     (dialCtx, cancel) = context.WithDeadline(ctx, partialDeadlineΔ1);
-                    var cancelʗ1 = cancel;
-                    defer(() => cancelʗ1(), ref ᒐ);
+                    defer(ᴛ0 => ᴛ0(), cancel, ref ᒐ);
                 }
             }
         }

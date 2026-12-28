@@ -29,7 +29,7 @@ internal static (ж<encKey>, error) newEncapKey(slice<byte> b) {
 }
 
 internal static partial void main() {
-    keylike.RoundTrip<keylike.EncapKey, keylike.DecapKey<keylike.EncapKey>>("round trip", builtin.widenResult<ж<decKey>, keylike.DecapKey<keylike.EncapKey>>(generateKey, elemᴛ1 => new decKeyжDecapKey(elemᴛ1)), builtin.widen<slice<byte>, ж<encKey>, keylike.EncapKey>(newEncapKey, elemᴛ2 => new encKeyжEncapKey(elemᴛ2)));
+    keylike.RoundTrip<ж<encKey>, ж<decKey>, keylike.EncapKeyΔshapeDyn<ж<encKey>>, keylike.DecapKeyΔshapeDyn<ж<decKey>, ж<encKey>>>("round trip", generateKey, newEncapKey);
 }
 
 } // end main_package

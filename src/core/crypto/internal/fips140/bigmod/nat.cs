@@ -938,9 +938,9 @@ internal static ж<Nat> montgomeryMul⁔(/*this*/ ж<Nat> Ꮡx, ж<Nat> Ꮡa, ж
         nuint c = default;
         for (nint i = 0; i < nΔ4; i++) {
             nuint d = bLimbs[i];
-            nuint c1 = addMulVVW1024(Ꮡ(T, i), Ꮡ(aLimbs, 0), d);
+            nuint c1 = addMulVVW1024(ref T[i], ref aLimbs[0], d);
             nuint Y = T[i] * m.m0inv;
-            nuint c2 = addMulVVW1024(Ꮡ(T, i), Ꮡ(mLimbs, 0), Y);
+            nuint c2 = addMulVVW1024(ref T[i], ref mLimbs[0], Y);
             (T[(nint)nΔ4 + i], c) = bits.Add(c1, c2, c);
         }
         copy(Ꮡx.reset(nΔ4).limbs, T[(int)(nΔ4)..]);
@@ -953,9 +953,9 @@ internal static ж<Nat> montgomeryMul⁔(/*this*/ ж<Nat> Ꮡx, ж<Nat> Ꮡa, ж
         nuint c = default;
         for (nint i = 0; i < nΔ5; i++) {
             nuint d = bLimbs[i];
-            nuint c1 = addMulVVW1536(Ꮡ(T, i), Ꮡ(aLimbs, 0), d);
+            nuint c1 = addMulVVW1536(ref T[i], ref aLimbs[0], d);
             nuint Y = T[i] * m.m0inv;
-            nuint c2 = addMulVVW1536(Ꮡ(T, i), Ꮡ(mLimbs, 0), Y);
+            nuint c2 = addMulVVW1536(ref T[i], ref mLimbs[0], Y);
             (T[(nint)nΔ5 + i], c) = bits.Add(c1, c2, c);
         }
         copy(Ꮡx.reset(nΔ5).limbs, T[(int)(nΔ5)..]);
@@ -968,9 +968,9 @@ internal static ж<Nat> montgomeryMul⁔(/*this*/ ж<Nat> Ꮡx, ж<Nat> Ꮡa, ж
         nuint c = default;
         for (nint i = 0; i < nΔ6; i++) {
             nuint d = bLimbs[i];
-            nuint c1 = addMulVVW2048(Ꮡ(T, i), Ꮡ(aLimbs, 0), d);
+            nuint c1 = addMulVVW2048(ref T[i], ref aLimbs[0], d);
             nuint Y = T[i] * m.m0inv;
-            nuint c2 = addMulVVW2048(Ꮡ(T, i), Ꮡ(mLimbs, 0), Y);
+            nuint c2 = addMulVVW2048(ref T[i], ref mLimbs[0], Y);
             (T[(nint)nΔ6 + i], c) = bits.Add(c1, c2, c);
         }
         copy(Ꮡx.reset(nΔ6).limbs, T[(int)(nΔ6)..]);
@@ -1049,7 +1049,7 @@ internal static ж<Nat> Mul⁔(/*this*/ ж<Nat> Ꮡx, ж<Nat> Ꮡy, ж<Modulus> 
         UntypedInt nΔ4 = /* 1024 / _W */ 16; // compiler hint
         var T = new slice<nuint>(nΔ4 * 2);
         for (nint i = 0; i < nΔ4; i++) {
-            T[(nint)nΔ4 + i] = addMulVVW1024(Ꮡ(T, i), Ꮡ(xLimbs, 0), yLimbs[i]);
+            T[(nint)nΔ4 + i] = addMulVVW1024(ref T[i], ref xLimbs[0], yLimbs[i]);
         }
         return Ꮡx.Mod(Ꮡ(new Nat(limbs: T)), Ꮡm);
     }
@@ -1057,7 +1057,7 @@ internal static ж<Nat> Mul⁔(/*this*/ ж<Nat> Ꮡx, ж<Nat> Ꮡy, ж<Modulus> 
         UntypedInt nΔ5 = /* 1536 / _W */ 24; // compiler hint
         var T = new slice<nuint>(nΔ5 * 2);
         for (nint i = 0; i < nΔ5; i++) {
-            T[(nint)nΔ5 + i] = addMulVVW1536(Ꮡ(T, i), Ꮡ(xLimbs, 0), yLimbs[i]);
+            T[(nint)nΔ5 + i] = addMulVVW1536(ref T[i], ref xLimbs[0], yLimbs[i]);
         }
         return Ꮡx.Mod(Ꮡ(new Nat(limbs: T)), Ꮡm);
     }
@@ -1065,7 +1065,7 @@ internal static ж<Nat> Mul⁔(/*this*/ ж<Nat> Ꮡx, ж<Nat> Ꮡy, ж<Modulus> 
         UntypedInt nΔ6 = /* 2048 / _W */ 32; // compiler hint
         var T = new slice<nuint>(nΔ6 * 2);
         for (nint i = 0; i < nΔ6; i++) {
-            T[(nint)nΔ6 + i] = addMulVVW2048(Ꮡ(T, i), Ꮡ(xLimbs, 0), yLimbs[i]);
+            T[(nint)nΔ6 + i] = addMulVVW2048(ref T[i], ref xLimbs[0], yLimbs[i]);
         }
         return Ꮡx.Mod(Ꮡ(new Nat(limbs: T)), Ꮡm);
     }}

@@ -12,13 +12,13 @@ partial interface moverBy<T> {
 
 internal static void MoveBy(this ref item i, nint d) { i.n += d; }
 
-internal static M firstOf<T, M>(slice<M> ms, T d)
-    where M : moverBy<T>
+internal static M firstOf<T, M, MΔmoverBy>(slice<M> ms, T d)
+    where MΔmoverBy : struct, moverByΔshape<M, T>
 {
     d = d.ΔCopy();
 
     foreach (var (_, m) in range(ms)) {
-        m.MoveBy(d);
+        MΔmoverBy.MoveBy(m, d);
     }
     return ms[0].ΔCopy();
 }
@@ -63,7 +63,7 @@ partial struct marked {
 
 internal static void closed() {
     var (a, b) = (Ꮡ(new item(1)), Ꮡ(new item(2)));
-    fmt.Println(((ж<item>)(firstOf<nint, itemжmoverByᴾ>(builtin.widen<ж<item>, itemжmoverByᴾ>(slice<ж<item>>([a, b]), elemᴛ0 => new itemжmoverByᴾ(elemᴛ0)), 1000))) == a, a.n, b.n);
+    fmt.Println(firstOf<nint, ж<item>, itemжmoverByΔshape>(slice<ж<item>>([a, b]), 1000) == a, a.n, b.n);
     var evalᴛ1 = ((ж<cell<nint>>)(fill<nint, cellжsetterᴾ<nint>>(Ꮡ(new cell<nint>()), 5)));
     var evalᴛ2 = ((ж<cell<@string>>)(fill<@string, cellжsetterᴾ<@string>>(Ꮡ(new cell<@string>()), (@string)"x")));
     fmt.Println(evalᴛ1.e, evalᴛ2.e);

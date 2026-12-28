@@ -143,7 +143,7 @@ internal static void main() {
             sink = sʗ10.slice(0, (nint)(i64));
         }),
         new("slice [:u64]", [GoFunc("main.func11")] () => {
-            sink = sʗ11.slice(0, (nint)(u64));
+            sink = sʗ11.slice(0, u64);
         }),
         new("slice [:u32]", [GoFunc("main.func12")] () => {
             sink = sʗ12.slice(0, (nint)(u32));

@@ -47,7 +47,7 @@ var options = []Option{
 			"[Converting a real-world Go module](ConvertingAModule.md).\n\n" +
 			"`-recurse=module`: Same, but convert only the module's own packages: third-party packages are " +
 			"referenced into `pkg\\` but not converted, and are listed at the end of the run. It changes the scope " +
-			"only: alone it keeps plain `-recurse`'s local references, and `-recurse=module,nuget` gives NuGet ones. " +
+			"only: alone it keeps plain `-recurse`'s local references, and `\"-recurse=module,nuget\"` gives NuGet ones. " +
 			"See [converting the module " +
 			"only](ConvertingAModule.md#optional-convert-the-module-only-and-deal-with-its-dependencies-later).\n\n" +
 			"`-recurse=nuget`: Same, but the standard library, the `golib` runtime and the analyzer come from NuGet " +
@@ -57,7 +57,8 @@ var options = []Option{
 			"maps are referenced as published packages when a qualifying version exists, and converted locally " +
 			"otherwise (see [Mapping modules to NuGet " +
 			"packages](ConvertingAModule.md#mapping-modules-to-nuget-packages)). Scope and reference style combine: " +
-			"`-recurse=module,nuget`. The published packages match the Go release go2cs is built with; go2cs checks " +
+			"`\"-recurse=module,nuget\"` (PowerShell needs the quotes for the comma). " +
+			"The published packages match the Go release go2cs is built with; go2cs checks " +
 			"the module against that release first, and refuses a mismatch, naming both versions.",
 	},
 	{
@@ -246,8 +247,9 @@ var options = []Option{
 			"With `-recurse`: convert the module, and with `-tests` run its `go test` baseline, with the build tags " +
 			"`safe`, `purego` and `noasm`, so a library that ships a fallback for something converted code cannot do " +
 			"uses it: `safe` for unsafe pointer arithmetic into Go runtime internals, `purego` and `noasm` for " +
-			"hand-written assembly. On by default. `-module-safe-tag=false` converts and validates the module without " +
-			"them, using the files a plain `go build` selects; an explicit `-tags` overrides both. See [Build " +
+			"hand-written assembly. It also lets a module whose assembly no tag deselects convert from the Go files it " +
+			"ships for other processors. On by default. `-module-safe-tag=false` converts and validates the module without " +
+			"either, using the files a plain `go build` selects; an explicit `-tags` replaces the three tags. See [Build " +
 			"tags](ConvertingAModule.md#build-tags-for-a-module).",
 	},
 	{
@@ -692,7 +694,9 @@ var options = []Option{
 			"it, as `<module path>/<path in module>`, so a converted stack trace names the file in that form and the " +
 			"output names no directory of this machine. `-trimpath=false` records the absolute source path, as an " +
 			"untrimmed `go build` does. A standard-library or module-cache source is recorded the same way either " +
-			"way.",
+			"way. `-trimpath=false` also records the Go installation of the conversion in the program, as an untrimmed " +
+			"`go build` does: `runtime.GOROOT()` returns it when `GOROOT` is not set, and on Windows " +
+			"`time.LoadLocation` finds its zone file.",
 	},
 	{
 		// The flag's usage text before this table (main.go, master cb6def82a2), kept as history:
@@ -709,9 +713,10 @@ var options = []Option{
 			"`array<T>`. With no override the rule is automatic: a struct is admitted when its own package's " +
 			"non-test files convert it whole through `unsafe.Pointer`, together with every struct it holds by value, " +
 			"each within the caps (4096 bytes and 4096 elements per array, 4096 bytes per struct), unless those " +
-			"files use one of its arrays in a way an inline array cannot express (sliced, its address or an address " +
-			"inside it taken, or used as a whole value other than as an interface argument). A pattern (an import " +
-			"path, or a `/...` prefix) forces its packages ON with every struct they declare or spell that holds an " +
+			"files use one of its arrays in a way an inline array cannot express (a pointer method called " +
+			"on an element, or an array of arrays or of a defined type addressed, " +
+			"sliced or used as a whole value). A pattern (an import path, or a `/...` prefix) forces " +
+			"its packages ON with every struct they declare or spell that holds an " +
 			"array; `-<pattern>` turns the rule OFF for them. An entry `<import path>#<TypeName>` seeds ONE type " +
 			"instead: that package admits the named type or alias as if its own files converted it whole through " +
 			"`unsafe.Pointer`, under the automatic rule (the same caps, the same use check, the same `GO2CS2009`), " +

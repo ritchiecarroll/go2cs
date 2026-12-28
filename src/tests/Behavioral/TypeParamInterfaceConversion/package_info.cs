@@ -30,8 +30,8 @@ using static go.main_package;
 [assembly: GoDynamicTypeLift("696e746572666163657b4572726f72282920737472696e677d", "asErr_T")]
 [assembly: GoDynamicTypeLift("696e746572666163657b537472696e67282920737472696e677d", "show_T")]
 [assembly: GoInlineConstraintLift("asErr", 0, "asErr_T")]
-[assembly: GoInlineConstraintLift("join", 0, "join_T")]
-[assembly: GoInlineConstraintLift("many", 0, "many_T")]
+[assembly: GoInlineConstraintLift("join", 0, "show_T")]
+[assembly: GoInlineConstraintLift("many", 0, "show_T")]
 [assembly: GoInlineConstraintLift("show", 0, "show_T")]
 // </ExportedTypeAliases>
 
@@ -44,11 +44,9 @@ using static go.main_package;
 // <InterfaceImplementations>
 [assembly: GoImplement(typeof(Mode), typeof(stringer<Mode>))]
 [assembly: GoImplement<E, asErr_T>]
-[assembly: GoImplement<N, join_T>]
 [assembly: GoImplement<N, show_T>]
 [assembly: GoImplement<P, embeds>(ConstraintProxy = true)]
 [assembly: GoImplement<P, namer2>(ConstraintProxy = true)]
-[assembly: GoImplement<S, many_T>]
 [assembly: GoImplement<S, setter>(ConstraintProxy = true)]
 [assembly: GoImplement<S, show_T>]
 [assembly: GoImplement<V, embeds>]
@@ -66,7 +64,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABtAgtiigpSUuNiU2NbCguaigqKClObCgoKUqMKCpsCkwKSUwOTCgoKCgoSmwAAICJDUwKjApIKCgoLO/qKCppCUkJbAAAgOwoKmgoKCgpSCgoKCgoKCgoKCgoKCgoI=")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABtAgtiigpSUuNiU2NbCgqaigqKClKbCgoKUqMKCpsCkwKSUwOTCgoKCgoSmwAAICJDUwKjApIKCgoLO/qKCppCUkJbAAAgOwoKmgoKCgpSCgoKCgoKCgoKCgoKCgoI=")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -84,8 +82,6 @@ public static partial class main_package
     // <TypeAccessibility>
     internal partial interface asErr_T {}
     internal partial interface embeds {}
-    internal partial interface join_T {}
-    internal partial interface many_T {}
     internal partial interface namer {}
     internal partial interface namer2 {}
     internal partial interface setter {}

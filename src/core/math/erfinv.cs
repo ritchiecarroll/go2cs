@@ -76,7 +76,7 @@ public static float64 Erfinv(float64 x) {
     // special cases
     if (IsNaN(x) || x <= -1D || x >= 1D) {
         if (x == -1D || x == 1D) {
-            return Inf((nint)x);
+            return Inf(builtin.trunc<nint>(x));
         }
         return NaN();
     }

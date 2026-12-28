@@ -507,7 +507,7 @@ internal static nuint sticky⁔(/*this*/ nat x, nuint i) {
         return 1;
     }
     // 0 <= j < len(x)
-    foreach (var (_, xΔ1) in range<Word>(x.slice(0, (nint)(j)))) {
+    foreach (var (_, xΔ1) in range<Word>(x.slice(0, j))) {
         if (xΔ1 != 0) {
             return 1;
         }
@@ -840,7 +840,7 @@ internal static nat expNNWindowed⁔(/*this*/ nat z, ж<stack> Ꮡstk, nat x, na
 
     // zz is used to avoid allocating in mul as otherwise
     // the arguments would alias.
-    defer(Ꮡstk.restore, Ꮡstk.Value.save(), ref ᒐ);
+    defer(Ꮡstk.restore, Ꮡstk.save(), ref ᒐ);
     nint w = (nint)((logM + (nuint)_W - 1) / (nuint)_W);
     var zz = stk.nat(w);
 

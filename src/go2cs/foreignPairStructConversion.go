@@ -67,9 +67,33 @@ func (v *Visitor) foreignPairStructConversion(callExpr *ast.CallExpr) (string, b
 		return "", false
 	}
 
+	// The package under test is part of this assembly when its suite is recompiled with it, so its type hosts the
+	// operator, and go2cs-gen writes no function: the pair is recorded, and the cast binds that operator.
+	if v.recompiledWithTests(target) || v.recompiledWithTests(source) {
+		v.recordStructConversion(target, source)
+		return "", false
+	}
+
 	// The function builds its result from the operand's fields; the copy Go converts is taken where the
 	// result is transferred (structConversionCopy.go).
 	return v.foreignPairFunctionCall(target, source, func() string { return v.convExpr(arg, nil) })
+}
+
+// recompiledWithTests reports a type of the package under test in an external test package that is compiled together
+// with that package's own sources: the recompile model, the one that keeps the package's path in testPackagePath
+// (packageUnderTestPath).
+func (v *Visitor) recompiledWithTests(named *types.Named) bool {
+	return v.options.testExternalVariant && v.options.testProductionPath == "" && named.Obj().Pkg().Path() == v.options.testPackagePath
+}
+
+// recompiledClassQualifier returns the class of the package under test, with its dot, for an external test package that is
+// compiled together with that package's own sources, and "" for every other conversion.
+func (o Options) recompiledClassQualifier() string {
+	if !o.testExternalVariant || o.testProductionPath != "" || o.testPackageName == "" {
+		return ""
+	}
+
+	return "global::" + packageNamespace + "." + getSanitizedImport(o.testPackageName+PackageSuffix) + "."
 }
 
 // foreignPairFunctionCall calls the function go2cs-gen writes for the pair, and records the pair for it.

@@ -10,6 +10,8 @@ package main
 
 import (
 	"fmt"
+	"go/ast"
+	"go/types"
 	"slices"
 	"sort"
 	"strconv"
@@ -38,6 +40,15 @@ import (
 // decimal, so the text tests that read emitted text see no identifier, and it can never be a statement's Go line.
 const BoundedGoSentinelMark = "00"
 
+// The marks of a bounded `goǃ` that calls another package's method, one without a result and one with. The record says
+// which: the receiver can be a box that only a sibling generator adds (`goǃ(s.ᏑP.Stop)`), and the package that go2cs-gen
+// reads by name does not hold the method, so it cannot tell on its own (GO2CS0010), or reads a method of its own that has
+// the name.
+const (
+	BoundedGoNoResultSentinelMark = "001"
+	BoundedGoResultSentinelMark   = "002"
+)
+
 // boundedGoRecords collects the records this conversion produced, keyed by the info file of the compilation that
 // compiles the marked source, as positionMapRecords is. Cleared for a target by claimPositionMapTarget.
 var boundedGoRecords = map[string][]string{}
@@ -48,6 +59,7 @@ type boundedGoSite struct {
 	csLine  int
 	column  int
 	ordinal int
+	result  string // "false" or "true" where the record says whether the function returns a value, else ""
 }
 
 // boundedGoRecordable reports whether this emission can record a bounded `go` statement in an info file; when it cannot,
@@ -56,9 +68,38 @@ func (v *Visitor) boundedGoRecordable() bool {
 	return v.fset != nil && strings.TrimSpace(v.options.positionMapTarget) != ""
 }
 
-// boundedGoSentinel marks the start of a bounded `goǃ` invocation. Write it immediately before `goǃ(`.
-func boundedGoSentinel() string {
-	return PositionSentinel + BoundedGoSentinelMark + PositionSentinel
+// boundedGoSentinel marks the start of a bounded `goǃ` invocation. Write it immediately before `goǃ(`. call is the go
+// statement's call.
+func (v *Visitor) boundedGoSentinel(call *ast.CallExpr) string {
+	mark := BoundedGoSentinelMark
+
+	if selector, ok := ast.Unparen(call.Fun).(*ast.SelectorExpr); ok {
+		if method, ok := v.info.ObjectOf(selector.Sel).(*types.Func); ok && method.Pkg() != nil && method.Pkg() != v.pkg {
+			if signature := method.Signature(); signature.Recv() != nil {
+				mark = BoundedGoNoResultSentinelMark
+
+				if signature.Results().Len() > 0 {
+					mark = BoundedGoResultSentinelMark
+				}
+			}
+		}
+	}
+
+	return PositionSentinel + mark + PositionSentinel
+}
+
+// boundedGoMarkResult is what a sentinel's mark says about the function's result, and whether it is a bounded mark at all.
+func boundedGoMarkResult(mark string) (result string, bounded bool) {
+	switch mark {
+	case BoundedGoSentinelMark:
+		return "", true
+	case BoundedGoNoResultSentinelMark:
+		return "false", true
+	case BoundedGoResultSentinelMark:
+		return "true", true
+	}
+
+	return "", false
 }
 
 // recordBoundedGoSites queues this file's bounded sites for its compilation's info file.
@@ -70,8 +111,14 @@ func recordBoundedGoSites(target string, csFile string, sites []boundedGoSite) {
 	records := make([]string, 0, len(sites))
 
 	for _, site := range sites {
-		records = append(records, fmt.Sprintf("[assembly: %s(%s, %d, %d, %d)]", globalQualifyRooted("go.GoBoundedGoroutine"),
-			csharpStringLiteral(csFile), site.csLine, site.column, site.ordinal))
+		result := ""
+
+		if site.result != "" {
+			result = ", " + site.result
+		}
+
+		records = append(records, fmt.Sprintf("[assembly: %s(%s, %d, %d, %d%s)]", globalQualifyRooted("go.GoBoundedGoroutine"),
+			csharpStringLiteral(csFile), site.csLine, site.column, site.ordinal, result))
 	}
 
 	packageLock.Lock()

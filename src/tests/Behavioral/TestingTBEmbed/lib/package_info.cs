@@ -56,7 +56,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("lib.go", "lib.cs", "AGYWlKCAooKWgIA=")]
+[assembly: GoPositionMap("lib.go", "lib.cs", "AGYWlKCAooKWgID8goKUpA==")]
 // </GoSourcePositionMaps>
 
 namespace go.TestingTBEmbed;
@@ -77,6 +77,7 @@ public static partial class lib_package
     // via declarations below.
 
     // <TypeAccessibility>
+    public partial interface Reporter {}
     public partial struct Recorder {}
     // </TypeAccessibility>
 

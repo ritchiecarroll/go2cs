@@ -277,11 +277,11 @@ internal static void parsePclnTab⁔(/*this*/ ж<LineTable> Ꮡt) { GoFrame ᒐ 
     t.quantum = (uint32)t.Data[6];
     t.ptrsize = (uint32)t.Data[7];
 
-    [GoFunc("(*LineTable).parsePclnTab.func2")] uint64 offset(uint32 word) => Ꮡt.Value.uintptr(Ꮡt.Value.Data.slice((nint)(8 + word * Ꮡt.Value.ptrsize)));
+    [GoFunc("(*LineTable).parsePclnTab.func2")] uint64 offset(uint32 word) => Ꮡt.uintptr(Ꮡt.Value.Data.slice((nint)(8 + word * Ꮡt.Value.ptrsize)));
     var offsetʗ1 = offset;
     [GoFunc("(*LineTable).parsePclnTab.func3")] slice<byte> data(uint32 word) {
         var evalᴛ1 = offsetʗ1(word);
-        return Ꮡt.Value.Data.slice((nint)(evalᴛ1));
+        return Ꮡt.Value.Data.slice(evalᴛ1);
     }
 
     switch (possibleVersion) {
@@ -491,7 +491,7 @@ internal static funcData funcData⁔(/*this*/ ж<LineTable> Ꮡt, uint32 i) {
 
     var evalᴛ1 = Ꮡt.funcTab();
     var evalᴛ2 = evalᴛ1.funcOff((nint)i);
-    var data = t.funcdata.slice((nint)(evalᴛ2));
+    var data = t.funcdata.slice(evalᴛ2);
     return new funcData(t: Ꮡt, data: data);
 }
 

@@ -420,27 +420,28 @@ internal static void initΔ1() {
         }
     });
     @do("cond literal", [GoFunc("init.1.func12")] () => {
-        if (len(new map<nint, nint>{[x] = b()}) == 1 && x > 1) {
+        var evalᴛ20 = b();
+        if (len(new map<nint, nint>{[x] = evalᴛ20}) == 1 && x > 1) {
             fmt.Println("yes");
         }
     });
     @do("var literal", [GoFunc("init.1.func13")] () => {
-        var evalᴛ20 = b();
-        map<nint, any> m = new map<nint, any>{[x] = evalᴛ20, [3] = x};
+        var evalᴛ21 = b();
+        map<nint, any> m = new map<nint, any>{[x] = evalᴛ21, [3] = x};
         fmt.Println(m);
     });
     @do("defer literal", [GoFunc("init.1.func14")] () => { GoFrame ᒐ = default; try {
-        var evalᴛ21 = b();
-        defer(ᴛ1 => fmt.Println(ᴛ1), new map<nint, nint>{[x] = evalᴛ21}, ref ᒐ);
+        var evalᴛ22 = b();
+        defer(ᴛ1 => fmt.Println(ᴛ1), new map<nint, nint>{[x] = evalᴛ22}, ref ᒐ);
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     @do("literal spread", [GoFunc("init.1.func15")] () => {
         var (ᴛ3, ᴛ4) = two();
-        var evalᴛ22 = sum(ᴛ3, ᴛ4);
-        fmt.Println(new map<nint, nint>{[x] = evalᴛ22});
+        var evalᴛ23 = sum(ᴛ3, ᴛ4);
+        fmt.Println(new map<nint, nint>{[x] = evalᴛ23});
     });
     @do("pair conv", [GoFunc("init.1.func16")] () => {
-        var evalᴛ23 = b();
-        fmt.Println(pair(new array<nint>(sx, 2), array<nint>(2, [evalᴛ23])));
+        var evalᴛ24 = b();
+        fmt.Println(pair(new array<nint>(sx, 2), array<nint>(2, [evalᴛ24])));
     });
     @do("switch struct with array", [GoFunc("init.1.func17")] () => {
         ref var v = ref heap<init_h>(new init_h(new arr(new nint[]{1, 2}.array())), out var Ꮡv);

@@ -109,7 +109,8 @@ finish:
     // The cached result doesn't record which
     // interface function was missing, so initialize
     // the itab again to get the missing function name.
-    throw panic(Ꮡ(new TypeAssertionError(concrete: Ꮡtyp, asserted: Ꮡinter.ᏑType, missingMethod: itabInit(m, false))));
+    var evalᴛ1 = itabInit(m, false);
+    throw panic(Ꮡ(new TypeAssertionError(concrete: Ꮡtyp, asserted: Ꮡinter.ᏑType, missingMethod: evalᴛ1)));
 }
 
 // find finds the given interface/type pair in t.
@@ -556,7 +557,7 @@ internal static ж<itab> typeAssert(ж<abi.TypeAssert> Ꮡs, ж<_type> t) {
     // Update cache. Use compare-and-swap so if multiple threads
     // are fighting to update the cache, at least one of their
     // updates will stick.
-    atomic_casPointer(Ꮡ(@unsafe.Pointer.FromPinnedBox(s.Cache)), @unsafe.Pointer.FromPinnedBox(oldC), @unsafe.Pointer.FromPinnedBox(newC));
+    atomic_casPointer(@unsafe.Pointer.To<@unsafe.Pointer>(@unsafe.Pointer.FromBox(Ꮡs.ᏑCache)), @unsafe.Pointer.FromPinnedBox(oldC), @unsafe.Pointer.FromPinnedBox(newC));
 
     return tab;
 }
@@ -664,7 +665,7 @@ internal static (nint, ж<itab>) interfaceSwitch(ж<abi.InterfaceSwitch> Ꮡs, �
     // Update cache. Use compare-and-swap so if multiple threads
     // are fighting to update the cache, at least one of their
     // updates will stick.
-    atomic_casPointer(Ꮡ(@unsafe.Pointer.FromPinnedBox(s.Cache)), @unsafe.Pointer.FromPinnedBox(oldC), @unsafe.Pointer.FromPinnedBox(newC));
+    atomic_casPointer(@unsafe.Pointer.To<@unsafe.Pointer>(@unsafe.Pointer.FromBox(Ꮡs.ᏑCache)), @unsafe.Pointer.FromPinnedBox(oldC), @unsafe.Pointer.FromPinnedBox(newC));
 
     return (case_, tab);
 }
@@ -735,13 +736,13 @@ internal static abi.InterfaceSwitchCache emptyInterfaceSwitchCache = new abi.Int
 // Do not remove or change the type signature.
 //
 //go:linkname reflect_ifaceE2I reflect.ifaceE2I
-internal static void reflect_ifaceE2I(ж<interfacetype> inter, eface e, ref iface dst) {
-    dst = new iface(assertE2I(inter, e._type), e.data);
+internal static void reflect_ifaceE2I(ж<interfacetype> inter, eface e, ж<iface> dst) {
+    global::go.golib.HeaderStore.Store(dst, new iface(assertE2I(inter, e._type), e.data));
 }
 
 //go:linkname reflectlite_ifaceE2I internal/reflectlite.ifaceE2I
-internal static void reflectlite_ifaceE2I(ж<interfacetype> inter, eface e, ref iface dst) {
-    dst = new iface(assertE2I(inter, e._type), e.data);
+internal static void reflectlite_ifaceE2I(ж<interfacetype> inter, eface e, ж<iface> dst) {
+    global::go.golib.HeaderStore.Store(dst, new iface(assertE2I(inter, e._type), e.data));
 }
 
 internal static void iterate_itabs(Action<ж<itab>> fn) {

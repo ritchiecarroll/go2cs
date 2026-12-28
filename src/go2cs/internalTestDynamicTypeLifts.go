@@ -52,7 +52,7 @@ func captureInternalTestDynamicTypeLifts() {
 // them. The guard pins this direction rather than leaving it to call order.
 //
 // Called only for the external variant, and only after seedProductionDynamicTypeLifts has run.
-func seedInternalTestDynamicTypeLifts() {
+func seedInternalTestDynamicTypeLifts(qualifier string) {
 	packageLock.Lock()
 	defer packageLock.Unlock()
 
@@ -66,7 +66,7 @@ func seedInternalTestDynamicTypeLifts() {
 
 	for signature, name := range internalTestDynamicTypeNames {
 		if _, published := productionDynamicTypeNames[signature]; !published {
-			productionDynamicTypeNames[signature] = name
+			productionDynamicTypeNames[signature] = qualifier + name
 		}
 	}
 }

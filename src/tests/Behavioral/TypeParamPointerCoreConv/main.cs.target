@@ -273,7 +273,7 @@ internal static (T, bool) setPair<T>(T t)
 {
     ref var a = ref heap(builtin.GoZero<T>(), out var Ꮡa);
     var p = Ꮡa;
-    assign(ref p.ValueSlot, t);
+    assign(p, t);
     var q = @new<T>();
     return (p.ValueSlot.ΔCopy(), !AreEqual(p, q) && p != nil);
 }

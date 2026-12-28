@@ -154,7 +154,7 @@ internal static partial void main() {
     y.N = 2;
     
     var yʗ1 = y;
-    var hitsOf = () => yʗ1.Hits();
+    var hitsOf = [GoWrapper("Y.Hits-fm")] () => yʗ1.Hits();
     fmt.Println("foreign shadow", y.Hits(), hitsOf(), y.Counter.Hits);
 
     fmt.Println("identity", Ꮡd.of(D.Ꮡhits) == d.U.Ꮡhits);

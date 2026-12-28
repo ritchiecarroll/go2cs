@@ -88,7 +88,7 @@ internal static partial void x509_CFStringCreateWithBytes_trampoline();
 public static (CFRef value, bool ok) CFDictionaryGetValueIfPresent(CFRef dict, CFString key) {
     ref var value = ref heap(new CFRef(), out var Ꮡvalue);
 
-    var ᴋ2 = @unsafe.Pointer.FromBox(Ꮡvalue);
+    var ᴋ2 = Ꮡvalue;
         var ret = syscall(abi.FuncPCABI0(x509_CFDictionaryGetValueIfPresent_trampoline), (uintptr)dict, (uintptr)key, (uintptr)ᴋ2, 0, 0, 0D);
     System.GC.KeepAlive(ᴋ2);
     if (ret == 0) {

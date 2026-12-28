@@ -68,17 +68,17 @@ internal static partial @string here<S, SΔhere_S>(S s)
 
 internal static partial void handed() {
     fmt.Println(hand.Pointer<box>(new box(a: 1)), hand.Pointer<opt>(new opt(true)), hand.Nil<opt>());
-    var (joined, last) = hand.Pointers<box>(new box(a: 1), new box(a: 2, c: 3));
+    var (joined, last) = hand.Pointers<box, hand.Pointers_PTΔshapeDyn<ж<box>, box>, lib.fmtꓸStringerΔshapeDyn<ж<box>>>(new box(a: 1), new box(a: 2, c: 3));
     fmt.Println(joined, last.c);
     fmt.Println(hand.Written((small)3), hand.Written<hand.Written_S>(new time_DurationᴠWritten_S(time.Second)), hand.Written<hand.Written_S>(fmt_StringerᴠWritten_S.ᐧFrom(((fmt.Stringer)((small)4)))));
-    fmt.Println(hand.Local((small)3), hand.Local<hand.stringish>(new time_Durationᴠstringish(time.Second)), hand.Wide((small)4));
-    fmt.Println(hand.Number((count)6));
-    fmt.Println(hand.Back(slice<small>([1, 2])) + 1, hand.Back<hand.stringish>(builtin.widen<time.Duration, hand.stringish>(slice<time.Duration>([1, 2]), elemᴛ0 => new time_Durationᴠstringish(elemᴛ0)))._<time.Duration>() + 1);
+    fmt.Println(hand.Local<small, hand.stringishΔshapeDyn<small>, lib.fmtꓸStringerΔshapeDyn<small>>((small)3), hand.Local<time.Duration, hand.stringishΔshapeDyn<time.Duration>, lib.fmtꓸStringerΔshapeDyn<time.Duration>>(time.Second), hand.Wide((small)4));
+    fmt.Println(hand.Number<count, hand.Number_SΔshapeDyn<count>>((count)6));
+    fmt.Println(hand.Back<small, hand.stringishΔshapeDyn<small>, lib.fmtꓸStringerΔshapeDyn<small>>(slice<small>([1, 2])) + 1, hand.Back<time.Duration, hand.stringishΔshapeDyn<time.Duration>, lib.fmtꓸStringerΔshapeDyn<time.Duration>>(slice<time.Duration>([1, 2])) + 1);
     fmt.Println(hand.Value<small, hand.stringishΔshapeDyn<small>>()(2), hand.Value<time.Duration, hand.stringishΔshapeDyn<time.Duration>>()(2));
     fmt.Println(new hand.Holder<small>(V: 7).Name(), new hand.Holder<time.Duration>(V: 7).Name(), here<small, here_SΔshapeOf<small>>((small)8), here<time.Duration, timeꓸDurationᴠhere_SΔshape>(time.Hour));
     text t = ((small)9);
-    fmt.Println(hand.Written<hand.Written_S>(textᴠWritten_S.ᐧFrom(t)), hand.Local<hand.stringish>(textᴠstringish.ᐧFrom(t)), hand.Wide<hand.wide>(textᴠwide.ᐧFrom(t)), hand.Back<hand.stringish>(builtin.widen<text, hand.stringish>(slice<text>([t, default]), elemᴛ0 => textᴠstringish.ᐧFrom(elemᴛ0)))._<text>().Extra(), hand.Back<hand.stringish>(builtin.widen<fmt.Stringer, hand.stringish>(slice<fmt.Stringer>([t, default]), elemᴛ0 => fmt_Stringerᴠstringish.ᐧFrom(elemᴛ0)))._<fmt.Stringer>());
-    fmt.Println(lib.Describe(t), lib.Join(slice<text>([t, ((small)10)])), lib.Pick(false, t, (text)(default)) == nil, lib.Kind(t));
+    fmt.Println(hand.Written<hand.Written_S>(textᴠWritten_S.ᐧFrom(t)), hand.Local<text, hand.stringishΔshapeDyn<text>, lib.fmtꓸStringerΔshapeDyn<text>>(t), hand.Wide<hand.wide>(textᴠwide.ᐧFrom(t)), hand.Back<text, hand.stringishΔshapeDyn<text>, lib.fmtꓸStringerΔshapeDyn<text>>(slice<text>([t, default])).Extra(), hand.Back<fmt.Stringer, hand.stringishΔshapeDyn<fmt.Stringer>, lib.fmtꓸStringerΔshapeOf<fmt.Stringer>>(slice<fmt.Stringer>([t, default])));
+    fmt.Println(lib.Describe(t), lib.Join<text, lib.fmtꓸStringerΔshapeDyn<text>>(slice<text>([t, ((small)10)])), lib.Pick(false, t, (text)(default)) == nil, lib.Kind(t));
 }
 
 } // end main_package

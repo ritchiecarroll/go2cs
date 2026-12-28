@@ -10,34 +10,34 @@ using ꓸꓸꓸany = variadic<any>;
 
 partial class main_package {
 
-internal static @string /*s*/ names<T>(params variadic<T> xsʗp)
-    where T : lib.Namer
+internal static @string /*s*/ names<T, TΔNamer>(params variadic<T> xsʗp)
+    where TΔNamer : struct, lib.NamerΔshape<T>
 {
     @string s = default;
     var xs = xsʗp.sslice();
 
     foreach (var (_, x) in range(xs)) {
-        s += x.Name() + ";"u8;
+        s += TΔNamer.Name(x) + ";"u8;
     }
     return s;
 }
 
-internal static void logs<T>(slice<T> xs)
-    where T : lib.Logger
+internal static void logs<T, TΔLogger>(slice<T> xs)
+    where TΔLogger : struct, libꓸLoggerΔshape<T>
 {
     foreach (var (i, vᴛ1) in range(xs)) {
         var x = vᴛ1.ΔCopy();
 
         ref var into = ref heap<slice<nint>>(out var Ꮡinto);
-        var (n, err) = x.Move(i, 5, Ꮡinto);
-        fmt.Println(x.Name(), x.Logf("(%d,%v)", i, "z"), n, err, into);
-        x.Reset();
-        fmt.Println(x.Name());
+        var (n, err) = TΔLogger.Move(x, i, 5, Ꮡinto);
+        fmt.Println(TΔLogger.Name(x), TΔLogger.Logf(x, "(%d,%v)", i, (@string)"z"), n, err, into);
+        TΔLogger.Reset(x);
+        fmt.Println(TΔLogger.Name(x));
     }
 }
 
-internal static slice<A> /*r*/ keys<A, T>(slice<T> xs, A a)
-    where T : lib.Pair<A>
+internal static slice<A> /*r*/ keys<A, T, TΔPair>(slice<T> xs, A a)
+    where TΔPair : struct, libꓸPairΔshape<T, A>
 {
     slice<A> r = default;
     a = a.ΔCopy();
@@ -45,13 +45,13 @@ internal static slice<A> /*r*/ keys<A, T>(slice<T> xs, A a)
     foreach (var (_, vᴛ1) in range(xs)) {
         var x = vᴛ1.ΔCopy();
 
-        r = append(r, x.Put(a), x.Key());
+        r = append(r, TΔPair.Put(x, a), TΔPair.Key(x));
     }
     return r;
 }
 
-internal static @string /*s*/ drain<T>(slice<T> xs)
-    where T : Δio.Reader
+internal static @string /*s*/ drain<T, TΔReader>(slice<T> xs)
+    where TΔReader : struct, ioꓸReaderΔshape<T>
 {
     @string s = default;
 
@@ -59,7 +59,7 @@ internal static @string /*s*/ drain<T>(slice<T> xs)
         var x = vᴛ1.ΔCopy();
 
         var b = new slice<byte>(4);
-        var (n, err) = x.Read(b);
+        var (n, err) = TΔReader.Read(x, b);
         s += fmt.Sprint((@string)(b.slice(0, n)), err, ";");
     }
     return s;
@@ -97,6 +97,9 @@ partial struct a5 {
 partial struct a6 {
     /*embed*/ public ConstraintStructEmbeddedInterface.lib_package.Hid Hid;
 }
+
+// Go method set entry for the promoted 'Hid.Name()'
+[global::go.GoPromoted(Depth = 2)] internal static @string Name(this a6 recvᴛ) => recvᴛ.Hid.Name();
 partial struct a7 {
     /*embed*/ public ConstraintStructEmbeddedInterface.lib_package.Logger Logger;
     /*embed*/ public ConstraintStructEmbeddedInterface.lib_package.Low Low;
@@ -206,71 +209,71 @@ internal static void witnesses() {
     [GoFunc("witnesses.func1")] ж<lib.Log> it(@string s) => Ꮡ(new lib.Log(N: s));
     ref var x = ref heap<a1>(new a1(new lib.LogжLogger(it("a"))), out var Ꮡx);
     attempt("a1", [GoFunc("witnesses.func2")] () => {
-        logs(builtin.widen<ж<a1>, lib.Logger>(slice<ж<a1>>([Ꮡx]), elemᴛ0 => new a1жLogger(elemᴛ0)));
-        logs(slice<a1>([Ꮡx.Value]));
+        logs<ж<a1>, a1жlibꓸLoggerΔshape>(slice<ж<a1>>([Ꮡx]));
+        logs<a1, libꓸLoggerΔshapeOf<a1>>(slice<a1>([Ꮡx.Value]));
     });
     var itʗ1 = it;
     attempt("a2", [GoFunc("witnesses.func3")] () => {
-        logs(builtin.widen<ж<a2>, lib.Logger>(slice<ж<a2>>([Ꮡ(new a2(new a1(new lib.LogжLogger(itʗ1("b"))), 1))]), elemᴛ0 => new a2жLogger(elemᴛ0)));
-        logs(slice<a2>([new(new a1(new lib.LogжLogger(itʗ1("c"))), 1)]));
+        logs<ж<a2>, a2жlibꓸLoggerΔshape>(slice<ж<a2>>([Ꮡ(new a2(new a1(new lib.LogжLogger(itʗ1("b"))), 1))]));
+        logs<a2, libꓸLoggerΔshapeOf<a2>>(slice<a2>([new(new a1(new lib.LogжLogger(itʗ1("c"))), 1)]));
     });
     var itʗ2 = it;
     attempt("a3", [GoFunc("witnesses.func4")] () => {
-        logs(builtin.widen<ж<a3>, lib.Logger>(slice<ж<a3>>([Ꮡ(new a3(Ꮡ(new a2(new a1(new lib.LogжLogger(itʗ2("d"))), 1)), "y"))]), elemᴛ0 => new a3жLogger(elemᴛ0)));
-        logs(slice<a3>([new(Ꮡ(new a2(new a1(new lib.LogжLogger(itʗ2("e"))), 1)), "y")]));
+        logs<ж<a3>, a3жlibꓸLoggerΔshape>(slice<ж<a3>>([Ꮡ(new a3(Ꮡ(new a2(new a1(new lib.LogжLogger(itʗ2("d"))), 1)), "y"))]));
+        logs<a3, libꓸLoggerΔshapeOf<a3>>(slice<a3>([new(Ꮡ(new a2(new a1(new lib.LogжLogger(itʗ2("e"))), 1)), "y")]));
     });
     var itʗ3 = it;
     attempt("a4", [GoFunc("witnesses.func5")] () => {
-        logs(builtin.widen<ж<a4>, lib.Logger>(slice<ж<a4>>([Ꮡ(new a4(new lib.Logged(Logger: new lib.LogжLogger(itʗ3("f")))))]), elemᴛ0 => new a4жLogger(elemᴛ0)));
-        logs(slice<a4>([new(new lib.Logged(Logger: new lib.LogжLogger(itʗ3("g"))))]));
+        logs<ж<a4>, a4жlibꓸLoggerΔshape>(slice<ж<a4>>([Ꮡ(new a4(new lib.Logged(Logger: new lib.LogжLogger(itʗ3("f")))))]));
+        logs<a4, libꓸLoggerΔshapeOf<a4>>(slice<a4>([new(new lib.Logged(Logger: new lib.LogжLogger(itʗ3("g"))))]));
     });
     var itʗ4 = it;
     attempt("a5", [GoFunc("witnesses.func6")] () => {
-        logs(builtin.widen<ж<a5>, lib.Logger>(slice<ж<a5>>([Ꮡ(new a5(Ꮡ(new lib.Logged(Logger: new lib.LogжLogger(itʗ4("h"))))))]), elemᴛ0 => new a5жLogger(elemᴛ0)));
-        logs(slice<a5>([new(Ꮡ(new lib.Logged(Logger: new lib.LogжLogger(itʗ4("i")))))]));
+        logs<ж<a5>, a5жlibꓸLoggerΔshape>(slice<ж<a5>>([Ꮡ(new a5(Ꮡ(new lib.Logged(Logger: new lib.LogжLogger(itʗ4("h"))))))]));
+        logs<a5, libꓸLoggerΔshapeOf<a5>>(slice<a5>([new(Ꮡ(new lib.Logged(Logger: new lib.LogжLogger(itʗ4("i")))))]));
     });
     var itʗ5 = it;
     attempt("a6", [GoFunc("witnesses.func7")] () => {
-        fmt.Println(names<a6жNamerᴾ>(builtin.widen<ж<a6>, a6жNamerᴾ>(slice<ж<a6>>([Ꮡ(new a6(lib.NewHid(new lib_Logжhidden(itʗ5("j")))))]), elemᴛ0 => new a6жNamerᴾ(elemᴛ0)).ꓸꓸꓸ), names(slice<a6>([new(lib.NewHid(new lib_Logжhidden(itʗ5("k"))))]).ꓸꓸꓸ));
+        fmt.Println(names<ж<a6>, lib.NamerΔshapeDyn<ж<a6>>>(slice<ж<a6>>([Ꮡ(new a6(lib.NewHid(new lib_Logжhidden(itʗ5("j")))))]).ꓸꓸꓸ), names<a6, lib.NamerΔshapeDyn<a6>>(slice<a6>([new(lib.NewHid(new lib_Logжhidden(itʗ5("k"))))]).ꓸꓸꓸ));
     });
     var itʗ6 = it;
     attempt("a8", [GoFunc("witnesses.func8")] () => {
-        fmt.Println(names<a8жNamerᴾ>(builtin.widen<ж<a8>, a8жNamerᴾ>(slice<ж<a8>>([Ꮡ(new a8(new a1(new lib.LogжLogger(itʗ6("l"))), new lib.Low(N: 3)))]), elemᴛ0 => new a8жNamerᴾ(elemᴛ0)).ꓸꓸꓸ), names(slice<a8>([new(new a1(new lib.LogжLogger(itʗ6("l"))), new lib.Low(N: 4))]).ꓸꓸꓸ));
+        fmt.Println(names<ж<a8>, lib.NamerΔshapeDyn<ж<a8>>>(slice<ж<a8>>([Ꮡ(new a8(new a1(new lib.LogжLogger(itʗ6("l"))), new lib.Low(N: 3)))]).ꓸꓸꓸ), names<a8, lib.NamerΔshapeDyn<a8>>(slice<a8>([new(new a1(new lib.LogжLogger(itʗ6("l"))), new lib.Low(N: 4))]).ꓸꓸꓸ));
     });
     var itʗ7 = it;
     attempt("g1", [GoFunc("witnesses.func9")] () => {
-        logs(builtin.widen<ж<g1<nint>>, lib.Logger>(slice<ж<g1<nint>>>([Ꮡ(new g1<nint>(new lib.LogжLogger(itʗ7("m")), 1))]), elemᴛ0 => new g1жLogger<nint>(elemᴛ0)));
-        logs(slice<g1<@string>>([new(new lib.LogжLogger(itʗ7("n")), "s")]));
+        logs<ж<g1<nint>>, g1жlibꓸLoggerΔshape<nint>>(slice<ж<g1<nint>>>([Ꮡ(new g1<nint>(new lib.LogжLogger(itʗ7("m")), 1))]));
+        logs<g1<@string>, libꓸLoggerΔshapeOf<g1<@string>>>(slice<g1<@string>>([new(new lib.LogжLogger(itʗ7("n")), "s")]));
     });
     var itʗ8 = it;
     attempt("g2", [GoFunc("witnesses.func10")] () => {
-        logs(builtin.widen<ж<g2<nint>>, lib.Logger>(slice<ж<g2<nint>>>([Ꮡ(new g2<nint>(new g1<nint>(new lib.LogжLogger(itʗ8("o")), 1), 2))]), elemᴛ0 => new g2жLogger<nint>(elemᴛ0)));
+        logs<ж<g2<nint>>, g2жlibꓸLoggerΔshape<nint>>(slice<ж<g2<nint>>>([Ꮡ(new g2<nint>(new g1<nint>(new lib.LogжLogger(itʗ8("o")), 1), 2))]));
     });
     attempt("p1", [GoFunc("witnesses.func11")] () => {
-        fmt.Println(keys(builtin.widen<ж<p1>, lib.Pair<nint>>(slice<ж<p1>>([Ꮡ(new p1(new kvжPair(Ꮡ(new kv(3)))))]), elemᴛ0 => new p1жPair(elemᴛ0)), (nint)9), keys(slice<p1>([new(new kvжPair(Ꮡ(new kv(4))))]), (nint)8));
+        fmt.Println(keys<nint, ж<p1>, p1жlibꓸPairΔshape>(slice<ж<p1>>([Ꮡ(new p1(new kvжPair(Ꮡ(new kv(3)))))]), (nint)9), keys<nint, p1, libꓸPairΔshapeOf<p1, nint>>(slice<p1>([new(new kvжPair(Ꮡ(new kv(4))))]), (nint)8));
     });
     attempt("p2", [GoFunc("witnesses.func12")] () => {
-        fmt.Println(keys(builtin.widen<ж<p2<nint>>, lib.Pair<nint>>(slice<ж<p2<nint>>>([Ꮡ(new p2<nint>(new kvжPair(Ꮡ(new kv(5)))))]), elemᴛ0 => new p2жPair<nint>(elemᴛ0)), (nint)7), keys(slice<p2<nint>>([new(new kvжPair(Ꮡ(new kv(6))))]), (nint)6));
+        fmt.Println(keys<nint, ж<p2<nint>>, p2жlibꓸPairΔshape<nint>>(slice<ж<p2<nint>>>([Ꮡ(new p2<nint>(new kvжPair(Ꮡ(new kv(5)))))]), (nint)7), keys<nint, p2<nint>, libꓸPairΔshapeOf<p2<nint>, nint>>(slice<p2<nint>>([new(new kvжPair(Ꮡ(new kv(6))))]), (nint)6));
     });
     attempt("rd", [GoFunc("witnesses.func13")] () => {
-        fmt.Println(drain(builtin.widen<ж<rd>, Δio.Reader>(slice<ж<rd>>([Ꮡ(new rd(new strings_ReaderжReader(strings.NewReader("hello")), 1))]), elemᴛ0 => new rdжReader(elemᴛ0))), drain(slice<rd>([new(new strings_ReaderжReader(strings.NewReader("abc")), 1)])));
+        fmt.Println(drain<ж<rd>, rdжioꓸReaderΔshape>(slice<ж<rd>>([Ꮡ(new rd(new strings_ReaderжReader(strings.NewReader("hello")), 1))])), drain<rd, ioꓸReaderΔshapeOf<rd>>(slice<rd>([new(new strings_ReaderжReader(strings.NewReader("abc")), 1)])));
     });
     attempt("rw", [GoFunc("witnesses.func14")] () => {
-        fmt.Println(drain(builtin.widen<ж<rw>, Δio.Reader>(slice<ж<rw>>([Ꮡ(new rw(new bytes_BufferжReadWriter(bytes.NewBufferString("wxyz"))))]), elemᴛ0 => new rwжReader(elemᴛ0))));
+        fmt.Println(drain<ж<rw>, rwжioꓸReaderΔshape>(slice<ж<rw>>([Ꮡ(new rw(new bytes_BufferжReadWriter(bytes.NewBufferString("wxyz"))))])));
     });
     var itʗ9 = it;
     attempt("own", [GoFunc("witnesses.func15")] () => {
-        logs(builtin.widen<ж<own>, lib.Logger>(slice<ж<own>>([Ꮡ(new own(new lib.LogжLogger(itʗ9("q"))))]), elemᴛ0 => new ownжLogger(elemᴛ0)));
-        logs(builtin.widen<ж<nested>, lib.Logger>(slice<ж<nested>>([Ꮡ(new nested(new own(new lib.LogжLogger(itʗ9("r")))))]), elemᴛ0 => new nestedжLogger(elemᴛ0)));
+        logs<ж<own>, ownжlibꓸLoggerΔshape>(slice<ж<own>>([Ꮡ(new own(new lib.LogжLogger(itʗ9("q"))))]));
+        logs<ж<nested>, nestedжlibꓸLoggerΔshape>(slice<ж<nested>>([Ꮡ(new nested(new own(new lib.LogжLogger(itʗ9("r")))))]));
     });
     attempt("nil", [GoFunc("witnesses.func16")] () => {
-        fmt.Println(names<a1жNamerᴾ>(builtin.widen<ж<a1>, a1жNamerᴾ>(slice<ж<a1>>([default]), elemᴛ0 => new a1жNamerᴾ(elemᴛ0)).ꓸꓸꓸ));
+        fmt.Println(names<ж<a1>, lib.NamerΔshapeDyn<ж<a1>>>(slice<ж<a1>>([default]).ꓸꓸꓸ));
     });
     attempt("empty", [GoFunc("witnesses.func17")] () => {
-        fmt.Println(names<a1жNamerᴾ>(builtin.widen<ж<a1>, a1жNamerᴾ>(slice<ж<a1>>([Ꮡ(new a1())]), elemᴛ0 => new a1жNamerᴾ(elemᴛ0)).ꓸꓸꓸ));
+        fmt.Println(names<ж<a1>, lib.NamerΔshapeDyn<ж<a1>>>(slice<ж<a1>>([Ꮡ(new a1())]).ꓸꓸꓸ));
     });
     attempt("empty value", [GoFunc("witnesses.func18")] () => {
-        fmt.Println(names(slice<a1>([new()]).ꓸꓸꓸ));
+        fmt.Println(names<a1, lib.NamerΔshapeDyn<a1>>(slice<a1>([new()]).ꓸꓸꓸ));
     });
     var y = Ꮡ(new a7(new lib.LogжLogger(it("s")), new lib.Low(N: 1), 2));
     var evalᴛ1 = y.Logger.Name();

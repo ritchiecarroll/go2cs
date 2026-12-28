@@ -26,14 +26,14 @@ internal static void main() {
 
     var v = new validator(@base: 100);
     var vʗ1 = v;
-        fn = (nint p1) => vʗ1.check(p1);
+        fn = [GoWrapper("validator.check-fm")] (nint p1) => vʗ1.check(p1);
     fmt.Println(fn(5));
 
     var w = new validator(@base: 10);
     switch (ᐧ) {
     case {} when true: {
         var wʗ1 = w;
-                fn = (nint p1) => wʗ1.check(p1);
+                fn = [GoWrapper("validator.check-fm")] (nint p1) => wʗ1.check(p1);
         break;
     }}
 
@@ -41,7 +41,7 @@ internal static void main() {
 
     var x = new validator(@base: 1);
     var xʗ1 = x;
-        fn = (nint p1) => xʗ1.check(p1);
+        fn = [GoWrapper("validator.check-fm")] (nint p1) => xʗ1.check(p1);
     fmt.Println(fn(7));
 
     Func<nint, nint> add = default;

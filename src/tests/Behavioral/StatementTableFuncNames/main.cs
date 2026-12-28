@@ -39,11 +39,11 @@ internal static partial void table() {
     var rows = new table_rows[]{
         new([GoFunc("table.func1")] () => {
         }, "literal in the table"),
-        new(() => new T().valueMethod(), "value method value, composite receiver"),
-        new(() => new T().ValueMethod(), "exported value method value, composite receiver"),
-        new(() => recvʗ1.valueMethod(), "value method value, pointer receiver"),
+        new([GoWrapper("T.valueMethod-fm")] () => new T().valueMethod(), "value method value, composite receiver"),
+        new([GoWrapper("T.ValueMethod-fm")] () => new T().ValueMethod(), "exported value method value, composite receiver"),
+        new([GoWrapper("T.valueMethod-fm")] () => recvʗ1.valueMethod(), "value method value, pointer receiver"),
         new((Ꮡ(new T())).pointerMethod, "pointer method value (control)"),
-        new((Ꮡ(new W())).Write, "promoted method value"),
+        new((Ꮡ(new W())).of(W.ᏑBuffer).Write, "promoted method value"),
         new([GoFunc("table.func2")] nint () => 2, "second literal in the table")
     }.slice();
 

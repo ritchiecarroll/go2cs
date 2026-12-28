@@ -75,4 +75,15 @@ public static partial class lib_package
 
     // <ImportInitializers>
     // </ImportInitializers>
+
+    // A generic declaration under a non-self method-set constraint can take a SHAPE WITNESS: its type
+    // parameter stays the Go type itself, and a method call through it goes through a witness struct.
+    // Each constraint's witness interface, its generic witness for a type that implements it in C#, and
+    // one witness per (pointer, constraint) pair are declared once here, so every use names the same type.
+
+    // <ShapeWitnesses>
+    public interface NamerΔshape<T> { static abstract @string Name(T self); }
+    public readonly partial struct NamerΔshapeDyn<T> : NamerΔshape<T> { static global::System.Func<T, @string> ᴛName; public static @string Name(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛName, typeof(T), "Name")(self); }
+    public readonly partial struct NamerΔshapeOf<T> : NamerΔshape<T> where T : Namer { public static @string Name(T self) => self.Name(); }
+    // </ShapeWitnesses>
 }

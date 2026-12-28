@@ -200,17 +200,19 @@ public class ArrayAssignInPlaceTests
     }
 
     [TestMethod]
-    public void C6_TheValueDerefStillRefusesOverNativeMemory()
+    public unsafe void C6_TheValueDerefStoresIntoNativeMemory()
     {
-        // Cut A's emission, `p.Value.Assign(b)`: the deref has no array<T> to hand out and refuses by name. This is
-        // why `*p = b` for an unnamed array emits `p.Assign(b)`.
+        // `p.Value.Assign(b)`, as an earlier converter wrote `*p = b`: the array the deref answers is over the memory
+        // (ArrayMemory.cs), so the store lands there.
         nuint addr = (nuint)(nint)Marshal.AllocHGlobal(4 * sizeof(long));
 
         try
         {
             ж<array<long>> p = NativeArrayBox<long>.Over(addr, 4);
 
-            Assert.ThrowsException<PanicException>(() => p.Value.Assign(new array<long>(4)));
+            p.Value.Assign(new array<long>([1, 2, 3, 4]));
+
+            CollectionAssert.AreEqual(new long[] { 1, 2, 3, 4 }, new Span<long>((void*)addr, 4).ToArray());
         }
         finally
         {

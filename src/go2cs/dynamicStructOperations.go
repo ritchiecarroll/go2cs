@@ -77,8 +77,9 @@ func (v *Visitor) checkForDynamicStructs(argType types.Type, targetType types.Ty
 			// Argument is a dynamic struct and target is a dynamic struct, track implicit conversions
 			argTypeName = v.getCSharpTypeName(argType)
 			targetTypeName = v.getCSharpTypeName(targetType)
-		} else if _, ok := argType.(*types.Named); ok {
-			// Argument is a named type and target is a dynamic struct, track implicit conversions
+		} else if isNamedStruct(argType) {
+			// Argument is a named struct and target is a dynamic struct, track implicit conversions. A defined
+			// slice spread into a variadic parameter of the struct (`append(rows, rows...)`) is no struct.
 			argTypeName = v.getCSharpTypeName(argType)
 			targetTypeName = v.getCSharpTypeName(targetType)
 		}

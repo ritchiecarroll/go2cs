@@ -260,9 +260,15 @@ public static class Common
     };
 
     /// <summary>
-    /// Gets whether every C# delegate has a member named <paramref name="name"/>.
+    /// Gets whether C# finds a member named <paramref name="name"/> on every delegate, or on golib's pointer to one, so
+    /// that a func type's Go method of that name is declared with <see cref="ShadowVarMarker"/>.
     /// </summary>
-    public static bool IsDelegateMemberName(string name) => s_delegateMemberNames.Contains(name);
+    /// <remarks>
+    /// The pointer has one, <c>ж&lt;T&gt;.Value</c>: C# calls a property whose type is a delegate, so <c>p.Value()</c> ran the
+    /// func. The converter marks such a method only where its receiver is the pointer, and a caller here asks for the
+    /// marked method and the plain one alike.
+    /// </remarks>
+    public static bool IsDelegateMemberName(string name) => name == "Value" || s_delegateMemberNames.Contains(name);
 
     // A generated reference that BEGINS with the root namespace must be global::-qualified:
     // inside a package whose namespace nests a same-named segment (go/build/constraint →
@@ -967,6 +973,10 @@ public static class Common
         // C# rejects conflicting accessibility (CS0262).
         if (identifier.StartsWith(ShadowVarMarker, StringComparison.Ordinal))
             identifier = identifier.Substring(ShadowVarMarker.Length);
+
+        // TypeGenerator asks with the type parameters, `Δtype<K, V>`, which are no part of the name a lift is told by.
+        if (identifier.IndexOf('<') is var typeParameters and >= 0)
+            identifier = identifier.Substring(0, typeParameters);
 
         if (identifier.Length == 0)
             return "internal";

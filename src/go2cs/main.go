@@ -610,6 +610,7 @@ func main() {
 		refCensusPath:       refCensusPath,
 		buildTags:           buildTags,
 		tagsExplicit:        tagsExplicit,
+		portableModuleFiles: *moduleSafeTagCmd,
 		indentSpaces:        *indentSpacesCmd,
 		hoistLiterals:       *hoistLiteralsCmd,
 		preferVarDecl:       *preferVarDeclCmd,
@@ -920,7 +921,7 @@ func main() {
 			converter := NewModuleConverter(options)
 
 			if err := converter.ConvertModule(inputFilePath); err != nil {
-				log.Fatalf("Recursive module conversion failed: %s\n", err)
+				exitModuleConversion(err)
 			}
 		} else {
 			// -tests always preserves comments: test conversions are derivative works of the
@@ -1049,6 +1050,9 @@ func main() {
 			}
 		}
 	}
+
+	// The functions the conversion of one package left without a body; a -recurse run has named its own (asmStubSummary.go).
+	fmt.Print(takeAsmStubSummary())
 
 	// A -test-optimize entry that no -tests conversion of this run reached did nothing: name it, since a mistyped import
 	// path is otherwise silent.

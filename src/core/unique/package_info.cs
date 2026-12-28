@@ -56,7 +56,6 @@ using System.Runtime.CompilerServices;
 // go2cs-gen emits a field property on the pointer for each of their fields.
 [assembly: GoFieldAccess(typeof(canonMap<>))]
 [assembly: GoFieldAccess(typeof(entry<>))]
-[assembly: GoFieldAccess(typeof(go.@internal.abi_package.MapType))]
 [assembly: GoFieldAccess(typeof(go.@internal.abi_package.StructField))]
 [assembly: GoFieldAccess(typeof(go.@internal.abi_package.StructType))]
 [assembly: GoFieldAccess(typeof(indirect<>))]
@@ -71,7 +70,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("unique/canonmap.go", "canonmap.cs", "ABo0goKUgoKCgqaypIKCgpSCgpSCgpSUprKkgoKCgpSCgoKClIKClIKUuIKUgpSUgriCgpSm7qSCgoKUpsiClNyUkpSs5IKmgqaCgoKClIKCgoKCgpSCgpSuwoKCgoKUgoKCgpSCgpSUgpSUgpSUgriCgsqCgpQABxCCgpSmgoKCgoKUgqYACRSigpSmooKUABMsgqaCgoKmAAoWooSCAAYU4oKCgpSUqLKCgpSUrOSCgpSUgriCgoKCgpSUlK4=", "136-138:1")]
+[assembly: GoPositionMap("unique/canonmap.go", "canonmap.cs", "ABxKsqSCgoKUgoKUgoKUlKaypIKCgoKUgoKCgpSCgpSClLiClIKUlIK4goKUpu6kgoKClKbIgpTclJKUrOSCpoKmgoKCgpSCgoKCgoKUgoKUrsKCgoKClIKCgoKUgoKUlIKUlIKUlIK4goLKgoKUAAcQgoKUpoKCgoKClIKmAAkUooKUpqKClAATLIKmgoKCpgAMMuKCgoKUlKiygoKUlKzkgoKUlIK4goKCgoKUlJSu", "136-138:1")]
 [assembly: GoPositionMap("unique/handle.go", "handle.cs", "ABk0oqwACQSCgpSCgoKUpoKUlA==")]
 // </GoSourcePositionMaps>
 

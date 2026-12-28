@@ -127,7 +127,10 @@ release.
   [More](news/release-1-26-12-1.md#go-code-that-did-not-build).
 - **Whole programs run with no change to the C#.** Small programs over more than 100 well-known modules, among them gin, gorm, cobra,
   viper, goldmark, cel-go and nats.go, print what they print in Go. hugo builds whole and writes the same site, and etcd's server
-  and the Caddy web server answer as Go's do. [The list](news/release-1-26-12-1.md#converting-and-testing-modules).
+  and the Caddy web server answer as Go's do. etcd needs [a smaller database limit](KnownIssues.md#mapping-over-2-gb) than its
+  default. [The list](news/release-1-26-12-1.md#converting-and-testing-modules).
+  <!-- 2026-12-27 (C5, COORD's yes of the day): the sentence on etcd's limit was added after publication. With its default etcd ends
+       at the start (the known entry); P2 ran the candidate of 1.26.12.2 with a quota of 970000000 bytes, equal to Go's. -->
   <!-- 2026-12-24 (COORD): the list by module, version, lane and state is in COORD's proof/libs-run.md; hugo is R's, etcd P1's,
        Caddy C2's (736 packages, 608 requests beside Go's). -->
 - **More wrong results with no error are fixed.** Copies of arrays, slice expressions with three indexes, constant
@@ -460,7 +463,7 @@ linux/amd64, darwin/amd64, darwin/arm64 and windows/amd64. Every arm printed wha
 memory, was refused by name. A `-cgo` conversion is one package, and it builds against a go2cs clone
 (`dotnet build -p:go2csPath=<go2cs>/src/`); it does not use the `go.*` packages yet. Building a cgo package against
 the `go.*` packages from the feed is planned for the next release.
-<!-- src/go2cs/internal/clihelp/options.go, the -cgo entry's history comment ("Convert a single cgo package"; this entry describes the November 19 release, when -cgo did not combine with -recurse); src/go2cs/csproj-template.xml:135 (`<ProjectReference Include="$(go2csPath)gen/go2cs-gen/go2cs-gen.csproj"`) and src/go2cs/csproj-template.xml:187 (`<ProjectReference Include="$(go2csPath)core/golib/golib.csproj" />`). COORD's ruling O2, 2026-11-14 (cgo 3.1's release-path seat). -->
+<!-- src/go2cs/internal/clihelp/options.go, the -cgo entry's history comment ("Convert a single cgo package"; this entry describes the November 19 release, when -cgo did not combine with -recurse); src/go2cs/csproj-template.xml:151 (`<ProjectReference Include="$(go2csPath)gen/go2cs-gen/go2cs-gen.csproj"`) and src/go2cs/csproj-template.xml:203 (`<ProjectReference Include="$(go2csPath)core/golib/golib.csproj" />`). COORD's ruling O2, 2026-11-14 (cgo 3.1's release-path seat). -->
 
 **A pointer rebuilt from a number is refused too, with a narrow memory-safety gap left.** go2cs refuses, by name,
 any address inside Go memory that it is holding still, even after the address has been through a `uintptr`:
@@ -901,7 +904,7 @@ that holds a reference, through a pointer reinterpreted from Go storage of anoth
 where it used to be read as if the layouts matched.
 <!-- docs/phase4/DESIGN-array-value-storage.md section 7 (the scout, 7.3 for the before-state:
      src/core/golib/runtime/RuntimeErrorPanic.cs refuses the whole-struct read) and its dated part-D and mixed-pair
-     amendments. The library: merge b6f3bbb44f (C2, I0-lib; go.arrays packed by src/core/golib/golib.csproj:186-204#f8f2d9,
+     amendments. The library: merge b6f3bbb44f (C2, I0-lib; go.arrays packed by src/core/golib/golib.csproj:189-207#f8f2d9,
      a pack without it fails). The converter: merge 817b56e8b0 (C2, I0 part D; std footprint 0; the census P1 on
      linux/amd64 over modernc.org/sqlite v1.62.0 and libc v1.80.1). Mixed pairs: merge 555e30c826 (C2,
      claude/c2-inline-pairs, 3c25375a04). Emission shape: src/tests/Behavioral/InlineArrayFields. The reflection
@@ -1330,7 +1333,7 @@ reported it abandoned instead of its own result. `t.Deadline()` now reports the 
      time"; GolibTests ProfilerOwnAllocationTests, child-process bound; found as an 84-minute hang of GolibTests Debug in
      batch 283's battery; no platform named). GOARCH: merge 26186c1739 (28cfcf657e darwin, 030725e30e windows: Windows on
      Arm UNMEASURED, no package ships for it; osx-arm64 debug/buildinfo 211, net/http/pprof 15, go/build 57, gcimporter
-     634 validate per the merge subject); KnownIssues.md:9206-9210#432991 already describes the behaviour (re-cited 2026-12-04 at the 1.26.11.2 release, and 2026-12-18 for the #43 move, where
+     634 validate per the merge subject); KnownIssues.md:9258-9262#432991 already describes the behaviour (re-cited 2026-12-04 at the 1.26.11.2 release, and 2026-12-18 for the #43 move, where
      the entry, condensed, moved under Issues in older versions); NEWS 1.26.10.3 (line
      229) called it planned work. FuncForPC: merge 40b021f8c4 (b20b20c5db; rows read as master on linux, darwin both
      RIDs and windows). os.Args: merge 813f55b5e8 (6a87a161f4: GolibTests WindowsCommandLineTests, windows/amd64; the

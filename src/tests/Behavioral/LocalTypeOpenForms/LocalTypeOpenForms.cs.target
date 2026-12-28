@@ -79,7 +79,7 @@ internal static (K, bool) fields<K>(K k, K other) {
     var p = Ꮡo;
     assign(ref p.R, other);
     var q = p.ᏑL;
-    assign(ref q.ValueSlot, other);
+    assign(q, other);
     return (o.L.ΔCopy(), AreEqual(o.L, o.R));
 }
 

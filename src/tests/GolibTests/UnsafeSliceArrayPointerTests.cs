@@ -217,28 +217,51 @@ public class UnsafeSliceArrayPointerTests
         Refused(() => @unsafe.Slice(moved, 3), PastTheEnd);
     }
 
-    // Known issue "A pointer to an array over a view of other memory is refused": the bytes of an int have no array. Each
-    // form panics by name, which recover catches, and the slice it names shares the memory.
+    // Go's `(*[4]byte)(b)` where b's elements are the bytes of an int: the pointer's array is over that memory
+    // (ArrayMemory.cs), by either rewrite of the conversion, and a value taken from it is a copy.
     [TestMethod]
-    public void KnownIssueAnArrayPointerOverAViewIsRefusedByNamePinned()
+    public void AnArrayPointerOverAViewSharesTheMemory()
     {
         ref ulong k = ref heap(0x4847464544434241UL, out ж<ulong> Ꮡk);
         slice<byte> b = @unsafe.Slice(Ꮡk.Reinterpret<ulong, byte>(), 8);
 
-        Refused(() => go.array<byte>.Alias(b, 4), "(*[4]uint8)(s): s is a view of memory that is not a Go slice or array of uint8");
-        Refused(() => go.array<byte>.Alias(b[4..], 4), "use s[:4:4], which shares the memory, or [4]uint8(s), which copies it");
-        Assert.AreEqual((nint)0, go.array<byte>.Alias(b, 0).Length, "no element to reach");
-        Assert.AreEqual((byte)'D', new array<byte>(b, 4)[3], "the value form copies");
+        array<byte> window = go.array<byte>.Alias(b, 4);
 
-        b.slice(0, 4, 4)[0] = (byte)'Q';
-        Assert.AreEqual((byte)'Q', (byte)k, "the first rewrite shares");
+        Assert.AreEqual((byte)'D', window[3]);
+        Assert.AreEqual((nint)0, go.array<byte>.Alias(b, 0).Length, "no element to reach");
+
+        array<byte> copy = window.Clone();
+        window[0] = (byte)'Q';
+
+        Assert.AreEqual((byte)'Q', (byte)k, "the window shares");
+        Assert.AreEqual((byte)'A', copy[0], "the copy does not");
+        Assert.AreEqual((byte)'E', go.array<byte>.Alias(b[4..], 4)[0], "a window further on");
 
         ж<array<byte>> p = go.array<byte>.AliasPointer(Ꮡ(b, 2), 4);
-        Refused(() => _ = p.Value, "a *[4]uint8 over memory that does not start a Go array of its own has no array<T> to dereference");
-        Refused(() => _ = p.Value, "slice the pointer, p[:], and use the slice");
-        Refused(() => p.Value[3]++, "p[i], *p and a range over p are refused");
+
+        p.Value[3]++;
+        Assert.AreEqual((byte)'G', b[5], "p[i]++ through the pointer");
+
         p.slice()[1] = (byte)'R';
-        Assert.AreEqual((byte)'R', b[3], "and so does the second's");
+        Assert.AreEqual((byte)'R', p.Value[1], "the pointer's slice and its array are one memory");
+        Assert.AreEqual((byte)'R', b[3]);
+    }
+
+    // The box of an array that is a view's memory is a pointer to that memory, and so it is where the platform passes the
+    // array by the address of the caller's copy (BoxAndClear, which Ꮡ and heap take on Windows): that copy is cleared too.
+    [TestMethod]
+    public void BoxingAnArrayOverAViewIsThePointerToTheMemory()
+    {
+        ref ulong k = ref heap(0x4847464544434241UL, out ж<ulong> Ꮡk);
+        slice<byte> b = @unsafe.Slice(Ꮡk.Reinterpret<ulong, byte>(), 8);
+        ж<array<byte>> pointer = go.array<byte>.AliasPointer(Ꮡ(b, 0), 4);
+
+        array<byte> window = go.array<byte>.Alias(b, 4);
+        ж<array<byte>> p = BoxAndClear(ref window);
+
+        Assert.AreEqual((nint)0, window.Length, "the caller's copy is cleared");
+        Assert.IsTrue(p == pointer, "by the address of the caller's copy");
+        Assert.IsTrue(Ꮡ(go.array<byte>.Alias(b, 4)) == pointer, "by value");
     }
 
     // `(*[4]byte)(b)[i]`, read where it stands: the slice's own array where it has one, and a copy of a view's elements.

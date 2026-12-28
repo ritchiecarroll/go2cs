@@ -30,6 +30,9 @@ using System.Runtime.CompilerServices;
 // when referenced.
 
 // <ExportedTypeAliases>
+[assembly: GoTypeAlias("From", "go.TypeParamKeywordNames.lib_package.Δfrom")]
+[assembly: GoTypeAlias("NotInt", "go.TypeParamKeywordNames.lib_package.Δnot<nint>")]
+[assembly: GoTypeAlias("Rune", "go.TypeParamKeywordNames.lib_package.Δrune")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -53,6 +56,7 @@ using System.Runtime.CompilerServices;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("lib.go", "lib.cs", "AAwYoqaggKSCgoKClKagAAwS0ICkkPiQ")]
+[assembly: GoPositionMap("words.go", "words.cs", "AAwQ2NjYAAgagoI=")]
 // </GoSourcePositionMaps>
 
 namespace go.TypeParamKeywordNames;
@@ -73,6 +77,11 @@ public static partial class lib_package
     public partial interface Setter<Δobject> {}
     public partial struct Num<Δoperator> {}
     [GoValueClone("Last")] public partial struct Stream<Δin, Δout> {}
+    [GoValueClone("V")] public partial struct Δclosed<T> {}
+    public partial struct Δfrom {}
+    [GoValueClone("V")] public partial struct Δnint<T> {}
+    [GoValueClone("V")] public partial struct Δnot<T> {}
+    public partial struct Δrune {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -106,6 +115,10 @@ public static partial class lib_package
 // <MethodHolders>
 [GoMethodHost(typeof(lib_package.Num<>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛNum;
 [GoMethodHost(typeof(lib_package.Stream<,>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛStream;
+[GoMethodHost(typeof(lib_package.Δclosed<>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛΔclosed;
+[GoMethodHost(typeof(lib_package.Δfrom)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛΔfrom;
+[GoMethodHost(typeof(lib_package.Δnot<>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛΔnot;
+[GoMethodHost(typeof(lib_package.Δrune)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛΔrune;
 // </MethodHolders>
 
 // A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
@@ -120,5 +133,17 @@ partial class libᴛStream {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ж<Stream<Δin, Δout>> Push<Δin, Δout>(this ж<Stream<Δin, Δout>> Ꮡs, Δin v) => lib_package.Push⁔<Δin, Δout>(Ꮡs, v);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static slice<Δout> All<Δin, Δout>(this ref Stream<Δin, Δout> s) => lib_package.All⁔<Δin, Δout>(ref s);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string String<Δin, Δout>(this Stream<Δin, Δout> s) => lib_package.String⁔<Δin, Δout>(s);
+}
+partial class libᴛΔclosed {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Set<T>(this ref Δclosed<T> c, T v) => lib_package.Set⁔<T>(ref c, v);
+}
+partial class libᴛΔfrom {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Next(this Δfrom f) => lib_package.Next⁔(f);
+}
+partial class libᴛΔnot {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static T Get<T>(this Δnot<T> n) => lib_package.Get⁔<T>(n);
+}
+partial class libᴛΔrune {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Do(this Δrune r) => lib_package.Do⁔(r);
 }
 // </MethodForwarders>

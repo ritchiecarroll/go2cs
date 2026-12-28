@@ -330,11 +330,11 @@ A constant -1 divisor folds when converting. `a / -1` is `unchecked(-a)`. `a % -
 that never goes through a pointer). Otherwise it is `a * 0`, so `f() % -1` still calls `f` and
 `p.x % -1` with a nil `p` still panics. Every other division keeps C#'s operator.
 
-<!-- source: src/tests/Behavioral/MinIntDivide/main.go:121 -->
+<!-- source: src/tests/Behavioral/MinIntDivide/main.go:157 -->
 ```go
 arm("int64", func() string { return fmt.Sprint(i64/int64(m1), " ", i64%int64(m1)) })
 ```
-<!-- source: src/tests/Behavioral/MinIntDivide/main.cs.target:113 -->
+<!-- source: src/tests/Behavioral/MinIntDivide/main.cs.target:162 -->
 ```csharp
 arm("int64", [GoFunc("main.func3")] () => fmt.Sprint(quo(i64, (int64)m1), " ", rem(i64, (int64)m1)));
 ```
@@ -353,11 +353,11 @@ prints its result under the label.
 - A constant -1 folds: `x /= -1` is `x *= -1` (C#'s unchecked multiply wraps the most negative value to
   itself, as Go's quotient does), and `x %= -1` is `x = 0`.
 
-<!-- source: src/tests/Behavioral/MinIntDivide/main.go:156 -->
+<!-- source: src/tests/Behavioral/MinIntDivide/main.go:192 -->
 ```go
 sl[counted(1)] /= m1
 ```
-<!-- source: src/tests/Behavioral/MinIntDivide/main.cs.target:148 -->
+<!-- source: src/tests/Behavioral/MinIntDivide/main.cs.target:197 -->
 ```csharp
 sl[counted(1)].QuoAssign(m1);
 ```
@@ -413,6 +413,48 @@ Guarded by:
 <!-- Owner ruling 2026-09-27 (ledger 15:42, mailbox 446950ea43), from C2's sizing (inbox COORD
      20260927T193256Z-C2): at master every int, int32, int64 and named-over-int64 arm died with
      OverflowException (exit 2), unseen by recover(). Measured cost 0-3% on a 4M-element micro-benchmark. -->
+
+## A float converted to an integer type calls golib's `trunc`
+
+`int64(f)` with a float `f` is written `trunc<int64>(f)`. A defined target keeps its cast around the call, and a defined
+float type needs none:
+
+<!-- source: src/tests/Behavioral/FloatToIntegerConversion/main.go:21 -->
+```go
+return int(c), level(c), mask(r), time.Duration(c + 1), span(r), uint32(r)
+```
+<!-- source: src/tests/Behavioral/FloatToIntegerConversion/main.cs.target:18 -->
+```csharp
+return (trunc<nint>(c), (level)trunc<int32>(c), (mask)trunc<uint8>(r), (time.Duration)trunc<int64>(c + 1D), (span)trunc<int64>(r), trunc<uint32>(r));
+```
+
+**Why.** A value that fits converts the same either way: the fraction is discarded. For a value that does not fit, and for
+NaN, Go leaves the result to the compiler, and gc takes what the processor's conversion instruction gives. A C# cast
+saturates instead and reads NaN as 0, so `uint32(f)` with `f` -1.0 was 0, and Go on amd64 gives 4294967295.
+
+`trunc` takes the same instructions as gc: the 64-bit one for `int`, `int64` and `uint32`, the 32-bit one for `int32` and
+the narrower types, which keep its low bits, and gc's split at 2^63 for the unsigned 64-bit types. On arm64 those
+instructions saturate, and so does Go there, so a program gives what Go gives on the machine it runs on. The call is no
+slower than the cast, which adds the saturation.
+
+**When a Go name would bind first**, the call is `builtin.trunc`, by the rule of `quo` and `rem` above:
+
+<!-- source: src/tests/Behavioral/FloatToIntegerConversion/main.cs.target:23 -->
+```csharp
+return (builtin.trunc<nint>(trunc(f)), builtin.trunc<uint8>(f));
+```
+
+A constant is folded when converting, and a type parameter on either side takes golib's `ConvertToType` or
+`ConvertNumeric`, which give the same values. `reflect.Value.Convert` calls `trunc` in golib's bridge.
+
+Guarded by:
+- `FloatToIntegerConversion`: every integer type, defined types on both sides, float32, a local `trunc` and reflect, each
+  over values that do and do not fit, both infinities and NaN.
+- `TestFloatToIntegerConversionIsTrunc` (src/go2cs): the emitted forms, and the conversions that keep theirs.
+- GolibTests' `TypeParamFloatConversionTests`: `trunc` against gc's measured table for the host's architecture.
+<!-- 2026-12-26 (lane R, issue 47; the name is COORD's, 20261226T204139Z). Before, a plain cast at 91 sites in 44 files of the
+     library on windows. Measured on windows/amd64, best of 9 over 4,096 values, ns per value: int64 cast 1.03-1.22, trunc
+     0.71-0.85; uint64 1.77-1.90 and 0.82-0.83. -->
 
 ## A complex128 division calls golib's `quo`, Go's runtime division
 

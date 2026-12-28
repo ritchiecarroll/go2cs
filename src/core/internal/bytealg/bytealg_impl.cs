@@ -45,9 +45,22 @@ partial class bytealg_package
     // way into any Windows FFI call, and strings/bytes route Index/Compare/Count through here).
     // Each returns Go's contract: a 0-based index or -1, a count, or a -1/0/1 comparison.
 
+    // One span at a time: a slice of a mapped file can have more bytes than a .NET span.
+    private const int Piece = 1 << 30;
+
     public static partial nint IndexByte(slice<byte> b, byte c)
     {
-        return b.ToSpan().IndexOf(c);
+        if (b.Length <= Piece)
+            return b.ToSpan().IndexOf(c);
+
+        for (nint low = 0; ; low += Piece)
+        {
+            if (b.Length - low <= Piece)
+                return b.slice(low).ToSpan().IndexOf(c) is var last and >= 0 ? low + last : -1;
+
+            if (b.slice(low, low + Piece).ToSpan().IndexOf(c) is var index and >= 0)
+                return low + index;
+        }
     }
 
     public static partial nint IndexByteString(@string s, byte c)
@@ -63,7 +76,23 @@ partial class bytealg_package
 
     public static partial nint Index(slice<byte> a, slice<byte> b)
     {
-        return b.Length == 0 ? 0 : a.ToSpan().IndexOf(b.ToSpan());
+        if (b.Length == 0)
+            return 0;
+
+        if (a.Length <= Piece)
+            return a.ToSpan().IndexOf(b.ToSpan());
+
+        for (nint low = 0; ; low += Piece)
+        {
+            // Each piece goes on for len(b) - 1 bytes, so an occurrence that starts at its end is whole in it.
+            nint high = low + Piece + (b.Length - 1);
+
+            if (high >= a.Length)
+                return a.slice(low).ToSpan().IndexOf(b.ToSpan()) is var last and >= 0 ? low + last : -1;
+
+            if (a.slice(low, high).ToSpan().IndexOf(b.ToSpan()) is var index and >= 0)
+                return low + index;
+        }
     }
 
     public static partial nint IndexString(@string a, @string b)
@@ -92,13 +121,10 @@ partial class bytealg_package
     {
         nint count = 0;
 
-        foreach (byte x in b.ToSpan())
-        {
-            if (x == c)
-                count++;
-        }
+        for (; b.Length > Piece; b = b.slice(Piece))
+            count += b.slice(0, Piece).ToSpan().Count(c);
 
-        return count;
+        return count + b.ToSpan().Count(c);
     }
 
     public static partial nint CountString(@string s, byte c)
@@ -116,7 +142,20 @@ partial class bytealg_package
 
     public static partial nint Compare(slice<byte> a, slice<byte> b)
     {
-        return Math.Sign(a.ToSpan().SequenceCompareTo(b.ToSpan()));
+        if (a.Length <= Piece && b.Length <= Piece)
+            return Math.Sign(a.ToSpan().SequenceCompareTo(b.ToSpan()));
+
+        for (; a.Length > Piece && b.Length > Piece; a = a.slice(Piece), b = b.slice(Piece))
+        {
+            if (a.slice(0, Piece).ToSpan().SequenceCompareTo(b.slice(0, Piece).ToSpan()) is var order and not 0)
+                return Math.Sign(order);
+        }
+
+        // One of the two ends within the piece, so the other's bytes past it decide nothing but the length.
+        nint common = Math.Min(a.Length, b.Length);
+        int rest = a.slice(0, common).ToSpan().SequenceCompareTo(b.slice(0, common).ToSpan());
+
+        return rest != 0 ? Math.Sign(rest) : a.Length.CompareTo(b.Length);
     }
 
     internal static partial nint abigen_runtime_cmpstring(@string a, @string b)

@@ -86,7 +86,7 @@ internal static unsafeBuf<T> newUnsafeBuf<T>(ж<T> @base) {
 internal static void addIf⁔<T>(/*this*/ ref unsafeBuf<T> b, T val, bool pred) {
     val = val.ΔCopy();
 
-    assign(ref (@unsafe.Pointer.To<T>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(b.@base), b.n * (nint)@unsafe.Sizeof(val)))).ValueSlot, val);
+    assign(@unsafe.Pointer.To<T>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(b.@base), b.n * (nint)@unsafe.Sizeof(val))), val);
     var evalᴛ1 = bool2int(pred);
     b.n += evalᴛ1;
 }

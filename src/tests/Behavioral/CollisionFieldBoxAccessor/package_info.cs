@@ -46,6 +46,7 @@ using System.Runtime.CompilerServices;
 
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(boxMembers))]
 [assembly: GoFieldAccess(typeof(holder))]
 [assembly: GoFieldAccess(typeof(mark))]
 [assembly: GoFieldAccess(typeof(w))]
@@ -58,7 +59,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AA4kAAwsgoKCgoIABxYAARSCgoKSgoKUAAIcgoKCgoKClIKmhIKUgpSWgoKCgpaCgpqClJSUlIKCAAgcgoKCgg==", "69-73:1;91-95:1")]
+[assembly: GoPositionMap("main.go", "main.cs", "AA4kAAwsgoKCgoIABxYAARSCgoKSgoKUAAIcgoKCgoKClIKmhIKUgpSWgoKCgpaCgpqClJSUlIKCAAkggoKCgoI=", "69-73:1;91-95:1")]
 // </GoSourcePositionMaps>
 
 namespace go;

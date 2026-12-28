@@ -391,7 +391,7 @@ public static void SetBlockProfileRate(nint rate) {
         r = 1; // profile everything
     } else {
         // convert ns to cycles, use float64 to prevent overflow during multiplication
-        r = (int64)((float64)rate * (float64)ticksPerSecond() / (1000D * 1000D * 1000D));
+        r = trunc<int64>((float64)rate * (float64)ticksPerSecond() / (1000D * 1000D * 1000D));
         if (r == 0) {
             r = 1;
         }
@@ -518,7 +518,8 @@ internal static int64 start⁔(/*this*/ ref mLockProfile prof) {
 
 internal static void end⁔(/*this*/ ж<mLockProfile> Ꮡprof, int64 start) {
     if (start != 0) {
-        Ꮡprof.ᏑwaitTime.Add((nanotime() - start) * (int64)gTrackingPeriod);
+        var evalᴛ1 = nanotime();
+        Ꮡprof.ᏑwaitTime.Add((evalᴛ1 - start) * (int64)gTrackingPeriod);
     }
 }
 
@@ -980,7 +981,7 @@ internal static (nint n, bool ok) blockProfileInternal(nint size, Action<profile
             var bp = b.bp();
             var evalᴛ1 = b.stk();
             var r = new profilerecord.BlockProfileRecord(
-                Count: (int64)bp.count,
+                Count: trunc<int64>(bp.count),
                 Cycles: bp.cycles,
                 Stack: evalᴛ1
             );
@@ -1069,7 +1070,7 @@ internal static (nint n, bool ok) mutexProfileInternal(nint size, Action<profile
             var bp = b.bp();
             var evalᴛ1 = b.stk();
             var r = new profilerecord.BlockProfileRecord(
-                Count: (int64)bp.count,
+                Count: trunc<int64>(bp.count),
                 Cycles: bp.cycles,
                 Stack: evalᴛ1
             );

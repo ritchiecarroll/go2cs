@@ -118,6 +118,7 @@ public static partial class sdk_package
     // item of the project guarantees.
 
     // <ImportInitializers>
+    [GoInit] internal static void initᴛᴛimportꓸPromotedMethodNamedLikeStructꓸnoop() => builtin.initPackage(typeof(go.PromotedMethodNamedLikeStruct.noop_package));
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
     // </ImportInitializers>
 }

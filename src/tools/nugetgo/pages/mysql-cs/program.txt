@@ -1,0 +1,17 @@
+using go;
+using go.database;
+using go.github.com.go_sql_driver;
+using static go.builtin;
+using mysql = go.github.com.go_sql_driver.mysql_package;
+using sql = go.database.sql_package;
+
+var (config, err) = mysql.ParseDSN("ann:secret@tcp(127.0.0.1:3306)/books?parseTime=true");
+if (err != null) throw new Exception(err.Error());
+Console.WriteLine($"{config.Value.User} at {config.Value.Addr}, database {config.Value.DBName}");
+
+(var connector, err) = mysql.NewConnector(config);
+var db = sql.OpenDB(connector);
+
+var version = Ꮡ<@string>("");
+err = db.QueryRow("select version()").Scan(version);
+Console.WriteLine(err == null ? version.Value : err.Error());

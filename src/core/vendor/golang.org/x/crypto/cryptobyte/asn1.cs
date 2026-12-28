@@ -71,7 +71,7 @@ internal static void AddASN1BigInt⁔(/*this*/ ж<Builder> Ꮡb, ж<big.Int> n) 
     }
 
     Ꮡb.AddASN1(asn1.INTEGER, [GoFunc("(*Builder).AddASN1BigInt.func1")] (ж<Builder> c) => {
-        if (n.Value.Sign() < 0) {
+        if (n.Sign() < 0) {
             // A negative number has to be converted to two's-complement form. So we
             // invert and subtract 1. If the most-significant-bit isn't set then
             // we'll need to pad the beginning with 0xff in order to keep the number
@@ -86,10 +86,10 @@ internal static void AddASN1BigInt⁔(/*this*/ ж<Builder> Ꮡb, ж<big.Int> n) 
                 c.add(0xff);
             }
             c.add(bytes.ꓸꓸꓸ);
-        } else if (n.Value.Sign() == 0) {
+        } else if (n.Sign() == 0) {
             c.add(0);
         } else {
-            var bytes = n.Value.Bytes();
+            var bytes = n.Bytes();
             if ((byte)(bytes[0] & 0x80) != 0) {
                 c.add(0);
             }

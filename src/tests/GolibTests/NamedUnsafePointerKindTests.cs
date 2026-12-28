@@ -191,20 +191,32 @@ public unsafe class NamedUnsafePointerKindTests
     // The callee of a call whose pointer fields are followed: it answers WithP's word at its Go offset.
     private static nuint ReadWord(int state, ReadOnlySpan<nuint> args) => Unsafe.ReadUnaligned<nuint>((byte*)args[0] + 8);
 
+    // The int that WithP's word points to, which it also sets.
+    private static nuint ReadPointee(int state, ReadOnlySpan<nuint> args)
+    {
+        nint* pointee = *(nint**)((byte*)args[0] + 8);
+        nint value = *pointee;
+        *pointee = value + 1;
+        return (nuint)value;
+    }
+
     [TestMethod]
-    public void TheDeepFormCrossesANilOneAsZeroAndRefusesANonNilOneByName()
+    public void TheDeepFormCrossesANilOneAsZeroAndANonNilOneAsItsPointeesAddress()
     {
         ref WithP record = ref heap(new WithP(), out ж<WithP> box);
         record.N = 3;
 
         nuint token = (nuint)(uintptr)box;
         Assert.IsTrue(ManagedPointerTokens.IsTaggedToken(token), "the fixture must reach the funnel as a token");
-        Assert.AreEqual((nuint)0, NativeStructMarshal.CallDeep<int, nuint>([token], 0, &ReadWord), "a nil P holds no pointer to refuse");
+        Assert.AreEqual((nuint)0, NativeStructMarshal.CallDeep<int, nuint>([token], 0, &ReadWord), "a nil P is 0");
 
-        record.Word = new P(@unsafe.Pointer.FromBox(Ꮡ(1)));
+        ж<nint> pointee = Ꮡ((nint)41);
+        P word = new(@unsafe.Pointer.FromBox(pointee));
+        record.Word = word;
 
-        PanicException refusal = Assert.ThrowsException<PanicException>(() => NativeStructMarshal.CallDeep<int, nuint>([token], 0, &ReadWord));
-        StringAssert.Contains(refusal.Message, "unsafe.Pointer in field Word");
+        Assert.AreEqual((nuint)41, NativeStructMarshal.CallDeep<int, nuint>([token], 0, &ReadPointee));
+        Assert.AreEqual((nint)42, pointee.Value, "the callee's store reaches the variable");
+        Assert.AreEqual(word, record.Word, "the field keeps its pointer");
     }
 
     [TestMethod]

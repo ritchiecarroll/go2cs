@@ -33,13 +33,6 @@ public static ArrayMarshaler Values<T>(slice<T> values)
     return ((objectValues<T, ж<T>>)values);
 }
 
-partial interface objectValues_P<T> /*dyn*/ :
-    Marshaler
-{
-    //  Type constraints: *T
-    // Derived operators: none
-}
-
 partial struct objectValues<T, P> /*[]T*/;
 
 internal static error MarshalArray⁔<T, P>(/*this*/ objectValues<T, P> os, ж<Encoder> enc) {
@@ -74,13 +67,6 @@ internal static any Any⁔<T, P>(/*this*/ objectValues<T, P> os, nint i) {
 
 internal static Marshaler FirstMarshaler⁔<T, P>(/*this*/ objectValues<T, P> os) {
     return ((any)(os.First()).OrTypedNilOf())?._<Marshaler>();
-}
-
-public partial interface Inspect_P<T> /*dyn*/ :
-    Marshaler
-{
-    //  Type constraints: *T
-    // Derived operators: none
 }
 
 public static (Marshaler first, Marshaler last, Marshaler nilM, any anyV) Inspect<T>(slice<T> values)

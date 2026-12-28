@@ -339,6 +339,8 @@ func main() {
 		v.S += "d"
 		return fmt.Sprint(v, *p)
 	})
+
+	capacities()
 }
 
 type threeWords struct{ data, len, cap uintptr }

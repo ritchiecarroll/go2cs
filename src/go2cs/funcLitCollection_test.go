@@ -144,6 +144,8 @@ func TestAttributedLiteralOpensCollectionReadsTheFirstBracket(t *testing.T) {
 		{`d, k(")", a[0]), [GoFunc("f.func1")] () => 1]`, true},
 		{`((Func<nint>)([GoWrapper("T.M")] () => 1)), [GoFunc("f.func1")] () => 1]`, true},
 		{`((Func<nint>)([GoWrapper("T.M")] () => 1)), d]`, false},
+		{`[GoWrapper("T.M-fm")] () => tʗ1.M(), d]`, true},
+		{`d, [GoWrapper("T.M-fm")] () => tʗ1.M()]`, true},
 		{`d, ((Func<nint>)([GoWrapper("T.M")] () => 1)), [GoFunc("f.func1")] () => 1]`, false},
 		{`k(a[0]), values[0], [GoFunc("f.func1")] () => 1]`, false},
 		{`values[0], [GoFunc("f.func1")] () => 1]`, false},

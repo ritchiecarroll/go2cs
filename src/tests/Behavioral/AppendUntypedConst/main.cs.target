@@ -289,7 +289,7 @@ internal static void appendFuncLiterals(params ꓸꓸꓸstring namesʗp) {
     var failedʗ2 = failed;
     ss = append(ss, (Func<@string, (Func<@string>, error)>)([GoFunc("appendFuncLiterals.func15")] (@string name) => {
         var recvʗ1 = new done(name);
-        return (() => recvʗ1.String(), failedʗ2);
+        return ([GoWrapper("done.String-fm")] () => recvʗ1.String(), failedʗ2);
     }));
 
     foreach (var (_, setup) in range<Func<@string, (Func<@string>, error)>>(ss)) {

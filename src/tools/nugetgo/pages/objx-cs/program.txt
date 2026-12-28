@@ -1,0 +1,7 @@
+using go.github.com.stretchr;
+using objx = go.github.com.stretchr.objx_package;
+
+var (m, err) = objx.FromJSON("""{"name": "Ann", "address": {"city": "Oslo"}}""");
+if (err != null) throw new Exception(err.Error());
+Console.WriteLine(m.Get("address.city").Value.Str());
+Console.WriteLine(m.Get("address.street").Value.Str("unknown"));

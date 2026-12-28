@@ -190,7 +190,7 @@ Compiling is not the same as running correctly, which is what Phase 4 is for.
      c2591d5b95, read from the Phase 4 progress header of docs/ValidatedTestPackages.md, which carries
      the current figures. -->
 
-## <a id="the-next-two-releases"></a>1.26.12.2, and the release after it {#the-next-two-releases}
+## <a id="the-next-two-releases"></a>1.26.12.2, and the release after it
 <!-- 2026-11-23 .5 docs pass (P1), at master 97cca467a2: rewritten from "The next two releases" (see the provenance
      block at the top). The old section planned 1.26.11.1 and listed the release after it; the 2026-11-14 owner
      rulings it cited are in the 2026-11-15 block above. -->
@@ -410,18 +410,24 @@ and the standard library's async twins add to the size; the plan to close that g
 [the next subsection](#closing-the-native-aot-size-gap).
 A build, `dotnet run` and a publish without Native AOT are not affected.
 
-### <a id="closing-the-native-aot-size-gap"></a>Closing the Native AOT size gap from M:N twins {#closing-the-native-aot-size-gap}
+### <a id="closing-the-native-aot-size-gap"></a>Closing the Native AOT size gap from M:N twins
 
 The converted standard library carries [async twins](AsyncTwins.md): copies of its functions that the M:N scheduler
 runs. A Native AOT publish compiles them even for a program that never opts in to M:N, so its executable is larger
-([Known issues](KnownIssues.md#native-aot-async-twins-size)). The fix is planned next, in two parts.
+([Known issues](KnownIssues.md#native-aot-async-twins-size)). The fix has three parts.
 
-- **Trimmable `go.*` packages.** Each package marks itself as trimmable, and the twins move out of the class the
-  packages' extension host reads by reflection, so a publish drops the code a program never reaches, twins included.
-  Marking alone is not enough: under a full trim that reflection still keeps most of the twins. The mark has to be on
-  each package: a setting in the program that references the packages is not honored. This is also how the same work
-  reaches its other goal, a faster Native AOT publish, since the compiler then compiles only the code the program
-  reaches.
+- **Trimmable `go.*` packages: comes with the release after 1.26.12.2.** golib and each `go.*` package mark themselves
+  as trimmable, so the default publish drops code of theirs that a program never reaches. The README walkthrough's
+  program becomes about a fifth smaller with Native AOT and publishes faster
+  ([what a trimmed publish removes](Tuning.md#what-a-trimmed-publish-removes)).
+  <!-- 2026-12-27 (i9 seat claude/i9-trimmable-packages). This bullet said that a setting in the referencing program is
+       not honored. That is true of the SDK's TrimmableAssembly list under Native AOT, not of the TrimMode metadata on a
+       reference, which both compilers honor (docs/phase4/DATA-trim-modes.md). -->
+- **A shorter list of what golib keeps.** golib finds Go methods by reflection, so a trimmed publish still keeps every
+  function of each package class the program uses, the twins among them. The next step keeps only what that lookup can
+  need.
+  <!-- docs/phase4/DESIGN-go-method-list.md (i9, 2026-12-27), under review: at most 13 to 14 MB of a trimmed program and
+       21 to 23 MB of a native one on win-x64. -->
 - **A stub in place of each twin, for a program that does not opt in.** This smaller step can come first. When the
   packages are packed, a list of their twins is written with them. For a program that does not opt in to M:N, the
   Native AOT compiler replaces the body of each twin on that list with a stub of a few bytes, so the program carries
@@ -458,7 +464,7 @@ runs. A Native AOT publish compiles them even for a program that never opts in t
 ## Platforms
 
 **In short.** go2cs is validated on x64 Windows, on Linux, x64 and Arm64, and on macOS, Intel and Apple
-silicon. Other platforms are not supported yet.
+silicon. Windows on Arm64 works and is not validated yet. Other platforms are not supported yet.
 
 **Windows and Linux.** The converter runs on both, and the standard library is multi-target on disk:
 platform-shared files sit flat, and a package whose Go source varies by platform keeps one folder per target.
@@ -482,8 +488,12 @@ chips used the `darwin/amd64` build
 without a macOS reading. The compile is checked daily in CI on macOS arm64 and x64 runners
 ([`CIMatrix.md`](CIMatrix.md)).
 
-**Other platforms.** A build for a platform the packages do not ship is refused, or, on `win-arm64`, warned
-about ([Known issues](KnownIssues.md#platforms-the-packages-do-not-ship)).
+**Windows on Arm64.** The converter runs there natively, and converted programs run with the `win-x64` build of the packages
+([what works and what does not](Limitations.md#platforms-and-toolchain)). Next is the validation: Go's own library tests on a
+Windows Arm64 machine, as on the other platforms.
+
+**Other platforms.** A build for any other platform that the packages do not ship is refused
+([Known issues](KnownIssues.md#platforms-the-packages-do-not-ship)).
 
 ## Real-world Go modules
 
@@ -783,9 +793,7 @@ issue on GitHub, where the work on it is followed. The order inside a group is n
 - [#75](https://github.com/ritchiecarroll/go2cs/issues/75): Statement evaluation order: a variable read beside a call that changes it has its old value ([entry](KnownIssues.md#operand-order-limits))
 - [#76](https://github.com/ritchiecarroll/go2cs/issues/76): Variables have other values than in Go after an assignment that panicked and was recovered ([entry](KnownIssues.md#a-multiple-assignment-that-panics-can-leave-other-values-than-in-go))
 - [#77](https://github.com/ritchiecarroll/go2cs/issues/77): recover() stops a panic it should not, or returns nil when it should stop it ([entry](KnownIssues.md#a-recover-in-a-literal-passed-to-a-deferred-literal-can-stop-the-panic))
-- [#78](https://github.com/ritchiecarroll/go2cs/issues/78): runtime.Caller names the enclosing function inside a range-over-func loop with a defer ([entry](KnownIssues.md#inside-a-range-over-func-loop-kept-as-a-foreach-runtimecaller-names-the-enclosing-function))
 - [#79](https://github.com/ritchiecarroll/go2cs/issues/79): Anonymous structs of two packages are two types to reflect and type assertions ([entry](KnownIssues.md#the-same-anonymous-struct-written-in-two-functions-compares-unequal-in-an-interface))
-- [#80](https://github.com/ritchiecarroll/go2cs/issues/80): A generic function that takes a \[\]\*T as \[\]N does not see writes to the slice during the call ([entry](KnownIssues.md#a-generic-callee-can-miss-a-write-made-to-a-widened-slice-during-the-call))
 - [#81](https://github.com/ritchiecarroll/go2cs/issues/81): reflect2.TypeByName returns nil for every type ([entry](KnownIssues.md#go-toml-json-iterator-and-reflect2-stop-with-a-named-refusal))
 - [#82](https://github.com/ritchiecarroll/go2cs/issues/82): reflect.Value.UnsafeAddr is not equal to uintptr(unsafe.Pointer(&x)) ([entry](KnownIssues.md#reflect-unsafeaddr-is-another-number-than-the-uintptr-of-the-pointer))
 - [#83](https://github.com/ritchiecarroll/go2cs/issues/83): A type assertion misses a method that another package's struct also has from an embedded interface ([entry](KnownIssues.md#an-assertion-misses-a-method-beside-another-packages-struct-that-has-it-from-an-interface))
@@ -800,7 +808,7 @@ issue on GitHub, where the work on it is followed. The order inside a group is n
 - [#99](https://github.com/ritchiecarroll/go2cs/issues/99): etcd's server stops at its start: unsafe.Slice: length 10737418240 exceeds the maximum slice length ([entry](KnownIssues.md#mapping-over-2-gb))
 - [#100](https://github.com/ritchiecarroll/go2cs/issues/100): x/sys/unix Getsockname, Accept and Recvfrom panic on Linux: "field RawSockaddr.Data is a Go array held inline" ([entry](KnownIssues.md#on-linux-reading-a-socket-address-through-golang-org-x-sys-panics))
 - [#101](https://github.com/ritchiecarroll/go2cs/issues/101): Pointer arithmetic from an array to the next field, or over a matrix, panics (unsafe.Add, unsafe.Slice) ([entry](KnownIssues.md#a-pointer-moved-from-an-array-to-the-field-beside-it-cannot-be-read-or-written))
-- [#102](https://github.com/ritchiecarroll/go2cs/issues/102): An array pointer over bytes or C memory cannot be read: "has no array\<T\> to dereference" ([entry](KnownIssues.md#a-pointer-to-an-array-over-the-bytes-of-another-value-is-refused))
+- [#102](https://github.com/ritchiecarroll/go2cs/issues/102): A large array pointer over a slice of another type, kept in a variable, cannot be sliced: "slice bounds out of range" ([entry](KnownIssues.md#a-large-array-pointer-over-a-slice-of-another-type-kept-in-a-variable-cannot-be-sliced))
 - [#103](https://github.com/ritchiecarroll/go2cs/issues/103): A \[\]\*A read as \[\]\*B, or a map as another map type, through unsafe.Pointer panics ([entry](KnownIssues.md#a-slice-of-pointers-or-a-map-read-as-one-of-another-type-is-refused))
 - [#104](https://github.com/ritchiecarroll/go2cs/issues/104): \[N\]T as a type argument loses its length: panics "has no length in C#" and "the length of \[?\]int is not known" ([entry](KnownIssues.md#the-zero-value-of-a-type-parameter-whose-type-argument-is-an-array))
 - [#105](https://github.com/ritchiecarroll/go2cs/issues/105): A package variable whose initializer starts a goroutine and waits for it hangs ([entry](KnownIssues.md#package-initialization-outside-the-standard-library))
@@ -810,21 +818,16 @@ issue on GitHub, where the work on it is followed. The order inside a group is n
 
 **The conversion refuses it, or the C# does not build**
 
-- [#140](https://github.com/ritchiecarroll/go2cs/issues/140): NETSDK1004 or MSB4018 on Linux and macOS: a C# project that references a local go2cs conversion ([entry](KnownIssues.md#a-c-project-that-references-a-local-conversion-can-build-the-standard-library-twice))
-- [#141](https://github.com/ritchiecarroll/go2cs/issues/141): GO2CS2025: a constraint with a func type beside a method or another type is refused ([entry](KnownIssues.md#func-type-parameter-refused))
 - [#142](https://github.com/ritchiecarroll/go2cs/issues/142): GO2CS2013: pointer-method constraints (\[T any, PT interface{ \*T; M() }\]) are refused in a few uses (antlr4-go, atlas) ([entry](KnownIssues.md#three-uses-of-the-pointer-method-constraint-idiom-are-refused))
 - [#143](https://github.com/ritchiecarroll/go2cs/issues/143): CS0315 / CS0311 / CS0535: time.Duration and other packages' value types as type arguments under a method constraint ([entry](KnownIssues.md#a-few-calls-that-give-another-packages-generic-a-value-type-do-not-build))
 - [#144](https://github.com/ritchiecarroll/go2cs/issues/144): CS0695 / CS0246: a generic struct under a generic constraint whose methods do not use its type parameter ([entry](KnownIssues.md#a-generic-struct-used-for-a-constraint-whose-methods-leave-out-its-type-parameter-may-not-build))
 - [#145](https://github.com/ritchiecarroll/go2cs/issues/145): CS1003 / CS0030: T{X: 5}, and conversions of a type parameter over a struct to an unnamed struct or one with an array ([entry](KnownIssues.md#a-struct-literal-or-conversion-of-a-type-parameter-does-not-build))
 - [#146](https://github.com/ritchiecarroll/go2cs/issues/146): Anonymous structs and local types in generic functions do not build (CS0246, CS0234, CS0029) ([entry](KnownIssues.md#a-few-generic-shapes-declared-inside-a-function-do-not-build))
 - [#147](https://github.com/ritchiecarroll/go2cs/issues/147): CS0246 / CS0266: returning a value as a generic interface from a generic function ([entry](KnownIssues.md#a-few-values-returned-as-a-generic-interface-in-a-generic-function-do-not-build))
-- [#148](https://github.com/ritchiecarroll/go2cs/issues/148): Methods promoted through another package's unexported embed do not build or are refused (GO2CS2016, GO2CS2026, GO2CS0003, CS1061) ([entry](KnownIssues.md#another-packages-unexported-interface-method-met-through-an-embedded-struct-is-refused))
+- [#148](https://github.com/ritchiecarroll/go2cs/issues/148): A few conversions to another package's interface with an unexported method are refused (GO2CS2016), and some assertions to one miss ([entry](KnownIssues.md#another-packages-unexported-interface-method-met-through-an-embedded-struct-is-refused))
 - [#149](https://github.com/ritchiecarroll/go2cs/issues/149): GO2CS2021: a struct that reaches itself through a generic type is refused ([entry](KnownIssues.md#struct-load-cycle-refused))
-- [#150](https://github.com/ritchiecarroll/go2cs/issues/150): GO2CS2022: a generic named pointer type (type G\[T any\] \*T) is refused ([entry](KnownIssues.md#generic-named-pointer-refused))
 - [#151](https://github.com/ritchiecarroll/go2cs/issues/151): GO2CS2024: a generic type defined over a named interface is refused, and reflect names the interface ([entry](KnownIssues.md#generic-defined-interface-refused))
 - [#152](https://github.com/ritchiecarroll/go2cs/issues/152): CS0121 / CS0019 / CS0314: constraints that mix a method with cmp.Ordered, \*T or comparable ([entry](KnownIssues.md#constraints-that-mix-methods-with-types-can-fail-to-build))
-- [#153](https://github.com/ritchiecarroll/go2cs/issues/153): CS1503 / CS0030: \[4\]byte(t) and T(a) for a type parameter T ~\[4\]byte ([entry](KnownIssues.md#a-conversion-between-a-type-parameter-and-its-array-type-does-not-build))
-- [#154](https://github.com/ritchiecarroll/go2cs/issues/154): CS0527: a constraint that is an array type with no tilde, interface{ \[4\]byte } ([entry](KnownIssues.md#a-constraint-that-is-an-array-type-with-no-tilde-does-not-build))
 - [#155](https://github.com/ritchiecarroll/go2cs/issues/155): Modules that do not convert or build yet: the MCP go-sdk, goccy/go-json, golang-set v2, bun ([entry](KnownIssues.md#some-widely-used-modules-do-not-convert-yet))
 - [#156](https://github.com/ritchiecarroll/go2cs/issues/156): Three shapes of sigs.k8s.io/controller-runtime do not build (CS0103, CS1929, CS0234) ([entry](KnownIssues.md#three-shapes-that-controller-runtime-uses-do-not-build))
 - [#157](https://github.com/ritchiecarroll/go2cs/issues/157): CS1503 'method group': Wrap(Create) for func Wrap\[B Backend\](f func(n string) B), with a pointer (restic) ([entry](KnownIssues.md#a-generic-function-given-a-func-that-returns-its-type-parameter-may-not-build-at-a-pointer))

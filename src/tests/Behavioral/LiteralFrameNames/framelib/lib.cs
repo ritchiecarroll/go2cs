@@ -28,9 +28,9 @@ internal static partial @string Name⁔(/*this*/ gauge g) {
     return f();
 }
 
-public static @string CounterName() { return (Ꮡ(new counter())).Name(); }
+public static partial @string CounterName() { return (Ꮡ(new counter())).Name(); }
 
-public static @string GaugeName() { return new gauge().Name(); }
+public static partial @string GaugeName() { return new gauge().Name(); }
 
 internal static partial @string here() {
     var (pc, _, _, _) = runtime.Caller(1);

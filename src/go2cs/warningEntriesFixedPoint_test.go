@@ -9,6 +9,7 @@
 package main
 
 import (
+	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -92,33 +93,47 @@ func TestBehavioralWarningEntriesAreEveryTargetsFixedPoint(t *testing.T) {
 	}
 }
 
-// copyWarningEntriesProject copies what a conversion of a behavioral project reads, its Go sources, go.mod and go.sum,
-// and its committed .editorconfig, into dir.
+// copyWarningEntriesProject copies what a conversion of a behavioral project reads, its Go sources, go.mod and go.sum, and
+// its committed .editorconfig, into dir, with the packages below it that it imports: of those the package_info.cs too.
 func copyWarningEntriesProject(t *testing.T, project, dir string) {
 	t.Helper()
 
-	entries, err := os.ReadDir(project)
+	err := filepath.WalkDir(project, func(path string, entry fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+
+		name := entry.Name()
+		relative, err := filepath.Rel(project, path)
+
+		if err != nil {
+			return err
+		}
+
+		if entry.IsDir() {
+			if name == "bin" || name == "obj" || name == "Generated" {
+				return filepath.SkipDir
+			}
+
+			return os.MkdirAll(filepath.Join(dir, relative), 0o755)
+		}
+
+		if !(strings.HasSuffix(name, ".go") || name == "go.mod" || name == "go.sum" || name == ".editorconfig" ||
+			name == "package_info.cs" && filepath.Dir(relative) != ".") {
+			return nil
+		}
+
+		content, err := os.ReadFile(path)
+
+		if err != nil {
+			return err
+		}
+
+		return os.WriteFile(filepath.Join(dir, relative), content, 0o644)
+	})
 
 	if err != nil {
 		t.Fatal(err)
-	}
-
-	for _, entry := range entries {
-		name := entry.Name()
-
-		if entry.IsDir() || !(strings.HasSuffix(name, ".go") || name == "go.mod" || name == "go.sum" || name == ".editorconfig") {
-			continue
-		}
-
-		content, err := os.ReadFile(filepath.Join(project, name))
-
-		if err != nil {
-			t.Fatal(err)
-		}
-
-		if err := os.WriteFile(filepath.Join(dir, name), content, 0o644); err != nil {
-			t.Fatal(err)
-		}
 	}
 }
 

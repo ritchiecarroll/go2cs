@@ -244,7 +244,7 @@ func main() {
 	output := readGenerated(t, filepath.Join(options.go2csPath, "src", "example.com", "methodfunctype", "main.cs"))
 
 	// The method-value and function locals keep the unnamed type Go gives them.
-	for _, local := range []string{"var tg = () => cʗ1.Get();", "var sv = seven;"} {
+	for _, local := range []string{`var tg = [GoWrapper("counter.Get-fm")] () => cʗ1.Get();`, "var sv = seven;"} {
 		if !strings.Contains(output, local) {
 			t.Errorf("expected the local typed structurally (%q):\n%s", local, output)
 		}

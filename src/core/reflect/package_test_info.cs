@@ -460,7 +460,7 @@ public static partial class reflect_test_package
     internal partial struct typeᴛ32_x {}
     internal partial struct typeᴛ34_x {}
     internal partial struct unexp {}
-    [GoLocalName("Loopy")] public partial interface Loopyᴅ {}
+    [GoLocalName("Loopy", Stored = typeof(object))] public partial interface Loopyᴅ {}
     public partial interface Tinter {}
     public partial interface Δtypeᴛ35 {}
     public partial struct A {}

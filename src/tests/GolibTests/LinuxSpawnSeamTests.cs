@@ -94,20 +94,6 @@ public class LinuxSpawnSeamTests
         Assert.AreEqual((nint)0, status.ExitStatus(), "/bin/true must exit 0");
     }
 
-    // §3.3: the honest wall must answer in GO'S OWN ERROR CURRENCY, not merely with a name. The
-    // design already said so — "returns ENOTSUP naming the field ... never a silent drop (reach
-    // Go's own gate, fail Go's own way)" — and the implementation drifted to a bare
-    // errors.New(message), which names the field but carries no kind.
-    //
-    // The kind is load-bearing, not cosmetic. Go's own skip guards call
-    // testenv.SyscallIsNotSupported, which accepts an Errno of EPERM/EROFS/EINVAL,
-    // fs.ErrPermission, or errors.ErrUnsupported — and nothing else. A kindless refusal satisfies
-    // none of them, so on an unprivileged host EIGHT tests in Go's syscall suite that Go SKIPS (it
-    // attempts the operation, the kernel answers EPERM, the guard fires) instead FAIL against the
-    // converted corpus. The sibling hand-own syscall_linux_impl.cs already fixed this exact shape
-    // for runtime_doAllThreadsSyscall, recording the same reasoning: a throwing stub "turned that
-    // skip into an infrastructure-error", and ENOTSUP restored it.
-    //
     // A CHILD THE HOST MOVES KEEPS A PWD NAMING WHERE IT STARTS (seat #8 (b); cfile's TestIssue59563).
     // os/exec sets PWD to cmd.Dir, and the test host's childDirectoryComposer moves a toolchain child that
     // starts in the staged ancestry to the real GOROOT directory. Where the staged directory is a link to
@@ -160,51 +146,77 @@ public class LinuxSpawnSeamTests
         }
     }
 
-    // Asserting the KIND and the NAME, never the rendered message — this file's established idiom.
+    // A FIELD posix_spawn HAS NO ACTION FOR IS CARRIED OUT, NOT REFUSED. Cloneflags was one of the fields
+    // the seam answered with ENOTSUP; now the child is made as Go makes it (exec_child_linux_impl.cs). The
+    // child here reads the name of its own user namespace, which differs from the parent's only if the flag
+    // reached the kernel. A machine may forbid user namespaces: then the kernel's own errno must come back.
+    // The other fields are measured against Go by the behavioral test ChildProcessAttributes.
     [TestMethod]
-    public void UnsupportedSysProcAttrFieldAnswersErrUnsupported()
+    public void ACloneFlagReachesTheKernel()
     {
         if (!RuntimeInformation.IsOSPlatform(OSPlatform.Linux))
         {
-            Assert.Inconclusive("the posix_spawn seam is the linux flavor");
+            Assert.Inconclusive("Cloneflags is a field of Linux");
             return;
         }
 
-        // Cloneflags is outside the mapped set, so the seam must refuse before it ever spawns.
-        // /bin/true exists and would otherwise succeed — the refusal itself is under test.
-        var sys = new go.syscall_package.SysProcAttr
+        const string own = "/proc/self/ns/user";
+        var fds = new slice<nint>(new nint[2]);
+        error perr = syscall.Pipe2(fds, (nint)syscall.O_CLOEXEC);
+        Assert.IsNull(perr, $"pipe: {perr}");
+        bool writeEndOpen = true;
+
+        try
         {
-            Cloneflags = (uintptr)go.syscall_package.CLONE_NEWUSER,
-        };
+            var sys = new go.syscall_package.SysProcAttr
+            {
+                Cloneflags = (uintptr)go.syscall_package.CLONE_NEWUSER,
+            };
 
-        var attr = new go.syscall_package.ProcAttr
+            var attr = new go.syscall_package.ProcAttr
+            {
+                Files = new slice<uintptr>(new uintptr[] { 0, (uintptr)fds[1], 2 }),
+                Sys = new StandardBox<go.syscall_package.SysProcAttr>(sys),
+            };
+
+            var (pid, _, err) = syscall.StartProcess(
+                "/usr/bin/readlink"u8,
+                new slice<@string>(new @string[] { "readlink"u8, own }),
+                new StandardBox<go.syscall_package.ProcAttr>(attr));
+
+            if (err != null)
+            {
+                Assert.AreEqual((nint)0, pid, "a start that failed must not report a pid");
+                Assert.IsFalse(errors.Is(err, errors.ErrUnsupported), $"Cloneflags must not be refused as unsupported; got: {err.Error()}");
+                Assert.Inconclusive($"this machine allows no user namespace: {err.Error()}");
+                return;
+            }
+
+            syscall.Close(fds[1]);
+            writeEndOpen = false;
+
+            var buffer = new slice<byte>(new byte[256]);
+            var (n, rerr) = syscall.Read(fds[0], buffer);
+            Assert.IsNull(rerr, $"read: {rerr}");
+
+            ref var status = ref heap(new go.syscall_package.WaitStatus(), out var Ꮡstatus);
+            var (waited, werr) = syscall.Wait4(pid, Ꮡstatus, 0, nil);
+            Assert.IsNull(werr, $"Wait4 failed: {werr}");
+            Assert.AreEqual(pid, waited, "Wait4 returned a different pid");
+            Assert.AreEqual((nint)0, status.ExitStatus(), "readlink must exit 0");
+
+            string childs = System.Text.Encoding.UTF8.GetString(buffer.ToArray(), 0, (int)n).Trim();
+            string parents = new System.IO.FileInfo(own).LinkTarget!;
+            StringAssert.StartsWith(childs, "user:[", "the child did not name its user namespace");
+            Assert.AreNotEqual(parents, childs, "the child is in the parent's user namespace: the flag was dropped");
+        }
+        finally
         {
-            Files = new slice<uintptr>(new uintptr[] { 0, 1, 2 }),
-            Sys = new StandardBox<go.syscall_package.SysProcAttr>(sys),
-        };
+            syscall.Close(fds[0]);
 
-        var (pid, _, err) = syscall.StartProcess(
-            "/bin/true"u8,
-            new slice<@string>(new @string[] { "/bin/true"u8 }),
-            new StandardBox<go.syscall_package.ProcAttr>(attr));
-
-        Assert.AreEqual((nint)0, pid, "a refused spawn must not report a pid");
-        Assert.IsNotNull(err, "an unmapped SysProcAttr field must be refused, never silently dropped");
-
-        // THE GATE: Go's own predicate must accept this error. errors.Is walks the chain and
-        // consults Errno.Is, which maps ENOTSUP/ENOSYS/EOPNOTSUPP onto errors.ErrUnsupported.
-        // err.Error(), not err: interpolating the error INTERFACE renders the box address
-        // ("Got: 0x716590d03af0" in this witness's own first red run), which tells a reader
-        // nothing about why the gate failed.
-        Assert.IsTrue(errors.Is(err, errors.ErrUnsupported),
-            "the seam's refusal must satisfy errors.Is(err, errors.ErrUnsupported) — that is what "
-          + $"testenv.SyscallIsNotSupported tests, and eight syscall-suite skips ride on it. "
-          + $"Got: {err.Error()}");
-
-        // The design's other half: the wall stays NAMED. A kind without a name would trade one
-        // regression for another.
-        StringAssert.Contains(err.Error().ToString(), "Cloneflags",
-            "the refusal must still name the field it could not express");
+            if (writeEndOpen)
+                syscall.Close(fds[1]);
+        }
     }
 
     // ---- SysProcAttr.Foreground through the seam (Q15 half 2, 2026-09-04) ----
@@ -471,6 +483,125 @@ public class LinuxSpawnSeamTests
 
     // Spawns `printenv PWD` through the converted surface in dir, with PWD as its only environment entry, and
     // answers what it printed.
+    // The start of a child of a program that ignores a signal this process has a handler for, where the system grants no
+    // executable memory for the list of calls (exec_child_linux_impl.cs): posix_spawn starts it, while this process ignores the
+    // signal too. The child starts with it ignored, and the handler is back afterwards.
+    [TestMethod]
+    public void ASpawnedChildInheritsASignalOnlyTheProgramIgnores()
+    {
+        if (!RuntimeInformation.IsOSPlatform(OSPlatform.Linux))
+        {
+            Assert.Inconclusive("the posix_spawn seam is the linux flavor");
+            return;
+        }
+
+        const int SIGUSR2 = 12;
+        const ulong bit = 1UL << (SIGUSR2 - 1);
+        using PosixSignalRegistration handler = PosixSignalRegistration.Create((PosixSignal)SIGUSR2, static context => context.Cancel = true);
+        Assert.AreNotEqual(0UL, SignalSet("SigCgt", System.IO.File.ReadAllText("/proc/self/status")) & bit, "the handler is not installed");
+
+        var fds = new slice<nint>(new nint[2]);
+        error perr = syscall.Pipe2(fds, (nint)syscall.O_CLOEXEC);
+        Assert.IsNull(perr, $"pipe: {perr}");
+        object?[] arguments =
+        [
+            (@string)"/bin/cat", new slice<@string>(new @string[] { "cat"u8, "/proc/self/status"u8 }),
+            new go.syscall_package.ProcAttr { Files = new slice<uintptr>(new uintptr[] { 0, (uintptr)fds[1], 2 }) },
+            new go.syscall_package.SysProcAttr(), 0UL, bit
+        ];
+
+        System.Reflection.MethodInfo spawn = typeof(go.syscall_package).GetMethod("posixSpawnForkExec",
+            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!;
+        var (pid, err) = ((nint, error))spawn.Invoke(null, arguments)!;
+        syscall.Close(fds[1]);
+
+        string status = "";
+
+        try
+        {
+            Assert.IsNull(err, $"spawning cat failed: {err}");
+            var buffer = new slice<byte>(new byte[4096]);
+
+            while (syscall.Read(fds[0], buffer) is var (n, _) && n > 0)
+                status += System.Text.Encoding.UTF8.GetString(buffer.ToArray(), 0, (int)n);
+
+            ref var exit = ref heap(new go.syscall_package.WaitStatus(), out var Ꮡexit);
+            var (waited, werr) = syscall.Wait4(pid, Ꮡexit, 0, nil);
+            Assert.IsNull(werr, $"Wait4 failed: {werr}");
+            Assert.AreEqual(pid, waited, "Wait4 returned a different pid");
+        }
+        finally
+        {
+            syscall.Close(fds[0]);
+        }
+
+        Assert.AreEqual(bit, SignalSet("SigIgn", status) & bit, "the child must start with the signal ignored");
+        Assert.AreEqual(bit, SignalSet("SigCgt", System.IO.File.ReadAllText("/proc/self/status")) & bit, "the handler must be back");
+    }
+
+    // The same start from several goroutines at once: the first to end must not put the handler back before another's child
+    // exists, and whoever compares this process's signals with Go's meanwhile (childSignals) must not take the ignore of the
+    // moment for the program's.
+    [TestMethod]
+    public void StartsAtOnceDoNotDisturbASignalOnlyTheProgramIgnores()
+    {
+        if (!RuntimeInformation.IsOSPlatform(OSPlatform.Linux))
+        {
+            Assert.Inconclusive("the posix_spawn seam is the linux flavor");
+            return;
+        }
+
+        const int SIGUSR2 = 12;
+        const ulong bit = 1UL << (SIGUSR2 - 1);
+        using PosixSignalRegistration handler = PosixSignalRegistration.Create((PosixSignal)SIGUSR2, static context => context.Cancel = true);
+        System.Reflection.BindingFlags hidden = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static;
+        System.Reflection.MethodInfo spawn = typeof(go.syscall_package).GetMethod("posixSpawnForkExec", hidden)!;
+        System.Reflection.MethodInfo compare = typeof(go.syscall_package).GetMethod("childSignals", hidden)!;
+        // sh ends with 0 where the signal is ignored: SIGUSR2 is bit 11 of the set.
+        @string script = "while read name set; do [ $name = SigIgn: ] && exit $(( (0x$set >> 11 & 1) ^ 1 )); done < /proc/self/status"u8;
+        int notIgnored = 0, misread = 0, running = 4;
+
+        System.Threading.Thread[] starts = Array.ConvertAll(new int[running], _ => new System.Threading.Thread(() =>
+        {
+            for (int i = 0; i < 500; i++)
+            {
+                var (pid, err) = ((nint, error))spawn.Invoke(null,
+                [
+                    (@string)"/bin/sh", new slice<@string>(new @string[] { "sh"u8, "-c"u8, script }),
+                    new go.syscall_package.ProcAttr { Files = new slice<uintptr>(new uintptr[] { 0, 1, 2 }) },
+                    new go.syscall_package.SysProcAttr(), 0UL, bit
+                ])!;
+                ref var exit = ref heap(new go.syscall_package.WaitStatus(), out var Ꮡexit);
+
+                if (err is not null || syscall.Wait4(pid, Ꮡexit, 0, nil).Item1 != pid || exit.ExitStatus() != 0)
+                    System.Threading.Interlocked.Increment(ref notIgnored);
+            }
+
+            System.Threading.Interlocked.Decrement(ref running);
+        }));
+
+        Array.ForEach(starts, start => start.Start());
+
+        while (System.Threading.Volatile.Read(ref running) > 0)
+        {
+            var (_, onlyIgnoredHere, _) = ((uint64, uint64, uint64))compare.Invoke(null, null)!;
+
+            if ((onlyIgnoredHere & bit) != 0)
+                misread++;
+        }
+
+        Assert.AreEqual("0 and 0", $"{notIgnored} and {misread}", "children of 2,000 that started with the signal not ignored, and comparisons that took the ignore of a start for the process's own");
+        Assert.AreEqual(bit, SignalSet("SigCgt", System.IO.File.ReadAllText("/proc/self/status")) & bit, "the handler must be back");
+    }
+
+    // One of the signal sets of a /proc/PID/status text; a signal's bit is its number less one.
+    private static ulong SignalSet(string name, string status)
+    {
+        string line = Array.Find(status.Split('\n'), line => line.StartsWith(name + ":", StringComparison.Ordinal)) ?? "";
+        Assert.AreNotEqual("", line, $"no {name} in {status}");
+        return Convert.ToUInt64(line[(name.Length + 1)..].Trim(), 16);
+    }
+
     private static string ChildPwd(string printenv, string root, string dir, string pwd)
     {
         string output = System.IO.Path.Combine(root, "pwd-" + Guid.NewGuid().ToString("N"));

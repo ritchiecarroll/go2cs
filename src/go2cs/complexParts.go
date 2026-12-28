@@ -11,8 +11,11 @@ package main
 import (
 	"fmt"
 	"go/ast"
+	"go/constant"
 	"go/token"
 	"go/types"
+	"math"
+	"strings"
 )
 
 // constantComplexPart renders `real(c)` or `imag(c)` of an untyped constant that C# would take at the wrong width. golib
@@ -25,6 +28,10 @@ func (v *Visitor) constantComplexPart(name string, callExpr *ast.CallExpr) (stri
 	}
 
 	arg := callExpr.Args[0]
+
+	if folded := v.foldedConstPart(callExpr, isFloat32Type(v.info.TypeOf(callExpr))); folded != "" {
+		return folded, true
+	}
 
 	if !v.containsUntypedNamedConstRef(arg) && v.rendersAsComplex(arg) {
 		return "", false
@@ -43,6 +50,69 @@ func (v *Visitor) constantComplexPart(name string, callExpr *ast.CallExpr) (stri
 	}
 
 	return fmt.Sprintf("%s(%s)", name, castOf(complexName, operand)), true
+}
+
+// foldedComplexArgument renders an argument of complex(re, im) that is a constant expression whose C# form would give the
+// part another value than Go, and returns "" where the form Go wrote is right. go/types gives such an argument no type,
+// so the folds of the other float constants, which go by the type, do not take it. A name or a literal rounds once as it
+// stands, and so does a part of a named constant, `real(c)`. An integer expression is exact in C#, but two of them take
+// the float32 form of complex: one that float32 does not hold is cast to float64. Any other expression folds unless its
+// C# steps are known to give Go's value.
+func (v *Visitor) foldedComplexArgument(arg ast.Expr, isFloat32 bool) string {
+	operand := ast.Unparen(arg)
+
+	switch e := operand.(type) {
+	case *ast.BasicLit, *ast.Ident, *ast.SelectorExpr:
+		return ""
+	case *ast.CallExpr:
+		if v.isComplexPartOfName(e) {
+			return ""
+		}
+	}
+
+	tv := v.info.Types[operand]
+	basic, ok := tv.Type.(*types.Basic)
+
+	if !ok || tv.Value == nil || basic.Info()&types.IsUntyped == 0 || tv.Value.Kind() == constant.Complex {
+		return ""
+	}
+
+	value := roundedConstFloat(tv.Value, isFloat32)
+
+	if basic.Info()&types.IsInteger != 0 {
+		if isFloat32 || value == roundedConstFloat(tv.Value, true) {
+			return ""
+		}
+
+		return castOf("float64", v.convExpr(arg, nil))
+	}
+
+	stepped, ok := 0.0, false
+
+	if isLiteralConst(operand, true) {
+		stepped, ok = v.steppedLiteralValue(operand, isFloat32)
+	} else if !isFloat32 {
+		stepped, ok = v.steppedEmittedValue(operand)
+	}
+
+	if ok && math.Float64bits(stepped) == math.Float64bits(value) {
+		return ""
+	}
+
+	return fmt.Sprintf("/* %s */ %s%s", strings.TrimSpace(v.getPrintedNode(operand)), exactFloatText(tv.Value, "", isFloat32), realLiteralSuffix(isFloat32))
+}
+
+// isComplexPartOfName reports whether callExpr is `real(c)` or `imag(c)` of a named constant c.
+func (v *Visitor) isComplexPartOfName(callExpr *ast.CallExpr) bool {
+	name, ok := ast.Unparen(callExpr.Fun).(*ast.Ident)
+
+	if !ok || name.Name != "real" && name.Name != "imag" || len(callExpr.Args) != 1 {
+		return false
+	}
+
+	_, isBuiltin := v.info.Uses[name].(*types.Builtin)
+
+	return isBuiltin && v.isUntypedNamedConstRef(ast.Unparen(callExpr.Args[0]))
 }
 
 // rendersAsComplex reports whether a constant operand is written with an imaginary literal, a typed complex constant or a
