@@ -67,9 +67,9 @@ internal static void main() {
     fmt.Println(json.Unmarshal(slice<byte>(@"{""M"":[[9],[8,7,6]],""C"":[[{""A"":1}]]}"u8), Ꮡs), s.M.ΔSelect(static Δe1 => Δe1.ΔCopy()), s.C.ΔSelect(static Δe1 => Δe1.ΔCopy()));
 
     b.Reset();
-    ref var g = ref heap(new rec(), out var Ꮡg);
-    fmt.Println(gob.NewEncoder(new bytes_BufferжWriter(Ꮡb)).Encode(r.OrTypedNil()), gob.NewDecoder(new bytes_BufferжReader(Ꮡb)).Decode(Ꮡg), g == r.Value);
-    fmt.Println(reflect.DeepEqual(r.OrTypedNil(), Ꮡg), reflect.DeepEqual(r.OrTypedNil(), Ꮡs));
+    ref var o2 = ref heap(new rec(), out var Ꮡo2);
+    fmt.Println(gob.NewEncoder(new bytes_BufferжWriter(Ꮡb)).Encode(r.OrTypedNil()), gob.NewDecoder(new bytes_BufferжReader(Ꮡb)).Decode(Ꮡo2), o2 == r.Value);
+    fmt.Println(reflect.DeepEqual(r.OrTypedNil(), Ꮡo2), reflect.DeepEqual(r.OrTypedNil(), Ꮡs));
 
     var v = reflect.ValueOf(r.OrTypedNil()).Elem();
     var m = v.FieldByName("M");
@@ -107,8 +107,10 @@ internal static void main() {
     seen[addr(v.Field(1))]++;
     seen[r.ᏑM.ΔInlineArray<array3<uint8>>().at<array3<uint8>>(1).ΔInlineArray<uint8>()]++;
     fmt.Println(len(seen), seen[p.OrTypedNil(2L, 3L)], seen[p.at<array<uint8>>(1)]);
+    var g = v.FieldByName("G");
+    fmt.Println(AreEqual(addr(g), addr(g)), new map<any, nint>{[addr(g)] = 1}[addr(v.Field(2))], AreEqual(addr(g.Index(1)), ((any)(r.ᏑG.ΔInlineArray<array3<uint8>>().at<array3<uint8>>(1).ΔInlineArray<uint8>().Reinterpret<array<uint8>, row>()))));
 
-    var n = v.FieldByName("G");
+    var n = g;
     n.Index(1).Set(reflect.ValueOf(new row(new uint8[]{1, 1, 1}.array())));
     n.Addr().Interface()._<ж<grid>>().Value[0][1] = 2;
     var evalᴛ9 = n.Interface();
