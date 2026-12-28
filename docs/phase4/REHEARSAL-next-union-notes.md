@@ -1,6 +1,6 @@
 # Notes of the rehearsal of the union after 1.26.12.2
 
-Branch claude/c1-next-union-rehearsal, tip 12d90f2e29. In merge order: which seats meet, where, what is right. Kept by C1; the real union is COORD's.
+Branch claude/c1-next-union-rehearsal, tip b91b3bc7d3. In merge order: which seats meet, where, what is right. Kept by C1; the real union is COORD's.
 
 # THE REAL UNION MAY NOT GO WITHOUT (as of 28 Dec 15:25)
 | in the union | what is wrong | cure |
@@ -359,3 +359,5 @@ Each ends with exit 0 and converts all its packages, with both. Versions: client
 - Round at 5fc18eb4a1: the library equal on five targets; go test: citations, plus the file-name guard (4ffe8b508c), TestInternalTestPackageInfoSeedAnchorsBridgeClass (C5's TestSecondConversionWritesTheSameBytes leaked state: isolateConverterPathGlobals) and the comment baseline (renewed): both in the commit after 26bf182c4c.
 - COORD 23:00: C5 b0b344de78 goes into group 24. Coming before noon Central: C4 384ea645a3 (J560 with 148, fixes 242), P2 b3ed4254b1 (J575), G d802dbd5c9 (map keys), J549, J548, P4's J555 with J576, C4's J557 and J559, P6's rule. Rows once, at the commit of the whole group. P1 writes the release's documents from these notes; R tries each cured issue on the tip.
 - C5 b0b344de78 (22ac39822e) and i9 085cf7d7a7 (J577, fixes 246; 88318c942e) clean; master 4502231336. All 1,875 rows convert as committed at 26bf182c4c. AssertKeptMembers 21, NilValueMethodDynamicShell 62 lines equal; GenTests on proxies, shells, literals and own C# files 122. TrimMode=full itself is i9's native run, not read here. Tip 12d90f2e29.
+- Group 23 (5fc18eb4a1) is GREEN hosted, rows and golib, Linux and Windows (COORD 23:49). Here: library equal on five targets, GolibTests 4,658 passed, 0 failed, 102 skipped; GenTests 1,392; own tests sync 49 + 8, runtime 11,095 + 66, runtime/pprof 148, runtime/debug 8, runtime/metrics 2, testing 83.
+- Group 24 goes on: R b23df377ed (J549, fixes 241), H 297b5b3b79 (J548): citations only, KnownIssues by entries; G d802dbd5c9 (map keys) clean. Tip b91b3bc7d3. Still to come: P6's rule, P2's J575, P4's J555 with J576, C4's J557 with J559, J560 with 148 from P1 (no "Fixes #148").
