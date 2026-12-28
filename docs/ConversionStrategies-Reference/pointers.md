@@ -336,6 +336,17 @@ p224Sub(ref nonnil(ref e).x, ref nonnil(ref t1).x, ref nonnil(ref t2).x);
 
 **`defer f(&x)` / `go f(&x)` are boxed sites, categorically.** The defer/go machinery stores eagerly-evaluated argument values in a frame, and a managed `ref` cannot be stored there (the compiling alternative — a copy-box — silently loses writes) <!-- the review panel's 0-vs-7 refutation -->. The eager arguments keep the boxed emission, the statement always takes the temp-param lambda form (a `ref`-parameter method group cannot convert to `Action<…>`), and the thunk derives each ref at invoke time: `defer(ᴛ1 => setErr(ref ᴛ1.DerefOrNull()), Ꮡerr, ref ᒐ);` — preserving Go's defer-time argument evaluation. An address flowing to a lowered position under defer/go keeps its box (the locals carve-out), and an address-carrying use of a candidate's OWN parameter inside a defer/go argument frame vetoes that parameter. <!-- the X2-defer-arg mirror -->
 
+**A hand-owned function can take part.** A pointer that goes to `unsafe.Slice` keeps its box by the rule above. Where that costs much, a hand-written file declares the function with `ref` parameters and its name goes into the converter's list `refLoweringHandOwnRefs`; the calls then pass the place. The three row functions under every RSA operation are written so (`addMulVVW1024`, `1536` and `2048` in `crypto/internal/fips140/bigmod`):
+
+<!-- source: src/core/crypto/internal/fips140/bigmod/nat.cs:941-943 -->
+```csharp
+            nuint c1 = addMulVVW1024(ref T[i], ref aLimbs[0], d);
+            nuint Y = T[i] * m.m0inv;
+            nuint c2 = addMulVVW1024(ref T[i], ref mLimbs[0], Y);
+```
+
+The body must neither keep the place nor hand it on as a pointer. (Guarded by `TestHandOwnRefsAreDeclaredByRef` and `TestHandOwnRefsLowerWhateverTheBodyDoes`.)
+
 **Determinism across emissions:** classification reads only the production package's own files — never `_test.go` — so the `-stdlib` and `-tests` emissions of production sources agree by construction (a white-box `export_test.go` func-value alias cannot un-lower what `-stdlib` lowered; unit-guarded).
 
 Effect on `crypto/internal/fips140/nistec/fiat`: it transpiles with **no** `.of(` field-ref argument feeds, and the only `heap(` sites left are the fixed-size byte buffers of `Bytes`/`SetBytes`. <!-- At landing (Go 1.23 path crypto/internal/nistec/fiat): zero heap( and zero .of( sites, down from 158 address-taken locals and 56 field-ref argument feeds, per the design's §3.6 projection. At 1b101a3de: 0 .of( sites and 8 heap( sites (p224/p256/p384/p521.cs, two each). --> (Guarded by the `RefLoweredParams` behavioral test — write-through, forwarding chains, the mixed kept/reverted local, the defer/go carve-out in all three observable directions, the func-value exclusion — and `RefLoweredNilTiming` — the eager-panic differential in three nil spellings plus the deferred-fault half, all output-compared against `go run`. The classifier and its fixed point are unit-guarded in `refLoweringAnalysis_test.go`; the corpus-wide census instrument is `-ref-census`.)

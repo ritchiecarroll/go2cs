@@ -112,6 +112,16 @@ var refLoweringHandOwnCallers = map[string]bool{
 	"runtime.lockWithRankMayAcquire": true, // same call site as getLockRank
 }
 
+// refLoweringHandOwnRefs names the functions a hand-owned file declares with every pointer parameter as a `ref T`, so a
+// call passes the place itself (`ref T[i]`) and makes no pointer object. The vetoes above, and those that ask what a body
+// does with a pointer, do not apply to them: the body is written by hand, and must neither keep the place nor hand it on as
+// a pointer. TestHandOwnRefsAreDeclaredByRef checks the declarations. Keyed as above.
+var refLoweringHandOwnRefs = map[string]bool{
+	"crypto/internal/fips140/bigmod.addMulVVW1024": true, // nat_noasm.cs
+	"crypto/internal/fips140/bigmod.addMulVVW1536": true,
+	"crypto/internal/fips140/bigmod.addMulVVW2048": true,
+}
+
 // refCanonicalPkgPath normalizes a loaded package path for the CURATED registry lookups (the
 // hand-own-caller set above and the linkname registries): a `-stdlib` load that resolves GOROOT's
 // std module without cmd/go's special-casing reports `std/hash/crc32`-shaped paths (observed on
@@ -1732,6 +1742,14 @@ func resolveRefLoweringFixedPoint(funcs map[string]*refFuncVerdict, callArgs []r
 	forwardsByPos := map[refPosKey][]refForward{}
 
 	for _, verdict := range funcs {
+		if refLoweringHandOwnRefs[refCanonicalPkgPath(verdict.PkgPath)+"."+verdict.Name] {
+			for _, param := range verdict.Params {
+				lowered[refPosKey{PkgPath: verdict.PkgPath, Func: verdict.Name, Index: param.Index}] = true
+			}
+
+			continue
+		}
+
 		if len(verdict.FuncVetoes) > 0 {
 			continue
 		}
