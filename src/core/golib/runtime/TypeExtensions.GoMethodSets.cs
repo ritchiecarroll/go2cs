@@ -1058,7 +1058,38 @@ public static partial class TypeExtensions
     /// <param name="interfaceType">The interface type to examine. Must be an interface.</param>
     /// <returns>A collection of MethodInfo objects for methods defined in the interface and its base interfaces.</returns>
     /// <exception cref="ArgumentException">Thrown when the provided type is not an interface.</exception>
+    /// <exception cref="PanicException">
+    /// A method of the interface is not there: trimming removed it. An interface without methods is one that every type
+    /// implements, so an assertion to it would answer true for a value that has none of them. The generated shell attribute
+    /// lists the names (<see cref="GoInterfaceShellAttribute.MethodNames"/>). An interface that has none is empty in Go, a
+    /// constraint, or no converted interface.
+    /// </exception>
     public static IEnumerable<MethodInfo> GetInterfaceMethods(this Type interfaceType)
+    {
+        IEnumerable<MethodInfo> methods = interfaceType == MethodsWithheldForTest ? [] : ReportedInterfaceMethods(interfaceType);
+
+        if (AdapterBinder.ShellSpec(interfaceType) is { } spec)
+        {
+            foreach (string name in spec.MethodNames)
+            {
+                if (!methods.Any(method => method.Name == name))
+                {
+                    throw builtin.panic($"go2cs: cannot read method {name} of interface {interfaceType}: it was removed by trimming. " +
+                        "Publish with TrimMode=partial, or keep the assembly that declares the interface whole (TrimmerRootAssembly)");
+                }
+            }
+        }
+
+        return methods;
+    }
+
+    /// <summary>
+    /// TEST SEAM: an interface whose methods are reported as absent, the way a trimmed one's are. Null in every program;
+    /// GolibTests sets it for the length of one arm (the assembly runs serially).
+    /// </summary>
+    internal static Type? MethodsWithheldForTest;
+
+    private static IEnumerable<MethodInfo> ReportedInterfaceMethods(Type interfaceType)
     {
         // Verify the type is an interface
         if (!interfaceType.IsInterface)

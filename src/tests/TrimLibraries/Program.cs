@@ -49,6 +49,9 @@ Try("Container, Go struct", () => { ServiceCollection s = new(); s.AddTransient(
 Try("Container, Go struct as a dependency", () => { ServiceCollection s = new(); s.AddSingleton(typeof(image.Point), new image.Point { X = 5, Y = 6 }); s.AddTransient<Cursor>(); return s.BuildServiceProvider().GetRequiredService<Cursor>().Show(); });
 Try("Go struct by name", () => Activator.CreateInstance(Type.GetType(Name(1))!));
 
+// An object mapper looks for a conversion operator by its name.
+Try("Go string's conversion, by its name", () => Type.GetType(Name(2))!.GetMethod("op_Implicit", [typeof(string)])!.Invoke(null, ["text"]));
+
 public class Customer { public string Name { get; set; } }
 public class Order { public int Id { get; set; } public Customer Customer { get; set; } }
 public class Line { public string Text { get; set; } public decimal Price { get; set; } }

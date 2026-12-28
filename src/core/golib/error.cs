@@ -317,7 +317,6 @@ internal interface IErrorTarget
 [EditorBrowsable(EditorBrowsableState.Never)] public static class errorExtensions
 {
     public static T _<[DynamicallyAccessedMembers(
-        DynamicallyAccessedMemberTypes.PublicMethods |
         DynamicallyAccessedMemberTypes.PublicConstructors |
         DynamicallyAccessedMemberTypes.PublicFields |
         DynamicallyAccessedMemberTypes.NonPublicFields
@@ -346,7 +345,6 @@ internal interface IErrorTarget
     }
 
     public static bool _<[DynamicallyAccessedMembers(
-        DynamicallyAccessedMemberTypes.PublicMethods |
         DynamicallyAccessedMemberTypes.PublicConstructors |
         DynamicallyAccessedMemberTypes.PublicFields |
         DynamicallyAccessedMemberTypes.NonPublicFields

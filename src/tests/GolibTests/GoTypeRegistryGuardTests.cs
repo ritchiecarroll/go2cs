@@ -12,6 +12,7 @@ using System.Reflection;
 using System.Runtime.CompilerServices;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using go;
+using go.golib;
 
 namespace GolibTests;
 
@@ -138,6 +139,35 @@ public class GoTypeRegistryGuardTests
         Assert.AreEqual(0, missing.Count, $"{missing.Count} of {adapters} adapters do NOT register themselves for trimming:\n" + string.Join("\n", missing.Take(40)));
     }
 
+    [TestMethod]
+    public void GolibRegistersItsOwnGoTypes()
+    {
+        MethodInfo? register = typeof(GoTypeRegistry).GetMethod("RegisterGolibTypes", BindingFlags.Static | BindingFlags.NonPublic);
+
+        Assert.IsNotNull(register, "golib's own registration");
+        Assert.IsTrue(register!.IsDefined(typeof(ModuleInitializerAttribute), false), "it is a module initializer, so the trimmer keeps it");
+
+        HashSet<Type> registered = DependenciesOf(register).ToHashSet();
+
+        foreach (Type type in new[] { typeof(@string), typeof(uintptr), typeof(slice<>), typeof(map<,>), typeof(array<>), typeof(channel<>), typeof(ж<>), typeof(error) })
+            Assert.IsTrue(registered.Contains(type), $"golib registers {type.Name}");
+    }
+
+    // golib looks up two public methods of ж<> by name and registers those two: with all of them, Native AOT compiles each
+    // for every pointer type of a program.
+    [TestMethod]
+    public void ThePointerBoxRegistersTheMethodsGolibLooksUpAndNoOther()
+    {
+        DynamicDependencyAttribute[] box = typeof(GoTypeRegistry).GetMethod("RegisterGolibTypes", BindingFlags.Static | BindingFlags.NonPublic)!
+            .GetCustomAttributes<DynamicDependencyAttribute>().Where(dependency => dependency.Type == typeof(ж<>)).ToArray();
+
+        CollectionAssert.AreEquivalent(new[] { "op_Equality", "op_OnesComplement" }, box.Select(dependency => dependency.MemberSignature).Where(name => name is not null).ToArray());
+        Assert.IsFalse(box.Any(dependency => dependency.MemberTypes.HasFlag(DynamicallyAccessedMemberTypes.PublicMethods)));
+
+        foreach (string name in new[] { "op_Equality", "op_OnesComplement" })
+            Assert.IsTrue(typeof(ж<>).GetMethods(BindingFlags.Static | BindingFlags.Public).Any(method => method.Name == name), $"ж<> has {name}");
+    }
+
     // `v.(T)` builds a constraint proxy by reflection where nothing but a type argument names the class, so its own
     // constructor cannot register it: its package's module initializer does.
     [TestMethod]
@@ -162,17 +192,35 @@ public class GoTypeRegistryGuardTests
         Assert.AreEqual(0, missing.Count, $"{missing.Count} of {proxies} constraint proxies are NOT registered for trimming:\n" + string.Join("\n", missing.Take(40)));
     }
 
+    // GetInterfaceMethods panics for a method the shell attribute lists and reflection does not show. So the two must agree
+    // for every converted interface where nothing is trimmed.
     [TestMethod]
-    public void GolibRegistersItsOwnGoTypes()
+    public void EveryInterfaceShowsTheMethodsItsShellAttributeLists()
     {
-        MethodInfo? register = typeof(GoTypeRegistry).GetMethod("RegisterGolibTypes", BindingFlags.Static | BindingFlags.NonPublic);
+        List<string> differ = [];
+        int interfaces = 0;
 
-        Assert.IsNotNull(register, "golib's own registration");
-        Assert.IsTrue(register!.IsDefined(typeof(ModuleInitializerAttribute), false), "it is a module initializer, so the trimmer keeps it");
+        foreach (Type type in ConvertedAssemblies().SelectMany(TypesOf).Append(typeof(error)).Where(type => type.IsInterface))
+        {
+            if (type.GetCustomAttribute<GoInterfaceShellAttribute>() is not { } spec)
+                continue;
 
-        HashSet<Type> registered = DependenciesOf(register).ToHashSet();
+            interfaces++;
 
-        foreach (Type type in new[] { typeof(@string), typeof(uintptr), typeof(slice<>), typeof(map<,>), typeof(array<>), typeof(channel<>), typeof(ж<>) })
-            Assert.IsTrue(registered.Contains(type), $"golib registers {type.Name}");
+            try
+            {
+                string[] shown = [.. type.GetInterfaceMethods().Select(method => method.Name).Distinct().Order(StringComparer.Ordinal)];
+
+                if (!shown.SequenceEqual(spec.MethodNames.Distinct().Order(StringComparer.Ordinal)))
+                    differ.Add($"{type.FullName}: shows {string.Join(" ", shown)}, lists {string.Join(" ", spec.MethodNames)}");
+            }
+            catch (PanicException ex)
+            {
+                differ.Add($"{type.FullName}: {ex.Message}");
+            }
+        }
+
+        Assert.IsTrue(interfaces > 100, $"the walk must see the corpus's interfaces: {interfaces}");
+        Assert.AreEqual(0, differ.Count, $"{differ.Count} of {interfaces} interfaces differ:\n" + string.Join("\n", differ.Take(40)));
     }
 }

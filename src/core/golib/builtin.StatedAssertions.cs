@@ -51,7 +51,6 @@ namespace go
 
         /// <summary>Type asserts <paramref name="target"/> as <typeparamref name="T"/>, <c>x.(T)</c>; a failure panics.</summary>
         public static T _<[DynamicallyAccessedMembers(
-            DynamicallyAccessedMemberTypes.PublicMethods |
             DynamicallyAccessedMemberTypes.PublicConstructors |
             DynamicallyAccessedMemberTypes.PublicFields |
             DynamicallyAccessedMemberTypes.NonPublicFields
@@ -63,7 +62,6 @@ namespace go
         /// <typeparamref name="T"/>; a failure panics.
         /// </summary>
         public static T _<TSource, [DynamicallyAccessedMembers(
-            DynamicallyAccessedMemberTypes.PublicMethods |
             DynamicallyAccessedMemberTypes.PublicConstructors |
             DynamicallyAccessedMemberTypes.PublicFields |
             DynamicallyAccessedMemberTypes.NonPublicFields
@@ -73,7 +71,6 @@ namespace go
         /// <summary>The comma-ok form, <c>v, ok := x.(T)</c>: the zero value and <c>false</c> on a failure.</summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static (T?, bool) _<[DynamicallyAccessedMembers(
-            DynamicallyAccessedMemberTypes.PublicMethods |
             DynamicallyAccessedMemberTypes.PublicConstructors |
             DynamicallyAccessedMemberTypes.PublicFields |
             DynamicallyAccessedMemberTypes.NonPublicFields
@@ -83,7 +80,6 @@ namespace go
         /// <summary>The form of a type switch: whether <paramref name="target"/> is a <typeparamref name="T"/>.</summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool _<[DynamicallyAccessedMembers(
-            DynamicallyAccessedMemberTypes.PublicMethods |
             DynamicallyAccessedMemberTypes.PublicConstructors |
             DynamicallyAccessedMemberTypes.PublicFields |
             DynamicallyAccessedMemberTypes.NonPublicFields

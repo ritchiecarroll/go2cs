@@ -3727,7 +3727,6 @@ public static partial class builtin
     /// <returns><paramref name="target"/> value cast as <typeparamref name="T"/>, if successful.</returns>
     [OverloadResolutionPriority(1), EditorBrowsable(EditorBrowsableState.Never)]
     public static T _<[DynamicallyAccessedMembers(
-        DynamicallyAccessedMemberTypes.PublicMethods |
         DynamicallyAccessedMemberTypes.PublicConstructors |
         DynamicallyAccessedMemberTypes.PublicFields |
         DynamicallyAccessedMemberTypes.NonPublicFields
@@ -3814,7 +3813,6 @@ public static partial class builtin
     /// throw on the failure path.
     /// </remarks>
     private static bool TryTypeAssert<[DynamicallyAccessedMembers(
-        DynamicallyAccessedMemberTypes.PublicMethods |
         DynamicallyAccessedMemberTypes.PublicConstructors |
         DynamicallyAccessedMemberTypes.PublicFields |
         DynamicallyAccessedMemberTypes.NonPublicFields
@@ -4099,8 +4097,9 @@ public static partial class builtin
     private static bool TakesOneArgument(ConstructorInfo constructor) => constructor.GetParameters().Length == 1;
 
     // Wraps the box a constraint proxy T is over (`plainжnamerᴾ`, go2cs-gen's ConstraintProxyImplTemplate) in a T; null where
-    // T is no proxy, or its constructor was trimmed (Native AOT): the assertion is then a miss. The proxy is the only adapter
-    // class a type argument names, and its constructor takes the box.
+    // T is no proxy. The proxy is the only adapter class a type argument names, and its constructor takes the box. Its package
+    // registers it for trimming; where one built before that lost the constructor, the assertion panics by name: a miss would
+    // be a wrong answer.
     private static class ConstraintProxy<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] T>
     {
         internal delegate bool Wrapper(object target, out T value);
@@ -4115,7 +4114,9 @@ public static partial class builtin
             ConstructorInfo? constructor = typeof(T).GetConstructors().FirstOrDefault(TakesOneArgument);
 
             if (constructor is null)
-                return null;
+                return static (object _, out T _) => throw panic(
+                    $"go2cs: cannot assert to {typeof(T)}, the class that stands for a pointer type argument: its constructor was " +
+                    "removed by trimming. Convert the package that declares it with the current go2cs, or publish with TrimMode=partial");
 
             Type boxType = constructor.GetParameters()[0].ParameterType;
 
@@ -4233,7 +4234,6 @@ public static partial class builtin
     [OverloadResolutionPriority(1), EditorBrowsable(EditorBrowsableState.Never)]
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static (T?, bool) _<[DynamicallyAccessedMembers(
-        DynamicallyAccessedMemberTypes.PublicMethods |
         DynamicallyAccessedMemberTypes.PublicConstructors |
         DynamicallyAccessedMemberTypes.PublicFields |
         DynamicallyAccessedMemberTypes.NonPublicFields
@@ -4255,7 +4255,6 @@ public static partial class builtin
     [OverloadResolutionPriority(1), EditorBrowsable(EditorBrowsableState.Never)]
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool _<[DynamicallyAccessedMembers(
-        DynamicallyAccessedMemberTypes.PublicMethods |
         DynamicallyAccessedMemberTypes.PublicConstructors |
         DynamicallyAccessedMemberTypes.PublicFields |
         DynamicallyAccessedMemberTypes.NonPublicFields
@@ -5206,7 +5205,6 @@ public static partial class builtin
     /// </remarks>
     [OverloadResolutionPriority(1), EditorBrowsable(EditorBrowsableState.Never)]
     public static T _<TSource, [DynamicallyAccessedMembers(
-        DynamicallyAccessedMemberTypes.PublicMethods |
         DynamicallyAccessedMemberTypes.PublicConstructors |
         DynamicallyAccessedMemberTypes.PublicFields |
         DynamicallyAccessedMemberTypes.NonPublicFields

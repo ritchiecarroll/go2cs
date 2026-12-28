@@ -254,7 +254,7 @@ namespace go;
 
     // Resolves the shell spec for an interface, or null when it carries none (an empty,
     // constraint or non-converted interface — all of which keep today's nominal-only resolution).
-    private static GoInterfaceShellAttribute? ShellSpec(Type interfaceType)
+    internal static GoInterfaceShellAttribute? ShellSpec(Type interfaceType)
     {
         return s_shellSpecs.GetOrAdd(interfaceType, static type => type.GetCustomAttribute<GoInterfaceShellAttribute>());
     }
