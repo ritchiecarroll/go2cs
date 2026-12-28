@@ -409,6 +409,10 @@ namespace go;
         if (typeof(TDst).IsValueType && SliceElementViewBox<TDst>.IsTarget && SliceElementViewBox<TDst>.TryMint(box) is { } elements)
             return elements;
 
+        // A func variable read as a func of another type, `*(*func(int) uintptr)(unsafe.Pointer(&f))` (FuncViewBox).
+        if (!typeof(TDst).IsValueType && FuncViewBox<TDst>.IsTarget && FuncViewBox<TDst>.TryMint(box) is { } func)
+            return func;
+
         // Not representable as an alias, so the derived pointer has to name the source's storage by
         // ADDRESS — which is only a pointer at all while that storage is held still. Pin it for the
         // derived box's lifetime where it can be pinned (see TryPinnedReinterpret, which also says why
@@ -1405,7 +1409,7 @@ internal static class ReinterpretAliasing
 
     [UnconditionalSuppressMessage("Trimming", "IL2070",
         Justification = "Reinterpreted Go struct surrogates are referenced by the converted code that reinterprets them.")]
-    private static Type[] FieldTypes(Type type)
+    internal static Type[] FieldTypes(Type type)
     {
         if (!type.IsValueType || type.IsPrimitive || type.IsEnum)
             return [];

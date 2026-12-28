@@ -37,7 +37,7 @@ public abstract class GoFuncPair
 
     /// <summary>
     /// The delegate <paramref name="fn"/> stands for: through a pair to its plain delegate, and through a delegate over
-    /// another delegate's <c>Invoke</c> to the inner one. golib's one unwrap rule.
+    /// another delegate's <c>Invoke</c>, or one that calls it as another type (<see cref="GoFuncViews"/>), to the inner one. golib's one unwrap rule.
     /// </summary>
     public static Delegate Underlying(Delegate fn)
     {
@@ -46,6 +46,12 @@ public abstract class GoFuncPair
             if (fn.Target is GoFuncPair pair)
             {
                 fn = pair.Plain;
+                continue;
+            }
+
+            if (GoFuncViews.Viewed(fn) is { } viewed)
+            {
+                fn = viewed;
                 continue;
             }
 

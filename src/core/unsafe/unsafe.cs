@@ -835,6 +835,10 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
         if (typeof(T).IsValueType && atOffsetZero && SliceElementViewBox<T>.IsTarget && SliceElementViewBox<T>.TryMint(source) is { } elements)
             return elements;
 
+        // A pointer to a func variable read as a pointer to a func of another type (FuncViewBox).
+        if (!typeof(T).IsValueType && atOffsetZero && FuncViewBox<T>.IsTarget && FuncViewBox<T>.TryMint(source) is { } func)
+            return func;
+
         // A pointer to a []byte variable read as a pointer to a string, `*(*string)(p)`, as the direct conversion reads it
         // (SliceAsStringBox): the slice's data and length.
         if (typeof(T) == typeof(@string) && atOffsetZero && BytesVariable(source!) is { } bytes)

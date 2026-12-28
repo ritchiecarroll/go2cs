@@ -131,6 +131,12 @@ public sealed class GoTypeOps<T> : IGoTypeOps, GoTypeOps.IDimsBox, GoTypeOps.INa
     object GoTypeOps.IStorageViews.CarriedView(object box) =>
         ((GoTypeOps.IStorageViews)this).View(box) ?? ж<T>.FromNumber(new uintptr(((INilPointer)box).StableAddress()), box);
 
+    object GoTypeOps.IStorageViews.AtWord(nuint word, object? carried) =>
+        carried is IGoReflectBox { NativeAddress: 0, IsNilPointer: false, NamesZeroBase: false } &&
+        (!ManagedPointerTokens.IsTaggedToken(word) || ManagedPointerTokens.CurrentToken(carried) == word || ManagedPointerTokens.IsHeldWord(carried, word))
+            ? ((GoTypeOps.IStorageViews)this).CarriedView(carried)
+            : ж<T>.FromNumber(new uintptr(word), carried);
+
     // PointerExtensions.Reinterpret's native arm: the address is the pointer, and an order token names the box it was made for.
     private static ж<T> NativeView(object box, nuint address) =>
         ManagedPointerTokens.IsTaggedToken(address)
@@ -304,6 +310,9 @@ public interface IGoMethodSet
         /// compare it and pass it on, and a read through it panics by name.
         /// </summary>
         object CarriedView(object box);
+
+        /// <summary><c>(*T)(p)</c> for an <c>unsafe.Pointer</c> of the number <paramref name="word"/> that carries <paramref name="carried"/>.</summary>
+        object AtWord(nuint word, object? carried);
     }
 
     private static readonly ConcurrentDictionary<Type, IGoTypeOps> s_ops = new();

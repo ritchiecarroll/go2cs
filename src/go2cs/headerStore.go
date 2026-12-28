@@ -275,10 +275,21 @@ func (v *Visitor) interfaceHeaderFieldCommits(headers []interfaceHeaderTarget, h
 }
 
 // isCommittedPointee reports whether a whole store through a pointer to t is written back by golib: t is a slice's or
-// string's header, a struct an interface is viewed through (isInterfaceHeaderView), or a pointer word this
-// package views through an unsafe.Pointer (isPointerWordPointee).
+// string's header, a struct an interface is viewed through (isInterfaceHeaderView), a pointer word this
+// package views through an unsafe.Pointer (isPointerWordPointee), or a func it views another func as (isViewedFunc).
 func isCommittedPointee(t types.Type) bool {
-	return isCommittedHeaderStruct(t) || isViewedPointerWord(t) || mayBeViewedTypeParam(t)
+	return isCommittedHeaderStruct(t) || isViewedPointerWord(t) || isViewedFunc(t) || mayBeViewedTypeParam(t)
+}
+
+// isViewedFunc reports whether t is a func type that a variable of another func type is read as:
+// `p := (*func(int) uintptr)(unsafe.Pointer(&f)); *p = g` (golib's FuncViewBox).
+func isViewedFunc(t types.Type) bool {
+	if t == nil {
+		return false
+	}
+
+	_, isFunc := t.Underlying().(*types.Signature)
+	return isFunc && isViewedType(t)
 }
 
 // mayBeViewedTypeParam reports whether t is a type parameter that a view can be handed to generic code as: `func set[T any](p
@@ -456,7 +467,7 @@ func (v *Visitor) appendedInPlace(lhs ast.Expr, rhs ast.Expr) []string {
 func (v *Visitor) headerStoreMethod(t types.Type) string {
 	if _, isTypeParam := types.Unalias(t).(*types.TypeParam); isTypeParam {
 		return v.golibCall(typeParamValueAssign)
-	} else if isPointerWordPointee(t) {
+	} else if isPointerWordPointee(t) || isViewedFunc(t) {
 		return headerStoreClass + ".StoreSlot"
 	}
 
