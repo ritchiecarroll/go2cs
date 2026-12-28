@@ -76,6 +76,56 @@ public class RuntimeMetricsHeapTests
         Assert.IsTrue(v[5] >= v[1] + v[2] + v[3] + v[4] + v[0], "the total holds the heap and what is beside it");
     }
 
+    /// <summary>
+    /// The bytes allocated and freed only grow, as Go says of both, whatever a collection does between .NET's two readings
+    /// that the freed bytes are worked out from. Go's TestReadMetricsCumulative, with more reads.
+    /// </summary>
+    [TestMethod]
+    public void AllocatedAndFreedBytesNeverFall()
+    {
+        using CancellationTokenSource stop = new();
+        byte[][] sink = new byte[64][];
+
+        Thread[] writers = new Thread[4];
+
+        for (int w = 0; w < writers.Length; w++)
+        {
+            int seed = w;
+            writers[w] = new Thread(() =>
+            {
+                for (int i = seed; !stop.IsCancellationRequested; i++)
+                    sink[i % sink.Length] = new byte[1024];
+            });
+            writers[w].Start();
+        }
+
+        try
+        {
+            ulong[] last = new ulong[2];
+            ж<Δruntime.MemStats> stats = @new<Δruntime.MemStats>();
+
+            for (int i = 0; i < 20_000; i++)
+            {
+                ulong[] v = Read("/gc/heap/allocs:bytes", "/gc/heap/frees:bytes", "/memory/classes/heap/objects:bytes");
+                Assert.IsTrue(v[0] >= last[0], $"read {i}: allocated fell from {last[0]:N0} to {v[0]:N0}");
+                Assert.IsTrue(v[1] >= last[1], $"read {i}: freed fell from {last[1]:N0} to {v[1]:N0}");
+                Assert.AreEqual(v[0] - v[1], v[2], $"read {i}: the objects are what is allocated and not freed");
+
+                Δruntime.ReadMemStats(stats);
+                Assert.IsTrue(stats.Value.TotalAlloc >= v[0], $"read {i}: ReadMemStats is behind: {v[0]:N0}, then {stats.Value.TotalAlloc:N0}");
+                Assert.IsTrue(stats.Value.TotalAlloc - stats.Value.HeapAlloc >= v[1], $"read {i}: ReadMemStats takes back freed bytes");
+                (last[0], last[1]) = (stats.Value.TotalAlloc, stats.Value.TotalAlloc - stats.Value.HeapAlloc);
+            }
+        }
+        finally
+        {
+            stop.Cancel();
+
+            foreach (Thread writer in writers)
+                writer.Join();
+        }
+    }
+
     [TestMethod]
     public void AReadCollectsNothing()
     {

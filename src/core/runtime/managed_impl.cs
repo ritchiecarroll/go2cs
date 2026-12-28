@@ -4664,6 +4664,12 @@ partial class runtime_package
         /// <summary>The bytes allocated since the program started (MemStats.TotalAlloc), read now.</summary>
         internal readonly uint64 Allocated;
 
+        /// <summary>The bytes of the objects that collections took (/gc/heap/frees:bytes).</summary>
+        internal readonly uint64 Freed;
+
+        // The highest Allocated and Freed that any reading gave. Both are counters in Go and only grow.
+        private static uint64 s_allocated, s_freed;
+
         /// <summary>The bytes the heap has from the system, those in Objects among them.</summary>
         internal readonly uint64 Committed;
 
@@ -4681,17 +4687,43 @@ partial class runtime_package
 
         internal ManagedHeap(GcPauseSnapshot gc)
         {
-            Objects = (uint64)System.GC.GetTotalMemory(forceFullCollection: false);
+            uint64 objects = (uint64)System.GC.GetTotalMemory(forceFullCollection: false);
 
             // Read after the objects, and never below them: what is in the heap was allocated, and has its
-            // memory from the system. The committed bytes are as old as the last full collection.
-            Allocated = Math.Max((uint64)System.GC.GetTotalAllocatedBytes(precise: false), Objects);
+            // memory from the system. The two readings are a moment apart and count the threads' unfinished
+            // blocks differently, so their difference can fall by some bytes where Go's count of the freed
+            // cannot: the highest one stands, and the objects are what is allocated and not freed. Another
+            // reader may have raised the freed since; it raised the allocated first, so that is read again.
+            uint64 allocated = raise(ref s_allocated, Math.Max((uint64)System.GC.GetTotalAllocatedBytes(precise: false), objects));
+            Freed = raise(ref s_freed, allocated - objects);
+            Allocated = System.Threading.Volatile.Read(ref s_allocated);
+            Objects = Allocated - Freed;
+
+            // The committed bytes are as old as the last full collection.
             Committed = Math.Max(gc.CommittedBytes, Objects);
             Released = gc.HeapReleased;
             Live = gc.LiveBytes;
             Goal = gc.HeapSizeBytes;
             Cycles = gc.NumGC;
             ForcedCycles = Math.Min(gc.NumForcedGC, gc.NumGC);
+        }
+
+        // Raises highest to value unless it is there already, and answers what it then is.
+        private static uint64 raise(ref uint64 highest, uint64 value)
+        {
+            uint64 seen = System.Threading.Volatile.Read(ref highest);
+
+            while (seen < value)
+            {
+                uint64 found = System.Threading.Interlocked.CompareExchange(ref highest, value, seen);
+
+                if (found == seen)
+                    return value;
+
+                seen = found;
+            }
+
+            return seen;
         }
 
         // Puts the reading where runtime/metrics' own compute functions look for it (metrics.go), so that
@@ -4702,7 +4734,7 @@ partial class runtime_package
         {
             a.heapStats.inObjects = Objects;
             a.heapStats.totalAllocated = Allocated;
-            a.heapStats.totalFreed = Allocated - Objects;
+            a.heapStats.totalFreed = Freed;
             a.heapStats.heapStatsDelta.inHeap = (int64)Objects;
             a.heapStats.heapStatsDelta.committed = (int64)Committed;
             a.heapStats.heapStatsDelta.released = (int64)Released;
