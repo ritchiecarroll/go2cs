@@ -1,6 +1,6 @@
 # Notes of the rehearsal of the union after 1.26.12.2
 
-Branch claude/c1-next-union-rehearsal, tip 0282f69db7. In merge order: which seats meet, where, what is right. Kept by C1; the real union is COORD's.
+Branch claude/c1-next-union-rehearsal, tip 2835869578. In merge order: which seats meet, where, what is right. Kept by C1; the real union is COORD's.
 
 # THE REAL UNION MAY NOT GO WITHOUT (as of 28 Dec 09:38)
 | in the union | what is wrong | cure |
@@ -169,8 +169,8 @@ Each ends with exit 0 and converts all its packages, with both. Versions: client
 - P5 5677e0d054 (J517): Windows rows with -platforms windows/amd64. WindowsSyscallFloatReturn with 76: the other values first, each address in the argument list, KeepAlive after the call. UintptrEscapesArguments: inline layout.
 - P5 891ec4b011 (J518) cures again what J473 (P5 8ee6cb3a3f) cured. ж.StandardBox.cs ValueSlot: pinnable slot first, then the nil pointer through nilPointerSlot(). ж.cs and the two tests: ours. KnownIssues: only J518's entry (#219), the link "the next entry" to J473's goes to it, guard NilPointerPanic slots.go named there.
 - C2 53587363d0 (44, 51): citations only (six documents); its two entries go to the older section. Rows ConstantFidelity, MakeSlicePanicRange, MapIndexShiftCount, MinIntDivide unchanged by the union.
-- C2 53587363d0 is in. WAITING for COORD's word (28 Dec 10:54): P2 2d23aeff93 (J524, with 155), C2 52603eb079 (J522), C2 b5db9ba020 (J528), C4 ead731a11a (73) and 0d3a47d999 (two notes on 141), G fff9591d26 (J519), P5 5aeb8a376d (76).
+- C2 53587363d0 is in. WAITING for COORD's word (28 Dec 10:54): P2 2d23aeff93 (J524, with 155), C2 52603eb079 (J522), C2 b5db9ba020 (J528), C4 ead731a11a (73, a MUST FIX first: reflect.TypeFor[[]<-chan int]() does not build) and 0d3a47d999 (two notes on 141), G fff9591d26 (J519), P5 5aeb8a376d (76).
 - Calls in the pointer arguments of a //go:uintptrescapes function: no cure (COORD); P5 writes a sentence with 76.
 - WindowsForeignStructFields equal on Windows at de834631e5 (COORD).
-- G fff9591d26 (J519): only the four lists of rows met. Row DefinedTypeMapKeys: no adapter in the union (`error err = ((user.UnknownUserError)(@string)"x")`); G sends one more commit for it (os/user). Its three moved lines in documents: generic-constraints.md, struct-embedding.md, ConversionStrategies.md, for the citations.
+- G 081daeeba2 (J519): only the four lists of rows met. Row DefinedTypeMapKeys: no adapter in the union (`error err = ((user.UnknownUserError)(@string)"x")`); take 081daeeba2, G's later commit for it, and convert the row again. Its three moved lines in documents: generic-constraints.md, struct-embedding.md, ConversionStrategies.md, for the citations.
 - Library after J517 and J518, at 27debb9eba: no converted file differs.
