@@ -4018,6 +4018,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckReflectFieldByNameFunc() => CheckTarget("ReflectFieldByNameFunc");
 
     [TestMethod]
+    public void CheckReflectInlineArrayMatrix() => CheckTarget("ReflectInlineArrayMatrix");
+
+    [TestMethod]
     public void CheckReflectNeighbourTypes() => CheckTarget("ReflectNeighbourTypes");
 
     [TestMethod]

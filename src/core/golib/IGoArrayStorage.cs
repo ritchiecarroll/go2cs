@@ -161,7 +161,11 @@ internal sealed class GoArrayShape<T, E> : GoArrayShape<T> where T : struct, IGo
         return T.FromElements(new array<E>(named));
     }
 
-    internal override ж<T> NamedPointer(object pointer) => ((ж<array<E>>)pointer).Reinterpret<array<E>, T>();
+    // Where the elements are arrays with names of their own, `type grid [2]row`, the pointer is to an array of unnamed ones, each a window on its row
+    // (GoInlineArrayDoor.WindowOver). The named value is made of the same windows.
+    internal override ж<T> NamedPointer(object pointer) => pointer is ж<array<E>> elements
+        ? elements.Reinterpret<array<E>, T>()
+        : builtin.Ꮡ(Named(((IGoReflectBox)pointer).ReadBoxSlot()!));
 
     internal override IArray Window(ref T value)
     {

@@ -4021,6 +4021,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckReflectFieldByNameFunc() => CheckTarget("ReflectFieldByNameFunc");
 
     [TestMethod]
+    public void CheckReflectInlineArrayMatrix() => CheckTarget("ReflectInlineArrayMatrix");
+
+    [TestMethod]
     public void CheckReflectNeighbourTypes() => CheckTarget("ReflectNeighbourTypes");
 
     [TestMethod]
