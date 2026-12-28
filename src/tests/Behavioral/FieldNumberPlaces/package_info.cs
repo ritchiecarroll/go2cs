@@ -38,6 +38,18 @@ using static go.main_package;
 // <InterfaceImplementations>
 // </InterfaceImplementations>
 
+// The struct types whose arrays this package holds inline (the go.arrays family), as the converter
+// admitted them: a `GoInlineArrayType` record per named type, a `GoInlineArrayKeys` record with the
+// count and a digest of every admitted type (anonymous ones included), a `GoInlineArrayAnonymous`
+// record per admitted anonymous type, a `GoInlineArraySeed` record per -inline-arrays seed, and a
+// `GoInlineArrays` record naming the rule when it is not the default. A -tests conversion applies the
+// same rule and seeds rather than deciding again, and refuses a production set that admits differently.
+// The section exists only while there is a record to hold.
+// <InlineArrays>
+[assembly: go.golib.GoInlineArrayKeys(1, "6e34d6b12498b803")]
+[assembly: go.golib.GoInlineArrayType("row")]
+// </InlineArrays>
+
 // <ImplicitConversions>
 // </ImplicitConversions>
 
@@ -45,6 +57,9 @@ using static go.main_package;
 // go2cs-gen emits a field property on the pointer for each of their fields.
 [assembly: GoFieldAccess(typeof(@in))]
 [assembly: GoFieldAccess(typeof(T))]
+[assembly: GoFieldAccess(typeof(numbers))]
+[assembly: GoFieldAccess(typeof(row))]
+[assembly: GoFieldAccess(typeof(sheet))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -54,7 +69,8 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABs8lKKClIKCyoKClIKCgoKUgoKCgoKClIKUgqqUloKygoKCgoKUgoKCgpSCgoIACQaCgoKCgoKCgoI=", "", "", "62=Sprintf/1/2/1,Sprintf/2/2/1")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABs8lKKClIKCyoKClIKCgoKUgoKCgoKClIKUgqqUloKygoKCgoKUgoKCgpSCgoIACQaCgoKCgoKCgoKC", "", "", "62=Sprintf/1/2/1,Sprintf/2/2/1")]
+[assembly: GoPositionMap("rows.go", "rows.cs", "ABw6ooKSgoKUgpSCgoKCgoKmooKCggAIDoKCgoKCgpSCgoKCgg==")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -71,6 +87,9 @@ public static partial class main_package
 
     // <TypeAccessibility>
     [GoBoxViews] internal partial struct @in {}
+    [GoBoxViews] [GoValueClone("rows", "tail", "m")] internal partial struct numbers {}
+    [GoBoxViews] internal partial struct row {}
+    [GoBoxViews] [GoValueClone("rows", "tail")] internal partial struct sheet {}
     [GoBoxViews] [GoValueClone("arr")] public partial struct T {}
     // </TypeAccessibility>
 

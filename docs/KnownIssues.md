@@ -602,7 +602,10 @@ Tracked in [#104](https://github.com/ritchiecarroll/go2cs/issues/104).
 
 **Symptom.** For `type T struct { tag byte; arr [4]int; n int }` and `t` a `*T`, Go's
 `(*int)(unsafe.Add(unsafe.Pointer(&t.arr[3]), 8))` is `&t.n`. Here a read or a write through it panics with
-`a *int that pointer arithmetic moved outside the Go array or variable it was made from cannot be read or written`. In
+`a *int that pointer arithmetic moved outside the Go array or variable it was made from cannot be read or written`. After
+1.26.12.2 a field `rows [2]struct{ a [3]int32; n int32 }`, an array of structs that hold arrays themselves, is better: a pointer
+moved from `&t.rows[1]` or `&t.rows[1].n` to the field beside `rows` equals that field's pointer, and reads and writes it. One moved
+from `&t.rows[1].a[2]` does not, and two `unsafe.Pointer` values compare unequal there. In
 1.26.12.2 and earlier a pointer moved from the array field itself, `(*int)(unsafe.Add(unsafe.Pointer(&t.arr), 32))`, panics too.
 In 1.26.12.1 and earlier so does a pointer moved the other way, from `&t.n` down into `t.arr`, and one moved from field to field
 in a struct that holds an array, a string, a slice, a map or a pointer. The pointer itself works as in Go: it is compared, moved on
@@ -638,7 +641,10 @@ Tracked in [#101](https://github.com/ritchiecarroll/go2cs/issues/101).
      2026-12-28 (P6, on COORD's line for issues 100 and 120): from the array field to the field beside it, cured, golib
      ж.FromNumber's resolveBeside; the row InlineArrayWholeUses, offsets.go, and golib InlineElementPlaceTests. A probe of 25 moves
      with the published packages against go run: 17 panic with 1.26.12.1, 12 with 1.26.12.2, 5 with the cure, all five from an
-     element or past the end of the struct. The two sentences that name releases are read off that probe. -->
+     element or past the end of the struct. The two sentences that name releases are read off that probe.
+     2026-12-28 (P6, COORD 20261228T142652Z): from an element of an array of structs with arrays, golib HeldArrays.cs. A probe of
+     22 forms against go run: 1.26.12.2 wrong in 18, each == false and each load a panic; with the cure wrong in 10: from an element
+     of a plain array, of an array of strings and of the inner array, two unsafe.Pointers, and unsafe.Slice past the field. -->
 
 ## <a id="a-pointer-moved-past-the-end-of-an-array-is-unequal-to-the-pointer-of-what-lies-beside-it"></a>A pointer moved past the end of an array is unequal to the pointer of what lies beside it {#a-pointer-moved-past-the-end-of-an-array-is-unequal-to-the-pointer-of-what-lies-beside-it}
 
@@ -711,7 +717,14 @@ Tracked in [#201](https://github.com/ritchiecarroll/go2cs/issues/201).
 is 16 in Go. Here it is a very large number, with no panic and no warning, and so is the distance to an element of the array, and to
 a field of an element. So a `map[uintptr]string` whose key was made from the struct,
 `uintptr(unsafe.Add(unsafe.Pointer(t), unsafe.Offsetof(t.arr)))`, has no entry for `uintptr(unsafe.Pointer(&t.arr))`. The distances of
-the other fields are as in Go, and so are those within the array.
+the other fields are as in Go, and so are those within the array, but for the rows of an array of arrays: with `m [2][3]int32`,
+`&m[1]` less `&m[0]` is not 12, in a struct or out of one.
+
+After 1.26.12.2 an array of structs that hold arrays themselves is as in Go, and so are its elements and what is in them: with
+`type Row struct { a [3]int32; n int32 }` and a field `rows [2]Row`, the distance to `&t.rows[1].n` is Go's. In 1.26.12.2 and earlier
+the distance to `&t.rows` is Go's and the ones to its elements are not. One order still gives another number: when the first
+number taken in the array is that of an element of a slice of it, `&s[0]` for `s := t.rows[:]`, before the program takes the address of
+the field or, through the field, of an element, the elements' numbers count from their own storage for as long as the array lives.
 
 It is so for a struct that holds a string, a pointer or another reference, and for one whose arrays the conversion leaves apart with
 warning `GO2CS2009`. In a struct of numbers whose own package converts it whole, as `unsafe.Pointer(t)` does, the arrays lie in the
@@ -744,7 +757,10 @@ storage.
      `&t.arr[0]`. The entry said "a very large number" of every field.
      2026-12-27 (P6, with issues 100 and 120; the account-A reviewer's program): a struct of numbers that its package converts whole
      holds its arrays inline, whatever addresses are taken of them, so `&w.arr[0].a` less `w` is Go's 56 where 1.26.12.1 gave
-     4294967312. Row InlineArrayWholeUses, distances(). A struct with a string beside the array: as before. -->
+     4294967312. Row InlineArrayWholeUses, distances(). A struct with a string beside the array: as before.
+     2026-12-28 (P6, the account-A reviewer's find, COORD 20261228T142652Z): an array of structs that hold arrays, golib
+     HeldArrays.cs. With inline arrays its storage had an address, so &o.Rows less &o, 0 in 1.26.12.2, was huge. Two programs beside
+     1.26.12.2 and go run, over a var, a new, a package variable and an element. Left: arrays of plain elements and of arrays. -->
 <!-- 2026-12-22, P1 (COORD 20261222T224526Z, the account-A reviewer's find): the first field, the nested field and the map.
      Run beside go run at d6674f77b3 over the library of 3103e696db, linux: a struct with a pointer, one with a string and
      one with a [3]int32, each as new(T), a local, a package variable or a slice element: every number form false, every

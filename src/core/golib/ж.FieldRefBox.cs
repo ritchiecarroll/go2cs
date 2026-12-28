@@ -560,7 +560,7 @@ internal interface IFirstFieldView
     // The identity facts, computed on first use and kept in m_identityFacts (ж.cs). Each is a pure function of this view's
     // source and field, both immutable, and of its source's own facts, so a chain computes each hop once rather than
     // re-walking every hop below it on every compare. A racing first read computes the same byte twice, harmlessly.
-    private const byte FactsKnown = 1, FactNativeRooted = 2, FactExact = 4, FactManagedExact = 8, FactHeldField = 16, FactHeldKnown = 32;
+    private const byte FactsKnown = 1, FactNativeRooted = 2, FactExact = 4, FactManagedExact = 8, FactHeldField = 16, FactHeldKnown = 32, FactElementsNoted = 64;
 
     private byte IdentityFacts => m_identityFacts != 0 ? m_identityFacts : m_identityFacts = ComputeIdentityFacts();
 
@@ -573,7 +573,7 @@ internal interface IFirstFieldView
             byte facts = IdentityFacts;
 
             if ((facts & FactHeldKnown) == 0)
-                m_identityFacts = facts |= (byte)(FactHeldKnown | (NamesHeldField() ? FactHeldField : 0));
+                m_identityFacts = facts |= (byte)(FactHeldKnown | (NamesHeldField() || NamesHeldArray(out _, out _, out _) ? FactHeldField : 0));
 
             return (facts & FactHeldField) != 0;
         }
@@ -614,8 +614,11 @@ internal interface IFirstFieldView
     private bool NamesHeldField() =>
         OrderTokenIsExact && (IsNativeRootedView
             ? m_source is golib.IFieldHolder { NumberIsItsPlace: true }
-            : !RuntimeHelpers.IsReferenceOrContainsReferences<T>() && RootHoldsReferences && StorageKind is not PointerStorage.None &&
+            : !RuntimeHelpers.IsReferenceOrContainsReferences<T>() && (RootHoldsReferences || IsInHeldArray) && StorageKind is not PointerStorage.None &&
               m_source is not INativeIdentity { NativeIdentityOrZero: not 0 });
+
+    // Whether this is a field of an element of an array whose numbers are places (HeldArrays.cs). The element settles that.
+    private bool IsInHeldArray => NativeDerivation.OutermostSource(this) is IHeldElement and golib.IFieldHolder { NumberIsItsPlace: true };
 
     // A REINTERPRET view -- Reinterpret's aliasing kind, whose accessor is ж<TSource>.ReinterpretRef<T> -- is its source's
     // own storage read as another type: `(*U)(unsafe.Pointer(p))` is p's address, so the hop is Go offset 0 whatever the

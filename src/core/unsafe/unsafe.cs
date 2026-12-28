@@ -1813,7 +1813,7 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
 
     // The hold on the number field ptr points at, or null for every pointer whose own box can hold its storage.
     private static FieldHold? HeldField(Pointer ptr) =>
-        ptr.m_retainedSource is IFieldHolder { FieldSource: not null } source && NamesAManagedSourceByAddress(ptr, out _) &&
+        ptr.m_retainedSource is IFieldHolder source && (source.FieldSource is not null || source is IHeldElement { HeldStorage: not null }) && NamesAManagedSourceByAddress(ptr, out _) &&
         ReinterpretAliasing.UltimateRoot(source) is IFieldHolder field
             ? field.HoldField(source)
             : null;

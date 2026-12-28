@@ -2140,13 +2140,20 @@ copied, and otherwise the field.
 **An address the kernel keeps** after the call has returned needs `runtime.Pinner`, as in Go. A pin holds a variable that holds
 references where it is (`GoPinTable`, `ObjectPin`).
 
+**An array of structs that hold arrays** follows the same rule: for `rows [2]Row` with `type Row struct { a [3]int32; n int32 }`, the
+numbers of `&t.rows`, of `&t.rows[1]` and of `&t.rows[1].a[2]` are `t`'s plus Go's offsets, and so is that of a pointer moved from one of them. The elements
+lie in storage of their own here, and an element's pointer knows only the storage. So the first pointer that is made through the
+field notes the field for it (`HeldArrays.Note`), and the first number that is asked settles whether the storage's numbers are places
+(`HeldArrays.Settle`): with no field noted by then, as for `&s[0]` with `s := t.rows[:]`, they are addresses for good, since a pointer keeps its number.
+The order token of such an element, which `unsafe.Pointer`'s equality and hash use, still counts from the storage.
+
 **Left.** An array field of a number type keeps the number of its own storage, which is not the struct's plus the offset
 ([Known issues](../KnownIssues.md#the-distance-between-two-addresses-in-a-struct-that-holds-a-pointer-can-be-wrong)). An element's pointer
 knows the storage and not the struct, so a place for `&t.arr` alone would make it unequal to `&t.arr[0]`.
 
 Guarded by the behavioral rows `FieldNumberPlaces` and `FieldNumberSyscalls` (linux: read, write, ioctl, clock_gettime, socket options,
-readv, writev, sendmsg, recvmsg, futex, a moved number, a pinned one) and by GolibTests' `FieldPlacesTests`.
-<!-- 2026-12-27 (P6, issue 72). golib: FieldPlaces.cs, FieldHold.cs, ж.cs's NumberIsItsPlace. -->
+readv, writev, sendmsg, recvmsg, futex, a moved number, a pinned one) and by GolibTests' `FieldPlacesTests` and `HeldArraysTests`.
+<!-- 2026-12-27 (P6, issue 72). golib: FieldPlaces.cs, FieldHold.cs, ж.cs's NumberIsItsPlace. 2026-12-28: HeldArrays.cs. -->
 
 ## A slice read as a slice of elements of another size is read, not stored
 

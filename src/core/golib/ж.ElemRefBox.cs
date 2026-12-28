@@ -40,7 +40,7 @@ namespace go;
 /// canonicalization that halved the token/hash workloads in the design's §2.2 measurement.
 /// </para>
 /// </remarks>
-[EditorBrowsable(EditorBrowsableState.Never)] public sealed partial class ElemRefBox<T> : ж<T>, IInteriorPointer, IElementRun, INativeRooted, INativeViewAnchor, ICgoWordElement, IElementStorageAnchor, IArrayElementStep
+[EditorBrowsable(EditorBrowsableState.Never)] public sealed partial class ElemRefBox<T> : ж<T>, IInteriorPointer, IElementRun, INativeRooted, INativeViewAnchor, IHeldElement, ICgoWordElement, IElementStorageAnchor, IArrayElementStep
 {
     // The FAST arm: canonical backing + ABSOLUTE index, deref-equivalent by the indexer
     // definitions of the three arms that populate it. Null when the foreign arm is in effect.
@@ -288,9 +288,31 @@ namespace go;
     object? INativeViewAnchor.AnchoredRoot =>
         m_foreign is slice<T> native && native.IsNativeBacked ? NativeSliceAnchors<T>.Of(native) : null;
 
-    private protected override bool NumberIsItsPlace => m_foreign is not null && NativeDerivation.HeldFieldOf(((INativeViewAnchor)this).AnchoredRoot) is not null;
+    private protected override bool NumberIsItsPlace => m_foreign is not null
+        ? NativeDerivation.HeldFieldOf(((INativeViewAnchor)this).AnchoredRoot) is not null
+        : MayBeInHeldArray && HeldArrays.Settle(m_backing!);
 
-    private protected override nuint registerPlace() => FieldPlaces.RegisterDerived(this, NativeDerivation.HeldFieldOf(((INativeViewAnchor)this).AnchoredRoot)!);
+    private protected override nuint registerPlace() => m_foreign is not null
+        ? FieldPlaces.RegisterDerived(this, NativeDerivation.HeldFieldOf(((INativeViewAnchor)this).AnchoredRoot)!)
+        : FieldPlaces.Register(PointerOrderToken, this);
+
+    // An element of a struct's array field that holds arrays inline (HeldArrays.cs).
+    private bool MayBeInHeldArray => typeof(T).IsValueType && !typeof(T).IsPrimitive && !RuntimeHelpers.IsReferenceOrContainsReferences<T>() &&
+                                     m_backing is not null && HeldElements.HoldInlineArrays;
+
+    private static class HeldElements
+    {
+        internal static readonly bool HoldInlineArrays = HeldArrays.HoldsInlineArray(typeof(T));
+    }
+
+    private Array? HeldStorage => MayBeInHeldArray && HeldArrays.IsHeld(m_backing!) ? m_backing : null;
+
+    Array? IHeldElement.HeldStorage => HeldStorage;
+
+    private protected override bool RootHoldsReferences => RuntimeHelpers.IsReferenceOrContainsReferences<T>() || HeldStorage is not null;
+
+    private protected override FieldHold? HoldField(object pointer) =>
+        HeldStorage is { } storage ? HeldArrays.Hold(pointer, storage, 0, storage.Length, m_index) : null;
 
     /// <inheritdoc/>
     // Canonical backing identity in the high bits with the element's Go BYTE offset below (absolute

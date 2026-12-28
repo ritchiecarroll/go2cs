@@ -535,6 +535,9 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
         if (index > int.MaxValue)
             return builtin.FarElement(array, index);
 
+        if (typeof(Telem).IsValueType && !typeof(Telem).IsPrimitive && !RuntimeHelpers.IsReferenceOrContainsReferences<Telem>())
+            noteHeldElements();
+
         return new ElemRefBox<Telem>(array, (int)index);
     }
 
@@ -563,6 +566,9 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
 
         if (index > int.MaxValue)
             return builtin.FarElement(array, (nint)index);
+
+        if (typeof(Telem).IsValueType && !typeof(Telem).IsPrimitive && !RuntimeHelpers.IsReferenceOrContainsReferences<Telem>())
+            noteHeldElements();
 
         return new ElemRefBox<Telem>(array, (int)index);
     }
@@ -1099,6 +1105,7 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
         if (!array.IndexIsValid(index))
             throw RuntimeErrorPanic.IndexOutOfRange(index, array.Length);
 
+        noteHeldElements();
         return GoReflect.ElementAliasAt((IGoReflectSequence)array, index);
     }
 

@@ -65,6 +65,10 @@ internal static class FieldPlaces
     // allocation: a number may be moved to another field, or outlive the pointer to this one.
     internal static nuint Register(nuint number, object field)
     {
+        // An element of an array field, or a field of one: the token counts from the array's own storage (HeldArrays.cs).
+        if (NativeDerivation.OutermostSource(field) is IHeldElement { HeldStorage: { } storage })
+            _ = HeldArrays.FieldOf(storage, number, out number);
+
         note(number, field: true);
         ManagedPointerTokens.Register(number, field);
 
@@ -75,6 +79,10 @@ internal static class FieldPlaces
     private static void rememberRoot(object field)
     {
         object root = NativeDerivation.OutermostSource(field);
+
+        // The variable the array field is in: its numbers count from there.
+        if (root is IHeldElement { HeldStorage: { } storage } && HeldArrays.FieldOf(storage, 0, out _) is { } array)
+            root = NativeDerivation.OutermostSource(array);
 
         if (root is IPlainHeapRoot { IsPlainHeapRoot: true } && root is INilPointer { PointerOrderToken: var start })
             ElementStorages.RememberVariable(start, root);
@@ -87,7 +95,7 @@ internal static class FieldPlaces
     {
         _ = (hold.Pointer as INilPointer)?.Number(); // a pointer made from the number finds the variable by its field
 
-        return NativeDerivation.PlaceOf(pointer);
+        return NativeDerivation.NumberOf(pointer);
     }
 
     // The number of an unsafe.Pointer that names `source` by `address`, where that is not the address: the place of a number

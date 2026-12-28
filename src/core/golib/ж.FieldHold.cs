@@ -43,6 +43,9 @@ public abstract partial class ж<T> : IFieldHolder
     // That number, with what it names registered under it.
     private protected virtual nuint registerPlace() => MemoryAddress(this);
 
+    // Notes the field that the elements of this pointer's array are in (HeldArrays.cs): nothing for any other pointer.
+    private protected virtual void noteHeldElements() { }
+
     // Only a field view has one: a variable or an element with no reference in it is in storage GCHandle pins.
     private protected virtual FieldHold? HoldField(object pointer) => null;
 }
@@ -55,12 +58,48 @@ public sealed partial class FieldRefBox<T>
 
     private protected override bool NumberIsItsPlace => IsHeldField;
 
-    private protected override nuint registerPlace() => IsNativeRootedView
-        ? unchecked(((INilPointer)m_source).Number() + (nuint)GoFieldOffsetOf(m_source, m_token))
-        : FieldPlaces.Register(PointerOrderToken, this);
+    private protected override nuint registerPlace()
+    {
+        if (IsNativeRootedView)
+            return unchecked(((INilPointer)m_source).Number() + (nuint)GoFieldOffsetOf(m_source, m_token));
+
+        noteHeldElements();
+        return FieldPlaces.Register(PointerOrderToken, this);
+    }
+
+    // Whether T is an array whose elements hold arrays inline and no reference.
+    private static class HeldElements
+    {
+        internal static readonly bool HoldInlineArrays = default(T) is IArray { ElementHoldsReferences: false } && HeldArrays.HoldsInlineArray(GoReflect.ElementType(typeof(T)));
+    }
+
+    // An array field whose elements hold arrays inline, in a value that holds references: its number is its place too.
+    private bool NamesHeldArray(out IArray array, out Array storage, out nint low)
+    {
+        array = null!;
+        storage = null!;
+        low = 0;
+
+        return IsArrayPointee && HeldElements.HoldInlineArrays && RootHoldsReferences && OrderTokenIsExact && !IsNativeRootedView &&
+               m_source is not INativeIdentity { NativeIdentityOrZero: not 0 } && TryArrayStart(out array, out storage, out low);
+    }
+
+    private protected override void noteHeldElements()
+    {
+        if (!IsArrayPointee || (IdentityFacts & FactElementsNoted) != 0)
+            return;
+
+        if (NamesHeldArray(out IArray array, out Array storage, out nint low))
+            HeldArrays.Note(storage, this, array.ElementToken(storage, low));
+
+        m_identityFacts |= FactElementsNoted;
+    }
 
     private protected override FieldHold? HoldField(object pointer)
     {
+        if (NamesHeldArray(out IArray array, out Array storage, out nint low))
+            return HeldArrays.Hold(pointer, storage, low, array.Length, low);
+
         if (RuntimeHelpers.IsReferenceOrContainsReferences<T>() || !RootHoldsReferences || NativeIdentity != 0 || StorageKind is PointerStorage.None)
             return null;
 
@@ -83,6 +122,10 @@ public sealed partial class FieldRefBox<T>
 
             outer = plain.FieldSource;
         }
+
+        // The elements of an array lie one after another, as Go's do.
+        if (NativeDerivation.OutermostSource(this) is IHeldElement { HeldStorage: { } elements })
+            (start, end) = HeldArrays.Extent(elements);
 
         // The referent is the object the field is in for every pointer the converter makes. It is checked, because a hold on
         // another object would let this one move under the slice.

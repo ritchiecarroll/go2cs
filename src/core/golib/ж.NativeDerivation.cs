@@ -186,6 +186,15 @@ internal static class NativeDerivation
         _ => 0
     };
 
+    // The same place as a number (FieldPlaces.cs): counted from the number of the field that is held. The order token of a place
+    // in an array counts from the array's own elements, and its number from the variable the array is in.
+    internal static nuint NumberOf(object box) => box switch
+    {
+        INativeRooted { NativeRootAddress: not 0 } native => token(native.NativeRootAddress, native.NativeDerivedFrom, asNumber: true),
+        INativeViewAnchor { AnchoredRoot: { } root } and INativeIdentity { NativeIdentityOrZero: var address } => token(address, root, asNumber: true),
+        _ => 0
+    };
+
     // The variable or the element that a field view is a view of, however many fields deep, or the pointer itself.
     internal static object OutermostSource(object pointer)
     {
@@ -208,7 +217,7 @@ internal static class NativeDerivation
     // place in the field's variable, as the field's own is (FieldPlaces.cs).
     internal static FieldHold? HeldFieldOf(object? root) => root is null ? null : HeldSource(root) as FieldHold;
 
-    private static nuint token(nuint address, object? from)
+    private static nuint token(nuint address, object? from, bool asNumber = false)
     {
         nuint moved = 0;
 
@@ -228,7 +237,7 @@ internal static class NativeDerivation
         }
 
         if (from is FieldHold { Pointer: INilPointer field } hold)
-            return GoReflect.ArrayPlaceToken(field, unchecked(address - hold.Address + moved));
+            return asNumber ? unchecked(field.Number() + (address - hold.Address + moved)) : GoReflect.ArrayPlaceToken(field, unchecked(address - hold.Address + moved));
 
         if (from is IGoReflectBox { NativeAddress: 0, IsNilPointer: false, NamesZeroBase: false } source && source is INilPointer tokened)
         {

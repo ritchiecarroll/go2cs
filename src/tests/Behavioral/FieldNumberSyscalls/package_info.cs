@@ -27,6 +27,7 @@ using static go.main_package;
 // when referenced.
 
 // <ExportedTypeAliases>
+[assembly: GoDynamicTypeLift("7374727563747b69642075696e7433323b2064617461205b31325d627974657d", "packet_rows")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -38,6 +39,18 @@ using static go.main_package;
 // <InterfaceImplementations>
 // </InterfaceImplementations>
 
+// The struct types whose arrays this package holds inline (the go.arrays family), as the converter
+// admitted them: a `GoInlineArrayType` record per named type, a `GoInlineArrayKeys` record with the
+// count and a digest of every admitted type (anonymous ones included), a `GoInlineArrayAnonymous`
+// record per admitted anonymous type, a `GoInlineArraySeed` record per -inline-arrays seed, and a
+// `GoInlineArrays` record naming the rule when it is not the default. A -tests conversion applies the
+// same rule and seeds rather than deciding again, and refuses a production set that admits differently.
+// The section exists only while there is a record to hold.
+// <InlineArrays>
+[assembly: go.golib.GoInlineArrayAnonymous("45d44a8bb7341299")]
+[assembly: go.golib.GoInlineArrayKeys(1, "45d44a8bb7341299")]
+// </InlineArrays>
+
 // <ImplicitConversions>
 // </ImplicitConversions>
 
@@ -47,11 +60,12 @@ using static go.main_package;
 [assembly: GoFieldAccess(typeof(first))]
 [assembly: GoFieldAccess(typeof(firstPlain))]
 [assembly: GoFieldAccess(typeof(inner))]
+[assembly: GoFieldAccess(typeof(packet))]
 [assembly: GoFieldAccess(typeof(pair))]
 
 // The go statements whose goroutine the converter proved cannot recurse, by the file, line and column of
 // their goǃ call: go2cs-gen starts each on golib's bounded stack reservation rather than the Go-scale default.
-[assembly: GoBoundedGoroutine("main.cs", 116, 5, 0)]
+[assembly: GoBoundedGoroutine("main.cs", 119, 5, 0)]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -61,7 +75,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AC9qgoKClIKmgoKClKakgoKUgoKCgpaCgpaCgoKClMKCgqKCgpaCgoKCgoKCgoKWgoKSgrSUgoKCgqKCpIL6goKGgoKCgpaCgoKCgoKWgoKCgoKCgoKUgoKCgoKCgoKCgoKWgoKCgoKCloKCgoIADiCCgoKCgoKCgoKCgoKClIKCgoKWgoKCgoKCgoKCpoKCgoKCgoI=", "117-122:1")]
+[assembly: GoPositionMap("main.go", "main.cs", "ADJqgoKClIKmgoKClKakgoKUgoKCgpaCgpaCgoKClMKCgqKCgpaCgoKCgoKCgoKWgoKSgrSUgoKCgqKCpIL6goKGgoKCgpaCgoKCgoKWgoKCgoKCgoKUgoKCgoKCgoKCgoKWgoKCgoKCloKCgoIADiCCgoKCgoKCgoKCgoKClIKCgoKWgoKCgoKCgoKCAA0agoKCgoKCgoKCgoKCgoKCgqaCgoKCgoKCgg==", "117-122:1")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -82,6 +96,8 @@ public static partial class main_package
     [GoBoxViews] internal partial struct firstPlain {}
     [GoBoxViews] internal partial struct inner {}
     internal partial struct iovec {}
+    [GoBoxViews] [GoValueClone("rows")] internal partial struct packet {}
+    [GoBoxViews] internal partial struct packet_rows {}
     [GoBoxViews] internal partial struct pair {}
     [GoBoxViews] [GoValueClone("b")] public partial struct T {}
     // </TypeAccessibility>
