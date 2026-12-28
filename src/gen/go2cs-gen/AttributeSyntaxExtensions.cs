@@ -47,6 +47,52 @@ public static class AttributeSyntaxExtensions
         return (Definition(context.SemanticModel.GetTypeInfo(typeOfTypes[0]).Type), Definition(context.SemanticModel.GetTypeInfo(typeOfTypes[1]).Type));
     }
 
+    // The types of a definition record's `InterfaceTypeArguments = new[] { typeof(nint), … }` or `StructTypeArguments = …`, or null
+    // where it writes none.
+    public static ITypeSymbol[]? GetRecordTypeArguments(this AttributeSyntax attributeSyntax, GeneratorSyntaxContext context, string property)
+    {
+        AttributeArgumentSyntax? argument = attributeSyntax.ArgumentList?.Arguments
+            .FirstOrDefault(argument => argument.NameEquals?.Name.Identifier.Text == property);
+
+        if (argument is null)
+            return null;
+
+        ITypeSymbol?[] written = argument.Expression.DescendantNodes().OfType<TypeOfExpressionSyntax>()
+            .Select(typeOf => context.SemanticModel.GetTypeInfo(typeOf.Type).Type)
+            .ToArray();
+
+        List<ITypeSymbol> types = [];
+        int position = 0;
+
+        while (position < written.Length)
+        {
+            if (Next() is not { } type)
+                return null;
+
+            types.Add(type);
+        }
+
+        return types.ToArray();
+
+        // A definition, `typeof(list<>)`, takes the types after it as its arguments: the converter writes a type so whose
+        // constraint a placeholder does not meet.
+        ITypeSymbol? Next()
+        {
+            if (position == written.Length || written[position++] is not { } type)
+                return null;
+
+            if (type is not INamedTypeSymbol { IsUnboundGenericType: true } unbound)
+                return type;
+
+            ITypeSymbol?[] arguments = new ITypeSymbol?[unbound.Arity];
+
+            for (int i = 0; i < arguments.Length; i++)
+                arguments[i] = Next();
+
+            return arguments.All(typeArgument => typeArgument is not null) ? unbound.OriginalDefinition.Construct(arguments!) : null;
+        }
+    }
+
     public static (ITypeSymbol? typeArg1, ITypeSymbol? typeArg2) Get2GenericTypeArguments(this AttributeSyntax attributeSyntax, GeneratorSyntaxContext context)
     {
         // Check if the attribute type is generic. A namespace-qualified spelling (`go.GoImplement<…>`,

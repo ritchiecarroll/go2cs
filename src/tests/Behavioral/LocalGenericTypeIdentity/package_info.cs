@@ -38,14 +38,14 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement(typeof(closed_wrap<,>), typeof(keyed<>), InterfaceTypeArguments = new[] { typeof(go.golib.GoTypeParameter1) })]
+[assembly: GoImplement(typeof(closed_wrap<,>), typeof(words), StructTypeArguments = new[] { typeof(go.golib.GoTypeParameter0), typeof(@string) })]
+[assembly: GoImplement(typeof(one), typeof(faces_getter<,>), InterfaceTypeArguments = new[] { typeof(go.golib.GoTypeParameter0), typeof(nint) })]
 [assembly: GoImplement(typeof(tagged_tag<,>), typeof(fmt_package.Stringer))]
-[assembly: GoImplement(typeof(two<>), typeof(faces_both<go.golib.GoTypeParameter0, nint>), Pointer = true)]
-[assembly: GoImplement<closed_wrap<@string>, keyed<@string>>]
-[assembly: GoImplement<closed_wrap<@string>, words>(Closed = true)]
+[assembly: GoImplement(typeof(two<>), typeof(faces_both<,>), Pointer = true, InterfaceTypeArguments = new[] { typeof(go.golib.GoTypeParameter0), typeof(nint) })]
 [assembly: GoImplement<declared_getter, declared_type>]
 [assembly: GoImplement<declared_type, declared_getter>]
 [assembly: GoImplement<one, declared_type>]
-[assembly: GoImplement<one, faces_getter<nint>>]
 [assembly: GoImplement<one, getters_getter>]
 // </InterfaceImplementations>
 
@@ -84,7 +84,7 @@ public static partial class main_package
     [GoLocalName("getter")] internal partial interface declared_getter {}
     internal partial interface declared_type {}
     [GoLocalName("both", Enclosing = 1)] internal partial interface faces_both<T, E> {}
-    [GoLocalName("getter")] internal partial interface faces_getter<E> {}
+    [GoLocalName("getter", Enclosing = 1)] internal partial interface faces_getter<T, E> {}
     [GoLocalName("getter")] internal partial interface getters_getter {}
     internal partial interface keyed<K> {}
     [GoLocalName("iface", Enclosing = 1)] internal partial interface kinds_iface<T, E> {}
@@ -92,7 +92,7 @@ public static partial class main_package
     [GoValueClone("k")] internal partial struct @base<K> {}
     [GoLocalName("loc", Number = 14)] internal partial struct after_loc {}
     [GoLocalName("box", Enclosing = 1)] [GoValueClone("k")] internal partial struct boxOf_box<T, K> {}
-    [GoLocalName("wrap")] [GoValueClone("@base")] internal partial struct closed_wrap<K> {}
+    [GoLocalName("wrap", Enclosing = 1)] [GoValueClone("@base")] internal partial struct closed_wrap<T, K> {}
     [GoLocalName("box", Enclosing = 1, Number = 7)] [GoValueClone("k", "t")] internal partial struct closures_box<T, K> {}
     [GoLocalName("inner")] [GoValueClone("t")] internal partial struct embeds_inner<T> {}
     [GoLocalName("wrap", Enclosing = 1)] [GoValueClone("@base", "@in", "arr")] internal partial struct embeds_wrap<T, K> {}

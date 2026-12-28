@@ -3463,6 +3463,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckParallelDerefCastAssign() => CheckTarget("ParallelDerefCastAssign");
 
     [TestMethod]
+    public void CheckParameterizedInterfaceAdapters() => CheckTarget("ParameterizedInterfaceAdapters");
+
+    [TestMethod]
     public void CheckParenCommaOkMethodExprElems() => CheckTarget("ParenCommaOkMethodExprElems");
 
     [TestMethod]

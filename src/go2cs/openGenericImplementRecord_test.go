@@ -277,10 +277,9 @@ func main() {
 // recorded with both sides by definition: `GoImplement(typeof(valueFunc<>), typeof(Value<>))`, which go2cs-gen
 // rebuilds as `valueFuncᴠValue<T> : Value<T>`. The interface-over-T rule above withheld the record, so a pair no cast
 // instantiated (pairFunc) had no adapter, and the cast site composed the interface's argument list into the class
-// name, `valueFuncᴠValue<T><T>` (CS1526, k8s.io/kube-openapi's pkg/cached). A permutation (swapFunc[K, E] as
-// Pair[E, K]) is recorded too, naming the interface's arguments by the type's parameter positions,
-// `InterfaceArguments = new[] { 1, 0 }`, so go2cs-gen rebuilds `swapFuncᴠPair<K, E> : Pair<E, K>`. A mapping
-// that no position can name (listFunc[T] as Value[[]T]) spells the interface with golib's placeholder for T.
+// name, `valueFuncᴠValue<T><T>` (CS1526, k8s.io/kube-openapi's pkg/cached). An interface parameter that no method names
+// (the second of Pair) is a parameter of the adapter, `swapFuncᴠPair<K, E, T> : Pair<E, T>`. A mapping that no position can
+// name (listFunc[T] as Value[[]T]) spells the interface with golib's placeholder for T.
 func TestGenericFuncTypeOverOwnParamsIsRecordedByDefinition(t *testing.T) {
 	isolateConverterPathGlobals(t)
 
@@ -356,8 +355,9 @@ func main() {
 
 	for _, want := range []string{
 		"[assembly: GoImplement(typeof(valueFunc<>), typeof(Value<>))]",
-		"[assembly: GoImplement(typeof(pairFunc<,>), typeof(Pair<,>))]",
-		"[assembly: GoImplement(typeof(swapFunc<,>), typeof(Pair<,>), InterfaceArguments = new[] { 1, 0 })]",
+		// No method of Pair names its E: the adapter is generic over it, after the type's own two (parameterizedInterfaceAdapter.go).
+		"[assembly: GoImplement(typeof(pairFunc<,>), typeof(Pair<,>), InterfaceTypeArguments = new[] { typeof(go.golib.GoTypeParameter0), typeof(go.golib.GoTypeParameter2) })]",
+		"[assembly: GoImplement(typeof(swapFunc<,>), typeof(Pair<,>), InterfaceTypeArguments = new[] { typeof(go.golib.GoTypeParameter1), typeof(go.golib.GoTypeParameter2) })]",
 		"[assembly: GoImplement(typeof(listFunc<>), typeof(Value<slice<go.golib.GoTypeParameter0>>))]",
 	} {
 		if !strings.Contains(info, want) {
@@ -365,7 +365,7 @@ func main() {
 		}
 	}
 
-	for _, want := range []string{"new valueFuncᴠValue<T>(", "new pairFuncᴠPair<K, E>(", "new swapFuncᴠPair<K, E>(", "new listFuncᴠValue<T>("} {
+	for _, want := range []string{"new valueFuncᴠValue<T>(", "new pairFuncᴠPair<K, E, E>(", "new swapFuncᴠPair<K, E, K>(", "new listFuncᴠValue<T>("} {
 		if !strings.Contains(source, want) {
 			t.Errorf("main.cs is missing %s", want)
 		}
