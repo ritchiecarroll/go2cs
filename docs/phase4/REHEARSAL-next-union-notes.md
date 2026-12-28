@@ -1,6 +1,6 @@
 # Notes of the rehearsal of the union after 1.26.12.2
 
-Branch claude/c1-next-union-rehearsal, tip 5fc18eb4a1. In merge order: which seats meet, where, what is right. Kept by C1; the real union is COORD's.
+Branch claude/c1-next-union-rehearsal, tip 9e90244cbf. In merge order: which seats meet, where, what is right. Kept by C1; the real union is COORD's.
 
 # THE REAL UNION MAY NOT GO WITHOUT (as of 28 Dec 15:25)
 | in the union | what is wrong | cure |
@@ -349,3 +349,6 @@ Each ends with exit 0 and converts all its packages, with both. Versions: client
 - Master 32d72cd88a: KnownIssues, weak pointers: our Fix AND master's paragraph (Value later than in Go), both comment blocks. Limitations.md: master renamed the headings; on assembly in a module ours stays.
 - All 1,873 rows convert as committed at 0bd622994d, the 22 Windows rows with GOOS=windows. Own tests: bigmod 79, crypto/rsa 590, math/big 249, fips140/rsa 123; golib subset 1,070.
 - Tip 5fc18eb4a1 = group 23. STILL TO COME for the cut: J568 (C3 cea2c9d4d6), P6's one rule, C5 61dafd1256, R bd05469e70 (106), R eda0136ebe (J549), C4's J560 with 148, J557 with J559, G's map cure.
+- R 5a612e71ce (roster, sync 49 and 8) at c051d13760, clean; the badge in src/core/sync/README.md follows by hand (the converter writes it from docs/validation/current/sync.md): in the real union too.
+- COORD lets into the cut by tomorrow noon: P2's J575 (a constant past 32 bits shifted into a uint32) and P4's J555 with J576 (-tests, package variables of test files).
+- Rows and golib of 5fc18eb4a1 run hosted on both systems (COORD 22:31).
