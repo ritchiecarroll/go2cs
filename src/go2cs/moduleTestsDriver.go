@@ -121,7 +121,11 @@ func (m *ModuleConverter) addTestOnlyPackages(moduleDir string, closure map[stri
 		Env:        m.closureLoaderEnv(),
 	}
 
-	roots, err := packages.Load(cfg, "./...")
+	roots, err := loadPackages(cfg, "./...")
+
+	if err == nil {
+		roots, err = m.usePortableModuleFiles(roots, cfg, "./...")
+	}
 
 	if err != nil {
 		return fmt.Errorf("loading the module's test closure: %w", err)

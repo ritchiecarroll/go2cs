@@ -67,6 +67,8 @@ type ModuleConverter struct {
 	thirdPartyPackages map[string]string // import path -> module path, for every third-party package of the closure
 	nugetDecisions     []nugetMapDecision
 	nugetWarnings      []string
+
+	portableRefusals []portableRefusal // packages whose portable Go files broke a rule (portableFiles.go)
 }
 
 // NewModuleConverter creates a recursive end-user module converter.
@@ -243,6 +245,8 @@ func (m *ModuleConverter) ConvertModule(moduleDir string) (result error) {
 		m.importerSeeds = importerInlineArraySeeds(m.graph.sortedQueue, closure, m.options)
 	}
 
+	m.reportPortablePackages()
+
 	// 4. Convert the convert-set in dependency order.
 	m.convertAll()
 
@@ -337,7 +341,12 @@ func (m *ModuleConverter) loadClosure(moduleDir string) (map[string]*packages.Pa
 		ParseFile:  parseFileUnparenAddressOperands,
 	}
 
-	pkgs, err := packages.Load(cfg, "./...")
+	resetPortablePackages()
+	pkgs, err := loadPackages(cfg, "./...")
+
+	if err == nil {
+		pkgs, err = m.usePortableModuleFiles(pkgs, cfg, "./...")
+	}
 
 	if err != nil {
 		return nil, fmt.Errorf("failed to load module at %q: %w", moduleDir, err)

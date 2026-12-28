@@ -251,6 +251,17 @@ var options = []Option{
 			"tags](ConvertingAModule.md#build-tags-for-a-module).",
 	},
 	{
+		Name: "module-portable", Value: "", Class: Advanced, Group: "Converting",
+		Summary: "With -recurse: use a package's portable Go files where its assembly does not convert (default on)",
+		Details: "" +
+			"With `-recurse`: a package that Go builds with assembly go2cs does not convert is converted from the " +
+			"module's own portable Go files, the ones Go chooses for a processor the module has no assembly for, when " +
+			"it has a complete set of them that type-checks. The log and `MODULE.md` name each such package and its " +
+			"files. On by default. `-module-portable=false` keeps the target's files, and a function written in " +
+			"assembly converts to a stub that throws when called (GO2CS2012). See [Assembly in a " +
+			"module](ConvertingAModule.md#assembly-in-a-module).",
+	},
+	{
 		// The flag's usage text before this table (main.go, master cb6def82a2), kept as history:
 		//   Per-package cap the -stdlib driver applies to ONE package's conversion; Go duration syntax, must be greater
 		//   than zero. It is a safety net against a hung conversion, never a performance assumption -- a slow host

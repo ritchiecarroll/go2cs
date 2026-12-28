@@ -46,6 +46,7 @@ type Options struct {
 	mainModuleDir       string   // -recurse: DIRECTORY of the app (main) module; the context a module-cache package is loaded from (see processConversion)
 	packageImportPath   string   // -recurse: import path of the ONE package being converted right now; set per package by convertAll, not from the command line
 	moduleOnly          bool     // -recurse=module: convert the input module's OWN packages only; the third-party closure is referenced (into pkg\) but not converted
+	noModulePortable    bool     // -module-portable=false: keep the stubs of a module package whose assembly does not convert (portableFiles.go)
 	nugetRefs           bool     // -recurse=nuget: reference the published go2cs NuGet packages (go.<pkg>/go.lib/go.gen) instead of local $(go2csPath) project references
 	targetPlatform      string   // the ONE os/arch a conversion emits for; every pass reads this
 	targetPlatforms     []string // -platforms: the full requested list (len 1 for every ordinary run); targetPlatform is its first entry

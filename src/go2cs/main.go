@@ -200,6 +200,11 @@ func canonicalTestConfig(raw string) string {
 }
 
 func main() {
+	// go/packages runs this program again to ask which files a package has (portableFiles.go).
+	if exchange := os.Getenv(packagesDriverVariable); exchange != "" {
+		os.Exit(runPackagesDriver(exchange, os.Args[1:], os.Stdin, os.Stdout))
+	}
+
 	// No-op unless GO2CS_PPROF is set; see diagnosticProfiling.go. First thing in main so a run that
 	// stalls during option resolution or package loading is still reachable by a profiler.
 	startDiagnosticProfiling()
@@ -284,6 +289,7 @@ func main() {
 	var recurseVal recurseMode
 	commandLine.Var(&recurseVal, "recurse", clihelp.Summary("recurse"))
 	moduleSafeTagCmd := commandLine.Bool("module-safe-tag", true, clihelp.Summary("module-safe-tag"))
+	modulePortableCmd := commandLine.Bool("module-portable", true, clihelp.Summary("module-portable"))
 	var nugetMapVals, nugetMapExcludeVals stringListFlag
 	commandLine.Var(&nugetMapVals, "nuget-map", clihelp.Summary("nuget-map"))
 	nugetMapOnlyCmd := commandLine.Bool("nuget-map-only", false, clihelp.Summary("nuget-map-only"))
@@ -601,6 +607,7 @@ func main() {
 		testAllowHandOwn:    *testAllowHandOwnCmd,
 		recurse:             recurseVal.enabled,
 		moduleOnly:          recurseVal.moduleOnly,
+		noModulePortable:    !*modulePortableCmd,
 		nugetRefs:           recurseVal.nuget,
 		nugetMap:            nugetMapOpts,
 		targetPlatform:      targetPlatforms[0],

@@ -813,7 +813,7 @@ func processTestConversion(inputPath, outputPath string, options Options) (err e
 		ParseFile: parseFileUnparenAddressOperands,
 	}
 
-	loaded, err := packages.Load(cfg, ".")
+	loaded, err := loadPackages(cfg, ".")
 	if err != nil {
 		return fmt.Errorf("load test package variants: %w", err)
 	}
@@ -2157,7 +2157,7 @@ func collectSiblingTestClosure(inputPath string, options Options) {
 		return
 	}
 
-	loaded, err := packages.Load(&packages.Config{
+	loaded, err := loadPackages(&packages.Config{
 		Mode:       packages.NeedName | packages.NeedImports | packages.NeedDeps | packages.NeedCompiledGoFiles,
 		Dir:        absolute,
 		Tests:      true,

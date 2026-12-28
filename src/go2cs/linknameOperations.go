@@ -156,7 +156,7 @@ func loadLinknameTargetImportClosure(targetPath string, options Options) linknam
 		return linknameCycleAnswer{}
 	}
 
-	loaded, err := packages.Load(&packages.Config{
+	loaded, err := loadPackages(&packages.Config{
 		Mode:       packages.NeedName | packages.NeedImports | packages.NeedDeps,
 		Dir:        packageSourceDir,
 		BuildFlags: options.loaderBuildFlags(),
