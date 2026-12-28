@@ -287,3 +287,5 @@ Each ends with exit 0 and converts all its packages, with both. Versions: client
 - C2 21b04ae865 evaluated as on linux-arm64: nothing named arm64; GoTargetOS=linux by -p or in the environment arm64; darwin alone amd64; both named as named; amd64 alone amd64. So the red cgo leg is cured by evaluation, the smoke tells.
 - P5 89bf936c4a: DeferGoAddressedOperand 129 lines and the five older rows on defer and go equal Go.
 - Coming after COORD's word: C5 6d6ce01bf6 (J553) on f069558656, R e51c87a535 on 170039a751 (macOS), C2 40a29addf2 (J551), C3 ff74cd151f (J552), C4 73 and 142, P2 J507, P1's one load.
+- G's clock on the walks, windows/amd64, quiet box, client-go/rest v0.37.3, 663 files, six rounds: 1.26.12.2 145 to 151 s, b76344f080 157 to 161 s, with the walks asked only of files that import unsafe 151 to 152 s. Left: addressTakenPointers 2.0 s, selectModulesPortableFiles 1.4, liftUnplacedAnonTypes 0.9 (processor time).
+- Group 19 at 23c4abedfd: library no difference.
