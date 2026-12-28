@@ -71,6 +71,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckAliasImport() => CheckTarget("AliasImport");
 
     [TestMethod]
+    public void CheckAliasInConstraint() => CheckTarget("AliasInConstraint");
+
+    [TestMethod]
     public void CheckAliasKeywordPackage() => CheckTarget("AliasKeywordPackage");
 
     [TestMethod]

@@ -291,6 +291,8 @@
     <Project Path="tests/Behavioral/AdapterOfSameNamePackage/smithy/http/AdapterOfSameNamePackage.smithy.http.csproj" />
     <Project Path="tests/Behavioral/AliasConstraintHandedOn/AliasConstraintHandedOn.csproj" />
     <Project Path="tests/Behavioral/AliasConstraintHandedOn/lib/AliasConstraintHandedOn.lib.csproj" />
+    <Project Path="tests/Behavioral/AliasInConstraint/AliasInConstraint.csproj" />
+    <Project Path="tests/Behavioral/AliasInConstraint/lib/AliasInConstraint.lib.csproj" />
     <Project Path="tests/Behavioral/AliasOverHiddenWitness/AliasOverHiddenWitness.csproj" />
     <Project Path="tests/Behavioral/AliasOverHiddenWitness/lib/AliasOverHiddenWitness.lib.csproj" />
     <Project Path="tests/Behavioral/AliasPromotedCollidingField/AliasPromotedCollidingField.csproj" />
