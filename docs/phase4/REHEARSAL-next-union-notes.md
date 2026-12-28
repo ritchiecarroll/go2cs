@@ -1,6 +1,6 @@
 # Notes of the rehearsal of the union after 1.26.12.2
 
-Branch claude/c1-next-union-rehearsal, tip 55dda2fd45. In merge order: which seats meet, where, what is right. Kept by C1; the real union is COORD's.
+Branch claude/c1-next-union-rehearsal, tip 23a0209769. In merge order: which seats meet, where, what is right. Kept by C1; the real union is COORD's.
 
 # THE REAL UNION MAY NOT GO WITHOUT (as of 28 Dec 09:38)
 | in the union | what is wrong | cure |
@@ -196,3 +196,7 @@ Each ends with exit 0 and converts all its packages, with both. Versions: client
 - Golib's tests on kept pointers, headers, places, weak pointers, finalizers and cleanups with J524 and J522: 1,109 passed, none failed, 16 skipped. Group 15's rows beside Go: 46 of 46 equal.
 - First runs, equal Go: ForeignUnnamedStructInterface 19 lines, FuncConstraintForms 61, EmbeddedGenericPromotion 40, ForeignGenericEmbedMethods 19, LocalDefinedPromotedMethods 21, NilEmbeddedPointerAddress 47, MethodValueDerefReceiver 24, TypeParamArrayConstraint 181.
 - OPEN, loud, C2's: J528 does not know another package's unnamed struct that this package spells itself (a func literal's parameter): CS0426, CS0029. Proposed to C2: `v.importedStructLift(st) == "" && v.isLocalImplType(elem)` in foreignUnnamedStructOwner.
+- Group 17's checks are queued at 55dda2fd45, tag 29. GenTests there 1,354 of 1,354.
+## Group 18
+- C2 a91637accc (J532): clean. P1 6bd1065f97 (77 in part, "Fixes #216"): position maps in crypto/tls and net (three systems), written anew by the library's conversion; the rest merges clean. It reads the thunks that J517 writes: KeepAlive is .NET's and does not count. `[GoWrapper]` is not `[GoFunc]`: a method value stays the converter's closure. Three rows get the union's GoWrapper names; comment census renewed.
+- NOT in: C2 0a7f066fc1 (J528's form, asked COORD 12:37), C2 b09df29fec, C3 7e6e99d20e/9198f4c3d0/5f076a914d, P5 e6fd36af61 (76), P1 8a5845d98f (150), i9's branch (J514, trim, J510), C4's 73, P5 605eb08878 (J533), R 7a3ff7e601 (J429), P2 623d956ee1 (J507).
