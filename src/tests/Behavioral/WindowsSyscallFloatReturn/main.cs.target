@@ -42,14 +42,11 @@ internal static void main() {
     var evalᴛ3 = Δmath.Float64bits(1.25D);
     var evalᴛ4 = Δmath.Float64bits(2.5D);
     var evalᴛ5 = Δmath.Float64bits(3.75D);
-    (r1, _, _) = evalᴛ1.Call((uintptr)Ꮡ(buf, 0), (uintptr)evalᴛ2,
-        (uintptr)Ꮡ(format, 0), (uintptr)evalᴛ3, (uintptr)evalᴛ4,
-        (uintptr)evalᴛ5);
     var ᴋ1 = false ? Ꮡ(buf, 0) : default;
     var ᴋ2 = false ? Ꮡ(format, 0) : default;
-    (r1, _, _) = msvcrt.NewProc("_snprintf").Call((uintptr)(ᴋ1 = Ꮡ(buf, 0)), (uintptr)len(buf),
-        (uintptr)(ᴋ2 = Ꮡ(format, 0)), (uintptr)Δmath.Float64bits(1.25D), (uintptr)Δmath.Float64bits(2.5D),
-        (uintptr)Δmath.Float64bits(3.75D));
+    (r1, _, _) = evalᴛ1.Call((uintptr)(ᴋ1 = Ꮡ(buf, 0)), (uintptr)evalᴛ2,
+        (uintptr)(ᴋ2 = Ꮡ(format, 0)), (uintptr)evalᴛ3, (uintptr)evalᴛ4,
+        (uintptr)evalᴛ5);
     System.GC.KeepAlive(ᴋ1);
     System.GC.KeepAlive(ᴋ2);
     fmt.Println("6 _snprintf, three doubles (1.25, 2.5, 3.75) =", (@string)(buf.slice(0, (int32)r1)));

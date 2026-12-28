@@ -3,6 +3,9 @@ namespace go;
 using fmt = fmt_package;
 using runtime = runtime_package;
 using @unsafe = unsafe_package;
+using System.Runtime.InteropServices;
+using go.arrays;
+using go.golib;
 using ꓸꓸꓸuintptr = variadic<uintptr>;
 
 partial class main_package {
@@ -64,9 +67,10 @@ internal static void signal(channel<bool> done, uintptr dst, uintptr value) {
     done.ᐸꟷ(true);
 }
 
-partial struct Δrecord {
-    internal int64 a, b;
-    internal array<int64> @in = new(4);
+[global::go.golib.GoInlineLayout(Size = 48, Align = 8), StructLayout(LayoutKind.Explicit, Size = 48)] partial struct Δrecord {
+    [FieldOffset(0)] internal int64 a;
+    [FieldOffset(8)] internal int64 b;
+    [FieldOffset(16)] internal array4<int64> @in;
 }
 
 internal static ж<proc> newProc() { return Ꮡ(new proc()); }
@@ -293,7 +297,7 @@ internal static partial void main() {
     var ᴋ34 = r.Ꮡb;
     tell((uintptr)ᴋ34, 23);
     System.GC.KeepAlive(ᴋ34);
-    var ᴋ35 = r.at(main_package.Δrecord.Ꮡin, 2);
+    var ᴋ35 = r.Ꮡin.ΔInlineArray<int64>().at<int64>(2);
     tell((uintptr)ᴋ35, 24);
     System.GC.KeepAlive(ᴋ35);
     var ᴋ36 = r;
@@ -302,7 +306,7 @@ internal static partial void main() {
     var ᴋ37 = (@unsafe.Pointer)default;
     tell((uintptr)ᴋ37, 26);
     System.GC.KeepAlive(ᴋ37);
-    fmt.Println("a variable and fields", x, (r).GoValue());
+    fmt.Println("a variable and fields", x, r.Value);
 
     var pʗ3 = p;
     func([GoFunc("main.func2")] () => {

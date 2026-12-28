@@ -38,6 +38,18 @@ using static go.main_package;
 // <InterfaceImplementations>
 // </InterfaceImplementations>
 
+// The struct types whose arrays this package holds inline (the go.arrays family), as the converter
+// admitted them: a `GoInlineArrayType` record per named type, a `GoInlineArrayKeys` record with the
+// count and a digest of every admitted type (anonymous ones included), a `GoInlineArrayAnonymous`
+// record per admitted anonymous type, a `GoInlineArraySeed` record per -inline-arrays seed, and a
+// `GoInlineArrays` record naming the rule when it is not the default. A -tests conversion applies the
+// same rule and seeds rather than deciding again, and refuses a production set that admits differently.
+// The section exists only while there is a record to hold.
+// <InlineArrays>
+[assembly: go.golib.GoInlineArrayKeys(1, "4628d6959aea6dfd")]
+[assembly: go.golib.GoInlineArrayType("record")]
+// </InlineArrays>
+
 // <ImplicitConversions>
 // </ImplicitConversions>
 
@@ -54,7 +66,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AA8kgoKCpoK4ooKUgoKmpqiigqialqKCqIKCAAcQloKCpoKmlpSQpJS2gpSkpKaUpqaigJLmggAJBoKUgqKUgqKUgsKUgvKUgqKmgqLGgqKUgoKilIKClIKClILSlILElIKCgIKhppSCkqKygpKClIKCksSUgoKSgpSC1IKCgpSCgqKioqKilJKCoqaUgpQ=", "118-118:1;189-194:1;227-231:2", "", "243=Invoke/1/1/5;307=Invoke/1/1/4", "247:27,247:29,251:27,251:29,254:27,254:29,272:21,272:23", "121:42,122:9")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABIkgoKCpoK4ooKUgoKmpqiigqialqKCqIKCAAgQloKCpoKmlpSQpJS2gpSkpKaUpqaigJLmggAJBoKUgqKUgqKUgsKUgvKUgqKmgqLGgqKUgoKilIKClIKClILSlILElIKCgIKhppSCkqKygpKClIKCksSUgoKSgpSC1IKCgpSCgqKioqKilJKCoqaUgpQ=", "118-118:1;189-194:1;227-231:2", "", "247=Invoke/1/1/5;311=Invoke/1/1/4", "251:27,251:29,255:27,255:29,258:27,258:29,276:21,276:23", "125:42,126:9")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -71,7 +83,7 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial struct proc {}
-    [GoBoxViews] [GoValueClone("@in")] internal partial struct Δrecord {}
+    [GoBoxViews] internal partial struct Δrecord {}
     // </TypeAccessibility>
 
     // Go initializes the packages of a program, then runs main. This program's packages initialize from
