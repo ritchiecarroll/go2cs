@@ -38,22 +38,22 @@ internal static T b<T>(point p)
 { return builtin.structcast<point, T>(p); }
 internal static T c<T>()
     where T : /* ~struct{X int; Y int} */ new()
-{ return builtin.structcast<farther_type, T>(new farther_type(X: 5)); }
+{ return builtin.structcast<StructTypeParameterForms.lib_package.Make_type, T>(new StructTypeParameterForms.lib_package.Make_type(X: 5)); }
 internal static T d<T>()
     where T : /* ~struct{X int; Y int} */ new()
-{ return builtin.structcast<farther_type, T>(new farther_type(1, 2)); }
+{ return builtin.structcast<StructTypeParameterForms.lib_package.Make_type, T>(new StructTypeParameterForms.lib_package.Make_type(1, 2)); }
 
 internal static nint e<T>(T v)
     where T : /* ~struct{X int; Y int} */ new()
 {
     v = v.ΔCopy();
 
-    return builtin.structcast<T, farther_type>(v).Y;
+    return builtin.structcast<T, StructTypeParameterForms.lib_package.Make_type>(v).Y;
 }
 
 internal static T f<T>()
     where T : /* ~struct{X int; Y int} */ new()
-{ return builtin.structcast<farther_type, T>(new farther_type(1, 2)); }
+{ return builtin.structcast<StructTypeParameterForms.lib_package.Make_type, T>(new StructTypeParameterForms.lib_package.Make_type(1, 2)); }
 
 internal static cells g<T>(T v)
     where T : /* ~struct{Cells [3]int} */ new()

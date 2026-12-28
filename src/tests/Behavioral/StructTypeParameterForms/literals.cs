@@ -78,10 +78,10 @@ internal static (nint, T) unnamed<T>(T v)
 {
     v = v.ΔCopy();
 
-    var u = builtin.structcast<T, farther_type>(v);
+    var u = builtin.structcast<T, StructTypeParameterForms.lib_package.Make_type>(v);
     u.X = 10;
-    var w = builtin.structcast<farther_type, T>(u);
-    return (builtin.structcast<T, farther_type>(w).X, builtin.structcast<farther_type, T>(new farther_type(Y: 9)));
+    var w = builtin.structcast<StructTypeParameterForms.lib_package.Make_type, T>(u);
+    return (builtin.structcast<T, StructTypeParameterForms.lib_package.Make_type>(w).X, builtin.structcast<StructTypeParameterForms.lib_package.Make_type, T>(new StructTypeParameterForms.lib_package.Make_type(Y: 9)));
 }
 
 internal static T bound<T>(T v)
@@ -89,9 +89,9 @@ internal static T bound<T>(T v)
 {
     v = v.ΔCopy();
 
-    var p = builtin.structcast<T, farther_type>(v);
+    var p = builtin.structcast<T, StructTypeParameterForms.lib_package.Make_type>(v);
     p.Y++;
-    return builtin.structcast<farther_type, T>(p);
+    return builtin.structcast<StructTypeParameterForms.lib_package.Make_type, T>(p);
 }
 
 internal static T either<T>(T v)

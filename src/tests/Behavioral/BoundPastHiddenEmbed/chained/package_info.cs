@@ -76,9 +76,9 @@ public static partial class chained_package
     // via declarations below.
 
     // <TypeAccessibility>
-    internal partial interface Run_u {}
     internal partial struct own {}
     public partial interface D {}
+    public partial interface Run_u {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

@@ -43,7 +43,7 @@ internal static @string pass<F, FΔMeth>(F f)
     where F : /* interface{~func(int) int} */ global::System.Delegate
     where FΔMeth : struct, MethΔshape<F>
 { return inline<F, inline_FΔshapeViaMeth<F, FΔMeth>>(f) + named<F, named_NΔshapeViaMeth<F, FΔMeth>>(f); }
-internal partial interface named_N /*dyn*/ {
+public partial interface named_N /*dyn*/ {
     @string Name();
 }
 

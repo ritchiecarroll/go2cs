@@ -15,19 +15,15 @@ partial struct emb {
     public slice<pt> Q;
 }
 
-internal partial struct farther_type /*dyn*/ {
-    public nint X, Y;
-}
-
 internal static T farther<T>(nint x)
     where T : /* lib.XY */ new()
-{ return builtin.structcast<farther_type, T>(new farther_type(Y: x)); }
+{ return builtin.structcast<StructTypeParameterForms.lib_package.Make_type, T>(new StructTypeParameterForms.lib_package.Make_type(Y: x)); }
 internal static ж<T> eitherOf<T>(nint x)
     where T : /* lib.Either = Pt | Vec */ new()
-{ return Ꮡ(builtin.structcast<farther_type, T>(new farther_type(x, x + 1))); }
+{ return Ꮡ(builtin.structcast<StructTypeParameterForms.lib_package.Make_type, T>(new StructTypeParameterForms.lib_package.Make_type(x, x + 1))); }
 internal static T own<T>(nint x)
     where T : /* pt | lib.Pt */ new()
-{ return builtin.structcast<farther_type, T>(new farther_type(X: x)); }
+{ return builtin.structcast<StructTypeParameterForms.lib_package.Make_type, T>(new StructTypeParameterForms.lib_package.Make_type(X: x)); }
 internal partial struct embedded_type /*dyn*/ {
     /*embed*/ internal @in @in;
     /*embed*/ internal ж<pt> pt;
@@ -40,12 +36,12 @@ internal static T embedded<T>(nint x)
     return builtin.structcast<embedded_type, T>(new embedded_type(@in: new @in(x), pt: Ꮡ(new pt(x, x)), Q: [new(1, 2)]));
 }
 
-internal static farther_type backTo<T>(T v)
+internal static StructTypeParameterForms.lib_package.Make_type backTo<T>(T v)
     where T : /* lib.XY */ new()
 {
     v = v.ΔCopy();
 
-    return builtin.structcast<T, farther_type>(v);
+    return builtin.structcast<T, StructTypeParameterForms.lib_package.Make_type>(v);
 }
 
 internal partial struct nested_type<T> /*dyn*/ {
@@ -57,7 +53,7 @@ internal static S nested<T, S>(T v)
     where T : /* ~struct{X int; Y int} */ new()
     where S : /* ~struct{T T; L []T} */ new()
 {
-    return builtin.structcast<nested_type<T>, S>(new nested_type<T>(ΔT: v.ΔCopy(), L: [builtin.structcast<farther_type, T>(new farther_type(X: 7)), v.ΔCopy()]));
+    return builtin.structcast<nested_type<T>, S>(new nested_type<T>(ΔT: v.ΔCopy(), L: [builtin.structcast<StructTypeParameterForms.lib_package.Make_type, T>(new StructTypeParameterForms.lib_package.Make_type(X: 7)), v.ΔCopy()]));
 }
 
 partial struct nest {
@@ -67,11 +63,11 @@ partial struct nest {
 
 internal static bool eq<T>(T v)
     where T : /* ~struct{X int; Y int} */ new()
-{ return AreEqual(v, builtin.structcast<farther_type, T>(new farther_type(1, 2))) && AreEqual(builtin.structcast<farther_type, T>(new farther_type(X: 1, Y: 2)), v); }
+{ return AreEqual(v, builtin.structcast<StructTypeParameterForms.lib_package.Make_type, T>(new StructTypeParameterForms.lib_package.Make_type(1, 2))) && AreEqual(builtin.structcast<StructTypeParameterForms.lib_package.Make_type, T>(new StructTypeParameterForms.lib_package.Make_type(X: 1, Y: 2)), v); }
 internal static partial nint calls<T>(Func<T, nint> f)
     where T : /* ~struct{X int; Y int} */ new()
 {
-    return f(builtin.structcast<farther_type, T>(new farther_type(X: 3))) + f(builtin.structcast<farther_type, T>(new farther_type(4, 0)));
+    return f(builtin.structcast<StructTypeParameterForms.lib_package.Make_type, T>(new StructTypeParameterForms.lib_package.Make_type(X: 3))) + f(builtin.structcast<StructTypeParameterForms.lib_package.Make_type, T>(new StructTypeParameterForms.lib_package.Make_type(4, 0)));
 }
 
 partial interface M<ΔT> {
@@ -83,7 +79,7 @@ partial interface M<ΔT> {
 public static nint Sum(this pt p) { return p.X + p.Y; }
 internal static partial nint meth<T>(nint x)
     where T : M<T>, new()
-{ return builtin.structcast<farther_type, T>(new farther_type(X: x, Y: 1)).Sum() + builtin.structcast<farther_type, T>(new farther_type(x, 1)).Sum(); }
+{ return builtin.structcast<StructTypeParameterForms.lib_package.Make_type, T>(new StructTypeParameterForms.lib_package.Make_type(X: x, Y: 1)).Sum() + builtin.structcast<StructTypeParameterForms.lib_package.Make_type, T>(new StructTypeParameterForms.lib_package.Make_type(x, 1)).Sum(); }
 
 internal static void constraints() {
     var evalᴛ1 = farther<pt>(1);
@@ -99,7 +95,7 @@ internal static void constraints() {
     fmt.Println(e.V, e.pt.Value, e.Q, evalᴛ7, evalᴛ8);
     fmt.Println(nested<pt, nest>(new pt(5, 5)), eq(new pt(1, 2)), eq(new lib.Pt(2, 2)));
     fmt.Println(calls([GoFunc("constraints.func1")] (pt p) => p.X), meth<pt>(4));
-    fmt.Println(farther<farther_type>(1), backTo(new farther_type(3, 3)), eq(new farther_type(1, 2)));
+    fmt.Println(farther<StructTypeParameterForms.lib_package.Make_type>(1), backTo(new StructTypeParameterForms.lib_package.Make_type(3, 3)), eq(new StructTypeParameterForms.lib_package.Make_type(1, 2)));
 }
 
 } // end main_package

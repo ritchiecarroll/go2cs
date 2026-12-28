@@ -81,13 +81,13 @@ public static partial class sealed_package
     // via declarations below.
 
     // <TypeAccessibility>
-    internal partial interface in2_T {}
     internal partial interface named {}
-    internal partial interface nm_T {}
     public partial interface Pub {}
     public partial interface Sealed {}
     public partial interface Wide {}
     public partial interface closer {}
+    public partial interface in2_T {}
+    public partial interface nm_T {}
     public partial struct S {}
     // </TypeAccessibility>
 

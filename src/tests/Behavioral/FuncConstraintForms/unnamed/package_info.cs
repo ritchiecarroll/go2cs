@@ -73,9 +73,9 @@ public static partial class unnamed_package
     // via declarations below.
 
     // <TypeAccessibility>
-    internal partial interface ifc_m {}
-    internal partial struct Run_func_R0 {}
+    public partial interface ifc_m {}
     public partial struct H<F> {}
+    public partial struct Run_func_R0 {}
     public partial struct T {}
     public partial struct call_type {}
     // </TypeAccessibility>

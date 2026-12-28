@@ -76,8 +76,8 @@ public static partial class methods_package
 
     // <TypeAccessibility>
     internal partial interface inline_F<ΔT> {}
-    internal partial interface named_N {}
     public partial interface Meth<ΔT> {}
+    public partial interface named_N {}
     [GoTypeArgs("F")] public partial struct Holder<F, FΔMeth> {}
     // </TypeAccessibility>
 

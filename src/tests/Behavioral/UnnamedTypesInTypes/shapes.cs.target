@@ -108,11 +108,7 @@ internal partial struct shapes_vᴛ8 /*dyn*/ {
 }
 
 internal partial struct shapes_vᴛ9 /*dyn*/ {
-    /*embed*/ public ж<Box<shapes_vᴛ10>> Box;
-}
-
-internal partial interface shapes_vᴛ10 /*dyn*/ {
-    void M();
+    /*embed*/ public ж<Box<reflect_package.packIfaceValueIntoEmptyIface_type>> Box;
 }
 
 internal static void shapes() {
@@ -157,7 +153,7 @@ internal static void shapes() {
     show(new shapes_vᴛ7());
     show(new shapes_vᴛ8());
     show(new shapes_vᴛ9());
-    show(new map<shapes_vᴛ10, members_m>{});
+    show(new map<reflect_package.packIfaceValueIntoEmptyIface_type, members_m>{});
 }
 
 public partial struct D13ᴛ1 /*dyn*/ {

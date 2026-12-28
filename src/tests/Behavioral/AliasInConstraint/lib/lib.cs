@@ -4,7 +4,7 @@ namespace go.AliasInConstraint;
 
 partial class lib_package {
 
-partial interface Showerᴛ1 /*dyn*/ {
+public partial interface Showerᴛ1 /*dyn*/ {
     @string Show();
 }
 

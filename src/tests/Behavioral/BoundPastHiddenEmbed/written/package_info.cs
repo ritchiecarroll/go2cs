@@ -69,9 +69,9 @@ public static partial class written_package
     // via declarations below.
 
     // <TypeAccessibility>
-    internal partial interface Run_pi {}
-    internal partial interface Run_ri {}
     internal partial struct own {}
+    public partial interface Run_pi {}
+    public partial interface Run_ri {}
     public partial interface W {}
     // </TypeAccessibility>
 

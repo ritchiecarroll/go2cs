@@ -18,17 +18,17 @@ public partial struct Page_Index /*dyn*/ {
 public partial struct Page_Two /*dyn*/ {
     public nint X;
 }
-partial struct Page_Twoᴛ1_Y /*dyn*/ {
+public partial struct Page_Twoᴛ1_Y /*dyn*/ {
     public nint Z;
 }
 
-partial struct Page_Twoᴛ1 /*dyn*/ {
+public partial struct Page_Twoᴛ1 /*dyn*/ {
     public slice<Page_Twoᴛ1_Y> Y;
 }
-partial struct Page_Twoᴛ2 /*dyn*/ {
+public partial struct Page_Twoᴛ2 /*dyn*/ {
     public nint P;
 }
-partial struct Page_Twoᴛ3 /*dyn*/ {
+public partial struct Page_Twoᴛ3 /*dyn*/ {
     public nint Q;
 }
 
@@ -38,7 +38,7 @@ partial struct Page {
     public Func<Page_Two, Page_Twoᴛ1, (Page_Twoᴛ2, Page_Twoᴛ3)> Two;
 }
 
-partial struct hidden_M /*dyn*/ {
+public partial struct hidden_M /*dyn*/ {
     public nint J;
 }
 
@@ -46,7 +46,7 @@ partial struct hidden {
     public map<hidden_Mᴛ1, hidden_M> M;
 }
 
-partial struct Tableᴛ1 /*dyn*/ {
+public partial struct Tableᴛ1 /*dyn*/ {
     public @string K;
 }
 
@@ -87,7 +87,7 @@ public partial struct Page_Indexᴛ1 /*dyn*/ {
     public nint A;
 }
 
-partial struct hidden_Mᴛ1 /*dyn*/ {
+public partial struct hidden_Mᴛ1 /*dyn*/ {
     public nint H;
 }
 

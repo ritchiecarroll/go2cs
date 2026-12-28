@@ -35,7 +35,7 @@ public static (@string, error) All<T, TΔSealed>(T t)
     return (nm<T, nm_TΔshapeViaSealed<T, TΔSealed>>(t), cl<T, TΔSealed>(t));
 }
 
-internal partial interface nm_T /*dyn*/ {
+public partial interface nm_T /*dyn*/ {
     @string Name();
 }
 
@@ -67,7 +67,7 @@ public static @string Un<T, TΔPub>(T t)
 internal static partial @string @in<T, TΔnm_T>(T t)
     where TΔnm_T : struct, nm_TΔshape<T>
 { return nm<T, TΔnm_T>(t); }
-internal partial interface in2_T /*dyn*/ {
+public partial interface in2_T /*dyn*/ {
     @string Name();
     error Close();
 }

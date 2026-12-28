@@ -13,11 +13,11 @@ partial struct own {
     /*embed*/ public go.BoundPastHiddenEmbed.written.lib_package.Write Write;
 }
 
-internal partial interface Run_ri /*dyn*/ {
+public partial interface Run_ri /*dyn*/ {
     nint Read();
 }
 
-internal partial interface Run_pi /*dyn*/ {
+public partial interface Run_pi /*dyn*/ {
     nint Peek();
 }
 

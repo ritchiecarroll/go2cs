@@ -9,10 +9,10 @@ partial class main_package {
 
 internal static T far<T>(nint x)
     where T : /* lib.XY */ new()
-{ return builtin.structcast<farther_type, T>(new farther_type(Y: x)); }
+{ return builtin.structcast<StructTypeParameterForms.lib_package.Make_type, T>(new StructTypeParameterForms.lib_package.Make_type(Y: x)); }
 internal static T fromUnion<T>(nint x)
     where T : /* lib.Either = Pt | Vec */ new()
-{ return builtin.structcast<farther_type, T>(new farther_type(x, 1)); }
+{ return builtin.structcast<StructTypeParameterForms.lib_package.Make_type, T>(new StructTypeParameterForms.lib_package.Make_type(x, 1)); }
 internal partial struct keyed_type<K> /*dyn*/ {
     public K ΔK;
 }

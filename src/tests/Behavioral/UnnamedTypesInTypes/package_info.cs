@@ -30,7 +30,6 @@ using static go.main_package;
 
 // <ExportedTypeAliases>
 [assembly: GoDynamicTypeLift("696e746572666163657b476574282920696e747d", "setters_type")]
-[assembly: GoDynamicTypeLift("696e746572666163657b4d28297d", "shapes_vᴛ10")]
 [assembly: GoDynamicTypeLift("696e746572666163657b53657428696e74297d", "ng_type")]
 [assembly: GoDynamicTypeLift("7374727563747b2a676f3263732f556e6e616d65645479706573496e54797065732e426f785b676f3263732f556e6e616d65645479706573496e54797065732e426f785b7374727563747b4120696e747d5d5d7d", "shapes_vᴛ7")]
 [assembly: GoDynamicTypeLift("7374727563747b2a676f3263732f556e6e616d65645479706573496e54797065732e426f785b696e746572666163657b4d28297d5d7d", "shapes_vᴛ9")]
@@ -117,7 +116,7 @@ using static go.main_package;
 [assembly: GoPositionMap("main.go", "main.cs", "yIKCgoKCgoKCgoKCgg==")]
 [assembly: GoPositionMap("members.go", "members.cs", "ABgiABwklJTCgpSmsoLmggAXBoKCgoKUiIKCgpKCgoKCgoKCgpKCkoKCgoKCgpaCgoiClIKCsoKUgoKC6oKCgoKCgoKC", "79-79:1;90-97:2", "", "140=Invoke/1/1/7")]
 [assembly: GoPositionMap("packages.go", "packages.cs", "AA8eoP6CgriygqYAHQSCgoKCgoKCgqaCgoKUgoKCgoKCooKCgpS0pISChg==", "41-45:1")]
-[assembly: GoPositionMap("shapes.go", "shapes.cs", "ACc+lNSgAA4WgoKClAAuCIKCgoKChoKCgoKCgpSCgpSCgpSCgoKCgoKCgoKCgoKUgoKGgoaC")]
+[assembly: GoPositionMap("shapes.go", "shapes.cs", "ACc+lNSgAA4WgoKClAAqCIKCgoKChoKCgoKCgpSCgpSCgpSCgoKCgoKCgoKCgoKUgoKGgoaC")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -140,7 +139,6 @@ public static partial class main_package
     internal partial interface gv_type<T> {}
     internal partial interface ng_type {}
     internal partial interface setters_type {}
-    internal partial interface shapes_vᴛ10 {}
     [GoValueClone("v")] internal partial struct box<T> {}
     [GoValueClone("Box")] internal partial struct embeds<T> {}
     [GoValueClone("L")] internal partial struct embeds_Two<T> {}

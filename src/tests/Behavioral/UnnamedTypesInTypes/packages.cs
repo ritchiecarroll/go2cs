@@ -97,11 +97,11 @@ internal static void packages() {
     var (m, ok) = x._<map<UnnamedTypesInTypes.lib_package.Page_Indexᴛ1, UnnamedTypesInTypes.lib_package.Page_Index>>(ᐧ);
     fmt.Println(ok, len(m));
     switch (x.type()) {
-    case map<UnnamedTypesInTypes.lib_package.Page_Indexᴛ1, packages_typeᴛ2> v: {
+    case {} Δv when Δv._<map<UnnamedTypesInTypes.lib_package.Page_Indexᴛ1, packages_typeᴛ2>>(out var v): {
         fmt.Println("no");
         break;
     }
-    case map<UnnamedTypesInTypes.lib_package.Page_Indexᴛ1, UnnamedTypesInTypes.lib_package.Page_Index> v: {
+    case {} Δv when Δv._<map<UnnamedTypesInTypes.lib_package.Page_Indexᴛ1, UnnamedTypesInTypes.lib_package.Page_Index>>(out var v): {
         fmt.Println("yes", len(v));
         break;
     }}

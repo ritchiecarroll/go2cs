@@ -16,7 +16,7 @@ partial struct own {
 // Go method set entry for the promoted 'Chain.Decode()'
 internal static @string Decode⁔(/*this*/ own recvᴛ) => recvᴛ.Chain.Decode();
 
-internal partial interface Run_u /*dyn*/ {
+public partial interface Run_u /*dyn*/ {
     nint Up();
 }
 

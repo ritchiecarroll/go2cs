@@ -16,11 +16,11 @@ partial interface Either<ΔT> {
     //  Type constraints: Pt | Vec
     // Derived operators: none
 }
-partial interface Named_I /*dyn*/ {
+public partial interface Named_I /*dyn*/ {
     @string Name();
 }
 
-partial struct Named_S /*dyn*/ {
+public partial struct Named_S /*dyn*/ {
     public nint N;
 }
 
@@ -34,7 +34,7 @@ partial struct Grid {
     public array<nint> Cells = new(3);
 }
 
-internal partial struct Make_type /*dyn*/ {
+public partial struct Make_type /*dyn*/ {
     public nint X, Y;
 }
 

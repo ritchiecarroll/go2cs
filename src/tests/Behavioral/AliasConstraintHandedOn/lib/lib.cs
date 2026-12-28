@@ -9,10 +9,10 @@ using strings = strings_package;
 
 partial class lib_package {
 
-partial interface Messagerᴛ1 /*dyn*/ {
+public partial interface Messagerᴛ1 /*dyn*/ {
     @string Message();
 }
-partial interface Wideᴛ1 /*dyn*/ :
+public partial interface Wideᴛ1 /*dyn*/ :
     Named
 {
     nint ID();

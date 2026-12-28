@@ -14,7 +14,7 @@ internal static partial nint call<F>(F f)
 internal static partial @string ret<F>(F f)
     where F : /* ~func() struct{A string; B string} */ global::System.Delegate
 { return global::go.golib.GoFuncConversion.As<Func<Run_func_R0>>(f)().A + global::go.golib.GoFuncConversion.As<Func<Run_func_R0>>(f)().B; }
-internal partial interface ifc_m /*dyn*/ {
+public partial interface ifc_m /*dyn*/ {
     nint M();
 }
 
@@ -42,7 +42,7 @@ internal static partial nint Do⁔<F>(/*this*/ H<F> h)
     where F : /* ~func(struct{N int}) int */ global::System.Delegate
 { return global::go.golib.GoFuncConversion.As<Func<call_type, nint>>(h.f)(new call_type(2)); }
 
-internal partial struct Run_func_R0 /*dyn*/ {
+public partial struct Run_func_R0 /*dyn*/ {
     public @string A, B;
 }
 

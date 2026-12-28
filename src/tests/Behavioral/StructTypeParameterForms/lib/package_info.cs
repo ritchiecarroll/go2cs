@@ -29,6 +29,7 @@ using static go.StructTypeParameterForms.lib_package;
 // <ExportedTypeAliases>
 [assembly: GoDynamicTypeLift("696e746572666163657b4e616d65282920737472696e677d", "Named_I")]
 [assembly: GoDynamicTypeLift("7374727563747b4e20696e747d", "Named_S")]
+[assembly: GoDynamicTypeLift("7374727563747b5820696e743b205920696e747d", "Make_type")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -66,7 +67,6 @@ public static partial class lib_package
     // via declarations below.
 
     // <TypeAccessibility>
-    internal partial struct Make_type {}
     public partial interface Either<ΔT> {}
     public partial interface Keyed<K> {}
     public partial interface Named_I {}
@@ -75,6 +75,7 @@ public static partial class lib_package
     public partial struct Event {}
     [GoValueClone("Cells")] public partial struct Grid {}
     [GoValueClone("ΔK")] public partial struct KeyOf<K> {}
+    public partial struct Make_type {}
     public partial struct Named {}
     public partial struct Named_S {}
     public partial struct Pt {}

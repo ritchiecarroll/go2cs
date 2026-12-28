@@ -34,7 +34,7 @@ public partial struct Doneᴛ1 /*dyn*/ {
 }
 
 partial struct Done /*chan Func<Doneᴛ1>*/;
-partial struct Ptrᴛ1 /*dyn*/ {
+public partial struct Ptrᴛ1 /*dyn*/ {
     public nint Q;
 }
 

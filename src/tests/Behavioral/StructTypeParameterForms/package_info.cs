@@ -28,7 +28,6 @@ using static go.main_package;
 
 // <ExportedTypeAliases>
 [assembly: GoDynamicTypeLift("7374727563747b496e205b325d737472696e677d", "grid_N")]
-[assembly: GoDynamicTypeLift("7374727563747b5820696e743b205920696e747d", "farther_type")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -53,7 +52,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("constraints.go", "constraints.cs", "ABUikIKQgpDiqqTA8rgABxCQgqIACBCCkJSC4oKigoI=", "58-58:1")]
+[assembly: GoPositionMap("constraints.go", "constraints.cs", "ABEikIKQgpDiqqTA8rgABxCQgqIACBCCkJSC4oKigoI=", "58-58:1")]
 [assembly: GoPositionMap("elsewhere.go", "elsewhere.cs", "AAkWkIKQwpD0oqaCgoI=")]
 [assembly: GoPositionMap("literals.go", "literals.cs", "ACpMAAkEzoKCgoLkyJTCgoKCpMCAgKLAgIDyyIKCgoKCgoKCgpTKgoKCgoKmgoKCgpSUgpKCgpKCgoKigpIAChDCgoKUwoKCgoKUwoKC", "48-48:1")]
 [assembly: GoPositionMap("main.go", "main.cs", "ABsmwKKQgpCCkJLAopCSwKLAosimgoKCgoKCgqaCgoKCgoKC")]
@@ -80,7 +79,6 @@ public static partial class main_package
     [GoValueClone("Value")] internal partial struct board {}
     internal partial struct emb {}
     internal partial struct embedded_type {}
-    internal partial struct farther_type {}
     [GoValueClone("Key")] internal partial struct gen<K> {}
     [GoValueClone("Key")] internal partial struct generic_type<K> {}
     [GoValueClone("A")] internal partial struct gr {}

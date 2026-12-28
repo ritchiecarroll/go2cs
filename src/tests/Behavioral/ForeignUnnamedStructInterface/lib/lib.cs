@@ -27,32 +27,32 @@ public partial struct Doc_Val /*dyn*/ {
     public @string S;
 }
 
-partial struct Doc_List_Deep /*dyn*/ {
+public partial struct Doc_List_Deep /*dyn*/ {
     /*embed*/ public Common Common;
     public nint Size;
 }
 
-partial struct Doc_List /*dyn*/ {
+public partial struct Doc_List /*dyn*/ {
     /*embed*/ public ж<Common> Common;
     public ж<Doc_List_Deep> Deep;
 }
 
-partial struct Doc_One_Two_Three_Four /*dyn*/ {
+public partial struct Doc_One_Two_Three_Four /*dyn*/ {
     /*embed*/ public Common Common;
     public nint Leaf;
 }
 
-partial struct Doc_One_Two_Three /*dyn*/ {
+public partial struct Doc_One_Two_Three /*dyn*/ {
     /*embed*/ public Common Common;
     public slice<ж<Doc_One_Two_Three_Four>> Four;
 }
 
-partial struct Doc_One_Two /*dyn*/ {
+public partial struct Doc_One_Two /*dyn*/ {
     /*embed*/ public Common Common;
     public slice<ж<Doc_One_Two_Three>> Three;
 }
 
-partial struct Doc_One /*dyn*/ {
+public partial struct Doc_One /*dyn*/ {
     /*embed*/ public Common Common;
     public slice<ж<Doc_One_Two>> Two;
 }
@@ -111,14 +111,14 @@ partial struct Label {
 internal static @string Name⁔(/*this*/ ref Label l) { return l.Text; }
 
 
-partial struct Shownᴛ1 /*dyn*/ {
+public partial struct Shownᴛ1 /*dyn*/ {
     /*embed*/ public Namer Namer;
 }
 public static readonly ж<Shownᴛ1> ᏑShown = new StaticBox<Shownᴛ1>(new Shownᴛ1(new Item()));
 public static ref Shownᴛ1 Shown => ref ((StaticBox<Shownᴛ1>)ᏑShown).ValueSlot;
 
 
-partial struct Δtype /*dyn*/ {
+public partial struct Δtype /*dyn*/ {
     /*embed*/ public Label Label;
     public nint N;
 }

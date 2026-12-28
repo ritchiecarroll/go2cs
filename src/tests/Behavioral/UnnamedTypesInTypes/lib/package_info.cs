@@ -89,8 +89,6 @@ public static partial class lib_package
 
     // <TypeAccessibility>
     internal partial struct hidden {}
-    internal partial struct hidden_M {}
-    internal partial struct hidden_Mᴛ1 {}
     public partial interface Tableᴛ2 {}
     [GoValueClone("V")] public partial struct Box<T> {}
     public partial struct Funcs {}
@@ -110,6 +108,8 @@ public static partial class lib_package
     public partial struct Page_Twoᴛ3 {}
     public partial struct Table {}
     public partial struct Tableᴛ1 {}
+    public partial struct hidden_M {}
+    public partial struct hidden_Mᴛ1 {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

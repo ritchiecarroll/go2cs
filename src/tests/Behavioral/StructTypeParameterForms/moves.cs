@@ -8,17 +8,17 @@ partial class main_package {
 
 internal static T ret<T>()
     where T : /* ~struct{X int; Y int} */ new()
-{ return builtin.structcast<farther_type, T>(new farther_type(1, 2)); }
+{ return builtin.structcast<StructTypeParameterForms.lib_package.Make_type, T>(new StructTypeParameterForms.lib_package.Make_type(1, 2)); }
 internal static (nint, nint) vari<T>(T v)
     where T : /* ~struct{X int; Y int} */ new()
 {
     v = v.ΔCopy();
 
-    farther_type u = builtin.structcast<T, farther_type>(v);
-    T t = builtin.structcast<farther_type, T>(u);
+    StructTypeParameterForms.lib_package.Make_type u = builtin.structcast<T, StructTypeParameterForms.lib_package.Make_type>(v);
+    T t = builtin.structcast<StructTypeParameterForms.lib_package.Make_type, T>(u);
     u.X = 9;
-    t = builtin.structcast<farther_type, T>(new farther_type(Y: 5));
-    u = builtin.structcast<T, farther_type>(t).ΔCopy();
+    t = builtin.structcast<StructTypeParameterForms.lib_package.Make_type, T>(new StructTypeParameterForms.lib_package.Make_type(Y: 5));
+    u = builtin.structcast<T, StructTypeParameterForms.lib_package.Make_type>(t).ΔCopy();
     return (u.X, u.Y);
 }
 
@@ -32,10 +32,10 @@ internal static T take<T>(T v)
 
 internal static T arg<T>()
     where T : /* ~struct{X int; Y int} */ new()
-{ return take<T>(builtin.structcast<farther_type, T>(new farther_type(3, 4))); }
+{ return take<T>(builtin.structcast<StructTypeParameterForms.lib_package.Make_type, T>(new StructTypeParameterForms.lib_package.Make_type(3, 4))); }
 internal static bool cmpr<T>(T v)
     where T : /* ~struct{X int; Y int} */ new()
-{ return AreEqual(v, builtin.structcast<farther_type, T>(new farther_type(1, 2))); }
+{ return AreEqual(v, builtin.structcast<StructTypeParameterForms.lib_package.Make_type, T>(new StructTypeParameterForms.lib_package.Make_type(1, 2))); }
 
 internal static void moves() {
     fmt.Println(ret<pt>());
@@ -52,8 +52,8 @@ partial struct gr {
 internal static (bool, bool, bool) same<T>(T v)
     where T : /* ~struct{X int; Y int} */ new()
 {
-    var u = new farther_type(1, 2);
-    return (AreEqual(v, builtin.structcast<farther_type, T>(new farther_type(1, 2))), AreEqual(builtin.structcast<farther_type, T>(u), v), !AreEqual(v, builtin.structcast<farther_type, T>(u)));
+    var u = new StructTypeParameterForms.lib_package.Make_type(1, 2);
+    return (AreEqual(v, builtin.structcast<StructTypeParameterForms.lib_package.Make_type, T>(new StructTypeParameterForms.lib_package.Make_type(1, 2))), AreEqual(builtin.structcast<StructTypeParameterForms.lib_package.Make_type, T>(u), v), !AreEqual(v, builtin.structcast<StructTypeParameterForms.lib_package.Make_type, T>(u)));
 }
 internal partial struct arr_type /*dyn*/ {
     public array<nint> A = new(2);
@@ -69,7 +69,7 @@ internal static bool arr<T>(T v)
 internal static void compares() {
     var (ᴛ3, ᴛ4, ᴛ5) = same(new pt(1, 2));
     fmt.Println(ᴛ3, ᴛ4, ᴛ5);
-    var (ᴛ6, ᴛ7, ᴛ8) = same(new farther_type(1, 2));
+    var (ᴛ6, ᴛ7, ᴛ8) = same(new StructTypeParameterForms.lib_package.Make_type(1, 2));
     fmt.Println(ᴛ6, ᴛ7, ᴛ8);
     var (ᴛ9, ᴛ10, ᴛ11) = same(new pt(2, 2));
     fmt.Println(ᴛ9, ᴛ10, ᴛ11);

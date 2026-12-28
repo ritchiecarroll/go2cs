@@ -38,7 +38,7 @@ public partial struct S1ᴛ1 /*dyn*/ {
     public error E; /*`json:"-"`*/
 }
 
-partial struct S2ᴛ1 /*dyn*/ {
+public partial struct S2ᴛ1 /*dyn*/ {
     /*embed*/ public Base Base;
     /*embed*/ public ж<go.DefinedOverForeignLiteralAlias.far_package.T> T;
     /*embed*/ public io_package.Writer Writer;
@@ -68,7 +68,7 @@ public partial struct S3ᴛ1 /*dyn*/ {
     public Func<S3ᴛ1_Fn, nint> Fn;
 }
 
-partial struct S4ᴛ1 /*dyn*/ {
+public partial struct S4ᴛ1 /*dyn*/ {
     /*embed*/ public go.DefinedOverForeignLiteralAlias.far_package.Pair<nint, @string> Pair;
     public F2 F;
     public time.Duration Du;
@@ -86,7 +86,7 @@ public partial struct S5ᴛ1 /*dyn*/ {
     /*embed*/ public io_package.Writer Writer;
 }
 
-partial struct Selfᴛ1 /*dyn*/ {
+public partial struct Selfᴛ1 /*dyn*/ {
     public ж<Node> Next;
 }
 partial struct Node {
