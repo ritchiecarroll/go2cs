@@ -1616,7 +1616,7 @@ func packageDeclaredStructs(pkg *types.Package) []*types.Struct {
 	}
 
 	for signature := range packageConstraintSignatures(pkg) {
-		walk(signature, 0)
+		walk(signature)
 	}
 
 	declaredStructsLock.Lock()
