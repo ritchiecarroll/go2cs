@@ -39,4 +39,5 @@ func main() {
 	closed()
 	holders()
 	asserted()
+	numeric()
 }

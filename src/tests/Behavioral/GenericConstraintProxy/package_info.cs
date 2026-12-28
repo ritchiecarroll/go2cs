@@ -58,6 +58,15 @@ using System.Runtime.CompilerServices;
 [assembly: GoImplement(typeof(boxed<>), typeof(go.GenericConstraintProxy.lib_package.Marked))]
 [assembly: GoImplement(typeof(boxed<>), typeof(go.GenericConstraintProxy.lib_package.Marked), Pointer = true)]
 [assembly: GoImplement(typeof(cell<>), typeof(setter<go.golib.GoTypeParameter0>), Closed = true, ConstraintProxy = true)]
+[assembly: GoImplement(typeof(go.GenericConstraintProxy.lib_package.Num<>), typeof(fmt_package.Stringer))]
+[assembly: GoImplement(typeof(go.GenericConstraintProxy.lib_package.Running<>), typeof(go.GenericConstraintProxy.lib_package.Acc<>), InterfaceTypeArguments = new[] { typeof(go.golib.GoTypeParameter0) }, Closed = true, ConstraintProxy = true)]
+[assembly: GoImplement(typeof(go.GenericConstraintProxy.lib_package.Table<,>), typeof(go.GenericConstraintProxy.lib_package.Keyed<,>), InterfaceTypeArguments = new[] { typeof(go.golib.GoTypeParameter1), typeof(go.golib.GoTypeParameter0) }, Closed = true, ConstraintProxy = true)]
+[assembly: GoImplement(typeof(go.GenericConstraintProxy.lib_package.Walker<>), typeof(go.GenericConstraintProxy.lib_package.Each<>), InterfaceTypeArguments = new[] { typeof(go.golib.GoTypeParameter0) }, Closed = true, ConstraintProxy = true)]
+[assembly: GoImplement(typeof(sum<>), typeof(adder<>), InterfaceTypeArguments = new[] { typeof(go.golib.GoTypeParameter0) }, Closed = true, ConstraintProxy = true)]
+[assembly: GoImplement(typeof(sum<>), typeof(go.GenericConstraintProxy.lib_package.Acc<>), InterfaceTypeArguments = new[] { typeof(go.golib.GoTypeParameter0) }, Closed = true, ConstraintProxy = true)]
+[assembly: GoImplement(typeof(sum<>), typeof(go.GenericConstraintProxy.lib_package.Acc<>), Pointer = true)]
+[assembly: GoImplement(typeof(sum<>), typeof(taker<>), InterfaceTypeArguments = new[] { typeof(go.golib.GoTypeParameter0) }, Closed = true, ConstraintProxy = true)]
+[assembly: GoImplement(typeof(tagged<>), typeof(go.GenericConstraintProxy.lib_package.Keyed<,>), InterfaceTypeArguments = new[] { typeof(go.GenericConstraintProxy.lib_package.Num<>), typeof(go.golib.GoTypeParameter0), typeof(go.golib.GoTypeParameter0) }, Closed = true, ConstraintProxy = true)]
 [assembly: GoImplement<boxed<@string>, go.GenericConstraintProxy.lib_package.Marked>(Pointer = true)]
 [assembly: GoImplement<boxed<nint>, go.GenericConstraintProxy.lib_package.Marked>]
 [assembly: GoImplement<crate, into<nint>>(Closed = true, ConstraintProxy = true)]
@@ -70,6 +79,7 @@ using System.Runtime.CompilerServices;
 [assembly: GoImplement<held, go.GenericConstraintProxy.lib_package.Sealed<nint>>(Closed = true, ConstraintProxy = true)]
 [assembly: GoImplement<held, go.GenericConstraintProxy.lib_package.Sealed<nint>>]
 [assembly: GoImplement<ints, listed<slice<nint>>>]
+[assembly: GoImplement<label, fmt_package.Stringer>]
 [assembly: GoImplement<length, lener>]
 [assembly: GoImplement<many, into<slice<nint>>>]
 [assembly: GoImplement<marked, go.GenericConstraintProxy.lib_package.Marked>(ConstraintProxy = true)]
@@ -101,12 +111,14 @@ using System.Runtime.CompilerServices;
 // go2cs-gen emits a field property on the pointer for each of their fields.
 [assembly: GoFieldAccess(typeof(cell<>))]
 [assembly: GoFieldAccess(typeof(go.GenericConstraintProxy.lib_package.Base))]
+[assembly: GoFieldAccess(typeof(go.GenericConstraintProxy.lib_package.Walker<>))]
 [assembly: GoFieldAccess(typeof(held))]
 [assembly: GoFieldAccess(typeof(item))]
 [assembly: GoFieldAccess(typeof(marked))]
 [assembly: GoFieldAccess(typeof(node<>))]
 [assembly: GoFieldAccess(typeof(own))]
 [assembly: GoFieldAccess(typeof(sized))]
+[assembly: GoFieldAccess(typeof(sum<>))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -120,8 +132,9 @@ using System.Runtime.CompilerServices;
 [assembly: GoPositionMap("closed.go", "closed.cs", "AAwalMKClAAKDpTAgP6gAAoMgoKCtIKSgoKigsKCkpKSkqY=")]
 [assembly: GoPositionMap("elements.go", "elements.cs", "AAoQlIKCptiQlKCkgoKCpoKCgoKCgg==")]
 [assembly: GoPositionMap("holder.go", "holder.cs", "ABYugoKChNSCgpaCgoKUgpSCgoKkgJKCgg==", "48-48:1", "", "", "", "51:43,52:9")]
-[assembly: GoPositionMap("main.go", "main.cs", "ABAegIDokNjYkNSQ1JCUgoKCgoKCgoI=")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABAegIDokNjYkNSQ1JCUgoKCgoKCgoKC")]
 [assembly: GoPositionMap("nested.go", "nested.cs", "AAwUlJC4goKmAAwSgpSCpqbApJAACQyUwoKm6oKUkPiQlIKCgg==")]
+[assembly: GoPositionMap("numeric.go", "numeric.cs", "AA4YwICikJKggKKggMjo0ID40IAACAqggICikJSigsaCgoKCkoKSkoKCgoKCgg==")]
 [assembly: GoPositionMap("self.go", "self.cs", "AA8aoKTSgpQACAqQlIKCgoKmgoKCgoKCgoKCkg==")]
 // </GoSourcePositionMaps>
 
@@ -140,6 +153,7 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial interface adder<T> {}
     internal partial interface aller<T> {}
     internal partial interface folder<M> {}
     internal partial interface innerMove_M<T> {}
@@ -151,6 +165,7 @@ public static partial class main_package
     internal partial interface mover<T> {}
     internal partial interface moverBy<T> {}
     internal partial interface setter<T> {}
+    internal partial interface taker<T> {}
     internal partial struct box<T> {}
     [GoValueClone("item")] internal partial struct boxed<E> {}
     [GoValueClone("e")] internal partial struct cell<E> {}
@@ -160,6 +175,7 @@ public static partial class main_package
     [GoBoxViews] internal partial struct holding {}
     internal partial struct ints {}
     internal partial struct item {}
+    internal partial struct label {}
     internal partial struct length {}
     internal partial struct many {}
     [GoBoxViews] internal partial struct marked {}
@@ -167,6 +183,8 @@ public static partial class main_package
     internal partial struct other {}
     internal partial struct sized {}
     internal partial struct steps {}
+    internal partial struct sum<T> {}
+    internal partial struct tagged<T> {}
     internal partial struct tally {}
     [GoTypeArgs("T")] [GoValueClone("root")] internal partial struct tree<T, TΔLesser> {}
     internal partial struct value {}
@@ -182,6 +200,7 @@ public static partial class main_package
     // item of the project guarantees.
 
     // <ImportInitializers>
+    [GoInit] internal static void initᴛᴛimportꓸGenericConstraintProxyꓸlib() => builtin.initPackage(typeof(GenericConstraintProxy.lib_package));
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
     // </ImportInitializers>
 

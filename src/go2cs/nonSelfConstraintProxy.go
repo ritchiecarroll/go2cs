@@ -43,6 +43,11 @@ const nonSelfConstraintProxyKey = "nonself|"
 // interface and says so (`Closed = true`), since a generic interface otherwise marks the self-referential form.
 const nonSelfClosedConstraintProxyKey = nonSelfConstraintProxyKey + "closed|"
 
+// nonSelfSpelledConstraintProxyKey prefixes the entry of such a proxy where golib's placeholders do not meet a constraint of the
+// interface's own type parameters (`Acc[T Number]`). C# checks `typeof(Acc<GoTypeParameter0>)`, so its record names the
+// interface's definition and writes its arguments beside it (definitionNotation).
+const nonSelfSpelledConstraintProxyKey = nonSelfClosedConstraintProxyKey + "spelled|"
+
 // nonSelfConstraint is the constraint a non-self proxy implements at one instantiation. resolved is false while an
 // in-place constraint's lift has no name yet: constraint then carries the deferred marker as its name, and the record
 // waits for the barrier (deferConstraintRecord). open is the constraint over the element's own type parameters
@@ -463,6 +468,11 @@ func (v *Visitor) recordNonSelfConstraintProxy(elemNamed *types.Named, open *typ
 
 	if open.TypeArgs().Len() > 0 {
 		key = nonSelfClosedConstraintProxyKey
+
+		if !placeholderMeetsConstraints(open, map[types.Type]bool{}) {
+			key = nonSelfSpelledConstraintProxyKey
+		}
+
 		interfaceFullName = convertToCSTypeName(v.getFullyQualifiedTypeName(v.placeholderProxyConstraint(elemNamed, open), false))
 		interfaceFullName = strings.ReplaceAll(interfaceFullName, proxyTypeParameterStandIn, proxyTypeParameterPlaceholder)
 	} else if interfaceFullName = v.getFullyQualifiedTypeName(open, false); open.Obj().Pkg() != v.pkg {

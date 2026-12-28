@@ -3108,6 +3108,22 @@ cannot tell a `string` the method names from one that is the element's `T`. An e
 parameters is refused with `GO2CS2005`. A constraint with a type parameter that none of its methods names has no such record
 and takes a witness ([below](#a-constraint-with-a-type-parameter-that-no-method-names-takes-the-dynamic-witness)).
 
+A placeholder is an empty struct, and C# checks what stands in a `typeof` against the constraints of the generic type. So where
+the interface's own type parameter has a constraint with terms or methods (`type Acc[T Number] interface{ … }`), the record names
+the interface's definition and writes the arguments beside it, each generic type among them as its definition with its arguments after it:
+
+<!-- source: src/tests/Behavioral/GenericConstraintProxy/package_info.cs:65 -->
+```csharp
+[assembly: GoImplement(typeof(sum<>), typeof(adder<>), InterfaceTypeArguments = new[] { typeof(go.golib.GoTypeParameter0) }, Closed = true, ConstraintProxy = true)]
+```
+
+<!-- source: src/tests/Behavioral/GenericConstraintProxy/package_info.cs:69 -->
+```csharp
+[assembly: GoImplement(typeof(tagged<>), typeof(go.GenericConstraintProxy.lib_package.Keyed<,>), InterfaceTypeArguments = new[] { typeof(go.GenericConstraintProxy.lib_package.Num<>), typeof(go.golib.GoTypeParameter0), typeof(go.golib.GoTypeParameter0) }, Closed = true, ConstraintProxy = true)]
+```
+
+(Guard: `GenericConstraintProxy`, `numeric.go`.)
+
 **The type parameter asked of an interface value** (`v.(T)`, `case T:`) matches the pointer Go looks for: golib's assertion
 finds the box the value holds, with or without an interface's adapter around it, and puts it into a proxy of its own. A
 miss panics with the pointer's Go name, `interface conversion: interface {} is *main.other, not *main.sized`. A type
