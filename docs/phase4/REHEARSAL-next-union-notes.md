@@ -1,6 +1,6 @@
 # Notes of the rehearsal of the union after 1.26.12.2
 
-Branch claude/c1-next-union-rehearsal, tip 335d557c4d. In merge order: which seats meet, where, what is right. Kept by C1; the real union is COORD's.
+Branch claude/c1-next-union-rehearsal, tip 37b96d090b. In merge order: which seats meet, where, what is right. Kept by C1; the real union is COORD's.
 
 # THE REAL UNION MAY NOT GO WITHOUT (as of 28 Dec 14:15; still open: J253 with P2's list; C4's 73 with the equality of types, not in; P6 b9bd82fcaa; C3's J530, not in; P5's J537)
 | in the union | what is wrong | cure |
@@ -225,3 +225,8 @@ Each ends with exit 0 and converts all its packages, with both. Versions: client
 - WAITING for COORD's word (14:02): P6 b9bd82fcaa, P2 1896f0794e (with J507's next commit), C2 40d268fb1a (J540), 4d1b5f2fea (J523), R 62575e4d89 (168 in part), G 171b2bb805 (J531; build it beside C4's SwitchValue), C4 69c9302d2f. Not yet: C3's J530 (a nil map over zeroed memory) and J525.
 - P4 b2fd6a166f on the union: the converter's tests on shape witnesses, module tests, constraints and caches pass (a8524e4941).
 - C4 69c9302d2f (152): clean. master 00fee2e2c2 registers docsTableCells_test.go itself.
+- Group 16 at 9a400f3681: GolibTests Failed:     0, Passed:  4551, Skipped:   102, Total:  4653; library none; its rows beside Go are in group 17's list. AliasInConstraint equal Go (2 lines).
+- caddy on a quiet box, 28 Dec 14:19: union a8524e4941 130 and 125 s, 1.26.12.2 107 and 110 s: about 17 percent more, spread over the packages. The table above was made under load.
+- P6 b9bd82fcaa: clean beside J524. OPEN (COORD 14:27, must fix): uintptr(&o.Rows) - uintptr(&o) is a huge number on the union, 0 in Go and 1.26.12.2; P6 has it.
+- i9 b21328f9d9 (trim and J514 on 55dda2fd45): dry merge on 37b96d090b clean; waits for COORD, proposed first of group 19. Re-cite after it.
+- COORD 14:32: i9 b21328f9d9 is taken, after its runs; if a seat moves the generic pointer classes (P6 next, G J531) much, i9 goes in before it.
