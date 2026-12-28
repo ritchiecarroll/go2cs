@@ -3164,6 +3164,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckNilPointerParamValueCallTC0() => CheckTarget("NilPointerParamValueCallTC0");
 
     [TestMethod]
+    public void CheckNilPointerToReference() => CheckTarget("NilPointerToReference");
+
+    [TestMethod]
     public void CheckNilPointerUintptr() => CheckTarget("NilPointerUintptr");
 
     [TestMethod]

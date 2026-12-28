@@ -130,8 +130,9 @@ namespace go;
     }
 
     /// <inheritdoc/>
+    // The pinnable slot is asked first: a pointer to a number pays nothing for the nil pointer's test.
     public override ref T ValueSlot =>
-        ref m_isNull ? ref nilPointerSlot() : ref m_slot is null ? ref m_val! : ref MemoryMarshal.GetArrayDataReference(m_slot);
+        ref m_slot is not null ? ref MemoryMarshal.GetArrayDataReference(m_slot) : ref m_isNull ? ref nilPointerSlot() : ref m_val!;
 
     // The value-peeking IsNull, standard-kind only (see the base's doc): a real heap box whose
     // reference-typed value is null answers nil for DEREFERENCE guards. s_valueCanBeNull folds at
