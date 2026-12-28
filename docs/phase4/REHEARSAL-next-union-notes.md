@@ -1,17 +1,18 @@
 # Notes of the rehearsal of the union after 1.26.12.2
 
-Branch claude/c1-next-union-rehearsal, tip 107d4170b8. In merge order: which seats meet, where, what is right. Kept by C1; the real union is COORD's.
+Branch claude/c1-next-union-rehearsal, tip 99c8780a08. In merge order: which seats meet, where, what is right. Kept by C1; the real union is COORD's.
 
-# THE REAL UNION MAY NOT GO WITHOUT (as of 28 Dec 09:38)
+# THE REAL UNION MAY NOT GO WITHOUT (as of 28 Dec 13:30)
 | in the union | what is wrong | cure |
 |---|---|---|
-| P1 J253 (13f54c9236 to 4adbe54b8b) | gotsc and hrtime count a constant 0, silent | P2's commit on the tip: J507 (c0917f3206) in its place, with wazero 1.8.0's whole-module choice; after J516 |
-| P5 7c89a5f297 (76) | a method value of a nil interface that becomes an interface value beside a call, silent | P5 88814b34bd, not ready (with J527) |
-| P5 7c89a5f297 (76) | a statement that is a long chain of calls never ends (bsoncodec, J529) | the commit "a chain of calls is ordered once for each link" on the rehearsal, C1 |
-| C4 810da56eee (141) | two rare forms fail later than the old refusal, loud | C4, commit on top |
-| P6 abf3d9eda8 (100, 120) | &o == &o.Rows[0].A is false for a struct in an array in a struct, silent | P6 ac48feabad, in the rehearsal |
-| 155 in P2 2c7e93ebc2/35a7529ae6 | needs J524 (weak pointers) | P2 2d23aeff93, in the rehearsal |
-| unique/canonmap_impl.cs (C3, 27 Dec) | the package unique is red on the union: a nil interface as a key, five results (P2) | C3 |
+| P1 J253 (13f54c9236 to 4adbe54b8b) | gotsc and hrtime count a constant 0, silent | OPEN: P2, a list of modules that were run, beside J253 (COORD 12:49); c0917f3206 and 623d956ee1 do not come |
+| P5 7c89a5f297 (76) | a method value of a nil interface beside a call, silent; a long chain of calls never ends (J529) | P5 e6fd36af61, in the rehearsal |
+| C4 810da56eee (141) | two rare forms fail later than the old refusal, loud | C4 0d3a47d999, in; with C2 b5db9ba020 before it, walk(signature) |
+| C4 86df35cbd4 (152) | a MUST FIX on an alias (COORD 13:00) | OPEN: C4 69c9302d2f, after COORD's word |
+| P6 abf3d9eda8 (100, 120) | &o == &o.Rows[0].A is false, silent | P6 ac48feabad, in; b9bd82fcaa, one more line of the family, after COORD's word |
+| 155 in P2 2c7e93ebc2/35a7529ae6 | needs J524 (weak pointers) | P2 2d23aeff93, in |
+| unique/canonmap_impl.cs (C3, 27 Dec) | the package unique is red: a nil interface as a key, arrays | C3 7e6e99d20e AND d45f13597c of the rehearsal (it meets J524), in |
+| 100/120 in a -tests conversion | x/sys/unix's tests do not build | C2 a91637accc (J532), in |
 
 # REAL MODULES, one run each, linux x64, a box with other work: read the times as "not slower", not as a speed
 | module | packages | union 4f5a66b5e1, all / slowest package | 1.26.12.2, all / slowest package | functions with no body (GO2CS2012), union / 1.26.12.2 | structs kept from the inline layout (GO2CS2009), union / 1.26.12.2 |
@@ -208,3 +209,6 @@ Each ends with exit 0 and converts all its packages, with both. Versions: client
 - Rows of 77 equal Go: DeadlockAsleepShapes 36, DeadlockNearMisses 21, DefinedPointerStorageReinterpret 59 (run as programs: they start themselves), DeferCallOrder 19, DeferGoManyArguments 79, GoDeferSpread 79, PromotedPointerEmbedDeferGo 43; a probe of 77 with J517's thunks, 11 lines.
 - Group 15 at de834631e5 complete: GolibTests 4,551 passed, 0 failed, 102 skipped.
 - After a library package's cure run that package's OWN tests on the union (go2cs -tests -test-action all): the rows did not see unique's fault.
+- P5 e6fd36af61 (76): clean in code, J529's text is the rehearsal's own; LaterValuePanics takes GoWrapper names and the receiver form. Three files of C2 (foreignUnnamedStruct.go, its test, testInlineArrayReceiver_test.go) lacked the licence header: 9258d6db19.
+- The library after 77: crypto/tls/package_info.cs, net/{darwin,linux,windows}/package_info.cs adopted.
+- Group 17 at 55dda2fd45: GenTests 1,354; go test the four citation tests and TestLicensingConverterHeaders, cured in 9258d6db19.
