@@ -144,6 +144,6 @@ func (m *ModuleConverter) unlistedImportsError() error {
 	}
 
 	return refuseModuleInput("%s does not list %s the program imports, so what was written cannot build:\n  %s\n"+
-		"Run \"go mod tidy\" in that folder, then convert again.", filepath.Join(moduleRootDir(m.options.mainModuleDir), "go.mod"),
-		named, strings.Join(imports, "\n  "))
+		"Run in that folder, then convert again:\n  %s mod tidy", filepath.Join(moduleRootDir(m.options.mainModuleDir), "go.mod"),
+		named, strings.Join(imports, "\n  "), goCommandForUser())
 }

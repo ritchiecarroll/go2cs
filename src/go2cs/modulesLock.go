@@ -267,8 +267,8 @@ func goModDownloadFailure(moduleDir, output string) error {
 		what = named[1]
 	}
 
-	return refuseModuleInput("go2cs could not download %s, so nothing was converted.\nDoes \"go mod download\" work in this folder? %s\n"+
-		"The go command says:\n%s", what, moduleDir, output)
+	return refuseModuleInput("go2cs could not download %s, so nothing was converted.\nDoes \"%s mod download\" work in this folder? %s\n"+
+		"The go command says:\n%s", what, goCommandForUser(), moduleDir, output)
 }
 
 // undownloadedModule finds the module in the go command's error: "go: example.com/m@v1.0.0: reading ...".

@@ -26,7 +26,7 @@ func TestModuleInputRefusalsStandAlone(t *testing.T) {
 		want  []string
 	}{
 		{"no go.mod", map[string]string{"main.go": program}, "{dir} has no go.mod file, and neither has a folder above it.\n",
-			[]string{"\n  go mod init example.com/hello\n  go mod tidy\n", `"go2cs toolchain env"`}},
+			[]string{"\n  go mod init example.com/hello\n  go mod tidy\n"}},
 		{"no Go file", map[string]string{"go.mod": "module example.com/hello\n\ngo 1.23\n"}, "no packages found in module at ", nil},
 		{"a newer Go", map[string]string{"go.mod": "module example.com/hello\n\ngo 1.99\n", "main.go": program}, "{dir} needs a newer Go than this go2cs converts with",
 			[]string{"go.mod requires go >= 1.99"}},
