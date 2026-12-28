@@ -613,7 +613,7 @@ type switches and `==` tell the two apart as Go does. Ten cases remain in which 
   its `x.([]chan int)` succeeds for a `[]<-chan int`.
 
 Telling two such types apart has a cost. A type switch in generic code, `switch x.(type) { case []T: case map[string]T: case *T: }`, takes longer from
-its second case on than with go2cs 1.26.12.2: its third case takes 41 ns where it took 11, and 61 where it took 11 in a Native AOT program. Go
+its second case on than with go2cs 1.26.12.2: its third case takes 40 ns where it took 12, and 53 where it took 12 in a Native AOT program. Go
 takes 2.
 
 **Cause.** go2cs writes the Go type beside a value where it goes into an interface, since the C# type does not say it. A
@@ -637,7 +637,11 @@ Tracked in [#73](https://github.com/ritchiecarroll/go2cs/issues/73) and [#151](h
      no case, for a string, 26.9 (28.9), native 41.5 (63.0); T = string, no case, for an int, 27.8 (29.9), native 41.1 (74.6). 2026-12-28 (G),
      after #73's cure (5dd4316fc5): T = int, a switch that ends in the named case, best of 5 runs on windows/amd64, 1.26.12.2 and there: second
      case 12.6 and 27.4 ns, native 9.4 and 40.4; third 11.0 and 41.1, native 11.2 and 61.0; Go 2.0. claude/g-j531-generic does not change these: it
-     helps where no case fits. -->
+     helps where no case fits.
+     2026-12-28 (G), corrected: that program declares an interface type of its own, Any, and puts a []Any into an any, which adds a test to each
+     switch. Without it, at cfc162b8a1: second case 12.9 and 25.8, native 9.3 and 31.4; third 11.5 and 40.1, native 11.7 and 52.5; Go 2.1 and
+     1.9. The cause is 4d480c451c (issue 98): a case of a generic switch is a call into golib, where it was a C# type pattern. G's best try in golib
+     gives 23 and 32 with JIT, and is not in. -->
 
 ## <a id="two-array-pointers-of-different-lengths-can-be-equal-in-an-interface"></a>Two array pointers of different lengths can be equal in an interface
 
