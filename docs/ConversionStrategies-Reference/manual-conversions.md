@@ -1289,7 +1289,7 @@ borrow expressions; each word-size function is a single expression with no `Uint
 behavioral test, whose output matches Go over the edge cases and a 100,000-value sweep.
 <!-- src/core/math/bits/bits_impl.cs:159 `public static (uint64 hi, uint64 lo) Mul64(uint64 x, uint64 y)`,
      :129 `public static (uint64 sum, uint64 carryOut) Add64(uint64 x, uint64 y, uint64 carry)`,
-     :70-71 (`MEASURED (linux/amd64, min over seven`); src/go2cs/manualTypeOperations.go:2933 (`"math/bits": {`);
+     :70-71 (`MEASURED (linux/amd64, min over seven`); src/go2cs/manualTypeOperations.go:2943 (`"math/bits": {`);
      src/tests/Behavioral/MathBitsLeaves/main.go:37 (`for i := 0; i < 100000; i++ {`); commit d89ec81a23. -->
 
 ## A cross-package `//go:linkname` PULL emits a forwarder, not a throwing stub
@@ -5913,13 +5913,24 @@ Go writes a few functions of `math` in assembly. go2cs calls Go's portable versi
 the last bit for many arguments. `math/exp_asm_impl.cs` is a port of the assembly, instruction for instruction. Like the
 assembly it uses a fused multiply-add where the processor has AVX and FMA and separate operations where it does not, which
 differ in the last bit too, so a program reads what Go gives on the same machine. `Pow`, `Sinh`, `Cosh`, `Tanh`, `Erf` and
-`Gamma` are built on `Exp`, and follow. On arm64 the portable version stays: Go's assembly there fuses its operations, and so
-does Go's compiler, which .NET does not. (Guarded by the `MathExpBits` behavioral test, which compares the bits on amd64.)
+`Gamma` are built on `Exp`, and follow. (Guarded by the `MathExpBits` behavioral test, which compares the bits on amd64.)
 
 `Log` is one algorithm in both, with the same bits, except for a denormal: `log_amd64.s` reads its exponent from the bits and
 gives another number (`Log(5e-324)` is -709.09; the portable version gives -744.44). `math/amd64/log_asm_impl.cs` is a port
 of the assembly, so a program reads what Go gives. `Log2` and `Log1p` don't call it with a denormal; `Pow` and `Lgamma` do.
 (Guarded by the `MathLogBits` behavioral test.)
+
+## `math.Exp`, `Exp2`, `Log` and `Hypot` have Go's bits on arm64
+
+On arm64 Go computes these four with fused multiply-adds, which round `x*y + z` once: `Exp` and `Exp2` in assembly, `Log` and
+`Hypot` because Go's compiler fuses there. .NET never fuses by itself, so the converted functions gave another last digit:
+`Hypot(2, 5)` was `5.385164807134505` where Go prints `5.385164807134504`. `math/fused_impl.cs` writes the same fused
+operations with `Math.FusedMultiplyAdd`.
+
+The choice is made by the process and not by the build, because Windows on Arm64 runs the windows/amd64 build of the
+packages. So `Log`, `Exp2` and `Hypot` themselves are hand-owned (`manualConversionFuncs`), and on amd64 they call what Go
+calls there. Go's compiler fuses in other functions of `math` as well; those keep two roundings
+([limits](../Limitations.md)). (Guarded by the `MathFusedBits` behavioral test, which compares the bits on every architecture.)
 
 ---
 

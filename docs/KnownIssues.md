@@ -11368,3 +11368,19 @@ among this package's own types.
 <!-- 2026-12-28 (C2), found by github.com/rs/zerolog v1.35.1's own tests (internal/cbor). A program of some twenty such places stops with the published 1.26.12.2
      and 1.26.11.1, linux/amd64; the workaround equals go1.26.12 with both. The cure: src/go2cs/dynamicTypeOperations.go, dynamicStructTypeName. Guard: behavioral row
      ForeignUnnamedStructInterface, fields.go. -->
+
+## <a id="math-hypot-and-three-more-differ-from-go-in-the-last-digit-on-arm64"></a>With go2cs 1.26.12.2 or earlier, `math.Hypot`, `Log`, `Exp` and `Exp2` can differ from Go in the last digit on Arm64
+
+**Symptom.** On Linux, macOS or Windows on Arm64, a result is one unit in the last place away from Go's on the same machine, for `Hypot` two at
+most: `math.Hypot(2, 5)` is `5.385164807134505` where Go prints `5.385164807134504`. About one pair in 23 is concerned for `Hypot`, one argument in 500
+for `Log`, and one in 2000 for `Exp` and `Exp2`. On x64 the results are Go's.
+
+**Cause.** On Arm64, Go computes these four with fused multiply-adds, which round once. Converted code rounded twice.
+
+**Fix.** Convert the program with a go2cs after 1.26.12.2, which brings the newer `math` package. Other functions of `math`, and a program's own
+`x*y + z`, keep the difference ([limits](Limitations.md)).
+
+**Workaround.** None is needed where the last digit doesn't matter. To print or compare such a result alike on every platform, round it, with
+`strconv.FormatFloat(v, 'g', 14, 64)` for example.
+<!-- 2026-12-28 (H, J548), found by comparing the library with Go for Windows on Arm64 (J541). The rates: 100,000 random arguments, counted on x64 against a
+     transcription of Go's arm64 code. The cure: src/core/math/fused_impl.cs. Guard: behavioral row MathFusedBits. -->

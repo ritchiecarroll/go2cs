@@ -444,6 +444,12 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
     `func mulAdd(x, y, z float64) float64 { return x*y + z }`, `mulAdd(0.1, 10, -1)` is `0` in converted code and from
     the default x64 build, and `5.551115123125783e-17` when Go fuses it. Write `math.FMA(x, y, z)` where the fused
     result matters: it is fused on every platform, in Go and in converted code.
+    In `math`, `Exp`, `Exp2`, `Log` and `Hypot` have Go's bits on Arm64. The other functions there that Go's compiler
+    fuses, such as `Sin`, `Cos`, `Tan`, `Pow`, `Cbrt`, `Erf`, `Gamma` and `Log2`, can differ in the last digit.
+  <!-- J548 (H, 2026-12-28): `GOARCH=arm64 go build -gcflags=-S -a math` with go1.26.12 holds fused operations in 37
+       functions of math, exp, expmulti, log and hypot among them; windows/arm64 and linux/arm64 alike. Before the cure,
+       counted on x64 against a transcription of Go's arm64 code: Hypot 4345 of 100,000 random pairs differ, Log 191,
+       Exp 49, Exp2 46, by 1 unit in the last place at most, Hypot 2. Row MathFusedBits. -->
   <!-- 2026-12-01 (P6, COORD 20261130T235840Z, from P3's FOUND B in inbox/COORD 20261130T232837Z-P3.md; the GOAMD64=v3
        arm, the size and the rewrap are P3's read 20261201T001144Z, folded per COORD 20261201T002830Z).
        MEASURED on linux/amd64 with go1.26.11, mulAdd marked //go:noinline:
