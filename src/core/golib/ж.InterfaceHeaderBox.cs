@@ -22,7 +22,7 @@ namespace go;
 /// <remarks>
 /// <para>
 /// An interface here is one object reference, not Go's two words, so the address route refused the pair ("its CLR
-/// layout is not its Go layout"). This box MATERIALIZES the header from the live interface on every access, as the
+/// layout is not its Go layout"). This box MATERIALIZES the header from the live interface, anew when it changed (HeaderViewBox), as the
 /// slice and string header boxes do:
 /// </para>
 /// <list type="bullet">
@@ -85,7 +85,7 @@ namespace go;
 /// not admitted, and nothing in the standard library reaches this box.
 /// </para>
 /// </remarks>
-internal sealed class InterfaceHeaderBox<TDst> : ж<TDst>, IInterfaceHeader, IHeaderView
+internal sealed class InterfaceHeaderBox<TDst> : HeaderViewBox<TDst>, IInterfaceHeader, IHeaderView
 {
     private static readonly FieldInfo? s_typeField;
     private static readonly FieldInfo? s_dataField;
@@ -234,7 +234,6 @@ internal sealed class InterfaceHeaderBox<TDst> : ж<TDst>, IInterfaceHeader, IHe
 
     private readonly IGoReflectBox m_source;  // the interface variable's box, read and written through its untyped slot
     private readonly Type m_face;             // that variable's type
-    private TDst m_value = default!;
     private TDst m_handedOut = default!;
     private bool m_materialized;
     private bool m_held;         // the header holds words a field store left naming no value, which the interface does not show
@@ -249,17 +248,6 @@ internal sealed class InterfaceHeaderBox<TDst> : ж<TDst>, IInterfaceHeader, IHe
         m_face = face;
         AllocationCounter.Count();
     }
-
-    public override ref TDst Value
-    {
-        get
-        {
-            Materialize();
-            return ref m_value;
-        }
-    }
-
-    public override ref TDst ValueSlot => ref Value;
 
     public override bool IsNull => false;
 
@@ -296,6 +284,7 @@ internal sealed class InterfaceHeaderBox<TDst> : ж<TDst>, IInterfaceHeader, IHe
         Release();
         m_read = m_source.ReadBoxSlot();
         m_handedOut = m_value;
+        Stale();
     }
 
     /// <summary>
@@ -315,7 +304,8 @@ internal sealed class InterfaceHeaderBox<TDst> : ж<TDst>, IInterfaceHeader, IHe
         if (typeStored != dataStored && (HeaderPending.HoldsOther(this) || !ReferenceEquals(m_source.ReadBoxSlot(), m_read)))
         {
             m_value = m_handedOut;
-            Materialize();
+            Stale();
+            Refresh();
             boxed = m_value!;
 
             if (typeStored)
@@ -358,6 +348,7 @@ internal sealed class InterfaceHeaderBox<TDst> : ж<TDst>, IInterfaceHeader, IHe
         m_held = reason is not null;
         m_storedOver = m_read = m_source.ReadBoxSlot();
         m_handedOut = m_value;
+        Stale();
 
         // The next view of the interface, `(*eface)(unsafe.Pointer(&i)).data = d`, takes the held words over.
         if (m_held)
@@ -384,6 +375,7 @@ internal sealed class InterfaceHeaderBox<TDst> : ж<TDst>, IInterfaceHeader, IHe
 
         // The other view starts again from the interface, or takes the words back.
         (box.m_materialized, box.m_held, box.m_typeStored, box.m_dataStored, box.m_storedOver) = (false, false, false, false, null);
+        box.Stale();
     }
 
     private void RefuseLostStore()
@@ -639,7 +631,11 @@ internal sealed class InterfaceHeaderBox<TDst> : ж<TDst>, IInterfaceHeader, IHe
         return null;
     }
 
-    private void Materialize()
+    // The words are those of the interface value read last, and no other view of the variable holds words for this one.
+    protected override bool IsCurrent() =>
+        ReferenceEquals(m_source.ReadBoxSlot(), m_read) && !HeaderPending.HoldsOther(this) && EqualityComparer<TDst>.Default.Equals(m_value, m_handedOut);
+
+    protected override void Build()
     {
         RefuseLostStore();
 
@@ -704,6 +700,7 @@ internal sealed class InterfaceHeaderBox<TDst> : ж<TDst>, IInterfaceHeader, IHe
     {
         m_materialized = false;
         Release();
+        Stale();
 
         return new PanicException($"interface header not committed: a {typeof(TDst).Name} stored over a {GoReflect.GoTypeName(m_face)} names no interface value, because {reason}");
     }

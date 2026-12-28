@@ -328,7 +328,7 @@ internal interface IHeaderView
 /// converted at once or carried as an <c>unsafe.Pointer</c> first: it follows the header, so a word stored in it later is seen
 /// in the next read. A slice or string stored through this pointer stays with the pointer, and the header does not show it.
 /// </summary>
-internal sealed class HeaderValueBox<TDst> : ж<TDst>, IGoReflectBox, IPointerNumberForwarder, IReinterpretView
+internal sealed class HeaderValueBox<TDst> : HeaderViewBox<TDst>, IGoReflectBox, IPointerNumberForwarder, IReinterpretView
 {
     /// <summary>Whether <typeparamref name="TDst"/> is a slice or a string.</summary>
     internal static readonly bool IsTarget = HeaderValues.IsTarget(typeof(TDst));
@@ -349,7 +349,6 @@ internal sealed class HeaderValueBox<TDst> : ж<TDst>, IGoReflectBox, IPointerNu
 
     private readonly IGoReflectBox m_source;
     private readonly Type m_header;
-    private TDst m_value = default!;
     private HeaderValues.Words m_words;   // the words m_value was built from
     private object? m_kept;               // the box behind their Data
     private bool m_built;
@@ -360,29 +359,23 @@ internal sealed class HeaderValueBox<TDst> : ж<TDst>, IGoReflectBox, IPointerNu
         AllocationCounter.Count();
     }
 
-    public override ref TDst Value
+    private HeaderValues.Words WordsNow => HeaderValues.WordsOf(m_source.ReadBoxSlot()!);
+
+    protected override bool IsCurrent() => WordsNow == m_words;
+
+    protected override void Build()
     {
-        get
-        {
-            HeaderValues.Words words = HeaderValues.WordsOf(m_source.ReadBoxSlot()!);
+        HeaderValues.Words words = WordsNow;
 
-            if (!m_built || words != m_words)
-            {
-                // The same number names what it named before; a new one is asked for, of the header it was read from first.
-                object? kept = m_built && words.Number == m_words.Number ? m_kept : null;
+        // The same number names what it named before; a new one is asked for, of the header it was read from first.
+        object? kept = m_built && words.Number == m_words.Number ? m_kept : null;
 
-                if (kept is null)
-                    (m_source as IHeaderDataCarrier)?.HeaderDataWord(out kept);
+        if (kept is null)
+            (m_source as IHeaderDataCarrier)?.HeaderDataWord(out kept);
 
-                m_value = (TDst)HeaderValues.Build(m_header, words, typeof(TDst), ref kept);
-                (m_words, m_kept, m_built) = (words, kept, true);
-            }
-
-            return ref m_value;
-        }
+        m_value = (TDst)HeaderValues.Build(m_header, words, typeof(TDst), ref kept);
+        (m_words, m_kept, m_built) = (words, kept, true);
     }
-
-    public override ref TDst ValueSlot => ref Value;
 
     public override bool IsNull => false;
 

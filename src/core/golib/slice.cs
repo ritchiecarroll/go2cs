@@ -40,6 +40,9 @@ namespace go;
 internal interface ISliceBacking
 {
     Array? Backing { get; }
+
+    /// <summary>Where a slice of native memory starts counting its elements; 0 for any other.</summary>
+    nuint NativeBase { get; }
 }
 
 [EditorBrowsable(EditorBrowsableState.Never)] public interface ISlice : IArray
@@ -297,6 +300,8 @@ public readonly partial struct slice<T> : ISlice<T>, IList<T>, IReadOnlyList<T>,
     // so cannot serve as an identity. Explicitly implemented and internal: this adds no public
     // surface, and its only consumer is GoReflect's element-dimension side table.
     Array? ISliceBacking.Backing => m_array;
+
+    nuint ISliceBacking.NativeBase => m_nativeBase;
 
     /// <summary>Gets a flag indicating whether this is the NIL slice.</summary>
     /// <remarks>

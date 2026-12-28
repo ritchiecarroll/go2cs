@@ -2288,7 +2288,10 @@ interface variable as Go's two words. An interface here is one object reference,
 first read. golib's `InterfaceHeaderBox` serves `Reinterpret<I, H>` when `I` is an interface and `H` has exactly two
 non-blank fields, both `unsafe.Pointer` (or one of the two shapes below), with any blank an EMPTY array
 (protoreflect's `_ [0]any`), so the words sit at offsets 0 and 8. Go's own typed shapes (`abi.EmptyInterface`, runtime's `eface`) are not that shape and keep
-their emission. It materializes the header from the live interface on each access:
+their emission. It builds the header from the live interface, and again when the interface holds another value. A read of
+an interface that has not changed writes nothing and takes no lock, since any number of goroutines may read one header
+(xsync's `MapOf`); so it is with every such view of an interface, a `reflect.Value`, a slice or a string (golib's
+`HeaderViewBox`):
 
 - **Type** is an `unsafe.Pointer` to the canonical `*abi.Type` of the dynamic type, the descriptor `reflect.TypeOf`
   hands out, so one type has one word and `unpackEFace(x).rtype == unpackEFace(reflect.TypeOf(x)).data`, by `==`
@@ -2297,8 +2300,8 @@ their emission. It materializes the header from the live interface on each acces
 - **Data** of a Go pointer is the pointer, the box; reflect's `Type` holds its `*rtype` through an adapter, and the
   word is the `*rtype`, not the adapter. A named pointer type (`type P *T`) is a pointer too: it is emitted as a
   generated struct over the `ж<T>` box, and its Data is the box the struct holds, nil for P's nil, so
-  `unpackEFace(P(p)).data == unsafe.Pointer(p)` as in Go. Every other dynamic type reads a pointer to a fresh box
-  holding a copy. Go's word for a live `struct{ P *T }` or `[1]*T` is the P. Here it is the copy's address too, and the
+  `unpackEFace(P(p)).data == unsafe.Pointer(p)` as in Go. Every other dynamic type reads a pointer to a box
+  holding a copy, one box while the pointer to the header and the value are the same. Go's word for a live `struct{ P *T }` or `[1]*T` is the P. Here it is the copy's address too, and the
   copy remembers the P (`InterfaceHeaders.OnePointerIn`): a program that keeps the word in a variable and loads a pointer
   through that variable's address, `*(*unsafe.Pointer)(unsafe.Pointer(&word))`, gets the P (`Pointer.LoadWord`), which is
   json-iterator's read wherever reflect2's `LikePtr` answers true. The P packed as Data under such a type is the value
