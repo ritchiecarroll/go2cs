@@ -91,6 +91,7 @@ func normalizeDerefFieldAddressOperandsInLoad(loaded []*packages.Package) pendin
 // reads a function body or a declaration: `type PX (lib.ID[int])` loses its parentheses (parenTypeSpec.go), and so does
 // an assignment's target, `(*p), y = y, (*p)` (parenTargets.go; first, since the rewrites below read and make targets),
 // and a variable that holds a pointer, `x := (p)` (parenPointerNames.go),
+// a test's call of a promoted method that a test file declares names the embedded field (testDeclaredPromotion.go),
 // `&(*r).c` becomes `&r.c` (normalizeDerefFieldAddressOperandsInLoad), range-over-func loops direct calls
 // (rangeFuncLowering.go), a parenthesized method call `(o.Read)()` is `o.Read()` in each of parenRoots
 // (parenMethodCalls.go; the -tests driver normalizes none), and LAST the void call statements whose method takes its
@@ -103,6 +104,8 @@ func normalizeLoadSyntax(loaded, parenRoots []*packages.Package) map[*packages.P
 	normalizeParenTypeSpecsInLoad(loaded)
 	normalizeParenTargetsInLoad(loaded)
 	normalizeParenPointerNamesInLoad(loaded)
+
+	spellTestDeclaredPromotions(loaded)
 
 	voidStatements := normalizeDerefFieldAddressOperandsInLoad(loaded)
 	rangeFuncLoad := lowerRangeFuncLoopsInLoad(loaded)

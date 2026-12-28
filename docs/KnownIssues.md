@@ -4105,6 +4105,26 @@ Tracked in [#135](https://github.com/ritchiecarroll/go2cs/issues/135).
      two by other files. The four workarounds print Go's with this commit. The files were in a package other than
      main; main was not run. Pinned by TestKnownIssueSameNamedPackagesNamedByNoImportStayUnrootedPinned. -->
 
+## <a id="a-method-a-test-file-adds-to-an-embedded-struct"></a>A method that a test file adds to an embedded struct is not in an interface of the outer struct {#a-method-a-test-file-adds-to-an-embedded-struct}
+
+**Symptom.** With `-tests`, the test project of a package does not build. A `_test.go` file of the package adds a method to a
+struct, as `func (b *byValue) Add(k int) int` in an `export_test.go`, another struct `Other` of the package embeds that
+struct, and a test uses the method on `Other` in one of these ways:
+
+- as an interface, `var a adder = NewOther()` or `x.(adder)`: error `CS1929` in a generated file;
+- as a method expression, `(*Other).Add`: error `CS0234`.
+
+With go2cs 1.26.12.2 or earlier the plain call `o.Add(1)` through an embedded pointer, a call of a method with a value receiver
+and the method value `o.Add` fail as well, with `CS1929`.
+
+**Cause.** The member through which `Other` has `Add` is generated in the package's own assembly, which holds no test file.
+
+**Workaround.** Name the embedded field, `o.byValue.Add(1)`, in a test inside the package. In a `_test` package, which cannot
+name it, add a function to the `export_test.go`: `func Add(o *Other, k int) int { return o.byValue.Add(k) }`. For the interface, declare
+the method on `Other` in the package itself.
+<!-- 2026-12-28 (P5, claude/p5-test-declared-promotion). Found in the tests of go-redis v8 (15 errors CS1929 of one method, Pool).
+     The calls and method values are cured by testDeclaredPromotion.go; guard TestATestDeclaredPromotedMethodBuildsAndRuns. -->
+
 ## <a id="a-test-package-that-converts-the-packages-struct-to-its-own-may-not-build"></a>A `_test` package that converts one of the package's structs to its own struct may not build {#a-test-package-that-converts-the-packages-struct-to-its-own-may-not-build}
 
 **Symptom.** With `-tests`, the test project of a package does not build: error `CS0246` in a generated file, naming a
