@@ -32,8 +32,8 @@
 
 # The form. Each page's level-2 sections in order; a repository may have more of its own between them.
 $script:Sections = @{
-    repository = @('Install', 'Example', 'What was tested', 'Versions', 'Differences and limits', 'Convert it yourself', 'What is here', 'License and thanks')
-    package    = @('Install', 'Example', 'What was tested', 'Differences and limits', 'Convert it yourself', 'License and thanks')
+    repository = @('Install', 'Example', 'If something does not work', 'What was tested', 'Versions', 'Differences and limits', 'Convert it yourself', 'What is here', 'License and thanks')
+    package    = @('Install', 'Example', 'If something does not work', 'What was tested', 'Differences and limits', 'Convert it yourself', 'License and thanks')
 }
 $script:Badges = @('converted by go2cs', 'Tests', 'C# Source', 'Go module', 'go2cs')
 $script:PageWidth = 118
@@ -133,6 +133,9 @@ function Get-NugetgoDifferences($Facts, $Parts, [switch]$Package) {
 
 $script:MoreLinks = '[Consuming converted Go from C#](https://go2cs.net/ConsumingGoFromCSharp.html) shows how each part of Go looks in C#, and [Limitations](https://go2cs.net/Limitations.html) has the differences in general.'
 
+# Where a visitor reports a fault. The offer to the module's maintainers names an issue too, but one of the repository's own.
+$script:Trouble = 'Open an issue at [go2cs](https://github.com/ritchiecarroll/go2cs/issues/new/choose) with a small program, what it prints, and what the same program prints in Go. A fault that the Go module has too belongs to its own project. [Known issues](https://go2cs.net/KnownIssues.html) lists what is known, with ways around it.'
+
 function Get-NugetgoShown($Parts, [string]$Run) {
     $lead = if ($Parts.Shown) { $Parts.Shown } elseif ($Parts.Request) { 'It answers:' } else { 'It prints:' }
     if ($Run) { $lead = Format-NugetgoPageText ($lead.TrimEnd(':') + " ($Run):") }
@@ -154,9 +157,10 @@ function New-NugetgoPackagePage($Facts, $Parts, [string]$Block) {
     $page = @("# $($Facts.Id)", $Block, "## $about", $Parts.About,
         '## Install', ('```' + "`ndotnet add package $($Facts.Id)`n" + '```'), 'The package needs .NET 10. It brings the parts of the Go standard library it uses.',
         '## Example', 'A C# program that calls the package:', ('```csharp' + "`n$($Parts.Program)`n" + '```'), (Get-NugetgoShown $Parts),
+        '## If something does not work', $script:Trouble,
         '## What was tested', $tested) + @($Parts.Tested) + @(
         '## Differences and limits', $limits, $script:MoreLinks,
-        '## Convert it yourself', 'With Go 1.26 and the .NET 10 SDK:', (Get-NugetgoRecipe $Facts $Parts),
+        '## Convert it yourself', 'With the .NET 10 SDK and git (the tool brings the Go it works with):', (Get-NugetgoRecipe $Facts $Parts),
         '## License and thanks', "The conversion carries the license of the module, $($Facts.LicenseSpdx). $($Parts.Thanks)")
     (@($page | Where-Object { $_ }) -join "`n`n") + "`n"
 }
@@ -198,10 +202,11 @@ function New-NugetgoRepositoryPage {
         (& $text 'The package needs .NET 10. It brings the parts of the Go standard library it uses, as the `go.*` packages of go2cs.'),
         '## Example', (& $text 'A C# program that calls the package. In a new console project, replace `Program.cs` with it.'),
         ('```csharp' + "`n$($Parts.Program)`n" + '```'), (Get-NugetgoShown $Parts $ExampleRun),
+        '## If something does not work', (& $text $script:Trouble),
         '## What was tested') + @($tested | Where-Object { $_ } | ForEach-Object { & $text $_ }) + @(
         '## Versions', ($versions -join "`n"), (& $text $Notes),
         '## Differences and limits', (@(Get-NugetgoDifferences $Facts $Parts | ForEach-Object { Format-NugetgoPageText $_ '- ' '  ' }) -join "`n"), (& $text $script:MoreLinks),
-        '## Convert it yourself', 'You need Go 1.26 and the .NET 10 SDK.', (Get-NugetgoRecipe $Facts $Parts -Pinned),
+        '## Convert it yourself', 'You need the .NET 10 SDK and git. The tool brings the Go it works with.', (Get-NugetgoRecipe $Facts $Parts -Pinned),
         (& $text "$where It can differ from this repository in small things, such as the first lines of each file, which name the version of the module."))
     if ($Parts.NoGoMod) { $page += (& $text 'The module has no `go.mod` file, so the recipe writes one.') }
     $page += @('## What is here', $Here.Trim("`n"), '### Build this source', $Build.Trim("`n"), '### How it was made', $Made.Trim("`n"),
