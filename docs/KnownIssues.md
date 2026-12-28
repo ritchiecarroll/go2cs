@@ -973,9 +973,9 @@ Tracked in [#107](https://github.com/ritchiecarroll/go2cs/issues/107).
   field**, a common shape for a hash key (`struct{ a uint64; b uint32; c uint16; d [2]byte }`), that go2cs does not hold
   inline. It holds the array inline, and the bytes read and write as in Go, when the struct's own package
   converts that struct type, by a cast such as `(*byte)(unsafe.Pointer(&k))` with `k` of the type. A cast inside a generic
-  function, `unsafe.Pointer(p)` with `p` a `*T`, names no struct type and does not count. For an array of a defined type,
-  or an array of arrays, a pointer to the field, a slice of it and a copy of it keep the array outside the struct, and the
-  conversion warns with `GO2CS2009`, naming the use; in 1.26.12.2 and earlier, so did passing any array field whole
+  function, `unsafe.Pointer(p)` with `p` a `*T`, names no struct type and does not count. For an array of
+  arrays, a pointer to the field and a slice of it keep the array outside the struct, and the conversion warns with
+  `GO2CS2009`, naming the use; in 1.26.12.2 and earlier, so did a copy of one or of an array of a defined type, passing any array field whole
   (`f(k.d)`), slicing it (`k.d[:]`), and taking its address or an element's.
   Workaround: write the fields into a `[N]byte` or a slice, with `encoding/binary`'s
   `binary.LittleEndian.PutUint64` and its kin or `binary.Append` and `copy` for the array.
@@ -12973,7 +12973,56 @@ fmt.Println(src)
 
 Do not copy the field as a whole for it: `src := h.Src` and `copy(src[:], h.Src[:])` make the conversion warn (`GO2CS2009`) and the
 program panic where it lays the struct over the bytes ("cannot read native memory as main.header").
+Tracked in [#222](https://github.com/ritchiecarroll/go2cs/issues/222).
 <!-- 2026-12-28 (C3, J525). Run on linux-x64 beside go1.26.12 with the published converters and packages: the program above prints the wrong
      line with 1.26.11.1, 1.26.12.1 and 1.26.12.2; the list of symptoms, both ways round, a loop over the elements, and the two whole copies
      with 1.26.12.2; a method on the field (CS1929) with 1.26.11.1 and 1.26.12.2. Cured the same day: row InlineArrayNamedTypes,
      TestAnInlineArrayKeepsItsName, golib NamedInlineArrayTests. -->
+
+## <a id="a-matrix-in-a-struct-laid-over-bytes-can-end-the-process"></a>With go2cs 1.26.12.2 or earlier, an array of arrays in a struct laid over bytes can end the process {#a-matrix-in-a-struct-laid-over-bytes-can-end-the-process}
+
+**Symptom.** A program lays a struct over a byte slice, a field of the struct is an array of arrays, and somewhere in the package the field is
+used as a whole:
+
+```go
+type mesh struct {
+	M [3][4]int32
+	N int32
+}
+
+h := (*mesh)(unsafe.Pointer(&b[0]))
+fmt.Println(h.M[2][1]) // Go prints the element
+m := h.M
+```
+
+The converted program ends at the read of the element, `h.M[2][1]`, with `Fatal error. System.AccessViolationException` and exit code 134.
+`recover` does not see it. With other bytes in the field it is a nil pointer panic, and it can read memory that is not the program's data.
+The conversion warns with [`GO2CS2009`](DiagnosticCodes.md), "mesh is converted whole through unsafe.Pointer but keeps array<T> storage",
+and names the line that uses the field as a whole: a copy (`m := h.M`), a store (`h.M = m`), an argument, a comparison, or the address of a
+row (`&h.M[1]`).
+
+Without such a use the field is right: reading and writing its elements, `len`, and printing it with `fmt.Println(h.M)`.
+
+**Cause.** With such a use go2cs keeps the arrays outside the struct, and the struct no longer has the layout of the bytes. A read of the
+element took the bytes at the field for a .NET array.
+
+**Fixed in the release after 1.26.12.2.** What is left is a pointer to the whole field (`&h.M`) or a slice of it (`h.M[:]`): the conversion
+warns, and the read panics by name ("cannot read native memory as ..."), which `recover` sees.
+
+**Workaround on 1.26.12.2 or earlier.** Copy the elements, and do not use the field as a whole:
+
+```go
+var m [3][4]int32
+for i := range m {
+	for j := range m[i] {
+		m[i][j] = h.M[i][j]
+	}
+}
+```
+
+Where the conversion gives no `GO2CS2009` warning for the struct, the program is not affected.
+Tracked in [#226](https://github.com/ritchiecarroll/go2cs/issues/226).
+<!-- 2026-12-28 (C3). Run on linux-x64 beside go1.26.12 with the published converters and packages. The program above: exit code 134 with
+     1.26.11.1 and 1.26.12.2. With 1.26.12.2 also the store and the row's address, the uses that are right, and the way round. The nil
+     pointer panic: the same with float32 elements 1, 2.7, 4.4. Cured the same day (J530): row InlineArrayMatrix, golib
+     BytesAreNoReferenceTests. -->

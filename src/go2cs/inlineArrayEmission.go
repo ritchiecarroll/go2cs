@@ -217,7 +217,7 @@ func (v *Visitor) inlineArrayLiteral(lit *ast.CompositeLit) (string, bool) {
 
 			if elemLit, isLit := ast.Unparen(elt).(*ast.CompositeLit); isLit {
 				v.inlineArrayLiterals[elemLit] = inner
-			} else if inlineArrayIsPlain(array.Elem()) {
+			} else {
 				v.storeInlineArrayValue(elt)
 			}
 		}
@@ -350,36 +350,20 @@ func (v *Visitor) inlineArraySliceBase(array ast.Expr) (string, bool) {
 
 // inlineArrayStoreSpelled reports whether lhs, one left operand of an `=`, is an inline array that takes its value by a
 // plain C# assignment. Another inline array is the member already, copied as any C# struct is. Any other value is
-// golib's array<T>, which the member's conversion copies in (go2cs-arrays-gen), a call's result in a tuple included. An
-// array of arrays has no such conversion, since its elements are members too, so only an inline one is stored into it.
+// golib's array<T>, which the member's conversion copies in (go2cs-arrays-gen), a call's result in a tuple included. One of a
+// defined type, or an array of arrays, is converted at the value first (inlineArrayMemberValue).
 func (v *Visitor) inlineArrayStoreSpelled(assignStmt *ast.AssignStmt, lhs ast.Expr) bool {
 	if assignStmt.Tok != token.ASSIGN || !v.isInlineArrayExpr(lhs) {
 		return false
 	}
 
-	if inlineArrayIsPlain(v.info.TypeOf(lhs)) {
-		if len(assignStmt.Lhs) == len(assignStmt.Rhs) {
-			for i, operand := range assignStmt.Lhs {
-				if operand == lhs {
-					v.markInlineArrayStoredValue(assignStmt.Rhs[i])
-				}
-			}
-		}
-
-		return true
-	}
-
-	if len(assignStmt.Lhs) != len(assignStmt.Rhs) {
-		return false
-	}
-
 	for i, operand := range assignStmt.Lhs {
-		if operand == lhs {
-			return v.isInlineArrayExpr(assignStmt.Rhs[i])
+		if operand == lhs && len(assignStmt.Lhs) == len(assignStmt.Rhs) {
+			v.markInlineArrayStoredValue(assignStmt.Rhs[i])
 		}
 	}
 
-	return false
+	return true
 }
 
 // inlineArrayIsPlain reports whether t, the type of an inline array, is one whose stores, addresses and slices are
@@ -451,8 +435,18 @@ func inlineArrayOfElement(expr ast.Expr, info *types.Info) (ast.Expr, bool) {
 
 // inlineArrayFieldAddress renders `&x.f`, x.f an inline array, as the field's own address, `Ꮡx.of(X.Ꮡf)`, ready to take
 // a member access.
+//
+// An element of an array of arrays, `&x.m[i]`, is reached over the outer array's: `Ꮡx.ᏑM.ΔInlineArray<array4<int32>>().at<…>(i)`.
 func (v *Visitor) inlineArrayFieldAddress(array ast.Expr) string {
 	array = v.unparenAddressChain(ast.Unparen(array))
+
+	if row, isRow := array.(*ast.IndexExpr); isRow && v.isInlineArrayExpr(row.X) {
+		rowType, _ := inlineArrayTypeOf(v.info.TypeOf(row))
+		member := v.inlineArrayTypeName(rowType)
+
+		return fmt.Sprintf("%s.ΔInlineArray<%s>().at<%s>(%s)", v.inlineArrayFieldAddress(row.X), member, member, v.convArrayIndex(row.Index))
+	}
+
 	v.inlineArrayFieldAddressOf = array
 
 	address := v.convUnaryExpr(&ast.UnaryExpr{OpPos: array.Pos(), Op: token.AND, X: array}, DefaultUnaryExprContext())
