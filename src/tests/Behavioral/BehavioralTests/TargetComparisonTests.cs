@@ -4804,6 +4804,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckUintptrAliasAndNot() => CheckTarget("UintptrAliasAndNot");
 
     [TestMethod]
+    public void CheckUintptrEscapesArguments() => CheckTarget("UintptrEscapesArguments");
+
+    [TestMethod]
     public void CheckUintptrUnsafePointerIdiom() => CheckTarget("UintptrUnsafePointerIdiom");
 
     [TestMethod]
@@ -5177,6 +5180,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckWindowsNewCallback() => CheckTarget("WindowsNewCallback");
+
+    [TestMethod]
+    public void CheckWindowsProcCallBuffers() => CheckTarget("WindowsProcCallBuffers");
 
     [TestMethod]
     public void CheckWindowsSyscallFloatReturn() => CheckTarget("WindowsSyscallFloatReturn");

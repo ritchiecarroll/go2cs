@@ -4801,6 +4801,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckUintptrAliasAndNot() => CheckTarget("UintptrAliasAndNot");
 
     [TestMethod]
+    public void CheckUintptrEscapesArguments() => CheckTarget("UintptrEscapesArguments");
+
+    [TestMethod]
     public void CheckUintptrUnsafePointerIdiom() => CheckTarget("UintptrUnsafePointerIdiom");
 
     [TestMethod]
@@ -5174,6 +5177,9 @@ public class A1_TranspileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckWindowsNewCallback() => CheckTarget("WindowsNewCallback");
+
+    [TestMethod]
+    public void CheckWindowsProcCallBuffers() => CheckTarget("WindowsProcCallBuffers");
 
     [TestMethod]
     public void CheckWindowsSyscallFloatReturn() => CheckTarget("WindowsSyscallFloatReturn");
