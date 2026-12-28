@@ -352,7 +352,11 @@ func (v *Visitor) refLoweredAddressArg(arg ast.Expr) string {
 	chain := ast.Unparen(unary.X)
 	rootIdent := refChainRootIdent(chain)
 
-	if rootIdent == nil || v.refConversionInLambda() {
+	// The arguments of a `defer` or `go` statement render in lambda position although the statement evaluates them. The
+	// boxed fallback is right there for a root that has a box. A reverted local and a `ref` parameter have none: for `&x.n`
+	// the fallback took the address of a copy of `x`, and the callee's write was lost, and for `&b[i]`, and `&p.n` of a
+	// `ref` parameter, it named a box nothing declares (CS0103).
+	if rootIdent == nil || (v.refConversionInLambda() && !v.refRootHasNoBox(v.info.ObjectOf(rootIdent))) {
 		return v.refLoweredBoxedFallback(arg)
 	}
 
@@ -401,6 +405,20 @@ func refSplitRenderedChain(full, base string) (string, bool) {
 	return "", false
 }
 
+// refLocalIsReverted reports whether obj is a local, value parameter or named result whose every address feeds a `ref`
+// parameter: it is a plain C# variable, no box holds it, and the `ref` form is the only one that reaches its storage.
+func refLocalIsReverted(obj types.Object) bool {
+	local, isVar := obj.(*types.Var)
+
+	return isVar && packageRefLoweringResult != nil && packageRefLoweringResult.RevertedLocalVars[local]
+}
+
+// refRootHasNoBox reports whether obj is a variable whose storage only a C# `ref` reaches: a reverted local, or a pointer
+// parameter lowered to `ref`.
+func (v *Visitor) refRootHasNoBox(obj types.Object) bool {
+	return refLocalIsReverted(obj) || (obj != nil && v.paramIsRefLoweredObj(obj))
+}
+
 // refLoweredLocalAddrArg renders row 2 — `&x`:
 //
 //	reverted local (no box): ref x    — the plain local IS the storage
@@ -423,17 +441,7 @@ func (v *Visitor) refLoweredLocalAddrArg(arg ast.Expr) string {
 		return v.refLoweredBoxedFallback(arg)
 	}
 
-	obj := v.info.ObjectOf(ident)
-
-	reverted := false
-
-	if result := packageRefLoweringResult; result != nil && obj != nil {
-		if objVar, isVar := obj.(*types.Var); isVar {
-			reverted = result.RevertedLocalVars[objVar]
-		}
-	}
-
-	if !reverted && v.refConversionInLambda() {
+	if !refLocalIsReverted(v.info.ObjectOf(ident)) && v.refConversionInLambda() {
 		return v.refLoweredBoxedFallback(arg)
 	}
 
@@ -500,7 +508,7 @@ func (v *Visitor) refLoweredHoistTemp(value string, deferredDecls *strings.Build
 func (v *Visitor) refLoweredPtrConvArg(arg ast.Expr, deferredDecls *strings.Builder) string {
 	call, ok := ast.Unparen(arg).(*ast.CallExpr)
 
-	if !ok || len(call.Args) != 1 || v.refConversionInLambda() {
+	if !ok || len(call.Args) != 1 {
 		return v.refLoweredBoxedFallback(arg)
 	}
 
@@ -513,7 +521,7 @@ func (v *Visitor) refLoweredPtrConvArg(arg ast.Expr, deferredDecls *strings.Buil
 	chain := ast.Unparen(unary.X)
 	rootIdent := refChainRootIdent(chain)
 
-	if rootIdent == nil {
+	if rootIdent == nil || (v.refConversionInLambda() && !v.refRootHasNoBox(v.info.ObjectOf(rootIdent))) {
 		return v.refLoweredBoxedFallback(arg)
 	}
 
@@ -579,11 +587,9 @@ func (v *Visitor) refLoweredPtrConvArg(arg ast.Expr, deferredDecls *strings.Buil
 		// An unsupported pairing keeps the boxed convention — byte-parity because the census's
 		// matching arm guarantees the root KEPT its identity box (the shared-predicate
 		// agreement); the warning is the tripwire should the two ever disagree again.
-		if rootObj := v.info.ObjectOf(rootIdent); rootObj != nil {
-			if rootVar, isVar := rootObj.(*types.Var); isVar && packageRefLoweringResult != nil && packageRefLoweringResult.RevertedLocalVars[rootVar] {
-				v.showWarning("ref-lowered conversion argument over reverted local '%s' has no primary emission - boxed fallback may split storage: %s",
-					rootIdent.Name, v.getPrintedNode(arg))
-			}
+		if refLocalIsReverted(v.info.ObjectOf(rootIdent)) {
+			v.showWarning("ref-lowered conversion argument over reverted local '%s' has no primary emission - boxed fallback may split storage: %s",
+				rootIdent.Name, v.getPrintedNode(arg))
 		}
 
 		return v.refLoweredBoxedFallback(arg)
