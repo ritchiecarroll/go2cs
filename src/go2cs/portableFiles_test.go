@@ -388,6 +388,19 @@ func TestPortableFilesInOneRootTwice(t *testing.T) {
 			t.Errorf("run %d: the folder holds the files of another choice, or lost the one written by hand", run+1)
 		}
 
+		// The C# of the other choice is set aside, not deleted, and the run says which (staleOutputs.go).
+		if run > 0 {
+			name, why := "stored_other", "is not built for linux/amd64"
+
+			if portable {
+				name, why = "stored_amd64", "gives way to the module's portable files"
+			}
+
+			if want := fmt.Sprintf("%s.cs -> %s.cs.old (%s.go %s)\n", name, name, name, why); !strings.Contains(stdout, want) || !fileExists(filepath.Join(folder, name+".cs.old")) {
+				t.Errorf("run %d: %q must say what was set aside:\n%s", run+1, want, stdout)
+			}
+		}
+
 		if want := "(stored_other.go); they were compared with Go at v1.2.3, not at this version\n"; strings.Contains(stdout, want) != portable {
 			t.Errorf("run %d: %q must stand exactly where the list chose the files:\n%s", run+1, want, stdout)
 		}
@@ -476,10 +489,10 @@ func TestPortableFilesReplaceAssembly(t *testing.T) {
 	options, moduleDir := portableTestModule(t)
 	listPortable(t, "example.test/dep", "complete", "fewer", "partial", "lacking", "numbers", "pagesize", "gotsc", "tsc", "refused", "unsupported")
 
-	// An earlier conversion's output of the target's own files goes, and a file written by hand stays.
+	// An earlier conversion's output of the target's own files is set aside (staleOutputs.go), and a file written by hand stays.
 	stale := filepath.Join(options.recurseOutputRoot, "pkg", "example.test", "dep", "complete", "count_"+runtime.GOARCH+".cs")
 	byHand := filepath.Join(options.recurseOutputRoot, "pkg", "example.test", "dep", "fewer", "pid_"+runtime.GOARCH+".cs")
-	writeModuleFile(t, stale, "namespace go;\n")
+	writeModuleFile(t, stale, "namespace go;\n\npublic static partial class complete_package {\n} // end complete_package\n")
 	writeModuleFile(t, byHand, "[module: GoManualConversion]\nnamespace go;\n")
 
 	output := captureStdout(t, func() {

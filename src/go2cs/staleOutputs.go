@@ -15,6 +15,8 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+
+	"golang.org/x/tools/go/packages"
 )
 
 // A Go file that is deleted, renamed, or not selected any more leaves its C# in the output, where the project builds every .cs file.
@@ -35,9 +37,9 @@ var staleOutputsSetAside []string
 var convertedFileEnd = regexp.MustCompile(`(?m)^} // end \w+_package\r?$`)
 
 // setAsideStaleOutputs renames the C# files in packageOutputPath that an earlier conversion wrote and this one, which wrote
-// outputFileNames from the package in sourceDir, did not. The reason it notes is that the Go file is gone, or that it is still there
+// outputFileNames from pkg, did not. The reason it notes is that the Go file is gone, or that it is still there
 // and this conversion's target or tags leave it out: a folder holds the program for one target.
-func setAsideStaleOutputs(packageOutputPath, sourceDir string, outputFileNames []string, options Options) error {
+func setAsideStaleOutputs(packageOutputPath string, pkg *packages.Package, outputFileNames []string, options Options) error {
 	if !options.recurse || options.convertTests || len(outputFileNames) == 0 {
 		return nil
 	}
@@ -90,7 +92,9 @@ func setAsideStaleOutputs(packageOutputPath, sourceDir string, outputFileNames [
 
 		source, why := strings.TrimSuffix(name, ".cs")+".go", "is gone"
 
-		if fileExists(filepath.Join(sourceDir, source)) {
+		if portable := portablePackages[pkg.PkgPath]; portable != nil && slices.Contains(portable.removed, source) {
+			why = "gives way to the module's portable files"
+		} else if fileExists(filepath.Join(pkg.Dir, source)) {
 			why = "is not built for " + options.targetPlatform
 		}
 

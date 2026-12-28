@@ -854,54 +854,6 @@ func (portable *portablePackage) fileNames() string {
 	return strings.Join(portable.added, ", ")
 }
 
-// removeReplacedOutputs removes from the output folder of a module's package what an earlier conversion made of Go files
-// that this one does not choose. The project compiles every .cs in the folder, so both choices would declare the same
-// functions where an output root is converted into again: after an update of go2cs, or with another -module-portable. As
-// when a file is converted again, one that carries the manual conversion marker stays.
-func removeReplacedOutputs(pkg *packages.Package, packageOutputPath string, options Options) {
-	if !options.recurse {
-		return
-	}
-
-	// IgnoredFiles are the target's own choice, whatever the portable one takes from them.
-	var replaced, chosen []string
-
-	for _, file := range pkg.IgnoredFiles {
-		if strings.HasSuffix(file, ".go") {
-			replaced = append(replaced, filepath.Base(file))
-		}
-	}
-
-	if portable := portablePackages[pkg.PkgPath]; portable != nil {
-		replaced = slices.Concat(replaced, portable.removed, portable.removedTests)
-		chosen = slices.Concat(portable.added, portable.addedTests)
-	}
-
-	for _, name := range replaced {
-		if slices.Contains(chosen, name) {
-			continue
-		}
-
-		output := filepath.Join(packageOutputPath, goFileOutputStem(name)+".cs")
-
-		if !fileExists(output) {
-			continue
-		}
-
-		if handOwned, err := containsManualConversionMarker(output); err != nil {
-			showWarning("%v", err)
-			continue
-		} else if handOwned {
-			showWarning("%s is written by hand and stays, though this package does not convert from %s", output, name)
-			continue
-		}
-
-		if err := os.Remove(output); err != nil {
-			showWarning("%v", err)
-		}
-	}
-}
-
 // portableModuleSection is MODULE.md's section naming the packages that converted from portable files, or "".
 func portableModuleSection() string {
 	if len(portablePackages) == 0 {
