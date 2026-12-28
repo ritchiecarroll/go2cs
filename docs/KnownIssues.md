@@ -9542,6 +9542,25 @@ Tracked in [#55](https://github.com/ritchiecarroll/go2cs/issues/55).
      2026-12-26, cured by claude/p5-i12-i43-nil-dereference: the box of an embedded nil pointer refuses a field's address
      (src/core/golib/ж.Views.cs). Guard: behavioral row NilEmbeddedPointerAddress. -->
 
+## <a id="a-promoted-method-value-of-a-nil-pointer-panics-late"></a>With go2cs 1.26.12.2 or earlier, the value of a promoted method of a nil pointer panics at the call, not where it is taken {#a-promoted-method-value-of-a-nil-pointer-panics-late}
+
+**Symptom.** For `type outer struct{ part }`, where `part` has the pointer method `m`, and a nil `o` of type `*outer`, Go panics
+at `f := o.m`. The converted program went on, and panicked with the same text when `f` was called. If `f` was only stored,
+compared with nil or passed on, nothing happened, and `f == nil` was false. It was the same in a `defer` or `go` statement's
+argument, and through an embedded pointer that is nil, `v.m` for `type via struct{ *outer }`. `go v.m()` could end the
+program, since the panic came in the new goroutine and not where the function's own `recover` finds it.
+
+**Cause.** The value of `o.m` is the value of `(&o.part).m`, and Go takes that address at once. go2cs bound the method to `o`,
+and the address was taken when the method ran.
+
+**Fixed in the release after 1.26.12.2**: the address is taken where the method value is. On an older release check the pointer
+for nil first. One form is left: where the embedded struct is an unexported field of another package's struct, as `common` in
+`testing.T`, the converted program cannot name the field, and a nil pointer still panics at the call.
+<!-- 2026-12-28 (P5, claude/p5-promoted-method-value-nil, J499). Found while claude/p5-i33-nil-receiver-arguments was cut; stands on it
+     and on claude/p5-i43-optimized-read, whose nil box refuses an embed's address. Measured beside go run at 1.26.12 on linux/amd64:
+     44 of the 60 lines of the row's binds.go differ with 1.26.12.1, 0 with the cure. The cure is promotedBindCanPanic,
+     src/go2cs/visitDeferStmt.go. Guard: behavioral row PromotedNilEmbedded, binds.go. -->
+
 ## <a id="a-method-value-of-a-nil-interface-that-is-never-used-does-not-panic"></a>With go2cs 1.26.12.2 or earlier, a method value taken from a nil interface and never used does not panic {#a-method-value-of-a-nil-interface-that-is-never-used-does-not-panic}
 
 **Symptom.** In Go, taking a method value from a nil interface panics where the value is taken. A program converted

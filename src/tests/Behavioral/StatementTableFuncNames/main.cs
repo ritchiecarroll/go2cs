@@ -43,7 +43,7 @@ internal static partial void table() {
         new(() => new T().ValueMethod(), "exported value method value, composite receiver"),
         new(() => recvʗ1.valueMethod(), "value method value, pointer receiver"),
         new((Ꮡ(new T())).pointerMethod, "pointer method value (control)"),
-        new((Ꮡ(new W())).Write, "promoted method value"),
+        new((Ꮡ(new W())).of(W.ᏑBuffer).Write, "promoted method value"),
         new([GoFunc("table.func2")] nint () => 2, "second literal in the table")
     }.slice();
 

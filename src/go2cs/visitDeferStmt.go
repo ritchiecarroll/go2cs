@@ -939,7 +939,13 @@ func (v *Visitor) pointerMethodFinalBoxFrom(selectorExpr *ast.SelectorExpr, base
 	}
 
 	if lastPtr >= 0 {
-		return v.lastPointerEmbedBox(selectorExpr, base, path[:lastPtr+1])
+		box := v.lastPointerEmbedBox(selectorExpr, base, path[:lastPtr+1])
+
+		if box != "" && v.promotedBindCanPanic(selectorExpr) {
+			return v.valueEmbedAddress(box, path[lastPtr].Type(), path[lastPtr+1:])
+		}
+
+		return box
 	}
 
 	// No embed is a pointer: the receiver expression is, and its box is the receiver.
@@ -948,27 +954,67 @@ func (v *Visitor) pointerMethodFinalBoxFrom(selectorExpr *ast.SelectorExpr, base
 	}
 
 	if v.exprIsDerefAliasedPointer(selectorExpr.X) {
-		if ident, isIdent := ast.Unparen(selectorExpr.X).(*ast.Ident); isIdent {
-			return v.pointerIdentBox(ident)
+		ident, isIdent := ast.Unparen(selectorExpr.X).(*ast.Ident)
+
+		if !isIdent {
+			return ""
 		}
 
-		return ""
+		base = v.pointerIdentBox(ident)
+	}
+
+	if v.promotedBindCanPanic(selectorExpr) {
+		return v.valueEmbedAddress(base, v.info.TypeOf(selectorExpr.X), path)
 	}
 
 	return base
 }
 
+// promotedBindCanPanic reports whether binding the POINTER method selectorExpr selects can panic because a value embed
+// lies below a pointer: `o.m` over `type outer struct{ part }` is `(&o.part).m`, which Go evaluates where the func value
+// is made, and there a nil o panics. The box of o alone would bind, and fail when the func is called. False where a hop
+// cannot be named from here (testing.T's `common`): that func value still fails at its call.
+func (v *Visitor) promotedBindCanPanic(selectorExpr *ast.SelectorExpr) bool {
+	path, lastPtr := pointerMethodValueTail(v.info.Selections[selectorExpr])
+
+	return path != nil && firstForeignUnexportedHop(v.pkg, path) < 0 &&
+		(lastPtr >= 0 || isPointer(v.info.TypeOf(selectorExpr.X)) && v.pointerCanBeNil(selectorExpr.X))
+}
+
+// valueEmbedAddress renders the box of the embed at the end of path, a chain of value embeds, from the box of the struct
+// that pointer points to: `o.of(outer.Ꮡpart)`.
+func (v *Visitor) valueEmbedAddress(box string, pointer types.Type, path []*types.Var) string {
+	owner := promotionDeref(pointer)
+
+	for _, hop := range path {
+		ownerTypeName := convertToCSTypeName(v.getAliasQualifiedTypeName(owner, false))
+		box = fmt.Sprintf("%s.of(%s.%s%s)", box, v.boxAccessorType(ownerTypeName, "", owner), AddressPrefix,
+			removeLeadingSanitizationMarker(embedHopName(hop, owner)))
+		owner = hop.Type()
+	}
+
+	return box
+}
+
 // pointerMethodFinalBoxType is the type of the box pointerMethodFinalBox renders for a selection.
-func pointerMethodFinalBoxType(sel *types.Selection, xType types.Type) types.Type {
+func (v *Visitor) pointerMethodFinalBoxType(selectorExpr *ast.SelectorExpr) types.Type {
+	sel := v.info.Selections[selectorExpr]
+
 	if path := pointerPromotedBoxPath(sel); path != nil {
 		return path[len(path)-1].Type()
 	}
 
-	if path, lastPtr := pointerMethodValueTail(sel); path != nil && lastPtr >= 0 {
+	path, lastPtr := pointerMethodValueTail(sel)
+
+	if v.promotedBindCanPanic(selectorExpr) {
+		return types.NewPointer(path[len(path)-1].Type())
+	}
+
+	if path != nil && lastPtr >= 0 {
 		return path[lastPtr].Type()
 	}
 
-	return xType
+	return v.info.TypeOf(selectorExpr.X)
 }
 
 // pointerMethodValueTail returns the promotion path of a POINTER-receiver method declared on a VALUE embed that the path

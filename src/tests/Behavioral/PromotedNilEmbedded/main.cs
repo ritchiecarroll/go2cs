@@ -34,8 +34,8 @@ partial struct box<T> {
     internal T v;
 }
 
-internal static @string tag<T>(this ref box<T> b) { return "box"; }
-internal static T get<T>(this ref box<T> b) { return b.v.ΔCopy(); }
+internal static @string tag⁔<T>(/*this*/ ref box<T> b) { return "box"; }
+internal static T get⁔<T>(/*this*/ ref box<T> b) { return b.v.ΔCopy(); }
 
 partial struct one {
     /*embed*/ internal ж<node> node;
@@ -122,8 +122,8 @@ internal static void main() {
     @try("two pointer", [GoFunc("main.func11")] () => (Ꮡ(new two())).kind());
     @try("three", [GoFunc("main.func12")] () => new three().two.Value.one.node.kind());
     @try("three outer", [GoFunc("main.func13")] () => new three(Ꮡ(new two())).two.Value.one.node.kind());
-    @try("deep", [GoFunc("main.func14")] () => new deep().inner.kind());
-    @try("deep filled", [GoFunc("main.func15")] () => new deep(Ꮡ(new inner())).inner.kind());
+    @try("deep", [GoFunc("main.func14")] () => new deep().inner.of(inner.Ꮡnode).kind());
+    @try("deep filled", [GoFunc("main.func15")] () => new deep(Ꮡ(new inner())).inner.of(inner.Ꮡnode).kind());
     @try("generic", [GoFunc("main.func16")] () => new generic().box.tag());
     @try("generic get", [GoFunc("main.func17")] () => new generic().box.get());
     @try("nil outer", [GoFunc("main.func18")] () => {
@@ -167,8 +167,10 @@ internal static void main() {
         enabler e = new serviceжenabler(Ꮡ(new service()));
         return e.Enabled();
     });
-    @try("via base", [GoFunc("main.func32")] () => new viaBase().Base.Enabled());
+    @try("via base", [GoFunc("main.func32")] () => new viaBase().Base.of(lib.Base.ᏑLogger).Enabled());
     @try("via wrap", [GoFunc("main.func33")] () => new viaWrap().Wrap.Logger.Enabled());
+
+    promotedMethodValues();
 }
 
 partial struct pair {

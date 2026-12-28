@@ -54,7 +54,8 @@ internal static void initInline(ж<Inline> Ꮡh) { GoFrame ᒐ = default; try {
     Ꮡh.ᏑHeader.of(mid.Header.ᏑΔHeader).Set("c", "3");
     h.Header.ΔHeader.Set("d", "4");
     if (Ꮡh.of(Inline.ᏑHeader).of(mid.Header.ᏑΔHeader).Len() > 3) {
-        var f = (@string p1, @string p2) => Ꮡh.Set(p1, p2);
+        var recvʗ1 = Ꮡh.of(Inline.ᏑHeader).of(mid.Header.ᏑΔHeader);
+        var f = (@string p1, @string p2) => recvʗ1.Set(p1, p2);
         f("e", "5");
         defer(Ꮡh.of(Inline.ᏑHeader).of(mid.Header.ᏑΔHeader).Set, (@string)"f", (@string)"6", ref ᒐ);
     }
@@ -124,7 +125,7 @@ internal static void main() {
     fmt.Println(Ꮡw.fill().of(Both.ᏑWrap).of(Wrap.ᏑHeader).of(Header.ᏑΔHeader).of(mid.Header.ᏑΔHeader).Len(), w.Wrap.Header.ΔHeader.ΔHeader.All(), Ꮡw.of(Both.ᏑWrap).of(Wrap.ᏑHeader).of(Header.ᏑΔHeader).Text());
     var bs = new map<@string, ж<Both>>{["b"] = Ꮡw};
     bs["b"].of(Both.ᏑWrap).of(Wrap.ᏑHeader).of(Header.ᏑΔHeader).of(mid.Header.ᏑΔHeader).Set("m", "");
-    var recvʗ1 = bs["b"];
+    var recvʗ1 = bs["b"].of(Both.ᏑWrap).of(Wrap.ᏑHeader).of(Header.ᏑΔHeader).of(mid.Header.ᏑΔHeader);
     var f = () => recvʗ1.Len();
     fmt.Println(f(), @new<Wrap>().of(Wrap.ᏑHeader).of(Header.ᏑΔHeader).of(mid.Header.ᏑΔHeader).Len(), ((Func<ж<Both>, nint>)([GoWrapper("(*Both).Len")] (p0) => builtin.wrapperRecv(p0).of(Both.ᏑWrap).of(Wrap.ᏑHeader).of(Header.ᏑΔHeader).of(mid.Header.ᏑΔHeader).Len()))(Ꮡw));
 }

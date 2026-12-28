@@ -237,20 +237,20 @@ internal static void receivers() {
     @try("value of a call", [GoFunc("receivers.func27")] () => {
         var evalᴛ26 = mkOuter();
         var evalᴛ27 = say("f");
-        evalᴛ26.outer.m(evalᴛ27);
+        evalᴛ26.outer.of(outer.Ꮡpart).m(evalᴛ27);
     });
     @try("results of calls", [GoFunc("receivers.func28")] () => {
         var evalᴛ28 = mkOuter();
         var evalᴛ29 = say("f");
-        var evalᴛ30 = evalᴛ28.outer.r(evalᴛ29);
+        var evalᴛ30 = evalᴛ28.outer.of(outer.Ꮡpart).r(evalᴛ29);
         var evalᴛ31 = mkOuter();
         var evalᴛ32 = say("g");
-        fmt.Print(evalᴛ30, evalᴛ31.outer.r(evalᴛ32), " ");
+        fmt.Print(evalᴛ30, evalᴛ31.outer.of(outer.Ꮡpart).r(evalᴛ32), " ");
     });
     @try("asserted receiver", [GoFunc("receivers.func29")] () => {
         var evalᴛ33 = mkOuter();
         var evalᴛ34 = say("f");
-        ((any)evalᴛ33)._<tail>().outer.m(evalᴛ34);
+        ((any)evalᴛ33)._<tail>().outer.of(outer.Ꮡpart).m(evalᴛ34);
     });
     @try("received receiver", [GoFunc("receivers.func30")] () => {
         var c = new channel<tail>(1);
@@ -259,12 +259,12 @@ internal static void receivers() {
         var evalᴛ36 = len(c);
         var evalᴛ37 = fmt.Sprint(evalᴛ36);
         var evalᴛ38 = say(evalᴛ37);
-        (evalᴛ35).outer.m(evalᴛ38);
+        (evalᴛ35).outer.of(outer.Ꮡpart).m(evalᴛ38);
     });
     @try("literal receiver", [GoFunc("receivers.func31")] () => {
         var evalᴛ39 = mkOuter();
         var evalᴛ40 = say("f");
-        new tail(evalᴛ39.outer).outer.m(evalᴛ40);
+        new tail(evalᴛ39.outer).outer.of(outer.Ꮡpart).m(evalᴛ40);
     });
 
     var wʗ11 = w;
@@ -440,7 +440,8 @@ internal static void throughStored(ж<outer> o) { GoFrame ᒐ = default; try {
         fmt.Println("stored beside a call", recover());
     }, ref ᒐ);
     var evalᴛ1 = say("f");
-    var f = (nint p1) => o.m(p1);
+    var recvʗ1 = o.of(outer.Ꮡpart);
+    var f = (nint p1) => recvʗ1.m(p1);
     nint x = evalᴛ1;
     f(x);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }

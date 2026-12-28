@@ -1742,12 +1742,12 @@ when the call ran: `op.point = other` after the defer showed the new point where
 
 These are one rule: Go evaluates the method value, and so its FINAL receiver, at the `defer`, `go` or method-value
 expression, through every pointer on the selector path. A value embed below the LAST pointer lies at a fixed place in
-that pointer's pointee, so the converted call binds the last pointer's box and calls the method's promoted forwarder on
-it, which reaches the value Go's call does. Past a second pointer embed the call's own walk did not reach the value (it
+that pointer's pointee, and Go takes its address there and then, so the converted call binds the box of that embed. Past a
+second pointer embed the call's own walk did not reach the value (it
 called the outer struct's forwarder, which read every pointer when the deferred call ran), so the box is handed over
-explicitly: `defer(ᴛ0 => ᴛ0.Show(), tʗ1.ptrThenValue.Value.midv, ref ᒐ)` for `defer t.Show()` over
+explicitly: `defer(ᴛ0 => ᴛ0.Show(), tʗ1.ptrThenValue.Value.midv.of(midv.Ꮡpoint), ref ᒐ)` for `defer t.Show()` over
 `type twoPtrValue struct{ *ptrThenValue }`, and the void form with an argument binds that box's group,
-`defer(tʗ1.ptrThenValue.Value.midv.Report, (nint)77, ref ᒐ)`, which was CS1503. A method value binds the same box at
+`defer(tʗ1.ptrThenValue.Value.midv.of(midv.Ꮡpoint).Report, (nint)77, ref ᒐ)`, which was CS1503. A method value binds the same box at
 the binding: `var recvʗ1 = op.point;` and then `var f = () => recvʗ1.Get();` for `f := op.Get`, and
 `var recvʗ1 = o.point;` with `var f = recvʗ1.Get;` on a VALUE receiver variable `o`, where `Ꮡ(o).Get` read `o.point`
 at each call. A receiver variable the function re-points is read at the statement too: a parameter, receiver or named
@@ -1760,6 +1760,12 @@ exported pointer Go promotes through it, `phʗ1.Panel.Value.Frame.Say` for `defe
 `type Panel struct{ rim }`, `type rim struct{ *Frame }`, `type Frame struct{ Spot }`, and an unexported value embed
 below the last pointer is the forwarder's to walk, `var recvʗ1 = p.Plain;` for `bump := p.Bump` over
 `type Plain struct{ counter }`.
+
+Taking the embed's address is what panics where the pointer is nil: `f := o.m` over `type outer struct{ part }`, with `o` a
+nil `*outer`, is `var recvʗ1 = o.of(outer.Ꮡpart);` and then `var f = () => recvʗ1.m();`, and `use(o.m)` is
+`use(o.of(outer.Ꮡpart).m)`. The box of `o` itself would bind, and fail when the func is called. Where the function shows that
+the pointer is not nil (`pointerCanBeNil`) the shorter `o.m` stays, and below another package's unexported embed, as above,
+the func value of a nil pointer still panics at the call. (Guarded by the `PromotedNilEmbedded` behavioral test, binds.go.)
 
 Where the walk to the last pointer would name another package's unexported embed, which C# keeps `internal`, the
 conversion is refused by name (GO2CS2026, see
