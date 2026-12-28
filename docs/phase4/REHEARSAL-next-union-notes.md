@@ -295,3 +295,6 @@ Each ends with exit 0 and converts all its packages, with both. Versions: client
 - A new entry at the very top of KnownIssues (master 47fb23bb54) goes first.
 - Group 19 (23c4abedfd) complete: GolibTests 4,626 passed, 100 skipped.
 - With C4 0068cf9467: TestForeignValueConstraintWitness and TestTestsRecurseVariantsUseProductionsWitnesses to the dynamic witness of a func type (e3e99a89c1).
+- P1's one load at dbbfd9d2e5 (same converter, GO2CS_RELOAD_PACKAGES=1 against none): the same bytes, bsoncodec 101 files, gin 1,185, caddy 1,373; gin 102 -> 62 s, caddy 106 -> 62 s. Caddy by turns on a quiet box, two rounds: 1.26.12.2 101 and 100 s (processor 183, 182), the union 63 and 63 s (79, 78).
+- P1 one load, peak memory on caddy, largest process: 1.26.12.2 2,221 MB, the union 991.
+- Group 20 checks run at e3e99a89c1 (tag 42).
