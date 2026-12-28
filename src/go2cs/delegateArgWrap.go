@@ -167,6 +167,40 @@ func (v *Visitor) nilSafeDelegateCopy(targetName string, rendered string) string
 	return fmt.Sprintf("(%s is {} %s ? new %s(%s) : null)", parenthesizedOperand(rendered), temp, targetName, temp)
 }
 
+// funcAliasConversion renders the conversion of a value of a defined func type to an alias of an unnamed one, `lib.Handler(h)`
+// with `type Handler = func(string) string` and h a MyH. The two are two C# delegate types, and a cast converts no delegate
+// to another (CS0030), so it is the copy that `(func(string) string)(h)` takes. An operand of an unnamed func type is of the
+// alias's own C# type, and keeps its cast.
+func (v *Visitor) funcAliasConversion(callExpr *ast.CallExpr) (string, bool) {
+	if len(callExpr.Args) != 1 {
+		return "", false
+	}
+
+	tv, ok := v.info.Types[callExpr.Fun]
+
+	if !ok || !tv.IsType() {
+		return "", false
+	}
+
+	if _, isAlias := tv.Type.(*types.Alias); !isAlias {
+		return "", false
+	}
+
+	arg := callExpr.Args[0]
+	_, toUnnamed := types.Unalias(tv.Type).(*types.Signature)
+	source, fromDefined := types.Unalias(v.info.TypeOf(arg)).(*types.Named)
+
+	if !toUnnamed || !fromDefined {
+		return "", false
+	}
+
+	if _, isFunc := source.Underlying().(*types.Signature); !isFunc {
+		return "", false
+	}
+
+	return v.nilSafeDelegateCopy(v.getCSharpTypeName(tv.Type), v.convExpr(arg, nil)), true
+}
+
 // typeParamsOutOfScope reports whether t mentions a type parameter the converted function does not declare, in its
 // type parameter list or its receiver's, so that the delegate name t renders as is not in scope where a value of t is
 // written. A type that mentions no type parameter is in scope.

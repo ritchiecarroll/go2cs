@@ -30,6 +30,17 @@ partial struct own<T> {
     /*embed*/ internal direct<T> direct;
 }
 
+partial struct rival<T> {
+    /*embed*/ public GenericStructOfAForeignEmbed.lib_package.Base Base;
+    /*embed*/ public GenericStructOfAForeignEmbed.lib_package.Deep Deep;
+    internal T v;
+}
+
+partial struct through<T> {
+    /*embed*/ public GenericStructOfAForeignEmbed.lib_package.Linked Linked;
+    internal T v;
+}
+
 internal static void all<N, NΔNamed>(@string name, N a, N b)
     where NΔNamed : struct, lib.NamedΔshape<N>
 {
@@ -64,6 +75,10 @@ internal static void main() {
     all<ж<counted<bool>>, lib.NamedΔshapeDyn<ж<counted<bool>>>>("counted", Ꮡ(new counted<bool>()), Ꮡ(new counted<bool>(Counter: new lib.Counter(N: 50))));
     all<held<@string>, lib.NamedΔshapeDyn<held<@string>>>("held", new held<@string>(Holder: new lib.Holder<@string>(V: "x")), new held<@string>(Holder: new lib.Holder<@string>(V: "y")));
     all<own<nint>, lib.NamedΔshapeDyn<own<nint>>>("own", new own<nint>(d[0]), new own<nint>(d[1]));
+    all<rival<nint>, lib.NamedΔshapeDyn<rival<nint>>>("rival", new rival<nint>(Base: new lib.Base(N: 1), Deep: lib.NewDeep(70)), new rival<nint>(Base: new lib.Base(N: 2), Deep: lib.NewDeep(80)));
+    all<ж<rival<nint>>, lib.NamedΔshapeDyn<ж<rival<nint>>>>("rival's pointer", Ꮡ(new rival<nint>(Base: new lib.Base(N: 3), Deep: lib.NewDeep(70))), Ꮡ(new rival<nint>(Base: new lib.Base(N: 4), Deep: lib.NewDeep(80))));
+    all<through<nint>, lib.NamedΔshapeDyn<through<nint>>>("through", new through<nint>(Linked: new lib.Linked(Counter: Ꮡ(new lib.Counter()))), new through<nint>(Linked: new lib.Linked(Counter: Ꮡ(new lib.Counter(N: 50)))));
+    all<ж<through<nint>>, lib.NamedΔshapeDyn<ж<through<nint>>>>("through's pointer", Ꮡ(new through<nint>(Linked: new lib.Linked(Counter: Ꮡ(new lib.Counter())))), Ꮡ(new through<nint>(Linked: new lib.Linked(Counter: Ꮡ(new lib.Counter(N: 50))))));
     all<direct<direct<nint>>, lib.NamedΔshapeDyn<direct<direct<nint>>>>("of itself", new direct<direct<nint>>(Base: new lib.Base(N: 7), v: new(nil)), new direct<direct<nint>>(Base: new lib.Base(N: 9), v: d[0]));
 }
 

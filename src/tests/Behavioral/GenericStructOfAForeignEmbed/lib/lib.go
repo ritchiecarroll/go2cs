@@ -21,6 +21,15 @@ type Mid struct {
 	M int
 }
 
+// Deep has the method two levels down, from an interface that no other package can name.
+type Deep struct{ inner }
+type inner struct{ hidden }
+type hidden interface{ Name() string }
+
+func NewDeep(n int) Deep { return Deep{inner{Base{n}}} }
+
+type Linked struct{ *Counter }
+
 func Show[N Named](ns []N) (r string) {
 	for _, n := range ns {
 		r += n.Name() + " "

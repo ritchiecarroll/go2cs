@@ -2935,23 +2935,23 @@ Tracked in [#148](https://github.com/ritchiecarroll/go2cs/issues/148).
      TestPromotionChainThroughThreePackagesPinned (src/go2cs/promotionChainThreePackagesPin_test.go), which holds
      on either side of SF1-NOTE1 and turns red when lib records the chain through something it can name. -->
 
-## <a id="struct-load-cycle-refused"></a>A struct that reaches itself through a generic type of its own package is refused {#struct-load-cycle-refused}
+## <a id="struct-load-cycle-refused"></a>A struct that reaches itself through an embedded generic type is refused {#struct-load-cycle-refused}
 
 **Symptom.** Converting a package stops with error `GO2CS2021`, naming the types in a cycle and the field that closes
 it. The package declares a struct that holds, by value, another struct, which holds the first one, and the field that
-closes the cycle has a generic type the package itself declares, instantiated with a type in the cycle:
+closes the cycle EMBEDS a generic type, of the package or of another one, instantiated with a type in the cycle:
 
 ```go
 type Wrap[T any] struct{ items []T }
 
 type A struct{ b B }
-type B struct{ kids Wrap[A] }
+type B struct{ Wrap[A] }
 ```
 
-A generic named slice held in such a field (`kids List[A]` with `type List[T any] []T`) is the same shape. A blank
-field that closes the cycle (`type B struct{ _ []A }`) is refused too: go2cs never stores a blank field apart.
+A named field, `kids Wrap[A]`, converts. It is refused only where the generic type's constraints admit no other type in place of
+`A`: one that names another type parameter (`[S ~[]E, E any]`), or the parameter itself (`[T Less[T]]`).
 
-Every other such cycle converts: go2cs stores the slice, array, map or channel that closes it in a form .NET loads,
+Every other such cycle converts: go2cs stores the slice, array, map, channel or generic type that closes it in a form .NET loads,
 and the value reads, writes, copies, compares and reflects as Go's does. That covers a named field of any struct
 (named, generic or anonymous; one named like its own struct too) and the value of a named slice or channel type, so
 the ordinary tree converts:
@@ -2976,8 +2976,9 @@ A struct that reaches only itself loads, so `type Node struct{ kids []Node }`, a
 and neither is a cycle through a pointer, an interface or a function. A named map or array type is not affected
 either: go2cs already holds a named array's value, and a named map whose value holds the map itself, by reference.
 
-The generic type of the package's own differs from every shape above: .NET refuses the field's declared type,
-`Wrap<A>`, itself, so no storage of the value cures it.
+Of a generic type .NET refuses the field's declared type, `Wrap<A>`, itself. go2cs stores a named field as the same generic type
+over another type, which has the same layout. An embedded field keeps its own type, since the methods and fields that Go promotes
+are generated from it.
 
 Only a true cycle is refused. Each instantiation of a generic struct is its own type to .NET's loader, so a package
 that holds one generic struct at several unrelated instantiations, with no type reaching itself, converts:
@@ -2995,10 +2996,16 @@ type Fields struct{ Content Expected[Options] }
      Pinned by the UnrelatedInstantiationsLoad behavioral row (Output compared with Go) and TestStructLoadCycleRefused's
      three admitted and two refused generic-instantiation cases. -->
 
-**Workaround.** Make one link of the cycle a pointer (`kids *Wrap[A]`), or hold the slice in the struct directly
-(`kids []A` in place of `Wrap[A]`). A later release lifts the refusal for this shape too. Give a blank field a name.
+**Workaround.** Give the embedded field a name, `kids Wrap[A]`, and select through it. Or make one link of the cycle a pointer
+(`*Wrap[A]`), or hold the slice in the struct directly (`kids []A` in place of `Wrap[A]`).
 
 Tracked in [#149](https://github.com/ritchiecarroll/go2cs/issues/149).
+
+<!-- 2026-12-27 (C4, claude/c4-fix-struct-load-cycle): a named field of a generic type is stored over a stand-in, Wrap<EmptyStruct>
+     for Wrap<A> (structStandIn.go, GoTwin.Shape), and a blank field as a twin. A C# probe on .NET 10, linux/amd64, one shape beside
+     the other: Wrap<A> throws, the stand-in loads, with the same size and field offsets, under Native AOT as well; reading and
+     copying cost the same. An embed was tried and taken out: the interface adapters, the pointer accessors and the promotion through
+     another package's struct each look for a field of the embed's own type. Row StructLoadCycleGeneric. -->
 
 <!-- 2026-12-10 (G, O2 restack fold of P3's read of 332abce09a, COORD's ruling (b)): a blank field closing the cycle
      was counted as a twin by the refusal's simulation (twinEligible) while emission never twins it (structFieldTwin),
@@ -4009,34 +4016,6 @@ place has no name at the constraint, and one value among several has no expressi
 
 Tracked in [#141](https://github.com/ritchiecarroll/go2cs/issues/141).
 
-## <a id="a-struct-literal-or-conversion-of-a-type-parameter-does-not-build"></a>A struct literal or conversion of a type parameter does not build {#a-struct-literal-or-conversion-of-a-type-parameter-does-not-build}
-
-**Symptom.** A generic function whose type parameter is constrained to a struct type, `[T ~struct{ X, Y int }]`, does
-not build where its body
-
-- writes a literal of the parameter, `T{X: 5}` or `T{1, 2}` (CS1003);
-- converts between the parameter and an unnamed struct type, `struct{ X, Y int }(v)` or `T(struct{ X, Y int }{1, 2})`
-  (CS0030);
-- converts between the parameter and a named struct type that holds an array, `type grid struct{ Cells [3]int }`, or has
-  a field of an unnamed struct or interface type (CS0030).
-
-Every other use of such a parameter builds, including the zero value `T{}` and a conversion to or from a named struct
-type without an array, `point(v)` and `T(p)`.
-
-**Cause.** go2cs writes `T` as a C# type parameter. C# constructs a type parameter only with no arguments, and has no
-conversion between one and a struct, whatever the `where` clause says. A conversion to or from a named struct type goes
-through a function of the go2cs runtime. An unnamed struct type can become a C# type of its own at each place it is written,
-and an array would be shared between the two values, where Go copies it.
-
-**Workaround.** Name the struct type, `type point struct{ X, Y int }`, and convert a literal of it: `T(point{X: 5})` in
-place of `T{X: 5}`, and `point(v)` in place of `struct{ X, Y int }(v)`. For a struct that holds an array, write the
-function for the struct type itself and convert at the call: `celsiusGrid(double(grid(v)))`.
-
-Tracked in [#145](https://github.com/ritchiecarroll/go2cs/issues/145).
-<!-- 2026-12-22 (C4, seat claude/c4-small-builds): measured on two probes at 6c373a4ac8 plus the seat, where the
-     declaration itself first builds (before, its `where` clause was a syntax error, CS1031). 0 struct-typed constraints
-     in std at Go 1.26.12 (grep, tests included). -->
-
 ## <a id="a-constraint-that-is-an-array-type-with-no-tilde-does-not-build"></a>A constraint that is an array type with no tilde does not build {#a-constraint-that-is-an-array-type-with-no-tilde-does-not-build}
 
 **Symptom.** `type Quad interface{ [4]byte }`, or an interface whose one term is a struct type with an array in it, fails to
@@ -4083,33 +4062,6 @@ Tracked in [#194](https://github.com/ritchiecarroll/go2cs/issues/194).
 <!-- 2026-12-27, found by P2 while measuring issue 143's branch over 25 modules. Read by C2 with the published 1.26.12.1, linux/amd64: a
      struct and a constraint interface (`type Vec[Vec ~[]E, E any] interface`), one CS0694 each; the renamed form equals go run of
      go1.26.12. circl itself was read by P2, not here. -->
-
-## <a id="a-generic-struct-used-for-a-constraint-whose-methods-leave-out-its-type-parameter-may-not-build"></a>A generic struct used for a constraint whose methods leave out its type parameter may not build {#a-generic-struct-used-for-a-constraint-whose-methods-leave-out-its-type-parameter-may-not-build}
-
-**Symptom.** A package declares a generic constraint and none of its methods uses the constraint's type parameter
-(`type Marker[U any] interface{ Name() string }`). The package converts, and its project fails to build with CS0695 on
-a generic struct that meets the constraint, in two cases:
-- a call infers the type arguments of a function declared `func NameOf[T Marker[U], U any](t T, u U)`, and `t` is
-  that struct (`NameOf(Far[int]{...}, 1)`). CS0246 names `U` too;
-- the struct has the method only through an embedded type of another package (`type Far[E any] struct { base.Tag; E E }`),
-  and the package names a type at it twice, once with the struct's own type argument for the constraint
-  (`Marked[Far[bool], bool]`) and once with another (`Marked[Far[bool], string]`). Either of the two alone builds.
-
-**Cause.** go2cs records that the struct has the constraint's methods. In the first case one record names `U`, which is
-the function's and means nothing outside it. In the second there are two records, `Marker<E>` and `Marker<string>`, and
-C# does not let one generic struct implement both.
-
-**Workaround.** In the first case, write the type arguments in the call: `NameOf[Far[int], int](Far[int]{...}, 1)`. In
-the second, declare the method on the struct: `func (f Far[E]) Name() string { return f.Tag.Name() }`.
-
-Tracked in [#144](https://github.com/ritchiecarroll/go2cs/issues/144).
-<!-- 2026-12-23, found by P3 in the read of claude/p1-witness-home-instance (note 3); older than that seat, same at its
-     base. Programs built and run at d0b013ade0's converter on linux/amd64. Call form: fails with the struct's own
-     method and with an embed of the same or of another package; builds with the type arguments written, with a struct
-     that is not generic, with a constraint that has no type parameter, and with one whose method uses it. The record
-     comes from convertToInterfaceType, which records the argument against the callee's constraint unsubstituted.
-     Two-instantiation form: fails with CS0695 (package_info.cs), either alone builds, the same embed of the package's
-     own type takes no record, and the workaround builds. All that build print what Go prints. No pin yet. -->
 
 ## <a id="three-uses-of-the-pointer-method-constraint-idiom-are-refused"></a>One use of the pointer-method constraint idiom is refused {#three-uses-of-the-pointer-method-constraint-idiom-are-refused}
 The idiom `func F[T any, PT interface{ *T; M() }]`, in its inline spelling or through a named constraint such as
@@ -5277,6 +5229,142 @@ These issues are fixed and affect only the releases each entry names.
      releases before 1.26.11.1". The named-context shift entry below is in 1.26.11.1 itself (its Limitations bullet is
      at nuget-1.26.11.1, line 236 of that tag's Limitations page) and cured on master, so the sentence now says what every entry here
      shares. -->
+
+## <a id="a-named-field-of-a-generic-type-that-closes-a-struct-cycle-is-refused"></a>With go2cs 1.26.12.1 or earlier, a struct that reaches itself through a named field of a generic type is refused {#a-named-field-of-a-generic-type-that-closes-a-struct-cycle-is-refused}
+
+**Symptom.** Converting a package stops with error `GO2CS2021` where a struct holds another by value and that one has a field of a
+generic type over the first, `type B struct{ kids Wrap[A] }` with `type A struct{ b B }`, or a blank field that closes the cycle,
+`_ []A`.
+
+Fixed on master after go2cs 1.26.12.1, in the converter, the generator and the runtime: take the next release of all three. An
+embedded field is [still refused](#struct-load-cycle-refused).
+
+**Workaround on 1.26.12.1.** Make one link of the cycle a pointer (`kids *Wrap[A]`), or hold the slice directly (`kids []A`). Give a
+blank field a name.
+
+## <a id="a-field-promoted-from-another-packages-struct-that-reaches-itself-is-missing"></a>With go2cs 1.26.12.1 or earlier, a field promoted from another package's struct that reaches itself is missing {#a-field-promoted-from-another-packages-struct-that-reaches-itself-is-missing}
+
+**Symptom.** Package `lib` declares `type PubIn struct{ Kids []Pub }` and `type Pub struct{ In PubIn }`, and your struct embeds
+`lib.PubIn`. `e.Kids` fails to build with CS1061, and `&e.Kids` with CS0117.
+
+**Cause.** `Kids` closes a cycle that .NET cannot load, so go2cs stores it in another form, and the generator did not know that form
+in another package's struct when it wrote the promoted fields.
+
+Fixed on master after go2cs 1.26.12.1, in the generator.
+
+**Workaround on 1.26.12.1.** Select through the embedded struct, `e.PubIn.Kids`.
+
+<!-- 2026-12-27 (C4, claude/c4-fix-struct-load-cycle, found beside issue 149): run with the published 1.26.12.1 on linux/amd64. The
+     promoted accessor goes through the struct's own, `PubIn.ᏑKids` (TwinFields.Of). Row StructLoadCycleGeneric, packages.go. -->
+
+## <a id="a-defined-func-type-converted-to-an-alias-of-a-func-type-does-not-build"></a>With go2cs 1.26.12.1 or earlier, a defined func type converted to an alias of a func type does not build {#a-defined-func-type-converted-to-an-alias-of-a-func-type-does-not-build}
+
+**Symptom.** With `type Handler = func(string) string`, an alias, and `type MyH func(string) string`, the conversion `Handler(h)` of
+a `MyH` fails to build with CS0030, `Cannot convert type 'MyH' to 'System.Func<...>'`, whichever packages declare the two. An
+alias with type parameters, `G[int](f)`, fails with CS1955. Passing `h` where a `Handler` is wanted, and
+`(func(string) string)(h)`, both build.
+
+**Cause.** The two are two C# delegate types, and the converter wrote a cast between them, which C# does not have.
+
+Fixed on master after go2cs 1.26.12.1, in the converter: convert the module again.
+
+**Workaround on 1.26.12.1.** Write the func type out, `(func(string) string)(h)`.
+
+<!-- 2026-12-27 (C4, claude/c4-fix-func-alias-conversion; COORD's row J495, found by the read of issue 116): the published 1.26.12.1
+     stops with CS0030 and CS1955 on linux/amd64. The conversion is the nil-safe copy that the written-out type takes
+     (funcAliasConversion). Row FuncAliasConversion. -->
+
+## <a id="a-type-parameter-over-a-struct-is-never-equal-to-an-unnamed-struct-value"></a>With go2cs 1.26.12.1 or earlier, a value of a type parameter over a struct is never equal to an unnamed struct value {#a-type-parameter-over-a-struct-is-never-equal-to-an-unnamed-struct-value}
+
+**Symptom.** In a generic function whose type parameter stands for a struct type, `v == struct{ X, Y int }{1, 2}` is false and
+`!=` is true, whatever `v` holds. The program builds and gives no other sign:
+
+```go
+type pt struct{ X, Y int }
+
+func origin[T pt | vec](v T) bool { return v == struct{ X, Y int }{} } // Go: true for pt{}
+```
+
+go2cs 1.26.12.1 does so under a constraint `~struct{ X, Y int }` as well; with 1.26.11.1 that constraint does not build. A
+comparison of two values of the type parameter, and one outside a generic function, are right.
+
+**Cause.** The unnamed struct type is a C# type of its own, and the runtime compares two values of different types as unequal.
+
+Fixed on master after go2cs 1.26.12.1, in the converter: convert the module again.
+
+**Workaround on 1.26.12.1.** Name the struct type and convert the value: `v == T(pt{1, 2})`.
+
+<!-- 2026-12-27 (C4, claude/c4-fix-struct-type-parameter, found beside issue 145): run on linux/amd64 with the published 1.26.12.1
+     and 1.26.11.1, converter and packages, beside go1.26.12. Both answer false for `[T pt | vec]`; 1.26.11.1 stops at `~struct`
+     with CS1031. The unnamed operand moves to the parameter's type now (namedUnnamedStructComparison). Row
+     StructTypeParameterForms, moves.go. -->
+
+## <a id="a-struct-literal-or-conversion-of-a-type-parameter-does-not-build"></a>With go2cs 1.26.12.1 or earlier, a struct literal or conversion of a type parameter does not build {#a-struct-literal-or-conversion-of-a-type-parameter-does-not-build}
+
+**Symptom.** A generic function whose type parameter is constrained to a struct type, `[T ~struct{ X, Y int }]`, does
+not build where its body
+
+- writes a literal of the parameter, `T{X: 5}` or `T{1, 2}` (CS1003);
+- converts between the parameter and an unnamed struct type, `struct{ X, Y int }(v)` or `T(struct{ X, Y int }{1, 2})`
+  (CS0030);
+- converts between the parameter and a named struct type that holds an array, `type grid struct{ Cells [3]int }`, or has
+  a field of an unnamed struct or interface type (CS0030);
+- moves a value between the parameter and an unnamed struct type with no conversion written,
+  `return struct{ X, Y int }{1, 2}` for a result `T` (CS0029).
+
+Every other use of such a parameter builds, including the zero value `T{}` and a conversion to or from a named struct
+type without an array, `point(v)` and `T(p)`.
+
+**Cause.** go2cs writes `T` as a C# type parameter. C# constructs a type parameter only with no arguments, and has no
+conversion between one and a struct, whatever the `where` clause says. A conversion to or from a named struct type goes
+through a function of the go2cs runtime. An unnamed struct type can become a C# type of its own at each place it is written,
+and an array would be shared between the two values, where Go copies it.
+
+Fixed on master after go2cs 1.26.12.1, in the converter: convert the module again.
+
+**Workaround on 1.26.12.1.** Name the struct type, `type point struct{ X, Y int }`, and convert a literal of it: `T(point{X: 5})` in
+place of `T{X: 5}`, and `point(v)` in place of `struct{ X, Y int }(v)`. For a struct that holds an array, write the
+function for the struct type itself and convert at the call: `celsiusGrid(double(grid(v)))`.
+
+<!-- 2026-12-22 (C4, seat claude/c4-small-builds): measured on two probes at 6c373a4ac8 plus the seat, where the
+     declaration itself first builds (before, its `where` clause was a syntax error, CS1031). 0 struct-typed constraints
+     in std at Go 1.26.12 (grep, tests included). -->
+<!-- 2026-12-27 (C4, claude/c4-fix-struct-type-parameter; issue 145): each form is golib's structcast. A literal is the literal of
+     the constraint's struct type (typeParamStructNode), and a struct that may hold an array is copied (structcastOf). Row
+     StructTypeParameterForms. -->
+
+## <a id="a-generic-struct-used-for-a-constraint-whose-methods-leave-out-its-type-parameter-may-not-build"></a>With go2cs 1.26.12.1 or earlier, a generic struct used for a constraint whose methods leave out its type parameter may not build {#a-generic-struct-used-for-a-constraint-whose-methods-leave-out-its-type-parameter-may-not-build}
+
+**Symptom.** A package declares a generic constraint and none of its methods uses the constraint's type parameter
+(`type Marker[U any] interface{ Name() string }`). The package converts, and its project fails to build with CS0695 on
+a generic struct that meets the constraint, in two cases:
+- a call infers the type arguments of a function declared `func NameOf[T Marker[U], U any](t T, u U)`, and `t` is
+  that struct (`NameOf(Far[int]{...}, 1)`). CS0246 names `U` too;
+- the struct has the method only through an embedded type of another package (`type Far[E any] struct { base.Tag; E E }`),
+  and the package names a type at it twice, once with the struct's own type argument for the constraint
+  (`Marked[Far[bool], bool]`) and once with another (`Marked[Far[bool], string]`). Either of the two alone builds.
+
+**Cause.** go2cs records that the struct has the constraint's methods. In the first case one record names `U`, which is
+the function's and means nothing outside it. In the second there are two records, `Marker<E>` and `Marker<string>`, and
+C# does not let one generic struct implement both.
+
+Fixed on master after go2cs 1.26.12.1, in the converter: convert the module again. A pointer under such a constraint, which was
+refused with `GO2CS2005`, converts as well.
+
+**Workaround on 1.26.12.1.** In the first case, write the type arguments in the call: `NameOf[Far[int], int](Far[int]{...}, 1)`. In
+the second, declare the method on the struct: `func (f Far[E]) Name() string { return f.Tag.Name() }`.
+
+<!-- 2026-12-23, found by P3 in the read of claude/p1-witness-home-instance (note 3); older than that seat, same at its
+     base. Programs built and run at d0b013ade0's converter on linux/amd64. Call form: fails with the struct's own
+     method and with an embed of the same or of another package; builds with the type arguments written, with a struct
+     that is not generic, with a constraint that has no type parameter, and with one whose method uses it. The record
+     comes from convertToInterfaceType, which records the argument against the callee's constraint unsubstituted.
+     Two-instantiation form: fails with CS0695 (package_info.cs), either alone builds, the same embed of the package's
+     own type takes no record, and the workaround builds. All that build print what Go prints. No pin yet. -->
+<!-- 2026-12-27 (C4, claude/c4-fix-unnamed-constraint-parameter; issue 144): the struct implements the constraint at its first
+     choice (takesFirstInterfaceChoice) and takes the constraint's dynamic witness at every other, and a pointer takes it at all
+     (shapeWitnessBeyondFirstChoice, shapeWitnessUnsettledPointer). A func type's pair is generic over the parameter that no
+     method names. Built on P1's cure of issue 175. Row UnnamedConstraintParameter. -->
 
 ## <a id="under-native-aot-a-generic-decode-reflectnew-and-json-iterator-can-panic-for-a-slice-of-your-own-type"></a>With go2cs 1.26.12.1 or earlier, under Native AOT, a decode in a generic function, `reflect.New` and json-iterator can panic for a slice, map or array of your own type {#under-native-aot-a-generic-decode-reflectnew-and-json-iterator-can-panic-for-a-slice-of-your-own-type}
 

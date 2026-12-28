@@ -554,6 +554,8 @@
     <Project Path="tests/Behavioral/ForwarderWitnessUsing/loser/ForwarderWitnessUsing.loser.csproj" />
     <Project Path="tests/Behavioral/ForwarderWitnessUsing/tree/ForwarderWitnessUsing.tree.csproj" />
     <Project Path="tests/Behavioral/FractionalIntConst/FractionalIntConst.csproj" />
+    <Project Path="tests/Behavioral/FuncAliasConversion/FuncAliasConversion.csproj" />
+    <Project Path="tests/Behavioral/FuncAliasConversion/lib/FuncAliasConversion.lib.csproj" />
     <Project Path="tests/Behavioral/FuncConversionIdentity/FuncConversionIdentity.csproj" />
     <Project Path="tests/Behavioral/FuncLiteralOperand/FuncLiteralOperand.csproj" />
     <Project Path="tests/Behavioral/FuncLitTupleResultInfer/FuncLitTupleResultInfer.csproj" />
@@ -2279,6 +2281,10 @@
     <Project Path="tests/Behavioral/StructConversionCopy/StructConversionCopy.csproj" />
     <Project Path="tests/Behavioral/StructConversionCopy/lib/StructConversionCopy.lib.csproj" />
     <Project Path="tests/Behavioral/StructConversionCopy/other/StructConversionCopy.other.csproj" />
+    <Project Path="tests/Behavioral/StructLoadCycleGeneric/StructLoadCycleGeneric.csproj" />
+    <Project Path="tests/Behavioral/StructLoadCycleGeneric/lib/StructLoadCycleGeneric.lib.csproj" />
+    <Project Path="tests/Behavioral/StructTypeParameterForms/StructTypeParameterForms.csproj" />
+    <Project Path="tests/Behavioral/StructTypeParameterForms/lib/StructTypeParameterForms.lib.csproj" />
     <Project Path="tests/Behavioral/StructTypeSetConstraint/StructTypeSetConstraint.csproj" />
     <Project Path="tests/Behavioral/StructTypeParamConversion/StructTypeParamConversion.csproj" />
     <Project Path="tests/Behavioral/StructTypeParamConversion/stclib/StructTypeParamConversion.stclib.csproj" />
@@ -2453,6 +2459,12 @@
     <Project Path="tests/Behavioral/UnionBoolConstraint/UnionBoolConstraint.csproj" />
     <Project Path="tests/Behavioral/UnionElementArrayDoor/UnionElementArrayDoor.csproj" />
     <Project Path="tests/Behavioral/UnionMethodConstraint/UnionMethodConstraint.csproj" />
+    <Project Path="tests/Behavioral/UnnamedConstraintParameter/UnnamedConstraintParameter.csproj" />
+    <Project Path="tests/Behavioral/UnnamedConstraintParameter/api/UnnamedConstraintParameter.api.csproj" />
+    <Project Path="tests/Behavioral/UnnamedConstraintParameter/base/UnnamedConstraintParameter.base.csproj" />
+    <Project Path="tests/Behavioral/UnnamedConstraintParameter/lib/UnnamedConstraintParameter.lib.csproj" />
+    <Project Path="tests/Behavioral/UnnamedConstraintParameter/mid/UnnamedConstraintParameter.mid.csproj" />
+    <Project Path="tests/Behavioral/UnnamedConstraintParameter/over/UnnamedConstraintParameter.over.csproj" />
     <Project Path="tests/Behavioral/UniqueMakeHashes/UniqueMakeHashes.csproj" />
     <Project Path="tests/Behavioral/UnnamedStructTargets/UnnamedStructTargets.csproj" />
     <Project Path="tests/Behavioral/UnneededConstraintFuncResult/UnneededConstraintFuncResult.csproj" />

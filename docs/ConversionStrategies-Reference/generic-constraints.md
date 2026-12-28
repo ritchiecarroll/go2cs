@@ -177,10 +177,23 @@ clauses; with the import-path form it gated crypto/x509/constraints.cs. -->
 
 A constraint with ONE struct term, `[T ~struct{ X, Y int }]`, is the smallest such type set and takes the same clause.
 Go allows no field access through the parameter, so nothing in the body asks the constraint for more. A conversion
-between `T` and a named struct type without an array is golib's `structcast` (*A struct conversion with a generic side
-calls golib's structcast* in [struct-types.md](struct-types.md)). A literal `T{X: 5}` and any other conversion between `T`
-and a struct type do not build ([Known issues](../KnownIssues.md#a-struct-literal-or-conversion-of-a-type-parameter-does-not-build)).
-(Guarded by `StructTypeSetConstraint` and `StructTypeParamConversion`.)
+between `T` and a struct type, named or not, is golib's `structcast` (*A struct conversion with a generic side calls golib's
+structcast* in [struct-types.md](struct-types.md)), and so is a value that Go assigns to or from the unnamed type with no
+conversion written. The result shares an array with the operand, so a struct that may hold one is copied there. A literal
+`T{X: 5}` is the literal of the constraint's own struct type and its conversion:
+
+<!-- source: src/tests/Behavioral/StructTypeParameterForms/main.cs.target:41 -->
+```csharp
+{ return builtin.structcast<backTo_type, T>(new backTo_type(X: 5)); }
+```
+
+<!-- source: src/tests/Behavioral/StructTypeParameterForms/main.cs.target:71 -->
+```csharp
+    return builtin.structcast<cells, T>(v).ΔCopy();
+```
+
+`v == struct{ X, Y int }{1, 2}` moves the unnamed operand to `T` in the same way, since golib compares two C# types as unequal.
+(Guarded by `StructTypeSetConstraint`, `StructTypeParamConversion` and `StructTypeParameterForms`.)
 
 A conversion between two generic structs, `other[E](x)`, hands over a copy where `x` is a variable, since `E` can be an array:
 `builtin.structcast<hold<E>, other<E>>(x).ΔClone()` in a `return`. A type defined over a generic struct, `type Over[T any] A[T]`,
@@ -1782,6 +1795,40 @@ two C# types for it.
 Guarded by the `ValueTypeMethodConstraint`, `ForeignValueTypeConstraint`, `ForeignValueConstraintBody` and
 `ForeignValueSlice` behavioral tests (output-compared vs Go) and `shapeWitnessValuePair_test.go`.
 
+### A constraint with a type parameter that no method names takes the dynamic witness
+
+`type Marker[U any] interface{ Name() string }` holds in Go for a `Far[int]` at every `U`. A C# struct can implement
+`Marker<U>` at one choice only (CS0695), and no one proxy class can stand for a pointer at every `U`. The struct implements it at
+its first choice, its own type parameters in order, and the function takes a shape witness, which names the constraint's dynamic
+witness for every other choice and for a pointer:
+
+<!-- source: src/tests/Behavioral/UnnamedConstraintParameter/main.cs.target:143-144 -->
+```csharp
+    var g = NameOf<Far<nint>, @string, MarkerΔshapeDyn<Far<nint>, @string>>;
+    var h = NameOf<Far<nint>, nint, MarkerΔshapeOf<Far<nint>, nint>>;
+```
+
+<!-- source: src/tests/Behavioral/UnnamedConstraintParameter/package_info.cs:214-215 -->
+```csharp
+    public readonly partial struct MarkerΔshapeDyn<T, U> : MarkerΔshape<T, U> { static global::System.Func<T, @string> ᴛName; public static @string Name(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛName, typeof(T), "Name")(self); }
+    public readonly partial struct MarkerΔshapeOf<T, U> : MarkerΔshape<T, U> where T : Marker<U> { public static @string Name(T self) => self.Name(); }
+```
+
+A func type has no method set for a dynamic witness to bind, so it keeps its pair, and so does another package's value type in a
+program. The pair takes a type parameter of its own for the one that no method names. `type Gen[U any] func(U) string` has a `U`
+already, so the constraint's is spelled `UΔMarker`:
+
+<!-- source: src/tests/Behavioral/UnnamedConstraintParameter/package_info.cs:210 -->
+```csharp
+    public readonly partial struct GenᴠMarkerΔshape<U, UΔMarker> : MarkerΔshape<Gen<U>, UΔMarker> { public static @string Name(Gen<U> self) => self.Name(); }
+```
+
+An exported function of a library under such a constraint takes the witness from its own source, since an importer may call it
+at any choice. A function whose body calls no method of the constraint has no C# clause and takes none.
+
+(Guarded by `UnnamedConstraintParameter`, output-compared vs Go: values, pointers, func types, unexported methods, methods from
+another package's embeds, a constraint at the type parameter itself and one with `comparable`, in one package and across three.)
+
 ### A generic type's pointer-core parameter that no witness carries is cast through `object`
 
 A generic NAMED type erases its pointer-core parameter only where a shape witness is placed. Under an inline
@@ -3006,8 +3053,9 @@ parameters, which a `typeof` cannot name, so golib's placeholder types stand for
 
 `GoTypeParameter0` is the element's first parameter, and go2cs-gen writes `class boxжmoverᴾ<T> : mover<T>` for the last
 line. The converter reads the arguments from the element's methods (`openProxyConstraint`), because the call alone
-cannot tell a `string` the method names from one that is the element's `T`. An element whose methods leave an argument
-undetermined, or that has more than eight type parameters, is refused with `GO2CS2005`.
+cannot tell a `string` the method names from one that is the element's `T`. An element that has more than eight type
+parameters is refused with `GO2CS2005`. A constraint with a type parameter that none of its methods names has no such record
+and takes a witness ([below](#a-constraint-with-a-type-parameter-that-no-method-names-takes-the-dynamic-witness)).
 
 **The type parameter asked of an interface value** (`v.(T)`, `case T:`) matches the pointer Go looks for: golib's assertion
 finds the box the value holds, with or without an interface's adapter around it, and puts it into a proxy of its own. A

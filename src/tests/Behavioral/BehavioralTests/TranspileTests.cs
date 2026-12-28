@@ -1534,6 +1534,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckFrameFuncIdentity() => CheckTarget("FrameFuncIdentity");
 
     [TestMethod]
+    public void CheckFuncAliasConversion() => CheckTarget("FuncAliasConversion");
+
+    [TestMethod]
     public void CheckFuncConversionIdentity() => CheckTarget("FuncConversionIdentity");
 
     [TestMethod]
@@ -4579,6 +4582,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckStructLoadCycleFieldTwins() => CheckTarget("StructLoadCycleFieldTwins");
 
     [TestMethod]
+    public void CheckStructLoadCycleGeneric() => CheckTarget("StructLoadCycleGeneric");
+
+    [TestMethod]
     public void CheckStructPointerPromotionWithInterface() => CheckTarget("StructPointerPromotionWithInterface");
 
     [TestMethod]
@@ -4586,6 +4592,9 @@ public class A1_TranspileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckStructPromotionWithInterface() => CheckTarget("StructPromotionWithInterface");
+
+    [TestMethod]
+    public void CheckStructTypeParameterForms() => CheckTarget("StructTypeParameterForms");
 
     [TestMethod]
     public void CheckStructTypeSetConstraint() => CheckTarget("StructTypeSetConstraint");
@@ -4988,6 +4997,9 @@ public class A1_TranspileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckUnnamedArrayTypeArgDescriptor() => CheckTarget("UnnamedArrayTypeArgDescriptor");
+
+    [TestMethod]
+    public void CheckUnnamedConstraintParameter() => CheckTarget("UnnamedConstraintParameter");
 
     [TestMethod]
     public void CheckUnnamedMapNilConversion() => CheckTarget("UnnamedMapNilConversion");

@@ -38,6 +38,22 @@ partial struct Mid {
     public nint M;
 }
 
+partial struct Deep {
+    /*embed*/ internal inner inner;
+}
+partial struct inner {
+    /*embed*/ internal hidden hidden;
+}
+partial interface hidden {
+    @string Name();
+}
+
+public static Deep NewDeep(nint n) { return new Deep(new inner(new Base(n))); }
+
+partial struct Linked {
+    /*embed*/ public ж<Counter> Counter;
+}
+
 public static @string /*r*/ Show<N, NΔNamed>(slice<N> ns)
     where NΔNamed : struct, NamedΔshape<N>
 {

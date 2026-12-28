@@ -42,8 +42,14 @@ using System.Runtime.CompilerServices;
 [assembly: GoImplement(typeof(Holder<>), typeof(Named))]
 [assembly: GoImplement<Base, Named>(Pointer = true)]
 [assembly: GoImplement<Base, Named>]
+[assembly: GoImplement<Base, hidden>]
 [assembly: GoImplement<Counter, Named>(Pointer = true)]
+[assembly: GoImplement<Deep, Named>]
+[assembly: GoImplement<Deep, hidden>(Promoted = true)]
+[assembly: GoImplement<Linked, Named>]
 [assembly: GoImplement<Mid, Named>]
+[assembly: GoImplement<inner, Named>]
+[assembly: GoImplement<inner, hidden>(Promoted = true)]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -57,7 +63,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("lib.go", "lib.cs", "AA4S2ICA6KD+woKUpsCmwoKClAAICpCCkA==")]
+[assembly: GoPositionMap("lib.go", "lib.cs", "AA4S2ICA6KAAERjYwoKUpsCmwoKClAAICpCCkA==")]
 // </GoSourcePositionMaps>
 
 namespace go.GenericStructOfAForeignEmbed;
@@ -74,10 +80,14 @@ public static partial class lib_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial interface hidden {}
+    internal partial struct inner {}
     public partial interface Named {}
     public partial struct Base {}
     public partial struct Counter {}
+    public partial struct Deep {}
     [GoValueClone("V")] public partial struct Holder<T> {}
+    public partial struct Linked {}
     public partial struct Mid {}
     [GoTypeArgs("N")] public partial struct Shelf<N, NΔNamed> {}
     // </TypeAccessibility>

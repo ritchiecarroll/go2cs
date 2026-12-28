@@ -42,6 +42,8 @@ using static go.main_package;
 [assembly: GoImplement<held<@string>, go.GenericStructOfAForeignEmbed.lib_package.Named>]
 [assembly: GoImplement<linked<bool>, go.GenericStructOfAForeignEmbed.lib_package.Named>]
 [assembly: GoImplement<own<nint>, go.GenericStructOfAForeignEmbed.lib_package.Named>]
+[assembly: GoImplement<rival<nint>, go.GenericStructOfAForeignEmbed.lib_package.Named>]
+[assembly: GoImplement<through<nint>, go.GenericStructOfAForeignEmbed.lib_package.Named>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -55,7 +57,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ACBE0oKCgpC2goKQkoKQpIKCgoKCgoI=", "38-38:1;43-43:1;45-45:2")]
+[assembly: GoPositionMap("main.go", "main.cs", "ACte0oKCgpC2goKQkoKQpIKCgoKCgoKCgoKC", "51-51:1;56-56:1;58-58:2")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -77,6 +79,8 @@ public static partial class main_package
     [GoValueClone("Holder")] internal partial struct held<T> {}
     [GoValueClone("v")] internal partial struct linked<T> {}
     [GoValueClone("direct")] internal partial struct own<T> {}
+    [GoValueClone("v")] internal partial struct rival<T> {}
+    [GoValueClone("v")] internal partial struct through<T> {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

@@ -679,12 +679,12 @@ type grival[T any] struct {
 	a.Deep
 }
 
-var _ a.Set[*grival[int]] // REFUSED foreign-generic-hidden-rival
+var _ a.Set[*grival[int]] // ALLOWED foreign-generic-hidden-rival
 
 // The value has Item's pointer method through the pointer in a's Linked; the pointer to it has it too.
 type glinked[T any] struct{ a.Linked }
 
-var _ a.Set[glinked[int]] // REFUSED foreign-generic-through-pointer
+var _ a.Set[glinked[int]] // ALLOWED foreign-generic-through-pointer
 
 var _ a.Set[*glinked[int]] // ALLOWED foreign-generic-through-pointer-box
 
@@ -730,8 +730,7 @@ var _ Cache[val] // ALLOWED open-t-value
 // own. A value argument takes that package's dynamic witness too, which binds the value's own methods, under a generic
 // constraint as well, a generic value type included; a func type, which C# declares as a delegate with no generated
 // method set for the witness to bind, stays refused. A generic type with a constraint's method promoted from an embed of a's
-// takes it too, but where its generated method set does not hold the method: beside an interface behind an embed of a's, and
-// for a value through a pointer in one. A value declared in the witness home takes the
+// takes it too (rows UnnamedConstraintParameter and GenericStructOfAForeignEmbed). A value declared in the witness home takes the
 // home's generic witness, the one the home names for it; under a generic constraint the home records the one
 // instantiation the value's methods settle, and a value whose methods settle none takes the dynamic witness, which the
 // home's own types name for it too (row GenericValueHomeWitness).
@@ -758,16 +757,14 @@ func TestShapeWitnessForeignInstantiations(t *testing.T) {
 	}
 
 	for marker, reason := range map[string]string{
-		"REFUSED foreign-generic-hidden-rival":    "the generic type grival has the method Name only from an embed of package example/swf/a",
-		"REFUSED foreign-generic-through-pointer": "the generic type glinked has the method Name only from an embed of package example/swf/a",
-		"REFUSED foreign-func-value":              "is a func type",
+		"REFUSED foreign-func-value": "is a func type",
 	} {
 		if line := shapeWitnessFixtureLine(t, shapeWitnessForeignRoot, marker); !strings.Contains(got[line], reason) {
 			t.Errorf("line %d (%s): want a refusal naming %q, got %q", line, marker, reason, got[line])
 		}
 	}
 
-	for _, marker := range []string{"ALLOWED foreign-dyn", "ALLOWED foreign-pair", "ALLOWED foreign-value", "ALLOWED foreign-generic-value", "ALLOWED foreign-generic-own-promoted", "ALLOWED foreign-generic-promoted", "ALLOWED foreign-generic-through-pointer-box", "ALLOWED home-generic-value", "ALLOWED home-value-unsettled", "ALLOWED home-generic-unsettled", "ALLOWED home-generic-unsettled-call", "ALLOWED open-t", "ALLOWED open-t-value", "ALLOWED home-value", "ALLOWED home-value-generic", "ALLOWED generic-foreign-value"} {
+	for _, marker := range []string{"ALLOWED foreign-dyn", "ALLOWED foreign-pair", "ALLOWED foreign-value", "ALLOWED foreign-generic-value", "ALLOWED foreign-generic-own-promoted", "ALLOWED foreign-generic-promoted", "ALLOWED foreign-generic-hidden-rival", "ALLOWED foreign-generic-through-pointer", "ALLOWED foreign-generic-through-pointer-box", "ALLOWED home-generic-value", "ALLOWED home-value-unsettled", "ALLOWED home-generic-unsettled", "ALLOWED home-generic-unsettled-call", "ALLOWED open-t", "ALLOWED open-t-value", "ALLOWED home-value", "ALLOWED home-value-generic", "ALLOWED generic-foreign-value"} {
 		if line := shapeWitnessFixtureLine(t, shapeWitnessForeignRoot, marker); got[line] != "" {
 			t.Errorf("line %d (%s): want no refusal, got %q", line, marker, got[line])
 		}

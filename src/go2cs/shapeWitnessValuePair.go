@@ -24,7 +24,9 @@
 // A package that is not a program names the constraint's own dynamic witness for a value of another package instead: an
 // importer of both packages names that one too, so a generic type over the value is one C# type in both.
 //
-// A pointer type argument alone never selects a direct parameter: the constraint proxy carries it there, as before.
+// A pointer type argument alone selects no direct parameter: the constraint proxy carries it there, as before. Under a
+// constraint with a type parameter that no method names no one proxy can, and the pointer selects as well
+// (shapeWitnessUnsettledPointer).
 
 package main
 
@@ -32,6 +34,7 @@ import (
 	"fmt"
 	"go/ast"
 	"go/types"
+	"slices"
 	"strings"
 
 	"golang.org/x/tools/go/packages"
@@ -80,11 +83,72 @@ func shapeWitnessMeetsByMethods(arg, constraint types.Type) bool {
 	return !ok || !types.Identical(named, iface) && !shapeWitnessEmbeds(named, iface)
 }
 
+// shapeWitnessBeyondFirstChoice reports whether a type argument is a generic value type that meets a generic constraint at other
+// type arguments than its C# struct implements it at: with `type Marker[U any] interface{ Name() string }`, a Far[bool] is a
+// Marker[bool] and a Marker[string], and `struct Far<E>` can implement one of them (CS0695; takesFirstInterfaceChoice). It takes
+// the constraint's dynamic witness.
+func shapeWitnessBeyondFirstChoice(arg, constraint types.Type) bool {
+	named, ok := types.Unalias(arg).(*types.Named)
+
+	return ok && !types.IsInterface(named) && constraint != nil && !takesFirstInterfaceChoice(named, constraint)
+}
+
+// shapeWitnessUnsettledPointer reports whether a type argument is a pointer under a generic constraint with a type parameter
+// that none of its methods names: `type Marker[U any] interface{ Name() string }` holds for a *item at every U, and one proxy
+// class cannot stand for every instantiation. The pointer takes the constraint's dynamic witness.
+func shapeWitnessUnsettledPointer(arg, constraint types.Type) bool {
+	pointer, isPointer := types.Unalias(arg).(*types.Pointer)
+
+	if !isPointer || !shapeWitnessUnnamedParameter(constraint) {
+		return false
+	}
+
+	elem, isNamed := types.Unalias(pointer.Elem()).(*types.Named)
+
+	if !isNamed {
+		return false
+	}
+
+	open, _ := shapeWitnessOpenConstraint(elem, types.Unalias(constraint).(*types.Named))
+
+	return open == nil
+}
+
+// shapeWitnessUnnamedParameter reports whether a constraint is an instance of a generic interface with methods, and with a type
+// parameter that none of them names.
+func shapeWitnessUnnamedParameter(constraint types.Type) bool {
+	iface, isNamed := types.Unalias(constraint).(*types.Named)
+
+	if !isNamed || iface.TypeArgs().Len() == 0 {
+		return false
+	}
+
+	origin, isInterface := iface.Origin().Underlying().(*types.Interface)
+
+	if !isInterface || !isMethodSetBeyondComparable(origin) || origin.NumMethods() == 0 {
+		return false
+	}
+
+	for tp := range iface.Origin().TypeParams().TypeParams() {
+		named := false
+
+		for method := range origin.Methods() {
+			named = named || typeMentionsTypeParam(method.Type(), tp, map[types.Type]bool{})
+		}
+
+		if !named {
+			return true
+		}
+	}
+
+	return false
+}
+
 // shapeWitnessNoClauseAdmits reports whether a type argument is a value, or an interface, that Go admits under the constraint of
 // package pkg's generic origin, at its type parameter typeParam, and no C# clause does. An interface that origin reaches as the
 // result of a `func() H` alone has its projection (funcResultProjection) and needs no witness.
 func shapeWitnessNoClauseAdmits(pkg *types.Package, origin types.Object, typeParam *types.TypeParam, arg, constraint types.Type) bool {
-	if shapeWitnessTakesValuePair(pkg, arg, constraint) {
+	if shapeWitnessTakesValuePair(pkg, arg, constraint) || shapeWitnessBeyondFirstChoice(arg, constraint) || shapeWitnessUnsettledPointer(arg, constraint) {
 		return true
 	}
 
@@ -169,7 +233,7 @@ func (v *Visitor) shapeWitnessValuePairArg(x, iface *types.Named, ifaceType *typ
 		return "", fmt.Sprintf("only *%s implements %s, so its value has no witness", x.Obj().Name(), iface.Obj().Name())
 	}
 
-	elem, constraint, ok := shapeWitnessValuePairOrigin(x, iface)
+	elem, constraint, open, ok := shapeWitnessValuePairOrigin(x, iface)
 
 	if !ok {
 		return "", fmt.Sprintf("the methods of the value type %s do not determine the type arguments of the constraint %s, so no one pair witness serves it", x.Obj().Name(), iface.Obj().Name())
@@ -209,21 +273,30 @@ func (v *Visitor) shapeWitnessValuePairArg(x, iface *types.Named, ifaceType *typ
 	// Files convert sequentially (processConversion), and this may run inside a type rendering a caller does under
 	// packageLock, so the record takes no lock of its own.
 	if _, recorded := shapeWitnessPairs[name]; !recorded {
-		shapeWitnessPairs[name] = v.shapeWitnessPairDecl(shapeWitnessPair{name: name, elem: elem, pointer: false, iface: constraint, home: home})
+		shapeWitnessPairs[name] = v.shapeWitnessPairDecl(shapeWitnessPair{name: name, elem: elem, pointer: false, iface: constraint, home: home, open: open})
 	}
 
-	return v.shapeWitnessOwnQualifier(name, form) + name + v.shapeWitnessPairArgs(x, form), ""
+	var own []types.Type
+
+	for i := range iface.TypeArgs().Len() {
+		if tp, isTypeParam := constraint.TypeArgs().At(i).(*types.TypeParam); isTypeParam && slices.Contains(open, tp) {
+			own = append(own, iface.TypeArgs().At(i))
+		}
+	}
+
+	return v.shapeWitnessOwnQualifier(name, form) + name + v.shapeWitnessPairArgs(x, form, own...), ""
 }
 
 // shapeWitnessValuePairOrigin is what one value pair declares: E at its own type parameters (E itself, when it is not
 // generic) and the constraint instance E's methods satisfy there, so the declaration serves every instance of E. A
 // generic constraint's type arguments are read from E's own method signatures (`func (Pipe[T]) Do(T) T` satisfies
-// does[T]); ok is false where a type argument appears in none, or the reading does not give back iface at x.
-func shapeWitnessValuePairOrigin(x, iface *types.Named) (*types.Named, *types.Named, bool) {
-	elem := overOwnTypeParams(x)
+// does[T]). One that no method of the constraint names (`type Marker[U any] interface{ Name() string }`) holds at every type:
+// the pair takes a type parameter of its own for it, in open. ok is false where the reading does not give back iface at x.
+func shapeWitnessValuePairOrigin(x, iface *types.Named) (elem, constraint *types.Named, open []*types.TypeParam, ok bool) {
+	elem = overOwnTypeParams(x)
 
 	if iface.TypeArgs().Len() == 0 {
-		return elem, iface, true
+		return elem, iface, nil, true
 	}
 
 	origin := iface.Origin()
@@ -236,27 +309,51 @@ func shapeWitnessValuePairOrigin(x, iface *types.Named) (*types.Named, *types.Na
 		implementation, isMethod := object.(*types.Func)
 
 		if !isMethod || !unifyTypeParams(method.Type(), implementation.Type(), origin.TypeParams(), bound) {
-			return nil, nil, false
+			return nil, nil, nil, false
 		}
 	}
 
-	for _, arg := range bound {
-		if arg == nil {
-			return nil, nil, false
+	for i, arg := range bound {
+		if arg != nil {
+			continue
 		}
+
+		param := origin.TypeParams().At(i)
+
+		// Two type parameters of one name would be one in C#.
+		for own := range elem.Origin().TypeParams().TypeParams() {
+			if own.Obj().Name() == param.Obj().Name() {
+				param = types.NewTypeParam(types.NewTypeName(param.Obj().Pos(), param.Obj().Pkg(), param.Obj().Name()+"Δ"+iface.Obj().Name(), nil), param.Constraint())
+				break
+			}
+		}
+
+		bound[i] = param
+		open = append(open, param)
 	}
 
 	instance, err := types.Instantiate(nil, origin, bound, false)
 
 	if err != nil {
-		return nil, nil, false
+		return nil, nil, nil, false
 	}
 
-	constraint := instance.(*types.Named)
+	constraint = instance.(*types.Named)
+	settled := constraint
 
-	if x.TypeArgs().Len() == 0 {
-		return elem, constraint, types.Identical(constraint, iface)
+	if x.TypeArgs().Len() > 0 {
+		settled = shapeWitnessSubstituted(constraint, x.TypeArgs())
 	}
 
-	return elem, constraint, types.Identical(shapeWitnessSubstituted(constraint, x.TypeArgs()), iface)
+	for i, arg := range bound {
+		if tp, isTypeParam := arg.(*types.TypeParam); isTypeParam && slices.Contains(open, tp) {
+			continue
+		}
+
+		if !types.Identical(settled.TypeArgs().At(i), iface.TypeArgs().At(i)) {
+			return nil, nil, nil, false
+		}
+	}
+
+	return elem, constraint, open, true
 }

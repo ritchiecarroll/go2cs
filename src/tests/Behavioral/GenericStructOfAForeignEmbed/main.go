@@ -1,6 +1,6 @@
 // A generic struct has the method of a constraint only from a struct of another package that it embeds, and goes, by value and by
 // pointer, into that package's generic functions and types: directly, two embeds down, through a pointer, from a generic struct and
-// from an embed of this package's own.
+// from an embed of this package's own; also beside an interface behind another embed, and through a pointer inside one.
 package main
 
 import (
@@ -31,6 +31,19 @@ type held[T any] struct {
 }
 type own[T any] struct{ direct[T] }
 
+// Base's method is nearer than the one behind Deep.
+type rival[T any] struct {
+	lib.Base
+	lib.Deep
+	v T
+}
+
+// The value has Counter's pointer method through the pointer inside Linked.
+type through[T any] struct {
+	lib.Linked
+	v T
+}
+
 func all[N lib.Named](name string, a, b N) {
 	ns := []N{a, b}
 	s := &lib.Shelf[N]{}
@@ -51,5 +64,9 @@ func main() {
 	all("counted", &counted[bool]{}, &counted[bool]{Counter: lib.Counter{N: 50}})
 	all("held", held[string]{Holder: lib.Holder[string]{V: "x"}}, held[string]{Holder: lib.Holder[string]{V: "y"}})
 	all("own", own[int]{d[0]}, own[int]{d[1]})
+	all("rival", rival[int]{Base: lib.Base{N: 1}, Deep: lib.NewDeep(70)}, rival[int]{Base: lib.Base{N: 2}, Deep: lib.NewDeep(80)})
+	all("rival's pointer", &rival[int]{Base: lib.Base{N: 3}, Deep: lib.NewDeep(70)}, &rival[int]{Base: lib.Base{N: 4}, Deep: lib.NewDeep(80)})
+	all("through", through[int]{Linked: lib.Linked{Counter: &lib.Counter{}}}, through[int]{Linked: lib.Linked{Counter: &lib.Counter{N: 50}}})
+	all("through's pointer", &through[int]{Linked: lib.Linked{Counter: &lib.Counter{}}}, &through[int]{Linked: lib.Linked{Counter: &lib.Counter{N: 50}}})
 	all("of itself", direct[direct[int]]{Base: lib.Base{N: 7}}, direct[direct[int]]{Base: lib.Base{N: 9}, v: d[0]})
 }

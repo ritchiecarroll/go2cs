@@ -1499,6 +1499,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckFrameFuncIdentity() => CheckTarget("FrameFuncIdentity");
 
     [TestMethod]
+    public void CheckFuncAliasConversion() => CheckTarget("FuncAliasConversion");
+
+    [TestMethod]
     public void CheckFuncConversionIdentity() => CheckTarget("FuncConversionIdentity");
 
     [TestMethod]
@@ -4511,6 +4514,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckStructLoadCycleFieldTwins() => CheckTarget("StructLoadCycleFieldTwins");
 
     [TestMethod]
+    public void CheckStructLoadCycleGeneric() => CheckTarget("StructLoadCycleGeneric");
+
+    [TestMethod]
     public void CheckStructPointerPromotionWithInterface() => CheckTarget("StructPointerPromotionWithInterface");
 
     [TestMethod]
@@ -4518,6 +4524,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckStructPromotionWithInterface() => CheckTarget("StructPromotionWithInterface");
+
+    [TestMethod]
+    public void CheckStructTypeParameterForms() => CheckTarget("StructTypeParameterForms");
 
     [TestMethod]
     public void CheckStructTypeSetConstraint() => CheckTarget("StructTypeSetConstraint");
@@ -4914,6 +4923,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckUnnamedArrayTypeArgDescriptor() => CheckTarget("UnnamedArrayTypeArgDescriptor");
+
+    [TestMethod]
+    public void CheckUnnamedConstraintParameter() => CheckTarget("UnnamedConstraintParameter");
 
     [TestMethod]
     public void CheckUnnamedMapNilConversion() => CheckTarget("UnnamedMapNilConversion");

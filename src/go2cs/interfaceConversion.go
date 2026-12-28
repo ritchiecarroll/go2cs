@@ -2577,6 +2577,12 @@ func takesFirstInterfaceChoice(targetType, interfaceType types.Type) bool {
 
 		methods, isInterface := instance.Underlying().(*types.Interface)
 
+		// Beside comparable the methods decide: whether the type is comparable depends on its arguments.
+		if isInterface && isMethodSetBeyondComparable(methods) {
+			missing, _ := types.MissingMethod(definition, methods, true)
+			return missing == nil
+		}
+
 		return isInterface && types.Implements(definition, methods)
 	}
 
