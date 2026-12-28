@@ -1,6 +1,6 @@
 # Notes of the rehearsal of the union after 1.26.12.2
 
-Branch claude/c1-next-union-rehearsal, tip 80b14d6d09. In merge order: which seats meet, where, what is right. Kept by C1; the real union is COORD's.
+Branch claude/c1-next-union-rehearsal, tip bd501a8382. In merge order: which seats meet, where, what is right. Kept by C1; the real union is COORD's.
 
 # THE REAL UNION MAY NOT GO WITHOUT (as of 28 Dec 15:25)
 | in the union | what is wrong | cure |
@@ -272,3 +272,5 @@ Each ends with exit 0 and converts all its packages, with both. Versions: client
 - C3 e561ac22b1 (J525, J530 whole; fixes 222 and 234): only KnownIssues; the matrix entry stands on master too, C3's stays.
 - P4 f0ba503380 (J539; fixes 237): cherry-pick, clean, goldens hold.
 - R 782291bea5 (65; fixes 65): three pages. J465, 66 and 65 are in one tree at 80b14d6d09.
+- FOUND by reading P4 f0ba503380, older than it: reflect.Value.Pointer and UnsafePointer refuse no wrong kind (Go panics by name), silent; asked COORD at 16:55 whether C1 cures it.
+- R 782291bea5: sync 49, internal/sync 106, sync/atomic 108, unique 27 validate; the disclosure of TestMapClearOneAllocation is orphaned.
