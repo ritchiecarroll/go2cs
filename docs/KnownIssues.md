@@ -581,9 +581,9 @@ type switches and `==` tell the two apart as Go does. Ten cases remain in which 
 - **A package that go2cs 1.26.12.2 or earlier converted and compiled** answers for all these values as it did, by the C# type:
   its `x.([]chan int)` succeeds for a `[]<-chan int`.
 
-Telling two such types apart has a cost. A type switch in generic code, `switch x.(type) { case T: case []T: case *T: }`, takes 2 to 5 times
-as long from its second case on as with go2cs 1.26.12.1: its third case took 39 ns where it took 12, and 52 where it took 11 in a Native
-AOT program. Go takes 2.
+Telling two such types apart has a cost. A type switch in generic code, `switch x.(type) { case T: case []T: case *T: }`, takes longer from
+its second case on than with go2cs 1.26.12.1: its third case takes about 17 ns where it took 12, and 44 where it took 11 in a Native AOT
+program. Go takes 1.
 
 **Cause.** go2cs writes the Go type beside a value where it goes into an interface, since the C# type does not say it. A
 generic function is compiled once for its C# type argument, `slice<channel<nint>>`, and does not learn which Go type it was given.
@@ -600,7 +600,11 @@ Tracked in [#73](https://github.com/ritchiecarroll/go2cs/issues/73) and [#151](h
      the answers it gave with its own golib, 1.26.12.2 (the package was converted and compiled by the published tool).
      2026-12-28 (G, claude/g-assert-cost ca701d4b28), the cost: windows/amd64, median of 3 runs, before #98's work (c0e9d4a44d) and there.
      Second case 12.9 and 24.7 ns, native 9.5 and 30.3; third 12.3 and 39.1, native 11.2 and 52.4; Go 2.2 and 2.0. The cases were bare C#
-     type patterns, which cannot tell []Any from []any. Open: a way back to one test for each case. Not measured again since #73's cure. -->
+     type patterns, which cannot tell []Any from []any. Open: a way back to one test for each case.
+     2026-12-28 (G, claude/g-j531-generic), an int or a string answered before the questions about wrappers: another program, best of
+     5 runs, a process for each line, beside its base 171b2bb805. T = int: third case 17.5 ns (17.2 before), native 44.2 (44.9), Go 0.6;
+     no case, for a string, 26.9 (28.9), native 41.5 (63.0); T = string, no case, for an int, 27.8 (29.9), native 41.1 (74.6). Not measured
+     again since #73's cure. -->
 
 ## <a id="two-array-pointers-of-different-lengths-can-be-equal-in-an-interface"></a>Two array pointers of different lengths can be equal in an interface
 

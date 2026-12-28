@@ -3842,6 +3842,20 @@ public static partial class builtin
         DynamicallyAccessedMemberTypes.NonPublicFields
     )] T>(object? target, out T value)
     {
+        // An int or a string is what it is: no wrapper, and never turned into another type that is no interface. It is
+        // answered before the probe below, which looks through every interface of such a value before it says no.
+        if (target is nint or @string && !AssertFacts<T>.IsInterface)
+        {
+            if (target is T same)
+            {
+                value = same;
+                return true;
+            }
+
+            value = default!;
+            return false;
+        }
+
         // One IGoAdapter probe gates BOTH adapter tiers — this unwrap loop and the IжAdapter match
         // below — so an ordinary Go value settles "not a wrapper" with a single failing interface
         // test instead of one per kind (see IGoAdapter). Re-read after each unwrap, since what an
@@ -3864,9 +3878,10 @@ public static partial class builtin
             return false;
         }
 
-        // A slice, a map, a channel, an array or a pointer has one C# type, so a value that is neither of that type nor a
-        // wrapper is no such value: the common miss of a type switch, answered before the questions below, none of which it meets.
-        if (!isAdapter && AssertFacts<T>.IsContainer && target is not T and not NamedTypeValue)
+        // A slice, a map, a channel, an array, a pointer or a declared struct has one C# type, so a value that is neither of that
+        // type nor a wrapper is no such value: the common miss of a type switch, answered before the questions below, none of
+        // which it meets.
+        if (!isAdapter && AssertFacts<T>.HasOneForm && target is not T and not NamedTypeValue and not string)
         {
             value = default!;
             return false;
@@ -4119,7 +4134,8 @@ public static partial class builtin
         internal static readonly bool IsValueType = typeof(T).IsValueType;
         internal static readonly bool IsDynamic = typeof(T).IsDynamicType();
 
-        internal static readonly bool IsContainer = typeof(T).IsGenericType && typeof(T).GetGenericTypeDefinition() is var shape &&
+        // A value of this Go type is of this one C# type, or in a wrapper. An anonymous struct is lifted more than once.
+        internal static readonly bool HasOneForm = IsValueType && !IsDynamic || typeof(T).IsGenericType && typeof(T).GetGenericTypeDefinition() is var shape &&
             (shape == typeof(slice<>) || shape == typeof(map<,>) || shape == typeof(array<>) || shape == typeof(channel<>) || shape == typeof(ж<>));
     }
 
