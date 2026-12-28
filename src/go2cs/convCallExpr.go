@@ -7747,6 +7747,12 @@ func (v *Visitor) isConstructorCall(callExpr *ast.CallExpr) bool {
 		obj = v.info.ObjectOf(funExpr)
 	case *ast.SelectorExpr:
 		obj = v.info.ObjectOf(funExpr.Sel)
+	case *ast.IndexExpr, *ast.IndexListExpr:
+		// An instance of a generic named pointer type (`ref[int](&x)`, with `type ref[T any] *T`) constructs the
+		// pointer's struct, as `P(&x)` does.
+		tv, ok := v.info.Types[funExpr]
+
+		return ok && tv.IsType() && isNamedPointerType(tv.Type)
 	default:
 		return false
 	}
@@ -9982,6 +9988,11 @@ func (v *Visitor) namedPointerToNamedPointer(callExpr *ast.CallExpr, arg ast.Exp
 
 	if !ok || !types.Identical(targetPointer, argType.Underlying()) {
 		return "", false
+	}
+
+	// An instance is named from its type: targetTypeName has Go's brackets (`again[pair]`).
+	if targetType.TypeArgs().Len() > 0 {
+		targetTypeName = v.getCSharpTypeName(targetType)
 	}
 
 	return fmt.Sprintf("new %s((%s)%s)", targetTypeName, v.getCSharpTypeName(targetPointer), v.convExpr(arg, nil)), true

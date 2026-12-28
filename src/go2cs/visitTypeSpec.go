@@ -545,8 +545,7 @@ func (v *Visitor) visitTypeSpec(typeSpec *ast.TypeSpec, doc *ast.CommentGroup) {
 
 			// Over another package's named POINTER type (`type B lib.P`, with `type P *T` in lib) the defined type is
 			// a pointer type too, and takes the same-package arm's form (visitIdent): a pointer struct over the
-			// underlying pointer, never a struct wrapping lib.P's wrapper. A generic named pointer was refused before
-			// this (genericNamedPointerRefusal.go).
+			// underlying pointer, never a struct wrapping lib.P's wrapper.
 			if pointer, ok := rhsType.Underlying().(*types.Pointer); ok {
 				access := v.consumePendingTypeAccess()
 				name, target, finish := v.liftLocalTypeDecl(name, identType)
@@ -560,10 +559,11 @@ func (v *Visitor) visitTypeSpec(typeSpec *ast.TypeSpec, doc *ast.CommentGroup) {
 				v.writePendingTypeDoc(target)
 
 				localName, localNameRecord := v.recordedLocalName(identType, getSanitizedIdentifier(name))
-				v.recordTypeAccessibility("struct", getSanitizedIdentifier(name), "", access, localNameRecord)
+				typeParams, constraints := v.namedPointerGenericDefinition(identType)
+				v.recordTypeAccessibility("struct", getSanitizedIdentifier(name), typeParams, access, localNameRecord+v.goTypeArgsAttr(identType))
 
 				goTypeAttr, goTypeComment := goTypeMarker(rootGoTypeDescriptor(pointerTypeName))
-				v.writeString(target, "%s%s%s%spartial struct %s%s;", localName, goTypeAttr, overNamedDimsComment(identType), access, getSanitizedIdentifier(name), goTypeComment)
+				v.writeString(target, "%s%s%s%spartial struct %s%s%s%s;", localName, goTypeAttr, overNamedDimsComment(identType), access, getSanitizedIdentifier(name), typeParams, goTypeComment, constraints)
 				v.writePendingTypeComment(target, identType)
 				target.WriteString(v.newline)
 				usesUnsafeCode = true
@@ -658,7 +658,8 @@ func (v *Visitor) visitTypeSpec(typeSpec *ast.TypeSpec, doc *ast.CommentGroup) {
 			v.writePendingTypeDoc(target)
 
 			localName, localNameRecord := v.recordedLocalName(identType, getSanitizedIdentifier(name))
-			v.recordTypeAccessibility("struct", getSanitizedIdentifier(name), "", access, localNameRecord)
+			typeParams, constraints := v.namedPointerGenericDefinition(identType)
+			v.recordTypeAccessibility("struct", getSanitizedIdentifier(name), typeParams, access, localNameRecord+v.goTypeArgsAttr(identType))
 			// A defined POINTER-TO-ARRAY type carries the array's dims on the wrapper as TYPE-level descriptor
 			// cargo (increment E3 follow-up 7g): `[GoType("ж<array<byte>>")]` spells the pointee's managed type
 			// and nothing of its length, so a nil and a live value of `type P *[0]byte` synthesized two
@@ -673,7 +674,7 @@ func (v *Visitor) visitTypeSpec(typeSpec *ast.TypeSpec, doc *ast.CommentGroup) {
 			}
 
 			goTypeAttr, goTypeComment := goTypeMarker(rootGoTypeDescriptor(pointerTypeName))
-			v.writeString(target, "%s%s%s%spartial struct %s%s;", localName, goTypeAttr, dimsAttr, access, getSanitizedIdentifier(name), goTypeComment)
+			v.writeString(target, "%s%s%s%spartial struct %s%s%s%s;", localName, goTypeAttr, dimsAttr, access, getSanitizedIdentifier(name), typeParams, goTypeComment, constraints)
 			v.writePendingTypeComment(target, identType)
 			target.WriteString(v.newline)
 			usesUnsafeCode = true
@@ -772,6 +773,16 @@ func (v *Visitor) liftedDeclTypeParams(identType types.Type, typeParams string) 
 	}
 
 	return liftedTypeParamList(v.localTypeUsedTypeParams(identType))
+}
+
+// namedPointerGenericDefinition is the type-parameter list and the constraint clauses the declaration of a defined
+// POINTER type writes, as the array, slice and map shells do: its own (`type ref[T any] *T` is `partial struct ref<T>
+// /*ж<T>*/`), or, for a type a generic function declares, the function's (liftedDeclTypeParams). A type with neither
+// gets "" for both.
+func (v *Visitor) namedPointerGenericDefinition(identType types.Type) (typeParams string, constraints string) {
+	typeParams, constraints = v.getGenericDefinition(identType)
+
+	return v.liftedDeclTypeParams(identType, typeParams), constraints
 }
 
 // liftLocalTypeDeclName is the NAMING half of liftLocalTypeDecl: it prefixes a function-local type

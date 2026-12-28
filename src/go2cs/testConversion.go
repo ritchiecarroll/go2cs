@@ -3297,11 +3297,6 @@ func convertTestVariant(pkg *packages.Package, testEntries []FileEntry, outputPa
 		return nil, nil, refusal
 	}
 
-	if refusal := refuseGenericNamedPointers(pkg); refusal != nil {
-		refusal.report()
-		return nil, nil, refusal
-	}
-
 	writeAliasTargetLiterals(pkg)
 
 	if refusal := refuseDefinedOverAliasTargets(pkg); refusal != nil {

@@ -107,6 +107,10 @@ internal class InheritedTypeTemplate : TemplateBase
     // and indexing bind IArray). Null for every other inherited kind.
     public string? UnderlyingArrayElementType = null;
 
+    // The constraint clauses of a generic declaration as it writes them, on one line, for a member generic over the same
+    // parameters (PointerTypeTemplate.DerefAlias); empty where the declaration has none.
+    public string ConstraintClauses = "";
+
     // Whether that array converts to and from this type: each wrapper of the chain converts the next one.
     public bool ConvertsFromUnderlyingArray = false;
 
@@ -1175,7 +1179,7 @@ internal class InheritedTypeTemplate : TemplateBase
         $"\r\n\r\n    partial {ObjectKind} {ObjectName} : global::go.IGoEquatable{(StructEquality ? $", global::System.IEquatable<{ObjectName}>" : "")}\r\n    {{\r\n        bool global::go.IGoEquatable.GoEquals(object? other) => other is {ObjectName} value && this == value;\r\n    }}";
 
     // A named pointer's deref alias, an extension method of the package class (PointerTypeTemplate.DerefAlias).
-    private string PointerDerefAlias => TypeClass == "Pointer" ? PointerTypeTemplate.DerefAlias(MemberScope, ObjectName, TargetTypeName) : "";
+    private string PointerDerefAlias => TypeClass == "Pointer" ? PointerTypeTemplate.DerefAlias(MemberScope, ObjectName, TargetTypeName, ConstraintClauses) : "";
 
     public override string TemplateBody =>
         $$"""

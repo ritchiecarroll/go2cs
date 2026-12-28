@@ -464,13 +464,6 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 			return refusePackage(options, diagnosticStructLoadCycleRefused, refusal)
 		}
 
-		// ...and a generic named pointer type, or a type over one, whose pointer struct takes no type parameters
-		// (genericNamedPointerRefusal.go).
-		if refusal := refuseGenericNamedPointers(pkg); refusal != nil {
-			refusal.report()
-			return refusePackage(options, diagnosticGenericNamedPointerRefused, refusal)
-		}
-
 		// ...and a defined type over another package's alias of a func or struct type whose literal cannot be
 		// written here, in the alias's place (aliasTargetLiteral.go, definedOverAliasTargetRefusal.go).
 		writeAliasTargetLiterals(pkg)

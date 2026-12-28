@@ -1792,6 +1792,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckGenericNamedFuncArg() => CheckTarget("GenericNamedFuncArg");
 
     [TestMethod]
+    public void CheckGenericNamedPointers() => CheckTarget("GenericNamedPointers");
+
+    [TestMethod]
     public void CheckGenericNegation() => CheckTarget("GenericNegation");
 
     [TestMethod]

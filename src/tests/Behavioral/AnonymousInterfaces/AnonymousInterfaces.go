@@ -145,4 +145,17 @@ func main() {
 
 	fr := frame{data: quad{1, 2, 3, 4}}
 	fmt.Println(checksum(&fr)) // 10
+
+	var local interface{ Get() int } = getter(8)
+	const nine getter = 9
+	var a, b interface{ Get() int } = nine, getter(10)
+	fmt.Println(constant.Get(), local.Get(), a.Get(), b.Get()) // 7 8 9 10
+	fmt.Printf("%T %v\n", constant, constant == local)         // main.getter false
 }
+
+type getter int
+
+func (g getter) Get() int { return int(g) }
+
+// A var of an unnamed interface whose value is a constant of a named type.
+var constant interface{ Get() int } = getter(7)

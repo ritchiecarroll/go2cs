@@ -51,7 +51,7 @@ internal partial struct kinds_ov<T> /*over<nint>*/;
 
 internal partial struct kinds_ot<T> /*over<T>*/;
 
-internal partial struct kinds_pi /*ж<nint>*/;
+internal partial struct kinds_pi<T> /*ж<nint>*/;
 
 internal partial struct kinds_nst<T> /*dyn*/ {
     internal kinds_sl<T> s;
@@ -82,7 +82,7 @@ internal static slice<any> kinds<T>(T v) {
     ref var b = ref heap(new strings.Builder(), out var Ꮡb);
     Ꮡb.WriteString("x");
     ref var x = ref heap<nint>(7, out var Ꮡx);
-    var p = new kinds_pi(Ꮡx);
+    var p = new kinds_pi<T>(Ꮡx);
     p.Value++;
     var n = new kinds_nst<T>(s: s, m: m);
     foreach (var (i, e) in range<nint>(s)) {

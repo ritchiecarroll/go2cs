@@ -3573,8 +3573,40 @@ underlying type is a pointer as the pointer struct the StarExpr arm emits for `t
 `namedPointerToNamedPointer` (convCallExpr.go) renders a conversion between two named pointer types over one
 pointer type as `new Target((ж<T>)operand)`; and go2cs-gen's pointer struct converts to its box, to `uintptr` and to
 `void*` with `value.m_value`, a null box for a nil `P`, so it reaches `unsafe.Pointer` and `uintptr` as 0, as in Go.
-A GENERIC named pointer type (`type G[T any] *T`) is refused by name, `GO2CS2022`, because its struct takes no type
-parameters ([known issue](../KnownIssues.md#generic-named-pointer-refused)). <!-- history: P5-DEFINED-NAMEDPTR,
+
+**A named pointer type with type parameters** is the same struct with the same parameters and constraints, and so is a
+defined type over an instantiation of one. Go's `type ref[T any] *T`, `type pairRef ref[pair]` and
+`type again[T any] ref[T]`:
+
+<!-- source: src/tests/Behavioral/GenericNamedPointers/main.cs:12-15 -->
+```csharp
+partial struct @ref<T> /*ж<T>*/;
+
+partial struct pairRef /*ж<pair>*/;
+partial struct again<T> /*ж<T>*/;
+```
+
+A field of the pointee is reached as through any named pointer, `pr.a = 7`. The one form that is not is a pointer type over its
+own type parameter: the fields of `again<pair>` are those of the type argument, which go2cs-gen does not see at the
+declaration, so the converter writes `ag.Value.b = 9` for Go's `ag.b = 9` (`pointsToOwnTypeParam`, fieldAccess.go).
+
+A pointer type that a generic function or method declares takes the function's type parameters, as every other local type
+does, whether it names them or not: in Go, `ptr` of `func local[T any]() any { type ptr *int; … }` is a type of its own for
+each instantiation, and `%T` prints `main.ptr[int]`.
+
+<!-- source: src/tests/Behavioral/GenericNamedPointers/main.cs:69-73 -->
+```csharp
+internal partial struct local_ptr<T> /*ж<nint>*/;
+
+internal static any local<T>() {
+    return (local_ptr<T>)nil;
+}
+```
+
+(Guarded by the `GenericNamedPointers` behavioral test, output-compared vs `go run`, with pointers of another package, and by
+`TestGenericNamedPointersDeclareTheirTypeParameters`.) <!-- 2026-12-27 (P1, #150): GO2CS2022 refused these until go2cs
+1.26.12.2; the code is retired. A pointer over an unnamed interface that names the parameter, `type iface[T any] *interface{
+Get() T }`, still stops as every such interface does. history of the non-generic form: P5-DEFINED-NAMEDPTR,
 2026-12-08 (COORD ruling 20261208T153623Z, option A, the class wrapper of the underlying pointer's shape). Before
 it the converter emitted `partial struct P2 /*P*/;`, a struct holding P's class, and the build read CS0019 (`??` on
 P2), CS1061 (field A on P2) and CS0030 (P2 to ж<pair>, and between P and P2). The nil-safe outbound operator was

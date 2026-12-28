@@ -260,8 +260,9 @@ func (v *Visitor) applyTypedNilPointerBox(value ast.Expr, rendered string) strin
 	return v.withPointerBoundaryAccessor(value, rendered)
 }
 
-// withPointerBoundaryAccessor appends pointerBoundaryAccessor to a rendered pointer expression. The address of a
-// conversion can render as a cast, `(ж<slice<array<nint>>>)(…)`, which the accessor must follow in parentheses.
+// withPointerBoundaryAccessor appends pointerBoundaryAccessor to a rendered pointer expression. A conversion can render
+// as a cast, `(ж<nint>)(p)` for `(*int)(p)` of a named pointer p, `(ж<slice<array<nint>>>)(…)` for the address of a
+// conversion, and the accessor must follow it in parentheses.
 func (v *Visitor) withPointerBoundaryAccessor(value ast.Expr, rendered string) string {
 	accessor := v.pointerBoundaryAccessor(value)
 
@@ -269,11 +270,22 @@ func (v *Visitor) withPointerBoundaryAccessor(value ast.Expr, rendered string) s
 		return rendered
 	}
 
-	if v.isAddressOf(value) && strings.HasPrefix(rendered, "(") {
+	if v.isAddressOf(value) && strings.HasPrefix(rendered, "(") || v.rendersAsCast(value, rendered) {
 		rendered = parenthesizedOperand(rendered)
 	}
 
 	return rendered + "." + accessor
+}
+
+// rendersAsCast reports whether a conversion rendered as a cast of a parenthesized operand, `(ж<nint>)(p)`.
+func (v *Visitor) rendersAsCast(value ast.Expr, rendered string) bool {
+	if call, ok := ast.Unparen(value).(*ast.CallExpr); !ok || !v.info.Types[call.Fun].IsType() || !strings.HasPrefix(rendered, "(") {
+		return false
+	}
+
+	end := balancedCloseIndex(rendered, 0)
+
+	return end >= 0 && strings.HasPrefix(rendered[end+1:], "(")
 }
 
 // pointerBoundaryAccessor is the accessor a pointer expression takes on its way into an empty interface, or "" when it
