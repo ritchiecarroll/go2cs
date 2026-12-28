@@ -107,10 +107,10 @@ public class UnsafeSliceOneElementTests
     {
         slice<nint> words = new nint[] { 1, 2, 3, 4, 5 }.slice();
 
-        Assert.AreEqual((nint)2, len(@unsafe.Slice(array<nint>.AliasPointer(Ꮡ(words, 1), 2), 2)), "elements 1 to 4");
-        StringAssert.Contains(RefusalOf(() => @unsafe.Slice(array<nint>.AliasPointer(Ꮡ(words, 0), 2), 3)), "unsafe.Slice of [?]int: length 3 passes the end");
+        Assert.AreEqual((nint)2, len(@unsafe.Slice(go.array<nint>.AliasPointer(Ꮡ(words, 1), 2), 2)), "elements 1 to 4");
+        StringAssert.Contains(RefusalOf(() => @unsafe.Slice(go.array<nint>.AliasPointer(Ꮡ(words, 0), 2), 3)), "unsafe.Slice of [?]int: length 3 passes the end");
         StringAssert.Contains(RefusalOf(() => @unsafe.Slice(Ꮡ(new array<nint>(0)), 1)), "unsafe.Slice of [?]int: elements that are arrays are viewed only");
     }
 
-    private static string RefusalOf(Func<slice<array<nint>>> view) => Assert.ThrowsExactly<PanicException>(() => view()).Message;
+    private static string RefusalOf(Func<slice<array<nint>>> view) => Assert.ThrowsException<PanicException>(() => view()).Message;
 }
