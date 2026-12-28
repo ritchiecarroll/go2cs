@@ -30,6 +30,7 @@ using System.Runtime.CompilerServices;
 // when referenced.
 
 // <ExportedTypeAliases>
+[assembly: GoTypeAlias("IntBox", "go.ChannelDirectionInTypes.lib_package.Box<nint>")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -53,7 +54,7 @@ using System.Runtime.CompilerServices;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("lib.go", "lib.cs", "6oKUpKSkpIKUlA==")]
-[assembly: GoPositionMap("made.go", "made.cs", "AAgKpIKCkoCAooCAooCAooCAAAgQgICkgoKCgoKUtLS0poKCgoKUpqY=")]
+[assembly: GoPositionMap("made.go", "made.cs", "AAoKpIKCkoCAooCAooCAooCAAAgQgICkgoKCgoKUtLS0poKCgoKUpqY=")]
 // </GoSourcePositionMaps>
 
 namespace go.ChannelDirectionInTypes;
@@ -70,6 +71,7 @@ public static partial class lib_package
     // via declarations below.
 
     // <TypeAccessibility>
+    [GoValueClone("V")] public partial struct Box<T> {}
     [GoDescriptorType(Self = typeof(slice<global::go.golib.RecvChanᴅ<nint>>))] public partial struct Done {}
     public partial struct Hub {}
     public partial struct Msg {}

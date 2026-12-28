@@ -204,7 +204,12 @@
 
     <ProjectReference Include="$(go2csPath)core/encoding/json/encoding.json.csproj" />
     <ProjectReference Include="$(go2csPath)core/fmt/fmt.csproj" />
+    <ProjectReference Include="$(go2csPath)core/io/fs/io.fs.csproj" />
+    <ProjectReference Include="$(go2csPath)core/os/os.csproj" />
     <ProjectReference Include="$(go2csPath)core/reflect/reflect.csproj" />
+    <ProjectReference Include="$(go2csPath)core/time/time.csproj" />
+    <ProjectReference Include="$(go2csPath)core/unsafe/unsafe.csproj" />
+    <ProjectReference Include="internal/inner/ChannelDirectionInTypes.internal.inner.csproj" />
     <ProjectReference Include="lib/ChannelDirectionInTypes.lib.csproj" />
     <ProjectReference Include="typefor/ChannelDirectionInTypes.typefor.csproj" />
   </ItemGroup>

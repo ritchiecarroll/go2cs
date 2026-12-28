@@ -293,6 +293,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckArraySliceKeepsItsObject() => CheckTarget("ArraySliceKeepsItsObject");
 
     [TestMethod]
+    public void CheckArrayViewBesideReferences() => CheckTarget("ArrayViewBesideReferences");
+
+    [TestMethod]
     public void CheckAssertExactType() => CheckTarget("AssertExactType");
 
     [TestMethod]
@@ -390,6 +393,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckBclTypeNameShadow() => CheckTarget("BclTypeNameShadow");
+
+    [TestMethod]
+    public void CheckBigIntWordLoops() => CheckTarget("BigIntWordLoops");
 
     [TestMethod]
     public void CheckBigUntypedConstComparison() => CheckTarget("BigUntypedConstComparison");
@@ -2103,6 +2109,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckInitStatementScope() => CheckTarget("InitStatementScope");
+
+    [TestMethod]
+    public void CheckInlineArrayElementFields() => CheckTarget("InlineArrayElementFields");
 
     [TestMethod]
     public void CheckInlineArrayFields() => CheckTarget("InlineArrayFields");
@@ -4245,6 +4254,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckRootedUsingCapture() => CheckTarget("RootedUsingCapture");
+
+    [TestMethod]
+    public void CheckRsaDeterministicBytes() => CheckTarget("RsaDeterministicBytes");
 
     [TestMethod]
     public void CheckRuneLiteralContexts() => CheckTarget("RuneLiteralContexts");

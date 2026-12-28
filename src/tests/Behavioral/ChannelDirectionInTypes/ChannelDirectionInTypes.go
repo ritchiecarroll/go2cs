@@ -153,4 +153,6 @@ func main() {
 	pointers()
 	fmt.Println("== type arguments")
 	typefor.Run()
+	fmt.Println("== foreign")
+	foreign()
 }

@@ -225,6 +225,8 @@ internal static void main() {
     pointers();
     fmt.Println("== type arguments");
     typefor.Run();
+    fmt.Println("== foreign");
+    foreign();
 }
 
 } // end main_package

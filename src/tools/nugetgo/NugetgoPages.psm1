@@ -131,7 +131,10 @@ function Get-NugetgoDifferences($Facts, $Parts, [switch]$Package) {
     $all | Where-Object { $_ }
 }
 
-$script:MoreLinks = '[Consuming converted Go from C#](https://go2cs.net/ConsumingGoFromCSharp.html) shows how each part of Go looks in C#, and [Limitations](https://go2cs.net/Limitations.html) has the differences in general.'
+$script:MoreLinks = '[Limitations](https://go2cs.net/Limitations.html) has the differences in general.'
+
+# Right under the example: what a C# developer needs next, and did not find at the end of the page.
+$script:GuideLink = '[How each part of Go looks in C#](https://go2cs.net/ConsumingGoFromCSharp.html): strings, slices, maps, errors, pointers, goroutines and channels.'
 
 # Where a visitor reports a fault. The offer to the module's maintainers names an issue too, but one of the repository's own.
 $script:Trouble = 'Open an issue at [go2cs](https://github.com/ritchiecarroll/go2cs/issues/new/choose) with a small program, what it prints, and what the same program prints in Go. A fault that the Go module has too belongs to its own project. [Known issues](https://go2cs.net/KnownIssues.html) lists what is known, with ways around it.'
@@ -156,7 +159,7 @@ function New-NugetgoPackagePage($Facts, $Parts, [string]$Block) {
     $limits = @(Get-NugetgoDifferences $Facts $Parts -Package | ForEach-Object { "- $_" }) -join "`n"
     $page = @("# $($Facts.Id)", $Block, "## $about", $Parts.About,
         '## Install', ('```' + "`ndotnet add package $($Facts.Id)`n" + '```'), 'The package needs .NET 10. It brings the parts of the Go standard library it uses.',
-        '## Example', 'A C# program that calls the package:', ('```csharp' + "`n$($Parts.Program)`n" + '```'), (Get-NugetgoShown $Parts),
+        '## Example', 'A C# program that calls the package:', ('```csharp' + "`n$($Parts.Program)`n" + '```'), (Get-NugetgoShown $Parts), $script:GuideLink,
         '## If something does not work', $script:Trouble,
         '## What was tested', $tested) + @($Parts.Tested) + @(
         '## Differences and limits', $limits, $script:MoreLinks,
@@ -201,7 +204,7 @@ function New-NugetgoRepositoryPage {
         '## Install', ('```' + "`ndotnet add package $($Facts.Id)`n" + '```'),
         (& $text 'The package needs .NET 10. It brings the parts of the Go standard library it uses, as the `go.*` packages of go2cs.'),
         '## Example', (& $text 'A C# program that calls the package. In a new console project, replace `Program.cs` with it.'),
-        ('```csharp' + "`n$($Parts.Program)`n" + '```'), (Get-NugetgoShown $Parts $ExampleRun),
+        ('```csharp' + "`n$($Parts.Program)`n" + '```'), (Get-NugetgoShown $Parts $ExampleRun), (& $text $script:GuideLink),
         '## If something does not work', (& $text $script:Trouble),
         '## What was tested') + @($tested | Where-Object { $_ } | ForEach-Object { & $text $_ }) + @(
         '## Versions', ($versions -join "`n"), (& $text $Notes),

@@ -219,10 +219,21 @@ func (v *Visitor) hasDescriptorCompanion(t types.Type) bool {
 // channel with a direction, slice<RecvChanᴅ<nint>> for []<-chan int, and the companion of each type parameter that has one, slice<Tᴺ> for
 // []T. The carrier is no Go type, so a placeholder of the package under conversion stands for it while t is rendered.
 func (v *Visitor) carrierTypeName(t types.Type) string {
+	return v.carrierTypeNameBy(t, v.getCSharpTypeName)
+}
+
+// recordCarrierTypeName is carrierTypeName for a record in package_info.cs, where a converted file's import aliases do not exist: a type of
+// another package is named by its package class, slice<SendChanᴅ<os_package.Signal>> for []chan<- os.Signal (shapeWitnessDeclType).
+func (v *Visitor) recordCarrierTypeName(t types.Type) string {
+	return v.carrierTypeNameBy(t, v.shapeWitnessDeclType)
+}
+
+// carrierTypeNameBy is carrierTypeName with spell for the types that need no carrier.
+func (v *Visitor) carrierTypeNameBy(t types.Type, spell func(types.Type) string) string {
 	var placeholders []string
 
 	named := substituteInner(t, func(inner types.Type) types.Type {
-		carrier := v.innerCarrier(inner)
+		carrier := v.innerCarrierBy(inner, spell)
 
 		if v.hasDescriptorCompanion(inner) {
 			carrier = v.currentFuncCompanionNames[types.Unalias(inner).(*types.TypeParam)]
@@ -238,11 +249,16 @@ func (v *Visitor) carrierTypeName(t types.Type) string {
 		return types.NewNamed(types.NewTypeName(token.NoPos, v.pkg, placeholder, nil), types.NewStruct(nil, nil), nil)
 	})
 
-	return strings.NewReplacer(placeholders...).Replace(v.getCSharpTypeName(named))
+	return strings.NewReplacer(placeholders...).Replace(spell(named))
 }
 
 // innerCarrier is the descriptor carrier that stands for t inside another type, or "" where t is named by its own C# type.
 func (v *Visitor) innerCarrier(t types.Type) string {
+	return v.innerCarrierBy(t, v.getCSharpTypeName)
+}
+
+// innerCarrierBy is innerCarrier with spell for the types that need no carrier.
+func (v *Visitor) innerCarrierBy(t types.Type, spell func(types.Type) string) string {
 	if carrier := v.descriptorCarrierFor(types.Unalias(t)); carrier != "" {
 		return carrier
 	}
@@ -253,10 +269,10 @@ func (v *Visitor) innerCarrier(t types.Type) string {
 		return ""
 	}
 
-	elem := v.innerCarrier(channel.Elem())
+	elem := v.innerCarrierBy(channel.Elem(), spell)
 
 	if elem == "" {
-		elem = v.carrierTypeName(channel.Elem())
+		elem = v.carrierTypeNameBy(channel.Elem(), spell)
 	}
 
 	name := "RecvChanᴅ"

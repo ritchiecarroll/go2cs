@@ -410,7 +410,7 @@ namespace go;
 
     private protected override bool RootHoldsReferences => RuntimeHelpers.IsReferenceOrContainsReferences<T>() || HeldStorage is not null;
 
-    private protected override FieldHold? HoldField(object pointer) =>
+    private protected override FieldHold? HoldField(object pointer, nuint wanted = 0) =>
         HeldStorage is { } storage ? HeldArrays.Hold(pointer, storage, 0, storage.Length, m_index) :
         NamesHeldArray(out IArray array, out Array row, out nint low) ? HeldArrays.Hold(pointer, row, low, array.Length, low) : null;
 

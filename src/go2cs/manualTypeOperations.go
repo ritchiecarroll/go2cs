@@ -259,6 +259,16 @@ var manualConversionFuncs = map[string]map[string]goosScope{
 		// package_info and README. crypto/internal/alias/alias_impl.cs holds the body.
 		"AnyOverlap": goosAny,
 	},
+	"crypto/internal/fips140/bigmod": {
+		// Nat.montgomeryMul is where an RSA operation spends its time. Its rows for the sizes of RSA take their operands
+		// by ref (nat_noasm.cs), but the rows of every other size, a 4096-bit public key's among them, go through slices,
+		// and each step makes two passes: with one pass over spans a 4096-bit signature takes a fifth less time and the
+		// verification 0.32 ms instead of 0.85. The body in crypto/internal/fips140/bigmod/nat_impl.cs is Go's
+		// word-by-word loop, constant-time as Go's is, one body for Go's four cases; it is checked against BigInteger
+		// (GolibTests BigmodDifferentialTests) and Go (the RsaDeterministicBytes behavioral test), and the Go
+		// functions it stands for are pinned by source hash like the fiat ones below.
+		"Nat.montgomeryMul": goosAny,
+	},
 	"crypto/internal/fips140/check": {
 		// init HMACs the module's text/rodata through Linkinfo, a `go:fipsinfo` symbol the GO LINKER
 		// synthesizes (cmd/link/internal/ld/fips.go): the hash is a property of the Go build's layout,
@@ -356,6 +366,19 @@ var manualConversionFuncs = map[string]map[string]goosScope{
 		// would hand-own the package BY CONSEQUENCE and freeze its csproj, package_info and README.
 		// crypto/internal/fips140/sha3/keccakf_impl.cs holds the body.
 		"keccakF1600Generic": goosAny,
+	},
+	"math/big": {
+		// The six vector operations under every big.Int. Go writes them in assembly; the converted package binds the
+		// portable loops, where a word goes through a slice index, the generated Word struct and a tuple, at 7 to 10
+		// times Go's cost for a product, a sum and an exponentiation alike. math/big/arith_decl_impl.cs holds the same
+		// loops over spans. The portable versions (addVV_g and the rest) stay converted, and Go's own arith_test.go
+		// compares the two.
+		"addVV":      goosAny,
+		"subVV":      goosAny,
+		"lshVU":      goosAny,
+		"rshVU":      goosAny,
+		"mulAddVWW":  goosAny,
+		"addMulVVWW": goosAny,
 	},
 	"vendor/golang.org/x/crypto/internal/alias": {
 		// The vendored purego twin of crypto/internal/alias.AnyOverlap: the same four-take address ordering,
