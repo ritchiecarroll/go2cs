@@ -1392,9 +1392,10 @@ Guarded by the behavioral `ReflectTypedmemmovePull`, `ReflectMapLinknamePull` an
 `MapLinknameForwardTests`, and the converter's `linknameForward_test.go`.
 
 **The runtime functions that modules pull take the same bridges.** Go keeps `runtime.memhash`, `strhash`, `nanotime`,
-`cputicks`, `memclrNoHeapPointers`, `memmove`, `mallocgc` and `throw` linkable because published modules pull them, and
-names some of those modules in its own comments: ristretto, badger's cache, hashes every key with `memhash`;
-go-ethereum's clock is `nanotime`; pebble takes the buffer of every write batch from `mallocgc`. Each bridge is a public
+`cputicks`, `memclrNoHeapPointers`, `memmove`, `mallocgc`, `throw` and `getAuxv` linkable because published modules pull
+them, and names some of those modules in its own comments: ristretto, badger's cache, hashes every key with `memhash`;
+go-ethereum's clock is `nanotime`; pebble takes the buffer of every write batch from `mallocgc`; `Auxv` of
+`golang.org/x/sys/unix` is `getAuxv`, the auxiliary vector, which is empty outside Linux. Each bridge is a public
 `runtime.GoLinkname…` function in `core/runtime/linkname_impl.cs` that calls the runtime's own function, which keeps its
 Go access. `mallocgc` answers the request those modules make, bytes with no type, with the address of a new byte slice's
 first element, so the slice taken over the address is that slice's storage; a request with a type panics by name:
@@ -1414,7 +1415,7 @@ public static slice<byte> New(nint len, nint cap) {
 `internal/poll`, which pulls `runtime.nanotime` too, has a body of its own for it and keeps that
 (`linknameForwardOwnBodies`). The other runtime functions a module may pull, such as `growslice`, `newarray`,
 `typedmemmove` and the `mapassign_fast` family, are not forwarded and stay stubs. Guarded by the behavioral
-`RuntimeLinknamePull`.
+`RuntimeLinknamePull` and `RuntimeAuxv`.
 
 **A pure-JMP ASSEMBLY TRAMPOLINE takes the same forwarder** (`asmTrampolines.go`).<!-- 2026-09-24 --> A bodyless
 function whose platform-selected `.s` block holds ONE instruction, a jump to a Go function, is Go's own

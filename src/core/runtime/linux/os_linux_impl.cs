@@ -39,15 +39,15 @@
 //                       digits; a non-power-of-two answers 0; an unreadable file answers 0). 0 is
 //                       Go's own value when the file cannot be read, and mallocinit accepts it.
 //   auxv              — the auxiliary vector, sysargs' copy of it (issue 106). getAuxv hands it to
-//                       golang.org/x/sys/cpu, which takes the arm64 feature bits from it, and to
-//                       golang.org/x/sys/unix's Auxv. Without it cpu read /proc/self/auxv, and where that is
-//                       unreadable, as in a program with file capabilities, it went on to the arm64 ID
-//                       registers, which managed code cannot read. Go takes the vector from the stack, above
-//                       envp; here it is the kernel's file, and without the file getauxval, tag by tag.
+//                       golang.org/x/sys/unix's Auxv, and to golang.org/x/sys/cpu, whose own init asks before
+//                       that package has set getAuxvFn, in Go too, and so reads the file. Go takes the vector
+//                       from the stack, above envp; here it is the kernel's file, and where a program may not
+//                       read that (file capabilities) getauxval, tag by tag.
 // WHAT STAYS ZERO / UNTOUCHED (the rest of osinit and sysargs): ncpu is already Environment.ProcessorCount
 // in the converted runtime2.cs; startupRand (AT_RANDOM), secureMode (AT_SECURE),
-// archauxv/vdsoauxv (the vDSO tables), osArchInit (a no-op on linux/amd64) and the signal-mask state are not set — none of them has a reaching consumer on the rows this increment measures,
-// and each is named here so the next reader finds the boundary rather than rediscovering it.
+// archauxv/vdsoauxv (the vDSO tables), osArchInit (a no-op on linux/amd64) and the signal-mask state are not set —
+// none of them has a reaching consumer on the rows this increment measures, and each is named
+// here so the next reader finds the boundary rather than rediscovering it.
 //
 // The [ModuleInitializer] runs before Main and forces runtime_package's type initializer, exactly as
 // goenvs_impl.cs does for envs; the fields have no initializers of their own to overwrite.
