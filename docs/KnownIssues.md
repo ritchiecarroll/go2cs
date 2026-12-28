@@ -4838,18 +4838,6 @@ Tracked in [#162](https://github.com/ritchiecarroll/go2cs/issues/162). The other
      (2026-12-23, `var _ any = T23{}`); for this one it is by the cause: it registers the one type the panic names. The limit
      is in the remarks of go2cs-gen's EscapeRegistryGenerator. -->
 
-## <a id="under-native-aot-reflect-cannot-read-the-methods-of-a-generic-type-defined-over-a-function"></a>Under Native AOT, `reflect` cannot read the methods of a generic type defined over a function {#under-native-aot-reflect-cannot-read-the-methods-of-a-generic-type-defined-over-a-function}
-
-**Symptom.** With `type Fn[V any] func(V)` that has a method `Fun`, `reflect.TypeOf(new(Fn[int])).Method(0)` panics in a Native AOT
-executable: `go2cs: cannot close method Fun of main.Fn[int] over its type arguments`. Go and the JIT run it. Generic types defined
-over a struct, a number, a string, an array, a slice, a map or a channel have their methods there.
-
-**Workaround.** Put the function into a struct, `type Fn[V any] struct{ f func(V) }`, or publish without Native AOT.
-
-Tracked in [#196](https://github.com/ritchiecarroll/go2cs/issues/196).
-<!-- 2026-12-27 (C5), linux-x64 with the published 1.26.12.1: a program with Fn and a Box over a struct, published with PublishAot: Box
-     answers, Fn panics with this text; under the JIT both answer as go1.26.12. The other kinds are the issue's words. -->
-
 ## <a id="under-native-aot-reflectmakefunc-panics-for-a-func-type-that-only-reflectfuncof-built"></a>Under Native AOT, `reflect.MakeFunc` panics for a func type that only `reflect.FuncOf` built {#under-native-aot-reflectmakefunc-panics-for-a-func-type-that-only-reflectfuncof-built}
 
 **Symptom.** In a Native AOT executable (`PublishAot`), `reflect.MakeFunc` panics when its type comes from
@@ -5980,7 +5968,7 @@ Tracked in [#162](https://github.com/ritchiecarroll/go2cs/issues/162).
      function of the program's own package is cured too (go2cs-gen GenericCalls), and the one of another package that takes
      the type as its argument. Moved here from the open issues with its id; what is left has an entry of its own. -->
 
-## <a id="under-native-aot-an-assertion-panics-for-a-method-of-a-generic-func-type"></a>With the go.* 1.26.12.2 packages or earlier, under Native AOT, a type assertion panics for a method of a generic func type {#under-native-aot-an-assertion-panics-for-a-method-of-a-generic-func-type}
+## <a id="under-native-aot-reflect-cannot-read-the-methods-of-a-generic-type-defined-over-a-function"></a>With the go.* 1.26.12.2 packages or earlier, under Native AOT, a type assertion or `reflect` panics for a method of a generic func type {#under-native-aot-reflect-cannot-read-the-methods-of-a-generic-type-defined-over-a-function}
 
 **Symptom.** In a Native AOT executable (`PublishAot`), asking a value of a generic func type at run time for one of its
 methods panics. Go and the JIT run it:
@@ -5996,7 +5984,8 @@ h, ok := v.(interface{ Handle(int) string })
 
 The panic is `go2cs: cannot close method Handle of main.Handler[int] over its type arguments: the type has no generated
 method source (IGoMethodSource) and this runtime cannot generate code`. Calling `Handler[int](f).Handle(1)` works, and so does
-assigning it to a variable of the interface type, `var h handles = Handler[int](f)`.
+assigning it to a variable of the interface type, `var h handles = Handler[int](f)`. `reflect` panics in the same way when it reads
+such a method, as in `reflect.TypeOf(new(Handler[int])).Method(0)`.
 
 **Cause.** A .NET method of a generic type must be compiled for each type it is used with. For Native AOT, go2cs writes a
 table of these methods on each generic type, and a func type had none.
@@ -6005,12 +5994,16 @@ table of these methods on each generic type, and a func type had none.
 
 **Workaround on these versions.** Define the type over a struct that holds the func, `type Handler[T any] struct{ F func(T)
 string }`, or define it without a type parameter, `type IntHandler func(int) string`.
+
+Tracked in [#196](https://github.com/ritchiecarroll/go2cs/issues/196).
 <!-- 2026-12-27 (H, J448, issue 196; COORD 20261227T083624Z saw it in a native win-x64 program, row GenericReceiversSameMethod). Run by H
      on win-x64 with the released 1.26.12.1, beside go1.26.12, on the JIT and on the JIT with
      System.Runtime.CompilerServices.RuntimeFeature.IsDynamicCodeSupported set to false: the panic above for Handler[int], and
      Go's output for the assignment and for both workarounds. Not run as a native program: the workarounds. Cured by
      claude/h-j448-func-kind-source; rows GenericReceiversSameMethod and GenericDelegateAdapter, GenTests
-     FuncMethodSourceTests, GolibTests GenericMethodSourceTests. -->
+     FuncMethodSourceTests, GolibTests GenericMethodSourceTests. The reflect form (C5, 2026-12-27): linux-x64 with the published
+     1.26.12.1, natively, `reflect.TypeOf(new(Fn[int])).Method(0)`: this panic. Moved here from the open issues with its id.
+     COORD, 2026-12-28, 0ad45ec01b, native win-x64: both rows equal Go. -->
 
 ## <a id="the-mcp-go-sdk-does-not-convert"></a>With go2cs 1.26.12.2 or earlier, the MCP SDK for Go does not convert {#the-mcp-go-sdk-does-not-convert}
 
