@@ -1,6 +1,6 @@
 # Notes of the rehearsal of the union after 1.26.12.2
 
-Branch claude/c1-next-union-rehearsal, tip 23a0209769. In merge order: which seats meet, where, what is right. Kept by C1; the real union is COORD's.
+Branch claude/c1-next-union-rehearsal, tip 809d0f74e3. In merge order: which seats meet, where, what is right. Kept by C1; the real union is COORD's.
 
 # THE REAL UNION MAY NOT GO WITHOUT (as of 28 Dec 09:38)
 | in the union | what is wrong | cure |
@@ -200,3 +200,6 @@ Each ends with exit 0 and converts all its packages, with both. Versions: client
 ## Group 18
 - C2 a91637accc (J532): clean. P1 6bd1065f97 (77 in part, "Fixes #216"): position maps in crypto/tls and net (three systems), written anew by the library's conversion; the rest merges clean. It reads the thunks that J517 writes: KeepAlive is .NET's and does not count. `[GoWrapper]` is not `[GoFunc]`: a method value stays the converter's closure. Three rows get the union's GoWrapper names; comment census renewed.
 - NOT in: C2 0a7f066fc1 (J528's form, asked COORD 12:37), C2 b09df29fec, C3 7e6e99d20e/9198f4c3d0/5f076a914d, P5 e6fd36af61 (76), P1 8a5845d98f (150), i9's branch (J514, trim, J510), C4's 73, P5 605eb08878 (J533), R 7a3ff7e601 (J429), P2 623d956ee1 (J507).
+- C2 0a7f066fc1 (J528), b09df29fec (J535): clean. COORD: P2's J507 (c0917f3206, 623d956ee1) does NOT come as it is; a new form follows, a list of modules that were run, and J253 still goes with it.
+- Group 15's library at de834631e5: seven files, all of runtime (P6 73a99b3765), adopted since in 9a400f3681.
+- Before the master that takes {#id} from the headings (COORD 28 Dec 12:54): run his line on the union, and on base, ours and theirs of KnownIssues.md at each later merge.
