@@ -1,6 +1,6 @@
 # Notes of the rehearsal of the union after 1.26.12.2
 
-Branch claude/c1-next-union-rehearsal, tip c182781ef0. In merge order: which seats meet, where, what is right. Kept by C1; the real union is COORD's.
+Branch claude/c1-next-union-rehearsal, tip 242f33c94a. In merge order: which seats meet, where, what is right. Kept by C1; the real union is COORD's.
 
 # THE REAL UNION MAY NOT GO WITHOUT (as of 28 Dec 15:25)
 | in the union | what is wrong | cure |
@@ -302,6 +302,7 @@ Each ends with exit 0 and converts all its packages, with both. Versions: client
 
 # FOR THE NEWS: the speed of -recurse (COORD 28 Dec 18:37)
 - **Converting a module is faster and takes less memory.** `go2cs -recurse` loads a module's packages once and not once for each package. caddy converts in 63 seconds where 1.26.12.2 takes 101, with a peak of 991 MB of memory against 2,221.
+- client-go, 663 C# files, on Windows (G, a machine with nothing else running, six rounds by turns): 1.26.12.2 143.5 to 146.0 seconds, median 144.1; the union at 5dd4316fc5 69.3 to 69.7, median 69.4. So two large modules on two systems: caddy 101 to 63, client-go 144 to 69.
 - The C# is the same as with a load for each package (`GO2CS_RELOAD_PACKAGES=1`): 2,659 files of caddy, gin and mongo-driver's bsoncodec, byte for byte.
 - Measured on linux x64, 4 cores, 15 GB, by turns, two rounds; processor time 183 seconds against 79.
 - A single package, and the standard library's own conversion, gain nothing from it.
@@ -332,3 +333,8 @@ Each ends with exit 0 and converts all its packages, with both. Versions: client
 - C5 f53daa1717 (whole; fixes 240) at af59d9ef61: DRAFT-news-next both; finishRun: P2's three texts in the first Print, then C5's two summaries. P2's removeReplacedOutputs deleted what C5 sets aside: out, setAsideStaleOutputs covers both directions of a choice of portable files; for test files, which C5 leaves alone, setAsideReplacedTests (portableFiles.go) sets aside, moduleTestsDriver.go says it after phase B; the reason "gives way to the module's portable Go files" (setAsideOutput). TestPortableFilesReplaceAssembly's stand-in needs the closing line of a converted file.
 - Group 21 at b6329a8cd2: rows 2,571 ok, GenTests 1,368, go test: the four citation tests and six guards, cured at c182781ef0; they belong to C4's 73 (channelArrow_test.go header, handown-unheaded.txt two rows, value_impl.cs IsNilPointer, section11AttributesGuard_test.go isDelegateLine) and to J507 (ConvertingAModule.md quotes "-module-portable=example.com/sum").
 - MUST FIX: J556 (R), P6's one rule, J568 (C3 828774cb3f), J569 (C5: a user's own .cs beside the converted ones). C4's d5915662ee only with claude/c4-fix-method-of-another-package.
+- J571 (C1), a step back of C4's 73: a record in package_info.cs named a foreign type by the source file's alias (Δos.Signal), CS0246; cured at 7ade46a3d6 (recordCarrierTypeName over shapeWitnessDeclType; delegateShapeAttr keeps the file's spelling), row ChannelDirectionInTypes with Foreign.go and internal/inner, 279 lines equal. The library's four files of C4's 73 are committed with it: database/sql, internal/singleflight, net/http/h2_bundle.cs, os/signal. In the real union they go with 73.
+- Group 21 complete (b6329a8cd2): GolibTests 4,643 passed, 100 skipped; library those four files.
+- C3 0d48ba902d: go2cs.slnx only. KnownIssues: G's numbers after 73 (41 and 61 ns, third case). Tip 242f33c94a = group 22, checks run, with a build of the library for all five targets (libbuild.sh), which COORD wants once before the freeze.
+- Group 22: GenTests 1,373; log 24, log/slog 228, runtime/debug 8, errors 80 validate.
+- WAITING: J568 is b475b1c6a4 now; C2 14746d9982 goes in when C2 writes READY; P2 e18c9541ba only where it has more than af59d9ef61; P1 03e5ba3053.
