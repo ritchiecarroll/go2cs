@@ -545,7 +545,8 @@ namespace go;
         if (PrefixChain<T, TDst>.Value && box is IFirstFieldView view && FirstFieldParentOf<TDst>(view) is { } parent)
             return parent;
 
-        return null;
+        // A pointer to a type descriptor read as a struct of the program's own that repeats Go's layout of it (DescriptorViews).
+        return DescriptorViews.Over(ReinterpretAliasing.UltimateRoot(box), typeof(TDst)) is { } words ? new FieldRefBox<TDst>(words, ж<TDst>.RootReinterpretRef) : null;
     }
 
     /// <summary>

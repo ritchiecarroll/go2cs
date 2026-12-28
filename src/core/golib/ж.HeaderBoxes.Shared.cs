@@ -14,6 +14,9 @@ namespace go.golib;
 /// </summary>
 internal static class InterfaceHeaderBox
 {
+    // What the pointer in a header's typed Data field was made from (InterfaceHeaders.WordSourcesOf). It lives as long as the pointer.
+    internal static readonly System.Runtime.CompilerServices.ConditionalWeakTable<object, object> s_typedDataWords = new();
+
     // The struct S of a ж<S> field that is Go's *itab as reflect2 declares it: exactly two unsafe.Pointer fields.
     internal static Type? ItabOf(Type field)
     {

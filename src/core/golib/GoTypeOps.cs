@@ -125,7 +125,8 @@ public sealed class GoTypeOps<T> : IGoTypeOps, GoTypeOps.IDimsBox, GoTypeOps.INa
         if (!ReferenceEquals(root, box) && box is IReinterpretSource source && AliasesStorage(source))
             return new FieldRefBox<T>(box, ж<T>.RootReinterpretRef);
 
-        return PointerExtensions.FirstFieldDefinitionOf<T>(box);
+        return PointerExtensions.FirstFieldDefinitionOf<T>(box) ??
+               (go.golib.DescriptorViews.Over(root, typeof(T)) is { } words ? new FieldRefBox<T>(words, ж<T>.RootReinterpretRef) : null);
     }
 
     object GoTypeOps.IStorageViews.CarriedView(object box) =>
