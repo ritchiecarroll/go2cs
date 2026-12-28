@@ -229,7 +229,9 @@ func TestATestDeclaredPromotedMethodIsCalledThroughItsEmbeds(t *testing.T) {
 			"e.Ꮡmiddle.ᏑbyValue.Add(1)",
 			"e.middle.byValue.Get()",
 			"var f = o.ᏑbyValue.Add;",
-			"h.Ꮡbox.Set(h.box.Value() + 1)",
+			// The call among the arguments runs first (issue 76), each through the embedded field.
+			" = h.box.Value();",
+			"h.Ꮡbox.Set(evalᴛ1 + 1)",
 			// Control: a method of a production file keeps the promoted form.
 			"c.Close()",
 		} {
