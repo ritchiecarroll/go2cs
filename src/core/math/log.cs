@@ -69,21 +69,7 @@ partial class math_package {
 // constants. The decimal values may be used, provided that the
 // compiler will convert from decimal to binary accurately enough
 // to produce the hexadecimal values shown.
-
-// Log returns the natural logarithm of x.
-//
-// Special cases are:
-//
-//	Log(+Inf) = +Inf
-//	Log(0) = -Inf
-//	Log(x < 0) = NaN
-//	Log(NaN) = NaN
-public static float64 Log(float64 x) {
-    if (haveArchLog) {
-        return archLog(x);
-    }
-    return log(x);
-}
+// go2cs generated this placeholder — func Log is hand-converted with managed semantics in the package's *_impl.cs ([module: GoManualConversion])
 
 internal static float64 log(float64 x) {
     const float64 Ln2Hi = 6.93147180369123816490e-01; /* 3fe62e42 fee00000 */

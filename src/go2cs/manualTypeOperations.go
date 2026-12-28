@@ -2957,6 +2957,16 @@ var manualConversionFuncs = map[string]map[string]goosScope{
 	// nistec's P-256 ScalarMult 1470 -> 1295 us (min over seven processes, linux/amd64).
 	// Bodies in core/math/bits/bits_impl.cs, where Add carries the one AggressiveInlining the
 	// measurement showed it needs and Mul deliberately does not.
+	"math": {
+		// Go computes these three with fused operations on arm64 (Exp2 in assembly, Log and Hypot by its
+		// compiler), and the last digit is another one than with two roundings. The choice is by the PROCESS:
+		// Windows on Arm64 runs the windows/amd64 build, where no per-architecture file could make it. Only
+		// the exported wrappers are displaced; the portable log, exp2 and hypot stay converted, and Exp needs
+		// no entry, since archExp is bodyless on both architectures. Bodies in math/fused_impl.cs.
+		"Exp2":  goosAny,
+		"Hypot": goosAny,
+		"Log":   goosAny,
+	},
 	"math/bits": {
 		"Add":   goosAny,
 		"Add64": goosAny,

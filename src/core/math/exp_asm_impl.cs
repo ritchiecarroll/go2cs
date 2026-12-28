@@ -25,7 +25,7 @@
 // The assembly takes a fused multiply-add where the processor has AVX and FMA, and separate operations where it does not,
 // and the two differ in the last bit as well. expAmd64 asks the same question of the processor it runs on.
 //
-// arm64's assembly is the portable algorithm with fused operations; it keeps exp here.
+// arm64's assembly is the portable algorithm with fused operations; its body is in fused_impl.cs.
 //
 // Hand-owned (no exp_asm_impl.go exists, so a reconvert never regenerates this file).
 [module: go.GoManualConversion]
@@ -34,11 +34,12 @@ namespace go;
 
 using Avx = System.Runtime.Intrinsics.X86.Avx;
 using Fma = System.Runtime.Intrinsics.X86.Fma;
+using ArmBase = System.Runtime.Intrinsics.Arm.ArmBase;
 using X86Base = System.Runtime.Intrinsics.X86.X86Base;
 
 partial class math_package
 {
-    internal static partial float64 archExp(float64 x) => X86Base.IsSupported ? expAmd64(x, Fma.IsSupported && Avx.IsSupported) : exp(x);
+    internal static partial float64 archExp(float64 x) => X86Base.IsSupported ? expAmd64(x, Fma.IsSupported && Avx.IsSupported) : ArmBase.Arm64.IsSupported ? expArm64(x) : exp(x);
 
     private const double ExpLog2E = 1.4426950408889634073599246810018920;
     private const double ExpLn2Upper = 0.69314718055966295651160180568695068359375;
