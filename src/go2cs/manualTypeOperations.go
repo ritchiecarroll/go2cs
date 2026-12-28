@@ -260,11 +260,10 @@ var manualConversionFuncs = map[string]map[string]goosScope{
 		"AnyOverlap": goosAny,
 	},
 	"crypto/internal/fips140/bigmod": {
-		// Nat.montgomeryMul is where an RSA operation spends its time. For the sizes of RSA Go gives each row to
-		// assembly, addMulVVW1024(&T[i], &aLimbs[0], d), and converted each `&T[i]` is a pointer box built for one row
-		// of 16 to 32 limbs that is then read and written through a slice: an RSA-2048 signature took 13 to 15 ms
-		// beside Go's 0.9 to 1.2, and 3.6 to 4.1 with the loop over spans. No visible-code change removes the box, since
-		// the callee's parameter IS a pointer. The body in crypto/internal/fips140/bigmod/nat_impl.cs is Go's
+		// Nat.montgomeryMul is where an RSA operation spends its time. Its rows for the sizes of RSA take their operands
+		// by ref (nat_noasm.cs), but the rows of every other size, a 4096-bit public key's among them, go through slices,
+		// and each step makes two passes: with one pass over spans a 4096-bit signature takes a fifth less time and the
+		// verification 0.32 ms instead of 0.85. The body in crypto/internal/fips140/bigmod/nat_impl.cs is Go's
 		// word-by-word loop, constant-time as Go's is, one body for Go's four cases; it is checked against BigInteger
 		// (GolibTests BigmodDifferentialTests) and Go (the RsaDeterministicBytes behavioral test), and the Go
 		// functions it stands for are pinned by source hash like the fiat ones below.

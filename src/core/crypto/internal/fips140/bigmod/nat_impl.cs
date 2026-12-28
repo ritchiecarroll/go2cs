@@ -29,10 +29,11 @@ namespace go.crypto.@internal.fips140;
 // Hand-owned Nat.montgomeryMul for crypto/internal/fips140/bigmod (manualConversionFuncs).
 //
 // WHY THIS EXISTS. Every RSA signature, decryption and key generation is a few thousand of these products. For the
-// sizes of RSA, Go hands each row to assembly, addMulVVW1024(&T[i], &aLimbs[0], d). Converted, `&T[i]` is a pointer box
-// built for that one call, and the row then reads and writes through a slice: at 16 limbs a row the box and the slice
-// cost several times what the arithmetic does. An RSA-2048 signature took 13 to 17 ms beside Go's 0.9 to 1.2, and takes
-// 3.7 to 4.0 with this body (linux-x64, Release, .NET 10.0.16, one box, the programs run in turn).
+// sizes of RSA, Go hands each row to assembly, addMulVVW1024(&T[i], &aLimbs[0], d); nat_noasm.cs takes those rows by ref.
+// Here the two rows of a step are one pass, and a size that Go does not treat apart, such as the modulus of a 3072- or
+// 4096-bit public key, reads spans too instead of slices. Beside the converted method with nat_noasm.cs, a signature takes
+// 3.4 ms instead of 3.7 with a 2048-bit key and 19.1 instead of 23.9 with 4096 bits, and a verification with 4096 bits
+// 0.32 instead of 0.85 (Go: 0.95, 6.0 and 0.44; linux-x64, Release, .NET 10.0.16, one box, the programs run in turn).
 //
 // WHAT IT COMPUTES. Go's result, unchanged: x = a * b / R mod m, fully reduced, x resized to m. Go's four cases differ
 // only in the row they call, so there is one body here.
