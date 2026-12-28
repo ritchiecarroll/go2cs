@@ -556,7 +556,7 @@ jobs:
           # Runner + RID pairs. darwin is TWO legs on purpose: the corpus flavor has never been
           # built on Apple hardware at all, and arm64 vs x64 are different compilations of it.
           $targets = switch ($env:INPUT_GOOS) {
-              'windows' { @(@{ goos = 'windows'; runner = 'windows-latest';  rid = 'win-x64'   }) }
+              'windows' { @(@{ goos = 'windows'; runner = 'windows-11-arm';  rid = 'win-x64'   }) }
               'linux'   { @(@{ goos = 'linux';   runner = 'ubuntu-latest';   rid = 'linux-x64' }) }
               'darwin'  { @(@{ goos = 'darwin';  runner = 'macos-15';        rid = 'osx-arm64' },
                             @{ goos = 'darwin';  runner = 'macos-15-intel';  rid = 'osx-x64'   }) }
@@ -610,7 +610,7 @@ jobs:
           # 2026-11-28), and osx-arm64 also reads R-b, the refusal of a copy without runtimes/osx-arm64.
           if ($env:INPUT_STAGE -in 'release-smoke', 'aot-smoke', 'nugetgo-behavior', 'cgo-nuget-e2e') {
               $targets = @(
-                  @{ goos = 'windows'; runner = 'windows-latest';  rid = 'win-x64'   },
+                  @{ goos = 'windows'; runner = 'windows-11-arm';  rid = 'win-x64'   },
                   @{ goos = 'linux';   runner = 'ubuntu-latest';   rid = 'linux-x64' },
                   @{ goos = 'darwin';  runner = 'macos-15';        rid = 'osx-arm64' },
                   @{ goos = 'darwin';  runner = 'macos-15-intel';  rid = 'osx-x64'   },
