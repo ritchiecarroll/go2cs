@@ -1,6 +1,6 @@
 # Notes of the rehearsal of the union after 1.26.12.2
 
-Branch claude/c1-next-union-rehearsal, tip d5eb9548e9. In merge order: which seats meet, where, what is right. Kept by C1; the real union is COORD's.
+Branch claude/c1-next-union-rehearsal, tip 26bf182c4c. In merge order: which seats meet, where, what is right. Kept by C1; the real union is COORD's.
 
 # THE REAL UNION MAY NOT GO WITHOUT (as of 28 Dec 15:25)
 | in the union | what is wrong | cure |
@@ -352,3 +352,7 @@ Each ends with exit 0 and converts all its packages, with both. Versions: client
 - R 5a612e71ce (roster, sync 49 and 8) at c051d13760, clean; the badge in src/core/sync/README.md follows by hand (the converter writes it from docs/validation/current/sync.md): in the real union too.
 - COORD lets into the cut by tomorrow noon: P2's J575 (a constant past 32 bits shifted into a uint32) and P4's J555 with J576 (-tests, package variables of test files).
 - Rows and golib of 5fc18eb4a1 run hosted on both systems (COORD 22:31).
+- Group 24 (COORD 22:38): C3 cea2c9d4d6 (J568) clean. R bd05469e70 (fixes 106) meets P1's 1374f71a73, both cure unix.Auxv: ONE form, R's bridge GoLinknameGetAuxv with the vector from libc where the file may not be read. By hand, git does not say it: getAuxv is `internal` again in runtime/{darwin,linux,windows}/runtime.cs; P1's TestRecurseLinknameAuxiliaryVector and RuntimeBootstrapConstantsTests ask through the bridge; manual-conversions.md loses P1's paragraph "needs no bridge"; KnownIssues keeps P1's entry on unix.Auxv, R's is about the arm64 registers only; handown-unheaded.txt without unique/canonmap_impl.cs; RuntimeAuxv.csproj from the union's converter. 616a21ae77.
+- C5 8290a7f8c8 moves the file-name rule of go2cs-gen into IsUnmarkedSourceFile: TestConvertedOutputNeverMatchesHandOwnPredicate was red, re-pointed at 4ffe8b508c (it goes with C5's seat in the real union).
+- C5 61dafd1256: DRAFT-news-next.md, both sides stay. Tip 26bf182c4c.
+- Own row checks: RuntimeAuxv 6, RuntimeLinknamePull 39 lines equal.
