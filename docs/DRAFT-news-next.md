@@ -89,3 +89,8 @@
   testify, OpenTelemetry, go-cmp and `encoding/json/v2` do this. Other types built at run time are still open.
   <!-- go2cs-gen EscapeRegistryGenerator NeighbourTypes; GenTests TheContainersALibraryBuildsFromATypeAreRegistered; row
        ReflectNeighbourTypes. Part of issue 163. -->
+- SEAT claude/c5-no-go-mod-message — **A folder without `go.mod` gets an instruction in place of an error.** `go2cs -recurse` names the
+  folder and the two commands that write the file, and says how to run them where no Go is installed. This refusal and three others that
+  stop a run before it starts, a folder with no Go files, a newer Go and a `go.mod` that cannot be read, no longer begin with a date
+  and "Recursive module conversion failed".
+  <!-- src/go2cs/moduleInputRefusal.go; TestModuleInputRefusalsStandAlone. The exit code is 1 as before. -->

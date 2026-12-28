@@ -117,8 +117,8 @@ func (m *ModuleConverter) ConvertModule(moduleDir string) (result error) {
 	//     than by the preflight's "no modules specified" (INC 4 review, fold 1). All on the ABSOLUTE directory,
 	//     which moduleCacheGoMod relates to GOMODCACHE (review of INC 4, MUST 1).
 	if _, ok := goModFile(moduleRootDir(m.options.mainModuleDir)); !ok {
-		return fmt.Errorf("-recurse needs a module: no go.mod covers %s (none in it or above it), and it is not a module-cache release whose synthesized go.mod the cache holds (%s/cache/download)",
-			m.options.mainModuleDir, goModCacheDir())
+		// By its text alone, with the commands that write one (moduleInputRefusal.go).
+		return refuseFolderWithoutGoMod(m.options.mainModuleDir, goModCacheDir())
 	}
 
 	if goModSource := moduleCacheReleaseGoMod(m.options.mainModuleDir); goModSource != "" {
@@ -349,7 +349,7 @@ func (m *ModuleConverter) loadClosure(moduleDir string) (map[string]*packages.Pa
 	}
 
 	if len(pkgs) == 0 {
-		return nil, fmt.Errorf("no packages found in module at %q", moduleDir)
+		return nil, refuseModuleInput("no packages found in module at %q", moduleDir)
 	}
 
 	// Report load errors on the root (app) packages as warnings — non-fatal, since a package with

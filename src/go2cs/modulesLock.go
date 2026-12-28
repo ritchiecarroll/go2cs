@@ -246,12 +246,16 @@ func keepingGoMod(dir string, action func() error) error {
 // packages are built from, so the cache and go.sum are not the problem and the remedy is different.
 func goModDownloadFailure(moduleDir, output string) error {
 	if strings.Contains(output, "requires go >=") {
-		return fmt.Errorf("%s needs a newer Go than this go2cs converts with, and nothing was converted:\n%s\n"+
+		return refuseModuleInput("%s needs a newer Go than this go2cs converts with, and nothing was converted:\n%s\n"+
 			"go2cs converts with the Go release its go.* packages are built from. Use a go2cs release built for "+
 			"the Go the module requires, or lower the module's go line if the module builds with the older release",
 			moduleDir, output)
 	}
 
-	return fmt.Errorf("go mod download preflight failed in %s -- a dependency is missing from the module cache "+
+	if strings.Contains(output, "errors parsing go.mod") {
+		return refuseModuleInput("the go command cannot read %s, and nothing was converted:\n%s", filepath.Join(moduleDir, "go.mod"), output)
+	}
+
+	return refuseModuleInput("go mod download preflight failed in %s -- a dependency is missing from the module cache "+
 		"or fails go.sum verification, and nothing was converted:\n%s", moduleDir, output)
 }
