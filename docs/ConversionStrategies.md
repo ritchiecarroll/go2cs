@@ -12694,8 +12694,8 @@ statement it replaces and no other line. A traceback's `created by` line then na
 Go's does.
 <!-- the converter's record: src/go2cs/positionMapOperations.go:674 (`Go source positions are recorded here, one`)
      and :679 (`or has none - golib, the BCL and hand-written conversions - and reports its own C# position.`).
-     A hand-kept record: src/core/sync/waitgroup.cs:40 (`[assembly: go.GoPositionMap("sync/waitgroup.go", "waitgroup.cs", "AMQC3AMAANsD")]`),
-     for its goǃ( at :325 (`goǃ(() => {`). Guard: src/go2cs/internal/repoguard/handOwnedGoStatementPositions_test.go:283
+     A hand-kept record: src/core/net/windows/lookup_windows.cs:64 (`[assembly: go.GoPositionMap("net/lookup_windows.go", "lookup_windows.cs", "AHxwAABvAJAByAIAAMcC")]`),
+     for its goǃ( at :125 (`goǃ(() => {`). Guard: src/go2cs/internal/repoguard/handOwnedGoStatementPositions_test.go:283
      (`func TestHandOwnedGoStatementsMapToGo(t *testing.T) {`), which requires one record per
      tracked hand-owned src/core file with a goǃ( and maps every other line to no Go line. -->
 

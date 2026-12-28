@@ -5020,40 +5020,24 @@ their unexported fields differ.
 | `sync.Mutex` | `{_:{} mu:{state:0 sema:0}}` | `{state:0 sema:0}` |
 | `sync.RWMutex` | `{w:{_:{} mu:{state:0 sema:0}} writerSem:0 …}` | `{w:{state:0 sema:0} writerSem:0 …}` |
 | `sync.Once` | `{_:{} done:{_:{} v:0} m:{_:{} mu:{state:0 sema:0}}}` | `{_:{} done:{_:{} v:0} m:{state:0 sema:0}}` |
-| `sync.WaitGroup` | `{noCopy:{} state:{_:{} _:{} v:0} sema:0}` | `{st:<nil>}` |
 | `sync.Pool` | `{noCopy:{} local:<nil> localSize:0 victim:<nil> victimSize:0 New:<nil>}` | `{state:<nil> New:<nil>}` |
 | `sync.Map` | `{_:{} m:{inited:{_:{} v:0} …}}` | `{_:{} m:{store:<nil>}}` |
 
 `sync.Cond` and the types of `sync/atomic` print as in Go, except that `%#v` of an `atomic.Pointer[T]` names its field
 `(*T)(nil)`, where Go has `(unsafe.Pointer)(nil)`. `encoding/json` gives Go's answer for all of them.
 
-A used `sync.WaitGroup` prints an address, `{st:0xc000…}`, where Go prints numbers. A text that a test compares, or that a
-program hashes, can therefore change from run to run.
+With go2cs 1.26.12.1 or earlier a `sync.WaitGroup` prints `{st:<nil>}`, and a used one an address, which can change from run
+to run. Later versions print it as Go does.
 
 **Workaround.** Print the fields you mean, or give your struct a `String` method.
 
 Tracked in [#65](https://github.com/ritchiecarroll/go2cs/issues/65).
 <!-- 2026-12-23 (C5; COORD asked for it), linux/amd64, 906f4ea721 beside go1.26.12, one program with 25 values: %v, %+v, %#v,
      NumField with the field names, encoding/json and reflect's Size. The published 1.26.11.1 answers the same but for
-     RWMutex, which prints {st:<nil>} there. Size through reflect is 8 for WaitGroup (Go 16), 16 for Pool (40) and 8 for Map
-     (48); unsafe.Sizeof is Go's. src/core/sync/mutex.cs, waitgroup.cs and pool.cs and internal/sync/hashtriemap.cs are
-     hand-written; mutex.cs says at its struct that it is one level flatter. -->
-
-## <a id="a-copy-of-a-used-waitgroup-shares-its-count"></a>A copy of a used `sync.WaitGroup` shares its count {#a-copy-of-a-used-waitgroup-shares-its-count}
-
-After `a.Add(1)` and `b := a`, a call of `b.Done()` ends `a.Wait()`, with no error. In Go the copy counts for itself, and
-`a.Wait()` keeps waiting. The same holds when a struct with a `WaitGroup` in it is copied. Go's documentation says that
-a `WaitGroup` must not be copied after its first use, and `go vet` reports such a copy.
-
-A comparison also differs. `==` on two used `WaitGroup`s, or on two structs that hold one, is false where Go compares
-the counts, also when both counts are zero.
-
-**Workaround.** Do not copy a `WaitGroup` that has been used: pass a pointer to it. Compare the fields you mean.
-
-Tracked in [#66](https://github.com/ritchiecarroll/go2cs/issues/66).
-<!-- 2026-12-23 (C5), linux/amd64, 906f4ea721 and the published 1.26.11.1 alike, beside go1.26.12: the struct copy's Done lets
-     a.wg.Wait return within 300 ms, Go still waits. A WaitGroup here holds a reference to its state, made at its
-     first use (src/core/sync/waitgroup.cs, WaitGroupState). A copied Mutex and RWMutex are locks of their own, as in Go. -->
+     RWMutex, which prints {st:<nil>} there. Size through reflect is 16 for Pool (Go 40) and 8 for Map
+     (48); unsafe.Sizeof is Go's. src/core/sync/mutex.cs and pool.cs and internal/sync/hashtriemap.cs are
+     hand-written; mutex.cs says at its struct that it is one level flatter. 2026-12-27 (R, issue 66): WaitGroup is Go's own
+     code and prints as Go's. -->
 
 ## <a id="issues-in-older-versions"></a>Issues in older versions {#issues-in-older-versions}
 
@@ -5076,6 +5060,25 @@ These issues are fixed and affect only the releases each entry names.
      releases before 1.26.11.1". The named-context shift entry below is in 1.26.11.1 itself (its Limitations bullet is
      at nuget-1.26.11.1, line 236 of that tag's Limitations page) and cured on master, so the sentence now says what every entry here
      shares. -->
+
+## <a id="a-copy-of-a-used-waitgroup-shares-its-count"></a>With go2cs 1.26.12.1 or earlier, a copy of a used `sync.WaitGroup` shares its count {#a-copy-of-a-used-waitgroup-shares-its-count}
+
+**Symptom.** After `a.Add(1)` and `b := a`, a call of `b.Done()` ends `a.Wait()`, with no error. In Go the copy counts for
+itself, and `a.Wait()` keeps waiting. The same holds when a struct with a `WaitGroup` in it is copied, and when a slice of
+them grows. Go's documentation says that a `WaitGroup` must not be copied after its first use, and `go vet` reports such a
+copy.
+
+A comparison also differs: `==` on two used `WaitGroup`s, or on two structs that hold one, is false where Go compares the
+counts, also when both counts are zero.
+
+**Fix.** Fixed in the release after 1.26.12.1: a `WaitGroup` is Go's own code over Go's own fields. No conversion is needed;
+build against the new packages.
+
+**Workaround on 1.26.12.1.** Do not copy a `WaitGroup` that has been used: pass a pointer to it. Compare the fields you mean.
+<!-- 2026-12-23 (C5), linux/amd64, 906f4ea721 and the published 1.26.11.1 alike, beside go1.26.12: the struct copy's Done let
+     a.wg.Wait return within 300 ms, Go still waits. A WaitGroup held a reference to a state object, made at its first use.
+     Cured 2026-12-27 (R, issue 66; docs/phase4/DESIGN-waitgroup-reuse.md section 9): src/core/sync/waitgroup.cs is the
+     converter's output, and the twin is in waitgroup_impl.cs. Row WaitGroupValue. -->
 
 ## <a id="a-type-parameter-handed-to-a-function-that-asks-for-some-of-its-methods-does-not-build"></a>With go2cs 1.26.12.2 or earlier, a type parameter handed to a function that asks for some of its methods does not build {#a-type-parameter-handed-to-a-function-that-asks-for-some-of-its-methods-does-not-build}
 
