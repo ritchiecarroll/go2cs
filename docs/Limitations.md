@@ -935,7 +935,8 @@ The [validated modules](ValidatedModules.md) page lists the modules validated so
   ([Build tags for a module](ConvertingAModule.md#build-tags-for-a-module)). A file gated on the
   architecture alone has no such fallback, and the conversion names each stub it leaves
   (`warning GO2CS2012`). A program that calls such a stub while its packages initialize builds and stops at every start:
-  github.com/junegunn/fzf 0.76.0 does, on `windows/amd64`.
+  github.com/junegunn/fzf does, 0.76.0 on `windows/amd64` and 0.77.0 on `linux/amd64`, and has a
+  [workaround](KnownIssues.md#fzf-stops-at-every-start-or-at-a-name-outside-ascii).
   Where the same package already holds the answer in Go under another name, go2cs
   forwards the stub to it: zeebo/xxh3's `accumNEON` and `accumBlockNEON`, which its arm64 build calls for
   every input over 240 bytes, are forwarded to its own `accumScalar` and `accumBlockScalar`, so plain xxh3
