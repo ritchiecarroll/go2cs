@@ -1380,6 +1380,10 @@ So every untyped `nil` that converts to anything but a pointer is cast to its pa
 pointer slot keeps golib's visible `nil`. `unsafe.Pointer` is not a Go pointer type (`*T`), so it takes the cast as
 well, which is harmless: its C# type converts from `NilType` like the others.
 
+One pointer slot takes the cast too: a parameter that the callee takes by `ref` (`store[T any](p *T, x T)`), since the
+lambda reads the argument through `DerefOrNull()`, a method of the box that `NilType` does not have:
+`defer(ᴛ1 => store<nint>(ref ᴛ1.DerefOrNull(), 1), (ж<nint>)(nil), ref ᒐ)`. (Guarded by `GenericNilArguments`.)
+
 ```go
 go a.send("hello", nil)          // send(name string, payload []byte) (bool, error)
 go b.slots(nil, nil, nil, nil)   // value receiver: map, error, func, chan

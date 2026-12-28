@@ -2452,9 +2452,11 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 			// is the walk holding both the parameter's type and the argument's index; convExprList
 			// consumes it. runtime's `sigprocmask(_SIG_SETMASK, &sigset_all, nil)` is the shape.
 			if paramHasArg && callExprContext != nil && callExprContext.nilArrayTypes != nil &&
-				v.identIsUniverseNilExpr(callExpr.Args[i]) &&
-				v.nilArrayPtrValueForTarget(params.At(i).Type()) != "" {
-				callExprContext.nilArrayTypes[i] = params.At(i).Type()
+				v.identIsUniverseNilExpr(callExpr.Args[i]) {
+				// A generic callee's `*[2]T` is the type that this call gives it: T has no meaning here.
+				if nilType := v.nilArgumentType(callExpr, i, params.At(i).Type()); v.nilArrayPtrValueForTarget(nilType) != "" {
+					callExprContext.nilArrayTypes[i] = nilType
+				}
 			}
 
 			if paramHasArg {
@@ -2505,9 +2507,11 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 					// renders golib's `nil`, which infers ᴛ1 as NilType and converts at the call; any other
 					// renders the typeless `default`, from which C# infers nothing (x/crypto ssh's `go
 					// a.SendRequest("hello", false, nil)`). unsafe.Pointer is cast too; it converts from NilType.
+					// A *T slot that goes to a `ref` parameter is cast as well: the thunk reads it through DerefOrNull, a method
+					// of the box, which NilType does not have (`defer store(nil, 1)`, CS0411).
 					_, pointerParam := deferParamType.Underlying().(*types.Pointer)
 
-					if !context.renderParams || !pointerParam {
+					if !context.renderParams || !pointerParam || refLoweredPositions[i] {
 						if tv, ok := v.info.Types[callExpr.Args[i]]; ok && tv.IsNil() {
 							if callExprContext.castArgToType == nil {
 								callExprContext.castArgToType = make(map[int]string)
