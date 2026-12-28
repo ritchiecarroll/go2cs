@@ -457,6 +457,26 @@ error wrapped = fmt.Errorf("reading config: %w", bad);
 // errors.Is(wrapped, strconv.ErrSyntax) is true
 ```
 
+`errors.Is` asks for one certain error. To ask for a kind of error, and to read its fields, use `errors.AsType`, with the type as Go
+code would write it, `*strconv.NumError`:
+
+<!-- illustration: adapted, owed a real excerpt -->
+```csharp
+var (numError, isNumError) = errors.AsType<ж<strconv.NumError>>(wrapped);
+if (isNumError)
+{
+    Console.WriteLine($"{numError.Value.Func}: {numError.Value.Num}");   // Atoi: forty-two
+}
+```
+
+Do not use C#'s own `is` or `switch` for this. `bad is ж<strconv.NumError>` compiles, and is always false: when a pointer is
+stored in an `error`, C# sees the object that holds the pointer, and that object has a type of its own. An error that is
+wrapped in another one is not found by `is` either.
+
+<!-- 2026-12-28 (C5; COORD's order): run on linux-x64 with the published go.* packages 1.26.12.2, from an empty home: AsType true with
+     "Atoi: forty-two" for the wrapped error; `is` false for ж<strconv.NumError> as an error and as an object, whose type is
+     NumErrorжerror. A type that Go uses without a pointer, syscall.Errno, does answer to `is`; the advice holds for it all the same. -->
+
 Compare an error with `nil`. To produce a nil error from C#, write `null` (or `default`), and make a Go error with
 `errors.New`:
 
