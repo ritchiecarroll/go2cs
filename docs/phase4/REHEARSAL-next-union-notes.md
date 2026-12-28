@@ -282,3 +282,4 @@ Each ends with exit 0 and converts all its packages, with both. Versions: client
 - P2 d5b685500e (J536 branch): isCommittedPointee 2.2 s -> 0.8 s; measure caddy with it.
 - MERGE MESSAGES of the real union (COORD 17:31): "Fixes #234" with C3's J530, "Fixes #222" with J525, "Fixes #237" with P4 f0ba503380, "Fixes #236" with C2 8dd97b2f28, where the lane's own commit does not say it. In the rehearsal the next merge message carries what is missing.
 - C3's 70,423 random checks of places and pointers at bd501a8382: 1,909 and 879 better than 1.26.12.2, 22 from right to wrong; P6 has them (COORD 17:31). MUST FIX, with P6's rule of places.
+- Group 19: every one of its new and changed rows equals Go, run singly (the last six at b75d86d759). GenTests 1,368.
