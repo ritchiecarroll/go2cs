@@ -2587,7 +2587,7 @@ that .NET leaves the caller alone, but the call of a method goes through a one-l
 **Workaround.** Write `//go:noinline` on the line above the function, and give a func literal that logs a name of its own. Go accepts the comment, and
 .NET then keeps the function too.
 <!-- 2026-12-28 (C2, J542), found by github.com/rs/zerolog v1.35.1's own tests. A program with 19 functions of one to twelve statements, each called 20,000
-     times, linux/amd64, Release: with 1.26.12.2, 19,500 of the 20,000 lines of eleven functions and of two literals named the caller; the
+     times, linux/amd64, Release: with 1.26.12.2, 19,500 of the 20,000 lines of twelve functions and of a func literal named the caller; the
      function with //go:noinline was right each time; loops, a switch, a defer, a guard before Printf and Output(1) were right. The same functions beside
      five more in one program: three were wrong, so the choice is .NET's. A second program: slog's method is wrong, slog.Warn, Output(2) in a helper and
      runtime.Caller(1) and (2) in helpers are right. Debug equal. 1.26.11.1: package log's own functions and a call through an interface too. -->
@@ -11531,3 +11531,27 @@ Or convert the program with 1.26.12.1.
      and a named int as T stops with the published 1.26.12.2 and equals Go with 1.26.12.1; the constraint of another interface gives CS0314 with 1.26.12.2
      and equals Go with 1.26.12.1; the three ways round equal Go with both. New in 5bae8b19e4: shapeWitness.go, siblingHolding, counts P as a type
      parameter that holds T. -->
+
+## <a id="delete-with-a-constant-key-of-an-unsigned-type-does-not-build"></a>With go2cs 1.26.12.2 or earlier, `delete` with a constant key of an unsigned type does not build
+
+**Symptom.** The converted project fails with `CS0411`, "the type arguments for method 'builtin.delete' cannot be inferred from the usage", where the key is
+written as a number or a character and the map's key type is unsigned, or a type of your own over an unsigned one:
+
+```go
+m := map[uint64]string{1: "a"}
+delete(m, 1)
+
+b := map[byte]bool{'a': true}
+delete(b, 'a')
+```
+
+Reading and storing with such a key, `m[1]`, builds. So does `delete` where the key type is signed, a float or a string.
+
+**Cause.** C# works out the key's type from the map and from the constant, and does not take an `int` for an unsigned type there.
+
+**Fix.** Convert the program with a go2cs after 1.26.12.2.
+
+**Workaround.** Write the conversion, `delete(m, uint64(1))`, or give the constant a name: `const first = 1` and `delete(m, first)`.
+<!-- 2026-12-28 (C2), found by the tests of github.com/redis/go-redis/v9 v9.24.1 (internal/pool). A program of 60 deletes, linux/amd64: with 1.26.12.2 and
+     1.26.11.1 the literal keys of uint64, byte, uintptr and a defined uint8 fail, and an expression of literals; the others build. The workarounds equal
+     go1.26.12 with both releases. The cure: src/go2cs/constSlotKind.go, unsignedConstDeleteKey. Guard: behavioral row MapDeleteConstantKey. -->
