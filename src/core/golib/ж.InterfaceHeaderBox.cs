@@ -114,9 +114,6 @@ internal sealed class InterfaceHeaderBox<TDst> : HeaderViewBox<TDst>, IInterface
     internal static bool AppliesTo(Type face) =>
         Applies && (face == typeof(object) ? s_itab is null : face.IsInterface && !s_typeIsNumber);
 
-    [DynamicDependency("FromInterfaceWord", "go.unsafe_package.Pointer", "go.unsafe")]
-    [UnconditionalSuppressMessage("Trimming", "IL2075",
-        Justification = "The word type is unsafe.Pointer, whose FromInterfaceWord the DynamicDependency on this constructor keeps.")]
     [UnconditionalSuppressMessage("Trimming", "IL2090",
         Justification = "The header struct is referenced by the converted code that reinterprets to it.")]
     static InterfaceHeaderBox()
@@ -183,12 +180,10 @@ internal sealed class InterfaceHeaderBox<TDst> : HeaderViewBox<TDst>, IInterface
         }
         else
         {
-            MethodInfo? fromBox = word.GetMethod("FromInterfaceWord", BindingFlags.Public | BindingFlags.Static, [typeof(object)]);
-
-            if (fromBox is null || !word.IsAssignableFrom(fromBox.ReturnType))
+            if (WordFactoryOf(word) is not { } toWord)
                 return;
 
-            s_toWord = source => fromBox.Invoke(null, [source]);
+            s_toWord = toWord;
         }
 
         s_typeField = words[0];
@@ -285,7 +280,7 @@ internal sealed class InterfaceHeaderBox<TDst> : HeaderViewBox<TDst>, IInterface
     {
         object boxed = m_value!;
 
-        if (Commit(TypeWordOf(s_typeField!.GetValue(boxed)), DataWordOf(s_dataField!.GetValue(boxed))) is { } reason)
+        if (Commit(TypeWordOf(s_typeField!.GetValue(boxed)), DataWordOf(s_dataField!.GetValue(boxed), s_toWord!, s_toDataField)) is { } reason)
             throw Refusal(reason);
 
         Release();
@@ -330,7 +325,7 @@ internal sealed class InterfaceHeaderBox<TDst> : HeaderViewBox<TDst>, IInterface
         }
 
         object? typeWord = TypeWordOf(typeField);
-        dataWord = DataWordOf(dataWord);
+        dataWord = DataWordOf(dataWord, s_toWord!, s_toDataField);
         bool again = (dataStored && m_dataStored || typeStored && m_typeStored) && m_held && !IsNilWord(typeWord) && !IsNilWord(dataWord);
         m_typeStored |= typeStored;
         m_dataStored |= dataStored;
@@ -433,24 +428,6 @@ internal sealed class InterfaceHeaderBox<TDst> : HeaderViewBox<TDst>, IInterface
             return GoReflect.NewPointerBox(s_itab, itab);
         }, word);
     }
-
-    // The Data field of a word's box: an unsafe.Pointer, or a pointer to the field's type.
-    private static object? DataFieldOf(object? source)
-    {
-        if (s_toDataField is null)
-            return s_toWord!(source);
-
-        if (source is null or INilPointer { IsNilPointer: true } or InterfaceWordCopy { Number: 0 })
-            return null;
-
-        object field = s_toDataField(source is InterfaceWordCopy copy ? copy.Box : source)!;
-        s_typedDataWords.AddOrUpdate(field, source);
-        return field;
-    }
-
-    // The Data word of a header's second field: the field itself, or the word that the pointer in it was made from.
-    private static object? DataWordOf(object? field) =>
-        s_toDataField is null ? field : s_toWord!(field is not null && s_typedDataWords.TryGetValue(field, out object? source) ? source : field);
 
     // Writes the value the two words name to the interface variable, or answers why they name none.
     private string? Commit(object? typeWord, object? dataWord)
@@ -674,12 +651,12 @@ internal sealed class InterfaceHeaderBox<TDst> : HeaderViewBox<TDst>, IInterface
             (object descriptor, object? dataBox) = InterfaceHeaders.WordSourcesOf(value, typeof(TDst), m_face);
 
             s_typeField!.SetValue(boxed, TypeFieldOf(descriptor));
-            s_dataField!.SetValue(boxed, DataFieldOf(dataBox));
+            s_dataField!.SetValue(boxed, DataFieldOf(dataBox, s_toWord!, s_toDataField));
         }
         else
         {
             s_typeField!.SetValue(boxed, TypeFieldOf(null));
-            s_dataField!.SetValue(boxed, DataFieldOf(null));
+            s_dataField!.SetValue(boxed, DataFieldOf(null, s_toWord!, s_toDataField));
         }
 
         m_value = (TDst)boxed;

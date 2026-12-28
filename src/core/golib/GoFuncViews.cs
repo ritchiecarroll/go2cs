@@ -69,6 +69,15 @@ internal static class GoFuncViews
         return view;
     }
 
+    [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "The members named are the fields of a System.ValueTuple, which the attributes below keep.")]
+    [UnconditionalSuppressMessage("Trimming", "IL2072", Justification = "A System.ValueTuple is a struct, made without a constructor.")]
+    [UnconditionalSuppressMessage("Trimming", "IL2075", Justification = "The fields are those of a System.ValueTuple, which the attributes below keep.")]
+    [DynamicDependency(DynamicallyAccessedMemberTypes.PublicFields, typeof(ValueTuple<,>))]
+    [DynamicDependency(DynamicallyAccessedMemberTypes.PublicFields, typeof(ValueTuple<,,>))]
+    [DynamicDependency(DynamicallyAccessedMemberTypes.PublicFields, typeof(ValueTuple<,,,>))]
+    [DynamicDependency(DynamicallyAccessedMemberTypes.PublicFields, typeof(ValueTuple<,,,,>))]
+    [DynamicDependency(DynamicallyAccessedMemberTypes.PublicFields, typeof(ValueTuple<,,,,,>))]
+    [DynamicDependency(DynamicallyAccessedMemberTypes.PublicFields, typeof(ValueTuple<,,,,,,>))]
     private static Func<Delegate, Delegate> FactoryOf(Type from, Type to)
     {
         MethodInfo call = GoReflect.DelegateInvoke(from)!;
@@ -107,19 +116,31 @@ internal static class GoFuncViews
 
         Expression body = Expression.Invoke(Expression.Convert(held, from), passed);
 
-        if (calledResults.Length == 1)
+        // The call is never the last thing done, so the JIT makes no tail call of it: runtime.Caller settles the line of the call to this
+        // func by the frame that stands inside it, which a tail call would replace by one of the other type.
+        if (calledResults.Length == 0)
         {
-            body = Converted(body, results[0]) ?? throw Mismatch(from, to, results[0], calledResults[0]);
+            ParameterExpression done = Expression.Variable(typeof(bool));
+            body = Expression.Block(typeof(void), [done], body, Expression.Assign(done, Expression.Constant(true)));
         }
-        else if (calledResults.Length > 1)
+        else if (calledResults.Length == 1)
+        {
+            ParameterExpression result = Expression.Variable(call.ReturnType);
+            body = Expression.Block([result], Expression.Assign(result, body), Converted(result, results[0]) ?? throw Mismatch(from, to, results[0], calledResults[0]));
+        }
+        else
         {
             ParameterExpression all = Expression.Variable(call.ReturnType);
-            Expression[] each = new Expression[results.Length];
+            MemberBinding[] each = new MemberBinding[results.Length];
 
             for (int i = 0; i < results.Length; i++)
-                each[i] = Converted(Expression.Field(all, $"Item{i + 1}"), results[i]) ?? throw Mismatch(from, to, results[i], calledResults[i]);
+            {
+                Expression result = Converted(Expression.Field(all, $"Item{i + 1}"), results[i]) ?? throw Mismatch(from, to, results[i], calledResults[i]);
+                each[i] = Expression.Bind(made.ReturnType.GetField($"Item{i + 1}")!, result);
+            }
 
-            body = Expression.Block([all], Expression.Assign(all, body), Expression.New(made.ReturnType.GetConstructor(results)!, each));
+            // The tuple is filled field by field: Native AOT keeps no constructor of it for reflection.
+            body = Expression.Block([all], Expression.Assign(all, body), Expression.MemberInit(Expression.New(made.ReturnType), each));
         }
 
         return Expression.Lambda<Func<Delegate, Delegate>>(Expression.Convert(Expression.Lambda(to, body, arguments), typeof(Delegate)), held).Compile();
@@ -229,6 +250,7 @@ internal static class GoFuncViews
     }
 
     // The same bytes as a value without references. Where code can be compiled at run time, Unsafe.BitCast does it.
+    [UnconditionalSuppressMessage("Trimming", "IL2067", Justification = "A Go value type: no constructor is run.")]
     private static object BitsAs(object value, Type to)
     {
         object made = RuntimeHelpers.GetUninitializedObject(to);
@@ -248,6 +270,7 @@ internal static class GoFuncViews
     }
 
     // Two types over one, `type name string` and a string: out of the fields of the one, into the fields of the other.
+    [UnconditionalSuppressMessage("Trimming", "IL2067", Justification = "A Go value type: no constructor is run.")]
     [UnconditionalSuppressMessage("Trimming", "IL2070", Justification = "The fields are those of a type SoleField has read.")]
     private static object? WrappedAs(object? value, Type to)
     {

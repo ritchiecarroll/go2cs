@@ -1586,6 +1586,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckFuncPointerNamedConversion() => CheckTarget("FuncPointerNamedConversion");
 
     [TestMethod]
+    public void CheckFuncReadAsOtherFunc() => CheckTarget("FuncReadAsOtherFunc");
+
+    [TestMethod]
     public void CheckFuncResultShapes() => CheckTarget("FuncResultShapes");
 
     [TestMethod]
@@ -2454,6 +2457,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckMapMutateDuringRange() => CheckTarget("MapMutateDuringRange");
+
+    [TestMethod]
+    public void CheckMapTypeHashFunc() => CheckTarget("MapTypeHashFunc");
 
     [TestMethod]
     public void CheckMappedCopyOverTwoGB() => CheckTarget("MappedCopyOverTwoGB");
@@ -4938,6 +4944,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckTypedPointerCastDeref() => CheckTarget("TypedPointerCastDeref");
+
+    [TestMethod]
+    public void CheckTypedSliceHeaders() => CheckTarget("TypedSliceHeaders");
 
     [TestMethod]
     public void CheckUdpLoopbackRoundTrip() => CheckTarget("UdpLoopbackRoundTrip");

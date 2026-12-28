@@ -15,7 +15,35 @@ namespace go.golib;
 internal static class InterfaceHeaderBox
 {
     // What the pointer in a header's typed Data field was made from (InterfaceHeaders.WordSourcesOf). It lives as long as the pointer.
-    internal static readonly System.Runtime.CompilerServices.ConditionalWeakTable<object, object> s_typedDataWords = new();
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<object, object> s_typedDataWords = new();
+
+    /// <summary>What makes an <c>unsafe.Pointer</c>, the type <paramref name="word"/>, of an interface's word; null for another type.</summary>
+    [System.Diagnostics.CodeAnalysis.DynamicDependency("FromInterfaceWord", "go.unsafe_package.Pointer", "go.unsafe")]
+    [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("Trimming", "IL2070",
+        Justification = "The word type is unsafe.Pointer, whose FromInterfaceWord the DynamicDependency on this method keeps.")]
+    internal static Func<object?, object?>? WordFactoryOf(Type word)
+    {
+        MethodInfo? fromBox = word.GetMethod("FromInterfaceWord", BindingFlags.Public | BindingFlags.Static, [typeof(object)]);
+        return fromBox is null || !word.IsAssignableFrom(fromBox.ReturnType) ? null : source => fromBox.Invoke(null, [source]);
+    }
+
+    /// <summary>The Data field for a word's box: an <c>unsafe.Pointer</c>, or by <paramref name="toDataField"/> a pointer to the field's type.</summary>
+    internal static object? DataFieldOf(object? source, Func<object?, object?> toWord, Func<object?, object?>? toDataField)
+    {
+        if (toDataField is null)
+            return toWord(source);
+
+        if (source is null or INilPointer { IsNilPointer: true } or InterfaceWordCopy { Number: 0 })
+            return null;
+
+        object field = toDataField(source is InterfaceWordCopy copy ? copy.Box : source)!;
+        s_typedDataWords.AddOrUpdate(field, source);
+        return field;
+    }
+
+    /// <summary>The Data word of a header's second field: the field itself, or the word that the pointer in it was made from.</summary>
+    internal static object? DataWordOf(object? field, Func<object?, object?> toWord, Func<object?, object?>? toDataField) =>
+        toDataField is null ? field : toWord(field is not null && s_typedDataWords.TryGetValue(field, out object? source) ? source : field);
 
     // The struct S of a ж<S> field that is Go's *itab as reflect2 declares it: exactly two unsafe.Pointer fields.
     internal static Type? ItabOf(Type field)
