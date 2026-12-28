@@ -140,6 +140,19 @@ public class AddressOfRvalueRootingTests
         Assert.IsTrue(ArrayRvalueEscapes(), "the storage of the array that heap boxed is held by the frame of its caller");
     }
 
+    // What Ꮡ does where the platform passes the value by the address of the caller's copy, on every platform.
+    [TestMethod]
+    public void BoxingByReferenceClearsTheCallersCopy()
+    {
+        Holder value = new(NewKey(), 7);
+        ж<Holder> box = BoxAndClear(ref value);
+
+        Assert.AreEqual(1L, box.ValueSlot.p!.Value);
+        Assert.AreEqual((nint)7, box.ValueSlot.n);
+        Assert.IsNull(value.p);
+        Assert.AreEqual((nint)0, value.n);
+    }
+
     private static Type[] LocalTypes(string frame) =>
         typeof(AddressOfRvalueRootingTests).GetMethod(frame, BindingFlags.NonPublic | BindingFlags.Static)!
             .GetMethodBody()!.LocalVariables.Select(local => local.LocalType).ToArray();

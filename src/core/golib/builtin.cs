@@ -2656,13 +2656,13 @@ public static partial class builtin
     /// method was not inlined the JIT reported that local live for the caller's whole frame, keeping every
     /// reference the value held alive after the box dropped it (the dump of crypto/internal/fips140cache's hung
     /// TestCache showed one at [rsp+0x288]). The parameter is cleared for the case where this method IS inlined:
-    /// it is then a slot of the caller's frame, and the box constructor below takes it <c>in</c>. Guarded by
-    /// GolibTests' AddressOfRvalueRootingTests; heap carries the same rule for the same reason.
+    /// it is then a slot of the caller's frame. Where the caller's copy is passed by its address (Windows), the JIT drops that
+    /// clearing, so BoxAndClear does both. Guarded by AddressOfRvalueRootingTests; heap has the same rule for the same reason.
     /// </remarks>
     public static ж<T> Ꮡ<T>(T target)
     {
-        // a consumer type's box carries the field-view slot (ж.Views.cs)
-        ж<T> box = BoxShape<T>.Slotted ? new SlottedStandardBox<T>(target) : new StandardBox<T>(target);
+        if (BoxShape<T>.PassedByReference) return BoxAndClear(ref target);
+        ж<T> box = BoxShape<T>.Slotted ? new SlottedStandardBox<T>(target) : new StandardBox<T>(target); // Slotted: a field-view slot (ж.Views.cs)
 
         // The box holds the value now; drop the parameter's own copy (see remarks).
         target = default!;
@@ -3252,7 +3252,7 @@ public static partial class builtin
     /// </remarks>
     public static ref T heap<T>(T target, out ж<T> pointer)
     {
-        pointer = Ꮡ(target);
+        pointer = BoxShape<T>.PassedByReference ? BoxAndClear(ref target) : Ꮡ(target);
         // The box holds the value now; drop the parameter's own copy, which an inlined call leaves in the caller's
         // frame as an address-taken slot (see remarks).
         target = default!;

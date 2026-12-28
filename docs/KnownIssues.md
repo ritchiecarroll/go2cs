@@ -2150,7 +2150,7 @@ Tracked in [#188](https://github.com/ritchiecarroll/go2cs/issues/188).
 Go's collector can take an object as soon as the running function stops using it. .NET can keep a reference alive in
 a function's frame until the function returns. A test that drops its last reference to an object, runs `runtime.GC()`
 and then waits for the object's finalizer, or counts what a cache still holds, can then wait until its deadline or
-count one object too many. Two cases are known.
+count one object too many. Three cases are known.
 
 **A converted test function keeps its variables alive.** The test assembly go2cs writes for a package's tests is
 compiled without optimization, so that lines read from test code match Go (see the section above), and a function
@@ -2167,6 +2167,15 @@ than one result can keep its pointer results alive in the caller's frame until t
 the caller discards them. This was seen with three results on Linux and Windows, as from
 `func (s *Store) Get(key string) (any, bool, error)`, and with two results, such as `(*Thing, error)`, on Windows. In Go code you control, move the call into a small helper function that returns only what the caller needs: the
 results then live in the helper's frame, which ends when the helper returns.
+
+**A function that slices an array of an object keeps the object.** In the release after 1.26.12.2 a slice of an array field keeps the
+object around it, as in Go ([why](#with-go2cs-126122-or-earlier-a-finalizer-can-run-while-a-slice-of-its-objects-array-is-in-use)). .NET can keep that slice alive in the frame of the
+function that made it, `copy(x.buf[:], "abc")`, and with it the object `x`, until the function returns. The same holds for the function that writes the composite
+literal, `x := &rec{id: 1}` with an array in `rec`. So a finalizer or a cleanup of `x` runs after that function and not within it, and a `weak.Pointer`
+to `x` is nil after it. Move the use of the object into a helper function here too.
+<!-- 2026-12-28 (C3, J512). Run on linux-x64, optimized code (DOTNET_TieredCompilation=0): 63 small functions that make, use and drop an object
+     and collect in the same function, with and without the tie of ArrayOwners.cs; the helper equals Go in every mode. new(T), new([N]T) and an
+     escaping variable leave nothing in the frame (AddressOfRvalueRootingTests). -->
 
 ## <a id="inside-a-range-over-func-loop-kept-as-a-foreach-runtimecaller-names-the-enclosing-function"></a>Inside a range-over-func loop kept as a `foreach`, `runtime.Caller` names the enclosing function {#inside-a-range-over-func-loop-kept-as-a-foreach-runtimecaller-names-the-enclosing-function}
 <!-- 2026-11-30 (P4): COORD inbox/P4 20261130T081124Z, from P4's pre-freeze inventory (COORD inbox

@@ -96,12 +96,19 @@ internal sealed class ViewTable
 {
 }
 
-/// <summary>Per-T shape decision: does a fresh standard box of T carry the view slot?</summary>
+/// <summary>Per-T shape decisions: does a fresh standard box of T carry the view slot, and how does the box get its value?</summary>
 [EditorBrowsable(EditorBrowsableState.Never)] public static class BoxShape<T>
 {
     // volatile: the lazy flip races benignly with minting; a box minted before the flip simply
     // has no slot and uses the weak table.
     public static volatile bool Slotted = typeof(T).IsDefined(typeof(GoBoxViewsAttribute), inherit: false);
+
+    // Whether the argument is a copy in the CALLER's frame that is handed over by its address: a struct of more than 8 bytes on Windows
+    // x64, and of more than 16 on ARM64 (from 8 on is asked there too, which costs a call and no more). System V x64 passes one in
+    // registers, or on the stack below the frame. It matters for a struct that holds a reference: the JIT keeps the caller's copy
+    // live for the whole of that method, so what it references is kept until the method returns.
+    internal static readonly bool PassedByReference = typeof(T).IsValueType && RuntimeHelpers.IsReferenceOrContainsReferences<T>() && Unsafe.SizeOf<T>() > sizeof(long) &&
+        (OperatingSystem.IsWindows() || System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture != System.Runtime.InteropServices.Architecture.X64);
 }
 
 /// <summary>A standard box that carries the view slot (a consumer type's box).</summary>
