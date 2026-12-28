@@ -82,6 +82,11 @@ func main() {
 	case past >> 17:
 		fmt.Println("w24", u1)
 	}
+	// A count of 32 or more into a defined uint32, where C# takes it modulo 32.
+	const less = 300
+	var u4 M = less >> 40
+	u5 := M(7)
+	fmt.Println("w25", u4, u5+less>>33, u5 > less>>36, []M{less >> 32, past >> 40}, M(less>>63))
 	// CONTROLS -- C# computes these as Go does.
 	var b int64 = 300 >> 40
 	var c uint = 300 >> 40
@@ -105,5 +110,7 @@ func main() {
 	var r2 uint = past >> 9
 	var r3 uint32 = sm >> 3
 	var r4 uint32 = past / 512
-	fmt.Println("k5", r1, r2, r3, r4)
+	var r5 M = less >> 3
+	var r6 N = less >> 40
+	fmt.Println("k5", r1, r2, r3, r4, r5, r6, uint32(less>>40), M(less)>>40)
 }
