@@ -163,8 +163,8 @@ internal static void compactify⁔<EI, E>(/*this*/ ref dataTable<EI, E> d)
     d.present = new slice<uint8>((size + 7) / 8);
     d.dense = new slice<E>(size);
     foreach (var (id, data) in d.sparse) {
-        assign(ref d.dense[(nint)(builtin.ConvertToUInt64<EI>(id))], data);
-        d.present[(nint)(builtin.ConvertToUInt64<EI>(id / builtin.ConvertToType<EI>(8)))] |= (uint8)((uint8)((uint8)1 << (int)(builtin.ConvertToUInt64<EI>((id % builtin.ConvertToType<EI>(8))))));
+        assign(ref d.dense[global::go.golib.SliceBound.Index(id)], data);
+        d.present[global::go.golib.SliceBound.Index(id / builtin.ConvertToType<EI>(8))] |= (uint8)((uint8)((uint8)1 << (int)(builtin.ConvertToUInt64<EI>((id % builtin.ConvertToType<EI>(8))))));
     }
     d.sparse = default;
 }
@@ -178,8 +178,8 @@ internal static (E, bool) get⁔<EI, E>(/*this*/ ref dataTable<EI, E> d, EI id)
         return (@new<E>().ValueSlot, true);
     }
     if (builtin.ConvertToUInt64<EI>(id) < (uint64)len(d.dense)) {
-        if ((uint8)(d.present[(nint)(builtin.ConvertToUInt64<EI>(id / builtin.ConvertToType<EI>(8)))] & ((uint8)((uint8)1 << (int)(builtin.ConvertToUInt64<EI>((id % builtin.ConvertToType<EI>(8))))))) != 0) {
-            return (d.dense[(nint)(builtin.ConvertToUInt64<EI>(id))].ΔCopy(), true);
+        if ((uint8)(d.present[global::go.golib.SliceBound.Index(id / builtin.ConvertToType<EI>(8))] & ((uint8)((uint8)1 << (int)(builtin.ConvertToUInt64<EI>((id % builtin.ConvertToType<EI>(8))))))) != 0) {
+            return (d.dense[global::go.golib.SliceBound.Index(id)].ΔCopy(), true);
         }
     } else if (d.sparse != nil) {
         var (data, ok) = d.sparse[id, ꟷ].ΔCopy(); if (ok) {
