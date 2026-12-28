@@ -210,18 +210,19 @@ func TestGoCommandForAUserWithoutGo(t *testing.T) {
 func TestModuleWhosePackageIsForAnotherReleaseTakesOneLine(t *testing.T) {
 	const id = "nugetgo.example.test.shape"
 
+	mod := thirdPartyModule{path: modShape.path, version: "v1.300.0"}
 	fixture := newNuGetMapFixture(t)
 	older := func(release string) []byte {
-		return buildNupkg(t, map[string]string{sourcemeta.EntryPath: selfDescription(t, modShape.path, modShape.version, release, nil)})
+		return buildNupkg(t, map[string]string{sourcemeta.EntryPath: selfDescription(t, mod.path, mod.version, release, nil)})
 	}
 
-	fixture.publish(id, map[string][]byte{"1.0.0": older("1.24.13.5"), "1.0.0.1": older("1.24.13.7")})
+	fixture.publish(id, map[string][]byte{"1.300.0": older("1.24.13.5"), "1.300.0.1": older("1.24.13.7")})
 
 	report := func(debug bool) string {
 		t.Helper()
 
-		decisions := []nugetMapDecision{{module: modShape.path, version: modShape.version, mapped: true, nugetID: id, status: "community", layer: nugetMapRegistryURL}}
-		applied, warnings, err := substituteNuGetMappings(decisions, map[string]thirdPartyModule{modShape.path: modShape}, t.TempDir(), false, debug)
+		decisions := []nugetMapDecision{{module: mod.path, version: mod.version, mapped: true, nugetID: id, status: "community", layer: nugetMapRegistryURL}}
+		applied, warnings, err := substituteNuGetMappings(decisions, map[string]thirdPartyModule{mod.path: mod}, t.TempDir(), false, debug)
 
 		if err != nil || len(applied) != 0 {
 			t.Fatalf("applied %v, %v", applied, err)
@@ -230,19 +231,19 @@ func TestModuleWhosePackageIsForAnotherReleaseTakesOneLine(t *testing.T) {
 		return formatNuGetMapReport(decisions, warnings, nugetMapSourceList(nugetMapOptions{}))
 	}
 
-	want := "  " + modShape.path + "@" + modShape.version + "  ->  converted from its source: its newest package is for go2cs 1.24.13.7, not for this one\n"
+	want := "  " + mod.path + "@" + mod.version + "  ->  converted from its source: its newest package is for go2cs 1.24.13.7, not for this one\n"
 
-	if text := report(false); !strings.HasSuffix(text, want) || strings.Count(text, modShape.path) != 1 || strings.Contains(text, "WARNING") {
+	if text := report(false); !strings.HasSuffix(text, want) || strings.Count(text, mod.path) != 1 || strings.Contains(text, "WARNING") {
 		t.Errorf("one line, and no warning:\n%s", text)
 	}
 
-	if text := report(true); !strings.Contains(text, id+"@1.0.0.1 was built for go2cs 1.24.13.7") || !strings.Contains(text, id+"@1.0.0 was built for go2cs 1.24.13.5") {
+	if text := report(true); !strings.Contains(text, id+"@1.300.0.1 was built for go2cs 1.24.13.7") || !strings.Contains(text, id+"@1.300.0 was built for go2cs 1.24.13.5") {
 		t.Errorf("-debug says all:\n%s", text)
 	}
 
 	// Another reason among them is said in full, as a warning.
 	another := newNuGetMapFixture(t)
-	another.publish(id, map[string][]byte{"1.0.0": older("1.24.13.5"), "1.0.0.1": buildNupkg(t, map[string]string{"lib/net10.0/x.dll": "MZ"})})
+	another.publish(id, map[string][]byte{"1.300.0": older("1.24.13.5"), "1.300.0.1": buildNupkg(t, map[string]string{"lib/net10.0/x.dll": "MZ"})})
 
 	if text := report(false); !strings.Contains(text, "WARNING") || !strings.Contains(text, sourcemeta.EntryPath) {
 		t.Errorf("a package that does not describe itself:\n%s", text)
