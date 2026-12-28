@@ -472,6 +472,15 @@ COORD rules sections 1-3 green before this step. The owner works this step from 
    the dll it built carried the same version and copyright attributes as the packed one, which is what lets a rebuild
    from the repository reproduce the package's assembly attributes.
 
+   **The links, last of all (COORD, 2026-12-28).** When the tags stand and before the owner starts the sheet, open every link of
+   every page once, from a machine with the open internet and without credentials:
+   ```
+   pwsh -NoProfile -File src/tools/nugetgo/Invoke-NugetgoLinkCheck.ps1 -Ref 'origin/claude/<the wave's kit refs>-*'
+   ```
+   It reads the pages of `conversion/` and the README inside each release package, names each dead link with its pages, and
+   exits 1 when there is one. A file that a page names on `master`, such as a disclosure file, has to be there by then: a published
+   page cannot be corrected.
+
 ## 5. The registry row (owner, through the nugetgo repository's CI)
 
 A module whose row exists needs no new row for a rebuild or a later version: the row names the package ID, not a
