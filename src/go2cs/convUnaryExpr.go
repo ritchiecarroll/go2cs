@@ -134,6 +134,15 @@ func (v *Visitor) boxAccessorType(typeName, receiver string, owner types.Type) s
 			return "@" + typeName
 		}
 
+		// A type with no name, or of a package this file does not import, is spelled from its namespace
+		// (`example.com.lib_package.Vᴛ1`), and a variable or func `example` hides that: in an expression C# binds the variable
+		// (CS0841, CS1061). An import's alias needs no such care, a variable of its name is renamed.
+		goName := strings.TrimPrefix(qualifier, "@")
+
+		if strings.Contains(typeName, PackageSuffix+".") && (v.funcScopeVarNames.Contains(goName) || v.pkg != nil && v.pkg.Scope().Lookup(goName) != nil) {
+			return "global::" + RootNamespace + "." + typeName
+		}
+
 		return typeName
 	}
 
