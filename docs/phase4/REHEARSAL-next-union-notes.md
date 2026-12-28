@@ -1,6 +1,6 @@
 # Notes of the rehearsal of the union after 1.26.12.2
 
-Branch claude/c1-next-union-rehearsal, tip 27debb9eba. In merge order: which seats meet, where, what is right. Kept by C1; the real union is COORD's.
+Branch claude/c1-next-union-rehearsal, tip e33e38ccbf. In merge order: which seats meet, where, what is right. Kept by C1; the real union is COORD's.
 
 # THE REAL UNION MAY NOT GO WITHOUT (as of 28 Dec 09:38)
 | in the union | what is wrong | cure |
@@ -11,6 +11,21 @@ Branch claude/c1-next-union-rehearsal, tip 27debb9eba. In merge order: which sea
 | C4 810da56eee (141) | two rare forms fail later than the old refusal, loud | C4, commit on top |
 | P6 abf3d9eda8 (100, 120) | &o == &o.Rows[0].A is false for a struct in an array in a struct, silent | P6, on the newest tip |
 | 155 in P2 2c7e93ebc2/35a7529ae6 | needs J524 (weak pointers) | J524 |
+
+# REAL MODULES, one run each, linux x64, a box with other work: read the times as "not slower", not as a speed
+| module | packages | union 4f5a66b5e1, all / slowest package | 1.26.12.2, all / slowest package | functions with no body (GO2CS2012), union / 1.26.12.2 | structs kept from the inline layout (GO2CS2009), union / 1.26.12.2 |
+|---|---|---|---|---|---|
+| bsoncodec | 7/7 | 10 s / 2.37 s go.mongodb.org/mongo-driver/bson/bsoncodec | 18 s / 4.55 s go.mongodb.org/mongo-driver/bson/bsoncodec | 0 / 0 | 0 / 0 |
+| golangset | 9/9 | 13 s / 2.86 s go.mongodb.org/mongo-driver/bson | 24 s / 5.95 s go.mongodb.org/mongo-driver/bson | 0 / 0 | 0 / 0 |
+| gin | 102/102 | 203 s / 14.1 s github.com/ugorji/go/codec | 295 s / 19.8 s github.com/quic-go/quic-go | 1 / 3 | 1 / 31 |
+| zap | 11/11 | 17 s / 4 s go.uber.org/zap | 28 s / 6.66 s go.uber.org/zap | 0 / 0 | 0 / 0 |
+| cobra | 3/3 | 5 s / 1.61 s github.com/spf13/cobra | 8 s / 2.56 s github.com/spf13/cobra | 0 / 0 | 0 / 0 |
+| gjson | 4/4 | 5 s / 1.23 s github.com/tidwall/gjson | 7 s / 2.12 s github.com/tidwall/gjson | 0 / 0 | 0 / 0 |
+| testify | 6/6 | 11 s / 2.5 s github.com/stretchr/testify/assert | 16 s / 3.54 s github.com/stretchr/testify/assert | 0 / 0 | 0 / 0 |
+| clientgo | 129/129 | 308 s / 8.92 s k8s.io/api/core/v1 | 527 s / 16 s k8s.io/api/core/v1 | 2 / 2 | 0 / 0 |
+| caddy | 120/120 | 283 s / 19.2 s github.com/quic-go/quic-go | 244 s / 13.3 s github.com/quic-go/quic-go | 1 / 5 | 1 / 31 |
+
+Each ends with exit 0 and converts all its packages, with both. Versions: client-go v0.36.0 (v0.38 wants Go 1.27), the others the newest on 28 Dec. The limit was 600 s for a module.
 
 - P2 805e38a3b1, KnownIssues an-anonymous-struct-or-interface-over-a-type-parameter-is-refused: both sides wrote the workaround (master: J451's call). Kept both sentences. TO TEST: does P2's cure also cure J451's call?
 - C3 8ffdd23b99, fba34847ee, 63c33c30fa: the cured entries got a NEW anchor (with-go2cs-126122-or-earlier-...). Master had added "Tracked in #183/#181/#182" to the old ones, so git leaves the open entry AND adds the cured one. Delete the old, carry the line over. The old anchors are gone: links to them break.
@@ -152,3 +167,4 @@ Branch claude/c1-next-union-rehearsal, tip 27debb9eba. In merge order: which sea
 ## Group 17
 - P5 5677e0d054 (J517): Windows rows with -platforms windows/amd64. WindowsSyscallFloatReturn with 76: the other values first, each address in the argument list, KeepAlive after the call. UintptrEscapesArguments: inline layout.
 - P5 891ec4b011 (J518) cures again what J473 (P5 8ee6cb3a3f) cured. ж.StandardBox.cs ValueSlot: pinnable slot first, then the nil pointer through nilPointerSlot(). ж.cs and the two tests: ours. KnownIssues: only J518's entry (#219), the link "the next entry" to J473's goes to it, guard NilPointerPanic slots.go named there.
+- C2 53587363d0 (44, 51): citations only (six documents); its two entries go to the older section. Rows ConstantFidelity, MakeSlicePanicRange, MapIndexShiftCount, MinIntDivide unchanged by the union.
