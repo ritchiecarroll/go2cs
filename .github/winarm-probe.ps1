@@ -127,9 +127,21 @@ function Arm($label, $dir) {
     "PROBE RESULT $label exit $x lines $((Get-Content ../cs.txt).Count) differ $(@($d).Count) bytes $($exe.Length)"
     $d | ForEach-Object { "PROBE   $($_.SideIndicator) $($_.InputObject)" }; Get-Content ../cs.err | Select-Object -First 8
 }
-dotnet build $p.FullName -c Release -o ../b1 2>&1 | Select-String 'warning|error|Warn|Elapsed' | Sort-Object -Unique | Select-Object -First 8; Arm 'build' ../b1
 $rid = if ($IsWindows) { "win-arm64" } else { "linux-arm64" }
-dotnet publish $p.FullName -c Release -r $rid --self-contained true -o ../b2 2>&1 | Select-String 'warning|error|Elapsed' | Sort-Object -Unique | Select-Object -First 8; Arm 'publish arm64' ../b2
-dotnet publish $p.FullName -c Release -r $rid -p:PublishAot=true -o ../b3 2>&1 | Select-String 'LNK|error|Elapsed' | Sort-Object -Unique | Select-Object -First 5; Arm 'native whole' ../b3
-if ($IsLinux) { Get-Item ../b3/* | ForEach-Object { "PROBE   $($_.Name) $($_.Length)" }; Get-ChildItem ../b3 -File | Where-Object { $_.Extension -eq '' } | Select-Object -First 1 | ForEach-Object { readelf -SW $_.FullName | Select-String 'text|managed' | ForEach-Object { "PROBE   $_" } } }
+function Native($label, $proj, $out, $more) {
+    $log = dotnet publish $proj -c Release -r $rid -p:PublishAot=true @more -o $out 2>&1 | ForEach-Object { "$_" }
+    "PROBE native $label publish exit $LASTEXITCODE"
+    $log | Select-String 'reloc|truncated|LNK2013|undefined|ld: |collect2' | ForEach-Object { "$_".Trim() } | Select-Object -First 4 | ForEach-Object { "PROBE   $($_.Substring(0, [Math]::Min(300, $_.Length)))" }
+    $n = [IO.Path]::GetFileNameWithoutExtension($proj)
+    $exe = Get-ChildItem $out -File -ErrorAction SilentlyContinue | Where-Object { $_.Extension -in '', '.exe' } | Sort-Object Length -Descending | Select-Object -First 1
+    if ($exe) { $o = & $exe.FullName 2>&1 | Select-Object -First 3; "PROBE   $label ran exit $LASTEXITCODE size $($exe.Length): $($o -join ' | ')"; if ($IsLinux) { readelf -SW $exe.FullName | Select-String ' __managedcode|\.text' | ForEach-Object { "PROBE   $("$_".Trim())" } } } else { "PROBE   $label NO EXECUTABLE" }
+}
+New-Item -ItemType Directory -Force "$W/small" | Out-Null; Set-Location "$W/small"
+"package main`n`nimport (`n`t`"fmt`"`n`t`"strings`"`n)`n`nfunc main() { fmt.Println(strings.ToUpper(`"small`"), 42) }`n" | Set-Content -Encoding utf8NoBOM main.go
+"module example.com/small`n`ngo 1.26`n" | Set-Content -Encoding utf8NoBOM go.mod
+go2cs -recurse=nuget . ../outs 2>&1 | Select-Object -Last 1
+$q = Get-ChildItem ../outs -Recurse -Filter *.csproj | Where-Object { (Get-Content $_ -Raw) -match '<OutputType>Exe' } | Select-Object -First 1
+Native 'small whole' $q.FullName ../s1 @()
+Native 'small full trim' $q.FullName ../s2 @('-p:TrimMode=full')
+if ($IsLinux) { Native 'large full trim' $p.FullName ../l2 @('-p:TrimMode=full') }
 exit 0
