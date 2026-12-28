@@ -2149,6 +2149,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckInitStatementScope() => CheckTarget("InitStatementScope");
 
     [TestMethod]
+    public void CheckInlineArrayElementFields() => CheckTarget("InlineArrayElementFields");
+
+    [TestMethod]
     public void CheckInlineArrayFields() => CheckTarget("InlineArrayFields");
 
     [TestMethod]

@@ -2105,6 +2105,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckInitStatementScope() => CheckTarget("InitStatementScope");
 
     [TestMethod]
+    public void CheckInlineArrayElementFields() => CheckTarget("InlineArrayElementFields");
+
+    [TestMethod]
     public void CheckInlineArrayFields() => CheckTarget("InlineArrayFields");
 
     [TestMethod]
