@@ -114,6 +114,7 @@ func topLevelTypeArgs(text string) (args []string) {
 
 	for i, r := range text {
 		switch {
+		case opensChannelArrow(text, i):
 		case r == '<' || r == '(' || r == '[':
 			depth++
 		case r == '>' && depth == 0:

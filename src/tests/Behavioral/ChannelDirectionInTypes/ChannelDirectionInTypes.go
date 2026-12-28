@@ -5,6 +5,7 @@ import (
 	"reflect"
 
 	"ChannelDirectionInTypes/lib"
+	"ChannelDirectionInTypes/typefor"
 )
 
 type S struct {
@@ -150,4 +151,6 @@ func main() {
 	plain()
 	fmt.Println("== pointers and funcs")
 	pointers()
+	fmt.Println("== type arguments")
+	typefor.Run()
 }

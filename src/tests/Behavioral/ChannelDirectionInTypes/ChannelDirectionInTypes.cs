@@ -3,6 +3,7 @@ namespace go;
 using fmt = fmt_package;
 using reflect = reflect_package;
 using lib = ChannelDirectionInTypes.lib_package;
+using typefor = ChannelDirectionInTypes.typefor_package;
 using ChannelDirectionInTypes;
 
 partial class main_package {
@@ -222,6 +223,8 @@ internal static void main() {
     plain();
     fmt.Println("== pointers and funcs");
     pointers();
+    fmt.Println("== type arguments");
+    typefor.Run();
 }
 
 } // end main_package

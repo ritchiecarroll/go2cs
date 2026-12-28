@@ -861,6 +861,10 @@ func caseLabelType(caseExpr string) string {
 	depth := 0
 
 	for i, r := range caseExpr {
+		if opensChannelArrow(caseExpr, i) {
+			continue
+		}
+
 		switch r {
 		case '<', '(', '[':
 			depth++

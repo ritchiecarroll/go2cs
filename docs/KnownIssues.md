@@ -519,14 +519,19 @@ Tracked in [#104](https://github.com/ritchiecarroll/go2cs/issues/104).
 
 **Symptom, which is silent.** `[]<-chan int` and `[]chan int` are one C# type, and so are `[]Any` and `[]any` with
 `type Any interface{}`, and `[]Rd` and `[]io.Reader` with `type Rd io.Reader`. Where the program writes such a type, `%T`, `reflect`, assertions,
-type switches and `==` tell the two apart as Go does. Eight cases remain in which they do not.
+type switches and `==` tell the two apart as Go does. Nine cases remain in which they do not.
 
 - **A defined interface type that has no name outside its own scope**: one declared in a function, and an unexported one of another package.
   A `[]row` with `type row interface{}` in the function has the type `[]interface {}`, and so has the `[]hidden` that `lib.Make()` returns.
 - **A value that generic code converts to `any`** has the type without the direction or the name. With
   `func name[T any](v T) string { return fmt.Sprintf("%T", v) }`, `name([]<-chan int{})` is `[]chan int` and `name([]Any{})` is
   `[]interface {}`. A generic type has it for its type argument: the `%T` of a `G[<-chan int]` is `main.G[chan int]`, and a field of its
-  type `T` is a `chan int` to `reflect`.
+  type `T` is a `chan int` to `reflect`. The other way round, `reflect.TypeFor[<-chan []Any]()` is `<-chan []interface {}`.
+- **A `reflect.Type` that generic code makes** is for the same reason not the one that the program writes. With
+  `func of[T any](v T) reflect.Type { return reflect.TypeOf(v) }`, `of([]<-chan int{}) == reflect.TypeOf([]<-chan int{})` is false, where Go
+  says true, and so did go2cs 1.26.12.2, to which the two were one type. A `map[reflect.Type]V` does not find such a key. The same holds
+  for `[]Any`, for `reflect.TypeFor[map[K]V]()`, and for `reflect.TypeFor[T]()` in a method of a generic type or in a function that
+  another generic function calls. `reflect.TypeFor[T]()` in a generic function that is called from code that is not generic is right.
 - **An assertion in generic code.** `x.(T)` with `T` a `<-chan int` succeeds for a `chan int` and a `chan<- int` as well, and
   `x.(T)` and `x.([]T)` succeed for a type that differs in a direction or a name inside. So does `reflect.TypeAssert`. `x.(<-chan T)` is right,
   since the direction is written there.

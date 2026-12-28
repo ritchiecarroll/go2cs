@@ -25,6 +25,12 @@ import (
 	"unicode"
 )
 
+// opensChannelArrow reports whether the '<' at i belongs to a channel's arrow: Go's `chan<-` and `<-chan`, or the comment
+// `/*<-*/` that a rendered channel carries. It is no bracket, and nothing closes it.
+func opensChannelArrow(text string, i int) bool {
+	return i+1 < len(text) && text[i] == '<' && text[i+1] == '-'
+}
+
 func splitMapKeyValue(typeStr string) (string, string) {
 	depth := 0
 	for i, char := range typeStr {

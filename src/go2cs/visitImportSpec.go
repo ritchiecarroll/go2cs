@@ -320,7 +320,11 @@ func typeArgumentCount(name string, end int) int {
 
 	count, depth := 1, 0
 
-	for _, char := range name[end:] {
+	for i, char := range name[end:] {
+		if opensChannelArrow(name, end+i) {
+			continue
+		}
+
 		switch char {
 		case '<', '(', '[':
 			depth++

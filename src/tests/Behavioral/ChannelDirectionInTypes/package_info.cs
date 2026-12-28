@@ -55,7 +55,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("ChannelDirectionInTypes.go", "ChannelDirectionInTypes.cs", "ABMogoKCpoKUgoLUgoKCgqKCgraUgoKCgoKUgoKCgoKCgoKCgoKUtLS0goKCgoKCgoKigoKQkJKCgoKigpSQgJKSlJKCgpSSkpSCkpSCgoKCgrKCkJLSgqCSoJKCgoKCgoKCoICSoJKgkoKCgqCSgoKCgoKCgqKUgoKQkoKCgoKCgg==", "21-25:1;41-41:1;41-41:2;82-82:3;83-83:4;86-89:5;90-90:6;91-93:7;94-98:8;99-102:9;100-100:9.1;103-106:10;104-104:10.1;104-104:10.2;114-114:11;117-117:12;118-118:13;126-126:14;127-127:15;128-128:16;132-132:17;140-142:18;145-145:19", "", "", "", "21:39,22:9")]
+[assembly: GoPositionMap("ChannelDirectionInTypes.go", "ChannelDirectionInTypes.cs", "ABQqgoKCpoKUgoLUgoKCgqKCgraUgoKCgoKUgoKCgoKCgoKCgoKUtLS0goKCgoKCgoKigoKQkJKCgoKigpSQgJKSlJKCgpSSkpSCkpSCgoKCgrKCkJLSgqCSoJKCgoKCgoKCoICSoJKgkoKCgqCSgoKCgoKCgqKUgoKQkoKCgoKCgoKC", "22-26:1;42-42:1;42-42:2;83-83:3;84-84:4;87-90:5;91-91:6;92-94:7;95-99:8;100-103:9;101-101:9.1;104-107:10;105-105:10.1;105-105:10.2;115-115:11;118-118:12;119-119:13;127-127:14;128-128:15;129-129:16;133-133:17;141-143:18;146-146:19", "", "", "", "22:39,23:9")]
 [assembly: GoPositionMap("Defined.go", "Defined.cs", "ACQ+gqaCgoKCgoKmgoKUgoKCgoKCgoKCgoKCgoKCgoKC0oKCgoKCgoKCgoKCgoKCkoKCgoKCgoKCgoKCgoKCgoKCgoKCgg==", "44-44:1;44-44:2;53-53:3;54-54:4;55-55:5;81-81:6")]
 [assembly: GoPositionMap("Plain.go", "Plain.cs", "ABMogoKCgoKUtLS0gqaCgqaAgKKgoqCkgoKigoKCgoKCgoKCgoKCgoKCgoKUgoKCgoKUgoKCgoKCgoKCgoKCgoKClIKCgpSCgoKClIKCgoKUgoKUgoKCgoKUgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoI=", "132-132:1;134-134:2")]
 [assembly: GoPositionMap("Pointers.go", "Pointers.cs", "AAwagoKCgoKUtLS0poKCoqKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCkoKCgoKSgoKCgoKCgoKCgoI=", "58-58:1;58-58:2;63-63:3;71-71:4")]
@@ -113,6 +113,7 @@ public static partial class main_package
 
     // <ImportInitializers>
     [GoInit] internal static void initᴛᴛimportꓸChannelDirectionInTypesꓸlib() => builtin.initPackage(typeof(ChannelDirectionInTypes.lib_package));
+    [GoInit] internal static void initᴛᴛimportꓸChannelDirectionInTypesꓸtypefor() => builtin.initPackage(typeof(ChannelDirectionInTypes.typefor_package));
     [GoInit] internal static void initᴛᴛimportꓸencodingꓸjson() => builtin.initPackage(typeof(encoding.json_package));
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
     [GoInit] internal static void initᴛᴛimportꓸreflect() => builtin.initPackage(typeof(reflect_package));

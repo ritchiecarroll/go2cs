@@ -8750,6 +8750,11 @@ func stripTrailingTypeArgs(funcName string) string {
 		case '>':
 			depth++
 		case '<':
+			// `TypeFor<slice</*<-*/channel<nint>>>`: the arrow in the comment closes nothing.
+			if opensChannelArrow(funcName, i) {
+				continue
+			}
+
 			depth--
 			if depth == 0 {
 				return funcName[:i]

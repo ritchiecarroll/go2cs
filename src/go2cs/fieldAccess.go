@@ -1052,6 +1052,10 @@ func openGenericTypeName(typeName string, arity int) string {
 		case '>':
 			depth++
 		case '<':
+			if opensChannelArrow(typeName, i) {
+				continue
+			}
+
 			if depth--; depth == 0 {
 				return typeName[:i] + "<" + strings.Repeat(",", arity-1) + ">"
 			}
