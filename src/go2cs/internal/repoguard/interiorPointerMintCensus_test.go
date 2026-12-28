@@ -130,6 +130,10 @@ var nativeMints = map[string]interiorMintRow{
 	mintGolib + "NativeArrayOpeners.cs|RegisterPointerArray": {1, "C memory: foreign pointer words; builtin.NativeArrayPointer asks GoOsMemory.Owns before it opens this door"},
 	mintGolib + "builtin.cs|ElementAddressUnchecked":         {1, "carries: the native slice's anchor (NativeSliceAnchors.Of)"},
 	mintGolib + "builtin.cs|Ꮡ":                               {3, "carries: the native slice's anchor (NativeSliceAnchors.Of)"},
+	mintGolib + "ArrayMemory.cs|MemorySlice": {1, "carries: the anchor for the root that keeps the array's memory where it is (NativeSliceAnchors.For of " +
+		"MemoryRoot); null over C memory"},
+	mintGolib + "IGoArrayStorage.cs|PointerToMemory": {1, "carries: retainedSource, the root that keeps the array's memory where it is; null over C memory. Its other " +
+		"arm is builtin.NativeArrayPointer, which has a row"},
 	mintGolib + "builtin.cs|NativeArrayPointer": {3, "carries: NativeArrayBox.Over is passed retainedSource, on both of its arms: the native span, and a marked C struct " +
 		"over memory the Go runtime did not allocate, whose box views a native struct window (array-pointer doors, 23.8). ShadowArrayBox.Over takes none: any " +
 		"other reference-bearing element cannot alias native bytes, so its elements live in a managed store that shadows the block (the pointee rule, design 2.4)"},

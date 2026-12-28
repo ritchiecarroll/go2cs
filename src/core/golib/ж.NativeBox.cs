@@ -302,10 +302,30 @@ namespace go;
     private static readonly NativeBoxDereferenceCensus.Pointee? s_census = NativeBoxDereferenceCensus.Pointee.Of<T>();
 
     /// <inheritdoc/>
-    public override unsafe ref T Value => ref Unsafe.AsRef<T>(ValueAddress());
+    public override unsafe ref T Value => ref s_isNamedArrayShaped ? ref NamedArray() : ref Unsafe.AsRef<T>(ValueAddress());
 
     /// <inheritdoc/>
-    public override unsafe ref T ValueSlot => ref Unsafe.AsRef<T>(ValueAddress());
+    public override unsafe ref T ValueSlot => ref s_isNamedArrayShaped ? ref NamedArray() : ref Unsafe.AsRef<T>(ValueAddress());
+
+    // The value handed out by a pointer to a type defined over an array. Beside the box, which nearly never is one.
+    private sealed class NamedArrayValue(T made)
+    {
+        internal readonly T Made = made;
+        internal T Value = made;
+    }
+
+    // A type defined over an array is a C# struct that refers to its elements, and no such struct lies at the address. The one
+    // answered is over the memory there (ArrayMemory.cs), so its elements are the memory's.
+    private unsafe ref T NamedArray()
+    {
+        if (GoArrayShape<T>.Of is not { FitsMemory: true, DeclaredLength: >= 0 } shape || m_aliasesAnOrderToken || DereferenceableAddress() == null)
+            return ref Unsafe.AsRef<T>(ValueAddress());
+
+        NamedArrayValue named = (NamedArrayValue)GoBoxTables.NamedArrayValues.GetValue(this, static box => new NamedArrayValue(GoArrayShape<T>.Of!.OverMemory(((NativeBox<T>)box).m_nativeAddr, box)));
+        shape.Settle(ref named.Value, named.Made);
+
+        return ref named.Value;
+    }
 
     // B2's value decode (COORD ruling 2026-11-15; ж<T>.GoValue): a Go struct that holds a managed reference, read as a
     // VALUE, is decoded out of the bytes at Go's own field offsets into a fresh T (NativeStructMarshal.DecodeValue), which

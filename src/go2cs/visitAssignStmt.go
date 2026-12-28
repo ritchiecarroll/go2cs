@@ -200,6 +200,11 @@ func (v *Visitor) cloneValueCopy(lhs ast.Expr, rhs ast.Expr, rhsExpr string) str
 		return rhsExpr
 	}
 
+	// An array held inline takes a copy of the value it is assigned (inlineArrayStoreSpelled).
+	if lhs != nil && v.isInlineArrayExpr(lhs) {
+		return rhsExpr
+	}
+
 	// A generic body's own local handed to another local, or boxed into an interface (lhs nil), stays unshared
 	// (genericLocalOwnsValue), and a local bound once and only read while nothing can write its source sees no
 	// difference (genericBindUnobservable).

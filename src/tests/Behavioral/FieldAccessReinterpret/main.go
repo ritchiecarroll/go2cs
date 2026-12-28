@@ -10,8 +10,10 @@
 // at a CLR offset, or nowhere, cannot print the expected lines.
 //
 // The local record covers a declared field, a compound assignment, an element and a slice of an array
-// field, a field promoted through a value embed, and the address of a field. syscall.RawSockaddrInet4
-// covers a struct from another package; its Port sits at Go offset 2 on every target.
+// field, a field promoted through a value embed, and the address of a field. It holds its array inline,
+// as Go does; the record outside does not, and its array is read and written through a view of the
+// field. syscall.RawSockaddrInet4 covers a struct from another package; its Port sits at Go offset 2 on
+// every target.
 //
 // The reparse record crosses a RETURN, os's TestRootSymlinkRelativity shape: readReparse lays it over its
 // own array and returns it beside an error, and viewReparse returns its reinterpret over the caller's
@@ -45,6 +47,18 @@ type reparse struct {
 	Length, Reserved uint16
 	Flags            uint32
 	Path             [1]uint16
+}
+
+// outside keeps its array outside the struct (GO2CS2009): last assigns the array in a range clause. The array's elements
+// are then reached through a view of the field.
+type outside struct {
+	Kind uint32
+	Path [4]uint16
+}
+
+func (o *outside) last(paths [][4]uint16) {
+	for _, o.Path = range paths {
+	}
 }
 
 var sink []byte
@@ -81,6 +95,17 @@ func main() {
 
 	fmt.Println("bytes:", blob[:20])
 	fmt.Println("fields:", rec.Kind == 0x01020304, rec.Length, rec.Off, rec.Path[1], rec.Path[2], rec.B, n)
+
+	other := make([]byte, 12)
+	out := (*outside)(unsafe.Pointer(&other[0]))
+	whole := &out.Path
+	out.Kind = 0x01020304
+	out.Path[1] = 0x0a0b
+	m := copy(out.Path[2:], []uint16{0x0c0d})
+	fmt.Println("array outside:", other, out.Path[1], out.Path[2], m, whole == &out.Path)
+	last := outside{}
+	last.last([][4]uint16{{1}, {2, 3}})
+	fmt.Println("array ranged:", last.Path)
 
 	raw := make([]byte, 16)
 	sa := (*syscall.RawSockaddrInet4)(unsafe.Pointer(&raw[0]))

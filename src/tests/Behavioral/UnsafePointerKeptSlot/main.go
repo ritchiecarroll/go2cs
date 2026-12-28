@@ -35,6 +35,12 @@ func set(a *unsafe.Pointer, v unsafe.Pointer) { *a = v }
 
 func setT(a **int, v *int) { *a = v }
 
+// Handed a kept pointer only: nothing at a call says that the slot has another type.
+func peek(a *unsafe.Pointer) unsafe.Pointer    { return *a }
+func poke(a *unsafe.Pointer, v unsafe.Pointer) { *a = v }
+func pass(a *unsafe.Pointer, v unsafe.Pointer) { poke(a, v) }
+func peekT(a **int) int                        { return **a }
+
 func swap(a *unsafe.Pointer, v unsafe.Pointer) unsafe.Pointer {
 	old := *a
 	*a = v
@@ -175,6 +181,31 @@ func main() {
 		p := &x
 		set((*unsafe.Pointer)(unsafe.Pointer(&p)), unsafe.Pointer(&y))
 		return *p
+	})
+	try("handed kept", func() any {
+		p := &x
+		a := (*unsafe.Pointer)(unsafe.Pointer(&p))
+		first := *(*int)(peek(a))
+		poke(a, unsafe.Pointer(&y))
+		second := *p
+		pass(a, unsafe.Pointer(&x))
+		return fmt.Sprint(first, second, *p, peek(a) == unsafe.Pointer(&x))
+	})
+	try("handed kept map", func() any {
+		m, m2 := map[string]int{"a": 1}, map[string]int{"b": 2}
+		a, b := (*unsafe.Pointer)(unsafe.Pointer(&m)), (*unsafe.Pointer)(unsafe.Pointer(&m2))
+		poke(a, peek(b))
+		return m["b"]
+	})
+	try("handed own", func() any {
+		s := []unsafe.Pointer{nil, unsafe.Pointer(&y)}
+		poke(&s[0], peek(&s[1]))
+		return *(*int)(s[0])
+	})
+	try("back handed kept", func() any {
+		up := unsafe.Pointer(&y)
+		a := (**int)(unsafe.Pointer(&up))
+		return peekT(a)
 	})
 	try("swap", func() any {
 		p := &x
