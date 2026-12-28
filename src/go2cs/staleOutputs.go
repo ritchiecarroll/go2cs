@@ -22,8 +22,8 @@ import (
 // String method of a deleted file still wrote its text where Go wrote a number.
 //
 // Such a file is set aside, not deleted: it keeps its folder and gets the extension .old, which nothing builds, since somebody may
-// have worked on it. Only a file that shows it is go2cs's own is touched: it holds the line that closes a converted file's class,
-// it is not marked as hand-owned (GoManualConversion) and has no hand-written companion (<name>_impl.cs), and it is neither a file
+// have worked on it. Only a file of go2cs's own is touched: the record of the earlier conversion names it (outputsLock.go), or,
+// where there is none, it holds the line that closes a converted file's class. It is not marked as hand-owned (GoManualConversion) and has no hand-written companion (<name>_impl.cs), and it is neither a file
 // of this conversion nor one of the package's metadata files, nor one of its tests. It runs for the packages of a -recurse conversion alone, never
 // under -tests, and never in the repository's corpus, whose folders hold more than one conversion writes.
 
@@ -55,6 +55,13 @@ func setAsideStaleOutputs(packageOutputPath, sourceDir string, outputFileNames [
 		return slices.ContainsFunc(outputFileNames, func(output string) bool { return strings.EqualFold(filepath.Base(output), name) })
 	}
 
+	// The names an earlier conversion recorded for this package, nil where it left no record.
+	var recorded map[string]bool
+
+	if recurseOutputs != nil {
+		recorded = recurseOutputs.before[packageOutputPath]
+	}
+
 	for _, entry := range entries {
 		name := entry.Name()
 
@@ -64,17 +71,17 @@ func setAsideStaleOutputs(packageOutputPath, sourceDir string, outputFileNames [
 
 		path := filepath.Join(packageOutputPath, name)
 
-		if own, err := isOwnStaleOutput(path); err != nil {
+		if recorded != nil && !recorded[name] {
+			continue
+		}
+
+		if own, err := isOwnStaleOutput(path, recorded != nil); err != nil {
 			return err
 		} else if !own {
 			continue
 		}
 
-		aside := path + ".old"
-
-		for n := 2; fileExists(aside); n++ {
-			aside = fmt.Sprintf("%s.old%d", path, n)
-		}
+		aside := freeName(path + ".old")
 
 		if err := os.Rename(path, aside); err != nil {
 			return err
@@ -98,8 +105,9 @@ func isTestOutput(name string) bool {
 	return strings.HasSuffix(name, "_test.cs") || name == testPackageInfoFileName || name == "go2cs_test_host.cs"
 }
 
-// isOwnStaleOutput reports whether path, a C# file this conversion did not write, is one an earlier conversion wrote.
-func isOwnStaleOutput(path string) (bool, error) {
+// isOwnStaleOutput reports whether path, a C# file this conversion did not write, is one an earlier conversion wrote: recorded says
+// that its record names it.
+func isOwnStaleOutput(path string, recorded bool) (bool, error) {
 	stem := strings.TrimSuffix(path, ".cs")
 
 	if strings.HasSuffix(stem, "_impl") || fileExists(stem+"_impl.cs") {
@@ -108,6 +116,10 @@ func isOwnStaleOutput(path string) (bool, error) {
 
 	if handOwned, err := containsManualConversionMarker(path); err != nil || handOwned {
 		return false, err
+	}
+
+	if recorded {
+		return true, nil
 	}
 
 	content, err := os.ReadFile(path)

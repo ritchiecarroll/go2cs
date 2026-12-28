@@ -821,6 +821,13 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 		// preloadImportedTypeAliases — go/printer comment.go's `slash` token.Pos heap box, CS0426).
 		preloadImportedTypeAliases(files, options)
 
+		// What somebody changed by hand in the C# of an earlier conversion is kept before anything is written (outputsLock.go).
+		if recurseOutputs != nil {
+			if err := recurseOutputs.begin(packageOutputPath); err != nil {
+				return &outputWriteError{pkg.PkgPath, err}
+			}
+		}
+
 		var outputFileNames []string
 		var visitedFiles []*visitedFile
 		var warningFacts []fileWarningFacts
@@ -1106,6 +1113,10 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 		// What an earlier conversion wrote for a Go file that is gone would still be built (staleOutputs.go).
 		if err := setAsideStaleOutputs(packageOutputPath, pkg.Dir, outputFileNames, options); err != nil {
 			return &outputWriteError{pkg.PkgPath, err}
+		}
+
+		if recurseOutputs != nil {
+			recurseOutputs.written = slices.Clone(outputFileNames)
 		}
 
 		// Emit the ordered package-var initialization file (no-op unless any initializer was

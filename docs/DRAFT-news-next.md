@@ -116,3 +116,12 @@
 - SEAT claude/c5-newcomers-ten — **A module that cannot be downloaded is named first,** with the question whether `go mod download` works in
   that folder, and then the go command's own words. A private repository without credentials is the usual case.
   <!-- goModDownloadFailure; TestDownloadFailureAsksForGoModDownload. -->
+- SEAT claude/c5-newcomers-ten — **A converted file that you changed by hand is no longer lost at the next conversion.** `go2cs -recurse`
+  wrote over it with no word, and over a package that `dotnet add package` had put into the project. The changed text is kept beside the
+  new file as `<name>.edited`, and the run names it. The new file `go2cs.outputs.lock` in the output folder makes that possible: commit
+  it with the C#. An output of 1.26.12.2 or before has none until it is converted again
+  ([Convert again after a change](ConvertingAModule.md#convert-again-after-a-change)).
+  <!-- src/go2cs/outputsLock.go; TestFileChangedByHandIsKept. -->
+- SEAT claude/c5-newcomers-ten — **Fixed: the second conversion into a folder changed the projects of dependencies once more.** go2cs took
+  its own copy of a dependency's `LICENSE` for a file of yours, and wrote the project in another form.
+  <!-- src/go2cs/licensing.go, isModuleLicenseCopy; TestSecondConversionWritesTheSameBytes. -->

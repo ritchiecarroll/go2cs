@@ -251,6 +251,10 @@ func (m *ModuleConverter) ConvertModule(moduleDir string) (result error) {
 	}
 
 	// 4. Convert the convert-set in dependency order.
+	if err := m.openRecurseOutputs(); err != nil {
+		return err
+	}
+
 	m.convertAll()
 
 	// 4b. Record the dependency versions now in the root, with the main module's go.sum hash for each
@@ -737,6 +741,7 @@ func (m *ModuleConverter) convertAll() {
 		csproj := filepath.Join(outputDir, projectFileBaseName(projectName)+".csproj")
 		m.convertedProjects = append(m.convertedProjects, csproj)
 		m.convertedCsproj[pkgPath] = csproj
+		recordOutputs(csproj)
 	}
 
 	fmt.Printf("\nRecursive conversion complete in %s: %d/%d packages converted",
