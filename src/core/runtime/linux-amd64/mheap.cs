@@ -536,7 +536,7 @@ internal static void recordspan(@unsafe.Pointer vh, @unsafe.Pointer p) {
             copy(@new, h.allspans);
         }
         var oldAllspans = h.allspans;
-        (h.Ꮡallspans.Reinterpret<slice<ж<mspan>>, notInHeapSlice>()).Value = (Ꮡnew.Reinterpret<slice<ж<mspan>>, notInHeapSlice>()).Value;
+        global::go.golib.HeaderStore.Copy(h.Ꮡallspans.Reinterpret<slice<ж<mspan>>, notInHeapSlice>(), Ꮡnew.Reinterpret<slice<ж<mspan>>, notInHeapSlice>());
         if (len(oldAllspans) != 0) {
             sysFree(@unsafe.Pointer.FromBox(Ꮡ(oldAllspans, 0)), (uintptr)cap(oldAllspans) * /* unsafe.Sizeof(oldAllspans[0]) */ (uintptr)8, Ꮡmemstats.Ꮡother_sys);
         }

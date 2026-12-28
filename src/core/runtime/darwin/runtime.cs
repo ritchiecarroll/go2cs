@@ -176,7 +176,7 @@ internal static void IncNonDefault⁔(/*this*/ ж<godebugInc> Ꮡg) {
             return;
         }
         inc = @new<Action>();
-        inc.ValueSlot = newInc.ValueSlot(g.name);
+        global::go.golib.HeaderStore.StoreSlot(inc, newInc.ValueSlot(g.name));
         if (raceenabled) {
             racereleasemerge(@unsafe.Pointer.FromPinnedBox(Ꮡg.Ꮡinc));
         }
