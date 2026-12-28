@@ -568,7 +568,7 @@ public static error /*err*/ Exec(@string argv0, slice<@string> argv, slice<@stri
                     // on, and a write to a closed pipe would end it there. execve resets a caught signal. The handler stays when
                     // execve fails: to a program it is the same as "ignored", and to change it back can end the program
                     // (signal_spawn).
-                    Δruntime.GoSigactionInstall(sig, (ulong)NativeLibrary.GetExport(NativeLibrary.GetMainProgramHandle(), "abs"), 0, SA_RESTARTʟ);
+                    Δruntime.GoSigactionInstall(sig, (ulong)NativeLibrary.GetExport(NativeLibrary.GetMainProgramHandle(), "abs"), 0, SA_RESTARTʟ | SA_ONSTACKʟ);
                 }
             }
             int rc = execve(argv0ʋ, argvʋ, envvʋ);
@@ -657,6 +657,7 @@ internal const short POSIX_SPAWN_SETSIGMASK = 0x0008;
 internal const short POSIX_SPAWN_SETSID = 0x0400;
 internal const int SIG_BLOCK = 1;
 internal const int SA_RESTARTʟ = 2;
+internal const int SA_ONSTACKʟ = 1; // on the thread's signal stack: a write near the end of its own has no room for a signal
 internal const int SIG_SETMASK = 3;
 
 private const string libSystemB = "/usr/lib/libSystem.B.dylib";

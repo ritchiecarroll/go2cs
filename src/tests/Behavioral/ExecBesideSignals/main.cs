@@ -47,7 +47,38 @@ internal static partial void beside(@string what, Func<error> raise, Func<error>
     fmt.Println(what + ":", err, ᐸꟷ(stopped));
 }
 
+internal static void afterIgnoringAll() {
+    signal.Ignore();
+    fmt.Println("a child of a program that ignores everything:", exec.Command("true").Run());
+    var c = new channel<Δos.Signal>(1);
+    signal.Notify(c.AsSendOnly(), new syscall_SignalᴠSignal(syscall.SIGINT), new syscall_SignalᴠSignal(syscall.SIGABRT));
+
+    foreach (var (_, s) in range(slice<syscall.Signal>([syscall.SIGINT, syscall.SIGABRT, syscall.SIGABRT, syscall.SIGINT]))) {
+        syscall.Kill(Δos.Getpid(), s);
+        receive(c);
+    }
+}
+
+internal static void receive(channel<Δos.Signal> c) {
+    var cᴛ1 = c;
+    var selᴛ3 = time.After((time.Duration)(10000000000L));
+    switch (select(ᐸꟷ(cᴛ1, ꓸꓸꓸ), ᐸꟷ(selᴛ3, ꓸꓸꓸ))) {
+    case 0 when cᴛ1.ꟷᐳ(out var s): {
+        fmt.Println("Notify delivers", s);
+        break;
+    }
+    case 1 when selᴛ3.ꟷᐳ(out _): {
+        fmt.Println("Notify delivers nothing");
+        break;
+    }}
+}
+
 internal static void main() {
+    if (len(Δos.Args) > 1) {
+        afterIgnoringAll();
+        return;
+    }
+
     var (r, w, err) = Δos.Pipe();
 
     if (err != nil) {
@@ -90,18 +121,11 @@ internal static void main() {
     signal.Notify(c.AsSendOnly(), new syscall_SignalᴠSignal(syscall.SIGTERM));
     execNothing(1);
     fmt.Println("ignored:", signal.Ignored(new syscall_SignalᴠSignal(syscall.SIGTERM)), terminate());
+    receive(c);
 
-    var cᴛ1 = c;
-    var selᴛ3 = time.After((time.Duration)(10000000000L));
-    switch (select(ᐸꟷ(cᴛ1, ꓸꓸꓸ), ᐸꟷ(selᴛ3, ꓸꓸꓸ))) {
-    case 0 when cᴛ1.ꟷᐳ(out var s): {
-        fmt.Println("Notify delivers", s);
-        break;
-    }
-    case 1 when selᴛ3.ꟷᐳ(out _): {
-        fmt.Println("Notify delivers nothing");
-        break;
-    }}
+    var (me, _) = Δos.Executable();
+    (var @out, err) = exec.Command("/bin/sh", "-c", @"trap '' INT; exec ""$0"" again", me).CombinedOutput();
+    fmt.Printf("%s%v\n"u8, @out, err);
 }
 
 } // end main_package

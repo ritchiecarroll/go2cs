@@ -217,5 +217,6 @@ start, and `Exec` put back SIGPIPE's ignore after each failure. macOS stores a n
 handler in `issignal_locked` and again in `postsig_locked`. If SIG_IGN is stored between the two, the thread jumps to address 1. The row
 UnixSignalState died so on both Macs (SIGBUS on arm64; on x64 an abort of the CLR, which could not hand the fault on). Only the change from a handler to
 SIG_IGN is dangerous. So `signal_spawn` ignores the signal at the kernel as `signal.Ignore` does (`ignoreAtKernel`), and a Notify puts the
-handler back; and the handler that does nothing, which `Exec` gives SIGPIPE, stays. One change for each `signal.Ignore` is left, as in Go,
+handler back; and the handler that does nothing, which `Exec` gives SIGPIPE, stays. A donor of `armSignal` that is ignored so gives the
+handler that `ignoreAtKernel` put away (P1). One change for each `signal.Ignore` is left, as in Go,
 which makes the same call. Linux reads the disposition once, under the lock that a change takes. Row: ExecBesideSignals.

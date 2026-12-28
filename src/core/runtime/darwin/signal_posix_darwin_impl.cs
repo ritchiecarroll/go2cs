@@ -238,7 +238,8 @@ partial class runtime_package
             (ulong handler, uint32 mask, int32 flags) action;
             try
             {
-                action = GoSigactionQuery(donor);
+                // Of a donor that the program ignores, .NET's handler is the one ignoreAtKernel put away.
+                action = ((s_kernelIgnoredMask >> donor) & 1) != 0 ? s_displacedActions[donor] : GoSigactionQuery(donor);
             }
             catch
             {

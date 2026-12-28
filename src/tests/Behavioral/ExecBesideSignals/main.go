@@ -45,7 +45,35 @@ func beside(what string, raise func() error, do func() error) {
 	fmt.Println(what+":", err, <-stopped)
 }
 
+// afterIgnoringAll runs in a program that a shell started with SIGINT ignored. .NET has no handler of its own for SIGINT then, and
+// for SIGABRT none after the first: it takes the one of another signal, and all of those are ignored now.
+func afterIgnoringAll() {
+	signal.Ignore()
+	fmt.Println("a child of a program that ignores everything:", exec.Command("true").Run())
+	c := make(chan os.Signal, 1)
+	signal.Notify(c, syscall.SIGINT, syscall.SIGABRT)
+
+	for _, s := range []syscall.Signal{syscall.SIGINT, syscall.SIGABRT, syscall.SIGABRT, syscall.SIGINT} {
+		syscall.Kill(os.Getpid(), s)
+		receive(c)
+	}
+}
+
+func receive(c chan os.Signal) {
+	select {
+	case s := <-c:
+		fmt.Println("Notify delivers", s)
+	case <-time.After(10 * time.Second):
+		fmt.Println("Notify delivers nothing")
+	}
+}
+
 func main() {
+	if len(os.Args) > 1 {
+		afterIgnoringAll()
+		return
+	}
+
 	r, w, err := os.Pipe()
 
 	if err != nil {
@@ -84,11 +112,9 @@ func main() {
 	signal.Notify(c, syscall.SIGTERM)
 	execNothing(1)
 	fmt.Println("ignored:", signal.Ignored(syscall.SIGTERM), terminate())
+	receive(c)
 
-	select {
-	case s := <-c:
-		fmt.Println("Notify delivers", s)
-	case <-time.After(10 * time.Second):
-		fmt.Println("Notify delivers nothing")
-	}
+	me, _ := os.Executable()
+	out, err := exec.Command("/bin/sh", "-c", `trap '' INT; exec "$0" again`, me).CombinedOutput()
+	fmt.Printf("%s%v\n", out, err)
 }
