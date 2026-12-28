@@ -6756,7 +6756,9 @@ no error (two functions of one package are right):
 
 - `reflect.TypeOf` gives two types, and `reflect.DeepEqual` is false;
 - a type assertion or a type-switch case for a pointer, slice, map, channel or func over the struct, such as
-  `*struct{ X int }`, `[]struct{ X int }` or `map[string]struct{ X int }`, does not match.
+  `*struct{ X int }`, `[]struct{ X int }` or `map[string]struct{ X int }`, does not match;
+- a type assertion or a type-switch case for an interface whose method writes the struct,
+  `interface{ Get() struct{ X int } }`, does not match a value of another package's type that has the method.
 
 A type assertion or a type-switch case for the struct itself, `v, ok := a().(struct{ X, Y int })`, compares the fields'
 names, order, types, tags and embedding, and matches a value from either package. So do `a() == b()` and a map with
@@ -6780,7 +6782,9 @@ and an interface comparison compare the two types field by field; `reflect` and 
 struct do not.
 
 **Workaround.** Name the struct type once (`type point struct{ X, Y int }`, or the alias `type point = struct{ X, Y int }`
-to keep it anonymous) in one package, and use that name in both.
+to keep it anonymous) in one package, and use that name in both. For such an interface, write the name in the interface
+and in the methods: `type Un = struct{ X int }` beside the interface, `Get() Un` in it, and `Get() lib.Un` in the other
+package.
 
 Tracked in [#79](https://github.com/ritchiecarroll/go2cs/issues/79).
 <!-- 2026-12-22 (C4, seat claude/c4-anon-struct-assert): measured on linux/amd64 with a probe of 11 such uses in two
@@ -6793,6 +6797,10 @@ Tracked in [#79](https://github.com/ritchiecarroll/go2cs/issues/79).
      map, channel and func, the type switch, reflect.TypeOf and reflect.DeepEqual are right now; from another package
      each still differs. The four matches Go refuses are so in one package too. Measured on linux/amd64 beside go run
      at 1.26.12. -->
+<!-- 2026-12-28 (P4): the interface case. Measured on linux/amd64 beside go run at 1.26.12, a main package and a second
+     package with a type that has the method, the interface in a third: the assertion answers false, where Go answers
+     true, with the published go2cs 1.26.11.1 and 1.26.12.2, with no error. The type-switch case and the alias form
+     were run with 1.26.12.2; the alias form answers true. -->
 
 ## <a id="go-with-another-packages-pointer-method-on-a-field-or-an-embed-can-fail-to-build"></a>`go` with another package's pointer method, on a field or an embedded struct, can fail to build {#go-with-another-packages-pointer-method-on-a-field-or-an-embed-can-fail-to-build}
 
