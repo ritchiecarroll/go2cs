@@ -204,6 +204,9 @@ func main() {
 	// stalls during option resolution or package loading is still reachable by a profiler.
 	startDiagnosticProfiling()
 
+	// What is wrong with a command line, or missing on the host, is said without a date; the conversion's own lines have one.
+	log.SetFlags(0)
+
 	// `go2cs toolchain ...` manages that Go (toolchainCommand.go).
 	if len(os.Args) > 1 && os.Args[1] == "toolchain" {
 		os.Exit(runToolchainCommand(os.Args[2:], os.Stdout, os.Stderr))
@@ -759,6 +762,8 @@ func main() {
 			log.Fatalf("%v\n", err)
 		}
 
+		log.SetFlags(log.LstdFlags)
+
 		// The provenance line, beside the pin it was just checked against: the root the loader will read
 		// and the release that root's own VERSION file declares, both read IN-PROCESS at this moment.
 		printToolchainProvenance(options)
@@ -855,6 +860,8 @@ func main() {
 			log.Fatalf("Failed to get absolute file path \"%s\": %s\n", inputFilePath, err)
 			return
 		}
+
+		log.SetFlags(log.LstdFlags)
 
 		// A -tests run of a standard-library package re-emits it into the committed corpus, so it targets
 		// the host default's corpus flavour, whose GOARCH need not be the binary's own (testsCorpusArch.go).

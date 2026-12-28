@@ -94,3 +94,7 @@
   stop a run before it starts, a folder with no Go files, a newer Go and a `go.mod` that cannot be read, no longer begin with a date
   and "Recursive module conversion failed".
   <!-- src/go2cs/moduleInputRefusal.go; TestModuleInputRefusalsStandAlone. The exit code is 1 as before. -->
+- SEAT claude/c5-no-go-mod-message — **A program that imports a package its `go.mod` does not list no longer converts "in full".**
+  `go2cs -recurse` ended with "1/1 packages converted" and exit code 0, and the build then stopped with `CS0246`. The run counts such
+  a package as incomplete, ends with exit code 1, and names the package and the cure, `go mod tidy`. The files stay written.
+  <!-- src/go2cs/unlistedImports.go; TestUnlistedImportFailsTheRun. A script that took exit code 0 for such a module sees 1 now. -->

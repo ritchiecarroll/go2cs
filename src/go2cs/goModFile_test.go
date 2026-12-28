@@ -327,6 +327,23 @@ func TestPlainRecurseConvertsAModuleCacheReleaseWithNoGoMod(t *testing.T) {
 				t.Errorf("a line names the copy: %s", line)
 			}
 		}
+
+		// `go mod tidy` in the cache is no cure (unlistedImports.go), and the copy it would have named is gone.
+		if want := needy + " does not list a package it imports in its go.mod"; !strings.Contains(combined, want) || strings.Contains(combined, "go mod tidy") {
+			t.Errorf("the run must say %q, and not ask for go mod tidy:\n%s", want, lastLines(combined, 12))
+		}
+	})
+
+	// A refusal of the release says its own path too, though the text was made of the copy's.
+	t.Run("a refusal names the cache path, not the copy's", func(t *testing.T) {
+		newer := filepath.Join(cache, "example.com", "newer@v1.0.0")
+		writeModuleFile(t, filepath.Join(newer, "newer.go"), "package newer\n")
+		writeModuleFile(t, filepath.Join(newer, "go.mod"), "module example.com/newer\n\ngo 1.99\n")
+		combined, _, err := run(newer)
+
+		if want := "\n" + newer + " needs a newer Go than this go2cs converts with"; err == nil || !strings.Contains(combined, want) {
+			t.Errorf("not refused as %q (%v):\n%s", want[1:], err, lastLines(combined, 12))
+		}
 	})
 
 	// P3's read, SHOULD 3: the copy is a main module to go, where a user's GOWORK would apply. It converts with GOWORK
