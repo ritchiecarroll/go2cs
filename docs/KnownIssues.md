@@ -2655,8 +2655,8 @@ To get Go's lines in a program, use one of these, at a large cost in speed:
      "caller line under Native AOT reads 0". Measured 2026-12-23 (i9) on win-x64, go1.26.12: CallerLineCallSite 14 of 14
      lines false, CallerViaInterface 9 of 9 `.:0`, the same with DebugType=portable and NativeDebugSymbols=true, the
      symbol file beside the executable; a scratch program at 49aa7c3c2f reads file "", line 0, ok true and the right
-     function name, and its log.Lshortfile line starts `:0:`. -->
-Under Native AOT, `runtime.Caller` reports line 0 instead of the call's line, measured on `linux-x64` and `win-x64`;
+     function name, and its log.Lshortfile line starts `:0:`. osx-arm64: 2026-12-28, run 52199667529, MnGlyphMethodFrames. -->
+Under Native AOT, `runtime.Caller` reports line 0 instead of the call's line, measured on `linux-x64`, `win-x64` and `osx-arm64`;
 on `win-x64` the file name it reports is empty too. A program that prints `filepath.Base(file)` and the line shows
 `.:0` where Go shows `main.go:61`, and a line that `log` writes with `log.Lshortfile` starts with `:0:`. The function
 name matches Go. No publish setting brings the position back: .NET 10's Native AOT compiler has no option for it, and
