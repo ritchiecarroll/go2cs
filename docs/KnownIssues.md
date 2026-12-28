@@ -2147,18 +2147,26 @@ program needs much memory too. Measured on `linux-x64` with 4 cores:
 **Workaround.** Publish without `-p:PublishAot=true`: `dotnet publish -r linux-x64` took about a minute for direnv.
 `gron -h` then starts in 0.8 seconds, and as a native executable in 0.5.
 
-For a native executable, raise the limit for the publish, and give the container the memory of the table, or swap:
+For a native executable, let .NET use 90 percent of the container's memory, and compact what it uses:
+
+```shell
+export DOTNET_GCHeapHardLimitPercent=5A DOTNET_GCConserveMemory=9
+dotnet publish -r linux-x64 -p:PublishAot=true
+```
+
+With these two settings gron builds in the same container, without swap, in 16 minutes and with 12.5 GB. `5A` is 90 in hexadecimal, as .NET
+expects it. With 85 percent it still stopped. On another machine, a container of 16 GB, 85 percent was enough.
+
+direnv needs more, and still stopped. Add memory or swap (6 GB here), and raise the limit further:
 
 ```shell
 DOTNET_GCHeapHardLimit=500000000 dotnet publish -r linux-x64 -p:PublishAot=true
 ```
 
-The number is hexadecimal and must be written without `0x`, or the compiler ignores it: `500000000` is 21 GB. This limit alone does
-not help where the memory is missing: the system then kills the compiler, as it did for direnv here.
+This number is hexadecimal too, and is written without `0x`, or the compiler ignores it: `500000000` is 21 GB. Where the
+memory is missing, the system kills the compiler instead, as it did for direnv without the swap.
 
-None of the settings tried makes the need small. `DOTNET_GCConserveMemory=9`, set in the same way, lowered it by an eighth for the
-program of 30 lines, from 7.4 to 6.4 GB in the same time, and gron still stopped at the limit with it. Fewer compiler threads
-(`-p:IlcSingleThreaded=true`) saved almost nothing and took twice as long.
+A single compiler thread (`-p:IlcSingleThreaded=true`) saved almost nothing and took twice as long.
 
 On a machine without such a limit .NET can use all of the memory; how these programs fare there with 16 GB was not tried. The same
 words can also mean that the program's symbol table is too large
@@ -2177,7 +2185,9 @@ Tracked in [#164](https://github.com/ritchiecarroll/go2cs/issues/164).
      (286); DOTNET_GCConserveMemory=9 6,220,080 (309); both variables 6,389,636 (316) and 6,080,224 (323); DOTNET_GCHeapHardLimit of
      5 GiB, 4 GiB and 3 GiB: "Insufficient memory" or a failed code generation, exit 1, at 5 GiB with both variables too. TrimMode=full
      6,043,660 (265), not named above, since it can change what a program does. gron with both variables, no swap and the
-     container's own limit: exit 1.
+     container's own limit: exit 1. The same day, gron without swap, DOTNET_GCConserveMemory=9 and DOTNET_GCHeapHardLimitPercent: 55
+     (12,187,542,732 bytes) exit 1 after 969 s at 11,737,420 kB; 5A exit 0 after 942 s at 12,246,488 kB, 452,747,424 bytes, output as
+     Go's. direnv with 5A: exit 1 after 1,210 s at 12,428,124 kB. The container of 16 GB is i9's reading: gron at 55 and at 5A, exit 0.
      The sqlite row is P6's, with the 1.26.12.1 packages: -->
 <!-- 2026-12-23 (P6), packages 1.26.12.1-ci.51355785113, ILC of SDK 10.0.404: sqlite-cs's demo at 2a68008, a
      container of 14,338,224,128 bytes with 10 GB of swap. Four publishes ended in OutOfMemoryException in
