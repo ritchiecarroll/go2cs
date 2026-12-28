@@ -23,13 +23,14 @@ namespace go.golib;
 /// <para>
 /// In Go the call passes registers, one for each number, pointer or word of a header, and does not look at the types. So each
 /// parameter and result is the same bits under the other type wherever the two take the same registers with values of the same
-/// widths: an int as a uint64, a *T as an unsafe.Pointer, a struct as another of the same parts. Here the func made calls the
+/// widths: an int as a uint64, a *T as an unsafe.Pointer, a []int as a []uint, a struct as another of the same parts. Here the func made calls the
 /// one held and converts each value so.
 /// </para>
 /// <para>
 /// Every other pair is refused by name when the func is read. An int where the func takes a float64, or a
 /// <c>struct{ lo, hi int32 }</c> where it takes a uint64, is passed in another register or in two, so Go's func reads what
-/// some earlier code left there.
+/// some earlier code left there. An interface with methods and one without, two slices of elements that .NET lays out differently and
+/// two arrays do ride the same way in Go, and are refused too.
 /// </para>
 /// </remarks>
 internal static class GoFuncViews
@@ -160,16 +161,15 @@ internal static class GoFuncViews
         if (from == to)
             return value;
 
-        List<(char Class, nint Size)> parts = [], toParts = [];
-
-        if (!AddParts(from, parts) || !AddParts(to, toParts) || !parts.SequenceEqual(toParts))
+        if (PassedAlike(from, to) is not true)
             return null;
 
         MethodInfo? how =
             IsPointer(from) && IsPointer(to) ? s_pointerAs :
             RuntimeHelpers.SizeOf(from.TypeHandle) != RuntimeHelpers.SizeOf(to.TypeHandle) ? null :
             !NativeStructMarshal.ContainsReferences(from) && !NativeStructMarshal.ContainsReferences(to) ? s_bitsAs :
-            ReinterpretAliasing.SoleField(from) == ReinterpretAliasing.SoleField(to) ? s_wrappedAs : null;
+            ReinterpretAliasing.SoleField(from) == ReinterpretAliasing.SoleField(to) ? s_wrappedAs :
+            from.IsValueType && to.IsValueType && ((GoTypeOps.IStorageViews)GoTypeOps.Of(to)).Aliases(GoTypeOps.Of(from).NewBox(null)) ? s_storageAs : null;
 
         if (how is null)
             return null;
@@ -178,6 +178,13 @@ internal static class GoFuncViews
             return Expression.Call(BitCastOf(from, to), value);
 
         return Expression.Convert(Expression.Call(how, Expression.Convert(value, typeof(object)), Expression.Constant(to, typeof(Type))), to);
+    }
+
+    // Whether Go passes the two in the same registers; null where the parts of one are not known.
+    private static bool? PassedAlike(Type one, Type other)
+    {
+        List<(char Class, nint Size)> parts = [], otherParts = [];
+        return AddParts(one, parts) && AddParts(other, otherParts) ? parts.SequenceEqual(otherParts) : null;
     }
 
     // The registers Go passes a value of type in: 'i' for a whole number or a bool, 'f' for a float, 'p' for an address. False for a
@@ -229,6 +236,7 @@ internal static class GoFuncViews
     private static readonly MethodInfo s_pointerAs = ((Func<object?, Type, object?>)PointerAs).Method;
     private static readonly MethodInfo s_bitsAs = ((Func<object, Type, object>)BitsAs).Method;
     private static readonly MethodInfo s_wrappedAs = ((Func<object?, Type, object?>)WrappedAs).Method;
+    private static readonly MethodInfo s_storageAs = ((Func<object, Type, object?>)StorageAs).Method;
 
     [UnconditionalSuppressMessage("AOT", "IL3050", Justification = "Asked under RuntimeFeature.IsDynamicCodeCompiled alone.")]
     [UnconditionalSuppressMessage("Trimming", "IL2060", Justification = "Unsafe.BitCast's type parameters ask for no members.")]
@@ -295,8 +303,13 @@ internal static class GoFuncViews
         static FieldInfo FieldOf(Type type) => type.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)[0];
     }
 
+    // Any other two types of one storage, a []int and a []uint: what a variable of the one reads as through a pointer to the other.
+    private static object? StorageAs(object value, Type to) =>
+        ((IGoReflectBox)((GoTypeOps.IStorageViews)GoTypeOps.Of(to)).View(GoTypeOps.Of(value.GetType()).NewBox(value))!).ReadBoxSlot();
+
     private static PanicException Mismatch(Type from, Type to, Type given, Type taken) =>
-        Refusal(from, to, $"{GoReflect.GoTypeName(given)} and {GoReflect.GoTypeName(taken)} are not passed in the same registers");
+        Refusal(from, to, $"{GoReflect.GoTypeName(given)} and {GoReflect.GoTypeName(taken)} " +
+            (PassedAlike(given, taken) is false ? "are not passed in the same registers" : "do not convert into each other"));
 
     private static PanicException Refusal(Type from, Type to, string why) =>
         new($"go2cs: a {GoReflect.GoTypeName(from)} cannot be called as a {GoReflect.GoTypeName(to)}: {why}");

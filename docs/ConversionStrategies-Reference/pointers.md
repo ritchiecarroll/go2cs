@@ -4254,9 +4254,10 @@ collision-named field.
 and does not look at the types. Here the func is a .NET delegate, and one of another type cannot stand in its place, so the
 pointer is a `FuncViewBox`: a read answers a func of the wanted type that calls the one the variable holds now, with
 each parameter and result converted (`GoFuncViews`). A value converts where the two types take the same registers with
-the same widths: an `int` as a `uint64`, a `*T` as an `unsafe.Pointer`, a struct as another of the same parts. Any other
-pair panics by name when the func is read (`int and float64 are not passed in the same registers`), and so does a variadic
-func, one with another number of parameters or results, and one with eight results or more. A store through the pointer,
+the same widths: an `int` as a `uint64`, a `*T` as an `unsafe.Pointer`, a `[]int` as a `[]uint` over the same array, a struct
+as another of the same parts. Any other pair panics by name when the func is read (`int and float64 are not passed in the same
+registers`). So do an array as another array, an `error` as an `any` and a slice of pointers as one of other pointers, which Go passes
+alike, a variadic func, one with another number of parameters or results, and one with eight results or more. A store through the pointer,
 `*p = g`, is followed by `p.OnHeaderStore();`, which stores the func the other way round into the variable.
 `runtime.Caller`, `runtime.FuncForPC` and a traceback see the first func alone. A func read under Native AOT is interpreted, which is
 slower than a call. Guarded by the behavioral row `FuncReadAsOtherFunc` and GolibTests' `OtherTypeReadTests`.

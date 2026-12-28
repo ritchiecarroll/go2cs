@@ -10,6 +10,23 @@ using System.Runtime.CompilerServices;
 
 partial class main_package {
 
+partial struct counts /*[]nuint*/;
+partial struct tally /*map[@string, nint]*/;
+partial struct list {
+    internal nint n;
+    internal slice<nint> of;
+}
+partial struct ulist {
+    internal nuint n;
+    internal slice<nuint> of;
+}
+partial struct span {
+    internal nint lo, hi;
+}
+partial struct wide {
+    internal int64 lo, hi;
+}
+
 internal static void @try(@string name, Action f) { GoFrame ᒐ = default; try {
     defer([GoFunc("try.func1")] () => {
         var e = recover(); if (e != nil) {
@@ -200,8 +217,50 @@ internal static void shapes() {
         var g = (Ꮡf.Reinterpret<Func<name, slice<nint>, name>, Func<@string, slice<nint>, @string>>()).ValueSlot;
         fmt.Println(g("n", [1, 2]));
     });
-    @try("pointers", [GoFunc("shapes.func8")] () => {
-        ref var f = ref heap<Func<ж<item>, nint>>([GoFunc("shapes.func8.1")] (ж<item> p) => {
+    @try("slices", [GoFunc("shapes.func8")] () => {
+        ref var f = ref heap<Func<slice<nint>, bool, slice<nint>>>([GoFunc("shapes.func8.1")] (slice<nint> sΔ1, bool grow) => {
+            foreach (var i in range(len(sΔ1))) {
+                sΔ1[i] *= 2;
+            }
+            if (grow) {
+                return append(sΔ1, (nint)9);
+            }
+            return sΔ1[..1];
+        }, out var Ꮡf);
+        var g = (Ꮡf.Reinterpret<Func<slice<nint>, bool, slice<nint>>, Func<slice<nuint>, bool, counts>>()).ValueSlot;
+        var s = new slice<nuint>(2, 3);
+        (s[0], s[1]) = (1, 2);
+        var r = g(s, true);
+        r[0]++;
+        fmt.Println(s, r, s[..3], len(r), cap(r), g(default, true), g(s, false));
+    });
+    @try("floats by their bits", [GoFunc("shapes.func9")] () => {
+        ref var f = ref heap<Func<slice<float64>, float64>>([GoFunc("shapes.func9.1")] (slice<float64> s) => s[0], out var Ꮡf);
+        var g = (Ꮡf.Reinterpret<Func<slice<float64>, float64>, Func<slice<uint64>, float64>>()).ValueSlot;
+        fmt.Println(g([0x3ff8000000000000UL]));
+    });
+    @try("structs with a slice", [GoFunc("shapes.func10")] () => {
+        ref var f = ref heap<Func<list, list>>([GoFunc("shapes.func10.1")] (list lΔ1) => {
+            lΔ1.of[0]++;
+            lΔ1.n = -lΔ1.n;
+            return lΔ1;
+        }, out var Ꮡf);
+        var g = (Ꮡf.Reinterpret<Func<list, list>, Func<ulist, ulist>>()).ValueSlot;
+        var l = new ulist(5, [7]);
+        var r = g(l);
+        fmt.Println(l, (nint)r.n, r.of);
+    });
+    @try("many results", [GoFunc("shapes.func11")] () => {
+        ref var f = ref heap<Func<span, @string, float32, bool, (int8, slice<nint>, map<@string, nint>, float64, span, bool, ж<span>)>>([GoFunc("shapes.func11.1")] (span pʗp, @string s, float32 x, bool bΔ1) => {
+            ref var p = ref heap(pʗp, out var Ꮡp);
+            return ((int8)p.lo, slice<nint>([p.hi]), new map<@string, nint>{[s] = 1}, (float64)x, p, !bΔ1, Ꮡp);
+        }, out var Ꮡf);
+        var g = (Ꮡf.Reinterpret<Func<span, @string, float32, bool, (int8, slice<nint>, map<@string, nint>, float64, span, bool, ж<span>)>, Func<wide, @string, float32, bool, (int8, slice<nuint>, tally, float64, wide, bool, @unsafe.Pointer)>>()).ValueSlot;
+        var (a, b, c, d, e, i, j) = g(new wide(3, 4), "s", 1.5F, true);
+        fmt.Println(a, b, c, d, e, i, ~@unsafe.Pointer.To<span>(j));
+    });
+    @try("pointers", [GoFunc("shapes.func12")] () => {
+        ref var f = ref heap<Func<ж<item>, nint>>([GoFunc("shapes.func12.1")] (ж<item> p) => {
             p.n++;
             return p.n + len(p.name);
         }, out var Ꮡf);
@@ -215,13 +274,13 @@ internal static void shapes() {
         var evalᴛ2 = h(Ꮡo);
         fmt.Println(evalᴛ1, i, evalᴛ2, o);
     });
-    @try("a pointer for unsafe.Pointer", [GoFunc("shapes.func9")] () => {
-        ref var f = ref heap<Func<@unsafe.Pointer, nint>>([GoFunc("shapes.func9.1")] (@unsafe.Pointer p) => ~@unsafe.Pointer.To<nint>(p), out var Ꮡf);
+    @try("a pointer for unsafe.Pointer", [GoFunc("shapes.func13")] () => {
+        ref var f = ref heap<Func<@unsafe.Pointer, nint>>([GoFunc("shapes.func13.1")] (@unsafe.Pointer p) => ~@unsafe.Pointer.To<nint>(p), out var Ꮡf);
         var g = (Ꮡf.Reinterpret<Func<@unsafe.Pointer, nint>, Func<ж<nint>, nint>>()).ValueSlot;
         ref var n = ref heap<nint>(61, out var Ꮡn);
         fmt.Println(g(Ꮡn));
     });
-    @try("a method value", [GoFunc("shapes.func10")] () => {
+    @try("a method value", [GoFunc("shapes.func14")] () => {
         var c = Ꮡ(new counter());
         
         var cʗ1 = c;
@@ -230,14 +289,14 @@ internal static void shapes() {
         g(4);
         fmt.Println(g(5), c.n);
     });
-    @try("nil", [GoFunc("shapes.func11")] () => {
+    @try("nil", [GoFunc("shapes.func15")] () => {
         ref var f = ref heap<Func<uint64, uintptr>>(out var Ꮡf);
         var g = (Ꮡf.Reinterpret<Func<uint64, uintptr>, Func<nint, uintptr>>()).ValueSlot;
         fmt.Println(g == nil);
         g(1);
     });
-    @try("a panic inside", [GoFunc("shapes.func12")] () => {
-        ref var f = ref heap<Func<uint64, uintptr>>([GoFunc("shapes.func12.1")] uintptr (uint64 v) => {
+    @try("a panic inside", [GoFunc("shapes.func16")] () => {
+        ref var f = ref heap<Func<uint64, uintptr>>([GoFunc("shapes.func16.1")] uintptr (uint64 v) => {
             throw panic(fmt.Sprint("in f ", v));
         }, out var Ꮡf);
         (Ꮡf.Reinterpret<Func<uint64, uintptr>, Func<nint, uintptr>>()).ValueSlot(8);

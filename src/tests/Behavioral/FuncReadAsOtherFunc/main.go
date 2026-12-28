@@ -9,6 +9,19 @@ import (
 	"unsafe"
 )
 
+type counts []uint
+type tally map[string]int
+type list struct {
+	n  int
+	of []int
+}
+type ulist struct {
+	n  uint
+	of []uint
+}
+type span struct{ lo, hi int }
+type wide struct{ lo, hi int64 }
+
 func try(name string, f func()) {
 	defer func() {
 		if e := recover(); e != nil {
@@ -151,6 +164,43 @@ func shapes() {
 		f := func(n name, all []int) name { return n + name(fmt.Sprint(all)) }
 		g := *(*func(string, []int) string)(unsafe.Pointer(&f))
 		fmt.Println(g("n", []int{1, 2}))
+	})
+	try("slices", func() {
+		f := func(s []int, grow bool) []int {
+			for i := range s {
+				s[i] *= 2
+			}
+			if grow {
+				return append(s, 9)
+			}
+			return s[:1]
+		}
+		g := *(*func([]uint, bool) counts)(unsafe.Pointer(&f))
+		s := make([]uint, 2, 3)
+		s[0], s[1] = 1, 2
+		r := g(s, true)
+		r[0]++
+		fmt.Println(s, r, s[:3], len(r), cap(r), g(nil, true), g(s, false))
+	})
+	try("floats by their bits", func() {
+		f := func(s []float64) float64 { return s[0] }
+		g := *(*func([]uint64) float64)(unsafe.Pointer(&f))
+		fmt.Println(g([]uint64{0x3ff8000000000000}))
+	})
+	try("structs with a slice", func() {
+		f := func(l list) list { l.of[0]++; l.n = -l.n; return l }
+		g := *(*func(ulist) ulist)(unsafe.Pointer(&f))
+		l := ulist{5, []uint{7}}
+		r := g(l)
+		fmt.Println(l, int(r.n), r.of)
+	})
+	try("many results", func() {
+		f := func(p span, s string, x float32, b bool) (int8, []int, map[string]int, float64, span, bool, *span) {
+			return int8(p.lo), []int{p.hi}, map[string]int{s: 1}, float64(x), p, !b, &p
+		}
+		g := *(*func(wide, string, float32, bool) (int8, []uint, tally, float64, wide, bool, unsafe.Pointer))(unsafe.Pointer(&f))
+		a, b, c, d, e, i, j := g(wide{3, 4}, "s", 1.5, true)
+		fmt.Println(a, b, c, d, e, i, *(*span)(j))
 	})
 	try("pointers", func() {
 		f := func(p *item) int { p.n++; return p.n + len(p.name) }

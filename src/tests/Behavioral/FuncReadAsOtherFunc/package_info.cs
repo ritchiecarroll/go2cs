@@ -56,7 +56,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAwYgoKCuIKClpKSkpKSAA8aopSkxLS0tLS2AB08goIABxCCgJKAkoCSgJKAkoCSgJKAkoCSgLaCgoKClIKCgoKUgoKAgJKClIKCgJKCgoKUgoKCgpSCgoKUgoKClIKAgJKCgrK0goKCgpSCgqKCgpSCgoKClIKAkriCgoKCgoKClIKCgpSCgoKUgoKClIKCgoKUgoKCgoKClIKCgpSCgoKUgoK4goKUlIKUopSC1KaCpoKCgoI=", "13-17:1;101-101:1;102-102:2;103-103:3;104-104:4;105-105:5;106-106:6;107-107:7;108-108:8;109-109:9;110-110:10;114-118:1;115-115:1.1;119-124:2;120-120:2.1;125-130:3;127-127:3.1;131-138:4;133-133:4.1;139-144:5;140-140:5.1;145-149:6;146-146:6.1;150-154:7;151-151:7.1;155-161:8;156-156:8.1;162-167:9;163-163:9.1;168-174:10;175-180:11;181-184:12;182-182:12.1;188-195:1;189-189:1.1;192-192:1.2;196-200:2;197-197:2.1;201-205:3;206-210:4;207-207:4.1;208-208:4.2;211-216:5;212-212:5.1;217-224:6;218-218:6.1;220-220:6.2;225-234:7;226-229:7.1;235-238:8;236-236:8.1;250-256:1", "", "", "", "14:39,15:9")]
+[assembly: GoPositionMap("main.go", "main.cs", "AB0ygoKCuIKClpKSkpKSAA8aopSkxLS0tLS2AB08goIABxCCgJKAkoCSgJKAkoCSgJKAkoCSgLaCgoKClIKCgoKUgoKAgJKClIKCgJKCgoKUgoKCgpSCgoKUgoKClIKCgpSClJSCgoKCgpSCgoKUgoCAgJKCgoKUgpKUgoKUgoCAkoKCsrSCgoKClIKCooKClIKCgoKUgoCSuIKCgoKCgoKUgoKClIKCgpSCgoKUgoKCgpSCgoKCgoKUgoKClIKCgpSCgriCgpSUgpSilILUpoKmgoKCgg==", "26-30:1;114-114:1;115-115:2;116-116:3;117-117:4;118-118:5;119-119:6;120-120:7;121-121:8;122-122:9;123-123:10;127-131:1;128-128:1.1;132-137:2;133-133:2.1;138-143:3;140-140:3.1;144-151:4;146-146:4.1;152-157:5;153-153:5.1;158-162:6;159-159:6.1;163-167:7;164-164:7.1;168-184:8;169-177:8.1;185-189:9;186-186:9.1;190-196:10;191-191:10.1;197-204:11;198-200:11.1;205-211:12;206-206:12.1;212-217:13;213-213:13.1;218-224:14;225-230:15;231-234:16;232-232:16.1;238-245:1;239-239:1.1;242-242:1.2;246-250:2;247-247:2.1;251-255:3;256-260:4;257-257:4.1;258-258:4.2;261-266:5;262-262:5.1;267-274:6;268-268:6.1;270-270:6.2;275-284:7;276-279:7.1;285-288:8;286-286:8.1;300-306:1", "", "", "", "31:39,32:9")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -74,14 +74,20 @@ public static partial class main_package
     // <TypeAccessibility>
     internal partial interface key<ΔT> {}
     internal partial struct counter {}
+    internal partial struct counts {}
     internal partial struct half {}
     [GoBoxViews] internal partial struct hooks {}
     internal partial struct id {}
     internal partial struct item {}
+    internal partial struct list {}
     internal partial struct name {}
     internal partial struct other {}
     internal partial struct pair32 {}
+    internal partial struct span {}
     internal partial struct table<K> {}
+    internal partial struct tally {}
+    internal partial struct ulist {}
+    internal partial struct wide {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
