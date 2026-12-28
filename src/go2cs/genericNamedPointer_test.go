@@ -82,3 +82,65 @@ func main() {}
 		t.Log(output, emitted)
 	}
 }
+
+// TestGenericPointersOverAnUnnamedStruct holds a named pointer type whose pointee is an unnamed struct that names the
+// type's parameters: the struct lifts with the parameters, one lift serves two declarations of one shape, and the struct
+// written out at a type argument the package gives such a type names the lift. The row GenericNamedPointers runs them.
+func TestGenericPointersOverAnUnnamedStruct(t *testing.T) {
+	const source = `package main
+
+type Pair[K comparable, V any] *struct { Key K; Val V }
+type Cell[T any] *struct{ Val T }
+type Other[U any] *struct{ Val U }
+type Rows[T any] *[]struct{ A T }
+type Plain[T any] *struct{ N int }
+type First[T any] *struct{ V T }
+type Second[V any] *struct{ V V }
+type chain[T any] *struct{ Next *chain[T] }
+
+func makePair[A comparable, B any](a A, b B) Pair[A, B] {
+	return &struct{ Key A; Val B }{a, b}
+}
+
+func use() {
+	_ = makePair("a", 1)
+	_ = Pair[int, string](&struct{ Key int; Val string }{3, "x"})
+	_ = Rows[bool](&[]struct{ A bool }{{true}})
+	_ = Plain[string](&struct{ N int }{7})
+	_ = &struct{ Key, Val int }{1, 2}
+	_ = First[int](Second[int](nil)).V
+}
+
+func main() {}
+`
+
+	output, emitted, err := convertGenericInstantiationFixture(t, source)
+
+	if err != nil {
+		t.Fatalf("the conversion failed: %v\n%s", err, output)
+	}
+
+	for _, want := range []string{
+		"partial struct Pair<K, V> /*ж<Δtype<K, V>>*/;",
+		"partial struct Cell<T> /*ж<Δtypeᴛ1<T>>*/;",
+		"partial struct Other<U> /*ж<Δtypeᴛ1<U>>*/;",
+		"partial struct Rows<T> /*ж<slice<Δtypeᴛ2<T>>>*/;",
+		"partial struct Plain<T> /*ж<Δtypeᴛ3>*/;",
+		"new Δtype<A, B>(",
+		"new Δtype<nint, @string>(",
+		"slice<Δtypeᴛ2<bool>>",
+		"new Δtypeᴛ3(7)",
+		"new use_type(", // no pointer type of the package has it
+		"public T ΔV;",  // one name of the field, though only Second's parameter is its name
+		").Value.ΔV;",
+		"partial struct Second<V> /*ж<Δtypeᴛ4<V>>*/;",
+	} {
+		if !strings.Contains(emitted, want) {
+			t.Errorf("the emission lacks %q", want)
+		}
+	}
+
+	if t.Failed() {
+		t.Log(output, emitted)
+	}
+}

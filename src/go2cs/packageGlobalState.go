@@ -564,6 +564,7 @@ var (
 	packageGenericStructLifts      map[*ast.StructType]*genericStructLift
 	packageGenericStructLiftShapes map[string]*genericStructLift
 	packageGenericStructLiftFields map[*types.Var]*genericStructLift
+	packageGenericPointerStructs   []*types.Struct // those of a generic pointer type, at the type arguments the package gives it
 )
 
 // packageConversionOnlyInterfaceLiterals holds the signature of every non-empty anonymous interface literal this

@@ -9,10 +9,12 @@
 package main
 
 import (
+	"cmp"
 	"fmt"
 	"go/ast"
 	"go/token"
 	"go/types"
+	"slices"
 	"strings"
 )
 
@@ -33,6 +35,11 @@ import (
 // itself copies the fields into its own type, which a pointer cannot do (collectSharedAnonTypes has the ones that name no
 // type parameter). It is left out where an array can be among the lift's type arguments (arrayTypeArgumentsReach): C# writes
 // [2]int and [3]int as one type, and two functions' lifts, unlike one, never took the first for the second.
+//
+// The unnamed struct of a generic POINTER type, `type Pair[K comparable, V any] *struct{ Key K; Val V }`, is recorded as a
+// field's is. A value of such a type is made from the struct written out, `Pair[int, string](&struct{ Key int; Val string }{…})`,
+// so a struct written with no type parameter that is identical to one that a pointer type of this package has at some type
+// arguments names the lift too (collectGenericPointerStructs).
 //
 // The lifts are collected before any file is visited, so a function above the declaration, or in an earlier file,
 // names one through the deferred marker a non-generic declaration's lift takes (collectPendingPackageAnonStructLifts).
@@ -59,6 +66,7 @@ func collectGenericStructLifts(files []FileEntry, info *types.Info) {
 	lifts := map[*ast.StructType]*genericStructLift{}
 	shapes := map[string]*genericStructLift{}
 	fields := map[*types.Var]*genericStructLift{}
+	pointers := map[*types.Var]bool{}
 
 	for _, entry := range files {
 		if entry.manualConversion || entry.file == nil {
@@ -110,6 +118,10 @@ func collectGenericStructLifts(files []FileEntry, info *types.Info) {
 
 						for i := range structType.NumFields() {
 							fields[structType.Field(i)] = lift
+						}
+
+						if _, isPointer := ast.Unparen(typeSpec.Type).(*ast.StarExpr); isPointer {
+							pointers[structType.Field(0)] = true
 						}
 					}
 
@@ -178,7 +190,45 @@ func collectGenericStructLifts(files []FileEntry, info *types.Info) {
 
 	packageLock.Lock()
 	packageGenericStructLifts, packageGenericStructLiftShapes, packageGenericStructLiftFields = lifts, shapes, fields
+	packageGenericPointerStructs = collectGenericPointerStructs(info, pointers)
 	packageLock.Unlock()
+}
+
+// collectGenericPointerStructs answers the unnamed structs that the generic pointer types of this package have where the
+// package writes or infers their type arguments, each without a type parameter. pointers holds the first declared field of
+// every struct such a type lifts.
+func collectGenericPointerStructs(info *types.Info, pointers map[*types.Var]bool) []*types.Struct {
+	if len(pointers) == 0 {
+		return nil
+	}
+
+	var structs []*types.Struct
+	seen := map[types.Type]bool{}
+
+	for _, value := range info.Types {
+		visitTypesIn(value.Type, func(t types.Type) {
+			named, ok := t.(*types.Named)
+
+			if !ok || seen[named] || named.TypeArgs().Len() == 0 || mentionsTypeParam(named, map[types.Type]bool{}) {
+				return
+			}
+
+			seen[named] = true
+
+			visitTypesIn(named.Underlying(), func(t types.Type) {
+				if structType, ok := t.(*types.Struct); ok && structType.NumFields() > 0 && pointers[structType.Field(0).Origin()] {
+					structs = append(structs, structType)
+				}
+			})
+		})
+	}
+
+	// The map has no order: of two identical ones the first declared answers.
+	slices.SortStableFunc(structs, func(a, b *types.Struct) int {
+		return cmp.Compare(a.Field(0).Origin().Pos(), b.Field(0).Origin().Pos())
+	})
+
+	return structs
 }
 
 // isProgramWithoutArrayTypeArguments reports whether the conversion is of a main package, whose every instantiation is in its
@@ -380,7 +430,6 @@ func genericStructLiftOf(structType *types.Struct) (*genericStructLift, []types.
 	}
 
 	lift := packageGenericStructLiftFields[structType.Field(0).Origin()]
-	any := len(packageGenericStructLifts) > 0
 
 	if lift != nil {
 		args := make([]types.Type, len(lift.params))
@@ -392,13 +441,19 @@ func genericStructLiftOf(structType *types.Struct) (*genericStructLift, []types.
 		return lift, args
 	}
 
-	if !any {
+	if len(packageGenericStructLifts) == 0 {
 		return nil, nil
 	}
 
 	shape, params := genericStructShape(structType)
 
 	if len(params) == 0 {
+		for _, instance := range packageGenericPointerStructs {
+			if instance != structType && types.Identical(instance, structType) {
+				return genericStructLiftOf(instance)
+			}
+		}
+
 		return nil, nil
 	}
 

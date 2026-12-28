@@ -4351,12 +4351,24 @@ dynamic type was emitted as raw Go source, names the file and line, and stops be
 A call that passes a defined struct for a parameter written as such a struct, `show(p)` with `func show[T any](v struct{ x, y T })`
 and `type pt struct{ x, y int }`, stops the C# build with CS1503; so does a result assigned to a `pt` (CS0029).
 
+A generic named pointer type over an unnamed struct, `type G[T any] *struct{ X T }`, works in its own package. Five uses of
+such types stop the C# build:
+
+- another package makes a value of the type from the struct written out, `lib.G[int](&struct{ X int }{3})` (CS1503, CS0029);
+- the pointer is to an unnamed interface, `type I[T any] *interface{ Get() T }`, and a value is made from the address of a variable (CS1503);
+- two pointer types have one struct only at some type arguments, `type A[T any] *struct{ X T; Y int }` and
+  `type B[T any] *struct{ X int; Y T }`, and a value of `A[int]` is converted to `B[int]` (CS0030);
+- the pointer is to a func type that takes such a struct, `type F[T any] *func(struct{ V T }) T` (CS0246, CS0102);
+- the struct is a type argument, `type B[T any] *Box[struct{ V T }]`, and a value is made from the struct written with concrete
+  types, `B[string](&Box[struct{ V string }]{…})` (CS1503). Made in a generic function from `struct{ V T }` it builds.
+
 **Cause.** Go has one type for `struct{ V T }` at `T = int` and `struct{ V int }`. In the converted program they are two C#
 types, so the assertion would answer false where Go answers true. The converter refuses the package rather than emit that.
 
 **Workaround.** Declare the struct or interface at package level as a named generic type (`type entry[T any]
 struct{ V T }`, `type getter[T any] interface{ Get() T }`) and use the name in every place, the assertion too:
 `x.(map[string]entry[int])`. With `type pair[T any] struct{ x, y T }` the call is `show(pair[int](p))`.
+A pointer type is declared over the name: `type I[T any] *getter[T]`.
 
 Tracked in [#146](https://github.com/ritchiecarroll/go2cs/issues/146).
 <!-- 2026-12-27 (C2, J451): the call with a defined struct, read with the published 1.26.12.1, linux/amd64; the workaround, for a call, a
@@ -4379,7 +4391,9 @@ Tracked in [#146](https://github.com/ritchiecarroll/go2cs/issues/146).
      at package level and in a generic function, the interface as a conversion's target, and the func type in a defined map.
      The conversion of 1.26.12.2 and earlier refuses them. Row UnnamedTypesInTypes, generic_containers.go and aliases.go. What
      is left is pinned by TestKnownIssueAssertedUnnamedTypesAreRefusedPinned (src/go2cs/assertedUnnamedPins_test.go), which
-     replaces the two tests above. -->
+     replaces the two tests above.
+     2026-12-28 (P1, with #150, linux/amd64): the pointer types, one program each. Until 1.26.12.2 every generic named pointer type is
+     refused (GO2CS2022). -->
 
 ## <a id="a-struct-conversion-to-or-from-an-unnamed-struct-inside-a-generic-function-does-not-build"></a>A struct conversion to or from an unnamed struct inside a generic function does not build {#a-struct-conversion-to-or-from-an-unnamed-struct-inside-a-generic-function-does-not-build}
 
@@ -5314,7 +5328,8 @@ pointer type `*T` directly.
      source grep for function-local `type X *...`): no such declaration is in a generic function. The pair A fold
      walks the whole type rather than eight levels deep: 9 refused shapes, 7 admitted.
      2026-12-27 (P1): the pointer's struct takes the parameters (visitTypeSpec.go, visitIdent.go, liftedTypeParams.go, PointerTypeTemplate.cs) and
-     the refusal is gone. Row GenericNamedPointers. -->
+     the refusal is gone. Row GenericNamedPointers. 2026-12-28 (P1): the pointee written as an unnamed struct that names the
+     parameters, `type Pair[K comparable, V any] *struct{ Key K; Val V }`, takes them too (genericStructLift.go). -->
 
 ## <a id="a-named-pointer-converted-to-its-unnamed-type-and-put-in-an-any-does-not-build"></a>With go2cs 1.26.12.2 or earlier, a named pointer that is converted to its unnamed type and put in an `any` does not build {#a-named-pointer-converted-to-its-unnamed-type-and-put-in-an-any-does-not-build}
 
