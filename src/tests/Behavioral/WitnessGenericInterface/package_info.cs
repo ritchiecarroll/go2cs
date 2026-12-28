@@ -41,8 +41,6 @@ using static go.main_package;
 [assembly: GoImplement<chained, go.WitnessGenericInterface.lib_package.Chain<ж<pod>>>(Pointer = true)]
 [assembly: GoImplement<item, go.WitnessGenericInterface.lib_package.Object>]
 [assembly: GoImplement<item, named>]
-[assembly: GoImplement<largeHolder, keyHolder<key>>(Pointer = true)]
-[assembly: GoImplement<largeKey, key>(Pointer = true)]
 [assembly: GoImplement<printing, go.WitnessGenericInterface.ctrl_package.Reconciler<item>>]
 [assembly: GoImplement<printing, go.WitnessGenericInterface.lib_package.Handler<item>>]
 [assembly: GoImplement<printing, go.WitnessGenericInterface.lib_package.Lister<item>>(Pointer = true)]
@@ -55,9 +53,6 @@ using static go.main_package;
 [assembly: GoImplement<renaming, go.WitnessGenericInterface.lib_package.Printer<ж<pod>>>(Pointer = true)]
 [assembly: GoImplement<renaming, local<ж<pod>>>(Pointer = true)]
 [assembly: GoImplement<shouting, go.WitnessGenericInterface.lib_package.Maker<cfg>>]
-[assembly: GoImplement<smallHolder, keyHolder<key>>(Pointer = true)]
-[assembly: GoImplement<smallKey, key>(Pointer = true)]
-[assembly: GoImplement<steps, go.WitnessGenericInterface.lib_package.Node<item>>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -145,8 +140,16 @@ public static partial class main_package
     // one witness per (pointer, constraint) pair are declared once here, so every use names the same type.
 
     // <ShapeWitnesses>
+    internal interface keyHolderΔshape<T, E> { static abstract @string ID(T self); static abstract E Key(T self); }
+    internal interface keyΔshape<T> { static abstract slice<byte> Bytes(T self); static abstract @string Seal(T self, @string text); }
     internal interface namedΔshape<T> { static abstract @string Name(T self); }
+    internal readonly partial struct keyHolderΔshapeOf<T, E> : keyHolderΔshape<T, E> where T : keyHolder<E> { public static @string ID(T self) => self.ID(); public static E Key(T self) => self.Key(); }
+    internal readonly partial struct keyΔshapeOf<T> : keyΔshape<T> where T : key { public static slice<byte> Bytes(T self) => self.Bytes(); public static @string Seal(T self, @string text) => self.Seal(text); }
+    internal readonly partial struct largeHolderжkeyHolderΔshape : keyHolderΔshape<ж<largeHolder>, ж<largeKey>> { public static @string ID(ж<largeHolder> self) => self.ID(); public static ж<largeKey> Key(ж<largeHolder> self) => self.Key(); }
+    internal readonly partial struct largeKeyжkeyΔshape : keyΔshape<ж<largeKey>> { public static slice<byte> Bytes(ж<largeKey> self) => self.Bytes(); public static @string Seal(ж<largeKey> self, @string text) => self.Seal(text); }
     internal readonly partial struct namedΔshapeOf<T> : namedΔshape<T> where T : named { public static @string Name(T self) => self.Name(); }
     internal readonly partial struct podжnamedΔshape : namedΔshape<ж<pod>> { public static @string Name(ж<pod> self) => self.Name(); }
+    internal readonly partial struct smallHolderжkeyHolderΔshape : keyHolderΔshape<ж<smallHolder>, ж<smallKey>> { public static @string ID(ж<smallHolder> self) => self.ID(); public static ж<smallKey> Key(ж<smallHolder> self) => self.Key(); }
+    internal readonly partial struct smallKeyжkeyΔshape : keyΔshape<ж<smallKey>> { public static slice<byte> Bytes(ж<smallKey> self) => self.Bytes(); public static @string Seal(ж<smallKey> self, @string text) => self.Seal(text); }
     // </ShapeWitnesses>
 }

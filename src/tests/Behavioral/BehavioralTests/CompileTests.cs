@@ -5500,6 +5500,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckWitnessDynCrossAssembly() => CheckTarget("WitnessDynCrossAssembly");
 
     [TestMethod]
+    public void CheckWitnessEveryParameter() => CheckTarget("WitnessEveryParameter");
+
+    [TestMethod]
     public void CheckWitnessForeignCarrierAlias() => CheckTarget("WitnessForeignCarrierAlias");
 
     [TestMethod]

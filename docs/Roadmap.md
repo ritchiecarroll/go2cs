@@ -818,7 +818,6 @@ issue on GitHub, where the work on it is followed. The order inside a group is n
 
 **The conversion refuses it, or the C# does not build**
 
-- [#142](https://github.com/ritchiecarroll/go2cs/issues/142): GO2CS2013: pointer-method constraints (\[T any, PT interface{ \*T; M() }\]) are refused in a few uses (antlr4-go, atlas) ([entry](KnownIssues.md#three-uses-of-the-pointer-method-constraint-idiom-are-refused))
 - [#143](https://github.com/ritchiecarroll/go2cs/issues/143): CS0315 / CS0311 / CS0535: time.Duration and other packages' value types as type arguments under a method constraint ([entry](KnownIssues.md#a-few-calls-that-give-another-packages-generic-a-value-type-do-not-build))
 - [#144](https://github.com/ritchiecarroll/go2cs/issues/144): CS0695 / CS0246: a generic struct under a generic constraint whose methods do not use its type parameter ([entry](KnownIssues.md#a-generic-struct-used-for-a-constraint-whose-methods-leave-out-its-type-parameter-may-not-build))
 - [#145](https://github.com/ritchiecarroll/go2cs/issues/145): CS1003 / CS0030: T{X: 5}, and conversions of a type parameter over a struct to an unnamed struct or one with an array ([entry](KnownIssues.md#a-struct-literal-or-conversion-of-a-type-parameter-does-not-build))

@@ -4014,49 +4014,6 @@ Tracked in [#194](https://github.com/ritchiecarroll/go2cs/issues/194).
      struct and a constraint interface (`type Vec[Vec ~[]E, E any] interface`), one CS0694 each; the renamed form equals go run of
      go1.26.12. circl itself was read by P2, not here. -->
 
-## <a id="three-uses-of-the-pointer-method-constraint-idiom-are-refused"></a>One use of the pointer-method constraint idiom is refused
-The idiom `func F[T any, PT interface{ *T; M() }]`, in its inline spelling or through a named constraint such as
-`type Setter[T any] interface{ *T; Set(string) }`, converts and runs as in Go: `PT` becomes `ж<T>` and its methods
-are called through a shape witness (see
-[the reference](ConversionStrategies-Reference/generic-constraints.md#the-pointer-method-idiom-t-any-pt-interface-t-m--erases-pt-and-calls-its-methods-through-a-shape-witness)).
-That is go2cs 1.26.12.1; go2cs 1.26.11.1 has no shape witness and does not convert the idiom to working C#.
-One use is refused by name with [`GO2CS2013`](DiagnosticCodes.md), and the package is not converted (a `PT`
-converted to a non-empty interface converts, through its dynamic type): a type argument whose pointer is not to a named
-type the converted package can name (its own, or an exported one of a package it imports), such as another package's
-unexported type, reached by inference. A pointer to a generic named type (`F[Pair[int]]`) converts, and so does `PT`
-passed on to a generic function under another constraint
-(see [the reference](ConversionStrategies-Reference/generic-constraints.md#a-generic-type-takes-the-witness-of-its-own-constraint)).
-
-A function its own package never instantiates with a pointer, one written only for its importers, converts too
-wherever it calls a method through `PT`: it is witnessed from its own source, and an importer's pointer names the
-declaring package's dynamic witness (`shape.IdentInline_PΔshapeDyn<ж<elem.Item>, elem.Item>`). One whose body calls
-no method through `PT` keeps the erased form. A method called through a `PT` whose constraint mentions `PT` itself
-(`interface{ *T; Next() PT }`) is still refused ([`GO2CS2013`](DiagnosticCodes.md)), since that constraint takes no
-witness; converting `PT` to the interface and calling the method on the interface value converts there:
-`var q Positioner = p; q.Pos()`. A method of a generic type that calls a method through its receiver's `PT`
-(`func (b Box[S, P]) Do() string { return P(&b.s).Name() }`) is refused the same way where the type's own package never
-instantiates the type with a pointer: the type's methods are not witnessed there, so write the operation as a generic
-function under the same constraint. Where the package does, the method converts, for the package's importers too. The
-type's other methods convert.
-**Workaround**: instantiate over a named type of the package that declares the method itself.
-
-Tracked in [#142](https://github.com/ritchiecarroll/go2cs/issues/142).
-<!-- 2026-12-26 (G, 20261226T195738Z; beside go run at the converter of a6dc9887b8, windows/amd64, go1.26.12): zap's shape in
-     three packages (the constraint in zap, ObjectMarshaler in zapcore, the pointer in main), a method called through P in its
-     place, and the inline spelling are as in Go now, so the paragraph about a caller of `ObjectValues` is out. Box in a
-     library: refused where the library never instantiates it, as in Go where it does. The note below is older. -->
-<!-- 2026-12-05 (G, COORD on the zap layer B READY; claude/g-zap-ptcore-dynamic 049160dbff, seated train 29).
-     refusesPointerCorePlusMethods (src/go2cs/nonSelfConstraintProxyRefusals.go) refuses a pointer type argument
-     against a GENERIC named constraint whose type set holds a pointer to a type parameter beside methods, unless the
-     shape witness takes the site (an in-package instantiation). Probe at the seat converter, a library generic and
-     a main-package importer, go run printing the same line in each arm:
-     - named constraint `P MPtr[T]`, P passed as the interface: GO2CS2005 at the importer, not converted;
-     - inline constraint, P passed as the interface in a plain function body: converts, build CS1503;
-     - inline constraint, P's method called in a plain function body: converts, build CS1061.
-     The two plain-function arms are what train 29's function refusals name; the first of them is the ruled
-     follow-up. The working shape, a function that hands P to a generic type whose methods use P as a value, is the
-     behavioral row PointerCoreTypeDynamic, which lands with the seated branch. -->
-
 ## <a id="an-interface-compared-with-a-nil-pointer-variable-gives-the-wrong-answer"></a>With the go.* 1.26.12.2 packages or earlier, an interface compared with a nil pointer variable gives the wrong answer
 
 **Symptom.** An interface that has methods, compared with a variable that holds a nil pointer, gave the opposite of Go's
@@ -4156,24 +4113,6 @@ nil `unsafe.Pointer`. A pointer that is not nil, a number, a string and a channe
 **Fixed in the release after 1.26.12.2.** On an older release convert the value first: `x == any(v)`.
 <!-- 2026-12-28 (P5, claude/p5-switch-case-pointer-parameter), found while J505 was cured. Older than 1.26.12.1.
      Guard: behavioral row AnyFromInterfacePointerCompare, typeparameters.go. -->
-
-## <a id="value-holder-of-a-generic-interface-at-a-pointer"></a>A generic interface used only as a constraint, met at a pointer
-**Symptom.** `func size[E key, D holder[E]](d D) int`, with `type holder[E key] interface{ Key() E }`, does not work
-where `E` is a pointer such as `*smallKey`:
-- `D` is a value type (`func (p pocket) Key() *smallKey`): the converted call does not compile
-  (CS0311: `ж<smallKey>` does not implement `key`).
-- The function also needs a shape witness for `E`, as an unexported `fill[E key, D holder[E]](dst map[string]E, d D)`
-  does: the package is refused with [`GO2CS2013`](DiagnosticCodes.md).
-
-Where `D` is a pointer too, the call does not compile either (CS0311).
-**Cause.** A function that names `holder` only in its own type parameter list keeps its C# constraints and is called at
-the interface forms, `size<key, holder<key>>`. A value type has no such form, and a witnessed `E` does not meet
-`holder`'s own constraint.
-**Workaround.** Take the interface as the parameter's type: `func size[E key](h holder[E]) int`, called as
-`size[*smallKey](pocket{k})`. That converts and runs as in Go.
-
-Tracked in [#142](https://github.com/ritchiecarroll/go2cs/issues/142).
-<!-- 2026-12-22, P3 030952Z (P3I4, N4, N7) on the fold ea90f4d0be. Pin: TestShapeWitnessConstraintOnlyInterfaceKnownIssue. -->
 
 ## <a id="generic-defined-interface-refused"></a>A generic defined type over a named interface is refused
 
@@ -5256,6 +5195,63 @@ These issues are fixed and affect only the releases each entry names.
      releases before 1.26.11.1". The named-context shift entry below is in 1.26.11.1 itself (its Limitations bullet is
      at nuget-1.26.11.1, line 236 of that tag's Limitations page) and cured on master, so the sentence now says what every entry here
      shares. -->
+
+## <a id="three-uses-of-the-pointer-method-constraint-idiom-are-refused"></a>With go2cs 1.26.12.2 or earlier, a few uses of the pointer-method constraint idiom are refused
+The idiom `func F[T any, PT interface{ *T; M() }]`, in its inline spelling or through a named constraint such as
+`type Setter[T any] interface{ *T; Set(string) }`, converts and runs as in Go: `PT` becomes `ж<T>` and its methods
+are called through a shape witness (see
+[the reference](ConversionStrategies-Reference/generic-constraints.md#the-pointer-method-idiom-t-any-pt-interface-t-m--erases-pt-and-calls-its-methods-through-a-shape-witness)).
+That is go2cs 1.26.12.1; go2cs 1.26.11.1 has no shape witness and does not convert the idiom to working C#.
+
+**Symptom.** Converting a package stops with error [`GO2CS2013`](DiagnosticCodes.md), which names the place, for:
+
+- a method called through a `PT` whose constraint mentions `PT` itself, `interface{ *T; Next() PT }`, the shape of a linked list;
+- a method of a generic type that calls a method through its receiver's `PT` (`func (b Box[S, P]) Do() string { return P(&b.s).Name() }`), where the
+  type's own package never instantiates the type with a pointer;
+- another package's generic type at a func type with methods: `lib.Mux[H]` with `type H func(string) string` and `type Mux[N Named] struct{ … }`.
+- a pointer to another package's unexported type, which the call infers: `Name(lib.New())` where `New` gives a `*hidden`.
+
+Fixed on master after go2cs 1.26.12.2, in the converter: convert the module again.
+
+**Workaround on 1.26.12.2.** Convert `PT` to an interface with the methods and call them there: `var q Positioner = p; q.Pos()`. Write the operation as a
+generic function under the same constraint. Hold the func in a struct type with the methods.
+<!-- 2026-12-28 (C4, claude/c4-fix-pointer-method-constraints; issue 142): such a parameter takes the witness like another one; a type is
+     witnessed from its own source where a method of it selects one through PT, as a function is; the dynamic witness binds a func
+     type's methods from the method table of reflect. Row WitnessEveryParameter. The notes below are older. -->
+<!-- 2026-12-26 (G, 20261226T195738Z; beside go run at the converter of a6dc9887b8, windows/amd64, go1.26.12): zap's shape in
+     three packages (the constraint in zap, ObjectMarshaler in zapcore, the pointer in main), a method called through P in its
+     place, and the inline spelling are as in Go now, so the paragraph about a caller of `ObjectValues` is out. Box in a
+     library: refused where the library never instantiates it, as in Go where it does. The note below is older. -->
+<!-- 2026-12-05 (G, COORD on the zap layer B READY; claude/g-zap-ptcore-dynamic 049160dbff, seated train 29).
+     refusesPointerCorePlusMethods (src/go2cs/nonSelfConstraintProxyRefusals.go) refuses a pointer type argument
+     against a GENERIC named constraint whose type set holds a pointer to a type parameter beside methods, unless the
+     shape witness takes the site (an in-package instantiation). Probe at the seat converter, a library generic and
+     a main-package importer, go run printing the same line in each arm:
+     - named constraint `P MPtr[T]`, P passed as the interface: GO2CS2005 at the importer, not converted;
+     - inline constraint, P passed as the interface in a plain function body: converts, build CS1503;
+     - inline constraint, P's method called in a plain function body: converts, build CS1061.
+     The two plain-function arms are what train 29's function refusals name; the first of them is the ruled
+     follow-up. The working shape, a function that hands P to a generic type whose methods use P as a value, is the
+     behavioral row PointerCoreTypeDynamic, which lands with the seated branch. -->
+
+## <a id="value-holder-of-a-generic-interface-at-a-pointer"></a>With go2cs 1.26.12.2 or earlier, a generic interface used only as a constraint fails at a pointer
+**Symptom.** `func size[E key, D holder[E]](d D) int`, with `type holder[E key] interface{ Key() E }`, does not work
+where `E` is a pointer such as `*smallKey`:
+- `D` is a value type (`func (p pocket) Key() *smallKey`): the converted call does not compile
+  (CS0311: `ж<smallKey>` does not implement `key`).
+- The function also needs a shape witness for `E`, as an unexported `fill[E key, D holder[E]](dst map[string]E, d D)`
+  does: the package is refused with [`GO2CS2013`](DiagnosticCodes.md).
+
+Where `D` is a pointer too, the call does not compile either (CS0311).
+**Cause.** A function that names `holder` only in its own type parameter list keeps its C# constraints and is called at
+the interface forms, `size<key, holder<key>>`. A value type has no such form, and a witnessed `E` does not meet
+`holder`'s own constraint.
+Fixed on master after go2cs 1.26.12.2, in the converter: convert the module again.
+
+**Workaround on 1.26.12.2.** Take the interface as the parameter's type: `func size[E key](h holder[E]) int`, called as
+`size[*smallKey](pocket{k})`. That converts and runs as in Go.
+<!-- 2026-12-22, P3 030952Z (P3I4, N4, N7) on the fold ea90f4d0be. 2026-12-28 (C4, issue 142): the
+     function takes a witness for each of the two. Row WitnessEveryParameter, holders and keys. -->
 
 ## <a id="printing-a-sync-type-shows-other-fields-than-go"></a>With go2cs 1.26.12.2 or earlier, printing a `sync` type, or a struct that holds one, shows other fields than Go
 

@@ -99,14 +99,12 @@ public static partial class methods_package
     // <ShapeWitnesses>
     internal interface inline_FΔshape<T> { static abstract @string Name(T self); }
     internal interface named_NΔshape<T> { static abstract @string Name(T self); }
-    internal readonly partial struct Aᴠinline_FΔshape : inline_FΔshape<A> { public static @string Name(A self) => self.Name(); }
+    internal readonly partial struct inline_FΔshapeDyn<T> : inline_FΔshape<T> { static global::System.Func<T, @string> ᴛName; public static @string Name(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛName, typeof(T), "Name")(self); }
     internal readonly partial struct inline_FΔshapeOf<T> : inline_FΔshape<T> where T : inline_F { public static @string Name(T self) => self.Name(); }
     internal readonly partial struct inline_FΔshapeViaMeth<T, W> : inline_FΔshape<T> where W : struct, MethΔshape<T> { public static @string Name(T self) => W.Name(self); }
     internal readonly partial struct named_NΔshapeOf<T> : named_NΔshape<T> where T : named_N { public static @string Name(T self) => self.Name(); }
     internal readonly partial struct named_NΔshapeViaMeth<T, W> : named_NΔshape<T> where W : struct, MethΔshape<T> { public static @string Name(T self) => W.Name(self); }
     public interface MethΔshape<T> { static abstract @string Name(T self); static abstract (nint, error) Twice(T self, nint n); }
-    public readonly partial struct AᴠMethΔshape : MethΔshape<A> { public static @string Name(A self) => self.Name(); public static (nint, error) Twice(A self, nint n) => self.Twice(n); }
-    public readonly partial struct BᴠMethΔshape : MethΔshape<B> { public static @string Name(B self) => self.Name(); public static (nint, error) Twice(B self, nint n) => self.Twice(n); }
     public readonly partial struct MethΔshapeDyn<T> : MethΔshape<T> { static global::System.Func<T, @string> ᴛName; public static @string Name(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛName, typeof(T), "Name")(self); static global::System.Func<T, nint, (nint, error)> ᴛTwice; public static (nint, error) Twice(T self, nint n) => global::go.golib.GoShapeWitness.Bind(ref ᴛTwice, typeof(T), "Twice")(self, n); }
     public readonly partial struct MethΔshapeOf<T> : MethΔshape<T> where T : Meth { public static @string Name(T self) => self.Name(); public static (nint, error) Twice(T self, nint n) => self.Twice(n); }
     // </ShapeWitnesses>
