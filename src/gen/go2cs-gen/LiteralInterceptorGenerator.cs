@@ -54,7 +54,12 @@ namespace go2cs;
 /// rebind.
 /// </para>
 /// <para>
-/// Only a converted file that holds a call with a bare string-literal argument reaches the transform: the syntax
+/// A C# file that a person added beside the converted ones is C#: its calls of .NET and of its own methods are no concern of
+/// this generator, and GO2CS0006 does not read it. A literal it passes INTO Go, to golib or a converted package, is intercepted or
+/// refused as in converted code, since Go would compare a System.String unequal to its own string with no error.
+/// </para>
+/// <para>
+/// Only a converted file that holds a call with a bare string-literal argument reaches the transform, or one of the user's: the syntax
 /// provider's predicate reads that from the syntax alone, and a predicate re-runs only for a changed tree, so a file
 /// with no candidate pays no semantic query on any edit. An assembly stamped <c>[GoHoistedLiterals]</c> (golib), which the
 /// converter writes for the standard library and under <c>-hoist-literals</c>, holds no bare literal in an <c>any</c>
@@ -119,11 +124,12 @@ public sealed class LiteralInterceptorGenerator : IIncrementalGenerator
         invocation.ArgumentList.Arguments.Any(argument => argument.Expression.IsKind(SyntaxKind.StringLiteralExpression));
 
     /// <summary>
-    /// The syntax provider's predicate: a converted file holding at least one call with a bare string-literal argument.
+    /// The syntax provider's predicate: a converted file, or one of the user's own, holding at least one call with a bare
+    /// string-literal argument.
     /// It reads syntax only, so it re-runs only for a changed tree, and a file it refuses pays no semantic query.
     /// </summary>
     public static bool IsTransformInput(SyntaxNode node) =>
-        node is CompilationUnitSyntax root && IsConvertedSourceFile(root.SyntaxTree) &&
+        node is CompilationUnitSyntax root && (IsConvertedSourceFile(root.SyntaxTree) || IsUserSourceFile(root.SyntaxTree)) &&
         root.DescendantNodes().OfType<InvocationExpressionSyntax>().Any(IsCandidate);
 
     private static FileOutput? Transform(SemanticModel semanticModel, CompilationUnitSyntax root, CancellationToken cancellationToken)
@@ -137,6 +143,9 @@ public sealed class LiteralInterceptorGenerator : IIncrementalGenerator
         List<DiagnosticRecord> diagnostics = [];
         List<(InterceptableLocation location, IMethodSymbol method, List<Slot> slots)> sites = [];
 
+        // In a C# file of the user's own a literal is a Go string only on its way into Go, and C# picks the overload.
+        bool userFile = IsUserSourceFile(tree);
+
         foreach (InvocationExpressionSyntax invocation in root.DescendantNodes().OfType<InvocationExpressionSyntax>())
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -149,7 +158,9 @@ public sealed class LiteralInterceptorGenerator : IIncrementalGenerator
 
             if (semanticModel.GetOperation(invocation, cancellationToken) is IInvocationOperation operation)
             {
-                CheckOverloadDrift(semanticModel, invocation, operation, marker, diagnostics, cancellationToken);
+                if (!userFile)
+                    CheckOverloadDrift(semanticModel, invocation, operation, marker, diagnostics, cancellationToken);
+
                 method = operation.TargetMethod;
                 slots = BoxedLiteralSlots(operation, marker);
             }
@@ -166,8 +177,9 @@ public sealed class LiteralInterceptorGenerator : IIncrementalGenerator
                 continue;
             }
 
-            if (slots.Count == 0)
+            if (slots.Count == 0 || userFile && !IsGoMember(method))
                 continue;
+
             string? refusal = Refusal(semanticModel, method, slots);
             InterceptableLocation? location = null;
 

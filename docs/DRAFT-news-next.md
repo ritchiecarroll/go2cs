@@ -120,3 +120,8 @@
        with one converter: client-go 119 packages 84 s and 275 s, Azure resourcegraph 41 packages 29 s and 116 s, raft and
        protobuf 29 packages 13 s and 42 s, gopher-lua 5 packages 5 s and 10 s; every file equal, also with
        -recurse=nuget. -->
+- SEAT claude/c5-own-csharp-file — **Fixed: a C# file of your own in a converted project builds.** A line such as
+  `Console.WriteLine("hi")` in it stopped with `GO2CS0006`, a method with `[GeneratedRegex]` with `CS0757`, and a class of yours with a
+  name such as `gift_package` with `CS0260`. Your file is ordinary C# now. A text that you pass from it to a Go function still arrives as
+  a Go string.
+  <!-- Issue 243. src/gen/go2cs-gen/Common.cs, IsUserSourceFile; OwnCSharpFileTests. -->

@@ -36,8 +36,9 @@ namespace go2cs;
 /// <item>A3, an unmarked System.String parameter where the method group also takes @string at that
 /// position: overload resolution picked the C# overload over the Go one.</item>
 /// </list>
-/// It reads converted sources only (<see cref="Common.IsConvertedSourceFile"/>) of a converted package
-/// (never golib, which has no analyzer reference, nor a hand-owned package). Attribute arguments, nameof
+/// It reads converted sources (<see cref="Common.IsConvertedSourceFile"/>) of a converted package
+/// (never golib, which has no analyzer reference, nor a hand-owned package), and a C# file that a person added beside them
+/// (<see cref="Common.IsUserSourceFile"/>) only where its literal goes into Go. Attribute arguments, nameof
 /// and parameter defaults (the [Caller*] ones) are not value slots and are not read.
 /// </remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
@@ -64,6 +65,25 @@ public sealed class StringLiteralBindingAnalyzer : DiagnosticAnalyzer
         });
     }
 
+    // Whether the literal goes into golib or a converted package: as an argument of a method, constructor or indexer of one, or as
+    // the new value of a variable, field or element of one, alone or in an array or collection written there.
+    private static bool ReachesGo(IOperation literal)
+    {
+        IOperation value = literal;
+
+        while (value.Parent is IParenthesizedOperation or IConversionOperation or IArrayInitializerOperation or IArrayCreationOperation or ICollectionExpressionOperation)
+            value = value.Parent;
+
+        ISymbol? receiver = value.Parent switch
+        {
+            IArgumentOperation argument => argument.Parameter?.ContainingSymbol,
+            ISimpleAssignmentOperation { Target: IMemberReferenceOperation target } assignment when assignment.Value == value => target.Member,
+            _ => null
+        };
+
+        return receiver is not null && Common.IsGoMember(receiver);
+    }
+
     private static void Analyze(OperationAnalysisContext context, INamedTypeSymbol goString, INamedTypeSymbol? marker)
     {
         ILiteralOperation literal = (ILiteralOperation)context.Operation;
@@ -73,7 +93,13 @@ public sealed class StringLiteralBindingAnalyzer : DiagnosticAnalyzer
 
         SyntaxNode syntax = literal.Syntax;
 
-        if (!Common.IsConvertedSourceFile(syntax.SyntaxTree) || syntax.Ancestors().Any(IsNotAValueSlot))
+        bool userFile = Common.IsUserSourceFile(syntax.SyntaxTree);
+
+        if (!userFile && !Common.IsConvertedSourceFile(syntax.SyntaxTree) || syntax.Ancestors().Any(IsNotAValueSlot))
+            return;
+
+        // A C# file of the user's own is read where a literal goes into Go, and nowhere else.
+        if (userFile && !ReachesGo(literal))
             return;
 
         IOperation? parent = literal.Parent;
