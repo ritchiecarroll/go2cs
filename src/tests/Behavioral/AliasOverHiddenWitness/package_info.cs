@@ -107,7 +107,7 @@ public static partial class main_package
     internal interface setterΔshape<TΔself, T> { static abstract void Set(TΔself self, @string p0); }
     internal interface showerΔshape<T> { static abstract @string Show(T self); }
     internal readonly partial struct libꓸgaugeжsetterΔshape : setterΔshape<ж<global::go.AliasOverHiddenWitness.lib_package.gauge>, libꓸGauge> { public static void Set(ж<global::go.AliasOverHiddenWitness.lib_package.gauge> self, @string p0) => self.Set(p0); }
-    internal readonly partial struct libꓸgaugeжshowerΔshape : showerΔshape<ж<global::go.AliasOverHiddenWitness.lib_package.gauge>> { public static @string Show(ж<global::go.AliasOverHiddenWitness.lib_package.gauge> self) => self.Show(); }
+    internal readonly partial struct libꓸgaugeжshowerΔshape : showerΔshape<ж<global::go.AliasOverHiddenWitness.lib_package.gauge>> { public static @string Show(ж<global::go.AliasOverHiddenWitness.lib_package.gauge> self) => global::go.GoReflect.ValueMethodRecv(self, "Show").Show(); }
     internal readonly partial struct libꓸgaugeᴠshowerΔshape : showerΔshape<global::go.AliasOverHiddenWitness.lib_package.gauge> { public static @string Show(global::go.AliasOverHiddenWitness.lib_package.gauge self) => self.Show(); }
     internal readonly partial struct libꓸlevelᴠshowerΔshape : showerΔshape<global::go.AliasOverHiddenWitness.lib_package.level> { public static @string Show(global::go.AliasOverHiddenWitness.lib_package.level self) => self.Show(); }
     internal readonly partial struct setterΔshapeOf<TΔself, T> : setterΔshape<TΔself, T> where TΔself : setter<T> { public static void Set(TΔself self, @string p0) => self.Set(p0); }
