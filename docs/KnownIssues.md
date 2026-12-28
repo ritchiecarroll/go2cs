@@ -11554,6 +11554,8 @@ Reading and storing with such a key, `m[1]`, builds. So does `delete` where the 
 **Fix.** Convert the program with a go2cs after 1.26.12.2.
 
 **Workaround.** Write the conversion, `delete(m, uint64(1))`, or give the constant a name: `const first = 1` and `delete(m, first)`.
+
+Tracked in [#236](https://github.com/ritchiecarroll/go2cs/issues/236).
 <!-- 2026-12-28 (C2), found by the tests of github.com/redis/go-redis/v9 v9.24.1 (internal/pool). A program of 60 deletes, linux/amd64: with 1.26.12.2 and
      1.26.11.1 the literal keys of uint64, byte, uintptr and a defined uint8 fail, and an expression of literals; the others build. The workarounds equal
      go1.26.12 with both releases. The cure: src/go2cs/constSlotKind.go, unsignedConstDeleteKey. Guard: behavioral row MapDeleteConstantKey. -->
@@ -11596,3 +11598,38 @@ Or keep `v` alive until the last use of the pointer, with `runtime.KeepAlive(v)`
      linux/amd64, Release, beside go1.26.12 with the published converters and packages: a write lost in silence with 1.26.12.1 and 1.26.12.2, the
      panics with 1.26.12.2, and every way round above with 1.26.12.2 (the converter's and the packages'), three runs each. The cure:
      src/go2cs/reflectAddressPointer.go and reflect's UnsafeAddrPointer. Guard: the behavioral row ReflectAddressKeepsStorage. -->
+
+## <a id="a-fallthrough-under-a-label-does-not-go-to-the-next-clause"></a>With go2cs 1.26.12.2 or earlier, a `fallthrough` that has a label does not go to the next clause
+
+**Symptom.** In a `switch` whose clause ends in a labeled `fallthrough`, the next clause does not run. Nothing reports it:
+
+```go
+switch mode {
+case "require":
+	if root != "" {
+		goto next
+	}
+	skip = true
+	break
+next:
+	fallthrough // the converted program leaves the switch here
+case "verify-ca":
+	skip = true
+	check = verify
+}
+```
+
+Where every clause of such a `switch` ends in a `return`, the project does not build instead (`CS0161`). A `fallthrough` without a label is right.
+
+**`pgx`.** `github.com/jackc/pgx/v5` reads its connection string this way. With `sslmode=require` and a root certificate it should accept any host name whose
+certificate comes from that root. Converted, it checks the certificate as `sslmode=verify-full` does, the host name included, so a connection by another
+name fails with a certificate error, and one by an IP address before that, since no name is set to check. It is stricter than in Go, not weaker.
+
+**Fix.** Convert the program with a go2cs after 1.26.12.2.
+
+**Workaround.** For `pgx`, write `sslmode=verify-ca` beside `sslrootcert`; in Go that is the same. In your own code, turn the condition round, so that the
+`fallthrough` needs no label: `if root == "" { skip = true; break }`, and then `fallthrough`.
+<!-- 2026-12-28 (C2), found by pgx v5.14.1's own tests (pgconn, TestParseConfigVerifyCAWithoutRootsVerifiesHostName and
+     TestParseConfigHomeDirTLSDefaultsSurviveExplicitUserAndPassword). A program of the shape above, linux/amd64: 1.26.12.2 and 1.26.11.1 both leave the switch; the
+     workaround equals go1.26.12 with both. What a connection does is read in pgx's configTLS, not run against a server. pgx's place is the only one in 24,518 Go files, the standard library's among them. The cure:
+     src/go2cs/visitSwitchStmt.go, splitLabeledFallthroughs. Guard: behavioral row SwitchBreakBeforeFallthrough, labeled.go. -->
