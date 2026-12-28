@@ -1013,6 +1013,9 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 		// See samePackageImplements.go.
 		recordSamePackageImplements(fset, packageTypes, info, options, globalIdentNames, globalScope, files)
 
+		// Say where a type argument is an array whose zero value the converted code cannot build (unsizedZeroUse.go)
+		reportUnsizedZeroUses(fset, packageTypes, info)
+
 		// Resolve any deferred cross-file dynamic (anonymous struct) type references
 		// now that every file's lifted names are registered in the shared registry.
 		liftUnplacedAnonTypes(visitedFiles)

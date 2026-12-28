@@ -38,7 +38,9 @@ import (
 // unread in the else branch) and a `!ok || x` guard with v unread in the body (maps.Equal).
 //
 // A CONCRETE instantiation (`var c Cell[[2]int]`, outside any generic) has no type parameter to test at run time and
-// is warned at conversion instead (reportArrayTypeArgStructs, GO2CS2019).
+// is warned at conversion instead (reportArrayTypeArgStructs, GO2CS2019). And where a program instantiates a type or a function
+// whose code builds such a zero, `Queue[[2]int]` with `var zero T` in Pop, the same code says so at the instantiation, before the
+// program runs and panics (unsizedZeroUse.go).
 
 // unsizedZeroMaxParams is the most type parameters golib's builtin.GoZero and @new overloads test beside the zero type.
 const unsizedZeroMaxParams = 3
@@ -160,6 +162,8 @@ func (v *Visitor) unsizedZeroTypeArgs(t types.Type) string {
 	if len(params) == 0 {
 		return ""
 	}
+
+	v.recordUnsizedZero(params...)
 
 	if isParam {
 		return v.getCSharpTypeName(t)
@@ -539,8 +543,8 @@ func (v *Visitor) reportArrayTypeArgStructs(file *ast.File) {
 			sites = append(sites, site{ident.Pos(), fmt.Sprintf(
 				"%s holds its type parameter %s by value, and the type argument %s is an array: the zero value of %s[...] "+
 					"(a var, new, make, a map miss, a literal that leaves the field out) holds a length-0 array, because C# keeps "+
-					"an array's length in the value and not in its type; give the field a value, or use a pointer or slice type argument",
-				origin.Obj().Name(), typeParams.At(i).Obj().Name(), types.TypeString(arg, nil), origin.Obj().Name())})
+					"an array's length in the value and not in its type; %s, or give the field a value",
+				origin.Obj().Name(), typeParams.At(i).Obj().Name(), types.TypeString(arg, nil), origin.Obj().Name(), arrayTypeArgWayRound(types.TypeString(arg, nil)))})
 
 			break
 		}

@@ -1830,9 +1830,9 @@ public static partial class builtin
     internal static PanicException UnsizedZeroRefusal<T>() => UnsizedZeroRefusal();
 
     private static PanicException UnsizedZeroRefusal() => panic(
-        "go2cs: the zero value of a type parameter whose type argument is an array has no length in C#: an " +
-        "array-dims companion reaches only an unexported generic function, not a method of a generic type or a " +
-        "struct holding the parameter (see Known issues)");
+        "go2cs: the zero value of a type parameter whose type argument is an array has no length in C#: " +
+        "give the array a name (type cell [2]int), or put it in a struct, and use that type as the type " +
+        "argument (see Known issues)");
 
     // Whether zero is GoZero<T>() for a bare array T, so that calling it panics: a map that knows the length does not ask it.
     internal static bool UnsizedZeroRefuses<T>(Func<T> zero) => UnsizedZero<T>.IsArray && zero == RefusingZero<T>.Factory;

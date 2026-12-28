@@ -3197,7 +3197,8 @@ Tracked in [#50](https://github.com/ritchiecarroll/go2cs/issues/50).
 ## <a id="the-zero-value-of-a-type-parameter-whose-type-argument-is-an-array"></a>The zero value of a type parameter whose type argument is an array {#the-zero-value-of-a-type-parameter-whose-type-argument-is-an-array}
 
 **Symptom.** A program panics with `go2cs: the zero value of a type parameter whose type argument is an array has no
-length in C#`, where Go runs. Or a conversion prints warning `GO2CS2019` at a generic struct used with an array type
+length in C#`, where Go runs. After go2cs 1.26.12.2 the conversion says so at the place that names the array, such as `NewQueue[[2]int]()`
+(warning [`GO2CS2019`](DiagnosticCodes.md)). Or a conversion prints warning `GO2CS2019` at a generic struct used with an array type
 argument, such as `var c Cell[[2]int]` with `type Cell[T any] struct{ V T }`, and the converted program then reads
 `len(c.V)` as 0 where Go reads 2.
 
