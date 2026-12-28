@@ -239,3 +239,7 @@ Each ends with exit 0 and converts all its packages, with both. Versions: client
 - G 171b2bb805 (J531): clean. R 62575e4d89 (168 in part): bigmod's position map is R's. ArrayZeroComparison's golden: 9a3d77841f (issue 154). x/sys with J525: as before, three tests of unix.
 - **Group 18 is closed at b76344f080**, tag 40. Group 19: i9 b21328f9d9 first, after COORD's word; then P2 1896f0794e after J507, C2 40d268fb1a (two goldens to come), R bb04f0062f, 1e9e9abe45, P4 f0ba503380 (by commit), C3 5ff8919524 with e561ac22b1, P6 1010f70f85, C4's 73.
 - caddy's 17 percent, by profile: the serial part 43 s to 56 s; 9.4 of the 13 are two walks over the whole load, normalizePointerWordDerefsInLoad (001c483e2f) and normalizeNoEscapeIdentitiesInLoad (652ee5977e), P2's of 27 Dec. Trial on claude/c1-load-walks-unsafe, ae6fada247.
+- Group 17 at 55dda2fd45: 2,526 rows, one changed (ArrayZeroComparison, renewed), 57 of 57 beside Go equal, group 16's rows among them; integrity 0 for group 18.
+- J540: take C2 34fe8609e8 (on 40d268fb1a; the golden as before), group 19, after COORD. J542 of C2 follows. GenTests at b76344f080: 1,355 of 1,355.
+- TypeSwitchHeldValues 40 lines, ArrayZeroComparison 18, equal Go at b76344f080.
+- claude/c1-load-walks-unsafe b4b099d6bb, ae6fada247: P2 has read them (15:17), complete by his reading, to go in with my name once caddy's and bsoncodec's output is proved the same. isCommittedPointee and isInterfaceHeaderView: P2, with J536.
