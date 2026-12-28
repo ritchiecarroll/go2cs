@@ -1330,6 +1330,12 @@ type testVariantConversionResult struct {
 func convertTestVariants(model testProjectModel, production, internal, external *packages.Package, compileExcluded map[string]bool, inputPath, outputPath, projectNamespace string, supported hashset.HashSet[string], options Options) (testVariantConversionResult, error) {
 	internalUnitListed := false
 
+	if model.referencesProduction() {
+		shapeWitnessProductionDeclared = readShapeWitnessDeclarations(packageInfoPath(outputPath, true, options))
+
+		defer func() { shapeWitnessProductionDeclared = map[string]bool{} }()
+	}
+
 	// Package main decides which of its types keep a method holder from its production files and the names its
 	// test files add, read as the production conversion reads them, so the variants name the classes it emitted.
 	siblingSignals := collectSiblingTestSignals(production.Dir, production.Name, options)

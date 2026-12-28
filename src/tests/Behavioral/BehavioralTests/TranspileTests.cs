@@ -70,6 +70,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckAliasImportLib() => CheckTarget("AliasImportLib");
 
     [TestMethod]
+    public void CheckAliasInConstraint() => CheckTarget("AliasInConstraint");
+
+    [TestMethod]
     public void CheckAliasKeywordPackage() => CheckTarget("AliasKeywordPackage");
 
     [TestMethod]
@@ -1805,6 +1808,9 @@ public class A1_TranspileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckGenericNegation() => CheckTarget("GenericNegation");
+
+    [TestMethod]
+    public void CheckGenericNilArguments() => CheckTarget("GenericNilArguments");
 
     [TestMethod]
     public void CheckGenericPointerInterfaceImpl() => CheckTarget("GenericPointerInterfaceImpl");

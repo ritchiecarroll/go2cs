@@ -539,6 +539,21 @@ JIT inlined it into its caller, and the reported line moved one frame out. `call
   or without this arm, and need not be the same wrong line both ways. The fixture pins them as they are:
   `NewStored` and `Passed` marked, `Log`, `emit` and `Local` not (`callDepthWindow_test.go`).
 
+**A counted frame reached through a function value or an interface.** A count can skip a function that no direct call
+leads from. apimachinery's `utilruntime.HandleErrorWithLogger` calls `handleError`, which runs each function of the list
+`ErrorHandlers`; `logError`, one of them, calls `WithCallDepth(3)` and so counts itself, `handleError` and
+`HandleErrorWithLogger`. The last is small, the JIT inlined it, and the log line named the caller's caller. So, outside
+the standard library, the search for the callers within a depth also follows two kinds of call (`withDynamicCallers`):
+
+* a call through a function value leads to every function or method of the package that is used as a value of the same
+  signature;
+* a call through an interface method leads to every method of the package that implements it.
+
+A func literal is a function here as well: a value of its signature, or the callee of the function that calls it in
+place, and the caller of what its body calls. This serves a constant skip of `runtime.Caller` and `runtime.Callers`, a
+skip a parameter carries, a skip held in a variable, whose depth is unknown, so every small function on the way keeps its
+frame, and `WithCallDepth`. It can name a function the call never reaches; that function's callers then only keep a frame.
+
 **This keys one named API**: `Logger.WithCallDepth` of the package `github.com/go-logr/logr`, by import path and
 method name, in the way `callsTestingDecorator` keys `testing`'s decorators. logr is the logging interface the
 Kubernetes client closure uses. A method of the same name in any other package selects nothing. Census over the
@@ -566,7 +581,9 @@ resolve one; its `expr` arm, a method expression inside a branch, named the line
 was skipped. Converter unit tests `callDepthWindow_test.go` pin the selection, its exclusion from the standard
 library, the import-path key, and the cap on a cycling chain. Their branch arms (each call inside an `if`, so no
 thin-forwarder rule marks the function) pin the imported carrier, the constant's value, the depth reaching a caller,
-the carrier chain, the func-literal boundary and the method-expression receiver.
+the carrier chain, the func-literal boundary and the method-expression receiver. The row's `report`,
+`dispatch`, `literal` and `locate` lines, and `TestRuntimeCallerWindowFollowsDynamicCalls`, pin the counts through a function value and through
+an interface.
 
 ## Run-time registrations wait for the first lookup that misses
 

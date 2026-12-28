@@ -2968,6 +2968,9 @@ var manualConversionFuncs = map[string]map[string]goosScope{
 		// (MapType in internal/abi/type_impl.cs): the map was one chain, and a value that Go cannot hash got a handle. The body in
 		// unique/canonmap_impl.cs hashes the key by golib's map comparer. Row UniqueMakeHashes.
 		"newCanonMap": goosAny,
+		// newEntryNode says that the canonical value's arrays are its own (golib's ArrayOwners.Exempt), so that a stack slot
+		// left from Handle.Value does not keep the value. unique's own TestHandle asks for that.
+		"newEntryNode": goosAny,
 	},
 }
 

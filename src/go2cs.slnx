@@ -291,6 +291,8 @@
     <Project Path="tests/Behavioral/AdapterOfSameNamePackage/smithy/http/AdapterOfSameNamePackage.smithy.http.csproj" />
     <Project Path="tests/Behavioral/AliasConstraintHandedOn/AliasConstraintHandedOn.csproj" />
     <Project Path="tests/Behavioral/AliasConstraintHandedOn/lib/AliasConstraintHandedOn.lib.csproj" />
+    <Project Path="tests/Behavioral/AliasInConstraint/AliasInConstraint.csproj" />
+    <Project Path="tests/Behavioral/AliasInConstraint/lib/AliasInConstraint.lib.csproj" />
     <Project Path="tests/Behavioral/AliasOverHiddenWitness/AliasOverHiddenWitness.csproj" />
     <Project Path="tests/Behavioral/AliasOverHiddenWitness/lib/AliasOverHiddenWitness.lib.csproj" />
     <Project Path="tests/Behavioral/AliasPromotedCollidingField/AliasPromotedCollidingField.csproj" />
@@ -586,6 +588,7 @@
     <Project Path="tests/Behavioral/GenericHomePairs/lib/GenericHomePairs.lib.csproj" />
     <Project Path="tests/Behavioral/GenericInterfaceBelowEmbeds/GenericInterfaceBelowEmbeds.csproj" />
     <Project Path="tests/Behavioral/GenericLocalTypeNames/GenericLocalTypeNames.csproj" />
+    <Project Path="tests/Behavioral/GenericNilArguments/GenericNilArguments.csproj" />
     <Project Path="tests/Behavioral/GenericNamedPointers/GenericNamedPointers.csproj" />
     <Project Path="tests/Behavioral/GenericNamedPointers/lib/GenericNamedPointers.lib.csproj" />
     <Project Path="tests/Behavioral/GenericPointerToLiteralAssert/GenericPointerToLiteralAssert.csproj" />

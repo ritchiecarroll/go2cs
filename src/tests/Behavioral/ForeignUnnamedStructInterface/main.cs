@@ -111,6 +111,17 @@ internal static void main() {
     lib.Namer shown = lib.Shown, label = new lib_ΔtypeжNamer(lib.Ptr);
     fmt.Println("at home", shown.Name(), label.Name(), AreEqual(label, lib.Own), AreEqual(shown, ((lib.Namer)lib.Shown)));
 
+    fmt.Println("spelled here", lib.OverPart([GoFunc("main.func1")] @string (ж<ForeignUnnamedStructInterface.lib_package.Doc_Part> pΔ1) => {
+        Renamer rΔ1 = new lib_Doc_PartжRenamer(pΔ1);
+        return rΔ1.Kind() + kind(new lib_Doc_PartжKinder(pΔ1));
+    }, d), lib.OverVal([GoFunc("main.func2")] nint (ForeignUnnamedStructInterface.lib_package.Doc_Val x) => {
+        Nummer nΔ1 = new lib_Doc_ValᴠNummer(x);
+        return nΔ1.Num() + num(new lib_Doc_ValᴠNummer(x));
+    }, d));
+    ForeignUnnamedStructInterface.lib_package.Doc_Val local = d.Val;
+    Nummer ln = new lib_Doc_ValᴠNummer(local);
+    fmt.Println("variable of the type", ln.Num(), AreEqual(ln, ((Nummer)new lib_Doc_ValᴠNummer(d.Val))));
+
     d.Part = default;
     k = new lib_Doc_PartжKinder(d.Part);
     fmt.Println("nil pointer", k == nil, ((any)k) == nil);

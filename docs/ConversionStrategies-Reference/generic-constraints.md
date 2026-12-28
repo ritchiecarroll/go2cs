@@ -1623,6 +1623,11 @@ build does. Guarded by the `WitnessDynCrossAssembly`, `WitnessDeclIntrinsic`, `W
 `TestShapeWitnessUnnamedConstraintForward`, `TestShapeWitnessNamedPointerMethodIsIntrinsic` and
 `TestShapeWitnessTestVariantPairsNameProductionsWitness` in `shapeWitness_test.go`.
 
+A witness that production declares for a pair of its own types is not declared again by the test files. They name
+production's, so a value a test builds has the type production's signatures ask for. Guarded by
+`TestTestsRecurseVariantsUseProductionsWitnesses` and `TestTestsRecurseProductionsWitnessesBuildAndRun` in
+`moduleTestsDriver_integration_test.go`.
+
 ### A value whose C# type cannot implement the constraint takes a pair witness
 
 Go checks a method constraint against the type argument's method set alone. A C# `where S : fmt.Stringer` clause needs

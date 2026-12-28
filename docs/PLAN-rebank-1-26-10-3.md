@@ -180,7 +180,7 @@ These pages carry text from before a landed record change. The re-bank re-render
 
 | row | what the host changes | where it banks |
 |:--|:--|:--|
-| `os` | `TestStatPagefile` skips where `C:\pagefile.sys` does not exist. Neither LAN box has it (the i9's pagefile is on another drive, 05:44; H reports the path not found), so both read skip|skip where the page has pass|pass | the i9. skip|skip is HOST TRUTH on any box without `C:\pagefile.sys`: it is Go's own skip, both runtimes match, and the count does not move. No box is reconfigured to steer a test (COORD ruling, 2026-11-07) |
+| `os` | `TestStatPagefile` skips where `C:\pagefile.sys` does not exist. Neither LAN box has it (the i9's pagefile is on another drive, 05:44; H reports the path not found), so both read skip\|skip where the page has pass\|pass | the i9. skip\|skip is HOST TRUTH on any box without `C:\pagefile.sys`: it is Go's own skip, both runtimes match, and the count does not move. No box is reconfigured to steer a test (COORD ruling, 2026-11-07) |
 | `archive/tar` | `TestFileInfoHeaderSymlink` passes where Windows Developer Mode is on (the i9 since 2026-10-26), and skips without it | the i9; the skip-to-pass line is host truth (06:25) |
 | `net` | the LAN resolver answers SERVFAIL for an invalid name, so `TestLookupNoSuchHost` fails on every LAN box | the GitHub-hosted windows runner (§2) |
 

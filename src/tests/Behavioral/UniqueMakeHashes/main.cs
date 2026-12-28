@@ -37,9 +37,15 @@ internal static void main() {
     @try("zeros", [GoFunc("main.func8")] () => unique.Make<float64>(0.0D) == unique.Make<float64>(Δmath.Copysign(0D, -1D)));
     @try("nan", [GoFunc("main.func9")] () => unique.Make<float64>(Δmath.NaN()) == unique.Make<float64>(Δmath.NaN()));
     @try("structs", [GoFunc("main.func10")] () => unique.Make<box>(new box("x", 1.5D)) == unique.Make<box>(new box("x", 1.5D)));
+    @try("nil any", [GoFunc("main.func11")] () => unique.Make<any>(default) == unique.Make<any>(default) && unique.Make<any>(default).Value() == nil);
+    @try("nil any and zero", [GoFunc("main.func12")] () => unique.Make<any>(default) == unique.Make<any>((nint)0));
+    @try("nil error", [GoFunc("main.func13")] () => unique.Make<error>(default).Value() == nil);
+    @try("nil in a struct", [GoFunc("main.func14")] () => unique.Make<box>(new box("n", default)) == unique.Make<box>(new box(name: "n")));
+    @try("nil in an array", [GoFunc("main.func15")] () => unique.Make<array<any>, ᴀ2>(new array<any>(2){[1] = (nint)1}).Value());
 }
 
 private sealed class ᴀ1 : IGoArrayDims { public static nint[] Dims { get; } = [1]; }
+private sealed class ᴀ2 : IGoArrayDims { public static nint[] Dims { get; } = [2]; }
 
 internal partial struct many_pair /*dyn*/ {
     internal nint a;

@@ -17,12 +17,12 @@ partial struct Value {
 internal static nint Num⁔(/*this*/ Value v) { return v.N; }
 internal static @string Error⁔(/*this*/ Value v) { return "value error"; }
 
-partial struct Doc_Part /*dyn*/ {
+public partial struct Doc_Part /*dyn*/ {
     /*embed*/ public Common Common;
     public @string Year;
 }
 
-partial struct Doc_Val /*dyn*/ {
+public partial struct Doc_Val /*dyn*/ {
     /*embed*/ public Value Value;
     public @string S;
 }
@@ -125,5 +125,21 @@ partial struct Δtype /*dyn*/ {
 public static ж<Δtype> Ptr = Ꮡ(new Δtype(new Label("label"), 1));
 
 public static Namer Own = new ΔtypeжNamer(Ptr);
+
+public static partial @string OverPart<F>(F f, ж<Doc> Ꮡd)
+    where F : /* ~func(*struct{ForeignUnnamedStructInterface/lib.Common; Year string}) string */ global::System.Delegate
+{
+    ref var d = ref Ꮡd.DerefOrNull();
+
+    return global::go.golib.GoFuncConversion.As<Func<ж<Doc_Part>, @string>>(f)(d.Part);
+}
+
+public static partial nint OverVal<F>(F f, ж<Doc> Ꮡd)
+    where F : /* ~func(struct{ForeignUnnamedStructInterface/lib.Value; S string}) int */ global::System.Delegate
+{
+    ref var d = ref Ꮡd.DerefOrNull();
+
+    return global::go.golib.GoFuncConversion.As<Func<Doc_Val, nint>>(f)(d.Val);
+}
 
 } // end lib_package

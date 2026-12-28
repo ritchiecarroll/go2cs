@@ -1,3 +1,11 @@
+// foreignUnnamedStruct.go - Gbtc
+// Copyright © 2026 The go2cs Authors. All rights reserved.
+//
+// SPDX-License-Identifier: AGPL-3.0-only
+// Use of this source code is governed by the GNU Affero General Public License
+// version 3 only, which can be found in the LICENSE file.
+// Additional permission for emitted output: see LICENSE-EXCEPTION (AGPL section 7).
+
 package main
 
 import (
@@ -31,15 +39,19 @@ func (v *Visitor) foreignUnnamedStructOwner(targetType types.Type, targetTypeNam
 		}
 	}
 
-	if v.isLocalImplType(elem) {
+	pkg, lift := v.importedStructLiftSource(st)
+
+	if pkg == nil || v.isSameAssemblyPkg(pkg) {
 		return nil, ""
 	}
 
-	if pkg, _ := v.importedStructLiftSource(st); pkg != nil && !v.isSameAssemblyPkg(pkg) {
-		return pkg, targetTypeName
+	// Where this package spells the type itself, `func(p *struct{ lib.Common; Year int })`, the type is among its lifts, under
+	// the import's name if it took the import's. Under any other name it is this package's own.
+	if v.isLocalImplType(elem) && v.liftedTypeMap[elem] != importedLiftCodeName(pkg, lift) {
+		return nil, ""
 	}
 
-	return nil, ""
+	return pkg, targetTypeName
 }
 
 // unnamedStructImplementsAtHome reports whether the package that declares the C# type of an unnamed struct made that type
