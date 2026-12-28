@@ -953,10 +953,11 @@ Where the conversion gives no `GO2CS2009` warning for the struct, the program is
 pointer, `var p *T` and `uintptr(unsafe.Pointer(&p))` as the argument, the call works as in Go, and so do `p.Field` and `*p`
 for numbers, structs of numbers and pointers. Two cases do not:
 
-- Some uses of a `T` that holds a pointer or an array panic with a text that names them, such as `cannot read native memory
-  as`: an array field, a pointer in a struct inside `T`, a list of such structs that is not empty, `*p = T{}`, a store through
-  `&p.Name`, and storing a Go pointer in a field. A `T` declared in another package than the call has none of its pointer
-  fields. `github.com/danieljoos/wincred` meets the list in `List`, and in a sign-in that was stored with attributes.
+- Some uses of a `T` that holds a pointer or an array panic with a text that names them, such as `cannot read native
+  memory as` or `cannot alias native memory`: an array field, a pointer in a struct inside `T`, a list of such structs
+  that is not empty, `*p = T{}`, a store through `&p.Name`, and storing a Go pointer in a field. A `T` declared in another
+  package than the call has none of its pointer fields. `github.com/danieljoos/wincred` meets the list in `List`, and in a
+  sign-in that was stored with attributes.
 - The address of `p` was put in a variable before the call, `u := unsafe.Pointer(&p)`, or as a `uintptr`: afterwards
   `p != nil` can be false, and reading `p.Field` ends the program, with a nil dereference or **the .NET runtime's `Fatal error.
   System.AccessViolationException`, which `recover` does not catch**.
@@ -988,7 +989,10 @@ Tracked in [#107](https://github.com/ritchiecarroll/go2cs/issues/107).
      the .NET reference. Row WindowsPointerOutArgument, TestSyscallPointerArgumentIsItsBox. The second case above is measured there.
      2026-12-27 (H, claude/h-i64-foreign-struct-fields): the pointer fields, by cgo's marker and accessors (converter
      foreignStructs.go). Row WindowsForeignStructFields, TestAStructASystemCallAllocatesIsMarked; wincred v1.2.3 builds, and
-     Get of an entry that does not exist equals go run. -->
+     Get of an entry that does not exist equals go run.
+     2026-12-28 (hosted Windows, run 52289426553, JIT, row WindowsCredentialRoundTrip of claude/h-i64-credential-row): a stored
+     entry written by CredWriteW, read by CredReadW, and by CredEnumerateW through the list's addresses, equals go run. wincred's
+     List, a []*sysCREDENTIAL over the list, is refused: "cannot alias native memory" (H, over a stand-in list). -->
 
 ## <a id="unsafe-slice-outside-a-slice-or-array-of-its-element-type-is-refused-for-some-elements"></a>`unsafe.Slice` outside a slice or array of its element type is refused for some elements
 
