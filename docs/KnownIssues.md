@@ -5699,6 +5699,70 @@ Tracked in [#77](https://github.com/ritchiecarroll/go2cs/issues/77).
      literal and its caller. A method expression kept in a variable, also one of an interface, and a func value taken from
      a slice or a map were cured on 2026-12-23 (COORD, coord/masked-shift-width): row RecoverThroughFuncValue. -->
 
+## <a id="a-function-deferred-by-another-package-loses-its-recover"></a>A function deferred by another package loses its `recover` {#a-function-deferred-by-another-package-loses-its-recover}
+
+**Symptom.** You hand a named function that calls `recover` to a function of another package, and that function defers it:
+
+```go
+package run
+
+func Do(cleanup func()) {
+	defer cleanup()
+	// … work that panics
+}
+```
+
+```go
+package main
+
+func cleanup() {
+	if r := recover(); r != nil {
+		fmt.Println("recovered", r)
+	}
+}
+
+func main() {
+	run.Do(cleanup)
+}
+```
+
+In Go, `cleanup` recovers and the program goes on. In the converted program `recover` returns nil, the panic goes on, and the
+program ends unless something further out recovers it. There is no message when you convert. The same happens to a method value
+(`run.Do(job.Clean)`), to a value whose `Clean` method the other package defers through an interface, and to a function that
+arrives in a variable, a struct field or a list, with or without arguments.
+
+It concerns every function and method of package `main`, and the unexported ones of any other package. An exported function or
+method of a package other than `main` recovers as in Go, and so does any function whose `defer` stands in its own package.
+Releases 1.26.11.1, 1.26.12.1 and 1.26.12.2 all have it.
+
+**Cause.** go2cs decides at run time whether the function that calls `recover` is the deferred one. It keeps what it needs for
+that in the package that has the `defer`, and only for that package's own functions. An exported function of a library
+recovers without that check.
+
+**Workaround.** Hand over a function literal that calls `recover` itself, and pass the value on:
+
+```go
+run.Do(func() {
+	if r := recover(); r != nil {
+		report(r)
+	}
+})
+```
+
+A literal that only calls or defers `cleanup` does not help: `recover` returns nil there in Go too, because `cleanup` is then
+not the function that was deferred.
+
+<!-- 2026-12-28 (P1), found with the rest of #77; COORD's order 20261228T040054Z. A program of 17 forms, the module's own
+     package `run` holding every `defer`, converted with -recurse=nuget and the packages of nuget.org, against go1.26.12 on
+     linux-x64, Debug and Release: 1.26.12.2, 1.26.12.1 and 1.26.11.1 give one and the same output, and earlier releases were not
+     run. Lost: function, function with an argument, method value of a pointer and of a struct, func variable, struct field,
+     variadic list, generic `func DoGen[T any](f func(T), v T)`, and an interface's method on a pointer and on a struct. As in
+     Go: the function deferred in its own package; a literal that recovers, also held in a variable, also with an argument;
+     a literal that writes handle(recover()). A literal that calls or defers cleanup answers nil in Go and here.
+     A second program, 1.26.12.2, Debug: an exported function of main and an unexported one of a library, also handed out as a value, lose it; an exported
+     function and an exported method of a library do not (recoverFormPlain), and neither does main's function where the
+     deferring package has a recovering function of the same type (the `recovers: true` mark). -->
+
 ## <a id="the-stack-trace-of-a-panic-that-ends-the-program-can-stop-early"></a>The stack trace of a panic that ends the program can stop early {#the-stack-trace-of-a-panic-that-ends-the-program-can-stop-early}
 
 **Symptom.** A panic that nothing recovers ends the program, and its stack trace lists fewer functions than Go's. It is so when
