@@ -194,14 +194,20 @@ internal static class NativeDerivation
         _ => 0
     };
 
+    // The variable or the element that a field view is a view of, however many fields deep, or the pointer itself.
+    internal static object OutermostSource(object pointer)
+    {
+        while (pointer is IFieldHolder { FieldSource: { } source })
+            pointer = source;
+
+        return pointer;
+    }
+
     // The element that a field view is a view of, however many fields deep, where the element is one of a view that was cut over
     // a Go value: `&o.rows[1]` for `&o.rows[1].n`, rows held inline in o. Null for any other pointer.
     internal static INativeIdentity? ViewUnder(object pointer)
     {
-        object root = pointer;
-
-        while (root is IFieldHolder { FieldSource: { } source })
-            root = source;
+        object root = OutermostSource(pointer);
 
         return !ReferenceEquals(root, pointer) && root is INativeViewAnchor { AnchoredRoot: not null } and INativeIdentity { NativeIdentityOrZero: not 0 } view ? view : null;
     }
