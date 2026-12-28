@@ -1490,6 +1490,27 @@ names alias one channel object; the fix matters for ref-local-boxed value locals
 func literal, a deferred NAMED callee, and a go-statement literal, each inside an IIFE, with the
 mutations landing on the deferred copies and the source read back untouched, output-compared vs Go.)
 
+## The calls inside a deferred call's receiver read the variables themselves
+A `go` or `defer` statement copies the variables its callee reads (`var loʗ1 = lo;`), since the call runs later. A call inside
+the receiver runs at the statement. So a variable that only such calls read takes no copy, and a pointer method there writes
+to the variable:
+
+<!-- source: src/tests/Behavioral/DeferBindsReceiver/nested.go:99-101 -->
+```go
+	var lo tally
+	ran := make(chan bool)
+	go c.next(lo.add(1)).finish(ran)
+```
+<!-- source: src/tests/Behavioral/DeferBindsReceiver/nested.cs:128-130 -->
+```csharp
+    tally lo = default;
+    var ran = new channel<bool>(0);
+    goǃ(c.next(lo.add(1)).finish, ran);
+```
+
+A variable that the receiver reads outside such a call as well keeps its copy (`dropReceiverCallCaptures`). (Guarded by the
+`DeferBindsReceiver` behavioral test, `nested.go`, output-compared with Go.)
+
 ## A func-literal ARGUMENT inside an `if`/`for` condition hoists its captures before the statement
 The same capture-snapshot hazard occurs when a capturing func literal is passed as a call argument
 **inside a condition**. `go/types` is dense with this shape — `underIs(t, func(u Type) bool { … })`,

@@ -218,8 +218,7 @@ internal static void elements() {
     var bsʗ2 = bs;
     var psʗ1 = ps;
     func([GoFunc("elements.func1")] () => { GoFrame ᒐ = default; try {
-        var psʗ2 = psʗ1;
-        defer(array<ж<cell>>.Read(psʗ2, 2)[0].bump, ref ᒐ);
+        defer(array<ж<cell>>.Read(psʗ1, 2)[0].bump, ref ᒐ);
         defer(array<bumper>.Read(bsʗ2, 2)[0].bump, ref ᒐ);
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
     var kept = Ꮡ(array<ж<cell>>.Alias(ps, 2));
@@ -237,8 +236,7 @@ internal static void elements() {
     upValue();
     var vsʗ1 = vs;
     func([GoFunc("elements.func2")] () => { GoFrame ᒐ = default; try {
-        var vsʗ2 = vsʗ1;
-        defer((Ꮡ(array<cell>.Alias(vsʗ2, 2))).at<cell>(1).bump, ref ᒐ);
+        defer((Ꮡ(array<cell>.Alias(vsʗ1, 2))).at<cell>(1).bump, ref ᒐ);
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
     var at = (Ꮡ(array<cell>.Alias(vs, 2))).at<cell>(0);
     at.id += 10;

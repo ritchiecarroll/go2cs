@@ -245,7 +245,7 @@ partial struct box<T, TΔcloser>
     internal T c;
 }
 
-internal static void use<T, TΔcloser>(this ж<box<T, TΔcloser>> Ꮡb, T next)
+internal static void use⁔<T, TΔcloser>(/*this*/ ж<box<T, TΔcloser>> Ꮡb, T next)
     where TΔcloser : struct, closerΔshape<T> { GoFrame ᒐ = default; try
 {
     next = next.ΔCopy();
@@ -256,7 +256,7 @@ internal static void use<T, TΔcloser>(this ж<box<T, TΔcloser>> Ꮡb, T next)
     assign(ref b.c, next);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static partial void spawn<T, TΔcloser>(this ref box<T, TΔcloser> b, T next, channel<bool> done)
+internal static partial void spawn⁔<T, TΔcloser>(/*this*/ ref box<T, TΔcloser> b, T next, channel<bool> done)
     where TΔcloser : struct, closerΔshape<T>
 {
     next = next.ΔCopy();
@@ -408,6 +408,7 @@ internal static void main() {
     run("field recover", [GoFunc("main.func22")] () => {
         (Ꮡ(new nested(Ꮡ(new wrap(new guard("field")))))).fieldRecover();
     });
+    run("calls in the receiver", nestedReceiverCalls);
 }
 
 } // end main_package

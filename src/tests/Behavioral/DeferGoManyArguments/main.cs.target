@@ -220,8 +220,7 @@ internal static partial void main() {
         defer(ᴛ1 => ᴛ1.Item1.Do(ᴛ1.Item2, ᴛ1.Item3, ᴛ1.Item4, ᴛ1.Item5, ᴛ1.Item6, ᴛ1.Item7, ᴛ1.Item8, ᴛ1.Item9, ᴛ1.Item10, ᴛ1.Item11, ᴛ1.Item12, ᴛ1.Item13, ᴛ1.Item14, ᴛ1.Item15, ᴛ1.Item16, ᴛ1.Item17, ᴛ1.Item18, ᴛ1.Item19), (bʗ7.Ꮡg, (@string)"do", 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16), ref ᒐ);
         var bʗ8 = bΔ2;
         defer(ᴛ1 => ᴛ1.Item1.Dv(ᴛ1.Item2, ᴛ1.Item3, ᴛ1.Item4, ᴛ1.Item5, ᴛ1.Item6, ᴛ1.Item7, ᴛ1.Item8, ᴛ1.Item9, ᴛ1.Item10, ᴛ1.Item11, ᴛ1.Item12, ᴛ1.Item13, ᴛ1.Item14, ᴛ1.Item15, ᴛ1.Item16, ᴛ1.Item17, ᴛ1.Item18, ᴛ1.Item19), (bʗ8.g, (@string)"dv", 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16), ref ᒐ);
-        var bʗ9 = bΔ2;
-        defer(ᴛ1 => ᴛ1.Item1.Self(ᴛ1.Item2, ᴛ1.Item3, ᴛ1.Item4, ᴛ1.Item5, ᴛ1.Item6, ᴛ1.Item7, ᴛ1.Item8, ᴛ1.Item9, ᴛ1.Item10, ᴛ1.Item11, ᴛ1.Item12, ᴛ1.Item13, ᴛ1.Item14, ᴛ1.Item15, ᴛ1.Item16, ᴛ1.Item17, ᴛ1.Item18, ᴛ1.Item19), (bʗ9.t.Self("inner", 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16), (@string)"outer", x, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16), ref ᒐ);
+        defer(ᴛ1 => ᴛ1.Item1.Self(ᴛ1.Item2, ᴛ1.Item3, ᴛ1.Item4, ᴛ1.Item5, ᴛ1.Item6, ᴛ1.Item7, ᴛ1.Item8, ᴛ1.Item9, ᴛ1.Item10, ᴛ1.Item11, ᴛ1.Item12, ᴛ1.Item13, ᴛ1.Item14, ᴛ1.Item15, ᴛ1.Item16, ᴛ1.Item17, ᴛ1.Item18, ᴛ1.Item19), (bΔ2.t.Self("inner", 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16), (@string)"outer", x, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16), ref ᒐ);
         bΔ2.t = Ꮡ(new T(s: "two"));
         bΔ2.g.k = "changed";
         bΔ2.f = default;
@@ -330,10 +329,10 @@ internal static partial void main() {
         doneʗ2.ᐸꟷ(true);
     })), (@string)"g", x, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18));
     ᐸꟷ(done);
-    var bʗ10 = b;
+    var bʗ9 = b;
     goǃ(ᴛ1 => ᴛ1.Item1(ᴛ1.Item2, ᴛ1.Item3, ᴛ1.Item4, ᴛ1.Item5, ᴛ1.Item6, ᴛ1.Item7, ᴛ1.Item8, ᴛ1.Item9, ᴛ1.Item10, ᴛ1.Item11, ᴛ1.Item12, ᴛ1.Item13, ᴛ1.Item14, ᴛ1.Item15, ᴛ1.Item16, ᴛ1.Item17, ᴛ1.Item18, ᴛ1.Item19), (((Action<channel<bool>, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint>)([GoFunc("main.func21")] (channel<bool> c, nint a0, nint a1, nint a2, nint a3, nint a4, nint a5, nint a6, nint a7, nint a8, nint a9, nint a10, nint a11, nint a12, nint a13, nint a14, nint a15, nint a16) => { GoFrame ᒐ = default; try {
         defer(ᴛ1 => close(ᴛ1), c, ref ᒐ);
-        bʗ10.t.Self("gosync", 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16).Var("x", 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, "r");
+        bʗ9.t.Self("gosync", 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16).Var("x", 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, "r");
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })), done, x, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16));
     ᐸꟷ(done);
     func([MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func22")] () => { GoFrame ᒐ = default; try {

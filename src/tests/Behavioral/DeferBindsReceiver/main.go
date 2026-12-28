@@ -282,4 +282,5 @@ func main() {
 	run("promoted field", func() { (&sharing{&common{conn{"old"}}}).promotedField() })
 	run("embedded recover", embeddedRecover)
 	run("field recover", func() { (&nested{&wrap{guard{"field"}}}).fieldRecover() })
+	run("calls in the receiver", nestedReceiverCalls)
 }

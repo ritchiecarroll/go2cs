@@ -1664,6 +1664,54 @@ func (v *Visitor) dropLateCalleeBoxCapture(stmt ast.Stmt, call *ast.CallExpr) {
 	if box := v.addressedLateReceiverBox(call); box != nil {
 		delete(v.lambdaCapture.stmtCaptures[stmt], box)
 	}
+
+	v.dropReceiverCallCaptures(stmt, call)
+}
+
+// dropReceiverCallCaptures removes from the statement's capture copies the variables that only the calls inside the callee
+// read: `lo` in `defer b.next(lo.inc()).unlock()`. Those calls run at the statement, so they need the variable itself: inc,
+// a pointer method, wrote to the copy and the write was lost.
+func (v *Visitor) dropReceiverCallCaptures(stmt ast.Stmt, call *ast.CallExpr) {
+	captures := v.lambdaCapture.stmtCaptures[stmt]
+	inCall, outside := map[types.Object][]*ast.Ident{}, map[types.Object]bool{}
+
+	var inspect func(node ast.Node, nested bool)
+
+	inspect = func(node ast.Node, nested bool) {
+		ast.Inspect(node, func(child ast.Node) bool {
+			switch n := child.(type) {
+			case *ast.CallExpr:
+				if !nested {
+					inspect(n, true)
+					return false
+				}
+			case *ast.Ident:
+				if !captures[n] {
+					break
+				}
+
+				if variable := v.info.ObjectOf(n); nested {
+					inCall[variable] = append(inCall[variable], n)
+				} else {
+					outside[variable] = true
+				}
+			}
+
+			return true
+		})
+	}
+
+	inspect(call.Fun, false)
+
+	for variable, idents := range inCall {
+		if outside[variable] {
+			continue
+		}
+
+		for _, ident := range idents {
+			delete(captures, ident)
+		}
+	}
 }
 
 // calleeHasCaptureCopy reports whether the go or defer statement being converted copies callee into a capture variable

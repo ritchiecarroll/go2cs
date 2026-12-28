@@ -27,8 +27,7 @@ internal static partial void main() { GoFrame ᒐ = default; try {
     var cancel = makeStop("stopped", msgs.AsSendOnly());
     var cancelʗ1 = cancel;
     defer(() => cancelʗ1(), ref ᒐ);
-    var msgsʗ1 = msgs;
-    goǃ(ᴛ0 => ᴛ0(), makeStop("go-stopped", msgsʗ1.AsSendOnly()));
+    goǃ(ᴛ0 => ᴛ0(), makeStop("go-stopped", msgs.AsSendOnly()));
     fmt.Println(ᐸꟷ(msgs));
 
     var drained = new channel<nint>(1);

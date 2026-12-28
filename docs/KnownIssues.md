@@ -9385,6 +9385,29 @@ one C# assignment, `(p.Value, y) = (y, (p.Value));`.
      parenTargets.go. Held by the row ParenthesizedTargets (values and panics beside go run) and by
      TestAParenthesizedTargetEmitsAsThePlainOne. -->
 
+## <a id="a-method-called-inside-a-deferred-calls-receiver-can-change-a-copy"></a>With go2cs 1.26.12.2 or earlier, a method called inside the receiver of a `defer` or `go` can change a copy {#a-method-called-inside-a-deferred-calls-receiver-can-change-a-copy}
+
+**Symptom.** In `defer c.next(t.add(1)).done()`, `t` is a local struct and `add` has a pointer receiver. The converted program
+called `add` on a copy of `t`, so what `add` wrote was lost, and nothing reported it. The same with `go`:
+
+```go
+var t Tally
+defer c.next(t.add(1)).done()
+fmt.Println(t.n) // Go prints 1, the converted program printed 0
+```
+
+With a method value or an address there, `defer c.next(use(t.add, 3)).done()`, the C# did not compile where C# needs the
+variable's box (CS0103, a name such as `Ꮡtʗ1`). A call in the arguments, `defer c.done(t.add(1))`, was right.
+
+**Cause.** A `defer` or `go` statement copies the variables of the function it calls, since that call runs later. The calls
+inside the receiver run at the statement, and they took the copies too.
+
+**Fixed in the release after 1.26.12.2**: a variable that only those calls read is not copied. On an older release, make the
+receiver its own statement, `r := c.next(t.add(1))` and then `defer r.done()`.
+<!-- 2026-12-27 (P5, claude/p5-defer-receiver-copy; J498, found while issue 76 was read with random statements).
+     The public 1.26.12.1 gave 8 of 14 lines of the row's cases wrong, without the method value, which did not build.
+     Cured in dropReceiverCallCaptures. Guard: behavioral row DeferBindsReceiver, nested.go. -->
+
 ## <a id="a-deferred-calls-receiver-runs-after-a-spread"></a>With go2cs 1.26.11.1 or earlier, a deferred call's receiver runs after a multi-value call in its arguments {#a-deferred-calls-receiver-runs-after-a-spread}
 
 In `defer mk().show(sum(pair()))`, where `pair` returns two values and `show` has a value receiver, Go runs `mk`, then

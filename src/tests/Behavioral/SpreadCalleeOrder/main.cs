@@ -198,7 +198,6 @@ internal static partial void main() {
 
     var ch = new channel<nint>(0);
     var evalᴛ12 = sendTo(ch);
-    var chʗ1 = ch;
     goǃ(ᴛ1 => evalᴛ12(ᴛ1.Item1, ᴛ1.Item2), g());
     nint v = ᐸꟷ(ch);
     flush(fmt.Sprintf("go spread %d"u8, v));

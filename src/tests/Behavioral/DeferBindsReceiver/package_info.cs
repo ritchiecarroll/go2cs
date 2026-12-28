@@ -14,6 +14,9 @@
 
 using go;
 using static go.main_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // For encountered type alias declarations, e.g., `type Table = map[string]int`,
 // go2cs code converter will generate a `global using` statement for the alias in
@@ -46,6 +49,7 @@ using static go.main_package;
 
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(chain))]
 [assembly: GoFieldAccess(typeof(conn))]
 [assembly: GoFieldAccess(typeof(server))]
 
@@ -57,10 +61,13 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAoYkoCA6IKCkoCAyIKCuIIAESCCgpaigoKClKKCgoKWooKCgpSigoKClKKCgoKUooKCgpaigoKClKKCgoCSlKKCgoKUooKCgpSigoKCAAYQooKCgpSigoKC2KKCgoKWooKCgoKCgpSigoKUgpaigoKCpIKWooKCgoKCgoKC7oCAgAAIDtKCgoKUwoKCgoIAChCigoKCAAkMoIDagoKC6qKCgqaCgMiCgoKmgoKUgoCSgJKAkoCSgJKAkoCAgJKAkoCSgJKAkoCSgJKAkoCSgICSgJKAkoCSgJKAkoKA", "99-99:1;247-247:1;252-256:1;262-262:1;263-263:2;264-264:3;265-265:4;266-266:5;267-267:6;268-268:7;269-269:8;270-270:9;271-271:10;272-272:11;273-273:12;274-274:13;275-275:14;276-276:15;277-277:16;278-278:17;279-279:18;280-280:19;281-281:20;282-282:21;284-284:22", "", "", "74:17,82:17,90:17,98:17,106:17,114:17,132:17,140:17,148:17,169:17,255:17,265:25", "331:39,332:9")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAoYkoCA6IKCkoCAyIKCuIIAESCCgpaigoKClKKCgoKWooKCgpSigoKClKKCgoKUooKCgpaigoKClKKCgoCSlKKCgoKUooKCgpSigoKCAAYQooKCgpSigoKC2KKCgoKWooKCgoKCgpSigoKUgpaigoKCpIKWooKCgoKCgoKC7oCAgAAIDtKCgoKUwoKCgoIAChCigoKCAAkMoIDagoKC6qKCgqaCgMiCgoKmgoKUgoCSgJKAkoCSgJKAkoCAgJKAkoCSgJKAkoCSgJKAkoCSgICSgJKAkoCSgJKAkoKAkg==", "99-99:1;247-247:1;252-256:1;262-262:1;263-263:2;264-264:3;265-265:4;266-266:5;267-267:6;268-268:7;269-269:8;270-270:9;271-271:10;272-272:11;273-273:12;274-274:13;275-275:14;276-276:15;277-277:16;278-278:17;279-279:18;280-280:19;281-281:20;282-282:21;284-284:22", "", "", "74:17,82:17,90:17,98:17,106:17,114:17,132:17,140:17,148:17,169:17,255:17,265:25", "331:39,332:9")]
+[assembly: GoPositionMap("nested.go", "nested.cs", "AAoUgICiAAsYoICilJKAgKSClJKCgoKCgpKCsoKCgpKCgoKCgpKCgoKCgpKCgoKCkoKCgoKCgoKCgoKCgpKCkpSClIKCkoKCgpKCgoKSgoKCgpSCgoKCpoCA", "32-37:1;38-43:2;44-49:3;50-55:4;56-60:5;61-66:6;67-73:7;74-80:8;82-87:9;88-91:10;92-97:11;94-94:11.1", "", "47=Invoke/1/1/5;54=Invoke/1/1/5;64=Invoke/1/1/5;71=Invoke/1/1/5;78=Invoke/1/1/4;84=Invoke/1/1/5;91=Invoke/1/1/6;98=Invoke/1/1/6;108=Invoke/1/1/5;115=Invoke/1/1/3;120=Invoke/1/1/5")]
 // </GoSourcePositionMaps>
 
 namespace go;
+
+using static go.main_package;
 
 [GoPackage("main")]
 [GoTestMatchingConsoleOutput]
@@ -76,6 +83,7 @@ public static partial class main_package
     internal partial interface closer {}
     internal partial interface recoverer {}
     [GoTypeArgs("T")] [GoValueClone("c")] internal partial struct box<T, TΔcloser> {}
+    [GoBoxViews] internal partial struct chain {}
     internal partial struct common {}
     internal partial struct conn {}
     [GoBoxViews] internal partial struct embedded {}
@@ -84,9 +92,11 @@ public static partial class main_package
     internal partial struct latch {}
     internal partial struct list {}
     internal partial struct nested {}
+    internal partial struct row {}
     [GoBoxViews] internal partial struct server {}
     [GoBoxViews] internal partial struct sharing {}
     internal partial struct tags {}
+    internal partial struct tally {}
     internal partial struct wrap {}
     internal partial struct wrapper {}
     // </TypeAccessibility>
@@ -112,3 +122,24 @@ public static partial class main_package
     internal readonly partial struct connжcloserΔshape : closerΔshape<ж<conn>> { public static void Close(ж<conn> self) => self.Close(); public static void Pass(ж<conn> self, channel<bool> gate, channel<bool> done) => self.Pass(gate, done); }
     // </ShapeWitnesses>
 }
+
+// A Go method is an extension method on its receiver type. The methods of one type are
+// in a class of their own beside the package class, so that a method and a package-level
+// type, constant or variable can share a name as they do in Go. Each class is declared
+// below with the type it holds the methods of; its blocks are in the converted sources,
+// in Go's declaration order.
+
+// <MethodHolders>
+[GoMethodHost(typeof(main_package.box<,>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class mainᴛbox;
+// </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class mainᴛbox {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void use<T, TΔcloser>(this ж<box<T, TΔcloser>> Ꮡb, T next) where TΔcloser : struct, closerΔshape<T> => main_package.use⁔<T, TΔcloser>(Ꮡb, next);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void spawn<T, TΔcloser>(this ref box<T, TΔcloser> b, T next, channel<bool> done) where TΔcloser : struct, closerΔshape<T> => main_package.spawn⁔<T, TΔcloser>(ref b, next, done);
+}
+// </MethodForwarders>

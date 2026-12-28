@@ -108,8 +108,7 @@ internal static void convertedDeferred() { GoFrame ᒐ = default; try {
     var f = [GoFunc("convertedDeferred.func1")] () => { GoFrame ᒐ = default; try {
         inner = builtin.recoverChecked();
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } };
-    var fʗ1 = f;
-    defer(ᴛ0 => ᴛ0(), (fʗ1 is {} fnᴛ1 ? new hook(fnᴛ1) : null), ref ᒐ, recovers: true);
+    defer(ᴛ0 => ᴛ0(), (f is {} fnᴛ1 ? new hook(fnᴛ1) : null), ref ᒐ, recovers: true);
     throw panic("converted deferred");
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 

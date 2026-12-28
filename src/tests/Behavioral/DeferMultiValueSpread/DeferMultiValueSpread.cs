@@ -223,9 +223,8 @@ internal static void deferCapturedOperands(slice<nint> s) {
     fmt.Println("deferCapturedOperands: enter");
     var sʗ1 = s;
     func([GoFunc("deferCapturedOperands.func1")] () => { GoFrame ᒐ = default; try {
-        var sʗ2 = sʗ1;
         var evalᴛ1 = len(sʗ1);
-        var (ᴛ1, ᴛ2) = sizes(len(sʗ2));
+        var (ᴛ1, ᴛ2) = sizes(len(sʗ1));
         defer((ᴛ0, ᴛ1) => ᴛ0.add(ᴛ1), new meter(evalᴛ1), sum(ᴛ1, ᴛ2), ref ᒐ);
         fmt.Println("deferCapturedOperands: body");
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
@@ -235,9 +234,8 @@ internal static void goCapturedOperands(slice<nint> s) {
     fmt.Println("goCapturedOperands: enter");
     var sʗ1 = s;
     func([MethodImpl(MethodImplOptions.NoInlining), GoFunc("goCapturedOperands.func1")] () => {
-        var sʗ2 = sʗ1;
         var evalᴛ1 = len(sʗ1);
-        var (ᴛ3, ᴛ4) = sizes(len(sʗ2));
+        var (ᴛ3, ᴛ4) = sizes(len(sʗ1));
         goǃ((ᴛ0, ᴛ1) => ᴛ0.goAdd(ᴛ1), new meter(evalᴛ1), sum(ᴛ3, ᴛ4));
     })();
     ᐸꟷ(done);
