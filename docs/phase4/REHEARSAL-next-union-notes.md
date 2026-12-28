@@ -1,6 +1,6 @@
 # Notes of the rehearsal of the union after 1.26.12.2
 
-Branch claude/c1-next-union-rehearsal, tip 99c8780a08. In merge order: which seats meet, where, what is right. Kept by C1; the real union is COORD's.
+Branch claude/c1-next-union-rehearsal, tip 4c005ac039. In merge order: which seats meet, where, what is right. Kept by C1; the real union is COORD's.
 
 # THE REAL UNION MAY NOT GO WITHOUT (as of 28 Dec 13:30)
 | in the union | what is wrong | cure |
@@ -217,3 +217,6 @@ Each ends with exit 0 and converts all its packages, with both. Versions: client
 - The joint of unique and J524 (d45f13597c): golib 101 passed, none failed, the new test AnExemptArrayIsKeyedByItsVariable among them; unique 27 and weak 9 validated against go test; UniqueMakeHashes 16 lines, WeakPointersOfConvertedPointers 133 equal Go.
 - J429: CallerViaCallDepth 11, MnParkedCallers 33, LiteralFrameNames 8 equal Go. J528 with 0a7f066fc1: ForeignUnnamedStructInterface 21, and the probe.
 - x/sys v0.51.0 with its own tests at the converter of 23a0209769, with J532: cpu, execabs, mkmerge, mkwinsyscall validate; unix builds and fails three: TestReadvAllocate and TestWritevReadvAllocations count allocations, TestTimerfd reads a slice header as a number, a slip in the Go test (P2, 26 Dec). x/net waits for disk space.
+- LaterValuePanics 420 lines, GenericNilArguments: GenericNilArguments EQUAL (25 lines, exit 0)
+- P1 8a5845d98f (150 with Pair): clean; GenericNamedPointers 73 lines equal Go. master 2dcb6be70e does not register internal/repoguard/docsTableCells_test.go in go2cs-src.projitems: 4c005ac039.
+- Group 16's library at 9a400f3681: no difference.
