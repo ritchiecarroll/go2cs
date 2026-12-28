@@ -13570,3 +13570,23 @@ Or keep `v` alive until the last use of the pointer, with `runtime.KeepAlive(v)`
      linux/amd64, Release, beside go1.26.12 with the published converters and packages: a write lost in silence with 1.26.12.1 and 1.26.12.2, the
      panics with 1.26.12.2, and every way round above with 1.26.12.2 (the converter's and the packages'), three runs each. The cure:
      src/go2cs/reflectAddressPointer.go and reflect's UnsafeAddrPointer. Guard: the behavioral row ReflectAddressKeepsStorage. -->
+
+## <a id="reflect-gives-a-number-for-the-pointer-of-a-value-that-has-none"></a>With go2cs 1.26.12.2 or earlier, `reflect`'s `Pointer` and `UnsafePointer` give a number for a value that has no pointer
+
+**Symptom.** Go panics when a program asks a number, a struct, an array or an empty `reflect.Value` for its pointer. The converted
+program goes on with some number, and says nothing:
+
+```go
+p := reflect.ValueOf(7).Pointer() // Go: reflect: call of reflect.Value.Pointer on int Value
+```
+
+A program that runs in Go does not meet it, unless it recovers from that panic.
+
+**Cause.** The two methods are written by hand for .NET, and did not look at the kind of the value.
+
+**Fixed in the release after 1.26.12.2.** Both refuse the kinds that Go refuses, with Go's text.
+
+**Workaround on 1.26.12.2 or earlier.** Look at `v.Kind()` before the call.
+<!-- 2026-12-28 (C1, J547), found by reading the cure of the entry above. Seen on linux-x64 beside go1.26.12 with the converter and the library of the
+     next release's union before the cure; that 1.26.12.2 has it is by reading its value_impl.cs. Guard: the behavioral row
+     ReflectAddressKeepsStorage. -->

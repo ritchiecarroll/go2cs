@@ -43,8 +43,8 @@ import (
 // `unsafe.Pointer(v.UnsafeAddr())` with v a reflect.Value. Go's pointer keeps the variable it is made of; the number
 // alone keeps nothing, so converted as written the variable could be collected, or moved, between the two conversions
 // and a later write through the pointer was lost with no report. The pointer is asked of the Value instead:
-// UnsafePointer, which Go documents as the same pointer as Pointer's, and golib's UnsafeAddrPointer, UnsafeAddr's
-// number carried with its box (core/reflect/value_impl.cs). ok is false for every other operand.
+// PointerPointer, the pointer that UnsafePointer gives with the refusal of Pointer, and UnsafeAddrPointer, UnsafeAddr's
+// number carried with its box (both in core/reflect/value_impl.cs). ok is false for every other operand.
 func (v *Visitor) reflectAddressPointerEmission(arg ast.Expr) (string, bool) {
 	call, isCall := ast.Unparen(arg).(*ast.CallExpr)
 
@@ -81,7 +81,7 @@ func (v *Visitor) reflectAddressPointerEmission(arg ast.Expr) (string, bool) {
 
 	switch method.Name() {
 	case "Pointer":
-		suffix = ".UnsafePointer()"
+		suffix = ".PointerPointer()"
 	case "UnsafeAddr":
 		suffix = ".UnsafeAddrPointer()"
 	default:

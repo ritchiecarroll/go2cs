@@ -40,7 +40,7 @@ internal static @unsafe.Pointer held<T>(T x) {
 
     var v = reflect.New(reflect.TypeOf((x.ΔCopy()).OrTypedNilOf()));
     v.Elem().Set(reflect.ValueOf((x).OrTypedNilOf()));
-    return v.UnsafePointer();
+    return v.PointerPointer();
 }
 
 internal static @unsafe.Pointer heldField<T>(T x, nint i) {
@@ -53,7 +53,7 @@ internal static @unsafe.Pointer heldField<T>(T x, nint i) {
 
 internal static sliceHeader Δarray(nint n) {
     var a = reflect.New(reflect.ArrayOf(n, reflect.TypeOf("")));
-    return new sliceHeader(data: a.UnsafePointer(), len: 0, cap: n);
+    return new sliceHeader(data: a.PointerPointer(), len: 0, cap: n);
 }
 
 internal static void @try(@string name, Func<any> f) { GoFrame ᒐ = default; try {
@@ -121,8 +121,8 @@ internal static void main() {
         var same = slice<bool>([
             (uintptr)f.UnsafeAddrPointer() == f.UnsafeAddr(),
             f.UnsafeAddrPointer() == @unsafe.Pointer.FromPinnedBox(Ꮡx.ᏑB),
-            (uintptr)v.Addr().UnsafePointer() == v.Addr().Pointer(),
-            v.Addr().UnsafePointer() == @unsafe.Pointer.FromPinnedBox(Ꮡx),
+            (uintptr)v.Addr().PointerPointer() == v.Addr().Pointer(),
+            v.Addr().PointerPointer() == @unsafe.Pointer.FromPinnedBox(Ꮡx),
             f.UnsafeAddr() - v.UnsafeAddr() == /* unsafe.Offsetof(x.B) */ (uintptr)8
         ]);
         (@unsafe.Pointer.To<nint>(f.UnsafeAddrPointer())).Value = 20;
@@ -140,15 +140,46 @@ internal static void main() {
     @try("a slice and a map", [GoFunc("main.func8")] () => {
         var s = slice<nint>([4, 5]);
         var m = new map<nint, nint>{[1] = 1};
-        var first = @unsafe.Pointer.To<nint>(reflect.ValueOf(s).UnsafePointer());
+        var first = @unsafe.Pointer.To<nint>(reflect.ValueOf(s).PointerPointer());
         first.Value = 6;
-        return fmt.Sprint(s, first == Ꮡ(s, 0), (uintptr)reflect.ValueOf(m).UnsafePointer() == reflect.ValueOf(m).Pointer());
+        return fmt.Sprint(s, first == Ꮡ(s, 0), (uintptr)reflect.ValueOf(m).PointerPointer() == reflect.ValueOf(m).Pointer());
     });
     @try("nil", [GoFunc("main.func9")] () => {
         ж<pair> p = default;
-        return reflect.ValueOf(p.OrTypedNil()).UnsafePointer() == nil;
+        return reflect.ValueOf(p.OrTypedNil()).PointerPointer() == nil;
     });
     @try("not addressable", [GoFunc("main.func10")] () => reflect.ValueOf((nint)1).UnsafeAddrPointer());
+    refusals();
+}
+
+partial struct named /*@string*/;
+
+internal static void refusals() {
+    ref var x = ref heap<pair>(new pair(1, 2), out var Ꮡx);
+    ref var held = ref heap<any>(out var Ꮡheld);
+    held = (nint)1;
+    var values = slice<reflect.Value>([
+        new(), reflect.ValueOf(true), reflect.ValueOf((nint)7), reflect.ValueOf((int8)7), reflect.ValueOf((int16)7), reflect.ValueOf((int32)7),
+        reflect.ValueOf((int64)7), reflect.ValueOf((nuint)7), reflect.ValueOf((uint8)7), reflect.ValueOf((uint16)7), reflect.ValueOf((uint32)7),
+        reflect.ValueOf((uint64)7), reflect.ValueOf((uintptr)7), reflect.ValueOf((float32)7F), reflect.ValueOf(7.5D), reflect.ValueOf((complex64)7F),
+        reflect.ValueOf(7D.i()), reflect.ValueOf(array<nint>([1, 2])), reflect.ValueOf(new channel<nint>(0)), reflect.ValueOf(main), reflect.ValueOf(Ꮡheld).Elem(),
+        reflect.ValueOf(new map<nint, nint>{[1] = 1}), reflect.ValueOf(Ꮡx), reflect.ValueOf(slice<nint>([1])), reflect.ValueOf("s"), reflect.ValueOf(x),
+        reflect.ValueOf(@unsafe.Pointer.FromPinnedBox(Ꮡx)), reflect.ValueOf((named)(@string)"n"), reflect.ValueOf(Ꮡx).Elem().Field(0),
+        reflect.ValueOf((channel<nint>)(default)), reflect.ValueOf(((Action)(default)).OrTypedNilFunc()), reflect.ValueOf((map<nint, nint>)default), reflect.ValueOf(slice<nint>(default)),
+        reflect.ValueOf(@unsafe.Pointer.OrTypedNil((@unsafe.Pointer)default))
+    ]);
+    foreach (var (_, vᴛ1) in range(values)) {
+        ref var v = ref heap(new reflect.Value(), out var Ꮡv);
+        v = vᴛ1;
+
+        @string kind = v.Kind().String();
+        var vʗ1 = v;
+        @try(kind + " Pointer"u8, [GoFunc("refusals.func1")] () => vʗ1.Pointer() != 0);
+        var vʗ2 = v;
+        @try(kind + " UnsafePointer"u8, [GoFunc("refusals.func2")] () => vʗ2.UnsafePointer() != nil);
+        var vʗ3 = v;
+        @try(kind + " unsafe.Pointer(Pointer)"u8, [GoFunc("refusals.func3")] () => vʗ3.PointerPointer() != nil);
+    }
 }
 
 } // end main_package
