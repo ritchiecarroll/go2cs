@@ -310,6 +310,8 @@
     <None Include="$(MSBuildThisFileDirectory)unsafePointerWordDoor_test.go" />
     <None Include="$(MSBuildThisFileDirectory)unsafeSlotWrite.go" />
     <None Include="$(MSBuildThisFileDirectory)unsafeSlotWrite_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)unsizedZeroUse.go" />
+    <None Include="$(MSBuildThisFileDirectory)unsizedZeroUse_test.go" />
     <None Include="$(MSBuildThisFileDirectory)unsupportedModule.go" />
     <None Include="$(MSBuildThisFileDirectory)unsupportedModule_test.go" />
     <None Include="$(MSBuildThisFileDirectory)untypedTypeParamArgs_test.go" />

@@ -601,7 +601,10 @@ func (v *Visitor) visitFuncDecl(funcDecl *ast.FuncDecl) {
 
 	v.emitFuncDecl(funcDecl)
 
-	enclosing.WriteString(v.outputBuilder.String())
+	text := v.outputBuilder.String()
+	v.recordUnsizedZeros(funcDecl, text)
+
+	enclosing.WriteString(text)
 	v.outputBuilder = enclosing
 }
 
