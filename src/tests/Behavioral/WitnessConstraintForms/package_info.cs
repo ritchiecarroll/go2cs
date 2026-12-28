@@ -29,8 +29,8 @@ using static go.main_package;
 // <ExportedTypeAliases>
 [assembly: GoDynamicTypeLift("696e746572666163657b4c656e282920696e747d", "row_T")]
 [assembly: GoDynamicTypeLift("696e746572666163657b53697a65282920696e747d", "sizedOf_T")]
-[assembly: GoInlineConstraintLift("again", 0, "again_T")]
-[assembly: GoInlineConstraintLift("grow", 0, "grow_T")]
+[assembly: GoInlineConstraintLift("again", 0, "row_T")]
+[assembly: GoInlineConstraintLift("grow", 0, "row_T")]
 [assembly: GoInlineConstraintLift("row", 0, "row_T")]
 [assembly: GoInlineConstraintLift("sizedOf", 0, "sizedOf_T")]
 [assembly: GoInlineConstraintLift("steps", 1, "steps_M")]
@@ -43,14 +43,12 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
-[assembly: GoImplement(typeof(again<,>), typeof(again_T))]
 [assembly: GoImplement(typeof(again<,>), typeof(row_T))]
 [assembly: GoImplement(typeof(again<,>), typeof(sizer))]
 [assembly: GoImplement<city, fmt_package.Stringer>]
 [assembly: GoImplement<city, go.WitnessConstraintForms.lib_package.Stringish>]
 [assembly: GoImplement<city, sizedOf_T>]
 [assembly: GoImplement<tag, go.WitnessConstraintForms.lib_package.Stringish>(ConstraintProxy = true)]
-[assembly: GoImplement<word, again_T>]
 [assembly: GoImplement<word, row_T>]
 [assembly: GoImplement<word, sizer>]
 // </InterfaceImplementations>
@@ -76,7 +74,7 @@ using static go.main_package;
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("foreign.go", "foreign.cs", "AAwWlMKCAAgKkJSCgg==")]
 [assembly: GoPositionMap("generic.go", "generic.cs", "ABEaopSCpur4kPiQAAsIkNiCAAoSgvjCgpSmogANGgAICLKCgqaCgoKUgoKClIKClIKCgoI=")]
-[assembly: GoPositionMap("main.go", "main.cs", "AAwauAALCMKClAAMCpAADA6iguqAgOSigqaCgoKCgoKCgoKCgoKC")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAwauAALCMKClAAICpAADA6iguqAgKSigqaCgoKCgoKCgoKCgoKC")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -92,8 +90,6 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    internal partial interface again_T {}
-    internal partial interface grow_T {}
     internal partial interface row_T {}
     internal partial interface setter<T> {}
     internal partial interface sizedOf_T {}
@@ -101,7 +97,7 @@ public static partial class main_package
     internal partial interface steps_M<T> {}
     internal partial interface store<K, V> {}
     [GoValueClone("val")] internal partial struct @ref<V> {}
-    [GoTypeArgs("T")] [GoValueClone("one")] internal partial struct again<T, TΔagain_T> {}
+    [GoTypeArgs("T")] [GoValueClone("one")] internal partial struct again<T, TΔrow_T> {}
     internal partial struct box<T> {}
     internal partial struct cache<V> {}
     internal partial struct city {}
@@ -136,21 +132,18 @@ public static partial class main_package
     // one witness per (pointer, constraint) pair are declared once here, so every use names the same type.
 
     // <ShapeWitnesses>
-    internal interface again_TΔshape<T> { static abstract nint Len(T self); }
     internal interface row_TΔshape<T> { static abstract nint Len(T self); }
     internal interface setterΔshape<TΔself, T> { static abstract void Set(TΔself self, @string p0); }
     internal interface sizerΔshape<T> { static abstract nint Len(T self); }
     internal interface steps_MΔshape<TΔself, T> { static abstract T Move(TΔself self, T p0); }
     internal interface storeΔshape<T, K, V> { static abstract V Get(T self, K p0); static abstract void Put(T self, K p0, V p1); }
     internal readonly partial struct @refжsetterΔshape<V> : setterΔshape<ж<@ref<V>>, @ref<V>> { public static void Set(ж<@ref<V>> self, @string p0) => self.Set(p0); }
-    internal readonly partial struct again_TΔshapeOf<T> : again_TΔshape<T> where T : again_T { public static nint Len(T self) => self.Len(); }
     internal readonly partial struct boxжsizerΔshape<T> : sizerΔshape<ж<box<T>>> { public static nint Len(ж<box<T>> self) => self.Len(); }
     internal readonly partial struct cacheжstoreΔshape<V> : storeΔshape<ж<cache<V>>, @string, V> { public static V Get(ж<cache<V>> self, @string p0) => self.Get(p0); public static void Put(ж<cache<V>> self, @string p0, V p1) => self.Put(p0, p1); }
     internal readonly partial struct namedжsizerΔshape<T> : sizerΔshape<ж<named<T>>> where T : fmt_package.Stringer { public static nint Len(ж<named<T>> self) => self.Len(); }
     internal readonly partial struct row_TΔshapeOf<T> : row_TΔshape<T> where T : row_T { public static nint Len(T self) => self.Len(); }
     internal readonly partial struct setterΔshapeOf<TΔself, T> : setterΔshape<TΔself, T> where TΔself : setter<T> { public static void Set(TΔself self, @string p0) => self.Set(p0); }
     internal readonly partial struct sizedOfжsizerΔshape<T> : sizerΔshape<ж<sizedOf<T>>> where T : sizedOf_T { public static nint Len(ж<sizedOf<T>> self) => self.Len(); }
-    internal readonly partial struct sizedжagain_TΔshape : again_TΔshape<ж<sized>> { public static nint Len(ж<sized> self) => self.Len(); }
     internal readonly partial struct sizedжrow_TΔshape : row_TΔshape<ж<sized>> { public static nint Len(ж<sized> self) => self.Len(); }
     internal readonly partial struct sizerΔshapeOf<T> : sizerΔshape<T> where T : sizer { public static nint Len(T self) => self.Len(); }
     internal readonly partial struct sortedжsizerΔshape<T> : sizerΔshape<ж<sorted<T>>> where T : IAdditionOperators<T, T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new() { public static nint Len(ж<sorted<T>> self) => self.Len(); }

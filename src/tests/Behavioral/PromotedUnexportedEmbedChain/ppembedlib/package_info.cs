@@ -56,7 +56,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("lib.go", "lib.cs", "AAgQgoIAKjyAgOiAgIA=")]
+[assembly: GoPositionMap("lib.go", "lib.cs", "AAgQgoIAKjyAgOiAgIAAChAAChLYgIDo")]
 // </GoSourcePositionMaps>
 
 namespace go.go;
@@ -73,17 +73,23 @@ public static partial class ppembedlib_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial struct album {}
     internal partial struct baseLink {}
     internal partial struct emphBase {}
+    internal partial struct gauge {}
     internal partial struct inner {}
+    [GoValueClone("last")] internal partial struct shelf<T> {}
     internal partial struct tagBase {}
+    public partial struct Album {}
     public partial struct BaseInline {}
     public partial struct BaseNode {}
     public partial struct Emph {}
+    public partial struct Gauge {}
     public partial struct Image {}
     public partial struct Inline {}
     [GoBoxViews] public partial struct Link {}
     public partial struct Para {}
+    public partial struct Shelf {}
     public partial struct Tag {}
     // </TypeAccessibility>
 
@@ -105,6 +111,7 @@ public static partial class ppembedlib_package
 
 // <MethodHolders>
 [GoMethodHost(typeof(ppembedlib_package.BaseNode)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class ppembedlibᴛBaseNode;
+[GoMethodHost(typeof(ppembedlib_package.gauge)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class ppembedlibᴛgauge;
 [GoMethodHost(typeof(ppembedlib_package.tagBase)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class ppembedlibᴛtagBase;
 // </MethodHolders>
 
@@ -117,6 +124,9 @@ partial class ppembedlibᴛBaseNode {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Add(this ref BaseNode n, @string s) => ppembedlib_package.Add⁔(ref n, s);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Count(this ref BaseNode n) => ppembedlib_package.Count⁔(ref n);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Last(this ref BaseNode n) => ppembedlib_package.Last⁔(ref n);
+}
+partial class ppembedlibᴛgauge {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static nint Read(this ref gauge g) => ppembedlib_package.Read⁔(ref g);
 }
 partial class ppembedlibᴛtagBase {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static nint Bump(this ref tagBase t) => ppembedlib_package.Bump⁔(ref t);

@@ -42,10 +42,32 @@ own operating system and architecture, or for another target when `CC` names tha
      A6, in train 4 (claude/c2-cgo-a6, merge c9143ae615): docs/NugetgoPublish.md "Cgo" states the four RIDs, the
      osx-arm64 exclusion, and that a pack is pushed only against a go.lib that carries A6, which the .5 go.lib does.
      The other-target sentence: commit 07378119f9 (merge 640d45c9eb, train 3), CommandLine.md's -cgo row. -->
-<!-- src/go2cs/internal/clihelp/options.go, the -cgo entry's history comment ("Not combinable with -stdlib or -tests. With -recurse, every non-standard-library package of the module loads cgo-on and each cgo package converts this way"); src/go2cs/csproj-template.xml:135 (`<ProjectReference Include="$(go2csPath)gen/go2cs-gen/go2cs-gen.csproj"`) and src/go2cs/csproj-template.xml:187 (`<ProjectReference Include="$(go2csPath)core/golib/golib.csproj" />`). COORD's ruling O2, 2026-11-14 (cgo 3.1's release-path seat). -->
+<!-- src/go2cs/internal/clihelp/options.go, the -cgo entry's history comment ("Not combinable with -stdlib or -tests. With -recurse, every non-standard-library package of the module loads cgo-on and each cgo package converts this way"); src/go2cs/csproj-template.xml:151 (`<ProjectReference Include="$(go2csPath)gen/go2cs-gen/go2cs-gen.csproj"`) and src/go2cs/csproj-template.xml:203 (`<ProjectReference Include="$(go2csPath)core/golib/golib.csproj" />`). COORD's ruling O2, 2026-11-14 (cgo 3.1's release-path seat). -->
 
 Update it with `dotnet tool update -g go2cs`, and remove it with `dotnet tool uninstall -g go2cs`. To run it once
 without installing it, use `dnx go2cs -- <arguments>`.
+
+## Requirements
+
+- **[.NET 10.0 SDK](https://dotnet.microsoft.com/download)**, to build and run the converted C#. A newer .NET SDK
+  builds it too, and on a machine with no .NET 10 runtime a converted program runs on the newer one. The go.*
+  packages are validated on .NET 10; set `RollForward` to `Disable` or `LatestMinor` in your project to require .NET 10.
+  <!-- 2026-11-20, i9: go.lib's buildTransitive targets give an executable RollForward=Major (src/tests/PackageTests/RollForward;
+       docs/phase4/DATA-net11-sdk-usability.md). P3's review asked for this sentence: the change turns the launch refusal into a
+       run on a runtime the corpus is not validated on. -->
+
+- **No Go installation, with the go2cs dotnet tool.** The converter uses the Go toolchain to load and
+  type-check the source it converts, so that source must already build with `go build`. The
+  dotnet tool downloads the Go release it converts with, Go 1.26.12, on first use.
+  To build the converter from source instead, you need [Go 1.26.12](https://go.dev/dl/) or later. The standard
+  library packages are converted from, and validated on, Go 1.26.12, and the
+  [Roadmap](Roadmap.md#go-releases) says which Go releases come next.
+- **Windows (x64), Linux (x64 or Arm64) or macOS (Intel or Apple silicon)**, where the converted
+  standard library is validated against Go's own tests ([roster](ValidatedTestPackages.md),
+  [Platforms](Roadmap.md#platforms)).
+  A minimal Linux, such as a container or a fresh server, also needs `git` and `curl`, and .NET's
+  native dependencies ICU and OpenSSL
+  ([Microsoft's list](https://learn.microsoft.com/dotnet/core/install/linux-scripted-manual#dependencies)).
 
 ## The Go it converts with
 
@@ -125,7 +147,7 @@ counters, written under your user configuration folder and never uploaded unless
 
 ## Building from source instead
 
-[Installing the converter](README.md#installing-the-converter) builds go2cs from a clone with `go install`.
+[Building go2cs from source](BuildingGo2cs.md#build-the-converter) installs the converter from a clone with `go install`.
 That build uses the Go you build it with, and downloads nothing.
 
 ## License

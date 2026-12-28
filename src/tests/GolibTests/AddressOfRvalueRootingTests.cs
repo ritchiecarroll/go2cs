@@ -1,7 +1,10 @@
 using System;
+using System.Diagnostics;
 using System.Linq;
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using System.Text.RegularExpressions;
+using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using go;
 using static go.builtin;
@@ -95,6 +98,101 @@ public class AddressOfRvalueRootingTests
         bool dies = Dies(weak);
         GC.KeepAlive(box);
         return dies;
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static WeakReference StorageOf(ж<array<byte>> box) => new(box.ValueSlot.Source);
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static void Drop(ж<array<byte>> box) => box.ValueSlot = default;
+
+    // `x := new([N]byte)`: Ꮡ(new array<byte>(N)). The array's header is a struct of 16 bytes over its storage, and Windows x64 passes
+    // it by the address of a copy in this frame, which the JIT reports live until the method returns.
+    [MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.AggressiveOptimization)]
+    private static bool ArrayRvalueBoxed()
+    {
+        ж<array<byte>> box = Ꮡ(new array<byte>(100_000));
+        WeakReference weak = StorageOf(box);
+        Drop(box);
+        bool dies = Dies(weak);
+        GC.KeepAlive(box);
+        return dies;
+    }
+
+    // An escaping variable: heap(new array<byte>(N), out var Ꮡx).
+    [MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.AggressiveOptimization)]
+    private static bool ArrayRvalueEscapes()
+    {
+        heap(new array<byte>(100_000), out ж<array<byte>> box);
+        WeakReference weak = StorageOf(box);
+        Drop(box);
+        bool dies = Dies(weak);
+        GC.KeepAlive(box);
+        return dies;
+    }
+
+    // Red on Windows until 2026-12-28 (J512, Go's TestUserArenaClearsPointerBits): Ꮡ cleared its parameter by a store that the JIT
+    // dropped, since nothing read the parameter after it. Green on Linux either way, where the header comes in registers. The JIT
+    // drops it in optimized code alone, and Ꮡ is not optimized at its first call unless tiered compilation is off, whatever its
+    // caller is: so the test runs in a child process with DOTNET_TieredCompilation=0, as Go's runtime tests do.
+    [TestMethod]
+    public void ABoxedArrayRvalueLeavesNothingInItsCallersFrame()
+    {
+        if (typeof(AddressOfRvalueRootingTests).Assembly.GetCustomAttribute<DebuggableAttribute>() is { IsJITOptimizerDisabled: true })
+            Assert.Inconclusive("a Debug build keeps every temporary of a frame: run GolibTests with -c Release");
+
+        if (!JitMode.OptimizedFromFirstCall())
+        {
+            RunOptimized(nameof(ABoxedArrayRvalueLeavesNothingInItsCallersFrame));
+            return;
+        }
+
+        Assert.IsTrue(ArrayRvalueBoxed(), "the storage of the array that Ꮡ boxed is held by the frame of its caller");
+        Assert.IsTrue(ArrayRvalueEscapes(), "the storage of the array that heap boxed is held by the frame of its caller");
+    }
+
+    // Runs one test of this class in a child process that compiles every method optimized from its first call.
+    private static void RunOptimized(string test)
+    {
+        ProcessStartInfo start = new("dotnet", ["test", typeof(AddressOfRvalueRootingTests).Assembly.Location, "--filter",
+            $"FullyQualifiedName={typeof(AddressOfRvalueRootingTests).FullName}.{test}"])
+        {
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            UseShellExecute = false
+        };
+
+        start.Environment["DOTNET_TieredCompilation"] = "0";
+
+        using Process process = Process.Start(start)!;
+        Task<string> stdout = process.StandardOutput.ReadToEndAsync();
+        Task<string> stderr = process.StandardError.ReadToEndAsync();
+
+        if (!process.WaitForExit(180_000))
+        {
+            process.Kill(entireProcessTree: true);
+            Assert.Fail("the optimized child did not finish in 180 s");
+        }
+
+        string output = stdout.Result + stderr.Result;
+        Assert.AreEqual(0, process.ExitCode, $"optimized child:\n{output}");
+
+        // A child that skipped the test, or found none, has shown nothing.
+        Match passed = Regex.Match(output, @"Passed:\s+(\d+)");
+        Assert.IsTrue(passed.Success && passed.Groups[1].Value == "1", $"the optimized child did not pass one test:\n{output}");
+    }
+
+    // What Ꮡ does where the platform passes the value by the address of the caller's copy, on every platform.
+    [TestMethod]
+    public void BoxingByReferenceClearsTheCallersCopy()
+    {
+        Holder value = new(NewKey(), 7);
+        ж<Holder> box = BoxAndClear(ref value);
+
+        Assert.AreEqual(1L, box.ValueSlot.p!.Value);
+        Assert.AreEqual((nint)7, box.ValueSlot.n);
+        Assert.IsNull(value.p);
+        Assert.AreEqual((nint)0, value.n);
     }
 
     private static Type[] LocalTypes(string frame) =>

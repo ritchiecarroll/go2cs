@@ -495,7 +495,12 @@ func (v *Visitor) mapSourceKey(key ast.Expr, context KeyValueContext) string {
 // struct or a pointer to one: key, the field's C# name, unless the declaration renamed the field.
 func structFieldParameterName(name string, key string, compositeType types.Type) string {
 	if nameCollisions[name] {
-		key = removeLeadingSanitizationMarker(getCoreSanitizedIdentifier(name))
+		key = getCoreSanitizedIdentifier(name)
+
+		// An embedded `string` is the parameter @string: the keyword needs its marker here too.
+		if !predeclaredTypeNames[name] {
+			key = removeLeadingSanitizationMarker(key)
+		}
 	}
 
 	// A field named like its OWN struct type (`Description.Description`, runtime/metrics)

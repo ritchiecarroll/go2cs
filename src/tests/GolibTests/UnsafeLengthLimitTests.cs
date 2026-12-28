@@ -8,14 +8,21 @@ namespace GolibTests;
 
 // unsafe.Slice and unsafe.String reduced Go's length with int.CreateTruncating, so a length past Int32
 // WRAPPED: 3 GiB went negative ("len is negative", which is how runtime's TestMemmoveOverflow died) and
-// 4 GiB + 5 silently produced a 5-element slice over the wrong extent. slice<T> here is built over CLR
-// arrays and spans whose length is Int32, so a longer length has no representation; the ruled answer is
-// a NAMED refusal rather than a wrapped length (coordinator ruling 2026-09-29 11:33). The negative and
-// nil checks stay as they were.
+// 4 GiB + 5 silently produced a 5-element slice over the wrong extent. A Go array, a slice's backing and a string
+// are CLR arrays here, whose length is Int32, so a longer length over one is a NAMED refusal rather than a wrapped
+// length (coordinator ruling 2026-09-29 11:33). Over native memory a slice has Go's length since issue 99
+// (NativeWindowSpanCeilingTests). The negative and nil checks stay as they were.
 [TestClass]
 public unsafe class UnsafeLengthLimitTests
 {
     private static slice<byte> Source() => new slice<byte>(new byte[16]);
+
+    // A slice past the end of the Go array ptr points into, whatever its length.
+    private static void AssertPastTheEnd(Action call, long length)
+    {
+        PanicException ex = Assert.ThrowsException<PanicException>(call, "a length past Int32 must be refused, not wrapped");
+        StringAssert.Contains(ex.Message, $"unsafe.Slice of uint8: length {length} passes the end of the Go array or variable ptr points into");
+    }
 
     private static void AssertRefused(Action call, object length, string function)
     {
@@ -29,7 +36,7 @@ public unsafe class UnsafeLengthLimitTests
         slice<byte> source = Source();
         long length = (1L << 32) + 5;
 
-        AssertRefused(() => @unsafe.Slice(Ꮡ(source, 0), length), length, "unsafe.Slice");
+        AssertPastTheEnd(() => @unsafe.Slice(Ꮡ(source, 0), length), length);
     }
 
     [TestMethod]
@@ -38,7 +45,7 @@ public unsafe class UnsafeLengthLimitTests
         slice<byte> source = Source();
         long length = 3L << 30;
 
-        AssertRefused(() => @unsafe.Slice(Ꮡ(source, 0), length), length, "unsafe.Slice");
+        AssertPastTheEnd(() => @unsafe.Slice(Ꮡ(source, 0), length), length);
     }
 
     [TestMethod]
@@ -65,7 +72,9 @@ public unsafe class UnsafeLengthLimitTests
         slice<byte> source = Source();
         ulong length = (1UL << 63) + 1;
 
-        AssertRefused(() => @unsafe.Slice(Ꮡ(source, 0), length), length, "unsafe.Slice");
+        // No Go int is that long, so it is Go's own refusal (runtime.unsafeslice64).
+        PanicException ex = Assert.ThrowsException<PanicException>(() => @unsafe.Slice(Ꮡ(source, 0), length));
+        StringAssert.Contains(ex.Message, "runtime error: unsafe.Slice: len out of range");
     }
 
     [TestMethod]
@@ -185,7 +194,7 @@ public unsafe class UnsafeLengthLimitTests
         long length = (long)Array.MaxLength + 1;
 
         Assert.IsTrue(length <= int.MaxValue, "the arm needs a length inside Int32");
-        AssertRefused(() => @unsafe.Slice(Ꮡ(source, 0), length), length, "unsafe.Slice");
+        AssertPastTheEnd(() => @unsafe.Slice(Ꮡ(source, 0), length), length);
     }
 
     [TestMethod]

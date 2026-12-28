@@ -64,7 +64,7 @@ internal static error Handle⁔(/*this*/ ж<fastTextHandler> Ꮡh, context.Conte
         bufʗ2.WriteByte((byte)' ');
         bufʗ2.WriteString(a.Key);
         bufʗ2.WriteByte((byte)'=');
-        Ꮡh.Value.appendValue(bufʗ2, a.Value);
+        Ꮡh.appendValue(bufʗ2, a.Value);
         return true;
     });
     buf.WriteByte((byte)'\n');

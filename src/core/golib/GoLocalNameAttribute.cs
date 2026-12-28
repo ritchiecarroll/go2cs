@@ -24,6 +24,15 @@ namespace go;
     public string Name { get; } = name;
 
     /// <summary>
+    /// On a DESCRIPTOR CARRIER (<see cref="GoDescriptorTypeAttribute"/>), the C# type that a variable of the Go type is
+    /// emitted with: <c>object</c> for <c>type Any interface{}</c>, the named interface for <c>type Reader io.Reader</c>.
+    /// Null on every other type, and on a carrier of a package converted by go2cs 1.26.12.1 or earlier.
+    /// </summary>
+    /// <remarks>Stated here and not as the carrier's base: an exported Go type may be defined over an unexported
+    /// interface, which C# does not allow a public interface to extend (CS0061).</remarks>
+    public Type? Stored { get; set; }
+
+    /// <summary>
     /// How many of the C# type's leading type parameters are the enclosing generic function's, for a type that has
     /// parameters of its own. Go writes those arguments before a semicolon: <c>type box[K any] struct{}</c> in
     /// <c>func f[T any]()</c> is <c>f_box&lt;T, K&gt;</c> here and <c>main.box[string;int]</c> in Go.
@@ -35,11 +44,4 @@ namespace go;
     /// converted package never uses the type as one.
     /// </summary>
     public int Number { get; init; }
-
-    /// <summary>
-    /// On the descriptor carrier of a defined type over an interface (<c>type Any interface{}</c>, <c>type Rd io.Reader</c>):
-    /// the C# type the converter writes for a variable of that Go type, <c>object</c> or the named interface. No value is ever
-    /// of the carrier, so reflection stores a value of this type for it (<see cref="GoReflect.StorageType"/>).
-    /// </summary>
-    public Type? Underlying { get; set; }
 }

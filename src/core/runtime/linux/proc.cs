@@ -3658,7 +3658,7 @@ top:
     // Limit the number of spinning Ms to half the number of busy Ps.
     // This is necessary to prevent excessive CPU consumption when
     // GOMAXPROCS>>1 but the program parallelism is low.
-    if ((~mp).spinning || 2 * Ꮡsched.of(schedt.Ꮡnmspinning).Load() < gomaxprocs - Ꮡsched.of(schedt.Ꮡnpidle).Load()) {
+    if ((~mp).spinning || ((Ꮡsched.of(schedt.Ꮡnmspinning).Load()) is var evalᴛ1 && (Ꮡsched.of(schedt.Ꮡnpidle).Load()) is var evalᴛ2 && 2 * evalᴛ1 < gomaxprocs - evalᴛ2)) {
         if (!(~mp).spinning) {
             mp.becomeSpinning();
         }
@@ -4008,7 +4008,7 @@ internal static (ж<g> gp, bool inheritTime, int64 rnow, int64 pollUntil, bool n
             //
             // timerpMask tells us whether the P may have timers at all. If it
             // can't, no need to check at all.
-            if (stealTimersOrRunNextG && timerpMask.read(@enum.position())) {
+            if (stealTimersOrRunNextG && ((@enum.position()) is var evalᴛ2 && timerpMask.read(evalᴛ2))) {
                 var (tnow, w, ran) = p2.of(p.Ꮡtimers).check(now, nil);
                 now = tnow;
                 if (w != 0 && (pollUntil == 0 || w < pollUntil)) {
@@ -4031,8 +4031,8 @@ internal static (ж<g> gp, bool inheritTime, int64 rnow, int64 pollUntil, bool n
             }
 
             // Don't bother to attempt to steal if p2 is idle.
-            var evalᴛ2 = @enum.position();
-            if (!idlepMask.read(evalᴛ2)) {
+            var evalᴛ3 = @enum.position();
+            if (!idlepMask.read(evalᴛ3)) {
                 var gpΔ2 = runqsteal(pp, p2, stealTimersOrRunNextG); if (gpΔ2 != nil) {
                     return (gpΔ2, false, now, pollUntil, ranTimer);
                 }
@@ -4631,7 +4631,7 @@ internal static void gdestroy(ж<g> Ꮡgp) {
         // better information to pacing if the application is
         // rapidly creating an exiting goroutines.
         var assistWorkPerByte = ᏑgcController.ᏑassistWorkPerByte.Load();
-        var scanCredit = (int64)(assistWorkPerByte * (float64)gp.gcAssistBytes);
+        var scanCredit = trunc<int64>(assistWorkPerByte * (float64)gp.gcAssistBytes);
         ᏑgcController.ᏑbgScanCredit.Add(scanCredit);
         gp.gcAssistBytes = 0;
     }
@@ -7731,7 +7731,7 @@ internal static bool internal_sync_runtime_canSpin(nint i) {
     // GOMAXPROCS>1 and there is at least one other running P and local runq is empty.
     // As opposed to runtime mutex we don't do passive spinning here,
     // because there can be work on global runq or on other Ps.
-    if (i >= active_spin || numCPUStartup <= 1 || gomaxprocs <= Ꮡsched.of(schedt.Ꮡnpidle).Load() + Ꮡsched.of(schedt.Ꮡnmspinning).Load() + 1) {
+    if (i >= active_spin || numCPUStartup <= 1 || ((Ꮡsched.of(schedt.Ꮡnpidle).Load()) is var evalᴛ1 && (Ꮡsched.of(schedt.Ꮡnmspinning).Load()) is var evalᴛ2 && gomaxprocs <= evalᴛ1 + evalᴛ2 + 1)) {
         return false;
     }
     var p = (~(~getg()).m).p.ptr(); if (!runqempty(p)) {

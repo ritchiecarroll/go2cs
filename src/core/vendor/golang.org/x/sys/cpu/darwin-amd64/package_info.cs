@@ -81,7 +81,7 @@ using System.Runtime.CompilerServices;
 [assembly: GoPositionMap("vendor/golang.org/x/sys/cpu/cpu_x86.go", "cpu_x86.cs", "AAwaggAyZoSUlIKmgpSCgoKCgoKCgoKClJSClJSUpriUgqaCgoKCgoKUgoKCgoKCgoKCgoKCgoKCgoKCgqaCgqaCgoKUgoKCyoI=")]
 [assembly: GoPositionMap("vendor/golang.org/x/sys/cpu/parse.go", "parse.cs", "AAkcAAsEgoKCuIKCgoKCpoKClIKUgpSC", "23-34:1")]
 [assembly: GoPositionMap("vendor/golang.org/x/sys/cpu/runtime_auxv.go", "runtime_auxv.cs", "AAsWgoKU")]
-[assembly: GoPositionMap("vendor/golang.org/x/sys/cpu/runtime_auxv_go121.go", "runtime_auxv_go121.cs", "AAocpII=")]
+[assembly: GoPositionMap("vendor/golang.org/x/sys/cpu/runtime_auxv_go121.go", "runtime_auxv_go121.cs", "AAocxII=")]
 [assembly: GoPositionMap("vendor/golang.org/x/sys/cpu/syscall_darwin_x86_gc.go", "syscall_darwin_x86_gc.cs", "ABEolLqClAAFEJKCgpSUAAcSpsySgoKClAAFEJIABxKmrA==")]
 // </GoSourcePositionMaps>
 

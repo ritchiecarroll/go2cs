@@ -162,7 +162,7 @@ internal static bool isCapDacOverrideSet() {
     System.GC.KeepAlive(ᴋ0);
     System.GC.KeepAlive(ᴋ1);
 
-    return err == 0 && (c.data[0].effective & capToMask(_CAP_DAC_OVERRIDE)) != 0;
+    return err == 0 && ((capToMask(_CAP_DAC_OVERRIDE)) is var evalᴛ1 && (c.data[0].effective & evalᴛ1) != 0);
 }
 
 //sys	faccessat(dirfd int, path string, mode uint32) (err error)

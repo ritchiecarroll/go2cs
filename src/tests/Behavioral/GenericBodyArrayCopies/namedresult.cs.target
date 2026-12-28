@@ -37,7 +37,7 @@ internal static P /*res*/ resultWhole<P, Pᴀ>(P x, P y)
 }
 
 internal static P /*res*/ resultRecovered<P>(P x)
-    where P : /* triple */ IArray<nint>, new() { P res = builtin.GoZero<P>(); GoFrame ᒐ = default; try
+    where P : /* triple */ IArray<nint>, new() { P res = builtin.ArrayZero<P, nint>(3); GoFrame ᒐ = default; try
 {
     x = x.ΔCopy();
 
@@ -53,7 +53,7 @@ internal static P /*res*/ resultRecovered<P>(P x)
 internal static (P res, any box) resultBoxed<P>(P x, P y)
     where P : /* triple */ IArray<nint>, new()
 {
-    P res = default!;
+    P res = builtin.ArrayZero<P, nint>(3);
     any box = default;
     x = x.ΔCopy();
 
@@ -68,7 +68,7 @@ internal static (P res, any box) resultBoxed<P>(P x, P y)
 internal static P /*res*/ resultReturned<P>(P x)
     where P : /* triple */ IArray<nint>, new()
 {
-    P res = default!;
+    P res = builtin.ArrayZero<P, nint>(3);
     x = x.ΔCopy();
 
     assign(ref res, x);
@@ -83,7 +83,7 @@ internal static P resultLiteral<P>(P x)
     x = x.ΔCopy();
 
     return func([GoFunc("resultLiteral[...].func1")] P () => {
-        P res = default!;
+        P res = builtin.ArrayZero<P, nint>(3);
         assign(ref res, x);
         var v = res.ΔCopy();
         v[0] = 9;
@@ -104,7 +104,7 @@ internal static bunch<E> /*res*/ resultStruct<E>(bunch<E> x, E e) {
 internal static tray<P> /*res*/ resultHolder<P>(tray<P> x)
     where P : /* triple */ IArray<nint>, new()
 {
-    tray<P> res = default!;
+    tray<P> res = new();
     x = x.ΔClone();
 
     res.AssignFrom(x);
@@ -116,7 +116,7 @@ internal static tray<P> /*res*/ resultHolder<P>(tray<P> x)
 internal static partial P /*res*/ resultSwap<P>(P x, Func<P> mk)
     where P : /* triple */ IArray<nint>, new()
 {
-    P res = default!;
+    P res = builtin.ArrayZero<P, nint>(3);
     x = x.ΔCopy();
 
     assign(ref res, x);

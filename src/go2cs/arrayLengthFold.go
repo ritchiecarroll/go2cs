@@ -49,7 +49,8 @@ func (v *Visitor) unevaluatedArrayLength(expr ast.Expr) (int64, bool) {
 }
 
 // readMayPanic reports whether evaluating expr can panic in Go: it reads through a pointer, indexes a slice, or an
-// array at an index only known at run time, asserts a type, converts a slice to an array or divides.
+// array at an index only known at run time, asserts a type, converts a slice to an array, divides by an integer or shifts
+// by a signed one that is only known at run time, or compares or looks up an interface value, whose type may have no ==.
 func (v *Visitor) readMayPanic(expr ast.Expr) bool {
 	found := false
 
@@ -66,6 +67,7 @@ func (v *Visitor) readMayPanic(expr ast.Expr) bool {
 			// A map answers every key, a nil one too, and Go checks a constant index of an array when it compiles.
 			switch types.Unalias(v.getType(node.X, false)).Underlying().(type) {
 			case *types.Map:
+				found = found || v.isInterfaceValue(node.Index)
 			case *types.Array:
 				found = found || v.info.Types[node.Index].Value == nil
 			default:
@@ -74,21 +76,46 @@ func (v *Visitor) readMayPanic(expr ast.Expr) bool {
 		case *ast.TypeAssertExpr, *ast.SliceExpr:
 			found = true
 		case *ast.CallExpr:
-			// Only a conversion reaches here (exprHasCallOrReceive).
-			if len(node.Args) == 1 {
-				if argType := v.info.TypeOf(node.Args[0]); argType != nil {
-					_, fromSlice := argType.Underlying().(*types.Slice)
-					found = found || fromSlice
+			// A slice converted to an array, or to a pointer to one, needs that many elements.
+			if target := v.info.Types[node.Fun]; target.IsType() && len(node.Args) == 1 {
+				if _, fromSlice := coreTypeOf(v.info.TypeOf(node.Args[0])).(*types.Slice); fromSlice {
+					_, toArray := coreTypeOf(target.Type).(*types.Array)
+					_, toPointer := types.Unalias(coreTypeOf(target.Type)).(*types.Pointer)
+					found = found || toArray || toPointer
 				}
 			}
 		case *ast.BinaryExpr:
-			found = found || node.Op == token.QUO || node.Op == token.REM
+			switch node.Op {
+			case token.QUO, token.REM:
+				found = found || v.info.Types[node.Y].Value == nil && !v.hasBasicInfo(node, types.IsFloat|types.IsComplex)
+			case token.SHL, token.SHR:
+				found = found || v.info.Types[node.Y].Value == nil && !v.hasBasicInfo(node.Y, types.IsUnsigned)
+			case token.EQL, token.NEQ:
+				found = found || v.isInterfaceValue(node.X) && v.isInterfaceValue(node.Y)
+			}
 		}
 
 		return !found
 	})
 
 	return found
+}
+
+// isInterfaceValue reports whether expr's value is an interface other than the nil literal.
+func (v *Visitor) isInterfaceValue(expr ast.Expr) bool {
+	value := v.info.Types[expr]
+	return value.Type != nil && !value.IsNil() && types.IsInterface(value.Type)
+}
+
+func (v *Visitor) hasBasicInfo(expr ast.Expr, info types.BasicInfo) bool {
+	exprType := v.info.TypeOf(expr)
+
+	if exprType == nil {
+		return false
+	}
+
+	basic, isBasic := exprType.Underlying().(*types.Basic)
+	return isBasic && basic.Info()&info != 0
 }
 
 // readPointer answers the variable expr reads through first, `h` in `h.in.b`, `(*h).a` and `h.m[1]`, or nil where expr

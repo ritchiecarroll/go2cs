@@ -1644,7 +1644,7 @@ private static readonly @string blockTimerChanˢᵇ = "blockTimerChan"u8;
 // adding it if needed.
 internal static void blockTimerChan(ref hchan c) {
     var t = c.timer;
-    if (t.isFake && c.bubble != (~getg()).bubble) {
+    if (t.isFake && ((getg()) is var evalᴛ1 && c.bubble != (~evalᴛ1).bubble)) {
         // This should have been checked by the caller, but check just in case.
         fatal(synctestTimerAccessedˢ);
     }

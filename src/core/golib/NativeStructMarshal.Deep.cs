@@ -56,8 +56,12 @@ public static unsafe partial class NativeStructMarshal
     ///     caller's <c>LocalFree</c> as the real address.
     ///   </description></item>
     ///   <item><description>
-    ///     WHAT HAS NO NATIVE IMAGE IS REFUSED BY NAME: a string, slice, map, channel, func, interface or
-    ///     non-nil unsafe.Pointer anywhere inside a copied pointee, a layout this class cannot prove, and a second
+    ///     AN unsafe.Pointer FIELD CROSSES AS AN unsafe.Pointer ARGUMENT DOES: its number is the word, held or copied by the
+    ///     same rules, so what a token in it names is copied in turn. A number with no value behind it is refused.
+    ///   </description></item>
+    ///   <item><description>
+    ///     WHAT HAS NO NATIVE IMAGE IS REFUSED BY NAME: a string, slice, map, channel, func or interface
+    ///     anywhere inside a copied pointee, a layout this class cannot prove, and a second
     ///     view of storage already copied whose offset in it is not known.
     ///   </description></item>
     /// </list>
@@ -136,7 +140,7 @@ public static unsafe partial class NativeStructMarshal
     }
 
     private static bool isUnprovable(nuint token) =>
-        ManagedPointerTokens.Resolve(token) is not { } box || PointeeTypeOfValue(WidestAtSameAddress(box)) is not { } type ||
+        ManagedPointerTokens.Resolve(token) is not { } box || PointeeTypeOfValue(Crossing(box)) is not { } type ||
         !HasDeepImage(type) && shapeOf(type, nilPointersAsZero: false).PointerField is null;
 
     /// <summary>Whether a token argument of Go type <paramref name="type"/> can cross the deep form (the guard's probe).</summary>
@@ -174,9 +178,17 @@ public static unsafe partial class NativeStructMarshal
         return box;
     }
 
+    // What a pointer with no address is copied as: the outermost value at its address, or the run from the first element of
+    // the array it points to. An array keeps its elements outside itself, so `&iov` of a `[2]Iovec` is `&iov[0]`.
+    internal static object Crossing(object box) => FirstElement(WidestAtSameAddress(box));
+
+    internal static object FirstElement(object box) =>
+        PointeeTypeOfValue(box) is { } type && KindOf(type) == GoReflect.Array && InlineArrayLength(type) == 0 &&
+        ElementOfArrayBox(box, 0, out _) is IElementRun { RunBacking: not null } element ? element : box;
+
     // Whether a pointer with no address crosses to native code as a copy of what it names.
     internal static bool Crosses(object box) =>
-        PointeeTypeOfValue(WidestAtSameAddress(box)) is { } type && (shapeOf(type, nilPointersAsZero: true).Marshallable || HasDeepImage(type));
+        PointeeTypeOfValue(Crossing(box)) is { } type && (shapeOf(type, nilPointersAsZero: true).Marshallable || HasDeepImage(type));
 
     // DeepRefusal walks the type and allocates; the widening walk asks on every ж -> uintptr of a reinterpret view, so
     // the answer, a pure function of the type, is kept per type.
@@ -189,15 +201,18 @@ public static unsafe partial class NativeStructMarshal
     // the walk reaches them, which is also how a self-referencing type terminates.
     private static string? deepRefusal(Type type, int depth, HashSet<Type> active)
     {
-        if (depth > MaxDepth)
-            return type.Name;
-
         int kind = KindOf(type);
+
+        // The size of an array is known from the field that holds it, and not from its type.
+        if (depth > MaxDepth || depth == 0 && kind == GoReflect.Array && InlineArrayLength(type) == 0)
+            return type.Name;
 
         switch (kind)
         {
             case GoReflect.Pointer:
                 return pointerFieldElement(type) is null ? type.Name : null;
+            case GoReflect.UnsafePointer:
+                return null;
             case GoReflect.Array when InlineArrayLength(type) > 0:
                 return Leaf.Of(type) is null ? type.Name : null;
             case GoReflect.Array:
@@ -224,11 +239,7 @@ public static unsafe partial class NativeStructMarshal
 
                 int fieldKind = KindOf(field.Type);
 
-                // unsafe.Pointer has no box to follow: it crosses only as nil, checked per value.
-                if (fieldKind == GoReflect.UnsafePointer)
-                    continue;
-
-                if (isReferenceKind(fieldKind) && fieldKind != GoReflect.Pointer)
+                if (isReferenceKind(fieldKind) && fieldKind is not (GoReflect.Pointer or GoReflect.UnsafePointer))
                     return field.Name;
 
                 if (fieldKind == GoReflect.Array && field.ArrayDims is not { Length: 1 })
@@ -383,7 +394,7 @@ public static unsafe partial class NativeStructMarshal
             if (StartsOver)
                 return 0;
 
-            DeepCopy shape = shapeOf(WidestAtSameAddress(box), box, where);
+            DeepCopy shape = shapeOf(Crossing(box), box, where);
 
             if (holding(shape, out nuint offset) is { } copied)
             {
@@ -551,6 +562,9 @@ public static unsafe partial class NativeStructMarshal
                 case GoReflect.Pointer:
                     encodeWord(value, at);
                     break;
+                case GoReflect.UnsafePointer:
+                    encodeNumber(golib.CgoPointerWords.NumberOf(value), at);
+                    break;
                 default:
                     Leaf.Of(type)!.Write(value!, at);
                     break;
@@ -565,20 +579,7 @@ public static unsafe partial class NativeStructMarshal
             for (int i = 0; i < fields.Length; i++)
             {
                 GoFieldInfo field = fields[i];
-                object? value = readField(field, structValue);
-
-                if (KindOf(field.Type) == GoReflect.UnsafePointer)
-                {
-                    if (!IsNilGoValue(value))
-                    {
-                        throw panic($"syscall: the Go {type.Name} passed to native code holds a non-nil " +
-                                    $"unsafe.Pointer in field {field.Name}, which has no native image");
-                    }
-
-                    continue;
-                }
-
-                encodeValue(value, field.Type, destination + offsets[i]);
+                encodeValue(readField(field, structValue), field.Type, destination + offsets[i]);
             }
         }
 
@@ -608,6 +609,22 @@ public static unsafe partial class NativeStructMarshal
 
             *(nuint*)at = word;
             m_words[(nint)at] = word;
+        }
+
+        // The word of an unsafe.Pointer, by its number, as an argument's: a number field stays where it is until the call has
+        // returned, and a token gives way to the copy of what it names.
+        private void encodeNumber(nuint number, byte* at)
+        {
+            Span<nuint> word = [number];
+
+            if (golib.FieldPlaces.HoldArguments(word) is { } hold)
+                m_holds = m_holds is null ? hold : (m_holds, hold);
+
+            if (ManagedPointerTokens.IsTaggedToken(word[0]))
+                word[0] = AddressOf(word[0], "an unsafe.Pointer field");
+
+            *(nuint*)at = word[0];
+            m_words[(nint)at] = word[0];
         }
 
         // ---- decode ----
@@ -709,7 +726,7 @@ public static unsafe partial class NativeStructMarshal
                     {
                         GoFieldInfo field = fields[i];
 
-                        if (KindOf(field.Type) == GoReflect.UnsafePointer || field.IsAlignmentCarrier)
+                        if (field.IsAlignmentCarrier)
                             continue;
 
                         FieldInfo member = field.Path[0];
@@ -747,7 +764,7 @@ public static unsafe partial class NativeStructMarshal
                     }
 
                     return any;
-                case GoReflect.Pointer:
+                case GoReflect.Pointer or GoReflect.UnsafePointer:
                     if (!changed(at, given, (nuint)sizeof(nuint)))
                         return false;
 
@@ -812,13 +829,13 @@ public static unsafe partial class NativeStructMarshal
                     continue;
 
                 if (copy is { Backing: null, Box: { } box } && now == (nuint)copy.Buffer)
-                    return box;
+                    return pointerFieldElement(pointerType) is null ? golib.CgoPointerWords.UnsafePointerOf(pointerType, ((INilPointer)box).StableAddress()) : box;
 
                 throw panic($"syscall: native code left a pointer word naming the inside of a Go {copy.Type.Name} " +
                             "copy, which is freed when the call returns");
             }
 
-            return NewNativeBox(pointerFieldElement(pointerType)!, now);
+            return pointerFieldElement(pointerType) is { } element ? NewNativeBox(element, now) : golib.CgoPointerWords.UnsafePointerOf(pointerType, now);
         }
 
         public void FreeAll()

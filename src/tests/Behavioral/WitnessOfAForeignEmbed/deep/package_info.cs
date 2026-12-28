@@ -78,4 +78,15 @@ public static partial class deep_package
     // <ImportInitializers>
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
     // </ImportInitializers>
+
+    // A generic declaration under a non-self method-set constraint can take a SHAPE WITNESS: its type
+    // parameter stays the Go type itself, and a method call through it goes through a witness struct.
+    // Each constraint's witness interface, its generic witness for a type that implements it in C#, and
+    // one witness per (pointer, constraint) pair are declared once here, so every use names the same type.
+
+    // <ShapeWitnesses>
+    public interface ShowerΔshape<T> { static abstract @string Show(T self); }
+    public readonly partial struct ShowerΔshapeDyn<T> : ShowerΔshape<T> { static global::System.Func<T, @string> ᴛShow; public static @string Show(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛShow, typeof(T), "Show")(self); }
+    public readonly partial struct ShowerΔshapeOf<T> : ShowerΔshape<T> where T : Shower { public static @string Show(T self) => self.Show(); }
+    // </ShapeWitnesses>
 }

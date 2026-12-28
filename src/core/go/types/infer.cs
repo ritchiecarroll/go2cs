@@ -146,25 +146,25 @@ internal static slice<Type> /*inferred*/ infer⁔(/*this*/ ж<Checker> Ꮡcheck,
             }
             if (allFailed) {
                 var evalᴛ2 = typeParamsString(tparamsʗ3);
-                Ꮡerr.Value.addf(new operandжpositioner(arg), "type %s of %s does not match %s (cannot infer %s)", targ, arg.expr, tpar, evalᴛ2);
+                Ꮡerr.addf(new operandжpositioner(arg), "type %s of %s does not match %s (cannot infer %s)", targ, arg.expr, tpar, evalᴛ2);
                 return;
             }
         }
         var smap = makeSubstMap(tparamsʗ3, targsΔ1);
         // TODO(gri): pass a poser here, rather than arg.Pos().
-        var inferredΔ1 = Ꮡcheck.subst(arg.Pos(), tpar, smap, nil, Ꮡcheck.Value.context());
+        var inferredΔ1 = Ꮡcheck.subst(arg.Pos(), tpar, smap, nil, Ꮡcheck.context());
         // CannotInferTypeArgs indicates a failure of inference, though the actual
         // error may be better attributed to a user-provided type argument (hence
         // InvalidTypeArg). We can't differentiate these cases, so fall back on
         // the more general CannotInferTypeArgs.
         if (!AreEqual(inferredΔ1, tpar)) {
             if (reverse) {
-                Ꮡerr.Value.addf(new operandжpositioner(arg), "inferred type %s for %s does not match type %s of %s", inferredΔ1, tpar, targ, arg.expr);
+                Ꮡerr.addf(new operandжpositioner(arg), "inferred type %s for %s does not match type %s of %s", inferredΔ1, tpar, targ, arg.expr);
             } else {
-                Ꮡerr.Value.addf(new operandжpositioner(arg), "type %s of %s does not match inferred type %s for %s", targ, arg.expr, inferredΔ1, tpar);
+                Ꮡerr.addf(new operandжpositioner(arg), "type %s of %s does not match inferred type %s for %s", targ, arg.expr, inferredΔ1, tpar);
             }
         } else {
-            Ꮡerr.Value.addf(new operandжpositioner(arg), "type %s of %s does not match %s", targ, arg.expr, tpar);
+            Ꮡerr.addf(new operandжpositioner(arg), "type %s of %s does not match %s", targ, arg.expr, tpar);
         }
     }
 

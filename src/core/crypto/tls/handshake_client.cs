@@ -313,7 +313,7 @@ internal static error /*err*/ clientHandshake⁔(/*this*/ ж<Conn> Ꮡc, context
             // does require servers to abort on invalid binders, so we need to
             // delete tickets to recover from a corrupted PSK.
             if (Ꮡerr.ValueSlot != nil) {
-                @string cacheKey = Ꮡc.Value.clientSessionCacheKey(); if (cacheKey != ""u8) {
+                @string cacheKey = Ꮡc.clientSessionCacheKey(); if (cacheKey != ""u8) {
                     Ꮡc.Value.config.ClientSessionCache.Put(cacheKey, nil);
                 }
             }
@@ -578,7 +578,7 @@ internal static (ж<SessionState> session, ж<tls13.EarlySecret> earlySecret, sl
 
     // Compute the PSK binders. See RFC 8446, Section 4.2.11.2.
     var recvʗ1 = cipherSuite.hash;
-    earlySecret = tls13.NewEarlySecret<hash.Hash>(() => recvʗ1.New(), session.secret);
+    earlySecret = tls13.NewEarlySecret<hash.Hash>([GoWrapper("Hash.New-fm", "crypto")] () => recvʗ1.New(), session.secret);
     binderKey = earlySecret.ResumptionBinderKey();
     var transcript = cipherSuite.hash.New();
     {
@@ -714,7 +714,7 @@ internal static error handshake⁔(/*this*/ ж<clientHandshakeState> Ꮡhs) {
     }
 
     c.ekm = ekmFromMasterSecret(c.vers, hs.suite, hs.masterSecret, hs.hello.random, hs.serverHello.random);
-    c.ᏑisHandshakeComplete.Store(true);
+    c.isHandshakeComplete.Store(true);
 
     return default;
 }

@@ -232,7 +232,7 @@ internal static float64 mutateFloat⁔(/*this*/ ref mutator m, float64 v, float6
                 // Don't let v exceed maxValue
                 max = maxValue - v;
             }
-            v += (float64)(1 + m.rand((nint)max));
+            v += (float64)(1 + m.rand(trunc<nint>(max)));
             return v;
         }
         case 1: {
@@ -245,7 +245,7 @@ internal static float64 mutateFloat⁔(/*this*/ ref mutator m, float64 v, float6
                 // Don't let v drop below -maxValue
                 max = maxValue + v;
             }
-            v -= (float64)(1 + m.rand((nint)max));
+            v -= (float64)(1 + m.rand(trunc<nint>(max)));
             return v;
         }
         case 2: {
@@ -259,7 +259,7 @@ internal static float64 mutateFloat⁔(/*this*/ ref mutator m, float64 v, float6
                 // Don't let v go beyond the minimum or maximum value
                 max = maxValue / absV;
             }
-            v *= (float64)(1 + m.rand((nint)max));
+            v *= (float64)(1 + m.rand(trunc<nint>(max)));
             return v;
         }
         case 3: {

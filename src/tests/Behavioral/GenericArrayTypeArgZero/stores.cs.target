@@ -114,7 +114,7 @@ internal static partial (T, T) storeApart<T, Tᴀ>(T v, Action<ж<T>> change)
 
     var p = GoArrayZero.New<T, Tᴀ>();
     fmt.Print("");
-    assign(ref p.ValueSlot, v);
+    assign(p, v);
     change(p);
     return (v, p.ValueSlot.ΔCopy());
 }

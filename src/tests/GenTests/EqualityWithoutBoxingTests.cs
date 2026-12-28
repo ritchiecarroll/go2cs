@@ -20,7 +20,9 @@ namespace go2cs.Tests;
 /// ValueType.Equals and its fields read by reflection; a struct declared <c>Equals(T)</c> without
 /// <c>IEquatable&lt;T&gt;</c>, so a Dictionary keyed by it boxed every probe; and a defined type over a struct
 /// declared no equality at all and fell back to ValueType.Equals and ValueType.GetHashCode (measured on
-/// the converted TypeScript type checker, docs/phase4/SCOUT-ts-perf.md items S3 and S4).
+/// the converted TypeScript type checker, docs/phase4/SCOUT-ts-perf.md items S3 and S4). The <c>==</c> of a defined
+/// string, bool or channel was <c>left.Equals(right)</c>, which is ValueType.Equals too: 54 ns for two short strings
+/// where the strings' own <c>==</c> takes 3.
 /// </summary>
 [TestClass]
 public class EqualityWithoutBoxingTests
@@ -48,6 +50,12 @@ public class EqualityWithoutBoxingTests
                 [GoType("map[nint, nint]")] partial struct Table;
 
                 [GoType("chan nint")] partial struct Queue;
+
+                [GoType("@string")] partial struct Name;
+
+                [GoType("bool")] partial struct Flag;
+
+                [GoType("[2]nint")] partial struct Pair;
             }
         }
         """;
@@ -97,6 +105,19 @@ public class EqualityWithoutBoxingTests
 
         StringAssert.Contains(generated, "operator ==(Queue value, NilType nil) => value.m_value == nil;");
         Assert.IsFalse(generated.Contains("value.Equals(default(Queue))"), "a named channel's == nil must not box into ValueType.Equals");
+    }
+
+    [TestMethod]
+    [DataRow("Name", "left.m_value == right.m_value")]
+    [DataRow("Flag", "left.m_value == right.m_value")]
+    [DataRow("Queue", "left.m_value == right.m_value")]
+    [DataRow("Pair", "left.Value == right.Value")]
+    public void ADefinedTypeComparesTheValuesItHolds(string type, string expression)
+    {
+        string generated = GeneratedFor(type);
+
+        StringAssert.Contains(generated, $"operator ==({type} left, {type} right) => {expression};");
+        Assert.IsFalse(generated.Contains("left.Equals(right)"), $"{type}: == must not box");
     }
 
     [TestMethod]

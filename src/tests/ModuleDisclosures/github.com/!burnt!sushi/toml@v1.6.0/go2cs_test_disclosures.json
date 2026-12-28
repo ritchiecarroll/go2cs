@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "disclosures": [
+    {
+      "name": "TestDecodeTypes/*map[myiface]bool",
+      "class": "runtime-capability",
+      "reason": "the test names each case after the type it decodes into, and one of them is a map whose key type is `type myiface any`. go2cs declares a defined type over an interface as an alias of that interface, so reflection and %T name the interface where Go names the defined type (Known issues: Reflection names the interface, not a defined type over it; issue #151). The case itself passes on both sides: only its name differs.",
+      "nameVaries": {
+        "parent": "TestDecodeTypes",
+        "go": "TestDecodeTypes/*map[toml.myiface]bool",
+        "go2cs": "TestDecodeTypes/*map[interface_{}]bool#01"
+      }
+    }
+  ]
+}

@@ -101,14 +101,14 @@ internal static void main() {
     var evalᴛ5 = reflect.ValueOf([GoFunc("main.func2")] @string (channel/*<-*/<nint> cΔ2) => kind(cΔ2.AsSendOnly()));
     var evalᴛ6 = reflect.ValueOf([GoFunc("main.func3")] @string (channel<nint> cΔ3) => kind(cΔ3));
     var tʗ1 = t;
-    var evalᴛ7 = reflect.ValueOf((/*<-*/channel<nint> p1) => tʗ1.Recv(p1));
+    var evalᴛ7 = reflect.ValueOf([GoWrapper("T.Recv-fm")] (/*<-*/channel<nint> p1) => tʗ1.Recv(p1));
     var tʗ2 = t;
-    var evalᴛ8 = reflect.ValueOf((channel/*<-*/<nint> p1) => tʗ2.Send(p1));
+    var evalᴛ8 = reflect.ValueOf([GoWrapper("T.Send-fm")] (channel/*<-*/<nint> p1) => tʗ2.Send(p1));
         var tʗ3 = t;
     var callees = slice<main_callees>([
         new("func", false, array<reflect.Value>([evalᴛ1, evalᴛ2, evalᴛ3])),
         new("literal", true, array<reflect.Value>([evalᴛ4, evalᴛ5, evalᴛ6])),
-        new("method value", true, array<reflect.Value>([evalᴛ7, evalᴛ8, reflect.ValueOf((channel<nint> p1) => tʗ3.Both(p1))])),
+        new("method value", true, array<reflect.Value>([evalᴛ7, evalᴛ8, reflect.ValueOf([GoWrapper("T.Both-fm")] (channel<nint> p1) => tʗ3.Both(p1))])),
         new("method", false, array<reflect.Value>([reflect.ValueOf(t).MethodByName("Recv"), reflect.ValueOf(t).MethodByName("Send"), reflect.ValueOf(t).MethodByName("Both")])),
         new("promoted", false, array<reflect.Value>([reflect.ValueOf(new E(t)).MethodByName("Recv"), reflect.ValueOf(new E(t)).MethodByName("Send"), reflect.ValueOf(new E(t)).MethodByName("Both")])),
         new("interface", false, array<reflect.Value>([iv.MethodByName("Recv"), iv.MethodByName("Send"), iv.MethodByName("Both")])),

@@ -2,6 +2,7 @@ global using overAlias = go.main_package.over;
 global using overChain = go.main_package.over;
 global using directAlias = go.main_package.direct;
 global using intBox = go.main_package.box<nint>;
+global using innAlias = go.main_package.inn;
 
 namespace go;
 
@@ -185,6 +186,50 @@ internal static void embeds() {
     tell("beside a deeper one, pointer", Ꮡs, new besideжnamer(Ꮡs));
     tell("over beside a deeper one", t, t);
     tell("over beside a deeper one, pointer", Ꮡt, new besideOverжnamer(Ꮡt));
+
+    keeps();
+}
+
+partial struct inn {
+    internal nint n;
+}
+
+internal static ж<inn> kept;
+
+internal static nint Keep(this ж<inn> Ꮡi) {
+    ref var i = ref Ꮡi.DerefOrNull();
+
+    i.n++;
+    kept = Ꮡi;
+    return kept.n;
+}
+
+partial struct keepByAlias {
+    /*embed*/ internal ж<innAlias> innAlias;
+}
+partial struct keepByName {
+    /*embed*/ internal ж<inn> inn;
+}
+partial struct keepByValue {
+    /*embed*/ internal innAlias innAlias;
+}
+partial interface keeper {
+    nint Keep();
+}
+
+internal static partial void keeps() {
+    keeper k = new keepByAlias(Ꮡ(new inn(40)));
+    fmt.Println("kept:", k.Keep(), k.Keep(), kept.n);
+    ref var a = ref heap<keepByAlias>(new keepByAlias(Ꮡ(new inn(1))), out var Ꮡa);
+    k = new keepByAliasжkeeper(Ꮡa);
+    fmt.Println("kept pointer:", k.Keep(), a.n, kept == a.innAlias);
+    k = new keepByName(Ꮡ(new inn(5)));
+    fmt.Println("kept by name:", k.Keep(), kept.n);
+    ref var v = ref heap<keepByValue>(new keepByValue(new inn(7)), out var Ꮡv);
+    k = new keepByValueжkeeper(Ꮡv);
+    fmt.Println("kept by value:", k.Keep(), v.n, kept == Ꮡv.ᏑinnAlias);
+    var (b, ok) = ((any)a)._<keeper>(ᐧ);
+    fmt.Println("kept asserted:", ok, b.Keep(), a.n);
 }
 
 } // end main_package

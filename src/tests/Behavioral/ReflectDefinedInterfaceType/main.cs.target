@@ -98,14 +98,14 @@ internal static void composites() {
     @try("map", [GoFunc("composites.func1")] () => {
         var m = reflect.MakeMap(reflect.MapOf(reflect.TypeFor<@string>(), atʗ1));
         m.SetMapIndex(reflect.ValueOf("k"), reflect.ValueOf((nint)5));
-        fmt.Println(m.Len(), m.MapIndex(reflect.ValueOf("k")), m.Interface()._<map<@string, Any>>()["k"]);
+        fmt.Println(m.Len(), m.MapIndex(reflect.ValueOf("k")), m.Interface().AsGoType(typeof(map<@string, Anyᴅ>))._<map<@string, Any>>()["k"]);
     });
     var atʗ2 = at;
     @try("mapkey", [GoFunc("composites.func2")] () => {
         var m = reflect.MakeMap(reflect.MapOf(atʗ2, reflect.TypeFor<nint>()));
         m.SetMapIndex(reflect.ValueOf("k"), reflect.ValueOf((nint)5));
         m.SetMapIndex(reflect.ValueOf((nint)2), reflect.ValueOf((nint)6));
-        fmt.Println(m.Len(), m.Interface()._<map<Any, nint>>()[(nint)2]);
+        fmt.Println(m.Len(), m.Interface().AsGoType(typeof(map<Anyᴅ, nint>))._<map<Any, nint>>()[(nint)2]);
     });
     var atʗ3 = at;
     var rtʗ1 = rt;
@@ -115,19 +115,19 @@ internal static void composites() {
         s = reflect.Append(s, reflect.ValueOf((nint)3));
         var evalᴛ1 = s.Len();
         var evalᴛ2 = s.Interface();
-        var evalᴛ3 = evalᴛ2._<slice<Any>>();
+        var evalᴛ3 = evalᴛ2.AsGoType(typeof(slice<Anyᴅ>))._<slice<Any>>();
         var evalᴛ4 = s.Index(0);
         var evalᴛ5 = evalᴛ4.Kind();
         fmt.Println(evalᴛ1, s, evalᴛ3[1], evalᴛ5);
         var rs = reflect.MakeSlice(reflect.SliceOf(rtʗ1), 0, 1);
         rs = reflect.Append(rs, reflect.ValueOf(new @file("in slice")));
-        fmt.Println(rs.Interface()._<slice<Rd2>>()[0].Read());
+        fmt.Println(rs.Interface().AsGoType(typeof(slice<Rd2ᴅ>))._<slice<Rd2>>()[0].Read());
     });
     var atʗ4 = at;
     @try("array", [GoFunc("composites.func4")] () => {
         var a = reflect.New(reflect.ArrayOf(2, atʗ4)).Elem();
         a.Index(1).Set(reflect.ValueOf(1.5D));
-        fmt.Println(a.Len(), a, a.Interface()._<array<Any>>(2)[1]);
+        fmt.Println(a.Len(), a, a.Interface().AsGoType(typeof(array<Anyᴅ>))._<array<Any>>(2)[1]);
     });
     var atʗ5 = at;
     @try("chan", [GoFunc("composites.func5")] () => {
@@ -143,7 +143,7 @@ internal static void composites() {
         var rtʗ3 = rtʗ2;
         var f = reflect.MakeFunc(ft, [GoFunc("composites.func6.1")] (slice<reflect.Value> @in) => slice<reflect.Value>([reflect.ValueOf(new @file(fmt.Sprint(@in[0]))).Convert(rtʗ3)]));
         fmt.Println(f.Call(slice<reflect.Value>([reflect.ValueOf((nint)8)]))[0].Interface()._<Rd>().Read());
-        fmt.Println(f.Interface()._ᶠ<Func<Any, Rd2>>()((nint)1).Read());
+        fmt.Println(f.Interface().AsGoType(typeof(Func<Anyᴅ, Rd2ᴅ>))._ᶠ<Func<Any, Rd2>>()((nint)1).Read());
     });
     var rtʗ4 = rt;
     var tʗ1 = t;
@@ -158,11 +158,9 @@ internal static void composites() {
     @try("ptr", [GoFunc("composites.func8")] () => {
         var p = reflect.New(atʗ7);
         p.Elem().Set(reflect.ValueOf((nint)4));
-        ref var r = ref heap(new rec(), out var Ꮡr);
-        reflect.ValueOf(Ꮡr).Elem().Field(10).Set(p);
-        var evalᴛ6 = p.Interface();
-        fmt.Println(Ꮡr.Value.P.ValueSlot, evalᴛ6._<ж<Any>>().ValueSlot);
-        Ꮡr.Value.P.ValueSlot = throughˢ;
+        var q = p.Interface().AsGoType(typeof(ж<Anyᴅ>))._<ж<Any>>();
+        fmt.Println(q.ValueSlot);
+        q.ValueSlot = throughˢ;
         fmt.Println(p.Elem());
     });
 }
@@ -173,8 +171,34 @@ internal static void set<T, Tᴺ>(any v) {
     @try("set", [GoFunc("set[...].func1")] () => {
         var p = reflect.New(reflect.TypeFor<Tᴺ>());
         p.Elem().Set(reflect.ValueOf(v));
-        fmt.Println((p.Interface()._<ж<T>>().ValueSlot.ΔCopy()).OrTypedNilOf());
+        fmt.Println((p.Interface().IfGoType(typeof(ж<Tᴺ>))._<ж<T>>([]).ValueSlot.ΔCopy()).OrTypedNilOf());
     });
+}
+
+internal static @string kind<T, Tᴺ>(any v) {
+    _ = reflect.TypeFor<Tᴺ>();
+    var (_, ok) = v.IfGoType(typeof(map<@string, Tᴺ>))._<map<@string, T>>(ᐧ, []); if (ok) {
+        return "map";
+    }
+    switch (v.type()) {
+    case {} ΔvΔ1 when ΔvΔ1.IfGoType(typeof(ж<Tᴺ>))._<ж<T>>(out var vΔ1, []): {
+        return fmt.Sprint("pointer ", (vΔ1.ValueSlot.ΔCopy()).OrTypedNilOf());
+    }
+    case {} ΔvΔ1 when ΔvΔ1.IfGoType(typeof(slice<Tᴺ>))._<slice<T>>(out var vΔ1, []): {
+        return fmt.Sprint("slice ", len(vΔ1));
+    }
+    case {} ΔvΔ1 when ΔvΔ1.IfGoType(typeof(Func<Tᴺ, Tᴺ>))._ᶠ<Func<T, T>>(out var vΔ1, ""): {
+        return fmt.Sprint("func ", vΔ1 == nil);
+    }}
+    return "other";
+}
+
+internal static partial void kinds() {
+    var at = reflect.TypeFor<rec>().Field(0).Type;
+    fmt.Println(kind<Any, Anyᴅ>(reflect.New(at).Interface()), kind<Any, Anyᴅ>(reflect.MakeSlice(reflect.SliceOf(at), 2, 2).Interface()),
+        kind<Any, Anyᴅ>(reflect.MakeMap(reflect.MapOf(reflect.TypeFor<@string>(), at)).Interface()),
+        kind<Any, Anyᴅ>(reflect.Zero(reflect.FuncOf([at], [at], false)).Interface()),
+        kind<nint, nint>(reflect.New(at).Interface()), kind<nint, nint>(@new<nint>()), kind<Rd2, Rd2ᴅ>(slice<Rd2>([default])));
 }
 
 internal static void fill() {
@@ -217,6 +241,7 @@ internal static void main() {
     set<Rd2, Rd2ᴅ>(new @file("generic"));
     set<Rd2, Rd2ᴅ>((nint)1);
     set<libꓸAny, go.ReflectDefinedInterfaceType.lib_package.Anyᴅ>(libˢ);
+    kinds();
 }
 
 } // end main_package

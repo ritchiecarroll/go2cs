@@ -190,9 +190,9 @@ internal static float64 expm1(float64 x) {
             }
         } else {
             if (!sign) {
-                k = (nint)(InvLn2 * x + 0.5D);
+                k = builtin.trunc<nint>(InvLn2 * x + 0.5D);
             } else {
-                k = (nint)(InvLn2 * x - 0.5D);
+                k = builtin.trunc<nint>(InvLn2 * x - 0.5D);
             }
             var tΔ1 = (float64)k;
             hi = x - tΔ1 * Ln2Hi; // t * Ln2Hi is exact here

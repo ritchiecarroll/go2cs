@@ -158,8 +158,19 @@ partial class runtime_package
         {
             unsafe
             {
-                int n = checked((int)size.Value);
-                bool equal = new ReadOnlySpan<byte>((void*)left, n).SequenceEqual(new ReadOnlySpan<byte>((void*)right, n));
+                // One span holds at most Int32.MaxValue bytes, and memory of the platform can be longer.
+                const nuint Piece = 1 << 30;
+                nuint done = 0;
+                bool equal = true;
+
+                for (; equal && size.Value - done > Piece; done += Piece)
+                    equal = new ReadOnlySpan<byte>((byte*)left + done, (int)Piece).SequenceEqual(new ReadOnlySpan<byte>((byte*)right + done, (int)Piece));
+
+                if (equal)
+                {
+                    int rest = (int)(size.Value - done);
+                    equal = new ReadOnlySpan<byte>((byte*)left + done, rest).SequenceEqual(new ReadOnlySpan<byte>((byte*)right + done, rest));
+                }
 
                 System.GC.KeepAlive(leftHold);
                 System.GC.KeepAlive(rightHold);
@@ -196,7 +207,7 @@ partial class runtime_package
         {
             unsafe
             {
-                new Span<byte>((void*)address, checked((int)n.Value)).Clear();
+                System.Runtime.InteropServices.NativeMemory.Clear((void*)address, n.Value);
             }
 
             System.GC.KeepAlive(hold);
@@ -247,7 +258,8 @@ partial class runtime_package
 
     // Go's size for the element types a token can name. A reference-typed CLR element is a Go
     // POINTER-shaped word (ж<T>, a named pointer wrapper, a pointer-represented value), so it is
-    // PtrSize; a CLR primitive is its own width. Everything else answers 0 -- refused, not guessed.
+    // PtrSize; a CLR primitive is its own width, golib's one answer for it: Marshal.SizeOf gives a bool 4 bytes, the size
+    // of a C BOOL. Everything else answers 0 -- refused, not guessed.
     private static nuint GoSizeOf(Type? element)
     {
         if (element is null)
@@ -256,8 +268,7 @@ partial class runtime_package
         if (!element.IsValueType)
             return (nuint)IntPtr.Size;
 
-        // AOT-CONSTRUCT: closed-set -- IsPrimitive admits only the CLR primitive types, whose sizes the runtime carries
-        return element.IsPrimitive ? (nuint)System.Runtime.InteropServices.Marshal.SizeOf(element) : 0;
+        return element.IsPrimitive && GoReflect.TryGoSizeOf(element, null, out nuint size) ? size : 0;
     }
 
     private static Type? ElementTypeOf(IArray array) => array.Source?.GetType().GetElementType();

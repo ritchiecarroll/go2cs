@@ -148,6 +148,9 @@ namespace go;
         if (value is NilFuncValue nilFunc)
             return nilFunc.Type;
 
+        if (value is NamedTypeValue named)
+            return named.Type;
+
         // A shell over a null func stands for that typed nil func (NilFuncOf), so it answers the
         // func type, never its own class. Any other shell around a nil keeps the shell's type.
         while (value is IInterfaceAdapter interfaceAdapter)
@@ -342,9 +345,9 @@ namespace go;
 
         // REFERENCE-typed and none of the above. go2cs emits every Go struct as a C# VALUE type, so
         // this can never be a Go struct: it is an opaque managed handle — the backing object a
-        // hand-owned shim holds in place of Go's own representation, `sync.WaitGroup`'s `WaitGroupState` being
-        // the case that remains (`sync.Mutex`'s `SemaphoreSlim` gate and `sync.RWMutex`'s `RWState` were two
-        // more, until W9a gave Mutex Go's eight bytes and RWMutex became Go's own code) — and in the Go model a
+        // hand-owned shim holds in place of Go's own representation, `sync.Pool`'s `poolState` being
+        // one (`sync.Mutex`'s gate, `sync.RWMutex`'s `RWState` and `sync.WaitGroup`'s `WaitGroupState` were three
+        // more, until Mutex took Go's eight bytes and the other two became Go's own code) — and in the Go model a
         // handle is one pointer word.
         //
         // Answering Struct here was the classification defect behind the only process-KILLING failure

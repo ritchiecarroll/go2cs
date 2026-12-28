@@ -264,11 +264,13 @@ partial class runtime_package
         // the older panic's, which PanicTrace already holds (crashChainPrefix). Any other panic prints as it always has.
         List<(string name, string file, int line, bool inlined, int offset)>? prefix = crashChainPrefix(panic);
 
-        // The origin's frames, and under them the frames below its first deferring frame, where the crash can still see
-        // them (crashTail). Above that frame a chain's panic was caught once more, when its deferred function caught its
-        // own panic first; the nil-func thunk, like a panic the frame raised itself, was not.
+        // The whole traceback where golib recorded every stretch of it (crashExtendedSite). Otherwise the origin's frames,
+        // and under them the frames below its first deferring frame, where the crash can still see them (crashTail). Above
+        // that frame a chain's panic was caught once more, when its deferred function caught its own panic first; the
+        // nil-func thunk, like a panic the frame raised itself, was not.
         int caughtAbove = prefix is not null && panic.SiteIsTheDeferredCall ? 1 : 0;
-        StackFrame[] frames = crashTail(panic, thrown, stack, caughtAbove) is { } below ? [.. stack.GetFrames(), .. below] : stack.GetFrames();
+        StackFrame[] frames = crashExtendedSite(panic, thrown) ??
+            (crashTail(panic, thrown, stack, caughtAbove) is { } below ? [.. stack.GetFrames(), .. below] : stack.GetFrames());
 
         if (prefix is not null)
         {
@@ -286,24 +288,56 @@ partial class runtime_package
         return trace.ToString();
     }
 
+    // EVERY DEFERRING FRAME (#59). A panic that goes from one deferring function to the next is caught and raised again at
+    // each, and golib records the stretch between the two (PanicException.ExtendSite), as runtime.Callers needs. So the
+    // site runs from the throw to the outermost deferring function, and the exception that reached the crash carries the
+    // rest, from that function down to the goroutine's root. Returns the two together, or null. ReRaisedBy is set only
+    // when the last Run to raise the panic owned its site, and ExtendSite adds a stretch only when the re-raise it read
+    // starts at that owner, so a stretch that is not known leaves the older report: a frame may be missing, none is wrong.
+    // A chain's frames are the oldest panic's (the one the deferred calls were raised beneath), which PanicTrace starts.
+    private static StackFrame[]? crashExtendedSite(PanicException panic, Exception thrown)
+    {
+        if (!ReferenceEquals(panic, thrown) || panic.ReRaisedBy == 0)
+            return null;
+
+        PanicException oldest = panic;
+
+        for (int links = 0; oldest.SiteEndsAtRun && oldest.Beneath is { } beneath && links < 64; links++)
+            oldest = beneath;
+
+        if (oldest.SiteEndsAtRun || oldest.SiteOwner != panic.SiteOwner || !ReferenceEquals(oldest.SiteTrace, panic.PanicTrace))
+            return null;
+
+        StackFrame[] site = oldest.SiteFrames();
+
+        return site.Length > 0 && framesBelow(thrown, site[^1].GetMethod()) is { } below ? [.. site, .. below] : null;
+    }
+
     // THE FRAMES BELOW THE FIRST DEFERRING FRAME (COORD 2026-10-24, S1). PanicTrace runs from the throw to the panic's
-    // FIRST catching frame, and that frame's Run re-raises the stored instance, which restarts its trace; so a crash
-    // stopped at the first deferring frame, where Go goes on down to the goroutine's root. The exception that reached the
-    // crash still carries the LAST stretch, from its last re-raise down. When that re-raise was the first catcher's own,
-    // the two stretches meet at that frame and together are Go's whole traceback: this returns the frames below it, or
-    // null. It is the first catcher's only when nothing below that frame caught the panic before the crash adopted it
-    // (Catches: the caughtAbove catches above the frame, then the frame's own and the crash's), and the re-raised trace's
-    // first Go frame is that frame's method. The re-raised trace names the catcher twice, its finally and then the frame
-    // itself at IL offset 0, so the frame is matched by method: no other activation of that method can sit below it
-    // uncounted, because an emitted function that defers catches in every activation. A panic that crossed a second
-    // deferring frame lost the stretch between the two, so it keeps the report it always had: the top of Go's, a frame
-    // missing but none wrong.
+    // FIRST catching frame, and that frame's Run re-raises the stored instance, which restarts its trace. The exception
+    // that reached the crash still carries the LAST stretch, from its last re-raise down. When that re-raise was the first
+    // catcher's own, the two stretches meet at that frame and together are Go's whole traceback: this returns the frames
+    // below it, or null. It is the first catcher's only when nothing below that frame caught the panic before the crash
+    // adopted it (Catches: the caughtAbove catches above the frame, then the frame's own and the crash's). This answers
+    // where the site was not owned (a catcher whose Run registered nothing to own it); crashExtendedSite answers the rest.
     private static StackFrame[]? crashTail(PanicException panic, Exception thrown, StackTrace origin, int caughtAbove)
     {
         if (!ReferenceEquals(panic, thrown) || panic.Catches != caughtAbove + 2 || panic.PanicTrace is null || origin.FrameCount == 0)
             return null;
 
         if (origin.GetFrame(origin.FrameCount - 1)?.GetMethod() is not { } catcher || !isGoSourceFrame(catcher))
+            return null;
+
+        return framesBelow(thrown, catcher);
+    }
+
+    // The frames of the last re-raise below the function that made it, or null when the re-raised trace's first Go frame is
+    // not catcher. The re-raised trace names the catcher twice, its finally and then the frame itself at IL offset 0, so
+    // the frame is matched by method: no other activation of that method can sit below it uncounted, because an emitted
+    // function that defers catches in every activation.
+    private static StackFrame[]? framesBelow(Exception thrown, System.Reflection.MethodBase? catcher)
+    {
+        if (catcher is null)
             return null;
 
         StackFrame[] reRaised = new StackTrace(thrown, fNeedFileInfo: false).GetFrames();
@@ -388,11 +422,12 @@ partial class runtime_package
     // one blank line between blocks. Go reports from the scheduler, so no goroutine is the current one:
     // every block is a parked goroutine, and its frames are the ones it captured on its own thread as it
     // entered its forever wait (Goroutine.ForeverWaitStack), because the CLR cannot walk another thread.
-    // A goroutine with no capture prints the placeholder renderStack prints for any foreign stack.
+    // A goroutine with no capture prints what renderStack prints for any foreign stack.
     // System goroutines are left out, as a user-fault fatal leaves them out of Go's.
     private static string deadlockTraceback()
     {
         StringBuilder trace = new();
+        bool partial = false;
 
         foreach (Goroutine goroutine in Goroutine.DeadlockReportGoroutines())
         {
@@ -406,10 +441,13 @@ partial class runtime_package
             if (goroutine.ForeverWaitStack is StackTrace stack)
                 printGoFrames(trace, collectGoFrames(stack.GetFrames(), site: null, atCalls: true));
             else
-                trace.Append(ForeignStackPlaceholder);
+                partial = appendForeignFrames(trace, goroutine);
 
             appendCreatedBy(trace, goroutine);
         }
+
+        if (partial)
+            trace.Append(PartialStacksNote);
 
         return trace.ToString();
     }
@@ -1975,18 +2013,90 @@ partial class runtime_package
     private static readonly bool s_tracebackShowsSystem =
         Environment.GetEnvironmentVariable("GOTRACEBACK") is "system" or "crash";
 
-    // The one line go2cs prints where Go prints another goroutine's frames.
+    // The frames go2cs prints where Go prints another goroutine's. The CLR walks only the calling thread's stack, so
+    // what is printed is what the registry KNOWS to be on it, and nothing else, innermost first:
+    //   - the function a hand-written wait stands in, where that wait says so (Goroutine.WaitIn);
+    //   - the function the goroutine started in (Goroutine.Entry, Go's gp.startpc): the last frame of Go's own
+    //     traceback, at the position of its first statement. The goroutine profile answers with the same function;
+    //   - for the main goroutine, main.main;
+    //   - where none of these is known, Go's own name for code outside Go's text, runtime._ExternalCode (a thread that a
+    //     host entered).
+    // That is a subset of Go's answer, not an invention. The calls between are missing, and the note at the end of the
+    // report says so (PartialStacksNote).
     //
-    // Deliberately NOT a frame: no tab-indented position line beneath it, nothing that could be
-    // mistaken for `<pkg>.<Func>()` by a program grepping a traceback, and no package-qualified name
-    // anywhere in it. Fabricating frames for a goroutine whose stack was never walked would be the
-    // one thing a traceback must never do — the whole surface exists to be read literally.
+    // The form is Go's, `<func>(...)` over a tab-indented position, because programs take a traceback apart. Until
+    // 2026-12-26 this was one sentence in square brackets, chosen so that nobody could take it for a frame, and
+    // go.uber.org/goleak's parser panicked on it: a converted test that asks for leaks failed even where none was.
     //
-    // Stage B of docs/phase4/DESIGN-cooperative-scheduler.md replaces it with the parking
-    // goroutine's OWN stack, captured at park time and symbolized through the synthetic-PC registry;
-    // until that registry exists, the honest answer is this sentence.
-    private const string ForeignStackPlaceholder =
-        "[stack unavailable: go2cs does not capture another goroutine's frames]\n";
+    // Stage B of docs/phase4/DESIGN-cooperative-scheduler.md replaces it with the parking goroutine's OWN stack,
+    // captured at park time.
+    //
+    // Answers true: the block is partial.
+    private static bool appendForeignFrames(StringBuilder trace, Goroutine goroutine)
+    {
+        CallerFrameRecord? entry = goroutine.Entry is { } started ? methodFrameRecord(startedFunction(started), methodValue: false) : null;
+        string? site = goroutine.WaitSite is { } wait ? goFrameName(wait.Function, null) : null;
+
+        if (site is not null)
+            frame(site, null);
+
+        if (entry is not null)
+            frame(entry.Function, entry);
+        else if (goroutine.IsMain)
+            frame("main.main", null);
+        else if (site is null)
+            frame("runtime._ExternalCode", null);
+
+        return true;
+
+        // Where no position can be named, Go's spelling for an unknown one, as beneath `created by`.
+        void frame(string name, CallerFrameRecord? at)
+        {
+            trace.Append(name).Append("(...)\n\t");
+            trace.Append(at is { File.Length: > 0 } ? $"{at.File}:{at.Line}" : "?:0").Append('\n');
+        }
+    }
+
+    // The Go function a goroutine's entry stands for. `go f(x, 2)`, `go v.M()` with M on a value and `go i.M()` start a
+    // method of the converter's or of go2cs-gen's: a lambda that holds the arguments, a class that answers for the
+    // interface, a forwarder. Each ends in ONE call, to the function the statement names, or to the next such method. A
+    // function literal carries its Go name and is the function itself. Under Native AOT there is no IL to read, and the
+    // entry is the answer.
+    private static System.Reflection.MethodBase startedFunction(System.Reflection.MethodBase entry)
+    {
+        for (int step = 0; step < 4 && isMadeForCall(entry) && calledLast(entry) is { } called; step++)
+            entry = called;
+
+        return entry;
+
+        static bool isMadeForCall(System.Reflection.MethodBase method) =>
+            method.Name.StartsWith('<')
+                ? goFuncLiteral(method) is null && goImportPathOf(method.DeclaringType) is not null
+                : method.DeclaringType is { } declaring && (typeof(IGoAdapter).IsAssignableFrom(declaring) || goImportPathOf(declaring) is not null && !isGoSourceFrame(method));
+
+        static System.Reflection.MethodBase? calledLast(System.Reflection.MethodBase method)
+        {
+            if (callSiteOffsets(method) is not [.., int last] sites || calleeAt(method, last) is not { } called)
+                return null;
+
+            // A method expression, `go T.M(v)`, is called through a delegate made on the spot: ldftn, newobj, Invoke.
+            if (!typeof(Delegate).IsAssignableFrom(called.DeclaringType))
+                return called;
+
+            int load = sites is [int made, _] ? made - 6 : -1;
+            byte[]? il = method.GetMethodBody()?.GetILAsByteArray();
+
+            return load >= 0 && il is not null && il[load] == 0xFE && il[load + 1] == 0x06 ? calleeAt(method, load) : null;
+        }
+    }
+
+    // The last line of a report with a partial block, in a paragraph of its own: the parsers skip a paragraph that does
+    // not open with a header, and a filter that cuts each block after its first line reads an empty one. Two things in its
+    // text are for programs. It has no "goroutine" with a space after it, which they count (runtime's TestNumGoroutine).
+    // And it has a parenthesis: goleak reads on to the next header after a block without a `created by` line (the main
+    // goroutine's), and panics on a line without one.
+    private const string PartialStacksNote =
+        "\n[go2cs: every stack after the first is partial (it shows the functions known to be on it, not the calls in progress)]\n";
 
     // Stack formats a stack trace of the calling goroutine into buf and returns the number of
     // bytes written to buf.
@@ -2070,9 +2180,11 @@ partial class runtime_package
 
         if (all)
         {
+            bool partial = false;
+
             // Every OTHER live goroutine, in goid order, as Go dumps them: one blank-line-separated
             // block each, carrying a real header — the id the registry minted and the wait reason
-            // the park accounting recorded — and the honest placeholder in place of frames.
+            // the park accounting recorded — and the frames that are known (appendForeignFrames).
             //
             // The HEADER is the half this runtime can now answer truthfully, and it is the half Go's
             // own consumers read: `runtime/pprof`'s awaitBlockedGoroutine matches on the bracketed
@@ -2093,9 +2205,12 @@ partial class runtime_package
 
                 trace.Append('\n');
                 appendGoroutineHeader(trace, goroutine);
-                trace.Append(ForeignStackPlaceholder);
+                partial = appendForeignFrames(trace, goroutine);
                 appendCreatedBy(trace, goroutine);
             }
+
+            if (partial)
+                trace.Append(PartialStacksNote);
         }
 
         return trace.ToString();
@@ -2177,9 +2292,12 @@ partial class runtime_package
         // "running" covers Go's _Grunnable too, and cannot be split from it: Go distinguishes a
         // goroutine QUEUED on a P from one executing, and under the CLR a thread waiting for a core
         // is indistinguishable from one running on it. Stated rather than approximated.
-        status ??= goroutine is { State: GoroutineState.Parked }
-            ? WaitReasons.Text(goroutine.Reason)
-            : "running";
+        status ??= goroutine switch
+        {
+            { WaitSite: { } site } => WaitReasons.Text(site.Reason),
+            { State: GoroutineState.Parked } => WaitReasons.Text(goroutine.Reason),
+            _ => "running"
+        };
 
         trace.Append("goroutine ").Append(id).Append(" [").Append(status);
         appendGoroutineLabels(trace, goroutine);
@@ -2547,6 +2665,10 @@ partial class runtime_package
         if (goImportPathOf(declaring) is not string importPath)
             return symbol = $"{declaring.FullName ?? declaring.Name}.{method.Name}";
 
+        // A range-over-func loop body kept as a foreach runs in this method; Go gives it a function of its own.
+        if (ilOffset >= 0 && goKeptRangeBodyName(method, ilOffset) is string rangeBody)
+            return symbol = $"{importPath}.{rangeBody}";
+
         // A method-expression WRAPPER (GoWrapperAttribute) is named as Go names its autogenerated
         // wrapper: the expression, in the package that declares the receiver type.
         if (method.GetCustomAttributes(typeof(GoWrapperAttribute), inherit: false) is [GoWrapperAttribute wrapper])
@@ -2661,6 +2783,57 @@ partial class runtime_package
         symbol = $"{importPath}.{name}";
 
         return $"{importPath}.{printName}";
+    }
+
+    // The Go name of the kept range-over-func loop body that the frame's instruction stands in, or null. A declared
+    // function answers its own loops' bodies; a function literal's method, the bodies recorded under its name. Any other
+    // compiler-generated method (a thunk, a method value) holds none. No symbol file is read unless a record of the
+    // assembly lists a kept body.
+    private static string? goKeptRangeBodyName(System.Reflection.MethodBase method, int ilOffset)
+    {
+        if (!goHasKeptRangeBodies(method))
+            return null;
+
+        string holder = "";
+
+        // M:N: a twin literal's frame is its state machine's MoveNext, named for its stub.
+        if (method.Name[0] == '<' || goTwinLiteralName(method) is not null)
+        {
+            if (goFuncLiteral(method) is not string literal)
+                return null;
+
+            holder = literal;
+        }
+
+        (string? csFile, int csLine) = methodSourcePosition(method, ilOffset);
+
+        if (csFile is null || csLine <= 0 || goPositionMapRecord(method, goSourcePath(csFile)) is not { HasRangeBodies: true } record)
+            return null;
+
+        int goLine = record.GoLineFor(csLine);
+
+        return goLine <= 0 ? null : record.KeptRangeBodyFor(goLine, holder);
+    }
+
+    private static readonly Dictionary<System.Reflection.Assembly, bool> s_keptRangeBodies = new();
+
+    private static bool goHasKeptRangeBodies(System.Reflection.MethodBase method)
+    {
+        System.Reflection.Assembly assembly = method.DeclaringType?.Assembly ?? method.Module.Assembly;
+
+        lock (s_positionMapLock)
+        {
+            if (s_keptRangeBodies.TryGetValue(assembly, out bool has))
+                return has;
+
+            if (!s_positionMaps.TryGetValue(assembly, out Dictionary<string, GoPositionMapRecord>? records))
+                s_positionMaps[assembly] = records = readGoPositionMaps(assembly);
+
+            foreach (GoPositionMapRecord record in records.Values)
+                has |= record.HasRangeBodies;
+
+            return s_keptRangeBodies[assembly] = has;
+        }
     }
 
     // A converted function's Go name. The converter emits Go's `main` as C#'s entry point `Main` (in any
@@ -3626,7 +3799,7 @@ partial class runtime_package
             foreach (object attribute in assembly.GetCustomAttributes(typeof(GoPositionMapAttribute), false))
             {
                 if (attribute is GoPositionMapAttribute map && map.CsFile.Length > 0)
-                    records[map.CsFile] = new GoPositionMapRecord(map.GoFile, map.Table, map.FuncLits, map.MethodValues, map.Calls, map.Thunks, map.Closures, map.LineComments);
+                    records[map.CsFile] = new GoPositionMapRecord(map.GoFile, map.Table, map.FuncLits, map.MethodValues, map.Calls, map.Thunks, map.Closures, map.LineComments, map.RangeBodies);
             }
         }
         catch (Exception)
@@ -3775,8 +3948,37 @@ partial class runtime_package
 
     // One converted file's recorded position map.
     private sealed class GoPositionMapRecord(string goFile, string table, string funcLits = "", string methodValues = "", string calls = "", string thunks = "",
-        string closures = "", string lineComments = "")
+        string closures = "", string lineComments = "", string rangeBodies = "")
     {
+        // HasRangeBodies is false for a record without kept loop bodies, so a frame of such a file is never read for one.
+        public bool HasRangeBodies => rangeBodies.Length > 0;
+
+        // KeptRangeBodyFor answers the Go name of the innermost kept loop body of `holder`'s method whose lines contain
+        // goLine, or null (GoPositionMapAttribute.RangeBodies). A malformed entry is passed over.
+        public string? KeptRangeBodyFor(int goLine, string holder)
+        {
+            string? best = null;
+            int bestStart = 0;
+
+            foreach (string entry in rangeBodies.Split(';', StringSplitOptions.RemoveEmptyEntries))
+            {
+                string[] parts = entry.Split(':');
+                int dash = parts[0].IndexOf('-');
+
+                if (parts.Length < 2 || dash <= 0 || !int.TryParse(parts[0].AsSpan(0, dash), out int start) ||
+                    !int.TryParse(parts[0].AsSpan(dash + 1), out int end) || goLine < start || goLine > end ||
+                    start < bestStart || (parts.Length > 2 ? parts[2] : "") != holder)
+                {
+                    continue;
+                }
+
+                best = parts[1];
+                bestStart = start;
+            }
+
+            return best;
+        }
+
         private Dictionary<int, string[]>? m_methodValues;
 
         private HashSet<(int line, int column)>? m_thunks;

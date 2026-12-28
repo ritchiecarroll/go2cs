@@ -46,7 +46,7 @@ internal static partial void main() {
     fmt.Println(lib.Reduce<lib.Flip<nint, mul, lib.MergerΔshapeDyn<mul, nint>>, nint, lib.MergerΔshapeOf<lib.Flip<nint, mul, lib.MergerΔshapeDyn<mul, nint>>, nint>>(1, 2, 3));
     fmt.Println(lib.Reduce<longer<@string>, @string, lib.MergerΔshapeDyn<longer<@string>, @string>>((@string)"ab", (@string)"c", defˢ), lib.Reduce<lib.Flip<@string, longer<@string>, lib.MergerΔshapeDyn<longer<@string>, @string>>, @string, lib.MergerΔshapeOf<lib.Flip<@string, longer<@string>, lib.MergerΔshapeDyn<longer<@string>, @string>>, @string>>((@string)"ab", (@string)"cd"));
     fmt.Println(lib.Reduce<lib.Maps<@string, nint>, map<@string, nint>, lib.MergerΔshapeDyn<lib.Maps<@string, nint>, map<@string, nint>>>(new map<@string, nint>{["a"] = 1}, new map<@string, nint>{["a"] = 2, ["b"] = 3}));
-    fmt.Println(lib.Index<lib.Pair<nint, @string>, @string, nint>(new lib.Pair<nint, @string>(ΔV: 1, ΔK: "a"), new lib.Pair<nint, @string>(ΔV: 2, ΔK: "b")));
+    fmt.Println(lib.Index<lib.Pair<nint, @string>, @string, nint, lib.KeyedΔshapeOf<lib.Pair<nint, @string>, @string, nint>>(new lib.Pair<nint, @string>(ΔV: 1, ΔK: "a"), new lib.Pair<nint, @string>(ΔV: 2, ΔK: "b")));
     fmt.Println(lib.All<lib.Seq<nint>, nint>(slice<nint>([3, 4])), lib.All<lib.Words, @string>(slice<@string>(["x", "y"])));
     fmt.Println(lib.All<lib.Named<bool>, bool>(new lib.Named<bool>(Seq: new lib.Seq<bool>(new bool[]{true}.slice()))));
     fmt.Println(lib.Title<lib.Seq<nint>, nint>(new lib.Seq<nint>(new nint[]{1, 2}.slice())));

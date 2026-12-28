@@ -44,6 +44,8 @@ internal static void main() {
     show(real(v));
     var v64 = (complex64)v;
     show(real(v64));
+
+    writtenParts();
 }
 
 } // end main_package

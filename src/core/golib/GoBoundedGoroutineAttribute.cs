@@ -55,4 +55,22 @@ namespace go;
     /// Gets the 0-based index of the <c>goǃ</c> call among every <c>goǃ</c> in the file, in reading order.
     /// </summary>
     public int Ordinal => ordinal;
+
+    /// <summary>
+    /// Creates a record that also states whether the goroutine's function returns a value.
+    /// </summary>
+    /// <param name="file">The converted source file's name, as the compiler sees it.</param>
+    /// <param name="line">The 1-based line the <c>goǃ</c> call starts on.</param>
+    /// <param name="column">The 1-based UTF-16 column the <c>goǃ</c> call starts at.</param>
+    /// <param name="ordinal">The 0-based index of this call among every <c>goǃ</c> in the file, in reading order.</param>
+    /// <param name="returnsValue">Whether the call of the <c>go</c> statement, of another package's method, returns a value.</param>
+    public GoBoundedGoroutineAttribute(string file, int line, int column, int ordinal, bool returnsValue) : this(file, line, column, ordinal) =>
+        ReturnsValue = returnsValue;
+
+    /// <summary>
+    /// Gets whether the call of the <c>go</c> statement returns a value, or null where the record does not say. The converter
+    /// states it for a method of another package, <c>goǃ(s.ᏑP.Stop)</c>: the field's box comes from a sibling generator, so
+    /// go2cs-gen cannot read the method in its own compilation.
+    /// </summary>
+    public bool? ReturnsValue { get; }
 }

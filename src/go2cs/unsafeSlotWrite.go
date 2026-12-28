@@ -22,10 +22,11 @@
 //	*T (unnamed)     nil, unsafe.Pointer(nil)              x = nil                          atomic.X(Ꮡx, nil)
 //	                 unsafe.Pointer(e), e a *T             x = e                            atomic.X(Ꮡx, e)
 //	                 any other unsafe.Pointer w            x = @unsafe.Pointer.To<T>(w)     atomic.X(Ꮡx, To<T>(w))
-//	uintptr          nil / any w                           x = 0 / x = (uintptr)w           refused
-//	map, chan        nil                                   x = default                      refused
-//	                 the word read out of m, a variable    x = m                            refused
+//	uintptr          nil / any w                           x = 0 / x = (uintptr)w           through the variable
+//	map, chan        nil                                   x = default                      through the variable
+//	                 the word read out of m, a variable    x = m                            through the variable
 //	                 of the slot's own type
+//	any other word, or any other slot of one word          through the variable             through the variable
 //	anything else                                          refused                          refused
 //
 // x is the variable itself for `&x`; any other p is written through its box, `p.ValueSlot = e`, the member convStarExpr
@@ -34,19 +35,23 @@
 // LoadPointer, StorePointer, SwapPointer and CompareAndSwapPointer over ж<ж<T>>). To<T> is the box a Pointer retains,
 // the inverse of FromPinnedBox.
 //
-// Every other write through the carrying form is refused by name (GO2CS2027) before any file is written: another slot
-// kind (a struct, an integer, a string, a slice, a named pointer type, which is a C# struct over the box), a map or
-// channel stored any other word, a store into a conversion to more than one level, a store in a tuple or operator assignment.
-// The refusal and the emitter read one predicate, foldedSlotSource, and one route each.
+// THROUGH THE VARIABLE: every other use of the conversion, one kept in a variable, handed to a function, compared, or
+// written in a tuple, is the emission of `(*unsafe.Pointer)(up)` for an unsafe.Pointer up, `@unsafe.Pointer.To<…>(…)`,
+// which golib answers with a pointer to the variable. A load, a store and the atomic functions reach the variable through
+// it (unsafe.cs, PointerVariableView), and golib refuses by name what it cannot store.
+//
+// A write into a slot that is not one word is refused by name (GO2CS2027) before any file is written: a small integer, a
+// string, a slice, an interface, a struct or an array that begins with one of them, a named pointer type, which is a C#
+// struct over the box, and a store into a conversion to more than one level that no variable holds. The refusal and the emitter read one predicate,
+// foldedSlotSource, and one route each.
 //
 // A cured call under `defer` or `go` takes the statement's temp-parameter form: its operands fill the eager-argument
 // slots, evaluated at the statement as Go evaluates them, and the thunk calls the overload on its parameters
 // (slotCallEmission). managedAtomicPointerLoad's call takes the same form. A cured plain store is a statement like any
 // other assignment, so a for loop's post statement carries it without the statement's semicolon.
 //
-// A READ keeps its emission: LoadPointer through `&x` keeps managedAtomicPointerLoad's overload, and through any other
-// spelling keeps the carrying form, which reads the word Go reads. A write through the conversion held in a variable
-// first, or handed to a function, is outside this gate (docs/KnownIssues.md#unsafe-pointer-slot-write).
+// A READ where the conversion stands keeps its emission: LoadPointer through `&x` keeps managedAtomicPointerLoad's
+// overload, and through any other spelling keeps the carrying form, which reads the word Go reads.
 
 package main
 
@@ -55,6 +60,7 @@ import (
 	"go/ast"
 	"go/token"
 	"go/types"
+	"slices"
 	"strings"
 
 	"golang.org/x/tools/go/packages"
@@ -86,6 +92,100 @@ func (v *Visitor) foldedSlotSource(expr ast.Expr) ast.Expr {
 	}
 
 	return src
+}
+
+// slotConversionIsReadInPlace reports whether the word of conversion, `(*unsafe.Pointer)(unsafe.Pointer(p))`, is read
+// where the conversion stands: under `*`, or as the operand of atomic.LoadPointer. Every other use keeps the pointer or
+// writes through it. The word of a struct or an array is its first field's or element's, which golib finds, so that
+// conversion names the variable at every use.
+func (v *Visitor) slotConversionIsReadInPlace(conversion *ast.CallExpr) bool {
+	if _, slot, _ := v.pointerConversionSource(conversion, conversion.Args[0]); slot != nil {
+		switch slot.Elem().Underlying().(type) {
+		case *types.Struct, *types.Array:
+			return false
+		}
+	}
+
+	parents := v.currentFuncParents()
+	child, parent := ast.Node(conversion), parents[conversion]
+
+	for {
+		if _, isParen := parent.(*ast.ParenExpr); !isParen {
+			break
+		}
+
+		child, parent = parent, parents[parent]
+	}
+
+	switch user := parent.(type) {
+	case *ast.StarExpr:
+		// `&*c` is c.
+		up := parents[user]
+
+		for {
+			if _, isParen := up.(*ast.ParenExpr); !isParen {
+				break
+			}
+
+			up = parents[up]
+		}
+
+		if assign, isAssign := up.(*ast.AssignStmt); isAssign {
+			return !slices.ContainsFunc(assign.Lhs, func(target ast.Expr) bool { return ast.Unparen(target) == user })
+		}
+
+		unary, isUnary := up.(*ast.UnaryExpr)
+		return !isUnary || unary.Op != token.AND
+	case *ast.CallExpr:
+		return len(user.Args) == 1 && user.Args[0] == child && v.syncAtomicPointerFunc(user) == "LoadPointer"
+	}
+
+	return false
+}
+
+// slotHoldsPointer reports whether slot, the type of a folded source p, points at a variable that holds a pointer: an
+// unsafe.Pointer or an unnamed *T.
+func slotHoldsPointer(slot *types.Pointer) bool {
+	_, isPtr := types.Unalias(slot.Elem()).(*types.Pointer)
+	return isPtr || isBasicKind(slot.Elem(), types.UnsafePointer)
+}
+
+// slotIsOneWord reports whether the variable a folded source p points at is one word that golib writes through a pointer to
+// it (@unsafe.Pointer.StoreWord): an unnamed pointer, a map, a channel, a func, or an integer of a pointer's size. A struct's
+// or an array's first word is its first field's or element's, which golib writes where that is a pointer, a map, a channel or
+// a func.
+func (v *Visitor) slotIsOneWord(src ast.Expr) bool {
+	return isOneWordSlot(v.info.TypeOf(src).Underlying().(*types.Pointer).Elem(), false)
+}
+
+func isOneWordSlot(slot types.Type, first bool) bool {
+	slot = types.Unalias(slot)
+
+	if _, isPtr := slot.(*types.Pointer); isPtr {
+		return true
+	}
+
+	if _, isTypeParam := slot.(*types.TypeParam); isTypeParam {
+		return false
+	}
+
+	switch under := slot.Underlying().(type) {
+	case *types.Struct:
+		return under.NumFields() > 0 && isOneWordSlot(under.Field(0).Type(), true)
+	case *types.Array:
+		return under.Len() > 0 && isOneWordSlot(under.Elem(), true)
+	case *types.Map, *types.Chan, *types.Signature:
+		return true
+	case *types.Basic:
+		switch under.Kind() {
+		case types.Uintptr, types.Int, types.Uint, types.Int64, types.Uint64:
+			return !first
+		case types.UnsafePointer:
+			return first
+		}
+	}
+
+	return false
 }
 
 // slotWriteElem returns the *T a folded source p (a **T) holds, when the cure can write it: an unnamed pointer, which
@@ -177,7 +277,7 @@ func (v *Visitor) atomicSlotWrite(callExpr *ast.CallExpr) (src ast.Expr, values 
 	elem := v.slotWriteElem(src)
 
 	if elem == nil {
-		return src, nil, true, false
+		return src, nil, !v.slotIsOneWord(src), false
 	}
 
 	return src, callExpr.Args[1:], true, true
@@ -301,7 +401,7 @@ func (v *Visitor) plainSlotStore(lhs ast.Expr, rhs ast.Expr) (src ast.Expr, valu
 	}
 
 	if rhs == nil {
-		return src, nil, true
+		return src, nil, !v.slotIsOneWord(src)
 	}
 
 	if elem := v.slotWriteElem(src); elem != nil {
@@ -332,12 +432,13 @@ func (v *Visitor) plainSlotStore(lhs ast.Expr, rhs ast.Expr) (src ast.Expr, valu
 		}
 	}
 
-	return src, nil, true
+	return src, nil, !v.slotIsOneWord(src)
 }
 
 // foldedSlotSourceDeep returns the source p of a conversion to more than one level when expr points at one of its words,
 // as `c` and `*c` do for c `(**unsafe.Pointer)(unsafe.Pointer(p))`; nil otherwise. The carrying form nests one fresh box
-// per level, and no store into any of them reaches p.
+// per level, and no store into any of them reaches p. Where p points at a pointer variable, two levels down is the word that
+// pointer points at, and a store reaches it.
 func (v *Visitor) foldedSlotSourceDeep(expr ast.Expr) ast.Expr {
 	below := 0
 
@@ -364,7 +465,7 @@ func (v *Visitor) foldedSlotSourceDeep(expr ast.Expr) ast.Expr {
 		return nil
 	}
 
-	if levels, ok := unsafePointerTargetLevels(targetPtr); !ok || levels < 2 || below >= levels {
+	if levels, ok := unsafePointerTargetLevels(targetPtr); !ok || levels < 2 || below >= levels || levels == 2 && below == 1 && slotHoldsPointer(srcPtr) {
 		return nil
 	}
 
@@ -451,9 +552,9 @@ func refuseUnsafeSlotWrites(pkg *packages.Package) *unsafeSlotWriteRefusal {
 		refusal.sites = append(refusal.sites, unsafeSlotWriteSite{
 			position: pkg.Fset.Position(at.Pos()),
 			text: fmt.Sprintf("%s through (*unsafe.Pointer)(unsafe.Pointer(%s)) is not converted: the converted conversion is a "+
-				"box over a copy of the word %s points at, so the write would be lost. go2cs writes such a slot when it holds an unnamed "+
-				"pointer *T, in a single assignment or an atomic StorePointer, SwapPointer or CompareAndSwapPointer, and in a single "+
-				"assignment when it holds a uintptr, or a map or a channel stored nil or the word of another variable of its type; "+
+				"box over a copy of the word %s points at, so the write would be lost. go2cs writes such a slot when it holds one word: an "+
+				"unnamed pointer *T, a map, a channel, a func or an integer of a pointer's size, or a struct or an array that begins with "+
+				"a pointer, a map, a channel or a func; "+
 				"write the slot through its own type instead (docs/KnownIssues.md#unsafe-pointer-slot-write)",
 				what, types.ExprString(src), types.ExprString(src)),
 		})

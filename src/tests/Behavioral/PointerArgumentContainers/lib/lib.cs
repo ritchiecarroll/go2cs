@@ -38,16 +38,12 @@ public static partial any Hold<T, TΔHold_T>(T xʗp)
     return array<any>([TΔHold_T.Name(x), Ꮡx]);
 }
 
-public partial interface Func_T /*dyn*/ {
-    @string Name();
-}
-
-public static any Func<T, TΔFunc_T>(T x)
-    where TΔFunc_T : struct, Func_TΔshape<T>
+public static any Func<T, TΔHold_T>(T x)
+    where TΔHold_T : struct, Hold_TΔshape<T>
 {
     x = x.ΔCopy();
 
-    return [GoFunc("Func[...].func1")] @string (T _) => TΔFunc_T.Name(x);
+    return [GoFunc("Func[...].func1")] @string (T _) => TΔHold_T.Name(x);
 }
 
 partial interface Named {

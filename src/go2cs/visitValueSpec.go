@@ -481,18 +481,26 @@ func (v *Visitor) visitValueSpec(valueSpec *ast.ValueSpec, doc, declDoc *ast.Com
 						v.outputBuilder.WriteString(v.newline)
 					}
 
+					// The lift of a blank package variable is named from Go's `_`, as for the other declarations below: the name
+					// given to its field is in no Go scope, so the type took it as well (CS0102).
+					liftName := goIDName
+
+					if v.inFunction {
+						liftName = csIDName
+					}
+
 					// Check if value spec type is a struct or a pointer to a struct
 					valueSpecType := valueSpec.Type
 
 					if subStructType, exprType := v.extractStructType(valueSpecType); subStructType != nil && !v.liftedTypeExists(subStructType) {
-						v.visitStructType(subStructType, exprType, csIDName, valueSpec.Comment, true, nil)
+						v.visitStructType(subStructType, exprType, liftName, valueSpec.Comment, true, nil)
 					}
 
 					// A type ARGUMENT of the declared type, `var seen Set[struct{…}]` (see liftDeclaredAnonStructTypeArgs).
-					v.liftDeclaredAnonStructTypeArgs(valueSpecType, csIDName)
+					v.liftDeclaredAnonStructTypeArgs(valueSpecType, liftName)
 
 					// A struct inside a FUNC type of the declared type, `var f func(struct{…})` (see liftFuncTypeAnonStructs).
-					v.liftFuncTypeAnonStructs(valueSpecType, csIDName, nil)
+					v.liftFuncTypeAnonStructs(valueSpecType, liftName, nil)
 
 					// This name's own type object takes the spec's lifts (see aliasPerNameLifts).
 					if v.inFunction && valueSpecType != nil {
@@ -583,7 +591,7 @@ func (v *Visitor) visitValueSpec(valueSpec *ast.ValueSpec, doc, declDoc *ast.Com
 								// initializers (and AppendZeroValueInitializers) execute —
 								// `default` skips them, leaving a null backing (len 0 / NRE on
 								// index). Mirrors go2cs-gen's NeedsConstruction.
-								v.writeOutput("%s %s = new();", csTypeName, csIDName)
+								v.writeOutput("%s %s = %s;", csTypeName, csIDName, v.constructedStructZero(def.Type()))
 							} else if nilChan := v.chanDirNilValue(def.Type()); nilChan != "" {
 								// A DIRECTIONAL channel local (`var left chan<- chan T`): the
 								// direction is part of the Go type and `default` erases it, so
@@ -760,7 +768,7 @@ func (v *Visitor) visitValueSpec(valueSpec *ast.ValueSpec, doc, declDoc *ast.Com
 							// name; without it the raw Go `struct{…}` syntax lands in the C# type and does not
 							// parse. Keyed element literals stay the target-typed `new(…)` ctor form.
 							if subStructType, exprType := v.extractStructType(compositeLit.Type); subStructType != nil && !v.liftedTypeExists(subStructType) {
-								v.visitStructType(subStructType, exprType, csIDName, valueSpec.Comment, true, nil)
+								v.visitStructType(subStructType, exprType, goIDName, valueSpec.Comment, true, nil)
 							}
 						} else if callExpr, ok := valueSpec.Values[i].(*ast.CallExpr); ok && len(callExpr.Args) == 1 {
 							// A builtin `new` over an anonymous struct — `var reserved =
@@ -784,7 +792,7 @@ func (v *Visitor) visitValueSpec(valueSpec *ast.ValueSpec, doc, declDoc *ast.Com
 							if funIdent, isIdent := callExpr.Fun.(*ast.Ident); isIdent && funIdent.Name == "new" && typeArg != nil && v.info.Types[typeArg].IsType() {
 								if _, isBuiltin := v.info.ObjectOf(funIdent).(*types.Builtin); isBuiltin {
 									if subStructType, exprType := v.extractStructType(typeArg); subStructType != nil && !v.liftedTypeExists(subStructType) {
-										v.visitStructType(subStructType, exprType, csIDName, valueSpec.Comment, true, nil)
+										v.visitStructType(subStructType, exprType, goIDName, valueSpec.Comment, true, nil)
 									}
 								}
 							}
@@ -812,18 +820,7 @@ func (v *Visitor) visitValueSpec(valueSpec *ast.ValueSpec, doc, declDoc *ast.Com
 					// the field's own name back, giving one class a type and a field both called
 					// `_ᴛ1ʗ` (CS0102). Passing `_` finds the blank var among the package's defs and
 					// bumps the type to `_ᴛ1`, distinct from the field by construction.
-					if valueSpec.Type != nil {
-						if subStructType, exprType := v.extractStructType(valueSpec.Type); subStructType != nil && !v.liftedTypeExists(subStructType) {
-							v.visitStructType(subStructType, exprType, goIDName, valueSpec.Comment, true, nil)
-						}
-
-						v.liftDeclaredAnonStructTypeArgs(valueSpec.Type, goIDName)
-						v.liftFuncTypeAnonStructs(valueSpec.Type, goIDName, nil)
-
-						if subInterfaceType, exprType := v.extractInterfaceType(valueSpec.Type); subInterfaceType != nil && !v.liftedTypeExists(subInterfaceType) {
-							v.visitInterfaceType(subInterfaceType, exprType, goIDName, valueSpec.Comment, true, nil)
-						}
-					}
+					v.liftDeclaredValueType(valueSpec, goIDName)
 
 					var csTypeName string
 					var typeLenDeviation token.Pos
@@ -1053,6 +1050,9 @@ func (v *Visitor) visitValueSpec(valueSpec *ast.ValueSpec, doc, declDoc *ast.Com
 			if isAnyType {
 				csTypeName = "any"
 			} else if valueSpec.Type != nil {
+				// `var g interface{ Get() int } = getter(7)`: a constant converts to the unnamed interface as any other value.
+				v.liftDeclaredValueType(valueSpec, goIDName)
+
 				// An EXPLICITLY typed spec keeps its DECLARED type — this constant-initializer
 				// arm otherwise retypes the var from the VALUE (os's `var Kill Signal =
 				// syscall.SIGKILL` emitted syscall's ΔSignal where the os.Signal INTERFACE was
@@ -2009,7 +2009,7 @@ func (v *Visitor) typedTupleElementConversion(declared, actual types.Type, name 
 		return v.applyTypedNilPointerBoxToType(actual, name)
 	}
 
-	if targetName, ok := v.funcConversion(nil, declared, nil, actual); ok {
+	if targetName, ok := v.funcConversion(declared, nil, actual); ok {
 		return v.nilSafeDelegateCopy(targetName, name)
 	}
 
@@ -2326,4 +2326,23 @@ func (v *Visitor) localIotaInScope(ident *ast.Ident) bool {
 	}
 
 	return false
+}
+
+// liftDeclaredValueType lifts the anonymous structs and interfaces the declared type of a var with a value reaches, under
+// the var's name, so the declaration and the value's conversion both name the lifted type.
+func (v *Visitor) liftDeclaredValueType(valueSpec *ast.ValueSpec, goIDName string) {
+	if valueSpec.Type == nil {
+		return
+	}
+
+	if subStructType, exprType := v.extractStructType(valueSpec.Type); subStructType != nil && !v.liftedTypeExists(subStructType) {
+		v.visitStructType(subStructType, exprType, goIDName, valueSpec.Comment, true, nil)
+	}
+
+	v.liftDeclaredAnonStructTypeArgs(valueSpec.Type, goIDName)
+	v.liftFuncTypeAnonStructs(valueSpec.Type, goIDName, nil)
+
+	if subInterfaceType, exprType := v.extractInterfaceType(valueSpec.Type); subInterfaceType != nil && !v.liftedTypeExists(subInterfaceType) {
+		v.visitInterfaceType(subInterfaceType, exprType, goIDName, valueSpec.Comment, true, nil)
+	}
 }

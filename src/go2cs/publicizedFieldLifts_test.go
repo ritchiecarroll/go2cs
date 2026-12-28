@@ -254,8 +254,9 @@ func convertPublicizeFixture(t *testing.T, module string, source string) (string
 // since the generated method is public whatever the Go method's case, and of the INSTANTIATED interface, so a generic
 // embed's type arguments are substituted. The cascade fixpoint does the same for a struct another rule publicizes.
 //
-// Controls: an interface embedded only in an unexported struct exposes nothing, and a method promoted from an embedded
-// STRUCT is not written as a public member of the outer struct, so neither publicizes its signature's types.
+// An exported method promoted from an embedded STRUCT is there for another package, so its signature's types are public
+// too (J482). Controls: an interface embedded only in an unexported struct exposes nothing, and an unexported method of
+// an embedded struct is not there for another package, so neither publicizes its signature's types.
 func TestAPublicStructsEmbeddedInterfaceCarriesItsMembersSignatureTypes(t *testing.T) {
 	_, info := convertPublicizeFixture(t, "eis", `package main
 
@@ -313,11 +314,15 @@ type lexBase struct{}
 
 func (lexBase) Next() token { return token{"next"} }
 
+type spare struct{ s string }
+
+func (lexBase) peek() spare { return spare{"peek"} }
+
 type Lexer struct{ lexBase }
 
 func main() {
 	var l Lexer
-	fmt.Println(Conn{}, Box{}, Outer{}, Sealed{}, Report{}, quiet{}, l.Next().s)
+	fmt.Println(Conn{}, Box{}, Outer{}, Sealed{}, Report{}, quiet{}, l.Next().s, l.peek().s)
 }
 `)
 
@@ -330,7 +335,8 @@ func main() {
 		{"an unexported member is still a public method of the struct", "public partial struct secret {}"},
 		{"the fixpoint: Report's exported field publicizes holder, which embeds notifier", "public partial struct note {}"},
 		{"control: only an unexported struct embeds quietIface", "internal partial struct quietValue {}"},
-		{"control: a method promoted from an embedded struct", "internal partial struct token {}"},
+		{"an exported method promoted from an embedded struct", "public partial struct token {}"},
+		{"control: an unexported method of an embedded struct", "internal partial struct spare {}"},
 	} {
 		if !regexp.MustCompile(`(?m)^\s*(\[[^\]]*\] )?` + regexp.QuoteMeta(arm.want)).MatchString(info) {
 			t.Errorf("%s: missing %s", arm.name, arm.want)

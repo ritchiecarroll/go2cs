@@ -11,12 +11,13 @@ partial interface Shower<ΔT> /*operators = Sum, Arithmetic, Integer, Comparable
     @string String();
 }
 
-public static @string Join<T>(slice<T> xs)
-    where T : Shower<T>, new()
+public static @string Join<T, TΔShower>(slice<T> xs)
+    where T : /* interface{~int} */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IModulusOperators<T, T, T>, IBitwiseOperators<T, T, T>, IShiftOperators<T, int, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
+    where TΔShower : struct, ShowerΔshape<T>
 {
     var parts = slice<@string>([]);
     foreach (var (_, x) in range(xs)) {
-        parts = append(parts, x.String());
+        parts = append(parts, TΔShower.String(x));
     }
     return strings.Join(parts, "+");
 }
@@ -35,14 +36,15 @@ partial struct Tally /*num:nint*/;
 
 internal static @string String⁔(/*this*/ Tally t) { return fmt.Sprintf("t%d"u8, (nint)t); }
 
-public static @string Total<T>(slice<T> xs)
-    where T : shower<T>, new()
+public static @string Total<T, TΔshower>(slice<T> xs)
+    where T : /* interface{~int} */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IModulusOperators<T, T, T>, IBitwiseOperators<T, T, T>, IShiftOperators<T, int, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
+    where TΔshower : struct, showerΔshape<T>
 {
     T sum = builtin.GoZero<T>();
     foreach (var (_, x) in range(xs)) {
         sum += x;
     }
-    return sum.String();
+    return TΔshower.String(sum);
 }
 
 } // end lib_package

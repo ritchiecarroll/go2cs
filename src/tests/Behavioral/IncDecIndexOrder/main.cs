@@ -90,7 +90,7 @@ internal static void main() {
     var xs = slice<nint>([0, 0, 0, 0, 0]);
     var o = new C(1);
     var oʗ1 = o;
-    xs[store(() => oʗ1.Get())]++;
+    xs[store([GoWrapper("C.Get-fm")] () => oʗ1.Get())]++;
     o.n = 9;
     fmt.Println(kept(), xs);
 
@@ -99,7 +99,7 @@ internal static void main() {
         iΔ1++;
         o.n += iΔ1;
         var oʗ2 = o;
-        xs[store(() => oʗ2.Get())]--;
+        xs[store([GoWrapper("C.Get-fm")] () => oʗ2.Get())]--;
     }
     o.n = 9;
     fmt.Println(kept(), xs);
@@ -126,13 +126,13 @@ internal static void main() {
 
     {
         var oʗ3 = o;
-        xs[store(() => oʗ3.Get())]++; if (xs[0] != 0) {
+        xs[store([GoWrapper("C.Get-fm")] () => oʗ3.Get())]++; if (xs[0] != 0) {
             fmt.Println("if", xs);
         }
     }
     {
         var oʗ4 = o;
-        xs[store(() => oʗ4.Get())]--;
+        xs[store([GoWrapper("C.Get-fm")] () => oʗ4.Get())]--;
         switch (xs[0]) {
         default: {
             fmt.Println("switch", xs);
@@ -141,7 +141,7 @@ internal static void main() {
     }
 
     var oʗ5 = o;
-    var p = Ꮡ(xs, store(() => oʗ5.Get()));
+    var p = Ꮡ(xs, store([GoWrapper("C.Get-fm")] () => oʗ5.Get()));
     p.Value++;
     fmt.Println(p.Value);
 }

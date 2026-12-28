@@ -26,7 +26,7 @@ go2cs [options] <input_dir> [output_dir]
 ```
 
 See [`main.go`](main.go) for the authoritative flag set (`-stdlib`, `-recurse`, `-tests`,
-`-platforms`, `-go2cspath`, …), the [README's usage section](../../docs/README.md#usage) for how
+`-platforms`, `-go2cspath`, …), the [command-line page](../../docs/CommandLine.md) for how
 each mode is used, and [`docs/Architecture.md`](../../docs/Architecture.md) for a map of the code.
 
 ## Layout

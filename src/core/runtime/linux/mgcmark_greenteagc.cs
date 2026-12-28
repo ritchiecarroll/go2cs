@@ -320,7 +320,8 @@ internal static bool tryDeferToSpanScan(uintptr p, ж<gcWork> Ꮡgcw) {
 
     // Queue up the pointer (as a representative for its span).
     if (q.tryAcquire()) {
-        if (Ꮡgcw.Ꮡspanq.put(makeObjPtr(@base, objIndex))) {
+        var evalᴛ3 = makeObjPtr(@base, objIndex);
+        if (Ꮡgcw.Ꮡspanq.put(evalᴛ3)) {
             if (gcphase == _GCmark) {
                 // This is intentionally racy; the bit set here might get
                 // stomped on by a stealing P. See the comment in tryStealSpan

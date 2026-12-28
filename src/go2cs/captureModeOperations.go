@@ -12,6 +12,7 @@ import (
 	"go/ast"
 	"go/token"
 	"go/types"
+	"slices"
 
 	"golang.org/x/tools/go/packages"
 )
@@ -95,6 +96,7 @@ func resetLoadScopedCaches() {
 	importedGenericFuncDecls = map[*types.Package]map[*types.Func]*ast.FuncDecl{}
 	importedGenericFuncInfo = map[*types.Package]*types.Info{}
 	loadedMethodDecls = map[*types.Package]map[*types.Func]*ast.FuncDecl{}
+	uintptrHolders = map[*types.Package]map[*types.Func]bool{}
 	packageLock.Unlock()
 
 	declaredStructsLock.Lock()
@@ -114,6 +116,10 @@ func resetLoadScopedCaches() {
 	// A foreign package's witness record (its selection, interfaces and pairs) is read from that package's syntax in
 	// THIS load, and its objects mean nothing against another load's.
 	shapeWitnessForeign = map[string]*shapeWitnessForeignPackage{}
+
+	shapeWitnessAliasViewsLock.Lock()
+	shapeWitnessAliasViews = map[*types.TypeName]*types.Named{}
+	shapeWitnessAliasViewsLock.Unlock()
 
 	descriptorCompanionCacheLock.Lock()
 	descriptorCompanionCache = map[*types.Func][]int{}
@@ -640,7 +646,7 @@ func scanFileForCaptureModeMethods(file *ast.File, info *types.Info) {
 		// set a by-ref receiver took the value-receiver preamble instead and boxed a COPY of the pointee, so
 		// `n.v++` beside `q := &n` never reached the caller (P3's read of C2): the box is the receiver here too,
 		// so the declaration, the body and the call sites read one source.
-		recvAddressTaken := recvObj != nil && addressTakenPointerParams(funcDecl, info, isPlainPointerType)[recvObj]
+		_, recvAddressTaken := addressTakenPointerParams(funcDecl, info, isPlainPointerType)[recvObj]
 
 		if recvIsFunc || recvAddressTaken || bodyTakesReceiverFieldAddress(funcDecl.Body, recvName, recvObj, info) || bodyReturnsReceiver(funcDecl.Body, recvName) || bodyReassignsReceiver(funcDecl.Body, recvName, signature.Recv(), info) || bodyUsesReceiverAsPointerValue(funcDecl.Body, recvName, info) || bodyCapturesReceiverInClosure(funcDecl.Body, recvName, signature.Recv(), info) || bodyHasPointerMethodValueOnReceiver(funcDecl.Body, recvName, info) || bodyCapturesReceiverInValueMethodValue(funcDecl.Body, recvName, info) || bodyHasGoStmtLambdaCapturingReceiver(funcDecl.Body, recvName, signature.Recv(), info) || bodyHasGoStmtBoxMethodGroupOnReceiver(funcDecl.Body, recvName, signature.Recv(), info) || bodyPassesReceiverAsPointerArg(funcDecl.Body, recvName, info) || bodyWrappedInDeferContext(funcDecl.Body, recvName, info) || bodyCallsValueMethodOnReceiver(funcDecl.Body, recvName, info) {
 			// Key by the generic origin so instantiated call sites (Set[int]) match.
@@ -1304,8 +1310,8 @@ func bodyPassesReceiverAsPointerArg(body *ast.BlockStmt, recvName string, info *
 }
 
 // bodyUsesReceiverAsPointerValue reports whether the body uses the receiver itself as a bare
-// pointer value: on the RHS of an assignment (`recvField = recvName`, `x := recvName`), or as an
-// operand of a pointer ==/!= comparison (`p != recvName`). Such a method needs the real receiver
+// pointer value: on the RHS of an assignment (`recvField = recvName`, `x := recvName`), as an
+// operand of a pointer ==/!= comparison (`p != recvName`), or as the tag or a label of a switch. Such a method needs the real receiver
 // box (the pointer is copied/stored/compared), which the direct-ж receiver supplies as `Ꮡrecv` —
 // without it a value-ref receiver (`this ref T recv`) has no pointer to hand out, and `recv`
 // (a T value) cannot be assigned to a *T field or compared with a ж<T>. The selector-`X` position
@@ -1360,6 +1366,23 @@ func bodyUsesReceiverAsPointerValue(body *ast.BlockStmt, recvName string, info *
 				}
 
 				if isReceiver(n.Y) {
+					found = true
+					return false
+				}
+			}
+		case *ast.SwitchStmt:
+			// The tag of a switch, or a label compared with one (`switch o { case r: }`): the same comparison as `o == r`.
+			if n.Tag == nil {
+				break
+			}
+
+			if isReceiver(ast.Unparen(n.Tag)) {
+				found = true
+				return false
+			}
+
+			for _, clause := range n.Body.List {
+				if slices.ContainsFunc(clause.(*ast.CaseClause).List, func(label ast.Expr) bool { return isReceiver(ast.Unparen(label)) }) {
 					found = true
 					return false
 				}
@@ -1624,6 +1647,14 @@ func bodyTakesReceiverFieldAddress(body *ast.BlockStmt, recvName string, recvObj
 				return false
 			}
 
+			// One selected on an array held inline takes the array's (inlineArrayPointerReceiver).
+			if inlineArrayMethodAddress(selectorExpr, info) {
+				if root, _, ok := inlineSliceStorageRoot(selectorExpr.X, info); ok && root.Name == recvName && (recvObj == nil || info.ObjectOf(root) == recvObj) {
+					found = true
+					return false
+				}
+			}
+
 			return true
 		}
 
@@ -1633,6 +1664,17 @@ func bodyTakesReceiverFieldAddress(body *ast.BlockStmt, recvName string, recvObj
 		if unaryExpr, ok := node.(*ast.UnaryExpr); ok && unaryExpr.Op == token.AND {
 			addressed = unaryExpr.X
 		} else {
+			return true
+		}
+
+		// So is an element's address, `&v.f[i]`, of an array held inline (inlineArrayAddress). An element of golib's
+		// array<T> is boxed over the shared backing and needs none.
+		if array, ok := inlineArrayOfElement(addressed, info); ok {
+			if root, _, ok := inlineSliceStorageRoot(array, info); ok && root.Name == recvName && (recvObj == nil || info.ObjectOf(root) == recvObj) {
+				found = true
+				return false
+			}
+
 			return true
 		}
 
@@ -1944,7 +1986,7 @@ func (v *Visitor) identResolvesToReceiver(ident *ast.Ident, recvName string) boo
 			if obj := v.info.ObjectOf(ident); obj != nil {
 				// A receiver whose own address is taken is declared as a heap-boxed local and renders as one
 				// (see addressTakenPointerParams).
-				return obj == recv && !v.pointerParamIsBoxedLocal(obj)
+				return obj == recv && !v.pointerParamIsLocal(obj)
 			}
 		}
 	}

@@ -320,15 +320,8 @@ func cgoStructMarker(declared types.Type) string {
 		return ""
 	}
 
-	for i := 0; i < structType.NumFields(); i++ {
-		switch fieldType := types.Unalias(structType.Field(i).Type()).(type) {
-		case *types.Pointer:
-			return cgoStructMarkerAttr
-		case *types.Basic:
-			if fieldType.Kind() == types.UnsafePointer {
-				return cgoStructMarkerAttr
-			}
-		}
+	if structHasPointerField(structType) {
+		return cgoStructMarkerAttr
 	}
 
 	return ""

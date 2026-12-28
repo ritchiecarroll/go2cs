@@ -18,14 +18,19 @@ import (
 
 // INLINE-ARRAY FACES (COORD 2026-11-13 06:50Z, ruling (a) on the D3 face question)
 //
-// An inline array (a go.arrays member) exposes an element indexer and its length, and nothing else: no slice, no
-// address, no conversion to golib's array<T> (DESIGN-array-value-storage.md 7.6.1 item 3). So the automatic rule keeps a
-// seed out when an array field in its closure is used, in the declaring package's NON-TEST files, through a face the
-// type does not spell, and GO2CS2009 names the face and its site. The spelled faces are an element (indexed, selected
-// through, assigned, compound-assigned), len and cap, range, and the whole array boxed into an interface. Every other
-// whole-value use (an argument or result of [N]T, a store to or from a variable, a comparison) is unspelled at I0: a
-// copy between two admitted fields would be spelled by the type, but the population has none, and treating it as
-// unspelled keeps the rule independent of which other types are admitted.
+// An inline array (a go.arrays member) is the struct's own memory, not golib's array<T>, so each use of one has its own
+// spelling, and the automatic rule keeps a seed out when an array field in its closure is used, in the declaring
+// package's NON-TEST files, through a face that has none; GO2CS2009 names the face and its site. The spelled faces are an
+// element (indexed, selected through, assigned, compound-assigned), len and cap, range, the whole array boxed into an
+// interface and, for a plain array (inlineArrayIsPlain: elements that are not arrays), also
+//
+//   - the whole array read as a value: copied, passed, returned, compared (inlineArrayValueRead.go);
+//   - a value stored into it, by `=` or by a struct literal (inlineArrayStoreSpelled);
+//   - a slice of it, its address and an element's (inlineArraySliceBase, inlineArrayAddress). The *[N]T is golib's array
+//     over the struct's own bytes (ArrayMemory.cs), whoever holds it.
+//
+// An array of a defined type (`type addr [4]byte`) is plain too, and so are its methods (inlineArrayNamed.go). The address of an
+// array of arrays stays unspelled, and so does one below its element.
 //
 // Forced mode does not consult the faces: an unspelled face there is a C# compile error, as 7.7.4 has it, and so is one
 // in a _test.go file or in another package.
@@ -79,10 +84,10 @@ func collectUnspelledFaces(file *ast.File, fset *token.FileSet, info *types.Info
 	})
 }
 
-// collectStructLitFace records the face of a struct literal that stores a whole array value into an array field. An
-// inline array spells exactly one value there, an array literal, through the member's constructor (nested array
-// literals likewise, inlineArrayEmission.go). Any other value (a variable, a dereference, a call) is a whole value
-// stored, unspelled at I0 as an assignment to x.f is. A literal's key is an identifier, not a selection, so the
+// collectStructLitFace records the face of a struct literal that stores a whole array value into an array field. A plain
+// array (inlineArrayIsPlain) takes any value there. An array of arrays spells exactly one, an
+// array literal, through the member's constructor (nested array literals likewise, inlineArrayEmission.go). Any other
+// value (a variable, a dereference, a call) is a whole value stored. A literal's key is an identifier, not a selection, so the
 // selection walk above never saw this store: x/sys/windows' RawSockaddrBth was admitted and SockaddrBth.sockaddr's
 // literal handed array<byte> to its array2<byte> field, CS1503 on release-smoke win-x64 (COORD 2026-11-14 21:32Z).
 func collectStructLitFace(lit *ast.CompositeLit, fset *token.FileSet, info *types.Info, faces map[string]string) {
@@ -121,6 +126,10 @@ func collectStructLitFace(lit *ast.CompositeLit, fset *token.FileSet, info *type
 			continue
 		}
 
+		if inlineArrayIsPlain(st.Field(field).Type()) {
+			continue
+		}
+
 		if stored := unspelledArrayLitValue(value, array); stored != nil {
 			position := fset.Position(stored.Pos())
 			faces[key] = fmt.Sprintf("field %s is a whole value stored by a struct literal at %s:%d:%d", st.Field(field).Name(),
@@ -132,7 +141,8 @@ func collectStructLitFace(lit *ast.CompositeLit, fset *token.FileSet, info *type
 }
 
 // unspelledArrayLitValue returns the first value, at or below value, that initializes an inline array of type array
-// without being an array literal, or nil when every one is a literal (an element of a nested array is itself inline).
+// without being an array literal, or nil when every one is a literal (an element of a nested array is itself inline). A
+// plain array as an element takes any value, which the member's constructor converts.
 func unspelledArrayLitValue(value ast.Expr, array *types.Array) ast.Expr {
 	lit, isLit := ast.Unparen(value).(*ast.CompositeLit)
 
@@ -142,7 +152,7 @@ func unspelledArrayLitValue(value ast.Expr, array *types.Array) ast.Expr {
 
 	inner, isArray := array.Elem().Underlying().(*types.Array)
 
-	if !isArray || inner.Len() == 0 {
+	if !isArray || inner.Len() == 0 || inlineArrayIsPlain(array.Elem()) {
 		return nil
 	}
 
@@ -211,11 +221,17 @@ func unspelledFace(subject ast.Expr, stack []ast.Node, info *types.Info) string 
 	}
 
 	parent, at := up(len(stack) - 2)
+	plain := inlineArrayIsPlain(info.TypeOf(subject))
 
 	switch p := parent.(type) {
 	case *ast.IndexExpr:
 		if ast.Unparen(p.X) != subject {
-			return "" // the array is the index, which cannot type-check
+			// The array is the index of a map: a key, read as a value.
+			if plain {
+				return ""
+			}
+
+			return "a whole value (copied, stored, compared or returned)"
 		}
 
 		// Climb from the element through the field selections and nested indexes below it (x.f[i].g, x.f[i][j]): an
@@ -245,10 +261,14 @@ func unspelledFace(subject ast.Expr, stack []ast.Node, info *types.Info) string 
 		switch g := grand.(type) {
 		case *ast.UnaryExpr:
 			if g.Op == token.AND && top == p {
+				if plain {
+					return ""
+				}
+
 				return "an element's address (&x.f[i])"
 			}
 
-			if g.Op == token.AND {
+			if g.Op == token.AND && !plain {
 				return "an address below an element (&x.f[i].g, &x.f[i][j])"
 			}
 		case *ast.SliceExpr:
@@ -259,7 +279,10 @@ func unspelledFace(subject ast.Expr, stack []ast.Node, info *types.Info) string 
 			if method := info.Selections[g]; method != nil && method.Kind() == types.MethodVal && ast.Unparen(g.X) == top {
 				if signature, ok := method.Obj().Type().(*types.Signature); ok && signature.Recv() != nil {
 					if _, pointerRecv := signature.Recv().Type().Underlying().(*types.Pointer); pointerRecv {
-						if _, elemIsPointer := info.TypeOf(top).Underlying().(*types.Pointer); !elemIsPointer {
+						// The array of a field below an element takes its own address, `&x.f[i].g` (inlineArrayAddress).
+						arrayOfField := plain && top != p && inlineArrayIsPlain(info.TypeOf(top))
+
+						if _, elemIsPointer := info.TypeOf(top).Underlying().(*types.Pointer); !elemIsPointer && !arrayOfField {
 							return "an element's address (a pointer-receiver method of x.f[i])"
 						}
 					}
@@ -295,21 +318,49 @@ func unspelledFace(subject ast.Expr, stack []ast.Node, info *types.Info) string 
 			}
 		}
 
+		if plain {
+			return ""
+		}
+
 		return "a whole value passed as an argument"
 	case *ast.RangeStmt:
 		if ast.Unparen(p.X) == subject {
 			return ""
 		}
+
+		return "a whole value a range assigns (for x.f = range y)"
 	case *ast.SliceExpr:
+		if plain && ast.Unparen(p.X) == subject {
+			return ""
+		}
+
 		if ast.Unparen(p.X) == subject {
 			return "sliced (x.f[:])"
 		}
 	case *ast.UnaryExpr:
 		if p.Op == token.AND {
+			if plain {
+				return ""
+			}
+
 			return "its address (&x.f)"
 		}
 	case *ast.SelectorExpr:
-		return "" // x.f.m: a method of the array type, which go2cs does not declare on an unnamed array
+		// x.f.m, a method of the array's defined type. One with a pointer receiver takes the array's address.
+		if method := info.Selections[p]; method != nil && !plain && methodTakesPointer(method) {
+			return "its address (a pointer-receiver method of x.f)"
+		}
+
+		return ""
+	case *ast.AssignStmt:
+		// A defined type's value goes in through a conversion that a tuple of results has no place for.
+		if len(p.Lhs) != len(p.Rhs) && inlineArrayIsDefined(info.TypeOf(subject)) {
+			return "a call's result among several (x.f, err = g())"
+		}
+	}
+
+	if plain {
+		return ""
 	}
 
 	return "a whole value (copied, stored, compared or returned)"

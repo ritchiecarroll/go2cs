@@ -1,0 +1,11 @@
+using go;
+using errors = go.errors_package;
+using multierr = go.go.uber.org.multierr_package;
+
+error err = default!;
+err = multierr.Append(err, errors.New("the file is missing"));
+err = multierr.Append(err, default!);
+err = multierr.Append(err, errors.New("the disk is full"));
+
+Console.WriteLine(err.Error());
+Console.WriteLine(multierr.Errors(err).Length);

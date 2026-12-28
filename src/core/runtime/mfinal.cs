@@ -605,12 +605,28 @@ public static void SetFinalizer(any obj, any finalizer) {
     // [ptr] has been finalized and becomes unreachable without an associated finalizer". It is linked
     // to the object's cleanup set, if one exists, under the lock AddCleanup links from the other side.
     GoFinalizerGate gate = new();
+    // A slice of an array in the object, or a pointer into one, keeps the object, as in Go.
+    if (obj is INilPointer pointer) {
+        global::go.golib.ArrayOwners.Tie(pointer);
+    }
 
     lock (s_cleanupFinalizerLink) {
         s_finalizerRegistry.Add(referent, new GoFinalizerSentinel(obj, (Delegate)finalizer, gate));
 
         if (s_cleanupRegistry.TryGetValue(referent, out GoCleanupSet? cleanups)) {
             cleanups.Gate = gate;
+        }
+    }
+}
+
+// Ends the association of an object with the finalizer that is about to run, unless another has taken its place. The
+// object's cleanups keep their link to that finalizer's gate, which holds them until it has run.
+private static void ForgetFinalizer(object target, GoFinalizerSentinel ran) {
+    object referent = ReferentOf(target);
+
+    lock (s_cleanupFinalizerLink) {
+        if (s_finalizerRegistry.TryGetValue(referent, out GoFinalizerSentinel? registered) && ReferenceEquals(registered, ran)) {
+            s_finalizerRegistry.Remove(referent);
         }
     }
 }
@@ -635,9 +651,10 @@ private sealed class GoFinalizerSentinel
     private readonly Delegate m_finalizer;
     private volatile bool m_cancelled;
 
+    // A pointer that holds its array still would keep the array for ever from here: see KeptPointers.
     public GoFinalizerSentinel(object target, Delegate finalizer, GoFinalizerGate gate)
     {
-        m_target = target;
+        m_target = global::go.golib.KeptPointers.Keep(target);
         m_finalizer = finalizer;
         Gate = gate;
     }
@@ -659,9 +676,15 @@ private sealed class GoFinalizerSentinel
         if (m_cancelled)
             return;
 
+        // Go clears the association before it calls the finalizer, so the finalizer may set one on its object again, as a
+        // program does that wants to be told of every collection (J437). The table's entry outlives the object's
+        // resurrection, so without this the second SetFinalizer was "finalizer already set".
+        object target = global::go.golib.KeptPointers.Restore(m_target);
+        ForgetFinalizer(target, this);
+
         // HAND OFF, never invoke here. Running the Go finalizer inline on the CLR finalizer thread
         // is what deadlocked runtime/pprof's TestGoroutineCounts — see GoFinalizerQueue below.
-        GoFinalizerQueue.Enqueue(m_finalizer, m_target, Gate);
+        GoFinalizerQueue.Enqueue(m_finalizer, target, Gate);
     }
 }
 
@@ -746,8 +769,9 @@ internal sealed class GoFinalizerGate
 
     // Whether a cleanup registered now still has this finalizer to wait for. A ConditionalWeakTable
     // entry OUTLIVES its key's resurrection (measured: the entry is still found through the object a
-    // finalizer resurrected), so after the finalizer ran the registry still names this gate, and a
-    // set linked to it would be held again at every later death.
+    // finalizer resurrected), so the object's cleanup set still names this gate after the finalizer
+    // ran, and a set linked to it would be held again at every later death. (The finalizer's own
+    // entry is taken out before it runs: ForgetFinalizer.)
     internal bool IsPending
     {
         get

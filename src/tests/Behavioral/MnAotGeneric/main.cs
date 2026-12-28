@@ -205,7 +205,7 @@ internal static nint stormOne(nint i) {
     @string s = hold(fmt.Sprint(i), i);
     var (k, v) = both(i, new big(a: (int64)i), i);
     var t = total(slice<float64>([1.5D, (float64)i]), i);
-    return a + p.x + len(s) + k + (nint)v.a + (nint)t;
+    return a + p.x + len(s) + k + (nint)v.a + trunc<nint>(t);
 }
 
 internal static partial (nint, nint) storm(nint count) {

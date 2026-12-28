@@ -51,14 +51,25 @@ public class AllocationCounterTests
         // AllocsPerRun's own warm-up run does.
         action();
 
-        long beforeCount = AllocationCounter.CurrentThreadCount;
-        long beforeBytes = GC.GetAllocatedBytesForCurrentThread();
+        (long objects, long bytes) least = (0L, long.MaxValue);
 
-        action();
+        // What the action allocates, every window has. .NET's byte meter alone can be off once in a while: a collection on
+        // another thread can leave it up to 8 KB too high over a window that allocates nothing. So the least window counts.
+        for (int window = 0; window < 5; window++)
+        {
+            long beforeCount = AllocationCounter.CurrentThreadCount;
+            long beforeBytes = GC.GetAllocatedBytesForCurrentThread();
 
-        long bytes = GC.GetAllocatedBytesForCurrentThread() - beforeBytes;
+            action();
 
-        return (AllocationCounter.CurrentThreadCount - beforeCount, bytes);
+            long bytes = GC.GetAllocatedBytesForCurrentThread() - beforeBytes;
+            long objects = AllocationCounter.CurrentThreadCount - beforeCount;
+
+            if (bytes < least.bytes)
+                least = (objects, bytes);
+        }
+
+        return least;
     }
 
     private static void AssertCharge(long expected, Action action, string what)

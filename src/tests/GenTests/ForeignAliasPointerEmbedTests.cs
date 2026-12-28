@@ -175,6 +175,17 @@ public class ForeignAliasPointerEmbedTests
         Assert.AreEqual(0, errors.Length, "the generated parts compile:\n" + string.Join("\n", errors));
     }
 
+    // The alias is named like a C# keyword (`type lock = atomic.Bool`): the symbol's name has no `@`, the spelling has.
+    [TestMethod]
+    public void AnAliasNamedLikeAKeywordIsFoundToo()
+    {
+        (Dictionary<string, string> parts, string[] errors) = Run(AliasPackage.Replace("IB", "@lock"));
+        string all = string.Join("\n", parts.Values);
+
+        StringAssert.Contains(all, "boolLoader.Load() => this.@lock.Load();", "the forwarder binds on the embedded box:\n" + all);
+        Assert.AreEqual(0, errors.Length, "the generated parts compile:\n" + string.Join("\n", errors));
+    }
+
     // The same embed through an alias ANOTHER package declares: `type IP = atomic.Bool` in mid, and `struct{ *mid.IP }`
     // here. The converter names the imported alias with its package, `midꓸIP`, and the member after the alias alone.
     private const string ImportedAliasPackage =

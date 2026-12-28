@@ -105,9 +105,8 @@ public class TrimStage3c1Tests
                 Assert.AreEqual((ulong)8, ((Elem*)addr)[2].B, "a write through the alias lands in native memory");
             }
 
-            // A native box answers only its own element type; any other falls through to Value, which a native box refuses
-            // by name (it has no array header to read), exactly as at<ulong> does.
-            Assert.ThrowsException<PanicException>(() => GoReflect.ElementAliasBoxOfBox(pointer, typeof(ulong), 0), "a native box answers only its own element type");
+            // A native box answers only its own element type; any other is refused, as it is for an ordinary array's box.
+            Assert.ThrowsException<InvalidOperationException>(() => GoReflect.ElementAliasBoxOfBox(pointer, typeof(ulong), 0), "a native box answers only its own element type");
         }
         finally
         {

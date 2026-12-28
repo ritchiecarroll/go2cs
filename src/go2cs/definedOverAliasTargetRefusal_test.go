@@ -14,26 +14,37 @@ import (
 )
 
 // TestDefinedOverAliasTargetRefused pins GO2CS2023 per kind: a defined type over an alias of a func or struct literal
-// that no declaration of the package spells is refused by name, and every shape that converts is not: the same kinds
-// through a same-package alias, and slice, array, map, chan, pointer and interface targets through any route.
+// with a name that its package does not export is refused by name, and every shape that converts is not: the literals this
+// package can write, and slice, array, map, chan, pointer and interface targets through any route.
 func TestDefinedOverAliasTargetRefused(t *testing.T) {
 	lib := "package lib\n\ntype FA = func(int) bool\ntype PA = *int\ntype STA = struct{ M int }\n" +
 		"type SA = []int\ntype AR = [2]int\ntype MA = map[string]int\ntype CH = chan int\ntype IA = interface{ M() }\n" +
-		"type G[T any] = func(T) bool\n"
+		"type G[T any] = func(T) bool\ntype hidden struct{}\ntype FH = func(hidden) bool\ntype STH = struct{ m int }\n" +
+		"type STE = struct{ hidden }\ntype FN = func(struct{ m int })\ntype FI = func(interface{ m() })\ntype GH[T any] = func(T, *hidden)\n" +
+		"type FE = func(interface{ M() }, struct{ M int })\n"
 
 	cases := []struct {
 		name    string
 		body    string
 		refused []string // the kind each refused site names, in order
 	}{
-		{"another package's func alias", `type D lib.FA`, []string{"func"}},
-		{"another package's struct alias", `type D lib.STA`, []string{"struct"}},
-		{"a same-package alias of another package's alias", `type A = lib.FA; type D A`, []string{"func"}},
-		{"an instantiated generic alias", `type D lib.G[int]`, []string{"func"}},
-		{"inside a function", `func f() { type D lib.STA; var d D; _ = d }`, []string{"struct"}},
+		{"an unexported type", `type D lib.FH`, []string{"func"}},
+		{"an unexported field", `type D lib.STH`, []string{"struct"}},
+		{"an unexported embed", `type D lib.STE`, []string{"struct"}},
+		{"an unexported field of a literal inside", `type D lib.FN`, []string{"func"}},
+		{"an unexported method of a literal inside", `type D lib.FI`, []string{"func"}},
+		{"a same-package alias of another package's alias", `type A = lib.FH; type D A`, []string{"func"}},
+		{"an instantiated generic alias with an unexported type", `type D lib.GH[int]`, []string{"func"}},
+		{"inside a function", `func f() { type D lib.STH; var d D; _ = d }`, []string{"struct"}},
 
-		// Near misses: the same kinds through a same-package alias of the literal, the literal itself, and the kinds
-		// an emitter declares from the alias's target.
+		// Near misses: the same kinds with every name exported, through a same-package alias of the literal, the literal
+		// itself, and the kinds an emitter declares from the alias's target.
+		{"another package's func alias", `type D lib.FA`, nil},
+		{"another package's struct alias", `type D lib.STA`, nil},
+		{"another package's alias with literals inside", `type D lib.FE`, nil},
+		{"a same-package alias of another package's func alias", `type A = lib.FA; type D A`, nil},
+		{"an instantiated generic func alias", `type D lib.G[int]`, nil},
+		{"a struct alias inside a function", `func f() { type D lib.STA; var d D; _ = d }`, nil},
 		{"same-package func alias", `type A = func(int) bool; type D A`, nil},
 		{"same-package struct alias", `type A = struct{ M int }; type D A`, nil},
 		{"same-package pointer alias", `type A = *int; type D A`, nil},
@@ -55,7 +66,9 @@ func TestDefinedOverAliasTargetRefused(t *testing.T) {
 			dir := t.TempDir()
 			writeModuleFiles(t, dir, map[string]string{"go.mod": "module example/aliasdef\n\ngo 1.24\n", "main.go": source, "lib/lib.go": lib})
 
-			refusal := refuseDefinedOverAliasTargets(loadProductionForDir(t, dir))
+			pkg := loadProductionForDir(t, dir)
+			writeAliasTargetLiterals(pkg)
+			refusal := refuseDefinedOverAliasTargets(pkg)
 			var texts []string
 
 			if refusal != nil {

@@ -26,20 +26,20 @@ public static partial @string Name<S>(S s)
     return fmt.Sprintf("%s %T %v"u8, s.String(), (s.ΔCopy()).OrTypedNilOf(), ((any)(s).OrTypedNilOf()) != nil);
 }
 
-public static partial (nint, S) Last<S>(slice<S> ss)
-    where S : fmt.Stringer
+public static partial (nint, S) Last<S, SΔStringer>(slice<S> ss)
+    where SΔStringer : struct, fmtꓸStringerΔshape<S>
 {
     if (len(ss) > 3) {
-        _ = ss[3].String();
+        _ = SΔStringer.String(ss[3]);
     }
 
     return (len(ss), ss[len(ss) - 1].ΔCopy());
 }
 
-public static partial S First<S>(slice<S> ss)
-    where S : fmt.Stringer
+public static partial S First<S, SΔStringer>(slice<S> ss)
+    where SΔStringer : struct, fmtꓸStringerΔshape<S>
 {
-    _ = ss[0].String();
+    _ = SΔStringer.String(ss[0]);
     return ss[0].ΔCopy();
 }
 

@@ -33,12 +33,40 @@ func declaresTypeParams(t types.Type) bool {
 
 // liftCapturedTypeParams returns the type parameters t mentions, in their declared order.
 func liftCapturedTypeParams(t types.Type) []*types.TypeParam {
+	captured := mentionedTypeParams(t)
+
+	sort.Slice(captured, func(i, j int) bool {
+		if captured[i].Index() != captured[j].Index() {
+			return captured[i].Index() < captured[j].Index()
+		}
+
+		return captured[i].Obj().Name() < captured[j].Obj().Name()
+	})
+
+	return captured
+}
+
+// mentionedTypeParams returns the type parameters t mentions, in the order the walk over t meets them, which two types
+// of one structure share whatever their parameters are.
+func mentionedTypeParams(t types.Type) []*types.TypeParam {
 	if t == nil {
 		return nil
 	}
 
-	found := map[*types.TypeParam]bool{}
+	var found []*types.TypeParam
 	seen := map[types.Type]bool{}
+
+	add := func(typeParam *types.TypeParam) {
+		if !slices.Contains(found, typeParam) {
+			found = append(found, typeParam)
+		}
+	}
+
+	drop := func(declared *types.TypeParamList) {
+		for typeParam := range declared.TypeParams() {
+			found = slices.DeleteFunc(found, func(mentioned *types.TypeParam) bool { return mentioned == typeParam })
+		}
+	}
 
 	var walk func(types.Type)
 
@@ -51,7 +79,7 @@ func liftCapturedTypeParams(t types.Type) []*types.TypeParam {
 
 		switch typ := t.(type) {
 		case *types.TypeParam:
-			found[typ] = true
+			add(typ)
 		case *types.Pointer:
 			walk(typ.Elem())
 		case *types.Slice:
@@ -97,9 +125,7 @@ func liftCapturedTypeParams(t types.Type) []*types.TypeParam {
 				} else if functionLocalNamed(typ) {
 					walk(origin.Underlying())
 
-					for i := range origin.TypeParams().Len() {
-						delete(found, origin.TypeParams().At(i))
-					}
+					drop(origin.TypeParams())
 				}
 			} else if functionLocalNamed(typ) {
 				// A FUNCTION-LOCAL named type of a generic function closes over ALL of that function's parameters,
@@ -112,7 +138,7 @@ func liftCapturedTypeParams(t types.Type) []*types.TypeParam {
 					if pointer, erased := staticErasedPointer(typeParam); erased {
 						walk(pointer)
 					} else {
-						found[typeParam] = true
+						add(typeParam)
 					}
 				}
 
@@ -120,9 +146,7 @@ func liftCapturedTypeParams(t types.Type) []*types.TypeParam {
 
 				// A generic one also mentions parameters it declares itself (`type LI[T any] interface{ String() T }`),
 				// which it captures from nothing.
-				for i := 0; i < typ.TypeParams().Len(); i++ {
-					delete(found, typ.TypeParams().At(i))
-				}
+				drop(typ.TypeParams())
 			}
 		case *types.Alias:
 			walk(types.Unalias(typ))
@@ -131,34 +155,15 @@ func liftCapturedTypeParams(t types.Type) []*types.TypeParam {
 
 	walk(t)
 
-	captured := make([]*types.TypeParam, 0, len(found))
-
-	for typeParam := range found {
-		captured = append(captured, typeParam)
-	}
-
-	sort.Slice(captured, func(i, j int) bool {
-		if captured[i].Index() != captured[j].Index() {
-			return captured[i].Index() < captured[j].Index()
-		}
-
-		return captured[i].Obj().Name() < captured[j].Obj().Name()
-	})
-
-	return captured
+	return found
 }
 
 // localTypeEnclosingParams returns the type parameters of the function a function-local named type is declared in,
 // in declaration order: a generic function's own, or a method's receiver parameters. A type declared in a function
-// without type parameters gets none. Nor does a pointer type (`type ptr *int`), whose declaration has no generic form
-// (genericNamedPointerRefusal.go): the uses alone took the arguments (CS0308). A local type with parameters of its own
+// without type parameters gets none. A local type with parameters of its own
 // gets them too (localGenericOuterParams), unless one of its own has the name of an enclosing one, which its C#
 // declaration could not list twice. Some generic ones list only those that they mention (listsMentionedParamsOnly).
 func localTypeEnclosingParams(named *types.Named) []*types.TypeParam {
-	if _, isPointer := named.Underlying().(*types.Pointer); isPointer {
-		return nil
-	}
-
 	scope := localTypeFuncScope(named)
 
 	if scope == nil {

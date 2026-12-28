@@ -10,8 +10,28 @@ A defined type over the empty interface holds every Go value, so it is emitted a
 `type I any` and the inline `type I interface{}`: the empty interface is `any`'s type set, whatever the RHS
 syntax. The declaration keeps its Go name wherever the converted code uses it, and an uninhabited
 descriptor carrier stamped `[GoLocalName]`, declared on the package's accessibility record in
-`package_info.cs`, keeps that name for reflection. The stamp also names the C# type a value of the Go type has
-(`Underlying`): a `reflect.New`, `Convert` or `MakeSlice` of the described type stores that type, never the carrier.
+`package_info.cs`, keeps that name for reflection. Its `Stored` names the type a variable is emitted with, `object` here, and reflection
+stores a value and reads the method set by that one.
+
+A type that reflection builds over the carrier, `reflect.SliceOf(field.Type)`, keeps the name as well: it is `[]main.I`, and
+not `[]interface {}`. Its value is the `slice<object>` that any `[]I` is, so in an interface golib's `NamedTypeValue` holds the
+two together, and `%T`, `reflect.TypeOf` and `==` read the type there. `x.([]I)` and `x.([]any)` name one C# type, so an
+assertion to a type with the carrier inside states it, and golib compares that with the value's:
+
+| Go | emitted | on a value that reflection built |
+|---|---|---|
+| `x.([]I)`, `case []I:` | `x.AsGoType(typeof(slice<Iᴅ>))._<slice<I>>(ᐧ)` | answered as in Go |
+| `x.([]any)`, `case []any:` | `x._<slice<any>>(ᐧ)`, as before | answered as in Go |
+| `x.(T)` and `x.([]T)` in generic code | `x._<T>(ᐧ, [])`, since `T` may be either | panics, and names the type |
+| `x.([]T)` in a function that calls `reflect.TypeFor[T]()` | `x.IfGoType(typeof(slice<Tᴺ>))._<slice<T>>(ᐧ, [])` | true where it is that type; panics where it may not be |
+| `x.(chan any)` | `x._ᶜʰ<channel<any>>(ᐧ, GoChanDir.Both)`, as before | panics, and names the type |
+
+A function that calls `reflect.TypeFor[T]()` is given the name of `T` in the type parameter `Tᴺ`, `Iᴅ` for `I`. For `T = []I` it
+is given `slice<I>`, which does not name `I`, so there a value of another type is not answered with false.
+
+Every other value is asserted as before. A package that go2cs 1.26.12.1 or an earlier release converted, and that was compiled
+then, writes the second form for `x.([]I)` too. It binds golib's overloads without the last, defaulted parameter, and they
+panic as generic code does.
 
 <!-- source: src/tests/Behavioral/NamedEmptyInterface/main.go:9, 13, 17 -->
 ```go
@@ -31,7 +51,7 @@ internal static I back(int8 n) { return n; }
 ```
 <!-- source: src/tests/Behavioral/NamedEmptyInterface/package_info.cs:70 -->
 ```csharp
-    [GoLocalName("I", Underlying = typeof(object))] public partial interface Iᴅ {}
+    [GoLocalName("I", Stored = typeof(object))] public partial interface Iᴅ {}
 ```
 
 Emitted as a nested C# interface instead, it holds nothing, because no primitive or converted struct
@@ -413,6 +433,11 @@ against an int literal, negative-literal and literal-on-the-left forms, output-c
 literal every comparison would report unequal.) A switch over an interface compares each case label the same
 way, and its constant labels take the same cast; see
 [expression-switch](expression-switch.md#constant-case-labels-under-an-interface-tag-take-their-default-type).
+
+**A pointer operand is compared as an interface that holds it.** `AreEqual(i, p)` binds an overload of its own,
+`AreEqual<T>(object?, ж<T>?)` (and its mirror), which gives a nil `p` its type, as Go's conversion does. So `i == p` is false
+where `i` is nil and `p` is a nil pointer, and true where `i` holds a nil pointer of that type. (Guarded by the
+`AnyFromInterfacePointerCompare` behavioral test, `nilpointers.go`, output-compared with Go.)
 
 ## An ELIDED inner literal of `any` elements boxes them as the typed literal does
 

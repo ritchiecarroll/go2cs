@@ -289,7 +289,7 @@ func TestMethodValueInAnIncDecIndexCopiesItsReceiver(t *testing.T) {
 
 	copied := strings.Index(cs, "var oʗ1 = o;")
 
-	if at := strings.Index(cs, "xs[store(() => oʗ1.Get())]++;"); copied < 0 || at < copied {
+	if at := strings.Index(cs, `xs[store([GoWrapper("C.Get-fm")] () => oʗ1.Get())]++;`); copied < 0 || at < copied {
 		t.Errorf("want the receiver's copy, then the increment over it, in:\n%s", cs)
 	}
 }

@@ -719,7 +719,7 @@ internal static ж<List> list⁔(/*this*/ ж<parseDoc> Ꮡd, slice<@string> line
     ref var text = ref heap<slice<@string>>(out var Ꮡtext);
     [GoFunc("(*parseDoc).list.func1")] void flush() {
         if (Ꮡitem.ValueSlot != nil) {
-            var para = Ꮡd.Value.paragraph(Ꮡtext.ValueSlot); if (para != nil) {
+            var para = Ꮡd.paragraph(Ꮡtext.ValueSlot); if (para != nil) {
                 Ꮡitem.ValueSlot.Content = append(Ꮡitem.ValueSlot.Content, para);
             }
         }
@@ -813,7 +813,7 @@ internal static slice<Text> parseLinkedText⁔(/*this*/ ж<parseDoc> Ꮡd, @stri
     nint wrote = 0;
     [GoFunc("(*parseDoc).parseLinkedText.func1")] void flush(nint i) {
         if (wrote < i) {
-            Ꮡout.ValueSlot = Ꮡd.Value.parseText(Ꮡout.ValueSlot, text.slice(wrote, i), true);
+            Ꮡout.ValueSlot = Ꮡd.parseText(Ꮡout.ValueSlot, text.slice(wrote, i), true);
             wrote = i;
         }
     }

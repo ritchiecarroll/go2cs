@@ -43,23 +43,23 @@ public static @string Name(this ref Square s) {
     return "square";
 }
 
-internal static float64 totalArea<S>(slice<S> shapes)
-    where S : Shape
+internal static float64 totalArea<S, SΔShape>(slice<S> shapes)
+    where SΔShape : struct, ShapeΔshape<S>
 {
     float64 sum = default;
     foreach (var (_, s) in range(shapes)) {
-        sum += s.Area();
+        sum += SΔShape.Area(s);
     }
     return sum;
 }
 
-internal static void walkAll<S>(slice<S> shapes)
-    where S : Shape
+internal static void walkAll<S, SΔShape>(slice<S> shapes)
+    where SΔShape : struct, ShapeΔshape<S>
 {
     foreach (var (_, vᴛ1) in range(shapes)) {
         var s = vᴛ1.ΔCopy();
 
-        show(s);
+        show(((any)(s).OrTypedNilOf())?._<Shape>());
     }
 }
 
@@ -96,14 +96,14 @@ internal static void main() {
     var shapes = slice<Shape>([new CircleжShape(Ꮡ(new Circle(R: 1D))), new SquareжShape(Ꮡ(new Square(S: 2D)))]);
     var rounds = slice<Round>([new CircleжRound(Ꮡ(new Circle(R: 4D)))]);
 
-    fmt.Printf("circles: %.2f\n"u8, totalArea(builtin.widen<ж<Circle>, Shape>(circles, elemᴛ0 => new CircleжShape(elemᴛ0))));
-    fmt.Printf("squares: %.2f\n"u8, totalArea(builtin.widen<ж<Square>, Shape>(squares, elemᴛ0 => new SquareжShape(elemᴛ0))));
-    fmt.Printf("shapes: %.2f\n"u8, totalArea(shapes));
-    fmt.Printf("rounds: %.2f\n"u8, totalArea(rounds));
+    fmt.Printf("circles: %.2f\n"u8, totalArea<ж<Circle>, CircleжShapeΔshape>(circles));
+    fmt.Printf("squares: %.2f\n"u8, totalArea<ж<Square>, SquareжShapeΔshape>(squares));
+    fmt.Printf("shapes: %.2f\n"u8, totalArea<Shape, ShapeΔshapeOf<Shape>>(shapes));
+    fmt.Printf("rounds: %.2f\n"u8, totalArea<Round, ShapeΔshapeOf<Round>>(rounds));
 
-    walkAll(builtin.widen<ж<Circle>, Shape>(circles, elemᴛ0 => new CircleжShape(elemᴛ0)));
-    walkAll(shapes);
-    walkAll(rounds);
+    walkAll<ж<Circle>, CircleжShapeΔshape>(circles);
+    walkAll<Shape, ShapeΔshapeOf<Shape>>(shapes);
+    walkAll<Round, ShapeΔshapeOf<Round>>(rounds);
 
     var shared = Ꮡ(new Circle(R: 1D));
     Func<ж<Circle>> none = default;

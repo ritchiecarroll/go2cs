@@ -833,27 +833,19 @@ func (v *Visitor) compoundShiftForm(assignStmt *ast.AssignStmt) signedCompoundFo
 	_, typeParam := types.Unalias(v.info.TypeOf(lhs)).(*types.TypeParam)
 	readTwice := isSideEffectFreeLvalue(lhs)
 
-	if index, ok := ast.Unparen(lhs).(*ast.IndexExpr); ok {
-		if containerType := v.info.TypeOf(index.X); containerType != nil {
-			if _, isMap := containerType.Underlying().(*types.Map); isMap {
-				if readTwice {
-					return signedCompoundForm{operator: fmt.Sprintf(" = %s.%s(", v.convExpr(lhs, nil), method), close: true}
-				}
-
-				return signedCompoundForm{
-					target:   v.convExpr(index.X, nil),
-					operator: fmt.Sprintf(".%sAssign(%s, ", method, v.convExpr(index.Index, nil)),
-					close:    true,
-				}
-			}
-		}
-	}
+	index, isMap := v.mapElementTarget(lhs)
 
 	switch {
-	case typeParam && readTwice:
+	case (isMap || typeParam) && readTwice:
 		return signedCompoundForm{operator: fmt.Sprintf(" = %s.%s(", v.convExpr(lhs, nil), method), close: true}
+	case isMap:
+		return signedCompoundForm{
+			target:   v.convExpr(index.X, nil),
+			operator: fmt.Sprintf(".%sAssign(%s, ", method, v.convExpr(index.Index, nil)),
+			close:    true,
+		}
 	case typeParam:
-		return signedCompoundForm{target: fmt.Sprintf("GoShift.%sAssign(ref %s", method, v.convExpr(lhs, nil)), operator: ", ", close: true}
+		return signedCompoundForm{target: fmt.Sprintf("GoShift.%sAssign(ref %s", method, v.compoundRefTarget(lhs)), operator: ", ", close: true}
 	}
 
 	return signedCompoundForm{operator: "." + method + "Assign(", close: true}
@@ -3498,6 +3490,8 @@ func (v *Visitor) convBinaryExprCore(binaryExpr *ast.BinaryExpr, context Pattern
 
 	if isElementAddressCompare {
 		leftOperand = elementLeft
+	} else if binaryExpr.Op == token.LAND || binaryExpr.Op == token.LOR {
+		leftOperand = v.convShortCircuitLeft(binaryExpr.X, []ExprContext{identContext, basicLitContext})
 	} else {
 		leftOperand = v.convBinaryOperand(binaryExpr.X, []ExprContext{identContext, basicLitContext})
 	}
@@ -3669,10 +3663,11 @@ func (v *Visitor) convBinaryExprCore(binaryExpr *ast.BinaryExpr, context Pattern
 				// compared the interface's typed nil box with a C# null and answered false where Go answers true
 				// (NamedPointerNilInterface's `x==p` for a named pointer and `z==up` for a *T). A non-nil pointer is
 				// unchanged by the boundary treatment, so box identity still decides.
-				// A directional channel crosses with its direction for the same reason (typedNilContainerAccessorFor).
-				if lhsIsInterface && (rhsIsPointer || chanDirCargoName(rhsType) != "") {
+				// A directional channel crosses with its direction for the same reason (typedNilContainerAccessorFor), and a
+				// value of a type parameter as the nil of its type argument.
+				if lhsIsInterface && comparesAsTypedNil(rhsType) {
 					rightOperand = v.boxPointerIntoEmptyInterface(lhsType, binaryExpr.Y, rightOperand)
-				} else if rhsIsInterface && (lhsIsPointer || chanDirCargoName(lhsType) != "") {
+				} else if rhsIsInterface && comparesAsTypedNil(lhsType) {
 					leftOperand = v.boxPointerIntoEmptyInterface(rhsType, binaryExpr.X, leftOperand)
 				}
 

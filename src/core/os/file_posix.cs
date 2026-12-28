@@ -111,7 +111,8 @@ internal static error chmod⁔(/*this*/ ж<File> Ꮡf, FileMode mode) {
     var err = Ꮡf.checkValid(chmodˢ); if (err != nil) {
         return err;
     }
-    var e = Ꮡf.of(File.Ꮡpfd).Fchmod(syscallMode(mode)); if (e != nil) {
+    var evalᴛ1 = syscallMode(mode);
+    var e = Ꮡf.of(File.Ꮡpfd).Fchmod(evalᴛ1); if (e != nil) {
         return f.wrapErr(chmodˢ, e);
     }
     return default;

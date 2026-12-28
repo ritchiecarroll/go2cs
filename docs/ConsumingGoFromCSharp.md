@@ -73,7 +73,7 @@ There are two ways to get one:
   `os.Args`, is a ref property, so an assembly compiled against a `go.*` release that exposed it as a field fails
   with `MissingFieldException` until it is rebuilt.
 - **Convert it yourself.** `go2cs -recurse=nuget <module_dir> <output_root>` converts a module and its dependencies
-  (see [Converting a real-world module](README.md#converting-a-real-world-module)). Each Go package becomes one C#
+  (see [Converting a real-world module](ConvertingAModule.md)). Each Go package becomes one C#
   project; add the ones you call as `ProjectReference` items.
 
 The C# you write is the same either way. The `go.*` packages are built and versioned together, so use one version
@@ -406,8 +406,8 @@ shortest exact text.
 `fmt.Sprintf("%v", x)` gives the Go text of any value as an `@string`. Converted Go code's `print` and `println`
 print a named value's underlying value and a pointer's address, as in Go, never its `String()`. That holds for a
 type-parameter value in generic code too.
-<!-- A pointer: src/core/golib/builtin.cs:3598 (`IPrintPointer pointer => GoPrintText.NilText(arg) ?? pointer.PrintPointer(),`).
-     Every other value: src/core/golib/builtin.cs:3599 (`_ => GoPrintText.NilText(arg) ?? GoPrintText.Text(arg) ?? arg.ToString()`).
+<!-- A pointer: src/core/golib/builtin.cs:3641 (`IPrintPointer pointer => GoPrintText.NilText(arg) ?? pointer.PrintPointer(),`).
+     Every other value: src/core/golib/builtin.cs:3642 (`_ => GoPrintText.NilText(arg) ?? GoPrintText.Text(arg) ?? arg.ToString()`).
      The run-time unwrap of a named basic type:
      src/core/golib/GoPrintText.cs:31 (`GoReflect.TryUnwrapWrapperValue(value, out object? underlying)`).
      Guard:

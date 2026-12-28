@@ -121,6 +121,10 @@ namespace go;
 /// The file is 0 for <paramref name="goFile"/> and otherwise the number of one of the lines that follow the first, each
 /// a name as the comment has it, which is how Go reports it: a relative one stays relative, and an empty one is <c>??</c>.
 /// </para>
+/// <para>
+/// <paramref name="rangeBodies"/> is the list of range-over-func loop bodies kept as a <c>foreach</c> (<see cref="RangeBodies"/>),
+/// in the record's own lines.
+/// </para>
 /// </remarks>
 [AttributeUsage(AttributeTargets.Assembly, AllowMultiple = true)]
 [EditorBrowsable(EditorBrowsableState.Never)] public sealed class GoPositionMapAttribute : Attribute
@@ -168,6 +172,15 @@ namespace go;
     /// </summary>
     public GoPositionMapAttribute(string goFile, string csFile, string table, string funcLits, string methodValues, string calls, string thunks, string closures,
         string lineComments)
+        : this(goFile, csFile, table, funcLits, methodValues, calls, thunks, closures, lineComments, "")
+    {
+    }
+
+    /// <summary>
+    /// Initializes a record carrying the bodies of kept range-over-func loops.
+    /// </summary>
+    public GoPositionMapAttribute(string goFile, string csFile, string table, string funcLits, string methodValues, string calls, string thunks, string closures,
+        string lineComments, string rangeBodies)
     {
         GoFile = goFile;
         CsFile = csFile;
@@ -178,6 +191,7 @@ namespace go;
         Thunks = thunks;
         Closures = closures;
         LineComments = lineComments;
+        RangeBodies = rangeBodies;
     }
 
     /// <summary>
@@ -227,4 +241,13 @@ namespace go;
     /// Gets the encoded line-comment list, or an empty string when the other halves have the lines that Go reports.
     /// </summary>
     public string LineComments { get; }
+
+    /// <summary>
+    /// Gets the list of range-over-func loop bodies the conversion kept as a <c>foreach</c>, or an empty string. Such
+    /// a body has no function of its own: it runs in the method that holds the loop, and Go names it
+    /// <c>Outer-rangeN</c>. One <c>&lt;startLine&gt;-&lt;endLine&gt;:&lt;name&gt;[:&lt;holder&gt;]</c> entry per loop,
+    /// semicolon-joined, in Go line space; the holder is the Go name of the function literal whose method the body is
+    /// part of, and is left out for a declared function's own.
+    /// </summary>
+    public string RangeBodies { get; }
 }

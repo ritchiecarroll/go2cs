@@ -397,4 +397,7 @@ internal static void stored(map<@string, nint> mʗp, namedMap nm, channel<nint> 
     fmt.Println("reflect:", toNamed["stored"], cap(named) == cap(c));
 }
 
+internal static any _ᴛ1ʗ = new map<nint, namedChan>{};
+internal static any _ᴛ2ʗ = new map<nint, recvChan>{};
+
 } // end main_package

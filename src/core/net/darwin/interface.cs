@@ -201,7 +201,7 @@ internal static bool /*updated*/ update⁔(/*this*/ ж<ipv6ZoneCache> Ꮡzc, sli
     Ꮡzc.of(ipv6ZoneCache.ᏑRWMutex).Lock();
     defer(Ꮡzc.of(ipv6ZoneCache.ᏑRWMutex).Unlock, ref ᒐ);
     var now = time.Now();
-    if (!force && zc.lastFetched.After(now.Add((time.Duration)(-60000000000L)))) {
+    if (!force && ((now.Add((time.Duration)(-60000000000L))) is var evalᴛ1 && zc.lastFetched.After(evalᴛ1))) {
         updated = false; goto ᒐdone;
     }
     zc.lastFetched = now;

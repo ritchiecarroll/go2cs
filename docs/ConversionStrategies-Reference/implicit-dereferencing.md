@@ -55,7 +55,7 @@ The two interface shells built at run time, for a type assertion or type switch 
 `any`, do the same: go2cs-gen's typed shell reads the pointee through
 `GoReflect.ValueMethodPointee` with the method its binder bound, and golib's object shell (the Native AOT tier,
 `GoShellBinding.Invoke`) checks for nil the same way, as does golib's `error<T>`, the shell the JIT builds first for
-the built-in `error`. A nil `*T` is panicwrap's text for a method `T` declares and the nil-pointer fault for one it
+the built-in `error`, which calls the value method and not its twin. A nil `*T` is panicwrap's text for a method `T` declares and the nil-pointer fault for one it
 promotes, as Go's wrapper gives. (Guarded by the `NilValueMethodDynamicShell` behavioral test, GolibTests
 `NilValueMethodShellTests` and `ErrorObjectShellTests.ANilBoxWithAValueReceiverErrorPanicsWithGosWrapperText`, and GenTests
 `InterfaceTypeTemplateTests.TheByValueArmReadsAPointerThroughGoReflectsNilRule` and

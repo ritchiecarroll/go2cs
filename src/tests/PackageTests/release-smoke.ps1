@@ -251,6 +251,16 @@ function Invoke-ConvertArm([string]$Name, [string]$ModuleDir) {
     }
     if (-not $want.Trim()) { return "FAIL ($Name): go run printed nothing, so the comparison proves nothing" }
 
+    # A library's output holds that library alone (go.lib.output.targets): one assembly and its symbols. A program's has a
+    # runtimeconfig.json and holds everything. A go.lib of 1.26.12.2 or earlier does not carry the file.
+    $hasRule = Test-Path (Join-Path $cache "go.lib/$($Version.ToLowerInvariant())/buildTransitive/go.lib.output.targets")
+    foreach ($deps in Get-ChildItem -LiteralPath (Join-Path $root '.artifacts/bin') -Filter *.deps.json -Recurse -File | Where-Object { $hasRule }) {
+        $files = @(Get-ChildItem -LiteralPath $deps.DirectoryName -Recurse -File)
+        if ($files.Name -like '*.runtimeconfig.json') { continue }
+        $assemblies = @($files | Where-Object { $_.Extension -in '.dll', '.pdb' })
+        if ($assemblies.Count -gt 2) { return "FAIL ($Name): the output of the library $($deps.BaseName) holds $($assemblies.Count) assemblies and symbol files, not its own two" }
+    }
+
     return "PASS ($Name): stdout identical to go run ($(@($want.TrimEnd("`n") -split "`n").Count) line(s)); go.* $Version from the feed, compiled against runtimes/$compileRid/"
 }
 

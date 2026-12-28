@@ -1856,9 +1856,9 @@ func cgoTargetBlocks(goos, goarch string) string {
 		", or convert it again with -cgo on a " + build + " host.\" />\r\n" +
 		"  </Target>\r\n\r\n" +
 		"  <!-- The projects this package references are built for this package's operating system, at the architecture\r\n" +
-		"       the standard library is laid out for there. The standard library's own default is windows/amd64, and a\r\n" +
-		"       build that names no target would put that one beside these bindings. -->\r\n" +
-		"  <ItemDefinitionGroup>\r\n" +
+		"       the standard library is laid out for there. Where that is the standard library's own default\r\n" +
+		"       (GoHostTarget), naming it would make it another build of the same project. -->\r\n" +
+		"  <ItemDefinitionGroup Condition=\"'" + referenceOS + "/" + referenceArch + "' != '$(GoHostTarget)'\">\r\n" +
 		"    <ProjectReference>\r\n" +
 		"      <AdditionalProperties>" + platformTargetOSProperty + "=" + referenceOS + ";" + platformTargetArchProperty + "=" + referenceArch + "</AdditionalProperties>\r\n" +
 		"    </ProjectReference>\r\n" +

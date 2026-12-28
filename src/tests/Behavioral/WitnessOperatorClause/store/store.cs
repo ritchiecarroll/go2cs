@@ -77,7 +77,7 @@ internal static iter.Seq2<K, V> All⁔<K, V, VΔKeyer>(/*this*/ ж<Store<K, V, V
     where VΔKeyer : struct, KeyerΔshape<V, K>
 {
     return [GoFunc("(*Store[...]).All.func1")] (Func<K, V, bool> yield) => {
-        foreach (var (_, k) in range(Ꮡs.Value.Keys())) {
+        foreach (var (_, k) in range(Ꮡs.Keys())) {
             if (!yield(k, Ꮡs.Value.items[k])) {
                 return;
             }

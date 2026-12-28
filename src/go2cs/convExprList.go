@@ -262,6 +262,7 @@ func (v *Visitor) convExprList(exprs []ast.Expr, prevEndPos token.Pos, callConte
 			// parameters at the proxy type (see CallExprContext.proxyLitParamTypes).
 			if callContext.proxyLitParamTypes != nil {
 				lambdaContext.proxyParamTypes = callContext.proxyLitParamTypes[i]
+				lambdaContext.proxyResultTypes = callContext.proxyLitResultTypes[i]
 			}
 		}
 
