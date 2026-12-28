@@ -517,7 +517,7 @@ func TestPlainRecurseConvertsAModuleCacheReleaseWithNoGoMod(t *testing.T) {
 		t.Helper()
 		combined, _, err := run(dir)
 
-		if err == nil || !strings.Contains(combined, "-recurse needs a module") || !strings.Contains(combined, dir) {
+		if err == nil || !strings.Contains(combined, "\n"+dir+" has no go.mod file") {
 			t.Fatalf("not refused by name (%v):\n%s", err, lastLines(combined, 12))
 		}
 	}
@@ -530,7 +530,7 @@ func TestPlainRecurseConvertsAModuleCacheReleaseWithNoGoMod(t *testing.T) {
 		writeModuleFile(t, filepath.Join(module, "sub", "sub.go"), "package sub\n\n// One is one.\nfunc One() int { return 1 }\n")
 		combined, output, err := run(filepath.Join(module, "sub"))
 
-		if err != nil || strings.Contains(combined, "-recurse needs a module") {
+		if err != nil || strings.Contains(combined, "has no go.mod file") {
 			t.Fatalf("a package directory inside a module was refused (%v):\n%s", err, lastLines(combined, 12))
 		}
 

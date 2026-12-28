@@ -855,6 +855,8 @@
     <None Include="$(MSBuildThisFileDirectory)moduleConverter_test.go" />
     <None Include="$(MSBuildThisFileDirectory)moduleDisclosureRoot.go" />
     <None Include="$(MSBuildThisFileDirectory)moduleDisclosureRoot_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)moduleInputRefusal.go" />
+    <None Include="$(MSBuildThisFileDirectory)moduleInputRefusal_test.go" />
     <None Include="$(MSBuildThisFileDirectory)moduleNamespaceAgreement_test.go" />
     <None Include="$(MSBuildThisFileDirectory)moduleProofDisclosureLink_test.go" />
     <None Include="$(MSBuildThisFileDirectory)moduleProofPages_test.go" />

@@ -921,7 +921,7 @@ func main() {
 			converter := NewModuleConverter(options)
 
 			if err := converter.ConvertModule(inputFilePath); err != nil {
-				log.Fatalf("Recursive module conversion failed: %s\n", err)
+				exitModuleConversion(err)
 			}
 		} else {
 			// -tests always preserves comments: test conversions are derivative works of the
