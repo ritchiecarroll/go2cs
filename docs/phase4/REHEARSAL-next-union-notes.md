@@ -1,6 +1,6 @@
 # Notes of the rehearsal of the union after 1.26.12.2
 
-Branch claude/c1-next-union-rehearsal, tip e3e99a89c1. In merge order: which seats meet, where, what is right. Kept by C1; the real union is COORD's.
+Branch claude/c1-next-union-rehearsal, tip 4fe0644eae. In merge order: which seats meet, where, what is right. Kept by C1; the real union is COORD's.
 
 # THE REAL UNION MAY NOT GO WITHOUT (as of 28 Dec 15:25)
 | in the union | what is wrong | cure |
@@ -299,3 +299,11 @@ Each ends with exit 0 and converts all its packages, with both. Versions: client
 - P1 one load, peak memory on caddy, largest process: 1.26.12.2 2,221 MB, the union 991.
 - Group 20 checks run at e3e99a89c1 (tag 42).
 - WAITING: P2 9ea8f9b898 (J543, constant shifts past int32; replaces ffd2b7aa9d), P2 ef13496ed1 (J507), C2 40a29addf2 (J551).
+
+# FOR THE NEWS: the speed of -recurse (COORD 28 Dec 18:37)
+- **Converting a module is faster and takes less memory.** `go2cs -recurse` loads a module's packages once and not once for each package. caddy converts in 63 seconds where 1.26.12.2 takes 101, with a peak of 991 MB of memory against 2,221.
+- The C# is the same as with a load for each package (`GO2CS_RELOAD_PACKAGES=1`): 2,659 files of caddy, gin and mongo-driver's bsoncodec, byte for byte.
+- Measured on linux x64, 4 cores, 15 GB, by turns, two rounds; processor time 183 seconds against 79.
+- A single package, and the standard library's own conversion, gain nothing from it.
+
+- Group 21 begins: P2 ef13496ed1 (J507) at 4fe0644eae. asmStubSummary.go loses finishRun (C5's in unlistedImports.go stays, with takePortableOffers); conversionDriver.go: packageToConvert first, then loadPackages/loadPackagesOf, no portableSelectionAt; moduleConverter.go: P2's loadClosure, sharedClosureLoad(closure) then reportPortablePackages; closureLoad.go without its second load; closureLoad_test.go on followFixture and listPortable.
