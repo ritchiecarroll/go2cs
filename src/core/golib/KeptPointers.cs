@@ -24,10 +24,14 @@ namespace go.golib;
     /// The object that all pointers to one place have in common, whichever expression made each, and which lives as long as the Go
     /// object does once <see cref="ArrayOwners.Tie"/> has tied it to the object. It is the storage of an array for a pointer to the
     /// array or to an element (<c>&amp;x.rows[1]</c> and <c>(*row)(x.rows[1][:])</c> are one pointer), else
-    /// <see cref="INilPointer.ReferentObject"/>.
+    /// <see cref="INilPointer.ReferentObject"/>. A variable that <see cref="ArrayOwners.Exempt"/> lets off is its own: nobody has a pointer
+    /// into its array, and a stack slot that still has the array must not keep it.
     /// </summary>
     public static object KeyOf(INilPointer pointer)
     {
+        if (ArrayOwners.IsExempt(pointer))
+            return pointer;
+
         while (pointer is IConvertedPointer { ConvertedFrom: { } source })
             pointer = source;
 

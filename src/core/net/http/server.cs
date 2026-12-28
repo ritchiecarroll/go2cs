@@ -682,6 +682,7 @@ internal static void releaseConn⁔(/*this*/ ж<connReader> Ꮡcr) { GoFrame ᒐ
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { if (ᒐd1) Ꮡcr.unlock(); ᒐ.Run(); } }
 
 internal static partial void startBackgroundRead⁔(/*this*/ ж<connReader> Ꮡcr) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    GoFrame.TakeDeferredCall(); // Go: a recover further down is not the deferred call's
     ref var cr = ref Ꮡcr.DerefOrNull();
 
     Ꮡcr.@lock();
@@ -2087,8 +2088,7 @@ internal static void serve⁔(/*this*/ ж<conn> Ꮡc, context.Context ctx) { GoF
 
     (ctx, var cancelCtx) = context.WithCancel(ctx);
     c.cancelCtx = cancelCtx;
-    var cancelCtxʗ1 = cancelCtx;
-    defer(() => cancelCtxʗ1(), ref ᒐ, recovers: true);
+    defer((cancelCtx is {} fnᴛ1 ? new Action(fnᴛ1) : null), ref ᒐ, recovers: true);
 
     c.r = Ꮡ(new connReader(conn: Ꮡc, rwc: c.rwc));
     c.bufr = newBufioReader(new connReaderжReader(c.r));
@@ -3952,6 +3952,7 @@ internal static error setupHTTP2_Serve⁔(/*this*/ ж<Server> Ꮡs) {
 }
 
 internal static void onceSetNextProtoDefaults_Serve⁔(/*this*/ ж<Server> Ꮡs) {
+    GoFrame.TakeDeferredCall(); // Go: a recover further down is not the deferred call's
     ref var s = ref Ꮡs.DerefOrNull();
 
     if (s.shouldConfigureHTTP2ForServe()) {
@@ -3965,6 +3966,7 @@ internal static ж<godebug.Setting> http2server = godebug.New("http2server");
 // configured otherwise. (by setting s.TLSNextProto non-nil)
 // It must only be called via s.nextProtoOnce (use s.setupHTTP2_*).
 internal static void onceSetNextProtoDefaults⁔(/*this*/ ж<Server> Ꮡs) {
+    GoFrame.TakeDeferredCall(); // Go: a recover further down is not the deferred call's
     ref var s = ref Ꮡs.DerefOrNull();
 
     if (omitBundledHTTP2) {
@@ -4039,8 +4041,7 @@ internal static partial void ServeHTTP⁔(/*this*/ ж<timeoutHandler> Ꮡh, Resp
     if (ctx == nil) {
         context.CancelFunc cancelCtx = default;
         (ctx, cancelCtx) = context.WithTimeout(r.Context(), h.dt);
-        var cancelCtxʗ1 = cancelCtx;
-        defer(() => cancelCtxʗ1(), ref ᒐ, recovers: true);
+        defer((cancelCtx is {} fnᴛ1 ? new Action(fnᴛ1) : null), ref ᒐ, recovers: true);
     }
     Ꮡr = r.WithContext(ctx); r = ref Ꮡr.DerefOrNull();
     var done = new channel<EmptyStruct>(0);
@@ -4195,7 +4196,11 @@ internal static error Close⁔(/*this*/ ж<onceCloseListener> Ꮡoc) {
     return oc.closeErr;
 }
 
-internal static void close⁔(/*this*/ ref onceCloseListener oc) { oc.closeErr = oc.Listener.Close(); }
+internal static void close⁔(/*this*/ ref onceCloseListener oc) {
+    GoFrame.TakeDeferredCall(); // Go: a recover further down is not the deferred call's
+
+    oc.closeErr = oc.Listener.Close();
+}
 
 // globalOptionsHandler responds to "OPTIONS *" requests.
 partial struct globalOptionsHandler {

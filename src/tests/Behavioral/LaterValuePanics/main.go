@@ -283,4 +283,6 @@ func main() {
 	try("two el", func() { m[0], x[1] = 1, x[nine] })
 	fmt.Println(m, x, c)
 	receivers()
+	boxed()
+	boxedValues()
 }

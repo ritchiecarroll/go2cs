@@ -1681,8 +1681,7 @@ internal static error /*ret*/ handshakeContext⁔(/*this*/ ж<Conn> Ꮡc, contex
     // Note: defer this before calling context.AfterFunc
     // so that we can tell the difference between the input being canceled and
     // this cancellation. In the former case, we need to close the connection.
-    var cancelʗ1 = cancel;
-    defer(() => cancelʗ1(), ref ᒐ);
+    defer(ᴛ0 => ᴛ0(), cancel, ref ᒐ);
 
     if (c.quic != nil) {
         c.quic.ctx = handshakeCtx;

@@ -723,6 +723,7 @@
     <None Include="$(MSBuildThisFileDirectory)internal\repoguard\docsExcludedLinks_test.go" />
     <None Include="$(MSBuildThisFileDirectory)internal\repoguard\docsFragmentLinks_test.go" />
     <None Include="$(MSBuildThisFileDirectory)internal\repoguard\docsSamplesHoldTheirLines_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)internal\repoguard\docsShellQuoting_test.go" />
     <None Include="$(MSBuildThisFileDirectory)internal\repoguard\certContextReachGuard_test.go" />
     <None Include="$(MSBuildThisFileDirectory)internal\repoguard\consumerLegRids_test.go" />
     <None Include="$(MSBuildThisFileDirectory)internal\repoguard\darwinArchBinding_test.go" />
@@ -1189,6 +1190,7 @@
     <None Include="$(MSBuildThisFileDirectory)testHostGoTargetOS_test.go" />
     <None Include="$(MSBuildThisFileDirectory)testHostImportInits_test.go" />
     <None Include="$(MSBuildThisFileDirectory)testHostLaunchDir_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)testInlineArrayReceiver_test.go" />
     <None Include="$(MSBuildThisFileDirectory)testLocalAliasClass_test.go" />
     <None Include="$(MSBuildThisFileDirectory)testsHostBuildFiles.go" />
     <None Include="$(MSBuildThisFileDirectory)testsHostBuildFiles_test.go" />

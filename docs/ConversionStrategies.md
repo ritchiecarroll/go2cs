@@ -3300,8 +3300,8 @@ built-in and where it is explained in more depth:
 | `complex(r, i)`, `real(c)`, `imag(c)` | the same calls, over `complex64` or `complex128` | [Constant Values](#constant-values) |
 | `print(…)`, `println(…)` | the same calls. They write to standard error, as Go's do | — |
 | `panic(v)` | `throw panic(v)`. `panic` builds the exception, and `throw` tells C# that the code path ends here | [Defer / Panic / Recover](#defer--panic--recover) |
-| `recover()` | `recover()`. A named function that no other package can call writes `recover(calledByDefer)`, and a function literal that is not itself the deferred call writes `recoverChecked()`, so each returns `nil` unless called directly by the deferred function, as in Go | [Defer / Panic / Recover](#defer--panic--recover) |
-<!-- recover forms: src/go2cs/recoverForms.go:51-53 `recoverFormPlain … recoverFormFlagged … recoverFormChecked`;
+| `recover()` | `recover()`. A named function that no other package can call writes `recover(calledByDefer)`, an exported one writes `recover(GoFrame.IsDeferredCall())`, and a function literal that is not itself the deferred call writes `recoverChecked()`, so each returns `nil` unless called directly by the deferred function, as in Go | [Defer / Panic / Recover](#defer--panic--recover) |
+<!-- recover forms: src/go2cs/recoverForms.go:58-61 `recoverFormPlain … recoverFormExported … recoverFormFlagged … recoverFormChecked`;
      src/core/golib/builtin.cs:393 `public static object? recoverChecked()`; golden
      src/tests/Behavioral/DeferFinallyLowering/main.cs.target:85 `var r = builtin.recoverChecked();`. -->
 
@@ -8421,11 +8421,11 @@ function that calls recover() or has named results), runtime.Goexit, the crash r
 (manual-conversions.md, runtime.Stack sections) the Go-shaped tracebacks, main-goroutine Goexit and
 the NoInlining pin on runtime.Caller callers. src/core/golib/GoFrame.cs: m_d0..m_d3 are the inline slots; a
 fifth registration allocates the List<object> overflow. PanicException: src/core/golib/PanicException.cs:33#6fd451.
-Run() re-throws a panic no deferred call recovered: GoFrame.cs:125-154#1286a5. Capture parks it for recover():
-GoFrame.cs:931-962#7c8067; builtin.recover reads and clears that slot: builtin.cs:349#9159ef. defer/panic/recover live on
+Run() re-throws a panic no deferred call recovered: GoFrame.cs:129-158#1286a5. Capture parks it for recover():
+GoFrame.cs:1034-1065#7c8067; builtin.recover reads and clears that slot: builtin.cs:349#9159ef. defer/panic/recover live on
 the partial class builtin (builtin.DeferRegistrations.cs:58#ffe49b, builtin.cs:299#09e845, :349#9159ef); the project-wide
 `using static go.builtin` is described at builtin.cs:35#bbc027. A non-panic exception fails IsPanic and propagates
-unchanged while the finally still runs the defers: GoFrame.cs:855-926#a80c23. -->
+unchanged while the finally still runs the defers: GoFrame.cs:958-1029#a80c23. -->
 **A function that defers wraps its body in `try`/`catch`/`finally`.** This is the smallest `defer`:
 
 <!-- source: src/tests/Behavioral/DeferSimple/DeferSimple.go:5-9 -->
@@ -8577,15 +8577,17 @@ internal static error /*err*/ deferNamedWithPointer() { heap<error>(out var Ꮡe
 
 `recover(calledByDefer)` returns `nil` when the mark was not set, so `catchError` called from inside a
 deferred literal leaves the panic running, as Go's does. `ж<error>` is golib's form of Go's pointer `*error`
-([Pointers](#pointers)). Three cases are not decided this way. An exported function that calls `recover()`
-keeps a plain `recover()`, because another package can defer it and that package's `defer` cannot set the
-mark; such a function also stops a panic when a deferred function calls it, where Go's would return `nil`.
-Package `main` exports nothing, so a program's own functions follow Go. A `defer` through a func value, a
-func-typed field or an interface method is marked when its signature matches a recovering function of the
-package, or a method expression of one. The mark names the function the `defer` names, so a function that does
-not recover and calls one that does leaves it, and that `recover` returns `nil` as in Go. An unexported recovering function that another package receives as a func value and defers is not
-marked there, so its `recover` returns `nil`.
-<!-- the mark: src/core/golib/GoFrame.cs:660 `public static bool TakeDeferredCall(`; the read:
+([Pointers](#pointers)).
+
+An exported function of a package other than `main` takes no mark, because another package can defer it and does not
+know that it recovers. It writes `recover(GoFrame.IsDeferredCall())`, which compares the function's name with the one that
+was deferred, and only while a panic is waiting. The same comparison serves a package that defers a func value it was
+handed: it sets no mark, and `catchError` then recovers by its name. Where a deferred function calls another function of
+the same name, two methods `Close` for example, golib cannot tell them apart, and the exported one recovers where Go's `recover` returns `nil`.
+A `defer` through a func value, a func-typed field or an interface method is marked when its signature matches a
+recovering function of the package, or a method expression of one. The mark names the function the `defer` names, so a
+function that does not recover and calls one that does leaves it, and that `recover` returns `nil` as in Go.
+<!-- the mark: src/core/golib/GoFrame.cs:716 `public static bool TakeDeferredCall(`; the read:
      src/core/golib/builtin.cs:379 `public static object? recover(bool calledByDefer) => calledByDefer ? recover() : null;`;
      a literal reached through a func value: :393 `public static object? recoverChecked()`; the converter's forms:
      src/go2cs/recoverForms.go. Guard: src/tests/Behavioral/RecoverInHelper, compared with Go's output (the
@@ -12210,7 +12212,7 @@ is the delegate's `Invoke`. So when a function's last statement calls a function
 function of the same package that reads its caller's frame, the converter marks the calling function too:
 on linux/amd64, a method marked `NoInlining` was measured to make no implicit tail call. For a marked
 pointer-receiver method, the `ж<T>` overload that `RecvGenerator` writes carries the same two attributes.
-<!-- go2cs-gen: src/gen/go2cs-gen/NoInliningPartialGenerator.cs:37#4a0c19 (AttributeFor), :68#3747bf (CallerFrameAttribute = "global::System.Security.DynamicSecurityMethod"), :242#113df9 (the declaring part takes AttributeFor(callerFrame); callerFrame is true when a public System.Security.DynamicSecurityMethodAttribute is in view, which golib declares: src/core/golib/DynamicSecurityMethodAttribute.cs, whose remarks name RequireSecObject and the VM's canTailCall). The ж<T> forwarder: src/gen/go2cs-gen/RecvGenerator.cs:51#984c99, :126#03de0e; Templates/ReceiverMethod/ReceiverMethodTemplate.cs:60-61#f0facf. The caller-side mark: src/go2cs/callerInliningAnalysis.go:441#4e8118 ("a [MethodImpl(NoInlining)] method makes no implicit tail call (measured on linux/amd64 ...)"), :555#df5783 (markTailCalledObservingValues). Guards: src/go2cs/tailCalledFuncValue_test.go:156#8d30b9 (TestTailCalledFuncValueKeepsTheCallersFrame); GolibTests TailCallFrameGuardTests. -->
+<!-- go2cs-gen: src/gen/go2cs-gen/NoInliningPartialGenerator.cs:37#4a0c19 (AttributeFor), :68#3747bf (CallerFrameAttribute = "global::System.Security.DynamicSecurityMethod"), :242#113df9 (the declaring part takes AttributeFor(callerFrame); callerFrame is true when a public System.Security.DynamicSecurityMethodAttribute is in view, which golib declares: src/core/golib/DynamicSecurityMethodAttribute.cs, whose remarks name RequireSecObject and the VM's canTailCall). The ж<T> forwarder: src/gen/go2cs-gen/RecvGenerator.cs:51#984c99, :126#03de0e; Templates/ReceiverMethod/ReceiverMethodTemplate.cs:60-61#f0facf. The caller-side mark: src/go2cs/callerInliningAnalysis.go:487#4e8118 ("a [MethodImpl(NoInlining)] method makes no implicit tail call (measured on linux/amd64 ...)"), :601#df5783 (markTailCalledObservingValues). Guards: src/go2cs/tailCalledFuncValue_test.go:156#8d30b9 (TestTailCalledFuncValueKeepsTheCallersFrame); GolibTests TailCallFrameGuardTests. -->
 
 A function literal cannot be `partial`, so a marked literal keeps the attribute itself:
 `var lit = [MethodImpl(MethodImplOptions.NoInlining)] @string () => here();`. A marked `init` keeps

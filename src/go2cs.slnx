@@ -586,6 +586,7 @@
     <Project Path="tests/Behavioral/GenericHomePairs/lib/GenericHomePairs.lib.csproj" />
     <Project Path="tests/Behavioral/GenericInterfaceBelowEmbeds/GenericInterfaceBelowEmbeds.csproj" />
     <Project Path="tests/Behavioral/GenericLocalTypeNames/GenericLocalTypeNames.csproj" />
+    <Project Path="tests/Behavioral/GenericNilArguments/GenericNilArguments.csproj" />
     <Project Path="tests/Behavioral/GenericNamedPointers/GenericNamedPointers.csproj" />
     <Project Path="tests/Behavioral/GenericNamedPointers/lib/GenericNamedPointers.lib.csproj" />
     <Project Path="tests/Behavioral/GenericPointerToLiteralAssert/GenericPointerToLiteralAssert.csproj" />
@@ -927,6 +928,9 @@
     <Project Path="tests/Behavioral/InlineConstraintLift/InlineConstraintLift.csproj" />
     <Project Path="tests/Behavioral/NewExpr/NewExpr.csproj" />
     <Project Path="tests/Behavioral/RawStringLineEndings/RawStringLineEndings.csproj" />
+    <Project Path="tests/Behavioral/RecoverAcrossPackages/RecoverAcrossPackages.csproj" />
+    <Project Path="tests/Behavioral/RecoverAcrossPackages/lib/RecoverAcrossPackages.lib.csproj" />
+    <Project Path="tests/Behavioral/RecoverDeferredFunction/RecoverDeferredFunction.csproj" />
     <Project Path="tests/Behavioral/RecoverWithoutRuntime/RecoverWithoutRuntime.csproj" />
     <Project Path="tests/Behavioral/ReflectArrayOverSlice/ReflectArrayOverSlice.csproj" />
     <Project Path="tests/Behavioral/ReflectCopyArrayElements/ReflectCopyArrayElements.csproj" />

@@ -139,8 +139,7 @@ internal static partial void main() {
 internal static @string report(@string shape) { GoFrame ᒐ = default; try {
     ref var @out = ref heap(new strings.Builder(), out var Ꮡout);
     var (ctx, cancel) = context.WithTimeout(context.Background(), (time.Duration)(20000000000L));
-    var cancelʗ1 = cancel;
-    defer(() => cancelʗ1(), ref ᒐ);
+    defer(ᴛ0 => ᴛ0(), cancel, ref ᒐ);
 
     var cmd = exec.CommandContext(ctx, Δos.Args[0]);
     cmd.Env = append(Δos.Environ(), "DEADLOCK_ASLEEP_CHILD="u8 + shape, (@string)"GO2CS_MN=0");

@@ -1810,6 +1810,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckGenericNegation() => CheckTarget("GenericNegation");
 
     [TestMethod]
+    public void CheckGenericNilArguments() => CheckTarget("GenericNilArguments");
+
+    [TestMethod]
     public void CheckGenericPointerInterfaceImpl() => CheckTarget("GenericPointerInterfaceImpl");
 
     [TestMethod]
@@ -3956,6 +3959,12 @@ public class C3_TargetComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckReceiverShadowsImport() => CheckTarget("ReceiverShadowsImport");
+
+    [TestMethod]
+    public void CheckRecoverAcrossPackages() => CheckTarget("RecoverAcrossPackages");
+
+    [TestMethod]
+    public void CheckRecoverDeferredFunction() => CheckTarget("RecoverDeferredFunction");
 
     [TestMethod]
     public void CheckRecoverHostRefusal() => CheckTarget("RecoverHostRefusal");

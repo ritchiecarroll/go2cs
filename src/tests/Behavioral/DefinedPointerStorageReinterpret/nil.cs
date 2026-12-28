@@ -118,8 +118,7 @@ internal static void finalizerChild(@string shape) {
 
 internal static void childArm(@string shape) { GoFrame ᒐ = default; try {
     var (ctx, cancel) = context.WithTimeout(context.Background(), (time.Duration)(60000000000L));
-    var cancelʗ1 = cancel;
-    defer(() => cancelʗ1(), ref ᒐ);
+    defer(ᴛ0 => ᴛ0(), cancel, ref ᒐ);
     var cmd = exec.CommandContext(ctx, Δos.Args[0]);
     cmd.Env = append(Δos.Environ(), "DEFINED_PTR_CHILD="u8 + shape);
     ref var stdout = ref heap(new bytes.Buffer(), out var Ꮡstdout);

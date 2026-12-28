@@ -937,7 +937,9 @@ func resolveAdapterNameMarkers(outputFileNames []string, metadataAnchor ...strin
 
 			// A group whose members the package name does not separate takes a namespace depth
 			// (adapterStructSideCollisions.go); every other group keeps the name above.
-			if axisDepths.needed(adapterGroupKey(structBase, interfaceTypeName)) {
+			deeper := axisDepths.needed(adapterGroupKey(structBase, interfaceTypeName))
+
+			if deeper {
 				resolvedName = adapterAxisResolvedName(structBase, adapterRecordSpelling(pairs, 1, interfaceTypeName), adapterRecordSpelling(pairs, 0, adapterNameMarkerIdentity(payload)), colliding, keepsProductionName, axisDepths)
 			}
 			if defaultAnchor != "" && pairFound {
@@ -945,7 +947,17 @@ func resolveAdapterNameMarkers(outputFileNames []string, metadataAnchor ...strin
 				if anchorClass == "" {
 					anchorClass = defaultAnchor
 				}
-				resolvedName = anchorClass + "." + anchoredAdapterMemberName(pair, colliding, keepsProductionName)
+
+				// The generator names the class by the same depth in a test's metadata: a suite of klauspost/compress's lzw that
+				// reads the standard library's lzw beside it has klauspost_compress_lzw_ReaderжReader and go_compress_lzw_ReaderжReader.
+				// An internal test's cast of the package's own type spells the class whole and carries no identity: that is its record's.
+				if !deeper {
+					resolvedName = anchoredAdapterMemberName(pair, colliding, keepsProductionName)
+				} else if adapterNameMarkerIdentity(payload) == "" {
+					resolvedName = adapterAxisResolvedName(adapterStructKey(structBase), adapterRecordSpelling(pairs, 1, interfaceTypeName), adapterRecordSpelling(pairs, 0, structBase), colliding, keepsProductionName, axisDepths)
+				}
+
+				resolvedName = anchorClass + "." + resolvedName
 			}
 
 			// The pair resolves identically wherever it appears, so substitute every occurrence.

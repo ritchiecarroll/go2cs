@@ -45,8 +45,8 @@
   now reads as in Go, and a store of nil or of an address from outside Go is written. A store that cannot be written panics by
   name. With it `github.com/danieljoos/wincred` reads a stored sign-in without attributes. 1.26.12.1 and earlier have it.
   <!-- converter foreignStructs.go, golib's GoCgoStruct accessors, slice.OverNativeMemory (a list of no elements); row
-       WindowsForeignStructFields, TestAStructASystemCallAllocatesIsMarked. Issue 107, second part. TO CHECK before it goes
-       out: the hosted run of wincred with a stored entry. -->
+       WindowsForeignStructFields, TestAStructASystemCallAllocatesIsMarked. Issue 107, second part. A stored entry, on hosted
+       Windows: run 52289426553, 2026-12-28. -->
 
 - SEAT claude/c5-program-name — **Fixed: a program whose module path ends in `/v2` was named `v2`.** `github.com/direnv/direnv/v2`
   built `v2` and `v2.dll`, where Go builds `direnv`. A dot in the name lost what stands before it: `gopkg.in/tool.v3` gave `v3`,

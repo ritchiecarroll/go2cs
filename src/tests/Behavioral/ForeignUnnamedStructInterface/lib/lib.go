@@ -113,3 +113,18 @@ var Ptr = &struct {
 }{Label{"label"}, 1}
 
 var Own Namer = Ptr
+
+// OverPart and OverVal take a func over the unnamed structs, with a defined func type's constraint.
+func OverPart[F ~func(*struct {
+	Common
+	Year string
+}) string](f F, d *Doc) string {
+	return f(d.Part)
+}
+
+func OverVal[F ~func(struct {
+	Value
+	S string
+}) int](f F, d *Doc) int {
+	return f(d.Val)
+}
