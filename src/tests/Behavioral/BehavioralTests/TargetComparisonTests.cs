@@ -73,6 +73,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckAliasImportLib() => CheckTarget("AliasImportLib");
 
     [TestMethod]
+    public void CheckAliasInConstraint() => CheckTarget("AliasInConstraint");
+
+    [TestMethod]
     public void CheckAliasKeywordPackage() => CheckTarget("AliasKeywordPackage");
 
     [TestMethod]
