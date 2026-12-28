@@ -383,6 +383,12 @@ func (v *Visitor) visitSelectStmtCore(selectStmt *ast.SelectStmt, label string) 
 
 									v.outputBuilder.WriteString("var " + temp)
 									commBoxDecls = append(commBoxDecls, store)
+								} else if target, isProperty := v.headerPropertyTarget(lhs); isProperty {
+									// A field of a header that is a view (headerStore.go) is stored by its property, which is no out argument.
+									temp := v.getTempVarName(valueAssignTempRoot(lhs))
+
+									v.outputBuilder.WriteString("var " + temp)
+									commBoxDecls = append(commBoxDecls, fmt.Sprintf("%s = %s;", target, temp))
 								} else if v.valueAssignInPlace(assignStmt, lhs) {
 									// An existing location that owns array storage (P5's C5): receive into a temporary and
 									// take it in place first in the clause body, so what was taken from the location before

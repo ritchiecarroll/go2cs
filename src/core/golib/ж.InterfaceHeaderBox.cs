@@ -239,7 +239,7 @@ internal sealed class InterfaceHeaderBox<TDst> : ж<TDst>, IHeaderCommit
     {
         object boxed = m_value!;
 
-        if (Commit(TypeWordOf(s_typeField!.GetValue(boxed)), s_dataField!.GetValue(boxed)) is { } reason)
+        if (InterfaceCommit.Commit(m_source, m_face, TypeWordOf(s_typeField!.GetValue(boxed)), s_dataField!.GetValue(boxed)) is { } reason)
             throw Refusal(reason);
 
         Release();
@@ -281,13 +281,13 @@ internal sealed class InterfaceHeaderBox<TDst> : ж<TDst>, IHeaderCommit
         }
 
         object? typeWord = TypeWordOf(typeField);
-        bool again = (dataStored && m_dataStored || typeStored && m_typeStored) && m_held && !IsNilWord(typeWord) && !IsNilWord(dataWord);
+        bool again = (dataStored && m_dataStored || typeStored && m_typeStored) && m_held && !InterfaceCommit.IsNilWord(typeWord) && !InterfaceCommit.IsNilWord(dataWord);
         m_typeStored |= typeStored;
         m_dataStored |= dataStored;
 
         // A Data stored ahead of its Type sits beside a nil Type, which names the nil interface and would drop the Data.
-        bool dataFirst = !m_typeStored && IsNilWord(typeWord) && !IsNilWord(dataWord);
-        string? reason = dataFirst ? "its Type word is nil" : Commit(typeWord, dataWord);
+        bool dataFirst = !m_typeStored && InterfaceCommit.IsNilWord(typeWord) && !InterfaceCommit.IsNilWord(dataWord);
+        string? reason = dataFirst ? "its Type word is nil" : InterfaceCommit.Commit(m_source, m_face, typeWord, dataWord);
 
         bool pair = m_typeStored && m_dataStored;
 
@@ -366,8 +366,65 @@ internal sealed class InterfaceHeaderBox<TDst> : ж<TDst>, IHeaderCommit
         }, word);
     }
 
+    private void Materialize()
+    {
+        RefuseLostStore();
+
+        if (HeaderPending.Take(this) is { } earlier)
+        {
+            TakeOver(earlier);
+            RefuseLostStore();
+        }
+
+        // ReadBoxSlot reads the slot: an interface variable holding nil is a real slot, which Value refuses as a nil dereference.
+        object? value = m_read = m_source.ReadBoxSlot();
+
+        // A held header shows its own words until the variable moves under it: then the variable's words win, as a direct
+        // assignment to a Go interface overwrites its header.
+        if ((m_typeStored || m_dataStored) && !ReferenceEquals(value, m_storedOver))
+            Release();
+
+        if (m_held)
+            return;
+
+        object boxed = default(TDst)!;
+
+        if (value is not null)
+        {
+            // The Data word is the GO value the interface holds, not a carrier around it (InterfaceHeaders.WordSourcesOf).
+            (object descriptor, object? dataBox) = InterfaceHeaders.WordSourcesOf(value, typeof(TDst), m_face);
+
+            s_typeField!.SetValue(boxed, TypeFieldOf(descriptor));
+            s_dataField!.SetValue(boxed, s_fromBox!.Invoke(null, [dataBox]));
+        }
+        else
+        {
+            s_typeField!.SetValue(boxed, TypeFieldOf(null));
+            s_dataField!.SetValue(boxed, s_fromBox!.Invoke(null, [null]));
+        }
+
+        m_value = (TDst)boxed;
+        m_handedOut = m_value;
+        m_materialized = true;
+    }
+
+    private PanicException Refusal(string reason)
+    {
+        m_materialized = false;
+        Release();
+
+        return new PanicException($"interface header not committed: a {typeof(TDst).Name} stored over a {GoReflect.GoTypeName(m_face)} names no interface value, because {reason}");
+    }
+}
+
+/// <summary>
+/// The store of an interface's two words, Go's (Type, Data), which a header struct (<see cref="InterfaceHeaderBox{TDst}"/>)
+/// and a <c>[2]unsafe.Pointer</c> (<see cref="InterfaceWordsBox{TDst}"/>) share.
+/// </summary>
+internal static class InterfaceCommit
+{
     // Writes the value the two words name to the interface variable, or answers why they name none.
-    private string? Commit(object? typeWord, object? dataWord)
+    internal static string? Commit(IGoReflectBox source, Type face, object? typeWord, object? dataWord)
     {
         // A word read off reflect, `unpackEFace(reflect.TypeOf(x)).data` (reflect2), carries reflect's *rtype, a reinterpret
         // view of the descriptor: its root is the descriptor itself.
@@ -377,7 +434,7 @@ internal sealed class InterfaceHeaderBox<TDst> : ж<TDst>, IHeaderCommit
         {
             if (IsNilWord(typeWord))
             {
-                m_source.WriteBoxSlot(null);
+                source.WriteBoxSlot(null);
                 return null;
             }
 
@@ -550,53 +607,11 @@ internal sealed class InterfaceHeaderBox<TDst> : ж<TDst>, IHeaderCommit
         // emitted code's conversions do (reflect.Type holds a *rtype through its adapter).
         object? committed = value;
 
-        if (value is not null && m_face != typeof(object) && !builtin.TryTypeAssert(value, m_face, out committed))
-            return $"the value's type {dynamic.Name} does not implement {GoReflect.GoTypeName(m_face)}";
+        if (value is not null && face != typeof(object) && !builtin.TryTypeAssert(value, face, out committed))
+            return $"the value's type {dynamic.Name} does not implement {GoReflect.GoTypeName(face)}";
 
-        m_source.WriteBoxSlot(committed);
+        source.WriteBoxSlot(committed);
         return null;
-    }
-
-    private void Materialize()
-    {
-        RefuseLostStore();
-
-        if (HeaderPending.Take(this) is { } earlier)
-        {
-            TakeOver(earlier);
-            RefuseLostStore();
-        }
-
-        // ReadBoxSlot reads the slot: an interface variable holding nil is a real slot, which Value refuses as a nil dereference.
-        object? value = m_read = m_source.ReadBoxSlot();
-
-        // A held header shows its own words until the variable moves under it: then the variable's words win, as a direct
-        // assignment to a Go interface overwrites its header.
-        if ((m_typeStored || m_dataStored) && !ReferenceEquals(value, m_storedOver))
-            Release();
-
-        if (m_held)
-            return;
-
-        object boxed = default(TDst)!;
-
-        if (value is not null)
-        {
-            // The Data word is the GO value the interface holds, not a carrier around it (InterfaceHeaders.WordSourcesOf).
-            (object descriptor, object? dataBox) = InterfaceHeaders.WordSourcesOf(value, typeof(TDst), m_face);
-
-            s_typeField!.SetValue(boxed, TypeFieldOf(descriptor));
-            s_dataField!.SetValue(boxed, s_fromBox!.Invoke(null, [dataBox]));
-        }
-        else
-        {
-            s_typeField!.SetValue(boxed, TypeFieldOf(null));
-            s_dataField!.SetValue(boxed, s_fromBox!.Invoke(null, [null]));
-        }
-
-        m_value = (TDst)boxed;
-        m_handedOut = m_value;
-        m_materialized = true;
     }
 
     private static bool IsNumber(Type type) => GoReflect.KindOf(type) is >= GoReflect.Int and <= GoReflect.Complex128;
@@ -616,14 +631,5 @@ internal sealed class InterfaceHeaderBox<TDst> : ж<TDst>, IHeaderCommit
     }
 
     // unsafe.Pointer is a box of its number (StringHeaderBox reads it the same way): nil is a null reference or number 0.
-    private static bool IsNilWord(object? word) => word is null || word is ж<uintptr> number && (number.IsNull || number.Value.Value == 0);
-
-    private PanicException Refusal(string reason)
-    {
-        m_materialized = false;
-        Release();
-
-        return new PanicException($"interface header not committed: a {typeof(TDst).Name} stored over a {GoReflect.GoTypeName(m_face)} names no interface value, because {reason}");
-    }
+    internal static bool IsNilWord(object? word) => word is null || word is ж<uintptr> number && (number.IsNull || number.Value.Value == 0);
 }
-

@@ -1469,6 +1469,10 @@ public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>,
         }
 
         p.Value.Assign(source);
+
+        // The two words of an interface, `*(*[2]unsafe.Pointer)(unsafe.Pointer(&i)) = words`, are committed to it (InterfaceWordsBox).
+        if (!typeof(T).IsValueType)
+            p.OnHeaderStore();
     }
 
     // array initializer from C# array

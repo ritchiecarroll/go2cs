@@ -162,6 +162,69 @@ internal static void sameKinds() {
     fmt.Printf("%#v %#v\n"u8, swapped((number)0D, @unsafe.Pointer.FromPinnedBox(Ꮡbits)), swapped((int64)0, @unsafe.Pointer.FromPinnedBox(Ꮡ(page, 1))));
 }
 
+internal static /*[2]*/ ж<array<@unsafe.Pointer>> words(ж<any> v) { return @unsafe.Pointer.ToArrayOf<@unsafe.Pointer>(@unsafe.Pointer.FromPinnedBox(v), 2); }
+
+internal static void set<T>(ж<T> p, T v) { assign(p, v); }
+
+internal static readonly ж<any> Ꮡn8 = new StaticBox<any>((int8)8);
+internal static ref any n8 => ref ((StaticBox<any>)Ꮡn8).ValueSlot;
+
+internal static void setWords(/*[2]*/ ж<array<@unsafe.Pointer>> p, /*[2]*/ array<@unsafe.Pointer> v) {
+    v = v.Clone();
+
+    p.Assign(v);
+}
+
+internal static void swap<T>(ж<T> a, ж<T> b) { builtin.swap(a, b); }
+
+// Hoisted @string literals (single allocation; Go keeps these in RODATA)
+private static readonly object twoˢ = (@string)"two"u8;
+
+internal static void bothWords() {
+    ref var n = ref heap<nint>(7, out var Ꮡn);
+    ref var x = ref heap<any>(out var Ꮡx);
+    x = (nint)1;
+    ref var y = ref heap<any>(out var Ꮡy);
+    y = twoˢ;
+    words(Ꮡx).Assign(words(Ꮡy).Value);
+    fmt.Println(x, y);
+
+    x = 1.5D;
+    swap(words(Ꮡx), words(Ꮡy));
+    fmt.Println(x, y);
+
+    y = Ꮡn;
+    set(words(Ꮡx), words(Ꮡy).Value);
+    fmt.Println(AreEqual(x, ((any)(Ꮡn))), x._<ж<nint>>().Value);
+
+    setWords(words(Ꮡx), words(Ꮡn8).Value);
+    fmt.Println(x);
+
+    y = default;
+    var (hx, hy) = (words(Ꮡx), words(Ꮡy));
+    hx.Assign(hy.Value);
+    fmt.Println(x, hx.Value[0] == nil, hx.Value[1] == nil);
+
+    var hxᴛ1 = hx;
+    var hyᴛ1 = hy;
+    (var hxᴛ2, var hyᴛ2) = (new array<@unsafe.Pointer>(unpackWords((number)3D), 2), hx.Value.Clone());
+    hxᴛ1.Assign(hxᴛ2);
+    hyᴛ1.Assign(hyᴛ2);
+    fmt.Println(x, y);
+
+    stringer s = ((number)4D);
+    var evalᴛ1 = unpackEFace(s);
+    var evalᴛ2 = unpackEFace(s);
+    (@unsafe.Pointer.ToArrayOf<@unsafe.Pointer>(@unsafe.Pointer.FromPinnedBox(Ꮡx), 2)).Assign(array<@unsafe.Pointer>([evalᴛ1.rtype, evalᴛ2.data]));
+    fmt.Println(x);
+}
+
+internal static slice<@unsafe.Pointer> unpackWords(any vʗp) {
+    ref var v = ref heap(vʗp, out var Ꮡv);
+
+    return words(Ꮡv).slice();
+}
+
 internal static void main() {
     var p = Ꮡ(new point(1, 2));
     var m = new map<@string, nint>{["a"] = 1};
@@ -198,6 +261,7 @@ internal static void main() {
     fmt.Println("message state", mm.state.atomicMessageInfo.name, evalᴛ5, evalᴛ6.name);
 
     sameKinds();
+    bothWords();
 }
 
 } // end main_package

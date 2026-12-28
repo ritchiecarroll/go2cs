@@ -231,6 +231,7 @@ var golibFriendNamespaceTypes = nameSet(
 	"ISliceBacking",
 	"IUnsizedArray",
 	"IUntypedSlotAccess",
+	"InterfaceCommit",
 	"KeptArrayDoorCensus",
 	"MainGoexitMarker",
 	"NativeBoxDereferenceCensus",

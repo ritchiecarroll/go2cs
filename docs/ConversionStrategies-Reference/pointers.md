@@ -2448,6 +2448,12 @@ itab whose `rtype` is the type word above. Its first field, Go's `*interfacetype
 type it holds, and a store of `data` alone keeps it (reflect2's `assertType`). The converter gives a store to either field
 the same `HeaderStore.Commit` (`isInterfaceHeaderStruct`). An itab declared with other fields is not served.
 
+**The two words as an array.** `w := (*[2]unsafe.Pointer)(unsafe.Pointer(&i))` is golib's `InterfaceWordsBox`. A whole store of
+the array is `w.Assign(v)`, and a generic one `assign(p, v)`: both end in `array`'s `Assign`, which tells the box, and the box commits
+the two words as a header struct's are committed (`InterfaceCommit`). A parameter of that type which is stored through, or is given to a
+function that stores through it, stays a box (`isViewedInterfaceWords`), since a `ref` alias would store into the copy. A store of one
+word, `w[1] = d`, is not committed, and the next access of the box refuses it by name.
+
 **An interface reached through a pointer value.** `(*iface)(ptr)` over a field's address, or a cast to a defined pointer type,
 `efacePtr(unsafe.Pointer(&v))`, is not `Reinterpret` but a number or pointer conversion. golib compiles the header view for
 the header types a compilation registers, as it does for slice headers: go2cs-gen registers each struct shaped as an
@@ -3889,7 +3895,10 @@ collision-named field.
     read from lives. A whole store in a parallel assignment goes to a temporary and is stored after the statement,
     through the pointer read before it;
   - a parameter or receiver the function stores through is declared as a pointer-typed local, and a receiver as a
-    box receiver, because a `ref` alias to the struct writes the box's copy and commits nothing;
+    box receiver, because a `ref` alias to the struct writes the box's copy and commits nothing. A func literal captures that
+    parameter as it is; only one that is also assigned another pointer is boxed at entry, so the literal and the function share it;
+  - a field that a `select` receives into, `case h.Len = <-ch:`, gets the value from a temporary in the case's body, since a property
+    is no `out` argument;
   - the pointer is always the box. A defined pointer type (`type P *sliceHeader`) is a struct around it, so the store
     casts it, `((ж<sliceHeader>)p).Len = n`; a field promoted through an embedded pointer names that pointer,
     `w.sliceHeader.Len = n`; and `(*pp).Len`, `pp` a `**sliceHeader`, stores through `*pp`. An unnamed struct of the
