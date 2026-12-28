@@ -2127,6 +2127,51 @@ Guarded by the behavioral rows `FieldNumberPlaces` and `FieldNumberSyscalls` (li
 readv, writev, sendmsg, recvmsg, futex, a moved number, a pinned one) and by GolibTests' `FieldPlacesTests`.
 <!-- 2026-12-27 (P6, issue 72). golib: FieldPlaces.cs, FieldHold.cs, ж.cs's NumberIsItsPlace. -->
 
+## A slice read as a slice of elements of another size is read, not stored
+
+fzf keeps a line's bytes, or its runes, in one `[]byte` field, and cuts either in place:
+
+<!-- source: src/tests/Behavioral/UnsafeSliceOfOtherSize/main.go:18-27 -->
+```go
+func lineOf(runes []rune) Line {
+	return Line{slice: *(*[]byte)(unsafe.Pointer(&runes))}
+}
+
+func (l *Line) optionalRunes() []rune {
+	if l.inBytes {
+		return nil
+	}
+	return *(*[]rune)(unsafe.Pointer(&l.slice))
+}
+```
+<!-- source: src/tests/Behavioral/UnsafeSliceOfOtherSize/main.cs.target:14-27 -->
+```csharp
+internal static Line lineOf(slice<rune> runesʗp) {
+    ref var runes = ref heap(runesʗp, out var Ꮡrunes);
+
+    return new Line(Δslice: ~Ꮡrunes.Reinterpret<slice<rune>, slice<byte>>());
+}
+
+internal static slice<rune> optionalRunes(this ж<Line> Ꮡl) {
+    ref var l = ref Ꮡl.DerefOrNull();
+
+    if (l.inBytes) {
+        return default;
+    }
+    return ~Ꮡl.ᏑΔslice.Reinterpret<slice<byte>, slice<rune>>();
+}
+```
+
+Go reads the three words of the slice variable as they are, so `len` and `cap` now count bytes. golib makes the slice over the same
+backing array (`SliceElementViewBox`). The CLR scales an access by the static element type and checks it against the array's own
+count, so an access stays inside the array while the array's real elements are no smaller than the ones read. golib checks that at
+each read, with the array's own type, so the way back to runes passes and a `[]byte` made with `make` does not.
+
+The conversion is a pointer to the variable, and golib serves only a read through it. `*(*[]byte)(p)` is `~p`, and an element,
+`(*(*[]byte)(p))[0]`, is `p.Value[0]`. Everything else, `*p` with `p` a variable or `*p = b`, is `p.ValueSlot`, which may be a store,
+and is refused by name: a `[]byte` stored in a `[]rune` variable would let the variable's own reads pass the array's end
+([Known issues](../KnownIssues.md#a-slice-read-as-elements-of-another-size-is-read-where-it-is-converted)). Guarded by the row `UnsafeSliceOfOtherSize` and GolibTests' `SliceElementViewTests`.
+
 ## A slice read as a slice of another element type shares its array
 
 Kubernetes' conversion-gen converts a slice by its header when the two element types have one layout:

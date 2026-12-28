@@ -1145,7 +1145,18 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
         if (value.IsNilPointer)
             throw RuntimeErrorPanic.NilPointerDereference();
 
+        // A slice variable read as a slice of elements of another size. The size test is a constant of the compiled code, so
+        // only the pointers to values as large as a slice ask.
+        if (MayBeSlice && value is SliceElementViewBox<T> elements)
+            return elements.Read();
+
         return value.ValueSlot;
+    }
+
+    private static bool MayBeSlice
+    {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        get => typeof(T).IsValueType && RuntimeHelpers.IsReferenceOrContainsReferences<T>() && Unsafe.SizeOf<T>() == Unsafe.SizeOf<slice<byte>>();
     }
 
     static T IPointer<T>.operator ~(IPointer<T> value)
@@ -1153,7 +1164,7 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
         if (value is INilPointer nilable ? nilable.IsNilPointer : value.IsNull)
             throw RuntimeErrorPanic.NilPointerDereference();
 
-        return value is ж<T> box ? box.ValueSlot : value.Value;
+        return value is ж<T> box ? ~box : value.Value;
     }
 
     // Go's == through an interface (builtin.AreEqual): this type's own operator, explicitly, so no member is added.

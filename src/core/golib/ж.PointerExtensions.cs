@@ -404,6 +404,11 @@ namespace go;
         if (typeof(TDst).IsValueType && HeaderValueBox<TDst>.IsTarget && HeaderValueBox<TDst>.TryMint(box, typeof(T)) is { } headerValue)
             return headerValue;
 
+        // A slice variable read as a slice of elements of another size, `*(*[]byte)(unsafe.Pointer(&runes))`. Not an alias: the
+        // same words count other elements, so what the variable may hold is not what the pointer may store (SliceElementViewBox).
+        if (typeof(TDst).IsValueType && SliceElementViewBox<TDst>.IsTarget && SliceElementViewBox<TDst>.TryMint(box) is { } elements)
+            return elements;
+
         // Not representable as an alias, so the derived pointer has to name the source's storage by
         // ADDRESS — which is only a pointer at all while that storage is held still. Pin it for the
         // derived box's lifetime where it can be pinned (see TryPinnedReinterpret, which also says why

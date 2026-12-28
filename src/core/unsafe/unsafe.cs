@@ -831,6 +831,10 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
         if (typeof(T).IsValueType && atOffsetZero && HeaderValueBox<T>.IsTarget && HeaderValueBox<T>.TryMint(source, SliceHeaderViews.PointeeOf(source!.GetType())) is { } headerValue)
             return headerValue;
 
+        // A pointer to a slice read as a pointer to a slice of elements of another size, `*(*[]rune)(p)` (SliceElementViewBox).
+        if (typeof(T).IsValueType && atOffsetZero && SliceElementViewBox<T>.IsTarget && SliceElementViewBox<T>.TryMint(source) is { } elements)
+            return elements;
+
         // A pointer to a []byte variable read as a pointer to a string, `*(*string)(p)`, as the direct conversion reads it
         // (SliceAsStringBox): the slice's data and length.
         if (typeof(T) == typeof(@string) && atOffsetZero && BytesVariable(source!) is { } bytes)
