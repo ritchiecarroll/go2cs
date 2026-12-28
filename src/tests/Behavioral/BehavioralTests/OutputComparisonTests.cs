@@ -4400,6 +4400,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckSyscallKeystonePulls() => CheckTarget("SyscallKeystonePulls");
 
     [TestMethod]
+    public void CheckSyncTypeFields() => CheckTarget("SyncTypeFields");
+
+    [TestMethod]
     public void CheckSystemCertVerify() => CheckTarget("SystemCertVerify");
 
     [TestMethod]

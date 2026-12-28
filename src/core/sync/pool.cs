@@ -27,8 +27,8 @@
 // cache; poolCleanup ages local → victim → dropped) and replacing only the three pieces that cannot
 // exist here:
 //
-//   - The [P]poolLocal block becomes a poolLocal[] held directly (poolState), so a shard is an object
-//     reference instead of an offset. The cache-line pad Go adds against false sharing has no managed
+//   - The [P]poolLocal block becomes a poolLocal[] in the object that Pool.local points to (poolState), so a
+//     shard is an object reference instead of an offset. The cache-line pad Go adds against false sharing has no managed
 //     expression — each shard is separately allocated — so it is gone.
 //   - The P pin becomes a THREAD-affine shard index (runtime_procPin in runtime_impl.cs). Threads
 //     outnumber shards, so two threads can share one shard, which a real pin rules out; this file
@@ -44,6 +44,7 @@
 //     victim and age one cycle early. Pool's contract permits exactly that.
 using System.Collections.Generic;
 using System.Threading;
+using @unsafe = go.unsafe_package;
 
 // Hand-owned native replacement of the converted pool.go output — the converter skips regenerating a
 // file that carries this marker, so a -stdlib reconvert preserves it (see
@@ -67,12 +68,17 @@ partial class sync_package {
 //
 // A Pool must not be copied after first use.
 [GoType] public partial struct Pool : IGoDeepEquatable {
-    // state materializes through the Pool's heap box on first Put/Get, so every access through the
-    // same boxed Pool shares it (never through a copy — Go forbids copying a Pool after first use).
-    // Go keeps this state in the Pool struct itself, as an unsafe.Pointer to the shard block plus its
-    // length; holding it in one object instead also gives the cleanup registry a reference identity,
-    // which a `ref Pool` receiver cannot supply.
-    internal poolState? state;
+    internal noCopy noCopy;
+
+    // Go's four fields. `local` is a poolState from the first Put/Get on (stateOf), and that object holds the shards of
+    // this cycle and of the previous one: it gives the cleanup registry a reference identity, which a `ref Pool`
+    // receiver cannot supply. The other three are what Go has there, brought up to date where a Put or Get allocates
+    // shards (pinSlow) or finds the victims empty (getSlow). Go's cleanup clears the four fields of every pool; here
+    // they keep their values from a collection until the pool's next use.
+    internal @unsafe.Pointer local; // local fixed-size per-P pool
+    internal uintptr localSize;     // size of the local array
+    internal @unsafe.Pointer victim; // local from previous cycle
+    internal uintptr victimSize;     // size of victims array
 
     // New optionally specifies a function to generate
     // a value when Get would otherwise return nil.
@@ -82,11 +88,11 @@ partial class sync_package {
     // reflect.DeepEqual compares Go's pointer to the shard block as an address, and a New that is set is a func,
     // which is deeply equal to nothing.
     bool IGoDeepEquatable.GoDeepEquals(object other) =>
-        other is Pool pool && ReferenceEquals(state, pool.state) && New is null && pool.New is null;
+        other is Pool pool && ReferenceEquals(local, pool.local) && New is null && pool.New is null;
 }
 
-// A Pool's mutable state; see Pool.state.
-internal sealed class poolState
+// A Pool's mutable state; see Pool.local. It is a pointer whose number is an address of its own, as the block's is in Go.
+internal sealed class poolState() : @unsafe.Pointer(@new<poolChain>())
 {
     // local is this cycle's shard array and victim is the previous cycle's. poolCleanup swaps them
     // without stopping the world, so both are read and written with Volatile.
@@ -211,6 +217,7 @@ private static List<poolState> oldPools = [];
     // Mark the victim cache as empty so future gets don't bother with it. Go zeroes victimSize;
     // dropping the array does the same and releases the shards with it.
     Volatile.Write(ref state.victim, null);
+    p.victimSize = 0;
     return default!;
 }
 
@@ -218,15 +225,13 @@ private static List<poolState> oldPools = [];
 
 // stateOf returns the Pool's state, creating it once on first use (race-safe).
 internal static poolState stateOf(ref Pool p) {
-    poolState? s = Volatile.Read(ref p.state);
-
-    if (s is not null) {
+    if (Volatile.Read(ref p.local) is poolState s) {
         return s;
     }
 
     var created = new poolState();
 
-    return Interlocked.CompareExchange(ref p.state, created, null) ?? created;
+    return (poolState?)Interlocked.CompareExchange(ref p.local, created, null!) ?? created;
 }
 
 } partial class syncᴛPool {
@@ -246,14 +251,14 @@ internal static poolState stateOf(ref Pool p) {
         return (locals[pid], pid);
     }
 
-    return pinSlow(state);
+    return pinSlow(ref p, state);
 }
 
 } partial class sync_package {
 
 // pinSlow allocates this cycle's shard array — Go's [P]poolLocal block — and enrolls the pool for
 // cleanup. allPoolsMu serializes it against both other pins and poolCleanup.
-internal static (poolLocal, nint) pinSlow(poolState state) {
+internal static (poolLocal, nint) pinSlow(ref Pool p, poolState state) {
     lock (allPoolsMu) {
         // Retry under the lock: another thread may have built the array, or poolCleanup may have
         // taken it away, since pin looked.
@@ -283,6 +288,10 @@ internal static (poolLocal, nint) pinSlow(poolState state) {
         }
 
         Volatile.Write(ref state.local, local);
+        poolLocal[]? victims = Volatile.Read(ref state.victim);
+        p.localSize = (uintptr)size;
+        p.victim = victims is null ? null! : new @unsafe.Pointer(victims[0].shared);
+        p.victimSize = (uintptr)(victims is null ? 0 : victims.Length);
         return (local[pid], pid);
     }
 }

@@ -80,6 +80,8 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Threading;
 using go.golib;
+using go.sync;
+using atomic = go.sync.atomic_package;
 using @unsafe = go.unsafe_package;
 
 // Hand-owned native replacement of the converted hashtriemap.go output — the converter skips
@@ -110,15 +112,19 @@ partial class sync_package {
 // It must not be copied after first use.
 [GoType] public partial struct HashTrieMap<K, V> : IGoDeepEquatable
 {
+    // Go's fields. The map lives behind `root`, as in Go: a by-value copy of a HashTrieMap shares one map, and
+    // `root` is nil until the first touch, when `init`/`initSlow` and every accessor seed it through storeOf.
+    // `inited`, `keyHash`, `valEqual` and `seed` are set then too, as Go's initSlow sets them; `initMu` is never taken.
+    internal atomic.Uint32 inited;
+    internal Mutex initMu;
+    internal atomic.Pointer<indirect<K, V>> root;
+    internal hashFunc? ΔkeyHash; // Go's keyHash; the property below is what a write to it goes through
+    internal equalFunc? valEqual;
+    internal uintptr seed;
+
     // reflect.DeepEqual: the first use of a map sets Go's keyHash, and two funcs are deeply equal only when both
     // are nil. So two maps are equal while neither has been used, and never after that, not even to a copy.
-    bool IGoDeepEquatable.GoDeepEquals(object other) => store is null && other is HashTrieMap<K, V> { store: null };
-
-    // The whole of the map's state, held behind a REFERENCE exactly as Go holds it behind the
-    // `root *indirect[K, V]` pointer: a by-value copy of a HashTrieMap shares one map. Null until
-    // the first touch, which is 1.24's zero-value contract — `init`/`initSlow` and every accessor
-    // seed it through storeOf.
-    internal mapStore<K, V> store;
+    bool IGoDeepEquatable.GoDeepEquals(object other) => ΔkeyHash is null && other is HashTrieMap<K, V> { ΔkeyHash: null };
 
     // THE HASH HOOK. Go carries `keyHash hashFunc` as a plain field and the package's own test
     // WRITES it: TestHashTrieMapBadHash — one of the suite's two top-level tests, and the parent of
@@ -136,7 +142,7 @@ partial class sync_package {
     //
     // ⚠ Only ONE of the hook's two inputs can be honored, and the other is passed as the NIL pointer
     // rather than as a plausible substitute. `seed` is genuine — a real per-map salt (see
-    // mapStore.seed) — but the unsafe.Pointer argument means "the key's bytes are AT this address",
+    // `seed`) — but the unsafe.Pointer argument means "the key's bytes are AT this address",
     // and a managed address names no value; that is this whole file's founding premise. A hook that
     // ignores the address — the only kind that can be honored, and the kind Go's test writes — gets
     // its exact answer. A hook that dereferences it faults loudly, which is the correct outcome under
@@ -146,16 +152,21 @@ partial class sync_package {
     // function of the seed alone, i.e. constant across keys — so honoring a hook and forcing total
     // collision are the same act here. Nothing is lost by that: no hook this implementation could
     // accept was ever able to distinguish two keys.
-    internal Func<@unsafe.Pointer, uintptr, uintptr> keyHash
+    internal hashFunc? keyHash
     {
-        get => storeOf(ref this).hashHook!;
-        set => installKeyHash(ref this, value);
+        get => ΔkeyHash;
+        set => installKeyHash(ref this, value!);
     }
+}
 
-    // The map's hash salt. Go draws it from runtime_rand at first touch and feeds it to keyHash as
-    // the second argument; here it serves the same one purpose and nothing else, since the store's
-    // own hashing goes through EqualityComparer<K>.Default and takes no salt of ours.
-    internal uintptr seed => storeOf(ref this).seed;
+// Go's types of the two functions a map holds.
+internal delegate uintptr hashFunc(@unsafe.Pointer _Δp0, uintptr _Δp1);
+internal delegate bool equalFunc(@unsafe.Pointer _Δp0, @unsafe.Pointer _Δp1);
+
+// The node `root` points to. Go's is the top of the trie; this one holds the store in its place.
+[GoType] internal partial struct indirect<K, V>
+{
+    internal mapStore<K, V> store;
 }
 
 // The map's backing store. Named as a type of its own so that the [GoType]-generated members of
@@ -192,28 +203,14 @@ internal sealed class mapStore<K, V> : ConcurrentDictionary<K, valueCell<V>>
     // drops the branch.
     internal valueCell<V>? nilKey;
 
-    // The salt Go's initSlow draws from runtime_rand — genuine here too, and per store. Its only
-    // consumer is an installed hash hook's second argument (see HashTrieMap.keyHash): the dictionary
-    // itself hashes through its comparer and never sees it.
-    internal readonly uintptr seed;
-
-    // The installed whitebox hash hook, or null in the normal case, where the store hashes through
-    // GoEqualityComparer.ForKeys. Held so HashTrieMap.keyHash can read back what was written, and
-    // so a store rebuilt for any other reason — Clear, or installKeyHash — can carry the hook across.
-    internal readonly Func<@unsafe.Pointer, uintptr, uintptr>? hashHook;
-
-    internal mapStore() : this(newSeed(), null) { }
-
     // A hooked store is built through hookedHash; an unhooked one takes `map`'s own key comparer. For a
     // concrete K that is null, i.e. ConcurrentDictionary's default, which keeps the fast path (the one
     // unique and net/netip actually run on) free of the seam entirely. The default was wrong for an
     // interface K: it compared the ADAPTER an interface value is held in, so a sync.Map entry stored under a
     // pointer was not found through an interface holding that pointer.
-    internal mapStore(uintptr seed, Func<@unsafe.Pointer, uintptr, uintptr>? hook)
+    internal mapStore(hashFunc? hook = null, uintptr seed = default)
         : base(hook is null ? GoEqualityComparer.ForKeys<K>() : new hookedHash<K>(hook, seed))
     {
-        this.seed = seed;
-        this.hashHook = hook;
     }
 }
 
@@ -224,10 +221,10 @@ internal sealed partial class hookedHash<K> : IEqualityComparer<K>
 {
     private static readonly IEqualityComparer<K> s_equality = GoEqualityComparer.ForKeys<K>() ?? EqualityComparer<K>.Default;
 
-    private readonly Func<@unsafe.Pointer, uintptr, uintptr> hook;
+    private readonly hashFunc hook;
     private readonly uintptr seed;
 
-    internal hookedHash(Func<@unsafe.Pointer, uintptr, uintptr> hook, uintptr seed)
+    internal hookedHash(hashFunc hook, uintptr seed)
     {
         this.hook = hook;
         this.seed = seed;
@@ -277,7 +274,7 @@ internal static void init<K, V>(this ж<HashTrieMap<K, V>> Ꮡht)
 {
     ref HashTrieMap<K, V> ht = ref Ꮡht.Value;
 
-    if (Volatile.Read(ref ht.store) is null)
+    if (Volatile.Read(ref atomicWord<indirect<K, V>>.v(ref ht.root)) is null)
     {
         Ꮡht.initSlow();
     }
@@ -523,16 +520,16 @@ public static void Range<K, V>(this ж<HashTrieMap<K, V>> Ꮡht, Func<K, V, bool
 // Clear deletes all the entries, resulting in an empty HashTrieMap.
 //
 // Go drops the ROOT on the floor and keeps keyHash and seed. The managed match is a FRESH mapStore
-// carrying the current seed and hook — not ConcurrentDictionary.Clear(), which would keep the store
+// behind the current hook and seed — not ConcurrentDictionary.Clear(), which would keep the store
 // (and so keep any entry a racing writer is mid-insert on) and would leave the nil key's slot
 // untouched. Publishing a new store retracts both in one reference write, which is exactly the
 // atomicity of Go's single root Store.
 public static void Clear<K, V>(this ж<HashTrieMap<K, V>> Ꮡht)
 {
     ref HashTrieMap<K, V> ht = ref Ꮡht.Value;
-    mapStore<K, V> current = storeOf(ref ht);
 
-    Volatile.Write(ref ht.store, new mapStore<K, V>(current.seed, current.hashHook));
+    _ = storeOf(ref ht);
+    setStore(ref ht, new mapStore<K, V>(ReferenceEquals(ht.ΔkeyHash, unhooked) ? null : ht.ΔkeyHash, ht.seed));
 }
 
 } partial class sync_package {
@@ -541,18 +538,51 @@ public static void Clear<K, V>(this ж<HashTrieMap<K, V>> Ꮡht)
 // init/initSlow: the zero HashTrieMap is documented empty and ready to use, the flag read is the
 // Volatile.Read below and the locked publish is the CompareExchange, and a loser of that race adopts
 // the winner's store rather than its own. Same idiom, and same reasoning, as sync.Mutex's gateOf.
+//
+// The winner then sets the fields Go's initSlow sets. Nothing here waits for them, so a racing reader can find the
+// map in use and one of them still zero; Go's reader waits on initMu, and no one but reflect and fmt can see it.
 internal static mapStore<K, V> storeOf<K, V>(ref HashTrieMap<K, V> ht)
 {
-    mapStore<K, V>? store = Volatile.Read(ref ht.store);
+    ж<indirect<K, V>>? root = Volatile.Read(ref atomicWord<indirect<K, V>>.v(ref ht.root));
 
-    if (store is not null) {
-        return store;
+    return root is not null ? root.Value.store : createStore(ref ht);
+}
+
+internal static mapStore<K, V> createStore<K, V>(ref HashTrieMap<K, V> ht)
+{
+    ж<indirect<K, V>> created = Ꮡ(new indirect<K, V>(store: new mapStore<K, V>()));
+
+    if (Interlocked.CompareExchange(ref atomicWord<indirect<K, V>>.v(ref ht.root), created, null!) is { } winner) {
+        return winner.Value.store;
     }
 
-    mapStore<K, V> created = new();
+    ht.seed = newSeed();
+    ht.valEqual = staticallyComparable<V>.applies ? noAddressEqual : null;
+    ht.ΔkeyHash = unhooked;
+    ht.inited.Store(1);
 
-    return Interlocked.CompareExchange(ref ht.store, created, null) ?? created;
+    return created.Value.store;
 }
+
+internal static void setStore<K, V>(ref HashTrieMap<K, V> ht, mapStore<K, V> store)
+{
+    Volatile.Write(ref atomicWord<indirect<K, V>>.v(ref ht.root), Ꮡ(new indirect<K, V>(store: store)));
+}
+
+// The word an atomic.Pointer holds. Its methods take the box of the field, which a `ref HashTrieMap` does not have.
+internal static class atomicWord<T>
+{
+    [System.Runtime.CompilerServices.UnsafeAccessor(System.Runtime.CompilerServices.UnsafeAccessorKind.Field, Name = "v")]
+    internal static extern ref ж<T> v(ref atomic.Pointer<T> pointer);
+}
+
+// What `keyHash` and `valEqual` hold in a map that is in use and has no hook. Go's take the address of a key and of two
+// values; the store never calls these (see the file header), and a call from anywhere else fails here, by name.
+internal static readonly hashFunc unhooked = static (_, _) =>
+    throw new System.NotSupportedException("internal/sync: HashTrieMap.keyHash takes a key's address, which go2cs does not have");
+
+private static readonly equalFunc noAddressEqual = static (_, _) =>
+    throw new System.NotSupportedException("internal/sync: HashTrieMap.valEqual takes the addresses of two values, which go2cs does not have");
 
 // The zero V, spelled once. `@new<V>().ValueSlot` is the corpus idiom for Go's `*new(V)`, but it
 // cannot be written inside Swap or CompareAndSwap, whose Go-named `@new` parameter takes that
@@ -586,10 +616,10 @@ private static uintptr newSeed()
 // the whole new one. It is NOT atomic with respect to the copy — an entry stored by another thread
 // mid-rebuild can be lost — and Go's field write is no better: both expect the hook to be installed
 // before the map is shared, which is what the test does.
-private static void installKeyHash<K, V>(ref HashTrieMap<K, V> ht, Func<@unsafe.Pointer, uintptr, uintptr> hook)
+internal static void installKeyHash<K, V>(ref HashTrieMap<K, V> ht, hashFunc hook)
 {
     mapStore<K, V> current = storeOf(ref ht);
-    mapStore<K, V> replacement = new(current.seed, hook);
+    mapStore<K, V> replacement = new(hook, ht.seed);
 
     replacement.nilKey = Volatile.Read(ref current.nilKey);
 
@@ -597,7 +627,8 @@ private static void installKeyHash<K, V>(ref HashTrieMap<K, V> ht, Func<@unsafe.
         replacement.TryAdd(pair.Key, pair.Value);
     }
 
-    Volatile.Write(ref ht.store, replacement);
+    ht.ΔkeyHash = hook;
+    setStore(ref ht, replacement);
 }
 
 // 1.24's FIRST panic, and the new one: V widened to `any`, so `mapType.Elem.Equal` — the thunk Go

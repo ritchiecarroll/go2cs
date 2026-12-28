@@ -7521,35 +7521,15 @@ Tracked in [#56](https://github.com/ritchiecarroll/go2cs/issues/56).
      declares such a variable as `default`, which runs no field initializer; the generator's constructors build the
      field. Behavioral row GenericStructEquality (blank.go) holds the constructed forms. -->
 
-## <a id="printing-a-sync-type-shows-other-fields-than-go"></a>Printing a `sync` type, or a struct that holds one, shows other fields than Go {#printing-a-sync-type-shows-other-fields-than-go}
+## <a id="reflect-gives-an-atomic-pointer-another-field-type"></a>`reflect` gives the field of an `atomic.Pointer` another type than Go {#reflect-gives-an-atomic-pointer-another-field-type}
 
-`fmt.Println` of a struct that holds a `sync.Mutex` prints another text than Go, with no error, and so do `%v`, `%+v` and
-`%#v` of the types below. `reflect` lists the same other fields. The types work as in Go; go2cs writes them by hand, and
-their unexported fields differ.
+`%#v` of an `atomic.Pointer[T]` names its field `(*T)(nil)`, where Go has `(unsafe.Pointer)(nil)`, and so do the types that
+hold one, `sync.Map` among them. `reflect` says that the field is a `*T`. `%v` and `%+v` print as in Go, and the type works as
+in Go.
 
-| Zero value | `%+v` in Go | `%+v` here |
-|---|---|---|
-| `sync.Mutex` | `{_:{} mu:{state:0 sema:0}}` | `{state:0 sema:0}` |
-| `sync.RWMutex` | `{w:{_:{} mu:{state:0 sema:0}} writerSem:0 …}` | `{w:{state:0 sema:0} writerSem:0 …}` |
-| `sync.Once` | `{_:{} done:{_:{} v:0} m:{_:{} mu:{state:0 sema:0}}}` | `{_:{} done:{_:{} v:0} m:{state:0 sema:0}}` |
-| `sync.Pool` | `{noCopy:{} local:<nil> localSize:0 victim:<nil> victimSize:0 New:<nil>}` | `{state:<nil> New:<nil>}` |
-| `sync.Map` | `{_:{} m:{inited:{_:{} v:0} …}}` | `{_:{} m:{store:<nil>}}` |
-
-`sync.Cond` and the types of `sync/atomic` print as in Go, except that `%#v` of an `atomic.Pointer[T]` names its field
-`(*T)(nil)`, where Go has `(unsafe.Pointer)(nil)`. `encoding/json` gives Go's answer for all of them.
-
-With go2cs 1.26.12.1 or earlier a `sync.WaitGroup` prints `{st:<nil>}`, and a used one an address, which can change from run
-to run. Later versions print it as Go does.
-
-**Workaround.** Print the fields you mean, or give your struct a `String` method.
-
-Tracked in [#65](https://github.com/ritchiecarroll/go2cs/issues/65).
-<!-- 2026-12-23 (C5; COORD asked for it), linux/amd64, 906f4ea721 beside go1.26.12, one program with 25 values: %v, %+v, %#v,
-     NumField with the field names, encoding/json and reflect's Size. The published 1.26.11.1 answers the same but for
-     RWMutex, which prints {st:<nil>} there. Size through reflect is 16 for Pool (Go 40) and 8 for Map
-     (48); unsafe.Sizeof is Go's. src/core/sync/mutex.cs and pool.cs and internal/sync/hashtriemap.cs are
-     hand-written; mutex.cs says at its struct that it is one level flatter. 2026-12-27 (R, issue 66): WaitGroup is Go's own
-     code and prints as Go's. -->
+**Workaround.** Print what `p.Load()` returns.
+<!-- 2026-12-28 (R, from the entry of issue 65, which its cure left this of): the field holds golib's pointer object, so that
+     the collector can see what it points to; a number would lose it. src/core/sync/atomic/type.cs, Pointer<T>.v. -->
 
 ## <a id="a-command-started-on-a-terminal-of-its-own-is-refused"></a>On Linux and macOS, a command started on a pseudo-terminal or as another user is refused {#a-command-started-on-a-terminal-of-its-own-is-refused}
 
@@ -7637,6 +7617,34 @@ These issues are fixed and affect only the releases each entry names.
      releases before 1.26.11.1". The named-context shift entry below is in 1.26.11.1 itself (its Limitations bullet is
      at nuget-1.26.11.1, line 236 of that tag's Limitations page) and cured on master, so the sentence now says what every entry here
      shares. -->
+
+## <a id="printing-a-sync-type-shows-other-fields-than-go"></a>With go2cs 1.26.12.2 or earlier, printing a `sync` type, or a struct that holds one, shows other fields than Go {#printing-a-sync-type-shows-other-fields-than-go}
+
+**Symptom.** `fmt.Println` of a struct that holds a `sync.Mutex` prints another text than Go, with no error, and so do `%v`,
+`%+v` and `%#v` of the types below. `reflect` lists the same other fields. The types work as in Go.
+
+| Zero value | `%+v` in Go | `%+v` with 1.26.12.2 |
+|---|---|---|
+| `sync.Mutex` | `{_:{} mu:{state:0 sema:0}}` | `{state:0 sema:0}` |
+| `sync.RWMutex` | `{w:{_:{} mu:{state:0 sema:0}} writerSem:0 …}` | `{w:{state:0 sema:0} writerSem:0 …}` |
+| `sync.Once` | `{_:{} done:{_:{} v:0} m:{_:{} mu:{state:0 sema:0}}}` | `{_:{} done:{_:{} v:0} m:{state:0 sema:0}}` |
+| `sync.WaitGroup` | `{noCopy:{} state:{_:{} _:{} v:0} sema:0}` | `{st:<nil>}`, and a used one an address |
+| `sync.Pool` | `{noCopy:{} local:<nil> localSize:0 victim:<nil> victimSize:0 New:<nil>}` | `{state:<nil> New:<nil>}` |
+| `sync.Map` | `{_:{} m:{inited:{_:{} v:0} …}}` | `{_:{} m:{store:<nil>}}` |
+
+`encoding/json` gives Go's answer for all of them.
+
+**Fix.** Fixed in the release after 1.26.12.2: each of these types has Go's fields. No conversion is needed; build against the
+new packages.
+
+**Workaround on 1.26.12.2.** Print the fields you mean, or give your struct a `String` method.
+<!-- 2026-12-23 (C5; COORD asked for it), linux/amd64, 906f4ea721 beside go1.26.12, one program with 25 values: %v, %+v, %#v,
+     NumField with the field names, encoding/json and reflect's Size. The published 1.26.11.1 answers the same but for
+     RWMutex, which prints {st:<nil>} there. Size through reflect is 16 for Pool (Go 40) and 8 for Map
+     (48); unsafe.Sizeof is Go's. src/core/sync/mutex.cs and pool.cs and internal/sync/hashtriemap.cs are
+     hand-written; mutex.cs says at its struct that it is one level flatter. 2026-12-27 (R, issue 66): WaitGroup is Go's own
+     code and prints as Go's. Cured 2026-12-28 (R, issue 65): the three files keep their hand-written code and take Go's
+     fields. Row SyncTypeFields. -->
 
 ## <a id="a-copy-of-a-used-waitgroup-shares-its-count"></a>With go2cs 1.26.12.1 or earlier, a copy of a used `sync.WaitGroup` shares its count {#a-copy-of-a-used-waitgroup-shares-its-count}
 
