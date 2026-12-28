@@ -6,6 +6,13 @@ the rough spots real code hits today, see [Limitations](Limitations.md).
 Each entry describes go2cs 1.26.12.2, the current release. Where an earlier release differs, the entry says so.
 Issues fixed in 1.26.12.2 that remain only in earlier releases are at the end of the page, under
 [Issues in older versions](#issues-in-older-versions).
+
+**To find your case,** search this page for the number or the words of your error, such as `CS0246` or `no implementation reached`.
+Three that you may meet first:
+
+- [`error NU1107`](#a-nugetgo-package-built-on-126103-beside-the-go-126111-packages-fails-at-restore) in a program that built before.
+- [`fzf`](#fzf-stops-at-every-start-or-at-a-name-outside-ascii), or another program with assembly, stops at every start.
+- [`Insufficient memory`](#in-a-container-a-native-aot-publish-can-end-with-insufficient-memory) after many minutes of a native publish.
 <!-- 2026-12-11 (P4, VALUE-ADAPTER-IFACE-SOURCE-CLOSED-GENERIC): the sentence read "Issues fixed in 1.26.11.2 that
      remain only in earlier releases". The generic-source adapter entry is fixed on master after 1.26.11.2 and moves to
      the end by COORD 20261211T032235Z, so the sentence now says what every entry there shares.
@@ -2187,33 +2194,40 @@ program needs much memory too. Measured on `linux-x64` with 4 cores:
 | `direnv` 2.38.2 | at least 14.8 GB | 17 min | 523 MB |
 | A program over `modernc.org/sqlite` | 14.6 GB | 23 min | 528 MB |
 
-**Workaround.** Publish without `-p:PublishAot=true`: `dotnet publish -r linux-x64` took about a minute for direnv.
-`gron -h` then starts in 0.8 seconds, and as a native executable in 0.5.
+**Workaround.** Three ways, the simplest first.
 
-For a native executable, let .NET use 90 percent of the container's memory, and compact what it uses:
+**1. Publish without `-p:PublishAot=true`:**
+
+```shell
+dotnet publish -r linux-x64
+```
+
+That took about a minute for direnv. `gron -h` then starts in 0.8 seconds, and as a native executable in 0.5.
+
+**2. Let the compiler use more of the container's memory,** 90 percent in place of 75. gron builds this way in the same container,
+in 16 minutes and with 12.5 GB:
 
 ```shell
 export DOTNET_GCHeapHardLimitPercent=5A DOTNET_GCConserveMemory=9
 dotnet publish -r linux-x64 -p:PublishAot=true
 ```
 
-With these two settings gron builds in the same container, without swap, in 16 minutes and with 12.5 GB. `5A` is 90 in hexadecimal, as .NET
-expects it. With 85 percent it still stopped. On another machine, a container of 16 GB, 85 percent was enough.
+`5A` is 90 in hexadecimal, as .NET expects it. 85 percent was too little for gron here. In a container of 16 GB on
+another machine it was enough.
 
-direnv needs more, and still stopped. Add memory or swap (6 GB here), and raise the limit further:
+**3. Give the container more memory, or swap,** if the second way stops too. With 6 GB of swap, direnv built:
 
 ```shell
 DOTNET_GCHeapHardLimit=500000000 dotnet publish -r linux-x64 -p:PublishAot=true
 ```
 
-This number is hexadecimal too, and is written without `0x`, or the compiler ignores it: `500000000` is 21 GB. Where the
-memory is missing, the system kills the compiler instead, as it did for direnv without the swap.
+`500000000` is 21 GB, in hexadecimal and without `0x`, since the compiler ignores a value with it. Without the swap, the system
+killed the compiler here.
 
-A single compiler thread (`-p:IlcSingleThreaded=true`) saved almost nothing and took twice as long.
-
-On a machine without such a limit .NET can use all of the memory; how these programs fare there with 16 GB was not tried. The same
-words can also mean that the program's symbol table is too large
-([how to recognize it](Tuning.md#native-aot-method-body-folding)). The output does not say which, so raise the limit first.
+A single compiler thread (`-p:IlcSingleThreaded=true`) is no help: it saved almost nothing and took twice as long. The same message can
+also mean that the program's symbol table is too large ([how to recognize it](Tuning.md#native-aot-method-body-folding)). The
+output does not say which, so try the second way first. On a machine that is no container .NET has no such limit; how these
+programs fare there with 16 GB was not tried.
 
 Tracked in [#164](https://github.com/ritchiecarroll/go2cs/issues/164).
 <!-- 2026-12-28 (C5; COORD's order, J513). Packages and tool 1.26.12.2 from nuget.org, SDK 10.0.405, ILCompiler 10.0.16, a control group
