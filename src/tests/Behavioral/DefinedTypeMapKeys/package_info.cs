@@ -37,8 +37,8 @@ using static go.main_package;
 
 // <InterfaceImplementations>
 [assembly: GoImplement<error, failing>]
-[assembly: GoImplement<go.os.user_package.UnknownUserError, error>]
-[assembly: GoImplement<go.os.user_package.UnknownUserError, failing>]
+[assembly: GoImplement<failing, error>]
+[assembly: GoImplement<go.compress.flate_package.InternalError, failing>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -94,8 +94,8 @@ public static partial class main_package
     // item of the project guarantees.
 
     // <ImportInitializers>
+    [GoInit] internal static void initᴛᴛimportꓸcompressꓸflate() => builtin.initPackage(typeof(compress.flate_package));
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
     [GoInit] internal static void initᴛᴛimportꓸmath() => builtin.initPackage(typeof(math_package));
-    [GoInit] internal static void initᴛᴛimportꓸosꓸuser() => builtin.initPackage(typeof(os.user_package));
     // </ImportInitializers>
 }

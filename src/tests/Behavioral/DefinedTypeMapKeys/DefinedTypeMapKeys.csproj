@@ -186,9 +186,9 @@
   <ItemGroup>
     <ProjectReference Include="$(go2csPath)core/golib/golib.csproj" />
 
+    <ProjectReference Include="$(go2csPath)core/compress/flate/compress.flate.csproj" />
     <ProjectReference Include="$(go2csPath)core/fmt/fmt.csproj" />
     <ProjectReference Include="$(go2csPath)core/math/math.csproj" />
-    <ProjectReference Include="$(go2csPath)core/os/user/os.user.csproj" />
   </ItemGroup>
 
   <ItemGroup>

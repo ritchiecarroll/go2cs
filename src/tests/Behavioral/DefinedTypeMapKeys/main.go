@@ -1,9 +1,9 @@
 package main
 
 import (
+	"compress/flate"
 	"fmt"
 	"math"
-	"os/user"
 )
 
 type Name string
@@ -109,17 +109,17 @@ type failing interface{ Error() string }
 
 // One key, whichever interface its value came through, for a defined string of another package.
 func throughInterfaces() {
-	var narrow failing = user.UnknownUserError("x")
-	var err error = user.UnknownUserError("x")
-	m := map[any]int{user.UnknownUserError("x"): 1}
+	var narrow failing = flate.InternalError("x")
+	var err error = narrow
+	m := map[any]int{flate.InternalError("x"): 1}
 	m[narrow]++
 	m[err]++
 	n := map[failing]int{narrow: 1}
 	n[err]++
-	fmt.Println(len(m), m[any(narrow)], m[user.UnknownUserError("x")], m["x"], len(n), n[user.UnknownUserError("x")])
+	fmt.Println(len(m), m[any(narrow)], m[flate.InternalError("x")], m["x"], len(n), n[flate.InternalError("x")])
 	type held struct{ v any }
 	h := map[held]int{{narrow}: 1}
-	fmt.Println(h[held{err}], h[held{user.UnknownUserError("x")}], h[held{user.UnknownUserError("y")}])
+	fmt.Println(h[held{err}], h[held{flate.InternalError("x")}], h[held{flate.InternalError("y")}])
 }
 
 func main() {
