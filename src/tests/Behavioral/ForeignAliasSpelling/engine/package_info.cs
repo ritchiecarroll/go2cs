@@ -107,7 +107,7 @@ public static partial class engine_package
 partial class engineᴛEngine {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void SetTemplate(this ref Engine e, ж<template.Template> Ꮡt) => engine_package.SetTemplate⁔(ref e, Ꮡt);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void SetFuncMap(this ref Engine e, templateꓸFuncMap m) => engine_package.SetFuncMap⁔(ref e, m);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Render(this ref Engine e, @string name, @string arg) => engine_package.Render⁔(ref e, name, arg);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static @string Render(this ref Engine e, @string name, @string arg) => engine_package.Render⁔(ref e, name, arg);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Len(this ref Engine e) => engine_package.Len⁔(ref e);
 }
 // </MethodForwarders>

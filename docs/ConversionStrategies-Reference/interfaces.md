@@ -85,7 +85,7 @@ internal static Driver Driver⁔(/*this*/ counting recvᴛ) => recvᴛ.Connector
 ```csharp
 partial class mainᴛcounting {
     [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static Driver Driver(this counting recvᴛ) => main_package.Driver⁔(recvᴛ);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string Name(this ref counting c) => main_package.Name⁔(ref c);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static @string Name(this ref counting c) => main_package.Name⁔(ref c);
 }
 ```
 

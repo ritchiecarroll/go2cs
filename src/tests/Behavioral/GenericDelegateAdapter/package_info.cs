@@ -135,12 +135,12 @@ public static partial class main_package
 // the body's frame as the Go method.
 // <MethodForwarders>
 partial class mainᴛanyFieldC {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static Field Any<T>(this anyFieldC<T> f, @string key, any val) => main_package.Any⁔<T>(f, key, val);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static Field Any<T>(this anyFieldC<T> f, @string key, any val) => main_package.Any⁔<T>(f, key, val);
 }
 partial class mainᴛordFieldC {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static Field Any<T>(this ordFieldC<T> f, @string key, any val) where T : /* cmp.Ordered */ IAdditionOperators<T, T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new() => main_package.Any⁔<T>(f, key, val);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static Field Any<T>(this ordFieldC<T> f, @string key, any val) where T : /* cmp.Ordered */ IAdditionOperators<T, T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new() => main_package.Any⁔<T>(f, key, val);
 }
 partial class mainᴛstringerFieldC {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static Field Any<T>(this stringerFieldC<T> f, @string key, any val) where T : stringer => main_package.Any⁔<T>(f, key, val);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static Field Any<T>(this stringerFieldC<T> f, @string key, any val) where T : stringer => main_package.Any⁔<T>(f, key, val);
 }
 // </MethodForwarders>

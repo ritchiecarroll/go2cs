@@ -113,6 +113,6 @@ partial class hueᴛShade {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (uint32, uint32) Shade(this Shade s) => hue_package.Shade⁔(s);
 }
 partial class hueᴛTinter {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (uint32, uint32) Shade(this Tinter f) => hue_package.Shade⁔(f);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static (uint32, uint32) Shade(this Tinter f) => hue_package.Shade⁔(f);
 }
 // </MethodForwarders>

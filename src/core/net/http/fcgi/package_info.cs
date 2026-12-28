@@ -162,7 +162,7 @@ partial class fcgiᴛbufWriter {
 }
 partial class fcgiᴛchild {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void serve(this ж<child> Ꮡc) => fcgi_package.serve⁔(Ꮡc);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error handleRecord(this ж<child> Ꮡc, ж<Δrecord> Ꮡrec) => fcgi_package.handleRecord⁔(Ꮡc, Ꮡrec);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static error handleRecord(this ж<child> Ꮡc, ж<Δrecord> Ꮡrec) => fcgi_package.handleRecord⁔(Ꮡc, Ꮡrec);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void serveRequest(this ж<child> Ꮡc, ж<request> Ꮡreq, io.ReadCloser body) => fcgi_package.serveRequest⁔(Ꮡc, Ꮡreq, body);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void cleanUp(this ref child c) => fcgi_package.cleanUp⁔(ref c);
 }

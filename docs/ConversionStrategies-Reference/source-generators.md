@@ -448,10 +448,24 @@ binds whatever the file's usings are. When the compilation can see golib's publi
 `System.Security.DynamicSecurityMethodAttribute` (every converted project can), the same attribute list also
 carries `global::System.Security.DynamicSecurityMethod`:
 `[global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.NoInlining), global::System.Security.DynamicSecurityMethod]`.
-For that attribute the C# compiler sets `RequireSecObject`, and the CLR then never tail-calls into the method, so
+For that attribute the C# compiler sets `RequireSecObject`, and the CLR then neither tail-calls into the method nor inlines a function that calls it, so
 `runtime.Caller` sees the caller's frame as well as the method's own (`NoInliningPartials.CallerFrameMarkAvailable`,
 `CallerFrameAttribute`). A default parameter value would have to move to the declaring part
 (CS1066 on the implementing one); the converter writes none on a carrier.
+
+**What stands between the caller and a marked method takes the marks on.** The CLR asks the method it sees called. A Go
+method is called through its one-line forwarder in `package_info.cs`, so the converter writes a marked method's forwarder with both marks:
+
+<!-- source: src/core/log/package_info.cs:126 -->
+```csharp
+[MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static void Println(this ж<Logger> Ꮡl, params ꓸꓸꓸany vʗp) => log_package.Println⁔(Ꮡl, vʗp);
+```
+
+Any other method's forwarder keeps `AggressiveInlining` and no second mark. go2cs-gen does the same for what it mints in front of a marked method: the `ж<T>`
+overload, the forwarder of a method promoted from an embedded field, and the interceptor of a call with string literals. It knows the method by `NoInlining`, since
+no Roslyn symbol shows the flag of the other mark. Without this, `log.Lshortfile` named the line that called the function that logs, once .NET
+had optimized the program ([issue 232](https://github.com/ritchiecarroll/go2cs/issues/232)). Guards: `TestTheForwarderOfACallerReportingMethodIsMarked`; GenTests'
+`…IsMarked` tests; GolibTests' `MarkedCalleeKeepsItsCallerFromBeingInlined`.
 
 **Readers of the mark.** `RecvGenerator` makes a pointer-receiver method's `ж<T>` overload no-inline when
 the method is, and `StrGenerator` does the same for an `sstring` twin's `@string` forwarder

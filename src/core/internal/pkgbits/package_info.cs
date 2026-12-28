@@ -191,7 +191,7 @@ partial class pkgbitsᴛDecoder {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static uint64 rawUvarint(this ж<Decoder> Ꮡr) => pkgbits_package.rawUvarint⁔(Ꮡr);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static int64 rawVarint(this ж<Decoder> Ꮡr) => pkgbits_package.rawVarint⁔(Ꮡr);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static RelElemIdx rawReloc(this ref Decoder r, SectionKind k, nint idx) => pkgbits_package.rawReloc⁔(ref r, k, idx);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Sync(this ж<Decoder> Ꮡr, SyncMarker mWant) => pkgbits_package.Sync⁔(Ꮡr, mWant);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static void Sync(this ж<Decoder> Ꮡr, SyncMarker mWant) => pkgbits_package.Sync⁔(Ꮡr, mWant);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static bool Bool(this ж<Decoder> Ꮡr) => pkgbits_package.Bool⁔(Ꮡr);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static int64 Int64(this ж<Decoder> Ꮡr) => pkgbits_package.Int64⁔(Ꮡr);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static uint64 Uint64(this ж<Decoder> Ꮡr) => pkgbits_package.Uint64⁔(Ꮡr);
@@ -214,7 +214,7 @@ partial class pkgbitsᴛEncoder {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void rawUvarint(this ref Encoder w, uint64 x) => pkgbits_package.rawUvarint⁔(ref w, x);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void rawVarint(this ref Encoder w, int64 x) => pkgbits_package.rawVarint⁔(ref w, x);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static nint rawReloc(this ref Encoder w, SectionKind k, RelElemIdx idx) => pkgbits_package.rawReloc⁔(ref w, k, idx);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Sync(this ref Encoder w, SyncMarker m) => pkgbits_package.Sync⁔(ref w, m);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static void Sync(this ref Encoder w, SyncMarker m) => pkgbits_package.Sync⁔(ref w, m);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static bool Bool(this ref Encoder w, bool b) => pkgbits_package.Bool⁔(ref w, b);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Int64(this ref Encoder w, int64 x) => pkgbits_package.Int64⁔(ref w, x);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Uint64(this ref Encoder w, uint64 x) => pkgbits_package.Uint64⁔(ref w, x);

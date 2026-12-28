@@ -134,13 +134,13 @@ public static partial class lib_package
 // the body's frame as the Go method.
 // <MethodForwarders>
 partial class libᴛHandlerFunc {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Serve(this HandlerFunc h, nint v) => lib_package.Serve⁔(h, v);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static nint Serve(this HandlerFunc h, nint v) => lib_package.Serve⁔(h, v);
 }
 partial class libᴛMapFunc {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static T Map<T>(this MapFunc<T> f, T v) => lib_package.Map⁔<T>(f, v);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static T Map<T>(this MapFunc<T> f, T v) => lib_package.Map⁔<T>(f, v);
 }
 partial class libᴛNamed {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Label<T, TΔStringer>(this Named<T, TΔStringer> n) where TΔStringer : struct, fmtꓸStringerΔshape<T> => lib_package.Label⁔<T, TΔStringer>(n);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static @string Label<T, TΔStringer>(this Named<T, TΔStringer> n) where TΔStringer : struct, fmtꓸStringerΔshape<T> => lib_package.Label⁔<T, TΔStringer>(n);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Put<T, TΔStringer>(this ref Named<T, TΔStringer> n, T v) where TΔStringer : struct, fmtꓸStringerΔshape<T> => lib_package.Put⁔<T, TΔStringer>(ref n, v);
 }
 // </MethodForwarders>

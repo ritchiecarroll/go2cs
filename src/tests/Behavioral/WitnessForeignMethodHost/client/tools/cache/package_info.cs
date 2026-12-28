@@ -132,18 +132,18 @@ public static partial class cache_package
 // the body's frame as the Go method.
 // <MethodForwarders>
 partial class cacheᴛDeletedObject {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string GetName<T, TΔObject>(this DeletedObject<T, TΔObject> d) where TΔObject : struct, ObjectΔshape<T> => cache_package.GetName⁔<T, TΔObject>(d);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string GetKey<T, TΔObject>(this DeletedObject<T, TΔObject> d) where TΔObject : struct, ObjectΔshape<T> => cache_package.GetKey⁔<T, TΔObject>(d);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static @string GetName<T, TΔObject>(this DeletedObject<T, TΔObject> d) where TΔObject : struct, ObjectΔshape<T> => cache_package.GetName⁔<T, TΔObject>(d);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static @string GetKey<T, TΔObject>(this DeletedObject<T, TΔObject> d) where TΔObject : struct, ObjectΔshape<T> => cache_package.GetKey⁔<T, TΔObject>(d);
 }
 partial class cacheᴛTypedResourceEventHandlerFuncs {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void OnAdd<T, TΔObject>(this TypedResourceEventHandlerFuncs<T, TΔObject> r, T obj) where TΔObject : struct, ObjectΔshape<T> => cache_package.OnAdd⁔<T, TΔObject>(r, obj);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void OnDelete<T, TΔObject>(this TypedResourceEventHandlerFuncs<T, TΔObject> r, DeletedObject<T, TΔObject> obj) where TΔObject : struct, ObjectΔshape<T> => cache_package.OnDelete⁔<T, TΔObject>(r, obj);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static void OnAdd<T, TΔObject>(this TypedResourceEventHandlerFuncs<T, TΔObject> r, T obj) where TΔObject : struct, ObjectΔshape<T> => cache_package.OnAdd⁔<T, TΔObject>(r, obj);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static void OnDelete<T, TΔObject>(this TypedResourceEventHandlerFuncs<T, TΔObject> r, DeletedObject<T, TΔObject> obj) where TΔObject : struct, ObjectΔshape<T> => cache_package.OnDelete⁔<T, TΔObject>(r, obj);
 }
 partial class cacheᴛtombstone {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string GetName(this ref tombstone t) => cache_package.GetName⁔(ref t);
 }
 partial class cacheᴛtypedResourceEventHandler {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void OnAdd<T, TΔObject>(this ref typedResourceEventHandler<T, TΔObject> h, any obj) where TΔObject : struct, ObjectΔshape<T> => cache_package.OnAdd⁔<T, TΔObject>(ref h, obj);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void OnDelete<T, TΔObject>(this ref typedResourceEventHandler<T, TΔObject> h, any obj) where TΔObject : struct, ObjectΔshape<T> => cache_package.OnDelete⁔<T, TΔObject>(ref h, obj);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static void OnAdd<T, TΔObject>(this ref typedResourceEventHandler<T, TΔObject> h, any obj) where TΔObject : struct, ObjectΔshape<T> => cache_package.OnAdd⁔<T, TΔObject>(ref h, obj);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static void OnDelete<T, TΔObject>(this ref typedResourceEventHandler<T, TΔObject> h, any obj) where TΔObject : struct, ObjectΔshape<T> => cache_package.OnDelete⁔<T, TΔObject>(ref h, obj);
 }
 // </MethodForwarders>

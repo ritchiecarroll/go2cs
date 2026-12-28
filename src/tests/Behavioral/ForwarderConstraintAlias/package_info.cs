@@ -128,11 +128,11 @@ public static partial class main_package
 // the body's frame as the Go method.
 // <MethodForwarders>
 partial class mainᴛbox {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string Show<T>(this box<T> b) where T : fmt.Stringer => main_package.Show⁔<T>(b);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static @string Show<T>(this box<T> b) where T : fmt.Stringer => main_package.Show⁔<T>(b);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void Reset<T>(this ref box<T> b, T v) where T : fmt.Stringer => main_package.Reset⁔<T>(ref b, v);
 }
 partial class mainᴛjoiner {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string Build<T>(this joiner<T> j) where T : joiner_T => main_package.Build⁔<T>(j);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static @string Build<T>(this joiner<T> j) where T : joiner_T => main_package.Build⁔<T>(j);
 }
 partial class mainᴛkeyed {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static bool Same<T>(this keyed<T> k, T o) where T : keyed_T => main_package.Same⁔<T>(k, o);

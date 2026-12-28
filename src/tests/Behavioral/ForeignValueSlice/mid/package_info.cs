@@ -134,6 +134,6 @@ partial class midᴛLevel {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string String(this Level l) => mid_package.String⁔(l);
 }
 partial class midᴛName {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string String(this Name n) => mid_package.String⁔(n);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static @string String(this Name n) => mid_package.String⁔(n);
 }
 // </MethodForwarders>

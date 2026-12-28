@@ -1752,7 +1752,7 @@ func (v *Visitor) emitPromotedInterfaceForwarders(target *strings.Builder, mark 
 
 		if holder != "" {
 			v.writeStringLn(target, "internal static %s %s%s(/*this*/ %s%s)%s => recvᴛ.%s.%s(%s);", resultType, suffixBodyName(methodName), typeParams, receiverParameter, params, constraints, fwd.embedName, methodName, args)
-			v.recordForwarderAttributed(receiver.Obj().Pos(), holder, access, false, resultType, methodName, fwd.method.Name(), typeParams, "this "+receiverParameter+params, constraints, fwd.method.Type().(*types.Signature), receiver.TypeParams(), fwd.promotedFrom)
+			v.recordForwarderAttributed(receiver.Obj().Pos(), holder, access, false, resultType, methodName, fwd.method.Name(), typeParams, "this "+receiverParameter+params, constraints, fwd.method.Type().(*types.Signature), receiver.TypeParams(), fwd.promotedFrom, false)
 		} else {
 			v.writeStringLn(target, "%s%s%s static %s %s%s(this %s%s)%s => recvᴛ.%s.%s(%s);", fwd.promotedFrom, goNameAttr(fwd.method.Name(), methodName), access, resultType, methodName, typeParams, receiverParameter, params, constraints, fwd.embedName, methodName, args)
 		}

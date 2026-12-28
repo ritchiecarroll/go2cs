@@ -109,7 +109,7 @@ partial class midᴛMB {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Own(this MB m) => mid_package.Own⁔(m);
 }
 partial class midᴛMF {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Call(this MF m) => mid_package.Call⁔(m);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static @string Call(this MF m) => mid_package.Call⁔(m);
 }
 partial class midᴛMS {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Add(this ref MS m, nint n) => mid_package.Add⁔(ref m, n);

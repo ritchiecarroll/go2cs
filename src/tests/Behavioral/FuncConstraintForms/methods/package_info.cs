@@ -129,14 +129,14 @@ public static partial class methods_package
 // <MethodForwarders>
 partial class methodsᴛA {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Name(this A a) => methods_package.Name⁔(a);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (nint, error) Twice(this A a, nint n) => methods_package.Twice⁔(a, n);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static (nint, error) Twice(this A a, nint n) => methods_package.Twice⁔(a, n);
 }
 partial class methodsᴛB {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Name(this B b) => methods_package.Name⁔(b);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (nint, error) Twice(this B b, nint n) => methods_package.Twice⁔(b, n);
 }
 partial class methodsᴛHolder {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Do<F, FΔMeth>(this Holder<F, FΔMeth> h) where F : /* interface{~func(int) int} */ global::System.Delegate where FΔMeth : struct, MethΔshape<F> => methods_package.Do⁔<F, FΔMeth>(h);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static @string Do<F, FΔMeth>(this Holder<F, FΔMeth> h) where F : /* interface{~func(int) int} */ global::System.Delegate where FΔMeth : struct, MethΔshape<F> => methods_package.Do⁔<F, FΔMeth>(h);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Set<F, FΔMeth>(this ref Holder<F, FΔMeth> h, Func<nint, nint> f) where F : /* interface{~func(int) int} */ global::System.Delegate where FΔMeth : struct, MethΔshape<F> => methods_package.Set⁔<F, FΔMeth>(ref h, f);
 }
 // </MethodForwarders>
