@@ -31,6 +31,8 @@ internal static void main() {
 
     nilPointers();
     nilPointerHolders();
+    switchLabels();
+    typeParameters();
 }
 
 internal static @string lookup(any key, ж<node> want) {

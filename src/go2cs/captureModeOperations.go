@@ -12,6 +12,7 @@ import (
 	"go/ast"
 	"go/token"
 	"go/types"
+	"slices"
 
 	"golang.org/x/tools/go/packages"
 )
@@ -1304,8 +1305,8 @@ func bodyPassesReceiverAsPointerArg(body *ast.BlockStmt, recvName string, info *
 }
 
 // bodyUsesReceiverAsPointerValue reports whether the body uses the receiver itself as a bare
-// pointer value: on the RHS of an assignment (`recvField = recvName`, `x := recvName`), or as an
-// operand of a pointer ==/!= comparison (`p != recvName`). Such a method needs the real receiver
+// pointer value: on the RHS of an assignment (`recvField = recvName`, `x := recvName`), as an
+// operand of a pointer ==/!= comparison (`p != recvName`), or as the tag or a label of a switch. Such a method needs the real receiver
 // box (the pointer is copied/stored/compared), which the direct-ж receiver supplies as `Ꮡrecv` —
 // without it a value-ref receiver (`this ref T recv`) has no pointer to hand out, and `recv`
 // (a T value) cannot be assigned to a *T field or compared with a ж<T>. The selector-`X` position
@@ -1360,6 +1361,23 @@ func bodyUsesReceiverAsPointerValue(body *ast.BlockStmt, recvName string, info *
 				}
 
 				if isReceiver(n.Y) {
+					found = true
+					return false
+				}
+			}
+		case *ast.SwitchStmt:
+			// The tag of a switch, or a label compared with one (`switch o { case r: }`): the same comparison as `o == r`.
+			if n.Tag == nil {
+				break
+			}
+
+			if isReceiver(ast.Unparen(n.Tag)) {
+				found = true
+				return false
+			}
+
+			for _, clause := range n.Body.List {
+				if slices.ContainsFunc(clause.(*ast.CaseClause).List, func(label ast.Expr) bool { return isReceiver(ast.Unparen(label)) }) {
 					found = true
 					return false
 				}

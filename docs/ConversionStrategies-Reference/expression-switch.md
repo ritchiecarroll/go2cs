@@ -853,6 +853,32 @@ declare an `==` and convert to each other, so C# cannot choose between the two (
 
 Guarded by: `NamedConstComparedType` (output compared with Go).
 
+## A label that is a pointer is compared as the pointer
+A pointer parameter and a receiver render as the struct they point to, `ref var a = ref Ꮡa…`, and the box beside it is the
+pointer. A label takes the box, as the tag does (`switchTagExprContexts`), in every form of the switch. A label compared
+with an interface then takes what an operand of `==` takes (`boxPointerIntoEmptyInterface`), so a nil pointer is not
+taken for a nil interface:
+
+<!-- source: src/tests/Behavioral/AnyFromInterfacePointerCompare/switchlabels.cs.target:169-179 -->
+```csharp
+internal static @string labelReceiver(this ж<sq> Ꮡs, shape o) {
+    switch (o) {
+    case var ᴛ when AreEqual(ᴛ, Ꮡs): {
+        return "receiver";
+    }
+    case var ᴛ when AreEqual(ᴛ, default): {
+        return "nil interface";
+    }}
+
+    return "other";
+}
+```
+
+A method whose receiver is a tag or a label takes its box, `this ж<T> Ꮡs`, as one that compares the receiver with `==`
+does (`bodyUsesReceiverAsPointerValue`).
+
+Guarded by: `AnyFromInterfacePointerCompare`, `switchlabels.go` (output compared with Go).
+
 ---
 
 [← Defer / Panic / Recover](defer-panic-recover.md) · [Index](README.md) · [Type Switch Statements →](type-switch.md)

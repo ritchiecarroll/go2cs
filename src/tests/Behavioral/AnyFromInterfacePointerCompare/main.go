@@ -41,6 +41,8 @@ func main() {
 
 	nilPointers()
 	nilPointerHolders()
+	switchLabels()
+	typeParameters()
 }
 
 func lookup(key any, want *node) string {

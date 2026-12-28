@@ -5239,7 +5239,8 @@ fmt.Println(s == p) // Go prints true, the converted program printed false
 pointer of another type than the interface holds was unequal, as in Go, except that a nil interface was equal to it.
 
 In a `switch` over an interface, a nil interface took the first `case` that holds a nil pointer, and an interface that holds
-a nil pointer did not take its case. This is so for a `switch` over `any` too, where the plain comparison was right.
+a nil pointer did not take its case. This is so for a `switch` over `any` too, where the plain comparison was right. A `case` that
+is a pointer parameter or the receiver had [a fault of its own](#a-case-that-is-a-pointer-parameter-compares-what-it-points-to).
 
 Right before: a comparison with the word `nil` or with a pointer that is not nil, `==` of two structs or two arrays that hold
 such interfaces, and a map with such a key.
@@ -5256,13 +5257,68 @@ interface that holds a nil pointer is not a nil interface.
 enough. On an older release, convert the pointer yourself, `s == Shape(p)`. For `go/types`, write `go 1.23` or later in
 `go.mod`, or `//go:debug gotypesalias=1` in the file with `main`.
 
-One form is left: in a `switch` over an `any` that holds a nil `unsafe.Pointer`, a `case` with a nil `unsafe.Pointer` variable is
-not taken. The plain comparison is right.
+In a `switch` over an `any` that holds a nil `unsafe.Pointer`, a `case` with a nil `unsafe.Pointer` variable was not taken
+either. That one, and [a value of a type parameter](#an-interface-that-holds-a-nil-pointer-is-unequal-to-it-in-generic-code),
+is right after the program is converted again.
 <!-- 2026-12-27 (P5, claude/p5-interface-nil-pointer-compare; found by the tests of github.com/swaggo/swag v1.16.6 on the
      sealed 1.26.12.2, 0 of 394 run: go.mod says go 1.18, and Scope.Lookup compares a nil Object with universeAnyAlias before
      that is set). The public 1.26.12.1 gives the same. Cured by builtin.AreEqual(interface, pointer) and its mirror.
      Guard: behavioral row AnyFromInterfacePointerCompare, nilpointers.go (8 of 15 lines wrong before) and nilholders.go (15 of 33),
      and InterfacePointerCompareTests. -->
+
+## <a id="a-case-that-is-a-pointer-parameter-compares-what-it-points-to"></a>With go2cs 1.26.12.2 or earlier, a `case` that is a pointer parameter is not taken {#a-case-that-is-a-pointer-parameter-compares-what-it-points-to}
+
+**Symptom.** In a `switch` over an interface, a `case` that is a pointer parameter, or the receiver of a pointer method, was
+not taken where Go takes it, and nothing reported it:
+
+```go
+func which(s Shape, a *Square) string {
+	switch s {
+	case a:
+		return "a" // Go, where s holds the pointer a
+	}
+	return "none" // the converted program
+}
+```
+
+It was the same in a list, `case a, b:`, in a `switch` over `any`, and where the `switch` is over the receiver and the `case`
+is an interface. Where the parameter was nil the program stopped with a nil pointer dereference, whatever `s` held. An `s` that
+holds a struct equal to `*a` took `case a`. Where the `switch` is over a pointer, `switch p { case a: }`, the converted program
+did not compile (`CS0019`).
+
+A `case` that is a local variable, a package variable, a field, an element or a call was right, and so was `if s == a`.
+
+**Cause.** go2cs writes a pointer parameter as a reference to the struct it points to, and wrote that struct as the `case`.
+
+**Fixed in the release after 1.26.12.2.** On an older release copy the parameter to a variable first, `p := a`, and write
+`case p:`, or use `if s == a`.
+<!-- 2026-12-28 (P5, claude/p5-switch-case-pointer-parameter; J505, found by the A reviewer beside J500, COORD 20261228T010230Z).
+     Older than 1.26.12.1.
+     Measured on linux/amd64 beside go run at 1.26.12 with a program that prints one answer a line for the forms of the row's
+     switchlabels.go: 135 of its 426 lines were wrong, and with the switch over a pointer it did not compile.
+     Guard: behavioral row AnyFromInterfacePointerCompare, switchlabels.go. -->
+
+## <a id="an-interface-that-holds-a-nil-pointer-is-unequal-to-it-in-generic-code"></a>With go2cs 1.26.12.2 or earlier, an interface that holds a nil pointer is unequal to it in generic code {#an-interface-that-holds-a-nil-pointer-is-unequal-to-it-in-generic-code}
+
+**Symptom.** In generic code, `x == v` with an `any` on one side and a value of a type parameter on the other was wrong where
+`v` is a nil pointer: false for an `x` that holds that nil pointer, and true for a nil `x`. Go says the opposite of both.
+Nothing reported it:
+
+```go
+func same[T comparable](x any, v T) bool { return x == v }
+
+var p *int
+fmt.Println(same(p, p), same(nil, p)) // Go: true false, the converted program: false true
+```
+
+`!=`, a `case` of a `switch` over the interface, and a `switch` over `v` with the interface as its `case` were the same. So was a
+nil `unsafe.Pointer`. A pointer that is not nil, a number, a string and a channel were right.
+
+**Cause.** The value reached the comparison as a plain `null`, without its type.
+
+**Fixed in the release after 1.26.12.2.** On an older release convert the value first: `x == any(v)`.
+<!-- 2026-12-28 (P5, claude/p5-switch-case-pointer-parameter), found while J505 was cured. Older than 1.26.12.1.
+     Guard: behavioral row AnyFromInterfacePointerCompare, typeparameters.go. -->
 
 ## <a id="a-method-value-of-a-nil-interface-that-is-never-used-does-not-panic"></a>A method value taken from a nil interface and never used does not panic {#a-method-value-of-a-nil-interface-that-is-never-used-does-not-panic}
 
