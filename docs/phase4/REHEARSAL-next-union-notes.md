@@ -1,6 +1,6 @@
 # Notes of the rehearsal of the union after 1.26.12.2
 
-Branch claude/c1-next-union-rehearsal, tip b75d86d759. In merge order: which seats meet, where, what is right. Kept by C1; the real union is COORD's.
+Branch claude/c1-next-union-rehearsal, tip 4f650fb249. In merge order: which seats meet, where, what is right. Kept by C1; the real union is COORD's.
 
 # THE REAL UNION MAY NOT GO WITHOUT (as of 28 Dec 15:25)
 | in the union | what is wrong | cure |
@@ -15,7 +15,7 @@ Branch claude/c1-next-union-rehearsal, tip b75d86d759. In merge order: which sea
 | issue 98, a0bec01c57 (by reading) | an assembly that 1.26.12.2 compiled, beside the new library: reflect.Set refuses a []any for a defined interface type, json and gob, loud (J545) | cured by C4's branch for 73, OPEN: C4's branch goes in only as a WHOLE with its last commit; 76bc661c83 alone makes a silent error (a type switch with case *Any over v.Field(0).Addr().Interface() goes to default) |
 | a generic func that hands T and PT on | refused, 1.26.12.1 ran it (J544) | OPEN: P5 |
 | 100/120 | uintptr(&o.Rows) - uintptr(&o) is a huge number | OPEN: P6 |
-| a write through a struct's address in a defer or go statement | can be lost (J537) | OPEN: P5 |
+| a write through a struct's address in a defer or go statement | can be lost (J537) | in, 5e399db9b8 |
 | 100/120 in a -tests conversion | x/sys/unix's tests do not build | C2 a91637accc (J532), in |
 
 **The rule of 28 Dec 15:22 (COORD)**: an assembly of 1.26.12.2 beside the new library does what it did. The 25 module packages on NuGet accept [1.26.12.2, 1.27.0). Final proof: their sample programs and tests, as published, beside the union's packages. Tell COORD whenever the union is packed.
@@ -283,3 +283,5 @@ Each ends with exit 0 and converts all its packages, with both. Versions: client
 - MERGE MESSAGES of the real union (COORD 17:31): "Fixes #234" with C3's J530, "Fixes #222" with J525, "Fixes #237" with P4 f0ba503380, "Fixes #236" with C2 8dd97b2f28, where the lane's own commit does not say it. In the rehearsal the next merge message carries what is missing.
 - C3's 70,423 random checks of places and pointers at bd501a8382: 1,909 and 879 better than 1.26.12.2, 22 from right to wrong; P6 has them (COORD 17:31). MUST FIX, with P6's rule of places.
 - Group 19: every one of its new and changed rows equals Go, run singly (the last six at b75d86d759). GenTests 1,368.
+- Group 20: i9 228d66a614 (GO2CS3007) and C2 21b04ae865 (140 on Arm64) clean; P5 89bf936c4a (J537, fixes 229) KnownIssues and NEWS only; master e53826e905, whose merge carries Fixes 222, 229, 234, 236, 237.
+- C2 21b04ae865 evaluated as on linux-arm64: nothing named arm64; GoTargetOS=linux by -p or in the environment arm64; darwin alone amd64; both named as named; amd64 alone amd64. So the red cgo leg is cured by evaluation, the smoke tells.
