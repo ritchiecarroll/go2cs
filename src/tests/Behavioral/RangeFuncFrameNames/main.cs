@@ -94,11 +94,20 @@ internal static partial void f() {
 }
 
 internal static partial void keptFirst() { GoFrame ᒐ = default; try {
+    fmt.Println("before the kept loop:", here());
     // range over func on a coroutine: defer in body
     var loopᴛ1 = new golib.RangeFuncLoop();
     try { foreach (var _ᴛ1 in range<nint>(count(1).Invoke, loopᴛ1)) {
-        defer(noop, ref ᒐ);
+        fmt.Println("kept loop with a defer:", here());
+        defer(ᴛ1 => fmt.Println("a defer's argument in it:", ᴛ1), here(), ref ᒐ);
+        defer([GoFunc("keptFirst.func1")] () => {
+            fmt.Println("its deferred literal:", here());
+        }, ref ᒐ);
+        call([GoFunc("keptFirst.func2")] () => {
+            fmt.Println("literal in the kept loop:", here());
+        });
     } } catch (Exception ᒐe) when (loopᴛ1.Unwinds(ᒐe)) { throw; }
+    fmt.Println("between the loops:", here());
     // for range count(1)
     var seqᴛ1 = count(1);
     var rangeᴛ1 = new golib.RangeFuncState();
@@ -124,6 +133,88 @@ internal static partial void keptOuter() { GoFrame ᒐ = default; try {
             return rangeᴛ1.Continue();
         });
         rangeᴛ1.Exit();
+        fmt.Println("after the inner loop, in the kept loop:", here());
+    } } catch (Exception ᒐe) when (loopᴛ1.Unwinds(ᒐe)) { throw; }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+internal static partial void keptNested() { GoFrame ᒐ = default; try {
+    // range over func on a coroutine: defer in body
+    var loopᴛ1 = new golib.RangeFuncLoop();
+    try { foreach (var _ᴛ1 in range<nint>(count(1).Invoke, loopᴛ1)) {
+        defer(noop, ref ᒐ);
+        // range over func on a coroutine: defer in body
+        var loopᴛ2 = new golib.RangeFuncLoop();
+        try { foreach (var _ᴛ2 in range<nint>(count(1).Invoke, loopᴛ2)) {
+            fmt.Println("kept loop in a kept loop:", here());
+            defer(noop, ref ᒐ);
+        } } catch (Exception ᒐe) when (loopᴛ2.Unwinds(ᒐe)) { throw; }
+        fmt.Println("the outer kept loop again:", here());
+    } } catch (Exception ᒐe) when (loopᴛ1.Unwinds(ᒐe)) { throw; }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+internal static partial void keptInside() {
+    call([GoFunc("keptInside.func1")] () => { GoFrame ᒐ = default; try {
+        // range over func on a coroutine: defer in body
+        var loopᴛ1 = new golib.RangeFuncLoop();
+        try { foreach (var _ᴛ1 in range<nint>(count(1).Invoke, loopᴛ1)) {
+            fmt.Println("kept loop in a literal:", here());
+            defer(noop, ref ᒐ);
+        } } catch (Exception ᒐe) when (loopᴛ1.Unwinds(ᒐe)) { throw; }
+        fmt.Println("the literal:", here());
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
+    // for range count(1)
+    var seqᴛ1 = count(1);
+    var rangeᴛ1 = new golib.RangeFuncState();
+    seqᴛ1([GoFunc("keptInside-range1")] (nint _) => {
+        rangeᴛ1.Enter();
+        fmt.Println("lowered loop:", here());
+        var loopᴛ2 = new golib.RangeFuncLoop();
+        try { foreach (var _ᴛ2 in range([GoFunc("keptInside.func2")] (Func<nint, bool> yield) => {
+            yield(1);
+        }, loopᴛ2)) {
+            fmt.Println("kept loop in a lowered one:", here());
+        } } catch (Exception ᒐe) when (loopᴛ2.Unwinds(ᒐe)) { throw; }
+        fmt.Println("the lowered loop again:", here());
+        return rangeᴛ1.Continue();
+    });
+    rangeᴛ1.Exit();
+}
+
+internal static partial void keep(this ref walker w) { GoFrame ᒐ = default; try {
+    // range over func on a coroutine: defer in body
+    var loopᴛ1 = new golib.RangeFuncLoop();
+    try { foreach (var _ᴛ1 in range<nint>(count(1).Invoke, loopᴛ1)) {
+        fmt.Println("kept loop in a method:", here());
+        defer(noop, ref ᒐ);
+    } } catch (Exception ᒐe) when (loopᴛ1.Unwinds(ᒐe)) { throw; }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+internal static partial void keptRecover() { GoFrame ᒐ = default; try {
+    var calledByDefer = GoFrame.TakeDeferredCall(); // Go: is this call the deferred one?
+
+    var loopᴛ1 = new golib.RangeFuncLoop();
+    try { foreach (var _ᴛ1 in range<nint>(count(1).Invoke, loopᴛ1)) {
+        fmt.Println("kept loop with a recover:", here(), recover(calledByDefer));
+    } } catch (Exception ᒐe) when (loopᴛ1.Unwinds(ᒐe)) { throw; }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+internal static partial void keptBlocks(channel<nint> ch) {
+    // range over func on a coroutine: body can park
+    var loopᴛ1 = new golib.RangeFuncLoop();
+    try { foreach (var _ᴛ1 in range<nint>(count(1).Invoke, loopᴛ1)) {
+        ch.ᐸꟷ(1);
+        fmt.Println("kept loop that can block:", here(), ᐸꟷ(ch));
+    } } catch (Exception ᒐe) when (loopᴛ1.Unwinds(ᒐe)) { throw; }
+}
+
+internal static partial void generic<T>(T v) { GoFrame ᒐ = default; try {
+    v = v.ΔCopy();
+
+    // range over func on a coroutine: defer in body
+    var loopᴛ1 = new golib.RangeFuncLoop();
+    try { foreach (var _ᴛ1 in range<nint>(count(1).Invoke, loopᴛ1)) {
+        fmt.Println("kept loop in a generic function:", here(), (v.ΔCopy()).OrTypedNilOf());
+        defer(noop, ref ᒐ);
     } } catch (Exception ᒐe) when (loopᴛ1.Unwinds(ᒐe)) { throw; }
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
@@ -152,6 +243,12 @@ internal static void main() {
     (Ꮡ(new walker())).walk();
     keptFirst();
     keptOuter();
+    keptNested();
+    keptInside();
+    (Ꮡ(new walker())).keep();
+    keptRecover();
+    keptBlocks(new channel<nint>(1));
+    generic<nint>(7);
     otherRanges();
 }
 

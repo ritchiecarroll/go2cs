@@ -639,6 +639,7 @@ func (v *Visitor) finalizePositionMap(outputFileName string) {
 		encodePositionCalls(entries),
 		encodeThunkSites(thunks),
 		encodeThunkSites(closures),
+		v.encodeKeptRangeBodies(),
 	}
 
 	for len(optional) > 0 && optional[len(optional)-1] == "" {
@@ -1083,6 +1084,54 @@ func (v *Visitor) appendFuncLitNames(root ast.Node, prefix string) {
 
 		return false // the recursion above owns this literal's children
 	})
+}
+
+// encodeKeptRangeBodies records, for each range-over-func loop of this file kept on the coroutine, the Go lines of
+// its body and the body's Go name: `<startLine>-<endLine>:<name>[:<holder>]` entries, semicolon-joined. The body runs
+// in the method that holds the loop, so the runtime names a frame of that method on those lines by the record. A
+// body that starts on its `for` line is left out: that line is also the enclosing function's call of the iterator.
+func (v *Visitor) encodeKeptRangeBodies() string {
+	if v.astFile == nil || v.fset == nil {
+		return ""
+	}
+
+	var parts []string
+
+	packageLock.Lock()
+	defer packageLock.Unlock()
+
+	ast.Inspect(v.astFile, func(node ast.Node) bool {
+		rangeStmt, ok := node.(*ast.RangeStmt)
+
+		if !ok {
+			return true
+		}
+
+		body, ok := packageKeptRangeBodies[rangeStmt]
+
+		if !ok || len(rangeStmt.Body.List) == 0 {
+			return true
+		}
+
+		start := v.fset.Position(rangeStmt.Body.List[0].Pos()).Line
+		end := v.fset.Position(rangeStmt.Body.List[len(rangeStmt.Body.List)-1].End()).Line
+
+		if start <= v.fset.Position(rangeStmt.For).Line {
+			return true
+		}
+
+		part := strconv.Itoa(start) + "-" + strconv.Itoa(end) + ":" + body.name
+
+		if body.holder != "" {
+			part += ":" + body.holder
+		}
+
+		parts = append(parts, part)
+
+		return true
+	})
+
+	return strings.Join(parts, ";")
 }
 
 // methodValueEntry is one value-receiver method value's recorded name: the Go line it is taken on, and

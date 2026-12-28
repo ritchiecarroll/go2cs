@@ -791,7 +791,7 @@ foreach (var _ᴛ1 in range((~bΔ1).N)) {
 Tuple positions are unaffected — `foreach (var (_, data) in …)` keeps the true C# discard. A range-over-func loop
 converted to a call of its iterator has no `foreach` variable: its body is a lambda that takes the value as a
 parameter, `(nint _) =>`, which the body may assign.
-<!-- src/tests/Behavioral/RangeFuncFrameNames/main.go:61 `for range count(1) {` -> main.cs.target:52
+<!-- src/tests/Behavioral/RangeFuncFrameNames/main.go:62 `for range count(1) {` -> main.cs.target:52
      `seqᴛ1([GoFunc("f-range1")] (nint _) => {`; C# treats a lone `_` lambda parameter as a named parameter. -->
 Guarded by the `RangeStatements` behavioral test (blank int-range and blank channel-range, each with a body blank assignment; the compile phase is the guard — a `_`-named iteration variable is CS1656).
 
@@ -1015,14 +1015,16 @@ order of side effects, the goroutine that runs the body, and the panics for a mi
 - a loop whose range expression is a function literal, or has a type parameter's type;
 - a loop whose body returns results from a function with a result named `_`.
 
-A kept loop's body runs in the enclosing function's frame, so `runtime.Caller` inside it reports the enclosing
-function, where Go reports `<outer>-range<N>`.
+A kept loop's body runs in the enclosing method. The file's position record lists each such body's Go lines and
+name (`GoPositionMapAttribute`, `RangeBodies`), and a frame of that method on those lines takes the name, so
+`runtime.Caller` inside it reports `<outer>-range<N>` as Go does. Under Native AOT, which reads no source position, it
+reports the enclosing function.
 
 Guarded by: `RangeFuncOracle` (Go's own `rangefunc_test.go` as a program, output compared with Go),
 `RangeFuncLoweredShapes`, `RangeFuncLoweredCaptures` and `RangeFuncLoweredJumps` (behavioral, output compared
 with Go), `RangeFuncFrameNames` (behavioral, output compared with Go: the name `runtime.FuncForPC` reads in
-thirteen places, the function, its literals, nested and sibling bodies, a loop in a literal, a loop in a method,
-a loop after a kept loop and inside one, and a loop after ranges over an int, a slice and a channel),
+the function, its literals, nested and sibling bodies, a loop in a literal, a loop in a method, inside kept loops
+of each form, and a loop after ranges over an int, a slice and a channel),
 `GenericTypeInference`, `ProxyContainerForwarding` and `SelectStatement` (goldens), the converter unit test
 `TestRangeOverFuncLoweringDecision`, and GolibTests `RangeFuncStateTests` and `RuntimeErrorClassesTests`.
 

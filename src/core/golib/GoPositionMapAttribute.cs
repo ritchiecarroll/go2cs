@@ -149,6 +149,14 @@ namespace go;
     /// Initializes a record carrying a deferred-closure list.
     /// </summary>
     public GoPositionMapAttribute(string goFile, string csFile, string table, string funcLits, string methodValues, string calls, string thunks, string closures)
+        : this(goFile, csFile, table, funcLits, methodValues, calls, thunks, closures, "")
+    {
+    }
+
+    /// <summary>
+    /// Initializes a record carrying the bodies of kept range-over-func loops.
+    /// </summary>
+    public GoPositionMapAttribute(string goFile, string csFile, string table, string funcLits, string methodValues, string calls, string thunks, string closures, string rangeBodies)
     {
         GoFile = goFile;
         CsFile = csFile;
@@ -158,6 +166,7 @@ namespace go;
         Calls = calls;
         Thunks = thunks;
         Closures = closures;
+        RangeBodies = rangeBodies;
     }
 
     /// <summary>
@@ -202,4 +211,13 @@ namespace go;
     /// Gets the encoded deferred-closure list, or an empty string when the file defers no Go func literal.
     /// </summary>
     public string Closures { get; }
+
+    /// <summary>
+    /// Gets the list of range-over-func loop bodies the conversion kept as a <c>foreach</c>, or an empty string. Such
+    /// a body has no function of its own: it runs in the method that holds the loop, and Go names it
+    /// <c>Outer-rangeN</c>. One <c>&lt;startLine&gt;-&lt;endLine&gt;:&lt;name&gt;[:&lt;holder&gt;]</c> entry per loop,
+    /// semicolon-joined, in Go line space; the holder is the Go name of the function literal whose method the body is
+    /// part of, and is left out for a declared function's own.
+    /// </summary>
+    public string RangeBodies { get; }
 }
