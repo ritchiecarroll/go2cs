@@ -152,7 +152,7 @@ another answer than Go. [What is new, and how to upgrade](NEWS.md#december-28-20
 * Call converted Go from C#: [Consuming converted Go](ConsumingGoFromCSharp.md)
 * How Go maps to C#: [Conversion Strategies](ConversionStrategies.md), and [which Go features are supported](GoFeatureSupport.md)
 * Make it faster, or smaller: [Tuning](Tuning.md)
-* Packages: [the standard library](https://www.nuget.org/packages?q=go2cs%20ritchiecarroll) and [Go modules](https://nugetgo.net), with [their tests](ValidatedModules.md)
+* Packages: [the standard library](https://www.nuget.org/packages?q=go2cs%20ritchiecarroll) and [Go modules](https://nugetgo.net), with [their tests](ValidatedModules.md), and [how the most used modules do](PopularModules.md)
 * <a id="status"></a>Where the project stands: the [Roadmap](Roadmap.md)
 * <a id="try-it-yourself--validate-a-converted-test-suite"></a>Check it yourself: [run Go's own tests in C#](BuildingGo2cs.md#validate-a-converted-test-suite)
 * Work on go2cs: [Building it from source](BuildingGo2cs.md)
