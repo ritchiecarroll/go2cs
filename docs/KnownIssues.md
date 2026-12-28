@@ -7510,6 +7510,40 @@ method of `Case` is.
      master e3e99a89c1 alike; the way round was run with 1.26.12.2. The cure: ImplementGenerator ranks no method that has a GoForeignPromotion record.
      Row PromotedForeignDepth, ranked.go. -->
 
+## <a id="a-method-expression-through-an-embedded-defined-type-over-another-packages-struct-does-not-build"></a>With go2cs 1.26.12.2 or earlier, a method expression through an embedded type that is defined as another package's struct does not build
+
+**Symptom.** The converted project does not build, with `CS0123`, `CS1503`, `CS0117` or, for a generic struct, `CS0411`, at a method with a value
+receiver that is named through its type:
+
+```go
+package lib
+
+type Dial struct{ Turns int }
+
+func (d Dial) Read(step int) int { return d.Turns * step }
+
+type Panel struct{ Dial }
+```
+
+```go
+type Local lib.Panel
+
+type desk struct{ Local }
+
+read := desk.Read // does not build, and neither does (*desk).Read
+```
+
+The call `d.Read(1)`, the method value `d.Read`, `Local.Read`, and a method with a pointer receiver through `(*desk)` are right.
+
+**Cause.** The converter has one way for a method that comes from another package, and one for a method of the struct's own package. This path took neither.
+
+**Fix.** Convert the program with a go2cs after 1.26.12.2.
+
+**Workaround.** Write a function in its place: `read := func(d desk, step int) int { return d.Read(step) }`.
+<!-- 2026-12-28 (C4, claude/c4-fix-unranked-and-method-expressions; J559). Found by a random program of embedded structs. go1.26.12, linux/amd64: 1.26.12.2
+     and master e3e99a89c1 alike; the way round was run with 1.26.12.2. The cure: convSelectorExpr.go, crossPackageValuePromotion. Row
+     DefinedTypePromotedMethods, embedded.go. -->
+
 ## <a id="an-assertion-misses-a-method-through-another-packages-hidden-embedded-interface"></a>With go2cs 1.26.12.2 or earlier, an assertion misses a method that comes through another package's unexported embedded interface
 
 **Symptom.** Package `lib` has a struct with an unexported interface in it, and an exported interface with the same method:

@@ -147,4 +147,5 @@ func main() {
 
 	hiddenInterfaces()
 	genericEmbeds()
+	embeddedExpressions()
 }
