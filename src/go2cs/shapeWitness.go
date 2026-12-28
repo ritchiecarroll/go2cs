@@ -1297,6 +1297,12 @@ func computeShapeWitnessSelectionFiles(pkg *packages.Package, include func(*ast.
 						continue
 					}
 
+					// Every type argument is a delegate, which implements no interface.
+					if typeParamIsFuncOnly(tp) {
+						tps[i] = tp
+						continue
+					}
+
 					// A value no C# clause admits selects the function wherever T stands, a direct parameter included. Another
 					// package can call an exported function with one: a type of a third package has the methods and no C#
 					// interface over the constraint's type term.

@@ -492,8 +492,6 @@
     <None Include="$(MSBuildThisFileDirectory)funcNamedMain_test.go" />
     <None Include="$(MSBuildThisFileDirectory)funcResultProjection_test.go" />
     <None Include="$(MSBuildThisFileDirectory)funcTypeAssert_test.go" />
-    <None Include="$(MSBuildThisFileDirectory)funcTypeParamRefusal.go" />
-    <None Include="$(MSBuildThisFileDirectory)funcTypeParamRefusal_test.go" />
     <None Include="$(MSBuildThisFileDirectory)funcTypeParams.go" />
     <None Include="$(MSBuildThisFileDirectory)funcValueTypes_test.go" />
     <None Include="$(MSBuildThisFileDirectory)funcWordOperations.go" />

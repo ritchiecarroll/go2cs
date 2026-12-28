@@ -1764,6 +1764,11 @@ func (v *Visitor) getGenericDefinition(srcType types.Type) (string, string) {
 							}
 						}
 
+						if typeParamHasFuncTerm(typeParam) {
+							constraintNames = append(constraintNames, fmt.Sprintf("%s%s    /* where %s : %s */", v.newline, v.indent(v.indentLevel), typeParamNames[i], strings.Trim(originalConstraint, "/* ")))
+							continue
+						}
+
 						constraintNames = append(constraintNames, fmt.Sprintf("%s%s    where %s : %s new()", v.newline, v.indent(v.indentLevel), typeParamNames[i], originalConstraint))
 						continue
 					}
@@ -3733,9 +3738,16 @@ func namedNeedsConstructible(named *types.Named, index int, seen map[*types.Name
 //
 // Deliberately narrow: an approximate term (`~*T`), a non-pointer term, a pointer to an unnamed type,
 // or any embedded interface keeps the method-set refusal.
+//
+// Func types beside the methods are such terms too (interfaceTermsAreFuncs): C# says `Delegate` for them on the type parameter, and
+// the interface says the methods.
 func isMethodSetWithPointerNamedUnion(iface *types.Interface) bool {
 	if iface == nil || iface.NumMethods() == 0 || iface.NumEmbeddeds() == 0 {
 		return false
+	}
+
+	if interfaceTermsAreFuncs(iface) {
+		return true
 	}
 
 	for i := range iface.NumEmbeddeds() {

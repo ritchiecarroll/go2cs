@@ -538,7 +538,13 @@ func (v *Visitor) visitInterfaceType(interfaceType *ast.InterfaceType, identType
 
 				// If type constraint constains any methods, add it to the inherited interfaces
 				if methodCount > 0 {
-					inheritedInterfaces = append(inheritedInterfaces, fmt.Sprintf("%s<%s>", v.convExpr(method.Type, nil), TypeT))
+					implementer := fmt.Sprintf("<%s>", TypeT)
+
+					if embed, ok := v.getType(method.Type, false).Underlying().(*types.Interface); ok && interfaceTermsAreFuncs(embed) {
+						implementer = ""
+					}
+
+					inheritedInterfaces = append(inheritedInterfaces, v.convExpr(method.Type, nil)+implementer)
 				}
 			} else {
 				// Go's built-in `comparable` is not a C# base. It admits every ==-able type, a set no
@@ -672,7 +678,7 @@ func (v *Visitor) visitInterfaceType(interfaceType *ast.InterfaceType, identType
 	// comment follows it (go2cs-gen reads the comment after the list's `>`).
 	crtpTypeParams := ""
 
-	if len(typeConstraints) > 0 && genericTypeParams == "" {
+	if iface, ok := v.info.TypeOf(interfaceType).(*types.Interface); len(typeConstraints) > 0 && genericTypeParams == "" && !(ok && iface.NumMethods() > 0 && interfaceTermsAreFuncs(iface)) {
 		crtpTypeParams = fmt.Sprintf("<%s>", TypeT)
 	}
 

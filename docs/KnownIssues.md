@@ -3817,29 +3817,6 @@ Tracked in [#102](https://github.com/ritchiecarroll/go2cs/issues/102).
      another package, a func value, a method value, a struct field, a view returned, a copy, a slice and an element's address,
      each equal to go run over a struct of scalars. Up to 1.26.12.2 they held for every struct. -->
 
-## <a id="func-type-parameter-refused"></a>Some type parameters constrained to a func type are refused {#func-type-parameter-refused}
-
-**Symptom.** Converting a package stops with error `GO2CS2025` where a generic function or type declares a type parameter whose
-constraint has a func term beside a method (`interface{ ~func() int; M() }`), a union that holds a func type and another type
-(`int | func()`), or a func type over a struct or interface written in place (`~func(struct{ N int })`). It stops too where such a
-type parameter's value and its func type meet in an assignment of several values at once:
-
-```go
-func set[F ~func()](f F) F { _, f = two(); return f } // func two() (int, func())
-```
-
-Every other type parameter constrained to a func type converts: `func poll[F ~func() (bool, error)](f F)`,
-`func Filter[T any, I ~func(func(T) bool)](seq I, keep func(T) bool) I`, a union of func types.
-
-**Cause.** go2cs writes such a type parameter as a C# type parameter that any delegate satisfies, and writes out each conversion Go
-makes between it and the func type. A C# delegate has no methods of its own and shares no constraint with another type, a struct written in
-place has no name at the constraint, and one value among several has no expression to write its conversion on.
-
-**Workaround.** Use the func type in place of the type parameter, `func poll(f func() (bool, error))`, or a named func type,
-`func poll(f ConditionFunc)`. For several values, declare variables with `:=` first and assign them after.
-
-Tracked in [#141](https://github.com/ritchiecarroll/go2cs/issues/141).
-
 ## <a id="a-constraint-that-is-an-array-type-with-no-tilde-does-not-build"></a>A constraint that is an array type with no tilde does not build {#a-constraint-that-is-an-array-type-with-no-tilde-does-not-build}
 
 **Symptom.** `type Quad interface{ [4]byte }`, or an interface whose one term is a struct type with an array in it, fails to
@@ -5081,6 +5058,33 @@ These issues are fixed and affect only the releases each entry names.
      releases before 1.26.11.1". The named-context shift entry below is in 1.26.11.1 itself (its Limitations bullet is
      at nuget-1.26.11.1, line 236 of that tag's Limitations page) and cured on master, so the sentence now says what every entry here
      shares. -->
+
+## <a id="func-type-parameter-refused"></a>With go2cs 1.26.12.2 or earlier, some type parameters constrained to a func type are refused {#func-type-parameter-refused}
+
+**Symptom.** Converting a package stops with error `GO2CS2025` where a generic function or type declares a type parameter whose
+constraint has a func term beside a method (`interface{ ~func() int; M() }`), a union that holds a func type and another type
+(`int | func()`), or a func type over a struct or interface written in place (`~func(struct{ N int })`). It stops too where such a
+type parameter's value and its func type meet in an assignment of several values at once:
+
+```go
+func set[F ~func()](f F) F { _, f = two(); return f } // func two() (int, func())
+```
+
+Every other type parameter constrained to a func type converts: `func poll[F ~func() (bool, error)](f F)`,
+`func Filter[T any, I ~func(func(T) bool)](seq I, keep func(T) bool) I`, a union of func types.
+
+**Cause.** go2cs writes such a type parameter as a C# type parameter that any delegate satisfies, and writes out each conversion Go
+makes between it and the func type. A C# delegate has no methods of its own and shares no constraint with another type, a struct written in
+place has no name at the constraint, and one value among several has no expression to write its conversion on.
+
+Fixed on master after go2cs 1.26.12.2, in the converter: convert the module again.
+
+**Workaround on 1.26.12.2.** Use the func type in place of the type parameter, `func poll(f func() (bool, error))`, or a named func type,
+`func poll(f ConditionFunc)`. For several values, declare variables with `:=` first and assign them after.
+
+<!-- 2026-12-28 (C4, claude/c4-fix-func-constraint-forms; issue 141): methods beside a func term are called by the shape witness, a set with
+     another type takes no clause, the types of a func term are shared lifts, and several values are converted around the call
+     (funcTypeParams.go). GO2CS2025 is retired. Row FuncConstraintForms. -->
 
 ## <a id="a-method-value-of-a-hidden-interface-below-a-pointer-reads-a-later-value"></a>With go2cs 1.26.12.2 or earlier, a method value of an interface below another package's unexported pointer embed calls a later value {#a-method-value-of-a-hidden-interface-below-a-pointer-reads-a-later-value}
 
@@ -10486,7 +10490,7 @@ Tracked in [#171](https://github.com/ritchiecarroll/go2cs/issues/171).
 operand of type 'T'`) where a generic function compares a type parameter with `nil` and the type parameter's type set
 mixes nilable kinds: `func isNil[T ~*int | ~[]int](p T) bool { return p == nil }`.
 
-**Fixed in 1.26.12.2.** A set that has a func type beside another kind is still refused
+**Fixed in 1.26.12.2.** That version refuses a set that has a func type beside another kind
 ([GO2CS2025](#func-type-parameter-refused)).
 
 **Workaround on 1.26.12.1 or earlier.** Split the function by kind, one whose type set holds the pointer types (`[T ~*int]`)
