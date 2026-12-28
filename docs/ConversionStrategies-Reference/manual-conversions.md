@@ -5991,6 +5991,20 @@ arithmetic at every boundary fiat's input contract admits, and Go's own output f
 `crypto/elliptic` operations. P-384's fiat multiply has the same shape off the start-up path and is not
 displaced.
 
+**The same rule covers the word loops that Go writes in assembly.** RSA spends its time in
+`crypto/internal/fips140/bigmod`'s `Nat.montgomeryMul`, and `math/big` in six functions over slices of words: `addVV`,
+`subVV`, `lshVU`, `rshVU`, `mulAddVWW` and `addMulVVWW`. go2cs converts Go's portable versions of them, which give the
+right numbers, but each word passes through a slice index, a generated struct and a tuple. `bigmod/nat_impl.cs` and
+`math/big/arith_decl_impl.cs` hold the same loops over spans. `montgomeryMul` is constant time as in Go: its loops run
+over the public size of the modulus, and the last subtraction is chosen by a mask.
+<!-- MEASURED linux-x64, Release, .NET 10.0.16, 4 cores, against go1.26.12 (assembly), 2026-12-28, beside the same tree with
+     issue 168's rows by ref (nat_noasm.cs) but without nat_impl.cs, best of 12 rounds, 3 runs each in turn: a signature with 2048,
+     3072 and 4096 bits 3.6-3.9, 11.0-11.5 and 23.8-24.0 ms before, 3.4-3.5, 9.0-9.6 and 18.9-19.3 after, Go 0.95, 2.95 and 6.0;
+     a verification 0.11, 0.52 and 0.85 before, 0.09, 0.19 and 0.32 after, Go 0.03, 0.24 and 0.44. math/big: product of 4,000 bits 13.95
+     to 5.8 us (Go 1.4), sum of 60,000 bits 2.77 to 1.14 us, shift 2.1 to 0.54 us, decimal text 2,131 to 998 us. -->
+Guards: GolibTests `BigmodDifferentialTests` against .NET's `BigInteger`, the `RsaDeterministicBytes` and
+`BigIntWordLoops` behavioral tests, and a source pin for each function.
+
 Guarded by: `TestHandOwnedReimplementationsMatchPinnedGoSource` and its positive control
 `TestHandOwnSourcePinScannerFires` (repoguard), GolibTests `P521FieldDifferentialTests`, the `P521CurveBytes`
 behavioral test, and `TestManualConversionRegistrationsHaveBodies`.
