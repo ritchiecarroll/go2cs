@@ -42,17 +42,15 @@ internal static void @try(@string what, Action f) { GoFrame ᒐ = default; try {
     f();
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void both<T>(@string what, ж<T> pʗp) {
-    ref var p = ref heap(pʗp, out var Ꮡp);
-
+internal static void both<T>(@string what, ж<T> p) {
     T zero = builtin.GoZero<T>();
     @try(what + " read"u8, [GoFunc("both[...].func1")] () => {
-        var v = Ꮡp.ValueSlot.ValueSlot.ΔCopy();
+        var v = p.ValueSlot.ΔCopy();
         fmt.Println("read", ((any)(v).OrTypedNilOf()) == nil);
     });
     var zeroʗ1 = zero;
     @try(what + " stored"u8, [GoFunc("both[...].func2")] () => {
-        assign(Ꮡp.ValueSlot, zeroʗ1);
+        assign(p, zeroʗ1);
         fmt.Println("stored");
     });
 }
