@@ -744,9 +744,18 @@ namespace go;
     }
 
     // A defer without a mark: another package's, whose converter did not know that the func or the interface's method it is
-    // handed recovers. Here only a function that is known to be the deferred one recovers.
-    private static bool IsUnmarkedDeferredCall(object deferred, string function) =>
-        StandsFor(RegisteredCall(deferred), function) ?? CalledByAnotherFunction(function) == false;
+    // handed recovers. Here only a function that is known to be the deferred one recovers. A program published without
+    // stack-trace data (StackTraceSupport=false) has no name for any frame, so nothing is known there: the function recovers,
+    // as every function that calls recover does in such a program.
+    private static bool IsUnmarkedDeferredCall(object deferred, string function)
+    {
+        if (StandsFor(RegisteredCall(deferred), function) is { } standsFor)
+            return standsFor;
+
+        return CalledByAnotherFunction(function) is { } calledByAnother
+            ? !calledByAnother
+            : DiagnosticMethodInfo.Create(new StackFrame(0, false)) is null;
+    }
 
     /// <summary>
     /// The form that code compiled against golib before 1.26.12.1 calls. It cannot say which function asks, so it takes
