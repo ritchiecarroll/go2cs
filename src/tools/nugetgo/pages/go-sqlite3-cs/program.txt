@@ -2,7 +2,7 @@ using go;
 using go.database;
 using static go.builtin;
 using sql = go.database.sql_package;
-using sqlite3 = go.github.com.mattn.go_sqlite3_package;
+using sqlite3 = go.github.com.mattn.go_sqlite3.sqlite3_package;
 
 _ = new sqlite3.SQLiteDriver(); // registers the driver, as an import does in Go
 var (db, err) = sql.Open("sqlite3", ":memory:");
