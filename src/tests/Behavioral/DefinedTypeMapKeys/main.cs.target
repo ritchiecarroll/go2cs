@@ -1,9 +1,9 @@
 namespace go;
 
+using flate = compress.flate_package;
 using fmt = fmt_package;
 using Δmath = math_package;
-using user = os.user_package;
-using os;
+using compress;
 
 partial class main_package {
 
@@ -123,16 +123,16 @@ internal partial struct throughInterfaces_held /*dyn*/ {
 }
 
 internal static void throughInterfaces() {
-    failing narrow = new user_UnknownUserErrorᴠfailing(((user.UnknownUserError)(@string)"x"));
-    error err = ((user.UnknownUserError)(@string)"x");
-    var m = new map<any, nint>{[((user.UnknownUserError)(@string)"x")] = 1};
+    failing narrow = new flate_InternalErrorᴠfailing(((flate.InternalError)(@string)"x"));
+    error err = failingᴠerror.ᐧFrom(narrow);
+    var m = new map<any, nint>{[((flate.InternalError)(@string)"x")] = 1};
     m[narrow]++;
     m[err]++;
     var n = new map<failing, nint>{[narrow] = 1};
     n[errorᴠfailing.ᐧFrom(err)]++;
-    fmt.Println(len(m), m[((any)narrow)], m[((user.UnknownUserError)(@string)"x")], m[(@string)"x"], len(n), n[new user_UnknownUserErrorᴠfailing(((user.UnknownUserError)(@string)"x"))]);
+    fmt.Println(len(m), m[((any)narrow)], m[((flate.InternalError)(@string)"x")], m[(@string)"x"], len(n), n[new flate_InternalErrorᴠfailing(((flate.InternalError)(@string)"x"))]);
     var h = new map<throughInterfaces_held, nint>{[new(narrow)] = 1};
-    fmt.Println(h[new throughInterfaces_held(err)], h[new throughInterfaces_held((user.UnknownUserError)(@string)"x")], h[new throughInterfaces_held((user.UnknownUserError)(@string)"y")]);
+    fmt.Println(h[new throughInterfaces_held(err)], h[new throughInterfaces_held((flate.InternalError)(@string)"x")], h[new throughInterfaces_held((flate.InternalError)(@string)"y")]);
 }
 
 internal static void main() {
