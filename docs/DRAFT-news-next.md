@@ -31,9 +31,10 @@
   json-iterator could panic for a slice, map or array of your own type.** `decode[page](s)` with `var v T` and
   `json.Unmarshal(data, &v)` inside stopped with "holds no compiled code for the types this operation needs". The JIT was
   right. 1.26.12.2 and earlier have it. Left open: a generic function of another package that writes the slice, map or array
-  over its type parameter itself.
+  over a type which that package does not export.
   <!-- P6's claude/p6-escape-registry-2 on master: go2cs-gen EscapeRegistryGenerator, GenericCalls, GeneratedSignatures;
-       GenTests EscapeRegistryGeneratorTests. Part of issue 162. -->
+       GenTests EscapeRegistryGeneratorTests. The containers of another package's generic function: SEAT
+       claude/h-i119-library-escapes. Part of issue 162. -->
 - SEAT claude/h-i64-pointer-out-argument — **Fixed: a Go pointer that a Windows call fills with an address.** With `var p *T`
   and `uintptr(unsafe.Pointer(&p))` as the argument, Windows stored the address over a .NET reference: `p` could read as nil,
   and `p.Field` could end the program with an `AccessViolationException`. It is now a pointer to that memory, as in Go. 1.26.12.1

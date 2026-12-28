@@ -4892,17 +4892,21 @@ Tracked in [#163](https://github.com/ritchiecarroll/go2cs/issues/163).
      recover missed it at that commit because RuntimeErrorPanic.TryAsPanic did not know NotSupportedException; since
      claude/c1-recoverable-refusals it does (the C1 note above). -->
 
-## <a id="under-native-aot-a-generic-function-of-another-package-can-panic-for-a-slice-of-your-own-type"></a>Under Native AOT, a generic function of another package can panic for a slice of your own type
+## <a id="under-native-aot-a-generic-function-of-another-package-can-panic-for-a-slice-of-your-own-type"></a>Under Native AOT, a generic function of another package can panic for a slice of a type that the package does not export
 
 **Symptom.** In a Native AOT executable (`PublishAot`), this program panics where Go and the JIT run it:
 
 ```go
 package lib
 
-func DecodeGroups[T any](s string) (map[string][]T, error) {
-	var v map[string][]T
-	err := json.Unmarshal([]byte(s), &v)
-	return v, err
+type entry[T any] struct{ V T }
+
+func Count[T any](s string) int {
+	var m map[string][]entry[T]
+	if err := json.Unmarshal([]byte(s), &m); err != nil {
+		return -1
+	}
+	return len(m)
 }
 ```
 
@@ -4911,46 +4915,34 @@ package main
 
 type item struct{ N int }
 
-groups, err := lib.DecodeGroups[item](`{"a":[{"N":1}]}`)
+n := lib.Count[item](`{"a":[{"V":{"N":1}}]}`)
 ```
 
 ```
-go2cs: this Native AOT program holds no compiled code for the types this operation needs: 'go.GoTypeOps`1[go.slice`1[go.main_package+item]]' ...
+go2cs: this Native AOT program holds no compiled code for the types this operation needs: 'go.GoTypeOps`1[go.slice`1[go.lib_package+entry`1[go.main_package+item]]]' ...
 ```
 
 `recover` can catch it. It needs three things together: the generic function is in another package than the call, it
-writes a slice, map or array type over its type parameter itself (`[]T` here), and reflection makes a new value of that
-type: `encoding/json` for a map whose values are slices, or `reflect.New`. These run: `json.Unmarshal` in `Decode[T]` of
-another package, called as `lib.Decode[map[string][]item](s)`; a `map[string]T` there; and all of it in a generic
-function of your own package.
+writes a slice, map or array type over a type of its own package that is generic and not exported (`[]entry[T]` here), and
+reflection makes a new value of that type: `encoding/json` for a map whose values are slices, or `reflect.New`. With an exported
+`Entry[T]` it runs, and so does all of it in a generic function of your own package.
 
 **Cause.** Making the value needs compiled code for the type's operations. A Native AOT image has it only for the types that
 a source generator found on their way into an interface when each package was built. The other package is built without
-knowing `item`, and in your package only the type arguments of the call are written, not `[]item`. The JIT compiles the
-code when it is needed.
+knowing `item`, and the build of your package, which reads what the other one recorded, cannot name `entry`. The JIT compiles
+the code when it is needed.
 
-**Workaround.** Turn the type that your type makes of it into an interface once, in the package that defines your type. A
-declaration is enough:
-
-```go
-var _ any = []item(nil)
-```
-
-Publishing without Native AOT also avoids it: the converted project's default `dotnet publish` (ReadyToRun) runs the same
-code under the JIT.
+**Workaround.** Export the type, or publish without Native AOT: the converted project's default `dotnet publish` (ReadyToRun)
+runs the same code under the JIT.
 
 Tracked in [#162](https://github.com/ritchiecarroll/go2cs/issues/162). The other forms of that issue are
-[fixed after 1.26.12.1](#under-native-aot-a-generic-decode-reflectnew-and-json-iterator-can-panic-for-a-slice-of-your-own-type).
-<!-- 2026-12-24, P6 (claude/p6-escape-registry on 2f38cb506a), one Native AOT program, linux-x64, go1.26.12, SDK 10.0.404,
-     26 cases, each with element types of its own; every line that did not panic equals go run. Panic, four, each a generic
-     function of another package that writes a slice over T: json into map[string][]T, the map returned or kept inside; json
-     into a struct{ map[string][]T; *[]T }; reflect.New of []T. Equal: that package's json into T with T = map[string][]X,
-     into map[string]T with T = X and with T = []X; the 16 cases of decode[T] in the program's own package (json, gob, xml),
-     nine of which panicked before; reflect.New of a slice and a map from a literal's any field and of a slice from a pointer
-     method's argument. The entry that listed those is under Issues in older versions
-     since 2026-12-26 (H, claude/h-i119-escape-registry). The workaround was measured for the own-package form
-     (2026-12-23, `var _ any = T23{}`); for this one it is by the cause: it registers the one type the panic names. The limit
-     is in the remarks of go2cs-gen's EscapeRegistryGenerator. -->
+[fixed after 1.26.12.2](#under-native-aot-a-generic-decode-reflectnew-and-json-iterator-can-panic-for-a-slice-of-your-own-type).
+<!-- 2026-12-28 (H, claude/h-i119-library-escapes): by the cause, not run as a native program. A program of two packages with the
+     four forms that P6's native run of the same day still panicked on (a library's func over map[string][]T, returned, kept inside
+     and in a struct, and reflect.New of []T) and this one, run on the JIT with a line in golib that names each type whose
+     operations the fallback builds at run time (GoTypeOps.dynamicOps, what Native AOT cannot do): before the generator recorded
+     a generic function's containers, []a2, []a4 and []entry[a5]; after, []entry[a5] alone. The output equals go run in both. The
+     limit is in the remarks of go2cs-gen's EscapeRegistryGenerator. -->
 
 ## <a id="under-native-aot-reflectmakefunc-panics-for-a-func-type-that-only-reflectfuncof-built"></a>Under Native AOT, `reflect.MakeFunc` panics for a func type that only `reflect.FuncOf` built
 
@@ -6156,8 +6148,8 @@ still `T`. The generator also did not see the constructors and the pointer metho
 package. The JIT compiles the code when it is needed.
 
 **Fix.** Fixed in the release after go2cs 1.26.12.2, but for
-[a generic function of another package that writes the slice, map or array over its type parameter itself](#under-native-aot-a-generic-function-of-another-package-can-panic-for-a-slice-of-your-own-type).
-Build with its packages.
+[a generic function of another package that writes the slice, map or array over a type which that package does not export](#under-native-aot-a-generic-function-of-another-package-can-panic-for-a-slice-of-your-own-type).
+Build with its packages, and build a converted library that you take as a finished assembly or package with them again: only then does it record the types that its generic functions make.
 
 **Workaround on 1.26.12.2 or earlier.** Turn the type into an interface once, in the package that defines it. A declaration is enough, and for a
 struct it covers the types of its fields:
@@ -6193,7 +6185,9 @@ Tracked in [#162](https://github.com/ritchiecarroll/go2cs/issues/162).
      function is open.
      2026-12-26 (H, claude/h-i119-escape-registry, which is P6's claude/p6-escape-registry-2, 38b55afeb3, on master): the generic
      function of the program's own package is cured too (go2cs-gen GenericCalls), and the one of another package that takes
-     the type as its argument. Moved here from the open issues with its id; what is left has an entry of its own. -->
+     the type as its argument. Moved here from the open issues with its id; what is left has an entry of its own.
+     2026-12-28 (H, claude/h-i119-library-escapes): so is the one of another package that writes the container itself. Its
+     assembly records it (go2cs.GenericEscapes), and the caller's generator reads the record. P6's 26 cases, native on linux-x64 at 911cac2b4f with all packages built anew: 26 equal go run 1.26.12; 22 at a40b4b4677. -->
 
 ## <a id="under-native-aot-reflect-cannot-read-the-methods-of-a-generic-type-defined-over-a-function"></a>With the go.* 1.26.12.2 packages or earlier, under Native AOT, a type assertion or `reflect` panics for a method of a generic func type
 
