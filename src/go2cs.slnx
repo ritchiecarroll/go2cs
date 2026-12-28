@@ -1060,6 +1060,7 @@
     <Project Path="tests/Behavioral/EmptyStructLiteralCtor/EmptyStructLiteralCtor.csproj" />
     <Project Path="tests/Behavioral/EmptyStructMapSet/EmptyStructMapSet.csproj" />
     <Project Path="tests/Behavioral/EnvironBlockWalk/EnvironBlockWalk.csproj" />
+    <Project Path="tests/Behavioral/EqualInnerUnnamedStructs/EqualInnerUnnamedStructs.csproj" />
     <Project Path="tests/Behavioral/EqualInlineConstraints/EqualInlineConstraints.csproj" />
     <Project Path="tests/Behavioral/EqualInlineConstraints/lib/EqualInlineConstraints.lib.csproj" />
     <Project Path="tests/Behavioral/ErasedConversionOperand/ErasedConversionOperand.csproj" />

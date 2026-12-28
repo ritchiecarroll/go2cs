@@ -1207,6 +1207,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckEnvironBlockWalk() => CheckTarget("EnvironBlockWalk");
 
     [TestMethod]
+    public void CheckEqualInnerUnnamedStructs() => CheckTarget("EqualInnerUnnamedStructs");
+
+    [TestMethod]
     public void CheckEqualInlineConstraints() => CheckTarget("EqualInlineConstraints");
 
     [TestMethod]

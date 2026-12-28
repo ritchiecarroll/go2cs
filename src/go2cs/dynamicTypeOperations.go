@@ -572,12 +572,22 @@ func recordDeclaredAnonStructLift(node *ast.StructType, signature, name string) 
 	}
 }
 
-// lookupDeclaredAnonStructLift returns the lift recorded under a declaredAnonStructLiftKey, or "".
+// lookupDeclaredAnonStructLift returns the lift recorded under a declaredAnonStructLiftKey, or "". The chosen expression is not
+// visited when a struct AROUND it reuses an earlier lift (`var v struct{ A struct{ B struct{ N int } } }` above
+// `type t struct{ C struct{ B struct{ N int } } }`: C is v's A). The lift that the earlier one registered is then the answer.
 func lookupDeclaredAnonStructLift(key string) string {
 	packageLock.Lock()
 	defer packageLock.Unlock()
 
-	return packageDeclaredAnonStructLiftNames[key]
+	if name := packageDeclaredAnonStructLiftNames[key]; name != "" {
+		return name
+	}
+
+	if signature, ok := strings.CutPrefix(key, declaredAnonStructLiftKey("")); ok {
+		return packageDynamicTypeNames[signature]
+	}
+
+	return ""
 }
 
 // constraintLiftKey names a generic TYPE's index'th type parameter's inline constraint by its

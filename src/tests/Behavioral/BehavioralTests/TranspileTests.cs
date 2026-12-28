@@ -1204,6 +1204,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckEnvironBlockWalk() => CheckTarget("EnvironBlockWalk");
 
     [TestMethod]
+    public void CheckEqualInnerUnnamedStructs() => CheckTarget("EqualInnerUnnamedStructs");
+
+    [TestMethod]
     public void CheckEqualInlineConstraints() => CheckTarget("EqualInlineConstraints");
 
     [TestMethod]

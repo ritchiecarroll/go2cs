@@ -1204,6 +1204,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckEnvironBlockWalk() => CheckTarget("EnvironBlockWalk");
 
     [TestMethod]
+    public void CheckEqualInnerUnnamedStructs() => CheckTarget("EqualInnerUnnamedStructs");
+
+    [TestMethod]
     public void CheckEqualInlineConstraints() => CheckTarget("EqualInlineConstraints");
 
     [TestMethod]
