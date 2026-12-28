@@ -562,7 +562,7 @@ container a type of its own,
 Tracked in [#73](https://github.com/ritchiecarroll/go2cs/issues/73) and [#151](https://github.com/ritchiecarroll/go2cs/issues/151).
 <!-- 2026-12-28 (C4, claude/c4-fix-channel-direction-in-types): what is left of two entries that moved to the older versions, each sentence run
      beside go run, but the panics, which G measured on 2026-12-27. A []chan int states nothing, since the common types are to cost nothing: loops of conversions, assertions, type
-     switches and comparisons without such a type took the same time as before, within 2%. An earlier package beside new code gave
+     switches and comparisons without such a type took the time they took before, within 5%. An earlier package beside new code gave
      the answers it gave with its own golib, 1.26.12.2 (the package was converted and compiled by the published tool). -->
 
 ## <a id="two-array-pointers-of-different-lengths-can-be-equal-in-an-interface"></a>Two array pointers of different lengths can be equal in an interface {#two-array-pointers-of-different-lengths-can-be-equal-in-an-interface}
