@@ -556,7 +556,8 @@ type switches and `==` tell the two apart as Go does. Ten cases remain in which 
   `[]any` and `[]Any`; the entry keeps the key that made it. `[]<-chan int` and `[]chan<- int` have an entry each, and `[]chan int`, which equals
   both, takes the first in the order of a `range`. Type keys inside a struct or an array key are taken the same way. A `sync.Map` does as
   a map does. A registry of the program's own that takes a second name for a type as an error, as `gob.RegisterName` does, sees one when both
-  `[]any` and `[]Any` are registered; `encoding/gob` itself tells the two apart.
+  `[]any` and `[]Any` are registered; `encoding/gob` itself tells the two apart. A program that registers a second
+  gob name for `[]any` or `[]Any` is refused with a panic, as in Go; where it recovers and goes on, it can lose the first registration.
 - **An assertion in generic code.** `x.(T)` with `T` a `<-chan int` succeeds for a `chan int` and a `chan<- int` as well, and
   `x.(T)` and `x.([]T)` succeed for a type that differs in a direction or a name inside. So does `reflect.TypeAssert`. `x.(<-chan T)` is right,
   since the direction is written there.
@@ -7466,6 +7467,49 @@ converted again. **Workaround on 1.26.12.2 or earlier:** declare the methods on 
 <!-- 2026-12-27 (C4, claude/c4-fix-two-pointer-embeds; issue 111): the generator listed the methods that a pointer embed's type
      declares, not those it promotes. Row PromotedForeignDepth, twopointers.go. -->
 
+## <a id="a-struct-that-embeds-another-packages-struct-at-two-depths-may-not-convert-to-a-sealed-interface"></a>With go2cs 1.26.12.2 or earlier, a struct that embeds another package's struct at two depths may not convert to an interface with an unexported method
+
+**Symptom.** The converted project does not build: `GO2CS0003`, "Go promotes 'seal' to 'S' through 'Case', another package's struct whose fields this
+assembly cannot see". `lib` has an interface with an unexported method, a struct that has it from that interface, and one that declares it:
+
+```go
+package lib
+
+type Sealed interface{ seal() string }
+
+type Case struct{ Sealed }
+
+type Stamp struct{ N int }
+
+func (Stamp) seal() string { return "stamp" }
+
+func Of(s Sealed) string { return s.seal() }
+```
+
+Your struct embeds `Case` twice, once further down, and `Stamp`, whose method is nearer than both:
+
+```go
+type inner struct{ lib.Case }
+
+type S struct {
+	inner
+	lib.Case
+	lib.Stamp
+}
+
+fmt.Println(lib.Of(S{})) // stamp
+```
+
+**Cause.** The converter writes down which method Go calls. go2cs-gen, which runs in the build, looked for it again by itself, and cannot see how deep the
+method of `Case` is.
+
+**Fix.** Fixed on master after go2cs 1.26.12.2, in the packages: build again with them.
+
+**Workaround on 1.26.12.2 or earlier.** Make one of the two a field with a name, `type inner struct{ Case lib.Case }`.
+<!-- 2026-12-28 (C4, claude/c4-fix-unranked-and-method-expressions; J557). Found by a random program of 200 structs. go1.26.12, linux/amd64: 1.26.12.2 and
+     master e3e99a89c1 alike; the way round was run with 1.26.12.2. The cure: ImplementGenerator ranks no method that has a GoForeignPromotion record.
+     Row PromotedForeignDepth, ranked.go. -->
+
 ## <a id="an-assertion-misses-a-method-through-another-packages-hidden-embedded-interface"></a>With go2cs 1.26.12.2 or earlier, an assertion misses a method that comes through another package's unexported embedded interface
 
 **Symptom.** Package `lib` has a struct with an unexported interface in it, and an exported interface with the same method:
@@ -7485,7 +7529,8 @@ Your struct embeds it, `type T struct{ lib.K }`. In Go a T has the method `W`. H
 assertion on the `lib.K` itself is right.
 
 The same happens by value, and not for `&t`, where `lib`'s struct embeds a pointer to a struct that has the method:
-`type J struct{ *Ptr; N int }` and `type T struct{ lib.J }`. go2cs 1.26.11.1 fails in the same ways.
+`type J struct{ *Ptr; N int }` and `type T struct{ lib.J }`, also further down and for a pointer to a generic struct. `reflect.TypeOf(t).NumMethod()`
+is too small then. go2cs 1.26.11.1 fails in the same ways.
 
 **Fix.** Fixed on master after go2cs 1.26.12.2. For the unexported interface convert again with it: the struct declares the
 promoted method now. The embedded pointer is cured by the packages alone.

@@ -1774,7 +1774,8 @@ public class ImplementGenerator : ISourceGenerator
                     {
                         string simpleName = method.ForwardMemberName(GetSimpleName(method.Name));
 
-                        if (forwardReceivers.ContainsKey(simpleName))
+                        // The converter's record says which one Go calls (ForeignPromotions).
+                        if (forwardReceivers.ContainsKey(simpleName) || method.ForeignPromotion is not null)
                             continue;
 
                         string? foreignPath = ForeignInstanceMemberPath(walkType, GetSimpleName(method.Name).TrimStart('@'), syntaxContext.SemanticModel.Compilation.Assembly, out string? rival);
@@ -4103,7 +4104,8 @@ public class ImplementGenerator : ISourceGenerator
         {
             string name = GetSimpleName(method.Name).TrimStart('@');
 
-            if (paths.ContainsKey(name))
+            // The converter's record says which one Go calls (ForeignPromotions).
+            if (paths.ContainsKey(name) || method.ForeignPromotion is not null)
                 continue;
 
             string? path = ForeignInstanceMemberPath(structType, name, current, out string? rival);
