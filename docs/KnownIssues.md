@@ -2259,7 +2259,7 @@ that .NET leaves the caller alone, but the call of a method goes through a one-l
 **Workaround.** Write `//go:noinline` on the line above the function, and give a func literal that logs a name of its own. Go accepts the comment, and
 .NET then keeps the function too.
 <!-- 2026-12-28 (C2, J542), found by github.com/rs/zerolog v1.35.1's own tests. A program with 19 functions of one to twelve statements, each called 20,000
-     times, linux/amd64, Release: with 1.26.12.2, 19,500 of the 20,000 lines of eleven functions and of two literals named the caller; the
+     times, linux/amd64, Release: with 1.26.12.2, 19,500 of the 20,000 lines of twelve functions and of a func literal named the caller; the
      function with //go:noinline was right each time; loops, a switch, a defer, a guard before Printf and Output(1) were right. The same functions beside
      five more in one program: three were wrong, so the choice is .NET's. A second program: slog's method is wrong, slog.Warn, Output(2) in a helper and
      runtime.Caller(1) and (2) in helpers are right. Debug equal. 1.26.11.1: package log's own functions and a call through an interface too. -->
@@ -13441,3 +13441,119 @@ nil has no place in such memory: a read of one panics by name ("cannot read nati
 <!-- 2026-12-28 (C3, J530, after P3's read of its first half). Run on linux-x64 beside go1.26.12 with the published converters and packages: the
      store with 1.26.11.1, 1.26.12.1 and 1.26.12.2. The end of the program was not seen, only that the copy holds the bytes. Row
      NilMapAndChannelOverBytes, golib BytesAreNoReferenceTests. -->
+
+## <a id="a-generic-func-that-hands-on-t-alone-and-t-with-its-pointer-is-refused"></a>With go2cs 1.26.12.2, a generic func that hands on `T` alone and `T` with its pointer type is refused or does not build
+
+**Symptom.** The conversion stops with `GO2CS2013`, and nothing is written. 1.26.12.1 converts the same program, and it runs as in Go:
+
+```go
+type counter[T any] interface {
+	plus(n int) T
+	sum() int
+}
+
+type adder[T any] interface {
+	*T
+	add(n int)
+}
+
+func total[T counter[T]](v T) int { return v.sum() }
+
+func grow[T counter[T], P adder[T]](v T) T {
+	P(&v).add(3)
+	return v.plus(1)
+}
+
+func both[T counter[T], P adder[T]](v T) int {
+	return total(v) + grow[T, P](v).sum()
+}
+```
+
+> `error GO2CS2013: grow hands the witnessed type parameter T to grow's counter[T], which keeps its C# constraint: the witnessed value is the box or the value itself and does not implement it in C#`
+
+It takes these together:
+
+- A func has a type parameter `T` and a second one for its pointer, `P interface{ *T; add(int) }`.
+- The constraint of `T` has a method whose signature names `T` itself, as `plus` does.
+- The func hands `T` and `P` to another such func, which calls that method.
+- It also hands `T` alone to a generic func, or to a generic type, whose constraint has methods.
+
+Where the constraint of the last one is another interface, `total[T interface{ sum() int }]`, the program can convert and then not build (`CS0314`).
+
+**Cause.** 1.26.12.2 passes more type parameters than before by a second C# type parameter that holds their methods. For `T` beside such a `P`
+it chose that way in the func that calls, and not in the one that is called.
+
+**Workaround.** Each of these runs with 1.26.12.2 as in Go:
+
+- Give the func that takes `T` alone the second type parameter too: `func total[T counter[T], P adder[T]](v T) int`, called as `total[T, P](v)`.
+- Call the method in place, `v.sum()`.
+- Hand on a func instead of the constraint: `func total[T any](sum func(T) int, v T) int`, called as `total(func(x T) int { return x.sum() }, v)`.
+
+Or convert the program with 1.26.12.1.
+<!-- 2026-12-28 (P5, J544), found by random generic programs, 40 to 60 funcs each. Run on linux-x64, Release, beside go1.26.12: the program above with a struct
+     and a named int as T stops with the published 1.26.12.2 and equals Go with 1.26.12.1; the constraint of another interface gives CS0314 with 1.26.12.2
+     and equals Go with 1.26.12.1; the three ways round equal Go with both. New in 5bae8b19e4: shapeWitness.go, siblingHolding, counts P as a type
+     parameter that holds T. -->
+
+## <a id="delete-with-a-constant-key-of-an-unsigned-type-does-not-build"></a>With go2cs 1.26.12.2 or earlier, `delete` with a constant key of an unsigned type does not build
+
+**Symptom.** The converted project fails with `CS0411`, "the type arguments for method 'builtin.delete' cannot be inferred from the usage", where the key is
+written as a number or a character and the map's key type is unsigned, or a type of your own over an unsigned one:
+
+```go
+m := map[uint64]string{1: "a"}
+delete(m, 1)
+
+b := map[byte]bool{'a': true}
+delete(b, 'a')
+```
+
+Reading and storing with such a key, `m[1]`, builds. So does `delete` where the key type is signed, a float or a string.
+
+**Cause.** C# works out the key's type from the map and from the constant, and does not take an `int` for an unsigned type there.
+
+**Fix.** Convert the program with a go2cs after 1.26.12.2.
+
+**Workaround.** Write the conversion, `delete(m, uint64(1))`, or give the constant a name: `const first = 1` and `delete(m, first)`.
+<!-- 2026-12-28 (C2), found by the tests of github.com/redis/go-redis/v9 v9.24.1 (internal/pool). A program of 60 deletes, linux/amd64: with 1.26.12.2 and
+     1.26.11.1 the literal keys of uint64, byte, uintptr and a defined uint8 fail, and an expression of literals; the others build. The workarounds equal
+     go1.26.12 with both releases. The cure: src/go2cs/constSlotKind.go, unsignedConstDeleteKey. Guard: behavioral row MapDeleteConstantKey. -->
+
+## <a id="a-write-through-a-pointer-from-reflect-is-lost"></a>With go2cs 1.26.12.2 or earlier, a write through `unsafe.Pointer(v.Pointer())` can be lost
+
+**Symptom.** A program makes a variable with `reflect`, keeps only `unsafe.Pointer(v.Pointer())` or `unsafe.Pointer(v.UnsafeAddr())`,
+and uses the pointer after a garbage collection. A value written through it can read back as another number, with no message:
+
+```go
+v := reflect.New(reflect.TypeOf(pair{}))
+p := unsafe.Pointer(v.Pointer()) // v is not used again
+
+runtime.GC()
+(*pair)(p).A = 13
+(*pair)(p).B = 14
+fmt.Println(*(*pair)(p)) // Go prints {13 14}; the converted program can print another number for A
+```
+
+The same pointer can also panic: `invalid memory address or nil pointer dereference`, `cannot read native memory as main.rec`, or
+`slice header not committed`. The last is what `json.Unmarshal` of `github.com/segmentio/encoding` 0.5.4 says for an array decoded into
+a slice of pointers, such as `[]*T`.
+
+**Cause.** The converted code kept the address as a number only. Go's rules for `unsafe.Pointer` say the variable stays alive, but the .NET
+garbage collector does not read numbers, so it can free the variable while the pointer is in use.
+
+**Fixed in the release after 1.26.12.2**, which keeps the variable with the pointer.
+
+**Workaround on 1.26.12.2 or earlier.** Where the type is known, take the pointer through it:
+
+```go
+p := unsafe.Pointer(v.Interface().(*pair))                      // for unsafe.Pointer(v.Pointer())
+q := unsafe.Pointer(v.Elem().Field(1).Addr().Interface().(*int)) // for unsafe.Pointer(v.Elem().Field(1).UnsafeAddr()), an exported field
+```
+
+Or keep `v` alive until the last use of the pointer, with `runtime.KeepAlive(v)` after it, or by storing `v` in a package variable.
+`v.UnsafePointer()` does not help on these releases. Where the failing code is in a dependency, as in `segmentio/encoding`, use
+`encoding/json` in its place.
+<!-- 2026-12-28 (P4, J539), found by the tests of github.com/modelcontextprotocol/go-sdk, whose segmentio decoder grows a slice this way. Run on
+     linux/amd64, Release, beside go1.26.12 with the published converters and packages: a write lost in silence with 1.26.12.1 and 1.26.12.2, the
+     panics with 1.26.12.2, and every way round above with 1.26.12.2 (the converter's and the packages'), three runs each. The cure:
+     src/go2cs/reflectAddressPointer.go and reflect's UnsafeAddrPointer. Guard: the behavioral row ReflectAddressKeepsStorage. -->
