@@ -162,10 +162,20 @@ internal sealed class GoArrayShape<T, E> : GoArrayShape<T> where T : struct, IGo
     }
 
     // Where the elements are arrays with names of their own, `type grid [2]row`, the pointer is to an array of unnamed ones, each a window on its row
-    // (GoInlineArrayDoor.WindowOver). The named value is made of the same windows.
+    // (GoInlineArrayDoor.WindowOver). The named value is made of the same windows, once for that pointer, which it keeps: there is one for the place
+    // (InlineRows), so there is one of these too, and two addresses of the field are equal.
     internal override ж<T> NamedPointer(object pointer) => pointer is ж<array<E>> elements
         ? elements.Reinterpret<array<E>, T>()
-        : builtin.Ꮡ(Named(((IGoReflectBox)pointer).ReadBoxSlot()!));
+        : s_namedPointers.GetValue(pointer, static unnamed =>
+        {
+            ж<T> named = builtin.Ꮡ(Instance.Named(((IGoReflectBox)unnamed).ReadBoxSlot()!));
+            s_unnamedPointers.Add(named, unnamed);
+            return named;
+        });
+
+    private static readonly ConditionalWeakTable<object, ж<T>> s_namedPointers = new();
+
+    private static readonly ConditionalWeakTable<ж<T>, object> s_unnamedPointers = new();
 
     internal override IArray Window(ref T value)
     {

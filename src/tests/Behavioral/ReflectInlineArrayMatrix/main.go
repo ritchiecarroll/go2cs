@@ -60,9 +60,9 @@ func main() {
 	fmt.Println(json.Unmarshal([]byte(`{"M":[[9],[8,7,6]],"C":[[{"A":1}]]}`), &s), s.M, s.C)
 
 	b.Reset()
-	var g rec
-	fmt.Println(gob.NewEncoder(&b).Encode(r), gob.NewDecoder(&b).Decode(&g), g == *r)
-	fmt.Println(reflect.DeepEqual(r, &g), reflect.DeepEqual(r, &s))
+	var o2 rec
+	fmt.Println(gob.NewEncoder(&b).Encode(r), gob.NewDecoder(&b).Decode(&o2), o2 == *r)
+	fmt.Println(reflect.DeepEqual(r, &o2), reflect.DeepEqual(r, &s))
 
 	v := reflect.ValueOf(r).Elem()
 	m := v.FieldByName("M")
@@ -93,8 +93,10 @@ func main() {
 	seen[addr(v.Field(1))]++
 	seen[&r.M[1]]++
 	fmt.Println(len(seen), seen[p], seen[&p[1]])
+	g := v.FieldByName("G")
+	fmt.Println(addr(g) == addr(g), map[any]int{addr(g): 1}[addr(v.Field(2))], addr(g.Index(1)) == any(&r.G[1]))
 
-	n := v.FieldByName("G")
+	n := g
 	n.Index(1).Set(reflect.ValueOf(row{1, 1, 1}))
 	n.Addr().Interface().(*grid)[0][1] = 2
 	fmt.Println(r.G, n.Interface().(grid)[1], n.Index(0).Interface())
