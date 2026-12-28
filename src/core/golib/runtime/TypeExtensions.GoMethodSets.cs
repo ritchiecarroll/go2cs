@@ -401,21 +401,82 @@ public static partial class TypeExtensions
         Type receiverType = receiver.ParameterType.IsByRef ? receiver.ParameterType.GetElementType()! : receiver.ParameterType;
         ResolveReceiverElement(receiverType, out Type element, out _);
 
+        List<Type> packages = DeclaringPackages(element.GetInterfaces(), method);
+
+        if (packages.Count < 2)
+            return packages.Count == 0 ? null : packages[0];
+
+        // `struct{ a.T; b.I }` implements a's exported interface with an m by a.T, and b.I by the I it embeds: the twin is of b.
+        List<Type> embedded = EmbeddedInterfaces(element);
+        packages = DeclaringPackages(embedded.SelectMany(WithBases), method);
+
+        if (packages.Count < 2)
+            return packages.Count == 0 ? null : packages[0];
+
+        // Interfaces of two packages are embedded: the twin's class has the name of its own.
+        packages = DeclaringPackages(embedded.Where(iface => IsTwinClassOf(iface, method.DeclaringType!.Name)).SelectMany(WithBases), method);
+
+        return packages.Count == 1 ? packages[0] : null;
+    }
+
+    private static IEnumerable<Type> WithBases(Type iface) => iface.GetInterfaces().Prepend(iface);
+
+    // The package classes of those interfaces that declare a method of the twin's name and signature, each once.
+    private static List<Type> DeclaringPackages(IEnumerable<Type> interfaces, MethodInfo method)
+    {
         const BindingFlags Declared = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
 
-        foreach (Type implemented in element.GetInterfaces())
+        List<Type> packages = [];
+
+        foreach (Type iface in interfaces)
         {
-            if (implemented.DeclaringType is not { } packageClass || !packageClass.IsDefined(typeof(GoPackageAttribute), inherit: false))
+            if (iface.DeclaringType is not { } packageClass || packages.Contains(packageClass) || !packageClass.IsDefined(typeof(GoPackageAttribute), inherit: false))
                 continue;
 
-            foreach (MethodInfo interfaceMethod in implemented.GetMethods(Declared))
+            foreach (MethodInfo interfaceMethod in iface.GetMethods(Declared))
             {
                 if (string.Equals(interfaceMethod.Name, method.Name, StringComparison.Ordinal) && SignaturesMatch(interfaceMethod, method))
-                    return packageClass;
+                {
+                    packages.Add(packageClass);
+                    break;
+                }
             }
         }
 
-        return null;
+        return packages;
+    }
+
+    // The interfaces that a struct embeds, itself or through the structs it embeds.
+    private static List<Type> EmbeddedInterfaces(Type element)
+    {
+        List<Type> interfaces = [], structs = [element];
+
+        for (int i = 0; i < structs.Count; i++)
+        {
+            foreach (GoReflect.GoFieldInfo field in GoReflect.GoFields(structs[i]))
+            {
+                if (!field.Embedded)
+                    continue;
+
+                ResolveReceiverElement(field.Type, out Type type, out _);
+
+                if (type.IsInterface)
+                    interfaces.Add(type);
+                else if (!structs.Contains(type) && GoReflect.KindOf(type) == GoReflect.Struct)
+                    structs.Add(type);
+            }
+        }
+
+        return interfaces;
+    }
+
+    // go2cs-gen names a twin's class `<pkg>ᴛ<Struct>ᴛ<Iface>ᴛpromoted`, with the interface's full name where the struct has two of one name.
+    private static bool IsTwinClassOf(Type iface, string className)
+    {
+        string simple = iface.Name.Split('`')[0], full = (iface.IsGenericType ? iface.GetGenericTypeDefinition() : iface).FullName!.Split('`')[0];
+
+        return className.EndsWith($"{TempVarMarker}{simple}{TempVarMarker}promoted", StringComparison.Ordinal) ||
+               className.EndsWith($"{TempVarMarker}{new string([.. full.Select(c => char.IsLetterOrDigit(c) ? c : '_')])}{TempVarMarker}promoted", StringComparison.Ordinal);
     }
 
     /// <summary>

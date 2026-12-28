@@ -113,9 +113,9 @@ internal sealed class InterfaceShellEmitter
         // which has no native code there, so before variadic members were carried every assertion of
         // a struct to an interface with a variadic method read false under AOT.
         //
-        // A generic interface forwards a variadic member through the invoker or not at all: its bound-delegate
-        // type would have to be closed over the interface's type arguments, which the stamp cannot name.
-        m_emitObjectShell = m_methods.All(method => method.IsInvokerForwardable || (method.VariadicDelegate is not null && typeParameters.Length == 0));
+        // The stamp cannot name a generic interface's bound-delegate type, which is closed over the interface's type arguments. The shell
+        // names it at the call, and the binder takes this shell only for a value that has a method from a type it embeds.
+        m_emitObjectShell = m_methods.All(method => method.IsInvokerForwardable || method.VariadicDelegate is not null);
     }
 
     // The shells' own type parameter lists: the interface's parameters, then (for the delegate shell) the target.
@@ -148,8 +148,14 @@ internal sealed class InterfaceShellEmitter
                 string variadicNames = string.Join(", ", bound.Select(method => $"\"{GetUnsanitizedIdentifier(method.Name)}\""));
                 string variadicTypes = string.Join(", ", bound.Select(method => $"typeof({method.VariadicDelegate})"));
 
-                variadic = $", VariadicMethods = new string[] {{ {variadicNames} }}, VariadicDelegates = new global::System.Type[] {{ {variadicTypes} }}";
+                variadic = $", VariadicMethods = new string[] {{ {variadicNames} }}";
+
+                if (m_typeParameters.Length == 0)
+                    variadic += $", VariadicDelegates = new global::System.Type[] {{ {variadicTypes} }}";
             }
+
+            if (bound.Length > 0 || !m_emitObjectShell)
+                variadic += ", BindsAtCall = true";
 
             return $"[global::go.GoInterfaceShell(typeof({OpenGenericShell}), {objectShell}, {names}{variadic})]\r\n    ";
         }
@@ -373,10 +379,10 @@ internal sealed class InterfaceShellEmitter
                 string body = method.ReturnType == "void" ? $"{invocation};" : $"({method.ReturnType}){invocation}!;";
 
                 // A variadic member: its Span tail cannot be boxed for the invoker, so it is called through the delegate
-                // the binder bound over this value when the shell was built.
+                // the binder bound over this value when the shell was built, or binds at the call for a method of an embedded type.
                 if (IsBoundVariadic(method))
                 {
-                    invocation = $"(({method.VariadicDelegate})m_variadic{TempVarMarker}![{index}]!)({method.GetCallParameters(false)})";
+                    invocation = $"m_binding{TempVarMarker}.Variadic<{method.VariadicDelegate}>({index}, m_variadic{TempVarMarker}, m_target{TempVarMarker})({method.GetCallParameters(false)})";
                     body = $"{invocation};";
                 }
 

@@ -44,6 +44,9 @@ public static partial class TypeExtensions
         internal bool IsInMethodSet(bool ofPointer) =>
             !TakesPointer || ofPointer || System.Array.Exists(path, static field => IsPointer(field.Type));
 
+        /// <summary>Whether the method is of a type that the value embeds, and not the value's own.</summary>
+        internal bool IsOfEmbedded => path.Length > 0;
+
         /// <summary>The receiver that the method is called with for <paramref name="target"/>, a value or a pointer to one.</summary>
         internal object? Receiver(object? target, bool isPointer)
         {

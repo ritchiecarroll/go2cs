@@ -6,7 +6,9 @@ import (
 	"fmt"
 
 	"ForeignPromotionAtRunTime/forms"
+	"ForeignPromotionAtRunTime/tail"
 	"ForeignPromotionAtRunTime/trees"
+	"ForeignPromotionAtRunTime/whose"
 )
 
 func main() {
@@ -14,4 +16,8 @@ func main() {
 	forms.Run()
 	fmt.Println("trees")
 	trees.Run()
+	fmt.Println("whose")
+	whose.Run()
+	fmt.Println("tail")
+	tail.Run()
 }

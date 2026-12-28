@@ -276,8 +276,9 @@ namespace go;
         if (factory is null && closeRefused && TryBindMethodSet(valueType, interfaceType, spec, out _))
             throw ShellUnavailable(valueType, interfaceType);
 
-        // The same for a value that has a method of the interface through an embedded struct alone, which only the object shell can call.
-        if (factory is null && FirstEmbeddedMethod(valueType, interfaceType) is { } method && GoTypeExtensions.StructurallyImplements(valueType, interfaceType))
+        // The same for a value that has a method of the interface through an embedded struct alone, which only the object shell can call. A shell that
+        // go2cs-gen wrote before it could be bound at the call keeps the answer that it was compiled with, a miss.
+        if (factory is null && spec.BindsAtCall && FirstEmbeddedMethod(valueType, interfaceType) is { } method && GoTypeExtensions.StructurallyImplements(valueType, interfaceType))
             throw EmbeddedMethodUnavailable(valueType, interfaceType, method);
 
         return factory;
@@ -495,6 +496,10 @@ namespace go;
     // DEREFERENCED pointee; a value source has only the by-value half to draw from.
     private static bool TryBindMethodSet(Type valueType, Type interfaceType, GoInterfaceShellAttribute spec, [NotNullWhen(true)] out GoShellBinding? binding)
     {
+        // The delegate type of a generic interface's variadic member is known to its shell alone, which names it at the call. Where the delegate shell
+        // can answer, it does.
+        bool typedAtCall = FirstEmbeddedMethod(valueType, interfaceType) is not null;
+
         GoTypeExtensions.ResolveReceiverElement(valueType, out Type element, out bool isPointer);
 
         binding = null;
@@ -504,6 +509,7 @@ namespace go;
         bool[] dereference = new bool[methodNames.Length];
         MethodInfo?[] valueMethods = new MethodInfo?[methodNames.Length];
         Func<object, Delegate>?[]? variadic = null;
+        Func<Type, object, Delegate>?[]? atCall = null;
         GoTypeExtensions.EmbeddedMethod?[]? embedded = null;
         MethodInfo? refused = null;
 
@@ -522,13 +528,21 @@ namespace go;
                 if (EmbeddedMethodOf(interfaceType, methodNames[i], element, isPointer) is not { } found)
                     return false;
 
-                // The probe has said that the value has the method: never a silent miss from here on.
-                if (VariadicDelegateType(spec, methodNames[i]) is not null)
-                    throw EmbeddedMethodUnavailable(valueType, interfaceType, found.Method);
-
                 embedded ??= new GoTypeExtensions.EmbeddedMethod?[methodNames.Length];
                 embedded[i] = found;
-                invokers[i] = MethodInvoker.Create(found.Method);
+
+                if (!IsVariadic(spec, methodNames[i]))
+                {
+                    invokers[i] = MethodInvoker.Create(found.Method);
+                    continue;
+                }
+
+                if (!spec.BindsAtCall)
+                    return false;
+
+                // The assertion holds, as in Go. A variadic method that no delegate can be bound to is refused by name where it is called.
+                atCall ??= new Func<Type, object, Delegate>?[methodNames.Length];
+                atCall[i] = BindAtCall(type => PromotedVariadicBinder(found, type), () => EmbeddedMethodUnavailable(valueType, interfaceType, found.Method));
                 continue;
             }
 
@@ -551,6 +565,16 @@ namespace go;
                 continue;
             }
 
+            if (IsVariadic(spec, methodNames[i]))
+            {
+                if (!typedAtCall)
+                    return false;
+
+                atCall ??= new Func<Type, object, Delegate>?[methodNames.Length];
+                atCall[i] = BindAtCall(type => VariadicBinder(element, isPointer, bound, byPtr, type), () => EmbeddedMethodUnavailable(valueType, interfaceType, bound));
+                continue;
+            }
+
             invokers[i] = MethodInvoker.Create(bound);
             dereference[i] = isPointer && ReferenceEquals(bound, byVal);
             valueMethods[i] = dereference[i] ? bound : null;
@@ -559,7 +583,7 @@ namespace go;
         if (refused is not null)
             throw GoTypeExtensions.CannotCloseGoMethod(refused, element);
 
-        binding = new GoShellBinding(invokers, dereference, valueMethods, isPointer ? valueType : null, variadic, embedded);
+        binding = new GoShellBinding(invokers, dereference, valueMethods, isPointer ? valueType : null, variadic, embedded, atCall);
         return true;
     }
 
@@ -574,13 +598,14 @@ namespace go;
         return null;
     }
 
+    // The first method of the interface that the value has from a type it embeds, and not by itself.
     private static MethodInfo? FirstEmbeddedMethod(Type valueType, Type interfaceType)
     {
         GoTypeExtensions.ResolveReceiverElement(valueType, out Type element, out bool isPointer);
 
         foreach (MethodInfo method in GoTypeExtensions.GetInterfaceMethods(interfaceType))
         {
-            if (GoTypeExtensions.FindEmbeddedMethod(element, isPointer, method) is { } found)
+            if (GoTypeExtensions.FindEmbeddedMethod(element, isPointer, method) is { IsOfEmbedded: true } found)
                 return found.Method;
         }
 
@@ -592,6 +617,16 @@ namespace go;
         return builtin.panic(
             $"go2cs: {GoReflect.GoTypeName(valueType)} implements {GoReflect.GoTypeName(interfaceType)} with the method {GoNameAttribute.GoNameOf(method)} of a type it embeds, " +
             "and the converted program cannot call that one through the interface");
+    }
+
+    private static bool IsVariadic(GoInterfaceShellAttribute spec, string name) => spec.VariadicMethods is { } names && Array.IndexOf(names, name) >= 0;
+
+    // A binder for the delegate type that the shell names at a call: one interface type names one, so it is made once.
+    private static Func<Type, object, Delegate> BindAtCall(Func<Type, Func<object, Delegate>?> binder, Func<PanicException> unavailable)
+    {
+        Func<object, Delegate>? made = null;
+
+        return (type, receiver) => (made ??= binder(type) ?? throw unavailable())(receiver);
     }
 
     // The delegate type the object shell casts member `name` to, when the shell forwards it through a bound delegate.
@@ -632,6 +667,19 @@ namespace go;
         }
 
         return null;
+    }
+
+    // Binds a variadic method of a type that the value embeds to a receiver (EmbeddedMethod.Receiver) of the type that declares it.
+    private static Func<object, Delegate>? PromotedVariadicBinder(GoTypeExtensions.EmbeddedMethod found, Type delegateType)
+    {
+        MethodInfo method = found.Method;
+
+        if (found.OfInterface)
+            return receiver => Delegate.CreateDelegate(delegateType, receiver, method);
+
+        GoTypeExtensions.ResolveReceiverElement(method.GetParameters()[0].ParameterType, out Type declaring, out _);
+
+        return VariadicBinder(declaring, found.TakesPointer, method, found.TakesPointer ? method : null, delegateType);
     }
 
     // Every way a shell can fail to materialize is a MISS: an AOT-unavailable instantiation
@@ -699,9 +747,10 @@ namespace go;
     private readonly bool m_pointeeIsFunc;
     private readonly Func<object, Delegate>?[]? m_variadic;
     private readonly GoTypeExtensions.EmbeddedMethod?[]? m_embedded;
+    private readonly Func<Type, object, Delegate>?[]? m_atCall;
 
     internal GoShellBinding(MethodInvoker?[] invokers, bool[] dereference, MethodInfo?[] valueMethods, Type? boxType, Func<object, Delegate>?[]? variadic = null,
-        GoTypeExtensions.EmbeddedMethod?[]? embedded = null)
+        GoTypeExtensions.EmbeddedMethod?[]? embedded = null, Func<Type, object, Delegate>?[]? atCall = null)
     {
         m_invokers = invokers;
         m_dereference = dereference;
@@ -710,6 +759,7 @@ namespace go;
         m_pointeeIsFunc = typeof(Delegate).IsAssignableFrom(m_pointee?.PropertyType.GetElementType());
         m_variadic = variadic;
         m_embedded = embedded;
+        m_atCall = atCall;
     }
 
     /// <summary>
@@ -736,6 +786,23 @@ namespace go;
             delegates[i] = m_variadic[i]?.Invoke(target);
 
         return delegates;
+    }
+
+    /// <summary>
+    /// The delegate that the variadic member at <paramref name="index"/> is called through: the one that <see cref="BindVariadic"/> bound, or for a
+    /// method of a type that the value embeds one over the receiver that the embedded fields give now, as Go's forwarder reads it.
+    /// </summary>
+    /// <typeparam name="TDelegate">The delegate type of the member's signature, as in <see cref="GoInterfaceShellAttribute.VariadicDelegates"/>.</typeparam>
+    /// <param name="index">Interface method index.</param>
+    /// <param name="bound">The delegates of <see cref="BindVariadic"/>.</param>
+    /// <param name="target">The Go dynamic value as held by the shell — a receiver box or a boxed value.</param>
+    /// <returns>The delegate to call.</returns>
+    public TDelegate Variadic<TDelegate>(int index, Delegate?[]? bound, object target) where TDelegate : Delegate
+    {
+        if (m_atCall?[index] is not { } bind)
+            return (TDelegate)bound![index]!;
+
+        return (TDelegate)bind(typeof(TDelegate), m_embedded?[index] is { } embedded ? embedded.Receiver(target, m_pointee is not null)! : target);
     }
 
     /// <summary>

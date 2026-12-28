@@ -204,7 +204,9 @@
 
     <ProjectReference Include="$(go2csPath)core/fmt/fmt.csproj" />
     <ProjectReference Include="forms/ForeignPromotionAtRunTime.forms.csproj" />
+    <ProjectReference Include="tail/ForeignPromotionAtRunTime.tail.csproj" />
     <ProjectReference Include="trees/ForeignPromotionAtRunTime.trees.csproj" />
+    <ProjectReference Include="whose/ForeignPromotionAtRunTime.whose.csproj" />
   </ItemGroup>
 
   <ItemGroup>

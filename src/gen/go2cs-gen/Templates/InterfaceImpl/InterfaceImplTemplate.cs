@@ -234,6 +234,8 @@ internal class InterfaceImplTemplate : TemplateBase
             // The interface half is the simple name unless the struct promotes two interfaces of that name, net.Conn and
             // syscall.Conn (PromotedNameQualifier): then each half is the interface's full name. Only that case, which
             // could not compile before, so no published class of a public struct changes its name.
+            // golib reads the interface half where a struct embeds interfaces of two packages with one unexported method
+            // name (IsTwinClassOf), to know whose the twin is.
             string packagePart = PackageName.Replace("@", "");
             string structPart = StructName.Split('<')[0].Replace("@", "");
             string interfacePart = PromotedNameQualifier.Length == 0 ?
