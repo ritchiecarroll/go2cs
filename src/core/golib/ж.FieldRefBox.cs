@@ -470,6 +470,10 @@ internal interface IFirstFieldView
             typeof(T).IsGenericType && typeof(T).GetGenericTypeDefinition() == typeof(array<>) ? typeof(T).GetGenericArguments()[0] : null;
     }
 
+    private protected override bool isOfPackageVariable => (m_source as go.golib.IRunElements)?.IsOfPackageVariable is true;
+
+    private protected override Func<Array, nint, object>? elementsOf(Array run) => base.elementsOf(run) ?? (m_source as go.golib.IRunElements)?.ElementsOf(run);
+
     /// <inheritdoc/>
     // A field reference's storage is its container's, recursively: `Ꮡo.of(Ꮡin).of(Ꮡv)` hangs off
     // a per-access intermediate box whose own storage is the outer allocation's.

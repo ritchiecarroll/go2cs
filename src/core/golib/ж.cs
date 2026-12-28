@@ -537,7 +537,7 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
         if (index > int.MaxValue)
             return builtin.FarElement(array, index);
 
-        return new ElemRefBox<Telem>(array, (int)index);
+        return new ElemRefBox<Telem>(array, (int)index) { IsOfPackageVariable = IsArrayPointee && isOfPackageVariable };
     }
 
     /// <summary>
@@ -566,7 +566,7 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
         if (index > int.MaxValue)
             return builtin.FarElement(array, (nint)index);
 
-        return new ElemRefBox<Telem>(array, (int)index);
+        return new ElemRefBox<Telem>(array, (int)index) { IsOfPackageVariable = IsArrayPointee && isOfPackageVariable };
     }
 
     /// <summary>
@@ -1231,7 +1231,7 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
     // an exact round-trip, as Go requires.
     public static explicit operator ж<T>(uintptr value)
     {
-        return FromNumber(value, carried: null);
+        return FromNumber(value, carried: null, bare: false);
     }
 
     // The number conversion's body, shared with unsafe.Pointer.To<T> (Go's `(*T)(p)` for an unsafe.Pointer VALUE;
@@ -1240,7 +1240,16 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
     // box that keeps nothing, the box keeps what the pointer carried (NativeDerivation.Kept: nothing for C memory
     // alone). Every arm above the fall-through answers exactly as it does for a bare number, so the operator is
     // this method with nothing carried, and one conversion still mints one box.
-    internal static unsafe ж<T> FromNumber(uintptr value, object? carried, bool bare = false) => FromNumber(value, carried, 0, null, bare);
+    internal static ж<T> FromNumber(uintptr value, object? carried, bool bare = false)
+    {
+        // MEMORY NO GO VALUE OWNS, the usual case of a converted C library: a number that carries nothing and lies outside
+        // every address of Go's that the program took. Every arm of the method below that is not its fall-through asks for a
+        // box registered at the number, an order token, Go memory or an array pointee, so this is the fall-through, reached at once.
+        if (carried is null && !s_isArrayShaped && !Q44RegistryCensus.Enabled && ManagedPointerTokens.IsNeverRegistered((nuint)value.Value))
+            return new NativeBox<T>((nuint)value.Value);
+
+        return FromNumber(value, carried, 0, null, bare);
+    }
 
     // DOOR C'S NATIVE ARM (docs/phase4/DESIGN-array-pointer-doors.md 20, D5). unsafe.Pointer.ToArray<E> passes the N of
     // `(*[N]E)(p)` and the opener that builds the window; every other caller passes none, and this is the method above.
@@ -1269,18 +1278,45 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
         // twice could answer differently across a collection.
         object? resolved = ManagedPointerTokens.Resolve((nuint)value.Value);
 
-        // MEMORY NO GO VALUE OWNS, the usual case of a converted C library: a number that carries nothing, in user memory,
-        // that resolved to nothing. Every arm below that is not the fall-through asks for a resolved box, an order token
-        // (its tag is a bit no user address has) or an array pointee, so this is the fall-through, reached at once.
-        if (resolved is null && carried is null && value.Value != 0 && !ManagedPointerTokens.NamesNoUserMemory((nuint)value.Value) &&
-            arrayOpener is null && !s_isArrayShaped && !Q44RegistryCensus.Enabled)
+        // A NUMBER NO POINTER ANSWERS: one that carries nothing, in user memory, that resolved to nothing. Every arm below that
+        // is not the fall-through asks for a resolved box, an order token (its tag is a bit no user address has) or an array
+        // pointee, so this is the fall-through, reached at once. It is memory no Go value owns, or a number the program computed
+        // inside Go memory, whose box then keeps what holds that memory still.
+        if (resolved is null && carried is null && value.Value != 0 && !ManagedPointerTokens.NamesNoUserMemory((nuint)value.Value))
         {
-            return new NativeBox<T>((nuint)value.Value);
+            // The table a program reads by such numbers, one after another.
+            if (bare && arrayOpener is null && !s_isArrayShaped && !Q44RegistryCensus.Enabled && PinnedRuns.NamedAt((nuint)value.Value) is { } named)
+                return NativeBox<T>.InNamedStorage((nuint)value.Value, named);
+
+            carried = PinnedRuns.SourceOf((nuint)value.Value, out NativeExtent? past);
+
+            // At the end of an array: the pointer that unsafe.Add moves there from the array, which is not read or written.
+            if (past is not null)
+                return FromNumber(value, NativeBox<byte>.AtTheEndOf(past, carried!), arrayLength, arrayOpener, bare);
+
+            if (arrayOpener is null && !s_isArrayShaped && !Q44RegistryCensus.Enabled && carried is not NativeBox<byte>)
+            {
+                if (carried is null)
+                    return new NativeBox<T>((nuint)value.Value);
+
+                if (bare && carried is IHeldStorage { NamedByNumber: false } run)
+                    run.NamedByNumber = true;
+
+                if (bare)
+                    PinnedRuns.Named((nuint)value.Value, carried);
+
+                return new NativeBox<T>((nuint)value.Value, retainedSource: NativeDerivation.Kept(carried));
+            }
         }
 
+        // A NUMBER THE PROGRAM COMPUTED INSIDE GO MEMORY, `uintptr(unsafe.Pointer(&s[0])) + 16`: as if the pointer carried the
+        // box that holds that memory still, which unsafe.Add's result does (PinnedRuns.cs).
+        if (bare && carried is IHeldStorage computed)
+            computed.NamedByNumber = true;
+
         // The program's own number (`bare`), not one golib took from a Go pointer: see IHeldStorage.NamedByNumber.
-        if (bare && resolved is IHeldStorage named)
-            named.NamedByNumber = true;
+        if (bare && resolved is IHeldStorage storage)
+            storage.NamedByNumber = true;
 
         if (resolved is ж<T> aliased)
         {

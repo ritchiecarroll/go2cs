@@ -975,7 +975,7 @@ So the run-time form answers through **`GoReflect.TryGoSizeOf`** — the same Go
 reflection bridge already stamps into a descriptor's `Size_`, and the same one `reflect.Type.Size()`
 reads:
 
-<!-- source: src/core/unsafe/unsafe.cs:2457-2465 -->
+<!-- source: src/core/unsafe/unsafe.cs:2465-2473 -->
 ```csharp
 public static uintptr Sizeof<T>(T x) {
     // TryGoSizeOf answers derivability separately from the size, which matters here: the old
@@ -2142,7 +2142,7 @@ internal static ж<bool> boolFieldAddr(ж<types.Config> conf, @string name) {
 }
 ```
 
-The conversion back, `@unsafe.Pointer.To<T>`, is the number conversion: it and `ж<T>`'s `explicit operator ж<T>(uintptr)` share one body, `ж<T>.FromNumber`. <!-- src/core/unsafe/unsafe.cs:836 `return ж<T>.FromNumber(number, p.m_retainedSource);` (To<T>(Pointer? p), after the pointer-variable view, which answers only for T = unsafe.Pointer); src/core/golib/ж.cs:1235 `return FromNumber(value, carried: null);` (the uintptr operator). The sample spelled the cast (ж<bool>)(uintptr)(…) until the interior-pointer cut (837a413fdc); the .4 -tests regen moved the cited test file to the new spelling. --> That body builds a **native-address** box over whatever number it is handed (`m_nativeAddr`), so the `.Value` store writes a `bool` at the numeric value of an order token — an access violation when that page is not mapped, and silent heap corruption when it is. Without the table below it kills `go/types`' converted test host outright at the first test that reaches the idiom, `TestCheck/blank.go`; the fault arrives as a bare `System.AccessViolationException` in `testFilesImpl` with no frame below it, because the faulting store is inlined at the call site. <!-- with 542 verdicts behind it, when measured -->
+The conversion back, `@unsafe.Pointer.To<T>`, is the number conversion: it and `ж<T>`'s `explicit operator ж<T>(uintptr)` share one body, `ж<T>.FromNumber`. <!-- src/core/unsafe/unsafe.cs:840 `return ж<T>.FromNumber(number, p.m_retainedSource);` (To<T>(Pointer? p), after the pointer-variable view, which answers only for T = unsafe.Pointer); src/core/golib/ж.cs:1235 `return FromNumber(value, carried: null, bare: false);` (the uintptr operator). The sample spelled the cast (ж<bool>)(uintptr)(…) until the interior-pointer cut (837a413fdc); the .4 -tests regen moved the cited test file to the new spelling. --> That body builds a **native-address** box over whatever number it is handed (`m_nativeAddr`), so the `.Value` store writes a `bool` at the numeric value of an order token — an access violation when that page is not mapped, and silent heap corruption when it is. Without the table below it kills `go/types`' converted test host outright at the first test that reaches the idiom, `TestCheck/blank.go`; the fault arrives as a bare `System.AccessViolationException` in `testFilesImpl` with no frame below it, because the faulting store is inlined at the call site. <!-- with 542 verdicts behind it, when measured -->
 
 The information needed to do better is never actually lost. `reflect.Value.Addr` surfaces the **real aliasing box** — an addressable Value already carries `addrBox`, minted by `GoReflect.FieldAliasBox` — and only the projection to a scalar discards it. So golib's `ManagedPointerTokens` (`golib/ж.PointerTokens.cs`) remembers the association the projection drops: the token that was handed out, and the box it named. `reflectPointerToken` registers on the way out, and the `uintptr → ж<T>` operator consults the table **first**, so a token that came from there recovers its own box and aliases the original storage exactly as Go's pointer would. Everything else keeps the native-address route.
 
@@ -2183,13 +2183,32 @@ copied, and otherwise the field.
 **An address the kernel keeps** after the call has returned needs `runtime.Pinner`, as in Go. A pin holds a variable that holds
 references where it is (`GoPinTable`, `ObjectPin`).
 
-**Left.** An array field of a number type keeps the number of its own storage, which is not the struct's plus the offset
-([Known issues](../KnownIssues.md#the-distance-between-two-addresses-in-a-struct-that-holds-a-pointer-can-be-wrong)). An element's pointer
-knows the storage and not the struct, so a place for `&t.arr` alone would make it unequal to `&t.arr[0]`.
+**An array in a variable** has the variable's places too. Its elements lie in storage of their own here, and one rule says where that
+storage is: the place of element 0 is the place of the array in the variable that holds it, and everything in the array counts on from
+there by Go's offsets, however deep it lies. For `t.rows[1].a[2]`, `t.m[1][2]`, an element of a slice of arrays and an array of a
+defined type the rule is the same (`HeldArrays`). Places decide `==`, the key of a map, and what a moved pointer names:
+- `unsafe.Add(unsafe.Pointer(&t.arr[3]), 8)` is `unsafe.Pointer(&t.n)`, where n follows arr, and reads and writes t.n;
+- `*(*int)(unsafe.Add(unsafe.Pointer(&m[0][0]), i*8))` walks a `[3][4]int` through all of its rows;
+- `(*T)(unsafe.Pointer(&t.arr[0]))` is `t`, where arr is T's first field (`ж<T>.Around`).
+
+The record of a storage's place is kept with the storage's identity (`ManagedPointerTokens.PlaceOfStorage`) and holds the variable weakly. The first
+question about a place settles it. A pointer that was made through the array's field knows the variable; an element of a slice,
+`&s[0]` with `s := t.rows[:]`, does not, and where it is asked first the storage counts from itself for as long as it lives. Pointers
+stay right then, since `==`, the hash and a move compare the innermost array that both are in. The numbers are at no distance from
+the variable's.
+
+**The exception is the number of an array whose elements have an address.** `uintptr(unsafe.Pointer(&t.buf[1]))` with buf a `[64]byte`
+is where the byte lies in memory and not a place, because a program may leave the number in memory that the kernel or C reads. So the
+number of such an array is not the struct's plus the offset
+([Known issues](../KnownIssues.md#the-distance-between-two-addresses-in-a-struct-that-holds-a-pointer-can-be-wrong)). Elements that are
+structs with arrays in them, in a variable that holds references, have places for numbers, and their memory is found from the
+number as a number field's is.
 
 Guarded by the behavioral rows `FieldNumberPlaces` and `FieldNumberSyscalls` (linux: read, write, ioctl, clock_gettime, socket options,
-readv, writev, sendmsg, recvmsg, futex, a moved number, a pinned one) and by GolibTests' `FieldPlacesTests`.
-<!-- 2026-12-27 (P6, issue 72). golib: FieldPlaces.cs, FieldHold.cs, ж.cs's NumberIsItsPlace. -->
+readv, writev, sendmsg, recvmsg, futex, a moved number, a pinned one) and by GolibTests' `FieldPlacesTests` and `HeldArraysTests`.
+<!-- 2026-12-27 (P6, issue 72). golib: FieldPlaces.cs, FieldHold.cs, ж.cs's NumberIsItsPlace. 2026-12-28: HeldArrays.cs.
+     2026-12-28 (P6, issues 72, 101 and 201): one rule for every array, in place of one for arrays of structs with arrays. Checked with
+     C3's generated programs, 24 seeds of pointers into structs and arrays beside go run. -->
 
 ## A slice read as a slice of elements of another size is read, not stored
 
@@ -4245,7 +4264,11 @@ collision-named field.
   it was taken from until the header is read. A number read or computed from another header (`Data: h.Data + n`) names its
   element while `HeaderNumberHold` keeps that header's box. One computed from an address the program took itself,
   `uintptr(unsafe.Pointer(&b[0])) + n`, names its element while the array has not moved: `PinnedRuns` remembers the last 256
-  arrays whose address was taken, weakly, and finds an older one through a pointer that is still alive. That holds for a number
+  arrays whose address was taken, weakly, and finds an older one through a pointer that is still alive. One of 64 bytes or more that
+  is alive when 256 others came after it stays on a second list of 4,096, so a buffer that the system filled with pointers into
+  itself is found long after. The array of a package variable
+  is held still from the first time an address in it is taken, since Go never moves one, and so are the bytes of a string in one from
+  the first time a header's `Data` names them. That holds for a number
   whose own box `HeaderNumberHold` has let go, while the array is alive where it was. The slice or string
   read from the header then holds the array still. A variable's memory counts as an array of one, so a number computed into a
   struct variable or into the middle of an `int64` names those bytes, when they hold no references. The number of a number field in a

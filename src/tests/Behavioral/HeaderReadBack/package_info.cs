@@ -43,6 +43,7 @@ using static go.main_package;
 
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(holder))]
 [assembly: GoFieldAccess(typeof(reflect_package.SliceHeader))]
 [assembly: GoFieldAccess(typeof(reflect_package.StringHeader))]
 [assembly: GoFieldAccess(typeof(sliceHeader))]
@@ -56,7 +57,7 @@ using static go.main_package;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("capacity.go", "capacity.cs", "ABIogoKCkoKUkoKUkoKCgpSSgpSSgpSSgoKUgoKClIKCgpSCgoKUkoKCgoKClIKCgoKCgoKClJKCgoKCgpSSgoI=", "23-26:1;27-30:2;31-36:3;37-40:4;41-44:5;45-49:6;50-54:7;55-59:8;60-64:9;65-72:10;73-82:11;83-90:12;91-95:13")]
-[assembly: GoPositionMap("main.go", "main.cs", "ACVUgqSCgoKmgpaigoKCgqaigoKCgqaigoKCpoKCgoKCqKKCgoKC+IKsoqiygoKCgoL2gq6igoKCgoKogqiCgoKCgoKCgqaClIKCgoKClIKCuMqCgoKClICAkoKCgoKAgJKCgICSgoaCgoKSlJSCgpSCgoKUgoKUgoKClIKCgoKUgoKClIKCqJKCgoKClJKCgoKCgpSCgoKCgoKClJKCgpSSgoKClIKCgqiCgoKCgqaCkoKClJaCgoKUgoKCgoKCqIKCgoKClIKCgoKCgoKClKiCgoKCgpSCgoKCgqYACxQ=", "46-50:1;178-178:1;179-179:2;180-180:3;181-181:4;182-182:5;183-183:6;184-184:7;185-185:8;186-186:9;187-189:10;190-195:11;196-196:12;198-201:13;202-206:14;207-210:15;211-215:16;216-221:17;222-226:18;227-230:19;233-239:20;240-247:21;248-256:22;257-261:23;262-267:24;268-272:25;275-281:26;283-283:27;284-284:28;285-288:29;292-296:30;297-304:31;307-313:32;314-325:33;328-334:34;335-341:35", "", "", "", "43:40,44:9")]
+[assembly: GoPositionMap("main.go", "main.cs", "ACZWgqSCgoKmgpaigoKCgqaigoKCgqaigoKCpoKCgoKCqKKCgoKC+IKsoqiygoKCgoL2gq6igoKCgoKogqiCgoKCgoKCgqaClIKCgoKClIKCuMqCgoKClICAkoKCgoKAgJKCgICSgoaCgoKSlJSCgpSCgoKUgoKUgoKClIKCgoKUgoKClIKCqJKCgoKClJKCgoKCgpSCgoKCgoKClJKCgpSSgoKClIKCgqiCgoKCgqaCkoKClJaCgoKUgoKCgoKCqIKCgoKClIKCgoKCgoKClKiCgoKCgpSCgoKCgqaEooKSgoK2koKCgpS0goKCgoKCAAoWkpKmAAoS", "47-51:1;179-179:1;180-180:2;181-181:3;182-182:4;183-183:5;184-184:6;185-185:7;186-186:8;187-187:9;188-190:10;191-196:11;197-197:12;199-202:13;203-207:14;208-211:15;212-216:16;217-222:17;223-227:18;228-231:19;234-240:20;241-248:21;249-257:22;258-262:23;263-268:24;269-273:25;276-282:26;284-284:27;285-285:28;286-289:29;293-297:30;298-305:31;308-314:32;315-326:33;329-335:34;336-342:35;348-352:36;354-361:37;362-369:38", "", "", "", "44:40,45:9")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -76,6 +77,7 @@ public static partial class main_package
     internal partial struct byteString {}
     internal partial struct embeddedStringToBytes_type {}
     internal partial struct fieldStringToBytes_type {}
+    [GoBoxViews] internal partial struct holder {}
     internal partial struct inner {}
     internal partial struct int32Pair {}
     internal partial struct numberHeader {}
@@ -87,6 +89,14 @@ public static partial class main_package
     public partial struct Tags {}
     // </TypeAccessibility>
 
+    // Go initializes the packages of a program, then runs main. This program's packages initialize from
+    // ᴛᴛinit (package_init.cs), which the entry point runs before main, outside every
+    // module initializer. Registering it here, first, tells the imported packages that it will.
+
+    // <PackageInitializers>
+    [GoInit] internal static void initᴛᴛprogram() => builtin.initProgram(ᴛᴛinit);
+    // </PackageInitializers>
+
     // Go initializes an imported package before the importing package, for every import
     // form - not only the blank one. .NET would never load an assembly nothing has touched
     // yet, so each import that initializes anything is forced below: once per assembly, and
@@ -97,5 +107,6 @@ public static partial class main_package
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
     [GoInit] internal static void initᴛᴛimportꓸreflect() => builtin.initPackage(typeof(reflect_package));
     [GoInit] internal static void initᴛᴛimportꓸruntime() => builtin.initPackage(typeof(runtime_package));
+    [GoInit] internal static void initᴛᴛimportꓸstrings() => builtin.initPackage(typeof(strings_package));
     // </ImportInitializers>
 }

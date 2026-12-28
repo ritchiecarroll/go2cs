@@ -319,15 +319,27 @@ namespace go;
     /// The array a live registrant holds still around <paramref name="number"/>, as <see cref="PinnedRuns.Around"/> answers,
     /// or null. Reads the whole table: asked only for a number inside the collector's heap that nothing else answers.
     /// </summary>
-    internal static PinnedRuns.HeldRun? PinnedAround(nuint number)
+    internal static PinnedRuns.HeldRun? PinnedAround(nuint number) =>
+        PinnedBoxAround(number) is { } box ? PinnedRuns.HeldRun.Of(box, number) : null;
+
+    /// <summary>The live registrant that holds still an array <paramref name="number"/> is in or at the end of, or null.</summary>
+    internal static object? PinnedBoxAround(nuint number)
     {
+        object? ending = null;
+
         foreach ((nuint address, WeakReference<object> weak) in s_table)
         {
-            if (weak.TryGetTarget(out object? box) && box is INilPointer pinned && pinned.IsPinnedAt(address) && PinnedRuns.HeldRun.Of(box, number) is { } held)
-                return held;
+            if (!weak.TryGetTarget(out object? box) || box is not INilPointer pinned || !pinned.IsPinnedAt(address) || !PinnedRuns.TryExtent(box, out nuint first, out nuint last))
+                continue;
+
+            if (first <= number && number < last)
+                return box;
+
+            if (number == last)
+                ending ??= box;
         }
 
-        return null;
+        return ending;
     }
 
     /// <summary>
@@ -613,13 +625,14 @@ namespace go;
         return ((ulong)number & TagMask) == TagBit;
     }
 
-    // The span of every address ever registered: s_lowestAddress > s_highestAddress while there is none. It only grows, and
+    // The span of every address ever registered, and of the 4 MB blocks that hold an array a program took the address of
+    // (PinnedRuns.AddBlocks): s_lowestAddress > s_highestAddress while there is none. It only grows, and
     // StoreKeeping grows it before the address is in the table, so a number outside it cannot be in the table.
     private static nuint s_lowestAddress = nuint.MaxValue;
     private static nuint s_highestAddress;
 
-    // Whether number is a user-memory address that no Go value was ever registered at, told without the table. False says
-    // nothing: the number may still be unregistered. C memory (mmap, malloc) lies outside the Go heap's span, so a
+    // Whether number is a user-memory address that no Go value was ever registered at and that is in none of those blocks, told
+    // without the table. False says nothing: the number may still be unregistered. C memory (mmap, malloc) lies outside the Go heap's span, so a
     // converted C library's loads and stores, each a number converted to a pointer, pay two compares here and no lookup.
     //
     // ACROSS THREADS. The number exists only once its registration has returned, and CoverAddress's exchange is a full fence
@@ -633,7 +646,7 @@ namespace go;
                (number < Volatile.Read(ref s_lowestAddress) || number > Volatile.Read(ref s_highestAddress));
     }
 
-    private static void CoverAddress(nuint key)
+    internal static void CoverAddress(nuint key)
     {
         if (NamesNoUserMemory(key))
             return;

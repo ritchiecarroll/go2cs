@@ -561,6 +561,9 @@ public unsafe class UnsafePointerWordTests
     {
         public nint N;
         public @unsafe.Pointer P;
+
+        internal static ref nint ᏑN(ref NumberHolder instance) => ref instance.N;
+        internal static ref @unsafe.Pointer ᏑP(ref NumberHolder instance) => ref instance.P;
     }
 
     // A variable that holds a pointer, and a field that does, has a number that is a place in Go memory (FieldPlaces.cs), so the
@@ -586,11 +589,11 @@ public unsafe class UnsafePointerWordTests
         GC.KeepAlive(variable);
 
         heap(new NumberHolder { N = 1, P = held }, out ж<NumberHolder> holder);
-        ж<@unsafe.Pointer> field = holder.of(static (ref NumberHolder h) => ref h.P);
+        ж<@unsafe.Pointer> field = holder.of(NumberHolder.ᏑP);
         Reads(@unsafe.Pointer.To<@unsafe.Pointer>(NoEscape(@unsafe.Pointer.FromBox(field))), n, () => holder.Value.P);
 
         // The plain field beside it keeps its word.
-        ж<nint> plain = holder.of(static (ref NumberHolder h) => ref h.N);
+        ж<nint> plain = holder.of(NumberHolder.ᏑN);
         Assert.AreEqual((nuint)1, (nuint)(uintptr)Load(@unsafe.Pointer.To<@unsafe.Pointer>(NoEscape(@unsafe.Pointer.FromBox(plain)))));
     }
 

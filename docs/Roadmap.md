@@ -787,7 +787,7 @@ issue on GitHub, where the work on it is followed. The order inside a group is n
 - [#66](https://github.com/ritchiecarroll/go2cs/issues/66): A copy of a used sync.WaitGroup shares its count ([entry](KnownIssues.md#a-copy-of-a-used-waitgroup-shares-its-count))
 - [#67](https://github.com/ritchiecarroll/go2cs/issues/67): Writes through unsafe slice, string and interface headers are lost (reflect.SliceHeader, eface) ([entry](KnownIssues.md#an-interfaces-type-and-data-words-through-unsafe-have-four-limits))
 - [#68](https://github.com/ritchiecarroll/go2cs/issues/68): Writes through (\*unsafe.Pointer)(unsafe.Pointer(&p)) are lost or panic ([entry](KnownIssues.md#unsafe-pointer-slot-write))
-- [#70](https://github.com/ritchiecarroll/go2cs/issues/70): A uintptr of a Go variable: the pointer made from it is not equal to the original, and it is wrong after a garbage collection ([entry](KnownIssues.md#a-pointer-made-from-a-number-kept-in-a-variable-is-not-equal-to-the-variables-own-pointer))
+- [#70](https://github.com/ritchiecarroll/go2cs/issues/70): A uintptr of a Go variable: the pointer made from it is not equal to the original, and it is wrong after a garbage collection ([entry](KnownIssues.md#the-number-of-a-go-variable-is-wrong-after-a-garbage-collection))
 - [#72](https://github.com/ritchiecarroll/go2cs/issues/72): The number of an array field's address is not the struct's number plus the offset ([entry](KnownIssues.md#the-distance-between-two-addresses-in-a-struct-that-holds-a-pointer-can-be-wrong))
 - [#73](https://github.com/ritchiecarroll/go2cs/issues/73): generic code loses the direction of a channel inside a slice, map or array type (\<-chan int reads as chan int) ([entry](KnownIssues.md#generic-code-loses-the-direction-of-a-channel-inside-a-type))
 - [#75](https://github.com/ritchiecarroll/go2cs/issues/75): Statement evaluation order: a variable read beside a call that changes it has its old value ([entry](KnownIssues.md#operand-order-limits))
@@ -863,6 +863,33 @@ the rest are tracked in `src/go2cs/ToDo.md`:
 - **Go assembler (`.s`) targets.** One idea is to compile them to object code and wrap it as a native
   library; the standard library's pure-Go paths cover the need in the meantime.
 - **Accessibility "publicizing" as a source-generator pass**, a cosmetic change.
+
+### <a id="a-number-for-every-variable-that-a-collection-does-not-change"></a>A number for every variable that a collection does not change {#a-number-for-every-variable-that-a-collection-does-not-change}
+
+**In short.** An idea, not scheduled. It would make a `uintptr` taken from a Go variable stay right for as long as the variable
+lives, as it does in Go in practice, although Go's own rules forbid keeping one and `go vet` reports it.
+
+The .NET garbage collector moves objects, so the address of a variable can change. Two kinds of number exist today
+([Known issues](KnownIssues.md#the-number-of-a-go-variable-is-wrong-after-a-garbage-collection)):
+
+- a variable that holds a pointer, a string, a slice or a map, and each of its fields, has a **place number**. It is no address.
+  go2cs finds the variable from it, whatever the collector did, and hands the real address to C and to the system calls;
+- a variable of plain numbers has its **address**. The memory is held still while a pointer to it is in use, and a number that is
+  used after that, once the memory has moved, stops the program by name. A package variable's memory is held for as long as the
+  program runs.
+
+The idea is to give the second kind place numbers too. What has to be settled first:
+
+- **Every way out must translate.** Plain memory is what C and the system calls are given, as numbers inside structs and buffers
+  too, where nothing marks a word as an address. A place number that gets through is refused by the kernel at best.
+- **Arithmetic on addresses.** Code that rounds a number to a page or a cache line, or tests its alignment, is right with an
+  address. A place number would have to be aligned as the memory is.
+- **Speed.** Each conversion from a number to a pointer would look the variable up. `modernc.org/sqlite` makes such conversions
+  in every inner loop, over C memory, where the test is all cost.
+- **The variable's life.** In Go a `uintptr` does not keep a variable alive. Here the table would have to forget a variable when
+  the program does, which is a weak reference for every variable whose number is taken.
+
+A first step would be a measurement: the same sqlite workload with the test in each conversion and no other change.
 
 ## Timeline
 

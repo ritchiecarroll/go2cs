@@ -415,7 +415,7 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
     {
         if (other is not Pointer pointer)
             return base.Equals(other);
-        if (Referent is { } mine && pointer.Referent is { } theirs)
+        if (Identified is { } mine && pointer.Identified is { } theirs)
             return IdentityOf(mine) == pointer.IdentityOf(theirs);
         return PointerOrderToken == pointer.PointerOrderToken;
     }
@@ -455,7 +455,7 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
 
     public override int GetHashCode()
     {
-        return Referent is { } referent ? IdentityOf(referent).GetHashCode() : PointerOrderToken.GetHashCode();
+        return Identified is { } referent ? IdentityOf(referent).GetHashCode() : PointerOrderToken.GetHashCode();
     }
 
     // A referent's identity is its ORDER TOKEN, never the box OBJECT: a field or element reference is
@@ -564,6 +564,10 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
 
         if (value.m_retainedSource is NativeBox<byte> and IFieldHolder { NumberIsItsPlace: true } and INilPointer moved)
             return (uintptr)moved.Number();
+
+        // A pointer that is no pin (FromBox over a uintptr or an unsafe.Pointer) says where its storage is only now.
+        if (box is not null)
+            PinnedRuns.Remember(box);
 
         return (uintptr)value.AddressNumber();
     }
@@ -1938,6 +1942,10 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
 
         return IsNull ? null : ManagedPointerTokens.Resolve(Value.Value);
     }
+
+    // What this pointer is compared and hashed by: the referent, or for a number computed from a Go value's address the place in
+    // that value, so that `unsafe.Pointer(uintptr(unsafe.Pointer(&s[0])) + 8) == unsafe.Pointer(&s[1])`.
+    private object? Identified => Referent ?? (IsNull ? null : PinnedRuns.PlaceOf(Value.Value));
 
     // ---- W1 / W2 / W3: a *unsafe.Pointer load and store over a WORD (docs/phase4/DESIGN-cgo-phase3-marshaling.md,
     //      18.3 to 18.7, cure S-B1) ----

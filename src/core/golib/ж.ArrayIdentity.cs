@@ -109,8 +109,18 @@ public abstract partial class ж<T>
         IsArrayPointee && TryArrayStart(out IArray array, out Array backing, out nint low) ? array.ElementToken(backing, low) : 0;
 }
 
-public abstract partial class ж<T> : IPointerBoxType, IArrayPointer
+public abstract partial class ж<T> : IPointerBoxType, IArrayPointer, IRunElements
 {
+    Func<Array, nint, object>? IRunElements.ElementsOf(Array run) => elementsOf(run);
+
+    bool IRunElements.IsOfPackageVariable => isOfPackageVariable;
+
+    private protected virtual bool isOfPackageVariable => false;
+
+    // A pointer to an array: the array's own elements, where run is its backing.
+    private protected virtual Func<Array, nint, object>? elementsOf(Array run) =>
+        IsArrayPointee && !NamesZeroBase && TryArrayStart(out IArray array, out Array backing, out _) && ReferenceEquals(backing, run) ? array.ElementBoxes : null;
+
     nuint IArrayPointer.ArrayToken => IsNilPointer || NamesZeroBase ? 0 : ArrayStartToken;
 
     Array? IArrayPointer.ArrayStorage => IsArrayPointee && !NamesZeroBase && TryArrayStart(out _, out Array backing, out _) ? backing : null;
@@ -125,6 +135,9 @@ public partial interface IArray
     internal nuint ElementToken(Array backing, nint index) => 0;
 
     internal void RememberElements(nuint token, Array backing) { }
+
+    // What makes the box of an element of this array's backing (IRunElements).
+    internal Func<Array, nint, object>? ElementBoxes => null;
 }
 
 public partial interface IArray<T>
@@ -132,4 +145,6 @@ public partial interface IArray<T>
     nuint IArray.ElementToken(Array backing, nint index) => ElemRefBox<T>.TokenAt(backing, index);
 
     void IArray.RememberElements(nuint token, Array backing) => ElemRefBox<T>.RememberStorage(token, backing as T[]);
+
+    Func<Array, nint, object>? IArray.ElementBoxes => ElemRefBox<T>.ElementBoxes;
 }

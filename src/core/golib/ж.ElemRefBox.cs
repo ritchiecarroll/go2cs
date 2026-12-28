@@ -52,6 +52,11 @@ namespace go;
 
     private readonly nint m_index;
 
+    // Set by at() through a pointer to an array of a package variable; the fields above do not lead back to it.
+    internal bool IsOfPackageVariable { get; init; }
+
+    private protected override bool isOfPackageVariable => IsOfPackageVariable;
+
     // The field-view list (ж.Views.cs): `&a[i].f` asks of() of an element box, often a fresh one per
     // expression, so the weak-table fallback paid an insert under its lock on every such box.
     internal object? m_views;
@@ -376,6 +381,10 @@ namespace go;
 
     // The box of (backing, absolute index): the persistent box where T keeps one, so `&a[j]` and a stride to j answer one box.
     private static readonly Func<Array, nint, object> s_element = static (backing, index) => OfArrayElement(new array<T>((T[])backing), (int)index);
+
+    internal static Func<Array, nint, object> ElementBoxes => s_element;
+
+    private protected override Func<Array, nint, object>? elementsOf(Array run) => base.elementsOf(run) ?? (ReferenceEquals(m_backing, run) ? s_element : null);
 
     // Whether s_goStride is T's Go size rather than the fallback step of 1, and T is not zero-size.
     private static readonly bool s_goStrideKnown = GoReflect.TryGoSizeOf(typeof(T), null, out nuint goSize) && goSize != 0;

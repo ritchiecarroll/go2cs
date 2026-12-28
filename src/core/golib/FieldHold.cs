@@ -64,6 +64,7 @@ internal sealed class ObjectPin
 
         FieldHold added = new(pointer, target, this, address, start, end) { Next = first };
         System.Threading.Volatile.Write(ref m_holds, added);
+        PinnedRuns.Remember(added);
         return added;
     }
 
