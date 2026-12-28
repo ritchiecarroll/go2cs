@@ -170,7 +170,7 @@ order, and writes a solution that restores and builds. A dependency already publ
 package is referenced instead of converted
 ([Converting a real-world Go module](ConvertingAModule.md)). Not every module converts cleanly yet. A
 dependency that uses assembly or `unsafe` shortcuts may need its pure-Go build tag, and real code still
-turns up converter bugs. When one dependency blocks you, `-recurse=module,nuget` converts your own packages
+turns up converter bugs. When one dependency blocks you, `"-recurse=module,nuget"` converts your own packages
 first. [Third-party modules: where they trip today](Limitations.md#third-party-modules-where-they-trip-today)
 is the honest list, and [Validated Modules](ValidatedModules.md) names the modules that pass their own
 tests.

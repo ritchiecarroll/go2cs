@@ -411,3 +411,46 @@ func TestDocsFragmentLinksResolve(t *testing.T) {
 			len(problems), strings.Join(problems, "\n  "))
 	}
 }
+
+// headingBraceAnchor is a heading that ends in kramdown's `{#id}`.
+var headingBraceAnchor = regexp.MustCompile(`(?m)^#+ .*\{#[^}\s]+\}[ \t]*\r?$`)
+
+// TestDocsHeadingsHaveNoBraceAnchor holds the headings of docs/ free of kramdown's `{#id}`: the site reads it, and GitHub
+// prints it as text at the end of the heading. `<a id="id"></a>` at the start of the heading is an anchor on both.
+// (Reported by the owner, 2026-12-28: 311 headings had both forms since 9639dc36b2 added the second one.)
+func TestDocsHeadingsHaveNoBraceAnchor(t *testing.T) {
+	if !headingBraceAnchor.MatchString("## <a id=\"x\"></a>A heading {#x}\n") || headingBraceAnchor.MatchString("## A heading\n") {
+		t.Fatal("the pattern does not tell a heading with braces from one without")
+	}
+
+	docs := filepath.Join("..", "..", "..", "..", "docs")
+	files := 0
+
+	err := filepath.WalkDir(docs, func(p string, d os.DirEntry, err error) error {
+		if err != nil || d.IsDir() || !strings.HasSuffix(p, ".md") {
+			return err
+		}
+
+		raw, err := os.ReadFile(p)
+
+		if err != nil {
+			return err
+		}
+
+		files++
+
+		for _, heading := range headingBraceAnchor.FindAllString(string(raw), -1) {
+			t.Errorf("%s: GitHub prints the braces of this heading; write <a id=\"...\"></a> at its start and leave them out: %s", filepath.ToSlash(p), strings.TrimSpace(heading))
+		}
+
+		return nil
+	})
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if files < 50 {
+		t.Fatalf("only %d pages read under docs/: the walk does not see them", files)
+	}
+}
