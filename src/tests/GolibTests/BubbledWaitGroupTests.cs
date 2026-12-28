@@ -172,6 +172,10 @@ public class BubbledWaitGroupTests
     private const string FatalVariable = "GO2CS_TEST_WGBUBBLE_FATAL";
     private const string FatalFileVariable = "GO2CS_TEST_WGBUBBLE_FILE";
 
+    // Added to the crash-output file's name: the file that says the first Add passed. A file of its own, because on
+    // Unix a write at an offset leaves the crash output's position where it was, and the report would write over it.
+    private const string FirstAddSuffix = ".first";
+
     // The crash output's handle, rooted for the child's life.
     private static SafeFileHandle? s_crashOutput;
 
@@ -184,7 +188,8 @@ public class BubbledWaitGroupTests
         if (string.IsNullOrEmpty(kind))
             return;
 
-        s_crashOutput = File.OpenHandle(Environment.GetEnvironmentVariable(FatalFileVariable)!, FileMode.Create, FileAccess.Write, FileShare.ReadWrite);
+        string path = Environment.GetEnvironmentVariable(FatalFileVariable)!;
+        s_crashOutput = File.OpenHandle(path, FileMode.Create, FileAccess.Write, FileShare.ReadWrite);
         CrashReport.SetCrashOutputFd(unchecked((nuint)(nint)s_crashOutput.DangerousGetHandle()));
 
         ж<sync.WaitGroup> wg = NewWaitGroup();
@@ -192,8 +197,7 @@ public class BubbledWaitGroupTests
 
         // The first Add must pass: a fatal there would give the parent the right text for the wrong call.
         AssertNoFailure(kind == "outside-then-inside" ? OnGoroutine(add) : InBubble(add));
-        RandomAccess.Write(s_crashOutput, "first Add passed\n"u8, 0);
-        RandomAccess.FlushToDisk(s_crashOutput);
+        File.WriteAllText(path + FirstAddSuffix, "first Add passed");
         Exception? escaped = kind == "inside-then-outside" ? OnGoroutine(add) : InBubble(add);
         Assert.Fail($"the second Add did not end the process: {escaped}");
     }
@@ -240,12 +244,13 @@ public class BubbledWaitGroupTests
             string child = stdout.Result + stderr.Result;
             string report = File.Exists(path) ? File.ReadAllText(path) : "";
             Assert.AreNotEqual(0, process.ExitCode, $"the second Add should have ended the process:\n{child}");
-            StringAssert.StartsWith(report, "first Add passed", $"the child:\n{child}");
-            StringAssert.Contains(report, $"fatal error: {text}", $"the child:\n{child}");
+            Assert.IsTrue(File.Exists(path + FirstAddSuffix), $"the first Add did not pass:\n{child}");
+            StringAssert.StartsWith(report, $"fatal error: {text}", $"the child:\n{child}");
         }
         finally
         {
             File.Delete(path);
+            File.Delete(path + FirstAddSuffix);
         }
     }
 
