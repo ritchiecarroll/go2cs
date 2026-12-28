@@ -2661,6 +2661,10 @@ public static partial class builtin
     /// </remarks>
     public static ж<T> Ꮡ<T>(T target)
     {
+        // `(*[N]T)(s)`, s a slice of memory that is no T[]: the array is that memory, and so is the pointer (ArrayMemory.cs)
+        if (go.ж<T>.IsArrayPointee && GoArrayShape<T>.Of?.PointerToMemory(ref target) is { } memory)
+            return memory;
+
         // a consumer type's box carries the field-view slot (ж.Views.cs)
         ж<T> box = BoxShape<T>.Slotted ? new SlottedStandardBox<T>(target) : new StandardBox<T>(target);
 
