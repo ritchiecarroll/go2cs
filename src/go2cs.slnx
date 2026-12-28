@@ -2650,6 +2650,7 @@
     <Project Path="tests/Behavioral/WindowsIocpRearmUnderCancel/WindowsIocpRearmUnderCancel.csproj" />
     <Project Path="tests/Behavioral/WindowsIocpTwoOverlappeds/WindowsIocpTwoOverlappeds.csproj" />
     <Project Path="tests/Behavioral/WindowsNewCallback/WindowsNewCallback.csproj" />
+    <Project Path="tests/Behavioral/WindowsCredentialRoundTrip/WindowsCredentialRoundTrip.csproj" />
     <Project Path="tests/Behavioral/WindowsForeignStructFields/WindowsForeignStructFields.csproj" />
     <Project Path="tests/Behavioral/WindowsPointerOutArgument/WindowsPointerOutArgument.csproj" />
     <Project Path="tests/Behavioral/WindowsSyscallFloatReturn/WindowsSyscallFloatReturn.csproj" />

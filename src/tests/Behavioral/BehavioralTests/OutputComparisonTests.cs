@@ -5318,6 +5318,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckWindowsNewCallback() => CheckTarget("WindowsNewCallback");
 
     [TestMethod]
+    public void CheckWindowsCredentialRoundTrip() => CheckTarget("WindowsCredentialRoundTrip");
+
+    [TestMethod]
     public void CheckWindowsForeignStructFields() => CheckTarget("WindowsForeignStructFields");
 
     [TestMethod]
