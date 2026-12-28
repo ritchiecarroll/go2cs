@@ -37,9 +37,9 @@ namespace GolibTests;
 /// Each arm is a CHILD re-run of this assembly (GodebugUpdateHookTests' pattern), started through
 /// `/bin/sh -c 'trap "" SIG; exec dotnet test ...'`: the child inherits the ignore through the muxer,
 /// vstest and the test host (.NET's Process.Start restores a signal it never installed to its inherited
-/// disposition). The child records its own PRECONDITION -- runtime.signal_ignored at start, which the
-/// bridge seeds from the inherited disposition -- before it does anything that can kill it, so an arm
-/// whose harness did not pass the ignore down fails as a broken instrument, never as a pass.
+/// disposition). The child records its own PRECONDITION -- the disposition the bridge read at start
+/// (GoInheritedIgnoredProbe) -- before it does anything that can kill it, so an arm whose harness did not
+/// pass the ignore down fails as a broken instrument, never as a pass.
 /// </para>
 /// </remarks>
 [TestClass]
@@ -84,6 +84,7 @@ public class InheritedIgnoredSignalTests
 
         EnsureRuntimeInitialized();
         Record(record, $"inherited_ignored={runtime.GoInheritedIgnoredProbe(sig)}");
+        Record(record, $"go_ignored={runtime.signal_ignored(sig)}");
 
         uint received = 0;
         using ManualResetEventSlim got = new();
@@ -248,8 +249,11 @@ public class InheritedIgnoredSignalTests
         ChildResult child = RunChild(SIGQUIT, "QUIT", ignore: true, mode: "ignore");
         AssertPrecondition(child, inheritedIgnored: true, "SIGQUIT no-notify");
 
+        Assert.AreEqual("False", child.Get("go_ignored"),
+            $"Go records an inherited ignore for SIGHUP and SIGINT only, so signal.Ignored(SIGQUIT) is false:\n{child.Output}");
+        Assert.AreEqual("1", child.Get("sending"), $"the child must reach its send (exit {child.ExitCode}):\n{child.Output}");
         Assert.AreEqual("(absent)", child.Get("survived"),
-            $"Go keeps an inherited SIG_IGN on SIGHUP and SIGINT only: SIGQUIT prints the goroutines and ends the program (exit {child.ExitCode}):\n{child.Output}");
+            $"Go's handler takes SIGQUIT over an inherited SIG_IGN and ends the program; the converted child must not survive it (exit {child.ExitCode}):\n{child.Output}");
     }
 
     [TestMethod]

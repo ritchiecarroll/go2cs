@@ -2039,6 +2039,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckInferredInterfaceArgument() => CheckTarget("InferredInterfaceArgument");
 
     [TestMethod]
+    public void CheckInheritedIgnoredSignals() => CheckTarget("InheritedIgnoredSignals");
+
+    [TestMethod]
     public void CheckInheritedSignalDispositions() => CheckTarget("InheritedSignalDispositions");
 
     [TestMethod]

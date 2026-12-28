@@ -7880,6 +7880,11 @@ Tracked in [#180](https://github.com/ritchiecarroll/go2cs/issues/180).
 
 ## <a id="on-linux-an-inherited-ignored-sigquit-stays-ignored"></a>With go2cs 1.26.12.2 or earlier, a program that a shell script starts with `&` ignores SIGQUIT {#on-linux-an-inherited-ignored-sigquit-stays-ignored}
 
+**Fixed in the release after 1.26.12.2.** As in Go, an inherited ignore is now kept for SIGHUP and SIGINT only: `kill
+-QUIT` ends the program with status 2, `signal.Ignored` answers false for the other signals, and on Linux a program
+started with SIGTERM ignored ends on SIGTERM. On macOS that last case is unchanged. What follows describes 1.26.12.2 and
+earlier.
+
 A shell script starts a command with `&` so that it ignores SIGINT and SIGQUIT. A Go program takes SIGQUIT back: `kill
 -QUIT` prints the goroutine stacks and ends it with status 2. A converted program goes on ignoring SIGQUIT:
 
@@ -7907,7 +7912,8 @@ Tracked in [#57](https://github.com/ritchiecarroll/go2cs/issues/57).
      until Notify for all three, and Go does so for SIGHUP and SIGINT only. macOS not run: its own file
      (runtime/darwin/signal_posix_darwin_impl.cs) reads the same. Linux: 2026-12-26 (P1, claude/p1-jan-inherited-signals), the row
      InheritedSignalDispositions equals Go, SIGQUIT included. macOS: 2026-12-26 (P1, claude/p1-i14-macos-signals), the row
-     UnixSignalState. -->
+     UnixSignalState. Both ways round: row
+      InheritedIgnoredSignals (P4). -->
 
 ## <a id="a-command-started-on-a-terminal-of-its-own-is-refused"></a>With go2cs 1.26.12.2 or earlier, a command started on a pseudo-terminal or as another user is refused {#a-command-started-on-a-terminal-of-its-own-is-refused}
 
