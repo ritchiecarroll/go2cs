@@ -13248,7 +13248,8 @@ it is, and gives the type to the result. In C#, moreover, a 32-bit shift takes i
      operand, the slice element, the map key, the conversion and the defined type read wrong with the published 1.26.12.2, linux/amd64. Read with it
      and equal to go1.26.12: the three ways round in each of these places, ten slot types from int8 to a defined uint8, constants of 1<<63 + 9 and
      1<<70 + 1<<35, thirteen shifts left, twelve masks, and nine shifts of typed constants. The standard library has no constant right shift of type
-     uint32 (go/types over every package). The shift by 32 to 63 into a defined uint32 is P1's find: 3,420 shifts of nine constants by nineteen
-     counts into eleven integer types and a defined type over each, 37 wrong with 1.26.12.2, all of them into uint32 and the type over it, and none
+     uint32 (go/types over every package). The shift by 32 to 63 into a defined uint32 is P1's find: 3,420 shifts, 460 of them left, of six named
+     constants and four numbers into eleven integer types and a defined type over each: 37 wrong with 1.26.12.2, all of them right shifts of a named
+     constant into uint32 or the type over it, and none
      with the cure. The cure: src/go2cs/convBinaryExpr.go, constShiftLosesBitsInType. Guards: the behavioral row ConstShiftAtOperandWidth, w22 to
      w25, and TestConstantRightShiftKeepsTheOperandsWidth. -->
