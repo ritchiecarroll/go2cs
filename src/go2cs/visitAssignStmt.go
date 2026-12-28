@@ -2053,6 +2053,11 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 				lhsType := v.info.TypeOf(lhs)
 				root := valueAssignTempRoot(lhs)
 				target := v.valueAssignTarget(lhs, lhsType, lhsExpr)
+				box, isHeader := v.headerStoreBox(lhs)
+
+				if isHeader = isHeader && mayBeViewedTypeParam(lhsType); isHeader {
+					target = box
+				}
 
 				if _, isIdent := ast.Unparen(lhs).(*ast.Ident); !isIdent {
 					captured := v.getTempVarName(root)
@@ -2067,7 +2072,12 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 				}
 
 				tupleTemp = v.getTempVarName(root)
-				tupleInPlaceAssigns = append(tupleInPlaceAssigns, v.valueAssignCall(v.valueAssignMethodAt(lhs), target, tupleTemp))
+
+				if isHeader {
+					tupleInPlaceAssigns = append(tupleInPlaceAssigns, v.headerStoreCall(lhsType, lhsType, target, tupleTemp))
+				} else {
+					tupleInPlaceAssigns = append(tupleInPlaceAssigns, v.valueAssignCall(v.valueAssignMethodAt(lhs), target, tupleTemp))
+				}
 
 				if tupleInForPost {
 					tupleLocations = append(tupleLocations, fmt.Sprintf("%s %s", v.getCSharpTypeName(lhsType), tupleTemp))
@@ -2079,18 +2089,18 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 			if tupleTemp == "" && lhsLen > 1 && tupleInPlaceOK && assignStmt.Tok == token.ASSIGN {
 				if box, isHeader := v.headerStoreBox(lhs); isHeader {
 					captured := v.getTempVarName(valueAssignTempRoot(lhs))
-					typeArg := ""
+					var source types.Type
 
 					if lhsLen == rhsLen {
-						typeArg = v.headerStoreTypeArg(v.info.TypeOf(lhs), v.info.TypeOf(assignStmt.Rhs[i]))
+						source = v.info.TypeOf(assignStmt.Rhs[i])
 					} else if tuple, ok := v.info.TypeOf(assignStmt.Rhs[0]).(*types.Tuple); ok && i < tuple.Len() {
-						typeArg = v.headerStoreTypeArg(v.info.TypeOf(lhs), tuple.At(i).Type())
+						source = tuple.At(i).Type()
 					}
 
 					tupleLocations = append(tupleLocations, fmt.Sprintf("var %s = %s", captured, box))
 
 					tupleTemp = v.getTempVarName(valueAssignTempRoot(lhs))
-					tupleInPlaceAssigns = append(tupleInPlaceAssigns, fmt.Sprintf("%s.%s%s(%s, %s)", headerStoreClass, headerStoreMethod(v.info.TypeOf(lhs)), typeArg, captured, tupleTemp))
+					tupleInPlaceAssigns = append(tupleInPlaceAssigns, v.headerStoreCall(v.info.TypeOf(lhs), source, captured, tupleTemp))
 
 					// A pointer or a slice may be given a bare nil, from which C# infers no type.
 					if isPointerWordPointee(v.info.TypeOf(lhs)) {

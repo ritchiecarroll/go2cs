@@ -54,12 +54,8 @@ works as in Go, as protobuf and reflect2 use it. After 1.26.12.2 the Type word m
   is lost in the same way, with the same warning, and so may be one in a statement that also assigns what may be the
   interface itself, `i, e.rtype = other, r`: store to the field in a statement of its own.
   Store to the field where the pointer is made, or write the header whole:
-  `*(*eface)(unsafe.Pointer(&i)) = eface{rtype: r, data: d}`.
-
-  Also lost, with no warning, is a store in a package that is only handed the header's pointer, or that makes it only
-  from a pointer to an interface, `func viewOf(i *any) *eface { return (*eface)(unsafe.Pointer(i)) }`. There the whole
-  store `*viewOf(&k) = *viewOf(&src)` is lost too, and leaves `k` as it was. One conversion of the address of an
-  interface variable anywhere in the package, `(*eface)(unsafe.Pointer(&k))`, makes all its stores commit.
+  `*(*eface)(unsafe.Pointer(&i)) = eface{rtype: r, data: d}`. A store is lost with no warning in a package that is
+  only handed the header's pointer when neither it nor the package that declares the struct converts an `unsafe.Pointer` to it.
 
   A Type word stored alone over a value changes nothing: after `var i any = 7; e.rtype = typeWord(myint(0))`, Go's `i`
   is a `main.myint` 7 and here it stays the `int` 7. Store the Data word of a `myint` with it.
@@ -134,15 +130,11 @@ Go code can view a slice as its header, `h := (*reflect.SliceHeader)(unsafe.Poin
 storing into the header; a string has `reflect.StringHeader`, and a struct of the same shape works the same way. A store
 to a field (`h.Len = n`), of the whole header (`*h = other`), and one that reflection makes change `b`, as in Go. So does a
 store through the address of a slice's length or capacity, `p := &h.Len; *p = n`, also when `unsafe.Add` computes the address
-from `&b` or from `h`. These do not:
+from `&b` or from `h`. A store through the address of another field does not: `p := &h.Data; *p = d`, and `&h.Len` of a
+string's header.
 
-- a store through the address of another field: `p := &h.Data; *p = d`, and `&h.Len` of a string's header;
-- a store or swap in a generic function that is handed header pointers, `func set[T any](p *T, v T) { *p = v }`. With the
-  pointer itself as the type parameter, `func set[P ~*H](p P, v H) { *p = v }`, the store works.
-
-After one of these the next use of `h` panics and says so. If nothing uses `h` again the store is lost with no word. The
-conversion warns where that address is taken and where the pointer is handed to the generic function (`GO2CS2029`), when the
-package it is in, or the package that declares the type, converts an `unsafe.Pointer` to that header, or to a struct that holds
+After it the next use of `h` panics and says so. If nothing uses `h` again the store is lost with no word. The
+conversion warns where that address is taken (`GO2CS2029`), when the package it is in, or the package that declares the type, converts an `unsafe.Pointer` to that header, or to a struct that holds
 it.
 
 A header that is a field of a larger struct laid over another struct, `(*outer)(unsafe.Pointer(&v)).h.Len = n` or `.h = other`,
@@ -212,15 +204,11 @@ Code that knows a field's offset can read a `*Enum` field, `type Enum int32`, th
 field through `sp := (*[]unsafe.Pointer)(p)`, or as a slice of `struct{ p unsafe.Pointer }`. protobuf does both. Loads, stores
 (`*vp = new(int32)`, `**vp = 3`, `*sp = append(*sp, q)`) and a nil test work as in Go. These stores do not reach the field:
 
-- `*vp` as the target of a `range` or of a `select`'s receive;
-- one made by a function of another package that is handed `vp`, unless that package converts to the same type itself
-  (reflection stores as in Go);
-- one made by generic code, `func set[T any](p *T, v T) { *p = v }` or a method of `type holder[T any] struct{ p *T }`, also of
-  the same package;
+- one made by a function of another package that is handed `vp`, unless that package converts to the same type itself or
+  the function stores through a type parameter's pointer, `func set[T any](p *T, v T) { *p = v }` (reflection stores as in Go);
 - one to an element, `(*sp)[i] = q`, or by `copy` or a function of another package that is handed the slice.
 
-The conversion warns at each of them (`GO2CS2029`), for the second and the third where `vp` is handed over. It does not see a
-pointer that reaches generic code another way, through a channel of a type parameter or in a closure made there. The next use
+The conversion warns at each of them (`GO2CS2029`), for the first where `vp` is handed over. The next use
 of the same pointer, or the next load of the slice, panics by name. If there is none, the store is lost. Store through the
 pointer in the package that converted it, or store the whole slice.
 
@@ -5245,6 +5233,55 @@ These issues are fixed and affect only the releases each entry names.
      releases before 1.26.11.1". The named-context shift entry below is in 1.26.11.1 itself (its Limitations bullet is
      at nuget-1.26.11.1, line 236 of that tag's Limitations page) and cured on master, so the sentence now says what every entry here
      shares. -->
+
+## <a id="stores-by-generic-code-range-or-select-through-a-view-are-lost"></a>With go2cs 1.26.12.2 or earlier, a store that generic code, a `range` or a `select` makes through a pointer to a header, or to a field read as another type, is lost {#stores-by-generic-code-range-or-select-through-a-view-are-lost}
+
+**Symptom.** Go code reads a slice, a string or an interface as its header, `h := (*reflect.SliceHeader)(unsafe.Pointer(&b))` or
+`(*eface)(unsafe.Pointer(&i))`, or a `*Enum` field as a `*int32`, `vp := (**int32)(p)`. A plain store through the pointer changes the
+variable. These did not, and it kept its old value:
+
+- one that generic code makes, `func set[T any](p *T, v T) { *p = v }`, a swap `*a, *b = *b, *a`, or a method of
+  `type holder[T any] struct{ p *T }`;
+- `*h` or `*vp` as the target of a `range` or of a `select`'s receive;
+- one to an interface's header in a package that makes the header only from a pointer to an interface,
+  `func viewOf(i *any) *eface { return (*eface)(unsafe.Pointer(i)) }`, or that is only handed it.
+
+The conversion warned at most of the first two (`GO2CS2029`), and gave no warning for the third. The next use of the same pointer
+panicked by name; without one the store was lost with no message. A range target that is a conversion, `for _, *(*H)(unsafe.Pointer(&b)) = range hs`,
+did not build (CS0131).
+
+**Cause.** The variable holds an object of its own, so golib must be told of each store through such a pointer. The converted code told
+it only where an assignment names the pointer's type and the package itself reads memory as that type.
+
+**Fix.** A later go2cs, with the `go.*` packages of its release. With an older one, store with an assignment where the pointer is made: `*h = v`
+for `set(h, v)`, and `for _, v := range vs { *vp = v }` for `for _, *vp = range vs {}`.
+<!-- 2026-12-28 (P6, claude/p6-i67-header-rest, issue 67, a part of it). three probes (39 lines) on linux/amd64, go1.26.12, at 40515f2d5b:
+     the generic forms, the four packages of the interface's header, range over a slice, a map, a channel, an int and a function, and
+     select: old value or a panic by name; equal to go run after. Row HeaderStoresHandedOn; TestInterfaceHeaderFieldStoresCommit,
+     TestPointerWordStoresCommit. Still open: an element of a slice read as another type, and a function that is not generic in another
+     package. -->
+
+## <a id="an-array-assigned-by-a-range-over-a-channel-leaves-its-slices"></a>With go2cs 1.26.12.2 or earlier, a slice of an array variable stops following it when a range over a channel assigns the array {#an-array-assigned-by-a-range-over-a-channel-leaves-its-slices}
+
+**Symptom.** An existing array variable is the target of a `range` over a channel, and a slice of it, or a pointer to an element, was
+taken before the loop:
+
+```go
+view := arr[:]
+for arr = range ch { // ch is a chan [2]int
+}
+fmt.Println(arr, view) // Go prints the last array twice
+```
+
+Here `view` keeps the elements the array had before the loop, and a store through it no longer reaches `arr`, **with no message**. A
+variable the loop declares (`for arr := range ch`) and an assignment `arr = <-ch` are right.
+
+**Cause.** The loop gave the variable new storage where Go copies the elements into the old.
+
+**Fix.** A later go2cs. With an older one, assign in the body: `for v := range ch { arr = v }`.
+<!-- 2026-12-28 (P6, found with a probe of range targets for issue 67; claude/p6-i67-header-rest). linux/amd64, go1.26.12, at 40515f2d5b:
+     [3 4] [1 2] 1 where Go prints [3 4] [3 4] 3. Ranges over a slice, a map and a function store in place already. Row
+     HeaderStoresHandedOn (clauses.go). -->
 
 ## <a id="the-pointer-to-a-header-read-by-several-goroutines-panics"></a>With go2cs 1.26.12.2 or earlier, a pointer to an interface's or a slice's header, read by several goroutines at once, panics or reads a wrong address {#the-pointer-to-a-header-read-by-several-goroutines-panics}
 

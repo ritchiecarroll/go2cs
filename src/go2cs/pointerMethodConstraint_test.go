@@ -344,7 +344,7 @@ func main() {
 		{"an assertion to PT asserts the pointer", "x._<ж<T>>()"},
 		{"a PT parameter passed on from a closure is the box", "FromClosure<T, PTΔSetGetter>(n - 1, p);"},
 		{"an aliased pointer term is a type-set term, not a base", "//  Type constraints: Ptr[T]"},
-		{"an aliased methodless pointer term erases", "storeVia<T>(ж<T> Ꮡp, T v)"},
+		{"an aliased methodless pointer term erases", "storeVia<T>(ж<T> p, T v)"},
 	} {
 		if !strings.Contains(main, arm.want) {
 			t.Errorf("%s: missing %s", arm.name, arm.want)

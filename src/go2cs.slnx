@@ -1396,6 +1396,10 @@
     <Project Path="tests/Behavioral/GoUntypedConstArg/GoUntypedConstArg.csproj" />
     <Project Path="tests/Behavioral/HeaderReadBack/HeaderReadBack.csproj" />
     <Project Path="tests/Behavioral/HeaderStoreCommits/HeaderStoreCommits.csproj" />
+    <Project Path="tests/Behavioral/HeaderStoresHandedOn/HeaderStoresHandedOn.csproj" />
+    <Project Path="tests/Behavioral/HeaderStoresHandedOn/generic/HeaderStoresHandedOn.generic.csproj" />
+    <Project Path="tests/Behavioral/HeaderStoresHandedOn/header/HeaderStoresHandedOn.header.csproj" />
+    <Project Path="tests/Behavioral/HeaderStoresHandedOn/storer/HeaderStoresHandedOn.storer.csproj" />
     <Project Path="tests/Behavioral/HeapFoldShapes/HeapFoldShapes.csproj" />
     <Project Path="tests/Behavioral/HeapKeywordVar/HeapKeywordVar.csproj" />
     <Project Path="tests/Behavioral/HexByteStringLiteral/HexByteStringLiteral.csproj" />

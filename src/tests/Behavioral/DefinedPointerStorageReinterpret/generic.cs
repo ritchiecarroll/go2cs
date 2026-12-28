@@ -17,7 +17,7 @@ internal static E derefOr<P, E>(P p, E d)
 
 internal static void setThrough<P, E>(P p, E v)
     where P : /* ~*E */ ICorePointer<P, E>
-{ assign(ref p.ValueSlot, v); }
+{ assign((p?.Box), v); }
 
 internal static void genericArm() {
     PT none = default;

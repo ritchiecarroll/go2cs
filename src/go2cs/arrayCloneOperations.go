@@ -428,6 +428,14 @@ func (v *Visitor) typeParamSwap(assignStmt *ast.AssignStmt, format FormattingCon
 		targets[i] = v.valueAssignTarget(lhs, v.info.TypeOf(lhs), v.convExpr(lhs, []ExprContext{indexContext, starContext}))
 	}
 
+	first, isFirst := v.headerStoreBox(assignStmt.Lhs[0])
+	second, isSecond := v.headerStoreBox(assignStmt.Lhs[1])
+
+	// Two pointers, `*p, *q = *q, *p`, that may be views of variables of another type (mayBeViewedTypeParam).
+	if isFirst && isSecond {
+		return fmt.Sprintf("%s(%s, %s);", v.golibCall(typeParamValueSwap), first, second), true
+	}
+
 	return fmt.Sprintf("%s(ref %s, ref %s);", v.golibCall(typeParamValueSwap), targets[0], targets[1]), true
 }
 

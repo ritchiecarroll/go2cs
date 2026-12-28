@@ -63,7 +63,7 @@ using System.Runtime.CompilerServices;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("conversions.go", "conversions.cs", "AAwYwKTApMKCgqbApMCkwoKCgqbQpMCkkJTCgoLuoMjCgoKCggAIBsiCgqbApJCUoJSQlMKCgpSCgoKClAAKDsCikJSigJIACxjApMCkwKTCgqbSgoKCgoKCxsCkoIDkwoKCpsKCgoKmwoKCgoKmwoKCgIC2wKTSopTqgoKCpoKUsoLGsoKmoJSQlLKCxqKCpoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCkoKCgoKCgoKCgoKCxoKCgoKCgoKCgoKCgoKCgoKmgoKCgoCAkoCAkoCAkoCAkoCAkoCAkpCAkpCAkoCAkoCAkoCAtoKCgg==", "100-100:1;162-162:1;177-181:1;273-273:1;274-274:2;275-275:3;276-276:4;277-277:5;278-278:6;279-279:7;280-280:8;281-281:9;282-282:10;283-283:11", "", "", "", "199:46,200:9,356:39,357:9")]
-[assembly: GoPositionMap("main.go", "main.cs", "ABEcoKSQgpCCkIKQgpCCkIKQgpCCkIKQgpCCkIKQgqKCgpSUqJSigoKClKKCgpSQgpDCkPiQgpCUkIKQlqCyoIKggqCS0ICyoIKQgqCCsIKggpCCkJLAgID4kJaQktDAgKKigpTGgoSCgoLCgoKCgoKCgoKigoKCkoKCpoKCgoKCgoKCsoKSkoKSkqKCgoKSgoKSgoKCgg==", "70-70:1")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABEcoKSQgpCCkIKQgpCCkIKQgpCCkIKQgpCCkIKQgqKCgpSUqJSigoKClKKCgpSQgpDCkPiQgpCUkIKQlqCyoIKggqCS0ICyoIKQgqCCsIKggpCCkJLAgID4kJaQksDAgKKigpTGgoSCgoLCgoKCgoKCgoKigoKCkoKCpoKCgoKCgoKCsoKSkoKSkqKCgoKSgoKSgoKCgg==", "70-70:1")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -138,7 +138,7 @@ partial class mainᴛholder {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static A first<A, T>(this holder<A, T> h, T x) where A : /* ~[2]T */ IArray<T>, new() => main_package.first⁔<A, T>(h, x);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static A second<A, T>(this holder<A, T> h, T x) where A : /* ~[2]T */ IArray<T>, new() => main_package.second⁔<A, T>(h, x);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void clear<A, T>(this ref holder<A, T> h) where A : /* ~[2]T */ IArray<T>, new() => main_package.clear⁔<A, T>(ref h);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static A reset<A, T>(this ref holder<A, T> h, ж<A> Ꮡp, slice<A> s, A a) where A : /* ~[2]T */ IArray<T>, new() => main_package.reset⁔<A, T>(ref h, Ꮡp, s, a);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static A reset<A, T>(this ref holder<A, T> h, ж<A> p, slice<A> s, A a) where A : /* ~[2]T */ IArray<T>, new() => main_package.reset⁔<A, T>(ref h, p, s, a);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (A, bool) orErr<A, T>(this ref holder<A, T> h, T x, bool fail) where A : /* ~[2]T */ IArray<T>, new() => main_package.orErr⁔<A, T>(ref h, x, fail);
 }
 // </MethodForwarders>

@@ -83,7 +83,7 @@ internal static T use<T>(T v, params variadic<T> moreʗp)
     fmt.Println(AreEqual(w, v), !AreEqual(v, zero), len(more));
     var p = Ꮡw;
     var q = @new<T>();
-    assign(ref q.ValueSlot, w);
+    assign(q, w);
     fmt.Println(AreEqual(p.ValueSlot, q.ValueSlot), p == q);
     var s = slice<T>([v.ΔCopy(), zero.ΔCopy()]);
     s = appendꓸꓸꓸ(s, more);

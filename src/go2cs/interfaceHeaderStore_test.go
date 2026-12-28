@@ -130,8 +130,8 @@ func main() {
 		}
 	}
 
-	// The SCOPE half: the two controls keep their emission, and the file holds no committing store but the two positive
-	// sites, the field store's and the header struct over `w`.
+	// The SCOPE half: the file holds no committing store but the two positive sites, the field store's and those through the
+	// two structs of a header's shape that a pointer is converted to. On a box that is no header's each is the plain store.
 	controls := funcBody(t, mainCs, " controls(ifaceHeader")
 
 	if !strings.Contains(controls, "e.Type = h.Type;") || strings.Count(controls, headerStoreClass+".Commit(e);") != 1 {
@@ -142,12 +142,12 @@ func main() {
 		t.Errorf("the header struct over a non-interface does not take the committing store:\n%s", controls)
 	}
 
-	if got := strings.Count(controls, ".Value = "); got != 2 {
-		t.Errorf("listNode and the padded struct must keep `.Value = ` (found %d):\n%s", got, controls)
+	if got := strings.Count(controls, ".Value = "); got != 1 {
+		t.Errorf("the padded struct must keep `.Value = ` (found %d):\n%s", got, controls)
 	}
 
-	if got := strings.Count(mainCs, headerStoreClass); got != 4 {
-		t.Errorf("want exactly 4 committing stores in the file, found %d:\n%s", got, mainCs)
+	if got := strings.Count(mainCs, headerStoreClass); got != 5 {
+		t.Errorf("want exactly 5 committing stores in the file, found %d:\n%s", got, mainCs)
 	}
 }
 

@@ -1490,7 +1490,7 @@ internal static (T, bool) pop⁔<T>(/*this*/ ref queue<T> q) {
     }
     var elem = Ꮡ(q.buf, q.start % len(q.buf));
     var value = elem.ValueSlot.ΔCopy();
-    assign(ref elem.ValueSlot, @new<T>().ValueSlot); // Clear the entry before returning, so we don't hold onto old tables.
+    assign(elem, @new<T>().ValueSlot); // Clear the entry before returning, so we don't hold onto old tables.
     q.start++;
     return (value, true);
 }

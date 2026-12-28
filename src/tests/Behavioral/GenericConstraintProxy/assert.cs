@@ -60,7 +60,7 @@ internal static partial nint store<T, TΔlener>(T aʗp, T b)
 
 internal static void set<T>(any target, T b) {
     var (p, ok) = target._<ж<T>>(ᐧ, []); if (ok) {
-        assign(ref p.ValueSlot, b);
+        assign(p, b);
     }
 }
 

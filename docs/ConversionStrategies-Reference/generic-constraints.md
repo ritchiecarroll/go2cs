@@ -85,7 +85,7 @@ internal static void elem<S, E>(S s, E v)
     where S : /* ~[]E */ ISlice<E>, ISupportMake<S>, ISliceWrap<S, E>, new()
 {
     var p = Ꮡ(s, 2);
-    assign(ref p.ValueSlot, v);
+    assign(p, v);
 }
 ```
 
@@ -318,13 +318,13 @@ holds the box already, so it renders as itself, never `Ꮡq`:
 ```go
 func anyType[T any, P interface{ *T }](p P) string      { return typeOf(p) }
 ```
-<!-- source: src/tests/Behavioral/PointerCoreConstraints/main.cs.target:119-121 -->
+<!-- source: src/tests/Behavioral/PointerCoreConstraints/main.cs.target:117-119 -->
 ```csharp
 internal static @string anyType<T>(ж<T> p)
     /* where P : *T (erased: P renders as ж<T>) */
 { return typeOf(p.OrTypedNil()); }
 ```
-<!-- source: src/tests/Behavioral/PointerCoreConstraints/main.cs.target:193-198 -->
+<!-- source: src/tests/Behavioral/PointerCoreConstraints/main.cs.target:191-196 -->
 ```csharp
 internal static @string viaLocalCopy<T>(ж<T> p)
     /* where P : *T (erased: P renders as ж<T>) */
@@ -782,16 +782,16 @@ func apply[T source[E], S ~[]E, E any](target T, destination *S) func() {
 
 <!-- source: src/tests/Behavioral/SliceIntoTypeParameter/main.cs.target:25-36 -->
 ```csharp
-internal static Action apply<T, S, E>(T target, ж<S> Ꮡdestination)
+internal static Action apply<T, S, E>(T target, ж<S> destinationʗp)
     where T : source<E>
     where S : /* ~[]E */ ISlice<E>, ISupportMake<S>, ISliceWrap<S, E>, new()
 {
     target = target.ΔCopy();
-    ref var destination = ref Ꮡdestination.DerefOrNull();
+    ref var destination = ref heap(destinationʗp, out var Ꮡdestination);
 
-    destination = S.Wrap(target.Get());
+    assign<S>(destination, S.Wrap(target.Get()));
     return [GoFunc("apply[...].func1")] () => {
-        Ꮡdestination.ValueSlot = S.Wrap(target.Get());
+        assign<S>(Ꮡdestination.ValueSlot, S.Wrap(target.Get()));
     };
 }
 ```

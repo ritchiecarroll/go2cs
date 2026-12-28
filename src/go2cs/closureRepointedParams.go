@@ -12,6 +12,7 @@ import (
 	"go/ast"
 	"go/token"
 	"go/types"
+	"maps"
 	"slices"
 )
 
@@ -186,8 +187,11 @@ func isPlainPointerType(t types.Type) bool {
 // local pointer whose address is taken. An address that is only converted to unsafe.Pointer or printed does not count, and
 // one converted on to a pointer type, `(*unsafe.Pointer)(unsafe.Pointer(&p))`, does, but where p's word is read in place.
 //
-// It also returns the parameters a slice's or string's header is stored through (headerStoredThroughParam), which need
-// the same form for another reason, and those that point to a struct a system call allocates (foreignStructReadThroughParam).
+// It also returns the parameters a slice's, string's or interface's header is stored through (headerStoredThroughParam) and those
+// that point to a struct a system call allocates (foreignStructReadThroughParam), which are pointer-typed locals for other
+// reasons. The value tells them apart: true is boxed at entry. Such a parameter needs the box only where a func literal names it,
+// so any other is the C# parameter itself, `ж<@string> h`: a box on every call cost the allocator's hot path one for a pointer
+// that Go passes in a register (runtime's heapSetTypeSmallHeader).
 //
 // isPointer classifies a parameter's type: the declaration's own classification (paramPointerType) counts an ERASED
 // type parameter (`p P` under `[P *cell]`, declared `ж<cell> Ꮡp`), whose `&p` is the same address of the variable.
@@ -230,11 +234,30 @@ func addressTakenPointerParams(funcDecl *ast.FuncDecl, info *types.Info, isPoint
 				result = map[types.Object]bool{}
 			}
 
-			result[obj] = true
+			result[obj] = result[obj] || namedInFuncLit(funcDecl.Body, obj, info)
 		}
 	}
 
 	return result
+}
+
+// namedInFuncLit reports whether a func literal inside body names obj.
+func namedInFuncLit(body *ast.BlockStmt, obj types.Object, info *types.Info) bool {
+	named := false
+
+	ast.Inspect(body, func(node ast.Node) bool {
+		if literal, isLit := node.(*ast.FuncLit); isLit {
+			ast.Inspect(literal, func(inner ast.Node) bool {
+				ident, isIdent := inner.(*ast.Ident)
+				named = named || isIdent && info.Uses[ident] == obj
+				return !named
+			})
+		}
+
+		return !named
+	})
+
+	return named
 }
 
 // addressTakenPointers returns the candidates, pointer variables, whose own address body takes, `&p`, a func literal inside it
@@ -372,13 +395,24 @@ func convertedOnAndKept(path []ast.Node, info *types.Info) bool {
 	return false
 }
 
-// pointerParamIsBoxedLocal reports whether obj is a pointer parameter or receiver of the current declaration whose
-// own address is taken (see addressTakenPointerParams). It is declared as a heap-boxed local and takes none of the
-// pointer-parameter forms. Memoized per declaration: the capture analysis asks before the declaration's parameter
-// sets are built.
+// pointerParamIsBoxedLocal reports whether obj is a pointer parameter or receiver of the current declaration that is
+// declared as a heap-boxed local, for its own address is taken (see addressTakenPointerParams).
 func (v *Visitor) pointerParamIsBoxedLocal(obj types.Object) bool {
-	if obj == nil || v.currentFuncDecl == nil {
-		return false
+	return v.pointerParamLocals()[obj]
+}
+
+// pointerParamIsLocal reports whether obj is a pointer parameter or receiver of the current declaration that is a
+// pointer-typed local, boxed or not (see addressTakenPointerParams). It takes none of the pointer-parameter forms.
+func (v *Visitor) pointerParamIsLocal(obj types.Object) bool {
+	_, isLocal := v.pointerParamLocals()[obj]
+	return isLocal
+}
+
+// pointerParamLocals returns addressTakenPointerParams of the current declaration. Memoized per declaration: the
+// capture analysis asks before the declaration's parameter sets are built.
+func (v *Visitor) pointerParamLocals() map[types.Object]bool {
+	if v.currentFuncDecl == nil {
+		return nil
 	}
 
 	if v.addressTakenPointerParamsDecl != v.currentFuncDecl {
@@ -387,7 +421,10 @@ func (v *Visitor) pointerParamIsBoxedLocal(obj types.Object) bool {
 			_, isPointer := v.paramPointerType(t)
 			return isPointer
 		})
+		// One lowered to a C# ref has no box (refLoweringAnalysis): a store through it into a type parameter's value is a
+		// plain one.
+		maps.DeleteFunc(v.addressTakenPointerParamsSet, func(obj types.Object, _ bool) bool { return v.paramIsRefLoweredObj(obj) })
 	}
 
-	return v.addressTakenPointerParamsSet[obj]
+	return v.addressTakenPointerParamsSet
 }

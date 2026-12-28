@@ -80,7 +80,7 @@ internal static nint viaTaken(ж<array<nint>> pʗp, ж<array<nint>> o)
     p.Value[1] = 190;
     p.Value[1] += 2;
     (pp.ValueSlot).Value[2]--;
-    pp.ValueSlot = o;
+    assign(pp, o);
     p.Value[0] = 33;
     return p.Value[0] + (pp.ValueSlot).Value[0];
 }
@@ -107,7 +107,7 @@ internal static nint takenNested(ж<array<array<nint>>> pʗp, ж<array<array<nin
     q.Value = 5;
     p.Value[0][1] += 2;
     (pp.ValueSlot).Value[0][0]--;
-    pp.ValueSlot = o;
+    assign(pp, o);
     var r = p.at<array<nint>>(1).at<nint>(2);
     r.Value = 6;
     return p.Value[1][2] + q.Value;

@@ -1580,7 +1580,7 @@ returned, the target of a tuple assignment, any other word into a map, a channel
 the first word of a struct or an array, read or written. It is emitted as the conversion of any other pointer is, and golib
 answers a pointer to the variable, through which `LoadWord`, `StoreWord` and the atomic functions read and write it:
 
-<!-- source: src/tests/Behavioral/UnsafePointerKeptSlot/main.cs.target:229-230 -->
+<!-- source: src/tests/Behavioral/UnsafePointerKeptSlot/main.cs.target:225-226 -->
 ```csharp
         var a = @unsafe.Pointer.To<@unsafe.Pointer>(@unsafe.Pointer.FromBox(Ꮡp));
         @unsafe.Pointer.StoreWord(a, @unsafe.Pointer.FromPinnedBox(Ꮡy));
@@ -2489,8 +2489,8 @@ implement the interface are refused by name. The limits are in
 [Known issues](../KnownIssues.md#an-interfaces-type-and-data-words-through-unsafe-have-four-limits).
 
 A FIELD store, `e.rtype = r; e.data = d` (reflect2's `packEFace`), commits too. The converter follows the assignment with
-`global::go.golib.HeaderStore.Commit(e);` (`headerStore.go`) when the pointer's struct is an interface header the package
-being converted views an interface through somewhere; a pointer that is no variable, `(*eface)(unsafe.Pointer(&i)).data = d`,
+`global::go.golib.HeaderStore.Commit(e);` (`headerStore.go`) when the pointer's struct has the shape of an interface header and the package
+being converted, or the one that declares the struct, converts an `unsafe.Pointer` to a pointer to it somewhere; a pointer that is no variable, `(*eface)(unsafe.Pointer(&i)).data = d`,
 is read once into a temporary, after the calls that Go runs before it. A pointer of a defined type, `(*pp).data` and a field promoted through an embedded header
 pointer commit the same way. The store through a field's address, one in a `for` clause, which has no room for the
 commit, and one beside a target that may be the interface itself, which the commit would overwrite
@@ -4105,9 +4105,13 @@ collision-named field.
   length and capacity golib answers with a pointer to the slice variable's own word, `SliceWordBox`, so there is nothing to
   commit, and `(*int)(unsafe.Add(unsafe.Pointer(&b), 8))` is the same pointer. golib's slice keeps `Data` as a reference and
   its string keeps the length as an `int`, so the address of either is that of the header box's copy, and a store through it is
-  lost. So is one that a generic function makes through the header pointer as a `*T`. The conversion warns where the address is
-  taken and where the pointer is handed over, when the package, or the one that declares the struct, views a slice or string
-  through that struct (`GO2CS2029`, `reportLostHeaderStores`). A view made only in a third package is not found. Reflection
+  lost. The conversion warns where the address is
+  taken, when the package, or the one that declares the struct, views a slice or string
+  through that struct (`GO2CS2029`, `reportLostHeaderStores`). A view made only in a third package is not found. Generic code
+  may be handed such a pointer as a `*T`, so its store `*p = v` is `assign(p, v)` where the type set of `T` holds
+  more than numbers, strings and bools (`mayBeViewedTypeParam`), and `*a, *b = *b, *a` is `swap(a, b)`: both
+  are plain stores for a pointer that views nothing. A `range` or a `select` that stores into `*h` or `e.data` tells golib in
+  the same words, first in the loop's or the case's body. Reflection
   stores through `IGoReflectBox.WriteBoxSlot`, which tells the header box.
 
   A header struct declared over another named type of the program (`type H reflect.SliceHeader`) has no header view:

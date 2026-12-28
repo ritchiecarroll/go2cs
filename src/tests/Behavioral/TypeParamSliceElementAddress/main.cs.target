@@ -18,14 +18,14 @@ internal static void elem<S, E>(S s, E v)
     where S : /* ~[]E */ ISlice<E>, ISupportMake<S>, ISliceWrap<S, E>, new()
 {
     var p = Ꮡ(s, 2);
-    assign(ref p.ValueSlot, v);
+    assign(p, v);
 }
 
 internal static ж<E> elemU<S, E>(S s, uint8 i, E v)
     where S : /* ~[]E */ ISlice<E>, ISupportMake<S>, ISliceWrap<S, E>, new()
 {
     var p = Ꮡ(s, i);
-    assign(ref p.ValueSlot, v);
+    assign(p, v);
     return p;
 }
 
@@ -124,9 +124,9 @@ internal static void nested<S, T, E>(S s, E v)
     where T : /* ~[]E */ ISlice<E>, ISupportMake<T>, ISliceWrap<T, E>, new()
 {
     var p = Ꮡ(s[1], 0);
-    assign(ref p.ValueSlot, v);
+    assign(p, v);
     var q = Ꮡ(s, 0);
-    q.ValueSlot = builtin.subslice<T, E>((q.ValueSlot), 0, 1);
+    assign(q, builtin.subslice<T, E>((q.ValueSlot), 0, 1));
 }
 
 internal static void pp<S, E>(ж<S> Ꮡs, E v)
@@ -135,7 +135,7 @@ internal static void pp<S, E>(ж<S> Ꮡs, E v)
     ref var s = ref Ꮡs.DerefOrNull();
 
     var p = Ꮡ((s), 1);
-    assign(ref p.ValueSlot, v);
+    assign(p, v);
 }
 
 partial struct holder<S, E>
@@ -168,10 +168,10 @@ internal static void clos<S, E>(S s, E v)
     v = v.ΔCopy();
 
     func([GoFunc("clos[...].func1")] () => {
-        assign(ref Ꮡ(s, 3).ValueSlot, v);
+        assign(Ꮡ(s, 3), v);
     })();
     defer([GoFunc("clos[...].func2")] (ж<E> p) => {
-        assign(ref p.ValueSlot, v);
+        assign(p, v);
     }, Ꮡ(s, 4), ref ᒐ);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 

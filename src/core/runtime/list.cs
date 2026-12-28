@@ -77,11 +77,13 @@ internal static void push⁔(/*this*/ ref listHead head, @unsafe.Pointer p) {
     // ... so p's next is the current head.
     var pNode = head.getNode(p);
     pNode.next = head.obj;
+    global::go.golib.HeaderStore.Commit(pNode);
 
     // ... and the current head's prev is p.
     if (head.obj != nil) {
         var headNode = head.getNode(head.obj);
         headNode.prev = p;
+        global::go.golib.HeaderStore.Commit(headNode);
     }
 
     head.obj = p;
@@ -102,11 +104,13 @@ internal static @unsafe.Pointer pop⁔(/*this*/ ref listHead head) {
     // p is no longer on the list. Clear next to remove unused references.
     // N.B. as the head, prev must already be nil.
     pNode.next = default;
+    global::go.golib.HeaderStore.Commit(pNode);
 
     // ... and the new head no longer has a prev.
     if (head.obj != nil) {
         var headNode = head.getNode(head.obj);
         headNode.prev = default;
+        global::go.golib.HeaderStore.Commit(headNode);
     }
 
     return p;
@@ -127,14 +131,18 @@ internal static void remove⁔(/*this*/ ref listHead head, @unsafe.Pointer p) {
     // Link prev to next.
     if (prevNode != nil) {
         prevNode.next = pNode.next;
+        global::go.golib.HeaderStore.Commit(prevNode);
     }
     // Link next to prev.
     if (nextNode != nil) {
         nextNode.prev = pNode.prev;
+        global::go.golib.HeaderStore.Commit(nextNode);
     }
 
     pNode.prev = default;
+    global::go.golib.HeaderStore.Commit(pNode);
     pNode.next = default;
+    global::go.golib.HeaderStore.Commit(pNode);
 }
 
 } // end runtime_package
