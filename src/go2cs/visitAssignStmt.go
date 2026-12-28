@@ -3227,7 +3227,7 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 					// parentheses are load-bearing for the lambda form: `(Func<…>)(nint p1) => …`
 					// does not parse as a cast.
 					if discardCastType != "" {
-						rhsExpr = castOf(discardCastType, v.nonNilMethodValue(rhs, rhsExpr))
+						rhsExpr = castOf(discardCastType, rhsExpr)
 					}
 
 					_, rhsIsTypeAssert := rhs.(*ast.TypeAssertExpr)

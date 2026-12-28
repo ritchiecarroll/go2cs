@@ -114,7 +114,7 @@ internal static ж<mcache> allocmcache() {
 // a different mcache (the recipient).
 internal static void freemcache(ж<mcache> c) {
     systemstack([GoFunc("freemcache.func1")] () => {
-        c.Value.releaseAll();
+        c.releaseAll();
         stackcache_clear(ref (c).DerefOrNull());
 
         // NOTE(rsc,rlh): If gcworkbuffree comes back, we need to coordinate

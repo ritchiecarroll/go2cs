@@ -182,7 +182,7 @@ internal static @string viaDeref<T>(ж<T> Ꮡp)
 {
     ref var p = ref Ꮡp.DerefOrNull();
 
-    _ = p;
+    _ = builtin.nonnil(ref p);
     return typeOf(Ꮡp.OrTypedNil());
 }
 

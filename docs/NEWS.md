@@ -944,7 +944,7 @@ everywhere in translated C. At this release's tree, modernc.org/sqlite v1.62.0 a
 with no package refused, on Windows x64 and on Linux x64. A converted program that creates a database file, writes
 and reads it back in SQLite's default journal mode and then in WAL mode, and removes it, prints exactly what the
 native Go program prints, on Windows x64 and on Linux x64. On Windows the conversion needs one extra value,
-`-inline-arrays=modernc.org/libc#largeInteger`, without which the first database opened in WAL mode panics
+`"-inline-arrays=modernc.org/libc#largeInteger"`, without which the first database opened in WAL mode panics
 ([Known issues](KnownIssues.md#converting-modernc-sqlite-for-windows-needs-a-seed-for-libcs-largeinteger)). The
 converted C# of both programs, for Windows x64 and Linux x64, is published with the recipe that reproduces it in
 [sqlite-cs](https://github.com/ritchiecarroll/sqlite-cs). These shapes now convert and run as in Go:
@@ -1245,7 +1245,7 @@ reported it abandoned instead of its own result. `t.Deadline()` now reports the 
      time"; GolibTests ProfilerOwnAllocationTests, child-process bound; found as an 84-minute hang of GolibTests Debug in
      batch 283's battery; no platform named). GOARCH: merge 26186c1739 (28cfcf657e darwin, 030725e30e windows: Windows on
      Arm UNMEASURED, no package ships for it; osx-arm64 debug/buildinfo 211, net/http/pprof 15, go/build 57, gcimporter
-     634 validate per the merge subject); KnownIssues.md:7756-7760#432991 already describes the behaviour (re-cited 2026-12-04 at the 1.26.11.2 release, and 2026-12-18 for the #43 move, where
+     634 validate per the merge subject); KnownIssues.md:8679-8683#432991 already describes the behaviour (re-cited 2026-12-04 at the 1.26.11.2 release, and 2026-12-18 for the #43 move, where
      the entry, condensed, moved under Issues in older versions); NEWS 1.26.10.3 (line
      229) called it planned work. FuncForPC: merge 40b021f8c4 (b20b20c5db; rows read as master on linux, darwin both
      RIDs and windows). os.Args: merge 813f55b5e8 (6a87a161f4: GolibTests WindowsCommandLineTests, windows/amd64; the

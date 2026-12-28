@@ -176,8 +176,8 @@ internal static ref value empty => ref ((StaticBox<value>)Ꮡempty).ValueSlot;
 // caching of Value's result.
 internal static @string Value⁔(/*this*/ ж<Setting> Ꮡs) {
     Ꮡs.of(Setting.Ꮡonce).Do([GoFunc("(*Setting).Value.func1")] () => {
-        Ꮡs.Value.setting = lookup(Ꮡs.Value.Name());
-        if (Ꮡs.Value.info == nil && !Ꮡs.Value.Undocumented()) {
+        Ꮡs.Value.setting = lookup(Ꮡs.Name());
+        if (Ꮡs.Value.info == nil && !Ꮡs.Undocumented()) {
             throw panic("godebug: Value of name not listed in godebugs.All: " + Ꮡs.Value.name);
         }
     });

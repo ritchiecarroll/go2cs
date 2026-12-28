@@ -154,7 +154,7 @@ internal static iter.Seq<ж<File>> all⁔(/*this*/ ж<tree> Ꮡt) {
             } else {
                 // deleted
                 var (ᴛ1, ᴛ2) = Ꮡt.locate(x.key);
-                x = Ꮡt.Value.nextAfter(ᴛ1, ᴛ2);
+                x = Ꮡt.nextAfter(ᴛ1, ᴛ2);
             }
         }
     };

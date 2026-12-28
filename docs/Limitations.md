@@ -913,7 +913,7 @@ differences above.
        the untrimmed build's. -->
 * **Single-file and Native AOT.** A single-file publish needs ReadyToRun compiled per assembly
   ([Known issues](KnownIssues.md#a-single-file-publish-with-composite-readytorun-runs-out-of-memory)). Native AOT
-  starts much faster and holds less memory, but once running it is slower than the JIT on most rows of the
+  starts much faster, but it holds more memory, and once running it is slower than the JIT on most rows of the
   comparison (`win-x64`), and a publish compiles every converted package your program references in full
   ([Known issues](KnownIssues.md#a-native-aot-publish-of-a-program-that-references-the-packages-is-slow-and-large)
   has the measurements).

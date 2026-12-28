@@ -371,7 +371,7 @@ internal static error build⁔(/*this*/ ж<profileBuilder> Ꮡb) {
             var eʗ1 = e;
             labels = [GoFunc("(*profileBuilder).build.func1")] () => {
                 foreach (var (_, lbl) in range((@unsafe.Pointer.To<labelMap>(eʗ1.tag)).Set.List)) {
-                    Ꮡb.Value.pbLabel(tagSample_Label, lbl.Key, lbl.Value, 0);
+                    Ꮡb.pbLabel(tagSample_Label, lbl.Key, lbl.Value, 0);
                 }
             };
         }

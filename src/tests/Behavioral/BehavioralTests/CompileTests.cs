@@ -3004,6 +3004,12 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckNilCompareShapes() => CheckTarget("NilCompareShapes");
 
     [TestMethod]
+    public void CheckNilDereferenceOfUnusedValue() => CheckTarget("NilDereferenceOfUnusedValue");
+
+    [TestMethod]
+    public void CheckNilEmbeddedPointerAddress() => CheckTarget("NilEmbeddedPointerAddress");
+
+    [TestMethod]
     public void CheckNilFuncIfaceMethodValue() => CheckTarget("NilFuncIfaceMethodValue");
 
     [TestMethod]

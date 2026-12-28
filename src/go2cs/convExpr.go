@@ -1091,6 +1091,10 @@ func (v *Visitor) convExprCore(expr ast.Expr, contexts []ExprContext) string {
 			return cast
 		}
 
+		if v.discardedMethodValues[exprType] {
+			return v.nonNilMethodValue(exprType, rendered)
+		}
+
 		return rendered
 	case *ast.SliceExpr:
 		// A sliced string literal in a slot that takes no span (slicedLiteralStrings.go).

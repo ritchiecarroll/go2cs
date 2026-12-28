@@ -1909,6 +1909,8 @@ func (v *Visitor) exprIsMethodGroup(expr ast.Expr) bool {
 // form over — but there the type must be DECLARED, and here it must not be (see visitAssignStmt's
 // isDiscarded).
 func (v *Visitor) discardTargetTypeName(expr ast.Expr) string {
+	expr = ast.Unparen(expr)
+
 	switch expr.(type) {
 	case *ast.Ident, *ast.SelectorExpr, *ast.IndexExpr, *ast.IndexListExpr:
 		// A bare func/method reference, or an explicit instantiation of a generic one

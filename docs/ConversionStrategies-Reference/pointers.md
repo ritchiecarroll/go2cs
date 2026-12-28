@@ -3471,6 +3471,20 @@ auto sibling; internal/sync's hashtriemap.cs is hand-owned at 3e3f18925a). At Go
 in NewHashTrieMap's initializer, `root: newIndirectNode[K, V](nil)`, with the signature
 `newIndirectNode[K, V comparable]`; at Go 1.23 the file was internal/concurrent/hashtriemap.go. -->
 
+A func literal cannot capture the alias and reads the parameter through its box, `Ꮡt.Value`, which has the nil test. The
+receiver of a call of a pointer method is not a read, so there the call is on the box itself:
+
+<!-- source: src/tests/Behavioral/NilDereferenceOfUnusedValue/literals.go:86 -->
+```go
+in("receiver", func() { fmt.Print(t.quiet(at(1)), " ") })
+```
+<!-- source: src/tests/Behavioral/NilDereferenceOfUnusedValue/literals.cs.target:179-181 -->
+```csharp
+@in("receiver", [GoFunc("(*table).around.func1")] () => {
+    fmt.Print(Ꮡt.quiet(at(1)), " ");
+});
+```
+
 **What the accessor costs.** For a NON-nil pointer, nothing observable: `DerefOrNull()` routes to
 `ValueSlot`, the identical real slot, so every read, every write-through and every re-alias behaves
 exactly as `.Value` did. For a nil pointer it binds `Unsafe.NullRef<T>`, which is legal to hold and
@@ -5705,6 +5719,57 @@ two indirections, a type parameter, a parenthesis between the two operators over
 over a slice pointer, and the panic text of a nil pointer; by
 `AddressOfFieldThroughConversionNative`, linux only, for libc's shift over pages the kernel owns; and
 by GolibTests' `PointerNilCheckTests`, one arm per spelling of a Go pointer and of nil.)
+
+## A dereference whose value the program does not use is written with its nil check
+`_ = *p` and `_ = p.v` are nil checks in Go: a nil `p` panics at that line although nothing takes the value. A pointer
+parameter that needs no box is a C# reference to the struct, and C# carries out no read through a reference where nothing
+takes the value, so the check is written in words with golib's `nonnil`:
+
+<!-- source: src/tests/Behavioral/NilDereferenceOfUnusedValue/main.go:115 -->
+```go
+func param(p *node)           { _ = p.v; steps++ }
+```
+<!-- source: src/tests/Behavioral/NilDereferenceOfUnusedValue/main.cs.target:300-303 -->
+```csharp
+internal static void param(ref node p) {
+    _ = builtin.nonnil(ref p).v;
+    steps++;
+}
+```
+A local variable that only `_ =` reads counts as well: `x := p.v; _ = x` checks `p` where `x` is set. A pointer that an
+expression dereferences twice is checked once. A value that the program does use needs nothing, since its read throws; and
+so does an operand of a call or of an index, which C# reads to pass it on.
+
+A method value of an interface is the same kind of check: `f := s.Speak; _ = f` panics in Go where `s` is a nil interface.
+C# drops a delegate that nothing uses, so the check is written there too. A method value of a type parameter's variable
+does not get it: [Known issues](../KnownIssues.md#a-method-value-of-a-nil-interface-that-is-never-used-does-not-panic).
+
+
+<!-- source: src/tests/Behavioral/NilDereferenceOfUnusedValue/methodvalues.go:52 -->
+```go
+	try("local", func() { f := s.Speak; _ = f })
+```
+<!-- source: src/tests/Behavioral/NilDereferenceOfUnusedValue/methodvalues.cs.target:82-87 -->
+```csharp
+    @try("local", [GoFunc("methodValues.func1")] () => {
+        
+        var sʗ2 = sʗ1;
+        var f = builtin.nonnil(sʗ2).Speak;
+        _ = f;
+    });
+```
+
+The address of a field dereferences too: at `x := &p.w` a nil `p` panics, whether or not `x` is used. There the box
+itself refuses, at `var x = p.Ꮡw;`, both for a nil variable and for the box that stands for the word `nil` or for a nil
+embedded pointer.
+
+A value that may be nil itself (a slice, a map, a pointer, a func) or that is of a type parameter's type is read and
+written through `ValueSlot`: `*p = x` is `p.ValueSlot = x;`. `ValueSlot` takes the value as it is, nil or not, and
+refuses the nil pointer itself. That one is a single object for all nil pointers of a type, so it has no slot to give:
+a store into it would be read back through every other nil pointer. (Guarded by `NilPointerPanic`, slots.go.)
+
+Guarded by: `NilDereferenceOfUnusedValue`, `NilEmbeddedPointerAddress`, `TestADiscardedDereferenceChecksItsPointer`,
+`TestAnUnusedMethodValueChecksItsInterface`.
 
 ## `unsafe.Pointer(p)` on a pointer PARAMETER renders the box, never a deref
 A pointer parameter is emitted as the box `ж<T> Ꮡp` plus a deref'd VALUE alias

@@ -967,6 +967,12 @@ type Visitor struct {
 	// zeroSizeFieldStoreTarget, which cuts the field off that rendering to reach its struct; the field property
 	// route (fieldPropertySelector) leaves it to the box form, whose base is that struct.
 	zeroSizeStorePlain *ast.SelectorExpr
+
+	// discardedDereferences holds the current function's pointer names that are dereferenced for a value nothing takes
+	// (discardedDereference.go).
+	discardedDereferences map[*ast.Ident]bool
+	// discardedMethodValues holds the interface method values that go to a local variable nothing reads.
+	discardedMethodValues map[*ast.SelectorExpr]bool
 	// fieldAddressFused is the field selection `p.arr` whose address convUnaryExpr is rendering for an element
 	// address to fuse with, `&p.arr[i]` as `p.at(T.Ꮡarr, i)`: the address property route (fieldAddressProperty)
 	// leaves it to the accessor's view, whose accessor the fusion takes.

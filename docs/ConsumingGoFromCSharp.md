@@ -41,7 +41,10 @@ fmt.Println(shout, len(shout));     // HELLO, GOPHER 13
 read like Go. `@string` is Go's string type ([Strings](#strings)), and the packages bring `@string` and Go's
 built-ins such as `len` into scope for you ([Imports](#imports)).
 
-A published Go module works the same way. `github.com/google/uuid` is `nugetgo.github.com.google.uuid`:
+A published Go module works the same way. `github.com/google/uuid` is `nugetgo.github.com.google.uuid`. Take the revision
+that was built on the `go.*` release you use, which its README names: an older one does not restore beside newer `go.*`
+packages, and the restore stops with `NU1107`
+([why, and what to do](KnownIssues.md#a-nugetgo-package-built-on-126103-beside-the-go-126111-packages-fails-at-restore)).
 
 ```shell
 dotnet add package nugetgo.github.com.google.uuid
@@ -56,10 +59,6 @@ using uuid = go.github.com.google.uuid_package;
 uuid.UUID id = uuid.New();
 @string text = id.String();
 ```
-
-A `nugetgo.*` package does not restore beside `go.*` packages of a newer release than the one it was built on (`NU1107`).
-Its next revision does; until that is out, keep the `go.*` packages at the release it names
-([why, and what to do](KnownIssues.md#a-nugetgo-package-built-on-126103-beside-the-go-126111-packages-fails-at-restore)).
 
 ## Getting a converted package
 
@@ -81,9 +80,11 @@ The C# you write is the same either way. The `go.*` packages are built and versi
 of them in a project.
 
 **A converted project takes the newest `go.*` release of its Go minor.** `-recurse=nuget` sets `GoStdLibVersion` to
-the converting toolchain's minor with a float, for example `1.26.*`, so a restore picks up later go2cs releases and
-patch releases of that minor without a reconversion. To pin one exact version, set `GoStdLibVersion` yourself, for
-example `dotnet build -p:GoStdLibVersion=1.26.12.1`.
+the converting toolchain's minor with a float, for example `1.26.*`, so the next restore takes a later go2cs release of
+that minor. A later release can need the project converted again, as 1.26.12.1 does for everything converted before it
+([Known issues](KnownIssues.md#a-project-converted-with-an-earlier-release-takes-newer-go-packages)). To stay on the
+release you converted with, set `GoStdLibVersion` yourself, for example `dotnet build -p:GoStdLibVersion=1.26.12.1`.
+<!-- 2026-12-26 (COORD, on i9's reading of the published packages): the text said "without a reconversion". -->
 
 If you convert and publish a module of your own, its nuget.org page is covered in
 [Publishing your conversion: the package page](ConvertingAModule.md#publishing-your-conversion-the-package-page).
@@ -97,10 +98,13 @@ parameter the C# form `go.variadic<T>` and every defined func type a delegate of
 an earlier release* in the release notes)<!-- 2026-12-04 (G), the .5 release day pass: the release notes' section is
 "Upgrading from an earlier release" (NEWS.md, the 1.26.11.2 entry). -->; the floor before it, 1.26.11.1, moved promoted-method forwarders into classes of their own and
 renamed the standard-library assemblies. A package built below it, such as a `nugetgo.*` revision built against
-`go.*` 1.26.11.1, still restores
-beside the newer `go.*` packages, and then fails at run time with `MissingMethodException`. So the build stops before
+`go.*` 1.26.11.1, mostly does not get this far: it does not restore beside the newer `go.*` packages (`NU1107`,
+[above](#a-five-minute-start)). It does restore when your project itself references, at the newer release, the `go.*`
+packages it needs, and it would then fail at run time with `MissingMethodException`. So the build stops before
 compiling anything, with [`GO2CS3002`](DiagnosticCodes.md): one error for each such package, naming it and the release
 it was built on, and one more saying the build stops.
+<!-- 2026-12-27 (C5), linux/amd64, nuget.org only: uuid's revision 4 (built on 1.26.11.1) beside go.fmt 1.26.12.1 stopped with
+     NU1107 on go.unicode.utf16; its revision 5 (built on 1.26.12.1) restored without a warning and the example ran. -->
 <!-- 2026-12-03 (H), .5 visitor pass (b), windows: the floor read 1.26.11.1 here while the .5 go.lib.targets sets
      GoBreakFloor 1.26.11.2 (its own comment names the .5 breaks). Measured: nugetgo.github.com.google.uuid 1.6.0.4,
      built on 1.26.11.1, failed with GO2CS3002 against the 1.26.11.2 RC packages, and with GoAllowBelowBreakFloor=true
@@ -838,6 +842,28 @@ Each item is a first surprise, and what to write instead.
        ReadyToRun (-33%). Checked with .NET SDK 10.0.112 on linux-x64: `dotnet publish -c Release` with the
        property infers the runtime identifier and writes a ReadyToRun image; `dotnet build` of the same project
        does not. -->
+- **`System.Text.Json` throws "Reflection-based serialization has been disabled for this application".** The .NET SDK
+  turns that library's reflection off in every project that sets `PublishTrimmed` or `PublishAot`. A program that go2cs
+  converts sets `PublishTrimmed`, so C# code you add to one meets this in `dotnet run` as well as in the published
+  program. Go's own `encoding/json` is not affected. To serialize your C# classes, turn the reflection back on in the
+  project file:
+
+  ```xml
+  <JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
+  ```
+
+  This works with the default trim mode, `partial`, which keeps your own classes whole. With `TrimMode` set to `full`
+  it is not enough: the properties of your classes can be trimmed away, and the serializer then writes `{}` without an
+  error. There, use .NET's
+  [source generation](https://learn.microsoft.com/dotnet/standard/serialization/system-text-json/source-generation)
+  for JSON instead.
+  <!-- 2026-12-27 (i9), win-x64, .NET SDK 10.0.405, go.* 1.26.12.1. A C# class written and read with JsonSerializer:
+       ok in a project with no trim setting; InvalidOperationException in `dotnet run` with PublishTrimmed or PublishAot
+       in the project, in a trimmed publish and in a Native AOT publish; ok with the property in both publishes. With
+       the property, PublishAot and TrimMode=full: writes {} with exit 0, and the read throws NotSupportedException. In
+       a converted program with a C# file added, `dotnet run`: throws without the property, ok with it. The switch is
+       set by Microsoft.NET.ILLink.targets, under Condition PublishTrimmed == true. Source generation with TrimMode=full: write and read ok, trimmed
+       publish and Native AOT. -->
 - **Glyphs.** Consumer code rarely types one: `var` hides `ж<T>`, `@new<T>()` stands in for `Ꮡ`, channels have
   `Send` and `Receive`, and aliases keep call sites Go-shaped. What remains is `goǃ`, which completion lists when
   you type `go`, `ꟷ` in a map's comma-ok read, and the occasional `Δ` name, such as a field named like its own struct (`l.ΔLabel`). Every glyph

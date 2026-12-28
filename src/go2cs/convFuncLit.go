@@ -676,7 +676,7 @@ func (v *Visitor) convFuncLit(funcLit *ast.FuncLit, context LambdaContext) strin
 	if v.currentFuncSignature == nil {
 		v.currentFuncSignature = v.info.Types[funcLit].Type.(*types.Signature)
 		v.funcSignatureIsLiteralSeed = true
-
+		v.markDiscardedDereferences(funcLit.Body)
 		defer func() {
 			v.currentFuncSignature = nil
 			v.funcSignatureIsLiteralSeed = false
