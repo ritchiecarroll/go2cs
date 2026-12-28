@@ -399,6 +399,9 @@ func runModuleTests(moduleDir string, outRoot string, options Options, corpusRel
 		return fmt.Errorf("phase A (module conversion): %w", err)
 	}
 
+	// Phase B loads each package with its tests: the closure of phase A is not held beside those.
+	converter.options.closure = nil
+
 	refusedCode := make(map[string]string, len(converter.refused))
 
 	for _, r := range converter.refused {

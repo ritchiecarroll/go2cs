@@ -241,7 +241,9 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 	// A package that converts from its portable files is read from them, here and as a dependency (portableFiles.go).
 	portable := options.portableSelectionAt(inputFilePath)
 
-	if loadsPackageSubtree(inputFilePath, options) {
+	if own := options.closure.packageToConvert(options.packageImportPath, inputFilePath, cfg); own != nil {
+		pkgs = []*packages.Package{own}
+	} else if loadsPackageSubtree(inputFilePath, options) {
 		pkgs, err = packages.Load(cfg, "./...")
 	} else {
 		pkgs, err = loadWithPortableFiles(cfg, options, loadPattern)

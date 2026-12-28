@@ -112,3 +112,11 @@
   compiler now gets all but 1.7 GB, at most 90 percent, and compacts its heap; the build says so in one line. Your own `DOTNET_GC…`
   variables win, and `GoNativeCompilerMemory=false` turns it off ([Tuning](Tuning.md#native-aot-compiler-memory)).
   <!-- golib buildTransitive/go.lib.aot.targets; TestNativeCompilerMemoryReachesTheCompiler. Issue 164. -->
+- SEAT claude/p1-one-package-load — **Converting a module takes a fifth to a half of the time, and a quarter to two
+  thirds of the memory.** `go2cs -recurse` read and type-checked everything a package imports again for each package it converted. It now does
+  so once for the module. A program over etcd's server, 342 packages, converts in 4 minutes where it took 20, in 1.3 GB
+  where it took 4.9. The files are the same. `GO2CS_RELOAD_PACKAGES=1` goes back to a load for each package.
+  <!-- src/go2cs/closureLoad.go; closureLoad_test.go. Measured 2026-12-28 on linux/amd64, four cores beside other work, both ways
+       with one converter: client-go 119 packages 84 s and 275 s, Azure resourcegraph 41 packages 29 s and 116 s, raft and
+       protobuf 29 packages 13 s and 42 s, gopher-lua 5 packages 5 s and 10 s; every file equal, also with
+       -recurse=nuget. -->

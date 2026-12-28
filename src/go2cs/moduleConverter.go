@@ -144,10 +144,10 @@ func (m *ModuleConverter) ConvertModule(moduleDir string) (result error) {
 		return err
 	}
 
-	// 1. Load the module and its full dependency closure. This load is used only to DISCOVER and
-	//    CLASSIFY the closure (import paths, source dirs, module identity) and to build the
-	//    dependency graph — each package is re-loaded with full syntax/types when it is converted,
-	//    via processConversion. NeedModule lets us classify by module identity (main vs. dependency).
+	// 1. Load the module and its full dependency closure. This load is used to DISCOVER and
+	//    CLASSIFY the closure (import paths, source dirs, module identity), to build the
+	//    dependency graph, and as what every package converts from (closureLoad.go).
+	//    NeedModule lets us classify by module identity (main vs. dependency).
 	closure, err := m.loadClosure(moduleDir)
 
 	if err != nil {
@@ -249,6 +249,9 @@ func (m *ModuleConverter) ConvertModule(moduleDir string) (result error) {
 		m.importerSeeds = importerInlineArraySeeds(m.graph.sortedQueue, closure, m.options)
 	}
 
+	// 3b. What every package converts from (closureLoad.go). Last, since it can empty the closure it is given.
+	m.options.closure = m.sharedClosureLoad(moduleDir, closure)
+
 	// 4. Convert the convert-set in dependency order.
 	m.convertAll()
 
@@ -323,15 +326,14 @@ func (m *ModuleConverter) closureLoaderEnv() []string {
 // out later).
 func (m *ModuleConverter) loadClosure(moduleDir string) (map[string]*packages.Package, error) {
 	// Discovery mode: names, source dirs, the import graph and module identity — everything
-	// partition/buildEdges read, and nothing more. Each package is re-loaded with full syntax and
-	// types when it is converted (processConversion), so the closure load never needs them.
+	// partition/buildEdges read, and nothing more.
 	mode := packages.NeedName | packages.NeedFiles | packages.NeedImports | packages.NeedDeps | packages.NeedModule
 
 	if !m.options.moduleOnly {
-		// The established full-closure behavior: type-check the whole graph up front, since every
-		// package in it is about to be converted anyway. Under -recurse=module the third-party
-		// closure is NOT being converted, and the point of the mode is that its type errors — the
-		// ones that make an unconvertible dependency graph block the app — never enter the picture.
+		// Type-check the whole graph once: every package of it converts from this load
+		// (closureLoad.go). Under -recurse=module the third-party closure is NOT being converted,
+		// and the point of the mode is that its type errors — the ones that make an unconvertible
+		// dependency graph block the app — never enter the picture.
 		mode |= packages.LoadAllSyntax
 	}
 
@@ -343,7 +345,7 @@ func (m *ModuleConverter) loadClosure(moduleDir string) (map[string]*packages.Pa
 	}
 	cfg.ParseFile = parseFor(cfg)
 
-	pkgs, err := packages.Load(cfg, "./...")
+	pkgs, err := loadWithPortableFiles(cfg, m.options, "./...")
 
 	if err != nil {
 		return nil, fmt.Errorf("failed to load module at %q: %w", moduleDir, err)
@@ -355,10 +357,12 @@ func (m *ModuleConverter) loadClosure(moduleDir string) (map[string]*packages.Pa
 
 	// Report load errors on the root (app) packages as warnings — non-fatal, since a package with
 	// errors may still convert usefully (success criterion is a buildable solution; partial compile
-	// is acceptable at this stage).
-	for _, pkg := range pkgs {
-		for _, e := range pkg.Errors {
-			log.Print(remapCopiedPaths(fmt.Sprintf("WARNING: load error in %s: %v", pkg.PkgPath, e)))
+	// is acceptable at this stage). A second load, from the portable files, does not say them again.
+	if len(m.options.portableFiles) == 0 {
+		for _, pkg := range pkgs {
+			for _, e := range pkg.Errors {
+				log.Print(remapCopiedPaths(fmt.Sprintf("WARNING: load error in %s: %v", pkg.PkgPath, e)))
+			}
 		}
 	}
 

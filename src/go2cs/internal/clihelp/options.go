@@ -44,7 +44,10 @@ var options = []Option{
 			"anything, rather than test that package's earlier files. " +
 			"The module is converted, and validated, as Go builds it with the build tags `safe,purego,noasm`, which " +
 			"the run prints at its start (see [Build tags](ConvertingAModule.md#build-tags-for-a-module)). See " +
-			"[Converting a real-world Go module](ConvertingAModule.md).\n\n" +
+			"[Converting a real-world Go module](ConvertingAModule.md). go2cs parses and type-checks the module's dependencies once, " +
+			"for all the packages it converts. go2cs 1.26.12.2 and earlier did it again for each package, which takes more time and " +
+			"memory. If a module no longer converts as it did before, set the environment variable " +
+			"`GO2CS_RELOAD_PACKAGES=1` to go back to that.\n\n" +
 			"`-recurse=module`: Same, but convert only the module's own packages: third-party packages are " +
 			"referenced into `pkg\\` but not converted, and are listed at the end of the run. It changes the scope " +
 			"only: alone it keeps plain `-recurse`'s local references, and `\"-recurse=module,nuget\"` gives NuGet ones. " +
