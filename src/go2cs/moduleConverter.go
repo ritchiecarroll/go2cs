@@ -68,6 +68,11 @@ type ModuleConverter struct {
 	thirdPartyPackages map[string]string // import path -> module path, for every third-party package of the closure
 	nugetDecisions     []nugetMapDecision
 	nugetWarnings      []string
+
+	portableRefusals []portableRefusal // packages whose portable Go files broke a rule (portableFiles.go)
+	portableExamined map[string]bool   // the same packages by import path, so none is examined twice
+
+	portableOffers map[string]portableOffer // packages with stubs whose portable Go files nobody chose, by import path
 }
 
 // NewModuleConverter creates a recursive end-user module converter.
@@ -151,11 +156,6 @@ func (m *ModuleConverter) ConvertModule(moduleDir string) (result error) {
 	closure, err := m.loadClosure(moduleDir)
 
 	if err != nil {
-		return err
-	}
-
-	// 1b. A module whose assembly no tag deselects converts from its own portable Go files (portableFiles.go).
-	if err := m.selectPortableFiles(closure); err != nil {
 		return err
 	}
 
@@ -249,8 +249,10 @@ func (m *ModuleConverter) ConvertModule(moduleDir string) (result error) {
 		m.importerSeeds = importerInlineArraySeeds(m.graph.sortedQueue, closure, m.options)
 	}
 
-	// 3b. What every package converts from (closureLoad.go). Last, since it can empty the closure it is given.
-	m.options.closure = m.sharedClosureLoad(moduleDir, closure)
+	// 3b. What every package converts from (closureLoad.go).
+	m.options.closure = m.sharedClosureLoad(closure)
+
+	m.reportPortablePackages()
 
 	// 4. Convert the convert-set in dependency order.
 	m.convertAll()
@@ -345,7 +347,12 @@ func (m *ModuleConverter) loadClosure(moduleDir string) (map[string]*packages.Pa
 	}
 	cfg.ParseFile = parseFor(cfg)
 
-	pkgs, err := loadWithPortableFiles(cfg, m.options, "./...")
+	resetPortablePackages()
+	pkgs, err := loadPackages(cfg, "./...")
+
+	if err == nil {
+		pkgs, err = m.usePortableModuleFiles(pkgs, cfg, "./...")
+	}
 
 	if err != nil {
 		return nil, fmt.Errorf("failed to load module at %q: %w", moduleDir, err)
@@ -357,12 +364,10 @@ func (m *ModuleConverter) loadClosure(moduleDir string) (map[string]*packages.Pa
 
 	// Report load errors on the root (app) packages as warnings — non-fatal, since a package with
 	// errors may still convert usefully (success criterion is a buildable solution; partial compile
-	// is acceptable at this stage). A second load, from the portable files, does not say them again.
-	if len(m.options.portableFiles) == 0 {
-		for _, pkg := range pkgs {
-			for _, e := range pkg.Errors {
-				log.Print(remapCopiedPaths(fmt.Sprintf("WARNING: load error in %s: %v", pkg.PkgPath, e)))
-			}
+	// is acceptable at this stage).
+	for _, pkg := range pkgs {
+		for _, e := range pkg.Errors {
+			log.Print(remapCopiedPaths(fmt.Sprintf("WARNING: load error in %s: %v", pkg.PkgPath, e)))
 		}
 	}
 

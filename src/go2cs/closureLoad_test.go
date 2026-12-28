@@ -210,26 +210,26 @@ func TestSharedClosureLoadWritesWhatALoadPerPackageWrites(t *testing.T) {
 }
 
 // A dependency that converts from its portable files (portableFiles.go) gives every package above it other types than the
-// closure's first load held, so an importer read from that load meets two sets of them: a value of the changed package's
-// type, embedded, asserted and passed on, does not type-check then.
+// closure's first load held. A package read from that load would meet two sets of them: a value of the changed package's
+// type, embedded, asserted and passed on, does not type-check then. So the shared closure is the one with those files in place.
 func TestSharedClosureLoadReadsAModulesPortableFiles(t *testing.T) {
-	files := portableFixture()
+	listPortable(t, "example.com/asmlib", "internal/bits")
+	files := followFixture()
 
 	files["asmlib/internal/bits/set.go"] = "package bits\n\ntype Set struct{ Words [2]uint64 }\n\n" +
-		"func (s *Set) Add(x uint64) *Set { Fill(&s.Words, x); return s }\n\nfunc (s *Set) Len() int { return Count(s.Words[:]) }\n"
+		"func (s *Set) Add(x uint64) *Set { s.Words[0] = x; return s }\n\nfunc (s *Set) Len() int { return Count(s.Words[:]) }\n"
 	files["asmlib/set.go"] = "package asmlib\n\nimport \"example.com/asmlib/internal/bits\"\n\ntype Set = bits.Set\n\n" +
 		"type Lener interface{ Len() int }\n\nfunc Grow(s *Set) Lener { return s.Add(3) }\n"
 	files["app/named/named.go"] = "package named\n\nimport (\n\t\"errors\"\n\n\t\"example.com/asmlib\"\n)\n\nvar Err = errors.New(\"none\")\n\ntype Named struct {\n\tasmlib.Set\n\tName string\n}\n\n" +
 		"func New() *Named { return &Named{Name: \"n\"} }\n"
 	files["app/main.go"] = "package main\n\nimport (\n\t\"example.com/app/named\"\n\t\"example.com/asmlib\"\n)\n\nfunc main() {\n\tn := named.New()\n" +
-		"\tvar l asmlib.Lener = n\n\t_, grown := asmlib.Grow(&n.Set).(*asmlib.Set)\n\tprintln(asmlib.Engine(), l.Len(), grown)\n}\n"
+		"\tvar l asmlib.Lener = n\n\t_, grown := asmlib.Grow(&n.Set).(*asmlib.Set)\n\tprintln(asmlib.Engine(1), l.Len(), grown)\n}\n"
 
 	compareSharedClosureLoad(t, func(root string) {
 		for name, content := range files {
 			writeModuleFile(t, filepath.Join(root, filepath.FromSlash(name)), content)
 		}
 	}, func(options *Options) {
-		options.portableModuleFiles = true
 		options.targetPlatform = "linux/amd64"
 	}, "pkg/example.com/asmlib/internal/bits/count_others.cs", "src/example.com/app/named/named.cs")
 }
@@ -239,6 +239,7 @@ func TestSharedClosureLoadReadsAModulesPortableFiles(t *testing.T) {
 func compareSharedClosureLoad(t *testing.T, write func(root string), change func(options *Options), named ...string) {
 	t.Helper()
 	isolateConverterPathGlobals(t)
+	t.Cleanup(resetPortablePackages)
 	root := t.TempDir()
 	appDir := filepath.Join(root, "app")
 	write(root)
@@ -326,7 +327,7 @@ func TestSharedClosureLoadGivesAPackageItsOwnSyntax(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	closure := converter.sharedClosureLoad(appDir, loaded)
+	closure := converter.sharedClosureLoad(loaded)
 
 	if closure == nil {
 		t.Fatal("the closure is not shared")

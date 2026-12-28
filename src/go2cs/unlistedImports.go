@@ -70,10 +70,10 @@ func (m *ModuleConverter) refusedNote() string {
 	return note
 }
 
-// finishRun ends a -recurse run: the functions left without a body, the imports go.mod does not list, and the run's error. The
+// finishRun ends a -recurse run: the functions left without a body, the module's own Go files for them, the imports go.mod does not list, and the run's error. The
 // phase A of a -tests -recurse run goes on whatever its go.mod lacks: phase B judges each tested package itself.
 func (m *ModuleConverter) finishRun() error {
-	fmt.Print(takeAsmStubSummary())
+	fmt.Print(takeAsmStubSummary() + m.takePortableOffers())
 
 	err := m.runError()
 

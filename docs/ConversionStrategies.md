@@ -13048,8 +13048,8 @@ this usually ship a fallback for builds tagged `safe`, so with the tag the fallb
 `-recurse` run prints the tags it applies at its start. When a module is validated, Go's own `go test` run
 gets the same tags, so the two sides compile the same files. The tag `appengine`, which some libraries read
 the same way as `safe`, is not added, because it also changes unrelated behavior. A library that ties its assembly
-to the processor alone, with no tag to deselect it, converts from the Go files it ships for other processors, if they
-offer the same API ([Reference](ConversionStrategies-Reference/package-conversion.md#a-module-whose-assembly-no-tag-reaches-converts-from-its-portable-go-files)).
+to the processor alone, with no tag to deselect it, converts from the Go files it ships for other processors, where
+a program cannot tell the difference ([Reference](ConversionStrategies-Reference/package-conversion.md#portable-files-of-a-modules-package)).
 `-module-safe-tag=false` turns all of this off. See
 [Reference → Default build tags](ConversionStrategies-Reference/package-conversion.md#default-build-tags-purego-for-the-standard-library-safe-purego-and-noasm-for-modules).
 

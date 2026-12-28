@@ -109,7 +109,7 @@ func runTestsRecurse(t *testing.T, moduleDir string, outRoot string) (string, er
 }
 
 // runTestsRecurseAction runs -tests -recurse with -test-action action over moduleDir, against this tree's src.
-func runTestsRecurseAction(t *testing.T, action string, moduleDir string, outRoot string) (string, error) {
+func runTestsRecurseAction(t *testing.T, action string, moduleDir string, outRoot string, flags ...string) (string, error) {
 	t.Helper()
 
 	treeSrc, err := filepath.Abs("..")
@@ -118,7 +118,8 @@ func runTestsRecurseAction(t *testing.T, action string, moduleDir string, outRoo
 		t.Fatal(err)
 	}
 
-	cmd := exec.Command(driverBinary(t), "-tests", "-test-action", action, "-recurse", "-go2cspath", treeSrc, moduleDir, outRoot)
+	arguments := append([]string{"-tests", "-test-action", action, "-recurse", "-go2cspath", treeSrc}, flags...)
+	cmd := exec.Command(driverBinary(t), append(arguments, moduleDir, outRoot)...)
 	cmd.Env = append(os.Environ(), "GOWORK=off", "GOFLAGS=")
 	output, err := cmd.CombinedOutput()
 

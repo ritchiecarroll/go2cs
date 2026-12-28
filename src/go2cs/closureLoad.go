@@ -41,10 +41,9 @@ type closureLoad map[string]*packages.Package
 // it: with cgo on, where the closure was loaded without syntax (-recurse=module), and where the go command chose another
 // toolchain for the closure than the one the conversion runs with, which a package's own load refuses (GOTOOLCHAIN=local).
 //
-// Where a module converts from its portable files (portableFiles.go), the closure is loaded once more, with those files in place:
-// the choice gave the changed packages the types of a load of their own, which the packages above them do not import. The closure
-// that was given then loses its syntax and types, so the two are not held side by side.
-func (m *ModuleConverter) sharedClosureLoad(moduleDir string, closure map[string]*packages.Package) closureLoad {
+// Where packages of the module convert from its portable files, the closure was loaded with those files in place
+// (usePortableModuleFiles), so every package above them imports the types it converts against.
+func (m *ModuleConverter) sharedClosureLoad(closure map[string]*packages.Package) closureLoad {
 	if m.options.moduleOnly || cgoOnLoad(m.options, m.closureLoaderEnv()) || os.Getenv(reloadPackagesVariable) == "1" {
 		return nil
 	}
@@ -53,22 +52,7 @@ func (m *ModuleConverter) sharedClosureLoad(moduleDir string, closure map[string
 		return nil
 	}
 
-	if len(m.options.portableFiles) == 0 {
-		return closure
-	}
-
-	for _, pkg := range closure {
-		pkg.Syntax, pkg.Types, pkg.TypesInfo = nil, nil, nil
-	}
-
-	portable, err := m.loadClosure(moduleDir)
-
-	if err != nil {
-		log.Printf("WARNING: loading each package on its own, since the module did not load again from its portable files: %v", err)
-		return nil
-	}
-
-	return portable
+	return closure
 }
 
 // packageToConvert returns the package at importPath with syntax and type information of its own over the shared packages it

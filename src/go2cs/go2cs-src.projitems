@@ -180,6 +180,7 @@
     <None Include="$(MSBuildThisFileDirectory)pointerParamDefine_test.go" />
     <None Include="$(MSBuildThisFileDirectory)portableFiles.go" />
     <None Include="$(MSBuildThisFileDirectory)portableFiles_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)portableList.go" />
     <None Include="$(MSBuildThisFileDirectory)promotedOneHop.go" />
     <None Include="$(MSBuildThisFileDirectory)promotedOneHop_test.go" />
     <None Include="$(MSBuildThisFileDirectory)rangeNamedIntType_test.go" />

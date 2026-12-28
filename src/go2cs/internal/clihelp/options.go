@@ -250,10 +250,22 @@ var options = []Option{
 			"With `-recurse`: convert the module, and with `-tests` run its `go test` baseline, with the build tags " +
 			"`safe`, `purego` and `noasm`, so a library that ships a fallback for something converted code cannot do " +
 			"uses it: `safe` for unsafe pointer arithmetic into Go runtime internals, `purego` and `noasm` for " +
-			"hand-written assembly. It also lets a module whose assembly no tag deselects convert from the Go files it " +
-			"ships for other processors. On by default. `-module-safe-tag=false` converts and validates the module without " +
-			"either, using the files a plain `go build` selects; an explicit `-tags` replaces the three tags. See [Build " +
-			"tags](ConvertingAModule.md#build-tags-for-a-module).",
+			"hand-written assembly. On by default. `-module-safe-tag=false` converts and validates the module without " +
+			"them, using the files a plain `go build` selects, without go2cs's list of `-module-portable`; an explicit `-tags` " +
+			"replaces the three tags. See [Build tags](ConvertingAModule.md#build-tags-for-a-module).",
+	},
+	{
+		Name: "module-portable", Value: "<list>", Class: Advanced, Group: "Converting",
+		Summary: "With -recurse: modules or packages to convert from their portable Go files where assembly does not convert, or all, or none",
+		Details: "" +
+			"With `-recurse`: a package that Go builds with assembly go2cs does not convert is converted from the " +
+			"module's own portable Go files, the ones Go chooses for a processor the module has no assembly for, when " +
+			"it is on go2cs's list of packages that ran beside Go, or when this option names its module or the package " +
+			"itself. Separate several with commas; `all` names every package, and `none` turns the list off as well. In every other " +
+			"package a function written in assembly converts to a stub that throws when called (GO2CS2012). The log, and with " +
+			"`-tests` the module's `MODULE.md`, name each package that converts from portable files. For a package that this option " +
+			"names, the log warns where a program could tell the two apart. See [Assembly in a " +
+			"module](ConvertingAModule.md#assembly-in-a-module), which has the list.",
 	},
 	{
 		// The flag's usage text before this table (main.go, master cb6def82a2), kept as history:
