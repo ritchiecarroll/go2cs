@@ -1,6 +1,6 @@
 # Notes of the rehearsal of the union after 1.26.12.2
 
-Branch claude/c1-next-union-rehearsal, tip 809d0f74e3. In merge order: which seats meet, where, what is right. Kept by C1; the real union is COORD's.
+Branch claude/c1-next-union-rehearsal, tip 107d4170b8. In merge order: which seats meet, where, what is right. Kept by C1; the real union is COORD's.
 
 # THE REAL UNION MAY NOT GO WITHOUT (as of 28 Dec 09:38)
 | in the union | what is wrong | cure |
@@ -203,3 +203,8 @@ Each ends with exit 0 and converts all its packages, with both. Versions: client
 - C2 0a7f066fc1 (J528), b09df29fec (J535): clean. COORD: P2's J507 (c0917f3206, 623d956ee1) does NOT come as it is; a new form follows, a list of modules that were run, and J253 still goes with it.
 - Group 15's library at de834631e5: seven files, all of runtime (P6 73a99b3765), adopted since in 9a400f3681.
 - Before the master that takes {#id} from the headings (COORD 28 Dec 12:54): run his line on the union, and on base, ours and theirs of KnownIssues.md at each later merge.
+- **C3 7e6e99d20e (unique) meets P2 2d23aeff93 (J524), nothing for git to see**: J524 keys a weak pointer to an array by the array's storage; C3 lets unique's values off the tie to that storage because a stack slot may keep it. Together unique's TestHandle fails for testIntArray and testStringArray. Take commit d45f13597c: ArrayOwners.Exempt remembers the variable, KeptPointers.KeyOf names it. unique's own tests: 27 validated.
+- R 7a3ff7e601 (J429), H 9f8d2ec90e, P5 605eb08878 (J533): citations and one page. Row GenericNilArguments takes 67's form. master 63a3f2b70b (headings, commands in quotes).
+- Rows of 77 equal Go: DeadlockAsleepShapes 36, DeadlockNearMisses 21, DefinedPointerStorageReinterpret 59 (run as programs: they start themselves), DeferCallOrder 19, DeferGoManyArguments 79, GoDeferSpread 79, PromotedPointerEmbedDeferGo 43; a probe of 77 with J517's thunks, 11 lines.
+- Group 15 at de834631e5 complete: GolibTests 4,551 passed, 0 failed, 102 skipped.
+- After a library package's cure run that package's OWN tests on the union (go2cs -tests -test-action all): the rows did not see unique's fault.
