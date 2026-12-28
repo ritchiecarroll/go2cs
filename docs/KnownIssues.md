@@ -7647,6 +7647,8 @@ one. It answers 4 for a bool, the size of a C `BOOL`, and a Native AOT program d
 **Fix.** Use the go.* packages after 1.26.12.2. A program converted by either release needs only the new packages.
 
 **Workaround.** In code you control, use `copy` and `clear`. For a package that makes the call itself, publish without Native AOT.
+
+Tracked in [#217](https://github.com/ritchiecarroll/go2cs/issues/217).
 <!-- 2026-12-27 (H, J493), found while reading the native red of the row RuntimeLinknamePull (COORD's run of c0e9d4a44d's
      tree on win-x64: System.Byte, from its call over a []byte). runtime/memmove_impl.cs GoSizeOf asked Marshal.SizeOf; it asks
      golib's TryGoSizeOf now. Measured on the JIT at c0e9d4a44d: eight moved were two and eight cleared were two. The function is
