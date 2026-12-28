@@ -113,7 +113,7 @@ public class UnsignedIndexOverTypeParameterTests
     }
 
     // `s[i]` where the index's own type is the type parameter, as the converter writes it.
-    private static nint AtIndex<I>(slice<nint> s, I i) where I : new() => s[golib.SliceBound.Index(i)];
+    private static nint AtIndex<I>(slice<nint> s, I i) where I : new() => s[global::go.golib.SliceBound.Index(i)];
 
     [TestMethod]
     public void AnIndexOfATypeParameterKeepsTheNumberAndTheSign()
@@ -134,7 +134,7 @@ public class UnsignedIndexOverTypeParameterTests
         StringAssert.Contains(Panic(() => AtIndex(s, 1L << 40)), "index out of range [1099511627776] with length 3");
 
         // An index that never came to its indexer says nothing of the next one.
-        golib.SliceBound.Index(Index);
+        global::go.golib.SliceBound.Index(Index);
         StringAssert.EndsWith(Panic(() => AtIndex(s, unchecked((long)Index))), Signed);
     }
 
