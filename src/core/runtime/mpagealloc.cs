@@ -921,7 +921,10 @@ internal static (uintptr addr, uintptr scav) alloc⁔(/*this*/ ref pageAlloc p, 
         // npages is guaranteed to be no greater than pallocChunkPages here.
         chunkIdx i = chunkIndex(p.searchAddr.addr());
         nuint max = p.summary[/* len(p.summary) */ 5 - 1][i].max(); if (max >= (nuint)npages) {
-            var (j, searchIdx) = p.chunkOf(i).of(pallocData.ᏑpallocBits).find(npages, chunkPageIndex(p.searchAddr.addr()));
+            var evalᴛ1 = p.chunkOf(i);
+            var evalᴛ2 = p.searchAddr.addr();
+            var evalᴛ3 = chunkPageIndex(evalᴛ2);
+            var (j, searchIdx) = evalᴛ1.of(pallocData.ᏑpallocBits).find(npages, evalᴛ3);
             if (j == ~(nuint)0) {
                 print((@string)"runtime: max = ", max, (@string)", npages = ", npages, (@string)"\n");
                 print((@string)"runtime: searchIdx = ", chunkPageIndex(p.searchAddr.addr()), (@string)", p.searchAddr = ", (hex)(uint64)p.searchAddr.addr(), (@string)"\n");

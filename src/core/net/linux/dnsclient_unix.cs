@@ -404,7 +404,8 @@ internal static void init⁔(/*this*/ ж<resolverConfig> Ꮡconf) {
 
     // Set dnsConfig and lastChecked so we don't parse
     // resolv.conf twice the first time.
-    Ꮡconf.ᏑdnsConfig.Store(dnsReadConfig(etcResolvConfˢ));
+    var evalᴛ1 = dnsReadConfig(etcResolvConfˢ);
+    Ꮡconf.ᏑdnsConfig.Store(evalᴛ1);
     conf.lastChecked = time.Now();
 
     // Prepare ch so that only one update of resolverConfig may
