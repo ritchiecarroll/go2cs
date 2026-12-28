@@ -345,7 +345,7 @@ internal static void main() {
             var recvʗ1 = ~gʗ7;
             
             var gʗ8 = gʗ7;
-            var f = (nint p1) => recvʗ1.CloseAs(p1);
+            var f = [GoWrapper("Guard.CloseAs-fm", "RecoverAcrossPackages/lib")] (nint p1) => recvʗ1.CloseAs(p1);
             var fʗ3 = f;
             defer(fʗ3, (nint)4, ref ᒐ);
             throw panic((nint)1);
@@ -456,7 +456,7 @@ internal static void main() {
         new("hook", [GoFunc("main.func37")] () => { GoFrame ᒐ = default; try {
             var hookʗ1 = Ꮡhook.ValueSlot;
             
-            var f = () => hookʗ1.Fire();
+            var f = [GoWrapper("Hook.Fire-fm", "RecoverAcrossPackages/lib")] () => hookʗ1.Fire();
             var fʗ7 = f;
             defer(fʗ7, ref ᒐ, recovers: true);
             throw panic((nint)1);
@@ -470,7 +470,7 @@ internal static void main() {
         new("hook, argument", [GoFunc("main.func39")] () => { GoFrame ᒐ = default; try {
             var hookʗ2 = Ꮡhook.ValueSlot;
             
-            var f = (@string p1) => hookʗ2.With(p1);
+            var f = [GoWrapper("Hook.With-fm", "RecoverAcrossPackages/lib")] (@string p1) => hookʗ2.With(p1);
             var fʗ9 = f;
             defer(fʗ9, (@string)"x", ref ᒐ);
             throw panic((nint)1);
@@ -580,7 +580,7 @@ internal static void main() {
         }),
         new("handed, method value", [GoFunc("main.func61")] () => {
             var recvʗ2 = ~rʗ8;
-            lib.Defer(() => recvʗ2.clean());
+            lib.Defer([GoWrapper("res.clean-fm")] () => recvʗ2.clean());
         }),
         new("handed, method expression", [GoFunc("main.func62")] () => {
             lib.DeferOf<res>(((Action<res>)(main_package.clean)), rʗ9.Value);
@@ -608,7 +608,7 @@ internal static void main() {
         }),
         new("handed, method value that calls", [GoFunc("main.func70")] () => {
             var recvʗ3 = ~rʗ13;
-            lib.Defer(() => recvʗ3.calls());
+            lib.Defer([GoWrapper("res.calls-fm")] () => recvʗ3.calls());
         }),
         new("handed, interface that calls", [GoFunc("main.func71")] () => {
             lib.DeferDo(new doFuncᴠDoer(new doFunc(rec)));

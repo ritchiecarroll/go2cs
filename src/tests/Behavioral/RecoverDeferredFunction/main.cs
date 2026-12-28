@@ -180,7 +180,7 @@ internal static void methodValue() { GoFrame ᒐ = default; try {
     var t = new T(1);
     
     var tʗ1 = t;
-    var f = () => tʗ1.clean();
+    var f = [GoWrapper("T.clean-fm")] () => tʗ1.clean();
     var fʗ1 = f;
     defer(fʗ1, ref ᒐ, recovers: true);
     throw panic("method value");
@@ -200,7 +200,7 @@ internal static void methodValueR() { GoFrame ᒐ = default; try {
     var t = new T(1);
     
     var tʗ1 = t;
-    var f = () => tʗ1.cleanr();
+    var f = [GoWrapper("T.cleanr-fm")] () => tʗ1.cleanr();
     deferᶠ(f, ref ᒐ, recovers: true);
     throw panic("method value result");
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
@@ -209,7 +209,7 @@ internal static void methodValueDirect() { GoFrame ᒐ = default; try {
     var t = new T(3);
     
     var tʗ1 = t;
-    var f = () => tʗ1.direct();
+    var f = [GoWrapper("T.direct-fm")] () => tʗ1.direct();
     var fʗ1 = f;
     defer(fʗ1, ref ᒐ, recovers: true);
     throw panic("method value direct");
@@ -229,7 +229,7 @@ internal static void methodValueDirectR() { GoFrame ᒐ = default; try {
     var t = new T(4);
     
     var tʗ1 = t;
-    var f = () => tʗ1.directr();
+    var f = [GoWrapper("T.directr-fm")] () => tʗ1.directr();
     deferᶠ(f, ref ᒐ, recovers: true);
     throw panic("method value direct result");
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
@@ -281,7 +281,7 @@ internal static void sameName() { GoFrame ᒐ = default; try {
     var a = new A();
     
     var aʗ1 = a;
-    var f = () => aʗ1.handle();
+    var f = [GoWrapper("A.handle-fm")] () => aʗ1.handle();
     var fʗ1 = f;
     defer(fʗ1, ref ᒐ, recovers: true);
     throw panic("same name");
@@ -298,7 +298,7 @@ internal static void sameNameItself() { GoFrame ᒐ = default; try {
     var b = new B();
     
     var bʗ1 = b;
-    var f = () => bʗ1.handle();
+    var f = [GoWrapper("B.handle-fm")] () => bʗ1.handle();
     var fʗ1 = f;
     defer(fʗ1, ref ᒐ, recovers: true);
     throw panic("same name itself");

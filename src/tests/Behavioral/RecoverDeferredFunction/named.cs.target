@@ -132,7 +132,7 @@ internal static void methodLit() { GoFrame ᒐ = default; try {
     var t = new U(1);
     
     var tʗ1 = t;
-    var f = () => tʗ1.viaLit();
+    var f = [GoWrapper("U.viaLit-fm")] () => tʗ1.viaLit();
     var fʗ1 = f;
     defer(fʗ1, ref ᒐ, recovers: true);
     throw panic("method literal");
@@ -159,7 +159,7 @@ internal static void methodLitArg() { GoFrame ᒐ = default; try {
     var t = new U(1);
     
     var tʗ1 = t;
-    var f = (nint p1) => tʗ1.withArg(p1);
+    var f = [GoWrapper("U.withArg-fm")] (nint p1) => tʗ1.withArg(p1);
     var fʗ1 = f;
     defer(fʗ1, (nint)1, ref ᒐ, recovers: true);
     throw panic("method literal arg");
@@ -224,7 +224,7 @@ internal static void hookValue() { GoFrame ᒐ = default; try {
     var h = new hook(nothing);
     
     var hʗ1 = h;
-    var f = () => hʗ1.clean();
+    var f = [GoWrapper("hook.clean-fm")] () => hʗ1.clean();
     var fʗ1 = f;
     defer(fʗ1, ref ᒐ, recovers: true);
     throw panic("hook value");
