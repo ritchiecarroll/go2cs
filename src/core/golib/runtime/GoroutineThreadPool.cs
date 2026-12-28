@@ -36,7 +36,9 @@ namespace go.golib;
 /// <para>
 /// <b>Bounded.</b> At most <see cref="MaxIdle"/> workers wait at once, and an idle worker exits after
 /// <see cref="IdleTimeout"/>, so an idle program holds no extra threads. Demand beyond the idle set
-/// creates threads exactly as before; nothing ever waits for a worker.
+/// creates threads exactly as before; nothing ever waits for a worker. On Linux a program that is
+/// about to run out of memory mappings for one more thread ends with Go's report
+/// (<see cref="ThreadMapLimit"/>).
 /// </para>
 /// </remarks>
 internal static class GoroutineThreadPool
@@ -53,6 +55,7 @@ internal static class GoroutineThreadPool
     private static readonly Pool s_bounded = new(Goroutine.BoundedStackReserve);
 
     private static long s_created;
+    private static int s_live;
 
     // The reserve the current thread's stack was created with, 0 on a thread this pool did not create.
     [ThreadStatic]
@@ -60,6 +63,9 @@ internal static class GoroutineThreadPool
 
     /// <summary>Threads this pool has created, for the guard's reuse assertion.</summary>
     internal static long Created => Interlocked.Read(ref s_created);
+
+    /// <summary>Worker threads that exist now, running a body or waiting for one.</summary>
+    internal static int Live => Volatile.Read(ref s_live);
 
     /// <summary>Workers currently waiting for a body, across both reserves.</summary>
     internal static int IdleCount => s_default.IdleCount + s_bounded.IdleCount;
@@ -111,9 +117,23 @@ internal static class GoroutineThreadPool
                 }
             }
 
+            ThreadMapLimit.Admit();
+
             Worker created = new(this);
             Interlocked.Increment(ref s_created);
-            created.Start(work, context);
+            Interlocked.Increment(ref s_live);
+
+            try
+            {
+                created.Start(work, context);
+            }
+            catch
+            {
+                // No thread: nothing of it will run to take these back.
+                ThreadMapLimit.Started();
+                Interlocked.Decrement(ref s_live);
+                throw;
+            }
         }
     }
 
@@ -159,6 +179,7 @@ internal static class GoroutineThreadPool
 
         private void loop()
         {
+            ThreadMapLimit.Started();
             t_stackReserve = pool.StackReserve;
 
             while (true)
@@ -182,7 +203,10 @@ internal static class GoroutineThreadPool
                 // goroutine exits without unlocking the thread, the thread will be terminated"). Asked before
                 // the reset, which clears what the checks read.
                 if (GoroutineThreadState.MustRetire())
+                {
+                    Interlocked.Decrement(ref s_live);
                     return;
+                }
 
                 // Nothing of that goroutine survives into the next one -- its name included, so the next
                 // goroutine's Adopt names the thread for itself.
@@ -192,6 +216,7 @@ internal static class GoroutineThreadPool
                 if (Interlocked.Increment(ref pool.IdleWorkers) > MaxIdle)
                 {
                     Interlocked.Decrement(ref pool.IdleWorkers);
+                    Interlocked.Decrement(ref s_live);
                     return;
                 }
 
@@ -208,6 +233,7 @@ internal static class GoroutineThreadPool
                     // The stack entry stays behind and is skipped by TryAssign; the count it held is
                     // given back here, where the worker stops being available.
                     Interlocked.Decrement(ref pool.IdleWorkers);
+                    Interlocked.Decrement(ref s_live);
                     return;
                 }
 

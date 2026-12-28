@@ -9006,8 +9006,8 @@ even while goroutines are still running. The one exception, also Go's, is a goro
 return waits for its report and exits 2 with it (golib's `MainExit`; see
 [defer, panic and recover](ConversionStrategies-Reference/defer-panic-recover.md)).
 <!-- src/core/golib/runtime/Goroutine.cs:1377 `GoroutineThreadPool.Run(() => Run(body, goroutine, bubble), stack);`;
-     src/core/golib/runtime/GoroutineThreadPool.cs:45 `internal const int MaxIdle = 64;`, :48
-     `internal static readonly TimeSpan IdleTimeout = TimeSpan.FromSeconds(10);`, and the locked-exit retirement :181
+     src/core/golib/runtime/GoroutineThreadPool.cs:47 `internal const int MaxIdle = 64;`, :50
+     `internal static readonly TimeSpan IdleTimeout = TimeSpan.FromSeconds(10);`, and the locked-exit retirement :202
      `// A goroutine that exited locked to its thread takes the thread with it (Go: "If the calling`.
      Guards: GolibTests GoroutinePoolTests (reuse, the locked exit, the goroutine stack on a reused thread, no
      thread state carried over, the creator's ExecutionContext, the idle count) and ThreadStateCensusTests. -->
@@ -9053,7 +9053,7 @@ reservation. A mistaken mark would crash where Go grows the stack, so the proof 
      the interception: src/gen/go2cs-gen/BoundedGoroutineInterceptorGenerator.cs:55
      `public sealed class BoundedGoroutineInterceptorGenerator : IIncrementalGenerator`. golib:
      src/core/golib/runtime/Goroutine.cs:106 `private const int DefaultBoundedStackReserve = 16 * 1024 * 1024;` and one
-     worker pool per reservation, src/core/golib/runtime/GoroutineThreadPool.cs:53
+     worker pool per reservation, src/core/golib/runtime/GoroutineThreadPool.cs:55
      `private static readonly Pool s_bounded = new(Goroutine.BoundedStackReserve);`. Sample: the behavioral test
      GoroutineStackReserve. Measured on Windows x64 (R-LAPTOP, 16 hardware threads, ParkStorm, 100,000 goroutines
      parked at once, 2026-10-26): 361 s to park at 256 MiB, 70 s at 16 MiB. Over the standard library, 1 of 129
