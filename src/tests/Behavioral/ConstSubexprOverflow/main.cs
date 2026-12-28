@@ -11,13 +11,13 @@ internal static void main() {
 
     var i16 = slice<int16>([(int16)((1 << 15) - 1)]);
     var u32 = slice<uint32>([unchecked((uint32)(4294967295UL))]);
-    var u64 = slice<uint64>([1099511627777UL, 18446744073709551615UL]);
-    var ptr = slice<uintptr>([unchecked((nuint)(1099511627777UL))]);
+    var u64 = slice<uint64>([(uint64)(1099511627776L + 1), 18446744073709551615UL]);
+    var ptr = slice<uintptr>([(uintptr)(1099511627776L + 1)]);
     var ints = slice<nint>([(nint)(2147483648L - 1)]);
 
     int32 n32 = (int32)(2147483648L - 1);
     var c32 = (int32)(2147483648L - 1);
-    uintptr nptr = unchecked((nuint)(1099511627777UL));
+    uintptr nptr = (uintptr)(1099511627776L + 1);
 
     foreach (var (_, v) in range(i32)) {
         fmt.Println(v);
@@ -134,7 +134,9 @@ internal static void shiftedSteps(uint32 x, nuint u, uint64 w, uintptr p, float6
     fmt.Println(ᴛ1, ᴛ2);
     fmt.Println(new map<uint32, uint64>{[unchecked((uint32)(4026531840UL))] = 8796093018112UL}, (nuint)((nuint)4096 << 18) << 7, slice<nuint>([unchecked((nuint)(137438953472UL))]));
 
-    fmt.Println(x == (uint32)(2147483648L - 1), slice<uint32>([(uint32)3 << 30, 1024 * 3 << 4]), w > (uint64)1 << 40);
+    fmt.Println((nint)(0L), u >> (int)(0L), (uint64)w + 0UL, p + ((nuint)(0UL)), slice<uint8>([unchecked((uint8)(0UL))]), f + 0D);
+
+    fmt.Println(x == (uint32)(2147483648L - 1), slice<uint32>([(uint32)3 << 30, 1024 * 3 << 4]), w > (uint64)1 << 40, (uint64)(w & ((uint64)(1099511627776L - 1))), (nint)((1099511627776L >> 38)));
 }
 
 partial struct row {

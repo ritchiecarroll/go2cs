@@ -166,8 +166,11 @@ func shiftedSteps(x uint32, u uint, w uint64, p uintptr, f float64) {
 	fmt.Println(func() (string, uint32) { return "returned", 1024 * 3 << 20 }())
 	fmt.Println(map[uint32]uint64{4096 * 15 << 16: 0x7fffffff * (8 << 9)}, uint(4096<<18)<<7, []uint{(4096 << 18) << 7})
 
-	// Controls: a literal shifted by itself, and a step within int32.
-	fmt.Println(x == 1<<31-1, []uint32{3 << 30, 1024 * 3 << 4}, w > 1<<40)
+	// A RIGHT shift by 32 or more, which C# masks to five bits, and by 64 or more for a long.
+	fmt.Println(65536<<7>>38, u>>(3*5>>33), uint64(w)+(65536<<7)>>38, p+(1<<40>>65), []uint8{100 * 2 >> 33}, f+(4096*3)>>33)
+
+	// Controls: a literal shifted by itself, a step within int32, and a step beside a long.
+	fmt.Println(x == 1<<31-1, []uint32{3 << 30, 1024 * 3 << 4}, w > 1<<40, w&(1<<40-1), 1<<40>>38)
 }
 
 // row mirrors strconv's atoi_test parseInt32 table entry -- a struct whose int32 field is
