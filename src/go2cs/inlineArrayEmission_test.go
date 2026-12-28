@@ -315,8 +315,8 @@ func TestInlineArrayStructLiteralStoresAWholeValue(t *testing.T) {
 		t.Errorf("want RawSockaddrBth held inline (its literal stores whole plain arrays):\n%s", cs)
 	}
 
-	if !strings.Contains(cs, "\npartial struct Grid {") {
-		t.Errorf("want Grid kept as array<T> storage (its literal stores a whole array of arrays):\n%s", cs)
+	if !strings.Contains(cs, "array2<array2<byte>> M;") || !strings.Contains(cs, "new Grid(M: m.ΔSelect(static Δe1 => (array2<byte>)Δe1)") {
+		t.Errorf("want Grid held inline, and the array of arrays its literal stores converted by element:\n%s", cs)
 	}
 
 	if !strings.Contains(cs, "partial struct Pair {") || !strings.Contains(cs, "GoInlineLayout(Size = 4, Align = 2), StructLayout(LayoutKind.Explicit, Size = 4)] partial struct Pair {") {

@@ -2140,6 +2140,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckInlineArrayFields() => CheckTarget("InlineArrayFields");
 
     [TestMethod]
+    public void CheckInlineArrayMatrix() => CheckTarget("InlineArrayMatrix");
+
+    [TestMethod]
     public void CheckInlineArrayNamedTypes() => CheckTarget("InlineArrayNamedTypes");
 
     [TestMethod]
