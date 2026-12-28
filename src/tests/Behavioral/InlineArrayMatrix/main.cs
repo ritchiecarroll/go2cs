@@ -137,9 +137,8 @@ internal static void whole() {
     (h.M, var mᴛ3, err) = (ᴛ2.ΔSelect(static Δe1 => (array4<int32>)Δe1), ᴛ3, ᴛ4);
     mᴛ2.Assign(mᴛ3);
     fmt.Println(h.M.ΔSelect(static Δe1 => Δe1.ΔCopy()), m[1].Clone(), err);
-    var (ᴛ5, ᴛ6, ᴛ7) = both();
     ref var hᴛ3 = ref h.M[i];
-    (var mᴛ4, array4<int32> hᴛ4, err) = (ᴛ5, ᴛ6, ᴛ7);
+    (var mᴛ4, array4<int32> hᴛ4, err) = both();
     m.Assign(mᴛ4);
     hᴛ3 = hᴛ4;
     fmt.Println(h.M.ΔSelect(static Δe1 => Δe1.ΔCopy()), m);
@@ -197,8 +196,8 @@ internal static void named() {
     var evalᴛ2 = new vec(h.A[1].ΔCopy()).dot(new vec(h.A[0].ΔCopy()));
     fmt.Println(new mat(h.A.ΔSelect(static Δe1 => new vec(Δe1.ΔCopy()))), evalᴛ1, evalᴛ2, h.Cube.ΔSelect(static Δe1 => Δe1.ΔSelect(static Δe2 => Δe2.ΔCopy())), h.Cube[1].ΔSelect(static Δe1 => Δe1.ΔCopy()), h.Cube[1][0][1], h.Tail);
     h.ᏑA.ΔInlineArray<array2<int16>>().at<array2<int16>>(1).ΔInlineArray<int16>().Reinterpret<array<int16>, vec>().neg();
-    var (ᴛ8, ᴛ9) = new mat(h.A.ΔSelect(static Δe1 => new vec(Δe1.ΔCopy()))).two();
-    (h.A, h.Cs[0][0].v) = (((array<vec>)ᴛ8).ΔSelect(static Δe1 => (array2<int16>)(array<int16>)Δe1), (array<int16>)ᴛ9);
+    var (ᴛ5, ᴛ6) = new mat(h.A.ΔSelect(static Δe1 => new vec(Δe1.ΔCopy()))).two();
+    (h.A, h.Cs[0][0].v) = (((array<vec>)ᴛ5).ΔSelect(static Δe1 => (array2<int16>)(array<int16>)Δe1), (array<int16>)ᴛ6);
     var a = new mat(h.A.ΔSelect(static Δe1 => new vec(Δe1.ΔCopy()))).t();
     h.A = ((array<vec>)a.t()).ΔSelect(static Δe1 => (array2<int16>)(array<int16>)Δe1);
     h.Cube[0] = h.Cube[1];

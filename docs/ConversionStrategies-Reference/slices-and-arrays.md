@@ -1358,7 +1358,7 @@ r := h.M[1]
 r[0] = 50
 p := &h.M[1]
 ```
-<!-- source: src/tests/Behavioral/InlineArrayMatrix/main.cs:152-154 -->
+<!-- source: src/tests/Behavioral/InlineArrayMatrix/main.cs:151-153 -->
 ```csharp
 var r = h.M[1].ΔCopy();
 r[0] = 50;

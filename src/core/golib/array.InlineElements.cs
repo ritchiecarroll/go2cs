@@ -19,7 +19,7 @@ public readonly partial struct array<T>
     [EditorBrowsable(EditorBrowsableState.Never)]
     public array<U> ΔSelect<U>(Func<T, U> select)
     {
-        U[] selected = new U[Length];
+        U[] selected = AllocationCounter.NewArray<U>(Length);
 
         for (int i = 0; i < selected.Length; i++)
             selected[i] = select(this[i]);

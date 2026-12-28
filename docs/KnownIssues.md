@@ -12979,7 +12979,7 @@ Tracked in [#222](https://github.com/ritchiecarroll/go2cs/issues/222).
      with 1.26.12.2; a method on the field (CS1929) with 1.26.11.1 and 1.26.12.2. Cured the same day: row InlineArrayNamedTypes,
      TestAnInlineArrayKeepsItsName, golib NamedInlineArrayTests. -->
 
-## <a id="a-matrix-in-a-struct-laid-over-bytes-can-end-the-process"></a>With go2cs 1.26.12.2 or earlier, an array of arrays in a struct laid over bytes can end the process {#a-matrix-in-a-struct-laid-over-bytes-can-end-the-process}
+## <a id="a-matrix-in-a-struct-laid-over-bytes-can-end-the-process"></a>With go2cs 1.26.12.2 or earlier, an array of arrays in a struct laid over bytes can end the process
 
 **Symptom.** A program lays a struct over a byte slice, a field of the struct is an array of arrays, and somewhere in the package the field is
 used as a whole:

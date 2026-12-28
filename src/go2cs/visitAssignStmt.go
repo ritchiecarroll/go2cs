@@ -2143,8 +2143,9 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 						converts := v.tupleElementConverts(lhsType, tuple.At(i).Type())
 						convert := func(element string) string { return v.convertTupleElement(lhsType, tuple.At(i).Type(), element) }
 
-						// An array held inline converts from the array of its elements (inlineArrayMemberValue).
-						if v.isInlineArrayExpr(lhs) && !converts {
+						// An array of arrays held inline, or one of a defined type, converts from the value of Go's type
+						// (inlineArrayMemberValue); a plain one converts by itself.
+						if !converts && v.isInlineArrayExpr(lhs) && (!inlineArrayIsPlain(lhsType) || inlineArrayIsDefined(lhsType)) {
 							converts = true
 							convert = func(element string) string { return v.inlineArrayMemberValue(tuple.At(i).Type(), element, 1) }
 						}
