@@ -243,8 +243,9 @@ namespace go;
             throw RuntimeErrorPanic.NativeStructLayoutMismatch(typeof(T), "the variable at this number is an unsafe.Pointer, a managed reference");
 
         // Nor in any other bytes: a map field of a struct laid over a buffer, reached through its address (`p := &h.M`, `len(*p)`).
-        // The word there named no golib map, and its first use was an access violation.
-        if (s_isMapOrChannel && address != null)
+        // The word there named no golib map, and its first use was an access violation. A word of zero is Go's nil, which a program
+        // reads and stores as it does in a variable; a map stored there leaves a word that the next read refuses.
+        if (s_isMapOrChannel && address != null && Unsafe.ReadUnaligned<nuint>(address) != 0)
             throw RuntimeErrorPanic.NativeStructLayoutMismatch(typeof(T), ManagedReferenceReason);
 
         // The dereference census (NativeBoxDereferenceCensus): a T that holds a reference and was not refused above, and
@@ -313,10 +314,31 @@ namespace go;
     private static readonly NativeBoxDereferenceCensus.Pointee? s_census = NativeBoxDereferenceCensus.Pointee.Of<T>();
 
     /// <inheritdoc/>
-    public override unsafe ref T Value => ref s_isNamedArrayShaped ? ref NamedArray() : ref Unsafe.AsRef<T>(ValueAddress());
+    public override unsafe ref T Value => ref s_isNamedArrayShaped ? ref NamedArray() : ref s_isWideNil ? ref WideNil() : ref Unsafe.AsRef<T>(ValueAddress());
 
     /// <inheritdoc/>
-    public override unsafe ref T ValueSlot => ref s_isNamedArrayShaped ? ref NamedArray() : ref Unsafe.AsRef<T>(ValueAddress());
+    public override unsafe ref T ValueSlot => ref s_isNamedArrayShaped ? ref NamedArray() : ref s_isWideNil ? ref WideNil() : ref Unsafe.AsRef<T>(ValueAddress());
+
+    // A nil channel in memory. golib's channel is wider than Go's one word, so a T read there took what lies behind the word for a
+    // reference too, and `*pc = nil` wrote zeros over it: the field after the channel. The word is zero here (ValueAddress), so a nil of
+    // golib's own answers, and a store of nil has nothing to write. A channel that a program stores has no place in the memory: every
+    // read of such a nil after it is refused, since none can be told from the one that was stored to.
+    private unsafe ref T WideNil()
+    {
+        void* address = ValueAddress();
+
+        if (address == null)
+            return ref Unsafe.AsRef<T>(address);
+
+        if (!System.Collections.Generic.EqualityComparer<T>.Default.Equals(s_wideNil, default!))
+            throw RuntimeErrorPanic.NativeStructLayoutMismatch(typeof(T), "a channel was stored in memory that cannot hold a managed reference");
+
+        return ref s_wideNil;
+    }
+
+    private static T s_wideNil = default!;
+
+    private static readonly bool s_isWideNil = s_isMapOrChannel && Unsafe.SizeOf<T>() > sizeof(ulong);
 
     // The value handed out by a pointer to a type defined over an array. Beside the box, which nearly never is one.
     private sealed class NamedArrayValue(T made)
