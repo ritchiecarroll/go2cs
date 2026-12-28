@@ -1482,37 +1482,6 @@ Tracked in [#192](https://github.com/ritchiecarroll/go2cs/issues/192).
 <!-- 2026-12-27 (C5), beside go1.26.12 on linux/amd64 with the published 1.26.12.1: readv and writev over &in of a [2]syscall.Iovec
      fail, over &in[0] of a slice both are right. The other two right forms are the issue's words. -->
 
-## <a id="on-linux-a-flood-of-signals-can-stop-the-program-for-ever"></a>On Linux, a flood of signals can stop the program for ever
-
-A program that receives tens of thousands of signals faster than it can take them in can stop and never go on. It says nothing
-and uses no processor time. This one sends itself 400,000:
-
-```go
-signal.Ignore(syscall.SIGTERM)
-
-for range 4 {
-	go func() {
-		for range 100000 {
-			syscall.Kill(os.Getpid(), syscall.SIGTERM)
-		}
-	}()
-}
-```
-
-Go drops an ignored signal and joins the ones that wait into one. .NET, which receives the signals of a converted program, writes
-each into a pipe of 64 KB that one of its own threads empties. When the pipe is full, that thread can be interrupted by the next
-signal, and then waits for room that only it could make. The program above stops in 9 of 12 runs, and as often with `signal.Notify` in
-place of `signal.Ignore`.
-
-**To avoid it**, let the sender wait between two signals: with a pause of 20 microseconds a test went through in 20 of 20 runs.
-Nothing in the program that receives them helps.
-
-<!-- 2026-12-28 (R, J549), linux-x64 under WSL, the go.* packages 1.26.12.2 from nuget.org on .NET 10, each form beside the Go binary, which
-     ended in every run. Killed at 15 s, 12 runs each: signal.Ignore 9, signal.Notify with a goroutine that drops what comes 9, and
-     signal.Ignore in a program started under `trap '' TERM` 9. Looked at after 60 s: 2 ticks of processor time in 20 s, and .NET's
-     thread ".NET SigHandler" in anon_pipe_write beside the four senders. Only SIGTERM was run. Found by the row ExecBesideSignals,
-     which hung in 2 of 11 runs until its sender paused for 20 microseconds. macOS not run. -->
-
 ## <a id="signals-that-net-keeps-do-not-reach-the-program"></a>SIGSEGV, SIGBUS, SIGFPE, SIGILL and SIGTRAP sent by another program do not reach a converted one
 
 **Symptom.** `kill -SEGV` on a Go program prints its goroutines and ends it with status 2, and `signal.Notify(c, syscall.SIGSEGV)`
@@ -13871,3 +13840,39 @@ An ordinary `map` is not affected, and neither are the values.
 **Workaround on 1.26.12.2 or earlier.** `Delete` the key before the `Store`, where no other goroutine uses the map at that moment.
 <!-- 2026-12-28 (C3). Run on linux-x64 beside go1.26.12 with the published converters and packages: the program above and the way round with
      1.26.11.1 and 1.26.12.2. Row SyncMapNewestKey. -->
+
+## <a id="on-linux-a-flood-of-signals-can-stop-the-program-for-ever"></a>With go2cs 1.26.12.2 or earlier, a flood of signals can stop the program for ever on Linux
+
+A program that receives tens of thousands of signals faster than it can take them in can stop and never go on. It says nothing
+and uses no processor time. This one sends itself 400,000:
+
+```go
+signal.Ignore(syscall.SIGTERM)
+
+for range 4 {
+	go func() {
+		for range 100000 {
+			syscall.Kill(os.Getpid(), syscall.SIGTERM)
+		}
+	}()
+}
+```
+
+Go drops an ignored signal and joins the ones that wait into one. .NET, which receives the signals of a converted program, writes
+each into a pipe of 64 KB that one of its own threads empties. When the pipe is full, that thread can be interrupted by the next
+signal, and then waits for room that only it could make. The program above stops in 9 of 12 runs, and as often with `signal.Notify` in
+place of `signal.Ignore`.
+
+**Fixed in the release after 1.26.12.2.** No signal interrupts that thread any more, and the program goes on. The one above takes half a
+minute to a minute, where Go takes a second and a half, since .NET starts a thread for each SIGTERM.
+
+**Workaround on 1.26.12.2 or earlier.** Let the sender wait between two signals: with a pause of 20 microseconds a test went through in 20 of 20
+runs. Nothing in the program that receives them helps.
+
+<!-- 2026-12-28 (R, J549), linux-x64 under WSL, the go.* packages 1.26.12.2 from nuget.org on .NET 10, each form beside the Go binary, which
+     ended in every run. Killed at 15 s, 12 runs each: signal.Ignore 9, signal.Notify with a goroutine that drops what comes 9, and
+     signal.Ignore in a program started under `trap '' TERM` 9. Looked at after 60 s: 2 ticks of processor time in 20 s, and .NET's
+     thread ".NET SigHandler" in anon_pipe_write beside the four senders. Only SIGTERM was run. Found by the row ExecBesideSignals,
+     which hung in 2 of 11 runs until its sender paused for 20 microseconds. macOS not run.
+     The cure (R, J549), on the same machine: 8 of 8 runs end, 4 with signal.Ignore and 4 with signal.Notify, in 30 to 54 s, beside about 1.4 s
+     for the Go binary. The start-up registrations of runtime's signal_posix_impl.cs. Guard: GolibTests, LinuxSignalThreadTests. -->
