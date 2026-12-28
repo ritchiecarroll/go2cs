@@ -302,6 +302,16 @@ namespace go;
         {
             Func<object, object>? shell = BuildObjectShellFactory(valueType, interfaceType, spec, ref closeRefused);
 
+            // A generic interface with a variadic method has no object shell where go2cs-gen wrote it before BindsAtCall. Its generic shell answers as
+            // it did, where the method that it binds by the name is the interface's.
+            if (shell is null && !spec.BindsAtCall && BindsByName(valueType, interfaceType, spec))
+            {
+                shell = BuildGenericShellFactory(valueType, interfaceType, spec, ref closeRefused);
+
+                if (isValueType)
+                    return shell;
+            }
+
             return shell is null ? null : CacheShellInstances(shell);
         }
 
@@ -528,6 +538,10 @@ namespace go;
             if (bound is not null && !GoTypeExtensions.IsMethodOf(bound, interfaceType, methodNames[i]))
                 bound = null;
 
+            // A forwarder of a variadic method that a struct of another package embeds has no delegate of its own here: the embedded fields lead to one.
+            if (bound is not null && spec.BindsAtCall && IsVariadic(spec, methodNames[i]) && EmbeddedMethodOf(interfaceType, methodNames[i], element, isPointer) is { IsOfEmbedded: true })
+                bound = null;
+
             if (bound is null)
             {
                 if (EmbeddedMethodOf(interfaceType, methodNames[i], element, isPointer) is not { } found)
@@ -619,6 +633,22 @@ namespace go;
         }
 
         return null;
+    }
+
+    // Whether every method that the value has by an interface method's name is that one, and not another package's.
+    private static bool BindsByName(Type valueType, Type interfaceType, GoInterfaceShellAttribute spec)
+    {
+        GoTypeExtensions.ResolveReceiverElement(valueType, out Type element, out bool isPointer);
+
+        foreach (string name in spec.MethodNames)
+        {
+            FindReceiverMethods(element, name, out MethodInfo? byPtr, out MethodInfo? byVal);
+
+            if ((isPointer ? byPtr ?? byVal : byVal) is not { } bound || !GoTypeExtensions.IsMethodOf(bound, interfaceType, name))
+                return false;
+        }
+
+        return true;
     }
 
     private static PanicException EmbeddedMethodUnavailable(Type valueType, Type interfaceType, MethodInfo method)
