@@ -1,6 +1,6 @@
 # Notes of the rehearsal of the union after 1.26.12.2
 
-Branch claude/c1-next-union-rehearsal, tip 2835869578. In merge order: which seats meet, where, what is right. Kept by C1; the real union is COORD's.
+Branch claude/c1-next-union-rehearsal, tip a36cc01d53. In merge order: which seats meet, where, what is right. Kept by C1; the real union is COORD's.
 
 # THE REAL UNION MAY NOT GO WITHOUT (as of 28 Dec 09:38)
 | in the union | what is wrong | cure |
@@ -9,7 +9,7 @@ Branch claude/c1-next-union-rehearsal, tip 2835869578. In merge order: which sea
 | P5 7c89a5f297 (76) | a method value of a nil interface that becomes an interface value beside a call, silent | P5 88814b34bd, not ready (with J527) |
 | P5 7c89a5f297 (76) | a statement that is a long chain of calls never ends (bsoncodec, J529) | the commit "a chain of calls is ordered once for each link" on the rehearsal, C1 |
 | C4 810da56eee (141) | two rare forms fail later than the old refusal, loud | C4, commit on top |
-| P6 abf3d9eda8 (100, 120) | &o == &o.Rows[0].A is false for a struct in an array in a struct, silent | P6, on the newest tip |
+| P6 abf3d9eda8 (100, 120) | &o == &o.Rows[0].A is false for a struct in an array in a struct, silent | P6 ac48feabad, in the rehearsal |
 | 155 in P2 2c7e93ebc2/35a7529ae6 | needs J524 (weak pointers) | P2 2d23aeff93, after COORD's word |
 | unique/canonmap_impl.cs (C3, 27 Dec) | the package unique is red on the union: a nil interface as a key, five results (P2) | C3 |
 
@@ -174,3 +174,8 @@ Each ends with exit 0 and converts all its packages, with both. Versions: client
 - WindowsForeignStructFields equal on Windows at de834631e5 (COORD).
 - G 081daeeba2 (J519): only the four lists of rows met. Row DefinedTypeMapKeys: no adapter in the union (`error err = ((user.UnknownUserError)(@string)"x")`); take 081daeeba2, G's later commit for it, and convert the row again. Its three moved lines in documents: generic-constraints.md, struct-embedding.md, ConversionStrategies.md, for the citations.
 - Library after J517 and J518, at 27debb9eba: no converted file differs.
+- Rows NilPointerToReference 59 lines, NilPointerPanic 56, UintptrEscapesArguments 23 equal Go at 2835869578's golib. WindowsProcCallBuffers, WindowsSyscallFloatReturn green on Windows at 27debb9eba (COORD); J516 green in golib on macOS.
+- Group 14 at 941a5e62fe: library no difference. Golib's tests on pointers, nil, pins and slots at the tip with J517, J518: 1,188 passed, none failed, 24 skipped.
+- With "a chain of calls is ordered once for each link" goes its test's commit "the test of a long chain leaves no converter state behind".
+- P6 ac48feabad (must fix on 100 and 120): clean, golib and the row InlineArrayWholeUses. P6's next seat takes the needless box of a pointer parameter in a func literal away (67).
+- C2's rows equal Go: ConstantFidelity 54 lines, MakeSlicePanicRange 77, MapIndexShiftCount 16, MinIntDivide 44.
