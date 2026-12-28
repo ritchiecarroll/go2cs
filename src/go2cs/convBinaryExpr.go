@@ -1973,7 +1973,8 @@ func (v *Visitor) overflowingConstLiteral(expr ast.Expr) string {
 		// the value lies past uint32: `var h uint64 = 0xffffffff * 0xffffffff` and
 		// `var sum uint64 = 4000000000 + 4000000000` emitted `uint` arithmetic that overflows (CS0220).
 		// See uintLiteralArithmeticOverflowsUint32.
-		smallLiteralOverflow := v.smallLiteralArithmeticOverflowsInt32(expr, val) || v.uintLiteralArithmeticOverflowsUint32(expr, val)
+		smallLiteralOverflow := v.smallLiteralArithmeticOverflowsInt32(expr, val) || v.uintLiteralArithmeticOverflowsUint32(expr, val) ||
+			v.literalStepLosesBitsInInt32(expr)
 
 		targetIsPlainBasic := false
 
@@ -2007,7 +2008,7 @@ func (v *Visitor) overflowingConstLiteral(expr ast.Expr) string {
 			// bare `unchecked((uint32)(69206016UL))`, losing the FileMode). Measured, reverted, and
 			// narrowed to the shape that actually fails — the coordinator's "stop rather than widen
 			// silently" clause, applied to my own fix.
-			if !v.constExprOperandExceeds(expr, math.MaxUint32) && !smallLiteralOverflow {
+			if !v.constExprOperandExceeds(expr, math.MaxUint32) && !smallLiteralOverflow && !v.constExprHasMaskedShift(expr) {
 				return ""
 			}
 
@@ -2043,7 +2044,7 @@ func (v *Visitor) overflowingConstLiteral(expr ast.Expr) string {
 			return ""
 		}
 
-		if !unrepresentable && !v.constExprHasBeyondInt64UntypedOperatorSubexpr(expr) && !smallLiteralOverflow {
+		if !unrepresentable && !v.constExprHasBeyondInt64UntypedOperatorSubexpr(expr) && !smallLiteralOverflow && !v.constExprHasMaskedShift(expr) {
 			return ""
 		}
 
@@ -2304,6 +2305,75 @@ func (v *Visitor) uintLiteralArithmeticOverflowsUint32(expr ast.Expr, val consta
 	return rendersIn32Bits(root, false) && hasUintLiteral
 }
 
+// literalStepLosesBitsInInt32 reports whether a constant expression of integer literals has a step past int32 that C#
+// computes in `int` although the value belongs to an unsigned type. In `4096*15<<16` the product is an `int`, so C# shifts it as
+// one and drops the high bits with no error: the constant is negative, and a uint32 compared with it is never equal to it. In
+// `7%0xff<<30`, `(8<<10)<<26` and `0x7fffffff*(8<<9)` it is the same. A literal shifted by itself is no such step, since it carries
+// the type (`(uint32)3 << 30`), nor is a step beside an operand that is a `long` already (`1<<40 - 1`), and an expression of `+`,
+// `-` and `*` alone is one for the two predicates above.
+func (v *Visitor) literalStepLosesBitsInInt32(expr ast.Expr) bool {
+	if !constExprIsIntLiteralArithmetic(expr) || isBitwiseExpr(expr) {
+		return false
+	}
+
+	shifts, loses := false, false
+
+	v.literalsAreWide(expr, func(step *ast.BinaryExpr, wide bool) {
+		switch step.Op {
+		case token.ADD, token.SUB, token.MUL:
+		default:
+			shifts = true
+		}
+
+		loses = loses || !wide && v.constValueExceeds(step, math.MaxInt32)
+	})
+
+	return shifts && loses
+}
+
+// constValueExceeds reports whether a constant is greater than limit, or less than an int32 holds.
+func (v *Visitor) constValueExceeds(expr ast.Expr, limit int64) bool {
+	tv, ok := v.info.Types[expr]
+
+	if !ok || tv.Value == nil {
+		return false
+	}
+
+	i, exact := constant.Int64Val(constant.ToInt(tv.Value))
+
+	return !exact || i < math.MinInt32 || i > limit
+}
+
+// literalsAreWide reports whether C# computes arithmetic of integer literals in 64 bits, or in the type that a literal shifted
+// left carries, and calls visit with each step and whether its operands are so. A shift has the width of what it shifts.
+func (v *Visitor) literalsAreWide(expr ast.Expr, visit func(step *ast.BinaryExpr, wide bool)) bool {
+	expr = ast.Unparen(expr)
+
+	if sign, isUnary := expr.(*ast.UnaryExpr); isUnary {
+		return v.literalsAreWide(sign.X, visit)
+	}
+
+	step, isBinary := expr.(*ast.BinaryExpr)
+
+	if !isBinary {
+		return v.constValueExceeds(expr, math.MaxUint32)
+	}
+
+	wide := v.literalsAreWide(step.X, visit)
+
+	if step.Op != token.SHL && step.Op != token.SHR && v.literalsAreWide(step.Y, visit) {
+		wide = true
+	}
+
+	if _, ofLiteral := ast.Unparen(step.X).(*ast.BasicLit); step.Op == token.SHL && ofLiteral && v.constValueExceeds(step, math.MaxInt32) {
+		wide = true
+	}
+
+	visit(step, wide)
+
+	return wide
+}
+
 // uncheckedIfBeyond32Bit renders a folded constant's narrowing cast to a native-width C# target
 // (`nint`/`nuint`), adding an `unchecked` wrapper when the folded value falls OUTSIDE that
 // target's 32-bit range. Only then is the conversion CS8778 ("constant value may overflow at
@@ -2399,16 +2469,29 @@ func (v *Visitor) constExprHasUnrenderableLiteralStep(expr ast.Expr) bool {
 		(!v.containsUntypedNamedConstRef(expr) || v.rendersInt32ConstShift(expr)) || v.constExprHasMaskedShift(expr)
 }
 
-// constExprHasMaskedShift reports whether a constant expression holds a right shift around a named constant whose count
-// is 32 or more: it runs in C#'s `int`, which takes the count modulo 32, so `1<<b30 >> b32` was 1073741824, not 0.
+// constExprHasMaskedShift reports whether a constant expression holds a right shift, around a named constant or of literals
+// alone, whose count is 32 or more: it runs in C#'s `int`, which takes the count modulo 32, so `1<<b30 >> b32` was 1073741824,
+// not 0, and `65536<<7 >> 38` was 131072. Literals that C# computes as a `long` take a count to 63, and a literal shifted by itself has golib's Rsh.
 func (v *Visitor) constExprHasMaskedShift(expr ast.Expr) bool {
 	found := false
 
 	ast.Inspect(expr, func(n ast.Node) bool {
 		shift, ok := n.(*ast.BinaryExpr)
 
-		if found || !ok || shift.Op != token.SHR || !v.rendersInt32ConstShift(shift) {
+		if found || !ok || shift.Op != token.SHR {
 			return !found
+		}
+
+		masked := uint64(32)
+
+		if !v.rendersInt32ConstShift(shift) {
+			if !constExprIsIntLiteralArithmetic(shift) || isSignedLiteral(shift.X) {
+				return true
+			}
+
+			if v.literalsAreWide(shift.X, func(*ast.BinaryExpr, bool) {}) {
+				masked = 64
+			}
 		}
 
 		count, value := v.info.Types[shift.Y].Value, v.info.Types[shift].Value
@@ -2418,12 +2501,25 @@ func (v *Visitor) constExprHasMaskedShift(expr ast.Expr) bool {
 		}
 
 		bits, exact := constant.Uint64Val(constant.ToInt(count))
-		found = !exact || bits >= 32
+		found = !exact || bits >= masked
 
 		return !found
 	})
 
 	return found
+}
+
+// isSignedLiteral reports whether an expression is a literal, with a sign or none.
+func isSignedLiteral(expr ast.Expr) bool {
+	expr = ast.Unparen(expr)
+
+	if sign, isUnary := expr.(*ast.UnaryExpr); isUnary {
+		return isSignedLiteral(sign.X)
+	}
+
+	_, isLiteral := expr.(*ast.BasicLit)
+
+	return isLiteral
 }
 
 // constExprHasBeyondInt64UntypedOperatorSubexpr reports whether any PROPER subexpression of the
