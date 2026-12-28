@@ -2353,9 +2353,21 @@ JIT a function's first calls keep every frame; once .NET has compiled a busy fun
 frames can be inlined in the same way. Code built without optimization keeps every frame, so a converted test's own
 functions are not affected; a library it calls, built optimized, can be.
 
+A function whose last action is a call can lose its frame in another way. Optimized .NET code may turn that call into a jump,
+and the calling function is then no longer on the stack. This also happens to functions that are too large to be inlined, and a
+Native AOT executable, which is optimized code from the start, has it on the first call.
+
 **Workaround.** The routes in
 [the entry on optimized code above](#in-optimized-code-runtimecaller-can-report-an-earlier-line-of-the-calling-function),
 building without optimization or running with `DOTNET_JITMinOpts=1`, keep these frames too, at the cost it states.
+`DOTNET_TailCallOpt=0` turns off only the jumps, not the inlining. These two variables have no effect on a Native AOT
+executable.
+<!-- 2026-12-27 (H, J492): the jump. A converted scratch program, handler -> info -> print -> output -> runtime.Caller, each ending in
+     the next call, win-x64, Release: with DOTNET_TieredCompilation=0 the first call names main.main and later ones runtime.main
+     where Go names main.(*logger).info; right with
+     DOTNET_TailCallOpt=0 or DOTNET_JITMinOpts=1. Under default tiering it is right at first and wrong after 200,000
+     calls, and TailCallOpt=0 alone does not cure that; with DOTNET_TieredPGO=0 beside it, it does. Natively on win-x64 the row
+     PromotedMethodFrames has one wrong line of this kind (COORD's run). -->
 
 ## <a id="fzf-stops-at-every-start-or-at-a-name-outside-ascii"></a>`fzf` stops at every start, and with two lines changed at the first text outside ASCII {#fzf-stops-at-every-start-or-at-a-name-outside-ascii}
 
@@ -4765,6 +4777,32 @@ Tracked in [#163](https://github.com/ritchiecarroll/go2cs/issues/163).
      DelegateArityMintTests pins the golib refusal (a delegator whose TypeHandle throws as Native AOT's does) and the
      JIT shape. Range: reflect.MakeFunc reaches the same expression path at nuget-1.26.11.1, inferred from the code,
      not run on that release. -->
+
+## <a id="under-native-aot-reflectstructof-panics-for-a-struct-type-the-program-does-not-declare"></a>Under Native AOT, `reflect.StructOf` panics for a struct type that the program does not declare {#under-native-aot-reflectstructof-panics-for-a-struct-type-the-program-does-not-declare}
+
+**Symptom.** In a Native AOT executable (`PublishAot`), `reflect.StructOf` panics with "go2cs: this Native AOT program holds
+no compiled code for the types this operation needs: Dynamic code generation is not supported on this platform", and
+`recover` can catch it. Without Native AOT it works for every list of fields.
+
+**Cause.** A struct type that the program does not declare needs a new .NET type, which .NET creates at run time. A Native
+AOT program cannot create one.
+
+**Workaround.** Where the fields are known, declare the unnamed struct type somewhere in the program, with the same names,
+types, order and tags. `reflect.StructOf` then returns that type:
+
+```go
+var _ any = struct {
+	Name string `json:"name"`
+	N    int
+}{}
+```
+
+Where they are known only at run time, such as columns read from a database, use a `map[string]any` or publish without Native AOT.
+<!-- 2026-12-27 (H, J492): rows ReflectStructOf and ReflectStructOfUnexported, red natively on win-x64 with this message (COORD's
+     run of the tree of c0e9d4a44d, full and partial trim), and ReflectStructOfLateAssembly, whose type is declared, green in the same
+     run. The workaround as written: a scratch program that builds the type, takes reflect.New of it and decodes JSON into it equals
+     go1.26.12 on the JIT with RuntimeFeature.IsDynamicCodeSupported=false, where the same program without the
+     declaration panics. No cure is known: GoStructSynthesis defines the type with System.Reflection.Emit. -->
 
 ## <a id="go-toml-json-iterator-and-reflect2-stop-with-a-named-refusal"></a>reflect2's `TypeByName` finds no type {#go-toml-json-iterator-and-reflect2-stop-with-a-named-refusal}
 
@@ -7412,6 +7450,40 @@ Tracked in [#160](https://github.com/ritchiecarroll/go2cs/issues/160).
      OpenMarkerAdapterTests, GolibTests OpenAdapterSourceTests; the row equals Go on the JIT. No Native AOT build was made
      for it. -->
 
+## <a id="a-runtime-memmove-or-clear-over-bools-covers-a-quarter-of-them"></a>With go2cs 1.26.12.1 and 1.26.12.2, `runtime.memmove` and `memclrNoHeapPointers` over a `[]bool` cover a quarter of it, and stop a Native AOT program {#a-runtime-memmove-or-clear-over-bools-covers-a-quarter-of-them}
+
+**Symptom.** Code that pulls one of these two functions by name and uses it on the elements of a `[]bool` moves or clears
+too few of them, with no message:
+
+```go
+//go:linkname memmove runtime.memmove
+func memmove(to, from unsafe.Pointer, n uintptr)
+
+on := []bool{true, true, true, true, true, true, true, true}
+off := make([]bool, 8)
+memmove(unsafe.Pointer(&off[0]), unsafe.Pointer(&on[0]), 8) // sets two elements of off, not eight
+```
+
+A slice of a type defined over `bool` is not affected, and neither are slices of numbers. Go's own `copy` and `clear` are right.
+
+In a Native AOT executable (`PublishAot`), a call over the elements of a `[]byte` or another slice of numbers can panic
+instead: "go2cs: .NET does not support this operation: 'System.Byte' is missing structure marshalling data".
+`github.com/dgraph-io/ristretto`, the cache of badger, has such a call in `z.Memclr`.
+
+**Cause.** The functions turn the count of bytes into a count of elements, and asked .NET's `Marshal.SizeOf` for the size of
+one. It answers 4 for a bool, the size of a C `BOOL`, and a Native AOT program does not carry its data for every type.
+
+**Fix.** Use the go.* packages after 1.26.12.2. A program converted by either release needs only the new packages.
+
+**Workaround.** In code you control, use `copy` and `clear`. For a package that makes the call itself, publish without Native AOT.
+<!-- 2026-12-27 (H, J493), found while reading the native red of the row RuntimeLinknamePull (COORD's run of c0e9d4a44d's
+     tree on win-x64: System.Byte, from its call over a []byte). runtime/memmove_impl.cs GoSizeOf asked Marshal.SizeOf; it asks
+     golib's TryGoSizeOf now. Measured on the JIT at c0e9d4a44d: eight moved were two and eight cleared were two. The function is
+     in the library since 6d08288e00; a program can pull the two since 1.26.12.1 (a07ae7fa0d), and before that the pull
+     stopped with "no implementation reached this compilation". runtime.memequal counted in the same way; no program can pull it.
+     Held by GolibTests RuntimeMemmoveTests.ABoolIsOneByte (all three functions, red with the old line) and the row
+     RuntimeLinknamePull. The cured row was not yet run as a native program when this was written. -->
+
 ## <a id="under-native-aot-a-type-assertion-can-panic-for-a-method-a-generic-struct-promotes"></a>With go2cs 1.26.12.1 or earlier, under Native AOT, a type assertion can panic for a method a generic struct promotes from an embedded field {#under-native-aot-a-type-assertion-can-panic-for-a-method-a-generic-struct-promotes}
 
 **Symptom.** In a Native AOT executable (`PublishAot`), take a generic struct that embeds a type with methods:
@@ -7450,9 +7522,10 @@ table of these methods beside each generic struct. The methods that Go promotes 
 another step and were missing from that table. A struct that is not generic is not affected.
 
 **Fix.** Fixed in 1.26.12.2, whose table has the promoted methods too. Convert again and build with
-its packages. One form still panics so: a pointer to a generic struct that embeds a pointer to a generic type, `struct{ *box[T] }`.
+its packages. One form still panics in 1.26.12.2: a pointer to a generic struct that embeds a pointer to a generic type,
+`struct{ *box[T] }`. The go.* packages after 1.26.12.2 have that one too.
 
-**Workaround on 1.26.12.1.** Use one of these:
+**Workaround on these releases.** Use one of these:
 - Declare the promoted methods on the generic struct yourself, each calling the embedded field's. Declare every one that
   the code or package asks for: for `timed`, `MarshalJSON` and `UnmarshalJSON` are enough for `encoding/json`, but
   `fmt` needs `Format` as well as `String`.
@@ -7494,7 +7567,10 @@ Tracked in [#159](https://github.com/ritchiecarroll/go2cs/issues/159).
      a scratch program of 17 cases (an embedded sync.Mutex and time.Time, an embedded pointer, error and io.Reader, a
      reader two embeds down, a generic interface embedded, a struct that embeds both kinds) equal go run on the JIT and with
      RuntimeFeature.IsDynamicCodeSupported=false on it, where the row and 13 of the first 14 cases stopped before. No
-     Native AOT build was made for it. -->
+     Native AOT build was made for it.
+     2026-12-27 (H): the pointer embed. Row AliasReceiverForms stopped natively on win-x64 (COORD's run); a pointer method
+     promoted through an embedded pointer is in the value's method set, and the source had only the value's form of it. Cured in
+     MethodSource.PromotedArms, held by the same GenTests method (the type `held`, red before). -->
 
 ## <a id="a-write-through-a-kept-unsafe-pointer-to-a-variable-is-lost"></a>With go2cs 1.26.12.2 or earlier, a write through a kept `*unsafe.Pointer` to a variable is lost {#a-write-through-a-kept-unsafe-pointer-to-a-variable-is-lost}
 

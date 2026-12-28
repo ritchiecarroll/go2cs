@@ -203,6 +203,32 @@ internal static slice<byte> /*b*/ dirtyBytes(nint len, nint cap) {
     go.runtime_package.GoLinknameThrow(s);
 }
 
+partial struct flag /*bool*/;
+
+internal static void bools() {
+    var on = slice<bool>([true, true, true, true, true, true, true, true]);
+    var off = new slice<bool>(8);
+    memmove(@unsafe.Pointer.FromPinnedBox(Ꮡ(off, 0)), @unsafe.Pointer.FromPinnedBox(Ꮡ(on, 0)), 8);
+    fmt.Println("bools moved:", off);
+    memclrNoHeapPointers(@unsafe.Pointer.FromPinnedBox(Ꮡ(on, 4)), 4);
+    fmt.Println("bools cleared:", on);
+    memmove(@unsafe.Pointer.FromPinnedBox(Ꮡ(on, 5)), @unsafe.Pointer.FromPinnedBox(Ꮡ(on, 0)), 3);
+    fmt.Println("three moved:", on);
+
+    var flags = slice<flag>([true, false, true, true]);
+    memmove(@unsafe.Pointer.FromPinnedBox(Ꮡ(flags, 1)), @unsafe.Pointer.FromPinnedBox(Ꮡ(flags, 0)), 3);
+    fmt.Println("flags moved:", flags);
+    memclrNoHeapPointers(@unsafe.Pointer.FromPinnedBox(Ꮡ(flags, 0)), 4);
+    fmt.Println("flags cleared:", flags);
+
+    var words = slice<int16>([1, 2, 3, 4]);
+    memmove(@unsafe.Pointer.FromPinnedBox(Ꮡ(words, 0)), @unsafe.Pointer.FromPinnedBox(Ꮡ(words, 1)), 6);
+    fmt.Println("words moved:", words);
+    var halves = slice<float32>([1.5F, 2.5F, 3.5F]);
+    memmove(@unsafe.Pointer.FromPinnedBox(Ꮡ(halves, 1)), @unsafe.Pointer.FromPinnedBox(Ꮡ(halves, 0)), 8);
+    fmt.Println("floats moved:", halves);
+}
+
 internal static void main() {
     var (a, b) = (slice<byte>("a key of the cache"u8), slice<byte>("a key of the cache"u8));
     fmt.Println("equal bytes:", MemHash(a) == MemHash(b), "string:", MemHash(a) == MemHashString("a key of the cache"));
@@ -233,6 +259,8 @@ internal static void main() {
 
     memmove(@unsafe.Pointer.FromPinnedBox(Ꮡ(buf, 0)), @unsafe.Pointer.FromPinnedBox(Ꮡ(buf, 2)), 4);
     fmt.Println("moved:", buf);
+
+    bools();
 
     var batch = New(0, 16);
     batch = append(batch, ((@string)"a write batch").ꓸꓸꓸ);
