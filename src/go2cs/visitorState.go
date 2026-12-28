@@ -176,6 +176,9 @@ type Visitor struct {
 	// arm's (methodValueReceiverSources).
 	operandOrderAssigns bool
 
+	// plansWithinHoists is what each hoist of the statement being ordered moves inside it, while orderWithinHoists runs.
+	plansWithinHoists map[ast.Expr][]ast.Expr
+
 	// The types the operands of the next beginOperandOrder are converted to, one for each, or nil: an assignment's left
 	// sides, a function's results, a channel's element (operandCopies.go). The plan takes and clears it.
 	operandOrderTargets []types.Type
@@ -183,9 +186,6 @@ type Visitor struct {
 	// operandOrderAhead is where the last header pointer that the statement about to be ordered evaluates ahead of itself
 	// ends (interfaceHeaderFieldCommits): the calls before it move. operandOrderPlan takes it and clears it.
 	operandOrderAhead token.Pos
-
-	// plansWithinHoists holds the plan of each hoist while the outermost orderWithinHoists runs.
-	plansWithinHoists map[ast.Expr][]ast.Expr
 
 	// The multi-value call that is the whole right side of the next beginOperandOrder's statement: it never moves, and its
 	// arguments' calls do (tupleOperands).

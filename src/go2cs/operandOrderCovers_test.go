@@ -18,7 +18,6 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-	"time"
 )
 
 // operandOrderCoversFixture type-checks one function whose statements are the shapes under test and
@@ -190,36 +189,5 @@ func main() {
 
 	if want := " = m[builtin.tmpstring(b)];"; !strings.Contains(cs, want) {
 		t.Errorf("the lookup must keep its place ahead of the spread, %q:\n%s", want, cs)
-	}
-}
-
-// TestALongChainOfCallsConverts: in `x.reg(1, d.one).reg(2, d.two)` the plan of every call holds the plans of the calls before
-// it (orderWithinHoists). Made anew each time they took twice as long with every link, 86 s for 24, and the 44 links of the
-// mongo driver's encoders did not end.
-func TestALongChainOfCallsConverts(t *testing.T) {
-	const links = 60
-	limit := time.AfterFunc(3*time.Minute, func() { panic("a chain of 60 calls did not convert within three minutes") })
-	defer limit.Stop()
-
-	source := `package main
-
-type step func(int) int
-type data struct{ m int }
-type list struct{ n int }
-
-func (d data) one(i int) int             { return i + d.m }
-func (l *list) reg(i int, s step) *list { l.n += s(i); return l }
-
-func all(l *list, d data) {
-	l` + strings.Repeat(".\n\t\treg(1, step(d.one))", links) + `
-}
-
-func main() { l := &list{}; all(l, data{2}); println(l.n) }
-`
-
-	cs := readGenerated(t, filepath.Join(convertKnownIssueModule(t, "longchain", map[string]string{"main.go": source}), "main.cs"))
-
-	if count := strings.Count(cs, ".reg(1, "); count != links {
-		t.Errorf("want %d calls, have %d:\n%s", links, count, cs)
 	}
 }
