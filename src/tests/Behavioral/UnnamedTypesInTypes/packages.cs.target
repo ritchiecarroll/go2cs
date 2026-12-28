@@ -38,11 +38,7 @@ internal static (map<UnnamedTypesInTypes.lib_package.Page_Indexᴛ1, UnnamedType
     return (r, err);
 }
 
-
-partial struct _ᴛ1 /*dyn*/ {
-    public nint N;
-}
-internal static _ᴛ1 _ᴛ1ʗ = new _ᴛ1();
+internal static UnnamedTypesInTypes.lib_package.Load_type _ᴛ1ʗ = new UnnamedTypesInTypes.lib_package.Load_type();
 
 internal partial struct packages_type /*dyn*/ {
     public nint ID;
