@@ -1,6 +1,6 @@
 # Notes of the rehearsal of the union after 1.26.12.2
 
-Branch claude/c1-next-union-rehearsal, tip 242f33c94a. In merge order: which seats meet, where, what is right. Kept by C1; the real union is COORD's.
+Branch claude/c1-next-union-rehearsal, tip 070af10768. In merge order: which seats meet, where, what is right. Kept by C1; the real union is COORD's.
 
 # THE REAL UNION MAY NOT GO WITHOUT (as of 28 Dec 15:25)
 | in the union | what is wrong | cure |
@@ -339,3 +339,6 @@ Each ends with exit 0 and converts all its packages, with both. Versions: client
 - Group 22: GenTests 1,373; log 24, log/slog 228, runtime/debug 8, errors 80 validate.
 - WAITING: J568 is b475b1c6a4 now; C2 14746d9982 goes in when C2 writes READY; P2 e18c9541ba only where it has more than af59d9ef61; P1 03e5ba3053.
 - READY and in their runs (COORD 21:27): R 8d03ee4afd (J556), C5 8290a7f8c8 (J569), C3 b475b1c6a4 (J568); P6's one rule in its last gates. P5's entry for J566 and J567 comes over master.
+- Group 21 hosted (COORD 21:28): all rows on Linux and Windows green, none red; the native smoke at 66a2d2a146 green on five systems.
+- Group 23 begins: C3 52ce73f5c9 (J550, fixes 238): the entry of the byte view stands on master too, C3's stays, among the older versions; i9 95d02f5d63 (behavioral-trim, mode all) clean; P1 03e5ba3053: bigmod's package_info.cs is P1's whole, the converter writes the same.
+- J568 is not ready: a guard of golib (two static tables per type in GoArrayShape`2); C3 moves them.
