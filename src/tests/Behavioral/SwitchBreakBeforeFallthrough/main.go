@@ -68,4 +68,6 @@ func main() {
 	for _, c := range cases {
 		fmt.Printf("%d %q -> %s\n", c.kind, c.s, zone(c.kind, c.s))
 	}
+
+	labeled()
 }
