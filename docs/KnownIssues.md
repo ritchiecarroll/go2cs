@@ -7124,7 +7124,7 @@ package. The JIT compiles the code when it is needed.
 
 **Fix.** Fixed in the release after go2cs 1.26.12.1, but for
 [a generic function of another package that writes the slice, map or array over a type which that package does not export](#under-native-aot-a-generic-function-of-another-package-can-panic-for-a-slice-of-your-own-type).
-Build with its packages.
+Build with its packages, and build a converted library that you take as a finished assembly or package with them again: only then does it record the types that its generic functions make.
 
 **Workaround on 1.26.12.1.** Turn the type into an interface once, in the package that defines it. A declaration is enough, and for a
 struct it covers the types of its fields:
