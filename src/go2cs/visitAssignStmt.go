@@ -939,7 +939,7 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 	// golib's header box panics by name at its next access.
 	var headers []interfaceHeaderTarget
 
-	if assignStmt.Tok == token.ASSIGN && format.useNewLine && format.includeSemiColon {
+	if assignStmt.Tok != token.DEFINE && format.useNewLine && format.includeSemiColon {
 		headers = v.interfaceHeaderTargets(lhsExprs)
 
 		// Go runs what stands before a pointer in a list of targets before it.

@@ -57,6 +57,15 @@ func (v *Visitor) visitIncDecStmt(incDecStmt *ast.IncDecStmt, format FormattingC
 
 	defer func() { v.hoistedDecls = savedHoist }()
 
+	// `h.Len++` on a header that is committed after the statement, as visitAssignStmt commits `h.Len = n`.
+	var commits []string
+
+	if format.useNewLine && format.includeSemiColon {
+		commits = v.interfaceHeaderFieldCommits(v.interfaceHeaderTargets([]ast.Expr{incDecStmt.X}), func(name string, value string) {
+			hoistBuf.WriteString(fmt.Sprintf("%s%svar %s = %s;%s", v.newline, v.indent(v.indentLevel), name, value, v.newline))
+		})
+	}
+
 	endOperandOrder := v.beginOperandOrder([]ast.Expr{incDecStmt.X}, true)
 	defer endOperandOrder()
 
@@ -81,5 +90,9 @@ func (v *Visitor) visitIncDecStmt(incDecStmt *ast.IncDecStmt, format FormattingC
 
 	if format.includeSemiColon {
 		v.outputBuilder.WriteRune(';')
+	}
+
+	for _, commit := range commits {
+		v.outputBuilder.WriteString(fmt.Sprintf("%s%s%s", v.newline, v.indent(v.indentLevel), commit))
 	}
 }
