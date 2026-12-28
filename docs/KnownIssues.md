@@ -581,9 +581,9 @@ type switches and `==` tell the two apart as Go does. Ten cases remain in which 
 - **A package that go2cs 1.26.12.2 or earlier converted and compiled** answers for all these values as it did, by the C# type:
   its `x.([]chan int)` succeeds for a `[]<-chan int`.
 
-Telling two such types apart has a cost. A type switch in generic code, `switch x.(type) { case T: case []T: case *T: }`, takes longer from
-its second case on than with go2cs 1.26.12.1: its third case takes about 17 ns where it took 12, and 44 where it took 11 in a Native AOT
-program. Go takes 1.
+Telling two such types apart has a cost. A type switch in generic code, `switch x.(type) { case []T: case map[string]T: case *T: }`, takes longer from
+its second case on than with go2cs 1.26.12.2: its third case takes 41 ns where it took 11, and 61 where it took 11 in a Native AOT program. Go
+takes 2.
 
 **Cause.** go2cs writes the Go type beside a value where it goes into an interface, since the C# type does not say it. A
 generic function is compiled once for its C# type argument, `slice<channel<nint>>`, and does not learn which Go type it was given.
@@ -603,8 +603,10 @@ Tracked in [#73](https://github.com/ritchiecarroll/go2cs/issues/73) and [#151](h
      type patterns, which cannot tell []Any from []any. Open: a way back to one test for each case.
      2026-12-28 (G, claude/g-j531-generic), an int or a string answered before the questions about wrappers: another program, best of
      5 runs, a process for each line, beside its base 171b2bb805. T = int: third case 17.5 ns (17.2 before), native 44.2 (44.9), Go 0.6;
-     no case, for a string, 26.9 (28.9), native 41.5 (63.0); T = string, no case, for an int, 27.8 (29.9), native 41.1 (74.6). Not measured
-     again since #73's cure. -->
+     no case, for a string, 26.9 (28.9), native 41.5 (63.0); T = string, no case, for an int, 27.8 (29.9), native 41.1 (74.6). 2026-12-28 (G),
+     after #73's cure (5dd4316fc5): T = int, a switch that ends in the named case, best of 5 runs on windows/amd64, 1.26.12.2 and there: second
+     case 12.6 and 27.4 ns, native 9.4 and 40.4; third 11.0 and 41.1, native 11.2 and 61.0; Go 2.0. claude/g-j531-generic does not change these: it
+     helps where no case fits. -->
 
 ## <a id="two-array-pointers-of-different-lengths-can-be-equal-in-an-interface"></a>Two array pointers of different lengths can be equal in an interface
 
