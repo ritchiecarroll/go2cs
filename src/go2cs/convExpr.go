@@ -618,9 +618,14 @@ func (v *Visitor) convExpr(expr ast.Expr, contexts []ExprContext) string {
 		return name
 	}
 
+	// A value of a defined array type stored into an inline array goes in as the array it is defined over (inlineArrayNamed.go).
+	if stored, marked := v.inlineArrayStoredValue(expr, contexts); marked {
+		return stored
+	}
+
 	// An array field another package lays out inline, read as a value: its array<T> copy (inlineArrayValueRead.go).
 	if array, isValue := v.inlineArrayValueRead(expr); isValue {
-		return inlineArrayBoxCopy(v.convExprCore(expr, contexts), array)
+		return v.inlineArrayBoxCopy(v.convExprCore(expr, contexts), v.info.TypeOf(expr), array)
 	}
 
 	// Go gives an untyped constant the type of the numeric TYPE PARAMETER it meets -- `return 1` in a func

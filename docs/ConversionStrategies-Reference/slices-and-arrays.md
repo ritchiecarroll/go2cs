@@ -1304,13 +1304,50 @@ golib's `array<T>` over the struct's own bytes (`ArrayMemory.cs`). The same arra
 any Go value that has an address, so `(*[4]byte)(b)`, with `b` a view of a `uint64`, works as in Go. A copy of it
 is an ordinary array.
 
+**An array of a defined type** (`Src addr`, with `type addr [4]byte`) is the same member, `array4<byte>`, which knows its length and
+element and no name. So the name is written where Go sees it: a value read is `new addr(h.Src.ΔCopy())`, in an
+interface, a comparison, an argument or before a method with a value receiver; the address, which a method with a pointer
+receiver takes too, is a `*addr` over the struct's own bytes; a stored `addr` goes in as its array:
+
+<!-- source: src/tests/Behavioral/InlineArrayNamedTypes/main.go:64-65 -->
+```go
+h.Len.Set(0x0a0b)
+h.Src.Inc()
+```
+<!-- source: src/tests/Behavioral/InlineArrayNamedTypes/main.cs:124-125 -->
+```csharp
+h.ᏑLen.ΔInlineArray<byte>().Reinterpret<array<byte>, be16>().Set(0x0a0b);
+h.ᏑSrc.ΔInlineArray<byte>().Reinterpret<array<byte>, addr>().Inc();
+```
+<!-- source: src/tests/Behavioral/InlineArrayNamedTypes/main.go:70-72 -->
+```go
+a := h.Src
+a[0] = 42
+h.Dst = a
+```
+<!-- source: src/tests/Behavioral/InlineArrayNamedTypes/main.cs:130-132 -->
+```csharp
+var a = new addr(h.Src.ΔCopy());
+a[0] = 42;
+h.Dst = (array<byte>)a;
+```
+
+The field itself carries `[GoInlineArrayNamed<addr>]` for reflection, and so does an array of such arrays,
+`[GoInlineArrayNamed<array<addr>>]`, whose elements get their names in a copy. A pointer method on such a field takes an address, so
+the variable that holds the struct gets its box, as for `x.f[:]`. Guarded by `InlineArrayNamedTypes` (methods, copies, stores,
+comparisons, map keys, closures, another package's struct, reflection and `encoding/json`), `TestAnInlineArrayKeepsItsName` and golib's
+`NamedInlineArrayTests`.
+<!-- 2026-12-28 (C3, J525). Before, such an array went into an interface as a plain [4]byte with nothing said, and a method on the field was
+     CS1929: 1.26.11.1, 1.26.12.1 and 1.26.12.2. -->
+
 **What the automatic rule still keeps out** (GO2CS2009 names the field, the use and the line), because the family has no
 spelling for it:
 
-- an array of arrays, or an array of a defined type, whose address or an element's is taken, or that is sliced or used as a
-  whole value, other than one passed to an interface or stored from an array literal;
+- an array of arrays whose address or an element's is taken, or that is sliced or used as a whole value, other than one passed
+  to an interface or stored from an array literal;
 - for such an array, an address below an element, `&x.f[i].g`; for any array, a pointer method called on an element;
-- `for x.f = range y`.
+- an embedded array;
+- `for x.f = range y`, and an array of a defined type among several results, `x.f, err = g()`.
 
 Guarded by `InlineArrayWholeUses`, output-compared vs `go run`: a socket address decoded by its family as
 `golang.org/x/sys/unix` does it, records over a byte slice, the uses above in the declaring package and from another
