@@ -1137,6 +1137,11 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 					if _, unnamed := types.Unalias(argType).(*types.Struct); declared || unnamed {
 						return fmt.Sprintf("((%s)%s)", targetTypeName, v.convertToInterfaceType(callTargetType, argType, ifaceOperandCopy(v.convExpr(arg, nil))))
 					}
+
+					// An unnamed struct has the methods of what it embeds, and may be another package's (foreignUnnamedStruct.go).
+					if st, ok := types.Unalias(argType).(*types.Struct); ok && !isEmptyStructType(st) {
+						return fmt.Sprintf("((%s)%s)", targetTypeName, v.convertToInterfaceType(callTargetType, argType, ifaceOperandCopy(v.convExpr(arg, nil))))
+					}
 				}
 			}
 		}

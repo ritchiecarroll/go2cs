@@ -1507,7 +1507,8 @@ func packageMethodSignatures(pkg *types.Package) iter.Seq[*types.Signature] {
 // target, a variable, a function signature, or a field of a defined struct, through pointers, slices, arrays, maps and
 // channels, in scope order (scope.Names is sorted), and after those the ones that a method spells, of an interface or of a
 // defined type: a caller hands the method its lift as it does a function (J502). It is walked once per package and kept: an importer asks it once
-// per anonymous struct it lifts, and libc's scope is large.
+// per anonymous struct it lifts, and libc's scope is large. Of a named type only the arguments are entered, so the walk ends by
+// itself: a limit of depth left out what lies three or four levels of []*struct down (x/text's CLDR document).
 func packageDeclaredStructs(pkg *types.Package) []*types.Struct {
 	declaredStructsLock.Lock()
 	cached, ok := declaredStructsByPackage[pkg]
@@ -1519,10 +1520,10 @@ func packageDeclaredStructs(pkg *types.Package) []*types.Struct {
 
 	seen := map[types.Type]bool{}
 	var structs []*types.Struct
-	var walk func(t types.Type, depth int)
+	var walk func(t types.Type)
 
-	walk = func(t types.Type, depth int) {
-		if t == nil || depth > 8 || seen[t] {
+	walk = func(t types.Type) {
+		if t == nil || seen[t] {
 			return
 		}
 
@@ -1530,36 +1531,36 @@ func packageDeclaredStructs(pkg *types.Package) []*types.Struct {
 
 		switch x := t.(type) {
 		case *types.Alias:
-			walk(types.Unalias(x), depth)
+			walk(types.Unalias(x))
 		case *types.Struct:
 			structs = append(structs, x)
 
 			for i := range x.NumFields() {
-				walk(x.Field(i).Type(), depth+1)
+				walk(x.Field(i).Type())
 			}
 		case *types.Named:
 			// The arguments of a generic type, `Pair[struct{ X int }, T]`; what the type itself declares is walked by its name.
 			for i := range x.TypeArgs().Len() {
-				walk(x.TypeArgs().At(i), depth+1)
+				walk(x.TypeArgs().At(i))
 			}
 		case *types.Pointer:
-			walk(x.Elem(), depth+1)
+			walk(x.Elem())
 		case *types.Slice:
-			walk(x.Elem(), depth+1)
+			walk(x.Elem())
 		case *types.Array:
-			walk(x.Elem(), depth+1)
+			walk(x.Elem())
 		case *types.Map:
-			walk(x.Key(), depth+1)
-			walk(x.Elem(), depth+1)
+			walk(x.Key())
+			walk(x.Elem())
 		case *types.Chan:
-			walk(x.Elem(), depth+1)
+			walk(x.Elem())
 		case *types.Signature:
 			for i := range x.Params().Len() {
-				walk(x.Params().At(i).Type(), depth+1)
+				walk(x.Params().At(i).Type())
 			}
 
 			for i := range x.Results().Len() {
-				walk(x.Results().At(i).Type(), depth+1)
+				walk(x.Results().At(i).Type())
 			}
 		}
 	}
@@ -1570,17 +1571,17 @@ func packageDeclaredStructs(pkg *types.Package) []*types.Struct {
 		switch obj := scope.Lookup(name).(type) {
 		case *types.TypeName:
 			if named, ok := obj.Type().(*types.Named); ok {
-				walk(named.Underlying(), 0)
+				walk(named.Underlying())
 			} else {
-				walk(obj.Type(), 0)
+				walk(obj.Type())
 			}
 		case *types.Var, *types.Func:
-			walk(obj.Type(), 0)
+			walk(obj.Type())
 		}
 	}
 
 	for signature := range packageMethodSignatures(pkg) {
-		walk(signature, 0)
+		walk(signature)
 	}
 
 	declaredStructsLock.Lock()

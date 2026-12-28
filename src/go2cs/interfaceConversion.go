@@ -445,6 +445,17 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 		interfaceTypeName != "any" &&
 		!strings.Contains(targetTypeName, "interface{")
 
+	// An unnamed struct of another assembly has a route of its own (foreignUnnamedStruct.go).
+	if recordableBase {
+		if owner, typeName := v.foreignUnnamedStructOwner(targetType, targetTypeName); owner != nil {
+			if !pointerTarget && unnamedStructImplementsAtHome(owner, interfaceType, targetTypeName, recordKeyInterfaceName) {
+				return exprResult
+			}
+
+			return v.convertForeignUnnamedStruct(owner.Name(), targetType, pointerTarget, interfaceTypeName, typeName, exprResult, foreignPromotions)
+		}
+	}
+
 	recordable := recordableBase && v.isLocalImplType(targetType)
 
 	// One instantiation of a generic type of this package, converted to a non-generic interface whose method names
