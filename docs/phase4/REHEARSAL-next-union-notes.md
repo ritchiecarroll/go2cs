@@ -1,6 +1,6 @@
 # Notes of the rehearsal of the union after 1.26.12.2
 
-Branch claude/c1-next-union-rehearsal, tip 9e90244cbf. In merge order: which seats meet, where, what is right. Kept by C1; the real union is COORD's.
+Branch claude/c1-next-union-rehearsal, tip d5eb9548e9. In merge order: which seats meet, where, what is right. Kept by C1; the real union is COORD's.
 
 # THE REAL UNION MAY NOT GO WITHOUT (as of 28 Dec 15:25)
 | in the union | what is wrong | cure |
@@ -335,7 +335,7 @@ Each ends with exit 0 and converts all its packages, with both. Versions: client
 - MUST FIX: J556 (R), P6's one rule, J568 (C3 828774cb3f), J569 (C5: a user's own .cs beside the converted ones). C4's d5915662ee only with claude/c4-fix-method-of-another-package.
 - J571 (C1), a step back of C4's 73: a record in package_info.cs named a foreign type by the source file's alias (Δos.Signal), CS0246; cured at 7ade46a3d6 (recordCarrierTypeName over shapeWitnessDeclType; delegateShapeAttr keeps the file's spelling), row ChannelDirectionInTypes with Foreign.go and internal/inner, 279 lines equal. The library's four files of C4's 73 are committed with it: database/sql, internal/singleflight, net/http/h2_bundle.cs, os/signal. In the real union they go with 73.
 - Group 21 complete (b6329a8cd2): GolibTests 4,643 passed, 100 skipped; library those four files.
-- C3 0d48ba902d: go2cs.slnx only. KnownIssues: G's numbers after 73 (41 and 61 ns, third case). Tip 242f33c94a = group 22, checks run, with a build of the library for all five targets (libbuild.sh), which COORD wants once before the freeze.
+- C3 0d48ba902d: go2cs.slnx only. KnownIssues: G's numbers for a generic switch (40 and 53 ns, third case; 41 and 61 were a program with an interface type of its own; the cause is 4d480c451c, issue 98, not 73). Tip 242f33c94a = group 22, checks run, with a build of the library for all five targets (libbuild.sh), which COORD wants once before the freeze.
 - Group 22: GenTests 1,373; log 24, log/slog 228, runtime/debug 8, errors 80 validate.
 - WAITING: J568 is b475b1c6a4 now; C2 14746d9982 goes in when C2 writes READY; P2 e18c9541ba only where it has more than af59d9ef61; P1 03e5ba3053.
 - READY and in their runs (COORD 21:27): R 8d03ee4afd (J556), C5 8290a7f8c8 (J569), C3 b475b1c6a4 (J568); P6's one rule in its last gates. P5's entry for J566 and J567 comes over master.
