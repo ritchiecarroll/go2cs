@@ -74,6 +74,9 @@
     For a module with no Go tests: the directory of its hosted behavior rows (<rid>.md, one per shipped RID), run
     against this module's rehearsal package. Required for its release pack; refused for a module with Go tests, whose
     proof is the test comparison.
+.PARAMETER Zig
+    For a cgo module (its row's Cgo): the pinned zig (.github/cgo-toolchain.ps1). It compiles the module's C for the proof, for Go's
+    side of it, for the conversion and for every platform of the package. Refused for any other module.
 .PARAMETER ApiCompatSuppressions
     A same-floor deliberate break: the CompatibilitySuppressions.xml file passed to the pack, which lists each member
     the revision removes from its previous revision's surface (an announced break). A previous revision built below
@@ -100,6 +103,7 @@ param(
     [string]$ConversionReadme,
     [string]$ExampleRun,
     [string]$BehaviorProofDir,
+    [string]$Zig,
     [string]$ApiCompatSuppressions,
     [string]$ModulesFile = (Join-Path $PSScriptRoot 'nugetgo-modules.psd1')
 )
@@ -125,6 +129,13 @@ if ($ApiCompatSuppressions) { $ApiCompatSuppressions = (Resolve-Path -LiteralPat
 $table = Import-PowerShellDataFile -LiteralPath $ModulesFile
 if (-not $table.ContainsKey($Module)) { Refuse "$Module is not in $ModulesFile ($($table.Keys -join ', '))" }
 $row = $table[$Module]
+if ($row.Cgo) {
+    Import-Module (Join-Path $PSScriptRoot 'NugetgoCgo.psm1') -Force
+    if (-not $Zig) { Refuse "$Module is a cgo module: -Zig names the pinned zig its C is compiled with (.github/cgo-toolchain.ps1)" }
+    $zigProblem = Test-NugetgoCgoZig -Zig $Zig
+    if ($zigProblem) { Refuse $zigProblem }
+    $Zig = (Resolve-Path -LiteralPath $Zig).Path
+} elseif ($Zig) { Refuse "-Zig: $Module is not a cgo module (its row has no Cgo)" }
 $modPath, $goVersion = $Module -split '@', 2
 # The hand-written parts of the module's pages, in T as the pack reads them. Refused here, before the long steps.
 $parts = Join-Path $T "src/tools/nugetgo/pages/$($row.RepositoryUrl.TrimEnd('/').Split('/')[-1])"
@@ -166,6 +177,13 @@ if (-not $Platform) {
     $os = if ($IsWindows) { 'windows' } elseif ($IsMacOS) { 'darwin' } else { 'linux' }
     $arch = if ([Runtime.InteropServices.RuntimeInformation]::OSArchitecture -eq 'Arm64') { 'arm64' } else { 'amd64' }
     $Platform = "$os/$arch"
+}
+
+# A cgo module is proved, converted and packed with one C compiler: the input digest holds what it says of the C, so the pack's own
+# conversion would not reproduce one made with another. Go's side of the proof builds its C with it too.
+$cgoArgs = @()
+if ($row.Cgo) {
+    $env:CC = Get-NugetgoCgoCompiler -Zig $Zig -Flavor $Platform; $env:CGO_ENABLED = '1'; $env:SOURCE_DATE_EPOCH = Get-NugetgoCgoSourceDate; $cgoArgs = @('-cgo')
 }
 
 function Get-FreeBytes { [IO.DriveInfo]::new([IO.Path]::GetPathRoot((Resolve-Path -LiteralPath $Work).Path)).AvailableFreeSpace }
@@ -268,7 +286,7 @@ try {
         Say "1.2-1.3  not run: $noGoTests"
     } else {
         # 1.2 and 1.3: the proof, and the prediction.
-        $vrArgs = @('-recurse', '-tests', '-test-action', 'all', '-platforms', $Platform, '-go2cspath', (Join-Path $T 'src')) + $disclosures
+        $vrArgs = @('-recurse', '-tests', '-test-action', 'all', '-platforms', $Platform, '-go2cspath', (Join-Path $T 'src')) + $cgoArgs + $disclosures
         if ($TestTimeout) { $vrArgs += @('-test-timeout', $TestTimeout) }
         $rc = Invoke-Watched 'VR' ($vrArgs + @($SRC, $VR)) (Join-Path $Work 'VR')
         if ($rc) { $failures.Add("1.2: -tests exited $rc (a tested package that did not validate is named in MODULE.md)") }
@@ -305,7 +323,7 @@ try {
     $provenanceArgs = @(if (Test-NugetgoProvenanceLicense $row.LicenseSpdx) { '-provenance' })
     # -stack-append=on packs the emission 1.2 validated (-tests resolves it on, -recurse=nuget off); 1.5 binds the two by
     # GoInputDigest, which records the mode (owner ruling, 2026-11-24).
-    $rc = Invoke-Watched 'PR' (@('-recurse=nuget', '-stack-append=on') + $provenanceArgs + @('-platforms', $Platform, '-go2cspath', (Join-Path $T 'src'), $SRC, $PR)) (Join-Path $Work 'PR')
+    $rc = Invoke-Watched 'PR' (@('-recurse=nuget', '-stack-append=on') + $provenanceArgs + $cgoArgs + @('-platforms', $Platform, '-go2cspath', (Join-Path $T 'src'), $SRC, $PR)) (Join-Path $Work 'PR')
     if ($rc) { Refuse "1.4: -recurse=nuget exited $rc" }
     $prModule = Join-Path $PR "src/$modPath"
     $excluded = @($row.ExcludePackage)
@@ -363,6 +381,7 @@ try {
                      elseif ($pack -eq 'int1') { @('-UnvalidatedReason', $noGoTests) }
                      else { @('-BehaviorProofDir', $BehaviorProofDir) }
         if ($row.RaisedRequirement -or $row.OwnFolder) { $packArgs += @('-ModuleSource', $SRC) }
+        if ($row.Cgo) { $packArgs += @('-Cgo', '-Zig', $Zig) }
         if ($row.UpstreamPublishes) { $packArgs += '-UpstreamPublishes' }
         # A license with no Copyright line (cobra): the row states the holder, one of the module's source-header lines.
         if ($row.Copyright) { $packArgs += @('-Copyright', $row.Copyright) }

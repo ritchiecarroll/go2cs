@@ -18,6 +18,7 @@
                     Tested    sentences after the counts, for a count that needs one
                     Thanks    whose work the module is
                     Shown     the sentence before the example's output (default "It prints:")
+                    Cgo       $true for a module that calls C: the recipe converts with -cgo and asks for a C compiler
                     Request   for a server: the command that asks it, shown before the output
       program.txt   the example, a whole Program.cs
       output.txt    what it printed
@@ -69,7 +70,7 @@ function Read-NugetgoPageParts([string]$Directory) {
         if (-not ($parts[$key] -is [string]) -or -not $parts[$key].Trim()) { $reasons.Add("page.psd1 has no ${key}: it is written by hand (NugetgoPages.psm1 says what it holds)") }
     }
     if (-not $parts.ContainsKey('Limits')) { $reasons.Add('page.psd1 has no Limits: the differences that are this module''s own, or @() when a person has looked and found none') }
-    $known = @('What', 'Source', 'NoGoMod', 'About', 'AboutHead', 'NewCode', 'Limits', 'Tested', 'Thanks', 'Shown', 'Request')
+    $known = @('What', 'Source', 'NoGoMod', 'About', 'AboutHead', 'NewCode', 'Limits', 'Tested', 'Thanks', 'Shown', 'Cgo', 'Request')
     foreach ($key in $parts.Keys) { if ($known -cnotcontains $key) { $reasons.Add("page.psd1 has '$key', which is no part of the form") } }
     $parts['Program'] = Read-NugetgoPageText $files['program.txt']
     $parts['Output'] = Read-NugetgoPageText $files['output.txt']
@@ -116,7 +117,7 @@ function Get-NugetgoRecipe($Facts, $Parts, [switch]$Pinned) {
     $lines = @("dotnet tool install -g go2cs$(if ($Pinned) { " --version $($Facts.ClosureVersion)" })",
         "git clone --branch $($Facts.GoVersion) $($Parts.Source)", "cd $folder")
     if ($Parts.NoGoMod) { $lines += "go mod init $($Facts.ModulePath)" }
-    $lines += "go2cs -recurse=nuget . ../$folder-converted"
+    $lines += "go2cs -recurse=nuget$(if ($Parts.Cgo) { ' -cgo' }) . ../$folder-converted"
     '```' + "`n" + ($lines -join "`n") + "`n" + '```'
 }
 
@@ -160,7 +161,7 @@ function New-NugetgoPackagePage($Facts, $Parts, [string]$Block) {
         '## If something does not work', $script:Trouble,
         '## What was tested', $tested) + @($Parts.Tested) + @(
         '## Differences and limits', $limits, $script:MoreLinks,
-        '## Convert it yourself', 'With the .NET 10 SDK and git (the tool brings the Go it works with):', (Get-NugetgoRecipe $Facts $Parts),
+        '## Convert it yourself', "With the .NET 10 SDK$(if ($Parts.Cgo) { ', git and a C compiler' } else { ' and git' }) (the tool brings the Go it works with):", (Get-NugetgoRecipe $Facts $Parts),
         '## License and thanks', "The conversion carries the license of the module, $($Facts.LicenseSpdx). $($Parts.Thanks)")
     (@($page | Where-Object { $_ }) -join "`n`n") + "`n"
 }
@@ -206,7 +207,7 @@ function New-NugetgoRepositoryPage {
         '## What was tested') + @($tested | Where-Object { $_ } | ForEach-Object { & $text $_ }) + @(
         '## Versions', ($versions -join "`n"), (& $text $Notes),
         '## Differences and limits', (@(Get-NugetgoDifferences $Facts $Parts | ForEach-Object { Format-NugetgoPageText $_ '- ' '  ' }) -join "`n"), (& $text $script:MoreLinks),
-        '## Convert it yourself', 'You need the .NET 10 SDK and git. The tool brings the Go it works with.', (Get-NugetgoRecipe $Facts $Parts -Pinned),
+        '## Convert it yourself', "You need the .NET 10 SDK$(if ($Parts.Cgo) { ', git and a C compiler' } else { ' and git' }). The tool brings the Go it works with.", (Get-NugetgoRecipe $Facts $Parts -Pinned),
         (& $text "$where It can differ from this repository in small things, such as the first lines of each file, which name the version of the module."))
     if ($Parts.NoGoMod) { $page += (& $text 'The module has no `go.mod` file, so the recipe writes one.') }
     $page += @('## What is here', $Here.Trim("`n"), '### Build this source', $Build.Trim("`n"), '### How it was made', $Made.Trim("`n"),

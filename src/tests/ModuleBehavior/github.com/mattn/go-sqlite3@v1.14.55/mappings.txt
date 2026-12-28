@@ -1,0 +1,2 @@
+# module-path	nuget-id	status	source-repo	registered	contact
+github.com/mattn/go-sqlite3	nugetgo.github.com.mattn.go-sqlite3	community	https://github.com/ritchiecarroll/go-sqlite3-cs	2026-12-28	ritchiecarroll
