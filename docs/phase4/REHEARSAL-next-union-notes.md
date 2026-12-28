@@ -338,3 +338,4 @@ Each ends with exit 0 and converts all its packages, with both. Versions: client
 - C3 0d48ba902d: go2cs.slnx only. KnownIssues: G's numbers after 73 (41 and 61 ns, third case). Tip 242f33c94a = group 22, checks run, with a build of the library for all five targets (libbuild.sh), which COORD wants once before the freeze.
 - Group 22: GenTests 1,373; log 24, log/slog 228, runtime/debug 8, errors 80 validate.
 - WAITING: J568 is b475b1c6a4 now; C2 14746d9982 goes in when C2 writes READY; P2 e18c9541ba only where it has more than af59d9ef61; P1 03e5ba3053.
+- READY and in their runs (COORD 21:27): R 8d03ee4afd (J556), C5 8290a7f8c8 (J569), C3 b475b1c6a4 (J568); P6's one rule in its last gates. P5's entry for J566 and J567 comes over master.
