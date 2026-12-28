@@ -1,6 +1,6 @@
 # Notes of the rehearsal of the union after 1.26.12.2
 
-Branch claude/c1-next-union-rehearsal, tip 0e776ee9c4. In merge order: which seats meet, where, what is right. Kept by C1; the real union is COORD's.
+Branch claude/c1-next-union-rehearsal, tip ac206a60b3. In merge order: which seats meet, where, what is right. Kept by C1; the real union is COORD's.
 
 # THE REAL UNION MAY NOT GO WITHOUT (as of 28 Dec 15:25)
 | in the union | what is wrong | cure |
@@ -314,3 +314,7 @@ Each ends with exit 0 and converts all its packages, with both. Versions: client
 - Rows on Linux at 4f650fb249 (COORD, hosted): every program right, red only J547's four goldens.
 - Group 20 at e3e99a89c1: library no difference, GenTests 1,368.
 - MUST FIX still open: J556 (R: an array sliced doubles its function's frame), J544 (P5 c3656d2d3d, waits for rows), J545 with C4's 73, P6's rule of places (22 of 70,423).
+- C4 8e4bca40cf (73 whole, J545) at ac206a60b3: hashtriemap.cs, store holds only `types` of C4's fields, Clear AND installKeyHash carry it; visitIdent and visitTypeSpec: goTypeArgsAttr + definedShapeAttr; KnownIssues: C4's text for the entry on a slice over a defined interface type, G's lines on the cost of a type switch stay out of the text (they are in the merge's log) and must be looked at. Own tests: sync 49, internal/sync 106, encoding/gob 106, unique 27, reflect 451, reflectlite 30.
+- Group 20: go test only the four citation tests.
+- WAITING: C2 65e4a9aa65 (J542, log lines): take ours in package_info.cs, then docs/phase4/data/j542-forwarders/mark-forwarders.py over src/core prod, src/core test, src/tests prod, also where nothing conflicts.
+- The next release is 1.26.12.3 (COORD 19:20). Entries that say "1.26.12.2 or earlier" and "the release after 1.26.12.2" stay right.
