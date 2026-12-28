@@ -67,7 +67,7 @@ public static partial class main_package
     // <TypeAccessibility>
     internal partial struct arr {}
     [GoValueClone("s", "m")] internal partial struct deep {}
-    [GoLocalName("own")] [GoValueClone("ID")] internal partial struct main_own {}
+    [GoLocalName("own", Number = 1)] [GoValueClone("ID")] internal partial struct main_own {}
     [GoValueClone("A")] public partial struct S {}
     // </TypeAccessibility>
 

@@ -72,7 +72,7 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial struct main_local {}
-    [GoLocalName("local")] internal partial struct main_localᴛ1 {}
+    [GoLocalName("local", Number = 1)] internal partial struct main_localᴛ1 {}
     internal partial struct table {}
     public partial struct Deep {}
     public partial struct Deepᴛ1 {}

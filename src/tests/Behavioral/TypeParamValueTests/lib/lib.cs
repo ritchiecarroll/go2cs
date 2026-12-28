@@ -22,7 +22,7 @@ public static @string Kind<E, EΔFailure>(Func<E> f, any x)
         y = y.ΔCopy();
         return "E "u8 + EΔFailure.Error(y);
     }
-    case slice<E> y: {
+    case {} Δy when Δy._<slice<E>>(out var y, []): {
         return fmt.Sprint("[]E ", len(y));
     }}
     return "no "u8 + EΔFailure.Error(f());

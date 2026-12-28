@@ -207,7 +207,7 @@ internal partial struct generic_b<T> /*dyn*/ {
 internal static ж<T> generic<T>(T v) {
     generic_a<T> a = builtin.GoZero<generic_a<T>, T>();
     ref var b = ref heap(builtin.GoZero<generic_b<T>, T>(), out var Ꮡb);
-    b.Two.In.V = v.ΔCopy();
+    assign(ref b.Two.In.V, v);
     _ = a;
     return Ꮡb.of(generic_b<T>.ᏑTwo).of(generic_a_One<T>.ᏑIn).of(generic_a_One_In<T>.ᏑV);
 }

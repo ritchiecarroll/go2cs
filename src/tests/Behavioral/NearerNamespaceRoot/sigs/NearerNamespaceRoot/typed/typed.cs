@@ -72,12 +72,12 @@ partial struct handlerFor<T> {
 internal static partial @string Handle⁔<T>(/*this*/ ref handlerFor<T> h, any at) {
     h.calls++;
 
-    return h.name(at._<T>());
+    return h.name(at._<T>([]));
 }
 
 internal delegate @string naming<T>(T _);
 
-internal static partial @string Handle⁔<T>(/*this*/ naming<T> n, any at) { return n(at._<T>()); }
+internal static partial @string Handle⁔<T>(/*this*/ naming<T> n, any at) { return n(at._<T>([])); }
 
 internal static Handler newHandler<T>(Func<T, @string> name) { return new handlerForжHandler<T>(Ꮡ(new handlerFor<T>(name: name))); }
 

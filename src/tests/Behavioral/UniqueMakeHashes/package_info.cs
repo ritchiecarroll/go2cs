@@ -66,7 +66,7 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial struct box {}
-    [GoLocalName("pair")] internal partial struct many_pair {}
+    [GoLocalName("pair", Number = 1)] internal partial struct many_pair {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

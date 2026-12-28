@@ -147,7 +147,7 @@ public static partial class main_package
     internal partial struct deep1 {}
     internal partial struct deep2 {}
     internal partial struct deep3 {}
-    [GoLocalName("local")] internal partial struct main_local {}
+    [GoLocalName("local", Number = 1)] internal partial struct main_local {}
     internal partial struct over {}
     internal partial struct said {}
     internal partial struct saidByPointer {}

@@ -76,12 +76,12 @@ public static partial class main_package
     internal partial interface namer {}
     internal partial interface opener {}
     [GoValueClone("x")] internal partial struct cell<X> {}
-    [GoLocalName("key")] [GoValueClone("x")] internal partial struct inside_key<T> {}
+    [GoLocalName("key", Number = 4)] [GoValueClone("x")] internal partial struct inside_key<T> {}
     internal partial struct instances_type {}
     internal partial struct instances_typeᴛ1 {}
-    [GoLocalName("key")] internal partial struct localA_key {}
-    [GoLocalName("key")] internal partial struct localB_key {}
-    [GoLocalName("key")] internal partial struct localB_keyᴛ1 {}
+    [GoLocalName("key", Number = 1)] internal partial struct localA_key {}
+    [GoLocalName("key", Number = 2)] internal partial struct localB_key {}
+    [GoLocalName("key", Number = 3)] internal partial struct localB_keyᴛ1 {}
     [GoBoxViews] internal partial struct node {}
     internal partial struct pair {}
     internal partial struct server {}
