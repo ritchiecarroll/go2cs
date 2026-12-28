@@ -10956,7 +10956,44 @@ the same:
 h := sliceHeader{data: unsafe.Pointer(&b[0]), len: 5, cap: 8} // b has 5 bytes
 s := string(*(*[]byte)(unsafe.Pointer(&h)))                  // Go: the 5 bytes; go2cs: the panic
 ```
+
+Written over a slice, with `h := (*reflect.SliceHeader)(unsafe.Pointer(&s))` and a store to `h.Cap`, or as a whole header, such a capacity leaves
+`s` as it was, and there is **no message**. Write the capacity that the memory has.
+
+**Fix.** Use the go.* packages after 1.26.12.2. A program that was converted with 1.26.12.1 or 1.26.12.2 needs only the new packages.
+
+Tracked in [#220](https://github.com/ritchiecarroll/go2cs/issues/220).
 <!-- 2026-12-28 (C2, J522), found by gjson v1.22.2's own tests (TestBasic4). A program of twelve calls beside go1.26.12, linux/amd64, with the
      published tools and packages of 1.26.12.2, 1.26.12.1 (the same five calls panic) and 1.26.11.1 (every GetBytes call panics: "dereference of a
      managed pointer with no address"). The two workarounds equal Go with all three. golib: HeaderValues.Build, readSlice, which also has the
-     check for memory it views in place. -->
+     check for memory it views in place. The silent form: SliceHeaderBox.OnHeaderStore holds such words and the variable keeps its slice (s stays
+     empty where Go gives 5 bytes), read with the 1.26.12.2 converter over the repository's golib of that release. -->
+
+## <a id="a-test-variable-with-an-unnamed-struct-of-the-packages-own-type-does-not-build"></a>With go2cs 1.26.12.2 or earlier, a test file's package variable that fills an unnamed struct field does not build {#a-test-variable-with-an-unnamed-struct-of-the-packages-own-type-does-not-build}
+
+**Symptom.** With `-tests`, the test project of a package does not build: `CS1503`, "cannot convert from" a type named `Δtype`. A
+variable at package level in a `_test.go` file holds a struct of the package under test, and its value writes an unnamed struct out:
+
+```go
+// request.go
+type Request struct{ Acting struct{ Token string } }
+
+// request_test.go
+var req = Request{Acting: struct{ Token string }{"a"}} // CS1503
+```
+
+The program and the package itself build; only its tests do not. `golang.org/x/oauth2` has one package of this kind. An unnamed interface
+is concerned in the same way, and so is a field of an unexported struct.
+
+**Cause.** go2cs makes one C# type for the unnamed struct where the package declares it. For the variable it made a second one, because
+it did not know there whether the first is public.
+
+**Fix.** Use a go2cs after 1.26.12.2.
+
+**Workaround.** Let a function build the value: `var req = newRequest()`.
+
+Still so: an exported variable of the test file, `var Seen = struct{ Count int }{1}`, has a type of its own where only an unexported struct of the
+package has that unnamed struct, and is not assignable to its field.
+<!-- 2026-12-28 (C2), found by golang.org/x/oauth2 v0.38.0's own tests (google/internal/stsexchange), with the published 1.26.12.2 on
+     linux/amd64. The cure reads the access of the package's lifts from its package_info.cs (src/go2cs/productionPublicLifts.go).
+     Guard: TestATestVariablesLiteralIsOfProductionsUnnamedType. The workaround was built and run with 1.26.12.2. -->
