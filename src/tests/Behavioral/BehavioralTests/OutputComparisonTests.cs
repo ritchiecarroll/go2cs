@@ -362,6 +362,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckAtlasNamedRefusals() => CheckTarget("AtlasNamedRefusals");
 
     [TestMethod]
+    public void CheckAtomicFieldInPlace() => CheckTarget("AtomicFieldInPlace");
+
+    [TestMethod]
     public void CheckAtomicFieldThroughPointer() => CheckTarget("AtomicFieldThroughPointer");
 
     [TestMethod]

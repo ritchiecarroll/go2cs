@@ -454,7 +454,7 @@ public static partial class http_package
     internal partial struct eofReader {}
     internal partial struct errorReader {}
     internal partial struct exactSig {}
-    [GoBoxViews] internal partial struct expectContinueReader {}
+    internal partial struct expectContinueReader {}
     internal partial struct extraHeader {}
     internal partial struct fakeLocker {}
     internal partial struct fileHandler {}
@@ -587,7 +587,7 @@ public static partial class http_package
     [GoBoxViews] internal partial struct persistConn {}
     internal partial struct persistConnWriter {}
     internal partial struct populateResponse {}
-    [GoBoxViews] internal partial struct readTrackingBody {}
+    internal partial struct readTrackingBody {}
     internal partial struct readWriteCloserBody {}
     internal partial struct redirectHandler {}
     internal partial struct relationship {}

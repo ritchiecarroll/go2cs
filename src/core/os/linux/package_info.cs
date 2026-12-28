@@ -176,7 +176,7 @@ public static partial class os_package
     internal partial struct newFileKind {}
     internal partial struct noReadFrom {}
     internal partial struct noWriteTo {}
-    [GoBoxViews] internal partial struct processHandle {}
+    internal partial struct processHandle {}
     internal partial struct rawConn {}
     internal partial struct readdirMode {}
     internal partial struct root {}

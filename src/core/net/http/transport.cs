@@ -394,7 +394,7 @@ internal static void onceSetNextProtoDefaults⁔(/*this*/ ж<Transport> Ꮡt) {
     // get at its http2.Transport value (via the "https"
     // altproto map) so we can call CloseIdleConnections on it if
     // requested. (Issue 22891)
-    var (altProto, _) = Ꮡt.ᏑaltProto.Load()._<map<@string, RoundTripper>>(ᐧ);
+    var (altProto, _) = Ꮡt.altProto.Load()._<map<@string, RoundTripper>>(ᐧ);
     var rv = reflect.ValueOf(altProto[httpsˢ]); if (rv.IsValid() && rv.Type().Kind() == reflect.Struct && rv.Type().NumField() == 1) {
         var v = rv.Field(0); if (v.CanInterface()) {
             var (h2i, ok) = v.Interface()._<h2Transport>(ᐧ); if (ok) {
@@ -563,7 +563,7 @@ internal static RoundTripper alternateRoundTripper⁔(/*this*/ ж<Transport> Ꮡ
     if (!t.useRegisteredProtocol(Ꮡreq)) {
         return default;
     }
-    var (altProto, _) = Ꮡt.ᏑaltProto.Load()._<map<@string, RoundTripper>>(ᐧ);
+    var (altProto, _) = Ꮡt.altProto.Load()._<map<@string, RoundTripper>>(ᐧ);
     return altProto[req.URL.Scheme];
 }
 
@@ -743,7 +743,7 @@ internal static partial (ж<Response>, error err) roundTrip⁔(/*this*/ ж<Trans
                 }
             }
             {
-                var (b, ok) = req.Body._<ж<readTrackingBody>>(ᐧ); if (ok && !b.ᏑdidClose.Load()) {
+                var (b, ok) = req.Body._<ж<readTrackingBody>>(ᐧ); if (ok && !b.didClose.Load()) {
                     // Issue 49621: Close the request body if pconn.roundTrip
                     // didn't do so already. This can happen if the pconn
                     // write loop exits without reading the write request.
@@ -791,7 +791,7 @@ internal static (nint, error) Read⁔(/*this*/ ref readTrackingBody r, slice<byt
 internal static error Close⁔(/*this*/ ж<readTrackingBody> Ꮡr) {
     ref var r = ref Ꮡr.DerefOrNull();
 
-    if (!Ꮡr.ᏑdidClose.CompareAndSwap(false, true)) {
+    if (!Ꮡr.didClose.CompareAndSwap(false, true)) {
         return default;
     }
     return r.ReadCloser.Close();
@@ -820,10 +820,10 @@ internal static (ж<Request> rewound, error err) rewindBody(ж<Request> Ꮡreq) 
     error err = default;
     ref var req = ref Ꮡreq.DerefOrNull();
 
-    if (req.Body == nil || AreEqual(req.Body, NoBody) || (!req.Body._<ж<readTrackingBody>>().didRead && !req.Body._<ж<readTrackingBody>>().ᏑdidClose.Load())) {
+    if (req.Body == nil || AreEqual(req.Body, NoBody) || (!req.Body._<ж<readTrackingBody>>().didRead && !req.Body._<ж<readTrackingBody>>().didClose.Load())) {
         return (Ꮡreq, default); // nothing to rewind
     }
-    if (!req.Body._<ж<readTrackingBody>>().ᏑdidClose.Load()) {
+    if (!req.Body._<ж<readTrackingBody>>().didClose.Load()) {
         req.closeBody();
     }
     if (req.GetBody == nil) {
@@ -908,7 +908,7 @@ internal static void RegisterProtocol⁔(/*this*/ ж<Transport> Ꮡt, @string sc
 
     t.altMu.Lock();
     /* defer t.altMu.Unlock() */ ᒐd1 = true;
-    var (oldMap, _) = Ꮡt.ᏑaltProto.Load()._<map<@string, RoundTripper>>(ᐧ);
+    var (oldMap, _) = Ꮡt.altProto.Load()._<map<@string, RoundTripper>>(ᐧ);
     var (_, exists) = oldMap[scheme, ꟷ]; if (exists) {
         throw panic("protocol " + scheme + " already registered");
     }
@@ -917,7 +917,7 @@ internal static void RegisterProtocol⁔(/*this*/ ж<Transport> Ꮡt, @string sc
         newMap = new map<@string, RoundTripper>();
     }
     newMap[scheme] = rt;
-    Ꮡt.ᏑaltProto.Store(newMap);
+    Ꮡt.altProto.Store(newMap);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { if (ᒐd1) Ꮡt.DerefOrNull().altMu.Unlock(); ᒐ.Run(); } }
 
 // CloseIdleConnections closes any connections which were previously
@@ -2098,7 +2098,7 @@ internal static partial (ж<persistConn> pconn, error err) dialConn⁔(/*this*/ 
         var unencryptedHTTP2 = pconn.tlsState == nil && t.Protocols != nil && t.Protocols.UnencryptedHTTP2() && !t.Protocols.HTTP1();
 
         if (isClientConn && (unencryptedHTTP2 || (pconn.tlsState != nil && pconn.tlsState.NegotiatedProtocol == "h2"u8))) {
-            var (altProto, _) = Ꮡt.ᏑaltProto.Load()._<map<@string, RoundTripper>>(ᐧ);
+            var (altProto, _) = Ꮡt.altProto.Load()._<map<@string, RoundTripper>>(ᐧ);
             var (h2, ok) = altProto[httpsˢ]._<newClientConner>(ᐧ);
             if (!ok) {
                 (pconn, err) = (default, errors.New(httpHttp2Implementationˢ)); goto ᒐdone;

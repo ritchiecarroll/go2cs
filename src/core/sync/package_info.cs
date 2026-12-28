@@ -81,8 +81,8 @@ using System.Runtime.CompilerServices;
 [assembly: GoPositionMap("sync/cond.go", "cond.cs", "ACxgkgACJAARAoKCgoIAAhTygq7CggAROJI=")]
 [assembly: GoPositionMap("sync/map.go", "map.cs", "ACtesqiSqJKssqqiqqKqoqyyAAIQ0gACHAALAg==")]
 [assembly: GoPositionMap("sync/runtime.go", "runtime.cs", "AAkc5gACFAAIAgABEgAIBqampqaSgoKmgg==")]
-[assembly: GoPositionMap("sync/rwmutex.go", "rwmutex.cs", "ADGGAQASAoKClJSUgoIAAxLSgoKUgoKCgpSUgoKClAAEEsKCgoKUlJSC+IKCgqaUvtKCgqaUlIKUgoKCAAMS8oKClIKClJSCgoKUlIKCgpQABhIACAKCgoK4goKCpoKmgoIAAxgACAKCqqLKgg==")]
-[assembly: GoPositionMap("sync/waitgroup.go", "waitgroup.cs", "AESaAQAPAoKUlIKUgqbYtIKClMiClJSCgriUgpSClILugqaCppSClAABFgAJAqiSgpSCgoKClIKClKaCpqaCypSCgoKUppSCpoKCgoKUgpQABCoAEAKCgoIAChbKlII=", "238-259:1;239-257:1.1", "", "", "", "251:57,252:13")]
+[assembly: GoPositionMap("sync/rwmutex.go", "rwmutex.cs", "ADGGAQAUAoKClJSUgoIAAxLygoKUgoKCgpSUgoKClAAEEuKCgoKUlJSC+KKCgqaUvtKCgqaUlIKUgoKCAAMS8oKClIKClJSCgoKUlIKCgpQABhIACAKCgoK4goKCpoKmgoIAAxgACgKCqqLKgg==")]
+[assembly: GoPositionMap("sync/waitgroup.go", "waitgroup.cs", "AESaAQARAoKUlIKUgqbYtIKClMiClJSCgriUgpSClILugqaCppSClAABFgAJAqiygpSCgoKClIKClKaCpqaCypSCgoKUppSCpoKCgoKUgpQABCoAEAKCgoIAChbKlII=", "238-259:1;239-257:1.1", "", "", "", "255:57,256:13")]
 // </GoSourcePositionMaps>
 
 namespace go;
