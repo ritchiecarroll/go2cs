@@ -327,12 +327,12 @@ public static void TestCheck(ж<T> t) { GoFrame ᒐ = default; try {
     defer([GoFunc("TestCheck.func1")] () => {
         var r = recover(); if (r != nil) {
             if (matchError(r, CERR_DONE)) {
-                t.Value.Logf("Saw expected panic '%v'", r);
+                t.Logf("Saw expected panic '%v'", r);
             } else {
-                t.Value.Errorf("Saw wrong panic '%v'", r);
+                t.Errorf("Saw wrong panic '%v'", r);
             }
         } else {
-            t.Value.Error(wantedToSeeAFailureˢ);
+            t.Error(wantedToSeeAFailureˢ);
         }
     }, ref ᒐ);
     // for _, x := range Check2(BadOfSliceIndex([]int{…}))
@@ -444,12 +444,12 @@ public static void TestTrickyIterAll(ж<T> Ꮡt) { GoFrame ᒐ = default; try {
     defer([GoFunc("TestTrickyIterAll.func1")] () => {
         var r = recover(); if (r != nil) {
             if (matchError(r, RERR_EXHAUSTED)) {
-                Ꮡt.Value.Logf("Saw expected panic '%v'", r);
+                Ꮡt.Logf("Saw expected panic '%v'", r);
             } else {
-                Ꮡt.Value.Errorf("Saw wrong panic '%v'", r);
+                Ꮡt.Errorf("Saw wrong panic '%v'", r);
             }
         } else {
-            Ꮡt.Value.Error(wantedToSeeAFailureˢ);
+            Ꮡt.Error(wantedToSeeAFailureˢ);
         }
     }, ref ᒐ);
 
@@ -479,12 +479,12 @@ public static void TestTrickyIterOne(ж<T> Ꮡt) { GoFrame ᒐ = default; try {
     defer([GoFunc("TestTrickyIterOne.func1")] () => {
         var r = recover(); if (r != nil) {
             if (matchError(r, RERR_EXHAUSTED)) {
-                Ꮡt.Value.Logf("Saw expected panic '%v'", r);
+                Ꮡt.Logf("Saw expected panic '%v'", r);
             } else {
-                Ꮡt.Value.Errorf("Saw wrong panic '%v'", r);
+                Ꮡt.Errorf("Saw wrong panic '%v'", r);
             }
         } else {
-            Ꮡt.Value.Error(wantedToSeeAFailureˢ);
+            Ꮡt.Error(wantedToSeeAFailureˢ);
         }
     }, ref ᒐ);
 
@@ -514,12 +514,12 @@ public static void TestTrickyIterZero(ж<T> Ꮡt) { GoFrame ᒐ = default; try {
     defer([GoFunc("TestTrickyIterZero.func1")] () => {
         var r = recover(); if (r != nil) {
             if (matchError(r, RERR_EXHAUSTED)) {
-                Ꮡt.Value.Logf("Saw expected panic '%v'", r);
+                Ꮡt.Logf("Saw expected panic '%v'", r);
             } else {
-                Ꮡt.Value.Errorf("Saw wrong panic '%v'", r);
+                Ꮡt.Errorf("Saw wrong panic '%v'", r);
             }
         } else {
-            Ꮡt.Value.Error(wantedToSeeAFailureˢ);
+            Ꮡt.Error(wantedToSeeAFailureˢ);
         }
     }, ref ᒐ);
 
@@ -549,12 +549,12 @@ public static void TestTrickyIterZeroCheck(ж<T> Ꮡt) { GoFrame ᒐ = default; 
     defer([GoFunc("TestTrickyIterZeroCheck.func1")] () => {
         var r = recover(); if (r != nil) {
             if (matchError(r, CERR_EXHAUSTED)) {
-                Ꮡt.Value.Logf("Saw expected panic '%v'", r);
+                Ꮡt.Logf("Saw expected panic '%v'", r);
             } else {
-                Ꮡt.Value.Errorf("Saw wrong panic '%v'", r);
+                Ꮡt.Errorf("Saw wrong panic '%v'", r);
             }
         } else {
-            Ꮡt.Value.Error(wantedToSeeAFailureˢ);
+            Ꮡt.Error(wantedToSeeAFailureˢ);
         }
     }, ref ᒐ);
 
@@ -571,7 +571,7 @@ public static void TestTrickyIterEcho(ж<T> Ꮡt) { GoFrame ᒐ = default; try {
     var rangeᴛ1 = new golib.RangeFuncState();
     seqᴛ1([GoFunc("TestTrickyIterEcho-range1")] (nint _, nint x) => {
         rangeᴛ1.Enter();
-        Ꮡt.Value.Logf("first loop i=%d", i);
+        Ꮡt.Logf("first loop i=%d", i);
         i += x;
         if (i >= 10) {
             return rangeᴛ1.Break();
@@ -589,12 +589,12 @@ public static void TestTrickyIterEcho(ж<T> Ꮡt) { GoFrame ᒐ = default; try {
     defer([GoFunc("TestTrickyIterEcho.func1")] () => {
         var r = recover(); if (r != nil) {
             if (matchError(r, RERR_EXHAUSTED)) {
-                Ꮡt.Value.Logf("Saw expected panic '%v'", r);
+                Ꮡt.Logf("Saw expected panic '%v'", r);
             } else {
-                Ꮡt.Value.Errorf("Saw wrong panic '%v'", r);
+                Ꮡt.Errorf("Saw wrong panic '%v'", r);
             }
         } else {
-            Ꮡt.Value.Error(wantedToSeeAFailureˢ);
+            Ꮡt.Error(wantedToSeeAFailureˢ);
         }
     }, ref ᒐ);
 
@@ -604,7 +604,7 @@ public static void TestTrickyIterEcho(ж<T> Ꮡt) { GoFrame ᒐ = default; try {
     var rangeᴛ2 = new golib.RangeFuncState();
     seqᴛ2([GoFunc("TestTrickyIterEcho-range2")] (nint _, nint x) => {
         rangeᴛ2.Enter();
-        Ꮡt.Value.Logf("second loop i=%d", i);
+        Ꮡt.Logf("second loop i=%d", i);
         if (x >= 5) {
             return rangeᴛ2.Break();
         }
@@ -622,12 +622,12 @@ public static void TestTrickyIterEcho2(ж<T> Ꮡt) { GoFrame ᒐ = default; try 
     defer([GoFunc("TestTrickyIterEcho2.func1")] () => {
         var r = recover(); if (r != nil) {
             if (matchError(r, RERR_EXHAUSTED)) {
-                Ꮡt.Value.Logf("Saw expected panic '%v'", r);
+                Ꮡt.Logf("Saw expected panic '%v'", r);
             } else {
-                Ꮡt.Value.Errorf("Saw wrong panic '%v'", r);
+                Ꮡt.Errorf("Saw wrong panic '%v'", r);
             }
         } else {
-            Ꮡt.Value.Error(wantedToSeeAFailureˢ);
+            Ꮡt.Error(wantedToSeeAFailureˢ);
         }
     }, ref ᒐ);
 
@@ -638,7 +638,7 @@ public static void TestTrickyIterEcho2(ж<T> Ꮡt) { GoFrame ᒐ = default; try 
         var rangeᴛ1 = new golib.RangeFuncState();
         seqᴛ1([GoFunc("TestTrickyIterEcho2-range1")] (nint _, nint x) => {
             rangeᴛ1.Enter();
-            Ꮡt.Value.Logf("k,x,i=%d,%d,%d", k, x, i);
+            Ꮡt.Logf("k,x,i=%d,%d,%d", k, x, i);
             i += x;
             if (i >= 10) {
                 return rangeᴛ1.Break();
@@ -845,15 +845,15 @@ public static void TestBreak1BadA(ж<T> t) { GoFrame ᒐ = default; try {
     defer([GoFunc("TestBreak1BadA.func1")] () => {
         var r = recover(); if (r != nil) {
             if (matchError(r, RERR_DONE)) {
-                t.Value.Logf("Saw expected panic '%v'", r);
+                t.Logf("Saw expected panic '%v'", r);
             } else {
-                t.Value.Errorf("Saw wrong panic '%v'", r);
+                t.Errorf("Saw wrong panic '%v'", r);
             }
             if (!slices.Equal<slice<nint>, nint>(expectʗ1, Ꮡresult.ValueSlot)) {
-                t.Value.Errorf("Expected %v, got %v", expectʗ1, Ꮡresult.ValueSlot);
+                t.Errorf("Expected %v, got %v", expectʗ1, Ꮡresult.ValueSlot);
             }
         } else {
-            t.Value.Error(wantedToSeeAFailureˢ);
+            t.Error(wantedToSeeAFailureˢ);
         }
     }, ref ᒐ);
 
@@ -891,15 +891,15 @@ public static void TestBreak1BadB(ж<T> t) { GoFrame ᒐ = default; try {
     defer([GoFunc("TestBreak1BadB.func1")] () => {
         var r = recover(); if (r != nil) {
             if (matchError(r, RERR_DONE)) {
-                t.Value.Logf("Saw expected panic '%v'", r);
+                t.Logf("Saw expected panic '%v'", r);
             } else {
-                t.Value.Errorf("Saw wrong panic '%v'", r);
+                t.Errorf("Saw wrong panic '%v'", r);
             }
             if (!slices.Equal<slice<nint>, nint>(expectʗ1, Ꮡresult.ValueSlot)) {
-                t.Value.Errorf("Expected %v, got %v", expectʗ1, Ꮡresult.ValueSlot);
+                t.Errorf("Expected %v, got %v", expectʗ1, Ꮡresult.ValueSlot);
             }
         } else {
-            t.Value.Error(wantedToSeeAFailureˢ);
+            t.Error(wantedToSeeAFailureˢ);
         }
     }, ref ᒐ);
 
@@ -1007,15 +1007,15 @@ public static void TestMultiCont1(ж<T> Ꮡt) { GoFrame ᒐ = default; try {
     defer([GoFunc("TestMultiCont1.func1")] () => {
         var r = recover(); if (r != nil) {
             if (matchError(r, RERR_DONE)) {
-                Ꮡt.Value.Logf("Saw expected panic '%v'", r);
+                Ꮡt.Logf("Saw expected panic '%v'", r);
             } else {
-                Ꮡt.Value.Errorf("Saw wrong panic '%v'", r);
+                Ꮡt.Errorf("Saw wrong panic '%v'", r);
             }
             if (!slices.Equal<slice<nint>, nint>(expectʗ1, Ꮡresult.ValueSlot)) {
-                Ꮡt.Value.Errorf("Expected %v, got %v", expectʗ1, Ꮡresult.ValueSlot);
+                Ꮡt.Errorf("Expected %v, got %v", expectʗ1, Ꮡresult.ValueSlot);
             }
         } else {
-            Ꮡt.Value.Errorf("Wanted to see a failure, result was %v", Ꮡresult.ValueSlot);
+            Ꮡt.Errorf("Wanted to see a failure, result was %v", Ꮡresult.ValueSlot);
         }
     }, ref ᒐ);
 
@@ -1091,15 +1091,15 @@ public static void TestMultiCont2(ж<T> Ꮡt) { GoFrame ᒐ = default; try {
     defer([GoFunc("TestMultiCont2.func1")] () => {
         var r = recover(); if (r != nil) {
             if (matchError(r, RERR_DONE)) {
-                Ꮡt.Value.Logf("Saw expected panic '%v'", r);
+                Ꮡt.Logf("Saw expected panic '%v'", r);
             } else {
-                Ꮡt.Value.Errorf("Saw wrong panic '%v'", r);
+                Ꮡt.Errorf("Saw wrong panic '%v'", r);
             }
             if (!slices.Equal<slice<nint>, nint>(expectʗ1, Ꮡresult.ValueSlot)) {
-                Ꮡt.Value.Errorf("Expected %v, got %v", expectʗ1, Ꮡresult.ValueSlot);
+                Ꮡt.Errorf("Expected %v, got %v", expectʗ1, Ꮡresult.ValueSlot);
             }
         } else {
-            Ꮡt.Value.Errorf("Wanted to see a failure, result was %v", Ꮡresult.ValueSlot);
+            Ꮡt.Errorf("Wanted to see a failure, result was %v", Ꮡresult.ValueSlot);
         }
     }, ref ᒐ);
 
@@ -1175,15 +1175,15 @@ public static void TestMultiCont3(ж<T> Ꮡt) { GoFrame ᒐ = default; try {
     defer([GoFunc("TestMultiCont3.func1")] () => {
         var r = recover(); if (r != nil) {
             if (matchError(r, RERR_DONE)) {
-                Ꮡt.Value.Logf("Saw expected panic '%v'", r);
+                Ꮡt.Logf("Saw expected panic '%v'", r);
             } else {
-                Ꮡt.Value.Errorf("Saw wrong panic '%v'", r);
+                Ꮡt.Errorf("Saw wrong panic '%v'", r);
             }
             if (!slices.Equal<slice<nint>, nint>(expectʗ1, Ꮡresult.ValueSlot)) {
-                Ꮡt.Value.Errorf("Expected %v, got %v", expectʗ1, Ꮡresult.ValueSlot);
+                Ꮡt.Errorf("Expected %v, got %v", expectʗ1, Ꮡresult.ValueSlot);
             }
         } else {
-            Ꮡt.Value.Errorf("Wanted to see a failure, result was %v", Ꮡresult.ValueSlot);
+            Ꮡt.Errorf("Wanted to see a failure, result was %v", Ꮡresult.ValueSlot);
         }
     }, ref ᒐ);
 
@@ -1259,15 +1259,15 @@ public static void TestMultiBreak0(ж<T> Ꮡt) { GoFrame ᒐ = default; try {
     defer([GoFunc("TestMultiBreak0.func1")] () => {
         var r = recover(); if (r != nil) {
             if (matchError(r, RERR_DONE)) {
-                Ꮡt.Value.Logf("Saw expected panic '%v'", r);
+                Ꮡt.Logf("Saw expected panic '%v'", r);
             } else {
-                Ꮡt.Value.Errorf("Saw wrong panic '%v'", r);
+                Ꮡt.Errorf("Saw wrong panic '%v'", r);
             }
             if (!slices.Equal<slice<nint>, nint>(expectʗ1, Ꮡresult.ValueSlot)) {
-                Ꮡt.Value.Errorf("Expected %v, got %v", expectʗ1, Ꮡresult.ValueSlot);
+                Ꮡt.Errorf("Expected %v, got %v", expectʗ1, Ꮡresult.ValueSlot);
             }
         } else {
-            Ꮡt.Value.Errorf("Wanted to see a failure, result was %v", Ꮡresult.ValueSlot);
+            Ꮡt.Errorf("Wanted to see a failure, result was %v", Ꮡresult.ValueSlot);
         }
     }, ref ᒐ);
 
@@ -1343,15 +1343,15 @@ public static void TestMultiBreak1(ж<T> Ꮡt) { GoFrame ᒐ = default; try {
     defer([GoFunc("TestMultiBreak1.func1")] () => {
         var r = recover(); if (r != nil) {
             if (matchError(r, RERR_DONE)) {
-                Ꮡt.Value.Logf("Saw expected panic '%v'", r);
+                Ꮡt.Logf("Saw expected panic '%v'", r);
             } else {
-                Ꮡt.Value.Errorf("Saw wrong panic '%v'", r);
+                Ꮡt.Errorf("Saw wrong panic '%v'", r);
             }
             if (!slices.Equal<slice<nint>, nint>(expectʗ1, Ꮡresult.ValueSlot)) {
-                Ꮡt.Value.Errorf("Expected %v, got %v", expectʗ1, Ꮡresult.ValueSlot);
+                Ꮡt.Errorf("Expected %v, got %v", expectʗ1, Ꮡresult.ValueSlot);
             }
         } else {
-            Ꮡt.Value.Errorf("Wanted to see a failure, result was %v", Ꮡresult.ValueSlot);
+            Ꮡt.Errorf("Wanted to see a failure, result was %v", Ꮡresult.ValueSlot);
         }
     }, ref ᒐ);
 
@@ -1427,15 +1427,15 @@ public static void TestMultiBreak2(ж<T> Ꮡt) { GoFrame ᒐ = default; try {
     defer([GoFunc("TestMultiBreak2.func1")] () => {
         var r = recover(); if (r != nil) {
             if (matchError(r, RERR_DONE)) {
-                Ꮡt.Value.Logf("Saw expected panic '%v'", r);
+                Ꮡt.Logf("Saw expected panic '%v'", r);
             } else {
-                Ꮡt.Value.Errorf("Saw wrong panic '%v'", r);
+                Ꮡt.Errorf("Saw wrong panic '%v'", r);
             }
             if (!slices.Equal<slice<nint>, nint>(expectʗ1, Ꮡresult.ValueSlot)) {
-                Ꮡt.Value.Errorf("Expected %v, got %v", expectʗ1, Ꮡresult.ValueSlot);
+                Ꮡt.Errorf("Expected %v, got %v", expectʗ1, Ꮡresult.ValueSlot);
             }
         } else {
-            Ꮡt.Value.Errorf("Wanted to see a failure, result was %v", Ꮡresult.ValueSlot);
+            Ꮡt.Errorf("Wanted to see a failure, result was %v", Ꮡresult.ValueSlot);
         }
     }, ref ᒐ);
 
@@ -1511,15 +1511,15 @@ public static void TestMultiBreak3(ж<T> Ꮡt) { GoFrame ᒐ = default; try {
     defer([GoFunc("TestMultiBreak3.func1")] () => {
         var r = recover(); if (r != nil) {
             if (matchError(r, RERR_DONE)) {
-                Ꮡt.Value.Logf("Saw expected panic '%v'", r);
+                Ꮡt.Logf("Saw expected panic '%v'", r);
             } else {
-                Ꮡt.Value.Errorf("Saw wrong panic '%v'", r);
+                Ꮡt.Errorf("Saw wrong panic '%v'", r);
             }
             if (!slices.Equal<slice<nint>, nint>(expectʗ1, Ꮡresult.ValueSlot)) {
-                Ꮡt.Value.Errorf("Expected %v, got %v", expectʗ1, Ꮡresult.ValueSlot);
+                Ꮡt.Errorf("Expected %v, got %v", expectʗ1, Ꮡresult.ValueSlot);
             }
         } else {
-            Ꮡt.Value.Errorf("Wanted to see a failure, result was %v", Ꮡresult.ValueSlot);
+            Ꮡt.Errorf("Wanted to see a failure, result was %v", Ꮡresult.ValueSlot);
         }
     }, ref ᒐ);
 
@@ -1593,15 +1593,15 @@ public static void TestPanickyIterator1(ж<T> t) { GoFrame ᒐ = default; try {
     defer([GoFunc("TestPanickyIterator1.func1")] () => {
         var r = recover(); if (r != nil) {
             if (matchError(r, "Panicky iterator panicking")) {
-                t.Value.Logf("Saw expected panic '%v'", r);
+                t.Logf("Saw expected panic '%v'", r);
             } else {
-                t.Value.Errorf("Saw wrong panic '%v'", r);
+                t.Errorf("Saw wrong panic '%v'", r);
             }
             if (!slices.Equal<slice<nint>, nint>(expectʗ1, Ꮡresult.ValueSlot)) {
-                t.Value.Errorf("Expected %v, got %v", expectʗ1, Ꮡresult.ValueSlot);
+                t.Errorf("Expected %v, got %v", expectʗ1, Ꮡresult.ValueSlot);
             }
         } else {
-            t.Value.Errorf("Wanted to see a failure, result was %v", Ꮡresult.ValueSlot);
+            t.Errorf("Wanted to see a failure, result was %v", Ꮡresult.ValueSlot);
         }
     }, ref ᒐ);
     // for _, z := range PanickyOfSliceIndex([]int{…})
@@ -1625,15 +1625,15 @@ public static void TestPanickyIterator1Check(ж<T> t) { GoFrame ᒐ = default; t
     defer([GoFunc("TestPanickyIterator1Check.func1")] () => {
         var r = recover(); if (r != nil) {
             if (matchError(r, "Panicky iterator panicking")) {
-                t.Value.Logf("Saw expected panic '%v'", r);
+                t.Logf("Saw expected panic '%v'", r);
             } else {
-                t.Value.Errorf("Saw wrong panic '%v'", r);
+                t.Errorf("Saw wrong panic '%v'", r);
             }
             if (!slices.Equal<slice<nint>, nint>(expectʗ1, Ꮡresult.ValueSlot)) {
-                t.Value.Errorf("Expected %v, got %v", expectʗ1, Ꮡresult.ValueSlot);
+                t.Errorf("Expected %v, got %v", expectʗ1, Ꮡresult.ValueSlot);
             }
         } else {
-            t.Value.Errorf("Wanted to see a failure, result was %v", Ꮡresult.ValueSlot);
+            t.Errorf("Wanted to see a failure, result was %v", Ꮡresult.ValueSlot);
         }
     }, ref ᒐ);
     // for _, z := range Check2(PanickyOfSliceIndex([]int{…}))
@@ -1657,15 +1657,15 @@ public static void TestPanickyIterator2(ж<T> t) { GoFrame ᒐ = default; try {
     defer([GoFunc("TestPanickyIterator2.func1")] () => {
         var r = recover(); if (r != nil) {
             if (matchError(r, RERR_MISSING)) {
-                t.Value.Logf("Saw expected panic '%v'", r);
+                t.Logf("Saw expected panic '%v'", r);
             } else {
-                t.Value.Errorf("Saw wrong panic '%v'", r);
+                t.Errorf("Saw wrong panic '%v'", r);
             }
             if (!slices.Equal<slice<nint>, nint>(expectʗ1, Ꮡresult.ValueSlot)) {
-                t.Value.Errorf("Expected %v, got %v", expectʗ1, Ꮡresult.ValueSlot);
+                t.Errorf("Expected %v, got %v", expectʗ1, Ꮡresult.ValueSlot);
             }
         } else {
-            t.Value.Errorf("Wanted to see a failure, result was %v", Ꮡresult.ValueSlot);
+            t.Errorf("Wanted to see a failure, result was %v", Ꮡresult.ValueSlot);
         }
     }, ref ᒐ);
     // for _, x := range OfSliceIndex([]int{…})
@@ -1714,15 +1714,15 @@ public static void TestPanickyIterator2Check(ж<T> t) { GoFrame ᒐ = default; t
     defer([GoFunc("TestPanickyIterator2Check.func1")] () => {
         var r = recover(); if (r != nil) {
             if (matchError(r, CERR_MISSING)) {
-                t.Value.Logf("Saw expected panic '%v'", r);
+                t.Logf("Saw expected panic '%v'", r);
             } else {
-                t.Value.Errorf("Saw wrong panic '%v'", r);
+                t.Errorf("Saw wrong panic '%v'", r);
             }
             if (!slices.Equal<slice<nint>, nint>(expectʗ1, Ꮡresult.ValueSlot)) {
-                t.Value.Errorf("Expected %v, got %v", expectʗ1, Ꮡresult.ValueSlot);
+                t.Errorf("Expected %v, got %v", expectʗ1, Ꮡresult.ValueSlot);
             }
         } else {
-            t.Value.Errorf("Wanted to see a panic, result was %v", Ꮡresult.ValueSlot);
+            t.Errorf("Wanted to see a panic, result was %v", Ꮡresult.ValueSlot);
         }
     }, ref ᒐ);
     // for _, x := range Check2(OfSliceIndex([]int{…}))
@@ -1771,15 +1771,15 @@ public static void TestPanickyIterator3(ж<T> t) { GoFrame ᒐ = default; try {
     defer([GoFunc("TestPanickyIterator3.func1")] () => {
         var r = recover(); if (r != nil) {
             if (matchError(r, RERR_MISSING)) {
-                t.Value.Logf("Saw expected panic '%v'", r);
+                t.Logf("Saw expected panic '%v'", r);
             } else {
-                t.Value.Errorf("Saw wrong panic '%v'", r);
+                t.Errorf("Saw wrong panic '%v'", r);
             }
             if (!slices.Equal<slice<nint>, nint>(expectʗ1, Ꮡresult.ValueSlot)) {
-                t.Value.Errorf("Expected %v, got %v", expectʗ1, Ꮡresult.ValueSlot);
+                t.Errorf("Expected %v, got %v", expectʗ1, Ꮡresult.ValueSlot);
             }
         } else {
-            t.Value.Errorf("Wanted to see a panic, result was %v", Ꮡresult.ValueSlot);
+            t.Errorf("Wanted to see a panic, result was %v", Ꮡresult.ValueSlot);
         }
     }, ref ᒐ);
     // for _, x := range OfSliceIndex([]int{…})
@@ -1827,15 +1827,15 @@ public static void TestPanickyIterator3Check(ж<T> t) { GoFrame ᒐ = default; t
     defer([GoFunc("TestPanickyIterator3Check.func1")] () => {
         var r = recover(); if (r != nil) {
             if (matchError(r, CERR_MISSING)) {
-                t.Value.Logf("Saw expected panic '%v'", r);
+                t.Logf("Saw expected panic '%v'", r);
             } else {
-                t.Value.Errorf("Saw wrong panic '%v'", r);
+                t.Errorf("Saw wrong panic '%v'", r);
             }
             if (!slices.Equal<slice<nint>, nint>(expectʗ1, Ꮡresult.ValueSlot)) {
-                t.Value.Errorf("Expected %v, got %v", expectʗ1, Ꮡresult.ValueSlot);
+                t.Errorf("Expected %v, got %v", expectʗ1, Ꮡresult.ValueSlot);
             }
         } else {
-            t.Value.Errorf("Wanted to see a panic, result was %v", Ꮡresult.ValueSlot);
+            t.Errorf("Wanted to see a panic, result was %v", Ꮡresult.ValueSlot);
         }
     }, ref ᒐ);
     // for _, x := range Check2(OfSliceIndex([]int{…}))
@@ -1884,15 +1884,15 @@ public static void TestPanickyIterator4(ж<T> t) { GoFrame ᒐ = default; try {
     defer([GoFunc("TestPanickyIterator4.func1")] () => {
         var r = recover(); if (r != nil) {
             if (matchError(r, RERR_MISSING)) {
-                t.Value.Logf("Saw expected panic '%v'", r);
+                t.Logf("Saw expected panic '%v'", r);
             } else {
-                t.Value.Errorf("Saw wrong panic '%v'", r);
+                t.Errorf("Saw wrong panic '%v'", r);
             }
             if (!slices.Equal<slice<nint>, nint>(expectʗ1, Ꮡresult.ValueSlot)) {
-                t.Value.Errorf("Expected %v, got %v", expectʗ1, Ꮡresult.ValueSlot);
+                t.Errorf("Expected %v, got %v", expectʗ1, Ꮡresult.ValueSlot);
             }
         } else {
-            t.Value.Errorf("Wanted to see a panic, result was %v", Ꮡresult.ValueSlot);
+            t.Errorf("Wanted to see a panic, result was %v", Ꮡresult.ValueSlot);
         }
     }, ref ᒐ);
     // for _, x := range SwallowPanicOfSliceIndex([]int{…})
@@ -1915,15 +1915,15 @@ public static void TestPanickyIterator4Check(ж<T> t) { GoFrame ᒐ = default; t
     defer([GoFunc("TestPanickyIterator4Check.func1")] () => {
         var r = recover(); if (r != nil) {
             if (matchError(r, CERR_MISSING)) {
-                t.Value.Logf("Saw expected panic '%v'", r);
+                t.Logf("Saw expected panic '%v'", r);
             } else {
-                t.Value.Errorf("Saw wrong panic '%v'", r);
+                t.Errorf("Saw wrong panic '%v'", r);
             }
             if (!slices.Equal<slice<nint>, nint>(expectʗ1, Ꮡresult.ValueSlot)) {
-                t.Value.Errorf("Expected %v, got %v", expectʗ1, Ꮡresult.ValueSlot);
+                t.Errorf("Expected %v, got %v", expectʗ1, Ꮡresult.ValueSlot);
             }
         } else {
-            t.Value.Errorf("Wanted to see a panic, result was %v", Ꮡresult.ValueSlot);
+            t.Errorf("Wanted to see a panic, result was %v", Ꮡresult.ValueSlot);
         }
     }, ref ᒐ);
     // for _, x := range Check2(SwallowPanicOfSliceIndex([]int{…}))
@@ -2081,10 +2081,10 @@ public static void TestVeryBad1(ж<T> t) { GoFrame ᒐ = default; try {
         var r = recover(); if (r != nil) {
             expectPanic(t, r, RERR_MISSING);
             if (!slices.Equal<slice<nint>, nint>(expectʗ1, Ꮡresult.ValueSlot)) {
-                t.Value.Errorf("(Inner) Expected %v, got %v", expectʗ1, Ꮡresult.ValueSlot);
+                t.Errorf("(Inner) Expected %v, got %v", expectʗ1, Ꮡresult.ValueSlot);
             }
         } else {
-            t.Value.Error(wantedToSeeAFailureˢ);
+            t.Error(wantedToSeeAFailureˢ);
         }
     }, ref ᒐ);
 
@@ -2120,10 +2120,10 @@ public static void TestVeryBad2(ж<T> t) { GoFrame ᒐ = default; try {
         var r = recover(); if (r != nil) {
             expectPanic(t, r, RERR_MISSING);
             if (!slices.Equal<slice<nint>, nint>(expectʗ1, Ꮡresult.ValueSlot)) {
-                t.Value.Errorf("(Inner) Expected %v, got %v", expectʗ1, Ꮡresult.ValueSlot);
+                t.Errorf("(Inner) Expected %v, got %v", expectʗ1, Ꮡresult.ValueSlot);
             }
         } else {
-            t.Value.Error(wantedToSeeAFailureˢ);
+            t.Error(wantedToSeeAFailureˢ);
         }
     }, ref ᒐ);
 
@@ -2139,7 +2139,7 @@ public static void TestVeryBadCheck(ж<T> t) { GoFrame ᒐ = default; try {
             expectPanic(t, r, CERR_MISSING);
         }
         if (!slices.Equal<slice<nint>, nint>(expectʗ1, Ꮡresult.ValueSlot)) {
-            t.Value.Errorf("Expected %v, got %v", expectʗ1, Ꮡresult.ValueSlot);
+            t.Errorf("Expected %v, got %v", expectʗ1, Ꮡresult.ValueSlot);
         }
     }, ref ᒐ);
 
@@ -2164,15 +2164,15 @@ internal static slice<nint> /*result*/ testBreak1BadDefer(ж<T> t) { slice<nint>
     defer([GoFunc("testBreak1BadDefer.func1")] () => {
         var r = recover(); if (r != nil) {
             if (matchError(r, RERR_DONE)) {
-                t.Value.Logf("Saw expected panic '%v'", r);
+                t.Logf("Saw expected panic '%v'", r);
             } else {
-                t.Value.Errorf("Saw wrong panic '%v'", r);
+                t.Errorf("Saw wrong panic '%v'", r);
             }
             if (!slices.Equal<slice<nint>, nint>(expectʗ1, result)) {
-                t.Value.Errorf("(Inner) Expected %v, got %v", expectʗ1, result);
+                t.Errorf("(Inner) Expected %v, got %v", expectʗ1, result);
             }
         } else {
-            t.Value.Error(wantedToSeeAFailureˢ);
+            t.Error(wantedToSeeAFailureˢ);
         }
     }, ref ᒐ);
 
@@ -2965,12 +2965,12 @@ public static void TestRunBodyAfterPanic(ж<T> t) { GoFrame ᒐ = default; try {
     defer([GoFunc("TestRunBodyAfterPanic.func1")] () => {
         var r = recover(); if (r != nil) {
             if (matchError(r, RERR_PANIC)) {
-                t.Value.Logf("Saw expected panic '%v'", r);
+                t.Logf("Saw expected panic '%v'", r);
             } else {
-                t.Value.Errorf("Saw wrong panic '%v'", r);
+                t.Errorf("Saw wrong panic '%v'", r);
             }
         } else {
-            t.Value.Errorf("Wanted to see a failure, result");
+            t.Errorf("Wanted to see a failure, result");
         }
     }, ref ᒐ);
     // for x := range twice(0, 1)
@@ -2990,12 +2990,12 @@ public static void TestRunBodyAfterPanicCheck(ж<T> t) { GoFrame ᒐ = default; 
     defer([GoFunc("TestRunBodyAfterPanicCheck.func1")] () => {
         var r = recover(); if (r != nil) {
             if (matchError(r, CERR_PANIC)) {
-                t.Value.Logf("Saw expected panic '%v'", r);
+                t.Logf("Saw expected panic '%v'", r);
             } else {
-                t.Value.Errorf("Saw wrong panic '%v'", r);
+                t.Errorf("Saw wrong panic '%v'", r);
             }
         } else {
-            t.Value.Errorf("Wanted to see a failure, result");
+            t.Errorf("Wanted to see a failure, result");
         }
     }, ref ᒐ);
     // for x := range Check(twice(0, 1))
@@ -3028,7 +3028,7 @@ public static void TestTwoLevelReturn(ж<T> Ꮡt) {
             seqᴛ2([GoFunc("TestTwoLevelReturn.func1-range2")] (nint b) => {
                 rangeᴛ2.Enter();
                 nint x = a + b;
-                Ꮡt.Value.Logf("x=%d", x);
+                Ꮡt.Logf("x=%d", x);
                 if (x == 3) {
                     retᴛ1 = x;
                     nextᴛ1 = -1;
@@ -3071,7 +3071,7 @@ public static void TestTwoLevelReturnCheck(ж<T> Ꮡt) {
             seqᴛ2([GoFunc("TestTwoLevelReturnCheck.func1-range2")] (nint b) => {
                 rangeᴛ2.Enter();
                 nint x = a + b;
-                Ꮡt.Value.Logf("a=%d, b=%d, x=%d", a, b, x);
+                Ꮡt.Logf("a=%d, b=%d, x=%d", a, b, x);
                 if (x == 3) {
                     retᴛ1 = x;
                     nextᴛ1 = -1;

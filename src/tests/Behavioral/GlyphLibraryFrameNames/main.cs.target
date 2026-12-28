@@ -28,11 +28,11 @@ internal static void main() {
     fmt.Println("local method:", new local().Name());
 
     var cʗ1 = c;
-    fmt.Println("value method value:", funcName(() => cʗ1.Name()));
+    fmt.Println("value method value:", funcName([GoWrapper("Counter.Name-fm", "GlyphLibraryFrameNames/framelib")] () => cʗ1.Name()));
     fmt.Println("value method expression:", funcName(((Func<framelib.Counter, @string>)(global::go.GlyphLibraryFrameNames.framelibᴛCounter.Name))));
     fmt.Println("pointer method value:", funcName(p.Bump));
     fmt.Println("pointer method expression:", funcName(((Func<ж<framelib.Counter>, @string>)(global::go.GlyphLibraryFrameNames.framelibᴛCounter.Bump))));
-    fmt.Println("local method value:", funcName(() => new local().Name()));
+    fmt.Println("local method value:", funcName([GoWrapper("local.Name-fm")] () => new local().Name()));
 }
 
 } // end main_package

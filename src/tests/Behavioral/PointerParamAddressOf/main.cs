@@ -170,6 +170,9 @@ internal static void main() {
     fmt.Println("hop on a pointer:", hopped, ptr.val);
     hopped = Ꮡval.hop();
     fmt.Println("hop on a value:", hopped, val.val);
+
+    literalUses();
+    literalCalls();
 }
 
 } // end main_package

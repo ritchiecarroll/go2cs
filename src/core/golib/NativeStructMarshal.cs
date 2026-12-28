@@ -129,7 +129,7 @@ namespace go;
         foreach (nuint number in args)
         {
             if (ManagedPointerTokens.IsTaggedToken(number) && ManagedPointerTokens.Resolve(number) is { } box &&
-                PointeeTypeOfValue(WidestAtSameAddress(box)) is { } type &&
+                PointeeTypeOfValue(Crossing(box)) is { } type &&
                 shapeOf(type, nilPointersAsZero: false).PointerField is not null && HasDeepImage(type))
             {
                 return true;
@@ -264,7 +264,7 @@ namespace go;
                 }
 
                 // A MISS (collected box, token arithmetic) keeps the token, and the kernel's EFAULT.
-                if (ManagedPointerTokens.Resolve(number) is not { } box || PointeeTypeOfValue(box) is not { } type)
+                if (ManagedPointerTokens.Resolve(number) is not { } named || FirstElement(named) is not { } box || PointeeTypeOfValue(box) is not { } type)
                     continue;
 
                 Shape shape = shapeOf(type, nilPointersAsZero);
@@ -469,8 +469,9 @@ namespace go;
     internal static nuint? MarshalledSizeOf(Type type, bool nilPointersAsZero = false) =>
         shapeOf(type, nilPointersAsZero) is { Marshallable: true, Size: var size } ? size : null;
 
-    // The widest caller is GoLibcCall.MaxArgs; the linux keystone passes six.
-    private const int MaxArguments = 9;
+    // The widest caller is a darwin system call by number: the number and GoLibcCall.MaxArgs arguments. The linux
+    // keystone passes six.
+    private const int MaxArguments = GoLibcCall.MaxArgs + 1;
 
     // A value type cannot contain itself (CS0523), so nesting depth is bounded by the declared types;
     // the cap only turns a misclassification into "unsupported" rather than a stack overflow.

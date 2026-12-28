@@ -145,8 +145,7 @@ internal static void blankTargets() {
     (n, _) = (6, see());
     fmt.Println("blank", n, seen);
     var xs = slice<nint>([1, 2]);
-    _ = get();
-    xs[0] = 9;
+    (_, xs[0]) = (get(), 9);
     (n, _, xs[1]) = (7, get(), see());
     fmt.Println("blank and element", n, seen, xs);
 }
@@ -479,6 +478,7 @@ internal static void main() {
     ref var one = ref heap<nint>(1, out var Ꮡone);
     throughCore(Ꮡone, [GoFunc("main.func1")] (slice<byte>, slice<byte>) (slice<byte> b) => (b, b), [GoFunc("main.func2")] [return: GoSigDims("func()([3])")] ж<array<byte>> ([GoArrayDims(3)] ж<array<byte>> p) => p);
     arrayCores(array<byte>([(byte)'a', (byte)'b', (byte)'c']), array<byte>([(byte)'g', (byte)'h', (byte)'i']), array<byte>([(byte)'d', (byte)'e', (byte)'f']));
+    blanks();
 }
 
 } // end main_package

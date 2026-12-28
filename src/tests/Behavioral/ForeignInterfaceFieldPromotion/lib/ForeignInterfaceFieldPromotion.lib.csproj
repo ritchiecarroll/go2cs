@@ -88,8 +88,24 @@
     </PropertyGroup>
     <ItemGroup>
       <PublishReadyToRunExclude Include="$(AssemblyName).dll" />
+      <_GoOwnAssembly Include="@(ResolvedFileToPublish)" Condition="'%(Filename)%(Extension)'=='$(AssemblyName).dll'" />
       <PublishReadyToRunExclude Include="%(ResolvedFileToPublish.Filename)%(ResolvedFileToPublish.Extension)"
                                 Condition="'%(ResolvedFileToPublish.ReferenceSourceTarget)'=='ProjectReference' AND '%(ResolvedFileToPublish.Extension)'=='.dll' AND !$([System.String]::Copy('%(ResolvedFileToPublish.MSBuildSourceProjectFile)').ToLowerInvariant().StartsWith('$(_GoCoreRoot)'))" />
+    </ItemGroup>
+    <!-- The .NET 10 SDK does not read that list for a composite image: take the assemblies out of the compilation themselves. -->
+    <PropertyGroup>
+      <_GoReadyToRunExclude>;@(PublishReadyToRunExclude);</_GoReadyToRunExclude>
+    </PropertyGroup>
+    <ItemGroup Condition="'$(PublishReadyToRunComposite)'=='true'">
+      <ResolvedFileToPublish Condition="$(_GoReadyToRunExclude.Contains(';%(Filename)%(Extension);'))" PostprocessAssembly="false" />
+    </ItemGroup>
+  </Target>
+
+  <!-- For a composite image some SDKs (11.0) take the main assembly out of the publish, in the image or not: put it back. -->
+  <Target Name="GoKeepOwnAssemblyInPublish" AfterTargets="CreateReadyToRunImages">
+    <ItemGroup>
+      <_GoOwnAssembly Remove="@(ResolvedFileToPublish)" MatchOnMetadata="RelativePath" />
+      <ResolvedFileToPublish Include="@(_GoOwnAssembly)" />
     </ItemGroup>
   </Target>
 
@@ -186,6 +202,7 @@
   <ItemGroup>
     <ProjectReference Include="$(go2csPath)core/golib/golib.csproj" />
 
+    <ProjectReference Include="$(go2csPath)core/strconv/strconv.csproj" />
   </ItemGroup>
 
 </Project>

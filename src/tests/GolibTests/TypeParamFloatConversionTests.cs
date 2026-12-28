@@ -168,6 +168,28 @@ public class TypeParamFloatConversionTests
         }
     }
 
+    // trunc<T>(f), what `int64(f)` converts to, leaves the conversion to the processor. It must give what the written-out
+    // table gives for this architecture, on every row.
+    [TestMethod]
+    public void TruncTakesTheHostArchitecturesAnswer()
+    {
+        bool arm64 = RuntimeInformation.ProcessArchitecture == Architecture.Arm64;
+
+        foreach (double f in s_gcAmd64FloatToInteger.Select(row => row.f))
+        {
+            decimal[] want = Answers(f, arm64);
+            decimal[] got =
+            [
+                (long)builtin.trunc<nint>(f), builtin.trunc<sbyte>(f), builtin.trunc<short>(f), builtin.trunc<int>(f),
+                builtin.trunc<long>(f), (ulong)builtin.trunc<nuint>(f), builtin.trunc<byte>(f), builtin.trunc<ushort>(f),
+                builtin.trunc<uint>(f), builtin.trunc<ulong>(f), (ulong)builtin.trunc<uintptr>(f).Value
+            ];
+
+            for (int i = 0; i < want.Length; i++)
+                Assert.AreEqual(want[i], got[i], $"{s_goKinds[i]}, f = {f:R}, host {RuntimeInformation.ProcessArchitecture}");
+        }
+    }
+
     // The corpus's existing ConvertToType calls pass integers (literals, nint lengths, ulong), and C#'s better-conversion
     // rule keeps each on its integer overload: long and ulong both convert implicitly to double, not the reverse. A
     // value past 2^53 shows which overload bound, because through double it would round and come back as MinValue.

@@ -52,7 +52,8 @@ internal static (bool, nint) use<T>(ж<gdefined<T>> Ꮡg, T t) { GoFrame ᒐ = d
 
     getter i = new gdefinedжgetter<T>(Ꮡg);
     i.Add(10);
-    var f = (nint p1) => Ꮡg.Add(p1);
+    var recvʗ1 = Ꮡg.of(gdefined<T>.Ꮡcounter);
+    var f = (nint p1) => recvʗ1.Add(p1);
     f(100);
     defer(Ꮡg.Add, (nint)1000, ref ᒐ);
     return g.Tagged(t);
@@ -178,7 +179,7 @@ internal static void definedTypes() {
     var add = Ꮡg.Add;
     
     var gʗ1 = g;
-    var get = () => gʗ1.Get();
+    var get = [GoWrapper("counter.Get-fm")] () => gʗ1.Get();
     add(1);
     Ꮡg.of(gdefined<@string>.Ꮡcounter).Add(1);
     fmt.Println(add(1), get(), g.Get(), ((gbase<@string>)g).Get(), ((Func<gdefined<@string>, nint>)(main_package.Get))(g), ((Func<ж<gdefined<@string>>, nint, nint>)(main_package.Add))(Ꮡg, 5));

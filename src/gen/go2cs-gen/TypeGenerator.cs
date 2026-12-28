@@ -171,7 +171,7 @@ public class TypeGenerator : ISourceGenerator
                             StructName = identifier,
                             FullyQualifiedStructType = fullyQualifiedIdentifier,
                             StructMembers = structDeclaration.GetStructMembers(context.Compilation, true),
-                            ChanDirInitializerMembers = structDeclaration.GetChanDirInitializerMembers(),
+                            ChanDirInitializerMembers = structDeclaration.GetChanDirInitializerMembers(), InitializedTypeParameterMembers = structDeclaration.GetInitializedTypeParameterMembers(),
                             HasInstanceFieldInitializer = structDeclaration.HasInstanceFieldInitializer(),
                             ReadOnlyZeroSizeMembers = structDeclaration.GetReadOnlyExplicitLayoutMembers(),
                             AlignmentCarrierMembers = structDeclaration.GetAlignmentCarrierMembers(),
@@ -318,7 +318,7 @@ public class TypeGenerator : ISourceGenerator
                     // A defined pointer type (`type PT *int`) is a single-field STRUCT over the box, `partial struct PT
                     // /*ж<nint>*/;`, so its storage is the box's own word: `(**int)(&pt)` aliases pt as Go's does, and
                     // its zero value, default(PT), is Go's nil pointer (option A, COORD 2026-12-15).
-                    case StructDeclarationSyntax when typeDefinition.StartsWith($"{PointerPrefix}<"): // pointer
+                    case StructDeclarationSyntax pointerDeclaration when typeDefinition.StartsWith($"{PointerPrefix}<"): // pointer
                         // The pointee may be spelled through the file's alias of its package (log/slog's
                         // `ж<time.Location>`), which this generated part has no using for.
                         typeName = QualifySourceAliasReferences(typeDefinition[2..^1], syntaxTree, semanticModel, targetSyntax);
@@ -334,6 +334,7 @@ public class TypeGenerator : ISourceGenerator
                             TypeName = $"{PointerPrefix}<{typeName}>",
                             TargetTypeName = typeName,
                             TypeClass = "Pointer",
+                            ConstraintClauses = string.Join(" ", pointerDeclaration.ConstraintClauses.Select(clause => clause.WithoutTrivia().NormalizeWhitespace().ToFullString())),
                             UsingStatements = usingStatements
                         }
                         .Generate();
@@ -636,6 +637,12 @@ public class TypeGenerator : ISourceGenerator
                             {
                                 forwardedMembers = members;
                                 mutableValue = true;
+
+                                // The underlying's embeds, which reflect's field-box table names beside its plain fields. A
+                                // promoted accessor is a property like an embed among the members above, and is no field.
+                                embedMembers.UnionWith(underlyingSymbol.GetMembers().OfType<IFieldSymbol>()
+                                    .Where(field => !field.IsStatic && MemberMarkers.IsGoEmbedded(field))
+                                    .Select(field => EscapeCsKeyword(field.Name)));
 
                                 // Metadata already carries the underlying's generated promoted ACCESSORS (they are
                                 // among the members above); its field-box REFERENCES are statics, which the member
@@ -1174,7 +1181,7 @@ public class TypeGenerator : ISourceGenerator
 
     // The type definition a [GoType] attribute carries as its first constructor argument, or empty for a
     // plain [GoType].
-    private static string GetTypeDefinition(AttributeSyntax attribute)
+    internal static string GetTypeDefinition(AttributeSyntax attribute)
     {
         (string _, string value)[] arguments = attribute.GetArgumentValues();
 
@@ -1269,7 +1276,7 @@ public class TypeGenerator : ISourceGenerator
     private static string NamedUnderlyingTypeClass(string underlyingName) =>
         TemplateKindTypeClasses.Contains(underlyingName) ? $"named {underlyingName}" : underlyingName;
 
-    private static (string keyTypeName, string valueTypeName) SplitMapTypes(string typeDefinition)
+    internal static (string keyTypeName, string valueTypeName) SplitMapTypes(string typeDefinition)
     {
         string mapTypes = typeDefinition[4..^1];
         int depth = 0;
@@ -1474,9 +1481,8 @@ public class TypeGenerator : ISourceGenerator
         return GlobalQualify(QualifyOtherPackageClassNames(result, semanticModel, site));
     }
 
-    // A bare, non-generic name in a definition comment: not after a `.`, `::` or another name character, and not
-    // followed by `<`, `.` or `::`.
-    private static readonly Regex s_bareTypeNameRegex = new(@"(?<![\p{L}\p{N}_.:@])@?[\p{L}_][\p{L}\p{N}_]*(?![\p{L}\p{N}_]|\s*[<.:])", RegexOptions.Compiled);
+    // A bare name in a definition comment: not after a `.`, `::` or another name character, and not followed by `.` or `::`.
+    private static readonly Regex s_bareTypeNameRegex = new(@"(?<![\p{L}\p{N}_.:@])@?[\p{L}_][\p{L}\p{N}_]*(?![\p{L}\p{N}_]|\s*[.:])", RegexOptions.Compiled);
 
     // Spells in full each bare name in an element, key, value or pointee that binds to a type of ANOTHER Go package
     // class. The definition comment spells a name as the declaring file sees it, and the generated part reaches it
@@ -1489,7 +1495,8 @@ public class TypeGenerator : ISourceGenerator
     // declaration's own type parameters: the lookup runs at the declaration's first token, where they are not yet in
     // scope, so `Stack<T> /*[]T*/` over a package that declares a type T would otherwise name that type. At the
     // declaration both usings are in scope, so the lookup can answer with both: the package class's type is the one Go
-    // means. GenTests: TestClassSystemNameElementTests.
+    // means. A generic name is looked up at the number of type arguments it is written with: `List<nint>` over a
+    // production `type List[T any]` ties with System.Collections.Generic's. GenTests: TestClassSystemNameElementTests.
     private static string QualifyOtherPackageClassNames(string typeName, SemanticModel semanticModel, SyntaxNode site)
     {
         if (semanticModel.GetDeclaredSymbol(site) is not INamedTypeSymbol { ContainingType: { } declaringClass } declared)
@@ -1500,9 +1507,11 @@ public class TypeGenerator : ISourceGenerator
             if (declared.TypeParameters.Any(parameter => parameter.Name == match.Value.TrimStart('@')))
                 return match.Value;
 
+            int arity = TypeArgumentCount(typeName, match.Index + match.Length);
+
             INamedTypeSymbol[] candidates = semanticModel.LookupNamespacesAndTypes(site.SpanStart, name: match.Value.TrimStart('@'))
                 .OfType<INamedTypeSymbol>()
-                .Where(type => type.Arity == 0)
+                .Where(type => type.Arity == arity)
                 .ToArray();
 
             if (candidates.Any(type => SymbolEqualityComparer.Default.Equals(type.ContainingType, declaringClass)))
@@ -1512,8 +1521,37 @@ public class TypeGenerator : ISourceGenerator
                 .Where(type => type.ContainingType?.Name.EndsWith(PackageSuffix, StringComparison.Ordinal) == true)
                 .ToArray();
 
-            return packageTypes.Length == 1 ? packageTypes[0].ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) : match.Value;
+            return packageTypes.Length == 1 ? packageTypes[0].ToDisplayString(s_fullNameWithoutArguments) : match.Value;
         });
+    }
+
+    private static readonly SymbolDisplayFormat s_fullNameWithoutArguments = SymbolDisplayFormat.FullyQualifiedFormat.WithGenericsOptions(SymbolDisplayGenericsOptions.None);
+
+    // The type arguments of the name that ends at end: the top-level commas plus one of a `<…>` that opens there, or 0. A
+    // channel's arrow (`chan<- T`) opens none.
+    private static int TypeArgumentCount(string typeName, int end)
+    {
+        bool opensList(int index) => typeName[index] == '<' && (index + 1 == typeName.Length || typeName[index + 1] != '-');
+
+        if (end >= typeName.Length || !opensList(end))
+            return 0;
+
+        int count = 1;
+        int depth = 0;
+
+        for (int i = end; i < typeName.Length; i++)
+        {
+            char letter = typeName[i];
+
+            if (letter is '(' or '[' || opensList(i))
+                depth++;
+            else if (letter is '>' or ')' or ']' && --depth == 0)
+                break;
+            else if (letter == ',' && depth == 1)
+                count++;
+        }
+
+        return count;
     }
 
     // Walks a defined-type-over-defined-type chain to its ARRAY-backed bottom, recursively — Go

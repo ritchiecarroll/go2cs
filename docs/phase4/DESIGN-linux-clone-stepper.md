@@ -1,9 +1,9 @@
 # DESIGN — the Linux clone stepper: SysProcAttr fields posix_spawn cannot express
 
-**STATUS: PROPOSED (P2, 2026-10-20).** Shape (A) of the sizing was ruled the right shape and scheduled
+**STATUS: IMPLEMENTED 2026-12-26, see section 6; proposed by P2, 2026-10-20.** Shape (A) of the sizing was ruled the right shape and scheduled
 AFTER the go1.26.10 hop (coordinator, 2026-10-20): it brings hand-assembled machine code mapped executable,
 per architecture, which deserves G's full design review and its own arc, and no production behavior in the
-hop depends on it. Nothing here is implemented. Template per `DESIGN-linux-exec.md`: the measured bill
+hop depends on it. Sections 1 to 5 are the proposal as it was made. Template per `DESIGN-linux-exec.md`: the measured bill
 first, the design second, the adversarial review third, open questions with recommendations last.
 
 This document extends `DESIGN-linux-exec.md` (ratified 2026-08-22) and changes none of its rulings.
@@ -192,3 +192,25 @@ of scope: it has no Cloneflags, and its Credential and Ptrace refusals are a sep
   the builder and one per architecture for the blobs, so `exec_unix.cs` gains only the dispatch.
 
 — P2 (proposed 2026-10-20)
+
+---
+
+## 6. Implemented (P1, 2026-12-26, claude/p1-jan-child-attrs)
+
+`src/core/syscall/linux/exec_child_linux_impl.cs` is shape (A) as section 2 has it: the parent writes the child's system
+calls into a table, and a routine of machine code makes them. Where it differs:
+
+- **OQ-1.** `CLONE_VFORK|CLONE_VM` is used when no user namespace is asked, as Go does. The routine writes only to the
+  table and to buffers made for this child, uses no stack, and the parent's thread stands still until `execve` or
+  `exit`, so the shared memory holds nothing a step can spoil. Every signal is blocked across the clone, and the
+  child sets the caught ones back to their default before it unblocks them.
+- **OQ-5.** One file for both architectures: the two routines stand side by side with the text they were assembled from.
+- **OQ-2, OQ-3, OQ-4** as recommended.
+- **New: the thread that starts a child with a death signal is kept.** The signal comes at the end of that thread,
+  and golib ends an idle one after ten seconds, which Go never does (`GoroutineThreadState.KeepThread`).
+
+Section 4's gates, on linux/amd64 (uid 0, user namespaces permitted, no cgroup2 to write, no controlling terminal):
+the fourteen `syscall` skips, `TestExecPtrace`, `TestCredentialNoSetGroups` on Linux and the nine of
+`TestSetFallbackRoots` are out of the manifests. arm64 is assembled and disassembled, and has not run.
+
+— P1 (2026-12-26)

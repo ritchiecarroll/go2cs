@@ -193,7 +193,7 @@ internal static uintptr strlen(uintptr s) {
 
 internal static @string goString(uintptr s) {
     var n = strlen(s);
-    return (@string)(@unsafe.Pointer.View<byte>((@unsafe.Pointer)s, 0, (nint)(n), (nint)(n), 1073741824));
+    return (@string)(@unsafe.Pointer.View<byte>((@unsafe.Pointer)s, 0, n, n, 1073741824));
 }
 
 internal static @string goString2(uintptr s) { return @unsafe.String(@unsafe.Pointer.To<byte>((@unsafe.Pointer)s), strlen(s)); }
@@ -458,7 +458,7 @@ internal static void fields() {
         nint bad = 0;
         foreach (var (i, q) in range(all)) {
             bs[i][1] = (byte)i;
-            if (q.seq != ((uint32)i & 0xff | (uint32)(i & 0xff) << 8 | (uint32)((uint32)i & ~0xffff)) || q.name != fmt.Sprint(i) || len(q.items) != i % 7) {
+            if (q.seq != ((uint32)i & 0xff | (uint32)(i & 0xff) << 8 | (uint32)((uint32)i & ~0xffff)) || ((fmt.Sprint(i)) is var evalᴛ1 && q.name != evalᴛ1) || len(q.items) != i % 7) {
                 bad++;
             }
         }

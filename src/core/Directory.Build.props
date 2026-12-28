@@ -4,6 +4,11 @@
        settings (src/Directory.Build.props, which owns $(TargetFramework)) must be imported
        explicitly or this file silently shadows them for everything beneath it. -->
   <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+
+  <!-- The target this machine builds where none is named. src/Directory.Build.props has it too, for the projects beside this
+       tree; a deployed root (deploy-core.ps1) has no such file above this one. -->
+  <Import Project="$(MSBuildThisFileDirectory)GoHostTarget.props" Condition="'$(GoHostTarget)' == ''" />
+
   <!--
     Pins $(go2csPath) for every project in the converted standard library (src/core/) to the
     repository's src root — this file's parent directory.

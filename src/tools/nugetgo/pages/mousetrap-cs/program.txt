@@ -1,0 +1,9 @@
+using mousetrap = go.github.com.inconshreveable.mousetrap_package;
+
+if (mousetrap.StartedByExplorer())
+{
+    Console.WriteLine("This is a command-line program. Start it from a terminal.");
+    Console.ReadKey();
+    return;
+}
+Console.WriteLine("Started from a terminal.");

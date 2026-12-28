@@ -53,8 +53,8 @@ partial class sync_package
     // 1.24's sync_runtime_SemacquireWaitGroup parks with waitReasonSyncWaitGroupWait
     // ("sync.WaitGroup.Wait", sema.go:110), so this forwards to the same primitive under that reason.
     // (This comment formerly said the reason was unchanged -- true at 1.23, stale at 1.24.) The
-    // hand-owned WaitGroup (waitgroup.cs) does not reach this stub; it parks under the same reason
-    // on its own.
+    // M:N twin of Wait (waitgroup_impl.cs) does not reach this stub; it parks under the same reasons
+    // through AcquireParked.
     //
     // Go 1.25 added synctestDurable (sync/runtime.go:17): WaitGroup.Wait passes true when the group is
     // associated with the caller's synctest bubble, and sema.go:109-115 then parks with

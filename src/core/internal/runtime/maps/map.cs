@@ -345,7 +345,7 @@ internal static ж<table> directoryAt⁔(/*this*/ ref Map m, uintptr i) {
 }
 
 internal static void directorySet⁔(/*this*/ ref Map m, uintptr i, ж<table> nt) {
-    (@unsafe.Pointer.To<ж<table>>(@unsafe.Add(m.dirPtr, (uintptr)goarch.PtrSize * i))).ValueSlot = nt;
+    global::go.golib.HeaderStore.StoreSlot(@unsafe.Pointer.To<ж<table>>(@unsafe.Add(m.dirPtr, (uintptr)goarch.PtrSize * i)), nt);
 }
 
 internal static void replaceTable⁔(/*this*/ ref Map m, ж<table> Ꮡnt) {

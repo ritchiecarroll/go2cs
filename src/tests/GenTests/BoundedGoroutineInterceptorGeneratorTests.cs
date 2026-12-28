@@ -49,6 +49,8 @@ public class BoundedGoroutineInterceptorGeneratorTests
                 public string File => file;
                 public int Line => line;
                 public int Column => column;
+                public GoBoundedGoroutineAttribute(string file, int line, int column, int ordinal, bool returnsValue) : this(file, line, column) => ReturnsValue = returnsValue;
+                public bool? ReturnsValue { get; }
             }
 
             public static class builtin
@@ -98,7 +100,7 @@ public class BoundedGoroutineInterceptorGeneratorTests
 
     // The converted file: main_package.Body() runs `body` and answers golib's trace. Every `goǃ(` the body holds is
     // written on a line of its own, so a statement's line is the line its `goǃ` text starts on.
-    private static string MainSource(string body) =>
+    private static string MainSource(string body, string members = "") =>
         $$"""
         using static go.builtin;
 
@@ -109,6 +111,7 @@ public class BoundedGoroutineInterceptorGeneratorTests
                 private struct hidden { public int n; }
 
                 private static int Leaf(int n) => n + 1;
+                {{members}}
 
                 // A converted value-receiver method and two same-named methods that disagree on returning a value; the box
                 // overloads (`Ꮡw.send`) and the boxes come from a sibling generator (AddsABoxOverload).
@@ -147,6 +150,10 @@ public class BoundedGoroutineInterceptorGeneratorTests
     }
 
     private static string Record(string file, (int line, int column) site) => $"[assembly: go.GoBoundedGoroutine(\"{file}\", {site.line}, {site.column})]";
+
+    // A record that says whether the call returns a value, as the converter writes it for a method of another package.
+    private static string Record(string file, (int line, int column) site, bool returnsValue) =>
+        $"[assembly: go.GoBoundedGoroutine(\"{file}\", {site.line}, {site.column}, 0, {(returnsValue ? "true" : "false")})]";
 
     private static Run Generate(string mainSource, IEnumerable<string> records, IIncrementalGenerator? sibling = null, string mainPath = "main.cs")
     {
@@ -359,6 +366,52 @@ public class BoundedGoroutineInterceptorGeneratorTests
 
         Assert.AreEqual(0, run.GeneratorDiagnostics.Length, string.Join("; ", run.GeneratorDiagnostics));
         Assert.AreEqual($"bounded:{rung}@{site.line}", Execute(run.Updated));
+    }
+
+    // Another package's method on a box only a sibling supplies (`goǃ(s.ᏑP.Stop)`, a field's box). No name in this
+    // compilation means the method, or a method of this package has the name (Leaf returns a value, and Quiet does not), so
+    // the record says whether it returns one. RED before it did: GO2CS0010 on a valid build (issue 138).
+    private sealed class AddsAFieldBoxOfAnotherPackage : IIncrementalGenerator
+    {
+        public void Initialize(IncrementalGeneratorInitializationContext context) =>
+            context.RegisterSourceOutput(context.CompilationProvider, static (production, _) =>
+                production.AddSource("fieldbox.g.cs",
+                    "namespace go { public static partial class main_package { internal static ж<lib_package.Pump> AddedPump => new(); } " +
+                    "public static class lib_package { public struct Pump { public int n; } } " +
+                    "public static class libᴛPump { " +
+                    "public static void Stop(this ж<lib_package.Pump> p) => p.val.n++; " +
+                    "public static void Leaf(this ж<lib_package.Pump> p, int v) => p.val.n = v; " +
+                    "public static int Quiet(this ж<lib_package.Pump> p, int v) => v; } }"));
+    }
+
+    [TestMethod]
+    [DataRow("goǃ(AddedPump.Stop);", false, "Action", DisplayName = "no result and no argument: not a WaitCallback")]
+    [DataRow("goǃ(AddedPump.Leaf, 7);", false, "Action1", DisplayName = "no result, where this package's method of the name has one")]
+    [DataRow("goǃ(AddedPump.Quiet, 7);", true, "Func1", DisplayName = "a result, where this package's method of the name has none")]
+    [DataRow("goǃ(ᴛ1 => AddedPump.Quiet(ᴛ1), 7);", true, "Func1", DisplayName = "a result, through an expression lambda")]
+    [DataRow("goǃ(() => AddedPump.Quiet(7));", true, "Action", DisplayName = "a result that a parameterless lambda drops")]
+    public void AMethodOfAnotherPackageIsInterceptedByWhatItsRecordSays(string statement, bool returnsValue, string rung)
+    {
+        string source = MainSource(statement, "internal static void Quiet(int v) { }");
+        (int line, int column) site = Site(source, 0);
+        Run run = Generate(source, [Record("main.cs", site, returnsValue)], sibling: new AddsAFieldBoxOfAnotherPackage());
+
+        Assert.AreEqual(0, run.GeneratorDiagnostics.Length, string.Join("; ", run.GeneratorDiagnostics));
+        Assert.AreEqual($"bounded:{rung}@{site.line}", Execute(run.Updated));
+    }
+
+    // A record that says the wrong thing cannot start the goroutine on another rung: C# refuses the interceptor.
+    [TestMethod]
+    public void ARecordThatSaysTheWrongResultFailsTheBuild()
+    {
+        string source = MainSource("goǃ(AddedPump.Quiet, 7);");
+        Run run = Generate(source, [Record("main.cs", Site(source, 0), false)], sibling: new AddsAFieldBoxOfAnotherPackage());
+
+        // C# checks an interceptor against its call when it emits, not before.
+        EmitResult emitted = run.Updated.Emit(Stream.Null);
+
+        Assert.IsFalse(emitted.Success, "the wrong rung was intercepted without a word");
+        StringAssert.Contains(string.Join("; ", emitted.Diagnostics.Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)), "CS9177");
     }
 
     // Methods of that name that disagree on returning a value leave the rung undecided: an error, never a guess.

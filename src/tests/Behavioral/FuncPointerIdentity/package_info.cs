@@ -27,6 +27,8 @@ using static go.main_package;
 // when referenced.
 
 // <ExportedTypeAliases>
+[assembly: GoDynamicTypeLift("7374727563747b6120696e747d", "instances_type")]
+[assembly: GoDynamicTypeLift("7374727563747b6220696e747d", "instances_typeᴛ1")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -42,6 +44,10 @@ using static go.main_package;
 // <ImplicitConversions>
 // </ImplicitConversions>
 
+// The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
+// go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(node))]
+
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
 // can name the GO file and line a frame was converted from rather than the emitted C# one.
@@ -50,7 +56,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABAigoL8gpaUoKqAgIC2lJSWoKSCkoKUgoKClIKUgoKUgpSClIKClAAIBIKCgoKUlJSUgpSClJSC", "36-36:1;39-39:1")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABQkgoL8gpaUoKqAgIC2lJSWoOiCAAoSgLiCooLCAAwCxNIACwKC8sSilIKCABMetIKEAAkGgoSW5oKEAAsKgoKUgpSUlIKCgoKUgqIAEQaCkoKUgoKClIKUgpSCgpSClIKUgoKUAAgEgoKCgpSUlJSClIKUlII=", "37-37:1;40-40:1", "61=main.server.Name;68=main.server.Name;69=main.server.Name;70=main.server.Name;73=main.cell[...].Get;75=main.cell[...].Get;75=main.server.Name;76=main.server.Name;78=main.server.Name;83=FuncPointerIdentity/other.Label.Text;83=time.Duration.String;103=main.cell[...].Get;110=main.cell[...].Get;112=main.cell[...].Get;118=main.cell[...].Get;124=main.tag[...].Get;125=main.tag[...].Get;126=main.tag[...].Get;127=main.tag[...].Get;128=main.tag[...].Get;129=main.cell[...].Get;130=main.tag[...].Get;131=main.tag[...].Get;132=main.tag[...].Get;141=FuncPointerIdentity/other.hidden[...].H;142=FuncPointerIdentity/other.hidden[...].H;142=FuncPointerIdentity/other.plain.Plain", "212=pc/7/8/1,pc/8/8/1;215=pc/7/8/1,pc/8/8/1;217=pc/5/6/1,pc/6/6/1")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -66,8 +72,20 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    [GoLocalName("anything", Stored = typeof(object))] internal partial interface anythingᴅ {}
+    internal partial interface namer {}
     internal partial interface opener {}
+    [GoValueClone("x")] internal partial struct cell<X> {}
+    [GoLocalName("key", Number = 4)] [GoValueClone("x")] internal partial struct inside_key<T> {}
+    internal partial struct instances_type {}
+    internal partial struct instances_typeᴛ1 {}
+    [GoLocalName("key", Number = 1)] internal partial struct localA_key {}
+    [GoLocalName("key", Number = 2)] internal partial struct localB_key {}
+    [GoLocalName("key", Number = 3)] internal partial struct localB_keyᴛ1 {}
+    [GoBoxViews] internal partial struct node {}
+    internal partial struct pair {}
     internal partial struct server {}
+    internal partial struct tag<X> {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -77,9 +95,11 @@ public static partial class main_package
     // item of the project guarantees.
 
     // <ImportInitializers>
+    [GoInit] internal static void initᴛᴛimportꓸFuncPointerIdentityꓸother() => builtin.initPackage(typeof(FuncPointerIdentity.other_package));
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
     [GoInit] internal static void initᴛᴛimportꓸreflect() => builtin.initPackage(typeof(reflect_package));
     [GoInit] internal static void initᴛᴛimportꓸruntime() => builtin.initPackage(typeof(runtime_package));
     [GoInit] internal static void initᴛᴛimportꓸstrings() => builtin.initPackage(typeof(strings_package));
+    [GoInit] internal static void initᴛᴛimportꓸtime() => builtin.initPackage(typeof(time_package));
     // </ImportInitializers>
 }

@@ -32,7 +32,7 @@ internal static any wrap<T>(T v) {
 }
 
 internal static (T, bool) unwrap<T>(any e) {
-    var (v, ok) = e._<T>(ᐧ);
+    var (v, ok) = e._<T>(ᐧ, []);
     return (v.ΔCopy(), ok);
 }
 
@@ -41,7 +41,7 @@ internal static @string kind<T>(any e) {
     case null: {
         return "nil";
     }
-    case {} Δv when Δv._<T>(out var v): {
+    case {} Δv when Δv._<T>(out var v, []): {
         v = v.ΔCopy();
         return fmt.Sprint("T ", (v).OrTypedNilOf());
     }

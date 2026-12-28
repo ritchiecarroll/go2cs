@@ -739,8 +739,9 @@ var csharpDeclarationLine = regexp.MustCompile(`(?m)^\s*(?:\[[^\]]*\]\s*)*(?:pub
 // A C# callable name, with an OPTIONAL type-parameter list between the name and its parameter list:
 // a hand-owned body for a GENERIC Go function is spelled `overlaps<E>(…)`, and the first such
 // registration (slices.overlaps, the overlap-race remedy, 2026-09-03) was reported as having no
-// body by the un-widened form, which required `(` to follow the name directly.
-var csharpCallableName = regexp.MustCompile(`\b([A-Za-z_][A-Za-z0-9_]*)\s*(?:<[^()]*>)?\s*\(`)
+// body by the un-widened form, which required `(` to follow the name directly. The list's own angle brackets
+// balance: in `ж<canonMap<T>> newCanonMap<T>()` the name is the second one, and not the return type's.
+var csharpCallableName = regexp.MustCompile(`\b([A-Za-z_][A-Za-z0-9_]*)\s*(?:<[^()<>]*(?:<[^()]*>[^()<>]*)*>)?\s*\(`)
 
 // TestManualConversionRegistrationsDisplaceSomething is the SOURCE direction of the same ledger: a
 // registration must actually DISPLACE a generated body. The guard above asks whether the
@@ -1049,7 +1050,7 @@ var generatedFuncPlaceholder = regexp.MustCompile(`(?m)^// go2cs generated this 
 // dead hand-own (a name nothing displaces) is named by the widened collector exactly as it was before.
 func TestCallableNameAdmitsOnlyGenericHandOwnBodies(t *testing.T) {
 	old := regexp.MustCompile(`\b([A-Za-z_][A-Za-z0-9_]*)\s*\(`)
-	generic := regexp.MustCompile(`\b([A-Za-z_][A-Za-z0-9_]*)\s*<[^()]*>\s*\(`)
+	generic := regexp.MustCompile(`\b([A-Za-z_][A-Za-z0-9_]*)\s*<[^()<>]*(?:<[^()]*>[^()<>]*)*>\s*\(`)
 
 	collect := func(re *regexp.Regexp, line string) map[string]bool {
 		names := map[string]bool{}
@@ -1068,6 +1069,11 @@ func TestCallableNameAdmitsOnlyGenericHandOwnBodies(t *testing.T) {
 
 	if !collect(csharpCallableName, genericDecl)["overlaps"] {
 		t.Fatalf("csharpCallableName does not collect the generic hand-own body %q", genericDecl)
+	}
+
+	// a generic body whose return type is generic too, spelled as unique/canonmap_impl.cs spells it
+	if names := collect(csharpCallableName, "    internal static ж<canonMap<T>> newCanonMap<T>()"); !names["newCanonMap"] || names["canonMap"] {
+		t.Fatalf("csharpCallableName reads the return type of newCanonMap<T> as its name: %v", names)
 	}
 
 	// (2) a non-generic declaration reads the same under both forms

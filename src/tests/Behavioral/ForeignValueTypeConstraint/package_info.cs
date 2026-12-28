@@ -41,7 +41,6 @@ using static go.main_package;
 [assembly: GoImplement(typeof(count), typeof(go.ForeignValueTypeConstraint.lib.hand_package.Number_S<count>))]
 [assembly: GoImplement<count, here_S>]
 [assembly: GoImplement<fmt_package.Stringer, go.ForeignValueTypeConstraint.lib.hand_package.Written_S>]
-[assembly: GoImplement<fmt_package.Stringer, go.ForeignValueTypeConstraint.lib.hand_package.stringish>]
 [assembly: GoImplement<go.ForeignValueTypeConstraint.lib_package.HandlerFunc, go.ForeignValueTypeConstraint.lib_package.Server>]
 [assembly: GoImplement<go.io.fs_package.File, io_package.Reader>]
 [assembly: GoImplement<go.main_package.Func, go.ForeignValueTypeConstraint.lib_package.Server>]

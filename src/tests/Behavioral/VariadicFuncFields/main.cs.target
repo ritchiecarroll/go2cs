@@ -122,7 +122,7 @@ internal static void namedLists() {
         var args = argsʗp.sslice();
         return msg == "f"u8;
     }));
-    filters = append(filters, (Funcꓸꓸꓸ<Level, @string, any, bool>)(always), (Funcꓸꓸꓸ<Level, @string, any, bool>)((Level p1, @string p2, params ꓸꓸꓸany p3) => ((Level)7).above(p1, p2, p3)));
+    filters = append(filters, (Funcꓸꓸꓸ<Level, @string, any, bool>)(always), (Funcꓸꓸꓸ<Level, @string, any, bool>)([GoWrapper("Level.above-fm")] (Level p1, @string p2, params ꓸꓸꓸany p3) => ((Level)7).above(p1, p2, p3)));
     var one = filters[0];
     filters = append(filters, one);
     fmt.Println(len(filters), filters[2](1, "f"), filters[3](1, "g"), filters[4](8, "h", (nint)1), filters[5](1, "i"));

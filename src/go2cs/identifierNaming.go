@@ -105,14 +105,18 @@ var keywords = hashset.NewHashSet([]string{
 //     record declaration, so `static record Get()` and a package qualifier's `static record.Entry Get()` both fail
 //     (CS1519/CS1001). A package named record reached it through method forwarders (the alias-keyword seat,
 //     COORD ruling 2026-11-24); net/http/fcgi's `type record` takes the Δ rename.
+//   - not, from, partial, where: a type so named only warns (CS8981), but not everywhere it is written. `x is not<T> y`,
+//     go2cs-gen's equality of the struct, is the negated pattern (controller-runtime's predicate.not); a local function
+//     that returns a `from` or a `partial` starts a query or a declaration; `case where t:` has no pattern. Every other
+//     contextual keyword was tried as a type name in the same program, and builds.
 //
-// An import alias and a package qualifier so named take '@' for all five ON PURPOSE (getSanitizedImport, convIdent):
+// An import alias and a package qualifier so named take '@' for all of them ON PURPOSE (getSanitizedImport, convIdent):
 // `extension` is CS9306, closed/union/safe/record break at member start. As with emitterSpelledTypeNames, a type declared only in a
 // `_test.go` file renames the test side's uses of a same-named production field (the B2 coherence class);
 // the corpus declares none. C# 15's `with(` collection-element rule is position-scoped, not a rename: since
 // parity seat #30 a slice literal is a collection expression (`slice<nint>([…])`), and an element beginning
 // with a call to a Go `with` is written `@with(…)` (escapeCollectionWithElement); every other use stays bare.
-var csReservedTypeNames = hashset.NewHashSet([]string{"closed", "union", "safe", "extension", "record"})
+var csReservedTypeNames = hashset.NewHashSet([]string{"closed", "union", "safe", "extension", "record", "not", "from", "partial", "where"})
 
 // collectCSReservedTypeNameDecls records every name in file that a C# 15 reserved TYPE-position keyword
 // (csReservedTypeNames) would break: a type declaration at any level, an alias, and a type parameter of a
@@ -193,11 +197,28 @@ var reserved = hashset.NewHashSet([]string{
 	"GoImplicitConvAttribute", "GoPackage", "GoPackageAttribute", "GoRecv", "GoRecvAttribute",
 	"GoName", "GoNameAttribute", "GoTestMatchingConsoleOutput", "GoTestMatchingConsoleOutputAttribute", "GoTag", "GoTagAttribute",
 	"GoTypeAlias", "GoTypeAliasAttribute", "GoType", "GoTypeAttribute", "GoBigConst", "go\u01C3",
-	"IArray", "IChannel", "IMap", "ISlice", "ISupportMake", "make\u01C3", "ManagedPointerTokens", "MemberwiseClone", "NilType",
+	"IArray", "IChannel", "IMap", "ISlice", "ISupportMake", "m_value", "make\u01C3", "ManagedPointerTokens", "MemberwiseClone", "NilType",
 	"PanicException", "PrintPointer", "ReferenceEquals", "slice", "sstring", "ToString", "ToUTF8Bytes", "TryCastAsInteger", "type",
 	"UntypedInt", "UntypedFloat", "UntypedComplex",
 	PointerPrefix, TrueMarker, OverloadDiscriminator, EllipsisOperator,
 })
+
+// The members of golib's pointer type are reserved too. A Go method is a C# extension method, and C# takes an instance
+// member of the receiver's type first: `p.GoValue()` on a pointer ran ж<T>.GoValue, in silence, and never the Go method.
+// The names come from golib's assembly (golibNamespaceNames.go), so a member that golib gains is reserved with it.
+//
+// golib's own extension methods over a pointer to any type (DerefOrNull) are among them for the opposite reason: a Go
+// method on one type's pointer is the better candidate, and would take the calls that converted code makes to golib's.
+//
+// Value stays a free name here, for it is among the commonest method names there are. It is a property, which C# passes
+// over in a call unless its type is a delegate: only a pointer to a func type hides a method Value (getMethodName).
+func init() {
+	for name := range golibPointerMembers {
+		if name != "Value" {
+			reserved.Add(name)
+		}
+	}
+}
 
 // replaceInvalidIdentifierChars maps the characters a Go import-path element may contain that are
 // invalid in a C# identifier — the hyphen and tilde (Go allows `-._~` in path elements) — to an
@@ -465,8 +486,12 @@ var delegateMemberNames = hashset.NewHashSet([]string{
 // Go calls, without a diagnostic. The declaration and every use agree on the renamed form, as they do for
 // ToString; an interface keeps the Go name for its own method, and go2cs-gen and golib match the two as they
 // already match any Δ-renamed implementation.
+//
+// A pointer to a func type has one more: golib's pointer type has the property Value, of the type pointed to, and C#
+// calls a property whose type is a delegate. So `p.Value()` ran the func p points to. The method is renamed where its
+// receiver is the pointer; one on the func type itself is called on the func (`(~p).Value()`), which has no such member.
 func getMethodName(fn *types.Func, funcName string) string {
-	if fn != nil && delegateMemberNames.Contains(funcName) && isFuncTypeMethod(fn) {
+	if fn != nil && (delegateMemberNames.Contains(funcName) || funcName == "Value" && hasPointerReceiver(fn)) && isFuncTypeMethod(fn) {
 		return ShadowVarMarker + funcName
 	}
 
@@ -495,6 +520,19 @@ func isFuncTypeMethod(fn *types.Func) bool {
 	_, isFunc := receiver.Underlying().(*types.Signature)
 
 	return isFunc
+}
+
+// hasPointerReceiver reports whether fn is a method declared with a pointer receiver.
+func hasPointerReceiver(fn *types.Func) bool {
+	signature, ok := fn.Type().(*types.Signature)
+
+	if !ok || signature.Recv() == nil {
+		return false
+	}
+
+	_, isPointer := types.Unalias(signature.Recv().Type()).(*types.Pointer)
+
+	return isPointer
 }
 
 func getAccess(name string) string {

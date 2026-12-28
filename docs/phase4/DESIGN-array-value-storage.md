@@ -1142,3 +1142,15 @@ opt-in's population. Auto is a SUBSET of the opt-in:
 > - **What it needs first.** A `*[N]T` over an inline array that answers every use, or a table of every way such an address is
 >   made and kept: the same package, another package, a field of a field, an element, a parameter, a result, a closure,
 >   reflect, and `unsafe.Pointer` to `*[N]T` and back.
+
+> **Dated block 2026-12-28 (P6, issues 100 and 120): the faces are spelled again, with what the block above asked for.** The
+> converter's half of the 2026-12-26 block is back, and the pointer is the part that was missing: a `*[N]T` over an inline
+> array is golib's `array<T>` laid over the struct's own memory (`ArrayMemory.cs`), so it answers every use wherever it goes.
+>
+> - **The ways an address is made and kept,** each run beside Go: the same package, another package, a field of a field, an
+>   element, a parameter, a result, a closure, a channel, a map, an interface, `atomic.Pointer`, a package variable, reflect,
+>   `unsafe.Pointer` to `*[N]T` and back, and `unsafe.Add` from the struct. Row `InlineArrayWholeUses`, with three more packages.
+> - **What stays apart,** with GO2CS2009 as in 1.26.12.1: an array of a defined type or of arrays whose address is taken, a
+>   pointer method called on an element, and `for x.f = range y`. A struct that holds a string or a pointer never holds its
+>   arrays inline.
+> - **Not chosen.** A pointer type of its own for such an array: every use in every other package would have to know it.

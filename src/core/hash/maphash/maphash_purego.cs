@@ -94,8 +94,8 @@ internal static uint64 wyhash(slice<byte> key, uint64 seed, uint64 len) {
     }
     default: {
         var n = (i >> 3) << 2;
-        a = r4(p) << 32 | r4(p.slice((nint)(n)));
-        b = r4(p.slice((nint)(i - 4))) << 32 | r4(p.slice((nint)(i - 4 - n)));
+        a = r4(p) << 32 | r4(p.slice(n));
+        b = r4(p.slice(i - 4)) << 32 | r4(p.slice(i - 4 - n));
         break;
     }}
     return mix((uint64)m5 ^ len, mix(a ^ hashkey[1], b ^ seed));

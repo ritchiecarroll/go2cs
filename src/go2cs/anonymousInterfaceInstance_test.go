@@ -168,3 +168,28 @@ func TestInPlaceInterfaceReachesTheTestVariants(t *testing.T) {
 		t.Errorf("a site was left as raw Go text: %v", err)
 	}
 }
+
+// TestConstantValueOfAnUnnamedInterfaceVarLiftsTheInterface holds a var of an unnamed interface type whose value is a
+// constant of a named type: it stopped the conversion as an unresolved dynamic type, where a value that is no constant
+// did not. The behavioral row AnonymousInterfaces runs one.
+func TestConstantValueOfAnUnnamedInterfaceVarLiftsTheInterface(t *testing.T) {
+	const source = `package main
+
+type getter int
+
+func (g getter) Get() int { return int(g) }
+
+var global interface{ Get() int } = getter(7)
+
+func main() {
+	var a, b interface{ Get() int } = getter(1), getter(2)
+	println(global.Get(), a.Get(), b.Get())
+}
+`
+
+	output, emitted, err := convertGenericInstantiationFixture(t, source)
+
+	if err != nil || strings.Contains(emitted, "interface{") || !strings.Contains(emitted, "static globalᴛ1 global = ") {
+		t.Fatalf("err %v\n%s\n%s", err, output, emitted)
+	}
+}

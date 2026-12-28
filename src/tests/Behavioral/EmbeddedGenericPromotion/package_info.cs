@@ -45,6 +45,8 @@ using static go.main_package;
 [assembly: GoImplement<cache<@string, nint>, held_m>(Pointer = true)]
 [assembly: GoImplement<cache<@string, nint>, sync_package.Locker>(Pointer = true)]
 [assembly: GoImplement<go.EmbeddedGenericPromotion.lib_package.Guard, held_m>(Pointer = true)]
+[assembly: GoImplement<indexes, hitter>(Pointer = true)]
+[assembly: GoImplement<indexes, hitter>]
 [assembly: GoImplement<intLister, Adder>(Pointer = true)]
 [assembly: GoImplement<intLister, Getter>]
 [assembly: GoImplement<intLister, IntLister>(Pointer = true)]
@@ -86,7 +88,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("generic_struct.go", "generic_struct.cs", "AEqGAaKClKaygoKmgoKCgpSCgoL2iIKUgtaCgoKCgoKCgoKClIKCgoKUgoKCgoKClIKCgoKCkoKCgoKUgpSCgoKCgoKCgpSCgpSC")]
+[assembly: GoPositionMap("generic_struct.go", "generic_struct.cs", "AEyIAaKClKaygoKmgoKCgpSCgoL2iIKUgtaCgoKCgoKCgoKClIKCgoKUgoKCgoKClIKCgoKCkoKCgoKUgpSCgoKCgoKCgpSCgpSClIKCgv6goqA=")]
 [assembly: GoPositionMap("main.go", "main.cs", "AAwW2gA7WgAJEIKCgoKCtIKClIKCloKClIKUgpSCmIKCgoKSloKCgoKCgpKWgoKCgoKWgoKCgoKUgg==")]
 [assembly: GoPositionMap("repeated_embed.go", "repeated_embed.cs", "AFykAYKCgpSkpKaCooKUsoKygqKCsoKygg==")]
 // </GoSourcePositionMaps>
@@ -108,7 +110,9 @@ public static partial class main_package
     internal partial interface calls_type {}
     internal partial interface calls_typeᴛ1 {}
     internal partial interface held_m {}
+    internal partial interface hitter {}
     internal partial interface lister<T> {}
+    internal partial struct @base<K, V> {}
     [GoBoxViews] internal partial struct @in {}
     [GoBoxViews] internal partial struct below {}
     [GoBoxViews] internal partial struct belowLast {}
@@ -122,8 +126,10 @@ public static partial class main_package
     internal partial struct genIndexer<T> {}
     internal partial struct genPtr<T> {}
     internal partial struct guarded<T> {}
+    internal partial struct hits {}
     [GoValueClone("v")] internal partial struct inG<T> {}
     internal partial struct inV {}
+    [GoBoxViews] internal partial struct indexes {}
     [GoBoxViews] internal partial struct intLister {}
     [GoValueClone("key")] internal partial struct keyed<K, V> {}
     [GoTypeArgs("O")] internal partial struct kinds<O, OΔObject> {}
@@ -167,6 +173,7 @@ public static partial class main_package
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
     [GoInit] internal static void initᴛᴛimportꓸstrings() => builtin.initPackage(typeof(strings_package));
     [GoInit] internal static void initᴛᴛimportꓸsync() => builtin.initPackage(typeof(sync_package));
+    [GoInit] internal static void initᴛᴛimportꓸsyncꓸatomic() => builtin.initPackage(typeof(go.sync.atomic_package));
     [GoInit] internal static void initᴛᴛimportꓸtime() => builtin.initPackage(typeof(time_package));
     // </ImportInitializers>
 }

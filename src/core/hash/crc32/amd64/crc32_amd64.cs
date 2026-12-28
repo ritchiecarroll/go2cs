@@ -88,7 +88,7 @@ internal static uint32 castagnoliUpdate(uint32 crc, slice<byte> p) {
     if (length == 0) {
         return crc;
     }
-    ref byte data = ref MemoryMarshal.GetReference(p.ToSpan());
+    ref byte data = ref p[0];
     nint i = 0;
     for (; length - i >= 8; i += 8) {
         crc = ArmCrc32.Arm64.ComputeCrc32C(crc, Unsafe.ReadUnaligned<uint64>(ref Unsafe.Add(ref data, i)));
@@ -114,7 +114,7 @@ internal static uint32 ieeeUpdate(uint32 crc, slice<byte> p) {
     if (length == 0) {
         return crc;
     }
-    ref byte data = ref MemoryMarshal.GetReference(p.ToSpan());
+    ref byte data = ref p[0];
     nint i = 0;
     for (; length - i >= 8; i += 8) {
         crc = ArmCrc32.Arm64.ComputeCrc32(crc, Unsafe.ReadUnaligned<uint64>(ref Unsafe.Add(ref data, i)));
@@ -147,7 +147,7 @@ internal static uint32 castagnoliSSE42(uint32 crc, slice<byte> p) {
     if (length == 0) {
         return crc;
     }
-    ref byte data = ref MemoryMarshal.GetReference(p.ToSpan());
+    ref byte data = ref p[0];
     // aligned: CRC32Q over each 8-byte chunk.
     uint64 acc = crc;
     nint i = 0;
@@ -178,9 +178,9 @@ internal static uint32 castagnoliSSE42(uint32 crc, slice<byte> p) {
 // The .s loop is a do-while driven by DECQ/JNZ, so rounds == 0 would wrap; every caller passes
 // K/24 (7 or 56). The managed form is a counted loop, which is identical for all real inputs.
 internal static (uint32 retA, uint32 retB, uint32 retC) castagnoliSSE42Triple(uint32 crcA, uint32 crcB, uint32 crcC, slice<byte> a, slice<byte> b, slice<byte> c, uint32 rounds) {
-    ref byte pa = ref MemoryMarshal.GetReference(a.ToSpan());
-    ref byte pb = ref MemoryMarshal.GetReference(b.ToSpan());
-    ref byte pc = ref MemoryMarshal.GetReference(c.ToSpan());
+    ref byte pa = ref a[0];
+    ref byte pb = ref b[0];
+    ref byte pc = ref c[0];
     uint64 accA = crcA;
     uint64 accB = crcB;
     uint64 accC = crcC;
@@ -239,7 +239,7 @@ private static Vector128<uint64> clmulFold(Vector128<uint64> x, Vector128<uint64
 //
 // Based on https://www.intel.com/content/dam/www/public/us/en/documents/white-papers/fast-crc-computation-generic-polynomials-pclmulqdq-paper.pdf
 internal static uint32 ieeeCLMUL(uint32 crc, slice<byte> p) {
-    ref byte data = ref MemoryMarshal.GetReference(p.ToSpan());
+    ref byte data = ref p[0];
     nint rem = len(p) - 64;
     nint i = 64;
     // Prime four accumulators with the first 64 bytes; the initial CRC enters the low dword.
@@ -457,8 +457,8 @@ internal static uint32 archUpdateIEEE(uint32 crc, slice<byte> p) {
     if (len(p) >= 64) {
         nint left = (nint)(len(p) & 15);
         nint @do = len(p) - left;
-        crc = ~ieeeCLMUL(~crc, p[..(int)(@do)]);
-        p = p[(int)(@do)..];
+        crc = ~ieeeCLMUL(~crc, p.slice(0, @do));
+        p = p.slice(@do);
     }
     if (len(p) == 0) {
         return crc;

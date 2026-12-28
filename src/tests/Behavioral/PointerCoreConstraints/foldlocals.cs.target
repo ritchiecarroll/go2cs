@@ -43,7 +43,7 @@ internal static (nint, bool) repointErased(ж<cell> pʗp, ж<cell> Ꮡother)
     ref var p = ref heap(pʗp, out var Ꮡp);
 
     var q = Ꮡp;
-    q.ValueSlot = Ꮡother;
+    assign(q, Ꮡother);
     (p.Value).v = 9;
     return ((other).v, AreEqual(p, Ꮡother));
 }

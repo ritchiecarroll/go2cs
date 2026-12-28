@@ -52,7 +52,7 @@ internal static partial void main() {
     fmt.Println(o.inner.Time.Truncate(time.Hour).Format(time.RFC3339), po.Value.inner.Time.Month());
     
     var sʗ1 = s;
-    var f = (time.Duration p1) => sʗ1.Time.Truncate(p1);
+    var f = [GoWrapper("Time.Truncate-fm", "time")] (time.Duration p1) => sʗ1.Time.Truncate(p1);
     fmt.Println(f(time.Minute).Format(time.RFC3339));
     
     var g = ((Func<Stamp, time.Duration, time.Time>)((p0, p1) => p0.Time.Add(p1)));

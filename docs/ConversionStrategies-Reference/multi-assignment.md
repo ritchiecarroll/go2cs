@@ -46,7 +46,7 @@ The swap recognition above routes a *pure*-reassignment parallel assignment (eve
 
 The converter detects this read-after-write **hazard** (`lhsReusedInLaterRhs`: a written target's `types.Object` appears in a strictly *later* RHS element) and routes the mixed assignment through the same deconstruction path, where C# evaluates the entire right-hand tuple before deconstructing. It is scoped to the actual hazard, so a hazard-free mixed `:=` (`m, n := m+1, 100`) keeps its minimal sequential form. A newly-declared **int/uint** element takes its *explicit* type rather than `var` — `(a, b, nint c) = (b, a, a + b)` — because `var` would infer C# 32-bit `int` from a literal/int32 RHS instead of the Go-`int`-target `nint`; a `string`, an `unsafe.Pointer` and a function value take theirs for the same reason. Like the swap bug this was invisible to compilation and surfaced only at runtime: it made strconv's shortest-float formatting round down, failing `math`'s `TestFloatMinMax` (`4e-324` vs Go's `5e-324`). (Guarded by the `ParallelAssignmentHazard` behavioral test — reassigned + newly-declared parallel forms whose later RHS re-reads a written target, output-compared vs `go run`; the pre-fix converter diverges. It is also what makes `math`'s Go test suite validate — see [Phase 4](../RoadmapHistory.md#phase-4--convert-and-run-go-package-tests).)
 
-A later right-hand side can also reach a written target without naming it. In `x, y := next(), next()`, where `next` is a closure over the reused `x`, storing `x` before the second call loses the first result: Go prints `1 2`, and one statement per target printed `2 2`. So the same deconstruction is written when a later right-hand side holds a call or a receive and other code can reach the target: a function literal captures it, its address is taken, or it is a named result (`defineStoresEarly`, `assignStoreOrder.go`). A blank target counts as a target here too (`n, _ = 5, get()`). The same holds with no call at all when the later right-hand side reads through a pointer or a slice and one can lead to the target: `x, a := 2, *p`, where `p` is `&x`, gives `a` the old `x`. The pointer or the slice can also lead to a part of the target, a field or an array element (`p := &n.val`, `s := n.arr[:]`). An `append` and a `copy` count as such a read, and as a write: `append(s[:1], v)` stores in the array that `s` views. In a generic function, a type parameter counts as a slice or as a pointer to an array when a type of its constraint is one (`S ~[]byte`).
+A later right-hand side can also reach a written target without naming it. In `x, y := next(), next()`, where `next` is a closure over the reused `x`, storing `x` before the second call loses the first result: Go prints `1 2`, and one statement per target printed `2 2`. So the same deconstruction is written when a later right-hand side holds a call or a receive, or can panic, and other code can reach the target: a function literal captures it, its address is taken, or it is a named result (`defineStoresEarly`, `assignStoreOrder.go`). In `n, v := 2, x[k]` with a named result `n`, an index out of range leaves `n` as it was, `(n, nint v) = (2, x[k]);`. In a clause of a `for`, targets that are stored apart are separated by commas: `for (n = 2, _ = k; n < 4; n++)`. (Guarded by `LaterValuePanics`.) The same holds with no call at all when the later right-hand side reads through a pointer or a slice and one can lead to the target: `x, a := 2, *p`, where `p` is `&x`, gives `a` the old `x`. The pointer or the slice can also lead to a part of the target, a field or an array element (`p := &n.val`, `s := n.arr[:]`). An `append` and a `copy` count as such a read, and as a write: `append(s[:1], v)` stores in the array that `s` views. In a generic function, a type parameter counts as a slice or as a pointer to an array when a type of its constraint is one (`S ~[]byte`).
 
 <!-- source: src/tests/Behavioral/AssignmentStoreOrder/main.go:22 -->
 ```go
@@ -56,6 +56,22 @@ A later right-hand side can also reach a written target without naming it. In `x
 ```csharp
     (x, nint y) = (next(), next());
 ```
+
+An **assignment with a blank target** beside another is always one deconstruction, as it is without the blank. Go runs the
+calls of the targets first, then the values, then the stores; one statement per target finished each before the next, so
+`right` ran before `left` here:
+
+<!-- source: src/tests/Behavioral/AssignmentStoreOrder/blank.go:52 -->
+```go
+	_, a[say("left", 1)] = say("right", 5), 1
+```
+<!-- source: src/tests/Behavioral/AssignmentStoreOrder/blank.cs.target:84 -->
+```csharp
+    (_, a[say("left", 1)]) = (say("right", 5), 1);
+```
+
+A func value that the blank drops is cast to its delegate type, since C# infers none for a discard. An assignment whose
+targets are all blank stays one statement per value. (Guarded by `AssignmentStoreOrder`, blank.go.)
 
 Go's **partial redeclaration** — `a, b := f()` where `a` already exists in the same scope — reuses `a` (assigns it) and declares only the new names. A blanket `var (a, b)` would re-declare the reused variable, so the converter emits `var` per *newly-declared* element only:
 
@@ -86,7 +102,7 @@ A subtler case: a newly-declared tuple element can be flagged *escaping* by anal
 
 **A tuple deconstruction into INTERFACE variables hoists the call when a component needs converting.** Reassigning a multi-value call into pre-declared interface locals (`c, err = sd.dialTCP(…)` with `var c Conn`) can require a per-component interface conversion C#'s tuple assignment cannot perform implicitly — a `ж<TCPConn>` component satisfies `Conn` only through its generated pointer adapter, an *explicit* conversion (CS0266 ×11 in net's dial.go). Mirroring the return-statement tuple arm, the call is hoisted into temp markers and each component converts in a tuple literal:
 
-<!-- source: src/core/net/darwin/dial.cs:884-885 -->
+<!-- source: src/core/net/darwin/dial.cs:876-877 -->
 ```csharp
 var (ᴛ7, ᴛ8) = Ꮡsd.dialTCP(ctx, laΔ1, raΔ1);
 (c, err) = (new TCPConnжConn(ᴛ7), ᴛ8);
@@ -416,7 +432,34 @@ fmt.Println("printf comparison:", fmt.Sprintf("%v %d", h.got == 1, mut()))
 fmt.Println("printf comparison:", fmt.Sprintf("%v %d"u8, h.got == 1, mut()));
 ```
 
-An `&&` or `||` that holds a call moves whole or not at all, so its short circuit stands. A constant never moves.
+An `&&` or `||` that holds a call moves whole or not at all, so its short circuit stands. Its first operand always runs, so a call in it runs ahead of what that operand reads, in the prelude where the `&&` or `||` is all the statement has:
+
+<!-- source: src/tests/Behavioral/CaseAndPackageOperandOrder/first.go:30-32 -->
+```go
+if b.v == b.up() && b.ok {
+	r += "a"
+}
+```
+<!-- source: src/tests/Behavioral/CaseAndPackageOperandOrder/first.cs.target:61-64 -->
+```csharp
+var evalᴛ1 = b.up();
+if (b.v == evalᴛ1 && b.ok) {
+    r += "a"u8;
+}
+```
+
+Elsewhere the call is named inside the operand:
+
+<!-- source: src/tests/Behavioral/CaseAndPackageOperandOrder/first.go:76 -->
+```go
+func rets2(b *node) (bool, int) { return b.v == b.up() && b.ok, b.v }
+```
+<!-- source: src/tests/Behavioral/CaseAndPackageOperandOrder/first.cs.target:136 -->
+```csharp
+return (((b.up()) is var evalᴛ1 && b.v == evalᴛ1) && b.ok, b.v);
+```
+
+A constant never moves. The receiver of a method call counts as a read where finding it can panic, as in `w.part.m(f())` with `w` a pointer that may be nil: Go runs `f` and then panics, so `f` is named ahead. Where the function shows that `w` is not nil, because it holds `&T{...}` or a statement before went through it, the call stays as it is written.
 
 **Where the prelude goes.** Before an expression statement, a send, a `return`, an assignment and a local `var` declaration; before an `if`, in the block form an init statement uses; for an `else if`, inside a braced `else`; for a loop condition or post, into the body, where the converter already spills them, so it runs on every pass; before a `range` loop and a `switch` tag (a tag holding a multi-value spread, `switch f(g())`, is evaluated there once into a temp, the spread's results just ahead of it, and the switch reads the temp); and for `go` and `defer`, into the capture block that holds the arguments until the call runs (only the calls among the function value and the arguments move, never the deferred call). A label stays first, so it lands on the first prelude line and a `goto` runs the prelude again:
 
@@ -480,9 +523,34 @@ The temps are numbered per function, never from the file's tuple counter, so a h
 
 <!-- Corpus footprint, an A/B of two seeded whole-stdlib reconverts per target, measured 2026-11-24, master converter against the cut: windows/amd64 1,515 hoist lines, 131 packages, 330 .cs; linux/amd64 1,500, 130, 328; darwin/amd64 1,495, 129, 326; linux/arm64 1,496, 129, 327. Predicted 700-1,800 hoists in 90-150 packages. Outside the predicted kinds: a lambda or expression-bodied method that gains a prelude becomes a block body. -->
 
-**Limits**, which keep C#'s left-to-right order: a `case` expression (Go evaluates cases lazily, so none can move ahead of the switch; the tag is covered); a package-level initializer, which has no statement to put a prelude before; a statement with a multi-value call among its moves (`x := g + sum(two())`); and an operation that can panic, such as `x/y`, which C# runs at its place where gc runs the statement's calls first. [Known issues](../KnownIssues.md#operand-order-limits) lists them for users; `docs/DESIGN-operand-order.md` has the design.
+**A `case` expression, the right side of `&&` or `||`, and a package variable's initializer have no statement to put a prelude before.** A package variable's calls become fields of their own, declared just before it, since C# runs a class's static initializers in the order they are written:
 
-(Guarded by the behavioral tests `OperandOrderCallArgs`, `OperandOrderAssign`, `OperandOrderReturn`, `OperandOrderIf`, `OperandOrderSend`, `OperandOrderCompositeLit`, `OperandOrderMultiAssign`, `OperandOrderBinary`, `OperandOrderStmtForms`, `OperandOrderEarly`, `OperandOrderSliceBound`, `OperandOrderCopies`, `OperandOrderEntries`, `OperandOrderAppendLiteral`, `OperandOrderMultiValue`, `OperandOrderLabels` and `TupleTargetOrder`, each output-compared against `go run`, and the control `OperandOrderInPlace`, which must keep matching. `operandOrder.go` owns the rule.)
+<!-- source: src/tests/Behavioral/CaseAndPackageOperandOrder/main.go:31 -->
+```go
+var inCall = pick(g, bump())
+```
+<!-- source: src/tests/Behavioral/CaseAndPackageOperandOrder/main.cs.target:56-57 -->
+```csharp
+internal static nint evalᴛ1ʗ = bump();
+internal static nint inCall = pick(g, evalᴛ1ʗ);
+```
+
+In the other two places, which may not run at all, a pattern gives the call its name inside the condition, and so it does for the first operand of an `&&` or `||` that is part of a larger expression:
+
+<!-- source: src/tests/Behavioral/CaseAndPackageOperandOrder/main.go:64 -->
+```go
+case pick(g, bump()):
+```
+<!-- source: src/tests/Behavioral/CaseAndPackageOperandOrder/main.cs.target:129 -->
+```csharp
+case var ᴛ when ((bump()) is var evalᴛ1 && ᴛ == pick(g, evalᴛ1)): {
+```
+
+**An operation that can panic counts as a read**, because gc runs it after the statement's calls: an integer `/` or `%`, a shift whose count is a signed variable, and an array or string at a run-time index. So `x/y + bump()` with `y` zero runs `bump` and then panics.
+
+**Limits**, which keep C#'s left-to-right order: a comparison of two interface values (`f(a == b, bump())`) and a conversion of a slice to an array, which can panic too but stay in place, and a statement whose calls the converter cannot fully order. [Known issues](../KnownIssues.md#operand-order-limits) lists them for users; `docs/DESIGN-operand-order.md` has the design.
+
+(Guarded by the behavioral tests `OperandOrderCallArgs`, `OperandOrderAssign`, `OperandOrderReturn`, `OperandOrderIf`, `OperandOrderSend`, `OperandOrderCompositeLit`, `OperandOrderMultiAssign`, `OperandOrderBinary`, `OperandOrderStmtForms`, `OperandOrderEarly`, `OperandOrderSliceBound`, `OperandOrderCopies`, `OperandOrderEntries`, `OperandOrderAppendLiteral`, `OperandOrderMultiValue`, `OperandOrderLabels`, `CaseAndPackageOperandOrder` and `TupleTargetOrder`, each output-compared against `go run`, and the control `OperandOrderInPlace`, which must keep matching. `operandOrder.go` owns the rule.)
 
 ## A spread call's callee or receiver runs before the spread
 

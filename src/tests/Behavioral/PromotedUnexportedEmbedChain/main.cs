@@ -75,6 +75,43 @@ internal static void main() {
     var pe = Ꮡev;
     ev.Add("x");
     fmt.Println("escaped:", pe.Count(), pe.Last());
+
+    pointers();
+}
+
+internal static void pointers() { GoFrame ᒐ = default; try {
+    var album = lib.NewAlbum();
+    album.Add("p1");
+    ref var same = ref heap<lib.Album>(album, out var Ꮡsame);
+    same.Add("p2");
+    var ptr = Ꮡsame;
+    ptr.Add("p3");
+    fmt.Println("album:", album.Count(), album.Last(), ptr.Last());
+
+    var shelf = lib.NewShelf();
+    shelf.Add("g1");
+    fmt.Println("shelf:", shelf.Count(), Ꮡ(builtin.nonnilEmbed(lib.NewShelf(), "shelf", "BaseNode")).Count());
+
+    var albums = new map<@string, lib.Album>{["a"] = album};
+    Ꮡ(builtin.nonnilEmbed(albums["a"], "album", "BaseNode")).Add("m1");
+    fmt.Println("map:", Ꮡ(builtin.nonnilEmbed(albums["a"], "album", "BaseNode")).Count(), album.Last());
+
+    var gauges = new map<@string, lib.Gauge>{["g"] = lib.NewGauge()};
+    Ꮡ(gauges["g"]).Read();
+    fmt.Println("gauge:", Ꮡ(gauges["g"]).Read(), Ꮡ(lib.NewGauge()).Read());
+
+    var own = new box(album);
+    own.Add("o1");
+    fmt.Println("box:", own.Count(), album.Last());
+
+    defer([GoFunc("pointers.func1")] () => {
+        fmt.Println("empty:", recover() != nil);
+    }, ref ᒐ);
+    Ꮡ(builtin.nonnilEmbed(new lib.Album(), "album", "BaseNode")).Add("none");
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+partial struct box {
+    /*embed*/ public global::go.go.ppembedlib_package.Album Album;
 }
 
 } // end main_package

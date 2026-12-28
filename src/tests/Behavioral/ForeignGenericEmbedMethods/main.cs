@@ -41,28 +41,29 @@ internal static void outer() { GoFrame ᒐ = default; try {
     var recvʗ4 = o;
     
     var oʗ1 = o;
-    var get = () => recvʗ1.Get();
+    var get = [GoWrapper("Gen[...].Get-fm", "ForeignGenericEmbedMethods/lib", TypeArguments = "string")] () => recvʗ1.Get();
     
     var oʗ3 = o;
-    var val = () => recvʗ2.Value();
+    var val = [GoWrapper("Gen[...].Value-fm", "ForeignGenericEmbedMethods/lib", TypeArguments = "string")] () => recvʗ2.Value();
     var tag = Ꮡo.Tag;
     var put = Ꮡo.Put;
     
     var oʗ5 = o;
-    var with = (@string p1, nint p2) => recvʗ3.With(p1, p2);
+    var with = [GoWrapper("Gen[...].With-fm", "ForeignGenericEmbedMethods/lib", TypeArguments = "string")] (@string p1, nint p2) => recvʗ3.With(p1, p2);
     
     var oʗ7 = o;
-    Funcꓸꓸꓸ<@string, nint> join = (params ꓸꓸꓸstring p1) => recvʗ4.Join(p1);
+    Funcꓸꓸꓸ<@string, nint> join = [GoWrapper("Gen[...].Join-fm", "ForeignGenericEmbedMethods/lib", TypeArguments = "string")] (params ꓸꓸꓸstring p1) => recvʗ4.Join(p1);
     put("p").Put((@string)"q");
     var p = Ꮡo;
     fmt.Println(get(), val(), tag(), p.Get(), p.Value(), p.Self().Val, join("z"));
     var (ᴛ3, ᴛ4) = with("w", 2);
     fmt.Println(ᴛ3, ᴛ4);
     var recvʗ5 = p.Value.Gen;
-    var pg = () => recvʗ5.Get();
+    var recvʗ6 = p.of(lib.Outer.ᏑGen);
+    var pg = [GoWrapper("Gen[...].Get-fm", "ForeignGenericEmbedMethods/lib", TypeArguments = "string")] () => recvʗ5.Get();
     
     var pʗ1 = p;
-    var pt = () => pʗ1.Tag();
+    var pt = () => recvʗ6.Tag();
     p.Name = "b";
     fmt.Println(pg(), pt());
     Ꮡo.of(lib.Outer.ᏑGen).Each([GoFunc("outer.func1")] (@string s) => {
@@ -81,7 +82,7 @@ internal static partial void ptr() {
     var oʗ1 = o;
     var recvʗ1 = o.Gen.Value;
     var recvʗ2 = o.Gen;
-    var f = () => recvʗ1.Get();
+    var f = [GoWrapper("Gen[...].Get-fm", "ForeignGenericEmbedMethods/lib", TypeArguments = "int")] () => recvʗ1.Get();
     var h = recvʗ2.Put;
     h(8);
     fmt.Println(f(), o.Value(), o.Gen.Tag(), (Ꮡo).Get(), ((Func<lib.Ptr, @string>)([GoWrapper("Ptr.Tag", "ForeignGenericEmbedMethods/lib")] (p0) => p0.Tag()))(o));
@@ -95,10 +96,10 @@ internal static partial void both() {
     var add = Ꮡb.Add;
     
     var bʗ1 = b;
-    var at = (@string p1) => bʗ1.At(p1);
+    var at = [GoWrapper("Two[...].At-fm", "ForeignGenericEmbedMethods/lib", TypeArguments = "string,[]int")] (@string p1) => bʗ1.At(p1);
     
     var bʗ2 = b;
-    var n = () => bʗ2.Len();
+    var n = [GoWrapper("Two[...].Len-fm", "ForeignGenericEmbedMethods/lib", TypeArguments = "string,[]int")] () => bʗ2.Len();
     add("l", default);
     Ꮡb.of(lib.Both.ᏑGen).Put(new lib.S(A: 3));
     fmt.Println(b.Len(), n(), at("k"), b.At((@string)"k"), b.Get(), b.Value());
@@ -117,13 +118,13 @@ internal static partial void deep() {
     var recvʗ1 = d;
     
     var dʗ1 = d;
-    var e = () => recvʗ1.Get();
+    var e = [GoWrapper("Gen[...].Get-fm", "ForeignGenericEmbedMethods/lib", TypeArguments = "string")] () => recvʗ1.Get();
     
     var mʗ1 = m;
-    var f = () => mʗ1.Outer.Gen.Get();
+    var f = [GoWrapper("Gen[...].Get-fm", "ForeignGenericEmbedMethods/lib", TypeArguments = "string")] () => mʗ1.Outer.Gen.Get();
     
     var tʗ1 = t;
-    var g = () => tʗ1.Mid.Outer.Gen.Get();
+    var g = [GoWrapper("Gen[...].Get-fm", "ForeignGenericEmbedMethods/lib", TypeArguments = "string")] () => tʗ1.Mid.Outer.Gen.Get();
     (d.Name, m.Name, t.Name) = ("D", "M", "T");
     fmt.Println(a(), b(), c(), e(), f(), g());
     fmt.Println(d.Get(), m.Outer.Gen.Get(), t.Mid.Outer.Gen.Get(), (Ꮡd).Value(), Ꮡm.of(mine.ᏑGen).Tag(), Ꮡt.of(third.ᏑGen).Tag());
@@ -136,7 +137,7 @@ internal static partial void open() {
     ref var mo = ref heap<mid.MidOpen>(new mid.MidOpen(Open: o), out var Ꮡmo);
     
     var oʗ1 = o;
-    var f = () => oʗ1.Value();
+    var f = [GoWrapper("Gen[...].Value-fm", "ForeignGenericEmbedMethods/lib", TypeArguments = "int")] () => oʗ1.Value();
     var g = Ꮡmo.Tag;
     fmt.Println(o.Get(), f(), g(), mo.Open.Gen.Get(), mo.Open.Gen.Value(), Ꮡmo.of(mid.MidOpen.ᏑOpen).of(lib.Open<nint>.ᏑGen).Put(4).Val);
     ref var w = ref heap<own>(new own(Gen: new lib.Gen<@string>(Name: "w")), out var Ꮡw);
@@ -148,7 +149,7 @@ internal static partial void open() {
     var al = new lib.Alias(Named: new libꓸNamed(Name: "al", Val: 1.5D));
     
     var alʗ1 = al;
-    var j = () => alʗ1.Get();
+    var j = [GoWrapper("Gen[...].Get-fm", "ForeignGenericEmbedMethods/lib", TypeArguments = "float64")] () => alʗ1.Get();
     fmt.Println(j(), al.Value(), al.Named.Tag());
     var arr = slice<lib.Outer>([new(), new()]);
     Ꮡ(arr, 1).of(lib.Outer.ᏑGen).Put((@string)"e");

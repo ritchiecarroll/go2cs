@@ -47,7 +47,7 @@ internal static void main() {
     var o = otherꓸKey(u);
     fmt.Println(o.Name(), uvꓸKey(o).Keystroke(), (Key)o, ((other.Key)k).Name());
     var (m, big) = ((uv.Mod)(-2.5D), (uv.Mod)10D);
-    fmt.Println((Size)(float64)m, (Count)(int64)m, (uv.Mod)(float64)((Size)1.5D), (uv.Mod)(float64)((Mod)7), (Mod)(uintptr)big, (float64)m);
+    fmt.Println((Size)(float64)m, (Count)trunc<int64>(m), (uv.Mod)(float64)((Size)1.5D), (uv.Mod)(float64)((Mod)7), (Mod)trunc<uintptr>(big), (float64)m);
     var anon = new main_anon("n", 'w');
     fmt.Println(take(anon), (Key)anon, take((uv.Key)anon));
     var p = Ꮡk.Reinterpret<Key, uv.Key>();

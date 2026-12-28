@@ -18,8 +18,7 @@ partial class abi_package {
 //go:nosplit
 //go:nocheckptr
 public static @unsafe.Pointer NoEscape(@unsafe.Pointer p) {
-    var x = (uintptr)p;
-    return (@unsafe.Pointer)((uintptr)(x ^ 0));
+    return p;
 }
 
 internal static bool alwaysFalse;

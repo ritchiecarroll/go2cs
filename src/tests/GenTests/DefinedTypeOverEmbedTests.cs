@@ -32,6 +32,8 @@ namespace go2cs.Tests;
 /// <item>A Go method D declares with a promoted field's name shadows the field (depth 0 against 1), so no accessor is
 /// forwarded for it, on the same-package and the foreign route alike: the wrapper carries no field Go says it lacks.</item>
 /// <item>A generic wrapper over a generic struct carries the promoted members at its own type arguments.</item>
+/// <item>An embed is a field of D for reflect too, so D's field-box table (IGoFieldBoxSource) has its arm. Without it a
+/// Native AOT program panics where the JIT emits IL: json into <c>(*Alias)(e)</c>, <c>type Alias Event</c> (J445).</item>
 /// </list>
 /// </summary>
 [TestClass]
@@ -223,7 +225,9 @@ public class DefinedTypeOverEmbedTests
         return output;
     }
 
-    private static (Dictionary<string, string> generated, Diagnostic[] errors, Compilation output, byte[] library) Run()
+    // With `recorded`, the library also carries the [GoMemberRecord] a real build writes for an embed, so its metadata tells
+    // the consumer which field is one.
+    private static (Dictionary<string, string> generated, Diagnostic[] errors, Compilation output, byte[] library) Run(bool recorded = false)
     {
         CSharpParseOptions options = new(LanguageVersion.Preview);
         CSharpCompilationOptions compilationOptions = new(OutputKind.DynamicallyLinkedLibrary, allowUnsafe: true);
@@ -232,6 +236,13 @@ public class DefinedTypeOverEmbedTests
         Compilation library = Generate(CSharpCompilation.Create("dtoelib",
             [CSharpSyntaxTree.ParseText(Library, options, path: @"C:\go2cs\src\core\dtoelib\dtoelib.cs"), CSharpSyntaxTree.ParseText(TemplateUsings, options, path: @"C:\go2cs\src\core\dtoelib\obj\dtoelib.GlobalUsings.g.cs")],
             references, compilationOptions), options, out _);
+
+        if (recorded)
+        {
+            CSharpGeneratorDriver.Create(new MemberRecordGenerator())
+                .WithUpdatedParseOptions(options)
+                .RunGeneratorsAndUpdateCompilation(library, out library, out _);
+        }
 
         using MemoryStream libraryImage = new();
         EmitResult emitted = library.Emit(libraryImage);
@@ -296,6 +307,36 @@ public class DefinedTypeOverEmbedTests
         // An embed reaches X either as a forwarded field (`ref instance.m_value.Inner`) or as the underlying's own static,
         // depending on whether metadata marks it embedded; either is a ref into X's own storage.
         StringAssert.Contains(x, "static ref global::go.dtoelib_package.Inner ᏑInner(ref X instance) => ref ");
+    }
+
+    [TestMethod]
+    public void AnEmbedHasItsArmInReflectsFieldBoxTable()
+    {
+        (Dictionary<string, string> generated, _, _, _) = Run();
+        string d = GeneratedFor(generated, "dtoe_package.D.g.cs");
+
+        StringAssert.Contains(d, "\"T\" => ((global::go.ж<D>)parentBox).of(ᏑT),", "an embed by value");
+        StringAssert.Contains(d, "\"U\" => ((global::go.ж<D>)parentBox).of(ᏑU),", "an embed by pointer");
+        StringAssert.Contains(d, "\"own\" => ((global::go.ж<D>)parentBox).of(Ꮡown),", "beside the plain fields");
+        Assert.IsFalse(d.Contains("\"n\" => "), "a promoted field is not a field of D: Go's NumField does not count it");
+
+        // Every field of W is an embed, so without the arm it had no table at all.
+        StringAssert.Contains(GeneratedFor(generated, "dtoe_package.W_Y_.g.cs"), "\"Box\" => ((global::go.ж<W<Y>>)parentBox).of(ᏑBox),");
+    }
+
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void AnEmbedOfAnotherPackagesStructHasItsArmToo(bool recorded)
+    {
+        (Dictionary<string, string> generated, Diagnostic[] errors, _, _) = Run(recorded);
+        string x = GeneratedFor(generated, "dtoe_package.X.g.cs");
+
+        Assert.AreEqual(0, errors.Length, string.Join("; ", errors.Take(5)));
+        StringAssert.Contains(x, "\"Inner\" => ((global::go.ж<X>)parentBox).of(ᏑInner),", "an embed by value");
+        StringAssert.Contains(x, "\"Counter\" => ((global::go.ж<X>)parentBox).of(ᏑCounter),", "an embed by pointer");
+        StringAssert.Contains(x, "\"Own\" => ((global::go.ж<X>)parentBox).of(ᏑOwn),", "beside the plain field");
+        Assert.IsFalse(x.Contains("\"N\" => "), "a promoted field is not a field of X");
     }
 
     [TestMethod]

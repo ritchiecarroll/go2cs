@@ -295,13 +295,13 @@ internal static @string typeSwitch<T, TΔnamer>(T x, any a)
     where TΔnamer : struct, namerΔshape<T>
 {
     switch (a.type()) {
-    case {} ᴛ0 when ᴛ0._ᶠ<Action<T>>(out var _): {
+    case {} ᴛ0 when ᴛ0._ᶠ<Action<T>>(out var _, ""): {
         return "func";
     }
-    case map<@string, slice<T>>: {
+    case {} ᴛ0 when ᴛ0._<map<@string, slice<T>>>(out var _, []): {
         return "map";
     }
-    case ж<T>: {
+    case {} ᴛ0 when ᴛ0._<ж<T>>(out var _, []): {
         return "ptr"u8 + TΔnamer.Name(x);
     }}
 
@@ -343,7 +343,7 @@ internal static (nint n, bool ok) varOf<T, TΔnamer>(any a)
     bool ok = default;
 
     slice<T> xs = default;
-    (xs, ok) = a._<slice<T>>(ᐧ);
+    (xs, ok) = a._<slice<T>>(ᐧ, []);
     foreach (var (_, x) in range(xs)) {
         n += len(TΔnamer.Name(x));
     }
@@ -425,8 +425,8 @@ internal static void main() {
     var (ᴛ3, ᴛ4) = varOf<ж<p>, pжnamerΔshape>(slice<ж<p>>([x, x]));
     fmt.Println(ᴛ3, ᴛ4);
     @is<slice<ж<p>>, ᴀnone>("Uniq", lib.Uniq<ж<p>, lib.EqΔshapeDyn<ж<p>, ж<p>>>(x, x, Ꮡ(new p("y"))));
-    @is<ж<ж<p>>, ᴀnone>("Hold", lib.Hold<ж<p>, lib.Hold_TΔshapeDyn<ж<p>>>(x)._<array<any>>(2)[1]);
-    @is<Func<ж<p>, @string>, ᴀnone>("Func", lib.Func<ж<p>, lib.Func_TΔshapeDyn<ж<p>>>(x));
+    @is<ж<ж<p>>, ᴀnone>("Hold", lib.Hold<ж<p>, lib.Hold_TΔshapeDyn<ж<p>>>(x).AsGoType(typeof(array<any>))._<array<any>>(2)[1]);
+    @is<Func<ж<p>, @string>, ᴀnone>("Func", lib.Func<ж<p>, lib.Hold_TΔshapeDyn<ж<p>>>(x));
     fmt.Println(find<ж<apiError>, apiErrorжfailureΔshape>(Ꮡ(new apiError(1)), fmt.Errorf("wrapped: %w"u8, Ꮡ(new apiError(7)))), find<ж<apiError>, apiErrorжfailureΔshape>(Ꮡ(new apiError(1)), errors.New("other")));
     fmt.Println(lib.Is<ж<p>, lib.NamedΔshapeDyn<ж<p>>>(new holds()), lib.Which<ж<p>, lib.NamedΔshapeDyn<ж<p>>>(new holds()), lib.Is<ж<p>, lib.NamedΔshapeDyn<ж<p>>>(x.OrTypedNil()), lib.Which<ж<p>, lib.NamedΔshapeDyn<ж<p>>>(x.OrTypedNil()));
 

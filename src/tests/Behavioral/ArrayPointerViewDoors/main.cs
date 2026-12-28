@@ -61,7 +61,7 @@ internal static nint fill(slice<byte> b, byte c) {
 
 internal static uintptr memcpy(uintptr dest, uintptr src, uintptr n) {
     if (n != 0) {
-        copy(@unsafe.Pointer.View<byte>((@unsafe.Pointer)dest, 0, (nint)(n), (nint)(n), 1125899906842623), @unsafe.Pointer.View<byte>((@unsafe.Pointer)src, 0, (nint)(n), (nint)(n), 1125899906842623));
+        copy(@unsafe.Pointer.View<byte>((@unsafe.Pointer)dest, 0, n, n, 1125899906842623), @unsafe.Pointer.View<byte>((@unsafe.Pointer)src, 0, n, n, 1125899906842623));
     }
 
     return dest;

@@ -30,7 +30,10 @@ using System.Runtime.CompilerServices;
 // when referenced.
 
 // <ExportedTypeAliases>
+[assembly: GoDynamicTypeLift("696e746572666163657b546167282920737472696e673b207e5b345d627974657d", "withMethod_T")]
 [assembly: GoDynamicTypeLift("7374727563747b5620417d", "inStruct_R0")]
+[assembly: GoDynamicTypeLift("7374727563747b76205b325d676f3263732f54797065506172616d41727261794c69742e636f6e76486f6c6465727d", "field_R0")]
+[assembly: GoInlineConstraintLift("withMethod", 0, "withMethod_T")]
 [assembly: GoTypeAlias("Same", "go.array<nint>")]
 // </ExportedTypeAliases>
 
@@ -41,6 +44,7 @@ using System.Runtime.CompilerServices;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement(typeof(tagged), typeof(withMethod_T<tagged>))]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -58,7 +62,8 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABEcoKSQgpCCkIKQgpCCkIKQgpCCkIKQgpCCkIKQgqKCgpSUqJSigoKClKKCgpSQgpDCkPiQgpCUkIKQlqCyoIKggqCS0ICyoIKQgqCCsIKggpCCkJLAgID4kJaQktDAgKKigpTGgoSCgoLCgoKCgoKCgoKigoKCkoKCpoKCgoKCgoKCsoKSkoKSkqKCgoKSgoKSgoKC", "70-70:1")]
+[assembly: GoPositionMap("conversions.go", "conversions.cs", "AAwYwKTApMKCgqbApMCkwoKCgqbQpMCkkJTCgoLuoMjCgoKCggAIBsiCgqbApJCUoJSQlMKCgpSCgoKClAAKDsCikJSigJIACxjApMCkwKTCgqbSgoKCgoKCxsCkoIDkwoKCpsKCgoKmwoKCgoKmwoKCgIC2wKTSopTqgoKCpoKUsoLGsoKmoJSQlLKCxqKCpoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCkoKCgoKCgoKCgoKCxoKCgoKCgoKCgoKCgoKCgoKmgoKCgoCAkoCAkoCAkoCAkoCAkoCAkpCAkpCAkoCAkoCAkoCAtoKCgg==", "100-100:1;162-162:1;177-181:1;273-273:1;274-274:2;275-275:3;276-276:4;277-277:5;278-278:6;279-279:7;280-280:8;281-281:9;282-282:10;283-283:11", "", "", "", "199:46,200:9,356:39,357:9")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABEcoKSQgpCCkIKQgpCCkIKQgpCCkIKQgpCCkIKQgqKCgpSUqJSigoKClKKCgpSQgpDCkPiQgpCUkIKQlqCyoIKggqCS0ICyoIKQgqCCsIKggpCCkJLAgID4kJaQksDAgKKigpTGgoSCgoLCgoKCgoKCgoKigoKCkoKCpoKCgoKCgoKCsoKSkoKSkqKCgoKSgoKSgoKCgg==", "70-70:1")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -76,16 +81,29 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial interface withMethod_T<ΔT> {}
+    internal partial struct addr {}
+    internal partial struct again {}
+    [GoValueClone("v")] internal partial struct box<T> {}
+    internal partial struct buf {}
+    internal partial struct convEmpty {}
+    internal partial struct convGrid {}
+    [GoValueClone("bits")] internal partial struct convHolder {}
+    internal partial struct convPair {}
+    [GoValueClone("v")] internal partial struct field_R0 {}
     [GoValueClone("v")] internal partial struct holder<A, T> {}
     [GoValueClone("V")] internal partial struct inStruct_R0<A> {}
     internal partial struct nest<A, T> {}
-    [GoLocalName("cells")] internal partial struct omitted_cells {}
+    [GoLocalName("cells", Number = 1)] internal partial struct omitted_cells {}
+    internal partial struct tagged {}
+    internal partial struct vec<E> {}
     public partial struct Grid {}
     public partial struct Hash {}
     public partial struct Names {}
     public partial struct P {}
     public partial struct Pair {}
     public partial struct Points {}
+    [GoValueClone("a")] public partial struct cell {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -120,7 +138,7 @@ partial class mainᴛholder {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static A first<A, T>(this holder<A, T> h, T x) where A : /* ~[2]T */ IArray<T>, new() => main_package.first⁔<A, T>(h, x);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static A second<A, T>(this holder<A, T> h, T x) where A : /* ~[2]T */ IArray<T>, new() => main_package.second⁔<A, T>(h, x);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void clear<A, T>(this ref holder<A, T> h) where A : /* ~[2]T */ IArray<T>, new() => main_package.clear⁔<A, T>(ref h);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static A reset<A, T>(this ref holder<A, T> h, ж<A> Ꮡp, slice<A> s, A a) where A : /* ~[2]T */ IArray<T>, new() => main_package.reset⁔<A, T>(ref h, Ꮡp, s, a);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static A reset<A, T>(this ref holder<A, T> h, ж<A> p, slice<A> s, A a) where A : /* ~[2]T */ IArray<T>, new() => main_package.reset⁔<A, T>(ref h, p, s, a);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (A, bool) orErr<A, T>(this ref holder<A, T> h, T x, bool fail) where A : /* ~[2]T */ IArray<T>, new() => main_package.orErr⁔<A, T>(ref h, x, fail);
 }
 // </MethodForwarders>

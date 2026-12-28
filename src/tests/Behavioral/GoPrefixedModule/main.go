@@ -5,6 +5,7 @@ package main
 
 import (
 	"fmt"
+	"unsafe"
 
 	"go.example.org/lib"
 )
@@ -31,6 +32,20 @@ type other int
 type wide uint64
 type narrow int64
 
+// A struct viewed in a byte slice (pebble's and badger's arena skip lists) holds its arrays inline: the file names go.arrays
+// and go.golib, each a namespace under the root, from inside namespace go.
+type link struct{ next, prev uint32 }
+
+type node struct {
+	_     [0][2]uint32
+	off   uint32
+	links [3]link
+}
+
+func nodeAt(arena []byte, i int) *node {
+	return (*node)(unsafe.Pointer(&arena[uintptr(i)*unsafe.Sizeof(node{})]))
+}
+
 func main() {
 	os := &objects[lib.Tag]{}
 	os.push("a")
@@ -44,4 +59,11 @@ func main() {
 	var w wide = 40
 	n := narrow(w)
 	fmt.Println(n + 2)
+
+	arena := make([]byte, 2*unsafe.Sizeof(node{}))
+	first, second := nodeAt(arena, 0), nodeAt(arena, 1)
+	*first = node{links: [3]link{{1, 2}, {next: 3}}}
+	second.off = 9
+	second.links[2].prev = first.links[1].next + 4
+	fmt.Println(len(arena), first.links[0].prev, second.off, nodeAt(arena, 1).links[2].prev)
 }

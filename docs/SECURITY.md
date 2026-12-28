@@ -12,7 +12,7 @@ Security fixes go into the **latest published release** only: the newest `go.*` 
 converter at the matching tag. Earlier releases are not patched; the fix is to move to the latest one.
 
 The converted standard library is Go's own code at one Go release, the one the README's
-[Requirements](README.md#requirements) name. It carries the Go security fixes that release carries and none
+[Requirements](DotnetTool.md#requirements) name. It carries the Go security fixes that release carries and none
 issued after it, so when that Go release is out of upstream support the converted library is behind Go's
 current fixes. The [Roadmap](Roadmap.md#go-releases) says which Go releases come next.
 

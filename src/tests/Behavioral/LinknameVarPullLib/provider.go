@@ -8,3 +8,6 @@ import _ "unsafe" // for go:linkname
 
 //go:linkname secret
 var secret = "pulled across the linkname"
+
+// Limit is a constant, which a variable of another package names in a //go:linkname of its own.
+const Limit = 16

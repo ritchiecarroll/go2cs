@@ -150,7 +150,11 @@ internal static nint checksum(ref frame f) {
     return s;
 }
 
-internal static void main() {
+internal partial interface main_local /*dyn*/ {
+    nint Get();
+}
+
+internal static partial void main() {
     testTypeSwitch(new fakeError());
     testTypeAssertion(new fakeError());
     takesReader(new fakeReader());
@@ -164,6 +168,18 @@ internal static void main() {
 
     var fr = new frame(data: new quad(new byte[]{1, 2, 3, 4}.array()));
     fmt.Println(checksum(ref fr));
+
+    main_local local = ((getter)8);
+    getter nine = 9;
+    main_local a = ((getter)nine), b = ((getter)10);
+    fmt.Println(constant.Get(), local.Get(), a.Get(), b.Get());
+    fmt.Printf("%T %v\n"u8, constant, AreEqual(constant, local));
 }
+
+partial struct getter /*num:nint*/;
+
+internal static nint Get(this getter g) { return (nint)g; }
+
+internal static main_local constant = ((getter)7);
 
 } // end main_package

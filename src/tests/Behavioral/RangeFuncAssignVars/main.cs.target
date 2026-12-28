@@ -22,7 +22,8 @@ internal static void plain() {
     // for lastKey, lastValue = range seq2
     var rangeᴛ2 = new golib.RangeFuncState();
     seq2([GoFunc("plain-range2")] (@string pᴛ2, @string pᴛ3) => {
-        (lastKey, lastValue) = (pᴛ2, pᴛ3);
+        lastKey = pᴛ2;
+        lastValue = pᴛ3;
         rangeᴛ2.Enter();
         return rangeᴛ2.Continue();
     });

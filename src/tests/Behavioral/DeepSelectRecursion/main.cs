@@ -14,7 +14,8 @@ internal static void f(nint n) {
     ch.ᐸꟷ(n);
     var chᴛ1 = ch;
     switch (select(ᐸꟷ(chᴛ1, ꓸꓸꓸ))) {
-    case 0 when chᴛ1.ꟷᐳ(out sink[rec(n)]): {
+    case 0 when chᴛ1.ꟷᐳ(out var valueᴛ1): {
+        sink[rec(n)] = valueᴛ1;
         break;
     }}
 }

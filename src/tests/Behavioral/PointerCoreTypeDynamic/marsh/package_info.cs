@@ -30,9 +30,9 @@ using System.Runtime.CompilerServices;
 // when referenced.
 
 // <ExportedTypeAliases>
-[assembly: GoInlineConstraintLift("Inspect", 1, "Inspect_P")]
+[assembly: GoInlineConstraintLift("Inspect", 1, "Values_P")]
 [assembly: GoInlineConstraintLift("Values", 1, "Values_P")]
-[assembly: GoInlineConstraintLift("objectValues", 1, "objectValues_P")]
+[assembly: GoInlineConstraintLift("objectValues", 1, "Values_P")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -56,7 +56,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("lib.go", "lib.cs", "AAwalJQADBCoAAsSgoKCgqaogqiCgoKogoKCpoKmggAJBqiCAAgMooKmkA==")]
+[assembly: GoPositionMap("lib.go", "lib.cs", "AAwalJQADBCoAAQSgoKCgqaogqiCgoKogoKCpoKmgqaoggAIDKKCppA=")]
 // </GoSourcePositionMaps>
 
 namespace go.PointerCoreTypeDynamic;
@@ -73,10 +73,8 @@ public static partial class marsh_package
     // via declarations below.
 
     // <TypeAccessibility>
-    internal partial interface objectValues_P<T> {}
     internal partial struct objectValues<T, P> {}
     public partial interface ArrayMarshaler {}
-    public partial interface Inspect_P<T> {}
     public partial interface Marshaler {}
     public partial interface Values_P<T> {}
     public partial struct Encoder {}

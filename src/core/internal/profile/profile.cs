@@ -429,7 +429,7 @@ internal static error Merge⁔(/*this*/ ref Profile p, ж<Profile> Ꮡpb, float6
     if (r != 1.0D) {
         foreach (var (_, s) in range(pb.Sample)) {
             foreach (var (i, v) in range((~s).Value)) {
-                s.Value.Value[i] = (int64)((float64)v * r);
+                s.Value.Value[i] = trunc<int64>((float64)v * r);
             }
         }
     }
@@ -577,7 +577,7 @@ internal static error ScaleN⁔(/*this*/ ref Profile p, slice<float64> ratios) {
     foreach (var (_, s) in range(p.Sample)) {
         foreach (var (i, v) in range((~s).Value)) {
             if (ratios[i] != 1D) {
-                s.Value.Value[i] = (int64)((float64)v * ratios[i]);
+                s.Value.Value[i] = trunc<int64>((float64)v * ratios[i]);
             }
         }
     }

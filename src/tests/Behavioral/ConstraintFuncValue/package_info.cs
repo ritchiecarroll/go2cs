@@ -38,7 +38,6 @@ using static go.main_package;
 // <InterfaceImplementations>
 [assembly: GoImplement<go.ConstraintFuncValue.other_package.Item, go.ConstraintFuncValue.lib_package.Namer>(ConstraintProxy = true)]
 [assembly: GoImplement<item, go.ConstraintFuncValue.lib_package.Namer>(ConstraintProxy = true)]
-[assembly: GoImplement<item, go.ConstraintFuncValue.lib_package.Namer>(Pointer = true)]
 [assembly: GoImplement<twin, go.ConstraintFuncValue.lib_package.Namer>(ConstraintProxy = true)]
 // </InterfaceImplementations>
 

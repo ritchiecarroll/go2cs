@@ -132,6 +132,96 @@ func TestAsmForwardBodiesEmission(t *testing.T) {
 	}
 }
 
+// A module's own copy of the CPUID and XGETBV functions forwards by what its assembly is, under any name, while a body
+// that does more keeps its stub. Its portable file lacks an exported name, so the module keeps its assembly otherwise.
+func TestAsmCpuInstructionForwards(t *testing.T) {
+	out, _, stderr := convertPortableFixture(t, map[string]string{
+		"app/go.mod":       "module example.com/app\n\ngo 1.23\n",
+		"app/main.go":      "package main\n\nimport \"example.com/app/cpu\"\n\nfunc main() { println(cpu.MaxLeaf, cpu.HasAVX()) }\n",
+		"app/cpu/other.go": "//go:build !amd64\n\npackage cpu\n\nfunc HasAVX() bool { return false }\n",
+		"app/cpu/cpu_amd64.go": `package cpu
+
+var MaxLeaf, _, _, _ = readLeaf(0, 0)
+
+func HasAVX() bool { low, _ := xcr0(); return low&6 == 6 && brand() != 0 }
+
+func readLeaf(op, op2 uint32) (eax, ebx, ecx, edx uint32)
+
+func xcr0() (eax, edx uint32)
+
+func brand() uint32
+
+func swapped(ecxArg, eaxArg uint32) (eax, ebx, ecx, edx uint32)
+
+func wide() (eax, edx uint64)
+`,
+		"app/cpu/cpu_amd64.s": `#include "textflag.h"
+
+// func readLeaf(op, op2 uint32) (eax, ebx, ecx, edx uint32)
+TEXT ·readLeaf(SB), 7, $0
+	MOVL op+0(FP), AX
+	MOVL op2+4(FP), CX
+	CPUID
+	MOVL AX, eax+8(FP)
+	MOVL BX, ebx+12(FP)
+	MOVL CX, ecx+16(FP)
+	MOVL DX, edx+20(FP)
+	RET
+
+TEXT ·xcr0(SB), NOSPLIT, $0-8
+	XORL CX, CX
+	XGETBV
+	MOVL AX, eax+0(FP)
+	MOVL DX, edx+4(FP)
+	RET
+
+TEXT ·brand(SB), NOSPLIT, $0-4
+	XORL AX, AX
+	CPUID
+	MOVL BX, ret+0(FP)
+	RET
+
+TEXT ·swapped(SB), NOSPLIT, $0-24
+	MOVL ecxArg+0(FP), CX
+	MOVL eaxArg+4(FP), AX
+	CPUID
+	MOVL AX, eax+8(FP)
+	MOVL BX, ebx+12(FP)
+	MOVL CX, ecx+16(FP)
+	MOVL DX, edx+20(FP)
+	RET
+
+TEXT ·wide(SB), NOSPLIT, $0-16
+	MOVL $0, CX
+	XGETBV
+	MOVL AX, eax+0(FP)
+	MOVL DX, edx+4(FP)
+	RET
+`,
+	})
+
+	cpuCs := strings.ReplaceAll(readGenerated(t, filepath.Join(out, "src", "example.com", "app", "cpu", "cpu_amd64.cs")), "\r\n", "\n")
+
+	for function, call := range map[string]string{
+		"readLeaf": "global::go.golib.GoCpu.Cpuid(op, op2)",
+		"xcr0":     "global::go.golib.GoCpu.Xgetbv()",
+	} {
+		if forwarder := emittedFunction(t, cpuCs, function); !strings.Contains(forwarder, call) {
+			t.Errorf("%s must call %s:\n%s", function, call, forwarder)
+		}
+
+		if strings.Contains(stderr, "example.com/app/cpu."+function+" has no Go body") {
+			t.Errorf("%s is forwarded, so it must not be named as a stub:\n%s", function, stderr)
+		}
+	}
+
+	for _, function := range []string{"brand", "swapped", "wide"} {
+		if !strings.Contains(stderr, "example.com/app/cpu."+function+" has no Go body") {
+			t.Errorf("%s is not the instruction alone, so it must stay a named stub:\n%s", function, stderr)
+		}
+	}
+}
+
 // The sibling rows (zeebo/xxh3): a fixture module named github.com/zeebo/xxh3 whose two NEON functions are assembly
 // with no body, and whose scalar siblings are Go with identical signatures (`ptr` an alias of unsafe.Pointer, as in
 // xxh3 v1.1.0's utils.go).

@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using go;
+using static go.builtin;
 using static go.runtime_package;
 
 namespace GolibTests;
@@ -46,6 +47,26 @@ public class RuntimeBootstrapConstantsTests
 
         Assert.AreEqual(expected, hugePageSize, "the runtime holds what the file says, or 0 when it cannot be read");
         Assert.AreEqual((nuint)0, hugePageSize & (hugePageSize - 1), "zero or a power of two — mallocinit's own check");
+    }
+
+    // runtime.getAuxv, which golang.org/x/sys pulls: tag and value in turn, without the AT_NULL pair that ends the vector.
+    [TestMethod]
+    public void TheAuxiliaryVectorIsTheKernels()
+    {
+        if (!OnLinux) Assert.Inconclusive("the vector is the linux flavour's");
+        slice<uintptr> vector = getAuxv();
+
+        Assert.IsTrue(len(vector) > 0 && len(vector) % 2 == 0, $"pairs, got {len(vector)} words");
+
+        nuint? pageSize = null;
+
+        for (nint i = 0; i < len(vector); i += 2)
+        {
+            Assert.AreNotEqual((nuint)0, (nuint)vector[i], "AT_NULL ends the vector and is not in it");
+            if ((nuint)vector[i] == 6) pageSize = vector[i + 1]; // AT_PAGESZ
+        }
+
+        Assert.AreEqual((nuint)Environment.SystemPageSize, pageSize, "AT_PAGESZ");
     }
 
     [TestMethod]

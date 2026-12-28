@@ -106,6 +106,7 @@ internal static void main() {
         fmt.Println("failed assertion:", len(v.vals), v.vals[3], ok);
     });
     typeArgArms();
+    constrainedArms();
 }
 
 } // end main_package

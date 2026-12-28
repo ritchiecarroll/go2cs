@@ -52,7 +52,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("lib.go", "lib.cs", "7JQ=")]
+[assembly: GoPositionMap("lib.go", "lib.cs", "7JQABxS4uA==")]
 // </GoSourcePositionMaps>
 
 namespace go.EmbeddedFuncTypePromotion;
@@ -70,6 +70,8 @@ public static partial class fnlib_package
 
     // <TypeAccessibility>
     public partial interface Server {}
+    public partial struct Deep {}
+    public partial struct NamedMap {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -90,6 +92,9 @@ public static partial class fnlib_package
 
 // <MethodHolders>
 [GoMethodHost(typeof(fnlib_package.Handler)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class fnlibᴛHandler;
+[GoMethodHost(typeof(fnlib_package.Named)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class fnlibᴛNamed;
+[GoMethodHost(typeof(fnlib_package.NamedMap)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class fnlibᴛNamedMap;
+[GoMethodHost(typeof(fnlib_package.NamedOf<>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class fnlibᴛNamedOf;
 // </MethodHolders>
 
 // A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
@@ -100,5 +105,14 @@ public static partial class fnlib_package
 partial class fnlibᴛHandler {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Serve(this Handler h, nint x) => fnlib_package.Serve⁔(h, x);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Twice(this Handler h, nint x) => fnlib_package.Twice⁔(h, x);
+}
+partial class fnlibᴛNamed {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Name(this Named n) => fnlib_package.Name⁔(n);
+}
+partial class fnlibᴛNamedMap {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Name(this NamedMap n) => fnlib_package.Name⁔(n);
+}
+partial class fnlibᴛNamedOf {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Name<T>(this NamedOf<T> n) => fnlib_package.Name⁔<T>(n);
 }
 // </MethodForwarders>

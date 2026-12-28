@@ -114,7 +114,7 @@ on:
           - linux
           - darwin
       stage:
-        description: 'What to run: census (compile the corpus flavor), behavioral-smoke (harness proof), behavioral-full (the whole enumeration, one slice per shard job, one verdict job), behavioral-trim (publish the ~270 behavioral programs a full trim can break with TrimMode=full, under the JIT and with Native AOT, and compare each with Go; windows only, 12 jobs, six at a time, 1.5 to 3 hours each), sweep-shard (filtered validated sweep), behavioral-stderr (run named projects directly and keep their WHOLE stderr — the runner quotes one line per death), release-smoke (pack every go.* package on windows, then consume that ONE feed on all five shipped RIDs; goos is ignored), aot-smoke (the same pack, then ONE Native AOT publish and run of a hand-written package consumer on all five RIDs; long -- each publish compiles the whole go.* closure), nugetgo-behavior (one sample row per shipped RID for a nugetgo package, each run on its own OS: the sample program run with go, and converted against the package and run with dotnet. A module with no Go tests ships the rows as its proof; a module with Go tests, beside its test proof. goos is ignored), golib-tests (build and run src/tests/GolibTests for this GOOS on each of its runners; filter is an MSTest --filter expression, blank runs the whole suite, and may end ;jit=PATTERN), gen-tests (build and run src/tests/GenTests, the go2cs-gen analyzer suite, for this GOOS on each of its runners; filter is an MSTest --filter expression, blank runs the whole suite. Until this stage no hosted leg ran GenTests off windows, so batch 290 landed a linux-only GenTests red that no gate saw), solution-build (dotnet build src/go2cs.slnx, every member of the converter-dev workspace, for this GOOS on each of its runners; filter is the configuration, Release (blank) or Debug. Nothing else builds the solution whole, so a member broken against it went unseen: a Release build failed in the thousands until the test trees pinned go2csPath), stack-probe (OPT-IN diagnostic: filter is ROW;test=REGEX[;at=S,S] -- one row swept with -TestFilter REGEX while dotnet-stack dumps its converted test host at the at= offsets; proves the instrument on a deliberately hung program first; never banks), converter-cgo (OPT-IN: go test of the converter in src/go2cs on each runner of this GOOS, where a C compiler lets go list run cmd/cgo; filter is a go test -run regex, blank runs ^Test.*Cgo|^TestRealLoad, and may end ;cc=zig|llvm-mingw[;sha=HEX], a pinned C toolchain the leg downloads, refuses unless its sha256 matches, and hands go as CC; the summary names the C compiler go would use. No other hosted stage gives the converter tests one: until this stage, TestRealLoadRefusesOnlyASelectedCgoFile had never run on a hosted runner, and cgo Phase 1 has its exit gate here), cgo-nuget-e2e (OPT-IN: cgo against go.* INC 4''s hosted proof, never scheduled -- J1 is release-smoke''s own windows pack of every go.* package; J2 packs github.com/mattn/go-pointer v0.0.1 with nugetgo-pack -Cgo -LocalClosure against that pack on linux and reads R-c, master without -cgo converting it as go builds it under CGO_ENABLED=0; J3 consumes it on all five shipped RIDs, each against go run on its own OS, with R-b (on osx-arm64 a doctored copy without runtimes/osx-arm64 refused NUGETGOCGO001) and R-a (win-x64 refusing a doctored runtime at load, A6). Nothing leaves the run''s artifacts, each named with the run''s rehearsal suffix. goos and filter are ignored), reconvert-footprint (a converter change''s corpus footprint on this GOOS: two -stdlib reconverts, by the converter at base= and at changed=, both seeded from base, diffed against each other; filter is ;base=SHA;changed=SHA, both 40 hex digits; one leg per GOOS, and on linux arch arm64 measures linux/arm64, both the two), mn-platform (the M:N platform read: src/tools/mnspike2/run-q1-kit.sh, the Q1 kit''s twin, plain and ifhall builds with each twin run compared to its plain run, then run-mn-closure.sh, MnHttpClosure built with twins and compared with go run; one leg per GOOS, darwin on osx-arm64; filter is extra MSBuild properties for the closure build, -p:Name=value separated by spaces; the standard library under it is twinned by default, and a dispatch that wants it plain sets GoStdlibTwins false there), tests-cnr (the -tests twin of check-no-regression: re-convert every validated row''s Go tests with this tree''s converter into a scratch root seeded by git archive, and fail on any difference from the COMMITTED -tests emission; goos windows only, since every row''s committed flavour is windows/amd64; filter is a comma-separated row list, a diagnostic that is not the gate)'
+        description: 'What to run: census (compile the corpus flavor), behavioral-smoke (harness proof), behavioral-full (the whole enumeration, one slice per shard job, one verdict job), behavioral-trim (publish the ~270 behavioral programs a full trim can break with TrimMode=full, under the JIT and with Native AOT, and compare each with Go; windows only, 12 jobs, six at a time, 1.5 to 3 hours each), sweep-shard (filtered validated sweep), behavioral-stderr (run named projects directly and keep their WHOLE stderr — the runner quotes one line per death), release-smoke (pack every go.* package on windows, then consume that ONE feed on all five shipped RIDs; goos is ignored), aot-smoke (the same pack, then ONE Native AOT publish and run of a hand-written package consumer on all five RIDs; long -- each publish compiles the whole go.* closure), nugetgo-behavior (one sample row per shipped RID for a nugetgo package, each run on its own OS: the sample program run with go, and converted against the package and run with dotnet. A module with no Go tests ships the rows as its proof; a module with Go tests, beside its test proof. goos is ignored), nugetgo-repack (the validation and both packs of one nugetgo module whose Go tests need a database server, beside that server; linux x64 only), golib-tests (build and run src/tests/GolibTests for this GOOS on each of its runners; filter is an MSTest --filter expression, blank runs the whole suite, and may end ;jit=PATTERN), csharp-consumer (a hand-written C# project over a local conversion, built with no platform named, alone and in a solution of everything it references), gen-tests (build and run src/tests/GenTests, the go2cs-gen analyzer suite, for this GOOS on each of its runners; filter is an MSTest --filter expression, blank runs the whole suite. Until this stage no hosted leg ran GenTests off windows, so batch 290 landed a linux-only GenTests red that no gate saw), solution-build (dotnet build src/go2cs.slnx, every member of the converter-dev workspace, for this GOOS on each of its runners; filter is the configuration, Release (blank) or Debug. Nothing else builds the solution whole, so a member broken against it went unseen: a Release build failed in the thousands until the test trees pinned go2csPath), stack-probe (OPT-IN diagnostic: filter is ROW;test=REGEX[;at=S,S] -- one row swept with -TestFilter REGEX while dotnet-stack dumps its converted test host at the at= offsets; proves the instrument on a deliberately hung program first; never banks), converter-cgo (OPT-IN: go test of the converter in src/go2cs on each runner of this GOOS, where a C compiler lets go list run cmd/cgo; filter is a go test -run regex, blank runs ^Test.*Cgo|^TestRealLoad, and may end ;cc=zig|llvm-mingw[;sha=HEX], a pinned C toolchain the leg downloads, refuses unless its sha256 matches, and hands go as CC; the summary names the C compiler go would use. No other hosted stage gives the converter tests one: until this stage, TestRealLoadRefusesOnlyASelectedCgoFile had never run on a hosted runner, and cgo Phase 1 has its exit gate here), cgo-nuget-e2e (OPT-IN: cgo against go.* INC 4''s hosted proof, never scheduled -- J1 is release-smoke''s own windows pack of every go.* package; J2 packs github.com/mattn/go-pointer v0.0.1 with nugetgo-pack -Cgo -LocalClosure against that pack on linux and reads R-c, master without -cgo converting it as go builds it under CGO_ENABLED=0; J3 consumes it on all five shipped RIDs, each against go run on its own OS, with R-b (on osx-arm64 a doctored copy without runtimes/osx-arm64 refused NUGETGOCGO001) and R-a (win-x64 refusing a doctored runtime at load, A6). Nothing leaves the run''s artifacts, each named with the run''s rehearsal suffix. goos and filter are ignored), reconvert-footprint (a converter change''s corpus footprint on this GOOS: two -stdlib reconverts, by the converter at base= and at changed=, both seeded from base, diffed against each other; filter is ;base=SHA;changed=SHA, both 40 hex digits; one leg per GOOS, and on linux arch arm64 measures linux/arm64, both the two), mn-platform (the M:N platform read: src/tools/mnspike2/run-q1-kit.sh, the Q1 kit''s twin, plain and ifhall builds with each twin run compared to its plain run, then run-mn-closure.sh, MnHttpClosure built with twins and compared with go run; one leg per GOOS, darwin on osx-arm64; filter is extra MSBuild properties for the closure build, -p:Name=value separated by spaces; the standard library under it is twinned by default, and a dispatch that wants it plain sets GoStdlibTwins false there), tests-cnr (the -tests twin of check-no-regression: re-convert every validated row''s Go tests with this tree''s converter into a scratch root seeded by git archive, and fail on any difference from the COMMITTED -tests emission; goos windows only, since every row''s committed flavour is windows/amd64; filter is a comma-separated row list, a diagnostic that is not the gate)'
         type: choice
         required: true
         default: census
@@ -127,8 +127,10 @@ on:
           - release-smoke
           - aot-smoke
           - nugetgo-behavior
+          - nugetgo-repack
           - golib-tests
           - gen-tests
+          - csharp-consumer
           - solution-build
           - stack-probe
           - converter-cgo
@@ -173,7 +175,7 @@ on:
         required: false
         default: ''
       nugetgo_module:
-        description: 'nugetgo-behavior only: the module and its version, MODULE@VERSION (e.g. github.com/inconshreveable/mousetrap@v1.1.0). Its sample program and mappings row are read from src/tests/ModuleBehavior/MODULE@VERSION/ at the dispatched ref.'
+        description: 'nugetgo-behavior and nugetgo-repack only: the module and its version, MODULE@VERSION (e.g. github.com/inconshreveable/mousetrap@v1.1.0). Its sample program and mappings row are read from src/tests/ModuleBehavior/MODULE@VERSION/ at the dispatched ref.'
         type: string
         required: false
         default: ''
@@ -510,11 +512,20 @@ jobs:
           # must exist at the dispatched ref: a leg would otherwise discover its absence four times over.
           $nugetgoModule = ''; $nugetgoVersion = ''; $nugetgoPackage = ''; $nugetgoFeed = ''; $nugetgoFeedSha256 = ''
           $nugetgoGiven = if ($env:EVENT_NAME -eq 'schedule') { @() } else { @($env:INPUT_NUGETGO_MODULE, $env:INPUT_NUGETGO_PACKAGE, $env:INPUT_NUGETGO_FEED, $env:INPUT_NUGETGO_FEED_SHA256) | Where-Object { "$_".Trim() } }
-          if ($stage -eq 'nugetgo-behavior') {
+          if ($stage -in 'nugetgo-behavior', 'nugetgo-repack') {
               $spec = "$env:INPUT_NUGETGO_MODULE".Trim()
               if ($spec -notmatch '^(?<module>[a-z0-9.-]+(/[A-Za-z0-9._~-]+)+)@(?<version>v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?)$') { throw "nugetgo_module must be MODULE@VERSION, such as github.com/inconshreveable/mousetrap@v1.1.0; got '$spec'." }
               $nugetgoModule = $Matches['module']; $nugetgoVersion = $Matches['version']
               if (-not (Test-Path -LiteralPath "src/tests/ModuleBehavior/$spec/main.go" -PathType Leaf)) { throw "nugetgo_module: no sample program at src/tests/ModuleBehavior/$spec/main.go on this ref." }
+          }
+          # nugetgo-repack takes the module alone: it makes the package, at revision 0, from the row of nugetgo-modules.psd1.
+          if ($stage -eq 'nugetgo-repack') {
+              if (@($nugetgoGiven).Count -ne 1) { throw "nugetgo-repack takes nugetgo_module alone: it makes the package the other nugetgo_ inputs name." }
+              if ($env:INPUT_GOOS -ne 'linux') { throw "nugetgo-repack runs on goos linux only, where the runner has the servers; got goos '$($env:INPUT_GOOS)'." }
+              if (-not (Import-PowerShellDataFile -LiteralPath 'src/tools/nugetgo/nugetgo-modules.psd1').ContainsKey($spec)) { throw "nugetgo_module: $spec has no row in src/tools/nugetgo/nugetgo-modules.psd1 on this ref." }
+              Write-Host "nugetgo-repack: $nugetgoModule $nugetgoVersion"
+          }
+          elseif ($stage -eq 'nugetgo-behavior') {
               $nugetgoPackage = "$env:INPUT_NUGETGO_PACKAGE".Trim()
               if ($nugetgoPackage -notmatch '^[0-9]+\.[0-9]+\.[0-9]+(\.[0-9]+)?(-[0-9A-Za-z.-]+)?$') { throw "nugetgo_package must be a NuGet package version such as 1.1.0-int.1; got '$nugetgoPackage'." }
               $nugetgoFeed = "$env:INPUT_NUGETGO_FEED".Trim()
@@ -538,7 +549,7 @@ jobs:
               elseif ($nugetgoFeedSha256) { throw "nugetgo_feed_sha256 applies to a git: feed only; a gallery feed is not pinned here (got feed '$nugetgoFeed')." }
               Write-Host "nugetgo-behavior: $nugetgoModule $nugetgoVersion, package $nugetgoPackage from $nugetgoFeed"
           }
-          elseif (@($nugetgoGiven).Count) { throw "nugetgo_module, nugetgo_package, nugetgo_feed and nugetgo_feed_sha256 apply to stage nugetgo-behavior only; got stage '$stage'." }
+          elseif (@($nugetgoGiven).Count) { throw "nugetgo_module, nugetgo_package, nugetgo_feed and nugetgo_feed_sha256 apply to stages nugetgo-behavior and nugetgo-repack only; got stage '$stage'." }
 
           # The Go release is READ FROM version.props, never written here. run-validated-sweep.ps1
           # and the converter both refuse a toolchain whose release differs from <GoStdLibVersion>
@@ -578,6 +589,7 @@ jobs:
           if ($arch -notin 'x64', 'arm64', 'both') { throw "Unknown arch '$arch' (x64, arm64 or both)." }
           if ($arch -ne 'x64') {
               if ($env:INPUT_GOOS -ne 'linux') { throw "arch '$arch' applies to goos linux only; got goos '$($env:INPUT_GOOS)'." }
+              if ($env:INPUT_STAGE -eq 'nugetgo-repack') { throw "arch '$arch' does not apply to nugetgo-repack, which packs on linux x64." }
               if ($env:INPUT_STAGE -in 'release-smoke', 'aot-smoke', 'nugetgo-behavior', 'cgo-nuget-e2e') {
                   throw "arch '$arch' does not apply to $($env:INPUT_STAGE), which runs every SHIPPED RID from one pack, linux-arm64 included (seat S5c): its leg is already in that stage's list."
               }
@@ -771,6 +783,9 @@ jobs:
               'gen-tests'        = 30    # one Release build of GenTests (go2cs-gen and golib) from cold, then
                                          # `dotnet test` (whole suite, or a --filter): 526 tests in about 2 min on a
                                          # laptop. PROVISIONAL until the first run (R, 2026-11-14).
+              'csharp-consumer'  = 75    # one converter go build, two -recurse conversions, then six cold builds of a ~115-project
+                                         # closure (the package test's four arms, the consumer and its solution), 2 to 4 min
+                                         # each on a 4-core cloud host. PROVISIONAL until the first run (C2, 2026-12-27).
               'solution-build'   = 60    # one cold build of go2cs.slnx: golib, go2cs-gen, the test projects, every
                                          # behavioral and performance member and their core closure: 622 s cold on a
                                          # laptop (R, 2026-11-14). PROVISIONAL until the first hosted run.
@@ -793,6 +808,9 @@ jobs:
                                          # PROVISIONAL until the first run (C2, 2026-11-22). Measured 45033824268: 1 to
                                          # 5 min a leg. Since the cgo arm osx-arm64 runs J3 and R-b's row, with zig on
                                          # darwin (about 3x Apple clang, H): the mac 1.5x leaves 135, ample.
+              'nugetgo-repack'   = 120   # a server's start, the converter's go build, the module's validation with its go.*
+                                         # closure restored cold, and two packs with five RIDs each: 4 to 9 min a module
+                                         # on a 4-core cloud host without the server's tests (C2, 2026-12-26). PROVISIONAL.
               'nugetgo-behavior' = 90    # release-smoke's leg is the closest shape (C1, 2026-10-12): converter go build,
                                          # one `go run`, one conversion against the feed, and one restore, build and
                                          # run of the sample with its go.* closure restored cold. PROVISIONAL until
@@ -1918,6 +1936,34 @@ jobs:
           & ./.github/annotate-summary.ps1 -Title "gen-tests $goos/$rid" -Lines $summary
 
           exit $runExit
+
+      # -------------------------------------------------------------------------------------
+      # csharp-consumer -- a C# project of a user's that references locally converted Go modules builds with no platform named,
+      # alone and in a solution that lists the ~115 projects it references (issue 140, COORD ruling 2026-12-27). On linux and
+      # macOS it stopped with NETSDK1004 while the standard library's default was windows everywhere. The package test beside it
+      # holds a converted program to the same, over a runtime root of an older go2cs too.
+      # -------------------------------------------------------------------------------------
+      - name: C# consumer — a user's project over a local conversion, no platform named
+        if: needs.plan.outputs.stage == 'csharp-consumer'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          # Neither is a corpus build: the leg-wide binding would name the platform these prove nobody has to name.
+          Remove-Item Env:GoTargetOS, Env:GoTargetArch -ErrorAction SilentlyContinue
+          $art = Join-Path $PWD 'artifacts'
+          New-Item -ItemType Directory -Force -Path $art | Out-Null
+
+          & pwsh -NoProfile -File src/tests/PackageTests/LocalRefsPlatform/test-local-refs-platform.ps1 *>&1 | Tee-Object -FilePath (Join-Path $art 'local-refs-platform.log')
+          $localRefs = $LASTEXITCODE
+          & pwsh -NoProfile -File src/tests/CSharpConsumer/run-csharp-consumer.ps1 -WorkRoot (Join-Path $env:RUNNER_TEMP 'csharp-consumer') *>&1 | Tee-Object -FilePath (Join-Path $art 'csharp-consumer.log')
+          $consumer = $LASTEXITCODE
+
+          $verdicts = @(Get-Content -LiteralPath (Join-Path $art 'local-refs-platform.log'), (Join-Path $art 'csharp-consumer.log') | Where-Object { $_ -match '(PASS|FAIL)' })
+          $summary = @("## C# consumer -- $($env:RID)", '', "local-refs-platform exit ``$localRefs``, csharp-consumer exit ``$consumer``", '', '```') + $verdicts + @('```')
+          Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value $summary
+          & ./.github/annotate-summary.ps1 -Title "csharp-consumer $($env:RID)" -Lines $summary
+          if ($localRefs -ne 0 -or $consumer -ne 0) { exit 1 }
+          exit 0
 
       # -------------------------------------------------------------------------------------
       # solution-build -- `dotnet build src/go2cs.slnx`, the converter-dev workspace, whole: golib, go2cs-gen, the
@@ -3696,6 +3742,63 @@ jobs:
           & ./.github/annotate-summary.ps1 -Title "nugetgo-row $($env:RID)" -Lines @(ConvertTo-NugetgoRowAnnotationText -Text $text)
 
       # -------------------------------------------------------------------------------------
+      # nugetgo-repack -- one nugetgo module's validation and both of its packs, beside the database server its own Go
+      # tests need (COORD ruling 2026-12-26, lib/pq and go-sql-driver/mysql: no server is installed on a lane's box, and
+      # the hosted runner brings them). .github/nugetgo-servers.sh starts the server; Invoke-NugetgoRepack.ps1 does the
+      # rest, as it does on a lane's box, so a count that is not the module table's fails the leg with the reading kept.
+      # -------------------------------------------------------------------------------------
+      - name: nugetgo repack — the server, the validation and the packs
+        if: needs.plan.outputs.stage == 'nugetgo-repack'
+        shell: pwsh
+        env:
+          NUGETGO_MODULE: ${{ needs.plan.outputs.nugetgo-module }}
+          NUGETGO_VERSION: ${{ needs.plan.outputs.nugetgo-version }}
+          MSBUILDDISABLENODEREUSE: '1'
+          GOTOOLCHAIN: local
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $spec = "$($env:NUGETGO_MODULE)@$($env:NUGETGO_VERSION)"
+          $art = Join-Path $PWD 'artifacts/nugetgo-repack'
+          New-Item -ItemType Directory -Force -Path $art | Out-Null
+          # The module's own packs choose their targets; the leg-wide GoTargetOS binding must not reach them.
+          Remove-Item Env:GoTargetOS, Env:GoTargetArch -ErrorAction SilentlyContinue
+
+          $dir = (& go mod download -json $spec | ConvertFrom-Json).Dir
+          if (-not $dir) { Write-Host "::error::go mod download $spec gave no directory"; exit 1 }
+          & bash ./.github/nugetgo-servers.sh $env:NUGETGO_MODULE $dir $art
+          if ($LASTEXITCODE -ne 0) { Write-Host "::error::the server of $spec did not start (exit $LASTEXITCODE)"; exit 1 }
+          # The variables the module's tests read, for this step alone.
+          foreach ($line in Get-Content -LiteralPath (Join-Path $art 'server-env.txt')) { $name, $value = $line -split '=', 2; Set-Item "Env:$name" $value }
+
+          # The repack wants a clean worktree at T and works outside it. The release is the record's own.
+          $T = Join-Path $env:RUNNER_TEMP 'nugetgo-T'
+          & git worktree add --detach $T HEAD
+          if ($LASTEXITCODE -ne 0) { Write-Host "::error::git worktree add failed"; exit 1 }
+          $release = [System.IO.File]::ReadAllText((Join-Path $T 'src/go2cs/corpus-release.txt')).Trim()
+          $work = Join-Path $env:RUNNER_TEMP 'nugetgo-work'
+          $argv = @('-Module', $spec, '-Revision', '0', '-T', $T, '-Release', $release, '-Work', $work)
+          # The converter is the published tool, so that a lane's box can pack over this validation: the input digests name the converter's binary.
+          & dotnet tool install go2cs --version $release --tool-path (Join-Path $env:RUNNER_TEMP 'go2cs-tool') --source https://api.nuget.org/v3/index.json
+          if ($LASTEXITCODE -ne 0) { Write-Host "::error::the go2cs tool $release did not install"; exit 1 }
+          $G = @(Get-ChildItem (Join-Path $env:RUNNER_TEMP 'go2cs-tool') -Recurse -Force -File -Filter go2cs | Where-Object { $_.Length -gt 5MB -and -not $_.LinkType })
+          if ($G.Count -ne 1) { Write-Host "::error::$($G.Count) converters in the go2cs tool, not 1"; exit 1 }
+          $argv += @('-Converter', $G[0].FullName)
+          # A module that needs another nugetgo package is packed where the wave's own package lies, on a lane's box: here only its proof.
+          if ((Import-PowerShellDataFile -LiteralPath (Join-Path $T 'src/tools/nugetgo/nugetgo-modules.psd1'))[$spec].ThirdPartyPackage) { $argv += @('-Packs', 'none') }
+          & pwsh -NoProfile -File (Join-Path $T 'src/tools/nugetgo/Invoke-NugetgoRepack.ps1') @argv *>&1 | Tee-Object -FilePath (Join-Path $art 'repack.log')
+          $exit = $LASTEXITCODE
+
+          # The kit, the converted trees without build output, the validation pages and the logs. The restored packages stay here.
+          foreach ($name in 'kit', 'PR', 'VR') { if (Test-Path -LiteralPath "$work/$name") { Copy-Item -LiteralPath "$work/$name" -Destination $art -Recurse } }
+          Get-ChildItem -LiteralPath $work -File -ErrorAction SilentlyContinue | Copy-Item -Destination $art
+          Get-ChildItem -LiteralPath $art -Recurse -Directory -Force -ErrorAction SilentlyContinue | Where-Object { $_.Name -in 'bin', 'obj' } | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
+          $summary = @("## nugetgo repack -- $spec", '', "exit ``$exit``", '', '```') + @(Get-Content -LiteralPath (Join-Path $art 'servers.txt')) + @('') +
+              @(Get-Content -LiteralPath (Join-Path $art 'repack.log') | Select-Object -Last 45) + @('```')
+          Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value $summary
+          & ./.github/annotate-summary.ps1 -Title "nugetgo-repack $spec" -Lines $summary
+          exit $exit
+
+      # -------------------------------------------------------------------------------------
       # cgo-nuget-e2e's J3 -- the go-pointer sample against J2's -Cgo package and J1's go.* closure on this RID, compared
       # with go run on this RID (.github/cgo-nuget-consume.ps1). osx-arm64 also reads R-b, win-x64 also R-a. The OS's default
       # pinned C toolchain serves go run and the sample's cgo-on conversion; the built program needs none.
@@ -3750,6 +3853,8 @@ jobs:
         with:
           name: os-matrix-${{ needs.plan.outputs.stage }}-${{ matrix.goos }}-${{ matrix.rid }}${{ needs.plan.outputs.stage == 'cgo-nuget-e2e' && format('-ci.{0}', github.run_id) || '' }}${{ matrix.shard && format('-shard{0}of{1}', matrix.shard, matrix.shards) || '' }}
           path: artifacts/
+          # A kit's conversion folder has a .gitattributes and a .gitignore; the action leaves hidden files out otherwise.
+          include-hidden-files: ${{ needs.plan.outputs.stage == 'nugetgo-repack' }}
           retention-days: 7
           if-no-files-found: warn
 

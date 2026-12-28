@@ -108,10 +108,10 @@ internal static void main() {
     var s = new stringer("m");
 
     var sʗ1 = s;
-    F mv = (@string p1) => sʗ1.check(p1);
+    F mv = [GoWrapper("stringer.check-fm")] (@string p1) => sʗ1.check(p1);
     var evalᴛ1 = mv("") == nil;
     var sʗ2 = s;
-    fmt.Println("method value", evalᴛ1, new F((@string p1) => sʗ2.check(p1))("") == nil);
+    fmt.Println("method value", evalᴛ1, new F([GoWrapper("stringer.check-fm")] (@string p1) => sʗ2.check(p1))("") == nil);
     F lit = [GoFunc("main.func5")] (@string _Δp0) => fmt.Errorf("lit"u8);
     fmt.Println("func literal", lit("").Error());
     F none = default;
@@ -136,6 +136,7 @@ internal static void main() {
     fmt.Println("method type", g.Twice(1));
 
     methodValueLocals();
+    stateLocals();
     storeValues();
 }
 

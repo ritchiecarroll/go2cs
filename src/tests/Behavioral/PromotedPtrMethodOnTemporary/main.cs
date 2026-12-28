@@ -59,11 +59,13 @@ internal static void main() { GoFrame ᒐ = default; try {
     ch.ᐸꟷ(mk());
     fmt.Println((ᐸꟷ(ch)).node.kind());
     fmt.Println(new one(Ꮡ(new node())).node.kind());
-    fmt.Println(new two(mk()).one.node.kind(), new three(Ꮡ(new two(mk()))).two.Value.one.node.kind(), mkh().o.node.kind(), (mk()).node.kind(), ((one)mk()).node.kind(), mkv().mid.under.kind());
-    var evalᴛ1 = mk().rename("r");
-    var evalᴛ2 = mkv().rename("v");
-    var evalᴛ3 = m["a"].rename("in map");
-    fmt.Println(evalᴛ1.name, evalᴛ2.name, evalᴛ3.name, m["a"].name);
+    fmt.Println(new two(mk()).one.node.kind(), new three(Ꮡ(new two(mk()))).two.Value.one.node.kind(), mkh().o.node.kind(), (mk()).node.kind(), ((one)mk()).node.kind(), mkv().mid.under.of(under.Ꮡnode).kind());
+    var evalᴛ1 = mk();
+    var evalᴛ2 = evalᴛ1.rename("r");
+    var evalᴛ3 = mkv();
+    var evalᴛ4 = evalᴛ3.rename("v");
+    var evalᴛ5 = m["a"].rename("in map");
+    fmt.Println(evalᴛ2.name, evalᴛ4.name, evalᴛ5.name, m["a"].name);
     fmt.Println(array<one>([mk()])[0].node.kind(), func([GoFunc("main.func1")] one () => {
         return mk();
     })().node.kind());

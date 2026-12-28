@@ -554,7 +554,7 @@ internal static (slice<byte>, error) signFIPSDeterministic<P>(ж<ecdsa.Curve<P>>
         return (default, err);
     }
     var hashFuncʗ1 = hashFunc;
-    var h = fips140hash.UnwrapNew<hash.Hash>(() => hashFuncʗ1.New());
+    var h = fips140hash.UnwrapNew<hash.Hash>([GoWrapper("Hash.New-fm", "crypto")] () => hashFuncʗ1.New());
     if (fips140only.Enforced() && !fips140only.ApprovedHash(h())) {
         return (default, errors.New(cryptoEcdsaUseOfHashˢ));
     }

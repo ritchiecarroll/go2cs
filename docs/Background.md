@@ -14,7 +14,7 @@ The second try eventually had help: AI coding agents joined the project in June 
 
 **To give Go code another place to run.** Converted code is ordinary .NET, so it deploys like any other .NET app, and published with [Native AOT](https://learn.microsoft.com/dotnet/core/deploying/native-aot/) it becomes one self-contained executable, just like a Go binary. You can keep writing Go and convert again: *code in Go, run in .NET* -- something until now unheard of.
 
-**To get C# you can read.** Receiver methods become extension methods, multiple returns become tuples, embedded structs become promoted fields, and the machinery behind Go's semantics stays out of sight. Judge for yourself with the [side-by-side table](README.md#real-standard-library-conversions-side-by-side), or the construct-by-construct map in [Conversion Strategies](ConversionStrategies.md). Readable code means a team can *maintain* it -- fix a bug in the C# on a Tuesday afternoon -- instead of owning machine output nobody can review.
+**To get C# you can read.** Receiver methods become extension methods, multiple returns become tuples, embedded structs become promoted fields, and the machinery behind Go's semantics stays out of sight. Judge for yourself with the [side-by-side table](Features.md#real-standard-library-conversions-side-by-side), or the construct-by-construct map in [Conversion Strategies](ConversionStrategies.md). Readable code means a team can *maintain* it -- fix a bug in the C# on a Tuesday afternoon -- instead of owning machine output nobody can review.
 
 **To learn.** Because the output mirrors the Go, it doubles as a phrasebook between the two languages. The [Tour of go2cs](https://github.com/ritchiecarroll/go2cs/blob/master/src/tour/README.md) puts the Tour of Go on one side of the window and the generated C# on the other, live. That's the tool I wanted for myself when I started.
 
@@ -49,5 +49,7 @@ Some of the cost is yours to choose: [Tuning converted code](Tuning.md) says whi
 Need Go's own speed? You can [export Go functions](https://pkg.go.dev/cmd/cgo#hdr-C_references_to_Go) as C, build them into a native library, and [import them](https://learn.microsoft.com/dotnet/api/system.runtime.interopservices.dllimportattribute) in C#. go2cs is for when you want the code itself.
 
 ---
+
+![GopherDotNetBotFrisbee](images/GopherDotNetBotFrisbee.jpg)
 
 If you code in Go and ever need to build a C# app, I hope this gives you a head start: bring your existing code along, and keep using the standard library you already know.

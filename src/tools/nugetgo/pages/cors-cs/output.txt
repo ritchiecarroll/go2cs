@@ -1,0 +1,6 @@
+HTTP/1.1 200 OK
+Access-Control-Allow-Origin: https://example.com
+Vary: Origin
+...
+
+hello

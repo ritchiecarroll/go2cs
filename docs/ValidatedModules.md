@@ -8,118 +8,115 @@ only when, in every package the run reached, each test either matched `go test` 
 failure, as something the converted code does not do.
 
 Each module's pages are written by the converter beside its conversion and copied here unedited:
-the module summary sums the per-package proof pages, and each proof page lists every verdict. Every
-module that go2cs publishes as a NuGet package has, as its summary, the `VALIDATION.md` that package carries, below
-the package's notices.
-<!-- 2026-11-23 .5 docs pass (P1), at master 97cca467a2: the timefmt-go exception sentence ("One row of the
-`timefmt-go` proof page differs from the converter's text: its test name holds a pipe, and the row writes it as an
-HTML code element so that GitHub and this site show the same name.") is removed, because the 1.26.11.1 kit's proof
-page (claude/c2-nugetgo-1261004-timefmt 17df3a68b1, conversion/index.md) already writes that row in the HTML form
-and the page is now byte-equal to the kit's file. "Every module's summary is the VALIDATION.md its NuGet package
-carries" now names only the modules with a NuGet package: go-difflib, objx and yaml v3 have none. -->
+the module summary sums the per-package proof pages, and each proof page lists every verdict. For a module that has a NuGet
+package, the summary is the `VALIDATION.md` that package carries, below the package's notices.
 
-<!-- Provenance (2026-11-15, P4): pages copied from the go.* 1.26.10.3 wave kits (claude/c2-nugetgo-* and the
-1261003 kits), each per-package page sha256-equal to its kit's file and each MODULE.md equal to its kit's
-VALIDATION.md below the leading notice lines. The one exception is timefmt-go@v0.1.8/index.md line 26: the
-converter's proof-page writer (validationProofPages.go, escapeProofCell) puts a backslash-pipe inside a code span,
-which TestDocsTableCodeSpanHasNoEscapedPipe refuses; the row is rewritten in the guard's HTML form. Kit file
-sha256 90f63ae649aa9c003c90d38d29f8a91d3907ef8e89edfa2c10492b90b6c7ea56, page as committed 4341668c19ea71646bfac76087b35876262b72f53b5cfb8e872ee7607b829a69. A converter fix makes the page byte-equal again
-at the next regeneration. -->
+[The most used Go modules](PopularModules.md) says how the modules without a package do, ordered by use.
 
-<!-- 2026-11-23 .5 docs pass (P1), at master 97cca467a2: the nine NuGet-packaged modules' pages are replaced from
-the go.* 1.26.11.1 wave kits, each per-package page sha256-equal to its kit's conversion/<page>.md and each MODULE.md
-equal to its kit's conversion/VALIDATION.md below the leading notice lines (no exception now: the timefmt-go page is
-byte-equal too). Kit branches and SHAs: claude/c2-nugetgo-1261004-hashset 826962acb3,
-claude/c2-nugetgo-1261004-uuid 4bfd807acb, claude/c2-nugetgo-1261004-jwt afdc62b4f1,
-claude/c2-nugetgo-1261004-xsync 80fe00e531, claude/c2-nugetgo-1261004-pflag d354622401,
-claude/c2-nugetgo-1261004-mousetrap 46133ede3d (rows read from claude/c2-nugetgo-1261004-mousetrap-int1 553f43acec),
-claude/c2-nugetgo-1261004-cobra 2b1362efd7, claude/c2-nugetgo-1261004-timefmt 17df3a68b1,
-claude/c2-nugetgo-1261004-gojq 504d06ff00. Every version is unchanged and so is every count (sync 27 + 1, uuid 54,
-jwt 189, hashset 37, pflag 177, cobra 405, timefmt-go 417, gojq 164); the pages now read Go 1.26.11, built with
--tags purego,math_big_pure_go,safe,noasm. mousetrap gains a linux-arm64 row (five hosted rows, os-matrix run
-44643331991). The earlier sentence read: "The rows are readings with Go 1.26.10, built on the go.* 1.26.10.3
-standard-library packages, on `linux/amd64`, ..." -->
-The first nine rows, the modules go2cs publishes as NuGet packages, are readings with Go 1.26.11, built on the
-go.* 1.26.11.1 standard-library packages, on `linux/amd64`, at `Release` with the tiered JIT off, the test host's
-default. The last four rows (`go-difflib`, both `objx` versions and `yaml/v3`) are also Go 1.26.11 readings on
-`linux/amd64`, built instead on the standard library as converted in this repository; their notes below say so.
-Each summary gives the module's counts of matched and disclosed verdicts. `mousetrap` has no Go tests, so its row
-is a behavioral proof instead: one hosted row per RID it ships.
+## Modules with a NuGet package
 
-| Module | Version | Packages | Platform | Proof |
-|:--|:--|--:|:--|:--|
-| `golang.org/x/sync` | v0.19.0 | 4 | `linux/amd64` | [summary](validation/modules/golang.org/x/sync@v0.19.0/MODULE.md) |
-| `github.com/google/uuid` | v1.6.0 | 1 | `linux/amd64` | [summary](validation/modules/github.com/google/uuid@v1.6.0/MODULE.md) |
-| `github.com/golang-jwt/jwt/v5` | v5.3.1 | 2 | `linux/amd64` | [summary](validation/modules/github.com/golang-jwt/jwt/v5@v5.3.1/MODULE.md) |
-| `github.com/ritchiecarroll/hashset` | v1.0.0 | 1 | `linux/amd64` | [summary](validation/modules/github.com/ritchiecarroll/hashset@v1.0.0/MODULE.md) |
-| `github.com/spf13/pflag` | v1.0.9 | 1 | `linux/amd64` | [summary](validation/modules/github.com/spf13/pflag@v1.0.9/MODULE.md) |
-| `github.com/inconshreveable/mousetrap` | v1.1.0 | 1 | `win-x64`, `linux-x64`, `osx-x64`, `osx-arm64`, `linux-arm64` | [behavior rows](validation/modules/github.com/inconshreveable/mousetrap@v1.1.0/MODULE.md) |
-| `github.com/spf13/cobra` | v1.10.2 | 1 | `linux/amd64` | [summary](validation/modules/github.com/spf13/cobra@v1.10.2/MODULE.md) |
-| `github.com/itchyny/timefmt-go` | v0.1.8 | 1 | `linux/amd64` | [summary](validation/modules/github.com/itchyny/timefmt-go@v0.1.8/MODULE.md) |
-| `github.com/itchyny/gojq` | v0.12.19 | 1 | `linux/amd64` | [summary](validation/modules/github.com/itchyny/gojq@v0.12.19/MODULE.md) |
-| `github.com/pmezard/go-difflib` | v1.0.0 | 1 | `linux/amd64` | [summary](validation/modules/github.com/pmezard/go-difflib@v1.0.0/MODULE.md) |
-| `github.com/stretchr/objx` | v0.5.2 | 1 | `linux/amd64` | [summary](validation/modules/github.com/stretchr/objx@v0.5.2/MODULE.md) |
-| `github.com/stretchr/objx` | v0.5.3 | 1 | `linux/amd64` | [summary](validation/modules/github.com/stretchr/objx@v0.5.3/MODULE.md) |
-| `go.yaml.in/yaml/v3` | v3.0.5 | 1 | `linux/amd64` | [summary](validation/modules/go.yaml.in/yaml/v3@v3.0.5/MODULE.md) |
+These 26 rows were read on 2026-12-28 with Go 1.26.12 and go2cs 1.26.12.2, on `linux/amd64`, at `Release` with the tiered JIT off,
+the test host's default. **Tests** counts the tests that matched `go test`; a number after a plus sign counts the disclosed ones.
+**Package** is the version on nuget.org, **Conversion** the repository with its C# source.
 
-**`golang.org/x/sync`:** `semaphore`'s `TestWeightedAcquire` gives each acquire attempt a 10 ms deadline. With
-the tiered JIT off, the first attempt compiles the acquire path at full optimization before it can wait, which
-on the `linux/amd64` machine that measured it takes longer than 10 ms, so the test fails there and is disclosed as
-`runtime-capability`; the semaphore proof page pins the exact failure. The test depends on timing: on a machine
-fast enough to pass it, the disclosure goes unused and the package still validates.
+| Module | Version | Tests | Package | Conversion | Proof |
+|:--|:--|--:|:--|:--|:--|
+| `filippo.io/edwards25519` | v1.2.0 | 79 + 2 | [1.2.0.1](https://www.nuget.org/packages/nugetgo.filippo.io.edwards25519/1.2.0.1) | [edwards25519-cs](https://github.com/ritchiecarroll/edwards25519-cs) | [proof](validation/modules/filippo.io/edwards25519@v1.2.0/MODULE.md) |
+| `github.com/BurntSushi/toml` | v1.6.0 | 1,174 + 1 | [1.6.0.1](https://www.nuget.org/packages/nugetgo.github.com.BurntSushi.toml/1.6.0.1) | [toml-cs](https://github.com/ritchiecarroll/toml-cs) | [proof](validation/modules/github.com/BurntSushi/toml@v1.6.0/MODULE.md) |
+| `github.com/go-sql-driver/mysql` | v1.10.0 | 397 | [1.10.0](https://www.nuget.org/packages/nugetgo.github.com.go-sql-driver.mysql/1.10.0) | [mysql-cs](https://github.com/ritchiecarroll/mysql-cs) | [proof](validation/modules/github.com/go-sql-driver/mysql@v1.10.0/MODULE.md) |
+| `github.com/golang-jwt/jwt/v5` | v5.3.1 | 189 | [5.3.1.6](https://www.nuget.org/packages/nugetgo.github.com.golang-jwt.jwt.v5/5.3.1.6) | [jwt-cs](https://github.com/ritchiecarroll/jwt-cs) | [proof](validation/modules/github.com/golang-jwt/jwt/v5@v5.3.1/MODULE.md) |
+| `github.com/google/uuid` | v1.6.0 | 54 | [1.6.0.6](https://www.nuget.org/packages/nugetgo.github.com.google.uuid/1.6.0.6) | [uuid-cs](https://github.com/ritchiecarroll/uuid-cs) | [proof](validation/modules/github.com/google/uuid@v1.6.0/MODULE.md) |
+| `github.com/gorilla/mux` | v1.8.1 | 320 | [1.8.1.1](https://www.nuget.org/packages/nugetgo.github.com.gorilla.mux/1.8.1.1) | [gorilla-mux-cs](https://github.com/ritchiecarroll/gorilla-mux-cs) | [proof](validation/modules/github.com/gorilla/mux@v1.8.1/MODULE.md) |
+| `github.com/gorilla/websocket` | v1.5.3 | 60 | [1.5.3](https://www.nuget.org/packages/nugetgo.github.com.gorilla.websocket/1.5.3) | [gorilla-websocket-cs](https://github.com/ritchiecarroll/gorilla-websocket-cs) | [proof](validation/modules/github.com/gorilla/websocket@v1.5.3/MODULE.md) |
+| `github.com/inconshreveable/mousetrap` | v1.1.0 | five systems | [1.1.0.5](https://www.nuget.org/packages/nugetgo.github.com.inconshreveable.mousetrap/1.1.0.5) | [mousetrap-cs](https://github.com/ritchiecarroll/mousetrap-cs) | [proof](validation/modules/github.com/inconshreveable/mousetrap@v1.1.0/MODULE.md) |
+| `github.com/itchyny/gojq` | v0.12.19 | 164 | [0.12.19.3](https://www.nuget.org/packages/nugetgo.github.com.itchyny.gojq/0.12.19.3) | [gojq-cs](https://github.com/ritchiecarroll/gojq-cs) | [proof](validation/modules/github.com/itchyny/gojq@v0.12.19/MODULE.md) |
+| `github.com/itchyny/timefmt-go` | v0.1.8 | 417 | [0.1.8.3](https://www.nuget.org/packages/nugetgo.github.com.itchyny.timefmt-go/0.1.8.3) | [timefmt-go-cs](https://github.com/ritchiecarroll/timefmt-go-cs) | [proof](validation/modules/github.com/itchyny/timefmt-go@v0.1.8/MODULE.md) |
+| `github.com/joho/godotenv` | v1.5.1 | 43 | [1.5.1.1](https://www.nuget.org/packages/nugetgo.github.com.joho.godotenv/1.5.1.1) | [godotenv-cs](https://github.com/ritchiecarroll/godotenv-cs) | [proof](validation/modules/github.com/joho/godotenv@v1.5.1/MODULE.md) |
+| `github.com/lib/pq` | v1.12.3 | 935 + 1 | [1.12.3](https://www.nuget.org/packages/nugetgo.github.com.lib.pq/1.12.3) | [pq-cs](https://github.com/ritchiecarroll/pq-cs) | [proof](validation/modules/github.com/lib/pq@v1.12.3/MODULE.md) |
+| `github.com/pkg/errors` | v0.9.1 | 44 | [0.9.1.1](https://www.nuget.org/packages/nugetgo.github.com.pkg.errors/0.9.1.1) | [pkg-errors-cs](https://github.com/ritchiecarroll/pkg-errors-cs) | [proof](validation/modules/github.com/pkg/errors@v0.9.1/MODULE.md) |
+| `github.com/ritchiecarroll/hashset` | v1.0.0 | 37 | [1.0.0.8](https://www.nuget.org/packages/nugetgo.github.com.ritchiecarroll.hashset/1.0.0.8) | [hashset-cs](https://github.com/ritchiecarroll/hashset-cs) | [proof](validation/modules/github.com/ritchiecarroll/hashset@v1.0.0/MODULE.md) |
+| `github.com/rs/cors` | v1.11.1 | 174 | [1.11.1.1](https://www.nuget.org/packages/nugetgo.github.com.rs.cors/1.11.1.1) | [cors-cs](https://github.com/ritchiecarroll/cors-cs) | [proof](validation/modules/github.com/rs/cors@v1.11.1/MODULE.md) |
+| `github.com/spf13/cobra` | v1.10.2 | 405 | [1.10.2.5](https://www.nuget.org/packages/nugetgo.github.com.spf13.cobra/1.10.2.5) | [cobra-cs](https://github.com/ritchiecarroll/cobra-cs) | [proof](validation/modules/github.com/spf13/cobra@v1.10.2/MODULE.md) |
+| `github.com/spf13/pflag` | v1.0.9 | 177 | [1.0.9.6](https://www.nuget.org/packages/nugetgo.github.com.spf13.pflag/1.0.9.6) | [pflag-cs](https://github.com/ritchiecarroll/pflag-cs) | [proof](validation/modules/github.com/spf13/pflag@v1.0.9/MODULE.md) |
+| `github.com/stretchr/objx` | v0.5.3 | 255 | [0.5.3.1](https://www.nuget.org/packages/nugetgo.github.com.stretchr.objx/0.5.3.1) | [objx-cs](https://github.com/ritchiecarroll/objx-cs) | [proof](validation/modules/github.com/stretchr/objx@v0.5.3/MODULE.md) |
+| `github.com/stretchr/testify` | v1.12.1 | 908 + 1 | [1.12.1.1](https://www.nuget.org/packages/nugetgo.github.com.stretchr.testify/1.12.1.1) | [testify-cs](https://github.com/ritchiecarroll/testify-cs) | [proof](validation/modules/github.com/stretchr/testify@v1.12.1/MODULE.md) |
+| `go.uber.org/multierr` | v1.10.0 | 112 | [1.10.0.1](https://www.nuget.org/packages/nugetgo.go.uber.org.multierr/1.10.0.1) | [multierr-cs](https://github.com/ritchiecarroll/multierr-cs) | [proof](validation/modules/go.uber.org/multierr@v1.10.0/MODULE.md) |
+| `go.uber.org/multierr` | v1.11.0 | 123 | [1.11.0.1](https://www.nuget.org/packages/nugetgo.go.uber.org.multierr/1.11.0.1) | [multierr-cs](https://github.com/ritchiecarroll/multierr-cs) | [proof](validation/modules/go.uber.org/multierr@v1.11.0/MODULE.md) |
+| `go.uber.org/zap` | v1.28.0 | 786 | [1.28.0.1](https://www.nuget.org/packages/nugetgo.go.uber.org.zap/1.28.0.1) | [zap-cs](https://github.com/ritchiecarroll/zap-cs) | [proof](validation/modules/go.uber.org/zap@v1.28.0/MODULE.md) |
+| `go.yaml.in/yaml/v3` | v3.0.5 | 704 | [3.0.5.1](https://www.nuget.org/packages/nugetgo.go.yaml.in.yaml.v3/3.0.5.1) | [go-yaml-v3-cs](https://github.com/ritchiecarroll/go-yaml-v3-cs) | [proof](validation/modules/go.yaml.in/yaml/v3@v3.0.5/MODULE.md) |
+| `golang.org/x/sync` | v0.19.0 | 27 + 1 | [0.19.0.6](https://www.nuget.org/packages/nugetgo.golang.org.x.sync/0.19.0.6) | [sync-cs](https://github.com/ritchiecarroll/sync-cs) | [proof](validation/modules/golang.org/x/sync@v0.19.0/MODULE.md) |
+| `golang.org/x/time` | v0.15.0 | 32 | [0.15.0.1](https://www.nuget.org/packages/nugetgo.golang.org.x.time/0.15.0.1) | [time-cs](https://github.com/ritchiecarroll/time-cs) | [proof](validation/modules/golang.org/x/time@v0.15.0/MODULE.md) |
+| `gopkg.in/yaml.v3` | v3.0.1 | 1 | [3.0.1.1](https://www.nuget.org/packages/nugetgo.gopkg.in.yaml.v3/3.0.1.1) | [gopkg-yaml-v3-cs](https://github.com/ritchiecarroll/gopkg-yaml-v3-cs) | [proof](validation/modules/gopkg.in/yaml.v3@v3.0.1/MODULE.md) |
+
+**`filippo.io/edwards25519`:** `TestAllocations` and `TestMultiScalarMult2NoAllocs` ask for zero allocations, which the converted
+code does not reach. Both are disclosed as `deferred`.
+
+**`github.com/BurntSushi/toml`:** one case of `TestDecodeTypes` passes on both sides under two names, because reflection names
+an interface where Go names the type defined over it
+([Known issues](KnownIssues.md#defined-interface-reflect-name)).
+
+**`github.com/go-sql-driver/mysql` and `github.com/lib/pq`:** their tests ran beside a real server, MySQL 8.4.13 and PostgreSQL 18.7. In
+`pq`, `TestRowsColumnTypes` is disclosed: a struct that only this test declares holds an array through a type parameter, and its
+zero value has no length in C#. The driver declares no such type.
+
+**`github.com/golang-jwt/jwt/v5`:** the module also holds `cmd/jwt` and `test`, which have no tests of their own.
 
 **`github.com/google/uuid`:** `TestClockSeqRace` skips on both sides. `TestVersion6` has an upstream race that can
 fail it on either runtime, so it carries a timing-sensitive disclosure; in this reading both sides passed it, so the
 disclosure went unused, which the validation allows for a timing-sensitive test.
 
-**`github.com/golang-jwt/jwt/v5`:** the module also holds `cmd/jwt` and `test`, which have no tests of their own.
-
-**`github.com/inconshreveable/mousetrap`:** each behavior row is a sample program run on that RID's own hosted
-runner: the converted program and `go run` printed the same bytes, and the row names the assembly that loaded.
-No row stands for another RID.
+**`github.com/inconshreveable/mousetrap`:** it has no Go tests, so its proof is a sample program, run on each of `win-x64`,
+`linux-x64`, `linux-arm64`, `osx-x64` and `osx-arm64` on a machine of that system: the converted program and `go run`
+printed the same bytes, and the row names the assembly that loaded. No row stands for another system.
 
 **`github.com/spf13/cobra` and `github.com/itchyny/gojq`:** each summary names one more package that was validated
 and is not packed, so it is not counted in the row and its proof page is not shipped: `cobra/doc`, whose imports
 are not go2cs NuGet packages, and gojq's `cli`, whose closure is deferred. gojq's row is the library root;
 `cmd/gojq` is a main package.
 
+**`github.com/stretchr/testify`:** one case of `TestObjectsAreEqualValues` has the time of the run in its name, so no two runs, of Go or of
+go2cs, give it one name. It passes on both sides and is disclosed as `host-identity`.
+
+**`go.uber.org/multierr`:** the package has both versions, because `zap` v1.28.0 requires v1.10.0.
+
+**`go.uber.org/zap`:** its tests look for the folder name `zap` in a caller's path, so the module was tested from a copy in
+a folder of that name. `TestSamplerConcurrent` depends on timing: it passed here, and it failed now and then in other runs.
+
+**`golang.org/x/sync`:** `semaphore`'s `TestWeightedAcquire` gives each acquire attempt a 10 ms deadline. With
+the tiered JIT off, the first attempt compiles the acquire path at full optimization before it can wait, which
+takes longer than 10 ms here, so the test fails and is disclosed as `runtime-capability`; the semaphore proof page pins the
+exact failure. On a machine fast enough to pass it, the disclosure goes unused and the package still validates.
+
+**`gopkg.in/yaml.v3`:** its suite runs through `gopkg.in/check.v1`, which `go test` sees as one test.
+
+## Modules without a package
+
+Read on the same day with the same release, on `linux/amd64`, over the standard library as this repository holds it at that release.
+
+| Module | Version | Tests | Proof |
+|:--|:--|--:|:--|
+| `github.com/dustin/go-humanize` | v1.0.1 | 32 | [proof](validation/modules/github.com/dustin/go-humanize@v1.0.1/MODULE.md) |
+| `github.com/pmezard/go-difflib` | v1.0.0 | 14 | [proof](validation/modules/github.com/pmezard/go-difflib@v1.0.0/MODULE.md) |
+| `github.com/stretchr/objx` | v0.5.2 | 255 | [proof](validation/modules/github.com/stretchr/objx@v0.5.2/MODULE.md) |
+| `gopkg.in/natefinch/lumberjack.v2` | v2.2.1 | 21 | [proof](validation/modules/gopkg.in/natefinch/lumberjack.v2@v2.2.1/MODULE.md) |
+
 **`github.com/pmezard/go-difflib`:** the release ships no go.mod, so the run converts and tests a copy that carries
 the go.mod the module cache made for it. Its own `go test` fails at the vet checks `go test` runs first: two `Example`
 functions name identifiers that do not exist. Go's baseline therefore ran with `-vet=off` (`-test-oracle-vet-off`),
-and both vet findings are stated in its summary. Unlike the nine NuGet-packaged modules' rows, this reading is
-built on the standard library as converted in this repository at the reading's commit, not on published go.*
-packages; like them, it is a Go 1.26.11 reading.
-<!-- 2026-11-23 .5 docs pass (P1), at master 97cca467a2: was "Unlike the rows above, this reading is Go 1.26.11,
-built on the standard library as converted in this repository at the reading's commit, not on published go.*
-packages." The rows above now read Go 1.26.11 too (go.* 1.26.11.1 kits), so only the standard-library source
-differs. -->
-<!-- Provenance (2026-11-22, C2): go2cs -tests -recurse -test-action all -test-oracle-vet-off over the module cache's
-github.com/pmezard/go-difflib@v1.0.0, converter built at claude/c2-tests-vetoff 3f94b4818a, -go2cspath at that tree,
-linux/amd64, go1.26.11; both pages copied unedited (sha256-equal to the run's). -->
+and both vet findings are stated in its summary.
 
-**`github.com/stretchr/objx`:** its tests use testify, so the run also converts, as dependencies, the packages
-of testify v1.11.1 they import and testify's own dependencies (go-spew, go-difflib and gopkg.in/yaml.v3). Like
-go-difflib's, this reading is Go 1.26.11, built on the standard library as converted in this repository at the
-reading's commit.
-<!-- Provenance (2026-11-22, C2): go2cs -tests -recurse -test-action all over the module cache's
-github.com/stretchr/objx@v0.5.2, converter built at claude/c2-testify-closure 816dcd7067 (every module-cache release
-from a copy), -go2cspath at that tree, linux/amd64, go1.26.11, on a module cache whose gopkg.in/yaml.v3 and
-google/uuid entries were re-extracted and `go mod verify`-clean; both pages copied unedited (sha256-equal). -->
+**`github.com/stretchr/objx` v0.5.2:** the version that testify v1.11.1 requires. Its tests use testify, so the run also converts
+the packages of testify that they import, with their dependencies.
 
-**`github.com/stretchr/objx` v0.5.3:** the version testify v1.12.1 requires. Its tests use testify, so its run
-also converts, as dependencies, the testify packages they import. This reading is Go 1.26.11, built on the
-standard library as converted in this repository at the reading's commit.
-<!-- Provenance (2026-11-22, C2): go2cs -tests -recurse -test-action all over the module cache's
-github.com/stretchr/objx@v0.5.3, converter built at claude/c2-objx-bank ea636be70d (every module-cache release from
-a copy), -go2cspath at that tree, linux/amd64, go1.26.11; the cache entry byte-equal to its module zip after the
-run; both pages copied unedited (sha256-equal). -->
+**`gopkg.in/natefinch/lumberjack.v2`:** `TestCompressMaintainMode` gives another goroutine 10 ms to compress a file. It failed in
+one of 82 runs of the converted suite and passed in this reading.
 
-**`go.yaml.in/yaml/v3` v3.0.5:** the version testify v1.12.1 requires. Its tests are plain `testing` tests (v3.0.1,
-as `gopkg.in/yaml.v3`, ran its suite through `gopkg.in/check.v1`), so each test and subtest is its own row. Two of
-its test names hold a Liquid delimiter, so its proof page carries the raw guard the converter adds to such a page.
-This reading is Go 1.26.11, built on the standard library as converted in this repository at the reading's commit.
-<!-- Provenance (2026-11-22, C2): go2cs -tests -recurse -test-action all over the module cache's
-go.yaml.in/yaml/v3@v3.0.5, converter built at claude/c2-proofpage-plumbing 306a4e9044 (the raw guard), -go2cspath at
-that tree, linux/amd64, go1.26.11; both pages copied unedited (sha256-equal). Against the earlier run at ea636be70d
-the page differs only in the two guard lines and the input digest. The identifier census reads it in converted mode
-(ee4ffe12d8): CLEAN, the dotted-quad YAML input in five test names reported; entry mode still refuses it. -->
+<!-- Provenance (2026-12-28, C2). Written from the kits of the nugetgo wave on go.* 1.26.12.2, refs claude/c2-nugetgo-1261202-<name>, whose
+     commits docs/phase4/nugetgo-1261202/S1-PIN-SHEET.md pins: each per-package page is its kit's conversion/<page>.md byte for byte, each
+     MODULE.md its conversion/VALIDATION.md below the leading notices. pq: os-matrix run 52195039589; mysql: 52205827897; mousetrap's rows: 52195380574.
+     The modules without a package: go2cs -recurse -tests -test-action all by the published go2cs 1.26.12.2 over the module cache, the tree at
+     e21da6538a, whose src/core, src/gen and src/go2cs are the release's record 57fbb2a130; difflib with -test-oracle-vet-off. lumberjack: red once in
+     the first run, then 0 of 81; with 1.26.12.1 0 of 81, 40 of them under load on each side. zap's sampler test: 2 of 11 whole runs red at the
+     candidate fbcdb32b6e, and red with 1.26.12.1 too.
+     The earlier readings (Go 1.26.11, go.* 1.26.11.1; objx, yaml v3 and difflib over the repository's library of 2026-11-22) and their notes are in
+     this file's history up to d91665f1d2. -->

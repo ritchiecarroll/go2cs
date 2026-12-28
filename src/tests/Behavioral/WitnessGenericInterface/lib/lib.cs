@@ -98,15 +98,15 @@ partial interface Node<T>
     bool Next();
 }
 
-public static slice<@string> Walk<T, N>(N n)
-    where T : Object
+public static slice<@string> Walk<T, N, TΔObject>(N n)
     where N : Node<T>
+    where TΔObject : struct, ObjectΔshape<T>
 {
     n = n.ΔCopy();
 
     slice<@string> names = default;
     while (n.Next()) {
-        names = append(names, n.Value().Name());
+        names = append(names, TΔObject.Name(n.Value()));
     }
     return names;
 }
@@ -168,24 +168,20 @@ partial interface Sink<T>
     nint Put(T o);
 }
 
-public partial interface Sinks_T /*dyn*/ {
-    @string Name();
-}
-
-partial struct Sinks<T, TΔSinks_T>
-    where TΔSinks_T : struct, Sinks_TΔshape<T>
+partial struct Sinks<T, TΔSink_T>
+    where TΔSink_T : struct, Sink_TΔshape<T>
 {
     public slice<Sink<T>> All;
 }
 
-internal static nint /*sum*/ Put⁔<T, TΔSinks_T>(/*this*/ ref Sinks<T, TΔSinks_T> s, T o)
-    where TΔSinks_T : struct, Sinks_TΔshape<T>
+internal static nint /*sum*/ Put⁔<T, TΔSink_T>(/*this*/ ref Sinks<T, TΔSink_T> s, T o)
+    where TΔSink_T : struct, Sink_TΔshape<T>
 {
     nint sum = default;
     o = o.ΔCopy();
 
     foreach (var (_, one) in range(s.All)) {
-        sum += one.Put(o) + len(TΔSinks_T.Name(o));
+        sum += one.Put(o) + len(TΔSink_T.Name(o));
     }
     return sum;
 }

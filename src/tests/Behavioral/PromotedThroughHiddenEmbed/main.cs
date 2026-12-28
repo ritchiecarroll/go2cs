@@ -22,20 +22,18 @@ internal static partial nint forms(@string s) {
     ref var x = ref heap(new @string(), out var Ꮡx);
     (~d).MustDecode(Ꮡx);
     var value = d.Value;
-    
-    var valueʗ1 = value;
-    var f = valueʗ1.NumBytesRead;
+    var f = builtin.nonnilEmbed(value, "decoderI").NumBytesRead;
     return f() + len(x);
 }
 
 internal static partial (@string, error) methodValues(@string s) {
     var d = codec.NewDecoderString(s);
-    var decode = d.Value.Decode;
+    var decode = builtin.nonnilEmbed(d.Value, "decoderI").Decode;
     ref var x = ref heap(new @string(), out var Ꮡx);
     var err = decode(Ꮡx); if (err != nil) {
         return ("", err);
     }
-    var evalᴛ1 = apply(d.Value.Decode, (nint)1);
+    var evalᴛ1 = apply(builtin.nonnilEmbed(d.Value, "decoderI").Decode, (nint)1);
     return (x, evalᴛ1);
 }
 
@@ -43,7 +41,7 @@ internal static partial error apply(Func<any, error> f, any v) { return f(v); }
 
 internal static partial (@string, nint, error) methodValuesTwoHops(@string s) {
     var h = codec.NewHandle(s);
-    var decode = h.Value.Decode;
+    var decode = builtin.nonnilEmbed(h.Value, "decHolder", "decoderI").Decode;
     ref var x = ref heap(new @string(), out var Ꮡx);
     ref var y = ref heap(new @string(), out var Ꮡy);
     {
@@ -52,9 +50,7 @@ internal static partial (@string, nint, error) methodValuesTwoHops(@string s) {
         }
     }
     var value = h.Value;
-    
-    var valueʗ1 = value;
-    var count = valueʗ1.NumBytesRead;
+    var count = builtin.nonnilEmbed(value, "decHolder", "decoderI").NumBytesRead;
     {
         var err = (~h).Decode(Ꮡy); if (err != nil) {
             return ("", 0, err);
@@ -68,7 +64,7 @@ internal static partial (@string, nint, error) methodValuesTwoHops(@string s) {
         }
     }
     var evalᴛ1 = count();
-    var evalᴛ2 = apply(h.Value.Decode, (nint)1);
+    var evalᴛ2 = apply(builtin.nonnilEmbed(h.Value, "decHolder", "decoderI").Decode, (nint)1);
     return (x + y + z, evalᴛ1, evalᴛ2);
 }
 

@@ -62,7 +62,7 @@ public static M Clone<M, K, V>(M m)
     if (m.IsNil) {
         return default;
     }
-    return clone(m)._<M>();
+    return clone(m)._<M>([]);
 }
 
 // Copy copies all key/value pairs in src adding them to dst.

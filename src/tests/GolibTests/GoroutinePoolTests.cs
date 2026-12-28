@@ -88,6 +88,48 @@ public class GoroutinePoolTests
         Assert.IsTrue(WaitForExit(locked, TimeSpan.FromSeconds(5)), "a goroutine that exited locked to its thread left the thread alive for reuse");
     }
 
+    // ---- KEPT THREAD ----
+
+    // The kernel sends a child its parent death signal when the THREAD that started it exits, and Go never ends an idle
+    // one: syscall keeps the thread of such a start. It is still a worker, and a locked goroutine still ends it.
+    [TestMethod]
+    public void KeptThread_OutlivesTheIdleTimeout()
+    {
+        Thread? kept = null, other = null;
+        using ManualResetEventSlim both = new(false);
+
+        RunGoroutine(() =>
+        {
+            kept = Thread.CurrentThread;
+            GoroutineThreadState.KeepThread();
+
+            // Two goroutines alive at once have two threads.
+            Goroutine.Start(() =>
+            {
+                other = Thread.CurrentThread;
+                both.Set();
+            });
+
+            both.Wait();
+        });
+
+        Assert.IsTrue(WaitForExit(other!, GoroutineThreadPool.IdleTimeout + TimeSpan.FromSeconds(5)), "control: an idle worker exits after its idle time");
+        Assert.IsFalse(WaitForExit(kept!, TimeSpan.FromSeconds(5)), "a kept thread exited idle");
+
+        for (int i = 0; i < 1000 && kept!.IsAlive; i++)
+        {
+            RunGoroutine(() =>
+            {
+                if (Thread.CurrentThread == kept)
+                    go.runtime_package.LockOSThread();
+            });
+
+            Thread.Sleep(5);
+        }
+
+        Assert.IsFalse(kept!.IsAlive, "the kept thread ran no other goroutine, or outlived one that ended locked to it");
+    }
+
     // The locked-exit arm's precondition, held on demand: a burst leaves the idle set at its cap with workers still on
     // their way back, and the arm runs at once. Without the precondition this read red 4 runs of 5.
     [TestMethod]

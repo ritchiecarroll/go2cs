@@ -51,10 +51,11 @@ partial interface both :
 {
 }
 
-internal static partial @string shows<B, BΔboth, BΔlibꓸEntity>(slice<B> xs)
+internal static partial @string shows<B, BΔboth, BΔdeepꓸShower, BΔlibꓸEntity>(slice<B> xs)
     where BΔboth : struct, bothΔshape<B>
+    where BΔdeepꓸShower : struct, deep.ShowerΔshape<B>
     where BΔlibꓸEntity : struct, lib.EntityΔshape<B>
-{ return BΔboth.Show(xs[0]) + own<B, BΔboth>(xs) + lib.List<B, BΔlibꓸEntity>(xs) + deep.Show<deep.Shower>(builtin.widen<B, deep.Shower>(xs, elemᴛ0 => ((any)(elemᴛ0).OrTypedNilOf())?._<deep.Shower>())); }
+{ return BΔboth.Show(xs[0]) + own<B, BΔboth>(xs) + lib.List<B, BΔlibꓸEntity>(xs) + deep.Show<B, BΔdeepꓸShower>(xs); }
 
 partial interface entity :
     fmt.Stringer
@@ -99,23 +100,23 @@ internal static @string many<S, SΔStringer>(params variadic<S> xsʗp)
     return strs<S, SΔStringer>(xs);
 }
 
-internal static @string /*r*/ errs<E>(slice<E> es)
-    where E : error
+internal static @string /*r*/ errs<E, EΔerror>(slice<E> es)
+    where EΔerror : struct, errorΔshape<E>
 {
     @string r = default;
 
     foreach (var (_, e) in range(es)) {
-        r += e.Error() + " "u8;
+        r += EΔerror.Error(e) + " "u8;
     }
     return r;
 }
-internal static @string /*r*/ names<N>(slice<N> ns)
-    where N : named
+internal static @string /*r*/ names<N, NΔnamed>(slice<N> ns)
+    where NΔnamed : struct, namedΔshape<N>
 {
     @string r = default;
 
     foreach (var (_, n) in range(ns)) {
-        r += n.Name() + " "u8;
+        r += NΔnamed.Name(n) + " "u8;
     }
     return r;
 }
@@ -124,18 +125,18 @@ internal static partial @string list<E, EΔentity>(slice<E> xs)
 {
     return fmt.Sprint(EΔentity.ID(xs[0]), " ", strs<E, EΔentity>(xs), many<E, EΔentity>(xs.ꓸꓸꓸ), one<E, EΔentity>(xs[1]), many<E, EΔentity>(xs[1].ΔCopy(), xs[0].ΔCopy()));
 }
-internal static partial @string fails<F>(slice<F> fs)
-    where F : failure
-{ return fmt.Sprint(fs[0].Code(), " ", errs(fs)); }
-internal static partial @string people<P>(slice<P> ps)
-    where P : person
-{ return fmt.Sprint(ps[0].ID(), " ", names(ps)); }
+internal static partial @string fails<F, FΔfailure>(slice<F> fs)
+    where FΔfailure : struct, failureΔshape<F>
+{ return fmt.Sprint(FΔfailure.Code(fs[0]), " ", errs<F, FΔfailure>(fs)); }
+internal static partial @string people<P, PΔperson>(slice<P> ps)
+    where PΔperson : struct, personΔshape<P>
+{ return fmt.Sprint(PΔperson.ID(ps[0]), " ", names<P, PΔperson>(ps)); }
 
 internal static void onePackage() {
     var us = slice<ж<user>>([Ꮡ(new user(1)), Ꮡ(new user(2))]);
     fmt.Println(list<ж<user>, userжentityΔshape>(us));
-    fmt.Println(fails(builtin.widen<ж<fail>, failure>(slice<ж<fail>>([Ꮡ(new fail(1)), Ꮡ(new fail(2))]), elemᴛ0 => new failжfailure(elemᴛ0))));
-    fmt.Println(people(builtin.widen<ж<user>, person>(us, elemᴛ0 => new userжperson(elemᴛ0))));
+    fmt.Println(fails<ж<fail>, failжfailureΔshape>(slice<ж<fail>>([Ꮡ(new fail(1)), Ꮡ(new fail(2))])));
+    fmt.Println(people<ж<user>, userжpersonΔshape>(us));
     fmt.Println(list<val, entityΔshapeOf<val>>(slice<val>([3, 4])), list<entity, entityΔshapeOf<entity>>(slice<entity>([((val)5), new userжentity(us[0])])));
 }
 
@@ -149,8 +150,8 @@ internal static partial void main() {
     var evalᴛ2 = lib.Net<ж<fail>, lib.netꓸErrorΔshapeDyn<ж<fail>>>(fs);
     fmt.Println(evalᴛ1, fs[0].n, evalᴛ2);
     var @is = slice<ж<item>>([Ꮡ(new item(new user(7), "a")), Ꮡ(new item(new user(8), "bb")), Ꮡ(new item(new user(9), "c"))]);
-    fmt.Println(lib.Items<ж<item>, lib.ItemΔshapeDyn<ж<item>>>(@is), @is[2] == @is[0]);
-    fmt.Println(titles<ж<item>, itemжdeepꓸTitledΔshape, lib.fmtꓸStringerΔshapeDyn<ж<item>>>(@is), shows<ж<item>, itemжbothΔshape, lib.EntityΔshapeDyn<ж<item>>>(@is));
+    fmt.Println(lib.Items<ж<item>, lib.ItemΔshapeDyn<ж<item>>, deep.ShowerΔshapeDyn<ж<item>>>(@is), @is[2] == @is[0]);
+    fmt.Println(titles<ж<item>, itemжdeepꓸTitledΔshape, lib.fmtꓸStringerΔshapeDyn<ж<item>>>(@is), shows<ж<item>, itemжbothΔshape, deep.ShowerΔshapeDyn<ж<item>>, lib.EntityΔshapeDyn<ж<item>>>(@is));
     var f = lib.List<ж<user>, lib.EntityΔshapeDyn<ж<user>>>;
     fmt.Println(f(us));
 }

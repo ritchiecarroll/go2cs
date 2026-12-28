@@ -144,7 +144,7 @@ var pureBuiltins = map[string]bool{
 // b.bump()` while leaving `side()` in the tuple would run bump first. Operands ABOVE the index keep
 // their place — their calls still run after the spilled ones (C# evaluates the tuple left to right),
 // and no read below them was found to observe a write.
-func (v *Visitor) returnMultiValueHoistThrough(results []ast.Expr) int {
+func (v *Visitor) returnMultiValueHoistThrough(results []ast.Expr, targets []types.Type) int {
 	if len(results) < 2 {
 		return -1
 	}
@@ -154,6 +154,11 @@ func (v *Visitor) returnMultiValueHoistThrough(results []ast.Expr) int {
 	for i, read := range results {
 		// An operand that makes a call of its own is not a plain read; see the file header.
 		if v.exprEvaluatesCall(read) {
+			continue
+		}
+
+		// gc finds the receiver of a method value that becomes an interface result before the calls after it.
+		if len(targets) == len(results) && targets[i] != nil && v.methodValueBoxed(read, targets[i]) {
 			continue
 		}
 

@@ -50,7 +50,7 @@ internal static (abbrevTable, error) parseAbbrev⁔(/*this*/ ж<Data> Ꮡd, uint
     if (off > (uint64)len(data)) {
         data = default;
     } else {
-        data = data.slice((nint)(off));
+        data = data.slice(off);
     }
     ref var b = ref heap<buf>(makeBuf(Ꮡd, new unknownFormat(), abbrevˢ, 0, data), out var Ꮡb);
 
@@ -484,7 +484,7 @@ internal static ж<Entry> entry⁔(/*this*/ ж<buf> Ꮡb, ж<Entry> cu, ж<unit>
     [GoFunc("(*buf).entry.func1")] @string resolveStrx(uint64 strBase, uint64 offΔ1) {
         offΔ1 += strBase;
         if ((uint64)(nint)offΔ1 != offΔ1) {
-            Ꮡb.Value.error(dwFormStrxOffsetOutOfˢ);
+            Ꮡb.error(dwFormStrxOffsetOutOfˢ);
         }
 
         var b1 = makeBuf(Ꮡb.Value.dwarf, Ꮡb.Value.format, strOffsetsˢ, 0, Ꮡb.Value.dwarf.strOffsets);
@@ -500,7 +500,7 @@ internal static ж<Entry> entry⁔(/*this*/ ж<buf> Ꮡb, ж<Entry> cu, ж<unit>
             return ""u8;
         }
         if ((uint64)(nint)offΔ1 != offΔ1) {
-            Ꮡb.Value.error(dwFormStrxIndirectOffsetˢ);
+            Ꮡb.error(dwFormStrxIndirectOffsetˢ);
         }
         b1 = makeBuf(Ꮡb.Value.dwarf, Ꮡb.Value.format, strˢ, 0, Ꮡb.Value.dwarf.str);
         b1.skip((nint)offΔ1);
@@ -520,7 +520,7 @@ internal static ж<Entry> entry⁔(/*this*/ ж<buf> Ꮡb, ж<Entry> cu, ж<unit>
         }
         offΔ2 += rnglistsBase;
         if ((uint64)(nint)offΔ2 != offΔ2) {
-            Ꮡb.Value.error(dwFormRnglistxOffsetOutˢ);
+            Ꮡb.error(dwFormRnglistxOffsetOutˢ);
         }
 
         var b1 = makeBuf(Ꮡb.Value.dwarf, Ꮡb.Value.format, rnglistsˢ, 0, Ꮡb.Value.dwarf.rngLists);
@@ -535,7 +535,7 @@ internal static ж<Entry> entry⁔(/*this*/ ж<buf> Ꮡb, ж<Entry> cu, ж<unit>
             return (uint64)(0);
         }
         if ((uint64)(nint)offΔ2 != offΔ2) {
-            Ꮡb.Value.error(dwFormRnglistxIndirectˢ);
+            Ꮡb.error(dwFormRnglistxIndirectˢ);
         }
         return rnglistsBase + offΔ2;
     }

@@ -246,19 +246,19 @@ internal static partial void spawnedValueEmbed(ж<ptrThenValue> Ꮡop, ж<midv> 
 
 internal static void twoPointersThenValue(twoPtrValue t, ж<midv> other) { GoFrame ᒐ = default; try {
     var tʗ1 = t;
-    defer(ᴛ0 => ᴛ0.Show(), tʗ1.ptrThenValue.Value.midv, ref ᒐ);
+    defer(ᴛ0 => ᴛ0.Show(), tʗ1.ptrThenValue.Value.midv.of(midv.Ꮡpoint), ref ᒐ);
     t.ptrThenValue.midv = other;
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void pointerValuePointerValue(pvpv p, ж<midv> other) { GoFrame ᒐ = default; try {
     var pʗ1 = p;
-    defer(ᴛ0 => ᴛ0.Show(), pʗ1.valueBelow.Value.ptrThenValue.midv, ref ᒐ);
+    defer(ᴛ0 => ᴛ0.Show(), pʗ1.valueBelow.Value.ptrThenValue.midv.of(midv.Ꮡpoint), ref ᒐ);
     p.valueBelow.ptrThenValue.midv = other;
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void twoPointersThenValueVoid(twoPtrValue t, ж<midv> other) { GoFrame ᒐ = default; try {
     var tʗ1 = t;
-    defer(tʗ1.ptrThenValue.Value.midv.Report, (nint)77, ref ᒐ);
+    defer(tʗ1.ptrThenValue.Value.midv.of(midv.Ꮡpoint).Report, (nint)77, ref ᒐ);
     t.ptrThenValue.midv = other;
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
@@ -274,7 +274,7 @@ internal static partial void methodValueViaPointer(ж<outer> Ꮡop, ж<point> ot
 internal static partial void methodValueBelowPointer(ж<ptrThenValue> Ꮡvp, ж<midv> other) {
     ref var vp = ref Ꮡvp.DerefOrNull();
 
-    var recvʗ1 = vp.midv;
+    var recvʗ1 = vp.midv.of(midv.Ꮡpoint);
     var f = () => recvʗ1.Get();
     vp.midv = other;
     fmt.Println("value", f());
@@ -308,7 +308,7 @@ internal static void reassignedPromotedParameter(ж<outer> Ꮡop, ж<outer> othe
 internal static void reassignedValueTailParameter(ж<midv> Ꮡp, ж<midv> other) { GoFrame ᒐ = default; try {
     ref var p = ref Ꮡp.DerefOrNull();
 
-    defer(ᴛ0 => ᴛ0.Show(), Ꮡp, ref ᒐ);
+    defer(ᴛ0 => ᴛ0.Show(), Ꮡp.of(midv.Ꮡpoint), ref ᒐ);
     Ꮡp = other; p = ref Ꮡp.DerefOrNull();
     _ = Ꮡp;
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
@@ -321,7 +321,7 @@ internal static partial void methodValueOfValue(outer o, ж<point> other) {
 }
 
 internal static partial void methodValueOfValueBelowPointer(ptrThenValue t, ж<midv> other) {
-    var recvʗ1 = t.midv;
+    var recvʗ1 = t.midv.of(midv.Ꮡpoint);
     var f = recvʗ1.Get;
     t.midv = other;
     fmt.Println("value", f());
@@ -329,18 +329,18 @@ internal static partial void methodValueOfValueBelowPointer(ptrThenValue t, ж<m
 
 internal static void foreignTwoPointers(panelHolder ph) { GoFrame ᒐ = default; try {
     var phʗ1 = ph;
-    defer(phʗ1.Panel.Value.Frame.Say, ref ᒐ);
+    defer(phʗ1.Panel.Value.Frame.nilcheck().Say, ref ᒐ);
     ph.Panel.Reframe(2);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void foreignOnePointer(panelValue pv) { GoFrame ᒐ = default; try {
     var pvʗ1 = pv;
-    defer(pvʗ1.Panel.Frame.Say, ref ᒐ);
+    defer(pvʗ1.Panel.Frame.nilcheck().Say, ref ᒐ);
     pv.Panel.Reframe(2);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static partial void foreignMethodValue(panelHolder ph) {
-    var recvʗ1 = ph.Panel.Value.Frame;
+    var recvʗ1 = ph.Panel.Value.Frame.nilcheck();
     var f = recvʗ1.Say;
     ph.Panel.Reframe(2);
     f();
@@ -387,8 +387,7 @@ internal static ж<point> /*r*/ namedResultReturned(ж<point> b) { ж<point> r =
     defer(ᴛ0 => ᴛ0.Say(), r, ref ᒐ);
     var recvʗ1 = r;
     var f = () => recvʗ1.Say();
-    var fʗ1 = f;
-    defer(() => fʗ1(), ref ᒐ);
+    defer(ᴛ0 => ᴛ0(), f, ref ᒐ);
     r = b;
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return r; }
 

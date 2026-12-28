@@ -1955,7 +1955,7 @@ internal static @unsafe.Pointer preMallocgcDebug(uintptr size, ж<_type> typ) {
         }
         return persistentalloc(size, align, Ꮡmemstats.Ꮡother_sys);
     }
-    if (inittrace.active && inittrace.id == (~getg()).goid) {
+    if (inittrace.active && ((getg()) is var evalᴛ1 && inittrace.id == (~evalᴛ1).goid)) {
         // Init functions are executed sequentially in a single goroutine.
         inittrace.allocs += 1;
     }
@@ -1963,7 +1963,7 @@ internal static @unsafe.Pointer preMallocgcDebug(uintptr size, ж<_type> typ) {
 }
 
 internal static void postMallocgcDebug(@unsafe.Pointer x, uintptr elemsize, ж<_type> typ) {
-    if (inittrace.active && inittrace.id == (~getg()).goid) {
+    if (inittrace.active && ((getg()) is var evalᴛ1 && inittrace.id == (~evalᴛ1).goid)) {
         // Init functions are executed sequentially in a single goroutine.
         inittrace.bytes += (uint64)elemsize;
     }
@@ -2484,7 +2484,7 @@ internal static int32 fastexprand(nint mean) {
         qlog = 0D;
     }
     const float64 minusLog2 = -0.6931471805599453; // -ln(2)
-    return (int32)(qlog * (minusLog2 * (float64)mean)) + 1;
+    return trunc<int32>(qlog * (minusLog2 * (float64)mean)) + 1;
 }
 
 partial struct persistentAlloc {

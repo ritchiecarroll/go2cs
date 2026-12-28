@@ -81,4 +81,6 @@ func main() {
 	if got, ok := any(l).(Local); ok {
 		fmt.Println("local-assert:", got.Local())
 	}
+
+	aliases()
 }
