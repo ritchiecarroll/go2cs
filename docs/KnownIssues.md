@@ -80,6 +80,18 @@ turns off the first three errors, not `CS0757`.
      Write, Append, string.Concat, GO2CS0004 and GO2CS0005 were met with the packages of the next release's rehearsal, whose generator has
      the same rule. The cure is on claude/c5-own-csharp-file. -->
 
+## <a id="a-c-string-passed-to-a-go-any-is-not-equal-to-gos-string"></a>A C# string passed to a Go `any` is not equal to Go's string
+
+**Symptom.** A C# project of yours calls converted Go code and passes a `string` where the Go function takes `any`. Go prints it, and a
+type switch finds `string`, but a comparison with a Go string is false, and a `map[any]` does not find it as a key. There is no
+error. The same happens with a `string` that you put into a Go map or slice of `any`.
+
+**Workaround.** Pass `(go.@string)"text"`, or `(go.@string)name` for a variable. A parameter of type `string` in Go needs nothing: C#
+converts it. [Strings](ConsumingGoFromCSharp.md#strings) in the guide has an example.
+
+<!-- 2026-12-28, lane C5 (COORD's order, J572). Measured with the packages of 1.26.12.2 and of the next release, linux-x64; the note in
+     ConsumingGoFromCSharp.md has the readings. golib's cure or an analyzer's warning is for after that release. -->
+
 ## <a id="an-interfaces-type-and-data-words-through-unsafe-have-four-limits"></a>An interface's Type and Data words through `unsafe` have four limits
 
 Reading an interface as Go's two words, `(*eface)(unsafe.Pointer(&i))`, and writing them back, whole or one at a time,
