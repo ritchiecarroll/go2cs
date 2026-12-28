@@ -2027,11 +2027,19 @@ Tracked in [#164](https://github.com/ritchiecarroll/go2cs/issues/164).
      request, against Config.Timeout 1 s; Go passes. Probe (httptest TLS server with EnableHTTP2, one-shot TCP proxy,
      ts.Client()) through the -tests driver at master e1e1c70955, linux-x64: first request 1.915 s, a second handshake in
      the same process 0.764 s, Go 3 ms; with a 1 s client timeout it fails at 1.07 s cold and passes warm. Tiered and
-     TC0 the same. Where the time goes is not measured. COORD 2026-12-20: perf, post-.5, beside the websocket row. -->
-Observed on Linux: a converted program's first TLS handshake takes much longer than Go's, and later handshakes in the
-same process are faster but still slower than Go's. A request over TLS with a short client timeout, such as one
-second, can time out on its first attempt. A test that sets one can fail when it runs first or alone and pass after
-another TLS test.
+     TC0 the same. Where the time goes is not measured. COORD 2026-12-20: perf, post-.5, beside the websocket row.
+     2026-12-28 (R, issue 168): the RSA rows of crypto/internal/fips140/bigmod take their operands in place, which cures
+     the later handshakes by a third and the first one hardly at all. -->
+A converted program's first TLS handshake takes much longer than Go's: about 1.1 seconds on a Windows laptop where Go
+takes 8 ms. Later handshakes in the same process are much faster but still slower than Go's, about 27 ms for the
+fortieth against 3 ms. A request over TLS with a short client timeout, such as one second, can time out on its first
+attempt. A test that sets one can fail when it runs first or alone and pass after another TLS test.
+
+With go2cs 1.26.12.2 or earlier the later handshakes of a server with an RSA key take about half as long again
+([measured](Performance.md#the-first-tls-handshake-and-the-fortieth)).
+
+**Workaround.** Make one handshake while the program starts, such as a request to its own server, before a short timeout
+counts.
 
 Tracked in [#168](https://github.com/ritchiecarroll/go2cs/issues/168).
 
