@@ -355,6 +355,32 @@ func collectSharedAnonTypes(files []FileEntry, info *types.Info, pkg *types.Pack
 		}
 	}
 
+	// The unnamed types of a func type in a constraint, `[F ~func(struct{ N int }) int]`: the func literal that is passed for F writes
+	// them again. Nothing else lifts the constraint's own.
+	var recordFuncTerm func(term ast.Expr)
+
+	recordFuncTerm = func(term ast.Expr) {
+		switch term := ast.Unparen(term).(type) {
+		case *ast.FuncType:
+			record(term)
+		case *ast.UnaryExpr:
+			recordFuncTerm(term.X)
+		case *ast.BinaryExpr:
+			recordFuncTerm(term.X)
+			recordFuncTerm(term.Y)
+		}
+	}
+
+	recordFuncTerms := func(fields *ast.FieldList) {
+		if fields == nil {
+			return
+		}
+
+		for _, field := range fields.List {
+			recordFuncTerm(field.Type)
+		}
+	}
+
 	var asserted []types.Type
 
 	assert := func(typeExpr ast.Expr) {
@@ -375,6 +401,16 @@ func collectSharedAnonTypes(files []FileEntry, info *types.Info, pkg *types.Pack
 			case *ast.TypeAssertExpr:
 				if node.Type != nil {
 					assert(node.Type)
+				}
+			case *ast.FuncDecl:
+				recordFuncTerms(node.Type.TypeParams)
+			case *ast.TypeSpec:
+				recordFuncTerms(node.TypeParams)
+			case *ast.InterfaceType:
+				for _, element := range node.Methods.List {
+					if len(element.Names) == 0 {
+						recordFuncTerm(element.Type)
+					}
 				}
 			case *ast.TypeSwitchStmt:
 				for _, stmt := range node.Body.List {

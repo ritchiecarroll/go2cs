@@ -101,9 +101,3 @@ internal interface INilCopy
 {
     object CopyOfNil();
 }
-
-// Whether the program has used a type built over a descriptor carrier (GoReflect.CarriersInUse).
-internal static class CarrierUse
-{
-    internal static bool Any;
-}

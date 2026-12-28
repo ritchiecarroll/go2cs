@@ -277,10 +277,13 @@ internal static slice<rune> stringtoslicerune(/*[32]*/ ж<array<rune>> Ꮡbuf, @
 
 internal static @string slicerunetostring(ж<tmpBuf> buf, slice<rune> a) {
     if (raceenabled && len(a) > 0) {
+        var evalᴛ1 = len(a);
+        var evalᴛ2 = sys.GetCallerPC();
+        var evalᴛ3 = abi.FuncPCABIInternal(slicerunetostring);
         racereadrangepc(@unsafe.Pointer.FromPinnedBox(Ꮡ(a, 0)),
-            (uintptr)len(a) * /* unsafe.Sizeof(a[0]) */ (uintptr)4,
-            sys.GetCallerPC(),
-            abi.FuncPCABIInternal(slicerunetostring));
+            (uintptr)evalᴛ1 * /* unsafe.Sizeof(a[0]) */ (uintptr)4,
+            evalᴛ2,
+            evalᴛ3);
     }
     if (msanenabled && len(a) > 0) {
         msanread(@unsafe.Pointer.FromPinnedBox(Ꮡ(a, 0)), (uintptr)len(a) * /* unsafe.Sizeof(a[0]) */ (uintptr)4);

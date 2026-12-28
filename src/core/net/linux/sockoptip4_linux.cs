@@ -35,7 +35,8 @@ internal static error setIPv4MulticastInterface(ж<netFD> fd, ж<Interface> Ꮡi
 }
 
 internal static error setIPv4MulticastLoopback(ж<netFD> fd, bool v) {
-    var err = fd.Ꮡpfd.SetsockoptInt(syscall.IPPROTO_IP, syscall.IP_MULTICAST_LOOP, boolint(v));
+    var evalᴛ1 = boolint(v);
+    var err = fd.Ꮡpfd.SetsockoptInt(syscall.IPPROTO_IP, syscall.IP_MULTICAST_LOOP, evalᴛ1);
     runtime.KeepAlive(fd.OrTypedNil());
     return wrapSyscallError(setsockoptˢ, err);
 }

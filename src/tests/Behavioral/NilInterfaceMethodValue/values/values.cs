@@ -148,8 +148,8 @@ public static void Run() {
         t.Set("b");
         return fΔ5;
     });
-    @try("PTwo", [GoFunc("Run.func13")] () => builtin.nonnilEmbed(new lib.PTwo(), "mid", "hidden").Speak);
-    @try("PTwo half", [GoFunc("Run.func14")] () => builtin.nonnilEmbed(lib.Half(), "mid", "hidden").Speak);
+    @try("PTwo", [GoFunc("Run.func13")] () => builtin.boundEmbed(new lib.PTwo(), "mid", "hidden").Speak);
+    @try("PTwo half", [GoFunc("Run.func14")] () => builtin.boundEmbed(lib.Half(), "mid", "hidden").Speak);
     @try("Wrapper", [GoFunc("Run.func15")] () => builtin.nonnilEmbed(new lib.Wrapper(), "inner", "Speaker").Speak);
     @try("Wrapper a", [GoFunc("Run.func16")] () => {
         var w = lib.NewWrapper("a");

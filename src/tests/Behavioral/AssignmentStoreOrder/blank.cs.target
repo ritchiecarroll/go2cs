@@ -93,7 +93,9 @@ internal static void blankElement() {
     fmt.Println(m);
     (_, t.at("left").f) = (say("right", 5), 1);
     fmt.Println(t.f);
-    (_, (t.at("left").Ꮡf).Value) = (say("right", 5), 2);
+    var evalᴛ1 = t.at("left");
+    var evalᴛ2 = say("right", 5);
+    (_, (evalᴛ1.Ꮡf).Value) = (evalᴛ2, 2);
     fmt.Println(t.f);
     (_, t.at("left").a[say("index", 1)]) = (say("right", 5), 2);
     fmt.Println(t.a);

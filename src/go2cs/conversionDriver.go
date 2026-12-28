@@ -501,19 +501,9 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 			return refusePackage(options, diagnosticMarkerGlyphIdentifierRefused, refusal)
 		}
 
-		// ...and a type parameter whose constraint names a func type, which no C# constraint makes callable
-		// (funcTypeParamRefusal.go).
-		if refusal := refuseFuncTypeParams(pkg); refusal != nil {
-			refusal.report()
-			return refusePackage(options, diagnosticFuncTypeParamRefused, refusal)
-		}
-
-		// ...and a method value of a value method promoted through a pointer past another package's unexported embed, whose
-		// binding walk would name that embed (methodValuePastPointerRefusal.go).
-		if refusal := refuseMethodValuesPastPointer(pkg); refusal != nil {
-			refusal.report()
-			return refusePackage(options, diagnosticMethodValuePastPointerRefused, refusal)
-		}
+		// Not a refusal: the conversions Go makes between a type parameter and its func type are written into the syntax here, ahead
+		// of what reads it (funcTypeParams.go).
+		makeFuncTypeParamConversionsExplicit(pkg)
 
 		// ...and a write through `(*unsafe.Pointer)(unsafe.Pointer(p))` whose converted conversion is a box over a copy, which
 		// would lose the write (unsafeSlotWrite.go).
@@ -1012,6 +1002,9 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 		// and before writePackageInfoFile so the interface-inheritance prune sees the additions.
 		// See samePackageImplements.go.
 		recordSamePackageImplements(fset, packageTypes, info, options, globalIdentNames, globalScope, files)
+
+		// Say where a type argument is an array whose zero value the converted code cannot build (unsizedZeroUse.go)
+		reportUnsizedZeroUses(fset, packageTypes, info)
 
 		// Resolve any deferred cross-file dynamic (anonymous struct) type references
 		// now that every file's lifted names are registered in the shared registry.

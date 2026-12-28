@@ -35,9 +35,14 @@ internal static void main() {
 
     var buf = new slice<byte>(64);
     var format = slice<byte>("%.2f %.2f %.2f\x00"u8);
-    (r1, _, _) = msvcrt.NewProc("_snprintf").Call((uintptr)Ꮡ(buf, 0), (uintptr)len(buf),
-        (uintptr)Ꮡ(format, 0), (uintptr)Δmath.Float64bits(1.25D), (uintptr)Δmath.Float64bits(2.5D),
-        (uintptr)Δmath.Float64bits(3.75D));
+    var evalᴛ1 = msvcrt.NewProc("_snprintf");
+    var evalᴛ2 = len(buf);
+    var evalᴛ3 = Δmath.Float64bits(1.25D);
+    var evalᴛ4 = Δmath.Float64bits(2.5D);
+    var evalᴛ5 = Δmath.Float64bits(3.75D);
+    (r1, _, _) = evalᴛ1.Call((uintptr)Ꮡ(buf, 0), (uintptr)evalᴛ2,
+        (uintptr)Ꮡ(format, 0), (uintptr)evalᴛ3, (uintptr)evalᴛ4,
+        (uintptr)evalᴛ5);
     fmt.Println("6 _snprintf, three doubles (1.25, 2.5, 3.75) =", (@string)(buf.slice(0, (int32)r1)));
 
     fmt.Println("7 _snprintf, 19 arguments =", snprintfInts(msvcrt, 16));

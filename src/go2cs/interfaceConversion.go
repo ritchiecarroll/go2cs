@@ -433,7 +433,7 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 
 	// The unexported methods the value meets by promotion from another package, whose calls the adapter cannot compose from
 	// the names alone: each travels in a record of its own (foreignPromotionRecord.go).
-	foreignPromotions := foreignUnexportedPromotions(targetType, checkType, v.pkg)
+	foreignPromotions := v.spellOpenSignatures(foreignUnexportedPromotions(targetType, checkType, v.pkg))
 
 	recordableBase := !targetIsIface && recordSatisfiesIface &&
 		interfaceTypeName != "" && interfaceTypeName != "nil" &&
@@ -3062,7 +3062,7 @@ func constraintInterfaceTakesImplementer(interfaceType types.Type) bool {
 		iface = t
 	}
 
-	return iface != nil && iface.NumMethods() > 0 && len(constraintTermTypes(iface)) > 0
+	return iface != nil && iface.NumMethods() > 0 && len(constraintTermTypes(iface)) > 0 && !interfaceTermsAreFuncs(iface)
 }
 
 // adapterPackagePrefix returns the prefix of an adapter's name for a type of another package, `<package>_`. go2cs-gen cuts

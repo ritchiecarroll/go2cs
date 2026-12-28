@@ -96,6 +96,7 @@ func normalizeDerefFieldAddressOperandsInLoad(loaded []*packages.Package) pendin
 // (pointerWordDeref.go),
 // the body that hides a pointer from escape analysis, `x := uintptr(p); return unsafe.Pointer(x ^ 0)`, returns p
 // (noEscapeIdentity.go),
+// a test's call of a promoted method that a test file declares names the embedded field (testDeclaredPromotion.go),
 // `&(*r).c` becomes `&r.c` (normalizeDerefFieldAddressOperandsInLoad), range-over-func loops direct calls
 // (rangeFuncLowering.go), a parenthesized method call `(o.Read)()` is `o.Read()` in each of parenRoots
 // (parenMethodCalls.go; the -tests driver normalizes none), and LAST the void call statements whose method takes its
@@ -111,6 +112,8 @@ func normalizeLoadSyntax(loaded, parenRoots []*packages.Package) map[*packages.P
 	normalizeParenPointerNamesInLoad(loaded)
 	normalizePointerWordDerefsInLoad(loaded)
 	normalizeNoEscapeIdentitiesInLoad(loaded)
+
+	spellTestDeclaredPromotions(loaded)
 
 	voidStatements := normalizeDerefFieldAddressOperandsInLoad(loaded)
 	rangeFuncLoad := lowerRangeFuncLoopsInLoad(loaded)

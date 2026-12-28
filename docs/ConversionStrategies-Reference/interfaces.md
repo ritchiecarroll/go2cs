@@ -277,7 +277,7 @@ The resolution is a LOOKUP, not a re-derivation: `ImplementGenerator` already bu
 
 **A generic type's method reaches every consumer CLOSED, and its signature is compared in full.**<!-- 2026-10-19 --> A Go method of a generic type emits as a generic extension method (`String<K, V>(this Pair<K, V> p)`), so the method-set scan finds its OPEN definition. `GetGoMethodSetCandidates` closes every open candidate before any consumer sees it, so the probe, the binder, `error<T>` and reflect all read one closed method, and a Go `gbox[int]` whose `Get() T` returns an `int` does not match `interface{ Get() string }`. (Closing over the receiver's FIRST type argument alone would be right for one type parameter and wrong for two.) The candidate closes by the first route that applies:<!-- history: before 2026-10-19 StructurallyImplements matched an open method by name only, AdapterBinder and error<T> could not bind it, and CreateStaticDelegate closed it over the receiver's first type argument. -->
 
-1. **The type's generated method source.** `go2cs-gen` (`MethodSource.cs`) implements golib's `IGoMethodSource` on every generic value type with Go methods. Each arm returns the `Method` of a delegate created over the type's own parameters, so the C# compiler instantiates the closed method and Native AOT has code for exactly the instantiations the program uses. A pointer method emitted `this ref T` is named through RecvGenerator's `ж<T>` twin. The methods the type promotes from an embedded field are in it as well: the generator reads their forwarders from the type's own generated part, as it does for the method funcs below (`MethodSet.Forwarders`). A method promoted from an embedded *interface* is `ImplementGenerator`'s: it sits in a class of its own for each promoted interface, that class holds the table of its methods, and the struct implements golib's `IGoPromotedMethodSource`, which asks the class golib names.
+1. **The type's generated method source.** `go2cs-gen` (`MethodSource.cs`) implements golib's `IGoMethodSource` on every generic value type with Go methods. Each arm returns the `Method` of a delegate created over the type's own parameters, so the C# compiler instantiates the closed method and Native AOT has code for exactly the instantiations the program uses. A pointer method emitted `this ref T` is named through RecvGenerator's `ж<T>` twin. The methods the type promotes from an embedded field are in it as well: the generator reads their forwarders from the type's own generated part, as it does for the method funcs below (`MethodSet.Forwarders`). A method promoted from an embedded *interface* is `ImplementGenerator`'s: it sits in a class of its own for each promoted interface, that class holds the table of its methods, and the struct implements golib's `IGoPromotedMethodSource`, which asks the class golib names. A generic func type is a C# delegate, which can implement nothing: `FuncMethodSourceGenerator` writes its source as a class beside it, `ᴛFnMethodSource<V>` for `type Fn[V any] func(V)`, and the escape registry of the package that converts an `Fn[int]` to an interface registers that instantiation with golib's `GoFuncMethodSources`.<!-- 2026-12-27, J448 -->
 2. **Receiver unification, with dynamic code only.** A generic type without a source (a hand-written one, or a test fixture) closes by matching the receiver's type arguments position by position and calling `MakeGenericMethod`.
 3. **Otherwise a Go panic naming the method and the type.** An open method is never handed to a consumer, and a CLR exception never escapes in its place. Reflect's `Method(i).Func` follows the same rule: a method whose func cannot be built panics naming the type and the method, prefixed `go2cs:` because Go never raises that panic. `NumMethod`, `Method(i)` and `MethodByName` never build one, as in Go: `Method(i).Func` carries the method unbound (`GoReflect.LazyMethodFunc`) and binds at its first use, which is where that panic belongs. Binding itself goes through the type's generated method set first (below).
 
@@ -396,7 +396,7 @@ value adapter like any delegate's. go2cs-gen writes **one adapter class generic 
 definition**, and each conversion site instantiates it at the conversion's own type arguments. go.uber.org/zap is
 the shape: `anyFieldC[T]` behind `interface{ Any(string, any) Field }`, converted at many type arguments.
 
-<!-- source: src/tests/Behavioral/GenericDelegateAdapter/main.cs.target:50-62 -->
+<!-- source: src/tests/Behavioral/GenericDelegateAdapter/main.cs.target:51-63 -->
 ```csharp
         c = new anyFieldCᴠAny_c<fnlib.Marshaler>(new anyFieldC<fnlib.Marshaler>(Object));
 …
@@ -891,10 +891,8 @@ struct and skips the hidden hop (`ch.Total` through `Chain{ link }`, `link{ *Tal
     var cht = [GoWrapper("Tally.Total-fm", "PromotedPointerEmbedUnexportedTail/lib")] () => recvʗ3.Total();
 ```
 Before, it was `ch.Chain.Value.link.Tally.Value`: CS0122. When the value the method is declared on lies past
-the hidden embed itself (`pi.Read` through `PtrIn{ *counter }`), no path this package can write takes Go's
-copy. A method value, a deferred call or a `go` statement's call of such a method is refused with
-[GO2CS2026](../DiagnosticCodes.md), which names the binding; a plain call converts. See
-[Known issues](../KnownIssues.md#method-value-past-unexported-embed-refused).
+the hidden embed itself (`pi.Read` through `PtrIn{ *counter }`), golib takes Go's copy:
+[`builtin.boundEmbed`](struct-embedding.md#a-bound-method-below-an-embed-of-another-package-is-bound-on-the-struct-that-holds-it).
 <!-- Seat AL2, 2026-12-16 (COORD 002741Z; ruling 011028Z: class B refuses by name for .5, since a census of std on
      three targets, std with tests, client-go and the target atlas found no site outside the row). The row was red at
      its base with CS0122 x4, at the row's three method values and its deferred call. -->

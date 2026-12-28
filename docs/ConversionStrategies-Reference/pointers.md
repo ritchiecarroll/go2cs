@@ -1273,7 +1273,7 @@ func int32Hash(i uint32, seed uintptr) uintptr {
 }
 ```
 
-<!-- source: src/core/runtime/alg.cs:393-399 -->
+<!-- source: src/core/runtime/alg.cs:395-401 -->
 ```csharp
 internal static uintptr int32Hash(uint32 iʗp, uintptr seed) {
     ref var i = ref heap(iʗp, out var Ꮡi);

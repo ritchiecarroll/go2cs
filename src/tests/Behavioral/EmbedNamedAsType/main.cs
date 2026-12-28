@@ -71,7 +71,9 @@ internal static void add2(ж<@in.Header> Ꮡh) {
 }
 
 internal static void own(this ref Header h) {
-    h.ΔHeader.ΔHeader.Set("own", fmt.Sprint(h.ΔHeader.ΔHeader.Len()));
+    var evalᴛ1 = h.ΔHeader.ΔHeader.Len();
+    var evalᴛ2 = fmt.Sprint(evalᴛ1);
+    h.ΔHeader.ΔHeader.Set("own", evalᴛ2);
     h.ΔHeader.ΔHeader.Set("x", "y");
 }
 

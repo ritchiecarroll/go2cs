@@ -310,6 +310,8 @@
     <None Include="$(MSBuildThisFileDirectory)unsafePointerWordDoor_test.go" />
     <None Include="$(MSBuildThisFileDirectory)unsafeSlotWrite.go" />
     <None Include="$(MSBuildThisFileDirectory)unsafeSlotWrite_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)unsizedZeroUse.go" />
+    <None Include="$(MSBuildThisFileDirectory)unsizedZeroUse_test.go" />
     <None Include="$(MSBuildThisFileDirectory)unsupportedModule.go" />
     <None Include="$(MSBuildThisFileDirectory)unsupportedModule_test.go" />
     <None Include="$(MSBuildThisFileDirectory)untypedTypeParamArgs_test.go" />
@@ -492,8 +494,6 @@
     <None Include="$(MSBuildThisFileDirectory)funcNamedMain_test.go" />
     <None Include="$(MSBuildThisFileDirectory)funcResultProjection_test.go" />
     <None Include="$(MSBuildThisFileDirectory)funcTypeAssert_test.go" />
-    <None Include="$(MSBuildThisFileDirectory)funcTypeParamRefusal.go" />
-    <None Include="$(MSBuildThisFileDirectory)funcTypeParamRefusal_test.go" />
     <None Include="$(MSBuildThisFileDirectory)funcTypeParams.go" />
     <None Include="$(MSBuildThisFileDirectory)funcValueTypes_test.go" />
     <None Include="$(MSBuildThisFileDirectory)funcWordOperations.go" />
@@ -840,8 +840,6 @@
     <None Include="$(MSBuildThisFileDirectory)methodSetConstraintNeed_test.go" />
     <None Include="$(MSBuildThisFileDirectory)methodlessFuncTypeLocal_test.go" />
     <None Include="$(MSBuildThisFileDirectory)methodSetConstraintNeed.go" />
-    <None Include="$(MSBuildThisFileDirectory)methodValuePastPointerRefusal.go" />
-    <None Include="$(MSBuildThisFileDirectory)methodValuePastPointerRefusal_test.go" />
     <None Include="$(MSBuildThisFileDirectory)mixedKeyedComposite_test.go" />
     <None Include="$(MSBuildThisFileDirectory)moduleAncestryEmission_test.go" />
     <None Include="$(MSBuildThisFileDirectory)moduleCacheLock_integration_test.go" />
@@ -890,6 +888,7 @@
     <None Include="$(MSBuildThisFileDirectory)nilCompareCollections_test.go" />
     <None Include="$(MSBuildThisFileDirectory)nilCompareOperands_test.go" />
     <None Include="$(MSBuildThisFileDirectory)nilParamBoxTwin_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)nilReceiverOrder.go" />
     <None Include="$(MSBuildThisFileDirectory)nilZeroArrayPointer_test.go" />
     <None Include="$(MSBuildThisFileDirectory)noinlineDirective_test.go" />
     <None Include="$(MSBuildThisFileDirectory)noInliningPartialUsing_test.go" />
@@ -1177,6 +1176,8 @@
     <None Include="$(MSBuildThisFileDirectory)testConversion.go" />
     <None Include="$(MSBuildThisFileDirectory)testConversion_test.go" />
     <None Include="$(MSBuildThisFileDirectory)testDeadline_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)testDeclaredPromotion.go" />
+    <None Include="$(MSBuildThisFileDirectory)testDeclaredPromotion_test.go" />
     <None Include="$(MSBuildThisFileDirectory)testDepsClosureReferences_test.go" />
     <None Include="$(MSBuildThisFileDirectory)testEmbeddedTestingT_test.go" />
     <None Include="$(MSBuildThisFileDirectory)testEntryNoOptimization_integration_test.go" />

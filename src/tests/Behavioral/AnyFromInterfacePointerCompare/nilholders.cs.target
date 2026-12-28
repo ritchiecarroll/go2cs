@@ -127,11 +127,11 @@ internal static void nilPointerHolders() {
     e = noSquare.OrTypedNil();
     fmt.Println("any held", AreEqual(e, noRing.OrTypedNil()), AreEqual(e, noSquare.OrTypedNil()), AreEqual(e, i), e != nil);
     switch (e) {
-    case var ᴛ when AreEqual(ᴛ, noRing): {
+    case var ᴛ when AreEqual(ᴛ, noRing.OrTypedNil()): {
         fmt.Println("any switch ring");
         break;
     }
-    case var ᴛ when AreEqual(ᴛ, noSquare): {
+    case var ᴛ when AreEqual(ᴛ, noSquare.OrTypedNil()): {
         fmt.Println("any switch square");
         break;
     }}

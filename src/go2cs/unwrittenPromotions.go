@@ -18,9 +18,13 @@
 //	type T struct{ lib.K }                          // 1. the record would name lib's unexported wer
 //	type S struct{ lib.Far; mine }                  // 2. mine struct{ lib.V }, and V declares Decode
 //
+//	package lib
+//	type Write struct{ writer }                     // 3. writer is an interface with a method Write
+//
 // The first comes from an interface that this package cannot name. The second is nearer than the Decode of lib.Far, but that
 // one is a member of lib.Far in C# and says no depth, so go2cs-gen cannot tell and writes neither. Go's own answer is here:
-// the struct gets a forwarder that calls the method on its embed, which names no interface.
+// the struct gets a forwarder that calls the method on its embed, which names no interface. The third has the method in an
+// assertion, but no C# member can have the name of its struct, so another package cannot call it by name.
 
 package main
 
@@ -57,11 +61,14 @@ func unwrittenPromotions(structType types.Type, current *types.Package) []unwrit
 
 		embed := st.Field(index[0])
 
-		if types.IsInterface(embed.Type()) {
-			continue // the struct's own embedded interface is visitStructType's business
+		// The struct's own embedded interface is visitStructType's business, but for a method of the struct's name.
+		wanted := !embed.Exported() && namedLikeStruct(structType, method.Name()) && types.IsInterface(method.Type().(*types.Signature).Recv().Type())
+
+		if !wanted && !types.IsInterface(embed.Type()) {
+			wanted = throughHiddenInterface(st, index, current) || besideUnrankedInterfaceMethod(structType, method, index, current)
 		}
 
-		if !throughHiddenInterface(st, index, current) && !besideUnrankedInterfaceMethod(structType, method, index, current) {
+		if !wanted {
 			continue
 		}
 
@@ -69,6 +76,20 @@ func unwrittenPromotions(structType types.Type, current *types.Package) []unwrit
 	}
 
 	return found
+}
+
+// namedLikeStruct reports whether a method has the name of the struct that promotes it. C# has no such member: go2cs-gen implements the
+// interface's method explicitly, and a call by name needs a forwarder where the embedded field is hidden from the caller.
+func namedLikeStruct(structType types.Type, method string) bool {
+	named, ok := types.Unalias(structType).(*types.Named)
+
+	return ok && named.Obj().Name() == method
+}
+
+// promotesByForwarder reports whether owner, a struct of any package, has method, which it promotes from the interface in the field
+// provider, as a forwarder of its own and not as a member.
+func promotesByForwarder(owner *types.Named, provider *types.Var, method string) bool {
+	return namedLikeStruct(owner, method) || !namedTypeVisibleFrom(provider.Type(), owner.Obj().Pkg())
 }
 
 // throughHiddenInterface reports whether the method at index of a struct comes from an embedded interface that current cannot

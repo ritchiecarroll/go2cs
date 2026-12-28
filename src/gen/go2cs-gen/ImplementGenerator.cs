@@ -438,7 +438,7 @@ public class ImplementGenerator : ISourceGenerator
                 structType is INamedTypeSymbol { IsGenericType: true } constructedTarget &&
                 interfaceType is INamedTypeSymbol { IsGenericType: true } closedInterface &&
                 SymbolEqualityComparer.Default.Equals(structType.ContainingAssembly, context.Compilation.Assembly) &&
-                ReopenInterfaceOverTarget(constructedTarget, closedInterface, context.Compilation, pointerReceivers: pointer) is { } openInterface)
+                ReopenInterfaceOverTarget(constructedTarget, closedInterface, context.Compilation, pointerReceivers: pointer, foreignPromotions) is { } openInterface)
             {
                 interfaceType = openInterface;
                 interfaceName = interfaceType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
@@ -1479,6 +1479,12 @@ public class ImplementGenerator : ISourceGenerator
                         }
                     }
                 }
+
+                // `m_box.Value(...)` on a pointer to a func type calls the func: Value is a property of ж<T>, and C# calls a
+                // property whose type is a delegate. The converter marks a method Value where its receiver is the pointer;
+                // one declared on the func type itself keeps its name, and is called on the func.
+                if (structType.TypeKind == TypeKind.Delegate && !forwardStaticCalls.ContainsKey("Value"))
+                    forwardReceivers["Value"] = $"{ValueMethodRecvCall("Value")}.Value";
 
                 // Interface members with NO struct method forward through a single embedded-pointer
                 // hop, mirroring the value-form template (Go method promotion through `*abi.Type`).
@@ -3244,7 +3250,7 @@ public class ImplementGenerator : ISourceGenerator
                 string arguments = string.Join(", ", method.Parameters.Select((parameter, index) => MarshalAcrossProxy(SafeParameterName(parameter.Name, index), parameter.Type, forms, false, true, 0)));
 
                 string call = foreignPromotions.Find(elementType, MemberOverBox(context.Compilation, elementType, interfaceDef, method), packageNamespace, packageClassName)
-                    ?.Text("m_box", isBox: true, open: false, arguments) ?? $"{ProxyReceiver(context.Compilation, elementType, method, "m_box")}.{methodName}({arguments})";
+                    ?.Text("m_box", isBox: true, open: false, arguments) ?? $"{BoxMethodCall(ProxyReceiver(context.Compilation, elementType, method, "m_box"), elementType, method.Name, context.Compilation.Assembly)}({arguments})";
 
                 methods.Append($"{returnType} {declaringRef}.{methodName}({parameters}) => {(method.ReturnsVoid ? call : MarshalAcrossProxy(call, method.ReturnType, forms, true, true, 0))};");
             }
@@ -3616,7 +3622,7 @@ public class ImplementGenerator : ISourceGenerator
             string? call = member is null ? null : foreignPromotions.Find(elementType, MemberOverBox(context.Compilation, elementType, interfaceDef, member), packageNamespace, packageClassName)
                 ?.Text("recv", isBox: true, open: false, arguments);
 
-            bindings.Append($"{proxyRef}.{slot.Name} = static ({parameters}) => {call ?? $"{receiver}.{EscapeCsKeyword(memberName)}({arguments})"};");
+            bindings.Append($"{proxyRef}.{slot.Name} = static ({parameters}) => {call ?? $"{BoxMethodCall(receiver, elementType, memberName, context.Compilation.Assembly)}({arguments})"};");
         }
 
         // Each lambda calls the element's box extension methods, declared in the element's package class: bring that
@@ -4632,6 +4638,16 @@ public class ImplementGenerator : ISourceGenerator
         return depth;
     }
 
+    // The call of elementType's Go method named member on box, a pointer to it, up to its arguments. On a pointer to a func
+    // type `box.Value(...)` calls the func: Value is a property of ж<T>, and C# calls a property whose type is a delegate.
+    // A method Value that the converter did not mark is one the func type itself declares, and is called on the func.
+    private static string BoxMethodCall(string box, ITypeSymbol elementType, string member, IAssemblySymbol current)
+    {
+        string name = EscapeCsKeyword(DelegateForwardName(elementType, member, current) ?? member);
+
+        return name == "Value" && elementType.TypeKind == TypeKind.Delegate ? $"(~{box}).{name}" : $"{box}.{name}";
+    }
+
     // The marked name a forward to structType's Go method named member must call, where Go selects a func type's method
     // that the converter renamed (Common.IsDelegateMemberName): `h.Invoke(…)` calls the delegate, never the method. Null
     // where the selected method kept its name, or where the walk cannot rank the member.
@@ -4891,10 +4907,11 @@ public class ImplementGenerator : ISourceGenerator
     /// <paramref name="constructedTarget"/>: every occurrence of the target itself and of each of its type
     /// arguments becomes the open target and its type parameters. Returns null when nothing re-opens, or
     /// when any member of the candidate is not satisfied by a Go method the open target declares (a
-    /// package-class extension method over its receiver), in which case the closed form is kept. An argument
+    /// package-class extension method over its receiver) or has by a record of another package's unexported method
+    /// (<see cref="ForeignPromotions.Records"/>), in which case the closed form is kept. An argument
     /// equal to several of the target's arguments is tried at each of their parameters.
     /// </summary>
-    private static INamedTypeSymbol? ReopenInterfaceOverTarget(INamedTypeSymbol constructedTarget, INamedTypeSymbol closedInterface, Compilation compilation, bool pointerReceivers = false)
+    private static INamedTypeSymbol? ReopenInterfaceOverTarget(INamedTypeSymbol constructedTarget, INamedTypeSymbol closedInterface, Compilation compilation, bool pointerReceivers = false, ForeignPromotions? foreignPromotions = null)
     {
         INamedTypeSymbol openTarget = constructedTarget.OriginalDefinition;
 
@@ -4961,12 +4978,17 @@ public class ImplementGenerator : ISourceGenerator
             if (SymbolEqualityComparer.Default.Equals(candidate, closedInterface))
                 continue;
 
-            IEnumerable<IMethodSymbol> members = candidate.GetAllBaseInterfaces(compilation)
+            IMethodSymbol[] members = [.. candidate.GetAllBaseInterfaces(compilation)
                 .Concat([candidate])
                 .SelectMany(iface => iface.GetMembers().OfType<IMethodSymbol>())
-                .Where(method => method.MethodKind == MethodKind.Ordinary && !method.IsStatic && !IsTwinMember(method));
+                .Where(method => method.MethodKind == MethodKind.Ordinary && !method.IsStatic && !IsTwinMember(method))];
 
-            if (members.All(member => DeclaresGoMethod(packageClass, openTarget, member, pointerReceivers)))
+            // A recorded method opens the interface only beside one whose signature names a parameter. Where none does (`Hid[U]` with
+            // `name() string`), nothing says that an argument is the target's own, and `Holds<nint>` may be a `Hid<nint>` and a
+            // `Hid<@string>`: opened, the two are one interface over types that may unify (CS0695).
+            ForeignPromotions? records = members.Any(ForeignPromotions.NamesTypeParameter) ? foreignPromotions : null;
+
+            if (members.All(member => DeclaresGoMethod(packageClass, openTarget, member, pointerReceivers) || records?.Records(openTarget, member) == true))
                 return candidate;
         }
 
@@ -5078,7 +5100,7 @@ public class ImplementGenerator : ISourceGenerator
     }
 
     // Whether method's result and its parameters from index skip on equal member's, without tuple element names.
-    private static bool SameSignature(IMethodSymbol method, IMethodSymbol member, int skip)
+    internal static bool SameSignature(IMethodSymbol method, IMethodSymbol member, int skip)
     {
         if (!SymbolEqualityComparer.Default.Equals(WithoutTupleNames(method.ReturnType), WithoutTupleNames(member.ReturnType)))
             return false;
@@ -5097,7 +5119,7 @@ public class ImplementGenerator : ISourceGenerator
 
     // The type with every tuple's element names removed, at any depth of its type arguments: `(T value, string etag)`
     // is `(T, string)`, which C# converts to by identity. A type nested in a generic type is answered as it is.
-    private static ITypeSymbol WithoutTupleNames(ITypeSymbol type)
+    internal static ITypeSymbol WithoutTupleNames(ITypeSymbol type)
     {
         if (type is not INamedTypeSymbol { IsGenericType: true } named || named.ContainingType is { IsGenericType: true })
             return type;

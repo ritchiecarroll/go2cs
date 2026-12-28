@@ -882,7 +882,9 @@ internal static void wordStores(slice<byte> dataʗp) {
     });
     @try("word, the slice changes", [GoFunc("wordStores.func4")] () => {
         ref var b = ref heap<slice<byte>>(slice<byte>("abc"u8), out var Ꮡb);
-        var (p, q) = (header(Ꮡb).of(sliceHeader.ᏑLen), header(Ꮡb).of(sliceHeader.ᏑCap));
+        var evalᴛ1 = header(Ꮡb);
+        var evalᴛ2 = header(Ꮡb);
+        var (p, q) = (evalᴛ1.of(sliceHeader.ᏑLen), evalᴛ2.of(sliceHeader.ᏑCap));
         b = new slice<byte>(5, 9);
         nint n = p.Value;
         nint c = q.Value;

@@ -1297,6 +1297,12 @@ func computeShapeWitnessSelectionFiles(pkg *packages.Package, include func(*ast.
 						continue
 					}
 
+					// Every type argument is a delegate, which implements no interface.
+					if typeParamIsFuncOnly(tp) {
+						tps[i] = tp
+						continue
+					}
+
 					// A value no C# clause admits selects the function wherever T stands, a direct parameter included. Another
 					// package can call an exported function with one: a type of a third package has the methods and no C#
 					// interface over the constraint's type term.
@@ -3561,12 +3567,7 @@ func shapeWitnessUnboundMethod(ifaceType *types.Interface) bool {
 // recordShapeWitnessPromotions records every unexported method of another package that a type meets a constraint with, the
 // void ones too: a witness is called where an interface's adapter could hold a sealed marker that never is.
 func (v *Visitor) recordShapeWitnessPromotions(elem, constraint *types.Named) {
-	name := convertToCSTypeName(v.getFullyQualifiedTypeName(elem, false))
-
-	packageLock.Lock()
-	defer packageLock.Unlock()
-
-	v.recordProxyPromotions(name, elem, constraint)
+	v.recordProxyPromotions(convertToCSTypeName(v.getFullyQualifiedTypeName(elem, false)), elem, constraint)
 }
 
 // shapeWitnessDynamicValue says why the dynamic witness cannot serve a value of the named type under iface, or "" where
@@ -4752,6 +4753,12 @@ func (v *Visitor) shapeWitnessPairDecl(pair shapeWitnessPair) string {
 			if implementation, isMethod := found.(*types.Func); isMethod {
 				forwardName = getMethodName(implementation, method.Name())
 				target = v.shapeWitnessPromotionTarget(pair, implementation, index)
+
+				// `self.Value()` on a pointer to a func type calls the func (getMethodName), so a method Value declared
+				// on the func type itself, which keeps its name, is called on the func.
+				if pair.pointer && forwardName == "Value" && isFuncTypeMethod(implementation) {
+					target = "(~self)"
+				}
 			}
 		}
 

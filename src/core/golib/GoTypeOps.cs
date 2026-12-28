@@ -331,6 +331,10 @@ public interface IGoMethodSet
         register<@string>();
         register<object>();
         register<error>();
+
+        // struct{} is golib's own type: no package's generated part names it, and a program that only asks reflect.New of it
+        // had no code for it under Native AOT (row InterfaceWordNumbers).
+        register<EmptyStruct>();
     }
 
     private static void register<T>()

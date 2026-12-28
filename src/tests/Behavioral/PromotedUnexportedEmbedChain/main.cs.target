@@ -90,11 +90,11 @@ internal static void pointers() { GoFrame ᒐ = default; try {
 
     var shelf = lib.NewShelf();
     shelf.Add("g1");
-    fmt.Println("shelf:", shelf.Count(), Ꮡ(lib.NewShelf()).Count());
+    fmt.Println("shelf:", shelf.Count(), Ꮡ(builtin.nonnilEmbed(lib.NewShelf(), "shelf", "BaseNode")).Count());
 
     var albums = new map<@string, lib.Album>{["a"] = album};
-    Ꮡ(albums["a"]).Add("m1");
-    fmt.Println("map:", Ꮡ(albums["a"]).Count(), album.Last());
+    Ꮡ(builtin.nonnilEmbed(albums["a"], "album", "BaseNode")).Add("m1");
+    fmt.Println("map:", Ꮡ(builtin.nonnilEmbed(albums["a"], "album", "BaseNode")).Count(), album.Last());
 
     var gauges = new map<@string, lib.Gauge>{["g"] = lib.NewGauge()};
     Ꮡ(gauges["g"]).Read();
@@ -107,7 +107,7 @@ internal static void pointers() { GoFrame ᒐ = default; try {
     defer([GoFunc("pointers.func1")] () => {
         fmt.Println("empty:", recover() != nil);
     }, ref ᒐ);
-    Ꮡ(new lib.Album()).Add("none");
+    Ꮡ(builtin.nonnilEmbed(new lib.Album(), "album", "BaseNode")).Add("none");
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 partial struct box {

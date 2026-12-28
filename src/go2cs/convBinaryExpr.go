@@ -3671,10 +3671,11 @@ func (v *Visitor) convBinaryExprCore(binaryExpr *ast.BinaryExpr, context Pattern
 				// compared the interface's typed nil box with a C# null and answered false where Go answers true
 				// (NamedPointerNilInterface's `x==p` for a named pointer and `z==up` for a *T). A non-nil pointer is
 				// unchanged by the boundary treatment, so box identity still decides.
-				// A directional channel crosses with its direction for the same reason (typedNilContainerAccessorFor).
-				if lhsIsInterface && (rhsIsPointer || chanDirCargoName(rhsType) != "") {
+				// A directional channel crosses with its direction for the same reason (typedNilContainerAccessorFor), and a
+				// value of a type parameter as the nil of its type argument.
+				if lhsIsInterface && comparesAsTypedNil(rhsType) {
 					rightOperand = v.boxPointerIntoEmptyInterface(lhsType, binaryExpr.Y, rightOperand)
-				} else if rhsIsInterface && (lhsIsPointer || chanDirCargoName(lhsType) != "") {
+				} else if rhsIsInterface && comparesAsTypedNil(lhsType) {
 					leftOperand = v.boxPointerIntoEmptyInterface(rhsType, binaryExpr.X, leftOperand)
 				}
 

@@ -168,9 +168,13 @@ public static partial class GoReflect
         CarrierUse.Any && x.GetType() == y.GetType() && x is not (NamedTypeValue or NilFuncValue) && DeclaredType.Find(x) is null != DeclaredType.Find(y) is null;
 
     // Whether any value was stored under a carrier's type so far. Most programs never do, and they ask no more than this.
+    // It has a class of its own, without a static constructor, so that an assertion reads it with no check for one.
+    private static class CarrierUse
+    {
+        internal static bool Any;
+    }
 
     /// <summary>Whether a type that names a descriptor carrier was built: until then no value is a <see cref="NamedTypeValue"/>.</summary>
-    /// <remarks>It stands in a class of its own because every assertion reads it, and <see cref="GoReflect"/> has a static constructor to run first.</remarks>
     internal static bool CarriersInUse => CarrierUse.Any;
 
     /// <summary>

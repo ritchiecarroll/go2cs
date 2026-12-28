@@ -904,12 +904,56 @@ interface dispatch needs. The method is unexported, so no other package calls it
 package hops through the embedded field. The same applies at any depth: the sdk's `tracerProvider` gets
 `tracerProvider()` through an own struct and then the noop struct.
 
-An EXPORTED method named like an exported struct, promoted through another package's unexported embed, is a
-limit: see [Known issues](../KnownIssues.md#a-method-named-like-its-struct-through-a-hidden-embed).
+Another package calls an EXPORTED method by its name, and an unexported embed gives it no field to hop through (`type Write struct{ writer }`,
+`w.Write()`). C# has no such member either, so the struct gets a forwarder, an extension method in its method holder
+(`unwrittenPromotions.go`, row `BoundPastHiddenEmbed`).
 <!-- G, 2026-12-15, atlas class #8 (claude/g-atlas-hops). Measured at base 79fc3d21bb, base go2cs-gen: the row read
      CS0542 x3 (span, tracer, tracerProvider), the error the otel auto/sdk closure read. -->
 Guarded by: `PromotedMethodNamedLikeStruct` (the three sdk structs, at depths one and two, reached through the trace
 package's interfaces, with a span asserted back to its interface from `any`; values vs Go).
+
+### A bound method below an embed of another package is bound on the struct that holds it
+Go keeps the receiver of a method value, and of a deferred or `go` statement's call, as it is at that statement. The walk to it
+names each embedded field. With `type h struct{ *lib.In }` and `type In struct{ *counter }` in `lib`, no C# of another assembly can name
+`counter`, so the walk stops at the struct that holds that field, `lib.In`, and the method is called there, on `lib`'s own forwarder:
+
+<!-- source: src/tests/Behavioral/BoundPastHiddenEmbed/counted/counted.go:29-35 -->
+```go
+	p := h{lib.NewIn(1)}
+	read, add := p.Read, p.Add
+	p.Inc()
+	fmt.Println(read(), add(10), p.Read())
+	inc, next := p.Inc, p.Next
+	c := p.Read
+	p.Swap(7)
+```
+<!-- source: src/tests/Behavioral/BoundPastHiddenEmbed/counted/counted.cs:35-44 -->
+```csharp
+    ref var p = ref heap<h>(new h(lib.NewIn(1)), out var Ꮡp);
+    var recvʗ1 = builtin.boundEmbed(p.In.Value, "counter");
+    var recvʗ2 = builtin.boundEmbed(p.In.Value, "counter");
+    var read = () => recvʗ1.Read();
+    var add = (nint p1) => recvʗ2.Add(p1);
+    p.Inc();
+    fmt.Println(read(), add(10), p.In.Value.Read());
+    var recvʗ3 = Ꮡ(p.In.Value);
+    var recvʗ4 = Ꮡ(p.In.Value);
+    var inc = recvʗ3.Inc;
+```
+
+A **pointer** method (`Inc`) belongs to the pointer in `counter`, and a copy of the `lib.In` keeps that pointer, whatever `lib` stores in
+the field afterwards. The copy is boxed, since a method group binds over a box. A **value** method (`Read`) belongs to a copy of what the
+pointer points at, so golib's `boundEmbed` copies the struct and each value down the named embeds, and points the copies at each
+other. It reads the fields by reflection, once for each binding; a plain call `p.Read()` has no such cost. Nothing in `lib` is
+needed for it, so `lib` can come from an older conversion.
+
+A method of an **interface** below such a field is bound over the struct's value too. golib reads the interface, and panics where Go does, at
+the statement, for a nil one (`nonnilEmbed`); below a hidden pointer it copies the way as above.
+(Guarded by `BoundPastHiddenEmbed`: every position an expression can stand in, one and two hidden pointers, arrays, generic embeds,
+interfaces, nil at each level; output-compared vs Go.)
+<!-- C4, 2026-12-28, claude/c4-fix-hidden-promotions (issue 148). These bindings were refused (GO2CS2026), and one through an interface
+     below a hidden pointer read the later value, silently. hiddenPointerPath and boundHiddenEmbed (convSelectorExpr.go),
+     lastPointerEmbedBox (visitDeferStmt.go), GoReflect.BindEmbed. -->
 
 ### Another package's unexported method is called on the embed that has it
 A package can seal an interface with unexported methods, and another package then implements it by embedding a type that
@@ -1044,7 +1088,25 @@ call a method is left out, and the assertion reads false
      2 types, 5 records.
      2026-12-27, claude/p1-own-method-hides-iface (P1, J415): the packages in between (importersOf). -->
 
-Two shapes the accessor cannot call are refused with `GO2CS2016`
+**A struct that holds the interface itself in such a field** (`type T struct{ impl }` in lib) has each method of `impl` as a public C#
+member, and the adapter calls that: `value.T.m()`. A type of this package that is defined over it, `type D lib.T`, converts to it first:
+`((lib_package.T)value).m()`.
+
+**A method whose signature names the type parameters of its generic type** (`func (b Box[X]) g() X` of `type Box[E any]`) is found by that
+signature, not by the interface's, `g() int`. The record carries it over the parameters that `Box` declares, the result first:
+
+<!-- illustration: the record of `type U struct{ lib.Box[int] }` (row SealedInterfaceHiddenField, generic) -->
+```csharp
+[assembly: GoForeignPromotion(typeof(U), "g", "Box", Signature = new[] { "E" })]
+```
+
+The accessor is then a generic method, `extern E g<E>(…, Box<E> recv)`, and C# infers `E` from the receiver. A type of this package that is
+generic itself (`type GU[T any] struct{ lib.Box[T] }`) gets one adapter for all its instantiations, and go2cs-gen reads from the same
+signature which of its parameters the interface takes. (Guarded by `SealedInterfaceHiddenField`.)
+<!-- C4, 2026-12-28, claude/c4-fix-hidden-promotions (issue 148): holderImplements and openMethodSignature
+     (foreignUnexportedPromotionRefusal.go), spellOpenSignatures (foreignPromotionRecord.go), ForeignPromotions.DefinedOver and Records. -->
+
+Two shapes are refused with `GO2CS2016`
 ([known issue](../KnownIssues.md#another-packages-unexported-interface-method-met-through-an-embedded-struct-is-refused)).
 <!-- P2, 2026-12-22, claude/p2-foreign-unexported-promotion (COORD 20261222T003228Z: cure the refusal that keeps etcd's
      client out). The accessor calls lib's method and not the embedded value seen as lib's interface: a type may meet the
@@ -1175,6 +1237,19 @@ fmt.Println(m["a"].node.kind());
 ```
 
 A variable's call keeps the Go form, `o.kind()`. (Guarded by `PromotedPtrMethodOnTemporary`.)
+
+## A promoted method that a test file declares is called through the embedded fields
+
+A `_test.go` file may add a method to a type of the package: `func (c *baseClient) Pool() *pool` in go-redis's
+`export_test.go`. In Go every struct that embeds `*baseClient` has it. In C# the member that passes a promoted call on is
+generated with the struct, in the package's own assembly, and that assembly holds no test file. So a converted test names the
+embedded fields: `c.Pool()` is `c.baseClient.Pool()`, and the method value `o.Add` through a value embed is
+`o.ᏑbyValue.Add`. The pass runs on the syntax tree after the load (`testDeclaredPromotion.go`), only for a method that a test
+file declares on a type of another file.
+
+Two uses still do not build: the struct as an interface that has the method, `var a adder = lib.NewOther()`, and the method
+expression `(*Other).Add`. (Guarded by `TestATestDeclaredPromotedMethodIsCalledThroughItsEmbeds` and
+`TestATestDeclaredPromotedMethodBuildsAndRuns`.)
 
 ## A nil embedded pointer is holdable and assignable — only its dereference panics
 

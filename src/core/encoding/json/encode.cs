@@ -546,7 +546,9 @@ internal static void textMarshalerEncoder(ж<encodeState> Ꮡe, reflect.Value v,
     if (err != nil) {
         e.error(new MarshalerErrorжerror(Ꮡ(new MarshalerError(v.Type(), err, "MarshalText"))));
     }
-    Ꮡe.of(encodeState.ᏑBuffer).Write(appendString(Ꮡe.of(encodeState.ᏑBuffer).AvailableBuffer(), b, opts.escapeHTML));
+    var evalᴛ1 = Ꮡe.of(encodeState.ᏑBuffer).AvailableBuffer();
+    var evalᴛ2 = appendString(evalᴛ1, b, opts.escapeHTML);
+    Ꮡe.of(encodeState.ᏑBuffer).Write(evalᴛ2);
 }
 
 internal static void addrTextMarshalerEncoder(ж<encodeState> Ꮡe, reflect.Value v, encOpts opts) {
@@ -562,7 +564,9 @@ internal static void addrTextMarshalerEncoder(ж<encodeState> Ꮡe, reflect.Valu
     if (err != nil) {
         e.error(new MarshalerErrorжerror(Ꮡ(new MarshalerError(v.Type(), err, "MarshalText"))));
     }
-    Ꮡe.of(encodeState.ᏑBuffer).Write(appendString(Ꮡe.of(encodeState.ᏑBuffer).AvailableBuffer(), b, opts.escapeHTML));
+    var evalᴛ1 = Ꮡe.of(encodeState.ᏑBuffer).AvailableBuffer();
+    var evalᴛ2 = appendString(evalᴛ1, b, opts.escapeHTML);
+    Ꮡe.of(encodeState.ᏑBuffer).Write(evalᴛ2);
 }
 
 internal static void boolEncoder(ж<encodeState> e, reflect.Value v, encOpts opts) {
@@ -652,9 +656,14 @@ internal static void stringEncoder(ж<encodeState> Ꮡe, reflect.Value v, encOpt
     }
     if (opts.quoted) {
         var b = appendString(default, v.String(), opts.escapeHTML);
-        Ꮡe.of(encodeState.ᏑBuffer).Write(appendString(Ꮡe.of(encodeState.ᏑBuffer).AvailableBuffer(), b, false)); // no need to escape again since it is already escaped
+        var evalᴛ1 = Ꮡe.of(encodeState.ᏑBuffer).AvailableBuffer();
+        var evalᴛ2 = appendString(evalᴛ1, b, false);
+        Ꮡe.of(encodeState.ᏑBuffer).Write(evalᴛ2); // no need to escape again since it is already escaped
     } else {
-        Ꮡe.of(encodeState.ᏑBuffer).Write(appendString(Ꮡe.of(encodeState.ᏑBuffer).AvailableBuffer(), v.String(), opts.escapeHTML));
+        var evalᴛ3 = Ꮡe.of(encodeState.ᏑBuffer).AvailableBuffer();
+        var evalᴛ4 = v.String();
+        var evalᴛ5 = appendString(evalᴛ3, evalᴛ4, opts.escapeHTML);
+        Ꮡe.of(encodeState.ᏑBuffer).Write(evalᴛ5);
     }
 }
 

@@ -63,7 +63,7 @@ func reportLater(ch chainHolder) {
 }
 
 // showAfterBump calls a value-receiver method through the pointer, past lib's unexported embed. Deferring it, as a
-// method value would, is refused by GO2CS2026 (methodValuePastPointerRefusal_test.go pins that shape).
+// method value would, binds a copy below that embed (row BoundPastHiddenEmbed).
 func showAfterBump(pi ptrInHolder) {
 	pi.Bump()
 	pi.Show()
@@ -138,8 +138,8 @@ func main() {
 
 	// A pointer hop beyond the unexported one. A method value binds a copy of the receiver at binding: through an
 	// exported field Go promotes past lib's unexported link (Chain -> link -> *Tally), the binding names that field.
-	// A method value of pi.Read or g.Sum, whose value lies past the unexported embed itself, is refused by GO2CS2026;
-	// their calls convert.
+	// A method value of pi.Read or g.Sum, whose value lies past the unexported embed itself, is row BoundPastHiddenEmbed's;
+	// their calls are here.
 	pi := ptrInHolder{lib.NewPtrIn()}
 	pi.Bump()
 	pi.Bump()

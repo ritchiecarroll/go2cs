@@ -1830,9 +1830,9 @@ public static partial class builtin
     internal static PanicException UnsizedZeroRefusal<T>() => UnsizedZeroRefusal();
 
     private static PanicException UnsizedZeroRefusal() => panic(
-        "go2cs: the zero value of a type parameter whose type argument is an array has no length in C#: an " +
-        "array-dims companion reaches only an unexported generic function, not a method of a generic type or a " +
-        "struct holding the parameter (see Known issues)");
+        "go2cs: the zero value of a type parameter whose type argument is an array has no length in C#: " +
+        "give the array a name (type cell [2]int), or put it in a struct, and use that type as the type " +
+        "argument (see Known issues)");
 
     // Whether zero is GoZero<T>() for a bare array T, so that calling it panics: a map that knows the length does not ask it.
     internal static bool UnsizedZeroRefuses<T>(Func<T> zero) => UnsizedZero<T>.IsArray && zero == RefusingZero<T>.Factory;
@@ -3759,7 +3759,7 @@ public static partial class builtin
         // The assertions of code converted now name one Go type. A value whose own is stated beside it, a []<-chan int asserted to
         // []chan int, is no hit though it is a T (DeclaredType). Until a program states one, this is the test of one static, and the rest
         // stays out of the code that inlines this.
-        return !CarrierUse.Any || !IsOtherType(target, ref value);
+        return !GoReflect.CarriersInUse || !IsOtherType(target, ref value);
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
@@ -3839,6 +3839,14 @@ public static partial class builtin
 
         // A nil interface asserts as a failure, never a match (Go: 'v, ok := nil.(T)' is ok=false)
         if (target is null)
+        {
+            value = default!;
+            return false;
+        }
+
+        // A slice, a map, a channel, an array or a pointer has one C# type, so a value that is neither of that type nor a
+        // wrapper is no such value: the common miss of a type switch, answered before the questions below, none of which it meets.
+        if (!isAdapter && AssertFacts<T>.IsContainer && target is not T and not NamedTypeValue)
         {
             value = default!;
             return false;
@@ -4090,6 +4098,9 @@ public static partial class builtin
         internal static readonly bool IsInterface = typeof(T).IsInterface;
         internal static readonly bool IsValueType = typeof(T).IsValueType;
         internal static readonly bool IsDynamic = typeof(T).IsDynamicType();
+
+        internal static readonly bool IsContainer = typeof(T).IsGenericType && typeof(T).GetGenericTypeDefinition() is var shape &&
+            (shape == typeof(slice<>) || shape == typeof(map<,>) || shape == typeof(array<>) || shape == typeof(channel<>) || shape == typeof(ж<>));
     }
 
     private static bool TakesOneArgument(ConstructorInfo constructor) => constructor.GetParameters().Length == 1;
@@ -4315,7 +4326,7 @@ public static partial class builtin
     {
         object operand = SwitchValue(target);
 
-        return CarrierUse.Any ? NamedTypeValue.SwitchOperand(operand) : operand;
+        return GoReflect.CarriersInUse ? NamedTypeValue.SwitchOperand(operand) : operand;
     }
 
     /// <summary>
@@ -4759,13 +4770,24 @@ public static partial class builtin
     /// </remarks>
     public static bool AreEqual<T>(object? left, ж<T>? right)
     {
+        // Pointers of two types are never equal, nil or not. A box of another type needs none of the overload's probes.
+        // A value is no box: the first test spares it the search of its interfaces.
+        if (left is not ValueType)
+        {
+            if (left is IжAdapter adapter)
+                left = adapter.Box;
+
+            if (left is null || left is not ж<T> && left is IPointerBoxType)
+                return false;
+        }
+
         return AreEqual(left, (object)right.OrTypedNil());
     }
 
     /// <inheritdoc cref="AreEqual{T}(object?, ж{T}?)"/>
     public static bool AreEqual<T>(ж<T>? left, object? right)
     {
-        return AreEqual((object)left.OrTypedNil(), right);
+        return AreEqual(right, left);
     }
 
     /// <summary>

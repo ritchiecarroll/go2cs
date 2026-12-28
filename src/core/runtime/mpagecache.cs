@@ -132,7 +132,9 @@ internal static pageCache allocToCache⁔(/*this*/ ref pageAlloc p) {
     if (p.summary[len(p.summary) - 1][ci] != 0) {
         // Fast path: there's free pages at or near the searchAddr address.
         chunk = p.chunkOf(ci);
-        var (j, _) = chunk.of(pallocData.ᏑpallocBits).find(1, chunkPageIndex(p.searchAddr.addr()));
+        var evalᴛ1 = p.searchAddr.addr();
+        var evalᴛ2 = chunkPageIndex(evalᴛ1);
+        var (j, _) = chunk.of(pallocData.ᏑpallocBits).find(1, evalᴛ2);
         if (j == ~(nuint)0) {
             @throw(badSummaryDataˢ);
         }
@@ -153,10 +155,14 @@ internal static pageCache allocToCache⁔(/*this*/ ref pageAlloc p) {
         }
         ci = chunkIndex(addr);
         chunk = p.chunkOf(ci);
+        var evalᴛ3 = alignDown(addr, 64 * pageSize);
+        var evalᴛ4 = chunkPageIndex(addr);
+        var evalᴛ5 = chunk.of(pallocData.ᏑpallocBits).pages64(evalᴛ4);
+        var evalᴛ6 = chunkPageIndex(addr);
         c = new pageCache(
-            @base: alignDown(addr, 64 * pageSize),
-            cache: ~chunk.of(pallocData.ᏑpallocBits).pages64(chunkPageIndex(addr)),
-            scav: chunk.Ꮡscavenged.block64(chunkPageIndex(addr))
+            @base: evalᴛ3,
+            cache: ~evalᴛ5,
+            scav: chunk.Ꮡscavenged.block64(evalᴛ6)
         );
     }
 

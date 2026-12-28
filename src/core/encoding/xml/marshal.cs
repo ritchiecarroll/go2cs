@@ -177,7 +177,8 @@ internal static void Indent⁔(/*this*/ ref Encoder enc, @string prefix, @string
 internal static error Encode⁔(/*this*/ ж<Encoder> Ꮡenc, any v) {
     ref var enc = ref Ꮡenc.DerefOrNull();
 
-    var err = Ꮡenc.Ꮡp.marshalValue(reflect.ValueOf(v), nil, nil);
+    var evalᴛ1 = reflect.ValueOf(v);
+    var err = Ꮡenc.Ꮡp.marshalValue(evalᴛ1, nil, nil);
     if (err != nil) {
         return err;
     }
@@ -195,7 +196,8 @@ internal static error EncodeElement⁔(/*this*/ ж<Encoder> Ꮡenc, any v, Start
     ref var enc = ref Ꮡenc.DerefOrNull();
     ref var start = ref heap(startʗp, out var Ꮡstart);
 
-    var err = Ꮡenc.Ꮡp.marshalValue(reflect.ValueOf(v), nil, Ꮡstart);
+    var evalᴛ1 = reflect.ValueOf(v);
+    var err = Ꮡenc.Ꮡp.marshalValue(evalᴛ1, nil, Ꮡstart);
     if (err != nil) {
         return err;
     }

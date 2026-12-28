@@ -265,7 +265,8 @@ internal static void main() {
     });
     @try("handed own", [GoFunc("main.func6")] () => {
         var s = slice<@unsafe.Pointer>([default, @unsafe.Pointer.FromPinnedBox(Ꮡy)]);
-        poke(Ꮡ(s, 0), peek(Ꮡ(s, 1)));
+        var evalᴛ2 = peek(Ꮡ(s, 1));
+        poke(Ꮡ(s, 0), evalᴛ2);
         return ~@unsafe.Pointer.To<nint>(s[0]);
     });
     @try("back handed kept", [GoFunc("main.func7")] () => {
@@ -297,9 +298,9 @@ internal static void main() {
         @unsafe.Pointer old = atomic.SwapPointer(a, nil);
         var n = p == nil;
         atomic.StorePointer(a, @unsafe.Pointer.FromPinnedBox(Ꮡx));
-        var evalᴛ2 = old == @unsafe.Pointer.FromPinnedBox(Ꮡy);
-        var evalᴛ3 = atomic.LoadPointer(a);
-        return fmt.Sprint(ok, evalᴛ2, n, p.Value, evalᴛ3 == @unsafe.Pointer.FromPinnedBox(Ꮡx));
+        var evalᴛ3 = old == @unsafe.Pointer.FromPinnedBox(Ꮡy);
+        var evalᴛ4 = atomic.LoadPointer(a);
+        return fmt.Sprint(ok, evalᴛ3, n, p.Value, evalᴛ4 == @unsafe.Pointer.FromPinnedBox(Ꮡx));
     });
     @try("field", [GoFunc("main.func12")] () => {
         var h = Ꮡ(new holder(p: Ꮡx));
@@ -401,8 +402,8 @@ internal static void main() {
     @try("struct atomic", [GoFunc("main.func27")] () => {
         ref var v = ref heap<pair>(new pair(p: Ꮡx), out var Ꮡv);
         atomic.StorePointer(@unsafe.Pointer.To<@unsafe.Pointer>(@unsafe.Pointer.FromPinnedBox(Ꮡv)), @unsafe.Pointer.FromPinnedBox(Ꮡy));
-        var evalᴛ4 = atomic.LoadPointer(@unsafe.Pointer.To<@unsafe.Pointer>(@unsafe.Pointer.FromPinnedBox(Ꮡv)));
-        return fmt.Sprint(v.p.Value, evalᴛ4 == @unsafe.Pointer.FromPinnedBox(Ꮡy));
+        var evalᴛ5 = atomic.LoadPointer(@unsafe.Pointer.To<@unsafe.Pointer>(@unsafe.Pointer.FromPinnedBox(Ꮡv)));
+        return fmt.Sprint(v.p.Value, evalᴛ5 == @unsafe.Pointer.FromPinnedBox(Ꮡy));
     });
     @try("array store direct", [GoFunc("main.func28")] () => {
         ref var v = ref heap<array<ж<nint>>>(array<ж<nint>>([Ꮡx, Ꮡx]), out var Ꮡv);
@@ -498,8 +499,8 @@ internal static void main() {
     @try("uintptr atomic", [GoFunc("main.func44")] () => {
         ref var u = ref heap<uintptr>((uintptr)5, out var Ꮡu);
         atomic.StorePointer(@unsafe.Pointer.To<@unsafe.Pointer>(@unsafe.Pointer.FromBox(Ꮡu)), (@unsafe.Pointer)(uintptr)16);
-        var evalᴛ5 = atomic.CompareAndSwapPointer(@unsafe.Pointer.To<@unsafe.Pointer>(@unsafe.Pointer.FromBox(Ꮡu)), (@unsafe.Pointer)(uintptr)16, nil);
-        return fmt.Sprint(u, evalᴛ5, u);
+        var evalᴛ6 = atomic.CompareAndSwapPointer(@unsafe.Pointer.To<@unsafe.Pointer>(@unsafe.Pointer.FromBox(Ꮡu)), (@unsafe.Pointer)(uintptr)16, nil);
+        return fmt.Sprint(u, evalᴛ6, u);
     });
     @try("func", [GoFunc("main.func45")] () => {
         ref var g = ref heap<Func<nint>>(out var Ꮡg);

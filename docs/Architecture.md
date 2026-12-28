@@ -109,6 +109,7 @@ Compile-time emission so converted C# stays visually close to Go. Referenced as 
 | `ChanDirSigGenerator` | a method whose signature carries a directional channel | A `[GoSigChanDir]` record, so reflection can recover the channel direction C# drops. |
 | `MemberRecordGenerator` | a member converted code marks with a fact comment | A `[GoMemberRecord]` that reflection reads back (embedding, tag, array dimensions). |
 | `EscapeRegistryGenerator` | a closed golib container converted to an interface | A per-package registration of that container's operations, so reflect can reach them. |
+| `FuncMethodSourceGenerator` | a generic func type with Go methods | A class beside the delegate that closes those methods over the type's parameters, so an interface finds them under Native AOT. |
 | `NativeArrayOpenerGenerator` | a native array spelled with a pointer element (`*[N]*E` and native struct array fields) | A per-package registration of an opener for each such element. |
 | `RuntimeInitHookGenerator` | an executable that references the converted `runtime` package | A module initializer that lets golib initialize `runtime` lazily, so an unrecovered panic prints Go's traceback. |
 | `MainEntryGenerator` | an executable whose `main_package` declares Go's `main` and no entry point | The C# entry point, `Main() => MainThread.Run(main)`: Go's `main` runs as the main goroutine on a thread reserving Go's 1 GB stack. |

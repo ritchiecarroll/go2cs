@@ -612,6 +612,11 @@ func (v *Visitor) convExpr(expr ast.Expr, contexts []ExprContext) string {
 		return narrowed
 	}
 
+	// Several values, one of which moves between a type parameter and its func type (makeFuncTypeParamConversionsExplicit).
+	if sources := funcTypeParamTuples[expr]; sources != nil {
+		return v.convFuncTypeParamTuple(expr, sources, contexts)
+	}
+
 	// A slice filling a slot of a type parameter with that core type is wrapped in it (markSliceIntoTypeParamSlots).
 	if wrapped, marked := v.sliceIntoTypeParamSlot(expr, contexts); marked {
 		return wrapped
