@@ -127,7 +127,7 @@ function Arm($label, $dir) {
     "PROBE RESULT $label exit $x lines $((Get-Content ../cs.txt).Count) differ $(@($d).Count) bytes $($exe.Length)"
     $d | ForEach-Object { "PROBE   $($_.SideIndicator) $($_.InputObject)" }; Get-Content ../cs.err | Select-Object -First 8
 }
-$rid = if ($IsWindows) { "win-arm64" } else { "linux-arm64" }
+$rid = if ($IsWindows) { "win-arm64" } elseif ($IsMacOS) { "osx-arm64" } else { "linux-arm64" }
 function Native($label, $proj, $out, $more) {
     $log = dotnet publish $proj -c Release -r $rid -p:PublishAot=true @more -o $out 2>&1 | ForEach-Object { "$_" }
     "PROBE native $label publish exit $LASTEXITCODE"
@@ -140,6 +140,7 @@ function Native($label, $proj, $out, $more) {
         }
         if ($IsLinux) { readelf -SW $exe.FullName | Select-String ' __managedcode|\.text' | ForEach-Object { "PROBE   $("$_".Trim())" } } } else { "PROBE   $label NO EXECUTABLE" }
 }
+if ($IsMacOS) { Native 'large full trim' $p.FullName ../l2 @('-p:TrimMode=full'); Get-ChildItem ../l2 -File | Where-Object { $_.Extension -eq '' } | ForEach-Object { size -m $_.FullName | Select-String 'Section|Segment' | Select-Object -First 14 | ForEach-Object { "PROBE   $("$_".Trim())" } }; exit 0 }
 New-Item -ItemType Directory -Force "$W/small" | Out-Null; Set-Location "$W/small"
 "package main`n`nimport (`n`t`"fmt`"`n`t`"strings`"`n)`n`nfunc main() { fmt.Println(strings.ToUpper(`"small`"), 42) }`n" | Set-Content -Encoding utf8NoBOM main.go
 "module example.com/small`n`ngo 1.26`n" | Set-Content -Encoding utf8NoBOM go.mod
