@@ -82,6 +82,28 @@ func (j job) Do() int { return base + j.n }
 			func (h hooks) fire() int { return h.on() }
 			var h = hooks{start}
 			var X = h.fire()`, true},
+		{"a literal in a variable", "", start + `var f = func() int { return start() }
+			var X = f()`, true},
+		{"a literal that a function returns", "", start + `func pick() func() int { return func() int { return start() } }
+			var X = pick()()`, true},
+		{"a method value", "", start + `var f = real{}.begin
+			var X = f()`, true},
+		{"a method expression", "", start + `var f = real.begin
+			var X = f(real{})`, true},
+		{"a method value of an interface", "", start + `var s starter = real{}
+			var f = s.begin
+			var X = f()`, true},
+		{"an instance of a generic function", "", start + `func one[T any]() int { return start() }
+			var f = one[int]
+			var X = f()`, true},
+		{"a func value that calls another", "", start + `var f = start
+			var g = func() int { return f() }
+			var X = g()`, true},
+		{"a method value of the standard library", `"sync"`, `func wait() int { var wg sync.WaitGroup; run := wg.Go; run(func() { two() }); wg.Wait(); return 1 }
+			var X = wait()`, true},
+		{"a method value of another package", `"example.com/runner"`, `var t = runner.Task{F: two}
+			var f = t.Run
+			var X = f()`, true},
 		{"a range over a func", "", start + `func each(yield func(int) bool) { yield(start()) }
 			var seq = each
 			func sum() (n int) { for v := range seq { n += v }; return }
@@ -133,9 +155,13 @@ func (j job) Do() int { return base + j.n }
 		{"a func that slices.SortFunc calls", `"slices"`, `func sorted() []int { v := []int{2, base}; slices.SortFunc(v, func(a, b int) int { return a - b }); return v }
 			var X = sorted()`, false},
 		{"a value that fmt prints", `"fmt"`, start + `var X = fmt.Sprint(struct{ n int }{base}, "a")`, false},
-		{"an init function starts one", "", start + `func init() { start() }
+		{"a func value beside a function that starts one", "", start + `func use() int { return func() int { return start() }() }
 			var f = two
-			var X = f()`, true}, // start itself is a function of the package that f could have been
+			var X = f()`, false},
+		{"a func value, where only what runs later makes one that starts", "", start + `func init() { g := start; g() }
+			func later() { func(f func() int) { f() }(func() int { return start() }) }
+			var f = two
+			var X = f()`, false},
 	}
 
 	fset := token.NewFileSet()

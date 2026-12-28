@@ -31,7 +31,8 @@ import (
 //     function through an interface or a func value: what that function does with the code is not looked at;
 //   - a call into the standard library that is given code of this package and may run it on a goroutine
 //     (goroutineStartingStdFuncs, goroutineStartingStdPackages);
-//   - a call of a func value, where anything in this package starts a goroutine;
+//   - a call of a func value, where a literal or a function that an initializer, or what it reaches,
+//     uses as a value does one of these;
 //   - a call of a function or method of this package that does one of these, also through an interface, and also where a
 //     package that was given the value calls the method (fmt calls String).
 //
@@ -90,7 +91,7 @@ type goroutineStarts struct {
 	foreign        map[*types.Package]bool // isForeign's answers
 	storesForeign  bool                    // code of this package is put into a value of another package's type
 	importsForeign bool                    // the package imports a package outside the standard library
-	startsAnywhere bool                    // some function or initializer of the package starts a goroutine itself
+	valueStarts    bool                    // a literal or a function that the package uses as a value starts a goroutine
 	functionStarts func(*types.Func) bool  // the function, or one that it reaches, starts a goroutine
 }
 
@@ -136,35 +137,123 @@ func newGoroutineStarts(fset *token.FileSet, pkg *types.Package, info *types.Inf
 				if funcObj, ok := info.Defs[decl.Name].(*types.Func); ok && decl.Body != nil {
 					facts[funcObj] = g.factsOf(decl.Body)
 
-					// What an init function starts, it starts after every initializer.
-					if decl.Recv != nil || decl.Name.Name != "init" {
-						g.startsAnywhere = g.startsAnywhere || facts[funcObj].starts
-					}
 				}
-			case *ast.GenDecl:
-				g.startsAnywhere = g.startsAnywhere || decl.Tok == token.VAR && g.factsOf(decl).starts
 			}
 		}
 	}
 
+	// First without the calls of func values. If none of the values starts a goroutine then, calling one does not either.
+	g.computeFunctionStarts(facts)
+
+	if g.valueStarts = g.anyValueStarts(syntax, facts); g.valueStarts {
+		g.computeFunctionStarts(facts)
+	}
+
+	return g
+}
+
+func (g *goroutineStarts) computeFunctionStarts(facts map[*types.Func]startFacts) {
 	calls, starts := map[*types.Func]map[*types.Func]bool{}, map[*types.Func]bool{}
 
 	for funcObj, fact := range facts {
 		calls[funcObj] = fact.calls
-		starts[funcObj] = fact.starts || fact.callsFuncValue && g.startsAnywhere
+		starts[funcObj] = fact.starts || fact.callsFuncValue && g.valueStarts
 	}
 
 	readsHoisted := func(*types.Func) bool { return false }
 	g.functionStarts = computeFuncReach(calls, nil, nil, starts, readsHoisted).startsGoroutineOf
+}
 
-	return g
+// anyValueStarts reports whether a func literal or a function that the package uses as a value, not only as what a call
+// names, may start a goroutine. Only the initializers and the functions that they reach count: what main or an init
+// function makes, it makes after every initializer has run.
+func (g *goroutineStarts) anyValueStarts(syntax []*ast.File, facts map[*types.Func]startFacts) bool {
+	found := false
+	called := map[ast.Node]bool{} // the literal or the name that a call calls
+
+	visit := func(n ast.Node) bool {
+		switch n := n.(type) {
+		case *ast.CallExpr:
+			fun, name := calledName(n)
+
+			if name != nil {
+				called[name] = true
+			} else {
+				called[fun] = true
+			}
+		case *ast.FuncLit:
+			found = found || !called[n] && g.mayStart(n.Body)
+		case *ast.Ident:
+			if funcObj, ok := g.info.Uses[n].(*types.Func); ok && !called[n] {
+				found = found || g.functionValueStarts(funcObj)
+			}
+		}
+
+		return !found
+	}
+
+	reached := map[*types.Func]bool{}
+	var reach func(calls map[*types.Func]bool)
+
+	reach = func(calls map[*types.Func]bool) {
+		for funcObj := range calls {
+			if !reached[funcObj] {
+				reached[funcObj] = true
+				reach(facts[funcObj].calls)
+			}
+		}
+	}
+
+	bodies := map[*types.Func]*ast.BlockStmt{}
+
+	for _, file := range syntax {
+		for _, decl := range file.Decls {
+			switch decl := decl.(type) {
+			case *ast.FuncDecl:
+				if funcObj, ok := g.info.Defs[decl.Name].(*types.Func); ok && decl.Body != nil {
+					bodies[funcObj] = decl.Body
+				}
+			case *ast.GenDecl:
+				if decl.Tok == token.VAR {
+					ast.Inspect(decl, visit)
+					reach(g.factsOf(decl).calls)
+				}
+			}
+		}
+	}
+
+	for funcObj, body := range bodies {
+		if reached[funcObj] {
+			ast.Inspect(body, visit)
+		}
+	}
+
+	return found
+}
+
+func (g *goroutineStarts) functionValueStarts(funcObj *types.Func) bool {
+	if isInterfaceMethod(funcObj) {
+		found := g.isStartingStd(funcObj)
+
+		g.forEachImplementation(funcObj, func(method *types.Func) {
+			found = found || g.functionValueStarts(method)
+		})
+
+		return found
+	}
+
+	if funcObj.Pkg() == g.pkg {
+		return g.functionStarts(funcObj.Origin())
+	}
+
+	return g.isStartingStd(funcObj) || g.storesForeign && g.isForeign(funcObj.Pkg())
 }
 
 // mayStart reports whether node, an initializer's expression, may start a goroutine that runs code of this package.
 func (g *goroutineStarts) mayStart(node ast.Node) bool {
 	facts := g.factsOf(node)
 
-	if facts.starts || facts.callsFuncValue && g.startsAnywhere {
+	if facts.starts || facts.callsFuncValue && g.valueStarts {
 		return true
 	}
 
@@ -210,34 +299,42 @@ func (g *goroutineStarts) factsOf(node ast.Node) startFacts {
 	return facts
 }
 
-func (g *goroutineStarts) noteCall(call *ast.CallExpr, facts *startFacts) {
+// calledName returns what call calls, without parentheses and type arguments, and the name in it, if it has one.
+func calledName(call *ast.CallExpr) (ast.Expr, *ast.Ident) {
 	fun := ast.Unparen(call.Fun)
-
-	if fact, ok := g.info.Types[fun]; ok && (fact.IsType() || fact.IsBuiltin()) {
-		return
-	}
 
 	switch index := fun.(type) {
 	case *ast.IndexExpr:
-		fun = index.X
+		fun = ast.Unparen(index.X)
 	case *ast.IndexListExpr:
-		fun = index.X
+		fun = ast.Unparen(index.X)
 	}
 
-	var name *ast.Ident
+	switch target := fun.(type) {
+	case *ast.Ident:
+		return fun, target
+	case *ast.SelectorExpr:
+		return fun, target.Sel
+	}
+
+	return fun, nil
+}
+
+func (g *goroutineStarts) noteCall(call *ast.CallExpr, facts *startFacts) {
+	if fact, ok := g.info.Types[ast.Unparen(call.Fun)]; ok && (fact.IsType() || fact.IsBuiltin()) {
+		return
+	}
+
+	fun, name := calledName(call)
+
+	if _, ok := fun.(*ast.FuncLit); ok {
+		return // its body is part of the node
+	}
+
 	var receiver ast.Expr
 
-	switch target := ast.Unparen(fun).(type) {
-	case *ast.FuncLit:
-		return // its body is part of the node
-	case *ast.Ident:
-		name = target
-	case *ast.SelectorExpr:
-		name = target.Sel
-
-		if g.info.Selections[target] != nil {
-			receiver = target.X
-		}
+	if selector, ok := fun.(*ast.SelectorExpr); ok && g.info.Selections[selector] != nil {
+		receiver = selector.X
 	}
 
 	var callee *types.Func
