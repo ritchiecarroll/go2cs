@@ -4823,7 +4823,13 @@ public static partial class builtin
         // pointer) by POINTER IDENTITY. Unwrap both sides so the comparison below sees the
         // boxes themselves (ж<T>.Equals is identity-based).
         if (left is IжAdapter leftAdapter)
+        {
+            // Two reflect.Types of one C# type can be equal though they are two pointers (GoReflect.SharedTypes.cs).
+            if (GoReflect.CarriersInUse && left is ISharedGoType leftGoType && right is ISharedGoType rightGoType)
+                return GoReflect.AreEqualTypes(leftGoType, rightGoType);
+
             left = leftAdapter.Box;
+        }
 
         if (right is IжAdapter rightAdapter)
             right = rightAdapter.Box;

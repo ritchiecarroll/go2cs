@@ -2498,6 +2498,13 @@
     <Project Path="tests/Behavioral/TypedNilInterface/TypedNilInterface.csproj" />
     <Project Path="tests/Behavioral/TypedNilPtrArrayPositions/TypedNilPtrArrayPositions.csproj" />
     <Project Path="tests/Behavioral/TypedPointerCastDeref/TypedPointerCastDeref.csproj" />
+    <Project Path="tests/Behavioral/TypesOfGenericCode/TypesOfGenericCode.csproj" />
+    <Project Path="tests/Behavioral/TypesOfGenericCode/caches/TypesOfGenericCode.caches.csproj" />
+    <Project Path="tests/Behavioral/TypesOfGenericCode/equal/TypesOfGenericCode.equal.csproj" />
+    <Project Path="tests/Behavioral/TypesOfGenericCode/exact/TypesOfGenericCode.exact.csproj" />
+    <Project Path="tests/Behavioral/TypesOfGenericCode/registered/TypesOfGenericCode.registered.csproj" />
+    <Project Path="tests/Behavioral/TypesOfGenericCode/relatives/TypesOfGenericCode.relatives.csproj" />
+    <Project Path="tests/Behavioral/TypesOfGenericCode/values/TypesOfGenericCode.values.csproj" />
     <Project Path="tests/Behavioral/UdpLoopbackRoundTrip/UdpLoopbackRoundTrip.csproj" />
     <Project Path="tests/Behavioral/UdpWriteMsgAddrPort/UdpWriteMsgAddrPort.csproj" />
     <Project Path="tests/Behavioral/Uint8SliceLiteralConversion/Uint8SliceLiteralConversion.csproj" />

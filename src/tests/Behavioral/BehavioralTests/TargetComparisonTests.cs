@@ -4993,6 +4993,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckTypedPointerCastDeref() => CheckTarget("TypedPointerCastDeref");
 
     [TestMethod]
+    public void CheckTypesOfGenericCode() => CheckTarget("TypesOfGenericCode");
+
+    [TestMethod]
     public void CheckUdpLoopbackRoundTrip() => CheckTarget("UdpLoopbackRoundTrip");
 
     [TestMethod]

@@ -175,7 +175,7 @@ public static partial class GoReflect
     }
 
     /// <summary>Whether a type that names a descriptor carrier was built: until then no value is a <see cref="NamedTypeValue"/>.</summary>
-    internal static bool CarriersInUse => CarrierUse.Any;
+    public static bool CarriersInUse => CarrierUse.Any;
 
     /// <summary>
     /// Whether <paramref name="t"/> is a type that reflect built over a descriptor carrier, <c>slice&lt;Any&#x1D05;&gt;</c>: it names

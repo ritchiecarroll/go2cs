@@ -185,7 +185,7 @@ func built(t reflect.Type, v reflect.Value) {
 		a, p := array().Interface(), reflect.New(sliceT)
 		m := map[any]int{a: 1}
 		return fmt.Sprint(a == array().Interface(), a == any(1), m[array().Interface()], p.Interface() == p.Interface(), p.Elem().Addr().Interface() == p.Interface(), p.Interface() == reflect.New(sliceT).Interface(),
-			reflect.DeepEqual(slice().Interface(), slice().Interface()), reflect.DeepEqual(slice().Interface(), []any{v.Interface(), nil}))
+			reflect.DeepEqual(slice().Interface(), slice().Interface()), reflect.DeepEqual(slice().Interface(), []Other{v.Interface(), nil}))
 	})
 	try("unequal", func() any { x := slice().Interface(); return x == x })
 	try("unhashed", func() any { return map[any]int{slice().Interface(): 1} })

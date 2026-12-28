@@ -60,7 +60,7 @@ internal static void main() {
     fmt.Println(st.Field(0).Type.Elem().ChanDir(), st.Field(1).Type.Elem().ChanDir(), st.Field(4).Type.Elem().Elem());
     fmt.Println("== equal");
     var (a, b, d) = (reflect.TypeOf(global::go.golib.DeclaredType.Of(slice</*<-*/channel<nint>>([]), typeof(slice<global::go.golib.RecvChanᴅ<nint>>))), reflect.TypeOf(slice<channel<nint>>([])), reflect.TypeOf(global::go.golib.DeclaredType.Of(slice<channel/*<-*/<nint>>([]), typeof(slice<global::go.golib.SendChanᴅ<nint>>))));
-    fmt.Println(AreEqual(a, b), AreEqual(a, d), AreEqual(b, d), AreEqual(a, typ<slice</*<-*/channel<nint>>, slice<global::go.golib.RecvChanᴅ<nint>>>()), a.AssignableTo(b), a.ConvertibleTo(b), a.Elem().AssignableTo(b.Elem()), b.Elem().AssignableTo(a.Elem()));
+    fmt.Println(b != nil, AreEqual(a, d), AreEqual(a, typ<slice</*<-*/channel<nint>>, slice<global::go.golib.RecvChanᴅ<nint>>>()), a.AssignableTo(d), a.ConvertibleTo(d), a.Elem().AssignableTo(b.Elem()), b.Elem().AssignableTo(a.Elem()));
     fmt.Println(reflect.SliceOf(reflect.TypeOf(r.AsRecvOnly())), AreEqual(reflect.SliceOf(reflect.TypeOf(r.AsRecvOnly())), a), reflect.MapOf(reflect.TypeOf(""), reflect.TypeOf(s.AsSendOnly())), reflect.ArrayOf(2, a.Elem()));
     fmt.Println("== any");
     any x = global::go.golib.DeclaredType.Of(slice</*<-*/channel<nint>>([r]), typeof(slice<global::go.golib.RecvChanᴅ<nint>>));
@@ -140,7 +140,7 @@ internal static void main() {
     fmt.Println(reflect.ValueOf(global::go.golib.DeclaredType.Of(slice</*<-*/channel<nint>>([default]), typeof(slice<global::go.golib.RecvChanᴅ<nint>>))).Index(0).Type(), reflect.ValueOf(global::go.golib.DeclaredType.Of<Func</*<-*/channel<nint>>>(none, typeof(Func<global::go.golib.RecvChanᴅ<nint>>))).Call(default)[0].Type());
     fmt.Println("== a package's switch and defined types");
     fmt.Println(lib.Kind(global::go.golib.DeclaredType.Of(slice</*<-*/channel<nint>>([r]), typeof(slice<global::go.golib.RecvChanᴅ<nint>>))), lib.Kind(global::go.golib.DeclaredType.Of(slice<channel/*<-*/<nint>>([s]), typeof(slice<global::go.golib.SendChanᴅ<nint>>))), lib.Kind(slice<channel<nint>>([c])), lib.Kind(new lib.Done(new /*<-*/channel<nint>[]{r}.slice())), lib.Kind(global::go.golib.DeclaredType.Of(new map<@string, /*<-*/channel<nint>>{}, typeof(map<@string, global::go.golib.RecvChanᴅ<nint>>))));
-    fmt.Println(reflect.TypeOf(new lib.Done(new /*<-*/channel<nint>[]{}.slice())).Elem(), reflect.TypeOf(global::go.golib.DeclaredType.Of(slice</*<-*/channel<nint>>([]), typeof(slice<global::go.golib.RecvChanᴅ<nint>>))).AssignableTo(reflect.TypeOf(new lib.Done(new /*<-*/channel<nint>[]{}.slice()))), reflect.TypeOf(slice<channel<nint>>([])).AssignableTo(reflect.TypeOf(new lib.Done(new /*<-*/channel<nint>[]{}.slice()))));
+    fmt.Println(reflect.TypeOf(new lib.Done(new /*<-*/channel<nint>[]{}.slice())).Elem(), reflect.TypeOf(global::go.golib.DeclaredType.Of(slice</*<-*/channel<nint>>([]), typeof(slice<global::go.golib.RecvChanᴅ<nint>>))).AssignableTo(reflect.TypeOf(new lib.Done(new /*<-*/channel<nint>[]{}.slice()))), reflect.TypeOf(global::go.golib.DeclaredType.Of(slice<channel/*<-*/<nint>>([]), typeof(slice<global::go.golib.SendChanᴅ<nint>>))).AssignableTo(reflect.TypeOf(new lib.Done(new /*<-*/channel<nint>[]{}.slice()))));
     ref var vr = ref heap<reflect.Value>(out var Ꮡvr);
     vr = reflect.ValueOf(r.AsRecvOnly());
     ref var vs = ref heap<reflect.Value>(out var Ꮡvs);
@@ -165,7 +165,7 @@ internal static void main() {
     var cʗ2 = c;
     var sumʗ2 = sum;
     @try("slice", [GoFunc("main.func13")] () => {
-        sumʗ2.CallSlice(slice<reflect.Value>([reflect.ValueOf((nint)1), reflect.ValueOf(slice<channel<nint>>([cʗ2]))]));
+        sumʗ2.CallSlice(slice<reflect.Value>([reflect.ValueOf((nint)1), reflect.ValueOf(global::go.golib.DeclaredType.Of(slice<channel/*<-*/<nint>>([cʗ2.AsSendOnly()]), typeof(slice<global::go.golib.SendChanᴅ<nint>>)))]));
     });
     fmt.Println("== slots");
     ref var mk = ref heap<reflect.Value>(reflect.ValueOf(global::go.golib.DeclaredType.Of(new map</*<-*/channel<nint>, channel/*<-*/<nint>>{}, typeof(map<global::go.golib.RecvChanᴅ<nint>, global::go.golib.SendChanᴅ<nint>>))), out var Ꮡmk);
@@ -214,7 +214,7 @@ internal static void main() {
     fmt.Println(len(cc), reflect.AppendSlice(reflect.ValueOf(global::go.golib.DeclaredType.Of(slice</*<-*/channel<nint>>([r]), typeof(slice<global::go.golib.RecvChanᴅ<nint>>))), reflect.ValueOf(global::go.golib.DeclaredType.Of(slice</*<-*/channel<nint>>([r]), typeof(slice<global::go.golib.RecvChanᴅ<nint>>)))).Len());
     var cʗ3 = c;
     @try("append slice", [GoFunc("main.func19")] () => {
-        reflect.AppendSlice(reflect.ValueOf(global::go.golib.DeclaredType.Of(slice</*<-*/channel<nint>>([Ꮡr.ValueSlot]), typeof(slice<global::go.golib.RecvChanᴅ<nint>>))), reflect.ValueOf(slice<channel<nint>>([cʗ3])));
+        reflect.AppendSlice(reflect.ValueOf(global::go.golib.DeclaredType.Of(slice</*<-*/channel<nint>>([Ꮡr.ValueSlot]), typeof(slice<global::go.golib.RecvChanᴅ<nint>>))), reflect.ValueOf(global::go.golib.DeclaredType.Of(slice<channel/*<-*/<nint>>([cʗ3.AsSendOnly()]), typeof(slice<global::go.golib.SendChanᴅ<nint>>))));
     });
     fmt.Println(reflect.Copy(reflect.ValueOf(global::go.golib.DeclaredType.Of(new slice</*<-*/channel<nint>>(2), typeof(slice<global::go.golib.RecvChanᴅ<nint>>))), reflect.ValueOf(global::go.golib.DeclaredType.Of(slice</*<-*/channel<nint>>([r]), typeof(slice<global::go.golib.RecvChanᴅ<nint>>)))));
     fmt.Println("== defined types");

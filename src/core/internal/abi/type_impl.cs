@@ -89,6 +89,24 @@ partial struct Type {
     // non-identity cargo as funcParamDims, keyed only by what it adds (GoSigDims.KeyTail), so a descriptor without it
     // keys exactly as before.
     [GoReflectCompanion] public GoSigDims? funcSig;
+    // exact: the descriptor lacks nothing, where one of the same C# type that generic code made can (golib's GoReflect.SharedTypes.cs).
+    // It is that of a declared func, which records the direction of each channel, and of a type that reflect built over the defined
+    // interface type of a struct's field. Exactly makes it, and synthType never does.
+    [GoReflectCompanion] public bool exact;
+}
+
+private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<ж<Type>, ж<Type>> s_exactDescriptors = new();
+
+// Exactly is the descriptor that says of itself that it lacks nothing, one per descriptor. Only a type that can lack something has one.
+public static ж<Type> Exactly(ж<Type> Ꮡt) {
+    if (Ꮡt == nil || Ꮡt.Value.exact || Ꮡt.Value.sysType is not { } st || !GoReflect.IsSharedType(st)) {
+        return Ꮡt;
+    }
+    return s_exactDescriptors.GetValue(Ꮡt, static plain => {
+        Type exact = plain.Value;
+        exact.exact = true;
+        return new StandardBox<Type>(exact);
+    });
 }
 
 // synthType builds a managed-backed abi.Type from a System.Type: Kind_ classified from it (GoReflect),
@@ -588,7 +606,8 @@ public static ж<Type> TypeOf(any a) {
     (GoChanDir[]? inDirs, GoChanDir[]? outDirs) = kind == GoReflect.Func ? GoReflect.FuncChanDirs(a) : (null, null);
     // A FUNC value's func-typed parameters' signatures, read off its target method's [GoParamSigDims] or [GoSigDims].
     GoSigDims? funcSig = kind == GoReflect.Func ? GoReflect.FuncSigDims(a) : null;
-    return synthType(dyn, dims, paramDims, chanCargo?.DirChain, keyDims, inDirs, outDirs, funcSig);
+    ж<Type> descriptor = synthType(dyn, dims, paramDims, chanCargo?.DirChain, keyDims, inDirs, outDirs, funcSig);
+    return kind == GoReflect.Func && GoReflect.SaysItsChanDirs(a) ? Exactly(descriptor) : descriptor;
 }
 
 // ==== the descriptor SPECIALIZATIONS: StructType() / ArrayType() ====
@@ -936,7 +955,8 @@ public static ж<Type> Elem(this ж<Type> Ꮡt) {
     // key cargo can only be the key of the map its element chain reaches (a defined `type SM []map[[2]int]bool`
     // is stamped [2], reflect.SliceOf carries its element's). A MAP consumes them as its own key's.
     nint[]? elemKeyDims = kind == Pointer || kind == Slice || kind == Array || kind == Chan ? Ꮡt.Value.keyDims : null;
-    return synthType(elem, elemDims, null, elemChanDirChain, elemKeyDims);
+    ж<Type> part = synthType(elem, elemDims, null, elemChanDirChain, elemKeyDims);
+    return Ꮡt.Value.exact ? Exactly(part) : part;
 }
 
 // ChanDir returns the direction of t if t is a channel type, otherwise InvalidDir.
@@ -1134,7 +1154,7 @@ public static ж<Type> Key(this ж<Type> Ꮡt) {
         return default!;
     }
     System.Type? key = GoReflect.DescribedKeyType(Ꮡt.Value.sysType);
-    return key is null ? default! : synthType(key, Ꮡt.Value.keyDims);
+    return key is null ? default! : Ꮡt.Value.exact ? Exactly(synthType(key, Ꮡt.Value.keyDims)) : synthType(key, Ꮡt.Value.keyDims);
 }
 
 // Len returns the length of t if t is an array type, otherwise 0 — the descriptor's carried dims,

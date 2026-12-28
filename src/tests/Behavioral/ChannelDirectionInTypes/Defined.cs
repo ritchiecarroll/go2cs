@@ -1,4 +1,5 @@
 global using Any = object;
+global using Else = object;
 
 namespace go;
 
@@ -53,14 +54,14 @@ internal static void defined() {
     }
     fmt.Println(reflect.TypeOf((PR)nil), reflect.TypeOf((PR)nil).Elem(), reflect.TypeOf((PA)nil).Elem());
     rel("sr", reflect.TypeOf(global::go.golib.DeclaredType.Of(slice</*<-*/channel<nint>>([]), typeof(slice<global::go.golib.RecvChanᴅ<nint>>))), reflect.TypeOf(new SR(new /*<-*/channel<nint>[]{}.slice())));
-    rel("sr2", reflect.TypeOf(slice<channel<nint>>([])), reflect.TypeOf(new SR(new /*<-*/channel<nint>[]{}.slice())));
+    rel("sr2", reflect.TypeOf(global::go.golib.DeclaredType.Of(slice<channel/*<-*/<nint>>([]), typeof(slice<global::go.golib.SendChanᴅ<nint>>))), reflect.TypeOf(new SR(new /*<-*/channel<nint>[]{}.slice())));
     rel("ms", reflect.TypeOf(global::go.golib.DeclaredType.Of(new map<@string, channel/*<-*/<nint>>{}, typeof(map<@string, global::go.golib.SendChanᴅ<nint>>))), reflect.TypeOf(new MS(new map<@string, channel/*<-*/<nint>>{})));
     rel("ar", reflect.TypeOf(global::go.golib.DeclaredType.Of(new /*<-*/channel<nint>[]{}.array(2), typeof(array<global::go.golib.RecvChanᴅ<nint>>))), reflect.TypeOf(new AR(new /*<-*/channel<nint>[2].array())));
     rel("fr", reflect.TypeOf(global::go.golib.DeclaredType.Of<Func</*<-*/channel<nint>, channel/*<-*/<nint>>>([GoFunc("defined.func3")] channel/*<-*/<nint> (/*<-*/channel<nint> _Δp0) => default, typeof(Func<global::go.golib.RecvChanᴅ<nint>, global::go.golib.SendChanᴅ<nint>>))), reflect.TypeOf((default(FR)!).OrTypedNilFunc()));
-    rel("fr2", reflect.TypeOf(global::go.golib.DeclaredType.Of<Func<channel<nint>, channel/*<-*/<nint>>>([GoFunc("defined.func4")] channel/*<-*/<nint> (channel<nint> _Δp0) => default, typeof(Func<channel<nint>, global::go.golib.SendChanᴅ<nint>>))), reflect.TypeOf((default(FR)!).OrTypedNilFunc()));
+    rel("fr2", reflect.TypeOf(global::go.golib.DeclaredType.Of<Func<channel/*<-*/<nint>, channel/*<-*/<nint>>>([GoFunc("defined.func4")] channel/*<-*/<nint> (channel/*<-*/<nint> _Δp0) => default, typeof(Func<global::go.golib.SendChanᴅ<nint>, global::go.golib.SendChanᴅ<nint>>))), reflect.TypeOf((default(FR)!).OrTypedNilFunc()));
     rel("fa", reflect.TypeOf(global::go.golib.DeclaredType.Of<Func<slice<Any>, slice</*<-*/channel<nint>>>>([GoFunc("defined.func5")] slice</*<-*/channel<nint>> (slice<Any> _Δp0) => default, typeof(Func<slice<Anyᴅ>, slice<global::go.golib.RecvChanᴅ<nint>>>))), reflect.TypeOf((default(FA)!).OrTypedNilFunc()));
     rel("sa", reflect.TypeOf(global::go.golib.DeclaredType.Of(slice<Any>([]), typeof(slice<Anyᴅ>))), reflect.TypeOf(new SA(new Any[]{}.slice())));
-    rel("sa2", reflect.TypeOf(slice<any>([])), reflect.TypeOf(new SA(new Any[]{}.slice())));
+    rel("sa2", reflect.TypeOf(global::go.golib.DeclaredType.Of(slice<Else>([]), typeof(slice<Elseᴅ>))), reflect.TypeOf(new SA(new Any[]{}.slice())));
     rel("sa3", reflect.TypeOf(new SA(new Any[]{}.slice())), reflect.TypeOf(new SA2(new Any[]{}.slice())));
     rel("ma", reflect.TypeOf(global::go.golib.DeclaredType.Of(new map<@string, Any>{}, typeof(map<@string, Anyᴅ>))), reflect.TypeOf(new MA(new map<@string, Any>{})));
     rel("cr", reflect.TypeOf(global::go.golib.DeclaredType.Of(/*<-*/channel<slice</*<-*/channel<nint>>>.RecvOnly, typeof(/*<-*/channel<slice<global::go.golib.RecvChanᴅ<nint>>>))), reflect.TypeOf((CR)default));

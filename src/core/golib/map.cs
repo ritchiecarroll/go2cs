@@ -703,7 +703,25 @@ public readonly struct map<TKey, TValue> : IMap<TKey, TValue>, ISupportMake<map<
         if (s_refusalMayPanic && m_map is not { Count: > 0 })
             GoEqualityComparer.CheckHashable(key);
 
-        return m_map?.Remove(key) ?? false;
+        if (m_map is null)
+            return false;
+
+        return m_map.Remove(key) || s_keyMayBeType && GoReflect.CarriersInUse && removeRelative(key);
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private bool removeRelative(TKey key)
+    {
+        if (GoReflect.SharedTypeOf(key) is { } shared)
+        {
+            for (int next = 0; shared.NextRelative(ref next) is { } relative;)
+            {
+                if (relative is TKey other && m_map.Remove(other))
+                    return true;
+            }
+        }
+
+        return false;
     }
 
     public void Clear()
@@ -742,7 +760,27 @@ public readonly struct map<TKey, TValue> : IMap<TKey, TValue>, ISupportMake<map<
             GoEqualityComparer.CheckHashable(key);
 
         if (entries is not null)
-            return entries.TryGetValue(key, out value!);
+            return entries.TryGetValue(key, out value!) || s_keyMayBeType && GoReflect.CarriersInUse && tryGetRelative(entries, key, out value);
+
+        value = default!;
+        return false;
+    }
+
+    // A reflect.Type can be equal to one that the map has though the two differ (GoReflect.SharedTypes.cs). The exact one is asked first,
+    // and a store never replaces another one's entry.
+    private static readonly bool s_keyMayBeType = typeof(TKey).IsInterface || typeof(TKey) == typeof(object);
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static bool tryGetRelative(NilKeyDictionary entries, TKey key, out TValue value)
+    {
+        if (GoReflect.SharedTypeOf(key) is { } shared)
+        {
+            for (int next = 0; shared.NextRelative(ref next) is { } relative;)
+            {
+                if (relative is TKey other && entries.TryGetValue(other, out value!))
+                    return true;
+            }
+        }
 
         value = default!;
         return false;
@@ -760,7 +798,7 @@ public readonly struct map<TKey, TValue> : IMap<TKey, TValue>, ISupportMake<map<
             GoEqualityComparer.CheckHashable(key);
 
         // A nil map contains no keys.
-        return entries?.ContainsKey(key) ?? false;
+        return entries is not null && (entries.ContainsKey(key) || s_keyMayBeType && GoReflect.CarriersInUse && tryGetRelative(entries, key, out _));
     }
 
     #region [ Linked stores ]

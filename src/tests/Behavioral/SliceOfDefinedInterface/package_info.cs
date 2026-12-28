@@ -30,6 +30,7 @@ using static go.main_package;
 // <ExportedTypeAliases>
 [assembly: GoDynamicTypeLift("7374727563747b44205b5d536c6963654f66446566696e6564496e746572666163652e416e797d", "nest_C")]
 [assembly: GoTypeAlias("Any", "object")]
+[assembly: GoTypeAlias("Else", "object")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -54,7 +55,7 @@ using static go.main_package;
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("Arrays.go", "Arrays.cs", "ABQglKKCgviCgoKCgoKCgtCSgoKUgoKCgoKCpMTEgqSCgoKCgpS0tLSCgoKCgoKCgoKCgg==", "33-33:1;33-33:2;66-66:3")]
 [assembly: GoPositionMap("Reflected.go", "Reflected.cs", "AAwQgoKCgoSCgtKCgoKClIKCgoKAkoKCgoKCgoKCgoKQkuKQkoCSkJKCgpSCkpS0xIKktIKCpLTEtoKAkg==", "27-27:1;34-34:2;38-38:3;40-40:4;41-41:5;42-42:6;72-72:7", "", "", "", "116:40,117:9")]
-[assembly: GoPositionMap("SliceOfDefinedInterface.go", "SliceOfDefinedInterface.cs", "ABksoKKAgKKCgpSkpKSkpKSkpKSkpKaCgoKmgpSCgoKSgoKCgpKSgoKCgoKQkoKCgoKCgoKCgoKCgoKCgoKClIKCgoKCgoKCgoKCgoKCgoKCgoKC", "54-58:1;65-65:1;70-70:2;77-77:3;90-90:4", "", "", "", "78:39,79:9")]
+[assembly: GoPositionMap("SliceOfDefinedInterface.go", "SliceOfDefinedInterface.cs", "ABoyoKKAgKKCgpSkpKSkpKSkpKSkpKaCgoKmgpSCgoKSgoKCgpKSgoKCgoKQkoKCgoKCgoKCgoKCgoKCgoKClIKCgoKCgoKCgoKCgoKCgoKCgoKC", "57-61:1;68-68:1;73-73:2;80-80:3;93-93:4", "", "", "", "79:39,80:9")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -75,6 +76,7 @@ public static partial class main_package
     [GoValueClone("A")] [GoMemberRecord("A", GoMemberFact.Descriptor, typeof(array<slice<Anyᴅ>>))] [GoMemberRecord("B", GoMemberFact.Descriptor, typeof(map<array<@string>, slice<global::go.golib.RecvChanᴅ<nint>>>))] [GoMemberRecord("E", GoMemberFact.Descriptor, typeof(ж<array<Anyᴅ>>))] [GoMemberRecord("F", GoMemberFact.Descriptor, typeof(slice<Funcꓸꓸꓸ<Anyᴅ, (global::go.golib.RecvChanᴅ<nint>, error)>>))] internal partial struct nest {}
     [GoMemberRecord("D", GoMemberFact.Descriptor, typeof(slice<Anyᴅ>))] internal partial struct nest_C {}
     [GoLocalName("Any", Stored = typeof(object))] public partial interface Anyᴅ {}
+    [GoLocalName("Else", Stored = typeof(object))] public partial interface Elseᴅ {}
     public partial interface Str {}
     [GoMemberRecord("A", GoMemberFact.Descriptor, typeof(slice<Anyᴅ>))] [GoMemberRecord("M", GoMemberFact.Descriptor, typeof(map<@string, Anyᴅ>))] public partial struct Holder {}
     [GoDescriptorType(Self = typeof(slice<Anyᴅ>))] public partial struct Named {}

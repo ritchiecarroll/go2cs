@@ -87,8 +87,8 @@ public static void Run() { GoFrame ᒐ = default; try {
     var fn = reflect.TypeFor<slice<global::go.golib.RecvChanᴅ<nint>>>;
     fmt.Println(AreEqual(fn(), t));
     switch (t) {
-    case var ᴛ when AreEqual(ᴛ, reflect.TypeFor<slice<channel<nint>>>()): {
-        fmt.Println("both");
+    case var ᴛ when AreEqual(ᴛ, reflect.TypeFor<slice<global::go.golib.SendChanᴅ<nint>>>()): {
+        fmt.Println("send");
         break;
     }
     case var ᴛ when AreEqual(ᴛ, reflect.TypeFor<slice<global::go.golib.RecvChanᴅ<nint>>>()): {
@@ -96,8 +96,8 @@ public static void Run() { GoFrame ᒐ = default; try {
         break;
     }}
 
-    fmt.Println("same", AreEqual(f<slice</*<-*/channel<nint>>, slice<global::go.golib.RecvChanᴅ<nint>>>(), t), AreEqual(f<slice<Any>, slice<Anyᴅ>>(), reflect.TypeOf(global::go.golib.DeclaredType.Of(slice<Any>([]), typeof(slice<Anyᴅ>)))), AreEqual(f<slice<channel<nint>>, slice<channel<nint>>>(), t), AreEqual(f<slice<any>, slice<any>>(), reflect.TypeOf(global::go.golib.DeclaredType.Of(slice<Any>([]), typeof(slice<Anyᴅ>)))));
-    foreach (var (_, o) in range(slice<Func<reflect.Type>>([f<slice</*<-*/channel<nint>>, slice<global::go.golib.RecvChanᴅ<nint>>>, reflect.TypeFor<slice<global::go.golib.RecvChanᴅ<nint>>>, f<slice<Any>, slice<Anyᴅ>>, reflect.TypeFor<slice<Anyᴅ>>, reflect.TypeFor<slice<channel<nint>>>]))) {
+    fmt.Println("same", AreEqual(f<slice</*<-*/channel<nint>>, slice<global::go.golib.RecvChanᴅ<nint>>>(), t), AreEqual(f<slice<Any>, slice<Anyᴅ>>(), reflect.TypeOf(global::go.golib.DeclaredType.Of(slice<Any>([]), typeof(slice<Anyᴅ>)))), AreEqual(f<slice<channel/*<-*/<nint>>, slice<global::go.golib.SendChanᴅ<nint>>>(), t));
+    foreach (var (_, o) in range(slice<Func<reflect.Type>>([f<slice</*<-*/channel<nint>>, slice<global::go.golib.RecvChanᴅ<nint>>>, reflect.TypeFor<slice<global::go.golib.RecvChanᴅ<nint>>>, f<slice<Any>, slice<Anyᴅ>>, reflect.TypeFor<slice<Anyᴅ>>, reflect.TypeFor<slice<global::go.golib.SendChanᴅ<nint>>>]))) {
         fmt.Println(AreEqual(o(), t), AreEqual(o(), reflect.TypeOf(global::go.golib.DeclaredType.Of(slice<Any>([]), typeof(slice<Anyᴅ>)))), o());
     }
     var c = reflect.TypeFor<global::go.golib.RecvChanᴅ<nint>>;

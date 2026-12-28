@@ -19,6 +19,9 @@ type Holder struct {
 	S []Str
 }
 
+// Else is a second name for the same type. One without a name can be either (row TypesOfGenericCode).
+type Else interface{}
+
 func gen[T any](v T) any   { return v }
 func is[T any](v any) bool { _, ok := v.(T); return ok }
 func name[T any]() string  { return reflect.TypeFor[T]().String() }
@@ -104,7 +107,7 @@ func main() {
 	r2, ok := rv.Interface().([]Any)
 	fmt.Println(r2, ok)
 	rs := reflect.MakeSlice(reflect.TypeOf(a), 1, 1)
-	fmt.Println(rs.Type() == reflect.TypeOf([]Any{}), reflect.SliceOf(reflect.TypeOf(a).Elem()) == reflect.TypeOf(a), reflect.TypeOf([]any{}) == reflect.TypeOf(a))
+	fmt.Println(rs.Type() == reflect.TypeOf([]Any{}), reflect.SliceOf(reflect.TypeOf(a).Elem()) == reflect.TypeOf(a), reflect.TypeOf([]Else{}) == reflect.TypeOf(a))
 	fmt.Printf("%T %T\n", Named(a), []Any(Named(a)))
 	fmt.Println(name[[]Any](), name[map[string]Any](), name[func(Any) Any](), name[[]any]())
 	fmt.Println(is[[]Any](a), is[[]Any](h.A), kind(h.A), is[[]Any](gen(a)))

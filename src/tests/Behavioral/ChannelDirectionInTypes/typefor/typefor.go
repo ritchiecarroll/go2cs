@@ -68,13 +68,13 @@ func Run() {
 	fn := reflect.TypeFor[[]<-chan int]
 	fmt.Println(fn() == t)
 	switch t {
-	case reflect.TypeFor[[]chan int]():
-		fmt.Println("both")
+	case reflect.TypeFor[[]chan<- int]():
+		fmt.Println("send")
 	case reflect.TypeFor[[]<-chan int]():
 		fmt.Println("recv")
 	}
-	fmt.Println("same", f[[]<-chan int]() == t, f[[]Any]() == reflect.TypeOf([]Any{}), f[[]chan int]() == t, f[[]any]() == reflect.TypeOf([]Any{}))
-	for _, o := range []func() reflect.Type{f[[]<-chan int], reflect.TypeFor[[]<-chan int], f[[]Any], reflect.TypeFor[[]Any], reflect.TypeFor[[]chan int]} {
+	fmt.Println("same", f[[]<-chan int]() == t, f[[]Any]() == reflect.TypeOf([]Any{}), f[[]chan<- int]() == t)
+	for _, o := range []func() reflect.Type{f[[]<-chan int], reflect.TypeFor[[]<-chan int], f[[]Any], reflect.TypeFor[[]Any], reflect.TypeFor[[]chan<- int]} {
 		fmt.Println(o() == t, o() == reflect.TypeOf([]Any{}), o())
 	}
 	c, d := reflect.TypeFor[<-chan int], f[<-chan int]

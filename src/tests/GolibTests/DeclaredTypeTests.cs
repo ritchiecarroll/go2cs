@@ -164,4 +164,87 @@ public class DeclaredTypeTests
         CollectionAssert.AreEqual(new[] { GoChanDir.Send }, outs);
         Assert.AreEqual(typeof(Func<RecvChanᴅ<nint>, slice<RecvChanᴅ<nint>>, SendChanᴅ<nint>>), GoReflect.StateChanDirections(type, null, ins, outs));
     }
+
+    // An interface value as reflect.Type's: an adapter over a pointer, which is what makes it one type.
+    private sealed class TypeValue(Type type, params GoChanDir[] chain) : IжAdapter, ISharedGoType
+    {
+        private readonly ж<nint> m_pointer = new StandardBox<nint>(0);
+
+        public object? Box => m_pointer;
+
+        public SharedGoType? Shared { get; init; } = new(type, "DeclaredTypeTests", chain.Length == 0 ? null : chain, null, null, SharedTypeSource.Program);
+
+        internal TypeValue Entered()
+        {
+            Shared!.Enter(this);
+            return this;
+        }
+    }
+
+    [TestMethod]
+    public void APlainTypeMeetsEachNamedOneAndTwoNamedOnesDiffer()
+    {
+        _ = Declared; // A program that names no such type asks for none of this.
+
+        Type plainType = typeof(slice<channel<nint>>);
+
+        Assert.IsTrue(GoReflect.TypesMeet(plainType, Recvs) && GoReflect.TypesMeet(Sends, plainType));
+        Assert.IsFalse(GoReflect.TypesMeet(Recvs, Sends));
+        Assert.IsFalse(GoReflect.TypesMeet(plainType, typeof(slice<channel<@string>>)));
+
+        // Each position is asked by itself.
+        Assert.IsTrue(GoReflect.TypesMeet(typeof(map<RecvChanᴅ<nint>, channel<nint>>), typeof(map<channel<nint>, SendChanᴅ<nint>>)));
+        Assert.IsFalse(GoReflect.TypesMeet(typeof(map<RecvChanᴅ<nint>, channel<nint>>), typeof(map<SendChanᴅ<nint>, channel<nint>>)));
+
+        TypeValue plain = new(plainType), receives = new(Recvs), sends = new(Sends);
+
+        Assert.IsTrue(AreEqual((object)plain, receives) && AreEqual((object)sends, plain) && AreEqual((object)plain, plain));
+        Assert.IsFalse(AreEqual((object)receives, sends));
+        Assert.AreEqual(plain.Shared!.Hash, receives.Shared!.Hash);
+        Assert.AreEqual(plain.Shared.Hash, sends.Shared!.Hash);
+    }
+
+    [TestMethod]
+    public void AChannelTypeByItselfHasItsDirection()
+    {
+        _ = Declared;
+
+        TypeValue both = new(typeof(channel<nint>)), receive = new(typeof(channel<nint>), GoChanDir.Recv);
+
+        Assert.IsFalse(AreEqual((object)both, receive));
+
+        SharedGoType element(params GoChanDir[] chain) => new(typeof(channel<nint>), "", chain.Length == 0 ? null : chain, null, null, SharedTypeSource.Container);
+
+        Assert.IsTrue(element().MayBe(element(GoChanDir.Recv)));
+        Assert.IsFalse(element(GoChanDir.Send).MayBe(element(GoChanDir.Recv)));
+    }
+
+    [TestMethod]
+    public void AMapKeepsEachTypeAndFindsTheExactOneFirst()
+    {
+        _ = Declared;
+
+        TypeValue receives = new TypeValue(Recvs).Entered(), sends = new TypeValue(Sends).Entered(), plain = new TypeValue(typeof(slice<channel<nint>>)).Entered();
+
+        foreach (TypeValue[] order in (TypeValue[][])[[plain, receives, sends], [sends, plain, receives], [receives, sends, plain]])
+        {
+            map<object, nint> m = new() { [order[0]] = 0, [order[1]] = 1, [order[2]] = 2 };
+
+            Assert.AreEqual(3, m.Count);
+
+            for (int i = 0; i < 3; i++)
+                Assert.AreEqual(i, m[order[i]]);
+        }
+
+        // Without the exact one: the plain one for a named one, and for the plain one the one that the program made first.
+        map<object, nint> named = new() { [sends] = 2, [receives] = 1 };
+
+        Assert.AreEqual(1, named[plain]);
+        Assert.IsTrue(named.Remove(plain) && !named.ContainsKey(receives) && named.ContainsKey(plain));
+
+        map<object, nint> unnamed = new() { [plain] = 5 };
+
+        Assert.AreEqual(5, unnamed[sends]);
+        Assert.IsFalse(new map<object, nint> { [sends] = 2 }.ContainsKey(receives));
+    }
 }

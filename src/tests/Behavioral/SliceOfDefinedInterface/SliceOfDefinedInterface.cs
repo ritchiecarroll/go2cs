@@ -1,4 +1,5 @@
 global using Any = object;
+global using Else = object;
 
 namespace go;
 
@@ -134,7 +135,7 @@ internal static void main() {
     var (r2, ok) = rv.Interface().AsGoType(typeof(slice<Anyᴅ>))._<slice<Any>>(ᐧ);
     fmt.Println(global::go.golib.DeclaredType.Of(r2, typeof(slice<Anyᴅ>)), ok);
     var rs = reflect.MakeSlice(reflect.TypeOf(global::go.golib.DeclaredType.Of(a, typeof(slice<Anyᴅ>))), 1, 1);
-    fmt.Println(AreEqual(rs.Type(), reflect.TypeOf(global::go.golib.DeclaredType.Of(slice<Any>([]), typeof(slice<Anyᴅ>)))), AreEqual(reflect.SliceOf(reflect.TypeOf(global::go.golib.DeclaredType.Of(a, typeof(slice<Anyᴅ>))).Elem()), reflect.TypeOf(global::go.golib.DeclaredType.Of(a, typeof(slice<Anyᴅ>)))), AreEqual(reflect.TypeOf(slice<any>([])), reflect.TypeOf(global::go.golib.DeclaredType.Of(a, typeof(slice<Anyᴅ>)))));
+    fmt.Println(AreEqual(rs.Type(), reflect.TypeOf(global::go.golib.DeclaredType.Of(slice<Any>([]), typeof(slice<Anyᴅ>)))), AreEqual(reflect.SliceOf(reflect.TypeOf(global::go.golib.DeclaredType.Of(a, typeof(slice<Anyᴅ>))).Elem()), reflect.TypeOf(global::go.golib.DeclaredType.Of(a, typeof(slice<Anyᴅ>)))), AreEqual(reflect.TypeOf(global::go.golib.DeclaredType.Of(slice<Else>([]), typeof(slice<Elseᴅ>))), reflect.TypeOf(global::go.golib.DeclaredType.Of(a, typeof(slice<Anyᴅ>)))));
     fmt.Printf("%T %T\n"u8, (Named)a, global::go.golib.DeclaredType.Of(((slice<Any>)((Named)a)), typeof(slice<Anyᴅ>)));
     fmt.Println(name<slice<Any>, slice<Anyᴅ>>(), name<map<@string, Any>, map<@string, Anyᴅ>>(), name<Func<Any, Any>, Func<Anyᴅ, Anyᴅ>>(), name<slice<any>, slice<any>>());
     fmt.Println(@is<slice<Any>>(global::go.golib.DeclaredType.Of(a, typeof(slice<Anyᴅ>))), @is<slice<Any>>(global::go.golib.DeclaredType.Of(h.A, typeof(slice<Anyᴅ>))), kind(global::go.golib.DeclaredType.Of(h.A, typeof(slice<Anyᴅ>))), @is<slice<Any>>(gen(a)));

@@ -519,7 +519,7 @@ Tracked in [#104](https://github.com/ritchiecarroll/go2cs/issues/104).
 
 **Symptom, which is silent.** `[]<-chan int` and `[]chan int` are one C# type, and so are `[]Any` and `[]any` with
 `type Any interface{}`, and `[]Rd` and `[]io.Reader` with `type Rd io.Reader`. Where the program writes such a type, `%T`, `reflect`, assertions,
-type switches and `==` tell the two apart as Go does. Nine cases remain in which they do not.
+type switches and `==` tell the two apart as Go does. Ten cases remain in which they do not.
 
 - **A defined interface type that has no name outside its own scope**: one declared in a function, and an unexported one of another package.
   A `[]row` with `type row interface{}` in the function has the type `[]interface {}`, and so has the `[]hidden` that `lib.Make()` returns.
@@ -527,18 +527,23 @@ type switches and `==` tell the two apart as Go does. Nine cases remain in which
   `func name[T any](v T) string { return fmt.Sprintf("%T", v) }`, `name([]<-chan int{})` is `[]chan int` and `name([]Any{})` is
   `[]interface {}`. A generic type has it for its type argument: the `%T` of a `G[<-chan int]` is `main.G[chan int]`, and a field of its
   type `T` is a `chan int` to `reflect`. The other way round, `reflect.TypeFor[<-chan []Any]()` is `<-chan []interface {}`.
-- **A `reflect.Type` that generic code makes** is for the same reason not the one that the program writes. With
-  `func of[T any](v T) reflect.Type { return reflect.TypeOf(v) }`, `of([]<-chan int{}) == reflect.TypeOf([]<-chan int{})` is false, where Go
-  says true, and so did go2cs 1.26.12.2, to which the two were one type. A `map[reflect.Type]V` does not find such a key. The same holds
-  for `[]Any`, for `reflect.TypeFor[map[K]V]()`, and for `reflect.TypeFor[T]()` in a method of a generic type or in a function that
-  another generic function calls. `reflect.TypeFor[T]()` in a generic function that is called from code that is not generic is right.
+- **Two `reflect.Type`s of which one is the plain one.** `reflect.TypeOf([]chan int{}) == reflect.TypeOf([]<-chan int{})` is true, where Go
+  says false, and so is `reflect.TypeFor[any]() == reflect.TypeFor[Any]()`: generic code makes the plain type for either. The two are
+  assignable to each other, and `reflect`'s `Set`, `Append`, `Copy`, `CallSlice` and `Convert` take the one for the other. Two types that
+  both say a name are told apart, `[]<-chan int` and `[]chan<- int`, so this `==` is not transitive: `[]chan int` equals both. The type of a
+  declared func, `func(chan int)`, equals only itself, and so does the type of a struct's field that is `Any`, and one that `reflect` builds over it.
+- **A map with `reflect.Type` keys** has an entry for each of the types, as in Go. A lookup that does not find its own type takes the plain
+  one, or for the plain one the first of the others that the program made. So after `m[reflect.TypeOf(v)] = 1` in generic code, with a
+  `[]Any` as `v`, `m[reflect.TypeOf([]Any{})]` is 1, but `m[reflect.TypeOf([]Any{})]++` makes a second entry. A `sync.Map` does the same,
+  and its `LoadOrStore` makes a second entry too. It does not take an entry whose value holds a `reflect.Type`, since that is what was worked
+  out for the other type. go2cs 1.26.12.2 took the types for one, so in generic code it had one entry there, as Go has.
 - **An assertion in generic code.** `x.(T)` with `T` a `<-chan int` succeeds for a `chan int` and a `chan<- int` as well, and
   `x.(T)` and `x.([]T)` succeed for a type that differs in a direction or a name inside. So does `reflect.TypeAssert`. `x.(<-chan T)` is right,
   since the direction is written there.
 - **A question about a value whose type is the plain one.** `any([]chan int{c}).([]<-chan int)` and `any([]any{1}).([]Any)` succeed, and
   so does the `case` of a type switch, where Go says no: the value may come from generic code. The other way round,
   `any([]<-chan int{c}).([]chan int)` and `any([]Any{1}).([]any)`, the answer is Go's no. For the same reason
-  `any([1]any{1}) == any([1]Any{1})` and `reflect.DeepEqual([]Any{1}, []any{1})` are true. `reflect.TypeOf` of the two differs, as in Go.
+  `any([1]any{1}) == any([1]Any{1})` and `reflect.DeepEqual([]Any{1}, []any{1})` are true. `%T` of the two differs, as in Go.
 - **Writing to a slot of a two-way channel type.** `SetMapIndex`, `Append`, `Index(i).Set` and `Send` store a `<-chan int` in a
   `map[string]chan int` or a `[]chan int`, where Go panics. So do `Set` of a variable that `reflect.New(reflect.TypeOf(ch))` made, with `ch`
   a `chan int`, and `Call` for a `chan int` parameter of a func literal. `Convert` to the type of `ch` gives the one-way channel back.

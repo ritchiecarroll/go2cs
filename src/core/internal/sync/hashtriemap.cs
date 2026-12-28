@@ -299,10 +299,29 @@ public static (V value, bool ok) Load<K, V>(this ж<HashTrieMap<K, V>> Ꮡht, K 
         valueCell<V>? cell = Volatile.Read(ref store.nilKey);
         return cell is null ? (zeroValue<V>(), false) : (cell.value.ΔCopy(), true);
     }
-    if (store.TryGetValue(key, out valueCell<V>? found)) {
+    if (store.TryGetValue(key, out valueCell<V>? found) || relativeOf(store, key, out _, out found)) {
         return (found!.value.ΔCopy(), true);
     }
     return (zeroValue<V>(), false);
+}
+
+// relativeOf finds the entry of another key that can be this one: a reflect.Type can be equal to one that is there though the two differ
+// (golib's GoReflect.SharedTypes.cs). An entry that holds a type itself is what was worked out for that type alone.
+private static bool relativeOf<K, V>(mapStore<K, V> store, K key, out K relative, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out valueCell<V>? cell)
+{
+    relative = key;
+    cell = null;
+    if (default(K) is not null || !GoReflect.CarriersInUse) {
+        return false;
+    }
+    K other = key;
+    valueCell<V>? found = null;
+    if (!GoReflect.TryRelatives(key, candidate => store.TryGetValue(other = candidate, out found) && !GoReflect.HoldsReflectType(found.value))) {
+        return false;
+    }
+    relative = other;
+    cell = found!;
+    return true;
 }
 
 // LoadOrStore returns the existing value for the key if present.
@@ -430,7 +449,7 @@ public static (V value, bool loaded) LoadAndDelete<K, V>(this ж<HashTrieMap<K, 
     // TryRemove's atomic remove-and-report IS Go's "delete the entry and return what was there":
     // exactly one racing caller observes loaded == true, which is the guarantee unique's cleanup
     // pass and sync.Map's LoadAndDelete both rest on.
-    if (store.TryRemove(key, out valueCell<V>? removed)) {
+    if (store.TryRemove(key, out valueCell<V>? removed) || relativeOf(store, key, out K relative, out _) && store.TryRemove(relative, out removed)) {
         return (removed!.value.ΔCopy(), true);
     }
     return (zeroValue<V>(), false);

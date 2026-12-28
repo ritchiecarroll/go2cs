@@ -24,7 +24,7 @@ func more() {
 	fmt.Println(kind(reflect.ValueOf(a).Slice(0, 1).Interface()), kind(reflect.New(reflect.TypeOf(a)).Interface()), kind(reflect.Zero(reflect.TypeOf(a)).Interface()))
 	var h Holder
 	reflect.ValueOf(&h).Elem().Field(0).Set(reflect.MakeSlice(reflect.TypeOf(a), 2, 2))
-	try("set", func() { reflect.ValueOf(&h).Elem().Field(0).Set(reflect.ValueOf([]any{1})) })
+	try("set", func() { reflect.ValueOf(&h).Elem().Field(0).Set(reflect.ValueOf([]Else{1})) })
 	fmt.Println(len(h.A), h)
 	fmt.Println(pt{1, 2})
 	ch := make(chan []Any, 1)
@@ -34,10 +34,10 @@ func more() {
 	f := func(q []Any) []Any { return q }
 	out := reflect.ValueOf(f).Call([]reflect.Value{reflect.ValueOf(a)})
 	fmt.Println(out[0].Type(), kind(out[0].Interface()), reflect.TypeOf(f))
-	fmt.Println(reflect.TypeOf(a).AssignableTo(reflect.TypeOf([]any{})), reflect.TypeOf(a).ConvertibleTo(reflect.TypeOf(Named{})), reflect.TypeOf(a).AssignableTo(reflect.TypeOf(Named{})))
+	fmt.Println(reflect.TypeOf(a).AssignableTo(reflect.TypeOf([]Else{})), reflect.TypeOf(a).ConvertibleTo(reflect.TypeOf(Named{})), reflect.TypeOf(a).AssignableTo(reflect.TypeOf(Named{})))
 	count := reflect.ValueOf(func(q ...Any) int { return len(q) })
 	fmt.Println(count.Call([]reflect.Value{reflect.ValueOf(1), reflect.ValueOf("x")})[0], count.CallSlice([]reflect.Value{reflect.ValueOf(a)})[0], count.Type())
-	try("slice", func() { count.CallSlice([]reflect.Value{reflect.ValueOf([]any{1})}) })
+	try("slice", func() { count.CallSlice([]reflect.Value{reflect.ValueOf([]Else{1})}) })
 	try("equal", func() { fmt.Println(any(a) == any(a)) })
 	try("equal func", func() { fmt.Println(any(f) == any(f)) })
 	nested := []any{a, []any{1}, map[string]Any{"a": a}}

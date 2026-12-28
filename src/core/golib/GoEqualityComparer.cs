@@ -102,7 +102,8 @@ internal static partial class GoEqualityComparer
         object? right = RootOf(y);
 
         // Unwrapping is idempotent, so handing AreEqual the roots asks it exactly the question it
-        // would have asked itself. The identity leg short-circuits the lookup for the dominant case, a
+        // would have asked itself, but for two reflect.Types, which are one key here only if they say the same
+        // (GoReflect.SharedTypes.cs): AreEqual knows them by the interface value, not by the root. The identity leg short-circuits the lookup for the dominant case, a
         // pointer key probed against itself. Pointers only: any other value may hold a NaN, and one boxed
         // NaN is not equal to itself in Go (`k := any(math.NaN()); m[k] = 1` is never found by m[k]). Asking
         // the type whether it can hold one costs what the leg saves (measured 2026-12-22: 3 to 5 ns of 15 to 25).
@@ -143,6 +144,10 @@ internal static partial class GoEqualityComparer
             case complex64 number:
                 return go.golib.HashCode.Of(number);
         }
+
+        // The types that == can call equal have one hash, whatever each says beyond the others (GoReflect.SharedTypes.cs).
+        if (OriginOf(value) is go.golib.ISharedGoType { Shared: { } shared })
+            return shared.Hash;
 
         object? root = RootOf(value);
 
@@ -298,14 +303,22 @@ internal static partial class GoEqualityComparer
     /// </remarks>
     public static object? RootOf(object? value)
     {
-        while (value is IInterfaceAdapter interfaceAdapter)
-            value = interfaceAdapter.Value;
+        value = OriginOf(value);
 
         if (value is IжAdapter pointerAdapter)
             value = pointerAdapter.Box;
 
         if (value is IValueAdapter { Value: not null } valueAdapter)
             value = valueAdapter.Value;
+
+        return value;
+    }
+
+    /// <summary>The interface value that <paramref name="value"/> was made from, where that was another interface value.</summary>
+    internal static object? OriginOf(object? value)
+    {
+        while (value is IInterfaceAdapter interfaceAdapter)
+            value = interfaceAdapter.Value;
 
         return value;
     }

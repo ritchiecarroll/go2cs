@@ -29,6 +29,7 @@ using static go.main_package;
 // <ExportedTypeAliases>
 [assembly: GoDynamicTypeLift("7374727563747b51205b5d4368616e6e656c446972656374696f6e496e54797065732e416e797d", "SS_N")]
 [assembly: GoTypeAlias("Any", "object")]
+[assembly: GoTypeAlias("Else", "object")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -56,7 +57,7 @@ using static go.main_package;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("ChannelDirectionInTypes.go", "ChannelDirectionInTypes.cs", "ABQqgoKCpoKUgoLUgoKCgqKCgraUgoKCgoKUgoKCgoKCgoKCgoKUtLS0goKCgoKCgoKigoKQkJKCgoKigpSQgJKSlJKCgpSSkpSCkpSCgoKCgrKCkJLSgqCSoJKCgoKCgoKCoICSoJKgkoKCgqCSgoKCgoKCgqKUgoKQkoKCgoKCgoKC", "22-26:1;42-42:1;42-42:2;83-83:3;84-84:4;87-90:5;91-91:6;92-94:7;95-99:8;100-103:9;101-101:9.1;104-107:10;105-105:10.1;105-105:10.2;115-115:11;118-118:12;119-119:13;127-127:14;128-128:15;129-129:16;133-133:17;141-143:18;146-146:19", "", "", "", "22:39,23:9")]
-[assembly: GoPositionMap("Defined.go", "Defined.cs", "ACQ+gqaCgoKCgoKmgoKUgoKCgoKCgoKCgoKCgoKCgoKC0oKCgoKCgoKCgoKCgoKCkoKCgoKCgoKCgoKCgoKCgoKCgoKCgg==", "44-44:1;44-44:2;53-53:3;54-54:4;55-55:5;81-81:6")]
+[assembly: GoPositionMap("Defined.go", "Defined.cs", "ACVCgqaCgoKCgoKmgoKUgoKCgoKCgoKCgoKCgoKCgoKC0oKCgoKCgoKCgoKCgoKCkoKCgoKCgoKCgoKCgoKCgoKCgoKCgg==", "46-46:1;46-46:2;55-55:3;56-56:4;57-57:5;83-83:6")]
 [assembly: GoPositionMap("Plain.go", "Plain.cs", "ABMogoKCgoKUtLS0gqaCgqaAgKKgoqCkgoKigoKCgoKCgoKCgoKCgoKCgoKUgoKCgoKUgoKCgoKCgoKCgoKCgoKClIKCgpSCgoKClIKCgoKUgoKUgoKCgoKUgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoI=", "132-132:1;134-134:2")]
 [assembly: GoPositionMap("Pointers.go", "Pointers.cs", "AAwagoKCgoKUtLS0poKCoqKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCkoKCgoKSgoKCgoKCgoKCgoI=", "58-58:1;58-58:2;63-63:3;71-71:4")]
 // </GoSourcePositionMaps>
@@ -78,6 +79,7 @@ public static partial class main_package
     [GoMemberRecord("X", GoMemberFact.Descriptor, typeof(slice<global::go.golib.RecvChanᴅ<nint>>))] internal partial struct main_type {}
     [GoMemberRecord("P", GoMemberFact.Descriptor, typeof(ж<global::go.golib.RecvChanᴅ<nint>>))] [GoMemberRecord("Q", GoMemberFact.Descriptor, typeof(ж<ж<global::go.golib.SendChanᴅ<nint>>>))] internal partial struct ptrs {}
     [GoLocalName("Any", Stored = typeof(object))] public partial interface Anyᴅ {}
+    [GoLocalName("Else", Stored = typeof(object))] public partial interface Elseᴅ {}
     [GoDescriptorType(Self = typeof(array<Anyᴅ>))] public partial struct AA {}
     [GoDescriptorType(Self = typeof(array<global::go.golib.RecvChanᴅ<nint>>))] public partial struct AR {}
     [GoDescriptorType(Self = typeof(channel<Anyᴅ>))] public partial struct CA {}

@@ -7,6 +7,8 @@ import (
 )
 
 type Any interface{}
+// Else is a second name for the same type.
+type Else interface{}
 type SR []<-chan int
 type MS map[string]chan<- int
 type MK map[<-chan int]Any
@@ -47,14 +49,14 @@ func defined() {
 	}
 	fmt.Println(reflect.TypeOf(PR(nil)), reflect.TypeOf(PR(nil)).Elem(), reflect.TypeOf(PA(nil)).Elem())
 	rel("sr", reflect.TypeOf([]<-chan int{}), reflect.TypeOf(SR{}))
-	rel("sr2", reflect.TypeOf([]chan int{}), reflect.TypeOf(SR{}))
+	rel("sr2", reflect.TypeOf([]chan<- int{}), reflect.TypeOf(SR{}))
 	rel("ms", reflect.TypeOf(map[string]chan<- int{}), reflect.TypeOf(MS{}))
 	rel("ar", reflect.TypeOf([2]<-chan int{}), reflect.TypeOf(AR{}))
 	rel("fr", reflect.TypeOf(func(<-chan int) chan<- int { return nil }), reflect.TypeOf(FR(nil)))
-	rel("fr2", reflect.TypeOf(func(chan int) chan<- int { return nil }), reflect.TypeOf(FR(nil)))
+	rel("fr2", reflect.TypeOf(func(chan<- int) chan<- int { return nil }), reflect.TypeOf(FR(nil)))
 	rel("fa", reflect.TypeOf(func([]Any) []<-chan int { return nil }), reflect.TypeOf(FA(nil)))
 	rel("sa", reflect.TypeOf([]Any{}), reflect.TypeOf(SA{}))
-	rel("sa2", reflect.TypeOf([]any{}), reflect.TypeOf(SA{}))
+	rel("sa2", reflect.TypeOf([]Else{}), reflect.TypeOf(SA{}))
 	rel("sa3", reflect.TypeOf(SA{}), reflect.TypeOf(SA2{}))
 	rel("ma", reflect.TypeOf(map[string]Any{}), reflect.TypeOf(MA{}))
 	rel("cr", reflect.TypeOf((<-chan []<-chan int)(nil)), reflect.TypeOf(CR(nil)))

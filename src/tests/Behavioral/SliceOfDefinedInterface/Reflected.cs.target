@@ -34,7 +34,7 @@ internal static void more() { GoFrame ᒐ = default; try {
     ref var h = ref heap(new Holder(), out var Ꮡh);
     reflect.ValueOf(Ꮡh).Elem().Field(0).Set(reflect.MakeSlice(reflect.TypeOf(global::go.golib.DeclaredType.Of(a, typeof(slice<Anyᴅ>))), 2, 2));
     @try("set", [GoFunc("more.func1")] () => {
-        reflect.ValueOf(Ꮡh).Elem().Field(0).Set(reflect.ValueOf(slice<any>([(nint)1])));
+        reflect.ValueOf(Ꮡh).Elem().Field(0).Set(reflect.ValueOf(global::go.golib.DeclaredType.Of(slice<Else>([(nint)1]), typeof(slice<Elseᴅ>))));
     });
     fmt.Println(len(h.A), h);
     fmt.Println(new more_pt((nint)1, (nint)2));
@@ -45,7 +45,7 @@ internal static void more() { GoFrame ᒐ = default; try {
     var f = [GoFunc("more.func2")] (slice<Any> q) => q;
     var @out = reflect.ValueOf(global::go.golib.DeclaredType.Of<Func<slice<Any>, slice<Any>>>(f, typeof(Func<slice<Anyᴅ>, slice<Anyᴅ>>))).Call(slice<reflect.Value>([reflect.ValueOf(global::go.golib.DeclaredType.Of(a, typeof(slice<Anyᴅ>)))]));
     fmt.Println(@out[0].Type(), kind(@out[0].Interface()), reflect.TypeOf(global::go.golib.DeclaredType.Of<Func<slice<Any>, slice<Any>>>(f, typeof(Func<slice<Anyᴅ>, slice<Anyᴅ>>))));
-    fmt.Println(reflect.TypeOf(global::go.golib.DeclaredType.Of(a, typeof(slice<Anyᴅ>))).AssignableTo(reflect.TypeOf(slice<any>([]))), reflect.TypeOf(global::go.golib.DeclaredType.Of(a, typeof(slice<Anyᴅ>))).ConvertibleTo(reflect.TypeOf(new Named(new Any[]{}.slice()))), reflect.TypeOf(global::go.golib.DeclaredType.Of(a, typeof(slice<Anyᴅ>))).AssignableTo(reflect.TypeOf(new Named(new Any[]{}.slice()))));
+    fmt.Println(reflect.TypeOf(global::go.golib.DeclaredType.Of(a, typeof(slice<Anyᴅ>))).AssignableTo(reflect.TypeOf(global::go.golib.DeclaredType.Of(slice<Else>([]), typeof(slice<Elseᴅ>)))), reflect.TypeOf(global::go.golib.DeclaredType.Of(a, typeof(slice<Anyᴅ>))).ConvertibleTo(reflect.TypeOf(new Named(new Any[]{}.slice()))), reflect.TypeOf(global::go.golib.DeclaredType.Of(a, typeof(slice<Anyᴅ>))).AssignableTo(reflect.TypeOf(new Named(new Any[]{}.slice()))));
     ref var count = ref heap<reflect.Value>(reflect.ValueOf(global::go.golib.DeclaredType.Of<Funcꓸꓸꓸ<Any, nint>>([GoFunc("more.func3")] nint (params ꓸꓸꓸAny qʗp) => {
         var q = qʗp.sslice();
         return len(q);
@@ -59,7 +59,7 @@ internal static void more() { GoFrame ᒐ = default; try {
     fmt.Println(evalᴛ8[0], evalᴛ10[0], evalᴛ11);
     var countʗ1 = count;
     @try("slice", [GoFunc("more.func4")] () => {
-        countʗ1.CallSlice(slice<reflect.Value>([reflect.ValueOf(slice<any>([(nint)1]))]));
+        countʗ1.CallSlice(slice<reflect.Value>([reflect.ValueOf(global::go.golib.DeclaredType.Of(slice<Else>([(nint)1]), typeof(slice<Elseᴅ>)))]));
     });
     @try("equal", [GoFunc("more.func5")] () => {
         fmt.Println(AreEqual(((any)global::go.golib.DeclaredType.Of(Ꮡa.ValueSlot, typeof(slice<Anyᴅ>))), ((any)global::go.golib.DeclaredType.Of(Ꮡa.ValueSlot, typeof(slice<Anyᴅ>)))));

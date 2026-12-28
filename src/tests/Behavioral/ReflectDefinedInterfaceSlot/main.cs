@@ -290,7 +290,7 @@ internal static void built(reflect.Type t, reflect.Value v) {
         var evalᴛ33 = sliceʗ5();
         var evalᴛ34 = evalᴛ33.Interface();
         var evalᴛ35 = vʗ8.Interface();
-        var evalᴛ36 = reflect.DeepEqual(evalᴛ34, slice<any>([evalᴛ35, default]));
+        var evalᴛ36 = reflect.DeepEqual(evalᴛ34, global::go.golib.DeclaredType.Of(slice<Other>([evalᴛ35, default]), typeof(slice<Otherᴅ>)));
         return fmt.Sprint(evalᴛ12, evalᴛ13, m[evalᴛ15], evalᴛ18, evalᴛ23, evalᴛ27,
             evalᴛ32, evalᴛ36);
     });
