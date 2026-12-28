@@ -265,7 +265,9 @@ func licenseConvertedProjectFor(contents []byte, projectFile string, sourceDir s
 		props = "<PackageLicenseFile>LICENSE</PackageLicenseFile>"
 		fmt.Fprintf(&items, "    <None Include=\"%s\" Pack=\"true\" PackagePath=\"\" Condition=\"!%s\" />\n", xmlLicenseText(relative), localLicenseExists)
 	} else if expression == "" {
-		if _, err := os.Stat(filepath.Join(filepath.Dir(projectFile), "LICENSE")); os.IsNotExist(err) {
+		local := filepath.Join(filepath.Dir(projectFile), "LICENSE")
+
+		if _, err := os.Stat(local); os.IsNotExist(err) || isModuleLicenseCopy(local, sourceDir, options) {
 			name, relative, err := thirdPartyModuleLicense(projectFile, sourceDir, options)
 			if err != nil {
 				return nil, err
@@ -302,6 +304,27 @@ var moduleLicenseNames = []string{
 	"LICENSE", "LICENSE.md", "LICENSE.txt",
 	"LICENCE", "LICENCE.md", "LICENCE.txt",
 	"COPYING", "COPYING.md", "COPYING.txt",
+}
+
+// isModuleLicenseCopy reports whether local, the LICENSE beside a project, has the text of the license of the module sourceDir lies
+// in: an earlier conversion's own copy (thirdPartyModuleLicense), and no file of the user's. The project is then written as the
+// first conversion wrote it. The main module's license is the user's own, wherever it stands.
+func isModuleLicenseCopy(local string, sourceDir string, options Options) bool {
+	moduleRoot := licenseModuleRoot(sourceDir)
+
+	if options.mainModuleDir == "" || moduleRoot == "" || licenseSamePath(moduleRoot, options.mainModuleDir) {
+		return false
+	}
+
+	upstream, err := os.ReadFile(filepath.Join(moduleRoot, licenseModuleFile(moduleRoot)))
+
+	if err != nil {
+		return false
+	}
+
+	existing, err := os.ReadFile(local)
+
+	return err == nil && bytes.Equal(existing, upstream)
 }
 
 // thirdPartyModuleLicense mirrors the standard-library shape for a converted DEPENDENCY module of a

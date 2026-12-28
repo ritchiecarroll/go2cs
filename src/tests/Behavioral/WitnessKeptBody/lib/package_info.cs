@@ -120,9 +120,9 @@ public static partial class lib_package
 partial class libᴛClient {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static slice<api.Object> Objects<T, L, TΔnamed, LΔObject>(this ref Client<T, L, TΔnamed, LΔObject> c) where TΔnamed : struct, namedΔshape<T> where LΔObject : struct, apiꓸObjectΔshape<L> => lib_package.Objects⁔<T, L, TΔnamed, LΔObject>(ref c);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static api.Object First<T, L, TΔnamed, LΔObject>(this ref Client<T, L, TΔnamed, LΔObject> c) where TΔnamed : struct, namedΔshape<T> where LΔObject : struct, apiꓸObjectΔshape<L> => lib_package.First⁔<T, L, TΔnamed, LΔObject>(ref c);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static slice<@string> Views<T, L, TΔnamed, LΔObject>(this ref Client<T, L, TΔnamed, LΔObject> c) where TΔnamed : struct, namedΔshape<T> where LΔObject : struct, apiꓸObjectΔshape<L> => lib_package.Views⁔<T, L, TΔnamed, LΔObject>(ref c);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static slice<@string> Views<T, L, TΔnamed, LΔObject>(this ref Client<T, L, TΔnamed, LΔObject> c) where TΔnamed : struct, namedΔshape<T> where LΔObject : struct, apiꓸObjectΔshape<L> => lib_package.Views⁔<T, L, TΔnamed, LΔObject>(ref c);
 }
 partial class libᴛlister {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string ListName<T, L, TΔnamed, LΔObject>(this ref lister<T, L, TΔnamed, LΔObject> l) where TΔnamed : struct, namedΔshape<T> where LΔObject : struct, apiꓸObjectΔshape<L> => lib_package.ListName⁔<T, L, TΔnamed, LΔObject>(ref l);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static @string ListName<T, L, TΔnamed, LΔObject>(this ref lister<T, L, TΔnamed, LΔObject> l) where TΔnamed : struct, namedΔshape<T> where LΔObject : struct, apiꓸObjectΔshape<L> => lib_package.ListName⁔<T, L, TΔnamed, LΔObject>(ref l);
 }
 // </MethodForwarders>

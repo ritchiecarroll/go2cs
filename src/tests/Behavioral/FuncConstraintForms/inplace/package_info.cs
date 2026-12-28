@@ -82,15 +82,6 @@ public static partial class inplace_package
     // <ImportInitializers>
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
     // </ImportInitializers>
-
-    // A generic declaration under a non-self method-set constraint can take a SHAPE WITNESS: its type
-    // parameter stays the Go type itself, and a method call through it goes through a witness struct.
-    // Each constraint's witness interface, its generic witness for a type that implements it in C#, and
-    // one witness per (pointer, constraint) pair are declared once here, so every use names the same type.
-
-    // <ShapeWitnesses>
-    public readonly partial struct SFᴠlibꓸMeth_FΔshape : go.FuncConstraintForms.inplace.lib_package.Meth_FΔshape<SF> { public static @string Name(SF self) => self.Name(); }
-    // </ShapeWitnesses>
 }
 
 // A Go method is an extension method on its receiver type. The methods of one type are

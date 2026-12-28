@@ -1,6 +1,6 @@
 // GenericNamedPointers: a named pointer type with type parameters, `type ref[T any] *T`, a defined type over an
 // instantiation of one, and a pointer type that a generic function or method declares, which is a type of its own for each
-// instantiation of the function. foreign.go has the same over another package's types.
+// instantiation of the function. foreign.go has the same over another package's types, and unnamed.go over unnamed structs.
 package main
 
 import (
@@ -185,4 +185,5 @@ func main() {
 		*z = 1
 	}()
 	foreign()
+	unnamed()
 }

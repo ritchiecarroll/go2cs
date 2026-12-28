@@ -2141,15 +2141,21 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 						// A type parameter and its core type, a channel that takes a direction and a nil pointer into `any` go
 						// the same way (tupleElementConverts).
 						converts := v.tupleElementConverts(lhsType, tuple.At(i).Type())
+						convert := func(element string) string { return v.convertTupleElement(lhsType, tuple.At(i).Type(), element) }
+
+						// An array of arrays held inline, or one of a defined type, converts from the value of Go's type
+						// (inlineArrayMemberValue); a plain one converts by itself.
+						if !converts && v.isInlineArrayExpr(lhs) && (!inlineArrayIsPlain(lhsType) || inlineArrayIsDefined(lhsType)) {
+							converts = true
+							convert = func(element string) string { return v.inlineArrayMemberValue(tuple.At(i).Type(), element, 1) }
+						}
 
 						if converts && !tupleOfVariables {
-							tupleElementConversions[i] = func(element string) string {
-								return v.convertTupleElement(lhsType, tuple.At(i).Type(), element)
-							}
+							tupleElementConversions[i] = convert
 						} else if converts {
 							tupleTemp = v.getTempVarName(valueAssignTempRoot(lhs))
 
-							tupleInPlaceAssigns = append(tupleInPlaceAssigns, fmt.Sprintf("%s = %s", lhsExpr, v.convertTupleElement(lhsType, tuple.At(i).Type(), tupleTemp)))
+							tupleInPlaceAssigns = append(tupleInPlaceAssigns, fmt.Sprintf("%s = %s", lhsExpr, convert(tupleTemp)))
 
 							if tupleInForPost {
 								tupleLocations = append(tupleLocations, fmt.Sprintf("%s %s", v.getCSharpTypeName(tuple.At(i).Type()), tupleTemp))
@@ -2166,6 +2172,11 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 				return v.targetsCanOverlap(earlier, lhs)
 			}) {
 				lhsType, target := v.getCSharpTypeName(v.info.TypeOf(lhs)), lhsExpr
+
+				// An array held inline takes the member's type, which the value converts to (inlineArrayStoreSpelled).
+				if array, isArray := inlineArrayTypeOf(v.info.TypeOf(lhs)); isArray && v.isInlineArrayExpr(lhs) {
+					lhsType = v.inlineArrayTypeName(array)
+				}
 
 				if !v.targetKeepsItsLocation(lhs, lhsExprs) {
 					target = v.getTempVarName(valueAssignTempRoot(lhs))

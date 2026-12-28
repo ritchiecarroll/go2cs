@@ -720,29 +720,38 @@ func writePackageInfoFile(packageInfoFileName string, mergeExisting bool) error 
 						interfaceArguments = ", InterfaceArguments = new[] { " + strings.Join(spelled, ", ") + " }"
 					}
 
-					if positions := genericInterfaceRecordTargetArguments[closedCarrierPairKey(recordedInterfaceName, implementation)]; len(positions) > 0 {
-						spelled := make([]string, len(positions))
+				}
 
-						for i, position := range positions {
-							spelled[i] = strconv.Itoa(position)
-						}
+				typeArguments := ""
 
-						interfaceArguments += ", TargetArguments = new[] { " + strings.Join(spelled, ", ") + " }"
-					}
+				if strings.HasPrefix(interfaceName, openGenericImplementRecordPrefix) {
+					typeArguments = recordTypeArgumentList("InterfaceTypeArguments", interfaceRecordTypeArguments[closedCarrierPairKey(recordedInterfaceName, implementation)], qualifyLocalTypeRef)
+				}
+
+				typeArguments += recordTypeArgumentList("StructTypeArguments", structRecordTypeArguments[closedCarrierPairKey(recordedInterfaceName, implementation)], qualifyLocalTypeRef)
+
+				// A pair may have both: the type implements the interface in one choice of its parameters, which a constraint
+				// asks for, and its conversions take the adapter class. Each is a record of its own.
+				definitionArguments := []string{interfaceArguments + typeArguments}
+				pairKey := closedCarrierPairKey(recordedInterfaceName, implementation)
+
+				if _, implementsItself := genericInterfaceRecordChoices[pairKey]; implementsItself && !genericInterfaceRecordConflicts.Contains(pairKey) && typeArguments != "" {
+					definitionArguments = []string{interfaceArguments, typeArguments}
 				}
 
 				if inner, ok := strings.CutPrefix(implementation, PointerPrefix+"<"); ok && strings.HasPrefix(inner, openGenericImplementRecordPrefix) {
-					lines.Add(fmt.Sprintf("[assembly: GoImplement(%s, %s, Pointer = true%s)]", openGenericTypeofRef(strings.TrimSuffix(inner, ">")), interfaceRecord, interfaceArguments))
+					for _, arguments := range definitionArguments {
+						lines.Add(fmt.Sprintf("[assembly: GoImplement(%s, %s, Pointer = true%s)]", openGenericTypeofRef(strings.TrimSuffix(inner, ">")), interfaceRecord, arguments))
+					}
+
 					continue
 				}
 
 				if strings.HasPrefix(implementation, openGenericImplementRecordPrefix) {
-					if strings.HasPrefix(interfaceName, openGenericImplementRecordPrefix) {
-						lines.Add(fmt.Sprintf("[assembly: GoImplement(%s, %s%s)]", openGenericTypeofRef(implementation), interfaceRecord, interfaceArguments))
-						continue
+					for _, arguments := range definitionArguments {
+						lines.Add(fmt.Sprintf("[assembly: GoImplement(%s, %s%s)]", openGenericTypeofRef(implementation), interfaceRecord, arguments))
 					}
 
-					lines.Add(fmt.Sprintf("[assembly: GoImplement(%s, typeof(%s))]", openGenericTypeofRef(implementation), qualifyLocalTypeRef(interfaceName)))
 					continue
 				}
 

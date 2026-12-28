@@ -12,7 +12,7 @@ partial struct pair<T> /*[2]T*/;
 partial struct box<A, T>
     where A : /* ~[2]T */ IArray<T>, new()
 {
-    internal A v;
+    internal A v = builtin.ArrayZero<A, T>(2);
     internal array<T> a = new(2);
     internal opt<T> o;
     internal pair<T> p;

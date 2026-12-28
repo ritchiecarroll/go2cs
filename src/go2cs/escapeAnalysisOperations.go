@@ -915,6 +915,12 @@ func (v *Visitor) objectAddressTaken(obj types.Object, body ast.Node, directOnly
 			return false
 		}
 
+		// So is a pointer method selected on one (inlineArrayPointerReceiver).
+		if sel, ok := n.(*ast.SelectorExpr); ok && !directOnly && v.inlineArrayMethodRootsAt(sel, obj) {
+			found = true
+			return false
+		}
+
 		unary, ok := n.(*ast.UnaryExpr)
 
 		if !ok || unary.Op != token.AND {
@@ -1044,6 +1050,11 @@ func (v *Visitor) performEscapeAnalysisForObject(identObj types.Object, parentBl
 
 	// Visitor function to traverse the AST
 	inspectFunc := func(node ast.Node) bool {
+		// A pointer method selected on an array held inline in the ident's own storage is called on the array's address.
+		if sel, ok := node.(*ast.SelectorExpr); ok && v.inlineArrayMethodRootsAt(sel, identObj) {
+			escapes = true
+		}
+
 		if escapes {
 			return false // Stop traversal if escape is found
 		}

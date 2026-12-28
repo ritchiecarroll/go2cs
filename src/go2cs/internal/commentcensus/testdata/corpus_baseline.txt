@@ -1,11 +1,11 @@
-# Comment and spacing census of src/core against GOROOT go1.26.12: 1884 files, 54742 Go comment groups.
+# Comment and spacing census of src/core against GOROOT go1.26.12: 1883 files, 54740 Go comment groups.
 # Written by TestCommentParityCensus with GO2CS_COMMENT_CENSUS_UPDATE=1; one defect class per line.
 # Lower a count only in the commit whose corpus re-emission lowers it (see corpus_test.go).
 blank2:member-boundary	15
 body:extra:after-lowered-switch	95
 body:extra:after-named-result-locals	262
 body:extra:after-param-prelude	188
-body:extra:unexplained	2383
+body:extra:unexplained	2382
 body:go-blank-cs-none	1830
 body:go-blank-unmapped	2043
 eol:cs-ragged-run	78
@@ -52,7 +52,7 @@ partial:free-stmt	7
 top:go-blank-cs-none	79
 top:go-none-cs-blank	32
 top:unmapped:const	2
-top:unmapped:func	386
+top:unmapped:func	387
 top:unmapped:method	171
 top:unmapped:type-alias	62
 top:unmapped:type-other	68

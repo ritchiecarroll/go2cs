@@ -173,7 +173,7 @@ func (v *Visitor) emitDefinedTypePromotedForwarders(typeSpec *ast.TypeSpec, iden
 		}
 
 		v.writeStringLn(v.outputBuilder, "internal static %s %s%s(/*this*/ %s%s)%s => %s;", resultType, suffixBodyName(methodName), typeParams, receiverParameter, params, constraints, call)
-		v.recordForwarderAttributed(named.Obj().Pos(), holder, methodAccess, false, resultType, methodName, method.Name(), typeParams, "this "+receiverParameter+params, constraints, signature, named.TypeParams(), promoted)
+		v.recordForwarderAttributed(named.Obj().Pos(), holder, methodAccess, false, resultType, methodName, method.Name(), typeParams, "this "+receiverParameter+params, constraints, signature, named.TypeParams(), promoted, v.needsNoInlining[method.Origin()])
 	}
 }
 

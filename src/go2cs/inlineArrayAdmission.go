@@ -401,6 +401,10 @@ func computeInlineArrayAdmission(files []*ast.File, fset *token.FileSet, pkg *ty
 				reason = why
 			}
 
+			if why := inlineArrayEmbedded(member); why != "" && reason == "" && !a.forced {
+				reason = why
+			}
+
 			// Under the automatic rule a face an inline array cannot spell keeps the seed out (forced: a compile error).
 			if face, found := faces[key]; found && reason == "" && !a.forced {
 				reason = face

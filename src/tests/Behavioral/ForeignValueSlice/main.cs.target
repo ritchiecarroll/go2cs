@@ -85,7 +85,7 @@ internal static void main() { GoFrame ᒐ = default; try {
 
     fmt.Println(r([GoFunc("main.func1")] (nint v) => v + 1, 2), lib.Run<lib.Server>(new lib_HandlerFuncᴠServer(new lib.HandlerFunc([GoFunc("main.func2")] (nint v) => v + 1)), 2));
 
-    fmt.Println(lib.RunAll<H, HᴠlibꓸServerΔshape>(2, new H([GoFunc("main.func3")] (nint v) => v + 1)), lib.RunAll<lib.HandlerFunc, libꓸHandlerFuncᴠlibꓸServerΔshape>(2, new lib.HandlerFunc([GoFunc("main.func4")] (nint v) => v + 1)));
+    fmt.Println(lib.RunAll<H, lib.ServerΔshapeDyn<H>>(2, new H([GoFunc("main.func3")] (nint v) => v + 1)), lib.RunAll<lib.HandlerFunc, lib.ServerΔshapeDyn<lib.HandlerFunc>>(2, new lib.HandlerFunc([GoFunc("main.func4")] (nint v) => v + 1)));
     var fv = lib.Show<V>;
     var fp = global::go.golib.GoFuncValue.Of<Func<ж<P>, @string>>("ForeignValueSlice/lib.Show[*ForeignValueSlice.P]", [GoWrapper("Show[...]", "ForeignValueSlice/lib")] (ж<P> ᴛ0) => lib.Show<PжStringerᴾ>(ᴛ0));
     fmt.Println(fv(new V(7)), fp(Ꮡ(new P(8))));
@@ -93,12 +93,12 @@ internal static void main() { GoFrame ᒐ = default; try {
 
 internal static void funcTypes() {
     var t = new Text([GoFunc("funcTypes.func1")] (nint n) => fmt.Sprint("t", n));
-    fmt.Println(lib.Names<Text, TextᴠlibꓸfmtꓸStringerΔshape>(t), lib.Names<mid.Name, midꓸNameᴠlibꓸfmtꓸStringerΔshape>(new mid.Name([GoFunc("funcTypes.func2")] () => "x")));
-    fmt.Println(mid.Of("q"), mid.Pass<time.Duration, mid.Pass_SΔshapeDyn<time.Duration>, lib.fmtꓸStringerΔshapeDyn<time.Duration>>(time.Minute), mid.Pass<Text, TextᴠmidꓸPass_SΔshape, TextᴠlibꓸfmtꓸStringerΔshape>(t), mid.Value()(time.Hour));
-    fmt.Println(lib.MapAll<Double, nint, DoubleᴠlibꓸMapperΔshape>(new Double([GoFunc("funcTypes.func3")] (nint v) => v * 2), slice<nint>([1, 2])));
-    fmt.Println(lib.MapAll<lib.MapFunc<@string>, @string, libꓸMapFuncᴠlibꓸMapperΔshape<@string>>(new lib.MapFunc<@string>([GoFunc("funcTypes.func4")] (@string v) => v + "!"u8), slice<@string>(["a"])));
-    fmt.Println(lib.Local<time.Duration, lib.fmtꓸStringerΔshapeDyn<time.Duration>>(time.Second, time.Minute), lib.Local<time.Month, lib.fmtꓸStringerΔshapeDyn<time.Month>>(), lib.Local<Text, TextᴠlibꓸfmtꓸStringerΔshape>(t));
-    Funcꓸꓸꓸ<Text, nint> f = lib.Local<Text, TextᴠlibꓸfmtꓸStringerΔshape>;
+    fmt.Println(lib.Names<Text, lib.fmtꓸStringerΔshapeDyn<Text>>(t), lib.Names<mid.Name, lib.fmtꓸStringerΔshapeDyn<mid.Name>>(new mid.Name([GoFunc("funcTypes.func2")] () => "x")));
+    fmt.Println(mid.Of("q"), mid.Pass<time.Duration, mid.Pass_SΔshapeDyn<time.Duration>, lib.fmtꓸStringerΔshapeDyn<time.Duration>>(time.Minute), mid.Pass<Text, mid.Pass_SΔshapeDyn<Text>, lib.fmtꓸStringerΔshapeDyn<Text>>(t), mid.Value()(time.Hour));
+    fmt.Println(lib.MapAll<Double, nint, lib.MapperΔshapeDyn<Double, nint>>(new Double([GoFunc("funcTypes.func3")] (nint v) => v * 2), slice<nint>([1, 2])));
+    fmt.Println(lib.MapAll<lib.MapFunc<@string>, @string, lib.MapperΔshapeDyn<lib.MapFunc<@string>, @string>>(new lib.MapFunc<@string>([GoFunc("funcTypes.func4")] (@string v) => v + "!"u8), slice<@string>(["a"])));
+    fmt.Println(lib.Local<time.Duration, lib.fmtꓸStringerΔshapeDyn<time.Duration>>(time.Second, time.Minute), lib.Local<time.Month, lib.fmtꓸStringerΔshapeDyn<time.Month>>(), lib.Local<Text, lib.fmtꓸStringerΔshapeDyn<Text>>(t));
+    Funcꓸꓸꓸ<Text, nint> f = lib.Local<Text, lib.fmtꓸStringerΔshapeDyn<Text>>;
     fmt.Println(f(t, t));
 }
 
@@ -106,7 +106,7 @@ internal static void containers() {
     fmt.Println(lib.Printed<time.Duration, lib.KeyedΔshapeDyn<time.Duration>>(time.Second), lib.Printed<V, lib.KeyedΔshapeDyn<V>>(new V(1)), lib.Printed<mid.Level, lib.KeyedΔshapeDyn<mid.Level>>((mid.Level)2));
     var (ᴛ1, ᴛ2) = lib.Cleared<time.Duration, lib.KeyedΔshapeDyn<time.Duration>>(time.Second);
     fmt.Println(ᴛ1, ᴛ2);
-    fmt.Println(lib.Sent<time.Duration, lib.fmtꓸStringerΔshapeDyn<time.Duration>>(time.Second), lib.Sent<V, lib.fmtꓸStringerΔshapeDyn<V>>(new V(2)), lib.Sent<Text, TextᴠlibꓸfmtꓸStringerΔshape>(new Text([GoFunc("containers.func1")] (nint n) => fmt.Sprint("t", n))));
+    fmt.Println(lib.Sent<time.Duration, lib.fmtꓸStringerΔshapeDyn<time.Duration>>(time.Second), lib.Sent<V, lib.fmtꓸStringerΔshapeDyn<V>>(new V(2)), lib.Sent<Text, lib.fmtꓸStringerΔshapeDyn<Text>>(new Text([GoFunc("containers.func1")] (nint n) => fmt.Sprint("t", n))));
     fmt.Println(lib.Wrapped<time.Duration, lib.fmtꓸStringerΔshapeDyn<time.Duration>>(time.Second), lib.Wrapped<V, lib.fmtꓸStringerΔshapeDyn<V>>(new V(3)), lib.Indexed<time.Duration, lib.KeyedΔshapeDyn<time.Duration>>(time.Second), lib.Indexed<mid.Level, lib.KeyedΔshapeDyn<mid.Level>>((mid.Level)4));
     fmt.Println(mid.Twice<time.Duration, mid.fmtꓸStringerΔshapeDyn<time.Duration>>(time.Second), mid.Twice<mid.Level, mid.fmtꓸStringerΔshapeOf<mid.Level>>((mid.Level)5));
 }

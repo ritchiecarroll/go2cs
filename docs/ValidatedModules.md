@@ -11,6 +11,8 @@ Each module's pages are written by the converter beside its conversion and copie
 the module summary sums the per-package proof pages, and each proof page lists every verdict. For a module that has a NuGet
 package, the summary is the `VALIDATION.md` that package carries, below the package's notices.
 
+[The most used Go modules](PopularModules.md) says how the modules without a package do, ordered by use.
+
 ## Modules with a NuGet package
 
 These 26 rows were read on 2026-12-28 with Go 1.26.12 and go2cs 1.26.12.2, on `linux/amd64`, at `Release` with the tiered JIT off,

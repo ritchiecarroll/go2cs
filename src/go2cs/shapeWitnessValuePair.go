@@ -88,11 +88,20 @@ func shapeWitnessMeetsByMethods(arg, constraint types.Type) bool {
 // shapeWitnessBeyondFirstChoice reports whether a type argument is a generic value type that meets a generic constraint at other
 // type arguments than its C# struct implements it at: with `type Marker[U any] interface{ Name() string }`, a Far[bool] is a
 // Marker[bool] and a Marker[string], and `struct Far<E>` can implement one of them (CS0695; takesFirstInterfaceChoice). It takes
-// the constraint's dynamic witness.
+// the constraint's dynamic witness. So does a type with no parameters where the constraint is over one of the function that is
+// being converted: a `plain` is a Marker[T] for every T, and no struct implements them all.
 func shapeWitnessBeyondFirstChoice(arg, constraint types.Type) bool {
 	named, ok := types.Unalias(arg).(*types.Named)
 
-	return ok && !types.IsInterface(named) && constraint != nil && !takesFirstInterfaceChoice(named, constraint)
+	if !ok || types.IsInterface(named) || constraint == nil {
+		return false
+	}
+
+	if named.TypeArgs().Len() == 0 && named.Obj().Pkg() != nil && named.Obj().Parent() == named.Obj().Pkg().Scope() {
+		return typeContainsTypeParams(constraint) && shapeWitnessUnnamedParameter(constraint)
+	}
+
+	return !takesFirstInterfaceChoice(named, constraint)
 }
 
 // shapeWitnessUnsettledPointer reports whether a type argument is a pointer under a generic constraint with a type parameter
@@ -389,7 +398,7 @@ func (v *Visitor) shapeWitnessValuePairArg(x, iface *types.Named, ifaceType *typ
 
 	// Files convert sequentially (processConversion), and this may run inside a type rendering a caller does under
 	// packageLock, so the record takes no lock of its own.
-	if _, recorded := shapeWitnessPairs[name]; !recorded {
+	if _, recorded := shapeWitnessPairs[name]; !recorded && !v.shapeWitnessProductionDeclares(name, x.Obj(), iface.Obj()) {
 		shapeWitnessPairs[name] = v.shapeWitnessPairDecl(shapeWitnessPair{name: name, elem: elem, pointer: false, iface: constraint, home: home, open: open})
 	}
 

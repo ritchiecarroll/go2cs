@@ -706,7 +706,7 @@ declared above the item that reads it. With nothing named, a build takes the mac
 `src/core/Directory.Build.props` imports ahead of every project, sets `GoTargetOS` and `GoTargetArch` to it on Linux
 and macOS. On Windows it sets nothing, and the `windows` above, the corpus's reference target (the first target of the
 `-platforms` run below), holds: there a plain `dotnet build` and `-p:GoTargetOS=windows` produce the same assembly.
-`-p:GoTargetOS=windows`, `linux` or `darwin` selects a flavor on any machine. A tree that `go2cs -recurse` wrote hands
+`-p:GoTargetOS=windows`, `linux` or `darwin` selects a flavor on any machine: at the machine's own architecture where the system is the machine's, else at amd64. A tree that `go2cs -recurse` wrote hands
 its platform to the library only where it is not the machine's own, so that MSBuild does not take one library project for
 two. <!-- 2026-12-27 (C2, issue 140): until then a plain build was the Windows flavor on every machine, and a C# project
 that referenced a converted module on Linux or macOS had to name the platform. --> <!-- history: when L3 landed, the plain build was verified
@@ -1532,10 +1532,10 @@ A build tag decides which Go files a build compiles, so the tags a conversion ap
 * **`purego` for the standard library** (with `math_big_pure_go`, the same switch under math/big's older spelling). Go binds its hottest crypto, hash and big-number routines to `.s` assembly, and C# has no way to run assembly. These tags select Go's own portable implementations instead. They apply to `-stdlib` and to every `-tests` run. [The standard-library conversion applies `-tags purego`](purego.md#the-standard-library-conversion-applies--tags-purego) covers them in full.
 * **`safe`, `purego` and `noasm` for modules.** A `-recurse` conversion applies all three, in every reference mode (local references, `-recurse=module`, `-recurse=nuget`), and prints them at the start of the run. `-module-safe-tag=false` turns all three off.
   * `safe`: some libraries do pointer arithmetic into the runtime's private layout: testify's internal copy of spew adds a computed byte offset to a `reflect.Value` to reach its private flag word. Converted code keeps those values in .NET's own layout, so golib refuses that arithmetic with a panic rather than reading the wrong memory. Such libraries ship a fallback for builds tagged `safe`, so with the tag the fallback is what converts. The cost is the fallback's own: spew cannot print unexported fields, so testify's assertion messages show less of a struct than a default Go build would. The standard library uses the tag nowhere, so it changes nothing there.
-  * `purego` and `noasm`: the module-side twin of the standard library's `purego`. Libraries name their pure-Go fallback for hand-written assembly with one or the other, and an assembly path converts only to declarations that throw when called. klauspost/cpuid/v2 v2.2.10 gates its x86 and arm64 CPU detection on `!noasm` (`purego` alone does not deselect it) and calls it from its package `init`, so without `noasm` every converted program importing it (zeebo/xxh3 does) failed before `main`. With `noasm` it selects `detect_ref.go`, which reports no CPU features, and xxh3 takes its portable path. A file gated on architecture alone is not reached by any tag; [the next section](#a-module-whose-assembly-no-tag-reaches-converts-from-its-portable-go-files) covers it.
+  * `purego` and `noasm`: the module-side twin of the standard library's `purego`. Libraries name their pure-Go fallback for hand-written assembly with one or the other, and an assembly path converts only to declarations that throw when called. klauspost/cpuid/v2 v2.2.10 gates its x86 and arm64 CPU detection on `!noasm` (`purego` alone does not deselect it) and calls it from its package `init`, so without `noasm` every converted program importing it (zeebo/xxh3 does) failed before `main`. With `noasm` it selects `detect_ref.go`, which reports no CPU features, and xxh3 takes its portable path. A file gated on architecture alone, as xxh3's own `accum_stubs_amd64.go` is, is not reached by any tag; the [next section](#portable-files-of-a-modules-package) is for those.
   * With `-tests` the two sets are joined, standard library first and each tag once: `purego,math_big_pure_go,safe,noasm`.
 
-**The Go baseline uses the same tags.** When `-tests` validates a package, the `go test` run that produces Go's verdicts is given exactly the tags the conversion used (`oracleTestArgs` reads the one resolved set). Both sides therefore compile the same files, and a verdict compares like with like. A module's proof pages and its `MODULE.md` state the tags their verdicts were read under.
+**The Go baseline uses the same tags.** When `-tests` validates a package, the `go test` run that produces Go's verdicts is given exactly the tags the conversion used (`oracleTestArgs` reads the one resolved set). The [portable files](#portable-files-of-a-modules-package) of a package without its assembly go to both sides too. Both therefore compile the same files, and a verdict compares like with like. A module's proof pages and its `MODULE.md` state the tags their verdicts were read under.
 
 **`appengine` is not set**, although some libraries treat it as a second name for "avoid unsafe". It also changes behavior that has nothing to do with unsafe: logrus, for example, switches its terminal check on it. Adding it would change what a converted module does, not only which fallback it takes.
 
@@ -1543,39 +1543,38 @@ A build tag decides which Go files a build compiles, so the tags a conversion ap
 
 Guarded by `TestResolveBuildTags` (the default for each mode, the switch, and the explicit override), `TestDefaultModuleBuildTagsContent` (exactly `safe`, `purego`, `noasm`, never `appengine`), `TestRecurseDefaultTagsSelectThePureFallback` and `TestRecurseExplicitTagsReplaceTheDefault` (a real `-recurse` conversion of a module with an asm path behind `!noasm` and a pure fallback: the default converts the fallback, `-tags safe` the asm path, and both runs announce their tags), `TestOracleTestArgsCarryResolvedBuildTags`, and the proof-page tests for the build-tags sentence.
 
-## A module whose assembly no tag reaches converts from its portable Go files
+## Portable files of a module's package
 
-A library that ships assembly for some processors ships the same functions in Go for the others. Behind `!purego` or `!noasm` the default tags pick the Go version. Gated on the architecture alone, they cannot:
+A module can choose between assembly and Go by processor alone, `goid_amd64.s` beside a `goid_slow.go` for every other one, and then no tag selects the Go. Under `-recurse`, go2cs converts such a package from the files Go chooses for `mips64le`: a 64-bit little-endian processor, as every target is, and one that almost no module writes assembly for. `math_big_pure_go` is added to the tags for this choice, for the modules that carry a copy of `math/big`. Only the choice of files changes. The operating system, the sizes, `runtime.GOARCH` and every other package stay the target's.
 
-```go
-//go:build amd64
+The choice is made for a package that has a function without a Go body which go2cs cannot answer: no `//go:linkname` with two names, no row of `asmForwardBodies`, no trampoline. It takes the portable files for a package on go2cs's own list (`portableList.go`; the table is in [Converting a module](../ConvertingAModule.md#assembly-in-a-module)), whose packages ran beside Go, and for a package that `-module-portable` names, by module, by package or with `all`. Every other package converts from the target's files, stubs included, and the end of the run names the option for those that have portable files.
 
-package algo
+The list exists because the rules below are not enough alone. They read code, and code can hide a wrong answer in more forms than rules name. Each of these passed them and ran with exit code 0 and another number than Go's, where the assembly stub stops and names itself: a function that hands its argument back, one of two lines (`var s uint64; return s`), `return 0, false`, a `return false` that is the answer and not "not supported", a switch that another package sets, and a number that `init` stores in one choice and a constant holds in the other.
 
-func indexByteTwo(s []byte, b1, b2 byte) int // in assembly
-```
+For a package of the list the rules are a second check, since another version of its module can differ from the one that ran. In every doubt it keeps the target's files and the log says why. For a package that the option names, rules 3 and 4 only warn, for whoever wrote it has decided. The four rules:
 
-```go
-//go:build !arm64 && !amd64
+1. **No function is left without a body**, unless go2cs answers it.
+2. **What uses the package type-checks as before.** A package whose new names cause an error anywhere in the closure goes back to its target files, and the check runs again. A package of the module being converted, which other code can import, also keeps every exported name.
+3. **No numbers of the other machine.** A file that comes in only because it names the other processor, and declares system call numbers or a page size, or imports `syscall` or `golang.org/x/sys`, refuses the package.
+4. **No program can tell by a value** (`portableDifference`).
+   * A constant, a type, a function's signature or a variable's type that is exported, or that a file of both choices reads, is the same in both. So `BlockSize` 16 where the target has 64, a `Word` of 32 bits, or an unexported `chunk` that sets the length of a common loop each refuse the package, and the log names it. One that only the replaced files read may differ. So may an unexported `bool`, which says which form runs.
+   * No function or variable answers with a constant number, string or `nil`, a composite of zeros, or nothing at all, where the target's files compute the answer, whoever calls it and however deep (`rdtsc only returns 0 there`). A cycle counter that always reads 0 (`github.com/dterei/gotsc`, `github.com/templexxx/tsc`) would be a wrong answer with no message, where the stub's exception names the function. `false`, or an error, says "not supported" and may stand. So may a function that is only called in a branch that never runs with the portable files (`if useAsm`, with `useAsm` the constant `false`).
 
-package algo
+A file of both choices can ask `runtime.GOARCH`, which stays the target's, and so call what the portable files hold for other processors only to compile. Rule 4 leaves nothing silent there to call: the function has a real body, or panics, or says `false`.
 
-func indexByteTwo(s []byte, b1, b2 byte) int { /* the same in Go */ }
-```
+**A package that picks by processor what reaches assembly follows.** wazero 1.8.0 takes its interpreter for every processor its compiler has no code for, in a file of its first package, which holds no assembly itself. So a package of the same module that reaches a stub is chosen again too. Its own files do convert, so the rules are stricter, and the option does not loosen them: every file that comes in is for a processor nobody names and has no function that only panics, and no exported constant, size or name changes. A package that reaches no stub keeps the target's files, whatever it holds for other processors: wazero reads a file's inode on amd64 and arm64 alone, and its programs would lose it.
 
-A `-recurse` conversion therefore looks for modules that would keep an assembly stub, and selects such a module's files with a `GOARCH` that no file name and no constraint carries: `_amd64` files and `amd64` constraints are out, their `!amd64` twins are in. The operating system, the tags and the Go version stay the target's, and `runtime.GOARCH` still reports the target's processor.
+**With `-tests`** a package's Go tests are chosen with its files, and `go test` runs with the same choice, through `-overlay`. Both sides of the comparison are one program (`portableTestOverlay`, `portableOracleOverlay`).
 
-* **It is checked, not assumed.** Every package whose files change is type-checked from the portable ones and must keep no stub, and its exported API (names, types, fields and methods of exported types, values of constants) must be the one the target's own files give. So an importer converts the same either way.
-* **The unit is the module.** wazero chooses its interpreter over its machine-code compiler in a package that holds no assembly itself, so all of the module's packages change together. If one of them does not pass, only the packages that keep stubs and pass by themselves change, and the run prints the reason for each that keeps the target's files.
-* **What the portable files import joins the conversion**, and a package only the replaced files imported leaves it.
-* **With `-tests`**, `go test` runs over the same files through an `-overlay`, so both sides test the same code.
-* **`-module-safe-tag=false`** turns it off with the three tags. The standard library is not part of it: `purego` covers it.
+`golang.org/x/sys/cpu` always keeps its target files: they say which processor this is, and on another one's list the bits of `HWCAP` have other meanings.
 
-The cost is speed: the program runs the module's portable code instead of code as fast as its assembly.
+The portable form can do its work in other steps than the assembly, in 32-bit words for example. That is what the module does on every processor without assembly, and go2cs compares the two by these rules alone.
 
-Code that generates machine code itself has no portable form, and a module that offers it beside an interpreter gives the interpreter: `wazero.NewRuntime` returns the interpreter's runtime, as it does in Go on a processor wazero has no compiler for.
+The log has one line for each package that converts this way, and one for each that rule 2, 3 or 4 keeps back, with the reason; packages of one module with the same reason share a line. `MODULE.md` lists the first kind. `-module-portable=none` turns the list off, and so does `-module-safe-tag=false`, which asks for the files of a plain `go build`; a package that `-module-portable` names takes its portable files with that switch too. When a package converts this way into a folder that already holds the C# of its target files, that C# is removed, for the project compiles every file in the folder; a file with the manual conversion marker stays.
 
-Guarded by `src/go2cs/portableFiles_test.go`.
+The closure is loaded through go/packages' driver protocol, with go2cs itself as the driver: it answers as `go list` does, and gives each chosen package its files and imports. What the portable files import joins the conversion, and a package that only the replaced files imported leaves it. Every later load of the run, for the tests or for a linkname's other package, sees the same files.
+
+Guarded by `TestPortableFilesReplaceAssembly` (one package for each outcome), `TestPortableDifference` (rule 4, one package for each form), `TestPortableFilesFollowAssembly`, `TestPortableFilesOnlyWhereChosen` (the forms above, on no list), `TestPortableFilesByName`, `TestPortableListIsDocumented`, `TestPortableFilesOff`, `TestPortableFilesOfATestedPackage`, `TestPortableFilesOfATestClosure`, `TestSelectedEverywhere`, `TestPortableDriverAnswersAsGoList` and `TestTestsRecurseRunsPortableFiles` (a module with real assembly, converted and run against `go test`).
 
 ## An import forces the imported package's `init` to run
 

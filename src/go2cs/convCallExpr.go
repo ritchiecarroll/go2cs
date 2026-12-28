@@ -1254,6 +1254,11 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 			pointerName := v.unsafePointerConversionName(callExpr.Fun)
 			targetTypeName = pointerName
 
+			// Go's unsafe RULE 5 over a reflect.Value's address methods (reflectAddressPointer.go).
+			if emission, ok := v.reflectAddressPointerEmission(arg); ok {
+				return emission
+			}
+
 			// Go's unsafe RULE 6 on a reflect header's Data field: `unsafe.Pointer(h.Data)` in ONE expression, with h a
 			// *reflect.StringHeader or *reflect.SliceHeader (spelled `h.Data`, `(*h).Data`, or the inline conversion's
 			// `.Data`). Go's pointer keeps what the header describes alive, and the number the field holds keeps nothing,
@@ -2781,7 +2786,7 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 			}
 
 			// An untyped nil passed where the callee's parameter is a type parameter whose type
-			// argument renders as a constraint proxy (`lib.One[*item](nil)`): the box converts to
+			// argument renders as a constraint proxy (`lib.One[*item](nil)`, `w.Same(nil)`): the box converts to
 			// the proxy, but golib's `nil` reaches the box only by a conversion of its own, and C#
 			// chains no two (CS1503). Cast it to the box, as the type argument spells it.
 			if i < len(callExpr.Args) && argIsUntypedNil(callExpr.Args[i], v.info) {
@@ -3299,7 +3304,7 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 			// type-parameter shape as the instantiated-pointer carve-out above) — route it to
 			// the pointer arm so a P-typed argument supplies its box (`clone(p)` inside another
 			// erased generic must pass `Ꮡp`, not the deref'd value alias).
-			if needsInterfaceCast, isEmpty := isInterface(paramType); needsInterfaceCast && !v.instantiatedParamIsPointer(callExpr, paramType, i) && !signatureErasedParamPointerOk(funcSignature, paramType) {
+			if needsInterfaceCast, isEmpty := isInterface(paramType); needsInterfaceCast && !v.instantiatedParamIsPointer(callExpr, paramType, i) && !signatureErasedParamPointerOk(funcSignature, paramType) && !v.paramTypeIsErasedInScope(paramType) {
 				callExprContext.u8StringArgOK[i] = false
 
 				// A variadic interface parameter (`...Type` / `...any`) receives EVERY trailing
@@ -3340,7 +3345,7 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 				}
 
 				replacementArgs[i] = v.refLoweredArgReplacement(callExpr.Args[i], v.nilArgumentType(callExpr, i, paramType), callExprContext.deferredDecls)
-			} else if paramHasArg && (isPointer(paramType) || signatureErasedParamPointerOk(funcSignature, paramType) || v.instantiatedParamIsPointer(callExpr, paramType, i)) && !(callExprContext.hasSpreadOperator && i == params.Len()-1) {
+			} else if paramHasArg && (isPointer(paramType) || v.paramTypeIsErasedInScope(paramType) || signatureErasedParamPointerOk(funcSignature, paramType) || v.instantiatedParamIsPointer(callExpr, paramType, i)) && !(callExprContext.hasSpreadOperator && i == params.Len()-1) {
 				// paramHasArg guards Args[i]: a variadic pointer parameter called with no
 				// trailing arguments (e.g. `In(r)` for `In(r rune, ...*RangeTable)`) has no
 				// arg at the variadic index, so indexing Args[i] would panic.
@@ -3976,6 +3981,14 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 									callExprContext.castArgToType = make(map[int]string)
 								}
 								callExprContext.castArgToType[i] = elemCSType
+
+								if elemCSType != "any" && isEmptyInterfaceTarget(sliceUnder.Elem()) {
+									if callExprContext.castArgToNamedAny == nil {
+										callExprContext.castArgToNamedAny = make(map[int]bool)
+									}
+
+									callExprContext.castArgToNamedAny[i] = true
+								}
 							}
 						}
 					}
@@ -3999,6 +4012,10 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 
 								if typedNilContainerAccessorFor(argType) != "" {
 									callExprContext.markAnyBoxedContainerArg(i)
+								}
+
+								if v.needsStatedType(argType) {
+									callExprContext.markAnyBoxedStatedArg(i)
 								}
 
 								// The type-parameter sibling: a value of type E that may be a nil pointer or func at run time.
@@ -4111,6 +4128,12 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 						callExprContext.anyBoxedPtrArgs[1] = true
 					}
 				}
+			}
+		}
+
+		if ident.Name == "delete" && len(callExpr.Args) == 2 && len(context.callArgs) == 0 {
+			if key := v.unsignedConstDeleteKey(callExpr); key != "" {
+				return fmt.Sprintf("%s(%s, %s)", v.golibCall("delete"), v.convExpr(callExpr.Args[0], nil), key)
 			}
 		}
 
@@ -8764,6 +8787,11 @@ func stripTrailingTypeArgs(funcName string) string {
 		case '>':
 			depth++
 		case '<':
+			// `TypeFor<slice</*<-*/channel<nint>>>`: the arrow in the comment closes nothing.
+			if opensChannelArrow(funcName, i) {
+				continue
+			}
+
 			depth--
 			if depth == 0 {
 				return funcName[:i]
@@ -9852,6 +9880,10 @@ func (v *Visitor) markInterfaceParamArg(callExprContext *CallExprContext, callEx
 				callExprContext.markAnyBoxedContainerArg(j)
 			}
 
+			if v.needsStatedType(argType) && isEmptyInterfaceTarget(paramType) {
+				callExprContext.markAnyBoxedStatedArg(j)
+			}
+
 			// The type-parameter sibling: a value of type E that may be a nil pointer or func at run time. An ERASED
 			// pointer-core type parameter is not one: it renders as its pointer's ж<T> and takes the pointer arm below.
 			if typeParam, isTypeParam := argType.(*types.TypeParam); isTypeParam && typeParamCanHoldNilReference(typeParam) && isEmptyInterfaceTarget(paramType) && !v.typeIsErasedPointerCore(argType) {
@@ -10149,62 +10181,13 @@ func (v *Visitor) corePointerConversion(callExpr *ast.CallExpr, arg ast.Expr) (s
 	}
 }
 
-// proxiedMethodParameterBox is proxiedParameterBox for the parameter of a method, `i.Same(nil)` with i an I[*S] and `type
-// I[T I[T]] interface{ Same(T) bool }`: the type parameter is the receiver type's.
-func (v *Visitor) proxiedMethodParameterBox(callExpr *ast.CallExpr, i int) (string, bool) {
-	selector, ok := ast.Unparen(callExpr.Fun).(*ast.SelectorExpr)
-
-	if !ok || v.info.Selections[selector] == nil {
-		return "", false
-	}
-
-	method, ok := v.info.Selections[selector].Obj().(*types.Func)
-
-	if !ok || method.Signature().Recv() == nil {
-		return "", false
-	}
-
-	params := method.Origin().Signature().Params()
-
-	if method.Signature().Variadic() && i >= params.Len()-1 || i >= params.Len() {
-		return "", false
-	}
-
-	typeParam, ok := params.At(i).Type().(*types.TypeParam)
-
-	if !ok {
-		return "", false
-	}
-
-	receiver, ok := types.Unalias(promotionDeref(method.Signature().Recv().Type())).(*types.Named)
-
-	if !ok || typeParam.Index() >= receiver.TypeArgs().Len() {
-		return "", false
-	}
-
-	if _, proxied := v.constraintProxyArg(receiver, typeParam.Index()); !proxied {
-		return "", false
-	}
-
-	return v.getCSharpTypeName(receiver.TypeArgs().At(typeParam.Index())), true
-}
-
-// proxiedParameterBox is the box type of parameter i of a generic function call when the parameter is a type parameter
-// whose type argument renders as a constraint proxy: what an argument there converts from.
+// proxiedParameterBox is the box type of parameter i of a call when the parameter is a type parameter of the generic function,
+// or of the generic type whose method is called, and its type argument renders as a constraint proxy: what an argument there
+// converts from.
 func (v *Visitor) proxiedParameterBox(callExpr *ast.CallExpr, i int) (string, bool) {
-	if box, ok := v.proxiedMethodParameterBox(callExpr, i); ok {
-		return box, true
-	}
-
 	funIdent := getCallFunIdent(callExpr.Fun)
 
 	if funIdent == nil {
-		return "", false
-	}
-
-	instance, ok := v.info.Instances[funIdent]
-
-	if !ok || instance.TypeArgs == nil {
 		return "", false
 	}
 
@@ -10222,7 +10205,17 @@ func (v *Visitor) proxiedParameterBox(callExpr *ast.CallExpr, i int) (string, bo
 
 	typeParam, ok := signature.Params().At(i).Type().(*types.TypeParam)
 
-	if !ok || typeParam.Index() >= instance.TypeArgs.Len() {
+	if !ok {
+		return "", false
+	}
+
+	if signature.Recv() != nil {
+		return v.proxiedMethodParameterBox(callExpr, typeParam)
+	}
+
+	instance, ok := v.info.Instances[funIdent]
+
+	if !ok || instance.TypeArgs == nil || typeParam.Index() >= instance.TypeArgs.Len() {
 		return "", false
 	}
 
@@ -10231,6 +10224,155 @@ func (v *Visitor) proxiedParameterBox(callExpr *ast.CallExpr, i int) (string, bo
 	}
 
 	return v.getCSharpTypeName(instance.TypeArgs.At(typeParam.Index())), true
+}
+
+// proxiedMethodParameterBox is proxiedParameterBox for a method of a generic type, `w.Same(nil)` with w an `I[*S]`: the type
+// argument stands in the type of the value the method is called on, or in that of the field or interface that promotes it.
+func (v *Visitor) proxiedMethodParameterBox(callExpr *ast.CallExpr, typeParam *types.TypeParam) (string, bool) {
+	selector, ok := ast.Unparen(callExpr.Fun).(*ast.SelectorExpr)
+
+	if !ok {
+		return "", false
+	}
+
+	fn, ok := v.info.ObjectOf(selector.Sel).(*types.Func)
+
+	if !ok {
+		return "", false
+	}
+
+	return v.proxiedMethodTypeArgument(fn, typeParam)
+}
+
+// proxiedMethodTypeArgument is the box type of the type argument that typeParam, a parameter of the generic type that fn is a
+// method of, has there, when that argument renders as a constraint proxy.
+func (v *Visitor) proxiedMethodTypeArgument(fn *types.Func, typeParam *types.TypeParam) (string, bool) {
+	recv := fn.Type().(*types.Signature).Recv().Type()
+
+	if ptr, ok := types.Unalias(recv).(*types.Pointer); ok {
+		recv = ptr.Elem()
+	}
+
+	named, ok := types.Unalias(recv).(*types.Named)
+
+	if !ok || typeParam.Index() >= named.TypeArgs().Len() {
+		return "", false
+	}
+
+	if _, proxied := v.constraintProxyArg(named, typeParam.Index()); !proxied {
+		return "", false
+	}
+
+	return v.getCSharpTypeName(named.TypeArgs().At(typeParam.Index())), true
+}
+
+// calleeTakesProxy reports whether a deferred or spawned call is of an interface method with a parameter that renders as a
+// constraint proxy: `defer w.Same(s)` with w an `I[*S]`. No delegate type holds the method and the pointer both, so the call
+// takes the thunk, where the pointer converts as an argument does: `defer((ᴛ0, ᴛ1) => ᴛ0.Same(ᴛ1), builtin.nonnil(w), s, ref ᒐ)`.
+func (v *Visitor) calleeTakesProxy(callExpr *ast.CallExpr) bool {
+	if !v.interfaceMethodValue(callExpr.Fun) {
+		return false
+	}
+
+	for i := range callExpr.Args {
+		if _, ok := v.proxiedParameterBox(callExpr, i); ok {
+			return true
+		}
+	}
+
+	return false
+}
+
+// interfaceMethodTakesProxy reports whether a selector names an interface method with a parameter or a result that renders as a
+// constraint proxy, and the box type that the result converts to when the result does. A proxy inside another type
+// (`...T`, `[]T`) does not count: nothing converts it.
+func (v *Visitor) interfaceMethodTakesProxy(selectorExpr *ast.SelectorExpr) (resultCast string, proxied bool) {
+	if !v.interfaceMethodValue(selectorExpr) {
+		return "", false
+	}
+
+	fn := v.info.Selections[selectorExpr].Obj().(*types.Func)
+	declared := fn.Origin().Type().(*types.Signature)
+
+	for param := range declared.Params().Variables() {
+		if typeParam, ok := param.Type().(*types.TypeParam); ok {
+			if _, ok := v.proxiedMethodTypeArgument(fn, typeParam); ok {
+				proxied = true
+			}
+		}
+	}
+
+	if declared.Results().Len() == 1 {
+		if typeParam, ok := declared.Results().At(0).Type().(*types.TypeParam); ok {
+			if box, ok := v.proxiedMethodTypeArgument(fn, typeParam); ok {
+				proxied, resultCast = true, box
+			}
+		}
+	}
+
+	return resultCast, proxied
+}
+
+// proxiedInterfaceMethodValue renders a method value of an interface whose method takes or returns a constraint proxy: `f := w.Same`
+// with w an `I[*S]` is `(ж<S> p1) => recvʗ1.Same(p1)`, since the delegate of the method group takes the proxy where Go's func
+// takes a *S. The receiver is read, and a nil one panics, at the method value. It returns false for any other method value, and
+// where no statement can declare the receiver.
+func (v *Visitor) proxiedInterfaceMethodValue(selectorExpr *ast.SelectorExpr) (string, bool) {
+	resultCast, proxied := v.interfaceMethodTakesProxy(selectorExpr)
+
+	if !proxied {
+		return "", false
+	}
+
+	selection := v.info.Selections[selectorExpr]
+	path, _ := promotedPath(selection)
+
+	if len(path) != len(selection.Index())-1 || len(v.pathBeforeHiddenEmbed(path)) != len(path) {
+		return "", false
+	}
+
+	// A defer or go argument has no statement prelude of its own: the statement's takes the temporary (convSelectorExpr).
+	if v.hoistedDecls == nil && v.deferGoArgSink != nil {
+		v.hoistedDecls = v.deferGoArgSink
+		defer func() { v.hoistedDecls = nil }()
+	}
+
+	ofPackage := v.packageReceiverCopySink()
+
+	if !ofPackage && (!v.receiverCopySinkExists() || v.lambdaCapture == nil) {
+		return "", false
+	}
+
+	held := ""
+
+	if ofPackage {
+		held = v.convExpr(selectorExpr.X, nil)
+	} else {
+		v.lambdaCapture.detectingCaptures = false
+		held = v.convExprAtHoistSite(selectorExpr.X)
+	}
+
+	if len(path) > 0 {
+		held = v.pointerPromotedWalk(selectorExpr, held, path)
+	}
+
+	receiver := ""
+
+	if ofPackage {
+		receiver = v.declarePackageReceiverCopy(selection.Obj().(*types.Func).Type().(*types.Signature).Recv().Type(), nonNilInterface(held))
+	} else {
+		receiver = v.getCapturedVarName(receiverTempPrefix)
+		v.declareReceiverCopy(receiver, nonNilInterface(held), nil)
+	}
+
+	paramDecls, paramUses := v.methodValueLambdaParams(selection.Type().(*types.Signature))
+	call := fmt.Sprintf("%s.%s(%s)", receiver, v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr)), paramUses)
+
+	if resultCast != "" {
+		call = fmt.Sprintf("((%s)(%s))", resultCast, call)
+	}
+
+	return fmt.Sprintf("(%s) => %s", paramDecls, call), true
 }
 
 // isDefinedToUnnamedAssignment reports whether a value of type from is assignable to a variable of type to because

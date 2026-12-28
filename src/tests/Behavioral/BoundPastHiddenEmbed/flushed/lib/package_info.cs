@@ -128,7 +128,7 @@ public static partial class lib_package
 // <MethodForwarders>
 partial class libᴛClose {
     [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Close(this Close recvᴛ) => lib_package.Close⁔(recvᴛ);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Twice(this ref Close c) => lib_package.Twice⁔(ref c);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static @string Twice(this ref Close c) => lib_package.Twice⁔(ref c);
 }
 partial class libᴛFlush {
     [global::go.GoPromoted(Depth = 2)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (nint, error) Flush(this Flush recvᴛ, params ꓸꓸꓸnint nʗp) => lib_package.Flush⁔(recvᴛ, nʗp);

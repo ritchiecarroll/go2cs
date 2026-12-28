@@ -31,14 +31,14 @@ internal static partial void main() {
 
     var c = time.After;
     Func<time.Duration, /*<-*/channel<time.Time>> d = time.After;
-    fmt.Println("imported := ", show((c).OrTypedNilFunc()), "| var = ", show((d).OrTypedNilFunc()));
-    fmt.Println("imported any:", show(time.After));
+    fmt.Println("imported := ", show(global::go.golib.DeclaredType.Of<Func<time.Duration, /*<-*/channel<time.Time>>>(c, typeof(Func<time.Duration, global::go.golib.RecvChanᴅ<time.Time>>))), "| var = ", show(global::go.golib.DeclaredType.Of<Func<time.Duration, /*<-*/channel<time.Time>>>(d, typeof(Func<time.Duration, global::go.golib.RecvChanᴅ<time.Time>>))));
+    fmt.Println("imported any:", show(global::go.golib.DeclaredType.Of<Func<time.Duration, /*<-*/channel<time.Time>>>(time.After, typeof(Func<time.Duration, global::go.golib.RecvChanᴅ<time.Time>>))));
     _ = (Func<time.Duration, /*<-*/channel<time.Time>>)(time.After);
 
     any f = Run;
     any h = default;
-    h = time.After;
-    var g = slice<any>([time.After, Run]);
+    h = global::go.golib.DeclaredType.Of<Func<time.Duration, /*<-*/channel<time.Time>>>(time.After, typeof(Func<time.Duration, global::go.golib.RecvChanᴅ<time.Time>>));
+    var g = slice<any>([global::go.golib.DeclaredType.Of<Func<time.Duration, /*<-*/channel<time.Time>>>(time.After, typeof(Func<time.Duration, global::go.golib.RecvChanᴅ<time.Time>>)), Run]);
     fmt.Println("slots:", show(f), "|", show(h), "|", show(g[0]), "|", show(g[1]), "|", show(retAny()));
 
     Func<@string> e = Run;

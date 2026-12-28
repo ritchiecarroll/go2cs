@@ -30,18 +30,18 @@ internal partial struct types_vals /*dyn*/ {
 internal static void types() {
     var c = new channel<nint>(1);
     var h = new holder(c, c.AsSendOnly(), c.AsRecvOnly());
-    var (st, rt, bt) = (reflect.TypeOf(ж<channel/*<-*/<nint>>.NilBoxOfChan(ChanCargo.Of(GoChanDir.Send))).Elem(), reflect.TypeOf(ж</*<-*/channel<nint>>.NilBoxOfChan(ChanCargo.Of(GoChanDir.Recv))).Elem(), reflect.TypeOf((ж<channel<nint>>)nil).Elem());
-    fmt.Println(st, rt, bt, st.ChanDir(), rt.ChanDir(), AreEqual(st, rt), AreEqual(st, bt), reflect.TypeOf(ж<channel/*<-*/<nint>>.NilBoxOfChan(ChanCargo.Of(GoChanDir.Send))).Elem(), reflect.TypeOf(Ꮡ(/*<-*/channel<nint>.RecvOnly)));
+    var (st, rt, bt) = (reflect.TypeOf(global::go.golib.DeclaredType.Of(ж<channel/*<-*/<nint>>.NilBoxOfChan(ChanCargo.Of(GoChanDir.Send)), typeof(ж<global::go.golib.SendChanᴅ<nint>>))).Elem(), reflect.TypeOf(global::go.golib.DeclaredType.Of(ж</*<-*/channel<nint>>.NilBoxOfChan(ChanCargo.Of(GoChanDir.Recv)), typeof(ж<global::go.golib.RecvChanᴅ<nint>>))).Elem(), reflect.TypeOf((ж<channel<nint>>)nil).Elem());
+    fmt.Println(st, rt, bt, st.ChanDir(), rt.ChanDir(), AreEqual(st, rt), AreEqual(st, bt), reflect.TypeOf(ж<channel/*<-*/<nint>>.NilBoxOfChan(ChanCargo.Of(GoChanDir.Send))).Elem(), reflect.TypeOf(global::go.golib.DeclaredType.Of(Ꮡ(/*<-*/channel<nint>.RecvOnly), typeof(ж<global::go.golib.RecvChanᴅ<nint>>))));
     var rc = new channel</*<-*/channel<nint>>(2, ChanCargo.Of(new GoChanDir[] { GoChanDir.Both, GoChanDir.Recv }, null));
     rc.ᐸꟷ(c.AsRecvOnly());
     var (got, _) = reflect.ValueOf(rc.WithCargo(ChanCargo.Of(new GoChanDir[] { GoChanDir.Both, GoChanDir.Recv }, null))).Recv();
     var vals = slice<types_vals>([
         new("chan", reflect.ValueOf(c), "b"), new("send", reflect.ValueOf(c.AsSendOnly()), "s"), new("recv", reflect.ValueOf(c.AsRecvOnly()), "r"),
         new("field B", reflect.ValueOf(h).Field(0), "b"), new("field S", reflect.ValueOf(h).Field(1), "s"), new("field R", reflect.ValueOf(h).Field(2), "r"),
-        new("map S", reflect.ValueOf(new map<nint, channel/*<-*/<nint>>{[1] = c.AsSendOnly()}).MapIndex(reflect.ValueOf((nint)1)), "s"), new("elem R", reflect.ValueOf(slice</*<-*/channel<nint>>([c.AsRecvOnly()])).Index(0), "r"),
+        new("map S", reflect.ValueOf(global::go.golib.DeclaredType.Of(new map<nint, channel/*<-*/<nint>>{[1] = c.AsSendOnly()}, typeof(map<nint, global::go.golib.SendChanᴅ<nint>>))).MapIndex(reflect.ValueOf((nint)1)), "s"), new("elem R", reflect.ValueOf(global::go.golib.DeclaredType.Of(slice</*<-*/channel<nint>>([c.AsRecvOnly()]), typeof(slice<global::go.golib.RecvChanᴅ<nint>>))).Index(0), "r"),
         new("Recv R", got, "r"), new("SendOnly", reflect.ValueOf((SendOnly)c), "s"), new("RecvOnly", reflect.ValueOf((RecvOnly)c), "r"), new("TwoWay", reflect.ValueOf((TwoWay)c), "b"),
         new("nil S", reflect.ValueOf(channel/*<-*/<nint>.SendOnly), "s"), new("nil R", reflect.ValueOf(/*<-*/channel<nint>.RecvOnly), "r"),
-        new("made S", reflect.ValueOf(c).Convert(reflect.TypeOf(c.AsSendOnly())), "s"), new("Call R", reflect.ValueOf(ret).Call(slice<reflect.Value>([reflect.ValueOf(c)]))[0], "r")
+        new("made S", reflect.ValueOf(c).Convert(reflect.TypeOf(c.AsSendOnly())), "s"), new("Call R", reflect.ValueOf(global::go.golib.DeclaredType.Of<Func<channel<nint>, /*<-*/channel<nint>>>(ret, typeof(Func<channel<nint>, global::go.golib.RecvChanᴅ<nint>>))).Call(slice<reflect.Value>([reflect.ValueOf(c)]))[0], "r")
     ]);
     var ptr = new map<@string, reflect.Type>{["s"] = st, ["r"] = rt};
     var val = new map<@string, reflect.Type>{["s"] = reflect.TypeOf(c.AsSendOnly()), ["r"] = reflect.TypeOf(c.AsRecvOnly())};
@@ -85,9 +85,9 @@ internal static void types() {
                 var tʗ5 = t;
                 @try("Zero "u8 + n, [GoFunc("types.func5")] () => reflect.Zero(tʗ5).Type());
             }
-            ref var f = ref heap<any>((any)fs, out var Ꮡf);
+            ref var f = ref heap<any>(((any)global::go.golib.DeclaredType.Of<Func<channel/*<-*/<nint>, @string>>(fs, typeof(Func<global::go.golib.SendChanᴅ<nint>, @string>))), out var Ꮡf);
             if (dΔ1 == "r"u8) {
-                f = fr;
+                f = global::go.golib.DeclaredType.Of<Func</*<-*/channel<nint>, @string>>(fr, typeof(Func<global::go.golib.RecvChanᴅ<nint>, @string>));
             }
             var body = [GoFunc("types.func6")] (slice<reflect.Value> args) => {
                 var a = args[0];
@@ -101,7 +101,7 @@ internal static void types() {
             @try("MakeFunc "u8 + x.n + "->"u8 + dΔ1 + ":"u8, [GoFunc("types.func7")] () => reflect.MakeFunc(reflect.TypeOf(Ꮡf.ValueSlot), bodyʗ1).Call([xʗ5.v])[0]);
         }
     }
-    var g = reflect.MakeFunc(reflect.TypeOf(fs), [GoFunc("types.func8")] (slice<reflect.Value> a) => slice<reflect.Value>([reflect.ValueOf(fmt.Sprintf("%T %v"u8, a[0].Interface(), a[0].Type()))])).Interface()._ᶠ<Func<channel/*<-*/<nint>, @string>>();
+    var g = reflect.MakeFunc(reflect.TypeOf(global::go.golib.DeclaredType.Of<Func<channel/*<-*/<nint>, @string>>(fs, typeof(Func<global::go.golib.SendChanᴅ<nint>, @string>))), [GoFunc("types.func8")] (slice<reflect.Value> a) => slice<reflect.Value>([reflect.ValueOf(fmt.Sprintf("%T %v"u8, a[0].Interface(), a[0].Type()))])).Interface().AsGoType(typeof(Func<global::go.golib.SendChanᴅ<nint>, @string>))._ᶠ<Func<channel/*<-*/<nint>, @string>>();
     fmt.Println(g(c.AsSendOnly()), g(default));
 
     var r = new channel<nint>(2);

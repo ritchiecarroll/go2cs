@@ -142,7 +142,7 @@ on:
           - mn-platform
           - behavioral-trim
       filter:
-        description: 'Shard filter — comma-separated EXACT roster package names for sweep-shard ("sort" sweeps sort and never internal/fmtsort), project substring for behavioral-smoke. IGNORED by behavioral-full, which runs the whole enumeration in slices. Blank takes the stage default. Comma-separated project NAMES for behavioral-stderr. The configuration for solution-build: Release (blank) or Debug. golib-tests and stack-probe take options after the filter as ;key=value pairs (no ; inside a value): golib-tests ;jit=PATTERN (a DOTNET_JitDisasm pattern, e.g. p256Mul p384Mul; with tiering off, each matching method''s JIT listing is printed to the job log), stack-probe ROW;test=REGEX (required: the -TestFilter regex, both sides of the compare);at=S,S (seconds after the test host starts at which dotnet-stack dumps it; blank takes 120,870, the per-test deadline being 900 s), reconvert-footprint ;base=SHA;changed=SHA (both required, full 40-digit SHAs, with nothing before the first ;), behavioral-smoke ;mn=1 (M:N mode) and ;reps=N (with mn=1: MnMixedStorm''s twinned n=100,000 arm N more times, the storm gate). Options on any other stage are refused.'
+        description: 'Shard filter — comma-separated EXACT roster package names for sweep-shard ("sort" sweeps sort and never internal/fmtsort), project substring for behavioral-smoke. IGNORED by behavioral-full, which runs the whole enumeration in slices. Blank takes the stage default. Comma-separated project NAMES for behavioral-stderr. The trim for behavioral-trim: full (blank), go-only, or all (every program of the suite, native only, on linux or windows); ;part=N,N runs only those parts. The configuration for solution-build: Release (blank) or Debug. golib-tests and stack-probe take options after the filter as ;key=value pairs (no ; inside a value): golib-tests ;jit=PATTERN (a DOTNET_JitDisasm pattern, e.g. p256Mul p384Mul; with tiering off, each matching method''s JIT listing is printed to the job log), stack-probe ROW;test=REGEX (required: the -TestFilter regex, both sides of the compare);at=S,S (seconds after the test host starts at which dotnet-stack dumps it; blank takes 120,870, the per-test deadline being 900 s), reconvert-footprint ;base=SHA;changed=SHA (both required, full 40-digit SHAs, with nothing before the first ;), behavioral-smoke ;mn=1 (M:N mode) and ;reps=N (with mn=1: MnMixedStorm''s twinned n=100,000 arm N more times, the storm gate). Options on any other stage are refused.'
         type: string
         required: false
         default: ''
@@ -200,7 +200,7 @@ on:
         required: false
         default: ''
       arch:
-        description: 'goos linux only: which linux legs run. x64 (the default) is the ubuntu-latest leg every linux dispatch ran before this input existed; arm64 runs the ubuntu-24.04-arm leg (rid linux-arm64) instead; both runs the two. Until the linux/arm64 flavour exists (no linux-arm64/ folder under src/core), the arm leg runs census and golib-tests only, against the linux/amd64 flavour, as a CALIBRATION reading that banks nothing (runner walls, and that flavour on the arm64 ABI); every other stage refuses it. reconvert-footprint takes it as the TARGET arch: arm64 measures the linux/arm64 emission, both measures linux/amd64 and linux/arm64, one leg each.'
+        description: 'goos linux and windows: which legs run. On windows, x64 (the default) is the windows-latest leg, arm64 the windows-11-arm leg (rid win-arm64), which runs the windows/amd64 build of the packages in an arm64 process, and both runs the two: golib-tests, behavioral-smoke, behavioral-full, behavioral-stderr, sweep-shard and release-smoke only. On linux, x64 (the default) is the ubuntu-latest leg every linux dispatch ran before this input existed; arm64 runs the ubuntu-24.04-arm leg (rid linux-arm64) instead; both runs the two. Until the linux/arm64 flavour exists (no linux-arm64/ folder under src/core), the arm leg runs census and golib-tests only, against the linux/amd64 flavour, as a CALIBRATION reading that banks nothing (runner walls, and that flavour on the arm64 ABI); every other stage refuses it. reconvert-footprint takes it as the TARGET arch: arm64 measures the linux/arm64 emission, both measures linux/amd64 and linux/arm64, one leg each.'
         type: choice
         options:
           - x64
@@ -344,9 +344,11 @@ jobs:
           # reconvert-footprint: base=SHA and changed=SHA, both required, both full 40-digit SHAs (C2, 2026-11-23): the two
           # converters whose emissions the stage diffs. A short SHA is refused rather than resolved, because the reading
           # names the commits it measured and a prefix can name a different commit tomorrow.
+          # behavioral-trim: part=N,N (i9, 2026-12-28): only those parts of the plan, so that a red one, or a first look, does not
+          # cost the whole. The number of parts is the stage's own ($trimShards).
           $probeTest = ''; $probeAt = ''; $jitDisasm = ''; $dnsServers = ''; $cgoCc = ''; $cgoCcSha = ''; $dumpProof = ''; $sweepTimeout = ''; $mnMode = '0'; $smokeReps = '1'; $feedRun = ''
           $footprintBase = ''; $footprintChanged = ''
-          $optionKeys = @(switch ($stage) { 'behavioral-smoke' { 'mn', 'reps' } 'golib-tests' { 'jit' } 'stack-probe' { 'test', 'at' } 'sweep-shard' { 'dns', 'dumpproof', 'timeout' } { $_ -in 'converter-cgo', 'cgo-e2e' } { 'cc', 'sha' } 'cgo-nuget-e2e' { 'feedrun' } 'reconvert-footprint' { 'base', 'changed' } })
+          $optionKeys = @(switch ($stage) { 'behavioral-smoke' { 'mn', 'reps' } 'golib-tests' { 'jit' } 'stack-probe' { 'test', 'at' } 'sweep-shard' { 'dns', 'dumpproof', 'timeout' } { $_ -in 'converter-cgo', 'cgo-e2e' } { 'cc', 'sha' } 'cgo-nuget-e2e' { 'feedrun' } 'reconvert-footprint' { 'base', 'changed' } 'behavioral-trim' { 'part' } })
           if ($optionKeys.Count) {
               $parts = @($filter -split ';')
               $filter = $parts[0].Trim()
@@ -360,6 +362,8 @@ jobs:
                   $seen[$key] = $value
               }
               $jitDisasm = "$($seen['jit'])"
+              if ($seen.ContainsKey('part') -and $seen['part'] -notmatch '^[1-9][0-9]*(,[1-9][0-9]*)*$') { throw "behavioral-trim filter option part= is one or more part numbers, N,N; got '$($seen['part'])'." }
+              $trimParts = @("$($seen['part'])".Split(',', [StringSplitOptions]::RemoveEmptyEntries) | ForEach-Object { [int]$_ } | Sort-Object -Unique)
               # behavioral-smoke ;mn=1 runs the filtered programs in M:N mode (BehavioralRunner --mn: GO2CS_MN=1 and
               # generated twins for every selected project); blank or 0 is default mode (release review TC-3/TC-4).
               if ($seen.ContainsKey('mn')) {
@@ -458,7 +462,7 @@ jobs:
                   Write-Host "reconvert-footprint: base $footprintBase, changed $footprintChanged$(if ($footprintBase -eq $footprintChanged) { ' (the same commit: the determinism control, which must read 0 files)' })"
               }
           }
-          elseif ($filter -match '(^|;)\s*(mn|jit|test|at|dns|dumpproof|timeout|cc|sha|feedrun|base|changed)\s*=') { throw "filter options (;key=value) apply to stages behavioral-smoke, golib-tests, stack-probe, sweep-shard, converter-cgo, cgo-e2e, cgo-nuget-e2e and reconvert-footprint only; got stage '$stage' and filter '$filter'." }
+          elseif ($filter -match '(^|;)\s*(mn|jit|test|at|dns|dumpproof|timeout|cc|sha|feedrun|base|changed|part)\s*=') { throw "filter options (;key=value) apply to stages behavioral-smoke, golib-tests, stack-probe, sweep-shard, converter-cgo, cgo-e2e, cgo-nuget-e2e, reconvert-footprint and behavioral-trim only; got stage '$stage' and filter '$filter'." }
 
           # The behavioral stages' per-program run budget. A schedule has no inputs and keeps 120, as
           # does a blank dispatch. A value that is not a whole number of seconds in 1..1800 FAILS the
@@ -587,8 +591,20 @@ jobs:
           # leg would build the linux/amd64 flavour under the arm64 label; the run job's flavour probe refuses that.
           $arch = if ($env:EVENT_NAME -eq 'schedule' -or -not $env:INPUT_ARCH) { 'x64' } else { $env:INPUT_ARCH }
           if ($arch -notin 'x64', 'arm64', 'both') { throw "Unknown arch '$arch' (x64, arm64 or both)." }
-          if ($arch -ne 'x64') {
-              if ($env:INPUT_GOOS -ne 'linux') { throw "arch '$arch' applies to goos linux only; got goos '$($env:INPUT_GOOS)'." }
+          # windows' ARM leg (J541). The packages ship no windows/arm64 build: a program on Windows on Arm64 runs the Windows
+          # one, converted for windows/amd64, in an arm64 .NET process. So the leg carries NO arch, GoTargetArch stays empty,
+          # and the flavour probe expects amd64: what it reads is that build on that platform, which is what a user has there.
+          # Its Go is windows/arm64's, so every comparison is with Go on the same machine. The stages are the ones that read
+          # it; another is refused by name rather than run for the first time under a green label.
+          $winArm = @{ goos = 'windows'; runner = 'windows-11-arm'; rid = 'win-arm64' }
+          $winArmStages = 'golib-tests', 'behavioral-smoke', 'behavioral-full', 'behavioral-stderr', 'sweep-shard', 'release-smoke'
+          if ($arch -ne 'x64' -and $env:INPUT_GOOS -eq 'windows') {
+              if ($env:INPUT_STAGE -notin $winArmStages) { throw "arch '$arch' on goos windows runs $($winArmStages -join ', ') only; got '$($env:INPUT_STAGE)'." }
+              $targets = if ($arch -eq 'arm64') { @($winArm) } else { @($targets) + @($winArm) }
+              Write-Host "arch ${arch}: windows legs $(@($targets | ForEach-Object { $_.rid }) -join ', ') (win-arm64 runs the windows/amd64 build)"
+          }
+          elseif ($arch -ne 'x64') {
+              if ($env:INPUT_GOOS -ne 'linux') { throw "arch '$arch' applies to goos linux and windows only; got goos '$($env:INPUT_GOOS)'." }
               if ($env:INPUT_STAGE -eq 'nugetgo-repack') { throw "arch '$arch' does not apply to nugetgo-repack, which packs on linux x64." }
               if ($env:INPUT_STAGE -in 'release-smoke', 'aot-smoke', 'nugetgo-behavior', 'cgo-nuget-e2e') {
                   throw "arch '$arch' does not apply to $($env:INPUT_STAGE), which runs every SHIPPED RID from one pack, linux-arm64 included (seat S5c): its leg is already in that stage's list."
@@ -628,6 +644,12 @@ jobs:
                   @{ goos = 'darwin';  runner = 'macos-15-intel';  rid = 'osx-x64'   },
                   @{ goos = 'linux';   runner = 'ubuntu-24.04-arm'; rid = 'linux-arm64'; arch = 'arm64' })
               Write-Host "$($env:INPUT_STAGE): all five shipped RIDs (goos '$($env:INPUT_GOOS)' does not narrow it)"
+              # win-arm64 is no shipped RID, so it is not in the list above. goos windows with arch arm64 reads release-smoke
+              # there alone, from a pack of its own, and arch both adds it to the five.
+              if ($arch -ne 'x64') {
+                  $targets = if ($arch -eq 'arm64') { @($winArm) } else { @($targets) + @($winArm) }
+                  Write-Host "$($env:INPUT_STAGE): arch $arch, so the legs are $(@($targets | ForEach-Object { $_.rid }) -join ', ')"
+              }
           }
 
           # reconvert-footprint measures the converter's EMISSION for one target, which is the same bytes on either mac, so
@@ -650,9 +672,16 @@ jobs:
               $targets = @($targets | Select-Object -First 1)
               Write-Host "tests-cnr: one leg, $($targets[0].rid)"
           }
-          # behavioral-trim reads the full trim on windows first (COORD, 2026-12-26); another GOOS is refused by name until windows
-          # is green, because the script's plan and its verdict job read the windows population.
-          if ($env:INPUT_STAGE -eq 'behavioral-trim' -and $env:INPUT_GOOS -ne 'windows') { throw "behavioral-trim runs on goos windows only for now; got goos '$($env:INPUT_GOOS)'." }
+          # behavioral-trim reads one leg a run: the script's plan and its verdict job read one population. Its filter names the
+          # trim: full (blank), go-only, the trim every program gets by default, or all, that trim over the whole suite under Native AOT.
+          # darwin takes its first leg, osx-arm64, and not all: at 20 minutes a program (run 52199667529) that is 600 hours.
+          if ($env:INPUT_STAGE -eq 'behavioral-trim') {
+              if ($filter -cnotin '', 'full', 'go-only', 'all') { throw "behavioral-trim takes filter full (blank), go-only or all; got '$filter'." }
+              if ($filter -ceq 'all' -and $env:INPUT_GOOS -eq 'darwin') { throw 'behavioral-trim with filter all runs on linux or windows only.' }
+              if ($env:INPUT_GOOS -eq 'linux' -and $arch -eq 'both') { throw 'behavioral-trim reads one leg a run: ask for arch x64 or arm64, not both.' }
+              $targets = @($targets | Select-Object -First 1)
+              Write-Host "behavioral-trim: one leg, $($targets[0].rid), $(if ($filter) { $filter } else { 'full' })"
+          }
           # mn-platform reads the M:N kit and closure on linux/amd64 and osx-arm64 (G's row 15): the first leg of each.
           if ($env:INPUT_STAGE -eq 'mn-platform') {
               $targets = @($targets | Select-Object -First 1)
@@ -820,8 +849,16 @@ jobs:
           # behavioral-full's shard count (below, and the verdict job reads it back from this matrix).
           $bfShards = 4
 
-          # behavioral-trim's: about 23 programs a job, two publishes each. The run job's max-parallel holds it to six at a time.
+          # behavioral-trim's: about 27 programs a job, two publishes each. The run job's max-parallel holds it to six at a time.
           $trimShards = 12
+          # A macos-15 runner has 3 cores, and the slowest windows shard took 199 of its 300 minutes (run 52024785469). So darwin
+          # gets smaller shards, about 15 programs each, and not more time: 1.5x of 300 is over the 360 ceiling, which is why
+          # the stage takes neither the mac legs' multiplier nor the arm leg's (both below).
+          if ($env:INPUT_GOOS -eq 'darwin') { $trimShards = 20 }
+          # all: some 1,800 programs, one native publish each, 286 s on linux and 354 s on windows (means of the hosted go-only runs,
+          # 2026-12-27). 48 parts are about 38 programs, 3 and 3.7 hours, under the script's 265 minutes.
+          if ($filter -ceq 'all') { $trimShards = 48 }
+          if ($env:INPUT_STAGE -eq 'behavioral-trim' -and $trimParts.Count -and $trimParts[-1] -gt $trimShards) { throw "behavioral-trim has $trimShards parts here; got part $($trimParts[-1])." }
 
           $entries = foreach ($t in $targets) {
               $minutes = $baseTimeout[$env:INPUT_STAGE]
@@ -835,7 +872,7 @@ jobs:
 
               # The mac legs get 1.5x: macos-15 (arm64) is a 3-core runner, and every phase here
               # is parallel-MSBuild bound. Rounded to whole minutes; still under the 360 ceiling.
-              if ($t.runner -like 'macos-*') { $minutes = [int][math]::Ceiling($minutes * 1.5) }
+              if ($t.runner -like 'macos-*' -and $env:INPUT_STAGE -ne 'behavioral-trim') { $minutes = [int][math]::Ceiling($minutes * 1.5) }
               # behavioral-full's osx-x64 shards take 2x instead (G, 2026-12-13, COORD's ruling): the first sharded darwin
               # run's slowest x64 shard took 101 min, 75% of 1.5x's 135, and COORD asked for the worst seen at or under
               # about 60%: 101 / 0.6 = 169 min needs at least 1.87x, so 2x makes it 180 (56%). osx-arm64's slowest took 40
@@ -845,7 +882,8 @@ jobs:
               }
               # The arm leg takes the same 1.5x until its own calibration replaces it: ubuntu-24.04-arm has never run
               # these stages, and a timeout is a safety net, not an estimate.
-              if ($t.runner -eq 'ubuntu-24.04-arm') { $minutes = [int][math]::Ceiling($minutes * 1.5) }
+              # windows-11-arm takes it too: on its first run a behavioral-full shard took up to 65 minutes (run 52297109681).
+              if ($t.runner -in 'ubuntu-24.04-arm', 'windows-11-arm' -and $env:INPUT_STAGE -ne 'behavioral-trim') { $minutes = [int][math]::Ceiling($minutes * 1.5) }
 
               $entry = [ordered]@{
                   goos    = $t.goos
@@ -866,6 +904,7 @@ jobs:
               $shardCount = @{ 'behavioral-full' = $bfShards; 'behavioral-trim' = $trimShards }[$env:INPUT_STAGE]
               if ($shardCount) {
                   for ($s = 1; $s -le $shardCount; $s++) {
+                      if ($env:INPUT_STAGE -eq 'behavioral-trim' -and $trimParts.Count -and $s -notin $trimParts) { continue }
                       $shard = [ordered]@{}
                       foreach ($k in $entry.Keys) { $shard[$k] = $entry[$k] }
                       $shard.shard = $s
@@ -1648,28 +1687,49 @@ jobs:
           exit 0
 
       # -------------------------------------------------------------------------------------
-      # behavioral-trim — the behavioral programs a full trim can break, published with TrimMode=full and compared with Go
+      # behavioral-trim — the behavioral programs a full trim can break, published with the run's trim (TRIM_MODE: full, or
+      # go-only, the default of a converted project) and compared with Go
       # (i9, 2026-12-26). The script's own help says which programs, what a red row means and how it proves itself. It writes
       # one line per arm as it goes, into the shard-evidence folder, which is uploaded whether the job ends or is stopped; the
-      # step's limit is under the job's, so the upload has its time. Shard 1 carries the proof: a golib without its keep marks
+      # step's limit is under the job's, so the upload has its time. The run's first job carries the proof: a golib without its keep marks
       # must go red.
       # -------------------------------------------------------------------------------------
-      - name: Behavioral trim — publish with a full trim, compare with Go
+      - name: Behavioral trim — publish trimmed, compare with Go
         if: needs.plan.outputs.stage == 'behavioral-trim'
         timeout-minutes: 290
         shell: pwsh
         env:
           GOTOOLCHAIN: local
+          TRIM_MODE: ${{ needs.plan.outputs.filter || 'full' }}
+          TRIM_PROOF: ${{ strategy.job-index == 0 }}
         run: |
           $dir = Join-Path $PWD 'artifacts/bf-shard'
-          $arguments = @('-Shard', "$($env:BF_SHARD)/$($env:BF_SHARDS)", '-OutDir', $dir)
-          if ($env:BF_SHARD -eq '1') { $arguments += '-ProveRed' }
+          $arguments = @('-Mode', $env:TRIM_MODE, '-Shard', "$($env:BF_SHARD)/$($env:BF_SHARDS)", '-OutDir', $dir)
+          if ($env:TRIM_PROOF -eq 'true') { $arguments += '-ProveRed' }
           & pwsh -NoProfile -File src/tests/Behavioral/check-full-trim.ps1 @arguments
           $rc = $LASTEXITCODE
           $lines = @(Get-Content -LiteralPath (Join-Path $dir 'summary.md') -ErrorAction SilentlyContinue)
           if ($lines.Count -eq 0) { $lines = @("the script stopped before its summary (exit $rc); results.tsv in the artifact holds what it read") }
-          Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value (@("## Full trim, shard $($env:BF_SHARD)/$($env:BF_SHARDS)", '', '```') + $lines + @('```'))
-          & ./.github/annotate-summary.ps1 -Title "behavioral-trim shard $($env:BF_SHARD)/$($env:BF_SHARDS)" -Lines $lines
+          Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value (@("## Trim ($($env:TRIM_MODE)), shard $($env:BF_SHARD)/$($env:BF_SHARDS)", '', '```') + $lines + @('```'))
+          & ./.github/annotate-summary.ps1 -Title "behavioral-trim ($($env:TRIM_MODE)) shard $($env:BF_SHARD)/$($env:BF_SHARDS)" -Lines $lines
+          exit $rc
+
+      # The same trim over .NET libraries that work by reflection, beside converted Go (src/tests/TrimLibraries). The last
+      # shard of a go-only run carries it, because the first one carries the proof.
+      - name: Behavioral trim — .NET libraries beside converted Go
+        if: ${{ !cancelled() && needs.plan.outputs.stage == 'behavioral-trim' && needs.plan.outputs.filter == 'go-only' && matrix.shard == matrix.shards }}
+        timeout-minutes: 45
+        shell: pwsh
+        run: |
+          $dir = Join-Path $PWD 'artifacts/bf-shard'
+          $out = Join-Path $env:RUNNER_TEMP 'trim-libraries'
+          & pwsh -NoProfile -File src/tests/TrimLibraries/run-trim-libraries.ps1 -OutDir $out *>&1 | Tee-Object -Variable lines | Write-Host
+          $rc = $LASTEXITCODE
+          New-Item -ItemType Directory -Force -Path (Join-Path $dir 'trim-libraries') | Out-Null
+          Get-ChildItem -LiteralPath $out -File | Copy-Item -Destination (Join-Path $dir 'trim-libraries')
+          $lines = @($lines | ForEach-Object { "$_" })
+          Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value (@('## .NET libraries in a trimmed program', '', '```') + $lines + @('```'))
+          & ./.github/annotate-summary.ps1 -Title 'behavioral-trim .NET libraries' -Lines $lines
           exit $rc
 
       # -------------------------------------------------------------------------------------
@@ -1687,8 +1747,9 @@ jobs:
       # linker reads an import library, never the DLL itself, so the build writes one beside it. The build is
       # .github/cgo-probe.ps1, shared with release-smoke's cgo job (release-smoke-cgo).
       # linux-arm64 joined the RID list 2026-11-28 (run 46147369363: all 20 probe arms green); until then its arms read Inconclusive.
+      # win-arm64 joined it with its leg: the test process there is arm64, and loads no x64 library.
       - name: GolibTests — build the cgo probe library
-        if: (needs.plan.outputs.stage == 'golib-tests' || needs.plan.outputs.stage == 'converter-cgo' || needs.plan.outputs.stage == 'cgo-e2e') && contains(fromJSON('["linux-x64","linux-arm64","osx-x64","osx-arm64","win-x64"]'), matrix.rid)
+        if: (needs.plan.outputs.stage == 'golib-tests' || needs.plan.outputs.stage == 'converter-cgo' || needs.plan.outputs.stage == 'cgo-e2e') && contains(fromJSON('["linux-x64","linux-arm64","osx-x64","osx-arm64","win-x64","win-arm64"]'), matrix.rid)
         shell: pwsh
         run: |
           & ./.github/cgo-probe.ps1 -Label 'golib-tests cgo probe'
@@ -3242,6 +3303,33 @@ jobs:
           exit 0
 
       # -------------------------------------------------------------------------------------
+      # sweep-shard — a C compiler for win-arm64. The windows-11-arm image's gcc and gdb are x64 programs that know x64
+      # alone. Go's tests look for "gcc" on PATH: runtime's TestStdcallAndCDeclCallbacks then builds an x64 DLL, panics when
+      # the arm64 process cannot load it, and Go's own run ends there, 131 verdicts short (run 52328262106). So the sweep
+      # gets the pinned arm64 llvm-mingw first on PATH, and the directories that hold the image's gcc or gdb leave it. What
+      # needs gdb is then skipped, by Go and by the converted tests alike. Every other runner's own gcc builds for it.
+      # -------------------------------------------------------------------------------------
+      - name: Sweep shard — an arm64 C compiler (win-arm64)
+        if: needs.plan.outputs.stage == 'sweep-shard' && matrix.rid == 'win-arm64'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+
+          $toolchain = & ./.github/cgo-toolchain.ps1 -Cc llvm-mingw -Rid $env:RID -Label 'sweep-shard'
+          $kept = @($env:PATH -split ';' | Where-Object { $_ })
+          $dropped = @($kept | Where-Object { (Test-Path -LiteralPath (Join-Path $_ 'gcc.exe')) -or (Test-Path -LiteralPath (Join-Path $_ 'gdb.exe')) })
+          $env:PATH = (@(Split-Path -Parent $toolchain.Exe) + @($kept | Where-Object { $dropped -notcontains $_ })) -join ';'
+
+          # The program the tests will find, asked for its target: anything but arm64 would bring the ended run back.
+          $gcc = Get-Command gcc -ErrorAction SilentlyContinue
+          if (-not $gcc) { throw "sweep-shard: $($toolchain.Version) has no gcc on PATH" }
+          $machine = "$(& $gcc.Source -dumpmachine)".Trim()
+          if ($machine -notmatch '^aarch64') { throw "sweep-shard: $($gcc.Source) builds for '$machine', want aarch64" }
+
+          Write-Host "==> gcc = $($gcc.Source), for $machine; left PATH: $($dropped -join ', ')"
+          Add-Content -Path $env:GITHUB_ENV -Value "PATH=$($env:PATH)" -Encoding utf8
+
+      # -------------------------------------------------------------------------------------
       # sweep-shard — a filtered validated sweep against `go test -json` on this platform.
       # -------------------------------------------------------------------------------------
       - name: Sweep shard — filtered validated sweep
@@ -3305,7 +3393,9 @@ jobs:
           # amd64 under Rosetta (COORD's osx-arm64 oracle seat, ruling (A); the converter's -test-oracle-goarch). Until D7 of
           # docs/phase4/DESIGN-darwin-arm64-flavour.md that leg converted the darwin/amd64 corpus and this value differed from
           # the target's arch; since D7 it converts darwin/arm64 and the value restates it. Every other leg passes nothing.
-          $oracleGoarch = if ($env:RID -eq 'osx-arm64') { 'arm64' } else { '' }
+          # win-arm64 is what osx-arm64 was before D7: it converts the windows/amd64 corpus and runs it in an arm64 process, so
+          # its oracle is Go's own arm64 test binary, never an amd64 one under Windows' emulation.
+          $oracleGoarch = if ($env:RID -in 'osx-arm64', 'win-arm64') { 'arm64' } else { '' }
           # The row TARGET is the sweep's own (Resolve-SweepPlatforms, src/_roster.ps1): no -Platforms is passed, so each leg
           # converts at its own flavour, darwin/arm64 on osx-arm64 since D7 removed the interim pin to darwin/amd64. The
           # sweep's header names it ("target OS darwin (flavor arch ...)") and its timing file records the goarch.
@@ -3923,7 +4013,7 @@ jobs:
           exit $rc
 
   # ---------------------------------------------------------------------------------------------
-  # behavioral-trim verdict -- the twelve shards read as one, against the plan this job derives itself, so a shard that left
+  # behavioral-trim verdict -- every shard read as one, against the plan this job derives itself, so a shard that left
   # nothing is its programs counted NOT REACHED by name (i9, 2026-12-26).
   # ---------------------------------------------------------------------------------------------
   trim-verdict:
@@ -3942,15 +4032,23 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RUN_ID: ${{ github.run_id }}
           REPO: ${{ github.repository }}
+          TRIM_MODE: ${{ needs.plan.outputs.filter || 'full' }}
+          TRIM_GOOS: ${{ fromJson(needs.plan.outputs.matrix)[0].goos }}
+          # The leg carries an arch only where its flavour is not amd64 (plan, arch).
+          TRIM_GOARCH: ${{ fromJson(needs.plan.outputs.matrix)[0].arch || 'amd64' }}
+          TRIM_MATRIX: ${{ needs.plan.outputs.matrix }}
         run: |
           & pwsh -NoProfile -File src/tests/Behavioral/check-full-trim.ps1 -SelfTest
           if ($LASTEXITCODE -ne 0) { Write-Host '::error::check-full-trim.ps1 failed its own self-test: no verdict is read from it'; exit 1 }
           New-Item -ItemType Directory -Force -Path trim | Out-Null
           & gh run download $env:RUN_ID --repo $env:REPO --pattern 'bf-shard-*' --dir trim
           Write-Host "gh run download exit $LASTEXITCODE; shard artifacts: $(@(Get-ChildItem trim -Directory).Count)"
-          & pwsh -NoProfile -File src/tests/Behavioral/check-full-trim.ps1 -Merge trim -Goos windows -Goarch amd64 -OutDir verdict
+          # The parts this run was asked for: all of them, or the option part='s.
+          $legs = @($env:TRIM_MATRIX | ConvertFrom-Json)
+          $parts = "$(@($legs.shard) -join ',')/$($legs[0].shards)"
+          & pwsh -NoProfile -File src/tests/Behavioral/check-full-trim.ps1 -Mode $env:TRIM_MODE -Merge trim -Shard $parts -Goos $env:TRIM_GOOS -Goarch $env:TRIM_GOARCH -OutDir verdict
           $rc = $LASTEXITCODE
           $lines = @(Get-Content verdict/summary.md -ErrorAction SilentlyContinue)
-          Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value (@('## Full trim, all shards', '', '```') + $lines + @('```'))
-          & ./.github/annotate-summary.ps1 -Title 'behavioral-trim verdict' -Lines $lines
+          Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value (@("## Trim ($($env:TRIM_MODE)), $($env:TRIM_GOOS)/$($env:TRIM_GOARCH), parts $parts", '', '```') + $lines + @('```'))
+          & ./.github/annotate-summary.ps1 -Title "behavioral-trim ($($env:TRIM_MODE), $($env:TRIM_GOOS)/$($env:TRIM_GOARCH)) verdict" -Lines $lines
           exit $rc

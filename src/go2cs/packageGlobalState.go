@@ -329,11 +329,15 @@ var closedAdapterOrdinals = map[string]int{}
 // argument names. Its record is written with `InterfaceArguments = new[] { … }`. Guarded by packageLock.
 var genericInterfaceRecordArguments map[string][]int
 
-// genericInterfaceRecordTargetArguments holds, for a recorded "iface|impl" definition pair whose generic interface takes
-// parameters the type does not (genericInterfaceRecordName), the position of the interface argument each of the type's
-// parameters is. Its record is written with `TargetArguments = new[] { … }`, and go2cs-gen's adapter is generic over the
-// interface's parameters. Guarded by packageLock.
-var genericInterfaceRecordTargetArguments map[string][]int
+// interfaceRecordTypeArguments holds, for a recorded "iface|impl" definition pair whose interface has parameters the type's
+// methods leave open (parameterizedInterfaceAdapter), the interface's arguments as the record spells them. Its record is
+// written with `InterfaceTypeArguments = new[] { … }`. Guarded by packageLock.
+var interfaceRecordTypeArguments map[string][]string
+
+// structRecordTypeArguments holds, for a recorded "iface|impl" pair of a generic type whose methods meet the interface at some
+// of its arguments only (parameterizedInterfaceAdapter), the type's arguments as the record spells them. Its record is
+// written with `StructTypeArguments = new[] { … }`. Guarded by packageLock.
+var structRecordTypeArguments map[string][]string
 
 // foreignPromotionRecords holds, for a type an implementation record names (foreignPromotionSource), the unexported methods
 // it meets an interface with by promotion from another package (foreignPromotionRecord.go). Reset per package.
@@ -564,6 +568,7 @@ var (
 	packageGenericStructLifts      map[*ast.StructType]*genericStructLift
 	packageGenericStructLiftShapes map[string]*genericStructLift
 	packageGenericStructLiftFields map[*types.Var]*genericStructLift
+	packageGenericPointerStructs   []*types.Struct // those of a generic pointer type, at the type arguments the package gives it
 )
 
 // packageConversionOnlyInterfaceLiterals holds the signature of every non-empty anonymous interface literal this

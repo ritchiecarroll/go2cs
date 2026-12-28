@@ -85,6 +85,15 @@ type FileEntry struct {
 	cgoBindings bool
 }
 
+// outputStem is the name of the file's converted C#, with no extension.
+func (entry FileEntry) outputStem() string {
+	if entry.outputBase != "" {
+		return entry.outputBase
+	}
+
+	return goFileOutputStem(entry.filePath)
+}
+
 // CapturedVarInfo tracks information about captured variables
 type CapturedVarInfo struct {
 	origIdent *ast.Ident // Original identifier
@@ -153,6 +162,9 @@ type Visitor struct {
 	// each with the array type the go.arrays member is named after.
 	inlineArrayLiterals map[*ast.CompositeLit]*types.Array
 
+	// inlineArrayStoredValues marks the values of a defined array type that an inline array takes (inlineArrayNamed.go).
+	inlineArrayStoredValues map[ast.Expr]bool
+
 	// inlineArrayFieldAddressOf is the inline array whose field address convUnaryExpr is asked for, without the
 	// pointer to its elements it adds elsewhere (inlineArrayFieldAddress).
 	inlineArrayFieldAddressOf ast.Expr
@@ -215,6 +227,10 @@ type Visitor struct {
 	// recordingConstraint is set while convertToInterfaceType records a type argument against its constraint
 	// (recordConstraintImplementation), where no value is converted.
 	recordingConstraint bool
+
+	// convertingToConstraint is set while convertToInterfaceType is asked for the constraint of a type parameter: the value
+	// passes unchanged, and only a record under which the type itself implements the interface serves it.
+	convertingToConstraint bool
 
 	// qualifiedProxies is set while a name that has to hold outside the file is rendered: a constraint proxy in it is
 	// qualified by its package class rather than by the file's own using directive (qualifiedConstraintProxyArg).

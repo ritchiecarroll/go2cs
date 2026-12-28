@@ -426,10 +426,10 @@ func main() {
 // against `Key() string`), an interface instantiated with the type's argument (Fixed[int] as Conv[int, int],
 // Fixed[string] as Conv[string, int]), a method promoted from an embedded STRUCT by value, by pointer, through an
 // embedded pointer and at depth 2, a shape-witness carrier by value (Funcs[*pod] and Funcs[*svc] as Agg, whose Count
-// calls T's ID; its C# definition carries a witness parameter the instantiation's Go arguments do not name), and an
+// calls T's ID; its C# definition carries a witness parameter the instantiation's Go arguments do not name). An
 // interface whose type parameter no method names (Same[int, int] as Tagged[int] beside Same[string, bool] as
-// Tagged[bool]: interfaceHasPhantomTypeParam), where the open adapter's record was dropped as a conflict and both casts
-// named a class nothing declared (CS0246).
+// Tagged[bool]) is the one here that takes an open adapter: it is generic over that parameter as well
+// (parameterizedInterfaceAdapter.go).
 func TestForeignClosedInstantiationsKeptOnTheClosedRoute(t *testing.T) {
 	isolateConverterPathGlobals(t)
 
@@ -573,11 +573,10 @@ func main() {
 		"[assembly: GoImplement<" + libPkg + "Mid<@string>, " + libPkg + "Named>]",
 		"[assembly: GoImplement<" + libPkg + "Funcs<ж<pod>, " + libPkg + "AgentΔshapeDyn<ж<pod>>>, " + libPkg + "Agg>]",
 		"[assembly: GoImplement<" + libPkg + "Funcs<ж<svc>, " + libPkg + "AgentΔshapeDyn<ж<svc>>>, " + libPkg + "Agg>(Ordinal = 2)]",
-		"[assembly: GoImplement<" + libPkg + "Same<nint, nint>, " + libPkg + "Tagged<nint>>(Ordinal = 2)]",
-		"[assembly: GoImplement<" + libPkg + "Same<@string, bool>, " + libPkg + "Tagged<bool>>]",
+		"[assembly: GoImplement(typeof(" + libPkg + "Same<,>), typeof(" + libPkg + "Tagged<>), InterfaceTypeArguments = new[] { typeof(go.golib.GoTypeParameter2) })]",
 	} {
 		if !strings.Contains(info, want) {
-			t.Errorf("package_info.cs is missing the closed record\n  %s\n%s", want, info)
+			t.Errorf("package_info.cs is missing the record\n  %s\n%s", want, info)
 		}
 	}
 
@@ -602,11 +601,11 @@ func main() {
 		"new lib_MidᴠNamed(new lib.Mid<@string>(",
 		"new lib_FuncsᴠAgg(new lib.Funcs<ж<pod>, lib.AgentΔshapeDyn<ж<pod>>>(",
 		"new lib_FuncsᴠAggᴛ2(new lib.Funcs<ж<svc>, lib.AgentΔshapeDyn<ж<svc>>>(",
-		"new lib_SameᴠTaggedᴛ2(new lib.Same<nint, nint>(",
-		"new lib_SameᴠTagged(new lib.Same<@string, bool>(",
+		"new lib_SameᴠTagged<nint, nint, nint>(new lib.Same<nint, nint>(",
+		"new lib_SameᴠTagged<@string, bool, bool>(new lib.Same<@string, bool>(",
 	} {
 		if !strings.Contains(mainCS, want) {
-			t.Errorf("main.cs is missing the closed cast\n  %s\n%s", want, mainCS)
+			t.Errorf("main.cs is missing the cast\n  %s\n%s", want, mainCS)
 		}
 	}
 }

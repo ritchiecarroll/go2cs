@@ -106,6 +106,6 @@ public static partial class alias_package
 // the body's frame as the Go method.
 // <MethodForwarders>
 partial class aliasᴛpair {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string names<T>(this pair<T> p) where T : ΔSystem => alias_package.names⁔<T>(p);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static @string names<T>(this pair<T> p) where T : ΔSystem => alias_package.names⁔<T>(p);
 }
 // </MethodForwarders>

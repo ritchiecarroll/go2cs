@@ -119,6 +119,8 @@ public class NoUncountedBackingAllocationsTests
         ("GoFuncViews.cs|ParameterExpression[] arguments = new ParameterExpression[parameters.Length];", "expression-tree compilation of a func read as a func of another type (compiled once per pair of types, FuncViewBox)"),
         ("GoReflect.MethodSets.cs|Expression[] call = new Expression[ps.Length];", "expression-tree compilation of a method-set thunk (compiled once per method)"),
         ("GoReflect.MethodSets.cs|ParameterExpression[] args = new ParameterExpression[ps.Length];", "expression-tree compilation of a method-set thunk (compiled once per method)"),
+        ("GoReflect.ChanDirections.cs|GoChanDir[] directions = new GoChanDir[positions.Length];", "reflection metadata: the channel directions of a func type's parameters or results, taken off its managed type once per type (s_splitFuncs keeps them)"),
+        ("GoReflect.ChanDirections.cs|GoChanDir[] merged = new GoChanDir[Math.Max(stated.Length, given.Length)];", "reflection metadata: the directions of a type descriptor whose managed type states some and whose maker gives others, joined where the descriptor is made, which the descriptor table does once per type"),
         ("GoReflect.TypeLayout.cs|Type[] flattened = new Type[count];", "type-layout metadata: field offsets, array dims and signature types, computed per type"),
         ("GoReflect.TypeLayout.cs|Type[] typeArguments = new Type[fixedCount + (hasResult ? 2 : 1)];", "type-layout metadata: field offsets, array dims and signature types, computed per type"),
         ("GoReflect.TypeLayout.cs|byte[] mask = new byte[size / (nuint)GoWordSize];", "type-layout metadata: the pointer mask of a Go type, computed once per type"),

@@ -105,7 +105,7 @@ public static @string Nested() {
     var (more, _) = io.ReadAll(held.Val);
     var evalᴛ1 = new Same((nint)1, (@string)"x").Swapped();
     var evalᴛ2 = ᐸꟷ(queue);
-    return fmt.Sprint(slice<Value>([(nint)1, twoˢ]), new ByName{["a"] = 1.5D}, evalᴛ1, (@string)text, evalᴛ2, len(mixed.Key), len(mixed.Val), held.Key, (@string)more);
+    return fmt.Sprint(global::go.golib.DeclaredType.Of(slice<Value>([(nint)1, twoˢ]), typeof(slice<Valueᴅ>)), global::go.golib.DeclaredType.Of(new ByName{["a"] = 1.5D}, typeof(map<Symbol, Valueᴅ>)), evalᴛ1, (@string)text, evalᴛ2, len(mixed.Key), len(mixed.Val), held.Key, (@string)more);
 }
 
 } // end lib_package

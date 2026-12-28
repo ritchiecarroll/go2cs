@@ -570,7 +570,7 @@ func main() {
 		"lib.Cleared<time.Duration, lib.fmtꓸStringerΔshapeDyn<time.Duration>>(time.Second)",
 		"lib.Capped<time.Duration, lib.fmtꓸStringerΔshapeDyn<time.Duration>>(time.Second)",
 		"lib.Unset<time.Duration, lib.fmtꓸStringerΔshapeDyn<time.Duration>>(time.Second)",
-		"lib.Hides<name, nameᴠlibꓸfmtꓸStringerΔshape>(",
+		"lib.Hides<name, lib.fmtꓸStringerΔshapeDyn<name>>(",
 		"lib.Gives<time.Duration, lib.fmtꓸStringerΔshapeDyn<time.Duration>>(",
 		"lib.Has<time.Duration, lib.KeyedΔshapeDyn<time.Duration>>(slice<time.Duration>([1]), time.Second)", "lib.At<time.Duration, lib.KeyedΔshapeDyn<time.Duration>>(slice<time.Duration>([1]), time.Second)",
 		"lib.Expr<time.Duration, lib.KeyedΔshapeDyn<time.Duration>>(time.Second)", "lib.Is<time.Duration, lib.KeyedΔshapeDyn<time.Duration>>(time.Second, (nint)1)", "lib.Blank<time.Duration, lib.KeyedΔshapeDyn<time.Duration>>(time.Second)",

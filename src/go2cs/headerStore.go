@@ -293,6 +293,13 @@ func isViewedFunc(t types.Type) bool {
 	return isFunc && isViewedType(t)
 }
 
+// isViewedInterfaceWords reports whether t is the [2]unsafe.Pointer this package views an interface as (golib's
+// InterfaceWordsBox). A whole store of one is the array's own Assign, which tells the box, and not headerStore's.
+func isViewedInterfaceWords(t types.Type) bool {
+	array, isArray := types.Unalias(t).(*types.Array)
+	return isArray && array.Len() == 2 && isBasicKind(array.Elem(), types.UnsafePointer) && isViewedType(t)
+}
+
 // mayBeViewedTypeParam reports whether t is a type parameter that a view can be handed to generic code as: `func set[T any](p
 // *T, v T) { *p = v }` stores through a **int32 over a *Enum, or through a header's pointer. One whose type set holds numbers,
 // strings and bools alone cannot be: no view has such a pointee.
@@ -1339,6 +1346,19 @@ func (v *Visitor) reportLostHeaderStores(file *ast.File) {
 	})
 }
 
+// headerPropertyTarget renders a store target that is stored by the generated property (see markHeaderFieldStores).
+func (v *Visitor) headerPropertyTarget(target ast.Expr) (string, bool) {
+	v.markHeaderFieldStores(target)
+
+	if selector, isSelector := ast.Unparen(target).(*ast.SelectorExpr); isSelector {
+		if store, isMarked := v.headerFieldStores[selector]; isMarked {
+			return v.headerFieldStoreTarget(selector, store), true
+		}
+	}
+
+	return "", false
+}
+
 // headerFieldStoreTarget renders a marked store target as the generated property, `h.Len`, and records its struct type.
 func (v *Visitor) headerFieldStoreTarget(selectorExpr *ast.SelectorExpr, store *headerFieldStore) string {
 	// Rendering the pointer may lift an unnamed header struct to the C# type the record then names.
@@ -1402,7 +1422,7 @@ func headerStoredThroughParam(body *ast.BlockStmt, obj types.Object, info *types
 		pointer, isPointer = typeParamCorePointer(typeParam)
 	}
 
-	if !isPointer || !isCommittedPointee(pointer.Elem()) {
+	if !isPointer || !isCommittedPointee(pointer.Elem()) && !isViewedInterfaceWords(pointer.Elem()) {
 		return false
 	}
 

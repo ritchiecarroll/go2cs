@@ -6,28 +6,16 @@ namespace go.math;
 
 partial class big_package {
 
-internal static Word /*c*/ addVV(slice<Word> z, slice<Word> x, slice<Word> y) {
-    return addVV_g(z, x, y);
-}
+// go2cs generated this placeholder — func addVV is hand-converted with managed semantics in the package's *_impl.cs ([module: GoManualConversion])
 
-internal static Word /*c*/ subVV(slice<Word> z, slice<Word> x, slice<Word> y) {
-    return subVV_g(z, x, y);
-}
+// go2cs generated this placeholder — func subVV is hand-converted with managed semantics in the package's *_impl.cs ([module: GoManualConversion])
 
-internal static Word /*c*/ lshVU(slice<Word> z, slice<Word> x, nuint s) {
-    return lshVU_g(z, x, s);
-}
+// go2cs generated this placeholder — func lshVU is hand-converted with managed semantics in the package's *_impl.cs ([module: GoManualConversion])
 
-internal static Word /*c*/ rshVU(slice<Word> z, slice<Word> x, nuint s) {
-    return rshVU_g(z, x, s);
-}
+// go2cs generated this placeholder — func rshVU is hand-converted with managed semantics in the package's *_impl.cs ([module: GoManualConversion])
 
-internal static Word /*c*/ mulAddVWW(slice<Word> z, slice<Word> x, Word y, Word r) {
-    return mulAddVWW_g(z, x, y, r);
-}
+// go2cs generated this placeholder — func mulAddVWW is hand-converted with managed semantics in the package's *_impl.cs ([module: GoManualConversion])
 
-internal static Word /*c*/ addMulVVWW(slice<Word> z, slice<Word> x, slice<Word> y, Word m, Word a) {
-    return addMulVVWW_g(z, x, y, m, a);
-}
+// go2cs generated this placeholder — func addMulVVWW is hand-converted with managed semantics in the package's *_impl.cs ([module: GoManualConversion])
 
 } // end big_package

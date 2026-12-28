@@ -114,6 +114,6 @@ public static partial class lib_package
 // the body's frame as the Go method.
 // <MethodForwarders>
 partial class libᴛBox {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Get<T, TΔDoubler>(this Box<T, TΔDoubler> b) where TΔDoubler : struct, DoublerΔshape<T, T> => lib_package.Get⁔<T, TΔDoubler>(b);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static nint Get<T, TΔDoubler>(this Box<T, TΔDoubler> b) where TΔDoubler : struct, DoublerΔshape<T, T> => lib_package.Get⁔<T, TΔDoubler>(b);
 }
 // </MethodForwarders>

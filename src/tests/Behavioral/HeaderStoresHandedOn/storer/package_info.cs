@@ -57,7 +57,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("storer.go", "storer.cs", "AAwWoKKgsqCQsoCyoICikqCgwpKggLKggJA=", "19-19:1")]
+[assembly: GoPositionMap("storer.go", "storer.cs", "AAwWoKKgsqCQsoCyoICikqCgwpKAgLKggJA=", "19-19:1")]
 // </GoSourcePositionMaps>
 
 namespace go.HeaderStoresHandedOn;

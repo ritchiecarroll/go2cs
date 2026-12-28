@@ -126,10 +126,10 @@ public static partial class lib_package
 // the body's frame as the Go method.
 // <MethodForwarders>
 partial class libᴛHandlerFunc {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Serve(this HandlerFunc h, nint v) => lib_package.Serve⁔(h, v);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static nint Serve(this HandlerFunc h, nint v) => lib_package.Serve⁔(h, v);
 }
 partial class libᴛSet {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Add<S, SΔStringer>(this ref Set<S, SΔStringer> t, S s) where SΔStringer : struct, fmtꓸStringerΔshape<S> => lib_package.Add⁔<S, SΔStringer>(ref t, s);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static void Add<S, SΔStringer>(this ref Set<S, SΔStringer> t, S s) where SΔStringer : struct, fmtꓸStringerΔshape<S> => lib_package.Add⁔<S, SΔStringer>(ref t, s);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Len<S, SΔStringer>(this ref Set<S, SΔStringer> t) where SΔStringer : struct, fmtꓸStringerΔshape<S> => lib_package.Len⁔<S, SΔStringer>(ref t);
 }
 // </MethodForwarders>

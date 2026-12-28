@@ -81,7 +81,9 @@ func (v *Visitor) collectInlineArrayValueReads() map[ast.Expr]*types.Array {
 	ast.Inspect(v.astFile, func(node ast.Node) bool {
 		switch node := node.(type) {
 		case *ast.SelectorExpr:
-			keep(node.X)
+			if !v.inlineArrayValueReceiver(node) {
+				keep(node.X)
+			}
 		case *ast.IndexExpr:
 			// An array has elements; a map's or a type argument's index is the other operand, and stays a value.
 			keep(node.X)
@@ -92,7 +94,10 @@ func (v *Visitor) collectInlineArrayValueReads() map[ast.Expr]*types.Array {
 				keep(node.X)
 			}
 		case *ast.RangeStmt:
-			keep(node.X)
+			// The elements of an array of arrays are arrays that the loop's variable holds as values.
+			if array, isArray := inlineArrayTypeOf(v.info.TypeOf(node.X)); !isArray || inlineArrayIsPlain(array) || getIdentifier(node.Value) == nil {
+				keep(node.X)
+			}
 
 			for _, target := range []ast.Expr{node.Key, node.Value} {
 				if target != nil {
@@ -124,7 +129,8 @@ func (v *Visitor) collectInlineArrayValueReads() map[ast.Expr]*types.Array {
 				}
 			}
 		case *ast.BinaryExpr:
-			if comparesAsMember(node.X) && comparesAsMember(node.Y) {
+			// A [4]byte and an addr have one member type and two Go types, whose values C# compares.
+			if comparesAsMember(node.X) && comparesAsMember(node.Y) && inlineArrayIsDefined(v.info.TypeOf(node.X)) == inlineArrayIsDefined(v.info.TypeOf(node.Y)) {
 				keep(node.X)
 				keep(node.Y)
 			}

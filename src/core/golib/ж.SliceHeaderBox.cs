@@ -489,9 +489,9 @@ internal static class SliceHeaderViews
     // H -> the header box's mint over a slice box and its slice<X> type, answering a ж<H>.
     private static readonly ConcurrentDictionary<Type, Func<IGoReflectBox, Type, bool, object>> s_mints = new();
 
-    // H -> the interface header box's mint over an interface variable's box and its type, answering a ж<H>, or null where
-    // that interface type does not read as H.
-    private static readonly ConcurrentDictionary<Type, Func<IGoReflectBox, Type, object?>> s_interfaceMints = new();
+    // H -> its shape, and the interface header box's mint over an interface variable's box and its type, answering a ж<H>. The
+    // shape says which interface types read as H.
+    private static readonly ConcurrentDictionary<Type, (InterfaceHeaderShape Shape, Func<IGoReflectBox, Type, object> Mint)> s_interfaceMints = new();
 
     /// <summary>
     /// Registers the header view for <typeparamref name="H"/>, a slice header's shape or an interface header's. Idempotent;
@@ -499,8 +499,8 @@ internal static class SliceHeaderViews
     /// </summary>
     internal static void Register<H>()
     {
-        if (InterfaceHeaderBox<H>.Applies)
-            s_interfaceMints.TryAdd(typeof(H), static (box, face) => InterfaceHeaderBox<H>.AppliesTo(face) ? InterfaceHeaderBox<H>.Mint(box, face) : null);
+        if (HeaderShape<H>.Of is { } shape)
+            s_interfaceMints.TryAdd(typeof(H), (shape, static (box, face) => InterfaceHeaderBox<H>.Mint(box, face)));
 
         if (SliceHeaderBox<H>.Applies)
             s_mints.TryAdd(typeof(H), static (box, sliceType, readOnly) => SliceHeaderBox<H>.MintOver(box, sliceType, readOnly));
@@ -534,9 +534,10 @@ internal static class SliceHeaderViews
 
         if (sliceType == typeof(object) || sliceType.IsInterface)
         {
-            return s_interfaceMints.TryGetValue(target, out Func<IGoReflectBox, Type, object?>? face) ||
-                   GoDeferredRegistrations.SliceHeaderViews.RunFor(target) && s_interfaceMints.TryGetValue(target, out face)
-                ? face(box, sliceType)
+            return (s_interfaceMints.TryGetValue(target, out (InterfaceHeaderShape Shape, Func<IGoReflectBox, Type, object> Mint) face) ||
+                    GoDeferredRegistrations.SliceHeaderViews.RunFor(target) && s_interfaceMints.TryGetValue(target, out face)) &&
+                   face.Shape.AppliesTo(sliceType)
+                ? face.Mint(box, sliceType)
                 : null;
         }
 
@@ -565,10 +566,10 @@ internal static class SliceHeaderViews
         if (source is IHeaderView { Variable: ж<TFace> variable })
             return variable;
 
-        return (s_interfaceMints.TryGetValue(header, out Func<IGoReflectBox, Type, object?>? headerOf) ||
-                GoDeferredRegistrations.SliceHeaderViews.RunFor(header) && s_interfaceMints.TryGetValue(header, out headerOf)) &&
-               headerOf(new StandardBox<TFace>(default(TFace)!), typeof(TFace)) is not null
-            ? new InterfaceValueBox<TFace>(box, headerOf)
+        return (s_interfaceMints.TryGetValue(header, out (InterfaceHeaderShape Shape, Func<IGoReflectBox, Type, object> Mint) built) ||
+                GoDeferredRegistrations.SliceHeaderViews.RunFor(header) && s_interfaceMints.TryGetValue(header, out built)) &&
+               built.Shape.AppliesTo(typeof(TFace))
+            ? new InterfaceValueBox<TFace>(box, built.Shape)
             : null;
     }
 

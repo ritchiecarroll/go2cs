@@ -205,7 +205,7 @@ func isLoadObjectCacheType(typeExpr ast.Expr) bool {
 // emptied per load rather than per root (resetStructTwinFields), so neither guard above holds it:
 // TestEveryLoadObjectCacheIsEmptied counts the Clear inside resetStructTwinFields even when nothing calls it, and
 // TestLoadScopedCachesEmptyAtEachRoot reads resetLoadScopedCaches. Each function that loads the packages a conversion
-// reads must call resetStructTwinFields after its last load, by packages.Load or by loadWithPortableFiles.
+// reads must call resetStructTwinFields after its last packages.Load.
 func TestStructTwinFieldsResetFollowsEachLoad(t *testing.T) {
 	loaders := map[string]string{"processConversion": "conversionDriver.go", "processTestConversion": "testConversion.go"}
 
@@ -242,7 +242,7 @@ func TestStructTwinFieldsResetFollowsEachLoad(t *testing.T) {
 				}
 			case *ast.Ident:
 				switch callee.Name {
-				case "loadWithPortableFiles": // packages.Load, once or twice
+				case "loadPackages", "loadPackagesOf": // packages.Load with the run's portable packages in it
 					lastLoad = max(lastLoad, call.Pos())
 				case "resetStructTwinFields":
 					lastReset = max(lastReset, call.Pos())
@@ -253,7 +253,7 @@ func TestStructTwinFieldsResetFollowsEachLoad(t *testing.T) {
 		})
 
 		if lastLoad == token.NoPos {
-			t.Errorf("%s: %s calls no packages.Load; move this check to the function that loads", source, function)
+			t.Errorf("%s: %s calls no packages.Load or loadPackages; move this check to the function that loads", source, function)
 		} else if lastReset < lastLoad {
 			t.Errorf("%s: %s does not call resetStructTwinFields after its last packages.Load, so structTwinFieldsCache "+
 				"keeps an earlier load's packages", source, function)

@@ -1647,6 +1647,14 @@ func bodyTakesReceiverFieldAddress(body *ast.BlockStmt, recvName string, recvObj
 				return false
 			}
 
+			// One selected on an array held inline takes the array's (inlineArrayPointerReceiver).
+			if inlineArrayMethodAddress(selectorExpr, info) {
+				if root, _, ok := inlineSliceStorageRoot(selectorExpr.X, info); ok && root.Name == recvName && (recvObj == nil || info.ObjectOf(root) == recvObj) {
+					found = true
+					return false
+				}
+			}
+
 			return true
 		}
 

@@ -40,17 +40,17 @@ partial struct Pair<A, B> {
 public static nint Get(this One _) { return 1; }
 public static B Get<A, B>(this Pair<A, B> p) { return p.b.ΔCopy(); }
 
-internal static Option<T> inst<T>() { return ((any)(new Some<nint>(3)))._<Option<T>>(); }
-internal static Option<T> instPtr<T>() { return ((any)((Ꮡ(new Ptr<@string>("s"))).OrTypedNil()))._<Option<T>>(); }
-internal static Option<T> instOwn<T>(T v) { return new Some<T>(v.ΔCopy()); }
-internal static Option<T> instBoth<T>(T v) { return ((any)(new Some<slice<T>>([v.ΔCopy()])))._<Option<T>>(); }
+internal static Option<T> inst<T>() { return new SomeᴠOption<nint, T>(new Some<nint>(3)); }
+internal static Option<T> instPtr<T>() { return new PtrжOption<@string, T>(Ꮡ(new Ptr<@string>("s"))); }
+internal static Option<T> instOwn<T>(T v) { return new SomeᴠOption<T, T>(new Some<T>(v.ΔCopy())); }
+internal static Option<T> instBoth<T>(T v) { return new SomeᴠOption<slice<T>, T>(new Some<slice<T>>([v.ΔCopy()])); }
 internal static Option<T> none<T>() { return new NoneᴠOption<T>(new None()); }
-internal static Getter<K, nint> one<K>() { return ((any)(new One()))._<Getter<K, nint>>(); }
-internal static Getter<K, @string> pair<K>(K k) { return ((any)(new Pair<nint, @string>(1, "p")))._<Getter<K, @string>>(); }
-internal static Getter<K, K> pairK<K>(K k) { return ((any)(new Pair<nint, K>(1, k.ΔCopy())))._<Getter<K, K>>(); }
-internal static Option<T> foreign<T>() { return ((any)(new lib.Some<bool>()))._<Option<T>>(); }
-internal static lib.Option<T> foreignIf<T>() { return ((any)(new Some<nint>(4)))._<lib.Option<T>>(); }
-internal static lib.Option<T> foreignBoth<T>() { return ((any)(new lib.Some<nint>(V: 4)))._<lib.Option<T>>(); }
+internal static Getter<K, nint> one<K>() { return new OneᴠGetter<K>(new One()); }
+internal static Getter<K, @string> pair<K>(K k) { return new PairᴠGetter<nint, @string, K>(new Pair<nint, @string>(1, "p")); }
+internal static Getter<K, K> pairK<K>(K k) { return new PairᴠGetter<nint, K, K>(new Pair<nint, K>(1, k.ΔCopy())); }
+internal static Option<T> foreign<T>() { return new lib_SomeᴠOption<bool, T>(new lib.Some<bool>()); }
+internal static lib.Option<T> foreignIf<T>() { return new Someᴠlib_Option<nint, T>(new Some<nint>(4)); }
+internal static lib.Option<T> foreignBoth<T>() { return new lib_Someᴠlib_Option<nint, T>(new lib.Some<nint>(V: 4)); }
 
 partial struct S {
     internal nint n;
@@ -81,16 +81,16 @@ internal static T Get<T>(this box<T> b) { return b.v.ΔCopy(); }
 
 internal static Option<T> nilPtr<T>() {
     ж<Ptr<@string>> p = default;
-    return ((any)((p).OrTypedNil()))._<Option<T>>();
+    return new PtrжOption<@string, T>(p);
 }
 
-internal static Option<T> ptrVar<T>(ж<Ptr<nint>> p) { return ((any)((p).OrTypedNil()))._<Option<T>>(); }
-internal static Option<T> fnFixed<T>() { return ((any)(new Fn<nint>([GoFunc("fnFixed[...].func1")] () => 1)))._<Option<T>>(); }
+internal static Option<T> ptrVar<T>(ж<Ptr<nint>> p) { return new PtrжOption<nint, T>(p); }
+internal static Option<T> fnFixed<T>() { return new FnᴠOption<nint, T>(new Fn<nint>([GoFunc("fnFixed[...].func1")] () => 1)); }
 internal static Option<T> fnPlain<T>() { return new FnIᴠOption<T>(new FnI([GoFunc("fnPlain[...].func1")] () => "x")); }
-internal static Getter<K, nint> mapGet<K>() { return ((any)(new M(new map<@string, nint>{["a"] = 6})))._<Getter<K, nint>>(); }
+internal static Getter<K, nint> mapGet<K>() { return new MᴠGetter<K>(new M(new map<@string, nint>{["a"] = 6})); }
 internal static Setter<slice<T>> boxSet<T>(ж<box<slice<T>>> b) { return new boxжSetter<slice<T>>(b); }
-internal static Getter<K, slice<T>> boxGet<K, T>(T v) { return ((any)(new box<slice<T>>([v.ΔCopy()])))._<Getter<K, slice<T>>>(); }
-internal static Getter<K, @string> boxGetK<K>() { return ((any)(new box<@string>("b")))._<Getter<K, @string>>(); }
+internal static Getter<K, slice<T>> boxGet<K, T>(T v) { return new boxᴠGetter<slice<T>, K>(new box<slice<T>>([v.ΔCopy()])); }
+internal static Getter<K, @string> boxGetK<K>() { return new boxᴠGetter<@string, K>(new box<@string>("b")); }
 internal partial struct assign_s<T> /*dyn*/ {
     internal Option<T> o;
 }
@@ -98,20 +98,20 @@ internal partial struct assign_s<T> /*dyn*/ {
 internal static Option<T> /*o*/ assign<T>() {
     Option<T> o = default;
 
-    o = ((any)(new Some<nint>(7)))._<Option<T>>();
+    o = new SomeᴠOption<nint, T>(new Some<nint>(7));
     slice<Option<T>> list = default;
-    list = append(list, (Option<T>)(((any)(new Some<bool>(true)))._<Option<T>>()), (Option<T>)(((any)((Ꮡ(new Ptr<nint>(8))).OrTypedNil()))._<Option<T>>()), (Option<T>)(new NoneᴠOption<T>(new None())), o);
-    var m = new map<@string, Option<T>>{["a"] = ((any)(new Some<@string>("m")))._<Option<T>>()};
-    var s = new assign_s<T>(((any)(new Some<uint8>(9)))._<Option<T>>());
+    list = append(list, (Option<T>)(new SomeᴠOption<bool, T>(new Some<bool>(true))), (Option<T>)(new PtrжOption<nint, T>(Ꮡ(new Ptr<nint>(8)))), (Option<T>)(new NoneᴠOption<T>(new None())), o);
+    var m = new map<@string, Option<T>>{["a"] = new SomeᴠOption<@string, T>(new Some<@string>("m"))};
+    var s = new assign_s<T>(new SomeᴠOption<uint8, T>(new Some<uint8>(9)));
     foreach (var (_, each) in range(list)) {
         fmt.Print(each.Name(), ", ");
     }
-    fmt.Print(m["a"].Name(), ", ", s.o.Name(), ", ", take<T>(((any)(new Some<int8>(1)))._<Option<T>>()), "; ");
+    fmt.Print(m["a"].Name(), ", ", s.o.Name(), ", ", take<T>(new SomeᴠOption<int8, T>(new Some<int8>(1))), "; ");
     return o;
 }
 internal static partial @string take<T>(Option<T> o) { return o.Name(); }
 internal static @string deferred<T>() {
-    [GoFunc("deferred[...].func1")] Option<T> f() => ((any)(new Some<nint>(5)))._<Option<T>>();
+    [GoFunc("deferred[...].func1")] Option<T> f() => new SomeᴠOption<nint, T>(new Some<nint>(5));
     return f().Name();
 }
 
@@ -119,10 +119,10 @@ partial struct holder<T> {
     internal Option<T> o;
 }
 
-internal static void set<T>(this ref holder<T> h) { h.o = ((any)(new Some<nint>(11)))._<Option<T>>(); }
-internal static Option<T> get<T>(this holder<T> h) { return ((any)(new Some<@string>("held")))._<Option<T>>(); }
+internal static void set<T>(this ref holder<T> h) { h.o = new SomeᴠOption<nint, T>(new Some<nint>(11)); }
+internal static Option<T> get<T>(this holder<T> h) { return new SomeᴠOption<@string, T>(new Some<@string>("held")); }
 
-internal static (Getter<@string, A>, Option<B>) two<A, B>(A a, B b) { return (((any)(new Pair<nint, A>(1, a.ΔCopy())))._<Getter<@string, A>>(), ((any)(new Some<A>(a.ΔCopy())))._<Option<B>>()); }
+internal static (Getter<@string, A>, Option<B>) two<A, B>(A a, B b) { return (new PairᴠGetter<nint, A, @string>(new Pair<nint, A>(1, a.ΔCopy())), new SomeᴠOption<A, B>(new Some<A>(a.ΔCopy()))); }
 
 internal static void main() {
     fmt.Println(inst<@string>().Name(), instPtr<nint>().Name(), instOwn<@string>((@string)"x").Name(), instBoth<nint>(5).Name(), none<bool>().Name());

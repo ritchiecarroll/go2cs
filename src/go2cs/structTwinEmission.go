@@ -120,7 +120,11 @@ func twinLogicalTypeOf(fieldType types.Type, csTypeName, door string) string {
 func topLevelCommas(arguments string) int {
 	depth, commas := 0, 0
 
-	for _, r := range arguments {
+	for i, r := range arguments {
+		if opensChannelArrow(arguments, i) {
+			continue
+		}
+
 		switch r {
 		case '<', '(', '[':
 			depth++

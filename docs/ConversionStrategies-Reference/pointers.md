@@ -336,6 +336,17 @@ p224Sub(ref nonnil(ref e).x, ref nonnil(ref t1).x, ref nonnil(ref t2).x);
 
 **`defer f(&x)` / `go f(&x)` are boxed sites, categorically.** The defer/go machinery stores eagerly-evaluated argument values in a frame, and a managed `ref` cannot be stored there (the compiling alternative — a copy-box — silently loses writes) <!-- the review panel's 0-vs-7 refutation -->. The eager arguments keep the boxed emission, the statement always takes the temp-param lambda form (a `ref`-parameter method group cannot convert to `Action<…>`), and the thunk derives each ref at invoke time: `defer(ᴛ1 => setErr(ref ᴛ1.DerefOrNull()), Ꮡerr, ref ᒐ);` — preserving Go's defer-time argument evaluation. An address flowing to a lowered position under defer/go keeps its box (the locals carve-out), and an address-carrying use of a candidate's OWN parameter inside a defer/go argument frame vetoes that parameter. <!-- the X2-defer-arg mirror -->
 
+**A hand-owned function can take part.** A pointer that goes to `unsafe.Slice` keeps its box by the rule above. Where that costs much, a hand-written file declares the function with `ref` parameters and its name goes into the converter's list `refLoweringHandOwnRefs`; the calls then pass the place. The three row functions under every RSA operation are written so (`addMulVVW1024`, `1536` and `2048` in `crypto/internal/fips140/bigmod`):
+
+<!-- source: src/core/crypto/internal/fips140/bigmod/nat.cs:941-943 -->
+```csharp
+            nuint c1 = addMulVVW1024(ref T[i], ref aLimbs[0], d);
+            nuint Y = T[i] * m.m0inv;
+            nuint c2 = addMulVVW1024(ref T[i], ref mLimbs[0], Y);
+```
+
+The body must neither keep the place nor hand it on as a pointer. (Guarded by `TestHandOwnRefsAreDeclaredByRef` and `TestHandOwnRefsLowerWhateverTheBodyDoes`.)
+
 **Determinism across emissions:** classification reads only the production package's own files — never `_test.go` — so the `-stdlib` and `-tests` emissions of production sources agree by construction (a white-box `export_test.go` func-value alias cannot un-lower what `-stdlib` lowered; unit-guarded).
 
 Effect on `crypto/internal/fips140/nistec/fiat`: it transpiles with **no** `.of(` field-ref argument feeds, and the only `heap(` sites left are the fixed-size byte buffers of `Bytes`/`SetBytes`. <!-- At landing (Go 1.23 path crypto/internal/nistec/fiat): zero heap( and zero .of( sites, down from 158 address-taken locals and 56 field-ref argument feeds, per the design's §3.6 projection. At 1b101a3de: 0 .of( sites and 8 heap( sites (p224/p256/p384/p521.cs, two each). --> (Guarded by the `RefLoweredParams` behavioral test — write-through, forwarding chains, the mixed kept/reverted local, the defer/go carve-out in all three observable directions, the func-value exclusion — and `RefLoweredNilTiming` — the eager-panic differential in three nil spellings plus the deferred-fault half, all output-compared against `go run`. The classifier and its fixed point are unit-guarded in `refLoweringAnalysis_test.go`; the corpus-wide census instrument is `-ref-census`.)
@@ -2625,6 +2636,12 @@ Over a variable of type `any`, `typ` is the number of the type word above, so on
 the other shapes, and a number that names no type is refused by name. Over an interface type with methods Go's first word
 is an itab's address, and this shape is not served there. The behavioral `RuntimeLinknamePull` reads and stores it.
 
+**The two words as an array.** `w := (*[2]unsafe.Pointer)(unsafe.Pointer(&i))` is golib's `InterfaceWordsBox`. A whole store of
+the array is `w.Assign(v)`, and a generic one `assign(p, v)`: both end in `array`'s `Assign`, which tells the box, and the box commits
+the two words as a header struct's are committed (`InterfaceHeaderShape.Commit`). A parameter of that type which is stored through, or is given to a
+function that stores through it, stays a box (`isViewedInterfaceWords`), since a `ref` alias would store into the copy. A store of one
+word, `w[1] = d`, is not committed, and the next access of the box refuses it by name.
+
 **An interface reached through a pointer value.** `(*iface)(ptr)` over a field's address, or a cast to a defined pointer type,
 `efacePtr(unsafe.Pointer(&v))`, is not `Reinterpret` but a number or pointer conversion. golib compiles the header view for
 the header types a compilation registers, as it does for slice headers: go2cs-gen registers each struct shaped as an
@@ -3659,10 +3676,31 @@ internal static any local<T>() {
 }
 ```
 
+A pointer type over an unnamed struct gives the struct a C# name and the parameters it uses, and a value written out in the
+same package names it. Go's `type entry[K comparable, V any] *struct{ Key K; Val V }`, and a use:
+
+<!-- source: src/tests/Behavioral/GenericNamedPointers/unnamed.cs:7-12 -->
+```csharp
+    partial struct Δtype<K, V> /*dyn*/ {
+        public K Key;
+        public V Val;
+    }
+
+partial struct entry<K, V> /*ж<Δtype<K, V>>*/;
+```
+
+<!-- source: src/tests/Behavioral/GenericNamedPointers/unnamed.cs:109 -->
+```csharp
+    var q = new entry<nint, nint>(Ꮡ(new Δtype<nint, nint>(3, 4)));
+```
+
+Two such types whose structs differ only in the names of the parameters share one, as they do in Go
+(`collectGenericPointerStructs`, genericStructLift.go). [What does not convert or build](../KnownIssues.md#an-anonymous-struct-or-interface-over-a-type-parameter-is-refused)
+is a known issue.
+
 (Guarded by the `GenericNamedPointers` behavioral test, output-compared vs `go run`, with pointers of another package, and by
-`TestGenericNamedPointersDeclareTheirTypeParameters`.) <!-- 2026-12-27 (P1, #150): GO2CS2022 refused these until go2cs
-1.26.12.2; the code is retired. A pointer over an unnamed interface that names the parameter, `type iface[T any] *interface{
-Get() T }`, still stops as every such interface does. history of the non-generic form: P5-DEFINED-NAMEDPTR,
+`TestGenericNamedPointersDeclareTheirTypeParameters` and `TestGenericPointersOverAnUnnamedStruct`.) <!-- 2026-12-27 (P1,
+#150): GO2CS2022 refused these until go2cs 1.26.12.2; the code is retired. history of the non-generic form: P5-DEFINED-NAMEDPTR,
 2026-12-08 (COORD ruling 20261208T153623Z, option A, the class wrapper of the underlying pointer's shape). Before
 it the converter emitted `partial struct P2 /*P*/;`, a struct holding P's class, and the build read CS0019 (`??` on
 P2), CS1061 (field A on P2) and CS0030 (P2 to ж<pair>, and between P and P2). The nil-safe outbound operator was
@@ -4112,7 +4150,10 @@ collision-named field.
     read from lives. A whole store in a parallel assignment goes to a temporary and is stored after the statement,
     through the pointer read before it;
   - a parameter or receiver the function stores through is declared as a pointer-typed local, and a receiver as a
-    box receiver, because a `ref` alias to the struct writes the box's copy and commits nothing;
+    box receiver, because a `ref` alias to the struct writes the box's copy and commits nothing. A func literal captures that
+    parameter as it is; only one that is also assigned another pointer is boxed at entry, so the literal and the function share it;
+  - a field that a `select` receives into, `case h.Len = <-ch:`, gets the value from a temporary in the case's body, since a property
+    is no `out` argument;
   - the pointer is always the box. A defined pointer type (`type P *sliceHeader`) is a struct around it, so the store
     casts it, `((ж<sliceHeader>)p).Len = n`; a field promoted through an embedded pointer names that pointer,
     `w.sliceHeader.Len = n`; and `(*pp).Len`, `pp` a `**sliceHeader`, stores through `*pp`. An unnamed struct of the
@@ -6256,6 +6297,17 @@ too — `Ꮡs.Value.d.note(Ꮡs.OrTypedNil())` for `s.d.note(s)` inside a nested
 shape). Guarded by `PointerValueToInterfaceArg` (a minimal sync.Pool-shaped free list round-tripping
 a `*pp` via both a pointer receiver and a pointer param, each `.(*pp)`-asserted after the `any` hop —
 the 2nd pool Get panicked before the fix) and the `NestedLambdaReceiverField` receiver-in-closure case.
+
+## `unsafe.Pointer(v.Pointer())` and `unsafe.Pointer(v.UnsafeAddr())` keep the variable (unsafe's rule 5)
+
+Go allows both conversions of a `reflect.Value`'s address in one expression, and the pointer they give keeps the variable alive. The number alone keeps nothing, so converted as written, `(@unsafe.Pointer)v.Pointer()`, the variable could be collected between the two conversions: a later write through the pointer was lost with no report, and a read panicked. The pointer is asked of the `Value` instead (converter `reflectAddressPointer.go`):
+
+```csharp
+return v.PointerPointer();                      // unsafe.Pointer(v.Pointer())
+return v.Elem().Field(i).UnsafeAddrPointer();   // unsafe.Pointer(v.Elem().Field(i).UnsafeAddr())
+```
+
+Both are the hand-written `reflect`'s own (`core/reflect/value_impl.cs`). `PointerPointer` gives the pointer that `UnsafePointer` gives, which Go documents as the same as `Pointer`'s, and refuses a value that has none under `Pointer`'s name, as Go does. `UnsafeAddrPointer` is `UnsafeAddr`'s number carried with its box, so the numbers a program reads back are the same as before. A method promoted through an embedding struct, and a number stored in a variable and converted later, stay as written. (Guarded by the behavioral test `ReflectAddressKeepsStorage`.)
 
 ---
 

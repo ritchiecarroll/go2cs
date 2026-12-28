@@ -531,6 +531,10 @@
     <_GoLibOutputTargets>$(MSBuildThisFileDirectory)go.lib.output.targets</_GoLibOutputTargets>
   </PropertyGroup>
 
+  <!-- TRIMMING: GoTrimPackages=false keeps golib and the go.* assemblies whole in a trimmed or Native AOT publish (see
+       the file). The output root of a `go2cs -recurse` conversion in local-reference mode imports the same file. -->
+  <Import Project="$(MSBuildThisFileDirectory)go.lib.trim.targets" Condition="'$(GoLibTrimTargetsImported)' != 'true'" />
+
   <!--
     GO INTERNAL PACKAGES. Go lets only code at or below an internal or vendored package's root import it; .NET has no
     such rule, so those packages stay public and their assemblies carry [assembly: GoInternalRoot(root)]. The consumer

@@ -55,8 +55,8 @@ try {
             -Maintainers (New-NugetgoMaintainersSection -ModulePath 'github.com/acme/thing') -ExampleRun 'run on Linux on 2026-12-27, with the source in this repository'
     }
     $sections = @{
-        repository = @('Install', 'Example', 'What was tested', 'Versions', 'Differences and limits', 'Convert it yourself', 'What is here', 'License and thanks')
-        package    = @('Install', 'Example', 'What was tested', 'Differences and limits', 'Convert it yourself', 'License and thanks')
+        repository = @('Install', 'Example', 'If something does not work', 'What was tested', 'Versions', 'Differences and limits', 'Convert it yourself', 'What is here', 'License and thanks')
+        package    = @('Install', 'Example', 'If something does not work', 'What was tested', 'Differences and limits', 'Convert it yourself', 'License and thanks')
     }
     foreach ($kind in @('package', 'repository')) {
         Write-Host "the form of the $kind page"
@@ -79,6 +79,15 @@ try {
         Check 'an install line of another package' ((@(Test-NugetgoPageForm $page $kind 'nugetgo.other') -join ';').Contains("no install line 'dotnet add package nugetgo.other'")) 'accepted'
         Check 'an example without its output' ((@(Test-NugetgoPageForm ($page -replace '(?m)^```text$', '```sh') $kind $id) -join ';').Contains('shows 0 outputs')) 'accepted'
         Check 'the older checks accept it too' (-not @(if ($kind -eq 'package') { Test-NugetgoReadme $page (Get-NugetgoModuleSourceUrl 'github.com/acme/thing' 'v1.2.3'); Test-NugetgoReadmeFence $page } else { Test-NugetgoConversionReadme $page 'github.com/acme/thing' }).Count) 'refused'
+    }
+    # What a visitor needs to be true: the tool brings its own Go, and a build of the source takes the SDK alone (both run on
+    # 2026-12-28 on linux-x64 from an empty home without Go, for websocket, pq and mysql).
+    foreach ($kind in @('package', 'repository')) {
+        Check "the $kind page asks for no Go" (-not $pages[$kind].Contains('need Go') -and -not $pages[$kind].Contains('With Go') -and $pages[$kind].Contains('.NET 10 SDK and git')) 'it asks for Go, or not for git'
+        $guide = @($pages[$kind] -split "`n" | Where-Object { $_ -match '^## |ConsumingGoFromCSharp' } | ForEach-Object { $_ -replace '\].*', ']' })
+        Check "the $kind page leads from its example to the guide, once" (($guide -join '|') -like '*## Example|`[How each part of Go looks in C#`]|## If something does not work*' -and
+            @($guide | Where-Object { $_ -notlike '##*' }).Count -eq 1) ($guide -join '|')
+        Check "the $kind page says where to report a fault" ($pages[$kind].Contains('https://github.com/ritchiecarroll/go2cs/issues/new/choose')) 'no address'
     }
     Check 'a repository page without the checksum' ((@(Test-NugetgoPageForm ($pages.repository -replace '(?m)^\| Checksum .*\n', '') repository $id) -join ';').Contains('no checksum')) 'accepted'
 

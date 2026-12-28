@@ -148,6 +148,6 @@ public static partial class main_package
 // the body's frame as the Go method.
 // <MethodForwarders>
 partial class mainᴛheld {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static T read<T>(this held<T> h) => main_package.read⁔<T>(h);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static T read<T>(this held<T> h) => main_package.read⁔<T>(h);
 }
 // </MethodForwarders>

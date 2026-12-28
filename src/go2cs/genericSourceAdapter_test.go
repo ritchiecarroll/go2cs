@@ -97,7 +97,7 @@ func TestGenericSourceAdapterOpenness(t *testing.T) {
 	}
 
 	for _, c := range cases {
-		record, open := genericSourceAdapterIsOpen(typeOf(c.source), typeOf(c.target), c.targetName)
+		record, open := genericSourceAdapterIsOpen(typeOf(c.source), typeOf(c.target), c.targetName, nil, nil)
 
 		if open != c.wantOpen || record != c.wantRecord {
 			t.Errorf("%s: genericSourceAdapterIsOpen(%s, %s) = (%q, %v), want (%q, %v)",

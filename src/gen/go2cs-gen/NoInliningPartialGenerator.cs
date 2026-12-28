@@ -67,6 +67,20 @@ public static class NoInliningPartials
     /// </summary>
     public const string CallerFrameAttribute = "global::System.Security.DynamicSecurityMethod";
 
+    /// <summary>
+    /// Whether Go reads the frame of <paramref name="method"/>'s caller through it, so a method generated to stand between the
+    /// two takes the marks on (<see cref="AttributeFor"/>): it is no-inline, or a carrier of this compilation, whose declaring
+    /// part another generator writes. The caller mark itself cannot be asked for: C# writes it as a flag, which no symbol shows.
+    /// </summary>
+    public static bool KeepsCallerFrame(IMethodSymbol method)
+    {
+        method = (method.ReducedFrom ?? method).OriginalDefinition;
+
+        return (method.MethodImplementationFlags & System.Reflection.MethodImplAttributes.NoInlining) != 0 ||
+            method is { IsPartialDefinition: false, PartialDefinitionPart: null } &&
+            method.DeclaringSyntaxReferences.Any(reference => reference.GetSyntax() is MethodDeclarationSyntax syntax && IsPartialWithBody(syntax));
+    }
+
     /// <summary>What a FORWARDER's declaring part carries instead: it is not a Go frame, so stack walks skip it.</summary>
     public const string ForwarderAttribute = "[global::System.Diagnostics.StackTraceHidden]";
 

@@ -47,7 +47,7 @@ internal static partial void main() {
     fmt.Println("value nil-conv chan (<-chan int) :", reflect.TypeOf(nc.WithCargo(ChanCargo.Of(new GoChanDir[] { GoChanDir.Both, GoChanDir.Recv }, null))).String());
     fmt.Println("value field chan<- <-chan int    :", reflect.TypeOf(new main_i()).Field(0).Type.String());
     var p = Ꮡ(channel</*<-*/channel<nint>>.Nil(ChanCargo.Of(new GoChanDir[] { GoChanDir.Both, GoChanDir.Recv }, null)));
-    fmt.Println("value new(chan (<-chan int)).Elem:", reflect.TypeOf(p.OrTypedNil()).Elem().String());
+    fmt.Println("value new(chan (<-chan int)).Elem:", reflect.TypeOf(global::go.golib.DeclaredType.Of(p.OrTypedNil(), typeof(ж<channel<global::go.golib.RecvChanᴅ<nint>>>))).Elem().String());
 
     var ca = new channel<array<nint>>(0, ChanCargo.Of(null, new nint[] { 3 }));
     fmt.Println("value make chan [3]int           :", reflect.TypeOf(ca).String(), reflect.TypeOf(ca).Elem().Len());

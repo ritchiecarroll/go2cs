@@ -1911,6 +1911,11 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 		}
 	}
 
+	// A pointer-receiver method of an inline array's defined type is called on, or bound to, the array's address.
+	if address := v.inlineArrayPointerReceiver(selectorExpr); address != "" {
+		return fmt.Sprintf("%s.%s", address, v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr)))
+	}
+
 	// A Go METHOD EXPRESSION — `(*timers).run`, the unbound method as a func value whose first
 	// parameter is the receiver (runtime time.go's `abi.FuncPCABIInternal((*timers).run)`) —
 	// selects a method off a TYPE. Emitting the selector naively renders the type in value
@@ -2289,6 +2294,10 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 	// A method value through a WITNESSED type parameter calls the witness's static member (shapeWitnessMethodValue).
 	if v.isMethodValue(selectorExpr, context.isCallExpr) {
 		if value, ok := v.shapeWitnessMethodValue(selectorExpr); ok {
+			return value
+		}
+
+		if value, ok := v.proxiedInterfaceMethodValue(selectorExpr); ok {
 			return value
 		}
 

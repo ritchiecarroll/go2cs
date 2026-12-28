@@ -158,7 +158,7 @@ partial class libᴛHol {
     [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static T g<T>(this Hol<T> recvᴛ) => lib_package.g⁔<T>(recvᴛ);
 }
 partial class libᴛHolder {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static T Ask<T, X, XΔG>(this Holder<T, X, XΔG> h) where XΔG : struct, GΔshape<X, T> => lib_package.Ask⁔<T, X, XΔG>(h);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static T Ask<T, X, XΔG>(this Holder<T, X, XΔG> h) where XΔG : struct, GΔshape<X, T> => lib_package.Ask⁔<T, X, XΔG>(h);
 }
 partial class libᴛPair {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static Func<A, (B, bool)> g<A, B>(this Pair<A, B> p) => lib_package.g⁔<A, B>(p);

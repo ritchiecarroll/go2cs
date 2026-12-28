@@ -68,6 +68,7 @@ func (v *Visitor) visitGoStmt(goStmt *ast.GoStmt) {
 	} else {
 		v.dropLateCalleeBoxCapture(goStmt, goStmt.Call)
 		v.dropInterfaceGroupCapture(goStmt, goStmt.Call)
+		v.dropAddressedOperandCapture(goStmt, goStmt.Call)
 		v.prepareStmtCaptures(goStmt)
 
 		// If call expression parameter counts match those of target function signature,
@@ -203,6 +204,10 @@ func (v *Visitor) visitGoStmt(goStmt *ast.GoStmt) {
 	// generic type argument may be (CS9244), and a method group would take the span. Go evaluates the
 	// slice, not a copy of its elements, at the statement, which the eager slice argument is.
 	if paramCount > 0 && goStmt.Call.Ellipsis.IsValid() {
+		renderLambdaParams = true
+	}
+
+	if paramCount > 0 && v.calleeTakesProxy(goStmt.Call) {
 		renderLambdaParams = true
 	}
 

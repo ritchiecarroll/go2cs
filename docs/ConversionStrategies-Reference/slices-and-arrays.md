@@ -1308,13 +1308,81 @@ An element of such an array is an address to golib, and a field of the element, 
 `unsafe.Pointer` it is still the place in `o` that Go names: it equals `&o.Rows[1]` where `A` is the first field, `&o.Rows[1].A[0]`
 and `unsafe.Add(unsafe.Pointer(o), n)`, and is the same key of a map (`GoReflect.OrderPlace`).
 
+**An array of a defined type** (`Src addr`, with `type addr [4]byte`) is the same member, `array4<byte>`, which knows its length and
+element and no name. So the name is written where Go sees it: a value read is `new addr(h.Src.ΔCopy())`, in an
+interface, a comparison, an argument or before a method with a value receiver; the address, which a method with a pointer
+receiver takes too, is a `*addr` over the struct's own bytes; a stored `addr` goes in as its array:
+
+<!-- source: src/tests/Behavioral/InlineArrayNamedTypes/main.go:64-65 -->
+```go
+h.Len.Set(0x0a0b)
+h.Src.Inc()
+```
+<!-- source: src/tests/Behavioral/InlineArrayNamedTypes/main.cs:124-125 -->
+```csharp
+h.ᏑLen.ΔInlineArray<byte>().Reinterpret<array<byte>, be16>().Set(0x0a0b);
+h.ᏑSrc.ΔInlineArray<byte>().Reinterpret<array<byte>, addr>().Inc();
+```
+<!-- source: src/tests/Behavioral/InlineArrayNamedTypes/main.go:70-72 -->
+```go
+a := h.Src
+a[0] = 42
+h.Dst = a
+```
+<!-- source: src/tests/Behavioral/InlineArrayNamedTypes/main.cs:130-132 -->
+```csharp
+var a = new addr(h.Src.ΔCopy());
+a[0] = 42;
+h.Dst = (array<byte>)a;
+```
+
+The field itself carries `[GoInlineArrayNamed<addr>]` for reflection, and so does an array of such arrays,
+`[GoInlineArrayNamed<array<addr>>]`, whose elements get their names in a copy. A pointer method on such a field takes an address, so
+the variable that holds the struct gets its box, as for `x.f[:]`. Guarded by `InlineArrayNamedTypes` (methods, copies, stores,
+comparisons, map keys, closures, another package's struct, reflection and `encoding/json`), `TestAnInlineArrayKeepsItsName` and golib's
+`NamedInlineArrayTests`.
+<!-- 2026-12-28 (C3, J525). Before, such an array went into an interface as a plain [4]byte with nothing said, and a method on the field was
+     CS1929: 1.26.11.1, 1.26.12.1 and 1.26.12.2. -->
+
+**An array of arrays** (`M [3][4]int32`) is the member `array3<array4<int32>>`: its rows lie in the struct as well. Where Go sees the
+whole of it as a value, each row becomes an array of its own (`ΔSelect`, `array.InlineElements.cs`), and a stored one goes in row by
+row. The address of a row or of an element is reached through the row, over the struct's own bytes:
+
+<!-- source: src/tests/Behavioral/InlineArrayMatrix/main.go:68 -->
+```go
+m := h.M
+```
+<!-- source: src/tests/Behavioral/InlineArrayMatrix/main.cs:112 -->
+```csharp
+var m = h.M.ΔSelect(static Δe1 => Δe1.ΔCopy());
+```
+<!-- source: src/tests/Behavioral/InlineArrayMatrix/main.go:97-99 -->
+```go
+r := h.M[1]
+r[0] = 50
+p := &h.M[1]
+```
+<!-- source: src/tests/Behavioral/InlineArrayMatrix/main.cs:151-153 -->
+```csharp
+var r = h.M[1].ΔCopy();
+r[0] = 50;
+var p = h.ᏑM.ΔInlineArray<array4<int32>>().at<array4<int32>>(1).ΔInlineArray<int32>();
+```
+
+Guarded by `InlineArrayMatrix`, by `TestInlineArrayAdmissionKeepsOutAnUnspelledFace` and by golib's `NamedInlineArrayTests`.
+<!-- 2026-12-28 (C3, J530). Before, any use but an element's kept the struct out of Go's layout, and the read of an element over bytes took the
+     matrix for a .NET array: 1.26.11.1 and 1.26.12.2 end with exit code 134. -->
+
 **What the automatic rule still keeps out** (GO2CS2009 names the field, the use and the line), because the family has no
 spelling for it:
 
-- an array of arrays, or an array of a defined type, whose address or an element's is taken, or that is sliced or used as a
-  whole value, other than one passed to an interface or stored from an array literal;
-- for such an array, an address below an element, `&x.f[i].g`; for any array, a pointer method called on an element;
+- a pointer to an array of arrays, `&x.f` or a method with a pointer receiver on it, and a slice of it, `x.f[:]`: their elements would be
+  golib's arrays, which do not lie in the struct;
+- a pointer method that an element's type promotes from a field embedded in it, called on the element;
+- an embedded array;
 - `for x.f = range y`.
+
+The struct then panics by name where the array is read over bytes ("cannot read native memory as ..."); see `ж.NativeBox.cs`.
 
 Guarded by `InlineArrayWholeUses`, output-compared vs `go run`: a socket address decoded by its family as
 `golang.org/x/sys/unix` does it, records over a byte slice, the uses above in the declaring package and from another

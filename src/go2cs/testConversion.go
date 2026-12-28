@@ -813,11 +813,7 @@ func processTestConversion(inputPath, outputPath string, options Options) (err e
 	}
 	cfg.ParseFile = parseFor(cfg)
 
-	if cfg.Overlay, err = portableLoaderOverlay(options); err != nil {
-		return fmt.Errorf("the module's portable files: %w", err)
-	}
-
-	loaded, err := loadWithPortableFiles(cfg, options, ".")
+	loaded, err := loadPackages(cfg, ".")
 	if err != nil {
 		return fmt.Errorf("load test package variants: %w", err)
 	}
@@ -1329,6 +1325,12 @@ type testVariantConversionResult struct {
 // then re-runs the pass under testProjectRecompile (the go/packages load remains shared).
 func convertTestVariants(model testProjectModel, production, internal, external *packages.Package, compileExcluded map[string]bool, inputPath, outputPath, projectNamespace string, supported hashset.HashSet[string], options Options) (testVariantConversionResult, error) {
 	internalUnitListed := false
+
+	if model.referencesProduction() {
+		shapeWitnessProductionDeclared = readShapeWitnessDeclarations(packageInfoPath(outputPath, true, options))
+
+		defer func() { shapeWitnessProductionDeclared = map[string]bool{} }()
+	}
 
 	// Package main decides which of its types keep a method holder from its production files and the names its
 	// test files add, read as the production conversion reads them, so the variants name the classes it emitted.
@@ -2161,14 +2163,7 @@ func collectSiblingTestClosure(inputPath string, options Options) {
 		return
 	}
 
-	overlay, err := portableLoaderOverlay(options)
-
-	if err != nil {
-		return
-	}
-
-	loaded, err := loadWithPortableFiles(&packages.Config{
-		Overlay:    overlay,
+	loaded, err := loadPackages(&packages.Config{
 		Mode:       packages.NeedName | packages.NeedImports | packages.NeedDeps | packages.NeedCompiledGoFiles,
 		Dir:        absolute,
 		Tests:      true,
@@ -2176,7 +2171,7 @@ func collectSiblingTestClosure(inputPath string, options Options) {
 		Env: packageTestLoaderEnv(options,
 			fmt.Sprintf("GOOS=%s", targetParts[0]),
 			fmt.Sprintf("GOARCH=%s", targetParts[1])),
-	}, options, ".")
+	}, ".")
 
 	if err != nil {
 		return
@@ -6653,6 +6648,10 @@ func testRecordInterfaces(testInfoFile string, roots []*packages.Package) []*typ
 		depth, start, argument := 0, -1, ""
 
 		for i, r := range line[open+1 : end] {
+			if opensChannelArrow(line, open+1+i) {
+				continue
+			}
+
 			switch r {
 			case '<':
 				depth++
@@ -11990,17 +11989,16 @@ func compareGoAndConvertedTests(inputPath, outputPath, testProject, packagePath 
 
 	goArgs := oracleTestArgs(options, packagePath, hostFatalSkip)
 
-	// A module converted from its portable files is compared with Go built from the same ones (portableFiles.go).
-	portableOverlayFile, removePortableOverlay, err := portableOracleOverlay(options)
+	// A package converted from its module's portable files is compared with Go built from the same ones.
+	portableOverlay, removePortableOverlay, err := portableOracleOverlay()
+	defer removePortableOverlay()
 
 	if err != nil {
 		return err
 	}
 
-	defer removePortableOverlay()
-
-	if portableOverlayFile != "" {
-		goArgs = slices.Insert(goArgs, 1, "-overlay", portableOverlayFile)
+	if portableOverlay != "" {
+		goArgs = slices.Insert(goArgs, 1, "-overlay", portableOverlay)
 	}
 
 	goOutput, goErr := runCommandWithTimeoutEnv(testChildTimeout(options), inputPath, oracleOptions(options), cgoOracleEnv(options), "go", goArgs...)

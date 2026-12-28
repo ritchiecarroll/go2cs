@@ -151,6 +151,9 @@ namespace go;
         if (value is NamedTypeValue named)
             return named.Type;
 
+        if (DeclaredType.Find(value) is { } declared)
+            return declared;
+
         // A shell over a null func stands for that typed nil func (NilFuncOf), so it answers the
         // func type, never its own class. Any other shell around a nil keeps the shell's type.
         while (value is IInterfaceAdapter interfaceAdapter)
@@ -316,7 +319,7 @@ namespace go;
             if (gd == typeof(slice<>)) return Slice;
             if (gd == typeof(array<>)) return Array;
             if (gd == typeof(map<,>)) return Map;
-            if (gd == typeof(channel<>)) return Chan;
+            if (gd == typeof(channel<>) || ChanCarrierDirection(t) != GoChanDir.Unstamped) return Chan;
 
             // A member of the inline-array family (go.arrays) is a Go array of its length.
             if (InlineArrayLength(t) > 0) return Array;
@@ -345,9 +348,9 @@ namespace go;
 
         // REFERENCE-typed and none of the above. go2cs emits every Go struct as a C# VALUE type, so
         // this can never be a Go struct: it is an opaque managed handle — the backing object a
-        // hand-owned shim holds in place of Go's own representation, `sync.Pool`'s `poolState` being
-        // one (`sync.Mutex`'s gate, `sync.RWMutex`'s `RWState` and `sync.WaitGroup`'s `WaitGroupState` were three
-        // more, until Mutex took Go's eight bytes and the other two became Go's own code) — and in the Go model a
+        // hand-owned shim holds in place of Go's own representation, the `mapStore` of `internal/sync`'s map being one
+        // (`sync.Mutex`'s gate, `sync.Pool`'s `poolState`, `sync.RWMutex`'s `RWState` and `sync.WaitGroup`'s
+        // `WaitGroupState` were more, until each of those types took Go's fields) — and in the Go model a
         // handle is one pointer word.
         //
         // Answering Struct here was the classification defect behind the only process-KILLING failure
@@ -546,7 +549,7 @@ namespace go;
             Type[] a = t.GetGenericArguments();
 
             if (gd == typeof(map<,>)) return a[1];
-            if (gd == typeof(slice<>) || gd == typeof(array<>) || gd == typeof(channel<>) || gd == typeof(ж<>)) return a[0];
+            if (gd == typeof(slice<>) || gd == typeof(array<>) || gd == typeof(channel<>) || gd == typeof(ж<>) || ChanCarrierDirection(t) != GoChanDir.Unstamped) return a[0];
             if (InlineArrayLength(t) > 0) return a[0];
         }
 

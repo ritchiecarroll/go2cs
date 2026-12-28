@@ -23,6 +23,7 @@ import (
 	"go/types"
 	"math"
 	"strconv"
+	"strings"
 )
 
 // constSlotKindText renders a constant expression whose kind differs from its slot's as above, or answers "" for every
@@ -230,6 +231,37 @@ func (v *Visitor) minMaxConstBeyondOperand(callExpr *ast.CallExpr, callType type
 	}
 
 	return ""
+}
+
+// unsignedConstDeleteKey is the key of `delete(m, 2)` with a cast to the map's key type, and "" where the call needs none.
+// golib's delete infers its key type from the map and the key, and C# has no conversion from the int that `2` is to an unsigned
+// type, or to a defined type over one, that inference takes (CS0411). A constant that has a name brings a type that converts.
+func (v *Visitor) unsignedConstDeleteKey(callExpr *ast.CallExpr) string {
+	mapType, ok := coreTypeOf(v.info.TypeOf(callExpr.Args[0])).(*types.Map)
+
+	if !ok || v.info.Types[callExpr.Args[1]].Value == nil {
+		return ""
+	}
+
+	key, ok := mapType.Key().Underlying().(*types.Basic)
+
+	if !ok || key.Info()&types.IsUnsigned == 0 {
+		return ""
+	}
+
+	switch ast.Unparen(callExpr.Args[1]).(type) {
+	case *ast.Ident, *ast.SelectorExpr, *ast.CallExpr:
+		return ""
+	}
+
+	csKey := convertToCSTypeName(v.getAliasQualifiedTypeName(mapType.Key(), false))
+	text := v.convExpr(callExpr.Args[1], nil)
+
+	if strings.HasPrefix(text, "("+csKey+")") {
+		return text
+	}
+
+	return castOf(csKey, text)
 }
 
 // constSlotLiteral is a constant's literal text, with its Go source beside it where it names a constant. A name is an

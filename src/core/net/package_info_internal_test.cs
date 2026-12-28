@@ -276,16 +276,16 @@ partial class net_internal_testᴛcontextWithNonZeroDeadline {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (time.Time, bool) Deadline(this contextWithNonZeroDeadline _) => net_internal_test_package.Deadline⁔(_);
 }
 partial class net_internal_testᴛdualStackServer {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error buildup(this ж<dualStackServer> Ꮡdss, Action<ж<dualStackServer>, global::go.net_package.Listener> handler) => net_internal_test_package.buildup⁔(Ꮡdss, handler);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static error buildup(this ж<dualStackServer> Ꮡdss, Action<ж<dualStackServer>, global::go.net_package.Listener> handler) => net_internal_test_package.buildup⁔(Ꮡdss, handler);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error teardownNetwork(this ж<dualStackServer> Ꮡdss, @string network) => net_internal_test_package.teardownNetwork⁔(Ꮡdss, network);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error teardown(this ж<dualStackServer> Ꮡdss) => net_internal_test_package.teardown⁔(Ꮡdss);
 }
 partial class net_internal_testᴛlocalPacketServer {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error buildup(this ж<localPacketServer> Ꮡls, Action<ж<localPacketServer>, global::go.net_package.PacketConn> handler) => net_internal_test_package.buildup⁔(Ꮡls, handler);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static error buildup(this ж<localPacketServer> Ꮡls, Action<ж<localPacketServer>, global::go.net_package.PacketConn> handler) => net_internal_test_package.buildup⁔(Ꮡls, handler);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error teardown(this ж<localPacketServer> Ꮡls) => net_internal_test_package.teardown⁔(Ꮡls);
 }
 partial class net_internal_testᴛlocalServer {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error buildup(this ж<localServer> Ꮡls, Action<ж<localServer>, global::go.net_package.Listener> handler) => net_internal_test_package.buildup⁔(Ꮡls, handler);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static error buildup(this ж<localServer> Ꮡls, Action<ж<localServer>, global::go.net_package.Listener> handler) => net_internal_test_package.buildup⁔(Ꮡls, handler);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error teardown(this ж<localServer> Ꮡls) => net_internal_test_package.teardown⁔(Ꮡls);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void transponder(this ж<localServer> Ꮡls, global::go.net_package.Listener ln, channel/*<-*/<error> ch) => net_internal_test_package.transponder⁔(Ꮡls, ln, ch);
 }

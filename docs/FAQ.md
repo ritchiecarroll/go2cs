@@ -99,8 +99,8 @@ Read about the journey: [How AI is used in this project](AIAssistance.md).
   another method returns `*Forest[N]` for a `Forest[N Tree[N]]`, is refused with `GO2CS2002`, naming the site
   and the method. The same code over a value element converts. Two related shapes are refused as
   `GO2CS2005` and `GO2CS2006` ([diagnostic codes](DiagnosticCodes.md)).
-- **A few sites of generic code that go2cs's shape witness cannot reach yet**, such as a value type of
-  another package as the type argument, refused with `GO2CS2013`, each site named.
+- **A few sites of generic code that go2cs's shape witness cannot reach yet**, such as one under a
+  constraint with an unexported method, refused with `GO2CS2013`, each site named.
 - **An identifier spelled like a name go2cs generates** (a `Ꮡ`, `ᴛ` or `ж` in it, or a `Δ` name go2cs also
   generates), refused with `GO2CS2015`.
 - **Another package's unexported interface method met only through an interface in a field that package does not
@@ -126,7 +126,8 @@ on. [Requirements](DotnetTool.md#requirements) says how to require .NET 10 inste
 
 Windows on x64, Linux on x64 and Arm64, and macOS on Intel and Apple silicon: the converted standard
 library is validated against Go's own tests on each, and the [roster](ValidatedTestPackages.md) shows
-each package's counts. One conversion targets one operating system, so you convert
+each package's counts. Windows on Arm64 works as well, but is
+[not validated yet](Limitations.md#platforms-and-toolchain). One conversion targets one operating system, so you convert
 once for each. [Platforms](Roadmap.md#platforms) has the rest.
 
 ## What does the generated C# look like?

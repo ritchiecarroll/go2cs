@@ -338,7 +338,18 @@ internal interface IFirstFieldView
     // Consistent with Equals on both arms: a native-rooted reference hashes by the address it compares
     // by (NativeBox hashes the same number), every other one by its source identity.
     public override int GetHashCode() =>
-        NativeSlotAddress is var address and not 0 ? golib.DerivedPlaces.HashOf(this, address) : IsArrayPointee && TryArrayHash(out int hash) ? hash : SourceIdentityHash(m_source);
+        NativeSlotAddress is var address and not 0 ? golib.DerivedPlaces.HashOf(this, address) : IsArrayPointee && TryArrayHash(out int hash) ? hash :
+        !IsManagedExact && NativeDerivation.ViewUnder(this) is { } view && !TargetsSharedZeroSizeSlot ? inlineElementHash(view) : SourceIdentityHash(m_source);
+
+    // A field of an element of an array held inline, `&h.rows[1].n`, hashes by its own address, as the moved pointer does that equals it.
+    // Its element's hash is the hash of the place where the element starts: over a []byte, that of another byte.
+    private unsafe int inlineElementHash(INativeIdentity view)
+    {
+        nuint address = (nuint)Unsafe.AsPointer(ref ValueSlot);
+        int hash = golib.DerivedPlaces.HashOf(view, address);
+        GC.KeepAlive(this);
+        return hash;
+    }
 
     /// <inheritdoc/>
     bool INativeRooted.IsNativeRooted => IsNativeRootedView;
@@ -620,9 +631,8 @@ internal interface IFirstFieldView
     // (FieldPlaces.cs). So is that of a field of a view cut over such a field while it was held still.
     private bool NamesHeldField() =>
         OrderTokenIsExact && (IsNativeRootedView
-            ? m_source is golib.IFieldHolder { NumberIsItsPlace: true }
-            : !RuntimeHelpers.IsReferenceOrContainsReferences<T>() && RootHoldsReferences && StorageKind is not PointerStorage.None &&
-              m_source is not INativeIdentity { NativeIdentityOrZero: not 0 });
+            ? NumbersItsPlace(m_source)
+            : !RuntimeHelpers.IsReferenceOrContainsReferences<T>() && IsHeldRoot(m_source) && StorageKind is not PointerStorage.None);
 
     // A REINTERPRET view -- Reinterpret's aliasing kind, whose accessor is ж<TSource>.ReinterpretRef<T> -- is its source's
     // own storage read as another type: `(*U)(unsafe.Pointer(p))` is p's address, so the hop is Go offset 0 whatever the

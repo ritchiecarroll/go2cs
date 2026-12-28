@@ -127,11 +127,11 @@ public static partial class arr_package
 // the body's frame as the Go method.
 // <MethodForwarders>
 partial class arrᴛbase {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static T At<T, TΔbase_T>(this ref @base<T, TΔbase_T> b, nint i) where T : /* num.Steps = Day | Week */ new() where TΔbase_T : struct, base_TΔshape<T, T> => arr_package.At⁔<T, TΔbase_T>(ref b, i);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static T At<T, TΔbase_T>(this ref @base<T, TΔbase_T> b, nint i) where T : /* num.Steps = Day | Week */ new() where TΔbase_T : struct, base_TΔshape<T, T> => arr_package.At⁔<T, TΔbase_T>(ref b, i);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string /*s*/ Text<T, TΔbase_T>(this ref @base<T, TΔbase_T> b) where T : /* num.Steps = Day | Week */ new() where TΔbase_T : struct, base_TΔshape<T, T> => arr_package.Text⁔<T, TΔbase_T>(ref b);
 }
 partial class arrᴛbuilder {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void Append<T, TΔbase_T>(this ref builder<T, TΔbase_T> b, T v) where T : /* num.Steps = Day | Week */ new() where TΔbase_T : struct, base_TΔshape<T, T> => arr_package.Append⁔<T, TΔbase_T>(ref b, v);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static void Append<T, TΔbase_T>(this ref builder<T, TΔbase_T> b, T v) where T : /* num.Steps = Day | Week */ new() where TΔbase_T : struct, base_TΔshape<T, T> => arr_package.Append⁔<T, TΔbase_T>(ref b, v);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static T Last<T, TΔbase_T>(this ref builder<T, TΔbase_T> b) where T : /* num.Steps = Day | Week */ new() where TΔbase_T : struct, base_TΔshape<T, T> => arr_package.Last⁔<T, TΔbase_T>(ref b);
 }
 // </MethodForwarders>
