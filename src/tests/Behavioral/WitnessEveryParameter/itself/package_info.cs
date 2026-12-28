@@ -132,6 +132,6 @@ partial class itselfᴛnode {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static nint Val(this ref node n) => itself_package.Val⁔(ref n);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static ж<node> Link(this ж<node> Ꮡn, ж<node> Ꮡm) => itself_package.Link⁔(Ꮡn, Ꮡm);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static slice<ж<node>> All(this ж<node> Ꮡn) => itself_package.All⁔(Ꮡn);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void Each(this ж<node> Ꮡn, Action<ж<node>> f) => itself_package.Each⁔(Ꮡn, f);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static void Each(this ж<node> Ꮡn, Action<ж<node>> f) => itself_package.Each⁔(Ꮡn, f);
 }
 // </MethodForwarders>

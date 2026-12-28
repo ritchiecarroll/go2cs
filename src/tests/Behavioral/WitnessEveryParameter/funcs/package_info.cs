@@ -114,7 +114,7 @@ public static partial class funcs_package
 // the body's frame as the Go method.
 // <MethodForwarders>
 partial class funcsᴛF {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Do(this F f) => funcs_package.Do⁔(f);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static nint Do(this F f) => funcs_package.Do⁔(f);
 }
 partial class funcsᴛH {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Name(this H _) => funcs_package.Name⁔(_);

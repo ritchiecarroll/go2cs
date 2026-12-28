@@ -99,6 +99,6 @@ public static partial class lib2_package
 // the body's frame as the Go method.
 // <MethodForwarders>
 partial class lib2ᴛG {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Do(this G g) => lib2_package.Do⁔(g);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static nint Do(this G g) => lib2_package.Do⁔(g);
 }
 // </MethodForwarders>

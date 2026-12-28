@@ -119,7 +119,7 @@ public static partial class lib_package
 // the body's frame as the Go method.
 // <MethodForwarders>
 partial class libᴛBox {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Do<S, PΔBox_P>(this Box<S, PΔBox_P> bʗp) /* where P : Box_P<S> (erased: P renders as ж<S>) */ where PΔBox_P : struct, Box_PΔshape<ж<S>, S> => lib_package.Do⁔<S, PΔBox_P>(bʗp);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static @string Do<S, PΔBox_P>(this Box<S, PΔBox_P> bʗp) /* where P : Box_P<S> (erased: P renders as ж<S>) */ where PΔBox_P : struct, Box_PΔshape<ж<S>, S> => lib_package.Do⁔<S, PΔBox_P>(bʗp);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ж<S> Get<S, PΔBox_P>(this ж<Box<S, PΔBox_P>> Ꮡb) /* where P : Box_P<S> (erased: P renders as ж<S>) */ where PΔBox_P : struct, Box_PΔshape<ж<S>, S> => lib_package.Get⁔<S, PΔBox_P>(Ꮡb);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Twice<S, PΔBox_P>(this Box<S, PΔBox_P> b) /* where P : Box_P<S> (erased: P renders as ж<S>) */ where PΔBox_P : struct, Box_PΔshape<ж<S>, S> => lib_package.Twice⁔<S, PΔBox_P>(b);
 }
