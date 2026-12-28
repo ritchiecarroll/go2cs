@@ -305,6 +305,31 @@ code (with `-tests` they are `purego,math_big_pure_go,safe,noasm`, the standard 
 explicit `-tags` replaces the default entirely. To convert the files a plain `go build` selects instead, pass
 `-module-safe-tag=false`.
 
+## Assembly in a module
+
+Some packages have assembly that no build tag turns off: a file `sum_amd64.s`, and beside it a `sum_generic.go` that Go
+takes only on processors without such a file. go2cs does not convert assembly, so it converts that package from the
+files that Go chooses for a processor the module has no assembly for, and says so:
+
+```text
+github.com/petermattis/goid: its assembly does not convert; go2cs uses the module's portable Go files (goid_slow.go)
+```
+
+With `-tests`, the module's `MODULE.md` lists these packages too, with each exported constant or type whose value or size
+differs in the other files. Your own packages always keep the files of the target, and so does a package whose own tests are
+being converted, since `go test` builds those files.
+
+A package keeps its target files in these cases, and in the last three the log gives the reason:
+
+- a function would still have no Go body;
+- something that uses the package would not compile;
+- a file for the other processor holds numbers of that machine: system calls or a page size;
+- a function that was assembly would only return a constant there, such as a cycle counter that answers 0. It would run and be
+  wrong with no message.
+
+Each function left in assembly converts to a stub that throws when called, and the conversion names it
+([`GO2CS2012`](DiagnosticCodes.md)). `-module-portable=false` turns the choice off for every package.
+
 ## Validate a converted module's tests
 
 The walkthrough above shows that a converted program runs. To check that a module behaves as it does in Go,

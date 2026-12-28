@@ -2495,27 +2495,33 @@ functions are not affected; a library it calls, built optimized, can be.
 [the entry on optimized code above](#in-optimized-code-runtimecaller-can-report-an-earlier-line-of-the-calling-function),
 building without optimization or running with `DOTNET_JITMinOpts=1`, keep these frames too, at the cost it states.
 
-## <a id="a-program-stops-in-goid-get-with-no-implementation-reached-this-compilation"></a>A program stops in `goid.Get` with `getg: no implementation reached this compilation` {#a-program-stops-in-goid-get-with-no-implementation-reached-this-compilation}
+## <a id="a-program-stops-in-goid-get-with-no-implementation-reached-this-compilation"></a>go-deadlock stops when a goroutine takes a second lock; with go2cs 1.26.12.2 or earlier, a program stops in `goid.Get` {#a-program-stops-in-goid-get-with-no-implementation-reached-this-compilation}
 
-**Symptom.** The program converts and builds, and ends with exit code 2 the first time it asks for a goroutine's number through
-`github.com/petermattis/goid`:
+**Symptom.** A goroutine that holds one lock of `github.com/sasha-s/go-deadlock` and takes another stops the program:
 
 ```
-System.NotImplementedException: getg: no implementation reached this compilation (assembly, cgo, or a linkname whose push did not arrive)
-   at go.github.com.petermattis.goid_package.getg()
-   at go.github.com.petermattis.goid_package.Get()
+panic: runtime error: dereference of a managed pointer with no address (*deadlock.eface over 0x8000000500000000 ...
+github.com/sasha-s/go-deadlock.ptrFromInterface()
 ```
 
-You may never have imported that module: another one often brings it in. `lazygit` calls it each time it opens its screen, so it
-stops there, though `lazygit --version` works. `github.com/sasha-s/go-deadlock` calls it at the first `Lock` of a
-`deadlock.Mutex`. `go mod why github.com/petermattis/goid` names the packages that lead to it, and the conversion warns of it
-with `GO2CS2012`, naming `goid.getg`.
+With go2cs 1.26.12.2 or earlier, a program stops sooner, the first time it asks for a goroutine's number through
+`github.com/petermattis/goid`, with `getg: no implementation reached this compilation` and exit code 2. You may never have
+imported that module. go-deadlock calls it at the first `Lock`, and `lazygit` each time it opens its screen, though
+`lazygit --version` works. `go mod why github.com/petermattis/goid` names the packages that lead to it, and the conversion warns
+of it with `GO2CS2012`, naming `goid.getg`.
 
-**Cause.** `goid.Get` reads the number out of the Go runtime's own memory with a few lines of assembly, and go2cs does not
-convert assembly ([Limitations](Limitations.md)). The module also has a way in plain Go, `getSlow`, which reads the number from
-the first line of a stack trace, but it picks between the two by processor. No `-tags` setting selects the plain one.
+**Cause.** go-deadlock compares locks by the address inside an interface, which it reads from the interface's memory in a form
+go2cs does not follow. `goid.Get` reads the number out of the Go runtime's memory with a few lines of assembly, which
+go2cs does not convert.
 
-**Workaround.** Let `Get` take the plain way. Copy the module's folder, whose path is the `Dir` that
+**Fix.** The release after go2cs 1.26.12.2 takes goid's own version in Go, `getSlow`, by itself
+([Assembly in a module](ConvertingAModule.md#assembly-in-a-module)): convert again. It gives the same numbers, but each call costs a
+stack trace. go-deadlock's second lock is still open.
+
+**Workaround.** For go-deadlock, set `deadlock.Opts.Disable = true` before the first lock. Its locks then work as plain ones,
+without its checks, and do not ask for the goroutine's number either.
+
+For `goid` on 1.26.12.2 or earlier, copy the module's folder, whose path is the `Dir` that
 `go list -m -json github.com/petermattis/goid` prints, into your project as `goid`, and make the copied files writable. In
 `goid/goid_go1.5.go` change one line:
 
@@ -2527,16 +2533,8 @@ func Get() int64 {
 
 Point your module at the copy with `go mod edit -replace github.com/petermattis/goid=./goid`, then convert again. In a project
 with a `vendor` folder, change the line in `vendor/github.com/petermattis/goid/goid_go1.5.go` instead; `go mod vendor` undoes
-it. The change is valid Go and gives the same numbers there, but each call costs a stack trace.
-
-Two cases need no copy:
-
-- If `go-deadlock` is the only user, set `deadlock.Opts.Disable = true` before the first lock. Its locks then work as plain ones,
-  without its deadlock checks. Do this even with the line above changed: the checks stop again when a goroutine takes a lock
-  while it holds another, with `dereference of a managed pointer with no address (*deadlock.eface ...)`, because they read an
-  interface's memory in a form go2cs does not follow.
-- If your own code uses the number only to tell goroutines apart, give each goroutine a value of its own when you start it, as a
-  parameter or in its `context.Context`.
+it. If your own code uses the number only to tell goroutines apart, give each goroutine a value of its own when you start it, as
+a parameter or in its `context.Context`.
 
 Tracked in [#97](https://github.com/ritchiecarroll/go2cs/issues/97).
 <!-- 2026-12-24, lane H (claude/h-known-goid; COORD's order). Measured on windows/amd64, go1.26.12. Probe over goid
@@ -2550,7 +2548,9 @@ Tracked in [#97](https://github.com/ritchiecarroll/go2cs/issues/97).
      all four. Met in lazygit's integration tests, which run it in debug mode. lazygit v0.67.0 (goid
      v0.0.0-20250813065127-a731cc31b4fe), converted at 5a6af47cd0, stops in gocui.NewGui (gocui/gui.go:363) in a real terminal;
      its go-deadlock is switched off outside debug mode. 1.26.11.1 gives the same GO2CS2012 warning for goid.getg; the probe was not
-     run there, for go-deadlock does not build with it (CS0120). -->
+     run there, for go-deadlock does not build with it (CS0120).
+     2026-12-28 (P2, J507): goid from its portable file goid_slow.go, linux/amd64: 50 goroutines over a deadlock.Mutex and an
+     RWMutex, one lock at a time, print what go run prints, 51 numbers; the second lock held at once panics as above. -->
 
 ## <a id="runtime-stack-leaves-out-the-offset-after-the-line"></a>`runtime.Stack` leaves out the offset after the line {#runtime-stack-leaves-out-the-offset-after-the-line}
 

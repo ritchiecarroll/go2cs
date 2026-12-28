@@ -75,14 +75,13 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
   `package requires newer Go version` or a refusal naming both releases. Set `GOTOOLCHAIN=local` and pin
   older versions until `go build ./...` passes, as the
   [module walkthrough](ConvertingAModule.md#step-by-step) does.
-* **Hand-written assembly.** A function whose body lives in a `.s` file usually becomes a stub. The
-  conversion names each one (`warning GO2CS2012`, [diagnostic codes](DiagnosticCodes.md)), the
+* **Hand-written assembly.** go2cs does not convert a `.s` file. Where the module also has the functions in Go for other
+  processors, [those files convert instead](ConvertingAModule.md#assembly-in-a-module). Where it does not, each
+  function becomes a stub. The conversion names each one (`warning GO2CS2012`, [diagnostic codes](DiagnosticCodes.md)), the
   project builds clean, and the first call throws a `NotImplementedException` saying
   `no implementation reached this compilation`. Convert with the library's pure-Go build tag
   ([below](#third-party-modules-where-they-trip-today)), or write the body in C#. `//go:linkname` into
-  the runtime gets the same stub, outside a short list the converter knows. `github.com/petermattis/goid`,
-  which lazygit and go-deadlock use, has such assembly and a
-  [workaround](KnownIssues.md#a-program-stops-in-goid-get-with-no-implementation-reached-this-compilation).
+  the runtime gets the same stub, outside a short list the converter knows.
 * **A few generics forms.** `type Cell[T any] = struct{ Row, Col T }`, a generic alias of an anonymous
   struct or interface, gets a warning, and every use is a C# compile error. Name the struct instead. A generic
   function whose method-set constraint go2cs meets through a shape witness stops the run with `error GO2CS2013` at a
@@ -929,13 +928,14 @@ differences above.
 
 The [validated modules](ValidatedModules.md) page lists the modules validated so far.
 
-* **A dependency's assembly converts to methods that throw when called, unless a tag deselects it.**
+* **A dependency's assembly converts to methods that throw when called, unless the dependency has the functions in Go too.**
   A plain `-recurse` (your module plus its dependencies) applies `safe`, `purego` and `noasm` for
   you, so a fast path behind `!purego` or `!noasm` is replaced by the library's pure-Go fallback
-  ([Build tags for a module](ConvertingAModule.md#build-tags-for-a-module)). A file gated on the
-  architecture alone has no such fallback, and the conversion names each stub it leaves
-  (`warning GO2CS2012`). A program that calls such a stub while its packages initialize builds and stops at every start:
-  github.com/junegunn/fzf 0.76.0 does, on `windows/amd64`.
+  ([Build tags for a module](ConvertingAModule.md#build-tags-for-a-module)). Where the choice goes by the
+  processor alone, go2cs takes the files for processors without assembly
+  ([Assembly in a module](ConvertingAModule.md#assembly-in-a-module)); 1.26.12.2 and earlier do not, so
+  github.com/junegunn/fzf 0.76.0, converted with one of them, stops at every start. Where there are no such files, or
+  they would give wrong answers, the conversion names each stub it leaves (`warning GO2CS2012`).
   Where the same package already holds the answer in Go under another name, go2cs
   forwards the stub to it: zeebo/xxh3's `accumNEON` and `accumBlockNEON`, which its arm64 build calls for
   every input over 240 bytes, are forwarded to its own `accumScalar` and `accumBlockScalar`, so plain xxh3

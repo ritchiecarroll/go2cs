@@ -256,8 +256,8 @@ var options = []Option{
 		Details: "" +
 			"With `-recurse`: a package that Go builds with assembly go2cs does not convert is converted from the " +
 			"module's own portable Go files, the ones Go chooses for a processor the module has no assembly for, when " +
-			"it has a complete set of them that type-checks. The log and `MODULE.md` name each such package and its " +
-			"files. On by default. `-module-portable=false` keeps the target's files, and a function written in " +
+			"it has a complete set of them that type-checks. The log, and with `-tests` the module's `MODULE.md`, " +
+			"name each such package and its files. On by default. `-module-portable=false` keeps the target's files, and a function written in " +
 			"assembly converts to a stub that throws when called (GO2CS2012). See [Assembly in a " +
 			"module](ConvertingAModule.md#assembly-in-a-module).",
 	},

@@ -13,6 +13,7 @@ import (
 	"go/version"
 	"io"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
 	"slices"
@@ -233,6 +234,45 @@ func TestPortableFilesReplaceAssembly(t *testing.T) {
 		if !strings.Contains(section, line) {
 			t.Errorf("MODULE.md's section lacks %q:\n%s", line, section)
 		}
+	}
+}
+
+// A module whose only Go for this processor is assembly gives what `go test` gives, from its portable files, and MODULE.md
+// names the package. The assembly here is real, for go test builds it. Opt-in as the other converted runs are.
+func TestTestsRecurseRunsPortableFiles(t *testing.T) {
+	if os.Getenv(testsE2EEnv) != "1" {
+		t.Skipf("opt-in (%s=1): builds and runs the converted tests against the converted standard library", testsE2EEnv)
+	}
+
+	if _, err := exec.LookPath("dotnet"); err != nil {
+		t.Fatalf("%s=1 needs the .NET SDK on PATH: %v", testsE2EEnv, err)
+	}
+
+	root := t.TempDir()
+
+	for name, contents := range map[string]string{
+		"dep/go.mod":         "module example.test/dep\n\ngo 1.24\n",
+		"dep/mix.go":         "package dep\n\nfunc Sum(xs []uint64) (sum uint64) {\n\tfor _, x := range xs {\n\t\tsum += Mix(x)\n\t}\n\n\treturn sum\n}\n",
+		"dep/mix_asm.go":     "//go:build amd64 || arm64\n\npackage dep\n\nfunc Mix(x uint64) uint64\n",
+		"dep/mix_amd64.s":    "TEXT ·Mix(SB), 4, $0-16\n\tMOVQ x+0(FP), AX\n\tLEAQ 7(AX)(AX*2), AX\n\tMOVQ AX, ret+8(FP)\n\tRET\n",
+		"dep/mix_arm64.s":    "TEXT ·Mix(SB), 4, $0-16\n\tMOVD x+0(FP), R0\n\tADD R0<<1, R0, R0\n\tADD $7, R0, R0\n\tMOVD R0, ret+8(FP)\n\tRET\n",
+		"dep/mix_generic.go": "//go:build !amd64 && !arm64\n\npackage dep\n\nfunc Mix(x uint64) uint64 { return 3*x + 7 }\n",
+		"prog/go.mod":        "module example.test/prog\n\ngo 1.24\n\nrequire example.test/dep v0.1.0\n\nreplace example.test/dep => ../dep\n",
+		"prog/prog.go":       "package prog\n\nimport \"example.test/dep\"\n\nfunc Total() uint64 { return dep.Sum([]uint64{1, 2, 1 << 63}) }\n",
+		"prog/prog_test.go":  "package prog\n\nimport \"testing\"\n\nfunc TestTotal(t *testing.T) {\n\tif got := Total(); got != 1<<63+30 {\n\t\tt.Fatal(got)\n\t}\n}\n",
+	} {
+		writeModuleFile(t, filepath.Join(root, filepath.FromSlash(name)), contents)
+	}
+
+	outRoot := filepath.Join(root, "out")
+	output, err := runTestsRecurseAction(t, "all", filepath.Join(root, "prog"), outRoot)
+
+	if err != nil || !strings.Contains(output, "Validated 1 tests against go test") {
+		t.Errorf("the program's one test was not validated against go test: %v\n%s", err, output)
+	}
+
+	if module := readGenerated(t, filepath.Join(outRoot, "validation", "example.test", "prog", thirdPartyModuleSummaryName)); !strings.Contains(module, "- `example.test/dep`: mix_generic.go\r\n") {
+		t.Errorf("MODULE.md does not name the package that converted from portable files:\n%s", module)
 	}
 }
 
