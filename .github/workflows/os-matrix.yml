@@ -3821,6 +3821,8 @@ jobs:
         with:
           name: os-matrix-${{ needs.plan.outputs.stage }}-${{ matrix.goos }}-${{ matrix.rid }}${{ needs.plan.outputs.stage == 'cgo-nuget-e2e' && format('-ci.{0}', github.run_id) || '' }}${{ matrix.shard && format('-shard{0}of{1}', matrix.shard, matrix.shards) || '' }}
           path: artifacts/
+          # A kit's conversion folder has a .gitattributes and a .gitignore; the action leaves hidden files out otherwise.
+          include-hidden-files: ${{ needs.plan.outputs.stage == 'nugetgo-repack' }}
           retention-days: 7
           if-no-files-found: warn
 
