@@ -1030,6 +1030,7 @@
     <None Include="$(MSBuildThisFileDirectory)publishBinlog_test.go" />
     <None Include="$(MSBuildThisFileDirectory)publishBuildLayout_test.go" />
     <None Include="$(MSBuildThisFileDirectory)publishFrameworkDependent_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)publishNativeCompilerMemory_test.go" />
     <None Include="$(MSBuildThisFileDirectory)publishRebundle_test.go" />
     <None Include="$(MSBuildThisFileDirectory)publishTimeout_test.go" />
     <None Include="$(MSBuildThisFileDirectory)r2rOwnCodeGuard_test.go" />
