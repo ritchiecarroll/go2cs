@@ -1,6 +1,6 @@
 # Notes of the rehearsal of the union after 1.26.12.2
 
-Branch claude/c1-next-union-rehearsal, tip 4f5a66b5e1. In merge order: which seats meet, where, what is right. Kept by C1; the real union is COORD's.
+Branch claude/c1-next-union-rehearsal, tip 27debb9eba. In merge order: which seats meet, where, what is right. Kept by C1; the real union is COORD's.
 
 # THE REAL UNION MAY NOT GO WITHOUT (as of 28 Dec 09:38)
 | in the union | what is wrong | cure |
@@ -147,3 +147,8 @@ Branch claude/c1-next-union-rehearsal, tip 4f5a66b5e1. In merge order: which sea
 - P1 e7ced78cfa, G 606731867f: no conflict.
 - WAITING for COORD's word: G fff9591d26 (J519, on 1931bfa892; early in the group, it compiles into every defined type; mail 20261228T095631Z names three moved lines in documents), C4 f2b7bc9a2e (73, on 941a5e62fe; convert the library once after it), P5 88814b34bd (76, J527).
 - InterfaceWordNumbers native on Windows: 149 lines equal Go (COORD).
+- Library after groups 15 and 16: adopt expvar/{expvar,package_info}.cs, runtime/{iface.cs, mfinal.cs.auto, */package_info.cs}. AtomicFieldInPlace 34 lines, AtomicValues 13, equal Go.
+- Group 13 at 2275161c9f: library 0, GolibTests 4,533/0/102.
+## Group 17
+- P5 5677e0d054 (J517): Windows rows with -platforms windows/amd64. WindowsSyscallFloatReturn with 76: the other values first, each address in the argument list, KeepAlive after the call. UintptrEscapesArguments: inline layout.
+- P5 891ec4b011 (J518) cures again what J473 (P5 8ee6cb3a3f) cured. ж.StandardBox.cs ValueSlot: pinnable slot first, then the nil pointer through nilPointerSlot(). ж.cs and the two tests: ours. KnownIssues: only J518's entry (#219), the link "the next entry" to J473's goes to it, guard NilPointerPanic slots.go named there.
