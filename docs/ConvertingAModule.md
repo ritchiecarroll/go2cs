@@ -100,7 +100,7 @@ EOF
 
 Next, pin the app's dependencies to releases that go2cs's Go version can read, and confirm it builds as Go.
 
-> **NOTE:** _go2cs's type-checker reads only modules whose `go` directive (and their dependencies') is no newer than the Go release go2cs is built with (see [Requirements](README.md#requirements)). A dependency release that needs a newer Go fails step 2 with_ `package requires newer Go version`_. Pinning `fatih/color` as shown keeps the walkthrough on the dependency releases it was measured with._
+> **NOTE:** _go2cs's type-checker reads only modules whose `go` directive (and their dependencies') is no newer than the Go release go2cs is built with (see [Requirements](DotnetTool.md#requirements)). A dependency release that needs a newer Go fails step 2 with_ `package requires newer Go version`_. Pinning `fatih/color` as shown keeps the walkthrough on the dependency releases it was measured with._
 >
 > _The `GOTOOLCHAIN=local` below is what makes that error appear at all. Left unset, Go **silently downloads and re-execs** whichever newer toolchain a `go`/`toolchain` directive asks for, so the build succeeds against a standard library go2cs has no published packages for. go2cs detects the switch and says so, but pinning the toolchain keeps the whole round-trip on one Go release, which is what you want._
 
@@ -132,7 +132,7 @@ go build ./...                          # baseline: confirm it compiles as Go fi
 ```
 
 **2 — go2cs: recurse-convert the app.** `go2cs` is the converter you put on your `PATH` when you
-[installed it](README.md#installing-the-converter), so it runs from anywhere. Point it at the **app** directory, and give it an output root
+[installed it](DotnetTool.md), so it runs from anywhere. Point it at the **app** directory, and give it an output root
 to write the generated C# into:
 
 ```shell

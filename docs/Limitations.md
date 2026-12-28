@@ -40,7 +40,7 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
 `unsafe`, assembly fast paths, cgo, or tests that pull in testify.
 
 * **Your code must build with the Go release go2cs tracks**, the one in
-  [Requirements](README.md#requirements), which the go2cs dotnet tool downloads for you.
+  [Requirements](DotnetTool.md#requirements), which the go2cs dotnet tool downloads for you.
 * **cgo converts only through `-cgo`**: calls of C functions a shared library defines, calls of the package's own
   C, C globals, and callbacks C makes into Go through a function pointer, each within limits ([cgo](#cgo)). In go2cs
   1.26.11.1, only calls of C functions a shared library defines.
@@ -496,6 +496,14 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
      closes the callback binder where Native AOT can see it; a type no call site shows (or one a module initializer
      cannot name) has no closed binder, and the JIT's reflective path is not available under Native AOT. Measured by
      TestSyscallNewCallbackNativeAot's "through any" line (2026-11-28). -->
+* **Under Native AOT on Windows, a panic in a callback cannot be recovered by the code that made the call.** When Windows
+  calls a func from `syscall.NewCallback` and that func panics, a deferred `recover` in the Go caller does not get the
+  panic: the program prints it and ends with exit code 2. Go, and go2cs without Native AOT, recover it. Call `recover` in
+  a `defer` inside the callback itself; that works.
+  <!-- J497, 2026-12-27 (i9), win-x64, Native AOT, go1.26.12 beside it: a callback of EnumTimeFormatsEx, converter and
+       packages 1.26.12.1 from nuget.org. Behavioral row WindowsNewCallback, line callback-panic-unwinds, shows it at
+       1.26.12.2 (master c0e9d4a44d) too. The suite runs the row under the JIT, where it is right. The cause was not
+       looked for in the code. -->
 * **On Windows, `syscall.NewCallback` takes a func of 0 to 16 arguments.** Go takes any number whose argument frame fits
   64 words. A func of 17 or more panics with "N-argument callbacks are not implemented in this port"; under Native
   AOT it panics with "no native code for callback type" instead, since a func of that many arguments has no type a
@@ -1073,14 +1081,14 @@ verdict, by full test name. That's a real bar, and narrower than the word sounds
 ## Platforms and toolchain
 
 * **Go's security fixes arrive with go2cs releases.** The converted standard library is a conversion of
-  the Go release in [Requirements](README.md#requirements). A fix Go issues later reaches you when go2cs
+  the Go release in [Requirements](DotnetTool.md#requirements). A fix Go issues later reaches you when go2cs
   converts and publishes that patch. A project converted with `-recurse=nuget` takes it on its next
   restore, because its `GoStdLibVersion` is the Go minor with a float, such as `1.26.*`
   ([Roadmap](Roadmap.md#go-releases)). One that references a module's own `nugetgo` package takes it when you convert it again.
   <!-- The float: src/go2cs/toolchainResolution.go:525 `return strings.TrimPrefix(minor, "go") + ".*"`; the release
        lines: docs/PLAN-version-lines.md (master carries the current Go line with patch hops). -->
 * **One Go release, built for .NET 10.** Convert with the Go release in
-  [Requirements](README.md#requirements), which the go2cs dotnet tool downloads for you; building the
+  [Requirements](DotnetTool.md#requirements), which the go2cs dotnet tool downloads for you; building the
   converter from a clone needs Go 1.26.12 or later (the release `src/go2cs/go.mod` names). `go2cs -version`
   should show that one release throughout. Rebuild after
   every pull. Each [GitHub release](https://github.com/ritchiecarroll/go2cs/releases) carries the converter
