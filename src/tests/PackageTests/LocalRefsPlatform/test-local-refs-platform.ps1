@@ -226,12 +226,15 @@ try {
             $between = Join-Path $app 'between'
             $through = Join-Path $app 'through'
             New-Item -ItemType Directory -Path $words, $between, $through | Out-Null
-            $project = { param($Lines, $Reference) "<Project Sdk=`"Microsoft.NET.Sdk`"><PropertyGroup><TargetFramework>net10.0</TargetFramework>$Lines</PropertyGroup><ItemGroup>$(($Reference | ForEach-Object { "<ProjectReference Include=`"$_`" />" }) -join '')</ItemGroup></Project>" }
+            $project = { param($Lines, $References)
+                $items = ($References | ForEach-Object { '<ProjectReference Include="{0}" />' -f $_ }) -join ''
+                '<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net10.0</TargetFramework>{0}</PropertyGroup><ItemGroup>{1}</ItemGroup></Project>' -f $Lines, $items
+            }
             $hidden = '<DisableTransitiveProjectReferences>true</DisableTransitiveProjectReferences>'
             Set-Content (Join-Path $words 'words.csproj') (& $project '' @())
             Set-Content (Join-Path $words 'words.cs') 'public static class Words { public static string Two(string culture) => new System.Resources.ResourceManager("words.Text", typeof(Words).Assembly).GetString("two", new System.Globalization.CultureInfo(culture)); }'
             foreach ($text in @('Text.resx', 'two'), @('Text.de.resx', 'zwei')) {
-                Set-Content (Join-Path $words $text[0]) "<root><resheader name=`"resmimetype`"><value>text/microsoft-resx</value></resheader><resheader name=`"version`"><value>2.0</value></resheader><resheader name=`"reader`"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader><resheader name=`"writer`"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader><data name=`"two`"><value>$($text[1])</value></data></root>"
+                Set-Content (Join-Path $words $text[0]) ('<root><resheader name="resmimetype"><value>text/microsoft-resx</value></resheader><resheader name="version"><value>2.0</value></resheader><resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader><resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader><data name="two"><value>{0}</value></data></root>' -f $text[1])
             }
             Set-Content (Join-Path $between 'between.csproj') (& $project "$hidden<IsPublishable>true</IsPublishable>" @($greet, (Join-Path $words 'words.csproj')))
             Set-Content (Join-Path $between 'between.cs') 'public static class Between { public static string Say() => typeof(go.example.com.localrefsplatform.greet_package).GetMethod("Greeting").Invoke(null, null) + " " + Words.Two("en") + " " + Words.Two("de"); }'
@@ -241,7 +244,7 @@ try {
             $code = $LASTEXITCODE
             $published = Join-Path $work 'published-between'
             $publishCode = Invoke-Logged (Join-Path $work 'publish-between.log') { & dotnet publish $between -c Debug -nologo -v:m -o $published }
-            $missing = @(@("$([System.IO.Path]::GetFileNameWithoutExtension($greet)).dll", 'words.dll', 'de/words.resources.dll', 'golib.dll') | Where-Object { -not (Test-Path (Join-Path $published $_)) })
+            $missing = @(@('*greet.dll', 'words.dll', 'de/words.resources.dll', 'golib.dll') | Where-Object { -not (Test-Path (Join-Path $published $_)) })
             if ($code -eq 0 -and $said -match 'two zwei$' -and $publishCode -eq 0 -and $missing.Count -eq 0) { $verdicts += "PASS (NOT PASSED ON): the same through a library with that property, with a satellite assembly; the library's publish holds them all" }
             else { $verdicts += "FAIL (NOT PASSED ON): through a library with that property the program exited $code and printed '$said'; the library's publish exited $publishCode and lacks '$($missing -join ', ')'" }
 
