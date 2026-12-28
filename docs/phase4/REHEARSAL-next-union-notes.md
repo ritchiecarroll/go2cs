@@ -212,3 +212,7 @@ Each ends with exit 0 and converts all its packages, with both. Versions: client
 - P5 e6fd36af61 (76): clean in code, J529's text is the rehearsal's own; LaterValuePanics takes GoWrapper names and the receiver form. Three files of C2 (foreignUnnamedStruct.go, its test, testInlineArrayReceiver_test.go) lacked the licence header: 9258d6db19.
 - The library after 77: crypto/tls/package_info.cs, net/{darwin,linux,windows}/package_info.cs adopted.
 - Group 17 at 55dda2fd45: GenTests 1,354; go test the four citation tests and TestLicensingConverterHeaders, cured in 9258d6db19.
+- 77's rows complete: RecoverAcrossPackages 73 lines, RecoverDeferredFunction 89, RecoverThroughFuncValue 53, UintptrEscapesArguments 23 equal Go; golib's recover, defer, frame and deadlock tests 316 passed, 7 skipped.
+- Group 16's comparison with Go did not run (disk under the runner's floor of 25 GB): its rows are in group 17's list.
+- The joint of unique and J524 (d45f13597c): golib 101 passed, none failed, the new test AnExemptArrayIsKeyedByItsVariable among them; unique 27 and weak 9 validated against go test; UniqueMakeHashes 16 lines, WeakPointersOfConvertedPointers 133 equal Go.
+- J429: CallerViaCallDepth 11, MnParkedCallers 33, LiteralFrameNames 8 equal Go. J528 with 0a7f066fc1: ForeignUnnamedStructInterface 21, and the probe.
