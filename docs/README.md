@@ -4,16 +4,17 @@
 
 **go2cs converts Go source code into C# that reads like the Go it came from and behaves the same.** It is for a .NET program that
 needs a Go library, or a whole Go program, inside its own process. Goroutines, channels, `select`, `defer`, slices, maps and
-interfaces keep Go's behavior, and the converted Go standard library passes Go's own tests, package by package, on Windows, Linux
-and macOS ([the roster](ValidatedTestPackages.md)).
+interfaces keep Go's behavior. The converted Go standard library passes [Go's own tests](ValidatedTestPackages.md), package by
+package, on Windows, Linux and macOS.
 <!-- Parity, read at the roster for 1.26.11.1 (2026-11-15, seat 1 of the user-facing docs audit): every row carries a Windows
      reading; every row but the two Windows-only ones (internal/syscall/windows and its registry child) carries a linux-arm64
      reading and a darwin reading, each chip shown where Intel and Apple silicon differ. -->
 
 **The price:** converted code is usually [slower than Go](FAQ.md#is-converted-code-slower-than-go), starts more slowly and uses more
-memory. Each goroutine is an operating-system thread, so thousands work and hundreds of thousands do not. Functions written in
-assembly and parts of cgo do not convert, and some modules do not build yet: see [Limitations](Limitations.md) and
-[Known issues](KnownIssues.md).
+memory. By default each goroutine is an operating-system thread, which is fine for thousands of them. For a hundred thousand that
+wait, there are [async twins](AsyncTwins.md): an experimental option that runs goroutines on a small pool of threads, as Go does.
+Functions written in assembly and parts of cgo do not convert, and some modules do not build yet: see
+[Limitations](Limitations.md) and [Known issues](KnownIssues.md).
 
 [![golib NuGet package](https://img.shields.io/nuget/dt/go.lib?label=go.lib%20NuGet%20package)](https://www.nuget.org/packages/go.lib) [![go2cs dotnet tool](https://img.shields.io/nuget/dt/go2cs?label=go2cs%20dotnet%20tool)](https://www.nuget.org/packages/go2cs)
 
@@ -21,17 +22,13 @@ assembly and parts of cgo do not convert, and some modules do not build yet: see
 
 Each of these is Go code, converted with no change to the C#, and compared with Go:
 
-* **Whole programs:** hugo writes the same site, and the Caddy web server and etcd's server answer as in Go
-  ([the list](news/release-1-26-12-1.md#converting-and-testing-modules)). etcd needs
-  [a smaller database limit](KnownIssues.md#mapping-over-2-gb) than its default.
-* **Microsoft's TypeScript compiler:** it parses and type-checks TypeScript's own test files with the same result
-  ([typescript-go-cs](https://github.com/ritchiecarroll/typescript-go-cs)).
-* **SQLite, twice:** translated from C to Go and then to C# ([sqlite-cs](https://github.com/ritchiecarroll/sqlite-cs)), and the C
-  library through a Go driver ([go-sqlite3-cs](https://github.com/ritchiecarroll/go-sqlite3-cs)).
-* **Kubernetes' client library,** called from C# written by hand
-  ([client-go-cs](https://github.com/ritchiecarroll/client-go-cs)).
-* **Go modules as NuGet packages,** ready to use, such as cobra, zap and uuid
-  ([all of them](https://www.nuget.org/packages?q=nugetgo)).
+* **Whole programs:** [hugo, the Caddy web server and etcd](news/release-1-26-12-1.md#converting-and-testing-modules).
+  (etcd: with [a smaller database limit](KnownIssues.md#mapping-over-2-gb).)
+* **Microsoft's TypeScript compiler:** [it type-checks TypeScript's own test files](https://github.com/ritchiecarroll/typescript-go-cs).
+* **SQLite, twice:** [from C to Go to C#](https://github.com/ritchiecarroll/sqlite-cs), and
+  [the C library through a Go driver](https://github.com/ritchiecarroll/go-sqlite3-cs).
+* **Kubernetes' client library:** [called from handwritten C#](https://github.com/ritchiecarroll/client-go-cs).
+* **Go modules as NuGet packages:** [cobra, zap, uuid and more](https://nugetgo.net), ready to use.
 
 ## Try it in ten minutes
 
@@ -73,7 +70,7 @@ func main() {
 	wg.Wait()
 
 	for i, word := range words {
-		fmt.Printf("%-10s %s\n", word, stars[i])
+		fmt.Printf("%-10s has %2d letters: %s\n", word, len(word), stars[i])
 	}
 }
 ```
@@ -86,22 +83,26 @@ cd csharp/src/example.com/words
 dotnet run
 ```
 
+It counts the letters of each word, one goroutine for each, and prints the same as with Go:
+
 ```
-goroutines **********
-channels   ********
-defer      *****
+goroutines has 10 letters: **********
+channels   has  8 letters: ********
+defer      has  5 letters: *****
 ```
 <!-- 2026-12-27 (C5): run as written on linux-x64 from an empty home, with no Go installed and the public 1.26.12.1: 30 seconds, of which
-     the first conversion with its download of Go took 7 and the first build with its restore 20. -->
+     the first conversion with its download of Go took 7 and the first build with its restore 20.
+     2026-12-28 (COORD, the owner's wish): the output line says what it counts; run with Go 1.26.12 and with the public 1.26.12.2 on
+     win-x64, the same three lines. -->
 
-<a id="converting-a-real-world-module"></a>**Your own program next:** [Converting a real-world Go module](ConvertingAModule.md) does the
-same with a program that has dependencies.
+<a id="converting-a-real-world-module"></a>**Your own program next:** [Converting a real-world Go module](ConvertingAModule.md), with its
+dependencies.
 
 ## How the C# looks
 
 This is `main.cs`, as go2cs wrote it from the file above:
 
-<!-- source (not checked): the program above converted by go2cs 1.26.12.1, csharp/src/example.com/words/main.cs, the whole file (C5, 2026-12-27) -->
+<!-- source (not checked): the program above converted by go2cs 1.26.12.2, csharp/src/example.com/words/main.cs, the whole file (COORD, 2026-12-28) -->
 ```csharp
 namespace go.example.com;
 
@@ -125,26 +126,26 @@ internal static void main() {
     Ꮡwg.Wait();
 
     foreach (var (i, word) in range(words)) {
-        fmt.Printf("%-10s %s\n"u8, word, stars[i]);
+        fmt.Printf("%-10s has %2d letters: %s\n"u8, word, len(word), stars[i]);
     }
 }
 
 } // end main_package
 ```
 
-More of it: [files of the Go standard library beside their Go](Features.md#real-standard-library-conversions-side-by-side), and the
-[Tour of go2cs](https://github.com/ritchiecarroll/go2cs/blob/master/src/tour/README.md), which shows both sides live.
+More of it: [files of the Go standard library beside their Go](Features.md#real-standard-library-conversions-side-by-side).
 
 ## 📰 NEWS
 
 <!-- The date and the anchor are those of the NEWS.md entry. This block quotes no roster figure (check-roster-format 2e). -->
 **December 28, 2026, NuGet 1.26.12.2:** a small release that repairs three faults of 1.26.12.1, and more programs that ran and gave
-another answer than Go. [What is new, and what to do if you come from an earlier release](NEWS.md#december-28-2026--a-small-release-repairs-three-faults-of-126121-and-more-wrong-results-that-gave-no-error).
+another answer than Go. [What is new, and how to upgrade](NEWS.md#december-28-2026--a-small-release-repairs-three-faults-of-126121-and-more-wrong-results-that-gave-no-error).
 
 **➡ All announcements can be found in the [go2cs News Archive](NEWS.md).**
 
 ## Where to go from here
 
+* See Go and its C# side by side, live, and change the Go: the [Tour of go2cs](https://github.com/ritchiecarroll/go2cs/blob/master/src/tour/README.md)
 * <a id="usage"></a>Every option of the converter: [Command line](CommandLine.md)
 * Call converted Go from C#: [Consuming converted Go](ConsumingGoFromCSharp.md)
 * How Go maps to C#: [Conversion Strategies](ConversionStrategies.md), and [which Go features are supported](GoFeatureSupport.md)
@@ -172,9 +173,11 @@ another answer than Go. [What is new, and what to do if you come from an earlier
 
 ## Contributing
 
-The most useful help is running go2cs on your own Go code. When the C# does not build, or behaves differently from Go, a small program
-that shows it makes the best [issue](https://github.com/ritchiecarroll/go2cs/issues/new/choose). Questions belong in
-[Discussions](https://github.com/ritchiecarroll/go2cs/discussions), and [here is how to work on it](BuildingGo2cs.md#contributing).
+The most useful help is running go2cs on your own Go code.
+
+* **Something does not build, or differs from Go?** [Open an issue](https://github.com/ritchiecarroll/go2cs/issues/new/choose) with a small program.
+* **A question, or an idea?** [Start a discussion](https://github.com/ritchiecarroll/go2cs/discussions).
+* **Working on go2cs itself?** [Here is how](BuildingGo2cs.md#contributing).
 
 ## License
 
