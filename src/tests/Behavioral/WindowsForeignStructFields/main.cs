@@ -85,7 +85,11 @@ internal static ж<credential> fill() {
     word(second).Value = letter('l');
 
     ref var p = ref heap<ж<credential>>(out var Ꮡp);
-    move.Call((uintptr)Ꮡp, (uintptr)Ꮡm, 8);
+    var ᴋ0 = Ꮡp;
+    var ᴋ1 = Ꮡm;
+    move.Call((uintptr)ᴋ0, (uintptr)ᴋ1, 8);
+    System.GC.KeepAlive(ᴋ0);
+    System.GC.KeepAlive(ᴋ1);
     return p;
 }
 
@@ -94,7 +98,11 @@ internal static ж<Δrecord> fillRecord() {
     (word(m).Value, word(m + 8).Value, word(m + 16).Value) = (letter('u'), letter('n'), letter('s'));
 
     ref var p = ref heap<ж<Δrecord>>(out var Ꮡp);
-    move.Call((uintptr)Ꮡp, (uintptr)Ꮡm, 8);
+    var ᴋ2 = Ꮡp;
+    var ᴋ3 = Ꮡm;
+    move.Call((uintptr)ᴋ2, (uintptr)ᴋ3, 8);
+    System.GC.KeepAlive(ᴋ2);
+    System.GC.KeepAlive(ᴋ3);
     return p;
 }
 
