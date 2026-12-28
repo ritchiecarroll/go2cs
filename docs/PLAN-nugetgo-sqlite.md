@@ -1,6 +1,7 @@
 # PLAN — SQLite as nugetgo packages
 
-> **STATUS: PROPOSAL, 2026-12-28, by C2, for COORD's ruling (asked for on 2026-12-27, the owner's wish). No package was built for it.**
+> **STATUS: RULED by COORD, 2026-12-28 (20261228T050155Z), written by C2: go-sqlite3 becomes a package, after the release that follows
+> 1.26.12.2; modernc.org/sqlite stays source.** Section 2 was corrected the same day, when a rehearsal package was made.
 > Document type: an instance plan. The procedure is the runbook [`NugetgoPublish.md`](NugetgoPublish.md), and it leads where the two differ.
 
 Go programs reach SQLite by two modules. **github.com/mattn/go-sqlite3** calls SQLite's own C code through cgo.
@@ -11,7 +12,7 @@ The question here is whether a converted program can take each as a NuGet packag
 ## The proposal
 
 1. **Make go-sqlite3 a package.** It is one new ID, about 5 MB, and it brings no other new package. It would be the first nugetgo
-   package that carries C code. One change in the converter comes first (section 3).
+   package that carries C code. A change in the converter (section 3) and two in the packer and the runtime library (section 2) come first.
 2. **Leave modernc.org/sqlite as source for now.** It takes nine new IDs, one of them with a trap on Windows, and it is slow: the
    program that both repositories measure takes 3.1 s with go-sqlite3 and about 96 s with modernc.org/sqlite, where Go takes 1.2 s with
    go-sqlite3. A program that needs it converts it from source, as today, in one command.
@@ -48,17 +49,22 @@ v1.64.0 needs these modules at run time (`go list -deps` for the five platforms 
 
 ## 2. go-sqlite3: how the C code is delivered
 
-**One package with everything in it.** The pack's cgo form ([runbook, *Cgo*](NugetgoPublish.md#2-pack-lane-at-t)) does this already: for
-each of win-x64, linux-x64, linux-arm64, osx-x64 and osx-arm64 the package holds the C# assembly and the native library beside it. A
-consumer needs no C compiler and installs nothing. One package for each platform would mean six IDs to sign and to keep in step, for
+**One package with everything in it.** For each of win-x64, linux-x64, linux-arm64, osx-x64 and osx-arm64 the package holds the C# assembly
+in `runtimes/<rid>/lib` and the native library in `runtimes/<rid>/native`. A consumer needs no C compiler and installs nothing. One package for each platform would mean six IDs to sign and to keep in step, for
 a saving of about 4 MB.
 
-- **Size.** On linux-x64 the assembly is 0.7 MB and the native library 1.4 MB; compressed 0.2 and 0.7 MB. Five platforms make about 5 MB.
+- **What was missing.** The first form of this page said that the pack's cgo form does all this already. It does not: the rehearsal package had the
+  assemblies and no native library, because go-pointer, the sample that proved the form, only calls the system's C library. The packer
+  takes the libraries now, and refuses a package without one. The runtime library looked for them beside the assembly alone, which is
+  right for a build for one platform (`-r`) and fails in a portable one; it reads the .NET host's own list of directories now. With both,
+  the page's example runs from the rehearsal package on linux-x64, portable and with `-r`.
+- **Size.** On linux-x64 the assembly is 0.7 MB and the native library 1.4 MB; compressed 0.2 and 0.7 MB. The rehearsal package is 5.0 MB.
 - **Who builds the C code.** The pack does, for all five platforms on one machine, with the pinned zig 0.17.0 of
   `.github/cgo-toolchain.ps1`. No hosted machine is needed to build, only to run the result on each system (section 5).
 - **How a reader can check it.** The C source is go-sqlite3's own, unchanged: the amalgamation `sqlite3-binding.c` of the module at that
-  version, whose checksum the Go checksum database has. The conversion repository would name the zig version, the commands and each
-  library's SHA-256. Whether a second build gives the same bytes is not measured yet; if it does, a reader can compare hashes.
+  version, whose checksum the Go checksum database has. Two builds with the pinned zig give the same bytes for Linux and macOS, on x64 and arm64. The
+  Windows library differed in two bytes, the time it was linked; the pack sets a fixed date. So the page can name the zig
+  version, the command and each library's SHA-256, and a reader can build them again and compare.
 - **What stood in the way is gone.** The runbook calls cgo packs "not yet publishable", because the published `go.lib` had to refuse a
   binding for another platform when it is loaded. go.lib 1.26.12.2 declares that check (`GoCgoRunTimeTargetCheck`, read in the
   published package), so a pack against the published packages can be made and pushed. The runbook's line needs the correction.
@@ -116,13 +122,17 @@ equal `go run`'s on that system.
 ## 6. The work, if the answer is yes to go-sqlite3
 
 1. The converter's change of section 3, with its test. It goes out with the release after 1.26.12.2.
-2. A row in the pack's table for v1.14.55, its page parts, and the two sample programs under `src/tests/ModuleBehavior`.
-3. The validation on linux/amd64, then the pack for five platforms, built twice to compare the native libraries byte for byte.
+2. A row in the pack's table for v1.14.55, its page parts, and a sample program under `src/tests/ModuleBehavior`: written, 181 of 181 tests equal.
+3. The validation on linux/amd64, then the pack for five platforms, against that release.
 4. Five hosted runs of the samples from the rehearsal package.
 5. The runbook's correction, the registry's row, and the package in the next wave's sheet.
 
-A consumer converted with 1.26.12.2 could use the package only in the form of the first row of section 3.
+With 1.26.12.2 the package would load in a build with `-r` alone, and only a program of section 3's first row could be converted against it.
+That is why it comes after the next release.
 
+<!-- 2026-12-28 (C2), the corrections: branches claude/c2-cgo-package-substitution (converter, golib) and claude/c2-nugetgo-go-sqlite3 (packer, row,
+     sample). Double build: go2cs 1.26.12.2 with zig 0.17.0 (PyPI's ziglang), five targets, two runs with caches of their own; Windows differed at offsets 129 and
+     130 of the file, the PE header's TimeDateStamp, and zig takes that from SOURCE_DATE_EPOCH. -->
 <!-- Provenance (2026-12-28, C2). Dependencies: go list -deps for windows/amd64, linux/amd64, linux/arm64, darwin/amd64, darwin/arm64 at modernc.org/sqlite
      v1.64.0. Sizes: csharp/linux-amd64/demo of sqlite-cs 98ce310 (v1.62.0) and go-sqlite3-cs 7af0c7c (v1.14.53), built Release with .NET SDK 10.0.405;
      compressed with gzip -9: sqlite.lib 5,981,696 -> 1,669,291, sqlite 858,624 -> 247,189, vtab 380,928, libc 6,281,728 -> 1,604,109, x/sys/unix 2,382,336 ->
