@@ -28,6 +28,9 @@ internal static void main() {
 
     fmt.Println("lookup:", lookup(err, p));
     fmt.Println("lookup other:", lookup(err, q));
+
+    nilPointers();
+    nilPointerHolders();
 }
 
 internal static @string lookup(any key, ж<node> want) {
