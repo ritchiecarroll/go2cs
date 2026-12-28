@@ -445,6 +445,9 @@
     <Project Path="tests/Behavioral/ConstraintFuncType/ConstraintFuncType.csproj" />
     <Project Path="tests/Behavioral/ConstraintFuncType/lib/ConstraintFuncType.lib.csproj" />
     <Project Path="tests/Behavioral/ConstSignOverSignTypeSlot/ConstSignOverSignTypeSlot.csproj" />
+    <Project Path="tests/Behavioral/ConstraintHandedOn/ConstraintHandedOn.csproj" />
+    <Project Path="tests/Behavioral/ConstraintHandedOn/lib/ConstraintHandedOn.lib.csproj" />
+    <Project Path="tests/Behavioral/ConstraintHandedOn/sealed/ConstraintHandedOn.sealed.csproj" />
     <Project Path="tests/Behavioral/CrossPackageInterfaceDepth/CrossPackageInterfaceDepth.csproj" />
     <Project Path="tests/Behavioral/CrossPackageInterfaceDepth/lib/CrossPackageInterfaceDepth.lib.csproj" />
     <Project Path="tests/Behavioral/DeadlockAsleepShapes/DeadlockAsleepShapes.csproj" />

@@ -4578,6 +4578,32 @@ A constraint whose terms have different underlying slices, `~[]byte | ~[]rune`, 
 
 An array type parameter converts both ways too. From `T ~[4]byte`, the constraint `IArray<byte>` gives the elements, copied: `[4]byte(t)` is `t.ToSpan().ToArray().array(4)`. The length is the constraint's, since a zero `T` made from its C# type alone can have none. To `T`, golib's `ArrayToType<T, byte>` builds the value, as it does for a literal of `T`: `T(a)` is `builtin.ArrayToType<T, byte>(a.Clone())`. A slice converts to `T` through the array first, with Go's panic where it is too short. (`arrayTypeParamConversion.go`; behavioral test `TypeParamArrayLit`, `conversions.go`.)
 
+## A constraint inherits the interfaces that its type parameters are handed to
+
+`func show[T fmt.Stringer](t T)` takes a `T` of `func sum[T Num](xs ...T)` in Go, since `Num` has a `String` method. C# checks
+`where T : fmt.Stringer` against the interfaces that `Num` names. So a constraint of the package, named or written in place, inherits
+each interface that one of its type parameters is handed to in the package, unless it embeds it:
+
+<!-- source: src/tests/Behavioral/ConstraintHandedOn/main.cs.target:72-78 -->
+```csharp
+partial interface Num<ΔT> /*operators = Sum, Arithmetic, Comparable, Ordered*/ :
+    fmt.Stringer
+{
+    //  Type constraints: ~int | ~int64 | ~float64
+    // Derived operators: +, -, *, /, ==, !=, <, <=, >, >=
+    new @string String();
+}
+```
+
+It keeps its own members, declared `new`, so a call through the type parameter binds what it bound before, and a type argument fills
+both with its one method. A base that is less visible than the constraint is made public (CS0061). Equal constraints written in place are
+one interface, which needs no base for a call from one to the other. Where two are each handed to the other the first call alone builds, and
+another package's constraint gains no base ([Known issues](../KnownIssues.md#another-packages-constraint-handed-to-a-narrower-one-does-not-build)).
+
+The terms of another package's constraint count as this package's do: `interface{ cmp.Ordered; fmt.Stringer }` derives `<` and `+`.
+A method that two embedded interfaces declare is redeclared in a constraint as in any interface
+(`interface{ *T; one; two }`, both with `Close`). (Guarded by `ConstraintHandedOn`, output-compared vs Go.)
+
 ## A constraint with a type term and methods takes its implementer as a type argument
 
 A Go constraint that lists both a type term and methods (`interface{ ~string; String() string }`, `interface{ ~int; String() string }`) has no type parameter of its own in Go, but it lifts to a C# interface over its implementer, `Stringer<ΔT>`, because the term's operators (`+`, `<` and the rest) are static abstract members that must name the implementing type. A type parameter it constrains is checked as `where T : Stringer<T>`. Beside the lifted interface the constraint keeps the surface the same term takes without methods: `IByteSeq<T, byte>` for `~string` or `~string | ~[]byte`, so `len`, indexing, sub-slicing, `string(t)` and `[]byte(t)` read through the byte sequence; `ISlice<E>`, `ISupportMake<T>` and `ISliceWrap<T, E>` for `~[]E`; and `IMap<K, V>`, `ISupportMake<T>` for `~map[K]V`:

@@ -725,6 +725,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckConstraintFuncValue() => CheckTarget("ConstraintFuncValue");
 
     [TestMethod]
+    public void CheckConstraintHandedOn() => CheckTarget("ConstraintHandedOn");
+
+    [TestMethod]
     public void CheckConstraintIntersection() => CheckTarget("ConstraintIntersection");
 
     [TestMethod]

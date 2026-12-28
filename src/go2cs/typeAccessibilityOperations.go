@@ -1129,6 +1129,7 @@ func cascadePublicizedMethodTypes() {
 		}
 
 		collectShapeWitnessConstraintTypes()
+		collectConstraintDemandTypes()
 
 		if len(packagePublicizedTypes) == before && len(packagePublicizedLiftedTypes) == beforeLifts {
 			break
