@@ -50,15 +50,34 @@ internal sealed class InterfaceValueBox<TDst> : ж<TDst>, IGoReflectBox, IPointe
     {
         get
         {
-            // One stored since the last access, which no statement wrote to the header.
-            if (!ReferenceEquals(m_value, m_handedOut))
-                OnHeaderStore();
+            TDst named = Named();
 
-            ж<TDst> variable = new StandardBox<TDst>(default(TDst)!);
-            HeaderOver(variable).Header = m_source.ReadBoxSlot()!;
-            m_handedOut = m_value = variable.ValueSlot;
+            // Any number of goroutines may read, and one that is handed the same pointer as the last writes nothing.
+            if (ReferenceEquals(named, m_handedOut) && ReferenceEquals(m_value, m_handedOut))
+                return ref m_value;
+
+            lock (this)
+            {
+                // One stored since the last access, which no statement wrote to the header.
+                if (!ReferenceEquals(m_value, m_handedOut))
+                {
+                    OnHeaderStore();
+                    named = Named();
+                }
+
+                m_handedOut = m_value = named;
+            }
+
             return ref m_value;
         }
+    }
+
+    // The interface the header names now.
+    private TDst Named()
+    {
+        ж<TDst> variable = new StandardBox<TDst>(default(TDst)!);
+        HeaderOver(variable).Header = m_source.ReadBoxSlot()!;
+        return variable.ValueSlot;
     }
 
     public override ref TDst ValueSlot => ref Value;

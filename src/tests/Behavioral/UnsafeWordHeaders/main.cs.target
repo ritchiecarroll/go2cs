@@ -2,6 +2,7 @@ namespace go;
 
 using fmt = fmt_package;
 using reflect = reflect_package;
+using Δsync = sync_package;
 using @unsafe = unsafe_package;
 
 partial class main_package {
@@ -274,6 +275,102 @@ internal static void oneMap() {
     }
 }
 
+partial struct numbered {
+    internal uintptr typ;
+    internal @unsafe.Pointer word;
+}
+
+internal static partial void four(@string name, Func<bool> right) {
+    ref var group = ref heap(new Δsync.WaitGroup(), out var Ꮡgroup);
+    ref var counts = ref heap(new array<nint>(4), out var Ꮡcounts);
+    var start = new channel<EmptyStruct>(0);
+
+    foreach (var g in range(len(counts))) {
+        Ꮡgroup.Add(1);
+        var startʗ1 = start;
+        goǃ([GoFunc("four.func1")] () => { GoFrame ᒐ = default; try {
+            defer(Ꮡgroup.Done, ref ᒐ);
+            ᐸꟷ(startʗ1);
+            foreach (var _ᴛ1 in range(5000)) {
+                if (right()) {
+                    Ꮡcounts.Value[g]++;
+                }
+            }
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
+    }
+
+    close(start);
+    Ꮡgroup.Wait();
+    fmt.Println(name, counts);
+}
+
+internal static Func<uintptr> hasher<K>(K key) {
+    key = key.ΔCopy();
+
+    ref var k = ref heap<any>(out var Ꮡk);
+
+    k = (key).OrTypedNilOf();
+    var i = Ꮡk.Reinterpret<any, numbered>();
+    var iʗ1 = i;
+    return [GoFunc("hasher[...].func1")] () => iʗ1.typ;
+}
+
+// Hoisted @string literals (single allocation; Go keeps these in RODATA)
+private static readonly @string keyˢ = "key"u8;
+
+internal partial struct readers_header /*dyn*/ {
+    internal ж<byte> data;
+    internal nint len, cap;
+}
+
+internal static void readers() {
+    var hash = hasher(keyˢ);
+    var want = hash();
+    var hashʗ1 = hash;
+    four("xsync", [GoFunc("readers.func1")] () => hashʗ1() == want && want != 0);
+
+    ref var v = ref heap<any>(out var Ꮡv);
+    v = (nint)42;
+    var words = Ꮡv.Reinterpret<any, iface>();
+    var wordsʗ1 = words;
+    four("interface", [GoFunc("readers.func2")] () => wordsʗ1.typ != nil && ~@unsafe.Pointer.To<nint>(wordsʗ1.ptr) == 42);
+    var pair = @unsafe.Pointer.ToArrayOf<@unsafe.Pointer>(@unsafe.Pointer.FromPinnedBox(Ꮡv), 2);
+    var pairʗ1 = pair;
+    var wordsʗ2 = words;
+    four("two words", [GoFunc("readers.func3")] () => pairʗ1.Value[0] == wordsʗ2.typ && ~@unsafe.Pointer.To<nint>(pairʗ1.Value[1]) == 42);
+    fmt.Println(words.ptr == words.ptr, pair.Value[1] == pair.Value[1]);
+
+    ref var value = ref heap<reflect.Value>(reflect.ValueOf("text"), out var Ꮡvalue);
+    four("Value", [GoFunc("readers.func4")] () => ~@unsafe.Pointer.To<@string>(wordOf(Ꮡvalue)) == "text"u8);
+    var ofValue = Ꮡvalue.Reinterpret<reflect.Value, iface>();
+    var ofValueʗ1 = ofValue;
+    four("one view of a Value", [GoFunc("readers.func5")] () => ofValueʗ1.typ != nil && ~@unsafe.Pointer.To<@string>(ofValueʗ1.ptr) == "text"u8);
+
+    ref var b = ref heap<slice<byte>>(out var Ꮡb);
+    b = slice<byte>("0123456789"u8);
+    ref var s = ref heap<@string>(out var Ꮡs);
+    s = "0123456789";
+    foreach (var i in range(3)) {
+        (b, s) = (b[1..], s[1..]);
+        var (data, textΔ1) = ((uintptr)Ꮡ(b, 0), (uintptr)@unsafe.StringData(s));
+        var ofSlice = Ꮡb.Reinterpret<slice<byte>, reflect.SliceHeader>();
+        var ofSliceʗ1 = ofSlice;
+        four("slice", [GoFunc("readers.func6")] () => ofSliceʗ1.Data == data && ofSliceʗ1.Len == 9 - i);
+        var first = Ꮡb.Reinterpret<slice<byte>, reflect.StringHeader>();
+        var firstʗ1 = first;
+        four("slice's first words", [GoFunc("readers.func7")] () => firstʗ1.Data == data && firstʗ1.Len == 9 - i);
+        var ofString = Ꮡs.Reinterpret<@string, reflect.StringHeader>();
+        var ofStringʗ1 = ofString;
+        four("string", [GoFunc("readers.func8")] () => ofStringʗ1.Data == textΔ1 && ofStringʗ1.Len == 9 - i);
+    }
+
+    ref var header = ref heap<readers_header>(new readers_header(Ꮡ(b, 0), 3, 5), out var Ꮡheader);
+    var of = Ꮡheader.Reinterpret<readers_header, slice<byte>>();
+    var ofʗ1 = of;
+    four("slice of a header", [GoFunc("readers.func9")] () => len(ofʗ1.ValueSlot) == 3 && cap(ofʗ1.ValueSlot) == 5 && (ofʗ1.ValueSlot)[2] == '5');
+    four("string of a slice", [GoFunc("readers.func10")] () => text(@unsafe.Pointer.FromPinnedBox(Ꮡb)) == "3456789"u8);
+}
+
 internal static void main() {
     firstWords();
     numbers();
@@ -283,6 +380,7 @@ internal static void main() {
     containers();
     slices();
     pointers();
+    readers();
 }
 
 } // end main_package

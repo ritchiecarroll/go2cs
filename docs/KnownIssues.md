@@ -5246,6 +5246,36 @@ These issues are fixed and affect only the releases each entry names.
      at nuget-1.26.11.1, line 236 of that tag's Limitations page) and cured on master, so the sentence now says what every entry here
      shares. -->
 
+## <a id="the-pointer-to-a-header-read-by-several-goroutines-panics"></a>With go2cs 1.26.12.2 or earlier, a pointer to an interface's or a slice's header, read by several goroutines at once, panics or reads a wrong address {#the-pointer-to-a-header-read-by-several-goroutines-panics}
+
+**Symptom.** `h := (*eface)(unsafe.Pointer(&v))` is made once, and several goroutines read `h.typ` or `h.data` while nothing writes. In Go
+that is two loads. Here it can panic, although no one stored anything: `interface header written through a reinterpretation: ...`. It is the
+same for `(*[2]unsafe.Pointer)(unsafe.Pointer(&v))`, which says `interface words written through a reinterpretation`. A slice read as a
+string's header, `(*reflect.StringHeader)(unsafe.Pointer(&b))`, can give a wrong `Data` **with no message** when several goroutines are the
+first to read it.
+
+**Fix.** Fixed in the release after go2cs 1.26.12.2; build with its packages.
+
+**Workaround.** Make the pointer in each goroutine, `h := (*eface)(unsafe.Pointer(&v))` inside the `go` func, or read the words once before
+the goroutines start and give them the copy: `h := *(*eface)(unsafe.Pointer(&v))`.
+<!-- 2026-12-28 (P2, draft J516; found by P3 in xsync's MapOf at the seat of issue 155). The published tool 1.26.12.1 and the packages
+     1.26.12.2, linux/amd64, Release, beside go1.26.12, three runs: 3, 3 and 3 of four goroutines panic at the *eface, 3, 3 and 4 at the
+     two words, and 95, 54 and 73 of 60,000 reads of the slice's Data are wrong; both ways round 0 of 80,000. Each view wrote its words at
+     each read beside the copy it finds a lost store by. The cure is golib's HeaderViewBox: an unchanged variable's view is read without a
+     write. Guards: GolibTests HeaderReadersTests, behavioral UnsafeWordHeaders. -->
+
+## <a id="a-slice-read-twice-through-a-struct-with-a-typed-pointer-ends-the-program"></a>With go2cs 1.26.12.2 or earlier, a slice read twice through a struct that has a typed pointer first ends the program {#a-slice-read-twice-through-a-struct-with-a-typed-pointer-ends-the-program}
+
+**Symptom.** With `h := struct{ p *byte; len, cap int }{&b[0], n, n}` and `p := (*[]byte)(unsafe.Pointer(&h))`, the first `*p` is the slice
+and the second ends the program, and `recover` does not help: `System.ArgumentException: Type of argument is not compatible with the
+generic comparer`. One goroutine is enough.
+
+**Fix.** Fixed in the release after go2cs 1.26.12.2; build with its packages.
+
+**Workaround.** Read it once into a variable, `s := *p`, or use `unsafe.Slice(h.p, h.len)`.
+<!-- 2026-12-28 (P2, draft J516), the same program and releases: 3 of 3 runs. HeaderSliceBox compared the slice it handed out by its
+     elements, with a comparer of arrays. Guards: as above. -->
+
 ## <a id="generic-named-pointer-refused"></a>With go2cs 1.26.12.2 or earlier, a generic named pointer type is refused {#generic-named-pointer-refused}
 
 Converting a package stops with error `GO2CS2022` where it declares a generic named pointer type, `type G[T any] *T`, a type
