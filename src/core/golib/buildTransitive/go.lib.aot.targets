@@ -126,6 +126,52 @@
     </PropertyGroup>
   </Target>
   <!--
+    NATIVE AOT IN A CONTAINER: THE COMPILER MAY USE MORE OF THE MEMORY. Where a container has a memory limit, .NET gives
+    a program at most three quarters of it for its heap, and the Native AOT compiler (ILC) is a .NET program: a publish
+    ended with "Insufficient memory" while a quarter of the container was free. So there, and only there, ILC gets all of
+    the limit but 1.7 GB, and never more than 90 percent: dotnet, MSBuild and what ILC holds beside its heap need that; and it compacts its heap
+    rather than let it grow (DOTNET_GCHeapHardLimitPercent and DOTNET_GCConserveMemory, for the ILC process alone).
+    Under about 7 GB that is no more than .NET gives by itself, and nothing is set.
+
+    A container with a limit is one whose /sys/fs/cgroup shows a number: memory.max (cgroup v2, which has no such file
+    outside a container) or memory/memory.limit_in_bytes (v1, where no limit reads as a number of 19 digits).
+    Everywhere else, and on Windows and macOS, nothing is read and nothing changes.
+
+    A value of yours wins, each for itself: DOTNET_GCHeapHardLimit or DOTNET_GCHeapHardLimitPercent keeps the share out,
+    DOTNET_GCConserveMemory the compacting. GoNativeCompilerMemory=false, in the project or on the command line, turns
+    the whole of it off (docs/Tuning.md#native-aot-compiler-memory).
+
+    _IlcEnvironmentVariables is a private property of the ILCompiler package, which hands it to the ILC process. Should a
+    later package rename it, a publish is as it was without this target; TestNativeCompilerMemoryReachesTheCompiler
+    goes red. The Inputs and Outputs are those of IlcCompile, so the line is printed when the compiler runs and not when
+    its output is up to date.
+  -->
+  <Target Name="_GoNativeCompilerMemoryInContainer"
+          BeforeTargets="IlcCompile"
+          Inputs="@(IlcCompileInput);@(IlcReference)"
+          Outputs="@(ManagedBinary->'%(IlcOutputFile)')"
+          Condition="'$(PublishAot)' == 'true' and '$(GoNativeCompilerMemory)' != 'false' and $([MSBuild]::IsOSPlatform('Linux'))">
+    <PropertyGroup>
+      <_GoContainerLimitFile Condition="'$(_GoContainerLimitFile)' == '' and Exists('/sys/fs/cgroup/memory.max')">/sys/fs/cgroup/memory.max</_GoContainerLimitFile>
+      <_GoContainerLimitFile Condition="'$(_GoContainerLimitFile)' == '' and Exists('/sys/fs/cgroup/memory/memory.limit_in_bytes')">/sys/fs/cgroup/memory/memory.limit_in_bytes</_GoContainerLimitFile>
+      <_GoContainerLimit Condition="'$(_GoContainerLimitFile)' != ''">$([System.IO.File]::ReadAllText('$(_GoContainerLimitFile)').Trim())</_GoContainerLimit>
+      <_GoContainerLimit Condition="!$([System.Text.RegularExpressions.Regex]::IsMatch('$(_GoContainerLimit)', '^[0-9]{10,14}$'))"></_GoContainerLimit>
+    </PropertyGroup>
+    <PropertyGroup Condition="'$(_GoContainerLimit)' != ''">
+      <_GoCompilerShare>$([MSBuild]::Divide($([MSBuild]::Multiply($([MSBuild]::Subtract($(_GoContainerLimit), 1700000000)), 100)), $(_GoContainerLimit)))</_GoCompilerShare>
+      <_GoCompilerShare>$(_GoCompilerShare.Split('.')[0])</_GoCompilerShare>
+      <_GoCompilerShare Condition="$(_GoCompilerShare) &gt; 90">90</_GoCompilerShare>
+    </PropertyGroup>
+    <PropertyGroup Condition="'$(_GoCompilerShare)' != '' and $(_GoCompilerShare) &gt; 75">
+      <_GoCompilerMemory Condition="'$(DOTNET_GCHeapHardLimit)$(DOTNET_GCHeapHardLimitPercent)' == ''">DOTNET_GCHeapHardLimitPercent=$([System.Convert]::ToInt32($(_GoCompilerShare)).ToString('X'));</_GoCompilerMemory>
+      <_GoCompilerMemory Condition="'$(DOTNET_GCConserveMemory)' == ''">$(_GoCompilerMemory)DOTNET_GCConserveMemory=9;</_GoCompilerMemory>
+      <_IlcEnvironmentVariables>$(_GoCompilerMemory)$(_IlcEnvironmentVariables)</_IlcEnvironmentVariables>
+      <_GoContainerMegabytes>$([MSBuild]::Divide($(_GoContainerLimit), 1000000))</_GoContainerMegabytes>
+    </PropertyGroup>
+    <Message Condition="'$(_GoCompilerMemory)' != ''" Importance="high"
+             Text="go2cs: this container's memory limit is $(_GoContainerMegabytes.Split('.')[0]) MB. The Native AOT compiler runs with $(_GoCompilerMemory.TrimEnd(';').Replace(';', ' ')) ($(_GoCompilerShare) percent of the limit for its heap); GoNativeCompilerMemory=false turns this off." />
+  </Target>
+  <!--
     A PUBLISH WITHOUT THE .NET RUNTIME IS NOT TRIMMED. A converted program's project trims and compresses what it
     publishes, which the SDK does only where the runtime is part of the publish: `dotnet publish` with
     `self-contained false` stopped with NETSDK1102, and with a single file NETSDK1176. There is no framework in such a

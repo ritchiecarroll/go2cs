@@ -1916,6 +1916,10 @@ program needs much memory too. Measured on `linux-x64` with 4 cores:
 | `direnv` 2.38.2 | at least 14.8 GB | 17 min | 523 MB |
 | A program over `modernc.org/sqlite` | 14.6 GB | 23 min | 528 MB |
 
+**Fix, in part.** From the release after 1.26.12.2 a publish in a container gives the compiler the two settings below by itself
+([Tuning](Tuning.md#native-aot-compiler-memory)), and the compiler needs less, because the `go.*` packages are trimmed. A program that needs more than
+the container has still ends in this way.
+
 **Workaround.** Publish without `-p:PublishAot=true`: `dotnet publish -r linux-x64` took about a minute for direnv.
 `gron -h` then starts in 0.8 seconds, and as a native executable in 0.5.
 

@@ -97,3 +97,8 @@
   <!-- src/core/Directory.Build.props, src/core/golib/buildTransitive/go.lib.trim.targets, go2cs-gen TypeGenerator (every
        struct of a package class is registered), golib GoTypeRegistry (List<T>). Upgrade note: .NET code that looks up a go.*
        type or member by name at run time may need the switch. -->
+- SEAT claude/i9-ilc-container — **A Native AOT publish in a Linux container with a memory limit uses more of that memory.** .NET
+  gave the compiler three quarters of the limit, and a publish could end with `Insufficient memory` while memory was free. The
+  compiler now gets all but 1.7 GB, at most 90 percent, and compacts its heap; the build says so in one line. Your own `DOTNET_GC…`
+  variables win, and `GoNativeCompilerMemory=false` turns it off ([Tuning](Tuning.md#native-aot-compiler-memory)).
+  <!-- golib buildTransitive/go.lib.aot.targets; TestNativeCompilerMemoryReachesTheCompiler. Issue 164. -->

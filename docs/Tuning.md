@@ -406,6 +406,31 @@ symbols that folder holds far less.
      master 4a56f17a3a; ILC 139 -> 128 s, peak memory 8.3 -> 6.9 GB, executable 144.7 MB both
      (docs/phase4/DATA-aot-lane.md section 3 on claude/i9-aot-lane). -->
 
+<a id="native-aot-compiler-memory"></a>
+
+**In a Linux container with a memory limit, the Native AOT compiler may use more of the memory.** .NET gives a program
+in such a container at most three quarters of the limit for its heap, and the compiler is a .NET program, so a publish could end with
+`Insufficient memory` while memory was free. From the release after 1.26.12.2, a Native AOT publish there gives
+the compiler all of the limit but 1.7 GB, at most 90 percent, and lets it compact its heap. The build says so in one line. Nothing
+changes outside a container, on Windows and macOS, or where the limit is below about 7 GB. The program that comes out is the same.
+
+Values of your own win, each for itself: `DOTNET_GCHeapHardLimit` or `DOTNET_GCHeapHardLimitPercent`, and
+`DOTNET_GCConserveMemory`, in the environment of the publish. To turn the setting off:
+
+| Where | How |
+|:--|:--|
+| The program's project file | `<GoNativeCompilerMemory>false</GoNativeCompilerMemory>` in a `<PropertyGroup>` |
+| One publish, on the command line | `dotnet publish -r <rid> -p:PublishAot=true -p:GoNativeCompilerMemory=false` |
+<!-- 2026-12-28 (i9 seat claude/i9-ilc-container, on the trim; COORD's order): _GoNativeCompilerMemoryInContainer in golib's
+     buildTransitive/go.lib.aot.targets; TestNativeCompilerMemoryReachesTheCompiler (src/go2cs, on Linux). Measured on linux-x64, 4 cores, a
+     cgroup v2 scope with its own cgroup namespace and no swap, a clean `dotnet publish` of a tree of local references, output as
+     Go's where it published; GB = 1e9 bytes, the compiler's peak and that of all processes together (anon + kernel).
+     ILCompiler 10.0.15, the go.* packages trimmed. The walkthrough's program of 30 lines in 8 GiB: without the setting 164 s, 6.05 and 6.70 GB; with it
+     (80 percent) 174 s, 5.74 and 6.36 GB. gron: in 16 GiB with it (90 percent) 465 s, 10.83 and 12.29 GB; in 12 GiB without it exit 1 after
+     420 s at 9.42 GB, with it (86 percent) 470 s, 10.63 and 11.93 GB; in 8 GiB with it (80 percent) "Insufficient memory", exit 1, at 6.90 and
+     8.20 GB, nothing killed. dotnet, MSBuild and the compiler server took up to 1.39 GB beside ILC: with 1.2 GB kept back instead of 1.7,
+     the kernel killed a process of gron's publish in 8 GiB. -->
+
 ## .NET runtime settings
 
 Under the JIT and ReadyToRun, .NET compiles code in tiers. A method first gets a quick compile; one that keeps running
