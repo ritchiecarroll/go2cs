@@ -5328,19 +5328,19 @@ Tracked in [#133](https://github.com/ritchiecarroll/go2cs/issues/133).
      Cured 2026-12-26 (P2, issue 133; draft 90): the converter finds the inner lift by its text within the function. Guard: behavioral
      row EqualInnerUnnamedStructs, which also holds a type declaration whose struct repeats a package variable's. -->
 
-## <a id="a-named-field-of-a-generic-type-that-closes-a-struct-cycle-is-refused"></a>With go2cs 1.26.12.1 or earlier, a struct that reaches itself through a named field of a generic type is refused {#a-named-field-of-a-generic-type-that-closes-a-struct-cycle-is-refused}
+## <a id="a-named-field-of-a-generic-type-that-closes-a-struct-cycle-is-refused"></a>With go2cs 1.26.12.2 or earlier, a struct that reaches itself through a named field of a generic type is refused {#a-named-field-of-a-generic-type-that-closes-a-struct-cycle-is-refused}
 
 **Symptom.** Converting a package stops with error `GO2CS2021` where a struct holds another by value and that one has a field of a
 generic type over the first, `type B struct{ kids Wrap[A] }` with `type A struct{ b B }`, or a blank field that closes the cycle,
 `_ []A`.
 
-Fixed on master after go2cs 1.26.12.1, in the converter, the generator and the runtime: take the next release of all three. An
+Fixed on master after go2cs 1.26.12.2, in the converter, the generator and the runtime: take the next release of all three. An
 embedded field is [still refused](#struct-load-cycle-refused).
 
-**Workaround on 1.26.12.1.** Make one link of the cycle a pointer (`kids *Wrap[A]`), or hold the slice directly (`kids []A`). Give a
+**Workaround on 1.26.12.2 or earlier.** Make one link of the cycle a pointer (`kids *Wrap[A]`), or hold the slice directly (`kids []A`). Give a
 blank field a name.
 
-## <a id="a-field-promoted-from-another-packages-struct-that-reaches-itself-is-missing"></a>With go2cs 1.26.12.1 or earlier, a field promoted from another package's struct that reaches itself is missing {#a-field-promoted-from-another-packages-struct-that-reaches-itself-is-missing}
+## <a id="a-field-promoted-from-another-packages-struct-that-reaches-itself-is-missing"></a>With go2cs 1.26.12.2 or earlier, a field promoted from another package's struct that reaches itself is missing {#a-field-promoted-from-another-packages-struct-that-reaches-itself-is-missing}
 
 **Symptom.** Package `lib` declares `type PubIn struct{ Kids []Pub }` and `type Pub struct{ In PubIn }`, and your struct embeds
 `lib.PubIn`. `e.Kids` fails to build with CS1061, and `&e.Kids` with CS0117.
@@ -5348,14 +5348,14 @@ blank field a name.
 **Cause.** `Kids` closes a cycle that .NET cannot load, so go2cs stores it in another form, and the generator did not know that form
 in another package's struct when it wrote the promoted fields.
 
-Fixed on master after go2cs 1.26.12.1, in the generator.
+Fixed on master after go2cs 1.26.12.2, in the generator.
 
-**Workaround on 1.26.12.1.** Select through the embedded struct, `e.PubIn.Kids`.
+**Workaround on 1.26.12.2 or earlier.** Select through the embedded struct, `e.PubIn.Kids`.
 
 <!-- 2026-12-27 (C4, claude/c4-fix-struct-load-cycle, found beside issue 149): run with the published 1.26.12.1 on linux/amd64. The
      promoted accessor goes through the struct's own, `PubIn.ᏑKids` (TwinFields.Of). Row StructLoadCycleGeneric, packages.go. -->
 
-## <a id="a-defined-func-type-converted-to-an-alias-of-a-func-type-does-not-build"></a>With go2cs 1.26.12.1 or earlier, a defined func type converted to an alias of a func type does not build {#a-defined-func-type-converted-to-an-alias-of-a-func-type-does-not-build}
+## <a id="a-defined-func-type-converted-to-an-alias-of-a-func-type-does-not-build"></a>With go2cs 1.26.12.2 or earlier, a defined func type converted to an alias of a func type does not build {#a-defined-func-type-converted-to-an-alias-of-a-func-type-does-not-build}
 
 **Symptom.** With `type Handler = func(string) string`, an alias, and `type MyH func(string) string`, the conversion `Handler(h)` of
 a `MyH` fails to build with CS0030, `Cannot convert type 'MyH' to 'System.Func<...>'`, whichever packages declare the two. An
@@ -5364,15 +5364,15 @@ alias with type parameters, `G[int](f)`, fails with CS1955. Passing `h` where a 
 
 **Cause.** The two are two C# delegate types, and the converter wrote a cast between them, which C# does not have.
 
-Fixed on master after go2cs 1.26.12.1, in the converter: convert the module again.
+Fixed on master after go2cs 1.26.12.2, in the converter: convert the module again.
 
-**Workaround on 1.26.12.1.** Write the func type out, `(func(string) string)(h)`.
+**Workaround on 1.26.12.2 or earlier.** Write the func type out, `(func(string) string)(h)`.
 
 <!-- 2026-12-27 (C4, claude/c4-fix-func-alias-conversion; COORD's row J495, found by the read of issue 116): the published 1.26.12.1
      stops with CS0030 and CS1955 on linux/amd64. The conversion is the nil-safe copy that the written-out type takes
      (funcAliasConversion). Row FuncAliasConversion. -->
 
-## <a id="a-type-parameter-over-a-struct-is-never-equal-to-an-unnamed-struct-value"></a>With go2cs 1.26.12.1 or earlier, a value of a type parameter over a struct is never equal to an unnamed struct value {#a-type-parameter-over-a-struct-is-never-equal-to-an-unnamed-struct-value}
+## <a id="a-type-parameter-over-a-struct-is-never-equal-to-an-unnamed-struct-value"></a>With go2cs 1.26.12.2 or earlier, a value of a type parameter over a struct is never equal to an unnamed struct value {#a-type-parameter-over-a-struct-is-never-equal-to-an-unnamed-struct-value}
 
 **Symptom.** In a generic function whose type parameter stands for a struct type, `v == struct{ X, Y int }{1, 2}` is false and
 `!=` is true, whatever `v` holds. The program builds and gives no other sign:
@@ -5388,16 +5388,16 @@ comparison of two values of the type parameter, and one outside a generic functi
 
 **Cause.** The unnamed struct type is a C# type of its own, and the runtime compares two values of different types as unequal.
 
-Fixed on master after go2cs 1.26.12.1, in the converter: convert the module again.
+Fixed on master after go2cs 1.26.12.2, in the converter: convert the module again.
 
-**Workaround on 1.26.12.1.** Name the struct type and convert the value: `v == T(pt{1, 2})`.
+**Workaround on 1.26.12.2 or earlier.** Name the struct type and convert the value: `v == T(pt{1, 2})`.
 
 <!-- 2026-12-27 (C4, claude/c4-fix-struct-type-parameter, found beside issue 145): run on linux/amd64 with the published 1.26.12.1
      and 1.26.11.1, converter and packages, beside go1.26.12. Both answer false for `[T pt | vec]`; 1.26.11.1 stops at `~struct`
      with CS1031. The unnamed operand moves to the parameter's type now (namedUnnamedStructComparison). Row
      StructTypeParameterForms, moves.go. -->
 
-## <a id="a-struct-literal-or-conversion-of-a-type-parameter-does-not-build"></a>With go2cs 1.26.12.1 or earlier, a struct literal or conversion of a type parameter does not build {#a-struct-literal-or-conversion-of-a-type-parameter-does-not-build}
+## <a id="a-struct-literal-or-conversion-of-a-type-parameter-does-not-build"></a>With go2cs 1.26.12.2 or earlier, a struct literal or conversion of a type parameter does not build {#a-struct-literal-or-conversion-of-a-type-parameter-does-not-build}
 
 **Symptom.** A generic function whose type parameter is constrained to a struct type, `[T ~struct{ X, Y int }]`, does
 not build where its body
@@ -5418,9 +5418,9 @@ conversion between one and a struct, whatever the `where` clause says. A convers
 through a function of the go2cs runtime. An unnamed struct type can become a C# type of its own at each place it is written,
 and an array would be shared between the two values, where Go copies it.
 
-Fixed on master after go2cs 1.26.12.1, in the converter: convert the module again.
+Fixed on master after go2cs 1.26.12.2, in the converter: convert the module again.
 
-**Workaround on 1.26.12.1.** Name the struct type, `type point struct{ X, Y int }`, and convert a literal of it: `T(point{X: 5})` in
+**Workaround on 1.26.12.2 or earlier.** Name the struct type, `type point struct{ X, Y int }`, and convert a literal of it: `T(point{X: 5})` in
 place of `T{X: 5}`, and `point(v)` in place of `struct{ X, Y int }(v)`. For a struct that holds an array, write the
 function for the struct type itself and convert at the call: `celsiusGrid(double(grid(v)))`.
 
@@ -5431,7 +5431,7 @@ function for the struct type itself and convert at the call: `celsiusGrid(double
      the constraint's struct type (typeParamStructNode), and a struct that may hold an array is copied (structcastOf). Row
      StructTypeParameterForms. -->
 
-## <a id="a-generic-struct-used-for-a-constraint-whose-methods-leave-out-its-type-parameter-may-not-build"></a>With go2cs 1.26.12.1 or earlier, a generic struct used for a constraint whose methods leave out its type parameter may not build {#a-generic-struct-used-for-a-constraint-whose-methods-leave-out-its-type-parameter-may-not-build}
+## <a id="a-generic-struct-used-for-a-constraint-whose-methods-leave-out-its-type-parameter-may-not-build"></a>With go2cs 1.26.12.2 or earlier, a generic struct used for a constraint whose methods leave out its type parameter may not build {#a-generic-struct-used-for-a-constraint-whose-methods-leave-out-its-type-parameter-may-not-build}
 
 **Symptom.** A package declares a generic constraint and none of its methods uses the constraint's type parameter
 (`type Marker[U any] interface{ Name() string }`). The package converts, and its project fails to build with CS0695 on
@@ -5446,10 +5446,10 @@ a generic struct that meets the constraint, in two cases:
 the function's and means nothing outside it. In the second there are two records, `Marker<E>` and `Marker<string>`, and
 C# does not let one generic struct implement both.
 
-Fixed on master after go2cs 1.26.12.1, in the converter: convert the module again. A pointer under such a constraint, which was
+Fixed on master after go2cs 1.26.12.2, in the converter: convert the module again. A pointer under such a constraint, which was
 refused with `GO2CS2005`, converts as well.
 
-**Workaround on 1.26.12.1.** In the first case, write the type arguments in the call: `NameOf[Far[int], int](Far[int]{...}, 1)`. In
+**Workaround on 1.26.12.2 or earlier.** In the first case, write the type arguments in the call: `NameOf[Far[int], int](Far[int]{...}, 1)`. In
 the second, declare the method on the struct: `func (f Far[E]) Name() string { return f.Tag.Name() }`.
 
 <!-- 2026-12-23, found by P3 in the read of claude/p1-witness-home-instance (note 3); older than that seat, same at its
@@ -5464,7 +5464,7 @@ the second, declare the method on the struct: `func (f Far[E]) Name() string { r
      (shapeWitnessBeyondFirstChoice, shapeWitnessUnsettledPointer). A func type's pair is generic over the parameter that no
      method names. Built on P1's cure of issue 175. Row UnnamedConstraintParameter. -->
 
-## <a id="under-native-aot-a-generic-decode-reflectnew-and-json-iterator-can-panic-for-a-slice-of-your-own-type"></a>With go2cs 1.26.12.1 or earlier, under Native AOT, a decode in a generic function, `reflect.New` and json-iterator can panic for a slice, map or array of your own type {#under-native-aot-a-generic-decode-reflectnew-and-json-iterator-can-panic-for-a-slice-of-your-own-type}
+## <a id="under-native-aot-a-generic-decode-reflectnew-and-json-iterator-can-panic-for-a-slice-of-your-own-type"></a>With go2cs 1.26.12.2 or earlier, under Native AOT, a decode in a generic function, `reflect.New` and json-iterator can panic for a slice, map or array of your own type {#under-native-aot-a-generic-decode-reflectnew-and-json-iterator-can-panic-for-a-slice-of-your-own-type}
 
 **Symptom.** In a Native AOT executable (`PublishAot`), this program panics where Go and the JIT run it:
 
@@ -5516,11 +5516,11 @@ a source generator found on their way into an interface when the package was bui
 still `T`. The generator also did not see the constructors and the pointer methods that other generators write for the same
 package. The JIT compiles the code when it is needed.
 
-**Fix.** Fixed in the release after go2cs 1.26.12.1, but for
+**Fix.** Fixed in the release after go2cs 1.26.12.2, but for
 [a generic function of another package that writes the slice, map or array over its type parameter itself](#under-native-aot-a-generic-function-of-another-package-can-panic-for-a-slice-of-your-own-type).
 Build with its packages.
 
-**Workaround on 1.26.12.1.** Turn the type into an interface once, in the package that defines it. A declaration is enough, and for a
+**Workaround on 1.26.12.2 or earlier.** Turn the type into an interface once, in the package that defines it. A declaration is enough, and for a
 struct it covers the types of its fields:
 
 ```go
