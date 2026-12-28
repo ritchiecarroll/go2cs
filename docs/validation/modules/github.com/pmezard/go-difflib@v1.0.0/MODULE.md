@@ -7,7 +7,7 @@ Both sides of every reading were built with `-tags purego,safe,noasm`; the conve
 
 | Package | Matched | Disclosed | Input digest | Proof |
 |:--|--:|--:|:--|:--|
-| `github.com/pmezard/go-difflib/difflib` | 14 | 0 | `sha256-bb972756ce19f41fbb8497588a64d288d2e9f202e35a7a85ff398ccb24779468` | [difflib.md](difflib.md) |
+| `github.com/pmezard/go-difflib/difflib` | 14 | 0 | `sha256-095f032973023d840025aff32e35c90ba8620e3cc9f7c64f49a2fa283fab7f55` | [difflib.md](difflib.md) |
 
 **Total: 14 matched · 0 disclosed** across 1 package(s).
 

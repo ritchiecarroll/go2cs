@@ -1837,9 +1837,9 @@ program needs much memory too. Measured on `linux-x64` with 4 cores:
 
 | Program | Compiler's memory | Time | Executable |
 |:--|--:|--:|--:|
-| 30 lines, with `fmt` and `strings` | 6.7 GB | 5.5 min | 201 MB |
-| `gron` 0.7.1 | 13.2 GB | 14 min | 453 MB |
-| `direnv` 2.38.2 | 14.8 GB | 17 min | 523 MB |
+| 30 lines, with `fmt` and `strings` | 7.5 GB | 5.5 min | 201 MB |
+| `gron` 0.7.1 | at least 13.2 GB | 14 min | 453 MB |
+| `direnv` 2.38.2 | at least 14.8 GB | 17 min | 523 MB |
 | A program over `modernc.org/sqlite` | 14.6 GB | 23 min | 528 MB |
 
 **Workaround.** Publish without `-p:PublishAot=true`: `dotnet publish -r linux-x64` took about a minute for direnv.
@@ -1854,6 +1854,10 @@ DOTNET_GCHeapHardLimit=500000000 dotnet publish -r linux-x64 -p:PublishAot=true
 The number is hexadecimal and must be written without `0x`, or the compiler ignores it: `500000000` is 21 GB. This limit alone does
 not help where the memory is missing: the system then kills the compiler, as it did for direnv here.
 
+None of the settings tried makes the need small. `DOTNET_GCConserveMemory=9`, set in the same way, lowered it by an eighth for the
+program of 30 lines, from 7.4 to 6.4 GB in the same time, and gron still stopped at the limit with it. Fewer compiler threads
+(`-p:IlcSingleThreaded=true`) saved almost nothing and took twice as long.
+
 On a machine without such a limit .NET can use all of the memory; how these programs fare there with 16 GB was not tried. The same
 words can also mean that the program's symbol table is too large
 ([how to recognize it](Tuning.md#native-aot-method-body-folding)). The output does not say which, so raise the limit first.
@@ -1862,9 +1866,16 @@ Tracked in [#164](https://github.com/ritchiecarroll/go2cs/issues/164).
 <!-- 2026-12-28 (C5; COORD's order, J513). Packages and tool 1.26.12.2 from nuget.org, SDK 10.0.405, ILCompiler 10.0.16, a control group
      with memory.limit_in_bytes 14,338,281,472, of which .NET made GCHeapHardLimit 10,753,711,104. gron without the variable: exit 1 after
      854 s, peak 10,383,220 kB. With DOTNET_GCHeapHardLimit=500000000 and 6 GB of swap: exit 0, 852 s, peak 12,849,920 kB resident and
-     swapped, the executable's output as Go's in 5 calls, start 473 ms (median of 11). The 30 lines: 331 s, 6,535,560 kB. direnv: with
+     swapped, the executable's output as Go's in 5 calls, start 473 ms (median of 11). These peaks were read every 5 seconds, so
+     they are lower bounds. direnv: with
      340000000 (13,958,643,712 bytes) and no swap the kernel killed the compiler after 1,092 s; with 500000000 and 6 GB of swap exit 0
      after 1,042 s, peak 14,484,612 kB, at most 1,918,560 kB of it in swap, 523,092,416 bytes, `direnv version` right.
+     The 30 lines, by the compiler's own VmHWM, one publish at a time, the output as Go's each time, in kB and compiler seconds: as
+     shipped 7,322,108 (298) and 7,046,736 (296); --parallelism:1 6,914,748 (603), :2 7,200,148 (367); DOTNET_gcConcurrent=0 6,752,100
+     (286); DOTNET_GCConserveMemory=9 6,220,080 (309); both variables 6,389,636 (316) and 6,080,224 (323); DOTNET_GCHeapHardLimit of
+     5 GiB, 4 GiB and 3 GiB: "Insufficient memory" or a failed code generation, exit 1, at 5 GiB with both variables too. TrimMode=full
+     6,043,660 (265), not named above, since it can change what a program does. gron with both variables, no swap and the
+     container's own limit: exit 1.
      The sqlite row is P6's, with the 1.26.12.1 packages: -->
 <!-- 2026-12-23 (P6), packages 1.26.12.1-ci.51355785113, ILC of SDK 10.0.404: sqlite-cs's demo at 2a68008, a
      container of 14,338,224,128 bytes with 10 GB of swap. Four publishes ended in OutOfMemoryException in
@@ -5083,7 +5094,9 @@ no error (two functions of one package are right):
 
 - `reflect.TypeOf` gives two types, and `reflect.DeepEqual` is false;
 - a type assertion or a type-switch case for a pointer, slice, map, channel or func over the struct, such as
-  `*struct{ X int }`, `[]struct{ X int }` or `map[string]struct{ X int }`, does not match.
+  `*struct{ X int }`, `[]struct{ X int }` or `map[string]struct{ X int }`, does not match;
+- a type assertion or a type-switch case for an interface whose method writes the struct,
+  `interface{ Get() struct{ X int } }`, does not match a value of another package's type that has the method.
 
 A type assertion or a type-switch case for the struct itself, `v, ok := a().(struct{ X, Y int })`, compares the fields'
 names, order, types, tags and embedding, and matches a value from either package. So do `a() == b()` and a map with
@@ -5107,7 +5120,9 @@ and an interface comparison compare the two types field by field; `reflect` and 
 struct do not.
 
 **Workaround.** Name the struct type once (`type point struct{ X, Y int }`, or the alias `type point = struct{ X, Y int }`
-to keep it anonymous) in one package, and use that name in both.
+to keep it anonymous) in one package, and use that name in both. For such an interface, write the name in the interface
+and in the methods: `type Un = struct{ X int }` beside the interface, `Get() Un` in it, and `Get() lib.Un` in the other
+package.
 
 Tracked in [#79](https://github.com/ritchiecarroll/go2cs/issues/79).
 <!-- 2026-12-22 (C4, seat claude/c4-anon-struct-assert): measured on linux/amd64 with a probe of 11 such uses in two
@@ -5120,6 +5135,44 @@ Tracked in [#79](https://github.com/ritchiecarroll/go2cs/issues/79).
      map, channel and func, the type switch, reflect.TypeOf and reflect.DeepEqual are right now; from another package
      each still differs. The four matches Go refuses are so in one package too. Measured on linux/amd64 beside go run
      at 1.26.12. -->
+<!-- 2026-12-28 (P4): the interface case. Measured on linux/amd64 beside go run at 1.26.12, a main package and a second
+     package with a type that has the method, the interface in a third: the assertion answers false, where Go answers
+     true, with the published go2cs 1.26.11.1 and 1.26.12.2, with no error. The type-switch case and the alias form
+     were run with 1.26.12.2; the alias form answers true. -->
+
+## <a id="a-nil-pointer-to-a-slice-map-channel-interface-func-or-pointer-can-be-read-and-written"></a>A nil pointer to a slice, map, channel, interface, func or pointer can be read and written {#a-nil-pointer-to-a-slice-map-channel-interface-func-or-pointer-can-be-read-and-written}
+
+**Symptom.** With go2cs 1.26.12.2 or earlier, a pointer to one of these types that is nil by the word `nil` or by a conversion of it
+does not panic when the program reads or writes through it, and nothing reports it:
+
+```go
+type options struct{ names *[]string }
+
+o := options{names: nil}
+*o.names = []string{"x"} // Go panics; the converted program goes on
+
+p := (*[]string)(nil)
+fmt.Println(*p) // Go panics; the converted program prints [x]
+```
+
+A read gives the zero value until something is stored. What is stored stays: all such nil pointers of one type share one place in the
+program, so the value shows up through every other one, as `[x]` does above. All of them still compare equal to `nil`.
+
+It concerns `*[]T`, `*map[K]V`, `*chan T`, `*any`, `*error` and other interfaces, `*func()`, `**T`, pointers to a defined type over one
+of these, and in a generic function a pointer to its type parameter, where the nil is
+
+- a conversion, `(*[]string)(nil)`, also in a variable, a slice or an interface;
+- the word `nil` for a field in a struct literal, or as an argument, `f(nil)`.
+
+The nil of a variable or field that has its zero value, of a slice or map element, and of `return nil` panics as in Go. So does every
+nil pointer to a number, string, struct or array outside a generic function.
+
+**Workaround.** Declare the pointer and leave out the nil: `var p *[]string` for the conversion, no `names:` in the literal, `f(p)` for the
+argument. Or test the pointer before it is used, `if p != nil`, which is right for all of them.
+<!-- 2026-12-28 (P5, J518). Found with the row of the nil receiver arguments (ef82904fe5). Measured on linux/amd64, Release, with the published
+     1.26.12.1 and 1.26.12.2 beside go run at 1.26.12: a program of 44 forms, 36 output lines differ; a second one with the shared
+     value and each way round above, where the ways round read as Go; a third for the kinds of pointee and for a type parameter. golib: the box of the nil has m_isNull set, and ValueSlot, the
+     accessor for a pointee that can itself be null, hands out m_val of that box, which GoBoxTables shares for the type. -->
 
 ## <a id="printing-a-sync-type-shows-other-fields-than-go"></a>Printing a `sync` type, or a struct that holds one, shows other fields than Go {#printing-a-sync-type-shows-other-fields-than-go}
 
@@ -5150,6 +5203,45 @@ Tracked in [#65](https://github.com/ritchiecarroll/go2cs/issues/65).
      (48); unsafe.Sizeof is Go's. src/core/sync/mutex.cs and pool.cs and internal/sync/hashtriemap.cs are
      hand-written; mutex.cs says at its struct that it is one level flatter. 2026-12-27 (R, issue 66): WaitGroup is Go's own
      code and prints as Go's. -->
+
+## <a id="on-windows-a-buffer-passed-to-proc-call-can-move-during-the-call"></a>On Windows, a buffer passed to a function through `Proc.Call` can move during the call {#on-windows-a-buffer-passed-to-proc-call-can-move-during-the-call}
+
+**Symptom.** With go2cs 1.26.12.2 or earlier, a program calls a Windows function through `(*syscall.LazyProc).Call` or
+`(*syscall.Proc).Call`, or through the same methods of `golang.org/x/sys/windows`, and passes the address of a Go variable or of an
+element of a slice:
+
+```go
+buf := make([]byte, 64)
+var n uint32
+readFile.Call(h, uintptr(unsafe.Pointer(&buf[0])), 64, uintptr(unsafe.Pointer(&n)), 0)
+```
+
+If a garbage collection moves `buf` while the function runs, Windows writes to the place where `buf` was. `buf` and `n` keep their old
+values, the bytes land in memory that another value may use by then, and the program can crash later. Nothing reports it. A function
+that returns at once leaves little time for that; one that waits, as `ReadFile` on a pipe does, leaves much.
+
+The same holds on every system for a function of your own, or of a module, that is marked `//go:uintptrescapes`.
+`syscall.Syscall`, `syscall.SyscallN` and the functions of the standard library that call them keep the buffer in place.
+
+**Cause.** go2cs keeps memory in place for as long as the pointer to it lives, and here nothing keeps the pointer after its number was
+taken. Go promises to, for each function with that mark, and these methods have it.
+
+**Workaround.** Give each pointer a name, and keep it alive after the call:
+
+```go
+b, pn := &buf[0], &n
+readFile.Call(h, uintptr(unsafe.Pointer(b)), 64, uintptr(unsafe.Pointer(pn)), 0)
+runtime.KeepAlive(b)
+runtime.KeepAlive(pn)
+```
+
+`runtime.KeepAlive(buf)` is not enough: it keeps the bytes alive, not in their place. For a call that `defer` or `go` starts, put these
+lines into a function and defer or start that.
+<!-- 2026-12-28 (P5, J517). Read in the emission: `readFile.Call(h, (uintptr)(Ꮡ(buf, 0)), ...)`, where the box is a temporary, and the number is no
+     root for the collector. Measured on linux/amd64 in Release with the published 1.26.12.2 beside go run at 1.26.12, with functions
+     marked //go:uintptrescapes that collect garbage and then write through the number: all of the first six forms lost the write and the
+     program ended with a segmentation fault. With each pointer named and kept, seven forms read as Go; with only the slice kept, the
+     write was lost. In Debug the temporaries live to the end of the method, and nothing is lost. Not run on Windows yet. -->
 
 ## <a id="issues-in-older-versions"></a>Issues in older versions {#issues-in-older-versions}
 
