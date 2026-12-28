@@ -141,7 +141,7 @@ public static partial class GoReflect
             return TryFuncShape(t, out ins, out outs, out isVariadic);
 
         // The directions of the func's own parameters and results stand beside the type (SplitChanDirections).
-        if (splitFunc(shape) is { Item1: var plain } && plain != shape)
+        if (s_splitFuncs.GetOrAdd(shape, static key => splitFunc(key)) is { type: var plain } && plain != shape)
             TryFuncShape(plain, out ins, out outs, out isVariadic);
 
         return ins is not null && outs is not null;
