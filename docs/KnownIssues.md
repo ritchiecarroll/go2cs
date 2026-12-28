@@ -8,8 +8,9 @@ Issues fixed in 1.26.12.2 that remain only in earlier releases are at the end of
 [Issues in older versions](#issues-in-older-versions).
 
 **To find your case,** search this page for the number or the words of your error, such as `CS0246` or `no implementation reached`.
-Four that you may meet first:
+Five that you may meet first:
 
+- [A C# file of your own](#a-c-file-of-your-own-in-a-converted-project-does-not-build) in a converted project stops the build with `GO2CS0006`.
 - [A deleted or renamed Go file](#the-c-of-a-deleted-or-renamed-go-file-stays-in-the-program) still acts in the C# after you convert again.
 - [`error NU1107`](#a-nugetgo-package-built-on-126103-beside-the-go-126111-packages-fails-at-restore) in a program that built before.
 - [`fzf`](#fzf-stops-at-every-start-or-at-a-name-outside-ascii), or another program with assembly, stops at every start.
@@ -60,6 +61,24 @@ functions are declared twice, once in each file.
 <!-- 2026-12-28, lane C5 (COORD's order: what a newcomer meets). 1.26.12.2 from nuget.org, linux-x64, go2cs -recurse=nuget: text.go with
      func (m money) String() deleted, exit 0, Go prints 5 and the C# "five euros"; main.go renamed to app.go: CS0111 on main. An init
      function of the deleted file is not run. Cured on claude/c5-newcomers-ten 6d6ce01bf6 for the next release. -->
+
+## <a id="a-c-file-of-your-own-in-a-converted-project-does-not-build"></a>A C# file of your own in a converted project does not build
+
+**Symptom.** You add a C# file to the project that go2cs wrote, and the build refuses ordinary lines in it. A text in quotes that is
+passed to a method such as `Console.WriteLine("hi")`, `Console.Write` or `StringBuilder.Append` stops with `error GO2CS0006`, or
+with `GO2CS0004` or `GO2CS0005`. A method with `[GeneratedRegex]` stops with `CS0757`. The build takes your file for converted Go,
+where a text must be a Go string.
+
+**Workaround.** Keep your code in a project of its own that references the converted one. There all of these lines build:
+[Use a converted library from C#](ConvertingAModule.md#use-a-converted-library-from-c) has the commands, and a converted program can be
+referenced in the same way. For a small file that has to stay in the project, a name that ends in `_impl.cs`, such as `Mine_impl.cs`,
+turns off the first three errors, not `CS0757`.
+
+<!-- 2026-12-28, lane C5 (COORD's order, J569: what a newcomer meets). 1.26.12.2 from nuget.org, linux-x64, go2cs -recurse=nuget of a program
+     with one struct: Mine.cs with System.Console.WriteLine("hi") GO2CS0006, as Mine_impl.cs exit 0; [GeneratedRegex] in a class of
+     namespace MyApp CS0757 under both names; both files in a console project that references the converted one: exit 0, and it ran.
+     Write, Append, string.Concat, GO2CS0004 and GO2CS0005 were met with the packages of the next release's rehearsal, whose generator has
+     the same rule. The cure is on claude/c5-own-csharp-file. -->
 
 ## <a id="an-interfaces-type-and-data-words-through-unsafe-have-four-limits"></a>An interface's Type and Data words through `unsafe` have four limits
 
