@@ -206,15 +206,17 @@ public class EscapeRegistryGenerator : ISourceGenerator
         }
     }
 
-    // The type of the value an operation hands to an interface: a conversion's operand, or the func value golib's
-    // OrTypedNilFunc boxes (the converter's typed-nil carrier at a func-into-any site, whose conversion to object happens
-    // inside golib's generic body, where no registry can name it).
+    // The type of the value an operation hands to an interface: a conversion's operand, or the value golib's OrTypedNilFunc
+    // (the converter's typed-nil carrier at a func-into-any site) or DeclaredType.Of (a []<-chan int, with its Go type)
+    // boxes, whose conversion to object happens inside golib's generic body, where no registry can name it.
     private static ITypeSymbol? Escaping(IOperation operation) => operation switch
     {
         IConversionOperation { Type: { } target } conversion when target.SpecialType == SpecialType.System_Object || target.TypeKind == TypeKind.Interface =>
             conversion.Operand.Type,
         IInvocationOperation { TargetMethod: { Name: "OrTypedNilFunc", ContainingType.Name: "NilFuncExtensions", TypeArguments: [var func] } method } when
             method.ContainingAssembly?.Name == "golib" => func,
+        IInvocationOperation { TargetMethod: { Name: "Of", ContainingType.Name: "DeclaredType", TypeArguments: [var declared] } method } when
+            method.ContainingAssembly?.Name == "golib" => declared,
         _ => null
     };
 

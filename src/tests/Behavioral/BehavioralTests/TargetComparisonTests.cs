@@ -553,6 +553,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckChannelCapLen() => CheckTarget("ChannelCapLen");
 
     [TestMethod]
+    public void CheckChannelDirectionInTypes() => CheckTarget("ChannelDirectionInTypes");
+
+    [TestMethod]
     public void CheckChannelReceiveFromClosed() => CheckTarget("ChannelReceiveFromClosed");
 
     [TestMethod]
@@ -4567,6 +4570,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckSliceOfArrayTypeName() => CheckTarget("SliceOfArrayTypeName");
 
     [TestMethod]
+    public void CheckSliceOfDefinedInterface() => CheckTarget("SliceOfDefinedInterface");
+
+    [TestMethod]
     public void CheckSlicePointerIdentity() => CheckTarget("SlicePointerIdentity");
 
     [TestMethod]
@@ -5048,6 +5054,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckTypedPointerCastDeref() => CheckTarget("TypedPointerCastDeref");
+
+    [TestMethod]
+    public void CheckTypesOfGenericCode() => CheckTarget("TypesOfGenericCode");
 
     [TestMethod]
     public void CheckUdpLoopbackRoundTrip() => CheckTarget("UdpLoopbackRoundTrip");

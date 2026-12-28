@@ -673,7 +673,7 @@ Guards: the behavioral test `ReflectVariadicCall`; GolibTests' `GoReflectBridgeC
 <!-- golib: src/core/golib/GoReflect.VariadicRegistry.cs:26-28 (`go2cs-gen calls one of these for every variadic signature that can`),
      :49-53 (`GoDeferredRegistrations.EscapeRegistry.RunFor(familyType)`), :82-83
      (`if (!golib.TypeExtensions.IsDynamicCodeSupported && System.Array.Exists(typeArguments, static argument => argument.IsValueType))`),
-     :100 (`go2cs: reflect cannot call or make the variadic func`). go2cs-gen: src/gen/go2cs-gen/EscapeRegistryGenerator.cs:500
+     :100 (`go2cs: reflect cannot call or make the variadic func`). go2cs-gen: src/gen/go2cs-gen/EscapeRegistryGenerator.cs:502
      (`internal static string? VariadicRegistration(Compilation compilation, INamedTypeSymbol package, ITypeSymbol type)`),
      src/gen/go2cs-gen/MethodSet.cs:482 (`private static string? Registration(Compilation compilation, IReadOnlyList<string> parameters, string variadic, string returns)`),
      :443 (`Registration(compilation, [receiverType, .. shape.Parameters], shape.Variadic, shape.Returns)`), :137-138
@@ -5693,13 +5693,13 @@ exactly what the descriptor's **dims cargo** already carries for every declared 
 construction is the `(managed type, dims)` pair `abi.TypeOf` reaches from a live `[n]T` value. The hand-own
 `reflect/value_impl.cs` builds it, beside its sibling constructor `PointerTo`:
 
-<!-- source: src/core/reflect/value_impl.cs:4501-4523 -->
+<!-- source: src/core/reflect/value_impl.cs:4604-4626 -->
 ```csharp
 public static Type ArrayOf(nint length, Type elem) {
     if (length < 0) {
         throw panic("reflect: negative length passed to ArrayOf");
     }
-    System.Type? st = sysTypeOfReflectType(elem);
+    System.Type? st = elementSysTypeOf(elem);
     …
     nint[]? elemDims = arrayDimsOfReflectType(elem);
     nint[] dims = new nint[1 + (elemDims is null ? 0 : elemDims.Length)];
@@ -5722,10 +5722,10 @@ through unshifted. So `[n][3]byte` and `[n]*[3]int` are both spelled `[n, 3]`, a
 takes back its own share. Repeated composition is therefore free, which is the shape `gob`'s
 depth-limit test builds 101 deep.
 
-What an array has **no slot** to hand down is a channel's DIRECTION or a map KEY's dims:
-`abi.Type.Elem` descends those through a POINTER only, so `[n]chan<- T` describes `[n]chan T` here.
-That is the cargo model's shape rather than this function's — a DECLARED `[n]chan<- T` reads back
-exactly the same way — so it is recorded, not worked around (the inverse-atomic rule).
+What an array has **no slot** to hand down is a map KEY's dims: `abi.Type.Elem` descends those through a POINTER only. A channel's
+direction goes into the managed type instead: `elementSysTypeOf` names a `chan<- T` element `SendChanᴅ<T>`, as the converter does for a
+declared `[n]chan<- T`, and `abi.synthType` takes it out again where the channel is the type itself
+([maps and channels](maps-and-channels.md#a-channels-direction-decides-an-assertion-a-type-switch-and-interface-equality)).
 
 Guarded by the **`ReflectArrayOf`** behavioral test, whose every row is that identity claim. The
 registry entry is `manualConversionFuncs["reflect"]["ArrayOf"]` (`manualTypeOperations.go`), which is

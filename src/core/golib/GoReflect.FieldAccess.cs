@@ -322,6 +322,9 @@ public static partial class GoReflect
             Name = name;
             Type = type;
             DescriptorSelf = descriptorSelf;
+
+            if (descriptorSelf is not null)
+                learnStoredType(descriptorSelf, type);
             Exported = name.Length > 0 && name != "_" && char.IsUpper(name[0]);
             ArrayDims = arrayDims;
             KeyDims = keyDims;

@@ -534,67 +534,66 @@ length.
 
 Tracked in [#104](https://github.com/ritchiecarroll/go2cs/issues/104).
 
-## <a id="reflect-loses-the-direction-of-a-channel-inside-a-container"></a>`reflect` loses the direction of a channel inside a container
+## <a id="generic-code-loses-the-direction-of-a-channel-inside-a-type"></a>Generic code loses the direction of a channel, and the name of a defined interface, inside a type
 
-A directional channel keeps its direction as a value: `reflect.TypeOf(recv)`, where `recv` is a `<-chan int`, prints
-`<-chan int` as in Go. The type of a container of such channels does not: `reflect.TypeOf(map[string]<-chan int{})` prints
-`map[string]chan int`, and `[]<-chan int` and `[1]<-chan int` print `[]chan int` and `[1]chan int`. `reflect` also calls the
-two container types equal. Two things follow. A cure is planned for a later release.
+**Symptom, which is silent.** `[]<-chan int` and `[]chan int` are one C# type, and so are `[]Any` and `[]any` with
+`type Any interface{}`, and `[]Rd` and `[]io.Reader` with `type Rd io.Reader`. Where the program writes such a type, `%T`, `reflect`, assertions,
+type switches and `==` tell the two apart as Go does. Ten cases remain in which they do not.
 
-- **Reading, with no error.** A directional channel that `reflect` reads from a map, slice or array element, receives from a
-  channel, or gets as a func's result reports `chan int`. `Convert`, `CanConvert`, `ConvertibleTo` and `AssignableTo` then
-  accept a plain `chan int`, where Go refuses. So `e.Convert(reflect.TypeOf(ch)).Interface().(chan int) <- 5`, with `ch` a
-  `chan int`, sends on a receive-only channel; Go panics at `Convert`.
-- **Writing, with no error.** `SetMapIndex`, `Append`, `Index(i).Set` and `Send` take a directional channel of either
-  direction, as in go2cs 1.26.11.1: `SetMapIndex` of a `chan<- int` into a `map[string]<-chan int` stores it, where Go
-  panics. So does `Set` of a variable that `reflect.New` made for a type without a direction, `New(TypeOf(ch))` with `ch` a
-  `chan int` among them, and `Convert` to such a type gives the directional channel back. `Call` does the same for a parameter of a func literal, of a method value (`reflect.ValueOf(x.M)`) and for a
-  variadic one. For a declared func or method, one found with `Method(i)` or `MethodByName`, and a parameter of a defined
-  channel type, `Call` refuses what Go refuses. The types of the func literal and the method value print `func(chan int)`.
-- **A result of `MakeFunc`, with a panic.** For the type of a func literal or of a nil func that returns a `<-chan int`,
-  a directional channel is refused as the result, where Go and go2cs 1.26.11.1 return it. The type of a declared func is
-  right.
+- **A defined interface type that has no name outside its own scope**: one declared in a function, and an unexported one of another package.
+  A `[]row` with `type row interface{}` in the function has the type `[]interface {}`, and so has the `[]hidden` that `lib.Make()` returns.
+- **A value that generic code converts to `any`** has the type without the direction or the name. With
+  `func name[T any](v T) string { return fmt.Sprintf("%T", v) }`, `name([]<-chan int{})` is `[]chan int` and `name([]Any{})` is
+  `[]interface {}`. A generic type has it for its type argument: the `%T` of a `G[<-chan int]` is `main.G[chan int]`, and a field of its
+  type `T` is a `chan int` to `reflect`. The other way round, `reflect.TypeFor[<-chan []Any]()` is `<-chan []interface {}`.
+- **Two `reflect.Type`s of which one is the plain one.** `reflect.TypeOf([]chan int{}) == reflect.TypeOf([]<-chan int{})` is true, where Go
+  says false, and so is `reflect.TypeFor[any]() == reflect.TypeFor[Any]()`: generic code makes the plain type for either. The two are
+  assignable to each other, and `reflect`'s `Set`, `Append`, `Copy`, `CallSlice` and `Convert` take the one for the other. Two types that
+  both say a name are told apart, `[]<-chan int` and `[]chan<- int`, so this `==` is not transitive: `[]chan int` equals both. The type of a
+  declared func, `func(chan int)`, equals only itself, and so does the type of a struct's field that is `Any`, and one that `reflect` builds over it.
+- **A map with `reflect.Type` keys** asks the same question in each operation, a store, `+=` and `delete` as well as a lookup: the entry of the type
+  itself, and without one that of a type it is equal to. So `[]chan int` and `[]<-chan int` share one entry, where Go has two, and so do
+  `[]any` and `[]Any`; the entry keeps the key that made it. `[]<-chan int` and `[]chan<- int` have an entry each, and `[]chan int`, which equals
+  both, takes the first in the order of a `range`. Type keys inside a struct or an array key are taken the same way. A `sync.Map` does as
+  a map does. A registry of the program's own that takes a second name for a type as an error, as `gob.RegisterName` does, sees one when both
+  `[]any` and `[]Any` are registered; `encoding/gob` itself tells the two apart.
+- **An assertion in generic code.** `x.(T)` with `T` a `<-chan int` succeeds for a `chan int` and a `chan<- int` as well, and
+  `x.(T)` and `x.([]T)` succeed for a type that differs in a direction or a name inside. So does `reflect.TypeAssert`. `x.(<-chan T)` is right,
+  since the direction is written there.
+- **A question about a value whose type is the plain one.** `any([]chan int{c}).([]<-chan int)` and `any([]any{1}).([]Any)` succeed, and
+  so does the `case` of a type switch, where Go says no: the value may come from generic code. The other way round,
+  `any([]<-chan int{c}).([]chan int)` and `any([]Any{1}).([]any)`, the answer is Go's no. For the same reason
+  `any([1]any{1}) == any([1]Any{1})` and `reflect.DeepEqual([]Any{1}, []any{1})` are true. `%T` of the two differs, as in Go.
+- **Writing to a slot of a two-way channel type.** `SetMapIndex`, `Append`, `Index(i).Set` and `Send` store a `<-chan int` in a
+  `map[string]chan int` or a `[]chan int`, where Go panics. So do `Set` of a variable that `reflect.New(reflect.TypeOf(ch))` made, with `ch`
+  a `chan int`, and `Call` for a `chan int` parameter of a func literal. `Convert` to the type of `ch` gives the one-way channel back.
+- **A nil channel in generic code.** One that a generic function makes or receives as its `T` and converts to `any` prints as
+  `chan int`. As an interface value it equals a nil channel of each of the three directions, is found under each as a `map[any]` key, and
+  asserts to each. A nil element of a `[]chan int` that `reflect` reads equals `any((<-chan int)(nil))`. With
+  `func toAny[T any](v T) any { return v }` and `func none() <-chan int { return nil }`, `reflect.DeepEqual(toAny(none()), none())` is
+  false, where Go says true.
+- **A value that `reflect` builds over a defined interface type**, with `reflect.SliceOf(field.Type)`, `MapOf`, `ArrayOf`, `ChanOf`, `FuncOf`,
+  `PointerTo`, `StructOf` or `New`, is not silent. Where the program cannot know which of the two types is asked for, an assertion panics:
+  `go2cs: a value of type []main.Any met the type []interface {}, and the converted program does not tell the two apart`. That is so in
+  generic code (`x.(T)`, `x.([]T)`; one that calls `reflect.TypeFor[T]()` takes a value of its own type), in `reflect.TypeAssert`, for
+  a comparison with `==`, and in a package of the next kind. go2cs 1.26.12.1 answered no in generic code, which is Go's answer for a `[]any`
+  and was the wrong one, with no error, for a `[]Any`.
+- **A package that go2cs 1.26.12.2 or earlier converted and compiled** answers for all these values as it did, by the C# type:
+  its `x.([]chan int)` succeeds for a `[]<-chan int`.
 
-A struct field of a directional channel type, and a variable set through a pointer to it, answer as in Go; a field that
-holds one below a pointer or in a func type, `*<-chan int` or `func(<-chan int)`, prints it as `chan int`. A nil
-directional channel has nothing on it to ask: one that `reflect` reads from a slice, an array or a map, through a pointer
-or as a func's result, or that a generic function makes or receives as its `T` and converts to `any`, prints as `chan int`.
-As an interface value it equals a nil channel of each of the three directions, is found under each as a `map[any]` key, and
-asserts to each. So the answer is Go's where Go says yes, and wrong, with no error, where Go tells two nil channels apart: a
-type switch takes the first `case` of a channel type with that element, and a nil element of a `[]chan int` equals
-`any((<-chan int)(nil))`, as in go2cs 1.26.11.1. Two places say no where Go says yes. A nil `<-chan int` that `reflect`
-reads from a field of a generic struct whose type is its `T` counts as a `chan int`. And `reflect` says no for a nil
-`<-chan int` that generic code converted to `any`, if it came from a func's result, a field, or an element of an array,
-slice or map: with `func toAny[T any](v T) any { return v }` and `func none() <-chan int { return nil }`,
-`reflect.DeepEqual(toAny(none()), none())` is false, with no error, and so is
-`reflect.TypeOf(toAny(none())) == reflect.TypeOf(none())`. go2cs 1.26.11.1 says true to these two, and false where the
-other side is a variable, `var nothing <-chan int`. Workarounds: compare such nil channels with `==`,
-`toAny(none()) == any(none())`, or ask `reflect.ValueOf(v).IsNil()`. For reading, ask a
-channel that is not nil again, `e = reflect.ValueOf(e.Interface())`, and its type and its answers are Go's. In generic code
-compare the values themselves, `v == zero`, with `T` constrained by `comparable`. For a result of `MakeFunc`, take the type
-from a declared func, or return the plain `chan int`.
+**Cause.** go2cs writes the Go type beside a value where it goes into an interface, since the C# type does not say it. A
+generic function is compiled once for its C# type argument, `slice<channel<nint>>`, and does not learn which Go type it was given.
 
-Tracked in [#73](https://github.com/ritchiecarroll/go2cs/issues/73).
-<!-- 2026-12-21 (C2, claude/c2-chan-direction-literals), replacing i9's 2026-12-20 entry "A channel converted to one direction is
-     still bidirectional to `reflect`": its sources, a conversion, a literal's field or element and a value sent, now carry
-     their direction (rows ChanDirectionLiveConversion and ChanDirectionLiterals), and reflect refuses each to `type C chan int`
-     as Go does. What remains was found in A's review of claude/i9-unsafe-word-followups and re-measured here on the merged
-     train tree against go run, each line above. The type loses it: abi Elem() hands a direction down only through a pointer
-     or a channel, and a normalized chain drops Both, so a descriptor cannot tell "bidirectional" from "unknown"; a
-     reflect-only widening breaks e.Convert(e.Type()). Owner ruling 2026-12-21: documented now, cured later.
-     2026-12-24, C1 (claude/c1-day-reflect-call-chan-dir, COORD 14:41Z): the panics of SetMapIndex, Append, Index(i).Set,
-     Send and Call were new since 1.26.11.1, where a converted channel did not carry its direction (row 47 gave it one).
-     44 calls of a matrix of 296 ran in 1.26.11.1 and in Go and panicked in 1.26.12.1-ci.51582481836; all 44 run again.
-     2026-12-26, C4 (claude/c4-reports, 02:56Z; program cg9 on claude/c4-probe-programs, linux/amd64 at a6dc9887b8): DeepEqual and
-     TypeOf of a nil from a func's result through generic code: Go and 1.26.11.1 true, here false; both workarounds print Go's.
-     Row ReflectCallChanDir. The same day, after COORD's reviewer ran 2,652 units: the type given as (*chan<- int)(nil) or
-     TypeFor[chan<- int]() has its direction (ж<T>.NilBoxOfChan), MakeFunc's body gets its arguments in the parameters'
-     directions, and a deep copy through New(v.Type()).Elem().Set(v) runs. MakeFunc's result stays strict for reflect's TestMakeFuncInvalidReturnAssignments.
-     2026-12-25, COORD (J326): the equality of a nil one in generic code, from the A reviewer's 38 units beside 1.26.11.1,
-     which counted no direction in interface equality; reflect's DeepEqual and a struct field are Go's since row 549.
-     The same day, C2 and P5 (J333): such a nil channel carries a mark that its direction is not known (ChanCargo.Unknown, set
-     by reflect's withoutChanDir and golib's OrTypedNilOf), so what 1.26.11.1 answered right is right again; an assertion of
-     one to its own type panicked in between. Rows ChanDirectionAssert (generic.go) and ReflectChanDirection (elements.go). -->
+**Workaround.** Declare the interface type at package level. Convert the value to `any` before the call of the generic function, or give the
+container a type of its own,
+`type Receivers []<-chan int`, which is told apart everywhere. Compare nil channels with `==`, `toAny(none()) == any(none())`, or ask
+`reflect.ValueOf(v).IsNil()`.
+
+Tracked in [#73](https://github.com/ritchiecarroll/go2cs/issues/73) and [#151](https://github.com/ritchiecarroll/go2cs/issues/151).
+<!-- 2026-12-28 (C4, claude/c4-fix-channel-direction-in-types): what is left of two entries that moved to the older versions, each sentence run
+     beside go run, but the panics, which G measured on 2026-12-27. A []chan int states nothing, since the common types are to cost nothing: loops of conversions, assertions, type
+     switches and comparisons without such a type took the time they took before, within 5%. An earlier package beside new code gave
+     the answers it gave with its own golib, 1.26.12.2 (the package was converted and compiled by the published tool). -->
 
 ## <a id="two-array-pointers-of-different-lengths-can-be-equal-in-an-interface"></a>Two array pointers of different lengths can be equal in an interface
 
@@ -4133,81 +4132,6 @@ Tracked in [#151](https://github.com/ritchiecarroll/go2cs/issues/151).
      the entry; before cure A (f0a5c7c05c) `ID<T>` itself was CS0308. Guarded by GenericDefinedForeignShapes (UID, UKey,
      IntID, MID, MIntID) and genericNamedBasicBase_test.go. -->
 
-## <a id="defined-interface-reflect-name"></a>Reflection names the interface, not a defined type over it
-
-**Symptom.** For a defined type over a named interface, `reflect.TypeFor[Limiter]().Name()` answers the interface's
-name where Go answers the defined type's: with client-go workqueue's `type RateLimiter TypedRateLimiter[any]`, C#
-reports `TypedRateLimiter[interface {}]` where Go reports `RateLimiter`. `String()` and `PkgPath()` follow it, and
-`reflect.TypeOf((*RateLimiter)(nil)).Elem()` answers the same. For the same reason a pointer to the defined type and
-a pointer to the interface are one type: with `n` a `RateLimiter`, `any(&n).(*TypedRateLimiter[any])` succeeds where
-Go's fails, and a type switch with both pointer cases takes the first.
-
-The same holds for a defined type over an unnamed interface, `type Any interface{}`, inside another type: `%T` of a
-`[]Any` is `[]interface {}`, and `any(s).([]interface{})` succeeds for it. The type of a struct field `A Any` does have its
-name, so a type that reflection makes from the field's type is not the one that the program writes: with `at` the
-field's type, `reflect.SliceOf(at) == reflect.TypeOf([]Any{})` is false where Go says true, and so is `AssignableTo`
-between the two. `Interface()` of the made value holds a `[]Any` all the same.
-
-**Cause.** go2cs declares such a type as a `using` alias of the interface, so the two are one C# type, as their
-method sets are one in Go, and an alias leaves no name behind at run time. Renaming the type at a direct
-`reflect.TypeFor[X]()` alone would break what Go guarantees and std's reflect `TestTypeFor` checks: that
-`TypeFor[X]()` and the type reached through a pointer to X are one `reflect.Type`.
-
-**Workaround.** Compare reflected types with each other rather than by name, or declare the type as an interface
-literal (`type RateLimiter interface{ TypedRateLimiter[any] }`), which is a real C# interface with its own name.
-For an empty interface, write an alias: `type Any = interface{}`.
-
-Tracked in [#151](https://github.com/ritchiecarroll/go2cs/issues/151).
-<!-- 2026-12-14, P2, seat claude/p2-defined-generic-iface-alias: measured by the row DefinedTypeOverGenericInterface
-     at cure b03e209dc0 (C# printed `TypedLimiter[interface {}] Lookup[string,int] gilib.TypedLimiter[int]`
-     where go run printed `Limiter Names main.Ints`); the non-generic `type source io.Reader` shares the cause
-     (interfaces.md, "reflection reports the interface's name"). A direct-TypeFor carrier arm was drafted and
-     dropped: std reflect's TestTypeFor (`type myiface any`, `new(myiface)` against `TypeFor[myiface]()`) passes
-     today because both sides name the interface, and would fail with only one side renamed. Census of direct
-     reflect.TypeFor / TypeOf((*X)(nil)).Elem() over such an X (go/types, scratch tool): std x3 with tests 2 sites,
-     both in reflect's own tests (myiface, structFieldType); behavioral 3, all in this row; client-go 0.
-     The pointer sentence is by reading (P3 NIT 2, 2026-12-14 21:29Z): `ж<X>` over the alias is `ж<I>`; not run.
-     2026-12-26 (P1, claude/p1-i55-defined-empty-interface): the paragraph on `type Any interface{}` was run beside go run. -->
-
-## <a id="a-slice-or-map-over-a-defined-interface-type-has-the-type-over-the-interface"></a>`[]Any` and `[]any` are one type when `Any` is `type Any interface{}`
-
-**Symptom.** For `type Any interface{}` or `type Rd io.Reader`, a slice, map, array, channel, func or pointer type that names it
-is the type over the interface itself, **which is silent**. `reflect.TypeOf([]Any{1})` is `[]interface {}`, and so is the
-type of a struct field `S []Any`, where Go says `[]main.Any`. `reflect.DeepEqual([]Any{1}, []any{1})` is true, and
-`any([]Any{1}).([]any)` succeeds, where Go answers false to both. The `Value` of a field `A Any` has the right type.
-
-A type that `reflect` builds over such a field's type, `reflect.SliceOf(field.Type)`, `MapOf`, `ArrayOf`, `ChanOf`, `FuncOf`,
-`PointerTo` or `StructOf`, is right and has the name. An assertion and a type switch on a value of it answer as in Go, but
-where the program cannot know which of the two types is asked for, they panic:
-`go2cs: a value of type []main.Any met the type []interface {}, and the converted program does not tell the two apart`. That is
-so in generic code (`x.(T)`, `x.([]T)`; one that calls `reflect.TypeFor[T]()` takes a value of its own type), in `reflect.TypeAssert`, for `x.(chan any)`, for a comparison with `==`, and in a
-package that go2cs 1.26.12.1 or earlier converted and compiled. In generic code go2cs 1.26.12.1 answered no to such a value: `x.(T)` with `T` a `[]any`,
-a `[2]any` or a `map[string]any`, `x.([]T)` with `T` an `any`, and `x.(S)` for `S ~[]E` with `S` a `[]any`. That is Go's answer there,
-and for the same forms with `Any` in place of `any` it was the wrong one, with no error. Now both are refused. C# source that such a release converted, compiled again with a
-newer golib, answers false to `x.([]Any)` on such a value, as it did. `ConvertibleTo` from its `*main.Any` to `*interface {}` is false, where Go
-says true. A field `P *Any` or `S []Any` does not take such a value either: `v.Field(i).Set(reflect.New(anyType))` panics with
-`value of type *main.Any is not assignable to type *interface {}`.
-
-Telling the two types apart has a cost. A type switch in generic code, `switch x.(type) { case T: case []T: case *T: }`, takes 2 to 5 times
-as long from its second case on as with go2cs 1.26.12.1: its third case took 39 ns where it took 12, and 52 where it took 11 in a Native
-AOT program. Go takes 2.
-
-**Cause.** go2cs keeps such a variable as the interface itself, a plain C# `object` or `io.Reader`, so `[]Any` and `[]any` are one
-C# type. Only the struct field remembers the name.
-
-**Workaround.** Read a built value through `reflect`, or declare the element as a struct with one field. To fill a field `P *Any`,
-make the value from the field's own `Value`, `reflect.New(v.Field(i).Type().Elem())`, and `reflect.MakeSlice(v.Field(i).Type(), n, n)`
-for `S []Any`.
-
-Tracked in [#151](https://github.com/ritchiecarroll/go2cs/issues/151).
-<!-- 2026-12-27 (G, claude/g-i98-built-types; COORD's J474, from the reviewer's reading of 38f8d9099f): measured on windows/amd64 beside go run
-     (go1.26.12), 174 lines: 59 as Go with 1.26.12.1, 168 here, 1 the refusal above, 5 the silent lines above. With 1.26.12.1 a
-     value of most built types could not be made. A package compiled by 1.26.12.1 beside new code: 77 lines, each the answer of Go
-     or the refusal, but for the declared values above. Guard: behavioral row ReflectDefinedInterfaceSlot, `built over` and `asserted`.
-     2026-12-28 (G, claude/g-assert-cost ca701d4b28), the cost: windows/amd64, median of 3 runs, before #98's work (c0e9d4a44d) and there.
-     Second case 12.9 and 24.7 ns, native 9.5 and 30.3; third 12.3 and 39.1, native 11.2 and 52.4; Go 2.2 and 2.0. The cases were bare C#
-     type patterns, which cannot tell []Any from []any. Open: a way back to one test for each case. -->
-
 ## <a id="a-recover-in-a-literal-passed-to-a-deferred-literal-can-stop-the-panic"></a>A `recover` in a function that the deferred function calls can stop the panic
 
 **Symptom.** In Go `recover` returns nil in a function that the deferred function calls, and the panic goes on. In the converted
@@ -5109,6 +5033,151 @@ These issues are fixed and affect only the releases each entry names.
      releases before 1.26.11.1". The named-context shift entry below is in 1.26.11.1 itself (its Limitations bullet is
      at nuget-1.26.11.1, line 236 of that tag's Limitations page) and cured on master, so the sentence now says what every entry here
      shares. -->
+
+## <a id="reflect-loses-the-direction-of-a-channel-inside-a-container"></a>With go2cs 1.26.12.2 or earlier, `reflect` loses the direction of a channel inside a container
+
+A directional channel keeps its direction as a value: `reflect.TypeOf(recv)`, where `recv` is a `<-chan int`, prints
+`<-chan int` as in Go. The type of a container of such channels does not: `reflect.TypeOf(map[string]<-chan int{})` prints
+`map[string]chan int`, and `[]<-chan int` and `[1]<-chan int` print `[]chan int` and `[1]chan int`. `reflect` also calls the
+two container types equal, and a type switch with a `case []chan int` and a `case []<-chan int` does not build (CS8120). Three things follow.
+
+- **Reading, with no error.** A directional channel that `reflect` reads from a map, slice or array element, receives from a
+  channel, or gets as a func's result reports `chan int`. `Convert`, `CanConvert`, `ConvertibleTo` and `AssignableTo` then
+  accept a plain `chan int`, where Go refuses. So `e.Convert(reflect.TypeOf(ch)).Interface().(chan int) <- 5`, with `ch` a
+  `chan int`, sends on a receive-only channel; Go panics at `Convert`.
+- **Writing, with no error.** `SetMapIndex`, `Append`, `Index(i).Set` and `Send` take a directional channel of either
+  direction, as in go2cs 1.26.11.1: `SetMapIndex` of a `chan<- int` into a `map[string]<-chan int` stores it, where Go
+  panics. So does `Set` of a variable that `reflect.New` made for a type without a direction, `New(TypeOf(ch))` with `ch` a
+  `chan int` among them, and `Convert` to such a type gives the directional channel back. `Call` does the same for a parameter of a func literal, of a method value (`reflect.ValueOf(x.M)`) and for a
+  variadic one. For a declared func or method, one found with `Method(i)` or `MethodByName`, and a parameter of a defined
+  channel type, `Call` refuses what Go refuses. The types of the func literal and the method value print `func(chan int)`.
+- **A result of `MakeFunc`, with a panic.** For the type of a func literal or of a nil func that returns a `<-chan int`,
+  a directional channel is refused as the result, where Go and go2cs 1.26.11.1 return it. The type of a declared func is
+  right.
+
+A struct field of a directional channel type, and a variable set through a pointer to it, answer as in Go; a field that
+holds one below a pointer or in a func type, `*<-chan int` or `func(<-chan int)`, prints it as `chan int`. A nil
+directional channel has nothing on it to ask: one that `reflect` reads from a slice, an array or a map, through a pointer
+or as a func's result, or that a generic function makes or receives as its `T` and converts to `any`, prints as `chan int`.
+As an interface value it equals a nil channel of each of the three directions, is found under each as a `map[any]` key, and
+asserts to each. So the answer is Go's where Go says yes, and wrong, with no error, where Go tells two nil channels apart: a
+type switch takes the first `case` of a channel type with that element, and a nil element of a `[]chan int` equals
+`any((<-chan int)(nil))`, as in go2cs 1.26.11.1. Two places say no where Go says yes. A nil `<-chan int` that `reflect`
+reads from a field of a generic struct whose type is its `T` counts as a `chan int`. And `reflect` says no for a nil
+`<-chan int` that generic code converted to `any`, if it came from a func's result, a field, or an element of an array,
+slice or map: with `func toAny[T any](v T) any { return v }` and `func none() <-chan int { return nil }`,
+`reflect.DeepEqual(toAny(none()), none())` is false, with no error, and so is
+`reflect.TypeOf(toAny(none())) == reflect.TypeOf(none())`. go2cs 1.26.11.1 says true to these two, and false where the
+other side is a variable, `var nothing <-chan int`. Workarounds: compare such nil channels with `==`,
+`toAny(none()) == any(none())`, or ask `reflect.ValueOf(v).IsNil()`. For reading, ask a
+channel that is not nil again, `e = reflect.ValueOf(e.Interface())`, and its type and its answers are Go's. In generic code
+compare the values themselves, `v == zero`, with `T` constrained by `comparable`. For a result of `MakeFunc`, take the type
+from a declared func, or return the plain `chan int`.
+
+Fixed on master after go2cs 1.26.12.2, in the converter and in `golib`: convert the module again. What generic code converts to `any` is still without it
+([Known issues](#generic-code-loses-the-direction-of-a-channel-inside-a-type)).
+
+<!-- 2026-12-21 (C2, claude/c2-chan-direction-literals), replacing i9's 2026-12-20 entry "A channel converted to one direction is
+     still bidirectional to `reflect`": its sources, a conversion, a literal's field or element and a value sent, now carry
+     their direction (rows ChanDirectionLiveConversion and ChanDirectionLiterals), and reflect refuses each to `type C chan int`
+     as Go does. What remains was found in A's review of claude/i9-unsafe-word-followups and re-measured here on the merged
+     train tree against go run, each line above. The type loses it: abi Elem() hands a direction down only through a pointer
+     or a channel, and a normalized chain drops Both, so a descriptor cannot tell "bidirectional" from "unknown"; a
+     reflect-only widening breaks e.Convert(e.Type()). Owner ruling 2026-12-21: documented now, cured later.
+     2026-12-24, C1 (claude/c1-day-reflect-call-chan-dir, COORD 14:41Z): the panics of SetMapIndex, Append, Index(i).Set,
+     Send and Call were new since 1.26.11.1, where a converted channel did not carry its direction (row 47 gave it one).
+     44 calls of a matrix of 296 ran in 1.26.11.1 and in Go and panicked in 1.26.12.1-ci.51582481836; all 44 run again.
+     2026-12-26, C4 (claude/c4-reports, 02:56Z; program cg9 on claude/c4-probe-programs, linux/amd64 at a6dc9887b8): DeepEqual and
+     TypeOf of a nil from a func's result through generic code: Go and 1.26.11.1 true, here false; both workarounds print Go's.
+     Row ReflectCallChanDir. The same day, after COORD's reviewer ran 2,652 units: the type given as (*chan<- int)(nil) or
+     TypeFor[chan<- int]() has its direction (ж<T>.NilBoxOfChan), MakeFunc's body gets its arguments in the parameters'
+     directions, and a deep copy through New(v.Type()).Elem().Set(v) runs. MakeFunc's result stays strict for reflect's TestMakeFuncInvalidReturnAssignments.
+     2026-12-25, COORD (J326): the equality of a nil one in generic code, from the A reviewer's 38 units beside 1.26.11.1,
+     which counted no direction in interface equality; reflect's DeepEqual and a struct field are Go's since row 549.
+     The same day, C2 and P5 (J333): such a nil channel carries a mark that its direction is not known (ChanCargo.Unknown, set
+     by reflect's withoutChanDir and golib's OrTypedNilOf), so what 1.26.11.1 answered right is right again; an assertion of
+     one to its own type panicked in between. Rows ChanDirectionAssert (generic.go) and ReflectChanDirection (elements.go). -->
+<!-- 2026-12-28 (C4, claude/c4-fix-channel-direction-in-types; issues 73 and 151): the type stands beside the value (golib DeclaredType),
+     where it goes into an interface, and an assertion, a type switch label, reflect.TypeFor's type argument, a field's record and a defined type's own
+     record state it (statedTypes.go). Rows ChannelDirectionInTypes and SliceOfDefinedInterface. -->
+
+## <a id="defined-interface-reflect-name"></a>With go2cs 1.26.12.2 or earlier, reflection names the interface, not a defined type over it
+
+**Symptom.** For a defined type over a named interface, `reflect.TypeFor[Limiter]().Name()` answers the interface's
+name where Go answers the defined type's: with client-go workqueue's `type RateLimiter TypedRateLimiter[any]`, C#
+reports `TypedRateLimiter[interface {}]` where Go reports `RateLimiter`. `String()` and `PkgPath()` follow it, and
+`reflect.TypeOf((*RateLimiter)(nil)).Elem()` answers the same. For the same reason a pointer to the defined type and
+a pointer to the interface are one type: with `n` a `RateLimiter`, `any(&n).(*TypedRateLimiter[any])` succeeds where
+Go's fails, and a type switch with both pointer cases takes the first.
+
+The same holds for a defined type over an unnamed interface, `type Any interface{}`, inside another type: `%T` of a
+`[]Any` is `[]interface {}`, and `any(s).([]interface{})` succeeds for it. The type of a struct field `A Any` does have its
+name, so a type that reflection makes from the field's type is not the one that the program writes: with `at` the
+field's type, `reflect.SliceOf(at) == reflect.TypeOf([]Any{})` is false where Go says true, and so is `AssignableTo`
+between the two. `Interface()` of the made value holds a `[]Any` all the same.
+
+**Cause.** go2cs declares such a type as a `using` alias of the interface, so the two are one C# type, as their
+method sets are one in Go, and an alias leaves no name behind at run time. Renaming the type at a direct
+`reflect.TypeFor[X]()` alone would break what Go guarantees and std's reflect `TestTypeFor` checks: that
+`TypeFor[X]()` and the type reached through a pointer to X are one `reflect.Type`.
+
+**Workaround on 1.26.12.2.** Compare reflected types with each other rather than by name, or declare the type as an interface
+literal (`type RateLimiter interface{ TypedRateLimiter[any] }`), which is a real C# interface with its own name.
+For an empty interface, write an alias: `type Any = interface{}`.
+
+Fixed on master after go2cs 1.26.12.2, in the converter and in `golib`: convert the module again. What generic code converts to `any` is still without it
+([Known issues](#generic-code-loses-the-direction-of-a-channel-inside-a-type)).
+<!-- 2026-12-14, P2, seat claude/p2-defined-generic-iface-alias: measured by the row DefinedTypeOverGenericInterface
+     at cure b03e209dc0 (C# printed `TypedLimiter[interface {}] Lookup[string,int] gilib.TypedLimiter[int]`
+     where go run printed `Limiter Names main.Ints`); the non-generic `type source io.Reader` shares the cause
+     (interfaces.md, "reflection reports the interface's name"). A direct-TypeFor carrier arm was drafted and
+     dropped: std reflect's TestTypeFor (`type myiface any`, `new(myiface)` against `TypeFor[myiface]()`) passes
+     today because both sides name the interface, and would fail with only one side renamed. Census of direct
+     reflect.TypeFor / TypeOf((*X)(nil)).Elem() over such an X (go/types, scratch tool): std x3 with tests 2 sites,
+     both in reflect's own tests (myiface, structFieldType); behavioral 3, all in this row; client-go 0.
+     The pointer sentence is by reading (P3 NIT 2, 2026-12-14 21:29Z): `ж<X>` over the alias is `ж<I>`; not run.
+     2026-12-26 (P1, claude/p1-i55-defined-empty-interface): the paragraph on `type Any interface{}` was run beside go run. -->
+<!-- 2026-12-28 (C4, claude/c4-fix-channel-direction-in-types; issues 73 and 151): the type stands beside the value (golib DeclaredType),
+     where it goes into an interface, and an assertion, a type switch label, reflect.TypeFor's type argument, a field's record and a defined type's own
+     record state it (statedTypes.go). Rows ChannelDirectionInTypes and SliceOfDefinedInterface. -->
+
+## <a id="a-slice-or-map-over-a-defined-interface-type-has-the-type-over-the-interface"></a>With go2cs 1.26.12.2 or earlier, `[]Any` and `[]any` are one type when `Any` is `type Any interface{}`
+
+**Symptom.** For `type Any interface{}` or `type Rd io.Reader`, a slice, map, array, channel, func or pointer type that names it
+is the type over the interface itself, **which is silent**. `reflect.TypeOf([]Any{1})` is `[]interface {}`, and so is the
+type of a struct field `S []Any`, where Go says `[]main.Any`. `reflect.DeepEqual([]Any{1}, []any{1})` is true, and
+`any([]Any{1}).([]any)` succeeds, where Go answers false to both. The `Value` of a field `A Any` has the right type.
+
+A type that `reflect` builds over such a field's type, `reflect.SliceOf(field.Type)`, `MapOf`, `ArrayOf`, `ChanOf`, `FuncOf`,
+`PointerTo` or `StructOf`, is right and has the name. An assertion and a type switch on a value of it answer as in Go, but
+where the program cannot know which of the two types is asked for, they panic:
+`go2cs: a value of type []main.Any met the type []interface {}, and the converted program does not tell the two apart`. That is
+so in generic code (`x.(T)`, `x.([]T)`; one that calls `reflect.TypeFor[T]()` takes a value of its own type), in `reflect.TypeAssert`, for `x.(chan any)`, for a comparison with `==`, and in a
+package that go2cs 1.26.12.1 or earlier converted and compiled. In generic code go2cs 1.26.12.1 answered no to such a value: `x.(T)` with `T` a `[]any`,
+a `[2]any` or a `map[string]any`, `x.([]T)` with `T` an `any`, and `x.(S)` for `S ~[]E` with `S` a `[]any`. That is Go's answer there,
+and for the same forms with `Any` in place of `any` it was the wrong one, with no error. Now both are refused. C# source that such a release converted, compiled again with a
+newer golib, answers false to `x.([]Any)` on such a value, as it did. `ConvertibleTo` from its `*main.Any` to `*interface {}` is false, where Go
+says true. A field `P *Any` or `S []Any` does not take such a value either: `v.Field(i).Set(reflect.New(anyType))` panics with
+`value of type *main.Any is not assignable to type *interface {}`.
+
+**Cause.** go2cs keeps such a variable as the interface itself, a plain C# `object` or `io.Reader`, so `[]Any` and `[]any` are one
+C# type. Only the struct field remembers the name.
+
+**Workaround on 1.26.12.2.** Read a built value through `reflect`, or declare the element as a struct with one field. To fill a field `P *Any`,
+make the value from the field's own `Value`, `reflect.New(v.Field(i).Type().Elem())`, and `reflect.MakeSlice(v.Field(i).Type(), n, n)`
+for `S []Any`.
+
+Fixed on master after go2cs 1.26.12.2, in the converter and in `golib`: convert the module again. What generic code converts to `any` is still without it
+([Known issues](#generic-code-loses-the-direction-of-a-channel-inside-a-type)).
+
+Tracked in [#151](https://github.com/ritchiecarroll/go2cs/issues/151).
+<!-- 2026-12-27 (G, claude/g-i98-built-types; COORD's J474, from the reviewer's reading of 38f8d9099f): measured on windows/amd64 beside go run
+     (go1.26.12), 174 lines: 59 as Go with 1.26.12.1, 168 here, 1 the refusal above, 5 the silent lines above. With 1.26.12.1 a
+     value of most built types could not be made. A package compiled by 1.26.12.1 beside new code: 77 lines, each the answer of Go
+     or the refusal, but for the declared values above. Guard: behavioral row ReflectDefinedInterfaceSlot, `built over` and `asserted`. -->
+<!-- 2026-12-28 (C4, claude/c4-fix-channel-direction-in-types; issues 73 and 151): the type stands beside the value (golib DeclaredType),
+     where it goes into an interface, and an assertion, a type switch label, reflect.TypeFor's type argument, a field's record and a defined type's own
+     record state it (statedTypes.go). Rows ChannelDirectionInTypes and SliceOfDefinedInterface. -->
 
 ## <a id="three-uses-of-the-pointer-method-constraint-idiom-are-refused"></a>With go2cs 1.26.12.2 or earlier, a few uses of the pointer-method constraint idiom are refused
 The idiom `func F[T any, PT interface{ *T; M() }]`, in its inline spelling or through a named constraint such as

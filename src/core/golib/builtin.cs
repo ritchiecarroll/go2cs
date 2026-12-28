@@ -3733,7 +3733,7 @@ public static partial class builtin
         DynamicallyAccessedMemberTypes.NonPublicFields
     )] T>(this object target, StatedType _ = default)
     {
-        if (AssertHit(target, out T hit))
+        if (ExactHit(target, out T hit))
             return hit;
 
         target = NamedTypeValue.Stated<T>(target)!;
@@ -3770,6 +3770,28 @@ public static partial class builtin
     //    An adapter falls through because the body unwraps it first: the Go dynamic value is the one it wraps,
     //    even when the adapter implements T itself.
     // `any` (object) is neither, so it always takes the body, which unwraps an interface adapter to its value.
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static bool ExactHit<T>(object? target, out T value)
+    {
+        if (!AssertHit(target, out value))
+            return false;
+
+        // The assertions of code converted now name one Go type. A value whose own is stated beside it, a []<-chan int asserted to
+        // []chan int, is no hit though it is a T (DeclaredType). Until a program states one, this is the test of one static, and the rest
+        // stays out of the code that inlines this.
+        return !GoReflect.CarriersInUse || !IsOtherType(target, ref value);
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static bool IsOtherType<T>(object? target, ref T value)
+    {
+        if (!DeclaredType.IsOther<T>(target))
+            return false;
+
+        value = default!;
+        return true;
+    }
+
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static bool AssertHit<T>(object? target, out T value)
     {
@@ -3897,10 +3919,11 @@ public static partial class builtin
             if (AssertFacts<T>.IsInterface && TryAdaptNilFunc<T>(nilFunc.Type, out value))
                 return true;
 
-            if (GoReflect.IsBuiltOverCarrier(nilFunc.Type) && GoReflect.StoredTypeOf(nilFunc.Type) == typeOfT)
-                throw NamedTypeValue.Undecided(nilFunc.Type, typeOfT);
-
             value = default!;
+
+            if (GoReflect.IsBuiltOverCarrier(nilFunc.Type) && GoReflect.StoredTypeOf(nilFunc.Type) == typeOfT)
+                return nilFunc.Declared || !GoReflect.NamesInterface(nilFunc.Type) ? true : throw NamedTypeValue.Undecided(nilFunc.Type, typeOfT);
+
             return false;
         }
 
@@ -3908,6 +3931,10 @@ public static partial class builtin
         // the one type that it can be asserted to is its own, and that is not told from the type that stores it.
         if (target is NamedTypeValue named)
         {
+            // The assertion, or the type switch, has found the type already.
+            if (!ReferenceEquals(NamedTypeValue.Taken(named), named))
+                return TryTypeAssert(named.Value, out value);
+
             if (named.Refuted is null && named.Value is T || named.IsUndecided(typeOfT))
                 throw named.Undecided();
 
@@ -4239,7 +4266,7 @@ public static partial class builtin
         DynamicallyAccessedMemberTypes.NonPublicFields
     )] T>(this object target, bool _, StatedType __ = default)
     {
-        if (AssertHit(target, out T hit))
+        if (ExactHit(target, out T hit))
             return (hit, true);
 
         return TryTypeAssert(NamedTypeValue.Stated<T>(target), out T? value) ? (value, true) : (GoZeroUnchecked<T>(), false);
@@ -4261,7 +4288,7 @@ public static partial class builtin
         DynamicallyAccessedMemberTypes.NonPublicFields
     )] T>(this object target, out T? value, StatedType _ = default)
     {
-        if (AssertHit(target, out value) || TryTypeAssert(NamedTypeValue.Stated<T>(target), out value))
+        if (ExactHit(target, out value) || TryTypeAssert(NamedTypeValue.Stated<T>(target), out value))
             return true;
 
         value = GoZeroUnchecked<T>();
@@ -4278,7 +4305,9 @@ public static partial class builtin
     /// the value it returns is what the emitted C# <c>case</c> patterns match against, so it must
     /// surface the Go DYNAMIC value, not the C#-only wrapper classes the runtime uses to carry it.
     /// </remarks>
-    public static object type(this object target)
+    public static object type(this object target) => SwitchValue(target);
+
+    private static object SwitchValue(object target)
     {
         // The commonest values are no adapter, and an exact type is one compare to test. The probe below
         // looks through every interface of such a value before it says no, and nint and @string have many.
@@ -4313,6 +4342,20 @@ public static partial class builtin
 
         // Infer common go type as needed
         return target is string str ? new @string(str) : target;
+    }
+
+    /// <summary>
+    /// The operand of a type switch in code converted now, <see cref="type(object)"/> with the Go type that is stated beside a value
+    /// (<see cref="DeclaredType"/>): <c>case slice&lt;channel&lt;nint&gt;&gt;</c> is <c>[]chan int</c> alone, and no <c>[]&lt;-chan int</c>.
+    /// </summary>
+    /// <param name="target">Target value.</param>
+    /// <param name="_">Stands for code that a go2cs that states its types converted.</param>
+    [OverloadResolutionPriority(1), EditorBrowsable(EditorBrowsableState.Never)]
+    public static object type(this object target, StatedType _ = default)
+    {
+        object operand = SwitchValue(target);
+
+        return GoReflect.CarriersInUse ? NamedTypeValue.SwitchOperand(operand) : operand;
     }
 
     /// <summary>
@@ -4812,7 +4855,13 @@ public static partial class builtin
         // pointer) by POINTER IDENTITY. Unwrap both sides so the comparison below sees the
         // boxes themselves (ж<T>.Equals is identity-based).
         if (left is IжAdapter leftAdapter)
+        {
+            // Two reflect.Types of one C# type can be equal though they are two pointers (GoReflect.SharedTypes.cs).
+            if (GoReflect.CarriersInUse && left is ISharedGoType leftGoType && right is ISharedGoType rightGoType)
+                return GoReflect.AreEqualTypes(leftGoType, rightGoType);
+
             left = leftAdapter.Box;
+        }
 
         if (right is IжAdapter rightAdapter)
             right = rightAdapter.Box;
@@ -4844,6 +4893,23 @@ public static partial class builtin
         // carrier, not as its func type (equalityDynamicType), so it meets the same type match and the same
         // comparability gate as any other func value: Go panics comparing two of one func type, nil or not.
         Type leftType = equalityDynamicType(left), rightType = equalityDynamicType(right);
+
+        // Two values whose Go types are stated beside or around them compare by those. One that is stated beside it (DeclaredType) meets
+        // one that says nothing as it did before it had a name: that one may come from generic code, or from an earlier package.
+        if (GoReflect.CarriersInUse && ((left as NamedTypeValue)?.Type ?? DeclaredType.Find(left)) is { } leftStated &&
+            ((right as NamedTypeValue)?.Type ?? DeclaredType.Find(right)) is { } rightStated)
+        {
+            if (leftStated != rightStated)
+                return false;
+
+            left = (left as NamedTypeValue)?.Value ?? left;
+            right = (right as NamedTypeValue)?.Value ?? right;
+            leftType = equalityDynamicType(left);
+            rightType = equalityDynamicType(right);
+
+            if (!isComparableType(leftType))
+                throw RuntimeErrorPanic.ComparingUncomparableType(uncomparableTypeName(leftStated, left));
+        }
 
         // A value of a type that reflect built over a defined interface type (NamedTypeValue), against one of the type that
         // stores it, which the program may have declared under either name: the assertion's refusal holds here too.
@@ -4893,7 +4959,7 @@ public static partial class builtin
         // poller's retry loops; this path allocates nothing and needs no run-time code, so Native AOT has it.
         // Object.Equals is NOT used: a named float's generated Equals is NaN-equal where its `==` is not.
         if (left is IGoEquatable equatable)
-            return equatable.GoEquals(right);
+            return GoReflect.CarriersInUse && GoReflect.IsTypePointer(left) ? GoReflect.AreEqualTypePointers(left, right) : equatable.GoEquals(right);
 
         switch (left)
         {
@@ -5100,7 +5166,7 @@ public static partial class builtin
             IValueAdapter adapter => GetGoTypeName(adapter.Value),
             // An interface-to-interface adapter preserves the original dynamic value.
             IInterfaceAdapter adapter => GetGoTypeName(adapter.Value),
-            _ => GetGoTypeName(value?.GetType())
+            _ => GetGoTypeName(DeclaredType.Find(value) ?? value?.GetType())
         };
     }
 
@@ -5212,7 +5278,7 @@ public static partial class builtin
         DynamicallyAccessedMemberTypes.NonPublicFields
     )] T>(this TSource target, StatedType _ = default)
     {
-        if (AssertHit((object?)target, out T hit))
+        if (ExactHit((object?)target, out T hit))
             return hit;
 
         object? operand = NamedTypeValue.Stated<T>(target);

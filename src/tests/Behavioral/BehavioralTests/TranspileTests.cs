@@ -550,6 +550,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckChannelCapLen() => CheckTarget("ChannelCapLen");
 
     [TestMethod]
+    public void CheckChannelDirectionInTypes() => CheckTarget("ChannelDirectionInTypes");
+
+    [TestMethod]
     public void CheckChannelReceiveFromClosed() => CheckTarget("ChannelReceiveFromClosed");
 
     [TestMethod]
@@ -4564,6 +4567,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckSliceOfArrayTypeName() => CheckTarget("SliceOfArrayTypeName");
 
     [TestMethod]
+    public void CheckSliceOfDefinedInterface() => CheckTarget("SliceOfDefinedInterface");
+
+    [TestMethod]
     public void CheckSlicePointerIdentity() => CheckTarget("SlicePointerIdentity");
 
     [TestMethod]
@@ -5045,6 +5051,9 @@ public class A1_TranspileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckTypedPointerCastDeref() => CheckTarget("TypedPointerCastDeref");
+
+    [TestMethod]
+    public void CheckTypesOfGenericCode() => CheckTarget("TypesOfGenericCode");
 
     [TestMethod]
     public void CheckUdpLoopbackRoundTrip() => CheckTarget("UdpLoopbackRoundTrip");

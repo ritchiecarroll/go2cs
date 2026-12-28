@@ -3981,6 +3981,14 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 									callExprContext.castArgToType = make(map[int]string)
 								}
 								callExprContext.castArgToType[i] = elemCSType
+
+								if elemCSType != "any" && isEmptyInterfaceTarget(sliceUnder.Elem()) {
+									if callExprContext.castArgToNamedAny == nil {
+										callExprContext.castArgToNamedAny = make(map[int]bool)
+									}
+
+									callExprContext.castArgToNamedAny[i] = true
+								}
 							}
 						}
 					}
@@ -4004,6 +4012,10 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 
 								if typedNilContainerAccessorFor(argType) != "" {
 									callExprContext.markAnyBoxedContainerArg(i)
+								}
+
+								if v.needsStatedType(argType) {
+									callExprContext.markAnyBoxedStatedArg(i)
 								}
 
 								// The type-parameter sibling: a value of type E that may be a nil pointer or func at run time.
@@ -8775,6 +8787,11 @@ func stripTrailingTypeArgs(funcName string) string {
 		case '>':
 			depth++
 		case '<':
+			// `TypeFor<slice</*<-*/channel<nint>>>`: the arrow in the comment closes nothing.
+			if opensChannelArrow(funcName, i) {
+				continue
+			}
+
 			depth--
 			if depth == 0 {
 				return funcName[:i]
@@ -9861,6 +9878,10 @@ func (v *Visitor) markInterfaceParamArg(callExprContext *CallExprContext, callEx
 			// The container sibling: a nil slice or map of arrays has nothing to carry its lengths.
 			if typedNilContainerAccessorFor(argType) != "" && isEmptyInterfaceTarget(paramType) {
 				callExprContext.markAnyBoxedContainerArg(j)
+			}
+
+			if v.needsStatedType(argType) && isEmptyInterfaceTarget(paramType) {
+				callExprContext.markAnyBoxedStatedArg(j)
 			}
 
 			// The type-parameter sibling: a value of type E that may be a nil pointer or func at run time. An ERASED

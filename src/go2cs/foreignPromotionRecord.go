@@ -173,7 +173,11 @@ func foreignPromotionSource(implementation string) string {
 
 	depth, commas := 0, 0
 
-	for _, r := range strings.TrimSuffix(arguments, ">") {
+	for i, r := range strings.TrimSuffix(arguments, ">") {
+		if opensChannelArrow(arguments, i) {
+			continue
+		}
+
 		switch r {
 		case '<', '(', '[':
 			depth++

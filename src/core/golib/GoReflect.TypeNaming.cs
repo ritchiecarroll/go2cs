@@ -161,12 +161,14 @@ public static partial class GoReflect
     {
         if (t is null) return "<nil>";
 
-        if (t.IsGenericType && t.GetGenericTypeDefinition() == typeof(channel<>))
+        GoChanDir carried = ChanCarrierDirection(t);
+
+        if (carried != GoChanDir.Unstamped || t.IsGenericType && t.GetGenericTypeDefinition() == typeof(channel<>))
         {
             // ONE arm for all three directions now. The DIMS are the element's and pass unshifted;
             // the direction chain's HEAD belongs to this channel and its TAIL to the element, which
             // is what carries `chan<- (<-chan T)` all the way down.
-            GoChanDir head = chanDirChain is { Length: > 0 } ? chanDirChain[0] : GoChanDir.Unstamped;
+            GoChanDir head = carried != GoChanDir.Unstamped ? carried : chanDirChain is { Length: > 0 } ? chanDirChain[0] : GoChanDir.Unstamped;
             GoChanDir[]? tail = chanDirChain is { Length: > 1 } ? chanDirChain[1..] : null;
             // The key dims pass down too: a channel has no key, so they are the key of the map its element reaches.
             string elem = GoTypeName(t.GetGenericArguments()[0], arrayDims, tail, keyDims);

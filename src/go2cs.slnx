@@ -431,6 +431,9 @@
     <Project Path="tests/Behavioral/CaseAndPackageOperandOrder/CaseAndPackageOperandOrder.csproj" />
     <Project Path="tests/Behavioral/CaseLabelFuncLiteral/CaseLabelFuncLiteral.csproj" />
     <Project Path="tests/Behavioral/ChanDirectionTuples/ChanDirectionTuples.csproj" />
+    <Project Path="tests/Behavioral/ChannelDirectionInTypes/ChannelDirectionInTypes.csproj" />
+    <Project Path="tests/Behavioral/ChannelDirectionInTypes/lib/ChannelDirectionInTypes.lib.csproj" />
+    <Project Path="tests/Behavioral/ChannelDirectionInTypes/typefor/ChannelDirectionInTypes.typefor.csproj" />
     <Project Path="tests/Behavioral/ChildProcessNulInText/ChildProcessNulInText.csproj" />
     <Project Path="tests/Behavioral/ClauseFuncLiterals/ClauseFuncLiterals.csproj" />
     <Project Path="tests/Behavioral/ClosedChannelArrayElem/ClosedChannelArrayElem.csproj" />
@@ -2217,6 +2220,8 @@
     <Project Path="tests/Behavioral/SliceIntoTypeParameter/SliceIntoTypeParameter.csproj" />
     <Project Path="tests/Behavioral/SliceOfATypeWithoutAName/SliceOfATypeWithoutAName.csproj" />
     <Project Path="tests/Behavioral/SliceOfATypeWithoutAName/lib/SliceOfATypeWithoutAName.lib.csproj" />
+    <Project Path="tests/Behavioral/SliceOfDefinedInterface/SliceOfDefinedInterface.csproj" />
+    <Project Path="tests/Behavioral/SliceOfDefinedInterface/lib/SliceOfDefinedInterface.lib.csproj" />
     <Project Path="tests/Behavioral/SliceTypeParamConversion/SliceTypeParamConversion.csproj" />
     <Project Path="tests/Behavioral/SStringElision/SStringElision.csproj" />
     <Project Path="tests/Behavioral/SStringTwinPilot/SStringTwinPilot.csproj" />
@@ -2524,6 +2529,14 @@
     <Project Path="tests/Behavioral/TypedNilInterface/TypedNilInterface.csproj" />
     <Project Path="tests/Behavioral/TypedNilPtrArrayPositions/TypedNilPtrArrayPositions.csproj" />
     <Project Path="tests/Behavioral/TypedPointerCastDeref/TypedPointerCastDeref.csproj" />
+    <Project Path="tests/Behavioral/TypesOfGenericCode/TypesOfGenericCode.csproj" />
+    <Project Path="tests/Behavioral/TypesOfGenericCode/caches/TypesOfGenericCode.caches.csproj" />
+    <Project Path="tests/Behavioral/TypesOfGenericCode/equal/TypesOfGenericCode.equal.csproj" />
+    <Project Path="tests/Behavioral/TypesOfGenericCode/exact/TypesOfGenericCode.exact.csproj" />
+    <Project Path="tests/Behavioral/TypesOfGenericCode/registered/TypesOfGenericCode.registered.csproj" />
+    <Project Path="tests/Behavioral/TypesOfGenericCode/relatives/TypesOfGenericCode.relatives.csproj" />
+    <Project Path="tests/Behavioral/TypesOfGenericCode/tables/TypesOfGenericCode.tables.csproj" />
+    <Project Path="tests/Behavioral/TypesOfGenericCode/values/TypesOfGenericCode.values.csproj" />
     <Project Path="tests/Behavioral/UdpLoopbackRoundTrip/UdpLoopbackRoundTrip.csproj" />
     <Project Path="tests/Behavioral/UdpWriteMsgAddrPort/UdpWriteMsgAddrPort.csproj" />
     <Project Path="tests/Behavioral/Uint8SliceLiteralConversion/Uint8SliceLiteralConversion.csproj" />

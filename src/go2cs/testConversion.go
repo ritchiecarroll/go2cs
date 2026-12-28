@@ -6648,6 +6648,10 @@ func testRecordInterfaces(testInfoFile string, roots []*packages.Package) []*typ
 		depth, start, argument := 0, -1, ""
 
 		for i, r := range line[open+1 : end] {
+			if opensChannelArrow(line, open+1+i) {
+				continue
+			}
+
 			switch r {
 			case '<':
 				depth++

@@ -22,7 +22,7 @@ public delegate void D0();
 public delegate (nint sum, error err) D1(far.T _Δp0, ж<far.T> _Δp1);
 public delegate @string D2(@string prefix, params ꓸꓸꓸfarꓸT xsʗp);
 [return: GoSigDims("func()([2])")] public delegate array<nint> D3(Func<nint, @string> _Δp0, map<@string, slice<far.Pair<nint, @string>>> _Δp1);
-public delegate (channel/*<-*/<nint>, /*<-*/channel<far.I>) D4(Δio.Reader r, time.Duration d);
+[GoDescriptorType(Self = typeof(Func<Δio.Reader, time.Duration, (global::go.golib.SendChanᴅ<nint>, global::go.golib.RecvChanᴅ<far.I>)>))] public delegate (channel/*<-*/<nint>, /*<-*/channel<far.I>) D4(Δio.Reader r, time.Duration d);
 public delegate uintptr D5(@unsafe.Pointer p, any _, byte b, rune r);
 public delegate (nint x, nint y) D6(nint a, nint b, @string _);
 partial struct E0 {

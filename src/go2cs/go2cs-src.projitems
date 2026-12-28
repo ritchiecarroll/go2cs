@@ -247,6 +247,7 @@
     <None Include="$(MSBuildThisFileDirectory)cgoDynamicImports_test.go" />
     <None Include="$(MSBuildThisFileDirectory)chainedCallScaling_test.go" />
     <None Include="$(MSBuildThisFileDirectory)chanDirComment_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)channelArrow_test.go" />
     <None Include="$(MSBuildThisFileDirectory)chanDirNilPointer.go" />
     <None Include="$(MSBuildThisFileDirectory)chanDirectionCargo.go" />
     <None Include="$(MSBuildThisFileDirectory)chanTypeAssert_test.go" />
@@ -1162,6 +1163,8 @@
     <None Include="$(MSBuildThisFileDirectory)stackAppendProbeCacheOwner_unix.go" />
     <None Include="$(MSBuildThisFileDirectory)stackAppendProbeCacheTemp_unix_test.go" />
     <None Include="$(MSBuildThisFileDirectory)stallWatch_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)statedTypes.go" />
+    <None Include="$(MSBuildThisFileDirectory)statedTypes_test.go" />
     <None Include="$(MSBuildThisFileDirectory)staticReadAccessor_test.go" />
     <None Include="$(MSBuildThisFileDirectory)stderrTail_test.go" />
     <None Include="$(MSBuildThisFileDirectory)stdLibConverter.go" />
