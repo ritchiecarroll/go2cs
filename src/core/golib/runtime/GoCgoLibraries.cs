@@ -106,9 +106,10 @@ namespace go.golib;
     /// The address of the table <paramref name="symbol"/> that the side-built library <paramref name="file"/> exports, for
     /// <paramref name="assembly"/>'s bindings (cgo Phase 4, docs/phase4/DESIGN-cgo-phase4-sidebuild.md §2.6): the
     /// converter compiled the C a preamble defines into that library, and each slot of the table holds the address of
-    /// one name it defines. The library loads by an absolute path in the assembly's own directory, so the current
-    /// directory is never searched, and a missing file or table is refused by name. The bindings' target is held first,
-    /// as for every binding the assembly makes.
+    /// one name it defines. The library loads by an absolute path: in the assembly's own directory, where a build puts it,
+    /// or in one that the .NET host names for native libraries, where a NuGet package's <c>runtimes/RID/native</c>
+    /// lies in a portable build. The current directory is never searched, and a missing file or table is refused by name.
+    /// The bindings' target is held first, as for every binding the assembly makes.
     /// </summary>
     public static nint SideTable(Assembly assembly, string file, string symbol)
     {
@@ -120,7 +121,7 @@ namespace go.golib;
 
         // A single-file host has no assembly location (OQ-B, UNMEASURED): the application's base directory stands in.
         string directory = assembly.Location.Length > 0 ? Path.GetDirectoryName(assembly.Location)! : AppContext.BaseDirectory;
-        string path = Path.GetFullPath(Path.Combine(directory, file));
+        string path = SideLibraryPath(directory, file, AppContext.GetData("NATIVE_DLL_SEARCH_DIRECTORIES") as string, File.Exists);
 
         // On windows the side library's own dependencies are held to Phase 2's places too (review of 500b0855c7, #3): its
         // own directory, the application directory, System32 and the AddDllDirectory directories, never the current
@@ -141,12 +142,36 @@ namespace go.golib;
             reason = $" (windows error {Marshal.GetLastPInvokeError()})";
 
         if (!loaded)
-            throw new DllNotFoundException($"cgo: the side-built library {file}, which holds the C that {assembly.GetName().Name}'s cgo preambles define, or one of its dependencies was not found or did not load at {path}{reason}; it is a build output beside the assembly, and the current directory is never searched (docs/Limitations.md#cgo)");
+            throw new DllNotFoundException($"cgo: the side-built library {file}, which holds the C that {assembly.GetName().Name}'s cgo preambles define, or one of its dependencies was not found or did not load at {path}{reason}; it is a build output beside the assembly, or in a package's runtimes/<rid>/native, and the current directory is never searched (docs/Limitations.md#cgo)");
 
         if (!NativeLibrary.TryGetExport(handle, symbol, out nint table) || table == 0)
             throw new EntryPointNotFoundException($"cgo: the side-built library {file} exports no table {symbol} (docs/Limitations.md#cgo)");
 
         return table;
+    }
+
+    // Where a side-built library lies: beside the assembly, or, when it is not there, in the first directory that the host
+    // names for native libraries (searchDirectories, the host's own list of absolute paths) and that holds it. The path beside
+    // the assembly is the answer when neither has it, so the refusal names where a build puts it.
+    internal static string SideLibraryPath(string directory, string file, string? searchDirectories, Func<string, bool> exists)
+    {
+        string beside = Path.GetFullPath(Path.Combine(directory, file));
+
+        if (searchDirectories is null || exists(beside))
+            return beside;
+
+        foreach (string candidate in searchDirectories.Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (!Path.IsPathFullyQualified(candidate))
+                continue;
+
+            string path = Path.GetFullPath(Path.Combine(candidate, file));
+
+            if (exists(path))
+                return path;
+        }
+
+        return beside;
     }
 
     // ExtendedLengthPath names a fully qualified windows path of MAX_PATH (260) characters or more with the \\?\ prefix

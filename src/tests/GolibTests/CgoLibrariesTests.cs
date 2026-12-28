@@ -398,6 +398,24 @@ public class CgoLibrariesTests
         StringAssert.Contains(thrown.Message, "the current directory is never searched");
     }
 
+    // A package's library lies in runtimes/RID/native, which a portable build leaves beside the assembly's folder and not in it.
+    // The host names that directory. One beside the assembly wins, a relative entry is not read, since it would be the current
+    // directory's, and with none the answer is the path beside the assembly, which the refusal then names.
+    [TestMethod]
+    public void ASideLibraryIsFoundInAPackagesNativeDirectory()
+    {
+        string root = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "side-library-path"));
+        string lib = Path.Combine(root, "runtimes", "rid", "lib", "net10.0");
+        string native = Path.Combine(root, "runtimes", "rid", "native");
+        string listed = string.Join(Path.PathSeparator, "relative", Path.Combine(root, "other"), native, "");
+        string beside = Path.Combine(lib, "side.so"), packaged = Path.Combine(native, "side.so"), relative = Path.GetFullPath(Path.Combine("relative", "side.so"));
+
+        Assert.AreEqual(packaged, GoCgoLibraries.SideLibraryPath(lib, "side.so", listed, path => path == packaged || path == relative));
+        Assert.AreEqual(beside, GoCgoLibraries.SideLibraryPath(lib, "side.so", listed, path => path == packaged || path == beside));
+        Assert.AreEqual(beside, GoCgoLibraries.SideLibraryPath(lib, "side.so", listed, path => path == relative));
+        Assert.AreEqual(beside, GoCgoLibraries.SideLibraryPath(lib, "side.so", null, path => path == packaged));
+    }
+
     [TestMethod]
     public void AMissingSideTableIsRefusedNamingIt()
     {
