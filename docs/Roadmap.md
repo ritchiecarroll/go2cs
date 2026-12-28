@@ -169,7 +169,7 @@ library moves to, the platforms it runs on, the real-world Go code it converts b
 library, and the runtime and converter work still ahead. The completed phases are in
 [Roadmap history](RoadmapHistory.md). Dates are month or quarter targets.
 
-**Where things stand.** The published release is 1.26.12.2, built from Go 1.26.12
+**Where things stand.** The published release is 1.26.12.3, built from Go 1.26.12
 ([News](NEWS.md)). Every implementable package of the converted standard library validates
 against Go's own tests on Windows, on Linux (x64 and Arm64) and on macOS (Intel and Apple silicon).
 `go2cs -tests -recurse` validates third-party modules against their own tests the same way,
@@ -190,12 +190,12 @@ Compiling is not the same as running correctly, which is what Phase 4 is for.
      c2591d5b95, read from the Phase 4 progress header of docs/ValidatedTestPackages.md, which carries
      the current figures. -->
 
-## <a id="the-next-two-releases"></a>1.26.12.2, and the release after it
+## <a id="the-next-two-releases"></a>1.26.12.3, and the release after it
 <!-- 2026-11-23 .5 docs pass (P1), at master 97cca467a2: rewritten from "The next two releases" (see the provenance
      block at the top). The old section planned 1.26.11.1 and listed the release after it; the 2026-11-14 owner
      rulings it cited are in the 2026-11-15 block above. -->
 
-**In short.** 1.26.12.2, built from Go 1.26.12, is the published release, a small one that brings fixes. The main line of
+**In short.** 1.26.12.3, built from Go 1.26.12, is the published release. It brings fixes and faster conversions. The main line of
 development carries the work for the release after it, which has no number or date yet.
 <!-- 2026-12-18 (P5, the KnownIssues #43 docs seat, COORD dispatch 20261218T051105Z item 4b): the paragraph went on "Its
      first item is a conversion to a Go-defined func type that is as fast under Native AOT as under the JIT", linking the
@@ -206,21 +206,15 @@ development carries the work for the release after it, which has no number or da
      20261204T074925Z item 4): 1.26.11.2 is the published release. The fix the owner placed in the next release ("C is
      fine, fix it in .6", relayed in the dispatch) leads its list; no number or date is ruled for it. -->
 
-**The release after it** is led by five pieces of work. The first two have their code written, and stayed out of 1.26.12.2
-because each still broke programs that are right today:
+**The release after it** is led by one piece of work: the C# type of an array knows the array's length. That ends most of the faults
+around `[N]T` in generic code and in `reflect` ([#90](https://github.com/ritchiecarroll/go2cs/issues/90),
+[#104](https://github.com/ritchiecarroll/go2cs/issues/104)). It changes how arrays look to C#, so every converted package is built again for it.
+Smaller trimmed programs stay on the list as well ([Native AOT and trimming](#native-aot-and-trimming)).
+<!-- 2026-12-28 (P1; COORD's order 20261228T230106Z). C5's list of 2026-12-27 had five pieces. Four are in 1.26.12.3: #80, #100 with #120, #66,
+     and the trimmable packages (C1's notes of the union). -->
 
-- a generic function that takes your `[]*T` works on your slice and not on a copy, so it sees a write made during the call
-  ([#80](https://github.com/ritchiecarroll/go2cs/issues/80));
-- more structs hold their arrays inside them, as in Go, so that `Getsockname`, `Accept` and `Recvfrom` of
-  `golang.org/x/sys/unix` work on Linux and another package's array field can be stored
-  ([#100](https://github.com/ritchiecarroll/go2cs/issues/100), [#120](https://github.com/ritchiecarroll/go2cs/issues/120));
-- the C# type of an array knows the array's length, which ends most of the faults around `[N]T` in generic code and in `reflect`
-  ([#90](https://github.com/ritchiecarroll/go2cs/issues/90), [#104](https://github.com/ritchiecarroll/go2cs/issues/104));
-- `sync.WaitGroup` with Go's own fields, so that a copy has a count of its own, as in Go
-  ([#66](https://github.com/ritchiecarroll/go2cs/issues/66));
-- smaller trimmed programs ([Native AOT and trimming](#native-aot-and-trimming)).
-<!-- 2026-12-27 (C5), COORD's list for the release after 1.26.12.2. What each of the first two broke is in the commits that took it
-     out: 4233ac1135 (three shapes refused with GO2CS2013) and 2d298576d0 (a kept pointer to another package's array). -->
+**1.26.12.3** fixes about 90 reported issues, converts modules in about half to two thirds of the time, and keeps what you changed by hand when
+you convert again. [What is new](news/release-1-26-12-3.md) has the details. <!-- SEAL: the count -->
 
 **1.26.12.2** repaired three faults that came with 1.26.12.1, and more results that differed from Go with no error.
 [News](NEWS.md) has the list.
@@ -302,8 +296,8 @@ Go hop re-validates every package against that release's own tests.
 **In short.** The converted standard library is on Go 1.26.12, a release Go supports. The next move is
 Go 1.27, before the 1.26 series leaves support.
 
-The published packages are 1.26.12.2, from Go 1.26.12
-([1.26.12.2, and the release after it](#the-next-two-releases)). The main line of development carries the current
+The published packages are 1.26.12.3, from Go 1.26.12
+([1.26.12.3, and the release after it](#the-next-two-releases)). The main line of development carries the current
 Go line, and the next Go minor is prepared separately until its packages ship. Older Go lines are under
 [Older versions](#older-versions).
 <!-- 2026-11-23 .5 docs pass (P1), at master 97cca467a2: 1.26.10.3 -> 1.26.11.1 as the published packages (NEWS.md,
@@ -873,7 +867,7 @@ something else finishing first.
 
 | When | Planned |
 |:--|:--|
-| Now | On the main line, after 1.26.12.2: the five pieces that lead the next release, goroutine scheduling, the trimming work for Native AOT, and the start-up cost of a converted process ([1.26.12.2, and the release after it](#the-next-two-releases)). |
+| Now | On the main line, after 1.26.12.3: arrays that know their length in C#, which lead the next release, goroutine scheduling, the trimming work for Native AOT, and the start-up cost of a converted process ([1.26.12.3, and the release after it](#the-next-two-releases)). |
 | Next | Publishing cgo packages, against `go.lib` 1.26.12.1, which checks the platform when a package loads. The `net` resolver converted with cgo. The .NET 11 measurement stage. The generic-methods design for Go 1.27. The decision on how often later hops run. |
 | Q1 2027 | Go 1.27 hop, by about February. The Phase 4D design kickoff. The allocation work, whose design is written. |
 | Unscheduled | An `//export` C calls by name, and a callback on a thread C made. The Phase 5 stubs that no exported call reaches, each closed when a real use needs it. Interface-conversion performance work. The remaining stack-string increments. Open converter items. |
