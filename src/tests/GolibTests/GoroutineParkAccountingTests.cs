@@ -325,7 +325,7 @@ public class GoroutineParkAccountingTests
         // Every other block carries ONE frame here, the function the goroutine started in: no goroutine of this suite
         // waits in a hand-written wait that names itself (Goroutine.WaitIn). The dump ends by saying that these stacks
         // are partial. The moment someone writes more frames for a stack that was never walked, this fails.
-        string foreign = dump[dump.IndexOf("\n\n", StringComparison.Ordinal)..];
+        string foreign = dump.IndexOf("\n\n", StringComparison.Ordinal) is >= 0 and var rest ? dump[rest..] : "";
         int others = CountGoroutineHeaders(dump) - 1;
         int frames = CountOccurrences(foreign, "(...)\n\t");
 
