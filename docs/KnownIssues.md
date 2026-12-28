@@ -459,6 +459,8 @@ A slice of structs, strings or numbers read as a slice of another type works as 
 element types have one size and the same fields at the same places. So does a map whose key types and element types are such
 pairs, `map[v1.Name]Q` read as `map[core.Name]Q`. Some shapes of the same layout are still refused:
 - a slice of arrays read as one of arrays of another element type: `[][2]int32` as `[][2]uint32`;
+- a map whose key is an array of another element type: `map[[2]A]string` as `map[[2]B]string`;
+- an array of maps: `[2]map[A]int` as `[2]map[B]int`, where a slice of the same maps, `[]map[A]int` as `[]map[B]int`, works;
 - elements of another size, except where the conversion is read at once ([the entry above](#a-slice-read-as-elements-of-another-size-is-read-where-it-is-converted));
 - a defined array type on one side: for `type A3 [3]byte`, `struct{ K A3; N string }` read as
   `struct{ K [3]byte; N string }`, or the other way. Go reads and writes `v.K[0]`; here it panics, because a defined
